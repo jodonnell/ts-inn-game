@@ -11,12 +11,8 @@ import { isStayingOn } from "./stays"
  */
 
 /** Whether somebody stays for as long as they said, or as something that happens needs. */
-const isBound = (guest: Guest, { keepsakes }: Config): boolean =>
-  !guest.cameLater ||
-  guest.named !== undefined ||
-  guest.booked !== undefined ||
-  guest.reviews === true ||
-  guest.look === keepsakes.look
+const isBound = (guest: Guest): boolean =>
+  !guest.cameLater || guest.named !== undefined || guest.booked !== undefined
 
 const isSunday = (day: number) => weekdayOf(day) === "sunday"
 
@@ -28,7 +24,7 @@ export const leavingDayOf = (
   today: number,
   config: Config,
 ): number => {
-  if (isBound(guest, config)) return drawn
+  if (isBound(guest)) return drawn
   const { arrivals } = config
   const { atLeast, fullFrom, ofFull } = arrivals.leaving
   const others = guests.filter(

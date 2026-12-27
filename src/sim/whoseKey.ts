@@ -56,8 +56,7 @@ const canHave = (
   room: string,
   kept: readonly string[],
 ): boolean => {
-  const { plumber, plan, id } = guest
-  if (plumber) return false
+  const { plan, id } = guest
   if (plan !== "wait" && plan !== "complain") return false
   const theirs = roomBookedFor({ bookings }, id)
   return (

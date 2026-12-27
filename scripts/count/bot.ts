@@ -227,7 +227,6 @@ const allJobs = (state: GameState, config: Config) => {
 }
 /** The jobs that only an event or a kitchen brings. */
 export const TROUBLES: readonly Job["type"][] = [
-  "looseFuses",
   ...(["wash", "puddle", "dishes"] as const),
 ]
 
@@ -282,8 +281,6 @@ export class Bot {
   private tries = 0
   /** What they did last to drive something out, and when. */
   private drove?: Readonly<{ step: number; input: PlayerInput }>
-  /** What they have asked in the conversation that they are in. */
-  private readonly asked = new Set<string>()
   /** What they couldn't get at, and until when they leave it. */
   private readonly given = new Map<string, number>()
   private random: number
@@ -377,7 +374,6 @@ export class Bot {
       const input = this.answer(state)
       if (input) return input
     }
-    if (!talk) this.asked.clear()
     if (this.waits > 0) {
       this.waits -= 1
       count(this.target?.does ?? "thinks")
@@ -773,14 +769,13 @@ export class Bot {
     const pick = (...ids: string[]) =>
       ids.find((id) => choices.some((each) => each === id))
     const right = this.chance(this.habits.listens)
-      ? rightAnswer(state, me, choices, this.asked)
+      ? rightAnswer(choices)
       : undefined
     const choice =
       right ??
       pick("weHaveRoom", "roomIsReady") ??
       pick("offerOther", "getItReady") ??
       choices[0]
-    this.asked.add(choice)
     return { ...NO_INPUT, choice }
   }
 
@@ -811,9 +806,7 @@ export class Bot {
     if (hasCart(state, me.id) && me.talk) return
     if (
       this.hasNoticedNow(state, "power", isPowerOut(state)) &&
-      inn.fuseBox !== undefined &&
-      // For a surprise party they have pulled them themselves.
-      (!state.party || state.party.ends !== undefined)
+      inn.fuseBox !== undefined
     )
       yield {
         ...{ does: "fuses", spots: [spotOf(inn.fuseBox)], holds: true },

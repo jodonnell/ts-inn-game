@@ -17,7 +17,6 @@ import type { Config } from "./config"
 import { areHandsFull, hasKey, kitchenTapsIn, type KitchenTap } from "./cooking"
 import { askTapOf } from "./confronting"
 import { hasCup, machineIn, serveTapOf, type CupTap } from "./cups"
-import { coaxTapOf, type CoaxTap } from "./choir"
 import { dogIn, letGoTapOf, type DogTap } from "./dog"
 import { doorTapOf, farCloseTapOf, type DoorTap } from "./doors"
 import { deskForEggs, deskOf, eggsIn, eggTapOf, type EggTap } from "./eggs"
@@ -33,7 +32,6 @@ import { boardTapOf, type BoardTap } from "./stories/board"
 import { cardTapOf, type CardTap } from "./stories/card"
 import { withCast } from "./stories/cast"
 import { withStaff } from "./stories/staff"
-import { giveKeepsakeTapOf, type GiveKeepsakeTap } from "./keepsakes"
 import { keyCarriedBy, keyTapAt, type KeyTap } from "./keys"
 import { greetTapOf, type GreetTap } from "./kindWords"
 import { hasSuitcase } from "./luggage"
@@ -60,13 +58,10 @@ import { canBeGiven } from "./openRooms"
 import { isBooked, isBookedGuestHere } from "./booked"
 import { isReservedByWorld } from "./reserved"
 import { serveBreakfastTapOf, type ServeTap } from "./serving"
-import { bobTapOf, knockTapOf, type BobTap } from "./bob"
 import type { GameState, Player } from "./state"
-import { showTeethTapOf, takeTeethTapOf, type TeethTap } from "./teeth"
 import { sootheTapOf, type SootheTap } from "./fedUp"
 import { hushTapOf, type HushTap } from "./singing"
 import { withTown } from "./townSeen"
-import { partyTapOf, type PartyTap } from "./surpriseParty"
 import { keyToGive, talkTapsFrom, turnsAway, type TalkTap } from "./talking"
 import {
   hasSheets,
@@ -93,11 +88,9 @@ import {
   type TakeUsedTap,
   type TowelTap,
 } from "./towels"
-import { stallTapOf, type StallTap } from "./stalling"
 import { stuckDoorIn, type StuckDoorTap } from "./stuckDoor"
 import { VISITOR } from "./ending"
 import { flipSignTapOf, type FlipSignTap } from "./vacancy"
-import { valuerIn, type ShowRoundTap } from "./valuer"
 import {
   canReachThem,
   hasTheirKey,
@@ -105,12 +98,10 @@ import {
   visitorTapsFor,
   waitsAt,
 } from "./visit"
-import { weddingTapOf, type WeddingTap } from "./wedding"
 import { isOn, middleOf, roomAt, type World, type Place } from "./world"
 import { keptRoomsOf } from "./freeRooms"
 import { hasKeyFor, isRightBefore, whoGetsKey } from "./whoseKey"
 import {
-  bodyOf,
   isAcrossCounter,
   isAtCounter,
   isBehindCounter,
@@ -151,7 +142,6 @@ export type TapTarget =
   | StripTap
   | SwapSheetsTap
   | LaundryTap
-  | GiveKeepsakeTap
   | ThingTap
   | NeedsTap
   | NeedsTowelsTap
@@ -159,14 +149,10 @@ export type TapTarget =
   | EggTap
   | PhoneTap
   | HushTap
-  | CoaxTap
   | SootheTap
   | GreetTap
   | CalmTap
-  | PartyTap
   | ChatTap
-  | ShowRoundTap
-  | StallTap
   | DogTap
   | BedtimeTap
   | CartTap
@@ -175,10 +161,7 @@ export type TapTarget =
   | ShooTap
   | LampTap
   | FlipSignTap
-  | WeddingTap
   | BucketTap
-  | TeethTap
-  | BobTap
   | BarTap
 
 /**
@@ -392,8 +375,6 @@ const keptBackTapOf = (
  * An egg goes ahead too, whatever is in hand, as it goes in a pocket. Behind the counter
  * eggs can be left on it, which does no harm to who came too late for a guest.
  *
- * Next is a wedding: its lost ring, and who waits to be shown to a seat, with anything in hand.
- *
  * Then things on the floor go ahead, also with a key in hand: they are in hand
  * after one press, so they never hide anything for long. With something in hand,
  * nothing on the floor is for a tap, but for towels beside sheets or the other way
@@ -407,9 +388,9 @@ const keptBackTapOf = (
  * mistake. So does a leak in the roof or the street with a bucket in hand.
  *
  * Then come the rack, guests, and one who sings, doesn't know the time, or is to be asked about
- * what is missing, who has soon walked on, and so hides no door for long, one to say sorry to, and what there is to do for a surprise party. Then doors with the shelves of the closet, its machines, its big can and the coffee
+ * what is missing, who has soon walked on, and so hides no door for long, and one to say sorry to. Then doors with the shelves of the closet, its machines, its big can and the coffee
  * machine, all of the kitchen, in the evening the bed that players sleep in, one with the cat on it, the switch of the sign out front, and with empty
- * hands Sally, the bank's valuer and the health inspector, or the dog: the nearest of them. While a bat is about, a lamp that isn't as near comes next.
+ * hands Sally or the dog: the nearest of them. While a bat is about, a lamp that isn't as near comes next.
  * Who leads the dog lets him go with empty hands and nothing else to tap. What is in hand is put down when there is nothing else to tap, all of it
  * at once, but not beside something that a full basket has no room for, nor beside a bag
  * that takes empty hands, if it is in a basket.
@@ -427,19 +408,14 @@ const tapTarget = (
   const hasTray = areHandsFull(state, player.id)
   const phone = hasTray ? null : phoneTapOf(world, state, place, config)
   if (phone) return phone
-  // They are soon seated, and the ring is soon back, so that hides nothing for long.
-  const forWedding = weddingTapOf(world, state, player, config)
-  if (forWedding) return forWedding
   const room = roomAt(world, place)
   const guest = guestFor(world, state, player, config)
   const isPushing = hasCart(state, player.id)
   const hush =
     sootheTapOf(world, state, place, config) ??
-    hushTapOf(world, withTown(state), place, config) ??
-    coaxTapOf(world, state, player, config)
+    hushTapOf(world, withTown(state), place, config)
   const all = allCarriedBy(state, player.id)
   const isEmpty = all.length === 0 && !isPushing
-  const hasTeeth = state.seance?.teeth.by === player.id
   const forEggs = deskForEggs(world, player, room)
   if (isBehindCounter(world, place)) {
     const eggs = nearestInReach(place, forEggs, config)?.tap
@@ -450,16 +426,6 @@ const tapTarget = (
     if (lies?.isRightAt) return lies.tap
     const first = guest?.tap ?? hush ?? lies?.tap ?? eggs
     return first ?? kept?.tap ?? card ?? read
-  }
-  // Both hands are needed for them, as they bite.
-  if (hasTeeth) {
-    const show = showTeethTapOf(world, state, place, config)
-    if (show) return show
-    const doors = world.rooms[room].doors.flatMap((door) => {
-      const tap = doorTapOf(world, door, state, config)
-      return tap ? [{ ...door, tap }] : []
-    })
-    return nearestInReach(place, doors, config)?.tap ?? null
   }
   const egg = eggTapOf(world, state, place, config)
   if (egg) return egg
@@ -472,17 +438,11 @@ const tapTarget = (
     const serve = serveBreakfastTapOf(world, state, place, player.id, config)
     if (serve) return serve
   }
-  const teeth = isEmpty ? takeTeethTapOf(world, state, place, config) : null
-  if (teeth) return teeth
-  const givesBack = giveKeepsakeTapOf(world, state, player, config)
-  if (givesBack) return givesBack
   const handsOver = giveThingTapOf(world, state, player, config)
   if (handsOver) return handsOver
   if (hasCup(state, player.id)) {
     const serve = serveTapOf(world, state, place, config)
     if (serve) return serve
-    const treat = stallTapOf(world, state, player, config)
-    if (treat) return treat
   }
   if (hasTowel(state, player.id)) {
     const bring = bringTapOf(world, state, place, config)
@@ -529,10 +489,6 @@ const tapTarget = (
   if (hook) return hook.tap
   if (guest) return guest.tap
   if (hush) return hush
-  const party = partyTapOf(world, state, place, config)
-  if (party) return party
-  const knock = knockTapOf(world, state, player, config)
-  if (knock) return knock
   const ask = askTapOf(world, state, player, config)
   if (ask) return ask
   const doors = world.rooms[room].doors.flatMap((door) => {
@@ -554,24 +510,15 @@ const tapTarget = (
   const sally =
     isEmpty && !player.talk ? maidIn(world, state, room, config) : []
   const cart = isEmpty ? cartToTakeIn(world, state, room, config) : []
-  const valuer =
-    isEmpty && !player.talk ? valuerIn(world, state, room, config) : []
   const cats = catsIn(world, state, room)
-  const stall = stallTapOf(world, state, player, config)
-  const inspector =
-    stall && state.inspector
-      ? [{ ...bodyOf(state.inspector, config), tap: stall }]
-      : []
   const dog = player.talk ? [] : dogIn(world, state, player.id, room, config)
   const flip = player.talk ? null : flipSignTapOf(world, state, place, config)
   const area = world.vacancy?.switch
   const signSwitch = flip && area ? [{ ...area, tap: flip }] : []
-  const bob = player.talk ? null : bobTapOf(world, state, player, config)
   const near = [
-    ...(bob ? [bob] : []),
     ...[...doors, ...stock, ...can, ...machine, ...inKitchen],
     ...[...beds, ...sally, ...cart, ...cats, ...forEggs, ...dog],
-    ...[...valuer, ...inspector, ...signSwitch],
+    ...signSwitch,
     ...stuckDoorIn(world, state, place, config),
   ]
   const there = nearestInReach(place, near, config)
@@ -610,9 +557,7 @@ const usedInBar = (
   const { id, place } = player
   if (!state.bar || roomAt(world, place) !== world.bar) return null
   const isEmptyHanded =
-    allCarriedBy(state, id).length === 0 &&
-    !hasCart(state, id) &&
-    state.seance?.teeth.by !== id
+    allCarriedBy(state, id).length === 0 && !hasCart(state, id)
   const use = isEmptyHanded ? barUseOf(world, state, player, config) : null
   if (use) return use
   if (glassesOf(state.bar, id).length === 0) return null

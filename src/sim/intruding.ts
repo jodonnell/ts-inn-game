@@ -1,4 +1,3 @@
-import { givenAway } from "./keepsakes"
 import { isUpset } from "./beds"
 import { stepsIn, timeOf } from "./clock"
 import type { Config } from "./config"
@@ -124,8 +123,7 @@ const isComingIn = (
 
 export type Around = Pick<
   GameState,
-  | ("step" | "playFrom" | "players" | "guests" | "mice" | "bat" | "dog")
-  | ("keepsakes" | "priscilla")
+  "step" | "playFrom" | "players" | "guests" | "mice" | "bat" | "dog"
 > &
   Partial<Pick<GameState, "stories">>
 
@@ -156,23 +154,8 @@ const isHelped = (
 }
 
 /**
- * Whether somebody's belongings lie in a room who wants them back now: whoever took them
- * knows that they are to be fetched.
- */
-const isToBeFetched = (
-  world: World,
-  { keepsakes, priscilla }: Around,
-  room: string,
-) =>
-  priscilla?.wants === true &&
-  Object.values(givenAway(keepsakes)).some(
-    (thing) => thing.kind === "floor" && isInSuite(world, room, thing),
-  )
-
-/**
  * Whether a guest minds nobody who comes into their room now: a player talks to
- * them there, so they aren't alone, or they were helped, or are about to be, or have
- * something that is wanted back. Or they have a
+ * them there, so they aren't alone, or they were helped, or are about to be. Or they have a
  * dog with them, and their door open for him.
  */
 const isAtEase = (
@@ -183,8 +166,7 @@ const isAtEase = (
 ): boolean =>
   isTalkedTo(after.players, id) ||
   after.dog?.owner === id ||
-  (room !== null &&
-    (isHelped(world, after, room, config) || isToBeFetched(world, after, room)))
+  (room !== null && isHelped(world, after, room, config))
 
 /** Whether it is time for a guest to go out or down, so that they are off. */
 const isOff = (

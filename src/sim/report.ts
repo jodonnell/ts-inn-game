@@ -76,12 +76,9 @@ export const dayReportOf = (
         (tip) => dayPaid(state, tip, config) === day,
       ),
     ),
-    checkedOut: onDay.map(
-      ({ room, amount, fullPrice, stars, reasons, review }) => ({
-        ...{ room, amount, fullPrice, stars, reasons },
-        ...(review && { review }),
-      }),
-    ),
+    checkedOut: onDay.map(({ room, amount, fullPrice, stars, reasons }) => ({
+      ...{ room, amount, fullPrice, stars, reasons },
+    })),
     undone: lacking.map(([room]) => room),
     lacks: Object.fromEntries(lacking),
     binsLeft: rooms.filter((room) => isBinLeftIn(world, state, room, day)),

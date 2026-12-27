@@ -106,31 +106,6 @@ export const dotEn: Words = {
       "Mrs. Pell asked what a taxi costs.",
       "One way. She's getting her car back.",
     ],
-    hintsOstranders: [
-      "I've a couple booked. Two addresses.",
-      "They want to share. Not the back seat.",
-    ],
-    hintsNeil: [
-      "One Neil booked, with a cough.",
-      "He asked if I'd driven his wife. Which wife?",
-    ],
-    hintsCarla: [
-      "A Carla wants a ride for one.",
-      "She paid for two, out of habit.",
-    ],
-    hintsBothAgain: [
-      "Neil wants a taxi. So does Carla.",
-      "Neither's to know. I've got one taxi.",
-    ],
-    hintsWedding: [
-      "Bought a hat myself. For a wedding.",
-      "The same two. It's the same hat.",
-    ],
-    hintsFriends: [
-      "Neil and Carla shared the back seat.",
-      "With a bag between them. A small one.",
-    ],
-    hintsStrangers: ["Carla's booked with a Neil.", "It isn't Neil."],
     hintsJoan: ["Sally's asked me what spiders eat.", "She's fond of one."],
     hintsGrandmother: [
       "Lyle isn't whistling.",
@@ -304,28 +279,6 @@ export const dotEs: Words = {
       "La señora Pell preguntó por un viaje.",
       "Solo de ida. Va a recuperar su coche.",
     ],
-    hintsOstranders: [
-      "Tengo una pareja. Dos direcciones.",
-      "Quieren compartir. El asiento no.",
-    ],
-    hintsNeil: ["Un tal Neil, con tos.", "¿Que si llevé a su mujer? ¿A cuál?"],
-    hintsCarla: [
-      "Una tal Carla quiere un viaje para una.",
-      "Pagó por dos, por costumbre.",
-    ],
-    hintsBothAgain: [
-      "Neil quiere un taxi. Carla también.",
-      "Que no se enteren. Taxi solo hay uno.",
-    ],
-    hintsWedding: [
-      "Me he comprado un sombrero. Hay boda.",
-      "Los mismos dos. El mismo sombrero.",
-    ],
-    hintsFriends: [
-      "Neil y Carla compartieron asiento.",
-      "Con una bolsa en medio. Pequeña.",
-    ],
-    hintsStrangers: ["Carla ha reservado con un Neil.", "No es Neil."],
     hintsJoan: [
       "Sally me preguntó qué comen las arañas.",
       "Le tiene cariño a una.",

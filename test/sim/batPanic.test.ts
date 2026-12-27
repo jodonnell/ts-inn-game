@@ -74,9 +74,10 @@ describe("a guest with a bat in their room", () => {
   })
 
   it("is in a state that can be saved, all the way", () => {
-    for (const state of fleeing) expect(stateOf(state, world)).toBe(state)
-    const read = readSave(writeSave(out), { world })
-    expect(read).toMatchObject({ ok: true })
+    for (const state of fleeing) {
+      expect(stateOf(state, world)).toBe(state)
+      expect(readSave(writeSave(state), { world })).toEqual({ ok: true, state })
+    }
   })
 
   it("won't go back while it is in there, however late it is", () => {

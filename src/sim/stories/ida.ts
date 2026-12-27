@@ -23,7 +23,7 @@ import {
   SUITCASE,
   withDayOfCase,
 } from "./suitcase"
-import { CROWDS, hasRooms, isVisitTime, overNextDay } from "./suits"
+import { hasRooms, isVisitTime, overNextDay } from "./suits"
 import { comeIn, guestCalled, renamed } from "./visits"
 
 /*
@@ -88,7 +88,7 @@ const visit = (
   id: VisitId,
   past: readonly StoryStep[],
 ): Omit<StoryBeat, "begins" | "after"> => ({
-  ...{ id, story: "ida", notWith: CROWDS, needs: hasRooms(1) },
+  ...{ id, story: "ida", needs: hasRooms(1) },
   comes: { from: 14 * HOUR, to: 16 * HOUR },
   start: startVisit(id),
   tryOut: { past: { [id]: past } },

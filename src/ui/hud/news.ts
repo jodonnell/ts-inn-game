@@ -4,22 +4,8 @@ import { openedAt } from "@/src/sim/wind"
 import { MINUTES_PER_DAY, stepsIn, timeOf } from "@/src/sim/clock"
 import type { Config } from "@/src/sim/config"
 import type { GameState } from "@/src/sim/state"
-import { foundBy, nextRoomOf } from "@/src/sim/inspector"
-import {
-  isPaid,
-  ringOf,
-  waitingForSeat,
-  weddingNeeds,
-  type WeddingNeeds,
-} from "@/src/sim/weddingParty"
-import {
-  isInStreet,
-  roomAt,
-  type Place,
-  type Rect,
-  type World,
-} from "@/src/sim/world"
-import type { CheckedOut, LyleNews, Inspected, Inspecting } from "../words"
+import { isInStreet, type Place, type Rect, type World } from "@/src/sim/world"
+import type { CheckedOut, LyleNews } from "../words"
 import { numberOf, type IsSeen, type Person } from "./places"
 
 /** For how many steps the word for a bite is there. */
@@ -107,46 +93,6 @@ const isMorningOf = (day: number, state: GameState, config: Config) => {
   const told = day * MINUTES_PER_DAY + config.bedtime.wakeAt
   const steps = stepsIn(now - told, config)
   return now >= told && steps < ROOM_SECONDS * config.stepsPerSecond
-}
-
-/** What the health inspector has on their list, and where they look next, for everybody. */
-export const inspectingFor = (
-  world: World,
-  state: GameState,
-  config: Config,
-): Inspecting | null => {
-  const { inspector, inspections } = state
-  if (!inspector || inspections.some(({ at }) => isNews(state, at, config)))
-    return null
-  const room = nextRoomOf(world, state, config)
-  const next =
-    room === undefined
-      ? null
-      : Object.hasOwn(world.guestRooms, room)
-        ? { room: numberOf(world, room) }
-        : ({
-            place: room === roomAt(world, world.desk) ? "lobby" : "closet",
-          } as const)
-  return {
-    ...{ next, found: foundBy(inspector) },
-    ...(inspector.isFromBank && { isFromBank: true }),
-  }
-}
-
-const isNews = (
-  { step }: GameState,
-  since: number,
-  { stepsPerSecond }: Config,
-) => step < since + ROOM_SECONDS * stepsPerSecond
-
-/** What came of the last inspection, for as long as that is news. */
-export const inspectedFor = (
-  state: GameState,
-  config: Config,
-): Inspected | null => {
-  const last = state.inspections.at(-1)
-  if (!last || !isNews(state, last.at, config)) return null
-  return { found: last.found, fine: last.fine }
 }
 
 /** For how long the news stays that the fire burns well. */
@@ -249,63 +195,4 @@ export const skunkInFor = (
 ): "street" | "inn" | null => {
   if (!skunk || isSeen(skunk.place)) return null
   return isInStreet(world, skunk.place) ? "street" : "inn"
-}
-
-/** What a wedding in the lobby still needs, what has become of it, or that its ring is lost. */
-export type WeddingNews =
-  | Readonly<{
-      is: "planned"
-      /** By the clock. */
-      hour: number
-      minute: number
-      needs: readonly (keyof WeddingNeeds)[]
-    }>
-  | Readonly<{ is: "ringLost" }>
-  | Readonly<{ is: "wed" | "off"; amount: number }>
-
-export const weddingNewsFor = (
-  world: World,
-  state: GameState,
-  config: Config,
-): WeddingNews | null => {
-  const { wedding } = state
-  if (!wedding) return null
-  const { fee, tip } = config.wedding
-  if (wedding.over)
-    return wedding.over.how === "wed"
-      ? { is: "wed", amount: tip }
-      : { is: "off", amount: fee }
-  const ring = ringOf(world, state, config)
-  if (ring) return ring.by === undefined ? { is: "ringLost" } : null
-  // Nobody knows of it before they have said so.
-  if (!isPaid(world, state, config) || timeOf(state, config) >= wedding.hour)
-    return null
-  const needs = weddingNeeds(world, state, config)
-  const isThere = waitingForSeat(world, state, config).length > 0
-  const minutes = wedding.hour % MINUTES_PER_DAY
-  return {
-    ...{ is: "planned", hour: Math.floor(minutes / 60), minute: minutes % 60 },
-    needs: (["floor", "fire", "coffee", "seats"] as const).filter(
-      (each) => needs[each] && (each !== "seats" || isThere),
-    ),
-  }
-}
-
-export type BobNews = "knocks" | "lies" | "wrote"
-
-/** What there is to know of Bob, for who can't see it: see bob.ts. */
-export const bobNews = (
-  { strayBob: bob, bobWrites, step, playFrom }: GameState,
-  isSeen: IsSeen,
-  config: Config,
-): BobNews | null => {
-  if (bobWrites !== undefined)
-    return timeOf({ step, playFrom }, config) >= bobWrites ? "wrote" : null
-  if (!bob || isSeen(bob.place)) return null
-  if (bob.does === "lies") return "lies"
-  // Not before he has been at a door
-  const isAbout = ["waits", "goes", "knocks"].includes(bob.does)
-  return isAbout && (bob.does === "knocks" || bob.tried.length > 0)
-    ? "knocks"
-    : null
 }

@@ -13,7 +13,7 @@ import {
 } from "@/src/sim/config"
 import type { LineId, SaidId } from "@/src/sim/dialogue"
 import type { Job } from "@/src/sim/jobs"
-import type { Finding, MenuId as KitchenMenuId } from "@/src/sim/state"
+import type { MenuId as KitchenMenuId } from "@/src/sim/state"
 import type { Locale } from "@/src/shared/ui/locale"
 import { innWith, innWorld } from "@/src/sim/rooms"
 import type { Stock } from "@/src/sim/junk"
@@ -21,7 +21,6 @@ import type { Missing, ShelfId } from "@/src/sim/shop"
 import type { Reason } from "@/src/sim/stays"
 import type { Forecast } from "@/src/sim/weather"
 import type { OthersHud } from "./hud/evening"
-import type { WeddingNews } from "./hud/news"
 import type { SaveProblem } from "@/src/save/format"
 import type { BringInProblem } from "@/src/session/menu"
 import type { RoomProblem } from "@/src/shared/session/room"
@@ -33,8 +32,6 @@ import {
   type AboutGuest,
   type OtherRoom,
   type CheckedOut,
-  type Inspected,
-  type Inspecting,
   type RoomName,
   type Undone,
   type Leaving,
@@ -66,8 +63,6 @@ export type {
   OtherRoom,
   CheckedOut,
   LyleNews,
-  Inspected,
-  Inspecting,
   RoomName,
   Undone,
   Leaving,
@@ -121,15 +116,6 @@ export const createWords = (locale: Locale) => {
       .map(([of, amount]) => i18n.t(`stock.${of as keyof Stock}`, { amount }))
   const lists = new Intl.ListFormat(LISTS[locale])
   const listOf = (all: readonly string[]) => lists.format(all)
-  /** All that the health inspector has found, with how many of each. */
-  const foundIn = (found: Inspected["found"]) =>
-    (Object.entries(found) as [Finding, number][])
-      .map(([kind, count]) =>
-        count === 1
-          ? i18n.t(`finding.${kind}`)
-          : i18n.t(`findings.${kind}`, { count: String(count) }),
-      )
-      .join(", ")
   const dayOfSeason = ({ season, day }: Pick<Clock, "season" | "day">) =>
     i18n.t("dayOfSeason", { season: i18n.t(`season.${season}`), day })
   return {
@@ -254,35 +240,13 @@ export const createWords = (locale: Locale) => {
       i18n.t("choice.payMortgage", { amount: money(amount) }),
     reason: (reason: Reason) => i18n.t(`reason.${reason}`),
     stars: (stars: number) => i18n.t("stars", { stars }),
-    reviewer: () => i18n.t("review"),
-    review: (stars: number) => i18n.t(`reviews.${stars as 1 | 2 | 3 | 4 | 5}`),
     checkingOut: (room: string) => i18n.t("checkingOut", { room }),
     luggageDown: (room: string) => i18n.t("luggageDown", { room }),
     skunkIn: (where: "street" | "inn") => i18n.t(`skunkIn.${where}`),
-    bobKnocks: () => i18n.t("bobKnocks"),
-    bobLies: () => i18n.t("bobLies"),
-    bobWrote: () => i18n.t("bobWrote"),
     tips: (amount: number) => i18n.t("tips", { amount: money(amount) }),
     newAtDesk: () => i18n.t("newAtDesk"),
     fedUpAtDesk: () => i18n.t("fedUpAtDesk"),
     checkedOut: (about: CheckedOut) => i18n.t("checkedOut", about),
-    inspecting: (list: Inspecting) => {
-      const { next } = list
-      const where =
-        next === null
-          ? i18n.t("inspecting.leaving")
-          : "room" in next
-            ? i18n.t("inspecting.nextRoom", next)
-            : i18n.t("inspecting.next", {
-                place: i18n.t(`inspecting.${next.place}`),
-              })
-      const found = foundIn(list.found) || i18n.t("inspecting.nothing")
-      return `${i18n.t(list.isFromBank ? "inspecting.bank" : "inspecting.title")} ${where} ${found}`
-    },
-    inspected: ({ found, fine }: Inspected) =>
-      i18n.t(fine > 0 ? "inspectionFailed" : "inspectionPassed", {
-        ...{ found: foundIn(found), fine: money(fine) },
-      }),
     stormGotInto: (room: string) => i18n.t("stormGotInto", { room }),
     repaired: (room: string) => i18n.t("repaired", { room }),
     wingNew: () => i18n.t("wingNew"),
@@ -290,26 +254,6 @@ export const createWords = (locale: Locale) => {
     kitchenNew: () => i18n.t("kitchenNew"),
     barNew: () => i18n.t("barNew"),
     cellarNew: () => i18n.t("cellarNew"),
-    /** What a wedding in the lobby still needs, or what has come of it. */
-    wedding: (news: WeddingNews) => {
-      switch (news.is) {
-        case "planned": {
-          const { hour, minute, needs } = news
-          return i18n.t(needs.length > 0 ? "weddingNeeds" : "weddingReady", {
-            time: `${twoDigits(hour)}:${twoDigits(minute)}`,
-            needs: needs
-              .map((each) => i18n.t(`weddingNeed.${each}`))
-              .join(", "),
-          })
-        }
-        case "ringLost":
-          return i18n.t("weddingRingLost")
-        case "wed":
-          return i18n.t("weddingTip", { amount: money(news.amount) })
-        case "off":
-          return i18n.t("weddingOff", { amount: money(news.amount) })
-      }
-    },
     fireFed: () => i18n.t("fireFed"),
     /** By how much somebody paid more than the price, or less, below zero. */
     paidChange: (change: number) =>

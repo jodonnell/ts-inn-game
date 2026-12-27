@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest"
 import { stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { isClosed } from "@/src/sim/openRooms"
-import { outsideOf } from "@/src/sim/priscilla"
 import { lengthOfWay } from "@/src/sim/strolling"
 import { besideOf, enter, walkMember, walkOut } from "@/src/sim/stories/cast"
 import { leansAt } from "@/src/sim/stories/dot"
@@ -33,7 +32,7 @@ describe.each([
     const wayTo = (room: string) =>
       lengthOfWay(
         ...([world, { place: world.wayOut! }] as const),
-        ...([outsideOf(world, room), CONFIG] as const),
+        ...([world.guestRooms[room].hallwayEntrance, CONFIG] as const),
       )
     const open = rooms.filter((room) => !isClosed(world, state, room, CONFIG))
     const [far] = open.toSorted((one, other) => wayTo(other) - wayTo(one))

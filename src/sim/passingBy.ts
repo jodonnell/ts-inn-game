@@ -2,7 +2,6 @@ import { timeOf } from "./clock"
 import { CLUES, cluesOf } from "./clues"
 import type { Config } from "./config"
 import type { LineId } from "./dialogue"
-import { OWN_REMARKS, ownRemarkOf } from "./named"
 import { lootInHand } from "./loot"
 import { isOut } from "./outings"
 import { paceOf } from "./hangovers"
@@ -53,7 +52,6 @@ const LINES: readonly LineId[] = [
   DOOR_REMARKS,
   PORTRAIT_REMARKS,
   ...Object.values(CLUES),
-  OWN_REMARKS,
 ].flat()
 export const isRemark = (line: LineId): boolean => LINES.includes(line)
 
@@ -154,8 +152,6 @@ const remarksOf = (
     )
     if (ofDoor.length > 0) return ofDoor
   }
-  const own = ownRemarkOf(guest)
-  if (own && isDoneInTime(own)) return [own]
   const feeling = feelingOf(guest, config)
   const clues = feeling === "unhappy" ? [] : cluesOf(guest, now, config)
   const seesPortrait =

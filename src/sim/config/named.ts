@@ -2,11 +2,10 @@ import { STORY_PEOPLE, type StoryPersonId } from "./storyPeople"
 import type { PersonalityId, PurposeId, TraitId } from "./guests"
 
 /*
- * The guests who have a name and a story of their own: see named.ts in src/sim,
- * ostranders.ts for that of Neil and Carla Ostrander.
+ * The guests who have a name and a story of their own: see named.ts in src/sim.
  */
 
-export type NamedId = "neil" | "carla" | StoryPersonId
+export type NamedId = StoryPersonId
 
 /** What is known of one of them, where all is drawn for others. */
 export type Named = Readonly<{
@@ -19,7 +18,7 @@ export type Named = Readonly<{
   nightsFree?: number
   /**
    * Their own look, which nobody else has. Those come after all others: see `looks` in
-   * guests.ts, and lodgers.ts in src/render. Without one it is any.
+   * guests.ts, and storyLodgers.ts in src/render. Without one it is any.
    */
   look?: number
   /** Whether they come only once in a game. */
@@ -28,16 +27,4 @@ export type Named = Readonly<{
   isPleased?: true
 }>
 
-const PEOPLE: Readonly<Record<NamedId, Named>> = {
-  neil: {
-    ...{ personality: "ordinary", trait: "ordinary", purpose: "vacation" },
-    ...{ nights: 1, look: 9, once: true },
-  },
-  carla: {
-    ...{ personality: "hurried", trait: "ordinary", purpose: "vacation" },
-    ...{ nights: 1, look: 10, once: true },
-  },
-  ...STORY_PEOPLE,
-}
-
-export const NAMED = { named: PEOPLE }
+export const NAMED = { named: STORY_PEOPLE }

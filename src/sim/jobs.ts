@@ -36,7 +36,7 @@ export type Job = Rect &
       | (
           | "mud"
           | ("puddle" | "toilet" | "fire" | "fuses")
-          | ("looseFuses" | "web")
+          | "web"
           | ("board" | "dishes" | "wash")
           | "juice"
           | "junk"
@@ -53,9 +53,6 @@ export type Job = Rect &
     /** What sort of junk it is. */
     kind?: Junk["kind"]
   }>
-
-/** The id of the job that fuses are which work loose in a séance: see seance.ts. */
-export const LOOSE_FUSES = "loose-fuses"
 
 /** The id of the job that the blocked toilet of a guest room is. */
 export const toiletIdOf = (room: string) => `toilet-${room}`
@@ -77,25 +74,6 @@ export const isToiletBlocked = (
   room: string | null,
 ): boolean =>
   guests.some((each) => each.room === room && each.wants?.what === "toilet")
-
-/** The toilet in a bathroom, if a plumber has left it blocked: see plumber.ts. */
-const cloggedIn = (
-  world: World,
-  { troubles: { clogged = {} } }: GameState,
-  bathroom: string,
-  { toilet: { workSteps } }: Config,
-): Job[] =>
-  Object.entries(clogged).flatMap(([room, work]): Job[] => {
-    const toilet = toiletOf(world, room)
-    if (!toilet || world.guestRooms[room].bathroom !== bathroom) return []
-    const { x, y, width, height } = toilet
-    return [
-      {
-        ...{ x, y, width, height, id: toiletIdOf(room), type: "toilet" },
-        ...{ workSteps, work },
-      },
-    ]
-  })
 
 /** The toilet in a bathroom, if a guest has called about it. */
 const toiletsIn = (
@@ -121,23 +99,6 @@ const toiletsIn = (
   })
 }
 
-/** The toilet in a bathroom, if who came by bus has left it blocked: see bus.ts. */
-const leftBlockedIn = (
-  world: World,
-  { bus, guests }: GameState,
-  bathroom: string,
-  { toilet: { workSteps } }: Config,
-): Job[] =>
-  Object.entries(bus?.blocked ?? {}).flatMap(([room, work]): Job[] => {
-    const toilet = toiletOf(world, room)
-    if (!toilet || world.guestRooms[room].bathroom !== bathroom) return []
-    // Whoever plunges it for its guest does so for all.
-    if (isToiletBlocked(guests, room)) return []
-    const { x, y, width, height } = toilet
-    const id = toiletIdOf(room)
-    return [{ x, y, width, height, id, type: "toilet", workSteps, work }]
-  })
-
 /** The fire of a room, if it has burned down. */
 const firesIn = (
   { rooms }: World,
@@ -158,25 +119,16 @@ const firesIn = (
   ]
 }
 
-/** The fuse box, if it is in this room and the power is out, or the fuses are loose. */
+/** The fuse box, if it is in this room and the power is out. */
 const fusesIn = (
   world: World,
   state: GameState,
   room: string,
-  { power: { workSteps }, troubles: { seance } }: Config,
+  { power: { workSteps } }: Config,
 ): Job[] => {
   const { fuseBox } = world
-  const loose = state.seance?.loose
-  if (!fuseBox || (!isPowerOut(state) && !loose)) return []
-  if (isOutOfFuel(state)) return []
+  if (!fuseBox || !isPowerOut(state) || isOutOfFuel(state)) return []
   if (roomAt(world, middleOf(fuseBox)) !== room) return []
-  if (loose && !isPowerOut(state))
-    return [
-      {
-        ...{ ...fuseBox, id: LOOSE_FUSES, type: "looseFuses" },
-        ...{ workSteps: seance.fuses.workSteps, work: loose.work },
-      },
-    ]
   const work = workOnFuses(state)
   return [{ ...fuseBox, id: FUSES, type: "fuses", workSteps, work }]
 }
@@ -312,8 +264,6 @@ export const jobsIn = (
     )
     .map((fixture) => ({ ...fixture, work: state.fixtures[fixture.id].work })),
   ...toiletsIn(world, state, room, config),
-  ...cloggedIn(world, state, room, config),
-  ...leftBlockedIn(world, state, room, config),
   ...firesIn(world, state, room, config),
   ...fusesIn(world, state, room, config),
   ...dishesIn(world, state, room, config),
@@ -346,10 +296,7 @@ export const workOn = (
     boards,
     junk,
     kitchen,
-    troubles: { clogged = {} },
     players,
-    bus,
-    seance,
     bar,
   }: Pick<
     GameState,
@@ -363,8 +310,7 @@ export const workOn = (
         | "boards"
         | "junk"
       )
-    | ("kitchen" | "troubles" | "players" | "bus")
-    | "seance"
+    | ("kitchen" | "players")
     | "bar"
   >,
   id: string,
@@ -377,7 +323,6 @@ export const workOn = (
   if (id === PRESSING) return kitchen?.pressed ?? 0
   const washed = workOnWash({ players }, id)
   if (washed !== undefined) return washed
-  if (id === LOOSE_FUSES) return seance?.loose?.work ?? 0
   if (Object.hasOwn(fixtures, id)) return fixtures[id].work
   const web = Object.hasOwn(webs, id) ? webs[id] : undefined
   if (web) return "work" in web ? web.work : 0
@@ -386,19 +331,11 @@ export const workOn = (
   if (Object.hasOwn(junk, id)) return workOnJunk({ junk }, id)
   const patch = mud.find((each) => each.id === id)
   if (patch) return patch.work
-  const stopped = Object.entries(clogged).find(
-    ([room]) => toiletIdOf(room) === id,
-  )
-  if (stopped) return stopped[1]
   const blocked = guests.find(
     ({ room, wants }) =>
       wants?.what === "toilet" && room !== null && toiletIdOf(room) === id,
   )
-  if (blocked) return blocked.wants?.work ?? 0
-  const left = Object.entries(bus?.blocked ?? {}).find(
-    ([room]) => toiletIdOf(room) === id,
-  )
-  return left?.[1] ?? 0
+  return blocked?.wants?.work ?? 0
 }
 
 type Jobs = Pick<GameState, "fixtures" | "mud">

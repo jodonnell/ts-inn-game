@@ -40,14 +40,6 @@ export const STORIES = {
         slower: 150,
       },
     },
-    /** The Ostranders, who come so many minutes apart: see stories/ostranders.ts. */
-    ostranders: {
-      apart: 12,
-      /** When the first Neil phones about the second, */
-      phones: 19 * 60,
-      /** and when, and every how many days, they come once they are friends. */
-      regulars: { comes: 14 * 60 + 30, every: 7 },
-    },
     /** Dot Marsh, who drives the taxi: see stories/dot.ts. */
     dot: {
       /** The first day on which she may come if the man in the hat hasn't, */

@@ -94,55 +94,6 @@ export const STORY_OWN_LINES: Readonly<
     ...{ goodbye: "biancaSlept", goodbyeHappy: "biancaSlept" },
     goodbyeUnhappy: "biancaSlept",
   },
-  neilBack: {
-    ...{ needsRoom: "neilIsBack", needsRoomAngry: "neilIsBack" },
-    settledIn: "neilRemembers",
-    ...{ goodbye: "neilLeavesAlone", goodbyeHappy: "neilLeavesAlone" },
-    goodbyeUnhappy: "neilLeavesAlone",
-  },
-  carlaBack: {
-    ...{ needsRoom: "carlaIsBack", needsRoomAngry: "carlaIsBack" },
-    ...{ goodbye: "carlaLeavesAlone", goodbyeHappy: "carlaLeavesAlone" },
-    goodbyeUnhappy: "carlaLeavesAlone",
-  },
-  neilAgain: {
-    ...{ needsRoom: "neilComesAgain", needsRoomAngry: "neilComesAgain" },
-    ...{ goodbye: "neilLeavesFar", goodbyeHappy: "neilLeavesFar" },
-    goodbyeUnhappy: "neilLeavesFar",
-  },
-  carlaAgain: {
-    ...{ needsRoom: "carlaComesAgain", needsRoomAngry: "carlaComesAgain" },
-    ...{ goodbye: "carlaLeavesFar", goodbyeHappy: "carlaLeavesFar" },
-    goodbyeUnhappy: "carlaLeavesFar",
-  },
-  neilNear: {
-    ...{ goodbye: "neilLeavesNear", goodbyeHappy: "neilLeavesNear" },
-    goodbyeUnhappy: "neilLeavesNear",
-  },
-  carlaNear: {
-    ...{ goodbye: "carlaLeavesNear", goodbyeHappy: "carlaLeavesNear" },
-    goodbyeUnhappy: "carlaLeavesNear",
-  },
-  neilFriend: {
-    ...{ needsRoom: "neilAsFriend", needsRoomAngry: "neilAsFriend" },
-    ...{ goodbye: "neilAsksHowSheSlept", goodbyeHappy: "neilAsksHowSheSlept" },
-    goodbyeUnhappy: "neilAsksHowSheSlept",
-  },
-  carlaFriend: {
-    ...{ needsRoom: "carlaAsFriend", needsRoomAngry: "carlaAsFriend" },
-    ...{ goodbye: "carlaAsksHowHeSlept", goodbyeHappy: "carlaAsksHowHeSlept" },
-    goodbyeUnhappy: "carlaAsksHowHeSlept",
-  },
-  carlaNew: {
-    ...{ needsRoom: "carlaBringsNeil", needsRoomAngry: "carlaBringsNeil" },
-    ...{ goodbye: "carlaLeavesNeil", goodbyeHappy: "carlaLeavesNeil" },
-    goodbyeUnhappy: "carlaLeavesNeil",
-  },
-  neilNew: {
-    ...{ needsRoom: "neilIsNew", needsRoomAngry: "neilIsNew" },
-    ...{ goodbye: "neilIsNotHim", goodbyeHappy: "neilIsNotHim" },
-    goodbyeUnhappy: "neilIsNotHim",
-  },
   idaFirst: {
     ...{ needsRoom: "idaArrives", needsRoomAngry: "idaArrives" },
     ...{ goodbye: "idaLeavesFirst", goodbyeHappy: "idaLeavesFirst" },

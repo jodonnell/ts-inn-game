@@ -23,7 +23,7 @@ vi.mock("@/src/sim/stories/list", () => {
       {
         ...{ ...beat, id: "affair-3", after: { beat: "affair-2", days: 3 } },
         tryOut: {
-          prepare: (_, state) => ({ ...state, tips: 7 }),
+          prepare: (_, state) => ({ ...state, takenBefore: 7 }),
           past: {
             "affair-3-told": [
               ["affair-1", "paid"],
@@ -66,7 +66,7 @@ describe("a game that begins before a beat of a story", () => {
       { beat: "affair-2", day: 4, did: ["told"], over: true },
     ])
     expect(todayOf(told, CONFIG)).toBe(7)
-    expect(told.tips).toBe(7)
+    expect(told.takenBefore).toBe(7)
     expect(stateOf(told, world)).toBe(told)
     const [, call] = begun("affair-3-lied").stories!.beats
     expect(call.did).toEqual(["lied"])

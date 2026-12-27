@@ -21,14 +21,16 @@ describe("the story of the bank, played through by a bot", () => {
     ["has one room", { gives: true, picks: 1 }, ROOMS.slice(0, 1), undefined],
   ])("ends by itself if it %s", (_, bot, rooms, players) => {
     const { past, states } = playedThrough("bank", botOf(bot), rooms, players)
-    expect(past.map(({ beat }) => beat)).toEqual(ALL)
+    // Who covers for her has her write a novel.
+    const isCovered = past.some(({ did }) => did.includes("covered"))
+    expect(past.map(({ beat }) => beat)).toEqual(
+      isCovered ? [...ALL, "bank-4"] : ALL,
+    )
     expect(past.every(({ over }) => over)).toBe(true)
     for (const state of states) expect(stateOf(state, world)).toBe(state)
     expect(states.at(-1)!.stories?.cast).toBeUndefined()
-    expect(states.at(-1)!.inspector).toBeNull()
   })
 
-  // The inn of the bot is never clean, so the director asks it nothing.
   it.each([{}, { gives: true, picks: 0 }])(
     "ends with a novel if she was covered for, for %j",
     (bot) => {

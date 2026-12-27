@@ -85,27 +85,6 @@ const comb = () => [
   ),
 ]
 
-/** Two people close together, in a white frame, one of them in red. */
-const photo = () => {
-  const box = (x: number, width: number, z: number) => ({
-    ...{ x, z, width, depth: 0.006 },
-  })
-  return [
-    block(box(-0.09, 0.18, 0.036), ...([-0.02, 0.21, 0xfbf4df, 0] as const)),
-    block(box(-0.076, 0.152, 0.04), ...([0.022, 0.154, 0x8fa79a, 0] as const)),
-    ...[
-      { x: -0.055, coat: 0xb2403a, skin: 0xd9b08c, high: 0.055 },
-      { x: 0.002, coat: 0x4a4038, skin: 0xb9cba0, high: 0.065 },
-    ].flatMap(({ x, coat, skin, high }) => [
-      block(box(x, 0.054, 0.043), ...([0.022, high, coat, 0] as const)),
-      block(
-        box(x + 0.008, 0.038, 0.044),
-        ...([0.022 + high, 0.045, skin, 0] as const),
-      ),
-    ]),
-  ]
-}
-
 /** A yellow box that is lit from inside, with a black band. */
 const taxi = () => [
   block(
@@ -126,7 +105,7 @@ const taxi = () => [
 
 const SHAPES: Readonly<
   Record<Pin["kind"], (look: number) => ReturnType<typeof postcard>>
-> = { postcard, photo, comb, taxi }
+> = { postcard, comb, taxi }
 
 /** One of them at its place, with the pin that holds it. */
 const pinned = (kind: Pin["kind"], place: number) => {
