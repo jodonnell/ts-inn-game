@@ -15,6 +15,7 @@ import type {
 } from "@/src/outside/town/sim/map/kinds"
 import { wallsOf, type Town } from "@/src/outside/town/sim/map/town"
 import { STAYS_LIT } from "@/src/outside/combat/render/raid/fog"
+import type { Air } from "./air"
 import { createShine, mess, type Tools } from "./building"
 import { coversOf } from "./covering"
 import { createGround } from "./ground"
@@ -64,20 +65,19 @@ const OPAQUE: ReadonlySet<ThingKind> = new Set<ThingKind>([
   "logTrailer",
 ])
 
-export type TownMoment = Readonly<{
-  /** In seconds: for all that sways and flickers, and since the walk began. */
-  time: number
-  passed: number
-  since: number
-  /** Which night it is, for its weather, and what time, in minutes after midnight: see sky.ts. */
-  night: number
-  minute: number
-  middle: Readonly<{ x: number; z: number }>
-  own: Readonly<{ x: number; z: number }> | null
-  players: readonly Readonly<{ x: number; z: number }>[]
-  /** Who is to be seen, whatever stands before them. */
-  foes: readonly Readonly<{ x: number; z: number }>[]
-}>
+export type TownMoment = Air &
+  Readonly<{
+    /** In seconds: for all that sways and flickers. */
+    time: number
+    passed: number
+    /** What time it is, in minutes after midnight: see sky.ts. */
+    minute: number
+    middle: Readonly<{ x: number; z: number }>
+    own: Readonly<{ x: number; z: number }> | null
+    players: readonly Readonly<{ x: number; z: number }>[]
+    /** Who is to be seen, whatever stands before them. */
+    foes: readonly Readonly<{ x: number; z: number }>[]
+  }>
 
 export const createTownScene = (
   town: Town,
@@ -320,10 +320,9 @@ export const createTownScene = (
     lamps: () => lamps.length,
     /** Says how long to expose the picture, and how light it is where nobody looks: see sky.ts. */
     show(moment: TownMoment): Pick<Sky, "exposure" | "day"> {
-      const { time, passed, since, middle, own, players } = moment
-      const now = skyAt(moment.night, since, moment.minute)
-      const wind =
-        0.75 + 0.45 * Math.sin(time * 0.23) + (now.rain > 0 ? 0.4 : 0)
+      const { time, passed, middle, own, players } = moment
+      const now = skyAt(moment.minute, moment)
+      const wind = 0.75 + 0.45 * Math.sin(time * 0.23) + 0.45 * now.rain
       const flick = uniforms.uFlick.value
       // Neon buzzes, and drops out now and then. What dies is mostly there, and then isn't.
       const beat = Math.floor(time * 14)

@@ -24,7 +24,8 @@ merged here, so its files move only where both sides need them.
 - **Shared** knows of no mode. The loop that runs a game here, for a friend or in a friend's window gets `Rules`: how a
   game begins, how it steps, what a player is asked, how what comes from outside is read. Players' links, rooms and
   seats, input and its devices, geometry, chance, the pace of the steps, checking of data, the basics of drawing, and
-  the menu over a game are here too.
+  the menu over a game are here too. So is the weather of a game that has something outside (`src/shared/sim/weather.ts`): a
+  part of its state, which belongs neither to the inn nor to the street. Both only read it.
 - **The combat** is the yard and what is seen, heard and carried where one goes out (`docs/raid.md`). It is given the
   arena that it goes on in, and what people look like, and knows neither the town's map nor the inn's guests.
 - **The town** is its map, the night in the street with its searching, bags and baker, and the stroll. It also has the
@@ -38,6 +39,8 @@ merged here, so its files move only where both sides need them.
   says which input there is besides: see `InputKind`.
 - **`front`, `street` and `stroll`** are names that the combat knows, as one sees and sneaks only in the street. What an
   arena of that name looks like is the town's.
+- **The weather** goes by the clock of the inn, which goes on while people are out. The street is told the time by the game
+  on top (`nowOf`). At the inn only `src/sim/storm.ts` knows that the usual game still has planned spells of its own instead.
 - **What guests look like** (`lodgers.ts`, `people.ts`) is the inn's, as new guests come there all the time. The outside
   draws the same people, so the game on top hands them over: see `Looks`.
 - **Guests from the town** at the inn's bar (`townspeople.ts`, `townRegulars.ts`, `townLodgers.ts`) are the inn's. They

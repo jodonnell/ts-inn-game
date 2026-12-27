@@ -44,6 +44,7 @@ import {
 } from "@/src/outside/combat/render/raid/raidView"
 import type { SpacePoint } from "@/src/shared/render/space"
 import { createSurfaces } from "@/src/shared/render/surfaces"
+import { airAt } from "./air"
 import { createCurtain } from "./curtain"
 import type { Heard } from "./life"
 import { lightInTown } from "./material"
@@ -108,9 +109,13 @@ export type StreetPicture = YardPicture &
     /** What else there is of a night in the town, and how late it is: see `minuteOf`. */
     town?: StreetState["town"]
     minute: number
+    /** The same by the clock that the weather goes by: see `NowOf`. */
+    weatherTime: number
   }>
 
 export type MinuteOf = (state: StreetState) => number
+/** What time it is by the clock that the weather goes by, a part of a step later. */
+export type NowOf = (state: StreetState, ahead: number) => number
 
 type Options = Readonly<{
   looks: Looks
@@ -124,6 +129,7 @@ type Options = Readonly<{
   }>
   /** What time it is, in minutes after midnight, or on past that until the morning. */
   minuteOf?: MinuteOf
+  nowOf?: NowOf
   /** What this player does right now, between two steps. */
   live: () => FightingInput
   aimsBy: () => "mouse" | "stick"
@@ -157,17 +163,13 @@ const isWithoutCard = (renderer: WebGLRenderer) => {
   return isDrawnBySoftware(String(name))
 }
 
-/** How late it is in the town, by its nights or by how long a stroll has gone on. */
+/** How late it is in the town, by the clock or by how many seconds a stroll has gone on. */
 const skyTimeOf = (
   state: StreetState,
-  yard: Yard,
+  { stroll }: Yard,
   since: number,
   minuteOf: MinuteOf,
-) => ({
-  since,
-  night: yard.stroll?.night ?? state.town?.nights ?? 0,
-  minute: yard.stroll ? minuteAfter(yard.stroll, since) : minuteOf(state),
-})
+) => (stroll ? minuteAfter(stroll, since) : minuteOf(state))
 
 /** All that is made for a town before it is seen, bit by bit. */
 const buildTown = function* (town: TownScene) {
@@ -182,6 +184,7 @@ export const createYardView = ({
   playerId,
   getFrame,
   minuteOf = () => 0,
+  nowOf = () => 0,
   live,
   aimsBy,
   container,
@@ -546,7 +549,11 @@ export const createYardView = ({
       const seen = (id: string) => shown.get(id) ?? []
       const { exposure, day } = town.show({
         ...{ time: now / STEPS, passed: seconds, middle: view.middle },
-        ...skyTimeOf(current, yard, (now - yard.phase.since) / STEPS, minuteOf),
+        minute: skyTimeOf(
+          ...([current, yard, (now - yard.phase.since) / STEPS] as const),
+          minuteOf,
+        ),
+        ...airAt(current.weather, nowOf(current, alpha), motion.matches),
         own: own && inTiles(own),
         players: Object.keys(yard.fighters).flatMap(seen),
         // Who only stands somewhere isn't given away by a roof that opens.
@@ -573,6 +580,7 @@ export const createYardView = ({
     drawScene()
     onDraw?.({
       minute: minuteOf(current),
+      weatherTime: nowOf(current, alpha),
       ...{
         arena,
         yard,
