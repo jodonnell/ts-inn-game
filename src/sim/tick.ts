@@ -38,7 +38,6 @@ import { stepDog } from "./dog"
 import { stepTruck } from "./garbage"
 import { stepFoamMinded } from "./foamMinded"
 import { stepFoam } from "./foamSpreads"
-import { stepGeyser } from "./geyser"
 import { stepGoose } from "./goose"
 import { stepGooseReturns } from "./gooseReturns"
 import { stepHen } from "./hen"
@@ -503,8 +502,7 @@ const stepPlay = (
   const aired = airOut(world, sprayed, config)
   const flown = letBatIn(world, stepTwoSingers(aired, config), config)
   // None of those, as they take something out of the state once they are over
-  const dried = stepGeyser(world, flown, worked, config)
-  const parked = stepWalker(world, dried, worked, config)
+  const parked = stepWalker(world, flown, worked, config)
   const held = stepSeance(world, parked, worked, config)
   const waited = stepThiefWaits(stepBedWaits(world, held, config), config)
   const boxed = stepBox(world, state, waited, config)

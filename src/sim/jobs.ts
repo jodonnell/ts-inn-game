@@ -3,7 +3,6 @@ import { isInBed } from "./beds"
 import { leaderInBed } from "./morningAfter"
 import type { Config } from "./config"
 import { isBroken, stepsToMend, type LooseBoard } from "./disrepair"
-import { plungingIn } from "./erupting"
 import { foamJobsIn, isInFoam, SOAPY_WASHER } from "./foam"
 import { FIRE, isFireLow, stoveIn } from "./fire"
 import { isFlooded, stepsToUnblock } from "./flood"
@@ -106,27 +105,13 @@ const cloggedIn = (
     ]
   })
 
-/** The toilet in a bathroom, if it erupts or a guest has called about it. */
+/** The toilet in a bathroom, if a guest has called about it. */
 const toiletsIn = (
   world: World,
   state: GameState,
   bathroom: string,
   config: Config,
 ): Job[] => {
-  const erupting = Object.keys(world.guestRooms).flatMap((room): Job[] => {
-    if (world.guestRooms[room].bathroom !== bathroom) return []
-    const toilet = toiletOf(world, room)
-    const plunging = plungingIn(state, room, config)
-    if (!toilet || !plunging) return []
-    const { x, y, width, height } = toilet
-    return [
-      {
-        ...{ x, y, width, height, id: toiletIdOf(room), type: "toilet" },
-        ...plunging,
-      },
-    ]
-  })
-  if (erupting.length > 0) return erupting
   return state.guests.flatMap((guest): Job[] => {
     const { room, wants } = guest
     if (wants?.what !== "toilet" || room === null) return []
@@ -415,7 +400,6 @@ export const workOn = (
     troubles: { clogged = {} },
     players,
     bus,
-    geyser,
     ring,
     foam,
     walker,
@@ -434,7 +418,7 @@ export const workOn = (
         | "junk"
       )
     | ("kitchen" | "troubles" | "players" | "bus")
-    | ("geyser" | "ring" | "foam" | "walker" | "smoke" | "seance")
+    | ("ring" | "foam" | "walker" | "smoke" | "seance")
     | "bar"
   >,
   id: string,
@@ -465,12 +449,6 @@ export const workOn = (
     ([room]) => toiletIdOf(room) === id,
   )
   if (stopped) return stopped[1]
-  const eruption = Object.entries(geyser?.toilets ?? {}).find(
-    ([room]) => toiletIdOf(room) === id,
-  )?.[1]
-  if (eruption && eruption !== "clear") return eruption.work
-  const next = geyser?.next
-  if (next && toiletIdOf(next.room) === id) return next.work
   const blocked = guests.find(
     ({ room, wants }) =>
       wants?.what === "toilet" && room !== null && toiletIdOf(room) === id,

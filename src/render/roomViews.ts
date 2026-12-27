@@ -16,7 +16,6 @@ import { createDoorSignViews, type DoorCards } from "./doorSignViews"
 import { createFixtureViews } from "./fixtureViews"
 import { createFloodView } from "./flood"
 import type { Frame } from "./frame"
-import { createGeyserView } from "./geyser"
 import { createGlintView, type createGlintLook } from "./glint"
 import type { GoalMarks } from "./goals"
 import { hangFuseBox } from "./innLight"
@@ -164,7 +163,6 @@ export function* roomViewsOf(
   }
   yield
   const showGlints = createGlintView(stage, map, whole.glints)
-  const showGeyser = createGeyserView(stage, map)
   const mouse = isGuestRoom
     ? createRoomMouse(stage, map, whole.personMaterial())
     : undefined
@@ -189,7 +187,6 @@ export function* roomViewsOf(
       showCoins?.(frame, isCalm)
       showBedding(frame, isCalm)
       flood?.show(frame, shown, crowd.feet(), isCalm)
-      showGeyser?.(frame, shown, isCalm)
       showBeds(drawn)
       showGlints?.(frame, shown, isCalm)
       showFixtures(drawn)

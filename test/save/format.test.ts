@@ -124,7 +124,6 @@ it("says which version of saves it is, and where everybody is by their room", ()
     "reopensOn",
     "innOwns",
     "extras",
-    "geyser",
     "ring",
     "foam",
     "walker",

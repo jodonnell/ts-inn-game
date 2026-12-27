@@ -162,13 +162,11 @@ const comeIn = (
 
 /** Whether something is so wrong in the inn that nobody stays who doesn't have to. */
 const isUnbearable = (
-  { smoke, geyser, fumes }: GameState,
+  { smoke, fumes }: GameState,
   bar: string,
   config: Config,
 ): boolean =>
-  (smoke?.thick ?? 0) >= config.smoke.drivesOut ||
-  geyser !== undefined ||
-  isReeking({ fumes }, bar)
+  (smoke?.thick ?? 0) >= config.smoke.drivesOut || isReeking({ fumes }, bar)
 
 /** Whether nobody comes out for a drink, for that or as it is dark there or storms. */
 const isKeptHome = (

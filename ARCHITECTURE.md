@@ -82,18 +82,18 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
 
   ```ts
   {
-    id: "geyser",
+    id: "dog",
     weight: 1, // how likely it is, next to the others
     fromDay: 3, // the first day on which it may come; Friday is 0
     comes: { from: 9 * 60, to: 18 * 60 }, // when it may begin, in minutes after midnight
     dry: true, // may be left out; it then comes on days with planned weather too
     notWith: ["mouse"], // may be left out; either of two may say it
-    start: startGeyser, // (world, state, config) => state
+    start: awaitDog, // (world, state, config) => state
     // Only for games begun to try it out, and may be left out, as each of these may
     tryOut: {
       before: 120, // how long before it they begin, in minutes of the clock; else 30. Below 0 is after it
       prepare: fillRooms, // (world, state, config) => state, as they begin
-      ways: { "big-geyser": withBig }, // more names to ask for it by, each for one way it can go by chance
+      ways: { "big-dog": withBig }, // more names to ask for it by, each for one way it can go by chance
       keep: keepIn, // (state) => state, in each step from then on until play begins
       inBed: true, // players are in bed by then, for what comes in the night
     },
@@ -101,7 +101,7 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   ```
 
   At night `comes` goes on past `24 * 60`, up to `newDay`. What only comes in the course of another event has
-  `comes: { in: "geyser", after: { from: 60, to: 180 } }`. What only comes on a day with planned rain or thunder, so
+  `comes: { in: "dog", after: { from: 60, to: 180 } }`. What only comes on a day with planned rain or thunder, so
   many minutes after that has begun, has `comes: { inRain: { from: 45, to: 90 } }`. `start` is called once, at the end of the step in which it
   begins. All else is the event's own: a file with its rules, which `tick.ts` runs, its numbers in `config/`, and what it
   keeps in the state, with its check. It has to end by itself, as `due` only says when it began, and as the next day
@@ -672,18 +672,6 @@ power cut keeps nobody away.
 `neonSign.ts` in `src/render/` draws it. While it is on, some of its red comes in at the manager's window: on the glass,
 and as light in the room by way of `shineIn` in `windowLight.ts`. While it is off only the NO is lit, without a glow. It
 is dark while the power is out.
-
-### A geyser
-
-On some later days a toilet erupts (`geyser.ts`), of somebody who can shout about it if there is anybody. `GameState.geyser`
-is there for as long as any does, with the toilets that have gone (an `Eruption`, or "clear" once plunged) and the one that
-goes `next`. What it is like at a moment is in `erupting.ts`, which other rules ask. Its bathroom is flooded as in the
-pile-up (`floodIn`), and it is the job of a blocked toilet, worked on from anywhere in there and never undone by itself.
-Unless it is plunged in time (`spreadSteps`), the nearest other toilet gurgles and then goes too. One that gurgles can be plunged
-before that, for less work. Meanwhile water runs into the hallway: each puddle is one of the state's `mud`, which only its id
-tells apart (`isGeyserPuddle`), so players and Sally mop it like any other. Who has enough of them at their door or feet minds once a
-stay (`wetSlippers`). Nobody minds who comes in to help. It is over once nothing erupts, or by itself (`lastsSteps`), and what
-nobody has mopped then dries.
 
 ### The ring in the drain
 

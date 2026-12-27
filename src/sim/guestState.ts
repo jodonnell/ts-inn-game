@@ -838,8 +838,6 @@ export type Memories = Readonly<{
   desperate?: true
   /** They have found nothing wrong with the lobby. It is missing until then, and stays. */
   likedLobby?: true
-  /** The water of a geyser stood at their door, or at their feet: see geyser.ts. */
-  wetSlippers?: true
   /**
    * Their bed broke, and how soon another came: see brokenBed.ts. `at` is the step of the
    * first state in which it was there, or in which they gave up on it. It is missing

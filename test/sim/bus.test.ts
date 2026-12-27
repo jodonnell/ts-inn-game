@@ -103,21 +103,12 @@ describe("a bus that stops", () => {
     expect(areDoing(both, "goes")).toMatchObject([{ room: OTHER }])
   })
 
-  it("has nobody go where the plumber left the toilet clogged, or it erupts", () => {
+  it("has nobody go where the plumber left the toilet clogged", () => {
     const { troubles } = inLine
     const clogged = { ...troubles, clogged: { [ROOM]: 0 } }
-    const gurgles = {
-      ...{ since: inLine.step, spreadsFrom: inLine.step, toilets: {} },
-      next: { room: ROOM, at: inLine.step + 1000, work: 0 },
-    }
-    for (const change of [
-      { troubles: clogged },
-      { geyser: gurgles },
-    ] as readonly Partial<GameState>[]) {
-      const both = open(open({ ...inLine, ...change }, ROOM), OTHER)
-      const gone = tick(world, both, {})
-      expect(areDoing(gone, "goes")).toMatchObject([{ room: OTHER }])
-    }
+    const both = open(open({ ...inLine, troubles: clogged }, ROOM), OTHER)
+    const gone = tick(world, both, {})
+    expect(areDoing(gone, "goes")).toMatchObject([{ room: OTHER }])
   })
 
   it("leaves some toilets blocked, which somebody has to plunge", () => {

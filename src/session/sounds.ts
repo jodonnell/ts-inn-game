@@ -212,7 +212,7 @@ const createEarsIn = ({
   const { hearTaxi } = createTaxiEars({ listener, play, config })
   const hearWasher = createWasherEars(listener, play)
   const { hearBed } = createBedEars({ listener, play })
-  const { floodHeard, hearDrain, hearGeyser, hearDrips } = createWaterEars({
+  const { floodHeard, hearDrain, hearDrips } = createWaterEars({
     ...{ world, listener, play, config },
   })
 
@@ -471,7 +471,6 @@ const createEarsIn = ({
     hearJunk(last, state)
     hearBar(last, state)
     if (isTruckHeard(last, state, config)) play("truck", { loudness: weather })
-    hearGeyser(last, state)
     hearDrips(last, state)
     hearBites(last, state)
     hearSnow(listener, play, last, state)

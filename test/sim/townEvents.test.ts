@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { stateOf } from "@/src/sim/check"
 import { CONFIG } from "@/src/sim/config"
-import { startGeyser } from "@/src/sim/geyser"
 import { cutPower } from "@/src/sim/power"
 import { innWorld as world } from "@/src/sim/rooms"
 import { beginSmoke } from "@/src/sim/smoke"
@@ -36,7 +35,6 @@ const thick = (state: GameState): GameState => ({
   ...state,
   smoke: { since: state.step, thick: CONFIG.smoke.most, work: 0 },
 })
-const flood = (state: GameState) => startGeyser(world, state, CONFIG)
 const storm = (state: GameState) => startStormIn(world, state, CONFIG)
 
 /** One sits there, with a drink that lasts for a while yet, and another is on the way. */
@@ -71,7 +69,6 @@ describe("people from the town", () => {
     ["a power cut", cut],
     ["smoke in the lobby", smoke],
     ["a skunk's smell in the bar", reek],
-    ["a flood", flood],
     ["a storm", storm],
   ])(
     "don't come out for a drink in %s, and turn round on the way",
@@ -88,7 +85,6 @@ describe("people from the town", () => {
   it.each([
     ["thick smoke", thick, "rises"],
     ["a skunk's smell", reek, "rises"],
-    ["a flood", flood, "rises"],
     ["a power cut", cut, "sits"],
     ["a storm", storm, "sits"],
   ])("who sit there with a drink as there is %s", (_, begins, does) => {

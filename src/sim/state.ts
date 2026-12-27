@@ -1333,24 +1333,6 @@ export type Clocks = Readonly<{
   hasLeft?: true
 }>
 
-/** A toilet of a guest room that erupts: since which step, and how many it has been plunged. */
-export type Eruption = Readonly<{ since: number; work: number }>
-
-/** The toilets that erupt on a later day: see geyser.ts. */
-export type Geyser = Readonly<{
-  /** The step in which the first did. */
-  since: number
-  /** The step in which the last did, or was kept from it. */
-  spreadsFrom: number
-  /** Those that have, by their guest rooms. One that is clear doesn't again. */
-  toilets: Readonly<Record<string, Eruption | "clear">>
-  /**
-   * The one that gurgles: the step in which it erupts, and how many steps of work it has
-   * had against that. It is missing while none does.
-   */
-  next?: Readonly<{ room: string; at: number; work: number }>
-}>
-
 /** A guest's ring that is down the drain of their basin: see ring.ts. */
 export type Ring = Readonly<{
   /** The guest whose it is, and the step of the first state in which it is there. */
@@ -1732,8 +1714,6 @@ export type GameState = Readonly<{
    * see pileUp.ts.
    */
   pileUp?: number
-  /** It is missing while no toilet erupts. */
-  geyser?: Geyser
   /**
    * The cobwebs that don't simply hang there, by their ids: see cobwebs.ts. There are none
    * at first.

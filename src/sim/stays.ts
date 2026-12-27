@@ -63,7 +63,6 @@ export type Reason =
   | "strangerIn"
   | "stuckLong"
   | "letOutSoon"
-  | "wetSlippers"
   | "coldShower"
   | "smokedOut"
   | "sawGhost"
@@ -165,7 +164,7 @@ const causesOf = (guest: Guest, config: Config) => {
     missedTaxi,
     noTaxi,
   } = guest
-  const { quarreled, keptApart, heardQuarrel, wetSlippers, inFoam } = guest
+  const { quarreled, keptApart, heardQuarrel, inFoam } = guest
   const { sawCobwebs, sawBrokenFloor, sawMouse, sawRaccoon, smokedOut } = guest
   const { gooseBit, stung, trevor } = guest
   const { heardHiccups, hiccupsCured, heardAlarm } = guest
@@ -235,7 +234,6 @@ const causesOf = (guest: Guest, config: Config) => {
     [strangerIn === true && "strangerIn", stars.strangerIn],
     [stuckLong === true && "stuckLong", stars.stuckLong],
     [letOutSoon === true && "letOutSoon", stars.letOutSoon],
-    [wetSlippers === true && "wetSlippers", stars.wetSlippers],
     [coldShower === true && "coldShower", stars.coldShower],
     [smokedOut !== undefined && "smokedOut", stars.smokedOut],
     [sawGhost === true && "sawGhost", stars.sawGhost],

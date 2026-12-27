@@ -1531,21 +1531,9 @@ Event 39 of the briefs for later days.
 - The bus isn't seen or heard, only who gets off it. Default: a horn and a bus in the street later.
 - Two of them look the same, or like a guest, if there are more people than looks. Default: so.
 
-### The geyser
-
-- It comes between 9 AM and 4 PM, on days without planned rain or thunder. Default: so.
-- The next toilet goes 35 seconds after the last, and gurgles for the last 12 of them. Plunging takes one person 7 seconds, and 3
-  while it only gurgles. All is over after two and a half minutes at most. Judge the pace in play. Default: so.
-- As soon as nothing erupts any more it is over, also if another toilet gurgles by then. Default: so.
-- A toilet that was plunged doesn't go again in the same geyser. Default: so.
-- Puddles are mopped like mud, so the hint for screen readers still says mud. Default: left as it is.
-- Guests don't leave their room for it, and it costs a star only once there are five puddles at their door or feet. There is
-  nothing to win by being quick. A star for that, as with the mouse? Default: no.
-- Its sounds are those of thunder and of a flood that drains, the latter played lower. One of its own? Default: later.
-
 ## A ring in the drain
 
-- How often should it happen? Default: as often as any other event, from noon on Saturday on, but never on the day of a geyser.
+- How often should it happen? Default: as often as any other event, from noon on Saturday on.
 - Is the ring up for long enough to be caught alone? Default: 1.2 seconds, in which one has to let go of E and press it again. Whoever misses it plunges for 2 seconds more instead of 5.
 - Should the ring have to be carried to its guest? Default: no, whoever catches it has given it back, for there to be no way to lose it again.
 - What is it worth? Default: a star and $25 on top of the bill, paid as they check out. A ring that is gone for good costs a star.
@@ -3090,5 +3078,5 @@ Asked for on 2026-12-26, after a playtest: nobody shouts at who brings or does w
 - With the card on the door that asks to make up the room, it counts if a player is in there while the guest is out, or if
   it isn't done as they come back. Who comes in within the hour after that isn't shouted at either. Default: so.
 - Who has complained about their room, and is on their way to one again, minds nobody for that hour. Default: so.
-- What nobody of the room has asked for is as it was: a mouse, a bat, a toilet that erupts, the shoe and what Priscilla
+- What nobody of the room has asked for is as it was: a mouse, a bat, the shoe and what Priscilla
   misses. While those last, and a little after, who is awake minds nobody, but who is woken shouts. Default: so.

@@ -207,11 +207,7 @@ export type LineId =
   | "outSoon"
   | "outAtLast"
   | "doorGaveWay"
-  /** Shouted by one whose toilet erupts, or is about to: see geyser.ts, */
-  | "toiletErupts"
-  | "toiletGurgles"
   /** and by one with its water at their feet. */
-  | "slippersSwim"
   /**
    * Shouted as the washer bangs at a door: by one it wakes, by one who is up behind that,
    * and by one who comes by. See washerNoise.ts.
@@ -1438,9 +1434,6 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   outSoon: shouted(19, 21),
   outAtLast: shouted(16, 18),
   doorGaveWay: shouted(21, 24),
-  toiletErupts: criedOut(31),
-  toiletGurgles: criedOut(28),
-  slippersSwim: shouted(35),
   ringWentDown: criedOut(35),
   needsPlunger: criedOut(35),
   thirtyYears: criedOut(35),

@@ -107,8 +107,6 @@ export const HAPPINESS = {
     /** They were locked in their bathroom for long, or not: see lockedIn.ts. */
     stuckLong: -1,
     letOutSoon: 1,
-    /** The water of a geyser stood at their door, or at their feet. It counts once. */
-    wetSlippers: -1,
     /** The hot water ran out on them in the shower: see hotWater.ts. */
     coldShower: -1,
     /** Smoke drove them out to the street: see smokedOut.ts. It counts once. */

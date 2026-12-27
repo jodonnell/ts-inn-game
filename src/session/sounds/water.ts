@@ -1,7 +1,6 @@
 import { isNight } from "@/src/sim/bedtime"
 import { bucketUnder } from "@/src/sim/buckets"
 import type { Config } from "@/src/sim/config"
-import { isErupting, isGurgling } from "@/src/sim/erupting"
 import { floodIn } from "@/src/sim/flood"
 import { toiletOf } from "@/src/sim/jobs"
 import { DROP, leakSpots, roundsOf } from "@/src/sim/leaks"
@@ -17,9 +16,6 @@ import type { Heard, Listener } from "./listener"
 const HEARS_FLOOD: Heard = { loud: 3, silent: 16, throughWalls: 0.35 }
 const FLOOD_SOFTENS = 0.5
 const LAST_OF_FLOOD = 0.25
-/** A toilet about to erupt gurgles low, once in so many steps, and far down the hallway. */
-const HEARS_GURGLE: Heard = { loud: 4, silent: 26, throughWalls: 0.6 }
-const GURGLE = { every: 45, pitch: 0.6 }
 /** How near a drop from the roof is heard, and how high: on a floor, and in a bucket. */
 const HEARS_DRIPS: Heard = { loud: 1.5, silent: 10, throughWalls: 0.2 }
 const DRIP_PITCH = { floor: 0.7, bucket: 0.95, full: 1.5 }
@@ -39,13 +35,9 @@ export const createWaterEars = ({
 }: WaterEarsOptions) => {
   const rooms = Object.keys(world.guestRooms)
   /** How loud water would be that runs over the toilet of a guest room. */
-  const toiletLoudness = (
-    state: GameState,
-    room: string,
-    heard = HEARS_FLOOD,
-  ) => {
+  const toiletLoudness = (state: GameState, room: string) => {
     const toilet = toiletOf(world, room)
-    return toilet ? loudnessAt(state, middleOf(toilet), heard) : 0
+    return toilet ? loudnessAt(state, middleOf(toilet), HEARS_FLOOD) : 0
   }
   /** How loud the water is that does. */
   const floodHeard = (state: GameState) => {
@@ -71,22 +63,6 @@ export const createWaterEars = ({
     }
   }
 
-  /** A toilet that erupts, which shakes the whole inn, and one that is about to. */
-  const hearGeyser = (last: GameState, state: GameState) => {
-    if (!state.geyser) return
-    if (
-      rooms.some((room) => isErupting(state, room) && !isErupting(last, room))
-    )
-      play("rumble")
-    const [then, now] = [last, state].map(({ step }) =>
-      Math.floor(step / GURGLE.every),
-    )
-    const room = rooms.find((each) => isGurgling(state, each))
-    if (room === undefined || then === now) return
-    const loudness = toiletLoudness(state, room, HEARS_GURGLE)
-    if (loudness > 0) play("drain", { loudness, pitch: GURGLE.pitch })
-  }
-
   /** Each drop through the roof as it lands: higher in a bucket, and more so in a full one. */
   const hearDrips = (last: GameState, state: GameState) => {
     Object.entries(state.leaks).forEach(([id, wait], i) => {
@@ -109,5 +85,5 @@ export const createWaterEars = ({
     })
   }
 
-  return { floodHeard, hearDrain, hearGeyser, hearDrips }
+  return { floodHeard, hearDrain, hearDrips }
 }

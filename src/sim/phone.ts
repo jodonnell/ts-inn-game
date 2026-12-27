@@ -14,7 +14,6 @@ import { isExtraCall } from "./company"
 import type { Config } from "./config"
 import { DIALOGUE, type LineId } from "./dialogue"
 import { isToiletBlocked, toiletOf } from "./jobs"
-import { plungingIn } from "./erupting"
 import { isBothered } from "./mice"
 import { isCrowded, isQuiet } from "./pace"
 import { numberIn, randomBelow } from "@/src/shared/sim/random"
@@ -204,7 +203,7 @@ const mayWantOf = (
   state: Pick<
     GameState,
     | ("guests" | "towels" | "laundry" | "bins" | "webs")
-    | ("step" | "playFrom" | "troubles" | "geyser")
+    | ("step" | "playFrom" | "troubles")
   >,
   { room, craving }: Guest,
   config: Config,
@@ -213,9 +212,7 @@ const mayWantOf = (
   const { clogged = {}, soundUntil = 0 } = state.troubles
   const isBlocked =
     isToiletBlocked(guests, room) ||
-    (room !== null &&
-      (Object.hasOwn(clogged, room) ||
-        plungingIn(state, room, config) !== undefined))
+    (room !== null && Object.hasOwn(clogged, room))
   /** A real plumber has been there: see plumber.ts. */
   const isSound = todayOf(state, config) < soundUntil
   // Nobody asks for a towel that players have no way to bring.

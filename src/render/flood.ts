@@ -328,7 +328,7 @@ const spillShape = () => {
 }
 
 /** The middle of the bowl of a toilet, from the north of its tile. */
-export const BOWL = 0.54
+const BOWL = 0.54
 
 /**
  * What lies on the sill of an open door, as of a seep right at that, and how far it goes
@@ -612,7 +612,7 @@ const createWaterOf = (
   }
 }
 
-/** The water of the bathroom of a guest room. Mostly one is flooded at a time, but see geyser.ts. */
+/** The water of the bathroom of a guest room. */
 export const createFloodView = (
   { world, config }: Stage,
   room: string,

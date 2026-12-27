@@ -63,7 +63,6 @@ const ABOUT: Readonly<Record<string, (state: GameState) => boolean>> = {
   "nap-convention": ({ nap }) => nap !== null,
   "surprise-party": ({ party }) => party !== null,
   wedding: ({ wedding }) => wedding !== null,
-  geyser: ({ geyser }) => geyser !== undefined,
   ring: ({ ring }) => ring !== null,
   "hot-water": ({ players }) =>
     players.some(({ said }) => said?.choice === "hotWaterForTwo"),

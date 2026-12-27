@@ -69,7 +69,6 @@ import type {
   Course,
   GameState,
   Guest,
-  Geyser,
   Kitchen,
   Load,
   Power,
@@ -98,12 +97,6 @@ const areAllDifferent = (ids: readonly string[]) =>
 /** The step since whose state it is out, or back. */
 const sinceOf = (power: Power) => ("out" in power ? power.out : power.back)
 
-/** The steps since which toilets erupt. */
-const eruptionsOf = ({ toilets }: Geyser) =>
-  Object.values(toilets).flatMap((each) =>
-    each === "clear" ? [] : [each.since],
-  )
-
 const isWindInTime: Rule = (_, { wind, step }, config) => {
   if (!wind) return true
   const { blows, again = blows, over = step } = wind
@@ -114,8 +107,7 @@ const isWindInTime: Rule = (_, { wind, step }, config) => {
 /** Nothing has happened later than now. */
 const areEventsInTime: Rule = (_, state, config) => {
   const gooseTimes = timesOf(state)
-  const { step, playFrom, power, pileUp, visit, stormHit, nap, geyser, foam } =
-    state
+  const { step, playFrom, power, pileUp, visit, stormHit, nap, foam } = state
   const { party } = state
   const ofParty = [
     ...[party?.since, party?.told, party?.held?.since, party?.ends?.at],
@@ -131,10 +123,6 @@ const areEventsInTime: Rule = (_, state, config) => {
       (each = 0) => each <= step,
     ) &&
     (power === null || sinceOf(power) <= step) &&
-    (geyser === undefined ||
-      [geyser.since, geyser.spreadsFrom, ...eruptionsOf(geyser)].every(
-        (since) => since <= step,
-      )) &&
     (smoke === null || smoke.since <= step) &&
     (pileUp === undefined || pileUp <= step) &&
     (foam === null || (foam.stopped ?? foam.since) <= step) &&

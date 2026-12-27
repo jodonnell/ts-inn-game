@@ -3,7 +3,6 @@ import { isRingingIn } from "./alarmClocks"
 import { isSleepwalking, isUpset } from "./beds"
 import { stepsIn, timeOf } from "./clock"
 import type { Config } from "./config"
-import { plungingIn } from "./erupting"
 import type { LineId } from "./dialogue"
 import { isInScene, isLoose, isUpForMouse } from "./mice"
 import { roomWithRing } from "./ring"
@@ -147,7 +146,6 @@ export type Around = Pick<
       | "clocks"
       | "bat"
       | "dog"
-      | "geyser"
       | "ring"
     )
   | ("keepsakes" | "priscilla")
@@ -156,19 +154,17 @@ export type Around = Pick<
 
 /**
  * Whether a room has a mouse or a bat in it, or its guest is out of there for that, or somebody
- * chased it out a little while ago, or the bathroom door has just been opened for them, or has just brought them another bed. Or its toilet
- * erupts, or gurgles: see geyser.ts.
+ * chased it out a little while ago, or the bathroom door has just been opened for them, or has just brought them another bed.
  */
 const isHelped = (
   world: World,
-  { step, guests, mice, bat, geyser }: Around,
+  { step, guests, mice, bat }: Around,
   room: string,
   config: Config,
 ) => {
   const lasts = stepsIn(config.panic.thankfulMinutes, config)
   const mouse = mice[room]
   return (
-    plungingIn({ geyser }, room, config) !== undefined ||
     (isLoose(mouse) && isInSuite(world, room, mouse.place)) ||
     (bat !== null && isInSuite(world, room, bat.flies.place)) ||
     guests.some(
