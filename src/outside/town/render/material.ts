@@ -1,16 +1,17 @@
 import {
   Color,
+  DataTexture,
   MeshLambertMaterial,
   Vector2,
   Vector3,
   Vector4,
   type DataArrayTexture,
-  type DataTexture,
   type Material,
   type Texture,
   type WebGLProgramParametersWithUniforms,
 } from "three"
 import { changeShader, replaceIn } from "@/src/shared/render/shaders"
+import { createDampUniforms, DAMP } from "./dampFog"
 import { HIGHEST, MAPS, type LampMap } from "./lampMap"
 import { CHANNELS, LAYERS, MOST_GLOW } from "./mason"
 import { COVERS } from "./patterns"
@@ -44,6 +45,9 @@ export const createTownUniforms = (
   uMist: { value: 1 },
   /** From 0 to 1, whether water lies wide and still on the roads, or in puddles all over. */
   uCalm: { value: 0 },
+  /** What the ground is, and whether it is in a house: see ground.ts. */
+  uAreas: { value: new DataTexture(new Uint8Array(4), 1, 1) },
+  ...createDampUniforms(),
   /** What mist and puddles take from the sky. */
   uSky: { value: new Color(0x20305e) },
   uGone: { value: new Float32Array(MOST_PARTS) },
@@ -63,6 +67,7 @@ const LIGHT = /* glsl */ `
   uniform float uTime;
   uniform float uMist;
   uniform vec3 uSky;
+  uniform sampler2D uAreas;
   varying vec3 vTown;
   float hashOf( vec2 p ) {
     p = fract( p * vec2( 123.34, 456.21 ) );
@@ -85,6 +90,16 @@ const LIGHT = /* glsl */ `
     // Where many lamps shine it isn't white.
     return all / ( 1.0 + 0.3 * max( all.r, max( all.g, all.b ) ) );
   }
+  // Those in a house have ${INDOORS} more.
+  int kindAt( vec2 p ) { return int( texture2D( uAreas, p / uTown ).r * 255.0 + 0.5 ); }
+  // From 0 to 1, so that what comes in by a door has no edge
+  float indoorsAt( vec2 p ) {
+    vec2 a = vec2( 0.42, 0.17 ), b = vec2( - 0.17, 0.42 );
+    int all = ( kindAt( p + a ) >= ${INDOORS} ? 1 : 0 ) + ( kindAt( p - a ) >= ${INDOORS} ? 1 : 0 )
+      + ( kindAt( p + b ) >= ${INDOORS} ? 1 : 0 ) + ( kindAt( p - b ) >= ${INDOORS} ? 1 : 0 );
+    return float( all ) * 0.25;
+  }
+  ${DAMP}
   vec3 withMist( vec3 color, vec3 lamps ) {
     vec2 at = vTown.xz * 0.16 + vec2( uTime * 0.035, uTime * 0.012 );
     float cloud = cloudAt( at ) * 0.6 + cloudAt( at * 2.7 - uTime * 0.03 ) * 0.4;
@@ -112,7 +127,11 @@ export const lightInTown = <Any extends Material>(
   uniforms: TownUniforms,
 ): Any => {
   const { uLamps, uTown, uFlick, uTime, uMist, uSky } = uniforms
-  const light = { uLamps, uTown, uFlick, uTime, uMist, uSky }
+  const { uAreas, uDamp, uDampNear, uHero } = uniforms
+  const light = {
+    ...{ uLamps, uTown, uFlick, uTime, uMist, uSky },
+    ...{ uAreas, uDamp, uDampNear, uHero },
+  }
   changeShader(
     material,
     (before) => `${before} in town`,
@@ -133,7 +152,7 @@ export const lightInTown = <Any extends Material>(
           reflectedLight.indirectDiffuse += lamps * diffuseColor.rgb * 0.95;`,
         ),
         "#include <opaque_fragment>",
-        "outgoingLight = withMist( outgoingLight, lamps );\n$&",
+        "outgoingLight = withDamp( withMist( outgoingLight, lamps ), indoorsAt( vTown.xz ) );\n$&",
       )
     },
   )
@@ -194,7 +213,6 @@ export const createTownMaterial = (uniforms: TownUniforms, sign?: Texture) => {
           flat varying vec4 vKind;
           varying vec3 vFacing;
           uniform float uGone[ ${MOST_PARTS} ];
-          uniform vec3 uHero;
           uniform vec4 uShown[ ${MOST_SHOWN} ];
           const vec3 TO_CAMERA = vec3( 0.4545, 0.766, 0.4545 );
           ${sign ? "uniform sampler2D uSign; varying vec2 vSign;" : ""}
@@ -255,6 +273,8 @@ export const createTownMaterial = (uniforms: TownUniforms, sign?: Texture) => {
       else if ( vKind.w < ${CHANNELS.cloth - 0.5} )
         outgoingLight += uSky * vKind.y / 255.0 * pattern.a * ( 0.25 + 0.75 * facing.y ) * ( part > 0 && facing.y > 0.3 ? 2.2 : 0.9 );
       outgoingLight = withMist( outgoingLight, lamps );
+      // The outside of a wall is out in it, and a roof is too.
+      outgoingLight = withDamp( outgoingLight, isRoof ? 0.0 : indoorsAt( vTown.xz + facing.xz * 0.6 ) );
       $&`,
     )
   }
@@ -262,16 +282,14 @@ export const createTownMaterial = (uniforms: TownUniforms, sign?: Texture) => {
   return material
 }
 
-/** That of the ground: `areas` says what it is where, five times a tile each way. */
+/** That of the ground: `uAreas` says what it is where, five times a tile each way. */
 export const createGroundMaterial = (
   uniforms: TownUniforms,
-  areas: DataTexture,
   colors: readonly Readonly<{ layer: number; color: number }>[],
 ) => {
   const material = new MeshLambertMaterial()
   material.onBeforeCompile = (shader) => {
     give(shader, uniforms)
-    shader.uniforms.uAreas = { value: areas }
     shader.uniforms.uColors = {
       value: colors.map(({ color, layer }) => {
         const { r, g, b } = new Color(color)
@@ -290,11 +308,8 @@ export const createGroundMaterial = (
           ${LIGHT}
           ${COVERED}
           uniform float uCalm;
-          uniform sampler2D uAreas;
           uniform highp sampler2D uSeen;
           uniform vec4 uColors[ ${colors.length} ];
-          // Those in a house have ${INDOORS} more.
-          int kindAt( vec2 p ) { return int( texture2D( uAreas, p / uTown ).r * 255.0 + 0.5 ); }
           vec4 areaAt( vec2 p ) { return uColors[ kindAt( p ) % ${INDOORS} ]; }
           ${shader.fragmentShader}`,
           "#include <color_fragment>",
@@ -361,6 +376,7 @@ export const createGroundMaterial = (
         outgoingLight += uFlick.w * water * ( uSky + lamps * 0.4 ) * 0.7 * ( 1.0 - age ) * smoothstep( 0.05, 0.0, ring );
       }
       outgoingLight = withMist( outgoingLight, lamps );
+      outgoingLight = withDamp( outgoingLight, indoorsAt( here ) );
       $&`,
     )
   }

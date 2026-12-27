@@ -43,6 +43,7 @@ import type { SpacePoint } from "@/src/shared/render/space"
 import { createSurfaces } from "@/src/shared/render/surfaces"
 import { createCurtain } from "./curtain"
 import type { Heard } from "./life"
+import { DAMP_LOOKS, setDamp, type Damp } from "./dampFog"
 import { lightInTown } from "./material"
 import { dawnAfter, dawnAt } from "./sky"
 import { createTownScene, type TownScene } from "./townScene"
@@ -129,6 +130,8 @@ type Options = Readonly<{
   onHeard?: (what: Heard) => void
   /** In which language what is written in a town is. */
   locale?: "en" | "es"
+  /** What the fog in a town looks like now. */
+  damp?: () => Damp
   stillHere?: () => void
   /** What to get ready for before there is a fight. Without it, the one that there is. */
   first?: Readonly<{ arena: Yard["arena"]; players: readonly string[] }> &
@@ -184,6 +187,7 @@ export const createYardView = ({
   onHappening,
   onHeard,
   locale = "en",
+  damp = () => "none",
   stillHere = () => {},
   first: ready,
 }: Options) => {
@@ -520,6 +524,9 @@ export const createYardView = ({
     flying.showLanes(known, now, foeAt)
     const shaken = effects.show(moving, motion.matches)
     if (town) {
+      const look = DAMP_LOOKS[damp()]
+      setDamp(town.uniforms, look)
+      finish?.setShade(look.shade)
       const seen = (id: string) => shown.get(id) ?? []
       town.show({
         ...{ time: now / STEPS, passed: seconds, middle: view.middle },

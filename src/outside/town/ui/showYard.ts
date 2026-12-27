@@ -18,6 +18,7 @@ import {
   type RaidAudio,
 } from "@/src/outside/combat/ui/raid/raidAudio"
 import type { Locale } from "@/src/shared/ui/locale"
+import { createDampTrial } from "./dampTrial"
 import { hummingIn } from "./humming"
 import { createPlaceAudio } from "./placeAudio"
 import { createTownAudio, type TownAudio } from "./townAudio"
@@ -43,6 +44,8 @@ type YardOptions = Readonly<{
    * there: see `setShown`. Without it there is a fight already.
    */
   forStreet?: readonly string[]
+  /** Which fog to try out, if that was asked for: see dampTrial.ts. */
+  fog?: string | null
 }>
 
 /** On the whole page, for the cross that the mouse is. */
@@ -61,6 +64,7 @@ export const showYard = ({
   locale,
   minuteOf,
   forStreet,
+  fog = null,
 }: YardOptions) => {
   const pictures = createPictures<StreetPicture>()
   const begun = game.getFrame().current
@@ -71,9 +75,11 @@ export const showYard = ({
   let raidAudio: RaidAudio | null = null
   let placeAudio: ReturnType<typeof createPlaceAudio> | null = null
   let townAudio: TownAudio | null = null
+  const trial = createDampTrial(fog, container)
   const view: YardScreen | null = createYardView({
     ...{ looks, home },
     ...{ playerId, container, locale, getFrame: game.getFrame },
+    ...(trial && { damp: trial.now }),
     ...{
       minuteOf,
       live: fight.live,
@@ -101,7 +107,10 @@ export const showYard = ({
     },
   })
   // A fight that can't be drawn isn't heard either.
-  if (!view) return null
+  if (!view) {
+    trial?.dispose()
+    return null
+  }
   // Only out in the street things are heard from their side.
   const hasSides =
     Boolean(forStreet) || game.getFrame().current.yard?.arena === "street"
@@ -147,6 +156,7 @@ export const showYard = ({
     onCount: townAudio?.count,
     dispose() {
       stop?.()
+      trial?.dispose()
       audio?.dispose()
       raidAudio?.dispose()
       townAudio?.dispose()

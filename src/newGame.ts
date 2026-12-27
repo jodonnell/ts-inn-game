@@ -114,6 +114,8 @@ const beginOn = (day: string | null) => {
 /** What of the town was asked for besides. */
 const askedMap = () =>
   searchParams().get("map") === "old" ? { map: "old" as const } : {}
+/** `&fog=banks`, for one: see dampFog.ts. */
+const askedFog = () => searchParams().get("fog")
 const stroll = () => {
   const night = Number(searchParams().get("night") ?? NaN)
   return {
@@ -133,6 +135,7 @@ const stroll = () => {
  * `?event=night` is the same, but begins out there. Those can be played in every build.
  * `?event=stroll` is a walk through the town, in the same way. With `&quiet` nobody else is
  * about, and `&night=3` is that one of its nights.
+ * With `&fog=low`, `&fog=banks` or `&fog=thick` there is fog in the town, and G has the next.
  * With `&map=old` these three are in the town that there was before.
  * `?event=menu` has a kitchen that makes everything: see tryMenu.ts.
  *
@@ -230,7 +233,7 @@ const showFight = ({
   const shown = showYard({
     ...{ looks: LOOKS, home: HOME_LOOK },
     ...{ game, playerId, controls, fight, container },
-    locale: localeNow(),
+    ...{ locale: localeNow(), fog: askedFog() },
   })
   showForTest(game)
   const isAlone = game.getFrame().current.players.length === 1
@@ -374,7 +377,7 @@ const showTown = (
     showYard({
       ...{ looks: LOOKS, home: HOME_LOOK },
       ...{ game, playerId, controls, fight, container: streetStage },
-      ...{ locale: localeNow(), minuteOf },
+      ...{ locale: localeNow(), minuteOf, fog: askedFog() },
       forStreet: game.getFrame().current.players.map(({ id }) => id),
     })
   /**

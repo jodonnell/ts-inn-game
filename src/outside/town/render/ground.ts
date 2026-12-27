@@ -66,9 +66,9 @@ const BEYOND = 40
 export const createGround = (uniforms: TownUniforms, plan: Plan) => {
   const { size } = plan
   const areas = areasOf(plan)
+  uniforms.uAreas.value = areas
   const material = createGroundMaterial(
     uniforms,
-    areas,
     KINDS.map((kind) => ({
       layer: LAYERS.indexOf(LOOKS[kind].layer),
       color: LOOKS[kind].color,

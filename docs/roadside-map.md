@@ -61,6 +61,17 @@ trees in `forest.ts`. The tests in `test/outside/town/sim/map/roadside.test.ts` 
 It is drawn by `roadside*.ts` in `src/outside/town/render/`, and the lakeside by `lakeside*.ts` and `home*.ts`. All woods have the
 same firs (`trees.ts`), ferns (`undergrowth.ts`) and mist (`lakesideMist.ts`). A fir gets thin before whoever is behind it.
 
+## The damp fog, to be tried out
+
+It comes off the lake and makes clay soft. So far it is only a look, and only there if asked for: `&fog=low`, `&fog=banks` or
+`&fog=thick` on `?event=stroll`, `?event=night` and `?event=town`. G goes on to the next look, and to none.
+
+- `low` is up to the knees, `banks` drift through as high as a door with clear air between, and `thick` is all over.
+- It never hides all of anything, and is thinner about the player. Lamps and neon colour it, warm light thins it, and there is
+  hardly any in houses.
+- It is worked out in the materials of the town, with no pass more: `dampFog.ts`, where all its numbers are. It isn't the fog
+  of war, which is what nobody sees (`combat/render/raid/fog.ts`) and lies over it.
+
 ## The places
 
 | Place                | Danger | Why go there                     | Who is there                                               |

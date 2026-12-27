@@ -56,6 +56,14 @@ test("one walks out into the town, shoots, and nothing of it is saved", async ({
   expect(await kept()).toBe(before)
 })
 
+test("fog can be tried out, one look after the other", async ({ page }) => {
+  await startNewGame(page, "&event=stroll&quiet&fog=low")
+  await isOpen(page)
+  await expect(page.getByText("Fog: low")).toBeVisible()
+  await page.keyboard.press("g")
+  await expect(page.getByText("Fog: banks")).toBeVisible()
+})
+
 for (const map of [undefined, "old"] as const)
   test(`no place of the town (${map ?? "new"}) makes a shader anew @draws`, async ({
     page,
