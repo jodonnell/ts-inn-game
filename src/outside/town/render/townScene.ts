@@ -23,12 +23,12 @@ import { createLampMap, type Lamp } from "./lampMap"
 import { buildInn } from "./home"
 import { dressLakeside } from "./lakeside"
 import { createMist } from "./lakesideMist"
-import { createPools, moonOnTrees } from "./lakesideLight"
+import { createPools } from "./lakesideLight"
 import { createShowing } from "./homeShowing"
 import { createSmoke } from "./homeSmoke"
 import type { Heard, Life } from "./life"
 import { HOUSE_LOOKS } from "./looks"
-import { createMason, MOON, type Mason } from "./mason"
+import { createMason, MOON, type Look, type Mason } from "./mason"
 import { createTownMaterial, createTownUniforms } from "./material"
 import { createTownPatterns } from "./patterns"
 import { createRain } from "./rain"
@@ -47,6 +47,8 @@ const CHUNK = 16
 /** So many tiles about the middle of the picture the moon makes shadows, */
 const SHADOWS = 15
 const MAP = 2048
+/** So much of what the moon shows of a tree stays where nobody looks. */
+const MOONLIT = 0.27
 /** and light is kept by these. */
 const OPAQUE: ReadonlySet<ThingKind> = new Set<ThingKind>([
   "shed",
@@ -162,6 +164,12 @@ export const createTownScene = (
   }
   const isLit = (what: ThingKind | HouseId) => !!scenery.staysLit?.has(what)
   const materialOf = (id: HouseId) => (isLit(id) ? homeMaterial : material)
+  /** On which trees some of the moon stays where nobody looks, for woods to be told as such. */
+  const moonOn = ({ kind, y }: TownThing): Look =>
+    (kind === "pine" || kind === "woods") &&
+    (scenery.isWoodland || y >= town.plan.lakeside.y)
+      ? { gloss: MOONLIT }
+      : {}
   let life: Life | null = null
   const build = function* () {
     yield* patterns.paint()
@@ -195,7 +203,8 @@ export const createTownScene = (
       const m = createMason()
       const tools = toolsOf(m)
       for (const [i, thing] of things.entries()) {
-        putThing(isLit(thing.kind) ? toolsOf(lit) : tools, thing, houses)
+        const at = isLit(thing.kind) ? toolsOf(lit) : tools
+        at.m.with(moonOn(thing), () => putThing(at, thing, houses))
         if (i % 4 === 3) yield
       }
       for (const each of dressing) {
@@ -217,15 +226,6 @@ export const createTownScene = (
     const inn = createMason()
     inn.at({ x, z }, () => buildInn(toolsOf(inn)))
     take(inn, "inn", homeMaterial)
-    yield
-    const moonlit = createMason()
-    moonOnTrees(
-      toolsOf(moonlit),
-      scenery.isWoodland
-        ? town.things
-        : town.things.filter((thing) => thing.y >= z),
-    )
-    take(moonlit, "moon on the woods", homeMaterial)
     yield
     life = scenery.createLife(material, toolsOf, hears, homeMaterial)
     group.add(life.group)

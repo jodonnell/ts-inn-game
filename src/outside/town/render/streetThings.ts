@@ -1,5 +1,5 @@
 import type { HouseId, ThingKind } from "@/src/outside/town/sim/map/kinds"
-import { thicketOf } from "./trees"
+import { growTree, thicketOf } from "./trees"
 import { mixed } from "@/src/shared/render/shapes"
 import { COLORFUL, mess, PAINT, pick, WARM, type Tools } from "./building"
 import { car, van } from "./cars"
@@ -906,20 +906,7 @@ export const STREET: Readonly<Partial<Record<ThingKind, Make>>> = {
   },
   woods({ m }, w, d, seed) {
     // Only what can be seen of them: their first trees
-    for (const { x, z, rows } of thicketOf(w, d, seed)) {
-      m.post([x, 0, z], 0.12, 0.7, P.bark, { sides: 5 })
-      for (const { up, wide, tall, color } of rows)
-        m.lathe(
-          [x, up, z],
-          [
-            [wide, 0],
-            [0.12, tall],
-            [0, tall * 1.05],
-          ],
-          color,
-          7,
-        )
-    }
+    for (const tree of thicketOf(w, d, seed)) growTree(m, tree)
   },
   rails({ m }, w) {
     m.with({ layer: "gravel" }, () =>
