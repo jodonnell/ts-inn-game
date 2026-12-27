@@ -4,7 +4,7 @@ import { YARD, type Numbers } from "../yard/numbers"
 import type { Fighter, Yard } from "../yard/state"
 import { stepIn } from "../yard/step"
 import { stepMinds } from "./minds"
-import { callsIn, noisesOf, type Noise } from "./noises"
+import { callsIn, noisesOf, type Carried, type Noise } from "./noises"
 import { RAID } from "./numbers"
 import { stepStabs } from "./stabs"
 
@@ -37,6 +37,7 @@ export const stepRaid = (
   inputs: FightingInputs,
   /** What is to be heard besides what they do. */
   heard: readonly Noise[] = [],
+  carried: Carried = {},
   numbers: Numbers = RAID_YARD,
 ): Yard => {
   const now = step + 1
@@ -45,13 +46,13 @@ export const stepRaid = (
     (then, around) => {
       const stabbed = stepStabs(arena, then, now, around.numbers)
       const noises = [
-        ...noisesOf(yard.fighters, then.fighters),
+        ...noisesOf(yard.fighters, then.fighters, carried),
         ...heard,
         ...callsIn(then.foes, now),
       ]
       return {
         ...stabbed,
-        ...stepMinds({ ...then, ...stabbed }, noises, around),
+        ...stepMinds({ ...then, ...stabbed }, noises, around, carried),
       }
     },
   )

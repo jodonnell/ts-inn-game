@@ -12,12 +12,26 @@ export type Noise = Point &
     calls?: Point
   }>
 
+/** What others notice of what each has with them. Whoever isn't there carries nothing. */
+export type Carried = Readonly<
+  Record<
+    string,
+    Readonly<{
+      /** How far their steps are heard, in percent of those of who carries nothing. */
+      loud: number
+      /** How far off an idea of where they are can be, in percent of the same. */
+      strays: number
+    }>
+  >
+>
+
 const soundOf = (held: Held) => (held === "pistol" ? "shot" : held)
 
 /** What players did in a step that can be heard, from how they were before and after it. */
 export const noisesOf = (
   before: Yard["fighters"],
   after: Yard["fighters"],
+  carried: Carried,
 ): readonly Noise[] => {
   const { noises } = RAID
   const all: Noise[] = []
@@ -25,10 +39,11 @@ export const noisesOf = (
     const fighter = after[id]
     if (!isUp(fighter)) continue
     const { x, y, fired, rolls, goes, runs } = fighter
+    const steps = runs ? noises.run : noises.walk
     const far = Math.max(
       fired > before[id].fired ? noises[soundOf(inHand(fighter))] : 0,
       rolls !== undefined ? noises.roll : 0,
-      goes ? (runs ? noises.run : noises.walk) : 0,
+      goes ? Math.round((steps * (carried[id]?.loud ?? 100)) / 100) : 0,
     )
     if (far > 0) all.push({ x, y, far })
   }

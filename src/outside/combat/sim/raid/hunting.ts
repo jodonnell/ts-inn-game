@@ -23,16 +23,19 @@ export const huntingAt = ({ x, y }: Point, now: number): Mind => ({
   ...{ x, y, wanders: 0, hunts: true, mood: "hunts", since: now },
 })
 
-/** Where they think that somebody is. Who keeps something stays about it. */
+/** Where they think that somebody is, the better if they carry what draws them. Who keeps something stays about it. */
 const ideaOf = (
   foe: Known,
   id: string,
   fighters: Yard["fighters"],
-  { arena, seed, now }: Around,
+  { arena, seed, now, carried }: Around,
 ): Point => {
   const { mind } = foe
-  const all = Object.values(fighters).filter(isUp)
-  const whom = all[chance(seed, `${id} whom`, now, Math.max(1, all.length))]
+  const all = Object.keys(fighters).filter((each) => isUp(fighters[each]))
+  const whose: string | undefined =
+    all[chance(seed, `${id} whom`, now, Math.max(1, all.length))]
+  const whom = whose === undefined ? undefined : fighters[whose]
+  const known = whose === undefined ? 100 : (carried[whose]?.strays ?? 100)
   const { least, most, share } = FEEL.strays
   const [from, off] =
     mind.wanders > 0
@@ -41,7 +44,9 @@ const ideaOf = (
         ? [whom, (farBetween(foe, whom) * share) / 100]
         : [foe, most]
   const strays =
-    mind.wanders > 0 ? off : Math.round(Math.min(most, Math.max(least, off)))
+    mind.wanders > 0
+      ? off
+      : Math.round((Math.min(most, Math.max(least, off)) * known) / 100)
   const by = along(
     chance(seed, `${id} strays`, now, TURN),
     chance(seed, `${id} by`, now, strays + 1),

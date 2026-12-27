@@ -21,6 +21,8 @@ type Found = Readonly<{
   lies: Readonly<Record<Danger, number>>
   /** The inn sells it at once, for what it is worth. All else is kept until it is used. */
   sold?: true
+  /** It draws those who hunt: see carrying.ts. */
+  draws?: true
 }>
 
 /** From outside to the inn */
@@ -77,7 +79,7 @@ export const FOUND: Readonly<Record<LootId, Found>> = {
   },
   /** Both are used up by what is made for the night: see WARES. */
   metal: {
-    ...{ rarity: "uncommon", size: 2, worth: 30 },
+    ...{ rarity: "uncommon", size: 2, worth: 30, draws: true },
     lies: { 1: 2, 2: 4, 3: 4, 4: 3 },
   },
   wood: {
@@ -156,8 +158,21 @@ export const WARES = {
   /** It has so many rounds more in it, but they have to be found. */
   magazine: { price: 60, needs: { wood: 0, metal: 1 }, rounds: 4 },
   backpack: { price: 60, needs: { wood: 1, metal: 0 }, places: 4 },
+  /** For the mask: it is made, not bought. One has so many steps outdoors with it. */
+  // Two minutes
+  filter: { price: 0, needs: { wood: 0, metal: 2 }, outdoors: 2400 },
 } as const
 export type WareId = keyof typeof WARES
+
+/** One filter after the other, each better than all before it. There is only the first yet. */
+export const FILTERS = ["filter"] as const satisfies readonly WareId[]
+
+/** What hangs beside the front door: of each row the first that the inn hasn't got yet. */
+export const WARE_ROWS: readonly (readonly WareId[])[] = [
+  ["magazine"],
+  ["backpack"],
+  FILTERS,
+]
 
 /** How much a backpack holds without any of that. */
 const PLACES = 8
@@ -182,7 +197,10 @@ export const gearFor = (
 })
 
 /** For how many steps somebody can be outdoors on a trip. What of theirs makes that longer goes in here. */
-export const outdoorsFor = (): number => NIGHT.clock.most
+export const outdoorsFor = (owns: readonly WareId[]): number => {
+  const filter = FILTERS.findLast((each) => owns.includes(each))
+  return filter ? WARES[filter].outdoors : NIGHT.clock.most
+}
 
 /** What the baker makes of one sack of flour, and what a guest pays for a loaf, and with coffee. */
 export const BREAD = { loaves: 4, price: 18, withCoffee: 32 } as const

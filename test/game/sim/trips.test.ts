@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+import { WARES } from "@/src/outside/town/sim/gives"
 import { NIGHT } from "@/src/outside/town/sim/numbers"
 import { DAY } from "@/src/outside/town/sim/hours"
 import { stateOf } from "@/src/game/sim/check"
@@ -154,6 +155,26 @@ describe("what was done out there", () => {
     const next = outAgain(home(withNight(out, { spent }))).town!.night!
     expect(next.spent).toEqual({})
     expect(next.outdoors).toEqual({ ann: NIGHT.clock.most })
+  })
+
+  it("is longer once the inn has a filter for the mask, and on each trip after that", () => {
+    const { most } = NIGHT.clock
+    const { outdoors } = WARES.filter
+    const lasts = (state: WholeState) => state.town!.night!.outdoors
+    // It is made at home, between one trip and the next.
+    const first = home(withNight(out, { spent: { ann: most - 1 } }))
+    const second = outAgain(withTown(first, { owns: ["filter"] }))
+    expect([lasts(out), lasts(second)]).toEqual([
+      { ann: most },
+      { ann: outdoors },
+    ])
+    const spent = { ann: outdoors - 1 }
+    const third = outAgain(home(withNight(second, { spent })))
+    expect(third.town!.nights).toBe(out.town!.nights)
+    expect(lasts(third)).toEqual({ ann: outdoors })
+    expect(third.town!.night!.spent).toEqual({})
+    for (const each of [second, third])
+      expect(stateOf(each, innWorld)).toEqual(each)
   })
 
   it("is another hunt each time, but counts as one night of the town", () => {
