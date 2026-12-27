@@ -88,7 +88,6 @@ export type TapHint =
         | "offerCoffee"
         | "hush"
         | "coax"
-        | "search"
         | "callDog"
         | "letDogGo"
         | "throwSnow"
@@ -502,8 +501,6 @@ export type Language = Readonly<{
   checkingOut: string
   /** For who asks for that on their last day, by the number of their room. */
   luggageDown: string
-  /** Its guest has vanished: see vanished.ts. */
-  taxiWaits: string
   /** Where a skunk is that one can't see. */
   skunkIn: Texts<"street" | "inn">
   newAtDesk: string

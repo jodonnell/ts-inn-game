@@ -256,7 +256,6 @@ export const createWords = (locale: Locale) => {
     stars: (stars: number) => i18n.t("stars", { stars }),
     reviewer: () => i18n.t("review"),
     review: (stars: number) => i18n.t(`reviews.${stars as 1 | 2 | 3 | 4 | 5}`),
-    taxiWaits: (room: string) => i18n.t("taxiWaits", { room }),
     checkingOut: (room: string) => i18n.t("checkingOut", { room }),
     luggageDown: (room: string) => i18n.t("luggageDown", { room }),
     skunkIn: (where: "street" | "inn") => i18n.t(`skunkIn.${where}`),

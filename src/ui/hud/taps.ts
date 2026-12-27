@@ -29,7 +29,6 @@ import { basinWithRing, RING_JOB } from "@/src/sim/ring"
 import { teethIn } from "@/src/sim/teeth"
 import type { GameState, Player } from "@/src/sim/state"
 import { keyToGive } from "@/src/sim/talking"
-import { hidingPlaces } from "@/src/sim/vanished"
 import { hasTheirKey } from "@/src/sim/visit"
 import { goesToWith } from "@/src/sim/wrongHook"
 import { CHILD } from "@/src/sim/mothersBox"
@@ -81,7 +80,6 @@ export type Mark =
         | Machine
         | KitchenPiece
         | TidiedInto
-        | "hideout"
         | Job["type"]
       id: string
       area: Rect
@@ -312,10 +310,6 @@ export const tapMarkOf = (
     case "isInAlready":
     case "keyInHand":
       return pieceMark(placeOfTap(tap, config))
-    case "search": {
-      const place = hidingPlaces(world, config).find(({ id }) => id === tap.at)!
-      return { kind: "hideout", id: tap.at, area: areaOf(place) }
-    }
     case "goToBed": {
       const bed = freeBedIn(world, state, room, config)!
       return { kind: "bed", id: bed.kind, area: areaOf(bed) }

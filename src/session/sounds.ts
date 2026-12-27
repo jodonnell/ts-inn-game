@@ -31,7 +31,6 @@ import { createCues } from "./sounds/cues"
 import { createJunkEars } from "./sounds/junk"
 import { createListener, type Heard } from "./sounds/listener"
 import { createHenEars } from "./sounds/hen"
-import { createTaxiEars } from "./sounds/taxi"
 import { createKitchenEars } from "./sounds/kitchen"
 import { createMunchEars } from "./sounds/munching"
 import { createKnockEars } from "./sounds/knock"
@@ -91,7 +90,6 @@ export type Sound =
   | "childrenBurst"
   | "children"
   | "snore"
-  | "horn"
   | "sigh"
   /** A glass that is put down or taken up */
   | "clink"
@@ -203,7 +201,6 @@ const createEarsIn = ({
   const { hearMice, hearRaccoon, hearGoose, hearBites, beesHeard } = animals
   const { hearBat, hearDog, hearSkunk } = animals
   const hearHen = createHenEars({ listener, play })
-  const { hearTaxi } = createTaxiEars({ listener, play, config })
   const { floodHeard, hearDrain, hearDrips } = createWaterEars({
     ...{ world, listener, play, config },
   })
@@ -428,7 +425,6 @@ const createEarsIn = ({
     hearRaccoon(last, state)
     hearBat(last, state)
     hearSnores(last, state)
-    hearTaxi(last, state)
     if (sighOf(world, state, config) && !sighOf(world, last, config))
       play("sigh")
     if (state.tips > last.tips) play("register")

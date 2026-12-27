@@ -18,7 +18,7 @@ export const hasRooms =
 
 /** The events that bring too many, or decide who gets which room. */
 export const CROWDS = [
-  ...["ostranders", "reservation", "double-booked", "vanished"],
+  ...["ostranders", "reservation", "double-booked"],
   ...["nap-convention", "tour-bus"],
 ]
 

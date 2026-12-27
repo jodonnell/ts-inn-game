@@ -105,7 +105,6 @@ import { stepNotes } from "./reviewer"
 import { stepRing } from "./stepRing"
 import { stepStories } from "./stories/step"
 import { stepTrouble, stepTroubles } from "./troubles"
-import { stepVanished } from "./vanished"
 import { stepValuer } from "./valuer"
 import { stepSnow } from "./snowballs"
 import { stepWishes } from "./wishes"
@@ -227,7 +226,6 @@ const BEFORE_WALKING: readonly Rule<Pick<Moment, "before" | "worked">>[] = [
   (_, state, config) => stepOutings(state, config),
   stepBeeScare,
   stepTroubles,
-  stepVanished,
   stepGoods,
   // As the day begins, for those who come to be drawn for its rooms too
   stepReopening,

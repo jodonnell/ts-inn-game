@@ -392,15 +392,6 @@ export type LineId =
   | "choirSulks"
   /** Said by them as a player asks that. */
   | "saysSorry"
-  /** By who has vanished, asleep, as they are found, and with their taxi gone: see vanished.ts. */
-  | "snoresInWardrobe"
-  | "snoresInBath"
-  | "snoresInCart"
-  | "snoresBehindSettee"
-  | "snoresInCoats"
-  | "snoresInYourBed"
-  | "taxiNow"
-  | "taxiGone"
   /** The same by one of two, while the other sings on: see duet.ts. */
   | "isTheOther"
   /** Grumbled by Sally, the maid, to a player who talks to her: see grumbling.ts. */
@@ -880,9 +871,6 @@ export type HushId = "keepItDown"
 /** And to one in the bar who has had enough: see barWork.ts. */
 export type BarWordId = "lastOne" | "timeToGoHome"
 
-/** What a player says as they look for who has vanished: see vanished.ts. */
-export type SearchWordId = "thereYouAre" | "nobodyHere"
-
 /** And as they call a dog: see dog.ts. */
 export type DogWordId = "comeHereDog"
 
@@ -946,7 +934,7 @@ export type BobWordId = "weWillFindJane"
 
 /** All that a player can have over their head. */
 export type SaidId =
-  | (ChoiceId | KindWordId | HushId | SearchWordId | OwnWordId)
+  | (ChoiceId | KindWordId | HushId | OwnWordId)
   | (GooseWordId | BeeWordId | RaccoonWordId)
   | (DogWordId | SkunkWordId | StallId)
   | BarWordId
@@ -1410,14 +1398,6 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   choirThanks: { ...plain(31, 27), sung: { phrase: 3 } },
   choirSulks: plain(30, 27),
   saysSorry: plain(14),
-  snoresInWardrobe: shouted(21),
-  snoresInBath: shouted(28),
-  snoresInCart: shouted(27),
-  snoresBehindSettee: shouted(25),
-  snoresInCoats: shouted(27),
-  snoresInYourBed: shouted(22),
-  taxiNow: plain(13, 9),
-  taxiGone: criedOut(9, 22),
   isTheOther: plain(18),
   ohMyBack: plain(15),
   goesAsFastAsSheCan: plain(36),

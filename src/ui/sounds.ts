@@ -24,7 +24,6 @@ import drain from "@/assets/sfx/drain.wav"
 import drip from "@/assets/sfx/drip.wav"
 import flood from "@/assets/sfx/flood.wav"
 import gust from "@/assets/sfx/gust.wav"
-import horn from "@/assets/sfx/horn.wav"
 import hum from "@/assets/sfx/hum.wav"
 import lastLamp from "@/assets/sfx/last-lamp.wav"
 import latch from "@/assets/sfx/latch.wav"
@@ -106,8 +105,6 @@ const SOUNDS: Readonly<Record<Sound, OneShot>> = {
   rumble: { src: rumble, volume: 0.45, patience: 500 },
   // A phone's, made by scripts/make-buzz.mjs
   buzz: { src: buzz, volume: 0.4, patience: 500 },
-  // A taxi in the street, made by scripts/make-horn.mjs
-  horn: { src: horn, volume: 0.5, patience: 500 },
   // Something picked up, made by scripts/make-rustle.mjs
   rustle: { src: rustle, volume: 0.4, patience: 250 },
   // The numbers of rooms that fall off, made by scripts/make-clatter.mjs

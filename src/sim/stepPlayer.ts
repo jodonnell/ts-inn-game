@@ -59,7 +59,6 @@ import {
   type TalkTap,
 } from "./talking"
 import { workInStep } from "./tools"
-import { saysWhoIsThere, type SearchTap } from "./vanished"
 import type { WeddingTap } from "./wedding"
 import type { World } from "./world"
 import { saysSorryTo, type ApologyTap } from "./wrongHook"
@@ -128,7 +127,6 @@ export type Did =
   | SnowTap
   | SootheTap
   | CalmTap
-  | SearchTap
   | PartyTap
   | TeethTap
   | CatchToddlerTap
@@ -299,12 +297,10 @@ export const stepPlayer = (
           ? saysSorryTo(pressed, state.step)
           : tap.kind === "callDog"
             ? saysCome(pressed, state.step)
-            : tap.kind === "search"
-              ? saysWhoIsThere(pressed, state, tap)
-              : tap.kind === "keepTalking"
-                ? saysToStall(pressed, state)
-                : tap.kind === "soothe"
-                  ? saysSoothing(pressed, step)
-                  : pressed
+            : tap.kind === "keepTalking"
+              ? saysToStall(pressed, state)
+              : tap.kind === "soothe"
+                ? saysSoothing(pressed, step)
+                : pressed
   return { player: acts, worked, did: [...did, tap] }
 }

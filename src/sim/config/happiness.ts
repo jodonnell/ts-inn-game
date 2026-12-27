@@ -113,9 +113,7 @@ export const HAPPINESS = {
     wasCold: -1,
     /** They came for a coffee, and there was none. It counts once. */
     noCoffee: -1,
-    /** Nobody found them before their taxi left: see vanished.ts. */
-    missedTaxi: -1,
-    /** Or it had broken down: see stories/dot.ts. */
+    /** The taxi had broken down as they left: see stories/dot.ts. */
     noTaxi: -1,
     /** They had reserved a room, and got another: see reservation.ts. */
     notReserved: -2,

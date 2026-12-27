@@ -11,7 +11,6 @@ import { STORY_NAMES } from "@/src/sim/stories/tryOut"
 import { strayOf } from "@/src/sim/sleepwalking"
 import type { GameState } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
-import { isSearchedFor } from "@/src/sim/vanished"
 import { forecastFor } from "@/src/sim/weather"
 import { minutesOf } from "./saturday"
 
@@ -29,7 +28,6 @@ const ABOUT: Readonly<Record<string, (state: GameState) => boolean>> = {
   "mouse-rubbish": ({ guests }) =>
     guests.some(({ says }) => says?.line === "binRustles"),
   choir: ({ choir }) => choir !== undefined,
-  vanished: isSearchedFor,
   "fake-plumber": ({ guests }) =>
     guests.some(({ plan, plumber }) => plumber && plan === "wait"),
   valuer: ({ valuer }) => valuer?.here?.began !== undefined,

@@ -48,7 +48,6 @@ import {
 } from "./tryingOut"
 import { hasUpgrade } from "./upgrades"
 import { sendValuer } from "./valuer"
-import { callTaxi } from "./vanished"
 import { hurryNext, oneLeaves } from "./wrongHook"
 import { startNap } from "./naps"
 import { stopBus } from "./bus"
@@ -141,16 +140,6 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     // Before anybody new comes in, the first of whom it is
     comes: { from: 8 * 60, to: 10 * 60 },
     start: (_, state) => sendReviewer(state),
-  },
-  {
-    id: "vanished",
-    // It comes too early for Saturday.
-    ...{ weight: 1, fromDay: 2 },
-    // Before most go down to check out
-    comes: { from: 7 * 60 + 30, to: 8 * 60 + 30 },
-    start: (_, state, config) => callTaxi(state, config),
-    // They go only after they could have vanished.
-    tryOut: { before: 20, prepare: withSomebodyLeaving(90) },
   },
   {
     // He is a fake or a real one by chance.

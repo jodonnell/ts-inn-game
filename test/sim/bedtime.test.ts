@@ -247,7 +247,7 @@ describe("the report at the end of the day", () => {
     ])
     // Nothing gives away who writes a review, or how happy anybody is.
     const other = guests.map((each) => ({
-      ...{ ...each, reviews: true as const, missedTaxi: true as const },
+      ...{ ...each, reviews: true as const, noTaxi: true as const },
     }))
     expect(leaving(other)).toEqual(leaving(guests))
   })

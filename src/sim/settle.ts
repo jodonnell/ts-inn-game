@@ -49,7 +49,6 @@ import {
   type TalkTap,
 } from "./talking"
 import { flipSign } from "./vacancy"
-import { search } from "./vanished"
 import { showRound } from "./valuer"
 import { stall } from "./stalling"
 import { serve } from "./visit"
@@ -251,8 +250,6 @@ export const settle = (
           }
         case "coax":
           return { ...current, ...coax(current, did, player, step + 1, config) }
-        case "search":
-          return search(world, current, did, step + 1)
         case "apologize":
           return {
             ...current,

@@ -74,7 +74,6 @@ import {
   repairedFor,
   skunkInFor,
   stormGotIntoFor,
-  taxiWaitsFor,
   weddingNewsFor,
   type WeddingNews,
 } from "./hud/news"
@@ -127,8 +126,6 @@ export type Hud = Readonly<{
   checkingOut: readonly string[]
   /** The rooms of those who ask for their luggage to be brought down. */
   luggageDown: readonly string[]
-  /** The room whose guest nobody can find, while their taxi waits, for everybody. */
-  taxiWaits: string | null
   /** Somebody new waits for a room where this player can't see them. */
   isNewAtDesk: boolean
   /** Where there is a skunk that this player can't see, if there is one. */
@@ -283,7 +280,6 @@ export const hudOf = (
     shout: isShouting(current, config),
     texts: textsFor(current, config),
     told: toldFor(world, current, player, config),
-    taxiWaits: taxiWaitsFor(world, current),
     checkingOut: checkingOutFor(world, current, isSeen),
     luggageDown: luggageDownFor(world, current),
     isNewAtDesk: current.guests.some(

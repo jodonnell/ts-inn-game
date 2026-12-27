@@ -9,7 +9,6 @@ import { MINUTES_PER_DAY, stepsIn, timeOf } from "@/src/sim/clock"
 import type { Config } from "@/src/sim/config"
 import type { GameState } from "@/src/sim/state"
 import { foundBy, nextRoomOf } from "@/src/sim/inspector"
-import { missingIn } from "@/src/sim/vanished"
 import {
   isPaid,
   ringOf,
@@ -268,11 +267,6 @@ export const luggageDownFor = (world: World, { guests }: GameState): string[] =>
       ? [numberOf(world, room)]
       : [],
   )
-/** The room whose guest has vanished, while their taxi waits, or null. */
-export const taxiWaitsFor = (world: World, state: GameState): string | null => {
-  const room = missingIn(state)?.room
-  return room ? numberOf(world, room) : null
-}
 
 /** Where the skunk is, but for who sees it there. */
 export const skunkInFor = (

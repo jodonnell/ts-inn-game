@@ -167,12 +167,6 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   has begun. They have `reviews`, which `clues.ts`, `stepNotes` and the notebook that `src/render/` puts
   under their arm go by. They pay by a table of their own, `reviewPaysPercent`, and their payment has `review`, for the
   report to show it.
-- **A guest who has vanished** (`vanished.ts`) checks out on the day of that event (`taxiAt` is when the
-  taxi came), and has fallen asleep somewhere silly, by the furniture of a room that is open and no other guest's (`hidingPlaces`). They hide there (`hides`) until their taxi leaves. Their
-  plan is `out` meanwhile, for all other rules to leave them alone, but their `place` is where they are. They mumble about
-  it, which is heard through a shut door, and E looks into each such place once, for all players. Found, they hurry down
-  to check out. Else they wake as the taxi leaves, mind it (`missedTaxi`), and go back up for an hour. They vanish only where
-  no player sees it. The luggage cart counts as such a place while it is at home, and nobody pushes it before it was looked into.
 - **On some days a plumber comes whom nobody has called** (`plumber.ts`). He is one of the guests, with a
   `plumber` field, who wants no room. What he answers to questions is in `plumberTalk.ts`: a real one has a good answer to
   each, and a fake to one of them. Sent off, he leaves. Let to work, or left waiting for too long, he goes to three toilets

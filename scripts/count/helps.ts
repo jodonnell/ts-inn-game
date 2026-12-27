@@ -14,7 +14,6 @@ import { basinWithRing } from "@/src/sim/ring"
 import { ownerDoes, ownerAt, roomOfShoe } from "@/src/sim/shoe"
 import { bodyOf } from "@/src/sim/standing"
 import type { GameState, Player } from "@/src/sim/state"
-import { hidingPlacesFor, missingIn } from "@/src/sim/vanished"
 import { ringOf, theTwo, waitingForSeat } from "@/src/sim/weddingParty"
 import {
   findRoom,
@@ -152,21 +151,6 @@ export const HELPS: readonly Help[] = [
       guests
         .filter(({ doing }) => doing === "panics" || doing === "trembles")
         .flatMap(({ place }) => by(world, place, config)),
-  },
-  {
-    taps: ["search"],
-    isUrgent: true,
-    isOpenHanded: true,
-    spots: (world, state) => {
-      const guest = missingIn(state)
-      if (!guest) return []
-      const { searched = [] } = guest.hides!
-      return hidingPlacesFor(world, state, guest)
-        .filter(({ id }) => !searched.includes(id))
-        .map(({ room, x, y, width, height }) => ({
-          ...{ room, at: { x, y, width, height } },
-        }))
-    },
   },
   {
     taps: ["hideFriend"],

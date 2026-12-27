@@ -10,12 +10,11 @@ import { innWorld as world } from "@/src/sim/rooms"
 import type { GameState } from "@/src/sim/state"
 import { keyToGive, toldTo } from "@/src/sim/talking"
 import { stepTroubles } from "@/src/sim/troubles"
-import { hidingPlaces } from "@/src/sim/vanished"
 import { middleOf, type Place } from "@/src/sim/world"
 import { frozenTick } from "./frozen"
 import { HOLD, PRESS, TAP } from "./states"
 import { onlyResting } from "./tired"
-import { ALL_REPAIRED, at, DAY, fridayNight, HOUR, minutesOf } from "./saturday"
+import { ALL_REPAIRED, at, DAY, fridayNight, HOUR } from "./saturday"
 
 const COMES = 2 * DAY + 10 * HOUR
 const { behind } = world.counter!
@@ -213,21 +212,6 @@ describe("a plumber at work", () => {
     expect(wanted.guests[0].wants).toMatchObject({ what: "toilet" })
     expect(wanted.troubles.clogged).not.toHaveProperty(room)
     expect(stateOf(wanted, world)).toBe(wanted)
-  })
-
-  it("has nobody mind one while they sleep somewhere silly", () => {
-    const done = empty()
-    const [room] = blockedIn(done)
-    const [first] = there.guests.filter(({ plumber }) => !plumber)
-    const keys = { ...done.keys, [room]: { kind: "guest", id: first.id } }
-    const { id: at, beside: place } = hidingPlaces(world)[0]
-    const hides = { at, until: Math.ceil(minutesOf(done)) + HOUR }
-    const guests = [{ ...first, room, place, hides }]
-    const hidden = { ...done, keys, guests } as GameState
-    expect(stateOf(hidden, world)).toBe(hidden)
-    const later = frozenTick(world, hidden, {})
-    expect(later.guests[0].wants).toBeUndefined()
-    expect(later.troubles.clogged).toHaveProperty(room)
   })
 
   it("leaves them blocked overnight", () => {

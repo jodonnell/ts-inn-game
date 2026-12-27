@@ -856,11 +856,6 @@ export type Troubles = Readonly<{
    * It is missing if there is none, and once they have.
    */
   named?: readonly NamedId[]
-  /**
-   * When a taxi has come for a guest who is yet to vanish: see vanished.ts. It is missing
-   * otherwise, and once one has, or nobody could for too long.
-   */
-  taxiAt?: number
   /** The day from which on toilets are blocked again, after a real plumber: see plumber.ts. */
   soundUntil?: number
   /**

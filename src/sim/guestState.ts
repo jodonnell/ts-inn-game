@@ -268,16 +268,6 @@ export type Doings = Readonly<{
    */
   busyUntil?: number
   /**
-   * They sleep in a hiding place, by its id, until their taxi leaves, in minutes since
-   * the game's first midnight, and players have `searched` those places in vain: see
-   * vanished.ts. Their plan is `out` then. It is missing otherwise.
-   */
-  hides?: Readonly<{
-    at: string
-    until: number
-    searched?: readonly string[]
-  }>
-  /**
    * The door they are going through, from one room to the next: from in front
    * of it on one side to in front of it on the other. `shut` is whether they
    * opened it, and so shut it behind them. It is missing at other times.
@@ -554,9 +544,7 @@ export type Memories = Readonly<{
    * and stays, also once they have got it.
    */
   lateWish?: true
-  /** Nobody found them before their taxi left. It is missing until then, and stays. */
-  missedTaxi?: true
-  /** It had broken down as they checked out: see stories/dot.ts. It is missing until then. */
+  /** The taxi had broken down as they checked out: see stories/dot.ts. It is missing until then. */
   noTaxi?: true
   /**
    * They envied somebody, and nobody ever took their call: see ostranders.ts. It is
