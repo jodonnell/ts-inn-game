@@ -29,8 +29,6 @@ const ABOUT: Readonly<Record<string, (state: GameState) => boolean>> = {
   "mouse-rubbish": ({ guests }) =>
     guests.some(({ says }) => says?.line === "binRustles"),
   choir: ({ choir }) => choir !== undefined,
-  "wont-leave": ({ guests }) =>
-    guests.some(({ wontLeave }) => wontLeave === "holdsOut"),
   vanished: isSearchedFor,
   "fake-plumber": ({ guests }) =>
     guests.some(({ plan, plumber }) => plumber && plan === "wait"),

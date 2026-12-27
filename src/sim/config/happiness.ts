@@ -138,10 +138,6 @@ export const HAPPINESS = {
     lateBreakfast: -1,
     coldBreakfast: -1,
     noBreakfast: -1,
-    /** They wouldn't leave, and went for what they love: see wontLeave.ts. */
-    coaxed: 1,
-    /** Or because their sheets and towels were carried off. */
-    carriedOut: -2,
     /** They waited for hours in a lobby with nothing wrong: see earlyGuest.ts. */
     likedLobby: 1,
     /** They had to sit in at the desk for a room that they booked: see sitIn.ts. */

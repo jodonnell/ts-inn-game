@@ -5,7 +5,6 @@ import type { Config } from "./config"
 import { canBeAsked } from "./confronting"
 import { headOut } from "./days"
 import type { CheeseOutcome, LineId } from "./dialogue"
-import { isHoldingOut } from "./holdingOut"
 import { isKitchenOpen } from "./kitchen"
 import { turnMeters } from "./meters"
 import { withPatch } from "./mud"
@@ -275,10 +274,7 @@ const canBeCaught = (guest: Guest): boolean => {
     return plan === "potter" && !cheese.may
   if (cheese.does !== "ate") return false
   const isInRoom =
-    plan === "stay" &&
-    (doing === "reading" || doing === "working") &&
-    !wants &&
-    !isHoldingOut(guest)
+    plan === "stay" && (doing === "reading" || doing === "working") && !wants
   return isInRoom || canBeAsked(guest)
 }
 

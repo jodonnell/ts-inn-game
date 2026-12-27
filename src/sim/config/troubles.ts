@@ -222,17 +222,6 @@ export const TROUBLES = {
       darkFor: 45,
     },
   },
-  /** The guest who won't leave: see wontLeave.ts. */
-  wontLeave: {
-    /** When they give in by themselves, in minutes after midnight. */
-    until: 18 * 60,
-    /** Every so many minutes they shout that they stay. */
-    // 38 seconds
-    shoutsEvery: 60,
-    /** What they are paid to go, off their bill. Players say it: see src/ui/words. */
-    // Half of what a night in most rooms costs
-    pays: 25,
-  },
   /** The guest who can't be found as their taxi comes: see vanished.ts. */
   vanished: {
     /** They vanish up to so many minutes later, if nobody can unseen at first. */

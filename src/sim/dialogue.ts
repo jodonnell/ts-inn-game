@@ -300,18 +300,6 @@ export type LineId =
   | "goodbyeUnhappy"
   /** Said as they go, by one whom nobody served as they checked out. */
   | "leavesKey"
-  /** Shouted by one who won't leave: see wontLeave.ts. */
-  | "wontLeave"
-  /** Said by them, by what they would leave for, */
-  | "holdsOutForCoffee"
-  | "holdsOutForTowel"
-  /** to who pays them to go, or lets them stay, */
-  | "takesThePay"
-  | "inNoHurry"
-  /** and as they go for what they love, without their sheets, or by themselves. */
-  | "goesHappily"
-  | "sheetsAreGone"
-  | "givesIn"
   /** And by one in a hurry, who hangs their key on a wrong hook: see wrongHook.ts. */
   | "leavesInAHurry"
   /** Said by who was sent to the room of somebody else, with them in it, or not, */
@@ -854,9 +842,6 @@ export type ChoiceId =
   | "noRoomTomorrow"
   /** The same as they come for it. */
   | "giveBooked"
-  /** To who won't leave: see wontLeave.ts. */
-  | "payToGo"
-  | "thinkItOver"
   /** To a plumber: see plumberTalk.ts. */
   | QuestionId
   | "letHimWork"
@@ -1017,8 +1002,7 @@ export type Line = Readonly<{
     when?: Condition
   }>[]
   /** What happens when the conversation ends on this line. */
-  outcome?:
-    ("turnAway" | "sendBack" | "payOff" | "letWork" | "accuse") | CheeseOutcome
+  outcome?: ("turnAway" | "sendBack" | "letWork" | "accuse") | CheeseOutcome
   /**
    * It is heard from further away, an alarm from further yet, and one or two lines
    * all over the inn: see `heardAt` in talking.ts.
@@ -1117,13 +1101,6 @@ const ASKS_FOR_RESERVED: Answered = {
 const CHECKS_OUT: Answered = {
   choices: [{ id: "thankThem", next: "goodbye" }],
   answersItself: true,
-}
-
-const HOLDS_OUT: Answered = {
-  choices: [
-    { id: "payToGo", next: "takesThePay" },
-    { id: "thinkItOver", next: "inNoHurry" },
-  ],
 }
 
 /*
@@ -1340,14 +1317,6 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   goodbye: plain(10, 8),
   goodbyeUnhappy: plain(25, 6),
   leavesKey: plain(21, 42),
-  wontLeave: shouted(16, 16),
-  holdsOutForCoffee: { ...HOLDS_OUT, sentences: [35, 33] },
-  holdsOutForTowel: { ...HOLDS_OUT, sentences: [33, 34] },
-  takesThePay: { ...plain(25, 37), outcome: "payOff" },
-  inNoHurry: plain(17, 18),
-  goesHappily: plain(31),
-  sheetsAreGone: plain(34),
-  givesIn: plain(33),
   leavesInAHurry: plain(21, 20),
   bedIsTaken: shouted(29),
   roomIsTaken: plain(27),

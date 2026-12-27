@@ -1,7 +1,6 @@
 import { canHaveOrder, isUpToEat } from "../breakfast"
 import { isGoingToRoom } from "../astray"
 import { beforeUpset, isInSeat, isRising as getsUp } from "../beds"
-import { isHoldingOut } from "../holdingOut"
 import { isInProtest } from "../fedUp"
 import { isInScene } from "../mice"
 import { isHereToParty } from "../purposes"
@@ -57,9 +56,6 @@ export const isLikely = (guest: Guest) => {
   if (guest.nearBoards !== undefined && guest.sawBrokenFloor) return false
   if (guest.wants && !isStayingOn(guest)) return false
   if (guest.breakfast && !canHaveOrder(guest)) return false
-  if (guest.wontLeave && (room === null || guest.checkOutAt === undefined))
-    return false
-  if (isHoldingOut(guest) && plan !== "stay") return false
   if (guest.plumber && room !== null) return false
   if (guest.bitten && !guest.gooseBit) return false
   const { awaitsLuggage, luggageCame } = guest

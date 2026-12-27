@@ -82,8 +82,6 @@ export type Reason =
   | "cookies"
   | "expectedMore"
   | (typeof MEALS)[number][1]
-  | "coaxed"
-  | "carriedOut"
   | "likedLobby"
   | "satIn"
   | "goodParty"
@@ -139,15 +137,8 @@ const causesOf = (guest: Guest, config: Config) => {
   const { room, wrong, waited, disturbed, ignored, sawLitter } = guest
   const { woken = 0, wantedQuiet, lateWish, madeUp, notMadeUp } = guest
   const { heardSinging, heardChoir, heardWasher, heardKaraoke } = guest
-  const {
-    noCoffee,
-    doorLeftOpen,
-    luggageCame,
-    leftOut,
-    wontLeave,
-    missedTaxi,
-    noTaxi,
-  } = guest
+  const { noCoffee, doorLeftOpen, luggageCame, leftOut, missedTaxi, noTaxi } =
+    guest
   const { quarreled, keptApart, heardQuarrel } = guest
   const { sawCobwebs, sawBrokenFloor, sawMouse, sawRaccoon } = guest
   const { gooseBit, stung } = guest
@@ -241,8 +232,6 @@ const causesOf = (guest: Guest, config: Config) => {
       ([meal, reason]) =>
         [guest.ate?.were.includes(meal) && reason, stars[reason]] as const,
     ),
-    [wontLeave === "coaxed" && "coaxed", stars.coaxed],
-    [wontLeave === "carriedOut" && "carriedOut", stars.carriedOut],
     [guest.likedLobby === true && "likedLobby", stars.likedLobby],
     [guest.satIn === true && "satIn", stars.satIn],
     [goodParty === true && "goodParty", stars.goodParty],

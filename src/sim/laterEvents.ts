@@ -49,7 +49,6 @@ import {
 import { hasUpgrade } from "./upgrades"
 import { sendValuer } from "./valuer"
 import { callTaxi } from "./vanished"
-import { startWontLeave } from "./wontLeave"
 import { hurryNext, oneLeaves } from "./wrongHook"
 import { startNap } from "./naps"
 import { stopBus } from "./bus"
@@ -136,15 +135,6 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     start: sendChoir,
   },
   {
-    id: "wont-leave",
-    // It comes too early for Saturday.
-    ...{ weight: 1, fromDay: 2 },
-    // Before the first of those who check out goes down
-    comes: { from: 7 * 60, to: 8 * 60 },
-    start: (_, state) => startWontLeave(state),
-    tryOut: { before: 10, prepare: withSomebodyLeaving(5) },
-  },
-  {
     id: "reviewer",
     // It comes too early for Saturday.
     ...{ weight: 1, fromDay: 2 },
@@ -158,8 +148,6 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     ...{ weight: 1, fromDay: 2 },
     // Before most go down to check out
     comes: { from: 7 * 60 + 30, to: 8 * 60 + 30 },
-    // Both are about the first who is to check out.
-    notWith: ["wont-leave"],
     start: (_, state, config) => callTaxi(state, config),
     // They go only after they could have vanished.
     tryOut: { before: 20, prepare: withSomebodyLeaving(90) },

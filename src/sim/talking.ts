@@ -19,7 +19,6 @@ import { isOffFeet } from "./beds"
 import { caughtLineOf } from "./cheese"
 import { canBeAsked } from "./confronting"
 import { wrongIn } from "./faults"
-import { isHoldingOut } from "./holdingOut"
 import { isFirstWaiting } from "./firstGuest"
 import type { PlayerInput } from "@/src/shared/sim/input"
 import { answerOf } from "./plumberTalk"
@@ -232,15 +231,13 @@ const hasToTell = ({ toTell, plan }: Guest) =>
 /**
  * Whether there is anything to talk about with a guest: not once they are leaving,
  * on their way down to do so, or out of their room for a while. Once they have been to bed, they
- * have nothing more to say, but for who won't leave, nor has who runs from the goose.
+ * have nothing more to say, nor has who runs from the goose.
  */
 export const canTalk = (guest: Guest) => {
   if (hasToTell(guest)) return !isOffFeet(guest) && !guest.bitten
   const { plan, doing, bitten } = guest
   if (isWaitingSeated(guest)) return !bitten
-  const isAtEase =
-    doing === undefined || (doing === "working" && isHoldingOut(guest))
-  return isAtEase && !bitten && TALKS.includes(plan)
+  return doing === undefined && !bitten && TALKS.includes(plan)
 }
 
 /**
@@ -287,7 +284,7 @@ const asSaidBy = (guest: Guest, line: LineId): LineId => {
 
 /** What a guest from the storm would say first: see `greetingOf`. */
 const firstOf = (guest: Guest, config: Config): LineId => {
-  const { plan, moved, wrong, answer, wants, bids, reserves } = guest
+  const { plan, moved, wrong, answer, bids, reserves } = guest
   if (guest.plumber) return plan === "plumb" ? "plumberAtWork" : "plumberOffers"
   const { sentTo } = guest
   if (sentTo && plan !== "walk") return "talksAtDesk"
@@ -297,8 +294,6 @@ const firstOf = (guest: Guest, config: Config): LineId => {
   if (canBeAsked(guest)) return "whatIsIt"
   const mood = moodOf(guest, config)
   const isAgain = answer === "none" || answer === "told"
-  if (isHoldingOut(guest))
-    return wants?.what === "coffee" ? "holdsOutForCoffee" : "holdsOutForTowel"
   if (isWaitingSeated(guest)) return "waitsSeated"
   if (guest.early && plan === "wait" && !answer) return "needsRoomEarly"
   if (guest.claims && answer !== "given")
@@ -609,8 +604,6 @@ export const ignore = <T extends Pick<GameState, "guests">>(
 ): T => ({
   ...state,
   guests: withChanged(state.guests, guestId, (guest) => {
-    // They only want to be left in peace.
-    if (isHoldingOut(guest)) return guest
     const { unanswered } = guest
     const patience = patienceOf(guest, config)
     const snubbed = Math.min(unanswered + snubOf(guest, config), patience)

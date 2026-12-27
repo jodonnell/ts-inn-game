@@ -59,7 +59,6 @@ import { readCard } from "./stories/card"
 import { isInCast, startCastTalk } from "./stories/cast"
 import { isStaff, startStaffTalk } from "./stories/staff"
 import { handOver } from "./stories/things"
-import { payOff } from "./wontLeave"
 import { passRing, showToSeat } from "./wedding"
 import { catchToddler } from "./toddler"
 import type { World } from "./world"
@@ -234,8 +233,6 @@ export const settle = (
           return letWork(current, did.guest)
         case "sendBack":
           return sendBack(current, did.guest)
-        case "payOff":
-          return { ...current, guests: payOff(current.guests, did.guest) }
         case "leavesFood":
         case "mayEat":
         case "goesWithout":

@@ -490,7 +490,6 @@ export const eventsIn = (
       named: maybe(
         where(setOf(keyOf(config.named)), ({ length }) => length > 0),
       ),
-      wontLeave: maybe(isTrue),
       taxiAt: maybe(isMinute),
       soundUntil: maybe(isWhole),
       clogged: maybe(

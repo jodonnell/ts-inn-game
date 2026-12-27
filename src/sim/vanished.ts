@@ -219,9 +219,9 @@ export const search = <T extends Searched>(
 
 /** Whether somebody can vanish now: alone in their room, and nothing else is up with them. */
 const canVanish = (state: GameState, guest: Guest, today: number): boolean => {
-  const { id, room, plan, checksOut, wants, bitten, wontLeave } = guest
+  const { id, room, plan, checksOut, wants, bitten } = guest
   if (plan !== "stay" || room === null || checksOut !== today) return false
-  if (wants || bitten || wontLeave || isBothered(guest.doing)) return false
+  if (wants || bitten || isBothered(guest.doing)) return false
   if (isKeptByMouse(state.mice, guest) || isInTalk(state.players, id))
     return false
   if (state.phone.rings?.by === id) return false

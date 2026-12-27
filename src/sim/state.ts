@@ -857,11 +857,6 @@ export type Troubles = Readonly<{
    */
   named?: readonly NamedId[]
   /**
-   * The next guest who is to check out won't: see wontLeave.ts. It is missing otherwise,
-   * and once one of them has begun to.
-   */
-  wontLeave?: true
-  /**
    * When a taxi has come for a guest who is yet to vanish: see vanished.ts. It is missing
    * otherwise, and once one has, or nobody could for too long.
    */

@@ -101,11 +101,6 @@ describe.each(LOCALES)("the words in %s", (locale) => {
     expect(said.length).toBeLessThanOrEqual(LONGEST_SENTENCE)
   })
 
-  it("name what it costs to have a guest leave who won't", () => {
-    const { pays } = CONFIG.wontLeave
-    expect(words.choice("payToGo", null)).toContain(` ${pays} `)
-  })
-
   it("have a player say something kind to a guest, on one line, that can still be read", () => {
     const kind = {
       goodMorning: ["Good morning!", "¡Buenos días!"],

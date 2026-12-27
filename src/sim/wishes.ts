@@ -2,7 +2,6 @@ import { bedOf, beforeUpset, isAsleep, isInBed } from "./beds"
 import { stepsIn } from "./clock"
 import type { Config } from "./config"
 import type { LineId } from "./dialogue"
-import { isHoldingOut } from "./holdingOut"
 import { isBothered } from "./mice"
 import { isInReach } from "./reach"
 import { shared } from "./shared"
@@ -80,17 +79,13 @@ export const bringTo = (
   return isByBed && leftFor ? { guest: leftFor.id, bed: bed.id } : null
 }
 
-/**
- * Whether what a guest wants has taken too long by this step. Who won't leave without it
- * has all day.
- */
+/** Whether what a guest wants has taken too long by this step. */
 export const isLate = (
-  { wants, wontLeave }: Pick<Guest, "wants" | "wontLeave">,
+  { wants }: Pick<Guest, "wants">,
   step: number,
   config: Config,
 ): boolean =>
   wants !== undefined &&
-  !isHoldingOut({ wontLeave }) &&
   step >= wants.since + stepsIn(config.phone.lateAfter, config)
 
 /**

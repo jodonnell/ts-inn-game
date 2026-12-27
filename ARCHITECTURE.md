@@ -163,12 +163,6 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   singer quiets them for a moment, and they come along with that player, one with each, until they are out in the street. After
   a while all go out by themselves. If it has woken hardly anybody it leaves a tip, which counts as `earned`. Its singers
   aren't guests: `asSeen` only adds them to the guests of the state that is drawn and heard.
-- **A guest who won't leave** (`wontLeave.ts`) is the first who is to check out once that event has begun, and alone in their room.
-  Their `wontLeave` says how far that is. They sit down at the desk there, shout now and then that they stay, and can be
-  talked to there. Their bed and towels are used by then, so anybody can carry those off by the usual rules. They want a
-  coffee, or a towel if they drink none, as if they had called for it (`wants`), but it is never late. They go once they
-  have it, once they were paid to, which is off their bill, once neither sheets nor towels are left, or in the
-  evening. Then they check out as ever. Meanwhile the room is theirs, and who comes for it may find the inn full.
 - **A secret reviewer** (`reviewer.ts`) is one of the new guests on some days: the first to come in once that event
   has begun. They have `reviews`, which `clues.ts`, `stepNotes` and the notebook that `src/render/` puts
   under their arm go by. They pay by a table of their own, `reviewPaysPercent`, and their payment has `review`, for the
