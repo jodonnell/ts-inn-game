@@ -53,6 +53,8 @@ export type TownWords = Readonly<{
     canIsTooBig: string
     pumpIsDry: string
     bagIsFull: string
+    pickUp: string
+    dropIsTooBig: string
   }>
   /** What the inn has today of what was brought home. */
   today: Readonly<Record<"food" | "fuel", string>>
@@ -278,6 +280,8 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
         "The can is full, and needs four places together. Tab opens your backpack",
       pumpIsDry: "Not a drop left",
       bagIsFull: "Nothing in there fits into your backpack. Tab opens it",
+      pickUp: "Pick it up",
+      dropIsTooBig: "It doesn't fit into your backpack. Tab opens it",
     },
     today: {
       food: "There is soup from the diner in the pot. Nobody had to cook.",
@@ -515,6 +519,8 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
         "El bidón está lleno, y pide cuatro sitios juntos. Tab abre tu mochila",
       pumpIsDry: "No queda ni gota",
       bagIsFull: "Nada de ahí cabe en tu mochila. Tab la abre",
+      pickUp: "Recogerlo",
+      dropIsTooBig: "No cabe en tu mochila. Tab la abre",
     },
     today: {
       food: "En la olla hay sopa del diner. Nadie ha tenido que cocinar.",

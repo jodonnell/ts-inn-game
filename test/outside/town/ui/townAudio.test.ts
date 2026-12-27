@@ -52,6 +52,9 @@ it("has what is taken, a bag that is fetched and the baker's freedom heard", () 
   expect(heard(open, took)).toHaveLength(1)
   const bag = { x: 0, y: 0, owner: "ann", what: ["tins"] as const, foes: [] }
   expect(heard({ ...quiet, bags: [bag] }, quiet)).toHaveLength(1)
+  const drops = { one: { x: 0, y: 0, what: "cartridges" as const } }
+  expect(heard({ ...quiet, drops }, quiet)).toHaveLength(1)
+  expect(heard(quiet, { ...quiet, drops })).toEqual([])
   const baker = { ...quiet.baker!, does: "follows" as const }
   expect(heard(quiet, { ...quiet, baker })).toHaveLength(1)
 })

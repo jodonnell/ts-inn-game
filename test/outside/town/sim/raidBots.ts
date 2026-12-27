@@ -7,7 +7,7 @@ import {
   outfitted,
   roundsOf,
 } from "@/src/outside/combat/sim/raid/kit"
-import { isUnaware } from "@/src/outside/combat/sim/raid/moods"
+import { isHunter, isUnaware } from "@/src/outside/combat/sim/raid/moods"
 import { RAID } from "@/src/outside/combat/sim/raid/numbers"
 import { isSeen, lookOf } from "@/src/outside/combat/sim/raid/sight"
 import { RAID_YARD } from "@/src/outside/combat/sim/raid/step"
@@ -15,7 +15,11 @@ import type { Point } from "@/src/shared/sim/places"
 import { NIGHT } from "@/src/outside/town/sim/numbers"
 import type { LootId, Spot, TownMap } from "@/src/outside/town/sim/place"
 import { isEmptied, spotBeside } from "@/src/outside/town/sim/searching"
-import { beginStreet, stepStreet } from "@/src/outside/town/sim/stepStreet"
+import {
+  beginStreet,
+  stepStreet,
+  type Street,
+} from "@/src/outside/town/sim/stepStreet"
 import { mapOf } from "@/src/outside/town/sim/theMap"
 import type { Arena, MapId } from "@/src/outside/combat/sim/yard/arena"
 import { arenaOf } from "@/src/outside/town/sim/arenaOf"
@@ -89,7 +93,7 @@ const awayFrom = ({ arena, own, seen, yard }: Known): number => {
         (foe.does === "warns" || foe.does === "runs") &&
         Math.abs(turned(foe.way, wayTo(foe, at))) < TURN / 14
       )
-        bad += 9
+        bad += isHunter(foe.kind) ? 20 : 9
     }
     for (const spit of Object.values(yard.spits))
       if (Math.abs(turned(spit.way, wayTo(spit, at))) < TURN / 18) bad += 5
@@ -104,11 +108,16 @@ const isInDanger = ({ own, seen, yard }: Known) =>
   seen.some(
     (foe) =>
       (foe.does === "runs" && farBetween(foe, own) < 2.7 * TILE) ||
-      (!isUnaware(foe) && farBetween(foe, own) < 1.2 * TILE),
+      (foe.kind === "clay" &&
+        (foe.does === "warns" || foe.does === "runs") &&
+        farBetween(foe, own) < 5 * TILE) ||
+      (!isUnaware(foe) &&
+        !isHunter(foe.kind) &&
+        farBetween(foe, own) < 1.2 * TILE),
   ) ||
   Object.values(yard.spits).some(
     (spit) =>
-      farBetween(spit, own) < 1.9 * TILE &&
+      farBetween(spit, own) < (spit.is ? 8 : 1.9) * TILE &&
       Math.abs(turned(spit.way, wayTo(spit, own))) < TURN / 9,
   )
 
@@ -246,6 +255,8 @@ export type Outcome = Readonly<{
   fired: number
   /** How many seconds it had seen or heard anybody for when it was hurt first, if it was. */
   hurtAfter: number | null
+  /** How many seconds it was out there when it was hurt first, or until it was over. */
+  unhurt: number
 }>
 
 /** What is known before something hits: seen or heard within a few seconds, and not just then. */
@@ -282,6 +293,27 @@ const placesFor = (
   return [first, ...others.slice(0, many)]
 }
 
+/**
+ * The street with all in it having the hearts and the pistol of the yard, rounds without end
+ * and all the time in the world: for what takes longer to find out than a player lives.
+ */
+export const spared = ({ yard, night }: Street): Street => {
+  const { hearts } = YARD.fighter
+  const { rounds } = YARD.pistol
+  const each = Object.entries(yard.fighters).map(([id, own]) => {
+    const { arms, bandages } = kitOf(own)
+    const packed = { arms: arms.map(({ kind }) => kind), bandages }
+    const gear = { ...own.gear!, rounds, hearts }
+    const plenty = { ...NO_ROUNDS, cartridges: 300 }
+    return [id, outfitted({ ...own, gear, rounds, hearts }, packed, plenty)]
+  })
+  const spent = Object.fromEntries(each.map(([id]) => [id, -1_000_000]))
+  return {
+    yard: { ...yard, fighters: Object.fromEntries(each) },
+    night: { ...night, spent },
+  }
+}
+
 export const goOut = (
   bot: Bot,
   seed: number,
@@ -291,11 +323,8 @@ export const goOut = (
     searches = 3,
     via = [] as readonly Point[],
     map = undefined as MapId | undefined,
-    /**
-     * Those who are about take several hits, for which nobody has rounds enough: so it has
-     * plenty, and a pistol that holds as many as that of the yard.
-     */
-    isPlenty = true,
+    /** Whether it has far more of all than a player: see spared. */
+    isSpared = true,
   } = {},
 ): Outcome => {
   const id = "bot"
@@ -306,15 +335,7 @@ export const goOut = (
     owns: [],
     players: [{ id, meals: [] }],
   })
-  if (isPlenty) {
-    const own = street.yard.fighters[id]
-    const { rounds } = YARD.pistol
-    const gear = { ...own.gear!, rounds }
-    const more = { ...NO_ROUNDS, cartridges: 300 }
-    const none = { arms: [], bandages: 0 }
-    const fighters = { [id]: outfitted({ ...own, gear, rounds }, none, more) }
-    street = { ...street, yard: { ...street.yard, fighters } }
-  }
+  if (isSpared) street = spared(street)
   const past: Yard[] = []
   /** The first and the last time that each was seen or heard, without a long break. */
   const notes = new Map<string, readonly [number, number]>()
@@ -327,6 +348,7 @@ export const goOut = (
   const back = via.toReversed()
   let [firstMet, hurtAfter] = [Infinity, null as number | null]
   let triedFor = 0
+  let hurtAt: number | null = null
   for (; step < most; step += 1) {
     const { yard, night } = street
     if (yard.phase.kind !== "fight") break
@@ -389,6 +411,7 @@ export const goOut = (
     const less = own.hearts - next.yard.fighters[id].hearts
     if (less > 0) {
       lost += less
+      hurtAt ??= step / 20
       hurtAfter ??= Math.max(0, step - firstMet) / 20
       const [by] = Object.keys(yard.foes).sort(
         (one, other) =>
@@ -403,7 +426,7 @@ export const goOut = (
   const { hearts, fired } = street.yard.fighters[id]
   return {
     ...{ seconds: step / 20, hearts, lost, unforeseen, met: notes.size },
-    ...{ fired, hurtAfter },
+    ...{ fired, hurtAfter, unhurt: hurtAt ?? step / 20 },
     won:
       hearts > 0 && left.length === 0 && (!pump || !!street.night.pump?.taken),
   }

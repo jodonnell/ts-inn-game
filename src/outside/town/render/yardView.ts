@@ -50,7 +50,8 @@ import { createArenaScene } from "@/src/outside/combat/render/yard/arenaScene"
 import type { HomeLook } from "./homeLook"
 import { createHomeSign } from "./homeSign"
 import { STAYS_LIT } from "@/src/outside/combat/render/raid/fog"
-import { createLeftThings } from "./leftThings"
+import { createDrops } from "./drops"
+import { createLeftThings, hatOn } from "./leftThings"
 import {
   aimYardCamera,
   createYardCamera,
@@ -246,6 +247,7 @@ export const createYardView = ({
   stillHere()
   const cast = createCast(surfaces, looks, players, isStreet)
   const left = isStreet ? createLeftThings(surfaces.material, looks) : null
+  const drops = isStreet ? createDrops(surfaces.material) : null
   stillHere()
   const effects = createEffects(surfaces.material, playerId)
   const flying = createFlying(arena, effects.drip)
@@ -257,6 +259,7 @@ export const createYardView = ({
     ...[ground.group, cast.group, effects.group, flying.group, marks.group],
     ...muzzles.values(),
     ...(left ? [left.group] : []),
+    ...(drops ? [drops.group] : []),
   )
   /** Of the inn's own things out there: see fog.ts. */
   const homeMaterial =
@@ -507,7 +510,12 @@ export const createYardView = ({
       shown.has("baker") ? baker : undefined,
       ...([shown.get("baker") ?? NOWHERE, now, moving] as const),
     )
-    left?.show(night, (id) => shown.get(id), now)
+    const hatAt = (id: string) => {
+      const [foe, spot] = [yard.foes[id], shown.get(id)]
+      return foe && spot && hatOn(foe, spot)
+    }
+    left?.show(night, hatAt, now)
+    drops?.show(night?.drops, view.middle, now)
     cast.end()
     const foeAt = (id: string, foe: Point) => drawnFoes.get(id) ?? foe
     flying.showShots(yard, current.step, now)
@@ -575,6 +583,7 @@ export const createYardView = ({
       flying.showEverything()
       effects.showEverything()
       left?.showEverything()
+      drops?.showEverything()
       aimYardCamera(camera, {
         ...{ width: 1, height: 1, pixelsPerTile: town ? 1 / 200 : 1 / 60 },
         middle: { x: ground.size.width / 2, z: ground.size.depth / 2 },
@@ -594,6 +603,7 @@ export const createYardView = ({
     flying.showEverything()
     effects.showEverything()
     left?.showEverything()
+    drops?.showEverything()
     // As it is drawn before the finish: onto a picture, whose shaders are others.
     const target =
       finish && new WebGLRenderTarget(1, 1, { type: HalfFloatType })
@@ -662,6 +672,7 @@ export const createYardView = ({
       for (const each of [ground, cast, effects, flying, marks, surfaces])
         each.dispose()
       left?.dispose()
+      drops?.dispose()
       sign?.dispose()
       homeMaterial?.dispose()
       renderer.dispose()

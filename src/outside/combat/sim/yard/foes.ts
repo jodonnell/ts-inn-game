@@ -2,7 +2,7 @@ import type { Point } from "@/src/shared/sim/places"
 import type { Arena } from "./arena"
 import { chance } from "./chance"
 import { isUp } from "./fighters"
-import { along, farBetween, slide, TURN, wayOf, wayTo } from "./geometry"
+import { along, farBetween, meets, slide, TURN, wayOf, wayTo } from "./geometry"
 import type { Numbers } from "./numbers"
 import { isClear, wayRound } from "./paths"
 import type { Fighter, Foe, Spit, Yard } from "./state"
@@ -85,6 +85,13 @@ const spitsOf = (
     return { x: foe.x + by.x, y: foe.y + by.y, way: wayOf(way), since: now }
   }
   if (foe.kind === "spitter") return { [`${id}-${now}`]: one(foe.way) }
+  if (foe.kind === "glazed") {
+    const by = along(foe.way, numbers.bullet.muzzle)
+    const at = { x: foe.x + by.x, y: foe.y + by.y }
+    return {
+      [`${id}-${now}`]: { ...one(foe.way), ...at, is: "bullet" },
+    }
+  }
   const { fan, opens, ring } = numbers.foes.last
   const [many, all] =
     foe.trick === "fan"
@@ -112,9 +119,9 @@ const wander = (
     ...slide(arena, foe, along(way, speed), radius),
   })
   const round = wayRound(arena, foe, goal, radius)
-  if (foe.kind !== "spitter" && foe.kind !== "caller")
-    return { ...goes(round), way: round }
-  const { near, far } = numbers.foes[foe.kind]
+  const kind = numbers.foes[foe.kind]
+  if (!("near" in kind)) return { ...goes(round), way: round }
+  const { near, far } = kind
   const away = farBetween(foe, goal)
   if (away > far || !isClear(arena, foe, goal, radius)) return goes(round)
   // Every two seconds they may turn round.
@@ -127,9 +134,9 @@ const wander = (
   )
 }
 
-/** Whether acid comes after what they are about to do. */
+/** Whether acid or a bullet comes after what they are about to do. */
 export const isSpitting = ({ kind, trick }: Foe) =>
-  kind === "spitter" || trick === "fan" || trick === "ring"
+  kind === "spitter" || kind === "glazed" || trick === "fan" || trick === "ring"
 
 /** Whether they can begin what they are here for. */
 const isReady = (
@@ -139,6 +146,14 @@ const isReady = (
 ) => {
   if (now < foe.ready) return false
   const kind = numbers.foes[foe.kind]
+  if ("shootsFrom" in kind) {
+    // Over what is low, as others shoot at them.
+    const stops = arena.stops ?? arena.things
+    return (
+      farBetween(foe, goal) <= kind.shootsFrom &&
+      meets(foe, goal, stops, numbers.bullet.radius) === null
+    )
+  }
   const from =
     "runsFrom" in kind ? kind.runsFrom : numbers.foes.spitter.far * 1.2
   const { radius } = foe.kind === "spitter" ? numbers.spit : numbers.foes.runner
@@ -187,7 +202,10 @@ export const act = (
     return {
       foe: {
         ...foe,
-        way: isRun ? wayTo(foe, goal) : aimedAt(foe, goal, id, around),
+        way:
+          isRun || foe.kind === "glazed"
+            ? wayTo(foe, goal)
+            : aimedAt(foe, goal, id, around),
       },
     }
   }
@@ -277,5 +295,11 @@ export const stepFoes = (
   return { foes: apart(acted, around), spits }
 }
 
-/** Whether somebody hurts who touches them: not as they climb in, or are out of breath. */
-export const isHarmful = ({ does }: Foe) => does !== "comes" && does !== "rests"
+/**
+ * Whether somebody hurts who touches them: not as they climb in, or are out of breath. Who
+ * hunts does so only as they lunge, for one touch is enough.
+ */
+export const isHarmful = ({ kind, does }: Foe) =>
+  kind === "clay"
+    ? does === "runs"
+    : kind !== "glazed" && does !== "comes" && does !== "rests"

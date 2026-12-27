@@ -81,10 +81,14 @@ export type Shot = Point &
     over?: Readonly<{ at: number; far: number; on: "foe" | "thing" | "air" }>
   }>
 
-export type FoeKind =
+/** They hunt one through the town: see raid/hunting.ts. */
+export type HunterKind = "clay" | "glazed"
+/** The guests who never checked out. */
+export type GuestKind =
   | ("runner" | "spitter" | "last")
   /** They are only there where one goes out: behind their luggage, and calling for the manager. */
   | ("hider" | "caller")
+export type FoeKind = GuestKind | HunterKind
 
 /** What a guest who never checked out is up to. */
 export type Doing =
@@ -118,8 +122,14 @@ export type Foe = Point &
     mind?: Mind
   }>
 
-/** Acid in the air, from where it left somebody's mouth. */
-export type Spit = Point & Readonly<{ way: number; since: number }>
+/** What somebody spat or shot at a player, from where it left them. */
+export type Spit = Point &
+  Readonly<{
+    way: number
+    since: number
+    /** It is acid if this is missing. */
+    is?: "bullet"
+  }>
 
 /** Acid on the ground, since then. */
 export type Puddle = Point & Readonly<{ since: number }>

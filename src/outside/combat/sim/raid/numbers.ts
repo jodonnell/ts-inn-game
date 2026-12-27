@@ -72,6 +72,8 @@ export const RAID = {
     reach: {
       ...{ wheels: 10 * TILE, shuffles: 8.5 * TILE },
       ...{ snores: 7 * TILE, mutters: 11 * TILE },
+      // Of those who hunt
+      ...{ pads: 8 * TILE, gallops: 15 * TILE, clinks: 9 * TILE },
     },
     muffled: 60,
     /** How often they mutter, in percent. */
@@ -127,6 +129,63 @@ export const RAID = {
     ...{ dozes: 70, longer: 160 },
     /** They never look for somebody for longer than this. */
     most: 500,
+  },
+  /** Who hunts one through the town at night. All of them are gone with one hit. */
+  hunters: {
+    /** What the yard has of its own: see YARD.foes. */
+    clay: {
+      ...{ radius: 1000, left: 1, gives: 100 },
+      /** How fast they get closer while they can't lunge yet. */
+      speed: 620,
+      /** From how near they lunge, */
+      runsFrom: 2.6 * TILE,
+      /** the sign before it, and until when in it they still turn. */
+      ...{ warns: 8, fixed: 3 },
+      /** As they give it they keep up with who runs, but come no nearer than this. */
+      stalks: { speed: 880, near: 1.3 * TILE },
+      // Nearly 5 tiles
+      run: { speed: 1750, steps: 9 },
+      /** How long they are off balance after it. */
+      // 1.2 seconds
+      ...{ rests: 24, waits: 8 },
+    },
+    glazed: {
+      ...{ radius: 1000, left: 1, gives: 100, speed: 420 },
+      /** They go away from who is nearer, and closer to who is further off. */
+      ...{ near: 5 * TILE, far: 8.5 * TILE },
+      /** From how near they shoot. */
+      shootsFrom: 9.5 * TILE,
+      /** How long they aim, and until when in it they still move the gun. */
+      // 0.6 seconds
+      ...{ warns: 12, fixed: 4 },
+      /** After a shot they stand for a moment, and shoot again so much later. */
+      ...{ rests: 10, waits: 26 },
+    },
+    bullet: {
+      /** In a step. 11.9 tiles a second: 0.7 of what a pistol of a player has */
+      speed: 1900,
+      range: 15 * TILE,
+      radius: 220,
+      /** How far before them it leaves the gun. */
+      muzzle: 0.55 * TILE,
+    },
+    /** Of a hundred shots at who walks, how many go to where they are about to be. */
+    leads: 50,
+    /** How fast they are after whom they see. Who runs goes 828 in a step. */
+    // 7 tiles a second, and 4
+    chases: { clay: 1120, glazed: 640 },
+    /** The same as they look for somebody. */
+    hunts: { clay: 520, glazed: 400 },
+    /**
+     * How far from somebody their idea of where that is can be: such a share of how far away
+     * they are, in percent, but no less than this and no more.
+     */
+    strays: { share: 45, least: 2.5 * TILE, most: 10 * TILE },
+    /** How long they listen, and look about before the next idea, and how much longer at most. */
+    ...{ listens: 9, looksAbout: 14, longer: 26 },
+    /** They never go by one idea for longer than this. */
+    // 8 seconds
+    most: 160,
   },
 } as const
 export type RaidNumbers = typeof RAID

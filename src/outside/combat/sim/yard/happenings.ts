@@ -1,4 +1,7 @@
 import type { Point } from "@/src/shared/sim/places"
+import { isHunter } from "../raid/moods"
+import { YARD } from "./numbers"
+import { spitAt } from "./spits"
 import type { Fighter, FoeKind, Shot, Yard } from "./state"
 
 /** Something in a fight to be seen and heard. Places are where it was. */
@@ -23,6 +26,8 @@ export type Happening =
   | (Point &
       Readonly<{ kind: "comes" | "warns" | "runs"; id: string; what: FoeKind }>)
   | (Point & Readonly<{ kind: "spit" | "splash" }>)
+  /** One of those who hunt shoots. */
+  | (Point & Readonly<{ kind: "bang"; way: number }>)
   | (Point &
       Readonly<{
         kind: "roll" | "hurt" | "down" | "up" | "reload" | "loaded"
@@ -143,13 +148,26 @@ export const createYardWatch = () => {
         told.push({ kind: "runs", ...place })
     }
     for (const [id, foe] of Object.entries(was.foes)) {
-      if (yard.foes[id] || !isNew(`burst ${id}`)) continue
+      // Those who hunt also go without that, once they are far from everybody.
+      const isGone = isHunter(foe.kind) && yard.burst <= was.burst
+      if (yard.foes[id] || isGone || !isNew(`burst ${id}`)) continue
       const { x, y, kind: what } = foe
       const way = wayOfHit(yard, foe, now)
       told.push({ kind: "burst", id, what, x, y, way })
     }
-    for (const [id, { x, y }] of Object.entries(yard.spits))
-      if (isNew(`spit ${id}`)) told.push({ kind: "spit", x, y })
+    for (const [id, { x, y, way, is }] of Object.entries(yard.spits))
+      if (isNew(`spit ${id}`))
+        told.push(is ? { kind: "bang", x, y, way } : { kind: "spit", x, y })
+    for (const [id, spit] of Object.entries(was.spits)) {
+      if (!spit.is || yard.spits[id] || !isNew(`knock ${id}`)) continue
+      const isMet = Object.values(yard.fighters).some(
+        ({ hurt }) => hurt !== undefined && now - hurt < SAME,
+      )
+      const { x, y } = spitAt(spit, now, YARD)
+      const { speed, range } = YARD.bullet
+      const isOut = (now - spit.since) * speed >= range
+      if (!isMet && !isOut) told.push({ kind: "knock", way: spit.way, x, y })
+    }
     for (const [id, { x, y }] of Object.entries(yard.puddles))
       if (isNew(`splash ${id}`)) told.push({ kind: "splash", x, y })
     const { kind, since } = yard.phase

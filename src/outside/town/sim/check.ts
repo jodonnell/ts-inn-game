@@ -14,6 +14,7 @@ import {
   whole,
   type Is,
 } from "@/src/shared/sim/is"
+import type { Drop } from "./drops"
 import { FOUND } from "./gives"
 import { isWellPacked, type Pack, type Packed } from "./packing"
 import type { LootId } from "./place"
@@ -54,7 +55,15 @@ export const isBags = listOf(
     ...{ ...PLACE, owner: isId, what: isLootList },
     rounds: maybe(isRounds),
     foes: listOf(
-      keyOf({ runner: 0, spitter: 0, last: 0, hider: 0, caller: 0 }),
+      keyOf({
+        runner: 0,
+        spitter: 0,
+        last: 0,
+        hider: 0,
+        caller: 0,
+        clay: 0,
+        glazed: 0,
+      }),
     ),
   }),
 )
@@ -77,9 +86,15 @@ const isAnyNight = recordOf<Night>({
       ...{ spot: isId, since: isStep, stands: maybe(isTrue) },
     }),
   ),
+  drops: maybe(listed(recordOf<Drop>({ ...PLACE, what: isLoot }))),
   pump: maybe(
     recordOf<NonNullable<Night["pump"]>>({
       ...{ at: isId, ran: whole(0, NIGHT.pump.takes), taken: maybe(isTrue) },
+    }),
+  ),
+  hunters: maybe(
+    recordOf<NonNullable<Night["hunters"]>>({
+      ...{ came: whole(0, 1_000_000), since: maybe(isStep) },
     }),
   ),
   baker: maybe(

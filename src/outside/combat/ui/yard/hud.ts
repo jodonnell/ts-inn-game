@@ -3,7 +3,7 @@ import { chance } from "@/src/outside/combat/sim/yard/chance"
 import { YARD } from "@/src/outside/combat/sim/yard/numbers"
 import { farBetween } from "@/src/outside/combat/sim/yard/geometry"
 import type { Point } from "@/src/shared/sim/places"
-import { isUnaware } from "@/src/outside/combat/sim/raid/moods"
+import { isHunter, isUnaware } from "@/src/outside/combat/sim/raid/moods"
 import type { Yard } from "@/src/outside/combat/sim/yard/state"
 import { canHelp } from "@/src/outside/combat/sim/yard/waves"
 import { LINES, type LineKind } from "./yardWords"
@@ -116,7 +116,7 @@ export const sayingIn = (
   })
   for (const id in yard.foes) {
     const { kind, does, since } = yard.foes[id]
-    if (!isNear(yard, yard.foes[id], heardBy)) continue
+    if (!isNear(yard, yard.foes[id], heardBy) || isHunter(kind)) continue
     if (kind === "caller" && does === "runs")
       shouting.push(pick(id, "calls", since))
     else if (does === "warns" && kind === "runner") {

@@ -1,3 +1,4 @@
+import { RAID } from "../raid/numbers"
 import type { FoeKind } from "./state"
 
 /*
@@ -63,6 +64,8 @@ export const YARD = {
     range: 9.5 * TILE,
     radius: 640,
   },
+  /** Of who hunts one through the town. */
+  bullet: RAID.hunters.bullet,
   puddle: {
     // 4 seconds
     lasts: 80,
@@ -112,6 +115,9 @@ export const YARD = {
       /** How many spits a fan has, and how far it opens. A ring goes all round. */
       ...{ fan: 7, opens: 1000, ring: 14 },
     },
+    /** Only in the town. */
+    clay: RAID.hunters.clay,
+    glazed: RAID.hunters.glazed,
   } satisfies Record<FoeKind, unknown> & { comes: number },
   waves: {
     /** Between two of them. */

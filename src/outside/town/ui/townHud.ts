@@ -2,6 +2,7 @@ import { whatIn, type Pack } from "@/src/outside/town/sim/packing"
 import { bagBeside } from "@/src/outside/town/sim/bags"
 import { clockOf } from "@/src/outside/town/sim/clock"
 import { canFree } from "@/src/outside/town/sim/baker"
+import { dropBeside } from "@/src/outside/town/sim/drops"
 import { FOUND, takenUp } from "@/src/outside/town/sim/gives"
 import { DAY } from "@/src/outside/town/sim/hours"
 import { NIGHT } from "@/src/outside/town/sim/numbers"
@@ -56,11 +57,12 @@ export type Open = Readonly<{
 }>
 
 export type StreetPrompt =
-  "search" | "fetchBag" | "bagIsFull" | "free" | PumpDoes
+  | ("search" | "fetchBag" | "bagIsFull" | "pickUp" | "dropIsTooBig" | "free")
+  | PumpDoes
 
 /** Those that only say how it is: E does nothing there. */
 export const NO_KEY: readonly StreetPrompt[] = [
-  ...(["bagIsFull", "canIsTooBig", "pumpIsDry"] as const),
+  ...(["bagIsFull", "dropIsTooBig", "canIsTooBig", "pumpIsDry"] as const),
 ]
 
 /** The time that one has left outdoors. */
@@ -144,9 +146,14 @@ const promptOf = (
       night.bags[bag].what.some((each) => hasRoomFor(night, id, each))
       ? "fetchBag"
       : "bagIsFull"
+  const drop = dropBeside(night, own)
+  const isTaken =
+    drop !== null && hasRoomFor(night, id, night.drops![drop].what)
+  if (isTaken) return "pickUp"
   const pump = doesAtPump(map, night, id, own)
   if (pump) return pump
-  return spotBeside(map, night, own) ? "search" : null
+  if (spotBeside(map, night, own)) return "search"
+  return drop === null ? null : "dropIsTooBig"
 }
 
 /** For how long the baker says a thing, in steps, and how many of a hundred times they do. */

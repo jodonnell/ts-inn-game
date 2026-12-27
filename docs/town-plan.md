@@ -53,7 +53,6 @@ usual game has nothing of it.
 - The door leads home once somebody was away from it and all who are up stand in it. It takes longer if that leaves
   somebody behind: a friend who is down, or the baker.
 - Only what is carried through the door counts. Who is down and helped up again loses nothing.
-- As long as the baker is shut in, some of those out there stand about the bakery, as he knocks.
 
 ### Searching
 
@@ -90,7 +89,7 @@ A backpack has 8 places, or 12. Things take 1, 2 or 4 of them. "All" takes what 
   left behind as the other goes home. The plain pistol, and all at the inn, are never lost.
 - It lies there on the next night that anybody goes out, and only on that. Going down again, or coming home without it, loses
   it for good. If nobody could get to where it is, it lies at the nearest place that one gets to.
-- Up to three of those who stood near are about it, and one of them has the owner's hat on.
+- One or two of those who hunt keep it, and one of them has the owner's hat on.
 - Either player can fetch either one, by one press and without searching. What doesn't fit stays there for a second go in the
   same night.
 - The news in the morning says where it is and that there is one chance; so does the slip. Outside it stands in a light, and a
@@ -118,7 +117,8 @@ of the Grand Hotel, the reason to go further.
 | What outside and inside give each other, and rarities | `src/outside/town/sim/gives.ts`   |
 | How the night feels: searching, the baker, a suitcase | `src/outside/town/sim/numbers.ts` |
 | When what happens                                     | `src/outside/town/sim/hours.ts`   |
-| How many are about, and how much lies where           | `src/outside/town/sim/drawn.ts`   |
+| How much lies where                                   | `src/outside/town/sim/drawn.ts`   |
+| Who hunts, how many, and where they come              | `src/outside/town/sim/hunters.ts` |
 
 `test/game/sim/bots.ts` has bots that play whole days and nights. On 14 first nights each, a careful one brought the baker
 home on about nine of ten, and a clumsy one on half. That was before anybody saw by a cone and heard, and hasn't been
@@ -151,7 +151,7 @@ from the north-west corner, as in the yard. The camera looks from the south-east
 | `things`    | All that stands there, walls too. Each blocks ways; it blocks shots and sight too unless it is `low`    |
 | `buildings` | Those that one can go into: the whole area, and its doorways, which are gaps in the walls               |
 | `spots`     | Where things can lie: a cupboard, crate or shelf, how good it is, and what is always in it, if anything |
-| `dens`      | Where enemies can stand, how far they wander from there, and how dangerous it is, from 1 to 4           |
+| `dens`      | Where enemies could stand before they hunted, see raid.md. A map without any has nobody come            |
 | `parts`     | Names of areas with how dangerous each is, for what is said and heard there                             |
 | `people`    | Where somebody waits to be freed                                                                        |
 | `home`      | The area before the inn's door in which one is home, and where one begins, for each player              |

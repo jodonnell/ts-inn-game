@@ -106,7 +106,6 @@ export const playedOn = (
     parts: places.map(({ id, area, danger }) => ({
       ...{ id, area: rectOf(area), danger: dangerOf(danger) },
     })),
-    ...(plan.isQuiet && { isQuiet: true as const }),
     people: { baker: pointOf(plan.baker) },
     home: { door: rectOf(plan.door), starts: town.arena.starts },
     lamps: town.things

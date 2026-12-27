@@ -16,6 +16,8 @@ export type Sound =
   | "snores"
   /** They say something to themselves: see `slot` for what. */
   | "mutters"
+  /** One of clay, on its way and after somebody, and one of the Glazed */
+  | ("pads" | "gallops" | "clinks")
 
 export type Heard = Readonly<{
   id: string
@@ -43,6 +45,8 @@ const soundOf = (
   slot: number,
 ): Sound | null => {
   if (!mind) return null
+  if (kind === "glazed") return "clinks"
+  if (kind === "clay") return mind.mood === "chases" ? "gallops" : "pads"
   if (mind.mood === "dozes")
     return (slot + chance(seed, id, 0, 4)) % 4 === 0 ? "snores" : null
   if (mind.mood === "listens") return "mutters"
@@ -55,6 +59,9 @@ const soundOf = (
   return kind === "spitter" || isStill ? "shuffles" : "wheels"
 }
 
+/** Nothing at all is heard from further off. */
+const FURTHEST = Math.max(...Object.values(RAID.hearing.reach))
+
 /** All that is heard at a place now, the loudest first. */
 export const heardFrom = (
   ground: Ground,
@@ -66,7 +73,7 @@ export const heardFrom = (
   for (const id in foes) {
     const foe = foes[id]
     const far = farBetween(foe, ear)
-    if (far >= RAID.hearing.reach.mutters) continue
+    if (far >= FURTHEST) continue
     // Not all of them in step
     const slot = Math.floor((now + chance(seed, `${id} slot`, 0, SLOT)) / SLOT)
     const sound = soundOf(foe, id, seed, slot)
