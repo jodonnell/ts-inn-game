@@ -147,7 +147,7 @@ const comeIn = (
 }
 
 /** Somebody who came in for shelter, and goes for good. */
-export const goOutside = ({
+const goOutside = ({
   seat: _,
   cup: __,
   doing: ___,

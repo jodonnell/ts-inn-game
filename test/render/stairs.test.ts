@@ -3,7 +3,6 @@ import {
   type BufferGeometry,
   InstancedMesh,
   type Material,
-  Matrix4,
   type Mesh,
   Raycaster,
   Vector3,
@@ -363,26 +362,4 @@ describe("the stairs as they are built", () => {
       )
     },
   )
-
-  it("have the smell of a skunk on who reeks", () => {
-    const place = walkedAt(0.4)
-    const onStep = groundAt(tallInn, place)
-    const ann = { id: "ann", place }
-    const show = (state: GameState) => {
-      inn.show(still(state), "ann")
-      return inn.scene
-    }
-    const reeks = { left: 1000, work: 0 }
-    const stench = show({
-      ...stateWithNobody,
-      players: [{ ...ann, reeks }],
-    }).getObjectByName("stench") as InstancedMesh
-    expect(stench.visible).toBe(true)
-    const puffs = Array.from({ length: stench.count }, (_, i) => {
-      const matrix = new Matrix4()
-      stench.getMatrixAt(i, matrix)
-      return new Vector3().setFromMatrixPosition(matrix).y
-    })
-    expect(Math.min(...puffs)).toBeGreaterThan(onStep)
-  })
 })

@@ -11,7 +11,7 @@ import {
 import { CONFIG, type TraitId } from "@/src/sim/config"
 import { NO_INPUT, type Inputs, type PlayerInput } from "@/src/shared/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
-import { MOUSE } from "@/src/sim/fears"
+import { MOUSE_SCREAMS } from "@/src/sim/mice"
 import { seeOff } from "@/src/sim/mouseOut"
 import { innPlan, innWorld } from "@/src/sim/rooms"
 import {
@@ -281,7 +281,7 @@ describe("the guest whose room has a mouse", () => {
     )
     expect(new Set(said.map(({ line }) => line)).size).toBeGreaterThan(1)
     for (const [i, { since, line }] of said.entries()) {
-      expect(MOUSE.screams).toContain(line)
+      expect(MOUSE_SCREAMS).toContain(line)
       if (i > 0) expect(isSaidBy(said[i - 1], since, CONFIG)).toBe(true)
     }
     const heard = heardAt(

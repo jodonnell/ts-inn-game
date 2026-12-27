@@ -50,9 +50,9 @@ export const stepTroubles = (
 }
 
 /**
- * The state with this event, or this beat of a story, on a day, and nothing else but what it comes in the course of:
- * for tests, and to try an event out. It is as if that day had been drawn, so nothing is
- * for any day before it.
+ * The state with this event, or this beat of a story, on a day, and nothing else: for tests,
+ * and to try an event out. It is as if that day had been drawn, so nothing is for any day
+ * before it.
  */
 export const withAsked = (
   state: GameState,

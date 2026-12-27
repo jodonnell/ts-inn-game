@@ -1,5 +1,5 @@
 import type { Config } from "../config"
-import { deskOf } from "../eggs"
+import { deskOf } from "../standing"
 import { storyThingOf, thingIdOf, type StoryThing } from "../keepsakes"
 import { canPickUp } from "../litter"
 import { heldOf, isHeldBy, without } from "../loose"

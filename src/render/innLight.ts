@@ -219,7 +219,7 @@ export const createInnLight = (
   let darkRooms = ""
   const showDark = (state: GameState, shown: readonly string[]) => {
     const { guests } = state
-    const asleep = suites()
+    const dark = suites()
       .filter(({ map }) => {
         // Every room is as dark then, once the lamps have failed.
         if (isPowerOut(state) && blackoutOf(state, config) !== "failing")
@@ -230,8 +230,6 @@ export const createInnLight = (
         return staying.length > 0 && staying.every(isAsleep)
       })
       .flatMap(({ maps }) => maps)
-    // And those whose lamps players have put out, for a bat
-    const dark = [...new Set([...asleep, ...(state.bat?.dark ?? [])])]
     const now = [...dark, "", ...shown].join()
     if (now === darkRooms) return
     darkRooms = now

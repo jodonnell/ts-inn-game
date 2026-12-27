@@ -3,15 +3,12 @@ import type { Config } from "../config"
 import {
   DIALOGUE,
   type BarWordId,
-  type BeeWordId,
   type DogWordId,
   type GooseWordId,
-  type RaccoonWordId,
   type HushId,
   type SootheId,
   type KindWordId,
   type OwnWordId,
-  type SkunkWordId,
   type LineId,
   type SaidId,
 } from "../dialogue"
@@ -19,7 +16,6 @@ import type { Player } from "../state"
 import type { World } from "../world"
 import {
   type Is,
-  MOST_IN_LIST,
   recordOf,
   setOf,
   maybe,
@@ -52,16 +48,6 @@ const HUSH: Readonly<Record<HushId | DogWordId | SootheId | BarWordId, 0>> = {
 }
 const GOOSE_WORDS: Readonly<Record<GooseWordId, 0>> = {
   ...{ ouch: 0, itFollowsMe: 0, shutTheDoor: 0 },
-  ...{ wasThatAHonk: 0, itsHerAgain: 0 },
-}
-const BEE_WORDS: Readonly<Record<BeeWordId, 0>> = {
-  ...{ beesLikeSugar: 0, beeOuch: 0 },
-}
-const RACCOON_WORDS: Readonly<Record<RaccoonWordId, 0>> = {
-  openForRaccoon: 0,
-}
-const SKUNK_WORDS: Readonly<Record<SkunkWordId, 0>> = {
-  ...{ itIsHungry: 0, easyNow: 0, needABath: 0, goodSkunk: 0 },
 }
 const OWN_WORDS: Readonly<Record<OwnWordId, 0>> = {
   ...{
@@ -71,7 +57,7 @@ const OWN_WORDS: Readonly<Record<OwnWordId, 0>> = {
     theLights: 0,
     theGenerator: 0,
   },
-  ...{ neverAgain: 0, anEgg: 0, waitOneMore: 0 },
+  ...{ neverAgain: 0, waitOneMore: 0 },
   ...{ doorIsStuck: 0 },
 }
 /** All that a player can have over their head. */
@@ -81,13 +67,8 @@ const SAID: Readonly<Record<string, unknown>> = {
     ...KIND_WORDS,
     ...HUSH,
     ...OWN_WORDS,
-    ...BEE_WORDS,
-    ...RACCOON_WORDS,
   },
-  ...SKUNK_WORDS,
-  ...{
-    ...GOOSE_WORDS,
-  },
+  ...GOOSE_WORDS,
 }
 
 /** Whether data is a player in this inn. */
@@ -118,23 +99,15 @@ export const playerIn = (world: World, config: Config): Is<Player> => {
     lastKindWord: maybe(keyOf(KIND_WORDS)),
     bitten: maybe(
       recordOf({
-        left: whole(1, Math.max(config.goose.yelpSteps, config.hen.downSteps)),
+        left: whole(1, config.goose.yelpSteps),
         moveX: isMove,
         moveY: isMove,
-        by: maybe(keyOf({ egg: 0 })),
-      }),
-    ),
-    reeks: maybe(
-      recordOf({
-        left: whole(1, config.skunk.reekSteps),
-        work: whole(0, config.skunk.washSteps - 1),
       }),
     ),
     reads: maybe(
       whole(0, longestCeremony(config) + config.bedtime.falls.liesSteps),
     ),
     page: maybe(keyOf<NonNullable<Player["page"]>>({ mortgage: 0, shop: 0 })),
-    eggs: maybe(whole(1, MOST_IN_LIST)),
     owns: maybe(where(setOf(keyOf(config.shop)), (items) => items.length > 0)),
     inBed: maybe(isDay),
     skips: maybe(isTrue),

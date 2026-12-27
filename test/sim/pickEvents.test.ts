@@ -13,7 +13,7 @@ import { DAY, HOUR } from "./saturday"
 const { fromDay } = CONFIG.troubles
 
 const anEvent = (id: string, about: Partial<LaterEvent> = {}): LaterEvent => ({
-  ...{ id, weight: 1, fromDay, comes: { from: 9 * HOUR, to: 18 * HOUR } },
+  ...{ id, fromDay, comes: { from: 9 * HOUR, to: 18 * HOUR } },
   start: (_, state) => state,
   ...about,
 })
@@ -98,18 +98,6 @@ describe("picking what a later day brings", () => {
       expect(new Set(seen.slice(from, from + others + 1)).size).toBe(
         events.length,
       )
-  })
-
-  it("picks the heavier of them sooner", () => {
-    const events = [anEvent("light"), anEvent("heavy", { weight: 9 })]
-    const firsts = Array.from({ length: 200 }, (_, seed) =>
-      daysOf(events, 40, seed * 1000)
-        .flatMap(idsOn)
-        .at(0),
-    )
-    const heavy = firsts.filter((id) => id === "heavy").length
-    expect(heavy).toBeGreaterThan(160)
-    expect(heavy).toBeLessThan(200)
   })
 
   it("brings two every day, from the first on, and never more", () => {
@@ -231,42 +219,12 @@ describe("an event for days without planned weather", () => {
   })
 
   it("is to be seen first on a day that is dry", () => {
-    const comes = { in: "dry", after: { from: 1, to: 2 } }
     const both = [
-      ...[anEvent("dry", { dry: true, fromDay: planned[0] })],
-      ...[anEvent("late", { fromDay: 9 }), anEvent("in", { comes })],
-      anEvent("later", { comes, fromDay: planned[1] }),
+      anEvent("dry", { dry: true, fromDay: planned[0] }),
+      anEvent("late", { fromDay: 9 }),
     ]
     expect(firstDayOf(both, "dry", rainy)).toBe(planned[0] + 1)
-    expect(firstDayOf(both, "in", rainy)).toBe(planned[0] + 1)
-    expect(firstDayOf(both, "later", rainy)).toBe(planned[1] + 1)
     expect(firstDayOf(both, "late", rainy)).toBe(9)
-  })
-})
-
-describe("an event that comes only in the course of another", () => {
-  const after = { from: 60, to: 180 }
-  const power = anEvent("power", { comes: { in: "rain", after } })
-  const events = [power, ...named("rain", "mouse")]
-
-  it("comes on some of its days, so long after it", () => {
-    const days = daysOf(events)
-    const wet = days.filter((due) => idsOn(due).includes("rain"))
-    const cut = days.filter((due) => idsOn(due).includes("power"))
-    expect(cut.length).toBeGreaterThan(5)
-    expect(cut.length).toBeLessThan(wet.length)
-    for (const [first, second] of cut) {
-      expect(first.id).toBe("rain")
-      expect(second.id).toBe("power")
-      expect(second.at - first.at).toBeGreaterThanOrEqual(after.from)
-      expect(second.at - first.at).toBeLessThan(after.to)
-    }
-  })
-
-  it("never comes by itself, nor holds up the others", () => {
-    expect(daysOf([power]).flat()).toEqual([])
-    const all = daysOf(events).flatMap(idsOn)
-    expect(all.filter((id) => id === "mouse").length).toBeGreaterThan(20)
   })
 })
 
@@ -281,14 +239,6 @@ describe("asking for an event", () => {
     expect(due[0].at).toBeLessThan(3 * DAY + 18 * HOUR)
     expect(seen).toEqual(["b", "a"])
     expect(pickAsked(events, "b", 3, drawn, CONFIG).seen).toEqual(["b"])
-  })
-
-  it("brings what it comes in the course of too", () => {
-    const comes = { in: "rain", after: { from: 60, to: 180 } }
-    const events = [anEvent("power", { comes }), ...named("rain")]
-    expect(idsOn(pickAsked(events, "power", 3, drawn, CONFIG).due)).toEqual([
-      ...["rain", "power"],
-    ])
   })
 
   it("fails for one that isn't in the list", () => {
