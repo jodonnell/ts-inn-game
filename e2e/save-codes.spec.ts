@@ -55,7 +55,7 @@ test("moves a game alone to another browser", async ({
   // As a chat app may have broken it up
   await field.fill(`  ${code.replace(/.{40}/g, "$& ")} `)
   await there.keyboard.press("Enter")
-  await expect(button(there, "Continue Friday, Spring 13 07:32")).toBeFocused()
+  await expect(button(there, "Continue Friday, Spring 13 08:00")).toBeFocused()
   await there.keyboard.press("e")
   await hasStarted(there)
   expect((await getState(there)).players).toEqual(after(2, ["p1"]).players)
@@ -150,8 +150,8 @@ test("asks before a game with a friend takes another one's place", async ({
     await press(there, BRING)
     await there.getByLabel("Save code").fill(code)
     await there.keyboard.press("Enter")
-    await expect(there.getByText(/^Saved here: .* 10:32$/)).toBeVisible()
-    await expect(there.getByText(/^In the code: .* 07:32$/)).toBeVisible()
+    await expect(there.getByText(/^Saved here: .* 11:00$/)).toBeVisible()
+    await expect(there.getByText(/^In the code: .* 08:00$/)).toBeVisible()
     await expect(button(there, "Back")).toBeFocused()
   }
   await bringIn()
@@ -161,7 +161,7 @@ test("asks before a game with a friend takes another one's place", async ({
   await bringIn()
   await there.keyboard.press("ArrowDown")
   await there.keyboard.press("e")
-  await expect(button(there, "Continue Friday, Spring 13 07:32")).toBeFocused()
+  await expect(button(there, "Continue Friday, Spring 13 08:00")).toBeFocused()
   const saved = readSave(await kept(there, TOGETHER))
   expect(saved).toEqual({ ok: true, game: G1, state: after(2, both) })
 })
