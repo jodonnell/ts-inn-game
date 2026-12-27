@@ -15,6 +15,7 @@ import { arenasOf } from "./arenas"
 import { armed, isArm, withoutUsed } from "./arming"
 import { bagBeside, foesAbout, laidOut, takingUp } from "./bags"
 import { canFree, stepBaker } from "./baker"
+import { carriedBy } from "./carrying"
 import { drawLies } from "./drawn"
 import { takingDrops, withFallen } from "./drops"
 import { FIRST_YARD, firstCar, stepFirst } from "./firstTrip"
@@ -104,7 +105,9 @@ export const beginStreet = (
         packOf((kept?.arms ?? []).filter(isArm), places),
       ]),
     ),
-    outdoors: Object.fromEntries(players.map(({ id }) => [id, outdoorsFor()])),
+    outdoors: Object.fromEntries(
+      players.map(({ id }) => [id, outdoorsFor(owns)]),
+    ),
     ...{ searches: {}, spent: {} },
     ...(map.cars && {
       cars: isFirst ? firstCar(map) : (left?.cars ?? fueledCars(map, seed)),
@@ -157,6 +160,7 @@ export const stepStreet = (
       ...pumpNoise(map, night),
       ...siphonNoise(map, night, yard.fighters, siphons),
     ],
+    carriedBy(night),
     night.first && FIRST_YARD,
   )
   // Who helps somebody up does nothing else.

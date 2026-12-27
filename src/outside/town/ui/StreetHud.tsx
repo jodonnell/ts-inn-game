@@ -9,6 +9,7 @@ import type { PicturesSeen } from "@/src/shared/ui/pictures"
 import { useEachPicture } from "@/src/shared/ui/pictures"
 import type { Locale } from "@/src/shared/ui/locale"
 import { atEdge, type Box } from "./edge"
+import { Loud } from "./Loud"
 import { SearchWindow } from "./SearchWindow"
 import {
   NO_KEY,
@@ -138,7 +139,7 @@ const homeAt = ({ yard }: StreetPicture) => {
 /** What time it is, how full the backpack is and what that is worth, under the hearts. */
 export const Carried = ({
   locale,
-  hud: { used, most, worth },
+  hud: { used, most, worth, loud },
   minute,
 }: Readonly<{ locale: Locale; hud: StreetHudState; minute: number }>) => {
   const text = TOWN_WORDS[locale]
@@ -149,6 +150,7 @@ export const Carried = ({
         {...{ used, most }}
         label={`${text.pack} ${text.places_(used, most)}`}
       />
+      <Loud {...{ loud, text }} />
       {worth > 0 && <b>{text.worth(worth)}</b>}
     </div>
   )

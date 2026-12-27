@@ -24,7 +24,8 @@ now and then an **incident** that comes before both (a fever).
 - It is built into `?event=town`, which becomes the usual game in 5.4.
 - What is the inn's stays in `src/sim`, what is outside in `src/outside`, and what joins them in `src/game`. See `areas.md`.
 - Every number goes in the config of its area, and all words are in English and Spanish.
-- Each rule holds for one player and for two. For now two go out together, as today.
+- Each rule holds for one player and for two. Two go out together until 1.9 to 1.13 are built, and either can go
+  alone from then on.
 - _Play_ marks where the user should try it. Nobody waits there: say so in the report, and go on.
 
 ## What there is already
@@ -73,6 +74,7 @@ what changes much in `src/sim`, `src/render`, `src/ui`, `src/save` or `src/sessi
 | Here          | Can begin                                                                                    |
 | ------------- | -------------------------------------------------------------------------------------------- |
 | Stage 1       | **Now.** Nearly all of it is in `src/game` and `src/outside`                                 |
+| 1.8 to 1.13   | Once 1.7, 3.1, 3.4, 3.5, 4.4, 4.6 and 4.7 are merged, as they change the same files          |
 | 2.3, 2.4, 2.5 | **Now.** They are outside                                                                    |
 | 4.4, 4.6, 4.7 | **Now.** They are outside                                                                    |
 | The rest of 2 | After step 3, the old first day                                                              |
@@ -99,7 +101,7 @@ what changes much in `src/sim`, `src/render`, `src/ui`, `src/save` or `src/sessi
 _The largest change, and all else depends on it. So it comes first, in the game as it is._
 
 - [x] 1.1 **The inn goes on while everybody is out.** Guests wait, ring, get cross and leave, and the generator burns. Today
-      `stepOutside` leaves the inn as it is. The players count as away there meanwhile. A number says how fast its clock runs.
+      `stepOutside` leaves the inn as it is. The players count as away there meanwhile.
       _The riskiest item:_ no rule of the inn may need a player who is there, and a step has to stay well under 50 ms.
 - [x] 1.2 **The door is open all day.** One goes out whenever one likes, from getting up until 2:00. What was searched, and the pump,
       stay empty until the next morning, or one door would be a well without a bottom.
@@ -109,6 +111,24 @@ _The largest change, and all else depends on it. So it comes first, in the game 
 - [x] 1.5 **Falling by day.** One wakes up in bed three hours later, and the suitcase lies there on the next trip, not the next night.
 - [x] 1.6 **What went on meanwhile** is said in one line at the door: who waits, who left, what went out.
 - [ ] 1.7 **By day it looks like day,** but murky, so that the cone still matters. How far one sees stays as it is.
+
+**One out, one in.** For two players: one goes out while the other minds the inn. It comes next, once the branches that are under way
+are merged, before more is built on that both go together.
+
+- [ ] 1.8 **One clock.** The inn always goes at its usual speed, whoever is out: slower, it would be so for who is at the desk
+      too. `INN_ALONE` goes, with `ahead`. If trips cost too much of a day, the day gets longer, or trips give more.
+- [ ] 1.9 **Each is at the inn or in the street,** on their own. The rules of the inn have only those as away who are out, and the
+      street has only those in it who are there. The inn can be played with a fight going on elsewhere, and the other way round.
+- [ ] 1.10 **Either goes out and comes home alone.** The door waits for nobody. Who goes after a friend who is out joins them on the
+      same trip, with a minute of their own. What one brings is of use at the inn at once.
+- [ ] 1.11 **Each window shows where its own player is,** with the picture, sounds, keys and words of that place. Going through the
+      door changes only one's own.
+- [ ] 1.12 **Falling alone.** With a friend out there one lies and can be helped up, as today. With none, one wakes in bed three hours
+      later, and the other goes on. Hours go by at once only if nobody is up, at the inn or outside.
+- [ ] 1.13 **Each knows of the other.** Who is out sees in a word that somebody waits at the desk or the power is out, and who is in
+      sees how much of the minute the other has left. It is tested with two linked windows, one out and one in.
+
+_Play, for two: is it fun on both sides, and does who stays in have enough to do?_
 
 _Play: is it exciting to leave the inn alone? Does a trip cost too much of the day?_
 
@@ -120,7 +140,8 @@ _Play: is it exciting to leave the inn alone? Does a trip cost too much of the d
       are a siphon and the pistol, with an empty can.
 - [ ] 2.3 **The siphon** is a hose with a hand pump. Whoever has picked it up has it for good. It takes no place in the backpack and is no
       weapon: the knife stays as it is. It works, and is seen and heard. Left: picking it up in the lean-to.
-- [ ] 2.4 (Built as `?event=first-trip`. Left: what leads to it.) **One car and one enemy** before the door. No one else comes, and the minute doesn't run. One learns to shoot and to roll by
+- [ ] 2.4 (Built as `?event=first-trip`. Left: what leads to it, that the inn stands still, and that two always go together.) **One car and one enemy** before the door. No one else comes, the minute doesn't run, and the inn stands still.
+      Two players both go, and neither can stay in: it is the one trip that takes both. One learns to shoot and to roll by
       having to: the enemy lunges first, and slowly. Whoever falls gets up again right there.
 - [x] 2.5 **Fuel out of a car,** with the siphon. Hold E with the can, which is quieter than the pump and gives less. Later on some cars have a
       little in them each day.
@@ -170,12 +191,12 @@ _Play a day from morning to night: is there always one thing more than one has t
 - [ ] 4.2 **Bad air is felt** before it is dangerous: guests are dizzy, quarrel, and want to leave.
 - [ ] 4.3 **No air at all** is a setback and not the end. The guests who are left drag everybody out until it has cleared. One wakes up a day
       later. They have left without paying, and some of the stores are gone. A can that is enough to start again is always there.
-- [ ] 4.4 **A filter for the mask.** The first thing to make from scrap: two minutes outside, not one. Two more steps later on.
+- [x] 4.4 **A filter for the mask.** The first thing to make from scrap: two minutes outside, not one. Two more steps later on.
 - [ ] 4.5 **A surge.** Told of 30 seconds before by a sound and the light. Then for 40 seconds all who hunt are faster to
       notice and come from further away. At home the scrubber needs twice the fuel. **None before the first filter is made,** as 30 seconds are
       half of a trip without one.
-- [ ] 4.6 **What one carries is heard.** The fuller the backpack, the further one is heard. It shows beside it.
-- [ ] 4.7 **Metal draws them.** Whoever carries some is found sooner. It is said on the thing itself.
+- [x] 4.6 **What one carries is heard.** The fuller the backpack, the further one is heard. It shows beside it.
+- [x] 4.7 **Metal draws them.** Whoever carries some is found sooner. It is said on the thing itself.
 
 _Play: is one afraid for the inn while out? Does one leave something behind on purpose?_
 
@@ -195,17 +216,17 @@ _Play: is one afraid for the inn while out? Does one leave something behind on p
 
 Guesses, for 5.2 and playing to change.
 
-| What                               | To begin with                                             |
-| ---------------------------------- | --------------------------------------------------------- |
-| Outdoors for each trip             | 60 seconds, 120 with the first filter                     |
-| Speed of the inn while all are out | as usual                                                  |
-| Food and water at first            | two days of each                                          |
-| Fuel after the opening             | two days                                                  |
-| A can from the pump, from a car    | three days, one day                                       |
-| Rooms that can be used at first    | three, with 4 and 5 boarded up                            |
-| Guests on days 1, 2, 3 and 4       | 1, 3, 3, 4                                                |
-| Incidents                          | one in every two days                                     |
-| Events                             | none on day 1, one at most on any other, and on some none |
+| What                            | To begin with                                             |
+| ------------------------------- | --------------------------------------------------------- |
+| Outdoors for each trip          | 60 seconds, 120 with the first filter                     |
+| How long a day is               | 15 real minutes, or 20 if trips cost too much of it       |
+| Food and water at first         | two days of each                                          |
+| Fuel after the opening          | two days                                                  |
+| A can from the pump, from a car | three days, one day                                       |
+| Rooms that can be used at first | three, with 4 and 5 boarded up                            |
+| Guests on days 1, 2, 3 and 4    | 1, 3, 3, 4                                                |
+| Incidents                       | one in every two days                                     |
+| Events                          | none on day 1, one at most on any other, and on some none |
 
 ## Which events fit
 
@@ -233,6 +254,5 @@ The user can overturn any of these.
 
 - A weaponsmith who makes rounds from scrap, and others to rescue, with stories of their own over many days.
 - Trust apart from satisfaction: thieves who are caught, and what one does with them. What kind of place the inn is known as.
-- One goes out while the other minds the inn, for two players.
 - More of the map, and the machine at its far end.
 - More rooms and wings as projects, by what is there already (`growing-plan.md`).

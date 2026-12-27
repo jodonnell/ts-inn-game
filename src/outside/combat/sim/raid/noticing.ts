@@ -4,7 +4,7 @@ import { nearest, type Surroundings } from "../yard/foes"
 import { farBetween } from "../yard/geometry"
 import type { Fighter, Foe, Yard } from "../yard/state"
 import { isOpen } from "./ground"
-import type { Noise } from "./noises"
+import type { Carried, Noise } from "./noises"
 import { RAID } from "./numbers"
 import { isBefore } from "./sight"
 import type { Mind, Mood } from "./state"
@@ -17,7 +17,8 @@ import type { Mind, Mood } from "./state"
 const { foes: FEEL } = RAID
 
 export type Known = Foe & Readonly<{ mind: Mind }>
-export type Around = Surroundings & Readonly<{ noises: readonly Noise[] }>
+export type Around = Surroundings &
+  Readonly<{ noises: readonly Noise[]; carried: Carried }>
 
 export const into = (mind: Mind, mood: Mood, now: number, at?: Point): Mind => {
   const { x, y, hunts, sits, sure, saw } = mind
