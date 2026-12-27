@@ -59,7 +59,18 @@ All is data, in `src/outside/town/sim/map/`:
 trees in `forest.ts`. The tests in `test/outside/town/sim/map/roadside.test.ts` say what has to be true of it.
 
 It is drawn by `roadside*.ts` in `src/outside/town/render/`, and the lakeside by `lakeside*.ts` and `home*.ts`. All woods have the
-same firs (`trees.ts`), ferns (`undergrowth.ts`) and mist (`lakesideMist.ts`). A fir gets thin before whoever is behind it.
+same firs (`trees.ts`), ferns (`undergrowth.ts`) and mist (`lakesideMist.ts`). What is before somebody is torn open there.
+
+**How it should look:** the diner's lot is the bar for all other places. What it is made of can be used for them:
+
+- `stains.ts`: blots and trails with worn edges, for dirt, moss, tyre tracks and puddles. No large surface stays empty.
+- `neonTubes.ts`: letters of bent glass (`isBent` of a sign), rather than a glowing picture of them.
+- `dinerRoof.ts`, `dinerWalls.ts`, `dinerLot.ts`, `dinerNeon.ts`: the diner from outside. `carParts.ts`, `lotThings.ts` and
+  `woodenSigns.ts`: what stands about.
+- **Gloss** in a look (`gloss`) shows the lamps near it, and water on the ground (`worn` with a gloss above 0.9) mirrors them.
+  These lamps are looked up in `material.ts` and are no real lights. One with a `reach` of 0 is only seen in what is glossy.
+- Light is in pools, with dark between. A lamp that reaches everywhere shows nothing.
+- What is drawn is no larger than its place on the map: walls, shots and sight go by the map.
 
 ## The places
 
