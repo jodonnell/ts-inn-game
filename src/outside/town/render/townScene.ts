@@ -30,6 +30,7 @@ import type { Heard, Life } from "./life"
 import { HOUSE_LOOKS } from "./looks"
 import { createMason, MOON, type Look, type Mason } from "./mason"
 import { createTownMaterial, createTownUniforms } from "./material"
+import { bendTubes } from "./neonTubes"
 import { createTownPatterns } from "./patterns"
 import { createRain } from "./rain"
 import { putThing } from "./putThing"
@@ -128,6 +129,13 @@ export const createTownScene = (
       [width, height],
       { faces = "south", house = 0 } = {},
     ) {
+      if (sign.isBent)
+        return bendTubes(
+          { m },
+          ...([sign.text[locale], [x, y, z], [width, height]] as const),
+          new Color(sign.ink).getHex(),
+          { glow: sign.glow, channel: sign.channel, house },
+        )
       const [w, h] = [width / 2, height / 2]
       const isUp = faces === "up"
       const four = isUp
