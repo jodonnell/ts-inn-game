@@ -40,6 +40,7 @@ export type WingId =
   | "lobby"
   | "frontRooms"
   | "closet"
+  | "leanTo"
   | "passage"
   | "wayToBar"
   | "kitchen"
@@ -88,6 +89,8 @@ export const WINGS: readonly InnWing[] = [
   { ...ofInn(51.5, 12.5, 15, 11), id: "lobby" },
   { ...ofInn(5.5, 20.5, 31, 9), id: "frontRooms" },
   { ...ofInn(36.5, 20.5, 13, 8), id: "closet" },
+  // Where the generator is
+  { ...ofInn(39.5, 28.5, 4, 7), id: "leanTo" },
   { ...ofInn(59.5, 23.5, 6, 6), id: "passage", part: "passage" },
   { ...ofInn(65.5, 26.5, 12, 3), id: "wayToBar", part: "passage" },
   { ...ofInn(56.5, 29.5, 11, 7), id: "kitchen", part: "kitchen" },

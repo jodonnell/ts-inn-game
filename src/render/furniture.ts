@@ -55,6 +55,7 @@ import {
 } from "./kitchen"
 import { stored } from "./stored"
 import { stove } from "./stove"
+import { generator, pallet } from "./generator"
 import { larder, linens, towelShelves } from "./supplies"
 import { dryer, MACHINE_TOP, washer } from "./washing"
 import { aged, isInCloth, seedOf, threadbare, withered } from "./wear"
@@ -785,6 +786,7 @@ export const FURNITURE: Readonly<
     can: bagCan,
   },
   ...{ rail: towelRail, linens, towels: towelShelves, larder, washer, dryer },
+  ...{ generator, fuel: pallet },
   ...{ trays: trayShelf, toaster, cooker, sink, rack, trash },
   ...{ juicer: cupboard, griddle: cupboard, pass, pot: cupboard },
   ...{ ham: cupboard, cheese: cupboard, tomato: cupboard, board, stool },

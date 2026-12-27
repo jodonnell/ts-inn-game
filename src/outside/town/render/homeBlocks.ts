@@ -167,6 +167,8 @@ const PLACED: readonly Block[] = [
   ofInn([36.5, 20.5, 13, 8], {
     ...{ walls: 2, rises: 0.5, ...EAST, coolers: [9] },
   }),
+  // The lean-to with the generator
+  ofInn([39.5, 28.5, 4, 7], { walls: 1.6, rises: 0.3, ...SOUTH, vents: [2] }),
   ofInn([59.5, 23.5, 6, 6], { walls: 2, rises: 0.6, ...SOUTH }),
   ofInn([65.5, 26.5, 12, 3], { walls: 1.95, rises: 0.4, ...EAST }),
   ofInn([56.5, 29.5, 11, 7], {

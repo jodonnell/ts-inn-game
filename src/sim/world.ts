@@ -117,6 +117,8 @@ export type Furniture = Rect &
       | ("ham" | "cheese" | "tomato")
       // The counter that trays stand ready on, and what the chef chops and sits on: see pass.ts
       | ("pass" | "board" | "stool")
+      // What makes the inn's electricity, and the pallet that fuel for it stands on
+      | ("generator" | "fuel")
       // The sides of a staircase, and what is under it: see `Stairs`
       | "stairs"
       // Old things under a sheet, where stairs to a further floor would begin

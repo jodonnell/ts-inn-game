@@ -132,6 +132,8 @@ describe.each(SIZED_INNS)("the inn's windows and lamps with %s", (_, world) => {
     "manager-room": ["south"],
     // Between the hallway and the lobby
     "supply-closet": [],
+    // It has the closet behind it.
+    "lean-to": [],
     // The lobby is behind it,
     passage: [],
     // and it is behind the kitchen.
@@ -150,7 +152,7 @@ describe.each(SIZED_INNS)("the inn's windows and lamps with %s", (_, world) => {
     // street has its lamp post.
     const isSmall =
       name.endsWith("-bathroom") ||
-      ["supply-closet", world.cellar].includes(name)
+      ["supply-closet", "lean-to", world.cellar].includes(name)
     const lamps = isSmall || name === "street" ? 1 : 3
     expect(room.lamps.length).toBeGreaterThanOrEqual(lamps)
   })
@@ -273,6 +275,8 @@ describe.each(SIZED_INNS)("the inn's scenery with %s", (_, world) => {
       // A closet is all shelves, with what it holds drawn on them.
       if (map === "supply-closet" && list === "standing") continue
       if (map === "supply-closet" && list === "onTop") continue
+      // The lean-to is as bare.
+      if (map === "lean-to" && ["standing", "onTop"].includes(list)) continue
       // Nor is there a corner in the kitchen that nobody gets to.
       if (map === "kitchen" && list === "standing") continue
       expect(all.length, list).toBeGreaterThan(0)

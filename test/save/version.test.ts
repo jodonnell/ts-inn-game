@@ -2850,6 +2850,7 @@ it("has a new version whenever older saves may not fit any more", () => {
     ]) as unknown,
     rooms: {
       cellar: "44800 x 38400, e5b4359e0159",
+      "lean-to": "16000 x 25600, eae36683a96f",
       hallway: "166400 x 35200, d8d1a9867ddd",
       lobby: "51200 x 48000, a07b2d7602cf",
       kitchen: "38400 x 22400, dca4b700594f",
@@ -2867,7 +2868,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "room-4": "48000 x 32000, 54991940d39d",
       "room-4-bathroom": "19200 x 41600, 5c8b85687d58",
       street: "41600 x 16000, 7b83c9d8ede7",
-      "supply-closet": "38400 x 28800, 682f5a813923",
+      "supply-closet": "38400 x 28800, 218b38861101",
     },
   })
 })

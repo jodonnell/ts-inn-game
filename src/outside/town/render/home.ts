@@ -42,7 +42,8 @@ const WINDOWS: readonly (readonly [
   ["lobby", "north", 1.2, 8.8],
   ["lobby", "east", 1.7, 2.6, 5.6, 8.6],
   ["frontRooms", "south", 1.8, 3, 8, 12.4, 19.5, 24.5, 28.6],
-  ["closet", "south", 1.2, 6],
+  // Clear of the lean-to
+  ["closet", "south", 1.2, 9.5],
   ["passage", "east", 1.2, 1.4],
   ["wayToBar", "north", 1.2, 3, 6, 9],
   ["kitchen", "south", 1.8, 3, 7.6],

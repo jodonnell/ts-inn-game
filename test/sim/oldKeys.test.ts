@@ -64,6 +64,10 @@ const tapOf = (state: GameState) =>
 const wrongFor = ({ lockedIn }: GameState) =>
   MARKS.find((mark) => mark !== lockedIn!.mark)!
 
+/** The old keys that lie about, whichever rooms they are in. */
+const lyingIn = (state: GameState) =>
+  Object.keys(world.rooms).flatMap((room) => oldKeysIn(world, state, room))
+
 describe("the old keys", () => {
   it("lie about where players can get at them, each somewhere else", () => {
     const marks = new Set<Mark>()
@@ -101,7 +105,7 @@ describe("the old keys", () => {
 
   it("are picked up, carried one at a time, and put down again", () => {
     const start = locked()
-    const [key] = oldKeysIn(world, start, "hallway")
+    const [key] = lyingIn(start)
     const held = press(withAt(start, "ann", middleOf(key)))
     expect(allCarriedBy(held, "ann")).toEqual([key.id])
     const down = press(step(held))
@@ -113,10 +117,9 @@ describe("the old keys", () => {
 
   it("take empty hands, also of who has a basket", () => {
     const start = locked()
-    const [key] = oldKeysIn(world, start, "hallway")
+    const [key, other] = lyingIn(start)
     const by = { id: "ann", owns: ["basket" as const] }
     expect(canPickUp(start, key.id, by, CONFIG)).toBe(true)
-    const [other] = oldKeysIn(world, start, "lobby")
     const held = { kind: "carried", by: "ann" } as const
     const oldKeys = { ...start.oldKeys, [other.id]: held }
     expect(canPickUp({ ...start, oldKeys }, key.id, by, CONFIG)).toBe(false)
