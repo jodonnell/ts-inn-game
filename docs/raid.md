@@ -66,6 +66,15 @@ All of it is in `src/outside/combat/sim/raid/`, drawn by `src/outside/combat/ren
 - **The one who wants the manager:** calls out as soon as they see somebody, and all within 14 tiles come to look. Whoever is
   quick, or is never seen, has it quiet. Calling takes them a moment, in which they can be stopped.
 
+## One hit, and one minute
+
+- One hit and one is down. A partner gets one up by E, again for one hit. How many one takes is `gear.hearts`, which upgrades
+  are to raise later. Soup and bandages give nothing for now.
+- **A minute outdoors for the whole night**, for each player (`src/outside/town/sim/clock.ts`). It stands still in any house, in the inn's
+  door and while one is down, and doesn't come back. A roof without walls, as over the pumps, is no house.
+- Whoever has none left is down for good, and nobody can help them.
+- At a run the diner is 18 seconds from the inn, and the gas station 11.
+
 ## Hearing
 
 - Suitcases on wheels, shuffling, snoring and muttering, from the side that it is on, 7 to 11 tiles far.

@@ -9,7 +9,7 @@ import { useEachPicture } from "@/src/shared/ui/pictures"
 import type { Locale } from "@/src/shared/ui/locale"
 import { atEdge, type Box } from "./edge"
 import { SearchWindow } from "./SearchWindow"
-import { NO_KEY, type StreetHud as StreetHudState } from "./townHud"
+import { NO_KEY, type Clock, type StreetHud as StreetHudState } from "./townHud"
 import { TOWN_WORDS } from "./townWords"
 import "./town.css"
 
@@ -20,7 +20,7 @@ const UNITS = 3200
 const WRITTEN = [
   ...[".yard-own", ".open-menu", ".yard-last", ".yard-says > *"],
   ...[".town-says > *", ".town-prompt", ".town-search"],
-  ...[".town-new > *", ".raid-hands"],
+  ...[".town-new > *", ".raid-hands", ".town-clock"],
 ].join()
 
 /**
@@ -109,6 +109,21 @@ const timeOf = (minute: number) => {
     .join(":")
 }
 
+/** How long one can still be outdoors. */
+const OutdoorClock = ({
+  clock: { seconds, state },
+  label,
+}: Readonly<{ clock: Clock; label: string }>) => (
+  <div
+    className="town-clock framed-sign"
+    role="timer"
+    aria-label={label}
+    data-state={state}
+  >
+    {Math.floor(seconds / 60)}:{`${seconds % 60}`.padStart(2, "0")}
+  </div>
+)
+
 const homeAt = ({ yard }: StreetPicture) => {
   const { x, y, width, height } = mapOf(yard.map).home.door
   return { x: x + width / 2, y: y + height / 2 }
@@ -153,6 +168,7 @@ export const StreetHud = ({
   return (
     <>
       <Measure {...{ pictures, writtenRef }} />
+      {hud.clock && <OutdoorClock clock={hud.clock} label={text.outdoors} />}
       <EdgeMark
         {...{ pictures, writtenRef, kind: "home", at: homeAt }}
         label={text.home}
@@ -166,6 +182,7 @@ export const StreetHud = ({
         />
       ))}
       <div className="town-says" aria-live="polite">
+        {hud.clock?.seconds === 0 && <p className="warns">{text.outOfTime}</p>}
         {hud.isDawnNear && <p className="warns">{text.dawn}</p>}
         {hud.leaves && (
           <p>{hud.leaves === "in" ? text.leaving : text.leavingSomebody}</p>

@@ -16,7 +16,8 @@ export type YardHudState = Readonly<{
   rounds: number
   mostRounds: number
   isLoading: boolean
-  isDown: boolean
+  /** They lie there, and somebody can get them up again. */
+  canGetUp: boolean
   /** The other player, for as long as they are there. */
   friend: Readonly<{ hearts: number; most: number; isDown: boolean }> | null
   /** Which wave comes in the breath before it, counted from 1. */
@@ -65,7 +66,8 @@ export const yardHudOf = (
     ...{ hearts: own.hearts, rounds: own.rounds },
     most: own.gear?.hearts ?? YARD.fighter.hearts,
     mostRounds: own.gear?.rounds ?? YARD.pistol.rounds,
-    ...{ isLoading: own.loads !== undefined, isDown: Boolean(own.down) },
+    isLoading: own.loads !== undefined,
+    canGetUp: own.down !== undefined && !own.down.isForGood,
     friend: other
       ? {
           hearts: other.hearts,

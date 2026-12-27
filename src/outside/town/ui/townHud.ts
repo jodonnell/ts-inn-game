@@ -1,5 +1,6 @@
 import { whatIn, type Pack } from "@/src/outside/town/sim/packing"
 import { bagBeside } from "@/src/outside/town/sim/bags"
+import { clockOf } from "@/src/outside/town/sim/clock"
 import { canFree } from "@/src/outside/town/sim/baker"
 import { FOUND, takenUp } from "@/src/outside/town/sim/gives"
 import { DAY } from "@/src/outside/town/sim/hours"
@@ -62,7 +63,31 @@ export const NO_KEY: readonly StreetPrompt[] = [
   ...(["bagIsFull", "canIsTooBig", "pumpIsDry"] as const),
 ]
 
+/** The time that one has left outdoors. */
+export type Clock = Readonly<{
+  seconds: number
+  /** It runs, or stands still indoors, or there is little of it left. */
+  state: "runs" | "still" | "short"
+}>
+
+const clockIn = (
+  map: TownMap,
+  yard: Yard,
+  night: Night,
+  id: string,
+): Clock | null => {
+  const clock = clockOf(map, { yard, night }, id)
+  if (!clock) return null
+  const { left, runs } = clock
+  const isShort = left <= NIGHT.clock.warns
+  return {
+    seconds: Math.ceil(left / 20),
+    state: !runs && left > 0 ? "still" : isShort ? "short" : "runs",
+  }
+}
+
 export type StreetHud = Readonly<{
+  clock: Clock | null
   open: Open | null
   prompt: StreetPrompt | null
   /** What the player carries, while no window shows it. */
@@ -156,6 +181,7 @@ export const streetHudOf = (
   const own = yard.fighters[id]
   const isInDoor = own && !own.down && isIn(own, map.home.door)
   return {
+    clock: clockIn(map, yard, night, id),
     open: openOf(night, id),
     prompt: promptOf(map, yard, night, id),
     ...{

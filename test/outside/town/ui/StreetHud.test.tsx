@@ -10,11 +10,13 @@ import {
   type Places,
 } from "@/src/outside/town/session/places"
 import { arenaOf } from "@/src/outside/town/sim/arenaOf"
+import { NIGHT } from "@/src/outside/town/sim/numbers"
 import { TOWN } from "@/src/outside/town/sim/theMap"
 import type { Night, StreetState } from "@/src/outside/town/sim/state"
 import { beginStreet } from "@/src/outside/town/sim/stepStreet"
 import { createPictures } from "@/src/shared/ui/pictures"
 import { StreetYardHud } from "@/src/outside/town/ui/StreetYardHud"
+import { YARD_WORDS } from "@/src/outside/combat/ui/yard/yardWords"
 import { TOWN_WORDS } from "@/src/outside/town/ui/townWords"
 import { createToyControls } from "../../combat/session/toyControls"
 import { TOY_WORDS } from "../../../shared/ui/toyWords"
@@ -247,4 +249,40 @@ it("shows as many rounds as fit into the pistol of who has a larger magazine", (
   mount(state)
   const rounds = document.querySelectorAll(".yard-rounds i").length
   expect(rounds).toBe(state.yard!.fighters.ann.gear!.rounds)
+})
+
+describe("the minute outdoors", () => {
+  const { most, warns } = NIGHT.clock
+  const clock = () => screen.getByRole("timer")
+
+  it("is counted down in minutes and seconds", () => {
+    const show = mount(out())
+    expect(clock().textContent).toBe("1:00")
+    expect(clock().dataset.state).toBe("runs")
+    show(out({ spent: { ann: most - 9 * 20 } }))
+    expect(clock().textContent).toBe("0:09")
+    expect(clock().dataset.state).toBe("short")
+    show(out({ spent: { ann: most - warns - 1 } }))
+    expect(clock().dataset.state).toBe("runs")
+  })
+
+  it("is seen to stand still indoors", () => {
+    const state = out()
+    const [{ area }] = TOWN.buildings
+    const { ann } = state.yard!.fighters
+    const x = area.x + area.width / 2
+    const inside = { ...ann, x, y: area.y + area.height / 2 }
+    mount({ ...state, yard: { ...state.yard!, fighters: { ann: inside } } })
+    expect(clock().dataset.state).toBe("still")
+  })
+
+  it("tells who has none left that nobody can help them", () => {
+    const state = out({ spent: { ann: most } })
+    const { ann } = state.yard!.fighters
+    const down = { since: 0, helped: 0, isForGood: true } as const
+    const fighters = { ann: { ...ann, hearts: 0, down }, bob: ann }
+    mount({ ...state, yard: { ...state.yard!, fighters } })
+    expect(screen.getByText(text.outOfTime)).toBeDefined()
+    expect(screen.queryByText(YARD_WORDS.en.wait)).toBeNull()
+  })
 })

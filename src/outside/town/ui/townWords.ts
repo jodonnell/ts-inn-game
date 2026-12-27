@@ -80,6 +80,9 @@ export type TownWords = Readonly<{
   yourSuitcase: string
   friendsSuitcase: string
   dawn: string
+  /** The clock at the top: how long one can still be outdoors. */
+  outdoors: string
+  outOfTime: string
   leaving: string
   leavingSomebody: string
   goHome: string
@@ -307,6 +310,8 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
     yourSuitcase: "Your suitcase",
     friendsSuitcase: "Your friend's",
     dawn: "It gets light soon. Whoever isn't home by then leaves everything out here.",
+    outdoors: "Time left outdoors",
+    outOfTime: "Out of time. Nobody can help you up now.",
     leaving: "In you go",
     leavingSomebody: "Stay in the door to leave without them",
     goHome: "What you have counts once you are through the inn's door",
@@ -543,6 +548,8 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
     yourSuitcase: "Tu maleta",
     friendsSuitcase: "La de tu amigo",
     dawn: "Pronto amanece. Quien no esté en casa lo deja todo aquí.",
+    outdoors: "Tiempo que te queda fuera",
+    outOfTime: "Se acabó el tiempo. Ya nadie puede levantarte.",
     leaving: "Adentro",
     leavingSomebody: "Quédate en la puerta para entrar sin quien falta",
     goHome: "Lo que llevas cuenta al pasar por la puerta del hotel",

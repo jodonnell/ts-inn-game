@@ -117,6 +117,38 @@
   }
 }
 
+/* It is what one looks at most out there, so it is large, and quiet only indoors. */
+.town-clock {
+  position: absolute;
+  top: 0.4rem;
+  left: 50%;
+  min-width: 5.4rem;
+  transform: translateX(-50%);
+  font-family: Alegreya, serif;
+  font-size: 2.1em;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  line-height: 1;
+  text-align: center;
+}
+.yard-hud .town-clock[data-state="still"] {
+  color: #9fb3a5;
+}
+.yard-hud .town-clock[data-state="short"] {
+  color: #ff6a55;
+  animation: town-hurries 1s ease-in-out infinite;
+}
+@keyframes town-hurries {
+  30% {
+    transform: translateX(-50%) scale(1.14);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .yard-hud .town-clock[data-state="short"] {
+    animation: none;
+  }
+}
+
 .town-says {
   position: absolute;
   top: 12%;
