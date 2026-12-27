@@ -11,8 +11,6 @@ import { patienceOf } from "@/src/sim/personalities"
 import { quietInn } from "../quietInn"
 import type { GameState, Guest } from "@/src/sim/state"
 import { stayOf } from "@/src/sim/stays"
-import { toldTo } from "@/src/sim/talking"
-import { tick } from "@/src/sim/tick"
 import { middleOf, roomAt, type Place } from "@/src/sim/world"
 import {
   aBin,
@@ -31,10 +29,7 @@ import {
 } from "./play"
 import { isInBed } from "@/src/sim/beds"
 import { isInBedOf } from "../places"
-import { askedAt } from "./heard"
-import { withoutSally } from "./withoutSally"
 import { withLowFire } from "./states"
-import { NO_TROUBLE, NOBODY_COMES } from "./saturday"
 import { wellKept } from "../dusted"
 
 const innWorld = wellKept(quietInn)
@@ -83,7 +78,7 @@ const storyWithMudInHall = (ids: readonly string[]) => {
   story.history[0] = story.state
   return story
 }
-/** A story whose guest isn't the first, and may be offered any room, or none. */
+/** A story with little fire, which makes nobody wait more gladly. */
 const storyOfAnother = (ids: readonly string[]) => {
   const story = new Story(ids)
   const guests = [anyGuestOf(story.state)]
@@ -133,15 +128,11 @@ const isAnswered = (state: GameState) => guestIn(state).answer === "given"
  * Is asked by the waiting guest, who speaks first, and leaves them at the
  * desk.
  */
-function* promiseARoom(
-  me: Person,
-  yes: "cleanFirst" | "weHaveRoom" = "cleanFirst",
-): Script {
+function* promiseARoom(me: Person): Script {
   yield* me.meetTheGuest()
   yield* me.hear("needsRoom")
-  yield* me.answer(yes)
-  const { next } = DIALOGUE.needsRoom.choices.find(({ id }) => id === yes)!
-  yield* me.hearOut(next)
+  yield* me.answer("weHaveRoom")
+  yield* me.hearOut("willWait")
 }
 
 /**
@@ -175,8 +166,8 @@ describe("a guest given room 3", () => {
   it("settles in, and one player cleans up after them", () => {
     const story = storyWithMudInHall(["ann"])
     expect(clockAt(story.state.step)).toMatchObject({
-      hour: 5,
-      minute: 32,
+      hour: CONFIG.startMinute / 60,
+      minute: 0,
       weekday: "friday",
       day: 13,
     })
@@ -296,7 +287,7 @@ describe("a guest who was told that there is a room", () => {
     const story = storyOfAnother(["ann", "bob"])
     story.play({
       *ann(me) {
-        yield* promiseARoom(me, "weHaveRoom")
+        yield* promiseARoom(me)
         yield* me.goThroughDoorTo("hallway")
       },
       // The friend may not have heard what was said.
@@ -548,70 +539,6 @@ describe("a guest sent back to room 1 once it is made up", () => {
     })
     expectAllWell(story)
   })
-
-  it("is still there to be told after hours, with nothing new but a long wait", () => {
-    const story = new Story(["ann"])
-    story.play({ ann: (me) => letDown(me, story) })
-    const before = {
-      ...{ ...story.state, ...NOBODY_COMES },
-      ...{ ...NO_TROUBLE },
-    }
-    story.state = before
-    const alone = withoutSally(innWorld)
-    for (let i = 0; i < 4 * 60 * 60 * CONFIG.stepsPerSecond; i += 1)
-      story.state = tick(alone, story.state, {})
-    const { step, random } = story.state
-    const waited = CONFIG.longWaitSteps
-    const guest = guestIn(before)
-    const guests = [{ ...guest, waited }]
-    // Nobody was there who could have called on the phone. Ann has gone to bed at the
-    // end of the day, and the power has been out and come back.
-    const { phone, maid, players, power, ...others } = story.state
-    const { doors, mud, fire } = others
-    expect(phone).toMatchObject({ calls: [] })
-    // Nor does it matter whether Sally's day has begun.
-    expect(story.state).toEqual({
-      ...{ ...before, step, random, guests, phone, maid, players, power },
-      ...{ doors, mud, fire },
-    })
-    const [ann] = before.players
-    // Just asked, so its answers show.
-    const since = step - askedAt("complaint", 0)
-    const talk = { guest: "soaked-guest", line: "complaint", since } as const
-    const state = { ...story.state, players: [{ ...ann, talk }] }
-    expect(toldTo(innWorld, state, "ann")?.choices).toEqual([
-      ...["getItReady", "offerOther"],
-    ])
-    // Eight days step by step
-  }, 60_000)
-
-  it("looks again, and complains of what is wrong then", () => {
-    const story = new Story(["ann"])
-    story.play({
-      *ann(me) {
-        yield* letDown(me, story)
-        // They complain to her before she can go.
-        yield* me.meetTheGuest()
-        yield* answerComplaint(me, "getItReady")
-        yield* me.goThroughDoorTo(ROOM_1)
-        yield* me.makeUpRoom()
-        yield* sendBack(me)
-      },
-    })
-    // Nothing in the game can do this yet.
-    const { x, y } = innWorld.rooms[ROOM_1].litter.find(
-      ({ id }) => id === "tray-1",
-    )!
-    const tray = { kind: "floor", x, y } as const
-    const litter = { ...story.state.litter, "tray-1": tray }
-    let state: GameState = { ...story.state, litter }
-    for (let i = 0; i < 60 * CONFIG.stepsPerSecond; i += 1)
-      state = tick(innWorld, state, {})
-    expect(guestIn(state)).toMatchObject({
-      ...{ plan: "complain", wrong: "floor", room: ROOM_1, place: desk },
-    })
-    expect(state.keys[ROOM_1]).toEqual(heldByGuest)
-  })
 })
 
 describe("a friend who never comes back", () => {
@@ -713,18 +640,18 @@ describe("a guest given room 1 once it is made up", () => {
       story,
       function* (me) {
         yield* me.makeBed()
-        yield* me.goAndTap(thing("pillow-1"))
+        yield* me.goAndTap(thing("room-1-pillow"))
         yield* me.goAndTap(itsBed)
-        yield* me.goAndTap(thing("tray-1"))
+        yield* me.goAndTap(thing("room-1-tray"))
         yield* me.goAndTap(aBin)
-        yield* me.goAndTap(thing("towels-1"))
+        yield* me.goAndTap(thing("room-1-towels"))
         yield* me.goAndTap(itsRail)
       },
       // The hallway is long, so Ann comes in after the guest, and only has
       // time for the bottle by the door.
       function* (me) {
         yield* me.goThroughDoorTo(ROOM_1)
-        yield* me.goAndTap(thing("bottle-1"))
+        yield* me.goAndTap(thing("room-1-bottle"))
         yield* me.goAndTap(aBin)
       },
     )
@@ -946,7 +873,7 @@ describe("how the stay of the guest went", () => {
           const guest = guestIn(state)
           return guest.unanswered > patienceOf(guest, CONFIG) / 2
         })
-        yield* promiseARoom(me, "weHaveRoom")
+        yield* promiseARoom(me)
         yield* settle(me, story, ROOM_3)
       },
     })
@@ -958,7 +885,7 @@ describe("how the stay of the guest went", () => {
     const story = storyOfAnother(["ann"])
     story.play({
       *ann(me) {
-        yield* promiseARoom(me, "weHaveRoom")
+        yield* promiseARoom(me)
         yield* me.goThroughDoorTo(ROOM_1)
         yield* me.makeUpRoom()
         yield* settle(me, story, ROOM_1)
@@ -976,7 +903,7 @@ describe("how the stay of the guest went", () => {
     const story = storyOfAnother(["ann"])
     story.play({
       *ann(me) {
-        yield* promiseARoom(me, "weHaveRoom")
+        yield* promiseARoom(me)
         yield* pause(2 * seconds)
         yield* me.goThroughDoorTo(ROOM_3)
         yield* pause(2 * seconds)
@@ -1013,7 +940,7 @@ describe("how the stay of the guest went", () => {
       const story = storyOfAnother(["ann", "bob"])
       story.play({
         *ann(me) {
-          yield* promiseARoom(me, "weHaveRoom")
+          yield* promiseARoom(me)
           yield* giveFirstKey(me, story, ROOM_1)
           yield* me.goThroughDoorTo("hallway")
         },

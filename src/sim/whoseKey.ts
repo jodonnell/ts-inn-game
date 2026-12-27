@@ -28,7 +28,7 @@ const isPromisedKey = ({ plan, answer, promisedKey }: Guest): boolean =>
 
 /** The answers that promise somebody the key of a room, and not that their own is seen to. */
 const PROMISES: readonly SaidId[] = [
-  ...(["weHaveRoom", "cleanFirst", "giveBooked", "offerOther"] as const),
+  ...(["weHaveRoom", "giveBooked", "offerOther"] as const),
 ]
 
 /** The guests once one of them was answered with this, which may promise them a key from now on. */

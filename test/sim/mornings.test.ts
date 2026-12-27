@@ -7,7 +7,7 @@ import { CONFIG, type Config, type TraitId } from "@/src/sim/config"
 import { NO_INPUT, type Inputs } from "@/src/shared/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
 import { bedtimeOf, tirednessAt } from "@/src/sim/meters"
-import { createGame, type GameState, type Guest } from "@/src/sim/state"
+import { type GameState, type Guest } from "@/src/sim/state"
 import { happinessOf } from "@/src/sim/stays"
 import { tick } from "@/src/sim/tick"
 import { roomAt } from "@/src/sim/world"
@@ -16,6 +16,7 @@ import { QUIET_DAYS, NO_TROUBLE, stayingFriday, UP_ALL_NIGHT } from "./saturday"
 import { asleepSince, awakeSince, outOfBed } from "./tired"
 import { PRESS } from "./states"
 import { allDone } from "./allDone"
+import { busyMorning } from "./busyMorning"
 
 const HOUR = 60
 const DAY = 24 * HOUR
@@ -24,7 +25,7 @@ const { hallwayEntrance: OUTSIDE, interiorEntrance: INSIDE } =
   world.guestRooms[ROOM]
 
 const newGame = (seed: number): GameState => ({
-  ...createGame(world, { seed, players: ["ann", "bob"] }),
+  ...busyMorning(world, { seed, players: ["ann", "bob"] }),
 })
 const game = newGame(1)
 const TRAITS = Object.keys(CONFIG.traits) as TraitId[]
@@ -117,7 +118,7 @@ describe("guests who are asleep as a game starts", () => {
 
   it("wake that morning by themselves, at an hour that fits their trait", () => {
     const times: Record<string, number[]> = {}
-    for (let seed = 0; seed < 8; seed += 1) {
+    for (let seed = 0; seed < 16; seed += 1) {
       const real = newGame(seed)
       // Some would have an alarm that day, to check out.
       let state: GameState = {
@@ -128,7 +129,8 @@ describe("guests who are asleep as a game starts", () => {
         const next = tick(world, state, {})
         for (const guest of sleepersOf(state)) {
           const now = next.guests.find(({ id }) => id === guest.id)!
-          if (isAsleep(now)) continue
+          // Whoever was at a party sleeps in, whatever they are like.
+          if (isAsleep(now) || now.hungover) continue
           // In bed, with no shout
           expect(now).toMatchObject({ doing: "reading", place: guest.place })
           expect(now.says).toBeUndefined()
@@ -287,7 +289,7 @@ describe("a guest who is awake in bed", () => {
 
 describe("the walk-in", () => {
   it.each(TRAITS)(
-    "is worn out after a night in the storm, and sleeps for as long as it takes: %s",
+    "is worn out if they haven't slept all night, and sleeps for as long as it takes: %s",
     (trait) => {
       const settled = withGuest(settledAt(CONFIG.startMinute + 20), FREE, {
         trait,
@@ -298,9 +300,9 @@ describe("the walk-in", () => {
       expect(minutesOf(start) - minutesOf(settled)).toBeLessThan(30)
       const awake = first(start, doingIs(FREE, "reading"))
       const slept = minutesOf(awake) - minutesOf(start)
-      expect(slept).toBeGreaterThan(8 * HOUR)
-      expect(slept).toBeLessThan(10 * HOUR)
-      expect(minutesOf(awake)).toBeGreaterThan(12 * HOUR)
+      const { falls } = CONFIG.traits[trait]
+      expect(slept).toBeGreaterThan((full - 2 * restedAt) / falls.to)
+      expect(slept).toBeLessThan(full / falls.from)
       // They are up for a while, and still go to bed that night.
       const night = first(staysInBed(awake), doingIs(FREE, "sleeping"))
       expect(minutesOf(night)).toBeGreaterThan(minutesOf(awake) + 6 * HOUR)

@@ -47,7 +47,7 @@ import { afternoon, lyingAt, withPlayerAt } from "../sim/withLuggage"
 const lounging = (luggage: GameState["luggage"]) =>
   withPlayerAt(afternoon(luggage), IN_LOBBY)
 
-/** As in the game, but with a guest at the desk who isn't the first. */
+/** With nobody but one guest, at the desk. */
 const gameWith: typeof gameOf = (players, change = {}) => {
   const game = gameOf(players)
   return { ...game, guests: [anyGuestOf(game)], ...change }
@@ -237,7 +237,7 @@ describe("the hints", () => {
   })
 
   it("name the thing to put down, or back on the bed", () => {
-    const pillow = { "pillow-1": { kind: "carried", by: "ann" } } as const
+    const pillow = { "room-1-pillow": { kind: "carried", by: "ann" } } as const
     const inHand = (place: Place) => {
       const state = gameWith({ ann: { place } })
       return { ...state, litter: { ...state.litter, ...pillow } }
@@ -261,7 +261,7 @@ describe("the hints", () => {
     const inHand = (place: Place) => {
       const state = gameWith({ ann: { place } })
       const towels = { kind: "carried", by: "ann" } as const
-      return { ...state, litter: { ...state.litter, "towels-1": towels } }
+      return { ...state, litter: { ...state.litter, "room-1-towels": towels } }
     }
     const { x, y, width, height } = rail
     expect(hudFor(inHand(below))).toMatchObject({
@@ -304,7 +304,7 @@ describe("the hints", () => {
       const tray = { kind: "carried", by: "ann" } as const
       return {
         ...state,
-        litter: { ...state.litter, "tray-1": tray },
+        litter: { ...state.litter, "room-1-tray": tray },
         bins: { ...state.bins, "room-1": fill },
       }
     }
@@ -736,7 +736,7 @@ describe("the marks over what E would act on", () => {
     })
     const litter = {
       ...state.litter,
-      "pillow-1": { kind: "carried", by: "ann" },
+      "room-1-pillow": { kind: "carried", by: "ann" },
     } as const
     const both = { ...state, litter }
     const [bed] = innWorld.rooms["room-1"].fixtures
@@ -747,7 +747,10 @@ describe("the marks over what E would act on", () => {
       marksOf(
         {
           ...both,
-          litter: { ...litter, "pillow-1": { kind: "carried", by: "bob" } },
+          litter: {
+            ...litter,
+            "room-1-pillow": { kind: "carried", by: "bob" },
+          },
         },
         "bob",
       ),
@@ -1225,7 +1228,7 @@ describe("somebody who sings at night", () => {
 it("has the time, and nothing for someone who isn't in the game", () => {
   const state = gameWith({ ann: { place: BY_DOOR } })
   expect(hudFor(state)?.clock).toEqual({
-    ...{ hour: 5, minute: 32, weekday: "friday", season: "spring", day: 13 },
+    ...{ hour: 6, minute: 0, weekday: "friday", season: "spring", day: 13 },
   })
   expect(hudFor(state, "bob")).toBeNull()
 })
@@ -1264,10 +1267,10 @@ describe("the HUD of a game", () => {
       return hud()
     }
     const first = show(0, IN_HALLWAY.x)
-    expect(first?.clock?.minute).toBe(32)
+    expect(first?.clock?.minute).toBe(0)
     expect(show(1, IN_HALLWAY.x + 600)).toBe(first)
     // Night falls bit by bit, which the clock doesn't tell.
-    expect(show(13, IN_HALLWAY.x)?.clock?.minute).toBe(33)
+    expect(show(13, IN_HALLWAY.x)?.clock?.minute).toBe(1)
     expect(show(13, BY_DOOR.x)).not.toBe(first)
 
     pictures.show(null)
@@ -1324,8 +1327,8 @@ describe("the clock", () => {
   it("goes on from when the game starts", () => {
     const players = { ann: { place: IN_HALLWAY } }
     const timeAt = (step: number) => hudFor(gameWith(players, { step }))!.clock
-    expect(timeAt(0)).toMatchObject({ hour: 5, minute: 32 })
-    expect(timeAt(25)).toMatchObject({ hour: 5, minute: 34 })
+    expect(timeAt(0)).toMatchObject({ hour: 6, minute: 0 })
+    expect(timeAt(25)).toMatchObject({ hour: 6, minute: 2 })
   })
 })
 

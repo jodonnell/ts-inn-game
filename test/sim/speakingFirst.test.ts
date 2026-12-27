@@ -2,12 +2,7 @@ import { describe, expect, it } from "vitest"
 import { DIALOGUE } from "@/src/sim/dialogue"
 import { NO_INPUT } from "@/src/shared/sim/input"
 import { quietInn as innWorld } from "../quietInn"
-import {
-  createGame,
-  type GameState,
-  type Guest,
-  type Player,
-} from "@/src/sim/state"
+import { type GameState, type Guest, type Player } from "@/src/sim/state"
 import { findRoom, type Place } from "@/src/sim/world"
 import { heardOut } from "./heard"
 import { frozenTick } from "./frozen"
@@ -37,6 +32,7 @@ import {
   talking,
   annHas,
 } from "./talkingWithGus"
+import { busyMorning } from "./busyMorning"
 
 describe("a guest who speaks first", () => {
   const { unitsPerTile } = config
@@ -184,7 +180,7 @@ describe("a guest who speaks first", () => {
     // Both are a little off its doorway, as it can't be shut on them.
     const ann = { x: door.x + door.width / 2 - 1, y: door.y + door.height / 2 }
     const place = { ...ann, x: ann.x + (allTiles - 1 / 2) * unitsPerTile }
-    const game = createGame(innWorld, { seed: 1, players: ["ann", "bob"] })
+    const game = busyMorning(innWorld, { seed: 1, players: ["ann", "bob"] })
     const talk = {
       guest: game.guests[0].id,
       line: "needsRoom",
@@ -217,7 +213,7 @@ describe("a guest who speaks first", () => {
       "hallway",
       "lobby",
     ])
-    const game = createGame(innWorld, { seed: 1, players: ["ann"] })
+    const game = busyMorning(innWorld, { seed: 1, players: ["ann"] })
     const start = {
       ...game,
       players: [{ id: "ann", place: ann }],

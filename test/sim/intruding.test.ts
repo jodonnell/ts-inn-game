@@ -8,12 +8,7 @@ import { DIALOGUE, type LineId } from "@/src/sim/dialogue"
 import { NO_INPUT, type Inputs, type PlayerInput } from "@/src/shared/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
 import { innWorld as world } from "@/src/sim/rooms"
-import {
-  createGame,
-  type GameState,
-  type Guest,
-  type Player,
-} from "@/src/sim/state"
+import { type GameState, type Guest, type Player } from "@/src/sim/state"
 import { happinessOf } from "@/src/sim/stays"
 import { bedtimeOf } from "@/src/sim/meters"
 import { tick } from "@/src/sim/tick"
@@ -24,6 +19,7 @@ import { towelsOf } from "./towelsOf"
 import { asleepSince, awakeSince, outOfBed } from "./tired"
 import { isSaidBy } from "@/src/sim/speech"
 import { guestOf, withGuest } from "./states"
+import { busyMorning } from "./busyMorning"
 
 const ROOM = "room-3"
 const ID = "pat"
@@ -35,7 +31,7 @@ const OUT = -IN as -1 | 1
 const DOOR = world.rooms[ROOM].doors.find(({ to }) => to.room === "hallway")!
 const SECOND = CONFIG.stepsPerSecond
 
-const game = createGame(world, { seed: 1, players: ["ann"] })
+const game = busyMorning(world, { seed: 1, players: ["ann"] })
 const BED = wayToBed(world, game.doors, ROOM, guestDestination, CONFIG)!
 const DESK = wayToDesk(world, ROOM)!
 const IN_BED = { doing: "reading", place: BED.down } as const

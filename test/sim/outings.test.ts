@@ -9,7 +9,7 @@ import { interactionsOf } from "@/src/sim/interaction"
 import { isLoose } from "@/src/sim/mice"
 import { bedtimeOf } from "@/src/sim/meters"
 import { innWorld as world } from "@/src/sim/rooms"
-import { createGame, type GameState, type Guest } from "@/src/sim/state"
+import { type GameState, type Guest } from "@/src/sim/state"
 import { isDownstairs, stayOf } from "@/src/sim/stays"
 import { isStuckIn } from "@/src/sim/walking"
 import { insideFrontDoor } from "@/src/sim/ways"
@@ -24,6 +24,7 @@ import {
   outOfBed,
 } from "./tired"
 import { guestOf, withGuest } from "./states"
+import { busyMorning } from "./busyMorning"
 
 /** Whoever has slept all night is up by then. */
 const MORNING = 11 * HOUR
@@ -36,7 +37,7 @@ const tidyGame = (
   seed: number,
   players: readonly string[] = ["ann"],
 ): GameState => {
-  const game = createGame(world, { seed, players })
+  const game = busyMorning(world, { seed, players })
   const mice = Object.fromEntries(
     Object.keys(game.mice).map((room) => [room, "gone" as const]),
   )
@@ -369,7 +370,7 @@ describe("a guest held up outside all night, on whose last day it is", () => {
 })
 
 describe("the mouse and a guest who goes out", () => {
-  const mousy = createGame(world, { seed: 1, players: ["ann", "bob"] })
+  const mousy = busyMorning(world, { seed: 1, players: ["ann", "bob"] })
   // It comes in by no other way either.
   const start = beforeOuting(2 * HOUR, { ...mousy, mud: [] })
   const { id } = guestIn(start, ROOM)

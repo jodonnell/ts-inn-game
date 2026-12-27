@@ -8,12 +8,7 @@ import { patienceOf } from "@/src/sim/personalities"
 import { innPlan, innWorld as realInn } from "@/src/sim/rooms"
 import { quietInn as innWorld } from "../quietInn"
 import { doorOf } from "@/src/sim/doors"
-import {
-  createGame,
-  type GameState,
-  type Guest,
-  type Player,
-} from "@/src/sim/state"
+import { type GameState, type Guest, type Player } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import { inRoom } from "../places"
 import { aTowel, inHandOf, towelsOf } from "./towelsOf"
@@ -23,6 +18,7 @@ import { fitting } from "./tired"
 import { buildWorld } from "@/src/sim/buildWorld"
 import { middleOf, type Place } from "@/src/sim/world"
 import { game, ann, bob, guest, MUD, payment, state, copy } from "./checkedGame"
+import { busyMorning } from "./busyMorning"
 
 const sleeper = game.guests.find(({ doing }) => doing === "sleeping")!
 
@@ -70,7 +66,7 @@ describe("stateOf", () => {
 
   it("takes a floor on which some things still lie", () => {
     const tray = { kind: "putAway" }
-    const some = { ...state, litter: { ...state.litter, "tray-1": tray } }
+    const some = { ...state, litter: { ...state.litter, "room-1-tray": tray } }
     expect(read(copy(some))).toEqual(some)
   })
 
@@ -82,7 +78,7 @@ describe("stateOf", () => {
     for (const pillow of [{ kind: "carried", by: "bob" }, lying]) {
       const moved = {
         ...state,
-        litter: { ...state.litter, "pillow-1": pillow },
+        litter: { ...state.litter, "room-1-pillow": pillow },
       }
       expect(read(copy(moved))).toEqual(moved)
     }
@@ -137,13 +133,13 @@ describe("stateOf", () => {
   it("takes the bottle and the tray in someone's hands", () => {
     const litter = {
       ...state.litter,
-      ...{ "bottle-1": carried("ann"), "tray-1": carried("bob") },
+      ...{ "room-1-bottle": carried("ann"), "room-1-tray": carried("bob") },
     }
     expect(read(copy({ ...state, litter }))).toEqual({ ...state, litter })
   })
 
   it("takes the towels in someone's hands", () => {
-    const litter = { ...state.litter, "towels-1": carried("ann") }
+    const litter = { ...state.litter, "room-1-towels": carried("ann") }
     expect(read(copy({ ...state, litter }))).toEqual({ ...state, litter })
   })
 
@@ -151,7 +147,9 @@ describe("stateOf", () => {
     // An inn with two pillows on the floor
     const room1 = innWorld.rooms["room-1"]
     const litter = room1.litter.map((thing) =>
-      thing.id === "tray-1" ? { ...thing, kind: "pillow" as const } : thing,
+      thing.id === "room-1-tray"
+        ? { ...thing, kind: "pillow" as const }
+        : thing,
     )
     const world = {
       ...innWorld,
@@ -166,8 +164,12 @@ describe("stateOf", () => {
         ),
       },
     })
-    expect(stateOf(copy(inHand(["tray-1"])), world)).toEqual(inHand(["tray-1"]))
-    expect(stateOf(copy(inHand(["tray-1", "pillow-1"])), world)).toBeNull()
+    expect(stateOf(copy(inHand(["room-1-tray"])), world)).toEqual(
+      inHand(["room-1-tray"]),
+    )
+    expect(
+      stateOf(copy(inHand(["room-1-tray", "room-1-pillow"])), world),
+    ).toBeNull()
   })
 
   it("takes as much in hand as fits a basket, of who has one, and no bag in it", () => {
@@ -348,7 +350,6 @@ describe("stateOf", () => {
   const keptFor = (kept: number, change: Partial<Guest> = {}) => ({
     ...state,
     players: [ann, bob],
-    // The first guest never leaves, so it is another.
     keys: { ...state.keys, "room-3": { kind: "guest", id: "gus" } as const },
     guests: [
       {
@@ -490,7 +491,7 @@ describe("stateOf", () => {
     it("closes none that is kept for somebody", () => {
       const reads = (closedRooms: readonly string[]) =>
         stateOf({ ...booked, closedRooms }, innWorld)
-      const game = createGame(innWorld, { seed: 1, players: ["ann"] })
+      const game = busyMorning(innWorld, { seed: 1, players: ["ann"] })
       const [kept, ...others] = Object.keys(innWorld.guestRooms)
       const booked = {
         ...{ ...game, guests: [] },
@@ -646,7 +647,7 @@ describe("stateOf", () => {
   const withGuest = (change: object) => ({ guests: [{ ...guest, ...change }] })
   const withMud = (change: object) => ({ mud: [{ ...MUD, ...change }] })
   const withThing = (at: object) => ({
-    litter: { ...state.litter, "pillow-1": at },
+    litter: { ...state.litter, "room-1-pillow": at },
   })
   const withBag = (at: object, id = "bag-room-1-40") => ({ bags: { [id]: at } })
   const withCan = (count: unknown) => ({ cans: { "supply-closet": count } })
@@ -748,11 +749,17 @@ describe("stateOf", () => {
         fixtures: { ...state.fixtures, "bed-none": { done: true, work: 0 } },
       },
     ],
-    ["litter missing", { litter: { "tray-1": state.litter["tray-1"] } }],
-    ["litter there by half", { litter: { ...state.litter, "tray-1": true } }],
+    [
+      "litter missing",
+      { litter: { "room-1-tray": state.litter["room-1-tray"] } },
+    ],
+    [
+      "litter there by half",
+      { litter: { ...state.litter, "room-1-tray": true } },
+    ],
     [
       "litter nobody knows",
-      { litter: { ...state.litter, "bed-1": state.litter["tray-1"] } },
+      { litter: { ...state.litter, "bed-1": state.litter["room-1-tray"] } },
     ],
     ["litter somewhere unknown", withThing({ kind: "lost" })],
     ["litter in no room", withThing({ kind: "floor", x: -9000, y: 0 })],
@@ -779,7 +786,10 @@ describe("stateOf", () => {
         },
       },
     ],
-    ["a bag with the id of a thing", { bags: { "tray-1": carried("ann") } }],
+    [
+      "a bag with the id of a thing",
+      { bags: { "room-1-tray": carried("ann") } },
+    ],
     ["a bag of no bin", { bags: { "bag-a": carried("ann") } }],
     [
       "a bag of a room without a bin",
@@ -1134,7 +1144,7 @@ describe("stateOf", () => {
 })
 
 describe("the phone, in a state from outside", () => {
-  const start = createGame(realInn, { seed: 1, players: ["ann", "bob"] })
+  const start = busyMorning(realInn, { seed: 1, players: ["ann", "bob"] })
   const [caller, other] = start.guests.filter(({ wasHere }) => wasHere)
   const day = Math.floor(minutesAt(0, CONFIG) / MINUTES_PER_DAY)
   const calls = [
@@ -1260,7 +1270,7 @@ describe("the phone, in a state from outside", () => {
 })
 
 describe("towels from the closet, in a state from outside", () => {
-  const start = createGame(realInn, { seed: 1, players: ["ann", "bob"] })
+  const start = busyMorning(realInn, { seed: 1, players: ["ann", "bob"] })
   const [one, two] = start.players
   const { id } = start.guests.find(({ wasHere }) => wasHere)!
   const late = stepsIn(CONFIG.phone.lateAfter, CONFIG)
@@ -1298,7 +1308,7 @@ describe("towels from the closet, in a state from outside", () => {
       "one in full hands",
       {
         ...holding,
-        litter: { ...start.litter, "pillow-1": carried(one.id) },
+        litter: { ...start.litter, "room-1-pillow": carried(one.id) },
       },
     ],
     [

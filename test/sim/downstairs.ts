@@ -1,11 +1,12 @@
 import { CONFIG, type Config } from "@/src/sim/config"
 import { innWorld as world } from "@/src/sim/rooms"
-import { createGame, type GameState, type Guest } from "@/src/sim/state"
+import { type GameState, type Guest } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import type { Place, World } from "@/src/sim/world"
 import { dusted } from "../dusted"
 import { at, HOUR, minutesOf } from "./saturday"
 import { atEase, awakeSince, onlyResting, outOfBed } from "./tired"
+import { busyMorning } from "./busyMorning"
 
 /*
  * Guests who are up on a quiet day, and may come down to sit in the lobby.
@@ -44,7 +45,7 @@ export const morning = ({
   seed = 1,
 }: Start = {}): GameState => {
   const ids = Object.keys(players ?? { ann: 0, bob: 0 })
-  const game = createGame(world, { seed, players: ids })
+  const game = busyMorning(world, { seed, players: ids })
   const guests = game.guests
     .filter(({ room }) => room !== null && rooms.includes(room))
     .map((guest): Guest => {

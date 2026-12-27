@@ -3,12 +3,13 @@ import { dayOf, minutesAt, playStepAt, stepsIn } from "@/src/sim/clock"
 import { CONFIG, type Config } from "@/src/sim/config"
 import type { Inputs } from "@/src/shared/sim/input"
 import { innWorld } from "@/src/sim/rooms"
-import { createGame, type GameState, type Guest } from "@/src/sim/state"
+import { type GameState, type Guest } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import type { World } from "@/src/sim/world"
 import { asleepSince } from "./tired"
 import { dusted } from "../dusted"
 import { allDone } from "./allDone"
+import { busyMorning } from "./busyMorning"
 
 /*
  * The inn on Saturday, a morning on which nearly everybody checks out, without
@@ -97,7 +98,7 @@ export const fridayNight = (
   world: World,
   { seed = 1, players = ["ann"] }: Options = {},
 ): GameState => {
-  const game = createGame(world, { seed, players })
+  const game = busyMorning(world, { seed, players })
   const settle = (each: Guest): Guest => {
     const guest = { ...stayingFriday(each), ...asleepSince(DAY) }
     if (guest.wasHere) return guest

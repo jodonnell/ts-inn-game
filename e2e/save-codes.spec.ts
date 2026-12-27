@@ -1,10 +1,11 @@
 import { readSave, writeSave } from "@/src/save/format"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
-import { createGame } from "@/src/sim/state"
+
 import { expect, type Page } from "@playwright/test"
 import { press, test } from "./helpers/friends"
 import { getState, hasStarted } from "./helpers/newGame"
+import { busyMorning } from "../test/sim/busyMorning"
 
 /** Ids of games, as they are made up for them. */
 const G1 = "G".repeat(24)
@@ -17,7 +18,7 @@ const button = (page: Page, name: string | RegExp) =>
 
 /** So many hours into play. */
 const after = (hours: number, players: string[]) => ({
-  ...createGame(innWorld, { seed: 1, players }),
+  ...busyMorning(innWorld, { seed: 1, players }),
   step: (hours * CONFIG.stepsPerDay) / 24,
 })
 const ALONE = "inn-game/save/alone"

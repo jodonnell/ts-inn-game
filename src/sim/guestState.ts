@@ -286,7 +286,7 @@ export type AtDesk = Readonly<{
    * How many steps they have been kept waiting at the desk, while nobody talked to
    * them: for a room, once they were answered, or with a complaint. They leave
    * after `keptWaitingMinutes`. It is missing before that, and again once they set
-   * off for a room, and always for the first guest, who never leaves.
+   * off for a room.
    */
   kept?: number
 }>

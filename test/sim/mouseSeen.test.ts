@@ -2,12 +2,13 @@ import { describe, expect, it } from "vitest"
 import { stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld as world } from "@/src/sim/rooms"
-import { createGame, type GameState, type Guest } from "@/src/sim/state"
+import { type GameState, type Guest } from "@/src/sim/state"
 import { stayOf } from "@/src/sim/stays"
 import { middleOf, type Place } from "@/src/sim/world"
 import { frozenTick } from "./frozen"
 import { at, DAY, HOUR } from "./saturday"
 import { asleepSince, awakeSince, outOfBed } from "./tired"
+import { busyMorning } from "./busyMorning"
 
 const { unitsPerTile: TILE } = CONFIG
 const { seenTiles } = CONFIG.mouse
@@ -15,7 +16,7 @@ const ROOM = Object.keys(world.guestRooms).find(
   (room) => world.guestRooms[room].mouse,
 )!
 const OTHER = "room-1"
-const game = createGame(world, { seed: 1, players: ["ann"] })
+const game = busyMorning(world, { seed: 1, players: ["ann"] })
 const FAR = middleOf(world.rooms["supply-closet"].floors[0])
 const { hallwayEntrance: IN_HALLWAY } = world.guestRooms[OTHER]
 

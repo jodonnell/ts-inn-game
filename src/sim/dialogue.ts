@@ -8,8 +8,6 @@ import type { WareId } from "./shop"
 /** Something a guest says. */
 export type LineId =
   | "needsRoom"
-  /** Said by the first guest, once told that their room is to be cleaned. */
-  | "coldAndTired"
   /** Asked in short, by a guest who was left with no answer to the above. */
   | "needsRoomAgain"
   /** The same, by one whom nobody has answered for long: see personalities.ts. */
@@ -382,9 +380,7 @@ export type LineId =
 
 /** Something a player can answer. */
 export type ChoiceId =
-  /** All that there is to say to the first guest: see firstGuest.ts. */
-  | "cleanFirst"
-  /** To anybody else who asks for one, */
+  /** To who asks for a room, */
   | "weHaveRoom"
   | "noRoomTonight"
   | "getItReady"
@@ -464,8 +460,6 @@ export type Condition =
   | "hasOther"
   /** Not all rooms are taken, ready or not. */
   | "hasRoom"
-  | "mustStay"
-  | "mayLeave"
   | "canKeep"
   | "hasBooked"
 
@@ -553,10 +547,9 @@ const plain = (...sentences: readonly number[]): Line => ({
  */
 const NEEDS_ROOM: Answered = {
   choices: [
-    { id: "cleanFirst", next: "coldAndTired", when: "mustStay" },
     { id: "giveBooked", next: "willWait", when: "hasBooked" },
     { id: "weHaveRoom", next: "willWait", when: "hasRoom" },
-    { id: "noRoomTonight", next: "turnedAway", when: "mayLeave" },
+    { id: "noRoomTonight", next: "turnedAway" },
   ],
 }
 
@@ -573,7 +566,6 @@ const screamed = (...sentences: readonly number[]): Line => ({
 
 export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   needsRoom: { ...NEEDS_ROOM, sentences: [29, 14, 33, 22] },
-  coldAndTired: plain(27, 25),
   needsRoomAgain: { ...NEEDS_ROOM, sentences: [27] },
   needsRoomImpatient: { ...NEEDS_ROOM, sentences: [8, 30] },
   needsRoomAngry: { ...NEEDS_ROOM, sentences: [8, 32, 31] },

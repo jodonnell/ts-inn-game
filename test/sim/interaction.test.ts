@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 import { CONFIG } from "@/src/sim/config"
 import { interactionsOf } from "@/src/sim/interaction"
 import { quietInn as innWorld } from "../quietInn"
-import { createGame, type GameState, type Mud } from "@/src/sim/state"
+import { type GameState, type Mud } from "@/src/sim/state"
 import {
   box,
   findRoom,
@@ -18,9 +18,10 @@ import { deepFreeze } from "./frozen"
 import { inRoom } from "../places"
 import { dusted } from "../dusted"
 import { EMPTY_ROOM } from "./emptyRoom"
+import { busyMorning } from "./busyMorning"
 
 const gameOf = (world: World, places: Record<string, Place>): GameState => ({
-  ...createGame(world, { seed: 1, players: [] }),
+  ...busyMorning(world, { seed: 1, players: [] }),
   ...dusted(world),
   players: Object.entries(places).map(([id, place]) => ({ id, place })),
   guests: [],
@@ -164,7 +165,7 @@ describe("what a tap would do beside things on the floor", () => {
         },
       },
     }
-    const [waiting] = createGame(innWorld, { seed: 1, players: [] }).guests
+    const [waiting] = busyMorning(innWorld, { seed: 1, players: [] }).guests
     const guests = [{ ...waiting, place: at }]
     const inHand = { den: { kind: "player", id: "ann" } } as const
     for (const keys of [{ den: "rack" } as const, inHand]) {
@@ -258,7 +259,7 @@ describe("what a tap would do at an open door out of ordinary reach", () => {
   })
 
   it("is to say something kind to a guest beside them", () => {
-    const [someone] = createGame(innWorld, { seed: 1, players: [] }).guests
+    const [someone] = busyMorning(innWorld, { seed: 1, players: [] }).guests
     const leaving = { ...someone, place: below, plan: "leave" as const }
     expect(answerAt(worldWith([]), { guests: [leaving] })).toEqual({
       ...{ tap: { kind: "greet", guest: leaving.id }, hold: null },
@@ -491,7 +492,7 @@ describe("the answers when the inn opens", () => {
     [
       "bed 1, which is unmade, with a pillow beside it",
       inRoom("room-1", { x: 41000, y: 30400 }),
-      ...(["pillow-1", "bed-1"] as const),
+      ...(["room-1-pillow", "bed-1"] as const),
     ],
   ])("at %s", (_, place, tapping, fixture) => {
     const { tap, hold } = answersIn(

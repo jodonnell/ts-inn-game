@@ -25,11 +25,12 @@ import { toSpace } from "@/src/shared/render/space"
 import { viewFrom } from "@/src/render/view"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
-import { createGame } from "@/src/sim/state"
+
 import { createWords } from "@/src/ui/words"
 import { FakeRenderer } from "../shared/render/fakeRenderer"
 import "../shared/render/ownArrays"
 import { still } from "./still"
+import { busyMorning } from "../sim/busyMorning"
 
 vi.mock("three", async (original) => ({
   ...(await original<typeof import("three")>()),
@@ -58,7 +59,7 @@ describe("how sharp the picture is", () => {
 })
 
 describe("the view of the game", () => {
-  const state = createGame(innWorld, { seed: 1, players: ["ann", "bob"] })
+  const state = busyMorning(innWorld, { seed: 1, players: ["ann", "bob"] })
   let frame: Frame
   let frames: FrameRequestCallback[]
   let reducedMotion: boolean
@@ -130,7 +131,7 @@ describe("the view of the game", () => {
     expect(drawings[2]).not.toContain("spare")
     for (const drawing of drawings.slice(0, 2)) {
       expect(drawing).toEqual(
-        expect.arrayContaining(["spare", "bed-1: unmade", "tray-1"]),
+        expect.arrayContaining(["spare", "bed-1: unmade", "room-1-tray"]),
       )
     }
     expect(drawings[0]).not.toContain("beams")

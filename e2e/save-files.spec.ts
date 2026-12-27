@@ -1,18 +1,19 @@
 import { writeSave } from "@/src/save/format"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
-import { createGame } from "@/src/sim/state"
+
 import { expect } from "@playwright/test"
 import { readFile } from "node:fs/promises"
 import { press, test } from "./helpers/friends"
 import { getState, hasStarted } from "./helpers/newGame"
+import { busyMorning } from "../test/sim/busyMorning"
 
 const ALONE = "inn-game/save/alone"
 const BRING = "Bring in a game from another computer"
 
 /** Two hours into play. */
 const saved = {
-  ...createGame(innWorld, { seed: 1, players: ["p1"] }),
+  ...busyMorning(innWorld, { seed: 1, players: ["p1"] }),
   step: CONFIG.stepsPerDay / 12,
 }
 

@@ -1,17 +1,13 @@
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
 import type { Seat } from "@/src/sim/seats"
-import {
-  createGame,
-  type Drink,
-  type GameState,
-  type Townsperson,
-} from "@/src/sim/state"
+import { type Drink, type GameState, type Townsperson } from "@/src/sim/state"
 import { expect } from "@playwright/test"
 import { test } from "./helpers/drawing"
 import { momentAt, openEmptyPage, showInn } from "./helpers/innView"
 import { spotIn } from "./helpers/newGame"
 import { countPrograms } from "./helpers/programs"
+import { busyMorning } from "../test/sim/busyMorning"
 
 const BEHIND = spotIn("bar", 8, 2.6)
 
@@ -29,7 +25,7 @@ test("an evening in the bar, from the orders to the washing up, makes no shader 
   const before = await programs()
   expect(before).toBeGreaterThan(0)
 
-  const { guests } = createGame(innWorld, { seed: 1, players: ["ann"] })
+  const { guests } = busyMorning(innWorld, { seed: 1, players: ["ann"] })
   const making = (drink: Drink, more = {}): Partial<GameState> => ({
     bar: {
       ...{ opensOn: 0, pours: { [drink]: { by: "ann", steps: 9, ...more } } },

@@ -8,7 +8,7 @@ import { toiletOf } from "@/src/sim/jobs"
 import { patienceOf } from "@/src/sim/personalities"
 import { seatsIn } from "@/src/sim/seats"
 import { quietInn as innWorld } from "../quietInn"
-import { createGame, type GameState, type Guest } from "@/src/sim/state"
+import { type GameState, type Guest } from "@/src/sim/state"
 import type { LineId } from "@/src/sim/dialogue"
 import { tick } from "@/src/sim/tick"
 import { roomAt, type Place, type Point, type Rect } from "@/src/sim/world"
@@ -16,11 +16,12 @@ import { inRoom } from "../places"
 import { lyingOnly } from "../sim/lying"
 import { towelsOf } from "../sim/towelsOf"
 import { lineSteps } from "@/src/sim/speech"
+import { busyMorning } from "../sim/busyMorning"
 
 const tile = CONFIG.unitsPerTile
 const at = (room: string, x: number, y: number): Place =>
   inRoom(room, { x: x * tile, y: y * tile })
-const started = createGame(innWorld, { seed: 1, players: ["ann", "bob"] })
+const started = busyMorning(innWorld, { seed: 1, players: ["ann", "bob"] })
 const [guest] = started.guests
 
 /** A game in which these two stand at these places. */
@@ -483,7 +484,10 @@ describe("what someone is seen doing", () => {
     const state: GameState = {
       ...withPlayers(apart, apart),
       keys: { "room-3": "rack", "room-1": { kind: "player", id: "bob" } },
-      litter: { ...started.litter, "pillow-1": { kind: "carried", by: "bob" } },
+      litter: {
+        ...started.litter,
+        "room-1-pillow": { kind: "carried", by: "bob" },
+      },
     }
     expect(deed(state, "player", "ann").holds).toBeNull()
     expect(deed(state, "player", "bob")).toMatchObject({

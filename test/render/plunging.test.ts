@@ -6,7 +6,7 @@ import { toSpace } from "@/src/shared/render/space"
 import { HEAD } from "@/src/shared/render/stance"
 import { CONFIG } from "@/src/sim/config"
 import { toiletOf } from "@/src/sim/jobs"
-import { createGame, type GameState } from "@/src/sim/state"
+import { type GameState } from "@/src/sim/state"
 import { middleOf, type Place } from "@/src/sim/world"
 import { quietInn as world } from "../quietInn"
 import {
@@ -16,11 +16,12 @@ import {
   watch,
 } from "./atWork"
 import { seenAt, shownIn } from "../shared/render/looking"
+import { busyMorning } from "../sim/busyMorning"
 
 const { stepsPerSecond, unitsPerTile } = CONFIG
 /** The steps of a go, from pump to pop. */
 const goSteps = PLUNGES_IN * stepsPerSecond
-const start = createGame(world, { seed: 1, players: ["ann", "bob"] })
+const start = busyMorning(world, { seed: 1, players: ["ann", "bob"] })
 const [guest] = start.guests
 const rooms = Object.keys(world.guestRooms)
 const toiletIn = (room: string) => toiletOf(world, room)!

@@ -3,10 +3,8 @@ import { arrivalsFor } from "./arrivals"
 import { CONFIG, type Config } from "./config"
 import { untouchedDoors } from "./doors"
 import { NO_EXTRAS } from "./extras"
-import { openingOf } from "./opening"
 import { seedRandom } from "@/src/shared/sim/random"
-import type { KeyHolder, Laundry, GameState } from "./state"
-import { strewSome } from "./strewing"
+import type { GameState, Laundry } from "./state"
 import type { World } from "./world"
 
 /*
@@ -26,8 +24,8 @@ export const firstLaundry = ({ linen: { spares } }: Config): Laundry => ({
 })
 
 /**
- * A new game, with a guest waiting, and their mud on the floor. Each player has
- * a place of their own to start at, unless there are more players than places.
+ * A new game, in an empty inn with all its rooms ready. Each player has a place of their
+ * own to start at, unless there are more players than places.
  */
 export const createGame = (
   world: World,
@@ -37,16 +35,10 @@ export const createGame = (
   if (new Set(players).size < players.length) {
     throw new Error(`Two players have the same id: ${players.join(", ")}`)
   }
-  const { guests, mud, random } = openingOf(world, seedRandom(seed))
-  /** The first of those who have a room has its key. */
-  const holderOf = (room: string): KeyHolder => {
-    const guest = guests.find((each) => each.room === room)
-    return guest ? { kind: "guest", id: guest.id } : "rack"
-  }
-  const game: GameState = {
+  return {
     step: 0,
     playFrom: 0,
-    random,
+    random: seedRandom(seed),
     players: players.map((id, index) => ({
       id,
       place: playerStarts[index % playerStarts.length],
@@ -102,11 +94,11 @@ export const createGame = (
     boards: {},
     junk: {},
     keys: Object.fromEntries(
-      Object.keys(world.guestRooms).map((room) => [room, holderOf(room)]),
+      Object.keys(world.guestRooms).map((room) => [room, "rack"]),
     ),
     doors: untouchedDoors(world),
-    mud,
-    guests,
+    mud: [],
+    guests: [],
     arrivals: arrivalsFor(world, seed),
     closedRooms: [],
     stormHit: {},
@@ -128,11 +120,4 @@ export const createGame = (
     spent: { mortgage: 0, shop: 0, wages: 0 },
     paidUp: -1,
   }
-  // Drawn by themselves too, for the rest of the game to be the same without them
-  const strewn = Object.entries(world.rooms).reduce(
-    (state, [room, { strewn = 0 }]) =>
-      strewSome(world, state, room, strewn, CONFIG),
-    { ...game, random: seedRandom(seed + 1) },
-  )
-  return { ...game, litter: strewn.litter }
 }

@@ -11,7 +11,7 @@ import { NO_INPUT } from "@/src/shared/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
 import { bedtimeOf, tirednessAt } from "@/src/sim/meters"
 import { innWorld as world } from "@/src/sim/rooms"
-import { createGame, type GameState, type Guest } from "@/src/sim/state"
+import { type GameState, type Guest } from "@/src/sim/state"
 import { happinessOf, stayOf } from "@/src/sim/stays"
 import { tick } from "@/src/sim/tick"
 import { isStuckIn } from "@/src/sim/walking"
@@ -27,6 +27,7 @@ import {
   withCups,
 } from "./coffeeTime"
 import { at, DAY, HOUR, minutesOf, UP_ALL_NIGHT } from "./saturday"
+import { busyMorning } from "./busyMorning"
 
 /*
  * Guests who fetch a cup of coffee from the lobby's machine: see coffee.ts.
@@ -333,7 +334,9 @@ describe("the machine", () => {
   }
 
   it("is empty at first, and coffee is made by holding E", () => {
-    expect(isMade(createGame(world, { seed: 1, players: ["ann"] }))).toBe(false)
+    expect(isMade(busyMorning(world, { seed: 1, players: ["ann"] }))).toBe(
+      false,
+    )
     const enough = machine.workSteps + CONFIG.tapSteps + 1
     expect(isMade(held(wanting(false), enough / 2))).toBe(false)
     expect(isMade(held(wanting(false), enough))).toBe(true)
@@ -662,7 +665,7 @@ describe("with a player in the way", () => {
 describe("how much each wants one", () => {
   const all = Array.from(
     { length: 60 },
-    (_, seed) => createGame(world, { seed, players: ["ann"] }).guests,
+    (_, seed) => busyMorning(world, { seed, players: ["ann"] }).guests,
   ).flat()
 
   it("is nothing for about one in five, and rises at a rate of their own", () => {

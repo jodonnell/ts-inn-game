@@ -13,7 +13,7 @@ import { innWorld } from "@/src/sim/rooms"
 import { tick } from "@/src/sim/tick"
 import { toDoFor } from "@/src/sim/toDo"
 import { whereItGoes } from "@/src/sim/whereTo"
-import { createGame, type GameState, type Guest } from "@/src/sim/state"
+import { type GameState, type Guest } from "@/src/sim/state"
 import { walkToGoal } from "@/src/sim/strolling"
 import { keepPromises, keyToGive, toldTo } from "@/src/sim/talking"
 import { roomAt, type Place } from "@/src/sim/world"
@@ -23,14 +23,14 @@ import { isFullyClean } from "@/src/sim/faults"
 import { emptyInn, playUntil, withMess } from "./sallysDay"
 import { at, DAY, fridayNight, HOUR, minutesOf, NO_TROUBLE } from "./saturday"
 import { allDone } from "./allDone"
+import { busyMorning } from "./busyMorning"
 
 const ROOMS = Object.keys(world.guestRooms)
 const without = (...rooms: readonly string[]) =>
   ROOMS.filter((room) => !rooms.includes(room))
 
-const game = createGame(world, { seed: 1, players: ["ann", "bob"] })
+const game = busyMorning(world, { seed: 1, players: ["ann", "bob"] })
 const [ann, bob] = game.players
-/** Not the first guest, who can only be told that their room is to be cleaned. */
 const walkIn: Guest = {
   ...game.guests.find(({ plan }) => plan === "wait")!,
   id: "walk-in",
@@ -340,7 +340,7 @@ describe("animals", () => {
       ([, each]) => each.mouse,
     )!
     const { before } = mouse!
-    const start = createGame(innWorld, { seed: 1, players: ["ann", "bob"] })
+    const start = busyMorning(innWorld, { seed: 1, players: ["ann", "bob"] })
     // Upstairs, and awaited there
     const place = innWorld.guestRooms[before].hallwayEntrance
     const players = [{ ...start.players[0], place }, start.players[1]]

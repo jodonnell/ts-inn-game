@@ -145,12 +145,6 @@ export const GUESTS = {
    */
   // 4 seconds
   callEvery: 80,
-  /**
-   * How the first guest rings the bell while nobody comes, once they are impatient:
-   * twice, `apart` steps from each other, and again after `every` steps.
-   */
-  // 6 seconds, so first 12 seconds into play, and 0.7
-  impatientBell: { every: 120, dings: 2, apart: 14 },
   /** How near somebody must be for a guest to call out to them, in tiles. */
   // Further than they start talking from, and near enough to be made out
   callTiles: 6,

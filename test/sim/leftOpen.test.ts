@@ -7,7 +7,7 @@ import { NO_INPUT, type Inputs, type PlayerInput } from "@/src/shared/sim/input"
 import { doorOf } from "@/src/sim/doors"
 import { DOOR_REMARKS } from "@/src/sim/passingBy"
 import { innWorld as world } from "@/src/sim/rooms"
-import { createGame, type GameState, type Guest } from "@/src/sim/state"
+import { type GameState, type Guest } from "@/src/sim/state"
 import { happinessOf, stayOf } from "@/src/sim/stays"
 import { roomAt, type Place } from "@/src/sim/world"
 import { frozenTick } from "./frozen"
@@ -21,6 +21,7 @@ import {
   outOfBed,
 } from "./tired"
 import { PRESS, guestOf } from "./states"
+import { busyMorning } from "./busyMorning"
 
 const ROOM = "room-3"
 const ID = "pat"
@@ -33,7 +34,7 @@ const DOOR = doorOf(world, ROOM)!
 const FAR = world.desk
 const LONG = CONFIG.leftOpenSteps
 const NOON = 12 * HOUR
-const game = createGame(world, { seed: 1, players: ["ann"] })
+const game = busyMorning(world, { seed: 1, players: ["ann"] })
 const BED = wayToBed(world, game.doors, ROOM, guestDestination, CONFIG)!
 const READS = { doing: "reading", place: BED.down } as const
 

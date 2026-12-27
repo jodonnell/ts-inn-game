@@ -28,7 +28,6 @@ const MOVES = {
  */
 const playTurnedAway = (world: World) => {
   const story = new Story(["ann"], world)
-  // The first guest can't be turned away.
   story.state = { ...story.state, guests: [anyGuestOf(story.state)] }
   story.play({
     *ann(me) {

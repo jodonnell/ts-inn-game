@@ -9,7 +9,7 @@ import { hasSheets, strippedIn } from "@/src/sim/linen"
 import { carriedBy } from "@/src/sim/litter"
 import { isGuestIn, SALLY } from "@/src/sim/housework"
 import { innWorld as world } from "@/src/sim/rooms"
-import { createGame, type GameState, type Guest } from "@/src/sim/state"
+import { type GameState, type Guest } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import { isInStreet, middleOf, roomAt } from "@/src/sim/world"
 import { isStuckIn } from "@/src/sim/walking"
@@ -24,6 +24,7 @@ import {
   withMess,
 } from "./sallysDay"
 import { asleepSince, atEase, awakeSince, onlyResting, outOfBed } from "./tired"
+import { busyMorning } from "./busyMorning"
 
 const { firstDay, comes, goes, speed } = CONFIG.maid
 
@@ -184,7 +185,7 @@ describe("turning over a room", () => {
     const [room] = ROOMS
     const states = dayWith([room])
     const busy = states.find((state) => hasSheets(state, SALLY))!
-    const [guest] = createGame(world, { seed: 1, players: ["ann"] }).guests
+    const [guest] = busyMorning(world, { seed: 1, players: ["ann"] }).guests
     const back: GameState = {
       ...busy,
       guests: [
@@ -208,7 +209,7 @@ describe("turning over a room", () => {
   it("isn't begun while a guest stays there", () => {
     const [room] = ROOMS
     const morning = emptyInn(firstDay, 9 * HOUR)
-    const [guest] = createGame(world, { seed: 1, players: ["ann"] }).guests
+    const [guest] = busyMorning(world, { seed: 1, players: ["ann"] }).guests
     const inside: GameState = {
       ...withMess(morning, [room]),
       guests: [
@@ -334,7 +335,11 @@ describe("mud in a guest room", () => {
   const elsewhere = { ...patch, id: "mud-in-lobby", ...world.desk }
   const morning = emptyInn(firstDay, 9 * HOUR)
   const noon = firstDay * DAY + 12 * HOUR
-  const [walkIn] = createGame(world, { seed: 1, players: ["ann"] }).guests
+  const [{ craving: _, ...walkIn }] = busyMorning(world, {
+    seed: 1,
+    players: ["ann"],
+  }).guests
+  void _
   /** Somebody who stays there for days, and has no plans for this one. */
   const guest: Guest = {
     ...onlyResting(outOfBed(walkIn)),

@@ -269,7 +269,6 @@ const buildRoom = (plan: RoomPlan, config: Config): RoomMap => {
       move(buildFixture(fixture, config)),
     ),
     litter: (plan.litter ?? []).map(lying),
-    ...(plan.strewn && { strewn: plan.strewn }),
     ...(bin && { bin }),
     ...(dumpster && { dumpster }),
     ...(can && { can }),

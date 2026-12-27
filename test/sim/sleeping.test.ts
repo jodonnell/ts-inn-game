@@ -6,7 +6,7 @@ import { stateOf } from "@/src/sim/check"
 import { CONFIG } from "@/src/sim/config"
 import { NO_INPUT } from "@/src/shared/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
-import { createGame, type GameState, type Guest } from "@/src/sim/state"
+import { type GameState, type Guest } from "@/src/sim/state"
 import { stayOf } from "@/src/sim/stays"
 import { toldTo } from "@/src/sim/talking"
 import { tick } from "@/src/sim/tick"
@@ -14,6 +14,7 @@ import { isWithin } from "@/src/sim/reach"
 import { roomAt, type Sleeper } from "@/src/sim/world"
 import { calmPlan } from "../calmInn"
 import { buildWorld } from "@/src/sim/buildWorld"
+import { busyMorning } from "./busyMorning"
 
 const SLEEPERS: Readonly<Record<string, readonly Sleeper[]>> = {
   "room-1": [{ personality: "easygoing", cameOn: -1, checksOut: 1 }],
@@ -33,7 +34,7 @@ const world = buildWorld({
     ]),
   ),
 })
-const game = createGame(world, { seed: 1, players: ["ann"] })
+const game = busyMorning(world, { seed: 1, players: ["ann"] })
 const sleepers = game.guests.filter(isAsleep)
 const bedOf = (room: string) =>
   world.rooms[room].fixtures.find(({ type }) => type === "bed")!

@@ -1,18 +1,19 @@
 import { describe, expect, it } from "vitest"
 import { CONFIG } from "@/src/sim/config"
 import { cutPower } from "@/src/sim/power"
-import { createGame, type GameState, type Guest } from "@/src/sim/state"
+import { type GameState, type Guest } from "@/src/sim/state"
 import { SURPRISED, surpriseOf } from "@/src/sim/surprise"
 import { tick } from "@/src/sim/tick"
 import { quietInn as inn } from "../quietInn"
 import { at, HOUR, NOBODY_COMES } from "./saturday"
 import { awakeSince, outOfBed } from "./tired"
+import { busyMorning } from "./busyMorning"
 
 const [ROOM, OTHER] = Object.keys(inn.guestRooms)
 const HALLWAY = inn.guestRooms[ROOM].hallwayEntrance
 const SECOND = CONFIG.stepsPerSecond
 
-const game = createGame(inn, { seed: 1, players: ["ann"] })
+const game = busyMorning(inn, { seed: 1, players: ["ann"] })
 const { doing: _, ...up } = outOfBed(game.guests[0])
 void _
 const guest = (id: string, change: Partial<Guest>): Guest => ({

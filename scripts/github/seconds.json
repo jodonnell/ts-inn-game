@@ -7,7 +7,6 @@
   "test/sim/troubles.test.ts": 41,
   "test/sim/mornings.test.ts": 38,
   "test/sim/keys.test.ts": 35,
-  "test/sim/busyStart.test.ts": 28,
   "test/render/cup.test.ts": 28,
   "test/render/innScene.test.ts": 27,
   "test/sim/makingUp.test.ts": 22,

@@ -9,7 +9,7 @@ import { interactionsOf } from "@/src/sim/interaction"
 import { isOnPhone, ringHeardAt } from "@/src/sim/phone"
 import { seedRandom } from "@/src/shared/sim/random"
 import { innWorld as world } from "@/src/sim/rooms"
-import { createGame, type GameState, type Guest } from "@/src/sim/state"
+import { type GameState, type Guest } from "@/src/sim/state"
 import { toldTo } from "@/src/sim/talking"
 import { middleOf, roomAt, type Place } from "@/src/sim/world"
 import { frozenTick } from "./frozen"
@@ -28,6 +28,7 @@ import { asleepSince, awakeSince, outOfBed, onlyResting } from "./tired"
 import { dusted } from "../dusted"
 import { heardAt } from "@/src/sim/hearing"
 import { PRESS, guestOf, playerOf } from "./states"
+import { busyMorning } from "./busyMorning"
 
 const { phone: rules, playerHalfSize: half } = CONFIG
 const PHONE = world.phone!
@@ -68,7 +69,7 @@ const placed = (
 const aboutToCall = (
   places: Readonly<Record<string, Place>> = { ann: BEHIND },
 ): GameState => {
-  const game = createGame(world, { seed: 1, players: ["ann"] })
+  const game = busyMorning(world, { seed: 1, players: ["ann"] })
   const state: GameState = {
     ...{ ...game, mud: [], ...dusted(world) },
     mice: { "room-3": "gone" },
@@ -149,7 +150,7 @@ describe("the phone at the front desk", () => {
   it("goes ahead of a guest at the desk, who can be talked to after it", () => {
     const state = ringing()
     const waiting: Guest = {
-      ...createGame(world, { seed: 1, players: ["ann"] }).guests[0],
+      ...busyMorning(world, { seed: 1, players: ["ann"] }).guests[0],
       ...{ answer: "told" },
     }
     const both = { ...state, guests: [...state.guests, waiting] }
@@ -168,7 +169,7 @@ describe("the phone at the front desk", () => {
 describe("the phone while a guest at the desk talks", () => {
   const talkingTo = (line: "needsRoom" | "turnedAway") => {
     const state = ringing()
-    const waiting: Guest = createGame(world, { seed: 1, players: ["ann"] })
+    const waiting: Guest = busyMorning(world, { seed: 1, players: ["ann"] })
       .guests[0]
     const talk = { guest: waiting.id, line, since: state.step }
     const next = step(
@@ -459,7 +460,7 @@ describe("a guest who is to call", () => {
 
   it("doesn't before the walk-in has a room, or has left", () => {
     const start = aboutToCall({ ann: APART })
-    const [walkIn] = createGame(world, { seed: 1, players: ["ann"] }).guests
+    const [walkIn] = busyMorning(world, { seed: 1, players: ["ann"] }).guests
     const early = { ...start, guests: [walkIn, ...start.guests] }
     expect(ringsWithin(early, 10)).toBe(false)
     const settled: Guest = { ...walkIn, plan: "leave" }
@@ -573,7 +574,7 @@ describe("a caller who is kept from it", () => {
 })
 
 describe("how loud the phone is", () => {
-  const { doors: all } = createGame(world, { seed: 1, players: ["ann"] })
+  const { doors: all } = busyMorning(world, { seed: 1, players: ["ann"] })
   const with_ = (isOpen: boolean) =>
     Object.fromEntries(Object.keys(all).map((id) => [id, isOpen]))
   const heard = (place: Place, isOpen = false) =>

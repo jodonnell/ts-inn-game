@@ -2,13 +2,14 @@ import { describe, expect, it } from "vitest"
 import { readSave, writeSave } from "@/src/save/format"
 import { stepArrivals, stepBooked } from "@/src/sim/arrivals"
 import { stateOf } from "@/src/sim/check"
-import { MINUTES_PER_DAY } from "@/src/sim/clock"
+import { MINUTES_PER_DAY, timeOf } from "@/src/sim/clock"
 import { CONFIG, type Config } from "@/src/sim/config"
-import { createGame, type GameState, type Guest } from "@/src/sim/state"
+import { type GameState, type Guest } from "@/src/sim/state"
 import { startTalk, toldTo } from "@/src/sim/talking"
 import { quietInn as world } from "../quietInn"
 import { DAY_OF_IT, quietDay } from "./quietDay"
 import { at, until } from "./saturday"
+import { busyMorning } from "./busyMorning"
 
 /*
  * The neon sign out front, which players can switch off: see vacancy.ts.
@@ -25,7 +26,7 @@ const off = (state: GameState): GameState => ({ ...state, noVacancy: true })
 
 /** Friday, just before anybody can come, with nobody in the inn, and all still to come. */
 const friday = (): GameState => ({
-  ...at(createGame(world, { seed: 1, players: ["ann"] }), comes.from - 1),
+  ...at(busyMorning(world, { seed: 1, players: ["ann"] }), comes.from - 1),
   ...{ guests: [], mud: [] },
 })
 /** Once the first of them is due. */
@@ -86,9 +87,12 @@ describe("with the sign off", () => {
     expect(toldTo(world, asks, "ann")!.line).not.toBe("begsForRoom")
   })
 
-  it("Friday is over without any others, and the power fails as ever", () => {
-    const states = until(world, off(friday()), ({ power }) => power !== null)
-    expect(states.at(-1)!.power).not.toBeNull()
+  it("the day is over without any others", () => {
+    const start = friday()
+    const evening = Math.max(...start.arrivals.due) + 1
+    const isOver = (state: GameState) => timeOf(state, CONFIG) > evening
+    const states = until(world, off(start), isOver)
+    expect(states.at(-1)!.arrivals.due).toEqual([])
     expect(
       states.some(({ guests }) =>
         guests.some((each) => each.cameLater && !each.desperate),

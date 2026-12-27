@@ -34,7 +34,7 @@ type ConversationProps = Readonly<{
  * head, small beside the player's own on the side away from the guest and clear
  * of those words, each
  * with the number that picks it, and under them Q, for "I'll be right with
- * you", which is no answer and is never marked. There is no Q for the first guest, nor
+ * you", which is no answer and is never marked. There is no Q
  * on the phone, where the guest's words are over that. The keys go through the
  * controls, as they do for the rest of the game: see `cursor`.
  */

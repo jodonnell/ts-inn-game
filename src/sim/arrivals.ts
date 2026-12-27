@@ -30,7 +30,7 @@ import type { Place, World } from "./world"
 
 /*
  * New guests come in from the street while play goes on, and ask for a room at the
- * desk, as the walk-in of the opening does. When each comes is drawn as the game
+ * desk. When each comes is drawn as the game
  * starts for the first day, and for every other as it begins: one for each room that can
  * be given and is free by its evening, and at times one more. What they are like is drawn
  * as they come. A room that somebody has booked for that day isn't for them, and who has

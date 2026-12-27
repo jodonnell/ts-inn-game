@@ -1,17 +1,14 @@
-import { isFirstWaiting } from "@/src/sim/firstGuest"
-import { moodOf } from "@/src/sim/personalities"
 import { playStepAt } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
+import { innWorld } from "@/src/sim/rooms"
 import { expect, type BrowserContext, type Page } from "@playwright/test"
 import { holdClock, letRun, test } from "./helpers/fastGame"
 import {
-  BY_BED,
-  BED,
   differenceOf,
   getPicture,
   getState,
   frontOf,
-  goIntoRoom,
+  goThrough,
   goToHallway,
   hasStarted,
   isFlashBetween,
@@ -19,6 +16,15 @@ import {
   walkTo,
   walkUpTo,
 } from "./helpers/newGame"
+
+const MACHINE = innWorld.rooms.lobby.fixtures.find(
+  ({ type }) => type === "coffee",
+)!
+/** In front of the coffee machine */
+const BY_MACHINE = {
+  x: MACHINE.x + MACHINE.width / 2,
+  y: MACHINE.y + MACHINE.height + 0.6 * CONFIG.unitsPerTile,
+}
 
 // Two pages draw at once.
 test.describe.configure({ timeout: 120_000 })
@@ -53,10 +59,8 @@ const keepQuality = (context: BrowserContext) =>
   })
 
 /**
- * A picture of the first page with nobody but players in the lobby or the
- * bedroom, and the first guest, who stands at the desk as they will from then
- * on: angry, or answered. There is no lightning, and the front door shut behind who left. The game stands
- * still for it in all the pages.
+ * A picture of the first page with nobody but players in the lobby or the bedroom, no lightning
+ * and the front door shut behind who left. The game stands still for it in all the pages.
  */
 const quietPicture = async (pages: readonly Page[]) => {
   const isQuiet = async () => {
@@ -65,10 +69,8 @@ const quietPicture = async (pages: readonly Page[]) => {
     return (
       !isFlashBetween(step, step) &&
       !state.doors["lobby/street"] &&
-      state.guests.every((guest) =>
-        isFirstWaiting(guest)
-          ? guest.answer === "given" || moodOf(guest, CONFIG) === "angry"
-          : !["lobby", "manager-room"].includes(roomOf(guest.place) ?? ""),
+      state.guests.every(
+        ({ place }) => !["lobby", "manager-room"].includes(roomOf(place) ?? ""),
       )
     )
   }
@@ -127,18 +129,12 @@ test("two windows play together @draws", async ({ context }) => {
   expect(alone).toBeLessThan(0.1)
   await one.addStyleTag({ content: ".ui { visibility: visible }" })
 
-  // Player 2 starts on the bed in room 5, and player 1 comes to help.
-  await goIntoRoom(two, "room-5", "p2")
-  await expect(two.getByText("Close the door")).toBeVisible()
-  await walkUpTo(two, BY_BED, "Make the bed", "p2")
-  // Every door on the way is open by now.
+  // Player 2 comes back to make coffee, and player 1 comes to help.
+  await goThrough(two, "hallway", "lobby", "p2")
+  await walkUpTo(two, BY_MACHINE, "Make coffee", "p2")
   await goToHallway(one)
-  await goIntoRoom(one, "room-5")
-  await expect(one.getByText("Close the door")).toBeVisible()
-  await expect
-    .poll(async () => roomOf((await playersIn(two)).one.place))
-    .toBe("room-5")
-  await walkTo(one, BY_BED, "Make the bed")
+  await goThrough(one, "hallway", "lobby")
+  await walkTo(one, BY_MACHINE, "Make coffee")
 
   /** How much of it is done in a step, at most, until it all is. */
   const watchWork = one.evaluate(async (id) => {
@@ -155,14 +151,14 @@ test("two windows play together @draws", async ({ context }) => {
       before = now
     }
     return most
-  }, BED.id)
+  }, MACHINE.id)
   // One alone is soon done, so only a little of it goes by until the other helps.
   await holdClock(both, true)
   await two.keyboard.down("e")
   await letRun(both, 10)
   for (const page of both) {
     await expect(
-      page.getByRole("progressbar", { name: "Making the bed" }),
+      page.getByRole("progressbar", { name: "Making coffee" }),
     ).toBeVisible()
   }
   await one.keyboard.down("e")
@@ -171,7 +167,7 @@ test("two windows play together @draws", async ({ context }) => {
   for (const page of both) {
     await page.keyboard.up("e")
     await expect
-      .poll(async () => (await getState(page)).fixtures[BED.id].done)
+      .poll(async () => (await getState(page)).fixtures[MACHINE.id].done)
       .toBe(true)
     await expect(page.getByRole("progressbar")).toHaveCount(0)
   }

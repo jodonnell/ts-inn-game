@@ -253,7 +253,7 @@ describe("a guest inspecting their room", () => {
 
   it.each<[string, Parameters<typeof madeUp>[0]]>([
     ["an unmade bed", { undone: ["bed-1"] }],
-    ["something on its floor", { lying: ["tray-1"] }],
+    ["something on its floor", { lying: ["room-1-tray"] }],
   ])("goes back to the desk from %s just like that", (_, wrong) => {
     const start = gameOf([gusInTwo], madeUp(wrong))
     expect(plansOver(400, start)).toEqual([
@@ -297,8 +297,8 @@ describe("a guest inspecting their room", () => {
 
   it.each<[Parameters<typeof madeUp>[0], Guest["wrong"]]>([
     [{ undone: ["bed-1"] }, "bed"],
-    [{ lying: ["tray-1"] }, "floor"],
-    [{ undone: ["bed-1"], lying: ["tray-1"] }, "both"],
+    [{ lying: ["room-1-tray"] }, "floor"],
+    [{ undone: ["bed-1"], lying: ["room-1-tray"] }, "both"],
   ])(
     "keeps in mind what was wrong as they gave up, whatever is done then: %#",
     (wrong, seen) => {

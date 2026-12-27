@@ -1,11 +1,12 @@
 import { CONFIG } from "@/src/sim/config"
 import { luggageSizeOf } from "@/src/sim/luggage"
 import { innWorld as world } from "@/src/sim/rooms"
-import { createGame, type GameState, type Guest } from "@/src/sim/state"
+import { type GameState, type Guest } from "@/src/sim/state"
 import type { Place } from "@/src/sim/world"
 import { emptyInn } from "./sallysDay"
 import { HOUR, NO_TROUBLE } from "./saturday"
 import { awakeSince } from "./tired"
+import { busyMorning } from "./busyMorning"
 
 /*
  * An afternoon with a guest who has come with luggage, for tests of what becomes of it.
@@ -18,7 +19,7 @@ export const ROOM = "room-3"
 export const OTHER_ROOM = "room-2"
 
 const DAY_OF_IT = CONFIG.luggage.fromDay + 1
-const someone = createGame(world, { seed: 1, players: ["ann"] }).guests.find(
+const someone = busyMorning(world, { seed: 1, players: ["ann"] }).guests.find(
   ({ plan }) => plan === "wait",
 )!
 

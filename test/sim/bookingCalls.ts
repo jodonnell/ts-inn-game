@@ -1,6 +1,6 @@
 import { CONFIG, type CallerId, type Config } from "@/src/sim/config"
 import { NO_INPUT, type Inputs } from "@/src/shared/sim/input"
-import { createGame, type GameState, type Guest } from "@/src/sim/state"
+import { type GameState, type Guest } from "@/src/sim/state"
 import { toldTo } from "@/src/sim/talking"
 import { tick } from "@/src/sim/tick"
 import { middleOf, type Place } from "@/src/sim/world"
@@ -11,6 +11,7 @@ import { frozenTick } from "./frozen"
 import { ALL_REPAIRED, at, DAY, minutesOf, NOBODY_COMES } from "./saturday"
 import { PRESS } from "./states"
 import { awakeSince, onlyResting, outOfBed } from "./tired"
+import { busyMorning } from "./busyMorning"
 
 /*
  * Evenings on which somebody phones from outside, and asks for a room for tomorrow.
@@ -33,7 +34,7 @@ export const BY_PHONE: Place = {
 
 /** Somebody who has a room, reads there and stays until so many days after this one. */
 export const lodger = (room: string, day: number, days: number): Guest => {
-  const [guest] = createGame(world, { seed: 1, players: ["ann"] }).guests
+  const [guest] = busyMorning(world, { seed: 1, players: ["ann"] }).guests
   const { wasHere: _, ...rest } = onlyResting(outOfBed(guest))
   void _
   return {
@@ -56,7 +57,7 @@ export const evening = ({
   guests?: readonly Guest[]
   players?: readonly string[]
 } = {}): GameState => {
-  const game = createGame(world, { seed: 1, players })
+  const game = busyMorning(world, { seed: 1, players })
   const state: GameState = {
     ...{ ...game, ...NOBODY_COMES, ...ALL_REPAIRED, ...dusted(world) },
     ...{ guests, mud: [], fixtures: allDone(game.fixtures) },

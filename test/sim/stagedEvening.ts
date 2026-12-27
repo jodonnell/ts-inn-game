@@ -1,8 +1,9 @@
 import { MINUTES_PER_DAY, stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import type { GameState, Guest } from "@/src/sim/state"
-import { createGame, type GameOptions } from "@/src/sim/createGame"
+import { type GameOptions } from "@/src/sim/createGame"
 import type { World } from "@/src/sim/world"
+import { busyMorning } from "./busyMorning"
 
 /*
  * A game that is well into a later day, without playing all that comes before. Everything
@@ -37,9 +38,9 @@ const atHome = (guest: Guest, now: number): Guest => {
 /** The state of such a game on its evening. */
 export const stagedEvening = (
   world: World,
-  options: Omit<GameOptions, "scene">,
+  options: GameOptions,
 ): GameState => {
-  const game = createGame(world, options)
+  const game = busyMorning(world, options)
   const now = DAY * MINUTES_PER_DAY + MINUTE
   const guests = game.guests
     .filter(({ wasHere }) => wasHere)

@@ -5,16 +5,16 @@ import { startSeat, type SeatView } from "./ofInn"
 import { createEars, type Sound } from "@/src/session/sounds"
 import { stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
-import { FIRST_GUEST } from "@/src/sim/firstGuest"
+import { busyMorning, WALK_IN } from "../sim/busyMorning"
 import { NO_INPUT } from "@/src/shared/sim/input"
 import { innWorld } from "@/src/sim/rooms"
 import type { GameState, Guest } from "@/src/sim/state"
 import { createFakeNetwork } from "../shared/net/fakeNetwork"
 
 /*
- * The first morning in the real inn, in two windows over a slowed down network, as
- * in online.test.ts. There nobody checks out. Nobody comes to the first
- * guest either, whose ringing is left out.
+ * A busy morning in the real inn, in two windows over a slowed down network, as
+ * in online.test.ts. There nobody checks out. Nobody comes to who
+ * waits at the desk from the start either, and that one is left out.
  */
 
 let net: ReturnType<typeof createFakeNetwork>
@@ -38,6 +38,7 @@ const openWindow = (seat: Seat) => {
   const heard: { sound: Sound; step: number }[] = []
   const stop = startSeat({
     ...{ seat, seed: () => 7 },
+    begin: (players) => busyMorning(innWorld, { seed: 7, players }),
     controls: { update() {}, release() {}, takeInput: () => NO_INPUT },
     claim: async () => () => {},
     openTransport: () => net.openTransport(),
@@ -53,7 +54,7 @@ const openWindow = (seat: Seat) => {
         next.game.watch(({ guests, ...state }) =>
           listen({
             ...state,
-            guests: guests.filter(({ id }) => id !== FIRST_GUEST),
+            guests: guests.filter(({ id }) => id !== WALK_IN),
           }),
         )
         next.game.start()

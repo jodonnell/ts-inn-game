@@ -14,7 +14,7 @@ import { BODY } from "@/src/shared/render/stance"
 import { isOffFeet, isRising } from "@/src/sim/beds"
 import { stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
-import { createGame, type GameState, type Guest } from "@/src/sim/state"
+import { type GameState, type Guest } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import type { Sleeper } from "@/src/sim/world"
 import { calmPlan } from "../calmInn"
@@ -23,6 +23,7 @@ import { shownIn } from "../shared/render/looking"
 import { asleepSince, asleepUntil } from "../sim/tired"
 import { buildWorld } from "@/src/sim/buildWorld"
 import { still, newShapesIn } from "./still"
+import { busyMorning } from "../sim/busyMorning"
 
 const someone: Sleeper = { personality: "ordinary", cameOn: -1, checksOut: 1 }
 /** One room is as its plan is, and two share the other, which is built otherwise. */
@@ -48,7 +49,7 @@ const withoutCraving = ({ craving: _, ...guest }: Guest): Guest => {
   return guest
 }
 const startIn = (room: string): GameState => {
-  const game = createGame(world, { seed: 1, players: ["ann"] })
+  const game = busyMorning(world, { seed: 1, players: ["ann"] })
   const { guestDestination } = world.guestRooms[room]
   const { id } = guestIn(game, room)
   return {

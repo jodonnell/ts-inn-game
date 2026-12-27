@@ -9,7 +9,7 @@ import { NO_INPUT, type Inputs } from "@/src/shared/sim/input"
 import { greet } from "@/src/sim/kindWords"
 import { bedtimeOf } from "@/src/sim/meters"
 import { innWorld } from "@/src/sim/rooms"
-import { createGame, type GameState, type Guest } from "@/src/sim/state"
+import { type GameState, type Guest } from "@/src/sim/state"
 import { isDownstairs } from "@/src/sim/stays"
 import { startTalk, toldTo } from "@/src/sim/talking"
 import { tick } from "@/src/sim/tick"
@@ -21,6 +21,7 @@ import { frozenTick } from "./frozen"
 import { at, DAY, HOUR, minutesOf, until } from "./saturday"
 import { counterOf, isAtFrontDesk } from "@/src/sim/standing"
 import { allDone } from "./allDone"
+import { busyMorning } from "./busyMorning"
 
 const { comes, apart } = CONFIG.arrivals
 const STREET = roomAt(world, world.wayOut!)
@@ -32,7 +33,7 @@ const beforeAll = (
   seed = 1,
   players: readonly string[] = ["ann"],
 ): GameState => ({
-  ...at(createGame(world, { seed, players }), comes.from - 1),
+  ...at(busyMorning(world, { seed, players }), comes.from - 1),
   ...{ guests: [], mud: [] },
 })
 /** The same with only the first to come. */
@@ -176,14 +177,14 @@ describe("those who come on later days", () => {
     day: number,
     { seed = 1, guests = [] }: { seed?: number; guests?: readonly Guest[] },
   ): GameState => ({
-    ...at(createGame(world, { seed, players: ["ann"] }), day * DAY + 6 * HOUR),
+    ...at(busyMorning(world, { seed, players: ["ann"] }), day * DAY + 6 * HOUR),
     ...{ guests, mud: [], arrivals: { day: day - 1, came: 3, due: [] } },
   })
   const drawnFor = (state: GameState) =>
     stepArrivals(world, state, CONFIG).arrivals
   /** One in each of the first rooms, who stays until so many days later. */
   const lodgers = (day: number, leave: readonly number[]) => {
-    const [guest] = createGame(world, { seed: 1, players: ["ann"] }).guests
+    const [guest] = busyMorning(world, { seed: 1, players: ["ann"] }).guests
     return leave.map((left, i): Guest => ({
       ...{ ...guest, id: `in-${i}`, plan: "stay", room: ROOMS[i] },
       ...{ cameOn: day - 1, checksOut: day + left },
@@ -305,7 +306,7 @@ describe("how somebody new looks", () => {
   const { looks } = CONFIG.arrivals
 
   it("is like nobody who is there, for as long as there is a look left", () => {
-    const start = createGame(innWorld, { seed: 1, players: ["ann"] })
+    const start = busyMorning(innWorld, { seed: 1, players: ["ann"] })
     const now = comes.from
     const due = Array.from({ length: looks }, () => now)
     const all = stepArrivals(
@@ -320,7 +321,7 @@ describe("how somebody new looks", () => {
   })
 
   it("isn't soon like somebody's who has just left", () => {
-    const start = createGame(innWorld, { seed: 1, players: ["ann"] })
+    const start = busyMorning(innWorld, { seed: 1, players: ["ann"] })
     const gone = { ...at(start, comes.from), guests: [] }
     const { guests: came } = stepArrivals(
       innWorld,

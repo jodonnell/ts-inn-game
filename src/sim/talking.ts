@@ -11,7 +11,6 @@ import {
 } from "./dialogue"
 import { canBeAsked } from "./confronting"
 import { wrongIn } from "./faults"
-import { isFirstWaiting } from "./firstGuest"
 import type { PlayerInput } from "@/src/shared/sim/input"
 import { hasLoot } from "./loot"
 import { moodOf, patienceOf, snubOf, type Mood } from "./personalities"
@@ -73,17 +72,10 @@ const isSo = (
     const room = roomAskedFor(state)
     return room !== null && canBeKept(world, state, room)
   }
-  // The first guest waits for whichever room is made ready, while there is any.
-  const mustStay =
-    state.guests.some((each) => each.id === guestId && isFirstWaiting(each)) &&
-    !isFull(world, state.guests, state)
   // Who has booked a room is told of that one, and no other while nobody has it.
   const booked = roomBookedFor(state, guestId)
   const hasTheirs = booked !== null && !isTaken(state.guests, booked, guestId)
   if (condition === "hasBooked") return hasTheirs
-  if (condition === "mustStay") return mustStay
-  if (condition === "mayLeave") return !mustStay
-  if (mustStay) return false
   if (condition === "hasRoom")
     return !hasTheirs && !isFull(world, state.guests, state, guestId)
   const guest = state.guests.find(({ id }) => id === guestId)
@@ -130,14 +122,12 @@ export const toldTo = (
 }
 
 /** What is said to who asks for a room, which none but they are told. */
-const ROOM_ANSWERS: readonly ChoiceId[] = [
-  ...(["cleanFirst", "weHaveRoom", "noRoomTonight"] as const),
-]
+const ROOM_ANSWERS: readonly ChoiceId[] = ["weHaveRoom", "noRoomTonight"]
 
 /**
  * Whether "I'll be right with you" can be said to a line, with the answers that
  * there are to it: not on the phone or as they check out. Nor to who asks for a room, as
- * a yes says as much, and the first guest is only told that theirs is to be cleaned.
+ * a yes says as much.
  */
 export const canPutOff = ({ line, choices }: Told) => {
   const { isByPhone, isStopped, answersItself } = DIALOGUE[line]

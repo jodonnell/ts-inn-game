@@ -2,12 +2,13 @@ import { writeSave } from "@/src/save/format"
 import { CONFIG } from "@/src/sim/config"
 import { moneyOf } from "@/src/sim/money"
 import { innWorld } from "@/src/sim/rooms"
-import { createGame, type GameState } from "@/src/sim/state"
+import { type GameState } from "@/src/sim/state"
 import { expect } from "@playwright/test"
 import { test } from "./helpers/fastGame"
 import { getState, hasStarted } from "./helpers/newGame"
+import { busyMorning } from "../test/sim/busyMorning"
 
-const game = createGame(innWorld, { seed: 1, players: ["p1"] })
+const game = busyMorning(innWorld, { seed: 1, players: ["p1"] })
 /** The first evening in the shop, with no money at all. */
 const IN_SHOP: GameState = {
   ...game,

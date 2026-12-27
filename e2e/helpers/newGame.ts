@@ -4,13 +4,14 @@ import { playStepAt } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { MASTER_BEDROOM } from "@/src/sim/dialogue"
 import { innWorld } from "@/src/sim/rooms"
-import { createGame, type GameState } from "@/src/sim/state"
+import { type GameState } from "@/src/sim/state"
 import { strikesOf } from "@/src/sim/storm"
 import { tick } from "@/src/sim/tick"
 import { findRoom, middleOf, type Place } from "@/src/sim/world"
 import { createWords } from "@/src/ui/words"
 import { expect, type Page } from "@playwright/test"
 import { mustBeDrawn } from "./drawing"
+import { busyMorning } from "../../test/sim/busyMorning"
 
 export const getPlace = (page: Page, playerId = "p1") =>
   page.evaluate(
@@ -122,7 +123,7 @@ export const startAt = async (
   place: Place,
   changes: Partial<GameState> = {},
 ) => {
-  const game = createGame(innWorld, { seed: 1, players: ["p1"] })
+  const game = busyMorning(innWorld, { seed: 1, players: ["p1"] })
   const players = game.players.map((player) => ({ ...player, place }))
   await page.goto("/?new&e2e=1")
   await page.evaluate(
@@ -484,8 +485,7 @@ export const goToLobby = (page: Page, playerId = "p1") =>
 /**
  * A guest at the desk asks whoever comes by first, for a room or to check out, and
  * a door can't be opened while they do. So if they ask this player, they get the first
- * answer once they have asked: that there is a room, or for the first guest, that it is
- * to be cleaned. Then they wait for a key. One who checks out is thanked by itself. Then
+ * answer once they have asked: that there is a room. Then they wait for a key. One who checks out is thanked by itself. Then
  * the next one at the desk may ask.
  */
 const answerIfAsked = async (page: Page, playerId: string) => {

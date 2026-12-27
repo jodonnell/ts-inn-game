@@ -13,7 +13,7 @@ import { CONFIG } from "@/src/sim/config"
 import { NO_INPUT, type PlayerInput } from "@/src/shared/sim/input"
 import { stepsFelt } from "@/src/sim/patience"
 import { innWorld } from "@/src/sim/rooms"
-import { createGame, type GameState } from "@/src/sim/state"
+import { type GameState } from "@/src/sim/state"
 import { roomAt } from "@/src/sim/world"
 import type { Asked } from "@/src/shared/session/devices"
 import { createFakeChannels } from "../shared/net/fakeChannel"
@@ -21,6 +21,7 @@ import { hookOf, Person, type Script } from "../sim/play"
 import { fakeFrames, setVisibility } from "../shared/session/fakeFrames"
 import { fakeLink, statesIn } from "../shared/session/fakeLink"
 import { askedAt } from "../sim/heard"
+import { busyMorning } from "../sim/busyMorning"
 
 const OTHER_VERSION = `not ${VERSION}`
 
@@ -53,7 +54,7 @@ const openWindow = async (
     seed = 7,
     isFree = true,
     transport,
-    begin,
+    begin = (players) => busyMorning(innWorld, { seed, players }),
   }: {
     seed?: number
     isFree?: boolean
@@ -268,8 +269,8 @@ describe("two windows", () => {
     // the hallway, through the doors on the way, and up to the rack.
     one.follow(function* (me) {
       yield* me.meetTheGuest()
-      yield* me.answer("cleanFirst")
-      yield* me.hearOut("coldAndTired")
+      yield* me.answer("weHaveRoom")
+      yield* me.hearOut("willWait")
     })
     playOut(one, two)
     for (const each of [one, two])
@@ -310,7 +311,7 @@ describe("two windows", () => {
     expect(two.heardOf.at(-1)).toMatchObject({ line: "needsRoom", choices: [] })
     play(askedAt("needsRoom", talk!.since) - two.state().step + 1, one, two)
     expect(two.heardOf.at(-1)).toMatchObject({
-      ...{ line: "needsRoom", choices: ["cleanFirst"] },
+      ...{ line: "needsRoom", choices: ["weHaveRoom", "noRoomTonight"] },
     })
     expect(one.heardOf.at(-1)).toBeNull()
   })
@@ -504,7 +505,7 @@ describe("when window 1 is hidden", () => {
 })
 
 describe("each link", () => {
-  const first = createGame(innWorld, { seed: 7, players: ["p1", "p2"] })
+  const first = busyMorning(innWorld, { seed: 7, players: ["p1", "p2"] })
 
   /**
    * Plays as a seat, with links that the test makes. Their other ends say hello
@@ -760,7 +761,7 @@ describe("a game of two windows that begins with something else than a new one",
   it("is that one for both, who both are there", async () => {
     const step = 500
     const begin = (players: readonly string[]) => ({
-      ...createGame(innWorld, { seed: 1, players }),
+      ...busyMorning(innWorld, { seed: 1, players }),
       step,
     })
     const one = await openWindow(1, { begin })

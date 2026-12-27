@@ -4,7 +4,7 @@ import { stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { isInDoorway } from "@/src/sim/doors"
 import { innWorld as world } from "@/src/sim/rooms"
-import { createGame, type GameState } from "@/src/sim/state"
+import { type GameState } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import { isStuckIn } from "@/src/sim/walking"
 import { suiteOf, middleOf, roomAt } from "@/src/sim/world"
@@ -19,6 +19,7 @@ import {
   playDay,
 } from "./lylesDay"
 import { DAY, HOUR } from "./saturday"
+import { busyMorning } from "./busyMorning"
 
 const { comes, goes, speed, quickness } = CONFIG.handyman
 const LATER = { backAt: 9 * DAY }
@@ -224,7 +225,7 @@ describe("Lyle's work", () => {
 })
 
 describe("Lyle and the rooms of guests", () => {
-  const guest = createGame(world, { seed: 1, players: [] }).guests.find(
+  const guest = busyMorning(world, { seed: 1, players: [] }).guests.find(
     ({ room }) => room !== null,
   )!
   const own = guest.room!

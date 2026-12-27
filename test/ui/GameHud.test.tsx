@@ -13,9 +13,8 @@ import type { Action } from "@/src/shared/session/devices"
 import type { FriendNews } from "@/src/shared/session/room"
 import { DIALOGUE, type LineId } from "@/src/sim/dialogue"
 import { CONFIG } from "@/src/sim/config"
-import { FIRST_GUEST } from "@/src/sim/firstGuest"
 import { quietInn as innWorld } from "../quietInn"
-import { createGame, type GameState } from "@/src/sim/state"
+import { type GameState } from "@/src/sim/state"
 import { toldTo } from "@/src/sim/talking"
 import { overDoor, overPerson, placeBy, sideAwayFrom } from "@/src/ui/Floating"
 import { GameHud } from "@/src/ui/GameHud"
@@ -50,12 +49,13 @@ import { at, DAY } from "../sim/saturday"
 import { askedAt } from "../sim/heard"
 import { lyingOnly } from "../sim/lying"
 import { heardAt } from "@/src/sim/hearing"
+import { busyMorning } from "../sim/busyMorning"
 
 /** What there is to say to who asks for a room. */
 const YES = createWords("en").choice("weHaveRoom", null)
 const NO = createWords("en").choice("noRoomTonight", null)
 
-/** As in the game, but with a guest at the desk who isn't the first. */
+/** With nobody but one guest, at the desk. */
 const gameWith: typeof gameOf = (players, change = {}) => {
   const game = gameOf(players)
   return { ...game, guests: [anyGuestOf(game)], ...change }
@@ -383,11 +383,11 @@ describe("what is shown over the game", () => {
 
     it("has the date, the time and the money", async () => {
       await mount(gameWith({ ann }))
-      expect(readOut()).toBe("Friday, Spring 13 05:32 $0")
-      expect(drawn()).toEqual(["05:32", "Friday", "Spring 13", "$0"])
+      expect(readOut()).toBe("Friday, Spring 13 06:00 $0")
+      expect(drawn()).toEqual(["06:00", "Friday", "Spring 13", "$0"])
       await show(gameWith({ ann }, { step: 13 }))
-      expect(readOut()).toBe("Friday, Spring 13 05:33 $0")
-      expect(drawn()).toContain("05:33")
+      expect(readOut()).toBe("Friday, Spring 13 06:01 $0")
+      expect(drawn()).toContain("06:01")
     })
 
     it("has all the money that guests have paid", async () => {
@@ -438,8 +438,8 @@ describe("what is shown over the game", () => {
 
     it("is in Spanish too", async () => {
       await mount(gameWith({ ann }), "es")
-      expect(readOut()).toBe("Viernes, 13 de primavera 05:32 $0")
-      expect(drawn()).toEqual(["05:32", "Viernes", "13 de primavera", "$0"])
+      expect(readOut()).toBe("Viernes, 13 de primavera 06:00 $0")
+      expect(drawn()).toEqual(["06:00", "Viernes", "13 de primavera", "$0"])
     })
   })
 
@@ -518,7 +518,7 @@ describe("what is shown over the game", () => {
   })
 
   it("shows how far the unblocking of a toilet is", async () => {
-    const [walkIn] = createGame(innWorld, { seed: 1, players: ["ann"] }).guests
+    const [walkIn] = busyMorning(innWorld, { seed: 1, players: ["ann"] }).guests
     const [room, { bathroom }] = Object.entries(innWorld.guestRooms).find(
       ([, each]) => each.bathroom,
     )!
@@ -1303,18 +1303,6 @@ describe("what is shown over the game", () => {
       act(() => button(YES).focus())
       expect(controls.cursor()).toBe("weHaveRoom")
       expect(marked()).toEqual([YES])
-    })
-
-    it("has one answer to the first guest, and no Q", async () => {
-      const start = telling("needsRoom")
-      const [ann, ...others] = start.players
-      const talk = { ...ann.talk!, guest: FIRST_GUEST }
-      const guests = [{ ...start.guests[0], id: FIRST_GUEST }]
-      await show({ ...start, guests, players: [{ ...ann, talk }, ...others] })
-      const answers = screen.getAllByRole("button")
-      expect(answers.map((each) => each.textContent)).toEqual([
-        "1Yes, I just need to go clean the room real quick.",
-      ])
     })
 
     it("has no Q on the phone, whose caller can't be told to wait", async () => {

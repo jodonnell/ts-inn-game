@@ -21,10 +21,10 @@ import { createWords } from "@/src/ui/words"
 import { LOCALES } from "@/src/shared/ui/locale"
 import { writeSave } from "@/src/save/format"
 import { innWorld } from "@/src/sim/rooms"
-import { createGame } from "@/src/sim/state"
 import type { WholeState } from "@/src/game/sim/state"
 import { tick } from "@/src/game/sim/tick"
 import { middleOf } from "@/src/shared/sim/places"
+import { busyMorning } from "./sim/busyMorning"
 import { FakeRenderer } from "./shared/render/fakeRenderer"
 import { Howl, Howler } from "./shared/ui/fakeHowler"
 
@@ -50,7 +50,7 @@ describe("startGame", () => {
       ({ kind }) => kind === "towels",
     )!
     const place = middleOf(towels)
-    const begun = createGame(innWorld, { seed: 1, players: ["p1"] })
+    const begun = busyMorning(innWorld, { seed: 1, players: ["p1"] })
     const saved: WholeState = {
       ...begun,
       players: [{ id: "p1", place }],
@@ -108,14 +108,22 @@ describe("startGame", () => {
   })
 
   it("shows over the game what changes in it", async () => {
+    window.history.replaceState(null, "", "/?new&e2e=1")
     await start()
     expect(screen.queryByText(/^E /)).toBeNull()
     await leaveBedroom()
   })
 
   it("lets a guest be heard as their words type out", async () => {
-    await start()
-    await leaveBedroom()
+    const game = busyMorning(innWorld, { seed: 1, players: ["p1"] })
+    const place = game.guests[0].place
+    const players = [{ id: "p1", place }]
+    localStorage.setItem("inn-game/save/alone", writeSave({ ...game, players }))
+    await open()
+    await act(async () =>
+      screen.getByRole("button", { name: /^Continue/ }).click(),
+    )
+    await soon(() => expect(screen.getByText("E Talk")).toBeDefined())
     expect(Howl.started).not.toContain("voice")
     send("keydown", "KeyE")
     send("keyup", "KeyE")
@@ -154,6 +162,7 @@ describe("startGame", () => {
   })
 
   it("draws the player's room as the game goes on", async () => {
+    window.history.replaceState(null, "", "/?new&e2e=1")
     await start()
     expect(document.querySelectorAll("canvas")).toHaveLength(1)
     const { drawings } = FakeRenderer.last
@@ -162,11 +171,11 @@ describe("startGame", () => {
         expect.arrayContaining(["p1", "furniture"]),
       ),
     )
-    expect(drawings.at(-1)).not.toContain("soaked-guest")
+    expect(drawings.at(-1)).not.toContain("key rack")
     await leaveBedroom()
     await soon(() =>
       expect(drawings.at(-1)).toEqual(
-        expect.arrayContaining(["p1", "soaked-guest", "key rack"]),
+        expect.arrayContaining(["p1", "key rack"]),
       ),
     )
   })

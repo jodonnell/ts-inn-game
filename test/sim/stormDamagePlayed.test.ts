@@ -7,7 +7,7 @@ import { roomsToGiveIn } from "@/src/sim/openRooms"
 import { NO_INPUT, type PlayerInput } from "@/src/shared/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
 import { askedOf } from "@/src/sim/report"
-import { createGame, type GameState } from "@/src/sim/state"
+import { type GameState } from "@/src/sim/state"
 import { isNewWithoutRoom } from "@/src/sim/standing"
 import { tick } from "@/src/sim/tick"
 import { stateOf } from "@/src/sim/check"
@@ -19,6 +19,7 @@ import { playUntil } from "./sallysDay"
 import { DAY, HOUR, minutesOf } from "./saturday"
 import { PRESS } from "./states"
 import { allDone } from "./allDone"
+import { busyMorning } from "./busyMorning"
 
 /*
  * The storm gets into two guest rooms on Saturday, played from the day before by somebody who
@@ -75,32 +76,23 @@ describe("from Friday afternoon through Saturday, with somebody at the front des
   }
 
   /**
-   * Ann is in place, and the first guest in the held room. Bob is in nobody's way until
+   * Ann is in place, and a guest in the held room. Bob is in nobody's way until
    * the day of the storm.
    */
   const opened = (seed: number, players: readonly string[]): GameState => {
-    const [morning] = playUntil(
-      createGame(world, { seed, players }),
-      (day - 1) * DAY + 13 * HOUR,
-    ).slice(-1)
-    const first = morning.guests.find(({ plan }) => plan === "wait")!
+    const begun = busyMorning(world, { seed, players })
+    const [first] = begun.guests
+    const [morning] = playUntil(begun, (day - 1) * DAY + 13 * HOUR).slice(-1)
     const place = world.guestRooms[held].guestDestination
     const { keys, ...rest } = morning
     const holder = { kind: "guest", id: first.id } as const
     const given = { ...rest, keys: { ...keys, [held]: holder } }
     const start: GameState = {
       ...inPlace(cleaned(given), world.desk),
-      guests: morning.guests.map((guest) =>
-        guest === first
-          ? {
-              ...guest,
-              plan: "inspect",
-              room: held,
-              place,
-              waited: 0,
-            }
-          : guest,
-      ),
+      guests: [
+        { ...first, plan: "inspect", room: held, place, waited: 0 },
+        ...morning.guests.filter(({ id }) => id !== first.id),
+      ],
     }
     expect(stateOf(start, world)).toBe(start)
     return start
@@ -130,7 +122,7 @@ describe("from Friday afternoon through Saturday, with somebody at the front des
 
   /** What they have done by when on the day, without playing it. */
   const DONE = [
-    // They sleep in their own beds, and are back before the first guest leaves.
+    // They sleep in their own beds, and are back before anybody leaves.
     { by: day * DAY + 7 * HOUR, done: (state: GameState) => inPlace(state) },
     ...[10, 12, 14, 16].map((hour) => ({
       ...{ by: day * DAY + hour * HOUR, done: cleaned },

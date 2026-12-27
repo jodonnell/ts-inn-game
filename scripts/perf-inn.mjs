@@ -14,7 +14,7 @@
  *
  * It first prints the name of the graphics card, and stops if that is only a
  * program. It draws 1440x900 at twice the pixels, in the lobby, the hallway
- * and room 1 at 5:32 AM and midday, and then two pages of 720x900 at once, which
+ * and room 1 at 6 AM and midday, and then two pages of 720x900 at once, which
  * play together. Its player walks to and fro
  * all the while. For each it prints:
  *

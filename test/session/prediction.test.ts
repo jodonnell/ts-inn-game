@@ -5,7 +5,7 @@ import { stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { NO_INPUT, type PlayerInput } from "@/src/shared/sim/input"
 import { innWorld } from "@/src/sim/rooms"
-import { createGame, type GameState } from "@/src/sim/state"
+import { type GameState } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import { isStuck } from "@/src/sim/walking"
 import { middleOf, roomAt, type Place } from "@/src/sim/world"
@@ -18,6 +18,7 @@ import {
   wing,
 } from "../sim/grownInn"
 import { stairsUpIn, tallInn, tallState } from "../sim/tallInn"
+import { busyMorning } from "../sim/busyMorning"
 
 const { playerSpeed } = CONFIG
 const right: PlayerInput = { ...NO_INPUT, moveX: 1 }
@@ -34,7 +35,7 @@ const stateWith = (
   place: Place,
   change: Partial<GameState> = {},
 ): GameState => {
-  const game = createGame(innWorld, { seed: 1, players: ["bob", "me"] })
+  const game = busyMorning(innWorld, { seed: 1, players: ["bob", "me"] })
   const [bob, me] = game.players
   return { ...game, players: [bob, { ...me, place }], ...change }
 }

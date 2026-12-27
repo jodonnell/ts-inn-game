@@ -3,6 +3,8 @@ import { act, screen } from "@testing-library/react"
 import { startGame } from "@/src/newGame"
 import { todayOf, timeOf } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
+import { innWorld } from "@/src/sim/rooms"
+import { roomAt } from "@/src/sim/world"
 import type { WholeState } from "@/src/game/sim/state"
 import { createFakeNetwork } from "../shared/net/fakeNetwork"
 import "../shared/render/ownArrays"
@@ -147,7 +149,7 @@ export const expectMouseOn = (day: number, state: WholeState) => {
 }
 /**
  * Walks from the bed south, down and left on the screen, to the door with the
- * keys, opens it, and walks on through it.
+ * keys, opens it, and walks on through it. The page is to have the test hook, with ?e2e.
  */
 export const leaveBedroom = async () => {
   const south = (type: string) => {
@@ -164,10 +166,13 @@ export const leaveBedroom = async () => {
   send("keyup", "KeyE")
   south("keydown")
   await soon(
-    () =>
-      // To the guest, who waits across the desk
-      expect(screen.getByText("E Talk")).toBeDefined(),
-    { timeout: 4000 },
+    () => {
+      const [{ place }] = stateNow()!.players
+      expect(roomAt(innWorld, place)).toBe("lobby")
+    },
+    {
+      timeout: 4000,
+    },
   )
   south("keyup")
 }

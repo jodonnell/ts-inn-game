@@ -5,13 +5,14 @@ import { isRising } from "@/src/sim/beds"
 import { NO_INPUT } from "@/src/shared/sim/input"
 import { nextFor } from "@/src/sim/routine"
 import { innWorld as world } from "@/src/sim/rooms"
-import { createGame, type GameState, type Guest } from "@/src/sim/state"
+import { type GameState, type Guest } from "@/src/sim/state"
 import { isDownstairs } from "@/src/sim/stays"
 import { tick } from "@/src/sim/tick"
 import { dyingForOne } from "./coffeeTime"
 import { guestIn, morning, ROOM, untilSo } from "./downstairs"
 import { DAY, HOUR, minutesOf, until } from "./saturday"
 import { wornOut } from "./tired"
+import { busyMorning } from "./busyMorning"
 
 /*
  * What a guest does next, and the days that come of it: see routine.ts.
@@ -211,7 +212,7 @@ describe("a walk of who only rests", () => {
 describe("a day in the inn", () => {
   /** From 8 AM to 9 PM of the first day, with nothing going wrong, and coffee for all. */
   const dayOf = (seed: number) => {
-    const game = createGame(world, { seed, players: ["ann", "bob"] })
+    const game = busyMorning(world, { seed, players: ["ann", "bob"] })
     const start = {
       ...{ ...game, mud: [] },
       mice: Object.fromEntries(

@@ -9,6 +9,7 @@ import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
 import { frozenTick } from "../sim/frozen"
 import { askedAt } from "../sim/heard"
+import { busyMorning } from "../sim/busyMorning"
 
 vi.mock("@/src/sim/rooms", () => import("../sim/hallwayStart"))
 
@@ -76,7 +77,7 @@ describe("a game on this computer", () => {
   })
 
   describe("that was saved", () => {
-    const start = createGame(innWorld, { seed: 5, players: ["ana", "ben"] })
+    const start = busyMorning(innWorld, { seed: 5, players: ["ana", "ben"] })
     const input = { ...NO_INPUT, moveX: 1 } as const
     const walked = { ana: input, ben: input }
     const saved = frozenTick(innWorld, start, walked)
@@ -131,7 +132,10 @@ describe("a game on this computer", () => {
     // it, through it and to the guest, who asks her as she comes.
     const ana = playerWho()
     const ben = playerWho()
-    const game = newGame({ ana, ben })
+    const game = newGame(
+      { ana, ben },
+      busyMorning(innWorld, { seed: 7, players: ["ana", "ben"] }),
+    )
     ana.takeInput.mockImplementation(() => {
       const { step } = game.getFrame().current
       if (step === 126 || step >= 164) {
@@ -155,13 +159,16 @@ describe("a game on this computer", () => {
       frame(STEP_MS)
     frame(STEP_MS)
     expect(ana.takeInput).toHaveBeenLastCalledWith(
-      expect.objectContaining({ line: "needsRoom", choices: ["cleanFirst"] }),
+      expect.objectContaining({
+        line: "needsRoom",
+        choices: ["weHaveRoom", "noRoomTonight"],
+      }),
     )
     expect(ben.takeInput).toHaveBeenLastCalledWith(null)
   })
 
   it("asks the controls of who has the report open to close it", () => {
-    const start = createGame(innWorld, { seed: 7, players: ["ana"] })
+    const start = busyMorning(innWorld, { seed: 7, players: ["ana"] })
     const players = [{ ...start.players[0], inBed: 0, reads: 0 }]
     const ana = playerWho({ choice: "goOn" })
     newGame({ ana }, { ...start, players }).start()

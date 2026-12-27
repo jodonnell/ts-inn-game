@@ -8,7 +8,6 @@ export const es: Language = {
       "y no he dormido en toda la noche.",
       "¿Tiene una habitación?",
     ],
-    coldAndTired: ["Estupendo, pero dese prisa.", "Tengo mucho frío y sueño."],
     needsRoomAgain: ["¿Una habitación, por favor?"],
     needsRoomImpatient: ["¿Holaaa?", "¿Tiene alguna habitación o no?"],
     needsRoomAngry: [
@@ -485,7 +484,6 @@ export const es: Language = {
   },
   choice: {
     sellJunk: "Vender madera y metal",
-    cleanFirst: "Sí, solo tengo que limpiar la habitación un momento.",
     weHaveRoom: "Sí, tenemos. Ahora le traigo una llave.",
     noRoomTonight: "Lo siento, no nos queda ninguna habitación.",
     getItReady: "Voy a prepararla.",

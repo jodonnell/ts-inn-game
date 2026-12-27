@@ -12,7 +12,6 @@ import { leakSpots, puddlesUnder } from "@/src/sim/leaks"
 import { todayOf } from "@/src/sim/clock"
 import { innPlan, innWorld } from "@/src/sim/rooms"
 import {
-  createGame,
   type GameState,
   type Guest,
   type Mud,
@@ -24,11 +23,12 @@ import { at, DAY, HOUR, minutesOf } from "../sim/saturday"
 import { emptyInn } from "../sim/sallysDay"
 import { neglectedGame } from "./neglected"
 import { playAlone, playTogether } from "./stories"
+import { busyMorning } from "../sim/busyMorning"
 
 /** An id of a game, as it is made up for one. */
 const G1 = "G".repeat(24)
 
-const game = createGame(innWorld, { seed: 1, players: ["ann", "bob"] })
+const game = busyMorning(innWorld, { seed: 1, players: ["ann", "bob"] })
 
 it("gives back the game that was saved", () => {
   expect(readSave(writeSave(game))).toEqual({ ok: true, state: game })
@@ -230,7 +230,7 @@ it("says which version of saves it is, and where everybody is by their room", ()
 })
 
 it("keeps what is carried, and what was put down in another room, where it is", () => {
-  const { width, height } = thingOf("pillow-1")
+  const { width, height } = thingOf("room-1-pillow")
   const hallway = middleOf(innWorld.rooms.hallway.floors[0])
   const moved = innMovedBy({ x: 1, y: 2 })
   for (const pillow of [
@@ -241,7 +241,10 @@ it("keeps what is carried, and what was put down in another room, where it is", 
     },
     { kind: "carried", by: "bob" },
   ] as const) {
-    const state = { ...game, litter: { ...game.litter, "pillow-1": pillow } }
+    const state = {
+      ...game,
+      litter: { ...game.litter, "room-1-pillow": pillow },
+    }
     expect(readSave(writeSave(state), { world: moved })).toEqual({
       ok: true,
       state: movedInto(innWorld, moved, state),
@@ -591,7 +594,7 @@ it("has a row for each call: when it comes, and who wants what once that is know
 it("keeps Sally in the same spot of the room she is in", () => {
   const day = CONFIG.maid.firstDay
   const from = day * DAY + CONFIG.maid.comes.from
-  const now = at(createGame(innWorld, { seed: 1, players: ["ann"] }), from)
+  const now = at(busyMorning(innWorld, { seed: 1, players: ["ann"] }), from)
   const here = { place: innWorld.smokingSpot! }
   const shift = { from, until: from + 60 }
   const state = { ...now, maid: { random: 1, day, shift, here } }
@@ -935,10 +938,10 @@ it("refuses a save of any older version, as old saves don't open", () => {
 
 it("says nothing of the bins that are empty, and has them all the same", () => {
   const rooms = Object.keys(
-    createGame(innWorld, { seed: 1, players: ["ann"] }).bins,
+    busyMorning(innWorld, { seed: 1, players: ["ann"] }).bins,
   )
   const [full, ...others] = rooms
-  const game = createGame(innWorld, { seed: 1, players: ["ann"] })
+  const game = busyMorning(innWorld, { seed: 1, players: ["ann"] })
   const bins = {
     ...Object.fromEntries(others.map((room) => [room, 0])),
     [full]: 2,

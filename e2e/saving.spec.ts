@@ -2,7 +2,7 @@ import { readSave, SAVE_VERSION, writeSave } from "@/src/save/format"
 import { clockAt, playStepAt } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
-import { createGame, type GameState } from "@/src/sim/state"
+import { type GameState } from "@/src/sim/state"
 import { expect, type Page } from "@playwright/test"
 import { test } from "./helpers/fastGame"
 import {
@@ -14,6 +14,7 @@ import {
   takeKey,
   withoutPatience,
 } from "./helpers/newGame"
+import { busyMorning } from "../test/sim/busyMorning"
 
 const KEY = "inn-game/save/alone"
 const button = (page: Page, name: string | RegExp) =>
@@ -39,11 +40,11 @@ const openWith = async (page: Page, text: string, search = "") => {
 
 /** Two hours into play. */
 const SAVED = writeSave({
-  ...createGame(innWorld, { seed: 1, players: ["p1"] }),
+  ...busyMorning(innWorld, { seed: 1, players: ["p1"] }),
   step: CONFIG.stepsPerDay / 12,
 })
 const SAVED_TOGETHER = writeSave({
-  ...createGame(innWorld, { seed: 1, players: ["p1", "p2"] }),
+  ...busyMorning(innWorld, { seed: 1, players: ["p1", "p2"] }),
   step: CONFIG.stepsPerDay / 12,
 })
 const NEWER = JSON.stringify({ version: 999, state: {} })

@@ -13,12 +13,7 @@ import { NO_INPUT } from "@/src/shared/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
 import { isToMakeUp } from "@/src/sim/makingUp"
 import { dayReportOf } from "@/src/sim/report"
-import {
-  createGame,
-  type GameState,
-  type Guest,
-  type Loose,
-} from "@/src/sim/state"
+import { type GameState, type Guest, type Loose } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import { stateOf } from "@/src/sim/check"
 import { doorOf } from "@/src/sim/doors"
@@ -28,6 +23,7 @@ import { partWay } from "../places"
 import { emptyInn, playUntil, withMess } from "./sallysDay"
 import { ALL_REPAIRED, DAY, HOUR } from "./saturday"
 import { PRESS } from "./states"
+import { busyMorning } from "./busyMorning"
 
 /*
  * The storm gets into some guest rooms, on a day that the world has for each.
@@ -46,9 +42,8 @@ const innOn = (day: number, minute: number): GameState => ({
   stormHit: {},
 })
 
-/** Not the first guest, who waits for whichever room is made ready. */
 const someone: Guest = {
-  ...createGame(world, { seed: 1, players: ["ann"] }).guests.find(
+  ...busyMorning(world, { seed: 1, players: ["ann"] }).guests.find(
     ({ plan }) => plan === "wait",
   )!,
   id: "somebody",

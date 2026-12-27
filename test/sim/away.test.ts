@@ -2,7 +2,7 @@ import { expect, it } from "vitest"
 import { CONFIG } from "@/src/sim/config"
 import { NO_INPUT, type PlayerInput } from "@/src/shared/sim/input"
 import { quietInn as innWorld } from "../quietInn"
-import { createGame, type GameState, type Player } from "@/src/sim/state"
+import { type GameState, type Player } from "@/src/sim/state"
 import { doorOf } from "@/src/sim/doors"
 import { innWorld as wholeInn } from "@/src/sim/rooms"
 import { tick } from "@/src/sim/tick"
@@ -11,12 +11,13 @@ import { frozenTick } from "./frozen"
 import { emptyInn } from "./sallysDay"
 import { DAY, fridayNight, HOUR, minutesOf } from "./saturday"
 import { withLowFire } from "./states"
+import { busyMorning } from "./busyMorning"
 
 const BRIEFLY: PlayerInput = { ...NO_INPUT, away: "briefly" }
 const GUEST = "soaked-guest"
 
 const game = withLowFire(
-  createGame(innWorld, { seed: 1, players: ["ann", "bob"] }),
+  busyMorning(innWorld, { seed: 1, players: ["ann", "bob"] }),
 )
 /** A game in which Bob is like this. */
 const withBob = (bob: Partial<Player>, change: Partial<GameState> = {}) => ({

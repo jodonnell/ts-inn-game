@@ -14,12 +14,7 @@ import { BLACKOUT } from "@/src/sim/blackout"
 import { CONFIG, type Config } from "@/src/sim/config"
 import { quietInn as innWorld } from "../quietInn"
 import { stepsIn } from "@/src/sim/clock"
-import {
-  createGame,
-  type GameState,
-  type Guest,
-  type Mouse,
-} from "@/src/sim/state"
+import { type GameState, type Guest, type Mouse } from "@/src/sim/state"
 import { nearnessOf, strikesOf } from "@/src/sim/storm"
 import type { Place } from "@/src/sim/world"
 import {
@@ -32,6 +27,7 @@ import {
   MUD,
 } from "../ui/inn"
 import { lyingOnly } from "../sim/lying"
+import { busyMorning } from "../sim/busyMorning"
 
 const IN_ROOM_3 = innWorld.guestRooms["room-3"].guestDestination
 
@@ -83,47 +79,13 @@ const loudnessOf = (
   })
 }
 
-const newGame = createGame(innWorld, { seed: 1, players: ["ann", "bob"] })
+const newGame = busyMorning(innWorld, { seed: 1, players: ["ann", "bob"] })
 const at = (step: number, state = newGame): GameState => ({ ...state, step })
 
 describe("the bell", () => {
   it("doesn't ring in play with nobody who checks out", () => {
     const states = Array.from({ length: 400 }, (_, i) => at(i))
     expect(heardBy("ann", states).flat()).toEqual([])
-  })
-
-  describe("as nobody comes to the first guest", () => {
-    const { impatientBell, personalities, stepsPerSecond } = CONFIG
-    const [first] = newGame.guests
-    const { impatientAt } = personalities[first.personality]
-    /** Every step of play for a minute, in which they are left to wait. */
-    const waiting = (change: Partial<Guest> = {}, player = {}) =>
-      Array.from({ length: 60 * stepsPerSecond }, (_, step) =>
-        gameWith(
-          { ann: { place: IN_MANAGER_ROOM, ...player } },
-          { step, guests: [{ ...first, unanswered: step, ...change }] },
-        ),
-      )
-    const ringsIn = (states: readonly GameState[]) =>
-      heardBy("ann", states).flatMap((heard, step) =>
-        heard.includes("bell") ? [step] : [],
-      )
-
-    it("rings twice, over and over, from 10 to 20 seconds in", () => {
-      const [one, two, three, four] = ringsIn(waiting())
-      expect(one).toBeGreaterThanOrEqual(stepsIn(impatientAt, CONFIG))
-      expect(one).toBeGreaterThanOrEqual(10 * stepsPerSecond)
-      expect(one).toBeLessThanOrEqual(20 * stepsPerSecond)
-      expect(two - one).toBe(impatientBell.apart)
-      expect(three - one).toBe(impatientBell.every)
-      expect(four - two).toBe(impatientBell.every)
-    })
-
-    it("stops once somebody talks to them, or has answered them", () => {
-      const talk = { guest: first.id, line: "needsRoom", since: 0 } as const
-      expect(ringsIn(waiting({}, { talk }))).toEqual([])
-      expect(ringsIn(waiting({ answer: "given" }))).toEqual([])
-    })
   })
 
   describe("as a guest checks out", () => {
@@ -223,8 +185,8 @@ describe("picking something up", () => {
 
   it("is heard once for each thing, by everyone in the room", () => {
     const states = [
-      ...[when(1), when(2, "tray-1"), when(3, "tray-1")],
-      when(4, "tray-1", "bottle-1"),
+      ...[when(1), when(2, "room-1-tray"), when(3, "room-1-tray")],
+      when(4, "room-1-tray", "room-1-bottle"),
     ]
     for (const id of ["ann", "cat"]) {
       expect(heardBy(id, states)).toEqual([[], ["rustle"], [], ["rustle"]])
@@ -241,18 +203,18 @@ describe("picking something up", () => {
   })
 
   it("is heard once for all that goes in skipped states", () => {
-    const states = [when(1), when(60, "tray-1", "bottle-1")]
+    const states = [when(1), when(60, "room-1-tray", "room-1-bottle")]
     expect(heardBy("ann", states)).toEqual([[], ["rustle"]])
   })
 
   it("is silent for someone who isn't in the game", () => {
-    const states = [when(1), when(2, "tray-1")]
+    const states = [when(1), when(2, "room-1-tray")]
     expect(heardBy("dan", states)).toEqual([[], []])
   })
 
   it("isn't heard of what was gone before they came", () => {
     expect(
-      heardBy("ann", [when(1, "tray-1"), when(2, "tray-1")]).flat(),
+      heardBy("ann", [when(1, "room-1-tray"), when(2, "room-1-tray")]).flat(),
     ).toEqual([])
   })
 })

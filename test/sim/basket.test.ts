@@ -14,12 +14,7 @@ import { moneyOf } from "@/src/sim/money"
 import { randomBelow, seedRandom } from "@/src/shared/sim/random"
 import { isInReach } from "@/src/sim/reach"
 import { innWorld as world } from "@/src/sim/rooms"
-import {
-  createGame,
-  type GameState,
-  type Linen,
-  type Player,
-} from "@/src/sim/state"
+import { type GameState, type Linen, type Player } from "@/src/sim/state"
 import { stepStormDamage } from "@/src/sim/stormDamage"
 import { whereItGoes } from "@/src/sim/whereTo"
 import { isStuck } from "@/src/sim/walking"
@@ -30,6 +25,7 @@ import { emptyInn, playUntil, withAllLying } from "./sallysDay"
 import { DAY, HOUR } from "./saturday"
 import { HOLD, PRESS } from "./states"
 import { inHandOf } from "./towelsOf"
+import { busyMorning } from "./busyMorning"
 
 /*
  * The basket that a player can buy for themselves: see `hasRoomFor` in loose.ts.
@@ -599,7 +595,7 @@ describe("clean sheets and towels", () => {
   })
 
   it("go to a guest who wants one, and a used one never does", () => {
-    const game = createGame(world, { seed: 1, players: ["ann"] })
+    const game = busyMorning(world, { seed: 1, players: ["ann"] })
     const guest = game.guests.find(({ room, wasHere }) => wasHere && room)!
     const start = basketAt({
       guests: [
@@ -834,7 +830,7 @@ describe("all that is in a basket", () => {
 })
 
 it("shows the way to a guest who wants a towel, also with trash in the basket", () => {
-  const game = createGame(world, { seed: 1, players: ["ann"] })
+  const game = busyMorning(world, { seed: 1, players: ["ann"] })
   const guest = game.guests.find(({ room, wasHere }) => wasHere && room)!
   const start = basketAt({
     guests: [{ ...guest, wants: { what: "towel", since: 0 }, lateWish: true }],

@@ -2,7 +2,6 @@ import { stepsIn } from "./clock"
 import { isForTwo } from "./company"
 import type { Config } from "./config"
 import { isFireLow } from "./fire"
-import { FIRST_GUEST, isFirstWaiting } from "./firstGuest"
 import type { Around } from "./guests"
 import { patienceOf } from "./personalities"
 import { withoutAnswer } from "./setOff"
@@ -72,8 +71,7 @@ const giveUp = (guest: Guest, step: number): Guest => {
  * The guest, who may have stood at the desk for another step while nobody talked
  * to them. Once they have had enough, they leave: soon if they want a room and
  * have no answer, and much later if they were promised one, were told that
- * somebody will be right with them, or complain. The first guest has
- * nowhere else to go, and stays however long it takes.
+ * somebody will be right with them, or complain.
  */
 export const losePatience = (
   guest: Guest,
@@ -87,7 +85,7 @@ export const losePatience = (
   if (isTalkedTo(players, id) || felt === 0) return guest
   if (plan === "complain" || answer === "given" || answer === "told") {
     // As for `waited`, not before somebody has talked to them.
-    if (guest.waited === null || id === FIRST_GUEST) return guest
+    if (guest.waited === null) return guest
     const kept = (guest.kept ?? 0) + felt
     return kept < stepsIn(config.keptWaitingMinutes, config)
       ? { ...guest, kept }
@@ -97,9 +95,7 @@ export const losePatience = (
   const unanswered = Math.min(guest.unanswered + felt, patience)
   const waiting =
     unanswered === guest.unanswered ? guest : { ...guest, unanswered }
-  return unanswered < patience || isFirstWaiting(guest)
-    ? waiting
-    : giveUp(waiting, step)
+  return unanswered < patience ? waiting : giveUp(waiting, step)
 }
 
 /** The keys, with those on the rack again whose guests have just given up. */

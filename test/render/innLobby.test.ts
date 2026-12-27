@@ -164,7 +164,7 @@ describe("what players judge a room by", () => {
       const bed = { done: false, work: 0, linen }
       const litter = {
         ...state.litter,
-        "pillow-1": { kind: "putAway" } as const,
+        "room-1-pillow": { kind: "putAway" } as const,
       }
       return { ...state, litter, fixtures: { ...state.fixtures, "bed-1": bed } }
     }
@@ -413,7 +413,7 @@ describe("what players judge a room by", () => {
     // On top of any rug, as all that lies there
     expect(box.min.y).toBeGreaterThan(0)
     // Unlike the used ones of a room
-    expect(meshOf(one).geometry).not.toBe(meshOf("towels-1").geometry)
+    expect(meshOf(one).geometry).not.toBe(meshOf("room-1-towels").geometry)
 
     // Out of sight in another room
     show(still(withTowels(both, { ann: room3, bob: room1 })), "ann")

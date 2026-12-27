@@ -9,10 +9,11 @@ import { litterIn } from "@/src/sim/litter"
 import { innWorld as world } from "@/src/sim/rooms"
 import { shared, withChanges } from "@/src/sim/shared"
 import { stepSitting } from "@/src/sim/sitting"
-import { createGame, type GameState, type Guest } from "@/src/sim/state"
+import { type GameState, type Guest } from "@/src/sim/state"
 import { callOut, keepPromises } from "@/src/sim/talking"
 import { stepThiefWaits } from "@/src/sim/thief"
 import { tick } from "@/src/sim/tick"
+import { busyMorning } from "./busyMorning"
 
 /*
  * There are over a hundred rules, and nearly none has anything to do in most steps. One that
@@ -34,7 +35,7 @@ const watching = () => {
 }
 
 it("copies nobody to whom nothing happens in a step", () => {
-  let state = createGame(world, { seed: 1, players: ["ann", "bob"] })
+  let state = busyMorning(world, { seed: 1, players: ["ann", "bob"] })
   let unchanged = 0
   for (let i = 0; i < 200; i += 1) {
     const { copied, watched } = watching()
@@ -52,7 +53,7 @@ it("copies nobody to whom nothing happens in a step", () => {
 
 /** A game a few steps on, in which nothing much is up yet. */
 const quiet = (): GameState => {
-  const game = createGame(world, { seed: 1, players: ["ann"] })
+  const game = busyMorning(world, { seed: 1, players: ["ann"] })
   return tick(world, game, {})
 }
 

@@ -12,7 +12,7 @@ import { isLoose } from "@/src/sim/mice"
 import { amountFor } from "@/src/sim/money"
 import { patienceOf } from "@/src/sim/personalities"
 import { innWorld } from "@/src/sim/rooms"
-import { createGame, type GameState, type Guest } from "@/src/sim/state"
+import { type GameState, type Guest } from "@/src/sim/state"
 import { happinessOf, isStayingOn, starsOf } from "@/src/sim/stays"
 import { keyToGive, toldTo } from "@/src/sim/talking"
 import { roomAt, type Place } from "@/src/sim/world"
@@ -24,6 +24,7 @@ import { fitting } from "./tired"
 import { dusted } from "../dusted"
 import { isReadyToGive } from "@/src/sim/freeRooms"
 import { counterOf } from "@/src/sim/standing"
+import { busyMorning } from "./busyMorning"
 
 const { checkOut, wakeToCheckOut } = CONFIG
 /** Without Sally, who would go through doors and make up rooms meanwhile. */
@@ -283,16 +284,6 @@ describe("a guest who checks out at the desk", () => {
     expect(stateOf(all.at(-1), world)).toBe(all.at(-1))
   })
 
-  it("hangs up the key of a room that is kept for somebody else", () => {
-    const { [ROOM]: room } = world.guestRooms
-    const kept = { ...room, reservedOn: 1 }
-    const guestRooms = { ...world.guestRooms, [ROOM]: kept }
-    const booked = { ...world, guestRooms }
-    const next = frozenTick(booked, talking, { ann: pick("thankThem") })
-    expect(next.keys[ROOM]).toBe("rack")
-    expect(next.payments).toHaveLength(1)
-  })
-
   it("hangs the key up themselves if the player has another", () => {
     const keys = {
       ...talking.keys,
@@ -374,7 +365,7 @@ describe("a guest who checks out at the desk", () => {
       fixtures: { ...next.fixtures, [bed.id]: { done: true, work: 0 } },
     }
     expect(isReadyToGive(world, talking, ROOM)).toBe(false)
-    const [walkIn] = createGame(world, { seed: 1, players: [] }).guests
+    const [walkIn] = busyMorning(world, { seed: 1, players: [] }).guests
     const guests = [...made.guests, walkIn]
     const isFull = {
       ...made,
@@ -518,7 +509,7 @@ describe("a guest who was given another room", () => {
     const { fixtures } = night
     const [bed] = world.rooms[FIRST].fixtures
     const guest: Guest = {
-      ...createGame(world, { seed: 1, players: ["ann"] }).guests[0],
+      ...busyMorning(world, { seed: 1, players: ["ann"] }).guests[0],
       ...{ plan: "complain", room: FIRST, wrong: "bed", waited: 0 },
       wet: false,
     }
@@ -668,7 +659,7 @@ describe("a whole Saturday morning", () => {
 describe("the first morning", () => {
   /** The whole inn as a game starts, but well kept, with everybody in the lobby or up in Room 5. */
   const newGame = (seed: number, players: readonly string[], place: Place) => {
-    const game = createGame(world, { seed, players })
+    const game = busyMorning(world, { seed, players })
     return withPlayers(
       { ...game, ...dusted(world) },
       Object.fromEntries(players.map((id) => [id, { place }])),

@@ -2,18 +2,19 @@ import { isBedtime } from "@/src/sim/bedtime"
 import { clockAt, playStepAt } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
-import { createGame, type GameState } from "@/src/sim/state"
+import { type GameState } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import { expect, type Locator } from "@playwright/test"
 import { test } from "./helpers/fastGame"
 import { getState, startAt } from "./helpers/newGame"
+import { busyMorning } from "../test/sim/busyMorning"
 
 const BY_BED = innWorld.rooms["manager-room"].markers["by-bed"]
 const hourOf = (state: GameState) => clockAt(playStepAt(state)).hour
 
 /** As late as one can go to bed on the first day, with somebody up. */
 const evening = () => {
-  let state = createGame(innWorld, { seed: 1, players: ["p1"] })
+  let state = busyMorning(innWorld, { seed: 1, players: ["p1"] })
   while (!isBedtime(state, CONFIG)) {
     state = tick(innWorld, state, {})
   }

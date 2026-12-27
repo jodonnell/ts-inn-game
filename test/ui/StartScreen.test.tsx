@@ -7,11 +7,12 @@ import type { Menu, MenuView } from "@/src/session/menu"
 import type { RoomView } from "../session/ofInn"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
-import { createGame } from "@/src/sim/state"
+
 import { StartScreen } from "@/src/ui/StartScreen"
 import { createWords } from "@/src/ui/words"
 import type { Locale } from "@/src/shared/ui/locale"
 import { Howler, resetHowler } from "../shared/ui/fakeHowler"
+import { busyMorning } from "../sim/busyMorning"
 
 vi.mock("howler", () => import("../shared/ui/fakeHowler"))
 
@@ -280,14 +281,14 @@ it.each([
 })
 
 describe("with a saved game", () => {
-  const started = createGame(innWorld, { seed: 1, players: ["p1"] })
+  const started = busyMorning(innWorld, { seed: 1, players: ["p1"] })
   // A quarter of an hour into play, whenever that began
   const state = { ...started, step: 390 + 188, playFrom: 390 }
   const save = { ok: true, state } as const
 
   it.each([
-    ["en", /^Continue *Friday, Spring 13 05:47$/],
-    ["es", /^Continuar partida *Viernes, 13 de primavera 05:47$/],
+    ["en", /^Continue *Friday, Spring 13 06:15$/],
+    ["es", /^Continuar partida *Viernes, 13 de primavera 06:15$/],
   ] as const)("goes on with it first of all, in %s", (locale, name) => {
     show({ kind: "main", save }, locale)
     expect(screen.getAllByRole("button")[0]).toBe(button(name))
@@ -342,7 +343,7 @@ describe("with a saved game", () => {
     expect(screen.getByRole("heading").textContent).toBe("Start a new game?")
     const { textContent } = document.querySelector(".start")!
     expect(textContent).toMatch(/new game takes the place of your saved one/)
-    expect(textContent).toContain("Friday, Spring 13 05:47")
+    expect(textContent).toContain("Friday, Spring 13 06:15")
     // What loses nothing comes first.
     expect(document.activeElement).toBe(button("Back"))
     fireEvent.click(button("Back"))
@@ -707,7 +708,7 @@ describe("bringing in a game", () => {
   })
 
   const gameAt = (minutes: number, players = ["p1"]) => ({
-    ...createGame(innWorld, { seed: 1, players }),
+    ...busyMorning(innWorld, { seed: 1, players }),
     step: Math.ceil(minutes * 12.5),
   })
   const brought = { state: gameAt(15) }
@@ -716,13 +717,13 @@ describe("bringing in a game", () => {
   it.each([
     [
       ...["en", "Bring in this game?", /^It takes the place of your saved one/],
-      ...["Saved here: Friday, Spring 13 06:47"],
-      ...["In the code: Friday, Spring 13 05:47"],
+      ...["Saved here: Friday, Spring 13 07:15"],
+      ...["In the code: Friday, Spring 13 06:15"],
     ],
     [
       ...["es", "¿Traer esta partida?", /^Ocupará el lugar de la guardada/],
-      ...["Guardada aquí: Viernes, 13 de primavera 06:47"],
-      ...["En el código: Viernes, 13 de primavera 05:47"],
+      ...["Guardada aquí: Viernes, 13 de primavera 07:15"],
+      ...["En el código: Viernes, 13 de primavera 06:15"],
     ],
   ] as const)(
     "asks before it takes the place of another, in %s",
@@ -738,8 +739,8 @@ describe("bringing in a game", () => {
   )
 
   it.each([
-    ["en", "In the file: Friday, Spring 13 05:47"],
-    ["es", "En el archivo: Viernes, 13 de primavera 05:47"],
+    ["en", "In the file: Friday, Spring 13 06:15"],
+    ["es", "En el archivo: Viernes, 13 de primavera 06:15"],
   ] as const)("says so if it is that of a file, in %s", (locale, there) => {
     show({ kind: "takeOver", save: saved, brought, isFile: true }, locale)
     const lines = [...document.querySelectorAll("p")]
@@ -780,21 +781,21 @@ describe("bringing in a game", () => {
     const save = { ok: false, problem: "newer" } as const
     show({ kind: "takeOver", save, brought })
     expect(screen.getByText(/^Your saved game is from a newer/)).toBeDefined()
-    expect(screen.getAllByText("05:47")).toHaveLength(1)
+    expect(screen.getAllByText("06:15")).toHaveLength(1)
   })
 })
 
 describe("with a saved game with a friend", () => {
   const players = ["p1", "p2"]
-  const started = createGame(innWorld, { seed: 1, players })
+  const started = busyMorning(innWorld, { seed: 1, players })
   const state = { ...started, step: 390 + 188, playFrom: 390 }
   const save = { ok: true, state } as const
 
   it.each([
-    ["en", /^Continue *Friday, Spring 13 05:47$/, "Host a new game"],
+    ["en", /^Continue *Friday, Spring 13 06:15$/, "Host a new game"],
     [
       "es",
-      /^Continuar partida *Viernes, 13 de primavera 05:47$/,
+      /^Continuar partida *Viernes, 13 de primavera 06:15$/,
       "Crear una partida nueva",
     ],
   ] as const)("goes on with it first of all, in %s", (locale, go, anew) => {
@@ -832,7 +833,7 @@ describe("with a saved game with a friend", () => {
         "Join your friend's game?",
       )
       expect(screen.getByText(text)).toBeDefined()
-      if (save.ok) expect(screen.getByText("05:47")).toBeDefined()
+      if (save.ok) expect(screen.getByText("06:15")).toBeDefined()
       expect(document.activeElement).toBe(button("Back"))
       fireEvent.click(button("Back"))
       expect(menu.goBack).toHaveBeenCalledOnce()
@@ -856,16 +857,16 @@ describe("with a saved game with a friend", () => {
       "en",
       /is further on\. .*takes its place.*go back and host it\.$/,
       [
-        "Yours: Friday, Spring 13 05:47",
-        "Your friend's: Friday, Spring 13 05:32",
+        "Yours: Friday, Spring 13 06:15",
+        "Your friend's: Friday, Spring 13 06:00",
       ],
     ],
     [
       "es",
       /más avanzada\. .*ocupará su lugar.*vuelve y créala tú\.$/,
       [
-        "La tuya: Viernes, 13 de primavera 05:47",
-        "La de la otra persona: Viernes, 13 de primavera 05:32",
+        "La tuya: Viernes, 13 de primavera 06:15",
+        "La de la otra persona: Viernes, 13 de primavera 06:00",
       ],
     ],
   ] as const)(

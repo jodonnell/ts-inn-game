@@ -2,6 +2,7 @@ import { dayOf, MINUTES_PER_DAY, stepsIn, timeOf } from "./clock"
 import { CONFIG, type Config } from "./config"
 import { createGame } from "./createGame"
 import { LATER_EVENTS } from "./laterEvents"
+import { withSleepers } from "./sleepers"
 import { firstDayOf } from "./pickEvents"
 import type { GameState, Guest } from "./state"
 import { tick } from "./tick"
@@ -44,9 +45,9 @@ const movedOn = (guest: Guest, days: number, now: number): Guest => {
 }
 
 /**
- * The morning of the first day, as if it were that of a later one: the same guests are
- * asleep in their rooms, but there is no walk-in, and nothing is left of what the first day
- * has for itself. It is earlier than that if it is to be, while they still sleep.
+ * The hour at which a game begins, on a later day: with guests who are asleep in their rooms,
+ * and nothing of what comes but once in a game. It is earlier than that if it is to be, while
+ * they still sleep.
  */
 const morningOf = (
   world: World,
@@ -55,17 +56,15 @@ const morningOf = (
   begins: number,
   config: Config,
 ): GameState => {
-  const game = createGame(world, { seed, players })
+  const game = withSleepers(world, createGame(world, { seed, players }), config)
   const step = stepsIn(
     Math.min(day * MINUTES_PER_DAY, begins - config.startMinute),
     config,
   )
   const now = timeOf({ ...game, step }, config)
-  const guests = game.guests
-    .filter(({ wasHere }) => wasHere)
-    .map((guest) => movedOn(guest, day, now))
+  const guests = game.guests.map((guest) => movedOn(guest, day, now))
   return {
-    ...{ ...game, guests, mud: [] },
+    ...{ ...game, guests },
     step,
     mice: Object.fromEntries(
       Object.keys(game.mice).map((room) => [room, "gone"]),

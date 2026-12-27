@@ -1,8 +1,9 @@
 import { CONFIG } from "@/src/sim/config"
-import { createGame, type GameState, type Guest } from "@/src/sim/state"
+import { type GameState, type Guest } from "@/src/sim/state"
 import type { Place, World } from "@/src/sim/world"
 import { at, DAY, HOUR, NOBODY_COMES, UP_ALL_NIGHT } from "./saturday"
 import { asleepSince, onlyResting, outOfBed } from "./tired"
+import { busyMorning } from "./busyMorning"
 
 /*
  * A night on which everybody is asleep, but for one who comes home from a party.
@@ -32,7 +33,7 @@ export const partyNight = (
   }: Readonly<{ seed?: number; players?: readonly string[] }> = {},
 ): GameState => {
   const now = DAY + 2 * HOUR
-  const game = createGame(world, { seed, players })
+  const game = busyMorning(world, { seed, players })
   const guests = game.guests
     .filter(({ wasHere }) => wasHere)
     .map((guest) => ({ ...guest, checksOut: 9, alarm: 9 * DAY, decided: 0 }))

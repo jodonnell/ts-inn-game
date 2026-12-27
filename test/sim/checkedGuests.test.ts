@@ -4,12 +4,7 @@ import { stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import type { LineId } from "@/src/sim/dialogue"
 import { innPlan, innWorld as realInn } from "@/src/sim/rooms"
-import {
-  createGame,
-  type GameState,
-  type Guest,
-  type MouseState,
-} from "@/src/sim/state"
+import { type GameState, type Guest, type MouseState } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import { middleOf } from "@/src/sim/world"
 import { wanting } from "./coffeeTime"
@@ -18,9 +13,10 @@ import { partyNight, singerOf } from "./party"
 import { fitting } from "./tired"
 import { buildWorld } from "@/src/sim/buildWorld"
 import { copy } from "./checkedGame"
+import { busyMorning } from "./busyMorning"
 
 describe("a guest up and about in their room", () => {
-  const start = createGame(realInn, { seed: 1, players: ["ann"] })
+  const start = busyMorning(realInn, { seed: 1, players: ["ann"] })
   const [room, { mouse, atDesk, interiorEntrance, hallwayEntrance }] =
     Object.entries(realInn.guestRooms).find(([, each]) => each.mouse)!
   const LOOSE = { place: interiorEntrance, random: 1, sits: 1 }
@@ -166,7 +162,7 @@ describe("a guest up and about in their room", () => {
 })
 
 describe("the day a guest has decided for, in a state from outside", () => {
-  const start = createGame(realInn, { seed: 1, players: ["ann"] })
+  const start = busyMorning(realInn, { seed: 1, players: ["ann"] })
   const isTaken = (change: Partial<Guest>) => {
     const guests = start.guests.map((each) => ({ ...each, ...change }))
     return stateOf(copy({ ...start, guests }), realInn) !== null
@@ -185,7 +181,7 @@ describe("the day a guest has decided for, in a state from outside", () => {
 })
 
 describe("a hangover, in a state from outside", () => {
-  const start = createGame(realInn, { seed: 1, players: ["ann"] })
+  const start = busyMorning(realInn, { seed: 1, players: ["ann"] })
   const { id } = start.guests.find(({ hungover }) => hungover)!
   const withThem = (change: Partial<Guest>, state = start): GameState => ({
     ...state,
@@ -306,7 +302,7 @@ describe("somebody drunk, in a state from outside", () => {
       false,
     )
     expect(isTaken(withOther(says("sings")))).toBe(false)
-    const waits = createGame(realInn, { seed: 1, players: ["ann"] })
+    const waits = busyMorning(realInn, { seed: 1, players: ["ann"] })
     const guests = waits.guests.map((guest) =>
       guest.wasHere ? guest : { ...guest, heardSinging: true },
     )

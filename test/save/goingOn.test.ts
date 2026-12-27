@@ -43,10 +43,12 @@ const APART: typeof MOMENTS = {
   "with one thing picked up": ({ litter }) =>
     Object.values(litter).some(({ kind }) => kind === "carried"),
   "with the pillow in somebody's hands": ({ litter }) =>
-    litter["pillow-1"].kind === "carried",
+    litter["room-1-pillow"].kind === "carried",
   "with the pillow put down outside its room": (state) =>
-    state.litter["pillow-1"].kind === "floor" &&
-    !litterIn(innWorld, state, "room-1").some(({ id }) => id === "pillow-1"),
+    state.litter["room-1-pillow"].kind === "floor" &&
+    !litterIn(innWorld, state, "room-1").some(
+      ({ id }) => id === "room-1-pillow",
+    ),
   "as a friend is away, with a key in their hand": (state) =>
     hasKey(state) && state.players[1].away === true,
 }

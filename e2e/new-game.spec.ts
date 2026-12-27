@@ -1,8 +1,7 @@
 import { CONFIG } from "@/src/sim/config"
-import { FIRST_GUEST } from "@/src/sim/firstGuest"
 import type { LineId } from "@/src/sim/dialogue"
 import { innWorld } from "@/src/sim/rooms"
-import { createGame } from "@/src/sim/state"
+
 import type { Place } from "@/src/sim/world"
 import { createWords, type AboutGuest } from "@/src/ui/words"
 import { expect, type Locator, type Page } from "@playwright/test"
@@ -29,6 +28,7 @@ import {
   walkTo,
   walkUpTo,
 } from "./helpers/newGame"
+import { busyMorning, WALK_IN } from "../test/sim/busyMorning"
 
 /** The answer that there is a room. */
 const YES = createWords("en").choice("weHaveRoom", null)
@@ -153,34 +153,20 @@ test("shows no words for what E does, only a light, and tells screen readers @dr
 
   // Nor is there any on the answers of a conversation, and nothing ends it.
   await page.keyboard.press("e")
-  // There is one thing to say to the first guest.
-  const answer = "Yes, I just need to go clean the room real quick."
-  await expect(marked(page)).toHaveAccessibleName(answer, {
+  await expect(marked(page)).toHaveAccessibleName(YES, {
     timeout: ASKED_MS,
   })
   await expect(saysOnlyE).toHaveCount(0)
-  await answersWithE(page, answer)
+  await answersWithE(page, YES)
   await expect(page.getByRole("button")).toHaveCount(0)
   await expect(saysOnlyE).toHaveCount(0)
 })
 
-/** Any guest who asks for a room: the first one never leaves, or has a choice. */
-const GUS = "gus"
-
-/** Behind the front desk, greets a guest across it, who isn't the first. */
+/** Behind the front desk, greets the guest across it. */
 const greetGuest = async (page: Page) => {
-  await startWithGuest(page, frontOf("manager-room", "lobby"))
+  await startAt(page, frontOf("manager-room", "lobby"))
   await goToLobby(page)
   await askGuest(page)
-}
-
-const startWithGuest = (page: Page, place: Place) => {
-  const { guests } = createGame(innWorld, { seed: 1, players: ["p1"] })
-  return startAt(page, place, {
-    guests: guests.map((guest) =>
-      guest.id === FIRST_GUEST ? { ...guest, id: GUS } : guest,
-    ),
-  })
 }
 
 /** Talks to the guest beside the player, until there are answers to pick. */
@@ -317,7 +303,7 @@ test("greets the guest and gives them a key, by keyboard @draws", async ({
   await page.keyboard.press("e")
   await says(page, "assigned")
   const { keys } = await getState(page)
-  expect(keys["room-5"]).toEqual({ kind: "guest", id: GUS })
+  expect(keys["room-5"]).toEqual({ kind: "guest", id: WALK_IN })
   await hearOut(page)
 })
 
@@ -344,7 +330,7 @@ test("turns the guest away with the mouse, leaving nothing in focus", async ({
   const middle = { x: x + width / 2, y: y + height / 2 }
   // Asked again from the same spot, they come up in the same place.
   const { place } = (await getState(page)).players[0]
-  await startWithGuest(page, place)
+  await startAt(page, place)
   // A mouse that happens to lie where the choices come up picks none.
   await page.mouse.move(middle.x, middle.y)
   await askGuest(page)
@@ -504,7 +490,7 @@ test("carries a bag out of the front door, and throws it in the big bin in the s
 }) => {
   await page.setViewportSize({ width: 640, height: 360 })
   // The guest has been told to wait, and so doesn't stop them on the way.
-  const { guests } = createGame(innWorld, { seed: 1, players: ["p1"] })
+  const { guests } = busyMorning(innWorld, { seed: 1, players: ["p1"] })
   await startAt(page, frontOf("room-5", "hallway"), {
     guests: guests.map((guest) =>
       guest.plan === "wait" ? { ...guest, waited: 0, answer: "told" } : guest,

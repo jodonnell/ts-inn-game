@@ -3,10 +3,11 @@ import { readSave, writeSave } from "@/src/save/format"
 import { stateOf } from "@/src/sim/check"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld as world } from "@/src/sim/rooms"
-import { createGame, type GameState, type Guest } from "@/src/sim/state"
+import { type GameState, type Guest } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import { emptyInn } from "./sallysDay"
 import { DAY, HOUR, minutesOf } from "./saturday"
+import { busyMorning } from "./busyMorning"
 
 /*
  * New things for players come neither all at once nor hours apart: see pace.ts.
@@ -19,7 +20,7 @@ const FAR = NOON + 5 * HOUR
 
 /** Somebody who reads in their room, and could call. */
 const reader: Guest = {
-  ...createGame(world, { seed: 1, players: ["ann"] }).guests.find(
+  ...busyMorning(world, { seed: 1, players: ["ann"] }).guests.find(
     ({ wasHere, room }) => wasHere && room === "room-3",
   )!,
   ...{ plan: "stay", doing: "reading", busyUntil: FAR, checksOut: 3 },
@@ -127,7 +128,7 @@ describe("with nothing new for long", () => {
 
   it("has it come although somebody waits at the desk, who else goes first", () => {
     const waits: Guest = {
-      ...createGame(world, { seed: 1, players: ["ann"] }).guests.find(
+      ...busyMorning(world, { seed: 1, players: ["ann"] }).guests.find(
         ({ plan }) => plan === "wait",
       )!,
       place: world.desk,

@@ -7,12 +7,13 @@ import { makePeopleShapes } from "@/src/render/people"
 import { stepArrivals } from "@/src/sim/arrivals"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
-import { createGame, type GameState } from "@/src/sim/state"
+import { type GameState } from "@/src/sim/state"
 import { at } from "../sim/saturday"
 import { still } from "./still"
+import { busyMorning } from "../sim/busyMorning"
 
 const { comes, looks } = CONFIG.arrivals
-const start = createGame(innWorld, { seed: 1, players: ["ann"] })
+const start = busyMorning(innWorld, { seed: 1, players: ["ann"] })
 /** The game with four more, who are all at the end of the street. */
 const due = Array.from({ length: 4 }, () => comes.from)
 const later = { ...at(start, comes.from), arrivals: { day: 0, came: 0, due } }

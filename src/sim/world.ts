@@ -335,8 +335,6 @@ export type RoomPlan = Readonly<{
   descent?: Descent
   fixtures: readonly FixturePlan[]
   litter?: readonly Litter[]
-  /** How many more of it lie on the floor as a game starts, drawn by its seed. */
-  strewn?: number
   bin?: Bin
   /**
    * The big bin that bags of rubbish are thrown in, for good. It is listed among
@@ -510,7 +508,6 @@ export type RoomMap = Rect &
     descent?: Descent
     fixtures: readonly Fixture[]
     litter: readonly Litter[]
-    strewn?: number
     bin?: Bin
     dumpster?: Rect
     can?: Rect

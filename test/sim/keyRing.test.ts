@@ -6,13 +6,14 @@ import { NO_INPUT, type Inputs } from "@/src/shared/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
 import { keysCarriedBy } from "@/src/sim/keys"
 import { innWorld as world } from "@/src/sim/rooms"
-import { createGame, type GameState, type Guest } from "@/src/sim/state"
+import { type GameState, type Guest } from "@/src/sim/state"
 import { keyToGive } from "@/src/sim/talking"
 import type { Place } from "@/src/sim/world"
 import { frozenTick } from "./frozen"
 import { emptyInn } from "./sallysDay"
 import { HOUR } from "./saturday"
 import { PRESS } from "./states"
+import { busyMorning } from "./busyMorning"
 
 /*
  * The big key ring, on which one player carries as many keys as they like: see keys.ts.
@@ -86,7 +87,7 @@ describe("a player with the key ring", () => {
 })
 
 describe("a guest and a player with several keys", () => {
-  const [newcomer] = createGame(world, { seed: 1, players: [] }).guests.filter(
+  const [newcomer] = busyMorning(world, { seed: 1, players: [] }).guests.filter(
     ({ wasHere }) => !wasHere,
   )
   const waits: Guest = { ...newcomer, plan: "wait", place: world.desk }
