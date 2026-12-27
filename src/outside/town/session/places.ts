@@ -1,44 +1,34 @@
-import { FOUND } from "@/src/outside/town/sim/gives"
+import {
+  isApart,
+  shapeOf,
+  type Place,
+  type Shape,
+  type Way,
+} from "@/src/outside/town/sim/packing"
 import type { LootId } from "@/src/outside/town/sim/place"
 
 /*
  * Where things lie while one looks into something: each takes cells of a grid, on the side of
- * what was found and in one's backpack. The rules know only how many places a thing takes up.
- * This is for what is seen, and for the arrows that go from one thing to the next.
+ * what was found and in one's backpack. How they lie in the backpack is a matter of the rules,
+ * see packing.ts. On the other side it is only for what is seen.
  */
 
 export type Side = "there" | "pack"
 export type Mark = Readonly<{ side: Side; i: number }>
-export type Way = "up" | "down" | "left" | "right"
 
-type Shape = Readonly<{ width: number; height: number }>
-export type Place = Readonly<{ x: number; y: number }> & Shape
 /** All of both sides, each at the number it has there. */
 export type Places = Readonly<Record<Side, readonly Place[]>>
 
 /** How many cells are beside each other on the side of what was found. */
 export const COLUMNS = 5
 
-/**
- * The cells of a backpack, just as many as it has places. In two rows all fits that it can hold,
- * which it doesn't in three: large things take two.
- */
-export const gridOf = (most: number) => ({ columns: most / 2, rows: 2 })
-
 const ONE: Shape = { width: 1, height: 1 }
 
-export const shapeOf = (what: LootId): Shape => {
-  const { size } = FOUND[what]
-  return size === 4
-    ? { width: 2, height: 2 }
-    : { width: Math.max(1, size), height: 1 }
+/** How large something is shown, also what takes no place. */
+export const shownAs = (what: LootId): Shape => {
+  const { width, height } = shapeOf(what)
+  return width * height === 0 ? ONE : { width, height }
 }
-
-const isApart = (one: Place, other: Place) =>
-  one.x + one.width <= other.x ||
-  other.x + other.width <= one.x ||
-  one.y + one.height <= other.y ||
-  other.y + other.height <= one.y
 
 const isFree = (place: Place, taken: readonly Place[]) =>
   taken.every((each) => isApart(place, each))
@@ -66,7 +56,7 @@ export const laidOut = (
   const all: Place[] = []
   there.forEach((what, i) => {
     const was = before[i]
-    const shape = what === null || what === "covered" ? ONE : shapeOf(what)
+    const shape = what === null || what === "covered" ? ONE : shownAs(what)
     const isSame =
       was &&
       (what === null ||
@@ -74,22 +64,6 @@ export const laidOut = (
     all.push(isSame && isFree(was, all) ? was : firstFree(shape, all, COLUMNS))
   })
   return all
-}
-
-/** What is in a backpack: the largest first, as then all fits that it can hold. */
-export const packed = (
-  pack: readonly LootId[],
-  most: number,
-): readonly Place[] => {
-  const places: Place[] = []
-  pack
-    .map((what, i) => ({ i, what }))
-    .toSorted((one, other) => FOUND[other.what].size - FOUND[one.what].size)
-    .forEach(({ i, what }) => {
-      const taken = Object.values(places)
-      places[i] = firstFree(shapeOf(what), taken, gridOf(most).columns)
-    })
-  return places
 }
 
 /** How far one stretch begins after the other ends. It is less than 0 where they overlap. */

@@ -4,6 +4,8 @@ import { ARENAS } from "@/src/outside/combat/sim/yard/arena"
 import { createGamepad } from "@/src/shared/session/gamepad"
 import { createKeyboard } from "@/src/shared/session/keyboard"
 import { createStreetControls } from "@/src/outside/town/session/streetControls"
+import { packOf } from "@/src/outside/town/sim/packing"
+import { OWN_PACK } from "@/src/outside/town/sim/searching"
 import type { Night } from "@/src/outside/town/sim/state"
 import { createToyControls } from "../../combat/session/toyControls"
 import { quietYard } from "../../combat/sim/yard/play"
@@ -15,7 +17,8 @@ const padWith = (down: readonly number[], axes = [0, 0, 0, 0]): Pad => ({
     pressed: down.includes(i),
   })),
 })
-const [A, B, Y, UP, LEFT, RIGHT] = [0, 1, 3, 12, 14, 15]
+const [A, B, X, Y, LB, VIEW] = [0, 1, 2, 3, 4, 8]
+const [UP, LEFT, RIGHT] = [12, 14, 15]
 
 const yard = quietYard(["ann"])
 const open: Pick<
@@ -24,7 +27,7 @@ const open: Pick<
 > = {
   lies: { crate: ["wood", null, "medicine", "money"] },
   uncovered: { crate: { shown: 3, took: 0 } },
-  packs: { ann: ["tins", "flour"] },
+  packs: { ann: packOf(["tins", "flour"]) },
   searches: { ann: { spot: "crate", since: 0 } },
   places: 8,
 }
@@ -33,12 +36,13 @@ let night: typeof open
 let pads: Pad[]
 let controls: ReturnType<typeof createToyControls>
 let fight: ReturnType<typeof createStreetControls>
-const key = (code: string, repeat = false) => {
+const key = (code: string, repeat = false, shiftKey = false) => {
   for (const type of repeat ? ["keydown"] : ["keydown", "keyup"])
     window.dispatchEvent(
       new KeyboardEvent(type, {
         code,
         repeat,
+        shiftKey,
         bubbles: true,
         cancelable: true,
       }),
@@ -98,7 +102,7 @@ describe("while one looks into something", () => {
   })
 
   it("gives back out of the backpack, on the other side", () => {
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < 2; i++) {
       key("ArrowRight")
       take()
     }
@@ -122,6 +126,35 @@ describe("while one looks into something", () => {
     press(UP)
     expect(press(LEFT)).toMatchObject({ moveX: 0, moveY: 0 })
     expect(press(B).choice).toBe("leave")
+  })
+
+  it("turns and shoves what is marked in the backpack, by keys and by buttons", () => {
+    key("KeyR")
+    expect(take().choice).toBeNull()
+    fight.pocket.pointAt({ side: "pack", i: 1 })
+    key("KeyR")
+    expect(take()).toMatchObject({ choice: "turn 1" })
+    key("ArrowLeft", false, true)
+    expect(take().choice).toBe("shove 1 left")
+    const turn = press(X)
+    expect(turn.choice).toBe("turn 1")
+    expect(turn.fight).not.toHaveProperty("reloads")
+    pads = [padWith([LB])]
+    expect(take().fight).not.toHaveProperty("binds")
+    pads = [padWith([LB, UP])]
+    expect(take().choice).toBe("shove 1 up")
+    expect(fight.pocket.mark()).toEqual({ side: "pack", i: 1 })
+  })
+
+  it("has R turn what is held by the mouse instead, for as long as it is", () => {
+    let turns = 0
+    fight.pocket.pointAt({ side: "pack", i: 0 })
+    const letGo = fight.pocket.hold(() => turns++)
+    key("KeyR")
+    expect([take().choice, turns]).toEqual([null, 1])
+    letGo()
+    key("KeyR")
+    expect([take().choice, turns]).toEqual(["turn 0", 1])
   })
 
   it("is left by Escape, and by walking", () => {
@@ -166,6 +199,27 @@ describe("while one looks into something", () => {
     take()
     expect(fight.pocket.mark()).toEqual({ side: "pack", i: 0 })
   })
+})
+
+it("opens one's own backpack by a key and a button, and closes it by them", () => {
+  const closed = { ...open, searches: {} }
+  night = closed
+  for (const go of [
+    () => {
+      key("KeyB")
+      return take()
+    },
+    () => press(VIEW),
+  ]) {
+    expect(go().choice).toBe(OWN_PACK)
+    expect(take().choice).toBeNull()
+    night = { ...open, searches: { ann: { spot: OWN_PACK, since: 0 } } }
+    take()
+    expect(fight.pocket.mark()?.side).toBe("pack")
+    expect(go().choice).toBe("leave")
+    night = closed
+    take()
+  }
 })
 
 it("leaves all keys as they are while nothing is open", () => {

@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { whatIn } from "@/src/outside/town/sim/packing"
 import { expect, it } from "vitest"
 import { NO_INPUT } from "@/src/shared/sim/input"
 import type { WholeState } from "@/src/game/sim/state"
@@ -79,7 +80,9 @@ it("opens a shelf at once for who has joined, and both agree on what they take",
   expect(nightOf(two.state()).packs.p2).toHaveLength(LIES.length)
   await pass(1000)
   for (const window of [one, two])
-    expect(nightOf(window.state()).packs.p2.toSorted()).toEqual(LIES.toSorted())
+    expect(whatIn(nightOf(window.state()).packs.p2).toSorted()).toEqual(
+      LIES.toSorted(),
+    )
 })
 
 it("gives a thing that both reach for to one of them, and never to both", async () => {
@@ -92,6 +95,6 @@ it("gives a thing that both reach for to one of them, and never to both", async 
   const packs = [one, two].map((window) => nightOf(window.state()).packs)
   expect(packs[1]).toEqual(packs[0])
   expect(packs[0].p2.length + packs[0].p1.length).toBeGreaterThan(0)
-  const all = Object.values(packs[0]).flat()
+  const all = whatIn(Object.values(packs[0]).flat())
   expect(all.filter((each) => each === LIES[0])).toHaveLength(1)
 })

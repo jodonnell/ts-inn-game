@@ -1,3 +1,4 @@
+import { packOf } from "./packing"
 import {
   fightingOf,
   type FightingInputs,
@@ -81,7 +82,7 @@ export const beginStreet = (
       leaves: 0,
     },
     packs: Object.fromEntries(
-      players.map(({ id, kept }) => [id, kept?.arms ?? []]),
+      players.map(({ id, kept }) => [id, packOf(kept?.arms ?? [], places)]),
     ),
     searches: {},
     ...(!isBakerHome && {

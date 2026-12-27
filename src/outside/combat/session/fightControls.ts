@@ -42,7 +42,7 @@ export type Window = Readonly<{
   /** Looks at the gamepads again. */
   update: () => void
   /**
-   * What is chosen in it in the next step, or null while it isn't open. `isWay` says that
+   * What is chosen in it in the next step, or opens it, or null while it isn't open. `isWay` says that
    * the directions of a gamepad's cross are held, which walk elsewhere.
    */
   take: () => Readonly<{ choice: string | null; isWay: boolean }> | null
@@ -152,8 +152,8 @@ export const createFightControls = (
       const helps = seen !== null && canHelp(seen.yard, seen.id, YARD)
       const taken = opened?.take()
       if (taken) {
-        // A is for what the mark is on, Y for all of it, and B leaves it.
-        for (const each of ["act", "reload", "swap"] as const)
+        // A is for what the mark is on, X turns it, LB shoves it, Y is for all, and B leaves.
+        for (const each of ["act", "reload", "swap", "bind"] as const)
           pressed.delete(each)
         if (taken.choice === "leave") pressed.delete("roll")
       }

@@ -58,6 +58,10 @@
   justify-items: center;
   gap: 0.6rem;
 }
+/* The backpack alone */
+.town-side:first-child:has(+ .town-about) {
+  grid-column: 1 / -1;
+}
 .town-side + .town-side {
   position: relative;
 }
@@ -154,11 +158,35 @@
     0 0 0 2px #f2c14e,
     0 0 12px #f2c14ea0;
 }
-.town-thing[data-is-dragged="true"] {
-  z-index: 1;
-  cursor: grabbing;
-  opacity: 0.9;
+/* The picture lies on its side, and the price stays upright. */
+.town-thing[data-is-turned="true"] img {
+  inset: 50% auto auto 50%;
+  width: calc(var(--cell) * 1.8);
+  height: calc(var(--cell) * 0.86);
+  transform: translate(-50%, -50%) rotate(-90deg);
+}
+.town-thing[data-is-held="true"] {
+  opacity: 0.3;
+}
+.town-held {
+  position: absolute;
+  z-index: 2;
+  margin: 0;
+  opacity: 0.92;
   pointer-events: none;
+}
+/* The cells that what the mouse has would take */
+.town-target {
+  z-index: 1;
+  margin: 1px;
+  border-radius: 0.4rem;
+  background: #8fe08a4d;
+  box-shadow: inset 0 0 0 2px #8fe08a;
+  pointer-events: none;
+}
+.town-target[data-fits="false"] {
+  background: #e0483c59;
+  box-shadow: inset 0 0 0 2px #ff7a6b;
 }
 
 .town-covered {

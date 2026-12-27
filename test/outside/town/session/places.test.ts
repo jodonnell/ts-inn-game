@@ -1,14 +1,7 @@
 import { describe, expect, it } from "vitest"
-import {
-  gridOf,
-  laidOut,
-  nextTo,
-  packed,
-  shapeOf,
-  type Place,
-} from "@/src/outside/town/session/places"
-import { FOUND, LOOT, placesIn, takenUp } from "@/src/outside/town/sim/gives"
-import type { LootId } from "@/src/outside/town/sim/place"
+import { laidOut, nextTo, shownAs } from "@/src/outside/town/session/places"
+import { FOUND, LOOT } from "@/src/outside/town/sim/gives"
+import { packOf, placeOf, type Place } from "@/src/outside/town/sim/packing"
 
 const cellsOf = ({ x, y, width, height }: Place) =>
   Array.from({ length: width * height }, (_, i) =>
@@ -22,29 +15,9 @@ const expectApart = (places: readonly Place[]) => {
 describe("where things lie", () => {
   it("gives each as many cells as it takes places, and at least one", () => {
     for (const what of LOOT) {
-      const { width, height } = shapeOf(what)
+      const { width, height } = shownAs(what)
       expect(width * height).toBe(Math.max(1, FOUND[what].size))
     }
-  })
-
-  it("has all that a backpack can hold fit into its cells", () => {
-    const packs: LootId[][] = [
-      ["tins", "wood", "painting", "money"],
-      ["wood", "tins", "metal", "money", "flour"],
-      ["money", "fuel", "tins", "trophy", "coffee", "bottle"],
-      ["painting", "fuel", "trophy"],
-    ]
-    for (const most of [placesIn([]), placesIn(["backpack"])])
-      for (const pack of packs.filter((each) => takenUp(each) <= most)) {
-        const places = packed(pack, most)
-        const { columns, rows } = gridOf(most)
-        expect(columns * rows).toBe(most)
-        expectApart(places)
-        for (const { x, y, width, height } of places) {
-          expect(x + width).toBeLessThanOrEqual(columns)
-          expect(y + height).toBeLessThanOrEqual(rows)
-        }
-      }
   })
 
   it("moves nothing that is seen when the next is uncovered, or one is taken", () => {
@@ -62,7 +35,7 @@ describe("where things lie", () => {
 describe("what is next to something", () => {
   const places = {
     there: laidOut(["wood", "medicine", null, "tins", "tins", "money"]),
-    pack: packed(["flour", "coffee"], placesIn([])),
+    pack: packOf(["flour", "coffee"]).map(placeOf),
   }
   const all = { there: [0, 1, 3, 4, 5], pack: [0, 1] }
   const from = (side: "there" | "pack", i: number) => ({ side, i })

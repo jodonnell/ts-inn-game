@@ -1,22 +1,22 @@
 import type { Night } from "@/src/outside/town/sim/state"
 import type { PadOptions } from "@/src/outside/combat/session/fightDevices"
-import {
-  laidOut,
-  nextTo,
-  packed,
-  type Mark,
-  type Places,
-  type Side,
-  type Way,
-} from "./places"
+import { laidOut, nextTo, type Mark, type Places, type Side } from "./places"
+import { placeOf, type Way } from "@/src/outside/town/sim/packing"
+import { OWN_PACK } from "@/src/outside/town/sim/searching"
 
 /*
  * What one does with what lies in a cupboard while its window is open: a mark goes over all
- * that can be seen in it and in one's backpack, and moves what it is on to the other side.
+ * that can be seen in it and in one's backpack, and moves what it is on to the other side, or
+ * turns it and shoves it about in the backpack. That can be opened alone as well.
  * Meanwhile these keys and buttons are for that, and for nothing else.
  */
 
-type Deed = Way | "move" | "all" | "leave" | number
+type Deed = Way | `shove ${Way}` | "move" | "turn" | "all" | "leave" | number
+
+/** What opens one's own backpack, and closes any window. */
+const OPENS = { key: "KeyB", button: 8 }
+/** While it is held, the directions of the cross shove. */
+const SHOVES = 4
 
 const KEYS: ReadonlyMap<string, Deed> = new Map<string, Deed>([
   ["ArrowUp", "up"],
@@ -26,7 +26,9 @@ const KEYS: ReadonlyMap<string, Deed> = new Map<string, Deed>([
   ["KeyE", "move"],
   ["Enter", "move"],
   ["NumpadEnter", "move"],
+  ["KeyR", "turn"],
   ["KeyF", "all"],
+  [OPENS.key, "leave"],
   ["KeyQ", "leave"],
   ["Escape", "leave"],
   ...Array.from({ length: 9 }, (_, i) => [`Digit${i + 1}`, i] as const),
@@ -42,12 +44,16 @@ const BUTTONS: readonly (readonly [number, Deed])[] = [
   // A, X, Y and B
   ...([
     [0, "move"],
-    [2, "move"],
+    [2, "turn"],
     [3, "all"],
     [1, "leave"],
+    [OPENS.button, "leave"],
   ] as const),
 ]
 const WAYS = [12, 13, 14, 15]
+
+const isWay = (deed: Deed): deed is Way =>
+  deed === "up" || deed === "down" || deed === "left" || deed === "right"
 
 export type Pocket = Readonly<{
   /** What it is on, or null if there is nothing to be moved, or no window. */
@@ -60,6 +66,8 @@ export type Pocket = Readonly<{
   pointAt: (mark: Mark) => void
   /** What a click does: see searching.ts in sim/town. */
   choose: (choice: string) => void
+  /** Has what turns call this for as long as the mouse holds something. Returns what ends it. */
+  hold: (onTurn: () => void) => () => void
 }>
 
 /** What can be marked on each side: what is uncovered, and all in one's backpack. */
@@ -83,7 +91,7 @@ const placesIn = (night: Night, id: string, before: Places | null): Places => {
   )
   return {
     there: laidOut(there, before?.there),
-    pack: packed(night.packs[id] ?? [], night.places),
+    pack: (night.packs[id] ?? []).map(placeOf),
   }
 }
 
@@ -99,6 +107,9 @@ export const createPocket = (
   let mark: Mark | null = null
   let laid: Readonly<{ spot: string; places: Places }> | null = null
   let held: ReadonlySet<number> = new Set()
+  /** Their own backpack is to be opened in the next step. */
+  let opens = false
+  let turnsHeld: (() => void) | null = null
   const watchers = new Set<() => void>()
 
   const seen = () => {
@@ -130,20 +141,30 @@ export const createPocket = (
     const open = seen()
     if (!open) return put(null)
     const all = marksIn(open.night, open.id)
-    const side = mark && all[mark.side].length > 0 ? mark.side : "there"
+    const isOwn = open.night.searches[open.id].spot === OWN_PACK
+    const first = isOwn ? "pack" : "there"
+    const side = mark && all[mark.side].length > 0 ? mark.side : first
     const marks = all[side]
     const at = mark?.side === side ? mark.i : 0
     const next = marks.find((i) => i >= at) ?? marks.at(-1)
     put(next === undefined ? null : { side, i: next })
   }
+  const begin = (deed: Deed, isShoved: boolean) => {
+    if (deed === "turn" && turnsHeld) turnsHeld()
+    else deeds.push(isShoved && isWay(deed) ? `shove ${deed}` : deed)
+  }
   const onKeyDown = (event: KeyboardEvent) => {
     const deed = KEYS.get(event.code)
-    if (deed === undefined || !seen()) return
+    if (deed === undefined) return
     if (event.ctrlKey || event.metaKey || event.altKey) return
+    if (!seen()) {
+      if (event.code === OPENS.key && !event.repeat) opens = true
+      return
+    }
     event.preventDefault()
     // Neither for the fight nor for the inn.
     event.stopImmediatePropagation()
-    if (!event.repeat) deeds.push(deed)
+    if (!event.repeat) begin(deed, event.shiftKey)
   }
   window.addEventListener("keydown", onKeyDown, { capture: true })
 
@@ -156,6 +177,11 @@ export const createPocket = (
     if (deed === "move") {
       if (!mark) return null
       return `${mark.side === "there" ? "take" : "drop"} ${mark.i}`
+    }
+    if (!isWay(deed)) {
+      if (mark?.side !== "pack") return null
+      const [does, way] = deed.split(" ")
+      return [does, mark.i, ...(way ? [way] : [])].join(" ")
     }
     if (mark) put(nextTo(places()!, all, mark, deed) ?? mark)
     // Nothing is left of what was found.
@@ -172,6 +198,12 @@ export const createPocket = (
     },
     pointAt: put,
     choose: (choice) => void (clicked = choice),
+    hold(onTurn) {
+      turnsHeld = onTurn
+      return () => {
+        if (turnsHeld === onTurn) turnsHeld = null
+      }
+    },
   }
   return {
     ...pocket,
@@ -181,12 +213,17 @@ export const createPocket = (
       if (hasFocus())
         for (const pad of gamepads())
           pad?.buttons.forEach(({ pressed }, i) => pressed && down.add(i))
-      for (const [button, deed] of BUTTONS)
-        if (down.has(button) && !held.has(button)) deeds.push(deed)
+      for (const [button, deed] of BUTTONS) {
+        if (!down.has(button) || held.has(button)) continue
+        begin(deed, down.has(SHOVES))
+        // Whether it opens or closes is known only in the next step.
+        if (button === OPENS.button) opens = true
+      }
       held = down
     },
     /**
-     * What is done in the next step, one thing at a time, or null while there is no window.
+     * What is done in the next step, one thing at a time, or null while there is no window and
+     * none is to be opened.
      * `isWay` says that the directions of a gamepad's cross are held, which walk elsewhere.
      */
     take(): Readonly<{ choice: string | null; isWay: boolean }> | null {
@@ -194,8 +231,11 @@ export const createPocket = (
         deeds = []
         clicked = null
         put(null)
-        return null
+        const isAsked = opens && look()?.night !== undefined
+        opens = false
+        return isAsked ? { choice: OWN_PACK, isWay: false } : null
       }
+      opens = false
       settle()
       let choice = clicked
       clicked = null

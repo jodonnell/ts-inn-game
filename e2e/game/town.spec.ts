@@ -1,3 +1,4 @@
+import { packOf } from "@/src/outside/town/sim/packing"
 import { expect, type Page } from "@playwright/test"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
@@ -66,7 +67,11 @@ test("one searches a cupboard, and takes what is in it by the keys", async ({
   await expect(search.getByRole("button", { name: /Medicine/ })).toBeVisible()
   await page.keyboard.press("f")
   await expect
-    .poll(async () => (await stateOf(page)).town!.night!.packs.p1.toSorted())
+    .poll(async () =>
+      (await stateOf(page))
+        .town!.night!.packs.p1.map(({ what }) => what)
+        .toSorted(),
+    )
     .toEqual(["medicine", "tins"])
   await page.keyboard.press("q")
   await expect(search).toBeHidden()
@@ -79,7 +84,11 @@ test("one comes home with the baker, and sees what was brought", async ({
   // They have been away from the door before.
   const state = outAt(start, { isAway: true })
   const baker = { ...state.town!.night!.baker!, ...start, does: "follows" }
-  const night = { ...state.town!.night!, baker, packs: { p1: ["silver"] } }
+  const night = {
+    ...state.town!.night!,
+    baker,
+    packs: { p1: packOf(["silver"]) },
+  }
   await open(page, {
     ...state,
     town: { ...state.town!, night: night as Night },

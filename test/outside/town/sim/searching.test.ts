@@ -3,7 +3,8 @@ import { NO_INPUT, type Inputs } from "@/src/shared/sim/input"
 import { FOUND, LOOT, takenUp } from "@/src/outside/town/sim/gives"
 import { NIGHT } from "@/src/outside/town/sim/numbers"
 import { TILE, type LootId } from "@/src/outside/town/sim/place"
-import { spotBeside } from "@/src/outside/town/sim/searching"
+import { packOf, whatIn, type Pack } from "@/src/outside/town/sim/packing"
+import { OWN_PACK, spotBeside } from "@/src/outside/town/sim/searching"
 import { TOWN } from "@/src/outside/town/sim/theMap"
 import { doing } from "../../combat/sim/yard/play"
 import {
@@ -60,7 +61,7 @@ describe("what one searches", () => {
     const one = uncovered(open, ["wood"])
     expect(after(one, 1, saying("take 1")).night.packs.ann).toEqual([])
     const { night } = after(one, 1, saying("take 0"))
-    expect(night.packs.ann).toEqual(["wood"])
+    expect(whatIn(night.packs.ann)).toEqual(["wood"])
     // The others stay where they were.
     expect(night.lies.first).toEqual([null, "medicine", "money"])
   })
@@ -68,7 +69,7 @@ describe("what one searches", () => {
   it("gives all that is uncovered at once", () => {
     const two = uncovered(open, ["wood", "medicine"])
     const { night } = after(two, 1, saying("all"))
-    expect(night.packs.ann.toSorted()).toEqual(["medicine", "wood"])
+    expect(whatIn(night.packs.ann).toSorted()).toEqual(["medicine", "wood"])
     expect(night.lies.first).toEqual([null, null, "money"])
   })
 
@@ -94,7 +95,7 @@ describe("what one searches", () => {
     expect(isOpen(his, "bob")).toBe(true)
     expect(shown(his)).toBe(1)
     const took = after(his, 1, { bob: { ...NO_INPUT, choice: "take 0" } })
-    expect(took.night.packs).toEqual({ ann: [], bob: ["wood"] })
+    expect(took.night.packs).toEqual({ ann: [], bob: packOf(["wood"]) })
   })
 })
 
@@ -131,19 +132,51 @@ describe("the window over it", () => {
 
 describe("a backpack", () => {
   const one = uncovered(open, ["wood"])
-  const full = withNight(one, { places: FOUND.wood.size + 1 })
+  const holding = (pack: Pack, from = one) =>
+    withNight(from, { packs: { ann: pack } })
+  const packAfter = (from: Street, choice: string) =>
+    after(from, 1, saying(choice)).night.packs.ann
 
   it("has places, of which things take up some", () => {
     expect(new Set(LOOT.map((each) => FOUND[each].size))).toEqual(
       new Set([0, 1, 2, 4]),
     )
-    const small = withNight(one, { places: FOUND.wood.size - 1 })
-    expect(after(small, 1, saying("take 0")).night.packs.ann).toEqual([])
-    expect(after(full, 1, saying("take 0")).night.packs.ann).toEqual(["wood"])
+    const nearly = packOf(["painting", "wood", "tins"])
+    expect(packAfter(holding(nearly), "take 0")).toEqual(nearly)
+    const roomy = packOf(["painting", "wood"])
+    expect(packAfter(holding(roomy), "take 0")).toHaveLength(3)
+  })
+
+  it("has a thing put just where one wants it, turned or not, if it is free there", () => {
+    expect(packAfter(one, "take 0 2 1")).toEqual([{ what: "wood", x: 2, y: 1 }])
+    const [wood] = packAfter(one, "take 0 3 0 turned")
+    expect(wood).toEqual({ what: "wood", x: 3, y: 0, isTurned: true })
+    expect(packAfter(one, "take 0 3 0")).toEqual([])
+    const pack = packOf(["tins"])
+    expect(packAfter(holding(pack), "take 0 0 0")).toEqual(pack)
+  })
+
+  it("has what is in it moved, turned and shoved, and never over anything else", () => {
+    const pack = packOf(["wood", "tins"])
+    const has = holding(pack)
+    expect(packAfter(has, "move 1 3 1")[1]).toMatchObject({ x: 3, y: 1 })
+    expect(packAfter(has, "move 1 0 0")).toEqual(pack)
+    expect(packAfter(has, "turn 0")[0].isTurned).toBe(true)
+    expect(packAfter(has, "shove 1 right")[1]).toMatchObject({ x: 3, y: 0 })
+    expect(packAfter(has, "move 7 0 0")).toEqual(pack)
+  })
+
+  it("holds less if it is badly packed", () => {
+    const messy: Pack = [0, 1, 2, 3].map((x) => ({
+      ...{ what: "tins", x, y: x % 2 },
+    }))
+    expect(packAfter(holding(messy), "take 0")).toEqual(messy)
+    const tidy = packOf(whatIn(messy))
+    expect(packAfter(holding(tidy), "take 0")).toHaveLength(5)
   })
 
   it("gives back what one would rather leave there", () => {
-    const packed = after(full, 1, saying("take 0"))
+    const packed = after(one, 1, saying("take 0"))
     const { night } = after(packed, 1, saying("drop 0"))
     expect(night.packs.ann).toEqual([])
     expect(night.lies.first).toEqual(["wood", "medicine", "money"])
@@ -156,8 +189,8 @@ describe("a backpack", () => {
       "money",
     ])
     const { night } = after(all, 1, saying("all"))
-    expect(night.packs.ann.toSorted()).toEqual(["medicine", "money"])
-    expect(takenUp(night.packs.ann)).toBe(2)
+    expect(whatIn(night.packs.ann).toSorted()).toEqual(["medicine", "money"])
+    expect(takenUp(whatIn(night.packs.ann))).toBe(2)
     expect(night.lies.first).toEqual(["wood", null, null])
   })
 })
@@ -198,4 +231,27 @@ it("lets nobody search through a wall", () => {
   expect(spotBeside({ ...FIELD, things }, night, ann)).toBe(spot)
   const walled = { ...FIELD, things: [...things, wall] }
   expect(spotBeside(walled, night, ann)).not.toBe(spot)
+})
+
+describe("one's own backpack", () => {
+  const pack = packOf(["wood", "tins"])
+  const from = withNight(withFighter(street(), at(20.5, 14)), {
+    packs: { ann: pack },
+  })
+  const opened = after(from, 1, saying("pack"))
+
+  it("can be opened anywhere, and put in order", () => {
+    expect(opened.night.searches.ann?.spot).toBe(OWN_PACK)
+    const { night } = after(opened, 1, saying("turn 0"))
+    expect(night.packs.ann[0].isTurned).toBe(true)
+    expect(isOpen(after(opened, 1, saying("leave")))).toBe(false)
+    const walks = { ann: { ...NO_INPUT, moveX: 1 } as const }
+    expect(isOpen(after(after(opened, 1), 1, walks))).toBe(false)
+  })
+
+  it("leaves nothing on the ground, where nobody would find it", () => {
+    const { night } = after(opened, 1, saying("drop 0"))
+    expect(night.packs.ann).toEqual(pack)
+    expect(night.lies).toEqual(opened.night.lies)
+  })
 })

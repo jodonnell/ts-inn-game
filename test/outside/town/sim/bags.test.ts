@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 import { NO_INPUT, type Inputs } from "@/src/shared/sim/input"
 import { bagBeside, laidOut } from "@/src/outside/town/sim/bags"
 import { takenUp } from "@/src/outside/town/sim/gives"
+import { packOf, whatIn } from "@/src/outside/town/sim/packing"
 import { NIGHT } from "@/src/outside/town/sim/numbers"
 import type { LootId } from "@/src/outside/town/sim/place"
 import type { Bag } from "@/src/outside/town/sim/state"
@@ -27,7 +28,7 @@ describe("a bag in the street", () => {
     for (const id of ["ann", "bob"]) {
       const there = withFighter(withBags([bag()], ["ann", "bob"]), beside, id)
       const { night } = step(there, { [id]: press })
-      expect(night.packs[id].toSorted()).toEqual(["medicine", "wood"])
+      expect(whatIn(night.packs[id]).toSorted()).toEqual(["medicine", "wood"])
       expect(night.bags).toEqual([])
     }
   })
@@ -36,14 +37,33 @@ describe("a bag in the street", () => {
     const what: LootId[] = ["painting", "silver", "wood", "medicine", "flour"]
     const there = withFighter(withBags([bag({ what })]), beside)
     const { night } = step(there, { ann: press })
-    expect(takenUp(night.packs.ann)).toBeLessThanOrEqual(night.places)
-    expect(night.packs.ann).toContain("medicine")
+    expect(takenUp(whatIn(night.packs.ann))).toBeLessThanOrEqual(night.places)
+    expect(whatIn(night.packs.ann)).toContain("medicine")
     const [left] = night.bags
-    expect([...night.packs.ann, ...left.what].toSorted()).toEqual(
+    expect([...whatIn(night.packs.ann), ...left.what].toSorted()).toEqual(
       what.toSorted(),
     )
     const again = withNight({ ...there, night }, { packs: { ann: [] } })
     expect(step(again, { ann: press }).night.bags).toEqual([])
+  })
+
+  it("gives back all that was in a full backpack to who has nothing", () => {
+    const what: LootId[] = ["coffee", "wood", "tins", "painting"]
+    const there = withFighter(withBags([bag({ what })]), beside)
+    const { night } = step(there, { ann: press })
+    expect(whatIn(night.packs.ann).toSorted()).toEqual(what.toSorted())
+  })
+
+  it("has to wait for who has no gap for what is in it", () => {
+    const there = withFighter(withBags([bag({ what: ["painting"] })]), beside)
+    const messy = [
+      { what: "tins", x: 1, y: 0 },
+      { what: "tins", x: 2, y: 1 },
+    ] as const
+    const no = step(withNight(there, { packs: { ann: messy } }), { ann: press })
+    expect(no.night.bags).toHaveLength(1)
+    const tidy = { packs: { ann: packOf(["tins", "tins"]) } }
+    expect(step(withNight(there, tidy), { ann: press }).night.bags).toEqual([])
   })
 
   it("isn't reached from afar", () => {

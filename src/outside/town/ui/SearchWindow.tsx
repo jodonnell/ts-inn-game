@@ -2,19 +2,23 @@ import {
   useRef,
   useSyncExternalStore,
   type CSSProperties,
-  type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from "react"
 import {
   COLUMNS,
-  gridOf,
   type Mark,
-  type Place,
   type Side,
 } from "@/src/outside/town/session/places"
 import type { Pocket } from "@/src/outside/town/session/pocket"
 import { FOUND } from "@/src/outside/town/sim/gives"
+import {
+  cellsIn,
+  placeOf,
+  shapeOf,
+  type Place,
+} from "@/src/outside/town/sim/packing"
 import type { LootId } from "@/src/outside/town/sim/place"
+import { useDragging, type Dragged } from "./dragging"
 import { LOOT_PICTURES } from "./lootPictures"
 import { RARITY_COLORS } from "./rarity"
 import type { Open } from "./townHud"
@@ -26,91 +30,74 @@ const cellsOf = ({ x, y, width, height }: Place): CSSProperties => ({
   gridRow: `${y + 1} / span ${height}`,
 })
 
-/** A press that moves less than this is a click, in pixels. */
-const STILL = 6
-
-/** Moves something along with the mouse, and calls back if it is let go over the other side. */
-const useDrag = (side: Side, onMove: () => void) => {
-  const wasDragged = useRef(false)
-  const onPointerDown = (event: ReactPointerEvent<HTMLElement>) => {
-    if (event.button !== 0) return
-    const element = event.currentTarget
-    const [fromX, fromY] = [event.clientX, event.clientY]
-    wasDragged.current = false
-    const onPointerMove = ({ clientX, clientY }: PointerEvent) => {
-      const [dx, dy] = [clientX - fromX, clientY - fromY]
-      if (!wasDragged.current && Math.hypot(dx, dy) < STILL) return
-      wasDragged.current = true
-      element.dataset.isDragged = "true"
-      element.style.translate = `${dx}px ${dy}px`
-    }
-    const stop = () => {
-      window.removeEventListener("pointermove", onPointerMove)
-      window.removeEventListener("pointerup", onPointerUp)
-      window.removeEventListener("pointercancel", stop)
-      delete element.dataset.isDragged
-      element.style.translate = ""
-    }
-    const onPointerUp = ({ clientX, clientY }: PointerEvent) => {
-      // What is dragged isn't in the way of this.
-      const under = document.elementFromPoint(clientX, clientY)
-      stop()
-      const to = under?.closest<HTMLElement>("[data-side]")?.dataset.side
-      if (wasDragged.current && to && to !== side) onMove()
-    }
-    window.addEventListener("pointermove", onPointerMove)
-    window.addEventListener("pointerup", onPointerUp)
-    window.addEventListener("pointercancel", stop)
-  }
-  return {
-    onPointerDown,
-    onClick: () => {
-      if (!wasDragged.current) onMove()
-    },
-  }
-}
+const rarityOf = (what: LootId) =>
+  ({ "--rarity": RARITY_COLORS[FOUND[what].rarity] }) as CSSProperties
 
 const Thing = ({
   what,
   place,
   text,
-  side,
+  isTurned,
   isMarked,
+  isHeld,
   fits = true,
   onPoint,
-  onMove,
+  ...handles
 }: Readonly<{
   what: LootId
   place: Place
   text: TownWords
-  side: Side
+  isTurned: boolean
   isMarked: boolean
+  /** The mouse has it, and only its place is still there. */
+  isHeld: boolean
   fits?: boolean
   onPoint: () => void
-  onMove: () => void
-}>) => {
-  const { rarity, worth } = FOUND[what]
+}> &
+  ReturnType<ReturnType<typeof useDragging>["handlesOf"]>) => {
+  const { worth } = FOUND[what]
   return (
     <button
       type="button"
       className="town-thing"
-      style={
-        {
-          "--rarity": RARITY_COLORS[rarity],
-          ...cellsOf(place),
-        } as CSSProperties
-      }
+      style={{ ...rarityOf(what), ...cellsOf(place) }}
       aria-label={`${text.loot[what]}, ${text.worth(worth)}`}
       data-is-marked={isMarked}
+      data-is-turned={isTurned}
+      data-is-held={isHeld}
       data-fits={fits}
       // So that a click never gives it focus.
       onMouseDown={(event) => event.preventDefault()}
       onMouseEnter={onPoint}
-      {...useDrag(side, onMove)}
+      {...handles}
     >
       <img src={LOOT_PICTURES[what]} alt="" draggable={false} />
       <small>{text.worth(worth)}</small>
     </button>
+  )
+}
+
+/** What the mouse has, right where it is. */
+const Held = ({
+  dragged: { what, isTurned, corner, cell },
+}: Readonly<{ dragged: Dragged }>) => {
+  const { width, height } = shapeOf(what, isTurned)
+  // What takes no place is as large as one all the same.
+  const [across, down] = [Math.max(1, width), Math.max(1, height)]
+  return (
+    <div
+      className="town-thing town-held"
+      data-is-turned={isTurned}
+      style={{
+        ...rarityOf(what),
+        left: corner.x,
+        top: corner.y,
+        width: across * cell,
+        height: down * cell,
+      }}
+    >
+      <img src={LOOT_PICTURES[what]} alt="" draggable={false} />
+    </div>
   )
 }
 
@@ -162,77 +149,100 @@ const Key = ({ name, does }: Readonly<{ name: string; does: string }>) => (
 
 /** What lies in a cupboard, beside what is in the backpack, each as large as its place. */
 export const SearchWindow = ({
-  open: { there, pack, share, used, most },
+  open: { there, pack, share, used, most, isOwn },
   text,
   pocket,
 }: Readonly<{ open: Open; text: TownWords; pocket: Pocket }>) => {
   const mark = useSyncExternalStore(pocket.watch, pocket.mark)
   const places = useSyncExternalStore(pocket.watch, pocket.places)
+  const ref = useRef<HTMLDivElement>(null)
+  const { dragged, handlesOf } = useDragging(ref, pocket, { pack, most })
   const next = there.findIndex((each) => "isCovered" in each)
   const isEmpty = there.every((each) => "what" in each && !each.what)
   const whatAt = ({ side, i }: Mark): LootId | null | undefined => {
-    if (side === "pack") return pack[i]
+    if (side === "pack") return pack[i]?.what
     const each = there[i]
     return each && "what" in each ? each.what : null
   }
   const marked = mark && whatAt(mark)
-  const { columns, rows } = gridOf(most)
+  const { columns, rows } = cellsIn(most)
   const lowest = Math.max(
     rows,
     ...(places?.there ?? []).map(({ y, height }) => y + height),
   )
   const thing = (side: Side, i: number, what: LootId, fits?: boolean) => {
-    const place = places?.[side][i]
+    // The backpack is as this picture has it. On the other side the pocket keeps the order.
+    const place = side === "pack" ? placeOf(pack[i]) : places?.there[i]
+    const isTurned = side === "pack" && pack[i].isTurned === true
     return (
       place && (
         <Thing
           key={`${i} ${what}`}
-          {...{ what, place, text, side, fits }}
+          {...{ what, place, text, fits, isTurned }}
           isMarked={mark?.side === side && mark.i === i}
-          onPoint={() => pocket.pointAt({ side, i })}
-          onMove={() =>
-            pocket.choose(`${side === "there" ? "take" : "drop"} ${i}`)
-          }
+          isHeld={dragged?.side === side && dragged.i === i}
+          onPoint={() => {
+            if (!dragged) pocket.pointAt({ side, i })
+          }}
+          {...handlesOf({ side, i }, what, isTurned, () => {
+            if (side === "there") pocket.choose(`take ${i}`)
+            else if (!isOwn) pocket.choose(`drop ${i}`)
+          })}
         />
       )
     )
   }
+  const over = dragged?.over
   return (
-    <div className="town-search" role="dialog" aria-label={text.does.search}>
-      <div className="town-side">
-        <h3 className="framed-plate">{text.found}</h3>
-        <Cells side="there" columns={COLUMNS} rows={lowest}>
-          {isEmpty && <p>{text.empty}</p>}
-          {there.map((each, i) => {
-            if ("what" in each)
-              return each.what && thing("there", i, each.what, each.fits)
-            const place = places?.there[i]
-            return (
-              place && (
-                <div
-                  key={i}
-                  className="town-covered"
-                  role="img"
-                  aria-label={text.unknown}
-                  data-is-next={i === next}
-                  style={
-                    {
-                      ...cellsOf(place),
-                      ...(i === next && { "--share": share }),
-                    } as CSSProperties
-                  }
-                />
+    <div
+      ref={ref}
+      className="town-search"
+      role="dialog"
+      aria-label={isOwn ? text.pack : text.does.search}
+    >
+      {!isOwn && (
+        <div className="town-side">
+          <h3 className="framed-plate">{text.found}</h3>
+          <Cells side="there" columns={COLUMNS} rows={lowest}>
+            {isEmpty && <p>{text.empty}</p>}
+            {there.map((each, i) => {
+              if ("what" in each)
+                return each.what && thing("there", i, each.what, each.fits)
+              const place = places?.there[i]
+              return (
+                place && (
+                  <div
+                    key={i}
+                    className="town-covered"
+                    role="img"
+                    aria-label={text.unknown}
+                    data-is-next={i === next}
+                    style={
+                      {
+                        ...cellsOf(place),
+                        ...(i === next && { "--share": share }),
+                      } as CSSProperties
+                    }
+                  />
+                )
               )
-            )
-          })}
-        </Cells>
-      </div>
+            })}
+          </Cells>
+        </div>
+      )}
       <div className="town-side">
         <h3 className="framed-plate">
           {text.pack} {used} / {most}
         </h3>
         <Cells side="pack" columns={columns} rows={rows}>
-          {pack.map((what, i) => thing("pack", i, what))}
+          {pack.map(({ what }, i) => thing("pack", i, what))}
+          {over && over !== "there" && FOUND[over.what].size > 0 && (
+            <div
+              className="town-target"
+              data-fits={over.fits}
+              style={cellsOf(placeOf(over))}
+            />
+          )}
         </Cells>
       </div>
       <div className="town-about">
@@ -243,10 +253,18 @@ export const SearchWindow = ({
         <span>
           <Mouse /> {text.drag}
         </span>
-        <Key name="E" does={text.take} />
-        <Key name="F" does={text.takeAll} />
+        <Key name="R" does={text.turn} />
+        {isOwn ? (
+          <Key name={text.arrows} does={text.shove} />
+        ) : (
+          <>
+            <Key name="E" does={text.take} />
+            <Key name="F" does={text.takeAll} />
+          </>
+        )}
         <Key name="Q" does={text.leave} />
       </p>
+      {dragged && <Held dragged={dragged} />}
     </div>
   )
 }

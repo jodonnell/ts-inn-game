@@ -20,7 +20,7 @@ import {
   isBags,
   isLoot,
   isNight,
-  isPack,
+  isLootList,
   isYardOfTown,
   listed,
 } from "@/src/outside/town/sim/check"
@@ -87,7 +87,7 @@ const townIn = (world: World): Is<Town> => {
     news: maybe(
       recordOf<NonNullable<Town["news"]>>({
         kind: keyOf({ home: 0, dawn: 0, down: 0 }),
-        ...{ at: isStep, brought: isPack, baker: maybe(isTrue) },
+        ...{ at: isStep, brought: isLootList, baker: maybe(isTrue) },
       }),
     ),
   })

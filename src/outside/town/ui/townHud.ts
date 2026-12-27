@@ -1,3 +1,4 @@
+import { whatIn, type Pack } from "@/src/outside/town/sim/packing"
 import { bagBeside } from "@/src/outside/town/sim/bags"
 import { canFree } from "@/src/outside/town/sim/baker"
 import { FOUND, takenUp } from "@/src/outside/town/sim/gives"
@@ -5,7 +6,11 @@ import { DAY } from "@/src/outside/town/sim/hours"
 import { NIGHT } from "@/src/outside/town/sim/numbers"
 import { doesAtPump, type PumpDoes } from "@/src/outside/town/sim/pumping"
 import type { LootId, TownMap } from "@/src/outside/town/sim/place"
-import { hasRoomFor, spotBeside } from "@/src/outside/town/sim/searching"
+import {
+  hasRoomFor,
+  OWN_PACK,
+  spotBeside,
+} from "@/src/outside/town/sim/searching"
 import type { Freed, Night, StreetState } from "@/src/outside/town/sim/state"
 import type { Point, Rect } from "@/src/shared/sim/places"
 import type { Yard } from "@/src/outside/combat/sim/yard/state"
@@ -39,10 +44,12 @@ export type There =
 
 export type Open = Readonly<{
   spot: string
+  /** Only their own backpack is open, and nothing besides. */
+  isOwn: boolean
   there: readonly There[]
   /** How far the next is uncovered, from 0 to 1. */
   share: number
-  pack: readonly LootId[]
+  pack: Pack
   used: number
   most: number
 }>
@@ -59,7 +66,7 @@ export type StreetHud = Readonly<{
   open: Open | null
   prompt: StreetPrompt | null
   /** What the player carries, while no window shows it. */
-  pack: readonly LootId[]
+  pack: Pack
   used: number
   most: number
   worth: number
@@ -83,7 +90,7 @@ const openOf = (night: Night, id: string): Open | null => {
   const pack = night.packs[id] ?? []
   const next = lies[shown]
   return {
-    spot,
+    ...{ spot, isOwn: spot === OWN_PACK },
     there: lies.map((what, i) =>
       i >= shown
         ? { isCovered: true }
@@ -92,7 +99,7 @@ const openOf = (night: Night, id: string): Open | null => {
           : { what, fits: hasRoomFor(night, id, what) },
     ),
     share: next ? took / NIGHT.uncovers[FOUND[next].rarity] : 0,
-    ...{ pack, used: takenUp(pack), most: night.places },
+    ...{ pack, used: takenUp(whatIn(pack)), most: night.places },
   }
 }
 
@@ -151,7 +158,12 @@ export const streetHudOf = (
   return {
     open: openOf(night, id),
     prompt: promptOf(map, yard, night, id),
-    ...{ pack, used: takenUp(pack), most: night.places, worth: worthOf(pack) },
+    ...{
+      pack,
+      used: takenUp(whatIn(pack)),
+      most: night.places,
+      worth: worthOf(whatIn(pack)),
+    },
     isDawnNear: minute >= DAY.warns,
     leaves: !isInDoor ? null : night.leaves > NIGHT.goesIn ? "without" : "in",
     isNew: town.nights <= 1 && step - night.began < NEW,

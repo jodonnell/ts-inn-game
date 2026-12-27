@@ -64,13 +64,21 @@ player too. It closes as one walks away, rolls or shoots, and as one is hit.
 | To do              | Keys and mouse              | Gamepad |
 | ------------------ | --------------------------- | ------- |
 | Move the mark      | Arrows, or point            | D-pad   |
-| Take, or put back  | E, a number, click, or drag | A or X  |
+| Take, or put back  | E, a number, click, or drag | A       |
 | Take all that fits | F                           | Y       |
 | Leave              | Q, Escape, or walk off      | B       |
 
-The window is a grid on both sides, where each thing lies as large as the places it takes (`session/places.ts`). That is
-only for looks: the rules count places, so nothing has to be turned or fitted by hand. The backpack has two rows, as then all
-fits that the rules allow, and is put in order by itself.
+The backpack is a grid of two rows, with a cell for each place, and things have to be packed into it (`sim/packing.ts`).
+E and "all" put a thing into the first gap that is large enough, turned if need be, but never move what lies there already. So
+one that is badly packed holds less. A bag that is taken up and the can at the pump need a gap too, so B opens the backpack
+anywhere. Nothing can be left on the ground there. The other side of the window is a grid only for looks.
+
+| To pack           | Keys and mouse          | Gamepad       |
+| ----------------- | ----------------------- | ------------- |
+| Put into a cell   | Drag, with R to turn it |               |
+| Turn              | R                       | X             |
+| Shove to the next | Shift and arrows        | LB with D-pad |
+| Open, close       | B                       | View          |
 
 A backpack has 8 places, or 12. Things take 1, 2 or 4 of them. "All" takes what is worth most for its place first.
 
