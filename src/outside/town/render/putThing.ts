@@ -10,6 +10,7 @@ import { lampPost } from "./dressing"
 import { HOUSE_THINGS } from "./houseThings"
 import { ROADSIDE_THINGS } from "./roadsideThings"
 import { LAKESIDE_MAKES } from "./lakesideThings"
+import { IN_YARD } from "./scrapyard"
 import { seedOf } from "./trees"
 import { STREET, type Make } from "./streetThings"
 
@@ -25,6 +26,18 @@ export const makerOf = (
   HOUSE_THINGS[kind] ??
   ROADSIDE_THINGS[kind]
 
+/** Right behind the station, where what is left there won't be fetched. */
+const isInYard = ({ x, y }: TownThing, houses: readonly House[]) =>
+  houses.some(
+    (each) =>
+      each.id === "gasStation" &&
+      x > each.x - 1 &&
+      x < each.x + each.width + 2 &&
+      y < each.y - 2 &&
+      y > each.y - 6,
+  )
+const YARD: Partial<Record<ThingKind, Make>> = IN_YARD
+
 /** Puts together what stands somewhere, as it looks there. */
 export const putThing = (
   tools: Tools,
@@ -39,7 +52,9 @@ export const putThing = (
   const house = houses.find(
     (each) => !each.isRoof && isInPiece(each, { x: cx, y: cz }),
   )?.id
-  const make = makerOf(kind, house !== undefined)
+  const make =
+    (isInYard(thing, houses) ? YARD[kind] : undefined) ??
+    makerOf(kind, house !== undefined)
   if (!make) return
   const isAcross = faces === "east" || faces === "west"
   const [w, d] = isAcross ? [depth, width] : [width, depth]
