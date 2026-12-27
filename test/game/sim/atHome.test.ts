@@ -5,6 +5,7 @@ import { CONFIG } from "@/src/sim/config"
 import { moneyOf } from "@/src/sim/money"
 import { innWorld } from "@/src/sim/rooms"
 import type { WholeState } from "@/src/game/sim/state"
+import type { Guest } from "@/src/sim/state"
 import { actOf, BAKER, placeOfTalker, waresAt } from "@/src/game/sim/acts"
 import { withHousemates } from "@/src/game/sim/home"
 import {
@@ -265,7 +266,7 @@ describe("getting ready", () => {
   })
 
   it("leaves E as it was for who sits in the lobby, where the filter is made", () => {
-    const tapWith = (place: Place, down: Place, guest = someone) => {
+    const tapOf = (guest: Guest, place: Place, down: Place) => {
       const guests = [{ ...guest, place: down }]
       const there = { ...withAt(first, place), guests }
       return interactionsOf(innWorld, there, there.players[0], CONFIG).tap
@@ -273,13 +274,13 @@ describe("getting ready", () => {
     const [{ beside, down }] = lobbySeats(innWorld)
     // One who has nothing to ask for, and is only greeted
     const someone = first.guests.find(
-      (guest) => tapWith(beside, down, guest)?.kind === "greet",
+      (guest) => tapOf(guest, beside, down)?.kind === "greet",
     )!
     const downs = lobbySeats(innWorld).map(({ down }) => down)
     expect(someone).toBeDefined()
     expect(aroundFilter.length).toBeGreaterThan(5)
     for (const place of aroundFilter)
-      for (const down of downs) expect(tapWith(place, down)).toBeFalsy()
+      for (const down of downs) expect(tapOf(someone, place, down)).toBeFalsy()
   })
 
   it("has a filter that is made of scrap metal, and costs no money", () => {
