@@ -4,8 +4,8 @@ import { DAY, MINUTES_PER_SECOND } from "@/src/outside/town/sim/hours"
 
 /*
  * The sky at each time of the day, by the clock of the inn. By day it is hazy, with light from
- * all over and hardly a shadow, and never sunny. It rains on some nights, and on the days
- * after them.
+ * all over and hardly a shadow, and never sunny. It rains some of the times that one is
+ * out, whatever the hour.
  */
 
 const RAINS: ReadonlySet<number> = new Set([2, 5, 7])
@@ -78,7 +78,7 @@ const MURKY: Hour = {
   ...{ moon: new Color(0xe8e0cc), moonlight: 0.5, clouded: 0.2 },
   ...{ haze: new Color(0x8f968f), mist: 1.25 },
   ...{ mirrored: new Color(0x5e655f), gap: new Color(0x70766f) },
-  ...{ shadows: 0.4, lamps: 0.3, glow: 0.6, exposure: 1.65, day: 1 },
+  ...{ shadows: 0.4, lamps: 0.3, glow: 0.6, exposure: 1.5, day: 1 },
 }
 const DUSK: Hour = {
   ...{ sky: new Color(0xb894a4), earth: new Color(0x56485e), light: 1.8 },
