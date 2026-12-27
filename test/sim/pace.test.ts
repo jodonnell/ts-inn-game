@@ -13,7 +13,7 @@ import { busyMorning } from "./busyMorning"
  * New things for players come neither all at once nor hours apart: see pace.ts.
  */
 
-const { pace, arrivals } = CONFIG
+const { pace } = CONFIG
 const SATURDAY = 1
 const NOON = SATURDAY * DAY + 13 * HOUR
 const FAR = NOON + 5 * HOUR
@@ -186,9 +186,4 @@ it("is kept in a save, and only as it can be", () => {
   expect(read.ok && read.state.phone.news).toEqual(state.phone.news)
   const three = inn({ news: [NOON - 30, NOON - 20, NOON - 5], guests: [] })
   expect(stateOf(three, world)).toBeNull()
-})
-
-it("leaves the first day as it is", () => {
-  expect(pace.fromDay).toBe(1)
-  expect(arrivals.apart).toBeLessThan(pace.within)
 })

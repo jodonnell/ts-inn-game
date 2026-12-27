@@ -9,7 +9,8 @@ import { startTalk, toldTo } from "@/src/sim/talking"
 import { quietInn as world } from "../quietInn"
 import { DAY_OF_IT, quietDay } from "./quietDay"
 import { at, until } from "./saturday"
-import { busyMorning } from "./busyMorning"
+import { createGame } from "@/src/sim/createGame"
+import { tick } from "@/src/sim/tick"
 
 /*
  * The neon sign out front, which players can switch off: see vacancy.ts.
@@ -26,8 +27,10 @@ const off = (state: GameState): GameState => ({ ...state, noVacancy: true })
 
 /** Friday, just before anybody can come, with nobody in the inn, and all still to come. */
 const friday = (): GameState => ({
-  ...at(busyMorning(world, { seed: 1, players: ["ann"] }), comes.from - 1),
-  ...{ guests: [], mud: [] },
+  ...at(
+    tick(world, createGame(world, { seed: 1, players: ["ann"] }), {}),
+    comes.from - 1,
+  ),
 })
 /** Once the first of them is due. */
 const firstIsDue = (): GameState => {

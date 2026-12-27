@@ -165,18 +165,7 @@ describe("nobody goes for a coffee", () => {
   it("late in the day", () => {
     expectNone(wanting(true, { minutes: coffee.until }))
   })
-  it("before players have had the time to fill it, on the first day", () => {
-    // All that there is to do as the game starts is done by then.
-    expect(coffee.firstFrom).toBe(10 * HOUR)
-    const early = coffee.firstFrom - HOUR
-    const first = wanting(false, { minutes: early })
-    const goes = untilSo(first, planIs("getCoffee"), NEVER).at(-1)!
-    expect(minutesOf(goes)).toBeGreaterThanOrEqual(coffee.firstFrom)
-    const next = wanting(true, { minutes: DAY + early, change: { decided: 1 } })
-    const later = untilSo(next, planIs("getCoffee"), NEVER).at(-1)!
-    expect(minutesOf(later)).toBeLessThan(DAY + coffee.firstFrom)
-  })
-  it("before players have had the time to make it, on any other day", () => {
+  it("before players have had the time to make it", () => {
     const minutes = DAY + CONFIG.bedtime.wakeAt
     const up = { minutes, change: { decided: 1 } }
     const goes = untilSo(wanting(true, up), planIs("getCoffee"), NEVER).at(-1)!
@@ -422,7 +411,7 @@ describe("the machine", () => {
         expect(there.length).toBeLessThanOrEqual(1)
       }
       const last = states.at(-1)!
-      expect(minutesOf(last)).toBeLessThan(coffee.firstFrom + 4 * HOUR)
+      expect(minutesOf(last)).toBeLessThan(14 * HOUR)
     }
   })
 

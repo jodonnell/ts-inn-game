@@ -1,5 +1,4 @@
 import { goesTo, isAtHome, luggageToBringIn } from "./bringing"
-import { todayOf } from "./clock"
 import type { Config } from "./config"
 import { isHeldBy, type Carriables } from "./loose"
 import { allCarriedBy, leftAt, luggageIn, type Lying } from "./litter"
@@ -67,7 +66,7 @@ const isFull = (state: Pick<GameState, "luggage">, { luggage }: Config) =>
   onCart(state).length >= luggage.cart.holds
 
 /**
- * What a tap does near the cart for a player with empty hands: nothing on the first day.
+ * What a tap does near the cart for a player with empty hands.
  */
 export const cartToTakeIn = (
   world: World,
@@ -77,7 +76,6 @@ export const cartToTakeIn = (
 ): (Rect & Readonly<{ tap: CartTap }>)[] => {
   const cart = cartOnFloor(state, config)
   if (!cart || roomAt(world, middleOf(cart)) !== room) return []
-  if (todayOf(state, config) < config.luggage.fromDay) return []
   return [{ ...cart, tap: { kind: "takeCart" } }]
 }
 

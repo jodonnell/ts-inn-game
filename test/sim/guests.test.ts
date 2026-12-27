@@ -244,12 +244,13 @@ describe("a guest inspecting their room", () => {
       plan: "complain",
       wrong: "both",
     })
-    // They keep the room and its key until they are given another.
+    // They keep the room and its key until they are given another. Two players are there.
+    const impatiently = Math.ceil(216 * (1 + CONFIG.forTwo.waitsFaster / 100))
     expect(after(400, start).guests[0]).toStrictEqual({
       ...gusInTwo,
       plan: "complain",
       wrong: "both",
-      ...{ waited: 216, kept: 216 },
+      ...{ waited: impatiently, kept: impatiently },
     })
   })
 

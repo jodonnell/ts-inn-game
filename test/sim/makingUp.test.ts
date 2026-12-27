@@ -198,8 +198,8 @@ describe("what a guest who goes out leaves on the floor", () => {
     expect(all).toEqual(new Set(places))
   })
 
-  it("is more from the second day on, as there is more time for it", () => {
-    const { firstDay, later } = CONFIG.makingUp.othersLeft
+  it("is as many things on any day, besides the towels", () => {
+    const { from, to } = CONFIG.makingUp.othersLeft
     // Nobody goes out in a storm: see stormIn.ts.
     const countsOn = (day: number) =>
       Array.from({ length: 20 }, (_, seed) => {
@@ -209,15 +209,10 @@ describe("what a guest who goes out leaves on the floor", () => {
         // Besides the towels
         return kindsOut(left, FRONT).length - 1
       })
-    for (const [day, { from, to }] of [
-      [0, firstDay],
-      [1, later],
-      [2, later],
-    ] as const)
+    for (const day of [0, 1, 2])
       expect(new Set(countsOn(day)), `day ${day}`).toEqual(
         new Set(Array.from({ length: to - from }, (_, i) => from + i)),
       )
-    expect(later.from).toBeGreaterThan(firstDay.from)
   })
 
   it("lies apart, however much of it there is", () => {

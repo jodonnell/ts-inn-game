@@ -28,7 +28,7 @@ export const stepsFelt = (
   const longer =
     (hasUpgrade(state, "lobbySofa") ? innShop.lobbySofa.percentLonger : 0) +
     (isFireLow(state, config) ? 0 : fire.percentLonger)
-  const faster = isForTwo(state, config) ? forTwo.waitsFaster : 0
+  const faster = isForTwo(state) ? forTwo.waitsFaster : 0
   const countedBy = (step: number) =>
     Math.floor((step * (100 + faster)) / (100 + longer))
   return countedBy(state.step + 1) - countedBy(state.step)

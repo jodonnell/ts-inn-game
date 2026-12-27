@@ -58,8 +58,8 @@ type Mess = (state: GameState, rooms: readonly string[]) => GameState
 export const withMess = (state: GameState, rooms: readonly string[]) =>
   rooms.reduce((dirty, room) => {
     const used = withLinenUsed(world, dirty, room)
-    const { later } = CONFIG.makingUp.othersLeft
-    const strewn = strewSome(world, used, room, later.from, CONFIG)
+    const { from } = CONFIG.makingUp.othersLeft
+    const strewn = strewSome(world, used, room, from, CONFIG)
     return { ...strewn, bins: { ...strewn.bins, [room]: 1 } }
   }, state)
 

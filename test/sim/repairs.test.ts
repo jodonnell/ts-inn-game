@@ -472,7 +472,7 @@ describe("a room whose repair is paid", () => {
         expect(day).toBe(DAY_CLOSED + 1)
         return due.length
       }
-      const { from, to } = CONFIG.arrivals.later.extra
+      const { from, to } = CONFIG.arrivals.extra
       const open = Object.keys(world.guestRooms).length
       // One comes for each room, and at times one more.
       const more = comesTo(CLOSING) - open

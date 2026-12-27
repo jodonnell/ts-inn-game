@@ -4,7 +4,7 @@ import { createGame } from "@/src/sim/createGame"
 import { drawTimes, newGuestId, stepArrivals } from "@/src/sim/arrivals"
 import { bedOf, isAsleep } from "@/src/sim/beds"
 import { stateOf } from "@/src/sim/check"
-import { CONFIG } from "@/src/sim/config"
+import { CONFIG, type Config } from "@/src/sim/config"
 import type { ChoiceId } from "@/src/sim/dialogue"
 import { NO_INPUT, type Inputs } from "@/src/shared/sim/input"
 import { greet } from "@/src/sim/kindWords"
@@ -19,7 +19,7 @@ import { findRoom, middleOf, roomAt, type Place } from "@/src/sim/world"
 import { inRoom } from "../places"
 import { quietInn as world } from "../quietInn"
 import { frozenTick } from "./frozen"
-import { at, DAY, HOUR, minutesOf, until } from "./saturday"
+import { at, DAY, HOUR, minutesOf, QUIET_DAYS, until } from "./saturday"
 import { counterOf, isAtFrontDesk } from "@/src/sim/standing"
 import { allDone } from "./allDone"
 import { busyMorning } from "./busyMorning"
@@ -30,8 +30,18 @@ const LOBBY = roomAt(world, world.desk)
 const MINUTE_STEPS = CONFIG.stepsPerDay / DAY
 
 /** Friday, just before anybody can come, with nobody in the inn, and all still to come. */
-const beforeAll = (seed = 1, players: readonly string[] = ["ann"]): GameState =>
-  at(createGame(world, { seed, players }), comes.from - 1)
+const beforeAll = (
+  seed = 1,
+  players: readonly string[] = ["ann"],
+): GameState => {
+  const begun = tick(world, createGame(world, { seed, players }), {})
+  return at(begun, comes.from - 1)
+}
+/** Players can bear any number of new things at once. */
+const ALL_AT_ONCE: Config = {
+  ...QUIET_DAYS,
+  pace: { ...CONFIG.pace, most: Infinity },
+}
 /** The same with only the first to come. */
 const before = (seed = 1, players?: readonly string[]): GameState => {
   const all = beforeAll(seed, players)
@@ -87,7 +97,7 @@ describe("somebody new", () => {
       if (worksHere) expect(purpose).toBe("work")
   })
 
-  it("comes for a night to three, and has an alarm for the last morning", () => {
+  it("comes for a night or two, and has an alarm for the last morning", () => {
     const { from, to } = CONFIG.wakeToCheckOut
     for (const { cameOn, checksOut, alarm } of guests) {
       expect(cameOn).toBe(0)
@@ -96,7 +106,7 @@ describe("somebody new", () => {
       expect(rings).toBeLessThan(to)
     }
     const nights = guests.map(({ checksOut }) => checksOut)
-    expect([...new Set(nights)].toSorted()).toEqual([1, 2, 3])
+    expect([...new Set(nights)].toSorted()).toEqual([1, 2])
   })
 
   it("is as tired as one is in the afternoon, and goes to bed at night", () => {
@@ -127,46 +137,7 @@ describe("somebody new", () => {
   })
 })
 
-describe("those who come on the first day", () => {
-  const games = Array.from({ length: 40 }, (_, seed) => beforeAll(seed))
-  const dues = games.map(({ arrivals }) => arrivals.due)
-
-  it("are three, one right behind the other", () => {
-    for (const due of dues) {
-      expect(due).toHaveLength(3)
-      expect(due[0]).toBeGreaterThanOrEqual(comes.from)
-      expect(due[2]).toBeLessThan(comes.to)
-      for (const [i, time] of due.slice(1).entries())
-        expect(time - due[i]).toBeGreaterThanOrEqual(apart)
-    }
-  })
-
-  it("all stand at the desk at once, soaked, before the first has run out of patience", () => {
-    for (const game of games.slice(0, 10)) {
-      const isCrowd = ({ guests }: GameState) =>
-        guests.filter(({ plan }) => plan === "wait").length === 3
-      const { guests } = until(world, game, isCrowd).at(-1)!
-      expect(guests.every(({ wet }) => wet)).toBe(true)
-      expect(guests.some(({ waited }) => waited === null)).toBe(true)
-    }
-  })
-
-  it("are unlike each other for as long as they are there", () => {
-    for (const game of games) {
-      const now = { day: 0, came: 0, due: [comes.from, comes.from, comes.from] }
-      const { guests } = stepArrivals(
-        world,
-        { ...at(game, comes.from), arrivals: now },
-        CONFIG,
-      )
-      for (const what of ["look", "personality", "purpose"] as const)
-        expect(new Set(guests.map((guest) => guest[what])).size).toBe(3)
-    }
-  })
-})
-
-describe("those who come on later days", () => {
-  const { later } = CONFIG.arrivals
+describe("those who come on a day", () => {
   const ROOMS = Object.keys(world.guestRooms)
   /** That day as it begins, with these guests there, and those before it all come. */
   const morningOf = (
@@ -187,7 +158,7 @@ describe("those who come on later days", () => {
     }))
   }
   const seeds = Array.from({ length: 30 }, (_, seed) => seed)
-  const DAYS = [1, 2, 9, 100]
+  const DAYS = [0, 1, 2, 9, 100]
 
   it("are enough for every room that is free by the evening, however late in the game", () => {
     for (const day of DAYS)
@@ -207,11 +178,11 @@ describe("those who come on later days", () => {
       for (const seed of seeds) {
         const { due } = drawnFor(morningOf(day, { seed }))
         for (const time of due) {
-          expect(time - day * DAY).toBeGreaterThanOrEqual(later.comes.from)
-          expect(time - day * DAY).toBeLessThan(later.comes.to)
+          expect(time - day * DAY).toBeGreaterThanOrEqual(comes.from)
+          expect(time - day * DAY).toBeLessThan(comes.to)
         }
         for (const [i, time] of due.slice(1).entries())
-          expect(time - due[i]).toBeGreaterThanOrEqual(later.apart)
+          expect(time - due[i]).toBeGreaterThanOrEqual(apart)
       }
   })
 
@@ -227,12 +198,7 @@ describe("those who come on later days", () => {
       null
     expect(isTaken(others)).toBe(true)
     expect(isTaken([first - DAY, ...others])).toBe(false)
-    expect(isTaken([first, first + later.apart - 1])).toBe(false)
-  })
-
-  it("don't change who comes on the first", () => {
-    const { arrivals } = beforeAll()
-    expect(drawnFor(beforeAll())).toEqual(arrivals)
+    expect(isTaken([first, first + apart - 1])).toBe(false)
   })
 
   it("don't stay long, so that rooms are soon free again", () => {
@@ -294,7 +260,7 @@ it("greets somebody new on their way in, but wishes them no stay before they hav
     const tap = { kind: "greet", guest: id } as const
     return greet(state, state.players[0], tap, CONFIG).said?.choice
   })
-  expect(said).toContain("goodAfternoon")
+  expect(said).toContain("goodMorning")
   expect(said).not.toContain("enjoyYourStay")
 })
 
@@ -305,11 +271,14 @@ describe("how somebody new looks", () => {
     const start = busyMorning(innWorld, { seed: 1, players: ["ann"] })
     const now = comes.from
     const due = Array.from({ length: looks }, () => now)
-    const all = stepArrivals(
-      innWorld,
+    const come = due.reduce<GameState>(
+      (state) => ({
+        ...state,
+        ...stepArrivals(innWorld, state, ALL_AT_ONCE),
+      }),
       { ...at(start, now), arrivals: { day: 0, came: 0, due } },
-      CONFIG,
-    ).guests.map(({ look }) => look)
+    )
+    const all = come.guests.map(({ look }) => look)
     expect(new Set(all.slice(0, looks - 1)).size).toBe(looks - 1)
     // That of the walk-in from the storm is theirs alone.
     expect(all.filter((look) => look === start.guests[0].look)).toHaveLength(1)
@@ -572,22 +541,14 @@ describe("somebody new, in a state from outside", () => {
     expect(isTaken({ ...state, guests: [other] })).toBe(false)
   })
 
-  it("comes at a time at which one does, one after another, and no more than do", () => {
+  it("comes at a time at which one does", () => {
     const { due } = beforeAll().arrivals
-    const later = (arrivals: GameState["arrivals"]) =>
-      isTaken({ ...before(), arrivals })
-    expect(later({ day: 0, came: 0, due })).toBe(true)
-    expect(later({ day: 0, came: 0, due: [] })).toBe(true)
-    expect(later({ day: 0, came: 0, due: [comes.from - 1] })).toBe(false)
-    expect(later({ day: 0, came: 0, due: [comes.to] })).toBe(false)
-    expect(later({ day: 0, came: 1, due })).toBe(false)
-    const { from } = comes
-    const four = [0, 1, 2, 3].map((which) => from + which * apart)
-    expect(later({ day: 0, came: 0, due: four.slice(1) })).toBe(true)
-    expect(later({ day: 0, came: 0, due: four })).toBe(false)
-    expect(later({ day: 0, came: 0, due: [from, from + apart - 1] })).toBe(
-      false,
-    )
+    const later = (due: readonly number[]) =>
+      isTaken({ ...before(), arrivals: { day: 0, came: 0, due } })
+    expect(later(due)).toBe(true)
+    expect(later([])).toBe(true)
+    expect(later([comes.from - 1])).toBe(false)
+    expect(later([comes.to])).toBe(false)
   })
 })
 
@@ -600,6 +561,7 @@ describe("more than one at the desk", () => {
       { ...before(), arrivals: { day: 0, came: 0, due } },
       ({ guests }) =>
         guests.length === count && guests.every(({ plan }) => plan === "wait"),
+      { config: ALL_AT_ONCE },
     ).at(-1)!
   }
   const inARow = rowOf(2)
@@ -650,7 +612,7 @@ describe("more than one at the desk", () => {
 
   it("make room for who comes in between them and one who checks out", () => {
     const waiting = atDesk({ players: [] })
-    const [first] = waiting.guests
+    const first = { ...waiting.guests[0], personality: "easygoing" } as const
     const goer: Guest = {
       ...{ ...first, id: "pat", wasHere: true, plan: "bringKey" },
       ...{ room: FREE, waited: 0, cameOn: -1, checksOut: 0 },
@@ -668,6 +630,7 @@ describe("more than one at the desk", () => {
       start,
       ({ guests }) =>
         guests.length === 3 && guests.every((each) => isAtFrontDesk(each)),
+      { config: ALL_AT_ONCE },
     ).at(-1)!
     const spots = all.guests.map(({ place }) => `${place.x},${place.y}`)
     expect(new Set(spots).size).toBe(3)
@@ -691,6 +654,7 @@ describe("three who come for two rooms", () => {
   const heldBy = (id: string) => ({ kind: "guest", id }) as const
   const nobodyYet: GameState = {
     ...{ ...start, guests: others },
+    arrivals: { ...start.arrivals, due: start.arrivals.due.slice(0, 3) },
     keys: {
       ...start.keys,
       ...Object.fromEntries(
@@ -785,6 +749,8 @@ describe("the last room, offered to two", () => {
   /** Somebody else, who has waited until now. */
   const second: Guest = {
     ...{ ...first, id: newGuestId(2), answer: "given", cameOn: 0 },
+    // For them to be calm still as the other gets the key
+    personality: "easygoing",
     place: { ...first.place, x: first.place.x - 2 * CONFIG.unitsPerTile },
   }
   const heldBy = (id: string) => ({ kind: "guest", id }) as const
@@ -860,7 +826,11 @@ describe("the last room, offered to two", () => {
       const states = servedUntil(names, isGone, undefined, { players })
       const waited = states.filter((state) => other(state)?.plan === "wait")
       const { patience } = CONFIG.personalities[second.personality]
-      expect(waited.length / MINUTE_STEPS).toBeCloseTo(patience, 0)
+      const faster = names.length > 1 ? CONFIG.forTwo.waitsFaster / 100 : 0
+      expect(waited.length / MINUTE_STEPS).toBeCloseTo(
+        patience / (1 + faster),
+        0,
+      )
     },
   )
 
@@ -953,12 +923,11 @@ describe("a game saved while somebody new comes in", () => {
 })
 
 it("has as many come on a day as there are rooms in a big inn, closer together", () => {
-  const { later } = CONFIG.arrivals
   for (const count of [1, 5, 15, 50, 1000]) {
-    const { due } = drawTimes(0, count, later, 7)
+    const { due } = drawTimes(0, count, CONFIG.arrivals, 7)
     expect(due).toHaveLength(count)
     expect(due).toEqual(due.toSorted((one, other) => one - other))
-    expect(due[0]).toBeGreaterThanOrEqual(later.comes.from)
-    expect(due.at(-1)).toBeLessThanOrEqual(later.comes.to)
+    expect(due[0]).toBeGreaterThanOrEqual(comes.from)
+    expect(due.at(-1)).toBeLessThanOrEqual(comes.to)
   }
 })

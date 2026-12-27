@@ -35,10 +35,16 @@ export const BY_PHONE: Place = {
 /** Somebody who has a room, reads there and stays until so many days after this one. */
 export const lodger = (room: string, day: number, days: number): Guest => {
   const [guest] = busyMorning(world, { seed: 1, players: ["ann"] }).guests
-  const { wasHere: _, ...rest } = onlyResting(outOfBed(guest))
-  void _
+  const rest = onlyResting(outOfBed(guest))
   return {
-    ...{ ...rest, id: `in-${room}`, room, plan: "stay", doing: "reading" },
+    ...{
+      ...rest,
+      id: `in-${room}`,
+      wasHere: true,
+      room,
+      plan: "stay",
+      doing: "reading",
+    },
     ...{ cameOn: day - 1, checksOut: day + days, wet: false, waited: 0 },
     ...awakeSince(day * DAY + 8 * 60),
     place: world.guestRooms[room].guestDestination,

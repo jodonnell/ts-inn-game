@@ -7,8 +7,7 @@ import type { World } from "./world"
 
 /*
  * The karaoke machine in the lobby. In the evening it takes in money for each hour, as long as
- * anybody stays at the inn to sing. It is silent on the first day, which has an ending of its
- * own. Whom it wakes is in racket.ts.
+ * anybody stays at the inn to sing. Whom it wakes is in racket.ts.
  */
 
 type When = Pick<GameState, "step" | "playFrom" | "innOwns" | "guests">
@@ -20,7 +19,7 @@ export const isKaraokeOn = (state: When, config: Config): boolean => {
   const { from, until } = config.innShop.karaoke
   const now = timeOf(state, config)
   const minute = now % MINUTES_PER_DAY
-  return dayOf(now, config) > 0 && minute >= from && minute < until
+  return minute >= from && minute < until
 }
 
 /** What it takes in, at the end of each hour. */

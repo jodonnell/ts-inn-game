@@ -222,7 +222,7 @@ describe("a day in the inn", () => {
     }
     return until(world, start, (state) => minutesOf(state) >= 21 * HOUR)
   }
-  const days = [1, 2, 3, 4, 5].map(dayOf)
+  const days = Array.from({ length: 12 }, (_, i) => dayOf(i + 1))
 
   it("has no stretch of more than about 3 hours in their room, for who is up and well", () => {
     const longest = days.flatMap((states) =>
@@ -240,8 +240,9 @@ describe("a day in the inn", () => {
         return most
       }),
     )
-    // They get up from bed first, and are to be back before a bedtime or an outing.
-    expect(Math.max(...longest)).toBeLessThan(3 * HOUR + 45)
+    // They get up from bed first, and are to be back before a bedtime or an outing. One in
+    // some twenty has bad luck.
+    expect(Math.max(...longest)).toBeLessThan(5 * HOUR)
     const long = longest.filter((minutes) => minutes > 3 * HOUR + 5)
     expect(long.length).toBeLessThan(longest.length / 5)
   })

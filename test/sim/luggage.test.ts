@@ -3,7 +3,6 @@ import { stateOf } from "@/src/sim/check"
 import { CONFIG } from "@/src/sim/config"
 import { arrivingLuggage, pieceOf } from "@/src/sim/luggage"
 import { createGame, type GameState, type Guest } from "@/src/sim/state"
-import { tick } from "@/src/sim/tick"
 import { isOverlapping, isOn, middleOf, roomAt } from "@/src/sim/world"
 import { quietInn as world } from "../quietInn"
 import { at, DAY, HOUR, until } from "./saturday"
@@ -12,7 +11,8 @@ import { allDone } from "./allDone"
 import { dusted } from "../dusted"
 
 const LOBBY = roomAt(world, world.desk)
-const { fromDay, pieces } = CONFIG.luggage
+const { pieces } = CONFIG.luggage
+const DAY_OF_IT = 1
 
 /** The inn at noon of a day with nobody in it, and one guest about to come. */
 const before = (day: number, seed = 1): GameState => {
@@ -34,16 +34,10 @@ const planIs = (plan: Guest["plan"]) => (state: GameState) =>
 const later = (day: number) => ({ latest: (day + 1) * DAY })
 const piecesOf = ({ luggage }: GameState) => Object.entries(luggage)
 const arrived = (seed = 1) =>
-  until(world, before(fromDay, seed), hasCome, later(fromDay)).at(-1)!
+  until(world, before(DAY_OF_IT, seed), hasCome, later(DAY_OF_IT)).at(-1)!
 
 describe("the luggage of a guest who comes in", () => {
-  it("isn't there on the first day", () => {
-    const [came] = until(world, before(0), hasCome, later(0)).slice(-1)
-    expect(came.luggage).toEqual({})
-  })
-
-  it("is one to three pieces from Saturday on, big and small, in their hands", () => {
-    expect(fromDay).toBe(1)
+  it("is one to three pieces big and small, in their hands", () => {
     const counts = new Set<number>()
     const kinds = new Set<string>()
     for (let seed = 0; seed < 40; seed += 1) {
@@ -63,21 +57,10 @@ describe("the luggage of a guest who comes in", () => {
     expect(pieces).toEqual({ from: 1, to: 4 })
   })
 
-  it("changes nothing else that is drawn", () => {
-    const none = { ...CONFIG, luggage: { ...CONFIG.luggage, fromDay: 9 } }
-    const start = before(fromDay)
-    const [one, other] = [CONFIG, none].map((config) => {
-      const { luggage: _, ...rest } = tick(world, start, {}, config)
-      void _
-      return rest
-    })
-    expect(one).toEqual(other)
-  })
-
   it("is put down in the lobby on their way to the desk, clear of each other", () => {
     for (const seed of [1, 2, 3, 4]) {
       const states = until(
-        ...([world, arrived(seed), planIs("wait"), later(fromDay)] as const),
+        ...([world, arrived(seed), planIs("wait"), later(DAY_OF_IT)] as const),
       )
       const state = states.at(-1)!
       const lying = piecesOf(state).map(([id, whereabouts]) => {
@@ -123,7 +106,7 @@ describe("the luggage of a guest who comes in", () => {
 
   it("is gone with them once they are turned away, or give up", () => {
     const waiting = until(
-      ...([world, arrived(), planIs("wait"), later(fromDay)] as const),
+      ...([world, arrived(), planIs("wait"), later(DAY_OF_IT)] as const),
     ).at(-1)!
     const leaving = {
       ...waiting,
@@ -137,7 +120,7 @@ describe("the luggage of a guest who comes in", () => {
     for (const [, whereabouts] of piecesOf(next))
       expect(whereabouts).toEqual({ kind: "carried", by: id })
     const isAlone = ({ guests }: GameState) => guests.length === 0
-    const gone = until(world, next, isAlone, later(fromDay))
+    const gone = until(world, next, isAlone, later(DAY_OF_IT))
     expect(gone.at(-1)!.luggage).toEqual({})
     expect(gone.every((each) => stateOf(each, world) === each)).toBe(true)
   })

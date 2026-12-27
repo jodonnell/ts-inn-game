@@ -5,7 +5,9 @@ import { wrongIn } from "@/src/sim/faults"
 import { isClosed } from "@/src/sim/openRooms"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame } from "@/src/sim/state"
+import { tick } from "@/src/sim/tick"
 import { roomAt } from "@/src/sim/world"
+import { NO_TROUBLE, until } from "./saturday"
 
 /* What a new game of players begins with. */
 
@@ -40,5 +42,28 @@ describe("the inn as a new game begins", () => {
   it("has the power on, and a fire that burns", () => {
     expect(start.power).toBeNull()
     expect(start.fire.fed).toBe(minutesAt(start.step, CONFIG))
+  })
+})
+
+describe("the first day of a new game", () => {
+  it("has a guest due for each room at least, spread over the day", () => {
+    const { due } = tick(innWorld, start, {}).arrivals
+    expect(due.length).toBeGreaterThanOrEqual(
+      Object.keys(innWorld.guestRooms).length,
+    )
+    // Not a crowd
+    expect(due.at(-1)! - due[0]).toBeGreaterThan(3 * 60)
+  })
+
+  it("has the first of them come in by themselves", () => {
+    const { arrivals } = tick(innWorld, start, {})
+    const came = until(
+      innWorld,
+      { ...start, ...NO_TROUBLE },
+      ({ guests }) => guests.length > 0,
+      { latest: arrivals.due[0] + 60 },
+    ).at(-1)!
+    expect(came.guests).toHaveLength(1)
+    expect(came.guests[0]).toMatchObject({ plan: "comeIn", room: null })
   })
 })

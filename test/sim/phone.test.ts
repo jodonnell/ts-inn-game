@@ -23,6 +23,7 @@ import {
   minutesOf,
   NO_TROUBLE,
   until,
+  QUIET_DAYS,
 } from "./saturday"
 import { asleepSince, awakeSince, outOfBed, onlyResting } from "./tired"
 import { dusted } from "../dusted"
@@ -381,6 +382,8 @@ describe("a call that nobody takes", () => {
       world,
       start,
       (state) => minutesOf(state) >= rules.until + HOUR,
+      // Without the one more who calls when it is quiet for long
+      { config: { ...QUIET_DAYS, pace: { ...CONFIG.pace, quiet: Infinity } } },
     )
     const starts = states.filter(
       (state, i) => rings(state) && !rings(states[i - 1]),
@@ -479,12 +482,6 @@ describe("the calls of a day", () => {
     after(morningOf(1, random), stepsIn(10, CONFIG))
       .at(-1)!
       .phone.calls.map((call) => ({ ...call, at: call.at - DAY }))
-
-  it("are none on the first, on which enough goes wrong", () => {
-    const start = morningOf(0)
-    const evening = rules.until - minutesOf(start)
-    expect(after(start, stepsIn(evening, CONFIG)).some(rings)).toBe(false)
-  })
 
   it("are several, and spread over it, so that no part of it has none", () => {
     for (const random of [1, 2, 3, 4, 5, 6, 7, 8]) {

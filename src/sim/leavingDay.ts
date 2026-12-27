@@ -35,7 +35,7 @@ export const leavingDayOf = (
     others.filter(({ checksOut }) => checksOut === day).length <
     (isFull && isSunday(day) ? ofFull : atLeast)
 
-  const { nights } = today > 0 ? arrivals.later : arrivals
+  const { nights } = arrivals
   const could = Array.from(
     { length: nights.to - nights.from },
     (_, i) => today + nights.from + i,

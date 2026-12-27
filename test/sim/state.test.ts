@@ -83,11 +83,7 @@ describe("createGame", () => {
       ),
       mud: [],
       guests: [],
-      // When is tested in arrivals.test.ts.
-      arrivals: {
-        ...{ day: 0, came: 0 },
-        due: Array.from({ length: 3 }, () => expect.any(Number) as unknown),
-      },
+      arrivals: { day: -1, came: 0, due: [] },
       phone: { random: seedRandom(~7), day: -1, calls: [] },
       bookings: { random: seedRandom(~7 - 3), day: -1 },
       maid: { random: seedRandom(~7 - 1), day: -1 },

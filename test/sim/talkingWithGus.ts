@@ -143,7 +143,12 @@ export const pick = (choice: string): PlayerInput => ({ ...NO_INPUT, choice })
 
 const roomPrices = { den: 50, loft: 90 }
 
-export const config = { ...CONFIG, roomPrices }
+/** With guests who wait as long for two players as for one */
+export const config = {
+  ...CONFIG,
+  roomPrices,
+  forTwo: { ...CONFIG.forTwo, waitsFaster: 0 },
+}
 
 export const run = (state: GameState, ...steps: Inputs[]) =>
   steps.reduce(

@@ -37,8 +37,7 @@ describe("somebody who phones for a room for tomorrow", () => {
     expect(over.bookings.kept).toBeUndefined()
   })
 
-  it("doesn't on the first day, nor on every other", () => {
-    expect(run(evening({ day: 0 }), rings)).toBeUndefined()
+  it("doesn't on every day", () => {
     const never = { ...CONFIG, bookings: { ...rules, percent: 0 } }
     expect(run(evening(), rings, { config: never })).toBeUndefined()
   })

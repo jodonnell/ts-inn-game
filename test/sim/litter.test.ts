@@ -8,6 +8,7 @@ import { isStuck } from "@/src/sim/walking"
 import { quietInn as innWorld } from "../quietInn"
 import { createGame, type GameState } from "@/src/sim/state"
 import { middleOf, roomAt, type Place } from "@/src/sim/world"
+import { NOBODY_COMES } from "./saturday"
 import { frozenTick } from "./frozen"
 import { inRoom } from "../places"
 import { TAP } from "./states"
@@ -38,7 +39,11 @@ const inHallway = {
   y: middleOf(innWorld.rooms.hallway.floors[0]).y,
 }
 
-const begun = createGame(innWorld, { seed: 1, players: [] })
+const begun: GameState = {
+  ...createGame(innWorld, { seed: 1, players: [] }),
+  ...NOBODY_COMES,
+  phone: { random: 1, day: 0, calls: [] },
+}
 /** With a guest who has been told to wait, so they change nothing meanwhile. */
 const gameOf = (
   places: Record<string, Place>,

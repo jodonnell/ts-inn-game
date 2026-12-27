@@ -40,7 +40,12 @@ const openWindow = (seat: Seat) => {
     ...{ seat, seed: () => 7 },
     begin(players) {
       const game = busyMorning(innWorld, { seed: 7, players })
-      return { ...game, guests: game.guests.filter(({ wasHere }) => wasHere) }
+      return {
+        ...game,
+        guests: game.guests.filter(({ wasHere }) => wasHere),
+        // Long after the last has checked out
+        arrivals: { day: 0, came: 0, due: [CONFIG.arrivals.comes.to - 60] },
+      }
     },
     controls: { update() {}, release() {}, takeInput: () => NO_INPUT },
     claim: async () => () => {},
@@ -120,7 +125,7 @@ it("has a guest check out in both windows, and then somebody new come in: with o
   expect(after[0]).toHaveLength(before[0].length + 1)
   expect(after[1]).toEqual(after[0])
   const [theirs, same] = windows.map(({ last }) => last()!.guests.find(isNew)!)
-  // It costs them patience in every step, they quarrel, and one window is a few behind.
-  const { unanswered, says } = theirs
-  expect({ ...same, unanswered, says }).toEqual(theirs)
+  // Every step costs them patience and more, and one window is a few behind.
+  const { unanswered, nearBoards } = theirs
+  expect({ ...same, unanswered, nearBoards }).toEqual(theirs)
 })

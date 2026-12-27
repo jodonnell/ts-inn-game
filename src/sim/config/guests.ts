@@ -266,26 +266,17 @@ export const GUESTS = {
   /** New guests who come in from the street, to ask for a room: see arrivals.ts. */
   // Up since 7 AM to 9 or so. 45 minutes are 28 seconds.
   arrivals: {
-    /** How many do on the first day. */
-    // All three at once, just over a second apart
-    onFirst: 3,
-    /** Between which times of it, in minutes after midnight, */
-    comes: { from: 13 * 60 + 30, to: 13 * 60 + 38 },
-    /** and at least so many minutes from one to the next. */
-    apart: 2,
-    /** For how many nights they stay: any of these. */
-    nights: { from: 1, to: 4 },
-    /** The same for every day after it, on which they come one at a time. */
+    /** How many come besides one for each room that nobody has that night. */
+    extra: { from: 0, to: 2 },
+    /** Between which times of the day, in minutes after midnight, */
     // From 10:30 AM, as the first rooms are free again, to 6:30 PM, before players can
     // go to bed. A full inn has three or four new guests a day.
-    later: {
-      /** How many come besides one for each room that nobody has that night. */
-      extra: { from: 0, to: 2 },
-      comes: { from: 10 * 60 + 30, to: 18 * 60 + 30 },
-      apart: 45,
-      // Short, for rooms to be free again soon
-      nights: { from: 1, to: 3 },
-    },
+    comes: { from: 10 * 60 + 30, to: 18 * 60 + 30 },
+    /** and at least so many minutes from one to the next. */
+    apart: 45,
+    /** For how many nights they stay: any of these. */
+    // Short, for rooms to be free again soon
+    nights: { from: 1, to: 3 },
     /**
      * How many guests leave each day, as far as those who move in can see to it, and on a
      * Sunday with so many rooms taken: see leavingDay.ts.

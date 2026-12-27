@@ -21,7 +21,14 @@ const start = {
 /** The game with four more, who are all at the end of the street. */
 const due = Array.from({ length: 4 }, () => comes.from)
 const later = { ...at(start, comes.from), arrivals: { day: 0, came: 0, due } }
-const come: GameState = { ...later, ...stepArrivals(innWorld, later, CONFIG) }
+/** All at once, however much else there is to do */
+const come = due.reduce<GameState>(
+  (state) => ({
+    ...state,
+    ...stepArrivals(innWorld, state, CONFIG),
+  }),
+  later,
+)
 
 const everythingIn = (scene: Object3D) => {
   const all: Object3D[] = []

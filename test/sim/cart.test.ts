@@ -94,13 +94,6 @@ describe("the cart in the lobby", () => {
     expect(tapOf(stateWith(game.cart!, {}, near))).toEqual({ kind: "takeCart" })
   })
 
-  it("can't be moved on the first day", () => {
-    const game = createGame(world, { seed: 1, players: ["ann"] })
-    const state = { ...game, guests: [], webs: {} }
-    const there = withPlayerAt(state, middleOf(world.cart!))
-    expect(tapOf(there)?.kind).not.toBe("takeCart")
-  })
-
   it("is taken with empty hands, by one of two who reach for it", () => {
     const state = stateWith(standsAt(PILE), {}, PILE)
     isRight(state)
@@ -215,7 +208,7 @@ describe("somebody who pushes the cart", () => {
     }
     const evening = at(
       stateWith(pushedBy(), {}, place, { guests: [] }),
-      (CONFIG.luggage.fromDay + 1) * DAY + CONFIG.bedtime.from + 1,
+      2 * DAY + CONFIG.bedtime.from + 1,
     )
     expect(tapOf(evening)).toEqual({ kind: "goToBed" })
     const night = press(evening)

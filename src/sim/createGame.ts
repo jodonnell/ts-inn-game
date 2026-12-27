@@ -1,5 +1,4 @@
 import { cartAtHome } from "./cart"
-import { arrivalsFor } from "./arrivals"
 import { CONFIG, type Config } from "./config"
 import { untouchedDoors } from "./doors"
 import { NO_EXTRAS } from "./extras"
@@ -99,7 +98,7 @@ export const createGame = (
     doors: untouchedDoors(world),
     mud: [],
     guests: [],
-    arrivals: arrivalsFor(world, seed),
+    arrivals: { day: -1, came: 0, due: [] },
     closedRooms: [],
     stormHit: {},
     reopensOn: {},

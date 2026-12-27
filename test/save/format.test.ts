@@ -527,7 +527,7 @@ it("keeps a towel from the closet as it keeps a bag", () => {
 it("keeps luggage as it keeps a bag, and says nothing of it while there is none", () => {
   const { state: none } = JSON.parse(writeSave(game)) as { state: object }
   expect(none).not.toHaveProperty("luggage")
-  const from = CONFIG.luggage.fromDay
+  const from = 1
   const later = emptyInn(from, 12 * HOUR)
   const [guest] = game.guests
   const owner = {

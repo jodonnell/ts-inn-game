@@ -932,7 +932,7 @@ describe("how the stay of the guest went", () => {
 
   it.each([
     [0, { stars: 2, reasons: ["both"] }],
-    [15, { stars: 1, reasons: ["both", "longWait"] }],
+    [10, { stars: 1, reasons: ["both", "longWait"] }],
   ] as const)(
     "is much worse if they get the key too early, with %i s of pauses",
     (seconds, stay) => {

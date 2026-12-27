@@ -86,14 +86,14 @@ export const stepBookings = (
   config: Config,
 ): Pick<GameState, "bookings" | "phone"> => {
   const { step, players, guests, phone } = state
-  const { fromDay, calls, until } = config.bookings
+  const { calls, until } = config.bookings
   const now = timeOf(state, config)
   const today = dayOf(now, config)
   const minute = minutesIntoDay(now, config)
   let bookings = withoutOver(state.bookings, state, today, config)
   if (!world.phone || !world.wayOut) return { bookings, phone }
 
-  if (today >= fromDay && bookings.day < today && minute >= calls.from)
+  if (bookings.day < today && minute >= calls.from)
     // As of the evening before, as the bill of this one is still to come
     bookings = planCall(
       withoutCall(bookings),

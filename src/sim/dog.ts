@@ -627,7 +627,7 @@ export const readyForDog = (
 ): GameState => {
   const today = todayOf(state, config)
   const midnight = today * MINUTES_PER_DAY
-  const { comes, apart } = config.arrivals.later
+  const { comes, apart } = config.arrivals
   const at = state.troubles.due[0]?.at ?? midnight
   const first = Math.max(at, midnight + comes.from) + 3
   const rack = Object.keys(state.keys).map((id) => [id, "rack"] as const)

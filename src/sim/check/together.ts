@@ -382,7 +382,6 @@ const isLuggageRight: Rule = (world, { luggage, guests }, config) => {
       ({ at, piece, guest }) =>
         piece !== null &&
         guest !== undefined &&
-        guest.cameOn >= config.luggage.fromDay &&
         piece.number < config.luggage.pieces.to &&
         (at.kind !== "carried" ||
           at.by !== guest.id ||

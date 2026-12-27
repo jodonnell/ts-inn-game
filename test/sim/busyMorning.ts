@@ -96,11 +96,15 @@ export const busyMorning = (world: World, options: GameOptions): GameState => {
   const game = createGame(world, options)
   const { guests, ...walked } = walkedIn(world, game)
   const slept = withSleepers(world, { ...game, ...walked }, CONFIG)
-  const { due } = slept.arrivals
-  const arrivals = { ...slept.arrivals, came: 1, due: due.slice(1) }
+  // Nobody else comes on the first day, or phones, unless a test has them do so
+  const nobodyComes = {
+    arrivals: { day: 0, came: 1, due: [] },
+    phone: { ...slept.phone, day: 0 },
+    bookings: { ...slept.bookings, day: 0 },
+  }
   return withUnmade(world, {
     ...slept,
-    arrivals,
+    ...nobodyComes,
     guests: [...guests, ...slept.guests],
   })
 }

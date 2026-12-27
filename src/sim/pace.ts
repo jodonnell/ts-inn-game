@@ -1,9 +1,9 @@
-import { dayOf, minutesIntoDay, timeAfter, timeOf } from "./clock"
+import { minutesIntoDay, timeAfter, timeOf } from "./clock"
 import type { Config } from "./config"
 import type { GameState } from "./state"
 
 /*
- * From the second day on, what is new for players comes neither all at once nor hours apart.
+ * What is new for players comes neither all at once nor hours apart.
  * That is a call, somebody who comes in or goes to the desk to check out, and whatever the
  * day brings. Of those, calls and new guests can wait a little while there is enough else,
  * and the next one comes sooner after long without any. So there is no more to do in all, only at
@@ -15,9 +15,6 @@ type Paced = Pick<
   GameState,
   "step" | "playFrom" | "phone" | "troubles" | "bookings"
 >
-
-const isPaced = (now: number, config: Config) =>
-  dayOf(now, config) >= config.pace.fromDay
 
 /** When something is about to come of which the time is known. */
 const comingUp = ({ troubles, bookings }: Paced): readonly number[] => [
@@ -36,7 +33,6 @@ export const isCrowded = (
   now: number,
   config: Config,
 ): boolean => {
-  if (!isPaced(now, config)) return false
   const { most, within } = config.pace
   const past = (state.phone.news ?? []).filter((at) => now - at < within)
   const next = comingUp(state).filter((at) => at > now && at - now < within)
@@ -53,7 +49,6 @@ export const isQuiet = (
   const { quiet, from, to } = config.pace
   const minute = minutesIntoDay(now, config)
   return (
-    isPaced(now, config) &&
     news.length > 0 &&
     minute >= from &&
     minute < to &&
@@ -68,7 +63,7 @@ const withNews = (
   now: number,
   config: Config,
 ): GameState["phone"] => {
-  if (count === 0 || !isPaced(now, config)) return phone
+  if (count === 0) return phone
   const more = Array.from({ length: count }, () => Math.floor(now))
   const news = [...(phone.news ?? []), ...more].slice(-config.pace.most)
   return { ...phone, news }
@@ -111,12 +106,11 @@ export const isTimeToCome = (
   config: Config,
 ): boolean => {
   const now = timeAfter(state, config)
-  const { later } = config.arrivals
   if (now >= due) return !isCrowded(state, now, config)
   return (
     // Else nearly all go by: see vacancy.ts.
     !state.noVacancy &&
-    minutesIntoDay(now, config) >= later.comes.from &&
+    minutesIntoDay(now, config) >= config.arrivals.comes.from &&
     isQuiet(state, now, config, config.pace.comesAfter)
   )
 }

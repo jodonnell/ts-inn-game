@@ -18,7 +18,7 @@ export const HOLDALL = `holdall-2-${OWNER}`
 export const ROOM = "room-3"
 export const OTHER_ROOM = "room-2"
 
-const DAY_OF_IT = CONFIG.luggage.fromDay + 1
+const DAY_OF_IT = 2
 const someone = busyMorning(world, { seed: 1, players: ["ann"] }).guests.find(
   ({ plan }) => plan === "wait",
 )!
