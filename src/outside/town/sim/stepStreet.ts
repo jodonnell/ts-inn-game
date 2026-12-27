@@ -15,6 +15,7 @@ import { armed, withoutUsed } from "./arming"
 import { bagBeside, foesAbout, laidOut, takingUp } from "./bags"
 import { canFree, stepBaker } from "./baker"
 import { drawLies } from "./drawn"
+import { takingDrops, withFallen } from "./drops"
 import { gearFor, type KitId, type MealId, type WareId } from "./gives"
 import { firstHunters, stepHunters, type Hunt } from "./hunters"
 import type { LootId, TownMap } from "./place"
@@ -147,8 +148,23 @@ export const stepStreet = (
     lies = next
     fetches[id] = rounds
   }
-  const isElsewhere = (id: string) => isBusy(id) || fetches[id] !== undefined
-  const pumped = stepPump(map, lies, fought.fighters, {
+  const dropped = withFallen(lies, yard, fought)
+  const picked = takingDrops(
+    dropped,
+    fought.fighters,
+    all.filter(
+      (id) =>
+        given[id].interactPressed &&
+        !isBusy(id) &&
+        !fetches[id] &&
+        !dropped.searches[id],
+    ),
+  )
+  const isElsewhere = (id: string) =>
+    isBusy(id) ||
+    fetches[id] !== undefined ||
+    picked.packs[id] !== dropped.packs[id]
+  const pumped = stepPump(map, picked, fought.fighters, {
     presses: all.filter((id) => given[id].interactPressed && !isElsewhere(id)),
     holds,
   })

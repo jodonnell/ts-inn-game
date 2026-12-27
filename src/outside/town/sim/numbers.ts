@@ -1,3 +1,5 @@
+import type { LootId } from "./place"
+
 /*
  * How the street feels, in numbers, as numbers.ts of the yard has them: times are in steps,
  * of which a second has 20, and all that is far is in units, of which a tile has 3200.
@@ -51,6 +53,24 @@ export const NIGHT = {
     /** Of a hundred, how many are the quick ones: one more after each so many steps, up to this. */
     quick: { first: 45, more: 160, most: 70 },
   },
+
+  /** What those with a handgun leave where they fall: see drops.ts. */
+  drops: {
+    /** Of a hundred of them, so many have this on them, and the others nothing. */
+    of: [
+      { what: "cartridges", share: 58 },
+      { what: "money", share: 5 },
+      { what: "shells", share: 3 },
+      { what: "nails", share: 3 },
+    ],
+    /** So near one takes it up by a press, and so near by walking over it. */
+    reach: 1.2 * TILE,
+    under: 0.7 * TILE,
+  } satisfies Readonly<{
+    of: readonly Readonly<{ what: LootId; share: number }>[]
+    reach: number
+    under: number
+  }>,
 
   pump: {
     reach: 1.2 * TILE,

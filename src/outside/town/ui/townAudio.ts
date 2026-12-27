@@ -39,8 +39,12 @@ const heardIn = (before: Night, now: Night, id: string): NoiseName[] => {
   }
   const isFetched = now.bags.length < before.bags.length
   const isFree = before.baker?.does === "waits" && now.baker?.does === "follows"
+  // What goes into one's pockets isn't seen in a backpack.
+  const isPicked = Object.keys(before.drops ?? {}).some(
+    (each) => !now.drops?.[each],
+  )
   if (isFetched || isFree) heard.push("joins")
-  else if (now.packs[id]?.length !== before.packs[id]?.length)
+  else if (isPicked || now.packs[id]?.length !== before.packs[id]?.length)
     heard.push("takes")
   return heard
 }

@@ -76,6 +76,18 @@ describe("what is over the street", () => {
     ).toBe("bagIsFull")
   })
 
+  it("tells of what somebody dropped, and if it doesn't fit", () => {
+    const { x, y } = TOWN.home.starts[0]
+    const state = withNight(standingAt(out(), x, y), {
+      drops: { one: { x, y, what: "money" } },
+    })
+    expect(seen(state).prompt).toBe("pickUp")
+    const tins = Array.from({ length: 8 }, () => "tins" as const)
+    expect(
+      seen(withNight(state, { packs: { ann: packOf(tins) } })).prompt,
+    ).toBe("dropIsTooBig")
+  })
+
   it("says at a pump what it is at", () => {
     const { id, noise } = TOWN.pumps![0]
     const at = standingAt(out(), noise.x, noise.y)

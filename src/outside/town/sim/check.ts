@@ -14,6 +14,7 @@ import {
   whole,
   type Is,
 } from "@/src/shared/sim/is"
+import type { Drop } from "./drops"
 import { FOUND } from "./gives"
 import { isWellPacked, type Pack, type Packed } from "./packing"
 import type { LootId } from "./place"
@@ -85,6 +86,7 @@ const isAnyNight = recordOf<Night>({
       ...{ spot: isId, since: isStep, stands: maybe(isTrue) },
     }),
   ),
+  drops: maybe(listed(recordOf<Drop>({ ...PLACE, what: isLoot }))),
   pump: maybe(
     recordOf<NonNullable<Night["pump"]>>({
       ...{ at: isId, ran: whole(0, NIGHT.pump.takes), taken: maybe(isTrue) },
