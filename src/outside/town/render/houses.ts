@@ -25,7 +25,7 @@ const FLOOR_OF_INNER = 1.3
 
 export const buildHouse = (tools: Tools, house: House, number: number) => {
   const { m, shine } = tools
-  const { x, y: z, width, depth, id, isShut, openings } = house
+  const { x, y: z, width, depth, id, isShut, isRoof, openings } = house
   const look: HouseLook = HOUSE_LOOKS[id]
   const { near, far } = partsOf(number)
   const [ground] = look.floors
@@ -210,7 +210,7 @@ export const buildHouse = (tools: Tools, house: House, number: number) => {
         if (from < long) strip(side, from, long)
       }
     })
-  ring(0, 0.4, 0.07, look.base)
+  if (!isRoof) ring(0, 0.4, 0.07, look.base)
   let level = 0
   for (const floor of look.floors.slice(0, -1)) {
     level += floor
@@ -505,7 +505,7 @@ const doorsIn = (openings: readonly Opening[], side: Side) =>
 
 const roofOver = (
   { m }: Tools,
-  { x, y: z, width, depth }: House,
+  { x, y: z, width, depth, isRoof }: House,
   { roof, roofColor, rises, wall, layer, trim }: HouseLook,
   top: number,
   part: number,
@@ -583,6 +583,7 @@ const roofOver = (
       rim(mx, z + 0.12, width, 0.28)
       rim(x + width - 0.12, mz, 0.28, depth)
       rim(x + 0.12, mz, 0.28, depth)
+      if (isRoof) return
       // What stands on flat roofs
       m.box([mx - width * 0.22, top, mz - 0.6], [1.5, 0.9, 1.2], 0x8a90a0, {
         soft: 0.05,

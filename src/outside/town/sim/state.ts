@@ -1,4 +1,5 @@
 import type { FoundId, Rounds } from "@/src/outside/combat/sim/raid/kit"
+import type { MapId } from "@/src/outside/combat/sim/yard/arena"
 import type { AnyState } from "@/src/shared/sim/state"
 import type { Point } from "@/src/shared/sim/places"
 import type { FoeKind, Yard } from "@/src/outside/combat/sim/yard/state"
@@ -64,6 +65,8 @@ export type Night = Readonly<{
   >
   /** What was left out there the last time, and nobody has fetched yet. */
   bags: readonly Bag[]
+  /** The one pump that was started: for how long it has run, and whether its can is gone. */
+  pump?: Readonly<{ at: string; ran: number; taken?: true }>
   /** It is missing once they live in the inn. */
   baker?: Freed
   /** Somebody has been away from the inn's door, which leads home only then. */
@@ -76,7 +79,7 @@ export type Night = Readonly<{
 export type StreetState = AnyState &
   Readonly<{
     yard?: Yard
-    town?: Readonly<{ nights: number; night?: Night }>
+    town?: Readonly<{ nights: number; map?: MapId; night?: Night }>
     /** What the sign of the inn says, which is seen out there. */
     noVacancy?: true
   }>

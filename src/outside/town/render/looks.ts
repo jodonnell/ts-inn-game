@@ -202,6 +202,33 @@ export const HOUSE_LOOKS: Readonly<Record<HouseId, HouseLook>> = {
     ...{ floors: [2.5, 1.68], roof: "hip", roofColor: 0x4c627c, rises: 1.58 },
     ...{ door: PAINT.blue, shutters: 0x6a8ca8, lit: 0.4 },
   },
+  diner: {
+    ...{ wall: 0xb9c0cc, layer: "plain", trim: 0xf0a0b4, base: 0x8a3044 },
+    ...{ floors: [2.7], roof: "flat", roofColor: 0x4c5062, rises: 0.5 },
+    ...{ door: 0xb03a4c, lit: 0, glass: 0xffd9b0 },
+    ...{ inside: [0xb84a58, 0xf0e6d4], insideLayer: "tiles" },
+    lamps: [
+      ...lampsAt(0xffd2a0, 1.7, [3.4, 9.6], [9, 9.4], [14.6, 9.6]),
+      ...lampsAt(0xe8f4ff, 1.5, [8, 2.8]),
+      { at: [14.4, 3], color: 0xe8f4ff, power: 1.3, channel: "dying" },
+      ...lampsAt(0x9cd0ff, 0.9, [1.8, 2.4]),
+    ],
+  },
+  gasStation: {
+    ...{ wall: 0xe6e8ea, layer: "plaster", trim: 0x2f6fae, base: 0x4a5870 },
+    ...{ floors: [2.7], roof: "flat", roofColor: 0x565c6c, rises: 0.5 },
+    ...{ door: 0x2f6fae, lit: 0, glass: 0xe4f4ff },
+    ...{ inside: [0x6f8296, 0xe2e8ea], insideLayer: "plaster" },
+    lamps: [
+      ...lampsAt(0xe0f2ff, 1.8, [3, 5.2], [6.8, 3.6]),
+      { at: [13, 5.4], color: 0xffe0b0, power: 1.5, channel: "dying" },
+    ],
+  },
+  canopy: {
+    ...{ wall: 0xf0f2f4, layer: "plain", trim: 0x2f6fae, base: 0x4a5870 },
+    ...{ floors: [3.6], roof: "flat", roofColor: 0x7a8090, rises: 0.5 },
+    ...{ door: 0x2f6fae, lit: 0 },
+  },
   southVilla: {
     ...{ wall: 0xc8876a, layer: "brick", trim: 0xf2e4cc, base: 0x6f5450 },
     ...{ floors: [2.5], roof: "east", roofColor: 0x5e6a50, rises: 1.87 },

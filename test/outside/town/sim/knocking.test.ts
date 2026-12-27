@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest"
 import { beginStreet, type Street } from "@/src/outside/town/sim/stepStreet"
-import { TILE } from "@/src/outside/town/sim/place"
-import { TOWN } from "@/src/outside/town/sim/theMap"
+import { TILE, type TownMap } from "@/src/outside/town/sim/place"
+import { mapOf } from "@/src/outside/town/sim/theMap"
 import { farBetween } from "@/src/outside/combat/sim/yard/geometry"
 import { YARD } from "@/src/outside/combat/sim/yard/numbers"
 import { arenasOf } from "@/src/outside/town/sim/arenas"
 import { isClear } from "@/src/outside/combat/sim/yard/paths"
+
+const TOWN = mapOf("old")
 
 /* Who is shut in knocks all night, and that draws some of them. */
 
@@ -47,5 +49,16 @@ describe("who stands about where somebody knocks", () => {
         expect(isClear(ways, foe, foe, radius)).toBe(true)
         expect(farBetween(foe, baker)).toBeGreaterThan(2 * TILE)
       }
+  })
+
+  it("draws nobody on a map where enough are about", () => {
+    const begins = {
+      ...{ seed: 5, step: 0, places: 8, isBakerHome: false, owns: [] },
+      players: [{ id: "ann", meals: [] }],
+    }
+    const ids = (map: TownMap) =>
+      Object.keys(beginStreet(map, begins).yard.foes).join()
+    expect(ids(TOWN)).toMatch(/knock/)
+    expect(ids({ ...TOWN, isQuiet: true })).not.toMatch(/knock/)
   })
 })

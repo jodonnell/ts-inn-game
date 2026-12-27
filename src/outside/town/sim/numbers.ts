@@ -33,6 +33,14 @@ export const NIGHT = {
     spits: 30,
   },
 
+  pump: {
+    reach: 1.2 * TILE,
+    /** It runs for so long, and half of that while somebody holds it, */
+    takes: 320,
+    /** and is heard so far. */
+    noise: 20 * TILE,
+  },
+
   baker: {
     /** How long it takes to free them. */
     helped: 40,

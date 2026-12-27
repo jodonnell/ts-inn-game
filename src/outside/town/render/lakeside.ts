@@ -108,47 +108,6 @@ const shore = ({ m }: Tools) => {
   }
 }
 
-/** Ferns between the trunks, where the light of the moon gets */
-const undergrowth = ({ m }: Tools) => {
-  const firs = LAKESIDE_THINGS.filter(
-    ({ kind, y }) => kind === "pine" && y > HIGHWAY.y,
-  )
-  firs.forEach(({ x, y }, tree) => {
-    for (let i = 0; i < 3; i += 1) {
-      const seed = tree * 5 + i
-      const way = mess(seed) * 2 * Math.PI
-      const far = 1.1 + mess(seed + 60) * 0.7
-      const at = [
-        x + 0.35 + Math.sin(way) * far,
-        y + 0.35 + Math.cos(way) * far,
-      ]
-      if (
-        at[1] < HIGHWAY.y + HIGHWAY.depth + 0.8 ||
-        at[1] > shoreAt(at[0]) - 0.6
-      )
-        continue
-      const size = 0.7 + mess(seed + 90) * 0.6
-      m.at({ x: at[0], z: at[1], size, turn: mess(seed + 30) * 4 }, () => {
-        for (let leaf = 0; leaf < 7; leaf += 1) {
-          const [s, c] = [
-            Math.sin((leaf / 7) * 2 * Math.PI),
-            Math.cos((leaf / 7) * 2 * Math.PI),
-          ]
-          m.patch(
-            [
-              [s * 0.05 - c * 0.02, 0.05, c * 0.05 + s * 0.02],
-              [s * 0.42 + c * 0.13, 0.36, c * 0.42 - s * 0.13],
-              [s * 0.72, 0.2, c * 0.72],
-              [s * 0.42 - c * 0.13, 0.36, c * 0.42 + s * 0.13],
-            ],
-            mixed(0x4c7a3e, 0x2f5a44, mess(seed + leaf)),
-          )
-        }
-      })
-    }
-  })
-}
-
 /** The boat is still there, but its rope isn't tied to anything any more. */
 const jetty = ({ m, shine }: Tools) => {
   const { x, y, width, depth } = JETTY_AT
@@ -198,6 +157,5 @@ export const dressLakeside = (tools: Tools) => {
   lines(tools)
   wires(tools)
   shore(tools)
-  undergrowth(tools)
   jetty(tools)
 }

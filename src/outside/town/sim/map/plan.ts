@@ -1,3 +1,4 @@
+import type { MapId } from "@/src/outside/combat/sim/yard/arena"
 import type { LootId } from "../place"
 import type { Ground } from "./ground"
 import type { Bar, House, Piece, Place, TownThing } from "./kinds"
@@ -5,6 +6,8 @@ import type { Post } from "./posts"
 
 /** All that one town is made of, in tiles: `town.ts` makes from it what the rules go by. */
 export type Plan = Readonly<{
+  /** It is missing for the one that is played. */
+  id?: MapId
   size: Readonly<{ width: number; depth: number }>
   ground: readonly Ground[]
   houses: readonly House[]
@@ -27,6 +30,8 @@ export type Plan = Readonly<{
   baker: Readonly<{ x: number; y: number }>
   /** Where the inn by the lake has its north-west corner: see lakeside.ts. */
   lakeside: Readonly<{ x: number; y: number }>
+  /** Nobody is drawn there by their knocks: enough are about. */
+  isQuiet?: true
   /** Whoever is in here is through the inn's door, */
   door: Piece
   /** and here they begin. */

@@ -1,33 +1,15 @@
 import type { ThingKind } from "@/src/outside/town/sim/map/kinds"
 import { mixed } from "@/src/shared/render/shapes"
 import { AMBER, mess, PAINT, WARM } from "./building"
-import { pineOf } from "./trees"
 import type { Make } from "./streetThings"
 
 /* What stands about the inn by the lake, and only there. */
 
 const P = PAINT
-export const MOSS = 0x5c7a3c
 /** How high up the wires go from pole to pole, and how far apart they hang. */
 export const WIRES = { high: 5.5, apart: [-0.75, 0, 0.75] } as const
 /** The light of the inn's neon sign. */
 export const NEON = 0xff2a1c
-
-const pine: Make = ({ m }, _w, _d, seed) => {
-  m.post([0, 0, 0], 0.2, 1.5, P.bark, { sides: 6 })
-  for (const { up, wide, tall, lean, color } of pineOf(seed).rows)
-    m.lathe(
-      [lean, up, lean],
-      [
-        [wide, 0],
-        [wide * 0.5, tall * 0.48],
-        [0.05, tall],
-        [0, tall * 1.03],
-      ],
-      color,
-      8,
-    )
-}
 
 /** For two, with a ridge between two poles. Somebody left its lamp on. */
 const campTent: Make = ({ m, shine }, w, d) => {
@@ -82,40 +64,7 @@ const campTent: Make = ({ m, shine }, w, d) => {
 }
 
 export const LAKESIDE_MAKES: Readonly<Partial<Record<ThingKind, Make>>> = {
-  pine,
   campTent,
-  stump({ m }, w, _d, seed) {
-    const [wide, tall] = [w * 0.42, 0.3 + mess(seed) * 0.25]
-    m.post([0, 0, 0], wide * 1.25, 0.12, 0x46362c, { sides: 9, top: wide })
-    m.post([0, 0.08, 0], wide, tall, 0x4f3d30, { sides: 9 })
-    m.lying([0, tall + 0.09, 0], [wide * 1.2, wide * 1.2], 0xa9835a, 0.5)
-    m.with({ layer: "grass" }, () =>
-      m.ball([-wide * 0.5, tall, wide * 0.4], [0.18, 0.1, 0.18], MOSS, 7, 4),
-    )
-  },
-  log({ m }, w, _d, seed) {
-    m.with({ layer: "planks" }, () =>
-      m.rod(
-        [
-          [-w / 2, 0.27, 0],
-          [w / 2, 0.24, 0.05],
-        ],
-        0.27,
-        0x4f3d30,
-        9,
-      ),
-    )
-    m.with({ layer: "grass" }, () => {
-      for (let i = 0; i < 4; i += 1)
-        m.ball(
-          [(mess(seed + i) - 0.5) * w * 0.8, 0.46, 0.06],
-          [0.34, 0.1, 0.2],
-          MOSS,
-          7,
-          4,
-        )
-    })
-  },
   pole({ m }) {
     m.with({ layer: "planks" }, () => {
       m.post([0, 0, 0], 0.13, 5.9, 0x5b4536, { sides: 7, top: 0.1 })

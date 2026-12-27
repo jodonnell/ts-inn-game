@@ -174,9 +174,11 @@ describe("what lies in the street", () => {
       if (always) for (const lies of nights) expect(lies[id]).toContain(always)
   })
 
-  it("is of every kind, sooner or later", () => {
+  it("is of every kind, sooner or later, but for what comes out of a pump", () => {
     const all = nights.flatMap((lies) => Object.values(lies).flat())
-    expect(new Set(all)).toEqual(new Set(LOOT))
+    expect(new Set(all)).toEqual(
+      new Set(LOOT.filter((each) => each !== "fuel")),
+    )
   })
 })
 

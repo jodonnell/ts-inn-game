@@ -18,6 +18,11 @@ export type Mind = Point &
   Readonly<{
     /** How far from there they wander. */
     wanders: number
+    /**
+     * They sit there, or stand there with something to do, until something gets them away
+     * from it. Who is asleep sees nobody, and the others don't look up much.
+     */
+    sits?: "awake" | "asleep" | "busy"
     mood: Mood
     since: number
     /** How sure they are that somebody is there, up to a hundred. */

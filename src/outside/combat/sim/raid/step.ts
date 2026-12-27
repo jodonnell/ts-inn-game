@@ -5,7 +5,7 @@ import type { Fighter, Yard } from "../yard/state"
 import { stepIn } from "../yard/step"
 import { stepSwings } from "./arms"
 import { stepMinds } from "./minds"
-import { callsIn, noisesOf } from "./noises"
+import { callsIn, noisesOf, type Noise } from "./noises"
 import { RAID } from "./numbers"
 
 /* One step of going out: that of the yard, but nobody knows of anybody whom they neither see nor hear. */
@@ -29,6 +29,8 @@ export const stepRaid = (
   yard: Yard,
   step: number,
   inputs: FightingInputs,
+  /** What is to be heard besides what they do. */
+  heard: readonly Noise[] = [],
 ): Yard => {
   const now = step + 1
   const next = stepIn(
@@ -37,6 +39,7 @@ export const stepRaid = (
       const swung = stepSwings(then, now, around.numbers)
       const noises = [
         ...noisesOf(yard.fighters, then.fighters),
+        ...heard,
         ...callsIn(then.foes, now),
       ]
       return { ...swung, ...stepMinds({ ...then, ...swung }, noises, around) }

@@ -3,7 +3,7 @@ import { HOUSES } from "@/src/outside/town/sim/map/houses"
 import { VAULTS } from "@/src/outside/town/sim/map/finds"
 import { POSTS } from "@/src/outside/town/sim/map/posts"
 import { isInPiece } from "@/src/outside/town/sim/map/places"
-import { playedTown, TOWN } from "@/src/outside/town/sim/theMap"
+import { mapOf, playedTownOf } from "@/src/outside/town/sim/theMap"
 import { TILE } from "@/src/outside/town/sim/place"
 import { spotBeside } from "@/src/outside/town/sim/searching"
 import { arenasOf } from "@/src/outside/town/sim/arenas"
@@ -13,6 +13,8 @@ import { wayRound } from "@/src/outside/combat/sim/yard/paths"
 import { street } from "../field"
 import { walks } from "./walking"
 import type { LootId } from "@/src/outside/town/sim/place"
+
+const [TOWN, playedTown] = [mapOf("old"), playedTownOf("old")]
 
 /* What theMap.test.ts asks of any map isn't asked here again. */
 

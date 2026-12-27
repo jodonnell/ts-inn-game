@@ -4,6 +4,7 @@ import { CONFIG, type Config } from "@/src/sim/config"
 import { gameFrom, type LaterDayOptions } from "@/src/sim/laterDay"
 import { withKitchen } from "@/src/sim/tryingOut"
 import type { Guest, Kitchen, MenuId } from "@/src/sim/state"
+import type { MapId } from "@/src/outside/combat/sim/yard/arena"
 import type { WholeState } from "./state"
 import { placeOf, roomAt, type World } from "@/src/sim/world"
 import { spotInBed, bedOf } from "@/src/sim/beds"
@@ -58,9 +59,15 @@ const menuWith = (all: readonly MenuId[]): Kitchen["menu"] =>
     }),
   )
 
+type Begins = Pick<LaterDayOptions, "seed" | "players"> &
+  Readonly<{
+    /** Which map one goes out into, if it isn't the usual one. */
+    map?: MapId
+  }>
+
 export const afternoonInTown = (
   world: World,
-  options: Pick<LaterDayOptions, "seed" | "players">,
+  options: Begins,
   config: Config = TOWN_CONFIG,
 ): WholeState => {
   const prepare = (morning: WholeState): WholeState => ({
@@ -82,6 +89,7 @@ export const afternoonInTown = (
   })
   const town: Town = {
     ...{ seed: options.seed >>> 0, nights: 0 },
+    ...(options.map && { map: options.map }),
     stock: Object.fromEntries(LOOT.map((each) => [each, 0])) as Town["stock"],
     ...{ had: [], bags: [], kept: {}, heard: [], owns: [], meals: {} },
     ...{ patient: { id: hurt.id }, teller: awake.id },
@@ -98,10 +106,7 @@ export const afternoonInTown = (
 }
 
 /** The same on that evening, with all of them out before the front door already. */
-export const nightInTown = (
-  world: World,
-  options: Pick<LaterDayOptions, "seed" | "players">,
-): WholeState => {
+export const nightInTown = (world: World, options: Begins): WholeState => {
   const afternoon = afternoonInTown(world, options)
   const now = minutesIntoDay(timeOf(afternoon, TOWN_CONFIG), TOWN_CONFIG)
   const left = Math.round(stepsIn(HOURS.opens - now, TOWN_CONFIG))

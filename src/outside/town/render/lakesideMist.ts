@@ -8,6 +8,7 @@ import {
   Quaternion,
   Vector3,
 } from "three"
+import type { Plan } from "@/src/outside/town/sim/map/plan"
 import { mess } from "./building"
 
 /*
@@ -58,13 +59,39 @@ const bankShape = () => {
   return shape
 }
 
-export const createMist = (corner: Readonly<{ x: number; y: number }>) => {
+/** Banks among the trees of all other woods, well away from houses. */
+const banksIn = ({ houses, places }: Pick<Plan, "houses" | "places">) =>
+  places
+    .filter(({ id }) => id === "forest")
+    .flatMap(({ area: { x, y, width, depth } }) =>
+      banks(40, 400, [x + 27, y + 8, width - 34, depth - 10], 3.6),
+    )
+    .filter(({ x, z, wide }) =>
+      houses.every(
+        (house) =>
+          x < house.x - wide - 1.6 ||
+          x > house.x + house.width + wide + 1.6 ||
+          z < house.y - wide - 0.7 ||
+          z > house.y + house.depth + wide + 0.7,
+      ),
+    )
+
+export const createMist = (
+  corner: Readonly<{ x: number; y: number }>,
+  plan: Pick<Plan, "houses" | "places"> = { houses: [], places: [] },
+) => {
+  const all = [
+    ...BANKS.map((bank) => ({
+      ...{ ...bank, x: bank.x + corner.x, z: bank.z + corner.y },
+    })),
+    ...banksIn(plan),
+  ]
   const shape = bankShape()
   const material = new MeshBasicMaterial({
     ...{ color: 0x7488ac, vertexColors: true, transparent: true },
     ...{ opacity: 0.26, depthWrite: false },
   })
-  const mesh = new InstancedMesh(shape, material, BANKS.length)
+  const mesh = new InstancedMesh(shape, material, all.length)
   mesh.name = "mist"
   mesh.instanceMatrix.setUsage(DynamicDrawUsage)
   mesh.frustumCulled = false
@@ -74,13 +101,13 @@ export const createMist = (corner: Readonly<{ x: number; y: number }>) => {
     mesh,
     /** At a time in seconds, with the wind about 1. It goes to and fro, and never far. */
     show(time: number, wind: number) {
-      BANKS.forEach(({ x, z, wide }, i) => {
+      all.forEach(({ x, z, wide }, i) => {
         const own = time * 0.05 + i * 1.7
         const breath = 1 + 0.12 * Math.sin(own * 1.6)
         at.set(
-          corner.x + x + Math.sin(own) * 1.6 * wind,
+          x + Math.sin(own) * 1.6 * wind,
           0.35 + mess(i + 400) * 0.45,
-          corner.y + z + Math.cos(own * 0.7) * 0.7,
+          z + Math.cos(own * 0.7) * 0.7,
         )
         size.set(wide * breath, 1, wide * 0.6 * breath)
         mesh.setMatrixAt(i, place.compose(at, turned, size))

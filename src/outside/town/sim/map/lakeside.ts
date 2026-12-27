@@ -150,7 +150,7 @@ const on = (
 ): LakesideGround => ({ is, ...piece(x, y, width, depth) })
 
 const LAKESIDE_GROUND: readonly LakesideGround[] = [
-  on("grass", 0, 0, EXTENT.width, EXTENT.depth),
+  on("moss", 0, 0, EXTENT.width, EXTENT.depth),
   // The highway, with a strip of gravel to each side
   on("gravel", 0, 0, EXTENT.width, 10.8),
   { is: "asphalt", ...HIGHWAY },
@@ -252,8 +252,14 @@ const ROWS: readonly Row[] = [
   // The woods go on where nobody gets
   ["woods", 0, 10.4, 12, 21],
   ["woods", 124, 10.4, 4, 36],
-  ["barricade", 12, 0, 0.9, 10.4, "east"],
-  ["barricade", 123.1, 0, 0.9, 10.4, "west"],
+  // One that never got away, across all of the highway, and what the police shut it with
+  ["trailer", 12, 0.2, 2.8, 6, "east"],
+  ["truckCab", 12.2, 6.2, 4.6, 2.6],
+  ["barrier", 12.4, 8.8, 0.8, 1.6, "east"],
+  ["barrier", 123.1, 0, 0.8, 3.4, "east"],
+  ["barrier", 123.1, 3.4, 0.8, 3.5, "east"],
+  ["barrier", 123.1, 6.9, 0.8, 3.5, "east"],
+  ["patrolCar", 119, 2.6, 1.9, 3.9, "east"],
   // Thickets, which leave few ways to the lot
   ["woods", 22.6, 10.8, 3, 5.6],
   ["woods", 22.6, 20.4, 3, 9.8],
@@ -262,9 +268,9 @@ const ROWS: readonly Row[] = [
   ["woods", 100.6, 29.6, 3, 10.6],
   ...pinesIn([12.4, 11, 10, 19], 2.3),
   ...pinesIn([103.8, 11, 20, 35], 2.4),
-  // Firs right up to the highway, along both its sides
+  // Firs right up to the highway, along both its sides, but where ways come down to it
   ...[
-    14.6, 20.4, 26, 33.8, 38.4, 45, 52.6, 58, 65.4, 73, 79.4, 86, 95, 103,
+    17.6, 20.4, 26, 33.8, 38.4, 41.6, 52.6, 58, 68.4, 73, 75.4, 86, 95, 103,
   ].map((x, i) => pine(x, 0.2 + (i % 3) * 0.2)),
   ...[109.6, 114.8, 120.6].map((x) => pine(x, 0.4)),
   ...[14, 17.4, 23.6, 39.4, 53.4, 69, 102, 104.8, 112.4, 115.6, 119.8].map(
@@ -286,7 +292,7 @@ const ROWS: readonly Row[] = [
   ["car", 96, 17.6, 1.9, 3.9, "south"],
   lamp(34.6, 11),
   lamp(57.8, 11),
-  lamp(80.8, 11),
+  lamp(76.4, 11),
   lamp(98.6, 11.4),
   lamp(97.4, 22),
   ["neonSign", SIGN.x, SIGN.y, SIGN.width, SIGN.depth],
@@ -336,13 +342,13 @@ const LAKESIDE_PLACES: readonly Place[] = [
 /** Who stands about there, well away from the door. */
 const LAKESIDE_POSTS = (
   [
-    ["highway", "r", 40, 5],
-    ["westWoods", "r", 16, 24.6],
-    ["westWoods", "s", 14.6, 18],
-    ["eastWoods", "r", 114.4, 27],
-    ["eastWoods", "s", 116.8, 50],
+    ["highway", "runner", 40, 5],
+    ["westWoods", "runner", 16, 24.6],
+    ["westWoods", "spitter", 14.6, 18],
+    ["eastWoods", "runner", 114.4, 27],
+    ["eastWoods", "spitter", 116.8, 50],
   ] as const
-).map(([place, kind, x, y]) => ({ place, kind, x, y }))
+).map(([place, kind, x, y], i) => ({ id: `${place}-${i}`, kind, x, y }))
 
 /** What a plan needs of all this, with its north-west corner there: see plan.ts. */
 export const lakesideAt = (corner: Spot) => {

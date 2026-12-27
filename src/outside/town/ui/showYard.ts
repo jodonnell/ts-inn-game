@@ -12,12 +12,13 @@ import type { Game } from "@/src/shared/session/localGame"
 import type { StreetState } from "@/src/outside/town/sim/state"
 import type { StreetControls } from "@/src/outside/town/session/streetControls"
 import { createPictures } from "@/src/shared/ui/pictures"
-import { arenaOf } from "@/src/outside/town/sim/arenaOf"
+import { arenaIn, arenaOf } from "@/src/outside/town/sim/arenaOf"
 import {
   createRaidAudio,
   type RaidAudio,
 } from "@/src/outside/combat/ui/raid/raidAudio"
 import type { Locale } from "@/src/shared/ui/locale"
+import { hummingIn } from "./humming"
 import { createPlaceAudio } from "./placeAudio"
 import { createTownAudio, type TownAudio } from "./townAudio"
 import { createYardAudio } from "@/src/outside/combat/ui/yard/yardAudio"
@@ -62,6 +63,8 @@ export const showYard = ({
   forStreet,
 }: YardOptions) => {
   const pictures = createPictures<StreetPicture>()
+  const begun = game.getFrame().current
+  const map = begun.yard?.map ?? begun.town?.map
   const { classList } = document.documentElement
   let isByStick = false
   let audio: ReturnType<typeof createYardAudio> | null = null
@@ -77,7 +80,7 @@ export const showYard = ({
       aimsBy: fight.aimsBy,
       stillHere: game.stillHere,
     },
-    ...(forStreet && { first: { arena: "street", players: forStreet } }),
+    ...(forStreet && { first: { arena: "street", players: forStreet, map } }),
     onDraw(picture) {
       const next = fight.aimsBy() === "stick"
       if (next !== isByStick) classList.toggle(BY_STICK, (isByStick = next))
@@ -85,6 +88,8 @@ export const showYard = ({
       const ear = picture.yard.fighters[playerId]
       if (ear) raidAudio?.hear(picture.yard, Math.floor(picture.now), ear)
       townAudio?.follow(picture?.town?.night)
+      if (ear && placeAudio)
+        placeAudio.stay(hummingIn(picture.yard.map, picture.town?.night), ear)
     },
     onHappening(what) {
       const own = game.getFrame().current.yard?.fighters[playerId]
@@ -101,7 +106,7 @@ export const showYard = ({
   const hasSides =
     Boolean(forStreet) || game.getFrame().current.yard?.arena === "street"
   audio = createYardAudio({ playerId, hasSides })
-  if (hasSides) raidAudio = createRaidAudio(arenaOf("street"))
+  if (hasSides) raidAudio = createRaidAudio(arenaOf("street", 0, map))
   if (forStreet) townAudio = createTownAudio(playerId)
   /** Ends what the mouse and the keys do in a fight, while there is one. */
   let stop: (() => void) | null = null
@@ -125,7 +130,7 @@ export const showYard = ({
           look() {
             const { yard, town } = game.getFrame().current
             if (!yard) return null
-            const arena = arenaOf(yard.arena)
+            const arena = arenaIn(yard)
             return { arena, yard, id: playerId, night: town?.night }
           },
         })

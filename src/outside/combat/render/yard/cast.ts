@@ -163,15 +163,72 @@ export type Seen = Readonly<{ x: number; y: number; z: number }>
 
 const NONE = new Matrix4().makeScale(0, 0, 0)
 
+/** Their hips are so much higher than on their feet, with those before them. */
+const ON_SEAT = 0.1
+/** On a seat at a table: as if waiting to order, or with their head on it. */
+const seated = (
+  sits: NonNullable<Mind["sits"]>,
+  { face }: Stance,
+  now: number,
+  sway: number,
+): Partial<Stance> => {
+  const leg = (ahead: number) => ({ ahead, up: 0, toes: 0 })
+  const legs = { left: leg(0.27), right: leg(0.23) }
+  const isAsleep = sits === "asleep"
+  const breath = Math.sin(now * 0.09 + sway * 0.2) * 0.02
+  const onTable: Arm = isAsleep
+    ? { forward: 1.75, out: 0.12, reach: 0.8, elbow: 0.8 }
+    : { forward: 1.15, out: 0.02, reach: 0.82, elbow: 0.5 }
+  const body = { twist: 0, roll: 0, rise: ON_SEAT }
+  return {
+    legs,
+    arms: { left: onTable, right: onTable },
+    ...(isAsleep
+      ? {
+          body: { ...body, lean: 0.62 + breath },
+          head: { turn: 0.35, nod: 0.75 + breath, tilt: 0.3 },
+          face: { ...face, eyes: 0, worry: 0, open: 0.2, smile: 0 },
+        }
+      : {
+          body: { ...body, lean: 0.06 + breath },
+          head: { turn: sway * 0.12, nod: 0.12, tilt: 0.1 + breath },
+          face: { ...face, eyes: 0.7, worry: 0, open: 0.05, smile: 0.35 },
+        }),
+  }
+}
+
+/** On their feet, with their hands at something before them that has long been done. */
+const busy = (
+  { body, face }: Stance,
+  now: number,
+  sway: number,
+): Partial<Stance> => {
+  const stirs = now * 0.12
+  return {
+    arms: {
+      left: { forward: 1.05, out: 0.05, reach: 0.8, elbow: 0.7 },
+      right: {
+        ...{ forward: 1.15 + 0.12 * Math.sin(stirs), reach: 0.85 },
+        ...{ out: 0.05 + 0.18 * Math.cos(stirs), elbow: 0.6 },
+      },
+    },
+    body: { ...body, lean: 0.12, roll: sway * 0.03 },
+    head: { turn: sway * 0.08, nod: 0.32, tilt: 0.06 },
+    face: { ...face, eyes: 0.6, worry: 0, open: 0.05, smile: 0.2 },
+  }
+}
+
 /** How somebody holds themselves out there, by what they know of anybody: see raid/minds.ts. */
 const atEase = (
-  { mood, there }: Mind,
+  { mood, there, sits }: Mind,
   stance: Stance,
   now: number,
   sway: number,
 ): Partial<Stance> => {
   const both = (arm: Arm) => ({ left: arm, right: arm })
   const { body, face } = stance
+  if (sits === "busy" && mood === "dozes") return busy(stance, now, sway)
+  if (sits && mood === "dozes") return seated(sits, stance, now, sway)
   if (mood === "dozes") {
     // Asleep on their feet: the chin sinks, and comes up again with a start.
     const sinks = 0.5 + 0.5 * Math.sin(now * 0.11 + sway * 0.2)
@@ -737,6 +794,7 @@ export const createCast = (
         smile: -0.5,
       }
       if (!isSpitter) suitcaseAt = drags()
+      if (foe.mind?.sits) suitcaseAt = null
       if (foe.mind) Object.assign(stance, atEase(foe.mind, stance, now, sway))
     }
     if (foe.kind === "caller" && foe.mind) {

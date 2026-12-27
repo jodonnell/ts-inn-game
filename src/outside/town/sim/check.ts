@@ -70,6 +70,11 @@ export const isNight = recordOf<Night>({
       ...{ spot: isId, since: isStep, stands: maybe(isTrue) },
     }),
   ),
+  pump: maybe(
+    recordOf<NonNullable<Night["pump"]>>({
+      ...{ at: isId, ran: whole(0, NIGHT.pump.takes), taken: maybe(isTrue) },
+    }),
+  ),
   baker: maybe(
     recordOf<Freed>({
       ...{ ...PLACE, way: isWay, goes: maybe(isTrue) },

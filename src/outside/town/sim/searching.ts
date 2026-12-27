@@ -1,5 +1,5 @@
 import type { FightingInput } from "@/src/outside/combat/sim/yard/input"
-import type { Point } from "@/src/shared/sim/places"
+import type { Point, Rect } from "@/src/shared/sim/places"
 import { isUp } from "@/src/outside/combat/sim/yard/fighters"
 import { isClear } from "@/src/outside/combat/sim/yard/paths"
 import type { Fighter } from "@/src/outside/combat/sim/yard/state"
@@ -21,7 +21,7 @@ import type { Night } from "./state"
 const SHORT = 20
 
 /** How far somebody is from what is there. */
-const farTo = ({ x, y }: Point, { width, height, ...from }: Spot) =>
+export const farTo = ({ x, y }: Point, { width, height, ...from }: Rect) =>
   Math.hypot(
     Math.max(from.x - x, 0, x - from.x - width),
     Math.max(from.y - y, 0, y - from.y - height),

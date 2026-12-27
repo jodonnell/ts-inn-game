@@ -21,8 +21,9 @@ import { comeHome, goOut } from "./leaving"
 import { stepLeaving } from "@/src/outside/town/sim/leaving"
 import { NIGHT } from "@/src/outside/town/sim/numbers"
 import type { Town } from "./state"
+import { stepSupplies } from "./supplies"
 import { stepStreet } from "@/src/outside/town/sim/stepStreet"
-import { TOWN } from "@/src/outside/town/sim/theMap"
+import { mapOf } from "@/src/outside/town/sim/theMap"
 
 /*
  * A step of a game in which there is a town: outside, or at the inn, which goes by its own
@@ -49,7 +50,8 @@ const stepOutside = (
   config: Config,
 ): WholeState => {
   const was = { yard: state.yard!, night: town.night! }
-  const out = stepStreet(TOWN, was, state.step, inputs)
+  const map = mapOf(town.map)
+  const out = stepStreet(map, was, state.step, inputs)
   const next = { ...state, step: state.step + 1, yard: out.yard }
   const { phase } = out.yard
   const home = (how: "home" | "dawn" | "down") =>
@@ -57,7 +59,7 @@ const stepOutside = (
   if (phase.kind === "lost" && next.step - phase.since >= NIGHT.lost)
     return home("down")
   if (nightMinute(next, config) >= DAY.dawn) return home("dawn")
-  const { night, goesIn } = stepLeaving(out)
+  const { night, goesIn } = stepLeaving(map, out)
   if (goesIn) return home("home")
   return { ...next, town: { ...town, night: { ...out.night, ...night } } }
 }
@@ -173,7 +175,8 @@ const stepInside = (
       ? stepped.players
       : players,
   }
-  const better = stepPatient(world, kept, town, config)
+  const patient = stepPatient(world, kept, town, config)
+  const better = stepSupplies(patient, config)
   const about = stepBakersDay(world, better, better.town!, wasNight, config)
   const baked = stepBread(about, about.town!, config)
   const { waits: _, ...rest } = baked

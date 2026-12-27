@@ -16,7 +16,7 @@ const units = ({ x, y }: Readonly<{ x: number; y: number }>) => ({
   y: Math.round(y * TILE),
 })
 const nights = Array.from({ length: NIGHTS }, (_, night) => {
-  const town = townOn(night)
+  const town = townOn(night, "old")
   const from = town.arena.starts[0]
   return { night, town, from, reach: walkedFrom(town.arena, from, radius) }
 })
@@ -234,7 +234,7 @@ describe("the map of the town", () => {
   it("is the same town every night, but for what is shut", () => {
     const shut = nights.map(({ town }) => town.shut.map(({ id }) => id).join())
     expect(new Set(shut).size).toBeGreaterThan(4)
-    expect(townOn(NIGHTS)).toBe(townOn(0))
+    expect(townOn(NIGHTS, "old")).toBe(townOn(0, "old"))
     for (const { town } of nights)
       for (const { either } of town.shut)
         expect(town.shut.filter((bar) => bar.either === either)).toHaveLength(1)

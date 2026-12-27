@@ -1,0 +1,36 @@
+import type { Material } from "three"
+import type { Plan } from "@/src/outside/town/sim/map/plan"
+import type { Tools } from "./building"
+import { DRESSING, dressHouses } from "./dressing"
+import { paintStreets } from "./ground"
+import { createLife, type Heard, type Life } from "./life"
+import type { Mason } from "./mason"
+import { ROADSIDE_SCENERY } from "./roadsideScenery"
+
+/** What a town looks like besides its houses and what stands there. */
+export type Scenery = Readonly<{
+  /** Everything that belongs to no thing of the map, by where it is. */
+  dressing: readonly Readonly<{
+    x: number
+    z: number
+    make: (tools: Tools) => void
+  }>[]
+  /** What is painted on its streets, and set into them. */
+  paint: (m: Mason) => void
+  /** What is written on its houses, and hangs there. */
+  dressHouses: (tools: Tools) => void
+  /** All that moves by itself. */
+  createLife: (
+    material: Material,
+    toolsOf: (m: Mason) => Tools,
+    hears: (heard: Heard) => void,
+  ) => Life
+}>
+
+const OLD_SCENERY: Scenery = {
+  ...{ dressing: DRESSING, dressHouses, createLife },
+  paint: paintStreets,
+}
+
+export const sceneryOf = ({ id }: Plan): Scenery =>
+  id === "old" ? OLD_SCENERY : ROADSIDE_SCENERY

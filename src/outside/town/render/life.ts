@@ -182,11 +182,17 @@ export type Heard = Readonly<{
   z: number
 }>
 
+export type Life = Readonly<{
+  group: Group
+  show: (moment: Moment) => void
+  dispose: () => void
+}>
+
 export const createLife = (
   material: Material,
   toolsOf: (m: Mason) => Tools,
   hears: (heard: Heard) => void,
-) => {
+): Life => {
   const group = new Group()
   const shapes: { dispose: () => void }[] = []
   const shapeOf = (make: (tools: Tools) => void) => {

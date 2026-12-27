@@ -28,6 +28,16 @@ export const FOUND: Readonly<Record<LootId, Found>> = {
     ...{ rarity: "odd", size: 4, worth: 200 },
     lies: { 1: 0, 2: 0, 3: 0, 4: 0 },
   },
+  /** The inn's pot is full of it for a day: see stepSupplies in src/game/sim. */
+  food: {
+    ...{ rarity: "uncommon", size: 2, worth: 45 },
+    lies: { 1: 0, 2: 0, 3: 0, 4: 0 },
+  },
+  /** The stove in the lobby burns on it for a day. It comes out of a pump. */
+  fuel: {
+    ...{ rarity: "rare", size: 4, worth: 80 },
+    lies: { 1: 0, 2: 0, 3: 0, 4: 0 },
+  },
   /** Gets the guest who is hurt well, who pays for it. */
   medicine: {
     ...{ rarity: "rare", size: 1, worth: 90 },

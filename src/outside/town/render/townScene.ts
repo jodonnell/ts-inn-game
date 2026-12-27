@@ -7,8 +7,6 @@ import {
   Vector3,
   type BufferGeometry,
 } from "three"
-import { SIZE } from "@/src/outside/town/sim/map/ground"
-import { HOUSES } from "@/src/outside/town/sim/map/houses"
 import type {
   Piece,
   ThingKind,
@@ -17,24 +15,24 @@ import type {
 import { wallsOf, type Town } from "@/src/outside/town/sim/map/town"
 import { STAYS_LIT } from "@/src/outside/combat/render/raid/fog"
 import { createShine, mess, type Tools } from "./building"
-import { DRESSING, dressHouses } from "./dressing"
 import { coversOf } from "./covering"
-import { createGround, paintStreets } from "./ground"
-import { buildHouse, partsOf } from "./houses"
-import { createLampMap, type Lamp } from "./lampMap"
+import { createGround } from "./ground"
 import { buildInn } from "./home"
-import { dressLakeside } from "./lakeside"
-import { createMist } from "./lakesideMist"
-import { createPools, moonOnTrees } from "./lakesideLight"
 import { createShowing } from "./homeShowing"
 import { createSmoke } from "./homeSmoke"
-import { createLife, type Heard } from "./life"
+import { buildHouse, partsOf } from "./houses"
+import { dressLakeside } from "./lakeside"
+import { createPools, moonOnTrees } from "./lakesideLight"
+import { createMist } from "./lakesideMist"
+import { createLampMap, type Lamp } from "./lampMap"
+import type { Heard, Life } from "./life"
 import { HOUSE_LOOKS } from "./looks"
 import { createMason, MOON, type Mason } from "./mason"
 import { createTownMaterial, createTownUniforms } from "./material"
 import { createTownPatterns } from "./patterns"
 import { createRain } from "./rain"
 import { putThing } from "./putThing"
+import { sceneryOf, type Scenery } from "./scenery"
 import { createSigns } from "./signs"
 import { skyAt } from "./sky"
 
@@ -56,6 +54,10 @@ const OPAQUE: ReadonlySet<ThingKind> = new Set<ThingKind>([
   "caravan",
   "mausoleum",
   "statue",
+  "trailer",
+  "boothBack",
+  "logPile",
+  "logTrailer",
 ])
 
 export type TownMoment = Readonly<{
@@ -78,10 +80,12 @@ export const createTownScene = (
   locale: "en" | "es",
   hears: (heard: Heard) => void = () => {},
 ) => {
+  const { size, houses } = town.plan
+  const scenery = sceneryOf(town.plan)
   const group = new Group()
   const patterns = createTownPatterns()
-  const map = createLampMap(SIZE, [
-    ...HOUSES.flatMap((house): readonly Piece[] =>
+  const map = createLampMap(size, [
+    ...houses.flatMap((house): readonly Piece[] =>
       house.isShut ? [house] : wallsOf(house).filter(({ glass }) => !glass),
     ),
     ...town.plan.solids,
@@ -99,13 +103,13 @@ export const createTownScene = (
   homeMaterial.userData = { ...STAYS_LIT }
   const signs = createSigns(locale)
   const signMaterial = createTownMaterial(uniforms, signs.texture)
-  const ground = createGround(uniforms)
+  const ground = createGround(uniforms, town.plan)
   const rain = createRain(uniforms)
   const shapes: BufferGeometry[] = []
   const lamps: Lamp[] = []
   const pools = createPools(town.plan.lakeside)
   const smoke = createSmoke(town.plan.lakeside)
-  const mist = createMist(town.plan.lakeside)
+  const mist = createMist(town.plan.lakeside, town.plan)
   group.add(ground.mesh, rain.mesh, pools.mesh, smoke.mesh, mist.mesh)
 
   const toolsOf = (m: Mason): Tools => ({
@@ -151,10 +155,10 @@ export const createTownScene = (
     mesh.castShadow = mesh.receiveShadow = true
     group.add(mesh)
   }
-  let life: ReturnType<typeof createLife> | null = null
+  let life: Life | null = null
   const build = function* () {
     yield* patterns.paint()
-    for (const [number, house] of HOUSES.entries()) {
+    for (const [number, house] of houses.entries()) {
       const m = createMason()
       const tools = toolsOf(m)
       buildHouse(tools, house, number)
@@ -164,7 +168,7 @@ export const createTownScene = (
     }
     const chunks = new Map<
       string,
-      { things: TownThing[]; dressing: (typeof DRESSING)[number][] }
+      { things: TownThing[]; dressing: Scenery["dressing"][number][] }
     >()
     const chunkAt = (x: number, z: number) => {
       const key = `${Math.floor(x / CHUNK)} ${Math.floor(z / CHUNK)}`
@@ -177,12 +181,13 @@ export const createTownScene = (
         thing.x + Math.min(8, thing.width / 2),
         thing.y + Math.min(8, thing.depth / 2),
       ).things.push(thing)
-    for (const each of DRESSING) chunkAt(each.x, each.z).dressing.push(each)
+    for (const each of scenery.dressing)
+      chunkAt(each.x, each.z).dressing.push(each)
     for (const [key, { things, dressing }] of chunks) {
       const m = createMason()
       const tools = toolsOf(m)
       for (const [i, thing] of things.entries()) {
-        putThing(tools, thing)
+        putThing(tools, thing, houses)
         if (i % 4 === 3) yield
       }
       for (const each of dressing) {
@@ -193,9 +198,9 @@ export const createTownScene = (
       yield
     }
     const m = createMason()
-    paintStreets(m)
+    scenery.paint(m)
     yield
-    dressHouses(toolsOf(m))
+    scenery.dressHouses(toolsOf(m))
     const { x, y: z } = town.plan.lakeside
     m.at({ x, z }, () => dressLakeside(toolsOf(m)))
     take(m, "streets")
@@ -205,13 +210,10 @@ export const createTownScene = (
     take(inn, "inn", homeMaterial)
     yield
     const moonlit = createMason()
-    moonOnTrees(
-      toolsOf(moonlit),
-      town.things.filter((thing) => thing.y >= z),
-    )
+    moonOnTrees(toolsOf(moonlit), town.things)
     take(moonlit, "moon on the woods", homeMaterial)
     yield
-    life = createLife(material, toolsOf, hears)
+    life = scenery.createLife(material, toolsOf, hears)
     group.add(life.group)
     yield
     yield* map.light(lamps)
@@ -252,7 +254,7 @@ export const createTownScene = (
     moon.position.copy(target.position).addScaledVector(toMoon, 35)
   }
 
-  const heights = HOUSES.map(({ id }) => {
+  const heights = houses.map(({ id }) => {
     const { floors, rises } = HOUSE_LOOKS[id]
     return {
       ground: floors[0],
@@ -263,7 +265,7 @@ export const createTownScene = (
   const showHouses = (moment: TownMoment) => {
     const { passed } = moment
     const gone = uniforms.uGone.value
-    HOUSES.forEach((house, number) => {
+    houses.forEach((house, number) => {
       const { near, far } = partsOf(number)
       const covers = coversOf(house, heights[number], moment)
       const share = Math.min(1, passed * 7)
@@ -275,7 +277,7 @@ export const createTownScene = (
 
   return {
     group,
-    size: SIZE,
+    size,
     uniforms,
     background,
     build,

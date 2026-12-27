@@ -21,7 +21,7 @@ import type { LootId } from "@/src/outside/town/sim/place"
 import { besideBeds } from "./places"
 import type { Night } from "@/src/outside/town/sim/state"
 import { beginStreet } from "@/src/outside/town/sim/stepStreet"
-import { TOWN } from "@/src/outside/town/sim/theMap"
+import { mapOf } from "@/src/outside/town/sim/theMap"
 import type { World } from "@/src/sim/world"
 import { chance } from "@/src/outside/combat/sim/yard/chance"
 import type { NightNews, Town, WholeState } from "./state"
@@ -49,7 +49,7 @@ export const goOut = (state: WholeState, town: Town): WholeState => {
   const { step } = state
   const nights = town.nights + 1
   const { stock, kits } = packedKits(town, state.players.length)
-  const { yard, night } = beginStreet(TOWN, {
+  const { yard, night } = beginStreet(mapOf(town.map), {
     ...{ seed: chance(town.seed, "night", nights, 2 ** 32), step },
     players: state.players.map(({ id }, i) => ({
       ...{ id, meals: town.meals[id] ?? [], kits: kits[i] },
@@ -178,7 +178,7 @@ export const comeHome = (
   const began = timeOf({ ...state, step: night.began }, config)
   // After midnight it is still that evening's night.
   const day = dayOf(began - 4 * 60, config)
-  const isBakerNew = how === "home" && comesIn(night.baker)
+  const isBakerNew = how === "home" && comesIn(mapOf(rest.map), night.baker)
   const { state: paid, town } = withBrought(state, rest, brought, config)
   const beds = besideBeds(world)
   const place = beds[0] ?? state.players[0].place

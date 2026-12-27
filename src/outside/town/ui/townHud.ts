@@ -3,6 +3,7 @@ import { canFree } from "@/src/outside/town/sim/baker"
 import { FOUND, takenUp } from "@/src/outside/town/sim/gives"
 import { DAY } from "@/src/outside/town/sim/hours"
 import { NIGHT } from "@/src/outside/town/sim/numbers"
+import { doesAtPump, type PumpDoes } from "@/src/outside/town/sim/pumping"
 import type { LootId, TownMap } from "@/src/outside/town/sim/place"
 import { hasRoomFor, spotBeside } from "@/src/outside/town/sim/searching"
 import type { Freed, Night, StreetState } from "@/src/outside/town/sim/state"
@@ -17,12 +18,18 @@ import { chance } from "@/src/outside/combat/sim/yard/chance"
 const isIn = ({ x, y }: Point, { width, height, ...from }: Rect) =>
   x >= from.x && x <= from.x + width && y >= from.y && y <= from.y + height
 
-/** The building or the part of the town that something is in, by its id. */
+const sizeOf = ({ area: { width, height } }: Readonly<{ area: Rect }>) =>
+  width * height
+
+/** The building or the part of the town that something is in, by its id: the smallest of them. */
 export const placeNameOf = (
   { buildings, parts }: TownMap,
   at: Point,
 ): string | null =>
-  [...buildings, ...parts].find(({ area }) => isIn(at, area))?.id ?? null
+  [...buildings, ...parts]
+    .filter(({ area }) => isIn(at, area))
+    .toSorted((one, other) => sizeOf(one) - sizeOf(other))
+    .at(0)?.id ?? null
 
 /** What there is in one of the places of a cupboard, as far as it is known. */
 export type There =
@@ -40,7 +47,13 @@ export type Open = Readonly<{
   most: number
 }>
 
-export type StreetPrompt = "search" | "fetchBag" | "bagIsFull" | "free"
+export type StreetPrompt =
+  "search" | "fetchBag" | "bagIsFull" | "free" | PumpDoes
+
+/** Those that only say how it is: E does nothing there. */
+export const NO_KEY: readonly StreetPrompt[] = [
+  ...(["bagIsFull", "canIsTooBig", "pumpIsDry"] as const),
+]
 
 export type StreetHud = Readonly<{
   open: Open | null
@@ -99,6 +112,8 @@ const promptOf = (
       night.bags[bag].what.some((each) => hasRoomFor(night, id, each))
       ? "fetchBag"
       : "bagIsFull"
+  const pump = doesAtPump(map, night, id, own)
+  if (pump) return pump
   return spotBeside(map, night, own) ? "search" : null
 }
 
