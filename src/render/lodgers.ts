@@ -16,7 +16,6 @@ import {
 import { BRASS, polished, rod, spindle } from "@/src/shared/render/shapes"
 import { SIDES, signOf } from "@/src/shared/render/stance"
 import { BAKER } from "./baker"
-import { STORY_LODGERS } from "./storyLodgers"
 import { TOWN_LODGERS } from "./townLodgers"
 
 /*
@@ -35,9 +34,8 @@ export type Lodger = Readonly<{
 
 /**
  * Each guest but the walk-in from the storm: first those who sleep at the inn from the
- * start, then who comes in later, those with a name, in config/named.ts, and last people from
- * the town, who are no guests. The state says who has which: see `look` in
- * state.ts.
+ * start, then who comes in later, and last people from the town, who are no guests. The
+ * state says who has which: see `look` in state.ts.
  */
 export const LODGERS: readonly Lodger[] = [
   {
@@ -379,7 +377,6 @@ export const LODGERS: readonly Lodger[] = [
     night: 0x9a6f8c,
     day: plainClothes(0x7a4a68, 0x4a453f, 0xe9d9b4),
   },
-  ...STORY_LODGERS,
   ...TOWN_LODGERS,
   BAKER,
 ]

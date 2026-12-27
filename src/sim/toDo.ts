@@ -1,7 +1,6 @@
 import type { Config } from "./config"
 import { doorTowards, roomsInView } from "./doors"
 import { canAct } from "./interaction"
-import { storyThingOf } from "./keepsakes"
 import { litterIn, outOfPlaceIn, type Lying } from "./litter"
 import { isToMakeUp } from "./makingUp"
 import { isMorningAfter } from "./morningAfter"
@@ -46,11 +45,7 @@ const leftIn = (
   )
   const lying = open.flatMap((room) =>
     litterIn(world, state, room, config)
-      .filter(
-        ({ id }) =>
-          storyThingOf(id) === undefined &&
-          (suite.includes(room) || strays.has(id)),
-      )
+      .filter(({ id }) => suite.includes(room) || strays.has(id))
       .map((thing) => ({
         room,
         toDo: { kind: "lying", id: thing.id, thing } as const,

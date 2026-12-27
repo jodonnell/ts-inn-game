@@ -158,14 +158,4 @@ describe("startGame", () => {
     await start()
     expect(stateNow()!.chef?.here).toBeDefined()
   })
-
-  it("begins shortly before a beat of a story, by what was done before", async () => {
-    const address = "/?new&e2e=1&event=affair-3-lied"
-    window.history.replaceState(null, "", address)
-    await start()
-    const { stories, troubles } = stateNow()!
-    expect(troubles.due).toMatchObject([{ id: "affair-3" }])
-    const [, phoned] = stories!.beats
-    expect(phoned).toMatchObject({ beat: "affair-2", did: ["lied"] })
-  })
 })

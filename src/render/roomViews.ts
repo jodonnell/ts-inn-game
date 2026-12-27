@@ -35,7 +35,6 @@ import type { createProps } from "./props"
 import { createSeeThrough } from "./seeThrough"
 import type { createShine } from "./shine"
 import { workedOut, type Stage } from "./stage"
-import { createStoryBoardView, createStoryCardView } from "./storyBoard"
 import { createStuckDoorView } from "./stuckDoor"
 import { createUpgradeViews } from "./upgrades"
 import { createMachineViews } from "./washing"
@@ -133,8 +132,6 @@ export function* roomViewsOf(
   const showSites = createBuildingSites(stage, map, doorCards.opens)
   const showBoughtMat = createBoughtMatView(stage, map)
   const showUpgrades = createUpgradeViews(stage, map)
-  const showStoryBoard = createStoryBoardView(stage, map, config)
-  const showStoryCard = createStoryCardView(stage, map)
   const stuckDoor = createStuckDoorView(stage, map)
   yield
   // Now that their signs and boards are on them
@@ -198,8 +195,6 @@ export function* roomViewsOf(
       showSites(current)
       showBoughtMat?.(current)
       showUpgrades(current)
-      showStoryBoard?.(current)
-      showStoryCard?.(current)
     },
     /** Frees its materials. Its shapes are freed by who has the scene. */
     dispose() {

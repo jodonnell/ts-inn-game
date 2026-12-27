@@ -34,7 +34,6 @@ import { garbageMorning } from "./sim/garbageMorning"
 import { laterDay } from "./sim/laterDay"
 import { MENU_TRIALS, tryMenu } from "./sim/tryMenu"
 import { LATER_EVENTS } from "./sim/laterEvents"
-import { STORY_NAMES } from "./sim/stories/tryOut"
 import { needsRainOn } from "./sim/pickEvents"
 import { gameRules, isTriedOut } from "./game/session/rules"
 import { innWorld } from "./sim/rooms"
@@ -154,12 +153,7 @@ const beginLater = () => {
   const isForPlayers = event !== null && FOR_PLAYERS.includes(event)
   if (import.meta.env.MODE === "production" && !isForPlayers) return undefined
   if (!event) return beginOn(searchParams().get("day"))
-  const names = [
-    ...LATER_EVENTS.map(({ id }) => id),
-    ...STORY_NAMES,
-    ...MENU_TRIALS,
-    ...SET_UP,
-  ]
+  const names = [...LATER_EVENTS.map(({ id }) => id), ...MENU_TRIALS, ...SET_UP]
   if (!names.includes(event)) {
     console.warn(
       `There is no event ${event}, but there are: ${names.join(", ")}`,
@@ -171,8 +165,7 @@ const beginLater = () => {
   const isDay =
     Number.isInteger(day) &&
     day >= CONFIG.troubles.fromDay &&
-    (STORY_NAMES.includes(event) ||
-      !needsRainOn(LATER_EVENTS, event, day, CONFIG))
+    !needsRainOn(LATER_EVENTS, event, day, CONFIG)
   if (asked && !isDay)
     console.warn(
       `No ${event} can come on day ${asked}, so it has its first day`,

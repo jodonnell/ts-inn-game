@@ -8,8 +8,8 @@ import type { World } from "./world"
 
 /*
  * How a later day picks what it brings, out of a list of any length: laterEvents.ts has
- * that of the game. Nothing comes again before the rest was seen, and a day has two of
- * them if two fit.
+ * that of the game. A day has one of them at most, and some have none. Nothing comes again
+ * before the rest was seen.
  */
 
 /** Something that a later day may bring: all that there is to say of when it does. */
@@ -24,8 +24,6 @@ export type LaterEvent = Readonly<{
    * thunder is planned, so many minutes after that has begun.
    */
   comes: TimeRange | Readonly<{ inRain: TimeRange }>
-  /** Those that are never on the same day. Either of two may say so. */
-  notWith?: readonly string[]
   /** It never comes on a day for which rain or thunder is planned: see weather.ts. */
   dry?: true
   /** The state as it begins, at the end of a step. It sees to its own end. */
@@ -44,11 +42,6 @@ export type LaterEvent = Readonly<{
 
 /** What is drawn for a day, and what the next one goes by. */
 export type Drawn = Pick<Troubles, "random" | "seen" | "due">
-
-const canGoTogether = (one: LaterEvent, other: LaterEvent): boolean =>
-  one.id !== other.id &&
-  !one.notWith?.includes(other.id) &&
-  !other.notWith?.includes(one.id)
 
 /** When it may begin on a day, if at all: the first of them has none before its hour. */
 const timesOn = (
@@ -144,26 +137,16 @@ const withEvent = (
   }
 }
 
-/**
- * What a day brings, given what was drawn for the days before it. If it has something besides
- * that isn't drawn, given the ids of what is, that takes the place of the second event.
- */
+/** What a day brings, given what was drawn for the days before it. */
 export const pickEvents = (
   events: readonly LaterEvent[],
   day: number,
   { random, seen }: Drawn,
   config: Config,
-  besides: (ids: readonly string[]) => Drawn["due"][number] | undefined = () =>
-    undefined,
 ): Drawn => {
-  const { some, two } = config.troubles
   const chance = randomBelow(random, 100)
-  const alsoOn = (drawn: Drawn): Drawn => {
-    const other = besides(drawn.due.map(({ id }) => id))
-    return other ? { ...drawn, due: [...drawn.due, other] } : drawn
-  }
-  const quiet = () => alsoOn({ random: chance.random, seen, due: [] })
-  if (chance.value >= some) return quiet()
+  const quiet = { random: chance.random, seen, due: [] }
+  if (chance.value >= config.troubles.some) return quiet
 
   const known = events.filter((event) => day >= event.fromDay)
   const may = known.filter((event) => suits(event, day, config))
@@ -173,7 +156,7 @@ export const pickEvents = (
   // for rain, as none may be planned any more.
   const isAwaited = (each: LaterEvent) =>
     isLeft(each) && !("inRain" in each.comes)
-  if (left.length === 0 && known.some(isAwaited)) return quiet()
+  if (left.length === 0 && known.some(isAwaited)) return quiet
 
   // Once all were seen they begin anew, but not with the one that came last.
   const last = seen.findLast((id) => known.some((each) => each.id === id))
@@ -181,27 +164,13 @@ export const pickEvents = (
   const isAnew = left.length === 0 && others.length > 0
   const from = left.length > 0 ? left : isAnew ? others : may
   const first = drawOne(from, chance.random)
-  if (!first.event) return quiet()
-  const { event } = first
-  const one = withEvent(
+  if (!first.event) return quiet
+  return withEvent(
     { random: first.random, seen: isAnew ? [last!] : seen, due: [] },
-    event,
+    first.event,
     day,
     config,
   )
-  const both = alsoOn(one)
-  if (both !== one) return both
-
-  const also = randomBelow(one.random, 100)
-  const single = { ...one, random: also.random }
-  if (also.value >= two) return single
-  const fitting = may.filter(
-    (each) => !one.seen.includes(each.id) && canGoTogether(each, event),
-  )
-  const second = drawOne(fitting, also.random)
-  return second.event
-    ? withEvent({ ...one, random: second.random }, second.event, day, config)
-    : single
 }
 
 /**
