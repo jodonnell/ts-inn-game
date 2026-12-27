@@ -38,7 +38,6 @@ import { createGrowth, shapesIn, type Preparing, type Unit } from "./growing"
 import { createRoomBuilder } from "./innRooms"
 import type { RoomNames } from "./keyViews"
 import { createLights, shadeWindowLight } from "./lights"
-import { createTrevor } from "./mice"
 import { readyMesh, SHADED } from "@/src/shared/render/readyMesh"
 import type { RoomViews, Whole } from "./roomViews"
 import type { Spot } from "./seeThrough"
@@ -204,7 +203,6 @@ export const createInnScene = (
 
   const showDrips = createDripsView(stage, crowd.standingAt)
 
-  const trevor = createTrevor(stage, personMaterial())
   const raccoons = createRaccoons(stage, config, personMaterial)
   const geese = createGeese(stage, config, personMaterial)
   const bat = createBatView(stage, config, material)
@@ -216,7 +214,7 @@ export const createInnScene = (
   const veil = createVeilView(crowd.headOf)
   const ring = createRingView(stage, personMaterial(), config)
   inn.add(
-    ...[trevor.mesh, raccoons.group, geese.group, bat.group],
+    ...[raccoons.group, geese.group, bat.group],
     ...[dogs.group, skunk.group, mats.group],
     ...[
       ...others.map(({ mesh }) => mesh),
@@ -403,7 +401,6 @@ export const createInnScene = (
         isCalm: reducedMotion,
       }
       for (const { views } of units.values()) views.show(moment)
-      trevor.show(frame, shown, seconds, reducedMotion)
       raccoons.show(frame, shown, seconds, reducedMotion)
       geese.show(frame, shown, seconds, reducedMotion)
       hen.show(frame, shown, seconds, reducedMotion)
@@ -462,7 +459,6 @@ export const createInnScene = (
           crowd,
           children,
           toddler,
-          trevor,
           raccoons,
           geese,
           dogs,

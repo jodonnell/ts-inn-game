@@ -9,7 +9,6 @@ import { sendHen } from "./hen"
 import { awaitHiccups } from "./hiccups"
 import { sendInspector } from "./inspector"
 import { withSomebodyLeaving } from "./leavingToday"
-import { awaitPercy, settlePercy } from "./percy"
 import { EARLY_GUEST } from "./arrivals"
 import { awaitBat } from "./bat"
 import { chilled, COLD } from "./cold"
@@ -133,16 +132,6 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     start: nestInRubbish,
     // From before the evening, in which a guest hears something in their rubbish
     tryOut: { before: 8 * 60 + 45, prepare: withRubbishAbout },
-  },
-  {
-    id: "trevor",
-    // Before anybody comes in on that day, which is too early for Saturday
-    ...{ weight: 1, fromDay: 2 },
-    comes: { from: 8 * 60 + 30, to: 9 * 60 + 30 },
-    dry: true,
-    start: awaitPercy,
-    // He is in his room already, and his mouse gets out from 9 AM on.
-    tryOut: { before: 35, prepare: settlePercy },
   },
   {
     id: "coffee-envy",

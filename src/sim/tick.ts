@@ -105,7 +105,6 @@ import { buyAnew, stepThief, stepThiefWaits } from "./thief"
 import { stepUnpacking } from "./unpacking"
 import { stepTown } from "./townspeople"
 import { stepToilets } from "./toilets"
-import { stepTrevor } from "./trevor"
 import { stepNotes } from "./reviewer"
 import { stepRing } from "./stepRing"
 import { stepStories } from "./stories/step"
@@ -231,8 +230,6 @@ const BEFORE_WALKING: readonly Rule<Pick<Moment, "before" | "worked">>[] = [
   stepWontLeave,
   stepDays,
   stepMice,
-  (world, state, config, { before }) =>
-    stepTrevor(world, before.players, state, config),
   (world, state, config, { before }) =>
     stepBat(world, before.players, state, config),
   stepCheckOuts,

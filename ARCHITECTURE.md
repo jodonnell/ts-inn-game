@@ -592,15 +592,6 @@ Who is up in a room with bees runs down to a seat in the lobby, by the rules of 
 out of it. Who sits in the lobby goes up instead (`beeScare.ts`). Who is close to them is stung once a stay (`stung`).
 `swarm.ts` in `src/render/` draws all the bees as one mesh, which it writes anew for each picture.
 
-### Trevor
-
-Percy Vale, a magician, has a mouse, Trevor, who gets out once in a game (`trevor.ts`): by day, while Percy is up in his
-room. Percy runs about in the hallway and cries for him, by the rules of `panic.ts`. Trevor is `trevor` in the state, not
-one of the `mice`. He gets about as they do, but is tame (`stepTame` in `scurrying.ts`): he comes to who stands or walks,
-and runs only from who runs, for the front door as any mouse. Back in Percy's room he sits until Percy is there too. Out in
-the street he is gone for good, which costs Percy three stars. If nobody sees to him he is back by the next day. Others
-who see him mind him as a mouse. Only his bow tie tells him apart, of the red of Percy's own.
-
 ### The bat
 
 On some later evenings a bat comes to the bedroom of a guest who is in (`bat.ts`). What the guest does is what they do for a

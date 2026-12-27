@@ -110,7 +110,6 @@ export const eventsIn = (
   | (
       | "mice"
       | ("goose" | "grudge" | "gooseReturns")
-      | "trevor"
       | "hen"
       | "bees"
       | "raccoon"
@@ -218,11 +217,6 @@ export const eventsIn = (
     does: maybe(keyOf({ digs: 0, opens: 0 })),
     leaves: maybe(isTrue),
   })
-
-  const isTrevor: Is<NonNullable<GameState["trevor"]>> = (
-    data,
-  ): data is NonNullable<GameState["trevor"]> =>
-    data === "home" || data === "gone" || isMouse(data)
 
   const isBat = recordOf<Bat>({
     flies: isMouseOf(config.bat.wings),
@@ -1008,7 +1002,6 @@ export const eventsIn = (
           ([room, { mouse }]) => !mouse || Object.hasOwn(mice, room),
         ),
     ),
-    trevor: maybe(isTrevor),
     goose: isGoose,
     grudge: orNull(isPerson),
     gooseReturns: orNull(isGooseReturns),

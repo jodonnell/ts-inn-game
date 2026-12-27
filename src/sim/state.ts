@@ -1535,11 +1535,6 @@ export type GameState = Readonly<{
   bees?: Bees
   /** The raccoon that is about. It is missing if none is. */
   raccoon?: Raccoon
-  /**
-   * The mouse of Percy Vale while he is out: see trevor.ts. It is missing until he is,
-   * once in a game, and then says whether he is with Percy again or gone for good.
-   */
-  trevor?: Mouse | "home" | "gone"
   /** It is missing while there is none: see choir.ts. */
   choir?: Choir
   /** It is null while there is none. */

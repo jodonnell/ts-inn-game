@@ -12,7 +12,6 @@ import { STORY_NAMES } from "@/src/sim/stories/tryOut"
 import { strayOf } from "@/src/sim/sleepwalking"
 import type { GameState } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
-import { isTrevorOut } from "@/src/sim/trevor"
 import { isSearchedFor } from "@/src/sim/vanished"
 import { forecastFor } from "@/src/sim/weather"
 import { minutesOf } from "./saturday"
@@ -30,7 +29,6 @@ const ABOUT: Readonly<Record<string, (state: GameState) => boolean>> = {
   // It rustles in the evening before the mouse comes.
   "mouse-rubbish": ({ guests }) =>
     guests.some(({ says }) => says?.line === "binRustles"),
-  trevor: isTrevorOut,
   "coffee-envy": ({ troubles }) => troubles.envy !== undefined,
   edgar: ({ guests }) => guests.some(({ onCall }) => onCall),
   hiccups: ({ guests }) => guests.some(({ hiccups }) => hiccups),

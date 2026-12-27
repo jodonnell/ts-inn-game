@@ -695,8 +695,6 @@ export type Memories = Readonly<{
   stung?: true
   /** They have seen a raccoon about. */
   sawRaccoon?: true
-  /** What has become of Percy's mouse: see trevor.ts. It is missing until something has. */
-  trevor?: "home" | "gone"
   /** They have minded that the fire was low on a freezing evening: see cold.ts. */
   wasCold?: true
   /** They have smelled the skunk: see stench.ts. */

@@ -1,4 +1,3 @@
-import { isPercy } from "../named"
 import { isStoryLine } from "./stories"
 import {
   beforeUpset,
@@ -147,8 +146,6 @@ export const isReason = keyOf<Reason>({
     mouseGoneAtOnce: 0,
     sawMouse: 0,
     sawRaccoon: 0,
-    trevorHome: 0,
-    trevorGone: 0,
     bat: 0,
     batOutAtOnce: 0,
     smelledSkunk: 0,
@@ -509,7 +506,6 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
     slipped: maybe(isStep),
     stung: maybe(isTrue),
     sawRaccoon: maybe(isTrue),
-    trevor: maybe(keyOf({ home: 0, gone: 0 })),
     wasCold: maybe(isTrue),
     heardDog: maybe(isTrue),
     dogWalked: maybe(isTrue),
@@ -650,8 +646,7 @@ const isLikelyIn = (world: World, config: Config) => {
     )
   }
   /** Nobody is out for a mouse or a bat, or calms down, before it has frightened them. */
-  const isFrightenedRight = ({ doing, mouseSteps, named, bat }: Guest) =>
-    isPercy({ named }) ||
+  const isFrightenedRight = ({ doing, mouseSteps, bat }: Guest) =>
     mouseSteps !== undefined ||
     bat !== undefined ||
     !isInScene(doing) ||

@@ -45,8 +45,6 @@ export type Reason =
   | "mouseGoneAtOnce"
   | "sawMouse"
   | "sawRaccoon"
-  | "trevorHome"
-  | "trevorGone"
   | "bat"
   | "batOutAtOnce"
   | "wetBed"
@@ -157,7 +155,7 @@ const causesOf = (guest: Guest, config: Config) => {
   } = guest
   const { quarreled, keptApart, heardQuarrel } = guest
   const { sawCobwebs, sawBrokenFloor, sawMouse, sawRaccoon } = guest
-  const { gooseBit, stung, trevor } = guest
+  const { gooseBit, stung } = guest
   const { heardHiccups, hiccupsCured, heardAlarm } = guest
   const { lostWay, strangerIn } = guest
   const { wetBed, sawGhost, goodSeance, snowed, coopedUp } = guest
@@ -208,8 +206,6 @@ const causesOf = (guest: Guest, config: Config) => {
     ],
     [sawMouse === true && "sawMouse", stars.sawMouse],
     [sawRaccoon === true && "sawRaccoon", stars.sawRaccoon],
-    [trevor === "home" && "trevorHome", stars.trevorHome],
-    [trevor === "gone" && "trevorGone", stars.trevorGone],
     [batCosts > 0 && "bat", batCosts * stars.bat],
     [BAT.isOverAtOnce(guest, config) && "batOutAtOnce", stars.batOutAtOnce],
     [wetBed === true && "wetBed", stars.wetBed],

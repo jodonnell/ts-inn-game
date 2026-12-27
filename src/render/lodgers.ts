@@ -1,11 +1,9 @@
 import type { BufferGeometry } from "three"
-import { lump, withBody, withCoat } from "@/src/shared/render/bodies"
+import { lump } from "@/src/shared/render/bodies"
 import {
-  bowTie,
   dressingGown,
   longCoat,
   plainClothes,
-  STAGE_RED,
   scratchyBrow,
   softBrow,
   spottedDress,
@@ -36,8 +34,6 @@ export type Lodger = Readonly<{
   /** What they have on by day, from the neck to the shoes. */
   day: (skin: number) => BufferGeometry[]
 }>
-
-const FELT = 0x26232c
 
 /**
  * Each guest but the walk-in from the storm: first those who sleep at the inn from the
@@ -384,83 +380,6 @@ export const LODGERS: readonly Lodger[] = [
     },
     night: 0x9a6f8c,
     day: plainClothes(0x7a4a68, 0x4a453f, 0xe9d9b4),
-  },
-  {
-    // Percy Vale, the magician, in a tailcoat and a hat that somebody has sat on
-    head: {
-      ...{ skin: 0xd9b48a, size: [0.345, 0.306, 0.325], pear: 0.02 },
-      lumps: [
-        [1, -0.3, 0.2, 0.045, 0.06],
-        [-1, -0.2, 0.2, 0.045, 0.06],
-        [0, 0.1, -1, 0.05, 0.1],
-      ],
-      ...{ eye: 0.164, pupil: 0.21 },
-      mouth: { wide: 0.14, open: 0.13, hang: 0.03 },
-      teeth: [[0.03, 0.054, 0.062, 0.04]],
-    },
-    top: (head) => {
-      const [x, y, z] = head.on([0.12, 1, -0.05])
-      const hat = [
-        spindle(
-          { x: 0, z: 0 },
-          [
-            [0, 0],
-            [0.225, 0],
-            [0.23, 0.014],
-            [0.135, 0.022],
-            [0.13, 0.07],
-            [0.142, 0.15],
-            [0.134, 0.158],
-            [0, 0.16],
-          ],
-          ...([FELT, 20] as const),
-        ),
-        // Its band, of the same red as the bow ties of the two
-        spindle(
-          { x: 0, z: 0 },
-          [
-            [0.133, 0.024],
-            [0.139, 0.028],
-            [0.137, 0.058],
-            [0.13, 0.062],
-          ],
-          ...([STAGE_RED, 20] as const),
-        ),
-      ]
-      return [
-        ...brows(head, softBrow(0.206, 0.024), ...([0.014, FELT] as const)),
-        ...hat.map((shape) => shape.rotateZ(-0.16).translate(x, y - 0.05, z)),
-        // A thin moustache, turned up at its ends
-        ...SIDES.map((side) =>
-          rod(
-            [
-              head.on([signOf(side) * 0.06, -0.12, 1], 0.012),
-              head.on([signOf(side) * 0.3, -0.16, 0.95], 0.014),
-              head.on([signOf(side) * 0.5, 0.02, 0.85], 0.02),
-            ],
-            ...([0.013, FELT, 6] as const),
-          ),
-        ),
-      ]
-    },
-    night: 0x5a4a86,
-    day: (skin) => [
-      ...plainClothes(0x33303c, 0x3a3740, 0xf4ead8)(skin),
-      ...withBody(bowTie(STAGE_RED)),
-      // Its tails, down behind the knees
-      ...withCoat(
-        SIDES.map((side) =>
-          lump(
-            [signOf(side) * 0.05, 0.27, -0.085],
-            [0.046, 0.14, 0.02],
-            0x33303c,
-            {
-              ...{ sides: 9, rings: 7 },
-            },
-          ),
-        ),
-      ),
-    ],
   },
   {
     // Edgar, the night porter: bags under his eyes, hair parted with water, a neat moustache

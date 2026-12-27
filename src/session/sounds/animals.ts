@@ -75,13 +75,8 @@ export const createAnimalEars = ({
   config,
 }: AnimalEarsOptions) => {
   const hearMice = (last: GameState, state: GameState) => {
-    const pairs = [
-      ...Object.keys(state.mice).map(
-        (room) => [last.mice[room], state.mice[room]] as const,
-      ),
-      [last.trevor, state.trevor] as const,
-    ]
-    for (const [before, mouse] of pairs) {
+    for (const [room, mouse] of Object.entries(state.mice)) {
+      const before = last.mice[room]
       if (!isLoose(mouse) || !mouse.way) continue
       const loudness = loudnessAt(state, mouse.place, HEARS_MICE)
       if (loudness === 0) continue

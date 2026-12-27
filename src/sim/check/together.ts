@@ -1,4 +1,3 @@
-import { isPercy } from "../named"
 import { newGuestId } from "../arrivals"
 import { CALLER } from "../booked"
 import { isAfterIt, isOnLine } from "../bookings"
@@ -246,10 +245,9 @@ const areIdsTheirOwn: Rule = (world, { players, guests, mud }) => {
 /** Nobody is up for a mouse that never was, out for one still to come, or sits while one is. */
 const areOnesWithMouseRight: Rule = (_, { mice, guests }) =>
   !guests.some(
-    ({ doing, room, named, bat }) =>
+    ({ doing, room, bat }) =>
       room !== null &&
-      // Percy is up for a mouse of his own, see trevor.ts, and others for a bat.
-      !isPercy({ named }) &&
+      // Others are up for a bat.
       !bat &&
       ((isUpForMouse(doing) && !Object.hasOwn(mice, room)) ||
         (isOutForMouse(doing) && isToCome(mice[room]))),

@@ -1,23 +1,18 @@
-import { type BufferGeometry, type Material } from "three"
-import type { Config } from "@/src/sim/config"
+import { type Material } from "three"
 import { roomsInView } from "@/src/sim/doors"
 import { isLoose } from "@/src/sim/mice"
-import type {
-  GameState,
-  Mouse as LooseMouse,
-  MouseState,
-} from "@/src/sim/state"
+import type { GameState, Mouse as LooseMouse } from "@/src/sim/state"
 import { roomAt, type Place } from "@/src/sim/world"
 import { createTrack, leftOf } from "./animalTrack"
 import type { Frame } from "./frame"
-import { createMouse, makeMouseShape, makeTrevorShape } from "./mouse"
+import { createMouse, makeMouseShape } from "./mouse"
 import { createMouseActor, type MouseMood } from "./mouseMoves"
 import { makeReady, SHADED } from "@/src/shared/render/readyMesh"
 import { distance } from "./smoothing"
-import type { Here, Stage } from "./stage"
+import type { Stage } from "./stage"
 
 /*
- * The mice that are about, and Trevor, each where it is and facing the way it runs.
+ * The mice that are about, each where it is and facing the way it runs.
  */
 
 /** From this near it looks at a player, in tiles. */
@@ -29,42 +24,31 @@ const moodOf = ({ way, flees }: LooseMouse): MouseMood => {
   return flees ? "freeze" : "sit"
 }
 
-/** One that is drawn, and where the state has it. */
-const createMouseView = (
-  here: Here,
-  config: Config,
-  {
-    name,
-    shape,
-    seed,
-    material,
-  }: Readonly<{
-    name: string
-    shape: BufferGeometry
-    seed: number
-    material: Material
-  }>,
-  stateOf: (state: GameState) => MouseState | GameState["trevor"],
+/** The one that may come to a guest room, for the rubbish there. */
+export const createRoomMouse = (
+  stage: Stage,
+  room: string,
+  material: Material,
 ) => {
-  const body = createMouse(shape, material)
-  makeReady(body.mesh, name, SHADED)
-  const mouseIn = (state: GameState) => {
-    const mouse = stateOf(state)
+  const { world, config } = stage
+  const body = createMouse(stage.shared("mouse", makeMouseShape), material)
+  makeReady(body.mesh, `${room}: mouse`, SHADED)
+  const mouseIn = ({ mice }: GameState) => {
+    const mouse = mice[room]
     return isLoose(mouse) ? mouse : undefined
   }
-  const follow = createTrack(here, config)
-  const act = createMouseActor(seed)
+  const follow = createTrack(stage, config)
+  const act = createMouseActor(Object.keys(world.guestRooms).indexOf(room) + 1)
   /** How far to its left the nearest player that it can see is, if one is near. */
   const towardsPlayer = (
     { players, doors }: GameState,
     place: Place,
     heading: number,
   ): number | null => {
-    const seen = roomsInView(here.world, doors, roomAt(here.world, place))
+    const seen = roomsInView(world, doors, roomAt(world, place))
     const [nearest] = players
       .filter(
-        (player) =>
-          !player.away && seen.includes(roomAt(here.world, player.place)),
+        (player) => !player.away && seen.includes(roomAt(world, player.place)),
       )
       .map((player) => player.place)
       .toSorted((one, other) => distance(place, one) - distance(place, other))
@@ -87,7 +71,7 @@ const createMouseView = (
       const { mesh, hold } = body
       const mouse = mouseIn(current)
       mesh.visible =
-        mouse !== undefined && shown.includes(roomAt(here.world, mouse.place))
+        mouse !== undefined && shown.includes(roomAt(world, mouse.place))
       if (!mouse) return
       const { place } = mouse
       const from = mouseIn(previous)?.place ?? place
@@ -103,30 +87,3 @@ const createMouseView = (
     dispose: () => body.dispose(),
   }
 }
-export type MouseView = ReturnType<typeof createMouseView>
-
-/** The one that may come to a guest room, for the rubbish there. */
-export const createRoomMouse = (
-  stage: Stage,
-  room: string,
-  material: Material,
-): MouseView => {
-  const seed = Object.keys(stage.world.guestRooms).indexOf(room) + 1
-  const shape = stage.shared("mouse", makeMouseShape)
-  return createMouseView(
-    ...([stage, stage.config] as const),
-    { ...{ shape, seed, material }, name: `${room}: mouse` },
-    ({ mice }) => mice[room],
-  )
-}
-
-export const createTrevor = (stage: Stage, material: Material): MouseView =>
-  createMouseView(
-    ...([stage, stage.config] as const),
-    {
-      ...{ seed: 0, material },
-      name: "Trevor",
-      shape: stage.shared("Trevor", makeTrevorShape),
-    },
-    ({ trevor }) => trevor,
-  )

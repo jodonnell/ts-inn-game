@@ -91,21 +91,6 @@ export const CREATURES = {
     // 7 PM
     leavesAt: 19 * 60,
   },
-  /** The mouse of the magician, who is tame: see trevor.ts and scurrying.ts. */
-  trevor: {
-    /** He gets out at a time that is divided by so many minutes, */
-    // Up to 19 seconds after Percy is in his room
-    every: 30,
-    /** between these, in minutes after midnight. */
-    // For players to have the time to lead him back
-    hours: { from: 9 * 60, to: 20 * 60 },
-    /** From how many tiles he comes to somebody who doesn't run, and how near. */
-    followsTiles: 8,
-    besideTiles: 1.25,
-    /** How many steps Percy catches his breath for between two cries. */
-    // 2 seconds
-    breathSteps: 40,
-  },
   /** A bat that flies to the light: see bat.ts. Distances are in tiles. */
   bat: {
     /** How it gets about, in place of what the mouse does by these names. */

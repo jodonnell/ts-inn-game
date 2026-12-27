@@ -50,13 +50,13 @@ export type StoryPersonId =
 
 /** Their looks, which nobody else has: see storyLodgers.ts in src/render. */
 export const STORY_LOOKS = {
-  gordon: 14,
-  bianca: 15,
-  helen: 16,
-  ida: 17,
-  prudence: 18,
-  crewe: 19,
-  dot: 20,
+  gordon: 13,
+  bianca: 14,
+  helen: 15,
+  ida: 16,
+  prudence: 17,
+  crewe: 18,
+  dot: 19,
 } as const
 
 const { gordon, helen, bianca, ida, prudence, dot } = STORY_LOOKS
@@ -75,42 +75,42 @@ export const STORY_PEOPLE: Readonly<Record<StoryPersonId, Named>> = {
   /** Neil Ostrander, and Carla, on the first visit that each makes alone: as in named.ts. */
   neilBack: {
     ...{ personality: "ordinary", trait: "ordinary", purpose: "rest" },
-    ...{ nights: 1, look: 11 },
+    ...{ nights: 1, look: 10 },
   },
   carlaBack: {
     ...{ personality: "ordinary", trait: "ordinary", purpose: "rest" },
-    ...{ nights: 1, look: 12 },
+    ...{ nights: 1, look: 11 },
   },
   /** Both on the same day once more, and the same once they have talked all night. */
   neilAgain: {
     ...{ personality: "ordinary", trait: "ordinary", purpose: "rest" },
-    ...{ nights: 1, look: 11 },
+    ...{ nights: 1, look: 10 },
   },
   carlaAgain: {
     ...{ personality: "ordinary", trait: "ordinary", purpose: "rest" },
-    ...{ nights: 1, look: 12 },
+    ...{ nights: 1, look: 11 },
   },
   neilNear: {
     ...{ personality: "ordinary", trait: "ordinary", purpose: "rest" },
-    ...{ nights: 1, look: 11 },
+    ...{ nights: 1, look: 10 },
   },
   carlaNear: {
     ...{ personality: "ordinary", trait: "ordinary", purpose: "rest" },
-    ...{ nights: 1, look: 12 },
+    ...{ nights: 1, look: 11 },
   },
   /** The two as friends, */
   neilFriend: {
     ...{ personality: "ordinary", trait: "ordinary", purpose: "rest" },
-    ...{ nights: 1, look: 11 },
+    ...{ nights: 1, look: 10 },
   },
   carlaFriend: {
     ...{ personality: "ordinary", trait: "ordinary", purpose: "rest" },
-    ...{ nights: 1, look: 12 },
+    ...{ nights: 1, look: 11 },
   },
   /** or her with another Neil. */
   carlaNew: {
     ...{ personality: "ordinary", trait: "ordinary", purpose: "rest" },
-    ...{ nights: 1, look: 12 },
+    ...{ nights: 1, look: 11 },
   },
   neilNew: {
     ...{ personality: "easygoing", trait: "ordinary", purpose: "rest" },

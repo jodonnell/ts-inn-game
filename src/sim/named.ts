@@ -13,11 +13,6 @@ type Own = Partial<Record<LineId, LineId>>
 
 /** Theirs for a line, by the one that anybody else would say. */
 const OWN_LINES: Readonly<Record<NamedId, Own>> = {
-  percy: {
-    ...{ needsRoom: "percyArrives", assigned: "percyGetsKey" },
-    settledIn: "percySettlesIn",
-    ...{ goodbye: "percyLeaves", goodbyeHappy: "percyLeaves" },
-  },
   edgar: {},
   kevin: {
     ...{ needsRoom: "needsRoomForClocks", settledIn: "settledInWithClocks" },
@@ -75,7 +70,3 @@ export const ownRemarkOf = ({
   if (!named || (!quarreled && !keptApart)) return undefined
   return REMARKS[named]?.[quarreled ? "cross" : "pleased"]
 }
-
-/** Whether it is Percy Vale, who has a mouse of his own: see trevor.ts. */
-export const isPercy = ({ named }: Pick<Guest, "named">): boolean =>
-  named === "percy"
