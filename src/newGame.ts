@@ -46,6 +46,7 @@ import {
   nightInTown,
 } from "@/src/game/sim/begin"
 import { TOWN_CONFIG } from "@/src/game/sim/config"
+import { storeOf } from "@/src/game/sim/storeroom"
 import { withHousemates } from "@/src/game/sim/home"
 import { nightMinute } from "@/src/game/sim/stepTown"
 import { createGeneratorView } from "@/src/game/render/generator"
@@ -384,6 +385,13 @@ const showTown = (
     },
   }
   const isShown = () => !isOut()
+  const leaveHome = fight.atHome(() => {
+    const { town, yard, players } = game.getFrame().current
+    if (!town || yard) return null
+    const isOpen = town.looks?.[playerId] !== undefined
+    const all = players.map(({ id }) => id)
+    return { id: playerId, chest: isOpen ? storeOf(town, all) : null }
+  })
   const inn = showGame({
     ...{ ...options, game: indoors, container: innStage, isShown },
   })
@@ -435,6 +443,7 @@ const showTown = (
     },
     end() {
       unwatch()
+      leaveHome()
       inn.end()
       street?.dispose()
       innStage.remove()
@@ -508,6 +517,7 @@ export const startGame = (reload = () => window.location.reload()) => {
     ui.update({
       ...{ locale, playing, yard, onLeave },
       onCount: shown && "onCount" in shown ? shown.onCount : undefined,
+      pocket: fight.pocket,
       notice: cannotDraw ? { kind: "needsWebGL" } : notice,
     })
   }

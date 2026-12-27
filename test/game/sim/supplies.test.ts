@@ -17,67 +17,62 @@ const morningWith = (more: Readonly<{ food?: number; water?: number }>) => {
   // The next one
   return atTime(evening, 24 * 60 + HOURS.morning)
 }
-const soupIn = (state: WholeState) => cookedOn(state, "soup", CONFIG)
-const todayAt = (state: WholeState) => homeHudOf(innWorld, state, "ann")!.today
 
-describe("food from the diner", () => {
-  const next = after(morningWith({ food: 2 }), 1)
+/** Who lives here, and is in. */
+const lodgers = ({ guests }: WholeState) =>
+  guests.filter(({ room, plan }) => room !== null && plan !== "out")
+const noonOn = (state: WholeState) =>
+  after(atTime(after(state, 1), HOURS.noon + 5), 2)
 
-  it("has the soup ready in the morning, and nobody has cooked it", () => {
-    expect(soupIn(after(morningWith({}), 1))).not.toBe("good")
-    expect(soupIn(next)).toBe("good")
-    expect(next.town!.stock.food).toBe(1)
-    expect(todayAt(next)).toEqual(["food"])
-    expect(stateOf(next, innWorld)).not.toBeNull()
-  })
+/* A box of either is a day for everybody, by the same rules. */
+describe.each([
+  { what: "food", other: "water", minds: "hungry", says: "hasNoFood" },
+  { what: "water", other: "food", minds: "thirsty", says: "isDry" },
+] as const)("$what for the guests", ({ what, other, minds, says }) => {
+  const having = (many: number) => morningWith({ [other]: 5, [what]: many })
+  const hudOf = (state: WholeState) => homeHudOf(innWorld, state, "ann")!
 
-  it("is one pot a day", () => {
-    const { soup: _, ...kitchen } = next.kitchen!
-    void _
-    const eaten = after({ ...next, kitchen }, 5)
-    expect(soupIn(eaten)).toBeNull()
-    expect(eaten.town!.stock.food).toBe(1)
-  })
-
-  it("waits for a kitchen", () => {
-    const without = after({ ...morningWith({ food: 1 }), kitchen: null }, 1)
-    expect(without.town!.stock.food).toBe(1)
-  })
-})
-
-describe("water for the guests", () => {
-  const lodgers = ({ guests }: WholeState) =>
-    guests.filter(({ room, plan }) => room !== null && plan !== "out")
-  const noonOn = (state: WholeState) =>
-    after(atTime(after(state, 1), HOURS.noon + 5), 2)
-
-  it("is drunk, one lot a day, and then nobody has a word to say", () => {
-    const next = after(morningWith({ water: 2 }), 5)
-    expect(next.town!.stock.water).toBe(1)
-    const noon = noonOn(morningWith({ water: 1 }))
-    expect(noon.town!.stock.water).toBe(0)
+  it("is used up, one box a day, and then nobody has a word to say", () => {
+    const next = after(having(2), 5)
+    expect(next.town!.stock[what]).toBe(1)
+    const noon = noonOn(having(1))
+    expect(noon.town!.stock[what]).toBe(0)
     expect(lodgers(noon).length).toBeGreaterThan(0)
-    expect(noon.guests.some(({ thirsty }) => thirsty)).toBe(false)
-    expect(homeHudOf(innWorld, noon, "ann")!.isDry).toBe(false)
+    expect(noon.guests.some((guest) => guest[minds])).toBe(false)
+    expect(hudOf(noon)[says]).toBe(false)
     expect(stateOf(noon, innWorld)).not.toBeNull()
   })
 
   it("costs a star of whoever is there at noon, if there is none", () => {
-    const morning = after(morningWith({ water: 0 }), 1)
-    expect(morning.guests.some(({ thirsty }) => thirsty)).toBe(false)
-    expect(homeHudOf(innWorld, morning, "ann")!.isDry).toBe(true)
-    const noon = noonOn(morningWith({ water: 0 }))
+    const morning = after(having(0), 1)
+    expect(morning.guests.some((guest) => guest[minds])).toBe(false)
+    expect(hudOf(morning)[says]).toBe(true)
+    const noon = noonOn(having(0))
     expect(lodgers(noon).length).toBeGreaterThan(0)
     for (const guest of lodgers(noon)) {
-      expect(guest.thirsty).toBe(true)
-      expect(stayOf(guest)?.reasons).toContain("thirsty")
+      expect(guest[minds]).toBe(true)
+      expect(stayOf(guest)?.reasons).toContain(minds)
     }
-    expect(CONFIG.stars.thirsty).toBeLessThan(0)
+    expect(CONFIG.stars[minds]).toBeLessThan(0)
     expect(stateOf(noon, innWorld)).not.toBeNull()
   })
 
   it("is there for some days as one begins", () => {
-    expect(begun().town!.stock.water).toBeGreaterThan(1)
+    expect(begun().town!.stock[what]).toBeGreaterThan(1)
+  })
+})
+
+describe("food from the diner", () => {
+  it("is no soup: somebody has to cook that", () => {
+    const soupIn = (state: WholeState) => cookedOn(state, "soup", CONFIG)
+    expect(soupIn(after(morningWith({ food: 2 }), 1))).toBe(
+      soupIn(after(morningWith({ food: 0 }), 1)),
+    )
+  })
+
+  it("is eaten without a kitchen too", () => {
+    const without = after({ ...morningWith({ food: 1 }), kitchen: null }, 1)
+    expect(without.town!.stock.food).toBe(0)
   })
 })
 

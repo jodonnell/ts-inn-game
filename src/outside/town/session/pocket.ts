@@ -1,7 +1,20 @@
 import type { Night } from "@/src/outside/town/sim/state"
 import type { PadOptions } from "@/src/outside/combat/session/fightDevices"
 import { laidOut, nextTo, type Mark, type Places, type Side } from "./places"
-import { placeOf, type Way } from "@/src/outside/town/sim/packing"
+import {
+  atCell,
+  chestDoes,
+  inCells,
+  type Store,
+} from "@/src/outside/town/sim/chest"
+import { CHEST } from "@/src/outside/town/sim/numbers"
+import {
+  placeOf,
+  type Pack,
+  type Place,
+  type Way,
+} from "@/src/outside/town/sim/packing"
+import type { LootId } from "@/src/outside/town/sim/place"
 import { OWN_PACK } from "@/src/outside/town/sim/searching"
 
 /*
@@ -12,6 +25,9 @@ import { OWN_PACK } from "@/src/outside/town/sim/searching"
  */
 
 type Deed = Way | `shove ${Way}` | "move" | "turn" | "all" | "leave" | number
+
+/** What the chest is called among all that one looks into. */
+const THE_CHEST = "chest"
 
 /** What opens one's own backpack, and closes any window. */
 const OPENS = { keys: ["Tab", "KeyB"], button: 8 }
@@ -52,9 +68,12 @@ const BUTTONS: readonly (readonly [number, Deed])[] = [
 ]
 const WAYS = [12, 13, 14, 15]
 
-/** Whether Tab is for the menu, where it goes from one button to the next. */
-const isInMenu = ({ target }: Event) =>
-  target instanceof Element && target.closest("[aria-modal=true]") !== null
+/**
+ * Whether the menu or the like is over the game: then all keys and buttons are for that. Not
+ * the title that fades out as one begins.
+ */
+const isInMenu = () =>
+  document.querySelector('[aria-modal="true"]:not([inert] *)') !== null
 
 const isWay = (deed: Deed): deed is Way =>
   deed === "up" || deed === "down" || deed === "left" || deed === "right"
@@ -74,33 +93,87 @@ export type Pocket = Readonly<{
   hold: (onTurn: () => void) => () => void
 }>
 
-/** What can be marked on each side: what is uncovered, and all in one's backpack. */
-const marksIn = (
-  night: Night,
-  id: string,
-): Readonly<Record<Side, number[]>> => {
-  const { spot } = night.searches[id]
-  const { shown } = night.uncovered[spot] ?? { shown: 0 }
-  const there = (night.lies[spot] ?? [])
-    .slice(0, shown)
-    .flatMap((what, i) => (what === null ? [] : [i]))
-  return { there, pack: (night.packs[id] ?? []).map((_, i) => i) }
-}
+/** What somebody may look into: what they search outside, or the chest at home if they have it open. */
+export type Looks = Readonly<{
+  id: string
+  night?: Night
+  chest?: Store | null
+}>
 
-const placesIn = (night: Night, id: string, before: Places | null): Places => {
-  const { spot } = night.searches[id]
+/** What they do look into, and what is in it: each at its number, or its cell in the chest. */
+type Beside = Readonly<{
+  id: string
+  spot: string
+  store?: Store
+  there: readonly (LootId | "covered" | null)[]
+  /** Where each lies, if that is a matter of the rules. */
+  at?: readonly Place[]
+  pack: Pack
+}>
+
+const besideOf = ({ id, night, chest }: Looks): Beside | null => {
+  if (chest) {
+    const there = inCells(chest.chest)
+    const at = there.map((_, cell): Place => {
+      const lies = chest.chest[atCell(chest.chest, cell)]
+      if (lies) return placeOf(lies)
+      const { columns } = CHEST
+      const [x, y] = [cell % columns, Math.floor(cell / columns)]
+      return { ...{ x, y }, ...{ width: 1, height: 1 } }
+    })
+    return {
+      ...{ id, spot: THE_CHEST, store: chest },
+      ...{ there, at, pack: chest.packs[id] ?? [] },
+    }
+  }
+  const search = night?.searches[id]
+  if (!night || !search) return null
+  const { spot } = search
   const { shown } = night.uncovered[spot] ?? { shown: 0 }
   const there = (night.lies[spot] ?? []).map((what, i) =>
     i < shown ? what : "covered",
   )
-  return {
-    there: laidOut(there, before?.there),
-    pack: (night.packs[id] ?? []).map(placeOf),
-  }
+  return { id, spot, there, pack: night.packs[id] ?? [] }
+}
+
+/** What can be marked on each side: what is uncovered, and all in one's backpack. */
+const marksIn = ({
+  there,
+  pack,
+}: Beside): Readonly<Record<Side, number[]>> => ({
+  there: there.flatMap((what, i) =>
+    what === null || what === "covered" ? [] : [i],
+  ),
+  pack: pack.map((_, i) => i),
+})
+
+const placesIn = (
+  { there, at, pack }: Beside,
+  before: Places | null,
+): Places => ({
+  there: at ?? laidOut(there, before?.there),
+  pack: pack.map(placeOf),
+})
+
+/** A thing in the chest that was in one cell, and will be in another. */
+type Goes = Readonly<{ what: LootId; from: number; to: number }>
+
+/** Where what lies in this cell of the chest will be once this is done, if it goes anywhere. */
+const goesTo = (
+  { id, store }: Beside,
+  from: number,
+  choice: string,
+): Goes | null => {
+  if (!store) return null
+  const i = atCell(store.chest, from)
+  const next = chestDoes(store, id, choice).chest[i]
+  if (!next) return null
+  const to = next.y * CHEST.columns + next.x
+  return to === from ? null : { what: next.what, from, to }
 }
 
 export const createPocket = (
-  look: () => Readonly<{ id: string; night?: Night }> | null | undefined,
+  look: () => Looks | null | undefined,
   {
     gamepads = () => navigator.getGamepads?.() ?? [],
     hasFocus = () => document.hasFocus(),
@@ -109,6 +182,8 @@ export const createPocket = (
   let deeds: Deed[] = []
   let clicked: string | null = null
   let mark: Mark | null = null
+  /** What the mark goes along with, once that is where it was shoved to. */
+  let goes: Goes | null = null
   let laid: Readonly<{ spot: string; places: Places }> | null = null
   let held: ReadonlySet<number> = new Set()
   /** Their own backpack is to be opened in the next step. */
@@ -118,9 +193,7 @@ export const createPocket = (
 
   const seen = () => {
     const all = look()
-    return all?.night?.searches[all.id]
-      ? { id: all.id, night: all.night }
-      : null
+    return all ? besideOf(all) : null
   }
   const places = (): Places | null => {
     const open = seen()
@@ -128,9 +201,9 @@ export const createPocket = (
       laid = null
       return null
     }
-    const { spot } = open.night.searches[open.id]
+    const { spot } = open
     const before = laid?.spot === spot ? laid.places : null
-    const next = placesIn(open.night, open.id, before)
+    const next = placesIn(open, before)
     if (!before || JSON.stringify(next) !== JSON.stringify(before))
       laid = { spot, places: next }
     return laid!.places
@@ -144,9 +217,19 @@ export const createPocket = (
   const settle = () => {
     const open = seen()
     if (!open) return put(null)
-    const all = marksIn(open.night, open.id)
-    const isOwn = open.night.searches[open.id].spot === OWN_PACK
-    const first = isOwn ? "pack" : "there"
+    if (goes && open.there[goes.from] === null) {
+      const { what, from, to } = goes
+      goes = null
+      const isOnIt = mark?.side === "there" && mark.i === from
+      if (isOnIt && open.there[to] === what)
+        return put({ side: "there", i: to })
+    }
+    const all = marksIn(open)
+    // One comes to the chest to put things away, if one has any.
+    const isPack =
+      open.spot === OWN_PACK ||
+      (open.spot === THE_CHEST && open.pack.length > 0)
+    const first = isPack ? "pack" : "there"
     const side = mark && all[mark.side].length > 0 ? mark.side : first
     const marks = all[side]
     const at = mark?.side === side ? mark.i : 0
@@ -160,12 +243,10 @@ export const createPocket = (
   const onKeyDown = (event: KeyboardEvent) => {
     const deed = KEYS.get(event.code)
     if (deed === undefined) return
-    if (event.ctrlKey || event.metaKey || event.altKey) return
-    if (event.code === "Tab") {
-      if (isInMenu(event)) return
-      // The focus would go to a button on the screen, and out of the game in the end.
-      if (look()?.night) event.preventDefault()
-    }
+    if (event.ctrlKey || event.metaKey || event.altKey || isInMenu()) return
+    // The focus would go to a button on the screen, and out of the game in the end.
+    if (event.code === "Tab" && (look()?.night || seen()))
+      event.preventDefault()
     if (!seen()) {
       if (OPENS.keys.includes(event.code) && !event.repeat) opens = true
       return
@@ -180,19 +261,32 @@ export const createPocket = (
   const step = (deed: Deed): string | null => {
     const open = seen()
     if (!open) return null
-    const all = marksIn(open.night, open.id)
-    if (typeof deed === "number") return `take ${deed}`
+    const all = marksIn(open)
+    const isChest = open.spot === THE_CHEST
+    if (typeof deed === "number") {
+      const i = isChest ? all.there[deed] : deed
+      return i === undefined ? null : `take ${i}`
+    }
     if (deed === "all" || deed === "leave") return deed
     if (deed === "move") {
       if (!mark) return null
       return `${mark.side === "there" ? "take" : "drop"} ${mark.i}`
     }
     if (!isWay(deed)) {
-      if (mark?.side !== "pack") return null
+      const isThere = isChest && mark?.side === "there"
+      if (!mark || (mark.side !== "pack" && !isThere)) return null
       const [does, way] = deed.split(" ")
-      return [does, mark.i, ...(way ? [way] : [])].join(" ")
+      const choice = [
+        ...[does, mark.i, ...(way ? [way] : [])],
+        ...(isThere ? ["there"] : []),
+      ].join(" ")
+      if (isThere) goes = goesTo(open, mark.i, choice)
+      return choice
     }
-    if (mark) put(nextTo(places()!, all, mark, deed) ?? mark)
+    if (mark) {
+      const columns = isChest ? CHEST.columns : undefined
+      put(nextTo(places()!, all, mark, deed, columns) ?? mark)
+    }
     // Nothing is left of what was found.
     else if (all.pack.length > 0) put({ side: "pack", i: all.pack[0] })
     return null
@@ -223,7 +317,7 @@ export const createPocket = (
         for (const pad of gamepads())
           pad?.buttons.forEach(({ pressed }, i) => pressed && down.add(i))
       for (const [button, deed] of BUTTONS) {
-        if (!down.has(button) || held.has(button)) continue
+        if (!down.has(button) || held.has(button) || isInMenu()) continue
         begin(deed, down.has(SHOVES))
         // Whether it opens or closes is known only in the next step.
         if (button === OPENS.button) opens = true

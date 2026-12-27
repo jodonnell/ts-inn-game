@@ -147,8 +147,9 @@ Three to five who hunt, or up to seven for two, at every moment of a night, and 
 - **What is in the backpack is what one has at hand.** At the end of each step `armed` (`src/outside/town/sim/arming.ts`) gives everybody
   just the weapons and bandages in their backpack. Only rounds are kept with the player (`found.kit`), also without a weapon
   for them.
-- **Who comes home keeps weapons and rounds** (`town.kept`), and has them in the backpack again on the next night, where they
-  take their places. They aren't sold, and aren't shared. A bandage that comes home goes on the shelf, as before.
+- **Who comes home keeps weapons and rounds** (`town.kept`), and has them in the backpack again on the next trip, where they
+  take their places. They aren't sold. One is given to a friend by way of the chest in the supply closet, where bandages go by
+  themselves: whoever wants one along takes it out.
 - **Rounds for the pistol** are kept too, with those in it, and who has fewer than ten goes out with ten.
 - **Who goes down for good leaves all of it in their bag**, with the rounds. Of those for the pistol only what is beyond ten
   lies there, as they have ten again the next time. Whoever fetches it has them back. Being helped up

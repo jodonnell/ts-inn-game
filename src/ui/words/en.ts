@@ -787,6 +787,7 @@ export const en: Language = {
     sawLitter: "They saw something left lying on the floor.",
     sawCobwebs: "There were cobwebs wherever they looked.",
     thirsty: "There was no water to drink.",
+    hungry: "There was nothing to eat.",
     sawBrokenFloor: "They were around broken floorboards for hours.",
     doorLeftOpen: "The door of their room was left open.",
     foundAsleep: "They found the manager asleep on the floor.",

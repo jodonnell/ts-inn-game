@@ -4,6 +4,8 @@ import { ARENAS } from "@/src/outside/combat/sim/yard/arena"
 import { createGamepad } from "@/src/shared/session/gamepad"
 import { createKeyboard } from "@/src/shared/session/keyboard"
 import { createStreetControls } from "@/src/outside/town/session/streetControls"
+import { chestDoes, inCells, type Store } from "@/src/outside/town/sim/chest"
+import { CHEST } from "@/src/outside/town/sim/numbers"
 import { packOf } from "@/src/outside/town/sim/packing"
 import { OWN_PACK } from "@/src/outside/town/sim/searching"
 import type { Night } from "@/src/outside/town/sim/state"
@@ -269,4 +271,139 @@ it("leaves all keys as they are while nothing is open", () => {
   key("KeyE")
   expect(take()).toMatchObject({ interactPressed: true, choice: null })
   expect(fight.pocket.mark()).toBeNull()
+})
+
+describe("at the chest of the inn", () => {
+  const chest = packOf(["wood", "soap", "comb"], CHEST)
+  const cellOf = (what: string) =>
+    inCells(chest).findIndex((each) => each === what)
+  const store = (more: Partial<Store> = {}): Store => ({
+    ...{ chest, packs: { ann: packOf(["wine", "book"]) }, places: 8 },
+    ...more,
+  })
+  let now: Store | null
+  let end: () => void
+  beforeEach(() => {
+    now = store()
+    // There is no fight now, as one is at home.
+    fight.dispose()
+    const pad = { gamepads: () => pads, hasFocus: () => true }
+    fight = createStreetControls(controls, pad)
+    end = fight.atHome(() => ({ id: "ann", chest: now }))
+    take()
+  })
+
+  it("puts away and takes out by the keys, what is taken by its cell", () => {
+    expect(fight.pocket.mark()).toEqual({ side: "pack", i: 0 })
+    key("KeyE")
+    expect(take()).toMatchObject({ choice: "drop 0", interactPressed: false })
+    fight.pocket.pointAt({ side: "there", i: cellOf("soap") })
+    key("KeyE")
+    expect(take().choice).toBe(`take ${cellOf("soap")}`)
+    key("KeyF")
+    expect(take().choice).toBe("all")
+    key("KeyQ")
+    expect(take().choice).toBe("leave")
+  })
+
+  it("goes over both sides by the arrows, as far apart as the chest is wide", () => {
+    fight.pocket.pointAt({ side: "there", i: cellOf("wood") })
+    const seen = new Set<string>()
+    for (let i = 0; i < 6; i++) {
+      seen.add(JSON.stringify(fight.pocket.mark()))
+      key("ArrowRight")
+      expect(take()).toMatchObject({ moveX: 0, moveY: 0, choice: null })
+    }
+    for (const what of ["wood", "soap", "comb"])
+      expect(seen).toContain(JSON.stringify({ side: "there", i: cellOf(what) }))
+    expect(fight.pocket.mark()?.side).toBe("pack")
+  })
+
+  it("turns and shoves things in the chest too, and says that it is there", () => {
+    const i = cellOf("wood")
+    fight.pocket.pointAt({ side: "there", i })
+    key("KeyR")
+    expect(take().choice).toBe(`turn ${i} there`)
+    key("ArrowDown", false, true)
+    expect(take().choice).toBe(`shove ${i} down there`)
+    fight.pocket.pointAt({ side: "pack", i: 1 })
+    key("KeyR")
+    expect(take().choice).toBe("turn 1")
+  })
+
+  it("keeps the mark on what is shoved or turned in the chest, wherever it lies then", () => {
+    const [soap, comb] = [
+      { what: "soap", x: 5, y: 0 },
+      { what: "comb", x: 7, y: 0 },
+    ] as const
+    now = store({ chest: [soap, comb] })
+    fight.pocket.pointAt({ side: "there", i: 5 })
+    /** As the game does it, and shows it then. */
+    const goesOn = () => {
+      const { choice } = take()
+      now = chestDoes(now!, "ann", choice!)
+      take()
+    }
+    for (let i = 0; i < 2; i++) {
+      key("ArrowLeft", false, true)
+      goesOn()
+    }
+    expect(now.chest).toEqual([{ ...soap, x: 3 }, comb])
+    expect(fight.pocket.mark()).toEqual({ side: "there", i: 3 })
+  })
+
+  it("leaves all keys to the menu while that is over it, and does nothing by them later", () => {
+    const menu = document.body.appendChild(document.createElement("div"))
+    menu.setAttribute("aria-modal", "true")
+    const got: string[] = []
+    const listen = ({ code }: KeyboardEvent) => void got.push(code)
+    window.addEventListener("keydown", listen)
+    for (const code of ["ArrowDown", "Enter", "KeyF", "Escape"]) key(code)
+    pads = [padWith([Y])]
+    fight.update()
+    pads = [padWith([])]
+    fight.update()
+    window.removeEventListener("keydown", listen)
+    menu.remove()
+    expect(got).toEqual(["ArrowDown", "Enter", "KeyF", "Escape"])
+    expect(take().choice).toBeNull()
+  })
+
+  it("has its keys from the first moment, while the title still fades out over it", () => {
+    const leaving = document.body.appendChild(document.createElement("div"))
+    leaving.setAttribute("inert", "")
+    const title = leaving.appendChild(document.createElement("div"))
+    title.setAttribute("aria-modal", "true")
+    key("KeyF")
+    leaving.remove()
+    expect(take().choice).toBe("all")
+  })
+
+  it("is done with a gamepad too, which walks nowhere meanwhile", () => {
+    expect(press(A)).toMatchObject({
+      ...{ choice: "drop 0", interactPressed: false },
+    })
+    expect(press(Y).choice).toBe("all")
+    expect(press(LEFT)).toMatchObject({ moveX: 0, moveY: 0 })
+    expect(press(B).choice).toBe("leave")
+  })
+
+  it("shows all where it lies, each at its cell", () => {
+    const { there } = fight.pocket.places()!
+    expect(there).toHaveLength(CHEST.columns * CHEST.rows)
+    for (const { what, x, y } of chest)
+      expect(there[cellOf(what)]).toMatchObject({ x, y })
+  })
+
+  it("leaves all keys to the inn while it is shut, or once one is out", () => {
+    now = null
+    key("KeyE")
+    expect(take()).toMatchObject({ interactPressed: true, choice: null })
+    key("Tab")
+    expect(take().choice).toBeNull()
+    now = store()
+    end()
+    key("ArrowRight")
+    expect(take()).toMatchObject({ moveX: 1, choice: null })
+  })
 })

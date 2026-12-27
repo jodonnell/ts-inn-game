@@ -1,11 +1,13 @@
 // @vitest-environment jsdom
-import { act, cleanup, render, screen } from "@testing-library/react"
-import { afterEach, beforeEach, expect, it, vi } from "vitest"
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import type { Picture } from "@/src/render/gameView"
 import { innWorld } from "@/src/sim/rooms"
 import type { WholeState } from "@/src/game/sim/state"
 import { placeOfTalker, waresAt } from "@/src/game/sim/acts"
 import { CONFIG } from "@/src/sim/config"
+import type { Pocket } from "@/src/outside/town/session/pocket"
+import { packOf } from "@/src/outside/town/sim/packing"
 import { WARES } from "@/src/outside/town/sim/gives"
 import { TOWN } from "@/src/outside/town/sim/theMap"
 import { createPictures } from "@/src/ui/pictures"
@@ -27,12 +29,13 @@ const pictureOf = (state: WholeState) =>
   ({
     ...{ frame: { previous: state, current: state, alpha: 0 }, view },
   }) as unknown as Picture
-const mount = (state: WholeState) => {
+const mount = (state: WholeState, pocket?: Pocket) => {
   const pictures = createPictures()
   pictures.show(pictureOf(state))
   render(
     <TownHud
       {...{ locale: "en", world: innWorld, playerId: "ann", pictures }}
+      pocket={pocket}
     />,
   )
   return (next: WholeState) => act(() => pictures.show(pictureOf(next)))
@@ -116,13 +119,16 @@ it("says nothing of it before anybody is up", () => {
   expect(document.querySelector(".town-news .meanwhile")).toBeNull()
 })
 
-it("says so when there is no water", () => {
+it.each([
+  ["water", text.isDry],
+  ["food", text.hasNoFood],
+])("says so when there is no %s", (what, line) => {
   const { stock } = begun().town!
   mount(begun())
-  expect(screen.queryByText(text.isDry)).toBeNull()
+  expect(screen.queryByText(line)).toBeNull()
   cleanup()
-  mount(withTown(begun(), { stock: { ...stock, water: 0 } }))
-  expect(screen.getByText(text.isDry)).toBeDefined()
+  mount(withTown(begun(), { stock: { ...stock, [what]: 0 } }))
+  expect(screen.getByText(line)).toBeDefined()
 })
 
 it("says how long the generator lasts, and what to do once it is dry", () => {
@@ -131,6 +137,80 @@ it("says how long the generator lasts, and what to do once it is dry", () => {
   cleanup()
   mount(withTown(begun(), { tank: 0 }))
   expect(screen.getByText(text.noFuel)).toBeDefined()
+})
+
+describe("the chest", () => {
+  const pocket: Pocket = {
+    ...{ mark: () => null, watch: () => () => {}, pointAt() {} },
+    ...{ places: () => null, choose: vi.fn(), hold: () => () => {} },
+  }
+  const chest = [
+    { what: "blanket", x: 7, y: 1, isTurned: true },
+    { what: "soap", x: 2, y: 3 },
+  ] as const
+  const at = withTown(begun(), {
+    ...{ chest, packs: { ann: packOf(["wine"]) } },
+    looks: { ann: { since: 0 } },
+  })
+  const thing = (what: "blanket" | "soap" | "wine") =>
+    screen.getByRole("button", { name: new RegExp(text.loot[what]) })
+
+  it("shows all in it where it lies, beside the backpack", () => {
+    mount(at, pocket)
+    expect(screen.getByRole("dialog", { name: text.chest })).toBeDefined()
+    const { gridColumn, gridRow } = thing("blanket").style
+    expect([gridColumn, gridRow]).toEqual(["8 / span 1", "2 / span 2"])
+    expect(thing("blanket").dataset.isTurned).toBe("true")
+    // Nothing is sold here, so nothing has a price.
+    expect(thing("wine").textContent).toBe("")
+    fireEvent.click(thing("soap"))
+    expect(pocket.choose).toHaveBeenLastCalledWith("take 26")
+    fireEvent.click(thing("wine"))
+    expect(pocket.choose).toHaveBeenLastCalledWith("drop 0")
+  })
+
+  it("is shown to nobody who hasn't opened it", () => {
+    mount(withTown(at, { looks: { bob: { since: 0 } } }), pocket)
+    expect(screen.queryByRole("dialog")).toBeNull()
+  })
+
+  it("has things dragged to a cell of either side", () => {
+    const CELL = 50
+    const LEFT = { there: 0, pack: 500 }
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(
+      function (this: Element) {
+        const side = this.getAttribute("data-side") as keyof typeof LEFT | null
+        if (!side) return new DOMRect()
+        const [columns, rows] = side === "pack" ? [4, 2] : [8, 5]
+        return new DOMRect(LEFT[side], 0, columns * CELL, rows * CELL)
+      },
+    )
+    const cell = (side: keyof typeof LEFT, x: number, y: number) => ({
+      clientX: LEFT[side] + (x + 0.5) * CELL,
+      clientY: (y + 0.5) * CELL,
+    })
+    mount(at, pocket)
+    const choose = vi.mocked(pocket.choose).mockClear()
+    const drag = (
+      what: Parameters<typeof thing>[0],
+      from: ReturnType<typeof cell>,
+      to: ReturnType<typeof cell>,
+    ) => {
+      fireEvent.pointerDown(thing(what), { button: 0, ...from })
+      fireEvent.pointerMove(window, to)
+      fireEvent.pointerUp(window, to)
+    }
+    drag("wine", cell("pack", 0, 0), cell("there", 5, 4))
+    drag("wine", cell("pack", 0, 0), cell("pack", 2, 1))
+    drag("soap", cell("there", 2, 3), cell("pack", 3, 0))
+    drag("soap", cell("there", 2, 3), cell("there", 0, 0))
+    // Over the blanket
+    drag("soap", cell("there", 2, 3), cell("there", 7, 2))
+    expect(choose.mock.calls.flat()).toEqual([
+      ...["drop 0 5 4", "move 0 2 1", "take 26 3 0", "move 26 0 0 there"],
+    ])
+    vi.restoreAllMocks()
+  })
 })
 
 it("asks for scrap metal alone for the filter, and says how much of it", () => {

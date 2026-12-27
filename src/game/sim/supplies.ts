@@ -1,69 +1,63 @@
-import { dayOf, minutesIntoDay, stepsIn, timeOf } from "@/src/sim/clock"
+import { dayOf, minutesIntoDay, timeOf } from "@/src/sim/clock"
 import type { Config } from "@/src/sim/config"
-import { isKitchenOpen } from "@/src/sim/kitchen"
 import type { Town, WholeState } from "./state"
 
 /*
- * What the inn has of the food that somebody brought home: on a day with some of it the soup is
- * ready. Without it all is as ever.
- * Guests drink water each day, though, and whoever is there on one without any minds it.
+ * What the inn has of the food and the water that somebody brought home. A box of either is a
+ * day for everybody: it is used up in the morning, and whoever is there on a day without any
+ * minds it.
  */
 
-/** When on a day without water they have had enough, in minutes after midnight. */
-const THIRSTY_AT = 12 * 60
+/** When on a day without they have had enough, in minutes after midnight. */
+const ENOUGH_AT = 12 * 60
+
 type Used = "food" | "water"
 
-/** Whether one of them is of any use today, and what. */
-export const suppliedToday = (
-  state: WholeState,
-  config: Config,
-): Readonly<Record<Used, boolean>> => {
+/** What it does to a guest if there was none of it on a day. */
+const MINDS = [
+  ["food", "hungry"],
+  ["water", "thirsty"],
+] as const satisfies readonly (readonly [Used, "hungry" | "thirsty"])[]
+
+const isUp = (state: WholeState, config: Config): boolean =>
+  minutesIntoDay(timeOf(state, config), config) >= config.bedtime.wakeAt
+
+/** Whether a box of it was opened today. */
+const isSupplied = (state: WholeState, what: Used, config: Config): boolean => {
   const { supplied } = state.town ?? {}
-  const isToday = supplied?.day === dayOf(timeOf(state, config), config)
-  return {
-    food: isToday && supplied.food === true,
-    water: isToday && supplied.water === true,
-  }
+  return (
+    supplied?.day === dayOf(timeOf(state, config), config) &&
+    supplied[what] === true
+  )
 }
 
-/** Whether somebody is up on a day for which there is no water. */
+/** Whether somebody is up on a day for which there is none of it. */
+const isWithout = (state: WholeState, what: Used, config: Config): boolean =>
+  isUp(state, config) &&
+  state.town?.stock[what] === 0 &&
+  !isSupplied(state, what, config)
+
+export const hasNoFood = (state: WholeState, config: Config): boolean =>
+  isWithout(state, "food", config)
+
 export const isDry = (state: WholeState, config: Config): boolean =>
-  minutesIntoDay(timeOf(state, config), config) >= config.bedtime.wakeAt &&
-  state.town?.stock.water === 0 &&
-  !suppliedToday(state, config).water
+  isWithout(state, "water", config)
 
-/** The guests who live here, once a morning has gone by without any water. */
-const thirsty = (state: WholeState, config: Config): WholeState => {
-  const minute = minutesIntoDay(timeOf(state, config), config)
-  if (minute < THIRSTY_AT || !isDry(state, config)) return state
-  const minds = (guest: WholeState["guests"][number]) =>
-    guest.room !== null && guest.plan !== "out" && !guest.thirsty
-  if (!state.guests.some(minds)) return state
-  return {
-    ...state,
-    guests: state.guests.map((guest) =>
-      minds(guest) ? { ...guest, thirsty: true } : guest,
-    ),
-  }
-}
-
-/** The kitchen with the pot full of soup that is done. */
-const withSoup = (state: WholeState, config: Config): WholeState => {
-  const kitchen = state.kitchen!
-  const { steps } = config.recipes.soup
-  const { soup: _, ...served } = kitchen.served ?? {}
-  void _
-  const { served: __, ...rest } = kitchen
-  void __
-  return {
-    ...state,
-    kitchen: {
-      ...rest,
-      ...(Object.keys(served).length > 0 && { served }),
-      soup: Math.max(0, state.step - stepsIn(steps.at(-1)!.takes, config)),
-      stage: { ...kitchen.stage, soup: steps.length - 1 },
-    },
-  }
+/** The guests who live here, once a morning has gone by without any food or water. */
+const withMinding = (state: WholeState, config: Config): WholeState => {
+  if (minutesIntoDay(timeOf(state, config), config) < ENOUGH_AT) return state
+  return MINDS.reduce((now, [what, is]) => {
+    if (!isWithout(now, what, config)) return now
+    const minds = (guest: WholeState["guests"][number]) =>
+      guest.room !== null && guest.plan !== "out" && !guest[is]
+    if (!now.guests.some(minds)) return now
+    return {
+      ...now,
+      guests: now.guests.map((guest) =>
+        minds(guest) ? { ...guest, [is]: true } : guest,
+      ),
+    }
+  }, state)
 }
 
 const using = (
@@ -78,27 +72,18 @@ const using = (
   },
 })
 
-/** The inn once it has had of the food and the water what it needs in this step. */
+/** The inn once a box of each has been opened for today. */
 const withUsed = (state: WholeState, config: Config): WholeState => {
-  const { town } = state
-  if (!town) return state
-  const { stock, supplied } = town
-  if (Math.max(stock.food, stock.water) === 0 && !supplied) return state
-  const now = timeOf(state, config)
-  const day = dayOf(now, config)
-  const isUp = minutesIntoDay(now, config) >= config.bedtime.wakeAt
-  let next = state
-  const had = suppliedToday(state, config)
-  if (isUp && stock.food > 0 && !had.food && isKitchenOpen(state, config))
-    next = {
-      ...withSoup(next, config),
-      town: { ...town, ...using(town, "food", day) },
-    }
-  if (isUp && stock.water > 0 && !had.water)
-    next = { ...next, town: { ...town, ...using(next.town!, "water", day) } }
-  return next
+  if (!state.town || !isUp(state, config)) return state
+  const day = dayOf(timeOf(state, config), config)
+  return MINDS.reduce<WholeState>((now, [what]) => {
+    const { town } = now
+    if (!town || town.stock[what] === 0 || isSupplied(now, what, config))
+      return now
+    return { ...now, town: { ...town, ...using(town, what, day) } }
+  }, state)
 }
 
 /** The inn after a step of living on what was brought home. */
 export const stepSupplies = (state: WholeState, config: Config): WholeState =>
-  thirsty(withUsed(state, config), config)
+  withMinding(withUsed(state, config), config)

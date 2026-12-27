@@ -8,6 +8,7 @@ import {
   StreetYardHud,
   type StreetPlaying,
 } from "@/src/outside/town/ui/StreetYardHud"
+import type { Pocket } from "@/src/outside/town/session/pocket"
 import { createWords, type Words } from "@/src/ui/words"
 import type { Locale } from "@/src/shared/ui/locale"
 
@@ -24,6 +25,8 @@ export type AppProps = Readonly<{
   yard?: StreetPlaying | null
   /** Told as each piece of what was brought home from the town is counted up. */
   onCount?: (piece: "piece" | "all") => void
+  /** What one does at the chest of an inn with a town: see pocket.ts. */
+  pocket?: Pocket
   notice: Notice | null
   /** The menu, while there is no game. */
   start?: Start | null
@@ -51,6 +54,7 @@ export const App = ({
   playing,
   yard,
   onCount,
+  pocket,
   notice,
   start,
   onLeave,
@@ -73,6 +77,7 @@ export const App = ({
           {...{ locale, world: playing.world, playerId: playing.playerId }}
           pictures={playing.pictures}
           onCount={onCount}
+          pocket={pocket}
         />
       )}
       {yard && (

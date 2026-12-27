@@ -10,7 +10,8 @@ import { lineOf, type HeardId, type LineId } from "@/src/outside/town/sim/lines"
 import type { MapId } from "@/src/outside/combat/sim/yard/arena"
 import type { LootId } from "@/src/outside/town/sim/place"
 import type { Bag } from "@/src/outside/town/sim/state"
-import { isDry, suppliedToday } from "@/src/game/sim/supplies"
+import { innHas, storeOf } from "@/src/game/sim/storeroom"
+import { hasNoFood, isDry } from "@/src/game/sim/supplies"
 import { daysLeft } from "@/src/game/sim/generator"
 import { nightMinute } from "@/src/game/sim/stepTown"
 import { mapOf } from "@/src/outside/town/sim/theMap"
@@ -21,7 +22,12 @@ import {
   type Place,
   type World,
 } from "@/src/sim/world"
-import { placeNameOf, worthOf } from "@/src/outside/town/ui/townHud"
+import {
+  openChestOf,
+  placeNameOf,
+  worthOf,
+  type Open,
+} from "@/src/outside/town/ui/townHud"
 
 /* What is to be shown over the inn that has to do with the town, worked out from the state. */
 
@@ -32,18 +38,20 @@ export type HomeHud = Readonly<{
     page: number
     isLast: boolean
   }> | null
+  /** The chest, if they have it open. */
+  chest: Open | null
   /** What E does that has to do with the town. */
   prompt: Act | null
   slip: readonly Readonly<{ id: HeardId; isDone: boolean }>[]
   /** What was left out there, and where. */
   bags: readonly Readonly<{ isOwn: boolean; place: string | null }>[]
   stock: readonly (readonly [LootId, number])[]
-  /** What somebody brought home that the inn has today. */
-  today: readonly "food"[]
   /** For how many whole days the generator has fuel, or that the lights are out for want of it. */
   fuel: Readonly<{ isOut: boolean; days: number }>
   /** There is no water, which guests mind. */
   isDry: boolean
+  /** Nor any food. */
+  hasNoFood: boolean
   door: "closed" | "open"
   /** For how many seconds the others are still waited for, if somebody is at the door. */
   waits: number | null
@@ -109,13 +117,13 @@ export const homeHudOf = (
   if (!town || town.night || !own) return null
   const talk = town.talks[id]
   const minute = nightMinute(state, config)
-  const supplied = suppliedToday(state, config)
   const isOpen = minute >= DAY.opens && minute < DAY.closes
   return {
     ...(town.map && { map: town.map }),
     talk: talk
       ? { ...talk, isLast: talk.page + 1 >= lineOf(talk.line).pages }
       : null,
+    chest: town.looks?.[id] ? openChestOf(storeOf(town, [id]), id) : null,
     prompt: actOf(world, state, own, config),
     slip: town.heard.map((id) => ({ id, isDone: isDone(town, id) })),
     bags: town.bags.map((bag: Bag) => ({
@@ -124,12 +132,12 @@ export const homeHudOf = (
     })),
     stock: LOOT.flatMap((each) => {
       const isOwn = isArm(each) && town.kept[id]?.arms.includes(each)
-      const many = town.stock[each] + (isOwn ? 1 : 0)
+      const many = innHas(town, each) + (isOwn ? 1 : 0)
       return many > 0 && each !== "trophy" ? [[each, many] as const] : []
     }),
-    today: supplied.food ? ["food"] : [],
     fuel: { isOut: town.tank === 0, days: Math.floor(daysLeft(state)) },
     isDry: isDry(state, config),
+    hasNoFood: hasNoFood(state, config),
     door: isOpen ? "open" : "closed",
     waits:
       town.waits === undefined || state.players.length < 2

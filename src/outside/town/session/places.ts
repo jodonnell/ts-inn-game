@@ -76,11 +76,12 @@ export const nextTo = (
   all: Readonly<Record<Side, readonly number[]>>,
   mark: Mark,
   way: Way,
+  columns = COLUMNS,
 ): Mark | null => {
   const placeOf = ({ side, i }: Mark): Place | undefined => {
     const place = places[side][i]
     // The backpack is to the right of what was found.
-    return place && side === "pack" ? { ...place, x: place.x + COLUMNS } : place
+    return place && side === "pack" ? { ...place, x: place.x + columns } : place
   }
   const from = placeOf(mark)
   if (!from) return null

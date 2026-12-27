@@ -16,7 +16,7 @@ import {
 } from "@/src/shared/sim/is"
 import type { Drop } from "./drops"
 import { FOUND } from "./gives"
-import { isWellPacked, type Pack, type Packed } from "./packing"
+import { isWellPacked, type Pack, type Packed, type Room } from "./packing"
 import type { LootId } from "./place"
 import type { Bag, Freed, Night } from "./state"
 import type { Left } from "./trips"
@@ -50,6 +50,9 @@ const isPack: Is<Pack> = listOf(
     isTurned: maybe(isTrue),
   }),
 )
+/** One in which nothing lies over anything else, nor over its edge. */
+export const isPackIn = (room: Room): Is<Pack> =>
+  where(isPack, (pack) => isWellPacked(pack, room))
 
 export const isBags = listOf(
   recordOf<Bag>({

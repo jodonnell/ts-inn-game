@@ -2,8 +2,10 @@ import type { BufferGeometry } from "three"
 import { CLOTH } from "./linen"
 import {
   block,
+  BRASS,
   glazed,
   join,
+  polished,
   spindle,
   turnedSouth,
   varnished,
@@ -22,6 +24,8 @@ const SHELVES = [0.06, 0.48, 0.9, 1.32] as const
 const DEEP = 0.46
 const BOARD = 0.03
 const CARDBOARD = 0xb89870
+/** The boards of the chest, as it stands where hardly any light falls */
+const [PINE, PINE_LID] = [0xb87a45, 0xcf935a]
 
 /** The frame: two sides, a back, and the shelves between them, up to the top one. */
 const frame = (
@@ -82,6 +86,47 @@ export const placesInLarder = (
       bottom,
     })),
   )
+}
+
+/**
+ * A chest of light boards with brass round it, low enough for one to look down into. It is shut: what
+ * is in it shows in a window.
+ */
+export const storeChest = (area: Area): BufferGeometry[] => {
+  const { body: dark } = WALNUT
+  const inner = {
+    ...{ x: area.x + 0.05, z: area.z + 0.05 },
+    ...{ width: area.width - 0.1, depth: area.depth - 0.1 },
+  }
+  const { x, z, width, depth } = inner
+  const [high, lid] = [0.5, 0.13]
+  const around = (by: number): Area => ({
+    ...{ x: x - by, z: z - by },
+    ...{ width: width + 2 * by, depth: depth + 2 * by },
+  })
+  const band = (part: Area, bottom: number, height: number) =>
+    polished(block(part, bottom, height, BRASS, 0.008))
+  const middle = x + width / 2
+  return [
+    varnished(block(inner, 0.04, high - 0.04, PINE, 0.01)),
+    varnished(block(around(0.015), 0, 0.09, dark, 0.01)),
+    // Gaps between its boards
+    ...[0.2, 0.35].map((y) =>
+      varnished(block(around(0.002), y, 0.012, dark, 0)),
+    ),
+    varnished(block(around(0.02), high, lid, PINE_LID, 0.04)),
+    ...[0.18, 0.82].map((along) =>
+      band(
+        { ...around(0.03), x: x + along * width - 0.035, width: 0.07 },
+        ...([0.02, high + lid - 0.01] as const),
+      ),
+    ),
+    // The hasp, on the side of the camera
+    band(
+      { x: middle - 0.06, z: z + depth, width: 0.12, depth: 0.045 },
+      ...([high - 0.12, 0.2] as const),
+    ),
+  ]
 }
 
 /** The shelves that stock lies on, best seen first. */

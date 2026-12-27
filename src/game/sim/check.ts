@@ -23,12 +23,20 @@ import {
   isLeft,
   isLoot,
   isNight,
+  isPackIn,
   isLootList,
   isYardOfTown,
   listed,
 } from "@/src/outside/town/sim/check"
-import { LOOT, MEALS, WARES } from "@/src/outside/town/sim/gives"
+import {
+  LOOT,
+  MEALS,
+  placesIn as placesOfPack,
+  WARES,
+} from "@/src/outside/town/sim/gives"
 import { LINES } from "@/src/outside/town/sim/lines"
+import { CHEST } from "@/src/outside/town/sim/numbers"
+import { hasSuch, isWellPacked } from "@/src/outside/town/sim/packing"
 import type { LootId } from "@/src/outside/town/sim/place"
 import type { Kept } from "@/src/outside/town/sim/state"
 import { worldOf } from "@/src/sim/wings"
@@ -37,10 +45,12 @@ import { MAP_IDS } from "@/src/outside/combat/sim/yard/arena"
 import { isFoughtBy } from "@/src/outside/combat/sim/yard/check"
 import { TANK } from "./generator"
 import type { Before, Meanwhile } from "./meanwhile"
-import type { Housemate, Talk, Town, WholeState } from "./state"
+import type { Housemate, Look, Talk, Town, WholeState } from "./state"
 
 /* Whether data from a friend's window is a whole game. */
 
+/** As many as a backpack ever has */
+const MOST_PLACES = placesOfPack(["backpack"])
 /** More guests would only be there to hold a window up. */
 const MOST = 500
 
@@ -66,6 +76,11 @@ const townIn = (world: World): Is<Town> => {
       Object.fromEntries(
         LOOT.map((each) => [each, whole(0, 100_000)]),
       ) as Readonly<Record<LootId, Is<number>>>,
+    ),
+    // In the largest one here, and by what they own below
+    ...{ chest: isPackIn(CHEST), packs: listed(isPackIn(MOST_PLACES)) },
+    looks: maybe(
+      listed(recordOf<Look>({ since: isStep, stands: maybe(isTrue) })),
     ),
     tank: whole(0, TANK.holds),
     ...{ had: setOf(isLoot), heard: setOf(isHeard), bags: isBags },
@@ -124,6 +139,14 @@ const townIn = (world: World): Is<Town> => {
 
 /** Who is out in the town fights there, and nobody is out without that. */
 const isTownRight = ({ yard, town, players }: WholeState) =>
+  Object.values(town?.packs ?? {}).every(
+    (pack) =>
+      isWellPacked(pack, placesOfPack(town!.owns)) &&
+      pack.every(({ what }, i) => !hasSuch(pack.toSpliced(i, 1), what)),
+  ) &&
+  Object.keys(town?.looks ?? {}).every((id) =>
+    players.some((each) => each.id === id),
+  ) &&
   (yard?.arena === "street") === (town?.night !== undefined) &&
   (!town?.night || yard?.map === town.map) &&
   (!town?.night ||

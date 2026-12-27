@@ -1,0 +1,60 @@
+import { describe, expect, it } from "vitest"
+import { drawLies } from "@/src/outside/town/sim/drawn"
+import { FOUND, isLookedForIn, LOOKED_FOR } from "@/src/outside/town/sim/gives"
+import type { LootId, Spot, TownMap } from "@/src/outside/town/sim/place"
+import { mapOf, TOWN } from "@/src/outside/town/sim/theMap"
+
+/* What lies where: most of it anywhere, and a few small things where one would look for them. */
+
+const NIGHTS = 150
+const SMALL = Object.keys(LOOKED_FOR) as readonly LootId[]
+
+/** Where it lies in all of these nights, once for each. */
+const foundIn = (map: TownMap): ReadonlyMap<LootId, readonly Spot[]> => {
+  const spots = new Map(map.spots.map((spot) => [spot.id, spot]))
+  const all = new Map<LootId, Spot[]>()
+  for (let seed = 0; seed < NIGHTS; seed++)
+    for (const [id, lies] of Object.entries(drawLies(map, seed)))
+      for (const what of lies)
+        if (what) all.set(what, [...(all.get(what) ?? []), spots.get(id)!])
+  return all
+}
+
+it("has a comb, soap, a book, a blanket and wine, which the inn keeps", () => {
+  expect(SMALL.toSorted()).toEqual(["blanket", "book", "comb", "soap", "wine"])
+  for (const what of SMALL) expect(FOUND[what].sold).toBeUndefined()
+})
+
+describe.each([
+  { name: "by the road", map: TOWN },
+  { name: "in the old town", map: mapOf("old") },
+])("small things $name", ({ map }) => {
+  const found = foundIn(map)
+
+  it.each(SMALL)("have most %s where one would look for it", (what) => {
+    const all = found.get(what) ?? []
+    const right = all.filter((spot) => isLookedForIn(map, spot, what))
+    expect(right.length).toBeGreaterThan(all.length / 2)
+    // Some lie elsewhere, but one can't count on that.
+    expect(right.length).toBeLessThan(all.length)
+    // Whoever knows where to look finds one on most nights.
+    expect(right.length).toBeGreaterThan(NIGHTS)
+  })
+
+  it("leave most of what lies there to all else", () => {
+    const many = (of: readonly LootId[]) =>
+      of.reduce((sum, each) => sum + (found.get(each)?.length ?? 0), 0)
+    expect(many(SMALL)).toBeLessThan(many([...found.keys()]) / 4)
+  })
+})
+
+it("has soap and combs in the shop, and wine in the diner", () => {
+  const spot = (id: string) =>
+    TOWN.spots.find((each) => each.id.startsWith(id))!
+  expect(isLookedForIn(TOWN, spot("shopCounter"), "soap")).toBe(true)
+  expect(isLookedForIn(TOWN, spot("shopCounter"), "comb")).toBe(true)
+  expect(isLookedForIn(TOWN, spot("lunchCounter"), "wine")).toBe(true)
+  for (const each of ["dumpster", "jukebox", "oven"])
+    expect(isLookedForIn(TOWN, spot(each), "wine")).toBe(false)
+  expect(isLookedForIn(TOWN, spot("lunchCounter"), "comb")).toBe(false)
+})

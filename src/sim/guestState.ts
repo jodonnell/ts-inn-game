@@ -530,6 +530,8 @@ export type Memories = Readonly<{
   sawBrokenFloor?: true
   /** There was a day without water to drink. It is missing until then, and stays. */
   thirsty?: true
+  /** The same without food. */
+  hungry?: true
   /**
    * The nights in which they found a player asleep on the floor, by the days that they were
    * the ends of: see onTheFloor.ts. It is missing until then, and stays.

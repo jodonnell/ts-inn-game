@@ -22,6 +22,7 @@ import { lineOf, type HeardId, type LineId } from "@/src/outside/town/sim/lines"
 import { bakesAt, besideBeds, besideDoor } from "./places"
 import { isAtGenerator, lacksFor, refuel } from "./generator"
 import type { Town } from "./state"
+import { innHas, isAtChest, opened, takenOut } from "./storeroom"
 
 /*
  * What E does at the inn that has to do with the town. It goes before what E does in the usual
@@ -37,6 +38,7 @@ export type Act =
   | Readonly<{ kind: "buy"; ware: WareId; can: boolean }>
   /** A can is poured into the generator, unless there is none, or no room for it. */
   | Readonly<{ kind: "refuel"; lacks: "fuel" | "room" | null }>
+  | Readonly<{ kind: "openChest" }>
   | Readonly<{ kind: "takeBread" }>
   | Readonly<{ kind: "giveBread"; guest: string }>
   | Readonly<{ kind: "eat"; meal: MealId }>
@@ -95,7 +97,7 @@ export const lineFor = (
   const works = findRoom(world, baker.place) === world.kitchen
   void config
   if (!works) return old("bakerRests")
-  const hasBread = (town.bread?.loaves ?? 0) > 0 || stock.flour > 0
+  const hasBread = (town.bread?.loaves ?? 0) > 0 || innHas(town, "flour") > 0
   return old(hasBread ? "bakerBakes" : "bakerHasNoFlour")
 }
 
@@ -105,12 +107,12 @@ export const canBuy = (
   ware: WareId,
 ): boolean => {
   const { price, needs } = WARES[ware]
-  const stock = state.town?.stock
+  const { town } = state
   return (
     moneyOf(state) >= price &&
-    stock !== undefined &&
-    stock.wood >= needs.wood &&
-    stock.metal >= needs.metal
+    town !== undefined &&
+    innHas(town, "wood") >= needs.wood &&
+    innHas(town, "metal") >= needs.metal
   )
 }
 
@@ -164,6 +166,7 @@ export const actOf = (
   if (!town || town.night || player.inBed !== undefined || player.talk)
     return null
   const { id, place } = player
+  if (town.looks?.[id]) return null
   if (town.talks[id]) return { kind: "goOn" }
   const near = [BAKER, town.patient.id, ...(town.teller ? [town.teller] : [])]
     .map((who) => ({ who, at: placeOfTalker(state, who) }))
@@ -204,6 +207,8 @@ export const actOf = (
   const isGreeting = tap?.kind === "greet" && tap.guest === old?.who
   if (tap && !isGreeting) return null
   if (old) return { kind: "talk", who: old.who, line: old.line }
+  // Before a loose board too: that can be mended from beside the chest.
+  if (isAtChest(world, place, config)) return { kind: "openChest" }
   const meal = mealInHand(state, player)
   if (meal) return { kind: "eat", meal }
   return canRest(world, state, player, config) ? { kind: "rest" } : null
@@ -292,18 +297,19 @@ export const doAct = (
     case "buy": {
       if (!canBuy(state, act.ware)) return state
       const { price, needs } = WARES[act.ware]
-      const stock = {
-        ...town.stock,
-        wood: town.stock.wood - needs.wood,
-        metal: town.stock.metal - needs.metal,
-      }
+      let left = town
+      for (const each of ["wood", "metal"] as const)
+        for (let i = 0; i < needs[each]; i += 1)
+          left = takenOut(left, each) ?? left
       return {
         ...withCost(state, price),
-        town: { ...town, stock, owns: [...town.owns, act.ware] },
+        town: { ...left, owns: [...town.owns, act.ware] },
       }
     }
     case "refuel":
       return refuel(state, config)
+    case "openChest":
+      return opened(state, playerId)
     case "takeBread": {
       const { bread } = town
       if (!bread || bread.loaves === 0) return state
