@@ -9,6 +9,7 @@ import { lineOf, type HeardId, type LineId } from "@/src/outside/town/sim/lines"
 import type { MapId } from "@/src/outside/combat/sim/yard/arena"
 import type { LootId } from "@/src/outside/town/sim/place"
 import type { Bag } from "@/src/outside/town/sim/state"
+import { suppliedToday } from "@/src/game/sim/supplies"
 import { nightMinute } from "@/src/game/sim/stepTown"
 import { mapOf } from "@/src/outside/town/sim/theMap"
 import {
@@ -35,6 +36,8 @@ export type HomeHud = Readonly<{
   /** What was left out there, and where. */
   bags: readonly Readonly<{ isOwn: boolean; place: string | null }>[]
   stock: readonly (readonly [LootId, number])[]
+  /** What somebody brought home that the inn has today. */
+  today: readonly ("food" | "fuel")[]
   door: "closed" | "open"
   /** For how many seconds the others are still waited for, if somebody is at the door. */
   waits: number | null
@@ -98,6 +101,7 @@ export const homeHudOf = (
   if (!town || town.night || !own) return null
   const talk = town.talks[id]
   const minute = nightMinute(state, config)
+  const supplied = suppliedToday(state, config)
   const isOpen = minute >= DAY.opens && minute < DAY.closes
   return {
     ...(town.map && { map: town.map }),
@@ -115,6 +119,7 @@ export const homeHudOf = (
       const many = town.stock[each] + (isOwn ? 1 : 0)
       return many > 0 && each !== "trophy" ? [[each, many] as const] : []
     }),
+    today: (["food", "fuel"] as const).filter((each) => supplied[each]),
     door: isOpen ? "open" : "closed",
     waits:
       town.waits === undefined || state.players.length < 2

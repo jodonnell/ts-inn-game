@@ -21,6 +21,7 @@ import { comeHome, goOut } from "./leaving"
 import { stepLeaving } from "@/src/outside/town/sim/leaving"
 import { NIGHT } from "@/src/outside/town/sim/numbers"
 import type { Town } from "./state"
+import { stepSupplies } from "./supplies"
 import { stepStreet } from "@/src/outside/town/sim/stepStreet"
 import { mapOf } from "@/src/outside/town/sim/theMap"
 
@@ -174,7 +175,8 @@ const stepInside = (
       ? stepped.players
       : players,
   }
-  const better = stepPatient(world, kept, town, config)
+  const patient = stepPatient(world, kept, town, config)
+  const better = stepSupplies(patient, config)
   const about = stepBakersDay(world, better, better.town!, wasNight, config)
   const baked = stepBread(about, about.town!, config)
   const { waits: _, ...rest } = baked

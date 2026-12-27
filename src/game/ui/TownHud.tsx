@@ -170,6 +170,11 @@ export const TownHud = ({
               </li>
             ))}
           </ul>
+          {hud.today.map((each) => (
+            <p key={each} className="today">
+              {text.today[each]}
+            </p>
+          ))}
           <p>{hud.door === "open" ? text.isOpen : text.opensAt}</p>
           {stock.length > 0 && (
             <p className="stock">

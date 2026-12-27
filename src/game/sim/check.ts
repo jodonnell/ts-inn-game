@@ -78,6 +78,11 @@ const townIn = (world: World): Is<Town> => {
     talks: listed(
       recordOf<Talk>({ who: isId, line: keyOf(LINES), page: whole(0, 20) }),
     ),
+    supplied: maybe(
+      recordOf<NonNullable<Town["supplied"]>>({
+        ...{ day: isDay, food: maybe(isTrue), fuel: maybe(isTrue) },
+      }),
+    ),
     ...{ waits: maybe(isStep), rests: setOf(isId), night: maybe(isNight) },
     news: maybe(
       recordOf<NonNullable<Town["news"]>>({
