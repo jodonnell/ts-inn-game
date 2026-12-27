@@ -117,6 +117,7 @@ export type House = Piece &
 
 /** What stands about. Those in `LOW` are shot over, and stop only who walks. */
 export const LOW = [
+  ...(["stump", "log"] as const),
   ...(["bench", "bin", "hedge", "fence", "railing", "lowWall"] as const),
   ...(["fountain", "longTable", "suitcases", "gravestone", "tomb"] as const),
   ...(["lounger", "pool", "neonSign", "flowerbed", "pew", "seats"] as const),

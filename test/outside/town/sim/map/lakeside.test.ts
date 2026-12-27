@@ -132,4 +132,20 @@ describe("what stands about the inn", () => {
     expect(kinds).toContain("campTent")
     expect(kinds).not.toContain("tent")
   })
+
+  it("is a clearing in the woods: firs right up to the highway, stumps and logs", () => {
+    const middle = ROAD.y + ROAD.depth / 2
+    const firs = LAKESIDE_THINGS.filter(({ kind }) => kind === "pine")
+    const near = firs.filter(
+      ({ y }) => Math.abs(y - middle) < ROAD.depth / 2 + 2.5,
+    )
+    expect(near.filter(({ y }) => y < middle).length).toBeGreaterThan(6)
+    expect(near.filter(({ y }) => y > middle).length).toBeGreaterThan(6)
+    // None of them on it
+    for (const { y, depth } of near)
+      expect(y + depth <= ROAD.y || y >= ROAD.y + ROAD.depth).toBe(true)
+    const kinds = LAKESIDE_THINGS.map(({ kind }) => kind)
+    expect(kinds).toContain("stump")
+    expect(kinds).toContain("log")
+  })
 })

@@ -14,14 +14,14 @@ export type Row = Readonly<{
 }>
 export type Tree = Readonly<{ x: number; z: number; rows: readonly Row[] }>
 
-const greenOf = (seed: number) => mixed(0x2f5a48, 0x1f3a44, mess(seed + 9))
+const greenOf = (seed: number) => mixed(0x2a5040, 0x1a343a, mess(seed + 9))
 
 /** Tall and dark, and a bit crooked. */
 export const pineOf = (seed: number): Tree => {
-  const tall = 4 + mess(seed) * 2.4
-  const rows = Array.from({ length: 4 }, (_, by) => ({
-    up: 0.75 + (by * tall) / 5,
-    wide: (1.35 - by * 0.27) * (0.85 + mess(seed + by) * 0.3),
+  const tall = 5.4 + mess(seed) * 2.8
+  const rows = Array.from({ length: 5 }, (_, by) => ({
+    up: 0.95 + (by * tall) / 6,
+    wide: (1.4 - by * 0.23) * (0.85 + mess(seed + by) * 0.3),
     tall: tall * 0.33,
     lean: (mess(seed + by + 20) - 0.5) * 0.14,
     color: mixed(greenOf(seed), 0x4a7a5c, by * 0.14),
@@ -36,7 +36,7 @@ export const thicketOf = (
   seed: number,
 ): readonly Tree[] =>
   Array.from({ length: Math.floor((w * d) / 5) }, (_, i) => {
-    const tall = 2.6 + mess(seed + i + 5) * 2.4
+    const tall = 3.4 + mess(seed + i + 5) * 3
     return {
       x: (mess(seed + i) - 0.5) * (w - 1.6),
       z: (mess(seed + i + 700) - 0.5) * (d - 1.2),

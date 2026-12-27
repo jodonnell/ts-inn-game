@@ -58,4 +58,19 @@ describe("who is behind the inn's eaves", () => {
     expect(shown).toHaveLength(MOST_SHOWN)
     expect(shown.some(({ x }) => Math.abs(x - own.x) < 0.01)).toBe(true)
   })
+
+  it("is shown behind a tall fir too", () => {
+    const fir = { x: 110, y: 70, width: 0.7, depth: 0.7 }
+    const shown = (at: { x: number; z: number }) => {
+      const spots = Array.from({ length: MOST_SHOWN }, () => new Vector4())
+      const showing = createShowing(corner, spots, [
+        { ...fir, kind: "pine", faces: "south" },
+      ])
+      for (let i = 0; i < 90; i += 1)
+        showing.show({ own: door, players: [door], foes: [at], passed: 1 / 60 })
+      return spots.some(({ w }) => w > 0.5)
+    }
+    expect(shown({ x: fir.x - 1.2, z: fir.y - 1.2 })).toBe(true)
+    expect(shown({ x: fir.x + 2.4, z: fir.y + 2.4 })).toBe(false)
+  })
 })

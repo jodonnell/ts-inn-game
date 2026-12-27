@@ -1,4 +1,5 @@
 import type { Vector4 } from "three"
+import type { TownThing } from "@/src/outside/town/sim/map/kinds"
 import { coversOf } from "./covering"
 import { BLOCKS } from "./homeBlocks"
 import { MOST_SHOWN } from "./material"
@@ -6,7 +7,7 @@ import type { TownMoment } from "./townScene"
 
 /*
  * The inn is closed, so its roofs don't go away as those of houses do: there would only be the
- * tops of its walls. They get thin about whoever is behind them.
+ * tops of its walls. They get thin about whoever is behind them, as the firs do.
  */
 
 /** How quickly, a second */
@@ -20,11 +21,22 @@ type At = Readonly<{ x: number; z: number }>
 export const createShowing = (
   corner: Readonly<{ x: number; y: number }>,
   spots: readonly Vector4[],
+  /** Firs hide who is behind them too: other things are never so tall. */
+  things: readonly TownThing[] = [],
 ) => {
-  const blocks = BLOCKS.map((block) => ({
-    ...{ ...block, x: block.x + corner.x, y: block.y + corner.y },
-    heights: { ground: block.walls, top: block.walls + block.rises / 2 },
-  }))
+  const firs = things.filter(({ kind }) => kind === "pine")
+  const blocks = [
+    ...BLOCKS.map((block) => ({
+      ...{ x: block.x + corner.x, y: block.y + corner.y },
+      ...{ width: block.width, depth: block.depth },
+      heights: { ground: block.walls, top: block.walls + block.rises / 2 },
+    })),
+    // Their lower branches are wide, and it is these that hide somebody.
+    ...firs.map(({ x, y, width, depth }) => ({
+      ...{ x: x - 0.5, y: y - 0.5, width: width + 1, depth: depth + 1 },
+      heights: { ground: 1, top: 4.5 },
+    })),
+  ]
   for (const spot of spots) spot.set(0, 0, 0, 0)
   const isCovered = (at: At) =>
     blocks.some(
