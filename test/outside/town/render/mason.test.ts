@@ -66,6 +66,24 @@ describe("what the town is built of", () => {
     expect(createMason().finish()).toBeNull()
   })
 
+  it("goes over from one colour to the next where each corner has its own", () => {
+    const mason = createMason()
+    const colors = [0x100000, 0x200000, 0x300000, 0x400000] as const
+    mason.patch(
+      [
+        [0, 0, 1],
+        [1, 0, 1],
+        [1, 0, 0],
+        [0, 0, 0],
+      ],
+      colors,
+    )
+    const tint = mason.finish()!.getAttribute("tint")
+    colors.forEach((color, i) =>
+      expect(Math.round(tint.getX(i) * 255)).toBe(color >> 16),
+    )
+  })
+
   it("keeps what a thing glows with, and which house it is of", () => {
     const mason = createMason()
     mason.box([0, 0, 0], [1, 1, 1], 0xff0000)

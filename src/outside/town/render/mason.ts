@@ -5,7 +5,8 @@ import { BufferAttribute, BufferGeometry } from "three"
  * sides that neither the camera nor the moon ever sees, as the camera never turns, so a town
  * costs a third of what it would. Sizes are in tiles, and colours are 0xrrggbb.
  *
- * Each corner has its place and its normal, `tint` (its colour, and how much it glows), and
+ * Each corner has its place and its normal, `tint` (its colour, and how much it glows,
+ * or for needles how near its edge is), and
  * `kind`: which pattern covers it, its gloss, which part of which house it is, for that to go
  * away, and which lamp it is, or how it sways.
  */
@@ -14,6 +15,7 @@ import { BufferAttribute, BufferGeometry } from "three"
 export const LAYERS = [
   ...(["plain", "cobbles", "slabs", "asphalt", "brick", "plaster"] as const),
   ...(["roof", "planks", "grass", "tiles", "gravel", "carpet"] as const),
+  ...(["needles", "bark"] as const),
 ] as const
 export type Layer = (typeof LAYERS)[number]
 
@@ -26,7 +28,10 @@ export type Channel = keyof typeof CHANNELS
 
 export type Look = Readonly<{
   layer?: Layer
-  /** From 0 to 1. For cloth, how far a corner sways. */
+  /**
+   * From 0 to 1. For cloth, how far a corner sways, and for needles, how much of the moon
+   * stays on them where nobody looks.
+   */
   gloss?: number
   glow?: number
   house?: number
@@ -34,6 +39,8 @@ export type Look = Readonly<{
 }>
 
 export type Vec = readonly [x: number, y: number, z: number]
+/** One for all of a patch, or for each of its corners. */
+export type Colors = number | readonly [number, number, number, number]
 
 /** Towards the camera, and towards the moon. */
 const SEEN: Vec = [0.45, 0.77, 0.45]
@@ -109,7 +116,13 @@ export const createMason = ({ isWhole = false } = {}) => {
   ]
   const isSeen = (normal: Vec) => dot(normal, SEEN) > 0 || dot(normal, MOON) > 0
 
-  const corner = (at: Vec, normal: Vec, color: number, sways?: number) => {
+  const corner = (
+    at: Vec,
+    normal: Vec,
+    color: number,
+    sways?: number,
+    frays?: number,
+  ) => {
     places.push(...at)
     normals.push(
       ...(normal.map((each) => Math.round(each * 127)) as [
@@ -122,7 +135,7 @@ export const createMason = ({ isWhole = false } = {}) => {
     const { layer = "plain", gloss = 0, glow = 0, house = 0 } = look
     tints.push(
       ...[(color >> 16) & 255, (color >> 8) & 255, color & 255],
-      Math.min(255, Math.round((glow / MOST_GLOW) * 255)),
+      Math.min(255, Math.round((frays ?? glow / MOST_GLOW) * 255)),
     )
     kinds.push(
       ...[LAYERS.indexOf(layer), Math.round((sways ?? gloss) * 255)],
@@ -131,12 +144,14 @@ export const createMason = ({ isWhole = false } = {}) => {
     return count++
   }
 
-  /** A flat or bent patch: its corners against the clock as seen from its front. */
+  /** A flat or bent patch: its corners against the clock as seen from its front.
+   * Needles fray where `frays` is 1, and don't where it is 0. */
   const patch = (
     at: readonly [Vec, Vec, Vec, Vec],
-    color: number,
+    color: Colors,
     bent?: readonly [Vec, Vec, Vec, Vec],
     sways?: readonly [number, number, number, number],
+    frays?: readonly [number, number, number, number],
   ) => {
     const world = at.map(placed)
     const flat = unit(
@@ -144,7 +159,13 @@ export const createMason = ({ isWhole = false } = {}) => {
     )
     if (!isWhole && !look.channel && !isSeen(flat)) return
     const [a, b, c, d] = world.map((each, i) =>
-      corner(each, bent ? turned(bent[i]) : flat, color, sways?.[i]),
+      corner(
+        each,
+        bent ? turned(bent[i]) : flat,
+        typeof color === "number" ? color : color[i],
+        sways?.[i],
+        frays?.[i],
+      ),
     )
     corners.push(a, b, c)
     // One with its first corner again at the end has only three.

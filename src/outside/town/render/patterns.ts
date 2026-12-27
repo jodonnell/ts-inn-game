@@ -167,6 +167,29 @@ const PAINTERS: Readonly<Record<Layer, (u: number, v: number) => Texel>> = {
     const pile = noise(u, v, 128, 1) * 0.12
     return [0.86 + pile - 0.06 + line * 0.3, within(line), 0, 0]
   },
+  needles(u, v) {
+    // Short strokes both ways across each other, lit and in shade, in tufts
+    const one = noise((u + v) % 1, (u - v + 1) % 1, 14, 1)
+    const strokes = Math.max(
+      noise((u + v) % 1, (v * 2) % 1, 64, 2) * noise(u, v, 90, 3),
+      noise((u - v + 1) % 1, (u * 2) % 1, 64, 4) * noise(u, v, 90, 5),
+    )
+    // Boughs end where there are no strokes. No gloss: it says something else for these.
+    return [
+      ...([
+        0.58 + one * 0.22 + strokes * 0.75,
+        noise(u, v, 11, 6) * 0.8,
+      ] as const),
+      ...([step(0.12, 0.5, strokes), 0] as const),
+    ]
+  },
+  bark(u, v) {
+    // Plates that go up the trunk, with dark between them
+    const across = (u + noise(u, v, 8, 1) * 0.03 + 1) % 1
+    const plate = noise(across, (v * 0.25) % 1, 64, 2)
+    const split = step(0.22, 0.5, plate)
+    return [0.42 + split * 0.5 + noise(u, v, 100, 3) * 0.2, plate, 0, 0]
+  },
 }
 
 /** Paints them bit by bit: each call goes on for a while, and says whether all is done. */
