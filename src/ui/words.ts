@@ -260,8 +260,6 @@ export const createWords = (locale: Locale) => {
     luggageDown: (room: string) => i18n.t("luggageDown", { room }),
     skunkIn: (where: "street" | "inn") => i18n.t(`skunkIn.${where}`),
     shoeWaitedFor: () => i18n.t("shoeWaitedFor"),
-    motherWaitedFor: () => i18n.t("motherWaitedFor"),
-    motherOnFloor: () => i18n.t("motherOnFloor"),
     bobKnocks: () => i18n.t("bobKnocks"),
     bobLies: () => i18n.t("bobLies"),
     bobWrote: () => i18n.t("bobWrote"),

@@ -40,7 +40,6 @@ import { stepReader, type PageDeed } from "./report"
 import { go, rest } from "./running"
 import type { CatchTap } from "./ring"
 import { saysHush, type HushTap } from "./singing"
-import type { ChildTap } from "./mothersBox"
 import type { BobTap } from "./bob"
 import type { OwnerTap } from "./shoe"
 import type { SorryTap } from "./shoeSorry"
@@ -135,7 +134,6 @@ export type Did =
   | DogTap
   | CatchTap
   | OwnerTap
-  | ChildTap
   | BobTap
   | SorryTap
   | Outcome

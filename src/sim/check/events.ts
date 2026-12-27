@@ -43,7 +43,6 @@ import type {
   Party,
   Ring,
   Seance,
-  MothersBox,
   Bob,
   Shoe,
   Priscilla,
@@ -135,7 +134,6 @@ export const eventsIn = (
   | (
       | "thiefWaits"
       | "shoe"
-      | "mother"
       | "strayBob"
       | "bobWrites"
       | "priscilla"
@@ -668,30 +666,6 @@ export const eventsIn = (
         : ringsAt === undefined && missed === undefined),
   )
 
-  /** It is still to be left, told of, or fetched. */
-  const isMother = where(
-    recordOf<MothersBox>({
-      waits: maybe(isMinute),
-      look: maybe(whole(0, config.arrivals.looks - 1)),
-      ringsAt: maybe(isMinute),
-      missed: maybe(whole(1, config.mother.tries - 1)),
-      told: maybe(isStep),
-      cold: maybe(whole(1, config.mother.mindsAfter)),
-      asked: maybe(isTrue),
-      left: maybe(isStep),
-      says: maybe(isSaid),
-    }),
-    ({ waits, look, ringsAt, missed, told, cold, asked, left, says }) =>
-      waits !== undefined
-        ? (look ?? ringsAt ?? missed ?? told) === undefined &&
-          (cold ?? asked ?? left ?? says) === undefined
-        : look !== undefined &&
-          (told === undefined
-            ? ringsAt !== undefined &&
-              (cold ?? asked ?? left ?? says) === undefined
-            : ringsAt === undefined && missed === undefined),
-  )
-
   /** He is off to a room only while he goes there, knocks or goes in, and led only by who has him along. */
   const isBob = where(
     recordOf<Bob>({
@@ -897,7 +871,6 @@ export const eventsIn = (
     lightsBackAt: maybe(isMinute),
     thiefWaits: maybe(isMinute),
     shoe: orNull(isShoe),
-    mother: maybe(isMother),
     strayBob: maybe(isBob),
     bobWrites: maybe(isMinute),
     priscilla: maybe(isPriscilla),

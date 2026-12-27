@@ -64,7 +64,6 @@ import { isReservedByWorld } from "./reserved"
 import { serveBreakfastTapOf, type ServeTap } from "./serving"
 import { isAwaited } from "./reservation"
 import { catchTapOf, isAtBasin, type CatchTap } from "./ring"
-import { childTapOf, type ChildTap } from "./mothersBox"
 import { bobTapOf, knockTapOf, type BobTap } from "./bob"
 import { ownerTapOf, wardrobeToOpenIn, type ShoeTap } from "./shoe"
 import { sorryTapOf, type SorryTap } from "./shoeSorry"
@@ -190,7 +189,6 @@ export type TapTarget =
   | BucketTap
   | TeethTap
   | ShoeTap
-  | ChildTap
   | BobTap
   | SorryTap
   | BarTap
@@ -496,8 +494,6 @@ const tapTarget = (
   if (teeth) return teeth
   const owner = ownerTapOf(world, state, player, config)
   if (owner?.kind === "giveShoe") return owner
-  const child = childTapOf(world, state, player, config)
-  if (child?.kind === "giveBox") return child
   const sorry = sorryTapOf(world, state, player, config)
   if (sorry) return sorry
   const givesBack = giveKeepsakeTapOf(world, state, player, config)
@@ -561,7 +557,6 @@ const tapTarget = (
   const party = partyTapOf(world, state, place, config)
   if (party) return party
   if (owner) return owner
-  if (child) return child
   const knock = knockTapOf(world, state, player, config)
   if (knock) return knock
   const ask = askTapOf(world, state, player, config)

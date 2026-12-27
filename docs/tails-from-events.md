@@ -30,9 +30,6 @@ and large needs new things to be drawn or a guest to do something quite new. Wha
 
 ### ★ 2. The box on the desk (small)
 
-**Built** (`?event=box`): see "The box on the desk" in ARCHITECTURE.md. She minds the floor and the street, and can't be put
-in the trash. Who stands at the counter shoves her off it.
-
 - **What happens:** somebody checks out in a hurry and leaves a box on the desk. Later they phone: it's Mother. They will
   come back for her.
 - **Rules:** calls from outside, somebody who stops by for what they left (`shoe.ts`), and things that are carried.

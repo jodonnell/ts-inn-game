@@ -106,11 +106,8 @@ export type TapHint =
         | "apologize"
         | "giveShoe"
         | "askToWait"
-        | "giveBox"
         | "takeBob"
         | "knockForBob"
-        | "holdOnForBox"
-        | "setOnDesk"
         | "giveKeepsake"
         | ThingTap["kind"]
         | BoardTap["kind"]
@@ -502,8 +499,6 @@ export type Language = Readonly<{
   newAtDesk: string
   fedUpAtDesk: string
   shoeWaitedFor: string
-  motherWaitedFor: string
-  motherOnFloor: string
   bobKnocks: string
   bobLies: string
   bobWrote: string

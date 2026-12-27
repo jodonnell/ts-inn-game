@@ -1238,33 +1238,6 @@ export type Shoe = Readonly<{
   says?: Guest["says"]
 }>
 
-/** The box that somebody has left on the desk, and whose mother is in it: see mothersBox.ts. */
-export type MothersBox = Readonly<{
-  /**
-   * Until when a guest who checks out may leave it, in minutes since the game's first
-   * midnight. It is there only until then, and nothing else is.
-   */
-  waits?: number
-  /** What who left it looks like, as a guest's `look`. */
-  look?: number
-  /**
-   * When they ring next, in minutes since the game's first midnight, and how often nobody
-   * heard them out. Both are missing once somebody has, or they have given up.
-   */
-  ringsAt?: number
-  missed?: number
-  /** The step in which that was. It is missing until then. */
-  told?: number
-  /** For how many steps she has lain on a floor since, or been out in the street. */
-  cold?: number
-  /** They have been asked to wait longer for her. It is missing if they haven't. */
-  asked?: true
-  /** Since when they are on their way home with her. It is missing until then. */
-  left?: number
-  /** What they last said in the lobby, or are about to, since the step it begins. */
-  says?: Guest["says"]
-}>
-
 /** Somebody who looks for his wife at night: see bob.ts. */
 export type Bob = Readonly<{
   look: number
@@ -1542,8 +1515,6 @@ export type GameState = Readonly<{
   thiefWaits?: number
   /** It is null while nobody misses any. */
   shoe: Shoe | null
-  /** It is missing but on a day on which somebody leaves it: see mothersBox.ts. */
-  mother?: MothersBox
   /** It is missing but on an evening on which somebody looks for his wife: see bob.ts. */
   strayBob?: Bob
   /** When one can read what he wrote about the inn, in minutes since the game's first midnight. */

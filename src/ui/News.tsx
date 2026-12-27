@@ -26,9 +26,6 @@ type NewsProps = Readonly<{
   isFedUpAtDesk: boolean
   /** Somebody waits out front for the shoe that they left. */
   isShoeWaitedFor: boolean
-  /** Somebody waits for their mother, who is in a box: see mothersBox.ts. */
-  isMotherWaitedFor: boolean
-  isMotherOnFloor: boolean
   bob: BobNews | null
   checkedOut: readonly CheckedOut[]
   /** The rooms that the storm has just got into. */
@@ -77,8 +74,6 @@ export const News = ({
   skunkIn,
   isFedUpAtDesk,
   isShoeWaitedFor,
-  isMotherWaitedFor,
-  isMotherOnFloor,
   bob,
   checkedOut,
   stormGotInto,
@@ -128,11 +123,6 @@ export const News = ({
         <p>{words.shoeWaitedFor()}</p>
       </div>
     )}
-    {isMotherWaitedFor && (
-      <div className="note">
-        <p>{words.motherWaitedFor()}</p>
-      </div>
-    )}
     {bob && (
       <div className="note">
         <p>
@@ -142,11 +132,6 @@ export const News = ({
               ? words.bobLies()
               : words.bobWrote()}
         </p>
-      </div>
-    )}
-    {isMotherOnFloor && (
-      <div className="note">
-        <p>{words.motherOnFloor()}</p>
       </div>
     )}
     {checkedOut.map((each) => (

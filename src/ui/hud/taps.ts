@@ -31,7 +31,6 @@ import type { GameState, Player } from "@/src/sim/state"
 import { keyToGive } from "@/src/sim/talking"
 import { hasTheirKey } from "@/src/sim/visit"
 import { goesToWith } from "@/src/sim/wrongHook"
-import { CHILD } from "@/src/sim/mothersBox"
 import { BOB } from "@/src/sim/bob"
 import { OWNER } from "@/src/sim/shoe"
 import { visitorAt } from "@/src/sim/visitor"
@@ -205,17 +204,12 @@ export const tapMarkOf = (
       const [{ id }] = theTwo(world, config)
       return { kind: "guest", id }
     }
-    case "giveBox":
-    case "holdOnForBox":
-      return { kind: "guest", id: CHILD }
     case "takeBob":
       return { kind: "guest", id: BOB }
     case "knockForBob": {
       const door = here.doors.find(({ to }) => to.room === tap.room)!
       return { kind: "door", id: door.id, area: door }
     }
-    case "setOnDesk":
-      return { kind: "desk", id: room, area: areaOf(deskOf(world)!) }
     case "keepTalking":
     case "askToWait":
     case "giveShoe":

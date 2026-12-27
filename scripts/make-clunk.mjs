@@ -1,5 +1,5 @@
 /*
- * Makes the thump of the box that is shoved off the front desk:
+ * Makes the thump of a heavy box, for the town outside:
  *
  *   node scripts/make-clunk.mjs
  *

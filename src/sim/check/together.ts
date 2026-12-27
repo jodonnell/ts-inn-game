@@ -57,8 +57,6 @@ import { beatOf } from "../stories/deeds"
 import { isInCast } from "../stories/cast"
 import { isStaffThere } from "../stories/staff"
 import { callerIdOf, isStoryCaller } from "../stories/callers"
-import { BOX } from "../boxOnDesk"
-import { CHILD } from "../mothersBox"
 import { JANE } from "../bob"
 import { isOutsider } from "../outsiders"
 import { OWNER } from "../shoe"
@@ -141,15 +139,10 @@ const areEventsInTime: Rule = (_, state, config) => {
     (gooseTimes.inSince ?? 0) <= step &&
     (state.priscilla?.since ?? 0) <= now &&
     // They answer a little after a player has spoken, as Sally does.
-    [state.shoe, state.mother].every(
-      (each) =>
-        (each?.left ?? 0) <= step &&
-        (each?.says?.since ?? 0) <= step + config.replySteps,
-    ) &&
-    [
-      ...[state.shoe?.told, state.mother?.told],
-      ...[state.strayBob?.since],
-    ].every((since = 0) => since <= step) &&
+    (state.shoe?.left ?? 0) <= step &&
+    (state.shoe?.says?.since ?? 0) <= step + config.replySteps &&
+    (state.shoe?.told ?? 0) <= step &&
+    (state.strayBob?.since ?? 0) <= step &&
     (state.rewards ?? []).every(({ paidAt }) => paidAt <= step) &&
     state.paidUp <= today &&
     (state.earned?.day ?? 0) <= today &&
@@ -377,10 +370,6 @@ const isStoryCall = ({ phone, stories }: GameState) =>
 const isBobsCall = ({ phone, strayBob: bob }: GameState) =>
   phone.rings?.by === JANE && bob?.ringsAt !== undefined
 
-/** Or for who has left a box: see mothersBox.ts. */
-const isMothersCall = ({ phone, mother }: GameState) =>
-  phone.rings?.by === CHILD && mother?.ringsAt !== undefined
-
 /** Or for one who wants their luggage brought down: see awaiting.ts. */
 const isLuggageCall = ({ phone, guests }: GameState) =>
   guests.some(
@@ -413,7 +402,6 @@ const isPhoneRight: Rule = (world, state, config) => {
         rings.by === CALLER ||
         isShoeCall(state) ||
         isStoryCall(state) ||
-        isMothersCall(state) ||
         isBobsCall(state) ||
         isLuggageCall(state)) &&
         rings.since <= step &&
@@ -466,7 +454,6 @@ const isTalkRight: Rule = (_, state, config) => {
         isInCast(state, id) ||
         isStaffThere(state, id) ||
         (id === CARD && beatOf(state, "sally-2") !== undefined) ||
-        (id === CHILD && state.mother?.look !== undefined) ||
         (id === JANE && state.strayBob !== undefined) ||
         (id === CASE && state.stories?.ida?.case !== undefined) ||
         (id === BOARD && pinnedIn(state, config).length > 0),
@@ -550,9 +537,6 @@ const areThingsOfInn: Rule = (world, state, config) => {
     Object.keys(towels).every((id) => towelIds.includes(id)) &&
     Object.keys(cups).every((id) => cupIds.includes(id)) &&
     Object.keys(keepsakes).every((id) => keepsakeOf(id) !== undefined) &&
-    // The box is there from when somebody has left it until it is fetched.
-    Object.hasOwn(keepsakes, BOX) ===
-      (state.mother?.look !== undefined && state.mother.left === undefined) &&
     Object.values(bins).every((count) => count <= binHoldsOf(state, config)) &&
     Object.keys(trays).every((id) => trayIds.includes(id))
   )

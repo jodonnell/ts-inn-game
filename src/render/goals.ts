@@ -274,7 +274,6 @@ const lyingShapes = (
     ...{ pot: panOf("pot"), burntPot: panOf("pot") },
     number: () => lyingNumber({ color: 0, label: "" }),
     ...ofPriscilla,
-    box: () => keepsakeShape("box"),
     ...{ usedLinen, wetLinen, cleanLinen },
     ...{ usedTowels, wetTowels, towel: foldedTowel },
     moonKey: () => oldKeyShape("moonKey"),

@@ -83,7 +83,6 @@ import { stepScene } from "./scene"
 import { shared, withChanges } from "./shared"
 import { stepSlipping } from "./slipping"
 import { stepBob } from "./stepBob"
-import { stepBox } from "./stepBox"
 import { stepShoe } from "./stepShoe"
 import { stepSinging } from "./singing"
 import { stepReek } from "./reek"
@@ -448,8 +447,7 @@ const stepPlay = (
   // None of those, as they take something out of the state once they are over
   const held = stepSeance(world, flown, worked, config)
   const waited = stepThiefWaits(held, config)
-  const boxed = stepBox(world, state, waited, config)
-  const looked = stepBob(world, state, boxed, config)
+  const looked = stepBob(world, state, waited, config)
   const wanted = stepPriscilla(world, looked, config)
   return stepStories(world, state, wanted, config)
 }

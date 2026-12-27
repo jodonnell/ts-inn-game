@@ -26,7 +26,6 @@ import { birdBetween, outdoorsAt } from "./outdoors"
 import { isBellRung } from "@/src/sim/bell"
 import { createAnimalEars } from "./sounds/animals"
 import { createBarEars } from "./sounds/bar"
-import { createBoxEars } from "./sounds/box"
 import { createCues } from "./sounds/cues"
 import { createJunkEars } from "./sounds/junk"
 import { createListener, type Heard } from "./sounds/listener"
@@ -64,8 +63,6 @@ export type Sound =
   | "splat"
   /** It throws up its toast. */
   | "toaster"
-  /** A thump of a box that falls. */
-  | "clunk"
   /** A blow on junk of wood, and on that of iron, and how it falls apart. */
   | "chop"
   | "clang"
@@ -207,7 +204,6 @@ const createEarsIn = ({
     ...{ world, listener, play, config },
   })
   const hearNumbers = createNumberEars({ listener, play, config })
-  const hearBox = createBoxEars({ world, listener, play, config })
   const hearKnock = createKnockEars(listener, play)
   const { panHeard, choppingHeard, hearKitchen } = createKitchenEars({
     ...{ world, listener, play, config },
@@ -430,7 +426,6 @@ const createEarsIn = ({
     hearSkunk(last, state)
     hearDrain(last, state)
     hearNumbers(last, state)
-    hearBox(last, state)
     hearKnock(last, state)
     hearKitchen(last, state)
     hearSign(last, state)

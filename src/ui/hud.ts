@@ -65,9 +65,7 @@ import {
   isClatteringFor,
   isFireFedFor,
   bobNews,
-  isMotherOnFloor,
   type BobNews,
-  isMotherWaitedFor,
   isShoeWaitedFor,
   repairedFor,
   skunkInFor,
@@ -132,10 +130,7 @@ export type Hud = Readonly<{
   isFedUpAtDesk: boolean
   /** Whose shoe it is waits out front, where this player can't see them. */
   isShoeWaitedFor: boolean
-  /** Somebody waits in the lobby for the box with their mother, where this player can't see them. */
-  isMotherWaitedFor: boolean
   /** She lies on a floor, where this player can't see it. */
-  isMotherOnFloor: boolean
   /** What is to be known of Bob: he knocks or lies where this player can't see it, or has written. */
   bob: BobNews | null
   /** Somebody eats in the kitchen at night, where this player can't see them. */
@@ -287,9 +282,7 @@ export const hudOf = (
       ({ plan, place }) => plan === "protest" && !isSeen(place),
     ),
     isShoeWaitedFor: isShoeWaitedFor(world, current, isSeen, config),
-    isMotherWaitedFor: isMotherWaitedFor(world, current, isSeen, config),
     bob: bobNews(current, isSeen, config),
-    isMotherOnFloor: isMotherOnFloor(world, current, isSeen, config),
     checkedOut: checkedOutFor(world, current, config),
     stormGotInto: stormGotIntoFor(world, current, config),
     inspecting: inspectingFor(world, current, config),

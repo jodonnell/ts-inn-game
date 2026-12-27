@@ -2608,16 +2608,6 @@ Built on 2026-12-25 from draft 13 of the writers' room, which has it come once a
 - More guests come in a day than there are hours for at 45 minutes apart, once twelve or more rooms are free. They then come
   closer together. Default: so.
 
-## The box on the desk (docs/tails-from-events.md, 2)
-
-- It is worth 15 if she lay on a floor or was out in the street for less than 20 seconds since the call, and else 5. If they
-  have to fetch her themselves, nothing. To ignore it costs no more than that. Default: so.
-- They ring 20 minutes after the box is left, up to three times, and come by 2 hours after the call, also if nobody ever took
-  it. They wait for an hour, and once 45 minutes more. Default: so.
-- Whoever stands at the counter shoves the box off it in some 10 seconds. Default: so.
-- It never comes on the day of the shoe, as both are somebody who rings and comes by for a thing. Default: so.
-- The line of the report for tips is now about "people who didn't stay", for this, the shoe and others like them. Default: so.
-
 ## Bob (docs/tails-from-events.md, 1)
 
 - His bad review comes either way, as a note on the morning after. It doesn't count for the stars of the inn, as those are to

@@ -1,6 +1,5 @@
 import { type Group, Mesh, Vector3, type BufferGeometry } from "three"
 import { roomOnTag } from "@/src/sim/bringing"
-import { BOX, isOnDesk } from "@/src/sim/boxOnDesk"
 import type { Config } from "@/src/sim/config"
 import { isAnyOn, isVessel, VESSELS } from "@/src/sim/cooking"
 import { COURSES, FILLINGS } from "@/src/sim/recipes"
@@ -34,7 +33,6 @@ import {
   scaleInBasket,
 } from "./basket"
 import { ON_BED } from "./beds"
-import { TOPS } from "./furniture"
 import { bagShape, bigBagShape } from "./bins"
 import type { CartView, OnCart } from "./cartView"
 import { BUCKET_LOOKS, bucketShape } from "./buckets"
@@ -181,15 +179,12 @@ export const createLooseThings = (
   const keepsakes = new Map<string, Mesh>()
   const keepsakeKinds: Readonly<
     Record<string, Readonly<{ shape: BufferGeometry; size: Size }>>
-  > = {
-    ...Object.fromEntries(
-      [...KEEPSAKES, ...STORY_THINGS].map((kind) => [
-        keepsakeIdOf(kind),
-        { shape: keepsakeShape(kind), size: config.keepsakes.size },
-      ]),
-    ),
-    [BOX]: { shape: keepsakeShape("box"), size: config.mother.size },
-  }
+  > = Object.fromEntries(
+    [...KEEPSAKES, ...STORY_THINGS].map((kind) => [
+      keepsakeIdOf(kind),
+      { shape: keepsakeShape(kind), size: config.keepsakes.size },
+    ]),
+  )
   /**
    * And for sheets and towels that are out of the closet, by what they are, which the
    * machines change.
@@ -272,9 +267,8 @@ export const createLooseThings = (
       mesh.castShadow = room === own
       mesh.rotation.y = 0
       const isOnBed = beds().some((bed) => isOn(middle, bed))
-      const isUp = id === BOX && isOnDesk(stage.world, at, config)
       const isReady = fromHand === null && isOnPass(stage.world, at, config)
-      const from = isOnBed ? ON_BED : isUp ? TOPS.desk : isReady ? COUNTER : 0
+      const from = isOnBed ? ON_BED : isReady ? COUNTER : 0
       mesh.position.copy(toStanding(stage.world, middle, from, config))
       return
     }

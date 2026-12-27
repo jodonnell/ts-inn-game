@@ -57,7 +57,6 @@ const ABOUT: Readonly<Record<string, (state: GameState) => boolean>> = {
   shoe: ({ shoe }) => shoe !== null,
   priscilla: ({ priscilla }) => priscilla !== undefined,
   bob: ({ strayBob }) => strayBob !== undefined,
-  box: ({ mother }) => mother?.look !== undefined,
 }
 
 describe("a game that begins on a later day", () => {

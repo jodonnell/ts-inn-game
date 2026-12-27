@@ -114,8 +114,7 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   than its first: press Play alone, or open it with `&seat=1` and `&seat=2` in two windows of a browser. That game is
   never saved, and leaves the saved one as it is. `?event=menu`, `menu-supper` and `menu-shop` begin in the same way with a
   kitchen that makes everything, at breakfast or before supper, or with the money to buy all that in the evening
-  (`tryMenu.ts`). An event about somebody who checks out has its `tryOut` see to that
-  there is one (`leavingToday.ts`).
+  (`tryMenu.ts`).
 - **A game can begin on the second day**, for who has played the first often enough. `secondDay` in `secondDay.ts` puts the
   inn together as two decent players usually leave it on Friday evening, from the new game that `createGame` makes, and
   plays the ending of that day with nobody doing anything. So it begins with the report, the bank and the shop, and
@@ -715,19 +714,8 @@ hours and a half whose it is comes by. Where they are follows from the step (`ow
 guests that are drawn and heard. They wait out front, longer if asked to, and pay for the shoe, or leave without.
 What they pay is one of the `tips` in the state, apart from what guests pay for their stay.
 
-Those who ring from outside and come by, and are no guests, share a few rules: when they ring (`outsideCall.ts`), how they
-walk in through the front door, wait in the lobby and leave (`stranger.ts`, by the step alone), and that nothing that is
-done with guests is for them (`outsiders.ts`). `strangersSeen.ts` adds those in the lobby to the guests that are drawn.
-
-### The box on the desk
-
-Somebody checks out in a hurry and leaves a box on the front desk (`mothersBox.ts`, `stepBox.ts`). `mother` in the state is
-missing but while that is so. The box is kept among `keepsakes`, but is none of Priscilla's (`givenAway`): it is carried and
-put down as those are, and can be set on the desk again (`boxOnDesk.ts`), the only furniture on which a loose thing lies.
-Whoever stands at the counter shoves it along a little in each step, so where it lies is the only count, until it falls off.
-They ring: it is their mother. From then on the steps are counted (`cold`) in which she lies on a floor or is out in the street.
-Two hours later they come into the lobby, wait, longer if asked to, and pay a tip if she is handed to them, a small one
-if she lay about for too long. If not, they take her wherever she is, and pay nothing.
+Those who ring from outside and come by, and are no guests, share a few rules: when they ring (`outsideCall.ts`), and
+that nothing that is done with guests is for them (`outsiders.ts`). `strangersSeen.ts` adds Bob to the guests that are drawn.
 
 ### Bob
 

@@ -23,7 +23,6 @@ import { plead } from "./mice"
 import { payEvening } from "./money"
 import { chillyFor } from "./cold"
 import { takeCall } from "./phone"
-import { meetChild } from "./mothersBox"
 import { seeToBob } from "./bob"
 import { meetOwner } from "./shoe"
 import { apologize } from "./shoeSorry"
@@ -105,7 +104,6 @@ type Shared = Pick<
   | "tips"
   | "rewards"
   | "shoe"
-  | "mother"
   | "strayBob"
   | "spent"
   | "party"
@@ -280,9 +278,6 @@ export const settle = (
         case "giveShoe":
         case "askToWait":
           return meetOwner(current, did, player.id, step + 1, config)
-        case "giveBox":
-        case "holdOnForBox":
-          return meetChild(current, did, player.id, step + 1, config)
         case "pickUp":
         case "putDown":
         case "putBack":
@@ -313,7 +308,6 @@ export const settle = (
         case "needsLinen":
         case "needsTowels":
         case "takeShoe":
-        case "setOnDesk":
         case "takeTowel":
         case "returnTowel":
         case "giveTowel":
@@ -454,7 +448,6 @@ export const settle = (
       },
       ...(rewards && { rewards }),
       ...(state.stories && { stories: state.stories }),
-      ...(state.mother && { mother: state.mother }),
       ...(state.strayBob && { strayBob: state.strayBob }),
       ...(earned && { earned }),
       ...{ tips, party, power },

@@ -14,7 +14,6 @@ import chomp from "@/assets/sfx/chomp.wav"
 import chop from "@/assets/sfx/chop.wav"
 import chopping from "@/assets/sfx/chopping.wav"
 import clang from "@/assets/sfx/clang.wav"
-import clunk from "@/assets/sfx/clunk.wav"
 import crash from "@/assets/sfx/crash.wav"
 import knock from "@/assets/sfx/knock.wav"
 import frying from "@/assets/sfx/frying.wav"
@@ -138,8 +137,6 @@ const SOUNDS: Readonly<Record<Sound, OneShot>> = {
   toaster: { src: toaster, volume: 0.6, patience: 250 },
   // A big dog, made by scripts/make-bark.mjs
   bark: { src: bark, volume: 0.6, patience: 200 },
-  // A box that falls, made by scripts/make-clunk.mjs
-  clunk: { src: clunk, volume: 0.45, patience: 100 },
   // Junk that is broken up, made by scripts/make-junk.mjs: blows come often
   chop: { src: chop, volume: 0.55, patience: 100 },
   clang: { src: clang, volume: 0.45, patience: 100 },

@@ -1,6 +1,5 @@
 import type { Config } from "@/src/sim/config"
 import { bucketsIn, bucketUnder } from "@/src/sim/buckets"
-import { BOX } from "@/src/sim/boxOnDesk"
 import { heldOf } from "@/src/sim/loose"
 import { eggArea, deskOf } from "@/src/sim/eggs"
 import type { TapTarget } from "@/src/sim/interaction"
@@ -8,7 +7,6 @@ import { givenAway } from "@/src/sim/keepsakes"
 import { drippingIn } from "@/src/sim/leaks"
 import { numberIdOf } from "@/src/sim/numbers"
 import { keyOfMark, OLD_KEYS } from "@/src/sim/oldKeys"
-import { childAt } from "@/src/sim/mothersBox"
 import { basinWithRing } from "@/src/sim/ring"
 import { ownerDoes, ownerAt, roomOfShoe } from "@/src/sim/shoe"
 import { bodyOf } from "@/src/sim/standing"
@@ -256,27 +254,6 @@ export const HELPS: readonly Help[] = [
             .map((at) => ({ room, at }))
         : []
     },
-  },
-  {
-    taps: ["giveBox"],
-    isOwn: true,
-    isUrgent: true,
-    spots: (world, state, me, config) => {
-      const at = state.keepsakes[BOX]
-      return at?.kind === "carried" && at.by === me.id
-        ? by(world, childAt(world, state, config)?.place, config)
-        : []
-    },
-  },
-  {
-    // For who has come for it
-    taps: ["pickUp"],
-    isUrgent: true,
-    isOpenHanded: true,
-    spots: (world, state, _, config) =>
-      childAt(world, state, config)
-        ? lying(world, state.keepsakes, [BOX], { width: 1600, height: 1600 })
-        : [],
   },
   {
     taps: ["giveKeepsake"],

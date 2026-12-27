@@ -230,16 +230,13 @@ export const asSeen = (
   const isUproar = now?.part === "children"
   if (!isUproar && !state.choir && !state.wedding)
     return withStrangers(
-      world,
       withOwner(world, withOthers(world, withTown(withCast(state))), config),
-      config,
     )
   const before = known.get(state)
   if (before) return before
   const seen = isUproar
     ? seenIn(world, state, { state, seconds: now.seconds, config })
     : withStrangers(
-        world,
         withOwner(
           world,
           withParty(
@@ -249,7 +246,6 @@ export const asSeen = (
           ),
           config,
         ),
-        config,
       )
   known.set(state, seen)
   return seen
