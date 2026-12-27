@@ -1,5 +1,6 @@
 import { whatIn } from "@/src/outside/town/sim/packing"
-import { dayOf, timeOf } from "@/src/sim/clock"
+import { comeBack } from "@/src/sim/away"
+import { dayOf, minutesIntoDay, timeOf } from "@/src/sim/clock"
 import type { Config } from "@/src/sim/config"
 import { withEarned } from "@/src/sim/money"
 import {
@@ -14,7 +15,7 @@ import { FOUND, LOOT, placesIn, USED_UP } from "@/src/outside/town/sim/gives"
 import { comesIn } from "@/src/outside/town/sim/leaving"
 import type { LootId } from "@/src/outside/town/sim/place"
 import { TOWN_CONFIG } from "./config"
-import { besideBeds } from "./places"
+import { besideBeds, insideDoor } from "./places"
 import type { Night } from "@/src/outside/town/sim/state"
 import { momentOf } from "@/src/shared/sim/state"
 import { beginStreet } from "@/src/outside/town/sim/stepStreet"
@@ -131,9 +132,22 @@ const inBed = (
   })
 }
 
+/** Just inside the front door, for the day to go on. */
+const inLobby = (
+  world: World,
+  players: readonly Player[],
+  config: Config,
+): readonly Player[] => {
+  const places = insideDoor(world, config)
+  return players.map((player, i) => ({
+    ...comeBack(upAndAbout(player)),
+    place: places[i % Math.max(1, places.length)] ?? player.place,
+  }))
+}
+
 /**
- * The state with all players at home and in bed, with what they had with them, if they came
- * through the door by themselves. The day is the one whose evening they went out on.
+ * The state with all players at home, with what they had with them if they came through the door
+ * by themselves. They are up if it isn't midnight yet, and in bed else.
  */
 export const comeHome = (
   world: World,
@@ -166,15 +180,18 @@ export const comeHome = (
     const isAny = arms.length > 0 || hasRounds(rounds)
     return isIn(id) && isAny ? [[id, { arms, rounds }] as const] : []
   })
-  const began = timeOf({ ...state, step: night.began }, config)
-  // After midnight it is still that evening's night.
-  const day = dayOf(began - 4 * 60, config)
+  const now = timeOf(state, config)
+  const day = dayOf(now, config)
+  const isUp =
+    how === "home" && minutesIntoDay(now, config) < config.bedtime.falls.at
   const isBakerNew = how === "home" && comesIn(mapOf(rest.map), night.baker)
   const { state: paid, town } = withBrought(state, rest, brought, config)
-  const beds = besideBeds(world)
-  const place = beds[0] ?? state.players[0].place
+  const players = isUp
+    ? inLobby(world, paid.players, config)
+    : inBed(world, paid.players, day)
+  const [{ place }] = players
   return {
-    ...{ ...paid, players: inBed(world, paid.players, day) },
+    ...{ ...paid, players },
     town: {
       ...town,
       kept: Object.fromEntries(kept),

@@ -169,7 +169,9 @@ describe("coming home", () => {
     expect(home.town!.kept!.ann.arms).toEqual(["shotgun"])
   })
 
-  it("has them in bed, and then it is morning", () => {
+  it("has them in bed after midnight, and then it is morning", () => {
+    const late = atTime(loaded, 24 * 60 + 30)
+    const home = until(late, isHome)
     for (const player of home.players) {
       expect(player.inBed).toBeDefined()
       expect(isOnFloor(innWorld, player, CONFIG)).toBe(false)

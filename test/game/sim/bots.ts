@@ -13,6 +13,8 @@ import { tick } from "@/src/game/sim/tick"
 import { actOf, BAKER, placeOfTalker, type Act } from "@/src/game/sim/acts"
 import { arenasOf } from "@/src/outside/town/sim/arenas"
 import { bagBeside } from "@/src/outside/town/sim/bags"
+import { CONFIG } from "@/src/sim/config"
+import { dayOf, timeOf } from "@/src/sim/clock"
 import { TOWN_CONFIG } from "@/src/game/sim/config"
 import { byWorth, FOUND, takenUp } from "@/src/outside/town/sim/gives"
 import { DAY } from "@/src/outside/town/sim/hours"
@@ -383,7 +385,15 @@ const atHome = (state: WholeState, id: string, i: number): FightingInput => {
     pressesFor(state, id, (act) => act.kind === "talk" && act.who === who) ??
     goesTo(state, id, placeOfTalker(state, who))
   const minute = minuteOf(state)
-  if (minute >= DAY.evening) return goesTo(state, id, OUTSIDE)
+  if (minute >= DAY.evening) {
+    // One trip a day, and then to bed
+    const day = dayOf(timeOf(state, CONFIG), CONFIG)
+    if (town.today?.day !== day) return goesTo(state, id, OUTSIDE)
+    const { tap } = interactionsOf(innWorld, state, player, TOWN_CONFIG)
+    return tap?.kind === "goToBed"
+      ? { ...NO_INPUT, interactPressed: state.step % 8 === 0 }
+      : goesTo(state, id, besideBeds(innWorld)[i])
+  }
   const { patient, teller, heard, stock, bread } = town
   if (i === 0) {
     if (teller !== undefined) return talkTo(teller)
