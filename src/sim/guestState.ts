@@ -55,11 +55,6 @@ export type Nature = Readonly<{
    * missing for all others.
    */
   worksHere?: true
-  /**
-   * They are a secret reviewer: see reviewer.ts. It is as secret, and missing for
-   * all others.
-   */
-  reviews?: true
   /** They want no room, but say that they are a plumber. It is missing for all others. */
   plumber?: Plumber
 }>

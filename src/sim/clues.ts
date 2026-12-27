@@ -26,8 +26,6 @@ export const CLUES = {
   wantsCoffee: ["couldDoWithCoffee", "nobodyBeforeCoffee"],
   /** They have been in their room for too long. */
   cooped: ["hadToGetOut", "stretchesLegs"],
-  /** They are a secret reviewer. */
-  reviewing: ["mindsNotebook", "asksSpelling"],
 } as const satisfies Record<string, readonly LineId[]>
 export type ClueId = keyof typeof CLUES
 
@@ -76,7 +74,6 @@ export const cluesOf = (
       !hungover &&
       isLeavingRoom &&
       restlessnessAt(guest, now, config) >= coopedFrom,
-    reviewing: guest.reviews === true,
   }
   return (Object.keys(CLUES) as ClueId[]).flatMap((id) =>
     fits[id] ? CLUES[id] : [],

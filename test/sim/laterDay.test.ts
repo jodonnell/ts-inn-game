@@ -31,7 +31,6 @@ const ABOUT: Readonly<Record<string, (state: GameState) => boolean>> = {
     guests.some(({ plan, plumber }) => plumber && plan === "wait"),
   valuer: ({ valuer }) => valuer?.here?.began !== undefined,
   inspector: ({ inspector }) => (inspector?.seen.length ?? 0) > 0,
-  reviewer: ({ guests }) => guests.some(({ reviews }) => reviews),
   cold: (state) => chillyFor(state, CONFIG) !== undefined,
   bat: ({ bat }) => bat !== null,
   dog: ({ dog }) => dog !== undefined,

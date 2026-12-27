@@ -99,7 +99,6 @@ const stateIn = (world: World, config: Config): Is<GameState> => {
         stars: whole(config.stars.least, config.stars.most),
         reasons: setOf(isReason),
         paidAt: isStep,
-        review: maybe(isTrue),
       }),
     ),
     takenBefore: whole(0, MOST_MONEY),

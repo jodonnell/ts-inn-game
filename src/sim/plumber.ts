@@ -32,12 +32,10 @@ export const bringPlumber = (
 ): GameState => {
   if (!world.wayOut) return state
   const { step, arrivals } = state
-  // As if he came during the step that is over. He is no reviewer, nor one with a name:
-  // those are still to come.
-  const { reviewer: _, ...others } = arrivals
-  const { named: __, ...troubles } = state.troubles
-  void [_, __]
-  const around = { ...state, step: step - 1, arrivals: others, troubles }
+  // As if he came during the step that is over. Who has a name is still to come.
+  const { named: _, ...troubles } = state.troubles
+  void _
+  const around = { ...state, step: step - 1, troubles }
   const { guest, random } = newcomer(world.wayOut, around, config)
   const real = randomBelow(random, 100)
   const known = randomBelow(real.random, QUESTIONS.length)

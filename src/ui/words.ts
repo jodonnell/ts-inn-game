@@ -254,8 +254,6 @@ export const createWords = (locale: Locale) => {
       i18n.t("choice.payMortgage", { amount: money(amount) }),
     reason: (reason: Reason) => i18n.t(`reason.${reason}`),
     stars: (stars: number) => i18n.t("stars", { stars }),
-    reviewer: () => i18n.t("review"),
-    review: (stars: number) => i18n.t(`reviews.${stars as 1 | 2 | 3 | 4 | 5}`),
     checkingOut: (room: string) => i18n.t("checkingOut", { room }),
     luggageDown: (room: string) => i18n.t("luggageDown", { room }),
     skunkIn: (where: "street" | "inn") => i18n.t(`skunkIn.${where}`),

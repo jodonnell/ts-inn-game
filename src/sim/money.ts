@@ -24,12 +24,9 @@ import { valuedOn, valuedUntil } from "./valued"
 export const amountFor = (
   fullPrice: number,
   stars: number,
-  { paysPercent, reviewPaysPercent }: Config,
-  /** They are a secret reviewer. */
-  review = false,
+  { paysPercent }: Config,
 ): number => {
-  const percent = review ? reviewPaysPercent : paysPercent
-  return Math.round((fullPrice * percent[stars]) / 100)
+  return Math.round((fullPrice * paysPercent[stars]) / 100)
 }
 
 /** What a guest leaves in the tip jar who gives so many stars, if the inn has one. */

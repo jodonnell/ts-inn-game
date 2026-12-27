@@ -23,7 +23,6 @@ import { isTimeToCome } from "./pace"
 import { settleWork } from "./purposes"
 import { numberIn, seedRandom } from "@/src/shared/sim/random"
 import { settleRestless } from "./restless"
-import { AS_REVIEWER } from "./reviewer"
 import type { Arrivals, Bookings, GameState, Guest, Troubles } from "./state"
 import { insideFrontDoor } from "./ways"
 import { hasUpgrade } from "./upgrades"
@@ -241,10 +240,7 @@ export const newcomer = (
   const { rates, random: afterRates } = ratesIn(config.traits[trait], random)
   random = afterRates
   const drawnNights = draw(nights)
-  const isReviewer = arrivals.reviewer && !named && !booked
-  // For what they write to be in the next day's report
-  const checksOut =
-    today + (isReviewer ? 1 : (known?.nights ?? books ?? drawnNights))
+  const checksOut = today + (known?.nights ?? books ?? drawnNights)
   const guest: Guest = {
     ...HOPEFUL,
     id: newGuestId(came),
@@ -253,7 +249,6 @@ export const newcomer = (
     ...(named && { named }),
     look: known?.look ?? lookFor(guests, came, config),
     ...{ personality, trait },
-    ...(isReviewer && AS_REVIEWER),
     purpose,
     ...{ cameOn: today, checksOut },
     alarm: checksOut * MINUTES_PER_DAY + draw(config.wakeToCheckOut),
@@ -319,9 +314,6 @@ export const stepArrivals = (
     )
   const { guest: comes, random } = newcomer(world.wayOut, by, config)
   const guest: Guest = who.desperate ? { ...comes, desperate: true } : comes
-  // Who has a name is no reviewer, so that is the next one then.
-  const { reviewer: _, ...others } = arrivals
-  void _
   const isOnce = guest.named && config.named[guest.named].once
   const came = arrivals.came + 1
   const after = {
@@ -329,7 +321,7 @@ export const stepArrivals = (
     luggage: withLuggageOf(world, state, guest, config),
     troubles: withoutNamed(troubles, guest.named),
     arrivals: {
-      ...{ ...(guest.named ? arrivals : others), came, due },
+      ...{ ...arrivals, came, due },
       ...(isOnce && { met: [...(arrivals.met ?? []), guest.named!] }),
     },
   }
@@ -362,11 +354,10 @@ export const welcomeFromTown = (
   config: Config,
 ): Pick<GameState, "guests" | "arrivals" | "random" | "luggage"> => {
   const { guests, arrivals } = state
-  // Neither a reviewer nor who has a story of their own
-  const { reviewer: _, ...others } = arrivals
-  const { named: __, ...troubles } = state.troubles
-  void [_, __]
-  const around = { ...state, arrivals: others, troubles }
+  // Nobody who has a story of their own
+  const { named: _, ...troubles } = state.troubles
+  void _
+  const around = { ...state, troubles }
   const came = newcomer(world.wayOut!, around, config)
   const guest = { ...came.guest, look }
   return {

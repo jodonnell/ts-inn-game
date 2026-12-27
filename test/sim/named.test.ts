@@ -46,15 +46,6 @@ describe("a guest with a name", () => {
     expect(guests.map(({ named }) => named)).toEqual(["dotsFare", "smith"])
   })
 
-  it("is no reviewer, who comes in next then", () => {
-    const start = before()
-    const arrivals = { ...start.arrivals, reviewer: true as const }
-    const { guests, arrivals: left } = comeTo({ ...start, arrivals })
-    expect(guests.map(({ named }) => named)).toEqual(["smith", undefined])
-    expect(guests.map(({ reviews }) => reviews)).toEqual([undefined, true])
-    expect(left.reviewer).toBeUndefined()
-  })
-
   it("is no plumber, but still comes after one", () => {
     const came = bringPlumber(world, before(), CONFIG)
     expect(came.guests).toHaveLength(1)

@@ -320,12 +320,7 @@ const PAYMENT_ROW = Object.keys({
   stars: 0,
   reasons: 0,
   paidAt: 0,
-  // Last, as a row ends before it for all who were none
-  review: 0,
 } satisfies Record<keyof Payment, 0>) as (keyof Payment)[]
-
-const lengthOf = ({ review }: Payment) =>
-  review ? PAYMENT_ROW.length : PAYMENT_ROW.length - 1
 
 /** The fields of these names, from the values of a row in the same order. */
 const named = (fields: readonly string[], row: readonly unknown[]) =>
@@ -416,7 +411,7 @@ const CAN_BE_SO = [
     "dogWalked",
   ] as const),
   ...(["heardChoir"] as const),
-  ...(["reviews", "noTaxi"] as const),
+  "noTaxi",
   ...(["heardDog", "smelledSkunk", "wasCold"] as const),
   ...(["heardQuarrel"] as const),
   ...(["goodParty", "partySpoiled"] as const),
@@ -1060,7 +1055,7 @@ export const placedByRoom = (world: World, state: GameState) => ({
   // Mud is in the room its middle is in.
   mud: mudToRows(world, state.mud),
   payments: state.payments.map((paid) =>
-    PAYMENT_ROW.map((field) => paid[field]).slice(0, lengthOf(paid)),
+    PAYMENT_ROW.map((field) => paid[field]),
   ),
   keys: unusualKeys(world, state),
   bins: butUsual(state.bins, emptyIn(world, "bin")),
@@ -1474,11 +1469,9 @@ export const placedInInn =
       fixtures: fixturesInInn(world, state.fixtures),
       bins: { ...emptyIn(world, "bin"), ...asRecord(state.bins) },
       keys: { ...usualKeys(world, guests), ...asRecord(state.keys) },
-      payments: asList(state.payments).map((paid) => {
-        const all = PAYMENT_ROW.length
-        const row = asList(paid, all - 1, all)
-        return named(PAYMENT_ROW.slice(0, row.length), row)
-      }),
+      payments: asList(state.payments).map((paid) =>
+        named(PAYMENT_ROW, asList(paid, PAYMENT_ROW.length)),
+      ),
       // Those of this inn: a new one is shut, and one there is no more is gone.
       doors,
       players: (state.players as readonly Placed[]).map(withPlace),

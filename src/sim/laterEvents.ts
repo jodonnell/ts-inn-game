@@ -12,7 +12,6 @@ import type { LaterEvent } from "./pickEvents"
 import { bringMouse } from "./pileUp"
 import { bringPlumber, withPlumberReal } from "./plumber"
 import { bringRaccoon } from "./raccoon"
-import { sendReviewer } from "./reviewer"
 import { nestInRubbish, RUBBISH_MOUSE, withRubbishAbout } from "./rubbishMouse"
 import { sendSkunk } from "./skunk"
 import { allStayIdle } from "./stayingLonger"
@@ -104,14 +103,6 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     comes: { from: 6 * 60 + 15, to: 6 * 60 + 50 },
     dry: true,
     start: sendChoir,
-  },
-  {
-    id: "reviewer",
-    // It comes too early for Saturday.
-    ...{ weight: 1, fromDay: 2 },
-    // Before anybody new comes in, the first of whom it is
-    comes: { from: 8 * 60, to: 10 * 60 },
-    start: (_, state) => sendReviewer(state),
   },
   {
     // He is a fake or a real one by chance.

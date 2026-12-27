@@ -229,7 +229,6 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
     trait: keyOf(config.traits),
     purpose: keyOf(config.purposes),
     worksHere: maybe(isTrue),
-    reviews: maybe(isTrue),
     named: maybe(keyOf(config.named)),
     plumber: maybe(
       recordOf<Plumber>({

@@ -55,7 +55,7 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   the flooded road. They stay in until the next day.
 - **How long they stay** is drawn, but looked at once more as they settle in (`leavingDay.ts`): if nobody else would check out
   on the next day, or on a Sunday that they could stay until, they do then. On a Sunday it takes two of five rooms or more.
-  Not those who have a name or a booking, a review to write, or things to give away.
+  Not those who have a name or a booking.
   Players tell them yes or no (`NEEDS_ROOM` in `answered.ts`). A yes names no room: which one they get is up to the key that they are
   handed. In a full inn (`isFull` in `freeRooms.ts`) there is only the no, and who is turned away then says that it is full. It costs nothing.
   A yes keeps no room: whoever gets the key first has it. Once others have all rooms, one who was told yes is `letDown`:
@@ -161,10 +161,6 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   singer quiets them for a moment, and they come along with that player, one with each, until they are out in the street. After
   a while all go out by themselves. If it has woken hardly anybody it leaves a tip, which counts as `earned`. Its singers
   aren't guests: `asSeen` only adds them to the guests of the state that is drawn and heard.
-- **A secret reviewer** (`reviewer.ts`) is one of the new guests on some days: the first to come in once that event
-  has begun. They have `reviews`, which `clues.ts`, `stepNotes` and the notebook that `src/render/` puts
-  under their arm go by. They pay by a table of their own, `reviewPaysPercent`, and their payment has `review`, for the
-  report to show it.
 - **On some days a plumber comes whom nobody has called** (`plumber.ts`). He is one of the guests, with a
   `plumber` field, who wants no room. What he answers to questions is in `plumberTalk.ts`: a real one has a good answer to
   each, and a fake to one of them. Sent off, he leaves. Let to work, or left waiting for too long, he goes to three toilets

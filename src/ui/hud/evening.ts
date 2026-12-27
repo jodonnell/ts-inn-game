@@ -74,10 +74,7 @@ const namedIn = (
 export type ReportHud = Pick<DayReport, "taken"> &
   Readonly<{
     checkedOut: readonly (CheckedOut &
-      Pick<
-        DayReport["checkedOut"][number],
-        "fullPrice" | "reasons" | "review"
-      >)[]
+      Pick<DayReport["checkedOut"][number], "fullPrice" | "reasons">)[]
     undone: readonly Undone[]
     binsLeft: readonly RoomName[]
     /** Who checks out tomorrow, with about how much that brings. */

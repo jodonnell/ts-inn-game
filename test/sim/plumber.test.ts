@@ -94,17 +94,6 @@ describe("a plumber whom nobody has called", () => {
     ])
   })
 
-  it("is never the reviewer who is to come in that day", () => {
-    const start = before()
-    const awaited: GameState = {
-      ...start,
-      arrivals: { ...start.arrivals, reviewer: true },
-    }
-    const came = play(awaited, (state) => plumberIn(state) !== undefined)
-    expect(plumberIn(came)!.reviews).toBeUndefined()
-    expect(came.arrivals.reviewer).toBe(true)
-  })
-
   it("has a good answer to one question only, if he is a fake", () => {
     for (const knows of ASKS)
       for (const ask of ASKS) {

@@ -87,7 +87,6 @@ import { buyAnew, stepThief, stepThiefWaits } from "./thief"
 import { stepUnpacking } from "./unpacking"
 import { stepTown } from "./townspeople"
 import { stepToilets } from "./toilets"
-import { stepNotes } from "./reviewer"
 import { stepStories } from "./stories/step"
 import { stepTrouble, stepTroubles } from "./troubles"
 import { stepValuer } from "./valuer"
@@ -276,9 +275,6 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
     players: stepReek(state, worked, config),
   }),
   (world, state, config) => ({ guests: stepShabbiness(world, state, config) }),
-  (_, state, config, { before }) => ({
-    guests: stepNotes(before, state, config),
-  }),
   (world, state, config) => ({ guests: stepShouts(world, state, config) }),
   (world, state, config) => ({ guests: stepRustling(world, state, config) }),
   (world, state, config) => ({ guests: stepCold(world, state, config) }),

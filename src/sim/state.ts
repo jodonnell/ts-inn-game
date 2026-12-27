@@ -618,8 +618,6 @@ export type Payment = Readonly<{
   /** What made it better or worse than a room that was simply ready. */
   reasons: readonly Reason[]
   paidAt: number
-  /** They were a secret reviewer: see reviewer.ts. It is missing for all others. */
-  review?: true
 }>
 
 /**
@@ -1148,8 +1146,6 @@ export type Arrivals = Readonly<{
   came: number
   /** When each of the others does, in minutes since the game's first midnight, in order. */
   due: readonly number[]
-  /** The next of them is a secret reviewer: see reviewer.ts. It is missing otherwise. */
-  reviewer?: true
   /** Who has come that comes only once in a game: see named.ts. It is missing until somebody has. */
   met?: readonly NamedId[]
 }>

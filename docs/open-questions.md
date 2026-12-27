@@ -1295,18 +1295,6 @@ later days is planned (3.6): only the mouse is left. The commits 3c336ac1 and 92
   windows. It has the guests of the first morning. It is never saved, and leaves the saved game as it is. Default: so.
 - SAVE_VERSION 95, no upgrade. Default: so.
 
-## The secret reviewer
-
-- One of the events of later days, from Sunday on, as Saturday begins too late for it: the first new guest after it has begun, between 8 and 10 AM, is a
-  secret reviewer, for one night. If nobody new comes that day, nor does the reviewer. Default: so.
-- They carry a red notebook, say one of two lines in passing, and "I'll write that down" as something bothers them. The
-  first two are clues like those to other secrets, so somebody unhappy gives none. Nobody announces that reviewers exist:
-  the first review does. Default: so.
-- They mind just what others do. For one to five stars they pay 0, 25, 100, 250 and 500% of the price, where others pay 25
-  to 120%. They say so as they check out, before the report does. Default: so.
-- Their review is in the report of the evening of the day they leave, as there is no report in the morning. Default: so.
-- A reviewer who leaves without ever having had a room writes nothing. Should they? Default: no.
-
 ## The plumber whom nobody has called
 
 - One of the events of later days, from noon on Saturday on: between 10 AM and 3 PM a plumber whom nobody has called comes to the
