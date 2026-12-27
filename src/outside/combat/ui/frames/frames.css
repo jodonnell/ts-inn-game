@@ -1,0 +1,37 @@
+/*
+ * What all is made of that is written over the outside: brass on dark green, as the signs of
+ * the hotel. Each frame is one picture whose corners stay as they are while the rest stretches.
+ */
+
+.yard-hud {
+  --brass: #d9a548;
+  --cream: #f7e8c8;
+}
+
+/* A small sign, such as for what is in hand */
+.yard-hud .framed-sign {
+  box-sizing: border-box;
+  border: 1rem solid #0000;
+  border-image: url("./sign.svg") 28 fill / 1.15rem;
+  color: var(--cream);
+  filter: drop-shadow(0 2px 5px #000a);
+}
+
+/* A title on red leather */
+.framed-plate {
+  box-sizing: border-box;
+  border: 0 solid #0000;
+  border-width: 0.6rem 2.6rem;
+  border-image: url("./plate.svg") 20 48 fill / 0.85rem 2.4rem;
+  color: var(--cream);
+  text-align: center;
+}
+
+/* A tag of paper */
+.paper-tag {
+  box-sizing: border-box;
+  border: 0.55rem solid #0000;
+  border-image: url("./tag.svg") 18 fill / 0.7rem;
+  color: #3a220d;
+  text-shadow: none;
+}

@@ -24,6 +24,8 @@ export type Sign = Readonly<{
   channel?: Channel
   /** Round corners, from 0 to 1. */
   round?: number
+  /** Not painted, but bent of glass tubes: see neonTubes.ts. Has one line only. */
+  isBent?: true
 }>
 
 const FONTS = {

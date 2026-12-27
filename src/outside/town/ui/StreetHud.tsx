@@ -1,24 +1,16 @@
-import {
-  useLayoutEffect,
-  useRef,
-  useSyncExternalStore,
-  type CSSProperties,
-  type RefObject,
-} from "react"
+import { useLayoutEffect, useRef, type RefObject } from "react"
 import type { StreetPicture } from "@/src/outside/town/render/yardView"
-import type { Mark, Pocket } from "@/src/outside/town/session/pocket"
-import { FOUND } from "@/src/outside/town/sim/gives"
+import type { Pocket } from "@/src/outside/town/session/pocket"
 import { NIGHT } from "@/src/outside/town/sim/numbers"
-import type { LootId } from "@/src/outside/town/sim/place"
 import { doesAtPump } from "@/src/outside/town/sim/pumping"
 import { mapOf } from "@/src/outside/town/sim/theMap"
 import type { PicturesSeen } from "@/src/shared/ui/pictures"
 import { useEachPicture } from "@/src/shared/ui/pictures"
 import type { Locale } from "@/src/shared/ui/locale"
 import { atEdge, type Box } from "./edge"
-import { RARITY_COLORS } from "./rarity"
-import { NO_KEY, type Open, type StreetHud as StreetHudState } from "./townHud"
-import { TOWN_WORDS, type TownWords } from "./townWords"
+import { SearchWindow } from "./SearchWindow"
+import { NO_KEY, type StreetHud as StreetHudState } from "./townHud"
+import { TOWN_WORDS } from "./townWords"
 import "./town.css"
 
 type Shown = PicturesSeen<StreetPicture>
@@ -27,7 +19,7 @@ const UNITS = 3200
 /** All that is written over the street and stays where it is: marks keep clear of it. */
 const WRITTEN = [
   ...[".yard-own", ".open-menu", ".yard-last", ".yard-says > *"],
-  ...[".town-carried", ".town-says > *", ".town-prompt", ".town-search"],
+  ...[".town-says > *", ".town-prompt", ".town-search"],
   ...[".town-new > *", ".raid-hands"],
 ].join()
 
@@ -91,132 +83,18 @@ const EdgeMark = ({
   return (
     <div ref={ref} className={`town-edge ${kind}`} hidden>
       <i ref={arrow} />
-      <span>{label}</span>
-    </div>
-  )
-}
-
-const styleOf = (what: LootId) =>
-  ({ "--rarity": RARITY_COLORS[FOUND[what].rarity] }) as CSSProperties
-
-const Thing = ({
-  what,
-  text,
-  number,
-  isMarked,
-  fits = true,
-  onPoint,
-  onPick,
-}: Readonly<{
-  what: LootId
-  text: TownWords
-  number?: number
-  isMarked: boolean
-  fits?: boolean
-  onPoint: () => void
-  onPick: () => void
-}>) => {
-  const { size, worth } = FOUND[what]
-  return (
-    <button
-      type="button"
-      className="town-thing"
-      style={styleOf(what)}
-      data-is-marked={isMarked}
-      data-fits={fits}
-      title={text.uses[what]}
-      // So that a click never gives it focus.
-      onMouseDown={(event) => event.preventDefault()}
-      onMouseEnter={onPoint}
-      onClick={onPick}
-    >
-      {number !== undefined && <kbd>{number}</kbd>}
-      <b>{text.loot[what]}</b>
-      <span className="pips" aria-hidden="true">
-        {Array.from({ length: size }, (_, i) => (
-          <i key={i} />
-        ))}
-      </span>
-      <small>{text.worth(worth)}</small>
-    </button>
-  )
-}
-
-/** What lies in a cupboard, beside what is in the backpack. */
-const SearchWindow = ({
-  open,
-  text,
-  pocket,
-}: Readonly<{ open: Open; text: TownWords; pocket: Pocket }>) => {
-  const mark = useSyncExternalStore(pocket.watch, pocket.mark)
-  const isOn = (side: Mark["side"], i: number) =>
-    mark?.side === side && mark.i === i
-  const next = open.there.findIndex((each) => "isCovered" in each)
-  const marked =
-    mark &&
-    (mark.side === "pack"
-      ? open.pack[mark.i]
-      : (open.there[mark.i] as { what?: LootId | null } | undefined)?.what)
-  const isEmpty = open.there.every((each) => "what" in each && !each.what)
-  return (
-    <div className="town-search" role="dialog" aria-label={text.does.search}>
-      <div className="town-there">
-        {isEmpty && <p>{text.empty}</p>}
-        {open.there.map((each, i) => {
-          if ("isCovered" in each)
-            return (
-              <div
-                key={i}
-                className="town-covered"
-                aria-label={text.unknown}
-                data-is-next={i === next}
-                style={
-                  i === next
-                    ? ({ "--share": open.share } as CSSProperties)
-                    : undefined
-                }
-              />
-            )
-          if (each.what === null) return <div key={i} className="town-taken" />
-          return (
-            <Thing
-              key={i}
-              {...{ what: each.what, text, fits: each.fits }}
-              number={i < 9 ? i + 1 : undefined}
-              isMarked={isOn("there", i)}
-              onPoint={() => pocket.pointAt({ side: "there", i })}
-              onPick={() => pocket.choose(`take ${i}`)}
-            />
-          )
-        })}
-      </div>
-      <div className="town-pack">
-        <h3>
-          {text.pack} <small>{text.places_(open.used, open.most)}</small>
-        </h3>
-        {open.pack.map((what, i) => (
-          <Thing
-            key={i}
-            {...{ what, text }}
-            isMarked={isOn("pack", i)}
-            onPoint={() => pocket.pointAt({ side: "pack", i })}
-            onPick={() => pocket.choose(`drop ${i}`)}
-          />
-        ))}
-        <Places used={open.used} most={open.most} />
-      </div>
-      <p className="town-use">{marked ? text.uses[marked] : ""}</p>
-      <p className="town-how">
-        <kbd>E</kbd> {text.take} <kbd>F</kbd> {text.takeAll} <kbd>Q</kbd>{" "}
-        {text.leave}
-      </p>
+      <span className="paper-tag">{label}</span>
     </div>
   )
 }
 
 /** How full the backpack is, by its places. */
-const Places = ({ used, most }: Readonly<{ used: number; most: number }>) => (
-  <span className="town-places" aria-hidden="true">
+const Places = ({
+  used,
+  most,
+  label,
+}: Readonly<{ used: number; most: number; label: string }>) => (
+  <span className="town-places" role="img" aria-label={label}>
     {Array.from({ length: most }, (_, i) => (
       <i key={i} data-is-full={i < used} />
     ))}
@@ -236,18 +114,35 @@ const homeAt = ({ yard }: StreetPicture) => {
   return { x: x + width / 2, y: y + height / 2 }
 }
 
+/** What time it is, how full the backpack is and what that is worth, under the hearts. */
+export const Carried = ({
+  locale,
+  hud: { used, most, worth },
+  minute,
+}: Readonly<{ locale: Locale; hud: StreetHudState; minute: number }>) => {
+  const text = TOWN_WORDS[locale]
+  return (
+    <div className="town-carried framed-sign">
+      <time>{timeOf(minute)}</time>
+      <Places
+        {...{ used, most }}
+        label={`${text.pack} ${text.places_(used, most)}`}
+      />
+      {worth > 0 && <b>{text.worth(worth)}</b>}
+    </div>
+  )
+}
+
 /** What there is over the street besides the fight. */
 export const StreetHud = ({
   locale,
   hud,
-  minute,
   pictures,
   playerId,
   pocket,
 }: Readonly<{
   locale: Locale
   hud: StreetHudState
-  minute: number
   pictures: Shown
   playerId: string
   pocket: Pocket | undefined
@@ -257,13 +152,6 @@ export const StreetHud = ({
   const bags = pictures.latest()?.town?.night?.bags ?? []
   return (
     <>
-      <div className="town-carried">
-        <time>{timeOf(minute)}</time>
-        <span>
-          {text.pack} <Places used={hud.used} most={hud.most} />{" "}
-          {hud.worth > 0 && <b>{text.worth(hud.worth)}</b>}
-        </span>
-      </div>
       <Measure {...{ pictures, writtenRef }} />
       <EdgeMark
         {...{ pictures, writtenRef, kind: "home", at: homeAt }}
@@ -284,7 +172,7 @@ export const StreetHud = ({
         )}
       </div>
       {hud.prompt && (
-        <p className="town-prompt" aria-live="polite">
+        <p className="town-prompt framed-sign" aria-live="polite">
           {!NO_KEY.includes(hud.prompt) && <kbd>E</kbd>} {text.does[hud.prompt]}
         </p>
       )}

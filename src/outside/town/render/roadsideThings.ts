@@ -2,9 +2,12 @@ import type { ThingKind } from "@/src/outside/town/sim/map/kinds"
 import { mixed } from "@/src/shared/render/shapes"
 import { AMBER, COLD, mess, PAINT, pick, type Tools } from "./building"
 import type { Vec } from "./mason"
-import { car } from "./cars"
+import { car, truck } from "./cars"
+import { fullDumpster } from "./lotThings"
 import { wheelAt } from "./luggage"
+import type { Sign } from "./signs"
 import type { Make } from "./streetThings"
+import { arrowSign, carvedSign } from "./woodenSigns"
 
 /*
  * What stands in the town along the highway, as in streetThings.ts: each round the middle of
@@ -14,6 +17,11 @@ import type { Make } from "./streetThings"
 const P = PAINT
 const CHROME = 0xc4ccd8
 const VINYL = 0xb23a4c
+/** On its roof and on its sign at the road */
+export const DINER_NAME: Sign = {
+  text: { en: "Dot's Diner", es: "Diner Dot" },
+  ...{ ink: "#ff6fa8", glow: 2.1, channel: "neon", isBent: true },
+}
 export const NEON = { pink: 0xff6fa8, blue: 0x6fc8ff } as const
 /** The light under the canopy and in the shop, which is good for nobody's looks. */
 export const FROST = 0xe0f0ff
@@ -321,27 +329,7 @@ const barrier: Make = along((tools, w, d) => {
   shine([w * 0.4, 1, 0.3], 0xff9a30, 0.9, 3.4, { channel: "dying" })
 })
 
-const dumpster: Make = along(({ m }, w, d, seed) => {
-  const color = pick([0x3c6a50, 0x3f5f7c, 0x6a4a3a], seed)
-  m.with({ gloss: 0.4 }, () => {
-    m.box([0, 0.12, 0], [w, 1.02, d], color, { soft: 0.04 })
-    for (let x = -w / 2 + 0.3; x < w / 2; x += 0.5)
-      m.box([x, 0.14, 0], [0.07, 0.9, d + 0.06], mixed(color, 0, 0.25), {
-        soft: 0,
-      })
-    m.box([-w * 0.25, 1.14, 0], [w * 0.48, 0.05, d + 0.04], P.dark, {
-      soft: 0.02,
-    })
-  })
-  // The other lid is open, and it is full.
-  for (let i = 0; i < 4; i += 1)
-    m.ball(
-      [w * (0.08 + i * 0.11), 1.16, (mess(seed + i) - 0.5) * d * 0.4],
-      [0.26, 0.2, 0.28],
-      ...([pick([0x24242c, 0x2c2a34, 0xc9c2b0], seed + i), 7, 5] as const),
-    )
-  m.ball([-w / 2 - 0.1, 0.18, d * 0.45], [0.26, 0.2, 0.24], 0x24242c, 7, 5)
-})
+const dumpster = along(fullDumpster)
 
 const fuelPump: Make = (tools, w, d) => {
   const { m, shine } = tools
@@ -380,46 +368,57 @@ const canopyPost: Make = ({ m }, w) =>
 /** The tall one at the road, which is seen from the inn */
 const dinerSign: Make = (tools) => {
   const { m, sign, shine } = tools
-  m.with({ gloss: 0.8 }, () => {
-    for (const x of [-0.36, 0.36])
-      m.post([x, 0, 0], 0.09, 3.1, CHROME, { sides: 7 })
-    m.box([0, 2.2, 0], [3.4, 1.5, 0.3], 0x3a2c4c, { soft: 0.12 })
+  m.with({ gloss: 1 }, () => {
+    for (const x of [-0.36, 0.36]) {
+      m.post([x, 0, 0], 0.08, 3.9, CHROME, { sides: 9 })
+      m.post([x, 0, 0], 0.14, 0.16, 0x8d95a5, { sides: 9, top: 0.1 })
+    }
+    // A rim of chrome about the board
+    m.box([0, 2.16, 0], [3.44, 1.62, 0.22], CHROME, { soft: 0.1 })
   })
+  m.with({ gloss: 0.9 }, () =>
+    m.box([0, 2.22, 0.02], [3.32, 1.5, 0.28], 0x2a1834, { soft: 0.1 }),
+  )
   sign(
-    {
-      ...{ text: both("Dot's Diner", "Diner Dot"), ink: "#ff7fb4" },
-      ...{ font: "neon", glow: 2.6, channel: "neon" },
-    },
+    { ...DINER_NAME, glow: 2 },
     ...([
-      [0, 3.08, 0.17],
-      [3, 0.72],
+      [0, 3.12, 0.24],
+      [2.9, 0.86],
     ] as const),
   )
   sign(
     {
-      ...{ text: both("OPEN ALL NIGHT", "ABIERTO DE NOCHE"), ink: "#8fd8ff" },
-      ...{ font: "plain", glow: 2, channel: "dying" },
+      ...{ text: both("OPEN ALL NIGHT", "ABIERTO DE NOCHE"), ink: "#a4e0ff" },
+      ...{ font: "plain", glow: 1, channel: "dying" },
     },
     ...([
       [0, 2.5, 0.17],
-      [2.8, 0.36],
+      [2.7, 0.36],
     ] as const),
   )
-  m.with({ glow: 2.6, channel: "neon" }, () =>
+  m.with({ glow: 2, channel: "neon" }, () => {
     m.rod(
       [
-        [-1.66, 2.24, 0.17],
-        [1.66, 2.24, 0.17],
-        [1.66, 3.66, 0.17],
-        [-1.66, 3.66, 0.17],
-        [-1.66, 2.24, 0.17],
+        [-1.56, 2.32, 0.2],
+        [1.56, 2.32, 0.2],
+        [1.56, 3.62, 0.2],
+        [-1.56, 3.62, 0.2],
+        [-1.56, 2.32, 0.2],
       ],
-      0.03,
-      NEON.pink,
-      4,
-    ),
-  )
-  shine([0, 2, 0.8], NEON.pink, 1.9, 7.5, { channel: "neon" })
+      ...([0.022, NEON.pink, 5] as const),
+    )
+  })
+  // Bulbs along its top. Some have gone.
+  for (let i = 0; i < 12; i += 1) {
+    const at: Vec = [-1.5 + (i * 3) / 11, 3.84, 0]
+    const isOut = mess(i + 4) > 0.72
+    m.with(isOut ? { gloss: 0.9 } : { glow: 1.8 }, () =>
+      m.ball(at, [0.055, 0.065, 0.055], isOut ? 0x5a4c50 : 0xffd9a0, 6, 4),
+    )
+  }
+  for (const x of [-1.2, -0.6, 0, 0.6, 1.2])
+    shine([x, 2.9, 0.4], NEON.pink, 1.3, 0, { channel: "neon" })
+  shine([0, 2, 0.8], NEON.pink, 1.9, 5, { channel: "neon", isUnseen: true })
 }
 
 const priceSign: Make = (tools, w) => {
@@ -522,62 +521,6 @@ const logPile: Make = along(({ m }, w, d, seed) => {
   )
 })
 
-/** Carved into a slab of a trunk, by somebody who had the time. */
-const carvedSign: Make = ({ m, sign, shine }, w) => {
-  for (const x of [-w * 0.42, w * 0.42])
-    m.with({ layer: "planks" }, () =>
-      m.post([x, 0, 0], 0.13, 2, BARK, { sides: 7, top: 0.11 }),
-    )
-  m.with({ layer: "planks" }, () => {
-    m.box([0, 0.7, 0], [w, 1.15, 0.16], 0x7a5434, { soft: 0.07 })
-    m.box([0, 1.88, 0], [w * 1.08, 0.1, 0.5], 0x4a382c, { soft: 0.03 })
-  })
-  m.with({ layer: "grass" }, () =>
-    m.ball([-w * 0.2, 1.96, 0], [0.6, 0.07, 0.26], 0x5c7a3c, 8, 4),
-  )
-  sign(
-    {
-      text: both(
-        "FIR HOLLOW|WELCOMES YOU|TOWNSPEOPLE: 412 - SOME",
-        "FIR HOLLOW|LE DA LA BIENVENIDA|VECINOS: 412 - ALGUNOS",
-      ),
-      ...{ ink: "#f0dfb4", board: "#6e4a2e", font: "wide", glow: 0.25 },
-    },
-    ...([
-      [0, 1.27, 0.1],
-      [w * 0.94, 1],
-    ] as const),
-  )
-  // A lamp for it, which has a timer
-  shine([0, 0.9, 0.9], AMBER, 1, 4)
-  m.with({ glow: 2 }, () =>
-    m.ball([0, 0.08, 0.7], [0.1, 0.07, 0.1], AMBER, 7, 5),
-  )
-}
-
-/** Painted by hand, on boards of any length. */
-const arrowSign: Make = ({ m, sign }, w) => {
-  m.with({ layer: "planks" }, () =>
-    m.post([0, 0, 0], 0.09, 2.5, BARK, { sides: 6 }),
-  )
-  for (const [text, y, x, wide] of [
-    [both("<- PIE", "<- TARTA"), 2.1, -0.18, 1.2],
-    [both("GAS ->", "GASOLINA ->"), 1.72, 0.14, 1.3],
-    [both("SLEEP", "DORMIR"), 1.34, 0, 0.9],
-  ] as const) {
-    m.with({ layer: "planks" }, () =>
-      m.box([x, y - 0.15, 0.08], [wide * (w / 1.4), 0.3, 0.05], 0x8a6442, {
-        soft: 0.02,
-      }),
-    )
-    sign(
-      { text, ink: "#f4ead2", font: "hand", glow: 0.2 },
-      [x, y, 0.115],
-      [wide * (w / 1.4) * 0.92, 0.26],
-    )
-  }
-}
-
 /** What the logs were on, with those that stayed on it. */
 const logTrailer: Make = along((tools, w, d, seed) => {
   const { m } = tools
@@ -654,9 +597,33 @@ const streetlight: Make = ({ m, shine }, _w, _d, seed) => {
       ...([0.045, P.steel, 5] as const),
     )
   })
-  m.with({ glow: 3, channel }, () =>
-    m.box([0.9, 4.16, 0.9], [0.4, 0.1, 0.4], color, { soft: 0.03 }),
-  )
+  // A hood like the head of a snake, and what glows is under it.
+  m.at({ x: 0.9, y: 4.16, z: 0.9, turn: 0.5 }, () => {
+    m.with({ gloss: 0.8 }, () => {
+      m.ball([0, 0.1, 0.06], [0.17, 0.1, 0.36], 0x6d7686, 10, 5)
+      m.box([0, 0.05, 0.08], [0.32, 0.05, 0.62], 0x4a5262, { soft: 0.02 })
+      m.post([0, 0.19, -0.08], 0.035, 0.07, 0x2c3040, { sides: 6 })
+    })
+    m.with({ glow: 3, channel }, () =>
+      m.lathe(
+        [0, -0.09, 0.12],
+        [
+          [0.08, 0],
+          [0.17, 0.06],
+          [0.19, 0.14],
+        ],
+        color,
+        10,
+      ),
+    )
+  })
+  // A door in its foot, bolts, and a notice that nobody took down
+  m.with({ gloss: 0.6 }, () => {
+    m.post([0, 0, 0], 0.17, 0.1, P.steel, { sides: 8 })
+    m.box([0, 0.4, 0.095], [0.1, 0.24, 0.02], 0x4a5262, { soft: 0.008 })
+  })
+  m.box([0.01, 1.3, 0.098], [0.15, 0.2, 0.008], 0xd8d0bc, { soft: 0 })
+  m.box([0.01, 1.4, 0.104], [0.1, 0.07, 0.004], 0x6a4a3a, { soft: 0 })
   shine([0.7, 2.6, 0.7], color, isHome ? 2 : 1.6, isHome ? 8.5 : 7.5, {
     channel,
   })
@@ -732,34 +699,9 @@ const trailer: Make = along((tools, w, d) => {
       )
 })
 
-const truckCab: Make = along((tools, w, d) => {
-  const { m, shine } = tools
-  const red = 0xb0382e
-  m.with({ gloss: 0.9 }, () => {
-    m.box([-w * 0.16, 0.5, 0], [w * 0.5, 1.9, d * 0.92], red, { soft: 0.16 })
-    m.box([w * 0.26, 0.5, 0], [w * 0.42, 0.9, d * 0.74], red, { soft: 0.16 })
-    m.box([w * 0.48, 0.3, 0], [0.16, 0.4, d * 0.94], CHROME, { soft: 0.04 })
-    m.box([w * 0.47, 0.66, 0], [0.08, 0.6, d * 0.44], CHROME, { soft: 0.02 })
-    for (const z of [-1, 1])
-      m.post([-w * 0.4, 0.5, z * d * 0.42], 0.08, 2.5, CHROME)
-  })
-  m.with({ gloss: 1 }, () => {
-    m.box([w * 0.09, 1.5, 0], [0.08, 0.6, d * 0.74], 0x26304c, { soft: 0.02 })
-    m.box([-w * 0.06, 1.5, 0], [w * 0.2, 0.5, d * 0.94], 0x26304c, {
-      soft: 0.02,
-    })
-  })
-  for (const x of [-0.32, 0.3])
-    for (const z of [-1, 1])
-      m.at({ x: x * w, z: z * (d / 2 - 0.12), turn: z > 0 ? 0 : 2 }, () =>
-        wheelAt(tools, [0, 0, 0], 0.4, 0.3),
-      )
-  // One of its lights is still on, for the whole road to see.
-  m.with({ glow: 3, channel: "dying" }, () =>
-    m.ball([w * 0.49, 0.86, d * 0.34], [0.07, 0.13, 0.13], 0xfff0c8, 8, 5),
-  )
-  shine([w * 0.62, 0.9, d * 0.34], 0xffeccc, 1.7, 6.5, { channel: "dying" })
-})
+const truckCab: Make = along((tools, w, d) =>
+  tools.m.at({ turn: 1 }, () => truck(tools, d, w, 0)),
+)
 
 const patrolCar: Make = along((tools, w, d) => {
   const { m, shine } = tools

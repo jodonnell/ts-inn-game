@@ -40,9 +40,9 @@ export type MenuView = Readonly<
   /**
    * The first screen, with the game alone that is saved, if there is one.
    * `wentOn` says that the game before, of the same kind as the one here, ended
-   * as another window has gone on.
+   * as another window has gone on, and `isTrial` that a new one is only to try something out.
    */
-  | { kind: "main"; save?: ReadSave; wentOn?: true }
+  | { kind: "main"; save?: ReadSave; wentOn?: true; isTrial?: true }
   /**
    * Asks before a new game takes the place of the one that is saved, or of what
    * can't be read: of the same kind, alone or with a friend. `hasChanged` says
@@ -53,7 +53,7 @@ export type MenuView = Readonly<
    * To give a name, and to choose between hosting and joining, with the game
    * with a friend that is saved, if there is one.
    */
-  | { kind: "friend"; save?: ReadSave; wentOn?: true }
+  | { kind: "friend"; save?: ReadSave; wentOn?: true; isTrial?: true }
   /**
    * Asks, in a friend's room, before their game takes the place of another one
    * that is saved, or of what can't be read. Or it is the same one, and the copy
@@ -201,11 +201,12 @@ export const createMenu = ({
   /** What is saved, to be gone on with. A link to try out a fight leads to nothing else. */
   const offered = (saves: typeof alone) =>
     begin && isForTwo ? undefined : (saves.read() ?? undefined)
+  const trial = begin && isForTwo ? ({ isTrial: true } as const) : {}
   const mainView = (about: { wentOn?: true } = {}): MenuView => ({
-    ...{ kind: "main", save: offered(alone), ...about },
+    ...{ kind: "main", save: offered(alone), ...trial, ...about },
   })
   const friendView = (about: { wentOn?: true } = {}): MenuView => ({
-    ...{ kind: "friend", save: offered(together), ...about },
+    ...{ kind: "friend", save: offered(together), ...trial, ...about },
   })
   const show = (next: MenuView) => {
     view = next

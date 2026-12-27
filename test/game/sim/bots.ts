@@ -1,3 +1,6 @@
+import type { LootId } from "@/src/outside/town/sim/place"
+import { hasSuch, whatIn } from "@/src/outside/town/sim/packing"
+import { hasRoomFor } from "@/src/outside/town/sim/searching"
 import type { FightInput } from "@/src/outside/combat/sim/yard/input"
 import { NO_INPUT } from "@/src/shared/sim/input"
 import type {
@@ -207,14 +210,18 @@ const searching = (night: Night, id: string): FightingInput => {
   const lies = night.lies[spot] ?? []
   if (shown < lies.length) return NO_INPUT
   // What is worth more for its place takes the place of what is worth less.
-  const pack = night.packs[id]
-  const best = lies.filter((each) => each !== null).toSorted(byWorth)[0]
+  const pack = whatIn(night.packs[id])
+  const best = lies
+    .filter(
+      (each): each is LootId =>
+        each !== null && !hasSuch(night.packs[id], each),
+    )
+    .toSorted(byWorth)[0]
   const worst = pack
     .map((what, i) => ({ what, i }))
     .toSorted((a, b) => byWorth(b.what, a.what))[0]
-  const room = night.places - takenUp(pack)
   if (!best) return { ...NO_INPUT, choice: "leave" }
-  if (FOUND[best].size <= room) return { ...NO_INPUT, choice: "all" }
+  if (hasRoomFor(night, id, best)) return { ...NO_INPUT, choice: "all" }
   return worst && byWorth(best, worst.what) < 0
     ? { ...NO_INPUT, choice: `drop ${worst.i}` }
     : { ...NO_INPUT, choice: "leave" }
@@ -242,7 +249,7 @@ const outThere = (
   const isTime = minute >= DAY.warns - 30
   const isHurt = own.hearts <= style.careful
   const follows = baker?.does === "follows" || baker?.does === "ducks"
-  const isFull = takenUp(night.packs[id]) >= night.places - 1
+  const isFull = takenUp(whatIn(night.packs[id])) >= night.places - 1
   const spots = plannedIn(night, style).filter((spot) => !left.has(spot.id))
   const own_ = night.bags.find(({ owner }) => owner === id) ?? night.bags[0]
   const isFriendDown = Object.values(yard.fighters).find(({ down }) => down)

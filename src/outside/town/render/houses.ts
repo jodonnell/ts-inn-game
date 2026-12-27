@@ -506,7 +506,7 @@ const doorsIn = (openings: readonly Opening[], side: Side) =>
 const roofOver = (
   { m }: Tools,
   { x, y: z, width, depth, isRoof }: House,
-  { roof, roofColor, rises, wall, layer, trim }: HouseLook,
+  { roof, roofColor, rises, wall, layer, trim, isRoofBare }: HouseLook,
   top: number,
   part: number,
 ) => {
@@ -583,7 +583,7 @@ const roofOver = (
       rim(mx, z + 0.12, width, 0.28)
       rim(x + width - 0.12, mz, 0.28, depth)
       rim(x + 0.12, mz, 0.28, depth)
-      if (isRoof) return
+      if (isRoof || isRoofBare) return
       // What stands on flat roofs
       m.box([mx - width * 0.22, top, mz - 0.6], [1.5, 0.9, 1.2], 0x8a90a0, {
         soft: 0.05,

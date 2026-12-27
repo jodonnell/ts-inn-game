@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 import { NO_INPUT } from "@/src/shared/sim/input"
 import { farBetween } from "@/src/outside/combat/sim/yard/geometry"
 import { isNight } from "@/src/outside/town/sim/check"
+import { packOf, whatIn } from "@/src/outside/town/sim/packing"
 import { NIGHT } from "@/src/outside/town/sim/numbers"
 import type { TownMap } from "@/src/outside/town/sim/place"
 import { TILE } from "@/src/outside/town/sim/place"
@@ -37,7 +38,7 @@ const after = (from: Street, many: number, inputs = {}) => {
 }
 const running = after(there, 1, press)
 const { takes, noise } = NIGHT.pump
-const packOf = ({ night }: Street) => night.packs.ann
+const carried = ({ night }: Street) => whatIn(night.packs.ann)
 
 describe("a pump", () => {
   it("runs by itself once somebody has started it, and only for who is beside it", () => {
@@ -53,24 +54,27 @@ describe("a pump", () => {
 
   it("gives one can when it is done, to who takes it", () => {
     const early = after(after(running, takes - 20), 1, press)
-    expect(packOf(early)).toEqual([])
+    expect(carried(early)).toEqual([])
     const full = after(running, takes)
-    expect(packOf(full)).toEqual([])
+    expect(carried(full)).toEqual([])
     const taken = after(full, 1, press)
-    expect(packOf(taken)).toEqual(["fuel"])
+    expect(carried(taken)).toEqual(["fuel"])
     // and there is no more that night, from any of them.
-    expect(packOf(after(taken, takes * 2, press))).toEqual(["fuel"])
+    expect(carried(after(taken, takes * 2, press))).toEqual(["fuel"])
     const other = withFighter(taken, at(46.5, 13.6))
     expect(after(other, 1, press).night.pump!.at).toBe("near")
   })
 
   it("stays full for who has no room for it", () => {
     const tins = Array.from({ length: 8 }, () => "tins" as const)
-    const full = after(withNight(running, { packs: { ann: tins } }), takes)
+    const full = after(
+      withNight(running, { packs: { ann: packOf(tins) } }),
+      takes,
+    )
     const tried = after(full, 1, press)
-    expect(packOf(tried)).toEqual(tins)
+    expect(carried(tried)).toEqual(tins)
     const emptied = withNight(tried, { packs: { ann: [] } })
-    expect(packOf(after(emptied, 1, press))).toEqual(["fuel"])
+    expect(carried(after(emptied, 1, press))).toEqual(["fuel"])
   })
 
   it("is done sooner while somebody holds it", () => {

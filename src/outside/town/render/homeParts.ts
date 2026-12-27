@@ -8,9 +8,8 @@ import type { TownThing } from "@/src/outside/town/sim/map/kinds"
 import { createShine, type Tools } from "./building"
 import { buildPart } from "./home"
 import type { Lamp } from "./lampMap"
-import { moonOnTrees } from "./lakesideLight"
 import { createMason, type Mason } from "./mason"
-import { putThing } from "./putThing"
+import { growWood, MOONLIT } from "./trees"
 
 /*
  * What of the inn is there only once it was bought. Until then firs stand in its place, as
@@ -48,25 +47,15 @@ export const createHomeParts = (
       for (const each of firs) each.visible = !built.has(part)
     }
   }
-  const drawn = (
-    name: string,
-    material: Material,
-    make: (tools: Tools) => void,
-    lamps: Lamp[] = [],
-  ): Mesh[] => {
-    const m: Mason = createMason()
-    const tools: Tools = {
-      ...{ m, shine: createShine(lamps, m.placeOf) },
-      // Nothing is written on any of it.
-      sign: () => {},
-    }
-    m.at({ x: corner.x, z: corner.y }, () => make(tools))
+  const take = (m: Mason, name: string, material: Material): Mesh[] => {
     const shape = m.finish()
     if (!shape) return []
     shapes.push(shape)
     const mesh = new Mesh(shape, material)
     mesh.name = name
     mesh.castShadow = mesh.receiveShadow = true
+    // It is put there only once it is known whether it is to be seen.
+    mesh.visible = false
     group.add(mesh)
     return [mesh]
   }
@@ -76,20 +65,25 @@ export const createHomeParts = (
     *build() {
       for (const part of PART_IDS) {
         const lamps: Lamp[] = []
-        const inn = drawn(
-          ...([`inn: ${part}`, materials.inn] as const),
-          (tools) => buildPart(tools, part),
-          lamps,
-        )
+        const walls = createMason()
+        const tools: Tools = {
+          ...{ m: walls, shine: createShine(lamps, walls.placeOf) },
+          // Nothing is written on any of it.
+          sign: () => {},
+        }
+        walls.at({ x: corner.x, z: corner.y }, () => buildPart(tools, part))
+        const inn = take(walls, `inn: ${part}`, materials.inn)
         yield
-        const things = firsOf(part)
-        const name = `firs: ${part}`
-        const firs = [
-          ...drawn(name, materials.woods, (tools) => {
-            for (const thing of things) putThing(tools, thing, [])
-          }),
-          ...drawn(name, materials.inn, (tools) => moonOnTrees(tools, things)),
-        ]
+        const wood = createMason()
+        for (const { x, y, ...thing } of firsOf(part))
+          yield* growWood(
+            ...([
+              wood,
+              { ...thing, x: x + corner.x, y: y + corner.y },
+            ] as const),
+            { gloss: MOONLIT },
+          )
+        const firs = take(wood, `firs: ${part}`, materials.woods)
         made.set(part, { inn, firs, lamps })
         show()
         yield

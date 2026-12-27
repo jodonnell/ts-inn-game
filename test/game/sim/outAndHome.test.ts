@@ -1,3 +1,4 @@
+import { packOf, whatIn } from "@/src/outside/town/sim/packing"
 import { describe, expect, it } from "vitest"
 import { isOnFloor } from "@/src/sim/onTheFloor"
 import { stateOf } from "@/src/game/sim/check"
@@ -113,7 +114,7 @@ describe("a game that begins out there", () => {
 })
 
 describe("coming home", () => {
-  const packs = { ann: ["money", "flour", "wood"] as const }
+  const packs = { ann: packOf(["money", "flour", "wood"]) }
   const loaded = inStreet(outside, door, "ann", packs)
   const home = until(loaded, isHome)
 
@@ -127,7 +128,9 @@ describe("coming home", () => {
   it("has what they fight with stay with them, for the next night too", () => {
     const { ann } = loaded.yard!.fighters
     const rounds = { shells: 5, nails: 0 }
-    const armed = inStreet(outside, door, "ann", { ann: ["shotgun", "tins"] })
+    const armed = inStreet(outside, door, "ann", {
+      ann: packOf(["shotgun", "tins"]),
+    })
     const fighters = {
       ann: outfitted(
         { ...ann, ...door },
@@ -149,7 +152,7 @@ describe("coming home", () => {
       players.every(({ inBed }) => inBed === undefined),
     )
     const again = goingOut(up)
-    expect(again.town!.night!.packs.ann).toEqual(["shotgun"])
+    expect(whatIn(again.town!.night!.packs.ann)).toEqual(["shotgun"])
     expect(roundsOf(again.yard!.fighters.ann)).toEqual(rounds)
     // What was theirs before is no news.
     const { packs } = again.town!.night!
@@ -209,7 +212,10 @@ describe("coming home", () => {
     const out = until(withAt(two, innWorld.wayOut!), ({ yard }) =>
       Boolean(yard),
     )
-    const one = inStreet(out, door, "ann", { ann: ["wood"], bob: ["flour"] })
+    const one = inStreet(out, door, "ann", {
+      ann: packOf(["wood"]),
+      bob: packOf(["flour"]),
+    })
     expect(isHome(after(one, NIGHT.leaves + 20))).toBe(false)
     const { bob } = one.yard!.fighters
     const left: WholeState = {
@@ -264,7 +270,15 @@ describe("the state of it", () => {
     for (const wrong of [
       { ...town, stock: { ...town!.stock, flour: -1 } },
       { ...town, owns: ["castle"] },
-      { ...town, night: { ...town!.night, packs: { ann: ["gold"] } } },
+      ...[
+        [{ what: "gold", x: 0, y: 0 }],
+        // One over the other, and one over the edge
+        [
+          { what: "wood", x: 0, y: 0 },
+          { what: "tins", x: 1, y: 0 },
+        ],
+        [{ what: "wood", x: 3, y: 0 }],
+      ].map((ann) => ({ ...town, night: { ...town!.night, packs: { ann } } })),
       { ...town, more: 1 },
     ])
       expect(stateOf({ ...outside, town: wrong }, innWorld)).toBeNull()

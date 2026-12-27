@@ -3,16 +3,11 @@ import {
   JETTY_AT,
   LAKESIDE_THINGS,
 } from "@/src/outside/town/sim/map/lakeside"
-import type { TownThing } from "@/src/outside/town/sim/map/kinds"
-import { mixed } from "@/src/shared/render/shapes"
-import type { Tools } from "./building"
 import { createGlow, type Corner } from "./glow"
-import type { Vec } from "./mason"
-import { treesOf } from "./trees"
 
 /*
  * The light about the inn that is seen from everywhere, also where nobody looks: it says where
- * home is, and what is woods. The cone of who looks goes over it as over all else.
+ * home is. The cone of who looks goes over it as over all else.
  */
 
 const LAMP = 0xffa850
@@ -55,43 +50,3 @@ export const createPools = (corner: Readonly<{ x: number; y: number }>) => {
   mesh.position.set(corner.x, 0, corner.y)
   return { mesh, dispose }
 }
-
-/** So many sides a tree has, and how dark those are that look at the moon, or beside it. */
-const AROUND = 8
-const MOONLIT = [
-  [5, 0.75],
-  [6, 0.45],
-  [7, 0.3],
-  [0, 0.42],
-  [1, 0.66],
-  [2, 0.85],
-] as const
-/** A thin coat of moonlight on the branches, for woods to be told as such in the dark. */
-export const moonOnTrees = (
-  { m }: Pick<Tools, "m">,
-  things: readonly TownThing[],
-) =>
-  m.with({ gloss: 0 }, () => {
-    for (const { x, z, rows } of things.flatMap(treesOf))
-      for (const { up, wide, tall, lean, color } of rows)
-        for (const [side, dark] of MOONLIT) {
-          const on = (by: number, radius: number, height: number): Vec => {
-            const angle = ((side + by) / AROUND) * 2 * Math.PI
-            return [
-              x + lean + Math.sin(angle) * radius,
-              up + height,
-              z + lean + Math.cos(angle) * radius,
-            ]
-          }
-          // Only the outer half of each row, so that what is under it stays dark
-          m.patch(
-            [
-              on(0, wide * 1.02, 0),
-              on(1, wide * 1.02, 0),
-              on(1, wide * 0.55, tall * 0.44),
-              on(0, wide * 0.55, tall * 0.44),
-            ],
-            mixed(mixed(color, 0x2f5a50, 0.4), 0x070c12, dark),
-          )
-        }
-  })

@@ -95,11 +95,12 @@
 
 .raid-hands {
   position: fixed;
-  right: 1.1rem;
-  bottom: 1.1rem;
+  right: 0.6rem;
+  bottom: 0.6rem;
   display: grid;
   justify-items: end;
   gap: 0.2rem;
+  padding: 0 0.4rem;
 }
 .raid-hands p {
   display: flex;
@@ -111,15 +112,6 @@
 .raid-hands .raid-other {
   font-size: 0.8em;
   opacity: 0.85;
-}
-.raid-hands kbd {
-  min-width: 1.5em;
-  border-radius: 0.3em;
-  background: #000a;
-  color: #ffd98a;
-  font: inherit;
-  font-weight: 700;
-  text-align: center;
 }
 html:not(.by-stick) .by-pad,
 .by-stick .by-keys {

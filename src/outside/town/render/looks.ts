@@ -19,6 +19,8 @@ export type HouseLook = Readonly<{
   roofColor: number
   /** How high the roof goes above that. */
   rises: number
+  /** What is on its flat roof is said elsewhere: see dinerRoof.ts. */
+  isRoofBare?: true
   door: number
   shutters?: number
   /** Shop windows have a cloth over them, in stripes. */
@@ -205,6 +207,7 @@ export const HOUSE_LOOKS: Readonly<Record<HouseId, HouseLook>> = {
   diner: {
     ...{ wall: 0xb9c0cc, layer: "plain", trim: 0xf0a0b4, base: 0x8a3044 },
     ...{ floors: [2.7], roof: "flat", roofColor: 0x4c5062, rises: 0.5 },
+    isRoofBare: true,
     ...{ door: 0xb03a4c, lit: 0, glass: 0xffd9b0 },
     ...{ inside: [0xb84a58, 0xf0e6d4], insideLayer: "tiles" },
     lamps: [

@@ -340,3 +340,16 @@ it("has no fir before a sign that is to be read", () => {
           y > sign.y && y < sign.y + 4 && x > sign.x && x < sign.x + 6,
         ).toBe(false)
 })
+
+it("has no fir before the truck on the highway, whose light one goes by", () => {
+  const highway = ROADSIDE.places.find(({ id }) => id === "highway")!.area
+  const truck = ROADSIDE.things.find(
+    (each) => each.kind === "truckCab" && isInPiece(highway, each),
+  )!
+  const nose = { x: truck.x + truck.width, y: truck.y + truck.depth }
+  for (const { kind, x, y } of ROADSIDE.things)
+    if (kind === "pine")
+      expect(
+        x > nose.x - 2 && x < nose.x + 5 && y > truck.y && y < nose.y + 4,
+      ).toBe(false)
+})

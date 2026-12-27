@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 64">
+<defs><linearGradient id="crate" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c88a4c"/><stop offset="1" stop-color="#7a451c"/></linearGradient><linearGradient id="red"><stop offset="0" stop-color="#8e1b1b"/><stop offset="0.3" stop-color="#f0574a"/><stop offset="0.6" stop-color="#c62d28"/><stop offset="1" stop-color="#6d1214"/></linearGradient></defs>
+<g stroke="#1c120c" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+<path d="M30 28Q34 8 46 12Q52 16 48 32Z" fill="#e9b765"/><path d="M36 18l8 3M34 24l9 3" stroke-width="1.500" stroke-opacity=".6"/>
+<path d="M88 30L100 6L105 9L98 32Z" fill="#ee8a35"/><path d="M101 7q-2-6-7-5M103 7q4-5 9-3M102 7V1" stroke="#4d8b3c" stroke-width="3" fill="none"/>
+<circle cx="80" cy="22" r="11" fill="url(#red)"/><path d="M80 12q-1-5 4-6" fill="none" stroke="#3f7a35" stroke-width="2.500"/>
+<path d="M50 30Q46 14 58 11Q72 9 71 30Z" fill="#7fae4c"/><path d="M60 13V30M60 20l-6-3M60 20l6-3" stroke="#40662a" stroke-width="1.500"/>
+<path d="M16 28H112L106 58H22Z" fill="url(#crate)"/><path d="M18 38H110M20 48H108M34 28L37 58M94 28L91 58" stroke-width="1.800"/><path d="M20 31H108" fill="none" stroke="#fff" stroke-opacity="0.4" stroke-width="1.5"/>
+</g>
+</svg>

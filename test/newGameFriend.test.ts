@@ -86,6 +86,8 @@ describe("startGame", () => {
       await press("Ready")
       await act(async () => other!.setReady(true))
       await soon(() => expect(stateNow()?.players).toHaveLength(2))
+      // The page is drawn a moment after the game is there.
+      await soon(() => expect(document.querySelector(".start")).toBeNull())
     }
 
     it("reaches for nobody until somebody asks to", async () => {
@@ -123,7 +125,6 @@ describe("startGame", () => {
       const code = await hostThem()
       expect(stateNow()).toMatchObject({ playFrom: null })
       expect(document.querySelectorAll("canvas")).toHaveLength(1)
-      expect(document.querySelector(".start")).toBeNull()
       await soon(() => expect(stateNow()!.step).toBeGreaterThan(2))
       await act(async () => send("keydown", "KeyE"))
       await soon(() => expect(screen.getByText("Waiting for Bo")).toBeDefined())

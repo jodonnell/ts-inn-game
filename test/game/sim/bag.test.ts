@@ -1,3 +1,4 @@
+import { packOf, whatIn } from "@/src/outside/town/sim/packing"
 import { describe, expect, it } from "vitest"
 import { NO_INPUT } from "@/src/shared/sim/input"
 import { stateOf } from "@/src/game/sim/check"
@@ -31,7 +32,15 @@ const allDown = (
   rounds = NO_ROUNDS,
 ): WholeState => ({
   ...state,
-  town: { ...state.town!, night: { ...state.town!.night!, packs } },
+  town: {
+    ...state.town!,
+    night: {
+      ...state.town!.night!,
+      packs: Object.fromEntries(
+        Object.entries(packs).map(([id, all]) => [id, packOf(all)]),
+      ),
+    },
+  },
   yard: {
     ...state.yard!,
     ...NOBODY,
@@ -103,7 +112,7 @@ describe("who goes down for good", () => {
         ann: press,
       }),
     ]
-    expect(has.night.packs.ann).toEqual(["shotgun"])
+    expect(whatIn(has.night.packs.ann)).toEqual(["shotgun"])
     expect(roundsOf(has.yard.fighters.ann)).toEqual(rounds)
     expect(has.night.bags).toEqual([])
     expect(stateOf(back, innWorld)).not.toBeNull()

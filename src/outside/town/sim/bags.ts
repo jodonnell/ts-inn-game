@@ -19,8 +19,8 @@ import type {
 } from "@/src/outside/combat/sim/yard/state"
 import { byWorth } from "./gives"
 import { NIGHT } from "./numbers"
+import { putAll, whatIn } from "./packing"
 import type { TownMap } from "./place"
-import { hasRoomFor } from "./searching"
 import type { Bag, Night } from "./state"
 
 /*
@@ -139,7 +139,8 @@ export const leftBehind = (
   packs: Night["packs"],
   isIn: (id: string) => boolean,
 ): readonly Bag[] =>
-  Object.entries(packs).flatMap(([owner, what]) => {
+  Object.entries(packs).flatMap(([owner, pack]) => {
+    const what = whatIn(pack)
     const fighter = fighters[owner]
     if (!fighter || isIn(owner)) return []
     const rounds = roundsOf(fighter)
@@ -184,17 +185,9 @@ export const takingUp = (
   i: number,
 ): Readonly<{ night: Night; rounds: Rounds }> => {
   const { rounds = NO_ROUNDS, ...bag } = night.bags[i]
-  const { what } = bag
-  const pack = [...night.packs[id]]
-  const left = what.toSorted(byWorth).filter((each) => {
-    const fits = hasRoomFor(
-      { packs: { [id]: pack }, places: night.places },
-      id,
-      each,
-    )
-    if (fits) pack.push(each)
-    return !fits
-  })
+  const what = bag.what.toSorted(byWorth)
+  const { pack, put } = putAll(night.packs[id], night.places, what)
+  const left = what.filter((_, at) => !put.includes(at))
   if (left.length === what.length && !hasRounds(rounds))
     return { night, rounds }
   const bags = night.bags.flatMap((each, at) =>

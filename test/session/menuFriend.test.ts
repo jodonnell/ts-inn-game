@@ -92,9 +92,10 @@ describe("a game with a friend", () => {
     )
     const menu = openMenu("/?new", begin, true)
     // Whoever has saved a game would go on with that by a single press.
-    expect(menu.view()).toEqual({ kind: "main" })
+    // Nor is there a Saturday to skip to in it, which is one of the usual game.
+    expect(menu.view()).toEqual({ kind: "main", isTrial: true })
     menu.withFriend()
-    expect(menu.view()).toEqual({ kind: "friend" })
+    expect(menu.view()).toEqual({ kind: "friend", isTrial: true })
   })
 
   it("can begin on the second day, and is saved as any other", async () => {

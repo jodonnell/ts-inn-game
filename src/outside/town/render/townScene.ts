@@ -23,20 +23,22 @@ import { createLampMap, type Lamp } from "./lampMap"
 import { buildInn } from "./home"
 import { dressLakeside } from "./lakeside"
 import { createMist } from "./lakesideMist"
-import { createPools, moonOnTrees } from "./lakesideLight"
+import { createPools } from "./lakesideLight"
 import { createHomeParts, type IsBuilt } from "./homeParts"
 import { createShowing } from "./homeShowing"
 import { createSmoke } from "./homeSmoke"
 import type { Heard, Life } from "./life"
 import { HOUSE_LOOKS } from "./looks"
-import { createMason, MOON, type Mason } from "./mason"
+import { createMason, MOON, type Look, type Mason } from "./mason"
 import { createTownMaterial, createTownUniforms } from "./material"
+import { bendTubes } from "./neonTubes"
 import { createTownPatterns } from "./patterns"
 import { createRain } from "./rain"
 import { putThing } from "./putThing"
 import { sceneryOf, type Scenery } from "./scenery"
 import { createSigns } from "./signs"
 import { skyAt } from "./sky"
+import { growWood, MOONLIT } from "./trees"
 
 /*
  * The whole town as it is drawn. It is built bit by bit, for the page to go on meanwhile:
@@ -48,7 +50,7 @@ const CHUNK = 16
 /** So many tiles about the middle of the picture the moon makes shadows, */
 const SHADOWS = 15
 const MAP = 2048
-/** and light is kept by these. */
+/** Light is kept by these. */
 const OPAQUE: ReadonlySet<ThingKind> = new Set<ThingKind>([
   "shed",
   "van",
@@ -132,6 +134,13 @@ export const createTownScene = (
       [width, height],
       { faces = "south", house = 0 } = {},
     ) {
+      if (sign.isBent)
+        return bendTubes(
+          { m },
+          ...([sign.text[locale], [x, y, z], [width, height]] as const),
+          new Color(sign.ink).getHex(),
+          { glow: sign.glow, channel: sign.channel, house },
+        )
       const [w, h] = [width / 2, height / 2]
       const isUp = faces === "up"
       const four = isUp
@@ -168,6 +177,12 @@ export const createTownScene = (
   }
   const isLit = (what: ThingKind | HouseId) => !!scenery.staysLit?.has(what)
   const materialOf = (id: HouseId) => (isLit(id) ? homeMaterial : material)
+  /** On which trees some of the moon stays where nobody looks, for woods to be told as such. */
+  const moonOn = ({ kind, y }: TownThing): Look =>
+    (kind === "pine" || kind === "woods") &&
+    (scenery.isWoodland || y >= town.plan.lakeside.y)
+      ? { gloss: MOONLIT }
+      : {}
   let life: Life | null = null
   const light = () => map.light([...lamps, ...parts.lamps()])
   const build = function* () {
@@ -202,7 +217,9 @@ export const createTownScene = (
       const m = createMason()
       const tools = toolsOf(m)
       for (const [i, thing] of things.entries()) {
-        putThing(isLit(thing.kind) ? toolsOf(lit) : tools, thing, houses)
+        const at = isLit(thing.kind) ? toolsOf(lit) : tools
+        if (thing.kind === "woods") yield* growWood(at.m, thing, moonOn(thing))
+        else at.m.with(moonOn(thing), () => putThing(at, thing, houses))
         if (i % 4 === 3) yield
       }
       for (const each of dressing) {
@@ -226,15 +243,6 @@ export const createTownScene = (
     take(inn, "inn", homeMaterial)
     yield
     yield* parts.build()
-    const moonlit = createMason()
-    moonOnTrees(
-      toolsOf(moonlit),
-      scenery.isWoodland
-        ? town.things
-        : town.things.filter((thing) => thing.y >= z),
-    )
-    take(moonlit, "moon on the woods", homeMaterial)
-    yield
     life = scenery.createLife(material, toolsOf, hears, homeMaterial)
     group.add(life.group)
     yield

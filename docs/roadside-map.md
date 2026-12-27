@@ -1,6 +1,6 @@
 # The town in the woods: its map
 
-A diner and a gas station along a highway, in a timber country of dark firs, by night. It is played instead of the older,
+The inn by its lake, a diner and a gas station along a highway, in a timber country of dark firs, by night. It is played instead of the older,
 larger town, which is still there with `&map=old` on `?event=night`, `?event=town` and `?event=stroll` (see
 [town-map.md](town-map.md)). Small and good comes first: another place is added only once these are good to play in.
 
@@ -34,8 +34,10 @@ North is up. `n` is where one gets in.
               :        | drive           :           |  d  = pumps  =
    52         :        |                 :           |     |        |
    53  ======X truck ============ HIGHWAY =======(o)==================| shut
-   63            [ the inn's lot              ] [ way in ]
-   76                                         [ I N N  n ]
+   63   ^ firs ^ |  the inn's lot : cars : lamps  door [sign] | ^ firs ^
+        ^ tent ^ [  rooms                     ]=|  |[ bar ]     ^ picnic
+   75   ^ ^ ^ ^  [   T H E   I N N                   ]         ^ ^ ^ ^
+  100  ~~~~~~~~~~~~~~~~~~~~~~ THE LAKE ~~~~~~~~~~~~~~~~~ [jetty] ~~~~~~
 ```
 
 `(o)` is a traffic light over the empty crossing. Only its amber lamp still goes.
@@ -50,12 +52,25 @@ All is data, in `src/outside/town/sim/map/`:
 | `part.ts`                   | What such a part is, and `partAt(corner, part)`, which puts it into a map              |
 | `forest.ts`                 | Firs, paths, the logging road and what closes it. Trees leave out clearings and ways   |
 | `roadsideTown.ts`           | Where each part is, north of the highway                                               |
-| `roadside.ts`               | The whole plan, with what is south of it                                               |
+| `lakeside.ts`               | The highway, the inn and the lake: see [town-map.md](town-map.md)                      |
+| `roadside.ts`               | The whole plan: the lakeside right where the forest ends                               |
 
 **To add a place:** write its part, give it a corner and a clearing in `roadsideTown.ts`, and, if it needs one, a way through the
 trees in `forest.ts`. The tests in `test/outside/town/sim/map/roadside.test.ts` say what has to be true of it.
 
-It is drawn by `roadside*.ts` in `src/outside/town/render/`, with all else as in the old town.
+It is drawn by `roadside*.ts` in `src/outside/town/render/`, and the lakeside by `lakeside*.ts` and `home*.ts`. All woods have the
+same firs (`trees.ts`), ferns (`undergrowth.ts`) and mist (`lakesideMist.ts`). What is before somebody is torn open there.
+
+**How it should look:** the diner's lot is the bar for all other places. What it is made of can be used for them:
+
+- `stains.ts`: blots and trails with worn edges, for dirt, moss, tyre tracks and puddles. No large surface stays empty.
+- `neonTubes.ts`: letters of bent glass (`isBent` of a sign), rather than a glowing picture of them.
+- `dinerRoof.ts`, `dinerWalls.ts`, `dinerLot.ts`, `dinerNeon.ts`: the diner from outside. `carParts.ts`, `lotThings.ts` and
+  `woodenSigns.ts`: what stands about.
+- **Gloss** in a look (`gloss`) shows the lamps near it, and water on the ground (`worn` with a gloss above 0.9) mirrors them.
+  These lamps are looked up in `material.ts` and are no real lights. One with a `reach` of 0 is only seen in what is glossy.
+- Light is in pools, with dark between. A lamp that reaches everywhere shows nothing.
+- What is drawn is no larger than its place on the map: walls, shots and sight go by the map.
 
 ## The places
 

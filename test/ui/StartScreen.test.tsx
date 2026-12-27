@@ -290,6 +290,10 @@ describe("the day that a new game begins on", () => {
       // With a saved game, it is asked first and chosen there.
       next({ kind, save })
       expect(screen.queryByRole("button", { name: second })).toBeNull()
+      // Where something is tried out, it would lead away from that.
+      next({ kind, isTrial: true })
+      expect(button(first)).toBeTruthy()
+      expect(screen.queryByRole("button", { name: second })).toBeNull()
     },
   )
 

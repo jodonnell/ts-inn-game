@@ -117,10 +117,12 @@ const ROWS: readonly Row[] = [
   ["log", 68.4, 29.6, 3, 0.7],
 ]
 
-/** Before what is to be read from the road, as the camera looks at it. */
+/** Before what is to be read or seen from the road, as the camera looks at it. */
 export const VIEWS: readonly Piece[] = [
   piece(54, 50, 9, 5),
   piece(74, 50, 8, 5),
+  // The truck, with its one light
+  piece(35, 58, 9, 8),
 ]
 
 /** All of it, but where the other parts have their clearings. */
