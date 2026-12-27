@@ -75,7 +75,7 @@ what changes much in `src/sim`, `src/render`, `src/ui`, `src/save` or `src/sessi
 | ------------- | -------------------------------------------------------------------------------------------- |
 | Stage 1       | **Now.** Nearly all of it is in `src/game` and `src/outside`                                 |
 | 1.14 to 1.16  | **Now,** if the storm of the old first day is left alone                                     |
-| 1.8 to 1.13   | Once 1.7, 3.1, 3.4, 3.5, 4.4, 4.6 and 4.7 are merged, as they change the same files          |
+| 1.8 to 1.13   | **Now**                                                                                      |
 | 2.3, 2.4, 2.5 | **Now.** They are outside                                                                    |
 | 4.4, 4.6, 4.7 | **Now.** They are outside                                                                    |
 | The rest of 2 | After step 3, the old first day                                                              |
@@ -169,15 +169,15 @@ _Play: does one know what to do without being told? How long is it until the tit
 
 ### 3 Days at the inn
 
-- [ ] 3.1 **Guests eat.** A box of food is a day for everybody, as water is. Without any they mind by noon. The pot no longer
+- [x] 3.1 **Guests eat.** A box of food is a day for everybody, as water is. Without any they mind by noon. The pot no longer
       fills itself.
 - [ ] 3.2 **One breakfast for all,** in the lobby: fetch it, set it out once, and clear it away. Nobody carries a ration to
       each door. Until there is a kitchen it is cold. One chooses thin or proper: thin makes a box last for two days, and moods sink.
 - [ ] 3.3 **Work at the inn that fits.** Beds, laundry, cleaning and the desk stay. Gone at first are calls for coffee, towels
       and the like: they come back with 3.8, once the inn can afford to be asked.
-- [ ] 3.4 **The storeroom.** A chest of 40 cells in the supply closet, packed by the rules of the backpack (`packing.ts`), for all that
+- [x] 3.4 **The storeroom.** A chest of 40 cells in the supply closet, packed by the rules of the backpack (`packing.ts`), for all that
       has no place of its own. More shelves are a later project.
-- [ ] 3.5 **Small things to find:** a comb, soap, a book, a blanket, wine. Each lies mostly where one would look for it, for
+- [x] 3.5 **Small things to find:** a comb, soap, a book, a blanket, wine. Each lies mostly where one would look for it, for
       players to learn the places.
 - [ ] 3.6 **Guests ask for them.** One at a time, with a day to do it in. Who gets it is happier and pays more, and who doesn't gets
       over it. If it is in the storeroom already, all the better.
