@@ -22,7 +22,7 @@ const isEvening = (state: Around, config: Config): boolean =>
   timeOf(state, config) % MINUTES_PER_DAY >= config.goose.leavesAt
 
 /** Whether it is out there, and may still come in today. */
-export const isGooseWaiting = (state: Around, config: Config): boolean =>
+const isGooseWaiting = (state: Around, config: Config): boolean =>
   state.gooseReturns !== null &&
   timesOf(state).inSince === undefined &&
   !isLooseGoose(state.goose) &&

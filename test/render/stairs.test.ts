@@ -12,7 +12,6 @@ import {
 import { afterAll, describe, expect, it } from "vitest"
 import { aimCamera, createCamera, toScreen } from "@/src/shared/render/camera"
 import { createInnScene } from "@/src/render/innScene"
-import { SPARE_BED } from "@/src/render/spareBed"
 import { toSpace } from "@/src/shared/render/space"
 import { asSeenOnStairs, groundAt, shiftOnStairs } from "@/src/render/stairs"
 import { createGlide, viewFrom, WALL_HEIGHT } from "@/src/render/view"
@@ -289,34 +288,6 @@ describe("the stairs as they are built", () => {
     expect(heights).not.toEqual([])
     expect(Math.min(...heights)).toBeGreaterThan(0)
     expect(Math.max(...heights)).toBeLessThan(0.6)
-  })
-
-  it("have the spare bed that somebody brings up along them, front first", () => {
-    const [spare, ahead] = [0.4, 0.48].map((share) => partUp(up, share))
-    const show = (heldBy: readonly string[]) => {
-      const state: GameState = {
-        ...stateWithNobody,
-        players: [{ id: "ann", place: ahead }],
-        brokenBed: {
-          ...{ guest: "gus", room: upper, since: 0, spare, heldBy },
-        },
-      }
-      inn.show(still(state), "ann")
-      inn.scene.updateMatrixWorld(true)
-      const bed = shownIn(inn.scene, SPARE_BED)[0]
-      const ends = [1, -1].map((way) =>
-        bed.localToWorld(new Vector3(0, 0, way * 0.8)),
-      )
-      return { bed, ends }
-    }
-    const { bed, ends } = show(["ann", "bob"])
-    const step = up.rise / CONFIG.unitsPerTile / 8
-    const off = bed.position.y - groundAt(tallInn, spare)
-    expect(off).toBeGreaterThan(-0.01)
-    expect(off).toBeLessThan(2 * step)
-    // Its front is up the stairs, to the west.
-    expect(ends[0].x).toBeLessThan(ends[1].x)
-    expect(ends[0].y).toBeGreaterThan(ends[1].y + step)
   })
 
   it("don't turn round who walks up them, nor who sees it", () => {

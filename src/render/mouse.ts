@@ -8,17 +8,9 @@ import {
 import { closed, goingWith, jointAt, lying, through, tint } from "./animals"
 import { bendable } from "@/src/shared/render/bendable"
 import { lump } from "@/src/shared/render/bodies"
-import { STAGE_RED } from "@/src/shared/render/clothes"
 import { smooth } from "@/src/shared/render/easing"
 import { PAWS, TAIL_PARTS, type MouseStance, type Paw } from "./mouseMoves"
-import {
-  block,
-  cover,
-  join,
-  mixed,
-  rod,
-  type Corner3,
-} from "@/src/shared/render/shapes"
+import { block, cover, join, mixed, rod } from "@/src/shared/render/shapes"
 import { SIDES, signOf } from "@/src/shared/render/stance"
 
 /*
@@ -251,29 +243,9 @@ const leg = (paw: Paw) => {
   ]
 }
 
-const shapeParts = () => [body(), ...head(), tail(), ...PAWS.flatMap(leg)]
-
 /** For every mouse there is. It has to be disposed of by who made it. */
-export const makeMouseShape = () => join(shapeParts())
-
-/** The bow tie of a mouse that belongs to somebody, under its chin and over its back. */
-const tie = () => {
-  const { y, z } = { y: 0.135, z: 0.125 }
-  const bow = (x: number, size: Corner3, tilt = 0) => [
-    // Seen from in front as it sits up, and from above as it runs
-    lump([x, y + 0.002, z + 0.075], size, STAGE_RED, { tilt }),
-    lump([x, y + 0.115, z - 0.075], size, STAGE_RED, { tilt }),
-  ]
-  return [
-    ...SIDES.flatMap((side) =>
-      bow(signOf(side) * 0.042, [0.036, 0.027, 0.018], signOf(side) * 0.25),
-    ),
-    ...bow(0, [0.015, 0.018, 0.019]),
-  ].map((shape) => goWith(shape, "body"))
-}
-
-/** The same for Trevor, who looks like any other but for that: see trevor.ts in src/sim. */
-export const makeTrevorShape = () => join([...shapeParts(), ...tie()])
+export const makeMouseShape = () =>
+  join([body(), ...head(), tail(), ...PAWS.flatMap(leg)])
 
 /** Its joints, before anything is moved. */
 const makeJoints = () => {

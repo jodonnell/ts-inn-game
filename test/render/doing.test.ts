@@ -121,25 +121,6 @@ describe("what someone is seen doing", () => {
     )
   })
 
-  it("is taking a call as a guest too, and telling the nearest player of it", () => {
-    const near = at("lobby", 9, 11)
-    const place = at("lobby", 5, 9.5)
-    const onCall = { by: "gus", what: "towel", since: 0 } as const
-    const says = { line: "promisedCoffee", since: 0, room: "room-3" } as const
-    const { doing: _, ...idle } = guest
-    void _
-    const porter = { ...idle, named: "edgar", plan: "onPhone", place } as const
-    const state = withPlayers(near, apart)
-    const calls = { ...state, guests: [{ ...porter, onCall }] }
-    expect(deed(calls, "guest", guest.id)).toMatchObject({
-      ...{ pose: "onPhone", towards: middleOf(innWorld.phone!) },
-    })
-    const tells = { ...state, guests: [{ ...porter, says }] }
-    expect(deed(tells, "guest", guest.id)).toMatchObject({
-      ...{ pose: "talk", towards: near },
-    })
-  })
-
   it("is working on what interact is held for, and facing it", () => {
     const [bed] = innWorld.rooms["room-1"].fixtures
     // Out of reach of everything that a tap would pick up
@@ -705,28 +686,4 @@ it("has players breathe in deep and let it all go once the children have left", 
   expect(poseAfter(0)).toBe("stand")
   const poses = [1, 2.6, 8].map(poseAfter)
   expect(poses).toEqual(["breatheIn", "letGo", "stand"])
-})
-
-it("has who sits in at the desk sit there, and shout, and get up for good news", () => {
-  const { desk } = innWorld
-  const claims = { room: "room-5", proof: "napkin", sitsIn: true } as const
-  const says = { line: "chantsRoom", since: started.step } as const
-  const sitting: Guest = {
-    ...{ ...guest, place: desk, plan: "wait", waited: 0 },
-    ...{ claims, satIn: true, answer: "told" },
-  }
-  const poseOf = (change: Partial<Guest>, talk?: LineId) => {
-    const [ann, bob] = withPlayers(desk, desk).players
-    const talks = talk && { talk: { guest: guest.id, line: talk, since: 0 } }
-    const state = {
-      ...{ ...started, guests: [{ ...sitting, ...change }] },
-      players: [{ ...ann, ...talks }, bob],
-    }
-    return deed(state, "guest", guest.id).pose
-  }
-  expect(poseOf({})).toBe("sitIn")
-  expect(poseOf({ says })).toBe("chant")
-  expect(poseOf({}, "sitsIn")).toBe("sitIn")
-  expect(poseOf({}, "willWait")).toBe("talk")
-  expect(poseOf({}, "concedes")).toBe("slump")
 })

@@ -50,7 +50,7 @@ const SHOUTS_OF = {
   light: [{ line: "lightAgain", after: 0.4 }],
 } as const satisfies Record<string, readonly Shout[]>
 /** All of it. */
-export const SURPRISES: readonly LineId[] = Object.values(SHOUTS_OF).flatMap(
+const SURPRISES: readonly LineId[] = Object.values(SHOUTS_OF).flatMap(
   (shouts) => shouts.map(({ line }) => line),
 )
 

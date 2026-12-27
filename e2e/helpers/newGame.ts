@@ -452,7 +452,7 @@ export const BEHIND_DESK = inLobby(5, 6)
 const AROUND_DESK = [inLobby(8.9, 6.2), inLobby(8.9, 9)]
 
 /** Out from behind the front desk, around its end and along its front. */
-export const goAroundDesk = async (page: Page, playerId = "p1") => {
+const goAroundDesk = async (page: Page, playerId = "p1") => {
   for (const spot of AROUND_DESK) await walkTo(page, spot, null, playerId)
 }
 
@@ -556,7 +556,7 @@ export const goPastGuest = async (page: Page, playerId = "p1") => {
 }
 
 /** From the front of the desk, out to the hallway. */
-export const goOutToHallway = (page: Page, playerId = "p1") =>
+const goOutToHallway = (page: Page, playerId = "p1") =>
   goThrough(page, "lobby", "hallway", playerId)
 
 const words = createWords("en")

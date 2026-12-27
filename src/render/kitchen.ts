@@ -29,7 +29,6 @@ import { breadShape, fillingShape } from "./sandwiches"
 import { rawBacon, stillBacon } from "./bacon"
 import { burntPancake } from "./griddle"
 import { createMenuView } from "./menuView"
-import { RUG_HEIGHT } from "./rugs"
 import {
   ball,
   block,
@@ -62,7 +61,6 @@ const CHINA = 0xa9c6d8
 /** What each looks like, once it is off or while it is on. */
 const WHITE = { raw: 0xdfe4d6, good: 0xfdfcf5, burnt: 0x3a2c22 } as const
 const YOLK = { raw: 0xf0b83a, good: 0xf5a81c, burnt: 0x1f1612 } as const
-const CHEESE = 0xf2c230
 type How = Cooked | "raw"
 
 /** How far the front of a cupboard is from the north of its area. */
@@ -164,7 +162,7 @@ const PANS = {
 } as const
 
 /** The pan, or skillet, around the middle of its underside, with its handle to the front. */
-export const panShape = (which: keyof typeof PANS = "pan"): BufferGeometry => {
+const panShape = (which: keyof typeof PANS = "pan"): BufferGeometry => {
   const { iron, handle } = PANS[which]
   const { radius } = PAN
   const side: Corner[] = [
@@ -358,7 +356,7 @@ const choppingBoard = ({ x, z }: Readonly<{ x: number; z: number }>) => {
 }
 
 /** How high somebody sits on the stool. */
-export const STOOL = 0.46
+const STOOL = 0.46
 
 /** Of wood, round, on three legs. */
 export const stool = (area: Area): BufferGeometry[] => {
@@ -536,7 +534,7 @@ export const inSandwich = (filling: Filling): BufferGeometry =>
   fillingShape(filling).translate(...SANDWICH_AT)
 
 /** Burnt eggs in the pan, while that isn't on the cooker. */
-export const burntInPan = (): BufferGeometry =>
+const burntInPan = (): BufferGeometry =>
   stillEggs(BURNT_EGGS).translate(0, PAN.floor, 0)
 
 /** Each that can be carried, without anything in it, and what burns there. */
@@ -570,23 +568,6 @@ export const leftOnTray = (): BufferGeometry =>
       [0.06, -0.06],
     ].map(([x, z]) => ball({ x, z }, PLATE + 0.022, 0.014, 0x8a5a2a)),
   ])
-
-/** What somebody has lost on their way back from the stores: bits of toast, and of cheese. */
-export const crumbsShape = (): BufferGeometry => {
-  const random = randomFrom(5)
-  return join(
-    Array.from({ length: 16 }, (_, i) => {
-      const [way, out] = [random() * 2 * Math.PI, 0.05 + 0.24 * random()]
-      const size = 0.022 + 0.024 * random()
-      return ball(
-        { x: out * Math.cos(way), z: 0.7 * out * Math.sin(way) },
-        RUG_HEIGHT + size * 0.6,
-        size,
-        ...([i % 3 === 0 ? CHEESE : TOAST.good, 0.7] as const),
-      )
-    }),
-  )
-}
 
 /** How each dish in the sink lies on the ones before. */
 /** How far trays on the rack are from each other: near, for all to fit that there can be. */
@@ -666,19 +647,17 @@ export const createKitchenView = (stage: Stage, map: string) => {
     const { x, z } = middleOn(areaOf(basin, config))
     suds.position.set(x, WATER.up, z)
   }
-  const [bread, eggs] = [slicesInBasket(), eggsInCarton()]
-  const food = [
-    { course: "toast", all: bread, x: -BESIDE, name: "slices of bread" },
-    { course: "eggs", all: eggs, x: BESIDE, name: "eggs in their carton" },
-  ] as const
-  const stores = food.map(({ course, all, x: off, name }) => {
-    const mesh = add(all.shape, name)
-    if (grill) {
-      const { x, z } = middleOn(areaOf(grill, config))
-      mesh.position.set(x + off, COUNTER, z)
-    }
-    return { course, all, mesh }
-  })
+  const stores = [
+    add(slicesInBasket(), "slices of bread"),
+    add(eggsInCarton(), "eggs in their carton"),
+  ]
+  if (grill) {
+    const { x, z } = middleOn(areaOf(grill, config))
+    stores.forEach((mesh, i) => {
+      mesh.position.set(x + (i === 0 ? -BESIDE : BESIDE), COUNTER, z)
+      mesh.visible = true
+    })
+  }
   const drainer = furniture.find(({ kind }) => kind === "rack")
   const onRack = Array.from({ length: allTrayIds(config).length }, (_, i) => {
     if (!drainer) return []
@@ -710,12 +689,6 @@ export const createKitchenView = (stage: Stage, map: string) => {
     })
     suds.visible = toWash > 0
     drawSome(foam, toWash)
-    const { left: rest } = state.kitchen ?? {}
-    for (const { course, all, mesh } of stores) {
-      const count = rest?.[course] ?? all.most
-      mesh.visible = grill !== undefined && count > 0
-      drawSome(all, count)
-    }
     const washed = state.kitchen?.rack ?? 0
     onRack.forEach((mesh, i) => {
       mesh.visible = i < washed

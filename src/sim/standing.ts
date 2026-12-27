@@ -31,10 +31,7 @@ export const isInTalk = (players: readonly Player[], guestId: string) =>
 
 /** Whether a guest stands at the desk in need of something. */
 export const isAtFrontDesk = ({ plan }: Pick<Guest, "plan">) =>
-  plan === "wait" ||
-  plan === "complain" ||
-  plan === "checkOut" ||
-  plan === "ask"
+  plan === "wait" || plan === "complain" || plan === "checkOut"
 
 /** Whether they came in during play, and wait there for a room: see arrivals.ts. */
 export const isNewAtDesk = ({ plan, cameLater }: Guest) =>
@@ -43,10 +40,6 @@ export const isNewAtDesk = ({ plan, cameLater }: Guest) =>
 /** Whether they came in during play, and are on their way to the desk, or wait there. */
 export const isNewWithoutRoom = (guest: Guest) =>
   isNewAtDesk(guest) || (guest.cameLater === true && guest.plan === "comeIn")
-
-/** Whether they sit in the lobby, as they came in far too early for a room. */
-export const isWaitingSeated = ({ early, doing }: Guest) =>
-  early !== undefined && doing === "sitting"
 
 type Standing = Pick<Guest, "plan" | "place"> & Partial<Pick<Guest, "toTell">>
 

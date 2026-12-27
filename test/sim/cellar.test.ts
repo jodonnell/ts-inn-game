@@ -4,20 +4,16 @@ import { CONFIG } from "@/src/sim/config"
 import { NO_INPUT } from "@/src/shared/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
 import { lampTapOf } from "@/src/sim/bats"
-import { scatterKeys } from "@/src/sim/oldKeys"
 import { floorOf } from "@/src/sim/scurrying"
-import { startSleepwalk } from "@/src/sim/sleepwalking"
 import { isClosed } from "@/src/sim/openRooms"
 import { isWithin } from "@/src/sim/reach"
 import { innWorld as world } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
-import { closetOf } from "@/src/sim/washer"
 import { distance, middleOf, roomAt, type Place } from "@/src/sim/world"
 import { frozenTick } from "./frozen"
 import { emptyInn, playUntil } from "./sallysDay"
 import { at, DAY, HOUR, minutesOf } from "./saturday"
-import { beforeWalk, walkerOf } from "./sleepwalkNight"
 
 /*
  * The junk cellar, in front of the supply closet: see cellar.ts.
@@ -40,7 +36,7 @@ const { opensOn } = CONFIG.cellar
 describe("the cellar", () => {
   it("is off the supply closet, with one door, and is no guest room", () => {
     expect(world.rooms[CELLAR].doors).toHaveLength(1)
-    expect(door.to.room).toBe(closetOf(world))
+    expect(door.to.room).toBe("supply-closet")
     expect(door.doorway).toBeDefined()
     expect(Object.keys(world.guestRooms)).not.toContain(CELLAR)
   })
@@ -170,36 +166,6 @@ describe("nobody but players", () => {
       const { at: end, room } = cells[cellAt(place)]
       expect(room).toBe(door.to.room)
       expect(distance(end, beforeDoor)).toBeLessThan(CONFIG.unitsPerTile)
-    }
-  })
-
-  it("has to look for a key there", () => {
-    for (let seed = 1; seed <= 40; seed += 1) {
-      const { oldKeys } = scatterKeys(world, open, CONFIG, seed)
-      for (const key of Object.values(oldKeys))
-        expect(key.kind === "floor" && isDown(key)).toBe(false)
-    }
-  })
-
-  it("follows a player down there in their sleep", () => {
-    const config = {
-      ...CONFIG,
-      cellar: { ...CONFIG.cellar, opensOn: 0 },
-      // However far off they are
-      sleepwalk: { ...CONFIG.sleepwalk, followTiles: 9 },
-    }
-    const night = startSleepwalk(world, beforeWalk(entrance), config)
-    let state: GameState = {
-      ...night,
-      guests: night.guests.map((guest) =>
-        guest === walkerOf(night) ? { ...guest, place: beforeDoor } : guest,
-      ),
-      doors: { ...night.doors, [door.id]: true },
-    }
-    expect(walkerOf(state)).toBeDefined()
-    for (let i = 0; i < 20 * CONFIG.stepsPerSecond; i += 1) {
-      state = tick(world, state, {}, config)
-      expect(state.guests.some(({ place }) => isDown(place))).toBe(false)
     }
   })
 

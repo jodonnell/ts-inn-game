@@ -23,10 +23,8 @@ type Doors = Pick<
   GameState,
   | ("doors" | "players" | "guests" | "maid")
   | ("handyman" | "valuer" | "inspector")
-  | ("walker" | "closedRooms" | "kitchen" | "bar" | "step" | "playFrom")
-  | "lockedIn"
-> &
-  Partial<Pick<GameState, "brokenBed">>
+  | ("closedRooms" | "kitchen" | "bar" | "step" | "playFrom")
+>
 
 /** What a press on a door does: open it, or close it. */
 export type DoorTap = Readonly<{
@@ -65,8 +63,7 @@ export const isTouching = (
 
 /**
  * Whether anyone's body is in the doorway: then the door can't be closed. Touching it
- * counts, as it does for walls: they couldn't walk away from the closed door. So do
- * the washer, where that walks about, and the spare bed.
+ * counts, as it does for walls: they couldn't walk away from the closed door.
  */
 export const isInDoorway = (
   door: InnDoor,
@@ -79,8 +76,6 @@ export const isInDoorway = (
     chef,
     valuer,
     inspector,
-    walker,
-    brokenBed,
     bar,
   }: Pick<
     GameState,
@@ -92,9 +87,8 @@ export const isInDoorway = (
     | "chef"
     | "valuer"
     | "inspector"
-    | "walker"
   > &
-    Partial<Pick<GameState, "brokenBed" | "bar">>,
+    Partial<Pick<GameState, "bar">>,
   config: Config,
 ) =>
   [
@@ -103,9 +97,7 @@ export const isInDoorway = (
       ...staffIn({ maid, handyman, cleaners, chef }),
       valuer?.here,
       inspector,
-      walker,
     ],
-    ...(brokenBed && !brokenBed.takes ? [{ place: brokenBed.spare }] : []),
   ].some((each) => each && isTouching(door, each.place, config))
 
 /**
@@ -124,15 +116,6 @@ export const isBoardedUp = (
   (passageDoorOf(world)?.id === door && !isPassageOpen(state, config)) ||
   (cellarDoorOf(world)?.id === door && !isCellarOpen(state, config))
 
-/** Whether nobody can open a door: it is boarded up, or locked with a guest behind it. */
-export const isBarred = (
-  world: World,
-  state: Pick<GameState, "closedRooms" | "lockedIn"> & WhenBought,
-  door: string,
-  config: Config,
-): boolean =>
-  state.lockedIn?.door === door || isBoardedUp(world, state, door, config)
-
 /** What a press on a door would do, or null if nothing: nobody is shut in one. */
 export const doorTapOf = (
   world: World,
@@ -140,7 +123,7 @@ export const doorTapOf = (
   state: Doors,
   config: Config,
 ): DoorTap | null => {
-  if (door.isArch || isBarred(world, state, door.id, config)) return null
+  if (door.isArch || isBoardedUp(world, state, door.id, config)) return null
   const isOpen = state.doors[door.id] ?? false
   if (isOpen && isInDoorway(door, state, config)) return null
   return { kind: "door", door: door.id, opens: !isOpen }
@@ -183,7 +166,7 @@ export const pressDoor = (
     | "valuer"
     | "inspector"
   > &
-    Partial<Pick<GameState, "brokenBed" | "bar">>,
+    Partial<Pick<GameState, "bar">>,
   { door, opens }: DoorTap,
   config: Config,
 ): GameState["doors"] => {

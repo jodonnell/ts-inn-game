@@ -18,7 +18,7 @@ import { TOAST } from "./toast"
  * in it: pink rolls of ham at one end, yellow cheese in the middle, red tomato at the other.
  */
 
-export const FILLING_COLORS = {
+const FILLING_COLORS = {
   ham: { is: 0xf08a94, dark: 0xc9505f },
   cheese: { is: 0xffcf3a, dark: 0xd99a1a },
   tomato: { is: 0xd8281e, dark: 0xff8a6a },

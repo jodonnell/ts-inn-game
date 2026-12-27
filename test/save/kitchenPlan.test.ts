@@ -8,41 +8,10 @@ import { isStuck } from "@/src/sim/walking"
 import { by, inKitchen, KITCHEN } from "../sim/breakfastTime"
 
 /*
- * What stands in the kitchen, for saves from before its trash can and its rack.
+ * What stands in the kitchen.
  */
 
 const { unitsPerTile } = CONFIG
-
-/** Where something stood in the first kitchen, in tiles from its corner. Nobody was ever there. */
-const ALWAYS_TAKEN = [
-  { x: 1, y: 1, width: 3, height: 1 },
-  { x: 8, y: 1, width: 3, height: 1 },
-  { x: 10, y: 4, width: 1, height: 1 },
-  { x: 1, y: 4, width: 1, height: 1 },
-  // It was a tile less deep, with its front wall here.
-  { x: 1, y: 5, width: 10, height: 1 },
-]
-
-it("has nothing where somebody can be in a save from before", () => {
-  const { x: west, y: north, furniture } = world.rooms[KITCHEN]
-  for (const { kind, x, y, width, height } of furniture) {
-    // Who stands there is put beside them: see pass.test.ts.
-    if (kind === "board" || kind === "stool") continue
-    const [left, top] = [(x - west) / unitsPerTile, (y - north) / unitsPerTile]
-    const [right, bottom] = [
-      left + width / unitsPerTile,
-      top + height / unitsPerTile,
-    ]
-    const isIn = ALWAYS_TAKEN.some(
-      (area) =>
-        left >= area.x &&
-        top >= area.y &&
-        right <= area.x + area.width &&
-        bottom <= area.y + area.height,
-    )
-    expect(isIn, kind).toBe(true)
-  }
-})
 
 it("has a place along its front for all that can be bought for it", () => {
   const { y, furniture, walls } = world.rooms[KITCHEN]

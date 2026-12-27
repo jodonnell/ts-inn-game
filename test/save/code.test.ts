@@ -132,7 +132,7 @@ it("has as few characters for a long line that is said as for a short one", asyn
     const guests = [{ ...guest, says: { line, since: 1 } }, ...others]
     return (await writeCode({ ...game, guests })).length
   }
-  const short = await saying("isItMe")
+  const short = await saying("getOut")
   expect(await saying("askWhereTheSpoonsAre")).toBeLessThan(short + 5)
 })
 

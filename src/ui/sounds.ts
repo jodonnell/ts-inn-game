@@ -1,6 +1,5 @@
 import { Howl, Howler } from "howler"
 import air from "@/assets/sfx/air.wav"
-import alarm from "@/assets/sfx/alarm.wav"
 import bell from "@/assets/sfx/bell.mp3"
 import bees from "@/assets/sfx/bees.wav"
 import birds from "@/assets/sfx/birds.wav"
@@ -15,17 +14,14 @@ import chomp from "@/assets/sfx/chomp.wav"
 import chop from "@/assets/sfx/chop.wav"
 import chopping from "@/assets/sfx/chopping.wav"
 import clang from "@/assets/sfx/clang.wav"
-import clunk from "@/assets/sfx/clunk.wav"
 import crash from "@/assets/sfx/crash.wav"
 import knock from "@/assets/sfx/knock.wav"
 import frying from "@/assets/sfx/frying.wav"
 import goose from "@/assets/sfx/goose.wav"
-import clatter from "@/assets/sfx/clatter.wav"
 import drain from "@/assets/sfx/drain.wav"
 import drip from "@/assets/sfx/drip.wav"
 import flood from "@/assets/sfx/flood.wav"
 import gust from "@/assets/sfx/gust.wav"
-import horn from "@/assets/sfx/horn.wav"
 import hum from "@/assets/sfx/hum.wav"
 import lastLamp from "@/assets/sfx/last-lamp.wav"
 import latch from "@/assets/sfx/latch.wav"
@@ -107,12 +103,8 @@ const SOUNDS: Readonly<Record<Sound, OneShot>> = {
   rumble: { src: rumble, volume: 0.45, patience: 500 },
   // A phone's, made by scripts/make-buzz.mjs
   buzz: { src: buzz, volume: 0.4, patience: 500 },
-  // A taxi in the street, made by scripts/make-horn.mjs
-  horn: { src: horn, volume: 0.5, patience: 500 },
   // Something picked up, made by scripts/make-rustle.mjs
   rustle: { src: rustle, volume: 0.4, patience: 250 },
-  // The numbers of rooms that fall off, made by scripts/make-clatter.mjs
-  clatter: { src: clatter, volume: 0.6, patience: 250 },
   // A door that swings open and shut, made by scripts/make-door.mjs
   unlatch: { src: unlatch, volume: 0.6, patience: 250 },
   latch: { src: latch, volume: 0.6, patience: 250 },
@@ -142,8 +134,6 @@ const SOUNDS: Readonly<Record<Sound, OneShot>> = {
   toaster: { src: toaster, volume: 0.6, patience: 250 },
   // A big dog, made by scripts/make-bark.mjs
   bark: { src: bark, volume: 0.6, patience: 200 },
-  // The washer that walks, made by scripts/make-clunk.mjs: it comes often
-  clunk: { src: clunk, volume: 0.45, patience: 100 },
   // Junk that is broken up, made by scripts/make-junk.mjs: blows come often
   chop: { src: chop, volume: 0.55, patience: 100 },
   clang: { src: clang, volume: 0.45, patience: 100 },
@@ -203,7 +193,7 @@ const SOUNDS: Readonly<Record<Sound, OneShot>> = {
  * `loudness` as a share of its usual, and for the voice, which syllable, of a tune,
  * which note, or of the birds, which call.
  */
-export type HowPlayed = Readonly<{
+type HowPlayed = Readonly<{
   pitch?: number
   loudness?: number
   syllable?: number
@@ -254,8 +244,6 @@ const LOOPS: Readonly<Record<Loop, LoopSound>> = {
   rain: { src: rain, volume: 0.35, fadeMs: 800 },
   // The phone at the desk, made by scripts/make-ring.mjs: it is there or it isn't.
   ring: { src: ring, volume: 0.5, fadeMs: 0 },
-  // An alarm clock, made by scripts/make-alarm.mjs: softer than the phone, as it goes on for longer.
-  alarm: { src: alarm, volume: 0.3, fadeMs: 80 },
   // A mop on the floor, made by scripts/make-mopping.mjs: it stops with whoever mops.
   mop: { src: mopping, volume: 0.25, fadeMs: 100 },
   // The old fuse box, made by scripts/make-sparks.mjs: it stops with who works on it.

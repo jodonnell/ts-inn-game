@@ -1,5 +1,3 @@
-import { saysBoo, type ScareTap } from "./hiccups"
-import type { SilenceTap } from "./alarmClocks"
 import type { ShowRoundTap } from "./valuer"
 import type { LampTap } from "./bats"
 import type { FlipSignTap } from "./vacancy"
@@ -11,13 +9,11 @@ import { stepYelp } from "./bitten"
 import { saysInBar, type BarTap } from "./barWork"
 import type { ShooTap } from "./cat"
 import type { CoaxTap } from "./choir"
-import { saysTime, type TellTimeTap } from "./clocksBack"
 import type { Config } from "./config"
 import { saysCome, type DogTap } from "./dog"
 import type { DoorTap } from "./doors"
 import type { EggTap } from "./eggs"
 import { saysSoothing, type SootheTap } from "./fedUp"
-import { isInFoam } from "./foam"
 import { canChat, type ChatTap } from "./grumbling"
 import type { HandlingTap } from "./handling"
 import type { PlayerInput } from "@/src/shared/sim/input"
@@ -31,10 +27,8 @@ import type { Work } from "./jobs"
 import type { KeyTap } from "./keys"
 import { hasSuitcase } from "./luggage"
 import { greet } from "./kindWords"
-import type { LockTap } from "./lockedIn"
 import type { CalmTap } from "./mice"
 import type { TeethTap } from "./teeth"
-import type { CatchToddlerTap } from "./toddler"
 import type { PhoneTap } from "./phone"
 import type { StallTap } from "./stalling"
 import { stepPress } from "./press"
@@ -43,15 +37,8 @@ import type { CardTap } from "./stories/card"
 import type { ThingTap } from "./stories/things"
 import { stepReader, type PageDeed } from "./report"
 import { go, rest } from "./running"
-import type { CatchTap } from "./ring"
 import { saysHush, type HushTap } from "./singing"
-import { saysInSnow, type SnowTap } from "./snowTaps"
-import { pace, type SpareTap } from "./spareBed"
-import type { ChildTap } from "./mothersBox"
 import type { BobTap } from "./bob"
-import type { WaiterTap } from "./otherLobby"
-import type { OwnerTap } from "./shoe"
-import type { SorryTap } from "./shoeSorry"
 import { descentAt, stairsAt } from "./stairs"
 import { saysItIsStuck } from "./stuckDoor"
 import type { GameState, Player } from "./state"
@@ -64,11 +51,8 @@ import {
   type TalkTap,
 } from "./talking"
 import { workInStep } from "./tools"
-import { STUCK_BELL } from "./stuckBell"
-import { saysWhoIsThere, type SearchTap } from "./vanished"
 import type { WeddingTap } from "./wedding"
 import type { World } from "./world"
-import { saysSorryTo, type ApologyTap } from "./wrongHook"
 
 /*
  * What one player does in a step: they walk, talk, work or read, and act from where that
@@ -126,21 +110,13 @@ export type Did =
   | NeedsHandsTap
   | DoorTap
   | EggTap
-  | LockTap
   | PhoneTap
   | HushTap
-  | ScareTap
-  | SilenceTap
   | CoaxTap
-  | ApologyTap
-  | TellTimeTap
-  | SnowTap
   | SootheTap
   | CalmTap
-  | SearchTap
   | PartyTap
   | TeethTap
-  | CatchToddlerTap
   | ChatTap
   | CartTap
   | ShooTap
@@ -149,13 +125,7 @@ export type Did =
   | LampTap
   | FlipSignTap
   | DogTap
-  | CatchTap
-  | SpareTap
-  | OwnerTap
-  | ChildTap
-  | WaiterTap
   | BobTap
-  | SorryTap
   | Outcome
   | PageDeed
   | WeddingTap
@@ -230,21 +200,11 @@ export const stepPlayer = (
   const percent = isAmongBees(world, state, player, config)
     ? config.bees.slowPercent
     : 100
-  // Nobody runs where they can't see their feet.
-  const wades = input.runs && isInFoam(world, state, player.place)
   const walked =
     playerSpeed === null
       ? go(
           ...([world, state.doors, player] as const),
-          ...pace(
-            ...([state, player] as const),
-            ...([
-              wades ? withoutRunning(input) : input,
-              config,
-              percent,
-            ] as const),
-          ),
-          state.junk,
+          ...([input, config, percent, state.junk] as const),
         )
       : go(
           ...([world, state.doors, player, withoutRunning(input)] as const),
@@ -270,10 +230,8 @@ export const stepPlayer = (
   const press = stepPress(workIn, input, can, config)
   const pressed = withWorkIn(talked.player, press.workIn)
   const { hold } = can
-  const isStill =
-    walked.place.x === before.place.x && walked.place.y === before.place.y
   const worked =
-    press.action === "work" && hold && (isStill || hold.id !== STUCK_BELL)
+    press.action === "work" && hold
       ? { job: hold.id, work: workInStep(hold.type, walked, state, config) }
       : null
   const tap = press.action === "tap" ? can.tap : null
@@ -307,30 +265,18 @@ export const stepPlayer = (
   if (!tap || (tap.kind === "talk" && talk && !pressed.talk)) {
     return { player: pressed, worked, did }
   }
-  if (tap.kind === "hushFight" || tap.kind === "throwSnow") {
-    const player = saysInSnow(pressed, tap, state.step + 1)
-    return { player, worked, did: [...did, tap] }
-  }
   const { step } = state
   const acts =
     tap.kind === "hush" || tap.kind === "coax"
       ? saysHush(pressed, step)
       : tap.kind === "lastOne" || tap.kind === "sendHome"
         ? saysInBar(pressed, tap, step)
-        : tap.kind === "apologize"
-          ? saysSorryTo(pressed, state.step)
-          : tap.kind === "callDog"
-            ? saysCome(pressed, state.step)
-            : tap.kind === "scare" || tap.kind === "water"
-              ? saysBoo(pressed, tap, state.step)
-              : tap.kind === "search"
-                ? saysWhoIsThere(pressed, state, tap)
-                : tap.kind === "keepTalking"
-                  ? saysToStall(pressed, state)
-                  : tap.kind === "tellTime"
-                    ? saysTime(pressed, step)
-                    : tap.kind === "soothe"
-                      ? saysSoothing(pressed, step)
-                      : pressed
+        : tap.kind === "callDog"
+          ? saysCome(pressed, state.step)
+          : tap.kind === "keepTalking"
+            ? saysToStall(pressed, state)
+            : tap.kind === "soothe"
+              ? saysSoothing(pressed, step)
+              : pressed
   return { player: acts, worked, did: [...did, tap] }
 }

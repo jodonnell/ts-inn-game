@@ -1,11 +1,13 @@
 import { afterAll, describe, expect, it, vi } from "vitest"
 import { Box3, Vector3, type Mesh, type ShaderMaterial } from "three"
+import { areaOf } from "@/src/render/areas"
+import { furnitureShapes } from "@/src/render/furniture"
 import { createInnScene } from "@/src/render/innScene"
 import { timeOf } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame } from "@/src/sim/state"
-import { closetOf } from "@/src/sim/washer"
+import { join } from "@/src/shared/render/shapes"
 import { finderIn } from "./finding"
 import { still } from "./still"
 
@@ -19,7 +21,8 @@ const find = finderIn(inn.scene)
 /** Both machines are done, so all of their lamps are on. */
 const game = createGame(innWorld, { seed: 1, players: ["ann"] })
 const done = { sheets: 1, towels: 1, until: timeOf(game, CONFIG) - 1 }
-const place = innWorld.rooms[closetOf(innWorld)!].markers.entrance
+const closet = innWorld.rooms["supply-closet"]
+const place = closet.markers.entrance
 inn.show(
   still({
     ...{ ...game, players: [{ id: "ann", place }] },
@@ -79,8 +82,13 @@ describe("the lamps of the washer and the dryer that are on", () => {
   it.each(MACHINES)(
     "are large on the %s, and still far enough apart to be counted",
     (machine) => {
-      const front = new Box3().setFromObject(find("washer"), true)
-      const wide = front.max.x - front.min.x
+      const piece = closet.furniture.find(({ kind }) => kind === machine)!
+      const shape = join(
+        furnitureShapes(machine, areaOf(piece, CONFIG), "good"),
+      )
+      shape.computeBoundingBox()
+      const { min: left, max: right } = shape.boundingBox!
+      const wide = right.x - left.x
       const bodies = lampsOf(machine).map((lamp) => boxOf(lamp, "body"))
       bodies.forEach(({ min, max }, i) => {
         const size = max.x - min.x

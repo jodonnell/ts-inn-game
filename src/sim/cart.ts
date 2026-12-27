@@ -108,7 +108,7 @@ const toUnloadIn = (world: World, state: GameState, room: string) =>
   })
 
 /** The luggage that who pushes the cart could put on it from here. */
-export const luggageToLoad = (
+const luggageToLoad = (
   world: World,
   state: GameState,
   { place }: Pick<Player, "place">,

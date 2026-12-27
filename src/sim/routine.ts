@@ -21,7 +21,6 @@ import { minutesToWalk } from "./ways"
 import { distance, middleOf, roomAt, type World } from "./world"
 import { staysInFor } from "./stories/company"
 import { isInTalk } from "./standing"
-import { ringIn } from "./ring"
 
 /*
  * What comes next in the day of a guest who is up in their room. First of all that is
@@ -52,7 +51,6 @@ export type Around = Pick<
   | "guests"
   | "mice"
   | "bees"
-  | "ring"
   | "phone"
   | "random"
   | "troubles"
@@ -160,22 +158,18 @@ export const hasTimeFor = (
  * anybody, also on the phone. They may still wait for something there.
  */
 export const canComeDown = (
-  { players, mice, phone, guests, ring }: Around,
+  { players, mice, phone }: Around,
   guest: Guest,
   now: number,
   config: Config,
 ): boolean => {
   const { id, checksOut, abed, breakfast } = guest
   const today = dayOf(now, config)
-  const isCalling =
-    phone.rings?.by === id ||
-    isInTalk(players, id) ||
-    guests.some(({ onCall }) => onCall?.by === id)
+  const isCalling = phone.rings?.by === id || isInTalk(players, id)
   return (
     today < checksOut &&
     !abed &&
     !breakfast &&
-    ringIn({ ring })?.by !== id &&
     !isCalling &&
     !isKeptByMouse(mice, guest)
   )

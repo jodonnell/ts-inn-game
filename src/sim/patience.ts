@@ -1,15 +1,11 @@
 import { stepsIn } from "./clock"
-import { isClaimant } from "./claims"
 import { isForTwo } from "./company"
 import type { Config } from "./config"
-import type { LineId } from "./dialogue"
 import { isFireLow } from "./fire"
 import { FIRST_GUEST, isFirstWaiting } from "./firstGuest"
 import type { Around } from "./guests"
 import { patienceOf } from "./personalities"
-import { withoutBooking } from "./setOff"
-import { isFlueBlocked } from "./smoke"
-import { isOverIt, isSitIn, stepUndecided } from "./sitIn"
+import { withoutAnswer } from "./setOff"
 import type { GameState, Guest } from "./state"
 import { isAtFrontDesk, isTalkedTo } from "./standing"
 import { hasUpgrade, type Equipped } from "./upgrades"
@@ -22,18 +18,17 @@ import { hasUpgrade, type Equipped } from "./upgrades"
 
 /**
  * As how many steps another step of waiting counts for guests: one, but some count for
- * nothing with a sofa or while the fire burns well, unless its chimney is blocked, and
+ * nothing with a sofa or while the fire burns well, and
  * some for two while two players are there.
  */
 export const stepsFelt = (
-  state: Equipped &
-    Pick<GameState, "step" | "players" | "playFrom" | "fire" | "smoke">,
+  state: Equipped & Pick<GameState, "step" | "players" | "playFrom" | "fire">,
   config: Config,
 ): number => {
   const { fire, innShop, forTwo } = config
   const longer =
     (hasUpgrade(state, "lobbySofa") ? innShop.lobbySofa.percentLonger : 0) +
-    (isFireLow(state, config) || isFlueBlocked(state) ? 0 : fire.percentLonger)
+    (isFireLow(state, config) ? 0 : fire.percentLonger)
   const faster = isForTwo(state, config) ? forTwo.waitsFaster : 0
   const countedBy = (step: number) =>
     Math.floor((step * (100 + faster)) / (100 + longer))
@@ -65,19 +60,15 @@ export const stepWait = (
 }
 
 /** A guest who has had enough, and leaves without a room, or a plumber, who helps himself. */
-const giveUp = (
-  guest: Guest,
-  step: number,
-  line: LineId = "givesUp",
-): Guest => {
+const giveUp = (guest: Guest, step: number): Guest => {
   const since = step + 1
   if (guest.plumber) {
     const says = { line: "plumberHelpsHimself", since } as const
-    return { ...withoutBooking(guest), plan: "plumb", says }
+    return { ...withoutAnswer(guest), plan: "plumb", says }
   }
   return {
-    ...{ ...withoutBooking(guest), plan: "leave" },
-    ...{ room: null, wrong: null, says: { line, since } },
+    ...{ ...withoutAnswer(guest), plan: "leave" },
+    ...{ room: null, wrong: null, says: { line: "givesUp", since } },
   }
 }
 
@@ -86,25 +77,19 @@ const giveUp = (
  * to them. Once they have had enough, they leave: soon if they want a room and
  * have no answer, and much later if they were promised one, were told that
  * somebody will be right with them, or complain. The first guest has
- * nowhere else to go, and stays however long it takes. Those who have booked the same room
- * sit in at last, and until the evening: see sitIn.ts.
+ * nowhere else to go, and stays however long it takes.
  */
 export const losePatience = (
   guest: Guest,
   around: Around,
   config: Config,
 ): Guest => {
-  const { players, step, guests } = around
+  const { players, step } = around
   const { id, plan, answer } = guest
   if (plan !== "wait" && plan !== "complain") return guest
   if (guest.bitten) return guest
-  // Also with somebody who only stands there and never answers them
-  if (isOverIt(guest, around, config)) return giveUp(guest, step, "endsSitIn")
   const felt = stepsFelt(around, config)
   if (isTalkedTo(players, id) || felt === 0) return guest
-  if (guest.claims?.sitsIn) return guest
-  if (isClaimant(guest) && answer !== "given")
-    return stepUndecided(guest, config)
   if (plan === "complain" || answer === "given" || answer === "told") {
     // As for `waited`, not before somebody has talked to them.
     if (guest.waited === null || id === FIRST_GUEST) return guest
@@ -114,8 +99,7 @@ export const losePatience = (
       : giveUp(guest, step)
   }
   const patience = patienceOf(guest, config)
-  const wears = isSitIn(guests) ? config.troubles.doubleBooked.wears : 1
-  const unanswered = Math.min(guest.unanswered + wears * felt, patience)
+  const unanswered = Math.min(guest.unanswered + felt, patience)
   const waiting =
     unanswered === guest.unanswered ? guest : { ...guest, unanswered }
   return unanswered < patience || isFirstWaiting(guest)
@@ -123,8 +107,7 @@ export const losePatience = (
     : giveUp(waiting, step)
 }
 
-/** The keys, with those on the rack again whose guests have just given up, or are back
- * from the room of somebody else. */
+/** The keys, with those on the rack again whose guests have just given up. */
 export const withKeysLeft = (
   keys: GameState["keys"],
   before: readonly Guest[],

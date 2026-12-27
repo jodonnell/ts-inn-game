@@ -107,7 +107,7 @@ export const isInCast = ({ stories }: Has, id: string): boolean =>
   stories?.cast?.some(({ who }) => who === id) ?? false
 
 /** The state with one of them gone. */
-export const withoutMember = (state: GameState, who: CastId): GameState => {
+const withoutMember = (state: GameState, who: CastId): GameState => {
   const { cast = [], ...stories } = state.stories ?? { beats: [] }
   const left = cast.filter((each) => each.who !== who)
   return {

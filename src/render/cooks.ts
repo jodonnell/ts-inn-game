@@ -17,7 +17,7 @@ const { smoothstep, lerp } = MathUtils
 const JIGGLE = { seconds: 0.9, by: 0.13, often: 4 }
 /** How long the puff of steam goes on for, in seconds, and how much steam there is after it. */
 const PUFF = { seconds: 2.6, after: 0.13 }
-export const STEAM = new Color(0xfbfcfa)
+const STEAM = new Color(0xfbfcfa)
 const SMOKE = { thin: new Color(0x5d554d), dark: new Color(0x1c1a1a) }
 
 /**

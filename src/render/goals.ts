@@ -1,5 +1,4 @@
 import { goodShape } from "./goods"
-import { oldKeyShape } from "./oldKeys"
 import {
   Color,
   DataTexture,
@@ -35,7 +34,6 @@ import { makeBed } from "./beds"
 import { createCamera } from "@/src/shared/render/camera"
 import { cupInHand } from "./coffee"
 import type { Frame } from "./frame"
-import { lyingNumber } from "./doorSigns"
 import { fuseBox } from "./powerCut"
 import { FURNITURE } from "./furniture"
 import { trayShape, VESSEL_SHAPES } from "./kitchen"
@@ -272,15 +270,9 @@ const lyingShapes = (
     ...{ pan: panOf("pan"), panOfEggs: panOf("pan") },
     ...{ skillet: panOf("skillet"), burntSkillet: panOf("skillet") },
     ...{ pot: panOf("pot"), burntPot: panOf("pot") },
-    number: () => lyingNumber({ color: 0, label: "" }),
     ...ofPriscilla,
-    box: () => keepsakeShape("box"),
     ...{ usedLinen, wetLinen, cleanLinen },
     ...{ usedTowels, wetTowels, towel: foldedTowel },
-    moonKey: () => oldKeyShape("moonKey"),
-    starKey: () => oldKeyShape("starKey"),
-    heartKey: () => oldKeyShape("heartKey"),
-    cloverKey: () => oldKeyShape("cloverKey"),
   }
 }
 

@@ -1,16 +1,10 @@
 import { turnsUpFor } from "@/src/sim/stories/lylesDays"
-import { BOX, isOnDesk } from "@/src/sim/boxOnDesk"
-import { childAt } from "@/src/sim/mothersBox"
-import { waiterAt } from "@/src/sim/otherLobby"
-import { ownerAt, ownerDoes } from "@/src/sim/shoe"
-import { isFlueBlocked } from "@/src/sim/smoke"
 import { frontDoorOf } from "@/src/sim/visitor"
 import { openedAt } from "@/src/sim/wind"
 import { MINUTES_PER_DAY, stepsIn, timeOf } from "@/src/sim/clock"
 import type { Config } from "@/src/sim/config"
 import type { GameState } from "@/src/sim/state"
 import { foundBy, nextRoomOf } from "@/src/sim/inspector"
-import { missingIn } from "@/src/sim/vanished"
 import {
   isPaid,
   ringOf,
@@ -92,8 +86,8 @@ export const checkedOutFor = (
     }))
 
 /**
- * How long the news stays that the storm has got into a room, that one is repaired, or
- * that the clocks went back, as it is a lot to take in.
+ * How long the news stays that the storm has got into a room or that one is repaired, as
+ * it is a lot to take in.
  */
 const ROOM_SECONDS = 12
 
@@ -155,29 +149,6 @@ export const inspectedFor = (
   return { found: last.found, fine: last.fine }
 }
 
-/** How long the news stays that something has fallen down in the hallway. */
-const CLATTER_SECONDS = 8
-
-/** Whether the numbers have just fallen off the doors where they aren't seen: see numbers.ts. */
-export const isClatteringFor = (
-  world: World,
-  state: GameState,
-  isSeen: IsSeen,
-  config: Config,
-): boolean => {
-  const { numbers, troubles } = state
-  const fell = troubles.due.find(({ id }) => id === "room-numbers")?.at
-  if (fell === undefined || Object.keys(numbers).length === 0) return false
-  const steps = stepsIn(timeOf(state, config) - fell, config)
-  return (
-    steps >= 0 &&
-    steps < CLATTER_SECONDS * config.stepsPerSecond &&
-    !Object.values(world.guestRooms).some(({ hallwayEntrance }) =>
-      isSeen(hallwayEntrance),
-    )
-  )
-}
-
 /** For how long the news stays that the fire burns well. */
 const FIRE_FED_SECONDS = 6
 
@@ -187,20 +158,12 @@ const FIRE_FED_SECONDS = 6
  */
 export const isFireFedFor = (state: GameState, config: Config): boolean => {
   const { fed } = state.fire
-  // As a game begins it burns by itself, and so does what makes the smoke.
-  if (fed === config.startMinute || isFlueBlocked(state)) return false
+  // As a game begins it burns by itself.
+  if (fed === config.startMinute) return false
   const now = timeOf(state, config)
   const steps = stepsIn(now - fed, config)
   return now >= fed && steps < FIRE_FED_SECONDS * config.stepsPerSecond
 }
-
-/** Whether to tell that the clocks went back in the night: see clocksBack.ts. */
-export const haveClocksGoneBackFor = (
-  state: GameState,
-  config: Config,
-): boolean =>
-  state.troubles.due.some(({ id }) => id === "clocks") &&
-  isMorningOf(state.troubles.day, state, config)
 
 /** The rooms whose repair is done, for as long after all get up on that day. */
 export const repairedFor = (
@@ -277,11 +240,6 @@ export const luggageDownFor = (world: World, { guests }: GameState): string[] =>
       ? [numberOf(world, room)]
       : [],
   )
-/** The room whose guest has vanished, while their taxi waits, or null. */
-export const taxiWaitsFor = (world: World, state: GameState): string | null => {
-  const room = missingIn(state)?.room
-  return room ? numberOf(world, room) : null
-}
 
 /** Where the skunk is, but for who sees it there. */
 export const skunkInFor = (
@@ -332,38 +290,6 @@ export const weddingNewsFor = (
     ),
   }
 }
-/** Whether whose shoe it is waits out front for it, but for who sees them there. */
-export const isShoeWaitedFor = (
-  world: World,
-  state: GameState,
-  isSeen: IsSeen,
-  config: Config,
-): boolean => {
-  const at = ownerAt(world, state, config)
-  const isWaiting = ownerDoes(world, state, config) === "waits"
-  return at !== null && isWaiting && !isSeen(at)
-}
-
-/** Whether somebody waits in the lobby for the box with their mother, the same way. */
-export const isMotherWaitedFor = (
-  world: World,
-  state: GameState,
-  isSeen: IsSeen,
-  config: Config,
-): boolean => {
-  const child = childAt(world, state, config)
-  return child?.does === "waits" && !isSeen(child.place)
-}
-
-/** Whether somebody eats what is meant for breakfast, and it can't be seen: see cheese.ts. */
-export const isEatenInKitchen = (
-  { guests }: Pick<GameState, "guests">,
-  isSeen: IsSeen,
-): boolean =>
-  guests.some(
-    ({ cheese, place }) =>
-      cheese?.does === "eats" && !cheese.may && !isSeen(place),
-  )
 
 export type BobNews = "knocks" | "lies" | "wrote"
 
@@ -382,28 +308,4 @@ export const bobNews = (
   return isAbout && (bob.does === "knocks" || bob.tried.length > 0)
     ? "knocks"
     : null
-}
-
-/** Whether somebody waits there for who is in another lobby, and hasn't been found yet. */
-export const isLobbyWaitedIn = (
-  world: World,
-  state: GameState,
-  isSeen: IsSeen,
-  config: Config,
-): boolean => {
-  const waiter = waiterAt(world, state, config)
-  const isLost = state.otherLobby?.found === undefined
-  return waiter?.does === "waits" && isLost && !isSeen(waiter.place)
-}
-
-/** Whether she lies on a floor, but for who sees her there. Until somebody rings, it is a box. */
-export const isMotherOnFloor = (
-  world: World,
-  { mother, keepsakes }: GameState,
-  isSeen: IsSeen,
-  config: Config,
-): boolean => {
-  if (mother?.told === undefined || !Object.hasOwn(keepsakes, BOX)) return false
-  const at = keepsakes[BOX]
-  return at.kind === "floor" && !isOnDesk(world, at, config) && !isSeen(at)
 }

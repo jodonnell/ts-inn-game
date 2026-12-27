@@ -2,7 +2,6 @@ import { bedOf } from "./beds"
 import { bedIdOf } from "./betterBeds"
 import { barIn } from "./check/bar"
 import { eventsIn } from "./check/events"
-import { geyserIn } from "./check/geyser"
 import { guestIn, isReason } from "./check/guests"
 import {
   type Is,
@@ -37,15 +36,7 @@ import { perCourse } from "./recipes"
 import { stepsToPress } from "./kitchen"
 import type { LineId } from "./dialogue"
 import { REPEATS } from "./parrot"
-import type {
-  Fire,
-  GameState,
-  Kitchen,
-  Portions,
-  Payment,
-  WrongHook,
-  Tip,
-} from "./state"
+import type { Fire, GameState, Kitchen, Payment, Tip } from "./state"
 import { worldOf } from "./wings"
 import type { World } from "./world"
 
@@ -79,9 +70,6 @@ const bedsOf = (world: World) =>
     }),
   )
 
-/** So many portions of each that breakfast is made of. */
-const isFood = recordOf<Portions>(perCourse(() => maybe(whole(0, 100))))
-
 /** Whether it is something that the parrot repeats. */
 const isRepeated: Is<LineId> = (data): data is LineId =>
   REPEATS.some((line) => line === data)
@@ -98,7 +86,6 @@ const stateIn = (world: World, config: Config): Is<GameState> => {
     players: listOf(playerIn(world, config)),
     guests: listOf(guestIn(world, config)),
     pileUp: maybe(isWhole),
-    geyser: maybe(geyserIn(world, config)),
     fire: recordOf<Fire>({
       fed: isMinute,
       work: whole(0, config.fire.workSteps - 1),
@@ -146,11 +133,6 @@ const stateIn = (world: World, config: Config): Is<GameState> => {
       ),
     ),
     paidUp: whole(-1, MOST_DAYS),
-    wrongHook: orNull(
-      recordOf<WrongHook>({
-        ...{ key: isGuestRoom, hook: isGuestRoom, told: maybe(isId) },
-      }),
-    ),
     wings: maybe(
       areOf(
         new Set(Object.keys(world.wings ?? {})),
@@ -216,8 +198,6 @@ const stateIn = (world: World, config: Config): Is<GameState> => {
           ),
         ),
         pressed: maybe(whole(1, stepsToPress(config) - 1)),
-        gone: maybe(isFood),
-        left: maybe(isFood),
       }),
     ),
     bar: maybe(barIn(world, config)),

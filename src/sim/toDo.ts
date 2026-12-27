@@ -18,7 +18,7 @@ import { suiteOf, roomAt, type World } from "./world"
  */
 
 /** A bed by its id, a rail or a bin by its room, or something on a floor. */
-export type ToDo =
+type ToDo =
   | Readonly<{ kind: "bed" | "rail" | "bin"; id: string }>
   | Readonly<{ kind: "lying"; id: string; thing: Lying }>
 

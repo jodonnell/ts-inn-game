@@ -22,23 +22,15 @@ import {
   type PlaceTap,
   type TidiedInto,
 } from "./litter"
-import { BOX } from "./boxOnDesk"
 import { givenAway, storyThingOf } from "./keepsakes"
-import { CHILD, childAt } from "./mothersBox"
-import { hasWantedShoe, OWNER, ownerAt } from "./shoe"
 import { isOrderOn, waitingIn } from "./serving"
 import type { Course, GameState, Player, Tray, Want } from "./state"
 import { hasCup } from "./cups"
-import { strayOf, type Walker } from "./sleepwalking"
 import { isRunning, type Machine, type Shelf } from "./laundry"
 import { heldOf } from "./loose"
 import { strippedIn } from "./linen"
-import { keysCarriedBy } from "./keys"
-import { hasItsNumber } from "./numbers"
 import { isClosed } from "./openRooms"
-import { oldKeyOf } from "./oldKeys"
 import { isRailBare } from "./towels"
-import { closetOf } from "./washer"
 import { wantingIn } from "./wishes"
 import { COURSES, coursesOf } from "./recipes"
 import { roomAt, type World } from "./world"
@@ -46,9 +38,8 @@ import { roomAt, type World } from "./world"
 /*
  * Where what a player has in hand goes, for them to see. It goes by the same rules
  * as a tap beside each place does: see interaction.ts. With empty hands they are shown
- * to the fuse box while the power is out, or to the generator if that is dry, and with the key of a room to its door while the
- * number is off that, to the spare bed while one is broken, and what
- * to do about who walks in their sleep, or to what a guest wants back.
+ * to the fuse box while the power is out, or to the generator if that is dry, or to what a
+ * guest wants back.
  */
 
 /**
@@ -86,10 +77,6 @@ const goalOf = (tap: PlaceTap, room: string): Goal[] => {
       return [{ kind: "can", id: room }]
     case "dump":
       return [{ kind: "dumpster", id: room }]
-    // Players are to know themselves where that is.
-    case "setOnDesk":
-      return [{ kind: "desk", id: room }]
-    case "hangNumber":
     case "canFull":
     case "bigBinFull":
     case "binFull":
@@ -219,7 +206,7 @@ const goalsFor = (
   if (storyThingOf(id))
     return (room) =>
       storyThingOf(id) === "casserole" ? pieceIn(world, room, "linens") : []
-  if (Object.hasOwn(state.keepsakes, id) && id !== BOX)
+  if (Object.hasOwn(state.keepsakes, id))
     return (room) => toGiver(world, state, room)
   if (Object.hasOwn(state.linen, id)) {
     const { is } = state.linen[id]
@@ -331,50 +318,6 @@ const toDesk = (world: World, state: GameState, here: string): WhereTo => {
   }
 }
 
-/** The way to the door that is locked with a guest behind it, for who has an old key. */
-const toLock = (
-  world: World,
-  state: GameState,
-  { id }: Player,
-  here: string,
-): WhereTo | null => {
-  const { lockedIn, guests } = state
-  if (!lockedIn || oldKeyOf(state, id) === undefined) return null
-  const room = guests.find((guest) => guest.id === lockedIn.guest)?.room
-  if (!room) return null
-  const door = here === room ? lockedIn.door : doorTowards(world, here, [room])
-  return { goals: [], door }
-}
-
-/**
- * The door that a key in hand fits, or the one towards it, while the number is off that:
- * it is how to find out where a number goes. Else nobody is told what a key is for.
- */
-const toDoorOfKey = (
-  world: World,
-  state: GameState,
-  { id }: Player,
-  here: string,
-): WhereTo => {
-  const room = keysCarriedBy(state.keys, id).find(
-    (each) => !hasItsNumber(state, each),
-  )
-  return room === undefined
-    ? NOWHERE
-    : { goals: [], door: doorTowards(world, here, [room]) }
-}
-
-/** Where the washer belongs, for who has it by its cord: see walkingWasher.ts. */
-const toCloset = (world: World, state: GameState, here: string): WhereTo => {
-  const closet = closetOf(world)
-  if (closet === undefined) return NOWHERE
-  const isInView = roomsInView(world, state.doors, here).includes(closet)
-  return {
-    goals: isInView ? pieceIn(world, closet, "washer") : [],
-    door: closet === here ? null : doorTowards(world, here, [closet]),
-  }
-}
-
 /** Who sits in the circle of a séance, for who has the teeth to show them. */
 const toCircle = (world: World, state: GameState, here: string): WhereTo => {
   const lobby = roomAt(world, world.desk)
@@ -392,73 +335,6 @@ const toCircle = (world: World, state: GameState, here: string): WhereTo => {
   }
 }
 
-/**
- * The way to who is about in their sleep, and in the hallway the door of their own room,
- * for who is to lead them there.
- */
-const toWalker = (
-  world: World,
-  { room, place }: Walker,
-  here: string,
-): WhereTo => {
-  const hallway = roomAt(world, world.guestRooms[room].hallwayEntrance)
-  if (here === hallway)
-    return { goals: [], door: doorTowards(world, here, [room]) }
-  const there = roomAt(world, place)
-  // Whoever is in there with them has to lead them out first.
-  const to = here === there ? hallway : there
-  return { goals: [], door: doorTowards(world, here, [to]) }
-}
-
-/**
- * Where the spare bed is, for who is to fetch it, or the broken one, for who has hold of
- * that: null if neither is anything to them.
- */
-const forBrokenBed = (
-  world: World,
-  { brokenBed, doors }: GameState,
-  { id }: Player,
-  here: string,
-): WhereTo | null => {
-  if (!brokenBed || brokenBed.takes) return null
-  const { heldBy, room, spare } = brokenBed
-  if (!heldBy.includes(id))
-    return { goals: [], door: doorTowards(world, here, [roomAt(world, spare)]) }
-  const bed = bedOf(world, room)
-  const isInView = roomsInView(world, doors, here).includes(room)
-  return {
-    goals: bed && isInView ? [{ kind: "bed", id: bed.id }] : [],
-    door: doorTowards(world, here, [room]),
-  }
-}
-
-/** The way out to whose shoe it is, who is there or still to come: see shoe.ts. */
-const toOwner = (
-  world: World,
-  state: GameState,
-  here: string,
-  config: Config,
-): WhereTo => {
-  if (!world.wayOut) return NOWHERE
-  const street = roomAt(world, world.wayOut)
-  const isInView = roomsInView(world, state.doors, here).includes(street)
-  const isThere = ownerAt(world, state, config) !== null
-  return {
-    goals: isInView && isThere ? [{ kind: "guest", id: OWNER }] : [],
-    door: here === street ? null : doorTowards(world, here, [street]),
-  }
-}
-
-/** The way to whose mother is in the box, once they are there for it: see mothersBox.ts. */
-const toChild = (world: World, state: GameState, here: string): WhereTo => {
-  const lobby = roomAt(world, world.desk)
-  const isInView = roomsInView(world, state.doors, here).includes(lobby)
-  return {
-    goals: isInView ? [{ kind: "guest", id: CHILD }] : [],
-    door: here === lobby ? null : doorTowards(world, here, [lobby]),
-  }
-}
-
 /** Where what this player has in hand goes, or what they are to see to without. */
 export const whereItGoes = (
   world: World,
@@ -469,7 +345,6 @@ export const whereItGoes = (
   const all = allCarriedBy(state, player.id)
   if (!canAct(state, player)) return NOWHERE
   const here = roomAt(world, player.place)
-  if (state.walker?.by === player.id) return toCloset(world, state, here)
   const isPushing = hasCart(state, player.id)
   const luggage = isPushing ? onCart(state) : all
   const homes = luggage.flatMap((id) => goesTo(world, state, id) ?? [])
@@ -483,18 +358,8 @@ export const whereItGoes = (
         ? toGenerator(world, here)
         : toFuseBox(world, state, here)
     if (player.eggs) return toDesk(world, state, here)
-    const forBed = forBrokenBed(world, state, player, here)
-    if (forBed) return forBed
-    const stray = strayOf(state)
-    if (stray) return toWalker(world, stray, here)
-    const ofKey = toDoorOfKey(world, state, player, here)
-    return ofKey === NOWHERE ? toKeepsakes(world, state, here) : ofKey
+    return toKeepsakes(world, state, here)
   }
-  const lock = toLock(world, state, player, here)
-  if (lock) return lock
-  // Of a number, players are to find out themselves where it goes.
-  if (all.every((id) => Object.hasOwn(state.numbers, id)))
-    return toDoorOfKey(world, state, player, here)
   const [bucket] = heldOf(state.buckets, player.id) ?? []
   // It is seen where it drips, and only the way there isn't.
   if (bucket !== undefined) {
@@ -505,9 +370,6 @@ export const whereItGoes = (
       door: isHere ? null : doorTowards(world, here, there),
     }
   }
-  if (hasWantedShoe(state, player)) return toOwner(world, state, here, config)
-  if (all.includes(BOX) && childAt(world, state, config)?.does === "waits")
-    return toChild(world, state, here)
   const rooms = roomsToGoTo(world, state)
   const each = all.map((id) => goalsFor(world, state, player, id, config))
   // Several things may go in one machine, or in one bin.

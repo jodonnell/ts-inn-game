@@ -63,8 +63,6 @@ const setOff = (
     return canComeDown(around, guest, now, config)
       ? { ...headOut(guest, "goSit"), seat: seat.id }
       : withoutSeat(guest)
-  // With the hiccups they go down however late it is: see hiccups.ts.
-  if (guest.hiccups) return { ...headOut(guest, "goSit"), seat: seat.id }
   if (isReeking(around, roomAt(world, world.desk))) return withoutSeat(guest)
   if (!isFree(around, guest, now, config)) return withoutSeat(guest)
   const isForCoffee =
@@ -159,12 +157,11 @@ const sitOn = (
       random: drawn.random,
     }
   }
-  // Nor while there are bees in their room. See hiccups.ts for how long they stay with those.
+  // Nor while there are bees in their room.
   const chilly = chillyFor(around, config) ?? -1
   const isTooCold = !guest.shift && chilly >= config.troubles.cold.leaveAfter
   const isBusy = now < busyUntil && !isTooCold
-  if (isBusy || guest.hiccups || hasBeesAtHome(world, around, guest))
-    return { guest, random }
+  if (isBusy || hasBeesAtHome(world, around, guest)) return { guest, random }
   if (guest.plan === "stand") {
     const up = withoutCup(withoutSeat(others))
     return { guest: { ...up, plan: "goUp", doing: "toBed" }, random }
@@ -199,10 +196,8 @@ export const stepSitting = (
   const stepOne = (around: Around, guest: Guest): Drawn => {
     const { random } = around
     const seat = seatWith(world, guest.seat)
-    // Who waits for a room has rules of their own: see earlyGuest.ts.
-    if (guest.room === null || isRising(guest.doing)) return { guest, random }
     // Who has no room to go up to stays: see stormIn.ts.
-    if (guest.shelters) return { guest, random }
+    if (guest.room === null || isRising(guest.doing)) return { guest, random }
     if (guest.plan === "sit" && isBarSeat(world, guest.seat))
       return { guest, random }
     if ((guest.plan === "sit" || guest.plan === "stand") && seat)

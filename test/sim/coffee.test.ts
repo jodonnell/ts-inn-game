@@ -328,7 +328,7 @@ describe("the machine", () => {
       players: [{ id: "ann", place: beside }],
     }
     for (let i = 0; i < steps; i += 1)
-      state = tick(world, state, { ann: i === 0 ? press : hold })
+      state = tick(world, state, { ann: i === 0 ? press : hold }, UP_ALL_NIGHT)
     return state
   }
 
@@ -352,7 +352,6 @@ describe("the machine", () => {
   it("keeps the work of who makes coffee just as the day begins", () => {
     const start = {
       ...at(wanting(false), DAY + CONFIG.newDay - 1),
-      ...UP_ALL_NIGHT,
     }
     const steps = stepsIn(2, CONFIG)
     expect(steps).toBeLessThan(machine.workSteps)

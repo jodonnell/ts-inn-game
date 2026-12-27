@@ -227,8 +227,8 @@ const allJobs = (state: GameState, config: Config) => {
 }
 /** The jobs that only an event or a kitchen brings. */
 export const TROUBLES: readonly Job["type"][] = [
-  ...(["washer", "plug", "cord", "douse", "flue", "looseFuses"] as const),
-  ...(["bell", "ring", "wash", "puddle", "foam", "dishes"] as const),
+  "looseFuses",
+  ...(["wash", "puddle", "dishes"] as const),
 ]
 
 const pieces = (kind: Furniture["kind"]) => piecesIn(inn, kind)
@@ -378,15 +378,6 @@ export class Bot {
       if (input) return input
     }
     if (!talk) this.asked.clear()
-    // It hops up for a moment only: whoever watches for it is ready.
-    const { ring } = state
-    if (ring && ring !== "toLose" && ring.up !== undefined) {
-      const isTooSoon = state.step - ring.up < this.steps(this.habits.reacts)
-      if (this.can(state).tap?.kind === "catchRing") {
-        count("event")
-        return { ...NO_INPUT, interactPressed: !isTooSoon }
-      }
-    }
     if (this.waits > 0) {
       this.waits -= 1
       count(this.target?.does ?? "thinks")
@@ -870,7 +861,7 @@ export class Bot {
     for (const guest of guests.toSorted(
       (one, other) => other.unanswered - one.unanswered,
     )) {
-      if (!isAtFrontDesk(guest) && guest.plan !== "asks") continue
+      if (!isAtFrontDesk(guest)) continue
       const { id, plan, answer } = guest
       if (!me.talk && isInTalk(state.players, id)) continue
       if (this.team.isTaken(this.id, `guest ${id}`)) continue
@@ -1223,16 +1214,12 @@ export class Bot {
     const how = (course: Course) => cookedOn(state, course, config)
     const isReady = (course: Course) =>
       isFilled(course) || how(course) === "good"
-    // They begin in time, unless there is nothing left to make it of.
-    const { left } = kitchen
+    // They begin in time.
     const hasLamp = hasOnMenu(kitchen, "warmer")
     const begins = hasLamp ? BEGINS_WITH_LAMP : BEGINS_BEFORE
     const allOrders = ordersIn(state).filter(
-      ({ by, guest, what }) =>
+      ({ by, guest }) =>
         now >= by - begins &&
-        coursesOf(what).every(
-          (course) => left?.[course] !== 0 || how(course) !== null,
-        ) &&
         this.hasNoticed(state, `${guest} breakfast ${by}`),
     )
     // He cooks and washes up, and they carry.
@@ -2001,7 +1988,7 @@ export class Bot {
           if (Object.hasOwn(state.linen, id) || Object.hasOwn(state.towels, id))
             return false
           if (kind !== "emptyCup" && kind !== "bag" && kind !== "bigBag") {
-            // Not what only an event brings, such as the numbers off the doors
+            // Not what only an event brings
             return (
               Object.hasOwn(state.litter, id) &&
               this.isOpenTo(state, thingOf(inn, id).room)

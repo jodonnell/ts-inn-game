@@ -9,10 +9,7 @@ import { beatOf, hasDone } from "./deeds"
  */
 
 /** How she writes, or, once she is gone, a machine. */
-export const LETTER_KINDS = [
-  ...(["plain", "gentle", "cruel", "long", "printed"] as const),
-] as const
-export type LetterKind = (typeof LETTER_KINDS)[number]
+type LetterKind = "plain" | "gentle" | "cruel" | "long" | "printed"
 
 export type LetterId =
   | `${LetterKind}${1 | 2 | 3}`

@@ -18,7 +18,6 @@ type Around = Pick<
   | "trays"
   | "keepsakes"
   | "linen"
-  | "numbers"
   | "random"
 >
 

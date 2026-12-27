@@ -21,7 +21,7 @@ import type { GameState, Player } from "@/src/sim/state"
 import { hasUpgrade } from "@/src/sim/upgrades"
 import { quietInn as inn } from "../quietInn"
 import { frozenTick } from "./frozen"
-import { at, DAY, fridayNight } from "./saturday"
+import { at, DAY, fridayNight, UP_ALL_NIGHT } from "./saturday"
 
 const { price, percentFaster } = CONFIG.shop.runningShoes
 const { price: machine } = CONFIG.innShop.bigCoffeeMachine
@@ -51,7 +51,7 @@ const step = (
   state: GameState,
   inputs: Readonly<Record<string, PlayerInput>>,
 ) => {
-  const next = frozenTick(inn, state, inputs)
+  const next = frozenTick(inn, state, inputs, UP_ALL_NIGHT)
   expect(stateOf(next, inn)).toBe(next)
   return next
 }
@@ -394,6 +394,7 @@ describe("running shoes", () => {
       inn,
       { ...night, players: [ann], guests: [] },
       { ann: { ...NO_INPUT, moveX: 1, ...input } },
+      UP_ALL_NIGHT,
     ).players
     return Math.hypot(next.place.x - place.x, next.place.y - place.y)
   }

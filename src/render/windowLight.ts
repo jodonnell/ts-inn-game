@@ -132,7 +132,7 @@ const shared = (windows: number, isInRooms: boolean) => /* glsl */ `
 `
 
 /** A room in view, with its windows and where it is, to light only it. */
-export type WindowRoom = Readonly<{
+type WindowRoom = Readonly<{
   room: object
   openings: readonly Opening[]
   /** West, north, east and south, in space. */

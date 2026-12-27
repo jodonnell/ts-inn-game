@@ -53,8 +53,6 @@ export type Recipe = Readonly<{
   vessel: "pan" | "skillet" | "pot" | null
   /** What it costs, on the bill of who gets it. */
   price: number
-  /** How much of it a guest eats who is up at night for it: see cheese.ts. */
-  eatenAtNight: number
 }>
 
 const ALL = {
@@ -67,7 +65,6 @@ const ALL = {
     isHot: true,
     vessel: null,
     price: 15,
-    eatenAtNight: 1,
   },
   eggs: {
     madeOn: "cooker",
@@ -78,7 +75,6 @@ const ALL = {
     isHot: true,
     vessel: "pan",
     price: 20,
-    eatenAtNight: 1,
   },
   juice: {
     madeOn: "juicer",
@@ -89,7 +85,6 @@ const ALL = {
     isHot: false,
     vessel: null,
     price: 10,
-    eatenAtNight: 0,
   },
   bacon: {
     madeOn: "cooker",
@@ -101,7 +96,6 @@ const ALL = {
     isHot: true,
     vessel: "pan",
     price: 25,
-    eatenAtNight: 0,
   },
   pancakes: {
     madeOn: "griddle",
@@ -115,7 +109,6 @@ const ALL = {
     isHot: true,
     vessel: "skillet",
     price: 40,
-    eatenAtNight: 0,
   },
   soup: {
     madeOn: "pot",
@@ -131,7 +124,6 @@ const ALL = {
     isHot: true,
     vessel: "pot",
     price: 18,
-    eatenAtNight: 0,
   },
   sandwich: {
     // And on the two beside it
@@ -142,7 +134,6 @@ const ALL = {
     isHot: false,
     vessel: null,
     price: 22,
-    eatenAtNight: 0,
   },
 } satisfies Readonly<Record<string, Recipe>>
 export type CourseId = keyof typeof ALL

@@ -73,7 +73,7 @@ const isUpForDrink = (
   if (doing !== "reading" && doing !== "working") return false
   // Once in an evening, and again if they got nothing, but not to find nobody there
   if (bar && (bar.had !== undefined || !isTended)) return false
-  if (guest.hungover || guest.shift || guest.hiccups) return false
+  if (guest.hungover || guest.shift) return false
   // Nobody could bring them what they wait for, unless a player has found the time for the bar.
   if (guest.wants && !isTended) return false
   if (state.party?.guest === guest.id || staysInFor(state, guest)) return false
@@ -201,8 +201,7 @@ const sitOn = (
 ): Drawn => {
   const { random, step } = state
   const leaves = () => goUp(guest, visit, random, config)
-  // Smoke has everybody get up: see smokedOut.ts.
-  if (isShut(state, now, config) || guest.busyUntil === 0) return leaves()
+  if (isShut(state, now, config)) return leaves()
   const hasTime = hasTimeForDrink(guest, now, config)
   switch (nextInVisit(world, state, visit, hasTime, now, config)) {
     case "goesOn":

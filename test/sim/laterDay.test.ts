@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest"
-import { isRinging } from "@/src/sim/alarmClocks"
 import { stateOf } from "@/src/sim/check"
 import { todayOf } from "@/src/sim/clock"
 import { chillyFor } from "@/src/sim/cold"
@@ -9,12 +8,8 @@ import { LATER_EVENTS } from "@/src/sim/laterEvents"
 import { isLoose } from "@/src/sim/mice"
 import { innWorld as world } from "@/src/sim/rooms"
 import { STORY_NAMES } from "@/src/sim/stories/tryOut"
-import { strayOf } from "@/src/sim/sleepwalking"
 import type { GameState } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
-import { takingTrain } from "@/src/sim/train"
-import { isTrevorOut } from "@/src/sim/trevor"
-import { isSearchedFor } from "@/src/sim/vanished"
 import { forecastFor } from "@/src/sim/weather"
 import { minutesOf } from "./saturday"
 
@@ -31,16 +26,7 @@ const ABOUT: Readonly<Record<string, (state: GameState) => boolean>> = {
   // It rustles in the evening before the mouse comes.
   "mouse-rubbish": ({ guests }) =>
     guests.some(({ says }) => says?.line === "binRustles"),
-  trevor: isTrevorOut,
-  "coffee-envy": ({ troubles }) => troubles.envy !== undefined,
-  edgar: ({ guests }) => guests.some(({ onCall }) => onCall),
-  hiccups: ({ guests }) => guests.some(({ hiccups }) => hiccups),
-  alarms: ({ clocks }) => clocks?.all.some(isRinging) ?? false,
-  "stuck-bell": ({ bell }) => bell !== null,
   choir: ({ choir }) => choir !== undefined,
-  "wont-leave": ({ guests }) =>
-    guests.some(({ wontLeave }) => wontLeave === "holdsOut"),
-  vanished: isSearchedFor,
   "fake-plumber": ({ guests }) =>
     guests.some(({ plan, plumber }) => plumber && plan === "wait"),
   valuer: ({ valuer }) => valuer?.here?.began !== undefined,
@@ -48,49 +34,21 @@ const ABOUT: Readonly<Record<string, (state: GameState) => boolean>> = {
   reviewer: ({ guests }) => guests.some(({ reviews }) => reviews),
   // They leave in the evening, and sing only on the morning after.
   "two-singers": ({ guests }) => guests.some(({ duet }) => duet),
-  "early-guest": ({ guests }) => guests.some(({ early }) => early),
   cold: (state) => chillyFor(state, CONFIG) !== undefined,
   bat: ({ bat }) => bat !== null,
   dog: ({ dog }) => dog !== undefined,
   skunk: ({ skunk }) => skunk !== undefined,
-  reservation: ({ guests }) => guests.some(({ bids }) => bids),
-  "double-booked": ({ guests }) => guests.some(({ claims }) => claims),
   ostranders: ({ guests }) => guests.some(({ named }) => named === "neil"),
-  // The next who checks out is in a hurry.
-  "wrong-hook": ({ troubles }) => troubles.hurry === true,
-  "locked-in": ({ lockedIn }) => lockedIn !== null,
-  "room-numbers": ({ numbers }) => Object.keys(numbers).length > 0,
-  "not-speaking": ({ feud }) => feud !== null,
   "tour-bus": ({ bus }) => (bus?.riders.length ?? 0) > 0,
   "nap-convention": ({ nap }) => nap !== null,
   "surprise-party": ({ party }) => party !== null,
   wedding: ({ wedding }) => wedding !== null,
-  geyser: ({ geyser }) => geyser !== undefined,
-  ring: ({ ring }) => ring !== null,
-  "hot-water": ({ players }) =>
-    players.some(({ said }) => said?.choice === "hotWaterForTwo"),
-  foam: ({ foam }) => foam !== null,
-  "walking-washer": ({ walker }) => walker !== undefined,
   "roof-leaks": ({ leaks }) => Object.keys(leaks).length > 0,
-  // The report of the evening before warns of it.
-  train: (state) =>
-    takingTrain(state, todayOf(state, CONFIG) + 1, CONFIG).length > 0,
-  clocks: ({ guests }) => guests.some(({ hourOff }) => hourOff),
-  smoke: ({ smoke }) => smoke !== null,
   seance: ({ seance }) => seance !== undefined,
-  "snowball-fight": ({ snowFight }) => snowFight !== undefined,
   "storm-in": ({ stormIn }) => stormIn !== null,
-  sleepwalker: (state) => strayOf(state) !== undefined,
-  toddler: ({ toddler }) => toddler !== undefined,
-  "broken-bed": ({ brokenBed }) => brokenBed !== null,
   thief: ({ guests }) => guests.some(({ thief }) => thief !== undefined),
-  shoe: ({ shoe }) => shoe !== null,
   priscilla: ({ priscilla }) => priscilla !== undefined,
   bob: ({ strayBob }) => strayBob !== undefined,
-  "night-cheese": ({ guests }) =>
-    guests.some(({ cheese }) => cheese?.does === "eats"),
-  "other-lobby": ({ otherLobby }) => otherLobby !== undefined,
-  box: ({ mother }) => mother?.look !== undefined,
 }
 
 describe("a game that begins on a later day", () => {

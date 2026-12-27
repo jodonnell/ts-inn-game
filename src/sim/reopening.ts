@@ -30,7 +30,6 @@ type Rooms = Pick<
   | "trays"
   | "keepsakes"
   | "linen"
-  | "numbers"
   | "mud"
 >
 

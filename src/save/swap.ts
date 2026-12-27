@@ -25,25 +25,9 @@ export const swapPlayers = (state: GameState): GameState => {
       : { ...holder, id: other(holder.id) }
   const swappedPerson = <T extends Person | undefined>(who: T): T =>
     who?.kind === "player" ? { ...who, id: other(who.id) } : who
-  const {
-    goose,
-    grudge,
-    choir,
-    dog,
-    wedding,
-    walker,
-    strayBob,
-    snowFight,
-    seance,
-    toddler,
-    brokenBed,
-  } = state
+  const { goose, grudge, choir, dog, wedding, strayBob, seance } = state
   return {
     ...state,
-    brokenBed: brokenBed && {
-      ...brokenBed,
-      heldBy: brokenBed.heldBy.map(other),
-    },
     goose: isLooseGoose(goose)
       ? {
           ...goose,
@@ -52,21 +36,6 @@ export const swapPlayers = (state: GameState): GameState => {
         }
       : goose,
     grudge: grudge && swappedPerson(grudge),
-    // Whom somebody with the hiccups has seen: see hiccups.ts
-    guests: state.guests.map((guest) =>
-      guest.hiccups
-        ? {
-            ...guest,
-            hiccups: {
-              ...guest.hiccups,
-              seen: guest.hiccups.seen.map((each) => ({
-                ...each,
-                player: other(each.player),
-              })),
-            },
-          }
-        : guest,
-    ),
     ...(choir && {
       choir: {
         ...choir,
@@ -83,30 +52,14 @@ export const swapPlayers = (state: GameState): GameState => {
     ...(wedding?.ringBy !== undefined && {
       wedding: { ...wedding, ringBy: other(wedding.ringBy) },
     }),
-    ...(walker?.by !== undefined && {
-      walker: { ...walker, by: other(walker.by) },
-    }),
     ...(strayBob?.by !== undefined && {
       strayBob: { ...strayBob, by: other(strayBob.by) },
-    }),
-    // Those who come in from the street keep what they have thrown.
-    ...(snowFight && {
-      snowFight: {
-        ...snowFight,
-        balls: snowFight.balls.map((ball) => ({
-          ...ball,
-          by: other(ball.by),
-        })),
-      },
     }),
     ...(seance?.teeth.by !== undefined && {
       seance: {
         ...seance,
         teeth: { ...seance.teeth, by: other(seance.teeth.by) },
       },
-    }),
-    ...(toddler?.by !== undefined && {
-      toddler: { ...toddler, by: other(toddler.by) },
     }),
     keys: Object.fromEntries(
       Object.entries(state.keys).map(([room, holder]) => [
@@ -136,8 +89,6 @@ export const swapPlayers = (state: GameState): GameState => {
         },
       },
     }),
-    oldKeys: swappedAll(state.oldKeys),
-    numbers: swappedAll(state.numbers),
     players: [
       { ...two, id: one.id },
       { ...one, id: two.id },

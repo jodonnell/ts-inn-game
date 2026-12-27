@@ -1,5 +1,4 @@
-import { isPercy } from "./named"
-import { isRising, isSleepwalking, isUpset } from "./beds"
+import { isRising, isUpset } from "./beds"
 import type { Config } from "./config"
 import { fearOf } from "./fears"
 import { nearestInReach } from "./reach"
@@ -21,9 +20,8 @@ import { bodyOf } from "./standing"
  */
 
 /** Whether a mouse is about in the inn now, wherever it is. */
-export const isLoose = (
-  mouse: MouseState | GameState["trevor"],
-): mouse is Mouse => typeof mouse === "object"
+export const isLoose = (mouse: MouseState | undefined): mouse is Mouse =>
+  typeof mouse === "object"
 
 /** Whether a mouse is still to frighten the guest of its room. */
 export const isToCome = (mouse: MouseState | undefined): boolean =>
@@ -38,11 +36,10 @@ export const isUpForMouse = (doing: Doing | undefined): boolean =>
   isRising(doing) ? doing.then === "toDoor" : isInScene(doing)
 
 /**
- * Whether a guest is in trouble: somebody upset them, or there is a mouse in their room, or
- * they walk in their sleep.
+ * Whether a guest is in trouble: somebody upset them, or there is a mouse in their room.
  */
 export const isBothered = (doing: Guest["doing"]): boolean =>
-  isUpset(doing) || isUpForMouse(doing) || isSleepwalking(doing)
+  isUpset(doing) || isUpForMouse(doing)
 
 /** Whether they are on their feet for it, and seen to by panic.ts alone. */
 export const isInScene = (doing: Doing | undefined): boolean =>
@@ -88,16 +85,8 @@ export const plead = (
 ): GameState["guests"] =>
   shared(
     guests,
-    withChanged(guests, id, (guest) =>
-      // There is nothing more to be done for him.
-      guest.trevor === "gone"
-        ? guest
-        : {
-            ...guest,
-            says: {
-              line: isPercy(guest) ? "trevorFollows" : fearOf(guest).pleads,
-              since,
-            },
-          },
-    ),
+    withChanged(guests, id, (guest) => ({
+      ...guest,
+      says: { line: fearOf(guest).pleads, since },
+    })),
   )

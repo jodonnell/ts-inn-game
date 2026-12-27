@@ -773,9 +773,6 @@ describe('"I\'ll be right with you"', () => {
   it.each([
     ["needsRoom", ["weHaveRoom", "noRoomTonight"], false],
     ["needsRoom", ["noRoomTonight"], false],
-    ["sitsIn", ["showProof", "weHaveRoom"], false],
-    ["sitsIn", ["showProof"], true],
-    ["bidsForRoom", ["sellRoom", "keepReserved"], true],
     ["complaint", ["getItReady"], true],
   ] as const)("goes with %s and %j: %s", (line, choices, isThere) => {
     expect(canPutOff({ line, choices })).toBe(isThere)
@@ -926,23 +923,6 @@ describe('"I\'ll be right with you"', () => {
       "rightWithYou",
       "rightWithYou",
     ])
-  })
-})
-
-describe("a line of an old save, which nobody says any more", () => {
-  it("ends with nothing come of it but that they wait for a key", () => {
-    const pat = { ...gus, id: "pat", waited: null }
-    const start = talking("choosesMaster", {
-      guests: [pat, gus],
-      ...lastOf("choosesMaster"),
-    })
-    const next = run(start, {})
-    expect(next).toStrictEqual({
-      ...start,
-      step: start.step + 1,
-      players: [{ id: "ann", place: below }, start.players[1]],
-      guests: [pat, { ...gus, waited: 1, kept: 1 }],
-    })
   })
 })
 

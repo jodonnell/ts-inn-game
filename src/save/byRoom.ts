@@ -10,22 +10,15 @@ import { untouchedDoors } from "@/src/sim/doors"
 import { NO_EXTRAS } from "@/src/sim/extras"
 import { leakSpots, puddlesUnder } from "@/src/sim/leaks"
 import { bagSizeOf, thingOf } from "@/src/sim/litter"
-import { roomOfWater } from "@/src/sim/erupting"
-import { foamSpotsOf } from "@/src/sim/foam"
-import { puddleSpots } from "@/src/sim/geyser"
 import { isLooseGoose } from "@/src/sim/goose"
 import { LATER_EVENTS } from "@/src/sim/laterEvents"
 import { luggageSizeOf, pieceOf } from "@/src/sim/luggage"
 import { isLoose } from "@/src/sim/mice"
-import { numberIdOf } from "@/src/sim/numbers"
-import { OLD_KEYS } from "@/src/sim/oldKeys"
 import { isWithin } from "@/src/sim/reach"
 import { seatWith } from "@/src/sim/seats"
 import type {
-  AlarmClock,
   Choir,
   Call,
-  Fighter,
   FixtureState,
   GameState,
   Guest,
@@ -37,7 +30,6 @@ import type {
   Payment,
   Singer,
   Rider,
-  Snowball,
   Whereabouts,
 } from "@/src/sim/state"
 import { BEAT_IDS, type Stories } from "@/src/sim/stories/memory"
@@ -101,7 +93,7 @@ const looseByRoom = (
   )
 
 /*
- * Of luggage, old keys and the numbers of rooms there can be some twenty at once. So each
+ * Of luggage there can be some twenty pieces at once. So each
  * is a row in a save: the room it lies in and where in it, or who else has it.
  */
 type ThingRow = readonly unknown[]
@@ -113,19 +105,6 @@ const ofRow = (row: unknown): unknown => {
   const [room, x, y] = asList(row, 1, 3)
   return x === undefined && y === undefined ? room : { room, x, y }
 }
-
-/** The row of each of these, in their order, or 0 for one that isn't there. */
-const rowsInOrder = (
-  ids: readonly string[],
-  things: Readonly<Record<string, RoomPlace | Whereabouts>>,
-) =>
-  Object.keys(things).length > 0
-    ? ids.map((id) => (Object.hasOwn(things, id) ? toRow(things[id]) : 0))
-    : undefined
-
-/** The numbers of all guest rooms, by their ids. */
-const numbersOf = ({ guestRooms }: World) =>
-  Object.keys(guestRooms).sort().map(numberIdOf)
 
 /** The luggage of each guest who has any, by their id: each piece is `h1` or `s2`, and its row. */
 const luggageToSave = (
@@ -197,7 +176,7 @@ const orNothing = <T extends object>(things: T): T | undefined =>
 
 /** What is so for most guests most of the time. */
 const USUAL_GUEST = {
-  ...{ asked: false, moved: false, wrong: null, looked: 0 },
+  ...{ moved: false, wrong: null, looked: 0 },
   ...{ wet: false, sinceMud: 0, waited: 0, unanswered: 0 },
 } satisfies Partial<Guest>
 
@@ -427,7 +406,7 @@ const NOT_OTHERS = [...GUEST_ROW, "place", "tired", "restless", "craving"]
  * tells apart, so it is a text of its digits. To change that takes a new version of saves. Any other is said by its name, so a new one needn't be here.
  */
 const CAN_BE_SO = [
-  ...(["asked", "moved", "wet", "wasHere", "cameLater"] as const),
+  ...(["moved", "wet", "wasHere", "cameLater"] as const),
   ...(["worksHere", "abed", "walked", "hungover", "fineBed"] as const),
   ...(["sawMouse", "sawCobwebs", "sawBrokenFloor", "sawLitter"] as const),
   ...(["madeUp", "notMadeUp", "lateWish", "noCoffee", "ignored"] as const),
@@ -441,17 +420,14 @@ const CAN_BE_SO = [
     "sawRaccoon",
     "dogWalked",
   ] as const),
-  ...(["leftOut", "heardChoir", "heardHiccups", "hiccupsCured"] as const),
-  ...(["heardAlarm", "reviews", "missedTaxi", "noTaxi"] as const),
-  ...(["heardDog", "likedLobby", "smelledSkunk", "wasCold"] as const),
-  ...(["heardQuarrel", "keptApart", "quarreled", "satIn"] as const),
-  ...(["letOutSoon", "stuckLong", "lostWay", "strangerIn"] as const),
-  ...(["strangerCameIn", "wrongRoom", "madePeace"] as const),
-  ...(["stillNotSpeaking", "goodParty", "partySpoiled"] as const),
-  ...(["coldShower", "inFoam", "washerBanged"] as const),
-  ...(["wetBed", "wetSlippers", "shelters", "coopedUp"] as const),
-  ...(["sawGhost", "goodSeance", "snowed", "accused"] as const),
-  ...(["foundInBed", "desperate"] as const),
+  ...(["leftOut", "heardChoir"] as const),
+  ...(["reviews", "noTaxi"] as const),
+  ...(["heardDog", "smelledSkunk", "wasCold"] as const),
+  ...(["heardQuarrel", "keptApart", "quarreled"] as const),
+  ...(["goodParty", "partySpoiled"] as const),
+  ...(["wetBed", "shelters", "coopedUp"] as const),
+  ...(["sawGhost", "goodSeance", "accused"] as const),
+  "desperate",
 ] satisfies readonly (keyof Guest)[]
 
 /** The same of a guest, with that as a number, if anything is so. */
@@ -616,16 +592,6 @@ const choirOfRow = (saved: unknown) => {
   }
 }
 
-/** An alarm clock: when it goes off, alone, or in a list if it has, with since when it rings. */
-const clockToSave = ({ at, rings, off }: AlarmClock) =>
-  off ? [at] : rings === undefined ? at : [at, rings]
-
-const clockOfSave = (saved: unknown) => {
-  if (!Array.isArray(saved)) return { at: saved }
-  const [at, rings] = asList(saved, 1, 2)
-  return rings === undefined ? { at, off: true } : { at, rings }
-}
-
 /** What is said of who came by bus in a row, where they are aside: all else is at its end. */
 const riderToRow = (world: World, rider: Rider) => {
   const { id, look, place, does, since, ...others } = rider
@@ -658,15 +624,13 @@ const unusualOf = (patch: Omit<Mud, "id">) => {
 }
 
 /**
- * The places that the wind blows mud to, or that a geyser or a leak leaves water in, given
+ * The places that the wind blows mud to, or that a leak leaves water in, given
  * who a patch is by. There are none for what somebody has left.
  */
 const spotsBy = (world: World, by: string): readonly Place[] => {
   if (by === WIND) return blownTo(world, CONFIG)
   const leak = leakSpots(world, CONFIG).find(({ id }) => id === by)
-  if (leak) return puddlesUnder(leak, CONFIG)
-  const room = roomOfWater(by)
-  return room === undefined ? [] : puddleSpots(world, room, CONFIG)
+  return leak ? puddlesUnder(leak, CONFIG) : []
 }
 
 /** Which of those this is, or -1. */
@@ -677,7 +641,7 @@ const spotAt = (world: World, by: string, { x, y }: Place) =>
  * Each patch, the oldest first: how many steps after the one before it was left, or
  * its id if that says no step. Then where it is, and the room, who left it, and what is
  * unusual about it, but not if the first two are as before and there is nothing of that.
- * What the wind has blown in, or a geyser or a leak left, has that and a number instead, which say
+ * What the wind has blown in, or a leak left, has that and a number instead, which say
  * where it is.
  */
 const mudToRows = (world: World, mud: GameState["mud"]) => {
@@ -897,20 +861,6 @@ const laundryToSave = ({ lent, ...others }: GameState["laundry"]) => {
   }
 }
 
-/**
- * The foam with a number for each spot, from the washer on to the last that has some: 0 for
- * none there, or one more than the steps of work it has had.
- */
-const foamToSave = (world: World, foam: GameState["foam"]) => {
-  if (!foam) return undefined
-  const all = foamSpotsOf(world)
-  const isThere = ({ id }: { id: string }) => Object.hasOwn(foam.spots, id)
-  const spots = all
-    .slice(0, all.findLastIndex(isThere) + 1)
-    .map((spot) => (isThere(spot) ? foam.spots[spot.id] + 1 : 0))
-  return { ...foam, spots }
-}
-
 /** Each leak as its number among all that there can be, and how long it has dripped. */
 const leaksToSave = (world: World, leaks: GameState["leaks"]) => {
   const ids = leakSpots(world, CONFIG).map(({ id }) => id)
@@ -1007,40 +957,6 @@ const withTeethInInn = (world: World, seance: Record<string, unknown>) => {
   }
 }
 
-/** What each neighbor in a snowball fight has, in order, before where they are and go, */
-const FIGHTER_ROW = [
-  ...(["id", "look", "next", "left", "hits"] as const),
-] satisfies (keyof Fighter)[]
-/** and what a snowball has, before from where to where it flies, and at whom. */
-const BALL_ROW = ["by", "since", "lands"] satisfies (keyof Snowball)[]
-
-const spotToRow = (world: World, place: Place) => {
-  const { room, x, y } = byRoom(world, place)
-  return [room, x, y]
-}
-const fighterToRow = (world: World, fighter: Fighter) => {
-  const {
-    id: _,
-    look: __,
-    next: ___,
-    left: ____,
-    hits: _____,
-    ...all
-  } = fighter
-  void [_, __, ___, ____, _____]
-  const { place, way, ...others } = all
-  return [
-    ...FIGHTER_ROW.map((field) => fighter[field]),
-    ...[spotToRow(world, place), way?.map((at) => spotToRow(world, at)) ?? 0],
-    others,
-  ]
-}
-const ballToRow = (world: World, ball: Snowball) => [
-  ...BALL_ROW.map((field) => ball[field]),
-  ...[spotToRow(world, ball.from), spotToRow(world, ball.to)],
-  ...(ball.at === undefined ? [] : [ball.at]),
-]
-
 /**
  * Everybody's place, all mud's and all that lies on a floor, by their room, as
  * a save keeps them.
@@ -1127,9 +1043,6 @@ export const placedByRoom = (world: World, state: GameState) => ({
         : mouse,
     ]),
   ),
-  ...(isLoose(state.trevor) && {
-    trevor: withPlaces(state.trevor, (place) => byRoom(world, place)),
-  }),
   // Nothing is said of it until it has come.
   goose: isLooseGoose(state.goose)
     ? withPlaces(state.goose, (place) => byRoom(world, place))
@@ -1157,11 +1070,6 @@ export const placedByRoom = (world: World, state: GameState) => ({
   }),
   skunk:
     state.skunk && withPlaces(state.skunk, (place) => byRoom(world, place)),
-  // Nor of a ring while none is down a drain.
-  ring: state.ring ?? undefined,
-  // Mostly it stands in its place.
-  walker:
-    state.walker && withPlaces(state.walker, (place) => byRoom(world, place)),
   seance: state.seance && {
     ...state.seance,
     teeth: {
@@ -1169,29 +1077,9 @@ export const placedByRoom = (world: World, state: GameState) => ({
       at: byRoom(world, state.seance.teeth.at),
     },
   },
-  ...(state.snowFight && {
-    snowFight: {
-      ...state.snowFight,
-      fighters: state.snowFight.fighters.map((each) =>
-        fighterToRow(world, each),
-      ),
-      balls: state.snowFight.balls.map((each) => ballToRow(world, each)),
-    },
-  }),
-  ...(state.toddler && {
-    toddler: withPlaces(state.toddler, (place) => byRoom(world, place)),
-  }),
   ...(state.strayBob && {
     strayBob: { ...state.strayBob, place: byRoom(world, state.strayBob.place) },
   }),
-  // Nothing is said of a shoe that nobody misses, or a broken bed while there is none.
-  shoe: state.shoe ?? undefined,
-  brokenBed: state.brokenBed
-    ? {
-        ...state.brokenBed,
-        spare: byRoom(world, state.brokenBed.spare),
-      }
-    : undefined,
   ...(state.stories && { stories: storiesToRows(world, state.stories) }),
   // Mud is in the room its middle is in.
   mud: mudToRows(world, state.mud),
@@ -1212,31 +1100,18 @@ export const placedByRoom = (world: World, state: GameState) => ({
     byRoom(world, lying, middleOf({ ...lying, ...sizeOf(world, id) })),
   ),
   fire: butUsual(state.fire, NOT_BEGUN),
-  clocks: state.clocks
-    ? { ...state.clocks, all: state.clocks.all.map(clockToSave) }
-    : undefined,
-  bell: state.bell ?? undefined,
-  foam: foamToSave(world, state.foam),
-  smoke: state.smoke ?? undefined,
   stormIn: state.stormIn ?? undefined,
   troubles: troublesByNumber(state.troubles),
   webs: websToSave(world, state.webs),
   phone: phoneToSave(state.phone),
-  wrongHook: state.wrongHook ?? undefined,
-  lockedIn: state.lockedIn ?? undefined,
-  oldKeys: rowsInOrder(
-    OLD_KEYS,
-    looseByRoom(world, state.oldKeys, () => CONFIG.lockedIn.keySize),
-  ),
   boards: listOf(boardsOf(world), state.boards, (board) =>
     board === "mended" ? 1 : board,
   ),
   junk: listOf(junkIn(world), state.junk, (piece) =>
     piece === "gone" ? 1 : piece,
   ),
-  // Mostly nobody has fallen out, or naps.
+  // Mostly nobody naps.
   nap: state.nap ?? undefined,
-  ...{ feud: state.feud ?? undefined, feudWaits: state.feudWaits ?? undefined },
   closedRooms: state.closedRooms.length > 0 ? state.closedRooms : undefined,
   stormHit: orNothing(state.stormHit),
   reopensOn: orNothing(state.reopensOn),
@@ -1297,11 +1172,6 @@ export const placedByRoom = (world: World, state: GameState) => ({
     ),
   ),
   cart: cartToSave(world, state),
-  numbers: rowsInOrder(
-    numbersOf(world),
-    looseByRoom(world, state.numbers, () => CONFIG.numbers.size),
-  ),
-  wrongNumbers: orNothing(state.wrongNumbers),
   leaks: leaksToSave(world, state.leaks),
   buckets: bucketsToSave(world, state.buckets),
   laundry: orNothing(laundryToSave(state.laundry)),
@@ -1409,54 +1279,6 @@ const batInInn = (world: World, bat: unknown) => {
   return { ...bat, flies: placed }
 }
 
-/** The place that three values of a row say, in this inn. */
-const spotInInn = (world: World, saved: unknown) => {
-  const [room, x, y] = asList(saved, 3)
-  return inInn(world, { room, x, y } as RoomPlace)
-}
-const fighterOfRow = (world: World, saved: unknown) => {
-  const row = asList(saved, FIGHTER_ROW.length + 3)
-  const [at, way, others] = row.slice(FIGHTER_ROW.length)
-  return {
-    ...othersIn(others, [...FIGHTER_ROW, "place", "way"]),
-    ...named(FIGHTER_ROW, row),
-    place: spotInInn(world, at),
-    ...(way !== 0 && {
-      way: asList(way).map((corner) => spotInInn(world, corner)),
-    }),
-  }
-}
-const ballOfRow = (world: World, saved: unknown) => {
-  const row = asList(saved, BALL_ROW.length + 2, BALL_ROW.length + 3)
-  const [from, to, at] = row.slice(BALL_ROW.length)
-  return {
-    ...named(BALL_ROW, row),
-    ...{ from: spotInInn(world, from), to: spotInInn(world, to) },
-    ...(at !== undefined && { at }),
-  }
-}
-
-/** A snowball fight of a save, where it is in this inn. */
-const snowFightInInn = (world: World, saved: unknown) => {
-  const { fighters, balls, ...fight } = asRecord(saved)
-  return {
-    ...fight,
-    fighters: asList(fighters).map((each) => fighterOfRow(world, each)),
-    balls: asList(balls).map((each) => ballOfRow(world, each)),
-  }
-}
-
-/** The broken bed of a save, with the spare one where it is in this inn, or null if none is. */
-const brokenBedInInn = (
-  saved: unknown,
-  /** Where it is, clear of what stands there by now, as it is dragged like somebody walks */
-  spotOf: (spare: RoomPlace) => Place,
-) => {
-  if (typeof saved !== "object" || saved === null) return null
-  const { spare } = saved as Readonly<{ spare: RoomPlace }>
-  return { ...saved, spare: spotOf(spare) }
-}
-
 /** How far apart the spots are that somebody stuck may be put on. */
 const STEP = CONFIG.unitsPerTile / 8
 
@@ -1488,23 +1310,6 @@ const standingSpotsIn = (
 
 const squaredDistance = (one: Place, other: Place) =>
   (one.x - other.x) ** 2 + (one.y - other.y) ** 2
-
-/** The foam of a save. Any on a spot that this inn doesn't have is forgotten. */
-const foamInInn = (world: World, saved: unknown) => {
-  if (saved === undefined) return null
-  const { spots, ...foam } = asRecord(saved)
-  const all = foamSpotsOf(world)
-  return {
-    ...foam,
-    spots: Object.fromEntries(
-      asList(spots).flatMap((said, i) =>
-        said === 0 || i >= all.length
-          ? []
-          : [[all[i].id, typeof said === "number" ? said - 1 : said]],
-      ),
-    ),
-  }
-}
 
 type Size = Readonly<{ width: number; height: number }>
 
@@ -1706,10 +1511,6 @@ export const placedInInn =
       players: (state.players as readonly Placed[]).map(withPlace),
       guests,
       mice: miceInInn(world, state.mice),
-      ...(typeof state.trevor === "object" &&
-        state.trevor !== null && {
-          trevor: withPlaces(state.trevor as Placed, (at) => inInn(world, at)),
-        }),
       goose:
         typeof state.goose === "object" && state.goose !== null
           ? withPlaces(state.goose as Placed, (at) => inInn(world, at))
@@ -1740,18 +1541,8 @@ export const placedInInn =
       ...(state.skunk !== undefined && {
         skunk: withPlaces(state.skunk as Placed, (at) => inInn(world, at)),
       }),
-      ring: state.ring ?? null,
-      ...(state.walker !== undefined && {
-        walker: withPlaces(state.walker as Placed, (at) => inInn(world, at)),
-      }),
       ...(state.seance !== undefined && {
         seance: withTeethInInn(world, asRecord(state.seance)),
-      }),
-      ...(state.snowFight !== undefined && {
-        snowFight: snowFightInInn(world, state.snowFight),
-      }),
-      ...(state.toddler !== undefined && {
-        toddler: withPlaces(state.toddler as Placed, (at) => inInn(world, at)),
       }),
       ...(state.strayBob !== undefined && {
         strayBob: withPlace(state.strayBob as Placed),
@@ -1759,10 +1550,6 @@ export const placedInInn =
       ...(state.stories !== undefined && {
         stories: storiesOfRows(world, state.stories, withPlace),
       }),
-      brokenBed: brokenBedInInn(state.brokenBed, (spare) =>
-        standingSpot(spare.room, inInn(world, spare)),
-      ),
-      shoe: state.shoe ?? null,
       mud: mud.flatMap((each) => {
         const placed = inInn(world, each)
         return isOnNothing(world, each.room, placed) ? [] : [placed]
@@ -1777,16 +1564,8 @@ export const placedInInn =
         said === 1 ? "mended" : said,
       ),
       junk,
-      bell: state.bell ?? null,
-      lockedIn: state.lockedIn ?? null,
-      oldKeys: thingsInInn(
-        ofList(OLD_KEYS, state.oldKeys, ofRow),
-        () => CONFIG.lockedIn.keySize,
-      ),
       phone: phoneOfSave(state.phone),
-      ...{ feud: state.feud ?? null, feudWaits: state.feudWaits ?? null },
       nap: state.nap ?? null,
-      foam: foamInInn(world, state.foam),
       closedRooms: state.closedRooms ?? [],
       stormHit: state.stormHit ?? {},
       reopensOn: state.reopensOn ?? {},
@@ -1796,16 +1575,7 @@ export const placedInInn =
         bar: barInInn(world, state.bar, withPlace),
       }),
       extras: state.extras ?? NO_EXTRAS,
-      clocks:
-        state.clocks === undefined
-          ? null
-          : {
-              ...asRecord(state.clocks),
-              all: asList(asRecord(state.clocks).all).map(clockOfSave),
-            },
-      wrongHook: state.wrongHook ?? null,
       fire: { ...NOT_BEGUN, ...(state.fire as Partial<GameState["fire"]>) },
-      smoke: state.smoke ?? null,
       stormIn: state.stormIn ?? null,
       troubles: troublesOfNumbers(state.troubles),
       cans: {
@@ -1841,11 +1611,6 @@ export const placedInInn =
           ? cartAtHome(world, CONFIG)
           : thingsInInn({ cart: state.cart }, () => CONFIG.luggage.cart.size)
               .cart,
-      numbers: thingsInInn(
-        ofList(numbersOf(world), state.numbers, ofRow),
-        () => CONFIG.numbers.size,
-      ),
-      wrongNumbers: state.wrongNumbers ?? {},
       leaks: leaksInInn(world, state.leaks),
       buckets: thingsInInn(
         bucketsOfRows(state.buckets),

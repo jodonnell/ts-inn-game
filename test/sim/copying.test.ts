@@ -1,8 +1,6 @@
 import { expect, it, vi } from "vitest"
 import { stepLuggage } from "@/src/sim/awaiting"
 import { letBatIn, stepBat } from "@/src/sim/bat"
-import { stepRoused } from "@/src/sim/bedtime"
-import { stepBedWaits } from "@/src/sim/brokenBed"
 import { stepCheckOuts } from "@/src/sim/checkingOut"
 import { CONFIG } from "@/src/sim/config"
 import { stepDog } from "@/src/sim/dog"
@@ -21,7 +19,6 @@ import { callOut, keepPromises } from "@/src/sim/talking"
 import { stepThiefWaits } from "@/src/sim/thief"
 import { tick } from "@/src/sim/tick"
 import { stepTwoSingers } from "@/src/sim/twoSingers"
-import { stepWalker } from "@/src/sim/walkingWasher"
 
 /*
  * There are over a hundred rules, and nearly none has anything to do in most steps. One that
@@ -73,17 +70,14 @@ it.each<[string, (state: GameState) => unknown]>([
   ["litterIn", (state) => litterIn(world, state, "lobby")],
   ["stepBat", (state) => stepBat(world, state.players, state, CONFIG)],
   ["stepCheckOuts", (state) => stepCheckOuts(world, state, CONFIG)],
-  ["stepBedWaits", (state) => stepBedWaits(world, state, CONFIG)],
   ["stepDog", (state) => stepDog(world, state, state, CONFIG)],
   ["stepKaraoke", (state) => stepKaraoke(world, state, CONFIG)],
   ["stepLuggage", (state) => stepLuggage(world, state, CONFIG)],
   ["stepPriscilla", (state) => stepPriscilla(world, state, CONFIG)],
-  ["stepRoused", (state) => stepRoused(state, CONFIG)],
   ["stepSeance", (state) => stepSeance(world, state, [], CONFIG)],
   ["stepSitting", (state) => stepSitting(world, state, CONFIG)],
   ["stepThiefWaits", (state) => stepThiefWaits(state, CONFIG)],
   ["stepTwoSingers", (state) => stepTwoSingers(state, CONFIG)],
-  ["stepWalker", (state) => stepWalker(world, state, [], CONFIG)],
   ["withGoodsPutAway", (state) => withGoodsPutAway(state, CONFIG)],
 ])("doesn't copy all of a state in which nothing is up: %s", (_, rule) => {
   let copies = 0

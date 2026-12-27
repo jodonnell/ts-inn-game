@@ -256,18 +256,12 @@ export const createWords = (locale: Locale) => {
     stars: (stars: number) => i18n.t("stars", { stars }),
     reviewer: () => i18n.t("review"),
     review: (stars: number) => i18n.t(`reviews.${stars as 1 | 2 | 3 | 4 | 5}`),
-    taxiWaits: (room: string) => i18n.t("taxiWaits", { room }),
     checkingOut: (room: string) => i18n.t("checkingOut", { room }),
     luggageDown: (room: string) => i18n.t("luggageDown", { room }),
     skunkIn: (where: "street" | "inn") => i18n.t(`skunkIn.${where}`),
-    shoeWaitedFor: () => i18n.t("shoeWaitedFor"),
-    motherWaitedFor: () => i18n.t("motherWaitedFor"),
-    motherOnFloor: () => i18n.t("motherOnFloor"),
     bobKnocks: () => i18n.t("bobKnocks"),
     bobLies: () => i18n.t("bobLies"),
     bobWrote: () => i18n.t("bobWrote"),
-    eatsInKitchen: () => i18n.t("eatsInKitchen"),
-    waitsInLobby: () => i18n.t("waitsInLobby"),
     tips: (amount: number) => i18n.t("tips", { amount: money(amount) }),
     newAtDesk: () => i18n.t("newAtDesk"),
     fedUpAtDesk: () => i18n.t("fedUpAtDesk"),
@@ -290,8 +284,6 @@ export const createWords = (locale: Locale) => {
         ...{ found: foundIn(found), fine: money(fine) },
       }),
     stormGotInto: (room: string) => i18n.t("stormGotInto", { room }),
-    /** To who can't see that it was the numbers of the guest rooms. */
-    clatter: () => i18n.t("clatter"),
     repaired: (room: string) => i18n.t("repaired", { room }),
     wingNew: () => i18n.t("wingNew"),
     floorNew: () => i18n.t("floorNew"),
@@ -318,7 +310,6 @@ export const createWords = (locale: Locale) => {
           return i18n.t("weddingOff", { amount: money(news.amount) })
       }
     },
-    clocksBack: () => i18n.t("clocksBack"),
     fireFed: () => i18n.t("fireFed"),
     /** By how much somebody paid more than the price, or less, below zero. */
     paidChange: (change: number) =>
@@ -341,7 +332,6 @@ export const createWords = (locale: Locale) => {
       }),
     leavingBrings: (all: number) =>
       i18n.t("leavingBrings", { all: money(all) }),
-    forTrain: (guests: number) => i18n.t("forTrain", { guests }),
     tap: (hint: TapHint) => {
       if ("into" in hint) return i18n.t(`tidyAllAway.${hint.into}`)
       if (hint.kind === "turn")
@@ -405,7 +395,6 @@ export const createWords = (locale: Locale) => {
       })
       return text.charAt(0).toUpperCase() + text.slice(1)
     },
-    bedDisturbed: () => i18n.t("bedDisturbed"),
     getUp: () => i18n.t("getUp"),
     needsWebGL: () => i18n.t("needsWebGL"),
     /** The window of the player in the other seat isn't there. */

@@ -105,7 +105,6 @@ describe.each<[string, Partial<Guest>]>([
         laptop: () => ({ open: part(), shut: part() }),
         notebook: part,
         cup: part,
-        towel: part,
         cigarette: () => createCigarette(part(), [part()]),
       },
       CONFIG,

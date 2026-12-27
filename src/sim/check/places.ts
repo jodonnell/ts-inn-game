@@ -46,8 +46,10 @@ export const isShift = recordOf<Shift>({
 })
 
 /** A line, and since when it is said. */
-export const SAID = { line: keyOf<LineId>(DIALOGUE), since: isStep }
-export const isSaid = recordOf<Said>(SAID)
+export const isSaid = recordOf<Said>({
+  line: keyOf<LineId>(DIALOGUE),
+  since: isStep,
+})
 
 /** Who has a key, or is after somebody. */
 export const isPerson = recordOf<Person>({

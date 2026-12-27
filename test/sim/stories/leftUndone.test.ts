@@ -23,8 +23,8 @@ const served = (state: GameState): GameState => {
   const [{ id, talk, away, inBed }] = state.players
   if (talk || away || inBed !== undefined) return state
   const waiting = state.guests.find(
-    ({ plan, answer, early, plumber }) =>
-      plan === "wait" && answer !== "told" && !early && !plumber,
+    ({ plan, answer, plumber }) =>
+      plan === "wait" && answer !== "told" && !plumber,
   )
   if (!waiting) return state
   const [room] = roomsFreeOn(world, state, todayOf(state, CONFIG), CONFIG)
@@ -34,12 +34,11 @@ const served = (state: GameState): GameState => {
   return startTalk(beside, id, waiting.id, state.step, CONFIG)
 }
 
-const isAtEase = ({ plan, doing, room, wants, asks }: Guest) =>
+const isAtEase = ({ plan, doing, room, wants }: Guest) =>
   plan === "stay" &&
   (doing === undefined || doing === "reading") &&
   room !== null &&
-  !wants &&
-  !asks
+  !wants
 
 /** The same with a wish of everybody who is in their room and has none, as if they had called. */
 const wanting = (state: GameState): GameState => {

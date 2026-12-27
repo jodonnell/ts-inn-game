@@ -1,0 +1,6 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "entry": ["main.ts", "electron/*.js", "scripts/**/*.{mjs,ts}"],
+  "project": ["src/**/*.{ts,tsx}", "test/**/*.{ts,tsx}", "e2e/**/*.ts", "*.ts"],
+  "ignoreDependencies": ["@typescript/native"]
+}

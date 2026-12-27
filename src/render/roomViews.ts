@@ -16,7 +16,6 @@ import { createDoorSignViews, type DoorCards } from "./doorSignViews"
 import { createFixtureViews } from "./fixtureViews"
 import { createFloodView } from "./flood"
 import type { Frame } from "./frame"
-import { createGeyserView } from "./geyser"
 import { createGlintView, type createGlintLook } from "./glint"
 import type { GoalMarks } from "./goals"
 import { hangFuseBox } from "./innLight"
@@ -30,17 +29,14 @@ import {
 import { createBarView } from "./barView"
 import { createKitchenView } from "./kitchen"
 import type { InnLights } from "./lights"
-import { createLockViews } from "./lockView"
 import type { createLooseThings } from "./looseThings"
 import { createRoomMouse } from "./mice"
 import { hangNeonSign } from "./neonSign"
 import type { createProps } from "./props"
 import { createSeeThrough } from "./seeThrough"
 import type { createShine } from "./shine"
-import { createShowerViews } from "./showers"
 import { workedOut, type Stage } from "./stage"
 import { createStoryBoardView, createStoryCardView } from "./storyBoard"
-import { createStuckBellView } from "./stuckBell"
 import { createStuckDoorView } from "./stuckDoor"
 import { createUpgradeViews } from "./upgrades"
 import { createMachineViews } from "./washing"
@@ -112,11 +108,9 @@ export function* roomViewsOf(
     ...([crowd.isWorking, conditionIn] as const),
   )
   yield
-  const showShowers = createShowerViews(stage, map)
   const showBell = createBellView(stage, map, whole.isBellRung)
   const showCoins = createCoinsView(stage, map)
   const showPhone = createPhoneView(stage, map, crowd.handsetOf)
-  const showStuckBell = createStuckBellView(stage, map)
   yield
   const machines = createMachineViews(stage, map)
   const kitchen = createKitchenView(stage, map)
@@ -133,7 +127,7 @@ export function* roomViewsOf(
   yield
   const racks = yield* createKeyRacks(stage, map, hooks, doorCards.reserved)
   const showCards = yield* createDoorSignViews(
-    ...([stage, map, hooksNow, doorCards, spares] as const),
+    ...([stage, map, hooks, doorCards] as const),
   )
   yield
   const showDoorBoards = createDoorBoardViews(stage, map)
@@ -143,7 +137,6 @@ export function* roomViewsOf(
   const showCertificate = createCertificateView(stage, map)
   const showStoryBoard = createStoryBoardView(stage, map, config)
   const showStoryCard = createStoryCardView(stage, map)
-  const showLocks = createLockViews(stage, map)
   const stuckDoor = createStuckDoorView(stage, map)
   yield
   // Now that their signs and boards are on them
@@ -166,7 +159,6 @@ export function* roomViewsOf(
   }
   yield
   const showGlints = createGlintView(stage, map, whole.glints)
-  const showGeyser = createGeyserView(stage, map)
   const mouse = isGuestRoom
     ? createRoomMouse(stage, map, whole.personMaterial())
     : undefined
@@ -191,19 +183,16 @@ export function* roomViewsOf(
       showCoins?.(frame, isCalm)
       showBedding(frame, isCalm)
       flood?.show(frame, shown, crowd.feet(), isCalm)
-      showGeyser?.(frame, shown, isCalm)
       showBeds(drawn)
       showGlints?.(frame, shown, isCalm)
       showFixtures(drawn)
-      showShowers(current, seconds, isCalm)
       mouse?.show(frame, shown, seconds, isCalm)
-      machines?.show(frame, shown, isCalm)
+      machines?.show(frame, isCalm)
       kitchen?.show(frame, shown, isCalm)
       bar?.show(frame, shown, isCalm)
       junk?.show(frame, shown, isCalm)
       stuckDoor.show(current)
       showPhone?.(frame, isCalm)
-      showStuckBell?.(frame, isCalm)
       showKey?.(frame, own)
       racks.showSigns(current)
       showCards(current, playerId)
@@ -214,7 +203,6 @@ export function* roomViewsOf(
       showCertificate?.(current)
       showStoryBoard?.(current)
       showStoryCard?.(current)
-      showLocks?.(current)
     },
     /** Frees its materials. Its shapes are freed by who has the scene. */
     dispose() {

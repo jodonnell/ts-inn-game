@@ -6,7 +6,6 @@ import { NO_INPUT } from "@/src/shared/sim/input"
 import { withoutLitterOf } from "./litter"
 import { isUpForMouse } from "./mice"
 import { floorOf, goAlong, reachedFrom, wayTo, type Floor } from "./scurrying"
-import { isAboutShower } from "./stays"
 import { seatWith } from "./seats"
 import { shared, withChanged } from "./shared"
 import type { GameState, Guest, Player } from "./state"
@@ -196,14 +195,11 @@ const goUp = (world: World, guest: Guest): Guest => {
     guest.plan === "protest" ||
     guest.plan === "getCoffee" ||
     guest.plan === "atMachine" ||
-    guest.plan === "toPhone" ||
-    guest.plan === "onPhone" ||
-    guest.plan === "potter" ||
-    isAboutShower(guest)
+    guest.plan === "potter"
   // Who is in a doorway gets through it first.
   if (!isDown || guest.through) return guest
-  const { seat, busyUntil: _, cup: __, onCall: ___, ...up } = guest
-  void [_, __, ___]
+  const { seat, busyUntil: _, cup: __, ...up } = guest
+  void [_, __]
   const place =
     guest.plan === "sit"
       ? (seatWith(world, seat)?.beside ?? guest.place)
@@ -213,12 +209,6 @@ const goUp = (world: World, guest: Guest): Guest => {
     const { doing: ___, ...outside } = up
     void ___
     return { ...outside, place, plan: "leave" }
-  }
-  // Who has no room to go up to sits down again.
-  if (guest.room === null) {
-    const { doing: ___, ...sits } = up
-    void ___
-    return { ...sits, seat, place, plan: "goSit" }
   }
   return { ...up, place, plan: "goUp", doing: "toBed" }
 }

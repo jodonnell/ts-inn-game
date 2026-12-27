@@ -68,8 +68,6 @@ export const withPlumberReal =
 const canMind = ({ phone, players }: GameState, guest: Guest): boolean =>
   isStayingOn(guest) &&
   !isDownstairs(guest) &&
-  // Who sleeps somewhere silly doesn't: see vanished.ts.
-  !guest.hides &&
   guest.seat === undefined &&
   !guest.wants &&
   !phone.calls.some(({ by }) => by === guest.id) &&

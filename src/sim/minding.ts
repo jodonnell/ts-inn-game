@@ -1,4 +1,4 @@
-import { isAsleep, isSleepwalking, isUpset } from "./beds"
+import { isAsleep, isUpset } from "./beds"
 import type { Config } from "./config"
 import type { LineId } from "./dialogue"
 import { isInSuite } from "./intruding"
@@ -50,7 +50,6 @@ type Around = Pick<
   | "keepsakes"
   | "linen"
   | "luggage"
-  | "numbers"
   | "mud"
 >
 
@@ -62,7 +61,7 @@ const isStillToSettle = ({ plan }: Guest) =>
   plan === "complain"
 
 /** Whether something that lies there is a player's doing, and not a guest's. */
-export const isLitter = (
+const isLitter = (
   world: World,
   around: Pick<Around, "step" | "playFrom" | "visit">,
   lying: Lying,
@@ -134,7 +133,6 @@ export const isLooking = (
   guest: Guest,
 ) =>
   !isAsleep(guest) &&
-  !isSleepwalking(guest.doing) &&
   !isOut(guest) &&
   !guest.tipsy &&
   !isInStreet(world, guest.place) &&
@@ -171,8 +169,7 @@ export const stepMinding = (
     guests,
     guests.map((each): Guest => {
       const guest = withoutSaid(each, OVER_SOON, step, config)
-      // Who waits for a room in the lobby takes longer over it: see earlyGuest.ts.
-      if (guest.sawLitter || guest.early) return guest
+      if (guest.sawLitter) return guest
       const looks = isLooking(world, after, guest)
       const seesLuggage = looks && isLuggageMinded(world, after, guest, config)
       const isSeen =

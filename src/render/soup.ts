@@ -112,7 +112,7 @@ export const soupPlace = (): BufferGeometry[] => [
   ball({ x: 0.31, z: 0.36 }, 0.03, 0.035, 0xb5443a),
 ]
 /** How high the pot stands on that. */
-export const ON_RING = 0.08
+const ON_RING = 0.08
 
 /** A bowl of it, standing on its foot at this height. */
 export const bowlOfSoup = (

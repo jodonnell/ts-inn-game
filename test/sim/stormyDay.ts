@@ -9,7 +9,7 @@ import { ALL_REPAIRED, DAY, HOUR, NOBODY_COMES, PILE_UP_OVER } from "./saturday"
  * their rooms.
  */
 
-export const STORMY = 2
+const STORMY = 2
 /** 9 AM on it. */
 export const NINE = STORMY * DAY + 9 * HOUR
 export const STORM = {

@@ -24,7 +24,6 @@ type Around = Pick<
   | "chef"
   | "valuer"
   | "inspector"
-  | "walker"
   | "bus"
 >
 

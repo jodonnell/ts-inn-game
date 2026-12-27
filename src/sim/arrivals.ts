@@ -22,7 +22,6 @@ import { roomsToGiveIn, type Givable } from "./openRooms"
 import { isTimeToCome } from "./pace"
 import { settleWork } from "./purposes"
 import { numberIn, seedRandom } from "@/src/shared/sim/random"
-import { isKept } from "./reserved"
 import { settleRestless } from "./restless"
 import { AS_REVIEWER } from "./reviewer"
 import type { Arrivals, Bookings, GameState, Guest, Troubles } from "./state"
@@ -37,14 +36,13 @@ import type { Place, World } from "./world"
  * starts for the first day, and for every other as it begins: one for each room that can
  * be given and is free by its evening, and at times one more. What they are like is drawn
  * as they come. A room that somebody has booked for that day isn't for them, and who has
- * comes besides them: see bookings.ts. A room that is reserved on that day is for none of them, and who comes for
- * it comes besides: see reservation.ts. While the sign out front is off, nearly all who
+ * comes besides them: see bookings.ts. While the sign out front is off, nearly all who
  * are due go by instead: see vacancy.ts.
  */
 
 /** Somebody who hopes for a room, before anything has come of it. */
 export const HOPEFUL = {
-  ...{ room: null, asked: false, moved: false, wrong: null, looked: 0 },
+  ...{ room: null, moved: false, wrong: null, looked: 0 },
   ...{ wet: false, sinceMud: 0, waited: null, unanswered: 0 },
 } satisfies Partial<Guest>
 
@@ -106,21 +104,17 @@ type Around = Pick<
 /** The rooms that can be given to somebody new on a day, by its evening. */
 export const roomsFreeOn = (
   world: World,
-  state: Givable & Pick<GameState, "guests" | "troubles" | "bookings">,
+  state: Givable & Pick<GameState, "guests" | "bookings">,
   day: number,
   config: Config,
 ): readonly string[] =>
   roomsToGiveIn(world, state, config).filter(
     (room) =>
-      !isKept(state, room) &&
       !isBooked(state, room) &&
       !state.guests.some(
         (guest) => guest.room === room && guest.checksOut > day,
       ),
   )
-
-/** The event of a later day that brings one of them early: see laterEvents.ts. */
-export const EARLY_GUEST = "early-guest"
 
 /** Who is to come on a day after the first, drawn once, as it begins. */
 const planDay = (
@@ -136,11 +130,8 @@ const planDay = (
   const { later } = config.arrivals
   const then = { ...state, step: step + 1 }
   const free = roomsFreeOn(world, then, day, config).length
-  const isEarlyDue = state.troubles.due.some(({ id }) => id === EARLY_GUEST)
-  // Who comes in far too early is after one of them too: see earlyGuest.ts.
-  const early = isEarlyDue && free > 0 ? 1 : 0
   const extra = numberIn(later.extra, random)
-  const count = free - early + extra.value
+  const count = free + extra.value
   const drawn = drawTimes(day, count, later, extra.random)
   return {
     arrivals: { ...arrivals, day, due: drawn.due },
@@ -385,8 +376,7 @@ export const stepArrivals = (
 /** Whether a room is left on a day besides those that others wait for, or will. */
 export const hasRoomToSpare = (
   world: World,
-  state: Givable &
-    Pick<GameState, "guests" | "troubles" | "bookings" | "arrivals">,
+  state: Givable & Pick<GameState, "guests" | "bookings" | "arrivals">,
   day: number,
   config: Config,
 ): boolean => {

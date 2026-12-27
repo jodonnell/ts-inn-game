@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest"
 import { readSave, writeSave } from "@/src/save/format"
 import { newcomer, newGuestId } from "@/src/sim/arrivals"
 import { stateOf } from "@/src/sim/check"
-import { ruleFor, type Claimant } from "@/src/sim/claims"
 import { CONFIG } from "@/src/sim/config"
 import type { ChoiceId } from "@/src/sim/dialogue"
 import { NO_INPUT, type Inputs } from "@/src/shared/sim/input"
@@ -11,7 +10,7 @@ import type { GameState, Guest } from "@/src/sim/state"
 import { toldTo } from "@/src/sim/talking"
 import { tick } from "@/src/sim/tick"
 import { quietInn as world } from "../quietInn"
-import { BY_DESK, reservedDay, ROOMS, when } from "./reservedDay"
+import { BY_DESK, quietDay, ROOMS, when } from "./quietDay"
 import { guestOf, playerOf, PRESS } from "./states"
 
 /*
@@ -23,7 +22,7 @@ const [ROOM, OTHER] = ROOMS.filter((room) => room !== "room-1")
 const { behind } = world.counter!
 const { guestSize, playerHalfSize } = CONFIG
 
-const NEW = newcomer(world.wayOut!, reservedDay(), CONFIG).guest
+const NEW = newcomer(world.wayOut!, quietDay(), CONFIG).guest
 /** Somebody who waits for a room in the row at the desk, so many places from the bell. */
 const waiting = (
   id: string,
@@ -46,11 +45,9 @@ const deskWith = (
   keys: Readonly<Record<string, string>> = { [ROOM]: "ann" },
   players: readonly string[] = ["ann"],
 ): GameState => {
-  const day = reservedDay({ players })
-  const { reservation: _, ...troubles } = day.troubles
-  void _
+  const day = quietDay({ players })
   return {
-    ...{ ...day, guests, troubles },
+    ...{ ...day, guests },
     arrivals: { ...day.arrivals, came: 3 },
     keys: {
       ...day.keys,
@@ -243,35 +240,21 @@ describe("a key brought to the desk", () => {
   })
 
   describe("of a certain room", () => {
-    const books = (guest: string): Partial<GameState> => ({
+    const books = (guest: string, room = OTHER): Partial<GameState> => ({
       bookings: {
-        ...reservedDay().bookings,
-        kept: { who: "planner", room: OTHER, at: 0, guest },
+        ...quietDay().bookings,
+        kept: { who: "planner", room, at: 0, guest },
       },
     })
-    const reservedFor = (sold: boolean): Partial<GameState> => ({
-      troubles: {
-        ...reservedDay().troubles,
-        reservation: { room: OTHER, ...(sold && { sold }) },
-      },
-    })
-    const cases: [string, Partial<Guest>, Partial<GameState>][] = [
-      ["who booked it", { booked: "planner" }, books(KIM)],
-      ["who reserved it", { reserves: OTHER }, reservedFor(false)],
-      ["whom it was sold to", { bids: OTHER }, reservedFor(true)],
-      [
-        "who is right that it is theirs",
-        { claims: { room: OTHER, proof: "letter" } },
-        {},
-      ],
-    ]
-    it.each(cases)("goes to %s, and other keys don't", (_, own, change) => {
+    /** What there is to who has booked a room. */
+    const booked: Partial<Guest> = { booked: "planner" }
+    it("goes to who booked it, and other keys don't", () => {
       const first = promised(GUS, 0, 10)
-      const kim = promised(KIM, 2, 20, own)
+      const kim = promised(KIM, 2, 20, booked)
       const at = between(first, kim)
       const desk = (key: string): GameState => ({
         ...standing(deskWith([first, kim], { [key]: "ann" }), at),
-        ...change,
+        ...books(KIM),
       })
       expect(tapOf(desk(OTHER))).toEqual(talkTo(KIM))
       expect(tapOf(desk(ROOM))).toEqual(talkTo(GUS))
@@ -291,7 +274,7 @@ describe("a key brought to the desk", () => {
     })
 
     it("goes to who booked it also before anybody has told them so", () => {
-      const [gives, kim] = [waiting(GUS, 0), waiting(KIM, 2, cases[0][1])]
+      const [gives, kim] = [waiting(GUS, 0), waiting(KIM, 2, booked)]
       const desk = (key: string): GameState => ({
         ...deskWith([gives, kim], { [key]: "ann" }),
         ...books(KIM),
@@ -307,51 +290,11 @@ describe("a key brought to the desk", () => {
 
     it("stays with a player who has another on their ring to give away", () => {
       const first = promised(GUS, 0, 10)
-      const kim = waiting(KIM, 2, { claims: { room: ROOM, proof: "letter" } })
-      const bids = waiting(KIM, 2, { bids: ROOM })
-      const sold = { ...reservedDay().troubles.reservation!, room: ROOM }
-      for (const other of [kim, bids]) {
-        const desk = deskWith([first, other], { [ROOM]: "ann", [OTHER]: "ann" })
-        const troubles = { ...desk.troubles }
-        const start: GameState = {
-          ...desk,
-          troubles: {
-            ...troubles,
-            ...(other === bids && { reservation: { ...sold, sold: true } }),
-          },
-        }
-        const next = tick(world, before(start, first), { ann: PRESS })
-        expect(guestOf(next, GUS).room).toBe(OTHER)
-      }
-    })
-
-    it("goes to neither of two who both booked it until a player chooses", () => {
-      const [one, two] = [GUS, PAT].map((id, spot) =>
-        waiting(id, 2 * spot, {
-          claims: { room: ROOM, proof: spot ? "napkin" : "letter" },
-        }),
-      )
-      const desk = deskWith([one, two])
-      for (const each of [one, two])
-        expect(tapOf(before(desk, each))).toEqual(talkTo(each.id))
-      // Nobody else gets in between, who was promised some room.
-      const kim = promised(KIM, 1, 10)
-      const three = before(deskWith([one, kim, two]), two)
-      expect(tapOf(three)).toEqual(talkTo(PAT))
-    })
-
-    it("is promised to who is told that it is theirs, and not to the other", () => {
-      const [one, two] = [GUS, PAT].map((id, spot): Claimant => ({
-        ...promised(id, 2 * spot, 10),
-        claims: { room: ROOM, proof: "letter" },
-      }))
-      const { promisedKey: _, ...asks } = one
-      void _
-      const ruled = ruleFor([asks, two], GUS, 20)
-      expect(guestOf({ guests: ruled }, GUS).promisedKey).toBe(20)
-      // Who is right as well sits in for a room, which nobody has promised them.
-      expect(guestOf({ guests: ruled }, PAT).claims?.sitsIn).toBe(true)
-      expect(guestOf({ guests: ruled }, PAT).promisedKey).toBeUndefined()
+      const kim = waiting(KIM, 2, booked)
+      const keys = { [ROOM]: "ann", [OTHER]: "ann" }
+      const desk = { ...deskWith([first, kim], keys), ...books(KIM, ROOM) }
+      const next = tick(world, before(desk, first), { ann: PRESS })
+      expect(guestOf(next, GUS).room).toBe(OTHER)
     })
   })
 })

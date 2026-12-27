@@ -1,6 +1,5 @@
 import { timeOf } from "./clock"
 import type { Config } from "./config"
-import { isFoaming } from "./foam"
 import {
   linenIdsOf,
   nextLinenId,
@@ -80,27 +79,23 @@ const ALL_MACHINES = Object.keys(MACHINES) as readonly Machine[]
 
 type Taps = (typeof MACHINES)[Machine]["taps"]
 /** What a tap at a machine does. There is none while it runs. */
-export type MachineTap = Readonly<{
+type MachineTap = Readonly<{
   kind: Taps[keyof Taps]
   machine: Machine
 }>
 /** Which shelf something is about, by its kind of furniture. */
 export type Shelf = "linens" | "towels"
 /** What one does at the shelf with the sheets: put clean ones there, or take some. */
-export type SheetsTap = Readonly<{ kind: "shelveLinen" | "takeLinen" }>
+type SheetsTap = Readonly<{ kind: "shelveLinen" | "takeLinen" }>
 /** What one does at a shelf with what isn't clean, or when it is empty: nothing. */
-export type NoShelfTap = Readonly<{
+type NoShelfTap = Readonly<{
   kind: "notClean" | "noneClean"
   shelf: Shelf
 }>
 export type LaundryTap = MachineTap | SheetsTap | NoShelfTap
 
 type Stocked = Carriables &
-  Pick<
-    GameState,
-    | ("step" | "playFrom" | "power" | "laundry" | "innOwns")
-    | ("foam" | "walker")
-  >
+  Pick<GameState, "step" | "playFrom" | "power" | "laundry" | "innOwns">
 type Around = Stocked & Pick<GameState, "fixtures">
 /** What tells which rooms are closed: see openRooms.ts. */
 type Open = Pick<GameState, "closedRooms" | "kitchen" | "step" | "playFrom">
@@ -122,18 +117,13 @@ const minutesFor = (
     : linen[MACHINES[machine].minutes]
 
 /**
- * Whether a machine has something in it that isn't done yet, or is the washer while that
- * foams, or walks about: see foam.ts and walkingWasher.ts.
+ * Whether a machine has something in it that isn't done yet.
  */
 export const isRunning = (
-  state: Pick<
-    GameState,
-    "step" | "playFrom" | "power" | "laundry" | "foam" | "walker"
-  >,
+  state: Pick<GameState, "step" | "playFrom" | "power" | "laundry">,
   machine: Machine,
   config: Config,
 ): boolean => {
-  if (machine === "washer" && (isFoaming(state) || state.walker)) return true
   const load = state.laundry[machine]
   return load !== null && nowIn(state, config) < load.until
 }
@@ -159,7 +149,7 @@ export const shareDoneOf = (
  * long as it had to go then.
  */
 export const goesOn = (
-  state: Pick<GameState, "step" | "playFrom" | "power" | "laundry" | "foam">,
+  state: Pick<GameState, "step" | "playFrom" | "power" | "laundry">,
   config: Config,
 ): Laundry => {
   const { laundry, step, playFrom } = state

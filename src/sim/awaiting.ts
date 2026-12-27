@@ -22,19 +22,19 @@ import type { World } from "./world"
  */
 
 /** What they say while they wait, one after another, and then the last again and again. */
-export const ASKS_FOR_LUGGAGE = [
+const ASKS_FOR_LUGGAGE = [
   ...(["wantsLuggage", "wantsLuggageStill", "wantsLuggageNow"] as const),
 ] as const satisfies readonly LineId[]
 /** And once all of it is there, by how long that took. */
-export const THANKS_FOR_LUGGAGE = {
+const THANKS_FOR_LUGGAGE = {
   ...{ soon: "getsLuggageSoon", inTime: "getsLuggage" },
   late: "getsLuggageLate",
 } as const satisfies Record<NonNullable<Guest["luggageCame"]>, LineId>
 /** What they say on their last day, for it to be brought down, and then again and again. */
-export const ASKS_DOWN = [
+const ASKS_DOWN = [
   ...(["asksLuggageDown", "asksLuggageDownAgain"] as const),
 ] as const satisfies readonly LineId[]
-export const THANKS_FOR_DOWN = "getsLuggageDown" as const satisfies LineId
+const THANKS_FOR_DOWN = "getsLuggageDown" as const satisfies LineId
 const ALL_SAID: readonly LineId[] = [
   ...[...ASKS_DOWN, THANKS_FOR_DOWN],
   ...ASKS_FOR_LUGGAGE,
@@ -123,7 +123,7 @@ const waitFor = (
   const guest = withoutSaid(before, ALL_SAID, step, config)
   const { awaitsLuggage: since, luggageCame } = guest
   if (since === undefined) {
-    // Who waits for a room has it by them in the lobby: see earlyGuest.ts.
+    // Who has no room yet has it by them in the lobby.
     const isToWait =
       own.length > 0 &&
       guest.room !== null &&
@@ -197,9 +197,8 @@ export const phonesForLuggage = (
   config: Config,
   isOnIt = false,
 ): boolean => {
-  const { checkOutAt, doing, named } = guest
-  // One answers it himself: see porter.ts.
-  if (checkOutAt === undefined || named === "edgar") return false
+  const { checkOutAt, doing } = guest
+  if (checkOutAt === undefined) return false
   if (doing !== "reading" && doing !== "working" && !isOnIt) return false
   const callsOut = checkOutAt - config.luggage.asksBefore
   const now = timeOf(state, config)

@@ -6,15 +6,6 @@
 export const TROUBLES = {
   /** How much room each of the good things takes up on a floor: see goods.ts. */
   goodSize: { width: 1400, height: 1200 },
-  /** The numbers of the guest rooms, once they have fallen off the doors: see numbers.ts. */
-  numbers: {
-    /** How big one is on a floor. */
-    size: { width: 1600, height: 1600 },
-    /** How often a spot to lie at is drawn for each before it is one before its door. */
-    tries: 40,
-    /** For how many steps a guest looks round in a room that isn't theirs: see astray.ts. */
-    looksSteps: 60,
-  },
   /** The roof that leaks in the rain of some of them, and the buckets: see leaks.ts. */
   leaks: {
     /** Over how many beds, and in how many places in the hallway and the lobby it does, */
@@ -82,86 +73,6 @@ export const TROUBLES = {
        */
       bursts: { from: 6 * 60 + 30, by: 8 * 60 + 30 },
     },
-    /** The coffee that guests envy each other: see envy.ts. */
-    envy: {
-      /**
-       * One rings for the first as soon as somebody next door is up to smell it, but not
-       * after this.
-       */
-      until: 19 * 60,
-      /** A coffee is smelled as far as this from door to door, in tiles, */
-      // As far as the second door on the same side of the hallway
-      smellTiles: 18,
-      /** and so many minutes later who smells it rings, */
-      // 3 to 28 seconds: time to put down what one had for the last one
-      rings: { from: 5, to: 45 },
-      /** until so many have in a row. */
-      inRow: 3,
-    },
-    /** The guest who gets the hiccups in the evening: see hiccups.ts. */
-    hiccups: {
-      /** They wait for up to so many minutes until anybody is up to have them. */
-      waits: 90,
-      /** For how many minutes they have them, if nobody helps. */
-      // 94 seconds
-      lasts: 150,
-      /** How often they hiccup, in minutes. */
-      // Every 5 seconds
-      every: 8,
-      /** How likely each hiccup is to wake each guest who sleeps, in percent. */
-      // More than half of them, if nobody helps
-      wakes: 5,
-      /** For how many minutes a glass of water keeps them quiet. */
-      // 20 seconds
-      water: 32,
-      /** For how many they look all around them, once they have seen somebody creep up. */
-      // 15 seconds
-      wary: 24,
-      /** For how many they know that somebody is there, once they have seen them. */
-      // 5 seconds
-      remembers: 8,
-      /** From how many tiles away they see who is in front of them, */
-      seesTiles: 7,
-      /** and hear who runs. */
-      hearsTiles: 5,
-      /** For how many minutes they sit there after it is over. */
-      sitsOn: 10,
-    },
-    /** Kevin Strand, who sells alarm clocks: see alarms.ts. */
-    alarms: {
-      /**
-       * When his eleven clocks go off, in minutes after the midnight before he came, one
-       * after another. So those of the next morning are after that of the night. The last is that
-       * of the clock that he leaves behind.
-       */
-      // While players can be up: until midnight, and from 6 AM
-      hours: [
-        { from: 17 * 60, to: 17 * 60 + 40 },
-        { from: 19 * 60, to: 19 * 60 + 40 },
-        { from: 20 * 60 + 15, to: 20 * 60 + 45 },
-        { from: 21 * 60 + 15, to: 21 * 60 + 45 },
-        { from: 22 * 60 + 10, to: 22 * 60 + 30 },
-        { from: 22 * 60 + 35, to: 22 * 60 + 55 },
-        { from: 30 * 60 + 15, to: 30 * 60 + 30 },
-        { from: 30 * 60 + 45, to: 31 * 60 },
-        { from: 31 * 60 + 5, to: 31 * 60 + 15 },
-        { from: 31 * 60 + 30, to: 31 * 60 + 45 },
-        { from: 36 * 60, to: 37 * 60 },
-      ],
-      /** How many of them stand in his room. */
-      inRoom: 4,
-      /** How wide and deep each is. */
-      size: 1600,
-      /** For how many minutes one rings if nobody silences it, */
-      // 35 seconds
-      ringsFor: 56,
-      /** and after how many it wakes who sleeps within so many tiles. */
-      // 15 seconds, in which players walk the whole hallway
-      wakesAfter: 24,
-      wakesWithin: 12,
-      /** How far they are heard by players: see `heardFar` in hearing.ts. */
-      heard: { allTiles: 4, noneTiles: 45, throughDoor: 0.6 },
-    },
     /** The two who come home from the same party, singing: see twoSingers.ts. */
     twoSingers: {
       /** They go out up to so many minutes after it is time, once there are two who can, */
@@ -205,59 +116,6 @@ export const TROUBLES = {
       /** It comes once somebody is in their room, if that is within so many minutes. */
       waits: 90,
     },
-    /** The room that somebody has reserved: see reservation.ts. */
-    reservation: {
-      /** At this time somebody else offers more for it, in minutes after midnight, */
-      bidsAt: 14 * 60,
-      /** and at this one whoever has reserved it comes, */
-      comesAt: 17 * 60,
-      /** for so many nights. Who offers more wants the one, */
-      nights: 3,
-      /** and pays so much of the price for it, in percent. */
-      // Less than those nights bring in, if whoever has reserved them can't be put elsewhere
-      bidsPercent: 200,
-    },
-    /** The two who have booked the same room: see doubleBooked.ts. */
-    doubleBooked: {
-      /** They come once a room is free, but not from this time on, in minutes after midnight. */
-      latest: 16 * 60,
-      /** So long they wait for somebody to decide, in minutes, before both sit in. */
-      // 75 seconds. To hear both out takes about 30.
-      decideMinutes: 120,
-      /** For how many steps one who sits in is quiet between two shouts. */
-      // 3 seconds
-      breathSteps: 60,
-      /** How many times as fast others who wait there lose patience meanwhile. */
-      wears: 2,
-      /** Until when one sits in at the desk who wasn't given it. */
-      sitsUntil: 19 * 60,
-    },
-    /** The guest who is locked in: see `lockedIn` below. */
-    lockedIn: {
-      /** It happens as soon as it can to anybody, but before this, in minutes after midnight. */
-      // So that they are out by 9 PM
-      atLatest: 17 * 60,
-    },
-    /** Two guests who aren't speaking to each other: see notSpeaking.ts. */
-    notSpeaking: {
-      /** They fall out as soon as two can come down within so many minutes of when it begins. */
-      // In a small inn most may be out until the afternoon.
-      waits: 7 * 60,
-      /** For how many minutes it goes on at most, and for how many both must have time. */
-      // 2 and a half minutes, and one and a quarter: a message takes about 20 seconds
-      lasts: 4 * 60,
-      atLeast: 2 * 60,
-      /** How many more right messages than wrong ones have them make up, */
-      closeAt: 3,
-      /** and how many more wrong ones have them give up, below zero. */
-      coldAt: -2,
-      /** How many steps apart they call for a player. */
-      // 12 seconds
-      callEvery: 240,
-      /** For how many minutes they stay in their seats after it. */
-      // 6 seconds
-      staysAfter: 10,
-    },
     /** The bus whose riders all need a toilet: see bus.ts. */
     bus: {
       /** It stops for so many minutes. Then all go back to it, */
@@ -290,30 +148,6 @@ export const TROUBLES = {
       /** They do as soon as a guest can be surprised, or not at all after so many minutes. */
       waits: 180,
     },
-    /** The train that all who leave on a day take: see train.ts. */
-    train: {
-      /** There is one on a day on which at least so many leave. */
-      atLeast: 2,
-      /** By when all of them are in line at the desk, in minutes after midnight, */
-      linesUp: 8 * 60 + 50,
-      /** each so many minutes before it, less what doors and others on the way take, */
-      early: { from: 5, to: 10 },
-      /** and until when they wait. */
-      // 25 minutes are 16 seconds
-      leaves: 9 * 60 + 15,
-      /** How far they run in a step, in place of `guestSpeed`. */
-      speed: 700,
-    },
-    /** The clocks, which have gone back in the night: see clocksBack.ts. */
-    clocks: {
-      /** They have by so many minutes, by which half of the guests are early for all they do. */
-      minutes: 60,
-      /** By then all have noticed by themselves, in minutes after midnight. */
-      foundOutAt: 10 * 60,
-      /** How many steps there are from one thing they wonder about it to the next. */
-      // 8 seconds
-      claimsEvery: 160,
-    },
     /** The séance that guests hold in the lobby: see seance.ts. */
     seance: {
       /** For so many minutes they still begin if there were too few of them at first. */
@@ -345,30 +179,6 @@ export const TROUBLES = {
       /** The power is back by itself after so many minutes, before the day ends. */
       darkFor: 45,
     },
-  },
-  /** The guest who won't leave: see wontLeave.ts. */
-  wontLeave: {
-    /** When they give in by themselves, in minutes after midnight. */
-    until: 18 * 60,
-    /** Every so many minutes they shout that they stay. */
-    // 38 seconds
-    shoutsEvery: 60,
-    /** What they are paid to go, off their bill. Players say it: see src/ui/words. */
-    // Half of what a night in most rooms costs
-    pays: 25,
-  },
-  /** The guest who can't be found as their taxi comes: see vanished.ts. */
-  vanished: {
-    /** They vanish up to so many minutes later, if nobody can unseen at first. */
-    atLatest: 60,
-    /** The taxi waits for so many minutes. */
-    // 77 seconds: to the far end of the hallway and back, with a look into most rooms
-    waits: 120,
-    /** Who misses it stays for so many more. */
-    staysOn: 60,
-    /** They mumble in their sleep every so many steps. */
-    // 6 seconds
-    mumblesEvery: 120,
   },
   /** The plumber whom nobody has called: see plumber.ts. */
   plumber: {
@@ -403,58 +213,6 @@ export const TROUBLES = {
     goneAfter: 6 * 60,
     /** How much each thing on his list adds to the mortgage of that day. */
     perGood: 10,
-  },
-  /** How somebody who came far too early waits for a room. */
-  earlyGuest: {
-    /** For how many steps nobody answers them at the desk before they go and sit down. */
-    // 7.5 seconds
-    standsSteps: 150,
-    /** For how many minutes they wait in all before they have had enough of sitting. */
-    // 112 seconds
-    stays: 3 * 60,
-    /** How many minutes there are from one look round to the next, */
-    // 9 seconds
-    looksEvery: 15,
-    /** and for how many after they have spoken of something they don't mind it yet. */
-    // 37 seconds, to do something about it
-    grace: 60,
-    /** From how many tiles they see broken floorboards. */
-    boardTiles: 4,
-  },
-  /** A guest who is locked in their bathroom: see lockedIn.ts. */
-  lockedIn: {
-    /** After so many minutes the door gives way by itself. */
-    // Two and a half minutes
-    givesWayAfter: 240,
-    /** How big each of the old keys is on a floor: see oldKeys.ts. */
-    keySize: { width: 3200, height: 1600 },
-    /** For how many steps one that doesn't fit is stuck in the lock. */
-    // 4 seconds
-    stuckSteps: 80,
-    /**
-     * How they shout: from so many minutes on, with so many steps from the end of one
-     * line to the next. It gets worse.
-     */
-    // 8 seconds apart, then 5 seconds from the 38th on, and then 3 from the 75th on
-    moods: {
-      calm: { from: 0, every: 160 },
-      cross: { from: 60, every: 100 },
-      wild: { from: 120, every: 60 },
-    },
-    /** Within how many minutes they are to be out for them to be pleased, */
-    // 47 seconds
-    soonWithin: 75,
-    /** and after how many it costs them some happiness. */
-    // 94 seconds
-    costsAfter: 150,
-  },
-  wrongHook: {
-    /**
-     * For how many minutes who was walked in on stays up and is upset, for a player to
-     * say sorry in.
-     */
-    // 75 seconds: from the desk to any room and back
-    staysUpMinutes: 120,
   },
   /** The wedding itself. */
   wedding: {
@@ -545,139 +303,6 @@ export const TROUBLES = {
       coffeeLasts: 45,
     },
   },
-  /** The smoke in the lobby while the chimney is blocked: see smoke.ts. */
-  smoke: {
-    /** For how many minutes it is, if nobody clears it. */
-    // A minute and a half. The fire burns for longer than that.
-    lasts: 150,
-    /** How many steps one person takes to put the fire out, and then to clear the flue. */
-    ...{ douses: 50, clears: 140 },
-    /** How thick it gets at most. */
-    most: 1200,
-    /** By how much it does in a step while the fire burns, but for what settles. */
-    rises: 2,
-    /** By how much it gets less: by itself, */
-    settles: 1,
-    /** besides that by an open front door, */
-    airs: 3,
-    /** and up a chimney that is clear again, in place of what settles. */
-    draws: 3,
-    /** How thick it is as guests go out to the street for it, and come back in. */
-    // They do after 45 seconds, if nobody does anything.
-    ...{ drivesOut: 900, letsIn: 300 },
-    /** In how many steps one of them shouts something out there. */
-    shoutEvery: 120,
-    /** After how many seconds a player says where it comes from. */
-    said: 3,
-  },
-  /** The toilets that erupt one after the other: see geyser.ts. */
-  geyser: {
-    /** How many steps one person plunges a toilet that erupts, */
-    // 7 seconds
-    plungeSteps: 140,
-    /** and one that only gurgles yet. */
-    soothSteps: 60,
-    /** How many steps after one has erupted the next does, */
-    // 35 seconds: from the lobby to the far end of the hallway takes about 12
-    spreadSteps: 700,
-    /** and for how many of those it gurgles before. */
-    gurgleSteps: 240,
-    /** After how many steps it is over by itself. */
-    // 2.5 minutes, or 4 hours of the game
-    lastsSteps: 3000,
-    /** After how many steps the first puddle of one is in the hallway, and then every so many, */
-    // One person who mops keeps up with two or three of them
-    firstPuddle: 100,
-    puddleEvery: 160,
-    /** up to so many of all of them. */
-    mostPuddles: 30,
-    /** How many steps it takes each of them to dry, one after another, once it is over. */
-    driesEvery: 120,
-    /** How many steps are between one shout of a guest about it and the next. */
-    shoutEvery: 130,
-    /** From how many puddles on, within so many tiles, guests mind them. */
-    mindsFrom: 5,
-    mindsTiles: 3.5,
-  },
-  /** The evening on which the hot water runs short: see hotWater.ts. */
-  hotWater: {
-    /** For how many minutes it does. */
-    // Nearly 2 minutes
-    lasts: 180,
-    /** So many can shower at once without it turning cold, */
-    atOnce: 2,
-    /** each for so many minutes. */
-    // 28 seconds
-    showers: 45,
-    /** Who asks goes without an answer after so many, or after being told to wait, */
-    // 28 seconds
-    patience: 45,
-    /** and asks out loud after so many each time. */
-    asksEvery: 10,
-    /** Nobody comes out to ask any more so many minutes before it is over. */
-    lastCall: 60,
-    /** Whom it has turned cold on stand there complaining for so many. */
-    // 10 seconds
-    gripes: 16,
-  },
-  /** How somebody gets about who walks in their sleep: see sleepwalking.ts. */
-  sleepwalk: {
-    /** How far they walk in a step, in place of `guestSpeed`. */
-    // 60 px a second, half of what a player walks
-    speed: 300,
-    /** From how near they follow a player, and how near they keep to them, in tiles. */
-    followTiles: 3,
-    besideTiles: 1,
-    /** From how near they find their own door, if it is open and somebody is beside them. */
-    homeTiles: 2.5,
-    /** From how near it wakes them if a player runs, or shuts a door. */
-    hearTiles: 4,
-    /** How many steps it takes them to open a door that is shut, */
-    // 10 seconds: a player gets there from their bed in about 20 after they got up
-    trySteps: 200,
-    /** how many they lie in a bed until they are found there, */
-    // 3 seconds
-    lieSteps: 60,
-    /** and how many they look around for once they are awake. */
-    wakeSteps: 50,
-    /** How many steps there are from one thing they mumble to the next. */
-    mumbleEvery: 100,
-  },
-  /** A guest's bed that has broken, and the spare one for it: see brokenBed.ts. */
-  brokenBed: {
-    /** If nobody is in bed at midnight, it breaks up to so many minutes later. */
-    // Until 3 AM
-    waits: 180,
-    /** After so many minutes with no other bed, its guest takes the manager's, */
-    // 75 seconds. Alone it takes about half of that to drag one to the far end.
-    lasts: 120,
-    /** or after so many while somebody has hold of the spare one. */
-    atMost: 180,
-    /** Who has another within so many minutes is pleased. */
-    soon: 75,
-    /** They shout of it again after so many steps. */
-    // 9 seconds
-    shoutEvery: 180,
-    /** How wide and deep the spare one is to those who take hold of it. */
-    size: 3200,
-    /** How far who holds it can be from its middle, and up to where it stays put. */
-    // 1.6 and 1.1 tiles
-    grip: 5120,
-    slack: 3520,
-    /** How far it is moved in a step at most. */
-    follows: 900,
-    /** How far who drags it alone walks in a step, by which two carry it as they walk. */
-    // Two fifths of that
-    dragSpeed: 240,
-    /** It is put up from so far to the broken one. */
-    // 2.5 tiles, past the nightstands
-    fits: 8000,
-    /** Who sleeps behind a door within so many tiles of it can wake as one drags it, */
-    heardFrom: 3,
-    /** in each step with such a chance, in percent. */
-    // One in three or so who are passed do
-    wakes: 1,
-  },
   /** The guest who takes things of the inn to their room: see thief.ts. */
   thief: {
     /** They go for one between these times, in minutes after midnight, */
@@ -692,72 +317,6 @@ export const TROUBLES = {
     /** What it costs to buy another of what they leave with. */
     // $41 at most: nearly a night in a room
     price: { towel: 6, mug: 4, sheets: 15 },
-  },
-  /** The shoe that somebody has left, who rings about it: see shoe.ts. */
-  shoe: {
-    /** They ring up to so often, so many minutes after nobody heard them out, */
-    tries: 3,
-    again: 20,
-    /** and never from then on. */
-    until: 16 * 60,
-    /** They come by so many minutes after somebody has heard them out, */
-    // A minute and a half
-    comesAfter: 150,
-    /** and wait for so many, or so many more if they are asked to. */
-    waits: 60,
-    waitsLonger: 45,
-    /** What they pay for it. */
-    tip: 10,
-  },
-  /** The box that somebody leaves on the desk, with their mother in it: see mothersBox.ts. */
-  mother: {
-    /** Somebody else has left it if no guest checks out for so many minutes. */
-    leftWithin: 60,
-    /** How far along the desk it stands, of its length: clear of the bell and the lamps. */
-    along: 0.83,
-    /** How wide and deep it is, as what a guest gives away: see keepsakes.ts. */
-    size: { width: 1600, height: 1400 },
-    /** How far it is shoved in each step in which somebody stands at the desk. */
-    // Off the edge in some 10 seconds
-    shove: 8,
-    /** They ring so many minutes after they have left it, */
-    ringsAfter: 20,
-    /** up to so often, so many minutes after nobody heard them out, */
-    tries: 3,
-    again: 20,
-    /** and never from then on. Then they come all the same. */
-    until: 17 * 60,
-    /** She can lie on a floor, or be out in the street, for less than so many steps. */
-    // 20 seconds
-    mindsAfter: 400,
-    /** They come by so many minutes after the call, */
-    comesAfter: 120,
-    /** and wait for so many, or so many more if they are asked to. */
-    waits: 60,
-    waitsLonger: 45,
-    /** What they pay if she was looked after, and if she wasn't. */
-    tip: 15,
-    tipIfCold: 5,
-  },
-  /** Two who wait for each other, each in the lobby of another inn: see otherLobby.ts. */
-  otherLobby: {
-    /** The one who isn't here rings so many minutes after the other has come in, */
-    ringsAfter: 20,
-    /** up to so often, so many minutes after nobody gave them an answer, or a wrong one, */
-    tries: 4,
-    again: 15,
-    /** and never from then on. */
-    until: 20 * 60,
-    /** Who waits gets worried after so many minutes, */
-    worriesAfter: 75,
-    /** and leaves after so many, or so many more if they are told to wait. */
-    waits: 150,
-    waitsLonger: 45,
-    /** The other is there so many minutes after they know where they are. */
-    comesAfter: 30,
-    /** What they pay once they have met, and if one was sent astray before. */
-    tip: 15,
-    tipIfLost: 8,
   },
   /** Somebody who looks for his wife at night, and doesn't know her room: see bob.ts. */
   bob: {
@@ -785,20 +344,5 @@ export const TROUBLES = {
     calls: { tries: 3, again: 12, until: 23 * 60 + 45 },
     /** What it moves the happiness of his wife by. */
     stars: { back: 1, lost: -1 },
-  },
-  /** Who eats what was meant for breakfast, in the night before: see cheese.ts. */
-  cheese: {
-    /** For how many minutes they eat, */
-    // 16 seconds
-    eats: 26,
-    /** and every so many steps they say something with their mouth full. */
-    // 5 seconds
-    munchEvery: 100,
-    /** After so many minutes they give up on getting out of their room. */
-    givesUpAfter: 60,
-    /** They lose crumbs every so many tiles. */
-    crumbsEvery: 4,
-    /** What it moves their happiness by to be let have it, or to have to pay for it. */
-    stars: { fed: 1, billed: -1 },
   },
 }

@@ -12,14 +12,9 @@ import type { World } from "./world"
  * Which rooms a guest could have.
  */
 
-/** Whether a guest has a room, and doesn't only say that they booked it. */
-export const isHad = (guests: readonly Guest[], room: string) =>
-  guests.some((guest) => guest.room === room && guest.plan !== "leave")
-
 /**
  * Whether a guest has a room, or one other than some guest. Who leaves doesn't
- * any more, though it is still known which they had. Whose room two say they booked is
- * theirs until that is settled.
+ * any more, though it is still known which they had.
  */
 export const isTaken = (
   guests: readonly Guest[],
@@ -27,10 +22,8 @@ export const isTaken = (
   exceptBy?: string,
 ) =>
   guests.some(
-    ({ id, room: has, claims, plan }) =>
-      (has === room || (claims !== undefined && claims.room === room)) &&
-      plan !== "leave" &&
-      id !== exceptBy,
+    ({ id, room: has, plan }) =>
+      has === room && plan !== "leave" && id !== exceptBy,
   )
 
 /** What tells which rooms are kept, and which are closed or about to be. */
@@ -49,7 +42,6 @@ type Rooms = WhenOpen &
     | "trays"
     | "keepsakes"
     | "linen"
-    | "numbers"
   >
 
 /** Whether a room is there to be given to anybody: nobody has it, nor is it kept. */
@@ -73,21 +65,6 @@ export const isReadyToGive = (
 /** Whether there is a room that a guest could have instead of theirs, at once. */
 export const isAnyReady = (world: World, state: Rooms): boolean =>
   roomsToGiveIn(world, state).some((room) => isReadyToGive(world, state, room))
-
-/** The room for who has reserved one that is sold: any that is free, a ready one first. */
-export const roomInstead = (world: World, state: Rooms): string | null => {
-  const free = roomsToGiveIn(world, state).filter((room) =>
-    isFreeIn(world, state, room),
-  )
-  const ready = free.find((room) => wrongIn(world, state, room) === null)
-  return ready ?? free[0] ?? null
-}
-
-/** The room that is reserved, for who offers more. */
-export const roomForSale = (
-  _: World,
-  { troubles }: Pick<GameState, "troubles">,
-): string | null => troubles.reservation?.room ?? null
 
 /** Whether no room is left for anybody, or for this guest, who may have booked one. */
 export const isFull = (

@@ -58,7 +58,7 @@ const inn = (
     arrivals: { day: SATURDAY, came: 3, due },
     troubles: {
       ...empty.troubles,
-      due: events.map((at) => ({ id: "early-guest", at })),
+      due: events.map((at) => ({ id: "mouse", at })),
     },
   }
 }

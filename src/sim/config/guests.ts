@@ -3,7 +3,7 @@ import type { TimeRange } from "./ranges"
 /* What guests are like, and what they do with their days. */
 
 /** What sets one guest apart from another. All times are in minutes of the inn's clock. */
-export type Personality = Readonly<{
+type Personality = Readonly<{
   /** How long they ask for a room with no answer before they leave. */
   patience: number
   /** How long until they are impatient, and then angry. */
@@ -28,7 +28,7 @@ export type TraitId = "earlyBird" | "ordinary" | "nightOwl" | "partyAnimal"
 export type PurposeId = "work" | "vacation" | "party" | "rest"
 
 /** What a trait makes of somebody. */
-export type Trait = Readonly<{
+type Trait = Readonly<{
   /**
    * From when on in the evening they tire faster, in minutes after midnight. It
    * can be after the next one.

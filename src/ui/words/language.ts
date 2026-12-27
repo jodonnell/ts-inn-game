@@ -25,7 +25,6 @@ import type { Reason } from "@/src/sim/stays"
 import type { Forecast } from "@/src/sim/weather"
 import type { Carried, Forgotten, Rubbish, TidiedInto } from "@/src/sim/litter"
 import type { CartTap } from "@/src/sim/cart"
-import type { LockTap } from "@/src/sim/lockedIn"
 import type { BucketTap } from "@/src/sim/bucketTaps"
 import type { CupTap } from "@/src/sim/cups"
 import type { EggTap } from "@/src/sim/eggs"
@@ -41,16 +40,7 @@ import type { BringInProblem } from "@/src/session/menu"
 import type { RoomProblem } from "@/src/shared/session/room"
 
 /** What a tap would do with a guest room's key. */
-type AboutRoom =
-  | ("giveKey" | "takeKey" | "returnKey")
-  /** The same with a key that hangs on the hook of another room. */
-  | ("sendWithKey" | "takeFromHook" | "hangOnHook")
-
-/** What a tap would do with the number of a guest room. */
-type AboutNumber = "takeNumber" | "dropNumber" | "hangNumber"
-
-/** What is picked up and put down, and called by what it is. */
-type Thing = Exclude<Carried, "number">
+type AboutRoom = "giveKey" | "takeKey" | "returnKey"
 
 /** What a tap would do, with the number of the room it is about. */
 export type TapHint =
@@ -78,25 +68,16 @@ export type TapHint =
         | "toBarSink"
         | "greet"
         | "calm"
-        | "catchRing"
         | "takeTeeth"
         | "showTeeth"
-        | "catch"
         | "chat"
         | "showRound"
         | "stallInspector"
         | "offerCoffee"
         | "hush"
-        | "scare"
-        | "water"
-        | "silence"
         | "coax"
-        | "search"
         | "callDog"
         | "letDogGo"
-        | "tellTime"
-        | "throwSnow"
-        | "hushFight"
         | "soothe"
         | "goToBed"
         | "shoo"
@@ -104,24 +85,12 @@ export type TapHint =
         | "putOutLamps"
         | "lightSign"
         | "putOutSign"
-        | "apologizeForShoe"
-        | LockTap["kind"]
         | PartyTap["kind"]
         | "showToSeat"
         | "takeRing"
         | "giveRing"
-        | "holdBed"
-        | "letGoOfBed"
-        | "takeShoe"
-        | "apologize"
-        | "giveShoe"
-        | "askToWait"
-        | "giveBox"
-        | "calmWaiting"
         | "takeBob"
         | "knockForBob"
-        | "holdOnForBox"
-        | "setOnDesk"
         | "giveKeepsake"
         | ThingTap["kind"]
         | BoardTap["kind"]
@@ -157,7 +126,7 @@ export type TapHint =
     }>
   | Readonly<{ kind: "fill"; filling: Filling }>
   | Readonly<{
-      kind: "cook" | "turn" | "outOfFood" | "plate"
+      kind: "cook" | "turn" | "plate"
       course: Course
     }>
   | Readonly<{
@@ -166,12 +135,10 @@ export type TapHint =
       /** Whether it is the master bedroom: the number alone doesn't say so. */
       isMaster: boolean
     }>
-  /** With the number that is off its door, which is all it says. */
-  | Readonly<{ kind: AboutNumber; room: string }>
-  | Readonly<{ kind: "pickUp"; thing: Thing }>
+  | Readonly<{ kind: "pickUp"; thing: Carried }>
   | Readonly<{
       kind: "putDown"
-      thing: Thing | "linenAndTowels" | "basketful"
+      thing: Carried | "linenAndTowels" | "basketful"
     }>
   | Readonly<{ kind: "putBack"; thing: "pillow" }>
   | Readonly<{ kind: "tidyAway"; thing: Forgotten }>
@@ -192,8 +159,6 @@ export type AboutGuest = Readonly<{
   wrong: Wrong | null
   /** The number of theirs, or of the one they have come for, or nothing without any. */
   room: string
-  /** The number of the one whose coffee they envy, if they do. */
-  envied?: string
 }>
 
 /** A room that a player names to a guest, by its number. */
@@ -243,7 +208,6 @@ export type ReportId =
   | "nobody"
   | "undone"
   | "tomorrow"
-  | "lineForTrain"
   | "nobodyLeaves"
 
 /** What is said of what a day costs besides numbers. */
@@ -511,20 +475,13 @@ export type Language = Readonly<{
   checkingOut: string
   /** For who asks for that on their last day, by the number of their room. */
   luggageDown: string
-  /** Its guest has vanished: see vanished.ts. */
-  taxiWaits: string
   /** Where a skunk is that one can't see. */
   skunkIn: Texts<"street" | "inn">
   newAtDesk: string
   fedUpAtDesk: string
-  shoeWaitedFor: string
-  motherWaitedFor: string
-  motherOnFloor: string
-  waitsInLobby: string
   bobKnocks: string
   bobLies: string
   bobWrote: string
-  eatsInKitchen: string
   /** What was paid for something other than a stay, in the report on the day. */
   tips: string
   checkedOut: string
@@ -562,7 +519,6 @@ export type Language = Readonly<{
   fill: Texts<Filling>
   /** and what is done with each pan but that for eggs. */
   panTap: Readonly<Record<NonNullable<PanTap["vessel"]>, Texts<PanTap["kind"]>>>
-  clatter: string
   /** A wedding in the lobby, with what is still to be done, or nothing. */
   weddingNeeds: string
   weddingReady: string
@@ -570,8 +526,6 @@ export type Language = Readonly<{
   weddingRingLost: string
   weddingTip: string
   weddingOff: string
-  /** In the morning after they did. */
-  clocksBack: string
   /** Once somebody has put wood on the fire in the lobby. */
   fireFed: string
   /** By how much that was more or less than the price, in the report on the day. */
@@ -587,8 +541,6 @@ export type Language = Readonly<{
   masterBinLeft: string
   /** On the evening before the garbage truck does. */
   truckComes: string
-  /** How many want to be on the train of the next day. */
-  forTrain: string
   /** Who checks out on the next day, and what all of them bring. */
   leaves: string
   masterLeaves: string
@@ -599,9 +551,9 @@ export type Language = Readonly<{
   /** On the doors of guest rooms. */
   doorCards: DoorCards
   /** What a tap would do with something on the floor. */
-  pickUp: Texts<Thing>
+  pickUp: Texts<Carried>
   /** And with something in hand, with nothing else to act on. */
-  putDown: Texts<Thing | "linenAndTowels" | "basketful">
+  putDown: Texts<Carried | "linenAndTowels" | "basketful">
   /** And with it in hand where it belongs. */
   putBack: Texts<"pillow">
   /** The same with something that a guest forgot. */
@@ -641,7 +593,6 @@ export type Language = Readonly<{
   /** What the other player is at, to who has the report open or what comes after it. */
   others: Readonly<Record<"up" | "reading" | "ready", string>>
   /** That somebody is up who walks in their sleep. */
-  bedDisturbed: string
   getUp: string
   needsWebGL: string
   waitingFor: string

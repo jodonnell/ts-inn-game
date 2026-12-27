@@ -5,7 +5,7 @@ import { stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { PAN, trayIdsOf } from "@/src/sim/cooking"
 import { freeOnPass } from "@/src/sim/pass"
-import type { GameState, Kitchen } from "@/src/sim/state"
+import type { GameState } from "@/src/sim/state"
 import type { Place } from "@/src/sim/world"
 import { quietInn as world } from "../quietInn"
 import { COUNTER } from "@/src/render/kitchen"
@@ -74,23 +74,10 @@ describe("the kitchen", () => {
     expect(seen()).not.toContain("foam on the water")
   })
 
-  it("has as much food on the counter as is left, up to a full basket and carton", () => {
-    const { scene } = inn()
-    const drawn = (left?: Kitchen["left"]) => {
-      const names = seen({ kitchen: { opensOn: 0, ...(left && { left }) } })
-      return ["slices of bread", "eggs in their carton"].map((name) =>
-        names.includes(name) ? drawnOf(find(scene, name) as Mesh) : 0,
-      )
-    }
-    const [bread, eggs] = drawn({ toast: 1, eggs: 1 })
-    expect(bread).toBeGreaterThan(0)
-    expect(eggs).toBeGreaterThan(0)
-    expect(drawn({ toast: 3, eggs: 0 })).toEqual([3 * bread, 0])
-    expect(drawn({ toast: 0, eggs: 4 })).toEqual([0, 4 * eggs])
-    const full = drawn()
-    expect(drawn({ toast: 100, eggs: 100 })).toEqual(full)
-    expect(full[0]).toBeGreaterThan(6 * bread)
-    expect(full[1]).toBeGreaterThan(6 * eggs)
+  it("has bread and eggs on the counter", () => {
+    const names = seen({ kitchen: { opensOn: 0 } })
+    expect(names).toContain("slices of bread")
+    expect(names).toContain("eggs in their carton")
   })
 
   it("has those on the rack that were", () => {

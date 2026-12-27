@@ -21,7 +21,6 @@ import {
 } from "@/src/sim/shop"
 import { dayReportOf, pageOf, type DayReport } from "@/src/sim/report"
 import { isBedtime, isNight } from "@/src/sim/bedtime"
-import { strayOf } from "@/src/sim/sleepwalking"
 import {
   clockAt,
   minutesIntoDay,
@@ -72,7 +71,7 @@ const namedIn = (
 })
 
 /** The report on the day, with each room by what it is called. */
-export type ReportHud = Pick<DayReport, "taken" | "forTrain"> &
+export type ReportHud = Pick<DayReport, "taken"> &
   Readonly<{
     checkedOut: readonly (CheckedOut &
       Pick<
@@ -288,11 +287,9 @@ export const othersFor = (
  * - reading: they have the report on the day open, or what comes after it
  * - waiting: they are in bed, and somebody else isn't
  * - waitingToRead: somebody else is too, but still has a page open
- * - disturbed: a guest is about in their sleep, and the night waits for that
  * - night: everybody is, and it goes by
  */
-export type InBedHud =
-  "reading" | "waiting" | "waitingToRead" | "disturbed" | "night"
+export type InBedHud = "reading" | "waiting" | "waitingToRead" | "night"
 
 export const inBedFor = (
   state: GameState,
@@ -300,7 +297,6 @@ export const inBedFor = (
 ): InBedHud | null => {
   if (inBed === undefined) return null
   if (reads !== undefined) return "reading"
-  if (strayOf(state)) return "disturbed"
   if (isNight(state)) return "night"
   return othersFor(state, id) === "reading" ? "waitingToRead" : "waiting"
 }

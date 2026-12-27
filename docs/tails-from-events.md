@@ -30,20 +30,15 @@ and large needs new things to be drawn or a guest to do something quite new. Wha
 
 ### ★ 2. The box on the desk (small)
 
-**Built** (`?event=box`): see "The box on the desk" in ARCHITECTURE.md. She minds the floor and the street, and can't be put
-in the trash. Who stands at the counter shoves her off it.
-
 - **What happens:** somebody checks out in a hurry and leaves a box on the desk. Later they phone: it's Mother. They will
   come back for her.
-- **Rules:** calls from outside, somebody who stops by for what they left (`shoe.ts`), and things that are carried.
+- **Rules:** calls from outside, somebody who stops by for what they left, and things that are carried.
 - **To do:** keep her off the floor, dry and out of the trash until then.
-- **New:** a thing that minds where it is. Unlike the shoe it isn't searched for, but looked after.
+- **New:** a thing that minds where it is. It isn't searched for, but looked after.
 - "Is she somewhere warm? She hates a draft."
 - After: [You left WHAT at the front desk?!](https://www.reddit.com/r/TalesFromTheFrontDesk/comments/gg2g9k/you_left_what_at_the_front_desk/)
 
 ### ★ 3. The night cheese (middle)
-
-**Built** (`?event=night-cheese`): see "The night cheese" in ARCHITECTURE.md. Who goes without is up to who cooks.
 
 - **What happens:** a hungry guest goes down to the kitchen at night and eats what was meant for breakfast. In the
   morning there is too little for all who ordered.
@@ -54,8 +49,6 @@ in the trash. Who stands at the counter shoves her off it.
 - After: [Guest helped himself to our hotel fridge](https://www.reddit.com/r/TalesFromTheFrontDesk/comments/1k7o8hj/guest_helped_himself_to_our_hotel_fridge_at_night/)
 
 ### ★ 4. I'm in the lobby (small)
-
-**Built** (`?event=other-lobby`): see "The other lobby" in ARCHITECTURE.md. It is one of three inns, and one clue may fit two.
 
 - **What happens:** somebody phones from the lobby, they say. It's the lobby of another inn. Whoever waits for them is at
   your desk, and gets more worried by the minute.
@@ -69,9 +62,9 @@ in the trash. Who stands at the counter shoves her off it.
 
 - **What happens:** smoke comes from under the door of a room whose guest is out. The longer it takes, the more guests
   leave theirs.
-- **Rules:** the smoke in the lobby (`smoke.ts`), doors, and panic.
+- **Rules:** doors, and panic.
 - **To do:** find out which room it is, put out what burns and let the smoke out.
-- **New:** smoke that begins in a guest room. Never on the same day as the smoke in the lobby.
+- **New:** smoke, which begins in a guest room.
 - "Oh no. Is that my potato?"
 - After: [The Hot Potato Incident](https://www.reddit.com/r/TalesFromTheFrontDesk/comments/1wzjnt8/the_hot_potato_incident/)
 
@@ -80,7 +73,7 @@ in the trash. Who stands at the counter shoves her off it.
 - **What happens:** a guest rings about a beep in their room, and rings again. It's in their own luggage.
 - **Rules:** calls, luggage and sounds.
 - **To do:** stand still in there and listen for where it comes from. Then say so nicely.
-- **New:** a sound that has to be found by ear. It must differ enough from Kevin Strand's alarm clocks.
+- **New:** a sound that has to be found by ear.
 - "It's been two hours. It isn't me."
 - After: [What's that beeping noise!?!?](https://www.reddit.com/r/TalesFromTheFrontDesk/comments/1q21qj1/whats_that_beeping_noise/)
 
@@ -110,7 +103,7 @@ in the trash. Who stands at the counter shoves her off it.
   in it.
 - **Rules:** arrivals, wishes for a room, and guests who can be moved.
 - **To do:** talk her into another room, talk the guest out of theirs, or turn her away.
-- **New:** little. It is close to the reservation and the double booking, so never on a day with either.
+- **New:** little.
 - "Ask the manager. The one with the mustache."
 - After: [No we haven't been holding a room for your mom](https://www.reddit.com/r/TalesFromTheFrontDesk/comments/t0qjmg/no_we_havent_been_holding_a_room_for_your_mom/)
 

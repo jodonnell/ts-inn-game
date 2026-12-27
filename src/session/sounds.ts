@@ -1,4 +1,3 @@
-import { ringingClocks } from "@/src/sim/alarmClocks"
 import { moneyOf } from "@/src/sim/money"
 import { isNight } from "@/src/sim/bedtime"
 import { ceremonyOf, paidOn } from "@/src/sim/ceremony"
@@ -11,38 +10,30 @@ import { childrenLeftAt, leavingOf, sighOf } from "@/src/sim/morningAfter"
 import { asSeen, type WithOthers } from "@/src/sim/uproar"
 import { doorOf, roomsInView } from "@/src/sim/doors"
 import { jobsIn, workOn, type Job } from "@/src/sim/jobs"
-import { litterIn, luggageIn, oldKeysIn } from "@/src/sim/litter"
+import { litterIn, luggageIn } from "@/src/sim/litter"
 import { isFleeing } from "@/src/sim/mice"
 import { frontDoorOf } from "@/src/sim/visitor"
 import { hearsBell } from "@/src/sim/opening"
-import { heardFar } from "@/src/sim/hearing"
 import { ringHeardAt } from "@/src/sim/phone"
 import { gustSince } from "@/src/sim/wind"
 import type { GameState } from "@/src/sim/state"
 import { rainIn } from "@/src/sim/storm"
 import { worldOf } from "@/src/sim/wings"
-import { middleOf, roomAt, type Place, type World } from "@/src/sim/world"
+import { roomAt, type Place, type World } from "@/src/sim/world"
 import { blackoutOf } from "@/src/sim/blackout"
 import { isPowerOut } from "@/src/sim/power"
 import { birdBetween, outdoorsAt } from "./outdoors"
-import { isBellRung, stuckRingOf } from "@/src/sim/bell"
+import { isBellRung } from "@/src/sim/bell"
 import { createAnimalEars } from "./sounds/animals"
 import { createBarEars } from "./sounds/bar"
-import { createBedEars } from "./sounds/bed"
-import { createBoxEars } from "./sounds/box"
 import { createCues } from "./sounds/cues"
 import { createJunkEars } from "./sounds/junk"
 import { createListener, type Heard } from "./sounds/listener"
 import { createHenEars } from "./sounds/hen"
-import { createTaxiEars } from "./sounds/taxi"
 import { createKitchenEars } from "./sounds/kitchen"
-import { createMunchEars } from "./sounds/munching"
 import { createKnockEars } from "./sounds/knock"
-import { createNumberEars } from "./sounds/numbers"
 import { createSignEars } from "./sounds/sign"
 import { isTruckHeard } from "./sounds/truck"
-import { hearSnow } from "./sounds/snow"
-import { createWasherEars } from "./sounds/washer"
 import { createWaterEars } from "./sounds/water"
 import { SNORES_EVERY } from "@/src/sim/morningPlan"
 
@@ -56,7 +47,6 @@ export type Sound =
   | "rumble"
   | "buzz"
   | "rustle"
-  | "clatter"
   | "unlatch"
   | "latch"
   | "slam"
@@ -71,8 +61,6 @@ export type Sound =
   | "splat"
   /** It throws up its toast. */
   | "toaster"
-  /** A thump of the washer that walks, or of a box that falls. */
-  | "clunk"
   /** A blow on junk of wood, and on that of iron, and how it falls apart. */
   | "chop"
   | "clang"
@@ -95,7 +83,6 @@ export type Sound =
   | "childrenBurst"
   | "children"
   | "snore"
-  | "horn"
   | "sigh"
   /** A glass that is put down or taken up */
   | "clink"
@@ -107,8 +94,6 @@ export type Loop =
   | "rain"
   /** The phone at the front desk, while it rings. */
   | "ring"
-  /** The alarm clocks of a guest, while one rings. */
-  | "alarm"
   /** A mop, while somebody in the room mops. */
   | "mop"
   /** The fuse box, while somebody in the room is at it. */
@@ -158,7 +143,7 @@ const HEARS_SNORES: Heard = { loud: 2, silent: 9 }
 /** And the teeth of a séance, for players to go by. */
 const HEARS_TEETH: Heard = { loud: 2, silent: 18, throughWalls: 0.45 }
 /** What is mopped up. */
-const MOPPED: readonly Job["type"][] = ["mud", "puddle", "foam"]
+const MOPPED: readonly Job["type"][] = ["mud", "puddle"]
 /** What gives off sparks as it is worked on. */
 const SPARKING: readonly Job["type"][] = ["fuses", "looseFuses"]
 
@@ -209,20 +194,14 @@ const createEarsIn = ({
   const { hearMice, hearRaccoon, hearGoose, hearBites, beesHeard } = animals
   const { hearBat, hearDog, hearSkunk } = animals
   const hearHen = createHenEars({ listener, play })
-  const { hearTaxi } = createTaxiEars({ listener, play, config })
-  const hearWasher = createWasherEars(listener, play)
-  const { hearBed } = createBedEars({ listener, play })
-  const { floodHeard, hearDrain, hearGeyser, hearDrips } = createWaterEars({
+  const { floodHeard, hearDrain, hearDrips } = createWaterEars({
     ...{ world, listener, play, config },
   })
 
   const { barHeard, hearBar } = createBarEars({
     ...{ world, listener, play, config },
   })
-  const hearNumbers = createNumberEars({ listener, play, config })
-  const hearBox = createBoxEars({ world, listener, play, config })
   const hearKnock = createKnockEars(listener, play)
-  const hearMunching = createMunchEars(listener, play)
   const { panHeard, choppingHeard, hearKitchen } = createKitchenEars({
     ...{ world, listener, play, config },
   })
@@ -315,20 +294,6 @@ const createEarsIn = ({
       : 0
   }
 
-  /** The loudest of the alarm clocks that ring. */
-  const alarmIn = (state: GameState) => {
-    const place = placeIn(state)
-    if (!place) return 0
-    const { heard } = config.troubles.alarms
-    const all = ringingClocks(world, state, config).map((spot) =>
-      heardFar(
-        ...([world, state.doors, place, middleOf(spot)] as const),
-        ...([heard, config.unitsPerTile] as const),
-      ),
-    )
-    return Math.max(0, ...all)
-  }
-
   const teethHeard = (state: GameState) => {
     const { teeth } = state.seance ?? {}
     if (!teeth || !placeIn(state)) return 0
@@ -389,8 +354,6 @@ const createEarsIn = ({
     loop("air", weather * outdoors.air)
     loop("crickets", weather * outdoors.crickets)
     loop("ring", isSilent ? 0 : ringIn(state))
-    // The night goes by too fast for it.
-    loop("alarm", isSilent || isNight(state) ? 0 : alarmIn(state))
     const worked = isSilent || !last ? [] : workedOn(last, state)
     const isWorking = (jobs: typeof MOPPED) =>
       worked.some(({ type }) => jobs.includes(type))
@@ -429,9 +392,7 @@ const createEarsIn = ({
     const reveal = revealed(last, state)
     if (reveal) play(reveal)
     const lying = (then: GameState) =>
-      [litterIn, luggageIn, oldKeysIn].flatMap((lies) =>
-        lies(world, then, room),
-      ).length
+      [litterIn, luggageIn].flatMap((lies) => lies(world, then, room)).length
     if (lying(state) < lying(last)) play("rustle")
     // With those of guests who look out at the children, once one sees that
     const [was, now] = [last, state].map((each) =>
@@ -452,38 +413,27 @@ const createEarsIn = ({
     hearRaccoon(last, state)
     hearBat(last, state)
     hearSnores(last, state)
-    hearTaxi(last, state)
     if (sighOf(world, state, config) && !sighOf(world, last, config))
       play("sigh")
     if (state.tips > last.tips) play("register")
     hearGoose(last, state)
     hearDog(last, state)
     hearSkunk(last, state)
-    hearWasher(last, state)
-    hearBed(last, state)
     hearDrain(last, state)
-    hearNumbers(last, state)
-    hearBox(last, state)
     hearKnock(last, state)
-    if (state.step !== last.step) hearMunching(state)
     hearKitchen(last, state)
     hearSign(last, state)
     hearJunk(last, state)
     hearBar(last, state)
     if (isTruckHeard(last, state, config)) play("truck", { loudness: weather })
-    hearGeyser(last, state)
     hearDrips(last, state)
     hearBites(last, state)
-    hearSnow(listener, play, last, state)
     hearHen(last, state)
-    const ring = isBellRung(last, state, config)
-      ? 1
-      : stuckRingOf(last, state, config)
-    if (ring > 0) {
+    if (isBellRung(last, state, config)) {
       // The phone stands beside it.
       const place = placeIn(state)!
       const loudness = ringHeardAt(world, state.doors, place, config)
-      play("bell", { loudness: ring * loudness })
+      play("bell", { loudness })
     }
     const late = playStepAt(state) - cues.mostLate
     const bird = birdBetween(

@@ -4,7 +4,6 @@ import { cupInHand } from "./coffee"
 import type { MakeProps } from "./figurePool"
 import { notebook, openLaptop, phoneInHand, shutLaptop } from "./ornaments"
 import { readyMesh } from "@/src/shared/render/readyMesh"
-import { towelAround } from "./showers"
 import type { createShine } from "./shine"
 import type { Stage } from "./stage"
 import { toolShapes } from "./toolShapes"
@@ -32,7 +31,6 @@ export const createProps = (
     laptop.add(readyMesh(screen, shine.handScreen, "laptop screen"))
     return laptop
   }
-  const towelShape = towelAround()
   const smoked = cigaretteShapes()
 
   /** What each person is made with. */
@@ -50,7 +48,6 @@ export const createProps = (
     }),
     notebook: () => meshOf(notebookShape, "notebook"),
     cup: () => meshOf(cupShape, "cup"),
-    towel: () => meshOf(towelShape, "towel"),
     cigarette: () =>
       createCigarette(
         meshOf(smoked.stick, "cigarette"),

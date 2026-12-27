@@ -172,9 +172,9 @@ export const stripBed = <T extends Fixtures & Linens & Owned>(
 }
 
 /** What a tap with clean sheets in hand does by the guest who wants them, */
-export type GiveSheetsTap = Readonly<{ kind: "giveSheets"; guest: string }>
+type GiveSheetsTap = Readonly<{ kind: "giveSheets"; guest: string }>
 /** or at the bed in their room, by its id, while they sleep or are out. */
-export type LeaveSheetsTap = Readonly<{
+type LeaveSheetsTap = Readonly<{
   kind: "leaveSheets"
   guest: string
   bed: string

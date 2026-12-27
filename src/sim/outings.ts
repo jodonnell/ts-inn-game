@@ -5,7 +5,6 @@ import {
   minutesAt,
   playStepAt,
 } from "./clock"
-import { aheadBy } from "./clocksBack"
 import type { Config } from "./config"
 import { headOut } from "./days"
 import { afterParty } from "./hangovers"
@@ -102,8 +101,7 @@ export const hasToGetUp = (
   if (guest.decided === day && !guest.outing && !guest.shift) return false
   const { leaves, atLatest } = outingOn(guest, day, config)
   const takes = minutesToStreet(world, guest, config)
-  const alarm =
-    leaves.from - takes - config.byDay.readFirst.from - aheadBy(guest, config)
+  const alarm = leaves.from - takes - config.byDay.readFirst.from
   const minute = minutesIntoDay(now, config)
   // The night after is of the same day, and they are to sleep then.
   return minute >= alarm && minute < atLatest
@@ -141,19 +139,18 @@ const decideOnOuting = (
   const takes = minutesToStreet(world, guest, config)
   // They read for a while first.
   const ready = Math.ceil(now) - midnight + config.byDay.readFirst.from + takes
-  const early = aheadBy(guest, config)
-  const from = Math.max(leaves.from - early, ready)
+  const from = Math.max(leaves.from, ready)
   const canGo =
     guest.plan === "stay" &&
     isFreeDay(guest, today, isHereToParty(guest)) &&
     !isTooLate(guest, midnight + from, today, config)
   if (!canGo || !until || !world.wayOut) return { random: drawnBefore }
-  const to = Math.max(leaves.to - early, from + 1)
+  const to = Math.max(leaves.to, from + 1)
   const goes = numberIn({ from, to }, drawnBefore)
   const comes = numberIn(until, goes.random)
   const outing = {
     at: midnight + goes.value - takes,
-    lasts: comes.value - early - goes.value,
+    lasts: comes.value - goes.value,
   }
   return { outing, random: comes.random }
 }
@@ -309,8 +306,6 @@ export const stepOutings = (
   const now = minutesAt(step, config)
   let { random } = around
   const next = guests.map((guest) => {
-    // Who is asleep somewhere in the inn comes back from there: see vanished.ts.
-    if (guest.hides) return guest
     if (!isOut(guest))
       return guest.plan === "stay" ? setOut(guest, around, now, config) : guest
     const drawn = comeHome(around, guest, step, now, config, random)

@@ -23,7 +23,6 @@ import { endingStartOf, type EndingPart, VISITOR } from "@/src/sim/ending"
 import { NO_INPUT } from "@/src/shared/sim/input"
 import { SALLY } from "@/src/sim/housework"
 import { sceneTexts } from "@/src/sim/scene"
-import { dropNumbers } from "@/src/sim/numbers"
 import type { GameState, Guest, Linen, Loose } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import { middleOf, roomAt, type Place, type Rect } from "@/src/sim/world"
@@ -256,30 +255,6 @@ describe("the hints", () => {
       ...{ kind: "giveKey", room: "1", isMaster: true },
     })
     expect(hudFor(gameWith({ ann }, { guests: [] }))?.tap).toBeNull()
-  })
-
-  it("name the hook of a key that hangs on a wrong one, and where it sends them", () => {
-    const keys = { ...ON_RACK, "room-1": { kind: "guest", id: "bo" } } as const
-    const wrongHook = { key: "room-3", hook: "room-1" }
-    const there: Guest = {
-      ...{ ...guest, id: "bo", plan: "stay", room: "room-1" },
-      doing: "sleeping",
-    }
-    const tapWith = (change: Partial<GameState>, place = BY_HOOK_1) => {
-      const all = { keys, wrongHook, guests: [there, guest], ...change }
-      return hudFor(gameWith({ ann: { place } }, all))
-    }
-    const room = { room: "1", isMaster: true }
-    const hand = { keys: { ...keys, "room-3": annHas } }
-    expect(tapWith({})?.tap).toEqual({ kind: "takeFromHook", ...room })
-    expect(tapWith({})?.marks).toMatchObject([{ kind: "hook", id: "room-1" }])
-    expect(tapWith(hand)?.tap).toEqual({ kind: "hangOnHook", ...room })
-    expect(tapWith(hand, BY_HOOK_3)?.tap).toEqual({
-      ...{ kind: "returnKey", room: "3", isMaster: false },
-    })
-    expect(tapWith(hand, BY_GUEST)?.tap).toEqual({
-      ...{ kind: "sendWithKey", ...room },
-    })
   })
 
   it("show beforehand who will get the key: who was promised it", () => {
@@ -671,30 +646,6 @@ describe("the hints", () => {
     })
   })
 
-  it("say which number of a room it is that lies there or is in hand", () => {
-    const { hallwayEntrance: place } = innWorld.guestRooms["room-3"]
-    const { size } = CONFIG.numbers
-    const [x, y] = [place.x - size.width / 2, place.y - size.height / 2]
-    const hudWith = (at: GameState["numbers"][string]) =>
-      hudFor(gameWith({ ann: { place } }, { numbers: { "number-room-3": at } }))
-    expect(hudWith({ kind: "floor", x, y })).toMatchObject({
-      tap: { kind: "takeNumber", room: "3" },
-      marks: [{ kind: "litter", id: "number-room-3" }],
-    })
-    const {
-      id,
-      x: left,
-      y: top,
-      width,
-      height,
-    } = innWorld.rooms.hallway.doors.find(({ to }) => to.room === "room-3")!
-    const area = { x: left, y: top, width, height }
-    expect(hudWith({ kind: "carried", by: "ann" })).toMatchObject({
-      tap: { kind: "hangNumber", room: "3" },
-      marks: [{ kind: "door", id, area }],
-    })
-  })
-
   it("offer to throw a bag in the big bin in the street, over it", () => {
     const bigBin = innWorld.rooms.street.dumpster!
     const below = {
@@ -1004,7 +955,7 @@ describe("a conversation", () => {
   it("says what one night costs its guest, however happy they are", () => {
     const nightOf = (change: Partial<Guest>) =>
       hudFor({ ...state, guests: [{ ...guest, ...change }] })?.told?.about.night
-    const { roomPrices, betterBed, troubles, bookings } = CONFIG
+    const { roomPrices, betterBed, bookings } = CONFIG
     const price = roomPrices["room-3"]
     const stays = { cameOn: 0, checksOut: 3, room: "room-3" }
     expect(nightOf({})).toBeUndefined()
@@ -1013,11 +964,7 @@ describe("a conversation", () => {
     expect(nightOf({ ...stays, fineBed: true })).toBe(
       price + betterBed.perNight,
     )
-    // As agreed with who offered more, or phoned
-    const { bidsPercent } = troubles.reservation
-    expect(nightOf({ ...stays, bids: "room-3" })).toBe(
-      (price * bidsPercent) / 100,
-    )
+    // As agreed with who phoned
     expect(nightOf({ ...stays, booked: "fussy" })).toBe(
       (price * bookings.callers.fussy.pays) / 100,
     )
@@ -1067,18 +1014,6 @@ describe("a conversation", () => {
     expect(hudFor(calling, "dan")?.saying).toEqual([])
     const later = { ...calling, step: 5 + CONFIG.callEvery - 1 }
     expect(hudFor(later)?.saying).toEqual([])
-  })
-
-  it("has what a guest says of another room name that one", () => {
-    const says = { line: "promisedCoffee", since: 5, room: "room-3" } as const
-    const telling = gameWith(
-      { ann: { place: IN_LOBBY } },
-      { guests: [{ ...guest, says }], step: 5 },
-    )
-    const by = { kind: "guest", id: guest.id }
-    expect(hudFor(telling)?.saying).toMatchObject([
-      { by, line: "promisedCoffee", since: 5, about: { room: "3" } },
-    ])
   })
 
   it("has a shout heard through a shut door too, from the door", () => {
@@ -1210,20 +1145,20 @@ describe("an answer that a player gives", () => {
     expect(hudFor(open)?.saying).toEqual([answer])
   })
 
-  it("names the room it offers in place of a reserved one", () => {
+  it("names the room it offers", () => {
     const offered = gameWith(
       {
         ann: {
           place: BY_GUEST,
           talk,
-          said: { choice: "offerInstead", since, room: "room-2" },
+          said: { choice: "giveBooked", since, room: "room-2" },
         },
       },
       { step: since + 1 },
     )
     expect(hudFor(offered)?.saying).toContainEqual({
       ...answer,
-      choice: "offerInstead",
+      choice: "giveBooked",
       other: { room: "2" },
     })
   })
@@ -1245,7 +1180,7 @@ describe("an answer that a player gives", () => {
   })
 
   it("goes on naming the room it offered, whoever gets that", () => {
-    const saidOf = { choice: "offerInstead", since, room: "room-2" } as const
+    const saidOf = { choice: "giveBooked", since, room: "room-2" } as const
     const pat: Guest = { ...guest, id: "pat", plan: "stay", room: "room-2" }
     const taken = gameWith(
       { ann: { place: BY_GUEST, said: saidOf } },
@@ -1253,7 +1188,7 @@ describe("an answer that a player gives", () => {
     )
     expect(hudFor(taken)?.saying).toContainEqual({
       ...answer,
-      ...{ choice: "offerInstead", other: { room: "2" } },
+      ...{ choice: "giveBooked", other: { room: "2" } },
     })
   })
 
@@ -1611,13 +1546,6 @@ describe("the bell of the plaque", () => {
     expect(isShaking(at(later, waits))).toBe(false)
     expect(isShaking(at(later + 1, isImpatient))).toBe(true)
     expect(isShaking(at(2 * later + 1, isImpatient))).toBe(false)
-    // Or it is stuck, and rings by itself.
-    const stuck = (step: number) => ({
-      ...gameWith({ ann }, { step, guests: [] }),
-      bell: { since: 5 * later },
-    })
-    expect(isShaking(stuck(5 * later - 1))).toBe(false)
-    expect(isShaking(stuck(5 * later + 1))).toBe(true)
     // It has rung before they came into the game.
     expect(bell()(at(2, waits))).toBe(false)
   })
@@ -1772,6 +1700,18 @@ describe("the report", () => {
     expect(warned).toEqual(comes)
     expect(warned.length).toBeGreaterThan(0)
     expect(reportOn(warned[0]).truckAt).toMatchObject({ hour: 8, minute: 0 })
+  })
+
+  it("has what people paid who didn't stay on that day, and on no other", () => {
+    const tipsOn = (inBed: number, rewards?: GameState["rewards"]) => {
+      const players = { ann: { place: BY_GUEST, inBed, reads: 0 } }
+      return hudFor(gameWith(players, { ...(rewards && { rewards }) }))!.report!
+        .tips
+    }
+    const rewards = [{ amount: 10, paidAt: 0 }]
+    expect(tipsOn(0, rewards)).toBe(10)
+    expect(tipsOn(1, rewards)).toBeUndefined()
+    expect(tipsOn(0)).toBeUndefined()
   })
 
   it("leaves nothing for E to do but to close it", () => {
@@ -1990,48 +1930,6 @@ describe("what is being made in the kitchen", () => {
   })
 })
 
-describe("the news of the numbers that have fallen off", () => {
-  const places = { ann: { place: IN_HALLWAY }, bob: { place: IN_LOBBY } }
-  const numbersAt = 2 * DAY + 12 * 60
-  const after = (minutes: number) => {
-    const due = [{ id: "room-numbers", at: numbersAt }]
-    const troubles = { random: 1, day: 2, due, seen: ["room-numbers"] }
-    const state = at(gameWith(places, { troubles }), numbersAt + minutes)
-    const { numbers } = dropNumbers(innWorld, state, CONFIG)
-    const now = minutes < 0 ? state : { ...state, numbers }
-    return ["ann", "bob"].map((id) => hudFor(now, id)?.isClattering)
-  }
-
-  it("tells who can't see it of the noise, for a little while", () => {
-    expect(after(-1)).toEqual([false, false])
-    expect(after(1)).toEqual([false, true])
-    expect(after(60)).toEqual([false, false])
-  })
-})
-
-describe("the news that the clocks went back", () => {
-  const places = { ann: { place: IN_HALLWAY }, bob: { place: IN_LOBBY } }
-  const day = 2
-  const after = (seconds: number, id?: string) => {
-    const due = id ? [{ id, at: day * DAY + CONFIG.newDay + 1 }] : []
-    const all = { troubles: { random: 1, day, due, seen: [] } }
-    const up = at(gameWith(places, all), day * DAY + CONFIG.bedtime.wakeAt)
-    const step = up.step + seconds * CONFIG.stepsPerSecond
-    return ["ann", "bob"].map(
-      (id) => hudFor({ ...up, step }, id)?.haveClocksGoneBack,
-    )
-  }
-
-  it("is told to everybody as they get up, for long enough to read", () => {
-    const back = "clocks"
-    expect(after(-1, back)).toEqual([false, false])
-    expect(after(0, back)).toEqual([true, true])
-    expect(after(9, back)).toEqual([true, true])
-    expect(after(60, back)).toEqual([false, false])
-    expect(after(0)).toEqual([false, false])
-  })
-})
-
 describe("the news that the fire burns well", () => {
   const places = { ann: { place: IN_HALLWAY }, bob: { place: IN_LOBBY } }
   const NOON = 12 * 60
@@ -2049,11 +1947,9 @@ describe("the news that the fire burns well", () => {
     expect(after(30)).toEqual([false, false])
   })
 
-  it("isn't as a game begins, or while it only smokes", () => {
+  it("isn't as a game begins", () => {
     const { fire, step } = gameWith(places)
     expect(after(0, { fire, step })).toEqual([false, false])
-    const smoke = { since: 0, thick: 0, work: 0 }
-    expect(after(0, { smoke })).toEqual([false, false])
   })
 })
 
@@ -2074,31 +1970,6 @@ describe("the news of a room that the storm has got into", () => {
     const later = 100 + 9 * CONFIG.stepsPerSecond
     expect(at(later)).toEqual(both(["4"]))
     expect(at(100 + 60 * CONFIG.stepsPerSecond)).toEqual(both([]))
-  })
-})
-
-describe("the news of a taxi whose guest has vanished", () => {
-  const pat: Guest = {
-    ...{ ...guest, id: "pat", plan: "out", room: "room-3", waited: 0 },
-    hides: { at: "lobby/cart", until: 1000 },
-  }
-  const newsOf = (guests: Guest[]) =>
-    ["ann", "bob"].map(
-      (id) =>
-        hudFor(
-          gameWith(
-            { ann: { place: IN_HALLWAY }, bob: { place: IN_LOBBY } },
-            { guests },
-          ),
-          id,
-        )?.taxiWaits,
-    )
-
-  it("tells everybody for which room it is, until they are found", () => {
-    expect(newsOf([pat])).toEqual(["3", "3"])
-    const { hides: _, ...found } = pat
-    void _
-    expect(newsOf([found])).toEqual([null, null])
   })
 })
 
@@ -2223,18 +2094,6 @@ describe("the phone at the front desk", () => {
     const begun = { ...asks, step: 6 }
     expect(hudFor(begun)?.saying).toMatchObject([{ ...said, phone: area }])
     expect(hudFor(begun, "bob")?.saying).toMatchObject([said])
-  })
-
-  it("names the room whose coffee who calls envies", () => {
-    const envies = { ...talk, line: "enviesCoffee" } as const
-    const players = { ann: { place: AT_PHONE, talk: envies }, ...others }
-    const called = gameWith(players, { guests: [caller], step: 6 })
-    const envy = { "room-1": null, [room]: "room-1" }
-    const troubles = { ...called.troubles, envy }
-    const about = { room: "3", envied: "1" }
-    const hud = hudFor({ ...called, troubles })
-    expect(hud?.told).toMatchObject({ line: "enviesCoffee", about })
-    expect(hud?.saying).toMatchObject([{ line: "enviesCoffee", about }])
   })
 })
 

@@ -4,7 +4,7 @@
  */
 
 export const PARTS = ["cobwebs", "floor", "walls", "furniture"] as const
-export type Part = (typeof PARTS)[number]
+type Part = (typeof PARTS)[number]
 export type Condition = "worn" | "good"
 export type RoomCondition = Readonly<Record<Part, Condition>>
 

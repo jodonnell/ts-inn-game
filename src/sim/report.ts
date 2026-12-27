@@ -26,9 +26,6 @@ import {
 } from "./shop"
 import { isStayingOn } from "./stays"
 import { toldTo } from "./talking"
-import { takingTrain } from "./train"
-import { comingTomorrow } from "./troubles"
-import { todayOf } from "./clock"
 import type { World } from "./world"
 
 /** How a day went, for whoever goes to bed at the end of it. */
@@ -56,8 +53,6 @@ export type DayReport = Readonly<{
    * midnight. It is missing if it doesn't.
    */
   truckAt?: number
-  /** How many take the train of the next day: see train.ts. None if there is no train. */
-  forTrain: number
 }>
 
 /** It is worked out from what the state keeps, and never kept itself. */
@@ -70,9 +65,6 @@ export const dayReportOf = (
   const onDay = paidOn(state, day, config)
   const { earned } = state
   const truckAt = truckOn(day + 1, config)
-  const isTrainNext =
-    day === todayOf(state, config) &&
-    comingTomorrow(world, state, config).some(({ id }) => id === "train")
   const rooms = roomsToGiveIn(world, state)
   const lacking = rooms
     .map((room) => [room, lacksLeftIn(world, state, room, day)] as const)
@@ -104,7 +96,6 @@ export const dayReportOf = (
         .map((guest) => ({ room, about: fullPriceOf(guest, config) })),
     ),
     ...(truckAt !== undefined && { truckAt }),
-    forTrain: isTrainNext ? takingTrain(state, day + 1, config).length : 0,
   }
 }
 

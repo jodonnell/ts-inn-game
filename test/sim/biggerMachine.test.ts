@@ -23,7 +23,7 @@ const machine = world.rooms.lobby.fixtures.find(({ id }) => id === MACHINE)!
 const BUY = { ann: { ...NO_INPUT, choice: "bigCoffeeMachine" } }
 
 const step = (state: GameState, inputs: Inputs = {}) => {
-  const next = frozenTick(world, state, inputs)
+  const next = frozenTick(world, state, inputs, UP_ALL_NIGHT)
   expect(stateOf(next, world)).toBe(next)
   return next
 }
@@ -89,7 +89,6 @@ it("is the only thing for the inn that changes how many it holds", () => {
 it("is the inn's for good, and is empty each morning too", () => {
   let state: GameState = {
     ...step(evening(holds), BUY),
-    ...UP_ALL_NIGHT,
   }
   const { innOwns } = state
   while (minutesOf(state) < (EVENING + 1) * DAY + CONFIG.newDay + 1)

@@ -1,4 +1,3 @@
-import { ringIn } from "./ring"
 import { isBothered, isKeptByMouse } from "./mice"
 import { dayOf, MINUTES_PER_DAY, timeOf } from "./clock"
 import type { Config } from "./config"
@@ -34,7 +33,7 @@ export const TAKES_ONE = [
 ] as const satisfies readonly LineId[]
 
 /** What is said about it. */
-export const OF_KEEPSAKES = [
+const OF_KEEPSAKES = [
   ...(["givesAllAway", "helpYourselves"] as const),
   ...(["wantsItBack", "missesHerThings", "hasOneBack"] as const),
   ...(["hasAllBack", "leavesTheRest"] as const),
@@ -47,7 +46,7 @@ const hasRoom = (guest: Guest): guest is Settled => guest.room !== null
 
 /** Whether a guest is up in their room with nothing else to see to. */
 const isIdle = (
-  { players, mice, phone, ring }: GameState,
+  { players, mice, phone }: GameState,
   guest: Guest,
 ): guest is Settled =>
   guest.plan === "stay" &&
@@ -58,7 +57,6 @@ const isIdle = (
   !guest.hungover &&
   !guest.shift &&
   guest.seat === undefined &&
-  ringIn({ ring })?.by !== guest.id &&
   !isKeptByMouse(mice, guest) &&
   phone.rings?.by !== guest.id &&
   !isInTalk(players, guest.id)
@@ -71,7 +69,7 @@ export const outsideOf = ({ guestRooms }: World, room: string): Place =>
  * Where she lays each of her belongings: in a row along the middle of the hallway from her
  * door on, to the side with more room.
  */
-export const spotsBy = (
+const spotsBy = (
   world: World,
   { doors }: Pick<GameState, "doors">,
   room: string,

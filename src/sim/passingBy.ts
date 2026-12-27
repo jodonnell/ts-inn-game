@@ -61,7 +61,6 @@ export const isRemark = (line: LineId): boolean => LINES.includes(line)
 export const isOnAWalk = ({ plan }: Pick<Guest, "plan">): boolean =>
   plan === "walk" ||
   plan === "bringKey" ||
-  plan === "goAsk" ||
   plan === "goOut" ||
   plan === "comeBack" ||
   plan === "getCoffee" ||
@@ -106,8 +105,8 @@ const passesSomebody = (
   return after.players.some((player) => {
     const { id, talk, reads, away } = player
     if (talk || reads !== undefined || away) return false
-    const isForDesk = guest.plan === "bringKey" || guest.plan === "goAsk"
-    if (isForDesk && isBehindCounter(world, player.place)) return false
+    if (guest.plan === "bringKey" && isBehindCounter(world, player.place))
+      return false
     const then = before.players.find((each) => each.id === id)
     return (
       isBeside(world, after, player, guest, config) &&
@@ -124,7 +123,7 @@ const endOf = (
   if (plan === "getCoffee") return world.coffee?.beside
   if (plan === "goSit") return seatWith(world, seat)?.beside
   if (plan === "leave" || plan === "goOut") return world.wayOut
-  if (plan === "bringKey" || plan === "goAsk") return world.desk
+  if (plan === "bringKey") return world.desk
   return room === null ? undefined : world.guestRooms[room].guestDestination
 }
 
@@ -205,7 +204,6 @@ export const stepPassing = (
         before.guests.find(({ id }) => id === each.id)?.plan !== each.plan
       const guest = isOver ? arrived(each) : each
       if (!isOnAWalk(guest) || guest.passed || guest.tipsy) return guest
-      if (guest.trainAt !== undefined) return guest
       // They have their work on their mind.
       if (guest.shift && guest.plan !== "goUp") return guest
       if (!hasOpinion(guest, config) || isTalkedTo(players, guest.id))

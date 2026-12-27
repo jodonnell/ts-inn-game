@@ -7,7 +7,6 @@ import type { LineId } from "./dialogue"
 import { endingAt } from "./ending"
 import { isInTheWay, looksOut, type LookingOut } from "./lookingOut"
 import { isOut } from "./outings"
-import { withOwner } from "./shoeOwner"
 import { withStrangers } from "./strangersSeen"
 import type { GameState, Guest } from "./state"
 import { leadsThrough, widerBy } from "./ways"
@@ -24,7 +23,7 @@ import { partyAt } from "./weddingParty"
  */
 
 /** What guests cry who are in the way, one after the other. */
-export const CRIES = [
+const CRIES = [
   ...(["whatThe", "whoseAreThese", "askedForQuiet", "thereAreMore"] as const),
 ] as const satisfies readonly LineId[]
 
@@ -215,9 +214,8 @@ export type WithOthers = (world: World, state: GameState) => GameState
 
 /**
  * A state as it is seen and heard: with everybody in an uproar while the children run,
- * with the choir while there is one, those who are there for a wedding and whose shoe it is
- * while they come by for it, those of a story, or who else does, and as it is at any
- * other time.
+ * with the choir while there is one, those who are there for a wedding, those of a story, or
+ * who else comes by, and as it is at any other time.
  */
 export const asSeen = (
   world: World,
@@ -229,27 +227,13 @@ export const asSeen = (
   const now = endingAt(state, 0, config)
   const isUproar = now?.part === "children"
   if (!isUproar && !state.choir && !state.wedding)
-    return withStrangers(
-      world,
-      withOwner(world, withOthers(world, withTown(withCast(state))), config),
-      config,
-    )
+    return withStrangers(withOthers(world, withTown(withCast(state))))
   const before = known.get(state)
   if (before) return before
   const seen = isUproar
     ? seenIn(world, state, { state, seconds: now.seconds, config })
     : withStrangers(
-        world,
-        withOwner(
-          world,
-          withParty(
-            world,
-            withChoir(withTown(withCast(state)), config),
-            config,
-          ),
-          config,
-        ),
-        config,
+        withParty(world, withChoir(withTown(withCast(state)), config), config),
       )
   known.set(state, seen)
   return seen

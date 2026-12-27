@@ -10,13 +10,11 @@ import { CONFIG } from "@/src/sim/config"
 import { staffIn } from "@/src/sim/staff"
 import type { GameState } from "@/src/sim/state"
 import { roomAt, type Place, type World } from "@/src/sim/world"
-import { createAlarmClockViews } from "./alarmClocks"
 import { createBatView } from "./bat"
 import { createCartView } from "./cartView"
 import { conditionOf } from "./condition"
 import { createCrowd } from "./crowd"
 import { createDripsView } from "./dripping"
-import { createFoamView } from "./foam"
 import { secondsOf, type Frame } from "./frame"
 import { createGoalMarks } from "./goals"
 import { createInnLight } from "./innLight"
@@ -24,7 +22,6 @@ import { createLeavesView } from "./leaves"
 import { createLeaksView } from "./leaksView"
 import { createLooseThings, spotOn } from "./looseThings"
 import { createMudView } from "./mudView"
-import { createSnowballView } from "./snowballs"
 import { createProps } from "./props"
 import { roomsInView } from "@/src/sim/doors"
 import { growthOf } from "@/src/sim/wings"
@@ -39,7 +36,6 @@ import { createGrowth, shapesIn, type Preparing, type Unit } from "./growing"
 import { createRoomBuilder } from "./innRooms"
 import type { RoomNames } from "./keyViews"
 import { createLights, shadeWindowLight } from "./lights"
-import { createTrevor } from "./mice"
 import { readyMesh, SHADED } from "@/src/shared/render/readyMesh"
 import type { RoomViews, Whole } from "./roomViews"
 import type { Spot } from "./seeThrough"
@@ -47,12 +43,10 @@ import type { MoreView, Stage } from "./stage"
 import { createStirring } from "./stirring"
 import { createWeddingRingView } from "./weddingRing"
 import { createVeilView } from "./weddingVeil"
-import { createToddler } from "./toddler"
 import { withVisitorInBed } from "@/src/sim/visitor"
 import { watchedAt } from "@/src/sim/lookingOut"
 import type { Quality } from "@/src/shared/render/quality"
 import { createSwings } from "./swinging"
-import { createRingView } from "./ring"
 import { createShine } from "./shine"
 import { placeBetween } from "./smoothing"
 import { toSpace } from "@/src/shared/render/space"
@@ -63,10 +57,8 @@ import { createHenView } from "./henView"
 import { createSkunkView } from "./skunkView"
 import { createRaccoons } from "./raccoons"
 import { createSwarmView } from "./swarm"
-import { createSmokeView } from "./smoke"
 import { createSteamView } from "./steam"
 import { createTeethView } from "./teeth"
-import { createSpareBedView } from "./spareBed"
 import { createSurfaces } from "@/src/shared/render/surfaces"
 import { createSurroundings } from "./surroundings"
 import { restUnseen } from "./unseen"
@@ -201,40 +193,27 @@ export const createInnScene = (
   stillHere()
   const children = createChildrenView(stage, personMaterial, config)
   inn.add(children.group)
-  const toddler = createToddler(stage, config, personMaterial)
-  inn.add(toddler.group)
   stillHere()
 
   const showDrips = createDripsView(stage, crowd.standingAt)
 
-  const trevor = createTrevor(stage, personMaterial())
   const raccoons = createRaccoons(stage, config, personMaterial)
   const geese = createGeese(stage, config, personMaterial)
   const bat = createBatView(stage, config, material)
   const dogs = createDogs(stage, config, personMaterial)
   const skunk = createSkunkView(stage, config, personMaterial)
-  const spareBed = createSpareBedView(stage, config, material)
   const mats = createMats(stage, config, personMaterial())
   const weddingRing = createWeddingRingView(stage, config)
   const others = more.map((create) => create(stage))
   const veil = createVeilView(crowd.headOf)
-  const ring = createRingView(stage, personMaterial(), config)
-  const smoke = createSmokeView(stage, config)
   inn.add(
-    ...[trevor.mesh, raccoons.group, geese.group, bat.group],
-    ...[dogs.group, skunk.group, spareBed.mesh, mats.group],
-    ...[
-      ...others.map(({ mesh }) => mesh),
-      weddingRing.group,
-      veil.group,
-      ring.mesh,
-      smoke.group,
-    ],
+    ...[raccoons.group, geese.group, bat.group],
+    ...[dogs.group, skunk.group, mats.group],
+    ...[...others.map(({ mesh }) => mesh), weddingRing.group, veil.group],
   )
   stillHere()
 
   const showTeeth = createTeethView(stage, crowd.keyOf)
-  const showAlarmClocks = createAlarmClockViews(stage)
   const cart = createCartView(stage, crowd.pusherOf)
   const looseThings = createLooseThings(stage, crowd, props, {
     ofRooms: () => ofRooms(({ loose }) => loose),
@@ -247,17 +226,15 @@ export const createInnScene = (
   const mud = createMudView(stage)
   const glints = createGlintLook()
   const hen = createHenView(stage)
-  const foam = createFoamView(stage)
   const leaks = createLeaksView(stage)
   inn.add(leaks.group)
-  const snowballs = createSnowballView(stage)
   const leaves = createLeavesView(stage)
   const swarm = createSwarmView(stage)
 
   // Those that nothing may be using yet.
   for (const shape of [
-    ...[...mud.shapes, ...foam.shapes, ...leaks.shapes],
-    ...[snowballs.shape, ...hen.spares],
+    ...[...mud.shapes, ...leaks.shapes],
+    ...hen.spares,
     ...looseThings.spares,
   ])
     crowd.spares.add(meshOf(shape, "spare"))
@@ -297,8 +274,6 @@ export const createInnScene = (
       ...state.players,
       ...state.guests,
       ...staffIn(state),
-      ...(state.walker ? [state.walker] : []),
-      ...(state.snowFight?.fighters ?? []),
       ...(state.valuer?.here ? [state.valuer.here] : []),
       ...(state.inspector ? [state.inspector] : []),
       ...(state.dog ? [state.dog] : []),
@@ -386,12 +361,9 @@ export const createInnScene = (
         )
       crowd.spares.visible = false
       mud.show(current, shown)
-      foam.show(frame, shown, reducedMotion)
       leaks.show(frame, shown, reducedMotion)
-      snowballs.show(frame, shown)
       leaves.show(frame, shown, reducedMotion)
       stirring.follow(frame, reducedMotion)
-      showAlarmClocks(frame, shown, map, reducedMotion)
       const [drawnBefore, drawn] = [previous, current].map((state) =>
         withNappers(
           stage.world,
@@ -404,8 +376,6 @@ export const createInnScene = (
       showDrips(frame, reducedMotion)
       mats.show(current, shown)
       children.show(current, alpha, shown, reducedMotion)
-      toddler.show(frame, shown, seconds, reducedMotion)
-      smoke.show(frame, shown, reducedMotion)
       // After the crowd, as it knows who has lain down
       glints.begin()
       const moment = {
@@ -413,7 +383,6 @@ export const createInnScene = (
         isCalm: reducedMotion,
       }
       for (const { views } of units.values()) views.show(moment)
-      trevor.show(frame, shown, seconds, reducedMotion)
       raccoons.show(frame, shown, seconds, reducedMotion)
       geese.show(frame, shown, seconds, reducedMotion)
       hen.show(frame, shown, seconds, reducedMotion)
@@ -424,8 +393,6 @@ export const createInnScene = (
       veil.show()
       weddingRing.show(current, alpha, shown, reducedMotion)
       others.forEach((each) => each.show(current, shown))
-      ring.show(frame, shown, reducedMotion)
-      spareBed.show(frame, shown, seconds)
       // Before what is on it
       cart.show(current, shown, map)
       looseThings.show(current, shown, map)
@@ -472,8 +439,6 @@ export const createInnScene = (
         ...[
           crowd,
           children,
-          toddler,
-          trevor,
           raccoons,
           geese,
           dogs,
@@ -483,7 +448,7 @@ export const createInnScene = (
           swarm,
         ],
         ...[...units.values()].flatMap(({ room, views }) => [room, views]),
-        ...[smoke, glints, mats, weddingRing, veil, ring, steam],
+        ...[glints, mats, weddingRing, veil, steam],
       ]
       for (const each of all) {
         each.dispose()

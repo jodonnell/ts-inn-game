@@ -8,10 +8,9 @@ import {
 } from "three"
 import { CONFIG, type Config } from "@/src/sim/config"
 import { isBroken, type LooseBoard, type Web } from "@/src/sim/disrepair"
-import { isWithin } from "@/src/sim/reach"
 import { cut } from "@/src/sim/walking"
 import type { GameState } from "@/src/sim/state"
-import type { Floor, Point, RoomMap } from "@/src/sim/world"
+import type { Floor, RoomMap } from "@/src/sim/world"
 import { areaOf, around, inset, overlap } from "./areas"
 import { webShape } from "./cobwebs"
 import { GOOD, type Condition, type RoomCondition } from "./condition"
@@ -70,11 +69,6 @@ const FLOORS: Readonly<
 }
 /** How much they shine: all are varnished, glazed or wet but for one. */
 const GLOSS: Partial<Record<Floor["kind"], number>> = { cellar: 0.12 }
-
-/** What the floor of a room looks like at a point of it. */
-export const patternAt = ({ floors }: RoomMap, point: Point): Pattern =>
-  FLOORS[(floors.find((floor) => isWithin(point, floor)) ?? floors[0]).kind]
-    .pattern
 
 /** What is left of the colour of boards that are worn, and of tiles. */
 const worn = (color: number) => mixed(color, 0x6d625a, 0.4)
@@ -226,7 +220,7 @@ const sharedWallOf = (
  * while it is open; from the room beyond, which draws the door instead; or with
  * nothing drawn beyond it.
  */
-export type DoorSide = "own" | "beyond" | "apart"
+type DoorSide = "own" | "beyond" | "apart"
 
 /** Sets every door of a room open or shut: see `showDoors` of a `BuiltRoom`. */
 const setDoors = (
@@ -312,10 +306,7 @@ function* partShapes(
   // In such a room the tall walls are built apart from those: see `buildRoom`.
   const standing = deep === 0 ? plain : plain.filter(isLowWall)
   const furniture: BufferGeometry[] = []
-  // Which may walk off: see walkingWasher.ts.
-  const pieces = [...piecesOf(room), ...scenery.standing].filter(
-    ({ kind }) => kind !== "washer",
-  )
+  const pieces = [...piecesOf(room), ...scenery.standing]
   for (const { kind, ...piece } of pieces) {
     furniture.push(
       ...furnitureShapes(kind, areaOf(piece, config), condition.furniture),

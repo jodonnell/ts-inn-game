@@ -1,5 +1,4 @@
 import { buildWorld } from "@/src/sim/buildWorld"
-import { CONFIG } from "@/src/sim/config"
 import type { InnPlan, Place, Point, RoomPlan } from "@/src/sim/world"
 import { box } from "@/src/sim/world"
 
@@ -46,5 +45,3 @@ export const stairsInn = buildWorld(plan)
 
 export const middleOfFloor = (room: string): Place =>
   stairsInn.rooms[room].markers.middle
-
-export const TILE = CONFIG.unitsPerTile

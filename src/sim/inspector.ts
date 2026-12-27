@@ -161,7 +161,7 @@ export const fineFor = (
 }
 
 /** What they say as they write a thing down. */
-export const NOTES = {
+const NOTES = {
   ...{ mouse: "notesMouse", bin: "notesBin", mud: "notesMud" },
   ...{ litter: "notesLitter", web: "notesWeb", board: "notesBoard" },
 } as const satisfies Record<Finding, LineId>

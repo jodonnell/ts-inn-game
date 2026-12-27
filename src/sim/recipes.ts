@@ -28,16 +28,6 @@ export const perCourse = <T>(
     T
   >
 
-/** What is on the tray of who eats in the night: see cheese.ts. */
-export const eatenAtNight = ({
-  recipes,
-}: Config): Partial<Record<Course, "good">> =>
-  Object.fromEntries(
-    COURSES.filter((course) => recipes[course].eatenAtNight > 0).map(
-      (course) => [course, "good"],
-    ),
-  )
-
 /** What orders of before there was a list of them may say. */
 const BOTH: readonly Course[] = ["toast", "eggs"]
 

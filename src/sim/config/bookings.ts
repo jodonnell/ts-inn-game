@@ -7,7 +7,7 @@ import type { TimeRange } from "./ranges"
 export type CallerId = "planner" | "henParty" | "fussy" | "thermos"
 
 /** What is so of one of them, whoever it is on that day. */
-export type Caller = Readonly<{
+type Caller = Readonly<{
   /** What they pay for a night, in percent of the price of the room. */
   pays: number
   /** For how many nights they come. */

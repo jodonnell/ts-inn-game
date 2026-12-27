@@ -20,33 +20,26 @@ import { NAMED } from "./config/named"
 import { OSTRANDERS } from "./config/ostranders"
 import { NAPS } from "./config/naps"
 import { PLAYERS } from "./config/players"
-import { BELL_STICKS } from "./config/stuckBell"
 import { MENU_ITEMS } from "./config/menu"
 import { RECIPES } from "./config/recipes"
-import { RING } from "./config/ring"
-import { SNOW } from "./config/snow"
 import { STORY } from "./config/story"
 import { TALK } from "./config/talk"
 import { STORIES } from "./config/stories"
 import { TROUBLES } from "./config/troubles"
-import { FOAM } from "./config/foam"
-import { WASHER } from "./config/washer"
 import { WISHES } from "./config/wishes"
 
 export type {
-  Personality,
   PersonalityId,
   Purpose,
   PurposeId,
-  Trait,
   TraitId,
 } from "./config/guests"
-export type { Caller, CallerId } from "./config/bookings"
+export type { CallerId } from "./config/bookings"
 export type { ExtraId } from "./config/chores"
 /** Those who clean a wing each. */
 export type CleanerId = keyof typeof CLEANERS.cleaners
 export type { BedId, InnItemId, ItemId } from "./config/money"
-export type { Named, NamedId } from "./config/named"
+export type { NamedId } from "./config/named"
 export type { HeardFar, TimeRange } from "./config/ranges"
 
 /** The same, but nothing in it can be changed, however deep. */
@@ -77,7 +70,6 @@ const NUMBERS = {
   ...STORIES,
   ...TROUBLES,
   ...BOOKINGS,
-  ...BELL_STICKS,
   ...CHOIR,
   ...INSPECTOR,
   ...OSTRANDERS,
@@ -85,10 +77,6 @@ const NUMBERS = {
   ...CELLAR,
   ...BAR,
   ...NAPS,
-  ...RING,
-  ...FOAM,
-  ...WASHER,
-  ...SNOW,
   ...KEEPSAKES,
 }
 

@@ -24,9 +24,6 @@ export type Person = Readonly<{
   id: string
 }>
 
-/** The same, or one of those in a snowball fight. */
-export type Somebody = Person | Readonly<{ kind: "fighter"; id: string }>
-
 export const SALLY_THERE = { kind: "maid", id: SALLY } as const
 export const PARROT_THERE = { kind: "parrot", id: "parrot" } as const
 export const CHEF_THERE = { kind: "chef", id: CHEF } as const
@@ -61,9 +58,8 @@ export const placeOf = (
     valuer,
     inspector,
     bus,
-    snowFight,
   }: GameState,
-  { kind, id }: Somebody,
+  { kind, id }: Person,
 ): Place | undefined =>
   ({
     maid: maid.here?.place,
@@ -75,7 +71,6 @@ export const placeOf = (
     player: players.find((each) => each.id === id)?.place,
     guest: guests.find((each) => each.id === id)?.place,
     rider: bus?.riders.find((each) => each.id === id)?.place,
-    fighter: snowFight?.fighters.find((each) => each.id === id)?.place,
   })[kind]
 
 /** Whether a place is in a room that the player sees into. */

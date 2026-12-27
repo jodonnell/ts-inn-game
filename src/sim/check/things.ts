@@ -90,13 +90,10 @@ export const thingsIn = (
   | "towels"
   | "cups"
   | "trays"
-  | "oldKeys"
   | "keepsakes"
   | "linen"
   | "luggage"
   | "cart"
-  | "numbers"
-  | "wrongNumbers"
   | "leaks"
   | "buckets"
   | "laundry"
@@ -344,16 +341,10 @@ export const thingsIn = (
             !(isVessel(id) && (tray.used || !isPanOf(id, tray, config))),
         ),
     ),
-    oldKeys: isLoose(() => config.lockedIn.keySize),
     keepsakes: isLoose(() => config.keepsakes.size),
     linen: isLooseWith<Linen>(config.linen.size, { is: isLinenKind }),
     luggage: isLuggage,
     cart: orNull(isCart),
-    numbers: isLoose(() => config.numbers.size),
-    wrongNumbers: areOf(
-      new Set(Object.keys(world.guestRooms)),
-      (data): data is string => isGuestRoom(data),
-    ),
     leaks: areOf(
       idsOf(leakSpots(world, config)),
       whole(

@@ -3,7 +3,6 @@ import type { Config } from "./config"
 import { trayOf } from "./cooking"
 import { isSomebodyIn } from "./intruding"
 import { isToMakeUp } from "./makingUp"
-import { roomWithRing } from "./ring"
 import { isOrderOn } from "./serving"
 import { shared } from "./shared"
 import type { Breakfast, GameState, Guest } from "./state"
@@ -28,9 +27,8 @@ const isOnItsWay = (
   })
 
 /** Whether a guest is on their way to a room once more, as they have complained about one. */
-const isAfterComplaint = ({ plan, wrong, wrongRoom }: Guest): boolean =>
-  (wrong !== null || wrongRoom === true) &&
-  (plan === "walk" || plan === "inspect")
+const isAfterComplaint = ({ plan, wrong }: Guest): boolean =>
+  wrong !== null && (plan === "walk" || plan === "inspect")
 
 /**
  * Whether a guest is out, with the card on their door that asks for their room to be made up,
@@ -72,11 +70,8 @@ export const stepAwaited = (
   config: Config,
 ): GameState["guests"] => {
   const { step, players, guests } = state
-  const withRing = roomWithRing(state)
   const rooms = guests.flatMap(({ room }, i) =>
-    room !== null && (room === withRing || isWaiting(world, state, guests[i]))
-      ? [room]
-      : [],
+    room !== null && isWaiting(world, state, guests[i]) ? [room] : [],
   )
   if (
     rooms.length === 0 &&

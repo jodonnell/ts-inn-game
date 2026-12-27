@@ -22,7 +22,7 @@ const MOODS: Readonly<Record<LooseGoose["does"], GooseMood>> = {
 }
 
 /** How often it bangs its head against a door, in seconds. */
-export const BANG_EVERY = 0.5
+const BANG_EVERY = 0.5
 /** And how far it leaps at it for that, in tiles. */
 const BANG_FAR = 0.22
 

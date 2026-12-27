@@ -11,9 +11,9 @@ import {
 import { slice, TOAST } from "./toast"
 
 /*
- * What there is more or less of on the counters of the kitchen: slices of bread in a basket,
- * eggs in their carton, foam over what is in the sink, and drops on what was washed. Each is one
- * shape of equal parts, of which so many are drawn: see `Several`.
+ * What is on the counters of the kitchen: slices of bread in a basket, eggs in their carton,
+ * foam over what is in the sink, and drops on what was washed. Of the foam there is more or
+ * less: it is one shape of equal parts, of which so many are drawn, see `Several`.
  */
 
 /** A shape of so many parts with as many corners each, of which the first few are drawn. */
@@ -59,9 +59,9 @@ export const basketShape = (): BufferGeometry => {
   ])
 }
 
-/** The slices in it, on their edge in two rows, the front one first. */
-export const slicesInBasket = (): Several =>
-  several(
+/** The slices in it, on their edge in two rows. */
+export const slicesInBasket = (): BufferGeometry =>
+  join(
     [0.095, -0.095].flatMap((z) =>
       Array.from({ length: BASKET.across }, (_, i) =>
         slice(TOAST.raw)
@@ -78,7 +78,7 @@ const cupAt = (i: number) => ({
   z: CARTON.pitch * ((CARTON.along - 1) / 2 - Math.floor(i / CARTON.across)),
 })
 
-/** Of gray cardboard, with a dark hollow for each egg, for one to see how many are gone. */
+/** Of gray cardboard, with a dark hollow for each egg. */
 export const cartonShape = (): BufferGeometry => {
   const { pitch, across, along, color } = CARTON
   const [width, depth] = [pitch * across + 0.02, pitch * along + 0.02]
@@ -100,8 +100,8 @@ export const cartonShape = (): BufferGeometry => {
   ])
 }
 
-export const eggsInCarton = (): Several =>
-  several(
+export const eggsInCarton = (): BufferGeometry =>
+  join(
     Array.from({ length: CARTON.across * CARTON.along }, (_, i) =>
       ball(cupAt(i), 0.074, 0.042, i % 3 === 1 ? 0xe9c39c : 0xf6e3c8, 1.25),
     ),

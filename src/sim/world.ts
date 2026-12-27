@@ -28,7 +28,7 @@ export type MarkerRef = Readonly<{ room: string; marker: string }>
  * north from the front one. An arch has no leaf, so it stands open for good.
  */
 /** A door that nobody can open, and the floor in front of it. */
-export type StuckDoor = Rect & Pick<Door, "facing">
+type StuckDoor = Rect & Pick<Door, "facing">
 
 export type Door = Rect &
   Readonly<{
@@ -273,7 +273,7 @@ export type Litter = Rect &
  * A trash can, for what lies on a floor and is rubbish. It is listed among its
  * room's furniture too, as it stands in the way like that.
  */
-export type Bin = Rect &
+type Bin = Rect &
   Readonly<{
     /** How many things are in it at first. */
     startsWith: number
@@ -369,12 +369,12 @@ export type Sleeper = Readonly<{
 }>
 
 /** A mouse that comes into a guest room during the game: see panic.ts. */
-export type MousePlan = Readonly<{
+type MousePlan = Readonly<{
   /** The guest room to make up that players are on the way to as it does. */
   before: string
 }>
 
-export type GuestRoomPlan = Readonly<{
+type GuestRoomPlan = Readonly<{
   /** In the hallway, in front of the room's door. */
   hallwayEntrance: MarkerRef
   /** The room's own marker, just inside its door. */

@@ -1,7 +1,7 @@
 import { canGetUp } from "@/src/sim/bedtime"
 import { isOnFloor } from "@/src/sim/onTheFloor"
 import type { Frame } from "@/src/render/frame"
-import { isBellRung, stuckRingOf } from "@/src/sim/bell"
+import { isBellRung } from "@/src/sim/bell"
 import { hasHadStock, stockOf, type Stock } from "@/src/sim/junk"
 import { moneyOf } from "@/src/sim/money"
 import { clockAt, playStepAt, type Clock } from "@/src/sim/clock"
@@ -62,20 +62,12 @@ import {
   wingNewsFor,
   inspectedFor,
   inspectingFor,
-  isClatteringFor,
-  haveClocksGoneBackFor,
   isFireFedFor,
   bobNews,
-  isEatenInKitchen,
-  isLobbyWaitedIn,
-  isMotherOnFloor,
   type BobNews,
-  isMotherWaitedFor,
-  isShoeWaitedFor,
   repairedFor,
   skunkInFor,
   stormGotIntoFor,
-  taxiWaitsFor,
   weddingNewsFor,
   type WeddingNews,
 } from "./hud/news"
@@ -128,26 +120,17 @@ export type Hud = Readonly<{
   checkingOut: readonly string[]
   /** The rooms of those who ask for their luggage to be brought down. */
   luggageDown: readonly string[]
-  /** The room whose guest nobody can find, while their taxi waits, for everybody. */
-  taxiWaits: string | null
   /** Somebody new waits for a room where this player can't see them. */
   isNewAtDesk: boolean
   /** Where there is a skunk that this player can't see, if there is one. */
   skunkIn: "street" | "inn" | null
   /** People complain there of a day indoors, where this player can't see them. */
   isFedUpAtDesk: boolean
-  /** Whose shoe it is waits out front, where this player can't see them. */
-  isShoeWaitedFor: boolean
-  /** Somebody waits in the lobby for the box with their mother, where this player can't see them. */
-  isMotherWaitedFor: boolean
   /** She lies on a floor, where this player can't see it. */
-  isMotherOnFloor: boolean
   /** What is to be known of Bob: he knocks or lies where this player can't see it, or has written. */
   bob: BobNews | null
   /** Somebody eats in the kitchen at night, where this player can't see them. */
-  isEatenInKitchen: boolean
   /** Somebody waits in the lobby for somebody in another, where this player can't see them. */
-  isLobbyWaitedIn: boolean
   /** Who has just checked out, for everybody wherever they are. */
   checkedOut: readonly CheckedOut[]
   /** The rooms that the storm has just got into, for everybody too. */
@@ -156,8 +139,6 @@ export type Hud = Readonly<{
   inspecting: Inspecting | null
   /** And what came of it, once they have said so. */
   inspected: Inspected | null
-  /** Something has just fallen down in the hallway, where this player can't see it. */
-  isClattering: boolean
   /** The rooms that are open again since this morning, for as long. */
   repaired: readonly string[]
   /** The kitchen is, for as long too, */
@@ -172,8 +153,6 @@ export type Hud = Readonly<{
   lyle: LyleNews | null
   /** What there is to know of a wedding in the lobby, for everybody. */
   wedding: WeddingNews | null
-  /** The clocks went back in the night, for as long too. */
-  haveClocksGoneBack: boolean
   /** Somebody has just put wood on the fire in the lobby. */
   isFireFed: boolean
   /** The report on the day, for who has gone to bed, until they close it. */
@@ -286,7 +265,6 @@ export const hudOf = (
     shout: isShouting(current, config),
     texts: textsFor(current, config),
     told: toldFor(world, current, player, config),
-    taxiWaits: taxiWaitsFor(world, current),
     checkingOut: checkingOutFor(world, current, isSeen),
     luggageDown: luggageDownFor(world, current),
     isNewAtDesk: current.guests.some(
@@ -297,17 +275,11 @@ export const hudOf = (
     isFedUpAtDesk: current.guests.some(
       ({ plan, place }) => plan === "protest" && !isSeen(place),
     ),
-    isShoeWaitedFor: isShoeWaitedFor(world, current, isSeen, config),
-    isMotherWaitedFor: isMotherWaitedFor(world, current, isSeen, config),
-    isLobbyWaitedIn: isLobbyWaitedIn(world, current, isSeen, config),
     bob: bobNews(current, isSeen, config),
-    isEatenInKitchen: isEatenInKitchen(current, isSeen),
-    isMotherOnFloor: isMotherOnFloor(world, current, isSeen, config),
     checkedOut: checkedOutFor(world, current, config),
     stormGotInto: stormGotIntoFor(world, current, config),
     inspecting: inspectingFor(world, current, config),
     inspected: inspectedFor(current, config),
-    isClattering: isClatteringFor(world, current, isSeen, config),
     repaired: repairedFor(world, current, config),
     lyle: lyleNewsFor(current, config),
     isKitchenNew: isKitchenNew(current, config),
@@ -315,7 +287,6 @@ export const hudOf = (
     newWing: wingNewsFor(world, current, config),
     isCellarNew: isCellarNew(world, current, config),
     wedding: weddingNewsFor(world, current, config),
-    haveClocksGoneBack: haveClocksGoneBackFor(current, config),
     isFireFed: isFireFedFor(current, config),
     report: reportFor(world, current, player, config),
     mortgage: mortgageFor(world, current, player, config),
@@ -406,12 +377,7 @@ export const createHud = (
   return () => {
     const frame = pictures.latest()?.frame
     if (frame?.current === seen) return hud
-    if (
-      seen &&
-      frame &&
-      (isBellRung(seen, frame.current, CONFIG) ||
-        stuckRingOf(seen, frame.current, CONFIG) > 0)
-    )
+    if (seen && frame && isBellRung(seen, frame.current, CONFIG))
       rungAt = frame.current.step
     seen = frame?.current
     const now = frame && hudOf(world, frame, playerId, CONFIG)

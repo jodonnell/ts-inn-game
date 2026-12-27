@@ -106,7 +106,7 @@ const clocksIn = ({ scenery }: RoomMap) =>
     })
 
 /** How far round the hands are so many minutes after midnight, as angles. */
-export const handsAt = (minuteOfDay: number) => ({
+const handsAt = (minuteOfDay: number) => ({
   hour: ((minuteOfDay / 720) % 1) * -2 * Math.PI,
   minute: ((minuteOfDay / 60) % 1) * -2 * Math.PI,
 })

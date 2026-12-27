@@ -1,5 +1,5 @@
 /*
- * Makes one thump of the washer that walks:
+ * Makes the thump of a heavy box, for the town outside:
  *
  *   node scripts/make-clunk.mjs
  *

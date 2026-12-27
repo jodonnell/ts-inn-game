@@ -1,4 +1,3 @@
-import { BOX } from "./boxOnDesk"
 import type { Config } from "./config"
 import { heldOf, isHeldBy, without } from "./loose"
 import { withChanged } from "./shared"
@@ -16,7 +15,7 @@ import type { World } from "./world"
 export const KEEPSAKES = [
   ...(["teapot", "hatbox", "clock", "portrait", "silverCandlestick"] as const),
 ] as const
-export type Keepsake = (typeof KEEPSAKES)[number]
+type Keepsake = (typeof KEEPSAKES)[number]
 
 /** What is left in the inn in a story of many days, and carried just like them: see stories/things.ts. */
 export const STORY_THINGS = [
@@ -27,19 +26,18 @@ export const STORY_THINGS = [
 ] as const
 export type StoryThing = (typeof STORY_THINGS)[number]
 
-/** All that is kept among them, with a box that has somebody's mother in it: see mothersBox.ts. */
-export type Kept = Keepsake | StoryThing | "box"
+/** All that is kept among them. */
+export type Kept = Keepsake | StoryThing
 
 const PREFIX = "keepsake-"
 
 /** There is one of each, so what it is makes its id. */
-export const keepsakeIdOf = (kind: Exclude<Kept, "box">): string =>
-  `${PREFIX}${kind}`
+export const keepsakeIdOf = (kind: Kept): string => `${PREFIX}${kind}`
 export const thingIdOf = (thing: StoryThing): string => keepsakeIdOf(thing)
 
-const isGivenAway = (id: string) => id !== BOX && !storyThingOf(id)
+const isGivenAway = (id: string) => !storyThingOf(id)
 
-/** All of what a guest gives away, without the box, and what is left in a story. */
+/** All of what a guest gives away, without what is left in a story. */
 export const givenAway = (
   keepsakes: GameState["keepsakes"],
 ): GameState["keepsakes"] =>
@@ -59,9 +57,7 @@ export const notGivenAway = (
 
 /** What one is by its id, or undefined for anything else. */
 export const keepsakeOf = (id: string): Kept | undefined =>
-  id === BOX
-    ? "box"
-    : [...KEEPSAKES, ...STORY_THINGS].find((kind) => keepsakeIdOf(kind) === id)
+  [...KEEPSAKES, ...STORY_THINGS].find((kind) => keepsakeIdOf(kind) === id)
 
 /** What is left in a story, by its id, or undefined for what she gave away, or anything else. */
 export const storyThingOf = (id: string): StoryThing | undefined =>

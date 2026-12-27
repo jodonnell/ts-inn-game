@@ -93,4 +93,3 @@ export const createSaves = (name: SaveName, players: readonly string[]) => {
       }, false),
   }
 }
-export type Saves = ReturnType<typeof createSaves>

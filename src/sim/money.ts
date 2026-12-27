@@ -19,20 +19,17 @@ import { valuedOn, valuedUntil } from "./valued"
  */
 
 /**
- * What a guest pays who gives so many stars, in whole numbers: more or less than the price,
- * and a tip on top for a ring that they got back.
+ * What a guest pays who gives so many stars, in whole numbers: more or less than the price.
  */
 export const amountFor = (
   fullPrice: number,
   stars: number,
-  { paysPercent, reviewPaysPercent, ring }: Config,
+  { paysPercent, reviewPaysPercent }: Config,
   /** They are a secret reviewer. */
   review = false,
-  reasons: Payment["reasons"] = [],
 ): number => {
   const percent = review ? reviewPaysPercent : paysPercent
-  const tip = reasons.includes("ringBack") ? ring.tip : 0
-  return Math.round((fullPrice * percent[stars]) / 100) + tip
+  return Math.round((fullPrice * percent[stars]) / 100)
 }
 
 /** What a guest leaves in the tip jar who gives so many stars, if the inn has one. */

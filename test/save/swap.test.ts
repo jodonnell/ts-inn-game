@@ -45,14 +45,6 @@ states.push({
   },
 })
 
-/** A guest with the hiccups has seen one of them. */
-const [hiccuper, ...others] = played[0].guests
-const hiccups = { until: 0, seen: [{ player: "ann", at: 0 }] }
-states.push({
-  ...played[0],
-  guests: [{ ...hiccuper, hiccups }, ...others],
-})
-
 /** The same with each name in it changed for the other, wherever it stands. */
 const renamed = (state: GameState) => {
   const text = JSON.stringify(state).replace(/ann|bob/g, (name) =>
@@ -102,21 +94,13 @@ it("swaps who carries luggage, but for what guests have of their own", () => {
   })
 })
 
-it("swaps who has the washer by its cord", () => {
-  const [game] = played
-  const { place } = game.players[0]
-  const does = "off" as const
-  const walker = { place, random: 1, began: 0, does, since: 0, by: "ann" }
-  expect(swapPlayers({ ...game, walker }).walker?.by).toBe("bob")
-})
-
 it("leaves Sally what she has in hand", () => {
   const [game] = played
   const bags = { "bag-a": { kind: "carried", by: SALLY } } as const
   expect(swapPlayers({ ...game, bags }).bags).toEqual(bags)
 })
 
-it("swaps who has Bob along, and who has thrown a snowball", () => {
+it("swaps who has Bob along", () => {
   const [game] = played
   const { place } = game.players[0]
   const bob: Bob = {
@@ -124,14 +108,4 @@ it("swaps who has Bob along, and who has thrown a snowball", () => {
     ...{ does: "follows", by: "ann" },
   }
   expect(swapPlayers({ ...game, strayBob: bob }).strayBob?.by).toBe("bob")
-  const ball = { from: place, to: place, since: 0, lands: 9 }
-  const balls = [
-    { ...ball, by: "ann", at: "neighbor-1" },
-    { ...ball, by: "neighbor-1" },
-  ]
-  const snowFight = { since: 0, random: 1, fighters: [], balls }
-  expect(swapPlayers({ ...game, snowFight }).snowFight?.balls).toEqual([
-    { ...ball, by: "bob", at: "neighbor-1" },
-    { ...ball, by: "neighbor-1" },
-  ])
 })

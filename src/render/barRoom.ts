@@ -13,7 +13,6 @@ import {
   cutout,
   glazed,
   IRON,
-  join,
   polished,
   post,
   rod,
@@ -606,6 +605,3 @@ export const dartboard = (width: number): BufferGeometry[] => {
     ...dart(-0.05, middle - 0.03, 0x3f78b0),
   ]
 }
-
-/** All of the tap that never moves, joined. */
-export const beerTapShape = (): BufferGeometry => join(beerTap())

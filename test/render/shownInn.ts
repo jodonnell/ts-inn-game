@@ -79,7 +79,7 @@ export const later = ({ previous, current, alpha }: Frame): Frame => {
 }
 
 /** Long after any step that a test shows */
-export const LONG_AFTER = 100 * CONFIG.stepsPerDay
+const LONG_AFTER = 100 * CONFIG.stepsPerDay
 
 /**
  * The inn built once, for the tests that only look, as if it were new each time

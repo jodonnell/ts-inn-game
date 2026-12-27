@@ -5,7 +5,6 @@ import {
   timeAfter,
   timeOf,
 } from "./clock"
-import { aheadBy } from "./clocksBack"
 import type { Config } from "./config"
 import type { LineId } from "./dialogue"
 import { isUpset } from "./beds"
@@ -92,7 +91,7 @@ export const wantsCoffee = (
   const opens = today > 0 ? from : firstFrom
   return (
     world.coffee !== undefined &&
-    minute >= opens - aheadBy(guest, config) &&
+    minute >= opens &&
     minute < until &&
     cravingAt(guest, now, config) >= fetchFrom
   )

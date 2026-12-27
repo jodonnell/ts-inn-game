@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+import { UP_ALL_NIGHT } from "./saturday"
 import { isAsleep } from "@/src/sim/beds"
 import { stateOf } from "@/src/sim/check"
 import { CONFIG, type Config } from "@/src/sim/config"
@@ -25,7 +26,10 @@ const STREET = roomAt(world, world.wayOut!)
 const roomOf = (state: GameState) => roomAt(world, singerOf(state).place)
 
 /** Every state from one until the singer is in bed. */
-const untilBed = (start: GameState, config: Config = CONFIG): GameState[] => {
+const untilBed = (
+  start: GameState,
+  config: Config = UP_ALL_NIGHT,
+): GameState[] => {
   const states = [start]
   while (!isAsleep(singerOf(states.at(-1)!))) {
     if (states.length > 2000) throw new Error("They never got to bed")
@@ -240,7 +244,7 @@ const untilHome = (start: GameState): [GameState, GameState] => {
   let [was, state] = [start, start]
   while (singerOf(state).plan === "out") {
     was = state
-    state = tick(world, state, {})
+    state = tick(world, state, {}, UP_ALL_NIGHT)
   }
   return [was, state]
 }
@@ -254,7 +258,7 @@ describe("asking a singer to keep it down", () => {
   const start = inLobby(singing())
   const ann = beside(start)
   const near = withPlayers(start, { ann, bob: world.playerStarts[1] })
-  const hushed = tick(world, near, { ann: PRESS })
+  const hushed = tick(world, near, { ann: PRESS }, UP_ALL_NIGHT)
   const after = untilBed(hushed)
 
   it("is what E does beside one, and shuts them up at once", () => {
@@ -318,12 +322,12 @@ describe("asking a singer to keep it down", () => {
     // With no mud from the singer there, which would be cleaned first
     const by = withPlayers({ ...passing, mud: [] }, atDoor)
     expect(tapOf(by)).toBe("hush")
-    expect(tapOf(tick(world, by, { ann: PRESS }))).toBe("door")
+    expect(tapOf(tick(world, by, { ann: PRESS }, UP_ALL_NIGHT))).toBe("door")
   })
 
   it("does one thing for two who ask in the same step", () => {
     const both = withPlayers(start, { ann, bob: ann })
-    const next = tick(world, both, { ann: PRESS, bob: PRESS })
+    const next = tick(world, both, { ann: PRESS, bob: PRESS }, UP_ALL_NIGHT)
     expect(singerOf(next)).toEqual(singerOf(hushed))
     for (const { said } of next.players) expect(said?.choice).toBe("keepItDown")
     expect(saysIn(untilBed(next))).toEqual(saysIn(after))
@@ -331,9 +335,12 @@ describe("asking a singer to keep it down", () => {
 
   it("works as a friend opens a door", () => {
     const { hallwayEntrance: bob } = world.guestRooms[PASSED[0]]
-    const next = tick(world, withPlayers(start, { ann, bob }), {
-      ...{ ann: PRESS, bob: PRESS },
-    })
+    const next = tick(
+      world,
+      withPlayers(start, { ann, bob }),
+      { ann: PRESS, bob: PRESS },
+      UP_ALL_NIGHT,
+    )
     expect(singerOf(next).tipsy?.voice).toBeUndefined()
     expect(next.doors[doorOf(PASSED[0]).id]).toBe(true)
   })
@@ -343,7 +350,7 @@ describe("who begins again", () => {
   const later = 100
   const start = inLobby(singing(later))
   const near = withPlayers(start, { ann: beside(start) })
-  const hushed = tick(world, near, { ann: PRESS })
+  const hushed = tick(world, near, { ann: PRESS }, UP_ALL_NIGHT)
   const after = untilBed(hushed, wakesBy(0))
 
   it("does so softly, a while after they said sorry", () => {
@@ -365,7 +372,7 @@ describe("who begins again", () => {
   it("is asked once more, and then is quiet for good", () => {
     const soft = after.find((state) => singerOf(state).tipsy?.voice)!
     const by = withPlayers(soft, { ann: beside(soft) })
-    const next = tick(world, by, { ann: PRESS })
+    const next = tick(world, by, { ann: PRESS }, UP_ALL_NIGHT)
     expect(singerOf(next).tipsy).toEqual({ hushed: next.step })
     expect(saysIn(untilBed(next)).map(({ line }) => line)).toEqual([
       "saysSorry",
@@ -391,7 +398,7 @@ describe("who begins again", () => {
     const { loudly, softly } = CONFIG.singing.wakes
     expect(softly).toBeLessThan(loudly / 2)
     const only = {
-      ...CONFIG,
+      ...UP_ALL_NIGHT,
       singing: { ...CONFIG.singing, wakes: { loudly: 0, softly: 100 } },
     }
     const heard = ({ guests }: GameState) =>
@@ -412,6 +419,7 @@ describe("who sings or was asked not to", () => {
       world,
       { ...withPlayers(start, { ann: beside(start) }), bags: { bag } },
       { ann: PRESS },
+      UP_ALL_NIGHT,
     )
     const passing = { ...quiet, players: around.players }
     for (const [begin, lines] of [
@@ -430,7 +438,7 @@ describe("a night with a singer", () => {
   it("is made of states that others take", () => {
     const start = inLobby(singing(100))
     const near = withPlayers(start, { ann: beside(start) })
-    const hushed = tick(world, near, { ann: PRESS })
+    const hushed = tick(world, near, { ann: PRESS }, UP_ALL_NIGHT)
     for (const states of [
       untilBed(partyNight(world), wakesBy(100)),
       untilBed(hushed, wakesBy(100)),

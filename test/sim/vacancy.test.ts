@@ -4,12 +4,10 @@ import { stepArrivals, stepBooked } from "@/src/sim/arrivals"
 import { stateOf } from "@/src/sim/check"
 import { MINUTES_PER_DAY } from "@/src/sim/clock"
 import { CONFIG, type Config } from "@/src/sim/config"
-import { bringEarly } from "@/src/sim/earlyGuest"
-import { stepReservation } from "@/src/sim/reservation"
 import { createGame, type GameState, type Guest } from "@/src/sim/state"
 import { startTalk, toldTo } from "@/src/sim/talking"
 import { quietInn as world } from "../quietInn"
-import { bidderIn, DAY_OF_IT, holderIn, reservedDay } from "./reservedDay"
+import { DAY_OF_IT, quietDay } from "./quietDay"
 import { at, until } from "./saturday"
 
 /*
@@ -98,33 +96,9 @@ describe("with the sign off", () => {
     ).toBe(false)
   })
 
-  it("nobody comes far too early", () => {
-    const morning = reservedDay({ minute: CONFIG.troubles.reservation.bidsAt })
-    const free = { ...morning, troubles: { ...morning.troubles } }
-    expect(bringEarly(world, free, CONFIG).guests).toHaveLength(1)
-    expect(bringEarly(world, off(free), CONFIG)).toEqual(off(free))
-  })
-
-  it("who has reserved a room comes, and who would pay more for it doesn't", () => {
-    const { bidsAt, comesAt } = CONFIG.troubles.reservation
-    const cameAt = (minute: number, change = (state: GameState) => state) => {
-      const before = change(reservedDay({ minute }))
-      // The last step before that minute, for it to come in the next
-      const start = { ...before, step: before.step - 1 }
-      const states = [start, before].map((state) => ({
-        ...state,
-        ...stepReservation(world, state, CONFIG),
-      }))
-      return states.find(({ guests }) => guests.length > 0)
-    }
-    expect(bidderIn(cameAt(bidsAt)!)).toBeDefined()
-    expect(cameAt(bidsAt, off)).toBeUndefined()
-    expect(holderIn(cameAt(comesAt, off)!)).toBeDefined()
-  })
-
   it("who has booked a room on the phone comes", () => {
     const minute = CONFIG.bookings.comes.from
-    const state = off(reservedDay({ minute }))
+    const state = off(quietDay({ minute }))
     const kept = {
       ...{ who: CONFIG.bookings.who[0], room: "room-2" },
       at: DAY_OF_IT * MINUTES_PER_DAY + minute - 1,

@@ -1,21 +1,12 @@
-import { ringingClocks } from "@/src/sim/alarmClocks"
 import type { Config } from "@/src/sim/config"
 import { bucketsIn, bucketUnder } from "@/src/sim/buckets"
-import { BOX } from "@/src/sim/boxOnDesk"
 import { heldOf } from "@/src/sim/loose"
 import { eggArea, deskOf } from "@/src/sim/eggs"
 import type { TapTarget } from "@/src/sim/interaction"
 import { givenAway } from "@/src/sim/keepsakes"
 import { drippingIn } from "@/src/sim/leaks"
-import { numberIdOf } from "@/src/sim/numbers"
-import { keyOfMark, OLD_KEYS } from "@/src/sim/oldKeys"
-import { childAt } from "@/src/sim/mothersBox"
-import { waiterAt } from "@/src/sim/otherLobby"
-import { basinWithRing } from "@/src/sim/ring"
-import { ownerDoes, ownerAt, roomOfShoe } from "@/src/sim/shoe"
 import { bodyOf } from "@/src/sim/standing"
 import type { GameState, Player } from "@/src/sim/state"
-import { hidingPlacesFor, missingIn } from "@/src/sim/vanished"
 import { ringOf, theTwo, waitingForSeat } from "@/src/sim/weddingParty"
 import {
   findRoom,
@@ -57,8 +48,8 @@ export type Help = Readonly<{
 
 /** The events for which these players do nothing that they wouldn't on any day. */
 export const LEFT_ALONE = [
-  ...["bees", "skunk", "hen: she is only robbed of her eggs", "trevor"],
-  ...["wont-leave", "not-speaking", "thief", "inspector", "valuer"],
+  ...["bees", "skunk", "hen: she is only robbed of her eggs"],
+  ...["thief", "inspector", "valuer"],
   ...["seance: the teeth", "bat: only its lamp is put out"],
 ] as const
 
@@ -93,24 +84,6 @@ const lying = (
 
 /** Those that matter most first. */
 export const HELPS: readonly Help[] = [
-  {
-    // Up for a moment only
-    taps: ["catchRing"],
-    isOwn: true,
-    isUrgent: true,
-    spots: (world, state) => {
-      const at = basinWithRing(world, state)
-      const isUp =
-        typeof state.ring === "object" && state.ring?.up !== undefined
-      return at && isUp ? [{ room: at.bathroom, at: at.basin }] : []
-    },
-  },
-  {
-    taps: ["silence"],
-    isUrgent: true,
-    spots: (world, state, _, config) =>
-      ringingClocks(world, state, config).flatMap((at) => spotIn(world, at)),
-  },
   {
     taps: ["showToSeat"],
     isUrgent: true,
@@ -161,21 +134,6 @@ export const HELPS: readonly Help[] = [
         .flatMap(({ place }) => by(world, place, config)),
   },
   {
-    taps: ["search"],
-    isUrgent: true,
-    isOpenHanded: true,
-    spots: (world, state) => {
-      const guest = missingIn(state)
-      if (!guest) return []
-      const { searched = [] } = guest.hides!
-      return hidingPlacesFor(world, state, guest)
-        .filter(({ id }) => !searched.includes(id))
-        .map(({ room, x, y, width, height }) => ({
-          ...{ room, at: { x, y, width, height } },
-        }))
-    },
-  },
-  {
     taps: ["hideFriend"],
     isUrgent: true,
     spots: (world, { party }, _, config) =>
@@ -204,27 +162,6 @@ export const HELPS: readonly Help[] = [
         : [],
   },
   {
-    taps: ["catch"],
-    spots: (world, { toddler }, _, config) =>
-      toddler && (toddler.does === "runs" || toddler.does === "giggles")
-        ? by(world, toddler.place, config)
-        : [],
-  },
-  {
-    // Home with them
-    taps: [],
-    isOwn: true,
-    isUrgent: true,
-    waits: true,
-    spots: (world, { toddler }, me) =>
-      toddler?.does === "held" && toddler.by === me.id
-        ? spotIn(world, {
-            ...world.guestRooms[toddler.home].guestDestination,
-            ...{ width: 0, height: 0 },
-          })
-        : [],
-  },
-  {
     taps: ["takeBob"],
     spots: (world, { strayBob: bob }, _, config) =>
       bob && ["waits", "goes", "lies"].includes(bob.does)
@@ -240,95 +177,6 @@ export const HELPS: readonly Help[] = [
         ? doorsTo(world, (_, to) => to === wife.room)
         : []
     },
-  },
-  {
-    taps: ["askAtDoor"],
-    isOpenHanded: true,
-    spots: (world, { lockedIn, guests }) => {
-      const guest = guests.find(({ id }) => id === lockedIn?.guest)
-      return lockedIn && !guest?.says
-        ? doorsTo(world, (id) => id === lockedIn.door)
-        : []
-    },
-  },
-  {
-    taps: ["tryKey"],
-    isOwn: true,
-    isUrgent: true,
-    spots: (world, { lockedIn, oldKeys }, me) =>
-      lockedIn && heldOf(oldKeys, me.id)
-        ? doorsTo(world, (id) => id === lockedIn.door)
-        : [],
-  },
-  {
-    taps: ["pickUp"],
-    isOpenHanded: true,
-    spots: (world, { lockedIn, oldKeys }, _, config) =>
-      lockedIn
-        ? lying(
-            ...([world, oldKeys] as const),
-            OLD_KEYS.filter((id) => id === keyOfMark(lockedIn.mark)),
-            config.lockedIn.keySize,
-          )
-        : [],
-  },
-  {
-    taps: ["giveShoe"],
-    isOwn: true,
-    isUrgent: true,
-    spots: (world, state, me, config) => {
-      const { shoe, litter } = state
-      const at = shoe && litter[shoe.id]
-      return at?.kind === "carried" && at.by === me.id
-        ? by(world, ownerAt(world, state, config), config)
-        : []
-    },
-  },
-  {
-    taps: ["takeShoe"],
-    isUrgent: true,
-    isOpenHanded: true,
-    spots: (world, state, _, config) => {
-      const { shoe, litter } = state
-      const room = shoe && roomOfShoe(world, shoe.id)
-      // Not before they are there, or it would only be in hand
-      return shoe &&
-        room &&
-        litter[shoe.id].kind === "putAway" &&
-        ownerDoes(world, state, config) === "waits"
-        ? world.rooms[room].furniture
-            .filter(({ kind }) => kind === "wardrobe")
-            .map((at) => ({ room, at }))
-        : []
-    },
-  },
-  {
-    taps: ["giveBox"],
-    isOwn: true,
-    isUrgent: true,
-    spots: (world, state, me, config) => {
-      const at = state.keepsakes[BOX]
-      return at?.kind === "carried" && at.by === me.id
-        ? by(world, childAt(world, state, config)?.place, config)
-        : []
-    },
-  },
-  {
-    // For who has come for it
-    taps: ["pickUp"],
-    isUrgent: true,
-    isOpenHanded: true,
-    spots: (world, state, _, config) =>
-      childAt(world, state, config)
-        ? lying(world, state.keepsakes, [BOX], { width: 1600, height: 1600 })
-        : [],
-  },
-  {
-    taps: ["calmWaiting"],
-    spots: (world, state, _, config) =>
-      state.otherLobby && !state.otherLobby.asked
-        ? by(world, waiterAt(world, state, config)?.place, config)
-        : [],
   },
   {
     taps: ["giveKeepsake"],
@@ -349,28 +197,6 @@ export const HELPS: readonly Help[] = [
         ? lying(world, all, Object.keys(all), { width: 1600, height: 1600 })
         : []
     },
-  },
-  {
-    taps: ["tellTime"],
-    spots: (world, { guests }, _, config) =>
-      guests
-        .filter(({ hourOff }) => hourOff === "about")
-        .flatMap(({ place }) => by(world, place, config)),
-  },
-  {
-    taps: ["scare", "water"],
-    isQuiet: true,
-    spots: (world, { guests }, _, config) =>
-      guests
-        .filter(({ hiccups, plan }) => hiccups && plan === "sit")
-        .flatMap(({ place }) => by(world, place, config)),
-  },
-  {
-    taps: ["hushFight"],
-    spots: (world, { snowFight }, _, config) =>
-      (snowFight?.fighters ?? [])
-        .flatMap(({ place }) => by(world, place, config))
-        .filter(({ at }) => !isInStreet(world, middleOf(at))),
   },
   {
     taps: ["lamp"],
@@ -447,23 +273,6 @@ export const HELPS: readonly Help[] = [
     },
   },
   {
-    taps: ["hangNumber"],
-    isOwn: true,
-    isUrgent: true,
-    spots: (world, { numbers }, me) => {
-      const [id] = heldOf(numbers, me.id) ?? []
-      return id === undefined
-        ? []
-        : doorsTo(world, (_, to) => numberIdOf(to) === id)
-    },
-  },
-  {
-    taps: ["pickUp"],
-    isOpenHanded: true,
-    spots: (world, { numbers }, _, config) =>
-      lying(world, numbers, Object.keys(numbers), config.numbers.size),
-  },
-  {
     taps: ["takeEgg"],
     spots: (world, { hen }, _, config) =>
       (hen?.eggs ?? []).flatMap((egg) => spotIn(world, eggArea(egg, config))),
@@ -475,13 +284,6 @@ export const HELPS: readonly Help[] = [
       const desk = eggs > 0 && deskOf(world)
       return desk ? spotIn(world, desk) : []
     },
-  },
-  {
-    taps: ["apologize"],
-    spots: (world, { guests }, _, config) =>
-      guests
-        .filter(({ strangerCameIn }) => strangerCameIn)
-        .flatMap(({ place }) => by(world, place, config)),
   },
 ]
 

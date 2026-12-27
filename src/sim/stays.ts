@@ -1,6 +1,4 @@
-import { mindsHour } from "./clocksBack"
 import { CONFIG, type Config } from "./config"
-import { DIALOGUE } from "./dialogue"
 import { BAT, MOUSE } from "./fears"
 import type { Guest, Meal, Wrong } from "./state"
 
@@ -12,7 +10,6 @@ const MEALS = [
   ...([["cold", "coldBreakfast"]] as const),
   ...([["none", "noBreakfast"]] as const),
 ] as const satisfies readonly (readonly [Meal, keyof Config["stars"]])[]
-import { bellCostsOf } from "./stuckBell"
 
 /**
  * What made a stay better or worse than one in a room that was simply ready. What
@@ -20,7 +17,6 @@ import { bellCostsOf } from "./stuckBell"
  * only if they also got the room that they chose.
  */
 export type Reason =
-  | "couldChoose"
   | Wrong
   | "longWait"
   | "disturbed"
@@ -30,65 +26,39 @@ export type Reason =
   | "heardChoir"
   | "heardWasher"
   | "heardKaraoke"
-  | "heardHiccups"
-  | "hiccupsCured"
-  | "heardAlarm"
   | "quarreled"
   | "keptApart"
   | "heardQuarrel"
-  | "washerBanged"
   | "ignored"
   | "sawLitter"
   | "sawCobwebs"
   | "sawBrokenFloor"
   | "thirsty"
   | "doorLeftOpen"
-  | "wrongRoom"
-  | "strangerCameIn"
-  | "foundInBed"
   | "foundAsleep"
   | "mouse"
   | "mouseGoneAtOnce"
   | "sawMouse"
   | "sawRaccoon"
-  | "trevorHome"
-  | "trevorGone"
   | "bat"
   | "batOutAtOnce"
-  | "inFoam"
   | "wetBed"
   | "gooseBit"
   | "slipped"
   | "stung"
-  | "heardBell"
   | "heardDog"
   | "dogWalked"
   | "smelledSkunk"
-  | "lostWay"
-  | "strangerIn"
-  | "stuckLong"
-  | "letOutSoon"
-  | "wetSlippers"
-  | "coldShower"
-  | "smokedOut"
   | "sawGhost"
   | "goodSeance"
-  | "snowed"
   | "bobBack"
   | "bobLost"
-  | "fedAtNight"
-  | "billedForFood"
-  | "toddlerBack"
-  | "toddlerLate"
   | "accused"
   | "lateWish"
   | "leftOut"
   | "wasCold"
   | "noCoffee"
-  | "missedTaxi"
   | "noTaxi"
-  | "notReserved"
-  | "hourEarly"
   | "coopedUp"
   | "madeUp"
   | "bathrobes"
@@ -99,18 +69,8 @@ export type Reason =
   | "cookies"
   | "expectedMore"
   | (typeof MEALS)[number][1]
-  | "coaxed"
-  | "carriedOut"
-  | "likedLobby"
-  | "satIn"
-  | "madePeace"
-  | "stillNotSpeaking"
   | "goodParty"
   | "partySpoiled"
-  | "ringBack"
-  | "ringLost"
-  | "newBedSoon"
-  | "noNewBed"
   | "keepsakesBack"
   | "keepsakesLost"
 
@@ -157,41 +117,23 @@ const lostBy = (
  * by how much each does by itself. This is the one list of what does.
  */
 const causesOf = (guest: Guest, config: Config) => {
-  const { room, asked, wrong, waited, disturbed, ignored, sawLitter } = guest
+  const { wrong, waited, disturbed, ignored, sawLitter } = guest
   const { woken = 0, wantedQuiet, lateWish, madeUp, notMadeUp } = guest
-  const { heardSinging, heardChoir, heardWasher, heardKaraoke, washerBanged } =
-    guest
-  const {
-    noCoffee,
-    doorLeftOpen,
-    luggageCame,
-    leftOut,
-    wontLeave,
-    missedTaxi,
-    noTaxi,
-  } = guest
-  const { quarreled, keptApart, heardQuarrel, wetSlippers, inFoam } = guest
-  const { sawCobwebs, sawBrokenFloor, sawMouse, sawRaccoon, smokedOut } = guest
-  const { gooseBit, stung, trevor } = guest
-  const { heardHiccups, hiccupsCured, heardAlarm } = guest
-  const { lostWay, strangerIn } = guest
-  const { coldShower, wetBed, sawGhost, goodSeance, snowed, coopedUp } = guest
-  const { foundInBed, foundAsleep = [], newBed, accused, keepsakes } = guest
+  const { heardSinging, heardChoir, heardWasher, heardKaraoke } = guest
+  const { noCoffee, doorLeftOpen, luggageCame, leftOut, noTaxi } = guest
+  const { quarreled, keptApart, heardQuarrel } = guest
+  const { sawCobwebs, sawBrokenFloor, sawMouse, sawRaccoon } = guest
+  const { gooseBit, stung } = guest
+  const { wetBed, sawGhost, goodSeance, coopedUp } = guest
+  const { foundAsleep = [], accused, keepsakes } = guest
   const { longWaitSteps, stars, innShop, bedtime } = config
   const { goodParty, partySpoiled } = guest
   const mouseCosts = MOUSE.costsOf(guest, config)
   const batCosts = BAT.costsOf(guest, config)
-  const bellCosts = bellCostsOf(guest, config)
-  // Every guest who may choose says this line, so it needn't be kept for each.
-  const hasChosen = asked && room === DIALOGUE.choosesMaster.chooses
-  const isElsewhere =
-    guest.reserves !== undefined && room !== null && room !== guest.reserves
-  const { stuckLong, letOutSoon } = guest
   const causes: readonly (readonly [
     Reason | false | null | undefined,
     number,
   ])[] = [
-    [hasChosen && "couldChoose", stars.couldChoose],
     [wrong, stars.complained],
     [waited === longWaitSteps && "longWait", stars.longWait],
     // Whoever comes in and wakes them has bothered them once, not twice.
@@ -202,22 +144,15 @@ const causesOf = (guest: Guest, config: Config) => {
     [heardChoir === true && "heardChoir", stars.heardChoir],
     [heardWasher === true && "heardWasher", stars.heardWasher],
     [heardKaraoke === true && "heardKaraoke", stars.heardKaraoke],
-    [heardHiccups === true && "heardHiccups", stars.heardHiccups],
-    [hiccupsCured === true && "hiccupsCured", stars.hiccupsCured],
-    [heardAlarm === true && "heardAlarm", stars.heardAlarm],
     [quarreled === true && "quarreled", stars.quarreled],
     [keptApart === true && "keptApart", stars.keptApart],
     [heardQuarrel === true && "heardQuarrel", stars.heardQuarrel],
-    [washerBanged === true && "washerBanged", stars.washerBanged],
     [ignored === true && "ignored", stars.ignored],
     [sawLitter === true && "sawLitter", stars.sawLitter],
     [sawCobwebs === true && "sawCobwebs", stars.sawCobwebs],
     [sawBrokenFloor === true && "sawBrokenFloor", stars.sawBrokenFloor],
     [guest.thirsty === true && "thirsty", stars.thirsty],
     [doorLeftOpen === true && "doorLeftOpen", stars.doorLeftOpen],
-    [guest.wrongRoom === true && "wrongRoom", stars.wrongRoom],
-    [guest.strangerCameIn === true && "strangerCameIn", stars.strangerCameIn],
-    [foundInBed === true && "foundInBed", stars.foundInBed],
     [
       foundAsleep.length > 0 && "foundAsleep",
       foundAsleep.length * bedtime.falls.stars,
@@ -229,47 +164,25 @@ const causesOf = (guest: Guest, config: Config) => {
     ],
     [sawMouse === true && "sawMouse", stars.sawMouse],
     [sawRaccoon === true && "sawRaccoon", stars.sawRaccoon],
-    [trevor === "home" && "trevorHome", stars.trevorHome],
-    [trevor === "gone" && "trevorGone", stars.trevorGone],
     [batCosts > 0 && "bat", batCosts * stars.bat],
     [BAT.isOverAtOnce(guest, config) && "batOutAtOnce", stars.batOutAtOnce],
-    [inFoam === true && "inFoam", stars.inFoam],
     [wetBed === true && "wetBed", stars.wetBed],
     [gooseBit === "first" && "gooseBit", stars.gooseBit],
     [guest.slipped !== undefined && "slipped", stars.slipped],
     [stung === true && "stung", stars.stung],
-    [bellCosts > 0 && "heardBell", bellCosts * stars.heardBell],
     [guest.heardDog === true && "heardDog", stars.heardDog],
     [guest.dogWalked === true && "dogWalked", stars.dogWalked],
     [guest.smelledSkunk === true && "smelledSkunk", stars.smelledSkunk],
-    [lostWay === true && "lostWay", stars.lostWay],
-    [strangerIn === true && "strangerIn", stars.strangerIn],
-    [stuckLong === true && "stuckLong", stars.stuckLong],
-    [letOutSoon === true && "letOutSoon", stars.letOutSoon],
-    [wetSlippers === true && "wetSlippers", stars.wetSlippers],
-    [coldShower === true && "coldShower", stars.coldShower],
-    [smokedOut !== undefined && "smokedOut", stars.smokedOut],
     [sawGhost === true && "sawGhost", stars.sawGhost],
     [goodSeance === true && "goodSeance", stars.goodSeance],
-    [snowed === true && "snowed", stars.snowed],
     [guest.bob === "back" && "bobBack", config.bob.stars.back],
     [guest.bob === "lost" && "bobLost", config.bob.stars.lost],
-    [guest.cheese?.does === "fed" && "fedAtNight", config.cheese.stars.fed],
-    [
-      guest.cheese?.does === "billed" && "billedForFood",
-      config.cheese.stars.billed,
-    ],
-    [guest.toddler === "back" && "toddlerBack", stars.toddlerBack],
-    [guest.toddler === "late" && "toddlerLate", stars.toddlerLate],
     [accused === true && "accused", stars.accused],
     [lateWish === true && "lateWish", stars.lateWish],
     [leftOut === true && "leftOut", stars.leftOut],
     [guest.wasCold === true && "wasCold", stars.wasCold],
     [noCoffee === true && "noCoffee", stars.noCoffee],
-    [missedTaxi === true && "missedTaxi", stars.missedTaxi],
     [noTaxi === true && "noTaxi", stars.noTaxi],
-    [isElsewhere && "notReserved", stars.notReserved],
-    [mindsHour(guest) && "hourEarly", stars.hourEarly],
     [coopedUp === true && "coopedUp", stars.coopedUp],
     [madeUp === true && "madeUp", stars.madeUp],
     [guest.bathrobes === true && "bathrobes", innShop.bathrobes.stars],
@@ -281,21 +194,8 @@ const causesOf = (guest: Guest, config: Config) => {
       ([meal, reason]) =>
         [guest.ate?.were.includes(meal) && reason, stars[reason]] as const,
     ),
-    [wontLeave === "coaxed" && "coaxed", stars.coaxed],
-    [wontLeave === "carriedOut" && "carriedOut", stars.carriedOut],
-    [guest.likedLobby === true && "likedLobby", stars.likedLobby],
-    [guest.satIn === true && "satIn", stars.satIn],
-    [guest.madePeace === true && "madePeace", stars.madePeace],
-    [
-      guest.stillNotSpeaking === true && "stillNotSpeaking",
-      stars.stillNotSpeaking,
-    ],
     [goodParty === true && "goodParty", stars.goodParty],
     [partySpoiled === true && "partySpoiled", stars.partySpoiled],
-    [guest.ring === "back" && "ringBack", stars.ringBack],
-    [guest.ring === "lost" && "ringLost", stars.ringLost],
-    [newBed?.came === "soon" && "newBedSoon", stars.newBedSoon],
-    [newBed?.came === "never" && "noNewBed", stars.noNewBed],
     [keepsakes === "back" && "keepsakesBack", stars.keepsakesBack],
     [keepsakes === "lost" && "keepsakesLost", stars.keepsakesLost],
   ]
@@ -367,7 +267,7 @@ export const isOnOuting = ({ plan }: Pick<Guest, "plan">): boolean =>
 export const isFetchingCoffee = ({ plan }: Pick<Guest, "plan">): boolean =>
   plan === "getCoffee" || plan === "atMachine"
 
-/** Whether a guest has come down to the lobby, the closet or the hallway, also for the phone, or is on the way. */
+/** Whether a guest has come down to the lobby, the closet or the hallway, or is on the way. */
 export const isDownstairs = (guest: Pick<Guest, "plan">): boolean => {
   const { plan } = guest
   return (
@@ -379,40 +279,17 @@ export const isDownstairs = (guest: Pick<Guest, "plan">): boolean => {
     plan === "toProtest" ||
     plan === "protest" ||
     plan === "potter" ||
-    plan === "goUp" ||
-    plan === "toPhone" ||
-    plan === "onPhone"
+    plan === "goUp"
   )
 }
-
-/** Whether smoke has a guest out in the street, or on the way there or back. */
-export const isOutForSmoke = ({ plan }: Pick<Guest, "plan">): boolean =>
-  plan === "getOut" || plan === "outside" || plan === "goIn"
 
 /** Whether that is for a day's work there, and not only to sit. */
 export const isAtWork = (guest: Pick<Guest, "plan" | "shift">): boolean =>
   guest.shift !== undefined && isDownstairs(guest)
 
-/** Whether a guest is out of their room to ask for a shower, or on from there: see hotWater.ts. */
-export const isAboutShower = ({ plan }: Pick<Guest, "plan">): boolean =>
-  plan === "toAsk" ||
-  plan === "asks" ||
-  plan === "toShower" ||
-  plan === "showers" ||
-  plan === "toGripe" ||
-  plan === "gripes"
-
 /** Whether a guest has settled in and stays on, also while they are out of their room. */
 export const isStayingOn = (guest: Pick<Guest, "plan">): boolean =>
-  guest.plan === "stay" ||
-  guest.plan === "goAsk" ||
-  guest.plan === "ask" ||
-  guest.plan === "stuck" ||
-  guest.plan === "takesBed" ||
-  isOnOuting(guest) ||
-  isDownstairs(guest) ||
-  isAboutShower(guest) ||
-  isOutForSmoke(guest)
+  guest.plan === "stay" || isOnOuting(guest) || isDownstairs(guest)
 
 /** What a guest would say made their stay better or worse, in the order it is told. */
 export const reasonsOf = (guest: Guest, config: Config): readonly Reason[] =>

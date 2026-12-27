@@ -28,8 +28,6 @@ import {
   type World,
 } from "@/src/sim/world"
 import { quietInn as inn } from "../quietInn"
-import { beforeEarly, isSeated, playedUntil, theEarly } from "./earlyMorning"
-import { withCoffee } from "./coffeeTime"
 import { frozenTick } from "./frozen"
 import { at, DAY, HOUR, minutesOf } from "./saturday"
 import { HOLD, PRESS } from "./states"
@@ -559,31 +557,6 @@ describe("a skunk on a day in the inn", () => {
     let later: GameState = gone
     for (let i = 0; i < 5 * SECOND; i += 1) later = tick(innWorld, later, {})
     expect(later.skunk).toBeUndefined()
-  })
-
-  it("lets who came far too early look round no more often in the smell", () => {
-    const seated = playedUntil(beforeEarly(), isSeated).at(-1)!
-    const room = roomAt(innWorld, theEarly(seated).place)
-    // With no coffee to get up for, and cobwebs and broken boards to speak of
-    const reeking: GameState = {
-      ...{ ...withCoffee(seated, false), webs: {}, boards: {} },
-      fumes: { room, left: rules.fumesSteps },
-    }
-    const states: GameState[] = [reeking]
-    for (let i = 0; i < 30 * SECOND; i += 1)
-      states.push(tick(innWorld, states.at(-1)!, {}))
-    const early = states.map(theEarly)
-    expect(early.at(-1)!.smelledSkunk).toBe(true)
-    // They sit on, and say one thing at a time.
-    expect(early.every(({ doing }) => doing === "sitting")).toBe(true)
-    const told = Object.values(early.at(-1)!.early!.told ?? {})
-    expect(told.length).toBeGreaterThan(1)
-    const apart = CONFIG.earlyGuest.looksEvery
-    told
-      .toSorted((a, b) => a - b)
-      .forEach((at, i, all) => {
-        if (i > 0) expect(at - all[i - 1]).toBeGreaterThanOrEqual(apart)
-      })
   })
 
   it("can be led off alone, with the rubbish of a guest", () => {

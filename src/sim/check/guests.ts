@@ -1,4 +1,3 @@
-import { isPercy } from "../named"
 import { isStoryLine } from "./stories"
 import {
   beforeUpset,
@@ -6,22 +5,17 @@ import {
   isAtDesk,
   isInSeat,
   isRising as getsUp,
-  isSleepwalking,
   wayToDesk,
 } from "../beds"
-import { PROOFS } from "../claims"
 import { coursesOf, FILLINGS } from "../recipes"
 import { MINUTES_PER_DAY, stepsIn } from "../clock"
 import { CONFIG, type Config } from "../config"
 import { DIALOGUE, type LineId } from "../dialogue"
 import { ANSWERS, type Plumber } from "../plumberTalk"
-import type { Claims } from "../guestState"
-import type { HourOff } from "../guestState"
 import { mostFedUp } from "../fedUp"
 import type { Outburst } from "../intruding"
 import type { Craving, Meter } from "../meters"
 import { NO_LOOT, type Loot } from "../loot"
-import type { Hiccups } from "../guestState"
 import { BAT, MOUSE } from "../fears"
 import { isInScene } from "../mice"
 import { isOut } from "../outings"
@@ -30,8 +24,6 @@ import { patienceOf } from "../personalities"
 import { seatWith } from "../seats"
 import { SONG } from "../singing"
 import { WRAPPERS } from "../wrappers"
-import type { Early } from "../guestState"
-import { mostSleepwalkSteps } from "../sleepwalking"
 import type {
   Breakfast,
   Course,
@@ -44,14 +36,12 @@ import type {
   Meal,
   Outing,
   Rising,
-  Sleepwalking,
   Upset,
   Wish,
   Wrong,
 } from "../state"
 import { isDownstairs, type Reason } from "../stays"
-import { hidingPlaces } from "../vanished"
-import { findRoom, isInStreet, roomAt, type Place, type World } from "../world"
+import { findRoom, roomAt, type Place, type World } from "../world"
 import { tipsyIn, visitIn } from "./bar"
 import {
   type Is,
@@ -76,7 +66,7 @@ import {
   isIn,
 } from "@/src/shared/sim/is"
 import { isOutForMouse, isLikely } from "./likely"
-import { placesIn, isShift, SAID, isWant } from "./places"
+import { placesIn, isShift, isSaid, isWant } from "./places"
 
 const isOutburst = keyOf<Outburst>({
   ...{ whatAreYouDoing: 0, comeBackLater: 0, dontYouKnock: 0, doYouMind: 0 },
@@ -93,13 +83,9 @@ const isPlan = keyOf<Guest["plan"]>({
     complain: 0,
   },
   ...{ bringKey: 0, checkOut: 0, leave: 0, plumb: 0 },
-  ...{ goAsk: 0, ask: 0, takesBed: 0 },
   ...{ goOut: 0, out: 0, comeBack: 0, stuck: 0 },
-  ...{ getOut: 0, outside: 0, goIn: 0 },
   ...{ goSit: 0, sit: 0, stand: 0, goUp: 0, getCoffee: 0, atMachine: 0 },
-  ...{ toPhone: 0, onPhone: 0 },
   ...{ toProtest: 0, protest: 0, goSteal: 0, potter: 0 },
-  ...{ toAsk: 0, asks: 0, toShower: 0, showers: 0, toGripe: 0, gripes: 0 },
 })
 
 const isCourse = keyOf<Course>(CONFIG.recipes)
@@ -123,7 +109,6 @@ const isWrong = keyOf(WRONG)
 /** What has moved the happiness of a guest. */
 export const isReason = keyOf<Reason>({
   ...{
-    couldChoose: 0,
     ...WRONG,
     longWait: 0,
     disturbed: 0,
@@ -133,69 +118,43 @@ export const isReason = keyOf<Reason>({
     heardChoir: 0,
     heardWasher: 0,
     heardKaraoke: 0,
-    heardHiccups: 0,
-    hiccupsCured: 0,
-    heardAlarm: 0,
     quarreled: 0,
     keptApart: 0,
     heardQuarrel: 0,
-    washerBanged: 0,
     ignored: 0,
     sawLitter: 0,
     sawCobwebs: 0,
     sawBrokenFloor: 0,
     thirsty: 0,
     doorLeftOpen: 0,
-    wrongRoom: 0,
-    strangerCameIn: 0,
-    foundInBed: 0,
     foundAsleep: 0,
     mouse: 0,
     mouseGoneAtOnce: 0,
     sawMouse: 0,
     sawRaccoon: 0,
-    trevorHome: 0,
-    trevorGone: 0,
     bat: 0,
     batOutAtOnce: 0,
     smelledSkunk: 0,
-    inFoam: 0,
     wetBed: 0,
     gooseBit: 0,
     slipped: 0,
     stung: 0,
-    heardBell: 0,
     heardDog: 0,
     dogWalked: 0,
-    lostWay: 0,
-    strangerIn: 0,
-    stuckLong: 0,
-    letOutSoon: 0,
-    wetSlippers: 0,
-    coldShower: 0,
-    smokedOut: 0,
     sawGhost: 0,
     goodSeance: 0,
-    snowed: 0,
     bobBack: 0,
     bobLost: 0,
-    ...{ fedAtNight: 0, billedForFood: 0 },
-    toddlerBack: 0,
-    toddlerLate: 0,
     accused: 0,
     lateWish: 0,
     leftOut: 0,
-    notReserved: 0,
     madeUp: 0,
     notMadeUp: 0,
     luggageSoon: 0,
     luggageLate: 0,
     carriedLuggage: 0,
-    ...{ madePeace: 0, stillNotSpeaking: 0 },
     goodParty: 0,
     partySpoiled: 0,
-    newBedSoon: 0,
-    noNewBed: 0,
     noCoffee: 0,
     cookies: 0,
     bathrobes: 0,
@@ -205,27 +164,13 @@ export const isReason = keyOf<Reason>({
     lateBreakfast: 0,
     coldBreakfast: 0,
     noBreakfast: 0,
-    coaxed: 0,
-    carriedOut: 0,
-    missedTaxi: 0,
     noTaxi: 0,
-    likedLobby: 0,
     wasCold: 0,
-    satIn: 0,
-    ringBack: 0,
-    ringLost: 0,
-    hourEarly: 0,
     coopedUp: 0,
     keepsakesBack: 0,
     keepsakesLost: 0,
   },
 })
-
-const isHourOff: Is<HourOff> = (data): data is HourOff =>
-  data === "unseen" ||
-  data === "about" ||
-  data === "foundOut" ||
-  recordOf<Extract<HourOff, object>>({ told: isStep })(data)
 
 /** Whether data is what a guest can be doing. */
 const doingBy = (config: Config) => {
@@ -247,29 +192,14 @@ const doingBy = (config: Config) => {
     isDroppedSimply(data) ||
     (isRising(data) && data.then !== "toDoor" && data.from !== "seat")
   const isUpset = recordOf<Upset>({
-    upset: whole(
-      0,
-      stepsIn(
-        Math.max(config.backToSleepMinutes, config.wrongHook.staysUpMinutes),
-        config,
-      ) - 1,
-    ),
+    upset: whole(0, stepsIn(config.backToSleepMinutes, config) - 1),
     then: maybe(isDropped),
   })
   const isFleeing = recordOf<Fleeing>({
     flees: whole(0, config.panic.dashSteps),
   })
-  const isAsleepAbout = recordOf<Sleepwalking>({
-    sleepwalks: keyOf({ about: 0, in: 0, lies: 0, home: 0, wakes: 0 }),
-    steps: whole(0, mostSleepwalkSteps(config)),
-    to: maybe(isId),
-  })
   const isDoing: Is<Doing> = (data) =>
-    isDoingSimply(data) ||
-    isUpset(data) ||
-    isRising(data) ||
-    isFleeing(data) ||
-    isAsleepAbout(data)
+    isDoingSimply(data) || isUpset(data) || isRising(data) || isFleeing(data)
 
   const isTipsy = tipsyIn(config)
   const isDoorLeft = (data: unknown): data is NonNullable<Guest["doorLeft"]> =>
@@ -278,11 +208,6 @@ const doingBy = (config: Config) => {
     data === "now" || isStep(data)
   return { isDoing, isTipsy, isDoorLeft, isExpected }
 }
-
-const isHiccups = recordOf<Hiccups>({
-  ...{ until: isMinute, water: maybe(isMinute), wary: maybe(isMinute) },
-  seen: listOf(recordOf({ player: isId, at: isMinute })),
-})
 
 const isLoot = keyOf(NO_LOOT)
 /** Nobody is a thief with more than they take, or both on their way to it and with it. */
@@ -307,10 +232,6 @@ const isThief = ({ thief }: Config) =>
 const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
   const { isPlace, isWay, isThrough, isGuestRoom } = placesIn(world)
   const { isDoing, isTipsy, isDoorLeft, isExpected } = doingBy(config)
-  const isSaidOf = recordOf<NonNullable<Guest["says"]>>({
-    ...SAID,
-    room: maybe(isGuestRoom),
-  })
   return recordOf<Guest>({
     id: isId,
     look: isWhole,
@@ -358,7 +279,6 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
     tipsy: maybe(isTipsy),
     abed: maybe(isTrue),
     alarm: maybe(isMinute),
-    hourOff: maybe(isHourOff),
     cameOn: whole(-MOST_DAYS, MOST_DAYS),
     checksOut: isDay,
     place: isPlace,
@@ -368,13 +288,6 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
     pottersTo: maybe(isPlace),
     busyUntil: maybe(isMinute),
     checkOutAt: maybe(isMinute),
-    wontLeave: maybe(
-      keyOf<NonNullable<Guest["wontLeave"]>>({
-        ...{ digsIn: 0, holdsOut: 0 },
-        ...{ coaxed: 0, paid: 0, carriedOut: 0, gaveIn: 0 },
-      }),
-    ),
-    trainAt: maybe(isMinute),
     decided: maybe(whole(-MOST_DAYS, MOST_DAYS)),
     outing: maybe(
       recordOf<Outing>({
@@ -387,7 +300,6 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
     ),
     walked: maybe(isTrue),
     shift: maybe(isShift),
-    asks: maybe(isWant),
     wants: maybe(
       where(
         recordOf<Wish>({
@@ -416,53 +328,16 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
       }),
     ),
     expects: maybe(isExpected),
-    promised: maybe(isWant),
-    onCall: maybe(recordOf({ by: isId, what: isWant, since: isStep })),
-    tells: maybe(recordOf({ by: isId, also: maybe(isWant) })),
-    stuckLong: maybe(isTrue),
-    letOutSoon: maybe(isTrue),
     lateWish: maybe(isTrue),
     leftOut: maybe(isTrue),
-    missedTaxi: maybe(isTrue),
     noTaxi: maybe(isTrue),
-    hides: maybe(
-      recordOf<NonNullable<Guest["hides"]>>({
-        at: isId,
-        until: isMinute,
-        searched: maybe(setOf(isId)),
-      }),
-    ),
-    shower: maybe(
-      recordOf<NonNullable<Guest["shower"]>>({
-        on: whole(0, MOST_DAYS),
-        since: isStep,
-        inTowel: maybe(isTrue),
-      }),
-    ),
-    coldShower: maybe(isTrue),
     madeUp: maybe(isTrue),
     notMadeUp: maybe(isTrue),
     cookies: maybe(isTrue),
     bathrobes: maybe(isTrue),
-    madePeace: maybe(isTrue),
-    stillNotSpeaking: maybe(isTrue),
     goodParty: maybe(isTrue),
     partySpoiled: maybe(isTrue),
     leavesMess: maybe(isTrue),
-    early: maybe(
-      recordOf<Early>({
-        until: isMinute,
-        told: maybe(
-          recordOf<NonNullable<Early["told"]>>({
-            litter: maybe(isMinute),
-            coffee: maybe(isMinute),
-            webs: maybe(isMinute),
-            boards: maybe(isMinute),
-          }),
-        ),
-      }),
-    ),
-    likedLobby: maybe(isTrue),
     desperate: maybe(isTrue),
     calledAt: maybe(isMinute),
     awaitsLuggage: maybe(isStep),
@@ -473,23 +348,9 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
     wasHere: maybe(isTrue),
     cameLater: maybe(isTrue),
     booked: maybe(keyOf(config.bookings.callers)),
-    reserves: maybe(isGuestRoom),
-    bids: maybe(isGuestRoom),
-    claims: maybe(
-      recordOf<Claims>({
-        room: isGuestRoom,
-        proof: keyOf(PROOFS),
-        sitsIn: maybe(isTrue),
-      }),
-    ),
-    satIn: maybe(isTrue),
     shelters: maybe(isTrue),
     room: orNull(isGuestRoom),
     fineBed: maybe(isTrue),
-    sentTo: maybe(isGuestRoom),
-    wrongRoom: maybe(isTrue),
-    strangerCameIn: maybe(isTrue),
-    asked: isBoolean,
     moved: isBoolean,
     wrong: orNull(isWrong),
     looked: whole(0, config.inspectSteps - 1),
@@ -508,7 +369,7 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
     ),
     promisedKey: maybe(isStep),
     kept: maybe(whole(1, stepsIn(config.keptWaitingMinutes, config) - 1)),
-    says: maybe(isSaidOf),
+    says: maybe(isSaid),
     toTell: maybe(isStoryLine),
     passed: maybe(isTrue),
     snack: maybe(
@@ -527,15 +388,10 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
     heardChoir: maybe(isTrue),
     heardWasher: maybe(isTrue),
     heardKaraoke: maybe(isTrue),
-    heardAlarm: maybe(isTrue),
     quarreled: maybe(isTrue),
     keptApart: maybe(isTrue),
     heardQuarrel: maybe(isTrue),
-    washerBanged: maybe(isTrue),
     wantedQuiet: maybe(isTrue),
-    heardHiccups: maybe(isTrue),
-    hiccupsCured: maybe(isTrue),
-    hiccups: maybe(isHiccups),
     ignored: maybe(isTrue),
     seesLitter: maybe(whole(1, config.minds.steps - 1)),
     sawLitter: maybe(isTrue),
@@ -543,43 +399,18 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
     slipped: maybe(isStep),
     stung: maybe(isTrue),
     sawRaccoon: maybe(isTrue),
-    trevor: maybe(keyOf({ home: 0, gone: 0 })),
     wasCold: maybe(isTrue),
     heardDog: maybe(isTrue),
     dogWalked: maybe(isTrue),
     smelledSkunk: maybe(isTrue),
-    lostWay: maybe(isTrue),
-    strangerIn: maybe(isTrue),
-    astray: maybe(
-      recordOf<NonNullable<Guest["astray"]>>({
-        room: isGuestRoom,
-        looked: whole(0, config.numbers.looksSteps),
-      }),
-    ),
-    wetSlippers: maybe(isTrue),
-    inFoam: maybe(isTrue),
     wetBed: maybe(isTrue),
     sawGhost: maybe(isTrue),
     goodSeance: maybe(isTrue),
-    snowed: maybe(isTrue),
-    toddler: maybe(keyOf({ back: 0, late: 0 })),
     bar: maybe(visitIn(config)),
     drank: maybe(isTrue),
     bob: maybe(keyOf({ back: 0, lost: 0 })),
-    cheese: maybe(
-      recordOf<NonNullable<Guest["cheese"]>>({
-        does: keyOf<NonNullable<Guest["cheese"]>["does"]>({
-          ...{ goes: 0, eats: 0, stopped: 0, fed: 0 },
-          ...{ ate: 0, billed: 0, settled: 0 },
-        }),
-        since: isStep,
-        may: maybe(isTrue),
-      }),
-    ),
     accused: maybe(isTrue),
     gooseBit: maybe(keyOf({ first: 0, later: 0 })),
-    ring: maybe(keyOf({ back: 0, lost: 0 })),
-    smokedOut: maybe(keyOf({ inPajamas: 0, dressed: 0 })),
     bitten: maybe(
       recordOf<NonNullable<Guest["bitten"]>>({
         steps: isStep,
@@ -595,7 +426,6 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
     thirsty: maybe(isTrue),
     doorLeft: maybe(isDoorLeft),
     doorLeftOpen: maybe(isTrue),
-    foundInBed: maybe(isTrue),
     foundAsleep: maybe(
       where(
         listOf(isDay),
@@ -607,14 +437,7 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
     keepsakes: maybe(keyOf({ back: 0, lost: 0 })),
     tellsOfDoor: maybe(isTrue),
     helpedAt: maybe(isStep),
-    newBed: maybe(
-      recordOf<NonNullable<Guest["newBed"]>>({
-        at: isStep,
-        came: keyOf({ soon: 0, late: 0, never: 0 }),
-      }),
-    ),
     thief: maybe(isThief(config)),
-    freedAt: maybe(isStep),
     mouseSteps: maybe(whole(0, MOUSE.mostSteps(config))),
     bat: maybe(
       recordOf<NonNullable<Guest["bat"]>>({
@@ -622,15 +445,12 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
         outAt: maybe(isStep),
       }),
     ),
-    bellSteps: maybe(whole(1, Math.max(...config.stuckBell.annoysAfter))),
     through: maybe(isThrough),
   })
 }
 
 /** Whether a guest is where they can do what they do, and is as such guests are. */
 const isLikelyIn = (world: World, config: Config) => {
-  /** Asleep they get to anywhere but the street, as they follow whoever leads them. */
-  const isWhereTheyWalk = (place: Place) => !isInStreet(world, place)
   /** In the room they do something in, or out in the hallway for a mouse. */
   const isWhereTheyStay = ({
     room,
@@ -638,7 +458,6 @@ const isLikelyIn = (world: World, config: Config) => {
     place,
   }: Guest & { room: string }) => {
     if (findRoom(world, place) === room) return true
-    if (isSleepwalking(doing)) return isWhereTheyWalk(place)
     if (!isOutForMouse(doing)) return false
     const { hallwayEntrance } = world.guestRooms[room]
     return findRoom(world, place) === roomAt(world, hallwayEntrance)
@@ -653,25 +472,6 @@ const isLikelyIn = (world: World, config: Config) => {
     if (plan !== "stand" && !isInSeat(guest)) return true
     return guest.place.x === down?.x && guest.place.y === down.y
   }
-  /** Who has vanished is where that place is: see vanished.ts. */
-  const isInHiding = ({ plan, room, place }: Guest, at: string) => {
-    const beside = hidingPlaces(world, config).find(
-      ({ id }) => id === at,
-    )?.beside
-    return (
-      plan === "out" &&
-      room !== null &&
-      place.x === beside?.x &&
-      place.y === beside.y
-    )
-  }
-  /** Who goes into a room asleep, or lies there, has one to go to that isn't theirs. */
-  const isOffToRight = ({ doing, room }: Guest) => {
-    if (!isSleepwalking(doing)) return true
-    const { sleepwalks, to } = doing
-    if (to === undefined) return sleepwalks !== "in" && sleepwalks !== "lies"
-    return Object.hasOwn(world.guestRooms, to) && to !== room
-  }
   const isAtMachine = ({ x, y }: Place) =>
     x === world.coffee?.beside.x && y === world.coffee.beside.y
   /** Nobody is at a desk that there isn't, or on their way to it, or out but in the inn. */
@@ -679,16 +479,11 @@ const isLikelyIn = (world: World, config: Config) => {
     const { room, doing, place } = guest
     // Where they come back from
     const { wayOut } = world
-    if (guest.hides) return isInHiding(guest, guest.hides.at)
     if (isOut(guest) && (place.x !== wayOut?.x || place.y !== wayOut.y))
       return false
     if (guest.plan === "atMachine") return isAtMachine(place)
-    // Where that is goes by the broken bed: see together.ts.
-    if (guest.plan === "takesBed")
-      return doing === undefined || doing === "sleeping"
     if (isDownstairs(guest)) return isWhereTheySit(guest)
     if (room === null || doing === undefined) return true
-    if (isSleepwalking(doing) && !isOffToRight(guest)) return false
     const does = beforeUpset(doing)
     const isForDesk =
       isAtDesk(guest) || (getsUp(does) ? does.then : does) === "toDesk"
@@ -698,8 +493,7 @@ const isLikelyIn = (world: World, config: Config) => {
     )
   }
   /** Nobody is out for a mouse or a bat, or calms down, before it has frightened them. */
-  const isFrightenedRight = ({ doing, mouseSteps, named, bat }: Guest) =>
-    isPercy({ named }) ||
+  const isFrightenedRight = ({ doing, mouseSteps, bat }: Guest) =>
     mouseSteps !== undefined ||
     bat !== undefined ||
     !isInScene(doing) ||

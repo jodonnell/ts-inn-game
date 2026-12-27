@@ -5,7 +5,6 @@ import { isAsleep } from "@/src/sim/beds"
 import { laterDay } from "@/src/sim/laterDay"
 import type { LaterEvent } from "@/src/sim/pickEvents"
 import { innWorld as world } from "@/src/sim/rooms"
-import { comingTomorrow } from "@/src/sim/troubles"
 import { DAY, HOUR, minutesOf } from "./saturday"
 
 /** Events that are made up, for what a game needs that is to begin shortly before them. */
@@ -53,8 +52,6 @@ it("begins as long before an event as that needs, also the evening before", () =
   expect(before).toBeLessThanOrEqual(12 * HOUR)
   expect(before).toBeGreaterThan(11.9 * HOUR)
   expect(state.troubles.due.map(({ id }) => id)).toEqual(["evening"])
-  // Whoever tells of the next day tells of what is to be tried out.
-  expect(comingTomorrow(world, state, CONFIG)).toEqual(state.troubles.due)
   expect(stateOf(state, world)).toBe(state)
 })
 

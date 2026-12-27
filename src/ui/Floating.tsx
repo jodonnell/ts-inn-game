@@ -13,7 +13,7 @@ import { toSpace } from "@/src/shared/render/space"
 import type { Place, Rect, World } from "@/src/sim/world"
 import { middleOf } from "@/src/shared/sim/places"
 import { CONFIG } from "@/src/sim/config"
-import { placeOf, type Person, type Somebody } from "./hud/places"
+import { placeOf, type Person } from "./hud/places"
 import type { Mark } from "./hud/taps"
 import type { Pictures } from "./pictures"
 import { useEachPicture } from "@/src/shared/ui/pictures"
@@ -35,7 +35,7 @@ const BITE_HEIGHT = 0.6
 
 /** Over someone's head, right where they are drawn, or at another height of them. */
 export const overPerson =
-  (person: Somebody, height = HEAD_HEIGHT): Anchor =>
+  (person: Person, height = HEAD_HEIGHT): Anchor =>
   ({ frame: { previous, current, alpha }, view, groundAt = FLAT }) => {
     const place = placeOf(current, person)
     if (!place) return null
@@ -90,14 +90,7 @@ export const MARK_HEIGHTS: Readonly<
   Record<
     Exclude<
       Mark["kind"],
-      | "guest"
-      | "maid"
-      | "handyman"
-      | "valuer"
-      | "inspector"
-      | "fighter"
-      | "visitor"
-      | "dog"
+      "guest" | "maid" | "handyman" | "valuer" | "inspector" | "visitor" | "dog"
     >,
     number
   >
@@ -116,20 +109,13 @@ export const MARK_HEIGHTS: Readonly<
     towels: 1.7,
     toilet: 0.8,
     fire: 1,
-    douse: 1,
-    flue: 1,
     fuses: 1.75,
-    ring: 1.2,
-    plug: 1.05,
-    cord: 1.05,
     looseFuses: 1.75,
     can: 1.3,
     web: 1.5,
     board: 0.1,
     clock: 0.75,
-    bell: 1.3,
     wash: 0.75,
-    foam: 0.5,
     junk: 0.9,
   },
   ...{ washer: 1.05, dryer: 1.05, cart: 1.35 },

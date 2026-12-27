@@ -1,11 +1,10 @@
 import { roomBookedFor } from "./booked"
 import type { Config } from "./config"
 import type { SaidId } from "./dialogue"
-import { isHad, isTaken } from "./freeRooms"
+import { isTaken } from "./freeRooms"
 import { keysCarriedBy } from "./keys"
 import { nearest } from "./reach"
 import { replaced } from "./shared"
-import { isWaitingSeated } from "./standing"
 import type { GameState, Guest } from "./state"
 import type { Place, Rect } from "./world"
 
@@ -19,18 +18,17 @@ import type { Place, Rect } from "./world"
 /** What tells who can have which key. */
 export type Handover = Pick<
   GameState,
-  "keys" | "guests" | "closedRooms" | "bookings" | "wrongHook"
+  "keys" | "guests" | "closedRooms" | "bookings"
 >
 
 /** Whether somebody waits for a key that a player has promised them. */
-export const isPromisedKey = ({ plan, answer, promisedKey }: Guest): boolean =>
+const isPromisedKey = ({ plan, answer, promisedKey }: Guest): boolean =>
   // Who complains may only have been told that their own room is seen to.
   answer === "given" && (plan === "wait" || promisedKey !== undefined)
 
 /** The answers that promise somebody the key of a room, and not that their own is seen to. */
 const PROMISES: readonly SaidId[] = [
-  ...(["weHaveRoom", "cleanFirst", "giveBooked", "sellRoom"] as const),
-  ...(["rightAway", "offerInstead", "offerOther"] as const),
+  ...(["weHaveRoom", "cleanFirst", "giveBooked", "offerOther"] as const),
 ]
 
 /** The guests once one of them was answered with this, which may promise them a key from now on. */
@@ -58,56 +56,37 @@ const canHave = (
   room: string,
   kept: readonly string[],
 ): boolean => {
-  const { plumber, plan, claims, reserves, id } = guest
+  const { plumber, plan, id } = guest
   if (plumber) return false
-  if (plan !== "wait" && plan !== "complain" && !isWaitingSeated(guest))
-    return false
-  const theirs = roomBookedFor({ bookings }, id) ?? reserves
+  if (plan !== "wait" && plan !== "complain") return false
+  const theirs = roomBookedFor({ bookings }, id)
   return (
-    // Who has booked one takes no other, unless they have sat in for it.
-    (!claims || claims.sitsIn || claims.room === room) &&
     (!kept.includes(room) || room === theirs) &&
     !closedRooms.includes(room) &&
-    !(claims?.room === room ? isHad(guests, room) : isTaken(guests, room))
+    !isTaken(guests, room)
   )
 }
 
-/** Whether this very room is the one that a guest has booked, or was sold. */
+/** Whether this very room is the one that a guest has booked. */
 const isTheirs = ({ bookings }: Handover, guest: Guest, room: string) =>
-  room === roomBookedFor({ bookings }, guest.id) ||
-  room === guest.reserves ||
-  room === guest.claims?.room ||
-  room === guest.bids
+  room === roomBookedFor({ bookings }, guest.id)
 
 /** Whether a guest wants a certain room, which they may still get, and not this one. */
-const wantsAnother = (
-  state: Handover,
-  guest: Guest,
-  room: string,
-  kept: readonly string[],
-) => {
+const wantsAnother = (state: Handover, guest: Guest, room: string) => {
   const { bookings, guests, closedRooms } = state
-  const { id, reserves, bids } = guest
-  // Once it is sold it isn't kept for who has reserved it.
-  const reserved = reserves && kept.includes(reserves) ? reserves : undefined
-  const own = roomBookedFor({ bookings }, id) ?? reserved ?? bids
+  const own = roomBookedFor({ bookings }, guest.id)
   return (
-    own !== undefined &&
+    own !== null &&
     own !== room &&
     !closedRooms.includes(own) &&
-    !isTaken(guests, own, id)
+    !isTaken(guests, own, guest.id)
   )
 }
 
 /** How good a claim a guest has to a key that they can have: the lower, the better. */
-const rankOf = (
-  state: Handover,
-  guest: Guest,
-  room: string,
-  kept: readonly string[],
-): number => {
+const rankOf = (state: Handover, guest: Guest, room: string): number => {
   if (isTheirs(state, guest, room)) return isPromisedKey(guest) ? 0 : 1
-  if (wantsAnother(state, guest, room, kept)) return 4
+  if (wantsAnother(state, guest, room)) return 4
   return isPromisedKey(guest) ? 2 : 3
 }
 /** From this rank on nobody has told them that they get it. */
@@ -149,8 +128,7 @@ export const hasKeyFor = (
 /**
  * The room whose key a player's tap at a guest would give them: one that the player carries, if
  * the guest wants a room, which nobody has, and is neither closed nor kept for anybody else.
- * Who hasn't been told yes gets none that somebody else was promised. That goes by the key, also
- * if it hung on the hook of another: see `hookWith`.
+ * Who hasn't been told yes gets none that somebody else was promised.
  */
 export const keyToGive = (
   state: Handover,
@@ -162,19 +140,17 @@ export const keyToGive = (
   if (!guest) return null
   const isFree = (room: string) =>
     isPromisedKey(guest) ||
-    // Nobody brings it to a seat by mistake.
-    isWaitingSeated(guest) ||
     !state.guests.some(
       (each) =>
         each.id !== guestId &&
         isPromisedKey(each) &&
         canHave(state, each, room, kept) &&
-        rankOf(state, each, room, kept) < UNPROMISED,
+        rankOf(state, each, room) < UNPROMISED,
     )
   return fittingKeys(state, playerId, guest, kept).find(isFree) ?? null
 }
 
-/** Those who were told first come first. A save from before that was kept has no step of it. */
+/** Those who were told first come first. */
 const byWhenTold = (one: Guest, other: Guest): number =>
   (one.promisedKey ?? -1) - (other.promisedKey ?? -1) ||
   (other.kept ?? 0) - (one.kept ?? 0)
@@ -207,7 +183,7 @@ export const whoGetsKey = <T extends Reached>(
     const guest = state.guests.find((one) => one.id === each.tap.guest)
     const room = guest && keyToGive(state, id, guest.id, kept)
     if (!guest || !room) return []
-    const rank = rankOf(state, guest, room, kept)
+    const rank = rankOf(state, guest, room)
     return [{ ...each, each, guest, rank }]
   })
   const meant = able.filter(({ guest }) => isRightBefore(place, guest, config))

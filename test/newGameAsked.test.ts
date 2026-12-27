@@ -151,18 +151,15 @@ describe("startGame", () => {
     expect(stateNow()!.chef?.here).toBeDefined()
   })
 
-  it.each([
-    "not-speaking",
-    "tour-bus",
-    "nap-convention",
-    "surprise-party",
-    "wedding",
-  ])("begins shortly before %s too", async (event) => {
-    const address = `/?new&e2e=1&event=${event}`
-    window.history.replaceState(null, "", address)
-    await start()
-    expect(stateNow()!.troubles.due).toMatchObject([{ id: event }])
-  })
+  it.each(["tour-bus", "nap-convention", "surprise-party", "wedding"])(
+    "begins shortly before %s too",
+    async (event) => {
+      const address = `/?new&e2e=1&event=${event}`
+      window.history.replaceState(null, "", address)
+      await start()
+      expect(stateNow()!.troubles.due).toMatchObject([{ id: event }])
+    },
+  )
 
   it("begins shortly before a beat of a story, by what was done before", async () => {
     const address = "/?new&e2e=1&event=affair-3-lied"

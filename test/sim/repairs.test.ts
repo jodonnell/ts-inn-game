@@ -92,7 +92,7 @@ const step = (state: GameState, choices: Record<string, string> = {}) => {
       { ...NO_INPUT, choice },
     ]),
   )
-  const next = frozenTick(world, state, inputs)
+  const next = frozenTick(world, state, inputs, UP_ALL_NIGHT)
   expect(stateOf(next, world)).toBe(next)
   return next
 }
@@ -457,7 +457,7 @@ describe("a room whose repair is paid", () => {
       world.rooms.lobby.markers["manager-room-door"],
     ]
     const players = places.map((place, i): Player => ({ id: `p${i}`, place }))
-    const state = step(lastStep(CLOSING, { players, ...UP_ALL_NIGHT }))
+    const state = step(lastStep(CLOSING, { players }))
     expect(state.closedRooms).toEqual([])
     expect(state.players).toEqual(players)
   })

@@ -3,7 +3,6 @@ import { CALLER, priceFor } from "@/src/sim/booked"
 import type { Config } from "@/src/sim/config"
 import { DIALOGUE, type LineId, type SaidId } from "@/src/sim/dialogue"
 import { doorTowards, shutDoorBetween } from "@/src/sim/doors"
-import { envyOf } from "@/src/sim/envy"
 import { billOf, nightOf } from "@/src/sim/checkingOut"
 import type { GameState, Guest, Player } from "@/src/sim/state"
 import { OFFERS, toldTo, type Told } from "@/src/sim/talking"
@@ -11,7 +10,6 @@ import { endingAt, VISITOR } from "@/src/sim/ending"
 import { watchedAt } from "@/src/sim/lookingOut"
 import { sighOf } from "@/src/sim/morningAfter"
 import { isOutsider } from "@/src/sim/outsiders"
-import { OWNER, roomOfShoe } from "@/src/sim/shoe"
 import { withStaff } from "@/src/sim/stories/staff"
 import { BOARD, boardAt } from "@/src/sim/stories/board"
 import { CASE } from "@/src/sim/stories/suitcase"
@@ -59,14 +57,9 @@ export type ToldHud = Told &
 /** What the words of somebody say of them who has no room and no bill of their own. */
 const ABOUT_NOBODY: AboutGuest = { bill: 0, wrong: null, room: "" }
 
-/** The number of the room that a guest has, or else of the one they have come for. */
-const roomOf = (
-  world: World,
-  { room, reserves, bids, claims }: Guest,
-): string => {
-  const about = room ?? reserves ?? bids ?? claims?.room
-  return about === undefined ? "" : numberOf(world, about)
-}
+/** The number of the room that a guest has, if any. */
+const roomOf = (world: World, { room }: Guest): string =>
+  room === null ? "" : numberOf(world, room)
 
 /** What a guest's words say of them. */
 const aboutOf = (world: World, guest: Guest, config: Config): AboutGuest => ({
@@ -97,28 +90,21 @@ const aboutTalker = (
   state: GameState,
   guest: Guest,
   config: Config,
-): AboutGuest => {
-  const envied = envyOf(state, guest.room)
-  return {
-    ...aboutOf(world, guest, config),
-    ...(guest.toTell === "idaKnowsRoom" &&
-      state.stories?.ida && { room: numberOf(world, state.stories.ida.room) }),
-    ...(envied && { envied: numberOf(world, envied) }),
-  }
-}
+): AboutGuest => ({
+  ...aboutOf(world, guest, config),
+  ...(guest.toTell === "idaKnowsRoom" &&
+    state.stories?.ida && { room: numberOf(world, state.stories.ida.room) }),
+})
 
-/** Who a player talks to who is no guest: they left a shoe in a room, or something else. */
+/** Who a player talks to who is no guest. */
 const aboutOutsider = (
   world: World,
-  { shoe, strayBob, guests }: GameState,
+  { strayBob, guests }: GameState,
   id: string | undefined,
 ): AboutGuest | undefined => {
   if (id === undefined || !isOutsider(id)) return undefined
   const hers = id === JANE && wifeOf({ strayBob, guests })?.room
-  if (hers) return { ...ABOUT_NOBODY, room: numberOf(world, hers) }
-  if (id !== OWNER) return ABOUT_NOBODY
-  const room = shoe && roomOfShoe(world, shoe.id)
-  return room ? { ...ABOUT_NOBODY, room: numberOf(world, room) } : undefined
+  return hers ? { ...ABOUT_NOBODY, room: numberOf(world, hers) } : ABOUT_NOBODY
 }
 
 /** The phone at the front desk, if a line comes out of it. */
@@ -278,14 +264,8 @@ const heardFrom = (
   config: Config,
 ): SaidHud[] => {
   if (!says || isSaidBy(says, state.step, config)) return []
-  const { line, since, room } = says
-  const said: SaidHud = {
-    ...{ by, line, since },
-    about: {
-      ...about,
-      ...(room !== undefined && { room: numberOf(world, room) }),
-    },
-  }
+  const { line, since } = says
+  const said: SaidHud = { by, line, since, about }
   const [here, there] = [viewer.place, place].map((at) => roomAt(world, at))
   if (isSeen(place)) return [said]
   const { doors } = state

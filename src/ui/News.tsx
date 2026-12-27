@@ -18,23 +18,13 @@ type NewsProps = Readonly<{
   checkingOut: readonly string[]
   /** The rooms of those who ask for their luggage to be brought down. */
   luggageDown: readonly string[]
-  /** The room whose guest has vanished, while their taxi waits. */
-  taxiWaits: string | null
   /** Somebody new waits at the desk, for a room. */
   isNewAtDesk: boolean
   /** Where there is a skunk that this player can't see. */
   skunkIn: "street" | "inn" | null
   /** Some complain there of a day indoors. */
   isFedUpAtDesk: boolean
-  /** Somebody waits out front for the shoe that they left. */
-  isShoeWaitedFor: boolean
-  /** Somebody waits for their mother, who is in a box: see mothersBox.ts. */
-  isMotherWaitedFor: boolean
-  isMotherOnFloor: boolean
-  /** Somebody waits there for who is in another one: see otherLobby.ts. */
-  isLobbyWaitedIn: boolean
   bob: BobNews | null
-  isEatenInKitchen: boolean
   checkedOut: readonly CheckedOut[]
   /** The rooms that the storm has just got into. */
   stormGotInto: readonly string[]
@@ -42,7 +32,6 @@ type NewsProps = Readonly<{
   inspecting: Inspecting | null
   inspected: Inspected | null
   /** Something has just fallen down in the hallway. */
-  isClattering: boolean
   /** The rooms that are open again since this morning. */
   repaired: readonly string[]
   /** So is the kitchen, for the first time. */
@@ -57,8 +46,6 @@ type NewsProps = Readonly<{
   lyle?: LyleNews | null
   /** A wedding in the lobby: see hud/news.ts. */
   wedding: WeddingNews | null
-  /** The clocks went back last night. */
-  haveClocksGoneBack: boolean
   /** Somebody has just put wood on the fire. */
   isFireFed: boolean
   /** It is late enough to go to bed. */
@@ -71,8 +58,8 @@ type NewsProps = Readonly<{
 /**
  * Tells the host in a corner that their friend is gone, and with what they or
  * somebody else can come in, and everybody who waits to check out, or has just
- * done so, that the storm has got into a room or one is repaired, what the handyman has to say, what the health inspector finds, that the clocks
- * went back, that somebody new is at the desk or something fell down in the hallway, that there is a skunk, what a wedding needs, what a fire is good for that was just fed, and that they can go to bed. It is there without any news too, or the
+ * done so, that the storm has got into a room or one is repaired, what the handyman has to say, what the health inspector finds,
+ * that somebody new is at the desk or something fell down in the hallway, that there is a skunk, what a wedding needs, what a fire is good for that was just fed, and that they can go to bed. It is there without any news too, or the
  * first wouldn't be read out.
  */
 export const News = ({
@@ -80,21 +67,14 @@ export const News = ({
   friend,
   checkingOut,
   luggageDown,
-  taxiWaits,
   isNewAtDesk,
   skunkIn,
   isFedUpAtDesk,
-  isShoeWaitedFor,
-  isMotherWaitedFor,
-  isMotherOnFloor,
-  isLobbyWaitedIn,
   bob,
-  isEatenInKitchen,
   checkedOut,
   stormGotInto,
   inspecting,
   inspected,
-  isClattering,
   repaired,
   lyle,
   isKitchenNew,
@@ -102,7 +82,6 @@ export const News = ({
   newWing,
   isCellarNew,
   wedding,
-  haveClocksGoneBack,
   isFireFed,
   isLate,
   isLastCall,
@@ -119,11 +98,6 @@ export const News = ({
         <p>{words.luggageDown(room)}</p>
       </div>
     ))}
-    {taxiWaits !== null && (
-      <div className="note">
-        <p>{words.taxiWaits(taxiWaits)}</p>
-      </div>
-    )}
     {isNewAtDesk && (
       <div className="note">
         <p>{words.newAtDesk()}</p>
@@ -139,16 +113,6 @@ export const News = ({
         <p>{words.fedUpAtDesk()}</p>
       </div>
     )}
-    {isShoeWaitedFor && (
-      <div className="note">
-        <p>{words.shoeWaitedFor()}</p>
-      </div>
-    )}
-    {isMotherWaitedFor && (
-      <div className="note">
-        <p>{words.motherWaitedFor()}</p>
-      </div>
-    )}
     {bob && (
       <div className="note">
         <p>
@@ -158,21 +122,6 @@ export const News = ({
               ? words.bobLies()
               : words.bobWrote()}
         </p>
-      </div>
-    )}
-    {isLobbyWaitedIn && (
-      <div className="note">
-        <p>{words.waitsInLobby()}</p>
-      </div>
-    )}
-    {isEatenInKitchen && (
-      <div className="note">
-        <p>{words.eatsInKitchen()}</p>
-      </div>
-    )}
-    {isMotherOnFloor && (
-      <div className="note">
-        <p>{words.motherOnFloor()}</p>
       </div>
     )}
     {checkedOut.map((each) => (
@@ -193,11 +142,6 @@ export const News = ({
     {inspected && (
       <div className="note">
         <p>{words.inspected(inspected)}</p>
-      </div>
-    )}
-    {isClattering && (
-      <div className="note">
-        <p>{words.clatter()}</p>
       </div>
     )}
     {repaired.map((room) => (
@@ -233,11 +177,6 @@ export const News = ({
     {wedding && (
       <div className="note">
         <p>{words.wedding(wedding)}</p>
-      </div>
-    )}
-    {haveClocksGoneBack && (
-      <div className="note">
-        <p>{words.clocksBack()}</p>
       </div>
     )}
     {isFireFed && (

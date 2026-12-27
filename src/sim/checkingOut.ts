@@ -3,7 +3,6 @@ import { CONFIG, type Config } from "./config"
 import { areHandsFull } from "./cooking"
 import { headOut } from "./days"
 import { canTakeKey } from "./keys"
-import { isHoldingOut } from "./holdingOut"
 import { withLinenUsed } from "./linen"
 import { amountFor, tipFor } from "./money"
 import { stepsFelt } from "./patience"
@@ -14,8 +13,6 @@ import { isStayingOn, reasonsOf, starsOf } from "./stays"
 import type { World } from "./world"
 import { withFilth } from "./reopening"
 import { isTalkedTo } from "./standing"
-import { withParting } from "./wontLeave"
-import { isTrainDue, withoutTrain } from "./train"
 
 /*
  * On their last morning guests go down to the desk, each at a time of their own,
@@ -33,15 +30,14 @@ const nightsPaidBy = (
 
 /** What so many nights cost a guest in a room. */
 const priceOfNights = (
-  { fineBed, booked, bids }: Guest,
+  { fineBed, booked }: Guest,
   room: string,
   nights: number,
-  { roomPrices, betterBed, bookings, troubles }: Config,
+  { roomPrices, betterBed, bookings }: Config,
 ): number => {
   const perNight = roomPrices[room] + (fineBed ? betterBed.perNight : 0)
   // Who has phoned pays as they said, but as much as anybody for what they eat.
-  const agreed = booked === undefined ? 100 : bookings.callers[booked].pays
-  const percent = bids === room ? troubles.reservation.bidsPercent : agreed
+  const percent = booked === undefined ? 100 : bookings.callers[booked].pays
   return Math.round((nights * perNight * percent) / 100)
 }
 
@@ -50,30 +46,23 @@ export const nightOf = (guest: Guest, room: string, config: Config): number =>
   nightsPaidBy(guest, config) === 0 ? 0 : priceOfNights(guest, room, 1, config)
 
 /**
- * What all the nights of a guest cost, in the room they have, if any, and what they ate,
- * less what they were paid to go. Who has offered more for it pays that: see
- * reservation.ts.
+ * What all the nights of a guest cost, in the room they have, if any, and what they ate.
  */
 export const fullPriceOf = (guest: Guest, config: Config): number => {
   const { room, ate } = guest
   const eaten = ate?.costs ?? 0
   if (room === null) return eaten
   const paidFor = nightsPaidBy(guest, config)
-  const nights = priceOfNights(guest, room, paidFor, config)
-  const paidToGo = guest.wontLeave === "paid" ? config.wontLeave.pays : 0
-  return Math.max(0, nights - paidToGo) + eaten
+  return priceOfNights(guest, room, paidFor, config) + eaten
 }
 
 /** What they would pay for all of it now: it goes by how happy they are. */
 export const billOf = (guest: Guest, config: Config = CONFIG): number =>
   amountFor(
-    ...([
-      fullPriceOf(guest, config),
-      starsOf(guest, config),
-      config,
-      guest.reviews,
-    ] as const),
-    reasonsOf(guest, config),
+    fullPriceOf(guest, config),
+    starsOf(guest, config),
+    config,
+    guest.reviews,
   )
 
 /**
@@ -146,28 +135,16 @@ const minutesForLuggage = (
  * that they ordered, or have given up on it. What else they still want can't be brought any
  * more then, and it is as if it had come too late.
  */
-const goDown = (
-  guest: Guest,
-  now: number,
-  step: number,
-  config: Config,
-): Guest => {
+const goDown = (guest: Guest, now: number, config: Config): Guest => {
   const { plan, checkOutAt, breakfast } = guest
-  if (isHoldingOut(guest)) return guest
   if (plan !== "stay" || checkOutAt === undefined) return guest
   if (now < checkOutAt + minutesForLuggage(guest, checkOutAt, config))
     return guest
   if (breakfast) return guest
   const going = headOut(guest, "bringKey")
   if (going.plan !== "bringKey") return going
-  const { wants, promised: _, ...left } = going
-  void _
-  const gone = {
-    ...left,
-    unanswered: 0,
-    ...(wants && { lateWish: true as const }),
-  }
-  return withParting(gone, step)
+  const { wants, ...left } = going
+  return { ...left, unanswered: 0, ...(wants && { lateWish: true }) }
 }
 
 /**
@@ -177,10 +154,7 @@ const goDown = (
  */
 const unansweredAfter = (
   { id, answer, unanswered }: Guest,
-  state: Pick<
-    GameState,
-    "step" | "playFrom" | "players" | "innOwns" | "fire" | "smoke"
-  >,
+  state: Pick<GameState, "step" | "playFrom" | "players" | "innOwns" | "fire">,
   now: number,
   config: Config,
 ) => {
@@ -201,7 +175,6 @@ type Around = Pick<
   | "innOwns"
   | "fixtures"
   | "litter"
-  | "numbers"
   | "laundry"
   | "random"
   | "closedRooms"
@@ -214,7 +187,6 @@ type Around = Pick<
   | "trays"
   | "keepsakes"
   | "fire"
-  | "smoke"
 >
 type Left = Pick<
   GameState,
@@ -223,7 +195,6 @@ type Left = Pick<
   | "payments"
   | "fixtures"
   | "litter"
-  | "numbers"
   | "laundry"
   | "random"
   | "mud"
@@ -241,26 +212,6 @@ const stepGuest = (
     ...state,
     guests: replaced(state.guests, guest, changed),
   })
-  /** Has them leave the key and the money there. */
-  const leaveUnserved = (
-    line: "leavesKey" | "runsToTrain",
-    unanswered: number,
-  ): Around => {
-    // However long it was, it was too long.
-    const waited = config.longWaitSteps
-    const says = { line, since: step }
-    const leaving = { ...guest, unanswered, waited, says }
-    return payBill(withGuest(leaving), guest.id, null, step, config)
-  }
-  if (guest.trainAt !== undefined) {
-    const isDue = isTrainDue(guest, now)
-    if (isDue && guest.plan === "bringKey")
-      return withGuest(withoutTrain(guest))
-    if (guest.plan === "checkOut")
-      return isDue && !isTalkedTo(state.players, guest.id)
-        ? leaveUnserved("runsToTrain", guest.unanswered)
-        : state
-  }
   if (guest.plan === "checkOut") {
     const patience = patienceOf(guest, config)
     const gone = unansweredAfter(guest, state, now, config)
@@ -269,15 +220,17 @@ const stepGuest = (
       return unanswered === guest.unanswered
         ? state
         : withGuest({ ...guest, unanswered })
-    return leaveUnserved("leavesKey", unanswered)
+    // They leave the key and the money there. However long it was, it was too long.
+    const waited = config.longWaitSteps
+    const says = { line: "leavesKey", since: step } as const
+    const leaving = { ...guest, unanswered, waited, says }
+    return payBill(withGuest(leaving), guest.id, null, step, config)
   }
-  const going = goDown(guest, now, step, config)
+  const going = goDown(guest, now, config)
   if (going === guest) return state
   const { room, plan } = going
   const isEmpty =
     plan === "bringKey" &&
-    // Theirs has been since they sat down.
-    !going.wontLeave &&
     !state.guests.some(
       (each) => each !== guest && each.room === room && isStayingOn(each),
     )
@@ -304,10 +257,10 @@ export const stepCheckOuts = (
     (current, guest) => stepGuest(world, current, guest, config),
     state,
   )
-  const { keys, payments, fixtures, litter, numbers } = left
+  const { keys, payments, fixtures, litter } = left
   const { laundry, random, mud } = left
   return {
     guests: shared(state.guests, left.guests),
-    ...{ keys, payments, fixtures, litter, numbers, laundry, random, mud },
+    ...{ keys, payments, fixtures, litter, laundry, random, mud },
   }
 }

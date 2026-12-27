@@ -3,7 +3,6 @@ import { stepArrivals } from "@/src/sim/arrivals"
 import { stateOf } from "@/src/sim/check"
 import { MINUTES_PER_DAY } from "@/src/sim/clock"
 import { CONFIG, type Config } from "@/src/sim/config"
-import { stepReservation } from "@/src/sim/reservation"
 import { innWorld } from "@/src/sim/rooms"
 import type { GameState } from "@/src/sim/state"
 import { DAY_OPENED, grownInn, innWithWing, wing } from "./grownInn"
@@ -14,7 +13,6 @@ import { at } from "./saturday"
 
 /** The morning of the day on which the wing opens, with all who are to come yet to do so. */
 const morning = tick(innWorld, innWithWing(DAY_OPENED, DAY_OPENED), {})
-const [open] = wing.guestRooms
 
 /** All who come in on a day on which one is due for each room of the wing that is open. */
 const comeIn = (change: Partial<GameState>, desperatePercent: number) => {
@@ -49,22 +47,4 @@ it("lets nobody in for the rooms of a wing while it is off, but the desperate", 
   const { guests, rooms } = comeIn({ noVacancy: true }, 100)
   expect(guests).toHaveLength(rooms.length)
   expect(guests.every(({ desperate }) => desperate)).toBe(true)
-})
-
-it("has who reserved a room of a wing come though it is off", () => {
-  const { comesAt } = CONFIG.troubles.reservation
-  const state: GameState = {
-    ...at(morning, DAY_OPENED * MINUTES_PER_DAY + comesAt),
-    ...{ guests: [], noVacancy: true },
-    troubles: {
-      ...morning.troubles,
-      ...{ day: DAY_OPENED, due: [], reservation: { room: open } },
-    },
-  }
-  // The last step before that minute, for them to come in the next
-  const steps = [{ ...state, step: state.step - 1 }, state]
-  const came = steps.flatMap(
-    (each) => stepReservation(grownInn, each, CONFIG).guests ?? [],
-  )
-  expect(came.map(({ reserves }) => reserves)).toContain(open)
 })

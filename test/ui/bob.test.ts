@@ -5,9 +5,15 @@ import { innWorld as world } from "@/src/sim/rooms"
 import type { GameState } from "@/src/sim/state"
 import { asSeen } from "@/src/sim/uproar"
 import { hudOf } from "@/src/ui/hud"
-import { inFrontOf, lateEvening, ledTo, roomsOf, withBob } from "../sim/bobDay"
+import {
+  beside,
+  inFrontOf,
+  lateEvening,
+  ledTo,
+  roomsOf,
+  withBob,
+} from "../sim/bobDay"
 import { minutesOf } from "../sim/saturday"
-import { beside } from "../sim/shoeDay"
 
 const hudFor = (current: GameState) =>
   hudOf(world, { previous: current, current, alpha: 0 }, "ann", CONFIG)!

@@ -956,8 +956,6 @@ const closetWith = (more: number): RoomPlan => ({
   },
   markers: {
     entrance: { x: 6, y: 3 },
-    // In front of the shelves, but out of reach from where those are used
-    "spare-bed": { x: 3.5, y: 4.4 },
     "cellar-door": { x: 7, y: 3.4 + more },
     "lean-to-door": { x: 3, y: 3.4 + more },
   },
@@ -966,7 +964,7 @@ const closetWith = (more: number): RoomPlan => ({
       ...box(5, 1, 2, 1),
       to: { room: "hallway", marker: "supply-closet-door" },
     },
-    // In the front wall, clear of the can and of where the spare bed is
+    // In the front wall, clear of the can
     {
       ...box(6, 4 + more, 2, 1),
       ...{ facing: "north", to: { room: "cellar", marker: "entrance" } },

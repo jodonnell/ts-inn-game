@@ -39,7 +39,7 @@ const sleepersIn = ({
         abed: true as const,
         wasHere: true as const,
         room,
-        asked: false,
+
         moved: false,
         wrong: null,
         looked: 0,

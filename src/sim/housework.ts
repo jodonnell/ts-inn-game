@@ -1,5 +1,4 @@
 import { isGood } from "./goods"
-import { roomOfNumber } from "./numbers"
 import { bedOf, offOf } from "./beds"
 import type { Config } from "./config"
 import { isFullyClean } from "./faults"
@@ -145,11 +144,6 @@ const taskFor = (
     .flatMap((room) =>
       placesFor(world, state, id, room, config)
         .filter(({ tap }) => !IDLE.includes(tap.kind))
-        // She knows which door the number of a room is from.
-        .filter(
-          ({ tap }) =>
-            tap.kind !== "hangNumber" || tap.room === roomOfNumber(tap.id),
-        )
         .map(({ tap, ...at }): Task => ({
           ...{ kind: "seeTo", id, at, room, steps },
           done: (now, place) => tapped(world, tap, now, place, who, config),

@@ -43,7 +43,7 @@ export const inset = ({ x, z, width, depth }: Area, by: number): Area => ({
 })
 
 /** The area from one corner to the other. */
-export const between = (
+const between = (
   west: number,
   north: number,
   east: number,
@@ -71,7 +71,7 @@ export const around = (areas: readonly Area[]): Area =>
   )
 
 /** What is left of an area without what it shares with another, in pieces. */
-export const without = (area: Area, cut: Area): Area[] => {
+const without = (area: Area, cut: Area): Area[] => {
   const shared = overlap(area, cut)
   if (!shared) return [area]
   const [east, south] = [area.x + area.width, area.z + area.depth]

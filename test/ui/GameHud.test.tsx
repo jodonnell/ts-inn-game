@@ -248,24 +248,6 @@ describe("what is shown over the game", () => {
   )
 
   it.each([
-    ["en", "Something clattered in the hallway."],
-    ["es", "Algo cayó con estrépito en el pasillo."],
-  ] as const)(
-    "tells who is elsewhere of a noise in the hallway: %s",
-    async (locale, text) => {
-      const ann = { place: IN_LOBBY }
-      const numbersAt = 2 * DAY + 12 * 60
-      const due = [{ id: "room-numbers", at: numbersAt }]
-      const troubles = { random: 1, day: 2, due, seen: ["room-numbers"] }
-      const lies = { kind: "floor", ...IN_HALLWAY } as const
-      const numbers = { "number-room-1": lies }
-      const state = gameWith({ ann }, { troubles, numbers, guests: [] })
-      await mount(at(state, numbersAt + 1), locale)
-      expect(document.querySelector(".news")!.textContent).toBe(text)
-    },
-  )
-
-  it.each([
     ["en", "Room 4 is repaired. It's filthy."],
     ["es", "La habitación 4 está reparada. Está sucísima."],
   ] as const)(
@@ -335,10 +317,7 @@ describe("what is shown over the game", () => {
     const state = gameWith(
       { ann: { place: markers.entrance } },
       {
-        kitchen: {
-          ...{ opensOn: 1, eggs: 1, sink: CONFIG.breakfast.trays - 1 },
-          left: { toast: 0, eggs: 1 },
-        },
+        kitchen: { opensOn: 1, eggs: 1, sink: CONFIG.breakfast.trays - 1 },
         trays: {
           "breakfast-tray-1": {
             ...{ kind: "carried", by: "ann", eggs: "good", since: 1 },
@@ -394,21 +373,6 @@ describe("what is shown over the game", () => {
       expect(await told(20, "wed")).toBe(married)
       expect(await told(20, "ruined")).toBe(off)
       expect(await told(1, "notReady")).toBe(off)
-    },
-  )
-
-  it.each([
-    ["en", "The clocks went back an hour last night. Not everybody knows."],
-    ["es", "Esta noche se atrasó la hora. No todos se han enterado."],
-  ] as const)(
-    "tells in the morning that the clocks went back: %s",
-    async (locale, text) => {
-      const ann = { place: IN_HALLWAY }
-      const due = [{ id: "clocks", at: 2 * DAY + CONFIG.newDay + 1 }]
-      const troubles = { random: 1, day: 2, due, seen: [] }
-      const state = gameWith({ ann }, { troubles })
-      await mount(at(state, 2 * DAY + CONFIG.bedtime.wakeAt), locale)
-      expect(document.querySelector(".news")!.textContent).toBe(text)
     },
   )
 

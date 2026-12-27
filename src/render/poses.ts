@@ -22,7 +22,6 @@ import {
   shiver,
   hide,
   cheer,
-  sleepwalk,
   slump,
   smoke,
   talk,
@@ -40,9 +39,7 @@ import {
   makeBed,
   mopAt,
   plunge,
-  plungeBasin,
   plungerAt,
-  plungerInBasinAt,
   refill,
   repair,
   scrub,
@@ -53,15 +50,7 @@ import {
   type Tool,
 } from "./jobPoses"
 import { stand, type Moment } from "./limbs"
-import {
-  chant,
-  onStool,
-  readInSeat,
-  sitBack,
-  sitIn,
-  work,
-  workInSeat,
-} from "./seatPoses"
+import { onStool, readInSeat, sitBack, work, workInSeat } from "./seatPoses"
 import { drum, pourDrink, pullTap, shake, sipAtBar, sitAtBar } from "./barPoses"
 import type { Stance } from "@/src/shared/render/stance"
 
@@ -79,7 +68,6 @@ const POSES = {
   ...{
     scrub,
     plunge,
-    plungeBasin,
     feedFire,
     sweep,
     repair,
@@ -93,8 +81,6 @@ const POSES = {
   ...{ stoop, smoke },
   // Of guests at the coffee machine
   ...{ fillCup },
-  // Of guests who walk in their sleep
-  ...{ sleepwalk },
   // After running for too long
   ...{ puff },
   // Feelings
@@ -123,7 +109,6 @@ const POSES = {
   // On both sides of the counter in the bar
   ...{ pullTap, pourDrink, shake, sitAtBar, drum, sipAtBar },
   // On the floor in front of the desk, until they get a room
-  ...{ sitIn, chant },
 } as const satisfies Record<string, (moment: Moment) => Stance>
 export type PoseName = keyof typeof POSES
 export const POSE_NAMES = Object.keys(POSES) as PoseName[]
@@ -135,10 +120,6 @@ export const poseAt = (pose: PoseName, moment: Moment): Stance =>
 const TOOLS: Partial<Record<PoseName, (moment: Moment) => Tool>> = {
   scrub: (moment) => ({ kind: "mop", ...mopAt(moment) }),
   plunge: (moment) => ({ kind: "plunger", ...plungerAt(moment) }),
-  plungeBasin: (moment) => ({
-    kind: "plunger",
-    ...plungerInBasinAt(moment),
-  }),
   feedFire: feedAt,
   sweep: (moment) => ({ kind: "duster", ...dusterAt(moment) }),
   repair: (moment) => ({ kind: "hammer", ...hammerAt(moment) }),

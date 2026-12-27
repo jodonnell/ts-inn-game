@@ -7,7 +7,7 @@ import type { GameState, Phone } from "./state"
 import { isAsked, withoutTalk } from "./talking"
 
 /*
- * Calls of somebody who is no guest, as whose shoe it is: see stepShoe.ts. They are by the
+ * Calls of somebody who is no guest, as she who has lost her Bob: see stepBob.ts. They are by the
  * rules of those of guests, see phone.ts, and come between them, once the line is free.
  */
 
@@ -19,8 +19,6 @@ type Caller = Readonly<{
   again: number
   /** and never from so many minutes after midnight on. */
   until: number
-  /** They ring again until they have been given an answer, and not only heard out. */
-  isToBeAnswered?: boolean
 }>
 
 /** From when on they ring, and how often nobody has heard them out. */
@@ -37,7 +35,7 @@ export const isOnLine = ({ phone, players }: Line, id: string) =>
  * call: they still ring or are to, somebody has just heard them out, or they give up.
  */
 export const stepOutsideCall = (
-  { id, tries, again, until, isToBeAnswered }: Caller,
+  { id, tries, again, until }: Caller,
   { ringsAt, missed = 0 }: Ringing,
   before: GameState,
   state: GameState,
@@ -55,8 +53,7 @@ export const stepOutsideCall = (
     theirs && step >= theirs.since + stepsIn(config.phone.ringMinutes, config)
   const phone: Phone = isOver ? silent : state.phone
   const talk = players.find((player) => player.talk?.guest === id)?.talk
-  if (talk && !isToBeAnswered && isAsked(talk, step, config))
-    return { phone, call: "heard" }
+  if (talk && isAsked(talk, step, config)) return { phone, call: "heard" }
   if (isOnLine({ players, phone }, id)) return { phone, call: ringing }
   // Nobody has heard them out.
   if (isOnLine(before, id)) {
@@ -68,7 +65,6 @@ export const stepOutsideCall = (
   const isFree =
     !phone.rings &&
     !players.some(isOnPhone) &&
-    !state.guests.some(({ onCall }) => onCall) &&
     !state.guests.some(({ plan }) => plan === "wait")
   return isFree && now >= (ringsAt ?? 0)
     ? { phone: { ...phone, rings: { by: id, since: step } }, call: ringing }

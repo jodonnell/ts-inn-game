@@ -389,6 +389,22 @@ describe("Carla Ostrander on the phone", () => {
     expect(read).toMatchObject({ ok: true, state: { phone: rung.phone } })
   })
 
+  it("costs a star if nobody ever takes her call, once she gives up", () => {
+    const before = inn()
+    const states = until(
+      world,
+      step(before, brought(before)),
+      (now) => named(now, "carla")!.leftOut === true,
+      { latest: NOON + 7 * HOUR },
+    )
+    const [rang, over] = [states.at(-2)!, states.at(-1)!]
+    expect(rang.phone.calls[0].missed).toBe(CONFIG.phone.tries - 1)
+    expect(over.phone.calls.some(({ envies }) => envies)).toBe(false)
+    expect(reasonsOf(named(over, "carla")!, CONFIG)).toContain("leftOut")
+    expect(CONFIG.stars.leftOut).toBeLessThan(0)
+    expect(stateOf(over, world)).toBe(over)
+  })
+
   it("wants nothing because of him if he only checks out, or she isn't there", () => {
     const before = inn()
     const leaving = {

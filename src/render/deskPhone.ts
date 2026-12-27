@@ -38,7 +38,7 @@ const ENAMEL = 0x24211f
 const IVORY = 0xf3e6c8
 
 /** How far it is turned from the south to the east, for its dial to be seen. */
-export const TURN = 0.55
+const TURN = 0.55
 
 /** Where its handset lies: the middle of that is so high over the desk. */
 const CRADLE = 0.195
@@ -58,7 +58,7 @@ const HUB: readonly Corner[] = [
 const onFront = (shape: BufferGeometry) =>
   shape.rotateX(0.72).translate(0, 0.092, 0.075)
 
-export const deskPhone = (): BufferGeometry =>
+const deskPhone = (): BufferGeometry =>
   join([
     glazed(
       block({ x: -0.13, z: -0.12, width: 0.26, depth: 0.25 }, 0, 0.03, ENAMEL),
@@ -110,7 +110,7 @@ export const deskPhone = (): BufferGeometry =>
   ])
 
 /** To speak into and to hear with, from its middle, with both ends down. */
-export const handset = (): BufferGeometry =>
+const handset = (): BufferGeometry =>
   join([
     glazed(
       rod(
@@ -192,11 +192,7 @@ export const createPhoneView = (
       : { turn: 0, up: 0 }
     body.rotation.y = TURN + turn
     const player = current.players.find(isOnPhone)
-    // The night porter: see porter.ts.
-    const guest = current.guests.find(({ onCall }) => onCall)
-    const user = player ?? guest
-    const kind = player ? "player" : "guest"
-    const taken = user && handsetOf({ kind, id: user.id })
+    const taken = player && handsetOf({ kind: "player", id: player.id })
     if (taken) {
       // Upright, with its ends to their head
       held.rotation.set(0, taken.heading, Math.PI / 2, "YXZ")

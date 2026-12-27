@@ -108,10 +108,7 @@ export const OSTRANDERS_BEATS: readonly StoryBeat[] = [
     ...{ id: "ostranders-4-marry", story: "ostranders" },
     after: { beat: "ostranders-3", days: 3, did: "marry" },
     // As for any other wedding: see laterEvents.ts
-    notWith: [
-      ...["wedding", "tour-bus", "nap-convention", "surprise-party"],
-      "not-speaking",
-    ],
+    notWith: ["wedding", "tour-bus", "nap-convention", "surprise-party"],
     needs: ({ world, state }) => canWed(world) && !state.wedding,
     comes: { from: 9 * HOUR, to: 10.5 * HOUR },
     start: (world, state, config) => {

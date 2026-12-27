@@ -10,13 +10,7 @@ import { createGame, type GameState } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import { LATER_EVENTS } from "@/src/sim/laterEvents"
 import { firstDayOf, needsRainOn, type LaterEvent } from "@/src/sim/pickEvents"
-import {
-  comingTomorrow,
-  stepTrouble,
-  stepTroubles,
-  withAsked,
-} from "@/src/sim/troubles"
-import { withKitchen } from "@/src/sim/tryingOut"
+import { stepTrouble, stepTroubles, withAsked } from "@/src/sim/troubles"
 import { forecastFor } from "@/src/sim/weather"
 import { roomAt } from "@/src/sim/world"
 import { at, DAY, fridayNight, HOUR, minutesOf, NO_STORIES } from "./saturday"
@@ -50,15 +44,8 @@ const allOnRack = ({ keys }: GameState): GameState["keys"] =>
   Object.fromEntries(Object.keys(keys).map((room) => [room, "rack"]))
 
 /** What is drawn on each of these days, of one game without the stories of many days. */
-const drawnOn = (
-  seed: number,
-  days = DAYS,
-  change: Partial<GameState> = {},
-): GameState[] => {
-  let state: GameState = {
-    ...createGame(world, { seed, players: ["ann"] }),
-    ...change,
-  }
+const drawnOn = (seed: number, days = DAYS): GameState[] => {
+  let state = createGame(world, { seed, players: ["ann"] })
   return days.map((day) => {
     const morning = at(state, day * DAY + CONFIG.newDay + 1)
     state = { ...morning, ...stepTroubles(world, morning, NO_STORIES) }
@@ -86,19 +73,14 @@ describe("what goes wrong on later days", () => {
     expect(Math.min(...times)).toBeGreaterThanOrEqual(DAY + 12 * HOUR)
   })
 
-  it("is two things on Saturday, but not the hardest, and one in the evening at most", () => {
+  it("is two things on Saturday, but not the hardest", () => {
     const saturdays = Array.from({ length: 100 }, (_, seed) =>
       drawnOn(seed, [1])[0].troubles.due.map(({ id }) => id),
     )
     for (const ids of saturdays) expect(ids).toHaveLength(2)
     const come = new Set(saturdays.flat())
-    for (const id of ["mouse", "shoe", "toddler", "priscilla"])
-      expect(come).toContain(id)
-    for (const id of ["thief", "sleepwalker", "broken-bed"])
-      expect(come).not.toContain(id)
-    const evening = ["toddler", "priscilla"]
-    for (const ids of saturdays)
-      expect(ids.filter((id) => evening.includes(id)).length).toBeLessThan(2)
+    for (const id of ["mouse", "priscilla"]) expect(come).toContain(id)
+    expect(come).not.toContain("thief")
   })
 
   it("is drawn once a day, and the same in the same game", () => {
@@ -118,20 +100,6 @@ describe("what goes wrong on later days", () => {
       if (forecastFor(troubles.day, CONFIG) === null)
         expect(troubles.due).not.toEqual([])
     }
-  })
-
-  it("can be told the evening before", () => {
-    const evenings = drawnOn(1).map((state) =>
-      at(state, state.troubles.day * DAY + 22 * HOUR),
-    )
-    evenings.slice(1).forEach(({ troubles }, i) => {
-      expect(comingTomorrow(world, evenings[i], NO_STORIES)).toEqual(
-        troubles.due,
-      )
-    })
-    const friday = createGame(world, { seed: 1, players: ["ann"] })
-    const late = { ...CONFIG, troubles: { ...rules, fromDay: 2 } }
-    expect(comingTomorrow(world, friday, late)).toEqual([])
   })
 
   it("is kept by a save, and must be of its day", () => {
@@ -260,29 +228,6 @@ describe("the list of what may go wrong", () => {
       )
   })
 
-  it("never has a bed break on the night of a sleepwalker", () => {
-    const both = ["sleepwalker", "broken-bed"]
-    const nights = [1, 2, 3, 4, 5]
-      .flatMap((seed) => drawnOn(seed))
-      .map((state) => both.filter((id) => dueIn(state, id) !== undefined))
-    for (const id of both)
-      expect(nights.some((ids) => ids.includes(id))).toBe(true)
-    expect(nights.filter((ids) => ids.length > 1)).toEqual([])
-  })
-
-  it("has what needs the kitchen come only once that is open", () => {
-    const needy = LATER_EVENTS.filter(({ needs }) => needs === "kitchen")
-    const comeWith = (kitchen: GameState["kitchen"]) =>
-      [1, 2]
-        .map((seed) => drawnOn(seed, DAYS, { kitchen }))
-        .flat()
-        .filter((state) =>
-          needy.some(({ id }) => dueIn(state, id) !== undefined),
-        )
-    expect(comeWith(null)).toEqual([])
-    expect(comeWith({ opensOn: 1 })).not.toEqual([])
-  })
-
   it.each(LATER_EVENTS)(
     "has $id come within a day, on none of the first ones",
     (event) => {
@@ -304,11 +249,7 @@ describe("the list of what may go wrong", () => {
       ? firstDayOf(LATER_EVENTS, id, CONFIG)
       : next
     const friday = fridayNight(world)
-    const needs = LATER_EVENTS.find((event) => event.id === id)!.needs
-    const night = at(
-      needs === "kitchen" ? withKitchen(world, friday) : friday,
-      day * DAY + CONFIG.newDay + 1,
-    )
+    const night = at(friday, day * DAY + CONFIG.newDay + 1)
     const asked = withAsked(night, id, day, CONFIG)
     expect(asked.troubles.day).toBe(day)
     expect(stateOf(asked, world)).toBe(asked)
@@ -323,28 +264,6 @@ describe("the list of what may go wrong", () => {
     const begun = stepTrouble(world, begins, CONFIG)
     expect(begun).not.toBe(begins)
     if (stateOf(begins, world)) expect(stateOf(begun, world)).toBe(begun)
-  })
-
-  it("never has two on a day that both decide who gets which room", () => {
-    const deciding = [
-      ...["reservation", "double-booked", "ostranders", "wrong-hook"],
-      "room-numbers",
-    ]
-    const pairs = deciding.flatMap((one, i) =>
-      deciding.slice(i + 1).map((other) => [one, other] as const),
-    )
-    for (const [one, other] of pairs) {
-      const [{ notWith: ofOne = [] }, { notWith: ofOther = [] }] = [
-        eventOf(one),
-        eventOf(other),
-      ]
-      expect(ofOne.includes(other) || ofOther.includes(one)).toBe(true)
-    }
-    const days = [1, 2, 3, 4, 5].flatMap((seed) => drawnOn(seed))
-    for (const { troubles } of days)
-      expect(
-        troubles.due.filter(({ id }) => deciding.includes(id)).length,
-      ).toBeLessThan(2)
   })
 
   it("fills the lobby with one crowd a day at the most", () => {
@@ -389,28 +308,5 @@ describe("the list of what may go wrong", () => {
     expect(() => withAsked(night, "mouse", rules.fromDay - 1, CONFIG)).toThrow(
       "day",
     )
-  })
-})
-
-describe("the numbers of rooms on a later day", () => {
-  const day = 2
-  const numbersAt = day * DAY + 11 * HOUR
-  const before = (): GameState => {
-    const night = at(fridayNight(world), numbersAt - 1)
-    const due = [{ id: "room-numbers", at: numbersAt }]
-    const troubles = { random: 1, day, due, seen: ["room-numbers"] }
-    return { ...night, guests: [], keys: allOnRack(night), troubles }
-  }
-
-  it("fall once then, all of them", () => {
-    const states = played(before(), 4)
-    const count = ({ numbers }: GameState) => Object.keys(numbers).length
-    const fell = states.findIndex((state) => count(state) > 0)
-    expect(count(states[fell])).toBe(Object.keys(world.guestRooms).length)
-    expect(minutesOf(states[fell])).toBeGreaterThanOrEqual(numbersAt)
-    expect(minutesOf(states[fell - 1])).toBeLessThan(numbersAt)
-    expect(stateOf(states[fell], world)).toBe(states[fell])
-    const hung = played({ ...states[fell], numbers: {} }, 2)
-    expect(count(hung.at(-1)!)).toBe(0)
   })
 })

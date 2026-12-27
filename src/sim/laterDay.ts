@@ -1,5 +1,4 @@
-import { getUp } from "./bedtime"
-import { dayOf, MINUTES_PER_DAY, stepsIn, timeOf, todayOf } from "./clock"
+import { dayOf, MINUTES_PER_DAY, stepsIn, timeOf } from "./clock"
 import { CONFIG, type Config } from "./config"
 import { createGame } from "./createGame"
 import { LATER_EVENTS } from "./laterEvents"
@@ -122,7 +121,7 @@ export const laterDay = (
       ? firstDayOfBeat(beat, name, config)
       : firstDayOf(LATER_EVENTS, event, config))
   const tryOut = beat?.tryOut ?? asked?.tryOut ?? {}
-  const { before = BEFORE, prepare, keep, inBed } = tryOut
+  const { before = BEFORE, prepare, keep } = tryOut
   const way = asked?.tryOut?.ways?.[name]
   // By the random numbers of the game, so it is known before the morning is.
   const drawn = withAsked(
@@ -147,12 +146,5 @@ export const laterDay = (
   let played = begun
   while (timeOf(played, config) < begins)
     played = tick(world, played, {}, config)
-  const state = way?.(played) ?? played
-  if (!inBed) return state
-  const today = todayOf(state, config)
-  const players = state.players.map((each) => ({
-    ...getUp(each),
-    inBed: today,
-  }))
-  return { ...state, players }
+  return way?.(played) ?? played
 }

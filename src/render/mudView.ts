@@ -1,20 +1,16 @@
 import { Mesh, type BufferGeometry } from "three"
-import { isCrumbs } from "@/src/sim/cheese"
 import { isYolk } from "@/src/sim/slipping"
-import { isGeyserPuddle } from "@/src/sim/erupting"
 import { isRoofPuddle, isSpill } from "@/src/sim/mud"
 import type { GameState, Mud } from "@/src/sim/state"
-import { isSlush } from "@/src/sim/snowballs"
 import { middleOf, roomAt } from "@/src/sim/world"
 import { yolkShape } from "./henShapes"
-import { crumbsShape } from "./kitchen"
-import { geyserPuddle, mudPatch, roofPuddle, SLUSH } from "./mud"
+import { mudPatch, roofPuddle } from "./mud"
 import { toStanding } from "./stairs"
 import type { Stage } from "./stage"
 
 /**
- * All the mud in the inn, broken eggs, slush, crumbs, and the puddles of a geyser and under leaks, as
- * far as they are in view.
+ * All the mud in the inn, broken eggs, and the puddles under leaks, as far as they are in
+ * view.
  */
 export const createMudView = (stage: Stage) => {
   const { config, inn, meshOf } = stage
@@ -48,34 +44,20 @@ export const createMudView = (stage: Stage) => {
   const shapes = {
     mud: mudPatch(config.mudPatch, config.unitsPerTile),
     yolk: yolkShape(),
-    geyser: geyserPuddle(),
     roof: roofPuddle(config.mudPatch, config.unitsPerTile),
-    slush: mudPatch(config.mudPatch, config.unitsPerTile, SLUSH),
-    crumbs: crumbsShape(),
   }
   const showYolks = createPatches(shapes.yolk, "yolk")
   const showMud = createPatches(shapes.mud, "mud")
-  const showGeyserPuddles = createPatches(shapes.geyser, "puddle")
   const showRoofPuddles = createPatches(shapes.roof, "puddle")
-  const showSlush = createPatches(shapes.slush, "slush")
-  const showCrumbs = createPatches(shapes.crumbs, "crumbs")
   const show = (state: GameState, maps: readonly string[]) => {
     const here = state.mud.filter((patch) =>
       maps.includes(roomAt(stage.world, middleOf(patch))),
     )
     const isMud = (each: Mud) =>
-      !isYolk(each) &&
-      !isGeyserPuddle(each) &&
-      !isRoofPuddle(each) &&
-      !isSpill(each) &&
-      !isSlush(each) &&
-      !isCrumbs(each)
+      !isYolk(each) && !isRoofPuddle(each) && !isSpill(each)
     showMud(here.filter(isMud))
     showYolks(here.filter(isYolk))
-    showGeyserPuddles(here.filter(isGeyserPuddle))
     showRoofPuddles(here.filter((each) => isRoofPuddle(each) || isSpill(each)))
-    showSlush(here.filter(isSlush))
-    showCrumbs(here.filter(isCrumbs))
   }
   return { shapes: Object.values(shapes), show }
 }

@@ -1,8 +1,6 @@
 import { cleanersIn } from "@/src/sim/hiring"
-import { isUpToEat } from "@/src/sim/breakfast"
 import { Group, type BufferGeometry, type Material, type Object3D } from "three"
-import { isInBed, isSleepwalking } from "@/src/sim/beds"
-import { isOutInPajamas } from "@/src/sim/smokedOut"
+import { isInBed } from "@/src/sim/beds"
 import { type CleanerId, CONFIG } from "@/src/sim/config"
 import type { Guest } from "@/src/sim/state"
 import { BOB } from "@/src/sim/bob"
@@ -12,7 +10,6 @@ import type { Who } from "./doing"
 import { createFigure, type Figure } from "@/src/shared/render/figures"
 import { placeLaptop, placeUnderArm, type Laptop } from "./laptop"
 import { shadeWindowLight } from "./lights"
-import { BODY } from "@/src/shared/render/stance"
 import { makePeopleShapes } from "./people"
 import { putInHand } from "./phone"
 import { makeReady, SHADED } from "@/src/shared/render/readyMesh"
@@ -36,8 +33,6 @@ export type MakeProps = Readonly<{
   notebook: () => Object3D
   /** A cup of coffee, from the middle of its underside. */
   cup: () => Object3D
-  /** A towel around who comes out of a cold shower. */
-  towel: () => Object3D
   /** A cigarette and its smoke, for who smokes. */
   cigarette: () => Cigarette
 }>
@@ -55,8 +50,6 @@ export type Equipped = Figure &
     notebook?: Object3D
     /** The cup of a guest or of the maid, seen only while there is coffee in it. */
     cup?: Object3D
-    /** The towel of a guest, seen only while they are wrapped in it. */
-    towel?: Object3D
     cigarette?: Cigarette
   }>
 
@@ -111,11 +104,8 @@ export const createFigurePool = (make: MakeProps) => {
     const notebook = make.notebook()
     placeUnderArm(figure, notebook)
     const cup = make.cup()
-    const towel = make.towel()
     figure.mesh.add(cup)
-    towel.position.y = -BODY.hip.y
-    figure.body.add(towel)
-    return { ...figure, phone, laptop, notebook, cup, towel }
+    return { ...figure, phone, laptop, notebook, cup }
   }
   const makeMaid = (): Equipped => {
     const figure = makeFigure(shapes.maid)
@@ -188,8 +178,7 @@ export const createFigurePool = (make: MakeProps) => {
       // Also while they are in bed, as a guest is
       if (id === VISITOR) return visitorLook
       if (isPlumber) return plumberLook
-      if (kind === "guest" || kind === "rider" || kind === "fighter")
-        return guestLook
+      if (kind === "guest" || kind === "rider") return guestLook
       if (kind === "maid") return maidLook
       if (kind === "handyman") return handymanLook
       if (kind === "chef") return chefLook
@@ -206,7 +195,7 @@ export const createFigurePool = (make: MakeProps) => {
     /** A figure of this look, for whoever has this id. */
     take(look: number, id: string): Equipped {
       const figure: Equipped = unused[look].pop() ?? makeFor(look)
-      const { mesh, tools, phone, laptop, cup, cigarette, towel } = figure
+      const { mesh, tools, phone, laptop, cup, cigarette } = figure
       if (figure.notebook) figure.notebook.name = `${id}: notebook`
       mesh.name = id
       tools?.nameAfter(id)
@@ -215,34 +204,22 @@ export const createFigurePool = (make: MakeProps) => {
         laptop.open.name = `${id}: laptop, open`
         laptop.shut.name = `${id}: laptop, shut`
       }
-      if (towel) towel.name = `${id}: towel`
       if (cup) cup.name = `${id}: cup`
       if (cigarette) cigarette.group.name = `${id}: cigarette`
       return figure
     },
     /** Takes a figure back, once nobody uses it. */
     putAway,
-    /** What one of the neighbors wears, who look like guests. */
-    dressedAs: (look: number) => shapes.dressed[look - 1],
-    /** What a guest wears: in bed, up asleep or in a towel they are in their pyjamas, and else dressed. */
+    /** What a guest wears: in bed they are in their pyjamas, and else dressed. */
     clothesOf(
       guest: Pick<Guest, "look" | "wet"> &
-        Partial<
-          Pick<Guest, "id" | "doing" | "plumber" | "plan" | "abed" | "cheese">
-        > &
-        Pick<Guest, "shower" | "smokedOut">,
+        Partial<Pick<Guest, "id" | "doing" | "plumber">>,
     ) {
       const { look, wet: isWet } = guest
       if (guest.plumber) return shapes.plumber
       const isInPajamas =
         // Who sleeps on the floor in his suit has nothing else with him.
-        (isInBed(guest) && guest.id !== BOB) ||
-        isSleepwalking(guest.doing) ||
-        // Who is hungry at night comes as they are.
-        (guest.abed === true &&
-          isUpToEat({ plan: guest.plan, cheese: guest.cheese })) ||
-        guest.shower?.inTowel === true ||
-        isOutInPajamas(guest)
+        isInBed(guest) && guest.id !== BOB
       if (look > 0)
         return (isInPajamas ? shapes.sleepers : shapes.dressed)[look - 1]
       return isInPajamas ? inBed : isWet ? wet : dry

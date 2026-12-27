@@ -478,7 +478,7 @@ const isInEarshot = (
 }
 
 /** What guests say of him. */
-export const DOG_LINES = [
+const DOG_LINES = [
   ...(["introducesDog", "thanksForWalk", "hearsDog"] as const),
 ] as const satisfies readonly LineId[]
 

@@ -63,7 +63,6 @@ export const stepBeeScare = (
         ...goOutside(guest),
         place: seatWith(world, guest.seat)?.beside ?? guest.place,
       }
-    if (guest.room === null) return guest
     const { busyUntil: _, ...up } = guest
     void _
     return withoutCup({ ...up, plan: "goUp", doing: getUp("seat", "toBed") })

@@ -6,7 +6,7 @@ import { LATER_EVENTS } from "@/src/sim/laterEvents"
 import { innWorld as world } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
 import type { StoryBeat } from "@/src/sim/stories/story"
-import { comingTomorrow, stepTrouble, stepTroubles } from "@/src/sim/troubles"
+import { stepTrouble, stepTroubles } from "@/src/sim/troubles"
 import { NO_STORIES, at, DAY, HOUR } from "../saturday"
 
 /** What the made-up beat goes by, for a test to change. */
@@ -52,24 +52,6 @@ describe("a beat of a story", () => {
     beat.notWith = [idsIn(usual)[0]]
     expect(drawnOn(4).troubles).toEqual(usual.troubles)
     beat.notWith = []
-  })
-
-  it("is known the evening before, with the rest of the day", () => {
-    const { troubles } = drawnOn(4)
-    const evening = at(
-      { ...drawnOn(3, NO_STORIES), troubles: drawnOn(4).troubles },
-      3 * DAY + 20 * HOUR,
-    )
-    const before = { ...evening.troubles, day: 3, due: [], seen: [] }
-    const random = createGame(world, { seed: 3, players: ["ann"] }).troubles
-      .random
-    expect(
-      comingTomorrow(
-        world,
-        { ...evening, troubles: { ...before, random } },
-        CONFIG,
-      ),
-    ).toEqual(troubles.due)
   })
 
   it("begins at its time, and is under way from then on", () => {
