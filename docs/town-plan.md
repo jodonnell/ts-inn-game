@@ -61,12 +61,16 @@ E opens what one stands at. The game goes on. Its things lie covered in a window
 after another: the rarer, the longer it takes, and each kind sounds different. What was uncovered stays so, for the other
 player too. It closes as one walks away, rolls or shoots, and as one is hit.
 
-| To do              | Keys and mouse         | Gamepad |
-| ------------------ | ---------------------- | ------- |
-| Move the mark      | Arrows, or point       | D-pad   |
-| Take, or put back  | E, a number, or click  | A or X  |
-| Take all that fits | F                      | Y       |
-| Leave              | Q, Escape, or walk off | B       |
+| To do              | Keys and mouse              | Gamepad |
+| ------------------ | --------------------------- | ------- |
+| Move the mark      | Arrows, or point            | D-pad   |
+| Take, or put back  | E, a number, click, or drag | A or X  |
+| Take all that fits | F                           | Y       |
+| Leave              | Q, Escape, or walk off      | B       |
+
+The window is a grid on both sides, where each thing lies as large as the places it takes (`session/places.ts`). That is
+only for looks: the rules count places, so nothing has to be turned or fitted by hand. The backpack has two rows, as then all
+fits that the rules allow, and is put in order by itself.
 
 A backpack has 8 places, or 12. Things take 1, 2 or 4 of them. "All" takes what is worth most for its place first.
 

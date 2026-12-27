@@ -7,6 +7,7 @@ import { TOWN_CONFIG } from "@/src/game/sim/config"
 import { DAY } from "@/src/outside/town/sim/hours"
 import { goOut } from "@/src/game/sim/leaving"
 import { townOn } from "@/src/outside/town/sim/map/town"
+import { mapOf } from "@/src/outside/town/sim/theMap"
 import { TILE } from "@/src/outside/town/sim/place"
 import { test } from "../helpers/drawing"
 import { countPrograms } from "../helpers/programs"
@@ -77,6 +78,37 @@ test("one changes weapons, shoots and uses a bandage by the keys, and none of it
   await page.keyboard.press("Escape")
   await expect(page.getByRole("dialog")).toBeVisible()
   expect(await kept()).toBe(before)
+})
+
+test("one drags what is found into the backpack, and shoots nobody by that", async ({
+  page,
+}) => {
+  const state = outside(["p1"])
+  const { spots } = mapOf(state.yard!.map)
+  const [spot] = spots
+  const night = state.town!.night!
+  await open(page, {
+    ...state,
+    town: {
+      ...state.town!,
+      night: {
+        ...night,
+        lies: { ...night.lies, [spot.id]: ["wood", "tins"] },
+        uncovered: { [spot.id]: { shown: 2, took: 0 } },
+        searches: { p1: { spot: spot.id, since: state.step } },
+      },
+    },
+  })
+  const { fired } = await own(page)
+  const cells = (side: string) => page.locator(`[data-side=${side}]`)
+  const wood = (side: string) =>
+    cells(side).getByRole("button", { name: /^Wood/ })
+  await wood("there").dragTo(cells("pack"))
+  await expect(wood("pack")).toBeVisible()
+  await expect(wood("there")).toHaveCount(0)
+  await wood("pack").click()
+  await expect(wood("there")).toBeVisible()
+  expect((await own(page)).fired).toBe(fired)
 })
 
 test("a gamepad does all of it too", async ({ page }) => {

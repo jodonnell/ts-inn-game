@@ -63,9 +63,11 @@ export type TownWords = Readonly<{
   resting: string
   carriesBread: string
   wantsBread: string
+  found: string
   pack: string
   empty: string
   unknown: string
+  drag: string
   take: string
   takeAll: string
   leave: string
@@ -284,9 +286,11 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
     resting: "Resting. Any step gets you up.",
     carriesBread: "A loaf in hand, for whoever asks for it",
     wantsBread: "Is that bread I smell?",
+    found: "Found",
     pack: "Backpack",
     empty: "Nothing left",
     unknown: "Not searched yet",
+    drag: "drag to move",
     take: "take or put back",
     takeAll: "take all",
     leave: "leave",
@@ -513,9 +517,11 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
     resting: "Descansando. Un paso y te levantas.",
     carriesBread: "Un pan en la mano, para quien lo pida",
     wantsBread: "¿Huele a pan?",
+    found: "Encontrado",
     pack: "Mochila",
     empty: "No queda nada",
     unknown: "Sin registrar",
+    drag: "arrastrar",
     take: "coger o devolver",
     takeAll: "coger todo",
     leave: "dejarlo",

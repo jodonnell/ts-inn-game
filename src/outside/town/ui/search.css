@@ -1,0 +1,244 @@
+/* What one looks into: at the side, for the street to be seen. */
+
+.town-search {
+  --cell: clamp(2.7rem, 4.1vw, 4.7rem);
+  position: absolute;
+  top: 52%;
+  right: 2vw;
+  display: grid;
+  grid-template-columns: auto auto;
+  justify-content: center;
+  gap: 0.6rem 1.6rem;
+  box-sizing: border-box;
+  padding: 0.6rem;
+  border: 1.4rem solid #0000;
+  border-image: url("../../combat/ui/frames/board.svg") 60 fill / 3.4rem;
+  transform: translateY(-50%);
+  color: var(--cream);
+  pointer-events: auto;
+  cursor: default;
+  filter: drop-shadow(0 6px 14px #000b);
+  animation: town-opens 0.12s ease-out;
+}
+@keyframes town-opens {
+  from {
+    opacity: 0;
+    transform: translateY(-50%) scale(0.94);
+  }
+}
+/* The bell of the front desk on top, and two straps below */
+.town-search::before {
+  content: "";
+  position: absolute;
+  bottom: calc(100% + 0.62rem);
+  left: 50%;
+  width: min(30rem, 86%);
+  aspect-ratio: 480 / 116;
+  transform: translateX(-50%);
+  background: url("../../combat/ui/frames/crest.svg") center bottom / 100%
+    no-repeat;
+  pointer-events: none;
+}
+.town-search::after {
+  content: "";
+  position: absolute;
+  top: calc(100% + 0.3rem);
+  left: 9%;
+  right: 9%;
+  height: 3rem;
+  background:
+    url("../../combat/ui/frames/strap.svg") left / auto 100% no-repeat,
+    url("../../combat/ui/frames/strap.svg") right / auto 100% no-repeat;
+  pointer-events: none;
+}
+
+.town-side {
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  gap: 0.6rem;
+}
+.town-side + .town-side {
+  position: relative;
+}
+.town-side + .town-side::before {
+  content: "";
+  position: absolute;
+  inset: 1.5rem auto 0 -0.8rem;
+  width: 1px;
+  background: linear-gradient(#0000, var(--brass) 20% 80%, #0000);
+}
+.town-side h3 {
+  min-width: 80%;
+  padding-inline: 0.5rem;
+  margin: 0;
+  font-size: 1.2em;
+  font-weight: 500;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+/* One line around each cell, drawn once behind all that lies there */
+.town-cells {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--columns), var(--cell));
+  grid-auto-rows: var(--cell);
+  border: 1px solid #a9793499;
+  border-radius: 0.45rem;
+  background:
+    linear-gradient(90deg, #a9793466 1px, #0000 1px) -1px 0 / var(--cell)
+      var(--cell),
+    linear-gradient(#a9793466 1px, #0000 1px) 0 -1px / var(--cell) var(--cell),
+    #06150f99;
+}
+.town-cells > p {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  margin: 0;
+  font-style: italic;
+  opacity: 0.8;
+}
+
+.town-thing {
+  position: relative;
+  box-sizing: border-box;
+  margin: 2px;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--rarity) 55%, #2b1d0e);
+  border-radius: 0.4rem;
+  background: radial-gradient(
+    color-mix(in srgb, var(--rarity) 42%, #16201a),
+    color-mix(in srgb, var(--rarity) 17%, #101712)
+  );
+  color: var(--cream);
+  font: inherit;
+  cursor: grab;
+  touch-action: none;
+}
+.town-thing img {
+  position: absolute;
+  inset: 5% 5% 9%;
+  width: 90%;
+  height: 86%;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 2px #0008);
+  pointer-events: none;
+}
+.town-thing small {
+  position: absolute;
+  right: 0.3rem;
+  bottom: 0.1rem;
+  font-size: 0.86em;
+  text-shadow:
+    0 0 3px #000,
+    0 1px 2px #000,
+    0 0 5px #000;
+}
+.town-cells[data-side="there"] .town-thing {
+  animation: town-shows 0.28s ease-out;
+}
+@keyframes town-shows {
+  from {
+    background: var(--rarity);
+  }
+}
+.town-thing[data-fits="false"] > * {
+  opacity: 0.45;
+}
+.town-thing[data-is-marked="true"] {
+  border-color: #ffe08a;
+  box-shadow:
+    0 0 0 2px #f2c14e,
+    0 0 12px #f2c14ea0;
+}
+.town-thing[data-is-dragged="true"] {
+  z-index: 1;
+  cursor: grabbing;
+  opacity: 0.9;
+  pointer-events: none;
+}
+
+.town-covered {
+  overflow: hidden;
+  margin: 2px;
+  border-radius: 0.4rem;
+  background: repeating-linear-gradient(
+    135deg,
+    #3b2a1c 0 0.5rem,
+    #302216 0.5rem 1rem
+  );
+}
+.town-covered[data-is-next="true"]::before {
+  content: "";
+  display: block;
+  height: 100%;
+  background: #ffe08a50;
+  transform: scaleX(var(--share, 0));
+  transform-origin: left;
+}
+
+/* What is under the mark. There is always room for it, so that nothing moves. */
+.town-about {
+  grid-column: 1 / -1;
+  width: 0;
+  min-width: 100%;
+  text-align: center;
+}
+.town-about h4 {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  min-height: 1.35em;
+  margin: 0;
+  font-size: 1.25em;
+  font-weight: 500;
+}
+.town-about h4:not(:empty)::before,
+.town-about h4:not(:empty)::after {
+  content: "";
+  width: 6rem;
+  height: 0.8rem;
+  background: url("../../combat/ui/frames/flourish.svg") center / contain
+    no-repeat;
+}
+.town-about h4::after {
+  transform: scaleX(-1);
+}
+.town-about p {
+  min-height: 1.35em;
+  margin: 0.15rem 0 0;
+  padding: 0.15rem 0;
+  border-block: 1px solid;
+  border-image: linear-gradient(90deg, #0000, var(--brass), #0000) 1;
+  font-style: italic;
+}
+.town-how {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.3rem 1.4rem;
+  width: 0;
+  min-width: 100%;
+  margin: 0;
+  font-size: 0.92em;
+}
+.town-how span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.town-how svg {
+  width: 1.1rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .town-search,
+  .town-cells[data-side="there"] .town-thing {
+    animation: none;
+  }
+}

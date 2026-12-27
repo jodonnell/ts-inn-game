@@ -2,7 +2,12 @@
 import { act, fireEvent, render, screen } from "@testing-library/react"
 import { beforeEach, expect, it, vi } from "vitest"
 import type { StreetPicture } from "@/src/outside/town/render/yardView"
-import type { Mark } from "@/src/outside/town/session/places"
+import {
+  laidOut,
+  packed,
+  type Mark,
+  type Places,
+} from "@/src/outside/town/session/places"
 import { arenaOf } from "@/src/outside/town/sim/arenaOf"
 import { TOWN } from "@/src/outside/town/sim/theMap"
 import type { Night, StreetState } from "@/src/outside/town/sim/state"
@@ -19,10 +24,14 @@ const text = TOWN_WORDS.en
 const spot = TOWN.spots[0].id
 const choose = vi.fn()
 let mark: Mark | null = null
+const places: Places = {
+  there: laidOut(["silver", "tins", "covered"]),
+  pack: packed(["medicine"], 8),
+}
 const pocket = {
   ...{ mark: () => mark, watch: () => () => {}, choose },
   pointAt: () => {},
-  places: () => null,
+  places: () => places,
 }
 beforeEach(() => {
   vi.clearAllMocks()
@@ -88,6 +97,45 @@ it("says what the thing under the mark is good for", () => {
   mark = { side: "there", i: 0 }
   mount(out(searching))
   expect(screen.getByText(text.uses.silver)).toBeDefined()
+})
+
+it("shows each as large as the places it takes, in the cells where it lies", () => {
+  mount(out(searching))
+  const silver = thing(text.loot.silver)!.style
+  const tins = thing(text.loot.tins)!.style
+  expect([silver.gridColumn, tins.gridColumn]).toEqual([
+    "1 / span 2",
+    "3 / span 1",
+  ])
+})
+
+it("moves a thing to the other side by dragging it there, and nowhere else", () => {
+  mount(out(searching))
+  const sideOf = (name: string) => thing(name)!.closest("[data-side]")
+  const [found, pack] = [text.loot.tins, text.loot.medicine].map(sideOf)
+  const drag = (name: string, to: Element | null) => {
+    document.elementFromPoint = () => to
+    const what = thing(name)!
+    fireEvent.pointerDown(what, { button: 0, clientX: 10, clientY: 10 })
+    fireEvent.pointerMove(window, { clientX: 90, clientY: 30 })
+    fireEvent.pointerUp(window, { clientX: 90, clientY: 30 })
+    // Browsers may tell of a click after that.
+    fireEvent.click(what)
+  }
+  drag(text.loot.tins, found)
+  drag(text.loot.tins, null)
+  expect(choose).not.toHaveBeenCalled()
+  drag(text.loot.tins, pack)
+  expect(choose.mock.calls).toEqual([["take 1"]])
+  drag(text.loot.medicine, found)
+  expect(choose).toHaveBeenLastCalledWith("drop 0")
+})
+
+it("tells how full the backpack is beside the hearts", () => {
+  mount(out({ packs: { ann: ["medicine", "wood"] } }))
+  const own = document.querySelector(".yard-own")!
+  const name = `${text.pack} ${text.places_(3, 8)}`
+  expect(own.contains(screen.getByRole("img", { name }))).toBe(true)
 })
 
 it("closes with the search", () => {
