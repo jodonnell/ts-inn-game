@@ -5,7 +5,6 @@ import { hasExtraOn, holdsOn } from "./extras"
 import { daysOfTell, isJustLetGo, type TellId } from "./hiring"
 import { isTruckToCome } from "./garbage"
 import { isAtCoffee } from "./pot"
-import { isSilent } from "./stories/joan"
 import type { GameState, Maid, Player } from "./state"
 import { roomAt, type Rect, type World } from "./world"
 import { isSaidBy } from "./speech"
@@ -76,29 +75,23 @@ export const tellOf = (
  */
 export const maidIn = (
   world: World,
-  { maid: { here }, stories }: Pick<GameState, "maid" | "stories">,
+  { maid: { here } }: Pick<GameState, "maid">,
   room: string,
   config: Config,
 ): readonly (Rect & Readonly<{ tap: ChatTap }>)[] =>
-  // She has something else to say: see stories/staff.ts.
-  here &&
-  !stories?.tells?.sally &&
-  !isAtCoffee(world, here) &&
-  roomAt(world, here.place) === room
+  here && !isAtCoffee(world, here) && roomAt(world, here.place) === room
     ? [{ ...bodyOf(here, config), tap: { kind: "chat" } }]
     : []
 
 /** Whether a player who taps gets an answer: nobody does while either still speaks. */
 export const canChat = (
-  state: Pick<GameState, "maid" | "step" | "playFrom" | "stories">,
+  state: Pick<GameState, "maid" | "step">,
   { said }: Player,
   config: Config,
 ): boolean => {
   const { maid, step } = state
   const says = maid.here?.says
-  return (
-    !said && !isSilent(state, config) && (!says || isSaidBy(says, step, config))
-  )
+  return !said && (!says || isSaidBy(says, step, config))
 }
 
 /** Whether it is the morning on which Lyle is let go, and she speaks of nothing else. */

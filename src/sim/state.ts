@@ -646,10 +646,6 @@ export type Handyman = Readonly<{
   random: number
   /** The last day for which it was drawn when he comes: at first that on which he was hired. */
   day: number
-  /** The days for which he is hired and not paid: see stories/card.ts. It is missing if there are none. */
-  unpaid?: readonly number[]
-  /** The day as of which he gets more, if he does: see stories/offer.ts. */
-  raised?: number
   /** That he is late on that day, or doesn't come. It is missing if he is in time. */
   turnsUp?: "late" | "never"
   /** When he comes and goes on that day. It is missing if he doesn't, and once he has gone. */
@@ -661,8 +657,6 @@ export type Handyman = Readonly<{
     through?: Guest["through"]
     /** The cobweb or board he goes to or is at, and for how many steps he has been at it. */
     busy?: Readonly<{ id: string; steps: number }>
-    /** Until when he keeps Sally company, or last did, in minutes: see stories/bothEnds.ts. */
-    pause?: number
     /** What he last said to Sally, or is about to answer her: see feud.ts. */
     says?: Guest["says"]
   }>
@@ -914,11 +908,6 @@ export type GameState = Readonly<{
   cups: Readonly<Record<string, Loose>>
   /** Every tray that is off its shelf in the kitchen, by its id: see cooking.ts. */
   trays: Readonly<Record<string, Tray>>
-  /**
-   * What has been left in the inn in a story, by its id: see keepsakes.ts. Who is there
-   * for the story can have it in hand too, by their id. There are none on most days.
-   */
-  keepsakes: Readonly<Record<string, Loose>>
   /**
    * All linen in hand or on a floor, by its id: see `linenIdsOf` in linen.ts. There
    * is none at first.

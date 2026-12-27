@@ -2,8 +2,6 @@ import type { Config } from "../config"
 import type { GameState } from "../state"
 import type { World } from "../world"
 import { answerInBank, stepBank, withLetters } from "./bank"
-import { stepCalls } from "./calls"
-import { answerInSally, stepSally } from "./sally"
 import { answersIn, stepAsking } from "./answers"
 
 /**
@@ -19,11 +17,8 @@ export const stepStories = (
   const state = withLetters(given, config)
   if (!state.stories) return state
   const asked = answersIn(before, state).reduce(
-    (now, answer) =>
-      answerInBank(answerInSally(now, answer, config), answer, config),
+    (now, answer) => answerInBank(now, answer, config),
     stepAsking(before, state, config),
   )
-  const { state: called } = stepCalls(world, before, asked, config)
-  const staff = stepSally(world, called, config)
-  return stepBank(world, staff, config)
+  return stepBank(world, asked, config)
 }

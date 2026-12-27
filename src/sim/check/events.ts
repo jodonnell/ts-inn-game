@@ -306,8 +306,6 @@ export const eventsIn = (
     hired: listOf(isDay),
     random: isRandom,
     day: isDay,
-    unpaid: maybe(listOf(isDay)),
-    raised: maybe(isDay),
     turnsUp: maybe(keyOf({ late: 0, never: 0 })),
     shift: maybe(where(isShift, ({ from, until }) => from < until)),
     here: maybe(
@@ -315,7 +313,6 @@ export const eventsIn = (
         place: isPlace,
         through: maybe(isThrough),
         busy: maybe(recordOf({ id: isId, steps: whole(0, MOST_STEPS) })),
-        pause: maybe(isMinute),
         says: maybe(isSaid),
       }),
     ),

@@ -11,7 +11,6 @@ import { CLEANERS } from "./config/cleaners"
 import { HANDYMAN } from "./config/handyman"
 import { HAPPINESS } from "./config/happiness"
 import { LUGGAGE } from "./config/luggage"
-import { KEEPSAKES } from "./config/keepsakes"
 import { MONEY } from "./config/money"
 import { NAMED } from "./config/named"
 import { PLAYERS } from "./config/players"
@@ -67,7 +66,6 @@ const NUMBERS = {
   ...GARBAGE,
   ...CELLAR,
   ...BAR,
-  ...KEEPSAKES,
 }
 
 /** Every number of the game. Passed to the rules, so tests can change it. */

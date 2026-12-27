@@ -52,8 +52,7 @@ const play = (seed: number): GameState => {
       if (chance(4) === 0) bot = { picks: [0, 1, 2, -1][chance(4)] }
       // Now and then they answer nobody.
       if (chance(20) === 0) bot = {}
-      // Joan is left where she is.
-      const seen = { ...seenTo(state), webs: state.webs }
+      const seen = seenTo(state)
       const isUp = seen.players.every(({ inBed }) => inBed === undefined)
       state = isUp
         ? acted(seen, bot)

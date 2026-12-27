@@ -175,7 +175,6 @@ type Around = Pick<
   | "linen"
   | "mud"
   | "trays"
-  | "keepsakes"
   | "fire"
 >
 type Left = Pick<

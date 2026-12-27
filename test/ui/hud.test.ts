@@ -14,9 +14,7 @@ import { amountFor } from "@/src/sim/money"
 import { CALLER } from "@/src/sim/booked"
 import { CONFIG } from "@/src/sim/config"
 import { quietInn as innWorld } from "../quietInn"
-import { DIALOGUE, MASTER_BEDROOM, type LineId } from "@/src/sim/dialogue"
-import { LYLE } from "@/src/sim/hiring"
-import { CARD } from "@/src/sim/stories/card"
+import { MASTER_BEDROOM } from "@/src/sim/dialogue"
 import { innWorld as stormyInn } from "@/src/sim/rooms"
 import { endingStartOf, type EndingPart, VISITOR } from "@/src/sim/ending"
 import { NO_INPUT } from "@/src/shared/sim/input"
@@ -2093,28 +2091,5 @@ describe("the news of people who complain of a day indoors", () => {
     expect(hud).toMatchObject({
       ...{ tap: { kind: "soothe" }, marks: [{ kind: "guest", id: guest.id }] },
     })
-  })
-})
-
-describe("what is to be answered in the stories", () => {
-  const start = gameWith({ ann: { place: IN_LOBBY } }, { guests: [], step: 5 })
-  const askedBy = (guest: string, line: LineId): GameState => ({
-    ...start,
-    maid: { ...start.maid, here: { place: IN_LOBBY } },
-    handyman: {
-      ...{ hired: [2], random: 1, day: 2, here: { place: IN_LOBBY } },
-    },
-    step: askedAt(line, 5),
-    players: [{ ...start.players[0], talk: { guest, line, since: 5 } }],
-  })
-
-  it.each([
-    [SALLY, "sallyAsksForJoan"],
-    [LYLE, "lyleAsksOfWeb"],
-    [CARD, "cardOfLyle"],
-  ] as const)("has the answers to %s", (guest, line) => {
-    const { told } = hudFor(askedBy(guest, line))!
-    const { choices } = DIALOGUE[line]
-    expect(told).toMatchObject({ line, choices: choices.map(({ id }) => id) })
   })
 })

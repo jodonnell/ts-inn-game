@@ -940,9 +940,6 @@ export const placedByRoom = (world: World, state: GameState) => ({
       }),
     ),
   ),
-  keepsakes: orNothing(
-    looseByRoom(world, state.keepsakes, () => CONFIG.keepsakes.size),
-  ),
   linen: orNothing(
     Object.fromEntries(
       Object.entries(
@@ -1293,7 +1290,6 @@ export const placedInInn =
       towels: thingsInInn(state.towels, () => CONFIG.towel.size),
       cups: thingsInInn(state.cups, () => CONFIG.coffee.cupSize),
       trays: thingsInInn(state.trays, () => CONFIG.breakfast.traySize),
-      keepsakes: thingsInInn(state.keepsakes, () => CONFIG.keepsakes.size),
       linen: thingsInInn(state.linen, () => CONFIG.linen.size),
       luggage: thingsInInn(luggageOfSave(state.luggage), (id) =>
         luggageSizeOf(id, CONFIG),

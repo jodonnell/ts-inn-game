@@ -124,12 +124,6 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
     (`cast.ts`), who walks, waits, sits and leaves by rules of the story.
   - **What they say** is in `bankLines.ts` and the like, with the words in `src/ui/words/`. A guest or one of the cast with
     `toTell` says that line as they are talked to. `answers.ts` tells the story what was answered, and that nobody did.
-    Calls on the phone are in `calls.ts`, and things that are left in a room in `things.ts`.
-  - **What stays** hangs on the board behind the desk (`board.ts`, drawn in `storyBoard.ts`).
-  - **What lies about for a story** (`things.ts`, `keepsakes.ts`) is a keepsake that players carry, keep behind the desk, give
-    back or throw away.
-  - **What Sally and Lyle tell** (`staff.ts`) is in `stories.tells` until somebody asks them. Their quarrels as they meet are in
-    `quarrels.ts`, his offer in `offer.ts`, and how it ends for them in `bothEnds.ts`.
   - **The letters of the bank** (`letters.ts`) are worked out for each evening from the beats and from what is owed. What is
     taken off the mortgage is in `relief.ts`. Its director is drawn and heard as one of the cast.
 - **To add a story**, add its beats to `list.ts`, its names of beats, deeds and people to `memory.ts`, and one step to `step.ts`.

@@ -19,7 +19,7 @@ import { findRoom, type Place, type World } from "./world"
 /** Where all that can be carried is. */
 export type Carriables = Pick<
   GameState,
-  | ("litter" | "bags" | "towels" | "cups" | "trays" | "keepsakes")
+  | ("litter" | "bags" | "towels" | "cups" | "trays")
   | ("linen" | "luggage" | "buckets")
 >
 
@@ -63,8 +63,7 @@ export const allHeldOf = <T extends Whereabouts>(
   allInHands(all).filter(([, at]) => isHeldBy(at, playerId))
 
 const KINDS: readonly LooseKind[] = [
-  ...(["litter", "bags", "towels", "cups"] as const),
-  ...(["trays", "keepsakes"] as const),
+  ...(["litter", "bags", "towels", "cups", "trays"] as const),
   ...(["linen", "luggage", "buckets"] as const),
 ]
 /** What everything is one of that somebody has in hand. */
@@ -76,8 +75,11 @@ export const kindsHeldBy = (things: Carriables, playerId: string) =>
 export const hasBasket = (by: Pick<Player, "owns">) => hasItem(by, "basket")
 /** What takes both hands. */
 const BY_HAND: readonly LooseKind[] = [
-  ...(["bags", "cups", "trays", "luggage"] as const),
-  ...(["keepsakes", "buckets"] as const),
+  "bags",
+  "cups",
+  "trays",
+  "luggage",
+  "buckets",
 ]
 /** Whether something is small enough for a basket. */
 export const goesInBasket = (kind: LooseKind) => !BY_HAND.includes(kind)

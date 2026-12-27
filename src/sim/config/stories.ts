@@ -17,31 +17,6 @@ export const STORIES = {
     over: 12 * 60,
     /** For how many minutes anybody of one who is no guest tries to get where they go. */
     latest: 90,
-    /** Who phones tries so often, so many minutes apart, and never later than that. */
-    calls: { tries: 3, again: 20, until: 22 * 60 },
-    /** Sally and Lyle: see stories/sally.ts. */
-    sally: {
-      /** What Lyle gets more a day if players meet the offer that he has. */
-      raise: 10,
-      /**
-       * Once he has stayed they take their breaks together, each so many percent as long as
-       * hers was, and he has worked for so many minutes at least before the next.
-       */
-      breaks: { percent: 150, apart: 120 },
-      /** For how many minutes at most he is there to get his tools, once he has left. */
-      fetches: 180,
-      /** Whoever has something to tell calls players who are by, so many steps apart. */
-      // 12 seconds
-      callsEvery: 240,
-      /** He sweeps the web of Joan from then on, unless he is told not to, */
-      // 1 PM
-      joan: {
-        sweepsFrom: 13 * 60,
-        /** and she says nothing for so many days after, and takes so much longer, in percent. */
-        silentFor: 2,
-        slower: 150,
-      },
-    },
     /** The bank: see stories/bank.ts. */
     bank: {
       /** The first day on which Prudence Tull may come, */

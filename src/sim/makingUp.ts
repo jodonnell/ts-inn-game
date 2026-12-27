@@ -39,7 +39,6 @@ type Rooms = Pick<
   | "towels"
   | "cups"
   | "trays"
-  | "keepsakes"
   | "linen"
   | "random"
   | "innOwns"
@@ -79,7 +78,6 @@ export const isToMakeUp = (
     | "towels"
     | "cups"
     | "trays"
-    | "keepsakes"
     | "linen"
   > &
     Givable,

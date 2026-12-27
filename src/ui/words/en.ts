@@ -1,6 +1,5 @@
 import { bankEn } from "./bank"
 import { bankLettersEn } from "./bankLetters"
-import { staffEn } from "./staff"
 import type { Language } from "./language"
 
 export const en: Language = {
@@ -484,7 +483,6 @@ export const en: Language = {
       "Here. Have it all back.",
     ],
     ...bankEn.line,
-    ...staffEn.line,
   },
   complaint: {
     bed: [
@@ -513,7 +511,6 @@ export const en: Language = {
   choice: {
     sellJunk: "Sell wood and metal",
     ...bankEn.choice,
-    ...staffEn.choice,
     cleanFirst: "Yes, I just need to go clean the room real quick.",
     weHaveRoom: "Yes, we do. I'll get you a key.",
     noRoomTonight: "I'm sorry, we have no room.",
@@ -753,7 +750,6 @@ export const en: Language = {
       "Lyle isn't coming today. He says his grandmother has died. Again.",
       "Lyle isn't coming today. He says it's his other back.",
     ],
-    isTrue: ["Lyle isn't coming today. He sent a card."],
   },
   wing: "A new wing",
   aboutWing: "{{rooms}} rooms, {{boarded}} boarded up. Takes {{days}} days.",
@@ -910,12 +906,6 @@ export const en: Language = {
     leaveTowel: "Leave the towel on the bed",
     pourCoffee: "Pour a cup of coffee",
     returnCup: "Put the cup back",
-    giveThing: "Hand it over",
-    keepThing: "Keep it at the desk",
-    leaveForLyle: "Leave it with his tools",
-    readBoard: "Read what is on the board",
-    readCard: "Read the card",
-    binThing: "Throw it out",
     giveCoffee: "Hand over the coffee",
     lastOne: "Say that it was the last one",
     sendHome: "Wake them and send them home",
@@ -988,7 +978,6 @@ export const en: Language = {
     },
   },
   pickUp: {
-    casserole: "Pick up the casserole",
     towels: "Pick up the towels",
     pillow: "Pick up the pillow",
     bottle: "Pick up the bottle",
@@ -1025,7 +1014,6 @@ export const en: Language = {
     holdall: "Pick up the travel bag",
   },
   putDown: {
-    casserole: "Put down the casserole",
     towels: "Put down the towels",
     pillow: "Put down the pillow",
     bottle: "Put down the bottle",

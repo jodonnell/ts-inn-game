@@ -1,6 +1,5 @@
 import { bankEs } from "./bank"
 import { bankLettersEs } from "./bankLetters"
-import { staffEs } from "./staff"
 import type { Language } from "./language"
 
 export const es: Language = {
@@ -489,7 +488,6 @@ export const es: Language = {
       "Tome, se lo devuelvo todo.",
     ],
     ...bankEs.line,
-    ...staffEs.line,
   },
   complaint: {
     bed: [
@@ -518,7 +516,6 @@ export const es: Language = {
   choice: {
     sellJunk: "Vender madera y metal",
     ...bankEs.choice,
-    ...staffEs.choice,
     cleanFirst: "Sí, solo tengo que limpiar la habitación un momento.",
     weHaveRoom: "Sí, tenemos. Ahora le traigo una llave.",
     noRoomTonight: "Lo siento, no nos queda ninguna habitación.",
@@ -758,7 +755,6 @@ export const es: Language = {
       "Lyle no viene hoy. Dice que se ha muerto su abuela. Otra vez.",
       "Lyle no viene hoy. Dice que le duele la otra espalda.",
     ],
-    isTrue: ["Lyle no viene hoy. Ha mandado una tarjeta."],
   },
   wing: "Un ala nueva",
   aboutWing:
@@ -917,12 +913,6 @@ export const es: Language = {
     leaveTowel: "Dejar la toalla en la cama",
     pourCoffee: "Servir una taza de café",
     returnCup: "Devolver la taza",
-    giveThing: "Dárselo",
-    keepThing: "Guardarlo en recepción",
-    leaveForLyle: "Dejarlo con sus herramientas",
-    readBoard: "Leer lo que hay en el tablón",
-    readCard: "Leer la tarjeta",
-    binThing: "Tirarlo a la basura",
     giveCoffee: "Entregar el café",
     lastOne: "Decir que era la última",
     sendHome: "Despertar y mandar a casa",
@@ -995,7 +985,6 @@ export const es: Language = {
     },
   },
   pickUp: {
-    casserole: "Recoger el guiso",
     towels: "Recoger las toallas",
     pillow: "Recoger la almohada",
     bottle: "Recoger la botella",
@@ -1032,7 +1021,6 @@ export const es: Language = {
     holdall: "Recoger la bolsa de viaje",
   },
   putDown: {
-    casserole: "Dejar el guiso",
     towels: "Dejar las toallas",
     pillow: "Dejar la almohada",
     bottle: "Dejar la botella",

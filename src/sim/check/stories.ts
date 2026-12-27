@@ -9,23 +9,17 @@ import {
   type CastMember,
   type DeedId,
   type PastBeat,
-  type StoryCall,
   type Stories,
 } from "../stories/memory"
-import { QUARREL_IDS, type QuarrelId } from "../stories/quarrels"
-import type { Config } from "../config"
-import { DIALOGUE } from "../dialogue"
 import type { World } from "../world"
 import {
   isDay,
-  isMinute,
   isStep,
   isTrue,
   keyOf,
   listOf,
   maybe,
   recordOf,
-  isId,
   setOf,
   where,
   whole,
@@ -48,7 +42,7 @@ export const isBeat = oneOf<BeatId>(BEAT_IDS)
 const isRudeness: Is<1 | 2 | 3> = (data): data is 1 | 2 | 3 => whole(1, 3)(data)
 
 /** What is checked of the stories of many days. */
-export const storiesIn = (world: World, config: Config): Is<Stories> => {
+export const storiesIn = (world: World): Is<Stories> => {
   const { isPlace, isThrough } = placesIn(world)
   const isMember = recordOf<CastMember>({
     who: oneOf<CastId>(CAST_IDS),
@@ -65,48 +59,12 @@ export const storiesIn = (world: World, config: Config): Is<Stories> => {
   })
   return recordOf<Stories>({
     letters: maybe(isRudeness),
-    joan: maybe(isId),
-    tells: maybe(
-      where(
-        recordOf<NonNullable<Stories["tells"]>>({
-          ...{ sally: maybe(isStoryLine), lyle: maybe(isStoryLine) },
-        }),
-        (tells) => Object.keys(tells).length > 0,
-      ),
-    ),
-    quarrels: maybe(
-      recordOf<NonNullable<Stories["quarrels"]>>({
-        told: setOf(oneOf<QuarrelId>(QUARREL_IDS)),
-        on: isDay,
-      }),
-    ),
-    words: maybe(
-      recordOf<NonNullable<Stories["words"]>>({
-        quarrel: oneOf<QuarrelId>(QUARREL_IDS),
-        since: isStep,
-      }),
-    ),
     cast: maybe(
       where(
         listOf(isMember),
         (cast) =>
           cast.length > 0 &&
           new Set(cast.map(({ who }) => who)).size === cast.length,
-      ),
-    ),
-    calls: maybe(
-      where(
-        listOf(
-          recordOf<StoryCall>({
-            line: isStoryLine,
-            ringsAt: isMinute,
-            missed: maybe(whole(1, config.stories.calls.tries - 1)),
-          }),
-        ),
-        (calls) =>
-          calls.length > 0 &&
-          new Set(calls.map(({ line }) => line)).size === calls.length &&
-          calls.every(({ line }) => DIALOGUE[line].isByPhone),
       ),
     ),
     beats: where(

@@ -2325,8 +2325,7 @@ What a playtest by hand asked for: a check-out each Sunday, a way out of debt, a
 
 ## What lies behind the desk
 
-- While nobody waits at the desk, E there picks up what is in reach on the floor behind it, before eggs, letters and the card on
-  the desk. Somebody who passes by and can be talked to still comes first, as they have soon walked on. Default: so.
+- While nobody waits at the desk, E there picks up what is in reach on the floor behind it. Somebody who passes by and can be talked to still comes first, as they have soon walked on. Default: so.
 - While somebody waits, it is picked up only by who stands right at it, within a quarter of a tile, and not also right before who
   waits. Who has the key of a room in hand never picks it up then, and nobody does in a talk. Default: so, as a press that takes
   litter when a guest is meant is worse.

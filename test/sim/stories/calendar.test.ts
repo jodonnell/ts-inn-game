@@ -22,12 +22,6 @@ const STORIES = [...new Set(STORY_BEATS.map(({ story }) => story))]
 
 /** The ways that a beat can go which others go by. The type has one be found for each. */
 const WAYS: Readonly<Record<BeatId, readonly (readonly DeedId[])[]>> = {
-  "sally-1": [["joanStays"], ["joanGone"]],
-  "sally-2": [["lylePaid"], ["lyleUnpaid"]],
-  "sally-3": [["casserolePut"], ["casseroleBinned"], []],
-  "sally-4": [["raised"], ["sallySpoke"], ["leaves"]],
-  "sally-5-stays": [[]],
-  "sally-5-leaves": [["goodbye"]],
   "bank-1": [["hurt"], ["mild"], ["coops"]],
   "bank-2": [[]],
   "bank-3": [["covered"], ["named"], ["booksRight"], []],
@@ -59,7 +53,6 @@ const empty = { ...innAt(5 * HOUR, { day: 1 }), webs: {} }
 
 const played = (seed: number): Game => {
   const chance = drawn(seedRandom(seed))
-  const hiredFrom = 2 + chance(8)
   let state: GameState = {
     ...empty,
     troubles: { ...empty.troubles, day: 0, random: seedRandom(seed + 1000) },
@@ -69,14 +62,10 @@ const played = (seed: number): Game => {
   const together: (readonly [StoryBeat, readonly string[]])[] = []
   for (let day = 1; day < WEEKS * 7; day += 1) {
     const past = state.stories?.beats ?? []
-    // Lyle stays for good, unless he takes the offer.
-    const left = past.find(({ did }) => did.includes("leaves"))
-    const hired = [hiredFrom, ...(left ? [left.day + 1] : [])]
-    const handyman = { hired, random: 1, day }
     // On most days every room is taken.
     const isFull = chance(3) > 0
     const guests = isFull ? FULL.guests : []
-    const now = { ...at(state, day * DAY + 5 * HOUR), guests, handyman }
+    const now = { ...at(state, day * DAY + 5 * HOUR), guests }
     const inn = { ...{ world, state: now, day }, config: CONFIG }
     const { troubles } = stepTroubles(world, now, CONFIG)
     const ids = troubles.due.map(({ id }) => id)

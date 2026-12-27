@@ -14,8 +14,6 @@ import { comeIn } from "@/src/sim/stories/visits"
 it.each<[string, BeatId | null]>([
   ["none has begun", null],
   ["a guest of one is in their room", "bank-1"],
-  ["Sally has a dish on her mind", "sally-3"],
-  ["Sally and Lyle get on", "sally-5-stays"],
 ])("copies nothing while %s", (_, under) => {
   const inn = innAt(12 * 60, { rooms: ["room-2", "room-3"] })
   const come = settledIn(
