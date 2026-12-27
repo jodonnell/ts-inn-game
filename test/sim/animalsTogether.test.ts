@@ -5,7 +5,6 @@ import { CONFIG } from "@/src/sim/config"
 import { bringBackGoose, isLooseGoose } from "@/src/sim/goose"
 import { isLoose } from "@/src/sim/mice"
 import { bringMouse } from "@/src/sim/pileUp"
-import { bringRaccoon } from "@/src/sim/raccoon"
 import { innWorld as world } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
@@ -53,21 +52,19 @@ const zoo = (): GameState => {
     mice: { ...start.mice, [NEST]: nested },
   }
   const mouse = bringMouse(world, nesting, CONFIG, true)
-  const goose = bringBackGoose(world, mouse, CONFIG)
-  return bringRaccoon(world, goose, CONFIG)
+  return bringBackGoose(world, mouse, CONFIG)
 }
 /** What of them is about. */
-const aboutIn = ({ mice, goose, raccoon }: GameState) => ({
+const aboutIn = ({ mice, goose }: GameState) => ({
   mice: Object.values(mice).filter(isLoose).length,
   goose: isLooseGoose(goose),
-  raccoon: raccoon !== undefined,
 })
 
 describe("all animals in one game", () => {
   it("are about together, and none takes the place of another", () => {
     const state = zoo()
     expect(aboutIn(state)).toEqual({
-      ...{ mice: 2, goose: true, raccoon: true },
+      ...{ mice: 2, goose: true },
     })
     expect(stateOf(state, world)).toBe(state)
   })
@@ -81,7 +78,7 @@ describe("all animals in one game", () => {
         throw new Error(`Wrong after ${i} steps`)
     }
     expect(aboutIn(state)).toEqual({
-      ...{ mice: 0, goose: false, raccoon: false },
+      ...{ mice: 0, goose: false },
     })
   })
 })

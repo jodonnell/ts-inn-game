@@ -432,7 +432,7 @@ export const slipOut = ({ cells }: Floor, { way, ...mouse }: Mouse): Mouse => {
 }
 
 /** Where the players are who frighten it, with no wall or shut door between. */
-export const nearTo = (
+const nearTo = (
   world: World,
   { players, doors }: Pick<GameState, "players" | "doors">,
   place: Place,

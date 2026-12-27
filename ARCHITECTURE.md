@@ -412,16 +412,6 @@ the rubbish is taken out before, it is gone as it came, and they never know. Nob
 The evening before, the guest to whom it would come says through their door that something rustles (`rustling.ts`).
 A mouse that comes by day (`bringMouse`) is there beside that one, by the name of another room if it has to.
 
-### The raccoon
-
-On some later days a raccoon runs in by the front door (`raccoon.ts`), with rubbish of the street. `GameState.raccoon` is
-there only while it is. It runs from players by the rules of the mouse (`stepMouse`, with numbers of its own), so they
-herd it, and it is gone for good once it is out of the front door. That it never opens itself. While nobody is near it opens
-any other door on its way to the fullest bin, digs out what is in it (`loot`), and drops that as it runs about: things of the inn
-that had been thrown away, which are picked up like any others. In the evening it leaves by itself, whoever is in its way.
-Guests who see it shout what helps and mind it, once a stay. In `src/render/` it has a shape of its own on the joints of the
-mouse (`raccoon.ts`, `raccoons.ts`).
-
 ### The bat
 
 On some later evenings a bat comes to the bedroom of a guest who is in (`bat.ts`). What the guest does is what they do for a

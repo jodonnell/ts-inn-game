@@ -20,7 +20,6 @@ const { fromDay } = CONFIG.troubles
 const ABOUT: Readonly<Record<string, (state: GameState) => boolean>> = {
   mouse: ({ mice }) => Object.values(mice).some(isLoose),
   "goose-returns": ({ gooseReturns }) => gooseReturns !== null,
-  raccoon: ({ raccoon }) => raccoon !== undefined,
   // It rustles in the evening before the mouse comes.
   "mouse-rubbish": ({ guests }) =>
     guests.some(({ says }) => says?.line === "binRustles"),

@@ -17,7 +17,6 @@ import type {
   Call,
   GameState,
   Mouse,
-  Raccoon,
   MouseState,
   Handyman,
   Maid,
@@ -69,7 +68,6 @@ export const eventsIn = (
   | (
       | "mice"
       | ("goose" | "grudge" | "gooseReturns")
-      | "raccoon"
       | "bat"
       | "dog"
       | "skunk"
@@ -107,21 +105,6 @@ export const eventsIn = (
   const isMouse = isMouseOf(config.mouse)
   const isMouseState: Is<MouseState> = (data): data is MouseState =>
     data === "notYet" || data === "nesting" || data === "gone" || isMouse(data)
-
-  const { moves, holds, digSteps, openSteps } = config.raccoon
-  const isRaccoon = recordOf<Raccoon>({
-    place: isPlace,
-    random: isRandom,
-    way: maybe(isWay),
-    flees: maybe(isTrue),
-    sits: whole(
-      0,
-      Math.max(moves.sits.to, moves.breath.to, digSteps, openSteps),
-    ),
-    loot: whole(0, holds),
-    does: maybe(keyOf({ digs: 0, opens: 0 })),
-    leaves: maybe(isTrue),
-  })
 
   const isBat = recordOf<Bat>({
     flies: isMouseOf(config.bat.wings),
@@ -431,7 +414,6 @@ export const eventsIn = (
     goose: isGoose,
     grudge: orNull(isPerson),
     gooseReturns: orNull(isGooseReturns),
-    raccoon: maybe(isRaccoon),
     skunk: maybe(isSkunk),
     fumes: maybe(
       recordOf<Fumes>({

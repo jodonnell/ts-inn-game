@@ -179,7 +179,7 @@ const createEarsIn = ({
   const listener = createListener(world, playerId, config)
   const { placeIn, roomIn, loudnessAt } = listener
   const animals = createAnimalEars({ world, listener, play, config })
-  const { hearMice, hearRaccoon, hearGoose, hearBites } = animals
+  const { hearMice, hearGoose, hearBites } = animals
   const { hearBat, hearDog, hearSkunk } = animals
   const { floodHeard, hearDrain, hearDrips } = createWaterEars({
     ...{ world, listener, play, config },
@@ -387,7 +387,6 @@ const createEarsIn = ({
       play(now.doors[door] ? opens : shuts)
     }
     hearMice(last, state)
-    hearRaccoon(last, state)
     hearBat(last, state)
     hearSnores(last, state)
     if (sighOf(world, state, config) && !sighOf(world, last, config))

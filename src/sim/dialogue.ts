@@ -145,7 +145,6 @@ export type LineId =
   /** and as the mouse comes out to them. */
   | "mouseComes"
   | "sawMouse"
-  | "sawRaccoon"
   /** The same for a bat in their room, and by who sees one: see bat.ts. */
   | "bat"
   | "batInMyHair"
@@ -527,9 +526,6 @@ export type OwnWordId =
 export type GooseWordId =
   "ouch" | "itFollowsMe" | "shutTheDoor" | "wasThatAHonk" | "itsHerAgain"
 
-/** What a player says as a raccoon runs from them with the front door shut: see raccoon.ts. */
-export type RaccoonWordId = "openForRaccoon"
-
 /**
  * What a player says of the skunk: as it sits there, as it warns them, as it sprays them, and as it is led
  * off. See skunk.ts.
@@ -539,7 +535,7 @@ export type SkunkWordId = "itIsHungry" | "easyNow" | "needABath" | "goodSkunk"
 /** All that a player can have over their head. */
 export type SaidId =
   | (ChoiceId | KindWordId | HushId | OwnWordId)
-  | (GooseWordId | RaccoonWordId)
+  | GooseWordId
   | (DogWordId | SkunkWordId)
   | BarWordId
   | SootheId
@@ -739,7 +735,6 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   getItOut: screamed(23),
   mouseComes: screamed(24),
   sawMouse: { ...plain(17), isShouted: true, isPanicked: true },
-  sawRaccoon: { ...plain(19, 36), isShouted: true, isPanicked: true },
   bat: screamed(17),
   batInMyHair: screamed(17),
   batLovesMyLamp: screamed(30),

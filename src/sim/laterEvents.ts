@@ -6,7 +6,6 @@ import { awaitDog, readyForDog } from "./dog"
 import { startLeaks } from "./leaks"
 import type { LaterEvent } from "./pickEvents"
 import { bringMouse } from "./pileUp"
-import { bringRaccoon } from "./raccoon"
 import { nestInRubbish, RUBBISH_MOUSE, withRubbishAbout } from "./rubbishMouse"
 import { sendSkunk } from "./skunk"
 import { allStayIdle } from "./stayingLonger"
@@ -50,14 +49,6 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
         grudge: { kind: "player", id: state.players[0].id },
       }),
     },
-  },
-  {
-    id: "raccoon",
-    ...{ weight: 1, fromDay: 1 },
-    // Hours before it would leave by itself
-    comes: { from: 9 * 60, to: 15 * 60 },
-    dry: true,
-    start: bringRaccoon,
   },
   {
     id: RUBBISH_MOUSE,

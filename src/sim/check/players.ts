@@ -5,7 +5,6 @@ import {
   type BarWordId,
   type DogWordId,
   type GooseWordId,
-  type RaccoonWordId,
   type HushId,
   type SootheId,
   type KindWordId,
@@ -52,9 +51,6 @@ const GOOSE_WORDS: Readonly<Record<GooseWordId, 0>> = {
   ...{ ouch: 0, itFollowsMe: 0, shutTheDoor: 0 },
   ...{ wasThatAHonk: 0, itsHerAgain: 0 },
 }
-const RACCOON_WORDS: Readonly<Record<RaccoonWordId, 0>> = {
-  openForRaccoon: 0,
-}
 const SKUNK_WORDS: Readonly<Record<SkunkWordId, 0>> = {
   ...{ itIsHungry: 0, easyNow: 0, needABath: 0, goodSkunk: 0 },
 }
@@ -76,7 +72,6 @@ const SAID: Readonly<Record<string, unknown>> = {
     ...KIND_WORDS,
     ...HUSH,
     ...OWN_WORDS,
-    ...RACCOON_WORDS,
   },
   ...SKUNK_WORDS,
   ...{

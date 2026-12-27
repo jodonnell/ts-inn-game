@@ -386,15 +386,6 @@ it("has a player know the goose again, and what keeps it out", () => {
   ])
 })
 
-it("has a player know how to be rid of a raccoon", () => {
-  expect(
-    LOCALES.map((each) => createWords(each).choice("openForRaccoon", null)),
-  ).toEqual([
-    "The front door has to be open!",
-    "¡Hay que abrir la puerta de la calle!",
-  ])
-})
-
 it("has a player whom the goose is after say what it does, and what to do", () => {
   const said = LOCALES.map((each) =>
     (["ouch", "itFollowsMe", "shutTheDoor"] as const).map((id) =>

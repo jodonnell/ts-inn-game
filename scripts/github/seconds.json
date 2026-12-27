@@ -45,7 +45,6 @@
   "test/sim/pileUpBots.test.ts": 10,
   "test/session/room.test.ts": 9,
   "test/sim/arrivals.test.ts": 9,
-  "test/sim/raccoonBots.test.ts": 9,
   "test/render/innLight.test.ts": 9,
   "test/game/sim/bots.test.ts": 9,
   "test/sim/passingBy.test.ts": 8,

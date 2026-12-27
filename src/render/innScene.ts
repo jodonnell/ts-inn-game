@@ -50,7 +50,6 @@ import { toStanding } from "./stairs"
 import { createDogs } from "./dogs"
 import { createGeese } from "./geese"
 import { createSkunkView } from "./skunkView"
-import { createRaccoons } from "./raccoons"
 import { createSteamView } from "./steam"
 import { createSurfaces } from "@/src/shared/render/surfaces"
 import { createSurroundings } from "./surroundings"
@@ -190,14 +189,13 @@ export const createInnScene = (
 
   const showDrips = createDripsView(stage, crowd.standingAt)
 
-  const raccoons = createRaccoons(stage, config, personMaterial)
   const geese = createGeese(stage, config, personMaterial)
   const bat = createBatView(stage, config, material)
   const dogs = createDogs(stage, config, personMaterial)
   const skunk = createSkunkView(stage, config, personMaterial)
   const others = more.map((create) => create(stage))
   inn.add(
-    ...[raccoons.group, geese.group, bat.group],
+    ...[geese.group, bat.group],
     ...[dogs.group, skunk.group],
     ...[...others.map(({ mesh }) => mesh)],
   )
@@ -361,7 +359,6 @@ export const createInnScene = (
         isCalm: reducedMotion,
       }
       for (const { views } of units.values()) views.show(moment)
-      raccoons.show(frame, shown, seconds, reducedMotion)
       geese.show(frame, shown, seconds, reducedMotion)
       bat.show(frame, shown, seconds, reducedMotion)
       dogs.show(frame, shown, seconds, reducedMotion)
@@ -409,7 +406,7 @@ export const createInnScene = (
       shapes.forEach((shape) => shape.dispose())
       const all = [
         ...[surfaces, shine, lights, surroundings],
-        ...[crowd, children, raccoons, geese, dogs, skunk, goalMarks, leaves],
+        ...[crowd, children, geese, dogs, skunk, goalMarks, leaves],
         ...[...units.values()].flatMap(({ room, views }) => [room, views]),
         ...[glints, steam],
       ]

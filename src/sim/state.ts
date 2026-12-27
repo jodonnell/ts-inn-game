@@ -150,17 +150,6 @@ export type Mouse = Readonly<{
   sits: number
 }>
 
-/** A raccoon that is about in the inn, and gets about as a mouse does: see raccoon.ts. */
-export type Raccoon = Omit<Mouse, "nested"> &
-  Readonly<{
-    /** How many pieces of rubbish it has with it, to drop as it goes. */
-    loot: number
-    /** What it is at while it sits: a bin, or a shut door. It is missing otherwise. */
-    does?: "digs" | "opens"
-    /** It has had enough, and is on its way out. It is missing until then. */
-    leaves?: true
-  }>
-
 /** The bat that is about on an evening: see bat.ts. */
 export type Bat = Readonly<{
   /** Where it is, and flies to. It gets about as a mouse does, but in the air. */
@@ -946,8 +935,6 @@ export type GameState = Readonly<{
   grudge: Person | null
   /** The goose that is back on a later day, or null while it is out of the way. */
   gooseReturns: GooseReturns | null
-  /** The raccoon that is about. It is missing if none is. */
-  raccoon?: Raccoon
   /** It is null while there is none. */
   bat: Bat | null
   /** It is missing while no guest has one with them. */

@@ -382,13 +382,7 @@ const CAN_BE_SO = [
   ...(["madeUp", "notMadeUp", "lateWish", "noCoffee", "ignored"] as const),
   ...(["disturbed", "wantedQuiet", "heardSinging", "heardWasher"] as const),
   ...(["heardKaraoke", "doorLeftOpen", "cookies", "bathrobes"] as const),
-  ...([
-    "leavesMess",
-    "tellsOfDoor",
-    "passed",
-    "sawRaccoon",
-    "dogWalked",
-  ] as const),
+  ...(["leavesMess", "tellsOfDoor", "passed", "dogWalked"] as const),
   "noTaxi",
   ...(["heardDog", "smelledSkunk", "wasCold"] as const),
   ...(["heardQuarrel"] as const),
@@ -873,9 +867,6 @@ export const placedByRoom = (world: World, state: GameState) => ({
       : state.goose,
   grudge: state.grudge ?? undefined,
   gooseReturns: state.gooseReturns ?? undefined,
-  ...(state.raccoon && {
-    raccoon: withPlaces(state.raccoon, (place) => byRoom(world, place)),
-  }),
   bat: state.bat
     ? {
         ...state.bat,
@@ -1279,9 +1270,6 @@ export const placedInInn =
           : (state.goose ?? "notYet"),
       grudge: state.grudge ?? null,
       gooseReturns: state.gooseReturns ?? null,
-      ...(state.raccoon !== undefined && {
-        raccoon: withPlaces(state.raccoon as Placed, (at) => inInn(world, at)),
-      }),
       bat: batInInn(world, state.bat),
       ...(state.dog !== undefined && {
         dog: withPlaces(asRecord(state.dog) as Placed, (at) =>

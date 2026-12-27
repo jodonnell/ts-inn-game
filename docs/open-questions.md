@@ -2119,20 +2119,6 @@ they bring is in `docs/bar-plan.md`.
 - (goose) On a later day it struts out by itself after three hours, about 2 minutes, or at 7:15 PM. Default: so.
 - (goose) SAVE_VERSION 90 to 92, no upgrade. Default: so.
 
-## Raccoon
-
-- On some days for which no rain is planned a raccoon comes in between 9 AM and 3 PM, shut door or not, and
-  leaves by itself at 7 PM. Default: so.
-- It opens every door but the front door, those of rooms with guests in them too, and leaves them open. Nobody is blamed
-  for that. Should it stay out of rooms where somebody sleeps? Default: no.
-- Doors stay as they are left, so nobody has to hold the front door for it: one opens it, and drives it out alone or with
-  a second player. Default: so.
-- What it drops is rubbish of any open room of the inn, picked by chance. That room isn't ready until it is thrown away
-  again. Bags, the big can and rubbish on the floor don't interest it. Default: so.
-- What it carries isn't drawn, only what it has dropped. Default: so.
-- Measured with a bot that only drives it, with all doors open: out in 12 to 32 seconds. Default: to be seen in play.
-- SAVE_VERSION 90, no upgrade. Default: so.
-
 ## The mouse that comes for rubbish
 
 - It comes in the night after some days, whatever else was on them, between 2 and 3:30 AM. Default: so.
