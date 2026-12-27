@@ -43,3 +43,21 @@ export const cutPower = <T extends Pick<GameState, "step" | "power">>(
           ...(isByHand && { byHand: true as const }),
         },
       }
+
+/** Whether it is out as there is nothing left to make it from: then no fuse is to blame. */
+export const isOutOfFuel = ({ power }: Pick<GameState, "power">): boolean =>
+  isOut(power) && power.noFuel === true
+
+/** The same state, but with nothing left to make any from. It may have been out before. */
+export const runDry = <T extends Pick<GameState, "step" | "power">>(
+  state: T,
+): T =>
+  isOutOfFuel(state)
+    ? state
+    : {
+        ...state,
+        power: {
+          ...{ out: cutSince(state.power) ?? state.step, work: 0 },
+          noFuel: true,
+        },
+      }

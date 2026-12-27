@@ -585,10 +585,10 @@ export type Wind = Readonly<{ blows: number; again?: number; over?: number }>
 /**
  * The electricity: since which step's state it is out, and how many steps of work the fuse
  * box has had, or since which it is back. It is out `byHand` if somebody has pulled the
- * fuses, and no lightning did it.
+ * fuses, and no lightning did it. With `noFuel` there is nothing to make it from.
  */
 export type Power =
-  | Readonly<{ out: number; work: number; byHand?: true }>
+  | Readonly<{ out: number; work: number; byHand?: true; noFuel?: true }>
   | Readonly<{ back: number }>
 
 /**
