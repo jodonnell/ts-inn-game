@@ -200,6 +200,8 @@ _Play: does one know what to do without being told? How long is it until the tit
 
 _Play a day from morning to night: is there always one thing more than one has time for?_
 
+_Play with two or three who live there: are enough rooms left to earn with? If not, make more rooms cheap to get (3.13)._
+
 ### 4 The air
 
 - [ ] 4.1 **The scrubber and the air.** It runs on the generator, with no fuel of its own. Without power the air gets worse, from good to
@@ -224,7 +226,7 @@ _Play: is one afraid for the inn while out? Does one leave something behind on p
       nothing to do. The numbers are set by that.
 - [ ] 5.3 **It is saved.** A game with a town can't be, and four days are an hour. No upgrade of older saves.
 - [ ] 5.4 **It is the usual game.** Who starts the game gets this one, and what only the old beginning needed goes.
-- [ ] 5.5 **The staff are found outside,** as Basil is: Sally first. Hiring and wages go in the same step, so that there is never a game
+- [ ] 5.5 **The staff are found outside,** as Basil is: Sally first. Each takes a room for good too, by 3.16 and 3.17. Hiring and wages go in the same step, so that there is never a game
       without a way to get them. Until then they can be hired.
 - [ ] 5.6 **The user plays all four days,** and what comes of it is written here.
 
