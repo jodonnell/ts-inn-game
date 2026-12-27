@@ -5,6 +5,7 @@ import { stateOf } from "@/src/game/sim/check"
 import { CONFIG } from "@/src/sim/config"
 import { moneyOf } from "@/src/sim/money"
 import { innWorld } from "@/src/sim/rooms"
+import { goOut } from "@/src/game/sim/leaving"
 import type { WholeState } from "@/src/game/sim/state"
 import { nightInTown } from "@/src/game/sim/begin"
 import { outfitted, roundsOf } from "@/src/outside/combat/sim/raid/kit"
@@ -111,6 +112,15 @@ describe("a game that begins out there", () => {
     expect(stateOf(sent, innWorld)).toEqual(night)
     expect(isHome(after(night, 60))).toBe(false)
   })
+})
+
+it("finds what the inn uses up out there each night, though some was brought home", () => {
+  const had = ["food", "water", "flour", "trophy"] as const
+  const again = goOut(outside, { ...outside.town!, had })
+  const lies = Object.values(again.town!.night!.lies).flat()
+  for (const each of ["food", "water", "flour"] as const)
+    expect(lies).toContain(each)
+  expect(lies).not.toContain("trophy")
 })
 
 describe("coming home", () => {

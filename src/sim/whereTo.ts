@@ -1,5 +1,6 @@
 import { bedOf, isInBed } from "./beds"
 import { isToBeMended } from "./blackout"
+import { generatorIn, isOutOfFuel } from "./power"
 import { goesTo } from "./bringing"
 import { hasCart, onCart } from "./cart"
 import { roomsForBucket } from "./bucketTaps"
@@ -37,7 +38,8 @@ import { roomAt, type World } from "./world"
 /*
  * Where what a player has in hand goes, for them to see. It goes by the same rules
  * as a tap beside each place does: see interaction.ts. With empty hands they are shown
- * to the fuse box while the power is out, or to what a guest wants back.
+ * to the fuse box while the power is out, or to the generator if that is dry, or to what a
+ * guest wants back.
  */
 
 /**
@@ -299,6 +301,13 @@ const toFuseBox = (world: World, state: GameState, here: string): WhereTo => {
   }
 }
 
+/** Where the generator is, for who is to fill it. */
+const toGenerator = (world: World, here: string): WhereTo => {
+  const room = generatorIn(world)?.room
+  if (room === undefined || room === here) return NOWHERE
+  return { goals: [], door: doorTowards(world, here, [room]) }
+}
+
 /** Where the front desk is, for who has eggs to leave at it. */
 const toDesk = (world: World, state: GameState, here: string): WhereTo => {
   const room = roomAt(world, world.desk)
@@ -345,7 +354,9 @@ export const whereItGoes = (
   if (state.seance?.teeth.by === player.id) return toCircle(world, state, here)
   if (all.length === 0) {
     if (isToBeMended(state, config) || state.seance?.loose)
-      return toFuseBox(world, state, here)
+      return isOutOfFuel(state)
+        ? toGenerator(world, here)
+        : toFuseBox(world, state, here)
     if (player.eggs) return toDesk(world, state, here)
     return toKeepsakes(world, state, here)
   }

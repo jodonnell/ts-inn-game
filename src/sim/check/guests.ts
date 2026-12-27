@@ -125,6 +125,7 @@ export const isReason = keyOf<Reason>({
     sawLitter: 0,
     sawCobwebs: 0,
     sawBrokenFloor: 0,
+    thirsty: 0,
     doorLeftOpen: 0,
     foundAsleep: 0,
     mouse: 0,
@@ -422,6 +423,7 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
     nearBoards: maybe(whole(1, config.shabby.looks - 1)),
     sawCobwebs: maybe(isTrue),
     sawBrokenFloor: maybe(isTrue),
+    thirsty: maybe(isTrue),
     doorLeft: maybe(isDoorLeft),
     doorLeftOpen: maybe(isTrue),
     foundAsleep: maybe(

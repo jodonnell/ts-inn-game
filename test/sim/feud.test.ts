@@ -48,9 +48,14 @@ describe("Lyle and Sally at work", () => {
   const sallysRoom = ({ maid }: GameState) => roomAt(world, maid.here!.place)
   const lylesRoom = (state: GameState) => roomAt(world, lyleIn(state).place)
 
+  /** Not while he stands there to quarrel with her, and leaves what he was at as it is. */
+  const goesOn = (state: GameState, i: number, states: readonly GameState[]) =>
+    lyleIn(state).busy !== undefined &&
+    lyleIn(state).busy?.steps !== states[i - 1]?.handyman?.here?.busy?.steps
+
   it("are never at it in the same room, nor is he in one that she makes up", () => {
     expect(together.length).toBeGreaterThan(1000)
-    const atWork = together.filter((state) => lyleIn(state).busy?.steps)
+    const atWork = together.filter(goesOn)
     expect(atWork.length).toBeGreaterThan(200)
     for (const state of atWork) {
       const { busy, room } = state.maid.here!

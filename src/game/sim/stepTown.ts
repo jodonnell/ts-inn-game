@@ -20,6 +20,7 @@ import { DAY } from "@/src/outside/town/sim/hours"
 import { comeHome, goOut } from "./leaving"
 import { stepLeaving } from "@/src/outside/town/sim/leaving"
 import { NIGHT } from "@/src/outside/town/sim/numbers"
+import { stepGenerator } from "./generator"
 import type { Town } from "./state"
 import { stepSupplies } from "./supplies"
 import { stepStreet } from "@/src/outside/town/sim/stepStreet"
@@ -176,7 +177,7 @@ const stepInside = (
       : players,
   }
   const patient = stepPatient(world, kept, town, config)
-  const better = stepSupplies(patient, config)
+  const better = stepGenerator(stepSupplies(patient, config), config)
   const about = stepBakersDay(world, better, better.town!, wasNight, config)
   const baked = stepBread(about, about.town!, config)
   const { waits: _, ...rest } = baked

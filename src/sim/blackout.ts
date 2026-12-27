@@ -1,6 +1,6 @@
 import type { Config } from "./config"
 import { nearestSays } from "./mouseOut"
-import { cutSince, isPulled } from "./power"
+import { cutSince, generatorIn, isOutOfFuel, isPulled } from "./power"
 import type { GameState } from "./state"
 import { middleOf, type World } from "./world"
 
@@ -56,6 +56,13 @@ export const stepBlackout = (
   // Who pulled the fuses knows what is to be done about it.
   if (out === undefined || isPulled({ power }) || !fuseBox) return players
   if (step !== out + BLACKOUT.says * stepsPerSecond) return players
+  const generator = isOutOfFuel({ power }) ? generatorIn(world) : null
+  if (generator) {
+    const at = middleOf(generator.area)
+    return players.flatMap((each) =>
+      nearestSays([each], at, "theGenerator", step),
+    )
+  }
   const at = middleOf(fuseBox)
   return players.flatMap((each) => nearestSays([each], at, "theLights", step))
 }

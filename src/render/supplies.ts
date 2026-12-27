@@ -19,23 +19,26 @@ import {
 
 /** How high each shelf is, from the floor up: what is on it stands there. */
 const SHELVES = [0.06, 0.48, 0.9, 1.32] as const
-const TOP = 1.62
 const DEEP = 0.46
 const BOARD = 0.03
 const CARDBOARD = 0xb89870
 
-/** The frame: two sides, a back, and the shelves between them. */
-const frame = (area: Area) => {
+/** The frame: two sides, a back, and the shelves between them, up to the top one. */
+const frame = (
+  area: Area,
+  shelves: readonly number[] = SHELVES,
+  top = 1.62,
+) => {
   const { body, front, dark } = WALNUT
   const z = area.z + 0.03
   const [left, right] = [area.x + 0.04, area.x + area.width - 0.04]
   const across = { x: left, z, width: right - left, depth: DEEP }
   return [
-    varnished(block({ ...across, depth: 0.02 }, 0, TOP, dark, 0)),
+    varnished(block({ ...across, depth: 0.02 }, 0, top, dark, 0)),
     ...[left, right - 0.05].map((x) =>
-      varnished(block({ x, z, width: 0.05, depth: DEEP }, 0, TOP, body), true),
+      varnished(block({ x, z, width: 0.05, depth: DEEP }, 0, top, body), true),
     ),
-    ...[...SHELVES, TOP].map((y) =>
+    ...[...shelves, top].map((y) =>
       varnished(block(across, y - BOARD, BOARD, front, 0)),
     ),
   ]
@@ -58,6 +61,28 @@ const placesAlong = (area: Area, count: number) => {
  */
 export const linens = (area: Area): BufferGeometry[] => frame(area)
 export const towelShelves = (area: Area): BufferGeometry[] => frame(area)
+
+/** The boards of the larder, from the floor up. One sees over it, as it is in the middle. */
+const LARDER = [0.06, 0.46, 0.86] as const
+export const larder = (area: Area): BufferGeometry[] =>
+  frame(area, LARDER.slice(0, 2), LARDER[2])
+/** So many crates stand side by side on a board of it, in each half. */
+const ABREAST = 3
+
+/** Where crates stand in the left or the right half of the larder, those seen best first. */
+export const placesInLarder = (
+  area: Area,
+  half: 0 | 1,
+): readonly Readonly<{ area: Area; bottom: number }>[] => {
+  const width = area.width / 2
+  const own = { ...area, x: area.x + half * width, width }
+  return LARDER.toReversed().flatMap((bottom) =>
+    placesAlong(own, ABREAST).map(({ x, width }) => ({
+      area: { x: x - width / 2, z: area.z + 0.07, width, depth: 0.36 },
+      bottom,
+    })),
+  )
+}
 
 /** The shelves that stock lies on, best seen first. */
 const STOCKED = [SHELVES[2], SHELVES[1], SHELVES[0]] as const

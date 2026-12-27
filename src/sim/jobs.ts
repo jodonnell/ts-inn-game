@@ -12,7 +12,7 @@ import { freshPot } from "./pot"
 import { shared } from "./shared"
 import { washesIn, workOnWash } from "./reek"
 import { workOnJunk } from "./junk"
-import { FUSES, isPowerOut, workOnFuses } from "./power"
+import { FUSES, isOutOfFuel, isPowerOut, workOnFuses } from "./power"
 import type { FixtureState, GameState, Mud } from "./state"
 import {
   middleOf,
@@ -168,6 +168,7 @@ const fusesIn = (
   const { fuseBox } = world
   const loose = state.seance?.loose
   if (!fuseBox || (!isPowerOut(state) && !loose)) return []
+  if (isOutOfFuel(state)) return []
   if (roomAt(world, middleOf(fuseBox)) !== room) return []
   if (loose && !isPowerOut(state))
     return [

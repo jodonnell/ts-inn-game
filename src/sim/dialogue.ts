@@ -708,7 +708,7 @@ export type OwnWordId =
   | ("andStayOut" | "theDoor" | "andStayShut" | "theLights" | "neverAgain")
   // As they slip on one: see slipping.ts
   | "anEgg"
-  | ("theFuses" | "doorIsStuck")
+  | ("theGenerator" | "theFuses" | "doorIsStuck")
 
 /**
  * What a player says of the goose: as it bites them, once they can go on, and as it is

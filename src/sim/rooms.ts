@@ -899,17 +899,18 @@ const managerRoom: RoomPlan = {
 /**
  * Off the front of the hallway, by the lobby: shelves of what guest rooms are
  * stocked with, and a washer and a dryer for their linen. Its back wall is the
- * hallway's front wall, with the door in it. No guest comes here.
+ * hallway's front wall, with the door in it. No guest comes here. It is so many tiles
+ * deeper than it once was.
  */
-const supplyCloset: RoomPlan = {
+const closetWith = (more: number): RoomPlan => ({
   at: { x: 39, y: 20 },
   width: 12,
-  height: 6,
+  height: 6 + more,
   walls: [
     box(1, 0, 9, 1), // back wall, the hallway's front wall
-    box(0, 0, 1, 6), // left wall
-    box(10, 0, 2, 6), // right wall, up to the lobby's left wall
-    box(1, 5, 9, 1), // front wall
+    box(0, 0, 1, 6 + more), // left wall
+    box(10, 0, 2, 6 + more), // right wall, up to the lobby's left wall
+    box(1, 5 + more, 9, 1), // front wall
   ],
   furniture: [
     // Against the back wall, a tile from both sides of the door
@@ -917,16 +918,32 @@ const supplyCloset: RoomPlan = {
     { ...box(2.5, 1, 1.5, 1), kind: "towels" },
     { ...box(7.5, 1, 1, 1), kind: "washer" },
     { ...box(8.5, 1, 1, 1), kind: "dryer" },
+    // Against the right wall, where one walks round it to the can and the cellar
+    ...(more > 0
+      ? [
+          { ...box(7, 5, 3, 0.5), kind: "larder" as const },
+          // Against the left wall, on the way to the lean-to
+          { ...box(1, 5.1, 0.7, 1.7), kind: "fuel" as const },
+        ]
+      : []),
   ],
-  // In the corner across from the dryer. Nowhere is it in reach together with that,
+  // In the front corner, on the side of the dryer. Nowhere is it in reach together with that,
   // or anything else along the back wall: a press there never takes out the bags.
-  can: box(9.05, 4.05, 0.9, 0.9),
-  floors: [{ ...box(1, 1, 9, 4), kind: "hallway" }],
+  can: box(9.05, 4.05 + more, 0.9, 0.9),
+  floors: [
+    { ...box(1, 1, 9, 4), kind: "hallway" },
+    ...(more > 0 ? [{ ...box(1, 5, 9, more), kind: "kitchen" as const }] : []),
+  ],
   // The hallway is behind it, and the lobby beside it.
   windows: [],
-  lamps: [{ x: 1, y: 1.8, facing: "east", kind: "wall" }],
+  lamps: [
+    { x: 1, y: 1.8, facing: "east", kind: "wall" },
+    ...(more > 0
+      ? [{ x: 1, y: 6.4, facing: "east" as const, kind: "wall" as const }]
+      : []),
+  ],
   scenery: {
-    // Along the shelves, up to the can
+    // Along the shelves and the machines
     rugs: [{ ...box(1.6, 2.3, 7.1, 0.9), kind: "runner" }],
     standing: [],
     hanging: [
@@ -939,7 +956,8 @@ const supplyCloset: RoomPlan = {
   },
   markers: {
     entrance: { x: 6, y: 3 },
-    "cellar-door": { x: 7, y: 3.4 },
+    "cellar-door": { x: 7, y: 3.4 + more },
+    "lean-to-door": { x: 3, y: 3.4 + more },
   },
   doors: [
     {
@@ -948,8 +966,55 @@ const supplyCloset: RoomPlan = {
     },
     // In the front wall, clear of the can
     {
-      ...box(6, 4, 2, 1),
+      ...box(6, 4 + more, 2, 1),
       ...{ facing: "north", to: { room: "cellar", marker: "entrance" } },
+    },
+    ...(more > 0
+      ? [
+          {
+            ...{ ...box(2, 4 + more, 2, 1), facing: "north" as const },
+            to: { room: "lean-to", marker: "entrance" },
+          },
+        ]
+      : []),
+  ],
+  fixtures: [],
+})
+/** Its cobwebs and broken boards are those that it had before: saves count them. */
+const supplyCloset: RoomPlan = { ...closetWith(3), ranDownAs: closetWith(0) }
+
+/**
+ * What was built on behind the supply closet for the generator, as nobody wants the fumes of it
+ * inside. It is beside the cellar, and one gets in from the closet only.
+ */
+const leanTo: RoomPlan = {
+  // No further to the left, as Room 2 may grow as far as that
+  at: { x: 39, y: 28 },
+  width: 5,
+  height: 8,
+  walls: [
+    box(1, 0, 3, 1), // back wall, the closet's front wall
+    box(0, 0, 1, 8), // left wall
+    box(4, 0, 1, 8), // right wall, the cellar's left wall
+    box(1, 7, 3, 1), // front wall
+  ],
+  // Along the left wall, past the door
+  furniture: [{ ...box(1, 4.2, 1.5, 0.9), kind: "generator" }],
+  floors: [{ ...box(1, 1, 3, 6), kind: "passage" }],
+  windows: [],
+  lamps: [{ x: 1, y: 5.8, facing: "east", kind: "wall" }],
+  scenery: {
+    // Where one stands to fill it
+    rugs: [{ ...box(1.2, 5.3, 1.2, 0.8), kind: "mat" }],
+    standing: [],
+    hanging: [{ x: 1, y: 2, facing: "east", width: 1, kind: "shelf" }],
+    onTop: [],
+  },
+  markers: { entrance: { x: 3, y: 2 } },
+  doors: [
+    {
+      ...box(2, 1, 2, 1),
+      to: { room: "supply-closet", marker: "lean-to-door" },
     },
   ],
   fixtures: [],
@@ -1006,7 +1071,7 @@ const JUNK: readonly Junk[] = [
  * landing before the door. See cellar.ts.
  */
 const cellar: RoomPlan = {
-  at: { x: 43, y: 25 },
+  at: { x: 43, y: 28 },
   width: 14,
   height: 12,
   walls: [
@@ -1787,6 +1852,7 @@ export const innPlanWith = (
     passage,
     street,
     cellar,
+    "lean-to": leanTo,
   }
   return {
     rooms: Object.assign(

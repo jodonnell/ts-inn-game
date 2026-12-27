@@ -201,7 +201,8 @@ export const growTree = (m: Mason, tree: Tree) =>
   m.at({ x: tree.x, z: tree.z }, () => {
     const { tall, thick, leans, seed, boughs } = tree
     const [lowest] = boughs
-    m.with({ layer: "bark", gloss: 0 }, () => {
+    const stem = m.placeOf([0, 0, 0])
+    m.with({ layer: "bark", gloss: 0, stem }, () => {
       // Up to where one no longer sees it
       const high = Math.min(tall * 0.5, lowest.up + 1)
       m.lathe(
@@ -223,7 +224,7 @@ export const growTree = (m: Mason, tree: Tree) =>
         })
     })
     litter(m, tree)
-    m.with({ layer: "needles" }, () => {
+    m.with({ layer: "needles", stem }, () => {
       // Within, it is too dense to look through. Where it opens before somebody, that goes first.
       m.with({ glow: WITHIN * MOST_GLOW }, () =>
         m.lathe(
@@ -239,25 +240,24 @@ export const growTree = (m: Mason, tree: Tree) =>
       )
       boughs.forEach((bough, i) => growBough(m, bough, tree, seed + i * 3.1))
       const [x, z] = leans
-      // What its boughs grow from, which one sees where they are opened
+      // What its boughs grow from, up to its tip, which one sees where they are opened
       const top = tall - 0.4
-      const neck = Math.max(lowest.up, top - 1)
-      const share = (neck - lowest.up) / (top - lowest.up)
-      const bend: Vec = [x * share, neck, z * share]
-      m.rod([[0, lowest.up, 0], bend], 0.035, DARK, 3)
-      // Its tip, which goes up straight, and what holds it. They go before the stem below them.
-      m.with({ glow: 0.4 * MOST_GLOW }, () => {
-        m.rod([bend, [x, top, z]], 0.035, DARK, 3)
-        m.lathe(
-          [x, tall - 0.55, z],
-          [
-            [0.13, 0],
-            [0, 0.6],
-          ],
-          mixed(tree.color, 0x8fb49c, 0.26),
-          4,
-        )
-      })
+      m.rod(
+        [
+          [0, lowest.up, 0],
+          [x, top, z],
+        ],
+        ...([0.035, DARK, 3] as const),
+      )
+      m.lathe(
+        [x, tall - 0.55, z],
+        [
+          [0.13, 0],
+          [0, 0.6],
+        ],
+        mixed(tree.color, 0x8fb49c, 0.26),
+        4,
+      )
     })
   })
 

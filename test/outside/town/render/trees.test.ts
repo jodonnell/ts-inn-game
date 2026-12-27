@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { createMason, LAYERS } from "@/src/outside/town/render/mason"
+import { createMason, LAYERS, stemOf } from "@/src/outside/town/render/mason"
 import { putThing } from "@/src/outside/town/render/putThing"
 import {
   growTree,
@@ -55,7 +55,7 @@ describe("a fir", () => {
     expect(WITHIN).toBeGreaterThan(EDGE / 2)
   })
 
-  it("has a thin stem up to what goes with its tip, for nothing to float where its boughs are opened", () => {
+  it("has a thin stem up to its tip, for nothing to float where its boughs are opened", () => {
     for (const tree of some.slice(0, 10)) {
       const m = createMason()
       growTree(m, { ...tree, x: 0, z: 0 })
@@ -69,7 +69,7 @@ describe("a fir", () => {
         return (
           all.every((c) => kind.getX(c) === LAYERS.indexOf("needles")) &&
           all.every((c) => tint.getW(c) === 0) &&
-          Math.max(...ups) > tree.tall - 1.6 &&
+          Math.max(...ups) > tree.tall - 0.6 &&
           Math.min(...ups) < tree.boughs[0].up + 1
         )
       })
@@ -77,16 +77,32 @@ describe("a fir", () => {
     }
   })
 
-  it("lets go of its tip before its stem, for that not to float over somebody's head", () => {
+  it("keeps its tip on its stem, for neither to be there without the other", () => {
     for (const tree of some.slice(0, 10)) {
       const tip = cornersOf(tree).filter(
         ({ isGreen, up, far }) => isGreen && up > tree.tall - 0.1 && far < 1,
       )
       expect(tip.length).toBeGreaterThan(0)
-      for (const { frays } of tip) {
-        expect(frays).toBeGreaterThan(0.2)
-        expect(frays).toBeLessThan(0.6)
+      for (const { frays } of tip) expect(frays).toBe(0)
+    }
+  })
+
+  it("has each part of it know where its stem is, for all of it that is as high to go at once", () => {
+    for (const tree of some.slice(0, 10)) {
+      const m = createMason()
+      growTree(m, tree)
+      const { position, kind } = m.finish()!.attributes
+      let many = 0
+      for (let i = 0; i < position.count; i += 1) {
+        const stem = stemOf(kind.getZ(i), kind.getW(i))
+        const isOfTree = ["needles", "bark"].includes(LAYERS[kind.getX(i)])
+        expect(stem !== null).toBe(isOfTree)
+        if (!stem) continue
+        many += 1
+        expect(Math.abs(position.getX(i) - stem[0] - tree.x)).toBeLessThan(0.01)
+        expect(Math.abs(position.getZ(i) - stem[1] - tree.z)).toBeLessThan(0.01)
       }
+      expect(many).toBeGreaterThan(100)
     }
   })
 

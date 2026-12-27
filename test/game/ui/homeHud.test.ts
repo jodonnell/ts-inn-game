@@ -66,6 +66,7 @@ describe("what is over the inn", () => {
     const rounds = { cartridges: 0, shells: 0, nails: 0 }
     const armed = home(
       withTown(begun(["ann", "bob"]), {
+        stock: { ...stock, flour: 0 },
         kept: {
           ann: { arms: ["shotgun"], rounds },
           bob: { arms: ["nailer"], rounds },
