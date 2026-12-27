@@ -87,6 +87,8 @@ export type Furniture = Rect &
       // Open shelves in the supply closet, for the sheets of beds and for towels
       | "linens"
       | "towels"
+      // Lower ones there for food and water, see src/game/render/larder.ts
+      | "larder"
       // Beside them, for used linen
       | "washer"
       | "dryer"

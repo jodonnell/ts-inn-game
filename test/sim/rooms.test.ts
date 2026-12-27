@@ -624,7 +624,9 @@ describe("the supply closet", () => {
   })
 
   it("has shelves of linens and of towels, a washer and a dryer against its back wall", () => {
-    const pieces = closet.furniture.filter(({ kind }) => kind !== "can")
+    const pieces = closet.furniture.filter(
+      ({ kind }) => kind !== "can" && kind !== "larder",
+    )
     expect(pieces.map(({ kind }) => kind).sort()).toEqual([
       ...["dryer", "linens", "towels", "washer"],
     ])
@@ -652,6 +654,15 @@ describe("the supply closet", () => {
     )!
     expect(shelf.x - shelf.width / 2).toBeGreaterThanOrEqual(washer.x)
     expect(shelf.x + shelf.width / 2).toBeLessThanOrEqual(dryer.x + dryer.width)
+  })
+
+  it("has a larder for food and water in its new part, which one can walk round to the cellar", () => {
+    const larder = closet.furniture.find(({ kind }) => kind === "larder")!
+    const [old, added] = closet.floors
+    expect(isWithin(larder, added)).toBe(true)
+    expect(larder.y).toBeGreaterThanOrEqual(old.y + old.height)
+    const cellar = closet.doors.find(({ to }) => to.room === innWorld.cellar)!
+    expect(placesIn().some((at) => isInReach(at, cellar, CONFIG))).toBe(true)
   })
 
   /** Every place on its floor that one can walk to from its door. */
@@ -687,7 +698,10 @@ describe("the supply closet", () => {
   it("has the can where one walks up to it, never in reach together with a machine, a shelf or the door", () => {
     const places = placesIn()
     const can = closet.can!
-    const others = closet.furniture.filter(({ kind }) => kind !== "can")
+    // There is nothing to press at the larder.
+    const others = closet.furniture.filter(
+      ({ kind }) => kind !== "can" && kind !== "larder",
+    )
     const byCan = places.filter((at) => isInReach(at, can, CONFIG))
     // From where they walk straight up to it, and more
     expect(byCan.length).toBeGreaterThan(10)

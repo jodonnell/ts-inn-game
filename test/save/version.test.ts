@@ -2867,7 +2867,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "room-4": "48000 x 32000, 54991940d39d",
       "room-4-bathroom": "19200 x 41600, 5c8b85687d58",
       street: "41600 x 16000, 7b83c9d8ede7",
-      "supply-closet": "38400 x 28800, 98a3731cd874",
+      "supply-closet": "38400 x 28800, 682f5a813923",
     },
   })
 })

@@ -918,6 +918,8 @@ const closetWith = (more: number): RoomPlan => ({
     { ...box(2.5, 1, 1.5, 1), kind: "towels" },
     { ...box(7.5, 1, 1, 1), kind: "washer" },
     { ...box(8.5, 1, 1, 1), kind: "dryer" },
+    // Against the right wall, where one walks round it to the can and the cellar
+    ...(more > 0 ? [{ ...box(7, 5, 3, 0.5), kind: "larder" as const }] : []),
   ],
   // In the front corner, on the side of the dryer. Nowhere is it in reach together with that,
   // or anything else along the back wall: a press there never takes out the bags.
@@ -928,7 +930,12 @@ const closetWith = (more: number): RoomPlan => ({
   ],
   // The hallway is behind it, and the lobby beside it.
   windows: [],
-  lamps: [{ x: 1, y: 1.8, facing: "east", kind: "wall" }],
+  lamps: [
+    { x: 1, y: 1.8, facing: "east", kind: "wall" },
+    ...(more > 0
+      ? [{ x: 1, y: 6.4, facing: "east" as const, kind: "wall" as const }]
+      : []),
+  ],
   scenery: {
     // Along the shelves and the machines
     rugs: [{ ...box(1.6, 2.3, 7.1, 0.9), kind: "runner" }],

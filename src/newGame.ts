@@ -47,6 +47,7 @@ import { afternoonInTown, nightInTown } from "@/src/game/sim/begin"
 import { TOWN_CONFIG } from "@/src/game/sim/config"
 import { withHousemates } from "@/src/game/sim/home"
 import { nightMinute } from "@/src/game/sim/stepTown"
+import { createLarderView } from "@/src/game/render/larder"
 import { createTrophyView } from "@/src/game/render/trophy"
 import { mountUi } from "@/src/game/ui"
 import type { Notice } from "@/src/game/ui/App"
@@ -281,7 +282,7 @@ const showGame = ({
     stillHere: game.stillHere,
     getZoom: zoom.level,
     ...{ container, doorCards, isShown, withOthers: withHousemates },
-    more: [createTrophyView],
+    more: [createTrophyView, createLarderView],
     onDraw: pictures.show,
     isBellRung: (last, state) =>
       isBellRung(last, state, CONFIG) || stuckRingOf(last, state, CONFIG) > 0,

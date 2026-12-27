@@ -10,6 +10,7 @@ import {
   distance,
   isOverlapping,
   middleOf,
+  placeOf,
   roomAt,
   type Place,
 } from "@/src/sim/world"
@@ -131,7 +132,7 @@ describe("the stairs to the cellar", () => {
 
 const [door] = world.rooms[CELLAR].doors
 /** In the closet, right before the door. */
-const inCloset: Place = { x: entrance.x, y: door.y - 3 * TILE }
+const inCloset = placeOf(world.rooms, door.to)
 const WAY = [inCloset, entrance, footOfStairs] as const
 const side = (by: number) =>
   Math.abs(by) < CONFIG.playerSpeed ? 0 : (Math.sign(by) as -1 | 0 | 1)
