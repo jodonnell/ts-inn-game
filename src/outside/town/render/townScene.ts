@@ -24,6 +24,7 @@ import { buildInn } from "./home"
 import { dressLakeside } from "./lakeside"
 import { createMist } from "./lakesideMist"
 import { createPools } from "./lakesideLight"
+import { createHomeParts, type IsBuilt } from "./homeParts"
 import { createShowing } from "./homeShowing"
 import { createSmoke } from "./homeSmoke"
 import type { Heard, Life } from "./life"
@@ -37,7 +38,7 @@ import { putThing } from "./putThing"
 import { sceneryOf, type Scenery } from "./scenery"
 import { createSigns } from "./signs"
 import { skyAt } from "./sky"
-import { growWood } from "./trees"
+import { growWood, MOONLIT } from "./trees"
 
 /*
  * The whole town as it is drawn. It is built bit by bit, for the page to go on meanwhile:
@@ -49,9 +50,7 @@ const CHUNK = 16
 /** So many tiles about the middle of the picture the moon makes shadows, */
 const SHADOWS = 15
 const MAP = 2048
-/** So much of what the moon shows of a tree stays where nobody looks. */
-const MOONLIT = 0.27
-/** and light is kept by these. */
+/** Light is kept by these. */
 const OPAQUE: ReadonlySet<ThingKind> = new Set<ThingKind>([
   "shed",
   "van",
@@ -101,10 +100,14 @@ export const createTownScene = (
   const material = createTownMaterial(uniforms)
   /** Home is to be seen from wherever one looks: see fog.ts. */
   const homeMaterial = createTownMaterial(uniforms)
+  const parts = createHomeParts(town.plan.lakeside, {
+    ...{ inn: homeMaterial, woods: material },
+  })
   const showing = createShowing(
     town.plan.lakeside,
     uniforms.uShown.value,
     town.things,
+    parts.isBuilt,
   )
   homeMaterial.userData = { ...STAYS_LIT }
   const signs = createSigns(locale)
@@ -119,6 +122,7 @@ export const createTownScene = (
   const mist = createMist(town.plan.lakeside, scenery.mistyWoods ?? [])
   const glow = scenery.createGlow?.()
   group.add(ground.mesh, rain.mesh, pools.mesh, smoke.mesh, mist.mesh)
+  group.add(parts.group)
   if (glow) group.add(glow.mesh)
 
   const toolsOf = (m: Mason): Tools => ({
@@ -180,6 +184,7 @@ export const createTownScene = (
       ? { gloss: MOONLIT }
       : {}
   let life: Life | null = null
+  const light = () => map.light([...lamps, ...parts.lamps()])
   const build = function* () {
     yield* patterns.paint()
     for (const [number, house] of houses.entries()) {
@@ -237,10 +242,11 @@ export const createTownScene = (
     inn.at({ x, z }, () => buildInn(toolsOf(inn)))
     take(inn, "inn", homeMaterial)
     yield
+    yield* parts.build()
     life = scenery.createLife(material, toolsOf, hears, homeMaterial)
     group.add(life.group)
     yield
-    yield* map.light(lamps)
+    yield* light()
     yield* signs.write()
     const written = new Mesh(signs.shape()!, signMaterial)
     written.name = "signs"
@@ -305,6 +311,11 @@ export const createTownScene = (
     uniforms,
     background,
     build,
+    /**
+     * Has the inn stand there with the parts that it has by now. If those are others than
+     * before, the light of its lamps is to be worked out again, once all is built.
+     */
+    stand: (isBuilt: IsBuilt) => (parts.stand(isBuilt) ? light : null),
     /** How many lamps burn, for looking at. */
     lamps: () => lamps.length,
     show(moment: TownMoment) {
@@ -341,7 +352,7 @@ export const createTownScene = (
       showing.show(moment)
       moveMoon(middle)
       rain.show(middle, now.rain)
-      smoke.show(time, wind)
+      smoke.show(time, wind, parts.isBuilt)
       mist.show(time, wind)
       life?.show({
         time,
@@ -360,6 +371,7 @@ export const createTownScene = (
       for (const each of [
         ...shapes,
         patterns.texture,
+        parts,
         map,
         material,
         homeMaterial,

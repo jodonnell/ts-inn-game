@@ -281,6 +281,9 @@ export const treesOf = (thing: TownThing): readonly Tree[] => {
   }))
 }
 
+/** So much of what the moon shows of a tree stays where nobody looks. */
+export const MOONLIT = 0.27
+
 /** Puts all trees of a wood where they stand, a few at a time. */
 export const growWood = function* (m: Mason, wood: TownThing, look: Look) {
   for (const [i, tree] of treesOf(wood).entries()) {

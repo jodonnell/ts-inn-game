@@ -59,8 +59,27 @@ describe("who is behind the inn's eaves", () => {
     expect(shown.some(({ x }) => Math.abs(x - own.x) < 0.01)).toBe(true)
   })
 
+  it("is shown further behind the wing once that has a floor above", () => {
+    const wing = solids.find((each) => "id" in each && each.id === "eastRooms")!
+    const shown = (far: number, hasFloor: boolean) => {
+      const spots = Array.from({ length: MOST_SHOWN }, () => new Vector4())
+      const showing = createShowing(
+        ...([corner, spots, []] as const),
+        (part) => part !== "secondFloor" || hasFloor,
+      )
+      const foes = [{ x: wing.x + 8, z: wing.y - far }]
+      for (let i = 0; i < 90; i += 1)
+        showing.show({ own: door, players: [door], foes, passed: 1 / 60 })
+      return spots.some(({ w }) => w > 0.5)
+    }
+    expect(shown(0.7, false)).toBe(true)
+    expect(shown(2, false)).toBe(false)
+    expect(shown(2, true)).toBe(true)
+  })
+
   it("is shown behind a tall fir too", () => {
-    const fir = { x: 110, y: 70, width: 0.7, depth: 0.7 }
+    // On the highway, clear of the inn
+    const fir = { x: 110, y: corner.y + 5, width: 0.7, depth: 0.7 }
     const shown = (at: { x: number; z: number }) => {
       const spots = Array.from({ length: MOST_SHOWN }, () => new Vector4())
       const showing = createShowing(corner, spots, [

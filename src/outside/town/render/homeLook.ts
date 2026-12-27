@@ -1,4 +1,5 @@
 import type { BufferGeometry } from "three"
+import type { PartId } from "@/src/outside/town/sim/map/lakeside"
 import type { StreetState } from "@/src/outside/town/sim/state"
 
 /** What there is of the inn itself out there: whoever shows a town with it in it says it. */
@@ -13,4 +14,6 @@ export type HomeLook = Readonly<{
   >
   /** Whether that says NO VACANCY. */
   isFull: (state: StreetState) => boolean
+  /** Whether it has a part by now that can be bought. */
+  isBuilt: (part: PartId, state: StreetState) => boolean
 }>

@@ -222,8 +222,13 @@ export const createYardView = ({
     ...{ x: door.x + door.width / 2, y: 1, z: door.y + door.depth / 2 },
   }
   const curtain = town && createCurtain(container, locale)
+  /** Has the inn out there be as large as it is by now. */
+  const standAsNow = () =>
+    (home && town?.stand((part) => home.isBuilt(part, getFrame().current))) ??
+    null
+  standAsNow()
   /** A town is built from picture to picture, and drawn when that is done. */
-  let building = town ? buildTown(town) : null
+  let building: Generator<void, void> | null = town ? buildTown(town) : null
   const plainSurfaces = createSurfaces(stillHere)
   const surfaces = town
     ? {
@@ -623,6 +628,8 @@ export const createYardView = ({
     const isOut = getFrame().current.yard !== undefined
     // Not in the middle of the hosting, as it takes long: once they are out there.
     if (!isReady && isOut) curtain?.drop()
+    // What was bought opens in a morning, so it is lit long before anybody goes out.
+    if (!building && !isOut) building = standAsNow()?.() ?? null
     if (building) {
       const until = performance.now() + (isOut ? BUILDS : BUILDS_ASIDE)
       while (performance.now() < until && !building.next().done);

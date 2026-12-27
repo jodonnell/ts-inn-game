@@ -3,6 +3,7 @@ import type { Piece } from "@/src/outside/town/sim/map/kinds"
 import {
   FRONT_DOOR as DOOR,
   HIGHWAY as ROAD,
+  JETTY_AT,
   LAKESIDE_THINGS,
 } from "@/src/outside/town/sim/map/lakeside"
 import { isInPiece } from "@/src/outside/town/sim/map/places"
@@ -70,6 +71,28 @@ describe.each([undefined, "old"] as const)("with the map %s", (map) => {
         expect(behind, `behind ${x}`).toEqual([])
         expect(
           WATER.some((piece) => x >= piece.x && x < piece.x + piece.width),
+        ).toBe(true)
+      }
+    })
+
+    it("has a jetty that one can walk to the end of", () => {
+      const jetty = put(JETTY_AT)
+      const on = inTiles.filter((at) => isInPiece(jetty, at))
+      expect(Math.max(...on.map(({ y }) => y))).toBeGreaterThan(
+        bottomOf(jetty) - 1,
+      )
+    })
+
+    it("has woods to both sides that one can walk in", () => {
+      for (const id of ["westWoods", "eastWoods"]) {
+        const { area, at } = plan.places.find((place) => place.id === id)!
+        expect(
+          inTiles.filter((each) => isInPiece(area, each)).length,
+          id,
+        ).toBeGreaterThan(20)
+        expect(
+          inTiles.some((each) => Math.hypot(each.x - at.x, each.y - at.y) < 1),
+          id,
         ).toBe(true)
       }
     })

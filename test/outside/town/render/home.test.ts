@@ -1,13 +1,14 @@
 import { Mesh, Raycaster, Vector3, type Intersection } from "three"
 import { describe, expect, it } from "vitest"
 import type { Tools } from "@/src/outside/town/render/building"
-import { buildInn, DOOR_LEAF } from "@/src/outside/town/render/home"
+import { buildInn, buildPart, DOOR_LEAF } from "@/src/outside/town/render/home"
 import { BLOCKS, ENTRY } from "@/src/outside/town/render/homeBlocks"
 import { createMason } from "@/src/outside/town/render/mason"
 import { isInPiece } from "@/src/outside/town/sim/map/places"
 import {
   FRONT_DOOR,
   lakesideAt,
+  PART_IDS,
   WINGS,
 } from "@/src/outside/town/sim/map/lakeside"
 
@@ -23,13 +24,30 @@ describe("the roofs of the inn", () => {
       x: Math.min(...WINGS.map(({ x }) => x)),
       y: Math.min(...WINGS.map(({ y }) => y)),
     }
-    for (let x = from.x - 0.75; x < from.x + 90; x += 0.5)
+    const to = Math.max(...WINGS.map(({ x, width }) => x + width))
+    for (let x = from.x - 0.75; x < to + 1; x += 0.5)
       for (let y = from.y - 0.75; y < from.y + 40; y += 0.5) {
         const at = { x, y }
         const isInn = WINGS.some((wing) => isInPiece(wing, at))
         const isRoofed = [...BLOCKS, ENTRY].some((one) => isInPiece(one, at))
         expect(isRoofed, `${x} ${y}`).toBe(isInn)
       }
+  })
+
+  it("are over all that there is upstairs as well", () => {
+    const [wings, blocks] = [WINGS, BLOCKS].map((all) =>
+      all.filter(({ isUpstairs }) => isUpstairs),
+    )
+    expect(wings.length).toBeGreaterThan(0)
+    for (const { x, y, width, depth } of wings)
+      for (let along = 0.25; along < width; along += 0.5)
+        for (let down = 0.25; down < depth; down += 0.5) {
+          const at = { x: x + along, y: y + down }
+          expect(
+            blocks.some((one) => isInPiece(one, at)),
+            `${at.x} ${at.y}`,
+          ).toBe(true)
+        }
   })
 
   it("are many, and none so large that it is all one sees", () => {
@@ -48,6 +66,8 @@ describe("the front door", () => {
     sign: () => {},
   }
   buildInn(tools)
+  // Nor does anything hide it that is bought later, as high as that may be.
+  for (const part of PART_IDS) buildPart(tools, part)
   const inn = new Mesh(m.finish()!)
   /** What is between there and the camera. */
   const before = (x: number, y: number, z: number): readonly Intersection[] =>
