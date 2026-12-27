@@ -133,7 +133,7 @@ The inn keeps growing, so tests should keep passing when rooms move or are added
 - A test that shows many pictures in a row looks only for what it asks about in each, with `finderIn` and `boxAround`
   (`test/render/finding.ts`), and doesn't place or go through the whole inn.
 - Most tests of rules and drawing run one after another in the same copy of the game (`sharedTests.ts`), so they leave it as
-  they found it. One that uses `vi.`, `globalThis` or `process.env` itself gets its own copy, which is slower: only where needed.
+  they found it. What `sim/` exports can't be written to in tests (`locked.ts`): copy it with your changes. One that uses `vi.`, `globalThis` or `process.env` itself gets its own copy, which is slower: only where needed.
 - Tests that need the same long stretch of play share it, played once per file, and only read it.
 - Most of the time of the tests is steps of the game. A new rule first asks whether anything of it is going on, and only
   then copies the state or goes through rooms, guests or things.
