@@ -24,7 +24,9 @@ export type Meanwhile = Readonly<{
   out: readonly ("power" | "fire")[]
 }>
 
-const isFor = ({ room, plan }: Guest) => room !== null || plan === "wait"
+/** Who has a room and doesn't leave it already, or waits for one. */
+const isFor = ({ room, plan }: Guest) =>
+  plan === "wait" || (room !== null && plan !== "leave")
 
 /** How it is as they leave. */
 export const beforeOf = (state: WholeState, config: Config): Before => ({
@@ -75,9 +77,10 @@ export const withMeanwhile = (
   if (!town?.before || town.night || players.every(isSleepingOff)) return state
   const { before: _, news, ...rest } = town
   void _
-  const meanwhile = meanwhileIn(state, config)
+  // It is shown anew, as that they fell was long ago for who has slept since.
+  const told = { meanwhile: meanwhileIn(state, config), at: state.step }
   return {
     ...state,
-    town: { ...rest, ...(news && { news: { ...news, meanwhile } }) },
+    town: { ...rest, ...(news && { news: { ...news, ...told } }) },
   }
 }

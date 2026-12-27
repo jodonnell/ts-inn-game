@@ -43,6 +43,14 @@ describe("what went on meanwhile", () => {
     expect(meanwhileIn(going, TOWN_CONFIG).left).toEqual([lodger.room])
   })
 
+  it("tells nothing of who had paid already, and was on their way out", () => {
+    const paid = { ...lodger, plan: "leave" as const }
+    const guests = [...without(lodger.id), paid]
+    const later = goOut({ ...state, guests }, state.town!)
+    const gone = { ...later, guests: without(lodger.id) }
+    expect(meanwhileIn(gone, TOWN_CONFIG).left).toEqual([])
+  })
+
   it("tells of who came, waited and went again without a room", () => {
     const seen = watched(at([...out.guests, stranger]))
     expect(meanwhileIn(seen, TOWN_CONFIG).gaveUp).toBe(0)
@@ -76,7 +84,10 @@ describe("the news of it", () => {
     const asleep = after(home(hidden(out), "down"), 1)
     expect(asleep.town!.news!.meanwhile).toBeUndefined()
     const awake = until(asleep, ({ players }) => !players[0].inBed)
-    expect(awake.town!.news!.meanwhile).toBeDefined()
+    const { meanwhile, at } = awake.town!.news!
+    expect(meanwhile).toBeDefined()
+    // As new, since what was shown before they slept is gone by now.
+    expect(at).toBe(awake.step)
   })
 
   it("is let in from a friend's window, before and after", () => {
