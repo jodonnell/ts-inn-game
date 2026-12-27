@@ -14,6 +14,8 @@ import {
   WARES,
   type WareId,
 } from "@/src/outside/town/sim/gives"
+import { interactionsOf } from "@/src/sim/interaction"
+import { farBetween } from "@/src/outside/combat/sim/yard/geometry"
 import { goOut } from "@/src/game/sim/leaving"
 import { clockOf } from "@/src/outside/town/sim/clock"
 import { NIGHT } from "@/src/outside/town/sim/numbers"
@@ -225,6 +227,20 @@ describe("getting ready", () => {
       expect(after(poor, 1, press).town!.owns).toEqual([])
     }
     expect(hung).toHaveLength(WARE_ROWS.length)
+  })
+
+  it("hangs its things apart, and the filter where one does nothing else", () => {
+    const places = hung.map(({ place }) => place)
+    places.forEach((one, i) => {
+      for (const other of places.slice(i + 1))
+        expect(farBetween(one, other)).toBeGreaterThan(
+          2.6 * CONFIG.unitsPerTile,
+        )
+    })
+    const { place } = hung.find(({ ware }) => ware === "filter")!
+    const there = withAt(first, place)
+    const { tap } = interactionsOf(innWorld, there, there.players[0], CONFIG)
+    expect(tap).toBeFalsy()
   })
 
   it("has a filter that is made of scrap metal, and costs no money", () => {

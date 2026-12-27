@@ -71,8 +71,8 @@ export const besideDoor = (world: World, config: Config): readonly Place[] => {
   return [
     along([-2, -3, -4]),
     along([2, 3, 4]),
-    // Far enough from the others that one is beside only one of them
-    [...along([2, 3], 4), ...along([-5, -6])],
+    // Far enough from the others that one is beside only one of them, and not where the keys are
+    [...along([2, 3], 4), ...along([2, 1], 4.7)],
   ].flatMap((side) => {
     const place = side
       .map(([dx, dy]) => ({
