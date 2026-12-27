@@ -5,7 +5,6 @@ import { sendChoir } from "./choir"
 import { CONFIG } from "./config"
 import { awaitGoose } from "./gooseReturns"
 import { sendHen } from "./hen"
-import { awaitHiccups } from "./hiccups"
 import { sendInspector } from "./inspector"
 import { withSomebodyLeaving } from "./leavingToday"
 import { EARLY_GUEST } from "./arrivals"
@@ -21,7 +20,6 @@ import { bringPlumber, withPlumberReal } from "./plumber"
 import { bringRaccoon } from "./raccoon"
 import { sendReviewer } from "./reviewer"
 import { nestInRubbish, RUBBISH_MOUSE, withRubbishAbout } from "./rubbishMouse"
-import { allStayIn } from "./tryOut"
 import { sendSkunk } from "./skunk"
 import { awaitTwoToGo, withEveryRoomTaken } from "./twoSingers"
 import { bringClaimants } from "./doubleBooked"
@@ -130,15 +128,6 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     start: nestInRubbish,
     // From before the evening, in which a guest hears something in their rubbish
     tryOut: { before: 8 * 60 + 45, prepare: withRubbishAbout },
-  },
-  {
-    id: "hiccups",
-    ...{ weight: 1, fromDay: 1 },
-    // The first are asleep by then, and others up for hours.
-    comes: { from: 21 * 60 + 15, to: 22 * 60 },
-    dry: true,
-    start: awaitHiccups,
-    tryOut: { prepare: allStayIn },
   },
   {
     id: "alarms",
@@ -510,8 +499,6 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     ...{ weight: 1, fromDay: 1 },
     // Once most are asleep, with time left before midnight to see to him
     comes: { from: 21 * 60 + 45, to: 22 * 60 + 10 },
-    // Each has people woken in the same evening.
-    notWith: ["hiccups"],
     start: bringBob,
     tryOut: { prepare: stayOn },
   },
@@ -522,7 +509,7 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     comes: { from: 21 * 60 + 30, to: 22 * 60 + 5 },
     needs: "kitchen",
     // In each of these somebody else is up and about in the hallway that night.
-    notWith: ["sleepwalker", "priscilla", "bob", "hiccups"],
+    notWith: ["sleepwalker", "priscilla", "bob"],
     start: headDown,
     tryOut: { prepare: withKitchen },
   },

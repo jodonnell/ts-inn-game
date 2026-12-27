@@ -73,7 +73,7 @@ const isUpForDrink = (
   if (doing !== "reading" && doing !== "working") return false
   // Once in an evening, and again if they got nothing, but not to find nobody there
   if (bar && (bar.had !== undefined || !isTended)) return false
-  if (guest.hungover || guest.shift || guest.hiccups) return false
+  if (guest.hungover || guest.shift) return false
   // Nobody could bring them what they wait for, unless a player has found the time for the bar.
   if (guest.wants && !isTended) return false
   if (state.party?.guest === guest.id || staysInFor(state, guest)) return false

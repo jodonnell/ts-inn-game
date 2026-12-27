@@ -229,13 +229,6 @@ export type LineId =
   | "beesInMyRoom"
   | "beesStungMe"
   | "sawRaccoon"
-  /** Said by one with the hiccups, and as somebody creeps up or helps: see hiccups.ts. */
-  | "hiccups"
-  | "hiccupsAskForScare"
-  | "hiccupsWatchDoor"
-  | "sawYouCreep"
-  | "drinksWater"
-  | "scaredOutOfThem"
   /** The same for a bat in their room, and by who sees one: see bat.ts. */
   | "bat"
   | "batInMyHair"
@@ -990,9 +983,6 @@ export type BeeWordId = "beesLikeSugar" | "beeOuch"
 /** What a player says as a raccoon runs from them with the front door shut: see raccoon.ts. */
 export type RaccoonWordId = "openForRaccoon"
 
-/** What a player says to a guest with the hiccups: see hiccups.ts. */
-export type HiccupWordId = "boo" | "haveSomeWater"
-
 /**
  * What a player says of the skunk: as it sits there, as it warns them, as it sprays them, and as it is led
  * off. See skunk.ts.
@@ -1023,7 +1013,7 @@ export type BobWordId = "weWillFindJane"
 /** All that a player can have over their head. */
 export type SaidId =
   | (ChoiceId | KindWordId | HushId | SearchWordId | OwnWordId)
-  | (GooseWordId | BeeWordId | RaccoonWordId | HiccupWordId)
+  | (GooseWordId | BeeWordId | RaccoonWordId)
   | (DogWordId | SkunkWordId | StallId)
   | BarWordId
   | (SootheId | SnowWordId | ShoeWordId | MotherWordId | LobbyWordId)
@@ -1371,12 +1361,6 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   beesInMyRoom: screamed(29),
   beesStungMe: { ...plain(16, 39), isShouted: true, isPanicked: true },
   sawRaccoon: { ...plain(19, 36), isShouted: true, isPanicked: true },
-  hiccups: shouted(5),
-  hiccupsAskForScare: shouted(4, 36),
-  hiccupsWatchDoor: shouted(4, 39),
-  sawYouCreep: plain(33, 23),
-  drinksWater: plain(33),
-  scaredOutOfThem: { ...shouted(8, 29), isPanicked: true },
   bat: screamed(17),
   batInMyHair: screamed(17),
   batLovesMyLamp: screamed(30),

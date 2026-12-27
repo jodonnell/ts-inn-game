@@ -26,8 +26,6 @@ export type Reason =
   | "heardChoir"
   | "heardWasher"
   | "heardKaraoke"
-  | "heardHiccups"
-  | "hiccupsCured"
   | "heardAlarm"
   | "quarreled"
   | "keptApart"
@@ -156,7 +154,7 @@ const causesOf = (guest: Guest, config: Config) => {
   const { quarreled, keptApart, heardQuarrel } = guest
   const { sawCobwebs, sawBrokenFloor, sawMouse, sawRaccoon } = guest
   const { gooseBit, stung } = guest
-  const { heardHiccups, hiccupsCured, heardAlarm } = guest
+  const { heardAlarm } = guest
   const { lostWay, strangerIn } = guest
   const { wetBed, sawGhost, goodSeance, snowed, coopedUp } = guest
   const { foundInBed, foundAsleep = [], accused, keepsakes } = guest
@@ -181,8 +179,6 @@ const causesOf = (guest: Guest, config: Config) => {
     [heardChoir === true && "heardChoir", stars.heardChoir],
     [heardWasher === true && "heardWasher", stars.heardWasher],
     [heardKaraoke === true && "heardKaraoke", stars.heardKaraoke],
-    [heardHiccups === true && "heardHiccups", stars.heardHiccups],
-    [hiccupsCured === true && "hiccupsCured", stars.hiccupsCured],
     [heardAlarm === true && "heardAlarm", stars.heardAlarm],
     [quarreled === true && "quarreled", stars.quarreled],
     [keptApart === true && "keptApart", stars.keptApart],

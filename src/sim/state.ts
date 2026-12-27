@@ -857,11 +857,6 @@ export type Troubles = Readonly<{
    */
   named?: readonly NamedId[]
   /**
-   * Since when somebody may get the hiccups. It is missing before that, once somebody has
-   * them, and once it is too late for it: see hiccups.ts.
-   */
-  hiccupsAt?: number
-  /**
    * The next guest who is to check out won't: see wontLeave.ts. It is missing otherwise,
    * and once one of them has begun to.
    */

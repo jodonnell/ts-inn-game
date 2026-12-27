@@ -438,7 +438,7 @@ const CAN_BE_SO = [
     "sawRaccoon",
     "dogWalked",
   ] as const),
-  ...(["leftOut", "heardChoir", "heardHiccups", "hiccupsCured"] as const),
+  ...(["leftOut", "heardChoir"] as const),
   ...(["heardAlarm", "reviews", "missedTaxi", "noTaxi"] as const),
   ...(["heardDog", "likedLobby", "smelledSkunk", "wasCold"] as const),
   ...(["heardQuarrel", "keptApart", "quarreled", "satIn"] as const),

@@ -2324,7 +2324,7 @@ Built on a branch of its own by `docs/bar-plan.md`, which has the numbers.
   it took $27 to 51 an evening, and up to $138 with a full house on a free evening. That is why people from the town come too:
   see below.
 - Who gets nothing goes up again and says so once if nobody was there, and minds nothing. Default: so.
-- Not only children and who works on the next day stay away, but also who has a hangover or hiccups, or has something planned
+- Not only children and who works on the next day stay away, but also who has a hangover, or has something planned
   that evening. All real guests are grown up. Default: so.
 - One drink is loud from the second on, and drunk from the third. Who is woken by a drunk minds it as they mind any singing, so
   serving many rounds can cost stars, though the bar itself never does. Default: so, as it is the player's choice.
@@ -2440,20 +2440,6 @@ they bring is in `docs/bar-plan.md`.
 
 ## Events of later days
 
-### Hiccups
-
-- On their day somebody gets the hiccups between 9:15 and 10 PM: the
-  first guest who is up in their room with nothing to do, or else who sits in the lobby. If nobody is up until 90 minutes
-  later, nobody does. Default: so.
-- They have them down in the lobby and not in their room, for players to have room to creep up on them. The hiccups are
-  heard all over the inn, through any door. Default: so.
-- The hiccups wake each guest once at most, for one star, whatever else wakes them. Default: so.
-- Only running is heard, and no doors. Light or dark makes no difference to what they see. Default: so.
-- Water comes from nowhere: it is no thing to fetch and carry. It can only be given while they are wary. Should it be
-  fetched from a tap? Default: later.
-- Scaring them away is worth a star. No other guest minds the shout. Default: so.
-- Nothing new is drawn or heard: it shows by what they say. A jolt and a sound for each hiccup? Default: later.
-
 ### Kevin Strand and his alarm clocks
 
 - (alarms) Kevin Strand can come again in a long game, once all else has been. Default: so.
@@ -2469,7 +2455,7 @@ they bring is in `docs/bar-plan.md`.
 - (alarms) Nobody has heard the sound yet: `assets/sfx/alarm.wav`. Is it a nuisance, but not too shrill? Default: softer
   than the phone.
 - (alarms) With earplugs from the shop only half of who sleeps near one wakes at night. Default: so.
-- (alarms) No other noise wakes him either, such as songs, karaoke or hiccups. Default: so.
+- (alarms) No other noise wakes him either, such as songs or karaoke. Default: so.
 - (alarms) `?event=alarms` begins about half an hour before the first clock, with him in a room already. Default: so.
 
 ### The choir

@@ -158,10 +158,6 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
 - **Guests with a name** (`named` in the state) are like all others but for what `config/named.ts` has for them, a look of
   their own, and a few lines in place of those of others (`named.ts`). One comes as the first new guest of the day on which
   their event begins, or the next if two have theirs that day (`named` in `troubles`), and not if nobody comes in on it.
-- **The hiccups** (`hiccups.ts`, numbers in `CONFIG.troubles.hiccups`) bring one guest down to a seat in the lobby, from
-  where each can wake whoever sleeps. A tap by a player whom they haven't noticed scares them away for good. They notice
-  who is in front of their seat, or runs nearby, and keep in mind whom for a moment (`seen`). A tap by one of those makes them
-  wary, and then only water can be given. The hiccups end by themselves.
 - **Kevin Strand** is a guest with a name (`named`), whose nature is in `config/named.ts` and isn't drawn. He sells alarm
   clocks. Once he has settled in, eleven of them are in the state (`clocks`), each with the time at which it goes off, drawn
   for hours at which players are up. Where they stand is worked out from the world (`clockSpots` in `alarmClocks.ts`): in

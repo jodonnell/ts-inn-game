@@ -46,21 +46,6 @@ export const swapPlayers = (state: GameState): GameState => {
         }
       : goose,
     grudge: grudge && swappedPerson(grudge),
-    // Whom somebody with the hiccups has seen: see hiccups.ts
-    guests: state.guests.map((guest) =>
-      guest.hiccups
-        ? {
-            ...guest,
-            hiccups: {
-              ...guest.hiccups,
-              seen: guest.hiccups.seen.map((each) => ({
-                ...each,
-                player: other(each.player),
-              })),
-            },
-          }
-        : guest,
-    ),
     ...(choir && {
       choir: {
         ...choir,

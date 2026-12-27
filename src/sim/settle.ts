@@ -18,7 +18,6 @@ import { grumble } from "./grumbling"
 import { soothe } from "./fedUp"
 import { handle } from "./handling"
 import { withoutKeysOf } from "./keys"
-import { helpHiccups } from "./hiccups"
 import { withoutLitterOf } from "./litter"
 import { hasSuitcase } from "./luggage"
 import { tapLock } from "./lockedIn"
@@ -269,12 +268,6 @@ export const settle = (
             ...current,
             guests: askToHush(current.guests, did, step + 1),
             bar: hushTown(current.bar, did, step + 1),
-          }
-        case "scare":
-        case "water":
-          return {
-            ...current,
-            guests: helpHiccups(current.guests, did, player.id, state, config),
           }
         case "silence":
           return { ...current, clocks: silence(current.clocks, did) }

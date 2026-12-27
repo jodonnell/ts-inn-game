@@ -1,4 +1,3 @@
-import { saysBoo, type ScareTap } from "./hiccups"
 import type { SilenceTap } from "./alarmClocks"
 import type { ShowRoundTap } from "./valuer"
 import type { LampTap } from "./bats"
@@ -125,7 +124,6 @@ export type Did =
   | LockTap
   | PhoneTap
   | HushTap
-  | ScareTap
   | SilenceTap
   | CoaxTap
   | ApologyTap
@@ -303,14 +301,12 @@ export const stepPlayer = (
           ? saysSorryTo(pressed, state.step)
           : tap.kind === "callDog"
             ? saysCome(pressed, state.step)
-            : tap.kind === "scare" || tap.kind === "water"
-              ? saysBoo(pressed, tap, state.step)
-              : tap.kind === "search"
-                ? saysWhoIsThere(pressed, state, tap)
-                : tap.kind === "keepTalking"
-                  ? saysToStall(pressed, state)
-                  : tap.kind === "soothe"
-                    ? saysSoothing(pressed, step)
-                    : pressed
+            : tap.kind === "search"
+              ? saysWhoIsThere(pressed, state, tap)
+              : tap.kind === "keepTalking"
+                ? saysToStall(pressed, state)
+                : tap.kind === "soothe"
+                  ? saysSoothing(pressed, step)
+                  : pressed
   return { player: acts, worked, did: [...did, tap] }
 }

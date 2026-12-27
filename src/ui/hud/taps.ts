@@ -247,8 +247,6 @@ export const tapMarkOf = (
     case "showTeeth":
     case "apologizeForShoe":
     case "hush":
-    case "scare":
-    case "water":
     case "apologize":
     case "soothe":
     case "giveTowel":

@@ -1177,15 +1177,7 @@ it("has every word in both languages, none of them the same", () => {
       ...(
         [
           ...(["talk", "openDoor", "closeDoor", "answerPhone"] as const),
-          ...([
-            "greet",
-            "calm",
-            "catch",
-            "hush",
-            "scare",
-            "water",
-            "search",
-          ] as const),
+          ...(["greet", "calm", "catch", "hush", "search"] as const),
           ...(["takeTeeth", "showTeeth"] as const),
           ...(["throwSnow", "hushFight"] as const),
         ] as const

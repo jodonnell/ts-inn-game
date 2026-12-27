@@ -36,7 +36,6 @@ import { stepGoose } from "./goose"
 import { stepGooseReturns } from "./gooseReturns"
 import { stepHen } from "./hen"
 import { stepGuests } from "./guests"
-import { beginHiccups, stepHiccups } from "./hiccups"
 import { inputOf, type Inputs } from "@/src/shared/sim/input"
 import { disturbGuests, startleGuests } from "./intruding"
 import { heldUp, isHeldUp, stepEnding } from "./stepEnding"
@@ -221,8 +220,6 @@ const BEFORE_WALKING: readonly Rule<Pick<Moment, "before" | "worked">>[] = [
   stepSitting,
   // Before days.ts has them do something else up there
   stepBar,
-  // Before anybody else takes the seat
-  beginHiccups,
   stepCoffee,
   // Before they would do something else, or go down
   stepWontLeave,
@@ -267,8 +264,6 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
     stepSinging(world, before.guests, state, config),
   stepRacket,
   stepKaraoke,
-  (world, state, config, { before }) =>
-    stepHiccups(world, before.players, state, config),
   // Before their tiredness is turned, as whoever is woken isn't asleep any more
   stepAlarms,
   // Before their meters turn, as it may wake some

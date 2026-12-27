@@ -494,7 +494,6 @@ export const eventsIn = (
         }),
       ),
       seen: setOf(isEvent),
-      hiccupsAt: maybe(isMinute),
       named: maybe(
         where(setOf(keyOf(config.named)), ({ length }) => length > 0),
       ),
@@ -516,7 +515,7 @@ export const eventsIn = (
       hurry: maybe(isTrue),
       stuckAt: maybe(isMinute),
     }),
-    ({ day, due, hiccupsAt, bookedAt, stuckAt }) => {
+    ({ day, due, bookedAt, stuckAt }) => {
       const timeOfDue = (id: string) => due.find((each) => each.id === id)?.at
       return (
         idsOf(due).size === due.length &&
@@ -530,7 +529,6 @@ export const eventsIn = (
           return !("in" in comes) || at >= (timeOfDue(comes.in) ?? Infinity)
         }) &&
         due.every(({ at }) => dayOf(at, config) === day) &&
-        (hiccupsAt === undefined || dayOf(hiccupsAt, config) === day) &&
         [bookedAt, stuckAt].every(
           (at) => at === undefined || dayOf(at, config) === day,
         )

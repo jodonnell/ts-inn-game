@@ -351,14 +351,6 @@ export const HELPS: readonly Help[] = [
     },
   },
   {
-    taps: ["scare", "water"],
-    isQuiet: true,
-    spots: (world, { guests }, _, config) =>
-      guests
-        .filter(({ hiccups, plan }) => hiccups && plan === "sit")
-        .flatMap(({ place }) => by(world, place, config)),
-  },
-  {
     taps: ["hushFight"],
     spots: (world, { snowFight }, _, config) =>
       (snowFight?.fighters ?? [])

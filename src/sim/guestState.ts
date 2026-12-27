@@ -513,8 +513,6 @@ export type Bothers = Readonly<{
    * mind nobody who comes in. It is missing until then.
    */
   helpedAt?: number
-  /** They have the hiccups. It is missing otherwise. */
-  hiccups?: Hiccups
   /**
    * For how many steps a bat has kept them out of their room, until it costs them no
    * more, and the step of the first state in which it was out again: see bat.ts. All is
@@ -526,18 +524,6 @@ export type Bothers = Readonly<{
    * locked in. For a while after it they mind nobody either. It is missing until then.
    */
   freedAt?: number
-}>
-
-/** The hiccups that keep a guest down in the lobby in the evening: see hiccups.ts. */
-export type Hiccups = Readonly<{
-  /** Until when they have them, if nobody helps, in minutes since the first midnight. */
-  until: number
-  /** Until when water keeps them quiet. It is missing until they have had some. */
-  water?: number
-  /** Until when they look all around them. It is missing until they saw through somebody. */
-  wary?: number
-  /** The players they have seen or heard come, and when they last did. */
-  seen: readonly Readonly<{ player: string; at: number }>[]
 }>
 
 /** What they take of the inn. */
@@ -638,10 +624,6 @@ export type Memories = Readonly<{
   heardWasher?: true
   /** And for the karaoke machine. */
   heardKaraoke?: true
-  /** The hiccups of another guest have woken them. It is missing until then, and stays. */
-  heardHiccups?: true
-  /** A player has scared their own hiccups away. It is missing until then, and stays. */
-  hiccupsCured?: true
   /** The same for an alarm clock that nobody silenced: see alarms.ts. */
   heardAlarm?: true
   /**

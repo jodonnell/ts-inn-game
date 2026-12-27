@@ -9,7 +9,6 @@ import {
   type RaccoonWordId,
   type SnowWordId,
   type HushId,
-  type HiccupWordId,
   type SearchWordId,
   type SootheId,
   type KindWordId,
@@ -61,9 +60,6 @@ const HUSH: Readonly<Record<HushId | DogWordId | SootheId | BarWordId, 0>> = {
   ...{ lastOne: 0, timeToGoHome: 0 },
   ...{ keepItDown: 0, comeHereDog: 0, willTellTheWeather: 0 },
 }
-const HICCUP_WORDS: Readonly<Record<HiccupWordId, 0>> = {
-  ...{ boo: 0, haveSomeWater: 0 },
-}
 const GOOSE_WORDS: Readonly<Record<GooseWordId, 0>> = {
   ...{ ouch: 0, itFollowsMe: 0, shutTheDoor: 0 },
   ...{ wasThatAHonk: 0, itsHerAgain: 0 },
@@ -106,7 +102,6 @@ const SAID: Readonly<Record<string, unknown>> = {
     ...OWN_WORDS,
     ...BEE_WORDS,
     ...RACCOON_WORDS,
-    ...HICCUP_WORDS,
   },
   ...SKUNK_WORDS,
   ...STALLS,

@@ -19,7 +19,6 @@ import { mostFedUp } from "../fedUp"
 import type { Outburst } from "../intruding"
 import type { Craving, Meter } from "../meters"
 import { NO_LOOT, type Loot } from "../loot"
-import type { Hiccups } from "../guestState"
 import { BAT, MOUSE } from "../fears"
 import { isInScene } from "../mice"
 import { isOut } from "../outings"
@@ -126,8 +125,6 @@ export const isReason = keyOf<Reason>({
     heardChoir: 0,
     heardWasher: 0,
     heardKaraoke: 0,
-    heardHiccups: 0,
-    hiccupsCured: 0,
     heardAlarm: 0,
     quarreled: 0,
     keptApart: 0,
@@ -253,11 +250,6 @@ const doingBy = (config: Config) => {
     data === "now" || isStep(data)
   return { isDoing, isTipsy, isDoorLeft, isExpected }
 }
-
-const isHiccups = recordOf<Hiccups>({
-  ...{ until: isMinute, water: maybe(isMinute), wary: maybe(isMinute) },
-  seen: listOf(recordOf({ player: isId, at: isMinute })),
-})
 
 const isLoot = keyOf(NO_LOOT)
 /** Nobody is a thief with more than they take, or both on their way to it and with it. */
@@ -488,9 +480,6 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
     keptApart: maybe(isTrue),
     heardQuarrel: maybe(isTrue),
     wantedQuiet: maybe(isTrue),
-    heardHiccups: maybe(isTrue),
-    hiccupsCured: maybe(isTrue),
-    hiccups: maybe(isHiccups),
     ignored: maybe(isTrue),
     seesLitter: maybe(whole(1, config.minds.steps - 1)),
     sawLitter: maybe(isTrue),

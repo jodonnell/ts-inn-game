@@ -23,7 +23,6 @@ import { dogIn, letGoTapOf, type DogTap } from "./dog"
 import { doorTapOf, farCloseTapOf, type DoorTap } from "./doors"
 import { deskForEggs, deskOf, eggsIn, eggTapOf, type EggTap } from "./eggs"
 import { maidIn, type ChatTap } from "./grumbling"
-import { scareTapOf, type ScareTap } from "./hiccups"
 import { isChore, jobsIn, type Job } from "./jobs"
 import {
   giveThingTapOf,
@@ -175,7 +174,6 @@ export type TapTarget =
   | LockTap
   | PhoneTap
   | HushTap
-  | ScareTap
   | SilenceTap
   | CoaxTap
   | ApologyTap
@@ -441,7 +439,7 @@ const keptBackTapOf = (
  * nothing is put down beside them by
  * mistake. So does a leak in the roof or the street with a bucket in hand.
  *
- * Then come the rack, guests, and one who sings or has the hiccups, doesn't know the time, or is to be asked about
+ * Then come the rack, guests, and one who sings, doesn't know the time, or is to be asked about
  * what is missing, who has soon walked on, and so hides no door for long, one to say sorry to, and what there is to do for a surprise party. Then doors with the shelves of the closet, its machines, its big can and the coffee
  * machine, all of the kitchen, in the evening the bed that players sleep in, one with the cat on it, the switch of the sign out front, and with empty
  * hands Sally, the bank's valuer and where a missing guest may be, and the health inspector, or the dog: the nearest of them. While a bat is about, a lamp that isn't as near comes next.
@@ -473,7 +471,6 @@ const tapTarget = (
   const hush =
     sootheTapOf(world, state, place, config) ??
     hushTapOf(world, withTown(state), place, config) ??
-    scareTapOf(world, state, place, config) ??
     coaxTapOf(world, state, player, config)
   const all = allCarriedBy(state, player.id)
   const isEmpty = all.length === 0 && !isPushing
