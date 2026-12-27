@@ -98,8 +98,7 @@ describe("a wood", () => {
   it("is grown bit by bit, for nothing to stand still meanwhile, and is the same wood", () => {
     const [atOnce, slowly] = [createMason(), createMason()]
     putThing({ m: atOnce, shine: () => {}, sign: () => {} }, wood, [])
-    let bits = 0
-    for (const _ of growWood(slowly, wood, {})) bits += 1
+    const bits = [...growWood(slowly, wood, {})].length
     expect(bits).toBeGreaterThan(treesOf(wood).length / 8)
     const placesOf = (m: typeof slowly) => {
       const { position } = m.finish()!.attributes
