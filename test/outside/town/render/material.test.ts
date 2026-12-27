@@ -131,6 +131,15 @@ it("has every light that is read from the map of lamps be as weak as they all ar
   }
 })
 
+it("has the one bright spot of the sky in chrome be as strong as that is to be", () => {
+  const { fragmentShader } = shaderOf(createTownMaterial(uniforms))
+  const spots = fragmentShader
+    .split("\n")
+    .filter((line) => /uSky.*pow\(/.test(line))
+  expect(spots).toHaveLength(1)
+  expect(spots[0]).toContain("uLit.z")
+})
+
 it("has neon pale by day too, by a share of its own", () => {
   const { fragmentShader } = shaderOf(createTownMaterial(uniforms))
   expect(fragmentShader).toMatch(/glow \* flick \* uLit\.y/)

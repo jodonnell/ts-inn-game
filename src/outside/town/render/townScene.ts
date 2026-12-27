@@ -341,7 +341,8 @@ export const createTownScene = (
       flick.w = now.rain
       uniforms.uTime.value = time
       uniforms.uMist.value = now.mist
-      uniforms.uLit.value.set(now.lamps, now.glow)
+      // By day no moon or sun is there to gleam in chrome.
+      uniforms.uLit.value.set(now.lamps, now.glow, 1 - now.day)
       uniforms.uHaze.value.copy(now.haze)
       uniforms.uSky.value.copy(now.mirrored)
       uniforms.uGap.value.copy(now.gap)

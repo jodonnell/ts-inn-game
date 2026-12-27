@@ -39,7 +39,7 @@ it("has the light that lies about lamps get weaker by day, and still there to be
 
 it("has lamps and neon pale, and shadows get faint", () => {
   showAt(22)
-  expect(town.uniforms.uLit.value.toArray()).toEqual([1, 1])
+  expect(town.uniforms.uLit.value.toArray()).toEqual([1, 1, 1])
   expect(moon.shadow.intensity).toBe(1)
   showAt(12)
   const [lamps, glow] = town.uniforms.uLit.value.toArray()
@@ -66,6 +66,15 @@ it.each(["mist", "smoke"])(
     expect(tintAt(23)).toBe(night)
   },
 )
+
+it("has no sun gleam in chrome, though the moon does, and what dawns as well", () => {
+  const gleamAt = (hour: number) => {
+    showAt(hour)
+    return town.uniforms.uLit.value.toArray()[2]
+  }
+  expect([22, 2, 3.8].map(gleamAt)).toEqual([1, 1, 1])
+  expect(gleamAt(12)).toBe(0)
+})
 
 it("says how long to expose the picture, and how light it is where nobody looks", () => {
   expect(showAt(22)).toMatchObject({ exposure: 1, day: 0 })

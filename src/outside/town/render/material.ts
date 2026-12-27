@@ -44,8 +44,11 @@ export const createTownUniforms = (
   uMist: { value: 1 },
   /** From 0 to 1, whether water lies wide and still on the roads, or in puddles all over. */
   uCalm: { value: 0 },
-  /** How bright the light of lamps is by day, and all that shines itself: 1 at night. */
-  uLit: { value: new Vector2(1, 1) },
+  /**
+   * How bright the light of lamps is by day, all that shines itself, and the moon in chrome: 1
+   * at night.
+   */
+  uLit: { value: new Vector3(1, 1, 1) },
   /** What of the sky is seen in what is wet or polished, in a puddle, and in mist. */
   uSky: { value: new Color(0x20305e) },
   uGap: { value: new Color(0x20305e) },
@@ -66,7 +69,7 @@ const LIGHT = /* glsl */ `
   uniform vec4 uFlick;
   uniform float uTime;
   uniform float uMist;
-  uniform vec2 uLit;
+  uniform vec3 uLit;
   uniform vec3 uSky;
   uniform vec3 uHaze;
   varying vec3 vTown;
@@ -185,7 +188,7 @@ const GLEAM = /* glsl */ `
     }
     shine = min( shine, vec3( 2.5 ) ) * uLit.x;
     shine += lampsAt( vTown.xz + way.xz * 1.7 ) * 0.3 * ( 1.0 - 0.6 * max( 0.0, way.y ) );
-    shine += uSky * 14.0 * pow( max( 0.0, dot( way, vec3( ${MOON.map((each) => (each / Math.hypot(...MOON)).toFixed(4)).join(", ")} ) ) ), 48.0 );
+    shine += uSky * uLit.z * 14.0 * pow( max( 0.0, dot( way, vec3( ${MOON.map((each) => (each / Math.hypot(...MOON)).toFixed(4)).join(", ")} ) ) ), 48.0 );
     // Chrome is a mirror in its own colour. Paint and glass are one the more, the flatter one looks.
     float slant = 1.0 - max( 0.0, dot( facing, TO_CAMERA ) );
     vec3 share = gloss > 0.97 ? own * 0.9 : vec3( 0.16 + 0.6 * slant * slant * slant ) * gloss;
