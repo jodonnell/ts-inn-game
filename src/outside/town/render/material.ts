@@ -12,7 +12,7 @@ import {
 } from "three"
 import { changeShader, replaceIn } from "@/src/shared/render/shaders"
 import { HIGHEST, MAPS, type LampMap } from "./lampMap"
-import { CHANNELS, LAYERS, MOST_GLOW } from "./mason"
+import { CHANNELS, LAYERS, MOON, MOST_GLOW } from "./mason"
 import { COVERS } from "./patterns"
 
 /*
@@ -147,6 +147,38 @@ const COVERED = /* glsl */ `
   }
 `
 
+/** So far apart one looks for lamps along the way that light takes to what is glossy, in tiles. */
+const APART = 0.62
+/**
+ * Lamps are seen in what is glossy, as in water: one looks along where the light comes from,
+ * and finds in the map which lamps are there, and how high. What lies about in their light is
+ * seen too, all in one blur. The camera has no perspective, so it is one way for each side.
+ */
+const GLEAM = /* glsl */ `
+  uniform highp sampler2D uSeen;
+  const vec3 TO_CAMERA = vec3( 0.4545, 0.766, 0.4545 );
+  vec3 gleamOf( vec3 facing, vec3 own, float gloss ) {
+    vec3 way = reflect( - TO_CAMERA, facing );
+    vec3 shine = vec3( 0.0 );
+    // Nothing is so smooth that its lamps have hard edges.
+    float uneven = cloudAt( vTown.xz * 9.0 + vTown.y * 5.0 ) - 0.5;
+    vec3 along = normalize( way + 0.05 * uneven );
+    for ( int i = 1; i < 10; i ++ ) {
+      vec3 at = vTown + along * ( float( i ) * ${APART} + uneven * 0.2 );
+      vec4 lamp = texture2D( uSeen, at.xz / uTown );
+      float apart = at.y - lamp.a * ${HIGHEST}.0;
+      shine += lamp.rgb * exp( - apart * apart * 3.0 );
+    }
+    shine = min( shine, vec3( 2.5 ) );
+    shine += lampsAt( vTown.xz + way.xz * 1.7 ) * 0.3 * ( 1.0 - 0.6 * max( 0.0, way.y ) );
+    shine += uSky * 14.0 * pow( max( 0.0, dot( way, vec3( ${MOON.map((each) => (each / Math.hypot(...MOON)).toFixed(4)).join(", ")} ) ) ), 48.0 );
+    // Chrome is a mirror in its own colour. Paint and glass are one the more, the flatter one looks.
+    float slant = 1.0 - max( 0.0, dot( facing, TO_CAMERA ) );
+    vec3 share = gloss > 0.97 ? own * 0.9 : vec3( 0.16 + 0.6 * slant * slant * slant ) * gloss;
+    return shine * share;
+  }
+`
+
 /** That of all that is built by a mason: see mason.ts. `sign` is a picture that lies over it. */
 export const createTownMaterial = (uniforms: TownUniforms, sign?: Texture) => {
   const material = new MeshLambertMaterial()
@@ -196,25 +228,32 @@ export const createTownMaterial = (uniforms: TownUniforms, sign?: Texture) => {
           uniform float uGone[ ${MOST_PARTS} ];
           uniform vec3 uHero;
           uniform vec4 uShown[ ${MOST_SHOWN} ];
-          const vec3 TO_CAMERA = vec3( 0.4545, 0.766, 0.4545 );
+          ${GLEAM}
           ${sign ? "uniform sampler2D uSign; varying vec2 vSign;" : ""}
           ${shader.fragmentShader}`,
           "#include <color_fragment>",
           /* glsl */ `$&
           int part = int( vKind.z + 0.5 );
           float gone = part > 0 ? uGone[ part ] : 0.0;
+          // How far it opens before somebody: along an edge that is torn, as if boughs were bent back.
+          float open = 0.0;
           vec3 fromHero = vTown - uHero;
           float before = dot( fromHero, TO_CAMERA );
           if ( before > 0.9 && vTown.y > 1.0 )
-            gone = max( gone, 0.86 * smoothstep( 1.7, 0.9, length( fromHero - before * TO_CAMERA ) ) );
+            open = smoothstep( 1.7, 0.9, length( fromHero - before * TO_CAMERA ) );
           if ( vTown.y > 0.1 )
             for ( int i = 0; i < ${MOST_SHOWN}; i ++ ) {
               if ( uShown[ i ].w <= 0.0 ) continue;
               vec3 from = vTown - uShown[ i ].xyz;
               float over = dot( from, TO_CAMERA );
               if ( over > 0.3 )
-                gone = max( gone, 0.94 * uShown[ i ].w * smoothstep( 2.2, 1.3, length( from - over * TO_CAMERA ) ) );
+                open = max( open, uShown[ i ].w * smoothstep( 2.2, 1.3, length( from - over * TO_CAMERA ) ) );
             }
+          if ( open > 0.0 ) {
+            vec2 across = vTown.xz * 7.0 + vTown.y * vec2( 6.0, - 5.0 );
+            float torn = cloudAt( across ) * 0.6 + cloudAt( across * 2.7 ) * 0.4;
+            if ( open > 0.28 + 0.4 * torn ) discard;
+          }
           if ( gone > 0.0 ) {
             float grain = fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) );
             if ( gone > grain ) discard;
@@ -257,8 +296,11 @@ export const createTownMaterial = (uniforms: TownUniforms, sign?: Texture) => {
         outgoingLight += diffuseColor.rgb * glow * flick;
       }
       // What is wet or polished has the sky in it.
-      else if ( vKind.w < ${CHANNELS.cloth - 0.5} )
+      else if ( vKind.w < ${CHANNELS.cloth - 0.5} ) {
+        float gloss = vKind.y / 255.0 * pattern.a;
+        if ( gloss > 0.25 ) outgoingLight += gleamOf( facing, diffuseColor.rgb, gloss );
         outgoingLight += uSky * vKind.y / 255.0 * pattern.a * ( 0.25 + 0.75 * facing.y ) * ( part > 0 && facing.y > 0.3 ? 2.2 : 0.9 );
+      }
       outgoingLight = withMist( outgoingLight, lamps );
       vec3 inTheOpen = outgoingLight;
       $&
