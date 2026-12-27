@@ -14,6 +14,7 @@ import { outfitted, roundsOf } from "@/src/outside/combat/sim/raid/kit"
 import { DAY } from "@/src/outside/town/sim/hours"
 import { NIGHT } from "@/src/outside/town/sim/numbers"
 import { TOWN } from "@/src/outside/town/sim/theMap"
+import { MINUTES_PER_DAY } from "@/src/shared/sim/pace"
 import { middleOf } from "@/src/shared/sim/places"
 import { doing } from "../../outside/combat/sim/yard/play"
 import { after, atTime, begun, minuteOf, until, withAt, withTown } from "./days"
@@ -127,6 +128,12 @@ describe("a game that begins out there by day, to look at it", () => {
       expect(nightMinute(out, TOWN_CONFIG)).toBe(hour * 60)
       expect(isHome(after(out, 60)), `at ${hour}`).toBe(false)
     }
+  })
+
+  it("waits until it is day, if it would begin while it dawns", () => {
+    const out = at(((DAY.dawn + 5) % MINUTES_PER_DAY) / 60)
+    expect(minuteOf(out)).toBe(TOWN_CONFIG.newDay)
+    expect(isHome(after(out, 60))).toBe(false)
   })
 
   it("goes on past midnight until it dawns, as ever", () => {
