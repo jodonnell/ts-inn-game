@@ -2,7 +2,7 @@ import type { HouseId } from "@/src/outside/town/sim/map/kinds"
 import { ROADSIDE } from "@/src/outside/town/sim/map/roadside"
 import { AMBER } from "./building"
 import { createGlow } from "./glow"
-import { FROST, NEON } from "./roadsideThings"
+import { FROST, NEON, SICKLY } from "./roadsideThings"
 
 const houseOf = (id: HouseId) => ROADSIDE.houses.find((each) => each.id === id)!
 
@@ -12,8 +12,25 @@ export const createRoadsideGlow = () => {
   const canopy = houseOf("canopy")
   const { x, y, width, depth } = canopy
   // As hard as light can be: the same all over, and then none
-  sheet([x + 0.4, y + 0.4, width - 0.8, depth - 0.8], 1.4, 0.13, FROST)
-  pool(x + width / 2, y + depth / 2, 13, 0.09, FROST)
+  sheet([x + 0.2, y + 0.2, width - 0.4, depth - 0.4], 0.6, 0.13, FROST)
+  pool(x + width / 2, y + depth / 2, 12, 0.025, FROST)
+  // Out of the windows and the door of the shop
+  const shop = houseOf("gasStation")
+  const wall = shop.y + shop.depth
+  for (const { side, at, wide } of shop.openings) {
+    if (side !== "south" || at > 9) continue
+    const [l, r] = [shop.x + at, shop.x + at + wide]
+    const [a, b] = [
+      [l, wall + 0.1, 0.13] as const,
+      [r, wall + 0.1, 0.13] as const,
+    ]
+    const [c, d] = [
+      [r + 0.8, wall + 3, 0] as const,
+      [l - 0.5, wall + 3, 0] as const,
+    ]
+    three(SICKLY, a, d, c)
+    three(SICKLY, a, c, b)
+  }
 
   const diner = houseOf("diner")
   const front = diner.y + diner.depth

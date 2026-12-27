@@ -1,4 +1,6 @@
 import { expect, it } from "vitest"
+import { HOUSE_LOOKS } from "@/src/outside/town/render/looks"
+import { FROST } from "@/src/outside/town/render/roadsideThings"
 import { createRoadsideGlow } from "@/src/outside/town/render/roadsideLight"
 import { sceneryOf } from "@/src/outside/town/render/scenery"
 import { planOf } from "@/src/outside/town/sim/map/plans"
@@ -43,6 +45,24 @@ it("lies cold and hard all over the pumps, whether or not somebody looks", () =>
     expect(blue).toBeGreaterThan(0.12)
     expect(blue).toBeGreaterThan(red)
   }
+})
+
+it("ends where the roof over the pumps does, with the dark right beside it", () => {
+  const { x, y, width, depth } = houseOf("canopy")
+  const within = lightAt(x + width / 2, y + depth / 2)[2]
+  for (const [px, pz] of [
+    [x + width / 2, y + depth + 2],
+    [x + width + 2, y + depth / 2],
+    [x - 2, y + depth / 2],
+  ])
+    expect(lightAt(px, pz)[2]).toBeLessThan(within / 4)
+})
+
+it("is of another color in the shop than over the pumps: greener, and less blue", () => {
+  const greenOf = (color: number) => ((color >> 8) & 255) - (color & 255)
+  const { lamps, glass } = HOUSE_LOOKS.gasStation
+  expect(greenOf(glass!)).toBeGreaterThan(greenOf(FROST) + 20)
+  expect(greenOf(lamps![0].color)).toBeGreaterThan(greenOf(FROST) + 20)
 })
 
 it("falls pink before the diner, and warm out of its windows", () => {

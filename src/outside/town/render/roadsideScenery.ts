@@ -15,7 +15,7 @@ import { partsOf } from "./houses"
 import { createRoadsideLife, CROSSING, HANGS } from "./roadsideLife"
 import type { Layer, Mason } from "./mason"
 import { createRoadsideGlow } from "./roadsideLight"
-import { FROST } from "./roadsideThings"
+import { FROST, SICKLY } from "./roadsideThings"
 import { layOnStationLot, STATION_LOT_AT } from "./stationLot"
 import type { Scenery } from "./scenery"
 import type { Sign } from "./signs"
@@ -121,10 +121,23 @@ const dressHouses = (tools: Tools) => {
     ...{ text: both("GARAGE", "TALLER"), ink: "#23262e" },
     ...{ board: "#e0b43c", font: "wide", glow: 0.5 },
   })
-  // Lamps under the canopy, cold and too bright
-  for (const px of [3, 7.5, 12])
+  // Lamps under the canopy, cold and too bright, and gone where its roof ends. One is about to go.
+  for (const px of [2.6, 7.5, 12.4])
     for (const pz of [1.8, 5.2])
-      shine([CANOPY.x + px, 2.4, CANOPY.y + pz], FROST, 1.3, 6.5)
+      shine([CANOPY.x + px, 2.4, CANOPY.y + pz], FROST, 1.45, 4.4, {
+        channel: px > 12 && pz < 2 ? "dying" : "steady",
+      })
+  // Red from its name, on the ground before it, and yellow from the garage's
+  for (const px of [5.6, 9.4])
+    shine([CANOPY.x + px, 2.3, CANOPY.y + 8.4], 0xff4a38, 0.75, 3.8)
+  // It is what one sees in the water there, as large as it is.
+  for (const px of [5, 6.2, 7.5, 8.8, 10])
+    shine([CANOPY.x + px, 3.8, CANOPY.y + 7.4], 0xff5a44, 1.1, 0)
+  const { x, y: z, depth } = houseOf("gasStation")
+  shine([x + 13, 1.9, z + depth + 0.7], 0xffb84a, 0.8, 3.2)
+  // The shop, through its windows and its door
+  for (const px of [1.8, 5, 7.6])
+    shine([x + px, 1.5, z + depth + 0.8], SICKLY, 0.7, 3)
 }
 
 const stool = ({ m }: Tools) => {

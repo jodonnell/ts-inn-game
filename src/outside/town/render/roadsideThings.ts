@@ -24,8 +24,10 @@ export const DINER_NAME: Sign = {
   ...{ ink: "#ff6fa8", glow: 2.1, channel: "neon", isBent: true },
 }
 export const NEON = { pink: 0xff6fa8, blue: 0x6fc8ff } as const
-/** The light under the canopy and in the shop, which is good for nobody's looks. */
+/** The light under the canopy */
 export const FROST = 0xe0f0ff
+/** The light of the shop, which is good for nobody's looks */
+export const SICKLY = 0xd6f0b0
 
 const both = (en: string, es: string) => ({ en, es })
 
