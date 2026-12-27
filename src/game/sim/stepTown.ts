@@ -2,14 +2,13 @@ import { isNight, isSleepingOff, onlyAway } from "@/src/sim/bedtime"
 import { minutesIntoDay, timeOf } from "@/src/sim/clock"
 import type { Config } from "@/src/sim/config"
 import { inputOf, NO_INPUT, type Inputs } from "@/src/shared/sim/input"
-import { momentOf } from "@/src/shared/sim/state"
 import type { StreetState } from "@/src/outside/town/sim/state"
 import { heldOf } from "@/src/sim/loose"
 import type { Player } from "@/src/sim/state"
 import type { WholeState } from "./state"
 import { isInStreet, type World } from "@/src/sim/world"
 import { actOf, doAct, talksOn } from "./acts"
-import { INN_ALONE, TOWN_CONFIG } from "./config"
+import { TOWN_CONFIG } from "./config"
 import {
   keptSeatsOf,
   released,
@@ -217,58 +216,53 @@ const nobody = ({ players }: WholeState, inputs: Inputs): Inputs =>
     }),
   )
 
-/** The inn after a step out there, in which it does as many of its own as it is fast. */
+/** The inn after a step out there, which nobody minds meanwhile. */
 const stepAlone = (
   world: World,
-  state: WholeState,
+  { yard, town, ...rest }: WholeState,
   inputs: Inputs,
   inn: Inn,
   config: Config,
-  percent: number,
 ): WholeState => {
-  const { yard, town, ahead: _, ...rest } = state
-  void _
   const { night, ...home } = town!
-  const moment = momentOf(state)
-  const stepsBy = (many: number) => Math.floor((many * percent) / 100)
-  const went = moment - night!.began
-  const steps = stepsBy(went + 1) - stepsBy(went)
-  const given = nobody(state, inputs)
-  let now: WholeState = { ...rest, town: home }
-  for (let i = 0; i < steps; i += 1)
-    now = stepInside(world, now, given, inn, config)
-  const ahead = moment + 1 - now.step
-  return {
-    ...{ ...now, yard, town: { ...now.town!, night } },
-    ...(ahead !== 0 && { ahead }),
-  }
+  const state: WholeState = { ...rest, town: home }
+  const now = stepInside(world, state, nobody(state, inputs), inn, config)
+  return { ...now, yard, town: { ...now.town!, night } }
 }
 
-/** A step out there, and one of the inn, which nobody minds meanwhile. */
+/** A step out there, and one of the inn by its rules, or by none. */
 const stepOutside = (
   world: World,
   state: WholeState,
   inputs: Inputs,
-  inn: Inn,
+  inn: Inn | null,
   config: Config,
-  percent: number,
 ): WholeState => {
   const was = { yard: state.yard!, night: state.town!.night! }
   const map = mapOf(state.town!.map)
-  const out = stepStreet(map, was, momentOf(state), inputs)
-  const alone = stepAlone(world, state, inputs, inn, config, percent)
+  const out = stepStreet(map, was, state.step, inputs)
+  const alone = inn
+    ? stepAlone(world, state, inputs, inn, config)
+    : { ...state, step: state.step + 1 }
   const town = alone.town!
   const next = { ...alone, yard: out.yard }
   const { phase } = out.yard
   const home = (how: "home" | "dawn" | "down") =>
     comeHome(world, next, town, out.night, how, config)
-  if (phase.kind === "lost" && momentOf(next) - phase.since >= NIGHT.lost)
+  if (phase.kind === "lost" && next.step - phase.since >= NIGHT.lost)
     return home("down")
   if (nightMinute(next, config) >= DAY.dawn) return home("dawn")
   const { night, goesIn } = stepLeaving(map, out)
   if (goesIn) return home("home")
   return { ...next, town: { ...town, night: { ...out.night, ...night } } }
 }
+
+/** The state once only the street has gone a step on, for who sees nothing of the inn. */
+export const stepStreetAlone = (
+  world: World,
+  state: WholeState,
+  inputs: Inputs,
+): WholeState => stepOutside(world, state, inputs, null, TOWN_CONFIG)
 
 /** Whether all who are there rest, and it isn't evening yet. */
 const areAllResting = (state: WholeState, config: Config): boolean => {
@@ -292,12 +286,10 @@ const stepsOf = (
   town: Town,
   inputs: Inputs,
   inn: Inn,
-  /** How fast the inn goes on while all are out, in percent. */
-  percent = INN_ALONE,
 ): WholeState => {
   const config = TOWN_CONFIG
   if (town.night && state.yard)
-    return stepOutside(world, state, inputs, inn, config, percent)
+    return stepOutside(world, state, inputs, inn, config)
   let now = stepInside(world, state, inputs, inn, config)
   if (!areAllResting(state, config)) return now
   const still = onlyAway(inputs)

@@ -2,12 +2,9 @@ import { describe, expect, it } from "vitest"
 import { stateOf } from "@/src/game/sim/check"
 import { TOWN_CONFIG as CONFIG } from "@/src/game/sim/config"
 import type { WholeState } from "@/src/game/sim/state"
-import { stepTown } from "@/src/game/sim/stepTown"
 import { clockOf } from "@/src/outside/town/sim/clock"
 import { TOWN } from "@/src/outside/town/sim/theMap"
-import { momentOf } from "@/src/shared/sim/state"
 import { innWorld } from "@/src/sim/rooms"
-import { tick as tickInn } from "@/src/sim/tick"
 import { after, atTime, begun, hidden } from "./days"
 
 /* The inn goes on by its own rules while everybody is out in the town. */
@@ -26,6 +23,19 @@ describe("the inn while everybody is out", () => {
     expect(later.yard).toBeDefined()
     expect(later.step).toBe(out.step + 200)
     expect(later.guests).not.toEqual(out.guests)
+  })
+
+  it("has the time outdoors run by the same clock", () => {
+    const [start] = TOWN.home.starts
+    const { ann } = later.yard!.fighters
+    const outdoors = {
+      ...later,
+      yard: { ...later.yard!, fighters: { ann: { ...ann, ...start } } },
+    }
+    const then = after(outdoors, 20)
+    expect(clock(outdoors).left - clock(then).left).toBe(
+      then.step - outdoors.step,
+    )
   })
 
   it("burns fuel", () => {
@@ -57,38 +67,9 @@ describe("the inn while everybody is out", () => {
     const sent = JSON.parse(JSON.stringify(later)) as unknown
     expect(stateOf(sent, innWorld)).toEqual(later)
   })
-})
 
-describe("how fast the inn goes on meanwhile", () => {
-  const at = (percent: number, steps: number) => {
-    let now = outAt(24 * 60 + NOON)
-    for (let i = 0; i < steps; i += 1)
-      now = stepTown(
-        ...([innWorld, now, now.town!, {}] as const),
-        (state, given, own) => tickInn(innWorld, state, given, own),
-        percent,
-      )
-    return now
-  }
-  const from = outAt(24 * 60 + NOON)
-
-  it.each([0, 50, 150, 200])("can be %s percent", (percent) => {
-    const now = at(percent, 100)
-    expect(now.step - from.step).toBe(percent)
-    // The fight goes on as ever.
-    expect(momentOf(now) - momentOf(from)).toBe(100)
-    expect(stateOf(JSON.parse(JSON.stringify(now)), innWorld)).toEqual(now)
-  })
-
-  it("has the time outdoors run as ever", () => {
-    const slow = at(50, 100)
-    const [start] = TOWN.home.starts
-    const { ann } = slow.yard!.fighters
-    const outdoors = {
-      ...slow,
-      yard: { ...slow.yard!, fighters: { ann: { ...ann, ...start } } },
-    }
-    expect(clock(after(outdoors, 20)).left).toBe(clock(outdoors).left - 20)
+  it("knows of no other clock than the inn's", () => {
+    expect(stateOf({ ...later, ahead: 3 }, innWorld)).toBeNull()
   })
 })
 

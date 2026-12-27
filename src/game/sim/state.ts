@@ -128,9 +128,4 @@ export type WholeState = GameState &
     yard?: Yard
     /** The town around the inn, where that is tried out. It is never saved either. */
     town?: Town
-    /**
-     * By how many steps the town is ahead of the inn, which goes on slower while all are out:
-     * see `momentOf`. Below zero it is behind it.
-     */
-    ahead?: number
   }>

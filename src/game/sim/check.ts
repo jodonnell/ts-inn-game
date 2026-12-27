@@ -11,7 +11,6 @@ import {
   maybe,
   recordOf,
   setOf,
-  where,
   whole,
   type Is,
 } from "@/src/shared/sim/is"
@@ -153,12 +152,6 @@ const isTownRight = ({ yard, town, players }: WholeState) =>
     (Object.keys(town.night.packs).length === players.length &&
       players.every(({ id }) => Object.hasOwn(town.night!.packs, id))))
 
-/** So far ahead of the steps that the inn counts, or behind them, can the town be. */
-const isAhead = where(
-  (data: unknown): data is number => Number.isSafeInteger(data),
-  (ahead) => ahead !== 0,
-)
-
 /**
  * The state in this data, or null if any of it is wrong: of the inn, which is checked as it
  * is without anything outside, and of what there is outside.
@@ -169,10 +162,9 @@ export const stateOf = (
   config: Config = CONFIG,
 ): WholeState | null => {
   if (typeof data !== "object" || data === null) return null
-  const { yard, town, ahead, ...rest } = data as Partial<WholeState>
+  const { yard, town, ...rest } = data as Partial<WholeState>
   const inn = innOf(rest, world, config)
-  if (!inn || !maybe(isYardOfTown)(yard) || !maybe(isAhead)(ahead)) return null
-  if (inn.step + (ahead ?? 0) < 0) return null
+  if (!inn || !maybe(isYardOfTown)(yard)) return null
   if (!maybe(townIn(worldOf(world, inn)))(town)) return null
   if (yard && !isFoughtBy(yard, inn.players)) return null
   const state = data as WholeState

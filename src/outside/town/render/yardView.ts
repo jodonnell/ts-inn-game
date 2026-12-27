@@ -9,7 +9,6 @@ import {
   WebGLRenderTarget,
 } from "three"
 import { STEPS_PER_SECOND } from "@/src/shared/sim/pace"
-import { momentOf } from "@/src/shared/sim/state"
 import type { FightingInput } from "@/src/outside/combat/sim/yard/input"
 import { RAID_YARD } from "@/src/outside/combat/sim/raid/step"
 import type { Point } from "@/src/shared/sim/places"
@@ -420,7 +419,7 @@ export const createYardView = ({
     const { previous, current, alpha } = getFrame()
     const { yard } = current
     if (!yard) return
-    const last = momentOf(current)
+    const last = current.step
     const was = previous.yard ?? yard
     const seconds = Math.min(0.1, Math.max(0, at - before) / 1000)
     before = at

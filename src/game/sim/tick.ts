@@ -1,7 +1,7 @@
 import { CONFIG, type Config } from "@/src/sim/config"
 import type { Inputs } from "@/src/shared/sim/input"
 import { tick as tickInn } from "@/src/sim/tick"
-import { stepTown } from "./stepTown"
+import { stepStreetAlone, stepTown } from "./stepTown"
 import { stepYard } from "@/src/outside/town/sim/stepYard"
 import type { World } from "@/src/sim/world"
 import type { WholeState } from "./state"
@@ -31,7 +31,7 @@ export const foresee = (
   inputs: Inputs,
 ): WholeState =>
   was.town?.night
-    ? stepTown(before, was, was.town, inputs, (state) => state, 0)
+    ? stepStreetAlone(before, was, inputs)
     : tick(before, was, inputs)
 
 /** One step of the whole game: see `tick` of the inn, which keeps what it doesn't know of. */

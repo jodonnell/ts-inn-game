@@ -74,8 +74,7 @@ usual game has nothing of it.
 - What was searched, taken and dropped stays so until the next morning, over all trips of a day, and so do the pump and the fuel in cars
   (`town.today`, `sim/trips.ts`). A baker who was scared off hides until then too. Who hunts is new each time.
 - The inn goes on by its own rules while everybody is out, with all of them as away: guests wait, ring, get cross and
-  leave, and the generator burns. How fast is `INN_ALONE` in `src/game/sim/config.ts`, and it is as fast as ever for now.
-  The fight then goes by `momentOf(state)`, not by `step`, which is the inn's clock.
+  leave, and the generator burns. It is as fast as ever, and both go by the same clock, which is `step`.
 - At 3:50 it dawns, and all are brought in. From 2:55 one is told.
 - The door leads home once somebody was away from it and all who are up stand in it. It takes longer if that leaves
   somebody behind: a friend who is down, or the baker.

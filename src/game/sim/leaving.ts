@@ -34,7 +34,6 @@ import { TOWN_CONFIG } from "./config"
 import { beforeOf } from "./meanwhile"
 import { besideBeds, insideDoor } from "./places"
 import type { Night } from "@/src/outside/town/sim/state"
-import { momentOf } from "@/src/shared/sim/state"
 import { beginStreet } from "@/src/outside/town/sim/stepStreet"
 import { leftOf } from "@/src/outside/town/sim/trips"
 import { mapOf } from "@/src/outside/town/sim/theMap"
@@ -63,7 +62,7 @@ export const goOut = (
   town: Town,
   isFirst = false,
 ): WholeState => {
-  const step = momentOf(state)
+  const { step } = state
   const day = dayOf(timeOf(state, TOWN_CONFIG), TOWN_CONFIG)
   const before = town.today?.day === day ? town.today : undefined
   const nights = town.nights + (before ? 0 : 1)
