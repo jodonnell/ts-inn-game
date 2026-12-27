@@ -3,10 +3,11 @@
 What is played now is the smaller town in the woods: see [roadside-map.md](roadside-map.md). This one is there with `&map=old`.
 Both have the inn by the lake, which is told of here.
 
-The town by the inn, by night. The inn itself stands south of it, by a lake. It is the same town every night, so that one gets to know it by heart. Only some doors,
-barricades and what lies where change. What is where is data, in `src/outside/town/sim/map/`, and how it looks is in
-`src/outside/town/render/`. To walk through it: `?event=stroll`, `&quiet` for nobody else about, and `&night=2` for that one of its
-eight nights. It is as well the town of `?event=town`, with the inn by day: see `town-plan.md`.
+The town by the inn, by night. The inn itself stands south of it, by a lake. It is the same town every night, so that one gets
+to know it by heart. Only some doors, barricades and what lies where change. What is where is data, in
+`src/outside/town/sim/map/`, and how it looks is in `src/outside/town/render/`. To walk through it: `?event=stroll&map=old`,
+`&quiet` for nobody else about, and `&night=2` for that one of its eight nights. It is the town of `?event=town&map=old` too, with
+the inn by day: see `town-plan.md`.
 
 ## The idea
 
