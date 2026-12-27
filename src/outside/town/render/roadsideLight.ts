@@ -24,7 +24,7 @@ export const createRoadsideGlow = () => {
     0.08,
     NEON.pink,
   )
-  pool(diner.x + diner.width / 2, front + 1.2, 4.2, 0.16, NEON.pink)
+  pool(diner.x + diner.width / 2, front + 1.2, 4.2, 0.11, NEON.pink)
   sheet(
     [diner.x + diner.width + 0.1, diner.y + 1, 0.3, diner.depth - 2],
     ...([1.5, 0.08, NEON.pink] as const),
