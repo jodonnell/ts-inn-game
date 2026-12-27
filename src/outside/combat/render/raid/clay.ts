@@ -563,7 +563,6 @@ type Own = ReturnType<typeof createOne> & {
 /** More than are ever about at once: see NIGHT.hunters of the town. */
 const MOST = 12
 
-/** All of clay, who are there from the start and lent to whoever comes into sight. */
 /** How long they gather themselves, run and lie there, in steps. */
 export type ClayPace = Readonly<{
   warns: number
@@ -571,6 +570,7 @@ export type ClayPace = Readonly<{
   rests: number
 }>
 
+/** All of clay, who are there from the start and lent to whoever comes into sight. */
 export const createClay = (makeMaterial: () => Material) => {
   const group = new Group()
   const shape = clayShape()
