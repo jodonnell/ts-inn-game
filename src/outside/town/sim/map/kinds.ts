@@ -106,6 +106,8 @@ export type House = Piece &
     id: HouseId
     /** Nobody gets in. */
     isShut?: true
+    /** It is only a roof on posts. */
+    isRoof?: true
     openings: readonly Opening[]
     walls?: readonly InnerWall[]
     floor?: GroundKind
