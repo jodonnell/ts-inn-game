@@ -1,7 +1,7 @@
 import type { TownThing } from "@/src/outside/town/sim/map/kinds"
 import { mixed } from "@/src/shared/render/shapes"
 import { mess } from "./building"
-import type { Mason, Vec } from "./mason"
+import type { Look, Mason, Vec } from "./mason"
 import { blot } from "./stains"
 
 /*
@@ -265,4 +265,13 @@ export const treesOf = (thing: TownThing): readonly Tree[] => {
     ...tree,
     ...{ x: x + width / 2 + tree.x, z: y + depth / 2 + tree.z },
   }))
+}
+
+/** Puts all trees of a wood where they stand, a few at a time. */
+export const growWood = function* (m: Mason, wood: TownThing, look: Look) {
+  for (const [i, tree] of treesOf(wood).entries()) {
+    m.with(look, () => growTree(m, tree))
+    if (i % 5 === 4) yield
+  }
+  yield
 }

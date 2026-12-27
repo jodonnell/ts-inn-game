@@ -37,6 +37,7 @@ import { putThing } from "./putThing"
 import { sceneryOf, type Scenery } from "./scenery"
 import { createSigns } from "./signs"
 import { skyAt } from "./sky"
+import { growWood } from "./trees"
 
 /*
  * The whole town as it is drawn. It is built bit by bit, for the page to go on meanwhile:
@@ -212,7 +213,8 @@ export const createTownScene = (
       const tools = toolsOf(m)
       for (const [i, thing] of things.entries()) {
         const at = isLit(thing.kind) ? toolsOf(lit) : tools
-        at.m.with(moonOn(thing), () => putThing(at, thing, houses))
+        if (thing.kind === "woods") yield* growWood(at.m, thing, moonOn(thing))
+        else at.m.with(moonOn(thing), () => putThing(at, thing, houses))
         if (i % 4 === 3) yield
       }
       for (const each of dressing) {

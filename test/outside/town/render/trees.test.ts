@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { createMason, LAYERS } from "@/src/outside/town/render/mason"
-import { growTree, treesOf } from "@/src/outside/town/render/trees"
+import { putThing } from "@/src/outside/town/render/putThing"
+import { growTree, growWood, treesOf } from "@/src/outside/town/render/trees"
 import { planOf } from "@/src/outside/town/sim/map/plans"
 
 /* The firs of all woods, as they are grown and drawn. */
@@ -84,5 +85,28 @@ describe("a fir", () => {
           kind.getX(i) === LAYERS.indexOf("needles"),
         )
     }
+  })
+})
+
+describe("a wood", () => {
+  it("faces the way it is grown", () => {
+    for (const map of ["old", undefined] as const)
+      for (const { kind, faces } of planOf(map).things)
+        if (kind === "woods") expect(faces).toBe("south")
+  })
+
+  it("is grown bit by bit, for nothing to stand still meanwhile, and is the same wood", () => {
+    const [atOnce, slowly] = [createMason(), createMason()]
+    putThing({ m: atOnce, shine: () => {}, sign: () => {} }, wood, [])
+    let bits = 0
+    for (const _ of growWood(slowly, wood, {})) bits += 1
+    expect(bits).toBeGreaterThan(treesOf(wood).length / 8)
+    const placesOf = (m: typeof slowly) => {
+      const { position } = m.finish()!.attributes
+      return [position.count, ...position.array.slice(0, 3000)]
+    }
+    const [one, other] = [placesOf(atOnce), placesOf(slowly)]
+    expect(other[0]).toBe(one[0])
+    other.forEach((each, i) => expect(each).toBeCloseTo(one[i], 3))
   })
 })
