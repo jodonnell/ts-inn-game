@@ -81,6 +81,13 @@ export const RAID = {
     ...{ dozing: 55, looking: 170 },
     /** What is left of a noise behind a wall, in percent. */
     muffled: 65,
+    /** What is left of a noise for who is fast asleep, in percent. */
+    asleep: 45,
+    /**
+     * Who sits awake stirs: every so many steps they may look aside, so far at most, and
+     * back again.
+     */
+    stirs: { every: 50, aside: degrees(70) },
     /** They know where somebody is for so long after they lost sight of them. */
     knows: 14,
     /** Nobody is chased who is further away than this. */

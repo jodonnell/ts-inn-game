@@ -40,22 +40,30 @@ const THERE = 0.8 * TILE
 
 /** Somebody who is at home there, and knows of nobody yet. */
 export const mindAt = (
-  { x, y, wanders }: Point & Readonly<{ wanders: number }>,
+  { x, y, wanders, sits }: Point & Pick<Mind, "wanders" | "sits">,
   now: number,
-): Mind => ({ x, y, wanders, mood: "dozes", since: now })
+): Mind => ({
+  ...{ x, y, wanders, mood: "dozes", since: now },
+  ...(sits && { sits }),
+})
 
 type Known = Foe & Readonly<{ mind: Mind }>
 type Around = Surroundings & Readonly<{ noises: readonly Noise[] }>
 
 const into = (mind: Mind, mood: Mood, now: number, at?: Point): Mind => {
-  const { x, y, wanders, sure, saw } = mind
+  const { x, y, wanders, sits, sure, saw } = mind
   return {
     ...{ x, y, wanders, mood, since: now },
+    // They get up as soon as they do more than listen.
+    ...(sits && mood === "listens" && { sits }),
     ...(sure !== undefined && { sure }),
     ...(saw !== undefined && { saw }),
     ...(at && { at: { x: at.x, y: at.y } }),
   }
 }
+
+const isAsleep = ({ mind }: Known) =>
+  mind.sits === "asleep" && mind.mood === "dozes"
 
 /** Whom they see: all round while they are after them, and else only before them. */
 const seenBy = (
@@ -63,6 +71,7 @@ const seenBy = (
   fighters: Yard["fighters"],
   { arena }: Around,
 ): Fighter | null => {
+  if (isAsleep(foe)) return null
   let best: Fighter | null = null
   let least = Infinity
   const isChasing = foe.mind.mood === "chases"
@@ -79,15 +88,17 @@ const seenBy = (
 }
 
 /** The noise that they hear best, if any. */
-const heardBy = (foe: Foe, { arena, noises }: Around): Noise | null => {
+const heardBy = (foe: Known, { arena, noises }: Around): Noise | null => {
   let best: Noise | null = null
   let most = 0
+  const share = isAsleep(foe) ? FEEL.asleep : 100
   for (const noise of noises) {
+    const loud = (noise.far * share) / 100
     const far = farBetween(foe, noise)
-    if (far >= noise.far) continue
+    if (far >= loud) continue
     const reaches = isOpen(arena, noise, foe)
-      ? noise.far
-      : (noise.far * FEEL.muffled) / 100
+      ? loud
+      : (loud * FEEL.muffled) / 100
     if (reaches - far > most) [best, most] = [noise, reaches - far]
   }
   return best
@@ -198,6 +209,20 @@ const lookingAbout = <T extends Foe>(foe: T, id: string, around: Around): T => {
   return turning(foe, chance(seed, `${id} looks`, slot, TURN))
 }
 
+/** Who sits there awake looks aside now and then, from the way that they sit. */
+const stirring = (foe: Known, id: string, { seed, now }: Around): Known => {
+  const { every, aside } = FEEL.stirs
+  const { sits, since } = foe.mind
+  const took = now - since
+  if (sits !== "awake" || took % every !== 0) return foe
+  const by = (each: number) =>
+    each > 0 && chance(seed, `${id} stirs`, each, 3) === 0
+      ? chance(seed, `${id} aside`, each, 2 * aside + 1) - aside
+      : 0
+  const [was, is] = [took / every - 1, took / every].map(by)
+  return was === is ? foe : { ...foe, way: wayOf(foe.way + is - was) }
+}
+
 /** Where they wander to, from when they set out until they are there. */
 const goalOf = (
   { mind }: Known,
@@ -223,6 +248,7 @@ const calmly = (foe: Known, id: string, around: Around): Known => {
   })
   if (mind.mood === "dozes") {
     if (!isHome) return goesOn("wanders")
+    if (mind.sits) return stirring(foe, id, around)
     if (mind.wanders === 0) return foe
     const longer = chance(seed, `${id} dozes`, mind.since, FEEL.longer)
     return took < FEEL.dozes + longer ? foe : goesOn("wanders")
