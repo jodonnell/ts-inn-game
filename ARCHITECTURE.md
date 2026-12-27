@@ -71,7 +71,7 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   front door, never comes on a day with planned weather (`weather.ts`). That weather is no event of the list. The bus,
   the nap, the surprise party and the wedding below each fill the lobby, so no two of them are on the same day (`notWith`).
   What waits for somebody once it has begun is kept apart, until it has come or it is too late for that: `singersGo`,
-  `batComesBy`, `dogComesOn`, `feudWaits` and `partyWaits`, and `bookedAt`, `hurry` and `stuckAt` in `troubles`.
+  `batComesBy`, `dogComesOn` and `partyWaits`, and `bookedAt`, `hurry` and `stuckAt` in `troubles`.
   Each event has a file of its own. The Ostranders are among those with a name whom an
   event has come in next (`named` in `troubles`, and `expectNamed` in `arrivals.ts`).
 - **How a day picks** is in `pickEvents.ts`, which knows no event by name. Nothing comes again before all others that
@@ -241,12 +241,6 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   before says that it comes. What isn't in the bin by then waits for the next. With nowhere for a bag to go, Sally leaves
   the bins alone. `?event=garbage` begins a game shortly before the truck (`garbageMorning.ts`), as if it were an event
   of the list.
-- **Two who aren't speaking** (`notSpeaking.ts`) sit down as far apart in the lobby as they can, and are `feud` in the state
-  until it is over. They speak to each other only through players: each talk is one half of a message (`messages.ts`),
-  heard from the one or told to the other, by turns. Any player can tell what another has heard. The right answer is
-  the message word for word, and `warmth` counts those against the others. They make up at `closeAt`, or have had
-  enough at `coldAt` or once it is `until`. If one is called away it ends with nothing lost or won. Until two can
-  come down, `feudWaits` in the state says until when that may still be.
 - **Who comes by bus** (`bus.ts`) is no guest: `bus` in the state has them all, until it is gone, with random numbers of its
   own. They line up in the lobby. The first in line goes to any guest room whose door stands open, if nobody is in there
   and its toilet works, and shuts the door on the way out. Some leave the toilet blocked, which is a job as if its guest

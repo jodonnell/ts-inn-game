@@ -150,8 +150,6 @@ it("says which version of saves it is, and where everybody is by their room", ()
     "wrongNumbers",
     "noVacancy",
     "dumpsters",
-    "feud",
-    "feudWaits",
     "bus",
     "nap",
     "tips",
@@ -638,7 +636,7 @@ it("keeps luggage as it keeps a bag, and says nothing of it while there is none"
 
 it("keeps what is so of a guest, however much else can be", () => {
   const [guest, ...others] = game.guests
-  const all = { moved: true, goodParty: true, madePeace: true } as const
+  const all = { moved: true, goodParty: true, satIn: true } as const
   const state = { ...game, guests: [{ ...guest, ...all }, ...others] }
   expect(readSave(writeSave(state))).toEqual({ ok: true, state })
 })

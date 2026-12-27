@@ -144,7 +144,7 @@ describe("createGame", () => {
       troubles: { random: seedRandom(~7 - 2), day: -1, due: [], seen: [] },
       lockedIn: null,
       oldKeys: {},
-      ...{ feud: null, feudWaits: null, bus: null, nap: null },
+      ...{ bus: null, nap: null },
       ring: null,
       leaks: {},
       buckets: {},

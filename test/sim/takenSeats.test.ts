@@ -46,10 +46,6 @@ const begun = (event: string) =>
   laterDay(world, { seed: 1, players: ["ann"], event })
 
 const EVENTS: Readonly<Record<string, readonly [() => GameState, Seats]>> = {
-  "who doesn't speak to another": [
-    () => begun("not-speaking"),
-    seatsOf(({ feud }) => feud?.pair ?? []),
-  ],
   "in a séance": [
     () => begun("seance"),
     ({ seance }) => seance?.circle.map(({ seat }) => seat) ?? [],

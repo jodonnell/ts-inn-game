@@ -138,7 +138,7 @@ export const createGame = (
     inspections: [],
     lockedIn: null,
     oldKeys: {},
-    ...{ feud: null, feudWaits: null, bus: null, nap: null },
+    ...{ bus: null, nap: null },
     ...{ party: null, partyWaits: null, wedding: null },
     ring: null,
     leaks: {},

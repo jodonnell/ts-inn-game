@@ -442,8 +442,8 @@ const CAN_BE_SO = [
   ...(["heardDog", "likedLobby", "smelledSkunk", "wasCold"] as const),
   ...(["heardQuarrel", "keptApart", "quarreled", "satIn"] as const),
   ...(["letOutSoon", "stuckLong", "lostWay", "strangerIn"] as const),
-  ...(["strangerCameIn", "wrongRoom", "madePeace"] as const),
-  ...(["stillNotSpeaking", "goodParty", "partySpoiled"] as const),
+  ...(["strangerCameIn", "wrongRoom"] as const),
+  ...(["goodParty", "partySpoiled"] as const),
   ...(["wetBed", "shelters", "coopedUp"] as const),
   ...(["sawGhost", "goodSeance", "snowed", "accused"] as const),
   ...(["foundInBed", "desperate"] as const),
@@ -1185,9 +1185,8 @@ export const placedByRoom = (world: World, state: GameState) => ({
   junk: listOf(junkIn(world), state.junk, (piece) =>
     piece === "gone" ? 1 : piece,
   ),
-  // Mostly nobody has fallen out, or naps.
+  // Mostly nobody naps.
   nap: state.nap ?? undefined,
-  ...{ feud: state.feud ?? undefined, feudWaits: state.feudWaits ?? undefined },
   closedRooms: state.closedRooms.length > 0 ? state.closedRooms : undefined,
   stormHit: orNothing(state.stormHit),
   reopensOn: orNothing(state.reopensOn),
@@ -1696,7 +1695,6 @@ export const placedInInn =
         () => CONFIG.lockedIn.keySize,
       ),
       phone: phoneOfSave(state.phone),
-      ...{ feud: state.feud ?? null, feudWaits: state.feudWaits ?? null },
       nap: state.nap ?? null,
       closedRooms: state.closedRooms ?? [],
       stormHit: state.stormHit ?? {},

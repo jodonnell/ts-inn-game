@@ -51,7 +51,6 @@ const ABOUT: Readonly<Record<string, (state: GameState) => boolean>> = {
   "wrong-hook": ({ troubles }) => troubles.hurry === true,
   "locked-in": ({ lockedIn }) => lockedIn !== null,
   "room-numbers": ({ numbers }) => Object.keys(numbers).length > 0,
-  "not-speaking": ({ feud }) => feud !== null,
   "tour-bus": ({ bus }) => (bus?.riders.length ?? 0) > 0,
   "nap-convention": ({ nap }) => nap !== null,
   "surprise-party": ({ party }) => party !== null,

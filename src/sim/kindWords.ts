@@ -32,7 +32,7 @@ export type GreetTap = Readonly<{ kind: "greet"; guest: string }>
  */
 export const greetTapOf = (
   world: World,
-  { guests, players, feud }: GameState,
+  { guests, players }: GameState,
   from: Place,
   config: Config,
 ): GreetTap | null => {
@@ -44,8 +44,7 @@ export const greetTapOf = (
     const { id, place, doing } = guest
     // The choir is only drawn as guests: see `withChoir`.
     if (isSingerId(id, config)) return []
-    if (canTalk(guest, feud) || isInTalk(players, id) || isOutsider(id))
-      return []
+    if (canTalk(guest) || isInTalk(players, id) || isOutsider(id)) return []
     if (isOut(guest) || isAsleep(guest) || isBothered(doing)) return []
     if (roomAt(world, place) !== room) return []
     const body = bodyOf(guest, config)

@@ -52,7 +52,6 @@ import { callTaxi } from "./vanished"
 import { startWontLeave } from "./wontLeave"
 import { hurryNext, oneLeaves } from "./wrongHook"
 import { startNap } from "./naps"
-import { startFeud } from "./notSpeaking"
 import { stopBus } from "./bus"
 import { awaitParty } from "./surpriseParty"
 import { withAllIn, withLongerStays } from "./triedOut"
@@ -322,14 +321,6 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     start: dropNumbers,
   },
   {
-    // Two guests who aren't: see notSpeaking.ts.
-    id: "not-speaking",
-    ...{ weight: 1, fromDay: 1 },
-    comes: { from: 10 * 60, to: 13 * 60 },
-    start: startFeud,
-    tryOut: { prepare: (_, state) => withLongerStays(state), keep: withAllIn },
-  },
-  {
     // Everybody on it needs a toilet: see bus.ts.
     id: "tour-bus",
     ...{ weight: 1, fromDay: 1 },
@@ -352,8 +343,8 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     id: "surprise-party",
     ...{ weight: 1, fromDay: 1 },
     comes: { from: 14 * 60, to: 16 * 60 },
-    // The first two fill the lobby. And who has fallen out may be the guest to be surprised.
-    notWith: ["tour-bus", "nap-convention", "not-speaking"],
+    // Both fill the lobby.
+    notWith: ["tour-bus", "nap-convention"],
     start: awaitParty,
     tryOut: { prepare: (_, state) => withLongerStays(state), keep: withAllIn },
   },
@@ -366,7 +357,7 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     // It takes a clean floor and coffee: no mud from the rain, and no power failure.
     dry: true,
     // All of them fill the lobby, or take the seats that its guests are to have.
-    notWith: ["tour-bus", "nap-convention", "surprise-party", "not-speaking"],
+    notWith: ["tour-bus", "nap-convention", "surprise-party"],
     start: askForWedding,
   },
   {

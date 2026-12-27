@@ -86,8 +86,6 @@ export type Reason =
   | "carriedOut"
   | "likedLobby"
   | "satIn"
-  | "madePeace"
-  | "stillNotSpeaking"
   | "goodParty"
   | "partySpoiled"
   | "ringBack"
@@ -247,11 +245,6 @@ const causesOf = (guest: Guest, config: Config) => {
     [wontLeave === "carriedOut" && "carriedOut", stars.carriedOut],
     [guest.likedLobby === true && "likedLobby", stars.likedLobby],
     [guest.satIn === true && "satIn", stars.satIn],
-    [guest.madePeace === true && "madePeace", stars.madePeace],
-    [
-      guest.stillNotSpeaking === true && "stillNotSpeaking",
-      stars.stillNotSpeaking,
-    ],
     [goodParty === true && "goodParty", stars.goodParty],
     [partySpoiled === true && "partySpoiled", stars.partySpoiled],
     [guest.ring === "back" && "ringBack", stars.ringBack],

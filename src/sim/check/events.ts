@@ -20,7 +20,6 @@ import type {
   Chef,
   Cleaner,
   Rider,
-  Feud,
   Fighter,
   Goose,
   GooseReturns,
@@ -131,8 +130,6 @@ export const eventsIn = (
       | "inspections"
       | "lockedIn"
       | ("singersGo" | "batComesBy" | "dogComesOn")
-      | "feud"
-      | "feudWaits"
       | "bus"
       | "nap"
       | "party"
@@ -592,17 +589,6 @@ export const eventsIn = (
     jams: maybe(isStep),
   })
 
-  const { closeAt, coldAt } = config.troubles.notSpeaking
-  const isPair: Is<Feud["pair"]> = (data): data is Feud["pair"] =>
-    setOf(isId)(data) && data.length === 2
-  const isFeud = recordOf<Feud>({
-    pair: isPair,
-    until: isMinute,
-    warmth: whole(coldAt, closeAt),
-    message: whole(0, MOST_STEPS),
-    carried: maybe(isTrue),
-  })
-
   const isRider = where(
     recordOf<Rider>({
       id: isId,
@@ -1000,8 +986,6 @@ export const eventsIn = (
     dog: maybe(isDog),
     bat: orNull(isBat),
     lockedIn: orNull(isLockedIn),
-    feud: orNull(isFeud),
-    feudWaits: orNull(isMinute),
     bus: orNull(isBus),
     nap: orNull(isNap),
     party: orNull(isParty),

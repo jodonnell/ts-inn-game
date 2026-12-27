@@ -23,7 +23,6 @@ import { isHoldingOut } from "./holdingOut"
 import { isFirstWaiting } from "./firstGuest"
 import type { PlayerInput } from "@/src/shared/sim/input"
 import { answerOf } from "./plumberTalk"
-import { hasMessages, messageLineOf } from "./messages"
 import { hasLoot } from "./loot"
 import { moodOf, patienceOf, snubOf, type Mood } from "./personalities"
 import { ownLineOf } from "./named"
@@ -200,10 +199,9 @@ const ROOM_ANSWERS: readonly ChoiceId[] = [
  * a yes says as much, and the first guest is only told that theirs is to be cleaned.
  */
 export const canPutOff = ({ line, choices }: Told) => {
-  const { isByPhone, isStopped, answersItself, isMessage } = DIALOGUE[line]
+  const { isByPhone, isStopped, answersItself } = DIALOGUE[line]
   return (
     !isByPhone &&
-    !isMessage &&
     !isStopped &&
     !answersItself &&
     choices.length > 0 &&
@@ -236,8 +234,7 @@ const hasToTell = ({ toTell, plan }: Guest) =>
  * on their way down to do so, or out of their room for a while. Once they have been to bed, they
  * have nothing more to say, but for who won't leave, nor has who runs from the goose.
  */
-export const canTalk = (guest: Guest, feud: GameState["feud"] = null) => {
-  if (hasMessages(feud, guest) && !guest.bitten) return true
+export const canTalk = (guest: Guest) => {
   if (hasToTell(guest)) return !isOffFeet(guest) && !guest.bitten
   const { plan, doing, bitten } = guest
   if (isWaitingSeated(guest)) return !bitten
@@ -252,13 +249,13 @@ export const canTalk = (guest: Guest, feud: GameState["feud"] = null) => {
  */
 export const talkTapsFrom = (
   world: World,
-  { guests, players, feud }: GameState,
+  { guests, players }: GameState,
   from: Place,
   config: Config,
 ): (Rect & Readonly<{ tap: TalkTap }>)[] =>
   guests.flatMap((guest) => {
     const { id } = guest
-    if (!canTalk(guest, feud) || isTalkedTo(players, id)) return []
+    if (!canTalk(guest) || isTalkedTo(players, id)) return []
     return isInTalkingReach(world, from, guest, config)
       ? [{ ...bodyOf(guest, config), tap: { kind: "talk", guest: id } }]
       : []
@@ -392,7 +389,7 @@ const handKey = <T extends Handover & Pick<GameState, "innOwns">>(
  * the guest now.
  */
 export const startTalk = <
-  T extends Handover & Pick<GameState, "players" | "innOwns" | "feud">,
+  T extends Handover & Pick<GameState, "players" | "innOwns">,
 >(
   state: T,
   playerId: string,
@@ -411,10 +408,7 @@ export const startTalk = <
     ? { ...handed, guests: refuseRival(handed.guests, guest, since) }
     : handed
   const after = given.guests.find(({ id }) => id === guestId) ?? guest
-  const line = hasMessages(state.feud, after)
-    ? messageLineOf(state.feud, guestId)
-    : greetingOf(after, config)
-  const talk = { guest: guestId, line, since }
+  const talk = { guest: guestId, line: greetingOf(after, config), since }
   return {
     ...given,
     players: withChanged(state.players, playerId, (player) => ({
@@ -793,7 +787,7 @@ export const stepTalk = (
   { choice }: PlayerInput,
   config: Config,
 ): Readonly<{ player: Player; outcome: Outcome | null }> => {
-  const { isByPhone, isStopped, answersItself, isMessage } = DIALOGUE[talk.line]
+  const { isByPhone, isStopped, answersItself } = DIALOGUE[talk.line]
   const choices = choicesFor(world, state, talk)
   const ended = {
     player: withoutTalk(player),
@@ -817,7 +811,7 @@ export const stepTalk = (
     heardAt(world, state.doors, player.place, their, config) === 0
   if (isGone) {
     // An answer was given: what comes of it does, as at a press.
-    if (choices.length === 0 || isMessage || isStopped) return ended
+    if (choices.length === 0 || isStopped) return ended
     // Or the guest is left with no answer.
     return { ...ended, outcome: { kind: "unanswered", guest: talk.guest } }
   }
@@ -845,7 +839,7 @@ export const stepTalk = (
       outcome:
         isByPhone || isStopped
           ? byPhone
-          : !isMessage && kind
+          : kind
             ? {
                 ...{ kind, guest: talk.guest },
                 ...(room && { room }),

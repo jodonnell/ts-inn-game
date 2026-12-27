@@ -1168,20 +1168,6 @@ export type LockedIn = Readonly<{
   jams?: number
 }>
 
-/** Two guests who aren't speaking to each other: see notSpeaking.ts. */
-export type Feud = Readonly<{
-  /** Their ids. The first has the first message. */
-  pair: readonly [string, string]
-  /** When they have had enough at the latest, in minutes since the game's first midnight. */
-  until: number
-  /** How many more messages were passed on word for word than not. */
-  warmth: number
-  /** How many have been passed on, either way: see MESSAGES in messages.ts. */
-  message: number
-  /** A player has heard the next one, and any can pass it on. It is missing until then. */
-  carried?: true
-}>
-
 /** Somebody from the bus, who is no guest: see bus.ts. */
 export type Rider = Readonly<{
   id: string
@@ -1658,13 +1644,6 @@ export type GameState = Readonly<{
    * It is missing on others, and once he is there: see dog.ts.
    */
   dogComesOn?: number
-  /** It is null unless two guests aren't speaking to each other. */
-  feud: Feud | null
-  /**
-   * Until when two guests may still fall out, in minutes since the game's first midnight, as
-   * soon as two can. It is null unless they are to, and once they have.
-   */
-  feudWaits: number | null
   /** The bus that has stopped, or null while there is none. */
   bus: Bus | null
   /** It is null while nobody naps in the lobby. */

@@ -20,7 +20,6 @@ import { withoutKeysOf } from "./keys"
 import { withoutLitterOf } from "./litter"
 import { hasSuitcase } from "./luggage"
 import { tapLock } from "./lockedIn"
-import { passMessage } from "./messages"
 import { plead } from "./mice"
 import { payEvening } from "./money"
 import { chillyFor } from "./cold"
@@ -135,7 +134,6 @@ type Shared = Pick<
   | "dog"
   | "lockedIn"
   | "oldKeys"
-  | "feud"
   | "wedding"
   | "ring"
   | "seance"
@@ -170,7 +168,7 @@ export const settle = (
   const { hen, eggMoney, inspector, inspections, bat, ring } = state
   const { handyman, cleaners, chef, kitchen } = state
   const { wrongHook, lockedIn, oldKeys, numbers, wrongNumbers } = state
-  const { tips, party, power, dumpsters, feud, wedding } = state
+  const { tips, party, power, dumpsters, wedding } = state
   const { buckets, leaks, snowFight, toddler } = state
   const { rewards, shoe, keepsakes, noVacancy, junk } = state
   const all = stepped.flatMap(({ player, did }) =>
@@ -230,10 +228,6 @@ export const settle = (
             ...current,
             guests: ruleAgainst(current.guests, did.guest, step + 1),
           }
-        case "tookMessage":
-        case "comesCloser":
-        case "takesOffence":
-          return passMessage(current, did.guest, did.kind)
         case "turnAway":
           return turnAway(current, did.guest)
         case "letWork":
@@ -489,7 +483,6 @@ export const settle = (
         numbers,
         wrongNumbers,
         dumpsters,
-        feud,
         wedding,
         ring,
         shoe,

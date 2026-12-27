@@ -113,7 +113,6 @@ import { stepSnacks } from "./snacks"
 import { stepStormIn } from "./stormIn"
 import { stepStormDamage } from "./stormDamage"
 import { stepSitIn } from "./sitIn"
-import { stepFeud as stepNotSpeaking } from "./notSpeaking"
 import { stepSeance } from "./seance"
 import { stepSitting } from "./sitting"
 import { stepSleepwalk } from "./sleepwalking"
@@ -347,7 +346,6 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
   (world, state, config, { before }) =>
     stepNumbers(world, before, state, config),
   stepTruck,
-  stepNotSpeaking,
   stepNap,
   stepTrouble,
   stepGooseReturns,

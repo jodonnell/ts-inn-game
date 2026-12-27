@@ -1,7 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs"
 import { describe, expect, it } from "vitest"
 import { DIALOGUE } from "@/src/sim/dialogue"
-import { MESSAGES } from "@/src/sim/messages"
 
 describe("the dialogue", () => {
   it("has no line that nobody says", () => {
@@ -16,18 +15,6 @@ describe("the dialogue", () => {
     )
     const lines = Object.keys(DIALOGUE)
     expect(lines.filter((line) => !named.has(line))).toEqual([])
-  })
-
-  it("has each message be told word for word by one answer alone", () => {
-    for (const { asks, right, wrong } of MESSAGES) {
-      const closer = DIALOGUE[asks].choices.filter(
-        ({ next }) => DIALOGUE[next].outcome === "comesCloser",
-      )
-      expect(closer.map(({ id }) => id)).toEqual([right])
-      expect(DIALOGUE[asks].choices.map(({ id }) => id).sort()).toEqual(
-        [right, ...wrong].sort(),
-      )
-    }
   })
 
   it("tells the choices of a line apart", () => {
