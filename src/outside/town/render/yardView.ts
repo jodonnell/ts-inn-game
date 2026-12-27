@@ -51,7 +51,7 @@ import type { HomeLook } from "./homeLook"
 import { createHomeSign } from "./homeSign"
 import { STAYS_LIT } from "@/src/outside/combat/render/raid/fog"
 import { createDrops } from "./drops"
-import { createLeftThings } from "./leftThings"
+import { createLeftThings, hatOn } from "./leftThings"
 import {
   aimYardCamera,
   createYardCamera,
@@ -511,7 +511,11 @@ export const createYardView = ({
       shown.has("baker") ? baker : undefined,
       ...([shown.get("baker") ?? NOWHERE, now, moving] as const),
     )
-    left?.show(night, (id) => shown.get(id), now)
+    const hatAt = (id: string) => {
+      const [foe, spot] = [yard.foes[id], shown.get(id)]
+      return foe && spot && hatOn(foe, spot)
+    }
+    left?.show(night, hatAt, now)
     drops?.show(night?.drops, view.middle, now)
     cast.end()
     const foeAt = (id: string, foe: Point) => drawnFoes.get(id) ?? foe
