@@ -1,4 +1,4 @@
-/* The mouse, the goose and the skunk, and what guests do about a mouse. */
+/* The mouse, the goose and the dog, and what guests do about a mouse. */
 
 export const CREATURES = {
   /** What a guest does about a mouse in their room: see panic.ts. */
@@ -65,66 +65,6 @@ export const CREATURES = {
     // About half a second
     breath: { from: 6, to: 14 },
   },
-  /** How a raccoon gets about, and what it does with rubbish: see raccoon.ts. */
-  raccoon: {
-    /** In place of the same numbers of a mouse. It is slower, and bolder. */
-    // 84 px a second, and 170: less than who runs, and more than who walks
-    moves: {
-      ...{ speed: 420, fleeSpeed: 850, frightTiles: 2.5, fleesTiles: 8 },
-      /** It would rather be out of anywhere than in it. */
-      outTiles: { fromRoom: 4, fromElsewhere: 6 },
-      // 0.5 to 1.5 seconds, and about half a second
-      ...{ sits: { from: 10, to: 30 }, breath: { from: 8, to: 14 } },
-    },
-    /** How much rubbish it has with it at most, and as it comes in from the street. */
-    holds: 3,
-    brings: 2,
-    /** How many steps it takes to get something out of a bin, and to open a door. */
-    // 1.5 seconds, and 2
-    digSteps: 30,
-    openSteps: 40,
-    /** It drops something every so many steps while it runs about. */
-    dropEvery: 25,
-    /** How far it goes at once with rubbish to drop, in tiles. */
-    roams: { from: 5, to: 16 },
-    /** From when on it leaves by itself, in minutes after midnight. */
-    // 7 PM
-    leavesAt: 19 * 60,
-  },
-  /** A bat that flies to the light: see bat.ts. Distances are in tiles. */
-  bat: {
-    /** How it gets about, in place of what the mouse does by these names. */
-    // 160 px a second and 260. It hardly ever hangs still.
-    wings: {
-      ...{ speed: 800, fleeSpeed: 1300 },
-      ...{ sits: { from: 1, to: 8 }, breath: { from: 10, to: 20 } },
-    },
-    /** How near a lamp it flies about it, and a player can reach to put it out */
-    lampTiles: 2,
-    /** How far it flits about in one go */
-    flits: 4,
-    /** How near a guest has to be to see it */
-    seenTiles: 6,
-    /** How near who runs or shouts frightens it, and how far back it flies */
-    scaredTiles: 6,
-    backTiles: 14,
-    /**
-     * After how many minutes it finds its own way out, and for how many more it waits for
-     * nobody to see that.
-     */
-    // Nearly three minutes, and half a one
-    lasts: 270,
-    waits: 45,
-    /** What its guest does about it, in place of what `panic` has for a mouse. */
-    fear: {
-      // A minute, as it has to be led out with the lamps
-      lasts: 100,
-      // 50 seconds, 80, and over two minutes
-      atOnceMinutes: 80,
-      costsAfter: 130,
-      costsMoreAfter: 210,
-    },
-  },
   /**
    * How the goose gets about, and what its bite does: see goose.ts and bitten.ts. It
    * goes so far in a step in each mood, and distances are in tiles.
@@ -187,33 +127,6 @@ export const CREATURES = {
     // 5 seconds
     hidesSteps: 100,
   },
-  /** The bees that come in on some later days: see bees.ts. */
-  bees: {
-    /** How far they drift in a step: slower than anybody walks */
-    // 70 px a second
-    speed: 350,
-    /** And after something sweet: a little slower than who walks ahead with it */
-    // 104 px a second
-    sweetSpeed: 520,
-    /** From how far off they smell that, in tiles along their way, and how often in steps */
-    smellTiles: 14,
-    smellsEvery: 10,
-    /** How many times of a hundred they drift to a guest room, if one is open. */
-    likesRooms: 75,
-    /** For how many steps they stay where they have got to */
-    // 2 to 6 seconds
-    rests: { from: 40, to: 120 },
-    /** How near they sting a guest, in tiles from the middle of the swarm */
-    stingTiles: 1.25,
-    /** How near they slow a player down, in tiles, and to what percent of their speed. */
-    slowTiles: 1.25,
-    slowPercent: 55,
-    /** Every so many steps who is as near as that yelps. */
-    // 6 seconds
-    stingsEvery: 120,
-    /** At which minute of the day they have had enough */
-    leavesAt: 18 * 60 + 30,
-  },
   /** The dog that a guest brings: see dog.ts. */
   dog: {
     /** How far he goes in a step, and beside somebody who walks */
@@ -260,61 +173,5 @@ export const CREATURES = {
     paws: { dry: 3, wet: 6 },
     /** How far apart those are, in tiles */
     pawsEvery: 2,
-  },
-  /**
-   * The skunk by the front door: see skunk.ts. It goes so far in a step, and distances
-   * are in tiles.
-   */
-  skunk: {
-    /** No faster than somebody who waits for it now and then */
-    // 32 px a second
-    followSpeed: 160,
-    // 80 px a second
-    speed: 400,
-    /** After how many steps it looks again for something to eat */
-    looksSteps: 10,
-    /** From how far off it smells that, by the way there */
-    smellsTiles: 3.5,
-    /** How near it goes to it */
-    staysTiles: 1.2,
-    /** How near to the front door it sits */
-    sitsTiles: 1.7,
-    /** How near to the end of the street it has been led off */
-    offTiles: 3,
-    /** At which minute of the day it has had enough */
-    leavesAt: 19 * 60 + 15,
-    /** After how many steps somebody who watches it says what it is after, and how often */
-    // 3 seconds, and half a minute
-    hungrySteps: 60,
-    hungryEvery: 600,
-    /** How near somebody who runs frightens it, or a door that is shut on it, and who
-     * is sprayed */
-    frightTiles: 4,
-    /** For how many steps it warns, and for how many of them it does no more than that */
-    // 6 seconds, and one
-    warnSteps: 120,
-    graceSteps: 20,
-    /** For how many steps it sprays, and after how many it can again */
-    // 1.5 seconds, and half a minute
-    spraySteps: 30,
-    refillSteps: 600,
-    /** For how many steps somebody reeks, and how many it takes to wash that off */
-    // 2 minutes, which is a bit more than 3 hours of the clock, and 4 seconds
-    reekSteps: 2400,
-    washSteps: 80,
-    /** How near to them guests smell it, and after how many steps they ask again for air */
-    reekTiles: 3,
-    asksEvery: 160,
-    /** For how many steps the room reeks that it has sprayed in, and how many of them a
-     * step counts for with a door open to the street */
-    // 4 hours of the clock
-    fumesSteps: 3000,
-    airs: 4,
-    /** After how many steps by an open front door it comes in, and how far */
-    // 10 seconds
-    curiousSteps: 200,
-    entersTiles: 3,
-    /** How near to it guests see what it is */
-    seenTiles: 3,
   },
 }

@@ -1,15 +1,13 @@
 import { Mesh, type BufferGeometry } from "three"
-import { isYolk } from "@/src/sim/slipping"
 import { isRoofPuddle, isSpill } from "@/src/sim/mud"
 import type { GameState, Mud } from "@/src/sim/state"
 import { middleOf, roomAt } from "@/src/sim/world"
-import { yolkShape } from "./henShapes"
 import { mudPatch, roofPuddle } from "./mud"
 import { toStanding } from "./stairs"
 import type { Stage } from "./stage"
 
 /**
- * All the mud in the inn, broken eggs, and the puddles under leaks, as far as they are in
+ * All the mud in the inn, and the puddles under leaks, as far as they are in
  * view.
  */
 export const createMudView = (stage: Stage) => {
@@ -43,20 +41,16 @@ export const createMudView = (stage: Stage) => {
   }
   const shapes = {
     mud: mudPatch(config.mudPatch, config.unitsPerTile),
-    yolk: yolkShape(),
     roof: roofPuddle(config.mudPatch, config.unitsPerTile),
   }
-  const showYolks = createPatches(shapes.yolk, "yolk")
   const showMud = createPatches(shapes.mud, "mud")
   const showRoofPuddles = createPatches(shapes.roof, "puddle")
   const show = (state: GameState, maps: readonly string[]) => {
     const here = state.mud.filter((patch) =>
       maps.includes(roomAt(stage.world, middleOf(patch))),
     )
-    const isMud = (each: Mud) =>
-      !isYolk(each) && !isRoofPuddle(each) && !isSpill(each)
+    const isMud = (each: Mud) => !isRoofPuddle(each) && !isSpill(each)
     showMud(here.filter(isMud))
-    showYolks(here.filter(isYolk))
     showRoofPuddles(here.filter((each) => isRoofPuddle(each) || isSpill(each)))
   }
   return { shapes: Object.values(shapes), show }

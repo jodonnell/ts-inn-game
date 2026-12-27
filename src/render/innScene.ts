@@ -10,7 +10,6 @@ import { CONFIG } from "@/src/sim/config"
 import { staffIn } from "@/src/sim/staff"
 import type { GameState } from "@/src/sim/state"
 import { roomAt, type Place, type World } from "@/src/sim/world"
-import { createBatView } from "./bat"
 import { createCartView } from "./cartView"
 import { conditionOf } from "./condition"
 import { createCrowd } from "./crowd"
@@ -49,10 +48,6 @@ import { toSpace } from "@/src/shared/render/space"
 import { toStanding } from "./stairs"
 import { createDogs } from "./dogs"
 import { createGeese } from "./geese"
-import { createHenView } from "./henView"
-import { createSkunkView } from "./skunkView"
-import { createRaccoons } from "./raccoons"
-import { createSwarmView } from "./swarm"
 import { createSteamView } from "./steam"
 import { createSurfaces } from "@/src/shared/render/surfaces"
 import { createSurroundings } from "./surroundings"
@@ -192,17 +187,10 @@ export const createInnScene = (
 
   const showDrips = createDripsView(stage, crowd.standingAt)
 
-  const raccoons = createRaccoons(stage, config, personMaterial)
   const geese = createGeese(stage, config, personMaterial)
-  const bat = createBatView(stage, config, material)
   const dogs = createDogs(stage, config, personMaterial)
-  const skunk = createSkunkView(stage, config, personMaterial)
   const others = more.map((create) => create(stage))
-  inn.add(
-    ...[raccoons.group, geese.group, bat.group],
-    ...[dogs.group, skunk.group],
-    ...[...others.map(({ mesh }) => mesh)],
-  )
+  inn.add(...[geese.group, dogs.group], ...[...others.map(({ mesh }) => mesh)])
   stillHere()
 
   const cart = createCartView(stage, crowd.pusherOf)
@@ -216,16 +204,13 @@ export const createInnScene = (
 
   const mud = createMudView(stage)
   const glints = createGlintLook()
-  const hen = createHenView(stage)
   const leaks = createLeaksView(stage)
   inn.add(leaks.group)
   const leaves = createLeavesView(stage)
-  const swarm = createSwarmView(stage)
 
   // Those that nothing may be using yet.
   for (const shape of [
     ...[...mud.shapes, ...leaks.shapes],
-    ...hen.spares,
     ...looseThings.spares,
   ])
     crowd.spares.add(meshOf(shape, "spare"))
@@ -366,13 +351,8 @@ export const createInnScene = (
         isCalm: reducedMotion,
       }
       for (const { views } of units.values()) views.show(moment)
-      raccoons.show(frame, shown, seconds, reducedMotion)
       geese.show(frame, shown, seconds, reducedMotion)
-      hen.show(frame, shown, seconds, reducedMotion)
-      swarm.show(frame, shown, seconds, reducedMotion)
-      bat.show(frame, shown, seconds, reducedMotion)
       dogs.show(frame, shown, seconds, reducedMotion)
-      skunk.show(frame, shown, seconds, reducedMotion)
       others.forEach((each) => each.show(current, shown))
       // Before what is on it
       cart.show(current, shown, map)
@@ -416,17 +396,7 @@ export const createInnScene = (
       shapes.forEach((shape) => shape.dispose())
       const all = [
         ...[surfaces, shine, lights, surroundings],
-        ...[
-          crowd,
-          children,
-          raccoons,
-          geese,
-          dogs,
-          skunk,
-          goalMarks,
-          leaves,
-          swarm,
-        ],
+        ...[crowd, children, geese, dogs, goalMarks, leaves],
         ...[...units.values()].flatMap(({ room, views }) => [room, views]),
         ...[glints, steam],
       ]

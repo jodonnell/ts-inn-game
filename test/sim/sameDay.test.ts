@@ -1,10 +1,8 @@
 import { describe, expect, it } from "vitest"
 import { biteGuest } from "@/src/sim/bitten"
-import { stateOf } from "@/src/sim/check"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld as world } from "@/src/sim/rooms"
 import type { GameState, Player } from "@/src/sim/state"
-import { tick } from "@/src/sim/tick"
 import { saidAside } from "@/src/sim/aside"
 import { saysSoothing } from "@/src/sim/fedUp"
 import { stagedEvening } from "./stagedEvening"
@@ -15,10 +13,7 @@ import { NINE, stormyMorning, untilStormy } from "./stormyDay"
  * which are kept apart, as both want the same guests.
  */
 
-const { SECOND, evening } = {
-  SECOND: CONFIG.stepsPerSecond,
-  evening: stagedEvening(world, { seed: 1, players: ["ann"] }),
-}
+const evening = stagedEvening(world, { seed: 1, players: ["ann"] })
 
 describe("somebody who sits in the lobby without a room", () => {
   const sheltered = untilStormy(stormyMorning({ due: [NINE + 1] }), (state) =>
@@ -26,23 +21,6 @@ describe("somebody who sits in the lobby without a room", () => {
   ).at(-1)!
   const strangerIn = ({ guests }: GameState) =>
     guests.find(({ shelters }) => shelters)
-  /** The states after this one, all of which a save can hold. */
-  const goOn = (start: GameState, seconds: number) => {
-    const states = [start]
-    for (let i = 0; i < seconds * SECOND; i += 1)
-      states.push(tick(world, states.at(-1)!, {}))
-    for (const state of states) expect(stateOf(state, world)).toBe(state)
-    return states
-  }
-
-  it("goes out again for bees if they only came in for shelter", () => {
-    const { place } = strangerIn(sheltered)!
-    const beset = { ...sheltered, bees: { place, random: 1, rests: 1 } }
-    const plans = goOn(beset, 20).map((state) => strangerIn(state)?.plan)
-    expect(plans).toContain("leave")
-    expect(plans).not.toContain("goUp")
-  })
-
   it("goes out once the goose has bitten them, if they came in for shelter", () => {
     const { id, place } = strangerIn(sheltered)!
     const bitten = biteGuest(world, sheltered, id, place, CONFIG)

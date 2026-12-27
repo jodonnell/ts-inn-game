@@ -1,8 +1,6 @@
-import type { LampTap } from "./bats"
 import type { FlipSignTap } from "./vacancy"
 import { comeBack, goAway } from "./away"
 import { hasCart, type CartTap } from "./cart"
-import { isAmongBees } from "./bees"
 import { goToBed, isPastMidnight, stepInBed } from "./bedtime"
 import { stepYelp } from "./bitten"
 import { saysInBar, type BarTap } from "./barWork"
@@ -10,7 +8,6 @@ import type { ShooTap } from "./cat"
 import type { Config } from "./config"
 import { saysCome, type DogTap } from "./dog"
 import type { DoorTap } from "./doors"
-import type { EggTap } from "./eggs"
 import { saysSoothing, type SootheTap } from "./fedUp"
 import { canChat, type ChatTap } from "./grumbling"
 import type { HandlingTap } from "./handling"
@@ -102,7 +99,6 @@ export type Did =
   | BasketFullTap
   | NeedsHandsTap
   | DoorTap
-  | EggTap
   | PhoneTap
   | HushTap
   | SootheTap
@@ -110,7 +106,6 @@ export type Did =
   | ChatTap
   | CartTap
   | ShooTap
-  | LampTap
   | FlipSignTap
   | DogTap
   | Outcome
@@ -183,18 +178,15 @@ export const stepPlayer = (
   if (isPastMidnight(state, config))
     return asleep(state, player, config, config.bedtime.falls.liesSteps)
   const playerSpeed = burdenedSpeed(world, state, player, input, config)
-  const percent = isAmongBees(world, state, player, config)
-    ? config.bees.slowPercent
-    : 100
   const walked =
     playerSpeed === null
       ? go(
           ...([world, state.doors, player] as const),
-          ...([input, config, percent, state.junk] as const),
+          ...([input, config, state.junk] as const),
         )
       : go(
           ...([world, state.doors, player, withoutRunning(input)] as const),
-          ...([{ ...config, playerSpeed }, percent, state.junk] as const),
+          ...([{ ...config, playerSpeed }, state.junk] as const),
         )
   const { talk, workIn } = walked
   const talked = talk

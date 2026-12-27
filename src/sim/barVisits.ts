@@ -11,7 +11,6 @@ import { canComeDown, type Around } from "./routine"
 import { takenSeats, type Seat, type Seated } from "./seats"
 import { replaced } from "./shared"
 import type { Drink, GameState, Guest } from "./state"
-import { isReeking } from "./stench"
 import { staysInFor } from "./stories/company"
 import type { World } from "./world"
 
@@ -110,7 +109,7 @@ const letIn = (world: World, state: State, now: number, config: Config) => {
     bar: { ...bar, next: Math.floor(now) + drawn.value },
     random: drawn.random,
   }
-  if (now < next || isReeking(state, world.bar)) return later
+  if (now < next) return later
   const { closes, lastComes } = config.bar
   if (minutesIntoDay(now, config) >= closes - lastComes) return later
   const seats = freeSeats(world, state)

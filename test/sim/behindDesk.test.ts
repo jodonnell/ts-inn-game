@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { newcomer } from "@/src/sim/arrivals"
 import { CONFIG } from "@/src/sim/config"
-import { deskOf } from "@/src/sim/eggs"
+import { deskOf } from "@/src/sim/standing"
 import { interactionsOf } from "@/src/sim/interaction"
 import { litterIn, thingOf } from "@/src/sim/litter"
 import { plannedIn } from "@/src/sim/morningPlan"
@@ -171,20 +171,5 @@ describe("what lies behind the desk", () => {
       const state = deskWith({ litter: { ...litter, ...lies } })
       expect(tapAt(state, by)).toBeNull()
     }
-  })
-
-  it("is an egg too, by the same rule", () => {
-    const at = middleOf(behind)
-    const egg = { id: "egg-1", place: at }
-    const state = deskWith({
-      litter: { ...deskWith().litter, [PILLOW.id]: { kind: "putAway" } },
-      hen: { laid: 1, eggs: [egg] },
-    })
-    const takes = { kind: "takeEgg", id: egg.id }
-    expect(tapAt(state, at)).toEqual(takes)
-    const waits = waiting(1)
-    const served = { ...state, guests: [waits] }
-    expect(tapAt(served, at)).toEqual(takes)
-    expect(tapAt(served, { ...at, x: waits.place.x })).toEqual(TALK)
   })
 })

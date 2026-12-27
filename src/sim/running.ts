@@ -46,8 +46,6 @@ export const go = (
   player: Player,
   input: PlayerInput,
   config: Config,
-  /** What percent of their speed they have, as among bees. */
-  percent = 100,
   /** Which of the junk in the cellar is gone. */
   junk?: GameState["junk"],
 ): Player => {
@@ -57,9 +55,7 @@ export const go = (
       ...([world, doors, player, input] as const),
       {
         ...config,
-        playerSpeed: Math.round(
-          (speedInShoes(player, speed, config) * percent) / 100,
-        ),
+        playerSpeed: Math.round(speedInShoes(player, speed, config)),
       },
       junk,
     )
