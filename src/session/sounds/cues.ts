@@ -9,7 +9,8 @@ import {
 import { strikesWith } from "@/src/sim/lightning"
 import { sceneRings, sceneStrikes, sceneTexts } from "@/src/sim/scene"
 import type { GameState } from "@/src/sim/state"
-import { nearnessOf, strikesOf, type Strike } from "@/src/sim/storm"
+import { nearnessOf, type Strike } from "@/src/shared/sim/lightning"
+import { strikesOf } from "@/src/sim/storm"
 import type { Sound } from "../sounds"
 
 /** From strikes at least this near, thunder cracks before it rolls. */

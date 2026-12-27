@@ -1,6 +1,7 @@
 import type { EndingPart } from "../ending"
 import type { ScenePart } from "../scene"
-import type { Spell, Strike } from "../storm"
+import type { Strike } from "@/src/shared/sim/lightning"
+import type { Spell } from "../storm"
 
 /* What happens at set times: the opening scene, the first day, and its ending. */
 

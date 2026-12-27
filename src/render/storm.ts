@@ -1,6 +1,6 @@
 import { Color } from "three"
 import { CONFIG } from "@/src/sim/config"
-import { nearnessOf, type Strike } from "@/src/sim/storm"
+import { nearnessOf, type Strike } from "@/src/shared/sim/lightning"
 import { daylightAt, type Daylight, type Shine } from "./daylight"
 import { lerp, smooth } from "@/src/shared/render/easing"
 

@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest"
 import { CONFIG } from "@/src/sim/config"
 import { strikesWith } from "@/src/sim/lightning"
-import { nearnessOf, strikesOf, type Strike } from "@/src/sim/storm"
+import { nearnessOf, type Strike } from "@/src/shared/sim/lightning"
+import { strikesOf } from "@/src/sim/storm"
 
 /*
  * The lightning while the power is out: see lightning.ts.

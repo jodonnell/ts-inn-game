@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { CONFIG, type Config } from "@/src/sim/config"
-import { nearnessOf, stormStrengthAt, strikesOf } from "@/src/sim/storm"
+import { nearnessOf } from "@/src/shared/sim/lightning"
+import { stormStrengthAt, strikesOf } from "@/src/sim/storm"
 
 /** The step of the first day it is so many hours after midnight, or later. */
 const stepAt = (hour: number) =>
