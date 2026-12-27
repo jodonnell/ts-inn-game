@@ -35,4 +35,17 @@ describe("the light of the lamps", () => {
     expect(lightAt(10, 10)).toBe(0)
     expect(lightAt(10, 10, 1)).toBeGreaterThan(0)
   })
+
+  it("is worked out anew, without what no longer burns", () => {
+    const [stays, goes] = [lamp(), lamp({ x: 22, z: 22 })]
+    const map = made([stays, goes])
+    const before = map.lightAt(10, 10)
+    expect(map.lightAt(22, 22)).toBeGreaterThan(0)
+    for (const each of map.light([stays])) void each
+    expect(map.lightAt(22, 22)).toBe(0)
+    expect(map.lightAt(10, 10)).toBeCloseTo(before)
+    // Nor is it seen in a puddle.
+    const { data, width } = map.seen.image
+    expect(data![(22 * 4 * width + 22 * 4) * 4]).toBe(0)
+  })
 })

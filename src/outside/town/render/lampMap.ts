@@ -168,8 +168,11 @@ export const createLampMap = (
     size,
     lamps,
     seen,
-    /** Works it out for all of these, bit by bit. */
+    /** Works it out for all of these and no others, bit by bit. */
     *light(all: readonly Lamp[]) {
+      light.fill(0)
+      brightest.fill(0)
+      seen.image.data!.fill(0)
       for (const lamp of all) {
         add(lamp)
         yield
