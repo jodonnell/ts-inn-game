@@ -63,3 +63,26 @@ it("draws who fades out in part, with no other shader, and then not at all", () 
   show(0)
   expect(bodies()).toBe(before)
 })
+
+it("draws nobody who isn't there, once all has been shown to the graphics card", () => {
+  const makeMaterial = () => new MeshLambertMaterial({ vertexColors: true })
+  const cast = createCast(
+    { makeMaterial, material: makeMaterial() },
+    ...([TOY_LOOKS, ["ann"], true] as const),
+  )
+  const bodies = () => {
+    let many = 0
+    cast.group.traverse((each) => {
+      if (each instanceof Mesh && each.name === "somebody" && isDrawn(each))
+        many += 1
+    })
+    return many
+  }
+  cast.showEverything()
+  expect(bodies()).toBeGreaterThan(9)
+  cast.begin({})
+  cast.showFreed(undefined, { x: 0, y: 0, z: 0 }, 0, 0)
+  cast.end()
+  // Only the player
+  expect(bodies()).toBe(1)
+})

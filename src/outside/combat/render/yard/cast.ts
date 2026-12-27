@@ -880,6 +880,8 @@ export const createCast = (
       for (const [id, actor] of lent) {
         if (!(id in ids)) giveBack(id, actor)
       }
+      // Also those who were only shown to the graphics card
+      for (const { id, tumble } of foes) if (id === null) tumble.visible = false
     },
     end() {
       for (const kind of ["suitcase", "holdall"] as const) {
