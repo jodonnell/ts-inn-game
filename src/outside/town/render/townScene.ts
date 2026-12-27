@@ -14,11 +14,11 @@ import type {
   ThingKind,
   TownThing,
 } from "@/src/outside/town/sim/map/kinds"
-import { isInPiece } from "@/src/outside/town/sim/map/places"
 import { wallsOf, type Town } from "@/src/outside/town/sim/map/town"
 import { STAYS_LIT } from "@/src/outside/combat/render/raid/fog"
 import { createShine, mess, type Tools } from "./building"
 import { DRESSING, dressHouses } from "./dressing"
+import { coversOf } from "./covering"
 import { createGround, paintStreets } from "./ground"
 import { buildHouse, partsOf } from "./houses"
 import { createLampMap, type Lamp } from "./lampMap"
@@ -70,23 +70,6 @@ export type TownMoment = Readonly<{
   /** Who is to be seen, whatever stands before them. */
   foes: readonly Readonly<{ x: number; z: number }>[]
 }>
-
-/** How far it is from there to where a house covers it, towards the camera, or null if it doesn't. */
-const coveredAfter = (
-  { x, y, width, depth }: Piece,
-  at: Readonly<{ x: number; z: number }>,
-) => {
-  const from = Math.max(x - at.x, y - at.z)
-  const to = Math.min(x + width - at.x, y + depth - at.z)
-  return to <= Math.max(0, from) ? null : Math.max(0, from)
-}
-/** So much higher one sees with each tile, along x and z, towards the camera. */
-const RISES = 1.685
-const ABOUT = [
-  [1.5, -1.5],
-  [-1.5, 1.5],
-  [-1.2, -1.2],
-] as const
 
 export const createTownScene = (
   town: Town,
@@ -269,29 +252,15 @@ export const createTownScene = (
     }
   })
   const background = new Color()
-  const showHouses = ({ own, foes, passed }: TownMoment) => {
+  const showHouses = (moment: TownMoment) => {
+    const { passed } = moment
     const gone = uniforms.uGone.value
     HOUSES.forEach((house, number) => {
       const { near, far } = partsOf(number)
-      const { ground: low, top } = heights[number]
-      let [isNear, isFar] = [false, false]
-      // Not only this player is to be seen, but also a little of what is about them.
-      const about = own
-        ? ABOUT.map(([dx, dz]) => ({ x: own.x + dx, z: own.z + dz })).filter(
-            ({ x, z }) => !isInPiece(house, { x, y: z }),
-          )
-        : []
-      const seen = own ? [own, ...about, ...foes] : foes
-      for (const at of seen) {
-        const isIn = isInPiece(house, { x: at.x, y: at.z })
-        const after = coveredAfter(house, at)
-        if (after === null) continue
-        if (isIn || (after + 0.2) * RISES < top) isNear = true
-        if (!isIn && after * RISES < low + 0.4) isFar = true
-      }
+      const covers = coversOf(house, heights[number], moment)
       const share = Math.min(1, passed * 7)
-      gone[near] += ((isNear ? 1.01 : 0) - gone[near]) * share
-      gone[far] += ((isFar ? 1.01 : 0) - gone[far]) * share
+      gone[near] += ((covers.near ? 1.01 : 0) - gone[near]) * share
+      gone[far] += ((covers.far ? 1.01 : 0) - gone[far]) * share
       for (const part of [near, far]) if (gone[part] < 0.01) gone[part] = 0
     })
   }
