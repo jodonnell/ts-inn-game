@@ -27,6 +27,8 @@ export const CUT = 0.95
 export const INDOORS = 64
 /** So many parts of houses can go away on their own: two for each. */
 export const MOST_PARTS = 48
+/** So many can be shown behind the inn at once. */
+export const MOST_SHOWN = 6
 
 export const createTownUniforms = (
   map: LampMap,
@@ -45,6 +47,10 @@ export const createTownUniforms = (
   uGone: { value: new Float32Array(MOST_PARTS) },
   /** Where this player is: what is between them and the camera gets thin. */
   uHero: { value: new Vector3(-99, 0, -99) },
+  /** Who is behind the inn, and how far it is thin there: see homeShowing.ts. */
+  uShown: {
+    value: Array.from({ length: MOST_SHOWN }, () => new Vector4()),
+  },
 })
 export type TownUniforms = ReturnType<typeof createTownUniforms>
 
@@ -140,7 +146,10 @@ const COVERED = /* glsl */ `
 `
 
 /** That of all that is built by a mason: see mason.ts. `sign` is a picture that lies over it. */
-export const createTownMaterial = (uniforms: TownUniforms, sign?: Texture) => {
+export const createTownMaterial = (
+  uniforms: TownUniforms,
+  { sign, isHome }: Readonly<{ sign?: Texture; isHome?: true }> = {},
+) => {
   const material = new MeshLambertMaterial()
   // Its sides that look away from the moon aren't there, so those to it make the shadow.
   material.shadowSide = 0
@@ -187,6 +196,7 @@ export const createTownMaterial = (uniforms: TownUniforms, sign?: Texture) => {
           varying vec3 vFacing;
           uniform float uGone[ ${MOST_PARTS} ];
           uniform vec3 uHero;
+          ${isHome ? `uniform vec4 uShown[ ${MOST_SHOWN} ];` : ""}
           const vec3 TO_CAMERA = vec3( 0.4545, 0.766, 0.4545 );
           ${sign ? "uniform sampler2D uSign; varying vec2 vSign;" : ""}
           ${shader.fragmentShader}`,
@@ -198,6 +208,17 @@ export const createTownMaterial = (uniforms: TownUniforms, sign?: Texture) => {
           float before = dot( fromHero, TO_CAMERA );
           if ( before > 0.9 && vTown.y > 1.0 )
             gone = max( gone, 0.86 * smoothstep( 1.7, 0.9, length( fromHero - before * TO_CAMERA ) ) );
+          ${
+            isHome
+              ? `if ( vTown.y > 0.1 )
+                  for ( int i = 0; i < ${MOST_SHOWN}; i ++ ) {
+                    vec3 from = vTown - uShown[ i ].xyz;
+                    float over = dot( from, TO_CAMERA );
+                    if ( over > 0.3 )
+                      gone = max( gone, 0.94 * uShown[ i ].w * smoothstep( 2.2, 1.3, length( from - over * TO_CAMERA ) ) );
+                  }`
+              : ""
+          }
           if ( gone > 0.0 ) {
             float grain = fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) );
             if ( gone > grain ) discard;
@@ -241,7 +262,8 @@ export const createTownMaterial = (uniforms: TownUniforms, sign?: Texture) => {
       $&`,
     )
   }
-  material.customProgramCacheKey = () => `town ${sign ? "sign" : ""}`
+  material.customProgramCacheKey = () =>
+    `town ${sign ? "sign" : ""}${isHome ? "home" : ""}`
   return material
 }
 

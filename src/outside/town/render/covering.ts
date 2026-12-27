@@ -32,7 +32,7 @@ const isAbout = ({ x, y, width, depth }: Piece, at: At) =>
 
 /** Whether its near walls and its roof have to go, and its far walls, for these to be seen. */
 export const coversOf = (
-  house: House,
+  house: Piece & Pick<House, "isRoof">,
   { ground, top }: Readonly<{ ground: number; top: number }>,
   { own, foes }: Readonly<{ own: At | null; foes: readonly At[] }>,
 ) => {

@@ -362,7 +362,8 @@ export const buildInn = (tools: Tools) => {
   for (const [id, side, wide, ...all] of WINDOWS)
     for (const at of all)
       facing(tools, wingOf(id), side, at, () => {
-        windowIn(tools, wide)
+        // Those to the north are never seen, but throw their light on the lot.
+        if (side !== "north") windowIn(tools, wide)
         shine([0, 1.3, 0.35], WARM, 1.7, 6.5)
       })
   paving(tools)

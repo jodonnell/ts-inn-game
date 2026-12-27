@@ -173,6 +173,10 @@ const LAKESIDE_GROUND: readonly LakesideGround[] = [
     return on("water", i / 2, from, 0.5, EXTENT.depth - from)
   }),
   { is: "boards", ...JETTY_AT },
+  // The floors of the inn, for where its roof is thin
+  ...WINGS.map(({ x, y, width, depth }): LakesideGround => ({
+    ...{ is: "boards", x, y, width, depth },
+  })),
 ]
 
 type Row = readonly [

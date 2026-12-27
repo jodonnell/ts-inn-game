@@ -1,0 +1,66 @@
+import type { Vector4 } from "three"
+import { coversOf } from "./covering"
+import { BLOCKS } from "./homeBlocks"
+import { MOST_SHOWN } from "./material"
+import type { TownMoment } from "./townScene"
+
+/*
+ * The inn is closed, so its roofs don't go away as those of houses do: there would only be the
+ * tops of its walls. They get thin about whoever is behind them.
+ */
+
+/** How quickly, a second */
+const QUICK = 7
+/** One who has gone on is still the same if they are so near to where they were, in tiles. */
+const SAME = 1
+
+type At = Readonly<{ x: number; z: number }>
+
+/** Keeps in `spots` who is to be shown, and in their `w` how much. */
+export const createShowing = (
+  corner: Readonly<{ x: number; y: number }>,
+  spots: readonly Vector4[],
+) => {
+  const blocks = BLOCKS.map((block) => ({
+    ...{ ...block, x: block.x + corner.x, y: block.y + corner.y },
+    heights: { ground: block.walls, top: block.walls + block.rises / 2 },
+  }))
+  for (const spot of spots) spot.set(0, 0, 0, 0)
+  const isCovered = (at: At) =>
+    blocks.some(
+      (block) => coversOf(block, block.heights, { own: null, foes: [at] }).near,
+    )
+  return {
+    show({
+      own,
+      players,
+      foes,
+      passed,
+    }: Pick<TownMoment, "own" | "players" | "foes" | "passed">) {
+      const isOwn = (at: At) => own?.x === at.x && own.z === at.z
+      const all = [
+        ...(own ? [own] : []),
+        ...players.filter((each) => !isOwn(each)),
+        ...foes,
+      ]
+      const covered = all.filter(isCovered).slice(0, MOST_SHOWN)
+      const share = Math.min(1, passed * QUICK)
+      const free = new Set(spots)
+      const fresh = covered.filter((at) => {
+        const spot = [...free].find(
+          ({ x, z, w }) => w > 0 && Math.hypot(x - at.x, z - at.z) < SAME,
+        )
+        if (!spot) return true
+        free.delete(spot)
+        spot.set(at.x, 0.8, at.z, spot.w + (1 - spot.w) * share)
+        return false
+      })
+      for (const spot of free) {
+        spot.w -= spot.w * share
+        if (spot.w < 0.02) spot.w = 0
+      }
+      const byLeast = [...free].toSorted((one, other) => one.w - other.w)
+      fresh.forEach((at, i) => byLeast[i]?.set(at.x, 0.8, at.z, share))
+    },
+  }
+}

@@ -25,6 +25,7 @@ import { createLampMap, type Lamp } from "./lampMap"
 import { buildInn } from "./home"
 import { dressLakeside } from "./lakeside"
 import { createPools, moonOnTrees } from "./lakesideLight"
+import { createShowing } from "./homeShowing"
 import { createSmoke } from "./homeSmoke"
 import { createLife, type Heard } from "./life"
 import { HOUSE_LOOKS } from "./looks"
@@ -88,10 +89,13 @@ export const createTownScene = (
   const uniforms = createTownUniforms(map, patterns.texture)
   const material = createTownMaterial(uniforms)
   /** Home is to be seen from wherever one looks: see fog.ts. */
-  const homeMaterial = createTownMaterial(uniforms)
+  const homeMaterial = createTownMaterial(uniforms, { isHome: true })
+  const showing = createShowing(town.plan.lakeside, uniforms.uShown.value)
   homeMaterial.userData = { ...STAYS_LIT }
   const signs = createSigns(locale)
-  const signMaterial = createTownMaterial(uniforms, signs.texture)
+  const signMaterial = createTownMaterial(uniforms, {
+    sign: signs.texture,
+  })
   const ground = createGround(uniforms)
   const rain = createRain(uniforms)
   const shapes: BufferGeometry[] = []
@@ -304,6 +308,7 @@ export const createTownScene = (
       moon.intensity = now.moonlight
       if (own) uniforms.uHero.value.set(own.x, 0.8, own.z)
       showHouses(moment)
+      showing.show(moment)
       moveMoon(middle)
       rain.show(middle, now.rain)
       smoke.show(time, wind)
