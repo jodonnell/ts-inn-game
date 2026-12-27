@@ -50,7 +50,7 @@ usual game has nothing of it.
   seconds at most, and then the other is taken along from wherever they are. Who only takes a bag to the big bin in the
   street doesn't go out by that. Whoever is still inside at 2:00 falls asleep, not at midnight as in
   the usual game.
-- What was searched, taken and dropped stays so until the next morning, over all trips of a day, and so does the pump
+- What was searched, taken and dropped stays so until the next morning, over all trips of a day, and so do the pump and the fuel in cars
   (`town.today`, `sim/trips.ts`). A baker who was scared off hides until then too. Who hunts is new each time.
 - The inn goes on by its own rules while everybody is out, with all of them as away: guests wait, ring, get cross and
   leave, and the generator burns. How fast is `INN_ALONE` in `src/game/sim/config.ts`, and it is as fast as ever for now.
@@ -113,6 +113,7 @@ to it yet. One learns by it how it goes out there:
 
 - Only the car nearest to the inn's door has fuel, and its mark is at the edge of the screen. The minute doesn't run and
   isn't shown, the evening stands still, and there is neither baker nor suitcase.
+  The inn goes on meanwhile, as on every trip, so its clock is later once one is home.
 - One of clay comes once 3 seconds of fuel have run, from out of sight over open ground, 9 to 13 tiles off. Its sign takes a
   second and a half, about three times as long as usual, and its run is slower. Nobody comes after it.
 - Whoever falls gets up again right there after 2 seconds with all they had, and is let be for some seconds.

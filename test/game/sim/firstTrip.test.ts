@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+import { goOut } from "@/src/game/sim/leaving"
 import { firstTripInTown } from "@/src/game/sim/begin"
 import { stateOf } from "@/src/game/sim/check"
 import type { WholeState } from "@/src/game/sim/state"
@@ -8,7 +9,7 @@ import { TOWN } from "@/src/outside/town/sim/theMap"
 import { middleOf } from "@/src/shared/sim/places"
 import { TOWN_CONFIG } from "@/src/game/sim/config"
 import { nightMinute } from "@/src/game/sim/stepTown"
-import { stepsIn } from "@/src/sim/clock"
+import { stepsIn, timeOf } from "@/src/sim/clock"
 import { innWorld } from "@/src/sim/rooms"
 import { after, atTime, until, withTown } from "./days"
 
@@ -60,5 +61,24 @@ describe.each([[["ann"]], [["ann", "bob"]]])("the first trip of %j", (all) => {
     const later = after(late, 40)
     expect(isHome(later)).toBe(false)
     expect(isHome(until(inDoor(later, last), isHome, {}, 40))).toBe(true)
+  })
+
+  it("goes on by itself while the inn has a day of its own", () => {
+    const later = after(begun, 200)
+    expect(timeOf(later, TOWN_CONFIG)).toBeGreaterThan(
+      timeOf(begun, TOWN_CONFIG),
+    )
+    expect(nightMinute(later, TOWN_CONFIG)).toBe(DAY.evening)
+    expect(later.town!.night!.spent).toEqual({})
+  })
+
+  it("leaves other cars with fuel for the next trip of that day, but not its own", () => {
+    const [own] = Object.keys(begun.town!.night!.cars!)
+    const { night } = begun.town!
+    const emptied = withTown(begun, { night: { ...night!, cars: {} } })
+    const home = until(inDoor(emptied, last), isHome, {}, 40)
+    const { cars } = goOut(home, home.town!).town!.night!
+    expect(Object.keys(cars!).length).toBeGreaterThan(0)
+    expect(cars).not.toHaveProperty(own)
   })
 })

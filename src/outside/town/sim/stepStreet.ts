@@ -107,7 +107,7 @@ export const beginStreet = (
     outdoors: Object.fromEntries(players.map(({ id }) => [id, outdoorsFor()])),
     ...{ searches: {}, spent: {} },
     ...(map.cars && {
-      cars: isFirst ? firstCar(map) : fueledCars(map, seed),
+      cars: isFirst ? firstCar(map) : (left?.cars ?? fueledCars(map, seed)),
     }),
     ...(isFirst && { first: {} }),
     ...(hunters && { hunters }),

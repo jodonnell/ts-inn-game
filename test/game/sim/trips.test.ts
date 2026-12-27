@@ -114,6 +114,35 @@ describe("what was done out there", () => {
     expect(Object.values(next.night!.lies).flat()).not.toContain(null)
   })
 
+  describe("of the fuel in cars", () => {
+    const { cars } = night!
+    const [half, empty] = Object.keys(cars!)
+    const { [empty]: _, ...others } = { ...cars!, [half]: 10 }
+    void _
+    const siphoned = home(withNight(out, { cars: others }))
+
+    it("has one stay empty until the next morning, and one half empty stay so", () => {
+      const second = outAgain(siphoned)
+      expect(second.town!.night!.cars).toEqual(others)
+      const third = outAgain(later(home(second), HOUR))
+      expect(third.town!.night!.cars).toEqual(others)
+      const sent = JSON.parse(JSON.stringify(third)) as unknown
+      expect(stateOf(sent, innWorld)).toEqual(third)
+    })
+
+    it("draws them anew on the next day", () => {
+      const next = outAgain(later(siphoned, 18 * HOUR)).town!.night!.cars!
+      expect(Object.values(next)).toEqual(
+        Array.from({ length: NIGHT.siphon.cars }, () => 0),
+      )
+    })
+
+    it("has none left if all are empty", () => {
+      const none = home(withNight(out, { cars: {} }))
+      expect(outAgain(none).town!.night!.cars).toEqual({})
+    })
+  })
+
   it("has nobody drop a thing in place of what lies there", () => {
     const { drops, hunters } = again.town!.night!
     expect(hunters!.came).toBeGreaterThan(0)

@@ -224,7 +224,7 @@ export const comeHome = (
       ...town,
       kept: Object.fromEntries(kept),
       ...(town.today && {
-        today: { ...town.today, left: leftOf(night) },
+        today: { ...town.today, left: leftOf(mapOf(rest.map), night) },
       }),
       // Whatever still lay there is gone for good.
       bags: yard ? leftBehind(yard, night.packs, isIn) : [],
