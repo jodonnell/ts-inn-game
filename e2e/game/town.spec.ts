@@ -85,8 +85,12 @@ test("one comes home with the baker, and sees what was brought", async ({
     town: { ...state.town!, night: night as Night },
   })
   await expect(hearts(page)).toBeVisible()
-  await page.keyboard.down("ArrowUp")
-  await page.keyboard.down("ArrowRight")
+  // Straight to the door. As one sees it, north is up and to the right.
+  const isNorth = TOWN.home.door.y < start.y
+  for (const key of isNorth
+    ? ["ArrowUp", "ArrowRight"]
+    : ["ArrowDown", "ArrowLeft"])
+    await page.keyboard.down(key)
   const news = page.getByRole("status").filter({ hasText: "Silver" })
   await expect(news).toContainText(`$${FOUND.silver.worth}`)
   const { yard, town } = await stateOf(page)
