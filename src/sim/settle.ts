@@ -36,7 +36,6 @@ import {
   type TalkTap,
 } from "./talking"
 import { flipSign } from "./vacancy"
-import { showRound } from "./valuer"
 import { stall } from "./stalling"
 import { serve } from "./visit"
 import { VISITOR } from "./ending"
@@ -100,8 +99,6 @@ type Shared = Pick<
   | "kitchen"
   | "extras"
   | ("cat" | "bookings" | "handyman" | "cleaners" | "chef")
-  | "valuer"
-  | "valued"
   | "bat"
   | "dog"
   | "noVacancy"
@@ -205,10 +202,6 @@ export const settle = (
           return letDogGo(current, player.id)
         case "chat":
           return { ...current, maid: grumble(state, current.maid, config) }
-        case "showRound": {
-          const valuer = showRound(current.valuer, player.id, step + 1, config)
-          return valuer ? { ...current, valuer } : current
-        }
         case "stall":
           return stall(current, did, player.id, step, config)
         case "lamp":
@@ -369,9 +362,6 @@ export const settle = (
       ...{ power },
       ...(cat && { cat }),
       ...{ ...(hen && { hen }), ...(eggMoney !== undefined && { eggMoney }) },
-      ...(state.valuer && { valuer: state.valuer }),
-      // The bill goes by it.
-      ...(state.valued && { valued: state.valued }),
       ...(state.dog && { dog: state.dog }),
       ...{ buckets, leaks },
       ...(noVacancy && { noVacancy }),

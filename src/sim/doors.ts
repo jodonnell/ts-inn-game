@@ -22,7 +22,7 @@ import {
 type Doors = Pick<
   GameState,
   | ("doors" | "players" | "guests" | "maid")
-  | ("handyman" | "valuer" | "inspector")
+  | ("handyman" | "inspector")
   | ("closedRooms" | "kitchen" | "bar" | "step" | "playFrom")
 >
 
@@ -74,7 +74,6 @@ export const isInDoorway = (
     handyman,
     cleaners,
     chef,
-    valuer,
     inspector,
     bar,
   }: Pick<
@@ -85,7 +84,6 @@ export const isInDoorway = (
     | "handyman"
     | "cleaners"
     | "chef"
-    | "valuer"
     | "inspector"
   > &
     Partial<Pick<GameState, "bar">>,
@@ -93,11 +91,7 @@ export const isInDoorway = (
 ) =>
   [
     ...[...players, ...guests, ...(bar?.town?.people ?? [])],
-    ...[
-      ...staffIn({ maid, handyman, cleaners, chef }),
-      valuer?.here,
-      inspector,
-    ],
+    ...[...staffIn({ maid, handyman, cleaners, chef }), inspector],
   ].some((each) => each && isTouching(door, each.place, config))
 
 /**
@@ -158,13 +152,7 @@ export const pressDoor = (
   world: World,
   state: Pick<
     GameState,
-    | "doors"
-    | "players"
-    | "guests"
-    | "maid"
-    | "handyman"
-    | "valuer"
-    | "inspector"
+    "doors" | "players" | "guests" | "maid" | "handyman" | "inspector"
   > &
     Partial<Pick<GameState, "bar">>,
   { door, opens }: DoorTap,

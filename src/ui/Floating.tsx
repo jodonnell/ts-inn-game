@@ -90,7 +90,7 @@ export const MARK_HEIGHTS: Readonly<
   Record<
     Exclude<
       Mark["kind"],
-      "guest" | "maid" | "handyman" | "valuer" | "inspector" | "visitor" | "dog"
+      "guest" | "maid" | "handyman" | "inspector" | "visitor" | "dog"
     >,
     number
   >

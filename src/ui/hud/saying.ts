@@ -30,7 +30,6 @@ import {
   PARROT_THERE,
   SALLY_THERE,
   talkerOf,
-  VALUER_THERE,
   VISITOR_THERE,
   areaOf,
   numberOf,
@@ -355,29 +354,7 @@ export const repeatedBy = (
     : []
 }
 
-/**
- * What the bank's valuer says, for whoever is in a room in view, or over the door towards
- * him if he says it all over the inn.
- */
-export const saidByValuer = (
-  world: World,
-  { valuer, step }: GameState,
-  viewer: Player,
-  isSeen: IsSeen,
-  config: Config,
-): SaidHud[] => {
-  const { place, says } = valuer?.here ?? {}
-  if (!place || !says || step < says.since || isSaidBy(says, step, config))
-    return []
-  const said = { by: VALUER_THERE, ...says, about: ABOUT_NOBODY }
-  if (isSeen(place)) return [said]
-  if (DIALOGUE[says.line].isShouted !== "everywhere") return []
-  const [here, there] = [viewer.place, place].map((at) => roomAt(world, at))
-  const door = firstDoorTo(world, here, there)
-  return door ? [{ ...said, door }] : []
-}
-
-/** What the health inspector says, for the same. A fine is their bill. */
+/** What the health inspector says, for whoever is in a room in view. A fine is their bill. */
 export const inspectorSays = (
   { inspector, inspections, step }: GameState,
   isSeen: IsSeen,

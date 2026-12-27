@@ -18,7 +18,6 @@ import { startStormIn } from "./stormIn"
 import { startThief } from "./thief"
 import { byTheCloset } from "./tryingOut"
 import { hasUpgrade } from "./upgrades"
-import { sendValuer } from "./valuer"
 
 /*
  * All that a later day may bring. To add an event, add one entry here, and nothing
@@ -106,24 +105,12 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     },
   },
   {
-    // The good things of the inn are set out from the morning of that day on: see goods.ts.
-    id: "valuer",
-    ...{ weight: 1, fromDay: 1 },
-    // Once players have been up for a while, and well before the evening
-    comes: { from: 10 * 60, to: 15 * 60 },
-    // Only one who walks about the inn from outside at a time
-    notWith: ["fake-plumber"],
-    start: sendValuer,
-    // 37 seconds, to find the good things and to hide them
-    tryOut: { before: 60 },
-  },
-  {
     id: "inspector",
     ...{ weight: 1, fromDay: 1 },
     // Players have had the morning to clean, and it is over well before the evening
     comes: { from: 10 * 60, to: 14 * 60 },
     // Only one who walks about the inn from outside at a time
-    notWith: ["fake-plumber", "valuer"],
+    notWith: ["fake-plumber"],
     start: sendInspector,
   },
   {

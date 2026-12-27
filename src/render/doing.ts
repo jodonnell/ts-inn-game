@@ -70,7 +70,6 @@ export type Who = Readonly<{
     | "handyman"
     | "cleaner"
     | "chef"
-    | "valuer"
     | "inspector"
     | "visitor"
   id: string
@@ -606,23 +605,6 @@ const doneByHandyman = (
   return { pose: "repair", towards: nail, job: nail, ...at }
 }
 
-/** The bank's valuer: who shows him round he looks at, and else what he may put on his list. */
-const doneByValuer = (
-  world: World,
-  { valuer, players, step }: GameState,
-  config: Config,
-): Doing => {
-  const { stop, looks, shown, says } = valuer?.here ?? {}
-  const guide = players.find(({ id }) => id === shown?.by)
-  const good =
-    looks === undefined || stop === undefined ? null : world.goods?.[stop]
-  const isTalking = says !== undefined && !isSaidBy(says, step, config)
-  return {
-    ...{ ...STANDING, pose: isTalking ? "talk" : "stand" },
-    towards: guide?.place ?? good ?? null,
-  }
-}
-
 /** The health inspector: writing, held up by somebody, or saying what they think. */
 const doneByInspector = (state: GameState, config: Config): Doing => {
   const { stalled, writes, says } = state.inspector ?? {}
@@ -711,8 +693,6 @@ export const deedOf = (
   }
   if (kind === "handyman")
     return { ...doneByHandyman(world, state, config), holdsKey, holds: null }
-  if (kind === "valuer")
-    return { ...doneByValuer(world, state, config), holdsKey, holds: null }
   if (kind === "guest") {
     const guest = state.guests.find((each) => each.id === id)
     if (guest && isInUproar)

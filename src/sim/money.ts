@@ -6,7 +6,6 @@ import { staffPayOn, staffPayUntil } from "./hiring"
 import { inputOf, type Inputs } from "@/src/shared/sim/input"
 import type { GameState, Payment } from "./state"
 import { reliefOf } from "./stories/relief"
-import { valuedOn, valuedUntil } from "./valued"
 
 /*
  * What the inn has: all that guests and others have paid, that machines earned, and a little for eggs and for wood and metal, less what
@@ -163,7 +162,7 @@ type Money = Pick<
       | "cleaners"
       | "chef"
     )
-  | ("valued" | "inspections" | "stories")
+  | ("inspections" | "stories")
 >
 
 /**
@@ -211,7 +210,7 @@ export const fineOf = (state: Money, day: number, config: Config): Bill => {
 const climbsUntil = (day: number, { mortgage: { climbsFrom } }: Config) =>
   Math.max(0, day + 1 - climbsFrom)
 
-/** The mortgage for one day alone, without what the bank's valuer adds to it. */
+/** The mortgage for one day alone. */
 export const mortgageOn = (day: number, config: Config): number => {
   const { perDay, climbs } = config.mortgage
   return perDay + climbs * climbsUntil(day, config)
@@ -255,10 +254,8 @@ const letOffUntil = (
 /** The mortgage on that evening, for which there is what those two leave. */
 export const mortgageOf = (state: Money, day: number, config: Config): Bill =>
   billOf(
-    mortgageDueOn(state, day, config) + valuedOn(state, day, config),
-    mortgageUntil(day, config) -
-      letOffUntil(state, day, config) +
-      valuedUntil(state, day, config),
+    mortgageDueOn(state, day, config),
+    mortgageUntil(day, config) - letOffUntil(state, day, config),
     state.spent.mortgage,
     moneyOf(state) -
       wagesOf(state, day, config).pays -

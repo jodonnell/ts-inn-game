@@ -39,7 +39,6 @@ import {
   calledBy,
   criedIn,
   grumbledBy,
-  saidByValuer,
   askedFor,
   repeatedBy,
   inspectorSays,
@@ -303,9 +302,6 @@ export const hudOf = (
             calledBy(world, current, each, player, isSeen, config),
           ),
           ...grumbledBy(current, isSeen, config),
-          ...(isInBed
-            ? []
-            : saidByValuer(world, current, player, isSeen, config)),
           ...(isInBed ? [] : inspectorSays(current, isSeen, config)),
           ...askedFor(world, current, isSeen, config),
           ...repeatedBy(world, current, isSeen, config),

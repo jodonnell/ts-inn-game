@@ -4,7 +4,6 @@ import { letBatIn, stepBat } from "@/src/sim/bat"
 import { stepCheckOuts } from "@/src/sim/checkingOut"
 import { CONFIG } from "@/src/sim/config"
 import { stepDog } from "@/src/sim/dog"
-import { withGoodsPutAway } from "@/src/sim/goods"
 import { stepJobs } from "@/src/sim/jobs"
 import { stepKaraoke } from "@/src/sim/karaoke"
 import { litterIn } from "@/src/sim/litter"
@@ -72,7 +71,6 @@ it.each<[string, (state: GameState) => unknown]>([
   ["stepLuggage", (state) => stepLuggage(world, state, CONFIG)],
   ["stepSitting", (state) => stepSitting(world, state, CONFIG)],
   ["stepThiefWaits", (state) => stepThiefWaits(state, CONFIG)],
-  ["withGoodsPutAway", (state) => withGoodsPutAway(state, CONFIG)],
 ])("doesn't copy all of a state in which nothing is up: %s", (_, rule) => {
   let copies = 0
   const state = new Proxy(quiet(), {

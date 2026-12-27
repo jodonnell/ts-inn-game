@@ -64,9 +64,6 @@ describe("a door with a closer", () => {
     expect(isOpenWith({})).toBe(false)
     const inspector = { ...NEW_INSPECTOR, place }
     expect(isOpenWith({ inspector })).toBe(true)
-    expect(isOpenWith({ valuer: { day: 2, here: { place, stop: 0 } } })).toBe(
-      true,
-    )
   })
 
   it("shuts itself a while after everybody has gone from it, and stays shut", () => {

@@ -325,15 +325,6 @@ export type LineId =
   | "chefInDark"
   | "chefIdle"
   | "chefLeaves"
-  /** Said by the valuer whom the bank sends: see valuer.ts. */
-  | "comesFromBank"
-  | "listsThat"
-  | "listsMore"
-  | "findsNoMoneyFunny"
-  | "likesATour"
-  | "goesOnAlone"
-  | "bankWillBeGlad"
-  | "findsNothingHere"
   /** Said by the health inspector as they come, and as they write something down: see inspector.ts. */
   | "inspectorComes"
   | "notesMouse"
@@ -965,14 +956,6 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   chefInDark: plain(25),
   chefIdle: plain(21, 20),
   chefLeaves: plain(25, 21),
-  comesFromBank: { ...plain(18, 32), isShouted: "everywhere" },
-  listsThat: plain(24, 20),
-  listsMore: plain(13, 22),
-  findsNoMoneyFunny: plain(30),
-  likesATour: plain(19, 14),
-  goesOnAlone: plain(11, 21),
-  bankWillBeGlad: plain(16, 26),
-  findsNothingHere: plain(21, 15),
   inspectorComes: shouted(23, 40),
   notesMouse: plain(27),
   notesBin: plain(30),

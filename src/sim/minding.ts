@@ -5,7 +5,6 @@ import { isInSuite } from "./intruding"
 import { isUpForMouse } from "./mice"
 import { isTheirs } from "./morningAfter"
 import { goesTo } from "./bringing"
-import { isGood } from "./goods"
 import { storyThingOf } from "./keepsakes"
 import { litterIn, luggageIn, type Lying } from "./litter"
 import { isOut } from "./outings"
@@ -176,8 +175,7 @@ export const stepMinding = (
         seesLuggage ||
         (looks &&
           (litterIn(world, after, roomAt(world, guest.place), config).some(
-            (lying) =>
-              !isGood(lying.id) && isMinded(world, after, guest, lying, config),
+            (lying) => isMinded(world, after, guest, lying, config),
           ) ||
             puddles.some((puddle) => isByPuddle(world, guest, puddle, config))))
       if (!isSeen && !guest.seesLitter) return guest

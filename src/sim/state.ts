@@ -742,33 +742,6 @@ export type Troubles = Readonly<{
   clogged?: Readonly<Record<string, number>>
 }>
 
-/** The valuer whom the bank sends, on the day on which he comes: see valuer.ts. */
-export type Valuer = Readonly<{
-  day: number
-  /** He has been, and is gone for good. It is missing until then. */
-  left?: true
-  /** Where he is, and what he does. It is missing while he isn't there. */
-  here?: Readonly<{
-    place: Place
-    /** The door he is going through, as for a guest. */
-    through?: Guest["through"]
-    /** The next of the good things' places that he goes to, counted from 0. */
-    stop: number
-    /** The step in which he has said what he is there for. It is missing until then. */
-    began?: number
-    /** For how many steps he has looked at the place he is at. */
-    looks?: number
-    /** Who shows him round, and for how many steps they still do. */
-    shown?: Readonly<{ by: string; left: number }>
-    /** He has been, and looks at the next place by himself first. */
-    toured?: true
-    /** He is on his way out. */
-    leaves?: true
-    /** What he last said, since the step it begins. */
-    says?: Guest["says"]
-  }>
-}>
-
 /** What the health inspector writes down: something of these. */
 export type Finding = keyof Config["inspector"]["fines"]
 
@@ -1093,8 +1066,7 @@ export type GameState = Readonly<{
   dumpsters: Readonly<Record<string, number>>
   /**
    * Every bag taken out of a bin, and every big one out of a can, by its id: see
-   * `bagIdOf` and `bigBagIdOf` in litter.ts. There are none at first. The good things of
-   * the inn are among them, on the day on which they are set out: see goods.ts.
+   * `bagIdOf` and `bigBagIdOf` in litter.ts. There are none at first.
    */
   bags: Readonly<Record<string, Bag>>
   /**
@@ -1166,13 +1138,6 @@ export type GameState = Readonly<{
   inspections: readonly Inspection[]
   arrivals: Arrivals
   troubles: Troubles
-  /** It is missing on all days but his. */
-  valuer?: Valuer
-  /**
-   * The ids of the good things on his list, by the day he came, counted as `dayOf` does.
-   * It stays, as the mortgage goes by it, and is missing until there is any.
-   */
-  valued?: Readonly<Record<string, readonly string[]>>
   /**
    * Until when a bat may still come, in minutes since the game's first midnight, as soon as
    * somebody is in their room. It is missing but for a while on some evenings: see bat.ts.

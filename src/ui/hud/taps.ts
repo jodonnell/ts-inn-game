@@ -34,7 +34,6 @@ import {
   INSPECTOR_THERE,
   SALLY_THERE,
   talkerOf,
-  VALUER_THERE,
   VISITOR_THERE,
   areaOf,
 } from "./places"
@@ -43,7 +42,7 @@ import { keptRoomsOf } from "@/src/sim/freeRooms"
 /** Something that E would act on, which is marked where it is. */
 export type Mark =
   | Readonly<{
-      kind: "guest" | "maid" | "handyman" | "valuer" | "inspector"
+      kind: "guest" | "maid" | "handyman" | "inspector"
       id: string
     }>
   /** Who has reserved a room, and where they stand. */
@@ -169,8 +168,6 @@ export const tapMarkOf = (
     // The light would shine through what is said.
     case "chat":
       return canChat(state, player, config) ? SALLY_THERE : null
-    case "showRound":
-      return VALUER_THERE
     case "stall":
       return INSPECTOR_THERE
     case "talk": {

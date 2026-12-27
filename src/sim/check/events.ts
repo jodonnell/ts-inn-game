@@ -4,7 +4,6 @@ import { dayOf, MINUTES_PER_DAY } from "../clock"
 import type { Config } from "../config"
 import type { TellId } from "../hiring"
 import { LATER_EVENTS } from "../laterEvents"
-import { GOODS } from "../goods"
 import type {
   Bookings,
   Bees,
@@ -31,7 +30,6 @@ import type {
   Fumes,
   Skunk,
   Troubles,
-  Valuer,
   Finding,
   Inspection,
   Inspector,
@@ -97,7 +95,6 @@ export const eventsIn = (
       | "cleaners"
       | "chef"
       | ("troubles" | "bookings")
-      | ("valuer" | "valued")
       | "inspector"
       | "inspections"
       | ("batComesBy" | "dogComesOn")
@@ -502,40 +499,6 @@ export const eventsIn = (
     ),
   })
 
-  const isValuer = recordOf<Valuer>({
-    day: whole(0, MOST_DAYS),
-    left: maybe(isTrue),
-    here: maybe(
-      recordOf<NonNullable<Valuer["here"]>>({
-        place: isPlace,
-        through: maybe(isThrough),
-        stop: whole(0, GOODS.length),
-        began: maybe(isStep),
-        looks: maybe(whole(1, config.valuer.stopSteps)),
-        shown: maybe(
-          recordOf({
-            by: isId,
-            left: whole(0, config.valuer.shownSteps),
-          }),
-        ),
-        toured: maybe(isTrue),
-        leaves: maybe(isTrue),
-        says: maybe(isSaid),
-      }),
-    ),
-  })
-  /** By the day, each once. */
-  const isValued: Is<NonNullable<GameState["valued"]>> = (
-    data,
-  ): data is NonNullable<GameState["valued"]> =>
-    typeof data === "object" &&
-    data !== null &&
-    Object.entries(data).every(
-      ([day, ids]) =>
-        /^(0|[1-9]\d{0,8})$/.test(day) &&
-        setOf(keyOf(Object.fromEntries(GOODS.map(({ id }) => [id, 0]))))(ids),
-    )
-
   return {
     mice: where(
       areOf(new Set(Object.keys(world.guestRooms)), isMouseState),
@@ -571,8 +534,6 @@ export const eventsIn = (
       isArrivals,
     ),
     troubles: isTroubles,
-    valuer: maybe(isValuer),
-    valued: maybe(isValued),
     batComesBy: maybe(isMinute),
     dogComesOn: maybe(whole(0, MOST_DAYS)),
     dog: maybe(isDog),

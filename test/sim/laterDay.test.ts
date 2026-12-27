@@ -28,7 +28,6 @@ const ABOUT: Readonly<Record<string, (state: GameState) => boolean>> = {
     guests.some(({ says }) => says?.line === "binRustles"),
   "fake-plumber": ({ guests }) =>
     guests.some(({ plan, plumber }) => plumber && plan === "wait"),
-  valuer: ({ valuer }) => valuer?.here?.began !== undefined,
   inspector: ({ inspector }) => (inspector?.seen.length ?? 0) > 0,
   cold: (state) => chillyFor(state, CONFIG) !== undefined,
   bat: ({ bat }) => bat !== null,

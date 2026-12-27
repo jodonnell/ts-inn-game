@@ -265,7 +265,6 @@ export const createInnScene = (
       ...state.players,
       ...state.guests,
       ...staffIn(state),
-      ...(state.valuer?.here ? [state.valuer.here] : []),
       ...(state.inspector ? [state.inspector] : []),
       ...(state.dog ? [state.dog] : []),
     ].map(({ place }) => ({

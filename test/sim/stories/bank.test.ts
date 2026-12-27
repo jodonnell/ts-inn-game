@@ -179,7 +179,7 @@ describe("the day of the director", () => {
     expect(pick?.id).toBe("bank-3")
   })
 
-  it("never brings the inspector or the valuer too", () => {
+  it("never brings the inspector too", () => {
     const beats = [{ beat: "bank-2", day: TODAY, did: [], over: true }] as const
     const day = TODAY + comesIn
     const start = innAt(12 * HOUR, { day: TODAY })
@@ -192,7 +192,6 @@ describe("the day of the director", () => {
       const ids = due.map(({ id }) => id)
       expect(ids).toContain("bank-3")
       expect(ids).not.toContain("inspector")
-      expect(ids).not.toContain("valuer")
     }
   })
 

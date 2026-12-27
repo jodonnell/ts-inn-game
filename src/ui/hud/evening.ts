@@ -42,7 +42,6 @@ import { isAnyLeft, stockOf, type Stock } from "@/src/sim/junk"
 import type { Config } from "@/src/sim/config"
 import type { GameState, Player } from "@/src/sim/state"
 import { forecastFor, type Forecast } from "@/src/sim/weather"
-import { valuedOn } from "@/src/sim/valued"
 import type { World } from "@/src/sim/world"
 import type { CheckedOut, Leaving, RoomName, Undone } from "../words"
 import { nameOf, numberOf } from "./places"
@@ -116,8 +115,6 @@ export const reportFor = (
 export type MortgageHud = Readonly<{
   /** For that day, for the inn and for Sally, and what is left from those before it. */
   mortgage: number
-  /** What the bank's valuer has added to that. */
-  valued: number
   wages: number
   /** And for the handyman, if he was hired for it. */
   lyle: number
@@ -161,9 +158,8 @@ export const mortgageFor = (
   ].filter(({ pay }) => pay > 0)
   const theirs = hands.reduce((sum, { pay }) => sum + pay, 0)
   const { today } = mortgageOf(state, day, config)
-  const valued = Math.min(valuedOn(state, day, config), today)
   return {
-    ...{ mortgage: today - valued, valued },
+    mortgage: today,
     ...{ wages: Math.max(0, staff - lyle - theirs), lyle, hands },
     fine: fineOf(state, day, config).today,
     ...{ before, due, pays, left },

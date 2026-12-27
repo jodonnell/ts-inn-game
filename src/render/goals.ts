@@ -1,4 +1,3 @@
-import { goodShape } from "./goods"
 import {
   Color,
   DataTexture,
@@ -13,7 +12,6 @@ import {
   type Vector3Like,
 } from "three"
 import type { Config } from "@/src/sim/config"
-import { GOODS, type GoodKind } from "@/src/sim/goods"
 import { STORY_THINGS, type StoryThing } from "@/src/sim/keepsakes"
 import { carriedBy, type Carried, type Lying } from "@/src/sim/litter"
 import type { LuggageKind } from "@/src/sim/luggage"
@@ -249,14 +247,11 @@ const lyingShapes = (
   const ofGuests = Object.fromEntries(
     LITTER_KINDS.map((kind) => [kind, () => litterShape(kind, spot)]),
   ) as Record<Litter["kind"], () => BufferGeometry>
-  const ofInn = Object.fromEntries(
-    GOODS.map(({ kind }) => [kind, () => goodShape(kind)]),
-  ) as Record<GoodKind, () => BufferGeometry>
   const ofStories = Object.fromEntries(
     STORY_THINGS.map((kind) => [kind, () => keepsakeShape(kind)]),
   ) as Record<StoryThing, () => BufferGeometry>
   return {
-    ...{ ...ofGuests, ...ofInn },
+    ...ofGuests,
     bag: () => bagShape(areaRound(config.bagSize, config)),
     bigBag: () => bigBagShape(areaRound(config.bigBagSize, config)),
     cup: () => cupInHand(),

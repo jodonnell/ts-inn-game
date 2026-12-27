@@ -107,8 +107,6 @@ it("says which version of saves it is, and where everybody is by their room", ()
     "goose",
     "pileUp",
     "rewards",
-    "valuer",
-    "valued",
     "inspector",
     "inspections",
     "closedRooms",

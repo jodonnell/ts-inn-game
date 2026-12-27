@@ -1,4 +1,3 @@
-import type { ShowRoundTap } from "./valuer"
 import type { LampTap } from "./bats"
 import type { FlipSignTap } from "./vacancy"
 import { comeBack, goAway } from "./away"
@@ -112,7 +111,6 @@ export type Did =
   | ChatTap
   | CartTap
   | ShooTap
-  | ShowRoundTap
   | StallTap
   | LampTap
   | FlipSignTap

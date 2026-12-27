@@ -22,7 +22,6 @@ import { stepWebs } from "./cobwebs"
 import { stepDays } from "./days"
 import { stepDoorClosers, withoutShut } from "./doorClosers"
 import { stepFeud } from "./feud"
-import { stepGoods, withGoodsPutAway } from "./goods"
 import { stepDog } from "./dog"
 import { stepTruck } from "./garbage"
 import { stepGoose } from "./goose"
@@ -86,7 +85,6 @@ import { stepTown } from "./townspeople"
 import { stepToilets } from "./toilets"
 import { stepStories } from "./stories/step"
 import { stepTrouble, stepTroubles } from "./troubles"
-import { stepValuer } from "./valuer"
 import { stepWishes } from "./wishes"
 import { stepSnacks } from "./snacks"
 import { stepStormIn } from "./stormIn"
@@ -195,7 +193,6 @@ const BEFORE_WALKING: readonly Rule<Pick<Moment, "before" | "worked">>[] = [
   (_, state, config) => stepOutings(state, config),
   stepBeeScare,
   stepTroubles,
-  stepGoods,
   // As the day begins, for those who come to be drawn for its rooms too
   stepReopening,
   noteLast,
@@ -295,7 +292,6 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
   stepTruck,
   stepTrouble,
   stepGooseReturns,
-  stepValuer,
   stepLeaks,
   (world, state, config, { before }) => ({
     guests: stepOnTheFloor(world, before, state, config),
@@ -374,8 +370,7 @@ const stepPlay = (
     withBedsMade(world, called, called.fixtures, jobs.fixtures, worked),
     { ...jobs, fire: stepFire(state, worked, minutes, config) },
   )
-  const tidied = withGoodsPutAway(acted, config)
-  const about = follow(BEFORE_WALKING, world, tidied, config, {
+  const about = follow(BEFORE_WALKING, world, acted, config, {
     ...{ before: state, worked },
   })
   const walked = withChanges<GameState>(about, {

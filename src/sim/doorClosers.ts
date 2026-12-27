@@ -22,7 +22,6 @@ type Around = Pick<
   | "handyman"
   | "cleaners"
   | "chef"
-  | "valuer"
   | "inspector"
 >
 
@@ -46,13 +45,10 @@ const isSomebodyBy = (
   door: string,
   config: Config,
 ): boolean => {
-  const { players, guests, valuer, inspector } = around
+  const { players, guests, inspector } = around
   const both = sidesIn(world, door)
   const rooms = both.map(({ to }) => to.room)
-  const walkers = [
-    ...[...guests, ...staffIn(around)],
-    ...[valuer?.here, inspector],
-  ]
+  const walkers = [...[...guests, ...staffIn(around)], inspector]
   return (
     walkers.some(
       (each) =>

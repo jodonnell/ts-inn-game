@@ -51,7 +51,6 @@ import { CHEF, LYLE } from "@/src/sim/hiring"
 import { SALLY } from "@/src/sim/housework"
 import { timeOf } from "@/src/sim/clock"
 import { isPerkedUp } from "@/src/sim/pickMeUp"
-import { VALUER } from "@/src/sim/valuer"
 import { visitorAt } from "@/src/sim/visitor"
 import { VISITOR } from "@/src/sim/ending"
 import { INSPECTOR } from "@/src/sim/inspector"
@@ -485,7 +484,7 @@ export const createCrowd = (
 
   /** All but guests who are out, of whom nothing is to be seen. */
   const everyoneIn = (state: GameState) => {
-    const { players, guests, maid, handyman, valuer, inspector } = state
+    const { players, guests, maid, handyman, inspector } = state
     const { cleaners = {}, chef } = state
     const visitor = visitorAt(here.world, state, config)
     return [
@@ -516,14 +515,6 @@ export const createCrowd = (
             {
               kind: "chef" as const,
               person: { id: CHEF, place: chef.here.place },
-            },
-          ]
-        : []),
-      ...(valuer?.here
-        ? [
-            {
-              kind: "valuer" as const,
-              person: { id: VALUER, place: valuer.here.place },
             },
           ]
         : []),

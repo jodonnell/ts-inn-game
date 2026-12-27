@@ -60,10 +60,8 @@ export const createFigurePool = (make: MakeProps) => {
   const handymanLook = visitorLook + 1
   /** And that of a plumber: see plumber.ts in src/sim. */
   const plumberLook = handymanLook + 1
-  /** And that of the bank's valuer. */
-  const valuerLook = plumberLook + 1
   /** And that of the health inspector. */
-  const inspectorLook = valuerLook + 1
+  const inspectorLook = plumberLook + 1
   /** And those of who cleans a wing each. */
   const cleanerIds = cleanersIn(CONFIG)
   const firstCleaner = inspectorLook + 1
@@ -128,7 +126,6 @@ export const createFigurePool = (make: MakeProps) => {
   const makeFor = (look: number) => {
     if (look === guestLook) return makeGuest(shapes.guest.wet)
     if (look === visitorLook) return makeFigure(shapes.visitor)
-    if (look === valuerLook) return makeFigure(shapes.valuer)
     if (look === inspectorLook) return makeInspector()
     if (look === maidLook) return makeMaid()
     if (look === handymanLook) return withTools(makeFigure(shapes.handyman))
@@ -143,7 +140,6 @@ export const createFigurePool = (make: MakeProps) => {
   putAway(visitorLook, makeFor(visitorLook))
   putAway(handymanLook, makeFor(handymanLook))
   putAway(plumberLook, makeFor(plumberLook))
-  putAway(valuerLook, makeFor(valuerLook))
   putAway(inspectorLook, makeFor(inspectorLook))
   putAway(chefLook, makeFor(chefLook))
   for (const [i] of cleanerIds.entries())
@@ -174,7 +170,6 @@ export const createFigurePool = (make: MakeProps) => {
       if (kind === "chef") return chefLook
       if (kind === "cleaner")
         return firstCleaner + cleanerIds.indexOf(id as CleanerId)
-      if (kind === "valuer") return valuerLook
       if (kind === "inspector") return inspectorLook
       const wearers = (look: number) =>
         taken.filter((each) => each === look).length
@@ -218,7 +213,6 @@ export const createFigurePool = (make: MakeProps) => {
         shapes.visitor,
         shapes.handyman,
         shapes.plumber,
-        shapes.valuer,
         shapes.chef,
         shapes.inspector,
         ...Object.values(shapes.cleaners),

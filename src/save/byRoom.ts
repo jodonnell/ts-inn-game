@@ -893,15 +893,6 @@ export const placedByRoom = (world: World, state: GameState) => ({
       },
     },
   }),
-  ...(state.valuer?.here && {
-    valuer: {
-      ...state.valuer,
-      here: {
-        ...state.valuer.here,
-        place: byRoom(world, state.valuer.here.place),
-      },
-    },
-  }),
   // Mostly there is none, nor has there been one.
   inspector: state.inspector
     ? {
@@ -1284,10 +1275,6 @@ export const placedInInn =
     const { here, ...maid } = asRecord(state.maid)
     const him = asRecord(state.handyman ?? {})
     const mud = mudOfRows(world, state.mud)
-    const valuerInInn = (valuer: Readonly<Record<string, unknown>>) =>
-      valuer.here === undefined
-        ? valuer
-        : { ...valuer, here: withPlace(valuer.here as Placed) }
     const chefInInn = (chef: Readonly<Record<string, unknown>>) => {
       if (chef.here === undefined) return chef
       const here = chef.here as Placed & Readonly<{ sits?: true }>
@@ -1322,9 +1309,6 @@ export const placedInInn =
       }),
       ...(state.chef !== undefined && {
         chef: chefInInn(asRecord(state.chef)),
-      }),
-      ...(state.valuer !== undefined && {
-        valuer: valuerInInn(asRecord(state.valuer)),
       }),
       inspector: state.inspector
         ? {

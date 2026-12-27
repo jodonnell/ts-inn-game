@@ -8,7 +8,6 @@ import type { Config } from "../config"
 import { areHandsFull, hasKey, trayIdsOf, traysLeft, VESSELS } from "../cooking"
 import { hasOnMenu, MENU } from "../menu"
 import { COURSES } from "../recipes"
-import { isGood } from "../goods"
 import { bucketIdsOf } from "../buckets"
 import { cupIdsOf, usedCupIdOf } from "../cups"
 import { DIALOGUE, MASTER_BEDROOM } from "../dialogue"
@@ -414,10 +413,7 @@ const areThingsOfInn: Rule = (world, state, config) => {
   const bucketIds = bucketIdsOf(config)
   return (
     Object.keys(buckets).every((id) => bucketIds.includes(id)) &&
-    Object.keys(bags).every(
-      (id) =>
-        isIdOf(id, bagIds, step) || (isGood(id) && state.valuer !== undefined),
-    ) &&
+    Object.keys(bags).every((id) => isIdOf(id, bagIds, step)) &&
     Object.keys(linen).every((id) => linenIds.includes(id)) &&
     laundry.sheets <= linenIds.length &&
     Object.keys(towels).every((id) => towelIds.includes(id)) &&
@@ -624,7 +620,6 @@ const areClosedRoomsRight: Rule = (world, state, config) => {
     ...[...players, ...guests],
     ...staffIn(state),
     ...(inspector ? [inspector] : []),
-    ...(state.valuer?.here ? [state.valuer.here] : []),
   ]
   const cart = cartOnFloor(state, config)
   return state.closedRooms.every(
@@ -707,11 +702,8 @@ const isMenuRight = (
  */
 const isKitchenRight: Rule = (world, state, config) => {
   const { step, players, guests, kitchen, doors } = state
-  const { valuer, inspector } = state
-  const everybody = [
-    ...[...players, ...guests, ...staffIn(state)],
-    ...[valuer?.here, inspector],
-  ]
+  const { inspector } = state
+  const everybody = [...[...players, ...guests, ...staffIn(state)], inspector]
   const today = dayOf(timeOf(state, config), config)
   return (
     state.innOwns.includes("kitchen") === (kitchen !== null) &&
@@ -737,15 +729,12 @@ const isKitchenRight: Rule = (world, state, config) => {
 
 /** The same for the bar. */
 const isBarRight: Rule = (world, state, config) => {
-  const { players, guests, bar, doors, valuer, inspector } = state
+  const { players, guests, bar, doors, inspector } = state
   const today = dayOf(timeOf(state, config), config)
   if (state.innOwns.includes("bar") !== (bar !== undefined)) return false
   if (bar && (world.bar === undefined || bar.opensOn > today + 1)) return false
   if (world.bar === undefined || isBarOpen(state, config)) return true
-  const everybody = [
-    ...[...players, ...guests, ...staffIn(state)],
-    ...[valuer?.here, inspector],
-  ]
+  const everybody = [...[...players, ...guests, ...staffIn(state)], inspector]
   return (
     !everybody.some(
       (each) => each && roomAt(world, each.place) === world.bar,
@@ -756,11 +745,8 @@ const isBarRight: Rule = (world, state, config) => {
 /** Nobody is in the passage while that is shut, nor is its door open. */
 const isPassageRight: Rule = (world, state, config) => {
   if (world.passage === undefined || isPassageOpen(state, config)) return true
-  const { players, guests, valuer, inspector } = state
-  const everybody = [
-    ...[...players, ...guests, ...staffIn(state)],
-    ...[valuer?.here, inspector],
-  ]
+  const { players, guests, inspector } = state
+  const everybody = [...[...players, ...guests, ...staffIn(state)], inspector]
   return (
     !everybody.some(
       (each) => each && roomAt(world, each.place) === world.passage,
@@ -777,8 +763,8 @@ const isCellarRight: Rule = (world, state, config) => {
   const { wood, metal } = stockOf(world, state, config)
   if (wood < 0 || metal < 0) return false
   if (cellar === undefined) return true
-  const { players, guests, doors, valuer, inspector } = state
-  const others = [...guests, ...staffIn(state), valuer?.here, inspector]
+  const { players, guests, doors, inspector } = state
+  const others = [...guests, ...staffIn(state), inspector]
   const isDown = (each: (typeof others)[number]) =>
     each && roomAt(world, each.place) === cellar
   return (
@@ -856,21 +842,6 @@ const isCoffeeRight: Rule = ({ coffee }, state, config) =>
   coffee === undefined ||
   (state.fixtures[coffee.machine].cups ?? 0) <= cupsHeld(state, config)
 
-/** The valuer is there on his day, shown round by somebody, and has listed nothing on a later one. */
-const isValuerRight: Rule = (_, state, config) => {
-  const { valuer, valued = {}, players, troubles, step } = state
-  const today = dayOf(timeOf(state, config), config)
-  const { began = 0, says, shown } = valuer?.here ?? {}
-  return (
-    Object.keys(valued).every((day) => Number(day) <= today) &&
-    (valuer === undefined ||
-      (valuer.day === troubles.day &&
-        troubles.due.some(({ id }) => id === "valuer"))) &&
-    (shown === undefined || idsOf(players).has(shown.by)) &&
-    Math.max(began, says?.since ?? 0) <= step
-  )
-}
-
 /** The roof leaks, and there are buckets, only on a day on which it does. */
 const areLeaksRight: Rule = (_, { troubles, leaks, buckets }) =>
   troubles.due.some(({ id }) => id === "roof-leaks") ||
@@ -915,7 +886,7 @@ const RULES: readonly Rule[] = [
     areOrdersRight,
     areTraysRight,
   ],
-  ...[isValuerRight, isDogRight],
+  ...[isDogRight],
   ...[areLeaksRight, areStoriesRight],
 ]
 
