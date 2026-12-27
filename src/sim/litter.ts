@@ -15,7 +15,6 @@ import {
   type Carrier,
   type Size,
 } from "./loose"
-import { storyThingOf, type StoryThing } from "./keepsakes"
 import { luggageKindOf, luggageSizeOf, type LuggageKind } from "./luggage"
 import { isInReach, isWithin } from "./reach"
 import type { Bag, GameState, Linen, Loose, Player, Whereabouts } from "./state"
@@ -67,7 +66,6 @@ export type Carried =
   | "usedLinen"
   | "wetLinen"
   | "cleanLinen"
-  | StoryThing
   | LuggageKind
   | "bucket"
 
@@ -218,11 +216,6 @@ const LOOSE = {
     },
     sizeOf: (_, { breakfast }) => breakfast.traySize,
   },
-  keepsakes: {
-    // Only what is one gets there.
-    kindOf: (_, id) => storyThingOf(id)!,
-    sizeOf: (_, { keepsakes }) => keepsakes.size,
-  },
   linen: {
     kindOf: ({ linen }, id) => LINEN_KINDS[linen[id].is],
     sizeOf: (_, { linen }) => linen.size,
@@ -242,7 +235,7 @@ const LOOSE = {
 type LooseKind = keyof typeof LOOSE
 type Come = Pick<
   GameState,
-  "bags" | "towels" | "cups" | "trays" | "keepsakes" | "linen" | "luggage"
+  "bags" | "towels" | "cups" | "trays" | "linen" | "luggage"
 >
 type Loosely = Come & Pick<GameState, "buckets">
 const LOOSE_KINDS = Object.keys(LOOSE) as readonly LooseKind[]
@@ -388,7 +381,7 @@ export const litterIn = (
 }
 
 const NONE: Loosely = {
-  ...{ bags: {}, towels: {}, cups: {}, trays: {}, keepsakes: {}, linen: {} },
+  ...{ bags: {}, towels: {}, cups: {}, trays: {}, linen: {} },
   ...{ luggage: {}, buckets: {} },
 }
 
@@ -433,12 +426,7 @@ const whereIs = (things: Carriables, id: string): Whereabouts =>
 export const allCarriedBy = (things: Carriables, playerId: string): string[] =>
   [
     ...[things.litter, things.bags, things.linen, things.towels],
-    ...[
-      things.cups,
-      things.trays,
-      ...[things.keepsakes, things.luggage],
-      things.buckets,
-    ],
+    ...[things.cups, things.trays, things.luggage, things.buckets],
   ]
     .flatMap((all) => allHeldOf<Whereabouts>(all, playerId))
     .map(([id]) => id)
@@ -773,10 +761,10 @@ const withWhereabouts = (
   id: string,
   at: Loose,
 ): Carriables => {
-  const { litter, bags, towels, cups, trays, keepsakes, linen } = things
+  const { litter, bags, towels, cups, trays, linen } = things
   const { luggage, buckets } = things
   const all = {
-    ...{ litter, bags, towels, cups, trays, keepsakes, linen },
+    ...{ litter, bags, towels, cups, trays, linen },
     ...{ luggage, buckets },
   }
   const kind = looseKindOf(things, id)
@@ -796,24 +784,14 @@ const withWhereabouts = (
  */
 export const tapLitter = (
   world: World,
-  {
-    litter,
-    bags,
-    towels,
-    cups,
-    trays,
-    keepsakes,
-    linen,
-    luggage,
-    buckets,
-  }: Carriables,
+  { litter, bags, towels, cups, trays, linen, luggage, buckets }: Carriables,
   tap: PickUpTap | PutDownTap | PutBackTap | HangBackTap | TidyAwayTap,
   by: Carrier & Pick<Player, "place">,
   config: Config,
 ): Carriables => {
   const { id: playerId, place } = by
   const things = {
-    ...{ litter, bags, towels, cups, trays, keepsakes, linen },
+    ...{ litter, bags, towels, cups, trays, linen },
     ...{ luggage, buckets },
   }
   const at = whereIs(things, tap.id)
@@ -873,22 +851,12 @@ export const leftAt = ({ counter, desk }: World, place: Place): Place =>
  */
 export const withoutLitterOf = (
   world: World,
-  {
-    litter,
-    bags,
-    towels,
-    cups,
-    trays,
-    keepsakes,
-    linen,
-    luggage,
-    buckets,
-  }: Carriables,
+  { litter, bags, towels, cups, trays, linen, luggage, buckets }: Carriables,
   player: Player,
   config: Config,
 ): Carriables => {
   const things = {
-    ...{ litter, bags, towels, cups, trays, keepsakes, linen },
+    ...{ litter, bags, towels, cups, trays, linen },
     ...{ luggage, buckets },
   }
   const place = leftAt(world, player.place)

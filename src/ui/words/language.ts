@@ -1,4 +1,4 @@
-import type { LetterId } from "@/src/sim/stories/letters"
+import type { LetterId } from "@/src/sim/letters"
 import type { DoorCards } from "@/src/render/innScene"
 import type { Season, Weekday } from "@/src/sim/clock"
 import type { ExtraId, InnItemId, ItemId } from "@/src/sim/config"
@@ -28,9 +28,6 @@ import type { LaundryTap } from "@/src/sim/laundry"
 import type { NeedsTap, StripTap, SwapSheetsTap } from "@/src/sim/linen"
 import type { NeedsTowelsTap, TowelTap } from "@/src/sim/towels"
 import type { SaveProblem } from "@/src/save/format"
-import type { BoardTap } from "@/src/sim/stories/board"
-import type { CardTap } from "@/src/sim/stories/card"
-import type { ThingTap } from "@/src/sim/stories/things"
 import type { BringInProblem } from "@/src/session/menu"
 import type { RoomProblem } from "@/src/shared/session/room"
 
@@ -72,9 +69,6 @@ export type TapHint =
         | "shoo"
         | "lightSign"
         | "putOutSign"
-        | ThingTap["kind"]
-        | BoardTap["kind"]
-        | CardTap["kind"]
         | TowelTap["kind"]
         | CupTap["kind"]
         | CartTap["kind"]
@@ -197,8 +191,6 @@ export type HandId = Exclude<Hand, typeof LYLE>
 export type LyleNews = Readonly<{
   turnsUp: "late" | "never"
   day: number
-  /** What he says of it is so: see src/sim/stories/card.ts. */
-  isTrue?: true
 }>
 
 /** What is said of the handyman where he is hired. */
@@ -365,7 +357,7 @@ type Said<Id extends string> = Readonly<Record<Id, Sentences>>
 export const LONGEST_LETTER = 150
 
 /** What the bank writes, above all to who can't pay all of the mortgage, and how it signs that. */
-export type Letter = Readonly<{ text: string; signed: string }>
+type Letter = Readonly<{ text: string; signed: string }>
 
 /** Every word in one language. Leaving any of it out is a type error. */
 export type Language = Readonly<{
@@ -414,9 +406,7 @@ export type Language = Readonly<{
   >
   untilLetGo: string
   /** What he lets everybody know in the morning if he is late, or doesn't come. */
-  lyleExcuses: Readonly<
-    Record<LyleNews["turnsUp"] | "isTrue", readonly string[]>
-  >
+  lyleExcuses: Readonly<Record<LyleNews["turnsUp"], readonly string[]>>
   /** A wing that the inn can be given, and how many rooms and days that is. */
   wing: string
   aboutWing: string

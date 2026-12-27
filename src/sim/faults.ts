@@ -1,4 +1,3 @@
-import { storyThingOf } from "./keepsakes"
 import { litterIn, outOfPlaceIn, type Lying } from "./litter"
 import type { GameState, Wrong } from "./state"
 import { isStayingOn } from "./stays"
@@ -6,21 +5,12 @@ import type { Rect, World } from "./world"
 
 type Around = Pick<
   GameState,
-  | "fixtures"
-  | "litter"
-  | "bags"
-  | "towels"
-  | "cups"
-  | "trays"
-  | "keepsakes"
-  | "linen"
+  "fixtures" | "litter" | "bags" | "towels" | "cups" | "trays" | "linen"
 >
 
-/** What lies in a room and shouldn't. What is left in a story is nobody's fault. */
+/** What lies in a room and shouldn't. */
 const strewnIn = (world: World, state: Around, room: string): Lying[] =>
-  litterIn(world, state, room).filter(
-    ({ id }) => storyThingOf(id) === undefined,
-  )
+  litterIn(world, state, room)
 
 /** Its beds that aren't made. */
 const undoneIn = ({ rooms }: World, { fixtures }: Around, room: string) =>

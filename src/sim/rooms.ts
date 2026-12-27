@@ -792,8 +792,7 @@ const roomToClean = (at: Point, size: RoomSize): RoomPlan => {
   return {
     ...roomBehind("room-5", at, BEHIND[size]),
     fixtures: [bedOf("bed-5", bed, false)],
-    // With room for two things, as many as are strewn. With 2, the story tests' times can't
-    // be met: docs/open-questions.md, "Trash plan"
+    // With room for two things, as many as are strewn
     bin: { ...bin!, startsWith: 1 },
     litter: thingsOf((kind) => `${kind}-1`, landings, LEFT_LYING[size]),
     strewn: 2,

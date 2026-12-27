@@ -4,7 +4,6 @@ import { createGame } from "./createGame"
 import { LATER_EVENTS } from "./laterEvents"
 import { firstDayOf } from "./pickEvents"
 import type { GameState, Guest } from "./state"
-import { beatCalled, firstDayOfBeat, storiesBefore } from "./stories/tryOut"
 import { tick } from "./tick"
 import { withAsked } from "./troubles"
 import type { World } from "./world"
@@ -21,10 +20,7 @@ const BEFORE = 30
 export type LaterDayOptions = Readonly<{
   seed: number
   players: readonly string[]
-  /**
-   * The id of the event: see laterEvents.ts. Or the beat of a story, or what was done before
-   * that: see stories/tryOut.ts.
-   */
+  /** The id of the event: see laterEvents.ts. */
   event: string
   /** The first one on which the event may come, unless it says. */
   day?: number
@@ -111,17 +107,10 @@ export const laterDay = (
   options: LaterDayOptions,
   config: Config = CONFIG,
 ): GameState => {
-  const { event: name, day } = options
-  const beat = beatCalled(name)
-  const asked = LATER_EVENTS.find(({ id }) => id === name)
-  const event = beat?.id ?? name
-  const from =
-    day ??
-    (beat
-      ? firstDayOfBeat(beat, name, config)
-      : firstDayOf(LATER_EVENTS, event, config))
-  const tryOut = beat?.tryOut ?? asked?.tryOut ?? {}
-  const { before = BEFORE, prepare } = tryOut
+  const { event, day } = options
+  const asked = LATER_EVENTS.find(({ id }) => id === event)
+  const from = day ?? firstDayOf(LATER_EVENTS, event, config)
+  const { before = BEFORE, prepare } = asked?.tryOut ?? {}
   // By the random numbers of the game, so it is known before the morning is.
   const drawn = withAsked(
     createGame(world, options),
@@ -133,10 +122,7 @@ export const laterDay = (
     // The event has to begin in it too.
     ...([world, options, Math.min(begins, at - 1)] as const),
     (morning) => {
-      const state = {
-        ...{ ...morning, troubles: drawn.troubles },
-        ...(beat && storiesBefore(beat, name, from, config)),
-      }
+      const state = { ...morning, troubles: drawn.troubles }
       return prepare?.(world, state, config) ?? state
     },
     config,

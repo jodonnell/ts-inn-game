@@ -1,10 +1,4 @@
-import type {
-  CallerId,
-  NamedId,
-  PersonalityId,
-  PurposeId,
-  TraitId,
-} from "./config"
+import type { CallerId, PersonalityId, PurposeId, TraitId } from "./config"
 import type { LineId } from "./dialogue"
 import type { Outburst } from "./intruding"
 import type { Craving, Meter } from "./meters"
@@ -29,12 +23,6 @@ import type {
 
 /** What somebody is like, which stays as it is. */
 export type Nature = Readonly<{
-  /** Who they are, if they have a name: see named.ts. It is missing for all others. */
-  named?: NamedId
-  /**
-   * Who they are, for the few whom players are to know by name: see named.ts. It is missing
-   * for all others.
-   */
   /**
    * What they look like, by the number of their look: see people.ts in src/render. 0 is
    * that of the walk-in of the opening.
@@ -357,11 +345,6 @@ export type Speech = Readonly<{
    */
   says?: Readonly<{ line: LineId; since: number }>
   /**
-   * What they say next to whoever talks to them, once they have a room: what a story of many
-   * days has them ask, see stories/. It is missing otherwise.
-   */
-  toTell?: LineId
-  /**
    * They have said something to a player whom they passed by on the walk they are
    * on: see passingBy.ts. It is missing until then, and again after that walk.
    */
@@ -455,8 +438,6 @@ export type Memories = Readonly<{
    * and stays, also once they have got it.
    */
   lateWish?: true
-  /** The taxi had broken down as they checked out: see stories/dot.ts. It is missing until then. */
-  noTaxi?: true
   /**
    * They have come back to their room once and found it made up. It is missing
    * until then, and stays.
@@ -497,8 +478,6 @@ export type Memories = Readonly<{
   heardWasher?: true
   /** And for the karaoke machine. */
   heardKaraoke?: true
-  /** A quarrel has woken them: see stories/affairEndings.ts. It is missing until then, and stays. */
-  heardQuarrel?: true
   /**
    * Somebody walked out of earshot while they were talking to them, with no
    * answer. It is missing until then, and stays.

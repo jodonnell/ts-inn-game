@@ -28,7 +28,6 @@ type Rooms = Pick<
   | "towels"
   | "cups"
   | "trays"
-  | "keepsakes"
   | "linen"
   | "mud"
 >

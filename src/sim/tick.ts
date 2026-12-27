@@ -70,7 +70,6 @@ import { buyAnew, stepThief, stepThiefWaits } from "./thief"
 import { stepUnpacking } from "./unpacking"
 import { stepTown } from "./townspeople"
 import { stepToilets } from "./toilets"
-import { stepStories } from "./stories/step"
 import { stepTrouble, stepTroubles } from "./troubles"
 import { stepWishes } from "./wishes"
 import { stepSnacks } from "./snacks"
@@ -358,8 +357,7 @@ const stepPlay = (
     ...{ worked, minutes },
   })
   // Not one of those, as it takes something out of the state once it is over
-  const waited = stepThiefWaits(after, config)
-  return stepStories(world, state, waited, config)
+  return stepThiefWaits(after, config)
 }
 
 /**

@@ -563,9 +563,9 @@ describe("somebody new, in a state from outside", () => {
     ["is one more than have come", waiting, { id: "guest-2" }],
     ["is called otherwise", waiting, { id: "gus" }],
     [
-      "looks like somebody with a name",
+      "looks like a regular of the bar",
       waiting,
-      { look: CONFIG.arrivals.looks },
+      { look: CONFIG.bar.town.looks.to },
     ],
   ])("is refused who %s", (_, state, change) => {
     const {

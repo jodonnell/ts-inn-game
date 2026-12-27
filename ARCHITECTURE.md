@@ -72,7 +72,7 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   What waits for somebody once it has begun is kept apart, until it has come or it is too late for that: `dogComesOn`.
   Each event has a file of its own.
 - **How a day picks** is in `pickEvents.ts`, which knows no event by name. Nothing comes again before all others that
-  could come were seen, and a day has two of them if two fit: how often is in `config/troubles.ts`.
+  could come were seen. A day has one of them at most, and some have none: how many do is in `config/troubles.ts`.
 - **To add an event** for later days, add one entry at the end of `LATER_EVENTS` in `laterEvents.ts`, as saves know each by its
   place in there:
 
@@ -82,7 +82,6 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
     fromDay: 3, // the first day on which it may come; Friday is 0
     comes: { from: 9 * 60, to: 18 * 60 }, // when it may begin, in minutes after midnight
     dry: true, // may be left out; it then comes on days with planned weather too
-    notWith: ["mouse"], // may be left out; either of two may say it
     start: awaitDog, // (world, state, config) => state
     // Only for games begun to try it out, and may be left out, as each of these may
     tryOut: {
@@ -111,37 +110,6 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   inn together as two decent players usually leave it on Friday evening, from the new game that `createGame` makes, and
   plays the ending of that day with nobody doing anything. So it begins with the report, the bank and the shop, and
   goes by the rules from there. A development build does so with `?day=1`, and `scripts/count` with `--from=1`.
-- **Stories that go on over many days** are in `stories/`, and are not drawn by chance. Each is a row of beats: a visit, a call,
-  or something among the staff. `beats.ts` picks the beat of a day from what was done in those before it, and knows no
-  story by name; `list.ts` has all there are. A beat takes the place of the second event of its day (`today.ts`), begins
-  as `troubles.due` says, and none comes twice. How many go on at a time, and how long a beat waits for what it needs, is in
-  `config/stories.ts`, as are the numbers of each story. A story that has begun goes on before another begins. A beat that is
-  `isBooked` comes on its very day, and keeps events away that don't go with it.
-  - `stories` in the state (`memory.ts`) has the beats that came, on which day, and what players did in each (`did`).
-    While a beat isn't `over` nothing follows it, so every story has to end each of its beats by itself, whatever players do.
-  - **Who comes** is either a guest with a name, let in by `guestCalled` or `comeIn` in `visits.ts`, with a nature from
-    `config/storyPeople.ts` and words of their own (`named.ts`), or somebody who takes no room: one of the `cast`
-    (`cast.ts`), who walks, waits, sits and leaves by rules of the story. `putOut.ts` makes the one out of the other. `cues` have what comes later that day.
-  - **What they say** is in `affairLines.ts` and the like, with the words in `src/ui/words/`. A guest or one of the cast with
-    `toTell` says that line as they are talked to. `answers.ts` tells the story what was answered, and that nobody did.
-    Calls on the phone are in `calls.ts`, and things that are left in a room in `things.ts`.
-  - **What stays** hangs on the board behind the desk (`board.ts`, drawn in `storyBoard.ts`).
-  - **What lies about for a story** (`things.ts`, `keepsakes.ts`) is a keepsake that players carry, keep behind the desk, give
-    back or throw away.
-  - **What Sally and Lyle tell** (`staff.ts`) is in `stories.tells` until somebody asks them. Their quarrels as they meet are in
-    `quarrels.ts`, his offer in `offer.ts`, and how it ends for them in `bothEnds.ts`.
-  - **Ida Thripp's room** (`panel.ts`) is one of those that are open, and what she remembers of it goes by how the inn is
-    built: near the phone or not, on the sunny side or not. A new room has clues by itself. Her case is in `suitcase.ts`.
-  - **The letters of the bank** (`letters.ts`) are worked out for each evening from the beats and from what is owed. What is
-    taken off the mortgage is in `relief.ts`. Its director is drawn and heard as one of the cast.
-  - **What Dot Marsh says** (`dot.ts`, `hints.ts`) has a line for each beat of all stories, or the type check fails.
-- **To add a story**, add its beats to `list.ts`, its names of beats, deeds and people to `memory.ts`, and one step to `step.ts`.
-  Then have the bot of `test/sim/stories/bot.ts` play it: each of its ways has to end, and leave a state that saves take.
-  **To try a beat**, ask for it as for an event: `?event=affair-3`. Its `tryOut` has what was done before it, by more names if
-  there are several ways to it, such as `?event=affair-3-lied`.
-- **Guests with a name** (`named` in the state) are like all others but for what `config/named.ts` has for them, a look of
-  their own, and a few lines in place of those of others (`named.ts`). One comes as the first new guest of the day on which
-  their event begins, or the next if two have theirs that day (`named` in `troubles`), and not if nobody comes in on it.
 - **On a freezing evening** (`cold.ts`) it snows, and the fire in the lobby burns down fast. While it is good guests come
   down to sit by it and nobody rings the desk, and while it is low they ring for one towel after another, and mind it in the
   end. All of that goes by when the event began (`coldOf`), so nothing else is kept of it.

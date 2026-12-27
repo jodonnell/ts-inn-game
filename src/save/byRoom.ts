@@ -27,7 +27,6 @@ import type {
   Payment,
   Whereabouts,
 } from "@/src/sim/state"
-import { BEAT_IDS, type Stories } from "@/src/sim/stories/memory"
 import { firstLaundry } from "@/src/sim/state"
 import { alikeIn } from "@/src/sim/stormIn"
 import { isStuckIn } from "@/src/sim/walking"
@@ -177,13 +176,11 @@ const NOT_BEGUN = { work: 0 }
 
 /**
  * What went wrong on later days, with each event as its number in their list, as a long game
- * has seen them all. A beat of a story isn't in that, and goes by its name.
+ * has seen them all.
  */
 const troublesByNumber = ({ due, seen, ...rest }: GameState["troubles"]) => {
-  const numberOf = (event: string) => {
-    const number = LATER_EVENTS.findIndex(({ id }) => id === event)
-    return number < 0 ? event : number
-  }
+  const numberOf = (event: string) =>
+    LATER_EVENTS.findIndex(({ id }) => id === event)
   return {
     ...rest,
     due: orNothing(due.map(({ id, at }) => [numberOf(id), at])),
@@ -194,7 +191,6 @@ const troublesByNumber = ({ due, seen, ...rest }: GameState["troubles"]) => {
 const troublesOfNumbers = (data: unknown) => {
   const { due = [], seen = [], ...rest } = asRecord(data)
   const idOf = (saved: unknown) => {
-    if (BEAT_IDS.some((id) => id === saved)) return String(saved)
     const event = LATER_EVENTS[Number(saved)]
     if (!event) throw new Error(`No event has the number ${String(saved)}`)
     return event.id
@@ -206,45 +202,6 @@ const troublesOfNumbers = (data: unknown) => {
       return { id: idOf(event), at }
     }),
     seen: asList(seen).map(idOf),
-  }
-}
-
-/** The stories, with each beat in a row, as they stay for good. */
-const storiesToRows = (world: World, { beats, cast, ...rest }: Stories) => ({
-  ...rest,
-  ...(cast && {
-    cast: cast.map((each) => withPlaces(each, (place) => byRoom(world, place))),
-  }),
-  beats: beats.map(({ beat, day, did, over }) => [
-    ...[beat, day, over ? 1 : 0],
-    ...did,
-  ]),
-})
-
-const storiesOfRows = (
-  world: World,
-  data: unknown,
-  withPlace: (each: Placed) => unknown,
-) => {
-  const { beats, cast, ...rest } = asRecord(data)
-  return {
-    ...rest,
-    ...(cast !== undefined && {
-      cast: asList(cast).map((each) => {
-        // Who sits is in their seat, where nobody stands.
-        const { seat } = asRecord(each)
-        return seat === undefined
-          ? withPlace(each as Placed)
-          : {
-              ...(each as Placed),
-              place: inSeat(world, seat, (each as Placed).place),
-            }
-      }),
-    }),
-    beats: asList(beats).map((row) => {
-      const [beat, day, over, ...did] = asList(row)
-      return { beat, day, did, ...(over === 1 && { over: true }) }
-    }),
   }
 }
 
@@ -383,9 +340,7 @@ const CAN_BE_SO = [
   ...(["disturbed", "wantedQuiet", "heardSinging", "heardWasher"] as const),
   ...(["heardKaraoke", "doorLeftOpen", "cookies", "bathrobes"] as const),
   ...(["leavesMess", "tellsOfDoor", "passed", "dogWalked"] as const),
-  "noTaxi",
   ...(["heardDog", "wasCold"] as const),
-  ...(["heardQuarrel"] as const),
   ...(["wetBed", "shelters", "coopedUp"] as const),
   ...(["accused"] as const),
   "desperate",
@@ -868,7 +823,6 @@ export const placedByRoom = (world: World, state: GameState) => ({
   ...(state.dog && {
     dog: withPlaces(state.dog, (place) => byRoom(world, place)),
   }),
-  ...(state.stories && { stories: storiesToRows(world, state.stories) }),
   // Mud is in the room its middle is in.
   mud: mudToRows(world, state.mud),
   payments: state.payments.map((paid) =>
@@ -941,9 +895,6 @@ export const placedByRoom = (world: World, state: GameState) => ({
         return [id, { ...at, ...on, since, used, warm, fillings, for: guest }]
       }),
     ),
-  ),
-  keepsakes: orNothing(
-    looseByRoom(world, state.keepsakes, () => CONFIG.keepsakes.size),
   ),
   linen: orNothing(
     Object.fromEntries(
@@ -1190,10 +1141,8 @@ export const placedInInn =
       // Nobody can stand there.
       if (isInSeat(each))
         return { ...each, place: inSeat(world, each.seat, each.place) }
-      // A long row at the desk goes on up to the wall, closer to it than one can walk.
-      const isInRow = each.plan === "comeIn" || each.plan === "wait"
       // Who panics runs where nobody could stand, and goes on from there.
-      return isOffFeet(each) || isInScene(each.doing) || isInRow
+      return isOffFeet(each) || isInScene(each.doing)
         ? { ...each, place: inInn(world, each.place) }
         : withPlace(each)
     })
@@ -1255,9 +1204,6 @@ export const placedInInn =
           inInn(world, at),
         ),
       }),
-      ...(state.stories !== undefined && {
-        stories: storiesOfRows(world, state.stories, withPlace),
-      }),
       mud: mud.flatMap((each) => {
         const placed = inInn(world, each)
         return isOnNothing(world, each.room, placed) ? [] : [placed]
@@ -1297,7 +1243,6 @@ export const placedInInn =
       towels: thingsInInn(state.towels, () => CONFIG.towel.size),
       cups: thingsInInn(state.cups, () => CONFIG.coffee.cupSize),
       trays: thingsInInn(state.trays, () => CONFIG.breakfast.traySize),
-      keepsakes: thingsInInn(state.keepsakes, () => CONFIG.keepsakes.size),
       linen: thingsInInn(state.linen, () => CONFIG.linen.size),
       luggage: thingsInInn(luggageOfSave(state.luggage), (id) =>
         luggageSizeOf(id, CONFIG),

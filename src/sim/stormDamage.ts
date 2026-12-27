@@ -165,7 +165,7 @@ const withThingsOut = (
   room: string,
   config: Config,
 ): GameState => {
-  const { bags, cups, keepsakes, trays, linen, towels, laundry } = state
+  const { bags, cups, trays, linen, towels, laundry } = state
   const { bathroom } = world.guestRooms[room]
   const suite = [room, ...(bathroom === undefined ? [] : [bathroom])]
   const inside = new Set(
@@ -186,7 +186,6 @@ const withThingsOut = (
     ...{ bags: except(bags, inside), cups: except(cups, inside) },
     trays: except(trays, inside),
     // She is told that it is safe, and has it back.
-    keepsakes: except(keepsakes, inside),
     ...{ linen: except(linen, inside), towels: except(towels, inside) },
     laundry: {
       ...laundry,

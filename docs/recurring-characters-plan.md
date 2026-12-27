@@ -3,7 +3,8 @@
 Guests who come back, and stories that go on over many days and turn out by what players did. There are six: an affair, the
 divorced Ostranders, Sally and Lyle, a lady who left something in 1987, somebody from the bank, and the taxi driver.
 
-**Status:** under way, see the items below. The affair comes first, as all others use what it needs.
+**Status:** all of it was built, and cut again on 2026-12-27 (`removal-plan.md`): git has it. This is kept for its ideas, as
+some of these people may come back as somebody one rescues in town. What it says of the code is no longer so.
 
 ## Why
 

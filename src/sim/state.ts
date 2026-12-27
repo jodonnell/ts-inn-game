@@ -20,12 +20,10 @@ import type {
   ExtraId,
   InnItemId,
   ItemId,
-  NamedId,
 } from "./config"
 import type { TellId } from "./hiring"
 import type { KindWordId, LineId, SaidId } from "./dialogue"
 import type { Reason } from "./stays"
-import type { Stories } from "./stories/memory"
 import type { Place, Rect } from "./world"
 
 export { firstLaundry, createGame } from "./createGame"
@@ -631,11 +629,6 @@ export type Troubles = Readonly<{
   due: readonly Readonly<{ id: string; at: number }>[]
   /** The ids of all that came since each could last come again, the last one last. */
   seen: readonly string[]
-  /**
-   * Guests with a story of their own who are the next to come in on that day, in this order.
-   * It is missing if there is none, and once they have.
-   */
-  named?: readonly NamedId[]
 }>
 
 /** Lyle, whom the inn can hire by the day for cobwebs and floorboards: see handyman.ts. */
@@ -646,10 +639,6 @@ export type Handyman = Readonly<{
   random: number
   /** The last day for which it was drawn when he comes: at first that on which he was hired. */
   day: number
-  /** The days for which he is hired and not paid: see stories/card.ts. It is missing if there are none. */
-  unpaid?: readonly number[]
-  /** The day as of which he gets more, if he does: see stories/offer.ts. */
-  raised?: number
   /** That he is late on that day, or doesn't come. It is missing if he is in time. */
   turnsUp?: "late" | "never"
   /** When he comes and goes on that day. It is missing if he doesn't, and once he has gone. */
@@ -661,8 +650,6 @@ export type Handyman = Readonly<{
     through?: Guest["through"]
     /** The cobweb or board he goes to or is at, and for how many steps he has been at it. */
     busy?: Readonly<{ id: string; steps: number }>
-    /** Until when he keeps Sally company, or last did, in minutes: see stories/bothEnds.ts. */
-    pause?: number
     /** What he last said to Sally, or is about to answer her: see feud.ts. */
     says?: Guest["says"]
   }>
@@ -851,8 +838,6 @@ export type Arrivals = Readonly<{
   came: number
   /** When each of the others does, in minutes since the game's first midnight, in order. */
   due: readonly number[]
-  /** Who has come that comes only once in a game: see named.ts. It is missing until somebody has. */
-  met?: readonly NamedId[]
 }>
 
 /**
@@ -916,11 +901,6 @@ export type GameState = Readonly<{
   cups: Readonly<Record<string, Loose>>
   /** Every tray that is off its shelf in the kitchen, by its id: see cooking.ts. */
   trays: Readonly<Record<string, Tray>>
-  /**
-   * What has been left in the inn in a story, by its id: see keepsakes.ts. Who is there
-   * for the story can have it in hand too, by their id. There are none on most days.
-   */
-  keepsakes: Readonly<Record<string, Loose>>
   /**
    * All linen in hand or on a floor, by its id: see `linenIdsOf` in linen.ts. There
    * is none at first.
@@ -1081,6 +1061,4 @@ export type GameState = Readonly<{
   }>
   /** The last day on whose evening the bank was paid all that it was owed, or -1. */
   paidUp: number
-  /** What has come of the stories of many days. It is missing until one begins. */
-  stories?: Stories
 }>

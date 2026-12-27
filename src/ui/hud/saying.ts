@@ -8,11 +8,6 @@ import { OFFERS, toldTo, type Told } from "@/src/sim/talking"
 import { endingAt, VISITOR } from "@/src/sim/ending"
 import { watchedAt } from "@/src/sim/lookingOut"
 import { sighOf } from "@/src/sim/morningAfter"
-import { isStoryCaller } from "@/src/sim/stories/callers"
-import { withStaff } from "@/src/sim/stories/staff"
-import { BOARD, boardAt } from "@/src/sim/stories/board"
-import { CASE } from "@/src/sim/stories/suitcase"
-import { CARD, cardAt } from "@/src/sim/stories/card"
 import { visitorAt } from "@/src/sim/visitor"
 import { saidByVisitor } from "@/src/sim/visit"
 import {
@@ -28,7 +23,6 @@ import {
   LYLE_THERE,
   PARROT_THERE,
   SALLY_THERE,
-  talkerOf,
   VISITOR_THERE,
   areaOf,
   numberOf,
@@ -80,22 +74,6 @@ const aboutCaller = (
     : undefined
 }
 
-/** What the words of a guest who talks to a player say of them, also on the phone. */
-const aboutTalker = (
-  world: World,
-  state: GameState,
-  guest: Guest,
-  config: Config,
-): AboutGuest => ({
-  ...aboutOf(world, guest, config),
-  ...(guest.toTell === "idaKnowsRoom" &&
-    state.stories?.ida && { room: numberOf(world, state.stories.ida.room) }),
-})
-
-/** Who a player talks to who is no guest. */
-const aboutOutsider = (id: string | undefined): AboutGuest | undefined =>
-  id !== undefined && isStoryCaller(id) ? ABOUT_NOBODY : undefined
-
 /** The phone at the front desk, if a line comes out of it. */
 const phoneOf = ({ phone }: World, line: LineId) =>
   phone && DIALOGUE[line].isByPhone ? { phone: areaOf(phone) } : {}
@@ -133,11 +111,8 @@ const placeOfWords = (
   state: GameState,
   id: string | undefined,
   config: Config,
-): Place | undefined => {
-  if (id === VISITOR) return visitorAt(world, state, config)?.place
-  if (id === BOARD) return boardAt(world)
-  return id === CARD || id === CASE ? cardAt(world) : undefined
-}
+): Place | undefined =>
+  id === VISITOR ? visitorAt(world, state, config)?.place : undefined
 
 export const toldFor = (
   world: World,
@@ -148,16 +123,11 @@ export const toldFor = (
   const told = toldTo(world, state, viewer.id, config)
   const at = placeOfWords(world, state, viewer.talk?.guest, config)
   if (told && at) return { ...told, about: ABOUT_NOBODY, other: null, at }
-  const owner = aboutOutsider(viewer.talk?.guest)
-  if (told && owner)
-    return { ...told, ...phoneOf(world, told.line), about: owner, other: null }
-  const guest = withStaff(state).guests.find(
-    ({ id }) => id === viewer.talk?.guest,
-  )
+  const guest = state.guests.find(({ id }) => id === viewer.talk?.guest)
   const about =
     viewer.talk?.guest === CALLER
       ? aboutCaller(world, state, config)
-      : guest && aboutTalker(world, state, guest, config)
+      : guest && aboutOf(world, guest, config)
   if (!told || !about) return null
   const rooms = told.choices.map((id) => OFFERS[id]?.(world, state))
   return {
@@ -187,22 +157,22 @@ export const saidBy = (
   config: Config,
 ): SaidHud[] => {
   const at = placeOfWords(world, state, talk?.guest, config)
-  const guest = withStaff(state).guests.find((each) => each.id === talk?.guest)
+  const guest = state.guests.find((each) => each.id === talk?.guest)
   const isCaller = talk?.guest === CALLER
   const about = at
     ? ABOUT_NOBODY
     : isCaller
       ? aboutCaller(world, state, config)
       : guest
-        ? aboutTalker(world, state, guest, config)
-        : aboutOutsider(talk?.guest)
+        ? aboutOf(world, guest, config)
+        : undefined
   const onPhone = talk && phoneOf(world, talk.line)
   const from = onPhone?.phone ? middleOf(onPhone.phone) : (at ?? guest?.place)
   const theirs: SaidHud[] =
     talk && talk.since <= state.step && about && from && isSeen(from)
       ? [
           {
-            by: at ? VISITOR_THERE : talkerOf(talk.guest),
+            by: at ? VISITOR_THERE : { kind: "guest", id: talk.guest },
             ...{ ...lineOf(talk), ...onPhone, ...(at && { at }), about },
           },
         ]
