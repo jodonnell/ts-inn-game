@@ -44,7 +44,7 @@ import type { Place, World } from "./world"
 
 /** Somebody who hopes for a room, before anything has come of it. */
 export const HOPEFUL = {
-  ...{ room: null, asked: false, moved: false, wrong: null, looked: 0 },
+  ...{ room: null, moved: false, wrong: null, looked: 0 },
   ...{ wet: false, sinceMud: 0, waited: null, unanswered: 0 },
 } satisfies Partial<Guest>
 

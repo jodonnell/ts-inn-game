@@ -29,8 +29,6 @@ export type LineId =
   /** Said on their way out, by one who has waited for an answer too long. */
   | "givesUp"
   | "willWait"
-  | "willWaitLonger"
-  | "choosesMaster"
   | "turnedAway"
   | "assigned"
   | "reassigned"
@@ -1195,8 +1193,6 @@ export type Line = Readonly<{
     | ("tookMessage" | "comesCloser" | "takesOffence" | "accuse")
     | ("mayShower" | "mustWait")
     | CheeseOutcome
-  /** The room they choose by saying it, by the name of its map. */
-  chooses?: string
   /**
    * It is heard from further away, an alarm from further yet, and one or two lines
    * all over the inn: see `heardAt` in talking.ts.
@@ -1340,11 +1336,6 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   callsOutAngry: plain(30),
   givesUp: plain(10, 25),
   willWait: plain(10, 27),
-  willWaitLonger: plain(25, 19, 23),
-  choosesMaster: {
-    ...plain(36, 22, 24, 23),
-    chooses: MASTER_BEDROOM,
-  },
   turnedAway: { ...plain(13, 17, 34), outcome: "turnAway" },
   assigned: plain(21, 27, 24),
   reassigned: plain(31, 28, 16, 24),

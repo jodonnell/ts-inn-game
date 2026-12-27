@@ -124,7 +124,7 @@ describe("createGame", () => {
           place: inRoom("lobby", { x: 16000, y: 27520 }),
           plan: "wait",
           room: null,
-          asked: false,
+
           moved: false,
           wrong: null,
           looked: 0,

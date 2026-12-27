@@ -24,7 +24,6 @@ export const HAPPINESS = {
   stars: {
     /** What they start from, and a room that was ready keeps. The rest is added. */
     ready: 4,
-    couldChoose: 1,
     /** Below zero, as are the next. It counts once, however often they did. */
     complained: -2,
     longWait: -1,

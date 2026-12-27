@@ -184,8 +184,6 @@ export type Booking = Readonly<{
    * missing for all others, and once they are back at the desk.
    */
   sentTo?: string
-  /** They could choose their room themselves, and have said which. */
-  asked: boolean
   /** They were given another room after their first. */
   moved: boolean
   /**
@@ -447,7 +445,7 @@ export type AtDesk = Readonly<{
   /**
    * The step in which a player promised them the key of a room: the first who was told gets one
    * first, see whoseKey.ts. It is missing before that, for who only waits for their own room to
-   * be seen to, once they set off for a room, and in saves from before it was kept.
+   * be seen to, and once they set off for a room.
    */
   promisedKey?: number
   /**

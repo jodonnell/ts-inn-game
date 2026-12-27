@@ -5,7 +5,6 @@ import { worldOf } from "@/src/sim/wings"
 import type { GameState } from "@/src/sim/state"
 import { isToken } from "@/src/shared/sim/token"
 import { placedByRoom, placedInInn } from "./byRoom"
-import { withNewAnswers } from "./oldAnswers"
 
 /**
  * Which version of saves this game writes. Raise it when a save of the one before
@@ -13,7 +12,7 @@ import { withNewAnswers } from "./oldAnswers"
  * saves needn't open yet. It is apart from VERSION in src/shared/net/hello.ts, which
  * rises with any change of the rules: saves go on through most of those.
  */
-export const SAVE_VERSION = 96
+export const SAVE_VERSION = 97
 
 /**
  * In characters. A game takes some 800 for each room of the inn when it is full, so one with
@@ -70,7 +69,7 @@ const parse = (text: unknown): unknown => {
 const placedIn = (world: World, state: unknown): unknown => {
   try {
     const saved = state as Readonly<Record<string, unknown>>
-    return placedInInn(worldOf(world, saved))(withNewAnswers(saved))
+    return placedInInn(worldOf(world, saved))(saved)
   } catch {
     return null
   }

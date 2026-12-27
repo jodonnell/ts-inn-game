@@ -299,16 +299,6 @@ it.each([
   ).toEqual(complaints)
 })
 
-it("has a guest who chose the master bedroom say what they wait for", () => {
-  const said = LOCALES.map((each) =>
-    createWords(each).line("choosesMaster", ABOUT),
-  )
-  expect(said).toEqual([
-    "How kind of you to ask! Then I'd love the master bedroom. I'll wait here for the key.",
-    "¡Qué amable de su parte preguntarme! Entonces me encantaría la habitación principal. Esperaré la llave aquí.",
-  ])
-})
-
 it("shows what is hummed as notes, for just as long as its tune", () => {
   const hummed = lineIds.filter((id) => DIALOGUE[id].isHummed)
   expect(hummed.length).toBeGreaterThan(1)

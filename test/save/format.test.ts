@@ -202,7 +202,7 @@ it("says which version of saves it is, and where everybody is by their room", ()
   const inRow = ["id", "look", "personality", "trait", "purpose"]
   inRow.push("cameOn", "checksOut", "plan", "room", "place")
   const usualGuest = {
-    ...{ asked: false, moved: false, wrong: null, looked: 0 },
+    ...{ moved: false, wrong: null, looked: 0 },
     ...{ wet: false, sinceMud: 0, waited: 0, unanswered: 0 },
   }
   expect(state).toStrictEqual({
@@ -318,7 +318,7 @@ it("keeps nothing of what is put away, which it is again", () => {
 })
 
 it("says in one number all that is so of a guest", () => {
-  const isSo = { asked: true, sawMouse: true, sawLitter: true } as const
+  const isSo = { sawMouse: true, sawLitter: true } as const
   const state: GameState = {
     ...game,
     guests: game.guests.map((guest) => ({ ...guest, ...isSo })),
@@ -395,7 +395,7 @@ it("leaves out what is as usual, and has it again", () => {
     ...{ ...game, doors: { ...game.doors, [door]: true } },
     mud: game.mud.map((patch) => ({ ...patch, work: 1 })),
     guests: game.guests.map((guest) => ({
-      ...{ ...guest, asked: true, moved: true, looked: 3 },
+      ...{ ...guest, moved: true, looked: 3 },
       ...{ sinceMud: 5, unanswered: 7, waited: 9 },
     })),
   }
@@ -1087,56 +1087,4 @@ it("says nothing of work that nobody has begun, and has none again", () => {
   expect(saved.state.fixtures[others[0]]).toEqual({ done: true })
   expect(saved.state.fire).toEqual({ fed: state.fire.fed })
   expect(readSave(writeSave(state))).toEqual({ ok: true, state })
-})
-
-describe("a save from before a guest was told yes or no", () => {
-  /** What players said then, which named a room, or none. */
-  const OLD = [
-    { choice: "offerRoom5" },
-    { choice: "offerRoom", room: "room-2" },
-    { choice: "offerMaster" },
-    { choice: "letThemChoose" },
-  ]
-  const { replySteps } = CONFIG
-  const [ann, bob] = game.players
-  const [guest] = game.guests
-
-  it.each(OLD)("has the player say yes in place of %o", (old) => {
-    const since = game.step
-    const talk = { guest: guest.id, since: since + replySteps }
-    const saying = (said: object, line: string) => ({
-      ...game,
-      players: [{ ...ann, talk: { ...talk, line }, said }, bob],
-    })
-    // Lines that nobody says any more are there to be heard out.
-    for (const line of ["willWait", "willWaitLonger", "choosesMaster"]) {
-      const before = saying({ ...old, since }, line) as GameState
-      expect(readSave(writeSave(before))).toEqual({
-        ok: true,
-        state: saying({ choice: "weHaveRoom", since }, line),
-      })
-    }
-  })
-
-  it("has who complained be found another room in place of the one that was named", () => {
-    const since = game.step
-    const saying = (more: object) => ({
-      ...game,
-      players: [
-        { ...ann, said: { choice: "offerOther", since, ...more } },
-        bob,
-      ],
-    })
-    const before = saying({ room: "room-2" }) as GameState
-    expect(readSave(writeSave(before))).toEqual({ ok: true, state: saying({}) })
-  })
-
-  it("is no save if it only looks like one", () => {
-    const { state } = savedGame()
-    for (const players of [null, 5, [null], [{ said: 5 }], [{ said: {} }]])
-      expect(readSave(saveWith({ state: { ...state, players } }))).toEqual({
-        ok: false,
-        problem: "damaged",
-      })
-  })
 })

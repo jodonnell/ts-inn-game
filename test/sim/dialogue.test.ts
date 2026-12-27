@@ -1,7 +1,5 @@
 import { readdirSync, readFileSync } from "node:fs"
 import { describe, expect, it } from "vitest"
-import { CONFIG } from "@/src/sim/config"
-import { innWorld } from "@/src/sim/rooms"
 import { DIALOGUE } from "@/src/sim/dialogue"
 import { MESSAGES } from "@/src/sim/messages"
 
@@ -17,9 +15,7 @@ describe("the dialogue", () => {
       ),
     )
     const lines = Object.keys(DIALOGUE)
-    // Only a save from when the master bedroom was offered may still have these.
-    const old = ["willWaitLonger", "choosesMaster"]
-    expect(lines.filter((line) => !named.has(line))).toEqual(old)
+    expect(lines.filter((line) => !named.has(line))).toEqual([])
   })
 
   it("has each message be told word for word by one answer alone", () => {
@@ -38,13 +34,5 @@ describe("the dialogue", () => {
     for (const { choices } of Object.values(DIALOGUE)) {
       expect(new Set(choices.map(({ id }) => id)).size).toBe(choices.length)
     }
-  })
-
-  it("has a guest who may choose take the master bedroom, the dearest at first", () => {
-    const prices = Object.keys(innWorld.guestRooms).map(
-      (room) => [room, CONFIG.roomPrices[room]] as const,
-    )
-    const [[dearest]] = prices.toSorted(([, one], [, other]) => other - one)
-    expect(DIALOGUE.choosesMaster.chooses).toBe(dearest)
   })
 })

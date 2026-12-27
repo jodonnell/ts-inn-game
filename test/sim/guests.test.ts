@@ -39,7 +39,7 @@ const gus: Guest = {
   place: desk,
   plan: "walk",
   room: "room-3",
-  asked: false,
+
   moved: false,
   wrong: null,
   looked: 0,

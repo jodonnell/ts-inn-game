@@ -31,16 +31,6 @@ export const en: Language = {
     asksForPromised: ["Didn't you say you had a room?"],
     asksIfReady: ["Is my room ready yet?"],
     willWait: ["Thank you.", "I'll wait here for the key."],
-    willWaitLonger: [
-      "The master bedroom?",
-      "That sounds lovely.",
-      "I'll wait here for the key.",
-    ],
-    choosesMaster: [
-      "How kind of you to ask!",
-      "Then I'd love the master bedroom.",
-      "I'll wait here for the key.",
-    ],
     turnedAway: [
       "I understand.",
       "I'll keep walking",
@@ -1545,7 +1535,6 @@ export const en: Language = {
   stock: { wood: "{{amount}} wood", metal: "{{amount}} metal" },
   missing: "You need {{amount}} more.",
   reason: {
-    couldChoose: "They could choose their room.",
     bed: "The bed wasn't made.",
     floor: "There was still stuff on the floor.",
     both: "The bed wasn't made, and there was still stuff on the floor.",

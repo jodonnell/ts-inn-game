@@ -98,7 +98,7 @@ export const gus: Guest = {
   place: inHall(31000, 28000),
   plan: "wait",
   room: null,
-  asked: false,
+
   moved: false,
   wrong: null,
   looked: 0,

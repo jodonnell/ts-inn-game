@@ -123,7 +123,6 @@ const isWrong = keyOf(WRONG)
 /** What has moved the happiness of a guest. */
 export const isReason = keyOf<Reason>({
   ...{
-    couldChoose: 0,
     ...WRONG,
     longWait: 0,
     disturbed: 0,
@@ -488,7 +487,6 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
     sentTo: maybe(isGuestRoom),
     wrongRoom: maybe(isTrue),
     strangerCameIn: maybe(isTrue),
-    asked: isBoolean,
     moved: isBoolean,
     wrong: orNull(isWrong),
     looked: whole(0, config.inspectSteps - 1),

@@ -174,7 +174,7 @@ export const keyToGive = (
   return fittingKeys(state, playerId, guest, kept).find(isFree) ?? null
 }
 
-/** Those who were told first come first. A save from before that was kept has no step of it. */
+/** Those who were told first come first. */
 const byWhenTold = (one: Guest, other: Guest): number =>
   (one.promisedKey ?? -1) - (other.promisedKey ?? -1) ||
   (other.kept ?? 0) - (one.kept ?? 0)

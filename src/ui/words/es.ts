@@ -31,17 +31,6 @@ export const es: Language = {
     asksForPromised: ["¿No dijo que tenía habitación?"],
     asksIfReady: ["¿Ya está lista mi habitación?"],
     willWait: ["Gracias.", "Esperaré la llave aquí."],
-    willWaitLonger: [
-      "¿La habitación principal?",
-      "Suena de maravilla.",
-      "Esperaré la llave aquí.",
-    ],
-    choosesMaster: [
-      "¡Qué amable de su parte preguntarme!",
-      "Entonces me encantaría",
-      "la habitación principal.",
-      "Esperaré la llave aquí.",
-    ],
     turnedAway: [
       "Entiendo.",
       "Seguiré caminando",
@@ -1597,7 +1586,6 @@ export const es: Language = {
   stock: { wood: "{{amount}} de madera", metal: "{{amount}} de metal" },
   missing: "Te faltan {{amount}}.",
   reason: {
-    couldChoose: "Pudo elegir su habitación.",
     bed: "La cama estaba sin hacer.",
     floor: "Había cosas tiradas por el suelo.",
     both: "La cama estaba sin hacer y había cosas tiradas por el suelo.",

@@ -8,8 +8,6 @@ import { gameWith } from "../ui/inn"
 const guest: Guest = {
   ...{ ...gameWith({}).guests[0], plan: "stay", room: "room-3", waited: 0 },
 }
-/** They could choose, and this is what they chose. */
-const chosen = { asked: true, room: "room-1" }
 
 describe("how the stay of a guest went", () => {
   it("is four stars for a room that was ready", () => {
@@ -19,12 +17,6 @@ describe("how the stay of a guest went", () => {
   it("isn't known before they have settled in", () => {
     const plans = ["wait", "walk", "inspect", "return", "complain"] as const
     for (const plan of plans) expect(stayOf({ ...guest, plan })).toBeNull()
-  })
-
-  it("is a star more if they could choose, and got that room", () => {
-    expect(stayOf({ ...guest, ...chosen })).toEqual({
-      ...{ stars: 5, reasons: ["couldChoose"] },
-    })
   })
 
   it.each(["bed", "floor", "both"] as const)(
@@ -127,16 +119,15 @@ describe("how the stay of a guest went", () => {
   })
 
   it("has what each is worth in the config", () => {
-    const stars = { ready: 3, couldChoose: 1.5, complained: -0.5, longWait: -1 }
+    const stars = { ready: 3, complained: -0.5, longWait: -1 }
     const config = { ...CONFIG, stars: { ...CONFIG.stars, ...stars } }
     const starsOf = (change: Partial<Guest>) =>
       stayOf({ ...guest, ...change }, config)?.stars
     expect([
       starsOf({}),
-      starsOf(chosen),
       starsOf({ wrong: "bed" }),
       starsOf({ waited: CONFIG.longWaitSteps }),
-    ]).toEqual([3, 4.5, 2.5, 2])
+    ]).toEqual([3, 2.5, 2])
   })
 
   it("is never less than one star, or more than five", () => {
@@ -149,23 +140,9 @@ describe("how the stay of a guest went", () => {
     const { longWaitSteps } = CONFIG
     const slow = { ...guest, wrong: "both", waited: longWaitSteps } as const
     expect(stayOf(slow)).toEqual({ stars: 1, reasons: ["both", "longWait"] })
-    expect(stayOf({ ...slow, ...chosen })).toEqual({
-      ...{ stars: 2, reasons: ["couldChoose", "both", "longWait"] },
+    expect(stayOf({ ...slow, sawLitter: true })).toEqual({
+      ...{ stars: 1, reasons: ["both", "longWait", "sawLitter"] },
     })
-    expect(stayOf({ ...slow, ...chosen, sawLitter: true })).toEqual({
-      ...{
-        // The second small thing costs no more.
-        stars: 2,
-        reasons: ["couldChoose", "both", "longWait", "sawLitter"],
-      },
-    })
-  })
-
-  it("is no better for being asked, if they got another room than they chose", () => {
-    const asked = { ...guest, asked: true, room: "room-3" }
-    expect(stayOf(asked)).toEqual({ stars: 4, reasons: [] })
-    const moved = { ...asked, moved: true, wrong: "both" } as const
-    expect(stayOf(moved)).toEqual({ stars: 2, reasons: ["both"] })
   })
 })
 

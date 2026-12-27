@@ -1,6 +1,5 @@
 import { mindsHour } from "./clocksBack"
 import { CONFIG, type Config } from "./config"
-import { DIALOGUE } from "./dialogue"
 import { BAT, MOUSE } from "./fears"
 import type { Guest, Meal, Wrong } from "./state"
 
@@ -20,7 +19,6 @@ import { bellCostsOf } from "./stuckBell"
  * only if they also got the room that they chose.
  */
 export type Reason =
-  | "couldChoose"
   | Wrong
   | "longWait"
   | "disturbed"
@@ -156,7 +154,7 @@ const lostBy = (
  * by how much each does by itself. This is the one list of what does.
  */
 const causesOf = (guest: Guest, config: Config) => {
-  const { room, asked, wrong, waited, disturbed, ignored, sawLitter } = guest
+  const { room, wrong, waited, disturbed, ignored, sawLitter } = guest
   const { woken = 0, wantedQuiet, lateWish, madeUp, notMadeUp } = guest
   const { heardSinging, heardChoir, heardWasher, heardKaraoke, washerBanged } =
     guest
@@ -181,8 +179,6 @@ const causesOf = (guest: Guest, config: Config) => {
   const mouseCosts = MOUSE.costsOf(guest, config)
   const batCosts = BAT.costsOf(guest, config)
   const bellCosts = bellCostsOf(guest, config)
-  // Every guest who may choose says this line, so it needn't be kept for each.
-  const hasChosen = asked && room === DIALOGUE.choosesMaster.chooses
   const isElsewhere =
     guest.reserves !== undefined && room !== null && room !== guest.reserves
   const { stuckLong, letOutSoon } = guest
@@ -190,7 +186,6 @@ const causesOf = (guest: Guest, config: Config) => {
     Reason | false | null | undefined,
     number,
   ])[] = [
-    [hasChosen && "couldChoose", stars.couldChoose],
     [wrong, stars.complained],
     [waited === longWaitSteps && "longWait", stars.longWait],
     // Whoever comes in and wakes them has bothered them once, not twice.

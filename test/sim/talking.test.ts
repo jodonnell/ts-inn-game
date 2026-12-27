@@ -929,23 +929,6 @@ describe('"I\'ll be right with you"', () => {
   })
 })
 
-describe("a line of an old save, which nobody says any more", () => {
-  it("ends with nothing come of it but that they wait for a key", () => {
-    const pat = { ...gus, id: "pat", waited: null }
-    const start = talking("choosesMaster", {
-      guests: [pat, gus],
-      ...lastOf("choosesMaster"),
-    })
-    const next = run(start, {})
-    expect(next).toStrictEqual({
-      ...start,
-      step: start.step + 1,
-      players: [{ id: "ann", place: below }, start.players[1]],
-      guests: [pat, { ...gus, waited: 1, kept: 1 }],
-    })
-  })
-})
-
 describe("turning a guest away", () => {
   it("sends them off once the conversation ends", () => {
     const start = talking("needsRoom")

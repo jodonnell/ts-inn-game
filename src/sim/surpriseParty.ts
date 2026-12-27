@@ -295,7 +295,7 @@ const asGuest = ({ id, look, place, says, through }: Friend): Guest => ({
   ...{ personality: "ordinary", trait: "ordinary", purpose: "rest" },
   tired: { level: 0, at: 0, rises: 0, falls: 0, isFalling: false },
   restless: { level: 0, at: 0, rises: 0 },
-  ...{ cameOn: 0, checksOut: 1, asked: false, moved: false, wrong: null },
+  ...{ cameOn: 0, checksOut: 1, moved: false, wrong: null },
   ...{ looked: 0, wet: false, sinceMud: 0, waited: 0, unanswered: 0 },
   ...(says && { says }),
   ...(through && { through }),
