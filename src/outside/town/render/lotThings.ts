@@ -27,10 +27,11 @@ const needlesOn = (
     )
 }
 
-/** Red, with glass in small panes, and the only light far and wide that is for nobody. */
+/** Aluminium and red, with large panes, and the only light far and wide that is for nobody. */
 export const phoneBooth: Make = ({ m, shine }, w) => {
   const [half, red, deep] = [w / 2, PAINT.red, 0x8a2a28]
   const post = half - 0.06
+  const metal = 0x9aa6b8
   m.box([0, 0, 0], [w + 0.08, 0.1, w + 0.08], 0x8a8690, { soft: 0.03 })
   m.with({ layer: "slabs" }, () =>
     m.lying([0, 0.105, 0], [w - 0.1, w - 0.1], 0x6a6470),
@@ -38,7 +39,7 @@ export const phoneBooth: Make = ({ m, shine }, w) => {
   m.with({ gloss: 0.8 }, () => {
     for (const x of [-1, 1])
       for (const z of [-1, 1]) {
-        m.box([x * post, 0.08, z * post], [0.12, 2.06, 0.12], red, {
+        m.box([x * post, 0.08, z * post], [0.12, 2.06, 0.12], metal, {
           soft: 0.025,
         })
         m.box([x * post, 0.08, z * post], [0.15, 0.16, 0.15], deep, {
@@ -61,22 +62,10 @@ export const phoneBooth: Make = ({ m, shine }, w) => {
               soft: 0.01,
             })
             for (const x of [0.02, wide - 0.02])
-              m.box([x, 0.6, 0], [0.045, 1.42, 0.05], red, { soft: 0.01 })
-            const across = isDoor ? 1 : 2
-            for (let i = 1; i <= across; i += 1)
-              m.box(
-                [(i / (across + 1)) * wide, 0.6, 0],
-                [0.025, 1.42, 0.035],
-                red,
-                { soft: 0 },
-              )
-            for (let i = 0; i < 5; i += 1)
-              m.box(
-                [mid, 0.6 + i * 0.35, 0],
-                [wide, i % 4 ? 0.025 : 0.05, 0.035],
-                red,
-                { soft: 0 },
-              )
+              m.box([x, 0.6, 0], [0.045, 1.42, 0.05], metal, { soft: 0.01 })
+            // One large pane, with a rail across it at the height of a hand
+            for (const y of [0.6, 1.08, 2])
+              m.box([mid, y, 0], [wide, 0.05, 0.04], metal, { soft: 0.01 })
             if (isDoor)
               m.with({ gloss: 1 }, () =>
                 m.rod(
