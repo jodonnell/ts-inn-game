@@ -161,6 +161,10 @@ test("a gamepad does all of it too", async ({ page }) => {
         pad.buttons[button as number] = {
           ...{ pressed: Boolean(isDown), value: isDown ? 1 : 0 },
         }
+        // The game looks at it once a frame, and has to see it let go before the next press.
+        return new Promise<void>((seen) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => seen())),
+        )
       },
       [button, isDown] as const,
     )
