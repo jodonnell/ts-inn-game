@@ -2,9 +2,8 @@ import { describe, expect, it } from "vitest"
 import { HOUSES } from "@/src/outside/town/sim/map/houses"
 import { VAULTS } from "@/src/outside/town/sim/map/finds"
 import { POSTS } from "@/src/outside/town/sim/map/posts"
-import { PLAYED, playedTown } from "@/src/outside/town/sim/map/played"
 import { isInPiece } from "@/src/outside/town/sim/map/places"
-import { TOWN } from "@/src/outside/town/sim/theMap"
+import { playedTown, TOWN } from "@/src/outside/town/sim/theMap"
 import { TILE } from "@/src/outside/town/sim/place"
 import { spotBeside } from "@/src/outside/town/sim/searching"
 import { arenasOf } from "@/src/outside/town/sim/arenas"
@@ -25,10 +24,6 @@ const isIn = (id: string, what: LootId) => {
 }
 
 describe("the town as one goes out into it at night", () => {
-  it("is the one that is played", () => {
-    expect(TOWN).toBe(PLAYED)
-  })
-
   it("has all that can be searched, with every door open", () => {
     expect(playedTown.shut).toEqual([])
     expect(TOWN.spots.map(({ id }) => id)).toEqual(

@@ -55,10 +55,13 @@ const nearest = (fighters: readonly Fighter[], at: Point) =>
   Math.min(...fighters.map((fighter) => farBetween(fighter, at)))
 
 /** Heals who stands at the inn's door, a heart at a time. */
-const healed = (fighters: Yard["fighters"]): Yard["fighters"] =>
+const healed = ({ plan }: Town, fighters: Yard["fighters"]): Yard["fighters"] =>
   Object.fromEntries(
     Object.entries(fighters).map(([id, fighter]) => {
-      const place = placeAt({ x: fighter.x / TILE, y: fighter.y / TILE })
+      const place = placeAt(plan.places, {
+        x: fighter.x / TILE,
+        y: fighter.y / TILE,
+      })
       const isHealed =
         place?.id === "inn" &&
         !fighter.down &&
@@ -134,7 +137,7 @@ export const stepStroll = (
   const stepped = { ...next, foes }
   return {
     ...stepped,
-    ...(now % HEALS === 0 && { fighters: healed(next.fighters) }),
+    ...(now % HEALS === 0 && { fighters: healed(town, next.fighters) }),
     ...(now % BACK.every === 0 &&
       !stroll.quiet && { foes: comeBack(stepped, town, now) }),
   }
