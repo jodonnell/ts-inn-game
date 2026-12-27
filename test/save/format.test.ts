@@ -109,8 +109,6 @@ it("says which version of saves it is, and where everybody is by their room", ()
     "pileUp",
     "rewards",
     "priscilla",
-    "strayBob",
-    "bobWrites",
     "priscillaWaits",
     "valuer",
     "valued",

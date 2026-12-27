@@ -5,7 +5,7 @@ import { stateOf } from "@/src/sim/check"
 import { SALLY } from "@/src/sim/housework"
 import { NO_INPUT } from "@/src/shared/sim/input"
 import { innWorld } from "@/src/sim/rooms"
-import { createGame, type Bob, type GameState } from "@/src/sim/state"
+import { createGame, type GameState } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import { playTogether } from "./stories"
 
@@ -98,14 +98,4 @@ it("leaves Sally what she has in hand", () => {
   const [game] = played
   const bags = { "bag-a": { kind: "carried", by: SALLY } } as const
   expect(swapPlayers({ ...game, bags }).bags).toEqual(bags)
-})
-
-it("swaps who has Bob along", () => {
-  const [game] = played
-  const { place } = game.players[0]
-  const bob: Bob = {
-    ...{ look: 0, wife: game.guests[0].id, place, since: 0, tried: [] },
-    ...{ does: "follows", by: "ann" },
-  }
-  expect(swapPlayers({ ...game, strayBob: bob }).strayBob?.by).toBe("bob")
 })

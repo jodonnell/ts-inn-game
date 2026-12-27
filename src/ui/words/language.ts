@@ -89,8 +89,6 @@ export type TapHint =
         | "showToSeat"
         | "takeRing"
         | "giveRing"
-        | "takeBob"
-        | "knockForBob"
         | "giveKeepsake"
         | ThingTap["kind"]
         | BoardTap["kind"]
@@ -479,9 +477,6 @@ export type Language = Readonly<{
   skunkIn: Texts<"street" | "inn">
   newAtDesk: string
   fedUpAtDesk: string
-  bobKnocks: string
-  bobLies: string
-  bobWrote: string
   /** What was paid for something other than a stay, in the report on the day. */
   tips: string
   checkedOut: string

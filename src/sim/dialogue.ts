@@ -427,23 +427,6 @@ export type LineId =
   | "fussyArrives"
   | "thermosArrives"
   | "turnedAwayBooked"
-  /** By who looks for his wife at night, as he knocks, is taken along and lies down: see bob.ts. */
-  | "looksForJane"
-  | "youAreNotJane"
-  | "areYouJane"
-  | "softWall"
-  | "wallWasSoft"
-  | "thereSheIs"
-  | "noJaneAtAll"
-  /** By those at whose doors he knocks, asleep until then or awake, and by who claims him. */
-  | "wasAsleep"
-  | "notYourDoor"
-  | "noJaneHere"
-  | "tryNextDoor"
-  | "isHerBob"
-  /** And by her on the phone. */
-  | "lostBob"
-  | "waitsUpForBob"
   /** Said in their room, as a player brings what they asked for: see towels.ts. */
   | "getsTowel"
   /** The same once it is late. */
@@ -647,7 +630,6 @@ export type ChoiceId =
   | "seeToIt"
   | "bringCoffee"
   | "bringSheets"
-  | "willBringBob"
   | "onMyWay"
   /** To who phones for a room for the next day: see bookings.ts. */
   | "keepRoom"
@@ -731,9 +713,6 @@ export type SkunkWordId = "itIsHungry" | "easyNow" | "needABath" | "goodSkunk"
 /** What a player says to a guest who is to be surprised: see surpriseParty.ts. */
 export type StallId = "seenTheCarpet" | "seenTheCabinets" | "seenTheWall"
 
-/** What a player says as they take Bob along: see bob.ts. */
-export type BobWordId = "weWillFindJane"
-
 /** All that a player can have over their head. */
 export type SaidId =
   | (ChoiceId | KindWordId | HushId | OwnWordId)
@@ -741,7 +720,6 @@ export type SaidId =
   | (DogWordId | SkunkWordId | StallId)
   | BarWordId
   | SootheId
-  | BobWordId
 
 /** What must be so for an answer to be there: see `isSo` in talking.ts. */
 export type Condition =
@@ -1255,24 +1233,6 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   fussyArrives: { ...NEEDS_ROOM, sentences: [34, 41] },
   thermosArrives: { ...NEEDS_ROOM, sentences: [40, 43] },
   turnedAwayBooked: { ...plain(15, 36), outcome: "turnAway" },
-  looksForJane: shouted(6),
-  youAreNotJane: plain(17),
-  areYouJane: plain(15, 29),
-  softWall: plain(23, 31),
-  wallWasSoft: plain(14, 12),
-  thereSheIs: plain(32),
-  noJaneAtAll: plain(35, 25),
-  wasAsleep: shouted(18, 20),
-  notYourDoor: shouted(14, 34),
-  noJaneHere: shouted(25, 28),
-  tryNextDoor: shouted(23, 30),
-  isHerBob: shouted(19, 34),
-  lostBob: {
-    sentences: [29, 45, 19],
-    choices: [{ id: "willBringBob", next: "waitsUpForBob" }],
-    isByPhone: true,
-  },
-  waitsUpForBob: { ...plain(8, 26), isByPhone: true },
   getsTowel: plain(15, 19),
   getsTowelLate: plain(14, 26),
   toiletWorks: plain(19, 18),

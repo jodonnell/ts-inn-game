@@ -61,13 +61,6 @@ const spotIn = (world: World, at: Rect): Spot[] => {
 const by = (world: World, place: Place | null | undefined, config: Config) =>
   place ? spotIn(world, bodyOf({ place }, config)) : []
 
-const doorsTo = (world: World, isOne: (id: string, to: string) => boolean) =>
-  Object.entries(world.rooms).flatMap(([room, { doors }]): Spot[] =>
-    doors
-      .filter(({ id, to }) => isOne(id, to.room))
-      .map((at) => ({ room, at })),
-  )
-
 /** Everything of a kind that is loose, and lies where somebody gets at it. */
 const lying = (
   world: World,
@@ -160,23 +153,6 @@ export const HELPS: readonly Help[] = [
             .filter(({ id }) => id === party.guest)
             .flatMap(({ place }) => by(world, place, config))
         : [],
-  },
-  {
-    taps: ["takeBob"],
-    spots: (world, { strayBob: bob }, _, config) =>
-      bob && ["waits", "goes", "lies"].includes(bob.does)
-        ? by(world, bob.place, config)
-        : [],
-  },
-  {
-    taps: ["knockForBob"],
-    isOwn: true,
-    spots: (world, { strayBob: bob, guests }, me) => {
-      const wife = guests.find(({ id }) => id === bob?.wife)
-      return bob?.by === me.id && bob.does === "follows" && wife
-        ? doorsTo(world, (_, to) => to === wife.room)
-        : []
-    },
   },
   {
     taps: ["giveKeepsake"],

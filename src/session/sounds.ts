@@ -31,7 +31,6 @@ import { createJunkEars } from "./sounds/junk"
 import { createListener, type Heard } from "./sounds/listener"
 import { createHenEars } from "./sounds/hen"
 import { createKitchenEars } from "./sounds/kitchen"
-import { createKnockEars } from "./sounds/knock"
 import { createSignEars } from "./sounds/sign"
 import { isTruckHeard } from "./sounds/truck"
 import { createWaterEars } from "./sounds/water"
@@ -66,7 +65,6 @@ export type Sound =
   | "clang"
   | "crash"
   /** Three raps on a door */
-  | "knock"
   | "birds"
   | "voice"
   | "hum"
@@ -201,7 +199,6 @@ const createEarsIn = ({
   const { barHeard, hearBar } = createBarEars({
     ...{ world, listener, play, config },
   })
-  const hearKnock = createKnockEars(listener, play)
   const { panHeard, choppingHeard, hearKitchen } = createKitchenEars({
     ...{ world, listener, play, config },
   })
@@ -420,7 +417,6 @@ const createEarsIn = ({
     hearDog(last, state)
     hearSkunk(last, state)
     hearDrain(last, state)
-    hearKnock(last, state)
     hearKitchen(last, state)
     hearSign(last, state)
     hearJunk(last, state)

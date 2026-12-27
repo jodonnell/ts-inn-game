@@ -653,21 +653,6 @@ moment they say so, or the cobweb that hangs nearest to their bed (`webOverBed`)
 Clean sheets are brought to them like a towel, and swapped for the used ones (`swapSheets` in `linen.ts`).
 Each has a card of its own for the door. `doorCards.ts` in `src/render/` picks the one that hangs there.
 
-### Bob
-
-On some later evenings somebody in a good suit comes in who looks for his wife (`bob.ts`, `stepBob.ts`). `strayBob` in the
-state is missing but while he is there, and `wife` in it is the guest who is his, drawn as he comes. He is no guest, but
-walks as they do (`walkToGoal`), so his place is in the state and in saves by its room. On his own he goes to the nearest
-door that he hasn't knocked at (`tried`), but never to hers, and wakes who sleeps there. When none is left, or it is late, he
-lies down in front of hers until the morning, and she is less happy (`bobLost`). A player can take him along (`by`), and with
-him beside them a tap at a door has him knock there, once at each. At hers she claims him (`bobBack`). She rings the desk
-too, by `outsideCall.ts`, and says which room she has. Either way his review can be read the morning after (`bobWrites`). It
-is for reading only, and doesn't count for the stars of the inn.
-
-Who rings from outside and is no guest does so by `outsideCall.ts`, between the calls of guests, up to three times, until
-somebody has heard them out. Nothing that is done with guests is for them, nor for him (`outsiders.ts`), and
-`strangersSeen.ts` adds him to the guests that are drawn.
-
 ### Sally
 
 Sally, the old maid, is no player and no guest (`maid.ts`), and there is one at most. She misses the first day, and on

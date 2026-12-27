@@ -53,8 +53,6 @@ import { beatOf } from "../stories/deeds"
 import { isInCast } from "../stories/cast"
 import { isStaffThere } from "../stories/staff"
 import { callerIdOf, isStoryCaller } from "../stories/callers"
-import { JANE } from "../bob"
-import { isOutsider } from "../outsiders"
 import type {
   Call,
   Course,
@@ -133,8 +131,6 @@ const areEventsInTime: Rule = (_, state, config) => {
     (gooseTimes.openSince ?? 0) <= step &&
     (gooseTimes.inSince ?? 0) <= step &&
     (state.priscilla?.since ?? 0) <= now &&
-    // They answer a little after a player has spoken, as Sally does.
-    (state.strayBob?.since ?? 0) <= step &&
     (state.rewards ?? []).every(({ paidAt }) => paidAt <= step) &&
     state.paidUp <= today &&
     (state.earned?.day ?? 0) <= today &&
@@ -193,12 +189,6 @@ const isSeanceRight: Rule = (
     (teeth.by === undefined || players.some(({ id }) => id === teeth.by))
   )
 }
-
-/** Who has Bob along is a player, and he speaks a little after they have. */
-const isBobRight: Rule = (_, { step, strayBob: bob, players }, config) =>
-  !bob ||
-  ((bob.says?.since ?? 0) <= step + config.replySteps &&
-    (bob.by === undefined || idsOf(players).has(bob.by)))
 
 /** Everybody, and all that is worked on, has an id of their own. */
 const areIdsTheirOwn: Rule = (world, { players, guests, mud }) => {
@@ -318,9 +308,6 @@ const isStoryCall = ({ phone, stories }: GameState) =>
   (stories?.calls ?? []).some(
     ({ line }) => callerIdOf(line) === phone.rings?.by,
   )
-/** Or for who has lost her Bob: see bob.ts. */
-const isBobsCall = ({ phone, strayBob: bob }: GameState) =>
-  phone.rings?.by === JANE && bob?.ringsAt !== undefined
 
 /** Or for one who wants their luggage brought down: see awaiting.ts. */
 const isLuggageCall = ({ phone, guests }: GameState) =>
@@ -353,7 +340,6 @@ const isPhoneRight: Rule = (world, state, config) => {
       ((callers.includes(rings.by) ||
         rings.by === CALLER ||
         isStoryCall(state) ||
-        isBobsCall(state) ||
         isLuggageCall(state)) &&
         rings.since <= step &&
         step < rings.since + stepsIn(config.phone.ringMinutes, config))) &&
@@ -404,13 +390,12 @@ const isTalkRight: Rule = (_, state, config) => {
         isInCast(state, id) ||
         isStaffThere(state, id) ||
         (id === CARD && beatOf(state, "sally-2") !== undefined) ||
-        (id === JANE && state.strayBob !== undefined) ||
         (id === CASE && state.stories?.ida?.case !== undefined) ||
         (id === BOARD && pinnedIn(state, config).length > 0),
     ) &&
     // They are only ever on the phone.
     players
-      .filter(({ talk }) => talk && isOutsider(talk.guest))
+      .filter(({ talk }) => talk && isStoryCaller(talk.guest))
       .every(isOnPhone) &&
     areAllDifferent(talkedTo) &&
     players.every(
@@ -972,7 +957,7 @@ const areStoriesRight: Rule = (_, state, config) =>
   )
 
 const RULES: readonly Rule[] = [
-  ...[areEventsInTime, isWindInTime, isBobRight, areIdsTheirOwn, areNamesRight],
+  ...[areEventsInTime, isWindInTime, areIdsTheirOwn, areNamesRight],
   ...[areOnesWithMouseRight, areInLobbyRight, areGuestsInTime],
   ...[areDoorsLeftOpen, isPhoneRight, areBookingsRight],
   ...[isTalkRight, areInBedRight],

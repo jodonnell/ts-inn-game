@@ -1161,29 +1161,6 @@ export type StormIn = Readonly<{
   due: readonly number[]
 }>
 
-/** Somebody who looks for his wife at night: see bob.ts. */
-export type Bob = Readonly<{
-  look: number
-  /** The guest who is his wife. */
-  wife: string
-  place: Place
-  /** The door that he walks through, as guests do. */
-  through?: Guest["through"]
-  does: "waits" | "goes" | "knocks" | "follows" | "lies" | "goesIn" | "leaves"
-  /** The step since which he does. */
-  since: number
-  /** The room that he is off to, knocks at or goes into. */
-  to?: string
-  /** Those at which he has knocked. */
-  tried: readonly string[]
-  /** The player who has him along. */
-  by?: string
-  /** When she rings the desk next, in minutes since the game's first midnight, and how often nobody heard her out. */
-  ringsAt?: number
-  missed?: number
-  says?: Guest["says"]
-}>
-
 /** What somebody paid for something other than their stay, and in which step. */
 export type Tip = Readonly<{ amount: number; paidAt: number }>
 
@@ -1415,10 +1392,6 @@ export type GameState = Readonly<{
    * the game's first midnight. It is missing but on such a day: see thief.ts.
    */
   thiefWaits?: number
-  /** It is missing but on an evening on which somebody looks for his wife: see bob.ts. */
-  strayBob?: Bob
-  /** When one can read what he wrote about the inn, in minutes since the game's first midnight. */
-  bobWrites?: number
   /** It is missing but for an evening and the morning after it, now and then. */
   priscilla?: Priscilla
   /**

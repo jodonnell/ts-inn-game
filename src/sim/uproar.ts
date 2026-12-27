@@ -7,7 +7,6 @@ import type { LineId } from "./dialogue"
 import { endingAt } from "./ending"
 import { isInTheWay, looksOut, type LookingOut } from "./lookingOut"
 import { isOut } from "./outings"
-import { withStrangers } from "./strangersSeen"
 import type { GameState, Guest } from "./state"
 import { leadsThrough, widerBy } from "./ways"
 import { findRoom, roomAt, type Place, type World } from "./world"
@@ -227,14 +226,12 @@ export const asSeen = (
   const now = endingAt(state, 0, config)
   const isUproar = now?.part === "children"
   if (!isUproar && !state.choir && !state.wedding)
-    return withStrangers(withOthers(world, withTown(withCast(state))))
+    return withOthers(world, withTown(withCast(state)))
   const before = known.get(state)
   if (before) return before
   const seen = isUproar
     ? seenIn(world, state, { state, seconds: now.seconds, config })
-    : withStrangers(
-        withParty(world, withChoir(withTown(withCast(state)), config), config),
-      )
+    : withParty(world, withChoir(withTown(withCast(state)), config), config)
   known.set(state, seen)
   return seen
 }

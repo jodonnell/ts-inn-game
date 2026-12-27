@@ -3,7 +3,6 @@ import { Group, type BufferGeometry, type Material, type Object3D } from "three"
 import { isInBed } from "@/src/sim/beds"
 import { type CleanerId, CONFIG } from "@/src/sim/config"
 import type { Guest } from "@/src/sim/state"
-import { BOB } from "@/src/sim/bob"
 import { VISITOR } from "@/src/sim/ending"
 import type { Cigarette } from "./cigarette"
 import type { Who } from "./doing"
@@ -217,9 +216,7 @@ export const createFigurePool = (make: MakeProps) => {
     ) {
       const { look, wet: isWet } = guest
       if (guest.plumber) return shapes.plumber
-      const isInPajamas =
-        // Who sleeps on the floor in his suit has nothing else with him.
-        isInBed(guest) && guest.id !== BOB
+      const isInPajamas = isInBed(guest)
       if (look > 0)
         return (isInPajamas ? shapes.sleepers : shapes.dressed)[look - 1]
       return isInPajamas ? inBed : isWet ? wet : dry

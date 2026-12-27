@@ -590,8 +590,6 @@ export type Memories = Readonly<{
   }>
   /** They had so much in the bar on an evening that it gave them a hangover. */
   drank?: true
-  /** Their Bob was brought to them, or lay in the hallway all night: see bob.ts. */
-  bob?: "back" | "lost"
   /**
    * The goose has bitten them, as the first guest or later. Only the first minds it, as
    * nobody knows by then how to be rid of it. It is missing until it has, and stays.

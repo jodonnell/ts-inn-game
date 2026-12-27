@@ -9,7 +9,7 @@ import { placeOf, type World } from "./world"
  */
 
 /** Nobody checks out before the night after that day is over. */
-export const stayOn = (_: World, state: GameState): GameState => ({
+const stayOn = (_: World, state: GameState): GameState => ({
   ...state,
   guests: state.guests.map((guest): Guest => ({
     ...{ ...guest, checksOut: guest.checksOut + 1 },

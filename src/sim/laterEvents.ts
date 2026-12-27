@@ -22,9 +22,8 @@ import { startSeance } from "./seance"
 import { allStayIdle, allStayThen } from "./stayingLonger"
 import { startStormIn } from "./stormIn"
 import { startPriscilla } from "./priscilla"
-import { bringBob } from "./bob"
 import { startThief } from "./thief"
-import { byTheCloset, stayOn, withPriscilla } from "./tryingOut"
+import { byTheCloset, withPriscilla } from "./tryingOut"
 import { hasUpgrade } from "./upgrades"
 import { sendValuer } from "./valuer"
 import { startNap } from "./naps"
@@ -299,13 +298,5 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     comes: { from: 18 * 60 + 40, to: 19 * 60 + 20 },
     start: startPriscilla,
     tryOut: { prepare: withPriscilla },
-  },
-  {
-    id: "bob",
-    ...{ weight: 1, fromDay: 1 },
-    // Once most are asleep, with time left before midnight to see to him
-    comes: { from: 21 * 60 + 45, to: 22 * 60 + 10 },
-    start: bringBob,
-    tryOut: { prepare: stayOn },
   },
 ]

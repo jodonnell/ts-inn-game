@@ -1077,9 +1077,6 @@ export const placedByRoom = (world: World, state: GameState) => ({
       at: byRoom(world, state.seance.teeth.at),
     },
   },
-  ...(state.strayBob && {
-    strayBob: { ...state.strayBob, place: byRoom(world, state.strayBob.place) },
-  }),
   ...(state.stories && { stories: storiesToRows(world, state.stories) }),
   // Mud is in the room its middle is in.
   mud: mudToRows(world, state.mud),
@@ -1543,9 +1540,6 @@ export const placedInInn =
       }),
       ...(state.seance !== undefined && {
         seance: withTeethInInn(world, asRecord(state.seance)),
-      }),
-      ...(state.strayBob !== undefined && {
-        strayBob: withPlace(state.strayBob as Placed),
       }),
       ...(state.stories !== undefined && {
         stories: storiesOfRows(world, state.stories, withPlace),

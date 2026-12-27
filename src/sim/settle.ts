@@ -21,7 +21,6 @@ import { plead } from "./mice"
 import { payEvening } from "./money"
 import { chillyFor } from "./cold"
 import { takeCall } from "./phone"
-import { seeToBob } from "./bob"
 import { buy, sellForBill } from "./shop"
 import { askToHush } from "./singing"
 import { hushTown } from "./townspeople"
@@ -94,7 +93,6 @@ type Shared = Pick<
   | "eggMoney"
   | "tips"
   | "rewards"
-  | "strayBob"
   | "spent"
   | "party"
   | "power"
@@ -224,9 +222,6 @@ export const settle = (
         case "takeTeeth":
         case "showTeeth":
           return tapTeeth(current, did, player.id)
-        case "takeBob":
-        case "knockForBob":
-          return seeToBob(current, did, player.id, step + 1, config)
         case "chat":
           return { ...current, maid: grumble(state, current.maid, config) }
         case "showRound": {
@@ -396,7 +391,6 @@ export const settle = (
       },
       ...(rewards && { rewards }),
       ...(state.stories && { stories: state.stories }),
-      ...(state.strayBob && { strayBob: state.strayBob }),
       ...(earned && { earned }),
       ...{ tips, party, power },
       ...(cat && { cat }),

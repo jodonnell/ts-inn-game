@@ -2504,17 +2504,6 @@ Built on 2026-12-25 from draft 13 of the writers' room, which has it come once a
 - More guests come in a day than there are hours for at 45 minutes apart, once twelve or more rooms are free. They then come
   closer together. Default: so.
 
-## Bob (docs/tails-from-events.md, 1)
-
-- His bad review comes either way, as a note on the morning after. It doesn't count for the stars of the inn, as those are to
-  stay as they are. Default: only to read.
-- His wife is happier by 1 if he is brought to her, and less so by 1 if he sleeps on the floor. Whoever is woken by a knock
-  minds it as any other time they are woken, also if a player had him knock there. Default: so.
-- He doesn't come if everybody is in bed by then. If they go to bed later, with him still about, he goes on by himself.
-  Default: so.
-- She says her room on the phone. Without a free hand for that, one tries the doors. Default: so.
-- He has the look of one of three guests who wear a suit, and none of his own. Default: so.
-
 ## A saved game as a file
 
 - Save codes have no limit on their length any more, as the inn is to grow up to 1000 rooms. What packs them stays, so that

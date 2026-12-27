@@ -142,8 +142,6 @@ export const isReason = keyOf<Reason>({
     dogWalked: 0,
     sawGhost: 0,
     goodSeance: 0,
-    bobBack: 0,
-    bobLost: 0,
     accused: 0,
     lateWish: 0,
     leftOut: 0,
@@ -407,7 +405,6 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
     goodSeance: maybe(isTrue),
     bar: maybe(visitIn(config)),
     drank: maybe(isTrue),
-    bob: maybe(keyOf({ back: 0, lost: 0 })),
     accused: maybe(isTrue),
     gooseBit: maybe(keyOf({ first: 0, later: 0 })),
     bitten: maybe(

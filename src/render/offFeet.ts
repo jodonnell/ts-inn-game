@@ -13,7 +13,6 @@ import {
 } from "@/src/sim/beds"
 import { isBarSeat } from "@/src/sim/bar"
 import { waitedFor } from "@/src/sim/barWork"
-import { BOB } from "@/src/sim/bob"
 import type { Config } from "@/src/sim/config"
 import { DIALOGUE } from "@/src/sim/dialogue"
 import { isNapper } from "@/src/sim/naps"
@@ -347,7 +346,7 @@ export const createRest = (here: Here, config: Config) => {
     sitUp(was, guest, passing, isInCircle)
     const isOnMat = isNapper(id)
     const fallen = guest ? undefined : onFloorIn(frame.current, id)
-    const isFallen = id === BOB || fallen !== undefined
+    const isFallen = fallen !== undefined
     const ground = fallen ? groundAt(here.world, fallen.place, config) : 0
     const floor = isOnMat ? MAT_HEIGHT : isFallen ? ground : null
     const down = lowered(lyingOf(id, guest, frame, was, isCalm), floor)

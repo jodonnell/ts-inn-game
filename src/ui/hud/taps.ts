@@ -26,7 +26,6 @@ import { teethIn } from "@/src/sim/teeth"
 import type { GameState, Player } from "@/src/sim/state"
 import { keyToGive } from "@/src/sim/talking"
 import { hasTheirKey } from "@/src/sim/visit"
-import { BOB } from "@/src/sim/bob"
 import { visitorAt } from "@/src/sim/visitor"
 import { partyIdOf, theTwo } from "@/src/sim/weddingParty"
 import { VISITOR } from "@/src/sim/ending"
@@ -195,12 +194,6 @@ export const tapMarkOf = (
     case "giveRing": {
       const [{ id }] = theTwo(world, config)
       return { kind: "guest", id }
-    }
-    case "takeBob":
-      return { kind: "guest", id: BOB }
-    case "knockForBob": {
-      const door = here.doors.find(({ to }) => to.room === tap.room)!
-      return { kind: "door", id: door.id, area: door }
     }
     case "takeTeeth":
       return {

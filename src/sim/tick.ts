@@ -77,7 +77,6 @@ import { stepRustling } from "./rustling"
 import { stepScene } from "./scene"
 import { shared, withChanges } from "./shared"
 import { stepSlipping } from "./slipping"
-import { stepBob } from "./stepBob"
 import { stepSinging } from "./singing"
 import { stepReek } from "./reek"
 import { stepSkunk } from "./skunk"
@@ -421,8 +420,7 @@ const stepPlay = (
   // None of those, as they take something out of the state once they are over
   const held = stepSeance(world, flown, worked, config)
   const waited = stepThiefWaits(held, config)
-  const looked = stepBob(world, state, waited, config)
-  const wanted = stepPriscilla(world, looked, config)
+  const wanted = stepPriscilla(world, waited, config)
   return stepStories(world, state, wanted, config)
 }
 

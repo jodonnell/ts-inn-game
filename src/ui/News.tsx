@@ -1,4 +1,3 @@
-import type { BobNews } from "./hud/news"
 import type { FriendNews } from "@/src/shared/session/room"
 import { Code, CopyLink } from "./Invite"
 import type { WeddingNews } from "./hud/news"
@@ -24,7 +23,6 @@ type NewsProps = Readonly<{
   skunkIn: "street" | "inn" | null
   /** Some complain there of a day indoors. */
   isFedUpAtDesk: boolean
-  bob: BobNews | null
   checkedOut: readonly CheckedOut[]
   /** The rooms that the storm has just got into. */
   stormGotInto: readonly string[]
@@ -69,7 +67,6 @@ export const News = ({
   isNewAtDesk,
   skunkIn,
   isFedUpAtDesk,
-  bob,
   checkedOut,
   stormGotInto,
   inspecting,
@@ -110,17 +107,6 @@ export const News = ({
     {isFedUpAtDesk && (
       <div className="note">
         <p>{words.fedUpAtDesk()}</p>
-      </div>
-    )}
-    {bob && (
-      <div className="note">
-        <p>
-          {bob === "knocks"
-            ? words.bobKnocks()
-            : bob === "lies"
-              ? words.bobLies()
-              : words.bobWrote()}
-        </p>
       </div>
     )}
     {checkedOut.map((each) => (
