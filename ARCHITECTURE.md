@@ -156,11 +156,6 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
 - **Guests with a name** (`named` in the state) are like all others but for what `config/named.ts` has for them, a look of
   their own, and a few lines in place of those of others (`named.ts`). One comes as the first new guest of the day on which
   their event begins, or the next if two have theirs that day (`named` in `troubles`), and not if nobody comes in on it.
-- **The choir** (`choir.ts`, numbers in `config/choir.ts`) comes in early in the morning to rehearse in the lobby, and each line
-  it sings can wake any guest who sleeps: less likely the fewer sing, and with the door to the hallway shut. A tap beside a
-  singer quiets them for a moment, and they come along with that player, one with each, until they are out in the street. After
-  a while all go out by themselves. If it has woken hardly anybody it leaves a tip, which counts as `earned`. Its singers
-  aren't guests: `asSeen` only adds them to the guests of the state that is drawn and heard.
 - **On some days a plumber comes whom nobody has called** (`plumber.ts`). He is one of the guests, with a
   `plumber` field, who wants no room. What he answers to questions is in `plumberTalk.ts`: a real one has a good answer to
   each, and a fake to one of them. Sent off, he leaves. Let to work, or left waiting for too long, he goes to three toilets

@@ -274,27 +274,6 @@ export const en: Language = {
     merleThird: ["I named a trout after this place."],
     merleLeaves: ["Up at four. The fish expect me."],
     townWantsRoom: ["Any rooms left? I'll get my bag."],
-    choirBegins: [
-      "♪ O wake, the morning's here ♪",
-      "♪ and nobody may sleep now ♪",
-    ],
-    choirGoesOn: [
-      "♪ O see, the sun is rising ♪",
-      "♪ the basses came in early ♪",
-    ],
-    choirSwells: [
-      "♪ Rejoice, rejoice, all sleepers ♪",
-      "♪ we have eleven verses ♪",
-    ],
-    choirEnds: ["♪ A-a-a-a-a-a-a-men ♪", "♪ and once more from the top ♪"],
-    choirThanks: [
-      "♪ Thank you for the lobby ♪",
-      "♪ now sleep a little longer ♪",
-    ],
-    choirSulks: [
-      "Woken? By us? They were moved.",
-      "We'll rehearse at the bank.",
-    ],
     saysSorry: ["Shhh… sorry!"],
     ohMyBack: ["Oh, my back."],
     goesAsFastAsSheCan: ["I'm going as fast as I can, hon."],
@@ -958,7 +937,6 @@ export const en: Language = {
     woken: "Noise in their room woke them up.",
     hungover: "They were hungover, and wanted quiet.",
     heardSinging: "Somebody came home singing, and woke them up.",
-    heardChoir: "A choir rehearsed in the lobby, and woke them up.",
     heardWasher: "The washer rattled, and woke them up.",
     heardKaraoke: "Somebody sang karaoke in the lobby, and woke them up.",
     heardQuarrel: "A quarrel next door woke them up.",
@@ -1129,7 +1107,6 @@ export const en: Language = {
     showRound: "Show him round",
     findThing: "Look in the wardrobe",
     chat: "Talk to Sally",
-    coax: "Ask them to come outside",
     stallInspector: "Ask the inspector something",
     offerCoffee: "Offer the inspector the coffee",
     callDog: "Call the dog",

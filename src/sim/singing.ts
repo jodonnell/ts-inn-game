@@ -236,9 +236,7 @@ export const isShoutedAtNoise = (line: LineId): boolean =>
  * is, to get out.
  */
 export const wokenBy = (
-  heard:
-    | ("heardSinging" | "heardChoir" | "heardWasher" | "heardKaraoke")
-    | "heardQuarrel",
+  heard: ("heardSinging" | "heardWasher" | "heardKaraoke") | "heardQuarrel",
   guest: Guest,
   isSomebodyThere: boolean,
   step: number,

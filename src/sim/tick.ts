@@ -17,7 +17,6 @@ import { stepBees } from "./bees"
 import { stepBoards } from "./boards"
 import { stepJunk } from "./junk"
 import { stepBreakfast } from "./breakfast"
-import { stepChoir } from "./choir"
 import { stepCoffee } from "./coffee"
 import { stepCold, stepFire } from "./cold"
 import { stepWebs } from "./cobwebs"
@@ -395,10 +394,8 @@ const stepPlay = (
   const seenOff = withChanges<GameState>(walked, {
     players: shared(state.players, seeOff(world, state.mice, walked)),
   })
-  // Before their tiredness is turned, as whoever is woken isn't asleep any more
-  const sung = stepChoir(world, seenOff, config)
   const pressed = called.doors
-  const after = follow(AFTER_WALKING, world, sung, config, {
+  const after = follow(AFTER_WALKING, world, seenOff, config, {
     ...{ before: state, pressed, atRest: about.guests },
     ...{ worked, minutes },
   })

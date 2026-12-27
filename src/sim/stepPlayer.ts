@@ -8,7 +8,6 @@ import { goToBed, isPastMidnight, stepInBed } from "./bedtime"
 import { stepYelp } from "./bitten"
 import { saysInBar, type BarTap } from "./barWork"
 import type { ShooTap } from "./cat"
-import type { CoaxTap } from "./choir"
 import type { Config } from "./config"
 import { saysCome, type DogTap } from "./dog"
 import type { DoorTap } from "./doors"
@@ -110,7 +109,6 @@ export type Did =
   | EggTap
   | PhoneTap
   | HushTap
-  | CoaxTap
   | SootheTap
   | CalmTap
   | PartyTap
@@ -263,7 +261,7 @@ export const stepPlayer = (
   }
   const { step } = state
   const acts =
-    tap.kind === "hush" || tap.kind === "coax"
+    tap.kind === "hush"
       ? saysHush(pressed, step)
       : tap.kind === "lastOne" || tap.kind === "sendHome"
         ? saysInBar(pressed, tap, step)

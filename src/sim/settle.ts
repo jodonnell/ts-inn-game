@@ -4,7 +4,6 @@ import { cartLeftBy, tapCart } from "./cart"
 import { seeToLamps } from "./bats"
 import { payBill } from "./checkingOut"
 import { shooCat } from "./cat"
-import { coax } from "./choir"
 import type { Config } from "./config"
 import { callDog, letDogGo } from "./dog"
 import { accuse } from "./confronting"
@@ -105,7 +104,6 @@ type Shared = Pick<
   | "kitchen"
   | "extras"
   | ("cat" | "bookings" | "handyman" | "cleaners" | "chef")
-  | "choir"
   | "valuer"
   | "valued"
   | "bat"
@@ -135,8 +133,7 @@ export const settle = (
     state
   const kept = keptRoomsOf(world, state)
   const { laundry, visit, closedRooms, reopensOn, wings, innOwns } = state
-  const { extras, takenBefore, luggage, cart, earned, cat, bookings, choir } =
-    state
+  const { extras, takenBefore, luggage, cart, earned, cat, bookings } = state
   const { hen, eggMoney, inspector, inspections, bat } = state
   const { handyman, cleaners, chef, kitchen } = state
   const { tips, party, power, dumpsters, wedding } = state
@@ -200,8 +197,6 @@ export const settle = (
             guests: askToHush(current.guests, did, step + 1),
             bar: hushTown(current.bar, did, step + 1),
           }
-        case "coax":
-          return { ...current, ...coax(current, did, player, step + 1, config) }
         case "hideFriend":
         case "pullFuses":
         case "keepTalking":
@@ -389,7 +384,6 @@ export const settle = (
       ...{ tips, party, power },
       ...(cat && { cat }),
       ...{ ...(hen && { hen }), ...(eggMoney !== undefined && { eggMoney }) },
-      ...(choir && { choir }),
       ...(state.valuer && { valuer: state.valuer }),
       // The bill goes by it.
       ...(state.valued && { valued: state.valued }),

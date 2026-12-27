@@ -1,6 +1,5 @@
 import { perCourse } from "../recipes"
 import { leastApart } from "../arrivals"
-import { CHOIR_LINES, isSingerId } from "../choir"
 import { dayOf, MINUTES_PER_DAY } from "../clock"
 import type { Config } from "../config"
 import type { TellId } from "../hiring"
@@ -9,8 +8,6 @@ import { GOODS } from "../goods"
 import type {
   Bookings,
   Bees,
-  Choir,
-  Singer,
   Bat,
   Dog,
   Bus,
@@ -108,7 +105,6 @@ export const eventsIn = (
       | "cleaners"
       | "chef"
       | ("troubles" | "bookings")
-      | "choir"
       | ("valuer" | "valued")
       | "inspector"
       | "inspections"
@@ -334,34 +330,6 @@ export const eventsIn = (
       due.every((at, i) => i === 0 || at - due[i - 1] >= gap)
     )
   }
-
-  const isSinger = where(
-    recordOf<Singer>({
-      id: isId,
-      place: isPlace,
-      look: whole(0, config.arrivals.looks - 1),
-      way: maybe(isWay),
-      out: maybe(isTrue),
-      after: maybe(isId),
-      quiet: maybe(isStep),
-    }),
-    ({ id }) => isSingerId(id, config),
-  )
-  const isChoir = where(
-    recordOf<Choir>({
-      random: isRandom,
-      since: isStep,
-      singers: listOf(isSinger),
-      says: maybe(isSaid),
-      woke: whole(0, MOST_IN_LIST),
-      ends: maybe(isStep),
-    }),
-    ({ singers, says }) =>
-      frontDoorOf(world) !== undefined &&
-      singers.length > 0 &&
-      idsOf(singers).size === singers.length &&
-      (says === undefined || CHOIR_LINES.some((line) => line === says.line)),
-  )
 
   const isNap = where(
     recordOf<Nap>({
@@ -727,7 +695,6 @@ export const eventsIn = (
       isArrivals,
     ),
     troubles: isTroubles,
-    choir: maybe(isChoir),
     valuer: maybe(isValuer),
     valued: maybe(isValued),
     batComesBy: maybe(isMinute),

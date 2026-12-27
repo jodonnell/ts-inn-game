@@ -1,7 +1,6 @@
 import { withCast } from "./stories/cast"
 import { isOffFeet } from "./beds"
 import { hallwayDoorOf, hallwayFlungAt, isFreeOf } from "./children"
-import { withChoir } from "./choir"
 import type { Config } from "./config"
 import type { LineId } from "./dialogue"
 import { endingAt } from "./ending"
@@ -213,8 +212,7 @@ export type WithOthers = (world: World, state: GameState) => GameState
 
 /**
  * A state as it is seen and heard: with everybody in an uproar while the children run,
- * with the choir while there is one, those who are there for a wedding, those of a story, or
- * who else comes by, and as it is at any other time.
+ * with those who are there for a wedding, those of a story, or who else comes by, and as it is at any other time.
  */
 export const asSeen = (
   world: World,
@@ -225,13 +223,13 @@ export const asSeen = (
 ): GameState => {
   const now = endingAt(state, 0, config)
   const isUproar = now?.part === "children"
-  if (!isUproar && !state.choir && !state.wedding)
+  if (!isUproar && !state.wedding)
     return withOthers(world, withTown(withCast(state)))
   const before = known.get(state)
   if (before) return before
   const seen = isUproar
     ? seenIn(world, state, { state, seconds: now.seconds, config })
-    : withParty(world, withChoir(withTown(withCast(state)), config), config)
+    : withParty(world, withTown(withCast(state)), config)
   known.set(state, seen)
   return seen
 }

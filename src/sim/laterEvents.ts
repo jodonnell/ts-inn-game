@@ -1,5 +1,4 @@
 import { releaseBees } from "./bees"
-import { sendChoir } from "./choir"
 import { CONFIG } from "./config"
 import { awaitGoose } from "./gooseReturns"
 import { sendHen } from "./hen"
@@ -94,15 +93,6 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     start: nestInRubbish,
     // From before the evening, in which a guest hears something in their rubbish
     tryOut: { before: 8 * 60 + 45, prepare: withRubbishAbout },
-  },
-  {
-    id: "choir",
-    // It comes too early for Saturday.
-    ...{ weight: 1, fromDay: 2 },
-    // Once players are up at 6 AM, and while most guests still sleep
-    comes: { from: 6 * 60 + 15, to: 6 * 60 + 50 },
-    dry: true,
-    start: sendChoir,
   },
   {
     // He is a fake or a real one by chance.

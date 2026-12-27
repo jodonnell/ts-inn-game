@@ -93,11 +93,6 @@ export const HELPS: readonly Help[] = [
         .flatMap(({ place }) => by(world, place, config)),
   },
   {
-    taps: ["coax"],
-    spots: (world, { choir }, _, config) =>
-      (choir?.singers ?? []).flatMap(({ place }) => by(world, place, config)),
-  },
-  {
     taps: ["soothe"],
     spots: (world, { guests }, _, config) =>
       guests

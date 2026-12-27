@@ -73,7 +73,6 @@ export type TapHint =
         | "stallInspector"
         | "offerCoffee"
         | "hush"
-        | "coax"
         | "callDog"
         | "letDogGo"
         | "soothe"

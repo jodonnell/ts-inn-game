@@ -17,7 +17,6 @@ import type { Config } from "./config"
 import { areHandsFull, hasKey, kitchenTapsIn, type KitchenTap } from "./cooking"
 import { askTapOf } from "./confronting"
 import { hasCup, machineIn, serveTapOf, type CupTap } from "./cups"
-import { coaxTapOf, type CoaxTap } from "./choir"
 import { dogIn, letGoTapOf, type DogTap } from "./dog"
 import { doorTapOf, farCloseTapOf, type DoorTap } from "./doors"
 import { deskForEggs, deskOf, eggsIn, eggTapOf, type EggTap } from "./eggs"
@@ -155,7 +154,6 @@ export type TapTarget =
   | EggTap
   | PhoneTap
   | HushTap
-  | CoaxTap
   | SootheTap
   | GreetTap
   | CalmTap
@@ -429,8 +427,7 @@ const tapTarget = (
   const isPushing = hasCart(state, player.id)
   const hush =
     sootheTapOf(world, state, place, config) ??
-    hushTapOf(world, withTown(state), place, config) ??
-    coaxTapOf(world, state, player, config)
+    hushTapOf(world, withTown(state), place, config)
   const all = allCarriedBy(state, player.id)
   const isEmpty = all.length === 0 && !isPushing
   const forEggs = deskForEggs(world, player, room)

@@ -247,6 +247,8 @@ export type LineId =
   /** And by one who begins again, once they were asked to keep it down. */
   | "singsSoftly"
   | "singsSoftlyOn"
+  /** Said by them as a player asks that. */
+  | "saysSorry"
   /**
    * Said in the bar with a glass in hand: with the first, with half a one, and with more, and
    * by who gets no more, or finds nobody there. See barWork.ts and barVisits.ts.
@@ -268,16 +270,6 @@ export type LineId =
   | ("merleSecond" | "merleThird" | "merleLeaves")
   /** By who of them would rather stay, and gets their bag. */
   | "townWantsRoom"
-  /** Sung by the choir in the lobby, line after line: see choir.ts. */
-  | "choirBegins"
-  | "choirGoesOn"
-  | "choirSwells"
-  | "choirEnds"
-  /** The same as they leave, out in the street, and what they say if it went badly. */
-  | "choirThanks"
-  | "choirSulks"
-  /** Said by them as a player asks that. */
-  | "saysSorry"
   /** Grumbled by Sally, the maid, to a player who talks to her: see grumbling.ts. */
   | "ohMyBack"
   | "goesAsFastAsSheCan"
@@ -978,12 +970,6 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   merleThird: plain(41),
   merleLeaves: plain(42),
   townWantsRoom: plain(43),
-  choirBegins: { ...plain(30, 28), sung: { phrase: 0 } },
-  choirGoesOn: { ...plain(28, 28), sung: { phrase: 1 } },
-  choirSwells: { ...plain(34, 25), sung: { phrase: 2 } },
-  choirEnds: { ...plain(21, 33), sung: { phrase: 3 } },
-  choirThanks: { ...plain(31, 27), sung: { phrase: 3 } },
-  choirSulks: plain(30, 27),
   saysSorry: plain(14),
   ohMyBack: plain(15),
   goesAsFastAsSheCan: plain(36),

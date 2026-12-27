@@ -715,37 +715,6 @@ export type Maid = Readonly<{
   }>
 }>
 
-/** One who sings in the choir. */
-export type Singer = Readonly<{
-  id: string
-  place: Place
-  /** What they look like, as for a guest. */
-  look: number
-  /** The corners of their way, the next one first. It is missing while they stand. */
-  way?: readonly Place[]
-  /** The player they come along with, by their id. It is missing if there is none. */
-  after?: string
-  /** They have been asked to keep it down, and are quiet until this step. */
-  quiet?: number
-  /** They are on their way out for good, or wait in the street for the others. */
-  out?: true
-}>
-
-/** The choir that rehearses in the lobby: see choir.ts. */
-export type Choir = Readonly<{
-  /** Its own random number generator, so that it changes nothing else that is drawn. */
-  random: number
-  /** The step in which it came. */
-  since: number
-  singers: readonly Singer[]
-  /** What it sings, since the step it began. It is missing before its first line. */
-  says?: Readonly<{ line: LineId; since: number }>
-  /** How many guests it has woken. */
-  woke: number
-  /** Since which step all of them are out. It is missing until then. */
-  ends?: number
-}>
-
 /** What goes wrong on a later day: see troubles.ts. */
 export type Troubles = Readonly<{
   /** The state of its own random number generator. */
@@ -1187,8 +1156,6 @@ export type GameState = Readonly<{
   bees?: Bees
   /** The raccoon that is about. It is missing if none is. */
   raccoon?: Raccoon
-  /** It is missing while there is none: see choir.ts. */
-  choir?: Choir
   /** It is null while there is none. */
   bat: Bat | null
   /** It is missing while no guest has one with them. */
@@ -1411,9 +1378,8 @@ export type GameState = Readonly<{
   /** Oldest first. It is missing until there is one. */
   rewards?: readonly Tip[]
   /**
-   * What machines have earned besides, such as one for snacks, and tips, such as from a choir,
-   * in all and on the last day on which there was any. It is missing until there was: see
-   * snacks.ts and choir.ts.
+   * What machines have earned besides, such as one for snacks, and tips, in all and
+   * on the last day on which there was any. It is missing until there was: see snacks.ts.
    */
   earned?: Readonly<{ inAll: number; day: number; onDay: number }>
   /** What eggs have brought in, besides. It is missing until any have: see eggs.ts. */

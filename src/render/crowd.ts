@@ -1,4 +1,3 @@
-import { isHeardSinging } from "@/src/sim/choir"
 import {
   Group,
   MathUtils,
@@ -476,10 +475,7 @@ export const createCrowd = (
     const usual = lying?.stance ?? stance
     const held = withHabits(member, isPushing ? withCart(usual) : usual, {
       ...{ sway, seconds },
-      isSinging:
-        guest !== null &&
-        !isCalm &&
-        (isSinging(guest) || isHeardSinging(current, guest.id, config)),
+      isSinging: guest !== null && !isCalm && isSinging(guest),
     })
     figure.hold(member.live(held, isAtRest, seconds, isCalm))
     placeCup(figure, member.carrying)

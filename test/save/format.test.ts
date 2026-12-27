@@ -148,7 +148,6 @@ it("says which version of saves it is, and where everybody is by their room", ()
     "eggMoney",
     "bees",
     "raccoon",
-    "choir",
   ])
   /** Without what is as it mostly is, which it says nothing of either. */
   const butUsual = (each: object, usual: Readonly<Record<string, unknown>>) =>
@@ -967,7 +966,6 @@ it.each<[string, object]>([
       ["-".repeat(WEBS)],
       ["0".repeat(WEBS + 1)],
     ],
-    choir: [null, 5, [], {}, [[1, 2, 0, 0, 0, 0]], [[1, 2, 0, 0, 0, 0], []]],
     luggage: [
       ...[null, [], 5, { gus: 5 }, { gus: [[]] }, { gus: [["s1"]] }],
       ...[{ gus: [["x1", "lobby", 1, 1]] }, { gus: [["s1", "lobby", 1]] }],

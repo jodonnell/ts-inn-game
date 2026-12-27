@@ -2243,25 +2243,9 @@ they bring is in `docs/bar-plan.md`.
 
 ## Events of later days
 
-### The choir
-
-- (Choir) It comes between 6:15 and 6:50 AM, and never on a day with planned rain or thunder. Default: so.
-- (Choir) There are five singers, and they go by themselves about two hours of the clock later, which is 80 seconds. A
-  player alone who only walks has them all out in about 35. Default: so, to be seen in play.
-- (Choir) Up to one guest may wake for the choir to still leave its tip of $40. Default: so.
-- (Choir) The tip is in the money at once, and in the amount of the day in the report of the evening, with no line of its own.
-  Default: so.
-- (Choir) Whom it wakes minds it as they do a guest who comes home singing, once a stay. The report says "A choir rehearsed
-  in the lobby, and woke them up." Default: so.
-- (Choir) With earplugs from the shop it wakes half as many. Default: so.
-- (Choir) A pause is only short: 12 seconds for who is asked, so one can also keep hushing them all. Default: so.
-- (Choir) The singers look like guests who come in later, and sing the tune of who comes home drunk. In a full inn some look like
-  a guest who stays there. Default: so.
-
 ### Save codes with these events
 
-- Codes got too long with a choir in a full inn. So a save has the times of all cobwebs as texts of their digits, the choir as
-  rows, and only the time of a call of which nothing else is known. That takes some 50 characters off any code with swept
+- Codes got too long in a full inn. So a save has the times of all cobwebs as texts of their digits, and only the time of a call of which nothing else is known. That takes some 50 characters off any code with swept
   cobwebs. Default: so.
 - With all 54 events codes got up to 2203 characters long. So a code has one character for some 1200 pieces of a save now:
   names of fields, words, starts of places, and all that guests say or mind and that is sold (`src/save/pieces.ts`). It starts

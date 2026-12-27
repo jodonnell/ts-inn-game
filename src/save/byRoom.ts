@@ -17,7 +17,6 @@ import { isLoose } from "@/src/sim/mice"
 import { isWithin } from "@/src/sim/reach"
 import { seatWith } from "@/src/sim/seats"
 import type {
-  Choir,
   Call,
   FixtureState,
   GameState,
@@ -28,7 +27,6 @@ import type {
   Luggage,
   Mud,
   Payment,
-  Singer,
   Rider,
   Whereabouts,
 } from "@/src/sim/state"
@@ -410,7 +408,6 @@ const CAN_BE_SO = [
     "sawRaccoon",
     "dogWalked",
   ] as const),
-  ...(["heardChoir"] as const),
   "noTaxi",
   ...(["heardDog", "smelledSkunk", "wasCold"] as const),
   ...(["heardQuarrel"] as const),
@@ -507,78 +504,6 @@ const guestOfRow = (saved: unknown) => {
     tired: { level, at, isFalling: isAsleep(guest), rises, falls },
     restless: from(4),
     ...(meters.length === 10 && { craving: from(7) }),
-  }
-}
-
-/** Ways turn in the middle of cells, which are a multiple of this from the corner of a room. */
-const CORNERS = CONFIG.unitsPerTile / 4
-
-/**
- * One who sings in the choir: who they are, and where. Then come the corners of their way,
- * if they have one, each with its room only if that isn't the one before.
- */
-const singerToRow = (
-  world: World,
-  { id, look, after, quiet, out, place, way = [] }: Singer,
-) => {
-  const at = byRoom(world, place)
-  let last = at.room
-  const corners = way.flatMap((corner) => {
-    const { room, x, y } = byRoom(world, corner)
-    const isNew = room !== last
-    last = room
-    const at = [x / CORNERS, y / CORNERS]
-    return isNew ? [room, ...at] : at
-  })
-  return [
-    ...[id, look, after ?? 0, quiet ?? 0, out ? 1 : 0],
-    ...[at.room, at.x, at.y, corners],
-  ]
-}
-
-/** The same one again, still by their room. It throws for a row that says too little. */
-const singerOfRow = (saved: unknown) => {
-  const [id, look, after, quiet, out, ...at] = asList(saved, 9)
-  const [here, x, y, corners] = at
-  const all = asList(corners)
-  const way: RoomPlace[] = []
-  let room = here
-  for (let i = 0; i < all.length; i += 2) {
-    if (typeof all[i] === "string") {
-      room = all[i]
-      i += 1
-    }
-    const [x, y] = [all[i], all[i + 1]].map((each) =>
-      Math.round(Number(each) * CORNERS),
-    )
-    way.push({ room, x, y } as RoomPlace)
-  }
-  return {
-    ...{ id, look, place: { room: here, x, y } as RoomPlace },
-    ...(way.length > 0 && { way }),
-    ...(after !== 0 && { after }),
-    ...(quiet !== 0 && { quiet }),
-    ...(out !== 0 && { out: true }),
-  }
-}
-
-/** The choir: a row of its own values, and then one for each singer. */
-const choirToRow = (world: World, choir: Choir) => {
-  const { random, since, woke, ends, says, singers } = choir
-  return [
-    [random, since, woke, ends ?? 0, says?.line ?? 0, says?.since ?? 0],
-    ...singers.map((each) => singerToRow(world, each)),
-  ]
-}
-
-/** The same choir again, still by its rooms. It throws for a row that says too little. */
-const choirOfRow = (saved: unknown) => {
-  const [own, ...singers] = asList(saved)
-  const [random, since, woke, ends, line, said] = asList(own, 6)
-  return {
-    ...{ random, since, woke, singers: singers.map(singerOfRow) },
-    ...(ends !== 0 && { ends }),
-    ...(line !== 0 && { says: { line, since: said } }),
   }
 }
 
@@ -1039,7 +964,6 @@ export const placedByRoom = (world: World, state: GameState) => ({
   ...(state.raccoon && {
     raccoon: withPlaces(state.raccoon, (place) => byRoom(world, place)),
   }),
-  choir: state.choir && choirToRow(world, state.choir),
   bat: state.bat
     ? {
         ...state.bat,
@@ -1208,14 +1132,6 @@ const barInInn = (
     return [isDown ? { ...who, place: seat.down } : stands(who)]
   })
   return { ...bar, town: { ...asRecord(town), people } }
-}
-
-const choirInInn = (world: World, saved: unknown) => {
-  const { singers, ...choir } = choirOfRow(saved)
-  return {
-    ...choir,
-    singers: singers.map((each) => withPlaces(each, (at) => inInn(world, at))),
-  }
 }
 
 /** Which doors of this inn are open in a save. One it doesn't have open is closed. */
@@ -1494,9 +1410,6 @@ export const placedInInn =
         }),
       ...(state.raccoon !== undefined && {
         raccoon: withPlaces(state.raccoon as Placed, (at) => inInn(world, at)),
-      }),
-      ...(state.choir !== undefined && {
-        choir: choirInInn(world, state.choir),
       }),
       bat: batInInn(world, state.bat),
       ...(state.dog !== undefined && {
