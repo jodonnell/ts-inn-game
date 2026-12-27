@@ -72,8 +72,7 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   the nap, the surprise party and the wedding below each fill the lobby, so no two of them are on the same day (`notWith`).
   What waits for somebody once it has begun is kept apart, until it has come or it is too late for that:
   `batComesBy`, `dogComesOn` and `partyWaits`.
-  Each event has a file of its own. The Ostranders are among those with a name whom an
-  event has come in next (`named` in `troubles`, and `expectNamed` in `arrivals.ts`).
+  Each event has a file of its own.
 - **How a day picks** is in `pickEvents.ts`, which knows no event by name. Nothing comes again before all others that
   could come were seen, and a day has two of them if two fit: how often is in `config/troubles.ts`.
 - **To add an event** for later days, add one entry at the end of `LATER_EVENTS` in `laterEvents.ts`, as saves know each by its
@@ -128,8 +127,8 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   - `stories` in the state (`memory.ts`) has the beats that came, on which day, and what players did in each (`did`).
     While a beat isn't `over` nothing follows it, so every story has to end each of its beats by itself, whatever players do.
   - **Who comes** is either a guest with a name, let in by `guestCalled` or `comeIn` in `visits.ts`, with a nature from
-    `config/storyPeople.ts`, or somebody who takes no room: one of the `cast` (`cast.ts`), who walks, waits, sits and
-    leaves by rules of the story. `putOut.ts` makes the one out of the other. `cues` have what comes later that day.
+    `config/storyPeople.ts` and words of their own (`named.ts`), or somebody who takes no room: one of the `cast`
+    (`cast.ts`), who walks, waits, sits and leaves by rules of the story. `putOut.ts` makes the one out of the other. `cues` have what comes later that day.
   - **What they say** is in `affairLines.ts` and the like, with the words in `src/ui/words/`. A guest or one of the cast with
     `toTell` says that line as they are talked to. `answers.ts` tells the story what was answered, and that nobody did.
     Calls on the phone are in `calls.ts`, and things that are left in a room in `things.ts`.
@@ -187,9 +186,6 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
 - **On a freezing evening** (`cold.ts`) it snows, and the fire in the lobby burns down fast. While it is good guests come
   down to sit by it and nobody rings the desk, and while it is low they ring for one towel after another, and mind it in the
   end. All of that goes by when the event began (`coldOf`), so nothing else is kept of it.
-- **The Ostranders** (`ostranders.ts`), Neil and Carla, with their names and looks in `config/ostranders.ts`, come once in a
-  game, by themselves, as the first two of their day (`arrivals.named`). In neighboring rooms they quarrel through the wall
-  all night, and far apart they sleep. What guests with a name say in place of others is in `named.ts`.
 - **The garbage truck** (`garbage.ts`, `config/garbage.ts`) isn't drawn, and isn't in that list: it comes at 8 AM on
   Mondays and Thursdays (`truckOn`), besides whatever else does, so the state needs nothing for that. From Sunday on each bag stays in the big bin in the street (`dumpsters`), which
   takes no more once it is full, and only the truck empties it. On the days before, a bag thrown in is simply gone. The

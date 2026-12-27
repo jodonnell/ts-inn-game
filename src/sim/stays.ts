@@ -26,8 +26,6 @@ export type Reason =
   | "heardChoir"
   | "heardWasher"
   | "heardKaraoke"
-  | "quarreled"
-  | "keptApart"
   | "heardQuarrel"
   | "ignored"
   | "sawLitter"
@@ -52,7 +50,6 @@ export type Reason =
   | "goodSeance"
   | "accused"
   | "lateWish"
-  | "leftOut"
   | "wasCold"
   | "noCoffee"
   | "noTaxi"
@@ -115,8 +112,8 @@ const causesOf = (guest: Guest, config: Config) => {
   const { wrong, waited, disturbed, ignored, sawLitter } = guest
   const { woken = 0, wantedQuiet, lateWish, madeUp, notMadeUp } = guest
   const { heardSinging, heardChoir, heardWasher, heardKaraoke } = guest
-  const { noCoffee, doorLeftOpen, luggageCame, leftOut, noTaxi } = guest
-  const { quarreled, keptApart, heardQuarrel } = guest
+  const { noCoffee, doorLeftOpen, luggageCame, noTaxi } = guest
+  const { heardQuarrel } = guest
   const { sawCobwebs, sawBrokenFloor, sawMouse, sawRaccoon } = guest
   const { gooseBit, stung } = guest
   const { wetBed, sawGhost, goodSeance, coopedUp } = guest
@@ -139,8 +136,6 @@ const causesOf = (guest: Guest, config: Config) => {
     [heardChoir === true && "heardChoir", stars.heardChoir],
     [heardWasher === true && "heardWasher", stars.heardWasher],
     [heardKaraoke === true && "heardKaraoke", stars.heardKaraoke],
-    [quarreled === true && "quarreled", stars.quarreled],
-    [keptApart === true && "keptApart", stars.keptApart],
     [heardQuarrel === true && "heardQuarrel", stars.heardQuarrel],
     [ignored === true && "ignored", stars.ignored],
     [sawLitter === true && "sawLitter", stars.sawLitter],
@@ -171,7 +166,6 @@ const causesOf = (guest: Guest, config: Config) => {
     [goodSeance === true && "goodSeance", stars.goodSeance],
     [accused === true && "accused", stars.accused],
     [lateWish === true && "lateWish", stars.lateWish],
-    [leftOut === true && "leftOut", stars.leftOut],
     [guest.wasCold === true && "wasCold", stars.wasCold],
     [noCoffee === true && "noCoffee", stars.noCoffee],
     [noTaxi === true && "noTaxi", stars.noTaxi],

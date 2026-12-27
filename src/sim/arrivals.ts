@@ -163,15 +163,6 @@ const unlike = <T>(all: readonly T[], others: readonly T[]): readonly T[] => {
   return left.length > 0 ? left : all
 }
 
-/** The state with somebody who has a story of their own as the next to come in that day. */
-export const expectNamed = (state: GameState, who: NamedId): GameState => {
-  const { guests, troubles } = state
-  const { named = [] } = troubles
-  if (guests.some((guest) => guest.named === who) || named.includes(who))
-    return state
-  return { ...state, troubles: { ...troubles, named: [...named, who] } }
-}
-
 /** Who the next to come in is, if it is one of those. */
 const namedNext = (
   { troubles, guests }: Around,

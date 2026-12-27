@@ -41,11 +41,7 @@ export const HAPPINESS = {
     heardWasher: -1,
     /** And for the karaoke machine. */
     heardKaraoke: -1,
-    /** Who they were married to had a room next door: see ostranders.ts. It counts once, */
-    quarreled: -1,
-    /** and so does it that they hadn't, */
-    keptApart: 1,
-    /** or, for others, that they were woken by it. */
+    /** And for a quarrel in the lobby at night: see stories/affairEndings.ts. */
     heardQuarrel: -1,
     /** Somebody walked off while they were talking to them. */
     ignored: -1,
@@ -89,8 +85,6 @@ export const HAPPINESS = {
     accused: -1,
     /** What they asked for came late, or not at all. It counts once. */
     lateWish: -1,
-    /** The room next door got a coffee, and nobody took their call. It counts once. */
-    leftOut: -1,
     /** They froze while the fire was low: see cold.ts. It counts once. */
     wasCold: -1,
     /** They came for a coffee, and there was none. It counts once. */

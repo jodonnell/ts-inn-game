@@ -136,18 +136,15 @@ const luggageOfSave = (saved: unknown) =>
   )
 
 /** A call as when it comes, or, once that is known, who calls for what, and all else. */
-const callToRow = ({ at, by, what, missed, envies }: Call) =>
-  by === undefined
-    ? at
-    : [at, by, what, missed ?? 0, ...(envies ? [envies] : [])]
+const callToRow = ({ at, by, what, missed }: Call) =>
+  by === undefined ? at : [at, by, what, missed ?? 0]
 
 const callOfRow = (saved: unknown) => {
   if (typeof saved === "number") return { at: saved }
-  const [at, by, what, missed, envies] = asList(saved, 4, 5)
+  const [at, by, what, missed] = asList(saved, 4)
   return {
     ...{ at, by, what },
     ...(missed !== 0 && { missed }),
-    ...(envies !== undefined && { envies }),
   }
 }
 
@@ -418,10 +415,10 @@ const CAN_BE_SO = [
     "sawRaccoon",
     "dogWalked",
   ] as const),
-  ...(["leftOut", "heardChoir"] as const),
+  ...(["heardChoir"] as const),
   ...(["reviews", "noTaxi"] as const),
   ...(["heardDog", "smelledSkunk", "wasCold"] as const),
-  ...(["heardQuarrel", "keptApart", "quarreled"] as const),
+  ...(["heardQuarrel"] as const),
   ...(["goodParty", "partySpoiled"] as const),
   ...(["wetBed", "shelters", "coopedUp"] as const),
   ...(["sawGhost", "goodSeance", "accused"] as const),

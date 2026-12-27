@@ -627,25 +627,15 @@ it("keeps cobwebs that are back at very different times", () => {
 })
 
 it("has a row for each call: when it comes, and who wants what once that is known", () => {
-  const [one, two, three] = game.guests.map(({ id }) => id)
+  const [one, two] = game.guests.map(({ id }) => id)
   const calls = [
     ...[{ at: 400 }, { at: 410, by: one, what: "towel" }],
     ...[{ at: 420, by: two, what: "bin", missed: 1 }],
-    { at: 430, by: three, what: "coffee", envies: "room-2" },
   ] as GameState["phone"]["calls"]
-  // Only Carla Ostrander envies anybody.
-  const carla = { named: "carla", look: CONFIG.named.carla.look! } as const
-  const guests = game.guests.map((guest) =>
-    guest.id === three ? { ...guest, ...carla } : guest,
-  )
-  const state = {
-    ...{ ...game, guests, phone: { ...game.phone, calls } },
-    arrivals: { ...game.arrivals, met: ["carla" as const] },
-  }
+  const state = { ...game, phone: { ...game.phone, calls } }
   const { state: saved } = JSON.parse(writeSave(state)) as { state: GameState }
   expect(saved.phone.calls).toEqual([
     ...[400, [410, one, "towel", 0], [420, two, "bin", 1]],
-    [430, three, "coffee", 0, "room-2"],
   ])
   expect(readSave(writeSave(state))).toEqual({ ok: true, state })
 })

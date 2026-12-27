@@ -7,8 +7,8 @@ import type { GameState } from "./state"
  * That is a call, somebody who comes in or goes to the desk to check out, and whatever the
  * day brings. Of those, calls and new guests can wait a little while there is enough else,
  * and the next one comes sooner after long without any. So there is no more to do in all, only at
- * another time. What is to be a rush has its own rules: calls of who freezes or envies
- * somebody go ahead.
+ * another time. What is to be a rush has its own rules: calls of who freezes
+ * go ahead.
  */
 
 type Paced = Pick<

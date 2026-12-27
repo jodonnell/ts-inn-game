@@ -22,7 +22,6 @@ import { answerOf } from "./plumberTalk"
 import { hasLoot } from "./loot"
 import { moodOf, patienceOf, snubOf, type Mood } from "./personalities"
 import { ownLineOf } from "./named"
-import { turnedAwayFor } from "./ostranders"
 import { distanceSquared } from "./reach"
 import { withoutAnswer } from "./setOff"
 import { shared, replaced, withChanged, withChanges } from "./shared"
@@ -268,7 +267,7 @@ const firstOf = (guest: Guest, config: Config): LineId => {
  * What a guest says first when someone starts talking to them. Thanks for a key
  * are only for the way to its room.
  */
-export const greetingOf = (guest: Guest, config: Config): LineId =>
+const greetingOf = (guest: Guest, config: Config): LineId =>
   hasToTell(guest) ? guest.toTell! : asSaidBy(guest, firstOf(guest, config))
 
 /**
@@ -623,7 +622,7 @@ const replyOf = (
     !guest.booked &&
     isFull(world, state.guests, state)
   )
-    return turnedAwayFor(state.guests, guest) ?? "turnedAwayFull"
+    return "turnedAwayFull"
   if (next === "isInsulted" && hasLoot(guest)) return "isCaught"
   if (next === "goodbye" && hasLoot(guest)) return "goodbyeWithLoot"
   if (next === "goodbye")

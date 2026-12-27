@@ -80,17 +80,13 @@ export const isLikely = (guest: Guest) => {
   const isBothered = disturbed || woken || hasHeard || guest.heardDog
   if (guest.wantedQuiet && !isBothered) return false
   if (heardQuarrel && room === null) return false
-  if (!isNightLikely(guest)) return false
   const isFromBar = guest.bar?.had !== undefined
   const isFromParty = guest.hungover && plan === "comeBack"
   if (guest.tipsy && !isFromParty && !isFromBar) return false
   if ((hasHeard || guest.fineBed) && room === null) return false
   if (guest.coopedUp && room === null) return false
   if (isInProtest(guest) && guest.busyUntil === undefined) return false
-  const hasAsked =
-    guest.wants !== undefined ||
-    guest.lateWish === true ||
-    guest.leftOut === true
+  const hasAsked = guest.wants !== undefined || guest.lateWish === true
   if (!isWorkLikely(guest) || !isCoffeeLikely(guest)) return false
   if ((guest.madeUp || guest.notMadeUp) && room === null) return false
   if (hasAsked && (room === null || guest.calledAt === undefined)) return false
@@ -131,11 +127,6 @@ const isShelterLikely = (guest: Guest) => {
   if (plan === "leave") return seat === undefined && doing === undefined
   return isDownstairs(guest) && plan !== "goUp" && isSeatLikely(guest)
 }
-
-/** Whether only who has a name has slept near or far from somebody, and not both. */
-const isNightLikely = ({ named, room, quarreled, keptApart }: Guest) =>
-  (!quarreled && !keptApart) ||
-  (named !== undefined && room !== null && !(quarreled && keptApart))
 
 /**
  * Whether only the door of somebody who has a room is left open, and has cost them

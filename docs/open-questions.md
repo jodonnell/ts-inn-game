@@ -2111,7 +2111,7 @@ What can be bought for the kitchen, by `docs/menu-plan.md`, built on a VM while 
 - The kitchen is a tile deeper to the front. A room of a saved game that is open there loses nothing by it. Default: so.
 - In the tree, what comes later can be looked at with the mouse or a finger. The arrow keys only go to what can be bought.
   Should they stop there too? Default: no.
-- Five tastes go by personality, and no guest of a story has one of their own. Should Dot or the Ostranders always want the
+- Five tastes go by personality, and no guest of a story has one of their own. Should Dot always want the
   same? Default: no, until their lines speak of it.
 - By the count a meal doesn't pay for itself in 3 to 5 days for a bot who plays alone, but in some 10 or more, as it serves only
   a third of the orders well. Who serves nearly all of them has the price back in 3 to 5. Should they cost less? Default: no.
@@ -2314,18 +2314,6 @@ they bring is in `docs/bar-plan.md`.
   no star, and drives it back. A tip for it? Default: none.
 - By itself it is gone after four and a half hours, nearly three minutes of play. Default: so.
 - Its sounds are the squeak of the mouse and a rustle, and lamps click as doors do. Default: so, until it has its own.
-- (Ostranders) They come once in a game, from Sunday on. On a day that begins with no free room they don't come, and may
-  the next time it is their turn. Default: so.
-- (Ostranders) Neil always comes first, and both stay for one night. With only one free room she gets there too late, and
-  is turned away with a line of her own, and he sleeps in peace. Default: so.
-- (Ostranders) Near is next to each other on one side of the hallway, or doors at most 6 tiles apart across it: 5 and 3, 3
-  and 1, 4 and 2, 5 and 4, 3 and 2. All others are far. Default: so.
-- (Ostranders) They quarrel from 8 PM to 6 AM, every 10 minutes, and players can't hush them or move them. Each shout wakes
-  a sleeper next door to either of them with a chance of 20 in 100. Should there be a way to end it? Default: no.
-- (Ostranders) It costs the two one star each, and one for whoever it wakes. Being kept apart gives each of them one.
-  Default: so.
-- (Ostranders) Neil calls for a towel once both have settled in, so that there is something for her to envy. She rings for
-  the same towel, coffee or sheets, and for nothing else that he has. Default: so.
 
 ## The garbage truck
 

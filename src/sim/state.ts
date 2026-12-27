@@ -632,8 +632,6 @@ export type Call = Readonly<{
   by?: string
   what?: Want
   missed?: number
-  /** The room of who has got it, if they only want it because of that: see ostranders.ts. */
-  envies?: string
 }>
 
 /** The phone at the front desk: see phone.ts. */
@@ -1106,8 +1104,6 @@ export type Wedding = Readonly<{
   booked: number
   /** When it is to begin, in minutes since the game's first midnight. */
   hour: number
-  /** Who the two are, if they are known in the inn: see stories/ostranders.ts. */
-  of?: "ostranders"
   /** For each of its guests, the seat they were shown to and since which step, or null. */
   seats: readonly (Readonly<{ seat: string; since: number }> | null)[]
   /** The player who has the ring that was lost. It is missing while nobody does. */

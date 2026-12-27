@@ -15,8 +15,6 @@ import { bringRaccoon } from "./raccoon"
 import { sendReviewer } from "./reviewer"
 import { nestInRubbish, RUBBISH_MOUSE, withRubbishAbout } from "./rubbishMouse"
 import { sendSkunk } from "./skunk"
-import { readyForOstranders } from "./ostranderDay"
-import { expectOstranders } from "./ostranders"
 import { startSeance } from "./seance"
 import { allStayIdle, allStayThen } from "./stayingLonger"
 import { startStormIn } from "./stormIn"
@@ -189,16 +187,6 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     // One animal at that door is plenty.
     notWith: ["dog"],
     start: sendSkunk,
-  },
-  {
-    id: "ostranders",
-    // Nothing comes before noon on Saturday, which is day 1.
-    ...{ weight: 1, fromDay: 2 },
-    // Before players get up. The two come in as others do, from 10:30 AM on.
-    comes: { from: 5 * 60 + 35, to: 5 * 60 + 55 },
-    start: expectOstranders,
-    // Shortly before he comes
-    tryOut: { before: -(4 * 60 + 40), prepare: readyForOstranders },
   },
   {
     // Everybody on it needs a toilet: see bus.ts.

@@ -42,8 +42,8 @@ describe("a guest with a name", () => {
   })
 
   it("comes one after another if more than one is to come that day", () => {
-    const { guests } = comeTo(before(["carla", "smith"]))
-    expect(guests.map(({ named }) => named)).toEqual(["carla", "smith"])
+    const { guests } = comeTo(before(["dotsFare", "smith"]))
+    expect(guests.map(({ named }) => named)).toEqual(["dotsFare", "smith"])
   })
 
   it("is no reviewer, who comes in next then", () => {

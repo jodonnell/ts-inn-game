@@ -3,7 +3,6 @@ import { bankEn } from "./bank"
 import { bankLettersEn } from "./bankLetters"
 import { dotEn } from "./dot"
 import { idaEn } from "./ida"
-import { ostrandersEn } from "./ostranders"
 import { staffEn } from "./staff"
 import type { Language } from "./language"
 
@@ -645,58 +644,6 @@ export const en: Language = {
     heldDoorForYou: ["I held the DOOR for you!"],
     hasBadBack: ["I have a bad BACK!"],
     overDeadBody: ["Over my dead body!"],
-    neilArrives: [
-      "Neil Ostrander. Divorced since Tuesday.",
-      "If Carla comes: not next door to me.",
-      "Not across the hall, either.",
-      "One bed. ONE. I'm fine. How are you?",
-    ],
-    carlaArrives: [
-      "Carla Ostrander. Neil's ex, since Tuesday.",
-      "Not next to him. Not across from him.",
-      "Which room did he get? A better one, please.",
-    ],
-    neilTurnedAway: ["SHE got the last one?", "Good. I'm fine. Really."],
-    carlaTurnedAway: ["HE got the last one?", "Of course he did."],
-    hearsHerNotSleeping: ["I can HEAR you not sleeping, Carla!"],
-    snoreIsOpinion: ["That's not a snore, Neil! That's an OPINION!"],
-    toStopCoughing: ["Stop coughing at me, Carla!"],
-    toStopWhistling: ["Stop whistling our song, Neil! It's FLAT!"],
-    neilComplains: ["She's coughing at me through the wall."],
-    carlaComplains: ["Someone's whistling our song. Badly.", "It's him."],
-    neilIsPleased: [
-      "I had the whole bed. I used one side.",
-      "How did she sleep?",
-    ],
-    carlaIsPleased: [
-      "I took all the hot water. It was wonderful.",
-      "And... how is he?",
-    ],
-    neilLeaves: ["Has she checked out?", "No reason. No reason."],
-    carlaLeaves: [
-      "How is he? Tell him I left first.",
-      "Then tell me his face.",
-    ],
-    neilLeavesCross: [
-      "All night, through the wall!",
-      "This was OUR inn. I found it first.",
-    ],
-    carlaLeavesCross: [
-      "All night, through the wall!",
-      "He has two towels. I got the umbrella.",
-    ],
-    asksForHisTowel: [
-      "Room {{room}}. He's got another towel.",
-      "I want one too. A better one.",
-    ],
-    asksForHisCoffee: [
-      "Room {{room}}. He's got a coffee.",
-      "I want one too. A hotter one.",
-    ],
-    asksForHisSheets: [
-      "Room {{room}}. He's got clean sheets.",
-      "I want some too. Cleaner ones.",
-    ],
     whatIsIt: ["Yes?", "Can I help you?"],
     goodbyeWithLoot: ["Goodbye!", "I haven't taken a thing."],
     nothingToSee: ["Nothing to see here!"],
@@ -713,7 +660,6 @@ export const en: Language = {
     ...bankEn.line,
     ...dotEn.line,
     ...idaEn.line,
-    ...ostrandersEn.line,
     ...staffEn.line,
   },
   complaint: {
@@ -746,7 +692,6 @@ export const en: Language = {
     ...bankEn.choice,
     ...dotEn.choice,
     ...idaEn.choice,
-    ...ostrandersEn.choice,
     ...staffEn.choice,
     cleanFirst: "Yes, I just need to go clean the room real quick.",
     weHaveRoom: "Yes, we do. I'll get you a key.",
@@ -1033,9 +978,6 @@ export const en: Language = {
     heardChoir: "A choir rehearsed in the lobby, and woke them up.",
     heardWasher: "The washer rattled, and woke them up.",
     heardKaraoke: "Somebody sang karaoke in the lobby, and woke them up.",
-    quarreled:
-      "They could hear the one they used to be married to through the wall.",
-    keptApart: "They slept far away from the one they used to be married to.",
     heardQuarrel: "A quarrel next door woke them up.",
     ignored: "You walked off while they were talking to you.",
     sawLitter: "They saw something left lying on the floor.",
@@ -1060,7 +1002,6 @@ export const en: Language = {
     goodSeance: "They held a séance, and it went well.",
     accused: "You took them for a thief.",
     lateWish: "What they asked for came late, or not at all.",
-    leftOut: "Next door got a coffee, and nobody answered their call.",
     noTaxi: "The taxi had broken down, and they missed their train.",
     wasCold: "They froze, as the fire was left to burn down.",
     noCoffee: "They came for a coffee, and the machine was empty.",
@@ -1333,7 +1274,6 @@ export const en: Language = {
     bust: "Pick up the bust",
     gramophone: "Pick up the gramophone",
     earring: "Pick up the earring",
-    umbrella: "Pick up the umbrella",
     casserole: "Pick up the casserole",
     towels: "Pick up the towels",
     pillow: "Pick up the pillow",
@@ -1377,7 +1317,6 @@ export const en: Language = {
     bust: "Put down the bust",
     gramophone: "Put down the gramophone",
     earring: "Put down the earring",
-    umbrella: "Put down the umbrella",
     casserole: "Put down the casserole",
     towels: "Put down the towels",
     pillow: "Put down the pillow",

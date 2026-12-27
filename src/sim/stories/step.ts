@@ -7,11 +7,6 @@ import { answerInBank, stepBank, withLetters } from "./bank"
 import { stepCalls } from "./calls"
 import { answerInDot, stepDot } from "./dot"
 import { answerInIda, stepIda } from "./ida"
-import {
-  answerInOstranders,
-  stepOstrandersStory,
-  withFirstVisit,
-} from "./ostranders"
 import { answerInSally, stepSally } from "./sally"
 import { answersIn, stepAsking } from "./answers"
 
@@ -25,7 +20,7 @@ export const stepStories = (
   given: GameState,
   config: Config,
 ): GameState => {
-  const state = withLetters(withFirstVisit(given, config), config)
+  const state = withLetters(given, config)
   if (!state.stories) return state
   const asked = answersIn(before, state).reduce(
     (now, answer) =>
@@ -33,10 +28,7 @@ export const stepStories = (
         answerInBank(
           answerInIda(
             answerInSally(
-              answerInOstranders(
-                answerInAffair(world, now, answer, config),
-                answer,
-              ),
+              answerInAffair(world, now, answer, config),
               answer,
               config,
             ),
@@ -57,8 +49,7 @@ export const stepStories = (
     called,
   )
   const affair = stepAffair(world, before, heard, config)
-  const divorce = stepOstrandersStory(world, affair, config)
-  const staff = stepSally(world, divorce, config)
+  const staff = stepSally(world, affair, config)
   const ida = stepIda(world, staff, config)
   const bank = stepBank(world, ida, config)
   const dot = stepDot(world, bank, config)

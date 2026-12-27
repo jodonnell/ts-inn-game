@@ -474,11 +474,6 @@ export type Memories = Readonly<{
   /** The taxi had broken down as they checked out: see stories/dot.ts. It is missing until then. */
   noTaxi?: true
   /**
-   * They envied somebody, and nobody ever took their call: see ostranders.ts. It is
-   * missing until they have given up, and stays.
-   */
-  leftOut?: true
-  /**
    * They have come back to their room once and found it made up. It is missing
    * until then, and stays.
    */
@@ -524,14 +519,7 @@ export type Memories = Readonly<{
   heardWasher?: true
   /** And for the karaoke machine. */
   heardKaraoke?: true
-  /**
-   * Who they were married to had the room next door, and they quarreled through the wall:
-   * see ostranders.ts. It is missing until then, and stays.
-   */
-  quarreled?: true
-  /** The same for who slept far enough from them for a whole night. */
-  keptApart?: true
-  /** That quarrel has woken them. It is missing until then, and stays. */
+  /** A quarrel has woken them: see stories/affairEndings.ts. It is missing until then, and stays. */
   heardQuarrel?: true
   /**
    * Somebody walked out of earshot while they were talking to them, with no

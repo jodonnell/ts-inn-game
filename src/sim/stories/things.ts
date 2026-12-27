@@ -64,11 +64,6 @@ const ABOUT: Readonly<Record<StoryThing, About>> = {
       },
     },
   },
-  umbrella: {
-    beat: "ostranders-1",
-    ...{ kept: "umbrellaKept", binned: "umbrellaBinned" },
-    takers: { neilBack: { did: "umbrellaGiven", says: "neilGetsUmbrella" } },
-  },
   casserole: {
     ...{ beat: "sally-3", isForLyle: true, takers: {} },
     ...{ kept: "casserolePut", binned: "casseroleBinned" },
@@ -84,41 +79,14 @@ const ABOUT: Readonly<Record<StoryThing, About>> = {
   },
 }
 
-/** The state with one of them in the wardrobe of a room, until somebody looks there. */
-export const withHidden = (
-  state: GameState,
-  thing: StoryThing,
-  room: string,
-): GameState => ({
-  ...state,
-  stories: { ...(state.stories ?? { beats: [] }), hidden: { thing, room } },
-})
-
-/** The state with nothing in any wardrobe. */
-export const withoutHidden = <T extends Pick<GameState, "stories">>(
-  state: T,
-): T => {
-  if (!state.stories?.hidden) return state
-  const { hidden: _, ...stories } = state.stories
-  void _
-  return { ...state, stories }
-}
-
-/** The wardrobe of a room, if one of them is in it. */
+/** The wardrobe of a room, if one of them is behind it. */
 export const wardrobeWithThing = (
   world: World,
   state: Pick<GameState, "stories" | "keepsakes">,
   room: string,
 ): (Rect & Readonly<{ tap: ThingTap }>)[] => {
-  const hidden = state.stories?.hidden
-  const id =
-    hidden?.room === room
-      ? thingIdOf(hidden.thing)
-      : isBehindWardrobe(state, room)
-        ? SUITCASE
-        : undefined
-  if (id === undefined) return []
-  const tap = { kind: "findThing", id, room } as const
+  if (!isBehindWardrobe(state, room)) return []
+  const tap = { kind: "findThing", id: SUITCASE, room } as const
   return world.rooms[room].furniture
     .filter(({ kind }) => kind === "wardrobe")
     .map((wardrobe) => ({ ...wardrobe, tap }))
@@ -207,13 +175,10 @@ export const handOver = <T extends Handed>(
   const isCase = tap.id === SUITCASE
   if (tap.kind === "findThing") {
     // Whoever looks there after them finds nothing.
-    const isLeft = isCase
-      ? isBehindWardrobe(state, tap.room)
-      : state.stories?.hidden !== undefined
-    if (!isLeft) return state
+    if (!isBehindWardrobe(state, tap.room)) return state
     const held = { kind: "carried", by: playerId } as const
     const found = { ...keepsakes, [tap.id]: held }
-    return { ...(isCase ? state : withoutHidden(state)), keepsakes: found }
+    return { ...state, keepsakes: found }
   }
   const thing = storyThingOf(tap.id)
   const isTheirs =

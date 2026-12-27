@@ -54,7 +54,6 @@ import { isInCast } from "../stories/cast"
 import { isStaffThere } from "../stories/staff"
 import { callerIdOf, isStoryCaller } from "../stories/callers"
 import type {
-  Call,
   Course,
   GameState,
   Guest,
@@ -327,13 +326,8 @@ const isPhoneRight: Rule = (world, state, config) => {
     ...(rings ? [rings.by] : []),
     ...players.filter(isOnPhone).flatMap(({ talk }) => talk?.guest ?? []),
   ]
-  // Only Carla Ostrander envies anybody.
-  const isRightToEnvy = ({ by, envies }: Call) =>
-    envies === undefined ||
-    guests.some(({ id, named }) => id === by && named === "carla")
   return (
     callers.every((id) => guestIds.has(id)) &&
-    calls.every(isRightToEnvy) &&
     areAllDifferent(callers) &&
     (rings === undefined ||
       ((callers.includes(rings.by) ||

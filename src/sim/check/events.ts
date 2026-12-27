@@ -295,11 +295,10 @@ export const eventsIn = (
       by: maybe(isId),
       what: maybe(isWant),
       missed: maybe(whole(1, config.phone.tries - 1)),
-      envies: maybe(isGuestRoom),
     }),
-    ({ by, what, missed, envies }) =>
+    ({ by, what, missed }) =>
       by === undefined
-        ? [what, missed, envies].every((each) => each === undefined)
+        ? [what, missed].every((each) => each === undefined)
         : what !== undefined,
   )
   const isPhone = where(
@@ -560,7 +559,6 @@ export const eventsIn = (
     recordOf<Wedding>({
       booked: isStep,
       hour: isMinute,
-      of: maybe(keyOf({ ostranders: 0 })),
       seats: listOf(orNull(isShown)),
       ringBy: maybe(isId),
       over: maybe(
