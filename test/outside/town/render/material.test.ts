@@ -51,9 +51,13 @@ it("wears stains away towards their edges, and has none of them glow", () => {
   expect(block).toMatch(/^[^}]*discard;[^}]*glow = 0\.0;/)
 })
 
-it("has water that stands somewhere mirror the lamps more than paint does", () => {
+it("mirrors lamps smoothly in water: between the spots of their map, and with no noise of its own", () => {
   const { fragmentShader } = shaderOf(createTownMaterial(uniforms))
-  const water = /isWater \? vec3\( ([\d.]+) \)/.exec(fragmentShader)
-  const paint = /: vec3\( ([\d.]+) \+ [\d.]+ \* slant/.exec(fragmentShader)
-  expect(Number(water![1])).toBeGreaterThan(Number(paint![1]))
+  const [, after] = fragmentShader.split("vec3 waterAt(")
+  const water = after.slice(0, after.indexOf("\n  }\n"))
+  expect(water.match(/texelFetch\( uSeen/g)).toHaveLength(1)
+  expect(water).toMatch(/for \( int \w+ = 0; \w+ < 4;/)
+  expect(water).toContain("mix( 1.0 - part, part, corner )")
+  // Its sky, for what is far from any lamp
+  expect(water).toContain("uSky")
 })

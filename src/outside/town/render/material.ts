@@ -147,26 +147,27 @@ const COVERED = /* glsl */ `
   }
 `
 
+/** What is worn and glossier than this is water: see stains.ts. */
+const WATER = 0.9
 /** So far apart one looks for lamps along the way that light takes to what is glossy, in tiles. */
 const APART = 0.62
 /**
  * Lamps are seen in what is glossy, as in water: one looks along where the light comes from,
  * and finds in the map which lamps are there, and how high. What lies about in their light is
  * seen too, all in one blur. The camera has no perspective, so it is one way for each side.
+ *
+ * Water that lies somewhere is still and dark. A light is drawn out in it towards who looks, and
+ * where there is none, the sky is in it.
  */
 const GLEAM = /* glsl */ `
   uniform highp sampler2D uSeen;
   const vec3 TO_CAMERA = vec3( 0.4545, 0.766, 0.4545 );
-  vec3 gleamOf( vec3 facing, vec3 own, float gloss, bool isWater ) {
+  vec3 gleamOf( vec3 facing, vec3 own, float gloss ) {
     vec3 way = reflect( - TO_CAMERA, facing );
     vec3 shine = vec3( 0.0 );
     // Nothing is so smooth that its lamps have hard edges.
     float uneven = cloudAt( vTown.xz * 9.0 + vTown.y * 5.0 ) - 0.5;
     vec3 along = way + 0.05 * uneven;
-    // Water is never quite still.
-    if ( isWater ) along.xz += 0.1 * ( vec2(
-      cloudAt( vTown.xz * vec2( 5.0, 13.0 ) + uTime * 0.3 ),
-      cloudAt( vTown.zx * vec2( 5.0, 13.0 ) + 31.0 - uTime * 0.3 ) ) - 0.5 );
     along = normalize( along );
     for ( int i = 1; i < 10; i ++ ) {
       vec3 at = vTown + along * ( float( i ) * ${APART} + uneven * 0.2 );
@@ -179,8 +180,35 @@ const GLEAM = /* glsl */ `
     shine += uSky * 14.0 * pow( max( 0.0, dot( way, vec3( ${MOON.map((each) => (each / Math.hypot(...MOON)).toFixed(4)).join(", ")} ) ) ), 48.0 );
     // Chrome is a mirror in its own colour. Paint and glass are one the more, the flatter one looks.
     float slant = 1.0 - max( 0.0, dot( facing, TO_CAMERA ) );
-    vec3 share = isWater ? vec3( 0.27 ) : gloss > 0.97 ? own * 0.9 : vec3( 0.16 + 0.6 * slant * slant * slant ) * gloss;
+    vec3 share = gloss > 0.97 ? own * 0.9 : vec3( 0.16 + 0.6 * slant * slant * slant ) * gloss;
     return shine * share;
+  }
+  vec3 waterAt() {
+    vec2 slow = vec2(
+      cloudAt( vTown.xz * vec2( 0.9, 2.1 ) + uTime * 0.13 ),
+      cloudAt( vTown.xz * vec2( 2.1, 0.9 ) + 31.0 - uTime * 0.13 ) ) - 0.5;
+    ivec2 last = textureSize( uSeen, 0 ) - 1;
+    vec3 shine = vec3( 0.0 );
+    for ( int i = 0; i < 20; i ++ ) {
+      float up = 0.3 + float( i ) * 0.3;
+      vec2 at = ( vTown.xz - 0.593 * up + slow * ( 0.12 + 0.05 * up ) ) / uTown * vec2( last + 1 ) - 0.5;
+      vec2 part = fract( at );
+      part *= part * ( 3.0 - 2.0 * part );
+      for ( int by = 0; by < 4; by ++ ) {
+        ivec2 to = ivec2( by & 1, by >> 1 );
+        vec2 corner = vec2( to );
+        vec4 lamp = texelFetch( uSeen, clamp( ivec2( floor( at ) ) + to, ivec2( 0 ), last ), 0 );
+        vec2 near = mix( 1.0 - part, part, corner );
+        float apart = vTown.y + up - lamp.a * ${HIGHEST}.0;
+        shine += lamp.rgb * lamp.rgb * near.x * near.y * exp( - apart * apart * 6.0 );
+      }
+    }
+    // A gap in the clouds, that drifts over it
+    float gap = cloudAt( vTown.xz * 0.5 + 5.0 + uTime * 0.02 ) * 0.7 + cloudAt( vTown.xz * 1.1 - uTime * 0.03 ) * 0.3;
+    vec3 sky = uSky * vec3( 1.9, 1.3, 0.6 ) * ( 0.15 + 1.5 * smoothstep( 0.3, 0.8, gap ) );
+    // Only what is bright is seen in it, and dark stays between: it is thin water over mud.
+    float most = max( shine.r, max( shine.g, shine.b ) );
+    return min( shine * 0.26 * most / ( most + 1.6 ), vec3( 0.6 ) ) + sky;
   }
 `
 
@@ -276,9 +304,16 @@ export const createTownMaterial = (uniforms: TownUniforms, sign?: Texture) => {
             : off.x > off.z ? vec2( vTown.z, vTown.y / slope ) : vec2( vTown.x, vTown.y / slope );
           vec4 pattern = coverAt( at, vKind.x );
           float glow = vTint.a;
+          // How far it is from where water ends, which is a line, and no edge that crumbles.
+          float shore = 0.0;
+          bool isWater = vKind.x == ${LAYERS.indexOf("worn")}.0 && vKind.y > ${WATER * 255};
           if ( vKind.x == ${LAYERS.indexOf("needles")}.0 ) {
             // The edges of boughs fray, and nothing of them glows.
             if ( glow / ${MOST_GLOW}.0 > 0.62 + pattern.b * 0.55 ) discard;
+            glow = 0.0;
+          } else if ( isWater ) {
+            shore = 0.36 + 0.4 * cloudAt( vTown.xz * 1.9 + 3.0 ) + 0.16 * cloudAt( vTown.xz * 6.0 ) - glow / ${MOST_GLOW}.0;
+            if ( shore < 0.0 ) discard;
             glow = 0.0;
           } else if ( vKind.x == ${LAYERS.indexOf("worn")}.0 ) {
             // Stains wear away towards theirs, first where they lie low.
@@ -286,6 +321,9 @@ export const createTownMaterial = (uniforms: TownUniforms, sign?: Texture) => {
             glow = 0.0;
           }
           diffuseColor.rgb = vTint.rgb;
+          // What is about it is soaked, and darker than when it is dry.
+          float under = smoothstep( 0.09, 0.13, shore );
+          if ( isWater ) diffuseColor.rgb = mix( vec3( 0.055, 0.042, 0.032 ), vTint.rgb * 0.5, under );
           ${
             sign
               ? `vec4 painted = texture2D( uSign, vSign );
@@ -313,9 +351,14 @@ export const createTownMaterial = (uniforms: TownUniforms, sign?: Texture) => {
       // What is wet or polished has the sky in it.
       else if ( vKind.w < ${CHANNELS.cloth - 0.5} ) {
         float gloss = vKind.y / 255.0 * pattern.a;
-        bool isWater = vKind.x == ${LAYERS.indexOf("worn")}.0 && gloss > 0.9;
-        if ( gloss > 0.25 ) outgoingLight += gleamOf( facing, diffuseColor.rgb, gloss, isWater );
-        outgoingLight += uSky * gloss * ( 0.25 + 0.75 * facing.y ) * ( isWater ? 0.36 : part > 0 && facing.y > 0.3 ? 2.2 : 0.9 );
+        if ( isWater ) {
+          // It stands up a little where it ends, and has a line of light there.
+          float line = smoothstep( 0.07, 0.11, shore ) * smoothstep( 0.17, 0.12, shore );
+          outgoingLight += waterAt() * ( 0.12 + 0.88 * under ) + ( lamps * 0.05 + uSky * 0.7 ) * line;
+        } else {
+          if ( gloss > 0.25 ) outgoingLight += gleamOf( facing, diffuseColor.rgb, gloss );
+          outgoingLight += uSky * gloss * ( 0.25 + 0.75 * facing.y ) * ( part > 0 && facing.y > 0.3 ? 2.2 : 0.9 );
+        }
       }
       outgoingLight = withMist( outgoingLight, lamps );
       vec3 inTheOpen = outgoingLight;

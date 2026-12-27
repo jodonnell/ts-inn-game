@@ -24,13 +24,15 @@ export const blot = (
     worn = [0, 1] as readonly [number, number],
     gloss = 0,
     sides = 14,
+    /** How much nearer than the furthest some of its edge is, from 0 to 1. */
+    uneven = 0.32,
   } = {},
 ) =>
   m.with({ ...WORN, gloss }, () => {
     const at = (by: number, share: number): Vec => {
       const own = by % sides
       const way = (own / sides) * Math.PI * 2
-      const far = share * (0.68 + 0.32 * mess(seed + own * 1.7))
+      const far = share * (1 - uneven + uneven * mess(seed + own * 1.7))
       return [x + Math.sin(way) * far * wide, y, z + Math.cos(way) * far * deep]
     }
     const [middle, edge] = worn
@@ -47,6 +49,17 @@ export const blot = (
         [middle, edge, edge, middle],
       )
     }
+  })
+
+/** Water that stands there, dark and still, with soaked ground about it: see material.ts. */
+export const puddle = (
+  m: Laid,
+  at: Vec,
+  size: readonly [number, number],
+  { seed = 0, sides = 16 } = {},
+) =>
+  blot(m, at, size, 0x10141c, {
+    ...{ seed, sides, whole: 0.45, gloss: 0.96, uneven: 0.12 },
   })
 
 /** A band along these points, whole in its middle and worn at both sides, and towards its ends. */
