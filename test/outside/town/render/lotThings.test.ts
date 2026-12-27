@@ -10,15 +10,16 @@ const { things } = townOn(0)
 const built = (kind: ThingKind) => {
   const thing = things.find((each) => each.kind === kind)!
   const m = createMason()
+  let lamps = 0
   const written: Readonly<{ sign: Sign; high: number; wide: number }>[] = []
   const tools: Tools = {
-    ...{ m, shine: () => {} },
+    ...{ m, shine: () => void (lamps += 1) },
     sign: (sign, _at, [wide, high]) => void written.push({ sign, high, wide }),
   }
   putThing(tools, thing, [])
   const shape = m.finish()!
   shape.computeBoundingBox()
-  return { thing, shape, written, ...shape.boundingBox! }
+  return { thing, shape, written, lamps, ...shape.boundingBox! }
 }
 
 describe.each(["booth", "stump", "dumpster"] as const)("the %s", (kind) => {
@@ -36,13 +37,13 @@ describe.each(["booth", "stump", "dumpster"] as const)("the %s", (kind) => {
 })
 
 describe.each(["arrowSign", "carvedSign"] as const)("the wooden %s", (kind) => {
-  it("can be read by night: large, light on dark, and with a light of its own", () => {
-    const { written } = built(kind)
+  it("can be read by night: large, light on dark, and with a lamp before it", () => {
+    const { written, lamps } = built(kind)
+    expect(lamps).toBeGreaterThan(0)
     expect(written.length).toBeGreaterThan(1)
     for (const { sign, high } of written) {
       const lines = sign.text.en.split("|").length
       expect(high / lines).toBeGreaterThan(0.28)
-      expect(sign.glow).toBeGreaterThan(0.6)
       const light = (color: string) =>
         [1, 3, 5].reduce(
           (sum, at) => sum + parseInt(color.slice(at, at + 2), 16),

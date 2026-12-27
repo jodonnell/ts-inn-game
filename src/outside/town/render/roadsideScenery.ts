@@ -110,11 +110,11 @@ const dressHouses = (tools: Tools) => {
   layOnCanopy(tools, CANOPY, partOf("canopy"))
   on("canopy", "south", [7.5, 3.86], [5.6, 0.6], {
     ...{ text: both("LAST GAS", "ÚLTIMA GASOLINA"), ink: "#ffffff" },
-    ...{ board: "#c43a34", font: "wide", glow: 1.4 },
+    ...{ board: "#c43a34", font: "wide", glow: 0.3 },
   })
   on("gasStation", "south", [4.8, 2.5], [4.4, 0.46], {
     ...{ text: both("SNACKS · MAPS · BAIT", "COMIDA · MAPAS · CEBO") },
-    ...{ ink: "#ffffff", board: "#2f6fae", font: "plain", glow: 0.9 },
+    ...{ ink: "#ffffff", board: "#2f6fae", font: "plain", glow: 0.35 },
   })
   on("gasStation", "south", [13, 2.5], [3.6, 0.46], {
     ...{ text: both("GARAGE", "TALLER"), ink: "#23262e" },

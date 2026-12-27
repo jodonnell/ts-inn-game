@@ -300,7 +300,7 @@ const iceBox: Make = (tools, w, d) => {
   sign(
     {
       ...{ text: both("ICE", "HIELO"), ink: "#e8f6ff", board: "#2f6fae" },
-      ...{ font: "wide", glow: 0.7, channel: "dying" },
+      ...{ font: "wide", glow: 0.35, channel: "dying" },
     },
     ...([
       [0, 0.86, d / 2 + 0.03],
@@ -431,7 +431,7 @@ const priceSign: Make = (tools, w) => {
   sign(
     {
       ...{ text: both("LAST GAS", "ÚLTIMA GASOLINA"), ink: "#ffffff" },
-      ...{ board: "#c43a34", font: "wide", glow: 1 },
+      ...{ board: "#c43a34", font: "wide", glow: 0.3 },
     },
     ...([
       [0, 2.8, 0.15],
@@ -444,7 +444,7 @@ const priceSign: Make = (tools, w) => {
         "REGULAR  1.09|DIESEL  .97|ICE  FREE",
         "NORMAL  1.09|GASÓLEO  .97|HIELO  GRATIS",
       ),
-      ...{ ink: "#23262e", board: "#eef2f4", font: "plain", glow: 0.8 },
+      ...{ ink: "#23262e", board: "#eef2f4", font: "plain", glow: 0.2 },
     },
     ...([
       [0, 1.92, 0.15],

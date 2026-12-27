@@ -5,7 +5,8 @@ import type { Make } from "./streetThings"
 
 /*
  * Signs that were made by hand, out of what grows here. They are read by night and from far, so
- * their letters are light on dark and large, and each has a lamp of its own.
+ * their letters are light on dark and large, and each has a lamp of its own. Their paint hardly
+ * shines by itself: letters that glow run together on a real graphics card.
  */
 
 const [BARK, WOOD, INK] = [0x5a4636, 0x7a5434, "#fff0cc"]
@@ -89,7 +90,7 @@ export const arrowSign: Make = (tools, w) => {
       )
     })
     sign(
-      { text, ink: INK, board: paint, font: "wide", glow: 0.75, round: 0.02 },
+      { text, ink: INK, board: paint, font: "plain", glow: 0.2, round: 0.02 },
       ...([
         [x, y + high / 2, z + 0.006],
         [long * 0.94, high * 0.9],
@@ -146,7 +147,7 @@ export const carvedSign: Make = (tools, w) => {
   sign(
     {
       text: both("FIR HOLLOW", "FIR HOLLOW"),
-      ...{ ink: INK, board, font: "wide", glow: 0.9, round: 0.05 },
+      ...{ ink: INK, board, font: "wide", glow: 0.25, round: 0.05 },
     },
     ...([
       [0, low + high - 0.42, 0.1],
@@ -159,7 +160,7 @@ export const carvedSign: Make = (tools, w) => {
         "WELCOMES YOU|TOWNSPEOPLE: 412 - SOME",
         "LE DA LA BIENVENIDA|VECINOS: 412 - ALGUNOS",
       ),
-      ...{ ink: "#ffe2a4", board, font: "plain", glow: 0.75, round: 0.05 },
+      ...{ ink: "#ffe2a4", board, font: "plain", glow: 0.25, round: 0.05 },
     },
     ...([
       [0, low + 0.36, 0.1],
