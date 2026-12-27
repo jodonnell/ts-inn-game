@@ -9,7 +9,7 @@ import { lineOf, type HeardId, type LineId } from "@/src/outside/town/sim/lines"
 import type { MapId } from "@/src/outside/combat/sim/yard/arena"
 import type { LootId } from "@/src/outside/town/sim/place"
 import type { Bag } from "@/src/outside/town/sim/state"
-import { suppliedToday } from "@/src/game/sim/supplies"
+import { isDry, suppliedToday } from "@/src/game/sim/supplies"
 import { nightMinute } from "@/src/game/sim/stepTown"
 import { mapOf } from "@/src/outside/town/sim/theMap"
 import {
@@ -38,6 +38,8 @@ export type HomeHud = Readonly<{
   stock: readonly (readonly [LootId, number])[]
   /** What somebody brought home that the inn has today. */
   today: readonly ("food" | "fuel")[]
+  /** There is no water, which guests mind. */
+  isDry: boolean
   door: "closed" | "open"
   /** For how many seconds the others are still waited for, if somebody is at the door. */
   waits: number | null
@@ -120,6 +122,7 @@ export const homeHudOf = (
       return many > 0 && each !== "trophy" ? [[each, many] as const] : []
     }),
     today: (["food", "fuel"] as const).filter((each) => supplied[each]),
+    isDry: isDry(state, config),
     door: isOpen ? "open" : "closed",
     waits:
       town.waits === undefined || state.players.length < 2

@@ -1570,6 +1570,7 @@ export const en: Language = {
     ignored: "You walked off while they were talking to you.",
     sawLitter: "They saw something left lying on the floor.",
     sawCobwebs: "There were cobwebs wherever they looked.",
+    thirsty: "There was no water to drink.",
     sawBrokenFloor: "They were around broken floorboards for hours.",
     doorLeftOpen: "The door of their room was left open.",
     wrongRoom: "You sent them to somebody else's room.",

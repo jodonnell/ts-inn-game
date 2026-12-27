@@ -27,6 +27,9 @@ import type { Town } from "./state"
 const DAY = 2
 const BEGINS = 15 * 60 + 30
 
+/** What lasts for some days, for nobody to have to go out for it on the first. */
+const BEGINS_WITH = { water: 3 } as const
+
 /** Somebody who lies in their bed, awake, and stays. */
 const laidUp = (world: World, guest: Guest, now: number): Guest => {
   const bed = bedOf(world, guest.room!)!
@@ -90,7 +93,10 @@ export const afternoonInTown = (
   const town: Town = {
     ...{ seed: options.seed >>> 0, nights: 0 },
     ...(options.map && { map: options.map }),
-    stock: Object.fromEntries(LOOT.map((each) => [each, 0])) as Town["stock"],
+    stock: {
+      ...(Object.fromEntries(LOOT.map((each) => [each, 0])) as Town["stock"]),
+      ...BEGINS_WITH,
+    },
     ...{ had: [], bags: [], kept: {}, heard: [], owns: [], meals: {} },
     ...{ patient: { id: hurt.id }, teller: awake.id },
     ...{ thanked: [], carries: [], talks: {}, rests: [] },

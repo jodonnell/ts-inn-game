@@ -81,6 +81,7 @@ const townIn = (world: World): Is<Town> => {
     supplied: maybe(
       recordOf<NonNullable<Town["supplied"]>>({
         ...{ day: isDay, food: maybe(isTrue), fuel: maybe(isTrue) },
+        water: maybe(isTrue),
       }),
     ),
     ...{ waits: maybe(isStep), rests: setOf(isId), night: maybe(isNight) },

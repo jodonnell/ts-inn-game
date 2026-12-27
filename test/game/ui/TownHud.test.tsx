@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, render, screen } from "@testing-library/react"
+import { act, cleanup, render, screen } from "@testing-library/react"
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
 import type { Picture } from "@/src/render/gameView"
 import { innWorld } from "@/src/sim/rooms"
@@ -81,4 +81,13 @@ it("says in the morning what lies out there, and that there is one chance", () =
   mount(withTown(begun(), { bags: [{ ...bag }], news }))
   expect(screen.getByText(text.news.left(place))).toBeDefined()
   expect(screen.getByText(new RegExp(text.oneChance))).toBeDefined()
+})
+
+it("says so when there is no water", () => {
+  const { stock } = begun().town!
+  mount(begun())
+  expect(screen.queryByText(text.isDry)).toBeNull()
+  cleanup()
+  mount(withTown(begun(), { stock: { ...stock, water: 0 } }))
+  expect(screen.getByText(text.isDry)).toBeDefined()
 })

@@ -1621,6 +1621,7 @@ export const es: Language = {
     ignored: "Te fuiste mientras te estaba hablando.",
     sawLitter: "Vio algo tirado por el suelo.",
     sawCobwebs: "Había telarañas por todas partes.",
+    thirsty: "No había agua para beber.",
     sawBrokenFloor: "Pasó horas entre tablas rotas.",
     doorLeftOpen: "Dejaron abierta la puerta de su habitación.",
     wrongRoom: "La habitación que le dieron era de otra persona.",

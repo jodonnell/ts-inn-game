@@ -6,6 +6,7 @@ import { homeHudOf } from "@/src/game/ui/homeHud"
 import { cookedOn } from "@/src/sim/cooking"
 import { isFireLow } from "@/src/sim/fire"
 import { innWorld } from "@/src/sim/rooms"
+import { stayOf } from "@/src/sim/stays"
 import { after, atTime, begun, withTown } from "./days"
 
 /* What the inn has of the food and the fuel that somebody brought home. */
@@ -15,7 +16,9 @@ const burntDown = (state: WholeState): WholeState => ({
   ...state,
   fire: { fed: 0, work: 0 },
 })
-const morningWith = (more: Readonly<{ food?: number; fuel?: number }>) => {
+const morningWith = (
+  more: Readonly<{ food?: number; fuel?: number; water?: number }>,
+) => {
   const { town } = begun()
   const evening = withTown(begun(), { stock: { ...town!.stock, ...more } })
   // The next one
@@ -63,7 +66,43 @@ describe("fuel from the pumps", () => {
     const state = after(morningWith({}), 1)
     expect(isFireLow(state, CONFIG)).toBe(true)
     expect(todayAt(state)).toEqual([])
-    expect(state.town!.supplied).toBeUndefined()
+    expect(state.town!.supplied?.fuel).toBeUndefined()
+  })
+})
+
+describe("water for the guests", () => {
+  const lodgers = ({ guests }: WholeState) =>
+    guests.filter(({ room, plan }) => room !== null && plan !== "out")
+  const noonOn = (state: WholeState) =>
+    after(atTime(after(state, 1), HOURS.noon + 5), 2)
+
+  it("is drunk, one lot a day, and then nobody has a word to say", () => {
+    const next = after(morningWith({ water: 2 }), 5)
+    expect(next.town!.stock.water).toBe(1)
+    const noon = noonOn(morningWith({ water: 1 }))
+    expect(noon.town!.stock.water).toBe(0)
+    expect(lodgers(noon).length).toBeGreaterThan(0)
+    expect(noon.guests.some(({ thirsty }) => thirsty)).toBe(false)
+    expect(homeHudOf(innWorld, noon, "ann")!.isDry).toBe(false)
+    expect(stateOf(noon, innWorld)).not.toBeNull()
+  })
+
+  it("costs a star of whoever is there at noon, if there is none", () => {
+    const morning = after(morningWith({ water: 0 }), 1)
+    expect(morning.guests.some(({ thirsty }) => thirsty)).toBe(false)
+    expect(homeHudOf(innWorld, morning, "ann")!.isDry).toBe(true)
+    const noon = noonOn(morningWith({ water: 0 }))
+    expect(lodgers(noon).length).toBeGreaterThan(0)
+    for (const guest of lodgers(noon)) {
+      expect(guest.thirsty).toBe(true)
+      expect(stayOf(guest)?.reasons).toContain("thirsty")
+    }
+    expect(CONFIG.stars.thirsty).toBeLessThan(0)
+    expect(stateOf(noon, innWorld)).not.toBeNull()
+  })
+
+  it("is there for some days as one begins", () => {
+    expect(begun().town!.stock.water).toBeGreaterThan(1)
   })
 })
 

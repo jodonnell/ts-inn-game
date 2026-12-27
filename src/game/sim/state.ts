@@ -49,7 +49,12 @@ export type Town = Readonly<{
   /** What was brought home and isn't used yet. Money is with that of the inn. */
   stock: Readonly<Record<LootId, number>>
   /** The last day on which there was any of these to go round, and which: see supplies.ts. */
-  supplied?: Readonly<{ day: number; food?: true; fuel?: true }>
+  supplied?: Readonly<{
+    day: number
+    food?: true
+    water?: true
+    fuel?: true
+  }>
   /** What each player has at home to fight with, and takes along. */
   kept: Readonly<Record<string, Kept>>
   /** What of all that has ever been brought. */

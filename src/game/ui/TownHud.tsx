@@ -175,6 +175,7 @@ export const TownHud = ({
               {text.today[each]}
             </p>
           ))}
+          {hud.isDry && <p className="lacks">{text.isDry}</p>}
           <p>{hud.door === "open" ? text.isOpen : text.opensAt}</p>
           {stock.length > 0 && (
             <p className="stock">

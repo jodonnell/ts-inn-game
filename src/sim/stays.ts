@@ -41,6 +41,7 @@ export type Reason =
   | "sawLitter"
   | "sawCobwebs"
   | "sawBrokenFloor"
+  | "thirsty"
   | "doorLeftOpen"
   | "wrongRoom"
   | "strangerCameIn"
@@ -212,6 +213,7 @@ const causesOf = (guest: Guest, config: Config) => {
     [sawLitter === true && "sawLitter", stars.sawLitter],
     [sawCobwebs === true && "sawCobwebs", stars.sawCobwebs],
     [sawBrokenFloor === true && "sawBrokenFloor", stars.sawBrokenFloor],
+    [guest.thirsty === true && "thirsty", stars.thirsty],
     [doorLeftOpen === true && "doorLeftOpen", stars.doorLeftOpen],
     [guest.wrongRoom === true && "wrongRoom", stars.wrongRoom],
     [guest.strangerCameIn === true && "strangerCameIn", stars.strangerCameIn],

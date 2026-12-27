@@ -58,6 +58,7 @@ export type TownWords = Readonly<{
   }>
   /** What the inn has today of what was brought home. */
   today: Readonly<Record<"food" | "fuel", string>>
+  isDry: string
   opensAt: string
   isOpen: string
   waitsForFriend: (seconds: number) => string
@@ -289,6 +290,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       food: "There is soup from the diner in the pot. Nobody had to cook.",
       fuel: "The stove burns on your fuel all day.",
     },
+    isDry: "There is no water. By noon the guests will mind.",
     opensAt: "Out by the front door from 20:00",
     isOpen: "It's dark. Out by the front door, whenever you like.",
     waitsForFriend: (seconds) =>
@@ -530,6 +532,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       food: "En la olla hay sopa del diner. Nadie ha tenido que cocinar.",
       fuel: "La estufa arde todo el día con tu combustible.",
     },
+    isDry: "No hay agua. A mediodía los huéspedes se quejarán.",
     opensAt: "Desde las 20:00 se sale por la puerta principal",
     isOpen: "Ya es de noche. Sal por la puerta principal cuando quieras.",
     waitsForFriend: (seconds) =>
