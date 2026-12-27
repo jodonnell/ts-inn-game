@@ -44,6 +44,11 @@ export const FOUND: Readonly<Record<LootId, Found>> = {
     ...{ rarity: "rare", size: 4, worth: 80 },
     lies: { 1: 0, 2: 0, 3: 0, 4: 0 },
   },
+  /** So does this, for a third as long. It comes out of a car: see siphoning.ts. */
+  littleFuel: {
+    ...{ rarity: "uncommon", size: 2, worth: 30 },
+    lies: { 1: 0, 2: 0, 3: 0, 4: 0 },
+  },
   /** Gets the guest who is hurt well, who pays for it. */
   medicine: {
     ...{ rarity: "rare", size: 1, worth: 90 },

@@ -2,6 +2,8 @@ import { packOf } from "@/src/outside/town/sim/packing"
 import { beforeEach, expect, it, vi } from "vitest"
 import type { Night } from "@/src/outside/town/sim/state"
 import { NIGHT } from "@/src/outside/town/sim/numbers"
+import { TOWN } from "@/src/outside/town/sim/theMap"
+import type { Point } from "@/src/shared/sim/places"
 import { createTownAudio } from "@/src/outside/town/ui/townAudio"
 import { street } from "../sim/field"
 import { Howl, resetHowler } from "../../../shared/ui/fakeHowler"
@@ -57,6 +59,23 @@ it("has what is taken, a bag that is fetched and the baker's freedom heard", () 
   expect(heard(quiet, { ...quiet, drops })).toEqual([])
   const baker = { ...quiet.baker!, does: "follows" as const }
   expect(heard(quiet, { ...quiet, baker })).toHaveLength(1)
+})
+
+it("gurgles every now and then while fuel runs out of the car beside one", () => {
+  const { id, cap } = TOWN.cars![0]
+  const gurgles = (at: Point, runs: number) => {
+    const audio = createTownAudio("ann")
+    for (let ran = 0; ran <= runs; ran += 1)
+      audio.follow({ ...quiet, cars: { [id]: ran } }, { map: TOWN, at })
+    const { length } = Howl.played
+    Howl.played = []
+    return length
+  }
+  const { takes, reach } = NIGHT.siphon
+  expect(gurgles(cap, 0)).toBe(0)
+  expect(gurgles(cap, takes)).toBeGreaterThan(3)
+  expect(gurgles(cap, takes)).toBeLessThan(takes / 10)
+  expect(gurgles({ x: cap.x + 3 * reach, y: cap.y }, takes)).toBe(0)
 })
 
 it("lets what the other one looks into be", () => {

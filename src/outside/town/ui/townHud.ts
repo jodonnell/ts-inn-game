@@ -7,6 +7,7 @@ import { FOUND, takenUp } from "@/src/outside/town/sim/gives"
 import { DAY } from "@/src/outside/town/sim/hours"
 import { NIGHT } from "@/src/outside/town/sim/numbers"
 import { doesAtPump, type PumpDoes } from "@/src/outside/town/sim/pumping"
+import { doesAtCar, type SiphonDoes } from "@/src/outside/town/sim/siphoning"
 import type { LootId, TownMap } from "@/src/outside/town/sim/place"
 import {
   hasRoomFor,
@@ -59,10 +60,12 @@ export type Open = Readonly<{
 export type StreetPrompt =
   | ("search" | "fetchBag" | "bagIsFull" | "pickUp" | "dropIsTooBig" | "free")
   | PumpDoes
+  | SiphonDoes
 
 /** Those that only say how it is: E does nothing there. */
 export const NO_KEY: readonly StreetPrompt[] = [
   ...(["bagIsFull", "dropIsTooBig", "canIsTooBig", "pumpIsDry"] as const),
+  "smallCanIsTooBig",
 ]
 
 /** The time that one has left outdoors. */
@@ -152,6 +155,8 @@ const promptOf = (
   if (isTaken) return "pickUp"
   const pump = doesAtPump(map, night, id, own)
   if (pump) return pump
+  const car = doesAtCar(map, night, id, own)
+  if (car) return car
   if (spotBeside(map, night, own)) return "search"
   return drop === null ? null : "dropIsTooBig"
 }

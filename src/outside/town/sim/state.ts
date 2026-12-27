@@ -75,6 +75,11 @@ export type Night = Readonly<{
   /** The one pump that was started: for how long it has run, and whether its can is gone. */
   pump?: Readonly<{ at: string; ran: number; taken?: true }>
   /**
+   * The cars that still have fuel, and for how many steps somebody has been getting it out of
+   * each. It is missing in a town without cars.
+   */
+  cars?: Readonly<Record<string, number>>
+  /**
    * How many hunters have come in all, and since when there are too few of them, if so. It is
    * missing where nobody hunts: on a night of before there were any, and in an empty town.
    */

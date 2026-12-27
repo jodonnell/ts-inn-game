@@ -3,6 +3,7 @@ import type { Arena, MapId } from "@/src/outside/combat/sim/yard/arena"
 import { meets } from "@/src/outside/combat/sim/yard/geometry"
 import type { Point, Rect } from "@/src/shared/sim/places"
 import { findsAmong, type Find } from "./finds"
+import { fillersAmong, type Filler } from "./fillers"
 import {
   LOW,
   type Bar,
@@ -127,6 +128,8 @@ export type Town = Readonly<{
   /** Where who never checked out stands about, in units. */
   posts: readonly Post[]
   finds: readonly Find[]
+  /** The cars, by the ids of their finds, and where their fillers are. */
+  fillers: readonly Filler[]
 }>
 
 /** What is shut on a night: of each pair one, the other, or none. */
@@ -188,6 +191,7 @@ const makeTown = (plan: Plan, night: number, shut: readonly Bar[]): Town => {
     ...{ plan, night, arena, things, shut },
     posts: posts.map((post) => ({ ...post, ...pointOf(post) })),
     finds: findsAmong(plan, things, isFree),
+    fillers: fillersAmong(things, isFree),
   }
 }
 

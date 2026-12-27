@@ -21,9 +21,9 @@ beforeAll(() => {
 })
 afterAll(() => inn.dispose())
 
-const inRoom = (room: string, tank: number, fuel = 0) => {
+const inRoom = (room: string, tank: number, fuel = 0, littleFuel = 0) => {
   const place = placeOf(innWorld.rooms, { room, marker: "entrance" })
-  const stock = { ...begun().town!.stock, fuel }
+  const stock = { ...begun().town!.stock, fuel, littleFuel }
   return withAt(withTown(begun(), { tank, stock }), place)
 }
 /** The boxes round all that is seen with this in its name. */
@@ -54,6 +54,16 @@ it("has as many cans on the pallet as there are, as far as there is room", () =>
     for (const other of all.slice(i + 1))
       expect(box.intersectsBox(other)).toBe(false)
   }
+})
+
+it("has the small ones after them, which are lower", () => {
+  const cans = (fuel: number, little: number) =>
+    seen(inRoom("supply-closet", TANK.can, fuel, little), "can of fuel")
+  const highOf = ({ max, min }: Box3) => max.y - min.y
+  const [large, small] = cans(1, 1)
+  expect(highOf(small)).toBeLessThan(0.8 * highOf(large))
+  expect(cans(0, 2).map(highOf)).toEqual([highOf(small), highOf(small)])
+  expect(cans(50, 1)).toHaveLength(cans(50, 0).length)
 })
 
 it("has the fuel in the tube stand as high as the tank is full", () => {

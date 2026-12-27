@@ -80,6 +80,18 @@ export const NIGHT = {
     noise: 20 * TILE,
   },
 
+  siphon: {
+    /** So many cars have fuel on a day. */
+    cars: 3,
+    /** How near their filler one gets it out, */
+    reach: 1.2 * TILE,
+    /** how long E is held for that, in all, */
+    // 9 seconds
+    takes: 180,
+    /** and from how far off it is heard. */
+    noise: 5 * TILE,
+  },
+
   baker: {
     /** How long it takes to free them. */
     helped: 40,

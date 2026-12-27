@@ -53,6 +53,8 @@ export type TownWords = Readonly<{
     takeCan: string
     canIsTooBig: string
     pumpIsDry: string
+    siphon: string
+    smallCanIsTooBig: string
     bagIsFull: string
     pickUp: string
     dropIsTooBig: string
@@ -173,6 +175,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       medicine: "Medicine",
       flour: "Sack of flour",
       ...{ food: "Food from the diner", fuel: "Can of fuel" },
+      littleFuel: "Small can of fuel",
       water: "Bottled water",
       wood: "Wood",
       metal: "Scrap metal",
@@ -194,6 +197,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       food: "the soup pot is full tomorrow, and nobody has to cook",
       water: "a day of it for the guests",
       fuel: "keeps the generator running for days, and the lights on",
+      littleFuel: "keeps the generator running for a day",
       wood: "for a larger backpack",
       metal: "for a larger magazine",
       money: "",
@@ -288,6 +292,9 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       canIsTooBig:
         "The can is full, and needs four places together. Tab opens your backpack",
       pumpIsDry: "Not a drop left",
+      siphon: "Hold to get the fuel out of it",
+      smallCanIsTooBig:
+        "It has fuel, but a small can needs two places. Tab opens your backpack",
       bagIsFull: "Nothing in there fits into your backpack. Tab opens it",
       pickUp: "Pick it up",
       dropIsTooBig: "It doesn't fit into your backpack. Tab opens it",
@@ -296,7 +303,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       food: "There is soup from the diner in the pot. Nobody had to cook.",
     },
     cannotRefuel: {
-      fuel: "The generator takes a can of fuel. The gas station has some",
+      fuel: "The generator takes a can of fuel. The gas station has some, and a few cars a little",
       room: "There is no room in the tank for a whole can yet",
     },
     noFuel:
@@ -424,6 +431,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       medicine: "Medicina",
       flour: "Saco de harina",
       ...{ food: "Comida de la cafetería", fuel: "Bidón de gasóleo" },
+      littleFuel: "Bidón pequeño de gasóleo",
       water: "Agua embotellada",
       wood: "Madera",
       metal: "Chatarra",
@@ -445,6 +453,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       food: "mañana la olla está llena, y nadie tiene que cocinar",
       water: "para que beban los huéspedes un día",
       fuel: "el generador anda varios días, y hay luz",
+      littleFuel: "el generador anda un día",
       wood: "para una mochila más grande",
       metal: "para un cargador más grande",
       money: "",
@@ -540,6 +549,9 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       canIsTooBig:
         "El bidón está lleno, y pide cuatro sitios juntos. Tab abre tu mochila",
       pumpIsDry: "No queda ni gota",
+      siphon: "Mantener para sacarle el gasóleo",
+      smallCanIsTooBig:
+        "Tiene gasóleo, pero un bidón pequeño pide dos sitios. Tab abre tu mochila",
       bagIsFull: "Nada de ahí cabe en tu mochila. Tab la abre",
       pickUp: "Recogerlo",
       dropIsTooBig: "No cabe en tu mochila. Tab la abre",
@@ -548,7 +560,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       food: "En la olla hay sopa del diner. Nadie ha tenido que cocinar.",
     },
     cannotRefuel: {
-      fuel: "El generador necesita un bidón. En la gasolinera hay",
+      fuel: "El generador necesita un bidón. En la gasolinera hay, y en algún coche un poco",
       room: "En el depósito aún no cabe un bidón entero",
     },
     noFuel:

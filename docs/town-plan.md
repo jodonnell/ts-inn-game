@@ -81,6 +81,17 @@ anywhere. Nothing can be left on the ground there. The other side of the window 
 
 A backpack has 8 places, or 12. Things take 1, 2 or 4 of them. "All" takes what is worth most for its place first.
 
+### Fuel
+
+- **Out of a pump** (`sim/pumping.ts`): one large can a night, which is four places in the backpack. It runs by itself for 16
+  seconds, half that while E is held, and is heard for 20 tiles.
+- **Out of a car** (`sim/siphoning.ts`): three of the cars have some on a day, which its seed draws. A hose hangs from the
+  filler of each of them into a small can, in a light. E is held there for 9 seconds, which needn't be at one go, and is heard
+  for 5 tiles. That gives a small can, which is two places and a third of a large one. It stays there for who has no room.
+  At its filler E gets the fuel out, and anywhere else beside a car it searches it as before.
+- The generator (`src/game/sim/generator.ts`) takes both, the largest first that its tank has room for. A large can lasts for three
+  days with three guests, and a small one for one.
+
 ### The suitcase
 
 > You lose everything. Like Souls, you get once to get it back.

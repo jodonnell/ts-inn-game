@@ -26,6 +26,8 @@ const inn = (tank: number, fuel = 0): WholeState => {
   const stock = { ...state.town!.stock, fuel }
   return withAt(atTime(withTown(state, { tank, stock }), NOON), BESIDE)
 }
+const withSmall = (state: WholeState, littleFuel: number) =>
+  withTown(state, { stock: { ...state.town!.stock, littleFuel } })
 const actAt = (state: WholeState) =>
   actOf(innWorld, state, state.players[0], CONFIG)
 const hud = (state: WholeState) => homeHudOf(innWorld, state, "ann")!
@@ -114,6 +116,27 @@ describe("filling it", () => {
     const state = inn(TANK.holds - TANK.can + 1, 1)
     expect(actAt(state)).toEqual({ kind: "refuel", lacks: "room" })
     expect(after(state, 1, { ann: pressing }).town!.stock.fuel).toBe(1)
+  })
+
+  it("takes a small can as well, which holds a third of a large one", () => {
+    const state = withSmall(inn(0.1 * TANK.can), 1)
+    expect(actAt(state)).toEqual({ kind: "refuel", lacks: null })
+    const poured = after(state, 1, { ann: pressing })
+    expect(poured.town!.stock.littleFuel).toBe(0)
+    expect(poured.town!.tank).toBeCloseTo((0.1 + 1 / 3) * TANK.can, -3)
+    expect(TANK.small * 3).toBe(TANK.can)
+  })
+
+  it("takes the largest can that fits", () => {
+    const pour = (tank: number) => {
+      const { stock } = after(withSmall(inn(tank, 1), 1), 1, {
+        ann: pressing,
+      }).town!
+      return [stock.fuel, stock.littleFuel]
+    }
+    expect(pour(0.5 * TANK.can)).toEqual([0, 1])
+    expect(pour(TANK.holds - TANK.small)).toEqual([1, 0])
+    expect(pour(TANK.holds - TANK.small / 2)).toEqual([1, 1])
   })
 
   it("is only done beside it", () => {

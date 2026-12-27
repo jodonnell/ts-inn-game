@@ -9,6 +9,7 @@ import type { Bag } from "@/src/outside/town/sim/state"
 import { beginStreet, type Street } from "@/src/outside/town/sim/stepStreet"
 import { mapOf, TOWN } from "@/src/outside/town/sim/theMap"
 import { placeNameOf, streetHudOf } from "@/src/outside/town/ui/townHud"
+import { siphonedShare } from "@/src/outside/town/ui/StreetHud"
 import { TOWN_WORDS, townWordsOf } from "@/src/outside/town/ui/townWords"
 import { withFighter, withNight } from "../sim/field"
 
@@ -102,6 +103,30 @@ describe("what is over the street", () => {
     const tins = Array.from({ length: 8 }, () => "tins" as const)
     expect(promptWith({ at: id, ran: takes }, tins)).toBe("canIsTooBig")
     expect(promptWith({ at: id, ran: takes, taken: true })).toBe("pumpIsDry")
+  })
+
+  it("says at the filler of a car with fuel that there is some, and how far one is", () => {
+    const { id, cap } = TOWN.cars![0]
+    const at = withNight(standingAt(out(), cap.x, cap.y), { cars: { [id]: 0 } })
+    expect(seen(at).prompt).toBe("siphon")
+    const tins = Array.from({ length: 8 }, () => "tins" as const)
+    const full = { packs: { ann: packOf(tins) } }
+    expect(seen(withNight(at, full)).prompt).toBe("smallCanIsTooBig")
+    const dry = seen(withNight(at, { cars: {} })).prompt
+    expect(["search", null]).toContain(dry)
+  })
+
+  it("has a bar for it over who is beside it, once some has run out", () => {
+    const { id, cap } = TOWN.cars![0]
+    const shareWith = (ran: number, x = cap.x) => {
+      const at = standingAt(out(), x, cap.y)
+      const { yard, night } = withNight(at, { cars: { [id]: ran } })
+      return siphonedShare("ann")({ yard, town: { nights: 0, night } })
+    }
+    const { takes, reach } = NIGHT.siphon
+    expect(shareWith(0)).toBeNull()
+    expect(shareWith(takes / 4)).toBe(0.25)
+    expect(shareWith(takes / 4, cap.x + 2 * reach)).toBeNull()
   })
 
   it("shows what is uncovered in what one looks into, and only how many more there are", () => {

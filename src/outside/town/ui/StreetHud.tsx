@@ -3,6 +3,7 @@ import type { StreetPicture } from "@/src/outside/town/render/yardView"
 import type { Pocket } from "@/src/outside/town/session/pocket"
 import { NIGHT } from "@/src/outside/town/sim/numbers"
 import { doesAtPump } from "@/src/outside/town/sim/pumping"
+import { carBeside } from "@/src/outside/town/sim/siphoning"
 import { mapOf } from "@/src/outside/town/sim/theMap"
 import type { PicturesSeen } from "@/src/shared/ui/pictures"
 import { useEachPicture } from "@/src/shared/ui/pictures"
@@ -222,6 +223,17 @@ export const pumpedShare =
     if (!night?.pump) return null
     const does = doesAtPump(mapOf(yard.map), night, playerId, own)
     return does === "pumping" ? night.pump.ran / NIGHT.pump.takes : null
+  }
+
+/** For how much of its fuel is out of the car whose filler one is beside, from 0 to 1. */
+export const siphonedShare =
+  (playerId: string) =>
+  ({ yard, town }: Pick<StreetPicture, "yard" | "town">): number | null => {
+    const night = town?.night
+    const own = yard.fighters[playerId]
+    const car = night && carBeside(mapOf(yard.map), night, own)
+    const ran = (car && night.cars?.[car.id]) || 0
+    return ran > 0 ? ran / NIGHT.siphon.takes : null
   }
 
 /** For how far the baker is out of what they are shut into, from 0 to 1. */

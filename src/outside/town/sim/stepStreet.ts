@@ -21,6 +21,7 @@ import { gearFor, type MealId, type WareId } from "./gives"
 import { firstHunters, stepHunters, type Hunt } from "./hunters"
 import type { LootId, TownMap } from "./place"
 import { pumpBeside, pumpNoise, stepPump } from "./pumping"
+import { carBeside, fueledCars, siphonNoise, stepSiphon } from "./siphoning"
 import { isAtRest, stepLooking, stepSearching } from "./searching"
 import { stepClock } from "./clock"
 import type { Bag, Kept, Night } from "./state"
@@ -99,6 +100,7 @@ export const beginStreet = (
       ]),
     ),
     ...{ searches: {}, spent: {} },
+    ...(map.cars && { cars: fueledCars(map, seed) }),
     ...(hunters && { hunters }),
     ...(!isBakerHome && {
       baker: {
@@ -134,14 +136,17 @@ export const stepStreet = (
     Object.fromEntries(all.map((id) => [id, fightingOf(inputs, id)])),
     now,
   )
-  const fought = stepRaid(ways, yard, step, given, pumpNoise(map, night))
+  const isHolding = (fighters: Yard["fighters"], id: string) =>
+    isUp(fighters[id]) && isAtRest(fighters[id], given[id])
+  const rests = all.filter((id) => isHolding(yard.fighters, id))
+  const fought = stepRaid(ways, yard, step, given, [
+    ...pumpNoise(map, night),
+    ...siphonNoise(map, night, yard.fighters, rests),
+  ])
   // Who helps somebody up does nothing else.
   const helps = all.filter((id) => canHelp(fought, id, YARD))
   const holds = all.filter(
-    (id) =>
-      !helps.includes(id) &&
-      isUp(fought.fighters[id]) &&
-      isAtRest(fought.fighters[id], given[id]),
+    (id) => !helps.includes(id) && isHolding(fought.fighters, id),
   )
   const frees = holds.filter((id) => canFree(night.baker, fought.fighters[id]))
   const baker =
@@ -183,12 +188,21 @@ export const stepStreet = (
     presses: all.filter((id) => given[id].interactPressed && !isElsewhere(id)),
     holds,
   })
-  const searched = stepSearching(
+  const isAtFuel = (id: string) =>
+    pumpBeside(map, fought.fighters[id]) !== null ||
+    carBeside(map, pumped, fought.fighters[id]) !== null
+  const siphoned = stepSiphon(
     map,
     pumped,
     fought.fighters,
+    holds.filter((id) => !isBusy(id)),
+  )
+  const searched = stepSearching(
+    map,
+    siphoned,
+    fought.fighters,
     (id) => given[id],
-    all.filter((id) => isElsewhere(id) || pumpBeside(map, fought.fighters[id])),
+    all.filter((id) => isElsewhere(id) || isAtFuel(id)),
     now,
   )
   const { yard: after, hunters } = stepHunters(map, fought, searched, now)
