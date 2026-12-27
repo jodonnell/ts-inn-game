@@ -5,7 +5,7 @@ import { clockAt, minuteOfDayAt, playStepAt } from "@/src/sim/clock"
 import { endingAt } from "@/src/sim/ending"
 import { isFireLow } from "@/src/sim/fire"
 import { strikesWith } from "@/src/sim/lightning"
-import { cutSince, isPowerOut } from "@/src/sim/power"
+import { cutSince, isOutOfFuel, isPowerOut } from "@/src/sim/power"
 import { sceneStrikes } from "@/src/sim/scene"
 import type { GameState } from "@/src/sim/state"
 import { snowIn } from "@/src/sim/cold"
@@ -291,7 +291,8 @@ export const createInnLight = (
     // The first thing to be seen in the black, and so on from there
     const since = seconds - out / config.stepsPerSecond - BLACKOUT.over
     const blink = isCalm ? 1 : blinkAt(since)
-    const red = moment === "black" ? 0 : blink
+    // Nothing is wrong with the fuses if there is no fuel.
+    const red = moment === "black" || isOutOfFuel(current) ? 0 : blink
     shine.lightFuses(...lampOfFuses(true, red))
     const fires = isFireLow(current, config)
       ? []

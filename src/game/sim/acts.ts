@@ -19,6 +19,7 @@ import {
 import { DAY } from "@/src/outside/town/sim/hours"
 import { lineOf, type HeardId, type LineId } from "@/src/outside/town/sim/lines"
 import { bakesAt, besideBeds, besideDoor } from "./places"
+import { isAtGenerator, lacksFor, refuel } from "./generator"
 import type { Town } from "./state"
 
 /*
@@ -33,6 +34,8 @@ export type Act =
   | Readonly<{ kind: "goOn" }>
   /** What it costs is there, or not. */
   | Readonly<{ kind: "buy"; ware: WareId; can: boolean }>
+  /** A can is poured into the generator, unless there is none, or no room for it. */
+  | Readonly<{ kind: "refuel"; lacks: "fuel" | "room" | null }>
   | Readonly<{ kind: "takeBread" }>
   | Readonly<{ kind: "giveBread"; guest: string }>
   | Readonly<{ kind: "eat"; meal: MealId }>
@@ -189,6 +192,8 @@ export const actOf = (
       isBeside(world, each.place, place, REACH, config),
   )?.ware
   if (ware) return { kind: "buy", ware, can: canBuy(state, ware) }
+  if (isAtGenerator(world, place, config))
+    return { kind: "refuel", lacks: lacksFor(state) }
   const { tap } = interactionsOf(world, state, player, config)
   const [old] = near
   // A good day is wished to who has nothing else to say.
@@ -293,6 +298,8 @@ export const doAct = (
         town: { ...town, stock, owns: [...town.owns, act.ware] },
       }
     }
+    case "refuel":
+      return refuel(state, config)
     case "takeBread": {
       const { bread } = town
       if (!bread || bread.loaves === 0) return state

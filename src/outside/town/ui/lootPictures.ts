@@ -16,6 +16,7 @@ import shells from "./loot/shells.svg"
 import silver from "./loot/silver.svg"
 import tins from "./loot/tins.svg"
 import trophy from "./loot/trophy.svg"
+import water from "./loot/water.svg"
 import wood from "./loot/wood.svg"
 
 /** What each thing looks like that can be found, as large as the cells it lies in. */
@@ -38,5 +39,6 @@ export const LOOT_PICTURES: Readonly<Record<LootId, string>> = {
   silver,
   tins,
   trophy,
+  water,
   wood,
 }

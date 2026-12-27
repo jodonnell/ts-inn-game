@@ -585,6 +585,16 @@ describe("the supply closet", () => {
   const toCloset = hallway.doors.find(({ to }) => to.room === "supply-closet")!
   const toLobby = hallway.doors.find(({ to }) => to.room === "lobby")!
 
+  it("goes as far to the front as the guest rooms beside it, for more shelves", () => {
+    const southOf = ({ floors }: RoomMap) =>
+      Math.max(...floors.map(({ y, height }) => y + height))
+    const deep = southOf(closet) - closet.floors[0].y
+    expect(deep).toBeGreaterThanOrEqual(7 * TILE)
+    expect(southOf(closet)).toBeLessThanOrEqual(
+      southOf(innWorld.rooms["room-2"]),
+    )
+  })
+
   it("is the first door on the left as one comes into the hallway from the lobby", () => {
     // In the hallway's front wall, with the closet beyond it
     expect(toCloset.facing).toBe("north")
@@ -607,11 +617,6 @@ describe("the supply closet", () => {
     }
   })
 
-  it("is smaller than the manager's room", () => {
-    const manager = innWorld.rooms["manager-room"]
-    expect(sizeOf(closet)).toBeLessThan(sizeOf(manager))
-  })
-
   it("is no guest room, and has no work, key or can of rubbish", () => {
     expect(Object.keys(innWorld.guestRooms)).not.toContain("supply-closet")
     expect(closet.fixtures).toEqual([])
@@ -619,7 +624,9 @@ describe("the supply closet", () => {
   })
 
   it("has shelves of linens and of towels, a washer and a dryer against its back wall", () => {
-    const pieces = closet.furniture.filter(({ kind }) => kind !== "can")
+    const pieces = closet.furniture.filter(
+      ({ kind }) => !["can", "larder", "fuel"].includes(kind),
+    )
     expect(pieces.map(({ kind }) => kind).sort()).toEqual([
       ...["dryer", "linens", "towels", "washer"],
     ])
@@ -647,6 +654,15 @@ describe("the supply closet", () => {
     )!
     expect(shelf.x - shelf.width / 2).toBeGreaterThanOrEqual(washer.x)
     expect(shelf.x + shelf.width / 2).toBeLessThanOrEqual(dryer.x + dryer.width)
+  })
+
+  it("has a larder for food and water in its new part, which one can walk round to the cellar", () => {
+    const larder = closet.furniture.find(({ kind }) => kind === "larder")!
+    const [old, added] = closet.floors
+    expect(isWithin(larder, added)).toBe(true)
+    expect(larder.y).toBeGreaterThanOrEqual(old.y + old.height)
+    const cellar = closet.doors.find(({ to }) => to.room === innWorld.cellar)!
+    expect(placesIn().some((at) => isInReach(at, cellar, CONFIG))).toBe(true)
   })
 
   /** Every place on its floor that one can walk to from its door. */
@@ -682,7 +698,10 @@ describe("the supply closet", () => {
   it("has the can where one walks up to it, never in reach together with a machine, a shelf or the door", () => {
     const places = placesIn()
     const can = closet.can!
-    const others = closet.furniture.filter(({ kind }) => kind !== "can")
+    // There is nothing to press at the larder, nor where fuel stands.
+    const others = closet.furniture.filter(
+      ({ kind }) => !["can", "larder", "fuel"].includes(kind),
+    )
     const byCan = places.filter((at) => isInReach(at, can, CONFIG))
     // From where they walk straight up to it, and more
     expect(byCan.length).toBeGreaterThan(10)
@@ -698,6 +717,43 @@ describe("the supply closet", () => {
       )
       expect(before).not.toEqual([])
     }
+  })
+})
+
+describe("the lean-to", () => {
+  const leanTo = innWorld.rooms["lean-to"]
+  const closet = innWorld.rooms["supply-closet"]
+
+  it("is behind the supply closet, and there is no other way in", () => {
+    expect(leanTo.doors.map(({ to }) => to.room)).toEqual(["supply-closet"])
+    const [floor] = leanTo.floors
+    for (const { y, height } of closet.floors)
+      expect(floor.y).toBeGreaterThan(y + height)
+  })
+
+  it("has the generator, in reach of who comes in, but not of the door", () => {
+    const generator = leanTo.furniture.find(({ kind }) => kind === "generator")!
+    const inFront = {
+      x: generator.x + generator.width / 2,
+      y: generator.y + generator.height + CONFIG.playerHalfSize + 1,
+    }
+    expect(isStuck(inFront, leanTo, CONFIG)).toBe(false)
+    expect(isInReach(inFront, generator, CONFIG)).toBe(true)
+    expect(isInReach(inFront, leanTo.doors[0], CONFIG)).toBe(false)
+  })
+
+  it("has the fuel for it beside its door in the closet", () => {
+    const fuel = closet.furniture.find(({ kind }) => kind === "fuel")!
+    const door = closet.doors.find(({ to }) => to.room === "lean-to")!
+    const before = closet.markers["lean-to-door"]
+    expect(isStuck(before, closet, CONFIG)).toBe(false)
+    expect(before.x - (fuel.x + fuel.width)).toBeLessThan(2 * TILE)
+    expect(door.y - (fuel.y + fuel.height)).toBeLessThan(2 * TILE)
+  })
+
+  it("is newer than the rest, with nothing broken in it", () => {
+    expect(leanTo.webs).toBeUndefined()
+    expect(leanTo.boards).toBeUndefined()
   })
 })
 

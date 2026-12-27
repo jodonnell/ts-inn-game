@@ -93,6 +93,7 @@ export const arrivalsFor = (
 
 type Around = Pick<
   GameState,
+  | "power"
   | ("step" | "playFrom" | "guests" | "arrivals" | "innOwns" | "random")
   | ("stormIn" | "troubles")
   | ("luggage" | "bookings" | "troubles" | "noVacancy" | "phone")
@@ -303,8 +304,11 @@ export const stepArrivals = (
     next !== undefined &&
     (isPaced ? isTimeToCome(state, next, config) : now >= next)
   if (!isTime || !world.wayOut) return { guests, luggage, troubles, ...planned }
-  const { noVacancy } = state
-  const who = drawWhoComesIn({ noVacancy, random: planned.random }, config)
+  const { noVacancy, power } = state
+  const who = drawWhoComesIn(
+    { noVacancy, power, random: planned.random },
+    config,
+  )
   const by = { ...state, ...planned, random: who.random }
   if (!who.comesIn)
     return stepArrivals(

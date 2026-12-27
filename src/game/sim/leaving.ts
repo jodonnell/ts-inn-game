@@ -10,7 +10,7 @@ import {
 import type { Player } from "@/src/sim/state"
 import { isArm } from "@/src/outside/town/sim/arming"
 import { leftBehind } from "@/src/outside/town/sim/bags"
-import { FOUND, LOOT, placesIn } from "@/src/outside/town/sim/gives"
+import { FOUND, LOOT, placesIn, USED_UP } from "@/src/outside/town/sim/gives"
 import { comesIn } from "@/src/outside/town/sim/leaving"
 import type { LootId } from "@/src/outside/town/sim/place"
 import { besideBeds } from "./places"
@@ -35,10 +35,10 @@ export const goOut = (state: WholeState, town: Town): WholeState => {
     })),
     ...{ owns: town.owns, places: placesIn(town.owns) },
     ...{ isBakerHome: town.baker !== undefined, bags: town.bags },
-    // Flour is there each night, as the bread needs it, and so is medicine until it is given.
+    // What the inn uses up is there each night, and so is medicine until it is given.
     had: town.had.filter(
       (each) =>
-        each !== "flour" &&
+        !USED_UP.includes(each) &&
         (each !== "medicine" ||
           town.stock.medicine > 0 ||
           town.patient.since !== undefined),

@@ -20,6 +20,32 @@ const COLD = 0xeaf4ff
 
 type At = (byX: number, byZ: number) => readonly [number, number]
 
+/**
+ * A rib of the tin: two slopes, each some pixels wide. A side any steeper would be lit by the lamps
+ * below the roof, and an edge any finer would be seen in one pixel and not in the next.
+ */
+const fold = (m: Mason, [x, y, z]: Vec, long: number, color: number) => {
+  const [half, high, n, f] = [0.062, 0.036, z - long / 2, z + long / 2]
+  m.patch(
+    [
+      [x, y + high, f],
+      [x + half, y, f],
+      [x + half, y, n],
+      [x, y + high, n],
+    ],
+    color,
+  )
+  m.patch(
+    [
+      [x - half, y, f],
+      [x, y + high, f],
+      [x, y + high, n],
+      [x - half, y, n],
+    ],
+    color,
+  )
+}
+
 const tin = (m: Mason, { x, y: z, width, depth }: Piece) => {
   const [many, rows] = [12, 2]
   const [l, n] = [x + RIM, z + RIM]
@@ -36,11 +62,11 @@ const tin = (m: Mason, { x, y: z, width, depth }: Piece) => {
       m.with({ gloss: 0.35 }, () => {
         m.lying([cx, TOP + 0.02 + row * 0.006, cz], [w, d], color)
         for (let rib = 0; rib < 3; rib += 1)
-          m.box(
-            [cx + (rib - 1) * (w / 3), TOP + 0.01, cz],
-            [0.06, 0.045, d - 0.03],
+          fold(
+            m,
+            [cx + (rib - 1) * (w / 3), TOP + 0.018, cz],
+            d - 0.03,
             mixed(color, 0x9aa2b0, rib === 0 ? 0.35 : 0.15),
-            { soft: 0.012 },
           )
       })
       // Rust, from where they meet and from their nails

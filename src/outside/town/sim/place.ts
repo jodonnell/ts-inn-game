@@ -24,8 +24,8 @@ export type LootId =
   | "coffee"
   | "silver"
   | "painting"
-  /** For the inn's kitchen, and for its stove. */
-  | ("food" | "fuel")
+  /** For the inn's kitchen, for its guests to drink, and for its stove. */
+  | ("food" | "water" | "fuel")
   /** To fight with out there: see raid/kit.ts. */
   | ("nailer" | "nails" | "shotgun" | "shells")
   /** The odd one, of which there is only one. */

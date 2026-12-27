@@ -1,0 +1,135 @@
+import { describe, expect, it } from "vitest"
+import { actOf } from "@/src/game/sim/acts"
+import { stateOf } from "@/src/game/sim/check"
+import { TOWN_CONFIG as CONFIG } from "@/src/game/sim/config"
+import { daysLeft, TANK } from "@/src/game/sim/generator"
+import type { WholeState } from "@/src/game/sim/state"
+import { homeHudOf } from "@/src/game/ui/homeHud"
+import { isFireLow } from "@/src/sim/fire"
+import { generatorIn, isOutOfFuel, isPowerOut } from "@/src/sim/power"
+import { innWorld } from "@/src/sim/rooms"
+import { middleOf, type Place } from "@/src/sim/world"
+import { after, atTime, begun, pressing, withAt, withTown } from "./days"
+
+/* The generator in the lean-to, which all the light of the inn comes from. */
+
+const { room, area } = generatorIn(innWorld)!
+const BESIDE: Place = {
+  x: Math.round(middleOf(area).x),
+  y: area.y + area.height + CONFIG.playerHalfSize + 1,
+}
+/** On the next day */
+const NOON = (24 + 12) * 60
+/** At noon, with so much in the tank and so many cans. */
+const inn = (tank: number, fuel = 0): WholeState => {
+  const state = begun()
+  const stock = { ...state.town!.stock, fuel }
+  return withAt(atTime(withTown(state, { tank, stock }), NOON), BESIDE)
+}
+const actAt = (state: WholeState) =>
+  actOf(innWorld, state, state.players[0], CONFIG)
+const hud = (state: WholeState) => homeHudOf(innWorld, state, "ann")!
+const burnt = (state: WholeState) =>
+  state.town!.tank - after(state, 10).town!.tank
+
+describe("the generator", () => {
+  it("stands in the lean-to, with enough in it for two days as a game begins", () => {
+    expect(room).toBe("lean-to")
+    const state = begun()
+    expect(daysLeft(state)).toBeGreaterThanOrEqual(2)
+    expect(daysLeft(state)).toBeLessThan(3)
+    expect(state.town!.stock.fuel).toBe(0)
+  })
+
+  it("burns faster the more guests there are", () => {
+    const state = inn(TANK.holds)
+    const empty = { ...state, guests: [] }
+    expect(burnt(empty)).toBeGreaterThan(0)
+    expect(burnt(state)).toBeGreaterThan(burnt(empty))
+    expect(daysLeft(state)).toBeLessThan(daysLeft(empty))
+  })
+
+  it("burns next to nothing at night, or while the power is out", () => {
+    const night = atTime(inn(TANK.holds), 22 * 60)
+    expect(burnt(night)).toBe(0)
+    const { step } = inn(TANK.holds)
+    const cut = {
+      ...inn(TANK.holds),
+      power: { out: step, work: 0, byHand: true as const },
+    }
+    expect(burnt(cut)).toBe(0)
+  })
+
+  it("lasts as long as it says", () => {
+    const state = inn(TANK.can)
+    const perStep = burnt(state) / 10
+    const day = TANK.can / daysLeft(state)
+    // From when people get up until one can go out
+    const { stepsPerDay } = CONFIG
+    expect(day / perStep).toBeGreaterThan(stepsPerDay / 2)
+    expect(day / perStep).toBeLessThan(stepsPerDay)
+  })
+})
+
+describe("an empty tank", () => {
+  const dry = after(inn(1), 2)
+
+  it("puts all the lights out, for as long as nobody fills it", () => {
+    expect(isPowerOut(inn(1))).toBe(false)
+    expect(dry.town!.tank).toBe(0)
+    expect(isOutOfFuel(dry)).toBe(true)
+    expect(isOutOfFuel(after(dry, 200))).toBe(true)
+    expect(stateOf(dry, innWorld)).not.toBeNull()
+  })
+
+  it("is told of, and so is how long it lasts before that", () => {
+    expect(hud(dry).fuel).toEqual({ isOut: true, days: 0 })
+    const { days, isOut } = hud(inn(TANK.can)).fuel
+    expect(isOut).toBe(false)
+    expect(days).toBe(Math.floor(daysLeft(inn(TANK.can))))
+  })
+
+  it("is filled with a can, and the lights are back", () => {
+    const { town } = dry
+    const ready = withTown(dry, { stock: { ...town!.stock, fuel: 2 } })
+    expect(actAt(ready)).toEqual({ kind: "refuel", lacks: null })
+    const lit = after(ready, 1, { ann: pressing })
+    expect(lit.town!.stock.fuel).toBe(1)
+    expect(lit.town!.tank).toBeGreaterThan(0.99 * TANK.can)
+    expect(isPowerOut(lit)).toBe(false)
+    expect(isPowerOut(after(lit, 20))).toBe(false)
+  })
+})
+
+describe("filling it", () => {
+  it("takes a can, and does nothing without one", () => {
+    const state = inn(TANK.can / 2)
+    expect(actAt(state)).toEqual({ kind: "refuel", lacks: "fuel" })
+    const pressed = after(state, 1, { ann: pressing })
+    expect(pressed.town!.tank).toBeLessThan(state.town!.tank)
+    expect(pressed.town!.stock.fuel).toBe(0)
+  })
+
+  it("wastes nothing: a can has to fit", () => {
+    const state = inn(TANK.holds - TANK.can + 1, 1)
+    expect(actAt(state)).toEqual({ kind: "refuel", lacks: "room" })
+    expect(after(state, 1, { ann: pressing }).town!.stock.fuel).toBe(1)
+  })
+
+  it("is only done beside it", () => {
+    const door = innWorld.rooms[room].markers.entrance
+    expect(actAt(withAt(inn(1, 1), door))?.kind).not.toBe("refuel")
+  })
+})
+
+it("has all the fuel there is: the stove in the lobby is fed by hand", () => {
+  const state = { ...inn(TANK.can, 3), fire: { fed: 0, work: 0 } }
+  const later = after(state, 5)
+  expect(later.town!.stock.fuel).toBe(3)
+  expect(isFireLow(later, CONFIG)).toBe(true)
+})
+
+it("isn't taken from a friend's window with more in it than it holds", () => {
+  for (const tank of [-1, 0.5, TANK.holds + 1])
+    expect(stateOf(withTown(begun(), { tank }), innWorld)).toBeNull()
+})

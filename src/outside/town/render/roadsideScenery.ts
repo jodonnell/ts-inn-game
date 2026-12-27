@@ -68,12 +68,18 @@ const paint = (m: Mason) => {
         flat([x, z, 1, Math.min(1, end - z)], 0x47333f, "tiles")
 }
 
+/** Where the canopy's name is along its front */
+const NAME = { from: 4.8, to: 10.2 }
+
 /** The light of what is along the edge of the canopy, on the two sides that are seen. */
 const lightEdge = ({ shine }: Tools) => {
   const { x, y: z, width, depth } = CANOPY
   const out = 0.72
   for (let at = 1.5; at < width; at += 3.6)
-    shine([x + at, 2.2, z + depth + out], FROST, 0.85, 4)
+    shine([x + at, 2.2, z + depth + out], FROST, 0.85, 4, {
+      // Before the name, that is what is mirrored on the ground.
+      isUnseen: at > NAME.from - 1 && at < NAME.to + 1,
+    })
   for (let at = 2; at < depth; at += 4)
     shine([x + width + out, 2.2, z + at], FROST, 0.7, 4)
 }
@@ -122,9 +128,15 @@ const dressHouses = (tools: Tools) => {
   // Red from its name, on the ground before it, and yellow from the garage's
   for (const px of [5.6, 9.4])
     shine([CANOPY.x + px, 2.3, CANOPY.y + 8.2], 0xff4a38, 0.5, 3.4)
-  // It is what one sees in the water there, as large as it is.
-  for (const px of [5, 6.2, 7.5, 8.8, 10])
-    shine([CANOPY.x + px, 3.8, CANOPY.y + 7.4], 0xff5a44, 0.8, 0)
+  // It is what one sees in the water there, as large as it is: all in one, that fades to its ends.
+  const half = (NAME.to - NAME.from) / 2
+  for (let by = -half; by <= half; by += 0.4) {
+    const power = 0.62 * (1 - 0.85 * (by / half) ** 2)
+    shine(
+      [CANOPY.x + NAME.from + half + by, 3.8, CANOPY.y + 7.4],
+      ...([0xff5a44, power, 0] as const),
+    )
+  }
   const { x, y: z, depth } = STATION
   shine([x + 13, 1.9, z + depth + 0.7], 0xffb84a, 0.8, 3.2)
   // The shop, through its windows and its door

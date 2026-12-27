@@ -87,6 +87,8 @@ export type Furniture = Rect &
       // Open shelves in the supply closet, for the sheets of beds and for towels
       | "linens"
       | "towels"
+      // Lower ones there for food and water, see src/game/render/larder.ts
+      | "larder"
       // Beside them, for used linen
       | "washer"
       | "dryer"
@@ -115,6 +117,8 @@ export type Furniture = Rect &
       | ("ham" | "cheese" | "tomato")
       // The counter that trays stand ready on, and what the chef chops and sits on: see pass.ts
       | ("pass" | "board" | "stool")
+      // What makes the inn's electricity, and the pallet that fuel for it stands on
+      | ("generator" | "fuel")
       // The sides of a staircase, and what is under it: see `Stairs`
       | "stairs"
       // Old things under a sheet, where stairs to a further floor would begin
@@ -349,6 +353,8 @@ export type RoomPlan = Readonly<{
    * whose bathroom this is. It is listed among the furniture too.
    */
   rail?: Rect
+  /** The room as it was before it was rebuilt, if its cobwebs and broken boards are still those. */
+  ranDownAs?: RoomPlan
 }>
 
 /** Someone who already stays here as a game starts. */

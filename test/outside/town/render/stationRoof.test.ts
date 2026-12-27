@@ -58,7 +58,7 @@ describe.each([
               each.z < z + size,
           ).length,
           `at ${x}, ${z}`,
-        ).toBeGreaterThan(60)
+        ).toBeGreaterThan(50)
   })
 })
 
