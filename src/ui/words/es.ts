@@ -184,8 +184,6 @@ export const es: Language = {
     introducesDog: ["Este es Chiquitín.", "No soporta las puertas cerradas."],
     thanksForWalk: ["¡Mire cómo mueve la cola!", "¡Gracias!"],
     hearsDog: ["¡¿DE QUIÉN ES ESE PERRO?!", "¡Que alguien le abra!"],
-    isNotMyRoom: ["Ay.", "Esta no es mi habitación, ¿verdad?"],
-    isMyRoom: ["¡Esta es MI habitación!", "¡FUERA!"],
     rainsOnMyBed: ["¡Está lloviendo!", "¡En mi CAMA!"],
     isAnybodyThere: ["¿Hay alguien ahí?", "Alguien muerto, digo."],
     somethingChatters: ["¿Oís eso? ¡Le castañetean los dientes!"],
@@ -1105,9 +1103,6 @@ export const es: Language = {
     slipped: "Resbaló con un huevo.",
     stung: "Le picó una abeja.",
     smelledSkunk: "Algo, o alguien, olía a mofeta.",
-    lostWay: "Su puerta no tenía número y se metió en otra habitación.",
-    strangerIn:
-      "Otro huésped se metió en su habitación creyendo que era la suya.",
     sawGhost: "Se fue la luz en plena sesión de espiritismo.",
     goodSeance: "Su sesión de espiritismo salió bien.",
     accused: "Se le acusó de robar.",
@@ -1189,7 +1184,6 @@ export const es: Language = {
   inspectionFailed: "Lo que encontraron: {{found}}. La multa es de {{fine}}.",
   stormGotInto:
     "La tormenta entró en la habitación {{room}}. Estará cerrada hasta que la reparen.",
-  clatter: "Algo cayó con estrépito en el pasillo.",
   repaired: "La habitación {{room}} está reparada. Está sucísima.",
   cellarNew:
     "La puerta atascada del cuarto de limpieza se ha soltado. El sótano está lleno de trastos.",
@@ -1299,9 +1293,6 @@ export const es: Language = {
     canFull: "El cubo de basura está lleno",
     emptyCan: "Sacar la bolsa grande",
     dump: "Tirar la bolsa al contenedor",
-    takeNumber: "Recoger el número {{room}}",
-    dropNumber: "Dejar el número {{room}}",
-    hangNumber: "Colgar el número {{room}} en esta puerta",
     bigBinFull: "El contenedor está lleno",
     hangBack: "Colgar las toallas en el toallero",
     takeTowel: "Tomar una toalla",

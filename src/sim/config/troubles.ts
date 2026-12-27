@@ -6,15 +6,6 @@
 export const TROUBLES = {
   /** How much room each of the good things takes up on a floor: see goods.ts. */
   goodSize: { width: 1400, height: 1200 },
-  /** The numbers of the guest rooms, once they have fallen off the doors: see numbers.ts. */
-  numbers: {
-    /** How big one is on a floor. */
-    size: { width: 1600, height: 1600 },
-    /** How often a spot to lie at is drawn for each before it is one before its door. */
-    tries: 40,
-    /** For how many steps a guest looks round in a room that isn't theirs: see astray.ts. */
-    looksSteps: 60,
-  },
   /** The roof that leaks in the rain of some of them, and the buckets: see leaks.ts. */
   leaks: {
     /** Over how many beds, and in how many places in the hallway and the lobby it does, */

@@ -11,7 +11,6 @@ import type { Config } from "@/src/sim/config"
 import { placeOfTap, type KitchenPiece } from "@/src/sim/cooking"
 import { MASTER_BEDROOM } from "@/src/sim/dialogue"
 import { deskOf, eggArea } from "@/src/sim/eggs"
-import { doorOf } from "@/src/sim/doors"
 import { canChat } from "@/src/sim/grumbling"
 import type { TapTarget } from "@/src/sim/interaction"
 import type { Job } from "@/src/sim/jobs"
@@ -23,7 +22,6 @@ import {
   toPickUpIn,
   type TidiedInto,
 } from "@/src/sim/litter"
-import { roomOfNumber } from "@/src/sim/numbers"
 import { teethIn } from "@/src/sim/teeth"
 import type { GameState, Player } from "@/src/sim/state"
 import { keyToGive } from "@/src/sim/talking"
@@ -36,7 +34,6 @@ import { roomAt, type Place, type Rect, type World } from "@/src/sim/world"
 import type { TapHint } from "../words"
 import {
   nameOf,
-  numberOf,
   INSPECTOR_THERE,
   SALLY_THERE,
   talkerOf,
@@ -303,11 +300,6 @@ export const tapMarkOf = (
       const area = { ...lamp, width: 0, height: 0 }
       return { kind: "lamp", id: tap.room, area }
     }
-    case "hangNumber": {
-      const { id } = doorOf(world, tap.room)!
-      const door = here.doors.find((each) => each.id === id)!
-      return { kind: "door", id, area: areaOf(door) }
-    }
     // Where it lies now
     case "pickUp": {
       const thing = lyingIn(world, state, room, tap.id)!
@@ -363,20 +355,14 @@ export const hintFor = (
     case "pickUp": {
       const here = roomAt(world, player.place)
       const { kind } = lyingIn(world, state, here, tap.id)!
-      return kind === "number"
-        ? { kind: "takeNumber", room: numberOf(world, roomOfNumber(tap.id)) }
-        : { kind: "pickUp", thing: kind }
+      return { kind: "pickUp", thing: kind }
     }
     case "lamp":
       return { kind: tap.lights ? "lightLamps" : "putOutLamps" }
     case "flipSign":
       return { kind: tap.lights ? "lightSign" : "putOutSign" }
     case "putDown":
-      return tap.thing === "number"
-        ? { kind: "dropNumber", room: numberOf(world, roomOfNumber(tap.id)) }
-        : { kind: tap.kind, thing: tap.thing }
-    case "hangNumber":
-      return { kind: tap.kind, room: numberOf(world, roomOfNumber(tap.id)) }
+      return { kind: tap.kind, thing: tap.thing }
     case "putBack":
       return { kind: tap.kind, thing: tap.thing }
     case "tidyAway":

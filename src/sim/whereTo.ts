@@ -28,8 +28,6 @@ import { hasCup } from "./cups"
 import { isRunning, type Machine, type Shelf } from "./laundry"
 import { heldOf } from "./loose"
 import { strippedIn } from "./linen"
-import { keysCarriedBy } from "./keys"
-import { hasItsNumber } from "./numbers"
 import { isClosed } from "./openRooms"
 import { isRailBare } from "./towels"
 import { wantingIn } from "./wishes"
@@ -39,9 +37,7 @@ import { roomAt, type World } from "./world"
 /*
  * Where what a player has in hand goes, for them to see. It goes by the same rules
  * as a tap beside each place does: see interaction.ts. With empty hands they are shown
- * to the fuse box while the power is out, and with the key of a room to its door while the
- * number is off that, and what to do about who walks in their sleep, or to what a guest
- * wants back.
+ * to the fuse box while the power is out, or to what a guest wants back.
  */
 
 /**
@@ -79,8 +75,6 @@ const goalOf = (tap: PlaceTap, room: string): Goal[] => {
       return [{ kind: "can", id: room }]
     case "dump":
       return [{ kind: "dumpster", id: room }]
-    // Players are to know themselves where that is.
-    case "hangNumber":
     case "canFull":
     case "bigBinFull":
     case "binFull":
@@ -315,24 +309,6 @@ const toDesk = (world: World, state: GameState, here: string): WhereTo => {
   }
 }
 
-/**
- * The door that a key in hand fits, or the one towards it, while the number is off that:
- * it is how to find out where a number goes. Else nobody is told what a key is for.
- */
-const toDoorOfKey = (
-  world: World,
-  state: GameState,
-  { id }: Player,
-  here: string,
-): WhereTo => {
-  const room = keysCarriedBy(state.keys, id).find(
-    (each) => !hasItsNumber(state, each),
-  )
-  return room === undefined
-    ? NOWHERE
-    : { goals: [], door: doorTowards(world, here, [room]) }
-}
-
 /** Who sits in the circle of a séance, for who has the teeth to show them. */
 const toCircle = (world: World, state: GameState, here: string): WhereTo => {
   const lobby = roomAt(world, world.desk)
@@ -371,12 +347,8 @@ export const whereItGoes = (
     if (isToBeMended(state, config) || state.seance?.loose)
       return toFuseBox(world, state, here)
     if (player.eggs) return toDesk(world, state, here)
-    const ofKey = toDoorOfKey(world, state, player, here)
-    return ofKey === NOWHERE ? toKeepsakes(world, state, here) : ofKey
+    return toKeepsakes(world, state, here)
   }
-  // Of a number, players are to find out themselves where it goes.
-  if (all.every((id) => Object.hasOwn(state.numbers, id)))
-    return toDoorOfKey(world, state, player, here)
   const [bucket] = heldOf(state.buckets, player.id) ?? []
   // It is seen where it drips, and only the way there isn't.
   if (bucket !== undefined) {

@@ -190,11 +190,6 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
 - **The Ostranders** (`ostranders.ts`), Neil and Carla, with their names and looks in `config/ostranders.ts`, come once in a
   game, by themselves, as the first two of their day (`arrivals.named`). In neighboring rooms they quarrel through the wall
   all night, and far apart they sleep. What guests with a name say in place of others is in `named.ts`.
-- **The numbers of the guest rooms** (`numbers.ts`) all fall off at once, and lie about in the hallway until players hang
-  them up again. `numbers` in the state has those that are off, carried and put down like bags, in no basket, and `wrongNumbers` the
-  doors with one of another room, which falls off as soon as somebody uses the door. The key of a room shows whoever has it
-  which door it fits (`whereTo.ts`). On the way to a room without its number a guest walks into another first
-  (`astray.ts`, and `astray` in the state), and whoever stays there shouts, or wakes. In the morning all are back.
 - **The garbage truck** (`garbage.ts`, `config/garbage.ts`) isn't drawn, and isn't in that list: it comes at 8 AM on
   Mondays and Thursdays (`truckOn`), besides whatever else does, so the state needs nothing for that. From Sunday on each bag stays in the big bin in the street (`dumpsters`), which
   takes no more once it is full, and only the truck empties it. On the days before, a bag thrown in is simply gone. The

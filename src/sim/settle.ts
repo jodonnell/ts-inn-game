@@ -78,8 +78,6 @@ type Shared = Pick<
   | "linen"
   | "luggage"
   | "cart"
-  | "numbers"
-  | "wrongNumbers"
   | "buckets"
   | "leaks"
   | "laundry"
@@ -145,7 +143,6 @@ export const settle = (
     state
   const { hen, eggMoney, inspector, inspections, bat } = state
   const { handyman, cleaners, chef, kitchen } = state
-  const { numbers, wrongNumbers } = state
   const { tips, party, power, dumpsters, wedding } = state
   const { buckets, leaks } = state
   const { rewards, keepsakes, noVacancy, junk } = state
@@ -250,7 +247,6 @@ export const settle = (
         case "throwAway":
         case "takeOut":
         case "dump":
-        case "hangNumber":
         case "stripBed":
         case "giveSheets":
         case "leaveSheets":
@@ -394,8 +390,6 @@ export const settle = (
       ...(cleaners && { cleaners }),
       ...(chef && { chef }),
       ...{
-        numbers,
-        wrongNumbers,
         dumpsters,
         wedding,
         keepsakes,

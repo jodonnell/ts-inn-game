@@ -48,8 +48,6 @@ export type Reason =
   | "heardDog"
   | "dogWalked"
   | "smelledSkunk"
-  | "lostWay"
-  | "strangerIn"
   | "sawGhost"
   | "goodSeance"
   | "bobBack"
@@ -125,7 +123,6 @@ const causesOf = (guest: Guest, config: Config) => {
   const { quarreled, keptApart, heardQuarrel } = guest
   const { sawCobwebs, sawBrokenFloor, sawMouse, sawRaccoon } = guest
   const { gooseBit, stung } = guest
-  const { lostWay, strangerIn } = guest
   const { wetBed, sawGhost, goodSeance, coopedUp } = guest
   const { foundAsleep = [], accused, keepsakes } = guest
   const { longWaitSteps, stars, innShop, bedtime } = config
@@ -174,8 +171,6 @@ const causesOf = (guest: Guest, config: Config) => {
     [guest.heardDog === true && "heardDog", stars.heardDog],
     [guest.dogWalked === true && "dogWalked", stars.dogWalked],
     [guest.smelledSkunk === true && "smelledSkunk", stars.smelledSkunk],
-    [lostWay === true && "lostWay", stars.lostWay],
-    [strangerIn === true && "strangerIn", stars.strangerIn],
     [sawGhost === true && "sawGhost", stars.sawGhost],
     [goodSeance === true && "goodSeance", stars.goodSeance],
     [guest.bob === "back" && "bobBack", config.bob.stars.back],

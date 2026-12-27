@@ -158,7 +158,6 @@ export const GameHud = ({
         stormGotInto={hud.stormGotInto}
         inspecting={hud.inspecting}
         inspected={hud.inspected}
-        isClattering={hud.isClattering}
         repaired={hud.repaired}
         lyle={hud.lyle}
         isKitchenNew={hud.isKitchenNew}

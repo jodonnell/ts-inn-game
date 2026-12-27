@@ -14,7 +14,6 @@ import { isLooseGoose } from "@/src/sim/goose"
 import { LATER_EVENTS } from "@/src/sim/laterEvents"
 import { luggageSizeOf, pieceOf } from "@/src/sim/luggage"
 import { isLoose } from "@/src/sim/mice"
-import { numberIdOf } from "@/src/sim/numbers"
 import { isWithin } from "@/src/sim/reach"
 import { seatWith } from "@/src/sim/seats"
 import type {
@@ -94,7 +93,7 @@ const looseByRoom = (
   )
 
 /*
- * Of luggage and the numbers of rooms there can be some twenty at once. So each
+ * Of luggage there can be some twenty pieces at once. So each
  * is a row in a save: the room it lies in and where in it, or who else has it.
  */
 type ThingRow = readonly unknown[]
@@ -106,19 +105,6 @@ const ofRow = (row: unknown): unknown => {
   const [room, x, y] = asList(row, 1, 3)
   return x === undefined && y === undefined ? room : { room, x, y }
 }
-
-/** The row of each of these, in their order, or 0 for one that isn't there. */
-const rowsInOrder = (
-  ids: readonly string[],
-  things: Readonly<Record<string, RoomPlace | Whereabouts>>,
-) =>
-  Object.keys(things).length > 0
-    ? ids.map((id) => (Object.hasOwn(things, id) ? toRow(things[id]) : 0))
-    : undefined
-
-/** The numbers of all guest rooms, by their ids. */
-const numbersOf = ({ guestRooms }: World) =>
-  Object.keys(guestRooms).sort().map(numberIdOf)
 
 /** The luggage of each guest who has any, by their id: each piece is `h1` or `s2`, and its row. */
 const luggageToSave = (
@@ -438,7 +424,6 @@ const CAN_BE_SO = [
   ...(["reviews", "noTaxi"] as const),
   ...(["heardDog", "smelledSkunk", "wasCold"] as const),
   ...(["heardQuarrel", "keptApart", "quarreled"] as const),
-  ...(["lostWay", "strangerIn"] as const),
   ...(["goodParty", "partySpoiled"] as const),
   ...(["wetBed", "shelters", "coopedUp"] as const),
   ...(["sawGhost", "goodSeance", "accused"] as const),
@@ -1187,11 +1172,6 @@ export const placedByRoom = (world: World, state: GameState) => ({
     ),
   ),
   cart: cartToSave(world, state),
-  numbers: rowsInOrder(
-    numbersOf(world),
-    looseByRoom(world, state.numbers, () => CONFIG.numbers.size),
-  ),
-  wrongNumbers: orNothing(state.wrongNumbers),
   leaks: leaksToSave(world, state.leaks),
   buckets: bucketsToSave(world, state.buckets),
   laundry: orNothing(laundryToSave(state.laundry)),
@@ -1631,11 +1611,6 @@ export const placedInInn =
           ? cartAtHome(world, CONFIG)
           : thingsInInn({ cart: state.cart }, () => CONFIG.luggage.cart.size)
               .cart,
-      numbers: thingsInInn(
-        ofList(numbersOf(world), state.numbers, ofRow),
-        () => CONFIG.numbers.size,
-      ),
-      wrongNumbers: state.wrongNumbers ?? {},
       leaks: leaksInInn(world, state.leaks),
       buckets: thingsInInn(
         bucketsOfRows(state.buckets),

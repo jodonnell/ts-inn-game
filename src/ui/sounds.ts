@@ -18,7 +18,6 @@ import crash from "@/assets/sfx/crash.wav"
 import knock from "@/assets/sfx/knock.wav"
 import frying from "@/assets/sfx/frying.wav"
 import goose from "@/assets/sfx/goose.wav"
-import clatter from "@/assets/sfx/clatter.wav"
 import drain from "@/assets/sfx/drain.wav"
 import drip from "@/assets/sfx/drip.wav"
 import flood from "@/assets/sfx/flood.wav"
@@ -106,8 +105,6 @@ const SOUNDS: Readonly<Record<Sound, OneShot>> = {
   buzz: { src: buzz, volume: 0.4, patience: 500 },
   // Something picked up, made by scripts/make-rustle.mjs
   rustle: { src: rustle, volume: 0.4, patience: 250 },
-  // The numbers of rooms that fall off, made by scripts/make-clatter.mjs
-  clatter: { src: clatter, volume: 0.6, patience: 250 },
   // A door that swings open and shut, made by scripts/make-door.mjs
   unlatch: { src: unlatch, volume: 0.6, patience: 250 },
   latch: { src: latch, volume: 0.6, patience: 250 },

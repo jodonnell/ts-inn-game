@@ -12,7 +12,6 @@ import { bagKindOf } from "@/src/sim/litter"
 import { isOnPass } from "@/src/sim/pass"
 import { lootInHand } from "@/src/sim/loot"
 import { luggageKindOf, pieceOf } from "@/src/sim/luggage"
-import { numberIdOf } from "@/src/sim/numbers"
 import { isUnpacked } from "@/src/sim/unpacking"
 import type {
   GameState,
@@ -46,7 +45,6 @@ import {
 } from "./kitchen"
 import { roomCard } from "./orderSlips"
 import { goodShape } from "./goods"
-import { lyingNumber } from "./doorSigns"
 import { keepsakeShape } from "./keepsakes"
 import {
   cleanLinen,
@@ -66,7 +64,7 @@ import { workedOut, type Stage } from "./stage"
 
 /*
  * What can lie on a floor or be carried: what lay about at first, bags, cups, trays, sheets,
- * towels, luggage and the numbers of rooms that have fallen off. And the baskets that players carry some of them in.
+ * towels and luggage. And the baskets that players carry some of them in.
  */
 
 /**
@@ -119,7 +117,6 @@ type LuggageOf = Readonly<{
 /** What there is for a room: what lies about in it at first, and what has its number on it. */
 export type LooseOfRoom = Readonly<{
   things: readonly Readonly<{ thing: Litter; mesh: Mesh }>[]
-  number?: LooseKind & Readonly<{ id: string }>
   luggage?: LuggageOf
   /** The card on a tray that the chef has made ready for it. */
   card?: LooseKind & Readonly<{ room: string }>
@@ -170,8 +167,6 @@ export const createLooseThings = (
   )
   /** And for the cups of coffee that players bring up, and the empty ones. */
   const cups = new Map<string, Mesh>()
-  /** And for the numbers of rooms that are off their doors, each of its own shape. */
-  const numbers = new Map<string, Mesh>()
   /** And for what a guest has given away, of which there is one each. */
   const keepsakes = new Map<string, Mesh>()
   const keepsakeKinds: Readonly<
@@ -385,10 +380,6 @@ export const createLooseThings = (
       into.add(mesh)
       return { thing, mesh }
     })
-    const number = hook && {
-      id: numberIdOf(hook.room),
-      ...{ shape: lyingNumber(hook), size: config.numbers.size },
-    }
     const luggage = hook && luggageFor(hook, into)
     const guestRoom = Object.hasOwn(world.guestRooms, map)
       ? world.guestRooms[map]
@@ -398,9 +389,8 @@ export const createLooseThings = (
       ...{ size: config.breakfast.traySize, fromHand: null },
     }
     return {
-      ...{ things, number, luggage, card },
+      ...{ things, luggage, card },
       spares: [
-        ...(number ? [number.shape] : []),
         ...(card ? [card.shape] : []),
         ...(luggage ? spareLuggage(luggage) : []),
       ],
@@ -558,11 +548,6 @@ export const createLooseThings = (
       ...{ meshes, kindOf: () => kind },
     })),
     cardThings(state),
-    {
-      ...{ loose: state.numbers, meshes: numbers },
-      kindOf: (id) =>
-        ofRooms().find(({ number }) => number?.id === id)!.number!,
-    },
     {
       ...{ loose: state.buckets, meshes: buckets },
       kindOf: (id) => {

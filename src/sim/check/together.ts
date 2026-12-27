@@ -42,7 +42,6 @@ import { timesOf } from "../goose"
 import { isReserved } from "../reserved"
 import { stockOf } from "../junk"
 import { amountFor, moneyOf, tipFor } from "../money"
-import { numberIdOf } from "../numbers"
 import { isClosed } from "../openRooms"
 import { canBeOnPhone, isOnPhone } from "../phone"
 import { cupsHeld } from "../pot"
@@ -523,22 +522,6 @@ const isLuggageRight: Rule = (world, { luggage, guests }, config) => {
   )
 }
 
-/** There is one number of each guest room, and those on wrong doors are off their own. */
-const areNumbersRight: Rule = (world, { numbers, wrongNumbers }) => {
-  const known = Object.keys(world.guestRooms).map(numberIdOf)
-  const off = [
-    ...Object.keys(numbers),
-    ...Object.values(wrongNumbers).map(numberIdOf),
-  ]
-  return (
-    areAllDifferent(off) &&
-    off.every((id) => known.includes(id)) &&
-    Object.entries(wrongNumbers).every(
-      ([door, room]) => door !== room && off.includes(numberIdOf(door)),
-    )
-  )
-}
-
 /** There is a cart in an inn that has one, with no more on it than it holds. */
 const isCartRight: Rule = (world, state, config) =>
   (state.cart !== null) === (world.cart !== undefined) &&
@@ -594,7 +577,7 @@ const isLaundryRight: Rule = (world, state, config) => {
 const areHandsRight: Rule = (_, state, config) => {
   const { litter, bags, towels, cups, trays, keepsakes, linen, luggage, cart } =
     state
-  const { guests, numbers, buckets } = state
+  const { guests, buckets } = state
   const { players, maid, step } = state
   if (Object.values(trays).some(({ since = 0 }) => since > step)) return false
   if (players.some(({ id }) => areHandsFull(state, id) && hasKey(state, id)))
@@ -629,7 +612,6 @@ const areHandsRight: Rule = (_, state, config) => {
         ofOthers,
         buckets,
       ],
-      numbers,
     ]
       .flatMap((all) => Object.values<Whereabouts>(all))
       .flatMap((at) => (at.kind === "carried" ? [at.by] : [])),
@@ -1000,7 +982,6 @@ const RULES: readonly Rule[] = [
     isCartRight,
     isLaundryRight,
     areHandsRight,
-    areNumbersRight,
   ],
   ...[areTakingsRight, areKeysRight, areClosedRoomsRight],
   ...[

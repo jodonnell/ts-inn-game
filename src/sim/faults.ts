@@ -14,7 +14,6 @@ type Around = Pick<
   | "trays"
   | "keepsakes"
   | "linen"
-  | "numbers"
 >
 
 /** What lies in a room and shouldn't. What a guest has given away is nobody's fault. */

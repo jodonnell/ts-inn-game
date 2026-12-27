@@ -42,12 +42,6 @@ import type { RoomProblem } from "@/src/shared/session/room"
 /** What a tap would do with a guest room's key. */
 type AboutRoom = "giveKey" | "takeKey" | "returnKey"
 
-/** What a tap would do with the number of a guest room. */
-type AboutNumber = "takeNumber" | "dropNumber" | "hangNumber"
-
-/** What is picked up and put down, and called by what it is. */
-type Thing = Exclude<Carried, "number">
-
 /** What a tap would do, with the number of the room it is about. */
 export type TapHint =
   | Readonly<{
@@ -141,12 +135,10 @@ export type TapHint =
       /** Whether it is the master bedroom: the number alone doesn't say so. */
       isMaster: boolean
     }>
-  /** With the number that is off its door, which is all it says. */
-  | Readonly<{ kind: AboutNumber; room: string }>
-  | Readonly<{ kind: "pickUp"; thing: Thing }>
+  | Readonly<{ kind: "pickUp"; thing: Carried }>
   | Readonly<{
       kind: "putDown"
-      thing: Thing | "linenAndTowels" | "basketful"
+      thing: Carried | "linenAndTowels" | "basketful"
     }>
   | Readonly<{ kind: "putBack"; thing: "pillow" }>
   | Readonly<{ kind: "tidyAway"; thing: Forgotten }>
@@ -527,7 +519,6 @@ export type Language = Readonly<{
   fill: Texts<Filling>
   /** and what is done with each pan but that for eggs. */
   panTap: Readonly<Record<NonNullable<PanTap["vessel"]>, Texts<PanTap["kind"]>>>
-  clatter: string
   /** A wedding in the lobby, with what is still to be done, or nothing. */
   weddingNeeds: string
   weddingReady: string
@@ -560,9 +551,9 @@ export type Language = Readonly<{
   /** On the doors of guest rooms. */
   doorCards: DoorCards
   /** What a tap would do with something on the floor. */
-  pickUp: Texts<Thing>
+  pickUp: Texts<Carried>
   /** And with something in hand, with nothing else to act on. */
-  putDown: Texts<Thing | "linenAndTowels" | "basketful">
+  putDown: Texts<Carried | "linenAndTowels" | "basketful">
   /** And with it in hand where it belongs. */
   putBack: Texts<"pillow">
   /** The same with something that a guest forgot. */

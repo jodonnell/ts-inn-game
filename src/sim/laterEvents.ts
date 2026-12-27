@@ -16,7 +16,6 @@ import { sendReviewer } from "./reviewer"
 import { nestInRubbish, RUBBISH_MOUSE, withRubbishAbout } from "./rubbishMouse"
 import { sendSkunk } from "./skunk"
 import { awaitTwoToGo, withEveryRoomTaken } from "./twoSingers"
-import { dropNumbers } from "./numbers"
 import { readyForOstranders } from "./ostranderDay"
 import { expectOstranders } from "./ostranders"
 import { startSeance } from "./seance"
@@ -213,15 +212,6 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     start: expectOstranders,
     // Shortly before he comes
     tryOut: { before: -(4 * 60 + 40), prepare: readyForOstranders },
-  },
-  {
-    id: "room-numbers",
-    ...{ weight: 1, fromDay: 1 },
-    // Before most who are out come back, and new guests go up
-    comes: { from: 10 * 60, to: 14 * 60 },
-    // Guests go to a wrong room on those days for reasons of their own.
-    notWith: ["ostranders"],
-    start: dropNumbers,
   },
   {
     // Everybody on it needs a toilet: see bus.ts.

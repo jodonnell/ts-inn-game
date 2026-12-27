@@ -1,11 +1,4 @@
-import {
-  Box3,
-  type BufferGeometry,
-  type Material,
-  type Mesh,
-  type Object3D,
-} from "three"
-import { hasItsNumber, numberOn } from "@/src/sim/numbers"
+import { Box3, type BufferGeometry, type Material, type Object3D } from "three"
 import type { Ordered } from "./dishDrawings"
 import type { GameState } from "@/src/sim/state"
 import type { OpensOn } from "./buildingSite"
@@ -26,8 +19,6 @@ import {
   doorSigns,
   fullBinSign,
   lowDoorSign,
-  hangingNumber,
-  OVER_DOOR,
   makeUpRoomSign,
   wantsCoffeeSign,
   wantsLuggageSign,
@@ -59,21 +50,11 @@ export type DoorCards = Readonly<{
 export function* createDoorSignViews(
   stage: Stage,
   map: string,
-  /** Of all rooms whose keys there are, now and as it was built. */
-  hooksNow: () => Hooks,
+  /** Of all rooms whose keys there are. */
+  hooks: Hooks,
   doorCards: DoorCards,
-  spares: Object3D,
 ) {
   const { config, roomOf, materialOf, meshOf } = stage
-  const hooks = hooksNow()
-  /** The number of a room, which can hang on the door of any. */
-  const numberOf = (room: string) =>
-    stage.shared(`number of ${room}`, () =>
-      hangingNumber(hooksNow().find((hook) => hook.room === room)!),
-    )
-  // For the graphics card to take in, whichever door it comes to hang on
-  if (Object.hasOwn(stage.world.guestRooms, map))
-    spares.add(meshOf(numberOf(map), "spare"))
   /** The cards on the door of each guest room, of which one shows at most. */
   const cards: Readonly<{
     room: string
@@ -114,24 +95,6 @@ export function* createDoorSignViews(
         hang(card, breakfastSign(door, what))
     })
   }
-  /** The numbers of doors as they mostly are, which stay together while all are right. */
-  const usual: Object3D[] = []
-  /** The number on each door by itself, for when some are off or wrong. */
-  const single: Readonly<{ room: string; mesh: Mesh }>[] = []
-  /** Hangs one on a door, which can be that of any room. */
-  const hangNumber = (
-    parent: Object3D,
-    room: string,
-    [x, y, z]: readonly [number, number, number],
-    material: Material,
-  ) => {
-    const name = `number of ${room} on ${room}`
-    const mesh = meshOf(numberOf(room), name, material)
-    mesh.position.set(x, y, z)
-    mesh.visible = false
-    parent.add(mesh)
-    single.push({ room, mesh })
-  }
   const inside = stage.world.rooms[map]
   // In the same order, the front door among them
   const places = doorPlaces(inside, config)
@@ -151,10 +114,6 @@ export function* createDoorSignViews(
     const wall = new Box3().setFromObject(frame).max.z
     const signs = meshOf(lowDoorSign({ ...door, wall }), "door signs", own)
     frame.add(signs)
-    usual.push(signs)
-    yield
-    const at = [door.middle, OVER_DOOR.height, wall] as const
-    hangNumber(frame, door.room, at, own)
     yield
   }
   const doors = signed.filter(({ facing }) => facing === "south")
@@ -164,13 +123,7 @@ export function* createDoorSignViews(
     const onIt = doors.filter(({ id }) => room.sideOf(id) === wall)
     const signs = meshOf(doorSigns(onIt), "door signs", materialOf(map))
     wall.add(signs)
-    usual.push(signs)
     yield
-    const { height, out } = OVER_DOOR
-    for (const { room: name, middle, wall: z } of onIt) {
-      hangNumber(wall, name, [middle, height, z + out], materialOf(map))
-      yield
-    }
   }
   for (const door of doors) {
     // On the leaf, which turns on its hinge
@@ -185,15 +138,6 @@ export function* createDoorSignViews(
 
   /** For one of the players. */
   return (state: GameState, playerId: string) => {
-    const areRight = hooksNow().every(({ room }) => hasItsNumber(state, room))
-    for (const signs of usual) signs.visible = areRight
-    for (const { room, mesh } of single) {
-      const own = areRight ? null : numberOn(state, room)
-      mesh.visible = own !== null
-      if (own === null) continue
-      mesh.geometry = numberOf(own)
-      mesh.name = `number of ${own} on ${room}`
-    }
     for (const [room, hang] of hangDish) {
       const what = dishFor(state, room, playerId)
       if (what) hang(what)

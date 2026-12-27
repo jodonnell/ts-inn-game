@@ -21,7 +21,7 @@ export const RUBBISH_MOUSE = "mouse-rubbish"
 type Rubbish = Pick<
   GameState,
   | ("litter" | "bags" | "towels" | "cups" | "linen" | "trays" | "bins")
-  | ("numbers" | "keepsakes")
+  | "keepsakes"
 >
 
 /**

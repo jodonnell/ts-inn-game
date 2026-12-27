@@ -355,9 +355,6 @@ const keptBackTapOf = (
     ...[
       ...luggageToTakeIn(world, state, room, player.id, config),
       ...bucketsIn(world, state, room, config),
-      ...litterIn(world, state, room, config).filter(
-        ({ kind }) => kind === "number",
-      ),
     ].map(({ id, ...at }) => ({
       ...at,
       tap: { kind: "pickUp", id } as const,

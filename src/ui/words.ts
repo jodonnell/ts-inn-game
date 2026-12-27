@@ -284,8 +284,6 @@ export const createWords = (locale: Locale) => {
         ...{ found: foundIn(found), fine: money(fine) },
       }),
     stormGotInto: (room: string) => i18n.t("stormGotInto", { room }),
-    /** To who can't see that it was the numbers of the guest rooms. */
-    clatter: () => i18n.t("clatter"),
     repaired: (room: string) => i18n.t("repaired", { room }),
     wingNew: () => i18n.t("wingNew"),
     floorNew: () => i18n.t("floorNew"),

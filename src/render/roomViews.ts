@@ -127,7 +127,7 @@ export function* roomViewsOf(
   yield
   const racks = yield* createKeyRacks(stage, map, hooks, doorCards.reserved)
   const showCards = yield* createDoorSignViews(
-    ...([stage, map, hooksNow, doorCards, spares] as const),
+    ...([stage, map, hooks, doorCards] as const),
   )
   yield
   const showDoorBoards = createDoorBoardViews(stage, map)

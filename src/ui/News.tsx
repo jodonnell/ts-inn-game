@@ -32,7 +32,6 @@ type NewsProps = Readonly<{
   inspecting: Inspecting | null
   inspected: Inspected | null
   /** Something has just fallen down in the hallway. */
-  isClattering: boolean
   /** The rooms that are open again since this morning. */
   repaired: readonly string[]
   /** So is the kitchen, for the first time. */
@@ -76,7 +75,6 @@ export const News = ({
   stormGotInto,
   inspecting,
   inspected,
-  isClattering,
   repaired,
   lyle,
   isKitchenNew,
@@ -144,11 +142,6 @@ export const News = ({
     {inspected && (
       <div className="note">
         <p>{words.inspected(inspected)}</p>
-      </div>
-    )}
-    {isClattering && (
-      <div className="note">
-        <p>{words.clatter()}</p>
       </div>
     )}
     {repaired.map((room) => (

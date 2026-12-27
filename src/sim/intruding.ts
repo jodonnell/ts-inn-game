@@ -101,7 +101,7 @@ export const isExpecting = (
     ))
 
 /** What an angry guest goes back to. Who settles in is on their way to bed. */
-export const goesBackTo = (doing: Doing | undefined): Upset["then"] | null => {
+const goesBackTo = (doing: Doing | undefined): Upset["then"] | null => {
   if (doing === undefined) return "toBed"
   if (isUpset(doing)) return doing.then ?? null
   if (isUpForMouse(doing) || doing === "sleeping") return null

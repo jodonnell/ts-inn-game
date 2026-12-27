@@ -5,7 +5,6 @@ import { stepArrivals, stepBooked } from "./arrivals"
 import { stepLuggage } from "./awaiting"
 import { stepBookings } from "./bookings"
 import { stepAwaited } from "./awaited"
-import { stepAstray } from "./astray"
 import { isNight, onlyAway, wakeUp } from "./bedtime"
 import { CONFIG, type Config } from "./config"
 import { stepBus } from "./bus"
@@ -60,7 +59,6 @@ import { stepPlumber } from "./plumber"
 import { stepPower, stepShouts } from "./outage"
 import { stepQuarrel } from "./quarrel"
 import { stepOstranders } from "./ostranders"
-import { stepNumbers } from "./numbers"
 import { stepOutings } from "./outings"
 import { seeOff } from "./mouseOut"
 import { stepMouseSeen } from "./mouseSeen"
@@ -229,9 +227,6 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
   (world, state, config, { before }) => ({
     guests: startleGuests(world, before.players, state, config),
   }),
-  (world, state, config, { before }) => ({
-    guests: stepAstray(world, before.guests, state, config),
-  }),
   (world, state, config, { before }) =>
     stepSinging(world, before.guests, state, config),
   stepRacket,
@@ -315,8 +310,6 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
   (_, state, config) => wakeUp(state, config),
   (_, state, config) => sumUpTakings(state, config),
   stepStormDamage,
-  (world, state, config, { before }) =>
-    stepNumbers(world, before, state, config),
   stepTruck,
   stepNap,
   stepTrouble,

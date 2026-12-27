@@ -1988,7 +1988,7 @@ export class Bot {
           if (Object.hasOwn(state.linen, id) || Object.hasOwn(state.towels, id))
             return false
           if (kind !== "emptyCup" && kind !== "bag" && kind !== "bigBag") {
-            // Not what only an event brings, such as the numbers off the doors
+            // Not what only an event brings
             return (
               Object.hasOwn(state.litter, id) &&
               this.isOpenTo(state, thingOf(inn, id).room)

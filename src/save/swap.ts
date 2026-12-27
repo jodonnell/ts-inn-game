@@ -89,7 +89,6 @@ export const swapPlayers = (state: GameState): GameState => {
         },
       },
     }),
-    numbers: swappedAll(state.numbers),
     players: [
       { ...two, id: one.id },
       { ...one, id: two.id },

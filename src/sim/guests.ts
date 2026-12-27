@@ -1,4 +1,3 @@
-import { wrongWayOf } from "./astray"
 import {
   isInBed,
   isOffFeet,
@@ -48,7 +47,6 @@ export type Around = Pick<
   | "keepsakes"
   | "linen"
   | "luggage"
-  | "numbers"
   | "doors"
   | "keys"
   | "guests"
@@ -59,8 +57,6 @@ export type Around = Pick<
   | "inspector"
   | "mud"
   | "wind"
-  | "numbers"
-  | "wrongNumbers"
   | "goose"
   | "dog"
   | "power"
@@ -279,8 +275,7 @@ const stepGuest = (
   // Who has settled in goes to bed first, if there is one.
   const way = plan === "stay" ? wayDownOf(world, state, guest, config) : null
   if (plan === "stay" && way === null) return state
-  const wrongWay = wrongWayOf(world, state, guest, config)
-  const goal = way?.beside ?? wrongWay ?? goalOf(world, state, guest, config)
+  const goal = way?.beside ?? goalOf(world, state, guest, config)
   if (goal === null) return { ...state, guests: gone() }
   const walked = walkToGoal(world, state, guest, goal, config)
   const { place, doors } = walked
@@ -289,8 +284,7 @@ const stepGuest = (
     walked.through?.shut && state.dog?.owner === guest.id
       ? { ...walked.through, shut: false }
       : walked.through
-  /** In the wrong room they aren't there yet. */
-  const isThere = place === goal && !wrongWay
+  const isThere = place === goal
   if (plan === "leave" && isThere) return { ...state, guests: gone() }
   const isThereYet = !isToPutDown(world, state, guest)
   const arrived =

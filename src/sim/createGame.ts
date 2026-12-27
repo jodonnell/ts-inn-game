@@ -101,8 +101,6 @@ export const createGame = (
     linen: {},
     luggage: {},
     cart: cartAtHome(world, CONFIG),
-    numbers: {},
-    wrongNumbers: {},
     laundry: firstLaundry(CONFIG),
     fire: { fed: CONFIG.startMinute, work: 0 },
     power: null,

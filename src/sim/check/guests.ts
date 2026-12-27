@@ -140,8 +140,6 @@ export const isReason = keyOf<Reason>({
     stung: 0,
     heardDog: 0,
     dogWalked: 0,
-    lostWay: 0,
-    strangerIn: 0,
     sawGhost: 0,
     goodSeance: 0,
     bobBack: 0,
@@ -404,14 +402,6 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
     heardDog: maybe(isTrue),
     dogWalked: maybe(isTrue),
     smelledSkunk: maybe(isTrue),
-    lostWay: maybe(isTrue),
-    strangerIn: maybe(isTrue),
-    astray: maybe(
-      recordOf<NonNullable<Guest["astray"]>>({
-        room: isGuestRoom,
-        looked: whole(0, config.numbers.looksSteps),
-      }),
-    ),
     wetBed: maybe(isTrue),
     sawGhost: maybe(isTrue),
     goodSeance: maybe(isTrue),

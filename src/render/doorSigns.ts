@@ -20,7 +20,7 @@ import {
  */
 
 /** Where the number is over a door. */
-export const OVER_DOOR = { height: 1.72, out: 0.14 }
+const OVER_DOOR = { height: 1.72, out: 0.14 }
 
 /**
  * What tells guest rooms apart from the hallway, at doors that face south: the
@@ -44,18 +44,6 @@ export const lowDoorSign = ({
   label,
 }: Signed & Readonly<{ middle: number; wall: number }>) =>
   join(numberPlate(label, [middle, OVER_DOOR.height, wall], color))
-
-/** The number of a guest room by itself, from the middle of its back, to hang on any door. */
-export const hangingNumber = ({ color, label }: Signed) =>
-  join(numberPlate(label, [0, 0, 0], color))
-
-/** How much larger one is drawn that is off its door, to be read on the floor. */
-const OFF_SCALE = 1.65
-/** The same as it lies on a floor, face up. */
-export const lyingNumber = (signed: Signed) =>
-  hangingNumber(signed)
-    .scale(OFF_SCALE, OFF_SCALE, OFF_SCALE)
-    .rotateX(-Math.PI / 2)
 
 /** The name of a guest room on its door, over the panels and clear of the knob. */
 export const doorName = (

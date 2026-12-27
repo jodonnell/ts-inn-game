@@ -82,10 +82,6 @@ export const HAPPINESS = {
     dogWalked: 1,
     /** They smelled the skunk, on a player or in the lobby. It counts once. */
     smelledSkunk: -1,
-    /** They walked into another room, as theirs had no number: see astray.ts. It counts once. */
-    lostWay: -1,
-    /** Somebody who was lost walked in on them. It counts once. */
-    strangerIn: -1,
     /** The lights went out in the middle of their séance: see seance.ts. */
     sawGhost: -1,
     /** Their séance went well, or they have seen what haunted them. */

@@ -175,7 +175,6 @@ type Around = Pick<
   | "innOwns"
   | "fixtures"
   | "litter"
-  | "numbers"
   | "laundry"
   | "random"
   | "closedRooms"
@@ -196,7 +195,6 @@ type Left = Pick<
   | "payments"
   | "fixtures"
   | "litter"
-  | "numbers"
   | "laundry"
   | "random"
   | "mud"
@@ -259,10 +257,10 @@ export const stepCheckOuts = (
     (current, guest) => stepGuest(world, current, guest, config),
     state,
   )
-  const { keys, payments, fixtures, litter, numbers } = left
+  const { keys, payments, fixtures, litter } = left
   const { laundry, random, mud } = left
   return {
     guests: shared(state.guests, left.guests),
-    ...{ keys, payments, fixtures, litter, numbers, laundry, random, mud },
+    ...{ keys, payments, fixtures, litter, laundry, random, mud },
   }
 }

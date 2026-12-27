@@ -5,7 +5,6 @@ import { eggArea, deskOf } from "@/src/sim/eggs"
 import type { TapTarget } from "@/src/sim/interaction"
 import { givenAway } from "@/src/sim/keepsakes"
 import { drippingIn } from "@/src/sim/leaks"
-import { numberIdOf } from "@/src/sim/numbers"
 import { bodyOf } from "@/src/sim/standing"
 import type { GameState, Player } from "@/src/sim/state"
 import { ringOf, theTwo, waitingForSeat } from "@/src/sim/weddingParty"
@@ -272,23 +271,6 @@ export const HELPS: readonly Help[] = [
           .map((at) => ({ room, at })),
       )
     },
-  },
-  {
-    taps: ["hangNumber"],
-    isOwn: true,
-    isUrgent: true,
-    spots: (world, { numbers }, me) => {
-      const [id] = heldOf(numbers, me.id) ?? []
-      return id === undefined
-        ? []
-        : doorsTo(world, (_, to) => numberIdOf(to) === id)
-    },
-  },
-  {
-    taps: ["pickUp"],
-    isOpenHanded: true,
-    spots: (world, { numbers }, _, config) =>
-      lying(world, numbers, Object.keys(numbers), config.numbers.size),
   },
   {
     taps: ["takeEgg"],

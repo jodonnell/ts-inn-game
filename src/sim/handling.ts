@@ -23,7 +23,6 @@ import {
 import { dumpBag, isFillingUp } from "./garbage"
 import type { Carriables, Carrier } from "./loose"
 import { serveBreakfast, type ServeTap } from "./serving"
-import { hangNumber } from "./numbers"
 import type { GameState, Player } from "./state"
 import { tapTowel, type NeedsTowelsTap, type TowelTap } from "./towels"
 import { roomAt, type World } from "./world"
@@ -51,7 +50,7 @@ type Handled = Carriables &
   Pick<
     GameState,
     | ("bins" | "cans" | "dumpsters" | "guests" | "fixtures" | "laundry")
-    | ("innOwns" | "kitchen" | "keys" | "wrongNumbers")
+    | ("innOwns" | "kitchen" | "keys")
     | ("leaks" | "closedRooms")
   >
 
@@ -103,8 +102,6 @@ export const handle = <T extends Handled>(
       return { ...state, ...putInCan(state, tap, by.id, config) }
     case "emptyCan":
       return { ...state, ...emptyCan(state, tap, by.id, step) }
-    case "hangNumber":
-      return hangNumber(world, state, tap, by.id, config)
     case "setBucket":
     case "emptyBucket":
       return {

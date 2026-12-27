@@ -982,7 +982,7 @@ describe("createSounds", () => {
     await setHidden(false)
     expect(Howl.started).toEqual([])
     expect(Howl.all.map(({ isUnloaded }) => isUnloaded)).toEqual(
-      Array(59).fill(true),
+      Array(58).fill(true),
     )
   })
 })

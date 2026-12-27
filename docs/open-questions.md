@@ -1423,21 +1423,6 @@ later days is planned (3.6): only the mouse is left. The commits 3c336ac1 and 92
 - Whoever smells it is a star less happy, once a stay. Default: so.
 - It hisses with the sound of the goose, and stamps with that of the mouse. Default: until it has sounds of its own.
 
-## The numbers of the rooms
-
-- All numbers fall off the doors between 10 AM and 2 PM, on Saturday from noon on, also those of closed rooms. Not on a day with
-  another event about who gets which room, or goes there. Default: so.
-- Players aren't told where a number goes, as they know, or can look it up: the door that a key fits glows for whoever
-  has that key while its number is off. The keys of rooms with a guest are with the guest. Default: so.
-- A number can be hung on a wrong door, and falls off as soon as anybody opens or shuts that. Nothing else says that it is
-  wrong. Default: so.
-- A guest is mistaken once on each way to their room, and never once all other rooms have their numbers, or their own
-  hangs. They don't knock or need a key for the wrong room. Default: so.
-- Being lost costs a guest a star, and so does somebody lost in their room, each once a stay. Default: so.
-- Numbers that nobody hangs up are back on their doors at 4 AM, with no word of who did it. Default: so.
-- Sally leaves them in the hallway. One that lies in a guest room which she makes up she hangs on its own door. Guests don't mind them on the floor more or less than other things. Default: so.
-- A number goes in no basket: with several in there nobody could say which of them to hang up. Default: so.
-
 ## The bus that stops
 
 - It is one of the events of later days, and stops between 11 AM and 2 PM. Default: so.

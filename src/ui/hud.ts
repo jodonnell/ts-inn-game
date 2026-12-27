@@ -62,7 +62,6 @@ import {
   wingNewsFor,
   inspectedFor,
   inspectingFor,
-  isClatteringFor,
   isFireFedFor,
   bobNews,
   type BobNews,
@@ -140,8 +139,6 @@ export type Hud = Readonly<{
   inspecting: Inspecting | null
   /** And what came of it, once they have said so. */
   inspected: Inspected | null
-  /** Something has just fallen down in the hallway, where this player can't see it. */
-  isClattering: boolean
   /** The rooms that are open again since this morning, for as long. */
   repaired: readonly string[]
   /** The kitchen is, for as long too, */
@@ -283,7 +280,6 @@ export const hudOf = (
     stormGotInto: stormGotIntoFor(world, current, config),
     inspecting: inspectingFor(world, current, config),
     inspected: inspectedFor(current, config),
-    isClattering: isClatteringFor(world, current, isSeen, config),
     repaired: repairedFor(world, current, config),
     lyle: lyleNewsFor(current, config),
     isKitchenNew: isKitchenNew(current, config),

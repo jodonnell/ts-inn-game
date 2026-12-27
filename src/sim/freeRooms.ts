@@ -42,7 +42,6 @@ type Rooms = WhenOpen &
     | "trays"
     | "keepsakes"
     | "linen"
-    | "numbers"
   >
 
 /** Whether a room is there to be given to anybody: nobody has it, nor is it kept. */
