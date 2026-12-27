@@ -21,7 +21,11 @@ export type Scenery = Readonly<{
   /** What is lit so well, or shines so, that it is seen wherever one looks, as home is. */
   staysLit?: ReadonlySet<ThingKind | HouseId>
   /** The light that lies about it, seen from everywhere. */
-  createGlow?: () => Readonly<{ mesh: Mesh; dispose: () => void }>
+  createGlow?: () => Readonly<{
+    mesh: Mesh
+    shine: (bright: number) => void
+    dispose: () => void
+  }>
   /** Everything that belongs to no thing of the map, by where it is. */
   dressing: readonly Readonly<{
     x: number

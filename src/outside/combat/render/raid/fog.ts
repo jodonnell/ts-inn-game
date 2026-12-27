@@ -6,6 +6,7 @@ import {
   NearestFilter,
   RedFormat,
   Vector2,
+  Vector3,
   Vector4,
   type Material,
   type Object3D,
@@ -35,10 +36,16 @@ const UNITS = 3200
 /** The furthest that anybody sees, in tiles. */
 const REACH = Math.ceil(RAID.sight.careful.far / UNITS) + 1
 
-/** How bright and how colourful what isn't seen is, from none to as it would be. */
-const UNSEEN = { unknown: 0.38, known: 0.58, color: 0.2 }
-/** It is moonlight that is left. */
-const TINT = [0.7, 0.82, 1.12]
+/**
+ * How bright what isn't seen is, before one has been there and after, and how colourful, all
+ * from none to as it would be, and what is left of red, green and blue.
+ */
+const UNSEEN = {
+  // It is moonlight that is left.
+  night: { is: [0.38, 0.58, 0.2], tint: [0.7, 0.82, 1.12] },
+  // The same haze as everywhere
+  day: { is: [0.4, 0.52, 0.4], tint: [0.88, 0.94, 1] },
+} as const
 
 const VERTEX = /* glsl */ `
   vec4 raidAt = vec4( transformed, 1.0 );
@@ -59,6 +66,9 @@ uniform vec4 uEyes;
 uniform vec2 uLook;
 // The house that they are in
 uniform vec4 uHouse;
+// What isn't seen: see UNSEEN
+uniform vec3 uUnseen;
+uniform vec3 uTint;
 
 float isOpenAt( float turn, float far ) {
   float at = turn * ${number(RAYS / (2 * Math.PI))} + ${number(RAYS)};
@@ -93,8 +103,8 @@ const DARKEN = /* glsl */ `
   float raidSeen = seenAt();
   if ( raidSeen < 1.0 ) {
     float raidKnown = texture2D( uKnown, vRaidAt / uAcross ).r;
-    vec3 raidDark = mix( vec3( dot( outgoingLight, vec3( 0.2126, 0.7152, 0.0722 ) ) ), outgoingLight, ${number(UNSEEN.color)} );
-    raidDark *= vec3( ${TINT.map(number).join(", ")} ) * mix( ${number(UNSEEN.unknown)}, ${number(UNSEEN.known)}, raidKnown );
+    vec3 raidDark = mix( vec3( dot( outgoingLight, vec3( 0.2126, 0.7152, 0.0722 ) ) ), outgoingLight, uUnseen.z );
+    raidDark *= uTint * mix( uUnseen.x, uUnseen.y, raidKnown );
     outgoingLight = mix( raidDark, outgoingLight, raidSeen );
   }
 `
@@ -125,6 +135,12 @@ export const createFog = (ground: Ground) => {
     uAcross: { value: new Vector2(width / UNITS, height / UNITS) },
     ...{ uEyes: { value: new Vector4() }, uLook: { value: new Vector2() } },
     uHouse: { value: new Vector4() },
+    uUnseen: { value: new Vector3(...UNSEEN.night.is) },
+    uTint: { value: new Vector3(...UNSEEN.night.tint) },
+  }
+  const byDay = {
+    is: new Vector3(...UNSEEN.day.is),
+    tint: new Vector3(...UNSEEN.day.tint),
   }
   let eyes: (Viewer & Readonly<{ look: Look }>) | null = null
   const covered = new WeakSet<Material>()
@@ -187,6 +203,11 @@ export const createFog = (ground: Ground) => {
       else uniforms.uHouse.value.set(1, 1, 0, 0)
       texture.needsUpdate = true
       known.look(eyes, passed)
+    },
+    /** From 0 at night to 1 by day. How far one sees is the same. */
+    lighten(day: number) {
+      uniforms.uUnseen.value.set(...UNSEEN.night.is).lerp(byDay.is, day)
+      uniforms.uTint.value.set(...UNSEEN.night.tint).lerp(byDay.tint, day)
     },
     isInSight: (point: Point) =>
       eyes !== null && isSeen(ground, eyes, eyes.look, point),

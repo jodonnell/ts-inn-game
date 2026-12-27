@@ -1,6 +1,6 @@
 #!/bin/sh
 # Waits for the tests at GitHub of a commit that is pushed, and says how they went, with the
-# names of those that failed. It fails if they did.
+# names of those that failed, and what takes longer than it may. It fails if they did.
 #
 #   scripts/github/wait.sh [commit]
 #   scripts/github/wait.sh --all
@@ -50,8 +50,10 @@ while ended=$(gh api "$runs/$run" --jq 'select(.status == "completed") | .conclu
 done
 
 echo "Run $run: $ended"
+last=$(gh api "$runs/$run/jobs?per_page=100" --jq '.jobs[] | select(.name == "All passed") | .id')
+log=$([ -z "$last" ] || gh api "repos/{owner}/{repo}/actions/jobs/$last/logs" | sed 's/^[^ ]* //')
+echo "$log" | sed -n '/^## Over the time budget/,/^## The slowest/{/^## Over/p;/^- /p;}'
 [ "$ended" = success ] && exit 0
 gh api "$runs/$run/jobs?per_page=100" --jq '.jobs[] | select(.conclusion != "success" and .conclusion != "skipped") | "\(.conclusion): \(.name)  \(.html_url)"'
-last=$(gh api "$runs/$run/jobs?per_page=100" --jq '.jobs[] | select(.name == "All passed") | .id')
-[ -z "$last" ] || gh api "repos/{owner}/{repo}/actions/jobs/$last/logs" | sed 's/^[^ ]* //' | sed -n '/^## Failed tests/,/^## The slowest/{/^- /p;}'
+echo "$log" | sed -n '/^## Failed tests/,/^## [OT]/{/^- /p;}'
 exit 1

@@ -46,7 +46,7 @@ export const createPools = (corner: Readonly<{ x: number; y: number }>) => {
       three(0xffb050, one, three3, four)
     }
 
-  const { mesh, dispose } = finish("pools of light")
-  mesh.position.set(corner.x, 0, corner.y)
-  return { mesh, dispose }
+  const pools = finish("pools of light")
+  pools.mesh.position.set(corner.x, 0, corner.y)
+  return pools
 }

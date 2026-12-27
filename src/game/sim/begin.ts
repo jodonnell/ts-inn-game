@@ -114,15 +114,30 @@ export const afternoonInTown = (
   }
 }
 
-const eveningInTown = (world: World, options: Begins): WholeState => {
+/** That evening, or the next time that it is the hour that is asked for. */
+const eveningInTown = (
+  world: World,
+  { hour, ...options }: Begins & Readonly<{ hour?: number }>,
+): WholeState => {
   const afternoon = afternoonInTown(world, options)
   const now = minutesIntoDay(timeOf(afternoon, TOWN_CONFIG), TOWN_CONFIG)
-  const left = Math.round(stepsIn(HOURS.evening - now, TOWN_CONFIG))
+  const asked = hour === undefined ? HOURS.evening : hour * 60
+  const isDawning =
+    asked >= HOURS.dawn - MINUTES_PER_DAY && asked < TOWN_CONFIG.newDay
+  const at = isDawning ? TOWN_CONFIG.newDay : asked
+  const wait = (at - now + MINUTES_PER_DAY) % MINUTES_PER_DAY
+  const left = Math.round(stepsIn(wait, TOWN_CONFIG))
   return { ...afternoon, step: afternoon.step + left }
 }
 
-/** The same on that evening, with all of them out before the front door already. */
-export const nightInTown = (world: World, options: Begins): WholeState => {
+/**
+ * The same then, with all of them out before the front door already. While it dawns all are
+ * sent home, so an hour in between is put off until it is day.
+ */
+export const nightInTown = (
+  world: World,
+  options: Begins & Readonly<{ hour?: number }>,
+): WholeState => {
   const evening = eveningInTown(world, options)
   return goOut(evening, evening.town!)
 }

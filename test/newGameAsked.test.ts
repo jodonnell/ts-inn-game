@@ -9,7 +9,7 @@ import {
   skipScene,
 } from "./game/page"
 import { fireEvent, screen } from "@testing-library/react"
-import { todayOf } from "@/src/sim/clock"
+import { clockAt, playStepAt, todayOf } from "@/src/sim/clock"
 import { TOWN_WORDS } from "@/src/outside/town/ui/townWords"
 import { CONFIG } from "@/src/sim/config"
 import { pageOf } from "@/src/sim/report"
@@ -130,6 +130,29 @@ describe("startGame", () => {
       { timeout: 15_000 },
     )
   })
+
+  it("begins out in the town at an hour of the day, if asked for one", async () => {
+    window.history.replaceState(null, "", "/?new&e2e=1&event=night&hour=10")
+    await start()
+    expect(clockAt(playStepAt(stateNow()!)).hour).toBe(10)
+    await stop()
+    window.history.replaceState(null, "", "/?new&e2e=1&event=stroll&hour=6.5")
+    await start()
+    expect(stateNow()!.yard!.stroll!.minute).toBe(6.5 * 60)
+  })
+
+  it.each(["24", "-1", "noon", ""])(
+    "begins there as ever if there is no such hour: %s",
+    async (hour) => {
+      const warn = vi.spyOn(console, "warn").mockReturnValue()
+      const address = `/?new&e2e=1&event=stroll&hour=${hour}`
+      window.history.replaceState(null, "", address)
+      await start()
+      expect(stateNow()!.yard!.stroll).not.toHaveProperty("minute")
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining("hour"))
+      warn.mockRestore()
+    },
+  )
 
   it("begins on the first trip, in what is built for players too", async () => {
     vi.stubEnv("MODE", "production")

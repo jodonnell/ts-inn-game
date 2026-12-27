@@ -23,3 +23,7 @@ export const DAY = {
   /** and so many times as fast it goes by. */
   restSteps: 40,
 } as const
+
+/** So many minutes of the inn's clock go by in a second, also on a stroll, where there is no inn. */
+// A day in a quarter of an hour
+export const MINUTES_PER_SECOND = 1.6

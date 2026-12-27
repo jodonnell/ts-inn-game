@@ -47,7 +47,7 @@ import { createSurfaces } from "@/src/shared/render/surfaces"
 import { createCurtain } from "./curtain"
 import type { Heard } from "./life"
 import { lightInTown } from "./material"
-import { dawnAfter, dawnAt } from "./sky"
+import { minuteAfter } from "./sky"
 import { createTownScene, type TownScene } from "./townScene"
 import { createArenaScene } from "@/src/outside/combat/render/yard/arenaScene"
 import type { HomeLook } from "./homeLook"
@@ -166,7 +166,7 @@ const skyTimeOf = (
 ) => ({
   since,
   night: yard.stroll?.night ?? state.town?.nights ?? 0,
-  dawn: yard.stroll ? dawnAfter(since) : dawnAt(minuteOf(state)),
+  minute: yard.stroll ? minuteAfter(yard.stroll, since) : minuteOf(state),
 })
 
 /** All that is made for a town before it is seen, bit by bit. */
@@ -544,7 +544,7 @@ export const createYardView = ({
     const shaken = effects.show(moving, motion.matches)
     if (town) {
       const seen = (id: string) => shown.get(id) ?? []
-      town.show({
+      const { exposure, day } = town.show({
         ...{ time: now / STEPS, passed: seconds, middle: view.middle },
         ...skyTimeOf(current, yard, (now - yard.phase.since) / STEPS, minuteOf),
         own: own && inTiles(own),
@@ -556,7 +556,10 @@ export const createYardView = ({
           return isAwake ? seen(id) : []
         }),
       })
-      sign?.show(home!.isFull(current), town.uniforms.uFlick.value.x)
+      renderer.toneMappingExposure = EXPOSURE * exposure
+      raid?.lighten(day)
+      const { uFlick, uLit } = town.uniforms
+      sign?.show(home!.isFull(current), uFlick.value.x * uLit.value.y)
       if (doorAt) curtain?.showHome(yardToScreen(view, doorAt), size)
     }
     // Both go across the screen, so that it shakes the same each way.

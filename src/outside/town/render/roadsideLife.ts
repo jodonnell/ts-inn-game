@@ -52,6 +52,8 @@ const PUFFS = 4
 /** Seconds that a puff is seen for */
 const LASTS = 2.6
 const MOTHS = 26
+/** How much of them is seen at night. By day there are none. */
+const MOTHS_SEEN = 0.8
 
 /** Its three lamps look both ways. Only the amber one still goes. */
 const trafficLight = ({ m, shine }: Tools) => {
@@ -133,12 +135,12 @@ export const createRoadsideLife = (
       depthWrite: false,
     }),
   )
+  const mothLook = new MeshBasicMaterial({
+    ...{ color: 0xeaf4ff, transparent: true, opacity: MOTHS_SEEN },
+    ...{ blending: AdditiveBlending, depthWrite: false, side: 2 },
+  })
   const moths = many(
-    ...(["moths", MOTHS, new PlaneGeometry(0.09, 0.06)] as const),
-    new MeshBasicMaterial({
-      ...{ color: 0xeaf4ff, transparent: true, opacity: 0.8 },
-      ...{ blending: AdditiveBlending, depthWrite: false, side: 2 },
-    }),
+    ...(["moths", MOTHS, new PlaneGeometry(0.09, 0.06), mothLook] as const),
   )
 
   const place = new Matrix4()
@@ -182,12 +184,13 @@ export const createRoadsideLife = (
 
   return {
     group,
-    show({ time, wind }: Moment) {
+    show({ time, wind, day }: Moment) {
       blades.rotation.y = time * 1.9
       light.rotation.z = Math.sin(time * 1.15) * 0.1 * wind
       light.rotation.x = Math.sin(time * 0.83 + 1) * 0.07 * wind
       showSteam(time)
-      showMoths(time)
+      mothLook.opacity = MOTHS_SEEN * (1 - day)
+      if (day < 1) showMoths(time)
     },
     dispose() {
       for (const each of mine) each.dispose()

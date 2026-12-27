@@ -74,6 +74,7 @@ what changes much in `src/sim`, `src/render`, `src/ui`, `src/save` or `src/sessi
 | Here          | Can begin                                                                                    |
 | ------------- | -------------------------------------------------------------------------------------------- |
 | Stage 1       | **Now.** Nearly all of it is in `src/game` and `src/outside`                                 |
+| 1.14 to 1.16  | **Now,** if the storm of the old first day is left alone                                     |
 | 1.8 to 1.13   | Once 1.7, 3.1, 3.4, 3.5, 4.4, 4.6 and 4.7 are merged, as they change the same files          |
 | 2.3, 2.4, 2.5 | **Now.** They are outside                                                                    |
 | 4.4, 4.6, 4.7 | **Now.** They are outside                                                                    |
@@ -111,14 +112,16 @@ _The largest change, and all else depends on it. So it comes first, in the game 
       places at once. Only after midnight is it bed.
 - [x] 1.5 **Falling by day.** One wakes up in bed three hours later, and the suitcase lies there on the next trip, not the next night.
 - [x] 1.6 **What went on meanwhile** is said in one line at the door: who waits, who left, what went out.
-- [ ] 1.7 **By day it looks like day,** but murky, so that the cone still matters. How far one sees stays as it is.
+- [x] 1.7 **By day it looks like day,** but murky, so that the cone still matters. How far one sees stays as it is.
 
 **One out, one in.** For two players: one goes out while the other minds the inn. It comes next, once the branches that are under way
 are merged, before more is built on that both go together.
 
 - [ ] 1.8 **One clock.** The inn always goes at its usual speed, whoever is out: slower, it would be so for who is at the desk
       too. `INN_ALONE` goes, with `ahead`. If trips cost too much of a day, the day gets longer, or trips give more.
-- [ ] 1.9 **Each is at the inn or in the street,** on their own. The rules of the inn have only those as away who are out, and the
+- [ ] 1.9 **Each is at the inn or in the street,** on their own. First each player gets one record of what is true of them on both sides: where
+      they are, their hearts, and what they have to fight with. Today that is in three places (`players`, `yard.fighters` and
+      `town.kept`). What only one side needs stays there. The rules of the inn have only those as away who are out, and the
       street has only those in it who are there. The inn can be played with a fight going on elsewhere, and the other way round.
 - [ ] 1.10 **Either goes out and comes home alone.** The door waits for nobody. Who goes after a friend who is out joins them on the
       same trip, with a minute of their own. What one brings is of use at the inn at once.
@@ -130,6 +133,16 @@ are merged, before more is built on that both go together.
       sees how much of the minute the other has left. It is tested with two linked windows, one out and one in.
 
 _Play, for two: is it fun on both sides, and does who stays in have enough to do?_
+
+- [ ] 1.14 **One weather for all.** What it does belongs neither to the inn nor to the outside. It is a part of the state of its own in
+      `src/shared`: whether it rains or storms, how hard, and since when, by the clock. The rules of both only read it, and so do
+      their pictures and sounds. If it pours at the windows, it pours in the street, and a storm that begins while one is out is
+      there on the way home. Today there are two: the inn has the spells planned in `config.weather`, and the outside has rain by how
+      many days one has been out (`RAINS` in `sky.ts`).
+- [ ] 1.15 **One daylight for all.** The hours at which it gets light and dark are said once too, for the windows of the inn and the street.
+      Today a window can be dark at 15:57 while it is light outside. It is murky by day at the inn's windows too.
+- [ ] 1.16 **The inn is dark from outside while its power is out:** its sign, windows and lamps. Today they burn on with an empty generator. The word
+      that leads home stays, and so do the lamps of the street.
 
 _Play: is it exciting to leave the inn alone? Does a trip cost too much of the day?_
 
@@ -183,7 +196,8 @@ _Play: does one know what to do without being told? How long is it until the tit
 - [ ] 3.13 **Rooms 4 and 5 are won back** with wood and metal from outside, by the work of 3.7.
 - [ ] 3.14 **The shop is open by day,** as one is out at any time.
 
-- [ ] 3.15 **The armorer is the first to be saved,** not Basil. He is shut in somewhere nearer to the inn than the diner, and a
+- [ ] 3.15 First, **one list of residents:** who they are, whether they are out there or home, their room, and when they last ate. Basil is one
+      thing in the street and another at home today. Those who are hired come into it with 5.5. Then **the armorer is the first to be saved,** not Basil. He is shut in somewhere nearer to the inn than the diner, and a
       guest tells of him by day 3. He comes along, and lives at the inn, by the rules that there are for Basil, which then hold for
       anybody. Nobody tells of Basil until the armorer is home.
 - [ ] 3.16 **Who is saved gets a room, and lives there for good.** They wait in the lobby until one gives them a key at the desk, as a guest
@@ -199,6 +213,8 @@ _Play: does one know what to do without being told? How long is it until the tit
 - [ ] 3.19 **He has more later on,** for money and scrap metal: a second blue heart first. It is a list in the config, for more to be added.
 
 _Play a day from morning to night: is there always one thing more than one has time for?_
+
+_Play with two or three who live there: are enough rooms left to earn with? If not, make more rooms cheap to get (3.13)._
 
 ### 4 The air
 
@@ -224,7 +240,7 @@ _Play: is one afraid for the inn while out? Does one leave something behind on p
       nothing to do. The numbers are set by that.
 - [ ] 5.3 **It is saved.** A game with a town can't be, and four days are an hour. No upgrade of older saves.
 - [ ] 5.4 **It is the usual game.** Who starts the game gets this one, and what only the old beginning needed goes.
-- [ ] 5.5 **The staff are found outside,** as Basil is: Sally first. Hiring and wages go in the same step, so that there is never a game
+- [ ] 5.5 **The staff are found outside,** as Basil is: Sally first. Each takes a room for good too, by 3.16 and 3.17. Hiring and wages go in the same step, so that there is never a game
       without a way to get them. Until then they can be hired.
 - [ ] 5.6 **The user plays all four days,** and what comes of it is written here.
 

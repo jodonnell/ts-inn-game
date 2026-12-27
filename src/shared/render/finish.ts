@@ -458,6 +458,8 @@ export const createFinish = (
       if (withShade) shade.draw(renderer, drawn)
       if (withGlow && newGlow) glow.render(renderer, drawn)
       uniforms.uRange.value = camera.far - camera.near
+      // As bright as without a finish
+      uniforms.toneMappingExposure.value = renderer.toneMappingExposure
       uniforms.uShade.value = withShade ? 1 : 0
       uniforms.uGlow.value = withGlow ? 1 : 0
       renderer.setRenderTarget(null)

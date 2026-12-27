@@ -93,6 +93,8 @@ export const createGlow = () => {
       mesh.name = name
       return {
         mesh,
+        /** How bright all of it is now: 1 as it was made. */
+        shine: (bright: number) => void material.color.setScalar(bright),
         dispose() {
           shape.dispose()
           material.dispose()

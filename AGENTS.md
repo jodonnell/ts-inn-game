@@ -47,6 +47,11 @@
   - Do not introduce new files or production code without a failing test unless I explicitly approve.
   - If you deviate from strict TDD (write production code before a failing test + test run), stop and ask for approval before continuing.
   - Exception: trivial config-only or script-only changes that do not alter runtime application behavior do not require a failing test first.
+  - Exception: pure looks (a colour, a shape, a decoration) get no unit test. Look at them in the game instead, and show me a
+    screenshot to judge. What can be right or wrong still gets its test first: rules, movement, what must fit or line up,
+    what is shown when, and speed, such as the most triangles a thing may have.
+  - When a change of looks breaks a test that only says how something looks, delete that test rather than update it, and say so
+    in the commit.
 
 ## The story
 
@@ -73,6 +78,8 @@ unless all that was chosen ran.
   `gh api repos/{owner}/{repo}/actions/jobs/<job>/logs`. What was on the page of a browser test is in
   `gh run download <run> -p 'failed-*'`. The page of the run lists the slowest test files.
 - **If GitHub can't be reached**, or doesn't run them: `npm run test` and `npm run test:e2e` here, which run all.
+- **A warning "Over the time budget"** (`scripts/github/budget.ts`) means that the unit tests grow too slow: a file, or all
+  together. Make the slowest of what you added faster. Raise the budget only if I agree, in a commit of its own.
 - **A failure there for time** is a race, or a test that is too slow. Neither goes away with a rerun.
 
 ## Working in the cloud
@@ -82,8 +89,10 @@ and merging, the browser tests that draw, looking at the game and deploying. Wit
 user plays, new ones go to the cloud. This was tried on 2026-12-25 with Claude Code 2.1.358.
 
 - **Start one** from a pushed branch, as the VM gets that branch from GitHub. It needs a terminal, so give it one:
-  `tmux new-session -d -s cloud-<job> 'claude --cloud "$(cat <file with the task>)"; sleep 60'`, and read its id with
+  `tmux new-session -d -s cloud-<job> 'claude --name "vm-<worktree>-<job>" --cloud "$(cat <file with the task>)"; sleep 60'`, and read its id with
   `tmux capture-pane -p -t cloud-<job>`. It takes some ten seconds.
+- **Name it** `vm-<worktree>-<job>`, after the worktree that you work in, so that the user sees in the Claude app whose it
+  is. Names with `o-` are for the sessions that the user opens (`o-<worktree>`): give none to a VM, and keep your own.
 - **Not with the Agent tool's `isolation: "remote"`:** that ran here, in a local worktree, without saying so. Nor as a
   scheduled task: those couldn't be messaged. Have `hostname` run first: it is `vm` there.
 - **Read along** with the tool `mcp__claude-code-remote__list_events`, with the session's id, and `after_id` for what is new.

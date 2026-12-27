@@ -169,6 +169,8 @@ export type Moment = Readonly<{
   passed: number
   /** How strong the wind is, about 1. */
   wind: number
+  /** From 0 at night to 1 by day. */
+  day: number
   /** What the picture is of, and where players are, in tiles. */
   middle: Readonly<{ x: number; z: number }>
   players: readonly Readonly<{ x: number; z: number }>[]

@@ -27,6 +27,7 @@ export const strollInTown = (
   {
     isQuiet = false,
     night,
+    hour,
     ...options
   }: Readonly<{
     seed: number
@@ -35,6 +36,8 @@ export const strollInTown = (
     isQuiet?: boolean
     /** Which it is of those of the map, or any. */
     night?: number
+    /** At which hour of the day it begins, if not at night. */
+    hour?: number
     map?: MapId
   }>,
 ): WholeState => {
@@ -43,6 +46,7 @@ export const strollInTown = (
   const stroll = {
     night: which % NIGHTS,
     ...(isQuiet && { quiet: true as const }),
+    ...(hour !== undefined && { minute: Math.floor(hour * 60) }),
   }
   return { ...game, yard: firstStroll(stroll, { ...options, step: game.step }) }
 }

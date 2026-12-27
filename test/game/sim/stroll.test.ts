@@ -7,6 +7,9 @@ import type { WholeState } from "@/src/game/sim/state"
 import { strollInTown } from "@/src/game/sim/tryOut"
 import { arenaIn } from "@/src/outside/town/sim/arenaOf"
 import { farBetween } from "@/src/outside/combat/sim/yard/geometry"
+import { MINUTES_PER_SECOND } from "@/src/outside/town/sim/hours"
+import { MINUTES_PER_DAY } from "@/src/shared/sim/pace"
+import { TOWN_CONFIG as CONFIG } from "@/src/game/sim/config"
 import { YARD } from "@/src/outside/combat/sim/yard/numbers"
 import type { Fighter, Yard } from "@/src/outside/combat/sim/yard/state"
 import { doing } from "../../outside/combat/sim/yard/play"
@@ -111,6 +114,32 @@ describe("a stroll in the town", () => {
     const lost = after(withAnn(begin(), { hearts: 0, down }), 30)
     const again = after(lost, 1, doing({ starts: true })).yard!
     expect(again.map).toBe("old")
+  })
+
+  it("begins at the hour that is asked for, and there again once everybody was down", () => {
+    const options = { seed: 5, players: ["ann"], hour: 10.5 }
+    const game = strollInTown(innWorld, options)
+    expect(game.yard!.stroll!.minute).toBe(10.5 * 60)
+    const down = { since: 0, helped: 0 }
+    const lost = after(withAnn(game, { hearts: 0, down }), 30)
+    const again = after(lost, 1, doing({ starts: true })).yard!
+    expect(again.stroll).toEqual(game.yard!.stroll)
+    expect(begin().yard!.stroll).not.toHaveProperty("minute")
+  })
+
+  it("goes on as quickly as the day does at the inn", () => {
+    const { stepsPerSecond } = CONFIG
+    expect(MINUTES_PER_SECOND * CONFIG.stepsPerDay).toBeCloseTo(
+      MINUTES_PER_DAY * stepsPerSecond,
+    )
+  })
+
+  it("is let in from a friend's window at any minute of a day, and at no other", () => {
+    const at = (minute: number) =>
+      stateOf(withYard(begin(), { stroll: { night: 0, minute } }), innWorld)
+    expect(at(0)).not.toBeNull()
+    expect(at(24 * 60 - 1)).not.toBeNull()
+    for (const minute of [24 * 60, -1, 0.5]) expect(at(minute)).toBeNull()
   })
 
   it("takes little time for each step, for two and in the thick of it", () => {
