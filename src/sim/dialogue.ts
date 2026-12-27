@@ -262,8 +262,6 @@ export type LineId =
   | "notSoClose"
   /** and by one who comes past it. */
   | "isThatASkunk"
-  /** Shouted by one whom a snowball has hit: see snowballs.ts. */
-  | "snowballHitMe"
   /** And said through their door once they are rid of it, and if that was at once. */
   | "mouseOut"
   | "mouseOutAtOnce"
@@ -890,12 +888,6 @@ export type SkunkWordId = "itIsHungry" | "easyNow" | "needABath" | "goodSkunk"
 /** What a player says to a guest who is to be surprised: see surpriseParty.ts. */
 export type StallId = "seenTheCarpet" | "seenTheCabinets" | "seenTheWall"
 
-/**
- * What a player says in a snowball fight: as a ball hits them, as they throw one, and to
- * have the others go home: see snowballs.ts.
- */
-export type SnowWordId = "brr" | "takeThat" | "takeItOutside"
-
 /** What a player says to who comes by for the shoe that they left, or whose room it is in: see shoe.ts. */
 export type ShoeWordId = "hereIsShoe" | "shoeIsComing" | "sorryForShoe"
 
@@ -914,7 +906,7 @@ export type SaidId =
   | (GooseWordId | BeeWordId | RaccoonWordId)
   | (DogWordId | SkunkWordId | StallId)
   | BarWordId
-  | (SootheId | SnowWordId | ShoeWordId | MotherWordId | LobbyWordId)
+  | (SootheId | ShoeWordId | MotherWordId | LobbyWordId)
   | BobWordId
 
 /** What comes of a talk with who has eaten at night: see cheese.ts. */
@@ -1246,7 +1238,6 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   burnMyCoat: shouted(29),
   notSoClose: plain(14, 23),
   isThatASkunk: shouted(17, 25),
-  snowballHitMe: shouted(17, 33),
   mouseOut: shouted(11, 19),
   mouseOutAtOnce: shouted(23, 25),
   checksOut: { ...CHECKS_OUT, sentences: [28, 42] },

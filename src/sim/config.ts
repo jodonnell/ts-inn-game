@@ -23,7 +23,6 @@ import { PLAYERS } from "./config/players"
 import { MENU_ITEMS } from "./config/menu"
 import { RECIPES } from "./config/recipes"
 import { RING } from "./config/ring"
-import { SNOW } from "./config/snow"
 import { STORY } from "./config/story"
 import { TALK } from "./config/talk"
 import { STORIES } from "./config/stories"
@@ -80,7 +79,6 @@ const NUMBERS = {
   ...BAR,
   ...NAPS,
   ...RING,
-  ...SNOW,
   ...KEEPSAKES,
 }
 

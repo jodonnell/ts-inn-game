@@ -107,22 +107,13 @@ const HEEL: readonly Corner[] = [
   [-0.68, -0.58],
 ]
 
-type Colors = Readonly<{ print: number; smear: number; wet: number }>
-const MUD: Colors = { print: 0x9a7440, smear: 0xcfa766, wet: 0xf6e4bc }
-/** What snowballs leave: see snowballs.ts in src/sim. */
-export const SLUSH: Colors = {
-  ...{ print: 0x9fb4c6, smear: 0xdbe7f0, wet: 0xffffff },
-}
+const MUD = { print: 0x9a7440, smear: 0xcfa766, wet: 0xf6e4bc }
 
 /**
  * Two muddy footprints in a patch of mud, around its middle, smeared and
  * still wet. They lie on top of any rug.
  */
-export const mudPatch = (
-  { width, height }: Rect,
-  unitsPerTile: number,
-  colors = MUD,
-) => {
+export const mudPatch = ({ width, height }: Rect, unitsPerTile: number) => {
   const size = { width: width / unitsPerTile, depth: height / unitsPerTile }
   const area = { x: -size.width / 2, z: -size.depth / 2, ...size }
   const bottom = RUG_HEIGHT + 0.004
@@ -147,7 +138,7 @@ export const mudPatch = (
             z + long * Math.sin(turn) + wide * Math.cos(turn),
           ]
         }),
-        ...([[bottom + 0.006, bottom + 0.018], 0.012, colors.print] as const),
+        ...([[bottom + 0.006, bottom + 0.018], 0.012, MUD.print] as const),
       ).map((shape) => wet(shape, 0.5)),
     )
   const drops: readonly Corner3[] = [
@@ -161,7 +152,7 @@ export const mudPatch = (
     // All of it is mud, pressed out from under the shoes.
     ...pool(
       laidOver(splash(12, 0.24), area),
-      ...([[bottom, bottom + 0.006], 0.02, colors.smear] as const),
+      ...([[bottom, bottom + 0.006], 0.02, MUD.smear] as const),
     ).map((shape) => wet(shape, 0.1)),
     ...foot(-0.17, -0.088, 0.05),
     ...foot(0.17, 0.088, -0.04),
@@ -180,7 +171,7 @@ export const mudPatch = (
               spot.z + reach * Math.sin(way),
             ]
           }),
-          ...([bottom + 0.008, colors.print] as const),
+          ...([bottom + 0.008, MUD.print] as const),
         ),
         1.5,
       )
@@ -201,7 +192,7 @@ export const mudPatch = (
             [x + long, z],
             [x, z + 0.006],
           ],
-          ...([bottom + 0.0195, colors.wet] as const),
+          ...([bottom + 0.0195, MUD.wet] as const),
         ),
         2,
       ),

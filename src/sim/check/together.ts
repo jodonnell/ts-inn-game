@@ -112,7 +112,7 @@ const areEventsInTime: Rule = (_, state, config) => {
     ...[party?.since, party?.told, party?.held?.since, party?.ends?.at],
     ...(party?.friends ?? []).flatMap(({ hid, says }) => [hid, says?.since]),
   ]
-  const { snowFight, stormIn } = state
+  const { stormIn } = state
   const now = timeOf(state, config)
   const today = dayOf(now, config)
   return (
@@ -123,7 +123,6 @@ const areEventsInTime: Rule = (_, state, config) => {
     ) &&
     (power === null || sinceOf(power) <= step) &&
     (pileUp === undefined || pileUp <= step) &&
-    (snowFight === undefined || snowFight.since <= step) &&
     (stormIn === null || stormIn.from <= now) &&
     (visit === null || ("told" in visit ? visit.told : visit.served) <= step) &&
     (!nap ||

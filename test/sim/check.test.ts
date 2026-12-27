@@ -257,7 +257,7 @@ describe("stateOf", () => {
     expect(read(both)).toBeNull()
   })
 
-  it.each(["sawLitter", "sawMouse", "wasCold", "snowed"])(
+  it.each(["sawLitter", "sawMouse", "wasCold"])(
     "takes a guest who saw something there, but no other word of it: %s",
     (sight) => {
       const saw = { ...state, guests: [{ ...guest, [sight]: true }] }

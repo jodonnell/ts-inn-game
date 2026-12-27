@@ -100,7 +100,7 @@ it("leaves Sally what she has in hand", () => {
   expect(swapPlayers({ ...game, bags }).bags).toEqual(bags)
 })
 
-it("swaps who has Bob along, and who has thrown a snowball", () => {
+it("swaps who has Bob along", () => {
   const [game] = played
   const { place } = game.players[0]
   const bob: Bob = {
@@ -108,14 +108,4 @@ it("swaps who has Bob along, and who has thrown a snowball", () => {
     ...{ does: "follows", by: "ann" },
   }
   expect(swapPlayers({ ...game, strayBob: bob }).strayBob?.by).toBe("bob")
-  const ball = { from: place, to: place, since: 0, lands: 9 }
-  const balls = [
-    { ...ball, by: "ann", at: "neighbor-1" },
-    { ...ball, by: "neighbor-1" },
-  ]
-  const snowFight = { since: 0, random: 1, fighters: [], balls }
-  expect(swapPlayers({ ...game, snowFight }).snowFight?.balls).toEqual([
-    { ...ball, by: "bob", at: "neighbor-1" },
-    { ...ball, by: "neighbor-1" },
-  ])
 })

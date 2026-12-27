@@ -252,11 +252,6 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   loose now and then: a job at the fuse box of its own, to be done in time, or the power fails and frightens who is there.
   It is dry, so `weather.ts` has the power back at `lightsBackAt`. The noises come from wind-up teeth (`teeth.ts`), which a
   player can take and show them. It takes itself out of the state as it ends, so it is apart from the other rules of a step.
-- **A snowball fight** (`snowballs.ts`, `snowFight` in the state while there is one) is four neighbors, who are no guests.
-  They throw open the front door, run about the lobby, and throw at whoever is there. Whom a ball hits drops what they
-  carry, and a guest minds it once a stay (`snowed`). Where a ball lands there can be slush, which is mud by another look
-  (`isSlush`). What players do about it is in `snowTaps.ts`: with the front door open they throw back, and two hits send
-  one home. With it shut nobody gets more snow, and each goes home once told to. All go by themselves after two hours of the clock.
 - **A thief** (`thief` on the guest, `thief.ts`) goes from their room to the supply closet for a towel or sheets, or to the
   coffee machine for a mug, one at a time and by day, and home again with it in hand for all to see (`lootInHand` in
   `loot.ts`). What they take from a shelf is missing there, but for the last of it, and `check.ts` counts it with all else

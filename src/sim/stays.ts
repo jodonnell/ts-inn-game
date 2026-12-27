@@ -56,7 +56,6 @@ export type Reason =
   | "letOutSoon"
   | "sawGhost"
   | "goodSeance"
-  | "snowed"
   | "bobBack"
   | "bobLost"
   | "fedAtNight"
@@ -137,7 +136,7 @@ const causesOf = (guest: Guest, config: Config) => {
   const { sawCobwebs, sawBrokenFloor, sawMouse, sawRaccoon } = guest
   const { gooseBit, stung } = guest
   const { lostWay, strangerIn } = guest
-  const { wetBed, sawGhost, goodSeance, snowed, coopedUp } = guest
+  const { wetBed, sawGhost, goodSeance, coopedUp } = guest
   const { foundAsleep = [], accused, keepsakes } = guest
   const { longWaitSteps, stars, innShop, bedtime } = config
   const { goodParty, partySpoiled } = guest
@@ -196,7 +195,6 @@ const causesOf = (guest: Guest, config: Config) => {
     [letOutSoon === true && "letOutSoon", stars.letOutSoon],
     [sawGhost === true && "sawGhost", stars.sawGhost],
     [goodSeance === true && "goodSeance", stars.goodSeance],
-    [snowed === true && "snowed", stars.snowed],
     [guest.bob === "back" && "bobBack", config.bob.stars.back],
     [guest.bob === "lost" && "bobLost", config.bob.stars.lost],
     [guest.cheese?.does === "fed" && "fedAtNight", config.cheese.stars.fed],

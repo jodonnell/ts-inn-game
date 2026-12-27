@@ -76,7 +76,6 @@ import { sootheTapOf, type SootheTap } from "./fedUp"
 import { hushTapOf, type HushTap } from "./singing"
 import { withTown } from "./townSeen"
 import { partyTapOf, type PartyTap } from "./surpriseParty"
-import { hushFightTapOf, throwTapOf, type SnowTap } from "./snowTaps"
 import { keyToGive, talkTapsFrom, turnsAway, type TalkTap } from "./talking"
 import {
   hasSheets,
@@ -173,7 +172,6 @@ export type TapTarget =
   | HushTap
   | CoaxTap
   | ApologyTap
-  | SnowTap
   | SootheTap
   | GreetTap
   | CalmTap
@@ -417,7 +415,7 @@ const keptBackTapOf = (
  * An egg goes ahead too, whatever is in hand, as it goes in a pocket. Behind the counter
  * eggs can be left on it, which does no harm to who came too late for a guest.
  *
- * Next is a wedding: its lost ring, and who waits to be shown to a seat, with anything in hand. Only snowballs fly over it.
+ * Next is a wedding: its lost ring, and who waits to be shown to a seat, with anything in hand.
  *
  * Then things on the floor go ahead, also with a key in hand: they are in hand
  * after one press, so they never hide anything for long. With something in hand,
@@ -435,7 +433,7 @@ const keptBackTapOf = (
  * what is missing, who has soon walked on, and so hides no door for long, one to say sorry to, and what there is to do for a surprise party. Then doors with the shelves of the closet, its machines, its big can and the coffee
  * machine, all of the kitchen, in the evening the bed that players sleep in, one with the cat on it, the switch of the sign out front, and with empty
  * hands Sally, the bank's valuer and the health inspector, or the dog: the nearest of them. While a bat is about, a lamp that isn't as near comes next.
- * Who leads the dog lets him go with empty hands and nothing else to tap. Last with empty hands comes a snowball to throw back. What is in hand is put down when there is nothing else to tap, all of it
+ * Who leads the dog lets him go with empty hands and nothing else to tap. What is in hand is put down when there is nothing else to tap, all of it
  * at once, but not beside something that a full basket has no room for, nor beside a bag
  * that takes empty hands, if it is in a basket.
  *
@@ -465,8 +463,6 @@ const tapTarget = (
   const all = allCarriedBy(state, player.id)
   const isEmpty = all.length === 0 && !isPushing
   const hasTeeth = state.seance?.teeth.by === player.id
-  const thrown =
-    isEmpty && !hasTeeth ? throwTapOf(world, state, player, config) : null
   const forEggs = deskForEggs(world, player, room)
   if (isBehindCounter(world, place)) {
     const eggs = nearestInReach(place, forEggs, config)?.tap
@@ -476,7 +472,7 @@ const tapTarget = (
     const lies = pickUpBehindDesk(world, state, player, room, config)
     if (lies?.isRightAt) return lies.tap
     const first = guest?.tap ?? hush ?? lies?.tap ?? eggs
-    return first ?? kept?.tap ?? card ?? read ?? thrown
+    return first ?? kept?.tap ?? card ?? read
   }
   // Both hands are needed for them, as they bite.
   if (hasTeeth) {
@@ -567,8 +563,6 @@ const tapTarget = (
   if (apology) return apology
   const party = partyTapOf(world, state, place, config)
   if (party) return party
-  const quieten = hushFightTapOf(world, state, place, config)
-  if (quieten) return quieten
   if (owner) return owner
   if (child) return child
   const waiter = waiterTapOf(world, state, player, config)
@@ -626,7 +620,6 @@ const tapTarget = (
   if (lamp) return lamp
   const letGo = isEmpty && !player.talk ? letGoTapOf(state, player.id) : null
   if (letGo) return letGo
-  if (thrown) return thrown
   // Beside the guest who talks to them, a press is to answer.
   if (isEmpty || isByTheirGuest(world, state, player, config)) return null
   // Nor is linen dropped by who is about to make a bed with it.

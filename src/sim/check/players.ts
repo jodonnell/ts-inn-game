@@ -7,7 +7,6 @@ import {
   type DogWordId,
   type GooseWordId,
   type RaccoonWordId,
-  type SnowWordId,
   type HushId,
   type SootheId,
   type KindWordId,
@@ -69,9 +68,6 @@ const RACCOON_WORDS: Readonly<Record<RaccoonWordId, 0>> = {
 const SKUNK_WORDS: Readonly<Record<SkunkWordId, 0>> = {
   ...{ itIsHungry: 0, easyNow: 0, needABath: 0, goodSkunk: 0 },
 }
-const SNOW_WORDS: Readonly<Record<SnowWordId, 0>> = {
-  ...{ brr: 0, takeThat: 0, takeItOutside: 0 },
-}
 const OWN_WORDS: Readonly<Record<OwnWordId, 0>> = {
   ...{ andStayOut: 0, theDoor: 0, andStayShut: 0, theLights: 0 },
   ...{ theFuses: 0, neverAgain: 0, anEgg: 0, waitOneMore: 0 },
@@ -102,7 +98,6 @@ const SAID: Readonly<Record<string, unknown>> = {
   ...STALLS,
   ...{
     ...GOOSE_WORDS,
-    ...SNOW_WORDS,
     ...SHOE_WORDS,
     ...MOTHER_WORDS,
     ...LOBBY_WORDS,

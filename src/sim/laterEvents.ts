@@ -26,7 +26,6 @@ import { expectOstranders } from "./ostranders"
 import { readyToReserve, reserveRoom } from "./reservation"
 import { startRing } from "./stepRing"
 import { startSeance } from "./seance"
-import { bringSnow } from "./snowballs"
 import { allStayIdle, allStayThen } from "./stayingLonger"
 import { startStormIn } from "./stormIn"
 import { startPriscilla } from "./priscilla"
@@ -349,21 +348,6 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     tryOut: { prepare: allStayThen },
   },
   {
-    id: "snowball-fight",
-    ...{ weight: 1, fromDay: 1 },
-    // By daylight
-    comes: { from: 10 * 60, to: 17 * 60 },
-    dry: true,
-    start: bringSnow,
-    // With the players at the desk, where it happens
-    tryOut: {
-      prepare: ({ desk }, state) => ({
-        ...state,
-        players: state.players.map((each) => ({ ...each, place: desk })),
-      }),
-    },
-  },
-  {
     id: "storm-in",
     ...{ weight: 1, fromDay: 1 },
     // As players are up and most guests aren't
@@ -371,7 +355,7 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     // It brings its own storm,
     dry: true,
     // and all of these have to do with who is in the lobby, or with its front door.
-    notWith: ["mouse", "seance", "snowball-fight"],
+    notWith: ["mouse", "seance"],
     start: startStormIn,
     // From when it storms, for people to come in for shelter within two minutes
     tryOut: { before: -30, prepare: allStayIdle },

@@ -307,13 +307,6 @@ export const HELPS: readonly Help[] = [
     },
   },
   {
-    taps: ["hushFight"],
-    spots: (world, { snowFight }, _, config) =>
-      (snowFight?.fighters ?? [])
-        .flatMap(({ place }) => by(world, place, config))
-        .filter(({ at }) => !isInStreet(world, middleOf(at))),
-  },
-  {
     taps: ["lamp"],
     spots: (world, { bat }) => {
       const room = bat && findRoom(world, bat.flies.place)

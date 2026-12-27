@@ -104,7 +104,6 @@ import { stepRing } from "./stepRing"
 import { stepStories } from "./stories/step"
 import { stepTrouble, stepTroubles } from "./troubles"
 import { stepValuer } from "./valuer"
-import { stepSnow } from "./snowballs"
 import { stepWishes } from "./wishes"
 import { stepSnacks } from "./snacks"
 import { stepStormIn } from "./stormIn"
@@ -477,7 +476,7 @@ export const tick: Tick = (before, was, inputs, config = CONFIG) => {
     (now, step) => step(world, now, config),
     played,
   )
-  const chased = stepSnow(world, stepDog(world, state, out, config), config)
+  const chased = stepDog(world, state, out, config)
   const struck = stepWeather(stepFirstDay(world, chased, config), config)
   const next = stepEnding(world, struck, config)
   if (!isNight(state)) return withoutShut(next)

@@ -22,7 +22,6 @@ import { createLeavesView } from "./leaves"
 import { createLeaksView } from "./leaksView"
 import { createLooseThings, spotOn } from "./looseThings"
 import { createMudView } from "./mudView"
-import { createSnowballView } from "./snowballs"
 import { createProps } from "./props"
 import { roomsInView } from "@/src/sim/doors"
 import { growthOf } from "@/src/sim/wings"
@@ -236,14 +235,13 @@ export const createInnScene = (
   const hen = createHenView(stage)
   const leaks = createLeaksView(stage)
   inn.add(leaks.group)
-  const snowballs = createSnowballView(stage)
   const leaves = createLeavesView(stage)
   const swarm = createSwarmView(stage)
 
   // Those that nothing may be using yet.
   for (const shape of [
     ...[...mud.shapes, ...leaks.shapes],
-    ...[snowballs.shape, ...hen.spares],
+    ...hen.spares,
     ...looseThings.spares,
   ])
     crowd.spares.add(meshOf(shape, "spare"))
@@ -283,7 +281,6 @@ export const createInnScene = (
       ...state.players,
       ...state.guests,
       ...staffIn(state),
-      ...(state.snowFight?.fighters ?? []),
       ...(state.valuer?.here ? [state.valuer.here] : []),
       ...(state.inspector ? [state.inspector] : []),
       ...(state.dog ? [state.dog] : []),
@@ -372,7 +369,6 @@ export const createInnScene = (
       crowd.spares.visible = false
       mud.show(current, shown)
       leaks.show(frame, shown, reducedMotion)
-      snowballs.show(frame, shown)
       leaves.show(frame, shown, reducedMotion)
       stirring.follow(frame, reducedMotion)
       const [drawnBefore, drawn] = [previous, current].map((state) =>

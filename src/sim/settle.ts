@@ -33,7 +33,6 @@ import { buy, sellForBill } from "./shop"
 import { askToHush } from "./singing"
 import { hushTown } from "./townspeople"
 import { tapTeeth } from "./teeth"
-import { hushFight, throwBack } from "./snowTaps"
 import type { GameState } from "./state"
 import { catchRing } from "./stepRing"
 import type { Stepped, Did } from "./stepPlayer"
@@ -134,7 +133,6 @@ type Shared = Pick<
   | "wedding"
   | "ring"
   | "seance"
-  | "snowFight"
   | "noVacancy"
   | "junk"
   | "junkSpent"
@@ -165,7 +163,7 @@ export const settle = (
   const { handyman, cleaners, chef, kitchen } = state
   const { wrongHook, lockedIn, oldKeys, numbers, wrongNumbers } = state
   const { tips, party, power, dumpsters, wedding } = state
-  const { buckets, leaks, snowFight } = state
+  const { buckets, leaks } = state
   const { rewards, shoe, keepsakes, noVacancy, junk } = state
   const all = stepped.flatMap(({ player, did }) =>
     did.map((each) => ({ player, did: each })),
@@ -257,13 +255,6 @@ export const settle = (
         case "pullFuses":
         case "keepTalking":
           return tapParty(world, current, did, step + 1)
-        case "hushFight":
-          return { ...current, ...hushFight(current, did) }
-        case "throwSnow":
-          return {
-            ...current,
-            ...throwBack(current, did, player, step + 1, config),
-          }
         case "soothe":
           return {
             ...current,
@@ -491,7 +482,6 @@ export const settle = (
       ...(state.dog && { dog: state.dog }),
       ...{ buckets, leaks },
       ...(state.seance && { seance: state.seance }),
-      ...(snowFight && { snowFight }),
       ...(noVacancy && { noVacancy }),
       players: stepped.map(({ player }) => player),
     },

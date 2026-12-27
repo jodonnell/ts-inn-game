@@ -89,8 +89,6 @@ export type TapHint =
         | "coax"
         | "callDog"
         | "letDogGo"
-        | "throwSnow"
-        | "hushFight"
         | "soothe"
         | "goToBed"
         | "shoo"

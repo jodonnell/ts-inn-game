@@ -37,7 +37,6 @@ import { createKnockEars } from "./sounds/knock"
 import { createNumberEars } from "./sounds/numbers"
 import { createSignEars } from "./sounds/sign"
 import { isTruckHeard } from "./sounds/truck"
-import { hearSnow } from "./sounds/snow"
 import { createWaterEars } from "./sounds/water"
 import { SNORES_EVERY } from "@/src/sim/morningPlan"
 
@@ -443,7 +442,6 @@ const createEarsIn = ({
     if (isTruckHeard(last, state, config)) play("truck", { loudness: weather })
     hearDrips(last, state)
     hearBites(last, state)
-    hearSnow(listener, play, last, state)
     hearHen(last, state)
     if (isBellRung(last, state, config)) {
       // The phone stands beside it.

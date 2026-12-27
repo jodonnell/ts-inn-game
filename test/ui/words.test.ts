@@ -1173,7 +1173,6 @@ it("has every word in both languages, none of them the same", () => {
           ...(["talk", "openDoor", "closeDoor", "answerPhone"] as const),
           ...(["greet", "calm", "hush"] as const),
           ...(["takeTeeth", "showTeeth"] as const),
-          ...(["throwSnow", "hushFight"] as const),
         ] as const
       ).map((kind) => words.tap({ kind })),
       ...(["giveKey", "takeKey", "returnKey"] as const).flatMap((kind) =>

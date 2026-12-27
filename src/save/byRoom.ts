@@ -21,7 +21,6 @@ import { seatWith } from "@/src/sim/seats"
 import type {
   Choir,
   Call,
-  Fighter,
   FixtureState,
   GameState,
   Guest,
@@ -33,7 +32,6 @@ import type {
   Payment,
   Singer,
   Rider,
-  Snowball,
   Whereabouts,
 } from "@/src/sim/state"
 import { BEAT_IDS, type Stories } from "@/src/sim/stories/memory"
@@ -445,7 +443,7 @@ const CAN_BE_SO = [
   ...(["strangerCameIn", "wrongRoom"] as const),
   ...(["goodParty", "partySpoiled"] as const),
   ...(["wetBed", "shelters", "coopedUp"] as const),
-  ...(["sawGhost", "goodSeance", "snowed", "accused"] as const),
+  ...(["sawGhost", "goodSeance", "accused"] as const),
   "desperate",
 ] satisfies readonly (keyof Guest)[]
 
@@ -976,40 +974,6 @@ const withTeethInInn = (world: World, seance: Record<string, unknown>) => {
   }
 }
 
-/** What each neighbor in a snowball fight has, in order, before where they are and go, */
-const FIGHTER_ROW = [
-  ...(["id", "look", "next", "left", "hits"] as const),
-] satisfies (keyof Fighter)[]
-/** and what a snowball has, before from where to where it flies, and at whom. */
-const BALL_ROW = ["by", "since", "lands"] satisfies (keyof Snowball)[]
-
-const spotToRow = (world: World, place: Place) => {
-  const { room, x, y } = byRoom(world, place)
-  return [room, x, y]
-}
-const fighterToRow = (world: World, fighter: Fighter) => {
-  const {
-    id: _,
-    look: __,
-    next: ___,
-    left: ____,
-    hits: _____,
-    ...all
-  } = fighter
-  void [_, __, ___, ____, _____]
-  const { place, way, ...others } = all
-  return [
-    ...FIGHTER_ROW.map((field) => fighter[field]),
-    ...[spotToRow(world, place), way?.map((at) => spotToRow(world, at)) ?? 0],
-    others,
-  ]
-}
-const ballToRow = (world: World, ball: Snowball) => [
-  ...BALL_ROW.map((field) => ball[field]),
-  ...[spotToRow(world, ball.from), spotToRow(world, ball.to)],
-  ...(ball.at === undefined ? [] : [ball.at]),
-]
-
 /**
  * Everybody's place, all mud's and all that lies on a floor, by their room, as
  * a save keeps them.
@@ -1132,15 +1096,6 @@ export const placedByRoom = (world: World, state: GameState) => ({
       at: byRoom(world, state.seance.teeth.at),
     },
   },
-  ...(state.snowFight && {
-    snowFight: {
-      ...state.snowFight,
-      fighters: state.snowFight.fighters.map((each) =>
-        fighterToRow(world, each),
-      ),
-      balls: state.snowFight.balls.map((each) => ballToRow(world, each)),
-    },
-  }),
   ...(state.strayBob && {
     strayBob: { ...state.strayBob, place: byRoom(world, state.strayBob.place) },
   }),
@@ -1354,43 +1309,6 @@ const batInInn = (world: World, bat: unknown) => {
   const flies = asRecord((bat as Readonly<{ flies?: unknown }>).flies)
   const placed = withPlaces(flies as Placed, (place) => inInn(world, place))
   return { ...bat, flies: placed }
-}
-
-/** The place that three values of a row say, in this inn. */
-const spotInInn = (world: World, saved: unknown) => {
-  const [room, x, y] = asList(saved, 3)
-  return inInn(world, { room, x, y } as RoomPlace)
-}
-const fighterOfRow = (world: World, saved: unknown) => {
-  const row = asList(saved, FIGHTER_ROW.length + 3)
-  const [at, way, others] = row.slice(FIGHTER_ROW.length)
-  return {
-    ...othersIn(others, [...FIGHTER_ROW, "place", "way"]),
-    ...named(FIGHTER_ROW, row),
-    place: spotInInn(world, at),
-    ...(way !== 0 && {
-      way: asList(way).map((corner) => spotInInn(world, corner)),
-    }),
-  }
-}
-const ballOfRow = (world: World, saved: unknown) => {
-  const row = asList(saved, BALL_ROW.length + 2, BALL_ROW.length + 3)
-  const [from, to, at] = row.slice(BALL_ROW.length)
-  return {
-    ...named(BALL_ROW, row),
-    ...{ from: spotInInn(world, from), to: spotInInn(world, to) },
-    ...(at !== undefined && { at }),
-  }
-}
-
-/** A snowball fight of a save, where it is in this inn. */
-const snowFightInInn = (world: World, saved: unknown) => {
-  const { fighters, balls, ...fight } = asRecord(saved)
-  return {
-    ...fight,
-    fighters: asList(fighters).map((each) => fighterOfRow(world, each)),
-    balls: asList(balls).map((each) => ballOfRow(world, each)),
-  }
 }
 
 /** How far apart the spots are that somebody stuck may be put on. */
@@ -1658,9 +1576,6 @@ export const placedInInn =
       ring: state.ring ?? null,
       ...(state.seance !== undefined && {
         seance: withTeethInInn(world, asRecord(state.seance)),
-      }),
-      ...(state.snowFight !== undefined && {
-        snowFight: snowFightInInn(world, state.snowFight),
       }),
       ...(state.strayBob !== undefined && {
         strayBob: withPlace(state.strayBob as Placed),
