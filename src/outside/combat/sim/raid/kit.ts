@@ -2,13 +2,15 @@ import type { Fighter } from "../yard/state"
 import { RAID } from "./numbers"
 
 /*
- * What somebody has to fight with besides the pistol, which is always there. Weapons and
+ * What somebody has to fight with besides the pistol and the knife, which are always there. Weapons and
  * bandages are things in their backpack, and this goes by that. Only the rounds are kept here:
  * those are in their pockets, and take up no room. See docs/raid.md.
  */
 
 /** Weapons that are found out there. */
-export type FoundId = "shotgun" | "nailer" | "mop"
+export type FoundId = "shotgun" | "nailer"
+/** All that can be in somebody's hands. */
+export type Held = "pistol" | "knife" | FoundId
 
 /** A weapon, and the rounds that are in it. */
 export type Arm = Readonly<{ kind: FoundId; loaded: number }>
@@ -30,23 +32,29 @@ export type Kit = Readonly<{
 /** What they have found, and what of it is in their hands. */
 export type Gear = Readonly<{
   kit: Kit
-  /** The one in hand beside the pistol. All others are in the backpack. */
+  /** What is in their hands, if it isn't the pistol, */
+  hand?: Exclude<Held, "pistol">
+  /** and what was there before, if anything. */
+  last?: Held
+  /** Of what they have found, what they take in hand first. */
   second?: FoundId
-  /** They hold that one now, and not the pistol. */
-  isOut?: true
 }>
 
 /** More of anything than one can ever have. */
 export const MOST_ROUNDS = 999
 
-/** What kind of rounds each takes, if any. */
+/** What kind of rounds each takes. */
 export const TAKES = {
   shotgun: "shells",
   nailer: "nails",
-  mop: null,
-} as const satisfies Readonly<Record<FoundId, "shells" | "nails" | null>>
+} as const satisfies Readonly<Record<FoundId, keyof Rounds>>
+export const isFoundId = (what: string): what is FoundId =>
+  Object.hasOwn(TAKES, what)
 
 type Geared = Pick<Fighter, "found">
+
+/** What is in their hands. */
+export const inHand = ({ found }: Geared): Held => found?.hand ?? "pistol"
 
 const NO_KIT: Kit = { arms: [], shells: 0, nails: 0, bandages: 0 }
 
@@ -57,10 +65,7 @@ export const kitOf = ({ found }: Geared): Kit => found?.kit ?? NO_KIT
 export const roundsOf = (fighter: Geared): Rounds => {
   const { arms, shells, nails } = kitOf(fighter)
   const all = { shells, nails }
-  for (const { kind, loaded } of arms) {
-    const takes = TAKES[kind]
-    if (takes) all[takes] += loaded
-  }
+  for (const { kind, loaded } of arms) all[TAKES[kind]] += loaded
   return all
 }
 
@@ -75,11 +80,11 @@ type Packed = Readonly<{
  * Somebody with just this at hand, and with these rounds more. What is new is loaded, as far
  * as there are rounds for it, and what was in a weapon that is gone stays with them.
  */
-export const outfitted = <T extends Geared>(
-  fighter: T,
+export const outfitted = (
+  fighter: Fighter,
   { arms, bandages }: Packed,
   more: Rounds = NO_ROUNDS,
-): T => {
+): Fighter => {
   const kit = kitOf(fighter)
   const isSame =
     kit.bandages === bandages &&
@@ -93,22 +98,27 @@ export const outfitted = <T extends Geared>(
   }
   const armed = arms.map((kind): Arm => {
     const takes = TAKES[kind]
-    if (!takes) return { kind, loaded: 0 }
     const was = kit.arms.find((arm) => arm.kind === kind)
-    const { holds } = RAID.arms[takes === "shells" ? "shotgun" : "nailer"]
+    const { holds } = RAID.arms[kind]
     const loaded = was ? was.loaded : Math.min(holds, loose[takes])
     loose[takes] -= loaded
     return { kind, loaded }
   })
-  const { found } = fighter
-  const stays = found?.second !== undefined && arms.includes(found.second)
-  const second = stays ? found.second : arms.at(0)
+  const { found, loads, ...others } = fighter
+  const isThere = (what?: Held) =>
+    what !== undefined && (!isFoundId(what) || arms.includes(what))
+  const hand = isThere(found?.hand) ? found?.hand : undefined
+  const last = isThere(found?.last) ? found?.last : undefined
+  const second = isThere(found?.second) ? found?.second : arms.at(0)
   return {
-    ...fighter,
+    ...others,
+    // Nobody goes on loading what is gone.
+    ...(loads !== undefined && hand === found?.hand && { loads }),
     found: {
       kit: { arms: armed, ...loose, bandages },
+      ...(hand && { hand }),
+      ...(last && { last }),
       ...(second && { second }),
-      ...(stays && found.isOut && { isOut: true }),
     },
   }
 }

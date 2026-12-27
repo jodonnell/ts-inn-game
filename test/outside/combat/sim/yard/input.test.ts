@@ -23,6 +23,10 @@ it("knows what somebody does in a fight, and leaves out what is malformed", () =
   ).toStrictEqual({
     ...{ aim: 4095, shoots: true },
   })
+  expect(fightOf({ aim: 1, draws: 3, turns: -1 })).toStrictEqual({
+    ...{ aim: 1, draws: 3, turns: -1 },
+  })
+  expect(fightOf({ aim: 1, draws: 4, turns: 0 })).toStrictEqual({ aim: 1 })
   for (const wrong of [null, 1, [], {}, { aim: 4096 }, { aim: -1 }])
     expect(fightOf(wrong)).toBeUndefined()
   expect(fightOf({ aim: "1" })).toBeUndefined()
@@ -59,9 +63,11 @@ it("goes on wherever one aims, but not where something is pressed", () => {
   expect(goesOn(aims, { ...other, moveX: 1 })).toBe(false)
   for (const press of [
     ...["shoots", "fires", "rolls", "reloads", "starts"],
-    ...["swaps", "takes", "binds"],
+    ...["swaps", "binds"],
   ])
     expect(goesOn(aims, fight({ [press]: true }))).toBe(false)
+  for (const draws of [{ draws: 2 }, { turns: -1 }])
+    expect(goesOn(aims, fight(draws))).toBe(false)
   expect(goesOn(fight({ shoots: true }), fight({ shoots: true }))).toBe(true)
   expect(goesOn(aims, fight({ way: 4 }))).toBe(false)
 })

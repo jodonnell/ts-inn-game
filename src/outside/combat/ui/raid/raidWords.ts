@@ -1,10 +1,10 @@
 import type { Locale } from "@/src/shared/ui/locale"
-import type { AnyArm } from "./hands"
+import type { Held } from "@/src/outside/combat/sim/raid/kit"
 
 /* All that is written where one goes out, besides what the yard has: see yard/yardWords.ts. */
 
 type RaidWords = Readonly<{
-  arms: Readonly<Record<AnyArm, string>>
+  arms: Readonly<Record<Held, string>>
   bandage: string
   /** Rounds in no weapon */
   spare: (many: number) => string
@@ -15,7 +15,7 @@ export const RAID_WORDS: Readonly<Record<Locale, RaidWords>> = {
   en: {
     arms: {
       ...{ pistol: "Pistol", shotgun: "Shotgun", nailer: "Nail gun" },
-      mop: "Mop",
+      knife: "Knife",
     },
     bandage: "Bandages",
     spare: (many) => `and ${many} more`,
@@ -24,7 +24,7 @@ export const RAID_WORDS: Readonly<Record<Locale, RaidWords>> = {
   es: {
     arms: {
       ...{ pistol: "Pistola", shotgun: "Escopeta", nailer: "Clavadora" },
-      mop: "Fregona",
+      knife: "Cuchillo",
     },
     bandage: "Vendas",
     spare: (many) => `y ${many} más`,

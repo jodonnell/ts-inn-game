@@ -173,7 +173,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       silver: "Silver",
       painting: "Painting",
       trophy: "Stuffed trout",
-      ...{ mop: "Mop", nailer: "Nail gun", shotgun: "Shotgun" },
+      ...{ nailer: "Nail gun", shotgun: "Shotgun" },
       ...{ nails: "Nails", shells: "Shells" },
     },
     uses: {
@@ -192,7 +192,6 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       silver: "sells well",
       painting: "sells very well",
       trophy: "for the lobby. It looks at you.",
-      mop: "hits all who are before you, and nobody hears it",
       nailer: "quiet, and good at a distance",
       shotgun: "one of these is enough. All of the street hears it.",
       nails: "for the nail gun",
@@ -408,7 +407,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       silver: "Plata",
       painting: "Cuadro",
       trophy: "Trucha disecada",
-      ...{ mop: "Fregona", nailer: "Clavadora", shotgun: "Escopeta" },
+      ...{ nailer: "Clavadora", shotgun: "Escopeta" },
       ...{ nails: "Clavos", shells: "Cartuchos de escopeta" },
     },
     uses: {
@@ -427,7 +426,6 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       silver: "se vende bien",
       painting: "se vende muy bien",
       trophy: "para el vestíbulo. Te mira.",
-      mop: "da a todos los que tienes delante, y nadie la oye",
       nailer: "silenciosa, y buena de lejos",
       shotgun: "con uno basta. La oye toda la calle.",
       nails: "para la clavadora",

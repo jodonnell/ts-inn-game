@@ -69,7 +69,7 @@ test("one changes weapons, shoots and uses a bandage by the keys, and none of it
   await page.keyboard.press("f")
   await expect.poll(async () => (await own(page)).hearts).toBeGreaterThan(2)
   await expect(hands(page)).not.toContainText("Bandage")
-  await page.keyboard.press("q")
+  await page.keyboard.press("3")
   await expect(hands(page).locator("p").first()).toContainText("Shotgun")
   const full = await loaded(page)
   await page.mouse.move(700, 200)
@@ -162,9 +162,12 @@ test("a gamepad does all of it too", async ({ page }) => {
   await open(page, outside(["p1"]))
   await isOutside(page)
   await expect(hands(page).getByText("Y", { exact: true })).toBeVisible()
-  await press(Y, true)
-  await expect.poll(async () => (await own(page)).found!.isOut).toBe(true)
-  await press(Y, false)
+  // Past the knife
+  for (const what of ["knife", "shotgun"]) {
+    await press(Y, true)
+    await expect.poll(async () => (await own(page)).found!.hand).toBe(what)
+    await press(Y, false)
+  }
   const full = await loaded(page)
   await press(RT, true)
   await expect.poll(() => loaded(page)).toBeLessThan(full)
@@ -185,7 +188,7 @@ test("what the one who joined has in hand and shoots is there for both", async (
   ])
   for (const page of [one, two]) await isOutside(page)
   const full = await loaded(two, 1)
-  await two.keyboard.press("q")
+  await two.keyboard.press("3")
   await two.mouse.move(700, 200)
   await two.mouse.down()
   for (const page of [two, one])
@@ -206,7 +209,7 @@ test("walking about with a cone of sight makes no shader anew @draws", async ({
   await isOutside(page)
   const first = await programs()
   expect(first).toBeGreaterThan(0)
-  await page.keyboard.press("q")
+  await page.keyboard.press("2")
   for (const { at } of townOn(0).plan.places.slice(0, 5)) {
     await page.evaluate(
       ([x, y]) => {

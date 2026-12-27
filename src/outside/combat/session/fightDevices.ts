@@ -8,9 +8,16 @@ export type FightAction =
   | "act"
   | "help"
   | "reload"
-  /** The other weapon, the next one out of the backpack, and a bandage: see kit.ts in ../sim/raid. */
+  /**
+   * What one takes in hand: the pistol, the knife, what one has found, the next one or the one
+   * before, and the last one. And a bandage: see arms.ts in ../sim/raid.
+   */
+  | "first"
+  | "second"
+  | "third"
+  | "next"
+  | "previous"
   | "swap"
-  | "take"
   | "bind"
   | "run"
 
@@ -32,7 +39,9 @@ const KEYS: ReadonlyMap<string, FightAction> = new Map([
   ["KeyE", "help"],
   ["KeyR", "reload"],
   ["KeyQ", "swap"],
-  ["KeyX", "take"],
+  ["Digit1", "first"],
+  ["Digit2", "second"],
+  ["Digit3", "third"],
   ["KeyF", "bind"],
   ["ShiftLeft", "run"],
   ["ShiftRight", "run"],
@@ -93,7 +102,8 @@ export const createFightKeys = (
   const onWheel = ({ deltaY }: WheelEvent) => {
     if (!isOn() || deltaY === 0) return
     const at = now()
-    if (at - wheeledAt > WHEEL_MS) pressed.push("swap")
+    if (at - wheeledAt > WHEEL_MS)
+      pressed.push(deltaY > 0 ? "next" : "previous")
     wheeledAt = at
   }
   const listeners = [
@@ -142,10 +152,10 @@ const BUTTONS: readonly (readonly [number, readonly FightAction[]])[] = [
   // X
   [2, ["help", "reload"]],
   // Y
-  [3, ["swap"]],
+  [3, ["next"]],
   // The bumpers
   [4, ["bind"]],
-  [5, ["take"]],
+  [5, ["third"]],
   // The left stick
   [10, ["run"]],
   // The triggers

@@ -1,11 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { isGear } from "@/src/outside/combat/sim/raid/check"
-import {
-  kitOf,
-  outfitted,
-  roundsOf,
-  TAKES,
-} from "@/src/outside/combat/sim/raid/kit"
+import { kitOf, outfitted, roundsOf } from "@/src/outside/combat/sim/raid/kit"
 import { RAID } from "@/src/outside/combat/sim/raid/numbers"
 import { freshFighter } from "@/src/outside/combat/sim/yard/create"
 
@@ -14,8 +9,8 @@ const fresh = freshFighter({ x: 0, y: 0 })
 const NONE = { arms: [], bandages: 0 } as const
 const armed = outfitted(
   fresh,
-  { arms: ["mop", "shotgun"], bandages: 2 },
-  { shells: shotgun.holds + 3, nails: 5 },
+  { arms: ["nailer", "shotgun"], bandages: 2 },
+  { shells: shotgun.holds + 3, nails: 3 },
 )
 
 describe("what one has to fight with", () => {
@@ -28,21 +23,21 @@ describe("what one has to fight with", () => {
   it("is what is in the backpack, loaded with what there is for it", () => {
     const { arms, shells, nails, bandages } = kitOf(armed)
     expect(arms).toEqual([
-      { kind: "mop", loaded: 0 },
+      { kind: "nailer", loaded: 3 },
       { kind: "shotgun", loaded: shotgun.holds },
     ])
     expect({ shells, nails, bandages }).toEqual({
-      ...{ shells: 3, nails: 5, bandages: 2 },
+      ...{ shells: 3, nails: 0, bandages: 2 },
     })
-    expect(armed.found!.second).toBe("mop")
+    expect(armed.found!.second).toBe("nailer")
     expect(isGear(JSON.parse(JSON.stringify(armed.found)))).toBe(true)
   })
 
   it("loses no round, whatever is put away and taken again", () => {
     const all = roundsOf(armed)
-    expect(all).toEqual({ shells: shotgun.holds + 3, nails: 5 })
-    const without = outfitted(armed, { arms: ["mop"], bandages: 0 })
-    expect(kitOf(without).arms.map(({ kind }) => kind)).toEqual(["mop"])
+    expect(all).toEqual({ shells: shotgun.holds + 3, nails: 3 })
+    const without = outfitted(armed, { arms: ["nailer"], bandages: 0 })
+    expect(kitOf(without).arms.map(({ kind }) => kind)).toEqual(["nailer"])
     expect(roundsOf(without)).toEqual(all)
     const again = outfitted(without, { arms: ["shotgun"], bandages: 0 })
     expect(roundsOf(again)).toEqual(all)
@@ -53,19 +48,42 @@ describe("what one has to fight with", () => {
   it("puts nothing in hand that is gone, and keeps there what isn't", () => {
     const holding = {
       ...armed,
-      found: { ...armed.found!, second: "shotgun", isOut: true },
+      loads: 3,
+      found: { ...armed.found!, second: "shotgun", hand: "shotgun" },
     } as const
     const kept = outfitted(holding, { arms: ["shotgun"], bandages: 0 })
-    expect(kept.found).toMatchObject({ second: "shotgun", isOut: true })
-    const gone = outfitted(holding, { arms: ["mop"], bandages: 0 })
-    expect(gone.found!.second).toBe("mop")
-    expect(gone.found!.isOut).toBeUndefined()
+    expect(kept.found).toMatchObject({ second: "shotgun", hand: "shotgun" })
+    expect(kept.loads).toBe(3)
+    const gone = outfitted(holding, { arms: ["nailer"], bandages: 0 })
+    expect(gone.found!.second).toBe("nailer")
+    expect(gone.found).not.toHaveProperty("hand")
+    expect(gone).not.toHaveProperty("loads")
+    // Nor can one ask for it as the last one.
+    const { found } = armed
+    const had = { ...armed, found: { ...found!, last: "shotgun" } } as const
+    expect(outfitted(had, NONE).found).not.toHaveProperty("last")
+  })
+
+  it("leaves the knife in hand, whatever comes and goes", () => {
+    const found = { ...armed.found!, hand: "knife" } as const
+    const without = outfitted({ ...armed, found }, NONE)
+    expect(without.found).toMatchObject({ hand: "knife" })
+    expect(isGear(without.found)).toBe(true)
+  })
+
+  it("isn't let in from outside with something in hand that isn't there", () => {
+    const { kit } = outfitted(armed, NONE).found!
+    expect(isGear({ kit, hand: "knife", last: "pistol" })).toBe(true)
+    for (const wrong of [
+      ...[{ hand: "shotgun" }, { last: "nailer" }, { second: "shotgun" }],
+      ...[{ hand: "mop" }, { hand: "pistol" }],
+    ])
+      expect(isGear({ kit, ...wrong })).toBe(false)
   })
 
   it("is the same thing for as long as nothing changes", () => {
-    expect(outfitted(armed, { arms: ["mop", "shotgun"], bandages: 2 })).toBe(
+    expect(outfitted(armed, { arms: ["nailer", "shotgun"], bandages: 2 })).toBe(
       armed,
     )
-    expect(TAKES.mop).toBeNull()
   })
 })

@@ -23,14 +23,12 @@ export const RaidHands = ({ locale, hands }: HandsProps) => {
         <b>{arms[inHand]}</b>
         {hands.spare !== null && <span>{spare(hands.spare)}</span>}
       </p>
-      {other && (
-        <p className="raid-other">
-          <Press by="Q" pad="Y" /> <span>{arms[other]}</span>
-        </p>
-      )}
+      <p className="raid-other">
+        <Press by="Q" pad="Y" /> <span>{arms[other]}</span>
+      </p>
       {more.length > 0 && (
         <p className="raid-other">
-          <Press by="X" pad="RB" />{" "}
+          <Press by="3" pad="RB" />{" "}
           <span>{more.map((kind) => arms[kind]).join(", ")}</span>
         </p>
       )}

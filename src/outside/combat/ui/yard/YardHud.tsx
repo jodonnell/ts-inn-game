@@ -17,7 +17,8 @@ import {
   type GameMenuOptions,
 } from "@/src/shared/ui/GameMenu"
 import { RAID } from "@/src/outside/combat/sim/raid/numbers"
-import { inHand, reloadOf } from "@/src/outside/combat/sim/raid/arms"
+import { reloadOf } from "@/src/outside/combat/sim/raid/arms"
+import { inHand } from "@/src/outside/combat/sim/raid/kit"
 import { handsOf, type Hands } from "../raid/hands"
 import { RaidHands } from "../raid/RaidHands"
 import { RaidSigns } from "../raid/RaidSigns"

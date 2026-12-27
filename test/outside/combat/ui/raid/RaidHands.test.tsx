@@ -13,21 +13,20 @@ const { ann } = quietYard().fighters
 const KIT: Kit = {
   arms: [
     { kind: "shotgun", loaded: 1 },
-    { kind: "mop", loaded: 0 },
+    { kind: "nailer", loaded: 0 },
   ],
   ...{ shells: 4, nails: 0, bandages: 2 },
 }
 const armed = withKit(ann, KIT)
-const out: Fighter = { ...armed, found: { ...armed.found!, isOut: true } }
+const out: Fighter = { ...armed, found: { ...armed.found!, hand: "shotgun" } }
 
 it("knows what is in hand, what is the other, and what is left for it", () => {
   expect(handsOf(ann)).toMatchObject({
-    ...{ inHand: "pistol", other: null, spare: null, bandages: 0 },
+    ...{ inHand: "pistol", other: "knife", spare: null, bandages: 0 },
   })
-  expect(handsOf(armed)).toMatchObject({ inHand: "pistol", other: "shotgun" })
   expect(handsOf(out)).toMatchObject({
     ...{ inHand: "shotgun", other: "pistol", loaded: 1, spare: 4, bandages: 2 },
-    more: ["mop"],
+    more: ["nailer"],
   })
 })
 
@@ -49,7 +48,7 @@ it("says nothing of bandages or others for who has found nothing", () => {
     <RaidHands {...{ locale: "en", hands: handsOf(withKit(ann, NO_KIT)) }} />,
   )
   expect(screen.queryByText(RAID_WORDS.en.bandage)).toBeNull()
-  expect(screen.queryByText("Q")).toBeNull()
+  expect(screen.queryByText("3")).toBeNull()
 })
 
 it("tells of the gamepad's buttons for who aims with one", () => {
@@ -60,6 +59,6 @@ it("tells of the gamepad's buttons for who aims with one", () => {
     [...container.querySelectorAll(`kbd.${what}`)].map(
       ({ textContent }) => textContent,
     )
-  expect(named("by-keys")).toEqual(["Q", "X", "F"])
+  expect(named("by-keys")).toEqual(["Q", "3", "F"])
   expect(named("by-pad")).toEqual(["Y", "RB", "LB"])
 })

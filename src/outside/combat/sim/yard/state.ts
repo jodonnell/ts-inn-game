@@ -53,7 +53,7 @@ export type Fighter = Point &
     away?: true
     /** What they have found to fight with, if anything: see raid/kit.ts. */
     found?: Gear
-    /** When they swung what is in their hands last, */
+    /** When they stabbed with their knife last, */
     swings?: number
     /** and since when they bandage themselves, if they do. */
     binds?: number
@@ -67,7 +67,7 @@ export type Shot = Point &
     by: string
     way: number
     /** What it came out of, if that wasn't the pistol. */
-    arm?: Exclude<FoundId, "mop">
+    arm?: FoundId
     /** When it was there. */
     since: number
     /** It has met something, or come to its end: then, and so far from there. */

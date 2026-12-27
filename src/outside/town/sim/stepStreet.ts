@@ -11,7 +11,7 @@ import { YARD } from "@/src/outside/combat/sim/yard/numbers"
 import type { Fighter, Yard } from "@/src/outside/combat/sim/yard/state"
 import { canHelp } from "@/src/outside/combat/sim/yard/waves"
 import { arenasOf } from "./arenas"
-import { armed, withoutUsed } from "./arming"
+import { armed, isArm, withoutUsed } from "./arming"
 import { bagBeside, foesAbout, laidOut, takingUp } from "./bags"
 import { canFree, stepBaker } from "./baker"
 import { drawFoes, drawLies, drawnByKnocks } from "./drawn"
@@ -81,8 +81,12 @@ export const beginStreet = (
       bags: lie,
       leaves: 0,
     },
+    // One that was a weapon once may be none any more.
     packs: Object.fromEntries(
-      players.map(({ id, kept }) => [id, packOf(kept?.arms ?? [], places)]),
+      players.map(({ id, kept }) => [
+        id,
+        packOf((kept?.arms ?? []).filter(isArm), places),
+      ]),
     ),
     searches: {},
     ...(!isBakerHome && {

@@ -7,8 +7,11 @@ import { packOf, whatIn } from "@/src/outside/town/sim/packing"
 import type { LootId } from "@/src/outside/town/sim/place"
 import { TOWN } from "@/src/outside/town/sim/theMap"
 import { doing } from "../../combat/sim/yard/play"
+import type { Kept } from "@/src/outside/town/sim/state"
+import { beginStreet } from "@/src/outside/town/sim/stepStreet"
 import {
   at,
+  FIELD,
   played,
   street,
   withFighter,
@@ -49,11 +52,11 @@ describe("something to fight with", () => {
   })
 
   it("isn't any more once it is put back", () => {
-    const has = step(before(["mop"]), saying("all"))
-    expect(armsOf(has)).toEqual(["mop"])
+    const has = step(before(["nailer"]), saying("all"))
+    expect(armsOf(has)).toEqual(["nailer"])
     const without = step(has, saying("drop 0"))
     expect(armsOf(without)).toEqual([])
-    expect(without.night.lies[spot]).toEqual(["mop"])
+    expect(without.night.lies[spot]).toEqual(["nailer"])
   })
 
   it("is taken only once of each kind", () => {
@@ -77,12 +80,25 @@ describe("something to fight with", () => {
   })
 })
 
+it("leaves out a weapon that there is no more, with who had one", () => {
+  // The mop was one once.
+  const arms = ["mop", "shotgun"] as unknown as Kept["arms"]
+  const begun = beginStreet(FIELD, {
+    ...{ seed: 1, step: 0, owns: [], places: 8, isBakerHome: true },
+    players: [
+      { id: "ann", meals: [], kept: { arms, rounds: { shells: 3, nails: 0 } } },
+    ],
+  })
+  expect(whatIn(begun.night.packs.ann)).toEqual(["shotgun"])
+  expect(armsOf(begun)).toEqual(["shotgun"])
+})
+
 describe("what lies in the town to fight with", () => {
   const nights = Array.from(
     { length: 20 },
     (_, seed) => street(["ann"], TOWN, seed).night.lies,
   )
-  const ARMS = ["shotgun", "nailer", "mop"] as const
+  const ARMS = ["shotgun", "nailer"] as const
 
   it("is there every night, and never without rounds for it", () => {
     for (const lies of nights)
@@ -97,7 +113,7 @@ describe("what lies in the town to fight with", () => {
     expect(with_("nailer").every((each) => each.includes("nails"))).toBe(true)
   })
 
-  it("has the shotgun further from the inn than the mop", () => {
+  it("has the shotgun further from the inn than the nail gun", () => {
     const worth = (what: LootId) => {
       const { lies } = FOUND[what]
       const sum = ([1, 2, 3, 4] as const).map((danger) => [
@@ -108,7 +124,7 @@ describe("what lies in the town to fight with", () => {
       )
       return weighed / many
     }
-    expect(worth("shotgun")).toBeGreaterThan(worth("mop"))
+    expect(worth("shotgun")).toBeGreaterThan(worth("nailer"))
     expect(LOOT).toEqual(expect.arrayContaining([...ARMS]))
   })
 })

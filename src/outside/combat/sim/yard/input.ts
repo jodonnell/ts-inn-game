@@ -22,13 +22,13 @@ export type FightInput = Readonly<{
   rolls?: true
   reloads?: true
   starts?: true
-  /**
-   * The same of what is only there where one goes out: the other weapon, the next one out of
-   * the backpack, and a bandage.
-   */
+  /** The same of what is only there where one goes out: the weapon one had last, and a bandage. */
   swaps?: true
-  takes?: true
   binds?: true
+  /** What they take in hand: the pistol, the knife, or what they have found: see raid/arms.ts. */
+  draws?: 1 | 2 | 3
+  /** The next of all that they have, or the one before. */
+  turns?: 1 | -1
 }>
 
 /** What one player does in one step, where there may be a fight. */
@@ -41,7 +41,7 @@ const isWay = (data: unknown): data is number =>
 
 const PRESSES = [
   ...(["shoots", "fires", "rolls", "reloads", "starts"] as const),
-  ...(["swaps", "takes", "binds"] as const),
+  ...(["swaps", "binds"] as const),
 ]
 
 /** What of it is in data that may have come over the network, or nothing if that is malformed. */
@@ -53,11 +53,14 @@ const fightIn = (sent: unknown): FightInput | undefined => {
       ? (sent as Record<string, unknown>)[key]
       : undefined
   const [aim, way] = [own("aim"), own("way")]
+  const [draws, turns] = [own("draws"), own("turns")]
   if (!isWay(aim)) return undefined
   return {
     // Never the zero below zero
     aim: aim + 0,
     ...(isWay(way) && { way: way + 0 }),
+    ...((draws === 1 || draws === 2 || draws === 3) && { draws }),
+    ...((turns === 1 || turns === -1) && { turns }),
     ...Object.fromEntries(
       PRESSES.filter((key) => own(key) === true).map((key) => [key, true]),
     ),
@@ -83,7 +86,8 @@ const goesOnFighting = (before?: FightInput, next?: FightInput) =>
   !next?.reloads &&
   !next?.starts &&
   !next?.swaps &&
-  !next?.takes &&
+  !next?.draws &&
+  !next?.turns &&
   !next?.binds
 
 /** The input of a game in which there may be a fight. */

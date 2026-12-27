@@ -1,6 +1,5 @@
 import {
   isStep,
-  isTrue,
   keyOf,
   listOf,
   maybe,
@@ -10,6 +9,7 @@ import {
   type Is,
 } from "@/src/shared/sim/is"
 import {
+  isFoundId,
   MOST_ROUNDS,
   TAKES,
   type Rounds,
@@ -37,16 +37,24 @@ export const isKit: Is<Kit> = recordOf<Kit>({
   ...{ shells: isMany, nails: isMany, bandages: isMany },
 })
 
+const HELD = { pistol: 0, knife: 0, ...TAKES }
+const { pistol: _, ...DRAWN } = HELD
+void _
+
 export const isGear: Is<Gear> = where(
   recordOf<Gear>({
     kit: isKit,
+    hand: maybe(keyOf(DRAWN)),
+    last: maybe(keyOf(HELD)),
     second: maybe(isFound),
-    isOut: maybe(isTrue),
   }),
-  ({ kit, second, isOut }) =>
-    second === undefined
-      ? !isOut
-      : kit.arms.some(({ kind }) => kind === second),
+  ({ kit, hand, last, second }) =>
+    [hand, last, second].every(
+      (what) =>
+        what === undefined ||
+        !isFoundId(what) ||
+        kit.arms.some(({ kind }) => kind === what),
+    ),
 )
 
 const isFar = whole(-1_000_000, 1_000_000)

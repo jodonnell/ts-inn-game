@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest"
-import { NO_KIT, withKit } from "./having"
+import { NO_KIT } from "./having"
 import { mindAt } from "@/src/outside/combat/sim/raid/minds"
 import type { Mind } from "@/src/outside/combat/sim/raid/state"
+import { RAID } from "@/src/outside/combat/sim/raid/numbers"
 import { stepRaid } from "@/src/outside/combat/sim/raid/step"
 import type { Point } from "@/src/shared/sim/places"
 import {
@@ -87,14 +88,12 @@ describe("who hides behind their luggage", () => {
     expect(most).toBeGreaterThan(YARD.foes.hider.covers)
   })
 
-  it("is turned aside by a mop, and stands open then", () => {
-    const near = east(1.4)
+  it("is turned aside by a knife, and stands open then", () => {
+    const near = east(RAID.arms.knife.reach / TILE)
     const foe = foeAt("hider", near, { does: "rests", mind: knowing(near) })
-    const kit = { ...NO_KIT, arms: [{ kind: "mop", loaded: 0 }] } as const
-    const yard = yardWith({ foe })
-    const { found } = withKit(yard.fighters.ann, kit)
-    const armed = withFighter(yard, { found: { ...found!, isOut: true } })
-    const [next] = played(armed, 1, shooting)
+    const found = { kit: NO_KIT, hand: "knife" } as const
+    const armed = withFighter(yardWith({ foe }), { found })
+    const next = played(armed, RAID.arms.knife.lasts, shooting).at(-1)!
     expect(next.foes.foe.left).toBe(foe.left)
     const facing = wayTo(next.foes.foe, START)
     expect(Math.abs(turned(next.foes.foe.way, facing))).toBeGreaterThan(

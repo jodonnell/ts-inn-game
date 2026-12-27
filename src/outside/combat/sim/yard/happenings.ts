@@ -11,7 +11,7 @@ export type Happening =
         /** What it came out of, if that wasn't the pistol. */
         arm?: Shot["arm"]
       }>)
-  /** They swing a mop, begin to bandage themselves, or are done with it. */
+  /** They stab with a knife, begin to bandage themselves, or are done with it. */
   | (Point & Readonly<{ kind: "swing" | "bind" | "bound"; id: string }>)
   /** Somebody has taken what lay there: see raid/finds.ts. */
   /** A shot met what stands there. */

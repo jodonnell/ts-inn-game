@@ -93,10 +93,6 @@ export const FOUND: Readonly<Record<LootId, Found>> = {
     lies: { 1: 0, 2: 0, 3: 1, 4: 4 },
   },
   /** To fight with. Whoever has brought one home takes it along on each night, */
-  mop: {
-    ...{ rarity: "common", size: 1, worth: 8 },
-    lies: { 1: 2, 2: 2, 3: 1, 4: 0 },
-  },
   nailer: {
     ...{ rarity: "uncommon", size: 2, worth: 45 },
     lies: { 1: 1, 2: 2, 3: 2, 4: 2 },

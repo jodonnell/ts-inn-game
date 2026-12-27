@@ -27,7 +27,7 @@ export type LootId =
   /** For the inn's kitchen, and for its stove. */
   | ("food" | "fuel")
   /** To fight with out there: see raid/kit.ts. */
-  | ("mop" | "nailer" | "nails" | "shotgun" | "shells")
+  | ("nailer" | "nails" | "shotgun" | "shells")
   /** The odd one, of which there is only one. */
   | "trophy"
 

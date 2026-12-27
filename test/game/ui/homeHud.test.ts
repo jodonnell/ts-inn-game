@@ -68,7 +68,7 @@ describe("what is over the inn", () => {
       withTown(begun(["ann", "bob"]), {
         kept: {
           ann: { arms: ["shotgun"], rounds },
-          bob: { arms: ["mop"], rounds },
+          bob: { arms: ["nailer"], rounds },
         },
       }),
     )

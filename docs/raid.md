@@ -12,9 +12,11 @@ of it. `?event=yard` and `?event=stroll` have none of it, and there one sees eve
 | ------------------- | -------------------- | ------------------------------------------------------------- |
 | WASD                | left stick           | Walk, which hardly anybody hears                              |
 | Shift               | press the left stick | Run. By gamepad until the stick is let go                     |
-| Mouse               | right stick, trigger | Look, aim, shoot                                              |
-| Q, or the wheel     | Y                    | The other weapon: the pistol, or the one found                |
-| X                   | right bumper         | Has the next one from the backpack as the one found           |
+| Mouse               | right stick, trigger | Look, aim, shoot: one press is one shot                       |
+| 1, 2                |                      | The pistol, the knife                                         |
+| 3                   | right bumper         | The shotgun or the nail gun, and once more the other of both  |
+| The wheel           | Y                    | The next of all that one has, and by the wheel the one before |
+| Q                   |                      | What one had in hand last                                     |
 | F                   | left bumper          | A bandage, for three seconds. In a cupboard, F and Y take all |
 | Space, right button | B, left trigger      | Roll                                                          |
 
@@ -46,8 +48,8 @@ All of it is in `src/outside/combat/sim/raid/`, drawn by `src/outside/combat/ren
 
 | Noise                 | Heard for |
 | --------------------- | --------- |
-| Walking               | 1.8 tiles |
-| Swinging the mop      | 2         |
+| Stabbing              | 1 tile    |
+| Walking               | 1.8       |
 | Nail gun              | 3.5       |
 | Rolling               | 4         |
 | Running               | 8.5       |
@@ -58,11 +60,11 @@ All of it is in `src/outside/combat/sim/raid/`, drawn by `src/outside/combat/ren
 - What they are at is a mood: dozing, wandering, listening, looking for what they heard, chasing, and going to where they last
   saw somebody. After 25 seconds at most they give up and go back to where they were.
 - One sees it by how they stand and by a sign: `z z`, a yellow `?`, a red `!`.
-- **A hit on who knows of nobody counts three times.** So one from the pistol does what three do, and one with the mop is
-  enough for most.
+- **A hit on who knows of nobody counts three times.** So one from the pistol does what three do, and one with the knife
+  too, which is enough for most.
 - They run after one faster than one walks (78 percent of the pace in the yard) and slower than one runs (115 percent).
 - **Behind the luggage:** pushes their suitcases before them, which take all shots from there. They turn slowly, so one gets
-  round them, and a mop pushes the suitcases aside for a moment.
+  round them, and a knife turns the suitcases aside for a moment.
 - **The one who wants the manager:** calls out as soon as they see somebody, and all within 14 tiles come to look. Whoever is
   quick, or is never seen, has it quiet. Calling takes them a moment, in which they can be stopped.
 
@@ -80,20 +82,27 @@ All of it is in `src/outside/combat/sim/raid/`, drawn by `src/outside/combat/ren
 | Pistol   | 10      | Always there, and never out of rounds                                              |
 | Shotgun  | 2       | Seven at once, 6.5 tiles far. Everybody hears it. Nearly two seconds to load       |
 | Nail gun | 12      | Quiet, exact and quick, and does little to who is awake                            |
-| Mop      |         | Hits all before one, pushes them far. No rounds, no noise                          |
+| Knife    |         | Always there. As far as an arm, and hurts as much as a bullet. No rounds, no noise |
 | Bandage  |         | Two hearts, in three seconds. A roll, a shot or being hurt ends it, and it is kept |
 | Shells   | 6 found | Go into one's pockets, and take up no place                                        |
 | Nails    | 24      | The same                                                                           |
 
+- **One press is one shot.** Holding does nothing more. That is decided in the simulation (`trigger.ts` in `sim/yard/`), so
+  a window that foresees and a guest over the network get the same. A press that comes up to six steps too early is kept in
+  mind: while the weapon isn't ready yet, in a roll, or while another one is taken in hand. In the yard one still holds the
+  trigger.
+- **The knife** (`stabs.ts`) hits who is within an arm's length of one, 50 degrees to each side, nearly half a second from
+  one stab to the next. Whoever comes into it in the first three steps is hit too, so one may stab a little early. It doesn't
+  go through walls.
 - **They are things as all others**, in `FOUND` in `src/outside/town/sim/gives.ts`. The shotgun and the nail gun take two places in the
-  backpack, and the mop one. A weapon always has rounds lying beside it. A second one of the same kind doesn't fit.
+  backpack. A weapon always has rounds lying beside it. A second one of the same kind doesn't fit.
 - **What is in the backpack is what one has at hand.** At the end of each step `armed` (`src/outside/town/sim/arming.ts`) gives everybody
   just the weapons and bandages in their backpack. Only rounds are kept with the player (`found.kit`), also without a weapon
   for them.
 - **Who comes home keeps weapons and rounds** (`town.kept`), and has them in the backpack again on the next night, where they
   take their places. They aren't sold, and aren't shared. A bandage that comes home goes on the shelf, as before.
 - **Who goes down for good leaves all of it in their bag**, with the rounds. Whoever fetches it has them back. Being helped up
-  costs nothing. The pistol is no part of any of this, so nobody is ever stuck.
+  costs nothing. The pistol and the knife are no part of any of this, so nobody is ever stuck.
 
 ## How hard it is
 

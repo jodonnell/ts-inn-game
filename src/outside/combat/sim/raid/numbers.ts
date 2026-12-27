@@ -25,7 +25,7 @@ export const RAID = {
   noises: {
     ...{ walk: 1.8 * TILE, run: 8.5 * TILE, roll: 4 * TILE },
     ...{ shot: 18 * TILE, shotgun: 27 * TILE, nailer: 3.5 * TILE },
-    mop: 2 * TILE,
+    knife: TILE,
     /** Somebody calls for the manager. */
     call: 14 * TILE,
   },
@@ -34,7 +34,7 @@ export const RAID = {
    * pistol takes until the next shot, and than it takes to have another weapon in hand.
    */
   hands: { wanted: 6 },
-  /** What is found out there to fight with. Ranges and noises are far from those of the pistol. */
+  /** What there is to fight with besides the pistol. Ranges and noises are far from those of the pistol. */
   arms: {
     /** Until another one is ready in one's hands. */
     change: 5,
@@ -50,10 +50,14 @@ export const RAID = {
       ...{ holds: 12, every: 5, reload: 26 },
       ...{ pellets: 1, spread: 16, range: 11 * TILE, pushes: 60 },
     },
-    mop: {
-      every: 12,
-      /** How far before one it hits, and how far to each side. */
-      ...{ reach: 1.55 * TILE, half: degrees(65), pushes: 260 },
+    /** Always there, and quick, but only as far as an arm. */
+    knife: {
+      every: 9,
+      /** How far before one it hits somebody's side, and how far to each side of one. */
+      ...{ reach: 0.85 * TILE, half: degrees(50), pushes: 100 },
+      /** Who comes into it so many steps from its beginning is still hit, */
+      // so that a stab that comes a little early isn't lost.
+      lasts: 3,
     },
   },
   // Three seconds
