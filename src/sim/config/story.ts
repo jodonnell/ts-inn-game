@@ -150,37 +150,6 @@ export const STORY = {
   /** When the children leave the morning after, in minutes after midnight: see morningAfter.ts. */
   // It takes them more than half an hour, some 28 seconds, and they are out by 9 AM.
   morningAfter: { leaves: 8 * 60 + 10 },
-  /**
-   * How frantic each moment of the first day is, from 0 to 1, which its music goes
-   * by: see frenzy.ts.
-   */
-  frenzy: {
-    /** Once a player has seen the walk-in at the desk, */
-    guestSeen: 0.1,
-    /** While there is a mouse about, */
-    mouseLoose: 0.5,
-    /** and once it is gone. */
-    mouseGone: 0.25,
-    /** While the mud lies about that the wind has blown in, */
-    windy: 0.5,
-    /** and once it is swept up. */
-    windSwept: 0.35,
-    /** While those who come in by day want a room, */
-    crowd: 0.6,
-    /** and once each has one, or has left. */
-    crowdGone: 0.4,
-    /** While the power is out, */
-    powerOut: 0.7,
-    /** and once it is back. */
-    powerBack: 0.45,
-    /** While the goose is about, */
-    goose: 0.85,
-    /** and once it is gone. */
-    gooseGone: 0.5,
-    /** In the evening, once nothing is wrong any more. */
-    // The strings, and hardly more
-    quiet: 0.05,
-  },
   /** The storm of the first day: see storm.ts. */
   storm: {
     /**

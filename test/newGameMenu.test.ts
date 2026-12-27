@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import {
-  music,
   mood,
   jukebox,
   soon,
@@ -101,24 +100,6 @@ describe("startGame", () => {
   })
 
   describe("the music", () => {
-    it("is loaded on the first screen already", async () => {
-      await open()
-      expect(playButton()).not.toBeNull()
-      expect(music.preloaded).toBe(1)
-      expect(music.followed).toEqual([])
-    })
-
-    it("begins with play, after the opening scene, and ends with the game", async () => {
-      window.history.replaceState(null, "", "/?e2e")
-      await start()
-      await soon(() => expect(music.followed).toContain(null))
-      expect(music.followed.every((frenzy) => frenzy === null)).toBe(true)
-      await skipScene()
-      await soon(() => expect(music.followed.at(-1)).toBe(0))
-      await stop()
-      expect(music.ended).toBe(1)
-    })
-
     it("of the morning after is loaded then too, and told of a game from its start to its end", async () => {
       await open()
       expect(mood.preloaded).toBe(1)
@@ -218,30 +199,28 @@ describe("startGame", () => {
       await start()
       await skipScene()
       await escape()
-      expect(music.isPaused).toBe(true)
       expect(mood.isPaused).toBe(true)
       expect(jukebox.isPaused).toBe(true)
       const press = (name: string) =>
         act(async () => screen.getByRole("button", { name }).click())
-      expect(music.volume).toBe(1)
+      expect(jukebox.volume).toBe(1)
       await press("Music: on")
-      expect(music.volume).toBeGreaterThan(0)
-      expect(music.volume).toBeLessThan(1)
-      expect(mood.volume).toBe(music.volume)
-      expect(jukebox.volume).toBe(music.volume)
+      expect(jukebox.volume).toBeGreaterThan(0)
+      expect(jukebox.volume).toBeLessThan(1)
+      expect(mood.volume).toBe(jukebox.volume)
       await press("Music: quiet")
-      expect([music.volume, mood.volume]).toEqual([0, 0])
+      expect([jukebox.volume, mood.volume]).toEqual([0, 0])
       await stop()
-      music.volume = mood.volume = 1
+      jukebox.volume = mood.volume = 1
       await open()
       await act(async () =>
         screen.getByRole("button", { name: /^Continue/ }).click(),
       )
-      expect([music.volume, mood.volume]).toEqual([0, 0])
+      expect([jukebox.volume, mood.volume]).toEqual([0, 0])
       await skipScene()
       await escape()
       await press("Music: off")
-      expect(music.volume).toBe(1)
+      expect(jukebox.volume).toBe(1)
     })
 
     it("leaves one loop of rain, after another game is started too", async () => {

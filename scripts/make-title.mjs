@@ -12,8 +12,7 @@
  *   scurry higher and higher over rolling drums, until 2.8. Then there is nothing for a
  *   beat, and at 3.2 comes the biggest, SANE, which rings until 8.2.
  *
- * It is all in time with scripts/make-mountain-king.mjs at its fastest, a beat being 0.4
- * seconds, and has its tune and its key. `TITLE_BLOWS` in src/session/sounds.ts and
+ * A beat is 0.4 seconds. `TITLE_BLOWS` in src/session/sounds.ts and
  * `CONFIG.ending` have the same times.
  */
 import { hz, SR, TAU, writeMono } from "./band.mjs"

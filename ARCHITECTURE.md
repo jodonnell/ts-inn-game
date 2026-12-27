@@ -622,8 +622,7 @@ and the reasons for them. What a guest pays goes by their stars (`paysPercent` i
 
 What goes wrong on the first day begins in `firstDay.ts`, by the times in `CONFIG.firstDay`. `disasters.ts` tells what is
 going wrong now, from the state alone, and whether one more may begin: each waits for those before it to be dealt with,
-up to a time, and at most two go on at once until the late afternoon. The power cut of a later day waits the same way. A new one goes in its list too, as the quiet of
-the evening (`frenzy.ts`) comes once that is empty.
+up to a time, and at most two go on at once until the late afternoon. The power cut of a later day waits the same way.
 The first day has an ending of its own at 8 PM (`ending.ts`): `endingAt` tells the part of it that a state is in, by the
 step, and by `visit`: since when somebody at the desk has the key of the room they reserved, or was told that it comes
 (`visit.ts`). `stepEnding.ts` is what it does to the inn. Who comes in it (`visitor.ts`, `children.ts`) isn't in the state,
@@ -748,9 +747,6 @@ guests find them is worked out from the step in which it happens, and kept with 
   is air outdoors, with crickets at night and a bird's call now and then by day (`src/session/outdoors.ts`). All are
   silent while the game stands still.
   A door varies a little in pitch and loudness each time.
-- The music of the first day is played note by note (`music.ts` and `score.ts` in `src/ui/`), from two files of notes and
-  a score that `scripts/make-mountain-king.mjs` makes. How frantic the day is (`frenzyOf` in `frenzy.ts`) follows from
-  the state, and says how fast it goes and how much of the band is heard.
 
 ## Running and testing
 

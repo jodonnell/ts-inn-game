@@ -25,27 +25,6 @@ vi.mock("peerjs", () => ({
   },
 }))
 
-/** What the music is told. */
-const music = vi.hoisted(() => ({
-  preloaded: 0,
-  followed: [] as (number | null)[],
-  isPaused: false,
-  volume: 1,
-  ended: 0,
-}))
-vi.mock("@/src/ui/music", () => ({
-  preloadMusic: async () => void (music.preloaded += 1),
-  createMusic: () => ({
-    follow(frenzy: number | null) {
-      music.isPaused = false
-      music.followed.push(frenzy)
-    },
-    pause: () => void (music.isPaused = true),
-    setVolume: (share: number) => void (music.volume = share),
-    dispose: () => void (music.ended += 1),
-  }),
-}))
-
 /** Whether floors and walls are painted ahead, which takes most of a second. */
 const paint = vi.hoisted(() => ({ ahead: 0 }))
 vi.mock("@/src/shared/render/patterns", async (original) => ({
@@ -53,7 +32,7 @@ vi.mock("@/src/shared/render/patterns", async (original) => ({
   paintAhead: () => void (paint.ahead += 1),
 }))
 
-/** The same of the music of the morning after. */
+/** What the music of the morning after is told. */
 const mood = vi.hoisted(() => ({
   preloaded: 0,
   followed: [] as (object | null)[],
@@ -125,7 +104,7 @@ export const { createInnScene: buildInnScene } = await vi.importActual<
   typeof import("@/src/render/innScene")
 >("@/src/render/innScene")
 
-export { network, music, paint, mood, jukebox }
+export { network, paint, mood, jukebox }
 
 /** Waits until this passes. It looks far more often than `vi.waitFor` does by itself. */
 export const soon = <T>(
@@ -163,7 +142,7 @@ export const inCleanPage = () => {
     FakeRenderer.canStart = true
     resetHowler()
     localStorage.clear()
-    for (const each of [music, mood, jukebox])
+    for (const each of [mood, jukebox])
       Object.assign(each, { preloaded: 0, followed: [], volume: 1, ended: 0 })
     mood.isHeard = false
   })

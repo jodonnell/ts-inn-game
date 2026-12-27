@@ -6,7 +6,6 @@ import {
   stepBlackout,
 } from "@/src/sim/blackout"
 import { CONFIG } from "@/src/sim/config"
-import { frenzyOf } from "@/src/sim/frenzy"
 import { strikesWith } from "@/src/sim/lightning"
 import { cutPower } from "@/src/sim/power"
 import type { GameState } from "@/src/sim/state"
@@ -67,16 +66,6 @@ it("starts with a strike right outside, thunder and all, and has no other in it"
   expect(nearnessOf(first)).toBe(1)
   const over = OUT - before.playFrom! + parts.indexOf(null)
   expect(second.step).toBeGreaterThan(over + SECOND)
-})
-
-it("has the music go on until it is black, and then slam in with the first shout", () => {
-  const music = all.map((state) => frenzyOf(world, state))
-  const [black, over] = [parts.indexOf("black"), parts.indexOf(null)]
-  const calm = frenzyOf(world, before)
-  expect(new Set(music.slice(0, black))).toEqual(new Set([calm]))
-  expect(new Set(music.slice(black, over))).toEqual(new Set([null]))
-  expect(music[over]).toBeGreaterThan(calm! + 0.15)
-  expect(CONFIG.power.firstShout).toBe(over)
 })
 
 /** Everything that players have said in the seconds after it went out, and when. */

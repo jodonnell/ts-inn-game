@@ -4,14 +4,12 @@ import { recordAt } from "@/src/session/records"
 import { createEars } from "@/src/session/sounds"
 import type { Game } from "@/src/session/game"
 import { CONFIG } from "@/src/sim/config"
-import { frenzyOf } from "@/src/sim/frenzy"
 import { leavingOf } from "@/src/sim/morningAfter"
 import type { WithOthers } from "@/src/sim/uproar"
 import { worldOf } from "@/src/sim/wings"
 import type { World } from "@/src/sim/world"
 import { createJukebox } from "./jukebox"
 import { createMorningMood } from "./morningMood"
-import { createMusic } from "./music"
 import { createSounds } from "./sounds"
 import { SNORE_SECONDS } from "@/src/sim/morningPlan"
 
@@ -44,18 +42,15 @@ export const createGameAudio = ({
   // After the sounds, as Howler only then has the context it stays with. It has
   // none in a browser without Web Audio.
   const context = Howler.ctx as AudioContext | null
-  const music = context && createMusic({ context })
   const mood = context && createMorningMood({ context })
   const jukebox = context && createJukebox({ context })
   const setVolume = (setting: MusicSetting) => {
-    music?.setVolume(MUSIC_VOLUMES[setting])
     mood?.setVolume(MUSIC_VOLUMES[setting])
     jukebox?.setVolume(MUSIC_VOLUMES[setting])
   }
   setVolume(setting)
   watch((state) => {
     const inn = worldOf(world, state)
-    music?.follow(frenzyOf(inn, state))
     mood?.follow(leavingOf(inn, state, CONFIG))
     jukebox?.follow(recordAt(state))
   })
@@ -64,18 +59,16 @@ export const createGameAudio = ({
   watch(createEars({ world, playerId, isMusicSnoring, withOthers, ...sounds }))
   return {
     ...{ play: sounds.play, cut: sounds.cut },
-    hasMusic: music !== null,
+    hasMusic: context !== null,
     setVolume,
     /** For a game that stands still. Its next state has the rain and the phone back. */
     quiet() {
       sounds.quiet()
-      music?.pause()
       mood?.pause()
       jukebox?.pause()
     },
     dispose() {
       sounds.dispose()
-      music?.dispose()
       mood?.dispose()
       jukebox?.dispose()
     },

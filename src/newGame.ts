@@ -51,7 +51,6 @@ import type { Notice } from "@/src/game/ui/App"
 import type { GameMenuOptions } from "@/src/shared/ui/GameMenu"
 import { createGameAudio } from "./ui/gameAudio"
 import { preloadMorningMood } from "./ui/morningMood"
-import { preloadMusic } from "./ui/music"
 import { createPictures } from "./ui/pictures"
 import { createWords } from "./ui/words"
 import { localeOf } from "@/src/shared/ui/locale"
@@ -416,7 +415,6 @@ export const startGame = (reload = () => window.location.reload()) => {
   const gate = createGate(fight)
   const memory = createMemory()
   // For it to be there as play begins. Without it, a game does without.
-  preloadMusic().catch(() => {})
   preloadMorningMood().catch(() => {})
   paintAhead()
   const stage = document.createElement("div")

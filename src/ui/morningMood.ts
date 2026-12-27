@@ -13,7 +13,7 @@ import { createLoader } from "./recordings"
 
 type Recorded = Readonly<Record<Piece["name"], AudioBuffer>>
 
-/** As loud as the music of the first day when all of its band plays. */
+/** As loud as a whole band. */
 const LOUDNESS = 1
 
 /** It starts this long after it is told to, for nothing of it to be late. */
