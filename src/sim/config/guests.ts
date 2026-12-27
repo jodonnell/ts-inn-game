@@ -291,10 +291,10 @@ export const GUESTS = {
     /** How tired they are then, as counted in `tiredness`: they have slept well. */
     tired: { from: 32_000, to: 50_000 },
     /**
-     * How many looks there are for guests: see people.ts in src/render. The last few
+     * How many looks there are for guests: see lodgers.ts in src/render. The last few
      * are `fresh`: nobody has them as the game starts.
      */
-    looks: 9,
+    looks: 8,
     fresh: 4,
   },
   /** When guests come down to sit in the lobby for a while: see sitting.ts. */

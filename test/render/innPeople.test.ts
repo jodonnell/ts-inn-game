@@ -329,18 +329,6 @@ describe("people", () => {
     expect(coatOf("eve")).toBe(bob)
   })
 
-  it("look wet only while they are", () => {
-    const wet = guestAt(hall)
-    const { scene, show } = sceneOf(game({ ann: hall }, { guests: [wet] }))
-    const shapeNow = () => (find(scene, "gus") as Mesh).geometry
-    const soaked = shapeNow()
-    const dry = game({ ann: hall }, { guests: [{ ...wet, wet: false }] })
-    show(still(dry), "ann")
-    expect(shapeNow()).not.toBe(soaked)
-    show(still(game({ ann: hall }, { guests: [wet] })), "ann")
-    expect(shapeNow()).toBe(soaked)
-  })
-
   it("are always in sight from the chest up, beside a bed too", () => {
     for (const map of ["room-3", "room-1"]) {
       const { scene } = sceneOf(game({ ann: at(map, 9, 10) }))

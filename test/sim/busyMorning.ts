@@ -39,7 +39,13 @@ const walkedIn = (
   const way = [insideFrontDoor(world), turnAtDesk(world), world.desk]
   const [start = world.desk, ...stops] = way.flatMap((each) => each ?? [])
   const walkIn: Guest = {
-    ...{ id: WALK_IN, look: 0, plan: "walk", place: start, room: null },
+    ...{
+      id: WALK_IN,
+      look: CONFIG.arrivals.looks,
+      plan: "walk",
+      place: start,
+      room: null,
+    },
     ...{ personality: "ordinary", trait, purpose: purposes[0] },
     ...{ cameOn: 0, checksOut: 1 },
     ...{ moved: false, wrong: null, looked: 0, waited: null, unanswered: 0 },

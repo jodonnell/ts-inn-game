@@ -124,18 +124,16 @@ const planDay = (
 
 /**
  * The look for somebody new: one that nobody there has, if there is any, and at first
- * none that those had who slept there as the game started. That of the walk-in of the
- * opening, the first, is theirs alone.
+ * none that those had who slept there as the game started.
  */
 const lookFor = (
   guests: readonly Guest[],
   came: number,
   { arrivals: { looks, fresh } }: Config,
 ): number => {
-  const others = looks - 1
   const inTurn = Array.from(
-    { length: others },
-    (_, turn) => 1 + ((others - fresh + came - 1 + turn) % others),
+    { length: looks },
+    (_, turn) => 1 + ((looks - fresh + came - 1 + turn) % looks),
   )
   const isFree = (each: number) => !guests.some(({ look }) => look === each)
   return inTurn.find(isFree) ?? inTurn[0]

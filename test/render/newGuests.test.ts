@@ -73,7 +73,7 @@ describe("new guests, as they are drawn", () => {
 
 it("has as many looks as the rules say, awake and in bed", () => {
   const { sleepers, dressed } = makePeopleShapes()
-  // Without that of the walk-in from the storm. Last come people from the town, who may stay as guests too.
+  // Last come people from the town, who may stay as guests too.
   const { looks: town, regulars } = CONFIG.bar.town
   const ofTown = [
     ...Array.from({ length: town.to - town.from }, (_, i) => town.from + i),
@@ -84,10 +84,10 @@ it("has as many looks as the rules say, awake and in bed", () => {
     // And the baker, who comes from the town around the inn
     LODGERS.indexOf(BAKER) + 1,
   ]
-  const count = looks - 1 + own.length
+  const count = looks + own.length
   expect(sleepers).toHaveLength(count)
   expect(dressed).toHaveLength(count)
   expect(own.toSorted((one, other) => one - other)).toEqual(
-    own.map((_, i) => looks + i),
+    own.map((_, i) => looks + 1 + i),
   )
 })

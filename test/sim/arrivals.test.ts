@@ -279,10 +279,8 @@ describe("how somebody new looks", () => {
       { ...at(start, now), arrivals: { day: 0, came: 0, due } },
     )
     const all = come.guests.map(({ look }) => look)
-    expect(new Set(all.slice(0, looks - 1)).size).toBe(looks - 1)
-    // That of the walk-in from the storm is theirs alone.
-    expect(all.filter((look) => look === start.guests[0].look)).toHaveLength(1)
-    for (const look of all) expect(look).toBeLessThan(looks)
+    expect(new Set(all.slice(0, looks)).size).toBe(looks)
+    for (const look of all) expect(look).toBeLessThanOrEqual(looks)
   })
 
   it("isn't soon like somebody's who has just left", () => {

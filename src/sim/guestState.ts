@@ -24,8 +24,8 @@ import type {
 /** What somebody is like, which stays as it is. */
 export type Nature = Readonly<{
   /**
-   * What they look like, by the number of their look: see people.ts in src/render. 0 is
-   * that of the walk-in of the opening.
+   * What they look like, by the number of their look: see lodgers.ts in src/render. They
+   * count from 1.
    */
   look: number
   /** What they are like, such as how patient: see personalities.ts. */

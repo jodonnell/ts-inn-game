@@ -41,7 +41,7 @@ const sleepersIn = (
       }))
     })
     // Each looks unlike the next: see people.ts in src/render.
-    .map((each, index) => ({ ...each, look: 1 + (index % (looks - 1)) }))
+    .map((each, index) => ({ ...each, look: 1 + (index % looks) }))
 
 /** A new game with them asleep in their rooms, each of which has its key with the first there. */
 export const withSleepers = (

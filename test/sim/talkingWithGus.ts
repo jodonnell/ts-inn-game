@@ -86,7 +86,7 @@ export const world: World = {
  */
 export const gus: Guest = {
   id: "gus",
-  look: 0,
+  look: 1,
   personality: "ordinary",
   cameOn: 0,
   checksOut: 1,

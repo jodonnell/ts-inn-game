@@ -33,7 +33,7 @@ const gus: Guest = {
   id: "gus",
   // So it is known already when they leave
   wasHere: true,
-  look: 0,
+  look: 1,
   personality: "ordinary",
   cameOn: 0,
   checksOut: 1,

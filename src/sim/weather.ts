@@ -2,7 +2,7 @@ import { dayOf, playStepAt, stepsIn } from "./clock"
 import type { Config } from "./config"
 import { isLoose } from "./mice"
 import { powerBack } from "./outage"
-import { cutPower, isOutOfFuel, isPowerOut, isPulled } from "./power"
+import { cutPower, isOutOfFuel, isPowerOut } from "./power"
 import { isNewWithoutRoom } from "./standing"
 import type { GameState } from "./state"
 import { rainIn, type Spell } from "./storm"
@@ -64,8 +64,7 @@ export const stepWeather = (state: GameState, config: Config): GameState => {
   if (config.weather.some((spell) => isPowerDue(state, spell, config)))
     return cutPower(state)
   // Lightning goes on for as long as it is out, so it isn't to outlast the rain.
-  // Fuses that somebody has pulled have nothing to do with that.
   const isDry = rainIn(state, playStepAt(state), config) === 0
-  const isStruck = isPowerOut(state) && !isPulled(state) && !isOutOfFuel(state)
+  const isStruck = isPowerOut(state) && !isOutOfFuel(state)
   return isStruck && isDry ? { ...state, ...powerBack(state, config) } : state
 }

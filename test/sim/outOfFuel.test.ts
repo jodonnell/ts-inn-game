@@ -67,7 +67,9 @@ describe("the power without fuel", () => {
       arrivals: { ...CONFIG.arrivals, desperatePercent: 0 },
     }
     const early = { ...lit, guests: [], mud: [] }
-    const due = at(early, early.arrivals.due[0] + 1)
+    const { from } = CONFIG.arrivals.comes
+    const arrivals = { day: 0, came: 0, due: [from] }
+    const due = at({ ...early, arrivals }, from + 1)
     expect(stepArrivals(world, due, NONE).guests).toHaveLength(1)
     expect(stepArrivals(world, runDry(due), NONE).guests).toEqual([])
   })

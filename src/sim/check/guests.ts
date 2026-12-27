@@ -438,7 +438,7 @@ const isLikelyIn = (world: World, config: Config) => {
     const { looks } = config.bar.town
     const isOfTown = look >= looks.from && look < looks.to
     if (isOfTown) return true
-    return look < config.arrivals.looks
+    return look >= 1 && look <= config.arrivals.looks
   }
   /** They get less tired as they sleep, and only then. */
   const restsAsleep = (guest: Guest) =>
