@@ -1,3 +1,4 @@
+import type { MapId } from "@/src/outside/combat/sim/yard/arena"
 import type { Point, Rect } from "@/src/shared/sim/places"
 
 /*
@@ -22,6 +23,8 @@ export type LootId =
   | "coffee"
   | "silver"
   | "painting"
+  /** For the inn's kitchen, and for its stove. */
+  | ("food" | "fuel")
   /** To fight with out there: see raid/kit.ts. */
   | ("mop" | "nailer" | "nails" | "shotgun" | "shells")
   /** The odd one, of which there is only one. */
@@ -72,11 +75,15 @@ export type Den = Point &
     danger: Danger
     /** How far they wander from there before they have noticed anybody. */
     wanders: number
+    /** They sit there and look that way, on so many of a hundred nights, and may be fast asleep. */
+    sits?: Readonly<{ way: number; share: number; sleeps?: true }>
   }>
 
 export type TownPart = Readonly<{ id: string; area: Rect; danger: Danger }>
 
 export type TownMap = Readonly<{
+  /** It is missing for the one that is played: see theMap.ts. */
+  id?: MapId
   size: Readonly<{ width: number; height: number }>
   /** What the ground is, a later one over an earlier. */
   grounds: readonly Readonly<{ kind: string; area: Rect }>[]
@@ -85,6 +92,8 @@ export type TownMap = Readonly<{
   spots: readonly Spot[]
   dens: readonly Den[]
   parts: readonly TownPart[]
+  /** Nobody is drawn to who knocks: enough are about. */
+  isQuiet?: true
   /** Where each waits to be freed. */
   people: Readonly<Record<RescuedId, Point>>
   home: Readonly<{

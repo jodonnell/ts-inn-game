@@ -1,6 +1,7 @@
 import { createGame } from "@/src/sim/state"
 import { NIGHTS } from "@/src/outside/town/sim/map/town"
 import { firstStroll } from "@/src/outside/town/sim/stroll"
+import type { MapId } from "@/src/outside/combat/sim/yard/arena"
 import type { World } from "@/src/sim/world"
 import { chance } from "@/src/outside/combat/sim/yard/chance"
 import { firstYard } from "@/src/outside/combat/sim/yard/create"
@@ -34,6 +35,7 @@ export const strollInTown = (
     isQuiet?: boolean
     /** Which it is of those of the map, or any. */
     night?: number
+    map?: MapId
   }>,
 ): WholeState => {
   const game = createGame(world, options)

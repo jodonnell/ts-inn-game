@@ -4,6 +4,7 @@ import type { HeardId, LineId } from "@/src/outside/town/sim/lines"
 import type { LootId } from "@/src/outside/town/sim/place"
 import type { Bag, Kept, Night } from "@/src/outside/town/sim/state"
 import type { Place } from "@/src/sim/world"
+import type { MapId } from "@/src/outside/combat/sim/yard/arena"
 import type { Yard } from "@/src/outside/combat/sim/yard/state"
 
 /*
@@ -41,6 +42,8 @@ export type Talk = Readonly<{
 
 export type Town = Readonly<{
   seed: number
+  /** Which map one goes out into, if it isn't the usual one. */
+  map?: MapId
   /** How many nights somebody has been out. */
   nights: number
   /** What was brought home and isn't used yet. Money is with that of the inn. */

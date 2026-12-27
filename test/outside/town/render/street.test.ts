@@ -3,10 +3,11 @@ import { afterAll, describe, expect, it } from "vitest"
 import { createLeftThings } from "@/src/outside/town/render/leftThings"
 import { createStreetScene } from "@/src/outside/town/render/streetScene"
 import { TILE } from "@/src/outside/town/sim/place"
-import { TOWN } from "@/src/outside/town/sim/theMap"
+import { mapOf } from "@/src/outside/town/sim/theMap"
 import { TOY_LOOKS } from "../../combat/render/yard/toyLooks"
 import type { Bag, Night } from "@/src/outside/town/sim/state"
 
+const TOWN = mapOf("old")
 const material = new MeshBasicMaterial()
 const scene = createStreetScene(TOWN, material)
 const left = createLeftThings(material, TOY_LOOKS)

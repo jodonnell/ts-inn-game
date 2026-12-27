@@ -9,9 +9,9 @@ const sum = (
   of: (game: Outcome) => number | boolean,
 ) => games.reduce((all, game) => all + Number(of(game)), 0)
 const all = (bot: Bot, what: "trophy" | "painting") =>
-  SEEDS.map((seed) => goOut(bot, seed, { what }))
+  SEEDS.map((seed) => goOut(bot, seed, { what, map: "old" }))
 
-describe("going out", () => {
+describe("going out into the old town", () => {
   // It lies in the Grand Hotel, which is where it is worst.
   const [slow, quick] = [careful, hasty].map((bot) => all(bot, "painting"))
 

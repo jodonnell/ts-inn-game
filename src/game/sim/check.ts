@@ -30,6 +30,7 @@ import type { LootId } from "@/src/outside/town/sim/place"
 import type { Kept } from "@/src/outside/town/sim/state"
 import { worldOf } from "@/src/sim/wings"
 import type { World } from "@/src/sim/world"
+import { MAP_IDS } from "@/src/outside/combat/sim/yard/arena"
 import { isFoughtBy } from "@/src/outside/combat/sim/yard/check"
 import type { Housemate, Talk, Town, WholeState } from "./state"
 
@@ -39,7 +40,7 @@ const townIn = (world: World): Is<Town> => {
   const { isPlace, isThrough } = placesIn(world)
   const isHeard = keyOf({ medicine: 0, baker: 0, villa: 0 })
   return recordOf<Town>({
-    ...{ seed: isRandom, nights: isDay },
+    ...{ seed: isRandom, nights: isDay, map: maybe(keyOf(MAP_IDS)) },
     stock: recordOf<Town["stock"]>(
       Object.fromEntries(
         LOOT.map((each) => [each, whole(0, 100_000)]),
@@ -90,6 +91,7 @@ const townIn = (world: World): Is<Town> => {
 /** Who is out in the town fights there, and nobody is out without that. */
 const isTownRight = ({ yard, town, players }: WholeState) =>
   (yard?.arena === "street") === (town?.night !== undefined) &&
+  (!town?.night || yard?.map === town.map) &&
   (!town?.night ||
     (Object.keys(town.night.packs).length === players.length &&
       players.every(({ id }) => Object.hasOwn(town.night!.packs, id))))

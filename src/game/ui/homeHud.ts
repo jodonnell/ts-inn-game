@@ -6,10 +6,11 @@ import { TOWN_CONFIG } from "@/src/game/sim/config"
 import { FOUND, LOOT } from "@/src/outside/town/sim/gives"
 import { DAY } from "@/src/outside/town/sim/hours"
 import { lineOf, type HeardId, type LineId } from "@/src/outside/town/sim/lines"
-import type { LootId, TownMap } from "@/src/outside/town/sim/place"
+import type { MapId } from "@/src/outside/combat/sim/yard/arena"
+import type { LootId } from "@/src/outside/town/sim/place"
 import type { Bag } from "@/src/outside/town/sim/state"
 import { nightMinute } from "@/src/game/sim/stepTown"
-import { TOWN } from "@/src/outside/town/sim/theMap"
+import { mapOf } from "@/src/outside/town/sim/theMap"
 import {
   findRoom,
   isInStreet,
@@ -47,6 +48,8 @@ export type HomeHud = Readonly<{
   /** Who in the lobby has just seen what stands on the desk. */
   remarks: string | null
   news: NightNews | null
+  /** The town that all of it is about, if it isn't the usual one. */
+  map?: MapId
 }>
 
 const isDone = ({ patient, baker, had }: Town, id: HeardId): boolean => {
@@ -89,7 +92,6 @@ export const homeHudOf = (
   state: WholeState,
   id: string,
   config: Config = TOWN_CONFIG,
-  map: TownMap = TOWN,
 ): HomeHud | null => {
   const { town } = state
   const own = state.players.find((each) => each.id === id)
@@ -98,6 +100,7 @@ export const homeHudOf = (
   const minute = nightMinute(state, config)
   const isOpen = minute >= DAY.opens && minute < DAY.closes
   return {
+    ...(town.map && { map: town.map }),
     talk: talk
       ? { ...talk, isLast: talk.page + 1 >= lineOf(talk.line).pages }
       : null,
@@ -105,7 +108,7 @@ export const homeHudOf = (
     slip: town.heard.map((id) => ({ id, isDone: isDone(town, id) })),
     bags: town.bags.map((bag: Bag) => ({
       isOwn: bag.owner === id,
-      place: placeNameOf(map, bag),
+      place: placeNameOf(mapOf(town.map), bag),
     })),
     stock: LOOT.flatMap((each) => {
       const isOwn = isArm(each) && town.kept[id]?.arms.includes(each)

@@ -10,6 +10,7 @@ import { OUTSIDE } from "./things"
 
 /** The old town, from the inn to the Grand Hotel. */
 export const OLD_TOWN: Plan = {
+  id: "old",
   size: SIZE,
   ground: GROUND,
   houses: HOUSES,

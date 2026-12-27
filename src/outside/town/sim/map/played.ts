@@ -26,7 +26,7 @@ const wallsIn = ({ houses }: Plan): readonly TownThing[] =>
 
 const buildingsIn = ({ houses }: Plan): TownMap["buildings"] =>
   houses
-    .filter(({ isShut }) => !isShut)
+    .filter(({ isShut, isRoof }) => !isShut && !isRoof)
     .map((house) => ({
       ...{ id: house.id, area: rectOf(house) },
       doorways: house.openings
@@ -52,11 +52,12 @@ export const playedOn = (
   plan: Plan,
 ): Readonly<{ map: TownMap; town: Town }> => {
   const town = openTown(plan)
-  const { places, always } = plan
+  const { id, places, always } = plan
   const byId = new Map(
     town.things.map((thing) => [`${thing.kind} ${thing.x} ${thing.y}`, thing]),
   )
   const map: TownMap = {
+    ...(id && { id }),
     size: town.arena.size,
     // Its own scene draws it, by the plan that this is made of.
     grounds: [],
@@ -77,8 +78,10 @@ export const playedOn = (
         ...(Object.hasOwn(always, id) && { always: always[id] }),
       }
     }),
-    dens: town.posts.map(({ x, y }) => ({
-      ...{ x, y, wanders: 2.5 * TILE },
+    dens: town.posts.map(({ x, y, sits }) => ({
+      // Who sits stays there until something stirs them.
+      ...{ x, y, wanders: sits ? 0 : 2.5 * TILE },
+      ...(sits && { sits }),
       danger: dangerOf(
         placeAt(places, { x: x / TILE, y: y / TILE })?.danger ?? 1,
       ),
@@ -86,6 +89,7 @@ export const playedOn = (
     parts: places.map(({ id, area, danger }) => ({
       ...{ id, area: rectOf(area), danger: dangerOf(danger) },
     })),
+    ...(plan.isQuiet && { isQuiet: true as const }),
     people: { baker: pointOf(plan.baker) },
     home: { door: rectOf(plan.door), starts: town.arena.starts },
     lamps: town.things

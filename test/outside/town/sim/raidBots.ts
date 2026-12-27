@@ -6,10 +6,11 @@ import { isSeen, lookOf } from "@/src/outside/combat/sim/raid/sight"
 import { RAID_YARD } from "@/src/outside/combat/sim/raid/step"
 import type { Point } from "@/src/shared/sim/places"
 import { NIGHT } from "@/src/outside/town/sim/numbers"
-import type { LootId, Spot } from "@/src/outside/town/sim/place"
+import type { LootId, Spot, TownMap } from "@/src/outside/town/sim/place"
 import { isEmptied, spotBeside } from "@/src/outside/town/sim/searching"
 import { beginStreet, stepStreet } from "@/src/outside/town/sim/stepStreet"
-import { TOWN } from "@/src/outside/town/sim/theMap"
+import { mapOf } from "@/src/outside/town/sim/theMap"
+import type { Arena, MapId } from "@/src/outside/combat/sim/yard/arena"
 import { arenaOf } from "@/src/outside/town/sim/arenaOf"
 import { chance } from "@/src/outside/combat/sim/yard/chance"
 import { isUp } from "@/src/outside/combat/sim/yard/fighters"
@@ -31,12 +32,12 @@ import { doing, TILE } from "../../combat/sim/yard/play"
  * don't aim quite right either.
  */
 
-const ARENA = arenaOf("street")
 const LATE = 4
 const OFF = 60
 
 /** What a bot goes by: whom it sees, whom it hears, and where it is headed. */
 type Known = Readonly<{
+  arena: Arena
   yard: Yard
   own: Fighter
   id: string
@@ -46,10 +47,10 @@ type Known = Readonly<{
   goal: Point
 }>
 /** Which way it goes, or none once it is there. */
-const wayOn = ({ own, goal }: Known) =>
+const wayOn = ({ arena, own, goal }: Known) =>
   farBetween(own, goal) < TILE / 2
     ? null
-    : wayRound(ARENA, own, goal, RAID_YARD.fighter.radius)
+    : wayRound(arena, own, goal, RAID_YARD.fighter.radius)
 
 export type Bot = (known: Known) => FightingInput
 
@@ -61,18 +62,18 @@ const nearestOf = <T extends Point>(from: Point, all: readonly T[]) =>
     null,
   )
 
-const isClear = (from: Point, to: Point, wide = 0) =>
-  meets(from, to, ARENA.stops ?? ARENA.things, wide) === null
+const isClear = ({ arena, own }: Known, to: Point) =>
+  meets(own, to, arena.stops ?? arena.things) === null
 
 /** Away from who is near and from what flies, but not into a wall. */
-const awayFrom = ({ own, seen, yard }: Known): number => {
+const awayFrom = ({ arena, own, seen, yard }: Known): number => {
   let [best, least] = [0, Infinity]
   for (const way of ways) {
     const at = {
       x: own.x + Math.cos((way / TURN) * 2 * Math.PI) * 2.2 * TILE,
       y: own.y + Math.sin((way / TURN) * 2 * Math.PI) * 2.2 * TILE,
     }
-    let bad = meets(own, at, ARENA.things, RAID_YARD.fighter.radius) ? 30 : 0
+    let bad = meets(own, at, arena.things, RAID_YARD.fighter.radius) ? 30 : 0
     for (const foe of seen) {
       const far = farBetween(at, foe) / TILE
       bad += 8 / (0.3 + far * far)
@@ -111,7 +112,7 @@ const aimAt = ({ own, id, yard, step }: Known, foe: Point) => {
 /** Walks slowly, looks about, lets those lie who sleep and shoots at whoever comes. */
 export const careful: Bot = (known) => {
   const { own, seen, heard, step } = known
-  const awake = seen.filter((foe) => !isUnaware(foe) && isClear(own, foe))
+  const awake = seen.filter((foe) => !isUnaware(foe) && isClear(known, foe))
   const foe = nearestOf(own, awake)
   const isWading = Object.values(known.yard.puddles).some(
     (puddle) => farBetween(own, puddle) < 1.1 * TILE,
@@ -144,7 +145,7 @@ export const careful: Bot = (known) => {
   // Who is right in the way gets the first shot, from as near as is good.
   const asleep = nearestOf(
     own,
-    seen.filter((each) => isClear(own, each)),
+    seen.filter((each) => isClear(known, each)),
   )
   if (
     asleep &&
@@ -174,7 +175,7 @@ export const hasty: Bot = (known) => {
   const goes = on !== null && { way }
   const foe = nearestOf(
     own,
-    seen.filter((each) => isClear(own, each)),
+    seen.filter((each) => isClear(known, each)),
   )
   return doing(
     foe
@@ -200,7 +201,7 @@ export type Outcome = Readonly<{
 const [SOONEST, OLDEST] = [8, 120]
 
 /** Where one stands to search something. */
-const beside = ({ x, y, width, height }: Spot): Point => {
+const beside = ({ things }: Arena, { x, y, width, height }: Spot): Point => {
   const by = RAID_YARD.fighter.radius + 100
   const [midX, midY] = [Math.round(x + width / 2), Math.round(y + height / 2)]
   const places = [
@@ -212,15 +213,19 @@ const beside = ({ x, y, width, height }: Spot): Point => {
   const { radius } = RAID_YARD.fighter
   return (
     places.find(
-      (at) => meets(at, { ...at, x: at.x + 1 }, ARENA.things, radius) === null,
+      (at) => meets(at, { ...at, x: at.x + 1 }, things, radius) === null,
     ) ?? places[0]
   )
 }
 
 /** Something that always lies in the same place, and so many other places near to it. */
-const placesFor = (what: LootId, many: number): readonly Spot[] => {
-  const first = TOWN.spots.find(({ always }) => always === what)!
-  const others = TOWN.spots
+const placesFor = (
+  { spots }: TownMap,
+  what: LootId,
+  many: number,
+): readonly Spot[] => {
+  const first = spots.find(({ always }) => always === what)!
+  const others = spots
     .filter((spot) => spot !== first)
     .toSorted((one, other) => farBetween(first, one) - farBetween(first, other))
   return [first, ...others.slice(0, many)]
@@ -229,10 +234,17 @@ const placesFor = (what: LootId, many: number): readonly Spot[] => {
 export const goOut = (
   bot: Bot,
   seed: number,
-  { most = 20 * 360, what = "trophy" as LootId, searches = 3 } = {},
+  {
+    most = 20 * 360,
+    what = "trophy" as LootId,
+    searches = 3,
+    map = undefined as MapId | undefined,
+  } = {},
 ): Outcome => {
   const id = "bot"
-  let street = beginStreet(TOWN, {
+  const town = mapOf(map)
+  const arena = arenaOf("street", 0, map)
+  let street = beginStreet(town, {
     ...{ seed, step: 0, places: 12, isBakerHome: true, owns: [] },
     players: [{ id, meals: [] }],
   })
@@ -240,8 +252,8 @@ export const goOut = (
   /** The first and the last time that each was seen or heard, without a long break. */
   const notes = new Map<string, readonly [number, number]>()
   let [lost, unforeseen, step] = [0, 0, 0]
-  const home = TOWN.home.starts[0]
-  const left = [...placesFor(what, searches)]
+  const home = town.home.starts[0]
+  const left = [...placesFor(town, what, searches)]
   let triedFor = 0
   for (; step < most; step += 1) {
     const { yard, night } = street
@@ -252,9 +264,9 @@ export const goOut = (
     const own = yard.fighters[id]
     const look = lookOf(own.stands ?? null, step)
     const seen = Object.entries(late.foes).filter(([, foe]) =>
-      isSeen(ARENA, own, look, foe),
+      isSeen(arena, own, look, foe),
     )
-    const heard = heardFrom(ARENA, late, step, own)
+    const heard = heardFrom(arena, late, step, own)
     for (const who of [
       ...seen.map(([who]) => who),
       ...heard.map((h) => h.id),
@@ -264,7 +276,7 @@ export const goOut = (
     }
     const spot: Spot | undefined = left[0]
     if (!spot && farBetween(own, home) < 2 * TILE) break
-    const goal = spot ? beside(spot) : home
+    const goal = spot ? beside(arena, spot) : home
     const isThere = spot !== undefined && farBetween(own, goal) < NIGHT.reach
     if (isThere) triedFor += 1
     if (spot && (isEmptied(night, spot.id) || triedFor > 160)) {
@@ -273,6 +285,7 @@ export const goOut = (
       continue
     }
     const known: Known = {
+      arena,
       ...{ yard: late, own, id, step, seen: seen.map(([, foe]) => foe) },
       ...{ heard: heard.map(({ at }) => at), goal },
     }
@@ -283,11 +296,11 @@ export const goOut = (
         ? {
             ...doing({ aim: own.aim }),
             interactPressed:
-              !night.searches[id] && spotBeside(TOWN, night, own) !== null,
+              !night.searches[id] && spotBeside(town, night, own) !== null,
             choice: step % 10 === 0 ? "all" : null,
           }
         : bot(known)
-    const next = stepStreet(TOWN, street, step, { [id]: input })
+    const next = stepStreet(town, street, step, { [id]: input })
     const less = own.hearts - next.yard.fighters[id].hearts
     if (less > 0) {
       lost += less

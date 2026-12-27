@@ -8,6 +8,7 @@ import { placeOfTalker } from "@/src/game/sim/acts"
 import { TOWN } from "@/src/outside/town/sim/theMap"
 import { createPictures } from "@/src/ui/pictures"
 import { TownHud } from "@/src/game/ui/TownHud"
+import { placeNameOf } from "@/src/outside/town/ui/townHud"
 import { TOWN_WORDS } from "@/src/outside/town/ui/townWords"
 import { after, begun, pressing, withAt, withTown } from "../sim/days"
 
@@ -73,13 +74,11 @@ it("counts up what was brought home piece by piece, and is gone after a while", 
 })
 
 it("says in the morning what lies out there, and that there is one chance", () => {
-  const { building, bakery } = (() => {
-    const at = TOWN.people.baker
-    return { building: at, bakery: text.places.bakery }
-  })()
-  const bag = { ...building, owner: "ann", what: ["wood"], foes: [] } as const
+  const at = TOWN.people.baker
+  const place = text.places[placeNameOf(TOWN, at)!]
+  const bag = { ...at, owner: "ann", what: ["wood"], foes: [] } as const
   const news = { kind: "down", at: 1, brought: [] } as const
   mount(withTown(begun(), { bags: [{ ...bag }], news }))
-  expect(screen.getByText(text.news.left(bakery))).toBeDefined()
+  expect(screen.getByText(text.news.left(place))).toBeDefined()
   expect(screen.getByText(new RegExp(text.oneChance))).toBeDefined()
 })

@@ -1,0 +1,205 @@
+import { describe, expect, it } from "vitest"
+import { NIGHTS, townOn, wallsOf } from "@/src/outside/town/sim/map/town"
+import type { Opening, Piece } from "@/src/outside/town/sim/map/kinds"
+import { ROADSIDE } from "@/src/outside/town/sim/map/roadside"
+import { OLD_TOWN } from "@/src/outside/town/sim/map/oldTown"
+import { isInPiece, placeAt } from "@/src/outside/town/sim/map/places"
+import { mapOf, playedTownOf, TOWN } from "@/src/outside/town/sim/theMap"
+import { arenasOf } from "@/src/outside/town/sim/arenas"
+import { spotBeside } from "@/src/outside/town/sim/searching"
+import { along, meets } from "@/src/outside/combat/sim/yard/geometry"
+import { YARD } from "@/src/outside/combat/sim/yard/numbers"
+import { RAID } from "@/src/outside/combat/sim/raid/numbers"
+import { wayRound } from "@/src/outside/combat/sim/yard/paths"
+import { street } from "../field"
+import { TILE, walkedFrom, walks } from "./walking"
+
+/* What the map of the diner and the gas station has to be. What any map has to is in theMap.test.ts. */
+
+const { radius, speed } = YARD.fighter
+const units = ({ x, y }: Readonly<{ x: number; y: number }>) => ({
+  x: Math.round(x * TILE),
+  y: Math.round(y * TILE),
+})
+const town = playedTownOf()
+const { arena } = town
+const [start] = arena.starts
+const reach = walkedFrom(arena, start, radius)
+const houseOf = (id: string) => ROADSIDE.houses.find((each) => each.id === id)!
+const overlap = (one: Piece, other: Piece) =>
+  one.x < other.x + other.width - 0.001 &&
+  other.x < one.x + one.width - 0.001 &&
+  one.y < other.y + other.depth - 0.001 &&
+  other.y < one.y + one.depth - 0.001
+const before = (house: Piece, { side, at, wide }: Opening, out: number) => {
+  const by = at + wide / 2
+  return units(
+    {
+      north: { x: house.x + by, y: house.y - out },
+      south: { x: house.x + by, y: house.y + house.depth + out },
+      west: { x: house.x - out, y: house.y + by },
+      east: { x: house.x + house.width + out, y: house.y + by },
+    }[side],
+  )
+}
+const doorsOf = (id: string) =>
+  houseOf(id).openings.filter(({ is }) => is === "door")
+const tilesPerSecond = (speed * RAID.paces.walks * 20) / 100 / TILE
+
+describe("the roadside town", () => {
+  it("is the one that is played, unless the old one is asked for", () => {
+    expect(TOWN).toBe(mapOf())
+    expect(TOWN.size.width).toBe(ROADSIDE.size.width * TILE)
+    expect(mapOf("old").size.width).toBe(OLD_TOWN.size.width * TILE)
+    for (const [map, plan] of [
+      [undefined, ROADSIDE],
+      ["old", OLD_TOWN],
+    ] as const)
+      expect(townOn(NIGHTS + 1, map).plan).toBe(plan)
+  })
+
+  it("is much smaller than the old one", () => {
+    const areaOf = ({ size }: typeof ROADSIDE) => size.width * size.depth
+    expect(areaOf(ROADSIDE)).toBeLessThan(areaOf(OLD_TOWN) / 3)
+  })
+
+  it("has nothing that stands in something else", () => {
+    const all = [
+      ...town.things,
+      ...ROADSIDE.houses.flatMap((house) =>
+        house.isShut
+          ? [{ ...house, kind: house.id }]
+          : wallsOf(house).map((wall) => ({
+              ...wall,
+              kind: `${house.id} wall`,
+            })),
+      ),
+    ]
+    all.forEach((one, i) => {
+      for (const other of all.slice(i + 1)) {
+        if (one.kind.endsWith("wall") && other.kind.endsWith("wall")) continue
+        expect
+          .soft(
+            overlap(one, other),
+            `${one.kind} ${one.x} ${one.y} in ${other.kind} ${other.x} ${other.y}`,
+          )
+          .toBe(false)
+      }
+    })
+  })
+
+  it("lets one straight through every door", () => {
+    for (const id of ["diner", "gasStation"])
+      for (const door of doorsOf(id)) {
+        const [out, into] = [0.7, -1].map((by) => before(houseOf(id), door, by))
+        const name = `${id} ${door.side}`
+        expect.soft(reach.isReached(out), name).toBe(true)
+        expect.soft(reach.isReached(into), name).toBe(true)
+        expect.soft(meets(out, into, arena.things, radius), name).toBeNull()
+      }
+  })
+
+  it("is closed on all sides", () => {
+    const { width, depth } = ROADSIDE.size
+    for (const { x, y } of reach.all()) {
+      const [atX, atY] = [x / TILE, y / TILE]
+      expect(Math.min(atX, atY, width - atX, depth - atY)).toBeGreaterThan(1)
+    }
+  })
+
+  it("has two ways at least into the diner and the station, by doors on two sides", () => {
+    for (const id of ["diner", "gasStation"]) {
+      const doors = doorsOf(id)
+      expect(new Set(doors.map(({ side }) => side)).size).toBeGreaterThan(1)
+      // Whichever is shut, one still gets in.
+      for (const shut of doors) {
+        const { x, y } = before(houseOf(id), shut, 0)
+        const wall = {
+          ...{ x: x - 1.6 * TILE, y: y - 0.3 * TILE },
+          ...{ width: 3.2 * TILE, height: 0.6 * TILE },
+        }
+        const things = [...arena.things, wall]
+        const other = walkedFrom({ ...arena, things }, start, radius)
+        for (const door of doors)
+          expect
+            .soft(other.isReached(before(houseOf(id), door, -1.2)), id)
+            .toBe(true)
+      }
+    }
+  })
+
+  it("takes less than a minute from the inn's door to either, but isn't next to it", () => {
+    for (const id of ["diner", "gasStation"])
+      for (const door of doorsOf(id)) {
+        const far = reach.farTo(before(houseOf(id), door, 0.7))
+        expect(far / tilesPerSecond).toBeLessThan(60)
+        expect(far).toBeGreaterThan(15)
+      }
+  })
+
+  it("is full of who sits in the diner, whom one can see through its windows", () => {
+    const { x, y, width, depth } = houseOf("diner")
+    const sitting = TOWN.dens.filter(({ sits }) => sits)
+    expect(sitting.length).toBeGreaterThanOrEqual(8)
+    for (const den of sitting)
+      expect(
+        isInPiece({ x, y, width, depth }, { x: den.x / TILE, y: den.y / TILE }),
+      ).toBe(true)
+    const outside = reach.all().filter((at) => at.y > (y + depth) * TILE)
+    const seen = sitting.filter((den) =>
+      outside.some(
+        (at) =>
+          Math.hypot(at.x - den.x, at.y - den.y) < RAID.sight.far &&
+          meets(at, den, arena.sight!) === null,
+      ),
+    )
+    expect(seen.length).toBeGreaterThanOrEqual(sitting.length / 2)
+  })
+
+  it("lets who sits get up, and get to anywhere", () => {
+    const { ways } = arenasOf(TOWN)
+    const body = YARD.foes.runner.radius
+    for (const den of TOWN.dens) {
+      const steps = walks(
+        ...([ways, den, start] as const),
+        (now) => along(wayRound(ways, now, start, body), 1000),
+        ...([body, 600] as const),
+      )
+      expect.soft(steps, `${den.x / TILE} ${den.y / TILE}`).not.toBeNull()
+    }
+  })
+
+  it("keeps the baker, flour and the most food in the diner, at the back", () => {
+    const diner = houseOf("diner")
+    const { baker } = ROADSIDE
+    expect(isInPiece(diner, baker)).toBe(true)
+    const inDiner = (what: string) =>
+      TOWN.spots.filter(
+        (spot) =>
+          spot.always === what &&
+          isInPiece(diner, { x: spot.x / TILE, y: spot.y / TILE }),
+      )
+    expect(inDiner("flour").length).toBe(1)
+    expect(inDiner("food").length).toBeGreaterThan(1)
+    expect(TOWN.spots.filter(({ always }) => always === "food")).toEqual(
+      inDiner("food"),
+    )
+  })
+
+  it("lets each be searched from where one stands to look", () => {
+    const { ann } = street(["ann"], TOWN).yard.fighters
+    const night = { lies: {}, uncovered: {} }
+    for (const [i, { id, from }] of town.finds.entries()) {
+      const map = { ...TOWN, spots: [TOWN.spots[i]] }
+      expect.soft(spotBeside(map, night, { ...ann, ...from })?.id, id).toBe(id)
+    }
+  })
+
+  it("has a name for wherever one can walk", () => {
+    for (const { x, y } of reach.all())
+      expect(
+        placeAt(ROADSIDE.places, { x: x / TILE, y: y / TILE }),
+        `${x / TILE} ${y / TILE}`,
+      ).toBeDefined()
+  })
+})

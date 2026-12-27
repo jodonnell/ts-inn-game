@@ -229,7 +229,7 @@ describe("coming home", () => {
 
   it("brings in the baker, if they follow and aren't far", () => {
     const night = loaded.town!.night!
-    const near = { x: door.x + 3200, y: door.y + 6400 }
+    const [near] = TOWN.home.starts
     const following = (place: typeof near) =>
       withTown(loaded, {
         night: {

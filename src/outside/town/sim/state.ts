@@ -1,4 +1,5 @@
 import type { FoundId, Rounds } from "@/src/outside/combat/sim/raid/kit"
+import type { MapId } from "@/src/outside/combat/sim/yard/arena"
 import type { AnyState } from "@/src/shared/sim/state"
 import type { Point } from "@/src/shared/sim/places"
 import type { FoeKind, Yard } from "@/src/outside/combat/sim/yard/state"
@@ -76,5 +77,5 @@ export type Night = Readonly<{
 export type StreetState = AnyState &
   Readonly<{
     yard?: Yard
-    town?: Readonly<{ nights: number; night?: Night }>
+    town?: Readonly<{ nights: number; map?: MapId; night?: Night }>
   }>

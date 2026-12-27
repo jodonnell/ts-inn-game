@@ -6,7 +6,7 @@ import { arenasOf } from "@/src/outside/town/sim/arenas"
 import { goOut } from "@/src/game/sim/leaving"
 import { NIGHT } from "@/src/outside/town/sim/numbers"
 import { TILE, type LootId, type Spot } from "@/src/outside/town/sim/place"
-import { TOWN } from "@/src/outside/town/sim/theMap"
+import { mapOf } from "@/src/outside/town/sim/theMap"
 import type { Night } from "@/src/outside/town/sim/state"
 import { middleOf } from "@/src/shared/sim/places"
 import { farBetween } from "@/src/outside/combat/sim/yard/geometry"
@@ -18,6 +18,7 @@ import { openBoth, pass } from "./windows"
 
 /* Two windows are out in the street together, over a link that takes its time. */
 
+const TOWN = mapOf("old")
 /** Where two can stand before something. */
 const before = ({ x, y, height }: Spot) =>
   [0.5, 1.3].map((along) => ({
@@ -42,7 +43,7 @@ const LIES: readonly LootId[] = ["tins", "money", "bottle"]
 /** Both stand before a shelf, with nobody about. */
 const atShelf = (players: readonly string[]): WholeState => {
   const first = atTime(begun(players), 20 * 60)
-  const out = goOut(first, first.town!)
+  const out = goOut(first, { ...first.town!, map: "old" })
   const yard = out.yard!
   const night: Night = {
     ...out.town!.night!,

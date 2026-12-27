@@ -111,10 +111,12 @@ const beginOn = (day: string | null) => {
 }
 
 /** What of the town was asked for besides. */
+const askedMap = () =>
+  searchParams().get("map") === "old" ? { map: "old" as const } : {}
 const stroll = () => {
   const night = Number(searchParams().get("night") ?? NaN)
   return {
-    isQuiet: searchParams().has("quiet"),
+    ...{ isQuiet: searchParams().has("quiet"), ...askedMap() },
     ...(Number.isInteger(night) && night >= 0 && { night }),
   }
 }
@@ -130,6 +132,7 @@ const stroll = () => {
  * `?event=night` is the same, but begins out there. Those can be played in every build.
  * `?event=stroll` is a walk through the town, in the same way. With `&quiet` nobody else is
  * about, and `&night=3` is that one of its nights.
+ * With `&map=old` these three are in the town that there was before.
  * `?event=menu` has a kitchen that makes everything: see tryMenu.ts.
  *
  * `?day=1` alone begins them on the evening before that day, which is Saturday, as days
@@ -174,11 +177,12 @@ const beginLater = () => {
     if (event === "stroll")
       return strollInTown(innWorld, { ...game, ...stroll() })
     if (event === "town") {
-      const afternoon = afternoonInTown(innWorld, game)
+      const afternoon = afternoonInTown(innWorld, { ...game, ...askedMap() })
       const begin = isBrowserTest() ? window.__newGameTestTown : undefined
       return begin?.(afternoon) ?? afternoon
     }
-    if (event === "night") return nightInTown(innWorld, game)
+    if (event === "night")
+      return nightInTown(innWorld, { ...game, ...askedMap() })
     if (event === "bar") return firstBarNight(innWorld, { ...game, from })
     return laterDay(innWorld, { ...game, event, day: from })
   }

@@ -14,7 +14,7 @@ import type { Pictures } from "@/src/ui/pictures"
 import type { Locale } from "@/src/shared/ui/locale"
 import { RARITY_COLORS } from "@/src/outside/town/ui/rarity"
 import { homeHudOf, newsOf, type HomeHud } from "./homeHud"
-import { TOWN_WORDS, type TownWords } from "@/src/outside/town/ui/townWords"
+import { townWordsOf, type TownWords } from "@/src/outside/town/ui/townWords"
 import "@/src/outside/town/ui/town.css"
 
 /** What is over the inn that has to do with the town. There is nothing in the usual game. */
@@ -139,7 +139,7 @@ export const TownHud = ({
     () => (who === undefined ? null : overPerson({ kind: "guest", id: who })),
     [who],
   )
-  const text = TOWN_WORDS[locale]
+  const text = townWordsOf(locale, hud?.map)
   if (!hud) return null
   const { talk, prompt, slip, bags, stock, waits, news } = hud
   const placeText = (place: string | null) =>

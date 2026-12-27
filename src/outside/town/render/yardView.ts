@@ -12,10 +12,10 @@ import { STEPS_PER_SECOND } from "@/src/shared/sim/pace"
 import type { FightingInput } from "@/src/outside/combat/sim/yard/input"
 import { RAID_YARD } from "@/src/outside/combat/sim/raid/step"
 import type { Point } from "@/src/shared/sim/places"
-import { playedTown } from "@/src/outside/town/sim/theMap"
+import { playedTownOf } from "@/src/outside/town/sim/theMap"
 import { townOn } from "@/src/outside/town/sim/map/town"
 import type { StreetState } from "@/src/outside/town/sim/state"
-import { arenaOf } from "@/src/outside/town/sim/arenaOf"
+import { arenaIn } from "@/src/outside/town/sim/arenaOf"
 import { ARENAS } from "@/src/outside/combat/sim/yard/arena"
 import { stepFighter } from "@/src/outside/combat/sim/yard/fighters"
 import { TURN, wayTo } from "@/src/outside/combat/sim/yard/geometry"
@@ -89,7 +89,6 @@ const MUZZLE = { bright: 15, fades: 0.06 }
 
 const STEPS = STEPS_PER_SECOND
 /** The inn's door in the town. */
-const HOME = { x: 92, y: 1, z: 78 }
 /** So long a town may be built in each picture, in ms. */
 const BUILDS = 12
 /** and so long while something else is seen: people are still at the inn. */
@@ -128,7 +127,7 @@ type Options = Readonly<{
   stillHere?: () => void
   /** What to get ready for before there is a fight. Without it, the one that there is. */
   first?: Readonly<{ arena: Yard["arena"]; players: readonly string[] }> &
-    Pick<Yard, "stroll">
+    Pick<Yard, "stroll" | "map">
 }>
 
 const startRenderer = (canvas: HTMLCanvasElement) => {
@@ -199,7 +198,7 @@ export const createYardView = ({
   renderer.toneMapping = NeutralToneMapping
   renderer.toneMappingExposure = EXPOSURE
 
-  const arena = arenaOf(first.arena, first.stroll?.night)
+  const arena = arenaIn(first)
   const { players } = first
   const isStreet = first.arena === "street"
   const numbers = isStreet ? RAID_YARD : YARD
@@ -207,11 +206,15 @@ export const createYardView = ({
     ? OUTSIDE
     : { toMouse: TO_MOUSE, toStick: TO_STICK }
   const around = first.stroll
-    ? townOn(first.stroll.night)
+    ? townOn(first.stroll.night, first.map)
     : isStreet
-      ? playedTown
+      ? playedTownOf(first.map)
       : null
   const town = around && createTownScene(around, locale, onHeard)
+  const door = around?.plan.door
+  const home = door && {
+    ...{ x: door.x + door.width / 2, y: 1, z: door.y + door.depth / 2 },
+  }
   const curtain = town && createCurtain(container, locale)
   /** A town is built from picture to picture, and drawn when that is done. */
   let building = town ? buildTown(town) : null
@@ -514,7 +517,7 @@ export const createYardView = ({
           return isAwake ? seen(id) : []
         }),
       })
-      curtain?.showHome(yardToScreen(view, HOME), size)
+      if (home) curtain?.showHome(yardToScreen(view, home), size)
     }
     // Both go across the screen, so that it shakes the same each way.
     aimYardCamera(camera, {

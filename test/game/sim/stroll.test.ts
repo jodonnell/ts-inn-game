@@ -12,7 +12,7 @@ import { doing } from "../../outside/combat/sim/yard/play"
 
 const TILE = 3200
 const begin = (more: { isQuiet?: boolean; players?: string[] } = {}) =>
-  strollInTown(innWorld, { seed: 5, players: ["ann"], ...more })
+  strollInTown(innWorld, { seed: 5, players: ["ann"], map: "old", ...more })
 const withYard = (game: WholeState, more: Partial<Yard>): WholeState => ({
   ...game,
   yard: { ...game.yard!, ...more },
@@ -99,6 +99,17 @@ describe("a stroll in the town", () => {
     expect(stateOf(sent, innWorld)).not.toBeNull()
     const wrong = withYard(game, { stroll: { night: 99 } })
     expect(stateOf(wrong, innWorld)).toBeNull()
+  })
+
+  it("is in the town that is played unless the old one is asked for, also begun anew", () => {
+    const now = strollInTown(innWorld, { seed: 5, players: ["ann"] })
+    expect(now.yard!.map).toBeUndefined()
+    expect(arenaIn(now.yard!)).not.toBe(arenaIn(begin().yard!))
+    expect(Object.keys(now.yard!.foes).length).toBeGreaterThan(10)
+    const down = { since: 0, helped: 0 }
+    const lost = after(withAnn(begin(), { hearts: 0, down }), 30)
+    const again = after(lost, 1, doing({ starts: true })).yard!
+    expect(again.map).toBe("old")
   })
 
   it("takes little time for each step, for two and in the thick of it", () => {

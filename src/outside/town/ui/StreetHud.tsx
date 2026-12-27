@@ -10,7 +10,7 @@ import type { Mark, Pocket } from "@/src/outside/town/session/pocket"
 import { FOUND } from "@/src/outside/town/sim/gives"
 import { NIGHT } from "@/src/outside/town/sim/numbers"
 import type { LootId } from "@/src/outside/town/sim/place"
-import { TOWN } from "@/src/outside/town/sim/theMap"
+import { mapOf } from "@/src/outside/town/sim/theMap"
 import type { PicturesSeen } from "@/src/shared/ui/pictures"
 import { useEachPicture } from "@/src/shared/ui/pictures"
 import type { Locale } from "@/src/shared/ui/locale"
@@ -230,8 +230,8 @@ const timeOf = (minute: number) => {
     .join(":")
 }
 
-const homeAt = () => {
-  const { x, y, width, height } = TOWN.home.door
+const homeAt = ({ yard }: StreetPicture) => {
+  const { x, y, width, height } = mapOf(yard.map).home.door
   return { x: x + width / 2, y: y + height / 2 }
 }
 

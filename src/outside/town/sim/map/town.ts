@@ -1,5 +1,5 @@
 import { chance } from "@/src/outside/combat/sim/yard/chance"
-import type { Arena } from "@/src/outside/combat/sim/yard/arena"
+import type { Arena, MapId } from "@/src/outside/combat/sim/yard/arena"
 import { meets } from "@/src/outside/combat/sim/yard/geometry"
 import type { Point, Rect } from "@/src/shared/sim/places"
 import { findsAmong, type Find } from "./finds"
@@ -11,7 +11,7 @@ import {
   type Side,
   type TownThing,
 } from "./kinds"
-import { OLD_TOWN } from "./oldTown"
+import { planOf } from "./plans"
 import type { Plan } from "./plan"
 import type { Post } from "./posts"
 
@@ -56,6 +56,7 @@ const between = (
 
 /** All the walls of a house, with its doors left out. */
 export const wallsOf = (house: House): readonly WallPiece[] => {
+  if (house.isRoof) return []
   const { x, y, width, depth, openings, walls = [] } = house
   const { outer, inner } = WALL
   const along = (side: Side, from: number, to: number): Piece => {
@@ -185,14 +186,16 @@ const makeTown = (plan: Plan, night: number, shut: readonly Bar[]): Town => {
   }
 }
 
-const made = new Map<number, Town>()
-/** The town on a night, which is made once. */
-export const townOn = (night: number): Town => {
+const made = new Map<string, Town>()
+/** A town on a night, which is made once. */
+export const townOn = (night: number, map?: MapId): Town => {
   const which = ((night % NIGHTS) + NIGHTS) % NIGHTS
-  const known = made.get(which)
+  const key = `${map} ${which}`
+  const known = made.get(key)
   if (known) return known
-  const town = makeTown(OLD_TOWN, which, shutOn(OLD_TOWN, which))
-  made.set(which, town)
+  const plan = planOf(map)
+  const town = makeTown(plan, which, shutOn(plan, which))
+  made.set(key, town)
   return town
 }
 

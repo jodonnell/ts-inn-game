@@ -1,7 +1,7 @@
 import type { Point } from "@/src/shared/sim/places"
 import type { FoundId, Gear } from "../raid/kit"
 import type { Mind } from "../raid/state"
-import type { ArenaId } from "./arena"
+import type { ArenaId, MapId } from "./arena"
 
 /*
  * What is going on in the yard, as plain data: whole numbers and no more, as all of the
@@ -128,6 +128,8 @@ export type Phase = Readonly<{
 
 export type Yard = Readonly<{
   arena: ArenaId
+  /** Of the town, if it isn't in the usual one. */
+  map?: MapId
   /** It is a walk through the town on this of its nights: see town/stroll.ts. */
   stroll?: Readonly<{ night: number; quiet?: true }>
   /** What all chance goes by: see chance.ts. */

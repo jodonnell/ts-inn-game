@@ -1,10 +1,14 @@
-import { HOUSES } from "@/src/outside/town/sim/map/houses"
-import type { ThingKind, TownThing } from "@/src/outside/town/sim/map/kinds"
+import type {
+  House,
+  ThingKind,
+  TownThing,
+} from "@/src/outside/town/sim/map/kinds"
 import { isInPiece } from "@/src/outside/town/sim/map/places"
 import { BIG_THINGS } from "./bigThings"
 import { TURNS, type Tools } from "./building"
 import { lampPost } from "./dressing"
 import { HOUSE_THINGS } from "./houseThings"
+import { ROADSIDE_THINGS } from "./roadsideThings"
 import { STREET, type Make } from "./streetThings"
 
 /** Some look otherwise in a house: a counter there isn't a stall. */
@@ -15,18 +19,22 @@ export const makerOf = (
   (isInHouse ? HOUSE_THINGS[kind] : undefined) ??
   STREET[kind] ??
   BIG_THINGS[kind] ??
-  HOUSE_THINGS[kind]
+  HOUSE_THINGS[kind] ??
+  ROADSIDE_THINGS[kind]
 
 /** Puts together what stands somewhere, as it looks there. */
 export const putThing = (
   tools: Tools,
   { kind, x, y, width, depth, faces }: TownThing,
+  houses: readonly House[],
 ) => {
   const [cx, cz] = [x + width / 2, y + depth / 2]
   const seed = Math.round(x * 13 + y * 7.7)
   if (kind === "lamp")
     return tools.m.at({ x: cx, z: cz }, () => lampPost(tools, cx, cz, seed))
-  const house = HOUSES.find((each) => isInPiece(each, { x: cx, y: cz }))?.id
+  const house = houses.find(
+    (each) => !each.isRoof && isInPiece(each, { x: cx, y: cz }),
+  )?.id
   const make = makerOf(kind, house !== undefined)
   if (!make) return
   const isAcross = faces === "east" || faces === "west"

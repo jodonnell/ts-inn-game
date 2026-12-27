@@ -51,6 +51,9 @@ export type PlaceId =
   | "churchLane"
   | "avenue"
   | "towpath"
+  /** Of the town along the highway */
+  | ("innLot" | "highway" | "mainStreet" | "pumps" | "scrapyard")
+  | ("diner" | "dinerKitchen" | "dinerAlley" | "dinerLot" | "gasStation")
 
 /** From nothing to fear, at the inn's door, to the Grand Hotel. */
 export type Danger = 0 | 1 | 2 | 3 | 4
@@ -100,6 +103,8 @@ export type HouseId =
   | "pinkHouse"
   | "northVilla"
   | "southVilla"
+  /** Of the town along the highway */
+  | ("diner" | "gasStation" | "canopy" | "roadInn")
 
 export type House = Piece &
   Readonly<{
@@ -129,6 +134,9 @@ export const LOW = [
     "musicStands",
     "picnic",
   ] as const),
+  // Of the town along the highway
+  ...(["lunchCounter", "pies", "hatch", "prep", "boothTable"] as const),
+  ...(["shopCounter", "lift", "iceBox", "barrier", "chainFence"] as const),
 ] as const
 export const TALL = [
   ...(["lamp", "tree", "postbox", "booth", "kiosk", "car", "van"] as const),
@@ -148,6 +156,11 @@ export const TALL = [
     "bandstandPost",
     "cage",
   ] as const),
+  // Of the town along the highway
+  ...(["boothBack", "jukebox", "grill", "workbench", "dumpster"] as const),
+  ...(["fuelPump", "canopyPost", "dinerSign", "priceSign"] as const),
+  ...(["telephonePole", "pine", "billboard", "streetlight"] as const),
+  ...(["trailer", "truckCab", "patrolCar"] as const),
 ] as const
 export type ThingKind = (typeof LOW)[number] | (typeof TALL)[number]
 

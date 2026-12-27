@@ -162,7 +162,7 @@ const wheelAt = ({ m }: Tools, [x, y, z]: Vec, r: number, wide = 0.2) =>
   })
 
 /** A round old car, along z, with its nose to the south. */
-const car: Make = (tools, w, d, seed) => {
+export const car: Make = (tools, w, d, seed) => {
   const { m } = tools
   // Those that stand across have their sides changed.
   const [wide, long] = [Math.min(w, d), Math.max(w, d)]

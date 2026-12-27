@@ -6,9 +6,8 @@ import {
   RedFormat,
   UnsignedByteType,
 } from "three"
-import { GROUND, SIZE } from "@/src/outside/town/sim/map/ground"
-import { HOUSES } from "@/src/outside/town/sim/map/houses"
 import type { GroundKind, Piece } from "@/src/outside/town/sim/map/kinds"
+import type { Plan } from "@/src/outside/town/sim/map/plan"
 import { LAYERS, type Layer, type Mason } from "./mason"
 import { createGroundMaterial, INDOORS, type TownUniforms } from "./material"
 
@@ -32,8 +31,8 @@ const LOOKS: Readonly<
 const KINDS = Object.keys(LOOKS) as GroundKind[]
 
 /** What the ground is, as a small picture. */
-const areasOf = () => {
-  const [width, height] = [SIZE.width * FINE, SIZE.depth * FINE]
+const areasOf = ({ size, ground, houses }: Plan) => {
+  const [width, height] = [size.width * FINE, size.depth * FINE]
   const data = new Uint8Array(width * height)
   const lay = (
     { x, y, width: wide, depth }: Piece,
@@ -49,8 +48,8 @@ const areasOf = () => {
         row * width + right,
       )
   }
-  for (const { is, ...piece } of GROUND) lay(piece, is)
-  for (const { floor, ...house } of HOUSES)
+  for (const { is, ...piece } of ground) lay(piece, is)
+  for (const { floor, ...house } of houses)
     if (floor) lay(house, floor, INDOORS)
   const texture = new DataTexture(
     ...([data, width, height, RedFormat, UnsignedByteType] as const),
@@ -63,8 +62,9 @@ const areasOf = () => {
 
 const BEYOND = 40
 
-export const createGround = (uniforms: TownUniforms) => {
-  const areas = areasOf()
+export const createGround = (uniforms: TownUniforms, plan: Plan) => {
+  const { size } = plan
+  const areas = areasOf(plan)
   const material = createGroundMaterial(
     uniforms,
     areas,
@@ -74,9 +74,9 @@ export const createGround = (uniforms: TownUniforms) => {
     })),
   )
   // Its edges go on, for no picture to show the end of the world.
-  const shape = new PlaneGeometry(SIZE.width + BEYOND, SIZE.depth + BEYOND)
+  const shape = new PlaneGeometry(size.width + BEYOND, size.depth + BEYOND)
     .rotateX(-Math.PI / 2)
-    .translate(SIZE.width / 2, 0, SIZE.depth / 2)
+    .translate(size.width / 2, 0, size.depth / 2)
   const mesh = new Mesh(shape, material)
   mesh.name = "ground"
   mesh.receiveShadow = true

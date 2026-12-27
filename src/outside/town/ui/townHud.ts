@@ -17,12 +17,18 @@ import { chance } from "@/src/outside/combat/sim/yard/chance"
 const isIn = ({ x, y }: Point, { width, height, ...from }: Rect) =>
   x >= from.x && x <= from.x + width && y >= from.y && y <= from.y + height
 
-/** The building or the part of the town that something is in, by its id. */
+const sizeOf = ({ area: { width, height } }: Readonly<{ area: Rect }>) =>
+  width * height
+
+/** The building or the part of the town that something is in, by its id: the smallest of them. */
 export const placeNameOf = (
   { buildings, parts }: TownMap,
   at: Point,
 ): string | null =>
-  [...buildings, ...parts].find(({ area }) => isIn(at, area))?.id ?? null
+  [...buildings, ...parts]
+    .filter(({ area }) => isIn(at, area))
+    .toSorted((one, other) => sizeOf(one) - sizeOf(other))
+    .at(0)?.id ?? null
 
 /** What there is in one of the places of a cupboard, as far as it is known. */
 export type There =

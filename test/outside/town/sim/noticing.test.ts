@@ -4,7 +4,7 @@ import { isUnaware } from "@/src/outside/combat/sim/raid/moods"
 import { RAID } from "@/src/outside/combat/sim/raid/numbers"
 import { STREET } from "@/src/outside/town/sim/street"
 import { TILE, type TownThing } from "@/src/outside/town/sim/place"
-import { TOWN } from "@/src/outside/town/sim/theMap"
+import { mapOf, TOWN } from "@/src/outside/town/sim/theMap"
 import { farBetween, TURN } from "@/src/outside/combat/sim/yard/geometry"
 import { doing } from "../../combat/sim/yard/play"
 import {
@@ -95,7 +95,7 @@ describe("who is about on a night", () => {
 
   it("is of every kind sooner or later, and none of them knows of anybody", () => {
     const foes = [1, 2, 3, 4, 5, 6].flatMap((seed) =>
-      Object.values(street(["ann"], TOWN, seed).yard.foes),
+      Object.values(street(["ann"], mapOf("old"), seed).yard.foes),
     )
     expect(new Set(foes.map(({ kind }) => kind))).toEqual(
       new Set(["runner", "spitter", "hider", "caller", "last"]),
@@ -116,5 +116,23 @@ describe("who is about on a night", () => {
           expect(worst.some(({ x, y }) => x === foe.x && y === foe.y)).toBe(
             true,
           )
+  })
+
+  it("sits where the map has seats, looking where they do, and not all of them always", () => {
+    const seats = TOWN.dens.filter(({ sits }) => sits)
+    const nights = [1, 2, 3, 4, 5, 6].map((seed) =>
+      Object.values(street(["ann"], TOWN, seed).yard.foes).filter(
+        ({ mind }) => mind!.sits,
+      ),
+    )
+    for (const sitting of nights) {
+      expect(sitting.length).toBeGreaterThan(seats.length / 3)
+      for (const { x, y, way, mind } of sitting) {
+        const seat = seats.find((each) => each.x === x && each.y === y)!
+        expect(way).toBe(seat.sits!.way)
+        expect(mind!.sits).toBe(seat.sits!.sleeps ? "asleep" : "awake")
+      }
+    }
+    expect(new Set(nights.map(({ length }) => length)).size).toBeGreaterThan(1)
   })
 })

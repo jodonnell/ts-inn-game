@@ -5,7 +5,14 @@ import type { FoeKind } from "@/src/outside/combat/sim/yard/state"
  * it is from the inn. Nobody is within sight of its door.
  */
 
-export type Post = Readonly<{ id: string; kind: FoeKind; x: number; y: number }>
+export type Post = Readonly<{
+  id: string
+  kind: FoeKind
+  x: number
+  y: number
+  /** They sit there and look that way, on so many of a hundred nights, and may be fast asleep. */
+  sits?: Readonly<{ way: number; share: number; sleeps?: true }>
+}>
 
 type Spot = readonly [kind: "r" | "s" | "l", x: number, y: number]
 const KINDS = { r: "runner", s: "spitter", l: "last" } as const

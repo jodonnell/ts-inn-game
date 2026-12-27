@@ -5,24 +5,35 @@ import { LINES, type LineId } from "@/src/outside/town/sim/lines"
 import { TILE } from "@/src/outside/town/sim/place"
 import type { Bag } from "@/src/outside/town/sim/state"
 import { beginStreet, type Street } from "@/src/outside/town/sim/stepStreet"
-import { TOWN } from "@/src/outside/town/sim/theMap"
+import { mapOf, TOWN } from "@/src/outside/town/sim/theMap"
 import { placeNameOf, streetHudOf } from "@/src/outside/town/ui/townHud"
-import { TOWN_WORDS } from "@/src/outside/town/ui/townWords"
+import { TOWN_WORDS, townWordsOf } from "@/src/outside/town/ui/townWords"
 import { withFighter, withNight } from "../sim/field"
 
 const LOCALES = ["en", "es"] as const
 
 describe("the words of the town", () => {
   it.each(LOCALES)("has all parts of each line in %s", (locale) => {
-    const { lines } = TOWN_WORDS[locale]
-    for (const id of Object.keys(LINES) as LineId[])
-      expect([id, lines[id].length]).toEqual([id, LINES[id].pages])
+    for (const map of [undefined, "old"] as const) {
+      const { lines } = townWordsOf(locale, map)
+      for (const id of Object.keys(LINES) as LineId[])
+        expect([id, lines[id].length]).toEqual([id, LINES[id].pages])
+    }
   })
 
   it.each(LOCALES)("has a name in %s for each place of the map", (locale) => {
     const { places } = TOWN_WORDS[locale]
-    for (const { id } of [...TOWN.buildings, ...TOWN.parts])
-      expect(places).toHaveProperty(id)
+    for (const { buildings, parts } of [TOWN, mapOf("old")])
+      for (const { id } of [...buildings, ...parts])
+        expect(places).toHaveProperty(id)
+  })
+
+  it.each(LOCALES)("tells in %s of the town that is played", (locale) => {
+    const [now, old] = [townWordsOf(locale), townWordsOf(locale, "old")]
+    for (const id of ["medicine", "baker", "villa"] as const)
+      expect(now.tasks[id]).not.toBe(old.tasks[id])
+    expect(now.lines.tellerTells).not.toEqual(old.lines.tellerTells)
+    expect(now.loot).toBe(old.loot)
   })
 })
 
@@ -92,7 +103,7 @@ describe("what is over the street", () => {
 
 it("knows where in the town something is", () => {
   const { baker } = TOWN.people
-  expect(placeNameOf(TOWN, baker)).toBe("bakery")
+  expect(placeNameOf(TOWN, baker)).toMatch(/^diner/)
   const [part] = TOWN.parts
   const { x, y, height } = part.area
   expect(placeNameOf(TOWN, { x: x + TILE, y: y + height / 2 })).toBe(part.id)

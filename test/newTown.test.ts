@@ -60,10 +60,10 @@ it("shows the street once one is out there, and the inn again after it, and save
     for (const code of codes)
       window.dispatchEvent(new KeyboardEvent(type, { code, bubbles: true }))
   }
-  // South, away from the door, and north again and in by it
+  // North, away from the door, and south again and in by it
   const [away, back] = [
-    ["KeyS", "KeyA"],
     ["KeyW", "KeyD"],
+    ["KeyS", "KeyA"],
   ]
   keys("keydown", away)
   await soon(() => expect(now().town!.night!.isAway).toBe(true), {

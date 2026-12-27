@@ -61,6 +61,9 @@ const PAIRS: Readonly<Record<Danger, readonly [number, number]>> = {
   ...{ 1: [25, 45], 2: [45, 70] },
   ...{ 3: [55, 80], 4: [70, 100] },
 }
+/** Of a hundred who sit somewhere, how many spit, and how many more there are for two. */
+const SPITS = 30
+const MORE_SIT = 20
 /** How far apart two stand. */
 const APART = 2100
 /** How much room any of them needs who stands about. */
@@ -78,19 +81,37 @@ export const drawFoes = (
   const at = many > 1 ? 1 : 0
   const worst = dens.flatMap(({ danger }, i) => (danger === 4 ? [i] : []))
   const largest = worst[chance(seed, "largest", 0, Math.max(1, worst.length))]
+  const sit = (id: string, i: number, kind: FoeKind) => {
+    const { x, y, sits, wanders } = dens[i]
+    const { way, sleeps } = sits!
+    foes[id] = {
+      ...{ x, y, kind, does: "walks", since: step, ready: step, way },
+      left: YARD.foes[kind].left,
+      mind: mindAt({ x, y, wanders, sits: sleeps ? "asleep" : "awake" }, step),
+    }
+  }
   const add = (id: string, x: number, y: number, kind: FoeKind, i: number) => {
     const { left } = YARD.foes[kind]
     foes[id] = {
       ...{ x, y, kind, does: "walks", since: step, ready: step },
       way: chance(seed, `${id} looks`, 0, TURN),
       left: kind === "last" ? (at ? LARGEST.forTwo : LARGEST.alone) : left,
-      mind: mindAt(dens[i], step),
+      mind: mindAt(
+        { x: dens[i].x, y: dens[i].y, wanders: dens[i].wanders },
+        step,
+      ),
     }
   }
-  dens.forEach(({ x, y, danger }, i) => {
+  dens.forEach(({ x, y, danger, sits }, i) => {
     if (i === largest) return add(`den-${i}`, x, y, "last", i)
     const draws = (what: string, share: number) =>
       chance(seed, `den ${i} ${what}`, 0, 100) < share
+    if (sits) {
+      const share = sits.share + (at ? MORE_SIT : 0)
+      if (draws("there", share))
+        sit(`den-${i}`, i, draws("spits", SPITS) ? "spitter" : "runner")
+      return
+    }
     if (!draws("there", THERE[danger][at])) return
     const kinds = KINDS[danger]
     const kind = (which: string) =>
