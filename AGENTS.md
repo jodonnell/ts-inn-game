@@ -87,6 +87,14 @@ unless all that was chosen ran.
   together. Make the slowest of what you added faster. Raise the budget only if I agree, in a commit of its own.
 - **A failure there for time** is a race, or a test that is too slow. Neither goes away with a rerun.
 
+## Playing a branch of the PC on the Mac
+
+The Mac reaches the PC over Tailscale, so a branch can be played there without pushing it. When the user asks for that,
+run `npm run dev:mac` in the branch's worktree on the PC, in the background (`npm install` first if it has no
+`node_modules`), and give them the "Network" link that it prints, with the number: Vite refuses the PC's name.
+Only the user's own devices on Tailscale can open it. Leave it on while they play, and stop it when they are done.
+Saves belong to the address and port, so branches played on the same port share them.
+
 ## Working in the cloud
 
 Big pieces of work go to a cloud VM of their own, so that they don't wait in line for this computer. Do small jobs here,
