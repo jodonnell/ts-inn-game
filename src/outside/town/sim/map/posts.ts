@@ -12,11 +12,10 @@ type Spot = readonly [kind: "r" | "s" | "l", x: number, y: number]
 const KINDS = { r: "runner", s: "spitter", l: "last" } as const
 
 const SPOTS: Readonly<Record<string, readonly Spot[]>> = {
+  // The first that one comes to from the inn, so few
   square: [
-    ["r", 45.8, 70],
     ["r", 58.5, 69.4],
     ["s", 54.5, 64.6],
-    ["r", 45.4, 81.6],
     ["r", 60.6, 79],
   ],
   innStreet: [
