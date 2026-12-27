@@ -20,6 +20,7 @@ import {
 import { isClear } from "../yard/paths"
 import type { Fighter, Foe, Yard } from "../yard/state"
 import type { Noise } from "./noises"
+import { hunting } from "./hunting"
 import { into, minding, type Around, type Known } from "./noticing"
 import { isHunter } from "./moods"
 import { RAID } from "./numbers"
@@ -73,8 +74,23 @@ const goalOf = (
   return { x: mind.x + by.x, y: mind.y + by.y }
 }
 
+/** How fast they are after somebody who isn't near enough yet, */
+const hurriesOf = ({ kind }: Known) =>
+  isHunter(kind) ? RAID.hunters.chases[kind] : FEEL.hurries
+/** and to where they saw them last. */
+const seeksOf = ({ kind }: Known) =>
+  isHunter(kind) ? RAID.hunters.chases[kind] : FEEL.seeks
+/** and to where they have heard something. */
+const looksOf = ({ kind }: Known) =>
+  isHunter(kind) ? RAID.hunters.hunts[kind] : FEEL.looks
+
 /** What they do who aren't after anybody whom they see. */
-const calmly = (foe: Known, id: string, around: Around): Known => {
+const calmly = (
+  foe: Known,
+  id: string,
+  fighters: Yard["fighters"],
+  around: Around,
+): Known => {
   const { arena, seed, now, numbers } = around
   const { mind } = foe
   const took = now - mind.since
@@ -83,6 +99,7 @@ const calmly = (foe: Known, id: string, around: Around): Known => {
     ...foe,
     mind: into(mind, mood, now, at),
   })
+  if (mind.mood === "hunts") return hunting(foe, id, fighters, around)
   if (mind.mood === "dozes") {
     if (!isHome) return goesOn("wanders")
     if (mind.sits) return stirring(foe, id, around)
@@ -104,19 +121,24 @@ const calmly = (foe: Known, id: string, around: Around): Known => {
   }
   const { at = mind } = mind
   if (mind.mood === "listens")
-    return took < FEEL.listens
+    return took < (mind.hunts ? RAID.hunters : FEEL).listens
       ? turning(foe, wayTo(foe, at))
       : goesOn("looks", at)
   if (mind.there !== undefined) {
-    const lasts = mind.mood === "seeks" ? FEEL.seeksAbout : FEEL.looksAbout
+    const { seeksAbout, looksAbout } = FEEL
+    const lasts = mind.hunts
+      ? RAID.hunters.looksAbout
+      : mind.mood === "seeks"
+        ? seeksAbout
+        : looksAbout
     return now - mind.there < lasts
       ? lookingAbout(foe, id, around)
-      : goesOn("wanders")
+      : goesOn(mind.hunts ? "hunts" : "wanders")
   }
   if (farBetween(foe, at) < THERE || took > FEEL.most)
     return { ...foe, mind: { ...mind, there: now } }
-  const isEager = mind.mood === "seeks"
-  return walksRound(foe, at, isEager ? FEEL.seeks : FEEL.looks, around)
+  const speed = mind.mood === "seeks" ? seeksOf(foe) : looksOf(foe)
+  return walksRound(foe, at, speed, around)
 }
 
 /** Whoever is hit as they draw their breath calls nobody. */
@@ -204,13 +226,6 @@ const stalking = (foe: Known, goal: Fighter | null, around: Around): Known => {
   return { ...foe, ...slide(arena, foe, by, radius) }
 }
 
-/** How fast they are after somebody who isn't near enough yet, */
-const hurriesOf = ({ kind }: Known) =>
-  isHunter(kind) ? RAID.hunters.chases[kind] : FEEL.hurries
-/** and to where they saw them last. */
-const seeksOf = ({ kind }: Known) =>
-  isHunter(kind) ? RAID.hunters.chases[kind] : FEEL.seeks
-
 const stepOne = (
   before: Known,
   id: string,
@@ -241,7 +256,7 @@ const stepOne = (
   }
   // Whatever they were about to do they do first.
   if (foe.does !== "walks") return act(foe, id, null, around)
-  return { foe: calmly(foe, id, around) }
+  return { foe: calmly(foe, id, fighters, around) }
 }
 
 /** All of them after a step in which these noises were made, and what they have spat in it. */

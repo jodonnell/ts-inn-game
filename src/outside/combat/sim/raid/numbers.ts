@@ -158,6 +158,18 @@ export const RAID = {
     /** How fast they are after whom they see. Who runs goes 828 in a step. */
     // 7 tiles a second, and 4
     chases: { clay: 1120, glazed: 640 },
+    /** The same as they look for somebody. */
+    hunts: { clay: 520, glazed: 400 },
+    /**
+     * How far from somebody their idea of where that is can be: such a share of how far away
+     * they are, in percent, but no less than this and no more.
+     */
+    strays: { share: 45, least: 2.5 * TILE, most: 10 * TILE },
+    /** How long they listen, and look about before the next idea, and how much longer at most. */
+    ...{ listens: 9, looksAbout: 14, longer: 26 },
+    /** They never go by one idea for longer than this. */
+    // 8 seconds
+    most: 160,
   },
 } as const
 export type RaidNumbers = typeof RAID

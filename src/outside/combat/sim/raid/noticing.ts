@@ -20,9 +20,11 @@ export type Known = Foe & Readonly<{ mind: Mind }>
 export type Around = Surroundings & Readonly<{ noises: readonly Noise[] }>
 
 export const into = (mind: Mind, mood: Mood, now: number, at?: Point): Mind => {
-  const { x, y, wanders, hunts, sits, sure, saw } = mind
+  const { x, y, hunts, sits, sure, saw } = mind
+  // Who hunts keeps nothing any more once they have noticed somebody.
+  const isOff = hunts && mood !== "hunts" && mood !== "listens"
   return {
-    ...{ x, y, wanders, mood, since: now },
+    ...{ x, y, wanders: isOff ? 0 : mind.wanders, mood, since: now },
     ...(hunts && { hunts }),
     // They get up as soon as they do more than listen.
     ...(sits && mood === "listens" && { sits }),
@@ -100,6 +102,10 @@ const withSure = (mind: Mind, sure: number): Mind => {
   return sure > 0 ? { ...rest, sure } : rest
 }
 
+/** Whether they are at nothing that a noise would keep them from. */
+const isIdle = ({ mood }: Mind) =>
+  mood === "dozes" || mood === "wanders" || mood === "hunts"
+
 /** What they make of what they see, hear and feel in a step. */
 export const minding = (
   foe: Known,
@@ -126,14 +132,12 @@ export const minding = (
   const heard = heardBy(foe, around)
   if (heard) {
     if (heard.calls) return into(mind, "seeks", now, heard.calls)
-    if (mood === "dozes" || mood === "wanders")
-      return into(mind, "listens", now, heard)
+    if (isIdle(mind)) return into(mind, "listens", now, heard)
     if (mood === "listens") return { ...mind, at: { x: heard.x, y: heard.y } }
     return into(mind, mood, now, heard)
   }
   if (seen && mind.sure! >= FEEL.wonders) {
-    if (mood === "dozes" || mood === "wanders")
-      return into(mind, "listens", now, seen)
+    if (isIdle(mind)) return into(mind, "listens", now, seen)
     if (mood === "listens") return { ...mind, at: { x: seen.x, y: seen.y } }
     return into(mind, mood, now, seen)
   }
