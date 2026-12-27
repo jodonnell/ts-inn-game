@@ -201,6 +201,18 @@ describe("what is said on the first trip", () => {
     expect(hintOf(down)).toBe("down")
   })
 
+  it("isn't to come home with what somebody has who is gone", () => {
+    const two = beginStreet(TOWN, {
+      ...{ seed: 5, step: 0, places: 8, isBakerHome: false, owns: [] },
+      players: ["ann", "bob"].map((id) => ({ id, meals: [] })),
+      isFirst: true,
+    })
+    const packs = { ann: [], bob: packOf(["littleFuel"]) }
+    const has = withNight(two, { packs })
+    expect(hintOf(has)).toBe("home")
+    expect(hintOf(withFighter(has, { away: true }, "bob"))).toBe("fuel")
+  })
+
   it("is nothing on any other night, and takes the place of all the keys", () => {
     expect(hintOf(out())).toBeNull()
     expect(seen(out()).isNew).toBe(true)

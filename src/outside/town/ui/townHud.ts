@@ -9,7 +9,7 @@ import { NIGHT } from "@/src/outside/town/sim/numbers"
 import { doesAtPump, type PumpDoes } from "@/src/outside/town/sim/pumping"
 import { doesAtCar, type SiphonDoes } from "@/src/outside/town/sim/siphoning"
 import { TILE, type LootId, type TownMap } from "@/src/outside/town/sim/place"
-import { hasFuel } from "@/src/outside/town/sim/firstTrip"
+import { hasFuel, isFuelThere } from "@/src/outside/town/sim/firstTrip"
 import { farBetween } from "@/src/outside/combat/sim/yard/geometry"
 import {
   hasRoomFor,
@@ -112,9 +112,7 @@ const hintOf = (yard: Yard, night: Night, id: string): Hint | null => {
   )
   if (isLunging) return "roll"
   if (near.length > 0) return "shoot"
-  return Object.keys(yard.fighters).some((each) => hasFuel(night, each))
-    ? "home"
-    : "fuel"
+  return isFuelThere(yard, night) ? "home" : "fuel"
 }
 
 export type StreetHud = Readonly<{

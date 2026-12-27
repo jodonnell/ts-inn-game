@@ -1,7 +1,8 @@
-import { Box3, InstancedMesh, Matrix4 } from "three"
+import { Box3, Color, InstancedMesh, Matrix4 } from "three"
 import { describe, expect, it } from "vitest"
 import { createFlying } from "@/src/outside/combat/render/yard/flying"
 import { RAID } from "@/src/outside/combat/sim/raid/numbers"
+import { RAID_YARD } from "@/src/outside/combat/sim/raid/step"
 import type { Rect } from "@/src/shared/sim/places"
 import type { Foe, Yard } from "@/src/outside/combat/sim/yard/state"
 import { EMPTY, quietYard, runner, TILE } from "../../sim/yard/play"
@@ -59,6 +60,25 @@ describe("the sign that somebody is about to", () => {
     expect(wide(glazed)).toBeLessThan(wide(clay) / 3)
     expect(long(glazed)).toBeGreaterThan(long(clay))
     expect(shown(warning("glazed"), warns).acid).toBeUndefined()
+  })
+
+  it("jumps up only once they don't turn any more, by the numbers that they go by", () => {
+    const { clay } = RAID_YARD.foes
+    const slow = { ...clay, warns: 3 * clay.warns } as unknown as typeof clay
+    const slowly = { ...RAID_YARD, foes: { ...RAID_YARD.foes, clay: slow } }
+    const bright = (now: number, numbers?: typeof slowly) => {
+      const flying = createFlying(EMPTY, () => {})
+      flying.showLanes(warning("clay"), now, (_, foe) => foe, numbers)
+      const color = new Color()
+      flying.group.traverse((mesh) => {
+        if (mesh instanceof InstancedMesh && mesh.name === "lane")
+          mesh.getColorAt(0, color)
+      })
+      return color.r
+    }
+    const soon = bright(clay.warns)
+    expect(bright(clay.warns, slowly)).toBeLessThan(soon / 1.5)
+    expect(bright(slow.warns, slowly)).toBeCloseTo(soon)
   })
 
   it("ends at a wall, as the bullet will", () => {

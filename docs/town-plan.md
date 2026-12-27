@@ -98,13 +98,14 @@ A backpack has 8 places, or 12. Things take 1, 2 or 4 of them. "All" takes what 
 `?event=first-trip` begins it, in every build, alone or for two (`sim/firstTrip.ts`, `NIGHT.first`). Nothing in the game leads
 to it yet. One learns by it how it goes out there:
 
-- Only the car nearest to the inn's door has fuel, and its mark is at the edge of the screen. The minute doesn't run, no
-  clock is shown, it doesn't get light, and there is neither baker nor suitcase.
+- Only the car nearest to the inn's door has fuel, and its mark is at the edge of the screen. The minute doesn't run and
+  isn't shown, the evening stands still, and there is neither baker nor suitcase.
 - One of clay comes once 3 seconds of fuel have run, from out of sight over open ground, 9 to 13 tiles off. Its sign takes a
   second and a half, about three times as long as usual, and its run is slower. Nobody comes after it.
 - Whoever falls gets up again right there after 2 seconds with all they had, and is let be for some seconds.
 - A line says what to do just then: the fuel, shoot, roll, or back in. Keys or buttons, by what one has in hand.
-- It is over as soon as one of them comes in with fuel. Without it the door leads nowhere.
+- It is over as soon as one of them comes in with fuel. Without it the door leads nowhere, and who lies there is
+  waited for. If the fuel is gone with a friend who left, there is some in the car again.
 
 ### The suitcase
 

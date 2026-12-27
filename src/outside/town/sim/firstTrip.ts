@@ -50,6 +50,19 @@ const FUEL: readonly LootId[] = ["fuel", "littleFuel"]
 export const hasFuel = ({ packs }: Pick<Night, "packs">, id: string) =>
   (packs[id] ?? []).some(({ what }) => FUEL.includes(what))
 
+/** Whether anybody who is there has fuel with them. */
+export const isFuelThere = (
+  { fighters }: Pick<Yard, "fighters">,
+  night: Pick<Night, "packs">,
+) =>
+  Object.keys(fighters).some((id) => !fighters[id].away && hasFuel(night, id))
+
+/** With fuel in the car again if all of it is gone with who had it, or was put away. */
+const withFuel = (map: TownMap, { yard, night }: Street): Street =>
+  Object.keys(night.cars ?? {}).length > 0 || isFuelThere(yard, night)
+    ? { yard, night }
+    : { yard, night: { ...night, cars: firstCar(map) } }
+
 /** Whether so much has run out of a car, or is in a backpack, that somebody has heard it. */
 const isTime = (night: Night) =>
   Object.values(night.cars ?? {}).some((ran) => ran >= FEEL.comesAfter) ||
@@ -137,5 +150,9 @@ export const stepFirst = (
 ): Street => {
   if (!night.first) return { yard, night }
   const goesOn = yard.phase.kind === "lost" ? { ...yard, phase: before } : yard
-  return withEnemy(map, { yard: withUp(goesOn, now), night }, now)
+  return withEnemy(
+    map,
+    withFuel(map, { yard: withUp(goesOn, now), night }),
+    now,
+  )
 }

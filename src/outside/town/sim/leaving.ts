@@ -35,7 +35,10 @@ const isFarOff = (
   place: Readonly<{ x: number; y: number }>,
 ) => farBetween(place, middleOf(door)) > NIGHT.away
 
-/** The first trip is over as soon as somebody is in with the fuel, and never without it. */
+/**
+ * The first trip is over as soon as somebody is in with the fuel, and never without it. Who lies
+ * there is waited for, as they get up again by themselves, and would lose what they have.
+ */
 const leavingFirst = (
   { home }: TownMap,
   { yard, night }: Street,
@@ -43,7 +46,10 @@ const leavingFirst = (
   const isIn = Object.entries(yard.fighters).some(
     ([id, each]) => isUp(each) && isInDoor(home, each) && hasFuel(night, id),
   )
-  const leaves = isIn ? night.leaves + 1 : 0
+  const isLying = Object.values(yard.fighters).some(
+    ({ away, down }) => !away && down,
+  )
+  const leaves = isIn && !isLying ? night.leaves + 1 : 0
   return { night: { leaves }, goesIn: leaves >= NIGHT.goesIn }
 }
 

@@ -6,6 +6,9 @@ import { packOf } from "@/src/outside/town/sim/packing"
 import { DAY } from "@/src/outside/town/sim/hours"
 import { TOWN } from "@/src/outside/town/sim/theMap"
 import { middleOf } from "@/src/shared/sim/places"
+import { TOWN_CONFIG } from "@/src/game/sim/config"
+import { nightMinute } from "@/src/game/sim/stepTown"
+import { stepsIn } from "@/src/sim/clock"
 import { innWorld } from "@/src/sim/rooms"
 import { after, atTime, until, withTown } from "./days"
 
@@ -45,6 +48,11 @@ describe.each([[["ann"]], [["ann", "bob"]]])("the first trip of %j", (all) => {
     expect(home.town!.stock.littleFuel).toBe(1)
     expect(home.town!.night).toBeUndefined()
     expect(stateOf(home, innWorld)).not.toBeNull()
+  })
+
+  it("has the evening stand still, for nobody to see it get light", () => {
+    const late = { ...begun, step: begun.step + stepsIn(8 * 60, TOWN_CONFIG) }
+    expect(nightMinute(late, TOWN_CONFIG)).toBe(nightMinute(begun, TOWN_CONFIG))
   })
 
   it("isn't over because it gets light", () => {

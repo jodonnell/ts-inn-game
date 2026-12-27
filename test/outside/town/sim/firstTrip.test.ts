@@ -221,6 +221,21 @@ describe("the end of the first trip", () => {
     expect(leaves(withFuel(two, "bob"))).toBe(true)
   })
 
+  it("waits for who lies there, for them to lose nothing", () => {
+    const two = withFuel(withFighter(first(["ann", "bob"]), door))
+    const down = { hearts: 0, down: { since: 0, helped: 0 } }
+    expect(leaves(withFighter(two, down, "bob"))).toBe(false)
+    expect(leaves(two)).toBe(true)
+  })
+
+  it("can still come if the one with the fuel is gone", () => {
+    const two = withFuel(first(["ann", "bob"]), "bob")
+    const empty = withNight(two, { cars: {}, first: { came: 0 } })
+    expect(run(empty, 1).night.cars).toEqual({})
+    const gone = { bob: { ...NO_INPUT, away: "briefly" as const } }
+    expect(run(empty, 1, gone).night.cars).toEqual({ [carId]: 0 })
+  })
+
   it("is told to a friend's window like any night", () => {
     expect(isNight(begun.night)).toBe(true)
     expect(isNight(came.street.night)).toBe(true)

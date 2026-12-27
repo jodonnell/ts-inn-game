@@ -13,6 +13,7 @@ import type { FightingInput } from "@/src/outside/combat/sim/yard/input"
 import { RAID_YARD } from "@/src/outside/combat/sim/raid/step"
 import type { Point } from "@/src/shared/sim/places"
 import { playedTownOf } from "@/src/outside/town/sim/theMap"
+import { FIRST_YARD } from "@/src/outside/town/sim/firstTrip"
 import { mapOf } from "@/src/outside/town/sim/theMap"
 import { townOn } from "@/src/outside/town/sim/map/town"
 import type { StreetState } from "@/src/outside/town/sim/state"
@@ -501,6 +502,7 @@ export const createYardView = ({
         ground.size.width,
         ground.size.depth,
         share,
+        current.town?.night?.first && FIRST_YARD.foes.clay,
       )
       if (foe.does === "runs" && Math.random() < seconds * 18)
         effects.dust(spot.x, spot.z)
@@ -536,7 +538,7 @@ export const createYardView = ({
       : yard
     flying.showSpits(known, now, moving, foeAt)
     flying.showPuddles(yard, now)
-    flying.showLanes(known, now, foeAt)
+    flying.showLanes(known, now, foeAt, night?.first && FIRST_YARD)
     const shaken = effects.show(moving, motion.matches)
     if (town) {
       const seen = (id: string) => shown.get(id) ?? []
@@ -592,7 +594,6 @@ export const createYardView = ({
       left?.showEverything()
       drops?.showEverything()
       fillers?.showEverything()
-      fillers?.showEverything()
       aimYardCamera(camera, {
         ...{ width: 1, height: 1, pixelsPerTile: town ? 1 / 200 : 1 / 60 },
         middle: { x: ground.size.width / 2, z: ground.size.depth / 2 },
@@ -613,6 +614,7 @@ export const createYardView = ({
     effects.showEverything()
     left?.showEverything()
     drops?.showEverything()
+    fillers?.showEverything()
     // As it is drawn before the finish: onto a picture, whose shaders are others.
     const target =
       finish && new WebGLRenderTarget(1, 1, { type: HalfFloatType })
