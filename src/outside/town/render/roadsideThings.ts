@@ -1,4 +1,5 @@
 import type { ThingKind } from "@/src/outside/town/sim/map/kinds"
+import { iceBox, logPile } from "./stationFront"
 import { billboard, priceSign } from "./roadSigns"
 import { mixed } from "@/src/shared/render/shapes"
 import { AMBER, COLD, mess, PAINT, pick, type Tools } from "./building"
@@ -295,25 +296,6 @@ const shopCounter: Make = (tools, w, d, seed) => {
     )
 }
 
-const iceBox: Make = (tools, w, d) => {
-  const { m, sign, shine } = tools
-  m.with({ gloss: 0.8 }, () => {
-    m.box([0, 0, 0], [w, 1.3, d], 0xdfe8ee, { soft: 0.05 })
-    m.box([0, 0.1, d / 2], [0.03, 1, 0.03], P.steel, { soft: 0 })
-  })
-  sign(
-    {
-      ...{ text: both("ICE", "HIELO"), ink: "#e8f6ff", board: "#2f6fae" },
-      ...{ font: "wide", glow: 0.35, channel: "dying" },
-    },
-    ...([
-      [0, 0.86, d / 2 + 0.03],
-      [w * 0.8, 0.5],
-    ] as const),
-  )
-  shine([0, 1, d / 2 + 0.4], FROST, 0.6, 2.4, { channel: "dying" })
-}
-
 const barrier: Make = along((tools, w, d) => {
   const { m, shine } = tools
   const many = Math.max(3, Math.round(w / 0.45))
@@ -441,23 +423,6 @@ const campfire: Make = ({ m, shine }, w) => {
 }
 
 /** Split, and stacked higher than one can see over. */
-const logPile: Make = along(({ m }, w, d, seed) => {
-  const r = 0.15
-  for (let line = 0; line < 6; line += 1)
-    for (let x = -w / 2 + r + (line % 2) * r; x < w / 2 - r / 2; x += 2 * r)
-      m.with({ layer: "planks" }, () => {
-        const color = mixed(CUT_WOOD, 0x8a6442, mess(seed + x * 7 + line))
-        m.box([x, line * 0.26, 0], [0.27, 0.25, d * 0.92], color, {
-          soft: 0.09,
-        })
-      })
-  for (const x of [-w / 2, w / 2])
-    m.box([x, 0, 0], [0.1, 1.75, d], BARK, { soft: 0.02 })
-  m.with({ layer: "roof" }, () =>
-    m.box([0, 1.72, 0], [w + 0.4, 0.09, d + 0.5], 0x4d4a46, { soft: 0.02 }),
-  )
-})
-
 /** What the logs were on, with those that stayed on it. */
 const logTrailer: Make = along((tools, w, d, seed) => {
   const { m } = tools

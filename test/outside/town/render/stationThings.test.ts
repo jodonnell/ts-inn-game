@@ -29,6 +29,9 @@ const built = (thing: TownThing, inTown = houses) => {
   return { shape, lamps, ...shape.boundingBox! }
 }
 const inYard = near.filter(({ y }) => y < station.y - 2)
+const atWalls = near.filter(({ kind }) =>
+  ["iceBox", "bin", "logPile"].includes(kind),
+)
 const atRoad = near.filter(({ kind }) => kind === "priceSign")
 const wrecks = inYard.filter(({ kind }) => kind === "car" || kind === "van")
 
@@ -36,6 +39,7 @@ describe("what stands at the station", () => {
   it.each([
     ["the yard", inYard],
     ["the road", atRoad],
+    ["front", atWalls],
   ])("in %s stays on its place, and is made of more than boxes", (_, own) => {
     expect(own.length).toBeGreaterThan(0)
     for (const thing of own) {

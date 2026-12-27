@@ -1,5 +1,6 @@
 import type {
   House,
+  HouseId,
   ThingKind,
   TownThing,
 } from "@/src/outside/town/sim/map/kinds"
@@ -11,6 +12,7 @@ import { HOUSE_THINGS } from "./houseThings"
 import { ROADSIDE_THINGS } from "./roadsideThings"
 import { LAKESIDE_MAKES } from "./lakesideThings"
 import { IN_YARD } from "./scrapyard"
+import { BEFORE_WALLS } from "./stationFront"
 import { seedOf } from "./trees"
 import { STREET, type Make } from "./streetThings"
 
@@ -26,17 +28,23 @@ export const makerOf = (
   HOUSE_THINGS[kind] ??
   ROADSIDE_THINGS[kind]
 
-/** Right behind the station, where what is left there won't be fetched. */
-const isInYard = ({ x, y }: TownThing, houses: readonly House[]) =>
-  houses.some(
-    (each) =>
-      each.id === "gasStation" &&
-      x > each.x - 1 &&
-      x < each.x + each.width + 2 &&
-      y < each.y - 2 &&
-      y > each.y - 6,
-  )
-const YARD: Partial<Record<ThingKind, Make>> = IN_YARD
+type Makes = Partial<Record<ThingKind, Make>>
+const [YARD, FRONT]: readonly Makes[] = [IN_YARD, BEFORE_WALLS]
+
+/** At the station everything looks as it does nowhere else. */
+const atStation = (
+  { kind, x, y }: TownThing,
+  houses: readonly House[],
+  house: HouseId | undefined,
+): Make | undefined => {
+  const station = houses.find(({ id }) => id === "gasStation")
+  if (house || !station) return undefined
+  if (x < station.x - 1 || x > station.x + station.width + 2) return undefined
+  // Right behind it, where what is left there won't be fetched, and right before it
+  const [behind, before] = [station.y - y, y - station.y - station.depth]
+  if (behind > 2 && behind < 6) return YARD[kind]
+  return before >= 0 && before < 1 ? FRONT[kind] : undefined
+}
 
 /** Puts together what stands somewhere, as it looks there. */
 export const putThing = (
@@ -53,8 +61,7 @@ export const putThing = (
     (each) => !each.isRoof && isInPiece(each, { x: cx, y: cz }),
   )?.id
   const make =
-    (isInYard(thing, houses) ? YARD[kind] : undefined) ??
-    makerOf(kind, house !== undefined)
+    atStation(thing, houses, house) ?? makerOf(kind, house !== undefined)
   if (!make) return
   const isAcross = faces === "east" || faces === "west"
   const [w, d] = isAcross ? [depth, width] : [width, depth]
