@@ -226,6 +226,11 @@ export const createTownMaterial = (uniforms: TownUniforms, sign?: Texture) => {
             : off.x > off.z ? vec2( vTown.z, vTown.y / slope ) : vec2( vTown.x, vTown.y / slope );
           vec4 pattern = coverAt( at, vKind.x );
           float glow = vTint.a;
+          if ( vKind.x == ${LAYERS.indexOf("needles")}.0 ) {
+            // The edges of boughs fray, and nothing of them glows.
+            if ( glow / ${MOST_GLOW}.0 > 0.62 + pattern.b * 0.55 ) discard;
+            glow = 0.0;
+          }
           diffuseColor.rgb = vTint.rgb;
           ${
             sign
@@ -255,7 +260,11 @@ export const createTownMaterial = (uniforms: TownUniforms, sign?: Texture) => {
       else if ( vKind.w < ${CHANNELS.cloth - 0.5} )
         outgoingLight += uSky * vKind.y / 255.0 * pattern.a * ( 0.25 + 0.75 * facing.y ) * ( part > 0 && facing.y > 0.3 ? 2.2 : 0.9 );
       outgoingLight = withMist( outgoingLight, lamps );
-      $&`,
+      vec3 inTheOpen = outgoingLight;
+      $&
+      // What nobody sees is made darker in between: see fog.ts. Trees keep some of the moon.
+      if ( vKind.x == ${LAYERS.indexOf("needles")}.0 )
+        gl_FragColor.rgb = max( gl_FragColor.rgb, inTheOpen * vKind.y / 255.0 );`,
     )
   }
   material.customProgramCacheKey = () => `town ${sign ? "sign" : ""}`
