@@ -4,7 +4,7 @@ import { DIALOGUE, type LineId } from "./dialogue"
 import { workAfter, type Work } from "./jobs"
 import { goesOn } from "./laundry"
 import { isRemark } from "./passingBy"
-import { cutSince, FUSES, isPowerOut, workOnFuses } from "./power"
+import { cutSince, FUSES, isOutOfFuel, isPowerOut, workOnFuses } from "./power"
 import { shared, replaced } from "./shared"
 import type { GameState, Guest } from "./state"
 import { isInStreet, roomAt, type World } from "./world"
@@ -122,6 +122,8 @@ export const stepShouts = (
   const shouts = awake[turn % awake.length]
   const { inRoom, elsewhere } = TURNS[turn % TURNS.length]
   const line = isInRoom(world, shouts) ? inRoom : elsewhere
+  // It would send players to where there is nothing to be done.
+  if (line === "tryTheFuseBox" && isOutOfFuel(after)) return guests
   return replaced(guests, shouts, {
     ...shouts,
     says: { line, since: step },

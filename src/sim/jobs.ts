@@ -17,7 +17,7 @@ import { bellAreaOf, STUCK_BELL, stepsToFree } from "./stuckBell"
 import { washesIn, workOnWash } from "./reek"
 import { workOnJunk } from "./junk"
 import { FLUE, flueJob, isFlueBlocked } from "./smoke"
-import { FUSES, isPowerOut, workOnFuses } from "./power"
+import { FUSES, isOutOfFuel, isPowerOut, workOnFuses } from "./power"
 import type { FixtureState, GameState, Mud } from "./state"
 import { areaOfWasher, WASHER, washerJobOf } from "./washer"
 import {
@@ -198,6 +198,7 @@ const fusesIn = (
   const { fuseBox } = world
   const loose = state.seance?.loose
   if (!fuseBox || (!isPowerOut(state) && !loose)) return []
+  if (isOutOfFuel(state)) return []
   if (roomAt(world, middleOf(fuseBox)) !== room) return []
   if (loose && !isPowerOut(state))
     return [

@@ -64,6 +64,8 @@ export const HAPPINESS = {
     sawCobwebs: -1,
     /** The same for broken floorboards, on top of that. */
     sawBrokenFloor: -1,
+    /** There was no water to drink on a day. It counts once. */
+    thirsty: -1,
     /** Players left the door of their room open: see leftOpen.ts. It counts once. */
     doorLeftOpen: -1,
     /** They were sent to a room that somebody else has: see wrongHook.ts. It counts once. */

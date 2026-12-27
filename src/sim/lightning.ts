@@ -1,6 +1,6 @@
 import { playStepAt } from "./clock"
 import type { Config } from "./config"
-import { cutSince, isPulled } from "./power"
+import { cutSince, isOutOfFuel, isPulled } from "./power"
 import { numberIn, seedRandom } from "@/src/shared/sim/random"
 import type { GameState } from "./state"
 import type { Strike } from "./storm"
@@ -28,7 +28,7 @@ const THUNDER = {
 /** Those that have struck since the power went out, by now. */
 export const cutStrikes = (state: Now, config: Config): readonly Strike[] => {
   const out = cutSince(state.power)
-  if (out === undefined || isPulled(state)) return []
+  if (out === undefined || isPulled(state) || isOutOfFuel(state)) return []
   let random = seedRandom(out)
   const drawn = ({ from, to }: Readonly<{ from: number; to: number }>) => {
     const inSteps = (seconds: number) =>
@@ -61,7 +61,8 @@ export const strikesWith = (
   config: Config,
 ): readonly Strike[] => {
   const { power, playFrom } = state
-  if (power === null) return ofStorm
+  // Without fuel the lights may be out for days, whatever the storm does meanwhile.
+  if (power === null || isOutOfFuel(state)) return ofStorm
   const apart = APART_SECONDS * config.stepsPerSecond
   if ("back" in power) {
     const from = playStepAt({ step: power.back, playFrom }) + apart

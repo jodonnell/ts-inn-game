@@ -47,6 +47,8 @@ const promptText = (act: Act, text: TownWords): string => {
       const what = `${text.wares[act.ware]}, ${text.price(price, things)}`
       return act.can ? text.does.buy(what) : `${what}. ${text.does.cannotBuy}`
     }
+    case "refuel":
+      return act.lacks ? text.cannotRefuel[act.lacks] : text.does.refuel
     case "eat":
       return text.does.eat(text.meals[act.meal])
     default:
@@ -175,6 +177,10 @@ export const TownHud = ({
               {text.today[each]}
             </p>
           ))}
+          <p className={hud.fuel.days < 1 ? "lacks" : undefined}>
+            {hud.fuel.isOut ? text.noFuel : text.fuelFor(hud.fuel.days)}
+          </p>
+          {hud.isDry && <p className="lacks">{text.isDry}</p>}
           <p>{hud.door === "open" ? text.isOpen : text.opensAt}</p>
           {stock.length > 0 && (
             <p className="stock">

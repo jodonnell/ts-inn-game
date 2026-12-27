@@ -12,6 +12,7 @@ import { chance } from "@/src/outside/combat/sim/yard/chance"
 import { TOWN_CONFIG } from "./config"
 import { LOOT } from "@/src/outside/town/sim/gives"
 import { DAY as HOURS } from "@/src/outside/town/sim/hours"
+import { tankAtFirst } from "./generator"
 import { seated, withoutTheirCalls } from "./home"
 import { goOut } from "./leaving"
 import { lobbySeats } from "./places"
@@ -26,6 +27,9 @@ import type { Town } from "./state"
 /** The day, and when on it it begins. */
 const DAY = 2
 const BEGINS = 15 * 60 + 30
+
+/** What lasts for some days, for nobody to have to go out for it on the first. */
+const BEGINS_WITH = { water: 3 } as const
 
 /** Somebody who lies in their bed, awake, and stays. */
 const laidUp = (world: World, guest: Guest, now: number): Guest => {
@@ -90,7 +94,11 @@ export const afternoonInTown = (
   const town: Town = {
     ...{ seed: options.seed >>> 0, nights: 0 },
     ...(options.map && { map: options.map }),
-    stock: Object.fromEntries(LOOT.map((each) => [each, 0])) as Town["stock"],
+    stock: {
+      ...(Object.fromEntries(LOOT.map((each) => [each, 0])) as Town["stock"]),
+      ...BEGINS_WITH,
+    },
+    tank: tankAtFirst(state),
     ...{ had: [], bags: [], kept: {}, heard: [], owns: [], meals: {} },
     ...{ patient: { id: hurt.id }, teller: awake.id },
     ...{ thanked: [], carries: [], talks: {}, rests: [] },

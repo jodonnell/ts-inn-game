@@ -102,6 +102,8 @@ export const STATION_PART: Part = {
     },
   ],
   always: [
+    { of: { kind: "fridge", x: 40.4, y: 13.2 }, what: "water" },
+    { of: { kind: "fridge", x: 43, y: 13.2 }, what: "water" },
     // In the shop, and in the mechanic's locker
     { of: { kind: "cupboard", x: 46.2, y: 13.2 }, what: "medicine" },
     { of: { kind: "wardrobe", x: 56, y: 19.2 }, what: "painting" },

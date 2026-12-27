@@ -827,6 +827,8 @@ export type Memories = Readonly<{
    */
   sawCobwebs?: true
   sawBrokenFloor?: true
+  /** There was a day without water to drink. It is missing until then, and stays. */
+  thirsty?: true
   /** They were sent to a room that somebody else has. It is missing until then, and stays. */
   wrongRoom?: true
   /**

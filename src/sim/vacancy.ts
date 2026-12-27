@@ -1,5 +1,6 @@
 import type { Config } from "./config"
 import { numberIn } from "@/src/shared/sim/random"
+import { isOutOfFuel } from "./power"
 import { isInReach } from "./reach"
 import type { GameState } from "./state"
 import { middleOf, roomAt, type Place, type World } from "./world"
@@ -9,20 +10,22 @@ import { middleOf, roomAt, type Place, type World } from "./world"
  * street to ask for one. Players can switch it off, and then only those still come who have
  * a room reserved or booked, or who want none. Of all others who would have come meanwhile,
  * now and then one is desperate enough to come in and ask all the same. The rest have gone
- * by, and don't come later.
+ * by, and don't come later. Without any fuel for the power it is as dark.
  */
 
 /** Whether whoever comes by without a reservation sees that they can ask for a room. */
 export const saysVacancy = ({
   noVacancy,
-}: Pick<GameState, "noVacancy">): boolean => !noVacancy
+  power,
+}: Pick<GameState, "noVacancy" | "power">): boolean =>
+  !noVacancy && !isOutOfFuel({ power })
 
 /** Whether whoever comes by comes in, and whether they had to be desperate to. */
 export const drawWhoComesIn = (
-  { noVacancy, random }: Pick<GameState, "noVacancy" | "random">,
+  { random, ...sign }: Pick<GameState, "noVacancy" | "power" | "random">,
   { arrivals }: Config,
 ): Readonly<{ comesIn: boolean; desperate: boolean; random: number }> => {
-  if (!noVacancy) return { comesIn: true, desperate: false, random }
+  if (saysVacancy(sign)) return { comesIn: true, desperate: false, random }
   const drawn = numberIn({ from: 0, to: 100 }, random)
   const desperate = drawn.value < arrivals.desperatePercent
   return { comesIn: desperate, desperate, random: drawn.random }
