@@ -348,14 +348,9 @@ export const startTalk = <
 const hasSomethingToSay = (guest: Guest) =>
   isAtFrontDesk(guest) && guest.answer !== "given" && guest.answer !== "told"
 
-/** Whether a player could be talked to now: they aren't busy otherwise, nor reek. */
-const isFree = ({ talk, reads, away, bitten, reeks, inBed }: Player) =>
-  !talk &&
-  reads === undefined &&
-  inBed === undefined &&
-  !away &&
-  !bitten &&
-  !reeks
+/** Whether a player could be talked to now: they aren't busy otherwise. */
+const isFree = ({ talk, reads, away, bitten, inBed }: Player) =>
+  !talk && reads === undefined && inBed === undefined && !away && !bitten
 
 /**
  * The state after each guest with something to say has started on it with the

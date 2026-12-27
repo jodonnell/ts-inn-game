@@ -1,5 +1,5 @@
 import { CONFIG, type Config } from "./config"
-import { BAT, MOUSE } from "./fears"
+import { isMouseOutAtOnce, mouseCostsOf } from "./mice"
 import type { Guest, Meal, Wrong } from "./state"
 
 /** What each breakfast is told as, in the order that they are. */
@@ -37,16 +37,10 @@ export type Reason =
   | "mouse"
   | "mouseGoneAtOnce"
   | "sawMouse"
-  | "sawRaccoon"
-  | "bat"
-  | "batOutAtOnce"
   | "wetBed"
   | "gooseBit"
-  | "slipped"
-  | "stung"
   | "heardDog"
   | "dogWalked"
-  | "smelledSkunk"
   | "accused"
   | "lateWish"
   | "wasCold"
@@ -111,13 +105,12 @@ const causesOf = (guest: Guest, config: Config) => {
   const { heardSinging, heardWasher, heardKaraoke } = guest
   const { noCoffee, doorLeftOpen, luggageCame, noTaxi } = guest
   const { heardQuarrel } = guest
-  const { sawCobwebs, sawBrokenFloor, sawMouse, sawRaccoon } = guest
-  const { gooseBit, stung } = guest
+  const { sawCobwebs, sawBrokenFloor, sawMouse } = guest
+  const { gooseBit } = guest
   const { wetBed, coopedUp } = guest
   const { foundAsleep = [], accused } = guest
   const { longWaitSteps, stars, innShop, bedtime } = config
-  const mouseCosts = MOUSE.costsOf(guest, config)
-  const batCosts = BAT.costsOf(guest, config)
+  const mouseCosts = mouseCostsOf(guest, config)
   const causes: readonly (readonly [
     Reason | false | null | undefined,
     number,
@@ -145,20 +138,14 @@ const causesOf = (guest: Guest, config: Config) => {
     ],
     [mouseCosts > 0 && "mouse", mouseCosts * stars.mouse],
     [
-      MOUSE.isOverAtOnce(guest, config) && "mouseGoneAtOnce",
+      isMouseOutAtOnce(guest, config) && "mouseGoneAtOnce",
       stars.mouseGoneAtOnce,
     ],
     [sawMouse === true && "sawMouse", stars.sawMouse],
-    [sawRaccoon === true && "sawRaccoon", stars.sawRaccoon],
-    [batCosts > 0 && "bat", batCosts * stars.bat],
-    [BAT.isOverAtOnce(guest, config) && "batOutAtOnce", stars.batOutAtOnce],
     [wetBed === true && "wetBed", stars.wetBed],
     [gooseBit === "first" && "gooseBit", stars.gooseBit],
-    [guest.slipped !== undefined && "slipped", stars.slipped],
-    [stung === true && "stung", stars.stung],
     [guest.heardDog === true && "heardDog", stars.heardDog],
     [guest.dogWalked === true && "dogWalked", stars.dogWalked],
-    [guest.smelledSkunk === true && "smelledSkunk", stars.smelledSkunk],
     [accused === true && "accused", stars.accused],
     [lateWish === true && "lateWish", stars.lateWish],
     [guest.wasCold === true && "wasCold", stars.wasCold],

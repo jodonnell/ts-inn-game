@@ -61,24 +61,13 @@ export const HAPPINESS = {
     mouseGoneAtOnce: 1,
     /** They saw one about in the inn, other than that in their room. It counts once. */
     sawMouse: -1,
-    /** They saw a raccoon about. It counts once. */
-    sawRaccoon: -1,
-    /** A bat in their room, once for each time in `bat.fear`, and out again at once. */
-    bat: -1,
-    batOutAtOnce: 1,
     /** The roof has leaked onto their bed. It counts once. */
     wetBed: -1,
     /** The goose has bitten them. */
     gooseBit: -1,
-    /** They have slipped on an egg: see slipping.ts. It counts once. */
-    slipped: -1,
-    /** A bee has stung them. It counts once. */
-    stung: -1,
     /** A dog barked for long near them, and theirs was taken for a walk. Once each. */
     heardDog: -1,
     dogWalked: 1,
-    /** They smelled the skunk, on a player or in the lobby. It counts once. */
-    smelledSkunk: -1,
     /** A player took them for a thief. It counts once. */
     accused: -1,
     /** What they asked for came late, or not at all. It counts once. */

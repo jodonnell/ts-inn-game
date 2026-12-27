@@ -133,7 +133,6 @@ type Shop = Pick<
   | "earned"
   | "rewards"
   | "spent"
-  | "eggMoney"
   | "players"
   | "closedRooms"
   | "reopensOn"

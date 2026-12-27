@@ -29,7 +29,6 @@ import { createBarEars } from "./sounds/bar"
 import { createCues } from "./sounds/cues"
 import { createJunkEars } from "./sounds/junk"
 import { createListener, type Heard } from "./sounds/listener"
-import { createHenEars } from "./sounds/hen"
 import { createKitchenEars } from "./sounds/kitchen"
 import { createSignEars } from "./sounds/sign"
 import { isTruckHeard } from "./sounds/truck"
@@ -55,8 +54,6 @@ export type Sound =
   | "chomp"
   | "bark"
   | "yelp"
-  | "cluck"
-  | "cackle"
   | "splat"
   /** It throws up its toast. */
   | "toaster"
@@ -98,8 +95,6 @@ export type Loop =
   | "spark"
   /** The water of a toilet that has run over, until it is dry. */
   | "flood"
-  /** A swarm of bees, while there is one. */
-  | "bees"
   /** Raw eggs in the pan, */
   | "frying"
   /** and what they sound like from when they are ready. */
@@ -183,10 +178,8 @@ const createEarsIn = ({
 
   const listener = createListener(world, playerId, config)
   const { placeIn, roomIn, loudnessAt } = listener
-  const animals = createAnimalEars({ world, listener, play, config })
-  const { hearMice, hearRaccoon, hearGoose, hearBites, beesHeard } = animals
-  const { hearBat, hearDog, hearSkunk } = animals
-  const hearHen = createHenEars({ listener, play })
+  const animals = createAnimalEars({ listener, play, config })
+  const { hearMice, hearGoose, hearBites, hearDog } = animals
   const { floodHeard, hearDrain, hearDrips } = createWaterEars({
     ...{ world, listener, play, config },
   })
@@ -345,7 +338,6 @@ const createEarsIn = ({
     loop("mop", isWorking(MOPPED) ? 1 : 0)
     loop("spark", isWorking(SPARKING) ? 1 : 0)
     loop("flood", isSilent ? 0 : floodHeard(state))
-    loop("bees", isSilent ? 0 : beesHeard(state))
     const pan = isSilent || isNight(state) ? null : panHeard(state)
     loop("frying", pan?.frying ?? 0)
     loop("sizzle", pan?.sizzle ?? 0)
@@ -394,14 +386,11 @@ const createEarsIn = ({
       play(now.doors[door] ? opens : shuts)
     }
     hearMice(last, state)
-    hearRaccoon(last, state)
-    hearBat(last, state)
     hearSnores(last, state)
     if (sighOf(world, state, config) && !sighOf(world, last, config))
       play("sigh")
     hearGoose(last, state)
     hearDog(last, state)
-    hearSkunk(last, state)
     hearDrain(last, state)
     hearKitchen(last, state)
     hearSign(last, state)
@@ -410,7 +399,6 @@ const createEarsIn = ({
     if (isTruckHeard(last, state, config)) play("truck", { loudness: weather })
     hearDrips(last, state)
     hearBites(last, state)
-    hearHen(last, state)
     if (isBellRung(last, state, config)) {
       // The phone stands beside it.
       const place = placeIn(state)!

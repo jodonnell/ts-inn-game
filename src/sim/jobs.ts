@@ -10,7 +10,6 @@ import { hasOnMenu } from "./menu"
 import { isRoofPuddle, isSpill } from "./mud"
 import { freshPot } from "./pot"
 import { shared } from "./shared"
-import { washesIn, workOnWash } from "./reek"
 import { workOnJunk } from "./junk"
 import { FUSES, isOutOfFuel, isPowerOut, workOnFuses } from "./power"
 import type { FixtureState, GameState, Mud } from "./state"
@@ -26,7 +25,7 @@ import {
 
 /**
  * Something to work on: a fixture of the world, mud, water on a floor, a toilet, the fire,
- * the fuse box, a cobweb, a floorboard, what is in the sink, or somebody whom the skunk has sprayed.
+ * the fuse box, a cobweb, a floorboard, or what is in the sink.
  */
 export type Job = Rect &
   Readonly<{
@@ -37,7 +36,7 @@ export type Job = Rect &
           | "mud"
           | ("puddle" | "toilet" | "fire" | "fuses")
           | "web"
-          | ("board" | "dishes" | "wash")
+          | ("board" | "dishes")
           | "juice"
           | "junk"
           | Station
@@ -268,7 +267,6 @@ export const jobsIn = (
   ...fusesIn(world, state, room, config),
   ...dishesIn(world, state, room, config),
   ...pressesIn(world, state, room, config),
-  ...washesIn(world, state, room, config),
   ...state.mud
     .filter((mud) => roomAt(world, middleOf(mud)) === room)
     .map(({ id, x, y, width, height, work }) => ({
@@ -296,7 +294,6 @@ export const workOn = (
     boards,
     junk,
     kitchen,
-    players,
     bar,
   }: Pick<
     GameState,
@@ -310,8 +307,7 @@ export const workOn = (
         | "boards"
         | "junk"
       )
-    | ("kitchen" | "players")
-    | "bar"
+    | ("kitchen" | "bar")
   >,
   id: string,
 ): number => {
@@ -321,8 +317,6 @@ export const workOn = (
   if (id === FUSES) return workOnFuses({ power })
   if (id === DISHES) return kitchen?.work ?? 0
   if (id === PRESSING) return kitchen?.pressed ?? 0
-  const washed = workOnWash({ players }, id)
-  if (washed !== undefined) return washed
   if (Object.hasOwn(fixtures, id)) return fixtures[id].work
   const web = Object.hasOwn(webs, id) ? webs[id] : undefined
   if (web) return "work" in web ? web.work : 0

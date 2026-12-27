@@ -1,5 +1,5 @@
 import type { Config } from "../config"
-import { deskOf } from "../eggs"
+import { deskOf } from "../standing"
 import { nearestInReach } from "../reach"
 import { withChanged } from "../shared"
 import type { GameState, Player } from "../state"

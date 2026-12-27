@@ -1,16 +1,8 @@
-import { releaseBees } from "./bees"
-import { CONFIG } from "./config"
-import { awaitGoose } from "./gooseReturns"
-import { sendHen } from "./hen"
-import { awaitBat } from "./bat"
 import { chilled, COLD } from "./cold"
 import { awaitDog, readyForDog } from "./dog"
 import { startLeaks } from "./leaks"
 import type { LaterEvent } from "./pickEvents"
 import { bringMouse } from "./pileUp"
-import { bringRaccoon } from "./raccoon"
-import { nestInRubbish, RUBBISH_MOUSE, withRubbishAbout } from "./rubbishMouse"
-import { sendSkunk } from "./skunk"
 import { allStayIdle } from "./stayingLonger"
 import { startStormIn } from "./stormIn"
 import { startThief } from "./thief"
@@ -30,7 +22,7 @@ import { hasUpgrade } from "./upgrades"
 export const LATER_EVENTS: readonly LaterEvent[] = [
   {
     id: "mouse",
-    ...{ weight: 1, fromDay: 1 },
+    fromDay: 1,
     // While guests are up, to see it
     comes: { from: 9 * 60, to: 18 * 60 },
     dry: true,
@@ -39,105 +31,36 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
       hasUpgrade(state, "cat") ? state : bringMouse(world, state, config, true),
   },
   {
-    id: "goose-returns",
-    ...{ weight: 1, fromDay: 1 },
-    // 9 AM to 2 PM, so that there are hours left to forget the front door in
-    comes: { from: 9 * 60, to: 14 * 60 },
-    dry: true,
-    start: awaitGoose,
-    // It remembers the first of the players.
-    tryOut: {
-      prepare: (_, state) => ({
-        ...state,
-        grudge: { kind: "player", id: state.players[0].id },
-      }),
-    },
-  },
-  {
-    id: "hen",
-    ...{ weight: 1, fromDay: 1 },
-    // For her to be worth keeping until the evening
-    comes: { from: 9 * 60, to: 13 * 60 },
-    dry: true,
-    start: sendHen,
-  },
-  {
-    id: "bees",
-    ...{ weight: 1, fromDay: 1 },
-    // While guests are up in their rooms, and hours before the bees leave by themselves
-    comes: { from: 9 * 60, to: 15 * 60 },
-    dry: true,
-    start: releaseBees,
-  },
-  {
-    id: "raccoon",
-    ...{ weight: 1, fromDay: 1 },
-    // Hours before it would leave by itself
-    comes: { from: 9 * 60, to: 15 * 60 },
-    dry: true,
-    start: bringRaccoon,
-  },
-  {
-    id: RUBBISH_MOUSE,
-    ...{ weight: 1, fromDay: 1 },
-    // In the night after the day, once everybody sleeps
-    comes: CONFIG.troubles.rubbishMouse.comes,
-    start: nestInRubbish,
-    // From before the evening, in which a guest hears something in their rubbish
-    tryOut: { before: 8 * 60 + 45, prepare: withRubbishAbout },
-  },
-  {
     id: COLD,
-    ...{ weight: 1, fromDay: 1 },
+    fromDay: 1,
     comes: { from: 15 * 60, to: 16 * 60 },
     // It snows all the while.
     dry: true,
-    // By a good fire nobody is in their room, to go out from or to flee.
-    notWith: ["bat"],
     start: chilled,
-  },
-  {
-    // It comes once somebody is in their room.
-    id: "bat",
-    ...{ weight: 1, fromDay: 1 },
-    // As it gets dark, with a while to go until players can go to bed at 8 PM
-    comes: { from: 18 * 60 + 30, to: 19 * 60 + 30 },
-    dry: true,
-    start: awaitBat,
   },
   {
     // He comes with the next new guest, for as many nights as they stay.
     id: "dog",
-    ...{ weight: 1, fromDay: 1 },
+    fromDay: 1,
     comes: { from: 9 * 60, to: 13 * 60 },
     start: awaitDog,
     tryOut: { before: 5, prepare: readyForDog },
   },
   {
-    id: "skunk",
-    ...{ weight: 1, fromDay: 1 },
-    // While people come and go by the front door, and hours before it has had enough
-    comes: { from: 8 * 60, to: 15 * 60 },
-    dry: true,
-    // One animal at that door is plenty.
-    notWith: ["dog"],
-    start: sendSkunk,
-  },
-  {
     id: "roof-leaks",
-    ...{ weight: 1, fromDay: 1 },
+    fromDay: 1,
     // Once it rains as hard as it will, and long before that is over
     comes: { inRain: { from: 45, to: 90 } },
     start: startLeaks,
   },
   {
     id: "storm-in",
-    ...{ weight: 1, fromDay: 1 },
+    fromDay: 1,
     // As players are up and most guests aren't
     comes: { from: 6 * 60 + 30, to: 7 * 60 + 30 },
-    // It brings its own storm,
+    // It brings its own storm.
     dry: true,
-    // and all of these have to do with who is in the lobby, or with its front door.
+    // Both have to do with the front door.
     notWith: ["mouse"],
     start: startStormIn,
     // From when it storms, for people to come in for shelter within two minutes
@@ -146,7 +69,7 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
   {
     id: "thief",
     // Not on Saturday: there are too few guests then for one to hide among.
-    ...{ weight: 1, fromDay: 2 },
+    fromDay: 2,
     comes: { from: 9 * 60, to: 13 * 60 },
     start: startThief,
     tryOut: { prepare: byTheCloset },

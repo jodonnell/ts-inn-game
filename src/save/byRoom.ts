@@ -21,7 +21,6 @@ import type {
   FixtureState,
   GameState,
   Guest,
-  Hen,
   Loose,
   Luggage,
   Mud,
@@ -336,16 +335,6 @@ const withPlaces = <From, To>(
   ...(thing.way && { way: thing.way.map(change) }),
 })
 
-/** The hen and her eggs, with each place as `change` has it. */
-const henWithPlaces = (
-  { bird, eggs, ...hen }: Hen,
-  change: (place: Place) => Place,
-) => ({
-  ...hen,
-  ...(bird && { bird: withPlaces(bird, change) }),
-  eggs: eggs.map((egg) => ({ ...egg, place: change(egg.place) })),
-})
-
 /**
  * A guest as what each has, where they are, all else there is to say, and then their
  * meters: how tired they are, how much they want to get out, and how much a coffee if
@@ -393,16 +382,9 @@ const CAN_BE_SO = [
   ...(["madeUp", "notMadeUp", "lateWish", "noCoffee", "ignored"] as const),
   ...(["disturbed", "wantedQuiet", "heardSinging", "heardWasher"] as const),
   ...(["heardKaraoke", "doorLeftOpen", "cookies", "bathrobes"] as const),
-  ...([
-    "leavesMess",
-    "tellsOfDoor",
-    "passed",
-    "stung",
-    "sawRaccoon",
-    "dogWalked",
-  ] as const),
+  ...(["leavesMess", "tellsOfDoor", "passed", "dogWalked"] as const),
   "noTaxi",
-  ...(["heardDog", "smelledSkunk", "wasCold"] as const),
+  ...(["heardDog", "wasCold"] as const),
   ...(["heardQuarrel"] as const),
   ...(["wetBed", "shelters", "coopedUp"] as const),
   ...(["accused"] as const),
@@ -883,26 +865,9 @@ export const placedByRoom = (world: World, state: GameState) => ({
     : state.goose === "notYet"
       ? undefined
       : state.goose,
-  grudge: state.grudge ?? undefined,
-  gooseReturns: state.gooseReturns ?? undefined,
-  hen: state.hen && henWithPlaces(state.hen, (at) => byRoom(world, at)),
-  ...(state.bees && {
-    bees: withPlaces(state.bees, (place) => byRoom(world, place)),
-  }),
-  ...(state.raccoon && {
-    raccoon: withPlaces(state.raccoon, (place) => byRoom(world, place)),
-  }),
-  bat: state.bat
-    ? {
-        ...state.bat,
-        flies: withPlaces(state.bat.flies, (place) => byRoom(world, place)),
-      }
-    : undefined,
   ...(state.dog && {
     dog: withPlaces(state.dog, (place) => byRoom(world, place)),
   }),
-  skunk:
-    state.skunk && withPlaces(state.skunk, (place) => byRoom(world, place)),
   ...(state.stories && { stories: storiesToRows(world, state.stories) }),
   // Mud is in the room its middle is in.
   mud: mudToRows(world, state.mud),
@@ -1072,14 +1037,6 @@ const miceInInn = (world: World, mice: unknown) =>
         : saved,
     ]),
   )
-
-/** The bat of a save, where it is in this inn, or null if there is none. */
-const batInInn = (world: World, bat: unknown) => {
-  if (typeof bat !== "object" || bat === null) return null
-  const flies = asRecord((bat as Readonly<{ flies?: unknown }>).flies)
-  const placed = withPlaces(flies as Placed, (place) => inInn(world, place))
-  return { ...bat, flies: placed }
-}
 
 /** How far apart the spots are that somebody stuck may be put on. */
 const STEP = CONFIG.unitsPerTile / 8
@@ -1293,28 +1250,10 @@ export const placedInInn =
         typeof state.goose === "object" && state.goose !== null
           ? withPlaces(state.goose as Placed, (at) => inInn(world, at))
           : (state.goose ?? "notYet"),
-      grudge: state.grudge ?? null,
-      gooseReturns: state.gooseReturns ?? null,
-      ...(state.hen !== undefined && {
-        hen: henWithPlaces(state.hen as Hen, (at) =>
-          inInn(world, at as RoomPlace),
-        ),
-      }),
-      ...(typeof state.bees === "object" &&
-        state.bees !== null && {
-          bees: withPlaces(state.bees as Placed, (at) => inInn(world, at)),
-        }),
-      ...(state.raccoon !== undefined && {
-        raccoon: withPlaces(state.raccoon as Placed, (at) => inInn(world, at)),
-      }),
-      bat: batInInn(world, state.bat),
       ...(state.dog !== undefined && {
         dog: withPlaces(asRecord(state.dog) as Placed, (at) =>
           inInn(world, at),
         ),
-      }),
-      ...(state.skunk !== undefined && {
-        skunk: withPlaces(state.skunk as Placed, (at) => inInn(world, at)),
       }),
       ...(state.stories !== undefined && {
         stories: storiesOfRows(world, state.stories, withPlace),

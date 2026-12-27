@@ -268,7 +268,7 @@ export const wayTo = ({ cells }: Floor, end: Reached): Place[] => {
 const isAbout = ({ away, inBed }: Player) => !away && inBed === undefined
 
 /** It runs from now on, or sits on if there is no way to go. */
-export const setOff = (
+const setOff = (
   { way: _, flees: __, ...mouse }: Mouse,
   way: readonly Place[],
   change: Partial<Mouse> = {},
@@ -338,7 +338,7 @@ const scurry = (
 }
 
 /** Straight to the far end of the street, or null once it is there. */
-export const runOff = (
+const runOff = (
   world: World,
   floor: Floor,
   doors: GameState["doors"],
@@ -383,7 +383,7 @@ export const goAlong = (
 }
 
 /** The mouse, which runs so far along its way. Then it sits down. */
-export const run = (
+const run = (
   floor: Floor,
   doors: GameState["doors"],
   mouse: Mouse,
@@ -419,7 +419,7 @@ export const isShut = (
 }
 
 /** One that a door has been shut on slips out under it, on the side that it was running to. */
-export const slipOut = ({ cells }: Floor, { way, ...mouse }: Mouse): Mouse => {
+const slipOut = ({ cells }: Floor, { way, ...mouse }: Mouse): Mouse => {
   const to = way?.at(-1) ?? mouse.place
   const [nearest] = cells
     .filter(({ door }) => door === undefined)
@@ -432,7 +432,7 @@ export const slipOut = ({ cells }: Floor, { way, ...mouse }: Mouse): Mouse => {
 }
 
 /** Where the players are who frighten it, with no wall or shut door between. */
-export const nearTo = (
+const nearTo = (
   world: World,
   { players, doors }: Pick<GameState, "players" | "doors">,
   place: Place,

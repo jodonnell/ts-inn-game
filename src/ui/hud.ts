@@ -52,7 +52,6 @@ import {
   wingNewsFor,
   isFireFedFor,
   repairedFor,
-  skunkInFor,
   stormGotIntoFor,
 } from "./hud/news"
 import {
@@ -106,8 +105,6 @@ export type Hud = Readonly<{
   luggageDown: readonly string[]
   /** Somebody new waits for a room where this player can't see them. */
   isNewAtDesk: boolean
-  /** Where there is a skunk that this player can't see, if there is one. */
-  skunkIn: "street" | "inn" | null
   /** People complain there of a day indoors, where this player can't see them. */
   isFedUpAtDesk: boolean
   /** Who has just checked out, for everybody wherever they are. */
@@ -244,7 +241,6 @@ export const hudOf = (
       (guest) =>
         isNewAtDesk(guest) && guest.answer !== "given" && !isSeen(guest.place),
     ),
-    skunkIn: skunkInFor(world, current, isSeen),
     isFedUpAtDesk: current.guests.some(
       ({ plan, place }) => plan === "protest" && !isSeen(place),
     ),
