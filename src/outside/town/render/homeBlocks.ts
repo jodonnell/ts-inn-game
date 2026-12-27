@@ -1,5 +1,6 @@
 import { INN_AT } from "@/src/outside/town/sim/map/lakeside"
 import type { Piece } from "@/src/outside/town/sim/map/kinds"
+import { mixed } from "@/src/shared/render/shapes"
 import { mess, PAINT, type Tools } from "./building"
 import type { Vec } from "./mason"
 import { MOST_PARTS } from "./material"
@@ -12,8 +13,8 @@ import { MOST_PARTS } from "./material"
 
 /** Of the inn's walls, its woodwork, its curtains and its lamps. */
 export const HOME = {
-  ...{ plaster: 0xd9c49a, wood: 0x5a2432, beam: 0x3f1c26, oak: 0x7a3a24 },
-  ...{ ridge: 0x4a2c24, curtain: 0x9c2432, gold: 0xd9a441, gutter: 0xc9b48c },
+  ...{ plaster: 0xd9b888, wood: 0x6a4028, beam: 0x4a2c20, oak: 0x7a3a24 },
+  ...{ ridge: 0x4a2c24, curtain: 0x9c2432, gold: 0xd9a441, gutter: 0x8a6a4c },
 }
 const PANEL = 0.86
 /** How far a roof goes over its walls. */
@@ -22,7 +23,8 @@ const OVER = 0.3
 export const ROOF = MOST_PARTS - 1
 /** A little light of their own keeps the shingles brown under a blue moon. */
 const WARMTH = 0.2
-const SHINGLES = [0x8a4e32, 0x7c4630, 0x96583a, 0x80503c] as const
+/** Dark cedar, each roof a little other than the next */
+const SHINGLES = [0x64483a, 0x563e34, 0x6e4e3c, 0x5c463c] as const
 
 export type Block = Piece &
   Readonly<{
@@ -148,6 +150,30 @@ const wallsOf = ({ m }: Tools, block: Block) => {
   m.with({ layer: "planks", gloss: 0.3 }, () =>
     m.box([cx, 0, cz], [width, panel, depth], HOME.wood, { soft: 0 }),
   )
+  // Logs, one over the other, along the walls that are seen
+  m.with({ layer: "planks", gloss: 0.2 }, () => {
+    for (let up = 0.14; up < panel; up += 0.27) {
+      const [r, f] = [x + width, y + depth]
+      m.rod(
+        [
+          [x, up, f],
+          [r + 0.2, up, f],
+        ],
+        0.135,
+        HOME.wood,
+        6,
+      )
+      m.rod(
+        [
+          [r, up, f + 0.2],
+          [r, up, y],
+        ],
+        0.135,
+        HOME.wood,
+        6,
+      )
+    }
+  })
   if (walls <= PANEL) return
   m.with({ layer: "plaster" }, () =>
     m.box(
@@ -166,7 +192,7 @@ const wallsOf = ({ m }: Tools, block: Block) => {
     )
     // Posts at the corners, and along the walls that are seen
     const post = (px: number, pz: number) =>
-      m.box([px, 0, pz], [0.18, walls, 0.18], HOME.beam, { soft: 0.02 })
+      m.post([px, 0, pz], 0.14, walls, HOME.beam, { sides: 8 })
     for (const px of [x, x + width])
       for (const pz of [y, y + depth]) post(px, pz)
     const across = Math.round(width / 5)
@@ -270,6 +296,29 @@ const roofOf = (tools: Tools, block: Block, number: number) => {
         }
       })
     })
+    // Moss, which likes the shade under the firs: in patches of small cushions, low down
+    m.with({ layer: "grass", glow: WARMTH * 0.3 }, () => {
+      for (let i = 0; i < long * 0.55; i += 1) {
+        const on = onSide(mess(seed + i * 3) > 0.45 ? 1 : -1)
+        const along = 0.8 + mess(seed + i * 5 + 1) * (long - hip - 1.6)
+        const out = f * (1 - mess(seed + i * 7 + 2) ** 2 * 0.6) - 0.3
+        const many = 5 + Math.floor(mess(seed + i + 3) * 7)
+        for (let j = 0; j < many; j += 1) {
+          const own = seed + i * 13 + j * 3
+          const size = 0.07 + mess(own) * 0.11
+          m.ball(
+            on(
+              along + (mess(own + 1) - 0.5) * 1.1,
+              Math.min(f - 0.1, out + (mess(own + 2) - 0.5) * 0.5),
+            ),
+            [size, size * 0.6, size],
+            mixed(0x3c4a2a, 0x55602f, mess(own + 4)),
+            6,
+            3,
+          )
+        }
+      }
+    })
     for (const [along, side] of block.skylights ?? [])
       skylight(tools, onSide(side), side === 1 ? along : long - along, f)
     m.with({ gloss: 0.5 }, () => {
@@ -336,9 +385,19 @@ export const buildBlocks = (tools: Tools) => {
   })
   const { m } = tools
   for (const { x, z, top } of CHIMNEYS)
-    m.with({ layer: "brick", glow: WARMTH * 0.5 }, () => {
-      m.box([x, 1.8, z], [0.7, top - 1.92, 0.6], 0x9a5a48, { soft: 0.02 })
-      m.box([x, top - 0.12, z], [0.85, 0.12, 0.75], HOME.ridge)
+    m.with({ gloss: 0.2, glow: WARMTH * 0.4 }, () => {
+      m.box([x, 1.8, z], [0.8, top - 1.92, 0.7], 0x4c4540, { soft: 0.02 })
+      // Stones from the lake, as they came to hand
+      for (let row = 0; row * 0.24 + 1.95 < top - 0.12; row += 1)
+        for (let i = 0; i < 3; i += 1) {
+          const own = mess(row * 7 + i + x)
+          const by = (i - 1) * 0.26 + (row % 2) * 0.08 - 0.04
+          const up = 1.95 + row * 0.24
+          const color = [0x8f8a84, 0x77716e, 0xa39a8c][Math.floor(own * 3)]
+          m.ball([x + by, up, z + 0.35], [0.14, 0.115, 0.07], color, 6, 4)
+          m.ball([x + 0.4, up, z + by * 0.9], [0.07, 0.115, 0.13], color, 6, 4)
+        }
+      m.box([x, top - 0.12, z], [1, 0.12, 0.9], 0x6c6660)
     })
 }
 

@@ -215,7 +215,7 @@ const entry = ({ m }: Tools) => {
   m.at({ x: middle, z: FRONT_DOOR.y + 0.1 }, () => {
     m.with({ layer: "planks", gloss: 0.4, glow: 0.35 }, () => {
       for (const side of [-1, 1])
-        m.box([side * RADIUS, 0, 0], [0.17, STRAIGHT, 0.24], C.oak)
+        m.post([side * (RADIUS + 0.06), 0, 0], 0.16, STRAIGHT + 0.1, C.oak)
       m.rod(roundOf(RADIUS, STRAIGHT, 0), 0.1, C.oak, 7)
     })
     m.with({ glow: 3.4 }, () => {
