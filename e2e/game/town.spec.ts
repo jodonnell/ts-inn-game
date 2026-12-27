@@ -103,9 +103,13 @@ test("one comes home with the baker, and sees what was brought", async ({
     await page.keyboard.down(key)
   const news = page.getByRole("status").filter({ hasText: "Silver" })
   await expect(news).toContainText(`$${FOUND.silver.worth}`)
-  const { yard, town } = await stateOf(page)
+  await expect(news.locator(".meanwhile")).not.toBeEmpty()
+  const { yard, town, players } = await stateOf(page)
   expect(yard).toBeUndefined()
   expect(town!.baker).toBeDefined()
+  // It isn't midnight yet, so they are up, and the clock is seen.
+  expect(players[0].inBed).toBeUndefined()
+  await expect(page.locator(".clock")).toBeVisible()
 })
 
 test("two go out by the front door together", async ({ context }) => {
