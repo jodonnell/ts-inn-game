@@ -4,6 +4,7 @@ import { CHIMNEYS } from "@/src/outside/town/render/homeBlocks"
 import { createHomeParts } from "@/src/outside/town/render/homeParts"
 import { createSmoke } from "@/src/outside/town/render/homeSmoke"
 import {
+  LAKESIDE_THINGS,
   PART_IDS,
   WINGS,
   type PartId,
@@ -84,4 +85,18 @@ it("has no smoke from ovens that aren't there", () => {
   expect(puffs(() => true)).toBeGreaterThan(3)
   expect(puffs((part) => part !== "kitchen")).toBe(0)
   smoke.dispose()
+})
+
+it("has nothing of the map in its place, which would stand in it once it is bought", () => {
+  const inside = LAKESIDE_THINGS.filter(({ x, y, width, depth }) =>
+    WINGS.some(
+      (wing) =>
+        wing.part &&
+        x + width > wing.x &&
+        x < wing.x + wing.width &&
+        y + depth > wing.y &&
+        y < wing.y + wing.depth,
+    ),
+  )
+  expect(inside).toEqual([])
 })

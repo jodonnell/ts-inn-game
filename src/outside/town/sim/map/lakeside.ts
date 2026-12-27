@@ -203,7 +203,8 @@ const mess = (seed: number) => {
   const x = Math.sin(seed * 91.7 + 47.3) * 24634.6345
   return x - Math.floor(x)
 }
-const pine = (x: number, y: number): Row => ["pine", x, y, 0.7, 0.7]
+const TRUNK = 0.7
+const pine = (x: number, y: number): Row => ["pine", x, y, TRUNK, TRUNK]
 
 /** Where no tree of the woods stands: the ways and the clearings. */
 const CLEAR: readonly Readonly<{
@@ -232,6 +233,15 @@ const isClear = (x: number, y: number) =>
       y > each.y - 0.9 &&
       y < each.y + each.depth + 0.2,
   )
+/** Whether a trunk would stand in the inn, or where a part of it will be. */
+const isInInn = (x: number, y: number) =>
+  WINGS.some(
+    (wing) =>
+      x + TRUNK > wing.x &&
+      x < wing.x + wing.width &&
+      y + TRUNK > wing.y &&
+      y < wing.y + wing.depth,
+  )
 const pinesIn = (
   [x, y, width, depth]: readonly [number, number, number, number],
   apart: number,
@@ -244,7 +254,8 @@ const pinesIn = (
           (from + (by + 0.15 + mess(seed + more) * 0.6) * apart) * 10,
         ) / 10
       const [px, py] = [at(x, column, 0), at(y, line, 5)]
-      if (isClear(px, py) || py > shoreAt(px) - 1.4) return []
+      if (isClear(px, py) || isInInn(px, py)) return []
+      if (py > shoreAt(px) - 1.4) return []
       return [pine(px, py)]
     }).flat(),
   ).flat()
@@ -276,7 +287,7 @@ const ROWS: readonly Row[] = [
   ["woods", 22.6, 20.4, 3, 9.8],
   ["woods", 100.6, 10.8, 3, 4.6],
   ["woods", 100.6, 19, 3, 7.4],
-  ["woods", 100.6, 29.6, 3, 10.6],
+  ["woods", 100.6, 29.6, 3, 7.8],
   ...pinesIn([12.4, 11, 10, 19], 2.3),
   ...pinesIn([103.8, 11, 20, 35], 2.4),
   // Firs right up to the highway, along both its sides, but where ways come down to it
