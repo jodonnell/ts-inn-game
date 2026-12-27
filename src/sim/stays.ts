@@ -58,8 +58,6 @@ export type Reason =
   | "goodSeance"
   | "bobBack"
   | "bobLost"
-  | "fedAtNight"
-  | "billedForFood"
   | "accused"
   | "lateWish"
   | "leftOut"
@@ -197,11 +195,6 @@ const causesOf = (guest: Guest, config: Config) => {
     [goodSeance === true && "goodSeance", stars.goodSeance],
     [guest.bob === "back" && "bobBack", config.bob.stars.back],
     [guest.bob === "lost" && "bobLost", config.bob.stars.lost],
-    [guest.cheese?.does === "fed" && "fedAtNight", config.cheese.stars.fed],
-    [
-      guest.cheese?.does === "billed" && "billedForFood",
-      config.cheese.stars.billed,
-    ],
     [accused === true && "accused", stars.accused],
     [lateWish === true && "lateWish", stars.lateWish],
     [leftOut === true && "leftOut", stars.leftOut],

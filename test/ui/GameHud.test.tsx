@@ -335,10 +335,7 @@ describe("what is shown over the game", () => {
     const state = gameWith(
       { ann: { place: markers.entrance } },
       {
-        kitchen: {
-          ...{ opensOn: 1, eggs: 1, sink: CONFIG.breakfast.trays - 1 },
-          left: { toast: 0, eggs: 1 },
-        },
+        kitchen: { opensOn: 1, eggs: 1, sink: CONFIG.breakfast.trays - 1 },
         trays: {
           "breakfast-tray-1": {
             ...{ kind: "carried", by: "ann", eggs: "good", since: 1 },

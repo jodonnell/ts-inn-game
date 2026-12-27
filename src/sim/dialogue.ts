@@ -512,18 +512,6 @@ export type LineId =
   /** And by her on the phone. */
   | "lostBob"
   | "waitsUpForBob"
-  /** By who eats in the kitchen at night, as they do, are caught at it and are told: see cheese.ts. */
-  | "nobodyCounts"
-  | "oneMoreSlice"
-  | "asleepInAMinute"
-  | "goesNowhere"
-  | "ateHalf"
-  | "goesHungry"
-  | "getsMore"
-  | "ownsUp"
-  | "wentWithout"
-  | "paysForCheese"
-  | "isLetOff"
   /** By who is in the lobby of another inn and rings, for each inn: see otherLobby.ts. */
   | "inMillLobby"
   | "backInMillLobby"
@@ -791,11 +779,6 @@ export type ChoiceId =
   | "sheIsRightHere"
   | "whoIsInTheBox"
   | "willBringBob"
-  | "sayGoodNight"
-  | "goAhead"
-  | "youHadYours"
-  | "ontoYourBill"
-  | "neverMindIt"
   | "whatDoYouSee"
   | "whatDoYouHear"
   | "itsTheMill"
@@ -909,10 +892,6 @@ export type SaidId =
   | (SootheId | ShoeWordId | MotherWordId | LobbyWordId)
   | BobWordId
 
-/** What comes of a talk with who has eaten at night: see cheese.ts. */
-export type CheeseOutcome =
-  "leavesFood" | "mayEat" | "goesWithout" | "paysForFood" | "isLetOff"
-
 /** What must be so for an answer to be there: see `isSo` in talking.ts. */
 export type Condition =
   | "isReady"
@@ -936,8 +915,6 @@ export type Condition =
   | "hasEarring"
   /** There is enough money for what Gordon Pell wants back. */
   | "canPayBack"
-  /** They have ordered breakfast. */
-  | "hasOrdered"
 
 export type Line = Readonly<{
   /**
@@ -958,7 +935,7 @@ export type Line = Readonly<{
     when?: Condition
   }>[]
   /** What happens when the conversation ends on this line. */
-  outcome?: ("turnAway" | "sendBack" | "letWork" | "accuse") | CheeseOutcome
+  outcome?: "turnAway" | "sendBack" | "letWork" | "accuse"
   /**
    * It is heard from further away, an alarm from further yet, and one or two lines
    * all over the inn: see `heardAt` in talking.ts.
@@ -1552,39 +1529,6 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
     choices: [{ id: "willBringBob", next: "waitsUpForBob" }],
     isByPhone: true,
   },
-  nobodyCounts: plain(28),
-  oneMoreSlice: plain(15, 25),
-  asleepInAMinute: plain(27),
-  goesNowhere: {
-    sentences: [23, 29],
-    choices: [
-      { id: "sayGoodNight", next: "goesHungry" },
-      { id: "goAhead", next: "getsMore" },
-    ],
-    isStopped: true,
-  },
-  ateHalf: {
-    sentences: [24, 24],
-    choices: [
-      { id: "sayGoodNight", next: "goesHungry" },
-      { id: "goAhead", next: "getsMore" },
-    ],
-    isStopped: true,
-  },
-  goesHungry: { ...plain(14, 24), outcome: "leavesFood" },
-  getsMore: { ...plain(17, 21), outcome: "mayEat" },
-  ownsUp: {
-    sentences: [11, 31],
-    choices: [
-      { id: "youHadYours", next: "wentWithout", when: "hasOrdered" },
-      { id: "ontoYourBill", next: "paysForCheese" },
-      { id: "neverMindIt", next: "isLetOff" },
-    ],
-    isStopped: true,
-  },
-  wentWithout: { ...plain(12, 21), outcome: "goesWithout" },
-  paysForCheese: { ...plain(10, 23), outcome: "paysForFood" },
-  isLetOff: { ...plain(22, 22), outcome: "isLetOff" },
   waitsUpForBob: { ...plain(8, 26), isByPhone: true },
   // What can be seen and heard there tells which of the inns it is.
   inMillLobby: {

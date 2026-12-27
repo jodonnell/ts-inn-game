@@ -1223,16 +1223,12 @@ export class Bot {
     const how = (course: Course) => cookedOn(state, course, config)
     const isReady = (course: Course) =>
       isFilled(course) || how(course) === "good"
-    // They begin in time, unless there is nothing left to make it of.
-    const { left } = kitchen
+    // They begin in time.
     const hasLamp = hasOnMenu(kitchen, "warmer")
     const begins = hasLamp ? BEGINS_WITH_LAMP : BEGINS_BEFORE
     const allOrders = ordersIn(state).filter(
-      ({ by, guest, what }) =>
+      ({ by, guest }) =>
         now >= by - begins &&
-        coursesOf(what).every(
-          (course) => left?.[course] !== 0 || how(course) !== null,
-        ) &&
         this.hasNoticed(state, `${guest} breakfast ${by}`),
     )
     // He cooks and washes up, and they carry.

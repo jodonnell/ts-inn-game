@@ -126,18 +126,6 @@ describe("a morning of more orders than there are trays", () => {
   })
 })
 
-it("begins nothing that there is nothing left for", () => {
-  const start = ordered([
-    ["both", 7.25],
-    ["toast", 7.75],
-  ])
-  const kitchen = { ...start.kitchen!, left: { eggs: 0 } }
-  const { states, ready } = play({ ...start, kitchen }, 7.6)
-  expect(ready.map(({ order }) => order.what)).toEqual(["toast"])
-  expect(begunIn(states, "eggs")).toBe(0)
-  expect(begunIn(states, "toast")).toBe(1)
-})
-
 describe("the chef and a player in one kitchen", () => {
   const minutesAgo = (state: GameState, minutes: number) =>
     state.step - stepsIn(minutes, CONFIG)

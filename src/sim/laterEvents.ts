@@ -8,7 +8,6 @@ import { withSomebodyLeaving } from "./leavingToday"
 import { awaitBat } from "./bat"
 import { chilled, COLD } from "./cold"
 import { awaitDog, readyForDog } from "./dog"
-import { headDown } from "./cheese"
 import { startLeaks } from "./leaks"
 import type { LaterEvent } from "./pickEvents"
 import { bringMouse } from "./pileUp"
@@ -38,7 +37,6 @@ import {
   afterFormerGuest,
   byTheCloset,
   stayOn,
-  withKitchen,
   withPriscilla,
 } from "./tryingOut"
 import { hasUpgrade } from "./upgrades"
@@ -408,16 +406,5 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     comes: { from: 21 * 60 + 45, to: 22 * 60 + 10 },
     start: bringBob,
     tryOut: { prepare: stayOn },
-  },
-  {
-    id: "night-cheese",
-    ...{ weight: 1, fromDay: 1 },
-    // Late enough for most to be in bed, and so that all of it is over before midnight
-    comes: { from: 21 * 60 + 30, to: 22 * 60 + 5 },
-    needs: "kitchen",
-    // In each of these somebody else is up and about in the hallway that night.
-    notWith: ["priscilla", "bob"],
-    start: headDown,
-    tryOut: { prepare: withKitchen },
   },
 ]

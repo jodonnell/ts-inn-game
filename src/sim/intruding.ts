@@ -101,8 +101,6 @@ export const isExpecting = (
           guest.awaitsLuggage !== undefined ||
           guest.asksDown !== undefined ||
           (guest.breakfast !== undefined && !guest.abed) ||
-          // Who has eaten at night has seen it coming: see cheese.ts.
-          guest.cheese?.does === "ate" ||
           guest.strangerCameIn === true),
     ))
 

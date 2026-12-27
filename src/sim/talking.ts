@@ -15,7 +15,6 @@ import { hasDone } from "./stories/deeds"
 import { withCast } from "./stories/cast"
 import { withStaff } from "./stories/staff"
 import { isOffFeet } from "./beds"
-import { caughtLineOf } from "./cheese"
 import { canBeAsked } from "./confronting"
 import { wrongIn } from "./faults"
 import { isFirstWaiting } from "./firstGuest"
@@ -133,7 +132,6 @@ const isSo = (
     return (
       guest?.claims !== undefined && !isHad(state.guests, guest.claims.room)
     )
-  if (condition === "hasOrdered") return guest?.breakfast !== undefined
   if (guest?.plan !== "complain" || guest.room === null) return false
   const isReady = wrongIn(world, state, guest.room) === null
   switch (condition) {
@@ -281,8 +279,6 @@ const firstOf = (guest: Guest, config: Config): LineId => {
   const { sentTo } = guest
   if (sentTo && plan !== "walk") return "talksAtDesk"
   if (plan === "wait" && guest.wrongRoom && !answer) return "wasInWrongRoom"
-  const caught = caughtLineOf(guest)
-  if (caught) return caught
   if (canBeAsked(guest)) return "whatIsIt"
   const mood = moodOf(guest, config)
   const isAgain = answer === "none" || answer === "told"

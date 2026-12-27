@@ -12,7 +12,6 @@ import { workerOf } from "@/src/sim/cleaners"
 import { CHEF } from "@/src/sim/hiring"
 import { COUNTER } from "./kitchen"
 import { SALLY, sallyBy, taskOf, type Task } from "@/src/sim/housework"
-import { storesOf } from "@/src/sim/cheese"
 import { isInSuite, isOutburst } from "@/src/sim/intruding"
 import { cutStrikes } from "@/src/sim/lightning"
 import { carriedBy, kindOf, type Carried } from "@/src/sim/litter"
@@ -495,10 +494,6 @@ const doneByGuest = (
     return { ...STANDING, pose, towards: nearestTo(place, players) }
   }
   if (doing === "calmsDown") return { ...STANDING, pose: "relief" }
-  if (guest.cheese?.does === "eats") {
-    const stores = storesOf(world)
-    return { ...STANDING, towards: stores ? middleOf(stores) : null }
-  }
   return STANDING
 }
 
@@ -687,9 +682,8 @@ const STOLEN = {
   ...{ towel: "towel", sheets: "cleanLinen", mug: "cup" },
 } as const satisfies Record<Loot, Carried>
 
-/** What a guest has in hand who is a thief, or eats in the kitchen at night. */
+/** What a guest has in hand who is a thief. */
 const takenBy = (guest: Guest): Carried | null => {
-  if (guest.cheese?.does === "eats") return "breakfastTray"
   const loot = lootInHand(guest)
   return loot ? STOLEN[loot] : null
 }

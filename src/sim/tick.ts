@@ -17,7 +17,6 @@ import { stepBeeScare, stepStings } from "./beeScare"
 import { stepBees } from "./bees"
 import { stepBoards } from "./boards"
 import { stepJunk } from "./junk"
-import { stepCheese } from "./cheese"
 import { stepBreakfast } from "./breakfast"
 import { stepChoir } from "./choir"
 import { stepCoffee } from "./coffee"
@@ -453,8 +452,7 @@ const stepPlay = (
   const boxed = stepBox(world, state, waited, config)
   const met = stepOtherLobby(world, state, boxed, config)
   const looked = stepBob(world, state, met, config)
-  const fed = stepCheese(world, looked, config)
-  const wanted = stepPriscilla(world, fed, config)
+  const wanted = stepPriscilla(world, looked, config)
   return stepStories(world, state, wanted, config)
 }
 

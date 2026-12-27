@@ -174,8 +174,6 @@ export type KitchenTap =
   | Readonly<{ kind: "cook"; course: Course }>
   /** and its next step, once it is time for that, */
   | Readonly<{ kind: "turn"; course: Course }>
-  /** or nothing, as there is nothing left to make it of: see cheese.ts. */
-  | Readonly<{ kind: "outOfFood"; course: Course }>
   /** Puts it on the tray that is in hand. */
   | Readonly<{ kind: "plate"; course: Course }>
   /** Puts something in the sandwich on it, which that begins, */
@@ -211,7 +209,6 @@ export const placeOfTap = (
   switch (tap.kind) {
     case "cook":
     case "turn":
-    case "outOfFood":
     case "plate":
       return recipes[tap.course].madeOn
     case "takeTray":
@@ -306,8 +303,7 @@ const cookTapFor = (
   const how = cookedOn(state, course, config)
   if (how === null) {
     if (goesWith && !isOnFor(state, goesWith, config)) return null
-    const isOut = state.kitchen?.left?.[course] === 0
-    return { kind: isOut ? "outOfFood" : "cook", course }
+    return { kind: "cook", course }
   }
   if (isToTurn(state, course, config)) return { kind: "turn", course }
   return how === "burnt" && vessel ? panTap("liftPan", vessel) : null
@@ -470,7 +466,6 @@ export const tapKitchen = <T extends Kitchen & Trays & Keys>(
   const inHand = { kind: "carried", by: playerId } as const
   const held = trayOf(state, playerId)
   switch (tap.kind) {
-    case "outOfFood":
     case "notWashed":
     case "panFull":
     case "noPan":
@@ -493,11 +488,7 @@ export const tapKitchen = <T extends Kitchen & Trays & Keys>(
       return { ...state, trays: { ...trays, [id]: filled } }
     }
     case "cook": {
-      const { left } = kitchen
-      const { course } = tap
-      const of = left?.[course]
-      const less = of !== undefined && { left: { ...left, [course]: of - 1 } }
-      return { ...state, kitchen: { ...kitchen, ...less, [course]: step + 1 } }
+      return { ...state, kitchen: { ...kitchen, [tap.course]: step + 1 } }
     }
     case "turn": {
       const { course } = tap

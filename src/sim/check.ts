@@ -36,15 +36,7 @@ import { perCourse } from "./recipes"
 import { stepsToPress } from "./kitchen"
 import type { LineId } from "./dialogue"
 import { REPEATS } from "./parrot"
-import type {
-  Fire,
-  GameState,
-  Kitchen,
-  Portions,
-  Payment,
-  WrongHook,
-  Tip,
-} from "./state"
+import type { Fire, GameState, Kitchen, Payment, WrongHook, Tip } from "./state"
 import { worldOf } from "./wings"
 import type { World } from "./world"
 
@@ -77,9 +69,6 @@ const bedsOf = (world: World) =>
       return bed ? [[bed.id, 0]] : []
     }),
   )
-
-/** So many portions of each that breakfast is made of. */
-const isFood = recordOf<Portions>(perCourse(() => maybe(whole(0, 100))))
 
 /** Whether it is something that the parrot repeats. */
 const isRepeated: Is<LineId> = (data): data is LineId =>
@@ -214,8 +203,6 @@ const stateIn = (world: World, config: Config): Is<GameState> => {
           ),
         ),
         pressed: maybe(whole(1, stepsToPress(config) - 1)),
-        gone: maybe(isFood),
-        left: maybe(isFood),
       }),
     ),
     bar: maybe(barIn(world, config)),

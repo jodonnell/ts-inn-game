@@ -147,7 +147,7 @@ export type TapHint =
     }>
   | Readonly<{ kind: "fill"; filling: Filling }>
   | Readonly<{
-      kind: "cook" | "turn" | "outOfFood" | "plate"
+      kind: "cook" | "turn" | "plate"
       course: Course
     }>
   | Readonly<{
@@ -509,7 +509,6 @@ export type Language = Readonly<{
   bobKnocks: string
   bobLies: string
   bobWrote: string
-  eatsInKitchen: string
   /** What was paid for something other than a stay, in the report on the day. */
   tips: string
   checkedOut: string

@@ -183,17 +183,6 @@ export const isUpForBreakfast = (
 ): boolean =>
   breakfast !== undefined && now >= breakfast.by - config.breakfast.wakesBefore
 
-/** Whether somebody is out of bed at night to eat what is there for it: see cheese.ts. */
-export const isUpToEat = ({
-  cheese,
-  plan,
-}: Readonly<{ cheese?: Guest["cheese"]; plan?: Guest["plan"] }>): boolean =>
-  cheese !== undefined && (plan === "potter" || plan === "goUp")
-
-/** Whether somebody is where they can wait for what they have ordered, or will be by then. */
-export const canHaveOrder = (guest: Guest): boolean =>
-  guest.plan === "stay" || isUpToEat(guest)
-
 /** Whether somebody has waited for it for so long that they give up on it. */
 export const hasGivenUpOn = (
   { by }: Breakfast,
@@ -257,7 +246,7 @@ export const stepBreakfast = (
       const guest = withoutSaid(each, SAID, state.step, config)
       const { id, breakfast } = guest
       if (breakfast)
-        return !canHaveOrder(guest) || hasGivenUpOn(breakfast, now, config)
+        return guest.plan !== "stay" || hasGivenUpOn(breakfast, now, config)
           ? givesUp(guest, state.step, config)
           : guest
       if (supper.length > 0) {

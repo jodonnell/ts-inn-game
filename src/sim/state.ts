@@ -925,16 +925,13 @@ export type Chef = Readonly<{
     /** He is on his stool, or on the last bit of the way onto it or off it. */
     sits?: true
     /** The step of the first state in which each was being made that he has begun last. */
-    cooks?: Portions
+    cooks?: Readonly<Partial<Record<Course, number>>>
     /** For how many steps he has sat there today. It is missing until he has. */
     coffee?: number
     /** What he last said, since the step it begins. */
     says?: Guest["says"]
   }>
 }>
-
-/** So many portions of what is made in the kitchen: missing for what it isn't about. */
-export type Portions = Readonly<Partial<Record<Course, number>>>
 
 /** The kitchen, once the inn has bought it: see kitchen.ts. */
 export type Kitchen = Readonly<{
@@ -964,12 +961,6 @@ export type Kitchen = Readonly<{
   served?: Readonly<Partial<Record<Course, number>>>
   /** How many steps of work a glass of juice has had. It is missing while there are none. */
   pressed?: number
-  /**
-   * What somebody has eaten in the night of what is for breakfast, and in the morning after
-   * how much is left for that: see cheese.ts. They are missing if there is enough.
-   */
-  gone?: Portions
-  left?: Portions
 }> &
   /**
    * The step of the first state in which each was being made, or in the step of it that it

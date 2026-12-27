@@ -152,7 +152,6 @@ export const isReason = keyOf<Reason>({
     goodSeance: 0,
     bobBack: 0,
     bobLost: 0,
-    ...{ fedAtNight: 0, billedForFood: 0 },
     accused: 0,
     lateWish: 0,
     leftOut: 0,
@@ -450,16 +449,6 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
     bar: maybe(visitIn(config)),
     drank: maybe(isTrue),
     bob: maybe(keyOf({ back: 0, lost: 0 })),
-    cheese: maybe(
-      recordOf<NonNullable<Guest["cheese"]>>({
-        does: keyOf<NonNullable<Guest["cheese"]>["does"]>({
-          ...{ goes: 0, eats: 0, stopped: 0, fed: 0 },
-          ...{ ate: 0, billed: 0, settled: 0 },
-        }),
-        since: isStep,
-        may: maybe(isTrue),
-      }),
-    ),
     accused: maybe(isTrue),
     gooseBit: maybe(keyOf({ first: 0, later: 0 })),
     ring: maybe(keyOf({ back: 0, lost: 0 })),

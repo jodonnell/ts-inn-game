@@ -488,19 +488,4 @@ export const TROUBLES = {
     /** What it moves the happiness of his wife by. */
     stars: { back: 1, lost: -1 },
   },
-  /** Who eats what was meant for breakfast, in the night before: see cheese.ts. */
-  cheese: {
-    /** For how many minutes they eat, */
-    // 16 seconds
-    eats: 26,
-    /** and every so many steps they say something with their mouth full. */
-    // 5 seconds
-    munchEvery: 100,
-    /** After so many minutes they give up on getting out of their room. */
-    givesUpAfter: 60,
-    /** They lose crumbs every so many tiles. */
-    crumbsEvery: 4,
-    /** What it moves their happiness by to be let have it, or to have to pay for it. */
-    stars: { fed: 1, billed: -1 },
-  },
 }

@@ -285,7 +285,6 @@ export const tapMarkOf = (
     }
     case "cook":
     case "turn":
-    case "outOfFood":
     case "plate":
     case "takeTray":
     case "returnTray":
@@ -430,7 +429,6 @@ export const hintFor = (
     }
     case "cook":
     case "turn":
-    case "outOfFood":
     case "plate":
       return { kind: tap.kind, course: tap.course }
     case "fill":

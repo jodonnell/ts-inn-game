@@ -265,7 +265,6 @@ export const createWords = (locale: Locale) => {
     bobKnocks: () => i18n.t("bobKnocks"),
     bobLies: () => i18n.t("bobLies"),
     bobWrote: () => i18n.t("bobWrote"),
-    eatsInKitchen: () => i18n.t("eatsInKitchen"),
     waitsInLobby: () => i18n.t("waitsInLobby"),
     tips: (amount: number) => i18n.t("tips", { amount: money(amount) }),
     newAtDesk: () => i18n.t("newAtDesk"),

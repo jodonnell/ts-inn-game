@@ -98,9 +98,7 @@ test("all meals, from raw eggs to the dishes, make no shader anew @draws", async
     { trays: { pan: { ...inHand, eggs: "burnt" } } },
     { trays: { "breakfast-tray-1": { ...inHand, eggs: "good" } } },
     {
-      kitchen: {
-        ...{ opensOn: 0, sink: 1, rack: 1, left: { toast: 1, eggs: 2 } },
-      },
+      kitchen: { opensOn: 0, sink: 1, rack: 1 },
       guests: calm.guests.map((guest) => ({
         ...{ ...guest, room: "room-1", plan: "stay" },
         breakfast: { what: ["toast", "eggs"], by: 31 * 60 },

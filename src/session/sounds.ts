@@ -32,7 +32,6 @@ import { createJunkEars } from "./sounds/junk"
 import { createListener, type Heard } from "./sounds/listener"
 import { createHenEars } from "./sounds/hen"
 import { createKitchenEars } from "./sounds/kitchen"
-import { createMunchEars } from "./sounds/munching"
 import { createKnockEars } from "./sounds/knock"
 import { createNumberEars } from "./sounds/numbers"
 import { createSignEars } from "./sounds/sign"
@@ -210,7 +209,6 @@ const createEarsIn = ({
   const hearNumbers = createNumberEars({ listener, play, config })
   const hearBox = createBoxEars({ world, listener, play, config })
   const hearKnock = createKnockEars(listener, play)
-  const hearMunching = createMunchEars(listener, play)
   const { panHeard, choppingHeard, hearKitchen } = createKitchenEars({
     ...{ world, listener, play, config },
   })
@@ -434,7 +432,6 @@ const createEarsIn = ({
     hearNumbers(last, state)
     hearBox(last, state)
     hearKnock(last, state)
-    if (state.step !== last.step) hearMunching(state)
     hearKitchen(last, state)
     hearSign(last, state)
     hearJunk(last, state)

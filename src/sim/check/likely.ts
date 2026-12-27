@@ -1,4 +1,3 @@
-import { canHaveOrder, isUpToEat } from "../breakfast"
 import { isGoingToRoom } from "../astray"
 import { beforeUpset, isInSeat, isRising as getsUp } from "../beds"
 import { isInProtest } from "../fedUp"
@@ -55,7 +54,7 @@ export const isLikely = (guest: Guest) => {
   if (guest.nearWebs !== undefined && guest.sawCobwebs) return false
   if (guest.nearBoards !== undefined && guest.sawBrokenFloor) return false
   if (guest.wants && !isStayingOn(guest)) return false
-  if (guest.breakfast && !canHaveOrder(guest)) return false
+  if (guest.breakfast && plan !== "stay") return false
   if (guest.plumber && room !== null) return false
   if (guest.bitten && !guest.gooseBit) return false
   const { awaitsLuggage, luggageCame } = guest
@@ -124,7 +123,7 @@ export const isLikely = (guest: Guest) => {
   } else if (doing !== undefined && plan !== "stay") return false
   if (isInSeat(guest) && !isDownstairs(guest)) return false
   // Nobody sleeps on their way, nor once they are up to check out.
-  if (guest.abed && plan !== "stay" && !isUpToEat(guest)) return false
+  if (guest.abed && plan !== "stay") return false
   if (guest.abed && guest.checkOutAt !== undefined) return false
   if (wasHere && !isStayingOn(guest) && !isGoing) return false
   if (wasHere && wrong !== null) return false

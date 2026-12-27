@@ -11,7 +11,6 @@ import { tick } from "@/src/sim/tick"
 import { LATER_EVENTS } from "@/src/sim/laterEvents"
 import { firstDayOf, needsRainOn, type LaterEvent } from "@/src/sim/pickEvents"
 import { stepTrouble, stepTroubles, withAsked } from "@/src/sim/troubles"
-import { withKitchen } from "@/src/sim/tryingOut"
 import { forecastFor } from "@/src/sim/weather"
 import { roomAt } from "@/src/sim/world"
 import { at, DAY, fridayNight, HOUR, minutesOf, NO_STORIES } from "./saturday"
@@ -45,15 +44,8 @@ const allOnRack = ({ keys }: GameState): GameState["keys"] =>
   Object.fromEntries(Object.keys(keys).map((room) => [room, "rack"]))
 
 /** What is drawn on each of these days, of one game without the stories of many days. */
-const drawnOn = (
-  seed: number,
-  days = DAYS,
-  change: Partial<GameState> = {},
-): GameState[] => {
-  let state: GameState = {
-    ...createGame(world, { seed, players: ["ann"] }),
-    ...change,
-  }
+const drawnOn = (seed: number, days = DAYS): GameState[] => {
+  let state = createGame(world, { seed, players: ["ann"] })
   return days.map((day) => {
     const morning = at(state, day * DAY + CONFIG.newDay + 1)
     state = { ...morning, ...stepTroubles(world, morning, NO_STORIES) }
@@ -236,19 +228,6 @@ describe("the list of what may go wrong", () => {
       )
   })
 
-  it("has what needs the kitchen come only once that is open", () => {
-    const needy = LATER_EVENTS.filter(({ needs }) => needs === "kitchen")
-    const comeWith = (kitchen: GameState["kitchen"]) =>
-      [1, 2]
-        .map((seed) => drawnOn(seed, DAYS, { kitchen }))
-        .flat()
-        .filter((state) =>
-          needy.some(({ id }) => dueIn(state, id) !== undefined),
-        )
-    expect(comeWith(null)).toEqual([])
-    expect(comeWith({ opensOn: 1 })).not.toEqual([])
-  })
-
   it.each(LATER_EVENTS)(
     "has $id come within a day, on none of the first ones",
     (event) => {
@@ -270,11 +249,7 @@ describe("the list of what may go wrong", () => {
       ? firstDayOf(LATER_EVENTS, id, CONFIG)
       : next
     const friday = fridayNight(world)
-    const needs = LATER_EVENTS.find((event) => event.id === id)!.needs
-    const night = at(
-      needs === "kitchen" ? withKitchen(world, friday) : friday,
-      day * DAY + CONFIG.newDay + 1,
-    )
+    const night = at(friday, day * DAY + CONFIG.newDay + 1)
     const asked = withAsked(night, id, day, CONFIG)
     expect(asked.troubles.day).toBe(day)
     expect(stateOf(asked, world)).toBe(asked)

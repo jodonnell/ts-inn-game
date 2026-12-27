@@ -3,7 +3,7 @@ import { roomOnTag } from "@/src/sim/bringing"
 import { BOX, isOnDesk } from "@/src/sim/boxOnDesk"
 import type { Config } from "@/src/sim/config"
 import { isAnyOn, isVessel, VESSELS } from "@/src/sim/cooking"
-import { COURSES, eatenAtNight, FILLINGS } from "@/src/sim/recipes"
+import { COURSES, FILLINGS } from "@/src/sim/recipes"
 import { isUsedCup } from "@/src/sim/cups"
 import { GOODS } from "@/src/sim/goods"
 import { KEEPSAKES, keepsakeIdOf, STORY_THINGS } from "@/src/sim/keepsakes"
@@ -538,17 +538,10 @@ export const createLooseThings = (
     }
   }
 
-  /** The state with what thieves and who eats at night have in hand among all else that is carried. */
+  /** The state with what thieves have in hand among all else that is carried. */
   const withStolen = (state: GameState): GameState =>
     state.guests.reduce((all, guest): GameState => {
       const id = `taken by ${guest.id}`
-      if (guest.cheese?.does === "eats") {
-        const tray: Tray = {
-          ...{ kind: "carried", by: guest.id },
-          ...eatenAtNight(config),
-        }
-        return { ...all, trays: { ...all.trays, [id]: tray } }
-      }
       const loot = lootInHand(guest)
       if (!loot) return all
       const at = { kind: "carried", by: guest.id, is: "clean" } as const

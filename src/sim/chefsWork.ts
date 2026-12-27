@@ -161,15 +161,13 @@ const lookAround = (
     if (tray.kind === "carried") return tray.by === CHEF
     return tray.for !== undefined && isInKitchen(world, tray, config)
   }
-  const isThere = (course: Course) =>
-    kitchen?.left?.[course] !== 0 || kitchen[course] !== undefined
   const open = orders.flatMap((order) => {
     const [tray] = [...taken].find(([, guest]) => guest === order.guest) ?? []
     if (tray !== undefined && !isHis(tray)) return []
     const lacks = coursesOf(order.what).filter(
       (course) => tray === undefined || !trays[tray][course],
     )
-    return lacks.length > 0 && lacks.every(isThere)
+    return lacks.length > 0
       ? [{ order, lacks, ...(tray !== undefined && { tray }) }]
       : []
   })
