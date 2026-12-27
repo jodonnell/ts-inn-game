@@ -6,7 +6,7 @@ import { afternoonInTown } from "@/src/game/sim/begin"
 import { TOWN_CONFIG } from "@/src/game/sim/config"
 import { DAY } from "@/src/outside/town/sim/hours"
 import { goOut } from "@/src/game/sim/leaving"
-import { PLACES } from "@/src/outside/town/sim/map/places"
+import { townOn } from "@/src/outside/town/sim/map/town"
 import { TILE } from "@/src/outside/town/sim/place"
 import { test } from "../helpers/drawing"
 import { countPrograms } from "../helpers/programs"
@@ -150,7 +150,7 @@ test("walking about with a cone of sight makes no shader anew @draws", async ({
   const first = await programs()
   expect(first).toBeGreaterThan(0)
   await page.keyboard.press("q")
-  for (const { at } of PLACES.slice(0, 5)) {
+  for (const { at } of townOn(0).plan.places.slice(0, 5)) {
     await page.evaluate(
       ([x, y]) => {
         const { yard } = window.__newGameTestApi!.getState()

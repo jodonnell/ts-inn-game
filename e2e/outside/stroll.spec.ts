@@ -1,5 +1,5 @@
 import { expect, type Page } from "@playwright/test"
-import { PLACES } from "@/src/outside/town/sim/map/places"
+import { townOn } from "@/src/outside/town/sim/map/town"
 import { test } from "../helpers/drawing"
 import { startNewGame } from "../helpers/newGame"
 import { countPrograms } from "../helpers/programs"
@@ -20,6 +20,19 @@ const goTo = (page: Page, x: number, y: number) =>
     },
     [Math.round(x * TILE), Math.round(y * TILE)],
   )
+
+test("the old town is still there to be walked in, if asked for", async ({
+  page,
+}) => {
+  await startNewGame(page, "&event=stroll&map=old&quiet")
+  await isOpen(page)
+  const { x, y } = await ownFighter(page)
+  const { starts } = townOn(0, "old").plan
+  const far = starts.map((start) =>
+    Math.hypot(start.x - x / TILE, start.y - y / TILE),
+  )
+  expect(Math.min(...far)).toBeLessThan(1)
+})
 
 test("one walks out into the town, shoots, and nothing of it is saved", async ({
   page,
@@ -43,14 +56,17 @@ test("one walks out into the town, shoots, and nothing of it is saved", async ({
   expect(await kept()).toBe(before)
 })
 
-test("no place of the town makes a shader anew @draws", async ({ page }) => {
-  const programs = await countPrograms(page)
-  await startNewGame(page, "&event=stroll")
-  await isOpen(page)
-  const first = await programs()
-  for (const { at } of PLACES.slice(0, 8)) {
-    await goTo(page, at.x, at.y)
-    await page.waitForTimeout(150)
-  }
-  expect(await programs()).toBe(first)
-})
+for (const map of [undefined, "old"] as const)
+  test(`no place of the town (${map ?? "new"}) makes a shader anew @draws`, async ({
+    page,
+  }) => {
+    const programs = await countPrograms(page)
+    await startNewGame(page, `&event=stroll${map ? `&map=${map}` : ""}`)
+    await isOpen(page)
+    const first = await programs()
+    for (const { at } of townOn(0, map).plan.places.slice(0, 9)) {
+      await goTo(page, at.x, at.y)
+      await page.waitForTimeout(150)
+    }
+    expect(await programs()).toBe(first)
+  })
