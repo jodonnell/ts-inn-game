@@ -13,6 +13,8 @@ import type { FightingInput } from "@/src/outside/combat/sim/yard/input"
 import { RAID_YARD } from "@/src/outside/combat/sim/raid/step"
 import type { Point } from "@/src/shared/sim/places"
 import { playedTownOf } from "@/src/outside/town/sim/theMap"
+import { FIRST_YARD } from "@/src/outside/town/sim/firstTrip"
+import { mapOf } from "@/src/outside/town/sim/theMap"
 import { townOn } from "@/src/outside/town/sim/map/town"
 import type { StreetState } from "@/src/outside/town/sim/state"
 import { arenaIn } from "@/src/outside/town/sim/arenaOf"
@@ -51,6 +53,7 @@ import type { HomeLook } from "./homeLook"
 import { createHomeSign } from "./homeSign"
 import { STAYS_LIT } from "@/src/outside/combat/render/raid/fog"
 import { createDrops } from "./drops"
+import { createFillers } from "./fillers"
 import { createLeftThings, hatOn } from "./leftThings"
 import {
   aimYardCamera,
@@ -248,6 +251,9 @@ export const createYardView = ({
   const cast = createCast(surfaces, looks, players, isStreet)
   const left = isStreet ? createLeftThings(surfaces.material, looks) : null
   const drops = isStreet ? createDrops(surfaces.material) : null
+  const fillers = isStreet
+    ? createFillers(surfaces.material, mapOf(first.map).cars)
+    : null
   stillHere()
   const effects = createEffects(surfaces.material, playerId)
   const flying = createFlying(arena, effects.drip)
@@ -260,6 +266,7 @@ export const createYardView = ({
     ...muzzles.values(),
     ...(left ? [left.group] : []),
     ...(drops ? [drops.group] : []),
+    ...(fillers ? [fillers.group] : []),
   )
   /** Of the inn's own things out there: see fog.ts. */
   const homeMaterial =
@@ -495,6 +502,7 @@ export const createYardView = ({
         ground.size.width,
         ground.size.depth,
         share,
+        current.town?.night?.first && FIRST_YARD.foes.clay,
       )
       if (foe.does === "runs" && Math.random() < seconds * 18)
         effects.dust(spot.x, spot.z)
@@ -516,6 +524,7 @@ export const createYardView = ({
     }
     left?.show(night, hatAt, now)
     drops?.show(night?.drops, view.middle, now)
+    fillers?.show(night?.cars, now)
     cast.end()
     const foeAt = (id: string, foe: Point) => drawnFoes.get(id) ?? foe
     flying.showShots(yard, current.step, now)
@@ -529,7 +538,7 @@ export const createYardView = ({
       : yard
     flying.showSpits(known, now, moving, foeAt)
     flying.showPuddles(yard, now)
-    flying.showLanes(known, now, foeAt)
+    flying.showLanes(known, now, foeAt, night?.first && FIRST_YARD)
     const shaken = effects.show(moving, motion.matches)
     if (town) {
       const seen = (id: string) => shown.get(id) ?? []
@@ -584,6 +593,7 @@ export const createYardView = ({
       effects.showEverything()
       left?.showEverything()
       drops?.showEverything()
+      fillers?.showEverything()
       aimYardCamera(camera, {
         ...{ width: 1, height: 1, pixelsPerTile: town ? 1 / 200 : 1 / 60 },
         middle: { x: ground.size.width / 2, z: ground.size.depth / 2 },
@@ -604,6 +614,7 @@ export const createYardView = ({
     effects.showEverything()
     left?.showEverything()
     drops?.showEverything()
+    fillers?.showEverything()
     // As it is drawn before the finish: onto a picture, whose shaders are others.
     const target =
       finish && new WebGLRenderTarget(1, 1, { type: HalfFloatType })
@@ -673,6 +684,7 @@ export const createYardView = ({
         each.dispose()
       left?.dispose()
       drops?.dispose()
+      fillers?.dispose()
       sign?.dispose()
       homeMaterial?.dispose()
       renderer.dispose()

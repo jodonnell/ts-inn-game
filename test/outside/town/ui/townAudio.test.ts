@@ -3,6 +3,8 @@ import { beforeEach, expect, it, vi } from "vitest"
 import type { Night } from "@/src/outside/town/sim/state"
 import { WARES } from "@/src/outside/town/sim/gives"
 import { NIGHT } from "@/src/outside/town/sim/numbers"
+import { TOWN } from "@/src/outside/town/sim/theMap"
+import type { Point } from "@/src/shared/sim/places"
 import { createTownAudio } from "@/src/outside/town/ui/townAudio"
 import { street } from "../sim/field"
 import { Howl, resetHowler } from "../../../shared/ui/fakeHowler"
@@ -58,6 +60,24 @@ it("has what is taken, a bag that is fetched and the baker's freedom heard", () 
   expect(heard(quiet, { ...quiet, drops })).toEqual([])
   const baker = { ...quiet.baker!, does: "follows" as const }
   expect(heard(quiet, { ...quiet, baker })).toHaveLength(1)
+})
+
+it("has each stroke of the siphon heard by who is beside it", () => {
+  const { id, cap } = TOWN.cars![0]
+  const strokes = (at: Point, runs: number, first = 0, each = 1) => {
+    const audio = createTownAudio("ann")
+    for (let ran = first; ran <= runs; ran += each)
+      audio.follow({ ...quiet, cars: { [id]: ran } }, { map: TOWN, at })
+    const { length } = Howl.played.filter(({ name }) => name === "siphon")
+    Howl.played = []
+    return length
+  }
+  const { takes, reach, stroke } = NIGHT.siphon
+  expect(strokes(cap, 0)).toBe(0)
+  expect(strokes(cap, takes)).toBe(takes / stroke)
+  expect(strokes({ x: cap.x + 3 * reach, y: cap.y }, takes)).toBe(0)
+  // A slow window doesn't get to see each step.
+  expect(strokes(cap, takes, 1, 2)).toBeGreaterThanOrEqual(takes / stroke - 1)
 })
 
 it("lets what the other one looks into be", () => {

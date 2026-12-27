@@ -5,10 +5,14 @@ import clunk from "@/assets/sfx/clunk.wav"
 import latch from "@/assets/sfx/latch.wav"
 import register from "@/assets/sfx/register.wav"
 import rustle from "@/assets/sfx/rustle.wav"
+import siphon from "@/assets/sfx/siphon.wav"
 import up from "@/assets/sfx/yard-up.wav"
 import { mostOutdoors } from "@/src/outside/town/sim/clock"
 import { FOUND, type Rarity } from "@/src/outside/town/sim/gives"
 import { NIGHT } from "@/src/outside/town/sim/numbers"
+import { farBetween } from "@/src/outside/combat/sim/yard/geometry"
+import type { Point } from "@/src/shared/sim/places"
+import type { TownMap } from "@/src/outside/town/sim/place"
 import type { Night } from "@/src/outside/town/sim/state"
 
 /* What is heard of searching, and of what one has for it: nothing else says so without looking. */
@@ -21,6 +25,8 @@ const NOISES = {
   rare: { src: bell, volume: 0.28, rate: 1.35 },
   odd: { src: bell, volume: 0.45, rate: 0.9 },
   takes: { src: rustle, volume: 0.5 },
+  /** Another stroke of the pump that gets fuel out of a car. */
+  siphons: { src: siphon, volume: 0.7 },
   /** Somebody or something is with one again. */
   joins: { src: up, volume: 0.6 },
   /** A second less of the little time that one has left outdoors. */
@@ -33,9 +39,30 @@ type NoiseName = keyof typeof NOISES
 const secondsLeft = (night: Night, id: string) =>
   Math.ceil((mostOutdoors(night) - (night.spent[id] ?? 0)) / 20)
 
+/** Where one is, for what is only heard from close by. */
+type Ear = Readonly<{ map: TownMap; at: Point }>
+const { stroke } = NIGHT.siphon
+/** A siphon is heard from so far. */
+const NEAR = 2 * NIGHT.siphon.reach
+
+const siphonsIn = (before: Night, now: Night, { map, at }: Ear): boolean =>
+  (map.cars ?? []).some(({ id, cap }) => {
+    const [had, ran] = [before.cars?.[id], now.cars?.[id]]
+    if (had === undefined || ran === undefined) return false
+    // Not each step is seen, if a window is slow.
+    const [was, is] = [had, ran].map((each) => Math.ceil(each / stroke))
+    return is > was && farBetween(cap, at) < NEAR
+  })
+
 /** What a player hears as one night becomes the next step of it. */
-const heardIn = (before: Night, now: Night, id: string): NoiseName[] => {
+const heardIn = (
+  before: Night,
+  now: Night,
+  id: string,
+  ear?: Ear,
+): NoiseName[] => {
   const heard: NoiseName[] = []
+  if (ear && siphonsIn(before, now, ear)) heard.push("siphons")
   const [had, left] = [before, now].map((night) => secondsLeft(night, id))
   if (left < had && left * 20 < NIGHT.clock.warns) heard.push("ticks")
   const spot = now.searches[id]?.spot
@@ -75,9 +102,9 @@ export const createTownAudio = (playerId: string) => {
   let last: Night | undefined
   return {
     /** To be told of the night in every picture, or that there is none. */
-    follow(night: Night | undefined) {
+    follow(night: Night | undefined, ear?: Ear) {
       if (night === last) return
-      if (night && last) heardIn(last, night, playerId).forEach(play)
+      if (night && last) heardIn(last, night, playerId, ear).forEach(play)
       last = night
     },
     /** What was brought home is counted up. */

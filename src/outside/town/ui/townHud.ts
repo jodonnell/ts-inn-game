@@ -8,7 +8,10 @@ import { FOUND, takenUp } from "@/src/outside/town/sim/gives"
 import { DAY } from "@/src/outside/town/sim/hours"
 import { NIGHT } from "@/src/outside/town/sim/numbers"
 import { doesAtPump, type PumpDoes } from "@/src/outside/town/sim/pumping"
-import type { LootId, TownMap } from "@/src/outside/town/sim/place"
+import { doesAtCar, type SiphonDoes } from "@/src/outside/town/sim/siphoning"
+import { TILE, type LootId, type TownMap } from "@/src/outside/town/sim/place"
+import { hasFuel, isFuelThere } from "@/src/outside/town/sim/firstTrip"
+import { farBetween } from "@/src/outside/combat/sim/yard/geometry"
 import {
   hasRoomFor,
   OWN_PACK,
@@ -61,10 +64,12 @@ export type Open = Readonly<{
 export type StreetPrompt =
   | ("search" | "fetchBag" | "bagIsFull" | "pickUp" | "dropIsTooBig" | "free")
   | PumpDoes
+  | SiphonDoes
 
 /** Those that only say how it is: E does nothing there. */
 export const NO_KEY: readonly StreetPrompt[] = [
   ...(["bagIsFull", "dropIsTooBig", "canIsTooBig", "pumpIsDry"] as const),
+  "smallCanIsTooBig",
 ]
 
 /** The time that one has left outdoors. */
@@ -90,6 +95,28 @@ const clockIn = (
   }
 }
 
+export type Hint = "fuel" | "shoot" | "roll" | "home" | "down"
+
+/** From how near somebody is told how to roll, and to shoot. */
+const TELLS = { roll: 6 * TILE, shoot: 11 * TILE }
+
+const hintOf = (yard: Yard, night: Night, id: string): Hint | null => {
+  const own = yard.fighters[id]
+  if (!night.first || !own) return null
+  if (own.down) return "down"
+  const near = Object.values(yard.foes).filter(
+    (foe) => farBetween(foe, own) < TELLS.shoot,
+  )
+  const isLunging = near.some(
+    (foe) =>
+      (foe.does === "warns" || foe.does === "runs") &&
+      farBetween(foe, own) < TELLS.roll,
+  )
+  if (isLunging) return "roll"
+  if (near.length > 0) return "shoot"
+  return isFuelThere(yard, night) ? "home" : "fuel"
+}
+
 export type StreetHud = Readonly<{
   clock: Clock | null
   open: Open | null
@@ -104,6 +131,8 @@ export type StreetHud = Readonly<{
   isDawnNear: boolean
   /** They stand in the door. Or somebody is left out there if they go in. */
   leaves: "in" | "without" | null
+  /** What to do now on the first trip, which one learns by it. */
+  hint: Hint | null
   /** What keys do is of use in the first moments of the first night. */
   isNew: boolean
   baker: Readonly<{ does: Freed["does"]; line: number }> | null
@@ -157,6 +186,8 @@ const promptOf = (
   if (isTaken) return "pickUp"
   const pump = doesAtPump(map, night, id, own)
   if (pump) return pump
+  const car = doesAtCar(map, night, id, own)
+  if (car) return car
   if (spotBeside(map, night, own)) return "search"
   return drop === null ? null : "dropIsTooBig"
 }
@@ -203,9 +234,15 @@ export const streetHudOf = (
       worth: worthOf(whatIn(pack)),
       loud: loudnessOf(pack, night.places),
     },
-    isDawnNear: minute >= DAY.warns,
-    leaves: !isInDoor ? null : night.leaves > NIGHT.goesIn ? "without" : "in",
-    isNew: town.nights <= 1 && step - night.began < NEW,
+    isDawnNear: minute >= DAY.warns && !night.first,
+    hint: hintOf(yard, night, id),
+    leaves:
+      !isInDoor || (night.first && !hasFuel(night, id))
+        ? null
+        : night.leaves > NIGHT.goesIn
+          ? "without"
+          : "in",
+    isNew: !night.first && town.nights <= 1 && step - night.began < NEW,
     baker: bakerSays(night, step, MANY),
   }
 }

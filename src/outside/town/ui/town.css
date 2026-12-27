@@ -191,6 +191,9 @@
   transform: translateX(-50%);
   text-align: center;
 }
+.town-hint {
+  font-size: 1.15em;
+}
 .town-says .warns {
   color: #ffc07a;
 }

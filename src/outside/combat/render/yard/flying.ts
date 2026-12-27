@@ -23,7 +23,7 @@ import {
   meetsCircle,
   TURN,
 } from "@/src/outside/combat/sim/yard/geometry"
-import { YARD } from "@/src/outside/combat/sim/yard/numbers"
+import { YARD, type Numbers } from "@/src/outside/combat/sim/yard/numbers"
 import { flownTo } from "@/src/outside/combat/sim/yard/shots"
 import { spitAt } from "@/src/outside/combat/sim/yard/spits"
 import type { Foe, Shot, Yard } from "@/src/outside/combat/sim/yard/state"
@@ -309,11 +309,13 @@ export const createFlying = (
     yard: Yard,
     now: number,
     at: (id: string, foe: Foe) => Spot,
+    /** Those that the rules go by there. */
+    { foes }: Pick<Numbers, "foes"> = YARD,
   ) => {
     let i = 0
     for (const id in yard.foes) {
       const foe = yard.foes[id]
-      const kind = YARD.foes[foe.kind]
+      const kind = foes[foe.kind]
       if (foe.does === "warns" && foe.kind === "glazed" && i < MOST.lanes) {
         const { x, y } = at(id, foe)
         const { warns, fixed } = kind

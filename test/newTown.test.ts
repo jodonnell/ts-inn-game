@@ -4,24 +4,30 @@ import { beforeEach, expect, it, vi } from "vitest"
 import { inCleanPage, soon, start as startHere } from "./game/page"
 import { innWorld } from "@/src/sim/rooms"
 import type { WholeState } from "@/src/game/sim/state"
+import type { Yard } from "@/src/outside/combat/sim/yard/state"
 import { DAY } from "@/src/outside/town/sim/hours"
 import { atTime } from "./game/sim/days"
 import { Howl } from "./shared/ui/fakeHowler"
 
 /* The town as it is played in a window: the inn by day, and the street by night. */
 
+/** Nobody hunts: who is caught on a slow computer wouldn't come home by the door. */
+vi.mock("@/src/outside/town/sim/hunters", async (original) => ({
+  ...(await original<object>()),
+  firstHunters: (_: unknown, { foes }: Pick<Yard, "foes">) => ({ foes }),
+}))
+
 const start = (address: string) => {
   window.history.replaceState(null, "", address)
   return startHere()
 }
 const now = () => window.__newGameTestApi!.getState()
-/** Before the front door as it gets dark. On this night nobody comes near the door for a while. */
+/** Before the front door as it gets dark. */
 const atDoor = (state: WholeState): WholeState => {
   const evening = atTime(state, DAY.opens)
   const place = innWorld.wayOut!
   return {
     ...evening,
-    town: { ...evening.town!, seed: 9 },
     players: evening.players.map((each) => ({ ...each, place })),
   }
 }

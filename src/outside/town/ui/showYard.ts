@@ -10,6 +10,7 @@ import { rainOn } from "@/src/outside/town/render/sky"
 import type { MenuControls } from "@/src/shared/session/devices"
 import type { Game } from "@/src/shared/session/localGame"
 import type { StreetState } from "@/src/outside/town/sim/state"
+import { mapOf } from "@/src/outside/town/sim/theMap"
 import type { StreetControls } from "@/src/outside/town/session/streetControls"
 import { createPictures } from "@/src/shared/ui/pictures"
 import { arenaIn, arenaOf } from "@/src/outside/town/sim/arenaOf"
@@ -87,7 +88,10 @@ export const showYard = ({
       pictures.show(picture)
       const ear = picture.yard.fighters[playerId]
       if (ear) raidAudio?.hear(picture.yard, Math.floor(picture.now), ear)
-      townAudio?.follow(picture?.town?.night)
+      townAudio?.follow(
+        picture?.town?.night,
+        ear && { map: mapOf(picture.yard.map), at: ear },
+      )
       if (ear && placeAudio)
         placeAudio.stay(hummingIn(picture.yard.map, picture.town?.night), ear)
     },

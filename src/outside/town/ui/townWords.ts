@@ -3,6 +3,7 @@ import type { LootId } from "@/src/outside/town/sim/place"
 import type { MealId, WareId } from "@/src/outside/town/sim/gives"
 import type { HeardId, LineId } from "@/src/outside/town/sim/lines"
 import type { Freed } from "@/src/outside/town/sim/state"
+import type { Hint } from "./townHud"
 import type { Locale } from "@/src/shared/ui/locale"
 
 /*
@@ -58,6 +59,8 @@ export type TownWords = Readonly<{
     takeCan: string
     canIsTooBig: string
     pumpIsDry: string
+    siphon: string
+    smallCanIsTooBig: string
     bagIsFull: string
     pickUp: string
     dropIsTooBig: string
@@ -101,6 +104,12 @@ export type TownWords = Readonly<{
   leaving: string
   leavingSomebody: string
   goHome: string
+  /** What to do now on the first trip, and with which key or button, if it needs saying. */
+  hints: Readonly<
+    Record<Hint, Readonly<{ keys?: string; pad?: string; does: string }>>
+  >
+  /** Where that is, on its mark. */
+  fuel: string
   keys: readonly (readonly [string, string])[]
   news: Readonly<{
     home: string
@@ -180,6 +189,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       medicine: "Medicine",
       flour: "Sack of flour",
       ...{ food: "Food from the diner", fuel: "Can of fuel" },
+      littleFuel: "Small can of fuel",
       water: "Bottled water",
       wood: "Wood",
       metal: "Scrap metal",
@@ -201,6 +211,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       food: "the soup pot is full tomorrow, and nobody has to cook",
       water: "a day of it for the guests",
       fuel: "keeps the generator running for days, and the lights on",
+      littleFuel: "keeps the generator running for a day",
       wood: "for a larger backpack",
       metal: "for a magazine or a mask filter",
       money: "",
@@ -300,6 +311,9 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       canIsTooBig:
         "The can is full, and needs four places together. Tab opens your backpack",
       pumpIsDry: "Not a drop left",
+      siphon: "Hold to get the fuel out of it",
+      smallCanIsTooBig:
+        "It has fuel, but a small can needs two places. Tab opens your backpack",
       bagIsFull: "Nothing in there fits into your backpack. Tab opens it",
       pickUp: "Pick it up",
       dropIsTooBig: "It doesn't fit into your backpack. Tab opens it",
@@ -308,7 +322,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       food: "There is soup from the diner in the pot. Nobody had to cook.",
     },
     cannotRefuel: {
-      fuel: "The generator takes a can of fuel. The gas station has some",
+      fuel: "The generator takes a can of fuel. The gas station has some, and a few cars a little",
       room: "There is no room in the tank for a whole can yet",
     },
     noFuel:
@@ -353,6 +367,14 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
     leaving: "In you go",
     leavingSomebody: "Stay in the door to leave without them",
     goHome: "What you have counts once you are through the inn's door",
+    hints: {
+      fuel: { does: "One of the cars still has some fuel in it." },
+      shoot: { keys: "Left button", pad: "RT", does: "Aim at it, and shoot" },
+      roll: { keys: "Space", pad: "B", does: "Roll out of its way" },
+      home: { does: "That will do. Back inside with it." },
+      down: { does: "Only a scratch. Up again in a moment." },
+    },
+    fuel: "Fuel",
     keys: [
       ["WASD", "walk, which hardly anybody hears"],
       ["Shift", "run"],
@@ -440,6 +462,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       medicine: "Medicina",
       flour: "Saco de harina",
       ...{ food: "Comida de la cafetería", fuel: "Bidón de gasóleo" },
+      littleFuel: "Bidón pequeño de gasóleo",
       water: "Agua embotellada",
       wood: "Madera",
       metal: "Chatarra",
@@ -461,6 +484,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       food: "mañana la olla está llena, y nadie tiene que cocinar",
       water: "para que beban los huéspedes un día",
       fuel: "el generador anda varios días, y hay luz",
+      littleFuel: "el generador anda un día",
       wood: "para una mochila más grande",
       metal: "para un cargador o un filtro de máscara",
       money: "",
@@ -561,6 +585,9 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       canIsTooBig:
         "El bidón está lleno, y pide cuatro sitios juntos. Tab abre tu mochila",
       pumpIsDry: "No queda ni gota",
+      siphon: "Mantener para sacarle el gasóleo",
+      smallCanIsTooBig:
+        "Tiene gasóleo, pero un bidón pequeño pide dos sitios. Tab abre tu mochila",
       bagIsFull: "Nada de ahí cabe en tu mochila. Tab la abre",
       pickUp: "Recogerlo",
       dropIsTooBig: "No cabe en tu mochila. Tab la abre",
@@ -569,7 +596,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       food: "En la olla hay sopa del diner. Nadie ha tenido que cocinar.",
     },
     cannotRefuel: {
-      fuel: "El generador necesita un bidón. En la gasolinera hay",
+      fuel: "El generador necesita un bidón. En la gasolinera hay, y en algún coche un poco",
       room: "En el depósito aún no cabe un bidón entero",
     },
     noFuel:
@@ -614,6 +641,14 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
     leaving: "Adentro",
     leavingSomebody: "Quédate en la puerta para entrar sin quien falta",
     goHome: "Lo que llevas cuenta al pasar por la puerta del hotel",
+    hints: {
+      fuel: { does: "Uno de los coches aún tiene gasóleo." },
+      shoot: { keys: "Botón izquierdo", pad: "RT", does: "Apunta y dispara" },
+      roll: { keys: "Espacio", pad: "B", does: "Rueda y apártate" },
+      home: { does: "Con esto basta. Adentro con ello." },
+      down: { does: "Solo un rasguño. Arriba en un momento." },
+    },
+    fuel: "Gasóleo",
     keys: [
       ["WASD", "andar, que casi nadie lo oye"],
       ["Mayús", "correr"],

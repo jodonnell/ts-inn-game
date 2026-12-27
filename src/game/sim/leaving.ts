@@ -23,8 +23,12 @@ import type { NightNews, Town, WholeState } from "./state"
 
 /* From the inn into the street in the evening, and back home. */
 
-/** The state with all players out in the street. */
-export const goOut = (state: WholeState, town: Town): WholeState => {
+/** The state with all players out in the street, on the first trip of all if so. */
+export const goOut = (
+  state: WholeState,
+  town: Town,
+  isFirst = false,
+): WholeState => {
   const { step } = state
   const nights = town.nights + 1
   const { yard, night } = beginStreet(mapOf(town.map), {
@@ -33,7 +37,7 @@ export const goOut = (state: WholeState, town: Town): WholeState => {
       ...{ id, meals: town.meals[id] ?? [] },
       ...(town.kept[id] && { kept: town.kept[id] }),
     })),
-    ...{ owns: town.owns, places: placesIn(town.owns) },
+    ...{ isFirst, owns: town.owns, places: placesIn(town.owns) },
     ...{ isBakerHome: town.baker !== undefined, bags: town.bags },
     // What the inn uses up is there each night, and so is medicine until it is given.
     had: town.had.filter(
