@@ -27,6 +27,7 @@ import type { Locale } from "@/src/shared/ui/locale"
 import { Bar, Over, type YardPictures } from "./Over"
 import { sayingIn, yardHudOf, type Saying, type YardHudState } from "./hud"
 import { LINES, YARD_WORDS, type LineKind } from "./yardWords"
+import "../frames/frames.css"
 import "./yard.css"
 
 /** A fight as one player sees it. */
@@ -87,6 +88,7 @@ const Hearts = ({
     {Array.from({ length: most }, (_, i) => (
       <svg key={i} viewBox="0 0 24 22" className={i < left ? "full" : "gone"}>
         <path d="M12 21 2.6 11.4A5.8 5.8 0 0 1 12 4.6a5.8 5.8 0 0 1 9.4 6.8Z" />
+        {i < left && <path className="shine" d="M4.6 8.6Q5 6 7.4 5.6" />}
       </svg>
     ))}
   </span>
@@ -98,6 +100,8 @@ type YardHudProps = Readonly<{
   playing: YardPlaying
   /** Shows what there is besides the fight, in the street. */
   street?: (() => ReactNode) | null
+  /** What is under the hearts, for one who carries something */
+  carried?: ReactNode
   isLost?: boolean
   onMenu?: (isOpen: boolean) => void
 }>
@@ -108,6 +112,7 @@ export const YardHud = ({
   words,
   playing: { playerId, pictures, controls, friend, menu },
   street = null,
+  carried,
   isLost = false,
   onMenu,
 }: YardHudProps) => {
@@ -163,14 +168,17 @@ export const YardHud = ({
       >
         <div ref={hurtRef} className="yard-hurt" />
         <div className="yard-own">
-          <Hearts
-            {...{ left: hud.hearts, most: hud.most }}
-            label={text.hearts(hud.hearts, hud.most)}
-          />
-          {holds > 0 && rounds}
+          <div className="yard-health framed-sign">
+            <Hearts
+              {...{ left: hud.hearts, most: hud.most }}
+              label={text.hearts(hud.hearts, hud.most)}
+            />
+            {holds > 0 && rounds}
+          </div>
+          {carried}
           {hands && <RaidHands {...{ locale, hands }} />}
           {hud.friend && (
-            <span className="yard-friend">
+            <span className="yard-friend framed-sign">
               {friend || text.friend}{" "}
               <Hearts
                 {...{ left: hud.friend.hearts, most: hud.friend.most }}
@@ -182,7 +190,7 @@ export const YardHud = ({
         {menu && (
           <button
             type="button"
-            className="open-menu"
+            className="open-menu framed-sign"
             // So that a click never gives it focus.
             onMouseDown={(event) => event.preventDefault()}
             onClick={open}

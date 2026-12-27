@@ -63,9 +63,14 @@ export type TownWords = Readonly<{
   resting: string
   carriesBread: string
   wantsBread: string
+  found: string
   pack: string
   empty: string
   unknown: string
+  drag: string
+  turn: string
+  shove: string
+  arrows: string
   take: string
   takeAll: string
   leave: string
@@ -267,9 +272,10 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       pump: "Start the pump. It is loud",
       pumping: "Hold to fill it faster",
       takeCan: "Take the can of fuel",
-      canIsTooBig: "The can is full, and so is the backpack",
+      canIsTooBig:
+        "The can is full, and needs four places together. B opens your backpack",
       pumpIsDry: "Not a drop left",
-      bagIsFull: "Your backpack is full",
+      bagIsFull: "Nothing in there fits into your backpack. B opens it",
     },
     today: {
       food: "There is soup from the diner in the pot. Nobody had to cook.",
@@ -284,9 +290,14 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
     resting: "Resting. Any step gets you up.",
     carriesBread: "A loaf in hand, for whoever asks for it",
     wantsBread: "Is that bread I smell?",
+    found: "Found",
     pack: "Backpack",
     empty: "Nothing left",
     unknown: "Not searched yet",
+    drag: "drag to move",
+    turn: "turn",
+    shove: "shove",
+    arrows: "Shift + arrows",
     take: "take or put back",
     takeAll: "take all",
     leave: "leave",
@@ -308,6 +319,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       ["E", "search, help, free"],
       ["Q / wheel", "other weapon"],
       ["X", "next one from the backpack"],
+      ["B", "backpack"],
       ["F", "bandage"],
     ],
     news: {
@@ -496,9 +508,10 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       pump: "Encender el surtidor. Hace ruido",
       pumping: "Mantener para llenarlo antes",
       takeCan: "Coger el bidón",
-      canIsTooBig: "El bidón está lleno, y la mochila también",
+      canIsTooBig:
+        "El bidón está lleno, y pide cuatro sitios juntos. B abre tu mochila",
       pumpIsDry: "No queda ni gota",
-      bagIsFull: "Tu mochila está llena",
+      bagIsFull: "Nada de ahí cabe en tu mochila. B la abre",
     },
     today: {
       food: "En la olla hay sopa del diner. Nadie ha tenido que cocinar.",
@@ -513,9 +526,14 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
     resting: "Descansando. Un paso y te levantas.",
     carriesBread: "Un pan en la mano, para quien lo pida",
     wantsBread: "¿Huele a pan?",
+    found: "Encontrado",
     pack: "Mochila",
     empty: "No queda nada",
     unknown: "Sin registrar",
+    drag: "arrastrar",
+    turn: "girar",
+    shove: "empujar",
+    arrows: "Mayús + flechas",
     take: "coger o devolver",
     takeAll: "coger todo",
     leave: "dejarlo",
@@ -537,6 +555,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       ["E", "registrar, ayudar, liberar"],
       ["Q / rueda", "la otra arma"],
       ["X", "la siguiente de la mochila"],
+      ["B", "mochila"],
       ["F", "vendarse"],
     ],
     news: {

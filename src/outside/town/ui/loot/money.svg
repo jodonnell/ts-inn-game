@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+<defs><linearGradient id="note" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a9cf8f"/><stop offset="1" stop-color="#5c8a4d"/></linearGradient></defs>
+<g stroke="#1c120c" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+<g transform="translate(0 10)"><path d="M5 34L38 20L58 30L25 45Z" fill="url(#note)"/><path d="M5 34V38L25 49L58 34V30L25 45Z" fill="#4b743f"/></g><g transform="translate(0 3)"><path d="M5 34L38 20L58 30L25 45Z" fill="url(#note)"/><path d="M5 34V38L25 49L58 34V30L25 45Z" fill="#4b743f"/></g><g transform="translate(0 -4)"><path d="M5 34L38 20L58 30L25 45Z" fill="url(#note)"/><path d="M5 34V38L25 49L58 34V30L25 45Z" fill="#4b743f"/></g>
+<ellipse cx="31" cy="28.500" rx="8" ry="4.500" fill="#e4f1cf" stroke-width="1.300" transform="rotate(-22 31 28.500)"/>
+<path d="M17 25L22 22.700L42 33V48L37 50.200V35Z" fill="#f1d596" stroke-width="1.500"/>
+</g>
+</svg>

@@ -1,3 +1,4 @@
+import { whatIn } from "@/src/outside/town/sim/packing"
 import { dayOf, timeOf } from "@/src/sim/clock"
 import type { Config } from "@/src/sim/config"
 import { withEarned } from "@/src/sim/money"
@@ -160,17 +161,17 @@ export const comeHome = (
     return how === "home" && fighter !== undefined && !fighter.down
   }
   const brought = Object.entries(night.packs).flatMap(([id, pack]) =>
-    isIn(id) ? pack.filter((each) => !isArm(each)) : [],
+    isIn(id) ? whatIn(pack).filter((each) => !isArm(each)) : [],
   )
   // What they had before is no news.
   const had = (id: string) => rest.kept[id]?.arms ?? []
   const news = Object.entries(night.packs).flatMap(([id, pack]) =>
     isIn(id)
-      ? pack.filter((each) => !isArm(each) || !had(id).includes(each))
+      ? whatIn(pack).filter((each) => !isArm(each) || !had(id).includes(each))
       : [],
   )
   const kept = Object.entries(night.packs).flatMap(([id, pack]) => {
-    const arms = pack.filter(isArm)
+    const arms = whatIn(pack).filter(isArm)
     const rounds = yard ? roundsOf(yard.fighters[id]) : NO_ROUNDS
     const isAny = arms.length > 0 || hasRounds(rounds)
     return isIn(id) && isAny ? [[id, { arms, rounds }] as const] : []

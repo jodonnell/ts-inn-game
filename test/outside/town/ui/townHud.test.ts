@@ -1,3 +1,4 @@
+import { packOf } from "@/src/outside/town/sim/packing"
 import { describe, expect, it } from "vitest"
 import { FOUND } from "@/src/outside/town/sim/gives"
 import { DAY } from "@/src/outside/town/sim/hours"
@@ -70,9 +71,9 @@ describe("what is over the street", () => {
     const state = withNight(standingAt(out(), bag.x, bag.y), { bags: [bag] })
     expect(seen(state).prompt).toBe("fetchBag")
     const tins = Array.from({ length: 8 }, () => "tins" as const)
-    expect(seen(withNight(state, { packs: { ann: tins } })).prompt).toBe(
-      "bagIsFull",
-    )
+    expect(
+      seen(withNight(state, { packs: { ann: packOf(tins) } })).prompt,
+    ).toBe("bagIsFull")
   })
 
   it("says at a pump what it is at", () => {
@@ -81,7 +82,7 @@ describe("what is over the street", () => {
     const promptWith = (
       pump: Street["night"]["pump"],
       pack: readonly LootId[] = [],
-    ) => seen(withNight(at, { pump, packs: { ann: pack } })).prompt
+    ) => seen(withNight(at, { pump, packs: { ann: packOf(pack) } })).prompt
     expect(seen(at).prompt).toBe("pump")
     const { takes } = NIGHT.pump
     expect(promptWith({ at: id, ran: 5 })).toBe("pumping")
@@ -96,7 +97,7 @@ describe("what is over the street", () => {
       searches: { ann: { spot: spot.id, since: 0 } },
       lies: { [spot.id]: ["wood", null, "silver", "tins"] },
       uncovered: { [spot.id]: { shown: 3, took: 7 } },
-      packs: { ann: ["flour"] },
+      packs: { ann: packOf(["flour"]) },
     })
     const { open, prompt } = seen(state)
     expect(prompt).toBeNull()

@@ -3,6 +3,7 @@ import { NO_INPUT, type Inputs } from "@/src/shared/sim/input"
 import { kitOf, roundsOf } from "@/src/outside/combat/sim/raid/kit"
 import { RAID } from "@/src/outside/combat/sim/raid/numbers"
 import { FOUND, LOOT, ROUNDS, takenUp } from "@/src/outside/town/sim/gives"
+import { packOf, whatIn } from "@/src/outside/town/sim/packing"
 import type { LootId } from "@/src/outside/town/sim/place"
 import { TOWN } from "@/src/outside/town/sim/theMap"
 import { doing } from "../../combat/sim/yard/play"
@@ -27,7 +28,7 @@ const before = (
     lies: { [spot]: lies },
     uncovered: { [spot]: { shown: lies.length, took: 0 } },
     searches: { ann: { spot, since: 0, stands: true } },
-    packs: { ann: pack },
+    packs: { ann: packOf(pack) },
   })
 const step = (from: Street, inputs: Inputs = {}, steps = 1) =>
   played(from, steps, inputs).at(-1)!
@@ -39,8 +40,8 @@ const armsOf = (street: Street) =>
 describe("something to fight with", () => {
   it("is at hand once it is in the backpack, and takes up room there", () => {
     const has = step(before(["shotgun", "shells"]), saying("all"))
-    expect(has.night.packs.ann).toEqual(["shotgun"])
-    expect(takenUp(has.night.packs.ann)).toBeGreaterThan(0)
+    expect(whatIn(has.night.packs.ann)).toEqual(["shotgun"])
+    expect(takenUp(whatIn(has.night.packs.ann))).toBeGreaterThan(0)
     expect(armsOf(has)).toEqual(["shotgun"])
     // Rounds are in one's pockets.
     expect(roundsOf(annOf(has)).shells).toBe(ROUNDS.shells)
@@ -57,12 +58,12 @@ describe("something to fight with", () => {
 
   it("is taken only once of each kind", () => {
     const two = step(before(["nailer", "nailer"]), saying("all"))
-    expect(two.night.packs.ann).toEqual(["nailer"])
+    expect(whatIn(two.night.packs.ann)).toEqual(["nailer"])
     expect(two.night.lies[spot]).toContain("nailer")
   })
 
   it("has a bandage gone from the backpack once it is used", () => {
-    const packs = { ann: ["bandage", "wood", "bandage"] } as const
+    const packs = { ann: packOf(["bandage", "wood", "bandage"]) }
     const hurt = withFighter(withNight(street(), { packs }), { hearts: 1 })
     const ready = step(hurt)
     const { takes, hearts } = RAID.bandage
@@ -71,7 +72,7 @@ describe("something to fight with", () => {
     })
     const after = played(ready, takes + 3, inputs, { first: 1 }).at(-1)!
     expect(annOf(after).hearts).toBe(1 + hearts)
-    expect(after.night.packs.ann).toEqual(["wood", "bandage"])
+    expect(whatIn(after.night.packs.ann)).toEqual(["wood", "bandage"])
     expect(kitOf(annOf(after)).bandages).toBe(1)
   })
 })

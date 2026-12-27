@@ -1,3 +1,4 @@
+import { packOf } from "@/src/outside/town/sim/packing"
 import { beforeEach, expect, it, vi } from "vitest"
 import type { Night } from "@/src/outside/town/sim/state"
 import { createTownAudio } from "@/src/outside/town/ui/townAudio"
@@ -43,7 +44,10 @@ it("has something opened, and each thing uncovered, heard, the better the finer"
 })
 
 it("has what is taken, a bag that is fetched and the baker's freedom heard", () => {
-  const took: Night = { ...open, packs: { ...open.packs, ann: ["tins"] } }
+  const took: Night = {
+    ...open,
+    packs: { ...open.packs, ann: packOf(["tins"]) },
+  }
   expect(heard(open, took)).toHaveLength(1)
   const bag = { x: 0, y: 0, owner: "ann", what: ["tins"] as const, foes: [] }
   expect(heard({ ...quiet, bags: [bag] }, quiet)).toHaveLength(1)

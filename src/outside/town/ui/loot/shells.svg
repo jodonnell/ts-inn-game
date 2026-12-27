@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+<defs><linearGradient id="red"><stop offset="0" stop-color="#8e1b1b"/><stop offset="0.3" stop-color="#f0574a"/><stop offset="0.6" stop-color="#c62d28"/><stop offset="1" stop-color="#6d1214"/></linearGradient><linearGradient id="goldh"><stop offset="0" stop-color="#8d5517"/><stop offset="0.3" stop-color="#ffe39a"/><stop offset="0.6" stop-color="#dba03c"/><stop offset="1" stop-color="#754311"/></linearGradient></defs>
+<g stroke="#1c120c" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+<g transform="translate(22 32) rotate(-10)">
+<path d="M-7 -20Q0 -24 7 -20V10H-7Z" fill="url(#red)"/>
+<path d="M-6 -16H6" stroke-opacity=".5" stroke-width="1.200"/>
+<path d="M-7.500 8H7.500V19H-7.500Z" fill="url(#goldh)"/><path d="M-9 18H9V22H-9Z" fill="url(#goldh)"/></g><g transform="translate(41 29) rotate(11)">
+<path d="M-7 -20Q0 -24 7 -20V10H-7Z" fill="url(#red)"/>
+<path d="M-6 -16H6" stroke-opacity=".5" stroke-width="1.200"/>
+<path d="M-7.500 8H7.500V19H-7.500Z" fill="url(#goldh)"/><path d="M-9 18H9V22H-9Z" fill="url(#goldh)"/></g>
+</g>
+</svg>

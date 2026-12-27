@@ -1,3 +1,4 @@
+import { cellsIn, packOf } from "@/src/outside/town/sim/packing"
 import { expect, type BrowserContext, type Page } from "@playwright/test"
 import { stepsIn, minutesIntoDay, timeOf } from "@/src/sim/clock"
 import { innWorld } from "@/src/sim/rooms"
@@ -7,6 +8,7 @@ import { TOWN_CONFIG } from "@/src/game/sim/config"
 import { DAY } from "@/src/outside/town/sim/hours"
 import { goOut } from "@/src/game/sim/leaving"
 import { townOn } from "@/src/outside/town/sim/map/town"
+import { mapOf } from "@/src/outside/town/sim/theMap"
 import { TILE } from "@/src/outside/town/sim/place"
 import { test } from "../helpers/drawing"
 import { countPrograms } from "../helpers/programs"
@@ -23,7 +25,7 @@ const outside = (players: readonly string[]): WholeState => {
   const out = goOut({ ...state, step }, { ...state.town!, kept })
   const night = out.town!.night!
   const packs = Object.fromEntries(
-    players.map((id) => [id, [...night.packs[id], "bandage" as const]]),
+    players.map((id) => [id, packOf(["shotgun", "bandage"])]),
   )
   const fighters = Object.fromEntries(
     Object.entries(out.yard!.fighters).map(([id, each]) => [
@@ -77,6 +79,61 @@ test("one changes weapons, shoots and uses a bandage by the keys, and none of it
   await page.keyboard.press("Escape")
   await expect(page.getByRole("dialog")).toBeVisible()
   expect(await kept()).toBe(before)
+})
+
+test("one drags what is found into the backpack, turned, and shoots nobody by that", async ({
+  page,
+}) => {
+  const state = outside(["p1"])
+  const { spots } = mapOf(state.yard!.map)
+  const [spot] = spots
+  const night = state.town!.night!
+  await open(page, {
+    ...state,
+    town: {
+      ...state.town!,
+      night: {
+        ...night,
+        lies: { ...night.lies, [spot.id]: ["wood", "tins"] },
+        uncovered: { [spot.id]: { shown: 2, took: 0 } },
+        searches: { p1: { spot: spot.id, since: state.step } },
+      },
+    },
+  })
+  const { fired } = await own(page)
+  const cells = (side: string) => page.locator(`[data-side=${side}]`)
+  const wood = (side: string) =>
+    cells(side).getByRole("button", { name: /^Wood/ })
+  const packed = () =>
+    page.evaluate(() =>
+      window
+        .__newGameTestApi!.getState()
+        .town!.night!.packs.p1.find(({ what }) => what === "wood"),
+    )
+  /** The middle of a cell of the backpack. */
+  const cell = async (x: number, y: number) => {
+    const box = (await cells("pack").boundingBox())!
+    const { columns, rows } = cellsIn(night.places)
+    return [
+      box.x + ((x + 0.5) * box.width) / columns,
+      box.y + ((y + 0.5) * box.height) / rows,
+    ] as const
+  }
+  await wood("there").hover()
+  await page.mouse.down()
+  await page.mouse.move(...(await cell(3, 0)), { steps: 4 })
+  await page.keyboard.press("r")
+  await page.mouse.up()
+  await expect.poll(packed).toMatchObject({ x: 3, y: 0, isTurned: true })
+  await expect(wood("there")).toHaveCount(0)
+  await wood("pack").click()
+  await expect(wood("there")).toBeVisible()
+  await page.keyboard.press("q")
+  await expect(cells("pack")).toHaveCount(0)
+  await page.keyboard.press("b")
+  await expect(cells("pack")).toBeVisible()
+  await expect(cells("there")).toHaveCount(0)
+  expect((await own(page)).fired).toBe(fired)
 })
 
 test("a gamepad does all of it too", async ({ page }) => {

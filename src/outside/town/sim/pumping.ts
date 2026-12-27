@@ -3,6 +3,7 @@ import { isUp } from "@/src/outside/combat/sim/yard/fighters"
 import type { Fighter } from "@/src/outside/combat/sim/yard/state"
 import { NIGHT } from "./numbers"
 import type { Pump, TownMap } from "./place"
+import { gapFor } from "./packing"
 import { farTo, hasRoomFor } from "./searching"
 import type { Night } from "./state"
 
@@ -80,11 +81,13 @@ export const stepPump = (
         ...night,
         pump: { at: pumpBeside(map, fighters[id])!.id, ran: 0 },
       }
-    if (does === "takeCan")
+    const pack = night.packs[id]
+    const gap = does === "takeCan" && gapFor(pack, night.places, "fuel")
+    if (gap)
       night = {
         ...night,
         pump: { ...night.pump!, taken: true },
-        packs: { ...night.packs, [id]: [...night.packs[id], "fuel"] },
+        packs: { ...night.packs, [id]: [...pack, gap] },
       }
   }
   return night

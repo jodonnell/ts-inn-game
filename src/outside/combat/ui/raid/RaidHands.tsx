@@ -18,7 +18,7 @@ export const RaidHands = ({ locale, hands }: HandsProps) => {
   const { arms, bandage, spare } = RAID_WORDS[locale]
   const { inHand, other, more, bandages } = hands
   return (
-    <div className="raid-hands">
+    <div className="raid-hands framed-sign">
       <p>
         <b>{arms[inHand]}</b>
         {hands.spare !== null && <span>{spare(hands.spare)}</span>}

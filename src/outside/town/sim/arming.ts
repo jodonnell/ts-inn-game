@@ -8,6 +8,7 @@ import {
 } from "@/src/outside/combat/sim/raid/kit"
 import type { Fighter } from "@/src/outside/combat/sim/yard/state"
 import { ROUNDS } from "./gives"
+import { whatIn } from "./packing"
 import type { LootId } from "./place"
 import type { Night } from "./state"
 import type { Street } from "./stepStreet"
@@ -31,14 +32,15 @@ export const armed = (
   let isSame = true
   for (const id in fighters) {
     const pack = packs[id] ?? []
-    const loose = pack.filter(isRounds)
+    const all = whatIn(pack)
+    const loose = all.filter(isRounds)
     const more = { ...(gets[id] ?? NO_ROUNDS) }
     for (const each of loose) more[each] += ROUNDS[each]
-    if (loose.length > 0) packs[id] = pack.filter((each) => !isRounds(each))
-    const bandages = pack.filter((each) => each === "bandage").length
+    if (loose.length > 0) packs[id] = pack.filter(({ what }) => !isRounds(what))
+    const bandages = all.filter((each) => each === "bandage").length
     const next = outfitted(
       fighters[id],
-      { arms: pack.filter(isArm), bandages },
+      { arms: all.filter(isArm), bandages },
       more,
     )
     if (next === fighters[id] && loose.length === 0) continue
@@ -61,7 +63,7 @@ export const withoutUsed = (
   if (used.length === 0) return packs
   const less = used.map((id) => [
     id,
-    packs[id].toSpliced(packs[id].indexOf("bandage"), 1),
+    packs[id].toSpliced(whatIn(packs[id]).indexOf("bandage"), 1),
   ])
   return { ...packs, ...(Object.fromEntries(less) as Night["packs"]) }
 }

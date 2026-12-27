@@ -3,6 +3,7 @@ import type { MapId } from "@/src/outside/combat/sim/yard/arena"
 import type { AnyState } from "@/src/shared/sim/state"
 import type { Point } from "@/src/shared/sim/places"
 import type { FoeKind, Yard } from "@/src/outside/combat/sim/yard/state"
+import type { Pack } from "./packing"
 import type { LootId } from "./place"
 
 /*
@@ -56,10 +57,13 @@ export type Night = Readonly<{
   lies: Readonly<Record<string, readonly (LootId | null)[]>>
   /** How many of them are uncovered, from the first, and for how long the next was searched. */
   uncovered: Readonly<Record<string, Readonly<{ shown: number; took: number }>>>
-  /** What is in each player's backpack, and how many places it has. */
-  packs: Readonly<Record<string, readonly LootId[]>>
+  /** What is in each player's backpack and where in it, and how many places it has. */
+  packs: Readonly<Record<string, Pack>>
   places: number
-  /** What somebody looks into now, and since when. They have stood still there. */
+  /**
+   * What somebody looks into now, and since when: a spot, or their own backpack. They have
+   * stood still there.
+   */
   searches: Readonly<
     Record<string, Readonly<{ spot: string; since: number; stands?: true }>>
   >

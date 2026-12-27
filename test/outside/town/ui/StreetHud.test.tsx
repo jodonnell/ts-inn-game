@@ -1,8 +1,14 @@
 // @vitest-environment jsdom
 import { act, fireEvent, render, screen } from "@testing-library/react"
-import { beforeEach, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import type { StreetPicture } from "@/src/outside/town/render/yardView"
-import type { Mark } from "@/src/outside/town/session/pocket"
+import { packOf, placeOf } from "@/src/outside/town/sim/packing"
+import { OWN_PACK } from "@/src/outside/town/sim/searching"
+import {
+  laidOut,
+  type Mark,
+  type Places,
+} from "@/src/outside/town/session/places"
 import { arenaOf } from "@/src/outside/town/sim/arenaOf"
 import { TOWN } from "@/src/outside/town/sim/theMap"
 import type { Night, StreetState } from "@/src/outside/town/sim/state"
@@ -19,9 +25,20 @@ const text = TOWN_WORDS.en
 const spot = TOWN.spots[0].id
 const choose = vi.fn()
 let mark: Mark | null = null
+const places: Places = {
+  there: laidOut(["silver", "tins", "covered"]),
+  pack: packOf(["medicine"]).map(placeOf),
+}
+/** What R does while the mouse holds something. */
+let turn: (() => void) | null = null
 const pocket = {
   ...{ mark: () => mark, watch: () => () => {}, choose },
   pointAt: () => {},
+  places: () => places,
+  hold(onTurn: () => void) {
+    turn = onTurn
+    return () => void (turn = null)
+  },
 }
 beforeEach(() => {
   vi.clearAllMocks()
@@ -68,7 +85,7 @@ const searching: Partial<Night> = {
   searches: { ann: { spot, since: 0 } },
   lies: { [spot]: ["silver", "tins", "wood"] },
   uncovered: { [spot]: { shown: 2, took: 3 } },
-  packs: { ann: ["medicine"] },
+  packs: { ann: packOf(["medicine"]) },
 }
 const thing = (name: string) =>
   screen.queryByRole("button", { name: new RegExp(name) })
@@ -87,6 +104,104 @@ it("says what the thing under the mark is good for", () => {
   mark = { side: "there", i: 0 }
   mount(out(searching))
   expect(screen.getByText(text.uses.silver)).toBeDefined()
+})
+
+it("shows each as large as the places it takes, in the cells where it lies", () => {
+  mount(out(searching))
+  const silver = thing(text.loot.silver)!.style
+  const tins = thing(text.loot.tins)!.style
+  expect([silver.gridColumn, tins.gridColumn]).toEqual([
+    "1 / span 2",
+    "3 / span 1",
+  ])
+})
+
+describe("dragging", () => {
+  const CELL = 50
+  /** The two grids stand beside each other, so far from the left. */
+  const LEFT = { there: 0, pack: 400 }
+  /** The middle of a cell on that side. */
+  const cell = (side: keyof typeof LEFT, x: number, y: number) => ({
+    clientX: LEFT[side] + (x + 0.5) * CELL,
+    clientY: (y + 0.5) * CELL,
+  })
+  beforeEach(() => {
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(
+      function (this: Element) {
+        const side = this.getAttribute("data-side") as keyof typeof LEFT | null
+        if (!side) return new DOMRect()
+        const width = (side === "pack" ? 4 : 5) * CELL
+        return new DOMRect(LEFT[side], 0, width, 2 * CELL)
+      },
+    )
+  })
+  afterEach(() => vi.restoreAllMocks())
+
+  type Spot = ReturnType<typeof cell>
+  const drag = (name: string, from: Spot, to: Spot, onTheWay?: () => void) => {
+    const what = thing(name)!
+    fireEvent.pointerDown(what, { button: 0, ...from })
+    fireEvent.pointerMove(window, to)
+    act(() => onTheWay?.())
+    fireEvent.pointerUp(window, to)
+    // Browsers may tell of a click after that.
+    fireEvent.click(what)
+  }
+  const { silver, tins, medicine } = text.loot
+  const said = () => choose.mock.calls.flat()
+
+  it("puts a thing into the cell that it is let go over", () => {
+    mount(out(searching))
+    drag(tins, cell("there", 2, 0), cell("pack", 3, 1))
+    // Held by its left half
+    drag(silver, cell("there", 0, 0), cell("pack", 1, 1))
+    // Over the edge it goes as far as it can.
+    drag(silver, cell("there", 0, 0), cell("pack", 3, 0))
+    drag(medicine, cell("pack", 0, 0), cell("pack", 2, 0))
+    expect(said()).toEqual([
+      ...["take 1 3 1", "take 0 1 1", "take 0 2 0", "move 0 2 0"],
+    ])
+  })
+
+  it("has R turn it on the way", () => {
+    mount(out(searching))
+    drag(silver, cell("there", 0, 0), cell("pack", 3, 1), () => turn!())
+    expect(said()).toEqual(["take 0 3 0 turned"])
+    expect(turn).toBeNull()
+  })
+
+  it("shows whether it fits there, and does nothing if it doesn't", () => {
+    mount(out(searching))
+    const shown = () =>
+      document.querySelector<HTMLElement>(".town-target")?.dataset.fits
+    let fits: string | undefined
+    drag(tins, cell("there", 2, 0), cell("pack", 0, 0), () => (fits = shown()))
+    expect(fits).toBe("false")
+    drag(tins, cell("there", 2, 0), { clientX: 900, clientY: 900 })
+    drag(tins, cell("there", 2, 0), cell("there", 4, 1))
+    expect(said()).toEqual([])
+    expect(shown()).toBeUndefined()
+  })
+
+  it("puts back what is let go on the other side", () => {
+    mount(out(searching))
+    drag(medicine, cell("pack", 0, 0), cell("there", 4, 1))
+    expect(said()).toEqual(["drop 0"])
+  })
+})
+
+it("shows one's own backpack alone", () => {
+  mount(out({ ...searching, searches: { ann: { spot: OWN_PACK, since: 0 } } }))
+  expect(thing(text.loot.medicine)).not.toBeNull()
+  expect(screen.queryByText(text.found)).toBeNull()
+  expect(document.querySelectorAll("[data-side]")).toHaveLength(1)
+})
+
+it("tells how full the backpack is beside the hearts", () => {
+  mount(out({ packs: { ann: packOf(["medicine", "wood"]) } }))
+  const own = document.querySelector(".yard-own")!
+  const name = `${text.pack} ${text.places_(3, 8)}`
+  expect(own.contains(screen.getByRole("img", { name }))).toBe(true)
 })
 
 it("closes with the search", () => {
