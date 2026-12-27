@@ -3,6 +3,7 @@ import type { MapId } from "@/src/outside/combat/sim/yard/arena"
 import type { AnyState } from "@/src/shared/sim/state"
 import type { Point } from "@/src/shared/sim/places"
 import type { FoeKind, Yard } from "@/src/outside/combat/sim/yard/state"
+import type { Drop } from "./drops"
 import type { Pack } from "./packing"
 import type { LootId } from "./place"
 
@@ -69,10 +70,19 @@ export type Night = Readonly<{
   >
   /** What was left out there the last time, and nobody has fetched yet. */
   bags: readonly Bag[]
+  /** What lies where somebody fell, by who that was. It is missing if nothing does. */
+  drops?: Readonly<Record<string, Drop>>
   /** The one pump that was started: for how long it has run, and whether its can is gone. */
   pump?: Readonly<{ at: string; ran: number; taken?: true }>
+  /**
+   * How many hunters have come in all, and since when there are too few of them, if so. It is
+   * missing where nobody hunts: on a night of before there were any, and in an empty town.
+   */
+  hunters?: Readonly<{ came: number; since?: number }>
   /** It is missing once they live in the inn. */
   baker?: Freed
+  /** For how many steps each has been outdoors: see clock.ts. */
+  spent: Readonly<Record<string, number>>
   /** Somebody has been away from the inn's door, which leads home only then. */
   isAway?: true
   /** For how many steps all who are up have stood in the inn's door. */

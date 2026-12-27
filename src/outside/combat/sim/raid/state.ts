@@ -12,12 +12,16 @@ export type Mood =
   /** They go to where they saw somebody last. */
   | "seeks"
   | "chases"
+  /** They go to where they think that somebody is, and look about there. */
+  | "hunts"
 
 /** Where somebody is at home, and what they know of anybody. */
 export type Mind = Point &
   Readonly<{
     /** How far from there they wander. */
     wanders: number
+    /** They are here to find somebody: they hunt whenever others would doze or go home. */
+    hunts?: true
     /**
      * They sit there, or stand there with something to do, until something gets them away
      * from it. Who is asleep sees nobody, and the others don't look up much.

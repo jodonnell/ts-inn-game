@@ -53,6 +53,8 @@ export type TownWords = Readonly<{
     canIsTooBig: string
     pumpIsDry: string
     bagIsFull: string
+    pickUp: string
+    dropIsTooBig: string
   }>
   /** What the inn has today of what was brought home. */
   today: Readonly<Record<"food" | "fuel", string>>
@@ -80,6 +82,9 @@ export type TownWords = Readonly<{
   yourSuitcase: string
   friendsSuitcase: string
   dawn: string
+  /** The clock at the top: how long one can still be outdoors. */
+  outdoors: string
+  outOfTime: string
   leaving: string
   leavingSomebody: string
   goHome: string
@@ -173,7 +178,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       silver: "Silver",
       painting: "Painting",
       trophy: "Stuffed trout",
-      ...{ mop: "Mop", nailer: "Nail gun", shotgun: "Shotgun" },
+      ...{ nailer: "Nail gun", shotgun: "Shotgun" },
       ...{ nails: "Nails", shells: "Shells" },
     },
     uses: {
@@ -186,13 +191,12 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       money: "",
       bottle: "for the bar",
       tins: "for the kitchen",
-      bandage: "two hearts if you are hurt, or one more next night",
-      cartridges: "three rounds more, next night",
+      bandage: "good for a scratch. Nothing out here leaves one",
+      cartridges: "for the pistol",
       coffee: "guests pay more for bread with it",
       silver: "sells well",
       painting: "sells very well",
       trophy: "for the lobby. It looks at you.",
-      mop: "hits all who are before you, and nobody hears it",
       nailer: "quiet, and good at a distance",
       shotgun: "one of these is enough. All of the street hears it.",
       nails: "for the nail gun",
@@ -255,7 +259,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       backpack: "Larger backpack",
     },
     price: (dollars, needs) => [`$${dollars}`, ...needs].join(" + "),
-    meals: { soup: "soup", pancakes: "pancakes" },
+    meals: { pancakes: "pancakes" },
     does: {
       talk: "Talk",
       goOn: "Go on",
@@ -273,9 +277,11 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       pumping: "Hold to fill it faster",
       takeCan: "Take the can of fuel",
       canIsTooBig:
-        "The can is full, and needs four places together. B opens your backpack",
+        "The can is full, and needs four places together. Tab opens your backpack",
       pumpIsDry: "Not a drop left",
-      bagIsFull: "Nothing in there fits into your backpack. B opens it",
+      bagIsFull: "Nothing in there fits into your backpack. Tab opens it",
+      pickUp: "Pick it up",
+      dropIsTooBig: "It doesn't fit into your backpack. Tab opens it",
     },
     today: {
       food: "There is soup from the diner in the pot. Nobody had to cook.",
@@ -307,6 +313,8 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
     yourSuitcase: "Your suitcase",
     friendsSuitcase: "Your friend's",
     dawn: "It gets light soon. Whoever isn't home by then leaves everything out here.",
+    outdoors: "Time left outdoors",
+    outOfTime: "Out of time. Nobody can help you up now.",
     leaving: "In you go",
     leavingSomebody: "Stay in the door to leave without them",
     goHome: "What you have counts once you are through the inn's door",
@@ -317,10 +325,10 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       ["Space / right button", "roll"],
       ["R", "reload"],
       ["E", "search, help, free"],
-      ["Q / wheel", "other weapon"],
-      ["X", "next one from the backpack"],
-      ["B", "backpack"],
-      ["F", "bandage"],
+      ["1 2 3", "take a weapon in hand"],
+      ["Wheel", "next weapon"],
+      ["Q", "last weapon"],
+      ["Tab", "backpack"],
     ],
     news: {
       home: "Home",
@@ -408,7 +416,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       silver: "Plata",
       painting: "Cuadro",
       trophy: "Trucha disecada",
-      ...{ mop: "Fregona", nailer: "Clavadora", shotgun: "Escopeta" },
+      ...{ nailer: "Clavadora", shotgun: "Escopeta" },
       ...{ nails: "Clavos", shells: "Cartuchos de escopeta" },
     },
     uses: {
@@ -421,13 +429,12 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       money: "",
       bottle: "para el bar",
       tins: "para la cocina",
-      bandage: "dos corazones si te hieren, o uno más la próxima noche",
-      cartridges: "tres balas más, la próxima noche",
+      bandage: "para un rasguño. Aquí fuera nada deja solo eso",
+      cartridges: "para la pistola",
       coffee: "con él pagan más por el pan",
       silver: "se vende bien",
       painting: "se vende muy bien",
       trophy: "para el vestíbulo. Te mira.",
-      mop: "da a todos los que tienes delante, y nadie la oye",
       nailer: "silenciosa, y buena de lejos",
       shotgun: "con uno basta. La oye toda la calle.",
       nails: "para la clavadora",
@@ -491,7 +498,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       backpack: "Mochila más grande",
     },
     price: (dollars, needs) => [`$${dollars}`, ...needs].join(" + "),
-    meals: { soup: "la sopa", pancakes: "las tortitas" },
+    meals: { pancakes: "las tortitas" },
     does: {
       talk: "Hablar",
       goOn: "Seguir",
@@ -509,9 +516,11 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       pumping: "Mantener para llenarlo antes",
       takeCan: "Coger el bidón",
       canIsTooBig:
-        "El bidón está lleno, y pide cuatro sitios juntos. B abre tu mochila",
+        "El bidón está lleno, y pide cuatro sitios juntos. Tab abre tu mochila",
       pumpIsDry: "No queda ni gota",
-      bagIsFull: "Nada de ahí cabe en tu mochila. B la abre",
+      bagIsFull: "Nada de ahí cabe en tu mochila. Tab la abre",
+      pickUp: "Recogerlo",
+      dropIsTooBig: "No cabe en tu mochila. Tab la abre",
     },
     today: {
       food: "En la olla hay sopa del diner. Nadie ha tenido que cocinar.",
@@ -543,6 +552,8 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
     yourSuitcase: "Tu maleta",
     friendsSuitcase: "La de tu amigo",
     dawn: "Pronto amanece. Quien no esté en casa lo deja todo aquí.",
+    outdoors: "Tiempo que te queda fuera",
+    outOfTime: "Se acabó el tiempo. Ya nadie puede levantarte.",
     leaving: "Adentro",
     leavingSomebody: "Quédate en la puerta para entrar sin quien falta",
     goHome: "Lo que llevas cuenta al pasar por la puerta del hotel",
@@ -553,10 +564,10 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       ["Espacio / botón derecho", "rodar"],
       ["R", "recargar"],
       ["E", "registrar, ayudar, liberar"],
-      ["Q / rueda", "la otra arma"],
-      ["X", "la siguiente de la mochila"],
-      ["B", "mochila"],
-      ["F", "vendarse"],
+      ["1 2 3", "empuñar un arma"],
+      ["Rueda", "la siguiente"],
+      ["Q", "el arma de antes"],
+      ["Tab", "mochila"],
     ],
     news: {
       home: "En casa",

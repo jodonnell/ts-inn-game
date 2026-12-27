@@ -127,7 +127,7 @@ describe("coming home", () => {
 
   it("has what they fight with stay with them, for the next night too", () => {
     const { ann } = loaded.yard!.fighters
-    const rounds = { shells: 5, nails: 0 }
+    const rounds = { cartridges: 3, shells: 5, nails: 0 }
     const armed = inStreet(outside, door, "ann", {
       ann: packOf(["shotgun", "tins"]),
     })
@@ -139,7 +139,11 @@ describe("coming home", () => {
       ),
     }
     const back = until({ ...armed, yard: { ...armed.yard!, fighters } }, isHome)
-    expect(back.town!.kept).toEqual({ ann: { arms: ["shotgun"], rounds } })
+    // With those in the pistol
+    const all = { ...rounds, cartridges: rounds.cartridges + ann.rounds }
+    expect(back.town!.kept).toEqual({
+      ann: { arms: ["shotgun"], rounds: all },
+    })
     expect(back.town!.stock.shotgun).toBe(0)
     expect(back.town!.news!.brought).toContain("shotgun")
     expect(stateOf(back, innWorld)).not.toBeNull()
@@ -153,7 +157,7 @@ describe("coming home", () => {
     )
     const again = goingOut(up)
     expect(whatIn(again.town!.night!.packs.ann)).toEqual(["shotgun"])
-    expect(roundsOf(again.yard!.fighters.ann)).toEqual(rounds)
+    expect(roundsOf(again.yard!.fighters.ann)).toEqual(all)
     // What was theirs before is no news.
     const { packs } = again.town!.night!
     const home = until(inStreet(again, door, "ann", packs), isHome)
@@ -258,7 +262,7 @@ describe("the state of it", () => {
   it("is let in from a friend's window at any time", () => {
     const { ann } = outside.yard!.fighters
     const played = after(outside, 60, {
-      ann: doing({ aim: ann.aim, shoots: true }, { moveX: 1 }),
+      ann: doing({ aim: ann.aim, fires: true }, { moveX: 1 }),
     })
     for (const state of [first, evening, outside, played]) {
       const sent = JSON.parse(JSON.stringify(state)) as unknown

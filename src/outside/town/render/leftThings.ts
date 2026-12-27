@@ -7,6 +7,8 @@ import {
   RingGeometry,
   type Material,
 } from "three"
+import { TURN } from "@/src/outside/combat/sim/yard/geometry"
+import type { Foe } from "@/src/outside/combat/sim/yard/state"
 import type { Night } from "@/src/outside/town/sim/state"
 import type { Looks } from "@/src/outside/combat/render/yard/looks"
 import { readyMesh, SHADED } from "@/src/shared/render/readyMesh"
@@ -26,6 +28,21 @@ import {
 const UNITS = 3200
 /** One for each player. */
 const MOST = 2
+
+/** Where the hat of who fell is, on one who looks that way and is drawn there. */
+export const hatOn = (
+  { kind, way }: Pick<Foe, "kind" | "way">,
+  { x, z }: Readonly<{ x: number; z: number }>,
+) => {
+  if (kind !== "clay") return { x, z, y: kind === "glazed" ? 1.27 : 1.4 }
+  // Its head is as low as its back, and far ahead of that.
+  const angle = (way / TURN) * 2 * Math.PI
+  const ahead = 0.68
+  return {
+    ...{ x: x + Math.cos(angle) * ahead, z: z + Math.sin(angle) * ahead },
+    y: 0.55,
+  }
+}
 
 /** A page's cap, red and round, with a band of gold. */
 const hatShape = () =>
@@ -95,7 +112,9 @@ export const createLeftThings = (
     group,
     show(
       night: Pick<Night, "bags" | "hats"> | undefined,
-      placeOf: (id: string) => Readonly<{ x: number; z: number }> | undefined,
+      placeOf: (
+        id: string,
+      ) => Readonly<{ x: number; y: number; z: number }> | undefined,
       now: number,
     ) {
       bags.forEach(({ all, mark }, i) => {
@@ -109,7 +128,7 @@ export const createLeftThings = (
       hats.forEach((mesh, i) => {
         const at = worn[i] && placeOf(worn[i])
         mesh.visible = Boolean(at)
-        if (at) mesh.position.set(at.x, 1.4, at.z)
+        if (at) mesh.position.set(at.x, at.y, at.z)
       })
     },
     showEverything() {

@@ -106,7 +106,7 @@ describe("the window over it", () => {
     for (const input of [
       { ...NO_INPUT, moveX: 1 } as const,
       doing({ rolls: true }),
-      doing({ shoots: true }),
+      doing({ fires: true }),
       { ...NO_INPUT, choice: "leave" },
     ])
       expect(isOpen(after(one, 1, { ann: input }))).toBe(false)

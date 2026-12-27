@@ -3,15 +3,21 @@ import type { Arena } from "../yard/arena"
 import { YARD, type Numbers } from "../yard/numbers"
 import type { Fighter, Yard } from "../yard/state"
 import { stepIn } from "../yard/step"
-import { stepSwings } from "./arms"
 import { stepMinds } from "./minds"
 import { callsIn, noisesOf, type Noise } from "./noises"
 import { RAID } from "./numbers"
+import { stepStabs } from "./stabs"
 
 /* One step of going out: that of the yard, but nobody knows of anybody whom they neither see nor hear. */
 
-/** The yard's numbers, but one can walk and run. */
-export const RAID_YARD: Numbers = { ...YARD, paces: RAID.paces }
+/** The yard's numbers, but one can walk and run, and pulls the trigger for each shot. */
+export const RAID_YARD: Numbers = {
+  ...YARD,
+  ...{
+    paces: RAID.paces,
+    outside: { ...RAID.hands, holds: RAID.pistol.holds },
+  },
+}
 
 /** The same fighter, with since when they stand still. */
 const withStands = (fighter: Fighter, was: Fighter, now: number): Fighter => {
@@ -36,13 +42,16 @@ export const stepRaid = (
   const next = stepIn(
     ...([arena, yard, step, inputs, RAID_YARD] as const),
     (then, around) => {
-      const swung = stepSwings(then, now, around.numbers)
+      const stabbed = stepStabs(arena, then, now, around.numbers)
       const noises = [
         ...noisesOf(yard.fighters, then.fighters),
         ...heard,
         ...callsIn(then.foes, now),
       ]
-      return { ...swung, ...stepMinds({ ...then, ...swung }, noises, around) }
+      return {
+        ...stabbed,
+        ...stepMinds({ ...then, ...stabbed }, noises, around),
+      }
     },
   )
   const fighters = Object.fromEntries(

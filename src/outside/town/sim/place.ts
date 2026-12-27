@@ -27,7 +27,7 @@ export type LootId =
   /** For the inn's kitchen, and for its stove. */
   | ("food" | "fuel")
   /** To fight with out there: see raid/kit.ts. */
-  | ("mop" | "nailer" | "nails" | "shotgun" | "shells")
+  | ("nailer" | "nails" | "shotgun" | "shells")
   /** The odd one, of which there is only one. */
   | "trophy"
 
@@ -78,7 +78,7 @@ export type Pump = Rect &
     noise: Point
   }>
 
-/** Where enemies can stand as a night begins. */
+/** Where somebody stands on a stroll, see stroll.ts. In a town without any, nobody hunts either. */
 export type Den = Point &
   Readonly<{
     danger: Danger
@@ -107,8 +107,6 @@ export type TownMap = Readonly<{
   pumps?: readonly Pump[]
   dens: readonly Den[]
   parts: readonly TownPart[]
-  /** Nobody is drawn to who knocks: enough are about. */
-  isQuiet?: true
   /** Where each waits to be freed. */
   people: Readonly<Record<RescuedId, Point>>
   home: Readonly<{

@@ -1,3 +1,4 @@
+import { RAID } from "@/src/outside/combat/sim/raid/numbers"
 import { YARD } from "@/src/outside/combat/sim/yard/numbers"
 import type { Danger, LootId } from "./place"
 
@@ -53,14 +54,14 @@ export const FOUND: Readonly<Record<LootId, Found>> = {
     ...{ rarity: "rare", size: 1, worth: 50 },
     lies: { 1: 1, 2: 2, 3: 3, 4: 3 },
   },
-  /** For whoever is hurt out there, or at home for whoever goes out next: one more heart, */
+  /** For whoever is hurt and can still stand, which nobody can with one heart: see HITS, */
   bandage: {
     ...{ rarity: "uncommon", size: 1, worth: 30 },
     lies: { 1: 3, 2: 3, 3: 3, 4: 3 },
   },
-  /** and more rounds in the pistol. */
+  /** Rounds for the pistol, which go into one's pockets at once: see ROUNDS. */
   cartridges: {
-    ...{ rarity: "uncommon", size: 1, worth: 30 },
+    ...{ rarity: "uncommon", size: 0, worth: 10 },
     lies: { 1: 1, 2: 2, 3: 4, 4: 4 },
   },
   /** Both are used up by what is made for the night: see WARES. */
@@ -93,10 +94,6 @@ export const FOUND: Readonly<Record<LootId, Found>> = {
     lies: { 1: 0, 2: 0, 3: 1, 4: 4 },
   },
   /** To fight with. Whoever has brought one home takes it along on each night, */
-  mop: {
-    ...{ rarity: "common", size: 1, worth: 8 },
-    lies: { 1: 2, 2: 2, 3: 1, 4: 0 },
-  },
   nailer: {
     ...{ rarity: "uncommon", size: 2, worth: 45 },
     lies: { 1: 1, 2: 2, 3: 2, 4: 2 },
@@ -105,7 +102,7 @@ export const FOUND: Readonly<Record<LootId, Found>> = {
     ...{ rarity: "rare", size: 2, worth: 80 },
     lies: { 1: 0, 2: 1, 3: 2, 4: 3 },
   },
-  /** and rounds for them, which are in one's pockets: see ROUNDS. */
+  /** and rounds for them, which go into one's pockets too. */
   nails: {
     ...{ rarity: "common", size: 0, worth: 4 },
     lies: { 1: 1, 2: 2, 3: 2, 4: 2 },
@@ -115,8 +112,8 @@ export const FOUND: Readonly<Record<LootId, Found>> = {
     lies: { 1: 1, 2: 1, 3: 2, 4: 3 },
   },
 }
-/** How many rounds lie there in one. */
-export const ROUNDS = { shells: 6, nails: 24 } as const
+/** How many rounds lie there in one. They are meant to be a little too few. */
+export const ROUNDS = { cartridges: 2, shells: 2, nails: 2 } as const
 /** What lies there with a weapon, so that nobody finds one that is of no use. */
 export const GOES_WITH: Partial<Record<LootId, LootId>> = {
   ...{ shotgun: "shells", nailer: "nails" },
@@ -136,13 +133,13 @@ const worthByPlace = (each: LootId) =>
 
 /** What the kitchen makes for whoever goes out. It lasts for one night. */
 export const MEALS = {
-  soup: { hearts: 1 },
   pancakes: { speed: 90 },
 } as const
 export type MealId = keyof typeof MEALS
 
 /** What guests' money buys, once and for everybody, with some of what was brought home. */
 export const WARES = {
+  /** It has so many rounds more in it, but they have to be found. */
   magazine: { price: 60, needs: { wood: 0, metal: 1 }, rounds: 4 },
   backpack: { price: 60, needs: { wood: 1, metal: 0 }, places: 4 },
 } as const
@@ -154,34 +151,20 @@ const PLACES = 8
 export const placesIn = (owns: readonly WareId[]) =>
   PLACES + (owns.includes("backpack") ? WARES.backpack.places : 0)
 
-/** What was found that helps whoever goes out next. Each takes one along, and it is used up. */
-export const KITS = {
-  bandage: { hearts: 1, rounds: 0 },
-  cartridges: { hearts: 0, rounds: 3 },
-} as const
-export type KitId = keyof typeof KITS
-export const KIT_IDS = Object.keys(KITS) as readonly KitId[]
+/** How many hits one takes out there. Nothing gives more yet. */
+const HITS = 1
 
-const sumOf = (all: readonly number[]) =>
-  all.reduce((sum, each) => sum + each, 0)
-
-/** What somebody goes out with who has eaten that, and takes this, in an inn that has bought these. */
+/** What somebody goes out with, and how many rounds their pistol holds, who has eaten that, in an inn that has bought these. */
 export const gearFor = (
   meals: readonly MealId[],
   owns: readonly WareId[],
-  kits: readonly KitId[] = [],
 ): Readonly<{ hearts: number; speed: number; rounds: number }> => ({
-  hearts:
-    YARD.fighter.hearts +
-    (meals.includes("soup") ? MEALS.soup.hearts : 0) +
-    sumOf(kits.map((kit) => KITS[kit].hearts)),
+  hearts: HITS,
   speed:
     YARD.fighter.speed +
     (meals.includes("pancakes") ? MEALS.pancakes.speed : 0),
   rounds:
-    YARD.pistol.rounds +
-    (owns.includes("magazine") ? WARES.magazine.rounds : 0) +
-    sumOf(kits.map((kit) => KITS[kit].rounds)),
+    RAID.pistol.holds + (owns.includes("magazine") ? WARES.magazine.rounds : 0),
 })
 
 /** What the baker makes of one sack of flour, and what a guest pays for a loaf, and with coffee. */

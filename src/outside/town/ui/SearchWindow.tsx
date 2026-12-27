@@ -262,7 +262,7 @@ export const SearchWindow = ({
             <Key name="F" does={text.takeAll} />
           </>
         )}
-        <Key name="Q" does={text.leave} />
+        <Key name="Tab" does={text.leave} />
       </p>
       {dragged && <Held dragged={dragged} />}
     </div>

@@ -89,15 +89,15 @@ describe("what isn't in sight", () => {
     expect(compiled(lamp, "basic").uniforms).not.toHaveProperty("uRays")
   })
 
-  it("goes by where all who are up look", () => {
+  it("goes by where the player looks, and by nobody else", () => {
     const fog = createFog(GROUND)
     const at = (x: number) => ({ x: x * TILE, y: 15 * TILE })
     const ann = { ...at(20), aim: 0, stands: NEVER_STILL }
-    const bob = { ...at(18), aim: 2048, stands: NEVER_STILL }
-    fog.look([ann], 0, 0.016)
+    fog.look(ann, 0, 0.016)
     expect(fog.isInSight(at(25))).toBe(true)
     expect(fog.isInSight(at(12))).toBe(false)
-    fog.look([ann, bob], 0, 0.016)
+    fog.look({ ...ann, aim: 2048 }, 0, 0.016)
+    expect(fog.isInSight(at(25))).toBe(false)
     expect(fog.isInSight(at(12))).toBe(true)
   })
 })

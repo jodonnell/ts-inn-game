@@ -205,10 +205,10 @@ it("opens one's own backpack by a key and a button, and closes it by them", () =
   const closed = { ...open, searches: {} }
   night = closed
   for (const go of [
-    () => {
-      key("KeyB")
+    ...["Tab", "KeyB"].map((code) => () => {
+      key(code)
       return take()
-    },
+    }),
     () => press(VIEW),
   ]) {
     expect(go().choice).toBe(OWN_PACK)
@@ -220,6 +220,45 @@ it("opens one's own backpack by a key and a button, and closes it by them", () =
     night = closed
     take()
   }
+})
+
+describe("Tab", () => {
+  const closed = { ...open, searches: {} }
+  /** Whether the browser would go on to the next button of the page. */
+  const movesFocus = (from: EventTarget = window, more = {}) =>
+    from.dispatchEvent(
+      new KeyboardEvent("keydown", {
+        ...{ code: "Tab", bubbles: true, cancelable: true },
+        ...more,
+      }),
+    )
+
+  it("doesn't move the focus outside, however long it is held", () => {
+    for (const each of [closed, open]) {
+      night = each
+      expect(movesFocus()).toBe(false)
+      expect(movesFocus(window, { repeat: true })).toBe(false)
+      // As one runs
+      expect(movesFocus(window, { shiftKey: true })).toBe(false)
+    }
+  })
+
+  it("does in the menu, over whatever is open, and opens nothing there", () => {
+    const menu = document.body.appendChild(document.createElement("div"))
+    menu.setAttribute("aria-modal", "true")
+    const button = menu.appendChild(document.createElement("button"))
+    for (const each of [closed, open]) {
+      night = each
+      expect(movesFocus(button)).toBe(true)
+      expect(take().choice).toBeNull()
+    }
+    menu.remove()
+  })
+
+  it("does where there is no night, as in the inn", () => {
+    fight.begin({ aimAt: () => null, look: () => null })
+    expect(movesFocus()).toBe(true)
+  })
 })
 
 it("leaves all keys as they are while nothing is open", () => {

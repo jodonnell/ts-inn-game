@@ -14,7 +14,7 @@ import { OWN_PACK } from "@/src/outside/town/sim/searching"
 type Deed = Way | `shove ${Way}` | "move" | "turn" | "all" | "leave" | number
 
 /** What opens one's own backpack, and closes any window. */
-const OPENS = { key: "KeyB", button: 8 }
+const OPENS = { keys: ["Tab", "KeyB"], button: 8 }
 /** While it is held, the directions of the cross shove. */
 const SHOVES = 4
 
@@ -28,7 +28,7 @@ const KEYS: ReadonlyMap<string, Deed> = new Map<string, Deed>([
   ["NumpadEnter", "move"],
   ["KeyR", "turn"],
   ["KeyF", "all"],
-  [OPENS.key, "leave"],
+  ...OPENS.keys.map((key) => [key, "leave"] as const),
   ["KeyQ", "leave"],
   ["Escape", "leave"],
   ...Array.from({ length: 9 }, (_, i) => [`Digit${i + 1}`, i] as const),
@@ -51,6 +51,10 @@ const BUTTONS: readonly (readonly [number, Deed])[] = [
   ] as const),
 ]
 const WAYS = [12, 13, 14, 15]
+
+/** Whether Tab is for the menu, where it goes from one button to the next. */
+const isInMenu = ({ target }: Event) =>
+  target instanceof Element && target.closest("[aria-modal=true]") !== null
 
 const isWay = (deed: Deed): deed is Way =>
   deed === "up" || deed === "down" || deed === "left" || deed === "right"
@@ -157,8 +161,13 @@ export const createPocket = (
     const deed = KEYS.get(event.code)
     if (deed === undefined) return
     if (event.ctrlKey || event.metaKey || event.altKey) return
+    if (event.code === "Tab") {
+      if (isInMenu(event)) return
+      // The focus would go to a button on the screen, and out of the game in the end.
+      if (look()?.night) event.preventDefault()
+    }
     if (!seen()) {
-      if (event.code === OPENS.key && !event.repeat) opens = true
+      if (OPENS.keys.includes(event.code) && !event.repeat) opens = true
       return
     }
     event.preventDefault()

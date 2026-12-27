@@ -16,11 +16,17 @@ const input = (change: Partial<FightingInput>): FightingInput => ({
 it("knows what somebody does in a fight, and leaves out what is malformed", () => {
   const fightOf = (fight: unknown) =>
     fightingOf({ ann: { ...NO_INPUT, fight } }, "ann").fight
-  const fight = { aim: 4095, way: 0, shoots: true, rolls: true }
+  const fight = { aim: 4095, way: 0, shoots: true, fires: true, rolls: true }
   expect(fightOf(fight)).toStrictEqual(fight)
-  expect(fightOf({ ...fight, way: 0.5, rolls: 1, more: 1 })).toStrictEqual({
+  expect(
+    fightOf({ ...fight, way: 0.5, rolls: 1, fires: 1, more: 1 }),
+  ).toStrictEqual({
     ...{ aim: 4095, shoots: true },
   })
+  expect(fightOf({ aim: 1, draws: 3, turns: -1 })).toStrictEqual({
+    ...{ aim: 1, draws: 3, turns: -1 },
+  })
+  expect(fightOf({ aim: 1, draws: 4, turns: 0 })).toStrictEqual({ aim: 1 })
   for (const wrong of [null, 1, [], {}, { aim: 4096 }, { aim: -1 }])
     expect(fightOf(wrong)).toBeUndefined()
   expect(fightOf({ aim: "1" })).toBeUndefined()
@@ -42,6 +48,13 @@ it("is of no matter where nobody fights", () => {
   expect(FIGHTING.isWalking(still)).toBe(true)
 })
 
+it("goes on after a pull of the trigger, but never leaves out the next", () => {
+  const pull = input({ fight: { aim: 1, shoots: true, fires: true } })
+  const held = input({ fight: { aim: 1, shoots: true } })
+  expect(FIGHTING.goesOn(pull, held)).toBe(true)
+  expect(FIGHTING.goesOn(pull, pull)).toBe(false)
+})
+
 it("goes on wherever one aims, but not where something is pressed", () => {
   const { goesOn } = FIGHTING
   const fight = (more: object) => input({ fight: { aim: 1, ...more } })
@@ -49,19 +62,22 @@ it("goes on wherever one aims, but not where something is pressed", () => {
   expect(goesOn(aims, other)).toBe(true)
   expect(goesOn(aims, { ...other, moveX: 1 })).toBe(false)
   for (const press of [
-    ...["shoots", "rolls", "reloads", "starts"],
-    ...["swaps", "takes", "binds"],
+    ...["shoots", "fires", "rolls", "reloads", "starts"],
+    ...["swaps", "binds"],
   ])
     expect(goesOn(aims, fight({ [press]: true }))).toBe(false)
+  for (const draws of [{ draws: 2 }, { turns: -1 }])
+    expect(goesOn(aims, fight(draws))).toBe(false)
   expect(goesOn(fight({ shoots: true }), fight({ shoots: true }))).toBe(true)
   expect(goesOn(aims, fight({ way: 4 }))).toBe(false)
 })
 
-it("shoots and walks on when it is late, but rolls and reloads only once", () => {
+it("shoots and walks on when it is late, but pulls the trigger, rolls and reloads only once", () => {
   const queue = createInputQueue(FIGHTING)
   const fight: FightInput = { aim: 7, way: 5, shoots: true }
   const pressed = {
     ...fight,
+    fires: true,
     rolls: true,
     reloads: true,
     starts: true,

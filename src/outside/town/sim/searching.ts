@@ -95,7 +95,7 @@ export const isAtRest = (fighter: Fighter, input: FightingInput) =>
   input.interactHeld &&
   !fighter.goes &&
   fighter.rolls === undefined &&
-  input.fight?.shoots !== true
+  input.fight?.fires !== true
 
 const without = <T>(
   all: Readonly<Record<string, T>>,
@@ -139,7 +139,7 @@ export const stepLooking = (
       input.away !== undefined ||
       input.choice === "leave" ||
       input.fight?.rolls === true ||
-      input.fight?.shoots === true ||
+      input.fight?.fires === true ||
       (walks && !isSettling)
     if (goes) {
       night = closed(night, id)

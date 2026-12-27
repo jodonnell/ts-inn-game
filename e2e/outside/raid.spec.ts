@@ -10,11 +10,12 @@ import { goOut } from "@/src/game/sim/leaving"
 import { townOn } from "@/src/outside/town/sim/map/town"
 import { mapOf } from "@/src/outside/town/sim/theMap"
 import { TILE } from "@/src/outside/town/sim/place"
+import { unhunted } from "../../test/outside/town/sim/field"
 import { test } from "../helpers/drawing"
 import { countPrograms } from "../helpers/programs"
 
-const ROUNDS = { shells: 6, nails: 0 }
-/** Out in the town with a shotgun and a bandage, hurt, and with nobody about. */
+const ROUNDS = { cartridges: 0, shells: 6, nails: 0 }
+/** Out in the town with a shotgun and a bandage, hurt but standing, and with nobody about. */
 const outside = (players: readonly string[]): WholeState => {
   const state = afternoonInTown(innWorld, { seed: 5, players })
   const now = minutesIntoDay(timeOf(state, TOWN_CONFIG), TOWN_CONFIG)
@@ -23,14 +24,14 @@ const outside = (players: readonly string[]): WholeState => {
     players.map((id) => [id, { arms: ["shotgun"], rounds: ROUNDS } as const]),
   )
   const out = goOut({ ...state, step }, { ...state.town!, kept })
-  const night = out.town!.night!
+  const night = unhunted(out.town!.night!)
   const packs = Object.fromEntries(
     players.map((id) => [id, packOf(["shotgun", "bandage"])]),
   )
   const fighters = Object.fromEntries(
     Object.entries(out.yard!.fighters).map(([id, each]) => [
       id,
-      { ...each, hearts: 2 },
+      { ...each, hearts: 2, gear: { ...each.gear!, hearts: 6 } },
     ]),
   )
   return {
@@ -48,8 +49,11 @@ const open = async (page: Page, state: WholeState, more = "") => {
   if (!more) await page.getByRole("button", { name: "Play alone" }).click()
   await page.waitForFunction(() => window.__newGameTestApi)
 }
+/** The town takes long to build where several pages do it at once, and that isn't asked here. */
 const isOutside = (page: Page) =>
-  expect(page.getByRole("img", { name: /hearts/ }).first()).toBeVisible()
+  expect(page.getByRole("img", { name: /hearts/ }).first()).toBeVisible({
+    timeout: 60_000,
+  })
 const own = (page: Page, i = 0) =>
   page.evaluate(
     (i) => Object.values(window.__newGameTestApi!.getState().yard!.fighters)[i],
@@ -57,7 +61,7 @@ const own = (page: Page, i = 0) =>
   )
 const loaded = async (page: Page, i = 0) =>
   (await own(page, i)).found!.kit.arms[0].loaded
-const hands = (page: Page) => page.locator(".raid-hands")
+const hands = (page: Page) => page.locator(".raid-hotbar")
 
 test("one changes weapons, shoots and uses a bandage by the keys, and none of it is saved", async ({
   page,
@@ -68,9 +72,10 @@ test("one changes weapons, shoots and uses a bandage by the keys, and none of it
   const before = await kept()
   await page.keyboard.press("f")
   await expect.poll(async () => (await own(page)).hearts).toBeGreaterThan(2)
-  await expect(hands(page)).not.toContainText("Bandage")
-  await page.keyboard.press("q")
-  await expect(hands(page).locator("p").first()).toContainText("Shotgun")
+  await page.keyboard.press("3")
+  await expect(
+    hands(page).locator("[aria-current]").getByAltText("Shotgun"),
+  ).toBeVisible()
   const full = await loaded(page)
   await page.mouse.move(700, 200)
   await page.mouse.down()
@@ -130,9 +135,14 @@ test("one drags what is found into the backpack, turned, and shoots nobody by th
   await expect(wood("there")).toBeVisible()
   await page.keyboard.press("q")
   await expect(cells("pack")).toHaveCount(0)
-  await page.keyboard.press("b")
+  await page.keyboard.press("Tab")
   await expect(cells("pack")).toBeVisible()
   await expect(cells("there")).toHaveCount(0)
+  await page.keyboard.press("Tab")
+  await expect(cells("pack")).toHaveCount(0)
+  expect(await page.evaluate(() => document.activeElement?.tagName)).toBe(
+    "BODY",
+  )
   expect((await own(page)).fired).toBe(fired)
 })
 
@@ -155,6 +165,10 @@ test("a gamepad does all of it too", async ({ page }) => {
         pad.buttons[button as number] = {
           ...{ pressed: Boolean(isDown), value: isDown ? 1 : 0 },
         }
+        // The game looks at it once a frame, and has to see it let go before the next press.
+        return new Promise<void>((seen) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => seen())),
+        )
       },
       [button, isDown] as const,
     )
@@ -162,9 +176,12 @@ test("a gamepad does all of it too", async ({ page }) => {
   await open(page, outside(["p1"]))
   await isOutside(page)
   await expect(hands(page).getByText("Y", { exact: true })).toBeVisible()
-  await press(Y, true)
-  await expect.poll(async () => (await own(page)).found!.isOut).toBe(true)
-  await press(Y, false)
+  // Past the knife
+  for (const what of ["knife", "shotgun"]) {
+    await press(Y, true)
+    await expect.poll(async () => (await own(page)).found!.hand).toBe(what)
+    await press(Y, false)
+  }
   const full = await loaded(page)
   await press(RT, true)
   await expect.poll(() => loaded(page)).toBeLessThan(full)
@@ -185,7 +202,7 @@ test("what the one who joined has in hand and shoots is there for both", async (
   ])
   for (const page of [one, two]) await isOutside(page)
   const full = await loaded(two, 1)
-  await two.keyboard.press("q")
+  await two.keyboard.press("3")
   await two.mouse.move(700, 200)
   await two.mouse.down()
   for (const page of [two, one])
@@ -201,12 +218,12 @@ test("walking about with a cone of sight makes no shader anew @draws", async ({
   const { step, ...state } = outside(["p1"])
   const { yard } = goOut({ ...state, step }, state.town!)
   const { foes } = yard!
-  expect(Object.keys(foes).length).toBeGreaterThan(9)
+  expect(Object.keys(foes).length).toBeGreaterThan(4)
   await open(page, { ...state, step, yard: { ...state.yard!, foes } })
   await isOutside(page)
   const first = await programs()
   expect(first).toBeGreaterThan(0)
-  await page.keyboard.press("q")
+  await page.keyboard.press("2")
   for (const { at } of townOn(0).plan.places.slice(0, 5)) {
     await page.evaluate(
       ([x, y]) => {
