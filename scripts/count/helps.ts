@@ -351,13 +351,6 @@ export const HELPS: readonly Help[] = [
     },
   },
   {
-    taps: ["tellTime"],
-    spots: (world, { guests }, _, config) =>
-      guests
-        .filter(({ hourOff }) => hourOff === "about")
-        .flatMap(({ place }) => by(world, place, config)),
-  },
-  {
     taps: ["scare", "water"],
     isQuiet: true,
     spots: (world, { guests }, _, config) =>

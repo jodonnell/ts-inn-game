@@ -16,7 +16,6 @@ import { CONFIG, type Config } from "../config"
 import { DIALOGUE, type LineId } from "../dialogue"
 import { ANSWERS, type Plumber } from "../plumberTalk"
 import type { Claims } from "../guestState"
-import type { HourOff } from "../guestState"
 import { mostFedUp } from "../fedUp"
 import type { Outburst } from "../intruding"
 import type { Craving, Meter } from "../meters"
@@ -201,18 +200,11 @@ export const isReason = keyOf<Reason>({
     satIn: 0,
     ringBack: 0,
     ringLost: 0,
-    hourEarly: 0,
     coopedUp: 0,
     keepsakesBack: 0,
     keepsakesLost: 0,
   },
 })
-
-const isHourOff: Is<HourOff> = (data): data is HourOff =>
-  data === "unseen" ||
-  data === "about" ||
-  data === "foundOut" ||
-  recordOf<Extract<HourOff, object>>({ told: isStep })(data)
 
 /** Whether data is what a guest can be doing. */
 const doingBy = (config: Config) => {
@@ -345,7 +337,6 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
     tipsy: maybe(isTipsy),
     abed: maybe(isTrue),
     alarm: maybe(isMinute),
-    hourOff: maybe(isHourOff),
     cameOn: whole(-MOST_DAYS, MOST_DAYS),
     checksOut: isDay,
     place: isPlace,

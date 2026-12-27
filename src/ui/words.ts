@@ -318,7 +318,6 @@ export const createWords = (locale: Locale) => {
           return i18n.t("weddingOff", { amount: money(news.amount) })
       }
     },
-    clocksBack: () => i18n.t("clocksBack"),
     fireFed: () => i18n.t("fireFed"),
     /** By how much somebody paid more than the price, or less, below zero. */
     paidChange: (change: number) =>

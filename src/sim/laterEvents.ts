@@ -16,7 +16,6 @@ import { chilled, COLD } from "./cold"
 import { awaitDog, readyForDog } from "./dog"
 import { bringEarly, lastDayOfAll } from "./earlyGuest"
 import { headDown } from "./cheese"
-import { startClocks } from "./clocksBack"
 import { startLeaks } from "./leaks"
 import type { LaterEvent } from "./pickEvents"
 import { bringMouse } from "./pileUp"
@@ -440,15 +439,6 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     // Once it rains as hard as it will, and long before that is over
     comes: { inRain: { from: 45, to: 90 } },
     start: startLeaks,
-  },
-  {
-    id: "clocks",
-    ...{ weight: 1, fromDay: 1 },
-    // As the day begins, while all sleep
-    comes: { from: 4 * 60 + 1, to: 4 * 60 + 2 },
-    start: startClocks,
-    // From when players get up, at 6 AM
-    tryOut: { before: -119 },
   },
   {
     id: "seance",

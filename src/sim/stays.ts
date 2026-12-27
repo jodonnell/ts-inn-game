@@ -1,4 +1,3 @@
-import { mindsHour } from "./clocksBack"
 import { CONFIG, type Config } from "./config"
 import { BAT, MOUSE } from "./fears"
 import type { Guest, Meal, Wrong } from "./state"
@@ -78,7 +77,6 @@ export type Reason =
   | "missedTaxi"
   | "noTaxi"
   | "notReserved"
-  | "hourEarly"
   | "coopedUp"
   | "madeUp"
   | "bathrobes"
@@ -245,7 +243,6 @@ const causesOf = (guest: Guest, config: Config) => {
     [missedTaxi === true && "missedTaxi", stars.missedTaxi],
     [noTaxi === true && "noTaxi", stars.noTaxi],
     [isElsewhere && "notReserved", stars.notReserved],
-    [mindsHour(guest) && "hourEarly", stars.hourEarly],
     [coopedUp === true && "coopedUp", stars.coopedUp],
     [madeUp === true && "madeUp", stars.madeUp],
     [guest.bathrobes === true && "bathrobes", innShop.bathrobes.stars],

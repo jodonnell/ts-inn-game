@@ -447,15 +447,6 @@ export type LineId =
   | "taxiGone"
   /** The same by one of two, while the other sings on: see duet.ts. */
   | "isTheOther"
-  /** Wondered by who is an hour early, as the clocks went back: see clocksBack.ts. */
-  | "whereIsEverybody"
-  | "wallClockIsSlow"
-  | "watchIsNeverWrong"
-  /** Said by them once a player has told them, */
-  | "upSinceFiveTwice"
-  | "couldHaveSlept"
-  /** or as they find out by themselves. */
-  | "foundOutTheTime"
   /** Grumbled by Sally, the maid, to a player who talks to her: see grumbling.ts. */
   | "ohMyBack"
   | "goesAsFastAsSheCan"
@@ -1000,8 +991,6 @@ export type SearchWordId = "thereYouAre" | "nobodyHere"
 /** And as they call a dog: see dog.ts. */
 export type DogWordId = "comeHereDog"
 
-/** What a player says to a guest who is an hour early: see clocksBack.ts. */
-export type TimeId = "clocksWentBack"
 /** And to one who complains of a day indoors: see fedUp.ts. */
 export type SootheId = "willTellTheWeather"
 
@@ -1069,7 +1058,7 @@ export type SaidId =
   | (GooseWordId | BeeWordId | RaccoonWordId | HiccupWordId)
   | (DogWordId | SkunkWordId | StallId)
   | BarWordId
-  | (SootheId | TimeId | SnowWordId | ShoeWordId | MotherWordId | LobbyWordId)
+  | (SootheId | SnowWordId | ShoeWordId | MotherWordId | LobbyWordId)
   | BobWordId
 
 /** What comes of a talk with who has eaten at night: see cheese.ts. */
@@ -1585,12 +1574,6 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   taxiNow: plain(13, 9),
   taxiGone: criedOut(9, 22),
   isTheOther: plain(18),
-  whereIsEverybody: plain(26, 29),
-  wallClockIsSlow: plain(31, 11),
-  watchIsNeverWrong: plain(31, 17),
-  upSinceFiveTwice: plain(29, 10),
-  couldHaveSlept: plain(16, 22),
-  foundOutTheTime: shouted(26, 25),
   ohMyBack: plain(15),
   goesAsFastAsSheCan: plain(36),
   youShouldSeeWhatTheyLeave: plain(38),

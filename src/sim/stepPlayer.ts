@@ -11,7 +11,6 @@ import { stepYelp } from "./bitten"
 import { saysInBar, type BarTap } from "./barWork"
 import type { ShooTap } from "./cat"
 import type { CoaxTap } from "./choir"
-import { saysTime, type TellTimeTap } from "./clocksBack"
 import type { Config } from "./config"
 import { saysCome, type DogTap } from "./dog"
 import type { DoorTap } from "./doors"
@@ -130,7 +129,6 @@ export type Did =
   | SilenceTap
   | CoaxTap
   | ApologyTap
-  | TellTimeTap
   | SnowTap
   | SootheTap
   | CalmTap
@@ -311,10 +309,8 @@ export const stepPlayer = (
                 ? saysWhoIsThere(pressed, state, tap)
                 : tap.kind === "keepTalking"
                   ? saysToStall(pressed, state)
-                  : tap.kind === "tellTime"
-                    ? saysTime(pressed, step)
-                    : tap.kind === "soothe"
-                      ? saysSoothing(pressed, step)
-                      : pressed
+                  : tap.kind === "soothe"
+                    ? saysSoothing(pressed, step)
+                    : pressed
   return { player: acts, worked, did: [...did, tap] }
 }

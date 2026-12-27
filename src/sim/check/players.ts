@@ -11,7 +11,6 @@ import {
   type HushId,
   type HiccupWordId,
   type SearchWordId,
-  TimeId,
   type SootheId,
   type KindWordId,
   type BobWordId,
@@ -58,7 +57,6 @@ const KIND_WORDS: Readonly<Record<KindWordId, 0>> = {
 const SEARCH: Readonly<Record<SearchWordId, 0>> = {
   ...{ thereYouAre: 0, nobodyHere: 0 },
 }
-const TIME: Readonly<Record<TimeId, 0>> = { clocksWentBack: 0 }
 const HUSH: Readonly<Record<HushId | DogWordId | SootheId | BarWordId, 0>> = {
   ...{ lastOne: 0, timeToGoHome: 0 },
   ...{ keepItDown: 0, comeHereDog: 0, willTellTheWeather: 0 },
@@ -105,7 +103,6 @@ const SAID: Readonly<Record<string, unknown>> = {
     ...KIND_WORDS,
     ...HUSH,
     ...SEARCH,
-    ...TIME,
     ...OWN_WORDS,
     ...BEE_WORDS,
     ...RACCOON_WORDS,

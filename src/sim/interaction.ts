@@ -14,7 +14,6 @@ import {
   type CartTap,
 } from "./cart"
 import { catsIn, type ShooTap } from "./cat"
-import { tellTimeTapOf, type TellTimeTap } from "./clocksBack"
 import type { Config } from "./config"
 import { areHandsFull, hasKey, kitchenTapsIn, type KitchenTap } from "./cooking"
 import { askTapOf } from "./confronting"
@@ -180,7 +179,6 @@ export type TapTarget =
   | SilenceTap
   | CoaxTap
   | ApologyTap
-  | TellTimeTap
   | SnowTap
   | SootheTap
   | GreetTap
@@ -472,7 +470,6 @@ const tapTarget = (
   const room = roomAt(world, place)
   const guest = guestFor(world, state, player, config)
   const isPushing = hasCart(state, player.id)
-  const tell = player.talk ? null : tellTimeTapOf(world, state, place, config)
   const hush =
     sootheTapOf(world, state, place, config) ??
     hushTapOf(world, withTown(state), place, config) ??
@@ -491,7 +488,7 @@ const tapTarget = (
     const card = cardTapOf(world, state, place, config)
     const lies = pickUpBehindDesk(world, state, player, room, config)
     if (lies?.isRightAt) return lies.tap
-    const first = guest?.tap ?? hush ?? tell ?? lies?.tap ?? eggs
+    const first = guest?.tap ?? hush ?? lies?.tap ?? eggs
     return first ?? kept?.tap ?? card ?? read ?? thrown
   }
   // Both hands are needed for them, as they bite.
@@ -585,7 +582,6 @@ const tapTarget = (
   if (apology) return apology
   const party = partyTapOf(world, state, place, config)
   if (party) return party
-  if (tell) return tell
   const quieten = hushFightTapOf(world, state, place, config)
   if (quieten) return quieten
   if (owner) return owner

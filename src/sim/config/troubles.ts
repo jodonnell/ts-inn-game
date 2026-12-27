@@ -290,16 +290,6 @@ export const TROUBLES = {
       /** They do as soon as a guest can be surprised, or not at all after so many minutes. */
       waits: 180,
     },
-    /** The clocks, which have gone back in the night: see clocksBack.ts. */
-    clocks: {
-      /** They have by so many minutes, by which half of the guests are early for all they do. */
-      minutes: 60,
-      /** By then all have noticed by themselves, in minutes after midnight. */
-      foundOutAt: 10 * 60,
-      /** How many steps there are from one thing they wonder about it to the next. */
-      // 8 seconds
-      claimsEvery: 160,
-    },
     /** The séance that guests hold in the lobby: see seance.ts. */
     seance: {
       /** For so many minutes they still begin if there were too few of them at first. */

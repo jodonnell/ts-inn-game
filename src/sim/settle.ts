@@ -7,7 +7,6 @@ import { payBill } from "./checkingOut"
 import { shooCat } from "./cat"
 import { coax } from "./choir"
 import { ruleAgainst, ruleFor } from "./claims"
-import { tellTime } from "./clocksBack"
 import type { Config } from "./config"
 import { callDog, letDogGo } from "./dog"
 import { settleCheese } from "./cheese"
@@ -292,11 +291,6 @@ export const settle = (
         case "pullFuses":
         case "keepTalking":
           return tapParty(world, current, did, step + 1)
-        case "tellTime":
-          return {
-            ...current,
-            guests: tellTime(state, current.guests, did, config),
-          }
         case "hushFight":
           return { ...current, ...hushFight(current, did) }
         case "throwSnow":

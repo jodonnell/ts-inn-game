@@ -686,14 +686,6 @@ There are fewer `buckets`, which stand ready in front of the supply closet. They
 no litter. `bucketTaps.ts` has what else E does with one in hand: set it right under a leak, also on a bed, or empty it
 anywhere in the street. All of them are gone the next day.
 
-### The morning after the clocks went back
-
-On some later days half of the guests don't know that the clocks went back (`clocksBack.ts`). The clock of the game goes on
-as ever, and no hour is played twice: only what those guests go by is an hour ahead (`aheadBy`), for when they get up, have
-a coffee, go out and check out. `hourOff` of a guest is "unseen" until they are out of their room, and then "about", in which
-they wonder aloud. E beside one tells them the time. At 10 AM all others notice by themselves, so nobody is off for longer.
-It is the event `clocks` of `laterEvents.ts`, which begins at 4 AM. A game to try it out begins as players get up.
-
 ### The sleepwalker
 
 At about 2 AM on some later nights a guest who sleeps gets up without waking (`sleepwalking.ts`): `sleepwalks` in what

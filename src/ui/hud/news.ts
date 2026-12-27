@@ -91,8 +91,8 @@ export const checkedOutFor = (
     }))
 
 /**
- * How long the news stays that the storm has got into a room, that one is repaired, or
- * that the clocks went back, as it is a lot to take in.
+ * How long the news stays that the storm has got into a room or that one is repaired, as
+ * it is a lot to take in.
  */
 const ROOM_SECONDS = 12
 
@@ -192,14 +192,6 @@ export const isFireFedFor = (state: GameState, config: Config): boolean => {
   const steps = stepsIn(now - fed, config)
   return now >= fed && steps < FIRE_FED_SECONDS * config.stepsPerSecond
 }
-
-/** Whether to tell that the clocks went back in the night: see clocksBack.ts. */
-export const haveClocksGoneBackFor = (
-  state: GameState,
-  config: Config,
-): boolean =>
-  state.troubles.due.some(({ id }) => id === "clocks") &&
-  isMorningOf(state.troubles.day, state, config)
 
 /** The rooms whose repair is done, for as long after all get up on that day. */
 export const repairedFor = (

@@ -250,7 +250,6 @@ export const tapMarkOf = (
     case "scare":
     case "water":
     case "apologize":
-    case "tellTime":
     case "soothe":
     case "giveTowel":
     case "giveSheets":

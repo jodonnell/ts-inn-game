@@ -398,21 +398,6 @@ describe("what is shown over the game", () => {
   )
 
   it.each([
-    ["en", "The clocks went back an hour last night. Not everybody knows."],
-    ["es", "Esta noche se atrasó la hora. No todos se han enterado."],
-  ] as const)(
-    "tells in the morning that the clocks went back: %s",
-    async (locale, text) => {
-      const ann = { place: IN_HALLWAY }
-      const due = [{ id: "clocks", at: 2 * DAY + CONFIG.newDay + 1 }]
-      const troubles = { random: 1, day: 2, due, seen: [] }
-      const state = gameWith({ ann }, { troubles })
-      await mount(at(state, 2 * DAY + CONFIG.bedtime.wakeAt), locale)
-      expect(document.querySelector(".news")!.textContent).toBe(text)
-    },
-  )
-
-  it.each([
     ["en", "The fire burns well. Guests at the desk wait longer."],
     ["es", "El fuego arde bien. En recepción esperan más tiempo."],
   ] as const)(

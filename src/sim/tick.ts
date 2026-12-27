@@ -11,7 +11,6 @@ import { isNight, onlyAway, stepRoused, wakeUp } from "./bedtime"
 import { CONFIG, type Config } from "./config"
 import { stepBus } from "./bus"
 import { stepCat } from "./cat"
-import { stepClocks } from "./clocksBack"
 import { stepCheckOuts } from "./checkingOut"
 import { turnCart } from "./cart"
 import { timeAfter } from "./clock"
@@ -292,7 +291,6 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
   (world, state, config, { before }) => ({
     guests: stepPassing(world, before, state, config),
   }),
-  (world, state, config) => ({ guests: stepClocks(world, state, config) }),
   (world, state, config, { before }) =>
     stepEnvy(world, before.guests, state, config),
   // Before the phone, for it not to ring as somebody comes in

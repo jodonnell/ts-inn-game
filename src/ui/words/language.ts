@@ -94,7 +94,6 @@ export type TapHint =
         | "search"
         | "callDog"
         | "letDogGo"
-        | "tellTime"
         | "throwSnow"
         | "hushFight"
         | "soothe"
@@ -567,8 +566,6 @@ export type Language = Readonly<{
   weddingRingLost: string
   weddingTip: string
   weddingOff: string
-  /** In the morning after they did. */
-  clocksBack: string
   /** Once somebody has put wood on the fire in the lobby. */
   fireFed: string
   /** By how much that was more or less than the price, in the report on the day. */

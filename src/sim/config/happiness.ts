@@ -128,8 +128,6 @@ export const HAPPINESS = {
     noTaxi: -1,
     /** They had reserved a room, and got another: see reservation.ts. */
     notReserved: -2,
-    /** They were up and about an hour early, and nobody told them: see clocksBack.ts. */
-    hourEarly: -1,
     /** They complained of a storm that kept them indoors, and nobody listened. Once. */
     coopedUp: -1,
     /** Their room was made up while they were out, or their bed wasn't. Once each. */

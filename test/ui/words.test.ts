@@ -358,29 +358,6 @@ it("has a singer asked to keep it down, who is sorry", () => {
   ])
 })
 
-it("has a player tell the time to who is an hour early", () => {
-  const said = LOCALES.map((locale) => {
-    const words = createWords(locale)
-    return [
-      words.tap({ kind: "tellTime" }),
-      words.choice("clocksWentBack", null),
-      words.line("upSinceFiveTwice", ABOUT),
-    ]
-  })
-  expect(said).toEqual([
-    [
-      "Tell them the time",
-      "The clocks went back an hour!",
-      "I've been up since five. Twice.",
-    ],
-    [
-      "Decirle qué hora es",
-      "¡Han atrasado una hora los relojes!",
-      "Llevo en pie desde las cinco. Dos veces.",
-    ],
-  ])
-})
-
 it("has a player see off a mouse that they got out of the inn", () => {
   expect(
     LOCALES.map((each) => createWords(each).choice("andStayOut", null)),
@@ -1218,7 +1195,6 @@ it("has every word in both languages, none of them the same", () => {
             "calm",
             "catch",
             "hush",
-            "tellTime",
             "scare",
             "water",
             "search",
