@@ -39,14 +39,17 @@ const secondsLeft = (spent = 0) => Math.ceil((NIGHT.clock.most - spent) / 20)
 
 /** Where one is, for what is only heard from close by. */
 type Ear = Readonly<{ map: TownMap; at: Point }>
+const { stroke } = NIGHT.siphon
 /** A siphon is heard from so far. */
 const NEAR = 2 * NIGHT.siphon.reach
 
 const siphonsIn = (before: Night, now: Night, { map, at }: Ear): boolean =>
   (map.cars ?? []).some(({ id, cap }) => {
     const [had, ran] = [before.cars?.[id], now.cars?.[id]]
-    if (had === undefined || ran === undefined || ran === had) return false
-    return had % NIGHT.siphon.stroke === 0 && farBetween(cap, at) < NEAR
+    if (had === undefined || ran === undefined) return false
+    // Not each step is seen, if a window is slow.
+    const [was, is] = [had, ran].map((each) => Math.ceil(each / stroke))
+    return is > was && farBetween(cap, at) < NEAR
   })
 
 /** What a player hears as one night becomes the next step of it. */

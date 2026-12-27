@@ -86,8 +86,12 @@ describe("getting fuel out of a car", () => {
   })
 
   it("needs both hands, and somebody who stands still", () => {
-    const walks = { ann: { ...hold, moveX: 1000 } }
-    expect(siphoned(after(there, 1, walks))).toBeLessThanOrEqual(1)
+    let paces = there
+    for (let i = 0; i < 10; i += 1)
+      paces = after(paces, 1, {
+        ann: { ...hold, moveX: i % 2 === 0 ? 1000 : -1000 },
+      })
+    expect(siphoned(paces)).toBe(0)
     const looks = withNight(there, {
       searches: { ann: { spot: "pack", since: 0, stands: true } },
     })
@@ -103,13 +107,14 @@ describe("getting fuel out of a car", () => {
     expect(after(dry, 1, inputs).night.searches.ann?.spot).toBe("car")
   })
 
-  it("leaves the can there for who has no room for it", () => {
+  it("isn't done by who has no room for the can, and says so", () => {
     const tins = Array.from({ length: 8 }, () => "tins" as const)
     const full = withNight(there, { packs: { ann: packOf(tins) } })
-    const tried = after(full, takes + 5, holds())
+    const tried = after(full, 20, holds())
     expect(carried(tried)).toEqual(tins)
+    expect(siphoned(tried)).toBe(0)
     const emptied = withNight(tried, { packs: { ann: [] } })
-    expect(carried(after(emptied, 1, holds()))).toEqual(["littleFuel"])
+    expect(carried(after(emptied, takes, holds()))).toEqual(["littleFuel"])
   })
 
   it("goes no faster for two, and only one of them gets it", () => {
@@ -135,6 +140,41 @@ describe("getting fuel out of a car", () => {
     }
     expect(nearer(0.8 * noise)).toBe(true)
     expect(nearer(0.8 * NIGHT.pump.noise)).toBe(false)
+  })
+
+  it("isn't heard as somebody is helped up there, as nothing runs then", () => {
+    const both = street(["ann", "bob"], map)
+    const lies = { ...at(42.5, 14), hearts: 0, down: { since: 0, helped: 0 } }
+    const near = withFighter(withFighter(both, beside), lies, "bob")
+    const foe = { x: car.cap.x + 0.8 * noise, y: car.cap.y }
+    const calm = withFoe(near, foe)
+    const helped = after(calm, 10, holds())
+    expect(helped.yard.fighters.bob.down!.helped).toBeGreaterThan(0)
+    expect(siphoned(helped)).toBe(0)
+    expect(helped.yard.foes.foe.mind).toMatchObject({
+      mood: calm.yard.foes.foe.mind!.mood,
+    })
+  })
+
+  it("is what one does there if a pump is further off, and else the pump", () => {
+    const pump = {
+      ...{ id: "pump", ...at(43.45, 13.2), width: TILE, height: TILE },
+      noise: at(43.95, 13.7),
+    }
+    const station = { ...map, pumps: [pump] }
+    const does = (x: number) =>
+      played(
+        withFighter(there, at(x, 13.6)),
+        1,
+        { ann: press },
+        {
+          map: station,
+        },
+      ).at(-1)!.night
+    const car = does(42.5)
+    expect([car.cars, car.pump]).toEqual([{ car: 1 }, undefined])
+    const pumps = does(42.9)
+    expect([pumps.cars, pumps.pump?.at]).toEqual([{ car: 0 }, "pump"])
   })
 
   it("gives less than a pump, and takes less room", () => {

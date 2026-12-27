@@ -153,7 +153,12 @@ export const stepStreet = (
   )
   const isHolding = (fighters: Yard["fighters"], id: string) =>
     isUp(fighters[id]) && isAtRest(fighters[id], given[id])
-  const rests = all.filter((id) => isHolding(yard.fighters, id))
+  const siphons = all.filter(
+    (id) =>
+      isHolding(yard.fighters, id) &&
+      !canHelp(yard, id, YARD) &&
+      !canFree(night.baker, yard.fighters[id]),
+  )
   const fought = stepRaid(
     ways,
     yard,
@@ -161,7 +166,7 @@ export const stepStreet = (
     given,
     [
       ...pumpNoise(map, night),
-      ...siphonNoise(map, night, yard.fighters, rests),
+      ...siphonNoise(map, night, yard.fighters, siphons),
     ],
     night.first && FIRST_YARD,
   )
@@ -211,7 +216,7 @@ export const stepStreet = (
     holds,
   })
   const isAtFuel = (id: string) =>
-    pumpBeside(map, fought.fighters[id]) !== null ||
+    pumpBeside(map, pumped, fought.fighters[id]) !== null ||
     carBeside(map, pumped, fought.fighters[id]) !== null
   const siphoned = stepSiphon(
     map,

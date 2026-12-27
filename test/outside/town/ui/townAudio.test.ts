@@ -63,9 +63,9 @@ it("has what is taken, a bag that is fetched and the baker's freedom heard", () 
 
 it("has each stroke of the siphon heard by who is beside it", () => {
   const { id, cap } = TOWN.cars![0]
-  const strokes = (at: Point, runs: number) => {
+  const strokes = (at: Point, runs: number, first = 0, each = 1) => {
     const audio = createTownAudio("ann")
-    for (let ran = 0; ran <= runs; ran += 1)
+    for (let ran = first; ran <= runs; ran += each)
       audio.follow({ ...quiet, cars: { [id]: ran } }, { map: TOWN, at })
     const { length } = Howl.played.filter(({ name }) => name === "siphon")
     Howl.played = []
@@ -75,6 +75,8 @@ it("has each stroke of the siphon heard by who is beside it", () => {
   expect(strokes(cap, 0)).toBe(0)
   expect(strokes(cap, takes)).toBe(takes / stroke)
   expect(strokes({ x: cap.x + 3 * reach, y: cap.y }, takes)).toBe(0)
+  // A slow window doesn't get to see each step.
+  expect(strokes(cap, takes, 1, 2)).toBeGreaterThanOrEqual(takes / stroke - 1)
 })
 
 it("lets what the other one looks into be", () => {

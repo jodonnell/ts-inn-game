@@ -6,7 +6,7 @@ import type { Fighter } from "@/src/outside/combat/sim/yard/state"
 import { NIGHT } from "./numbers"
 import { gapFor } from "./packing"
 import type { Car, TownMap } from "./place"
-import { hasRoomFor } from "./searching"
+import { farTo, hasRoomFor } from "./searching"
 import type { Night } from "./state"
 
 /*
@@ -28,9 +28,12 @@ export const fueledCars = (
       .map(({ id }) => [id, 0]),
   )
 
-/** The car with fuel whose filler somebody stands beside, if there is one. */
+/**
+ * The car with fuel whose filler somebody stands beside, if there is one. One stands close to
+ * the pumps: whichever is nearer counts.
+ */
 export const carBeside = (
-  { cars = [] }: TownMap,
+  { cars = [], pumps = [] }: TownMap,
   night: Pick<Night, "cars">,
   fighter: Fighter | undefined,
 ): Car | null =>
@@ -39,7 +42,12 @@ export const carBeside = (
     cars.find(
       ({ id, cap }) =>
         night.cars?.[id] !== undefined &&
-        farBetween(cap, fighter) < NIGHT.siphon.reach,
+        farBetween(cap, fighter) < NIGHT.siphon.reach &&
+        !pumps.some(
+          (pump) =>
+            farTo(fighter, pump) <
+            Math.min(NIGHT.pump.reach, farBetween(cap, fighter)),
+        ),
     )) ||
   null
 
@@ -56,7 +64,7 @@ export const doesAtCar = (
   return hasRoomFor(night, id, "littleFuel") ? "siphon" : "smallCanIsTooBig"
 }
 
-/** The cars that any of these get fuel out of now, who hold E and have their hands free. */
+/** The cars that any of these get fuel out of now, who hold E with room for it and free hands. */
 const siphoned = (
   map: TownMap,
   night: Night,
@@ -64,7 +72,9 @@ const siphoned = (
   holds: readonly string[],
 ): readonly Car[] => {
   const all = holds.flatMap((id) =>
-    night.searches[id] ? [] : (carBeside(map, night, fighters[id]) ?? []),
+    night.searches[id] || !hasRoomFor(night, id, "littleFuel")
+      ? []
+      : (carBeside(map, night, fighters[id]) ?? []),
   )
   return [...new Set(all)].filter(({ id }) => !isDrained(night, id))
 }

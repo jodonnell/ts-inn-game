@@ -5,6 +5,7 @@ import { NIGHT } from "./numbers"
 import type { Pump, TownMap } from "./place"
 import { gapFor } from "./packing"
 import { farTo, hasRoomFor } from "./searching"
+import { carBeside } from "./siphoning"
 import type { Night } from "./state"
 
 /*
@@ -13,14 +14,16 @@ import type { Night } from "./state"
  * sooner while somebody holds it. There is one can a night.
  */
 
-/** The pump that somebody stands beside, if there is one. */
+/** The pump that somebody stands beside, if there is one, and no car with fuel is nearer. */
 export const pumpBeside = (
-  { pumps = [] }: TownMap,
+  map: TownMap,
+  night: Pick<Night, "cars">,
   fighter: Fighter | undefined,
 ): Pump | null =>
   (fighter &&
     isUp(fighter) &&
-    pumps.find((pump) => farTo(fighter, pump) < NIGHT.pump.reach)) ||
+    !carBeside(map, night, fighter) &&
+    map.pumps?.find((pump) => farTo(fighter, pump) < NIGHT.pump.reach)) ||
   null
 
 export type PumpDoes =
@@ -31,11 +34,11 @@ const isFull = ({ ran }: NonNullable<Night["pump"]>) => ran >= NIGHT.pump.takes
 /** What there is to do at a pump for who stands beside it, or how it is with it. */
 export const doesAtPump = (
   map: TownMap,
-  night: Pick<Night, "pump" | "packs" | "places">,
+  night: Pick<Night, "pump" | "packs" | "places" | "cars">,
   id: string,
   fighter: Fighter | undefined,
 ): PumpDoes | null => {
-  const beside = pumpBeside(map, fighter)
+  const beside = pumpBeside(map, night, fighter)
   if (!beside) return null
   const { pump } = night
   if (!pump) return "pump"
@@ -69,7 +72,7 @@ export const stepPump = (
   const { takes } = NIGHT.pump
   if (pump && !isFull(pump)) {
     const isHeld = holds.some(
-      (id) => pumpBeside(map, fighters[id])?.id === pump.at,
+      (id) => pumpBeside(map, before, fighters[id])?.id === pump.at,
     )
     const ran = Math.min(takes, pump.ran + (isHeld ? 2 : 1))
     night = { ...night, pump: { ...pump, ran } }
@@ -79,7 +82,7 @@ export const stepPump = (
     if (does === "pump")
       night = {
         ...night,
-        pump: { at: pumpBeside(map, fighters[id])!.id, ran: 0 },
+        pump: { at: pumpBeside(map, before, fighters[id])!.id, ran: 0 },
       }
     const pack = night.packs[id]
     const gap = does === "takeCan" && gapFor(pack, night.places, "fuel")
