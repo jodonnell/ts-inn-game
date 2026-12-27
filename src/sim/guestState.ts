@@ -691,11 +691,6 @@ export type Memories = Readonly<{
   stuckLong?: true
   letOutSoon?: true
   /**
-   * They have found somebody who walks in their sleep in their bed. It is missing until
-   * they have, and stays.
-   */
-  foundInBed?: true
-  /**
    * The nights in which they found a player asleep on the floor, by the days that they were
    * the ends of: see onTheFloor.ts. It is missing until then, and stays.
    */

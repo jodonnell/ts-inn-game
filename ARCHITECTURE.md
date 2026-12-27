@@ -641,18 +641,6 @@ There are fewer `buckets`, which stand ready in front of the supply closet. They
 no litter. `bucketTaps.ts` has what else E does with one in hand: set it right under a leak, also on a bed, or empty it
 anywhere in the street. All of them are gone the next day.
 
-### The sleepwalker
-
-At about 2 AM on some later nights a guest who sleeps gets up without waking (`sleepwalking.ts`): `sleepwalks` in what
-they are `doing` says how far that has come. They go off along the hallway to a room where somebody sleeps: one whose
-door is open, or else the furthest, whose door takes them a while. They get into the bed there. Whoever has it finds
-them and makes a scene, which costs both of them happiness, and the sleepwalker goes home awake.
-They follow a player who is beside them, and once that has brought them near their own door, and it is open, they go back
-to bed and shut it. A player who runs near them, or shuts a door there, wakes them.
-While they are about, the night goes by no faster than the day (`isNight` in `bedtime.ts`), so who is in bed is told of it
-and can get up. With empty hands the doors on the way to them glow, and in the hallway that of their room (`whereTo.ts`).
-It is never in the same night as a bed that breaks, which gets players up too (`notWith`).
-
 ### When all goes wrong at once
 
 Late on the first day all goes wrong at once (`pileUp.ts`): a goose is sent in, a toilet runs over, which its guest shouts
@@ -966,10 +954,10 @@ out from the state and never kept. It is revealed bit by bit (`ceremony.ts`): wh
 money. How far it is follows from `reads`, the steps until it can be closed, and a press skips to its end. Once everybody who is there is in bed and has closed it, each `tick` runs many
 steps of the night, by the same rules, until they get up at 6 AM.
 
-Who is up at midnight falls asleep where they are (`isPastMidnight` in `bedtime.ts`), unless somebody has to be seen to in
-the night, or had to within the last hour (`roused`). They are in bed for all rules, and `isOnFloor` in `onTheFloor.ts`
-tells from their place that they aren't. The report comes a moment later for them, for them to be seen there, so `reads`
-starts higher. Which guests find them is worked out from the step in which it happens, and kept with each of those
+Who is up at midnight falls asleep where they are (`isPastMidnight` in `bedtime.ts`). They are in
+bed for all rules, and `isOnFloor` in `onTheFloor.ts` tells from their place that they aren't. The
+report comes a moment later for them, for them to be seen there, so `reads` starts higher. Which
+guests find them is worked out from the step in which it happens, and kept with each of those
 (`foundAsleep`).
 
 ## Two players: `src/shared/net/`, `src/shared/session/` and `src/session/`

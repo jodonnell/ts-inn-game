@@ -524,19 +524,6 @@ export type Upset = Readonly<{
 export type Fleeing = Readonly<{ flees: number }>
 
 /**
- * One who walks in their sleep: see sleepwalking.ts. They are about in the hallway, or on
- * their way into the room they are off to, or lie in the bed there. Or they go back home,
- * still asleep, or because they were woken. `steps` is for how many they have been at a
- * shut door, in that bed, or awake.
- */
-export type Sleepwalking = Readonly<{
-  sleepwalks: "about" | "in" | "lies" | "home" | "wakes"
-  steps: number
-  /** The room, by its name. It is missing until they are off to one. */
-  to?: string
-}>
-
-/**
  * What a guest does in their room. In bed they sleep, or read their phone. At the
  * desk they work. In the lobby they sit. Or a player has upset them, wherever they
  * are.
@@ -553,7 +540,6 @@ export type Doing =
   | "trembles"
   | "calmsDown"
   | Fleeing
-  | Sleepwalking
   | Errand
   | Rising
   | Upset
@@ -1665,11 +1651,6 @@ export type GameState = Readonly<{
   seanceBy?: number
   /** When the power that failed in one is back by itself. It is missing if it didn't. */
   lightsBackAt?: number
-  /**
-   * When somebody last had to be seen to in the night, in minutes since the game's first
-   * midnight. It is missing unless that was not long ago: see bedtime.ts.
-   */
-  roused?: number
   /**
    * Until when one of the guests is to be a thief as soon as one can be, in minutes since
    * the game's first midnight. It is missing but on such a day: see thief.ts.

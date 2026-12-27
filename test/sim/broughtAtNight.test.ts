@@ -10,7 +10,7 @@ import type { GameState, Guest } from "@/src/sim/state"
 import { happinessOf } from "@/src/sim/stays"
 import { tick } from "@/src/sim/tick"
 import { Person, type Script, type Target } from "./play"
-import { fridayNight, HOUR, minutesOf } from "./saturday"
+import { fridayNight, HOUR, minutesOf, UP_ALL_NIGHT } from "./saturday"
 import { awakeSince } from "./tired"
 import { guestOf, withGuest } from "./states"
 import { towelsOf } from "./towelsOf"
@@ -23,7 +23,7 @@ import { towelsOf } from "./towelsOf"
 const ROOM = "room-3"
 const { hallwayEntrance, bathroom } = world.guestRooms[ROOM]
 /** Every door that is used wakes who sleeps behind it. */
-const LOUD: Config = { ...CONFIG, noise: { ...CONFIG.noise, door: 100 } }
+const LOUD: Config = { ...UP_ALL_NIGHT, noise: { ...CONFIG.noise, door: 100 } }
 
 const night = fridayNight(world)
 const { id: ASKED } = night.guests.find(({ room }) => room === ROOM)!

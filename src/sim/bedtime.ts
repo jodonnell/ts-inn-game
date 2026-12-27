@@ -6,7 +6,6 @@ import type { Inputs, PlayerInput } from "@/src/shared/sim/input"
 import { isOnFloor } from "./onTheFloor"
 import { isInReach } from "./reach"
 import { shared } from "./shared"
-import { strayOf } from "./sleepwalking"
 import type { GameState, Player } from "./state"
 import { roomAt, type Furniture, type Place, type World } from "./world"
 
@@ -91,52 +90,18 @@ export const getUp = (before: Player): Player => {
   return player
 }
 
-type Sleeping = Pick<GameState, "players" | "guests">
-type Trouble = Pick<GameState, "guests" | "roused">
+type Sleeping = Pick<GameState, "players">
 
-/** Whether somebody has to be seen to who is about in their sleep. */
-const isSomebodyInNeed = (state: Pick<GameState, "guests">): boolean =>
-  strayOf(state) !== undefined
-
-/**
- * Whether it is so late that nobody can be up: who is falls asleep on the floor where they
- * are. But somebody may have to be seen to, or had to a little while ago.
- */
-export const isPastMidnight = (
-  state: Evening & Trouble,
-  config: Config,
-): boolean => {
-  const { at, rousedFor } = config.bedtime.falls
-  const now = timeOf(state, config)
-  const { roused = -Infinity } = state
-  return (
-    minutesIntoDay(now, config) >= at &&
-    isBedtime(state, config) &&
-    now >= roused + rousedFor &&
-    !isSomebodyInNeed(state)
-  )
-}
-
-/** The state after a step, with when somebody last had to be seen to in the night. */
-export const stepRoused = (state: GameState, config: Config): GameState => {
-  const { roused } = state
-  const now = Math.floor(timeOf(state, config))
-  if (isSomebodyInNeed(state) && isBedtime(state, config))
-    return roused === now ? state : { ...state, roused: now }
-  if (roused === undefined) return state
-  if (now < roused + config.bedtime.falls.rousedFor) return state
-  const { roused: _, ...others } = state
-  void _
-  return others
-}
+/** Whether it is so late that nobody can be up: who is falls asleep on the floor where they are. */
+export const isPastMidnight = (state: Evening, config: Config): boolean =>
+  minutesIntoDay(timeOf(state, config), config) >= config.bedtime.falls.at &&
+  isBedtime(state, config)
 
 /**
  * Whether everybody who is there is in bed and has closed all pages, and somebody is.
- * Then nobody can get up before the morning. But while a guest is about in their sleep, it
- * goes by no faster than the day, and players can get up to see to them.
+ * Then nobody can get up before the morning.
  */
-export const isNight = ({ players, guests }: Sleeping): boolean => {
-  if (strayOf({ guests })) return false
+export const isNight = ({ players }: Sleeping): boolean => {
   const there = players.filter(({ away }) => !away)
   return (
     there.length > 0 &&
@@ -147,14 +112,12 @@ export const isNight = ({ players, guests }: Sleeping): boolean => {
 }
 
 /** Whether who is in bed can get up again: until it is night, or past midnight. */
-export const canGetUp = (
-  state: Sleeping & Evening & Trouble,
-  config: Config,
-): boolean => !isNight(state) && !isPastMidnight(state, config)
+export const canGetUp = (state: Sleeping & Evening, config: Config): boolean =>
+  !isNight(state) && !isPastMidnight(state, config)
 
 /** A step of someone in bed. */
 export const stepInBed = (
-  state: Sleeping & Evening & Trouble,
+  state: Sleeping & Evening,
   player: Player,
   { interactPressed }: PlayerInput,
   config: Config,

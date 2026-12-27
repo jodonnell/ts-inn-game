@@ -1,7 +1,7 @@
 import { expect } from "vitest"
 import { bedOf } from "@/src/sim/beds"
 import { stateOf } from "@/src/sim/check"
-import { CONFIG } from "@/src/sim/config"
+import { CONFIG, type Config } from "@/src/sim/config"
 import type { ChoiceId, LineId } from "@/src/sim/dialogue"
 import { passageTowards } from "@/src/sim/doors"
 import {
@@ -725,6 +725,7 @@ export class Story {
     players: readonly string[],
     /** The inn it is played in. */
     readonly world: World = WELL_KEPT,
+    private readonly config: Config = CONFIG,
   ) {
     this.state = createGame(world, { seed: 1, players })
     this.history = [this.state]
@@ -773,7 +774,7 @@ export class Story {
         turns.map(({ id, value }) => [id, value ?? NO_INPUT]),
       )
       this.inputs.push(inputs)
-      this.state = frozenTick(this.world, this.state, inputs)
+      this.state = frozenTick(this.world, this.state, inputs, this.config)
       // Others are sent it, and refuse what they don't know.
       expect(stateOf(this.state, this.world)).toBe(this.state)
       this.history.push(this.state)
@@ -784,7 +785,7 @@ export class Story {
   goOnFrom(state: GameState): GameState[] {
     const states = [state]
     for (const inputs of this.inputs.slice(state.step)) {
-      states.push(frozenTick(this.world, states.at(-1)!, inputs))
+      states.push(frozenTick(this.world, states.at(-1)!, inputs, this.config))
     }
     return states
   }
@@ -793,7 +794,8 @@ export class Story {
   replay(): GameState {
     const copy = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T
     return this.inputs.reduce(
-      (state, inputs) => tick(this.world, copy(state), copy(inputs)),
+      (state, inputs) =>
+        tick(this.world, copy(state), copy(inputs), this.config),
       copy(this.history[0]),
     )
   }

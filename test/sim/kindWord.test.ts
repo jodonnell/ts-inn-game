@@ -58,7 +58,7 @@ const HERE: Place = { x: Math.round((one.x + other.x) / 2), y: one.y }
 
 const saidBy = (state: GameState, id = "ann") => playerOf(state, id).said
 const step = (state: GameState, inputs: Inputs = {}) =>
-  frozenTick(world, state, inputs)
+  frozenTick(world, state, inputs, UP_ALL_NIGHT)
 const press = (state: GameState) => step(state, { ann: PRESS })
 
 const { doors: SHUT } = gameWith({}, {})
@@ -350,7 +350,6 @@ describe("what is said", () => {
         wordsSaid(
           {
             ...gameWith({ ann: HERE }, change, DAY + HOUR),
-            ...UP_ALL_NIGHT,
           },
           6,
         ),
@@ -368,7 +367,6 @@ describe("what is said", () => {
   ])("changes to the %s right on time", (_, minutes, before, after) => {
     const start = {
       ...gameWith({ ann: HERE }, {}, minutes),
-      ...UP_ALL_NIGHT,
     }
     /** All they could say at a time so many steps later. */
     const wordsAt = (later: number) =>

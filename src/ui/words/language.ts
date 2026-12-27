@@ -625,7 +625,6 @@ export type Language = Readonly<{
   /** What the other player is at, to who has the report open or what comes after it. */
   others: Readonly<Record<"up" | "reading" | "ready", string>>
   /** That somebody is up who walks in their sleep. */
-  bedDisturbed: string
   getUp: string
   needsWebGL: string
   waitingFor: string

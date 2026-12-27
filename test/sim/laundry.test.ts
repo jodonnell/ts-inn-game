@@ -14,7 +14,7 @@ import { createGame, type GameState, type Load } from "@/src/sim/state"
 import { whereItGoes } from "@/src/sim/whereTo"
 import { type Place, type Rect } from "@/src/sim/world"
 import { frozenTick } from "./frozen"
-import { fridayNight } from "./saturday"
+import { fridayNight, UP_ALL_NIGHT } from "./saturday"
 import { inHandOf, towelsOf } from "./towelsOf"
 import { PRESS } from "./states"
 
@@ -69,7 +69,7 @@ const both = (is: Is, by = "ann") => ({
   ...{ linen: sheets(by, is), towels: towels(by, is) },
 })
 const step = (state: GameState, inputs: Inputs = {}) =>
-  frozenTick(world, state, inputs)
+  frozenTick(world, state, inputs, UP_ALL_NIGHT)
 const press = (state: GameState, ...ids: string[]) =>
   step(step(state, Object.fromEntries(ids.map((id) => [id, PRESS]))))
 const tapOf = (state: GameState, id = "ann") =>

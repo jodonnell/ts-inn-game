@@ -1,5 +1,5 @@
 import { givenAway } from "./keepsakes"
-import { isSleepwalking, isUpset } from "./beds"
+import { isUpset } from "./beds"
 import { stepsIn, timeOf } from "./clock"
 import type { Config } from "./config"
 import type { LineId } from "./dialogue"
@@ -110,8 +110,7 @@ export const isExpecting = (
 export const goesBackTo = (doing: Doing | undefined): Upset["then"] | null => {
   if (doing === undefined) return "toBed"
   if (isUpset(doing)) return doing.then ?? null
-  if (isUpForMouse(doing) || isSleepwalking(doing) || doing === "sleeping")
-    return null
+  if (isUpForMouse(doing) || doing === "sleeping") return null
   return doing as Upset["then"]
 }
 
@@ -279,7 +278,7 @@ export const disturbGuests = (
       const { plan, room, disturbed, doing, hungover, wantedQuiet } = guest
       const knowsAll = disturbed && (!hungover || wantedQuiet)
       if (plan !== "stay" || knowsAll || room === null) return guest
-      if (isUpForMouse(doing) || isSleepwalking(doing)) return guest
+      if (isUpForMouse(doing)) return guest
       const isWalkedInOn = players.some((player) =>
         isComingIn(world, before, player, room),
       )

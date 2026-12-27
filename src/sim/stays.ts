@@ -36,7 +36,6 @@ export type Reason =
   | "doorLeftOpen"
   | "wrongRoom"
   | "strangerCameIn"
-  | "foundInBed"
   | "foundAsleep"
   | "mouse"
   | "mouseGoneAtOnce"
@@ -141,7 +140,7 @@ const causesOf = (guest: Guest, config: Config) => {
   const { gooseBit, stung } = guest
   const { lostWay, strangerIn } = guest
   const { wetBed, sawGhost, goodSeance, snowed, coopedUp } = guest
-  const { foundInBed, foundAsleep = [], accused, keepsakes } = guest
+  const { foundAsleep = [], accused, keepsakes } = guest
   const { longWaitSteps, stars, innShop, bedtime } = config
   const { goodParty, partySpoiled } = guest
   const mouseCosts = MOUSE.costsOf(guest, config)
@@ -173,7 +172,6 @@ const causesOf = (guest: Guest, config: Config) => {
     [doorLeftOpen === true && "doorLeftOpen", stars.doorLeftOpen],
     [guest.wrongRoom === true && "wrongRoom", stars.wrongRoom],
     [guest.strangerCameIn === true && "strangerCameIn", stars.strangerCameIn],
-    [foundInBed === true && "foundInBed", stars.foundInBed],
     [
       foundAsleep.length > 0 && "foundAsleep",
       foundAsleep.length * bedtime.falls.stars,

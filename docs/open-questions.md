@@ -1289,8 +1289,8 @@ later days is planned (3.6): only the mouse is left. The commits 3c336ac1 and 92
 - An event's weight, first day and times are in its entry in `laterEvents.ts` and not in `config/`, so that one entry is
   all it takes. Its other numbers are in `config/`. Default: so.
 - Saturday has two of these: of the things and people the shoe, the toddler and Priscilla, with one of the last two at most. The user
-  wants it "not hell but not easy". There are two or three guests then, too few for a thief to hide among. The
-  sleepwalker and the thief come from Sunday on. Default: so.
+  wants it "not hell but not easy". There are two or three guests then, too few for a thief to hide among. He comes
+  from Sunday on. Default: so.
 - An event may be tried out on any day from Saturday on, also before the first day that it says. Default: so.
 - `?event=mouse` in the address of a development build begins a game shortly before that event, for one player or two
   windows. It has the guests of the first morning. It is never saved, and leaves the saved game as it is. Default: so.
@@ -1577,25 +1577,6 @@ Event 39 of the briefs for later days.
 - Who never drinks coffee does so from then on, once a player has handed them one. Default: so.
 - It rains as hard as in the storm of the first day, but without lightning, as that is part of its story. Default: so.
 - With six from the street and four of the inn, two of them can look alike, as there are eight looks. Default: so.
-
-## The sleepwalker
-
-- On some days a guest gets up asleep between 1:45 and 2:15 AM in the night after it, whatever the weather. Default: so.
-- `?event=sleepwalker` begins a game a few minutes before it, with the players in bed. Default: so.
-- Most players are in bed by then, and the night took 4 seconds. Now it goes by at the pace of the day for as long as the
-  sleepwalker is about, half a minute or so. Who is in bed is told that somebody is walking about, and may get up with E
-  or stay there and let it happen. Should it get them up by itself? Default: no.
-- Who goes to bed again after it gets the report on the day once more, as ever. Default: so.
-- They go into rooms where a guest sleeps, and into no empty one, also if its door is open. Should they lie down there
-  too, so that one can park them there for the night? Default: later.
-- With all doors shut they open one themselves, after 10 seconds in front of it, or it would never come to a scene. A
-  door that is open is taken first. If it is shut ahead of them, they stop, and begin again. Default: so.
-- Only a door that is shut near them wakes them, and not one that is opened, or nobody could let them in. They shut
-  their own behind them. Default: so.
-- To run or shut a door within four tiles always wakes them, with no luck in it. Default: so.
-- Whoever finds them in their bed minds it by one star. The sleepwalker minds being woken by two, as anybody, however it
-  came to that. Default: so.
-- Nobody knows of it who was led home in time, and so nobody says thanks. Should Sally hear of it? Default: later.
 
 ## Priscilla Oake
 
@@ -2614,9 +2595,8 @@ Built on 2026-12-25 from draft 13 of the writers' room, which has it come once a
   closet, the kitchen or the street. Default: so.
 - They keep what is in their hands, and only let go of the luggage cart. Default: so.
 - Somebody whose link is lost falls asleep once they are back, not while they are gone. Default: so.
-- A sleepwalker can still be seen to after midnight, with an hour to get back to bed. But nobody is up
-  any more to hush guests who come home singing between 1 and 3 AM, or the two who sing. Should those come home earlier?
-  Default: left as it is.
+- Nobody is up any more after midnight to hush guests who come home singing between 1 and 3 AM, or the two who
+  sing. Should those come home earlier? Default: left as it is.
 - Guests put their luggage away one piece after another, but never while a player sees into the room, so nothing jumps
   before their eyes. It is shut again on their last day, or once they ask for it to be brought down. Default: so.
 

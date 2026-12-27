@@ -1,4 +1,4 @@
-import { isInSeat, isSleepwalking, isUpset } from "@/src/sim/beds"
+import { isInSeat, isUpset } from "@/src/sim/beds"
 import { lootInHand, type Loot } from "@/src/sim/loot"
 import { childrenAt } from "@/src/sim/children"
 import { playStepAt, timeOf } from "@/src/sim/clock"
@@ -493,12 +493,6 @@ const doneByGuest = (
   }
   if (doing === "panics" || doing === "trembles" || isFleeing(doing)) {
     const pose = doing === "trembles" ? "shiver" : "panic"
-    return { ...STANDING, pose, towards: nearestTo(place, players) }
-  }
-  if (isSleepwalking(doing)) {
-    if (doing.sleepwalks !== "wakes") return { ...STANDING, pose: "sleepwalk" }
-    const isJumping = doing.steps < STARTLED_SECONDS * config.stepsPerSecond
-    const pose = isJumping ? "jolt" : "aghast"
     return { ...STANDING, pose, towards: nearestTo(place, players) }
   }
   if (doing === "calmsDown") return { ...STANDING, pose: "relief" }

@@ -12,7 +12,7 @@ import type { GameState, Guest } from "@/src/sim/state"
 import { stayOf } from "@/src/sim/stays"
 import { tick } from "@/src/sim/tick"
 import { roomAt, type Place } from "@/src/sim/world"
-import { at, DAY, fridayNight, HOUR } from "./saturday"
+import { at, DAY, fridayNight, HOUR, UP_ALL_NIGHT } from "./saturday"
 import { guestOf, PRESS, withGuest } from "./states"
 
 /*
@@ -53,7 +53,7 @@ const until = (
   const states = [from]
   for (let i = 0; !isSo(states.at(-1)!); i += 1) {
     if (i > seconds * SECOND) throw new Error("It never came to that")
-    states.push(tick(world, change(states.at(-1)!), {}))
+    states.push(tick(world, change(states.at(-1)!), {}, UP_ALL_NIGHT))
   }
   return states
 }
@@ -97,7 +97,12 @@ describe("a guest with a bat in their room", () => {
   it("tells a player who presses at them what a bat goes for", () => {
     const { place } = guestIn(out)
     const ann = { ...out.players[0], place: { ...place, y: place.y + 1 } }
-    const asked = tick(world, { ...out, players: [ann] }, { ann: PRESS })
+    const asked = tick(
+      world,
+      { ...out, players: [ann] },
+      { ann: PRESS },
+      UP_ALL_NIGHT,
+    )
     expect(guestIn(asked).says?.line).toBe("putOutTheLight")
   })
 
@@ -187,7 +192,7 @@ describe("one player alone", () => {
     const place = { x: lamp.x, y: lamp.y + CONFIG.playerHalfSize + 1 }
     const ann = { ...waited.players[0], place }
     const there = { ...waited, players: [ann] }
-    const out = tick(world, there, { ann: PRESS })
+    const out = tick(world, there, { ann: PRESS }, UP_ALL_NIGHT)
     expect(out.bat!.dark).toContain(room)
     return out
   }

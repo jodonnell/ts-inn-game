@@ -446,7 +446,7 @@ const CAN_BE_SO = [
   ...(["goodParty", "partySpoiled"] as const),
   ...(["wetBed", "shelters", "coopedUp"] as const),
   ...(["sawGhost", "goodSeance", "snowed", "accused"] as const),
-  ...(["foundInBed", "desperate"] as const),
+  "desperate",
 ] satisfies readonly (keyof Guest)[]
 
 /** The same of a guest, with that as a number, if anything is so. */

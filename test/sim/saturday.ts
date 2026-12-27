@@ -37,12 +37,16 @@ export const NOBODY_COMES = {
 } as const satisfies Partial<GameState>
 
 /**
- * Players can be up all night, as if they had just seen to somebody: for tests of what goes on
- * then. Otherwise they fall asleep where they are: see onTheFloor.test.ts.
+ * The config of a game in which players can be up all night: for tests of what goes on then.
+ * Otherwise they fall asleep where they are: see onTheFloor.test.ts.
  */
-export const UP_ALL_NIGHT = {
-  roused: 1000 * DAY,
-} as const satisfies Partial<GameState>
+export const UP_ALL_NIGHT: Config = {
+  ...CONFIG,
+  bedtime: {
+    ...CONFIG.bedtime,
+    falls: { ...CONFIG.bedtime.falls, at: 2 * DAY },
+  },
+}
 
 /** Nothing goes wrong by chance on any later day: see troubles.ts. */
 export const NO_TROUBLE = {
@@ -62,11 +66,13 @@ export const NO_STORIES: Config = {
 }
 
 /**
- * The config of a game in which no later day brings anything, for tests of long stays. Unlike
- * a state with NO_TROUBLE, each state of it is one that others take.
+ * The config of a game in which no later day brings anything, for tests of long stays, and
+ * players can be up all night. Unlike a state with NO_TROUBLE, each state of it is one that
+ * others take.
  */
 export const QUIET_DAYS: Config = {
   ...NO_STORIES,
+  bedtime: UP_ALL_NIGHT.bedtime,
   troubles: { ...CONFIG.troubles, some: 0 },
 }
 
@@ -96,7 +102,7 @@ export const stayingFriday = (guest: Guest): Guest => {
 /**
  * Friday night, with everybody asleep, the walk-in too, and all done: nothing to
  * clean, and the mouse gone. The inn is full: those who would have checked out on
- * Friday stay for a night more here, and nobody new has come. Players can be up all night.
+ * Friday stay for a night more here, and nobody new has come. The players are still up.
  */
 export const fridayNight = (
   world: World,
@@ -117,7 +123,6 @@ export const fridayNight = (
   const { id } = guests.find(({ wasHere }) => !wasHere)!
   const settled: GameState = {
     ...{ ...game, guests, mud: [], ...NOBODY_COMES, ...dusted(world) },
-    ...UP_ALL_NIGHT,
     keys: { ...game.keys, [FREE]: { kind: "guest", id } },
     mice: Object.fromEntries(
       Object.keys(game.mice).map((room) => [room, "gone"]),
@@ -127,7 +132,7 @@ export const fridayNight = (
       Object.keys(game.litter).map((each) => [each, { kind: "putAway" }]),
     ),
   }
-  return tick(world, at(settled, DAY + 5), {})
+  return tick(world, at(settled, DAY + 5), {}, UP_ALL_NIGHT)
 }
 
 /** Every state from one until something is so, and at most until a time. */

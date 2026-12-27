@@ -23,8 +23,7 @@ type Up = Omit<Player, "id"> & Partial<Pick<Player, "id">>
 /** The night after the first day, with players here, so many minutes before midnight. */
 const night = (ups: readonly Up[], before = 1): GameState => {
   const ids = ups.map((_, i) => ["ann", "bob"][i])
-  const { roused: _, ...start } = fridayNight(inn, { players: ids })
-  void _
+  const start = fridayNight(inn, { players: ids })
   const players = ups.map((up, i) => ({ id: ids[i], ...up }))
   return at({ ...start, players }, falls.at - before)
 }
@@ -137,43 +136,6 @@ describe("midnight for who is still up", () => {
     const state = fallen([{ place: HALLWAY }, { place: LOBBY }], away)
     expect(state.players.map(({ inBed }) => inBed)).toEqual([0, undefined])
     expect(step(state).players[1].inBed).toBe(0)
-  })
-
-  describe("with a guest about in their sleep", () => {
-    /** One who is somewhere they can't leave by themselves, until somebody sees to them. */
-    const strays = (before: number, player: Up): GameState => {
-      const start = night([player], before)
-      const [first, ...others] = start.guests
-      const doing = { sleepwalks: "about", steps: 0 } as const
-      const guest = { ...first, doing, place: HALLWAY }
-      return { ...start, guests: [guest, ...others] }
-    }
-    const home = (state: GameState): GameState => ({
-      ...state,
-      guests: state.guests.map((guest) =>
-        guest.id === state.guests[0].id
-          ? { ...guest, doing: { sleepwalks: "home", steps: 0 } }
-          : guest,
-      ),
-    })
-
-    it("lets them be up, and for a while after that", () => {
-      const up = play(strays(1, { place: HALLWAY }), falls.at + 5)
-      expect(up.players[0].inBed).toBeUndefined()
-      const seenTo = home(up)
-      const almost = minutesOf(seenTo) + falls.rousedFor - 2
-      const later = play(seenTo, almost)
-      expect(later.players[0].inBed).toBeUndefined()
-      const end = play(later, almost + 4)
-      expect(end.players[0].inBed).toBe(0)
-      expect(play(end, almost + 6)).not.toHaveProperty("roused")
-    })
-
-    it("lets who is in bed get up", () => {
-      const start = strays(-5, { place: markers["by-bed"], inBed: 0 })
-      const pressed = step(start, { ann: E })
-      expect(pressed.players[0].inBed).toBeUndefined()
-    })
   })
 
   it("only makes states that a save can have", () => {

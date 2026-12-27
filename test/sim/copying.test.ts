@@ -1,7 +1,6 @@
 import { expect, it, vi } from "vitest"
 import { stepLuggage } from "@/src/sim/awaiting"
 import { letBatIn, stepBat } from "@/src/sim/bat"
-import { stepRoused } from "@/src/sim/bedtime"
 import { stepCheckOuts } from "@/src/sim/checkingOut"
 import { CONFIG } from "@/src/sim/config"
 import { stepDog } from "@/src/sim/dog"
@@ -75,7 +74,6 @@ it.each<[string, (state: GameState) => unknown]>([
   ["stepKaraoke", (state) => stepKaraoke(world, state, CONFIG)],
   ["stepLuggage", (state) => stepLuggage(world, state, CONFIG)],
   ["stepPriscilla", (state) => stepPriscilla(world, state, CONFIG)],
-  ["stepRoused", (state) => stepRoused(state, CONFIG)],
   ["stepSeance", (state) => stepSeance(world, state, [], CONFIG)],
   ["stepSitting", (state) => stepSitting(world, state, CONFIG)],
   ["stepThiefWaits", (state) => stepThiefWaits(state, CONFIG)],

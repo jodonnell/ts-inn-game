@@ -111,11 +111,6 @@ export const es: Language = {
     wakesOnceDone: ["¿Mmm? ¿Ya está?", "Gracias. Yo sigo durmiendo."],
     triesToSleep: ["¡¡¡Hay gente que quiere dormir!!!"],
     asksTheTime: ["¿¿¿Sabe qué hora es???"],
-    twoToTheStation: ["Dos a la estación, por favor.", "…Y una trucha."],
-    isThisMyStop: ["¿Es esta mi parada?"],
-    neverMetThisSheep: ["A esta oveja no la conozco."],
-    wokeInHallway: ["¡¿Dónde estoy?!", "¡¿Y mis PANTALONES?!"],
-    whoIsInMyBed: ["¡¿Quién ES usted?!", "¡Esa almohada es MÍA!"],
     whatAreYouDoing: ["¿¿¿Qué hace aquí???"],
     comeBackLater: ["¡¡¡Está ocupado, vuelva luego!!!"],
     dontYouKnock: ["¿¿¿Es que no sabe llamar???"],
@@ -1351,7 +1346,6 @@ export const es: Language = {
     wrongRoom: "La habitación que le dieron era de otra persona.",
     strangerCameIn:
       "Un desconocido entró en su habitación, y nadie se disculpó.",
-    foundInBed: "Había en su cama alguien a quien no conocía.",
     foundAsleep: "Se encontró a alguien del hotel durmiendo en el suelo.",
     mouse: "Había un ratón en su habitación.",
     mouseGoneAtOnce: "Echaron al ratón de su habitación enseguida.",
@@ -1907,7 +1901,6 @@ export const es: Language = {
     reading: "{{name}} sigue leyendo",
     ready: "{{name}} está listo para el día siguiente",
   },
-  bedDisturbed: "Alguien anda por el pasillo",
   getUp: "Levantarse",
   needsWebGL:
     "Este juego necesita gráficos 3D (WebGL) y tu navegador no puede iniciarlos. Prueba a actualizarlo, a activar la aceleración por hardware en sus ajustes o a usar otro navegador.",

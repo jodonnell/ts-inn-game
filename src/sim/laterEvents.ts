@@ -34,7 +34,6 @@ import { leaveBox } from "./mothersBox"
 import { bringBob } from "./bob"
 import { meetInLobby } from "./otherLobby"
 import { missShoe } from "./shoe"
-import { startSleepwalk } from "./sleepwalking"
 import { startThief } from "./thief"
 import { startToddler } from "./toddler"
 import {
@@ -61,7 +60,7 @@ import { askForWedding } from "./wedding"
  * raise SAVE_VERSION if any other moves.
  *
  * Saturday, which is day 1, is to have only those that few guests are enough for and that
- * players can cope with so early. So the thief and the sleepwalker wait for Sunday.
+ * players can cope with so early. So the thief waits for Sunday.
  */
 export const LATER_EVENTS: readonly LaterEvent[] = [
   {
@@ -379,15 +378,6 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     tryOut: { before: -30, prepare: allStayIdle },
   },
   {
-    id: "sleepwalker",
-    // Not on Saturday: whatever gets players up at night is too hard so early.
-    ...{ weight: 1, fromDay: 2 },
-    // 1:45 to 2:15 AM, so that it is over before the next day begins
-    comes: { from: 25 * 60 + 45, to: 26 * 60 + 15 },
-    start: startSleepwalk,
-    tryOut: { before: 10, prepare: stayOn, inBed: true },
-  },
-  {
     id: "toddler",
     ...{ weight: 1, fromDay: 1 },
     comes: { from: 18 * 60, to: 19 * 60 + 30 },
@@ -452,7 +442,7 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     comes: { from: 21 * 60 + 30, to: 22 * 60 + 5 },
     needs: "kitchen",
     // In each of these somebody else is up and about in the hallway that night.
-    notWith: ["sleepwalker", "priscilla", "bob"],
+    notWith: ["priscilla", "bob"],
     start: headDown,
     tryOut: { prepare: withKitchen },
   },

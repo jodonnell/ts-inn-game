@@ -9,7 +9,7 @@ import { litterIn, kindOf } from "@/src/sim/litter"
 import { innWorld as world } from "@/src/sim/rooms"
 import type { GameState } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
-import { fridayNight } from "./saturday"
+import { fridayNight, UP_ALL_NIGHT } from "./saturday"
 import { PRESS } from "./states"
 
 const [CLOCK, OTHER] = KEEPSAKES.map(keepsakeIdOf)
@@ -35,14 +35,19 @@ describe("a guest's belongings", () => {
   it("are picked up with a press, and put down with another", () => {
     const start = beside({ [CLOCK]: lying(HALL) })
     expect(kindOf(world, start, CLOCK)).toBe(KEEPSAKES[0])
-    const held = tick(world, start, { ann: PRESS })
+    const held = tick(world, start, { ann: PRESS }, UP_ALL_NIGHT)
     expect(held.keepsakes).toEqual({ [CLOCK]: { kind: "carried", by: "ann" } })
     // Between two doors, out of reach of both
     const doors = ["room-3", "room-1"].map(
       (room) => world.guestRooms[room].hallwayEntrance.x,
     )
     const apart = { x: (doors[0] + doors[1]) / 2, y: HALL.y }
-    const down = tick(world, beside(held.keepsakes, apart), { ann: PRESS })
+    const down = tick(
+      world,
+      beside(held.keepsakes, apart),
+      { ann: PRESS },
+      UP_ALL_NIGHT,
+    )
     expect(litterIn(world, down, "hallway")).toMatchObject([
       { ...lying(apart), id: CLOCK, kind: KEEPSAKES[0] },
     ])

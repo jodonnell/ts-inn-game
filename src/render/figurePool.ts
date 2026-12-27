@@ -1,7 +1,7 @@
 import { cleanersIn } from "@/src/sim/hiring"
 import { isUpToEat } from "@/src/sim/breakfast"
 import { Group, type BufferGeometry, type Material, type Object3D } from "three"
-import { isInBed, isSleepwalking } from "@/src/sim/beds"
+import { isInBed } from "@/src/sim/beds"
 import { type CleanerId, CONFIG } from "@/src/sim/config"
 import type { Guest } from "@/src/sim/state"
 import { BOB } from "@/src/sim/bob"
@@ -214,7 +214,7 @@ export const createFigurePool = (make: MakeProps) => {
     putAway,
     /** What one of the neighbors wears, who look like guests. */
     dressedAs: (look: number) => shapes.dressed[look - 1],
-    /** What a guest wears: in bed or up asleep they are in their pyjamas, and else dressed. */
+    /** What a guest wears: in bed they are in their pyjamas, and else dressed. */
     clothesOf(
       guest: Pick<Guest, "look" | "wet"> &
         Partial<
@@ -226,7 +226,6 @@ export const createFigurePool = (make: MakeProps) => {
       const isInPajamas =
         // Who sleeps on the floor in his suit has nothing else with him.
         (isInBed(guest) && guest.id !== BOB) ||
-        isSleepwalking(guest.doing) ||
         // Who is hungry at night comes as they are.
         (guest.abed === true &&
           isUpToEat({ plan: guest.plan, cheese: guest.cheese }))

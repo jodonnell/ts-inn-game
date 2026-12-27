@@ -28,7 +28,6 @@ import { hasWantedShoe, OWNER, ownerAt } from "./shoe"
 import { isOrderOn, waitingIn } from "./serving"
 import type { Course, GameState, Player, Tray, Want } from "./state"
 import { hasCup } from "./cups"
-import { strayOf, type Walker } from "./sleepwalking"
 import { isRunning, type Machine, type Shelf } from "./laundry"
 import { heldOf } from "./loose"
 import { strippedIn } from "./linen"
@@ -372,24 +371,6 @@ const toCircle = (world: World, state: GameState, here: string): WhereTo => {
   }
 }
 
-/**
- * The way to who is about in their sleep, and in the hallway the door of their own room,
- * for who is to lead them there.
- */
-const toWalker = (
-  world: World,
-  { room, place }: Walker,
-  here: string,
-): WhereTo => {
-  const hallway = roomAt(world, world.guestRooms[room].hallwayEntrance)
-  if (here === hallway)
-    return { goals: [], door: doorTowards(world, here, [room]) }
-  const there = roomAt(world, place)
-  // Whoever is in there with them has to lead them out first.
-  const to = here === there ? hallway : there
-  return { goals: [], door: doorTowards(world, here, [to]) }
-}
-
 /** The way out to whose shoe it is, who is there or still to come: see shoe.ts. */
 const toOwner = (
   world: World,
@@ -438,8 +419,6 @@ export const whereItGoes = (
     if (isToBeMended(state, config) || state.seance?.loose)
       return toFuseBox(world, state, here)
     if (player.eggs) return toDesk(world, state, here)
-    const stray = strayOf(state)
-    if (stray) return toWalker(world, stray, here)
     const ofKey = toDoorOfKey(world, state, player, here)
     return ofKey === NOWHERE ? toKeepsakes(world, state, here) : ofKey
   }

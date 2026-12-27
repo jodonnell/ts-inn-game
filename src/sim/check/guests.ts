@@ -5,7 +5,6 @@ import {
   isAtDesk,
   isInSeat,
   isRising as getsUp,
-  isSleepwalking,
   wayToDesk,
 } from "../beds"
 import { PROOFS } from "../claims"
@@ -27,7 +26,6 @@ import { patienceOf } from "../personalities"
 import { seatWith } from "../seats"
 import { SONG } from "../singing"
 import { WRAPPERS } from "../wrappers"
-import { mostSleepwalkSteps } from "../sleepwalking"
 import type {
   Breakfast,
   Course,
@@ -40,13 +38,12 @@ import type {
   Meal,
   Outing,
   Rising,
-  Sleepwalking,
   Upset,
   Wish,
   Wrong,
 } from "../state"
 import { isDownstairs, type Reason } from "../stays"
-import { findRoom, isInStreet, roomAt, type Place, type World } from "../world"
+import { findRoom, roomAt, type Place, type World } from "../world"
 import { tipsyIn, visitIn } from "./bar"
 import {
   type Is,
@@ -133,7 +130,6 @@ export const isReason = keyOf<Reason>({
     doorLeftOpen: 0,
     wrongRoom: 0,
     strangerCameIn: 0,
-    foundInBed: 0,
     foundAsleep: 0,
     mouse: 0,
     mouseGoneAtOnce: 0,
@@ -223,17 +219,8 @@ const doingBy = (config: Config) => {
   const isFleeing = recordOf<Fleeing>({
     flees: whole(0, config.panic.dashSteps),
   })
-  const isAsleepAbout = recordOf<Sleepwalking>({
-    sleepwalks: keyOf({ about: 0, in: 0, lies: 0, home: 0, wakes: 0 }),
-    steps: whole(0, mostSleepwalkSteps(config)),
-    to: maybe(isId),
-  })
   const isDoing: Is<Doing> = (data) =>
-    isDoingSimply(data) ||
-    isUpset(data) ||
-    isRising(data) ||
-    isFleeing(data) ||
-    isAsleepAbout(data)
+    isDoingSimply(data) || isUpset(data) || isRising(data) || isFleeing(data)
 
   const isTipsy = tipsyIn(config)
   const isDoorLeft = (data: unknown): data is NonNullable<Guest["doorLeft"]> =>
@@ -495,7 +482,6 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
     sawBrokenFloor: maybe(isTrue),
     doorLeft: maybe(isDoorLeft),
     doorLeftOpen: maybe(isTrue),
-    foundInBed: maybe(isTrue),
     foundAsleep: maybe(
       where(
         listOf(isDay),
@@ -522,8 +508,6 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
 
 /** Whether a guest is where they can do what they do, and is as such guests are. */
 const isLikelyIn = (world: World, config: Config) => {
-  /** Asleep they get to anywhere but the street, as they follow whoever leads them. */
-  const isWhereTheyWalk = (place: Place) => !isInStreet(world, place)
   /** In the room they do something in, or out in the hallway for a mouse. */
   const isWhereTheyStay = ({
     room,
@@ -531,7 +515,6 @@ const isLikelyIn = (world: World, config: Config) => {
     place,
   }: Guest & { room: string }) => {
     if (findRoom(world, place) === room) return true
-    if (isSleepwalking(doing)) return isWhereTheyWalk(place)
     if (!isOutForMouse(doing)) return false
     const { hallwayEntrance } = world.guestRooms[room]
     return findRoom(world, place) === roomAt(world, hallwayEntrance)
@@ -546,13 +529,6 @@ const isLikelyIn = (world: World, config: Config) => {
     if (plan !== "stand" && !isInSeat(guest)) return true
     return guest.place.x === down?.x && guest.place.y === down.y
   }
-  /** Who goes into a room asleep, or lies there, has one to go to that isn't theirs. */
-  const isOffToRight = ({ doing, room }: Guest) => {
-    if (!isSleepwalking(doing)) return true
-    const { sleepwalks, to } = doing
-    if (to === undefined) return sleepwalks !== "in" && sleepwalks !== "lies"
-    return Object.hasOwn(world.guestRooms, to) && to !== room
-  }
   const isAtMachine = ({ x, y }: Place) =>
     x === world.coffee?.beside.x && y === world.coffee.beside.y
   /** Nobody is at a desk that there isn't, or on their way to it, or out but in the inn. */
@@ -565,7 +541,6 @@ const isLikelyIn = (world: World, config: Config) => {
     if (guest.plan === "atMachine") return isAtMachine(place)
     if (isDownstairs(guest)) return isWhereTheySit(guest)
     if (room === null || doing === undefined) return true
-    if (isSleepwalking(doing) && !isOffToRight(guest)) return false
     const does = beforeUpset(doing)
     const isForDesk =
       isAtDesk(guest) || (getsUp(does) ? does.then : does) === "toDesk"

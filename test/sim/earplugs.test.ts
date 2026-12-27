@@ -7,7 +7,7 @@ import type { GameState, Guest } from "@/src/sim/state"
 import { frozenTick } from "./frozen"
 import { singerOf, partyNight, PASSED } from "./party"
 import { asleepWith } from "./racket"
-import { at, DAY, HOUR, minutesOf } from "./saturday"
+import { at, DAY, HOUR, minutesOf, UP_ALL_NIGHT } from "./saturday"
 import { PRESS } from "./states"
 import { asleepSince } from "./tired"
 import { tick } from "@/src/sim/tick"
@@ -40,7 +40,7 @@ describe("noise at night with earplugs", () => {
 
   /** In which a song wakes who hears it at all, but not through plugs that let nothing in. */
   const through = (percent: number): Config => ({
-    ...CONFIG,
+    ...UP_ALL_NIGHT,
     singing: { ...CONFIG.singing, wakes: { loudly: 100, softly: 100 } },
     noise: { door: 100, runStep: 100 },
     innShop: {
@@ -80,7 +80,7 @@ describe("noise at night with earplugs", () => {
 
 describe("an alarm with earplugs in", () => {
   const missing = (missesAlarm: number): Config => ({
-    ...CONFIG,
+    ...UP_ALL_NIGHT,
     innShop: {
       ...CONFIG.innShop,
       earplugs: { ...CONFIG.innShop.earplugs, missesAlarm },

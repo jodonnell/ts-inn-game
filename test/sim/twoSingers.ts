@@ -1,7 +1,7 @@
 import { CONFIG, type Config } from "@/src/sim/config"
 import type { GameState, Guest } from "@/src/sim/state"
 import type { World } from "@/src/sim/world"
-import { minutesOf } from "./saturday"
+import { minutesOf, UP_ALL_NIGHT } from "./saturday"
 import { partyNight, singerOf } from "./party"
 import { atEase, awakeSince, onlyResting, outOfBed } from "./tired"
 
@@ -52,7 +52,7 @@ export const nightOfTwo = (
 
 /** The config with two whose singing always wakes, or never does. */
 export const duetWakesBy = (percent: number): Config => ({
-  ...CONFIG,
+  ...UP_ALL_NIGHT,
   singing: {
     ...CONFIG.singing,
     duet: { ...CONFIG.singing.duet, wakes: percent },

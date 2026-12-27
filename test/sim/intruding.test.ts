@@ -91,7 +91,8 @@ const isIn = (state: GameState, id: string, room = ROOM) =>
 
 const run = (state: GameState, steps: number, inputs: Inputs = {}) => {
   let now = state
-  for (let i = 0; i < steps; i += 1) now = tick(world, now, inputs)
+  for (let i = 0; i < steps; i += 1)
+    now = tick(world, now, inputs, UP_ALL_NIGHT)
   return now
 }
 /** The game as these players have just gone through the door. */
@@ -106,6 +107,7 @@ const walk = (state: GameState, moveY: -1 | 1, ids: readonly string[]) => {
       world,
       now,
       Object.fromEntries(going.map((id) => [id, { ...NO_INPUT, moveY }])),
+      UP_ALL_NIGHT,
     )
   }
   return now
@@ -123,7 +125,7 @@ const statesUntil = (
   const states = [start]
   while (!isSo(states.at(-1)!)) {
     if (states.length > most) throw new Error("It never comes to that")
-    states.push(tick(world, states.at(-1)!, {}))
+    states.push(tick(world, states.at(-1)!, {}, UP_ALL_NIGHT))
   }
   return states
 }
@@ -594,7 +596,6 @@ describe("what comes due while a guest is angry", () => {
     const bed = bedtimeOf({ trait, tired }, CONFIG)
     const late = {
       ...angry({ ...change, tired }, bed - 10),
-      ...UP_ALL_NIGHT,
     }
     const kept = run(late, stepsIn(HOUR, CONFIG))
     expect(isUpset(guestOf(kept, ID))).toBe(true)

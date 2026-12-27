@@ -139,7 +139,6 @@ export const eventsIn = (
     )
   | ("stormIn" | "seance" | "seanceBy" | "lightsBackAt")
   | ("snowFight" | "toddler" | "toddlerWaits")
-  | "roused"
   | (
       | "thiefWaits"
       | "shoe"
@@ -995,7 +994,6 @@ export const eventsIn = (
     stormIn: orNull(isStormIn),
     ...{ seance: maybe(isSeance), seanceBy: maybe(isMinute) },
     lightsBackAt: maybe(isMinute),
-    roused: maybe(isMinute),
     thiefWaits: maybe(isMinute),
     shoe: orNull(isShoe),
     mother: maybe(isMother),

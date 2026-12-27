@@ -203,27 +203,6 @@ describe("the night", () => {
     expect(await said("es", "Bob")).toContain("Esperando a que Bob termine")
   })
 
-  it("says that somebody is about in their sleep, and how to get up", async () => {
-    const state = evening({ ann: inBed })
-    const [guest] = state.guests
-    const walks: Guest = {
-      ...{ ...guest, plan: "stay", room: "room-1" },
-      doing: { sleepwalks: "about", steps: 0 },
-    }
-    const about = { ...state, guests: [walks] }
-    expect(hudFor(about).inBed).toBe("disturbed")
-    const said = async (locale: Locale) =>
-      [...(await mount(about, locale)).querySelectorAll(".in-bed p")].map(
-        (each) => each.textContent,
-      )
-    expect(await said("en")).toEqual([
-      ...["22:00", "Somebody is walking about in the hallway", "E Get up"],
-    ])
-    expect(await said("es")).toEqual([
-      ...["22:00", "Alguien anda por el pasillo", "E Levantarse"],
-    ])
-  })
-
   it("shows nothing that is said or going on around the bed", () => {
     const talking = evening({
       ann: inBed,

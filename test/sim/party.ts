@@ -44,7 +44,7 @@ export const partyNight = (
   const mice = Object.fromEntries(
     Object.keys(game.mice).map((room) => [room, "gone" as const]),
   )
-  const quiet = { mice, mud: [], ...NOBODY_COMES, ...UP_ALL_NIGHT }
+  const quiet = { mice, mud: [], ...NOBODY_COMES }
   return at({ ...game, guests, ...quiet }, now)
 }
 
@@ -53,7 +53,7 @@ export const singerOf = ({ guests }: GameState): Guest =>
 
 /** The config with singing that always wakes, or never does. */
 export const wakesBy = (percent: number) => ({
-  ...CONFIG,
+  ...UP_ALL_NIGHT,
   singing: {
     ...CONFIG.singing,
     wakes: { loudly: percent, softly: percent },

@@ -32,11 +32,9 @@ export const Night = ({
         {inBed !== "night" && (
           <>
             <p role="status">
-              {inBed === "disturbed"
-                ? words.bedDisturbed()
-                : inBed === "waitingToRead"
-                  ? words.bedWaitingToRead(friend)
-                  : words.bedWaiting(friend)}
+              {inBed === "waitingToRead"
+                ? words.bedWaitingToRead(friend)
+                : words.bedWaiting(friend)}
             </p>
             {canGetUp && (
               <p>

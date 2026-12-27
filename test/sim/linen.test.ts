@@ -17,7 +17,7 @@ import { whereItGoes } from "@/src/sim/whereTo"
 import { roomAt, type Place, type Rect } from "@/src/sim/world"
 import { frozenTick } from "./frozen"
 import { Story } from "./play"
-import { fridayNight } from "./saturday"
+import { fridayNight, UP_ALL_NIGHT } from "./saturday"
 import { towelsOf } from "./towelsOf"
 import { dusted } from "../dusted"
 import { doorIdOf } from "@/src/sim/buildWorld"
@@ -75,7 +75,7 @@ const heldBy = (by: string, is: Is, n = 1): GameState["linen"] => ({
   [`linen-${n}`]: { kind: "carried", by, is },
 })
 const step = (state: GameState, inputs: Inputs = {}) =>
-  frozenTick(world, state, inputs)
+  frozenTick(world, state, inputs, UP_ALL_NIGHT)
 const canDo = (state: GameState, id = "ann") =>
   interactionsOf(
     world,
@@ -367,7 +367,7 @@ describe("players who change the linen", () => {
     ),
   )
   const storyOf = (...ids: string[]) => {
-    const story = new Story(ids, world)
+    const story = new Story(ids, world, UP_ALL_NIGHT)
     const players = start.players.filter(({ id }) => ids.includes(id))
     story.state = { ...start, players }
     return story

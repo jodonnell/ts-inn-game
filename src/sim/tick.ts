@@ -6,7 +6,7 @@ import { stepLuggage } from "./awaiting"
 import { stepBookings } from "./bookings"
 import { stepAwaited } from "./awaited"
 import { stepAstray } from "./astray"
-import { isNight, onlyAway, stepRoused, wakeUp } from "./bedtime"
+import { isNight, onlyAway, wakeUp } from "./bedtime"
 import { CONFIG, type Config } from "./config"
 import { stepBus } from "./bus"
 import { stepCat } from "./cat"
@@ -113,7 +113,6 @@ import { stepStormDamage } from "./stormDamage"
 import { stepSitIn } from "./sitIn"
 import { stepSeance } from "./seance"
 import { stepSitting } from "./sitting"
-import { stepSleepwalk } from "./sleepwalking"
 import { stepSurprise } from "./surprise"
 import { stepParty } from "./surpriseParty"
 import { stepPressing } from "./pressing"
@@ -206,9 +205,6 @@ const BEFORE_WALKING: readonly Rule<Pick<Moment, "before" | "worked">>[] = [
   // Before guests use doors, which wakes nobody
   (world, state, config, { before }) =>
     stepSleepers(world, before, state, config),
-  // While the doors are as players have left them, too
-  (world, state, config, { before }) =>
-    stepSleepwalk(world, before, state, config),
   // Before anything else that has them leave their room
   stepThief,
   stepSitting,
@@ -460,7 +456,7 @@ const stepPlay = (
   const met = stepOtherLobby(world, state, boxed, config)
   const looked = stepBob(world, state, met, config)
   const fed = stepCheese(world, looked, config)
-  const wanted = stepPriscilla(world, stepRoused(fed, config), config)
+  const wanted = stepPriscilla(world, fed, config)
   return stepStories(world, state, wanted, config)
 }
 

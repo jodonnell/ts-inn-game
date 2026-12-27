@@ -99,7 +99,6 @@ it("finds a room dark while who stays there walks in their sleep", () => {
     )
   expect(lit("reading")).toBe(true)
   expect(lit("sleeping")).toBe(false)
-  expect(lit({ sleepwalks: "about", steps: 0 })).toBe(false)
 })
 
 describe("a bat in a guest's room", () => {

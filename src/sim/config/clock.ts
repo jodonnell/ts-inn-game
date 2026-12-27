@@ -22,11 +22,10 @@ export const CLOCK = {
     nightSteps: 100,
     /**
      * Whoever is still up falls asleep on the floor at this time, in minutes after midnight
-     * of the day before, and is told so from another on: see onTheFloor.ts. Who has seen to
-     * somebody in the night is left so many minutes to get back to bed.
+     * of the day before, and is told so from another on: see onTheFloor.ts.
      */
     falls: {
-      ...{ warnsAt: 23 * 60, at: 24 * 60, rousedFor: 60 },
+      ...{ warnsAt: 23 * 60, at: 24 * 60 },
       /** How many steps they are seen to lie there before the report on the day comes. */
       // 3 seconds: they lie down in the first
       liesSteps: 60,

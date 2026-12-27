@@ -32,7 +32,7 @@ const { full, restedAt, nearlyRestedAt } = CONFIG.tiredness
 /** Nobody is as tired as this who has just had their sleep, a minute ago at most. */
 const FRESH = restedAt + CONFIG.tiredness.sleptBadly.to + 100
 
-const DOORS: Config = { ...CONFIG, noise: { door: 100, runStep: 0 } }
+const DOORS: Config = { ...UP_ALL_NIGHT, noise: { door: 100, runStep: 0 } }
 const minutesOf = (state: GameState) => minutesAt(playStepAt(state), CONFIG)
 /** The state as it would be at so many minutes since the first midnight. */
 const at = (state: GameState, minutes: number): GameState => ({
@@ -43,7 +43,7 @@ const run = (
   state: GameState,
   steps: number,
   inputs: Inputs = {},
-  config: Config = CONFIG,
+  config: Config = UP_ALL_NIGHT,
 ) => {
   let now = state
   for (let i = 0; i < steps; i += 1) now = tick(world, now, inputs, config)
@@ -367,7 +367,7 @@ describe("someone woken by noise", () => {
       tired: { ...asleepSince(NIGHT).tired, level },
     })
     const start = {
-      ...{ ...asleep, ...UP_ALL_NIGHT },
+      ...asleep,
       players: [
         { id: "ann", place: OUTSIDE },
         { id: "bob", place: world.desk },

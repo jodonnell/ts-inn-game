@@ -11,7 +11,7 @@ import { askedOf } from "@/src/sim/report"
 import type { GameState, Payment } from "@/src/sim/state"
 import { quietInn as inn } from "../quietInn"
 import { frozenTick } from "./frozen"
-import { at, DAY, fridayNight } from "./saturday"
+import { at, DAY, fridayNight, UP_ALL_NIGHT } from "./saturday"
 
 const paid = (stars: number, amount = 100): Payment => ({
   ...{ guest: `guest-${stars}`, room: "room-1", stars },
@@ -93,7 +93,7 @@ describe("the reveal of the report", () => {
 describe("who reads the report", () => {
   const E = { ...NO_INPUT, interactPressed: true }
   const step = (state: GameState, input: PlayerInput = NO_INPUT) =>
-    frozenTick(inn, state, { ann: input })
+    frozenTick(inn, state, { ann: input }, UP_ALL_NIGHT)
   const readsOf = ({ players }: GameState) => players[0].reads
   /** They go to bed on a day on which two have paid. */
   const opened = () => {

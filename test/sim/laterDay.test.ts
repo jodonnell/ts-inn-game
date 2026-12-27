@@ -8,7 +8,6 @@ import { LATER_EVENTS } from "@/src/sim/laterEvents"
 import { isLoose } from "@/src/sim/mice"
 import { innWorld as world } from "@/src/sim/rooms"
 import { STORY_NAMES } from "@/src/sim/stories/tryOut"
-import { strayOf } from "@/src/sim/sleepwalking"
 import type { GameState } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import { forecastFor } from "@/src/sim/weather"
@@ -55,7 +54,6 @@ const ABOUT: Readonly<Record<string, (state: GameState) => boolean>> = {
   seance: ({ seance }) => seance !== undefined,
   "snowball-fight": ({ snowFight }) => snowFight !== undefined,
   "storm-in": ({ stormIn }) => stormIn !== null,
-  sleepwalker: (state) => strayOf(state) !== undefined,
   toddler: ({ toddler }) => toddler !== undefined,
   thief: ({ guests }) => guests.some(({ thief }) => thief !== undefined),
   shoe: ({ shoe }) => shoe !== null,

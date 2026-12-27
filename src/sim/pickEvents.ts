@@ -54,8 +54,6 @@ export type LaterEvent = Readonly<{
     ways?: Readonly<Record<string, (state: GameState) => GameState>>
     /** And changes it in each step from then on, until play begins. */
     keep?: (state: GameState) => GameState
-    /** Players are in bed as that game begins, for what comes in the night. */
-    inBed?: true
   }>
 }>
 

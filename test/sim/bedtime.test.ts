@@ -12,7 +12,7 @@ import type { GameState, Guest } from "@/src/sim/state"
 import type { Place } from "@/src/sim/world"
 import { quietInn as inn } from "../quietInn"
 import { frozenTick } from "./frozen"
-import { at, DAY, fridayNight, HOUR, minutesOf } from "./saturday"
+import { at, DAY, fridayNight, HOUR, minutesOf, UP_ALL_NIGHT } from "./saturday"
 
 const { from, wakeAt, nightSteps } = CONFIG.bedtime
 const ROOM = "manager-room"
@@ -33,7 +33,7 @@ const evening = (
 const tapOf = (state: GameState, index = 0) =>
   interactionsOf(inn, state, state.players[index], CONFIG).tap
 const step = (state: GameState, inputs: Inputs = {}) =>
-  frozenTick(inn, state, inputs)
+  frozenTick(inn, state, inputs, UP_ALL_NIGHT)
 /** They go to bed, and close the report and all that comes after it as soon as they can. */
 const toBed = (state: GameState, id: string, others: Inputs = {}) => {
   let next = step(state, { ...others, [id]: E })

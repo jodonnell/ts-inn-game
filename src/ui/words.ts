@@ -402,7 +402,6 @@ export const createWords = (locale: Locale) => {
       })
       return text.charAt(0).toUpperCase() + text.slice(1)
     },
-    bedDisturbed: () => i18n.t("bedDisturbed"),
     getUp: () => i18n.t("getUp"),
     needsWebGL: () => i18n.t("needsWebGL"),
     /** The window of the player in the other seat isn't there. */
