@@ -25,7 +25,6 @@ import type {
   MouseState,
   Handyman,
   Maid,
-  Nap,
   Power,
   StormIn,
   Phone,
@@ -41,7 +40,6 @@ import type {
   Visit,
   Wedding,
 } from "../state"
-import { matsIn } from "../naps"
 import { frontDoorOf } from "../visitor"
 import { canWed } from "../weddingParty"
 import { rainOn } from "../weather"
@@ -107,7 +105,6 @@ export const eventsIn = (
       | "inspector"
       | "inspections"
       | ("batComesBy" | "dogComesOn")
-      | "nap"
       | "party"
       | "partyWaits"
       | "wedding"
@@ -327,22 +324,6 @@ export const eventsIn = (
       due.every((at, i) => i === 0 || at - due[i - 1] >= gap)
     )
   }
-
-  const isNap = where(
-    recordOf<Nap>({
-      random: isRandom,
-      since: isStep,
-      awake: listOf(
-        recordOf<Nap["awake"][number]>({
-          who: whole(0, matsIn(world, config).length - 1),
-          since: isStep,
-          by: keyOf({ ...config.naps.wakes, tread: true }),
-        }),
-      ),
-      leaves: maybe(isStep),
-    }),
-    ({ awake }) => new Set(awake.map(({ who }) => who)).size === awake.length,
-  )
 
   const isEvent = keyOf(
     Object.fromEntries(LATER_EVENTS.map(({ id }) => [id, true])),
@@ -665,7 +646,6 @@ export const eventsIn = (
     dogComesOn: maybe(whole(0, MOST_DAYS)),
     dog: maybe(isDog),
     bat: orNull(isBat),
-    nap: orNull(isNap),
     party: orNull(isParty),
     partyWaits: orNull(isMinute),
     wedding: orNull(isWedding),

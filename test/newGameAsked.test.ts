@@ -151,7 +151,7 @@ describe("startGame", () => {
     expect(stateNow()!.chef?.here).toBeDefined()
   })
 
-  it.each(["nap-convention", "surprise-party", "wedding"])(
+  it.each(["surprise-party", "wedding"])(
     "begins shortly before %s too",
     async (event) => {
       const address = `/?new&e2e=1&event=${event}`

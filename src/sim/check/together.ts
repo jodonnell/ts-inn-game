@@ -95,7 +95,7 @@ const isWindInTime: Rule = (_, { wind, step }, config) => {
 /** Nothing has happened later than now. */
 const areEventsInTime: Rule = (_, state, config) => {
   const gooseTimes = timesOf(state)
-  const { step, playFrom, power, pileUp, visit, stormHit, nap } = state
+  const { step, playFrom, power, pileUp, visit, stormHit } = state
   const { party } = state
   const ofParty = [
     ...[party?.since, party?.told, party?.held?.since, party?.ends?.at],
@@ -111,12 +111,6 @@ const areEventsInTime: Rule = (_, state, config) => {
     (pileUp === undefined || pileUp <= step) &&
     (stormIn === null || stormIn.from <= now) &&
     (visit === null || ("told" in visit ? visit.told : visit.served) <= step) &&
-    (!nap ||
-      [
-        nap.since,
-        nap.leaves ?? 0,
-        ...nap.awake.map(({ since }) => since),
-      ].every((at) => at <= step)) &&
     Object.values(stormHit).every((hit) => hit <= step) &&
     ofParty.every((at = 0) => at <= step) &&
     state.phone.day <= today &&

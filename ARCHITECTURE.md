@@ -68,8 +68,8 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
 - **What goes wrong on later days** by chance is drawn as each of them begins, from noon on Saturday on, by random numbers of its own
   (`troubles.ts`), out of the list in `laterEvents.ts`. `troubles` in the state has what that day brings and when it
   begins (`due`), and what has been `seen`. An event whose entry says `dry`, such as the mouse that comes in by the
-  front door, never comes on a day with planned weather (`weather.ts`). That weather is no event of the list. The nap,
-  the surprise party and the wedding below each fill the lobby, so no two of them are on the same day (`notWith`).
+  front door, never comes on a day with planned weather (`weather.ts`). That weather is no event of the list. The surprise
+  party and the wedding below both fill the lobby, so they are never on the same day (`notWith`).
   What waits for somebody once it has begun is kept apart, until it has come or it is too late for that:
   `batComesBy`, `dogComesOn` and `partyWaits`.
   Each event has a file of its own.
@@ -184,11 +184,6 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   before says that it comes. What isn't in the bin by then waits for the next. With nowhere for a bag to go, Sally leaves
   the bins alone. `?event=garbage` begins a game shortly before the truck (`garbageMorning.ts`), as if it were an event
   of the list.
-- **Those who nap** (`naps.ts`) are no guests. `nap` in the state has since when they are there, who is awake and what woke
-  them, and when they left. Where each is follows from the step, on a way to a mat that is worked out once. A noise in the
-  lobby wakes some of them: a player who runs, uses a door or treads on one, the phone, the bell, or a shout. They nod off
-  again after a while. Who sleeps as the hour is over pays, into `tips`, and if all are awake at once they leave unpaid.
-  `withNappers` adds them to the guests of the state that is drawn, and `mats.ts` in `src/render/` draws their mats.
 - **A surprise party** (`surpriseParty.ts`) is for a guest who is up in their room. Three friends come in, and tell what is
   needed. E tells each to hide beside a seat (`spot`), where they get up again after a while as long as there is light. E at
   the fuse box pulls the fuses: the usual power failure, but `byHand`, with no lightning. E beside the guest on their way
@@ -202,7 +197,7 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   and the step (`weddingParty.ts`): they are no guests, and only `asSeen` puts them among the guests, to be drawn and heard.
   By the hour the lobby needs a clean floor, a good fire, coffee and everybody seated (`weddingNeeds`). In the ceremony the
   ring rolls off, to a spot worked out from the step in which it was booked (`ringOf`). It ends as `wed`, with a tip,
-  or as `notReady` or `ruined`, with the money given back. All of that is in `tips`, as with the nap and the party.
+  or as `notReady` or `ruined`, with the money given back. All of that is in `tips`, as with the party.
 - **A thief** (`thief` on the guest, `thief.ts`) goes from their room to the supply closet for a towel or sheets, or to the
   coffee machine for a mug, one at a time and by day, and home again with it in hand for all to see (`lootInHand` in
   `loot.ts`). What they take from a shelf is missing there, but for the last of it, and `check.ts` counts it with all else

@@ -2273,17 +2273,6 @@ Built on 2026-12-25 from draft 13 of the writers' room, which has it come once a
 - Who still has a bag in hand as it goes calls after it, and only the nearest to the bin of several. Default: so.
 - All events of later days share one SAVE_VERSION, no upgrade. Default: so.
 
-## Those who nap in the lobby
-
-- (nap-convention) It is one of the events of later days. They come between 1 and 4 PM, and nap for an
-  hour of the clock, which is 38 seconds. Default: so.
-- (nap-convention) Each pays $8 who is asleep as the hour ends, so $96 at most. It counts at once in the money on the plaque, but the
-  evening's report doesn't list it, nor count it in what was taken. Should it? Default: no.
-- (nap-convention) Who was woken nods off again after 20 minutes, 13 seconds, so that a mistake can be made good. Default: so.
-- (nap-convention) Doors that guests use wake nobody, as players can't help that. Default: so.
-- (nap-convention) The phone is made to ring once while they sleep, if a guest who can call is up in their room. Default: so.
-- (nap-convention) They can be walked through, but who stands on one wakes them. Default: so.
-
 ## The surprise party
 
 - (43) It is one of the events of later days, from 2 to 4 PM on, as

@@ -989,21 +989,6 @@ export type Glass = Readonly<{
     | Readonly<{ kind: "sink" }>
 }>
 
-/** What wakes who naps in the lobby. */
-export type Noise = "run" | "door" | "phone" | "bell" | "shout" | "tread"
-
-/** The people who nap in the lobby: see naps.ts. */
-export type Nap = Readonly<{
-  /** The state of its own random number generator. */
-  random: number
-  /** The step in which they began to come in. */
-  since: number
-  /** Who of them is awake, by their number, since which step, and what woke them. */
-  awake: readonly Readonly<{ who: number; since: number; by: Noise }>[]
-  /** The step in which they began to leave. It is missing until then. */
-  leaves?: number
-}>
-
 /** Somebody who has come in to surprise a guest: see surpriseParty.ts. */
 export type Friend = Readonly<{
   id: string
@@ -1247,8 +1232,6 @@ export type GameState = Readonly<{
    * It is missing on others, and once he is there: see dog.ts.
    */
   dogComesOn?: number
-  /** It is null while nobody naps in the lobby. */
-  nap: Nap | null
   /** It is null but while there is one. */
   party: Party | null
   /**

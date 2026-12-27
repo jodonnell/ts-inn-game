@@ -27,8 +27,6 @@ import { roomsInView } from "@/src/sim/doors"
 import { growthOf } from "@/src/sim/wings"
 import { setsInView } from "./inView"
 import { createChildrenView } from "./children"
-import { withNappers } from "@/src/sim/naps"
-import { createMats } from "./mats"
 import type { IsRung } from "./deskBell"
 import type { DoorCards } from "./doorSignViews"
 import { createGlintLook } from "./glint"
@@ -201,13 +199,12 @@ export const createInnScene = (
   const bat = createBatView(stage, config, material)
   const dogs = createDogs(stage, config, personMaterial)
   const skunk = createSkunkView(stage, config, personMaterial)
-  const mats = createMats(stage, config, personMaterial())
   const weddingRing = createWeddingRingView(stage, config)
   const others = more.map((create) => create(stage))
   const veil = createVeilView(crowd.headOf)
   inn.add(
     ...[raccoons.group, geese.group, bat.group],
-    ...[dogs.group, skunk.group, mats.group],
+    ...[dogs.group, skunk.group],
     ...[...others.map(({ mesh }) => mesh), weddingRing.group, veil.group],
   )
   stillHere()
@@ -362,16 +359,11 @@ export const createInnScene = (
       leaves.show(frame, shown, reducedMotion)
       stirring.follow(frame, reducedMotion)
       const [drawnBefore, drawn] = [previous, current].map((state) =>
-        withNappers(
-          stage.world,
-          withVisitorInBed(stage.world, state, config),
-          config,
-        ),
+        withVisitorInBed(stage.world, state, config),
       )
       const withAll = { ...frame, previous: drawnBefore, current: drawn }
       crowd.show(withAll, playerId, shown, reducedMotion)
       showDrips(frame, reducedMotion)
-      mats.show(current, shown)
       children.show(current, alpha, shown, reducedMotion)
       // After the crowd, as it knows who has lain down
       glints.begin()
@@ -444,7 +436,7 @@ export const createInnScene = (
           swarm,
         ],
         ...[...units.values()].flatMap(({ room, views }) => [room, views]),
-        ...[glints, mats, weddingRing, veil, steam],
+        ...[glints, weddingRing, veil, steam],
       ]
       for (const each of all) {
         each.dispose()

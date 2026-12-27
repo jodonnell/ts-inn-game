@@ -977,8 +977,6 @@ export const placedByRoom = (world: World, state: GameState) => ({
   junk: listOf(junkIn(world), state.junk, (piece) =>
     piece === "gone" ? 1 : piece,
   ),
-  // Mostly nobody naps.
-  nap: state.nap ?? undefined,
   closedRooms: state.closedRooms.length > 0 ? state.closedRooms : undefined,
   stormHit: orNothing(state.stormHit),
   reopensOn: orNothing(state.reopensOn),
@@ -1405,7 +1403,6 @@ export const placedInInn =
       ),
       junk,
       phone: phoneOfSave(state.phone),
-      nap: state.nap ?? null,
       closedRooms: state.closedRooms ?? [],
       stormHit: state.stormHit ?? {},
       reopensOn: state.reopensOn ?? {},

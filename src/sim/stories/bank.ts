@@ -14,7 +14,7 @@ import type { StoryLineId } from "./lines"
 import type { CastMember, DeedId } from "./memory"
 import { settleDown, upAgain } from "./seated"
 import type { StoryBeat } from "./story"
-import { CROWDS, hasRooms, isJust, overNextDay } from "./suits"
+import { hasRooms, isJust, overNextDay } from "./suits"
 import { comeIn, guestCalled, renamed } from "./visits"
 
 /*
@@ -28,7 +28,7 @@ const HOUR = 60
 
 export const BANK_BEATS: readonly StoryBeat[] = [
   {
-    ...{ id: "bank-1", story: "bank", notWith: CROWDS, needs: hasRooms(1) },
+    ...{ id: "bank-1", story: "bank", needs: hasRooms(1) },
     begins: ({ config }) => config.stories.bank.fromDay,
     comes: { from: 14 * HOUR, to: 17 * HOUR },
     start: (world, state, config) => comeIn(world, state, "prudence", config),
@@ -46,7 +46,7 @@ export const BANK_BEATS: readonly StoryBeat[] = [
     ...{ id: "bank-3", story: "bank", isBooked: true },
     after: { beat: "bank-2", days: 2 },
     // Only one who walks about the inn from outside at a time
-    notWith: [...CROWDS, "inspector", "valuer", "fake-plumber"],
+    notWith: ["inspector", "valuer", "fake-plumber"],
     comes: { from: 13 * HOUR, to: 15 * HOUR },
     start: (world, state) => {
       const sent = sendInspector(world, enter(world, state, "crewe"))
@@ -60,7 +60,7 @@ export const BANK_BEATS: readonly StoryBeat[] = [
     tryOut: { past: { "bank-3": [["bank-1", "mild"], ["bank-2"]] } },
   },
   {
-    ...{ id: "bank-4", story: "bank", notWith: CROWDS, needs: hasRooms(1) },
+    ...{ id: "bank-4", story: "bank", needs: hasRooms(1) },
     after: { beat: "bank-3", days: 3, did: "covered" },
     comes: { from: 14 * HOUR, to: 17 * HOUR },
     start: (world, state, config) =>

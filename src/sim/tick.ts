@@ -51,7 +51,6 @@ import { sumUpTakings, withCheats } from "./money"
 import { stepRooms } from "./makingUp"
 import { turnMeters } from "./meters"
 import { stepShabbiness } from "./shabbiness"
-import { stepNap } from "./naps"
 import { stepMinding } from "./minding"
 import { stepPlumber } from "./plumber"
 import { stepPower, stepShouts } from "./outage"
@@ -296,7 +295,6 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
   (_, state, config) => sumUpTakings(state, config),
   stepStormDamage,
   stepTruck,
-  stepNap,
   stepTrouble,
   stepGooseReturns,
   stepValuer,

@@ -16,7 +16,6 @@ import { HEN } from "./config/hen"
 import { KEEPSAKES } from "./config/keepsakes"
 import { MONEY } from "./config/money"
 import { NAMED } from "./config/named"
-import { NAPS } from "./config/naps"
 import { PLAYERS } from "./config/players"
 import { MENU_ITEMS } from "./config/menu"
 import { RECIPES } from "./config/recipes"
@@ -72,7 +71,6 @@ const NUMBERS = {
   ...GARBAGE,
   ...CELLAR,
   ...BAR,
-  ...NAPS,
   ...KEEPSAKES,
 }
 

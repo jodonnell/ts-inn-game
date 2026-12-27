@@ -16,9 +16,6 @@ export const hasRooms =
   ({ world, state, day, config }: Inn): boolean =>
     roomsFreeOn(world, state, day, config).length >= count
 
-/** The events that bring too many, or decide who gets which room. */
-export const CROWDS = ["nap-convention"]
-
 /** Whether a step is the first after so many minutes from midnight of the day it is on. */
 export const isJust = (
   state: Pick<GameState, "step" | "playFrom">,

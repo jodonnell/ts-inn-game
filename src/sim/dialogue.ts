@@ -496,16 +496,6 @@ export type LineId =
   | "weddingWed"
   | "weddingRuined"
   /** Cried as those run through the inn: see uproar.ts. */
-  /** Said by those who nap in the lobby: see naps.ts. */
-  | "napArrives"
-  | "napRun"
-  | "napDoor"
-  | "napPhone"
-  | "napBell"
-  | "napShout"
-  | "napTread"
-  | "napThanks"
-  | "napNoPay"
   | "whatThe"
   | "whoseAreThese"
   | "askedForQuiet"
@@ -1236,15 +1226,6 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   sawItAll: plain(3, 30),
   // From the front door to behind the desk
   whatDidIMiss: shouted(19, 25),
-  napArrives: plain(30, 21),
-  napRun: plain(16),
-  napDoor: plain(12),
-  napPhone: plain(24),
-  napBell: plain(25),
-  napShout: plain(24),
-  napTread: plain(17),
-  napThanks: plain(25, 18),
-  napNoPay: plain(27, 22),
   weddingAsks: plain(22, 22, 33),
   weddingSeat: plain(20),
   weddingMud: plain(30),
