@@ -21,6 +21,7 @@ import { isClear } from "../yard/paths"
 import type { Fighter, Foe, Yard } from "../yard/state"
 import type { Noise } from "./noises"
 import { into, minding, type Around, type Known } from "./noticing"
+import { isHunter } from "./moods"
 import { RAID } from "./numbers"
 import type { Mind, Mood } from "./state"
 import { lookingAbout, turning, walks, walksRound } from "./walking"
@@ -138,8 +139,40 @@ const heavily = (before: Foe, foe: Foe, { numbers }: Around): Foe => {
   return { ...foe, way: wayOf(before.way + Math.sign(by) * turns) }
 }
 
+/** Somebody who goes on, as they are by the time that a bullet is there: for some of all shots. */
+const beforeShot = (
+  foe: Known,
+  id: string,
+  goal: Fighter,
+  { seed, numbers }: Around,
+): Fighter => {
+  const { leads } = RAID.hunters
+  if (!goal.goes || chance(seed, `${id} leads`, foe.since, 100) >= leads)
+    return goal
+  const { walks, runs } = RAID.paces
+  const { gear, runs: isQuick } = goal
+  const speed = gear?.speed ?? numbers.fighter.speed
+  const goes = (speed * (isQuick ? runs : walks)) / 100
+  // Whoever goes away is further off by then, so it is worked out twice.
+  let to: Point = goal
+  for (let i = 0; i < 2; i += 1) {
+    const flies = farBetween(foe, to) / numbers.bullet.speed
+    const by = along(goal.way, goes * (numbers.foes.glazed.fixed + 1 + flies))
+    to = { x: goal.x + by.x, y: goal.y + by.y }
+  }
+  return { ...goal, ...to }
+}
+
 /** Somebody who runs, as they are by the time that what is meant for them gets there. */
-const aheadOf = (foe: Known, goal: Fighter, { numbers }: Around): Fighter => {
+const aheadOf = (
+  foe: Known,
+  id: string,
+  goal: Fighter,
+  around: Around,
+): Fighter => {
+  if (foe.kind === "glazed" && foe.does === "warns")
+    return beforeShot(foe, id, goal, around)
+  const { numbers } = around
   if (!goal.runs || foe.does !== "warns") return goal
   const kind = numbers.foes[foe.kind]
   const flies = "run" in kind && kind.run.speed > 0 ? kind.run.speed : null
@@ -173,10 +206,10 @@ const stalking = (foe: Known, goal: Fighter | null, around: Around): Known => {
 
 /** How fast they are after somebody who isn't near enough yet, */
 const hurriesOf = ({ kind }: Known) =>
-  kind === "clay" ? RAID.hunters.chases[kind] : FEEL.hurries
+  isHunter(kind) ? RAID.hunters.chases[kind] : FEEL.hurries
 /** and to where they saw them last. */
 const seeksOf = ({ kind }: Known) =>
-  kind === "clay" ? RAID.hunters.chases[kind] : FEEL.seeks
+  isHunter(kind) ? RAID.hunters.chases[kind] : FEEL.seeks
 
 const stepOne = (
   before: Known,
@@ -201,7 +234,7 @@ const stepOne = (
     if (goal && isFarFrom(foe, goal, around))
       return { foe: walksRound(foe, goal, hurriesOf(foe), around) }
     if (goal || foe.does !== "walks") {
-      const did = act(foe, id, goal && aheadOf(foe, goal, around), around)
+      const did = act(foe, id, goal && aheadOf(foe, id, goal, around), around)
       return { ...did, foe: stalking(did.foe as Known, goal, around) }
     }
     return { foe: walksRound(foe, mind.at!, seeksOf(foe), around) }

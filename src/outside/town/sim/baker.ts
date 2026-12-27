@@ -11,7 +11,7 @@ import {
 } from "@/src/outside/combat/sim/yard/geometry"
 import type { Numbers } from "@/src/outside/combat/sim/yard/numbers"
 import { wayRound } from "@/src/outside/combat/sim/yard/paths"
-import { spitAt } from "@/src/outside/combat/sim/yard/spits"
+import { flightOf, spitAt } from "@/src/outside/combat/sim/yard/spits"
 import type { Fighter, Yard } from "@/src/outside/combat/sim/yard/state"
 import { NIGHT } from "./numbers"
 import type { Freed } from "./state"
@@ -69,7 +69,7 @@ const isHurt = (
     (!isLow &&
       Object.values(spits).some((spit) => {
         const [from, to] = [now - 1, now].map((at) => spitAt(spit, at, numbers))
-        const wide = numbers.spit.radius + hurtRadius
+        const wide = flightOf(spit, numbers).radius + hurtRadius
         return meetsCircle(from, to, baker, wide) !== null
       }))
   )

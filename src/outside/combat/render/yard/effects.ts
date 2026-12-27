@@ -118,6 +118,7 @@ const BURSTS: Readonly<Record<FoeKind, Partial<Record<BitName, number>>>> = {
   hider: { feather: 10, towel: 9, slipper: 4, bill: 6, puff: 9 },
   caller: { feather: 12, towel: 2, slipper: 2, bill: 12, puff: 7 },
   clay: { puff: 7 },
+  glazed: { puff: 7 },
   last: { feather: 110, towel: 26, slipper: 14, bill: 60, puff: 26 },
 }
 const SLIPPERS = [0xd97b93, 0x7fa8c9, 0xe0b04e, 0x9ac27c]

@@ -1,5 +1,6 @@
 import type { Ground } from "@/src/outside/combat/sim/raid/ground"
 import { heardFrom, type Heard } from "@/src/outside/combat/sim/raid/hearing"
+import { isHunter } from "@/src/outside/combat/sim/raid/moods"
 import { chance } from "@/src/outside/combat/sim/yard/chance"
 import type { Yard } from "@/src/outside/combat/sim/yard/state"
 import { sayingIn, type Saying } from "../yard/hud"
@@ -11,7 +12,7 @@ export const sayingOf = (
   { id, sound, says }: Heard,
 ): Saying | null => {
   const foe = foes[id]
-  if (sound !== "mutters" || !foe || foe.kind === "clay") return null
+  if (sound !== "mutters" || !foe || isHunter(foe.kind)) return null
   const kind = foe.mind?.mood === "listens" ? "wonders" : foe.kind
   return {
     ...{ id, kind },

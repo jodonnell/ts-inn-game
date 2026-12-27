@@ -12,6 +12,7 @@ import {
 } from "three"
 import { inHand, reloadOf } from "@/src/outside/combat/sim/raid/arms"
 import type { FoundId } from "@/src/outside/combat/sim/raid/kit"
+import { isHunter } from "@/src/outside/combat/sim/raid/moods"
 import type { Mind } from "@/src/outside/combat/sim/raid/state"
 import type {
   Fighter,
@@ -654,7 +655,7 @@ export const createCast = (
     const free = foes.find((each) => each.id === null)
     if (!free) return null
     // Who hunts has no look yet.
-    const looks = shapes[kind === "clay" ? "runner" : kind]
+    const looks = shapes[isHunter(kind) ? "runner" : kind]
     free.id = id
     free.figure.mesh.geometry = looks[lookOf(id, looks.length)]
     Object.assign(free, { x: at.x, z: at.z, strides: lookOf(id, 10) / 10 })

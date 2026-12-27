@@ -36,6 +36,8 @@ const noiseOf = (what: Happening): Name | null => {
       return what.what === "caller" ? "calls" : null
     case "down":
       return "hurt"
+    case "bang":
+      return "shot"
     case "shot":
       return what.arm ?? "shot"
     case "comes":

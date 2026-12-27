@@ -64,6 +64,8 @@ export const YARD = {
     range: 9.5 * TILE,
     radius: 640,
   },
+  /** Of who hunts one through the town. */
+  bullet: RAID.hunters.bullet,
   puddle: {
     // 4 seconds
     lasts: 80,
@@ -115,6 +117,7 @@ export const YARD = {
     },
     /** Only in the town. */
     clay: RAID.hunters.clay,
+    glazed: RAID.hunters.glazed,
   } satisfies Record<FoeKind, unknown> & { comes: number },
   waves: {
     /** Between two of them. */

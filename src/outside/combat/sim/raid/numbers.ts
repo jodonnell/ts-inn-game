@@ -133,9 +133,31 @@ export const RAID = {
       // 1.2 seconds
       ...{ rests: 24, waits: 8 },
     },
+    glazed: {
+      ...{ radius: 1000, left: 1, gives: 100, speed: 420 },
+      /** They go away from who is nearer, and closer to who is further off. */
+      ...{ near: 5 * TILE, far: 8.5 * TILE },
+      /** From how near they shoot. */
+      shootsFrom: 9.5 * TILE,
+      /** How long they aim, and until when in it they still move the gun. */
+      // 0.6 seconds
+      ...{ warns: 12, fixed: 4 },
+      /** After a shot they stand for a moment, and shoot again so much later. */
+      ...{ rests: 10, waits: 26 },
+    },
+    bullet: {
+      /** In a step. 11.9 tiles a second: 0.7 of what a pistol of a player has */
+      speed: 1900,
+      range: 15 * TILE,
+      radius: 220,
+      /** How far before them it leaves the gun. */
+      muzzle: 0.55 * TILE,
+    },
+    /** Of a hundred shots at who walks, how many go to where they are about to be. */
+    leads: 50,
     /** How fast they are after whom they see. Who runs goes 828 in a step. */
-    // 7 tiles a second
-    chases: { clay: 1120 },
+    // 7 tiles a second, and 4
+    chases: { clay: 1120, glazed: 640 },
   },
 } as const
 export type RaidNumbers = typeof RAID
