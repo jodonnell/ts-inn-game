@@ -112,7 +112,7 @@ export const FOUND: Readonly<Record<LootId, Found>> = {
     lies: { 1: 1, 2: 1, 3: 2, 4: 3 },
   },
 }
-/** How many rounds lie there in one. They are meant to be a little too few. */
+/** How many rounds lie there in one. They are meant to be scarce: see raidBots.test.ts. */
 export const ROUNDS = { cartridges: 2, shells: 2, nails: 2 } as const
 /** What lies there with a weapon, so that nobody finds one that is of no use. */
 export const GOES_WITH: Partial<Record<LootId, LootId>> = {

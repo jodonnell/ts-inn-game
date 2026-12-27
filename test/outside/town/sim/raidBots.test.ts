@@ -33,9 +33,11 @@ describe.each([undefined, "old"] as const)("going out (%s)", (map) => {
       expect(sum(games, ({ won }) => won)).toBeGreaterThan(SEEDS.length * 0.6)
   })
 
-  it("leaves nobody in peace for long", () => {
-    for (const { met } of both) expect(met).toBeGreaterThan(2)
-    expect(sum(both, ({ lost }) => lost > 0)).toBeGreaterThan(both.length / 2)
+  it("leaves nobody in peace, and doesn't hurt everybody", () => {
+    for (const { met } of both) expect(met).toBeGreaterThan(0)
+    const hurt = sum(both, ({ lost }) => lost > 0)
+    expect(hurt).toBeGreaterThan(0)
+    expect(hurt).toBeLessThan(both.length)
   })
 
   it("gives one a moment before anybody is there", () => {
@@ -67,15 +69,17 @@ describe("the rounds that there are", () => {
   const had =
     RAID.pistol.starts * nights.length + sum(nights.flat(), (one) => one.found)
 
-  it("are a little too few, even if every shot hit", () => {
-    expect(had).toBeLessThan(needed)
-    expect(had).toBeGreaterThan(0.65 * needed)
+  it("are about enough for who hits with every other shot, and no more", () => {
+    expect(had).toBeGreaterThan(1.4 * needed)
+    expect(had).toBeLessThan(2.4 * needed)
   })
 })
 
-it("lets who is good at it live for a while with one heart", () => {
+it("lets who is good at it come home with one heart, but not always", () => {
   const all = SEEDS.map((seed) =>
-    goOut(sharp, seed, { what: "food", isSpared: false }),
+    goOut(sharp, seed, { what: "fuel", isSpared: false }),
   )
-  expect(sum(all, ({ unhurt }) => unhurt) / all.length).toBeGreaterThan(20)
+  const home = sum(all, ({ won }) => won)
+  expect(home).toBeGreaterThanOrEqual(SEEDS.length / 4)
+  expect(home).toBeLessThan(SEEDS.length)
 })

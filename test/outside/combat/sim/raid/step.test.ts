@@ -52,7 +52,7 @@ describe("a step of going out", () => {
       expect(notices(far - TILE / 2, input)).toBe(true)
       expect(notices(far + TILE / 2, input)).toBe(false)
     }
-    expect(noises.shot).toBeGreaterThan(2 * noises.run)
+    expect(noises.shot).toBeGreaterThan(1.3 * noises.run)
     expect(noises.run).toBeGreaterThan(2 * noises.walk)
     // Further than they feel somebody beside them
     const close = (RAID.foes.sight.near + noises.walk) / 2

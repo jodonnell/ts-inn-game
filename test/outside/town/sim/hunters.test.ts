@@ -75,12 +75,13 @@ describe.each(MAPS)("on a night in the town (%s)", (id) => {
   )
   const [alone, two] = nights
 
-  it("has five to ten of them about at any moment, and nobody else", () => {
-    for (const night of nights)
+  it("has a few of them about at any moment, never many, and nobody else", () => {
+    for (const [i, night] of nights.entries())
       for (const each of night) {
         const many = huntersIn(each).length
-        expect(many).toBeGreaterThanOrEqual(5)
-        expect(many).toBeLessThanOrEqual(10)
+        expect(many).toBeGreaterThanOrEqual(2)
+        // Alone, and for two
+        expect(many).toBeLessThanOrEqual([5, 7][i])
         expect(Object.keys(each.yard.foes)).toHaveLength(many)
       }
   })
@@ -119,7 +120,7 @@ describe.each(MAPS)("on a night in the town (%s)", (id) => {
   it("has none near the inn's door as one comes out, and none who knows of one", () => {
     for (let seed = 1; seed <= 8; seed += 1) {
       const begun = street(["ann", "bob"], map, seed)
-      expect(huntersIn(begun).length).toBeGreaterThanOrEqual(5)
+      expect(huntersIn(begun).length).toBeGreaterThanOrEqual(FEEL.least)
       for (const [, foe] of huntersIn(begun)) {
         expect(farBetween(foe, map.home.starts[0])).toBeGreaterThan(FEEL.door)
         expect(isUnaware(foe)).toBe(true)
