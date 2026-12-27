@@ -97,9 +97,8 @@ const ALL_BOUGHT: Partial<GameState> = {
 it(
   "gives back one of ten days of an inn that has bought all there is, too",
   async () => {
-    // Of 6 such games, the one with the most to save. In one other a storm brings more
-    // people to the desk than there is floor for in their line.
-    await lookAt(neglectedGame(3, ALL_BOUGHT))
+    // Of 6 such games, the one with the most to save
+    await lookAt(neglectedGame(6, ALL_BOUGHT))
   },
   TIMEOUT,
 )

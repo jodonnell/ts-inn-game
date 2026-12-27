@@ -1190,10 +1190,8 @@ export const placedInInn =
       // Nobody can stand there.
       if (isInSeat(each))
         return { ...each, place: inSeat(world, each.seat, each.place) }
-      // A long row at the desk goes on up to the wall, closer to it than one can walk.
-      const isInRow = each.plan === "comeIn" || each.plan === "wait"
       // Who panics runs where nobody could stand, and goes on from there.
-      return isOffFeet(each) || isInScene(each.doing) || isInRow
+      return isOffFeet(each) || isInScene(each.doing)
         ? { ...each, place: inInn(world, each.place) }
         : withPlace(each)
     })

@@ -22,7 +22,8 @@ import { shared, replaced, withChanges } from "./shared"
 import type { GameState, Guest, Rising } from "./state"
 import { isBellTaken } from "./ending"
 import { isStoppedShort } from "./surprise"
-import type { Place, World } from "./world"
+import { isStuck } from "./walking"
+import { roomAt, type Place, type World } from "./world"
 import { walkToGoal } from "./strolling"
 import { stepWait, losePatience, withKeysLeft } from "./patience"
 import { isTalkedTo } from "./standing"
@@ -88,16 +89,17 @@ const isWalking = (guest: Guest, around: Around, config: Config) => {
 }
 
 /**
- * The first spot where nobody stands, in a row from the bell to its right. The one at the
- * bell isn't theirs while it is for who has reserved a room.
+ * The first spot where nobody stands, in a row from the bell to its right, and once that is
+ * full in one below it, and so on. Each is one where somebody can stand. The one at the bell
+ * isn't theirs while it is for who has reserved a room.
  */
-const spotAtDesk = ({ desk }: World, around: Around, config: Config): Place => {
+const spotAtDesk = (
+  { rooms, desk }: World,
+  around: Around,
+  config: Config,
+): Place => {
   const { guestSize } = config
-  const first = isBellTaken(around, config) ? 1 : 0
-  const spots = around.guests.map((_, index) => ({
-    ...desk,
-    x: desk.x + (first + index) * guestSize,
-  }))
+  const room = rooms[roomAt({ rooms }, desk)]
   const isFree = (spot: Place) =>
     !around.guests.some(
       (guest) =>
@@ -106,7 +108,20 @@ const spotAtDesk = ({ desk }: World, around: Around, config: Config): Place => {
         (guest.bitten?.back ?? guest.place).x === spot.x &&
         (guest.bitten?.back ?? guest.place).y === spot.y,
     )
-  return spots.find(isFree) ?? spots[0] ?? desk
+  const first = {
+    ...desk,
+    x: desk.x + (isBellTaken(around, config) ? guestSize : 0),
+  }
+  for (let { y } = desk; y < room.y + room.height; y += guestSize)
+    for (
+      let { x } = y === desk.y ? first : desk;
+      x < room.x + room.width;
+      x += guestSize
+    ) {
+      const spot = { ...desk, x, y }
+      if (isFree(spot) && !isStuck(spot, room, config)) return spot
+    }
+  return first
 }
 
 /**
