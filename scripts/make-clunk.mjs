@@ -1,5 +1,5 @@
 /*
- * Makes one thump of the washer that walks:
+ * Makes the thump of the box that is shoved off the front desk:
  *
  *   node scripts/make-clunk.mjs
  *

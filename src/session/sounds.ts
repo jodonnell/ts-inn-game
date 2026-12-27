@@ -69,7 +69,7 @@ export type Sound =
   | "splat"
   /** It throws up its toast. */
   | "toaster"
-  /** A thump of the washer that walks, or of a box that falls. */
+  /** A thump of a box that falls. */
   | "clunk"
   /** A blow on junk of wood, and on that of iron, and how it falls apart. */
   | "chop"

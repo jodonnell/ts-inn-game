@@ -1,9 +1,9 @@
 import { expect, it } from "vitest"
 import { listenTo, RATE } from "../shared/ui/listening"
 
-/* What the washer that walks sounds like, as scripts/make-clunk.mjs makes it. */
+/* What a box that falls sounds like, as scripts/make-clunk.mjs makes it. */
 
-it("is short enough to come over and over, never clipped, and silent at its end", () => {
+it("is short, never clipped, and silent at its end", () => {
   const samples = listenTo("clunk")
   const peak = samples.reduce((top, each) => Math.max(top, Math.abs(each)), 0)
   expect(samples.length / RATE).toBeLessThan(0.4)
