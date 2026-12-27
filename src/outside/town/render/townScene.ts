@@ -24,6 +24,7 @@ import { buildHouse, partsOf } from "./houses"
 import { createLampMap, type Lamp } from "./lampMap"
 import { buildInn } from "./home"
 import { dressLakeside } from "./lakeside"
+import { createPools, moonOnTrees } from "./lakesideLight"
 import { createLife, type Heard } from "./life"
 import { HOUSE_LOOKS } from "./looks"
 import { createMason, MOON, type Mason } from "./mason"
@@ -111,7 +112,8 @@ export const createTownScene = (
   const rain = createRain(uniforms)
   const shapes: BufferGeometry[] = []
   const lamps: Lamp[] = []
-  group.add(ground.mesh, rain.mesh)
+  const pools = createPools(town.plan.lakeside)
+  group.add(ground.mesh, rain.mesh, pools.mesh)
 
   const toolsOf = (m: Mason): Tools => ({
     m,
@@ -208,6 +210,13 @@ export const createTownScene = (
     const inn = createMason()
     inn.at({ x, z }, () => buildInn(toolsOf(inn)))
     take(inn, "inn", homeMaterial)
+    yield
+    const moonlit = createMason()
+    moonOnTrees(
+      toolsOf(moonlit),
+      town.things.filter((thing) => thing.y >= z),
+    )
+    take(moonlit, "moon on the woods", homeMaterial)
     yield
     life = createLife(material, toolsOf, hears)
     group.add(life.group)
@@ -350,6 +359,7 @@ export const createTownScene = (
         signs,
         ground,
         rain,
+        pools,
         moon,
       ])
         each.dispose()

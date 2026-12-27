@@ -269,7 +269,7 @@ const ROWS: readonly Row[] = [
   lamp(98.6, 11.4),
   lamp(97.4, 22),
   ["neonSign", SIGN.x, SIGN.y, SIGN.width, SIGN.depth],
-  ["machine", 85.2, 16.4, 1, 0.8, "north"],
+  ["machine", 86.6, 18.2, 0.8, 1, "east"],
   ["trolley", 83, 16.2, 1.4, 0.8],
   ["bench", 91.8, 22.7, 1.8, 0.6, "north"],
   ["bin", 98.6, 16, 0.8, 0.8],
@@ -282,7 +282,7 @@ const ROWS: readonly Row[] = [
   ["table", 95.4, 30, 1.6, 1],
   ["table", 95.4, 35, 1.6, 1],
   // The clearings
-  ["tent", 17.4, 21.6, 3.4, 3],
+  ["campTent", 18, 21.8, 2.2, 2.6],
   ["suitcases", 21, 25.2, 1, 1],
   ["picnic", 108, 25, 2, 1.6],
   ["bench", 107.6, 28, 2, 0.7],

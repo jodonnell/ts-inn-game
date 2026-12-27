@@ -1,6 +1,7 @@
 import type { ThingKind } from "@/src/outside/town/sim/map/kinds"
 import { mixed } from "@/src/shared/render/shapes"
-import { AMBER, mess, PAINT } from "./building"
+import { AMBER, mess, PAINT, WARM } from "./building"
+import { pineOf } from "./trees"
 import type { Make } from "./streetThings"
 
 /* What stands about the inn by the lake, and only there. */
@@ -11,31 +12,77 @@ export const WIRES = { high: 5.5, apart: [-0.75, 0, 0.75] } as const
 /** The light of the inn's neon sign. */
 export const NEON = 0xff2a1c
 
-/** Tall and dark, and a bit crooked. */
-export const pine: Make = ({ m }, _w, _d, seed) => {
-  const tall = 4 + mess(seed) * 2.4
-  const green = mixed(0x2f5a48, 0x1f3a44, mess(seed + 9))
+const pine: Make = ({ m }, _w, _d, seed) => {
   m.post([0, 0, 0], 0.17, 1.2, P.bark, { sides: 6 })
-  const rows = 4
-  for (let by = 0; by < rows; by += 1) {
-    const wide = (1.35 - by * 0.27) * (0.85 + mess(seed + by) * 0.3)
-    const lean = (mess(seed + by + 20) - 0.5) * 0.14
+  for (const { up, wide, tall, lean, color } of pineOf(seed).rows)
     m.lathe(
-      [lean, 0.75 + (by * tall) / 5, lean],
+      [lean, up, lean],
       [
         [wide, 0],
-        [wide * 0.5, tall * 0.16],
-        [0.05, tall * 0.33],
-        [0, tall * 0.34],
+        [wide * 0.5, tall * 0.48],
+        [0.05, tall],
+        [0, tall * 1.03],
       ],
-      mixed(green, 0x4a7a5c, by * 0.14),
+      color,
       8,
     )
+}
+
+/** For two, with a ridge between two poles. Somebody left its lamp on. */
+const campTent: Make = ({ m, shine }, w, d) => {
+  const [half, tall] = [w / 2, 1.35]
+  const [f, n] = [d / 2, -d / 2]
+  const canvas = 0xa8743a
+  m.with({ glow: 0.35 }, () => {
+    for (const side of [1, -1] as const)
+      m.patch(
+        side === 1
+          ? [
+              [half, 0, f],
+              [half, 0, n],
+              [0, tall, n],
+              [0, tall, f],
+            ]
+          : [
+              [-half, 0, n],
+              [-half, 0, f],
+              [0, tall, f],
+              [0, tall, n],
+            ],
+        canvas,
+      )
+    // Its front, with one side of it turned back
+    m.flap([-half, 0, f], [0, 0, f], [0, tall, f], 0x966530)
+    m.flap([0, 0, n], [-half, 0, n], [0, tall, n], canvas)
+    m.flap([half * 0.55, 0, f + 0.03], [half, 0, f], [0, tall, f], 0xbb8648)
+  })
+  m.with({ glow: 1.5 }, () =>
+    m.flap(
+      [0, 0, f - 0.02],
+      [half * 0.6, 0, f - 0.02],
+      [0, tall, f - 0.02],
+      WARM,
+    ),
+  )
+  for (const z of [f, n]) {
+    m.post([0, 0, z], 0.035, tall + 0.12, P.pale, { sides: 5 })
+    for (const x of [-1, 1])
+      m.rod(
+        [
+          [0, tall, z],
+          [x * half * 0.7, 0.02, z + Math.sign(z) * 0.8],
+        ],
+        0.012,
+        P.cream,
+        3,
+      )
   }
+  shine([half * 0.3, 0.7, f + 0.5], WARM, 0.8, 3.5)
 }
 
 export const LAKESIDE_MAKES: Readonly<Partial<Record<ThingKind, Make>>> = {
   pine,
+  campTent,
   pole({ m }) {
     m.with({ layer: "planks" }, () => {
       m.post([0, 0, 0], 0.13, 5.9, 0x5b4536, { sides: 7, top: 0.1 })

@@ -4,6 +4,7 @@ import type { Piece } from "@/src/outside/town/sim/map/kinds"
 import {
   FRONT_DOOR as DOOR,
   HIGHWAY as ROAD,
+  LAKESIDE_THINGS,
 } from "@/src/outside/town/sim/map/lakeside"
 import { isInPiece, PLACES } from "@/src/outside/town/sim/map/places"
 import { townOn } from "@/src/outside/town/sim/map/town"
@@ -116,5 +117,19 @@ describe("the highway", () => {
     expect(inn.danger).toBe(0)
     expect(inn.area.y).toBeGreaterThanOrEqual(HIGHWAY.y + HIGHWAY.depth)
     expect(plan.door.y).toBeGreaterThan(HIGHWAY.y)
+  })
+})
+
+describe("what stands about the inn", () => {
+  it("shows its front to the camera where it has something to sell", () => {
+    const machines = LAKESIDE_THINGS.filter(({ kind }) => kind === "machine")
+    expect(machines.length).toBeGreaterThan(0)
+    for (const { faces } of machines) expect(["south", "east"]).toContain(faces)
+  })
+
+  it("has somebody's own tent in the woods, and none of a fair", () => {
+    const kinds = LAKESIDE_THINGS.map(({ kind }) => kind)
+    expect(kinds).toContain("campTent")
+    expect(kinds).not.toContain("tent")
   })
 })

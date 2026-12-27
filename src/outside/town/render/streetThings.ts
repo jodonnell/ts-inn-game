@@ -1,4 +1,5 @@
 import type { HouseId, ThingKind } from "@/src/outside/town/sim/map/kinds"
+import { thicketOf } from "./trees"
 import { mixed } from "@/src/shared/render/shapes"
 import { COLORFUL, mess, PAINT, pick, WARM, type Tools } from "./building"
 import type { Vec } from "./mason"
@@ -1080,24 +1081,17 @@ export const STREET: Readonly<Partial<Record<ThingKind, Make>>> = {
   },
   woods({ m }, w, d, seed) {
     // Only what can be seen of them: their first trees
-    const many = Math.floor((w * d) / 5)
-    for (let i = 0; i < many; i += 1) {
-      const [x, z] = [
-        (mess(seed + i) - 0.5) * (w - 1.6),
-        (mess(seed + i + 700) - 0.5) * (d - 1.2),
-      ]
-      const tall = 2.6 + mess(seed + i + 5) * 2.4
-      const green = mixed(0x2f5a48, 0x1f3a44, mess(seed + i + 9))
+    for (const { x, z, rows } of thicketOf(w, d, seed)) {
       m.post([x, 0, z], 0.12, 0.7, P.bark, { sides: 5 })
-      for (let by = 0; by < 3; by += 1)
+      for (const { up, wide, tall, color } of rows)
         m.lathe(
-          [x, 0.4 + (by * tall) / 3.4, z],
+          [x, up, z],
           [
-            [1.02 - by * 0.26, 0],
-            [0.12, tall / 2.2],
-            [0, tall / 2.1],
+            [wide, 0],
+            [0.12, tall],
+            [0, tall * 1.05],
           ],
-          mixed(green, 0x4a7a5c, by * 0.18),
+          color,
           7,
         )
     }

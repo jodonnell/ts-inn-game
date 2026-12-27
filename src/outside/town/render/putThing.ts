@@ -6,6 +6,7 @@ import { TURNS, type Tools } from "./building"
 import { lampPost } from "./dressing"
 import { HOUSE_THINGS } from "./houseThings"
 import { LAKESIDE_MAKES } from "./lakesideThings"
+import { seedOf } from "./trees"
 import { STREET, type Make } from "./streetThings"
 
 /** Some look otherwise in a house: a counter there isn't a stall. */
@@ -20,12 +21,10 @@ export const makerOf = (
   HOUSE_THINGS[kind]
 
 /** Puts together what stands somewhere, as it looks there. */
-export const putThing = (
-  tools: Tools,
-  { kind, x, y, width, depth, faces }: TownThing,
-) => {
+export const putThing = (tools: Tools, thing: TownThing) => {
+  const { kind, x, y, width, depth, faces } = thing
   const [cx, cz] = [x + width / 2, y + depth / 2]
-  const seed = Math.round(x * 13 + y * 7.7)
+  const seed = seedOf(thing)
   if (kind === "lamp")
     return tools.m.at({ x: cx, z: cz }, () => lampPost(tools, cx, cz, seed))
   const house = HOUSES.find((each) => isInPiece(each, { x: cx, y: cz }))?.id
