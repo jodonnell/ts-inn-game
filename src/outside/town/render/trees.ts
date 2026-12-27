@@ -240,17 +240,14 @@ export const growTree = (m: Mason, tree: Tree) =>
       boughs.forEach((bough, i) => growBough(m, bough, tree, seed + i * 3.1))
       const [x, z] = leans
       // What its boughs grow from, which one sees where they are opened
-      m.rod(
-        [
-          [0, lowest.up, 0],
-          [x, tall - 0.4, z],
-        ],
-        0.035,
-        DARK,
-        3,
-      )
-      // Its tip, which goes up straight. The stem outlasts it.
-      m.with({ glow: 0.4 * MOST_GLOW }, () =>
+      const top = tall - 0.4
+      const neck = Math.max(lowest.up, top - 1)
+      const share = (neck - lowest.up) / (top - lowest.up)
+      const bend: Vec = [x * share, neck, z * share]
+      m.rod([[0, lowest.up, 0], bend], 0.035, DARK, 3)
+      // Its tip, which goes up straight, and what holds it. They go before the stem below them.
+      m.with({ glow: 0.4 * MOST_GLOW }, () => {
+        m.rod([bend, [x, top, z]], 0.035, DARK, 3)
         m.lathe(
           [x, tall - 0.55, z],
           [
@@ -259,8 +256,8 @@ export const growTree = (m: Mason, tree: Tree) =>
           ],
           mixed(tree.color, 0x8fb49c, 0.26),
           4,
-        ),
-      )
+        )
+      })
     })
   })
 

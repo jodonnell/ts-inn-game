@@ -55,7 +55,7 @@ describe("a fir", () => {
     expect(WITHIN).toBeGreaterThan(EDGE / 2)
   })
 
-  it("has a thin stem up to its tip, for that not to float where its boughs are opened", () => {
+  it("has a thin stem up to what goes with its tip, for nothing to float where its boughs are opened", () => {
     for (const tree of some.slice(0, 10)) {
       const m = createMason()
       growTree(m, { ...tree, x: 0, z: 0 })
@@ -69,7 +69,7 @@ describe("a fir", () => {
         return (
           all.every((c) => kind.getX(c) === LAYERS.indexOf("needles")) &&
           all.every((c) => tint.getW(c) === 0) &&
-          Math.max(...ups) > tree.tall - 0.6 &&
+          Math.max(...ups) > tree.tall - 1.6 &&
           Math.min(...ups) < tree.boughs[0].up + 1
         )
       })
