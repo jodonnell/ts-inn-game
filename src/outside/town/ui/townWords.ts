@@ -105,8 +105,22 @@ export type TownWords = Readonly<{
     left: (place: string) => string
     total: (dollars: number) => string
   }>
+  /** What went on at the inn while everybody was out, each a sentence. */
+  meanwhile: Readonly<{
+    waits: (many: number) => string
+    rings: string
+    /** By the numbers of the rooms. */
+    left: (rooms: readonly string[]) => string
+    gaveUp: (many: number) => string
+    power: string
+    fire: string
+    nothing: string
+  }>
   trophy: string
 }>
+
+const listOf = (locale: Locale, all: readonly string[]) =>
+  new Intl.ListFormat(locale).format(all)
 
 export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
   en: {
@@ -361,6 +375,22 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
         `Your suitcase lies ${place}, with all in it. You have one chance to get it back: the next time out.`,
       total: (dollars) => `Worth $${dollars} in all`,
     },
+    meanwhile: {
+      waits: (many) =>
+        many === 1
+          ? "Somebody waits at the desk."
+          : `${many} wait at the desk.`,
+      rings: "The phone rings.",
+      left: (rooms) =>
+        rooms.length === 1
+          ? `Room ${rooms[0]} has left.`
+          : `Rooms ${listOf("en", rooms)} have left.`,
+      gaveUp: (many) =>
+        `${many === 1 ? "Somebody" : many} gave up waiting for a room.`,
+      power: "The lights went out.",
+      fire: "The fire burned down.",
+      nothing: "Nobody has missed you.",
+    },
     trophy: "Did that fish just wink at me?",
   },
   es: {
@@ -613,6 +643,24 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       left: (place) =>
         `Tu maleta está ${place}, con todo dentro. Hay una sola ocasión de recuperarla: la próxima vez que salgas.`,
       total: (dollars) => `Todo junto vale $${dollars}`,
+    },
+    meanwhile: {
+      waits: (many) =>
+        many === 1
+          ? "Alguien espera en recepción."
+          : `${many} personas esperan en recepción.`,
+      rings: "Suena el teléfono.",
+      left: (rooms) =>
+        rooms.length === 1
+          ? `La habitación ${rooms[0]} se ha ido.`
+          : `Las habitaciones ${listOf("es", rooms)} se han ido.`,
+      gaveUp: (many) =>
+        many === 1
+          ? "Alguien se cansó de esperar una habitación."
+          : `${many} personas se cansaron de esperar una habitación.`,
+      power: "Se fue la luz.",
+      fire: "El fuego se ha consumido.",
+      nothing: "Nadie te ha echado de menos.",
     },
     trophy: "¿Ese pez me acaba de guiñar un ojo?",
   },

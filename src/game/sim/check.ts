@@ -7,6 +7,7 @@ import {
   isTrue,
   keyOf,
   listOf,
+  orNull,
   maybe,
   recordOf,
   setOf,
@@ -35,18 +36,29 @@ import type { World } from "@/src/sim/world"
 import { MAP_IDS } from "@/src/outside/combat/sim/yard/arena"
 import { isFoughtBy } from "@/src/outside/combat/sim/yard/check"
 import { TANK } from "./generator"
+import type { Before, Meanwhile } from "./meanwhile"
 import type { Housemate, Talk, Town, WholeState } from "./state"
 
 /* Whether data from a friend's window is a whole game. */
 
+/** More guests would only be there to hold a window up. */
+const MOST = 500
+
 const townIn = (world: World): Is<Town> => {
   const { isPlace, isThrough } = placesIn(world)
+  const isRoom = keyOf(world.guestRooms)
   const isHeard = keyOf({ medicine: 0, baker: 0, villa: 0 })
   return recordOf<Town>({
     ...{ seed: isRandom, nights: isDay, map: maybe(keyOf(MAP_IDS)) },
     today: maybe(
       recordOf<NonNullable<Town["today"]>>({
         ...{ day: isDay, trips: whole(1, 100_000), left: maybe(isLeft) },
+      }),
+    ),
+    before: maybe(
+      recordOf<Before>({
+        guests: listed(orNull(isId)),
+        ...{ isDark: maybe(isTrue), isFireLow: maybe(isTrue) },
       }),
     ),
     errands: maybe(setOf(isId)),
@@ -98,6 +110,13 @@ const townIn = (world: World): Is<Town> => {
       recordOf<NonNullable<Town["news"]>>({
         kind: keyOf({ home: 0, dawn: 0, down: 0 }),
         ...{ at: isStep, brought: isLootList, baker: maybe(isTrue) },
+        meanwhile: maybe(
+          recordOf<Meanwhile>({
+            ...{ waits: whole(0, MOST), rings: maybe(isTrue) },
+            ...{ left: listOf(isRoom), gaveUp: whole(0, MOST) },
+            out: setOf(keyOf({ power: 0, fire: 0 })),
+          }),
+        ),
       }),
     ),
   })

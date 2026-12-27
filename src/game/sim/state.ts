@@ -4,6 +4,7 @@ import type { HeardId, LineId } from "@/src/outside/town/sim/lines"
 import type { LootId } from "@/src/outside/town/sim/place"
 import type { Bag, Kept, Night } from "@/src/outside/town/sim/state"
 import type { Left } from "@/src/outside/town/sim/trips"
+import type { Meanwhile } from "./meanwhile"
 import type { Place } from "@/src/sim/world"
 import type { MapId } from "@/src/outside/combat/sim/yard/arena"
 import type { Yard } from "@/src/outside/combat/sim/yard/state"
@@ -31,6 +32,8 @@ export type NightNews = Readonly<{
   brought: readonly LootId[]
   /** The baker came home on it. */
   baker?: true
+  /** What went on at the inn. It is missing while nobody is up who could be told. */
+  meanwhile?: Meanwhile
 }>
 
 export type Talk = Readonly<{
@@ -90,6 +93,15 @@ export type Town = Readonly<{
   /** The players with a loaf in hand. */
   carries: readonly string[]
   talks: Readonly<Record<string, Talk>>
+  /**
+   * How the inn was as they went out: who had a room, or waited for one, with whoever has come
+   * since, and what was out already. It is missing once that is told: see meanwhile.ts.
+   */
+  before?: Readonly<{
+    guests: Readonly<Record<string, string | null>>
+    isDark?: true
+    isFireLow?: true
+  }>
   /** Who is out with a bag for the big bin, or was, and hasn't come in again. */
   errands?: readonly string[]
   /** Since when somebody is at the front door to go out. */

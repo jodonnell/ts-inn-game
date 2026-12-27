@@ -7,6 +7,7 @@ import type { WholeState } from "@/src/game/sim/state"
 import { placeOfTalker } from "@/src/game/sim/acts"
 import { TOWN } from "@/src/outside/town/sim/theMap"
 import { createPictures } from "@/src/ui/pictures"
+import { numberOf } from "@/src/ui/hud/places"
 import { TownHud } from "@/src/game/ui/TownHud"
 import { placeNameOf } from "@/src/outside/town/ui/townHud"
 import { TOWN_WORDS } from "@/src/outside/town/ui/townWords"
@@ -81,6 +82,36 @@ it("says in the morning what lies out there, and that there is one chance", () =
   mount(withTown(begun(), { bags: [{ ...bag }], news }))
   expect(screen.getByText(text.news.left(place))).toBeDefined()
   expect(screen.getByText(new RegExp(text.oneChance))).toBeDefined()
+})
+
+it("says in one line at the door what went on meanwhile", () => {
+  const says = (more: object) => {
+    const [quiet, at] = [{ waits: 0, left: [], gaveUp: 0, out: [] }, 1]
+    const meanwhile = { ...quiet, ...more }
+    const news = { kind: "home", brought: [], at, meanwhile } as const
+    mount(withTown(begun(), { news }))
+    const line = document.querySelector(".town-news .meanwhile")!.textContent
+    cleanup()
+    return line
+  }
+  const [one, two] = Object.keys(innWorld.guestRooms)
+  const [first, second] = [one, two].map((room) => numberOf(innWorld, room))
+  expect(says({})).toBe(text.meanwhile.nothing)
+  expect(says({ waits: 2, left: [one, two], out: ["power"] })).toBe(
+    `2 wait at the desk. Rooms ${first} and ${second} have left. The lights went out.`,
+  )
+  expect(
+    says({ waits: 1, rings: true, left: [two], gaveUp: 1, out: ["fire"] }),
+  ).toBe(
+    `Somebody waits at the desk. The phone rings. Room ${second} has left. Somebody gave up waiting for a room. The fire burned down.`,
+  )
+})
+
+it("says nothing of it before anybody is up", () => {
+  const news = { kind: "down", brought: [], at: 1 } as const
+  mount(withTown(begun(), { news }))
+  expect(document.querySelector(".town-news")).not.toBeNull()
+  expect(document.querySelector(".town-news .meanwhile")).toBeNull()
 })
 
 it("says so when there is no water", () => {

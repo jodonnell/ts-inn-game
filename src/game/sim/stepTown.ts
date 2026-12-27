@@ -26,6 +26,7 @@ import { stepGenerator } from "./generator"
 import type { Town } from "./state"
 import { stepSupplies } from "./supplies"
 import { stepStreet } from "@/src/outside/town/sim/stepStreet"
+import { watched, withMeanwhile } from "./meanwhile"
 import { mapOf } from "@/src/outside/town/sim/theMap"
 
 /*
@@ -194,7 +195,7 @@ const stepInside = (
     ...(errands.length > 0 && { errands }),
     ...(waits !== undefined && { waits }),
   }
-  return goes ? goOut(about, next) : { ...about, town: next }
+  return goes ? goOut(about, next) : watched({ ...about, town: next })
 }
 
 /** All of them as away, for the inn to go on without anybody. */
@@ -271,8 +272,11 @@ const areAllResting = (state: WholeState, config: Config): boolean => {
   )
 }
 
-/** One step, or many of a day that everybody rests through. */
-export const stepTown = (
+/** One step, or many of a day that everybody rests through, and what is told after a trip. */
+export const stepTown = (...step: Parameters<typeof stepsOf>): WholeState =>
+  withMeanwhile(stepsOf(...step), TOWN_CONFIG)
+
+const stepsOf = (
   world: World,
   state: WholeState,
   town: Town,

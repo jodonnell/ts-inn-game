@@ -16,6 +16,7 @@ import { DAY } from "@/src/outside/town/sim/hours"
 import { comesIn } from "@/src/outside/town/sim/leaving"
 import type { LootId } from "@/src/outside/town/sim/place"
 import { TOWN_CONFIG } from "./config"
+import { beforeOf } from "./meanwhile"
 import { besideBeds, insideDoor } from "./places"
 import type { Night } from "@/src/outside/town/sim/state"
 import { momentOf } from "@/src/shared/sim/state"
@@ -79,6 +80,7 @@ export const goOut = (state: WholeState, town: Town): WholeState => {
       bags: [],
       nights,
       today: { day, trips },
+      before: beforeOf(state, TOWN_CONFIG),
       night,
       talks: {},
       rests: [],
