@@ -267,7 +267,7 @@ describe("the list of what may go wrong", () => {
   })
 
   it("fills the lobby with one crowd a day at the most", () => {
-    const crowds = ["tour-bus", "nap-convention", "surprise-party", "wedding"]
+    const crowds = ["nap-convention", "surprise-party", "wedding"]
     const days = [1, 2, 3, 4].flatMap((seed) => drawnOn(seed))
     const came = days.map(({ troubles }) =>
       troubles.due.filter(({ id }) => crowds.includes(id)),

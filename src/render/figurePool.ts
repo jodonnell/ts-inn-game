@@ -171,7 +171,7 @@ export const createFigurePool = (make: MakeProps) => {
       // Also while they are in bed, as a guest is
       if (id === VISITOR) return visitorLook
       if (isPlumber) return plumberLook
-      if (kind === "guest" || kind === "rider") return guestLook
+      if (kind === "guest") return guestLook
       if (kind === "maid") return maidLook
       if (kind === "handyman") return handymanLook
       if (kind === "chef") return chefLook

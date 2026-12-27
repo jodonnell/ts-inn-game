@@ -20,7 +20,6 @@ export type Person = Readonly<{
     | "chef"
     | "valuer"
     | "inspector"
-    | "rider"
   id: string
 }>
 
@@ -57,7 +56,6 @@ export const placeOf = (
     chef,
     valuer,
     inspector,
-    bus,
   }: GameState,
   { kind, id }: Person,
 ): Place | undefined =>
@@ -70,7 +68,6 @@ export const placeOf = (
     inspector: inspector?.place,
     player: players.find((each) => each.id === id)?.place,
     guest: guests.find((each) => each.id === id)?.place,
-    rider: bus?.riders.find((each) => each.id === id)?.place,
   })[kind]
 
 /** Whether a place is in a room that the player sees into. */

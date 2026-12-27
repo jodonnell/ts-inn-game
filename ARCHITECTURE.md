@@ -68,8 +68,8 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
 - **What goes wrong on later days** by chance is drawn as each of them begins, from noon on Saturday on, by random numbers of its own
   (`troubles.ts`), out of the list in `laterEvents.ts`. `troubles` in the state has what that day brings and when it
   begins (`due`), and what has been `seen`. An event whose entry says `dry`, such as the mouse that comes in by the
-  front door, never comes on a day with planned weather (`weather.ts`). That weather is no event of the list. The bus,
-  the nap, the surprise party and the wedding below each fill the lobby, so no two of them are on the same day (`notWith`).
+  front door, never comes on a day with planned weather (`weather.ts`). That weather is no event of the list. The nap,
+  the surprise party and the wedding below each fill the lobby, so no two of them are on the same day (`notWith`).
   What waits for somebody once it has begun is kept apart, until it has come or it is too late for that:
   `batComesBy`, `dogComesOn` and `partyWaits`.
   Each event has a file of its own.
@@ -184,11 +184,6 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   before says that it comes. What isn't in the bin by then waits for the next. With nowhere for a bag to go, Sally leaves
   the bins alone. `?event=garbage` begins a game shortly before the truck (`garbageMorning.ts`), as if it were an event
   of the list.
-- **Who comes by bus** (`bus.ts`) is no guest: `bus` in the state has them all, until it is gone, with random numbers of its
-  own. They line up in the lobby. The first in line goes to any guest room whose door stands open, if nobody is in there
-  and its toilet works, and shuts the door on the way out. Some leave the toilet blocked, which is a job as if its guest
-  had called about it. Who waits for too long strays into a room, and a guest there is `disturbed`. They all leave with
-  the bus, and nobody of them is there for long after. In `src/render/` they wear the clothes of guests.
 - **Those who nap** (`naps.ts`) are no guests. `nap` in the state has since when they are there, who is awake and what woke
   them, and when they left. Where each is follows from the step, on a way to a mat that is worked out once. A noise in the
   lobby wakes some of them: a player who runs, uses a door or treads on one, the phone, the bell, or a shout. They nod off

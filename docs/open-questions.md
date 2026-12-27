@@ -1400,21 +1400,6 @@ later days is planned (3.6): only the mouse is left. The commits 3c336ac1 and 92
 - Whoever smells it is a star less happy, once a stay. Default: so.
 - It hisses with the sound of the goose, and stamps with that of the mouse. Default: until it has sounds of its own.
 
-## The bus that stops
-
-- It is one of the events of later days, and stops between 11 AM and 2 PM. Default: so.
-- They say it stops for ten minutes. By the clock of the inn it is four hours, as ten minutes there are over in 6 seconds:
-  two and a half minutes of play. Default: so.
-- An open door is what sends the first in line there, so there is nothing new to press. They only ask for an open door, and
-  nobody says that a room with a guest in it doesn't count. Default: to be seen in play.
-- Six get off. In a test with an empty inn, one player who never wastes a step sees to all six in a bit over a minute, also
-  with only two rooms free. They stray after about as long. Default: to be seen in play.
-- They pay nothing and give no tip. Who strays costs a guest who is in the room and awake what a player who walks in does.
-  An empty room costs nothing. Default: so.
-- What they have left blocked works again by itself once the bus is gone. Default: so.
-- The bus isn't seen or heard, only who gets off it. Default: a horn and a bus in the street later.
-- Two of them look the same, or like a guest, if there are more people than looks. Default: so.
-
 ## The roof that leaks
 
 - It comes on days with planned rain, so far Sunday, and with thunder, so far Tuesday, 45 to 90 minutes after that has begun,

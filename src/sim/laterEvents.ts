@@ -20,7 +20,6 @@ import { byTheCloset } from "./tryingOut"
 import { hasUpgrade } from "./upgrades"
 import { sendValuer } from "./valuer"
 import { startNap } from "./naps"
-import { stopBus } from "./bus"
 import { awaitParty } from "./surpriseParty"
 import { withAllIn, withLongerStays } from "./triedOut"
 import { askForWedding } from "./wedding"
@@ -169,21 +168,11 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     start: sendSkunk,
   },
   {
-    // Everybody on it needs a toilet: see bus.ts.
-    id: "tour-bus",
-    ...{ weight: 1, fromDay: 1 },
-    // While most guests are out, and long before bedtime
-    comes: { from: 11 * 60, to: 14 * 60 },
-    start: stopBus,
-  },
-  {
     // Twelve who lie down in the lobby, and pay for silence: see naps.ts.
     id: "nap-convention",
     ...{ weight: 1, fromDay: 1 },
     // As others ring the phone and come in from the street
     comes: { from: 13 * 60, to: 16 * 60 },
-    // Each of them fills the lobby.
-    notWith: ["tour-bus"],
     start: startNap,
   },
   {
@@ -192,7 +181,7 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     ...{ weight: 1, fromDay: 1 },
     comes: { from: 14 * 60, to: 16 * 60 },
     // Both fill the lobby.
-    notWith: ["tour-bus", "nap-convention"],
+    notWith: ["nap-convention"],
     start: awaitParty,
     tryOut: { prepare: (_, state) => withLongerStays(state), keep: withAllIn },
   },
@@ -205,7 +194,7 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     // It takes a clean floor and coffee: no mud from the rain, and no power failure.
     dry: true,
     // All of them fill the lobby, or take the seats that its guests are to have.
-    notWith: ["tour-bus", "nap-convention", "surprise-party"],
+    notWith: ["nap-convention", "surprise-party"],
     start: askForWedding,
   },
   {

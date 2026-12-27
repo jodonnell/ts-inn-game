@@ -10,10 +10,8 @@ import type {
   Bees,
   Bat,
   Dog,
-  Bus,
   Chef,
   Cleaner,
-  Rider,
   Goose,
   GooseReturns,
   GooseState,
@@ -109,7 +107,6 @@ export const eventsIn = (
       | "inspector"
       | "inspections"
       | ("batComesBy" | "dogComesOn")
-      | "bus"
       | "nap"
       | "party"
       | "partyWaits"
@@ -443,39 +440,6 @@ export const eventsIn = (
     fine: whole(0, mostFine),
   })
 
-  const isRider = where(
-    recordOf<Rider>({
-      id: isId,
-      look: whole(1, config.arrivals.looks - 1),
-      place: isPlace,
-      through: maybe(isThrough),
-      does: keyOf<Rider["does"]>({
-        ...{ waits: 0, goes: 0, inside: 0, strays: 0, leaves: 0 },
-      }),
-      since: isStep,
-      room: maybe(keyOf(world.guestRooms)),
-      says: maybe(isSaid),
-    }),
-    // Who goes to a room, or is in it, knows which.
-    ({ does, room }) =>
-      (room === undefined) === (does === "waits" || does === "leaves"),
-  )
-  const isBus = where(
-    recordOf<Bus>({
-      random: isRandom,
-      came: isMinute,
-      riders: where(
-        listOf(isRider),
-        (riders) => idsOf(riders).size === riders.length,
-      ),
-      blocked: areOf(
-        new Set(Object.keys(world.guestRooms)),
-        whole(0, config.toilet.workSteps - 1),
-      ),
-    }),
-    () => world.wayOut !== undefined,
-  )
-
   const { friends: most, stalls: held } = config.surpriseParty
   const isFriend = recordOf<Friend>({
     id: isId,
@@ -701,7 +665,6 @@ export const eventsIn = (
     dogComesOn: maybe(whole(0, MOST_DAYS)),
     dog: maybe(isDog),
     bat: orNull(isBat),
-    bus: orNull(isBus),
     nap: orNull(isNap),
     party: orNull(isParty),
     partyWaits: orNull(isMinute),

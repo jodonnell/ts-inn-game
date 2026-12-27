@@ -989,35 +989,6 @@ export type Glass = Readonly<{
     | Readonly<{ kind: "sink" }>
 }>
 
-/** Somebody from the bus, who is no guest: see bus.ts. */
-export type Rider = Readonly<{
-  id: string
-  /** What they look like, as for a guest. */
-  look: number
-  place: Place
-  through?: Guest["through"]
-  /**
-   * They wait in line, go to a bathroom or are inside it, have strayed into a guest's
-   * room, or go back to the bus.
-   */
-  does: "waits" | "goes" | "inside" | "strays" | "leaves"
-  /** Since which step. Who still gets off begins with it later. */
-  since: number
-  /** The guest room whose bathroom it is, or that they stray into. */
-  room?: string
-  says?: Guest["says"]
-}>
-
-/** The bus that stops in front of the inn, and whoever of it is about. */
-export type Bus = Readonly<{
-  random: number
-  /** When it came, in minutes since the game's first midnight. */
-  came: number
-  riders: readonly Rider[]
-  /** The guest rooms whose toilet they have blocked, each with the work it has had. */
-  blocked: Readonly<Record<string, number>>
-}>
-
 /** What wakes who naps in the lobby. */
 export type Noise = "run" | "door" | "phone" | "bell" | "shout" | "tread"
 
@@ -1276,8 +1247,6 @@ export type GameState = Readonly<{
    * It is missing on others, and once he is there: see dog.ts.
    */
   dogComesOn?: number
-  /** The bus that has stopped, or null while there is none. */
-  bus: Bus | null
   /** It is null while nobody naps in the lobby. */
   nap: Nap | null
   /** It is null but while there is one. */

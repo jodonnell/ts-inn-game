@@ -288,20 +288,6 @@ export const calledBy = (
   return heardFrom(world, state, calling, viewer, isSeen, config)
 }
 
-/** What those from the bus say so: see bus.ts. */
-export const calledFromBus = (
-  world: World,
-  state: GameState,
-  viewer: Player,
-  isSeen: IsSeen,
-  config: Config,
-): SaidHud[] =>
-  (state.bus?.riders ?? []).flatMap(({ id, place, says }) => {
-    const by = { kind: "rider", id } as const
-    const calling = { by, place, says, about: ABOUT_NOBODY }
-    return heardFrom(world, state, calling, viewer, isSeen, config)
-  })
-
 /** So many tiles along the hallway are in the picture, to both sides. */
 const CRIES_WITHIN = 9
 

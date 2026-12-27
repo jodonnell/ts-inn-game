@@ -75,7 +75,6 @@ export type Who = Readonly<{
     | "valuer"
     | "inspector"
     | "visitor"
-    | "rider"
   id: string
 }>
 
@@ -681,12 +680,6 @@ export const deedOf = (
   { kind, id }: Who,
   config: Config,
 ): Deed => {
-  if (kind === "rider") {
-    const does = state.bus?.riders.find((rider) => rider.id === id)?.does
-    // From one foot to the other
-    const pose = does === "waits" ? "shiver" : "stand"
-    return { ...STANDING, pose, holdsKey: false, holds: null }
-  }
   if (kind === "visitor") {
     const { place } = visitorAt(world, state, config) ?? {}
     // Over the desk, to whoever is behind it

@@ -24,7 +24,6 @@ type Around = Pick<
   | "chef"
   | "valuer"
   | "inspector"
-  | "bus"
 >
 
 /** Each door as it is seen from either side, by its id, looked up once for the same rooms. */
@@ -48,11 +47,10 @@ const isSomebodyBy = (
   config: Config,
 ): boolean => {
   const { players, guests, valuer, inspector } = around
-  const riders = around.bus?.riders ?? []
   const both = sidesIn(world, door)
   const rooms = both.map(({ to }) => to.room)
   const walkers = [
-    ...[...guests, ...riders, ...staffIn(around)],
+    ...[...guests, ...staffIn(around)],
     ...[valuer?.here, inspector],
   ]
   return (
