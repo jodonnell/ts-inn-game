@@ -1,5 +1,6 @@
 import { execFileSync } from "node:child_process"
 import {
+  cpSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -126,5 +127,40 @@ esac`
   it("fail if GitHub doesn't answer, or not with runs", () => {
     expect(() => linkBy("exit 1")).toThrow()
     expect(() => linkBy("echo '{}'")).toThrow()
+  })
+
+  /** Which run's reports the timings are brought up to date by, of those that have any. */
+  const timingsBy = (reports: readonly number[], allRan = "success") => {
+    mkdirSync(join(folder, "scripts"))
+    cpSync("scripts/github", join(folder, "scripts/github"), {
+      recursive: true,
+    })
+    // Run 2 is the last one of main, for the commit of run 1.
+    const gh = `case "$*" in
+  "run list"*"--branch main"*) echo "2 ${COMMIT}" ;;
+  "run list"*) ;;
+  "run download "*) case " ${reports.join(" ")} " in *" $3 "*) ;; *) exit 1 ;; esac
+    for folder; do :; done; mkdir -p "$folder/one"
+    echo '{"testResults":[{"name":"'"$PWD"'/test/a.test.ts","startTime":0,"endTime":'$3'000}]}' >"$folder/one/unit.json" ;;
+  *) ${answers(allRan)} ;;
+esac`
+    withGh(gh, join(folder, "scripts/github/latestTimings.sh"))
+    const seconds = readFileSync(
+      join(folder, "scripts/github/seconds.json"),
+      "utf8",
+    )
+    return (JSON.parse(seconds) as Record<string, number>)["test/a.test.ts"]
+  }
+
+  it("take the timings of the run itself, if it ran any tests", () => {
+    expect(timingsBy([1, 2])).toBe(2)
+  })
+
+  it("take the timings of the earlier run of a commit that wasn't tested again", () => {
+    expect(timingsBy([1])).toBe(1)
+  })
+
+  it("leave the timings as they are if neither has any", () => {
+    expect(timingsBy([], "skipped")).toBeUndefined()
   })
 })
