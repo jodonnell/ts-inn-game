@@ -310,7 +310,7 @@ export const createGroundMaterial = (
           diffuseColor.rgb *= 0.74 + 0.5 * wide;
           float stands = cloudAt( here * 0.55 + 11.0 ) * 0.62 + cloudAt( here * 1.6 ) * 0.2 + pattern.b * 0.3;
           float water = isOut * ( isSoft ? 0.35 : 1.0 ) * smoothstep( 0.69, 0.75, stands + uFlick.w * 0.06 );
-          // The canal is water all over.
+          // The lake is water all over.
           bool isDeep = area.a == ${LAYERS.indexOf("plain")}.0;
           if ( isDeep ) water = 1.0;
           float damp = isOut * pattern.a * 0.5 * ( 0.45 + 0.55 * wide );

@@ -1,6 +1,6 @@
 # The town: its map
 
-The town around the inn, by night. It is the same town every night, so that one gets to know it by heart. Only some doors,
+The town by the inn, by night. The inn itself stands south of it, by a lake. It is the same town every night, so that one gets to know it by heart. Only some doors,
 barricades and what lies where change. What is where is data, in `src/outside/town/sim/map/`, and how it looks is in
 `src/outside/town/render/`. To walk through it: `?event=stroll`, `&quiet` for nobody else about, and `&night=2` for that one of its
 eight nights. It is as well the town of `?event=town`, with the inn by day: see `town-plan.md`.
@@ -17,7 +17,7 @@ Three rules hold it together:
   Who is lost follows the amber ones. In the direction of the inn the edge of the picture glows a little, too.
 - **Further is worse, and richer.** Danger goes from 0 at the inn's door to 4 at the Grand Hotel.
 - **Fronts look south and east,** where the camera is. So south of a street there is only what is low: gardens, the lido, the
-  cemetery, a canal.
+  cemetery. Only the inn's front door faces north, away from the camera, so its roof is cut back there: see below.
 
 ## The map
 
@@ -36,20 +36,40 @@ Three rules hold it together:
    50  U  playground   [HARD-] N  [BAKERY]     [WASH] [house](dog) I villa
        R     (2)       [WARE ] G  [ (1)  ]     [ (1)]        yard  R
    60  C  ---------------(1)-- |  -------- BACK LANE ------------- |
-       H  [ CHURCH    ] #############  [CHEMIST]|[ T H E  ]    L  | [PETROL]
-   70  |  [    (2)    ] ## SQUARE ###  [  (1)  ]|[ I N N  ]    A  | [ shop ]
-       L  ------------- ## fountain #           |    (0)       N  | [ (2)  ]
+       H  [ CHURCH    ] #############  [CHEMIST]|[BOARDING]    L  | [PETROL]
+   70  |  [    (2)    ] ## SQUARE ###  [  (1)  ]|[ HOUSE  ]    A  | [ shop ]
+       L  ------------- ## fountain #           |  (shut)      N  | [ (2)  ]
    80  A  -church path- ############# ===== INN STREET ========== E  pumps
        N  (           ) (  PARK      ) (     LIDO      )            road out
    90     ( CEMETERY  ) ( bandstand  ) (  drained (1)  )  allotments  (shut)
           (    (2)    ) (    (1)     ) (               )
-  100  ------------------------- TOWPATH --------------------------------
-      ~~~~~~~~~~~~~~~~~~~~~~~~~~ CANAL ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  100  ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ HIGHWAY ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^
+  110  ^ firs ^ |  the lot  : cars  :  lamps  :  door [sign]  | ^ firs ^
+       ^ tent ^ [  the rooms                      ]=|  |[ bar ] tables ^
+  120  ^  (2) ^ [     T H E   I N N   (0)              ]    ^   (2)   ^
+  130  ^ ^ ^ ^  [  its wings, as inside                ]    ^ ^ ^ ^ ^ ^
+  145  ~~~~~~~~~~~~~~~~~~~~~~~~ THE LAKE ~~~~~~~~~~~~~~~~~~~~ [jetty] ~~~
 ```
 
 One is out of any place by two ways at least. The places to be trapped in are the school, the station's platform and the Grand
 Hotel, which have one front door and a back door that not every night leaves open. The shortcuts are the alley between the chemist and the
-inn, the gap in the lido's hedge, and the hole in the playground's fence.
+boarding house, the gap in the lido's hedge, and the hole in the playground's fence.
+
+## The inn by the lake
+
+A lodge-like motel among tall firs, tucked away from the highway: from there one sees its red sign and its glow through the
+trees, not its walls. All of it is in `lakeside.ts`, told from its own north-west corner, and `lakesideAt(corner)` puts it into
+any map. Only `oldLakeside.ts` says where it lies in this one. It is drawn by `lakeside*.ts` and `home*.ts` in
+`src/outside/town/render/`.
+
+- **It is the inn one knows from inside:** its wings lie as the rooms of the game's inn do. When those move, `WINGS` has to
+  follow by hand.
+- **It is closed, with its roofs on.** They get thin only about who is behind them, be it oneself, a friend or somebody
+  dangerous, and so do the firs (`homeShowing.ts`, by the rules of `covering.ts`).
+- **The front door is found at once:** the entry has no roof, the door stands open, and light falls out onto the carpet.
+- **Made of** logs, cedar shingles with moss, and a stone chimney that smokes. The inn stays lit where nobody looks, for one
+  to see from the dark where home is.
+- **Light and mist** (`lakesideLight.ts`, `lakesideMist.ts`) are only to look at. What one sees by is as everywhere.
 
 ## The places
 
@@ -77,8 +97,8 @@ nothing. Its key board has more keys than it has rooms.
 
 ## Small stories, told only by what lies about
 
-1. **The proposal.** A table for two in the park, a ring box on a plate. A trail of rose petals goes to the canal, where a
-   boat is missing from its rope, and there are two pairs of shoes.
+1. **The proposal.** A table for two in the park, a ring box on a plate. A trail of rose petals goes towards the lake. At the
+   end of the inn's jetty are two pairs of shoes, and the boat's rope isn't tied to anything any more.
 2. **The cat burglar.** A ladder at the hardware shop, a rope from roof to roof, a sack with fish bones. All the
    town's cats sit on one roof.
 3. **The party.** The square's long table is laid for forty. Each place has a card with a name on it but one, which
@@ -90,7 +110,7 @@ nothing. Its key board has more keys than it has rooms.
 
 **The map**
 
-- An undertaker has moved in between the launderette and the inn's back: "The Last Resort". The lane needed a fourth house.
+- An undertaker has moved in between the launderette and the boarding house's back: "The Last Resort". The lane needed a fourth house.
 - Three rooms have only one way in, and the best to be found: the one under the church's bells, the one the film is shown
   from, and the Grand Hotel's larder. They are `VAULTS` in `finds.ts`.
 - Eight pairs of doors and ways are shut in turns over eight nights (`bars.ts`). Never both of a pair, so that there is
@@ -104,7 +124,7 @@ nothing. Its key board has more keys than it has rooms.
 
 - The medicine is at the chemist's, the flour in the bakehouse, where the baker waits, the trophy where the film is shown
   from, and the painting in the hotel's larder. So the baker speaks of the Grand Hotel now, and not of a villa.
-- Around the square, the chemist's and the bakery stand eight more posts than there were at first, for the
+- Around the square, the chemist's and the bakery stand six more posts than there were at first, for the
   way to the baker not to be a walk in the park. How hard that is was measured with the bots of `test/game/sim/bots.ts`.
 - One can't search through a wall any more. Walls here are a fifth of a tile thick, and shelves were in reach from outside.
 - The first street (`street.ts`, `streetScene.ts`) is still there, and is no longer played.

@@ -110,6 +110,9 @@ the pistol only. The careful one walks and looks about, the hasty one runs and s
 These are nights on which the baker is home already: until then three to five more stand about the bakery, which aren't
 counted here.
 
+This was measured before the inn moved to the lake. The way to the hotel leads over the square since then, which has two posts
+less for it: of twelve nights the careful one still brings 9 home, and the hasty one 1. The others weren't measured again.
+
 So near the inn even running is no great danger, which is meant for the first nights. The danger of a part of the town and
 who is there are in `src/outside/town/sim/drawn.ts`: some 60 guests a night alone, more for two.
 
