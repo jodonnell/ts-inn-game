@@ -4,8 +4,8 @@ import clink from "@/assets/sfx/clink.wav"
 import clunk from "@/assets/sfx/clunk.wav"
 import latch from "@/assets/sfx/latch.wav"
 import register from "@/assets/sfx/register.wav"
-import pour from "@/assets/sfx/pour.wav"
 import rustle from "@/assets/sfx/rustle.wav"
+import siphon from "@/assets/sfx/siphon.wav"
 import up from "@/assets/sfx/yard-up.wav"
 import { FOUND, type Rarity } from "@/src/outside/town/sim/gives"
 import { NIGHT } from "@/src/outside/town/sim/numbers"
@@ -24,8 +24,8 @@ const NOISES = {
   rare: { src: bell, volume: 0.28, rate: 1.35 },
   odd: { src: bell, volume: 0.45, rate: 0.9 },
   takes: { src: rustle, volume: 0.5 },
-  /** Some more fuel is out of a car. */
-  gurgles: { src: pour, volume: 0.3, rate: 0.8 },
+  /** Another stroke of the pump that gets fuel out of a car. */
+  siphons: { src: siphon, volume: 0.7 },
   /** Somebody or something is with one again. */
   joins: { src: up, volume: 0.6 },
   /** A second less of the little time that one has left outdoors. */
@@ -39,16 +39,14 @@ const secondsLeft = (spent = 0) => Math.ceil((NIGHT.clock.most - spent) / 20)
 
 /** Where one is, for what is only heard from close by. */
 type Ear = Readonly<{ map: TownMap; at: Point }>
-/** Every so many steps fuel gurgles as it runs out of a car, */
-const GURGLES = 30
-/** and is heard from so far. */
+/** A siphon is heard from so far. */
 const NEAR = 2 * NIGHT.siphon.reach
 
-const gurglesIn = (before: Night, now: Night, { map, at }: Ear): boolean =>
+const siphonsIn = (before: Night, now: Night, { map, at }: Ear): boolean =>
   (map.cars ?? []).some(({ id, cap }) => {
     const [had, ran] = [before.cars?.[id], now.cars?.[id]]
     if (had === undefined || ran === undefined || ran === had) return false
-    return had % GURGLES === 0 && farBetween(cap, at) < NEAR
+    return had % NIGHT.siphon.stroke === 0 && farBetween(cap, at) < NEAR
   })
 
 /** What a player hears as one night becomes the next step of it. */
@@ -59,7 +57,7 @@ const heardIn = (
   ear?: Ear,
 ): NoiseName[] => {
   const heard: NoiseName[] = []
-  if (ear && gurglesIn(before, now, ear)) heard.push("gurgles")
+  if (ear && siphonsIn(before, now, ear)) heard.push("siphons")
   const [had, left] = [before, now].map(({ spent }) => secondsLeft(spent[id]))
   if (left < had && left * 20 < NIGHT.clock.warns) heard.push("ticks")
   const spot = now.searches[id]?.spot

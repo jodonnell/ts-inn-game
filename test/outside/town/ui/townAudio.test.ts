@@ -61,21 +61,20 @@ it("has what is taken, a bag that is fetched and the baker's freedom heard", () 
   expect(heard(quiet, { ...quiet, baker })).toHaveLength(1)
 })
 
-it("gurgles every now and then while fuel runs out of the car beside one", () => {
+it("has each stroke of the siphon heard by who is beside it", () => {
   const { id, cap } = TOWN.cars![0]
-  const gurgles = (at: Point, runs: number) => {
+  const strokes = (at: Point, runs: number) => {
     const audio = createTownAudio("ann")
     for (let ran = 0; ran <= runs; ran += 1)
       audio.follow({ ...quiet, cars: { [id]: ran } }, { map: TOWN, at })
-    const { length } = Howl.played
+    const { length } = Howl.played.filter(({ name }) => name === "siphon")
     Howl.played = []
     return length
   }
-  const { takes, reach } = NIGHT.siphon
-  expect(gurgles(cap, 0)).toBe(0)
-  expect(gurgles(cap, takes)).toBeGreaterThan(3)
-  expect(gurgles(cap, takes)).toBeLessThan(takes / 10)
-  expect(gurgles({ x: cap.x + 3 * reach, y: cap.y }, takes)).toBe(0)
+  const { takes, reach, stroke } = NIGHT.siphon
+  expect(strokes(cap, 0)).toBe(0)
+  expect(strokes(cap, takes)).toBe(takes / stroke)
+  expect(strokes({ x: cap.x + 3 * reach, y: cap.y }, takes)).toBe(0)
 })
 
 it("lets what the other one looks into be", () => {

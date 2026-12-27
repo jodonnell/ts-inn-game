@@ -10,8 +10,9 @@ import { hasRoomFor } from "./searching"
 import type { Night } from "./state"
 
 /*
- * Fuel out of the cars that stand about. A few have some on a day. Whoever holds E beside the
- * filler of one gets it out: a small can, slowly, and much more quietly than out of a pump.
+ * Fuel out of the cars that stand about. A few have some on a day. Everybody has a siphon, and
+ * who holds E beside the filler of one gets it out: a small can, slowly, and much more quietly
+ * than out of a pump.
  */
 
 /** The cars that have some on the day of this seed, with nothing out of them yet. */

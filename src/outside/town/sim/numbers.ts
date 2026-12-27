@@ -88,6 +88,8 @@ export const NIGHT = {
     /** how long E is held for that, in all, */
     // 9 seconds
     takes: 180,
+    /** each stroke of its pump, */
+    stroke: 18,
     /** and from how far off it is heard. */
     noise: 5 * TILE,
   },
