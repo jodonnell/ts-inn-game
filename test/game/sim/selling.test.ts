@@ -69,22 +69,35 @@ describe("selling to a guest", () => {
   })
 
   it("comes after a far door that E would shut", () => {
-    const { x, y } = lobby.players[0].place
+    // A step back, from where they aren't greeted, but still buy.
+    const { x, y } = lobby.guests[0].place
+    const back = [0, 1, 2, 3, 4, 5, 6, 7]
+      .map((i) => ({
+        x: Math.round(
+          x + 1.8 * CONFIG.unitsPerTile * Math.cos((i * Math.PI) / 4),
+        ),
+        y: Math.round(
+          y + 1.8 * CONFIG.unitsPerTile * Math.sin((i * Math.PI) / 4),
+        ),
+      }))
+      .map((place) => withAt(there, place))
+      .find((each) => {
+        const { tap, hold } = interactionsOf(
+          ...([innWorld, each, each.players[0], CONFIG] as const),
+        )
+        return !tap && !hold && actAt(each)?.kind === "sell"
+      })!
     const doors = innWorld.rooms.lobby.doors.filter(({ isArch }) => !isArch)
     const [door] = doors.toSorted(
       (one, other) =>
         Math.hypot(one.x - x, one.y - y) - Math.hypot(other.x - x, other.y - y),
     )
     const wide = { ...CONFIG, closeReach: 100 * CONFIG.unitsPerTile }
-    // They have been greeted by now.
-    const greeted = after(open, 1, { ann: says("leave") })
-    const left = { ...greeted, doors: { ...greeted.doors, [door.id]: true } }
+    const left = { ...back, doors: { ...back.doors, [door.id]: true } }
     const { tap } = interactionsOf(innWorld, left, left.players[0], wide)
     expect(tap).toMatchObject({ kind: "door", isFar: true })
     expect(actOf(innWorld, left, left.players[0], wide)).toBeNull()
-    expect(actOf(innWorld, greeted, greeted.players[0], wide)?.kind).toBe(
-      "sell",
-    )
+    expect(actOf(innWorld, back, back.players[0], wide)?.kind).toBe("sell")
   })
 
   it("isn't done with who waits to be talked to, from a step too far away for that", () => {
