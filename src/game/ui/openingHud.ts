@@ -1,4 +1,12 @@
+import { OPENING } from "@/src/game/sim/config"
+import {
+  aimOf,
+  openingActOf,
+  type OpeningAct,
+} from "@/src/game/sim/openingActs"
 import type { WholeState } from "@/src/game/sim/state"
+import { momentOf } from "@/src/shared/sim/state"
+import type { World } from "@/src/sim/world"
 
 /* What is to be shown over the opening, worked out from the state: see opening.ts in sim. */
 
@@ -7,17 +15,28 @@ export type OpeningHud = Readonly<{
   areEyesOpening: boolean
   /** How it is skipped, or that the other one still has to ask for it, or has done so. */
   skip: "how" | "waits" | "friendAsks"
+  /** What E does. */
+  prompt: OpeningAct | null
+  /** Where they are to go, for who has been astray for a while. */
+  astray: NonNullable<ReturnType<typeof aimOf>>["is"] | null
 }>
 
 export const openingHudOf = (
-  { town }: WholeState,
+  world: World,
+  state: WholeState,
   playerId: string,
 ): OpeningHud | null => {
-  if (!town?.opening) return null
-  const { at, skips } = town.opening
+  const { opening, night } = state.town ?? {}
+  if (!opening) return null
+  const { at, skips, nearest } = opening
+  const own = state.players.find(({ id }) => id === playerId)
+  const isAstray =
+    nearest && !night && momentOf(state) - nearest.since >= OPENING.astray
   const isAsked = skips.includes(playerId)
   return {
     areEyesOpening: at === "wakes",
     skip: isAsked ? "waits" : skips.length > 0 ? "friendAsks" : "how",
+    prompt: own && !night ? openingActOf(world, state, own) : null,
+    astray: isAstray ? (aimOf(world, opening)?.is ?? null) : null,
   }
 }

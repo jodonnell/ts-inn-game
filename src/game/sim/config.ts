@@ -42,4 +42,9 @@ export const OPENING = {
   wakes: 120,
   /** Until so many of them they are still drawn in bed. Their eyes are shut as they get up. */
   lies: 66,
+  /** How near one has to be to what lies in the lean-to, in tiles. */
+  reach: 1.2,
+  /** Who comes no nearer to where they are to go for so many steps is told where that is. */
+  // 15 seconds
+  astray: 300,
 } as const

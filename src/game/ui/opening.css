@@ -52,6 +52,22 @@
   background: #b5552f;
 }
 
+.opening-prompt {
+  position: absolute;
+  bottom: 5.2rem;
+  left: 50%;
+  width: max-content;
+  max-width: 80vw;
+  margin: 0;
+  padding: 0.35em 0.9em;
+  border-radius: 1.2em;
+  transform: translateX(-50%);
+  background: #0b0f1ac4;
+}
+.opening-prompt.says {
+  font-style: italic;
+}
+
 /* Through one's eyes as they open, close and open again, all blurred at first. */
 .opening-eyes {
   position: fixed;

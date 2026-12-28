@@ -3,10 +3,12 @@ import { momentOf } from "@/src/shared/sim/state"
 import { stepsIn } from "@/src/sim/clock"
 import type { GameOptions } from "@/src/sim/createGame"
 import { isBedOfPlayers } from "@/src/sim/onTheFloor"
+import { interactionsOf } from "@/src/sim/interaction"
 import { generatorIn, runDry } from "@/src/sim/power"
 import { middleOf, roomAt, type World } from "@/src/sim/world"
 import { OPENING, TOWN_CONFIG } from "./config"
 import { FIRST_DAY, firstMorning } from "./firstMorning"
+import { nearestOf, openingActOf } from "./openingActs"
 import { doorsTo } from "./theWay"
 import type { Opening, Town, WholeState } from "./state"
 
@@ -43,7 +45,7 @@ export const openingInTown = (
     town: {
       ...morning.town!,
       tank: 0,
-      opening: { at: "wakes", since: momentOf(morning), skips: [] },
+      opening: { at: "wakes", since: momentOf(morning), took: [], skips: [] },
     },
   }
 }
@@ -109,12 +111,43 @@ const goesOn = (opening: Opening, now: number): Opening =>
     ? { ...opening, at: "seeks", since: now }
     : opening
 
-/** What players do, given where they are in it. */
-const inputsIn = ({ at }: Opening, inputs: Inputs): Inputs =>
+/** What is picked up once each who presses E has done so. */
+const taking = (
+  world: World,
+  { players, town }: WholeState,
+  opening: Opening,
+  inputs: Inputs,
+): Opening["took"] => {
+  let { took } = opening
+  for (const player of players) {
+    const { interactPressed, away } = inputOf(inputs, player.id)
+    if (!interactPressed || away) continue
+    const now = { town: { ...town!, opening: { ...opening, took } } }
+    const act = openingActOf(world, now, player)
+    if (act) took = [...took, act.what]
+  }
+  return took
+}
+
+/** What players do of all that they could, given where they are in it: they walk, and open doors. */
+const inputsIn = (
+  world: World,
+  state: WholeState,
+  { at }: Opening,
+  inputs: Inputs,
+): Inputs =>
   Object.fromEntries(
-    Object.keys(inputs).map((id) => {
-      const { away, ...input } = inputOf(inputs, id)
-      const does = at === "wakes" ? NO_INPUT : { ...input, choice: null }
+    state.players.map((player) => {
+      const { id } = player
+      const { away, interactPressed, ...input } = inputOf(inputs, id)
+      const isAtDoor = () =>
+        openingActOf(world, state, player) === null &&
+        interactionsOf(world, state, player, TOWN_CONFIG).tap?.kind === "door"
+      const walks = {
+        ...{ ...input, choice: null, interactHeld: false },
+        interactPressed: interactPressed && isAtDoor(),
+      }
+      const does = at === "wakes" ? NO_INPUT : walks
       return [id, { ...does, ...(away && { away }) }]
     }),
   )
@@ -132,7 +165,14 @@ export const stepOpening = (
   const there = was.players.filter(({ id }) => !inputOf(inputs, id).away)
   if (there.length > 0 && there.every(({ id }) => skips.includes(id)))
     return over(world, was, town)
-  const next = inTheDark(was, usual(was, inputsIn(opening, inputs)))
-  const now = goesOn({ ...opening, skips }, momentOf(next))
-  return { ...next, town: { ...town, opening: now } }
+  const took = taking(world, was, opening, inputs)
+  const next = inTheDark(was, usual(was, inputsIn(world, was, opening, inputs)))
+  const now = momentOf(next)
+  const { nearest: _, ...then } = goesOn({ ...opening, skips, took }, now)
+  void _
+  const nearest = nearestOf(world, next, opening, then, now)
+  return {
+    ...next,
+    town: { ...town, opening: { ...then, ...(nearest && { nearest }) } },
+  }
 }

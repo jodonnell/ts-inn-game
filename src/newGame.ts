@@ -53,9 +53,11 @@ import { nightMinute } from "@/src/game/sim/stepTown"
 import { createGeneratorView } from "@/src/game/render/generator"
 import { createLanternView } from "@/src/game/render/lantern"
 import { createLarderView } from "@/src/game/render/larder"
+import { createOpeningThings } from "@/src/game/render/openingThings"
 import { createTrophyView } from "@/src/game/render/trophy"
 import { createSkipping, type Skipping } from "@/src/game/session/skipping"
 import { mountUi } from "@/src/game/ui"
+import { createOpeningAudio } from "@/src/game/ui/openingAudio"
 import { openingHudOf } from "@/src/game/ui/openingHud"
 import type { Notice } from "@/src/game/ui/App"
 import type { GameMenuOptions } from "@/src/shared/ui/GameMenu"
@@ -308,7 +310,7 @@ const showGame = ({
     ...{ container, doorCards, isShown, withOthers: asDrawn },
     more: [
       ...[createTrophyView, createLarderView, createGeneratorView],
-      createLanternView,
+      ...[createLanternView, createOpeningThings],
     ],
     onDraw: pictures.show,
     isBellRung: (last, state) => isBellRung(last, state, CONFIG),
@@ -430,6 +432,11 @@ const showTown = (
     if (isNow) inn.quiet?.()
     if (!isFirst) onSwap()
   })
+  const openingAudio =
+    inn.playing && game.getFrame().current.town?.opening
+      ? createOpeningAudio(innWorld, playerId)
+      : null
+  const unwatchOpening = openingAudio && game.watch(openingAudio.follow)
   showForTest(game)
   isReady = true
   if (street) game.start()
@@ -445,7 +452,7 @@ const showTown = (
     onCount: street?.onCount,
     opening: {
       watch: game.watch,
-      now: () => openingHudOf(game.getFrame().current, playerId),
+      now: () => openingHudOf(innWorld, game.getFrame().current, playerId),
       held: options.skipping.share,
     },
     onOpen(isOpen: boolean) {
@@ -459,6 +466,8 @@ const showTown = (
     },
     end() {
       unwatch()
+      unwatchOpening?.()
+      openingAudio?.dispose()
       leaveHome()
       leaveOpening()
       inn.end()

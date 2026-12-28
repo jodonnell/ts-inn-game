@@ -80,6 +80,17 @@ export const OpeningOver = ({
 }: Readonly<{ hud: OpeningHud; shown: OpeningShown; locale: Locale }>) => (
   <div className="opening-over">
     {hud.areEyesOpening && <Eyes />}
+    {hud.prompt ? (
+      <p className="opening-prompt" aria-live="polite">
+        <kbd>E</kbd> {OPENING_WORDS[locale].take[hud.prompt.what]}
+      </p>
+    ) : (
+      hud.astray && (
+        <p className="opening-prompt says" aria-live="polite">
+          {OPENING_WORDS[locale].astray[hud.astray]}
+        </p>
+      )
+    )}
     <Skip {...{ skip: hud.skip, shown, locale }} />
   </div>
 )
