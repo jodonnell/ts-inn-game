@@ -252,16 +252,20 @@ const inputsIn = (
     }),
   )
 
+/** Who is still in the game. For who is only out of touch for a moment, the others wait. */
+const thereIn = ({ players }: WholeState, inputs: Inputs) =>
+  players.filter(({ id }) => inputOf(inputs, id).away !== "forGood")
+
 /** Since when somebody waits in the street with all that they need, and whether all go out. */
 const stepDoor = (
   world: World,
-  { players }: WholeState,
+  state: WholeState,
   { at, took, waits }: Opening,
   inputs: Inputs,
   now: number,
 ): Readonly<{ waits?: number; goes: boolean }> => {
   if (at !== "seeks" || took.length < THINGS.length) return { goes: false }
-  const there = players.filter(({ id }) => !inputOf(inputs, id).away)
+  const there = thereIn(state, inputs)
   const ready = there.filter(({ place }) => isInStreet(world, place))
   if (ready.length === 0) return { goes: false }
   const since = waits ?? now
@@ -296,7 +300,7 @@ export const stepOpening = (
   >,
 ): WholeState => {
   const skips = skipping(opening, inputs, momentOf(was))
-  const there = was.players.filter(({ id }) => !inputOf(inputs, id).away)
+  const there = thereIn(was, inputs)
   const isSkipped =
     there.length > 0 && there.every(({ id }) => skips.includes(id))
   const isSeen =

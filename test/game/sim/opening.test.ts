@@ -97,6 +97,12 @@ describe("skipping the opening", () => {
     expect(one.town).not.toHaveProperty("opening")
   })
 
+  it("waits for who is only out of touch for a moment", () => {
+    const away = { ...NO_INPUT, away: "briefly" as const }
+    const one = step(together, { ann: asking, bob: away })
+    expect(one.town!.opening!.skips).toEqual(["ann"])
+  })
+
   it("never has the moment go back, however late it is", () => {
     const late = { ...alone, ahead: 1_000_000 }
     const morning = step(late, { ann: asking })

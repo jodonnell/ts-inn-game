@@ -117,6 +117,11 @@ describe("who waits at the door for the other", () => {
     expect(isOut(after(one, 3, { bob: away }))).toBe(true)
   })
 
+  it("waits for who is only out of touch for a moment", () => {
+    const away = { ...NO_INPUT, away: "briefly" as const }
+    expect(isIn(after(one, 3, { bob: away }))).toBe(true)
+  })
+
   it("begins to wait anew if they go in again", () => {
     const back = {
       ...withAt(after(one, DAY.waits - 50), both.players[0].place, "ann"),
