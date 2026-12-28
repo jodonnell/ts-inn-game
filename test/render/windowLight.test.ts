@@ -24,10 +24,21 @@ const sheenAt = (hour: number) => {
 }
 
 describe("windows in the varnish", () => {
-  it.each([5 + 32 / 60, 12, 20.2, 23])(
+  it.each([5 + 32 / 60, 20.2, 23])(
     "are as bright as their sky without sun, at %d",
     (hour) => {
       for (const share of sheenAt(hour)) expect(share).toBeCloseTo(1)
+    },
+  )
+
+  it.each([8.5, 12.5, 16])(
+    "are fainter beside the light of the sun, at %d",
+    (hour) => {
+      // Or they look like a stain there.
+      for (const share of sheenAt(hour)) {
+        expect(share).toBeGreaterThan(0.4)
+        expect(share).toBeLessThan(0.6)
+      }
     },
   )
 })

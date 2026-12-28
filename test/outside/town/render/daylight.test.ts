@@ -37,7 +37,7 @@ it("has the light that lies about lamps get weaker by day, and still there to be
   }
 })
 
-it("has lamps and neon pale, and shadows get faint", () => {
+it("has lamps and neon pale by day, and shadows get faint in rain", () => {
   showAt(22)
   expect(town.uniforms.uLit.value.toArray()).toEqual([1, 1, 1])
   expect(moon.shadow.intensity).toBe(1)
@@ -45,6 +45,7 @@ it("has lamps and neon pale, and shadows get faint", () => {
   const [lamps, glow] = town.uniforms.uLit.value.toArray()
   expect(lamps).toBeLessThan(glow)
   expect(glow).toBeLessThan(1)
+  showAt(12, { rain: 0.5, flash: 0 })
   expect(moon.shadow.intensity).toBeLessThan(0.5)
 })
 

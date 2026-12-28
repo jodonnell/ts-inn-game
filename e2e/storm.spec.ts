@@ -19,6 +19,7 @@ import {
   showInn,
   stepAt,
   STORMY_NIGHT,
+  type Seen,
 } from "./helpers/innView"
 import { countPrograms } from "./helpers/programs"
 
@@ -32,6 +33,8 @@ const LINES = [0.35, 0.42, 0.6, 0.7, 0.8].flatMap((up) => [
   [inGlass(0.06, up), inGlass(0.44, up)],
   [inGlass(0.56, up), inGlass(0.94, up)],
 ])
+/** Spots all along the top of one half, where the sky is. */
+const SKY = Array.from({ length: 20 }, (_, i) => inGlass(0.06 + i * 0.02, 0.85))
 type Look = Awaited<ReturnType<typeof lookAround>>
 const glassIn = (look: Look) =>
   LINES.flatMap(([start, end]) => look.along(start, end))
@@ -50,10 +53,12 @@ const changeBetween = (one: readonly number[], other: readonly number[]) =>
   meanOf(one.map((each, i) => Math.abs(each - other[i])))
 
 const NEXT_DAY = CONFIG.stepsPerDay
-/** Friday in full daylight */
+/** Friday in full daylight, as a sky at dawn has little color that a storm could take from it. */
 const IN_RAIN = stepAt(MIDDAY) - NEXT_DAY
 /** Monday at the same hour: windows drip through the morning after the storm. */
 const ONCE_DRY = IN_RAIN + 3 * CONFIG.stepsPerDay
+const colorfulness = ({ r, g, b }: Omit<Seen, "light">) =>
+  (Math.max(r, g, b) - Math.min(r, g, b)) / Math.max(r, g, b)
 
 test("rain runs past the windows under a dark sky, until it clears @draws", async ({
   page,
@@ -69,6 +74,12 @@ test("rain runs past the windows under a dark sky, until it clears @draws", asyn
   const skyIn = (look: Look) =>
     meanOf(look.along(inGlass(0.06, 0.85), inGlass(0.44, 0.85)))
   expect(skyIn(now)).toBeLessThan(0.75 * skyIn(calm))
+  const colorIn = (look: Look) => {
+    const seen = SKY.map((spot) => look.at(spot))
+    const mean = (of: keyof Seen) => meanOf(seen.map((each) => each[of]))
+    return colorfulness({ r: mean("r"), g: mean("g"), b: mean("b") })
+  }
+  expect(colorIn(now)).toBeLessThan(0.6 * colorIn(calm))
 
   const soon = await look(IN_RAIN + 3)
   expect(changeBetween(glassIn(now), glassIn(soon))).toBeGreaterThan(2)
@@ -120,7 +131,8 @@ test("it rains by day on a later day, and that makes no shader anew @draws", asy
   const rain = await look((full + clearsFrom) / 2)
   const soon = await look((full + clearsFrom) / 2, 3)
   expect(changeBetween(rain, soon)).toBeGreaterThan(1)
-  // It is still day.
+  // Under clouds, but by day
+  expect(meanOf(rain)).toBeLessThan(0.9 * meanOf(dry))
   expect(meanOf(rain)).toBeGreaterThan(meanOf(await look(23.5 * 60)))
   expect(await programs()).toBe(before)
 })
