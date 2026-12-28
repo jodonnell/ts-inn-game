@@ -5,11 +5,12 @@ import { hasFuel } from "./firstTrip"
 import { NIGHT } from "./numbers"
 import type { Freed, Night } from "./state"
 import type { Street } from "./stepStreet"
+import { followersIn } from "./stray"
 import type { TownMap } from "./place"
 
 /* Through the inn's door out of the street. What comes of it is not known here. */
 
-/** Whether the baker is so near that they come in too. */
+/** Whether the baker, or who else goes with one, is so near that they come in too. */
 export const comesIn = (
   { home }: TownMap,
   baker: Freed | undefined,
@@ -77,10 +78,9 @@ export const stepLeaving = (
   )
     return { night: { ...away, leaves: 0 }, goesIn: false }
   const leaves = night.leaves + 1
-  const follows =
-    night.baker?.does === "follows" || night.baker?.does === "ducks"
   const leavesSomebody =
-    up.length < there.length || (follows && !comesIn(map, night.baker))
+    up.length < there.length ||
+    followersIn(night).some((each) => !comesIn(map, each))
   const long = leavesSomebody ? NIGHT.leaves : NIGHT.goesIn
   return { night: { ...away, leaves }, goesIn: leaves >= long }
 }

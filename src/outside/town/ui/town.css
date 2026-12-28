@@ -301,6 +301,18 @@
   font-size: 0.9em;
 }
 
+/* What the day has just brought */
+.event-note {
+  position: absolute;
+  top: 4.6rem;
+  left: 50%;
+  width: max-content;
+  max-width: min(30rem, 80vw);
+  margin: 0;
+  padding: 0.5em 1.1em;
+  transform: translateX(-50%);
+}
+
 .town-news {
   position: absolute;
   top: 4.2rem;

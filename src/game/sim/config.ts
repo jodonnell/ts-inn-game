@@ -27,6 +27,7 @@ export const TOWN_CONFIG: Config = {
       ...{ warnsAt: DAY.closes - 60, at: DAY.closes },
     },
   },
+  // The game on top draws what a day brings: see events/draw.ts.
   troubles: { ...CONFIG.troubles, fromDay: NEVER },
   // Sally asks for nothing but what is agreed on in the shop, as all others there.
   maid: { ...CONFIG.maid, wage: 0 },

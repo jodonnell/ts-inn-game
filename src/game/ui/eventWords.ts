@@ -1,0 +1,262 @@
+import type { EventLineId, NoteId } from "@/src/game/sim/events/lines"
+import type { Locale } from "@/src/shared/ui/locale"
+
+/*
+ * All that is said and written about what a day brings in a game with a town: see
+ * docs/story.md for what may be in it, and what never is.
+ */
+
+type Offer = Readonly<{
+  /** What E does, */
+  yes: string
+  /** and what walking off does. */
+  no: string
+}>
+
+export type EventWords = Readonly<{
+  /** Each line in its parts: see lines.ts in src/game/sim/events. */
+  lines: Readonly<Record<EventLineId, readonly string[]>>
+  offers: Partial<Readonly<Record<EventLineId, Offer>>>
+  /** What is told to everybody, about a thing, a room by its number, or nothing. */
+  notes: Readonly<Record<NoteId, (what: string | null) => string>>
+  /** On the slip, of who isn't back: which room, and where they were going, if that has a name. */
+  missing: (room: string, place: string | null) => string
+  does: Readonly<{ pickUp: string; talk: string; goOn: string; end: string }>
+  knocks: string
+  counts: (number: number) => string
+  /** Whom they call by name, and what those say to that. */
+  names: readonly string[]
+  greets: (name: string) => string
+  isNamed: readonly string[]
+  /** What those say who don't get a room. */
+  sentAway: readonly string[]
+}>
+
+const NAMES = [
+  "Walter Pim",
+  "Agnes Dollop",
+  "Hubert Loaf",
+  "Dorothea Plum",
+  "Cornelius Bun",
+  "Mabel Thimble",
+  "Otto Crumb",
+  "Winifred Peel",
+] as const
+
+const BED_FOR = {
+  yes: "Give them a room. The others go",
+  no: "Or walk off, and hear the others",
+}
+const CAMA_POR = {
+  yes: "Darles una habitación. Los otros se van",
+  no: "O alejarse, y escuchar a los otros",
+}
+
+export const EVENT_WORDS: Readonly<Record<Locale, EventWords>> = {
+  en: {
+    lines: {
+      noMaskAsks: [
+        "Good morning! I seem to have come out without my mask. Silly.",
+        "It smells so clean out here. I've been having ever so much of it.",
+        "I have no money. Could I stand somewhere until I'm myself again?",
+      ],
+      noMaskIsOdd: ["Shh. I had it at four hundred, and then you came."],
+      noMaskThanks: [
+        "I'm told I was a little odd today. I do apologise to the wall.",
+        "Here, take this. I don't know why I was carrying it.",
+      ],
+      hoseCaught: [
+        "Ah. You're up. I was only looking at your generator.",
+        "With a hose, yes. It's for my car. I'd like to be further away by Tuesday.",
+        "I can pay for it. Or I put it back, and we never speak of this at breakfast.",
+      ],
+      hoseFound: [
+        "Drops? In front of my door? How strange. I sleep very deeply.",
+        "All right. It was me. I have money. Please don't tell the others.",
+      ],
+      wentOutThanks: [
+        "I only sat down for a minute. Then I couldn't think what comes after sitting.",
+        "You came out for me. Nobody has ever come out for me. Please take this.",
+      ],
+      wentOutIsOdd: ["…"],
+      bedForFuel: [
+        "One room, please. Not next to them. Not above them either.",
+        "It's them or us, I'm afraid. They know what they did at the car wash.",
+        "There's a full can of fuel in it for you.",
+      ],
+      bedForFood: [
+        "A room, please. And we'd sleep better if those two weren't in the building.",
+        "We shared a tent with them for a week. We won't be sharing a roof.",
+        "We've got a box of food we could leave with you. Most of it is soup.",
+      ],
+      bedForMedicine: [
+        "Do you have a room? Don't tell the others that we asked. They'll ask as well.",
+        "They hum. All night, the same bit. We can't be in one house with that.",
+        "We'd give you our medicine. We only need it when they're near.",
+      ],
+      bedForMetal: [
+        "We were here first. We held the door for them, that's all.",
+        "Somebody sleeps in the car tonight, and it's a small car, and it's theirs.",
+        "We have scrap metal. Good scrap. Some of it was a tuba.",
+      ],
+      bedNotReady: [
+        "We'll wait until a room is made up. If they can stand there, so can we.",
+      ],
+    },
+    offers: {
+      bedForFuel: BED_FOR,
+      bedForFood: BED_FOR,
+      bedForMedicine: BED_FOR,
+      bedForMetal: BED_FOR,
+      noMaskAsks: {
+        yes: "Let them in. They look thirsty",
+        no: "Or walk off, and leave them out there",
+      },
+      hoseCaught: {
+        yes: "Let them pay for it",
+        no: "Or walk off: they put it back, and leave tomorrow",
+      },
+      hoseFound: { yes: "Take the money", no: "Or walk off, and say no more" },
+    },
+    notes: {
+      noMaskKnocks: () => "Somebody is knocking at the front door.",
+      noMaskLeft: (what) =>
+        `Your visitor has gone, and has left something on the desk: ${what}.`,
+      hoseHeard: () => "Something gurgles, out by the generator.",
+      hoseLess: () =>
+        "There is less in the generator than last night. And something has dripped.",
+      wentOutGoes: (room) => `Room ${room} is going out for a short walk.`,
+      wentOutMissing: (room) =>
+        `Room ${room} went out for a short walk, and isn't back.`,
+      wentOutBack: (room) =>
+        `Room ${room} has checked out. They didn't say a word.`,
+      bedsTwo: () =>
+        "Two groups have come in at once. Each wants a room, and not with the other here.",
+      bedsGiven: (what) => `For the house: ${what}.`,
+      bedsBothGo: () => "Both groups have gone, on opposite sides of the road.",
+      pantryHeard: () => "Something is pattering about in the supply closet.",
+      pantryLess: () =>
+        "There is a box of food fewer. It was opened from the inside.",
+      pantryCaught: () =>
+        "It's out on the grass now, still rolled up. It smells of biscuits.",
+    },
+    missing: (room, place) =>
+      `Room ${room} isn't back from a short walk${place ? `, ${place}` : ""}.`,
+    does: { pickUp: "Pick it up", talk: "Talk", goOn: "Go on", end: "Right" },
+    knocks: "Knock, knock.",
+    counts: (number) => `… ${number} …`,
+    names: NAMES,
+    greets: (name) => `You're ${name}.`,
+    sentAway: [
+      "We'd have been lovely guests. Ask anybody but them.",
+      "Give them our regards. No, don't.",
+      "We didn't like the wallpaper anyway.",
+    ],
+    isNamed: ["I never told anybody that.", "Do we know each other?"],
+  },
+  es: {
+    lines: {
+      noMaskAsks: [
+        "¡Buenos días! Creo que he salido sin mi máscara. Qué tontería.",
+        "Aquí fuera huele tan limpio. Llevo un buen rato hinchándome.",
+        "No tengo dinero. ¿Podría quedarme de pie en algún sitio hasta que se me pase?",
+      ],
+      noMaskIsOdd: ["Chis. Iba por cuatrocientos, y ha llegado usted."],
+      noMaskThanks: [
+        "Me dicen que hoy he estado algo raro. Le pido disculpas a la pared.",
+        "Tenga, quédese con esto. No sé por qué lo llevaba encima.",
+      ],
+      hoseCaught: [
+        "Ah. Sigue usted en pie. Solo miraba su generador.",
+        "Con una manguera, sí. Es para mi coche. Me gustaría estar más lejos antes del martes.",
+        "Puedo pagarlo. O lo devuelvo, y no se habla de esto en el desayuno.",
+      ],
+      hoseFound: [
+        "¿Gotas? ¿Delante de mi puerta? Qué raro. Yo duermo como un tronco.",
+        "Está bien. Fui yo. Tengo dinero. No se lo diga a los demás, por favor.",
+      ],
+      wentOutThanks: [
+        "Solo me senté un minuto. Y luego no se me ocurría qué viene después de sentarse.",
+        "Ha salido a buscarme. A mí nunca me había buscado nadie. Tenga, por favor.",
+      ],
+      wentOutIsOdd: ["…"],
+      bedForFuel: [
+        "Una habitación, por favor. Que no esté al lado de la suya. Ni encima.",
+        "O ellos o nosotros, me temo. Ya saben lo que hicieron en el túnel de lavado.",
+        "Hay un bidón lleno de gasóleo para usted.",
+      ],
+      bedForFood: [
+        "Una habitación, por favor. Y dormiríamos mejor sin esos dos en el edificio.",
+        "Compartimos una tienda de campaña con ellos una semana. Un techo, no.",
+        "Podemos dejarle una caja de comida. Casi todo es sopa.",
+      ],
+      bedForMedicine: [
+        "¿Tiene habitación? No les diga a los otros que hemos preguntado. Preguntarán también.",
+        "Tararean. Toda la noche, el mismo trozo. No podemos estar en una casa con eso.",
+        "Le daríamos nuestra medicina. Solo la necesitamos cuando están cerca.",
+      ],
+      bedForMetal: [
+        "Nosotros llegamos primero. Solo les sujetamos la puerta.",
+        "Alguien duerme hoy en el coche, y es un coche pequeño, y es el suyo.",
+        "Tenemos chatarra. De la buena. Una parte fue una tuba.",
+      ],
+      bedNotReady: [
+        "Esperamos a que haya una habitación lista. Si ellos aguantan aquí de pie, nosotros también.",
+      ],
+    },
+    offers: {
+      bedForFuel: CAMA_POR,
+      bedForFood: CAMA_POR,
+      bedForMedicine: CAMA_POR,
+      bedForMetal: CAMA_POR,
+      noMaskAsks: {
+        yes: "Dejar que pase. Parece que tiene sed",
+        no: "O alejarse, y dejar que se quede fuera",
+      },
+      hoseCaught: {
+        yes: "Dejar que lo pague",
+        no: "O alejarse: lo devuelve, y mañana se marcha",
+      },
+      hoseFound: {
+        yes: "Aceptar el dinero",
+        no: "O alejarse, y no decir nada más",
+      },
+    },
+    notes: {
+      noMaskKnocks: () => "Alguien llama a la puerta de la calle.",
+      noMaskLeft: (what) =>
+        `Su visita se ha marchado y ha dejado algo en el mostrador: ${what}.`,
+      hoseHeard: () => "Algo gorgotea, por donde el generador.",
+      hoseLess: () =>
+        "En el generador hay menos que anoche. Y algo ha goteado.",
+      wentOutGoes: (room) => `Habitación ${room}: sale a dar un paseo corto.`,
+      wentOutMissing: (room) =>
+        `Habitación ${room}: salió a dar un paseo corto, y no ha vuelto.`,
+      wentOutBack: (room) =>
+        `Habitación ${room}: se ha marchado. No ha dicho ni una palabra.`,
+      bedsTwo: () =>
+        "Han entrado dos grupos a la vez. Cada uno quiere una habitación, pero no con el otro aquí.",
+      bedsGiven: (what) => `Para la casa: ${what}.`,
+      bedsBothGo: () =>
+        "Los dos grupos se han marchado, cada uno por su lado de la carretera.",
+      pantryHeard: () => "Algo corretea por el cuarto de suministros.",
+      pantryLess: () =>
+        "Hay una caja de comida menos. La han abierto desde dentro.",
+      pantryCaught: () =>
+        "Ya está fuera, en la hierba, hecho una bola. Huele a galletas.",
+    },
+    missing: (room, place) =>
+      `Habitación ${room}: no ha vuelto de un paseo corto${place ? `, ${place}` : ""}.`,
+    does: { pickUp: "Cogerlo", talk: "Hablar", goOn: "Seguir", end: "Bien" },
+    knocks: "Toc, toc.",
+    counts: (number) => `… ${number} …`,
+    names: NAMES,
+    greets: (name) => `Usted es ${name}.`,
+    sentAway: [
+      "Habríamos sido unos clientes encantadores. Pregunte a cualquiera menos a ellos.",
+      "Salúdelos de nuestra parte. No, mejor no.",
+      "El papel de la pared tampoco nos gustaba.",
+    ],
+    isNamed: ["Eso no se lo he dicho a nadie.", "¿Nos conocemos?"],
+  },
+}

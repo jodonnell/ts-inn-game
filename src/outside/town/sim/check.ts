@@ -18,7 +18,7 @@ import type { Drop } from "./drops"
 import { FOUND } from "./gives"
 import { isWellPacked, type Pack, type Packed, type Room } from "./packing"
 import type { LootId } from "./place"
-import type { Bag, Freed, Night } from "./state"
+import type { Bag, Freed, Stray, Night } from "./state"
 import type { Left } from "./trips"
 import { NIGHT } from "./numbers"
 import { isYard } from "@/src/outside/combat/sim/yard/check"
@@ -94,6 +94,15 @@ export const isLeft = recordOf<Left>({
   ...{ ...LEFT, isBakerHiding: maybe(isTrue) },
 })
 
+const FREED = {
+  ...{ ...PLACE, way: isWay, goes: maybe(isTrue) },
+  does: keyOf<Freed["does"]>({
+    ...{ waits: 0, follows: 0, ducks: 0, flees: 0, hides: 0 },
+  }),
+  ...{ since: isStep, helped: whole(0, NIGHT.baker.helped) },
+  hurt: maybe(isStep),
+}
+
 const isAnyNight = recordOf<Night>({
   ...{ ...LEFT, seed: isRandom, began: isStep },
   hats: listed(isId),
@@ -110,12 +119,11 @@ const isAnyNight = recordOf<Night>({
     }),
   ),
   first: maybe(recordOf<NonNullable<Night["first"]>>({ came: maybe(isStep) })),
-  baker: maybe(
-    recordOf<Freed>({
-      ...{ ...PLACE, way: isWay, goes: maybe(isTrue) },
-      does: keyOf({ waits: 0, follows: 0, ducks: 0, flees: 0, hides: 0 }),
-      ...{ since: isStep, helped: whole(0, NIGHT.baker.helped) },
-      hurt: maybe(isStep),
+  baker: maybe(recordOf<Freed>(FREED)),
+  stray: maybe(
+    recordOf<Stray>({
+      ...{ ...FREED, id: isId, look: whole(1, 100) },
+      sits: recordOf<Stray["sits"]>(PLACE),
     }),
   ),
   ...{ outdoors: listed(whole(1, 100_000)), spent: listed(whole(0, 100_000)) },

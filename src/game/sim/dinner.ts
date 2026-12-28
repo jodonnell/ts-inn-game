@@ -4,7 +4,8 @@ import { dayOf, minutesIntoDay, timeOf } from "@/src/sim/clock"
 import type { Config } from "@/src/sim/config"
 import { isDinnerOn, serveDinner } from "@/src/sim/dinner"
 import { isKitchenOpen } from "@/src/sim/kitchen"
-import { heldIn } from "./home"
+import { heldByEvents } from "./events/state"
+import { heldIn } from "./held"
 import type { WholeState } from "./state"
 import { isSupplied } from "./supplies"
 
@@ -70,7 +71,9 @@ export const withDinnerBrought = (
 ): WholeState => {
   const { town, dinner } = state
   if (!town || !dinner || !isDinnerOn(state, config)) return state
-  const held = heldIn(town)
+  // Whom an event has do something else is busy with that.
+  const busy = heldByEvents(town.events)
+  const held = heldIn(town).filter((id) => !busy.includes(id))
   const isToHave = (guest: WholeState["guests"][number]) =>
     held.includes(guest.id) &&
     !isAsleep(guest) &&

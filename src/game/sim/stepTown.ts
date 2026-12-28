@@ -26,11 +26,13 @@ import { DAY } from "@/src/outside/town/sim/hours"
 import { comeHome, goOut } from "./leaving"
 import { stepLeaving } from "@/src/outside/town/sim/leaving"
 import { NIGHT } from "@/src/outside/town/sim/numbers"
+import { stepEvents } from "./events/draw"
 import { stepGenerator } from "./generator"
 import { building } from "./projects"
 import type { Town } from "./state"
 import { stepChest } from "./storeroom"
 import { stepSupplies } from "./supplies"
+import { withStray } from "@/src/outside/town/sim/stray"
 import { stepStreet } from "@/src/outside/town/sim/stepStreet"
 import { watched, withMeanwhile } from "./meanwhile"
 import { mapOf } from "@/src/outside/town/sim/theMap"
@@ -75,7 +77,7 @@ const stepActs = (
     const player = now.players.find((each) => each.id === id)!
     const act = actOf(world, now, player, config)
     if (!act) continue
-    now = doAct(now, id, act, config)
+    now = doAct(world, now, id, act, config)
     others[id] = { ...input, interactPressed: false, interactHeld: false }
   }
   return { state: now, inputs: others }
@@ -187,7 +189,10 @@ const stepInside = (
     // Many go by at once while everybody sleeps.
     stepped.step - was.step,
   )
-  const about = stepBakersDay(world, better, better.town!, wasNight, config)
+  const eventful = stepEvents(world, was, better, config)
+  const about = stepBakersDay(
+    ...([world, eventful, eventful.town!, wasNight, config] as const),
+  )
   const baked = stepBread(about, about.town!, config)
   const { waits: _, errands: __, ...rest } = baked
   void [_, __]
@@ -254,7 +259,9 @@ const stepOutside = (
 ): WholeState => {
   const was = { yard: state.yard!, night: state.town!.night! }
   const map = mapOf(state.town!.map)
-  const out = stepStreet(map, was, momentOf(state), inputs)
+  const step = momentOf(state)
+  const street = stepStreet(map, was, step, inputs)
+  const out = withStray(map, street, inputs, step + 1)
   const alone = stepAlone(world, state, inputs, inn, config, percent)
   const town = alone.town!
   const next = { ...alone, yard: out.yard }

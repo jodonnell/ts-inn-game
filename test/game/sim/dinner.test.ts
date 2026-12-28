@@ -80,6 +80,27 @@ describe.each([{ players: ["ann"] }, { players: ["ann", "bob"] }])(
       expect(first.dinner?.isFirst).toBe(true)
     })
 
+    it("isn't brought to a guest whom an event has elsewhere", () => {
+      const start = before(begun(players))
+      const { patient, teller, ...town } = start.town!
+      const who = teller!
+      const at = { x: 0, y: 0 }
+      const wentOut = {
+        ...{ who, at },
+        does: "isOut" as const,
+        since: start.step,
+      }
+      const guests = start.guests.map((guest) =>
+        guest.id === who ? { ...guest, plan: "out" as const } : guest,
+      )
+      const state = { ...start, guests, town: { ...town, patient } }
+      const out = withTown(state, { events: { wentOut } })
+      const later = after(until(out, isOn), 100)
+      const fed = later.guests.filter(hasDined).map(({ id }) => id)
+      expect(fed).toContain(patient!.id)
+      expect(fed).not.toContain(who)
+    })
+
     it("is brought to who is hurt, who stays in bed", () => {
       const first = until(before(begun(players)), isOn)
       const { patient } = first.town!

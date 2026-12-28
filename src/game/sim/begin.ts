@@ -45,13 +45,16 @@ const laidUp = (world: World, guest: Guest, now: number): Guest => {
 /** What the day still had for a guest. */
 const PLANS = [
   ...(["outing", "shift", "seat", "through", "wish", "says"] as const),
-  ...(["breakfast", "alarm", "checkOutAt", "hungover"] as const),
+  ...(["breakfast", "alarm", "checkOutAt", "hungover", "abed"] as const),
 ]
 
 const atRest = (guest: Guest): Guest => {
   const rest: Partial<Record<string, unknown>> = { ...guest }
   for (const each of PLANS) delete rest[each]
-  return { ...(rest as Guest), checksOut: FIRST_DAY + 30 }
+  const awake = rest as Guest
+  // Early on the day they may still have been asleep.
+  const tired = { ...awake.tired, isFalling: false }
+  return { ...awake, tired, checksOut: FIRST_DAY + 30 }
 }
 
 type Begins = Pick<LaterDayOptions, "seed" | "players"> &
@@ -66,23 +69,32 @@ export const afternoonInTown = (
   world: World,
   options: Begins,
   config: Config = TOWN_CONFIG,
+  /** When it begins instead, and how the morning before is changed, to try something out. */
+  trial?: Readonly<{
+    begins: number
+    prepare: (morning: WholeState) => WholeState
+  }>,
 ): WholeState => {
-  const { hasKitchen = false } = options
+  // For something to be tried out, there is nothing left to build.
+  const { hasKitchen = trial !== undefined } = options
   const prepare = (morning: WholeState): WholeState => {
-    const all: WholeState = {
+    const next: WholeState = {
       ...withKitchen(world, morning),
       kitchen: { opensOn: 1, menu: menuWith(config.builtKitchenCooks, 1) },
       weather: weatherFrom(options.seed),
+      // Nothing goes wrong on it.
+      troubles: { ...morning.troubles, day: FIRST_DAY },
     }
-    return withWorkToDo(world, all, hasKitchen)
+    return trial ? trial.prepare(next) : withWorkToDo(world, next, hasKitchen)
   }
-  const begins = FIRST_DAY * MINUTES_PER_DAY + BEGINS
+  const begins = trial?.begins ?? FIRST_DAY * MINUTES_PER_DAY + BEGINS
   const state = gameFrom(world, options, begins, prepare, config)
   const now = timeOf(state, config)
+  // In an inn that is empty for something to be tried out, nobody is either.
   const [hurt, awake] = state.guests.filter(
     ({ room }) => room !== null && bedOf(world, room),
-  )
-  const others = state.guests.filter(({ id }) => id !== awake.id)
+  ) as (Guest | undefined)[]
+  const others = state.guests.filter((each) => each !== awake)
   const taken = new Set(others.map(({ seat }) => seat))
   const seats = lobbySeats(world).filter(({ id }) => !taken.has(id))
   const seat = seats[chance(options.seed, "teller", 0, seats.length)]
@@ -106,7 +118,8 @@ export const afternoonInTown = (
       owns: [],
       meals: {},
     },
-    ...{ patient: { id: hurt.id }, teller: awake.id },
+    patient: hurt ? { id: hurt.id } : { id: "nobody", thanked: true },
+    ...(awake && { teller: awake.id }),
     ...{ thanked: [], carries: [], talks: {}, rests: [] },
   }
   return {

@@ -1,0 +1,27 @@
+import { LATER_EVENTS } from "@/src/sim/laterEvents"
+import { hose } from "./hose"
+import { noMask } from "./noMask"
+import { pantry } from "./pantry"
+import type { TownEvent } from "./townEvent"
+import { twoGroups } from "./twoGroups"
+import { wentOut } from "./wentOut"
+
+/*
+ * All that a day may bring in a game with a town: what there is in the usual game, and what
+ * needs the world around the inn. To add one, add it here, with what it does in a file of its
+ * own and its numbers in numbers.ts.
+ */
+
+/** Those that only a game with a town has. */
+export const NEW_EVENTS: readonly TownEvent[] = [
+  twoGroups,
+  noMask,
+  hose,
+  wentOut,
+  pantry,
+]
+
+export const TOWN_EVENTS: readonly TownEvent[] = [
+  ...LATER_EVENTS,
+  ...NEW_EVENTS,
+]

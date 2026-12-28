@@ -180,6 +180,34 @@ export const pickEvents = (
 }
 
 /**
+ * The same where nothing waits for the rest to be seen: what hasn't come yet goes first, if it
+ * may on that day, and none of the last so many comes again.
+ */
+export const pickApart = (
+  events: readonly LaterEvent[],
+  day: number,
+  { random, seen }: Drawn,
+  apart: number,
+  config: Config,
+  weather?: Weather,
+): Drawn => {
+  const chance = randomBelow(random, 100)
+  const last = seen.slice(-apart)
+  const may = events.filter(
+    (event) =>
+      day >= event.fromDay &&
+      !last.includes(event.id) &&
+      suits(event, day, config, weather),
+  )
+  const left = may.filter(({ id }) => !seen.includes(id))
+  const first = drawOne(left.length > 0 ? left : may, chance.random)
+  const quiet = { random: chance.random, seen, due: [] }
+  if (chance.value >= config.troubles.some || !first.event) return quiet
+  const drawn = { ...quiet, random: first.random }
+  return withEvent(drawn, first.event, day, config, weather)
+}
+
+/**
  * A day with this event and no other. It may be a day before its first one, for whoever wants
  * to see it, but one with rain for what only comes in that: see `needsRainOn`.
  */
