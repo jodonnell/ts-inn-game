@@ -1,6 +1,6 @@
 import { expect, type Page } from "@playwright/test"
 import { afternoonInTown } from "@/src/game/sim/begin"
-import { TOWN_CONFIG } from "@/src/game/sim/config"
+import { FIRST_DAY, TOWN_CONFIG } from "@/src/game/sim/config"
 import type { WholeState } from "@/src/game/sim/state"
 import { packOf } from "@/src/outside/town/sim/packing"
 import { newGuestId, newcomer } from "@/src/sim/arrivals"
@@ -16,8 +16,11 @@ const HOUR = 60
 const at = (
   hour: number,
   place: Readonly<{ x: number; y: number }>,
+  trial?: Parameters<typeof afternoonInTown>[3],
 ): WholeState => {
-  const state = afternoonInTown(innWorld, { seed: 5, players: ["p1"] })
+  const state = afternoonInTown(
+    ...([innWorld, { seed: 5, players: ["p1"] }, TOWN_CONFIG, trial] as const),
+  )
   const now = minutesIntoDay(timeOf(state, TOWN_CONFIG), TOWN_CONFIG)
   const later = (hour * HOUR - now + 24 * HOUR) % (24 * HOUR)
   return {
@@ -25,6 +28,11 @@ const at = (
     step: state.step + Math.round(stepsIn(later, TOWN_CONFIG)),
     players: state.players.map((each) => ({ ...each, place })),
   }
+}
+/** An inn in which nothing is left to build, so that a room is free. */
+const allBuilt = {
+  begins: FIRST_DAY * 24 * HOUR + 15 * HOUR,
+  prepare: (morning: WholeState) => morning,
 }
 const open = async (page: Page, state: WholeState) => {
   await page.addInitScript((state) => {
@@ -78,20 +86,23 @@ test("who asks for a room says that they would pay in water, and one can say yes
   page,
 }) => {
   const { x, y } = innWorld.desk
-  const state = at(16, { x: x - 3200, y: y + 4180 })
+  const state = at(16, { x: x - 3200, y: y + 4180 }, allBuilt)
   const came = state.arrivals.came + 1
   const { guest } = newcomer(innWorld.desk, state, TOWN_CONFIG)
   await open(page, {
     ...state,
     arrivals: { ...state.arrivals, came },
     guests: [
-      ...state.guests,
+      // Nobody else waits at the desk.
+      ...state.guests.filter(({ room }) => room !== null),
       {
         ...{ ...guest, id: newGuestId(came), plan: "wait" as const },
         offers: "water" as const,
       },
     ],
   })
-  await expect(page.locator(".aloud")).toContainText("pay in water")
+  await expect(
+    page.locator(".aloud").filter({ hasText: "pay in water" }),
+  ).toHaveCount(1)
   await expect(page.getByText(/Yes, we do/).first()).toBeVisible()
 })
