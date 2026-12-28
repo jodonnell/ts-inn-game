@@ -18,8 +18,8 @@ export const portionsOf = ({
 export const isFed = ({ supplied }: Pick<Town, "supplied">, day: number) =>
   supplied?.day === day && supplied.food === true
 
-/** The town once so many are eaten on a day, or as many as there are. An open box goes first. */
-export const withEaten = (town: Town, portions: number, day: number): Town => {
+/** The town with so many fewer, or without any if there are less. An open box goes first. */
+export const withFewer = (town: Town, portions: number): Town => {
   const { opened: _, ...rest } = town
   void _
   const left = Math.max(0, portionsOf(town) - portions)
@@ -27,10 +27,15 @@ export const withEaten = (town: Town, portions: number, day: number): Town => {
   return {
     ...rest,
     stock: { ...town.stock, food: Math.floor(left / PORTIONS.box) },
-    supplied: {
-      ...(town.supplied?.day === day && town.supplied),
-      ...{ day, food: true },
-    },
     ...(opened > 0 && { opened }),
   }
 }
+
+/** The town once everybody has eaten so many together on a day. */
+export const withEaten = (town: Town, portions: number, day: number): Town => ({
+  ...withFewer(town, portions),
+  supplied: {
+    ...(town.supplied?.day === day && town.supplied),
+    ...{ day, food: true },
+  },
+})
