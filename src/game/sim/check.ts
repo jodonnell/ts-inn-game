@@ -11,11 +11,13 @@ import {
   maybe,
   recordOf,
   setOf,
+  where,
   whole,
   type Is,
 } from "@/src/shared/sim/is"
 import { placesIn } from "@/src/sim/check/places"
 import { CONFIG, type Config } from "@/src/sim/config"
+import { GUN_STEPS } from "@/src/outside/combat/sim/raid/betters"
 import { isGunId, isRounds } from "@/src/outside/combat/sim/raid/check"
 import {
   isBags,
@@ -83,6 +85,14 @@ const isOneOfThem = (world: World): Is<Resident> => {
   })
 }
 
+const isMadeSoOften = where(
+  listOf(whole(0, 1000)),
+  ({ length }: readonly number[]) => length <= GUN_STEPS,
+)
+const areMade = recordOf<NonNullable<Town["made"]>>({
+  ...{ shotgun: maybe(isMadeSoOften), nailer: maybe(isMadeSoOften) },
+})
+
 const townIn = (world: World): Is<Town> => {
   const isRoom = keyOf(world.guestRooms)
   const isOne = maybe(isOneOfThem(world))
@@ -144,6 +154,7 @@ const townIn = (world: World): Is<Town> => {
       listed(
         recordOf<Look>({
           ...{ since: isStep, stands: maybe(isTrue), buyer: maybe(isId) },
+          maker: maybe(isRescued),
         }),
       ),
     ),
@@ -158,7 +169,8 @@ const townIn = (world: World): Is<Town> => {
         ...{ arms: setOf(isGunId), rounds: isRounds },
       }),
     ),
-    ...{ owns: setOf(keyOf(WARES)), meals: listed(setOf(keyOf(MEALS))) },
+    ...{ owns: setOf(keyOf(WARES)), made: maybe(areMade) },
+    ...{ meals: listed(setOf(keyOf(MEALS))) },
     teller: maybe(isId),
     leaver: maybe(isId),
     unseen: maybe(isTrue),

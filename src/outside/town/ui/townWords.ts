@@ -59,7 +59,8 @@ export type TownWords = Readonly<{
     /** For somebody who was brought home, to live in. */
     giveRoom: (name: string, room: string) => string
     /** By whom, and for how much. */
-    mend: (name: string, dollars: number) => string
+    /** All that who lives here makes at their work. */
+    bench: (name: string) => string
     roomNotReady: (room: string) => string
     putDown: string
     sell: string
@@ -486,7 +487,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       openChest: "Open the chest",
       giveRoom: (name, room) => `Give ${name} room ${room}, for good`,
       roomNotReady: (room) => `Room ${room} isn't ready for anybody`,
-      mend: (name, dollars) => `Have ${name} mend your blue heart, $${dollars}`,
+      bench: (name) => `See what ${name} can make`,
       putDown: "Put down what you brought to eat and drink",
       sell: "Sell them something",
       openShop: "Open the shop",
@@ -950,8 +951,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       giveRoom: (name, room) =>
         `Dar la habitación ${room} a ${name}, para siempre`,
       roomNotReady: (room) => `La habitación ${room} no está lista`,
-      mend: (name, dollars) =>
-        `Que ${name} te arregle el corazón azul, $${dollars}`,
+      bench: (name) => `Ver qué puede hacer ${name}`,
       putDown: "Dejar la comida y el agua que traes",
       sell: "Venderle algo",
       openShop: "Abrir la tienda",

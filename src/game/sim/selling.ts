@@ -19,7 +19,8 @@ import type { Town, WholeState } from "./state"
  */
 
 /** How near one has to be to begin, and how far off either can be until it is over, in tiles. */
-const NEAR = { begins: 1.9, ends: 3.2 }
+const NEAR = { begins: 1.9 }
+export const FAR = 3.2
 
 /** Whether a guest is somebody to sell to: not who lives here, nor who only does what the town has them do. */
 export const isBuyer = (town: Town, guest: Guest): boolean =>
@@ -30,10 +31,10 @@ export const isBuyer = (town: Town, guest: Guest): boolean =>
   !Object.hasOwn(town.residents, guest.id) &&
   !heldIn(town).includes(guest.id)
 
-const isWithin = (
+export const isWithin = (
   world: World,
   { place }: Pick<Player, "place">,
-  guest: Guest,
+  guest: Pick<Guest, "place">,
   far: number,
   { unitsPerTile }: Config,
 ): boolean =>
@@ -77,7 +78,7 @@ export const isStillBuying = (
     town !== undefined &&
     guest !== undefined &&
     isBuyer(town, guest) &&
-    isWithin(world, player, guest, NEAR.ends, config)
+    isWithin(world, player, guest, FAR, config)
   )
 }
 

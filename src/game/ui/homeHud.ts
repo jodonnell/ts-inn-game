@@ -197,9 +197,10 @@ export const homeHudOf = (
     talk: talk
       ? { ...talk, isLast: talk.page + 1 >= lineOf(talk.line).pages }
       : null,
-    chest: look
-      ? openChestOf(storeOf(town, [id]), id, look.buyer !== undefined)
-      : null,
+    chest:
+      look && !look.maker
+        ? openChestOf(storeOf(town, [id]), id, look.buyer !== undefined)
+        : null,
     prompt: actOf(world, state, own, config),
     slip: town.heard.map((id) => ({ id, isDone: isDone(town, id) })),
     bags: town.bags.map((bag: Bag) => ({

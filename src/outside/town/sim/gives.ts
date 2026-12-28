@@ -270,7 +270,7 @@ export const MEALS = {
 } as const
 export type MealId = keyof typeof MEALS
 
-type Costs = Readonly<{
+export type Costs = Readonly<{
   price: number
   needs: Readonly<{ wood: number; metal: number }>
 }>
@@ -363,6 +363,16 @@ export const outdoorsFor = (owns: readonly WareId[]): number => {
 
 /** What the armorer makes, one after the other. More can be added to it. */
 export const MADE_BY_ARMORER = ["plate"] as const satisfies readonly WareId[]
+
+/**
+ * How many rounds he makes of one piece of scrap metal, and how many one has at most by that:
+ * few enough to count them.
+ */
+export const MADE_ROUNDS = {
+  cartridges: { gives: 5, most: 25 },
+  shells: { gives: 4, most: 12 },
+  nails: { gives: 6, most: 18 },
+} as const satisfies Readonly<Record<keyof typeof ROUNDS, object>>
 
 /** What a blue heart costs that is broken, to have it mended. */
 export const MENDS = 10

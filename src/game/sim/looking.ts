@@ -3,22 +3,42 @@ import { NIGHT } from "@/src/outside/town/sim/numbers"
 import { inputOf, type Inputs, type PlayerInput } from "@/src/shared/sim/input"
 import type { Config } from "@/src/sim/config"
 import type { World } from "@/src/sim/world"
-import { isStillBuying, paidFor } from "./selling"
+import type { Player } from "@/src/sim/state"
+import type { RescuedId } from "@/src/outside/town/sim/place"
+import { madeFor, offersOf } from "./bench"
+import { FAR, isStillBuying, isWithin, paidFor } from "./selling"
 import type { Look, WholeState } from "./state"
 import { isAtChest, storeOf, withStore } from "./storeroom"
 
-/* What players do while they have a window open at the inn: that of the chest, or of who buys. */
+/* What players do while they have a window open at the inn: that of the chest, of who buys, or of who makes something. */
 
-/** With somebody at the open chest from this step on, or beside this guest, who buys things. */
+/** With somebody at the open chest from this step on. */
 export const opened = (
   state: WholeState,
   id: string,
-  buyer?: string,
+  /** They are at none, but at who buys or makes things. */
+  at: Pick<Look, "buyer" | "maker"> = {},
 ): WholeState => {
   const town = state.town!
-  const look: Look = { since: state.step, ...(buyer && { buyer }) }
+  const look: Look = { since: state.step, ...at }
   const looks = { ...town.looks, [id]: look }
   return { ...state, town: { ...town, looks } }
+}
+
+/** Whether who makes things is still there and has anything for this player. */
+const isStillMaking = (
+  world: World,
+  state: WholeState,
+  player: Player,
+  maker: RescuedId,
+  config: Config,
+): boolean => {
+  const place = state.town!.residents[maker]?.place
+  return (
+    place !== undefined &&
+    isWithin(world, player, { place }, FAR, config) &&
+    offersOf(world, state, player.id, config, maker).length > 0
+  )
 }
 
 const isWalking = ({ moveX, moveY }: PlayerInput) => moveX !== 0 || moveY !== 0
@@ -28,12 +48,17 @@ const isWalking = ({ moveX, moveY }: PlayerInput) => moveX !== 0 || moveY !== 0
  * it or throws it away.
  */
 const chosen = (
+  world: World,
   state: WholeState,
   id: string,
-  { since, buyer }: Look,
+  { since, buyer, maker }: Look,
   choice: string,
   config: Config,
 ): WholeState => {
+  // Whoever presses twice to open it hasn't bought or sold anything yet.
+  const isSettling = state.step - since <= NIGHT.settles
+  if (maker)
+    return isSettling ? state : madeFor(world, state, id, maker, choice, config)
   const town = state.town!
   const store = storeOf(
     town,
@@ -43,8 +68,7 @@ const chosen = (
     const next = chestDoes(store, id, choice)
     if (next !== store) return { ...state, town: withStore(town, next) }
   }
-  // Whoever presses twice to open it hasn't sold anything yet.
-  if (state.step - since <= NIGHT.settles) return state
+  if (isSettling) return state
   const parted = partedWith(store, id, choice)
   if (!parted) return state
   const { how, what, left } = parted
@@ -81,8 +105,9 @@ export const stepChest = (
       ...{ interactPressed: false, interactHeld: false },
     }
     if (input.choice === "leave") continue
-    const isThere =
-      look.buyer === undefined
+    const isThere = look.maker
+      ? isStillMaking(world, state, player, look.maker, config)
+      : look.buyer === undefined
         ? isAtChest(world, place, config)
         : isStillBuying(world, state, player, look.buyer, config)
     const goes =
@@ -94,8 +119,11 @@ export const stepChest = (
       others[id] = input
       continue
     }
+    if (input.choice !== null)
+      now = chosen(world, now, id, look, input.choice, config)
+    // Who is told something about it listens.
+    if (now.town!.talks[id]) continue
     looks[id] = walks || look.stands ? look : { ...look, stands: true }
-    if (input.choice !== null) now = chosen(now, id, look, input.choice, config)
   }
   const { looks: _, ...rest } = now.town!
   void _
