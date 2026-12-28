@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { stateOf } from "@/src/sim/check"
 import { CONFIG } from "@/src/sim/config"
+import { kitchenTapsIn } from "@/src/sim/cooking"
 import { doorOf, isBoardedUp, kitchenDoorOf } from "@/src/sim/doors"
 import { litterIn } from "@/src/sim/litter"
 import { interactionsOf } from "@/src/sim/interaction"
@@ -229,4 +230,9 @@ describe("the check of a state", () => {
     for (const change of wrong)
       expect(stateOf({ ...right, ...change }, world)).toBeNull()
   })
+})
+
+it("has nothing to cook with in a kitchen that is still to be built", () => {
+  const inn = withProjects(world, emptyInn(TODAY, 12 * HOUR), ["kitchen"])
+  expect(kitchenTapsIn(world, inn, world.kitchen!, "ann", CONFIG)).toEqual([])
 })
