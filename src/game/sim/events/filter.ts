@@ -88,8 +88,12 @@ export const stepCleaning = (
   }
 }
 
+/** Whether it is full already, and nobody has cleaned it yet. */
+const isFull = ({ town }: WholeState): boolean =>
+  town?.events?.filter !== undefined && town.events.filter.doneAt === undefined
+
 const start: TownEvent["start"] = (world, state) =>
-  pieceIn(world, "scrubber")
+  pieceIn(world, "scrubber") && !isFull(state)
     ? told(
         withEvents(state, { filter: { since: state.step, work: 0 } }),
         "filterCoughs",

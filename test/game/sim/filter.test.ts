@@ -3,6 +3,7 @@ import { actOf } from "@/src/game/sim/acts"
 import { airOf, isScrubbing } from "@/src/game/sim/air"
 import { stateOf } from "@/src/game/sim/check"
 import { TOWN_CONFIG as CONFIG } from "@/src/game/sim/config"
+import { filter as events } from "@/src/game/sim/events/filter"
 import { eventInTown } from "@/src/game/sim/events/tryOut"
 import { FILTER } from "@/src/game/sim/events/numbers"
 import type { WholeState } from "@/src/game/sim/state"
@@ -65,6 +66,11 @@ describe("the filter that is full", () => {
       expect(done.town!.events!.note!.id).toBe("filterClean")
       expect(promptFor(done)).not.toMatchObject({ kind: "event" })
     }
+  })
+
+  it("isn't full anew while it still is", () => {
+    const again = events.start(innWorld, stands, CONFIG)
+    expect(filterOf(again)).toEqual(filterOf(stands))
   })
 
   it("isn't cleaned from elsewhere, nor by who only stands there", () => {
