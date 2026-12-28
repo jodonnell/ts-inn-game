@@ -74,7 +74,7 @@ const silas: Lodger = {
     lumps: [[0, -0.15, 1, 0.05, 0.05]],
     // He looks into the light, or for it.
     ...{ eye: 0.128, pupil: 0.24 },
-    mouth: { wide: 0.12, open: 0.11, hang: 0.03 },
+    mouth: { wide: 0.13, open: 0.13, hang: 0.03 },
     teeth: [],
   },
   top: (head) => {
@@ -87,7 +87,7 @@ const silas: Lodger = {
           head.on([side, -0.9 + 0.3 * side * side, 0.7], 0.012),
           [0.05, 0.13 + 0.02 * (i % 2), 0.05],
           i % 2 ? beard : shade(beard, 0.86),
-          { tilt: side * 0.55, sides: 8, rings: 7 },
+          { tilt: side * 0.55, sides: 7, rings: 6 },
         ),
       ),
       // Its brim is longer at the back, for the rain to run off.
@@ -118,7 +118,7 @@ const silas: Lodger = {
           lump(
             onCut(SUIT, round + (i % 2 ? 0.05 : -0.05), up, 0.002),
             ...([[0.015, 0.03, 0.01], 0x44637f] as const),
-            { turn: round, tilt: i % 2 ? 0.4 : -0.4, sides: 7, rings: 5 },
+            { turn: round, tilt: i % 2 ? 0.4 : -0.4, sides: 5, rings: 4 },
           ),
         ),
       ),
@@ -129,7 +129,7 @@ const silas: Lodger = {
 /** Kevin Strand, who sells clocks: a bright tie, and a case with some of them on it. */
 const kevin: Lodger = {
   head: {
-    ...{ skin: 0xe0b394, size: [0.325, 0.36, 0.32], pear: -0.02 },
+    ...{ skin: 0xe0b394, size: [0.355, 0.342, 0.325], pear: -0.02 },
     lumps: [
       [1, -0.05, 0, 0.05, 0.08],
       [-1, -0.05, 0, 0.05, 0.08],
@@ -149,8 +149,8 @@ const kevin: Lodger = {
     rod(
       [
         head.on([0.1, 1, -0.3], 0.04),
-        head.on([0.14, 1, -0.4], 0.12),
-        head.on([0.26, 1, -0.4], 0.15),
+        head.on([0.14, 1, -0.4], 0.055),
+        head.on([0.26, 1, -0.4], 0.075),
       ],
       ...([0.018, 0x4a2f22] as const),
     ),
@@ -163,11 +163,11 @@ const kevin: Lodger = {
         lump(
           [x + 0.047, up, z + along],
           [0.012, 0.036, 0.036],
-          ...([BRASS, { sides: 12, rings: 8 }] as const),
+          ...([BRASS, { sides: 10, rings: 6 }] as const),
         ),
       ),
       lump([x + 0.054, up, z + along], [0.009, 0.028, 0.028], 0xfbf6e6, {
-        ...{ sides: 12, rings: 8 },
+        ...{ sides: 10, rings: 6 },
       }),
       rod(
         [
@@ -206,7 +206,7 @@ const judith: Lodger = {
     ...{ skin: 0xa9bd92, size: [0.35, 0.325, 0.33], pear: 0.08 },
     lumps: [],
     ...{ eye: 0.166, pupil: 0.22 },
-    mouth: { wide: 0.11, open: 0.11, hang: 0.03 },
+    mouth: { wide: 0.13, open: 0.13, hang: 0.03 },
     teeth: [],
   },
   top: (head) => {
@@ -282,8 +282,8 @@ const hugo: Lodger = {
       [1, 0, 0, 0.055, 0.075],
       [-1, 0, 0, 0.055, 0.075],
     ],
-    ...{ eye: 0.186, pupil: 0.24 },
-    mouth: { wide: 0.085, open: 0.09, hang: 0.02 },
+    ...{ eye: 0.17, pupil: 0.24 },
+    mouth: { wide: 0.13, open: 0.13, hang: 0.03 },
     teeth: [],
   },
   top: (head) => [
@@ -352,7 +352,7 @@ const stanley: Lodger = {
       ...[-1, 1].flatMap((side) =>
         [-0.75, -0.35, 0.02].map((z, i) =>
           lump(
-            head.on([side, 0.3 - 0.06 * i, z], 0.004),
+            head.on([side, 0.3 - 0.06 * i, z], -0.004),
             ...([[0.05, 0.095, 0.085], silver] as const),
             { sides: 9, rings: 7 },
           ),
