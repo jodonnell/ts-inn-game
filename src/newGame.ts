@@ -48,6 +48,7 @@ import { TOWN_CONFIG } from "@/src/game/sim/config"
 import { openingInTown } from "@/src/game/sim/opening"
 import { storeOf } from "@/src/game/sim/storeroom"
 import { withHousemates } from "@/src/game/sim/home"
+import { atNight } from "@/src/game/sim/opening"
 import { nightMinute } from "@/src/game/sim/stepTown"
 import { createGeneratorView } from "@/src/game/render/generator"
 import { createLanternView } from "@/src/game/render/lantern"
@@ -281,6 +282,10 @@ const showFight = ({
 const minuteOf = (state: Parameters<typeof nightMinute>[0]) =>
   nightMinute(state, TOWN_CONFIG)
 
+/** What is only drawn so, and no rule knows of. */
+const asDrawn = (...[world, state]: Parameters<typeof withHousemates>) =>
+  withHousemates(world, atNight(state))
+
 /** Draws a game, lets it be heard, and starts it, unless it can't be drawn. */
 const showGame = ({
   game,
@@ -300,7 +305,7 @@ const showGame = ({
     getFrame: game.getFrame,
     stillHere: game.stillHere,
     getZoom: zoom.level,
-    ...{ container, doorCards, isShown, withOthers: withHousemates },
+    ...{ container, doorCards, isShown, withOthers: asDrawn },
     more: [
       ...[createTrophyView, createLarderView, createGeneratorView],
       createLanternView,

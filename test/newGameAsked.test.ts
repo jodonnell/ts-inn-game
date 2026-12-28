@@ -154,7 +154,7 @@ describe("startGame", () => {
     })
     fireEvent.keyUp(window, { code: "KeyX" })
     await soon(() =>
-      expect(screen.getByText(/^Saturday, Spring 14/)).toBeDefined(),
+      expect(screen.getByText(/^Friday, Spring 13/)).toBeDefined(),
     )
   })
 

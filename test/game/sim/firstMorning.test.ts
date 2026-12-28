@@ -5,6 +5,7 @@ import { firstMorning } from "@/src/game/sim/firstMorning"
 import { TANK } from "@/src/game/sim/generator"
 import { hasNoFood, isDry } from "@/src/game/sim/supplies"
 import { homeHudOf } from "@/src/game/ui/homeHud"
+import { createGame } from "@/src/sim/createGame"
 import { dayOf, minutesIntoDay, timeOf } from "@/src/sim/clock"
 import { isPowerOut } from "@/src/sim/power"
 import { innWorld } from "@/src/sim/rooms"
@@ -27,6 +28,11 @@ describe.each([[["ann"]], [["ann", "bob"]]])(
       expect(morning.players.every(({ inBed }) => inBed === undefined)).toBe(
         true,
       )
+    })
+
+    it("has the same rooms as any new game", () => {
+      const { closedRooms } = createGame(innWorld, { seed: 5, players: all })
+      expect(morning.closedRooms).toEqual(closedRooms)
     })
 
     it("has one guest, who has a room and its key, and checks out that day", () => {

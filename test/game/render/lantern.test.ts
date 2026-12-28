@@ -1,7 +1,7 @@
 import { PointLight, type Object3D } from "three"
 import { afterAll, beforeAll, expect, it } from "vitest"
 import { createLanternView } from "@/src/game/render/lantern"
-import { openingInTown } from "@/src/game/sim/opening"
+import { atNight, openingInTown } from "@/src/game/sim/opening"
 import type { WholeState } from "@/src/game/sim/state"
 import { createInnScene, type InnScene } from "@/src/render/innScene"
 import { CONFIG } from "@/src/sim/config"
@@ -23,11 +23,14 @@ beforeAll(() => {
 afterAll(() => inn.dispose())
 
 const opens = openingInTown(innWorld, { seed: 5, players: ["ann", "bob"] })
-const awake = withTown(opens, {
-  opening: { ...opens.town!.opening!, at: "seeks" },
-})
-const show = (state: WholeState) =>
-  inn.show({ previous: state, current: state, alpha: 1 }, "ann")
+const wakeUp = (state: WholeState) =>
+  withTown(state, { opening: { ...state.town!.opening!, at: "seeks" } })
+const awake = wakeUp(opens)
+const alone = wakeUp(openingInTown(innWorld, { seed: 5, players: ["ann"] }))
+const show = (state: WholeState) => {
+  const drawn = atNight(state)
+  inn.show({ previous: drawn, current: drawn, alpha: 1 }, "ann")
+}
 const seen = (isIt: (each: Object3D) => boolean) => {
   const all: Object3D[] = []
   inn.scene.traverseVisible((each) => {
@@ -60,7 +63,7 @@ it("goes with them into any room", () => {
     ["lean-to", "entrance"],
   ]) {
     const place = placeOf(innWorld.rooms, { room, marker })
-    const there = withAt(awake, place, "ann")
+    const there = withAt(alone, place)
     show(there)
     expect(lanterns()).toHaveLength(1)
     expect(lightFrom(there, "ann")).toBeLessThan(1)

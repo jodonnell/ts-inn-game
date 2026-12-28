@@ -1,20 +1,21 @@
 import { describe, expect, it } from "vitest"
 import { afternoonInTown, nightInTown } from "@/src/game/sim/begin"
 import { stateOf } from "@/src/game/sim/check"
-import { OPENING, TOWN_CONFIG } from "@/src/game/sim/config"
+import { TOWN_CONFIG } from "@/src/game/sim/config"
 import { firstMorning } from "@/src/game/sim/firstMorning"
-import { openingInTown, SKIP_OPENING } from "@/src/game/sim/opening"
+import { atNight, openingInTown, SKIP_OPENING } from "@/src/game/sim/opening"
 import type { WholeState } from "@/src/game/sim/state"
 import { tick } from "@/src/game/sim/tick"
 import { NO_INPUT, type Inputs } from "@/src/shared/sim/input"
 import { momentOf } from "@/src/shared/sim/state"
+import { blackoutOf } from "@/src/sim/blackout"
 import { clockAt } from "@/src/sim/clock"
 import { doorOf, shutDoorsBetween } from "@/src/sim/doors"
 import { isFireLow } from "@/src/sim/fire"
 import { generatorIn, isPowerOut } from "@/src/sim/power"
 import { innWorld } from "@/src/sim/rooms"
 import { roomAt } from "@/src/sim/world"
-import { after, atTime, until } from "./days"
+import { after } from "./days"
 
 /* What a new game with a town opens with, until the first morning: see opening.ts. */
 
@@ -39,12 +40,24 @@ describe.each([
     expect(stateOf(after(begun, 200), innWorld)).not.toBeNull()
   })
 
-  it("comes before the first morning", () => {
-    const { players } = begun
-    const morning = firstMorning(innWorld, {
-      ...{ seed: SEED, players: players.map(({ id }) => id) },
-    })
-    expect(begun.step).toBeLessThan(morning.step)
+  it("doesn't start the clock, which only the first morning does", () => {
+    const later = after(begun, 300)
+    expect(later.step).toBe(0)
+    expect(momentOf(later)).toBe(momentOf(begun) + 300)
+    const players = begun.players.map(({ id }) => id)
+    expect(firstMorning(innWorld, { seed: SEED, players }).step).toBe(0)
+  })
+
+  it("is drawn in the night, with the power out for long", () => {
+    for (const each of [begun, after(begun, 300)]) {
+      const drawn = atNight(each)
+      expect(clockAt(drawn.step, TOWN_CONFIG).night).toBe(1)
+      expect(isFireLow(drawn, TOWN_CONFIG)).toBe(true)
+      expect(isPowerOut(drawn)).toBe(true)
+      expect(blackoutOf(drawn, TOWN_CONFIG)).toBeNull()
+    }
+    const [one, next] = [begun, after(begun, 1)].map(atNight)
+    expect(next.step).toBe(one.step + 1)
   })
 
   it("has nobody come, go or call, however long it takes", () => {
@@ -57,7 +70,7 @@ describe.each([
 describe("skipping the opening", () => {
   it("leads to the first morning at once, for who plays alone", () => {
     const morning = step(after(alone, 30), { ann: asking })
-    expect(morning).toEqual(
+    expect({ ...morning, ahead: undefined }).toEqual(
       firstMorning(innWorld, { seed: SEED, players: ["ann"] }),
     )
     expect(morning.town).not.toHaveProperty("opening")
@@ -70,7 +83,7 @@ describe("skipping the opening", () => {
     const still = step(after(one, 40), { ann: asking })
     expect(still.town!.opening!.skips).toEqual(["ann"])
     const both = step(still, { bob: asking })
-    expect(both).toEqual(
+    expect({ ...both, ahead: undefined }).toEqual(
       firstMorning(innWorld, { seed: SEED, players: ["ann", "bob"] }),
     )
   })
@@ -130,25 +143,5 @@ describe("waking up in the dark", () => {
     expect(shutDoorsBetween(innWorld, doors, "manager-room", room)).toBe(0)
     for (const each of Object.keys(innWorld.guestRooms))
       expect(doors[doorOf(innWorld, each)!.id]).toBe(false)
-  })
-
-  it("has no fire to see by", () => {
-    expect(isFireLow(alone, TOWN_CONFIG)).toBe(true)
-  })
-
-  it("keeps the inn dark and everybody up, however long it takes", () => {
-    const seeking = until(alone, isSeeking)
-    for (const minute of [OPENING.begins, OPENING.until - 2]) {
-      let now = atTime(seeking, minute)
-      const began = momentOf(now)
-      for (let i = 1; i <= 60; i += 1) {
-        now = step(now, {})
-        expect(momentOf(now)).toBe(began + i)
-        expect(clockAt(now.step, TOWN_CONFIG).night).toBe(1)
-      }
-      expect(isPowerOut(now)).toBe(true)
-      expect(now.players[0].inBed).toBeUndefined()
-      expect(stateOf(now, innWorld)).not.toBeNull()
-    }
   })
 })

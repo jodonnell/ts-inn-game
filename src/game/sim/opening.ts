@@ -1,9 +1,8 @@
 import { inputOf, NO_INPUT, type Inputs } from "@/src/shared/sim/input"
 import { momentOf } from "@/src/shared/sim/state"
-import { stepsIn, timeOf } from "@/src/sim/clock"
+import { stepsIn } from "@/src/sim/clock"
 import type { GameOptions } from "@/src/sim/createGame"
 import { generatorIn, runDry } from "@/src/sim/power"
-import type { Guest } from "@/src/sim/state"
 import { roomAt, type World } from "@/src/sim/world"
 import { OPENING, TOWN_CONFIG } from "./config"
 import { firstMorning } from "./firstMorning"
@@ -11,33 +10,18 @@ import { doorsTo } from "./theWay"
 import type { Opening, Town, WholeState } from "./state"
 
 /*
- * What a new game with a town opens with, on the evening before the first morning: the
+ * What a new game with a town opens with, in the night before the first morning: the
  * generator has run dry. Nothing that comes of it lasts. Once it is over, or as soon as
  * all want to skip it, the first morning begins, always the same: see firstMorning.ts. So
  * the rules of the inn go on in it only as far as somebody walks through a dark house, and
  * all other rules needn't know of it.
+ *
+ * Nor does the clock: step 0 is the first of that morning. Until then `step` stays there,
+ * and only `ahead` counts, so whatever takes its time in the opening goes by `momentOf`.
  */
 
 /** What somebody chooses who wants to skip it, whatever goes on. */
 export const SKIP_OPENING = "skip-opening"
-
-const { begins, until, darkFor } = OPENING
-/** The step at so many minutes after midnight, on the day that the game begins. */
-const stepAt = (minute: number) =>
-  Math.round(stepsIn(minute - TOWN_CONFIG.startMinute, TOWN_CONFIG))
-
-/** The guest who is asleep already, as they are on the evening before. */
-const evenEarlier = (guest: Guest, now: number): Guest => {
-  const then = <T extends Readonly<{ at: number }>>(meter: T): T => ({
-    ...meter,
-    at: Math.min(meter.at, now),
-  })
-  const { tired, restless, craving } = guest
-  return {
-    ...{ ...guest, tired: then(tired), restless: then(restless) },
-    ...(craving && { craving: then(craving) }),
-  }
-}
 
 /** The doors on the way to the generator, open for what there is behind them to be seen. */
 const openFor = (world: World, { players: [{ place }] }: WholeState) => {
@@ -51,29 +35,32 @@ export const openingInTown = (
   options: GameOptions,
 ): WholeState => {
   const morning = firstMorning(world, options)
-  const step = stepAt(begins)
-  const { power } = runDry({ step: stepAt(begins - darkFor), power: null })
-  const now = timeOf({ ...morning, step }, TOWN_CONFIG)
   return {
-    ...{ ...morning, step, power },
-    guests: morning.guests.map((guest) => evenEarlier(guest, now)),
-    fire: { ...morning.fire, fed: now - TOWN_CONFIG.fire.lasts },
+    ...{ ...morning, power: runDry({ step: morning.step, power: null }).power },
     doors: { ...morning.doors, ...Object.fromEntries(openFor(world, morning)) },
     noVacancy: true,
     town: {
       ...morning.town!,
       tank: 0,
-      opening: { at: "wakes", since: step, skips: [] },
+      opening: { at: "wakes", since: momentOf(morning), skips: [] },
     },
   }
 }
+
+/** The step at which it is that evening, for the power to have been out for long. */
+const EVENING = Math.round(
+  stepsIn(OPENING.evening - TOWN_CONFIG.startMinute, TOWN_CONFIG),
+)
+
+/** The same as it is to be drawn: in the night, though the clock hasn't begun to go. */
+export const atNight = (state: WholeState): WholeState =>
+  state.town?.opening ? { ...state, step: EVENING + momentOf(state) } : state
 
 /** The first morning, a moment after this one. */
 const over = (world: World, state: WholeState, town: Town): WholeState => {
   const players = state.players.map(({ id }) => id)
   const morning = firstMorning(world, { seed: town.seed, players })
-  const ahead = momentOf(state) + 1 - morning.step
-  return ahead > 0 ? { ...morning, ahead } : morning
+  return { ...morning, ahead: momentOf(state) + 1 - morning.step }
 }
 
 /** Who has asked to skip it by now. */
@@ -87,18 +74,9 @@ const skipping = ({ skips }: Opening, inputs: Inputs): Opening["skips"] => {
 /** What goes on in the inn: people walk, and doors open. Nobody comes, calls or wakes up. */
 const inTheDark = (was: WholeState, next: WholeState): WholeState => ({
   ...was,
-  ...{ step: next.step, players: next.players, doors: next.doors },
+  ...{ players: next.players, doors: next.doors },
+  ahead: momentOf(was) + 1 - was.step,
 })
-
-/** The same moment as early in the evening again, once it would soon get light. */
-const stillDark = (state: WholeState): WholeState => {
-  if (state.step < stepAt(until)) return state
-  const back = stepAt(until) - stepAt(begins)
-  return {
-    ...{ ...state, step: state.step - back },
-    ahead: (state.ahead ?? 0) + back,
-  }
-}
 
 /** Where they are in it a step later. */
 const goesOn = (opening: Opening, now: number): Opening =>
@@ -131,5 +109,5 @@ export const stepOpening = (
     return over(world, was, town)
   const next = inTheDark(was, usual(was, inputsIn(opening, inputs)))
   const now = goesOn({ ...opening, skips }, momentOf(next))
-  return stillDark({ ...next, town: { ...town, opening: now } })
+  return { ...next, town: { ...town, opening: now } }
 }

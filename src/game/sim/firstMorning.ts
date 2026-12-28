@@ -1,6 +1,6 @@
 import { bedOf } from "@/src/sim/beds"
 import { MINUTES_PER_DAY } from "@/src/sim/clock"
-import type { GameOptions } from "@/src/sim/createGame"
+import { createGame, type GameOptions } from "@/src/sim/createGame"
 import { gameFrom } from "@/src/sim/laterDay"
 import type { GameState } from "@/src/sim/state"
 import type { World } from "@/src/sim/world"
@@ -15,20 +15,26 @@ import type { Town, WholeState } from "./state"
  * checks out that day.
  */
 
-/** The day, as the opening is on the evening before. */
-export const FIRST_DAY = 1
+/** The day. It is the first of the game, and begins with its first step. */
+export const FIRST_DAY = 0
 
 /** For how many days there is food and water, with that day. */
 const LASTS = 2
 
 /** With only the one guest who leaves on that day, and all other keys on their hooks. */
-const withOneGuest = (world: World, morning: GameState): GameState => {
+const withOneGuest = (
+  world: World,
+  morning: GameState,
+  { closedRooms }: GameState,
+): GameState => {
   const guest = morning.guests.find(
     ({ checksOut, room }) =>
       checksOut === FIRST_DAY && room !== null && bedOf(world, room),
   )
   return {
     ...morning,
+    // As in any new game
+    closedRooms,
     guests: guest ? [guest] : [],
     keys: Object.fromEntries(
       Object.entries(morning.keys).map(([room, holder]) => [
@@ -46,7 +52,7 @@ export const firstMorning = (
   const wakeAt = FIRST_DAY * MINUTES_PER_DAY + TOWN_CONFIG.bedtime.wakeAt
   const state = gameFrom(
     ...([world, options, wakeAt] as const),
-    (morning) => withOneGuest(world, morning),
+    (morning) => withOneGuest(world, morning, createGame(world, options)),
     TOWN_CONFIG,
   )
   const town: Town = {
