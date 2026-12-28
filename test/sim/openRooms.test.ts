@@ -27,7 +27,7 @@ it.each(rooms)(
       Object.keys(world.rooms).filter((each) =>
         isClosed(world, bought(closedRooms), each),
       )
-    // The cellar's door is stuck on that day.
+    // The bar isn't bought yet.
     const before = shutWith([])
     const closed = shutWith([room]).filter((each) => !before.includes(each))
     const { bathroom } = world.guestRooms[room]

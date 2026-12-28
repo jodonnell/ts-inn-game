@@ -452,7 +452,6 @@ export const es: Language = {
     ],
   },
   choice: {
-    sellJunk: "Vender madera y metal",
     weHaveRoom: "Sí, tenemos. Ahora le traigo una llave.",
     noRoomTonight: "Lo siento, no nos queda ninguna habitación.",
     getItReady: "Voy a prepararla.",
@@ -522,7 +521,6 @@ export const es: Language = {
     waitOneMore: "¡Espere! ¡Queda una más!",
     theLights: "¡La luz! …¡Los fusibles!",
     theGenerator: "¡La luz! …¡El generador!",
-    doorIsStuck: "Está atascada. ¿Qué habrá detrás?",
   },
   report: {
     undone: "Quedó pendiente",
@@ -550,7 +548,6 @@ export const es: Language = {
   shop: {
     ...{ title: "La tienda", have: "Tienes", yours: "Ya es tuyo" },
     takeBack: "Anular",
-    stock: "Del sótano",
     ...{ previous: "Página anterior", next: "Página siguiente" },
   },
   shelf: {
@@ -682,8 +679,6 @@ export const es: Language = {
     "Con escalera. {{rooms}} habitaciones, {{boarded}} tapiadas. Tarda {{days}} días.",
   repairRoom: "Reparar la habitación {{room}}",
   aboutRepair: "Abre mañana por la mañana, sucia.",
-  aboutSale: "Sobran {{stock}}.",
-  stock: { wood: "{{amount}} de madera", metal: "{{amount}} de metal" },
   missing: "Te faltan {{amount}}.",
   reason: {
     bed: "La cama estaba sin hacer.",
@@ -742,8 +737,6 @@ export const es: Language = {
   stormGotInto:
     "La tormenta entró en la habitación {{room}}. Estará cerrada hasta que la reparen.",
   repaired: "La habitación {{room}} está reparada. Está sucísima.",
-  cellarNew:
-    "La puerta atascada del cuarto de limpieza se ha soltado. El sótano está lleno de trastos.",
   wingNew: "El ala nueva está abierta. Sus habitaciones están sucísimas.",
   floorNew:
     "La planta de arriba está abierta. Sus habitaciones están sucísimas.",
@@ -803,7 +796,6 @@ export const es: Language = {
     closeDoor: "Cerrar la puerta",
     answerPhone: "Contestar el teléfono",
     shoo: "Echar al gato de la cama",
-    tryStuckDoor: "Probar la puerta",
     goToBed: "Irse a la cama",
     greet: "Decir algo amable",
     calm: "Intentar calmarle",
@@ -1011,7 +1003,6 @@ export const es: Language = {
     beer: "Tirar una cerveza",
     cocktail: "Agitar un cóctel",
     glasses: "Fregar los vasos",
-    junk: "Romper el trasto",
   },
   working: {
     mud: "Limpiando",
@@ -1029,7 +1020,6 @@ export const es: Language = {
     beer: "Suelta cuando esté lleno",
     cocktail: "Agitando",
     glasses: "Fregando",
-    junk: "Rompiéndolo",
   },
   weekday: {
     friday: "Viernes",

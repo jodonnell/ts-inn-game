@@ -6,7 +6,7 @@ import { amountFor, moneyOf, sumOf, wagesOf } from "@/src/sim/money"
 import { isTaken } from "@/src/sim/freeRooms"
 import { isRunning, type Machine } from "@/src/sim/laundry"
 import { strippedIn } from "@/src/sim/linen"
-import { itemsIn, SELL_JUNK } from "@/src/sim/shop"
+import { itemsIn } from "@/src/sim/shop"
 import { paidOn } from "@/src/sim/ceremony"
 import { pageOf } from "@/src/sim/report"
 import { innWorld } from "@/src/sim/rooms"
@@ -130,8 +130,6 @@ export type Evening = Readonly<{
   meals: Meals
   /** Steps of the day by what they went on, for each player. */
   spent: readonly Readonly<Partial<Record<Does, number>>>[]
-  /** How many pieces of junk are gone in the cellar. */
-  dug: number
   bedtime: number
   tally: Tally
 }>
@@ -347,7 +345,6 @@ const eveningOf = (
     rooms: roomsToGiveIn(inn, state, config).length,
     sleeping: sleeping.length,
     ...{ stalled, meals, tally, spent: bots.map(({ spent }) => spent) },
-    dug: Object.values(state.junk).filter((each) => each === "gone").length,
     bedtime: minutesIntoDay(timeOf(state, config), config),
   }
 }
@@ -370,8 +367,6 @@ export const playOn = (
   for (let day = 0; ; day += 1) {
     const bought: string[] = []
     const buys: Buys = (state, choices, player) => {
-      // It takes nothing that they could still need.
-      if (choices.includes(SELL_JUNK) && crew.habits.digs) return SELL_JUNK
       // In debt, whatever there is goes into a room first.
       const isInDebt = wagesOf(state, day, config).due > 0
       const isRepair = (want: string) => want === "repair"

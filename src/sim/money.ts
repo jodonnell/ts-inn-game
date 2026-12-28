@@ -7,7 +7,7 @@ import { inputOf, type Inputs } from "@/src/shared/sim/input"
 import type { GameState, Payment } from "./state"
 
 /*
- * What the inn has: all that guests and others have paid, that machines earned, and a little for wood and metal, less what
+ * What the inn has: all that guests and others have paid, and that machines earned, less what
  * has been spent. Each evening Sally is paid for the day, from her first on, and whoever else
  * is hired. What there isn't enough for is added to the next day's. What a thief has left with
  * is bought anew at once: see thief.ts.
@@ -52,18 +52,16 @@ export const moneyOf = ({
   payments,
   takenBefore,
   earned,
-  junkSpent,
   rewards = [],
   spent,
 }: Pick<
   GameState,
-  "payments" | "takenBefore" | "earned" | "junkSpent" | "rewards" | "spent"
+  "payments" | "takenBefore" | "earned" | "rewards" | "spent"
 >): number =>
   takenBefore +
   sumOf(payments) +
   sumOf(rewards) +
-  (earned?.inAll ?? 0) +
-  (junkSpent?.paid ?? 0) -
+  (earned?.inAll ?? 0) -
   (spent.shop + spent.wages + (spent.stolen ?? 0))
 
 /**

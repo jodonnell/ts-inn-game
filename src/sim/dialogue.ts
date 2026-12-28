@@ -432,12 +432,10 @@ export type SootheId = "willTellTheWeather"
 /**
  * What a player calls after a mouse that is out of the inn, and once the
  * power has gone out: see mouseOut.ts, and blackout.ts. The first is for the garbage
- * truck, see garbage.ts, and one is for a door in the cellar: see stuckDoor.ts.
+ * truck: see garbage.ts.
  */
 export type OwnWordId =
-  | "waitOneMore"
-  | ("andStayOut" | "theLights")
-  | ("theGenerator" | "doorIsStuck")
+  "waitOneMore" | ("andStayOut" | "theLights") | "theGenerator"
 
 /** All that a player can have over their head. */
 export type SaidId =

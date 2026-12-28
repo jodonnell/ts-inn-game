@@ -12,13 +12,7 @@ import { bucketIdsOf } from "../buckets"
 import { cupIdsOf, usedCupIdOf } from "../cups"
 import { DIALOGUE } from "../dialogue"
 import { isBarOpen } from "../bar"
-import {
-  barDoorOf,
-  cellarDoorOf,
-  doorOf,
-  kitchenDoorOf,
-  passageDoorOf,
-} from "../doors"
+import { barDoorOf, doorOf, kitchenDoorOf, passageDoorOf } from "../doors"
 import { hasExtraOn } from "../extras"
 import { CHEF, daysOfTell } from "../hiring"
 import { longestAnswer, QUARREL_LINES } from "../feud"
@@ -36,9 +30,7 @@ import { lootOf } from "../loot"
 import { isKeptByMouse, isToCome, isUpForMouse } from "../mice"
 import { isTaken } from "../freeRooms"
 import { isBooked } from "../booked"
-import { stockOf } from "../junk"
 import { amountFor, moneyOf, tipFor } from "../money"
-import { isClosed } from "../openRooms"
 import { canBeOnPhone, isOnPhone } from "../phone"
 import { cupsHeld } from "../pot"
 import { seatWith } from "../seats"
@@ -657,28 +649,6 @@ const isPassageRight: Rule = (world, state, config) => {
 }
 
 /**
- * Only players go down to the cellar, and nobody while it is shut, nor is its door open then.
- * No more wood and metal is spent than the junk there has given.
- */
-const isCellarRight: Rule = (world, state, config) => {
-  const { cellar } = world
-  const { wood, metal } = stockOf(world, state, config)
-  if (wood < 0 || metal < 0) return false
-  if (cellar === undefined) return true
-  const { players, guests, doors } = state
-  const others = [...guests, ...staffIn(state)]
-  const isDown = (each: (typeof others)[number]) =>
-    each && roomAt(world, each.place) === cellar
-  return (
-    !others.some(isDown) &&
-    (!isClosed(world, state, cellar, config) ||
-      (!players.some(({ place }) => roomAt(world, place) === cellar) &&
-        !doors[cellarDoorOf(world)?.id ?? ""] &&
-        Object.keys(state.junk).length === 0))
-  )
-}
-
-/**
  * A wing is open from the day on for which it is bought, and none takes longer to build. A
  * floor is only built onto what there is.
  */
@@ -774,7 +744,6 @@ const RULES: readonly Rule[] = [
     isKitchenRight,
     isBarRight,
     isPassageRight,
-    isCellarRight,
     areOrdersRight,
     areTraysRight,
   ],

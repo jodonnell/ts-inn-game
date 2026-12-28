@@ -52,8 +52,7 @@ export const standsFor = (
       .filter((place) => {
         if (findRoom(world, place) === undefined) return false
         const state = working([place])
-        if (isStuckIn(world, state.doors, place, CONFIG, state.junk))
-          return false
+        if (isStuckIn(world, state.doors, place, CONFIG)) return false
         const { hold } = interactionsOf(world, state, state.players[0], CONFIG)
         return hold?.type === type
       }),

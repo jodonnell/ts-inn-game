@@ -75,7 +75,6 @@ import {
   type TakeUsedTap,
   type TowelTap,
 } from "./towels"
-import { stuckDoorIn, type StuckDoorTap } from "./stuckDoor"
 import { flipSignTapOf, type FlipSignTap } from "./vacancy"
 import { isOn, middleOf, roomAt, type World, type Place } from "./world"
 import { keptRoomsOf } from "./freeRooms"
@@ -109,7 +108,6 @@ export type NeedsHandsTap = Readonly<{
 
 /** What a tap would act on. */
 export type TapTarget =
-  | StuckDoorTap
   | KeyTap
   | TalkTap
   | LitterTap
@@ -464,7 +462,6 @@ const tapTarget = (
     ...[...doors, ...stock, ...can, ...machine, ...inKitchen],
     ...[...beds, ...sally, ...cart, ...cats, ...dog],
     ...signSwitch,
-    ...stuckDoorIn(world, state, place, config),
   ]
   const there = nearestInReach(place, near, config)
   if (there) return there.tap

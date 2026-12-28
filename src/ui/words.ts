@@ -15,8 +15,7 @@ import type { Job } from "@/src/sim/jobs"
 import type { MenuId as KitchenMenuId } from "@/src/sim/state"
 import type { Locale } from "@/src/shared/ui/locale"
 import { innWith, innWorld } from "@/src/sim/rooms"
-import type { Stock } from "@/src/sim/junk"
-import type { Missing, ShelfId } from "@/src/sim/shop"
+import type { ShelfId } from "@/src/sim/shop"
 import type { Reason } from "@/src/sim/stays"
 import type { Forecast } from "@/src/sim/weather"
 import type { OthersHud } from "./hud/evening"
@@ -70,7 +69,6 @@ export type {
 const LANGUAGES: Readonly<Record<Locale, Language>> = { en, es }
 
 /** By whose rules things are listed: without a comma before the last. */
-const LISTS: Readonly<Record<Locale, string>> = { en: "en-GB", es: "es" }
 
 /** The number that a thing for the inn changes, as it is without it. */
 const BEFORE: Readonly<Partial<Record<ItemId | InnItemId, number>>> = {
@@ -106,13 +104,6 @@ export const createWords = (locale: Locale) => {
   const weekday = (clock: Pick<Clock, "weekday">) =>
     i18n.t(`weekday.${clock.weekday}`)
   const money = (amount: number) => `$${amount.toLocaleString(locale)}`
-  /** How much there is of wood and of metal, but for what there is none of. */
-  const stockIn = ({ wood, metal }: Stock) =>
-    Object.entries({ wood, metal })
-      .filter(([, amount]) => amount > 0)
-      .map(([of, amount]) => i18n.t(`stock.${of as keyof Stock}`, { amount }))
-  const lists = new Intl.ListFormat(LISTS[locale])
-  const listOf = (all: readonly string[]) => lists.format(all)
   const dayOfSeason = ({ season, day }: Pick<Clock, "season" | "day">) =>
     i18n.t("dayOfSeason", { season: i18n.t(`season.${season}`), day })
   return {
@@ -125,7 +116,6 @@ export const createWords = (locale: Locale) => {
     report: (id: ReportId) => i18n.t(`report.${id}`),
     staff: (id: StaffId | "before") => i18n.t(`staff.${id}`),
     /** Money that is to be had. */
-    gain: (amount: number) => `+${money(amount)}`,
     /** Money that is to be spent. */
     cost: (amount: number) => (amount > 0 ? `-${money(amount)}` : money(0)),
     /** What is left of it once as much as can be has been paid of it. */
@@ -194,24 +184,8 @@ export const createWords = (locale: Locale) => {
     ) => i18n.t("aboutFloor", about),
     repairRoom: (room: string) => i18n.t("repairRoom", { room }),
     aboutRepair: () => i18n.t("aboutRepair"),
-    /** The wood and metal that something takes. */
-    needs: (stock: Stock) => listOf(stockIn(stock)),
-    /** All there is of both. */
-    stock: ({ wood, metal }: Stock) =>
-      listOf([
-        i18n.t("stock.wood", { amount: wood }),
-        i18n.t("stock.metal", { amount: metal }),
-      ]),
-    aboutSale: (sells: Stock) =>
-      i18n.t("aboutSale", { stock: listOf(stockIn(sells)) }),
-    /** How much more something in the shop takes: money, wood and metal. */
-    missing: ({ money: amount, ...stock }: Missing) =>
-      i18n.t("missing", {
-        amount: listOf([
-          ...(amount > 0 ? [money(amount)] : []),
-          ...stockIn(stock),
-        ]),
-      }),
+    /** How much more money something in the shop takes. */
+    missing: (amount: number) => i18n.t("missing", { amount: money(amount) }),
     reason: (reason: Reason) => i18n.t(`reason.${reason}`),
     stars: (stars: number) => i18n.t("stars", { stars }),
     checkingOut: (room: string) => i18n.t("checkingOut", { room }),
@@ -226,7 +200,6 @@ export const createWords = (locale: Locale) => {
     floorNew: () => i18n.t("floorNew"),
     kitchenNew: () => i18n.t("kitchenNew"),
     barNew: () => i18n.t("barNew"),
-    cellarNew: () => i18n.t("cellarNew"),
     fireFed: () => i18n.t("fireFed"),
     /** By how much somebody paid more than the price, or less, below zero. */
     paidChange: (change: number) =>

@@ -6,7 +6,6 @@ import {
   isWorthALook,
   leavesFor,
   missingFor,
-  type Missing,
   type ShelfId,
   type Ware,
 } from "@/src/sim/shop"
@@ -27,8 +26,6 @@ import {
   hirePayOn,
   LYLE,
 } from "@/src/sim/hiring"
-import { isCellarOpen } from "@/src/sim/cellar"
-import { isAnyLeft, stockOf, type Stock } from "@/src/sim/junk"
 import type { Config } from "@/src/sim/config"
 import type { GameState, Player } from "@/src/sim/state"
 import { forecastFor, type Forecast } from "@/src/sim/weather"
@@ -147,7 +144,7 @@ type Shown<W> = W extends Readonly<{ kind: "wing" }> ? W & AboutWing : W
 export type ItemHud = Shown<Ware> &
   Readonly<{
     /** How much more it takes to buy it. */
-    missing: Missing
+    missing: number
     canBuy: boolean
   }>
 
@@ -155,8 +152,6 @@ export type ShopHud = Readonly<{
   money: number
   /** What the staff is still owed after that evening. */
   owes: number
-  /** What there is of wood and metal, while the cellar is open and not all used up. */
-  stock: Stock | null
   shelves: readonly Readonly<{
     id: ShelfId
     /** Its first page among all of them, and how many it has. */
@@ -182,7 +177,7 @@ export const shopFor = (
   const buyable = buyableFor(world, state, player, config)
   const itemOf = (ware: Ware): ItemHud => {
     const about = {
-      missing: missingFor(world, state, ware, config),
+      missing: missingFor(state, ware),
       canBuy: canClose && buyable.some(({ id }) => id === ware.id),
     }
     if (ware.kind === "wing") {
@@ -203,17 +198,13 @@ export const shopFor = (
     return {
       ...{ id, from: leaves.indexOf(its[0]), pages: its.length },
       hasNews: its.some(({ wares }) =>
-        wares.some((ware) => isWorthALook(world, state, player, ware, config)),
+        wares.some((ware) => isWorthALook(state, player, ware, config)),
       ),
     }
   })
   return {
     ...{ money, shelves, canClose },
     owes: wagesOf(state, player.inBed ?? 0, config).due,
-    stock:
-      isCellarOpen(state, config) && isAnyLeft(world, state, config)
-        ? stockOf(world, state, config)
-        : null,
     leaves: leaves.map(({ shelf, wares }) => ({
       ...{ shelf, items: wares.map(itemOf) },
     })),

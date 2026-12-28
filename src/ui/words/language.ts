@@ -6,7 +6,6 @@ import type { LineId, SaidId } from "@/src/sim/dialogue"
 import type { EndId } from "@/src/sim/extras"
 import type { HireId } from "@/src/sim/hiring"
 import type { Job } from "@/src/sim/jobs"
-import type { Stock } from "@/src/sim/junk"
 import type { PanTap } from "@/src/sim/cooking"
 import type { ServeTap } from "@/src/sim/serving"
 import type { Lack } from "@/src/sim/faults"
@@ -40,7 +39,6 @@ export type TapHint =
         | "talk"
         | "openDoor"
         | "closeDoor"
-        | "tryStuckDoor"
         | "basketFull"
         | "needsHands"
         | "binFull"
@@ -188,8 +186,7 @@ export type LyleId = "name" | "about" | "letGo"
 
 /** What is said in the shop besides its things. */
 export type ShopId =
-  // Over the wood and metal that there is
-  "stock" | "title" | "have" | "yours" | "takeBack" | "previous" | "next"
+  "title" | "have" | "yours" | "takeBack" | "previous" | "next"
 
 /** What the menu says, and the lobby. */
 export const MENU_IDS = [
@@ -390,10 +387,6 @@ export type Language = Readonly<{
   /** The repair of a closed room, and what comes of it. */
   repairRoom: string
   aboutRepair: string
-  /** What of it is for sale. */
-  aboutSale: string
-  /** So much of what the junk in the cellar gives. */
-  stock: Texts<keyof Stock>
   missing: string
   /** Why a guest's stay has its stars. */
   reason: Texts<Reason>
@@ -414,7 +407,6 @@ export type Language = Readonly<{
   kitchenNew: string
   barNew: string
   wingNew: string
-  cellarNew: string
   floorNew: string
   /** What is made in the kitchen, for a prompt there. */
   dish: Texts<Course>

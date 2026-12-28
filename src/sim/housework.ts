@@ -200,11 +200,10 @@ const washTask = (
   done: (now, place) => tapped(world, tap, now, place, who, config),
 })
 
-/** The rooms where she sees to laundry: those of her own room, and those of no guest's but the cellar. */
+/** The rooms where she sees to laundry: those of her own room and those of no guest's. */
 const roomsFor = (world: World, own: string | undefined): readonly string[] =>
-  Object.keys(world.rooms).filter(
-    (room) =>
-      room !== world.cellar && [own, undefined].includes(suiteOf(world, room)),
+  Object.keys(world.rooms).filter((room) =>
+    [own, undefined].includes(suiteOf(world, room)),
   )
 
 /** The first of these taps that she can do there now, by what she has in hand. */
@@ -518,8 +517,6 @@ export const taskOf = (
   const mud = state.mud.find((patch) => {
     const room = roomAt(world, middleOf(patch))
     const suite = suiteOf(world, room)
-    // Nor down in the cellar
-    if (room === world.cellar) return false
     if (suite === undefined)
       return who.wing === undefined || who.wing.hallway === room
     return (

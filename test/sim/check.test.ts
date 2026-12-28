@@ -586,19 +586,10 @@ describe("stateOf", () => {
     // closet, nor a coffee poured, nor a bed stripped, nor a cobweb swept or a floorboard repaired,
     // nor has the storm got in anywhere, or the roof leaked, or a room been repaired, or anybody
     // come with
-    // luggage, nor is a tray in use,
-    // nor any junk broken up.
+    // luggage, nor is a tray in use.
     const isNoneYet = [
       ...["bags", "towels", "cups", "linen", "webs", "boards"],
-      ...[
-        "stormHit",
-        "junk",
-        "reopensOn",
-        "luggage",
-        "trays",
-        "leaks",
-        "buckets",
-      ],
+      ...["stormHit", "reopensOn", "luggage", "trays", "leaks", "buckets"],
     ].includes(field)
     if (!isNoneYet) expect(read({ ...state, [field]: {} })).toBeNull()
   })
@@ -884,7 +875,7 @@ describe("stateOf", () => {
     ["a guest who walks to no room", withGuest({ room: null })],
     [
       "a guest going through a door to nowhere",
-      withGuest({ through: { from: "lobby", to: "cellar", shut: true } }),
+      withGuest({ through: { from: "lobby", to: "attic", shut: true } }),
     ],
     [
       "a guest going through a door by half",

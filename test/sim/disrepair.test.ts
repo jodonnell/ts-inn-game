@@ -20,10 +20,10 @@ const isBoarded = ({ floors }: RoomMap) =>
   floors.some(({ kind }) => !TILED.includes(kind))
 
 /**
- * Nobody cleans in the cellar. The passage, the bar and the lean-to came later, and saves of before
- * know of nothing broken there.
+ * The passage, the bar and the lean-to came later, and saves of before know of nothing broken
+ * there.
  */
-const NONE_IN = [world.cellar!, world.passage!, world.bar!, "lean-to"]
+const NONE_IN = [world.passage!, world.bar!, "lean-to"]
 const isUpstairs = ([name]: readonly [string, RoomMap]) =>
   !NONE_IN.includes(name)
 

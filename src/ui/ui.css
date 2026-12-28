@@ -655,11 +655,6 @@
   text-wrap: balance;
 }
 
-/* With the sign under it that has the wood and metal */
-.hud:has(.stock) {
-  --plaque-high: 0.9;
-}
-
 .news .note + .note {
   margin-top: 0.4rem;
 }
@@ -1132,41 +1127,6 @@
   color: #f6c45c;
 }
 
-.takings .in-all {
-  display: flex;
-  gap: 0.5em;
-  padding-bottom: calc(var(--u) * 6);
-  font-size: calc(var(--u) * 32);
-}
-
-/*
- * With its label only for screen readers there is room to read it in a small window, beside
- * the coins.
- */
-.takings .in-all[data-is-plain="true"] {
-  margin-left: calc(var(--u) * 130);
-  padding-bottom: calc(var(--u) * 16);
-  line-height: 1;
-  font-size: calc(var(--u) * 46);
-}
-
-/* Wood and metal, each with its picture before it */
-.stock-line {
-  display: inline-flex;
-  gap: 0.6em;
-}
-
-.stock-line > span {
-  display: inline-flex;
-  gap: 0.22em;
-  align-items: center;
-  font-variant-numeric: lining-nums tabular-nums;
-}
-
-.stock-line svg {
-  height: 1.15em;
-}
-
 .paper {
   position: absolute;
   top: calc(var(--u) * 520);
@@ -1427,10 +1387,6 @@
   white-space: normal;
 }
 
-.item > .about[data-is-missing="true"] {
-  color: #7d2430;
-}
-
 .item > .price {
   display: grid;
   grid-row: 1 / span 2;
@@ -1442,14 +1398,7 @@
   row-gap: calc(var(--u) * 2);
 }
 
-/* Under the price in money, as the rest of it */
-.price .stock-line {
-  margin-top: calc(var(--u) * 5);
-  font-size: calc(var(--u) * 45);
-  line-height: 1.15;
-}
-
-/* The same place */
+/* Under its price */
 .item .missing {
   color: #7d2430;
   font-size: calc(var(--u) * 45);
@@ -1716,8 +1665,7 @@
     forced-color-adjust: none;
   }
 
-  .turns svg,
-  .stock-line svg {
+  .turns svg {
     display: block;
   }
 
@@ -1771,18 +1719,6 @@
 @media (prefers-reduced-motion: no-preference) {
   .clock .shakes {
     animation: bell-shakes 0.09s ease-in-out infinite alternate;
-  }
-
-  /* Let down from behind the plaque as it comes */
-  .clock .stock {
-    animation: sign-comes 0.6s cubic-bezier(0.22, 1.25, 0.36, 1);
-  }
-
-  /* As some is added or spent */
-  .picture.jumps {
-    transform-box: fill-box;
-    transform-origin: 50% 100%;
-    animation: picture-jumps 0.45s ease-out;
   }
 
   .mark {
@@ -1857,27 +1793,6 @@
 
   .clock {
     animation: appears 0.33s ease-out;
-  }
-
-  @keyframes sign-comes {
-    from {
-      translate: 0 -200px;
-    }
-  }
-
-  @keyframes picture-jumps {
-    20% {
-      scale: 1.15 0.8;
-    }
-
-    50% {
-      scale: 0.98 1.12;
-      translate: 0 -26%;
-    }
-
-    80% {
-      scale: 1.07 0.92;
-    }
   }
 
   @keyframes let-down {

@@ -431,7 +431,7 @@ an empty inn with all its rooms ready, at 6 AM on Friday, with the players up. A
   begins in another way.
 - Sally still misses the first day, and nothing goes wrong by chance on it. Default: so.
 - The storm of the first day goes on as weather: it rains until 4:30 on Saturday morning, and what it does to Rooms 4 and 5 rests on that.
-  Default: so, until step 5.
+  Default: so, until step 5b.
 - The mouse of Room 3 still comes to whoever has that room on the first day. Default: so.
 - There is music on it as on every day. Default: so.
 - Who sleeps in the inn as a game is tried out, or as one with a town begins, says no more of the storm than others do. Default: so.
@@ -446,6 +446,15 @@ Since 2026-12-27 there is nothing to pay for the inn itself (`docs/removal-plan.
   says "You owe" and sells all the same. Default: so, until they are found outside (step 12).
 - With nothing else to pay, money is only short in the first days. Prices are as they were. Default: so, until gas, food and water run
   out (step 10).
+
+## Without the junk cellar
+
+Since 2026-12-27 there is nothing under the inn (`docs/removal-plan.md`, step 5). All of this is a default.
+
+- The repair of a room costs $100, whichever it is, and nothing else. Before, those that the storm closes took $40 and $70, and wood
+  and metal. Default: so, until wood and metal come from outside (step 8).
+- The supply closet is as large as it was, with a plain wall where the door to the cellar was. The way on to the lean-to stays.
+- Its cobwebs and loose boards are laid out anew for that floor. Default: so.
 
 ## Guests who leave
 
@@ -1972,33 +1981,6 @@ Built on 2026-12-25 from draft 13 of the writers' room, which has it come once a
   can't be pasted with one either.
 - Saves can have up to 4 million characters and codes up to 1 million, which is five times and more than twice what 1000
   full rooms take. Default: so.
-
-## The junk cellar
-
-- (3.1) Should all that is built cost wood and metal? Default: only the repairs of the rooms that the storm closes. Rooms that are
-  boarded up in a wing or on a floor above cost money alone ($100, as before), and so do the wings and floors themselves, as there
-  isn't enough in the first cellar for more. The storm's rooms are still repaired first.
-- (4.1) When does the other door come into view? Default: with half of the pieces gone, whichever those are, or once nothing stands
-  right before it, if that is sooner. It is seen through while junk is left behind it, and only says that it is stuck.
-- How do the stairs go down to it? Default: from a landing behind the door, to the right along the back wall, in full sight. A narrow
-  stairwell between door and cellar would have needed room that the map doesn't have there, and would have hidden who is in it.
-- How deep is it? Default: two tiles, which is as high as a wall. It takes about a second and a half to walk down, and somewhat longer
-  to climb with a suitcase or the cart, as on the other stairs.
-- What had to move for them? Default: the cellar is two tiles longer towards the front, and its pieces of junk stand elsewhere, all of
-  them with the same wood and metal. The way to the other door takes one piece less than before.
-- What of games that were saved before? Default: they go on, with all work on the junk kept. Who or what would be inside junk or the
-  banister is put beside it.
-- How dark is it? Default: from the closet one looks down into the dark. In the cellar its bulb is on, and the closet's light falls in
-  while the door is open. In a power cut there is just so much light that one sees the stairs and the walls.
-- Do the steps make a sound? Default: no, as no steps in the inn do.
-- Wood and metal hang on a sign under the plaque. It is there everywhere from the first piece that is broken up, and stays with
-  none left for as long as a repair still takes some, also one of a room that the storm has yet to get into. Then it is only
-  in the cellar. Default: so.
-- The money doesn't count up on the plaque as wood and metal do, but changes at once as before. Should it count too?
-  Default: no, as only these were asked for.
-- In the shop the wood and metal of a repair are under its price, so what is missing takes the place of "It opens tomorrow
-  morning, filthy." also if that is only money. What is for sale stays in words, as pictures under "+$20" would look like
-  something to pay. Default: so.
 
 ## Yes or no at the desk
 

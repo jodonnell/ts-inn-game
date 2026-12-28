@@ -289,26 +289,6 @@ describe("what is shown over the game", () => {
     },
   )
 
-  it.each([
-    [
-      "en",
-      "The stuck door in the supply closet has come loose. The cellar is full of junk.",
-    ],
-    [
-      "es",
-      "La puerta atascada del cuarto de limpieza se ha soltado. El sótano está lleno de trastos.",
-    ],
-  ] as const)(
-    "tells on Saturday morning that the cellar is open: %s",
-    async (locale, text) => {
-      const state = gameWith({ ann: { place: IN_HALLWAY } }, { guests: [] })
-      const { opensOn } = CONFIG.cellar
-      const morning = opensOn * DAY + CONFIG.bedtime.wakeAt
-      await mount(at(state, morning), locale)
-      expect(document.querySelector(".news")!.textContent).toBe(text)
-    },
-  )
-
   it("has no note about breakfast: the kitchen shows all of it by itself", async () => {
     const { markers } = innWorld.rooms[innWorld.kitchen!]
     const [guest] = gameWith({}).guests
@@ -414,30 +394,6 @@ describe("what is shown over the game", () => {
       await show({ ...quiet, step: 2 })
       expect(isShaking()).toBe(false)
     })
-
-    it.each([
-      ["en", "0 wood and 0 metal"],
-      ["es", "0 de madera y 0 de metal"],
-    ] as const)(
-      "has a sign with the wood and metal under it in the cellar: %s",
-      async (locale, text) => {
-        const { entrance } = innWorld.rooms[innWorld.cellar!].markers
-        await mount(gameWith({ ann: { place: entrance } }), locale)
-        const told = () =>
-          [...document.querySelectorAll(".clock > .read-out")].map(
-            (each) => each.textContent,
-          )
-        const signs = () =>
-          document.querySelectorAll(".clock > [aria-hidden] .stock")
-        expect(told()[1]).toBe(text)
-        expect(signs()).toHaveLength(1)
-        // Pictures and numbers, and no words
-        expect(signs()[0].textContent).toBe("00")
-        await show(gameWith({ ann }))
-        expect(told()).toHaveLength(1)
-        expect(signs()).toHaveLength(0)
-      },
-    )
 
     it("is in Spanish too", async () => {
       await mount(gameWith({ ann }), "es")

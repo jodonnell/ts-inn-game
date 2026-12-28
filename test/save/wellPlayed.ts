@@ -1,6 +1,5 @@
 import { goToBed, isBedtime } from "@/src/sim/bedtime"
 import { brokenIn } from "@/src/sim/boards"
-import { isCellarOpen } from "@/src/sim/cellar"
 import { payBill } from "@/src/sim/checkingOut"
 import { minutesIntoDay, timeOf, todayOf } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
@@ -12,7 +11,6 @@ import { buy } from "@/src/sim/shop"
 import { firstLaundry, type GameState } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import { allDone } from "../sim/allDone"
-import { DUG } from "../sim/dug"
 import { withRoomsLet } from "./neglected"
 import { busyMorning } from "../sim/busyMorning"
 
@@ -50,8 +48,6 @@ const withAllDone = (state: GameState): GameState => ({
     ]),
   ),
   boards: Object.fromEntries([...brokenIn(world)].map((id) => [id, "mended"])),
-  // Their way down is stuck on the first day.
-  ...(isCellarOpen(state, CONFIG) && { junk: DUG }),
 })
 
 const withOpenRoomsLet = (state: GameState): GameState =>

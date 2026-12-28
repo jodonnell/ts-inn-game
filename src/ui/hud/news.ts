@@ -91,14 +91,6 @@ export const isKitchenNew = (state: GameState, config: Config): boolean =>
 export const isBarNew = (state: GameState, config: Config): boolean =>
   state.bar !== undefined && isMorningOf(state.bar.opensOn, state, config)
 
-/** Whether the door of the cellar has come loose since that morning. */
-export const isCellarNew = (
-  { cellar }: World,
-  state: GameState,
-  config: Config,
-): boolean =>
-  cellar !== undefined && isMorningOf(config.cellar.opensOn, state, config)
-
 /** Whether a wing or a floor is open since that morning, and which of the two. */
 export const wingNewsFor = (
   world: World,

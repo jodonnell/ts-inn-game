@@ -184,8 +184,8 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   has it. Those that stand somewhere are no furniture, as the world never changes: `upgradeSpots.ts` says where they are,
   always where nobody can stand, and `upgrades.ts` in `src/render/` makes them all at the start and shows them later.
 - **A closed room is repaired from the shop** (`repairs.ts`), one at a time in the order of the world. The id of a repair
-  names its room, and in that moment nobody buys the next by mistake. `reopensOn` in the state has the day as which each such room is open again, and stays: the price of the
-  next goes by how many there are, and the note in the morning by the day. It opens as that day begins (`reopening.ts`),
+  names its room, and in that moment nobody buys the next by mistake. `reopensOn` in the state has the day as which each such room is open again, and stays: the note in the morning
+  goes by it. It opens as that day begins (`reopening.ts`),
   before it is drawn who comes on it, or at once if it is paid for after that. It is filthy: the only way mud gets into
   a guest room, but for a hen party. Sally mops it there only while no guest is in.
 - **Things on the floor** of a guest room are carried to where they belong. The state keeps where each one is:

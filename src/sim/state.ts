@@ -178,9 +178,6 @@ export type MouseState = "notYet" | Mouse | "gone"
  */
 export type WebState = Readonly<{ work: number }> | Readonly<{ backAt: number }>
 
-/** A piece of junk: gone for good, or with work on it, which it keeps. */
-type JunkState = "gone" | Readonly<{ work: number }>
-
 /** A broken floorboard that is being repaired, with how many steps of work it has had. */
 export type BoardState = Readonly<{ work: number }> | "mended"
 
@@ -861,8 +858,6 @@ export type GameState = Readonly<{
   webs: Readonly<Record<string, WebState>>
   /** The broken floorboards that aren't simply broken any more, by their ids. */
   boards: Readonly<Record<string, BoardState>>
-  /** The junk in the cellar that isn't as it was any more, by its ids: see junk.ts. */
-  junk: Readonly<Record<string, JunkState>>
   /** The only record of who holds a key: it isn't on the player too. */
   keys: Keys
   /** Whether each door is open, by its id. One door is listed in both rooms. */
@@ -970,11 +965,6 @@ export type GameState = Readonly<{
    * on the last day on which there was any. It is missing until there was: see snacks.ts.
    */
   earned?: Readonly<{ inAll: number; day: number; onDay: number }>
-  /**
-   * How much of the wood and metal from the cellar has been spent, and what the shop has paid
-   * for some of it, in all. It is missing until any has been: see junk.ts.
-   */
-  junkSpent?: Readonly<{ wood: number; metal: number; paid: number }>
   /** What of all all money has been spent since the game began, and on what: see money.ts. */
   spent: Readonly<{
     shop: number

@@ -17,7 +17,6 @@ import {
   type RoomMap,
   type World,
   type Furniture,
-  type Descent,
   type Stairs,
   type StairsPlan,
   isOverlapping,
@@ -142,19 +141,6 @@ const withDoorways = (
 /** How wide the banister of a staircase is, in tiles */
 const BANISTER = 0.1
 
-/** The rail along the open side of steps down in a room, and of their landing. */
-const railOf = (
-  { landing, steps }: Descent,
-  { unitsPerTile: tile }: Config,
-): Furniture => {
-  const thin = Math.round(BANISTER * tile)
-  const end = steps.x + steps.width
-  return {
-    ...box(landing.x, steps.y + steps.height - thin, end - landing.x, thin),
-    kind: "stairs",
-  }
-}
-
 /** What is in the way at stairs: their banisters, and all of the half that is walked elsewhere. */
 const besideStairs = (
   { steps, leads }: Stairs,
@@ -223,11 +209,6 @@ const buildRoom = (plan: RoomPlan, config: Config): RoomMap => {
   const dumpster = plan.dumpster && rect(plan.dumpster)
   const can = plan.can && rect(plan.can)
   const rail = plan.rail && rect(plan.rail)
-  const descent = plan.descent && {
-    landing: rect(plan.descent.landing),
-    steps: rect(plan.descent.steps),
-    rise: toUnits(plan.descent.rise, config),
-  }
   const lying = (thing: Litter): Litter => ({
     ...rect(thing),
     ...(thing.landsAt && { landsAt: thing.landsAt.map(point) }),
@@ -250,9 +231,7 @@ const buildRoom = (plan: RoomPlan, config: Config): RoomMap => {
       ...(dumpster ? [{ ...dumpster, kind: "dumpster" as const }] : []),
       ...(can ? [{ ...can, kind: "can" as const }] : []),
       ...(rail ? [{ ...rail, kind: "rail" as const }] : []),
-      ...(descent ? [railOf(descent, config)] : []),
     ],
-    ...(plan.junk && { junk: plan.junk.map(rect) }),
     floors: plan.floors.map(rect),
     windows: plan.windows.map((window) => ({
       ...point(window),
@@ -263,8 +242,6 @@ const buildRoom = (plan: RoomPlan, config: Config): RoomMap => {
     markers: mapValues(plan.markers, (marker) => point(marker)),
     doors: plan.doors.map((door) => ({ ...rect(door), id: "" })),
     ...(plan.frontDoor && { frontDoor: rect(plan.frontDoor) }),
-    ...(plan.stuckDoor && { stuckDoor: rect(plan.stuckDoor) }),
-    ...(descent && { descent }),
     fixtures: plan.fixtures.map((fixture) =>
       move(buildFixture(fixture, config)),
     ),
@@ -298,7 +275,6 @@ const findProblems = (
     kitchen,
     bar,
     passage,
-    cellar,
     guestRooms,
   }: InnPlan,
   config: Config,
@@ -371,12 +347,6 @@ const findProblems = (
       if (!["bin", "dumpster", "can", "rail"].includes(piece.kind)) {
         checkSize(`${roomName}, furniture ${index + 1}`, piece)
       }
-    })
-    room.junk?.forEach((piece) => {
-      const name = `${roomName}, junk "${piece.id}"`
-      checkSize(name, piece)
-      checkInside(name, piece)
-      checkId(name, piece.id, key)
     })
     room.floors.forEach((floor, index) =>
       checkSize(`${roomName}, floor ${index + 1}`, floor),
@@ -475,7 +445,6 @@ const findProblems = (
   if (kitchen !== undefined) checkRoomExists("Kitchen", kitchen)
   if (bar !== undefined) checkRoomExists("Bar", bar)
   if (passage !== undefined) checkRoomExists("Passage", passage)
-  if (cellar !== undefined) checkRoomExists("Cellar", cellar)
 
   for (const [name, room] of Object.entries(guestRooms)) {
     const roomName = `Guest room "${name}"`
@@ -550,13 +519,11 @@ export const buildWorld = (
     ),
   ]
   const worn = mapValues(rooms, (room, name): RoomMap => {
-    const { ranDownAs } = plan.rooms[name]
-    const once = ranDownAs ? buildRoom(ranDownAs, config) : room
     const { webs = [], boards = [] } = before
       ? (before.rooms[name] ?? {})
       : {
-          webs: websIn(name, once, hooksIn(name), config),
-          boards: boardsIn(name, once, hooksIn(name), config),
+          webs: websIn(name, room, hooksIn(name), config),
+          boards: boardsIn(name, room, hooksIn(name), config),
         }
     return {
       ...room,
@@ -566,7 +533,7 @@ export const buildWorld = (
     }
   })
   const { counter, phone, fuseBox, smokingSpot, luggage, kitchen } = plan
-  const { vacancy, cellar, passage, bar } = plan
+  const { vacancy, passage, bar } = plan
   const moveTo = (room: string) => moveBy(rooms[room])
   const inRoom = (room: string, rect: Rect) =>
     moveTo(room)(rectToUnits(rect, config))
@@ -634,7 +601,6 @@ export const buildWorld = (
     ...(kitchen !== undefined && { kitchen }),
     ...(bar !== undefined && { bar }),
     ...(passage !== undefined && { passage }),
-    ...(cellar !== undefined && { cellar }),
     ...{ seats, spots },
     ...(bar !== undefined && { barSeats: seatsIn(rooms[bar], config) }),
     ...(coffee && { coffee }),

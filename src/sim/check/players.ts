@@ -52,7 +52,6 @@ const OWN_WORDS: Readonly<Record<OwnWordId, 0>> = {
     theGenerator: 0,
   },
   ...{ waitOneMore: 0 },
-  ...{ doorIsStuck: 0 },
 }
 /** All that a player can have over their head. */
 const SAID: Readonly<Record<string, unknown>> = {

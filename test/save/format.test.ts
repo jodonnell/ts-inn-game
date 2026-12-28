@@ -102,8 +102,6 @@ it("says which version of saves it is, and where everybody is by their room", ()
     "laundry",
     "webs",
     "boards",
-    "junk",
-    "junkSpent",
     "rewards",
     "closedRooms",
     "stormHit",
@@ -466,22 +464,6 @@ it("has a value for each cobweb and each broken board, once any isn't as at firs
   expect(saved.boards.slice(0, 3)).toEqual([1, { work: 6 }, 0])
   expect(readSave(writeSave(state))).toEqual({ ok: true, state })
   for (const field of ["webs", "boards"])
-    expect(savedGame().state).not.toHaveProperty(field)
-})
-
-it("knows which junk is gone, and keeps the work on the rest", () => {
-  const cellar = innWorld.rooms[innWorld.cellar!]
-  const [begun, ...others] = cellar.junk!
-  const gone = Object.fromEntries(others.map(({ id }) => [id, "gone" as const]))
-  const state: GameState = {
-    ...emptyInn(CONFIG.cellar.opensOn, 12 * HOUR),
-    // Where junk was somebody can stand, and is still there afterwards.
-    players: [{ id: "ann", place: middleOf(cellar.floors[0]) }],
-    junk: { [begun.id]: { work: 7 }, ...gone },
-    junkSpent: { wood: 3, metal: 1, paid: 2 },
-  }
-  expect(readSave(writeSave(state))).toEqual({ ok: true, state })
-  for (const field of ["junk", "junkSpent"])
     expect(savedGame().state).not.toHaveProperty(field)
 })
 
@@ -896,7 +878,6 @@ it.each<[string, object]>([
     ],
     phone: [null, 5, {}, { calls: [["0", "gus"]] }],
     boards: [null, {}, 5, [null], [2], ["gone"], [{ work: -1 }]],
-    junk: [null, {}, 5, [null], [2], ["mended"], [{ work: -1 }]],
     bins: [undefined, null, [], 5, { "room-1": null }, { attic: 1 }],
     cans: [null, [], 5, { "supply-closet": null }, { "room-1": 1 }],
     dumpsters: [null, [], 5, { street: null }, { "room-1": 1 }],

@@ -3,7 +3,7 @@ import { CONFIG } from "@/src/sim/config"
 import { extrasIn } from "@/src/sim/extras"
 import { LATER_EVENTS } from "@/src/sim/laterEvents"
 import { innItemsIn, itemsIn } from "@/src/sim/shop"
-import type { Digs, Does } from "./bot"
+import type { Does } from "./bot"
 import { printChef } from "./chef"
 import {
   beginGame,
@@ -43,7 +43,6 @@ import { printSaturday } from "./saturday"
  *   --until=9           the last day, counted from Friday, which is 0: 5 is Wednesday, as
  *                       without this, and 9 the second Sunday
  *   --with=repair       what they have in any case, for `worth`
- *   --digs=last         they dig in the cellar: last of all, first of what can wait, or only
  *   --tends-bar          they tend the bar in the evening, once they have one
  *   --set=a.b=1         another number in CONFIG, such as innShop.doormat.price=20
  *   --wings=2           with so many wings open, of 5 rooms each: for `chef` and `kitchen`
@@ -167,10 +166,7 @@ const setNumber = (path: string, value: number): number => {
 const pricesInAll = (): string[] => [
   ...Object.keys(CONFIG.shop).map((id) => `shop.${id}.price`),
   ...Object.keys(CONFIG.innShop).map((id) => `innShop.${id}.price`),
-  ...CONFIG.repair.prices.map((_, i) => `repair.prices.${i}`),
-  ...CONFIG.cellar.repairs.flatMap((_, i) =>
-    ["wood", "metal"].map((of) => `cellar.repairs.${i}.${of}`),
-  ),
+  "repair.price",
 ]
 
 /** A game to play, for any process that has nothing else to do. */
@@ -180,7 +176,6 @@ export type Spec = Readonly<{
   plan: string
   seed: number
   lastDay: number
-  digs?: Digs
   tendsBar?: true
   /** Other numbers in CONFIG, by their paths. */
   sets: Readonly<Record<string, number>>
@@ -193,8 +188,7 @@ let first: Readonly<{ key: string; day: ReturnType<typeof beginGame> }> | null =
   null
 
 export const playGame = (spec: Spec): Game => {
-  const { player, players, plan, seed, lastDay, digs, tendsBar, sets, isFree } =
-    spec
+  const { player, players, plan, seed, lastDay, tendsBar, sets, isFree } = spec
   const all = {
     ...(isFree && Object.fromEntries(pricesInAll().map((path) => [path, 0]))),
     ...sets,
@@ -205,13 +199,12 @@ export const playGame = (spec: Spec): Game => {
   const crew: Crew = {
     habits: {
       ...PLAYERS[player],
-      ...(digs && { digs }),
       ...(tendsBar && { tendsBar }),
     },
     players,
   }
   const failed: Record<string, number> = {}
-  const key = JSON.stringify([player, players, seed, digs, tendsBar, all])
+  const key = JSON.stringify([player, players, seed, tendsBar, all])
   if (first?.key !== key) first = { key, day: beginGame(seed, crew) }
   const evenings = playOn(
     ...([first.day, crew] as const),
@@ -247,11 +240,9 @@ const busyOf = ({ spent }: Evening) => {
     CONFIG.stepsPerSecond
   return {
     must: sum(
-      (does) =>
-        !["idle", "thinks", "dig"].includes(does) && !CHORES.includes(does),
+      (does) => !["idle", "thinks"].includes(does) && !CHORES.includes(does),
     ),
     chores: sum((does) => CHORES.includes(does)),
-    digs: sum((does) => does === "dig"),
     all: sum(() => true),
   }
 }
@@ -280,7 +271,7 @@ type Column = readonly [
   of: (each: Evening) => number,
   digits?: number,
 ]
-const shareOf = (kind: "must" | "chores" | "digs") => (each: Evening) =>
+const shareOf = (kind: "must" | "chores") => (each: Evening) =>
   (100 * busyOf(each)[kind]) / Math.max(1, busyOf(each).all)
 const eatenOf = ({ good = 0, burnt = 0, late = 0, cold = 0 }: Meals) =>
   good + burnt + late + cold
@@ -308,8 +299,6 @@ const COLUMNS: readonly Column[] = [
   ["never", ({ meals }) => meals.none ?? 0, 1],
   ["must%", shareOf("must")],
   ["chores%", shareOf("chores")],
-  ["digs%", shareOf("digs")],
-  ["dug", ({ dug }) => dug, 1],
   // For how much of the day three things or more can't wait
   ["three%", ({ tally }) => (100 * sum(tally.pressing.slice(3))) / tally.up],
 ]
@@ -455,12 +444,10 @@ export const count = async (args: readonly string[], playAll: PlayAll) => {
   }
   const [until = "5"] = flag("until")
   const lastDay = Number(until)
-  const [digs] = flag("digs") as Digs[]
   const specsFor = (player: PlayerKind, plan: string, isFree = false) =>
     all.map((seed): Spec => ({
       ...{ player, plan, seed, lastDay },
       players: flag("players")[0] === "2" ? 2 : 1,
-      ...(digs && { digs }),
       ...(flags.includes("--tends-bar") && { tendsBar: true as const }),
       ...(isFree && { isFree }),
       sets: Object.fromEntries(

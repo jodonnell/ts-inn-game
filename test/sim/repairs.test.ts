@@ -7,20 +7,18 @@ import { extrasIn } from "@/src/sim/extras"
 import { CHEF, LYLE } from "@/src/sim/hiring"
 import { NO_INPUT, type PlayerInput } from "@/src/shared/sim/input"
 import { isFullyClean, wrongIn } from "@/src/sim/faults"
-import { stockOf, type Stock } from "@/src/sim/junk"
 import { litterIn } from "@/src/sim/litter"
 import { isToMakeUp } from "@/src/sim/makingUp"
 import { MENU } from "@/src/sim/menu"
 import { moneyOf } from "@/src/sim/money"
 import { roomsToGiveIn } from "@/src/sim/openRooms"
 import { nextRepair } from "@/src/sim/repairs"
-import { askedOf, isPageChoice } from "@/src/sim/report"
+import { askedOf } from "@/src/sim/report"
 import { innWorld as world } from "@/src/sim/rooms"
 import { innItemsIn, itemsIn } from "@/src/sim/shop"
 import type { GameState, Player } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import { isOverlapping, middleOf, roomAt } from "@/src/sim/world"
-import { DUG } from "./dug"
 import { frozenTick } from "./frozen"
 import { WING } from "./grownInn"
 import { emptyInn, playUntil } from "./sallysDay"
@@ -48,14 +46,14 @@ const BEDS = Object.keys(world.guestRooms).map(bedIdOf)
 const DAY_CLOSED = world.guestRooms[first].closesOn!
 /** All that the kitchen can learn to make, learnt by then */
 const WHOLE_MENU = Object.fromEntries(MENU.map((id) => [id, DAY_CLOSED]))
-const [cheap, dear] = CONFIG.repair.prices
+const { price } = CONFIG.repair
 const { price: shoes } = CONFIG.shop.runningShoes
 const { markers } = world.rooms["manager-room"]
 const repair = (room: string) => `repair:${room}`
 
 /**
- * The evening after the storm, with everybody in the shop, this much money, and the cellar
- * empty. The inn has all else that the shop has for it.
+ * The evening after the storm, with everybody in the shop and this much money. The inn has
+ * all else that the shop has for it.
  */
 const shopping = (
   money: number,
@@ -70,7 +68,6 @@ const shopping = (
     innOwns: [...innItemsIn(CONFIG), ...BEDS],
     kitchen: { opensOn: DAY_CLOSED, menu: WHOLE_MENU },
     bar: { opensOn: DAY_CLOSED },
-    junk: DUG,
     wings: { [WING]: { opensOn: DAY_CLOSED + 1 + CONFIG.wing.buildDays } },
     players: ids.map((id, i) => ({
       ...{ id, place: places[i], inBed: DAY_CLOSED, page: "shop", reads: 0 },
@@ -112,73 +109,65 @@ const ownFor = (money: number) =>
     .toSorted((one, other) => CONFIG.shop[one].price - CONFIG.shop[other].price)
 /** What Sally is paid more for, and Lyle and the chef, who all cost nothing at once. */
 const STAFF = [...extrasIn(CONFIG), LYLE, CHEF]
-/** And what the cellar gave is sold by this, while there is any that no repair needs. */
-const SELL = "sellJunk"
 
 describe("the repair of a room in the shop", () => {
-  it("is on offer for one room at a time, the second at a higher price", () => {
-    const start = shopping(cheap + dear)
+  it("is on offer for one room at a time, each at the same price", () => {
+    const start = shopping(2 * price)
     expect(choicesOf(start)).toEqual([
-      ...["goodNight", ...ownFor(cheap + dear), SELL, ...STAFF, repair(first)],
+      ...["goodNight", ...ownFor(2 * price), ...STAFF, repair(first)],
     ])
     const one = step(start, { ann: repair(first) })
-    expect(moneyOf(one)).toBe(dear)
+    expect(moneyOf(one)).toBe(price)
     const next = rested(one)
     expect(choicesOf(next)).toContain(repair(second))
     expect(choicesOf(next)).not.toContain(repair(first))
     const both = rested(step(next, { ann: repair(second) }))
     expect(moneyOf(both)).toBe(0)
-    expect(choicesOf(both)).toEqual(["goodNight", SELL, ...STAFF])
+    expect(choicesOf(both)).toEqual(["goodNight", ...STAFF])
   })
 
   it("costs as much whichever room is first", () => {
-    const start = shopping(cheap, ["ann"], { closedRooms: [second] })
+    const start = shopping(price, ["ann"], { closedRooms: [second] })
     expect(choicesOf(start)).toContain(repair(second))
     expect(moneyOf(step(start, { ann: repair(second) }))).toBe(0)
   })
 
   it("isn't on offer while no room is closed, nor without the money", () => {
     const open = shopping(1000, ["ann"], { closedRooms: [] })
-    expect(choicesOf(open)).toEqual([
-      "goodNight",
-      ...ownFor(1000),
-      SELL,
-      ...STAFF,
-    ])
-    const poor = shopping(cheap - 1)
+    expect(choicesOf(open)).toEqual(["goodNight", ...ownFor(1000), ...STAFF])
+    const poor = shopping(price - 1)
     expect(choicesOf(poor)).toEqual([
       "goodNight",
-      ...ownFor(cheap - 1),
-      SELL,
+      ...ownFor(price - 1),
       ...STAFF,
     ])
-    expect(moneyOf(step(poor, { ann: repair(first) }))).toBe(cheap - 1)
+    expect(moneyOf(step(poor, { ann: repair(first) }))).toBe(price - 1)
   })
 
   it("is paid once if two buy it, at once or one after the other", () => {
-    const start = shopping(cheap + dear, ["ann", "bob"])
+    const start = shopping(2 * price, ["ann", "bob"])
     const atOnce = step(start, { ann: repair(first), bob: repair(first) })
-    expect(moneyOf(atOnce)).toBe(dear)
+    expect(moneyOf(atOnce)).toBe(price)
     const late = step(step(start, { bob: repair(first) }), {
       ann: repair(first),
     })
-    expect(moneyOf(late)).toBe(dear)
+    expect(moneyOf(late)).toBe(price)
     // What each has is their own, and this is nobody's.
     expect(late.players.map(({ owns }) => owns)).toEqual([undefined, undefined])
   })
 
   it("holds back all in the shop for a moment, so that nobody buys the next by mistake", () => {
-    const start = shopping(cheap + dear, ["ann", "bob"])
+    const start = shopping(2 * price, ["ann", "bob"])
     const bought = step(start, { ann: repair(first) })
     for (const id of ["ann", "bob"]) {
       expect(choicesOf(bought, id)).toEqual([])
-      expect(moneyOf(step(bought, { [id]: repair(second) }))).toBe(dear)
+      expect(moneyOf(step(bought, { [id]: repair(second) }))).toBe(price)
       expect(choicesOf(rested(bought, id), id)).toContain(repair(second))
     }
   })
 
   it("changes nothing for who has the report open", () => {
-    const start = shopping(cheap, ["ann", "bob"])
+    const start = shopping(price, ["ann", "bob"])
     const [ann, bob] = start.players
     const { page: _, ...reader } = bob
     void _
@@ -190,166 +179,15 @@ describe("the repair of a room in the shop", () => {
   })
 
   it("doesn't take the shoes from who buys those in the same step", () => {
-    const start = shopping(cheap + shoes, ["ann", "bob"])
+    const start = shopping(price + shoes, ["ann", "bob"])
     const next = step(start, { ann: repair(first), bob: "runningShoes" })
     expect(moneyOf(next)).toBe(0)
     expect(next.players[1].owns).toEqual(["runningShoes"])
   })
 
   it("lets them go to sleep afterwards", () => {
-    const bought = rested(step(shopping(cheap), { ann: repair(first) }))
+    const bought = rested(step(shopping(price), { ann: repair(first) }))
     expect(isNight(step(bought, { ann: "goodNight" }))).toBe(true)
-  })
-})
-
-describe("the wood and metal that a repair costs besides", () => {
-  const [needs, more] = CONFIG.cellar.repairs
-  const LOTS = 1000
-  /** The same evening, with only so much left of what there was. */
-  const withStock = (left: Stock, ids?: readonly string[]) => {
-    const start = shopping(LOTS, ids)
-    const { wood, metal } = stockOf(world, start, CONFIG)
-    const spent = { wood: wood - left.wood, metal: metal - left.metal, paid: 0 }
-    return { ...start, junkSpent: spent }
-  }
-
-  it("is taken from what the junk gave, for each of the two its own", () => {
-    const start = shopping(LOTS)
-    const { wood, metal } = stockOf(world, start, CONFIG)
-    const one = step(start, { ann: repair(first) })
-    expect(stockOf(world, one, CONFIG)).toEqual({
-      wood: wood - needs.wood,
-      metal: metal - needs.metal,
-    })
-    const both = step(rested(one), { ann: repair(second) })
-    expect(stockOf(world, both, CONFIG)).toEqual({
-      wood: wood - needs.wood - more.wood,
-      metal: metal - needs.metal - more.metal,
-    })
-    // Money goes as before.
-    expect(moneyOf(both)).toBe(LOTS - cheap - dear)
-  })
-
-  it("has to be there, all of both", () => {
-    expect(choicesOf(withStock(needs))).toContain(repair(first))
-    for (const left of [
-      { ...needs, wood: needs.wood - 1 },
-      { ...needs, metal: needs.metal - 1 },
-      { wood: 0, metal: 0 },
-    ]) {
-      const start = withStock(left)
-      expect(choicesOf(start)).not.toContain(repair(first))
-      const same = step(start, { ann: repair(first) })
-      expect(moneyOf(same)).toBe(LOTS)
-      expect(stockOf(world, same, CONFIG)).toEqual(left)
-    }
-  })
-
-  it("is paid once by two who buy it at once, or one after the other", () => {
-    const start = withStock(needs, ["ann", "bob"])
-    const gone = { wood: 0, metal: 0 }
-    const atOnce = step(start, { ann: repair(first), bob: repair(first) })
-    expect(stockOf(world, atOnce, CONFIG)).toEqual(gone)
-    const late = step(step(start, { bob: repair(first) }), {
-      ann: repair(first),
-    })
-    expect(stockOf(world, late, CONFIG)).toEqual(gone)
-    expect(late.reopensOn).toEqual(atOnce.reopensOn)
-    expect(moneyOf(late)).toBe(LOTS - cheap)
-  })
-
-  it("can be dug up for both, with some left over", () => {
-    const { wood, metal } = stockOf(world, shopping(0), CONFIG)
-    expect(wood).toBeGreaterThan(needs.wood + more.wood)
-    expect(metal).toBeGreaterThan(needs.metal + more.metal)
-  })
-})
-
-describe("selling what the cellar gave", () => {
-  const { repairs, sells } = CONFIG.cellar
-  const all = stockOf(world, shopping(0), CONFIG)
-  const needed = repairs.reduce((sum, { wood, metal }) => ({
-    wood: sum.wood + wood,
-    metal: sum.metal + metal,
-  }))
-  /** What is paid for so much. */
-  const worth = ({ wood, metal }: Stock) =>
-    Math.floor(wood / sells.woodFor1) + metal * sells.metalPays
-
-  /** The evening with so much left, and these repairs paid. */
-  const withLeft = (
-    { wood, metal }: Stock,
-    paid: readonly string[] = [],
-    ids?: readonly string[],
-  ) => ({
-    ...shopping(0, ids),
-    reopensOn: Object.fromEntries(paid.map((room) => [room, DAY_CLOSED + 1])),
-    junkSpent: { wood: all.wood - wood, metal: all.metal - metal, paid: 0 },
-  })
-
-  it("pays for all that no repair needs, at one press, and leaves the rest", () => {
-    const start = shopping(0)
-    const spare = {
-      wood: all.wood - needed.wood,
-      metal: all.metal - needed.metal,
-    }
-    expect(choicesOf(start)).toContain(SELL)
-    const sold = step(start, { ann: SELL })
-    expect(moneyOf(sold)).toBe(worth(spare))
-    expect(stockOf(world, sold, CONFIG)).toEqual(needed)
-    expect(choicesOf(rested(sold))).not.toContain(SELL)
-  })
-
-  it("keeps what each repair takes that isn't paid yet, and nothing for those that are", () => {
-    const [, more] = repairs
-    const one = step(withLeft(needed, [first]), { ann: SELL })
-    expect(stockOf(world, one, CONFIG)).toEqual(more)
-    const none = step(withLeft(needed, CLOSING), { ann: SELL })
-    expect(stockOf(world, none, CONFIG)).toEqual({ wood: 0, metal: 0 })
-    expect(moneyOf(none)).toBe(worth(needed))
-  })
-
-  it("takes nothing of what there is too little of, and still buys the other", () => {
-    const left = { wood: needed.wood - 1, metal: needed.metal + 3 }
-    const sold = step(withLeft(left), { ann: SELL })
-    expect(stockOf(world, sold, CONFIG)).toEqual({
-      ...left,
-      metal: needed.metal,
-    })
-    expect(moneyOf(sold)).toBe(worth({ wood: 0, metal: 3 }))
-    expect(choicesOf(withLeft({ wood: 0, metal: 0 }))).not.toContain(SELL)
-    expect(choicesOf(withLeft(needed))).not.toContain(SELL)
-  })
-
-  it("pays in whole dollars, and leaves the wood that is too little for one", () => {
-    const odd = { wood: sells.woodFor1 + 1, metal: 0 }
-    const sold = step(withLeft(odd, CLOSING), { ann: SELL })
-    expect(moneyOf(sold)).toBe(1)
-    expect(stockOf(world, sold, CONFIG)).toEqual({ wood: 1, metal: 0 })
-    expect(choicesOf(rested(sold))).not.toContain(SELL)
-  })
-
-  it("can be done by a friend, whose choices come over the network", () => {
-    expect(isPageChoice(world, SELL)).toBe(true)
-  })
-
-  it("pays once if two sell it at once, and holds both back", () => {
-    const start = withLeft(needed, CLOSING, ["ann", "bob"])
-    const sold = step(start, { ann: SELL, bob: SELL })
-    expect(moneyOf(sold)).toBe(worth(needed))
-    for (const id of ["ann", "bob"]) expect(choicesOf(sold, id)).toEqual([])
-  })
-
-  it("keeps what the storm is still to need, before it has closed any room", () => {
-    const start = { ...shopping(0), closedRooms: [], stormHit: {} }
-    const [kept] = [step(start, { ann: SELL })]
-    expect(stockOf(world, kept, CONFIG)).toEqual(needed)
-  })
-
-  it("is poor pay: less than a night in the cheapest room for the whole cellar", () => {
-    expect(worth(all)).toBeLessThan(
-      Math.min(...Object.values(CONFIG.roomPrices)),
-    )
   })
 })
 
@@ -370,7 +208,7 @@ const lastStep = (
 
 describe("a room whose repair is paid", () => {
   it("is open as the next day begins, and not before, and never closes again", () => {
-    const evening = step(shopping(cheap), { ann: repair(first) })
+    const evening = step(shopping(price), { ann: repair(first) })
     expect(evening.closedRooms).toEqual(CLOSING)
     const start = lastStep([first])
     const before = step({ ...start, step: start.step - 1 })
@@ -429,14 +267,14 @@ describe("a repair bought once the next day has begun, on the evening's page", (
   }
 
   it("has the room open at once, for the same morning", () => {
-    const state = step(late(cheap), { ann: repair(first) })
+    const state = step(late(price), { ann: repair(first) })
     expect(moneyOf(state)).toBe(0)
     expect(state.closedRooms).toEqual([second])
     expect(isToMakeUp(world, state, first)).toBe(true)
   })
 
   it("leaves who is still up as they are", () => {
-    const start = late(cheap)
+    const start = late(price)
     const place = world.guestRooms[first].hallwayEntrance
     const [ann] = start.players
     const up: Player = { id: "bob", place }
@@ -447,8 +285,8 @@ describe("a repair bought once the next day has begun, on the evening's page", (
 
   it("is paid once by two, on both sides of that moment or after it", () => {
     const both = { ann: repair(first), bob: repair(first) }
-    const start = late(cheap + dear)
-    expect(moneyOf(step(start, both))).toBe(dear)
+    const start = late(2 * price)
+    expect(moneyOf(step(start, both))).toBe(price)
     const { step: begins } = start
     for (const before of [1, 2]) {
       const bought = step(
@@ -457,7 +295,7 @@ describe("a repair bought once the next day has begun, on the evening's page", (
       )
       let state = step(bought, { bob: repair(first) })
       state = step(rested(state, "bob"), { bob: repair(first) })
-      expect(moneyOf(state)).toBe(dear)
+      expect(moneyOf(state)).toBe(price)
       expect(state.closedRooms).toEqual([second])
       const next = step(state, { bob: repair(second) })
       expect(moneyOf(next)).toBe(0)
@@ -552,7 +390,7 @@ describe("from the shop to the next guest", () => {
   it.each([[["ann"]], [["ann", "bob"]]])(
     "has both rooms open and filthy as they get up: %o",
     (ids) => {
-      let state = shopping(cheap + dear, ids)
+      let state = shopping(2 * price, ids)
       for (const room of CLOSING)
         state = rested(step(state, { ann: repair(room) }))
       state = step(
@@ -591,10 +429,10 @@ describe("from the shop to the next guest", () => {
 
 it("is closed by the storm, repaired from the shop, and open for good, all in play", () => {
   const evening = shopping(1000)
-  const { payments, junk } = evening
+  const { payments } = evening
   const place = markers["by-bed"]
   const start: GameState = {
-    ...{ ...emptyInn(DAY_CLOSED, 9 * HOUR), stormHit: {}, payments, junk },
+    ...{ ...emptyInn(DAY_CLOSED, 9 * HOUR), stormHit: {}, payments },
     players: [{ id: "ann", place }],
   }
   /** She goes to bed in the evening, buys one repair, and closes all pages. */
@@ -627,5 +465,5 @@ it("is closed by the storm, repaired from the shop, and open for good, all in pl
     expect(stormHit).toEqual(states[closes].stormHit)
   }
   const spent = states.at(-1)!.spent.shop
-  expect(spent).toBe(cheap)
+  expect(spent).toBe(price)
 })

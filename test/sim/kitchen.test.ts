@@ -120,7 +120,7 @@ describe("buying the kitchen", () => {
     const prices = Object.values({ ...shop, ...others }).map(
       (each) => each.price,
     )
-    for (const other of [...prices, ...repair.prices])
+    for (const other of [...prices, repair.price])
       expect(kitchen.price).toBeGreaterThan(other)
   })
 

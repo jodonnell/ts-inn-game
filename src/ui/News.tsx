@@ -25,8 +25,6 @@ type NewsProps = Readonly<{
   isBarNew: boolean
   /** Which of these is open since this morning, if any. */
   newWing: "wing" | "floor" | null
-  /** The door of the cellar has come loose. */
-  isCellarNew: boolean
   /** The handyman is late today, or doesn't come. */
   lyle?: LyleNews | null
   /** Somebody has just put wood on the fire. */
@@ -59,7 +57,6 @@ export const News = ({
   isKitchenNew,
   isBarNew,
   newWing,
-  isCellarNew,
   isFireFed,
   isLate,
   isLastCall,
@@ -119,11 +116,6 @@ export const News = ({
     {isBarNew && (
       <div className="note">
         <p>{words.barNew()}</p>
-      </div>
-    )}
-    {isCellarNew && (
-      <div className="note">
-        <p>{words.cellarNew()}</p>
       </div>
     )}
     {isFireFed && (

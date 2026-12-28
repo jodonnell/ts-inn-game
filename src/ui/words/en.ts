@@ -448,7 +448,6 @@ export const en: Language = {
     ],
   },
   choice: {
-    sellJunk: "Sell wood and metal",
     weHaveRoom: "Yes, we do. I'll get you a key.",
     noRoomTonight: "I'm sorry, we have no room.",
     getItReady: "I'll get it ready.",
@@ -518,7 +517,6 @@ export const en: Language = {
     waitOneMore: "Wait! There's one more!",
     theLights: "The lights! …The fuse box!",
     theGenerator: "The lights! …The generator!",
-    doorIsStuck: "It's stuck. What's behind it?",
   },
   report: {
     undone: "Left undone",
@@ -546,7 +544,6 @@ export const en: Language = {
   shop: {
     ...{ title: "The shop", have: "You have", yours: "Yours" },
     takeBack: "Take back",
-    stock: "From the cellar",
     ...{ previous: "Previous page", next: "Next page" },
   },
   shelf: {
@@ -677,8 +674,6 @@ export const en: Language = {
     "Up new stairs. {{rooms}} rooms, {{boarded}} boarded up. Takes {{days}} days.",
   repairRoom: "Repair Room {{room}}",
   aboutRepair: "It opens tomorrow morning, filthy.",
-  aboutSale: "{{stock}} to spare.",
-  stock: { wood: "{{amount}} wood", metal: "{{amount}} metal" },
   missing: "You need {{amount}} more.",
   reason: {
     bed: "The bed wasn't made.",
@@ -736,8 +731,6 @@ export const en: Language = {
   stormGotInto:
     "The storm got into Room {{room}}. It's closed until it's repaired.",
   repaired: "Room {{room}} is repaired. It's filthy.",
-  cellarNew:
-    "The stuck door in the supply closet has come loose. The cellar is full of junk.",
   wingNew: "The new wing is open. Its rooms are filthy.",
   floorNew: "The floor above is open. Its rooms are filthy.",
   kitchenNew:
@@ -797,7 +790,6 @@ export const en: Language = {
     closeDoor: "Close the door",
     answerPhone: "Answer the phone",
     shoo: "Shoo the cat off the bed",
-    tryStuckDoor: "Try the door",
     goToBed: "Go to bed",
     greet: "Say something kind",
     calm: "Calm them down",
@@ -1005,7 +997,6 @@ export const en: Language = {
     beer: "Draw a beer",
     cocktail: "Shake a cocktail",
     glasses: "Wash the glasses",
-    junk: "Break up the junk",
   },
   working: {
     mud: "Cleaning up",
@@ -1023,7 +1014,6 @@ export const en: Language = {
     beer: "Let go when it is full",
     cocktail: "Shaking",
     glasses: "Washing up",
-    junk: "Breaking it up",
   },
   weekday: {
     friday: "Friday",

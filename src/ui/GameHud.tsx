@@ -106,7 +106,6 @@ export const GameHud = ({
         <Plaque
           clock={hud.clock}
           money={hud.money}
-          stock={hud.stock}
           isBellShaking={hud.isBellShaking}
           words={words}
         />
@@ -137,7 +136,6 @@ export const GameHud = ({
         isKitchenNew={hud.isKitchenNew}
         isBarNew={hud.isBarNew}
         newWing={hud.newWing}
-        isCellarNew={hud.isCellarNew}
         isFireFed={hud.isFireFed}
         isLate={hud.isLate}
         isLastCall={hud.isLastCall}

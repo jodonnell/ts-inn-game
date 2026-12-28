@@ -139,23 +139,6 @@ const hammer = () => {
   }
 }
 
-/** The same for junk, with a long handle and a head that is as thick at both ends. */
-const SLEDGE = { iron: 0x6d7479, wood: 0xc08a4c, handle: 0.8 }
-const sledge = () => {
-  const long = (far: number) => far / SLEDGE.handle
-  const iron = (half: number, thick: number) =>
-    polished(
-      block(
-        { x: -thick / 2, z: -half, width: thick, depth: 2 * half },
-        ...([long(-thick / 2), long(thick), SLEDGE.iron, 0] as const),
-      ),
-    )
-  return {
-    foot: polished(ball({ x: 0, z: 0 }, 0, 0.034, SLEDGE.wood)),
-    handle: join([toolHandle(SLEDGE.wood), iron(0.13, 0.12), iron(0.16, 0.1)]),
-  }
-}
-
 /** A kitchen knife. Its foot is the point, and its handle has the blade as well. */
 const KNIFE = { steel: 0xd5dbe0, grip: 0x3a2a22 }
 const knife = () => ({
@@ -230,7 +213,6 @@ export const toolShapes = (): ToolShapes => ({
     plunger: { foot: plungerCup(), handle: toolHandle(PLUNGER.handle) },
     duster: { foot: dusterHead(), handle: toolHandle(0xd09a5a) },
     hammer: hammer(),
-    sledge: sledge(),
     ...{ log: log(), poker: poker(), knife: knife() },
   },
   drop: drop(),

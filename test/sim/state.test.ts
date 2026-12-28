@@ -69,7 +69,6 @@ describe("createGame", () => {
       stormIn: null,
       webs: {},
       boards: {},
-      junk: {},
       keys: {
         ...{ "room-3": "rack", "room-1": "rack", "room-5": "rack" },
         ...{ "room-2": "rack", "room-4": "rack" },
