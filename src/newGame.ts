@@ -44,12 +44,9 @@ import {
   firstTripInTown,
   nightInTown,
 } from "@/src/game/sim/begin"
-import { TOWN_CONFIG } from "@/src/game/sim/config"
-import { openingInTown } from "@/src/game/sim/opening"
 import { storeOf } from "@/src/game/sim/storeroom"
 import { withHousemates } from "@/src/game/sim/home"
-import { atNight } from "@/src/game/sim/opening"
-import { nightMinute } from "@/src/game/sim/stepTown"
+import { atNight, minuteOutside, openingInTown } from "@/src/game/sim/opening"
 import { createGeneratorView } from "@/src/game/render/generator"
 import { createLanternView } from "@/src/game/render/lantern"
 import { createLarderView } from "@/src/game/render/larder"
@@ -281,9 +278,6 @@ const showFight = ({
   }
 }
 
-const minuteOf = (state: Parameters<typeof nightMinute>[0]) =>
-  nightMinute(state, TOWN_CONFIG)
-
 /** What is only drawn so, and no rule knows of. */
 const asDrawn = (...[world, state]: Parameters<typeof withHousemates>) =>
   withHousemates(world, atNight(world, state))
@@ -413,7 +407,7 @@ const showTown = (
     showYard({
       ...{ looks: LOOKS, home: HOME_LOOK },
       ...{ game, playerId, controls, fight, container: streetStage },
-      ...{ locale: localeNow(), minuteOf },
+      ...{ locale: localeNow(), minuteOf: minuteOutside },
       forStreet: game.getFrame().current.players.map(({ id }) => id),
     })
   /**

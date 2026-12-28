@@ -5,10 +5,13 @@ import type { GameOptions } from "@/src/sim/createGame"
 import { isBedOfPlayers } from "@/src/sim/onTheFloor"
 import { interactionsOf } from "@/src/sim/interaction"
 import { generatorIn, runDry } from "@/src/sim/power"
-import { middleOf, roomAt, type World } from "@/src/sim/world"
+import { isInStreet, middleOf, roomAt, type World } from "@/src/sim/world"
+import { DAY } from "@/src/outside/town/sim/hours"
 import { OPENING, TOWN_CONFIG } from "./config"
 import { FIRST_DAY, firstMorning } from "./firstMorning"
-import { nearestOf, openingActOf } from "./openingActs"
+import { goOut } from "./leaving"
+import { nearestOf, openingActOf, THINGS } from "./openingActs"
+import { isInOpening, nightMinute } from "./stepTown"
 import { doorsTo } from "./theWay"
 import type { Opening, Town, WholeState } from "./state"
 
@@ -50,10 +53,18 @@ export const openingInTown = (
   }
 }
 
-/** The step at which it is that evening, for the power to have been out for long. */
+/** The step at which it is that evening, for the power to have been out for long, */
 const EVENING = Math.round(
   stepsIn(OPENING.evening - TOWN_CONFIG.startMinute, TOWN_CONFIG),
 )
+/** and after how many it is as early again, for it never to get light. */
+const NIGHT = Math.round(stepsIn(OPENING.goesOn, TOWN_CONFIG))
+
+/** What time it looks like out in the street, where it stands still: see `nightMinute`. */
+export const minuteOutside = (
+  state: Parameters<typeof nightMinute>[0],
+): number =>
+  isInOpening(state.town) ? OPENING.evening : nightMinute(state, TOWN_CONFIG)
 
 /** Players as they lie in the beds of their room, each in their own as long as there is one. */
 const inTheirBeds = ({ rooms }: World, { players }: WholeState) => {
@@ -78,7 +89,7 @@ export const atNight = (world: World, state: WholeState): WholeState => {
   const now = momentOf(state)
   const isLying = at === "wakes" && now - since < OPENING.lies
   return {
-    ...{ ...state, step: EVENING + now },
+    ...{ ...state, step: EVENING + (now % NIGHT) },
     ...(isLying && { players: inTheirBeds(world, state) }),
   }
 }
@@ -152,27 +163,69 @@ const inputsIn = (
     }),
   )
 
+/** Since when somebody waits in the street with all that they need, and whether all go out. */
+const stepDoor = (
+  world: World,
+  { players }: WholeState,
+  { at, took, waits }: Opening,
+  inputs: Inputs,
+  now: number,
+): Readonly<{ waits?: number; goes: boolean }> => {
+  if (at !== "seeks" || took.length < THINGS.length) return { goes: false }
+  const there = players.filter(({ id }) => !inputOf(inputs, id).away)
+  const ready = there.filter(({ place }) => isInStreet(world, place))
+  if (ready.length === 0) return { goes: false }
+  const since = waits ?? now
+  const goes = ready.length === there.length || now - since >= DAY.waits
+  return { waits: since, goes }
+}
+
+/** A step out in the street, or the one in which they come home from there. */
+const stepTrip = (next: WholeState, opening: Opening): WholeState => {
+  const town = { ...next.town!, opening }
+  if (next.yard) return { ...next, town }
+  // What they bring is no news: they pour it in themselves.
+  const { news: _, ...home } = town
+  void _
+  const { took, skips } = opening
+  const since = momentOf(next)
+  return {
+    ...next,
+    town: { ...home, opening: { at: "pours", since, took, skips } },
+  }
+}
+
 export const stepOpening = (
   world: World,
   was: WholeState,
   town: Town,
   opening: Opening,
   inputs: Inputs,
-  /** A step by the usual rules. */
+  /** A step by the usual rules, in which the inn stands still while all are out. */
   usual: (state: WholeState, inputs: Inputs) => WholeState,
 ): WholeState => {
   const skips = skipping(opening, inputs)
   const there = was.players.filter(({ id }) => !inputOf(inputs, id).away)
   if (there.length > 0 && there.every(({ id }) => skips.includes(id)))
     return over(world, was, town)
+  if (was.yard) return stepTrip(usual(was, inputs), { ...opening, skips })
   const took = taking(world, was, opening, inputs)
   const next = inTheDark(was, usual(was, inputsIn(world, was, opening, inputs)))
   const now = momentOf(next)
-  const { nearest: _, ...then } = goesOn({ ...opening, skips, took }, now)
-  void _
+  const {
+    nearest: _,
+    waits: __,
+    ...then
+  } = goesOn({ ...opening, skips, took }, now)
+  void [_, __]
   const nearest = nearestOf(world, next, opening, then, now)
-  return {
-    ...next,
-    town: { ...town, opening: { ...then, ...(nearest && { nearest }) } },
+  const { goes, waits } = stepDoor(world, next, opening, inputs, now)
+  const about = {
+    ...town,
+    opening: {
+      ...{ ...then, ...(nearest && { nearest }) },
+      ...(waits !== undefined && { waits }),
+    },
   }
+  return goes ? goOut(next, about, true) : { ...next, town: about }
 }

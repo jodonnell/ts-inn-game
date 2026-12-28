@@ -39,6 +39,10 @@ import { mapOf } from "@/src/outside/town/sim/theMap"
 /** A step of the inn by all of its rules. */
 type Inn = (state: WholeState, inputs: Inputs, config: Config) => WholeState
 
+/** Whether it is the opening, in which the clock doesn't go: see opening.ts. */
+export const isInOpening = (town: StreetState["town"]): boolean =>
+  town !== undefined && "opening" in town
+
 /**
  * What time it is, in minutes after the midnight before: at night it goes on past the next one.
  * It stands still on the first trip, which has no hurry, whatever time it gets at the inn.
@@ -48,7 +52,7 @@ export const nightMinute = (
   config: Config,
 ): number => {
   const { night } = town ?? {}
-  const step = night?.first ? night.began : state.step
+  const step = night?.first && !isInOpening(town) ? night.began : state.step
   return minutesIntoDay(timeOf({ ...state, step }, config), config)
 }
 

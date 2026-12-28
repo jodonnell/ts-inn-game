@@ -35,8 +35,8 @@ export const TOWN_CONFIG: Config = {
 
 /** What a game may open with, before the first morning: see opening.ts. */
 export const OPENING = {
-  /** What time it looks like, in minutes after midnight. */
-  evening: 23 * 60,
+  /** What time it looks like, in minutes after midnight, and for how long that goes on. */
+  ...{ evening: 22 * 60, goesOn: 5 * 60 },
   /** For how many steps all lie there while their eyes open. */
   // 6 seconds
   wakes: 120,

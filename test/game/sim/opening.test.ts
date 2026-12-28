@@ -49,7 +49,8 @@ describe.each([
   })
 
   it("is drawn in the night, with the power out for long", () => {
-    for (const each of [begun, after(begun, 300)]) {
+    const muchLater = { ...begun, ahead: 1_000_000 }
+    for (const each of [begun, after(begun, 300), muchLater]) {
       const drawn = atNight(innWorld, each)
       expect(clockAt(drawn.step, TOWN_CONFIG).night).toBe(1)
       expect(isFireLow(drawn, TOWN_CONFIG)).toBe(true)

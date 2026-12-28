@@ -53,13 +53,15 @@ export type OpeningThing = "siphon" | "pistol" | "can"
 
 export type Opening = Readonly<{
   /** They wake up in the dark, and then look for what there is to be done about it. */
-  at: "wakes" | "seeks"
+  at: "wakes" | "seeks" | "pours"
   /** Since which moment: see `momentOf`. */
   since: number
   /** What they have picked up by now, for all of them. */
   took: readonly OpeningThing[]
   /** How many doors there were between them and where they are to go, at best, and since when. */
   nearest?: Readonly<{ doors: number; since: number }>
+  /** Since when somebody waits in the street for the other to come along. */
+  waits?: number
   /** Who wants to skip it. */
   skips: readonly string[]
 }>

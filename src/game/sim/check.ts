@@ -125,14 +125,14 @@ const townIn = (world: World): Is<Town> => {
     ...{ waits: maybe(isStep), rests: setOf(isId), night: maybe(isNight) },
     opening: maybe(
       recordOf<Opening>({
-        ...{ at: keyOf({ wakes: 0, seeks: 0 }), since: isStep },
+        ...{ at: keyOf({ wakes: 0, seeks: 0, pours: 0 }), since: isStep },
         took: setOf(keyOf({ siphon: 0, pistol: 0, can: 0 })),
         nearest: maybe(
           recordOf<NonNullable<Opening["nearest"]>>({
             ...{ doors: isStep, since: isStep },
           }),
         ),
-        skips: setOf(isId),
+        ...{ waits: maybe(isStep), skips: setOf(isId) },
       }),
     ),
     news: maybe(
