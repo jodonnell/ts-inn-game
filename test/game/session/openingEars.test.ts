@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { OPENING } from "@/src/game/sim/config"
+import { OPENING, TOWN_CONFIG } from "@/src/game/sim/config"
 import { openingInTown } from "@/src/game/sim/opening"
 import type { Opening, WholeState } from "@/src/game/sim/state"
 import { COUGHS, heardInOpening } from "@/src/game/session/openingEars"
@@ -18,10 +18,19 @@ const names = (...of: Parameters<typeof heard>) =>
   heard(...of).map(({ name }) => name)
 
 describe("what is heard of the opening", () => {
-  it("is the power going out, once, as it begins", () => {
-    expect(names(undefined, opens)).toContain("powerOut")
-    expect(names(opens, after(opens, 1))).not.toContain("powerOut")
-    const later = after(opens, OPENING.wakes + 20)
+  it("is the power going out, once, after they have been seen asleep", () => {
+    const all = Array.from({ length: OPENING.wakes + 20 }, (_, i) =>
+      after(opens, i),
+    )
+    const heardAt = all.flatMap((state, i) =>
+      names(all[i - 1], state).includes("powerOut") ? [i] : [],
+    )
+    expect(heardAt).toEqual([OPENING.fails])
+    expect(OPENING.fails).toBeGreaterThan(2 * TOWN_CONFIG.stepsPerSecond)
+  })
+
+  it("isn't the power for who joins later", () => {
+    const later = after(opens, OPENING.fails + 5)
     expect(names(undefined, later)).not.toContain("powerOut")
   })
 

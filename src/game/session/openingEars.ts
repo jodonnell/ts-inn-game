@@ -33,13 +33,8 @@ export const heardInOpening = (
   const opening = now.town?.opening
   if (!opening || now.town?.night) return []
   const moment = now.step
-  if (!before)
-    // Not for who comes into it later
-    return opening.at === "wakes" && moment - opening.since < 20
-      ? [{ name: "powerOut", loudness: 1 }]
-      : []
-  const was = before.town?.opening
-  if (!was) return []
+  const was = before?.town?.opening
+  if (!before || !was) return []
   // Not each step is seen, if a window is slow.
   const turns = [before, now].map((each) =>
     Math.floor((each.step - opening.since) / COUGHS.every),
@@ -54,7 +49,10 @@ export const heardInOpening = (
     was.at === "title" &&
     before.step - opening.since < lights &&
     moment - opening.since >= lights
+  const fails = was.since + OPENING.fails
+  const isFailing = was.at === "wakes" && before.step < fails && moment >= fails
   return [
+    ...(isFailing ? [{ name: "powerOut" as const, loudness: 1 }] : []),
     ...(was.at === "wakes" && opening.at === "seeks"
       ? [{ name: "lantern" as const, loudness: 1 }]
       : []),

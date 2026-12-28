@@ -34,7 +34,7 @@ test("the opening begins by its address, and is skipped by a held key", async ({
   page,
 }) => {
   await open(page)
-  await expect(page.locator(".opening-eyes")).toBeAttached()
+  await expect(page.locator(".opening-over")).toBeAttached()
   await expect(page.locator(".opening-skip")).toContainText("skip")
   await page.keyboard.down("x")
   await expect.poll(() => openingIn(page)).toBeNull()

@@ -1,10 +1,4 @@
-import {
-  useMemo,
-  useState,
-  useSyncExternalStore,
-  type CSSProperties,
-} from "react"
-import { OPENING, TOWN_CONFIG } from "@/src/game/sim/config"
+import { useMemo, useSyncExternalStore, type CSSProperties } from "react"
 import type { OpeningAct } from "@/src/game/sim/openingActs"
 import { GAME_NAME } from "@/src/ui/gameName"
 import type { Locale } from "@/src/shared/ui/locale"
@@ -18,8 +12,6 @@ export type OpeningShown = Readonly<{
   watch: (listener: () => void) => () => void
   /** It is null where there is none. */
   now: () => OpeningHud | null
-  /** For how many steps they have been at this part of it. */
-  since: () => number
   /** How much of the time the key to skip it has been held for, from 0 to 1. */
   held: () => number
 }>
@@ -67,47 +59,6 @@ const Skip = ({
   )
 }
 
-const secondsOf = (steps: number) =>
-  `${(steps || 0) / TOWN_CONFIG.stepsPerSecond}s`
-
-/** So many steps the lids may be off the game before they are set right. */
-const MAY_BE_OFF = 8
-
-/**
- * How far the opening was as the lids came, by where it is now: on a slow computer the game
- * takes longer than they would, and they are to wait for it.
- */
-const lagOf = ({ since }: OpeningShown) => {
-  const from = performance.now()
-  let last = since()
-  return () => {
-    const steps =
-      ((performance.now() - from) / 1000) * TOWN_CONFIG.stepsPerSecond
-    const now = since() - steps
-    if (Math.abs(now - last) > MAY_BE_OFF) last = now
-    return last
-  }
-}
-
-/**
- * Two lids over the picture, which open, close and open again. They may come late, as after
- * the menu was open: then they go on from where they are by now.
- */
-const Eyes = ({ shown }: Readonly<{ shown: OpeningShown }>) => {
-  const [behind] = useState(() => lagOf(shown))
-  const gone = useSyncExternalStore(shown.watch, behind)
-  const times = {
-    "--wakes": secondsOf(OPENING.wakes),
-    "--gone": secondsOf(-gone),
-  }
-  return (
-    <div className="opening-eyes" aria-hidden style={times as CSSProperties}>
-      <i />
-      <i />
-    </div>
-  )
-}
-
 /** The name of the game over the sign, and the black after it. */
 const Title = ({
   title,
@@ -134,7 +85,6 @@ export const OpeningOver = ({
   locale,
 }: Readonly<{ hud: OpeningHud; shown: OpeningShown; locale: Locale }>) => (
   <div className="opening-over">
-    {hud.areEyesOpening && <Eyes shown={shown} />}
     {hud.prompt ? (
       <p className="opening-prompt" aria-live="polite">
         <kbd>E</kbd> {promptOf(OPENING_WORDS[locale], hud.prompt)}

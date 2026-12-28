@@ -63,6 +63,7 @@ import { createEventAudio } from "@/src/game/ui/eventAudio"
 import { createGeneratorView } from "@/src/game/render/generator"
 import { createBreakfastView, withBurdens } from "@/src/game/render/breakfast"
 import { createLanternView } from "@/src/game/render/lantern"
+import { createNightLight } from "@/src/game/render/nightLight"
 import { createLarderView } from "@/src/game/render/larder"
 import { createOpeningThings } from "@/src/game/render/openingThings"
 import { createOpeningLights, lookAtSign } from "@/src/game/render/titlePicture"
@@ -72,7 +73,7 @@ import { createSkipping, type Skipping } from "@/src/game/session/skipping"
 import { mountUi } from "@/src/game/ui"
 import { createAirAudio } from "@/src/game/ui/airAudio"
 import { createOpeningAudio } from "@/src/game/ui/openingAudio"
-import { openingHudOf, stepsSince } from "@/src/game/ui/openingHud"
+import { openingHudOf } from "@/src/game/ui/openingHud"
 import type { Notice } from "@/src/game/ui/App"
 import { hasOwnWindow } from "@/src/ui/ownWindow"
 import type { GameMenuOptions } from "@/src/shared/ui/GameMenu"
@@ -432,6 +433,7 @@ const showGame = ({
     more: [
       ...[createTrophyView, createLarderView, createGeneratorView],
       ...[createLanternView, createOpeningThings, createOpeningLights],
+      createNightLight,
       ...[createBreakfastView, createEventsView, createScrubberView],
     ],
     onDraw: pictures.show,
@@ -605,7 +607,6 @@ const showTown = (
     opening: {
       watch: game.watch,
       now: () => openingHudOf(innWorld, game.getFrame().current, playerId),
-      since: () => stepsSince(game.getFrame().current),
       held: options.skipping.share,
     },
     onOpen(isOpen: boolean) {

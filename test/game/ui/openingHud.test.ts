@@ -35,14 +35,6 @@ describe("what is said of skipping the opening", () => {
   })
 })
 
-it("has their eyes open only until they are awake", () => {
-  expect(openingHudOf(innWorld, begun(["ann"]), "ann")!.areEyesOpening).toBe(
-    true,
-  )
-  const awake = begun(["ann"], { at: "seeks" })
-  expect(openingHudOf(innWorld, awake, "ann")!.areEyesOpening).toBe(false)
-})
-
 describe("the title", () => {
   const title = (more: Partial<Opening> = {}) =>
     openingHudOf(

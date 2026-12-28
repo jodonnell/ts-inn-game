@@ -18,7 +18,7 @@ import type { Opening, Town, WholeState } from "./state"
 
 /*
  * What a new game with a town opens with, in the night before the first morning: the
- * generator has run dry. Nothing that comes of it lasts. Once it is over, or as soon as
+ * generator runs dry while they sleep. Nothing that comes of it lasts. Once it is over, or as soon as
  * all want to skip it, the first morning begins, always the same: see firstMorning.ts. So
  * the rules of the inn go on in it only as far as somebody walks through a dark house, and
  * all other rules needn't know of it.
@@ -124,7 +124,7 @@ const forTitle = (
 
 /**
  * The same as it is to be drawn: in the night, though the clock hasn't begun to go, and in
- * bed until they get up.
+ * bed until the power goes out.
  */
 export const atNight = (
   world: World,
@@ -136,12 +136,19 @@ export const atNight = (
   const { at, since } = opening
   const now = state.step
   const step = EVENING + (now % NIGHT)
-  const isLying = at === "wakes" && now - since < OPENING.lies
+  /** Since when they sleep, or nothing once they are up. */
+  const slept = at === "wakes" ? now - since : null
+  const isLying = slept !== null && slept < OPENING.black
   return {
     ...{ ...state, step },
     // It is still the same moment of it.
     town: { ...state.town!, opening: shifted(opening, step - now) },
     ...(isLying && { players: inTheirBeds(world, state) }),
+    // Until then only a night light was on, so no lamps go out: it is just black.
+    ...(slept !== null &&
+      slept >= OPENING.black && {
+        power: { ...state.power!, out: step - slept + OPENING.fails },
+      }),
     ...(at === "title" && forTitle(world, state, now - since, isCalm)),
   }
 }
