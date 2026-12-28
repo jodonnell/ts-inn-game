@@ -84,7 +84,7 @@ usual game has nothing of it.
   until 20:00 for a player who is home and up. For that one the bell rings three times, and candles stand along the desk.
 - A bell rings, and all guests who are up and in come down to the lobby for 90 minutes, sit there or stand if no seat is left, and are happier by a
   star for a day. Who is asleep or out isn't fetched, and who is hurt or can't sleep has theirs brought up.
-- There is a steaming pot between candles, a hot cup in every hand, warmer light, and they talk. The first one waits until 20:00 for a player to be home.
+- There is a steaming pot between candles, a hot cup in every hand, warmer light, and they talk.
 - `src/sim/dinner.ts` has what a dinner is, and knows nothing of the town. `src/game/sim/dinner.ts` says whether there is one.
 
 ### The shop
