@@ -245,3 +245,15 @@ describe("a guest with a fever", () => {
     }
   })
 })
+
+it("has on the slip what a guest was promised for the day, for as long as it holds", () => {
+  const { id: guest } = knocks.guests.find(({ room }) => room !== null)!
+  const promised = withTown(knocks, {
+    events: { onlyOne: { guest, since: knocks.step, others: [] } },
+  })
+  const show = mount(promised)
+  const slip = () => screen.queryByText(/has paid to be the last/)
+  expect(slip()).not.toBeNull()
+  show(withTown(knocks, { events: {} }))
+  expect(slip()).toBeNull()
+})

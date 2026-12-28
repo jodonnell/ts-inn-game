@@ -144,3 +144,17 @@ export const TWO_GROUPS = {
   waits: 4 * 60,
   looks: 8,
 } as const
+
+/** Who comes in to ask for something looks like one of so many: see visit.ts. */
+export const VISIT = { looks: 8 } as const
+
+/** Who can't stand others: see onlyOne.ts. Times are in minutes after midnight. */
+export const ONLY_ONE = {
+  comes: { from: 11 * 60, to: 12 * 60 + 30 },
+  /** They wait for so many minutes, */
+  waits: 3 * 60,
+  /** pay so much at once, */
+  pays: 160,
+  /** and nobody else is to get a room until then. */
+  until: 22 * 60,
+} as const

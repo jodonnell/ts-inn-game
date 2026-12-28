@@ -4,6 +4,7 @@ import { filter } from "./filter"
 import { halloway } from "./halloway"
 import { hose } from "./hose"
 import { noMask } from "./noMask"
+import { onlyOne } from "./onlyOne"
 import { pantry } from "./pantry"
 import type { TownEvent } from "./townEvent"
 import { twoGroups } from "./twoGroups"
@@ -25,6 +26,7 @@ export const NEW_EVENTS: readonly TownEvent[] = [
   filter,
   fever,
   halloway,
+  onlyOne,
 ]
 
 export const TOWN_EVENTS: readonly TownEvent[] = [

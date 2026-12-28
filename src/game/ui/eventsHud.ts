@@ -15,6 +15,7 @@ import { mapOf } from "@/src/outside/town/sim/theMap"
 import { placeNameOf } from "@/src/outside/town/ui/townHud"
 import { numberOf } from "@/src/ui/hud/places"
 import { worldOf } from "@/src/sim/wings"
+import type { PromiseId } from "./eventWords"
 import type { World } from "@/src/sim/world"
 
 /* What is to be shown over the inn of what the day brought, worked out from the state. */
@@ -44,6 +45,8 @@ export type EventsHud = Readonly<{
   filter: Readonly<{ is: "coughs" | "stands"; clean: number }> | null
   /** Who isn't back from a walk, once it is told: the number of their room, and about where. */
   missing: Readonly<{ room: string; place: string | null }> | null
+  /** What guests were promised that still holds, and the number of the room that each has. */
+  promises: readonly Readonly<{ id: PromiseId; room: string }>[]
   /** Who is ill, for as long as they wait for medicine. */
   fever: Readonly<{
     room: string
@@ -112,6 +115,15 @@ const missingIn = (
   return { room: numberOf(world, room), place }
 }
 
+const promisesIn = (
+  world: World,
+  { town, guests }: WholeState,
+): EventsHud["promises"] => {
+  const { onlyOne } = town?.events ?? {}
+  const room = guests.find(({ id }) => id === onlyOne?.guest)?.room
+  return room ? [{ id: "onlyOne", room: numberOf(world, room) }] : []
+}
+
 const feverIn = (
   world: World,
   state: WholeState,
@@ -174,6 +186,7 @@ export const eventsHudOf = (
       : null,
     missing: missingIn(world, state),
     filter: filterIn(state),
+    promises: promisesIn(world, state),
     fever: feverIn(world, state, id),
   }
 }

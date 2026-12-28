@@ -7,6 +7,9 @@ import type { Locale } from "@/src/shared/ui/locale"
  * docs/story.md for what may be in it, and what never is.
  */
 
+/** What somebody was promised for the day. */
+export type PromiseId = "onlyOne"
+
 type Offer = Readonly<{
   /** What E does, */
   yes: string
@@ -22,6 +25,8 @@ export type EventWords = Readonly<{
   notes: Readonly<Record<NoteId, (what: string | null) => string>>
   /** On the slip, of who isn't back: which room, and where they were going, if that has a name. */
   missing: (room: string, place: string | null) => string
+  /** On the slip, for as long as somebody was promised something: it is of this room. */
+  promises: Readonly<Record<PromiseId, (room: string) => string>>
   /** On the slip, for as long as the filter is full: the scrubber coughs, or stands still. */
   filter: Readonly<Record<"coughs" | "stands", string>>
   /** On the slip, of who is ill: what is heard, what they need and where that is, */
@@ -150,6 +155,14 @@ export const EVENT_WORDS: Readonly<Record<Locale, EventWords>> = {
       hallowayWaits: [
         "Mr Halloway would like a glass of water. He says he can wait until there is some.",
       ],
+      onlyOneAsks: [
+        "A room. And then nobody. I can't sleep with people about, they breathe.",
+        "Those who are here already I'll put up with. I've listened at their doors.",
+        "$160, now, if nobody else gets a room until ten tonight. I'll hear it if they do.",
+      ],
+      onlyOneWaits: [
+        "I'll take a room as soon as one is made up. Don't hurry. Do it quietly.",
+      ],
     },
     offers: {
       feverThirsts: {
@@ -172,6 +185,10 @@ export const EVENT_WORDS: Readonly<Record<Locale, EventWords>> = {
       hallowayAsks: {
         yes: "Bring him a glass. It takes a portion of water, and he keeps the seat until evening",
         no: "Or walk off: nobody is sitting there",
+      },
+      onlyOneAsks: {
+        yes: "Take the $160. If anybody else gets a room before 22:00, it goes back",
+        no: "Or walk off, and keep the rooms for whoever comes",
       },
     },
     notes: {
@@ -209,9 +226,18 @@ export const EVENT_WORDS: Readonly<Record<Locale, EventWords>> = {
       hallowayHurt: () => "Nobody has left. He shut the door rather hard.",
       hallowayTired: () =>
         "Nobody has left. He had waited for long enough, his friend says.",
+      onlyOneCame: () =>
+        "Somebody has come in, and has asked everybody in the lobby to be further away.",
+      onlyOneBroken: () =>
+        "Somebody else has a room now. The $160 has gone back upstairs.",
+      onlyOneKept: () => "It's late, and nobody else came. The $160 is yours.",
     },
     missing: (room, place) =>
       `Room ${room} isn't back from a short walk${place ? `, ${place}` : ""}.`,
+    promises: {
+      onlyOne: (room) =>
+        `Room ${room} has paid to be the last: no room for anybody else until 22:00.`,
+    },
     filter: {
       coughs: "The scrubber is coughing. Its filter has to be cleaned by hand.",
       stands: "The scrubber stands still until somebody cleans its filter.",
@@ -323,6 +349,14 @@ export const EVENT_WORDS: Readonly<Record<Locale, EventWords>> = {
       hallowayWaits: [
         "Al señor Halloway le gustaría un vaso de agua. Dice que puede esperar a que haya.",
       ],
+      onlyOneAsks: [
+        "Una habitación. Y después, nadie. No puedo dormir con gente alrededor: respiran.",
+        "A quienes ya están aquí, los aguantaré. He escuchado detrás de sus puertas.",
+        "160 dólares, ahora, si nadie más recibe habitación hasta las diez de la noche. Si pasa, lo oiré.",
+      ],
+      onlyOneWaits: [
+        "Me quedo con una habitación en cuanto esté lista. Sin prisa. Y sin ruido.",
+      ],
     },
     offers: {
       feverThirsts: {
@@ -348,6 +382,10 @@ export const EVENT_WORDS: Readonly<Record<Locale, EventWords>> = {
       hallowayAsks: {
         yes: "Llevarle un vaso. Gasta una ración de agua, y se queda el asiento hasta la noche",
         no: "O alejarse: ahí no hay nadie sentado",
+      },
+      onlyOneAsks: {
+        yes: "Aceptar los 160 dólares. Si alguien más recibe habitación antes de las 22:00, hay que devolverlos",
+        no: "O alejarse, y guardar las habitaciones para quien venga",
       },
     },
     notes: {
@@ -387,9 +425,19 @@ export const EVENT_WORDS: Readonly<Record<Locale, EventWords>> = {
         "No se ha marchado nadie. Ha cerrado la puerta bastante fuerte.",
       hallowayTired: () =>
         "No se ha marchado nadie. Ya había esperado bastante, dice su amistad.",
+      onlyOneCame: () =>
+        "Ha entrado alguien, y ha pedido a todo el vestíbulo que se aleje un poco.",
+      onlyOneBroken: () =>
+        "Alguien más tiene habitación. Los 160 dólares han vuelto arriba.",
+      onlyOneKept: () =>
+        "Es tarde, y no ha venido nadie más. Los 160 dólares son suyos.",
     },
     missing: (room, place) =>
       `Habitación ${room}: no ha vuelto de un paseo corto${place ? `, ${place}` : ""}.`,
+    promises: {
+      onlyOne: (room) =>
+        `La habitación ${room} ha pagado para ser la última: ninguna para nadie más hasta las 22:00.`,
+    },
     filter: {
       coughs: "El depurador tose. Hay que limpiarle el filtro a mano.",
       stands: "El depurador sigue parado hasta que alguien limpie el filtro.",

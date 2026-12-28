@@ -76,7 +76,7 @@ const useHud = ({ world, playerId, pictures }: Shown) => {
 
 /** What is on the slip of what the day brought. */
 export const EventsOnSlip = (shown: Shown) => {
-  const { missing, filter, fever } = useHud(shown) ?? {}
+  const { missing, filter, fever, promises = [] } = useHud(shown) ?? {}
   const { locale } = shown
   const words = EVENT_WORDS[locale]
   const { places } = townWordsOf(locale)
@@ -88,6 +88,11 @@ export const EventsOnSlip = (shown: Shown) => {
           {words.missing(room, (place && places[place]) || null)}
         </p>
       )}
+      {promises.map((each) => (
+        <p key={each.id} className="lacks">
+          {words.promises[each.id](each.room)}
+        </p>
+      ))}
       {filter && <p className="lacks">{words.filter[filter.is]}</p>}
       {fever && (
         <p className="lacks">

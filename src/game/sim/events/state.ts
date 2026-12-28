@@ -101,6 +101,25 @@ export type TwoGroups = Readonly<{
   since: number
 }>
 
+/** The events in which somebody comes in who isn't a guest, and asks for something. */
+export type Asking = "onlyOne"
+
+/** Some who come in together, and what they are about: see visit.ts. The first of them speaks. */
+export type Visit = Readonly<{
+  of: Asking
+  ones: readonly (Walker & Readonly<{ id: string; look: number }>)[]
+  does: "comes" | "asks" | "goes"
+  since: number
+}>
+
+/** Nobody else is to get a room, for a guest who has paid for that: see onlyOne.ts. */
+export type OnlyOne = Readonly<{
+  guest: string
+  since: number
+  /** Who had a room before. */
+  others: readonly string[]
+}>
+
 /** The filter of the scrubber is full: see filter.ts. */
 export type Filter = Readonly<{
   since: number
@@ -157,6 +176,8 @@ export type EventsNow = Readonly<{
   /** Guests on their way back to their rooms, once all is said: see guests.ts. */
   homeward?: readonly string[]
   halloway?: Halloway
+  visit?: Visit
+  onlyOne?: OnlyOne
 }>
 
 /** The guests who only do what an event has them do. */
