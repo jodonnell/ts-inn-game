@@ -15,11 +15,11 @@ import { isBarSeat } from "@/src/sim/bar"
 import { waitedFor } from "@/src/sim/barWork"
 import type { Config } from "@/src/sim/config"
 import { DIALOGUE } from "@/src/sim/dialogue"
-import { isOnFloor } from "@/src/sim/onTheFloor"
+import { isBedOfPlayers, isOnFloor } from "@/src/sim/onTheFloor"
 import { seatWith } from "@/src/sim/seats"
-import type { GameState, Guest } from "@/src/sim/state"
+import type { GameState, Guest, Player } from "@/src/sim/state"
 import { isAtWork } from "@/src/sim/stays"
-import { roomAt } from "@/src/sim/world"
+import { isOn, roomAt } from "@/src/sim/world"
 import { angered, appalled } from "./acting"
 import { sipsAt } from "./barPoses"
 import { outrageOf, STARTLED_SECONDS } from "./doing"
@@ -144,10 +144,18 @@ export const createRest = (here: Here, config: Config) => {
   /** The seat that a guest sits in, or gets up from. */
   const seatOf = (guest: Guest) =>
     isInSeat(guest) ? seatWith(here.world, guest.seat) : undefined
-  /** The player of this id, if they have fallen asleep on the floor. */
-  const onFloorIn = ({ players }: GameState, id: string) =>
+  /** Whether a player sleeps right on a bed. Who goes to bed only stands beside theirs. */
+  const isOnBed = ({ inBed, place }: Player) =>
+    inBed !== undefined &&
+    here.world.rooms[roomAt(here.world, place)].furniture.some(
+      (each) => isBedOfPlayers(each) && isOn(place, each),
+    )
+  /** The player of this id, if they are seen asleep: on the floor, or on a bed. */
+  const asleepIn = ({ players }: GameState, id: string) =>
     players.find(
-      (player) => player.id === id && isOnFloor(here.world, player, config),
+      (player) =>
+        player.id === id &&
+        (isOnFloor(here.world, player, config) || isOnBed(player)),
     )
   /** How someone is who is in bed or on a chair, or gets up from there. */
   const lyingOf = (
@@ -184,7 +192,7 @@ export const createRest = (here: Here, config: Config) => {
       const up = sittingUpAt(place, { since, reads }, moment, config)
       return risingTo(lying, up.lying, isUp)
     }
-    const player = onFloorIn(current, id)
+    const player = asleepIn(current, id)
     if (!player) return null
     const moment = { seconds: secondsOf(frame, config), isCalm }
     return asleepAt(player.place, moment, config).lying
@@ -331,10 +339,10 @@ export const createRest = (here: Here, config: Config) => {
     const seconds = secondsOf(frame, config)
     const passing = { seconds, passed, isCalm }
     sitUp(was, guest, passing)
-    const fallen = guest ? undefined : onFloorIn(frame.current, id)
+    const fallen = guest ? undefined : asleepIn(frame.current, id)
     const isFallen = fallen !== undefined
     const ground = fallen ? groundAt(here.world, fallen.place, config) : 0
-    const floor = isFallen ? ground : null
+    const floor = fallen && !isOnBed(fallen) ? ground : null
     const down = lowered(lyingOf(id, guest, frame, was, isCalm), floor)
     const appals = isCalm ? 0 : ANGER.up
     was.shock = nearing(was.shock, down && isAppalled ? 1 : 0, passed, appals)

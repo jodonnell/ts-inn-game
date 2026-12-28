@@ -2,10 +2,11 @@ import { inputOf, NO_INPUT, type Inputs } from "@/src/shared/sim/input"
 import { momentOf } from "@/src/shared/sim/state"
 import { stepsIn } from "@/src/sim/clock"
 import type { GameOptions } from "@/src/sim/createGame"
+import { isBedOfPlayers } from "@/src/sim/onTheFloor"
 import { generatorIn, runDry } from "@/src/sim/power"
-import { roomAt, type World } from "@/src/sim/world"
+import { middleOf, roomAt, type World } from "@/src/sim/world"
 import { OPENING, TOWN_CONFIG } from "./config"
-import { firstMorning } from "./firstMorning"
+import { FIRST_DAY, firstMorning } from "./firstMorning"
 import { doorsTo } from "./theWay"
 import type { Opening, Town, WholeState } from "./state"
 
@@ -52,9 +53,33 @@ const EVENING = Math.round(
   stepsIn(OPENING.evening - TOWN_CONFIG.startMinute, TOWN_CONFIG),
 )
 
-/** The same as it is to be drawn: in the night, though the clock hasn't begun to go. */
-export const atNight = (state: WholeState): WholeState =>
-  state.town?.opening ? { ...state, step: EVENING + momentOf(state) } : state
+/** Players as they lie in the beds of their room, each in their own as long as there is one. */
+const inTheirBeds = ({ rooms }: World, { players }: WholeState) => {
+  const beds = Object.values(rooms).flatMap(({ furniture }) =>
+    furniture.filter(isBedOfPlayers),
+  )
+  return players.map((player, i) =>
+    beds[i]
+      ? { ...player, inBed: FIRST_DAY, place: middleOf(beds[i]) }
+      : player,
+  )
+}
+
+/**
+ * The same as it is to be drawn: in the night, though the clock hasn't begun to go, and in
+ * bed until they get up.
+ */
+export const atNight = (world: World, state: WholeState): WholeState => {
+  const opening = state.town?.opening
+  if (!opening) return state
+  const { at, since } = opening
+  const now = momentOf(state)
+  const isLying = at === "wakes" && now - since < OPENING.lies
+  return {
+    ...{ ...state, step: EVENING + now },
+    ...(isLying && { players: inTheirBeds(world, state) }),
+  }
+}
 
 /** The first morning, a moment after this one. */
 const over = (world: World, state: WholeState, town: Town): WholeState => {

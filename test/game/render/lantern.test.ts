@@ -28,7 +28,7 @@ const wakeUp = (state: WholeState) =>
 const awake = wakeUp(opens)
 const alone = wakeUp(openingInTown(innWorld, { seed: 5, players: ["ann"] }))
 const show = (state: WholeState) => {
-  const drawn = atNight(state)
+  const drawn = atNight(innWorld, state)
   inn.show({ previous: drawn, current: drawn, alpha: 1 }, "ann")
 }
 const seen = (isIt: (each: Object3D) => boolean) => {

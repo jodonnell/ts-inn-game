@@ -284,7 +284,7 @@ const minuteOf = (state: Parameters<typeof nightMinute>[0]) =>
 
 /** What is only drawn so, and no rule knows of. */
 const asDrawn = (...[world, state]: Parameters<typeof withHousemates>) =>
-  withHousemates(world, atNight(state))
+  withHousemates(world, atNight(world, state))
 
 /** Draws a game, lets it be heard, and starts it, unless it can't be drawn. */
 const showGame = ({

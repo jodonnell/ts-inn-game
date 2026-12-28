@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { afternoonInTown, nightInTown } from "@/src/game/sim/begin"
 import { stateOf } from "@/src/game/sim/check"
-import { TOWN_CONFIG } from "@/src/game/sim/config"
+import { OPENING, TOWN_CONFIG } from "@/src/game/sim/config"
 import { firstMorning } from "@/src/game/sim/firstMorning"
 import { atNight, openingInTown, SKIP_OPENING } from "@/src/game/sim/opening"
 import type { WholeState } from "@/src/game/sim/state"
@@ -14,7 +14,7 @@ import { doorOf, shutDoorsBetween } from "@/src/sim/doors"
 import { isFireLow } from "@/src/sim/fire"
 import { generatorIn, isPowerOut } from "@/src/sim/power"
 import { innWorld } from "@/src/sim/rooms"
-import { roomAt } from "@/src/sim/world"
+import { isOn, roomAt } from "@/src/sim/world"
 import { after } from "./days"
 
 /* What a new game with a town opens with, until the first morning: see opening.ts. */
@@ -50,13 +50,15 @@ describe.each([
 
   it("is drawn in the night, with the power out for long", () => {
     for (const each of [begun, after(begun, 300)]) {
-      const drawn = atNight(each)
+      const drawn = atNight(innWorld, each)
       expect(clockAt(drawn.step, TOWN_CONFIG).night).toBe(1)
       expect(isFireLow(drawn, TOWN_CONFIG)).toBe(true)
       expect(isPowerOut(drawn)).toBe(true)
       expect(blackoutOf(drawn, TOWN_CONFIG)).toBeNull()
     }
-    const [one, next] = [begun, after(begun, 1)].map(atNight)
+    const [one, next] = [begun, after(begun, 1)].map((each) =>
+      atNight(innWorld, each),
+    )
     expect(next.step).toBe(one.step + 1)
   })
 
@@ -135,6 +137,21 @@ describe("waking up in the dark", () => {
     expect(ann.place).not.toEqual(bob.place)
     for (const { place } of [ann, bob])
       expect(roomAt(innWorld, place)).toBe("manager-room")
+  })
+
+  it("is drawn as if they lay in bed, until their eyes are shut again", () => {
+    const lying = ({ players }: WholeState) =>
+      players.filter(({ inBed }) => inBed !== undefined).length
+    expect(lying(atNight(innWorld, together))).toBe(2)
+    const beds = innWorld.rooms["manager-room"].furniture
+    for (const { place } of atNight(innWorld, together).players)
+      expect(beds.some((each) => isOn(place, each))).toBe(true)
+    const awake = after(together, OPENING.wakes)
+    expect(isSeeking(awake)).toBe(true)
+    expect(lying(atNight(innWorld, awake))).toBe(0)
+    expect(lying(atNight(innWorld, after(together, OPENING.wakes - 10)))).toBe(
+      0,
+    )
   })
 
   it("has every door open on the way to the generator, and those of guests shut", () => {

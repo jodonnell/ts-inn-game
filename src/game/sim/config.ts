@@ -40,4 +40,6 @@ export const OPENING = {
   /** For how many steps all lie there while their eyes open. */
   // 6 seconds
   wakes: 120,
+  /** Until so many of them they are still drawn in bed. Their eyes are shut as they get up. */
+  lies: 66,
 } as const

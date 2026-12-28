@@ -10,6 +10,7 @@
 /* Nothing of the inn's day is told on that evening. */
 .ui.in-opening .clock,
 .ui.in-opening .bell,
+.ui.in-opening .night,
 .ui.in-opening .news {
   visibility: hidden;
 }
