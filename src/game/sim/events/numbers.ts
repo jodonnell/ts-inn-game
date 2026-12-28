@@ -180,3 +180,15 @@ export const NO_DINER = {
   /** They stand so far from the middle of the table at least, in tiles. */
   fromTable: 1.6,
 } as const
+
+/** A guest's machine for air of their own: see ownAir.ts. Times are in minutes after midnight. */
+export const OWN_AIR = {
+  comes: { from: 10 * 60 + 30, to: 13 * 60 },
+  /** The generator burns so many times as much while it runs, */
+  burns: 3,
+  /** which it does until then. */
+  until: 20 * 60,
+  pays: 70,
+  /** It stands so far from where one comes in, and from its guest, in tiles. */
+  clear: 0.8,
+} as const

@@ -3,6 +3,7 @@ import { CONFIG } from "@/src/sim/config"
 import { findRoom, type Place, type World } from "@/src/sim/world"
 import { middleOf } from "@/src/shared/sim/places"
 import { worldOf } from "@/src/sim/wings"
+import { isPowerOut } from "@/src/sim/power"
 import { insideFrontDoor } from "@/src/sim/ways"
 import { isScrubbing } from "../sim/air"
 import { isOut } from "../sim/people"
@@ -12,7 +13,8 @@ import type { WholeState } from "../sim/state"
 /* What is heard of what a day brings in a game with a town: see eventAudio.ts for how it sounds. */
 
 export type EventNoise =
-  ("knocks" | "siphons" | "patters" | "coughs") | ("coughsInBed" | "car")
+  | ("knocks" | "siphons" | "patters" | "coughs")
+  | ("coughsInBed" | "car" | "whirs")
 
 /** Something is heard again every so many steps, or only once. */
 const EVERY: Readonly<Record<EventNoise, number>> = {
@@ -23,6 +25,8 @@ const EVERY: Readonly<Record<EventNoise, number>> = {
   // 13 seconds
   coughsInBed: 260,
   car: Infinity,
+  // 2 seconds
+  whirs: 40,
 }
 
 /** Through walls it is less loud, and from so many tiles away as quiet as it gets. */
@@ -39,7 +43,7 @@ type Source = Readonly<{
 
 const sourcesIn = (world: World, state: WholeState): readonly Source[] => {
   const { town, guests } = state
-  const { noMask, hose, pantry, filter, fever } = town?.events ?? {}
+  const { noMask, hose, pantry, filter, fever, ownAir } = town?.events ?? {}
   const all: Source[] = []
   if (noMask?.does === "waits") all.push({ name: "knocks", ...noMask })
   if (hose?.does === "siphons") {
@@ -59,6 +63,11 @@ const sourcesIn = (world: World, state: WholeState): readonly Source[] => {
     const door = world.guestRooms[ill.room].hallwayEntrance
     const { since } = fever
     all.push({ name: "coughsInBed", since, place: ill.place, door })
+  }
+  const owner = guests.find(({ id }) => id === ownAir?.who)
+  if (ownAir && owner?.room && !isPowerOut(state)) {
+    const door = world.guestRooms[owner.room].hallwayEntrance
+    all.push({ name: "whirs", since: ownAir.since, place: ownAir.at, door })
   }
   const place = insideFrontDoor(world)
   if (fever?.does === "leaves" && place)

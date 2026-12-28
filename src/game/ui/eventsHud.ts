@@ -119,13 +119,14 @@ const remindersIn = (
   world: World,
   { town, guests }: WholeState,
 ): EventsHud["reminders"] => {
-  const { onlyOne, visit } = town?.events ?? {}
+  const { onlyOne, visit, ownAir } = town?.events ?? {}
   const room = guests.find(({ id }) => id === onlyOne?.guest)?.room
   return [
     ...(room ? [{ id: "onlyOne" as const, room: numberOf(world, room) }] : []),
     ...(visit?.of === "noDiner" && visit.does === "asks"
       ? [{ id: "noDiner" as const, room: null }]
       : []),
+    ...(ownAir ? [{ id: "ownAir" as const, room: null }] : []),
   ]
 }
 

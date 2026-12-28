@@ -133,6 +133,23 @@ it("has a hat on the seat of who isn't there, and a glass of water once he has o
     expect(seen(withHim(does), "hat of nobody")).toEqual([])
 })
 
+it("has a guest's machine on the floor of their room, for as long as it runs", () => {
+  const { id: who, room } = begun().guests.find((each) => each.room !== null)!
+  const at = innWorld.guestRooms[room!].interiorEntrance
+  const runs = withAt(
+    withTown(begun(), { events: { ownAir: { who, at, since: 1 } } }),
+    at,
+  )
+  const [machine, ...others] = seen(runs, "air of their own")
+  expect(others).toEqual([])
+  expect(Math.abs(machine.min.y)).toBeLessThan(0.02)
+  const middle = machine.getCenter(new Vector3())
+  const { x, z } = toSpace(at, 0, CONFIG)
+  expect(Math.hypot(middle.x - x, middle.z - z)).toBeLessThan(0.3)
+  expect(seen(withAt(begun(), at), "air of their own")).toEqual([])
+  expect(seen(withAt(runs, lobby), "air of their own")).toEqual([])
+})
+
 describe("who is ill", () => {
   const lies = until(
     eventInTown(innWorld, { seed: 5, players: ["ann"], event: "fever" }),

@@ -6,6 +6,7 @@ import { isInReach } from "@/src/sim/reach"
 import { roomAt, type Place, type World } from "@/src/sim/world"
 import { middleOf } from "@/src/shared/sim/places"
 import { DAY } from "@/src/outside/town/sim/hours"
+import { OWN_AIR } from "./events/numbers"
 import type { Town, WholeState } from "./state"
 import { handedOver, hasAtHand, packAtHome } from "./storeroom"
 import { burntIn } from "./surge"
@@ -37,6 +38,10 @@ const BEGINS_WITH_DAYS = 2
 
 const burnsPerStep = ({ guests }: Pick<WholeState, "guests">): number =>
   BURNS.inn + BURNS.guest * guests.filter(({ room }) => room !== null).length
+
+/** So many times as much as it would, for what a guest has plugged in: see events/ownAir.ts. */
+const forGuests = ({ town }: Pick<WholeState, "town">): number =>
+  town?.events?.ownAir ? OWN_AIR.burns : 1
 
 /** How much of it goes in a day with the guests who are here now. */
 export const burnsInADay = (state: Pick<WholeState, "guests">): number =>
@@ -112,7 +117,7 @@ export const stepGenerator = (
   if (!isDay || isPowerOut(state)) return state
   const tank = Math.max(
     0,
-    town.tank - burntIn(state, steps) * burnsPerStep(state),
+    town.tank - burntIn(state, steps) * burnsPerStep(state) * forGuests(state),
   )
   const next = { ...state, town: { ...town, tank } }
   return tank === 0 ? runDry(next) : next

@@ -49,6 +49,8 @@ export const EVENT_LINES = {
   /** Who take the inn for a diner, and while there is too little for them */
   noDinerAsks: { pages: 3, offers: true },
   noDinerWaits: { pages: 1 },
+  /** Who has built a machine for air of their own */
+  ownAirAsks: { pages: 3, offers: true },
 } as const satisfies Readonly<Record<string, Line>>
 export type EventLineId = keyof typeof EVENT_LINES
 
@@ -88,5 +90,8 @@ export const NOTES = {
   noDinerFed: 0,
   noDinerAte: 0,
   noDinerLeft: 0,
+  ownAirRuns: 0,
+  ownAirPulled: 0,
+  ownAirOver: 0,
 } as const
 export type NoteId = keyof typeof NOTES

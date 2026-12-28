@@ -11,6 +11,7 @@ import { generatorIn } from "@/src/sim/power"
 import { findRoom } from "@/src/sim/world"
 import { can } from "./generator"
 import { createHallowayView } from "./halloway"
+import { createOwnAirView } from "./ownAir"
 import { createPantryView } from "./pantry"
 
 /* What is seen in the inn of what a day brings, besides people: see events/ in src/game/sim. */
@@ -108,10 +109,11 @@ export const createEventsView = (stage: Stage): MoreView => {
   const hose = found && meshOf(found.shape, "hose")
   const pantry = createPantryView(stage)
   const halloway = createHallowayView(stage)
+  const ownAir = createOwnAirView(stage)
   const filter = powderIn(stage)
   const powder = filter && meshOf(filter.shape, "out of the filter")
   if (powder && filter) powder.position.set(filter.at.x, 0, filter.at.z)
-  group.add(pantry.group, halloway.group, ...drops)
+  group.add(pantry.group, halloway.group, ownAir.group, ...drops)
   if (hose) group.add(hose)
   if (powder) group.add(powder)
   return {
@@ -120,6 +122,7 @@ export const createEventsView = (stage: Stage): MoreView => {
       const { town } = state
       pantry.show(frame, shown)
       halloway.show(state, shown)
+      ownAir.show(state, shown)
       const now = town?.events?.hose
       drops.forEach((each, i) => {
         const place = now?.drops[i]

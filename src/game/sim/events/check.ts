@@ -34,6 +34,7 @@ import type {
   NoMask,
   Group,
   OnlyOne,
+  OwnAir,
   Pantry,
   TwoGroups,
   Visit,
@@ -156,6 +157,11 @@ export const areEventsIn = (world: World): Is<EventsNow> => {
     ),
     onlyOne: maybe(
       recordOf<OnlyOne>({ guest: isId, since: isStep, others: listOf(isId) }),
+    ),
+    ownAir: maybe(
+      recordOf<OwnAir>({
+        ...{ who: isId, at: isPlace, since: isStep, isPaid: maybe(isTrue) },
+      }),
     ),
     twoGroups: maybe(
       recordOf<TwoGroups>({

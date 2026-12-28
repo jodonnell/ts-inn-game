@@ -121,6 +121,16 @@ export type OnlyOne = Readonly<{
   others: readonly string[]
 }>
 
+/** A guest's machine for air of their own: see ownAir.ts. */
+export type OwnAir = Readonly<{
+  who: string
+  /** Where it stands in their room. */
+  at: Place
+  since: number
+  /** They have paid for what it burns. */
+  isPaid?: true
+}>
+
 /** The filter of the scrubber is full: see filter.ts. */
 export type Filter = Readonly<{
   since: number
@@ -179,6 +189,7 @@ export type EventsNow = Readonly<{
   halloway?: Halloway
   visit?: Visit
   onlyOne?: OnlyOne
+  ownAir?: OwnAir
 }>
 
 /** The guests who only do what an event has them do. */
@@ -188,6 +199,7 @@ export const heldByEvents = ({
   fever,
   homeward = [],
   halloway,
+  ownAir,
 }: EventsNow = {}): readonly string[] => [
   ...(hose && hose.does !== "hides" ? [hose.who] : []),
   ...(wentOut && wentOut.does !== "thanks" ? [wentOut.who] : []),
@@ -196,4 +208,5 @@ export const heldByEvents = ({
   ...(halloway?.does === "comes" || halloway?.does === "asks"
     ? [halloway.friend]
     : []),
+  ...(ownAir && !ownAir.isPaid ? [ownAir.who] : []),
 ]

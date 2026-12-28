@@ -6,6 +6,7 @@ import { hose } from "./hose"
 import { noDiner } from "./noDiner"
 import { noMask } from "./noMask"
 import { onlyOne } from "./onlyOne"
+import { ownAir } from "./ownAir"
 import { pantry } from "./pantry"
 import { receipt } from "./receipt"
 import type { TownEvent } from "./townEvent"
@@ -31,6 +32,7 @@ export const NEW_EVENTS: readonly TownEvent[] = [
   onlyOne,
   receipt,
   noDiner,
+  ownAir,
 ]
 
 export const TOWN_EVENTS: readonly TownEvent[] = [
