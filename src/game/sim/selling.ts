@@ -15,7 +15,7 @@ import type { Town, WholeState } from "./state"
 
 /*
  * Any guest who is up buys anything that is worth something, for its worth: what a player has in
- * their backpack, and what is in the chest, wherever that is. See stepChest for how it goes on.
+ * their backpack, and what is in the chest, wherever that is. See looking.ts for how it goes on.
  */
 
 /** How near one has to be to begin, and how far off either can be until it is over, in tiles. */

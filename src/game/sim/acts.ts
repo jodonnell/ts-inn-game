@@ -56,12 +56,12 @@ import {
 } from "./residents"
 import type { Talk, Town } from "./state"
 import { buyerFor } from "./selling"
+import { opened } from "./looking"
 import { canOpenShop, withShopOpen } from "./shopByDay"
 import {
   hasAnyToSell,
   innHas,
   isAtChest,
-  opened,
   packAtHome,
   putDown,
   takenOut,
