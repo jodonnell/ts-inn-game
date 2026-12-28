@@ -28,6 +28,9 @@ export const hearthsIn = ({ machine }: Refuge): readonly Hearth[] => [
   },
 ]
 
+/** It is night out there. */
+export const hasTorch = ({ phase }: Refuge): boolean => phase === "out"
+
 /** How tall a boy is. */
 const BOY = 0.68
 

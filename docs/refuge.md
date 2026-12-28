@@ -20,6 +20,7 @@ Two days. Each has a trip into the town and an evening in the diner. Four people
 - The medicine is always in the ambulance in the woods. Nora says so if asked, and then an arrow leads there. A bot that hurries has it
   home in some 20 seconds (`test/outside/town/sim/refugeBots.test.ts`), so the rest of the time is for the others.
 - Who falls out there comes home with nothing.
+- One has a flashlight out there, which shines where one aims (`TORCH` in `fog.ts`). It is only light: nobody who hunts notices it.
 
 ## Where it is
 

@@ -45,7 +45,7 @@ export const GOOD_FOR: Readonly<
 
 /** What time each part of a day begins at, in minutes after midnight. */
 export const BEGINS = {
-  ...{ leaving: 19 * 60 + 30, out: 20 * 60, evening: 23 * 60 + 30 },
+  ...{ leaving: 19 * 60, out: 19 * 60 + 15, evening: 23 * 60 + 30 },
   ...{ morning: 7 * 60, over: 7 * 60 },
 } as const
 /** And no trip gets later than this. */

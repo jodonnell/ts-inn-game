@@ -49,6 +49,14 @@ const UNSEEN = {
 
 /** How bright it is where nobody can go at all, and over how many tiles it gets so dark. */
 const BEYOND = { is: 0.05, over: 2.2 }
+/**
+ * A flashlight, by night: how bright, how far from its middle it is as bright, and up to where it
+ * shines at all, in radians, after how many tiles it is half as bright, and its colour.
+ */
+const TORCH = {
+  ...{ bright: 0.85, full: 0.26, ends: 0.52, half: 8 },
+  color: [1, 0.88, 0.66],
+} as const
 /** Everywhere */
 const ALL = [-1e4, -1e4, 1e4, 1e4] as const
 
@@ -76,6 +84,8 @@ uniform vec3 uUnseen;
 uniform vec3 uTint;
 // From where to where one can go: see BEYOND
 uniform vec4 uWithin;
+// How bright one's flashlight is
+uniform float uTorch;
 
 float isOpenAt( float turn, float far ) {
   float at = turn * ${number(RAYS / (2 * Math.PI))} + ${number(RAYS)};
@@ -114,6 +124,18 @@ const DARKEN = /* glsl */ `
     raidDark *= uTint * mix( uUnseen.x, uUnseen.y, raidKnown );
     outgoingLight = mix( raidDark, outgoingLight, raidSeen );
   }
+  if ( uTorch > 0.0 && raidSeen > 0.0 ) {
+    vec2 raidTo = vRaidAt - uEyes.xy;
+    float raidFar = length( raidTo );
+    float raidTurn = raidFar > 0.001 ? atan( raidTo.y, raidTo.x ) : 0.0;
+    float raidSide = abs( mod( raidTurn - uEyes.z + 9.42477796, 6.28318531 ) - 3.14159265 );
+    float raidBeam = 1.0 - smoothstep( ${number(TORCH.full)}, ${number(TORCH.ends)}, raidSide );
+    // It is held before one, and leaves a little light all around.
+    raidBeam = raidBeam * smoothstep( 0.2, 1.4, raidFar ) + 0.34 * ( 1.0 - smoothstep( 1.0, 5.5, raidFar ) );
+    float raidFades = raidFar / ${number(TORCH.half)};
+    outgoingLight += diffuseColor.rgb * vec3( ${TORCH.color.map(number).join(", ")} ) *
+      uTorch * raidSeen * raidBeam / ( 1.0 + raidFades * raidFades );
+  }
   vec2 raidOff = max( max( uWithin.xy - vRaidAt, vRaidAt - uWithin.zw ), 0.0 );
   outgoingLight *= mix( 1.0, ${number(BEYOND.is)}, smoothstep( 0.0, ${number(BEYOND.over)}, length( raidOff ) ) );
 `
@@ -147,6 +169,7 @@ export const createFog = (ground: Ground) => {
     uUnseen: { value: new Vector3(...UNSEEN.night.is) },
     uTint: { value: new Vector3(...UNSEEN.night.tint) },
     uWithin: { value: new Vector4(...ALL) },
+    uTorch: { value: 0 },
   }
   const byDay = {
     is: new Vector3(...UNSEEN.day.is),
@@ -218,6 +241,10 @@ export const createFog = (ground: Ground) => {
     lighten(day: number) {
       uniforms.uUnseen.value.set(...UNSEEN.night.is).lerp(byDay.is, day)
       uniforms.uTint.value.set(...UNSEEN.night.tint).lerp(byDay.tint, day)
+    },
+    /** How much of one's flashlight is to be seen, from 0 to 1: nothing by day, or if one has none. */
+    shine(share: number) {
+      uniforms.uTorch.value = TORCH.bright * share
     },
     /** Has it be all but black beyond this, where nobody can go, or nowhere. */
     keepWithin(area: Rect | null) {

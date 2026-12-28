@@ -161,6 +161,8 @@ type Options = Readonly<{
   isCalm?: (state: StreetState) => boolean
   /** What else gives light, always as many of them. */
   hearths?: (state: StreetState) => readonly Hearth[]
+  /** Whether one has a flashlight on. */
+  hasTorch?: (state: StreetState) => boolean
   /** What this player does right now, between two steps. */
   live: () => FightingInput
   aimsBy: () => "mouse" | "stick"
@@ -221,6 +223,7 @@ export const createYardView = ({
   folkOf,
   isCalm = () => false,
   hearths,
+  hasTorch,
   live,
   aimsBy,
   container,
@@ -672,6 +675,7 @@ export const createYardView = ({
       raid?.keepWithin(isFirst ? firstArea(mapOf(first.map)) : null)
       if (postcard) raid?.showAll()
       else raid?.lighten(day)
+      raid?.shine(!postcard && hasTorch?.(current) ? 1 - day : 0)
       const { uFlick, uLit } = town.uniforms
       const spelled = postcard?.sign
       // The light of neon on all around it

@@ -51,6 +51,7 @@ type YardOptions = Readonly<{
   folkOf?: (state: StreetState) => readonly (Folk & Point)[]
   isCalm?: (state: StreetState) => boolean
   hearths?: (state: StreetState) => readonly Hearth[]
+  hasTorch?: (state: StreetState) => boolean
   playerId: string
   /** What the player does in a fight, and their controls for all else. */
   fight: StreetControls
@@ -90,6 +91,7 @@ export const showYard = ({
   folkOf,
   isCalm,
   hearths,
+  hasTorch,
   forStreet,
   calledFor,
   musicSetting = "on",
@@ -110,7 +112,16 @@ export const showYard = ({
     ...{ looks, home },
     ...{ playerId, container, locale, getFrame: game.getFrame },
     ...{
-      ...{ minuteOf, nowOf, strikesOf, postcardOf, folkOf, isCalm, hearths },
+      ...{
+        minuteOf,
+        nowOf,
+        strikesOf,
+        postcardOf,
+        folkOf,
+        isCalm,
+        hearths,
+        hasTorch,
+      },
       live: fight.live,
       aimsBy: fight.aimsBy,
       stillHere: game.stillHere,
