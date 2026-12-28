@@ -173,8 +173,8 @@ that go round together, and what one has to lose says how loud each is.
   just the weapons and bandages in their backpack. Only rounds are kept with the player (`found.kit`), also without a weapon
   for them.
 - **Who comes home keeps weapons and rounds** (`town.people`), and has them in the backpack again on the next trip, where they
-  take their places. They aren't sold. One is given to a friend by way of the chest in the supply closet, where bandages go by
-  themselves: whoever wants one along takes it out.
+  take their places. They are sold only by hand. One is given to a friend by way of the chest in the supply closet, and
+  F puts bandages in there too: whoever wants one along keeps it, or takes it out.
 - **Rounds for the pistol** are kept too, with those in it, and who has fewer than ten goes out with ten.
 - **Who goes down for good leaves all of it in their bag**, with the rounds. Of those for the pistol only what is beyond ten
   lies there, as they have ten again the next time. Whoever fetches it has them back. Being helped up

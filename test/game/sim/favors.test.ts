@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 import type { Inputs } from "@/src/shared/sim/input"
+import { allAtInn } from "@/src/game/sim/people"
 import { packOf } from "@/src/outside/town/sim/packing"
 import { LOOKED_FOR } from "@/src/outside/town/sim/gives"
 import { whatIn } from "@/src/outside/town/sim/packing"
@@ -169,7 +170,7 @@ describe("giving", () => {
     const first = asked()
     const { place } = ann(first)
     const both = {
-      ...withOne(first),
+      ...withTown(withOne(first), { people: allAtInn(["ann", "bob"]) }),
       players: two.map((each, i) => ({
         ...each,
         place: i === 0 ? away : place,

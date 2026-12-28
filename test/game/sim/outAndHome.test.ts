@@ -148,9 +148,9 @@ describe("coming home", () => {
   const loaded = inStreet(outside, door, "ann", packs)
   const home = until(loaded, isHome)
 
-  it("has all of the backpack in the inn, once one is through the door", () => {
-    expect(loaded.town!.stock.flour).toBe(0)
-    expect(whatIn(home.town!.chest).toSorted()).toEqual(["flour", "wood"])
+  it("has the money at once and all else still in the backpack, once one is through the door", () => {
+    expect(whatIn(home.town!.packs.ann)).toEqual(["flour", "wood"])
+    expect(home.town!.chest).toEqual(loaded.town!.chest)
     expect(moneyOf(home)).toBeGreaterThan(moneyOf(loaded))
     expect(home.town!.night).toBeUndefined()
   })
@@ -185,7 +185,7 @@ describe("coming home", () => {
       players.every(({ inBed }) => inBed === undefined),
     )
     const again = goingOut(up)
-    expect(whatIn(again.town!.night!.packs.ann)).toEqual(["shotgun"])
+    expect(whatIn(again.town!.night!.packs.ann)).toEqual(["shotgun", "tins"])
     expect(roundsOf(again.yard!.fighters.ann)).toEqual(all)
     // What was theirs before is no news.
     const { packs } = again.town!.night!

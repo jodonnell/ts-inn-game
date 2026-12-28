@@ -498,9 +498,12 @@ const showTown = (
     const now = game.getFrame().current
     const { town, players } = now
     if (!town || isOutIn(now)) return null
-    const isOpen = town.looks?.[playerId] !== undefined
+    const look = town.looks?.[playerId]
     const all = players.map(({ id }) => id)
-    return { id: playerId, chest: isOpen ? storeOf(town, all) : null }
+    return {
+      ...{ id: playerId, chest: look ? storeOf(town, all) : null },
+      sells: look?.buyer !== undefined,
+    }
   })
   const isAlone = game.getFrame().current.players.length === 1
   const inn = showGame({

@@ -84,7 +84,11 @@ export const hasHandsFree = (state: WholeState, id: string): boolean =>
   keyCarriedBy(state.keys, id) === undefined
 
 /** Whether it is the larder that they are at, and not the chest beside it. */
-const isAtLarder = (world: World, place: Place, config: Config): boolean => {
+export const isAtLarder = (
+  world: World,
+  place: Place,
+  config: Config,
+): boolean => {
   const larder = pieceOf(world, "larder")
   const chest = chestIn(world)
   return (
