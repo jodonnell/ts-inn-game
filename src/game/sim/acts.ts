@@ -1,3 +1,4 @@
+import { inputOf, type Inputs } from "@/src/shared/sim/input"
 import { timeOf, minutesIntoDay } from "@/src/sim/clock"
 import type { Config } from "@/src/sim/config"
 import { trayOf } from "@/src/sim/cooking"
@@ -54,6 +55,8 @@ const TALKS = 1.9
 const REACH = 1.3
 /** Who goes so far away has heard enough. */
 const LEAVES = 3.2
+/** Who has checked somebody out may stand further off, with the desk between them. */
+const LEAVES_DESK = 5
 
 const isBeside = (
   world: World,
@@ -86,7 +89,7 @@ export const lineFor = (
   const old = (line: LineId) => ({ line, isNews: false })
   const { patient, teller, baker, heard, stock } = town
   if (who === teller) return news("tellerTells")
-  if (who === patient.id) {
+  if (who === patient?.id) {
     if (patient.thanked) return null
     if (patient.isUp) return news("patientUp")
     if (patient.since !== undefined) return old("patientBetter")
@@ -175,7 +178,8 @@ export const actOf = (
   // Before all else that a guest may want of one, or one of them
   const gives = favorActOf(world, state, player, config)
   if (gives) return { kind: "give", what: gives }
-  const near = [BAKER, town.patient.id, ...(town.teller ? [town.teller] : [])]
+  const near = [BAKER, town.patient?.id, town.teller]
+    .filter((who) => who !== undefined)
     .map((who) => ({ who, at: placeOfTalker(state, who) }))
     .filter(({ at }) => at && isBeside(world, at, place, TALKS, config))
     .flatMap(({ who }) => {
@@ -223,7 +227,7 @@ export const actOf = (
   return canRest(world, state, player, config) ? { kind: "rest" } : null
 }
 
-const hearing = (town: Town, hears: HeardId | undefined): Town =>
+export const hearing = (town: Town, hears: HeardId | undefined): Town =>
   hears === undefined || town.heard.includes(hears)
     ? town
     : { ...town, heard: [...town.heard, hears] }
@@ -245,14 +249,14 @@ const saying = (
         town: {
           ...next,
           stock: { ...next.stock, medicine: next.stock.medicine - 1 },
-          patient: { ...next.patient, since: day },
+          patient: { ...next.patient!, since: day },
         },
       }
     case "patientUp":
       return {
         ...state,
         earned: withEarned(state, RECOVERY.pays, day),
-        town: { ...next, patient: { ...next.patient, thanked: true } },
+        town: { ...next, patient: { ...next.patient!, thanked: true } },
       }
     case "tellerTells": {
       const { teller: _, ...rest } = next
@@ -378,18 +382,21 @@ export const doAct = (
   }
 }
 
-/** The talks that go on: not with who has left, or has been left. */
+/** The talks that go on: not with who has left, or has been left, nor of who has left the game. */
 export const talksOn = (
   world: World,
   state: WholeState,
   talks: Town["talks"],
   config: Config,
+  inputs: Inputs,
 ): Town["talks"] => {
   const all = Object.entries(talks)
-  const on = all.filter(([id, { who }]) => {
+  const on = all.filter(([id, { who, line }]) => {
+    if (inputOf(inputs, id).away === "forGood") return false
     const place = state.players.find((each) => each.id === id)?.place
     const at = placeOfTalker(state, who)
-    return place && at && isBeside(world, place, at, LEAVES, config)
+    const far = line === "leaverTells" ? LEAVES_DESK : LEAVES
+    return place && at && isBeside(world, place, at, far, config)
   })
   return on.length === all.length ? talks : Object.fromEntries(on)
 }

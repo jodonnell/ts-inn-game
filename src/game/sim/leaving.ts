@@ -87,7 +87,7 @@ export const goOut = (
         !USED_UP.includes(each) &&
         (each !== "medicine" ||
           town.stock.medicine > 0 ||
-          town.patient.since !== undefined),
+          town.patient?.since !== undefined),
     ),
   })
   const { waits: _, news: __, errands: ___, looks: ____, ...kept } = town

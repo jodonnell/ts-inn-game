@@ -51,6 +51,30 @@ export type Talk = Readonly<{
 /** Since when somebody looks into the chest, and whether they have stood still since. */
 export type Look = Readonly<{ since: number; stands?: true }>
 
+/** Where the players are in what the game opens with: see opening.ts. */
+/**
+ * They wake up in the dark, look for what they need and go out with it, pour in the fuel that
+ * they bring, walk through the rooms as the lights come on, and see the sign with the name.
+ */
+export type OpeningPart = "wakes" | "seeks" | "pours" | "lights" | "title"
+export type OpeningThing = "siphon" | "pistol" | "can"
+
+export type Opening = Readonly<{
+  at: OpeningPart
+  /** Since which moment: see `momentOf`. */
+  since: number
+  /** What they have picked up by now, for all of them. */
+  took: readonly OpeningThing[]
+  /** How many doors there were between them and where they are to go, at best, and since when. */
+  nearest?: Readonly<{ doors: number; since: number }>
+  /** The rooms whose lights are on, and since when, once there is power. */
+  lit?: Readonly<Record<string, number>>
+  /** Since when somebody waits in the street for the other to come along. */
+  waits?: number
+  /** Who wants to skip it. */
+  skips: readonly string[]
+}>
+
 export type Town = Readonly<{
   seed: number
   /** Which map one goes out into, if it isn't the usual one. */
@@ -99,10 +123,22 @@ export type Town = Readonly<{
   owns: readonly WareId[]
   /** What each player has eaten for the night to come. */
   meals: Readonly<Record<string, readonly MealId[]>>
-  /** The guest who came in hurt, and the day they got their medicine. */
-  patient: Readonly<{ id: string; since?: number; isUp?: true; thanked?: true }>
+  /**
+   * The guest who came in hurt, and the day they got their medicine. It is missing if nobody
+   * did.
+   */
+  patient?: Readonly<{
+    id: string
+    since?: number
+    isUp?: true
+    thanked?: true
+  }>
   /** The guest in the lobby who still has something to tell. */
   teller?: string
+  /** The guest of the first morning, who tells something to whoever checks them out. */
+  leaver?: string
+  /** Nobody has had a look into the supply closet yet, on the first morning. */
+  unseen?: true
   baker?: Housemate
   /** Whom the baker has thanked for it. */
   thanked: readonly string[]
@@ -135,6 +171,8 @@ export type Town = Readonly<{
   /** Who has lain down by day, for the time to go by. */
   rests: readonly string[]
   night?: Night
+  /** It is missing once that is over, and in all games that begin without it. */
+  opening?: Opening
   news?: NightNews
 }>
 

@@ -74,13 +74,17 @@ export type HomeHud = Readonly<{
   favor: FavorHud
   /** Where something lies, by guests who had nothing else for a room. */
   tips: readonly TipShown[]
+  /** They haven't seen yet what there is in the supply closet. */
+  isToLook: boolean
   /** The town that all of it is about, if it isn't the usual one. */
   map?: MapId
 }>
 
 const isDone = ({ patient, baker, had }: Town, id: HeardId): boolean => {
-  if (id === "medicine") return patient.since !== undefined
+  if (id === "medicine") return patient?.since !== undefined
   if (id === "baker") return baker !== undefined
+  // What lies in it is there only for as long as nobody has brought any: see drawn.ts.
+  if (id === "fridge") return had.includes("food")
   return had.includes("painting")
 }
 
@@ -164,6 +168,7 @@ export const homeHudOf = (
     breakfast: breakfastHudOf(world, state, id, config),
     favor: favorHudOf(world, state, id, config),
     tips: tipsOf(town),
+    isToLook: town.unseen === true,
   }
 }
 

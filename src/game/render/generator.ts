@@ -46,6 +46,13 @@ const can = ({ x, z, width, depth }: Area) => {
   ])
 }
 
+/** A small one on the floor of this place. */
+export const smallCanAt = ({ x, z, width, depth }: Area) =>
+  can({
+    ...{ x: x / SMALL, z: z / SMALL },
+    ...{ width: width / SMALL, depth: depth / SMALL },
+  }).scale(SMALL, SMALL, SMALL)
+
 const pieceIn = (
   { world, config }: Pick<Stage, "world" | "config">,
   kind: "fuel" | "generator",

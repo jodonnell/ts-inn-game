@@ -16,10 +16,10 @@ const todayOf = (state: WholeState) => dayOf(timeOf(state, CONFIG), CONFIG)
 
 const { patient } = morningAfter.town!
 export const worker = morningAfter.guests.find(
-  ({ id, room: own }) => own !== null && id !== patient.id,
+  ({ id, room: own }) => own !== null && id !== patient?.id,
 )!
 export const own = worker.room!
-const isHurt = ({ id }: Guest) => id === patient.id
+const isHurt = ({ id }: Guest) => id === patient?.id
 /** Out until the evening */
 export const outFor = (each: Guest, state: WholeState): Guest => {
   const { shift: _, outing: __, seat: ___, doing: ____, ...guest } = each

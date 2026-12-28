@@ -198,7 +198,9 @@ export const TownHud = ({
             ? text.carriesBread
             : hud.breakfast.carries
               ? own.breakfast.carries[hud.breakfast.carries]
-              : null
+              : hud.isToLook && !talk && !hud.isInBed
+                ? text.looksForFood
+                : null
   return (
     <div className="hud town-home">
       {!hud.isInBed && (

@@ -17,6 +17,8 @@ import {
   released,
   stepBakersDay,
   stepBread,
+  stepLeaver,
+  stepLook,
   stepPatient,
   withHeld,
   withoutTheirCalls,
@@ -43,6 +45,10 @@ import { mapOf } from "@/src/outside/town/sim/theMap"
 /** A step of the inn by all of its rules. */
 type Inn = (state: WholeState, inputs: Inputs, config: Config) => WholeState
 
+/** Whether it is the opening, in which the clock doesn't go: see opening.ts. */
+export const isInOpening = (town: StreetState["town"]): boolean =>
+  town !== undefined && "opening" in town
+
 /**
  * What time it is, in minutes after the midnight before: at night it goes on past the next one.
  * It stands still on the first trip, which has no hurry, whatever time it gets at the inn.
@@ -52,7 +58,7 @@ export const nightMinute = (
   config: Config,
 ): number => {
   const { night } = town ?? {}
-  const step = night?.first ? night.began : state.step
+  const step = night?.first && !isInOpening(town) ? night.began : state.step
   return minutesIntoDay(timeOf({ ...state, step }, config), config)
 }
 
@@ -166,10 +172,10 @@ const stepInside = (
     town,
   )
   const now = timeOf(stepped, config)
-  const isThanked = town.patient.thanked && !was.town!.patient.thanked
+  const isThanked = town.patient?.thanked && !was.town!.patient?.thanked
   const isTold = was.town!.teller !== undefined && town.teller === undefined
   const free = [
-    ...(isThanked ? [town.patient.id] : []),
+    ...(isThanked ? [town.patient!.id] : []),
     ...(isTold ? [was.town!.teller!] : []),
   ]
   const guests = withHeld(before.guests, stepped.guests, town).map((guest) =>
@@ -198,13 +204,14 @@ const stepInside = (
   const baked = stepBread(about, stepFavors(world, about, config), config)
   const { waits: _, errands: __, ...rest } = baked
   void [_, __]
+  const told = stepLook(world, about, stepLeaver(before, about, rest))
   const errands = errandsOf(world, about, baked)
   const door = { ...baked, errands }
   const { waits, goes } = stepDoor(world, about, door, config)
-  const talks = talksOn(world, about, baked.talks, config)
+  const talks = talksOn(world, about, told.talks, config, inputs)
   const rests = restingStill(about, baked, inputs)
   const next: Town = {
-    ...rest,
+    ...told,
     talks,
     rests: rests.length === baked.rests.length ? baked.rests : rests,
     ...(errands.length > 0 && { errands }),

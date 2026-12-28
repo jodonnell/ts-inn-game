@@ -79,6 +79,8 @@ export type TownWords = Readonly<{
   friendSleeps: string
   resting: string
   carriesBread: string
+  /** What they say to themselves on the first morning. */
+  looksForFood: string
   wantsBread: string
   found: string
   /** The chest at the inn, and what F does there */
@@ -165,6 +167,11 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
         "I don't sleep. So I listen. Do you know what one hears at night in this town?",
         "Knocking. From the diner up the road, right at the back. Three times, a pause, three times. The others don't knock. They just sit there.",
         "Somebody is shut in there. I'd have gone, but I'm on holiday.",
+      ],
+      leaverTells: [
+        "Lovely stay. Quiet. I slept right through whatever that was last night.",
+        "You know the diner up the road? I passed it on my way here. The fridge in its kitchen hums, and I saw it through the hatch: full. Nobody has touched it.",
+        "I would have had a sandwich. But every table was taken, and not one of them looked up.",
       ],
       bakerThanks: [
         "So it was you. I had made my peace with the rye, you know.",
@@ -257,6 +264,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       medicine:
         "Medicine for a guest who is hurt. The shop at the gas station has it.",
       baker: "Somebody knocks at night at the back of the diner.",
+      fridge: "A full fridge in the kitchen of the diner.",
       villa:
         "A painting in the locker of the garage, at the gas station. And somebody near it.",
     },
@@ -363,6 +371,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
     friendSleeps: "The other is still in bed. You go together, or not at all.",
     resting: "Resting. Any step gets you up.",
     carriesBread: "A loaf in hand, for whoever asks for it",
+    looksForFood: "I should see what is left in the supply closet.",
     wantsBread: "Is that bread I smell?",
     found: "Found",
     chest: "Chest",
@@ -462,6 +471,11 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
         "Golpes. En la cafetería de ahí arriba, al fondo del todo. Tres, una pausa, tres. Los otros no llaman. Solo están sentados.",
         "Hay alguien encerrado allí. Habría ido, pero estoy de vacaciones.",
       ],
+      leaverTells: [
+        "Una estancia preciosa. Tranquila. Dormí de un tirón, pasara lo que pasara anoche.",
+        "¿Conoce la cafetería de ahí arriba? Pasé por delante al venir. La nevera de la cocina zumba, y la vi por la ventanilla: llena. Nadie la ha tocado.",
+        "Me habría tomado un bocadillo. Pero todas las mesas estaban ocupadas, y nadie levantó la vista.",
+      ],
       bakerThanks: [
         "Así que fue usted. Yo ya había hecho las paces con el centeno.",
         "Nueve noches en una cámara fría. Una persona aprende mucho de sí misma. Sobre todo que no queda mantequilla.",
@@ -553,6 +567,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       medicine:
         "Medicina para quien está herido. La hay en la tienda de la gasolinera.",
       baker: "Alguien da golpes de noche al fondo de la cafetería.",
+      fridge: "Una nevera llena en la cocina de la cafetería.",
       villa:
         "Un cuadro en la taquilla del taller, en la gasolinera. Y alguien cerca.",
     },
@@ -660,6 +675,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
     friendSleeps: "Tu pareja sigue en la cama. O salís los dos, o ninguno.",
     resting: "Descansando. Un paso y te levantas.",
     carriesBread: "Un pan en la mano, para quien lo pida",
+    looksForFood: "Debería mirar qué queda en el cuarto de suministros.",
     wantsBread: "¿Huele a pan?",
     found: "Encontrado",
     chest: "Baúl",
@@ -747,7 +763,7 @@ const OF_OLD: Readonly<
     Locale,
     Readonly<{
       lines: Partial<TownWords["lines"]>
-      tasks: TownWords["tasks"]
+      tasks: Partial<TownWords["tasks"]>
     }>
   >
 > = {
@@ -820,7 +836,11 @@ const OF_OLD: Readonly<
 const wordsOfOld = (locale: Locale): TownWords => {
   const words = TOWN_WORDS[locale]
   const { lines, tasks } = OF_OLD[locale]
-  return { ...words, tasks, lines: { ...words.lines, ...lines } }
+  return {
+    ...words,
+    tasks: { ...words.tasks, ...tasks },
+    lines: { ...words.lines, ...lines },
+  }
 }
 const OLD_WORDS = { en: wordsOfOld("en"), es: wordsOfOld("es") }
 

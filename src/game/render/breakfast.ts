@@ -116,7 +116,7 @@ export const createBreakfastView = ({
   const lobby = roomAt(world, world.desk)
   return {
     mesh: group,
-    show({ town }: WholeState, shown, trayOf) {
+    show({ town }: WholeState, shown, _, trayOf) {
       const { set, isOver, carries } = town?.breakfast ?? {}
       const isSeen = table !== undefined && shown.includes(lobby)
       const is = town?.dishes ? "dishes" : isOver ? undefined : set?.how

@@ -149,22 +149,23 @@ _Play: is it exciting to leave the inn alone? Does a trip cost too much of the d
 
 ### 2 The opening
 
-- [ ] 2.1 **One wakes in the dark.** Eyes open, close and open again. Nothing works. A lantern stands by the bed, and lights the way
+- [x] 2.1 **One wakes in the dark.** Eyes open, close and open again. Nothing works. A lantern stands by the bed, and lights the way
       from then on wherever the power is out. It is a new scene, as the old one is cut with all that it has.
-- [ ] 2.2 **The way to the generator** is shown by what is lit and heard, with a short line if somebody goes astray. In the lean-to
+- [x] 2.2 **The way to the generator** is shown by what is lit and heard, with a short line if somebody goes astray. In the lean-to
       are a siphon and the pistol, with an empty can.
-- [ ] 2.3 **The siphon** is a hose with a hand pump. Whoever has picked it up has it for good. It takes no place in the backpack and is no
-      weapon: the knife stays as it is. It works, and is seen and heard. Left: picking it up in the lean-to.
-- [ ] 2.4 (Built as `?event=first-trip`. Left: what leads to it, that the inn stands still, and that two always go together.) **One car and one enemy** before the door. No one else comes, the minute doesn't run, and the inn stands still.
+- [x] 2.3 **The siphon** is a hose with a hand pump. Whoever has picked it up has it for good. It takes no place in the backpack and is no
+      weapon: the knife stays as it is. It works, and is seen and heard.
+- [x] 2.4 **One car and one enemy** before the door. No one else comes, the minute doesn't run, and the inn stands still.
       Two players both go, and neither can stay in: it is the one trip that takes both. One learns to shoot and to roll by
       having to: the enemy lunges first, and slowly. Whoever falls gets up again right there.
 - [x] 2.5 **Fuel out of a car,** with the siphon. Hold E with the can, which is quieter than the pump and gives less. Later on some cars have a
       little in them each day.
-- [ ] 2.6 **The title.** The can is poured in, and the lights come on room by room. Then one switches the sign on oneself: it flickers, buzzes,
+- [x] 2.6 **The title.** The can is poured in, and the lights come on room by room. Then one switches the sign on oneself: it flickers, buzzes,
       and says VACANCY. The picture goes out to it, the name of the game appears, and it is morning. From now on people come.
-- [ ] 2.7 **The first morning.** One is sent to the supply closet, which shows two days of food and two of water. The one
+- [x] 2.7 **The first morning.** One is sent to the supply closet, which shows two days of food and two of water. The one
       guest checks out, pays, and mentions a place that nobody has emptied yet.
-- [ ] 2.8 **It can be skipped,** and tests and later days begin without it.
+- [x] 2.8 **It can be skipped,** and tests and later days begin without it.
+      All of stage 2 is at `?event=opening`. It takes the place of the usual beginning with 5.3.
 
 _Play: does one know what to do without being told? How long is it until the title? Under four minutes is the aim._
 

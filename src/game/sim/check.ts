@@ -49,7 +49,7 @@ import type { Tip } from "./barter"
 import { FAVORS, type Favor } from "./favors"
 import type { Before, Meanwhile } from "./meanwhile"
 import { PORTIONS } from "./portions"
-import type { Housemate, Look, Talk, Town, WholeState } from "./state"
+import type { Housemate, Look, Opening, Talk, Town, WholeState } from "./state"
 
 /* Whether data from a friend's window is a whole game. */
 
@@ -61,7 +61,7 @@ const MOST = 500
 const townIn = (world: World): Is<Town> => {
   const { isPlace, isThrough } = placesIn(world)
   const isRoom = keyOf(world.guestRooms)
-  const isHeard = keyOf({ medicine: 0, baker: 0, villa: 0 })
+  const isHeard = keyOf({ medicine: 0, baker: 0, villa: 0, fridge: 0 })
   return recordOf<Town>({
     ...{ seed: isRandom, nights: isDay, map: maybe(keyOf(MAP_IDS)) },
     today: maybe(
@@ -112,11 +112,15 @@ const townIn = (world: World): Is<Town> => {
     ...{ had: setOf(isLoot), heard: setOf(isHeard), bags: isBags },
     kept: listed(recordOf<Kept>({ arms: setOf(isFound), rounds: isRounds })),
     ...{ owns: setOf(keyOf(WARES)), meals: listed(setOf(keyOf(MEALS))) },
-    patient: recordOf<Town["patient"]>({
-      ...{ id: isId, since: maybe(isDay) },
-      ...{ isUp: maybe(isTrue), thanked: maybe(isTrue) },
-    }),
+    patient: maybe(
+      recordOf<NonNullable<Town["patient"]>>({
+        ...{ id: isId, since: maybe(isDay) },
+        ...{ isUp: maybe(isTrue), thanked: maybe(isTrue) },
+      }),
+    ),
     teller: maybe(isId),
+    leaver: maybe(isId),
+    unseen: maybe(isTrue),
     baker: maybe(
       recordOf<Housemate>({
         ...{ since: isDay, place: isPlace, through: maybe(isThrough) },
@@ -147,6 +151,22 @@ const townIn = (world: World): Is<Town> => {
       }),
     ),
     ...{ waits: maybe(isStep), rests: setOf(isId), night: maybe(isNight) },
+    opening: maybe(
+      recordOf<Opening>({
+        ...{
+          at: keyOf({ wakes: 0, seeks: 0, pours: 0, lights: 0, title: 0 }),
+          since: isStep,
+        },
+        took: setOf(keyOf({ siphon: 0, pistol: 0, can: 0 })),
+        nearest: maybe(
+          recordOf<NonNullable<Opening["nearest"]>>({
+            ...{ doors: isStep, since: isStep },
+          }),
+        ),
+        lit: maybe(listed(isStep)),
+        ...{ waits: maybe(isStep), skips: setOf(isId) },
+      }),
+    ),
     news: maybe(
       recordOf<NonNullable<Town["news"]>>({
         kind: keyOf({ home: 0, dawn: 0, down: 0 }),
