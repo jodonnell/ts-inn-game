@@ -8,6 +8,7 @@ import type { Bag, Kept, Night } from "@/src/outside/town/sim/state"
 import type { Left } from "@/src/outside/town/sim/trips"
 import type { Breakfast } from "./breakfast"
 import type { Favor } from "./favors"
+import type { EventsNow } from "./events/state"
 import type { Meanwhile } from "./meanwhile"
 import type { Place } from "@/src/sim/world"
 import type { MapId } from "@/src/outside/combat/sim/yard/arena"
@@ -171,6 +172,8 @@ export type Town = Readonly<{
   /** Who has lain down by day, for the time to go by. */
   rests: readonly string[]
   night?: Night
+  /** What goes on of what a day brings here: see events/. It is missing while nothing does. */
+  events?: EventsNow
   /** It is missing once that is over, and in all games that begin without it. */
   opening?: Opening
   news?: NightNews

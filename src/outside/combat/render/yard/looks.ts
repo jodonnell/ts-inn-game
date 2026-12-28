@@ -19,6 +19,8 @@ export type Looks = Readonly<{
   guests: readonly Pick<Look, "head" | "top">[]
   /** Whom one can free out there. */
   freed: Look
+  /** What each guest of the inn looks like who may sit out there, by their look from 1 on. */
+  strays: readonly Look[]
   /** A piece of luggage without a tag. */
   luggage: (kind: "suitcase" | "holdall", area: Area) => BufferGeometry
 }>

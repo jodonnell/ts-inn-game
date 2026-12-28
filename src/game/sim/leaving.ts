@@ -42,6 +42,7 @@ import type { World } from "@/src/sim/world"
 import { chance } from "@/src/outside/combat/sim/yard/chance"
 import { withTips } from "./barter"
 import { packAtHome } from "./storeroom"
+import { afterTrip, soughtOn } from "./events/seeking"
 import type { NightNews, Town, WholeState } from "./state"
 
 /* From the inn into the street, and back home. */
@@ -106,7 +107,7 @@ export const goOut = (
       nights,
       today: { day, trips },
       before: beforeOf(state, TOWN_CONFIG),
-      night: withTips(night, town.tips),
+      ...soughtOn(state, town, withTips(night, town.tips)),
       talks: {},
       rests: [],
       carries: [],
@@ -259,7 +260,9 @@ export const comeHome = (
   )
   // The baker comes in with whoever is on their feet.
   const { place } = players.find(({ id }) => isUp(id)) ?? players[0]
-  return {
+  const fetched =
+    how === "home" && comesIn(mapOf(rest.map), night.stray) && place
+  const next = {
     ...{ ...paid, players },
     town: {
       ...town,
@@ -277,4 +280,5 @@ export const comeHome = (
       },
     },
   }
+  return afterTrip(next, fetched || null)
 }

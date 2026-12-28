@@ -1,10 +1,10 @@
+import type { Frame } from "./frame"
 import type { BufferGeometry, Group, Material, Mesh, Object3D } from "three"
 import type { Config } from "@/src/sim/config"
 import type { GameState } from "@/src/sim/state"
 import type { World } from "@/src/sim/world"
 import type { Crowd } from "./crowd"
 import type { SpacePoint } from "@/src/shared/render/space"
-import type { Frame } from "./frame"
 import type { InnRoom } from "./innRooms"
 
 /**

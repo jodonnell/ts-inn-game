@@ -24,6 +24,7 @@ import { bakesAt, besideBeds, besideDoor } from "./places"
 import { favorActOf, giveFavor, type SmallThing } from "./favors"
 import { isAtGenerator, lacksFor, refuel } from "./generator"
 import { breakfastActOf, doBreakfast, type AtBreakfast } from "./breakfast"
+import { doEventAct, eventActOf, type EventAct } from "./events/acts"
 import type { Town } from "./state"
 import { innHas, isAtChest, opened, takenOut } from "./storeroom"
 
@@ -48,6 +49,8 @@ export type Act =
   | Readonly<{ kind: "eat"; meal: MealId }>
   | Readonly<{ kind: "rest" }>
   | Readonly<{ kind: "breakfast"; does: AtBreakfast }>
+  /** What has to do with what the day brought: see events/. */
+  | Readonly<{ kind: "event"; act: EventAct }>
 
 const tiles = (many: number, { unitsPerTile }: Config) => many * unitsPerTile
 /** How near one has to be, in tiles: to who speaks, and to a thing. */
@@ -175,9 +178,13 @@ export const actOf = (
   const { id, place } = player
   if (town.looks?.[id]) return null
   if (town.talks[id]) return { kind: "goOn" }
-  // Before all else that a guest may want of one, or one of them
+  // What an event has them hear goes on before anything else, as any talk does.
+  const event = eventActOf(world, state, player, config)
+  if (event?.does === "goOn") return { kind: "event", act: event }
+  // Then what a guest has asked for, before all else that they may want of one, or one of them
   const gives = favorActOf(world, state, player, config)
   if (gives) return { kind: "give", what: gives }
+  if (event?.isNews) return { kind: "event", act: event }
   const near = [BAKER, town.patient?.id, town.teller]
     .filter((who) => who !== undefined)
     .map((who) => ({ who, at: placeOfTalker(state, who) }))
@@ -219,6 +226,7 @@ export const actOf = (
   // A good day is wished to who has nothing else to say.
   const isGreeting = tap?.kind === "greet" && tap.guest === old?.who
   if (tap && !isGreeting) return null
+  if (event) return { kind: "event", act: event }
   if (old) return { kind: "talk", who: old.who, line: old.line }
   // Before a loose board too: that can be mended from beside the chest.
   if (isAtChest(world, place, config)) return { kind: "openChest" }
@@ -281,6 +289,7 @@ const without = <T>(
 
 /** The state once a player has pressed E for this. */
 export const doAct = (
+  world: World,
   state: WholeState,
   playerId: string,
   act: Act,
@@ -319,6 +328,8 @@ export const doAct = (
         town: { ...left, owns: [...town.owns, act.ware] },
       }
     }
+    case "event":
+      return doEventAct(world, state, playerId, act.act, config)
     case "refuel":
       return refuel(state, config)
     case "breakfast":

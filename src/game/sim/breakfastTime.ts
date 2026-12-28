@@ -17,7 +17,8 @@ import {
   without,
   type Breakfast,
 } from "./breakfast"
-import { heldIn, keptSeatsOf } from "./home"
+import { heldIn } from "./held"
+import { keptSeatsOf } from "./home"
 import { isFed, PORTIONS, portionsOf, withEaten } from "./portions"
 import type { WholeState } from "./state"
 

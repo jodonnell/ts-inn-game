@@ -70,7 +70,15 @@ export type Open = Readonly<{
 }>
 
 export type StreetPrompt =
-  | ("search" | "fetchBag" | "bagIsFull" | "pickUp" | "dropIsTooBig" | "free")
+  | (
+      | "search"
+      | "fetchBag"
+      | "bagIsFull"
+      | "pickUp"
+      | "dropIsTooBig"
+      | "free"
+      | "helpUp"
+    )
   | PumpDoes
   | SiphonDoes
 
@@ -144,6 +152,8 @@ export type StreetHud = Readonly<{
   /** What keys do is of use in the first moments of the first night. */
   isNew: boolean
   baker: Readonly<{ does: Freed["does"]; line: number }> | null
+  /** The same of a guest of the inn who sat out there. */
+  stray: Readonly<{ does: Freed["does"]; line: number }> | null
 }>
 
 export const worthOf = (all: readonly LootId[]) =>
@@ -201,6 +211,7 @@ const promptOf = (
   if (!own || own.down || night.searches[id] || canHelp(yard, id, YARD))
     return null
   if (canFree(night.baker, own)) return "free"
+  if (canFree(night.stray, own)) return "helpUp"
   const bag = bagBeside(night, own)
   if (bag !== null)
     return night.bags[bag].rounds ||
@@ -222,14 +233,19 @@ const promptOf = (
 /** For how long the baker says a thing, in steps, and how many of a hundred times they do. */
 const SAYS = { steps: 70, share: 55 }
 
-const bakerSays = (night: Night, step: number, lines: number) => {
-  const { baker, seed } = night
-  if (!baker) return null
+const saysOf = (
+  { seed, ...night }: Night,
+  who: "baker" | "stray",
+  step: number,
+  lines: number,
+) => {
+  const each = night[who]
+  if (!each) return null
   const slot = Math.floor(step / SAYS.steps)
-  if (chance(seed, "baker says", slot, 100) >= SAYS.share) return null
+  if (chance(seed, `${who} says`, slot, 100) >= SAYS.share) return null
   return {
-    does: baker.does,
-    line: chance(seed, "baker line", slot, lines),
+    does: each.does,
+    line: chance(seed, `${who} line`, slot, lines),
   }
 }
 
@@ -270,6 +286,7 @@ export const streetHudOf = (
           ? "without"
           : "in",
     isNew: !night.first && town.nights <= 1 && step - night.began < NEW,
-    baker: bakerSays(night, step, MANY),
+    baker: saysOf(night, "baker", step, MANY),
+    stray: saysOf(night, "stray", step, MANY),
   }
 }

@@ -48,6 +48,8 @@ export type Weather = Readonly<{
   first?: Readonly<{ day: number; spells: readonly Spell[] }>
   /** It is always so from then on, to try that out. */
   always?: Readonly<{ what: "dry" | Wet; since: number }>
+  /** What something in the game has brought last, in the place of all else on its day. */
+  brought?: Spell
 }>
 
 const HOUR = 60
@@ -97,6 +99,12 @@ export const asked = (
 ): Weather => ({
   seed: seed >>> 0,
   always: { what, since: Math.max(0, Math.floor(since)) },
+})
+
+/** The same with this on its day, and nothing else then. */
+export const withBrought = (weather: Weather, spell: Spell): Weather => ({
+  ...weather,
+  brought: spell,
 })
 
 /** The kind of a day, given which day of its row it is. */
@@ -151,9 +159,10 @@ const alwaysOn = (
 }
 
 const spellsFor = (
-  { seed, first, always }: Weather,
+  { seed, first, always, brought }: Weather,
   day: number,
 ): readonly Spell[] => {
+  if (brought && dayAt(brought.from) === day) return [brought]
   if (always) return alwaysOn(seed, always, day)
   if (first && day <= first.day)
     return first.spells.filter(({ from }) => dayAt(from) === day)
@@ -269,4 +278,5 @@ export const isWeather: Is<Weather> = recordOf<Weather>({
       since: isMinute,
     }),
   ),
+  brought: maybe(isSpell),
 })
