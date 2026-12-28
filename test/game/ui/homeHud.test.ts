@@ -39,7 +39,7 @@ describe("what is over the inn", () => {
     expect(home(beside).prompt).toMatchObject({ kind: "talk" })
     const told = home(after(beside, 1, { ann: pressing }))
     expect(told.talk).toMatchObject({ who: teller, page: 0, isLast: false })
-    expect(told.slip).toEqual([{ id: "baker", isDone: false }])
+    expect(told.slip).toEqual([{ id: "armorer", isDone: false }])
   })
 
   it("strikes off what is done", () => {

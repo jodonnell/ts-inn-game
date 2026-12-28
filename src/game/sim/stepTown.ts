@@ -40,6 +40,7 @@ import { stepGenerator } from "./generator"
 import { building } from "./projects"
 import type { Town } from "./state"
 import { stepChest } from "./storeroom"
+import { stepTeller } from "./teller"
 import { stepSupplies } from "./supplies"
 import { withStray } from "@/src/outside/town/sim/stray"
 import { stepStreet } from "@/src/outside/town/sim/stepStreet"
@@ -172,9 +173,9 @@ const stepInside = (
 ): Inside => {
   const at = stepChest(world, was, inputs, config)
   const acted = stepActs(world, at.state, at.inputs, config)
-  const before = acted.state
+  const before = { ...acted.state, town: stepTeller(acted.state.town!) }
   const wasNight = isNight({ ...before, ...elsewhereOf(before) })
-  const town = before.town!
+  const { town } = before
   const stepped = withoutLuxuries(
     withoutTheirCalls(
       stepInn(building(inn), before, acted.inputs, config),

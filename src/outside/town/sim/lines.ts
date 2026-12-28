@@ -4,7 +4,7 @@
  */
 
 /** What players can have heard, and what is to be done about it. */
-export type HeardId = "medicine" | "baker" | "villa" | "fridge"
+export type HeardId = "medicine" | "armorer" | "baker" | "villa" | "fridge"
 
 type Line = Readonly<{
   /** Of how many parts it is, one after another. */
@@ -21,9 +21,16 @@ export const LINES = {
   patientBetter: { pages: 1 },
   patientUp: { pages: 2 },
   /** Who couldn't sleep */
-  tellerTells: { pages: 3, hears: "baker" },
+  tellerTells: { pages: 3, hears: "armorer" },
   /** Who checks out on the first morning, once they have paid */
   leaverTells: { pages: 3, hears: "fridge" },
+  /** The armorer, once to each who was out there, then with news, and then as he does */
+  armorerThanks: { pages: 3 },
+  armorerTells: { pages: 3, hears: "baker" },
+  armorerWorks: { pages: 1 },
+  armorerRests: { pages: 1 },
+  /** and while he has none, or nothing to live on */
+  armorerHasNoRoom: { pages: 1 },
   /** The baker, once to each who was out there, then with news, and then as they do */
   bakerThanks: { pages: 3 },
   bakerTells: { pages: 3, hears: "villa" },

@@ -276,6 +276,11 @@ describe("the roadside town", () => {
     }
   })
 
+  it("has the armorer shut in the workshop", () => {
+    const { armorer } = ROADSIDE.people
+    expect(isInPiece(houseOf("workshop"), armorer)).toBe(true)
+  })
+
   it("keeps the baker, flour and the most food in the diner, at the back", () => {
     const diner = houseOf("diner")
     const { baker } = ROADSIDE.people

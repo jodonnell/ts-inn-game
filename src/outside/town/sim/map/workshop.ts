@@ -45,5 +45,6 @@ export const WORKSHOP_PART: Part = {
       area: { x: 0, y: 1, width: 9.2, depth: 8.4 },
     },
   ],
+  people: { armorer: { x: 6, y: 5 } },
   posts: [{ id: "workshop", kind: "runner", x: 2.4, y: 9.4 }],
 }

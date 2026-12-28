@@ -62,7 +62,7 @@ it("shows a talk part by part, and keeps what was heard", () => {
   state = after(state, 1, { ann: pressing })
   show(state)
   expect(screen.getByText(text.lines.tellerTells[1])).toBeDefined()
-  expect(screen.getByText(text.tasks.baker)).toBeDefined()
+  expect(screen.getByText(text.tasks.armorer)).toBeDefined()
 })
 
 it("counts up what was brought home piece by piece, and is gone after a while", () => {

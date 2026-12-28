@@ -81,7 +81,14 @@ const isOneOfThem = (world: World): Is<Resident> => {
 
 const townIn = (world: World): Is<Town> => {
   const isRoom = keyOf(world.guestRooms)
-  const isHeard = keyOf({ medicine: 0, baker: 0, villa: 0, fridge: 0 })
+  const isOne = maybe(isOneOfThem(world))
+  const isHeard = keyOf({
+    medicine: 0,
+    armorer: 0,
+    baker: 0,
+    villa: 0,
+    fridge: 0,
+  })
   return recordOf<Town>({
     ...{ seed: isRandom, nights: isDay, map: maybe(keyOf(MAP_IDS)) },
     today: maybe(
@@ -149,7 +156,7 @@ const townIn = (world: World): Is<Town> => {
     leaver: maybe(isId),
     unseen: maybe(isTrue),
     residents: recordOf<Town["residents"]>({
-      baker: maybe(isOneOfThem(world)),
+      ...{ armorer: isOne, baker: isOne },
     }),
     bread: maybe(
       recordOf<NonNullable<Town["bread"]>>({

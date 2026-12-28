@@ -187,14 +187,14 @@ describe("what was done out there", () => {
     expect(next.town!.nights).toBe(out.town!.nights + 1)
   })
 
-  it("has the baker, once scared off, hide until the next day", () => {
+  it("has who is shut in there, once scared off, hide until the next day", () => {
     const { captive } = night!
     const hides = (does: "flees" | "hides" | "follows") =>
       home(withNight(out, { captive: { ...captive!, does } }))
     const doesThen = (state: WholeState) => outAgain(state).town!.night!.captive
     expect(doesThen(hides("hides"))).toMatchObject({ does: "hides" })
     expect(doesThen(hides("flees"))).toMatchObject({
-      ...{ ...TOWN.people.baker, does: "hides" },
+      ...{ ...TOWN.people[captive!.who], does: "hides" },
     })
     expect(doesThen(later(hides("hides"), 18 * HOUR))!.does).toBe("waits")
   })

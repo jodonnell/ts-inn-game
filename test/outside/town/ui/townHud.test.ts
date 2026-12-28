@@ -36,7 +36,7 @@ describe("the words of the town", () => {
 
   it.each(LOCALES)("tells in %s of the town that is played", (locale) => {
     const [now, old] = [townWordsOf(locale), townWordsOf(locale, "old")]
-    for (const id of ["medicine", "baker", "villa"] as const)
+    for (const id of ["medicine", "armorer", "baker", "villa"] as const)
       expect(now.tasks[id]).not.toBe(old.tasks[id])
     expect(now.lines.tellerTells).not.toEqual(old.lines.tellerTells)
     expect(now.loot).toBe(old.loot)

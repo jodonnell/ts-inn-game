@@ -184,13 +184,28 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       ],
       tellerTells: [
         "I don't sleep. So I listen. Do you know what one hears at night in this town?",
-        "Knocking. From the diner up the road, right at the back. Three times, a pause, three times. The others don't knock. They just sit there.",
-        "Somebody is shut in there. I'd have gone, but I'm on holiday.",
+        "Hammering. From the workshop across the road, in the woods. Somebody mends pans in there. At three in the morning.",
+        "He hasn't come out for days. Others go in circles round it. I'd have gone, but I'm on holiday.",
       ],
       leaverTells: [
         "Lovely stay. Quiet. I slept right through whatever that was last night.",
         "You know the diner up the road? I passed it on my way here. The fridge in its kitchen hums, and I saw it through the hatch: full. Nobody has touched it.",
         "I would have had a sandwich. But every table was taken, and not one of them looked up.",
+      ],
+      armorerThanks: [
+        "Four dents in this pot. Three of them are new.",
+        "It was only the one pan too many. I said I'd have it done by Tuesday, and then there they all were, at the window. In bathrobes.",
+        "I pay what I owe. Give me a table and a door that shuts, and I'll show you what I can do with a pan.",
+      ],
+      armorerTells: [
+        "Hold a good pan to a wall, and you hear all sorts.",
+        "There was knocking, up at the diner. Right at the back. Three times, a pause, three times.",
+        "The others don't knock. They just sit there. So that's somebody with manners.",
+      ],
+      armorerWorks: ["Quiet, please. I'm listening to the metal."],
+      armorerRests: ["I'm not idle. I'm letting something cool."],
+      armorerHasNoRoom: [
+        "I can't hammer in a lobby. People are reading. Is there a room for me, with a table in it?",
       ],
       bakerThanks: [
         "So it was you. I had made my peace with the rye, you know.",
@@ -212,6 +227,33 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       ],
     },
     people: {
+      armorer: {
+        name: "Ambrose",
+        came: "Ambrose came home with you.",
+        says: {
+          waits: [
+            "We're closed! Your pan is ready on Tuesday!",
+            "That's copper. Don't lick the copper!",
+            "One at a time, please. And wipe your feet.",
+          ],
+          follows: [
+            "Mind the pot. It's my best one.",
+            "If I clank, say so.",
+            "Eighty-one steps. I counted them, once.",
+            "Who left that road out in the rain?",
+          ],
+          ducks: [
+            "I'm a lid. I'm only a lid.",
+            "Not the pot!",
+            "That will leave a mark.",
+          ],
+          flees: [
+            "I've left something on the stove!",
+            "Tuesday! I said Tuesday!",
+          ],
+          hides: ["There's nobody here but pans.", "Come back tomorrow."],
+        },
+      },
       baker: {
         name: "Basil",
         came: "Basil came home with you.",
@@ -312,6 +354,8 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
     tasks: {
       medicine:
         "Medicine for a guest who is hurt. The shop at the gas station has it.",
+      armorer:
+        "Somebody hammers at night in the workshop across the road, in the woods.",
       baker: "Somebody knocks at night at the back of the diner.",
       fridge: "A full fridge in the kitchen of the diner.",
       villa:
@@ -525,13 +569,28 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       ],
       tellerTells: [
         "No duermo. Así que escucho. ¿Sabe lo que se oye de noche en este pueblo?",
-        "Golpes. En la cafetería de ahí arriba, al fondo del todo. Tres, una pausa, tres. Los otros no llaman. Solo están sentados.",
-        "Hay alguien encerrado allí. Habría ido, pero estoy de vacaciones.",
+        "Martillazos. En el taller de enfrente, en el bosque. Alguien arregla sartenes ahí dentro. A las tres de la mañana.",
+        "Hace días que no sale. Otros le dan vueltas a la casa. Habría ido, pero estoy de vacaciones.",
       ],
       leaverTells: [
         "Una estancia preciosa. Tranquila. Dormí de un tirón, pasara lo que pasara anoche.",
         "¿Conoce la cafetería de ahí arriba? Pasé por delante al venir. La nevera de la cocina zumba, y la vi por la ventanilla: llena. Nadie la ha tocado.",
         "Me habría tomado un bocadillo. Pero todas las mesas estaban ocupadas, y nadie levantó la vista.",
+      ],
+      armorerThanks: [
+        "Cuatro abolladuras en esta olla. Tres son nuevas.",
+        "Fue solo una sartén de más. Dije que estaría para el martes, y de pronto los tenía a todos en la ventana. En albornoz.",
+        "Yo pago lo que debo. Deme una mesa y una puerta que cierre, y le enseño lo que hago con una sartén.",
+      ],
+      armorerTells: [
+        "Con una buena sartén pegada a la pared se oye de todo.",
+        "Había golpes, en la cafetería de ahí arriba. Al fondo del todo. Tres, una pausa, tres.",
+        "Los otros no llaman. Solo están sentados. Así que es alguien con educación.",
+      ],
+      armorerWorks: ["Silencio, por favor. Estoy escuchando el metal."],
+      armorerRests: ["No estoy ocioso. Estoy dejando que algo se enfríe."],
+      armorerHasNoRoom: [
+        "No puedo dar martillazos en un vestíbulo. Hay gente leyendo. ¿Tiene una habitación para mí, con mesa?",
       ],
       bakerThanks: [
         "Así que fue usted. Yo ya había hecho las paces con el centeno.",
@@ -553,6 +612,33 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       ],
     },
     people: {
+      armorer: {
+        name: "Ambrosio",
+        came: "Ambrosio ha venido contigo.",
+        says: {
+          waits: [
+            "¡Está cerrado! ¡Su sartén estará el martes!",
+            "Eso es cobre. ¡El cobre no se lame!",
+            "De uno en uno, por favor. Y límpiense los pies.",
+          ],
+          follows: [
+            "Cuidado con la olla. Es la mejor que tengo.",
+            "Si hago ruido de lata, dígamelo.",
+            "Ochenta y un pasos. Los conté una vez.",
+            "¿Quién dejó esta carretera bajo la lluvia?",
+          ],
+          ducks: [
+            "Soy una tapa. Solo soy una tapa.",
+            "¡La olla no!",
+            "Eso va a dejar marca.",
+          ],
+          flees: [
+            "¡Me he dejado algo al fuego!",
+            "¡El martes! ¡Dije el martes!",
+          ],
+          hides: ["Aquí solo hay sartenes.", "Vuelva mañana."],
+        },
+      },
       baker: {
         name: "Basilio",
         came: "Basilio ha venido contigo.",
@@ -653,6 +739,8 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
     tasks: {
       medicine:
         "Medicina para quien está herido. La hay en la tienda de la gasolinera.",
+      armorer:
+        "Alguien da martillazos de noche en el taller de enfrente, en el bosque.",
       baker: "Alguien da golpes de noche al fondo de la cafetería.",
       fridge: "Una nevera llena en la cocina de la cafetería.",
       villa:
@@ -874,8 +962,13 @@ const OF_OLD: Readonly<
       ],
       tellerTells: [
         TOWN_WORDS.en.lines.tellerTells[0],
-        "Knocking. From the bakery on the square. Three times, a pause, three times. The others don't knock. They just lean.",
+        "Hammering. From the hardware shop near the square. Somebody mends pans in there. At three in the morning.",
         TOWN_WORDS.en.lines.tellerTells[2],
+      ],
+      armorerTells: [
+        TOWN_WORDS.en.lines.armorerTells[0],
+        "There was knocking, from the bakery on the square. Three times, a pause, three times.",
+        "The others don't knock. They just lean. So that's somebody with manners.",
       ],
       bakerThanks: [
         TOWN_WORDS.en.lines.bakerThanks[0],
@@ -891,6 +984,7 @@ const OF_OLD: Readonly<
     tasks: {
       medicine:
         "Medicine for a guest who is hurt. The chemist down the street has it.",
+      armorer: "Somebody hammers at night in the hardware shop.",
       baker: "Somebody knocks at night in the bakery on the square.",
       villa:
         "Good things in the Grand Hotel, across the avenue. And somebody in it.",
@@ -909,8 +1003,13 @@ const OF_OLD: Readonly<
       patientWaits: ["La farmacia, calle abajo. Iría yo, pero míreme."],
       tellerTells: [
         TOWN_WORDS.es.lines.tellerTells[0],
-        "Golpes. En la panadería de la plaza. Tres, una pausa, tres. Los otros no llaman. Solo se apoyan.",
+        "Martillazos. En la ferretería, cerca de la plaza. Alguien arregla sartenes ahí dentro. A las tres de la mañana.",
         TOWN_WORDS.es.lines.tellerTells[2],
+      ],
+      armorerTells: [
+        TOWN_WORDS.es.lines.armorerTells[0],
+        "Había golpes, en la panadería de la plaza. Tres, una pausa, tres.",
+        "Los otros no llaman. Solo se apoyan. Así que es alguien con educación.",
       ],
       bakerThanks: [
         TOWN_WORDS.es.lines.bakerThanks[0],
@@ -926,6 +1025,7 @@ const OF_OLD: Readonly<
     tasks: {
       medicine:
         "Medicina para quien está herido. La hay en la farmacia, calle abajo.",
+      armorer: "Alguien da martillazos de noche en la ferretería.",
       baker: "Alguien da golpes de noche en la panadería de la plaza.",
       villa:
         "Cosas buenas en el Gran Hotel, al otro lado de la avenida. Y alguien dentro.",

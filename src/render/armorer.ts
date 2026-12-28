@@ -4,13 +4,13 @@ import { brows } from "@/src/shared/render/heads"
 import { polished, rod, spindle } from "@/src/shared/render/shapes"
 import type { Lodger } from "./lodgers"
 
-const [COPPER, PATCH, IRON] = [0xc06a38, 0xd9b978, 0x4a4650]
+const [STEEL, PATCH, IRON] = [0x8794a4, 0xc8743c, 0x4a4650]
 const [LEATHER, STRAP, BEARD] = [0x7a4a2c, 0x4e2f20, 0xc9c2b8]
 
 /** Ambrose, who mends pans: an apron of leather, a short white beard, and his best pot on his head. */
 export const ARMORER: Lodger = {
   head: {
-    ...{ skin: 0xbf7350, size: [0.352, 0.345, 0.335], pear: 0.07 },
+    ...{ skin: 0xc98f68, size: [0.352, 0.345, 0.335], pear: 0.07 },
     lumps: [
       [1, -0.05, 0.1, 0.05, 0.08],
       [-1, -0.05, 0.1, 0.05, 0.08],
@@ -44,7 +44,7 @@ export const ARMORER: Lodger = {
             [0.195, y + 0.068],
             [0, y + 0.072],
           ],
-          ...([COPPER, 20] as const),
+          ...([STEEL, 20] as const),
         ),
       ),
       // Where it was mended, and its handle, which looks to his left and back

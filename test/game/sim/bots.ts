@@ -219,9 +219,11 @@ const walking = (own: Fighter, to: Point, more: Partial<FightInput> = {}) => {
 
 /** What they look into on this trip: what is on the way, and for the sake of who waits there not too much. */
 const plannedIn = (night: Night, style: Style): readonly Spot[] => {
-  const far = night.captive
-    ? farBetween(DOOR, TOWN.people[night.captive.who]) + 6 * TILE
-    : 60 * TILE
+  // As far as whoever waits furthest of all, as somebody at the inn needs what lies there
+  const furthest = Math.max(
+    ...Object.values(TOWN.people).map((at) => farBetween(DOOR, at)),
+  )
+  const far = night.captive ? furthest + 6 * TILE : 60 * TILE
   const near = TOWN.spots
     .map((spot) => ({ spot, off: farBetween(DOOR, middleOf(spot)) }))
     .filter(({ spot, off }) => off < far && !isEmptied(night, spot.id))

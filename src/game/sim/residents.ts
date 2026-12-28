@@ -28,7 +28,7 @@ export type Who = Readonly<{
   look: number
   /** Where they are from when on, in minutes after midnight. While they can't work they only sit. */
   routine: Routine
-  /** Where they stand at work, or null if there is no such place in the inn. */
+  /** Where they stand at work, or null as long as there is no such place in the inn. */
   worksAt: (world: World, config: Config) => Place | null
   canWork: (state: WholeState, config: Config) => boolean
   /** What they say to each player first, once, */
@@ -40,6 +40,23 @@ export type Who = Readonly<{
 }>
 
 export const RESIDENTS: Readonly<Record<RescuedId, Who>> = {
+  armorer: {
+    look: 18,
+    routine: [
+      { from: 0, at: "work" },
+      { from: 12 * 60, at: "seat" },
+      { from: 13 * 60, at: "work" },
+      { from: 18 * 60, at: "seat" },
+    ],
+    // He works in his own room, so not before he has one.
+    worksAt: () => null,
+    canWork: () => false,
+    ...{ thanks: "armorerThanks", tells: "armorerTells" },
+    says(_, does) {
+      if (does === "cannot") return "armorerHasNoRoom"
+      return does === "work" ? "armorerWorks" : "armorerRests"
+    },
+  },
   baker: {
     look: 17,
     routine: [
@@ -142,12 +159,11 @@ const stepOne = (
   const one = town.residents[who]!
   const { routine, ...is } = RESIDENTS[who]
   const minute = minutesIntoDay(timeOf(state, config), config) % 1440
-  const canWork = is.canWork(state, config)
+  const work = is.worksAt(world, config)
+  const canWork = work !== null && is.canWork(state, config)
   const { at } = canWork
     ? (routine.findLast(({ from }) => minute >= from) ?? routine[0])
     : { at: "seat" as const }
-  const work = is.worksAt(world, config)
-  if (!work) return state
   const seat = seatWith(world, one.seat)
   const next = (more: Resident, doors = state.doors): WholeState => ({
     ...{ ...state, doors, town: withResident(town, who, more) },
@@ -166,6 +182,8 @@ const stepOne = (
     if (free) return next({ ...one, seat: free.id })
   }
   const goal = at === "seat" && seat ? seat.beside : work
+  // There is neither a seat for them nor anything to do.
+  if (!goal) return state
   if (isAt(one.place, goal) && !one.through)
     return at === "seat" && seat ? next({ ...one, place: seat.down }) : state
   const { through: _, ...standing } = one
@@ -182,11 +200,15 @@ export const stepResidents = (
   state: WholeState,
   isFast: boolean,
   config: Config,
-): WholeState =>
-  residentsIn(state.town!).reduce(
-    (now, [who]) => stepOne(world, now, who, isFast, config),
+): WholeState => {
+  // Who is talked to stays for it.
+  const talks = Object.values(state.town!.talks).map(({ who }) => who)
+  return residentsIn(state.town!).reduce(
+    (now, [who]) =>
+      talks.includes(who) ? now : stepOne(world, now, who, isFast, config),
     state,
   )
+}
 
 /** One of them as a guest, as they are drawn. */
 const asGuest = (
