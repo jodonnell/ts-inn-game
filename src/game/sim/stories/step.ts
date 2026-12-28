@@ -134,13 +134,15 @@ const goingOn = (
   return telling.keeps || isLost ? inChest(town, id, telling, what) : town
 }
 
-/** Whether somebody is ill on a day, or will be. */
-const isOfFever = ({ town, troubles }: WholeState, day: number): boolean => {
+/** Whether somebody is ill on a day, or will be: it may have come and found nobody. */
+const isOfFever = (state: WholeState, day: number, config: Config): boolean => {
+  const { town, troubles } = state
   const { events, fevered } = town!
+  const now = timeOf(state, config)
   return (
     fevered === day ||
     (events?.fever !== undefined && !events.fever.isUp) ||
-    troubles.due.some(({ id }) => id === "fever")
+    troubles.due.some(({ id, at }) => id === "fever" && at > now)
   )
 }
 
@@ -212,7 +214,7 @@ export const stepStories = (
   const state = stepVisits(world, wished, config)
   const minute = minutesIntoDay(timeOf(state, config), config)
   if (state.town!.stories?.last === day || minute < STORY.from) return state
-  if (isOfFever(state, day)) return state
+  if (isOfFever(state, day, config)) return state
   const ready = readyOn(world, state, day, config)
   // A guest may still find a room later on the day that is theirs.
   const inTurn = minute < REGULAR.turnUntil ? ready.slice(0, 1) : ready

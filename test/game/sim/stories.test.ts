@@ -175,6 +175,10 @@ describe("a wish", () => {
     const due = { ...free.troubles, due: [later] }
     expect(does({ ...free, troubles: due })).toBe("rests")
     expect(does(withTown(free, { fevered: day }))).toBe("rests")
+    // It came, and there was nobody to fall ill.
+    const past = { ...later, at: day * 24 * HOUR + 9 * HOUR }
+    const nobody = { ...free.troubles, due: [past] }
+    expect(does({ ...free, troubles: nobody })).toBe("asks")
   })
 })
 
