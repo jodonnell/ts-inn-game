@@ -99,7 +99,11 @@ export const lacksOf = (state: WholeState, daysAhead: number): Lacks => {
   return {
     wants: [
       ...(isIll ? (["medicine"] as const) : []),
-      ...[...short, ...asked, ...nextToBuild(state), ...tips],
+      // What runs out first, and then what gets the inn on: not only ever more of the same
+      ...short.filter((what) => what === short[0]),
+      ...[...nextToBuild(state), ...asked],
+      ...short.filter((what) => what !== short[0]),
+      ...tips,
     ],
     isDire: isIll || Object.values(days).some((left) => left < 0.75),
   }

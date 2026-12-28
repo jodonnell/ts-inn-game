@@ -86,7 +86,7 @@ export class Keeper {
         this.outOn >= 1 &&
         minute > 8 * 60)
     // What matters most, and no more than fits into a short trip
-    const first = [...new Set(wants)].slice(0, 2)
+    const first = [...new Set(wants)].slice(0, 3)
     this.goer.sets({
       wants: wants.filter((each) => first.includes(each)),
       ...{ freesThem, looks: isDire ? 0 : 1 },
