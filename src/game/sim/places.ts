@@ -65,6 +65,21 @@ export const bakesAt = (world: World, config: Config): Place | null => {
   return board ? besideOf(world, room, board, config) : null
 }
 
+/** Where the chef stands at work: at the cooker, */
+export const cooksAt = (world: World, config: Config): Place | null => {
+  const cooker = pieceIn(world, "cooker")
+  return cooker && besideOf(world, cooker.room, cooker.area, config)
+}
+
+/** and where as he sets out what he has made, at the table in the lobby. */
+export const setsOutAt = (world: World, config: Config): Place | null => {
+  const lobby = roomAt(world, world.desk)
+  const table = world.rooms[lobby].furniture.find(
+    ({ kind }) => kind === "table",
+  )
+  return table ? besideOf(world, lobby, table, config) : null
+}
+
 /** Where one stands who gets something out of the generator, or null in an inn without one. */
 export const besideGenerator = (world: World, config: Config): Place | null => {
   const found = generatorIn(world)

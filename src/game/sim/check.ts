@@ -91,6 +91,7 @@ const townIn = (world: World): Is<Town> => {
     baker: 0,
     sally: 0,
     lyle: 0,
+    auguste: 0,
     villa: 0,
     fridge: 0,
   })
@@ -165,7 +166,13 @@ const townIn = (world: World): Is<Town> => {
     leaver: maybe(isId),
     unseen: maybe(isTrue),
     residents: recordOf<Town["residents"]>({
-      ...{ armorer: isOne, baker: isOne, sally: isOne, lyle: isOne },
+      ...{
+        armorer: isOne,
+        baker: isOne,
+        sally: isOne,
+        lyle: isOne,
+        auguste: isOne,
+      },
     }),
     bread: maybe(
       recordOf<NonNullable<Town["bread"]>>({

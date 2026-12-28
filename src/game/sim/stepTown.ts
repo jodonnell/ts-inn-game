@@ -28,7 +28,8 @@ import {
   withHeld,
   withoutTheirCalls,
 } from "./home"
-import { keptSeatsOf, staffAtInn, stepResidents } from "./residents"
+import { isAtIt, keptSeatsOf, staffAtInn, stepResidents } from "./residents"
+import { stepChefsBreakfast } from "./chefsBreakfast"
 import { stepDinners, withDinnerBrought } from "./dinner"
 import { withoutReports } from "./shopByDay"
 import { DAY } from "@/src/outside/town/sim/hours"
@@ -242,7 +243,9 @@ const stepInside = (
   )
   const breathed = stepNoAir(world, better, config)
   const eventful = stepEvents(world, was, breathed, config)
-  const about = stepResidents(world, eventful, wasNight, config)
+  const moved = stepResidents(world, eventful, wasNight, config)
+  const cooks = isAtIt(moved, "auguste", config)
+  const about = stepChefsBreakfast(world, moved, cooks, config)
   const baked = stepBread(about, stepFavors(world, about, config), config)
   const { errands: _, ...rest } = baked
   void _

@@ -7,7 +7,7 @@ import type { Locale } from "@/src/shared/ui/locale"
  * goes into the words of the town: see townWords.ts.
  */
 
-type StaffId = "sally" | "lyle"
+type StaffId = "sally" | "lyle" | "auguste"
 /** Which lines are theirs. */
 type StaffLineId = Extract<LineId, `${StaffId}${string}`>
 
@@ -64,9 +64,9 @@ export const STAFF_WORDS: Readonly<Record<Locale, StaffWords>> = {
         "I can mend a floor, and I can reach a cobweb. Not both at once, so don't ask.",
       ],
       lyleTells: [
-        "The mechanic at the gas station won a painting at cards. It's in his locker, in the garage.",
-        "He's afraid of who lost it.",
-        "He still stands there, at his bench. I wouldn't ask him about it.",
+        "There's somebody in the kitchen, in that house by my van. He shouts at an egg.",
+        "Every morning. By the sound of it, it's always the same egg.",
+        "I never went in. I thought, somebody should. Then I thought, not me.",
       ],
       lyleWorks: ["I'm on it. Nearly."],
       lyleRests: [
@@ -87,6 +87,40 @@ export const STAFF_WORDS: Readonly<Record<Locale, StaffWords>> = {
       ],
       lyleInDark: ["I can't see the nail. I'd still find my thumb, though."],
       lyleInBadAir: ["My head's going round. For once that's not an excuse."],
+      augusteThanks: [
+        "You let the cold in. Never mind. It had no flavor anyway.",
+        "They got up in the middle of breakfast and walked out into the woods. Twelve plates. Nobody finished.",
+        "I've kept one egg warm ever since. I'd like to cook for people who sit still.",
+      ],
+      augusteTells: [
+        "The mechanic at the gas station won a painting at cards. It's in his locker, in the garage.",
+        "He's afraid of who lost it.",
+        "He still stands there, at his bench. I wouldn't ask him about it.",
+      ],
+      augusteWorks: ["Out of my kitchen! Or at least out of my way."],
+      augusteRests: [
+        "The next breakfast is tomorrow. I'm thinking about it already.",
+      ],
+      augusteHasNoRoom: [
+        "A chef who sleeps on a chair wakes up as a waiter. I need a room.",
+      ],
+      augusteGetsRoom: [
+        "It's small, it's quiet, and nothing's burning. I'll get used to it.",
+        "I'm up before six. Bring me something from the larder in time. And nobody touch my pan.",
+      ],
+      augusteIsHungry: ["I feed everybody, and nobody feeds me. I could weep."],
+      augusteIsThirsty: [
+        "Soup is water with manners. I haven't even got the water.",
+      ],
+      augusteInDark: [
+        "I cook by ear anyway. But I'd like to know what I'm hearing.",
+      ],
+      augusteInBadAir: [
+        "Something's off, and it isn't the eggs. My head is spinning.",
+      ],
+      augusteCannot: [
+        "You've a larder, and you've a table. In between there should be a kitchen. Build one, and wake me.",
+      ],
     },
     people: {
       sally: {
@@ -136,11 +170,35 @@ export const STAFF_WORDS: Readonly<Record<Locale, StaffWords>> = {
           hides: ["I'm not in today.", "Back in ten minutes."],
         },
       },
+      auguste: {
+        name: "Auguste",
+        came: "Auguste came home with you.",
+        says: {
+          waits: [
+            "Who did this to an egg?",
+            "Twelve plates! And nobody's eating!",
+            "Shut the door! It'll fall!",
+          ],
+          follows: [
+            "I've left something on the stove.",
+            "Is there butter where we're going?",
+            "I don't run. I simmer.",
+          ],
+          ducks: [
+            "I'm not dressed for the ground.",
+            "It smells of mushrooms down here. Good ones.",
+          ],
+          flees: ["They're in my kitchen!", "I take that personally!"],
+          hides: ["The chef is out.", "Not until they've washed their hands."],
+        },
+      },
     },
     tasks: {
       sally:
         "Somebody sweeps at night, in an ambulance in the woods beyond the diner.",
       lyle: "Somebody tries to start a van every morning, in the loggers' yard past the ambulance.",
+      auguste:
+        "Somebody shouts at an egg in the loggers' house, past the ambulance.",
     },
   },
   es: {
@@ -180,9 +238,9 @@ export const STAFF_WORDS: Readonly<Record<Locale, StaffWords>> = {
         "Sé arreglar un suelo y sé llegar a una telaraña. Las dos cosas a la vez no, así que no me lo pidas.",
       ],
       lyleTells: [
-        "El mecánico de la gasolinera ganó un cuadro a las cartas. Está en su taquilla, en el taller.",
-        "Tiene miedo de quien lo perdió.",
-        "Sigue ahí, en su banco. Yo no le preguntaría por él.",
+        "Hay alguien en la cocina, en esa casa junto a mi furgoneta. Le grita a un huevo.",
+        "Cada mañana. Por cómo suena, siempre es el mismo huevo.",
+        "No llegué a entrar. Pensé: alguien debería. Y luego pensé: yo no.",
       ],
       lyleWorks: ["Estoy en ello. Casi."],
       lyleRests: [
@@ -203,6 +261,40 @@ export const STAFF_WORDS: Readonly<Record<Locale, StaffWords>> = {
       ],
       lyleInDark: ["No veo el clavo. El pulgar sí que lo encontraría."],
       lyleInBadAir: ["Me da vueltas la cabeza. Por una vez no es una excusa."],
+      augusteThanks: [
+        "Has dejado entrar el frío. Da igual. No sabía a nada.",
+        "Se levantaron a mitad del desayuno y se fueron al bosque. Doce platos. Nadie terminó.",
+        "Desde entonces tengo un huevo al calor. Me gustaría cocinar para gente que se quede sentada.",
+      ],
+      augusteTells: [
+        "El mecánico de la gasolinera ganó un cuadro a las cartas. Está en su taquilla, en el taller.",
+        "Tiene miedo de quien lo perdió.",
+        "Sigue ahí, en su banco. Yo no le preguntaría por él.",
+      ],
+      augusteWorks: ["¡Fuera de mi cocina! O al menos, de en medio."],
+      augusteRests: ["El próximo desayuno es mañana. Ya lo estoy pensando."],
+      augusteHasNoRoom: [
+        "Un chef que duerme en una silla se despierta de camarero. Necesito una habitación.",
+      ],
+      augusteGetsRoom: [
+        "Es pequeña, es tranquila y no se quema nada. Me acostumbraré.",
+        "Me levanto antes de las seis. Tráeme algo de la despensa a tiempo. Y que nadie toque mi sartén.",
+      ],
+      augusteIsHungry: [
+        "Doy de comer a todos, y a mí nadie. Me dan ganas de llorar.",
+      ],
+      augusteIsThirsty: [
+        "La sopa es agua con modales. Y yo no tengo ni el agua.",
+      ],
+      augusteInDark: [
+        "Total, yo cocino de oído. Pero me gustaría saber qué estoy oyendo.",
+      ],
+      augusteInBadAir: [
+        "Aquí hay algo pasado, y no son los huevos. Me da vueltas la cabeza.",
+      ],
+      augusteCannot: [
+        "Tienes una despensa y tienes una mesa. En medio debería haber una cocina. Constrúyela y despiértame.",
+      ],
     },
     people: {
       sally: {
@@ -252,11 +344,35 @@ export const STAFF_WORDS: Readonly<Record<Locale, StaffWords>> = {
           hides: ["Hoy no he venido.", "Vuelvo en diez minutos."],
         },
       },
+      auguste: {
+        name: "Auguste",
+        came: "Auguste ha venido contigo.",
+        says: {
+          waits: [
+            "¿Quién le ha hecho esto a un huevo?",
+            "¡Doce platos! ¡Y no come nadie!",
+            "¡Cierra la puerta! ¡Que se baja!",
+          ],
+          follows: [
+            "Me he dejado algo al fuego.",
+            "¿Hay mantequilla adonde vamos?",
+            "Yo no corro. Yo voy a fuego lento.",
+          ],
+          ducks: [
+            "No voy vestido para el suelo.",
+            "Aquí abajo huele a setas. De las buenas.",
+          ],
+          flees: ["¡Están en mi cocina!", "¡Me lo tomo a lo personal!"],
+          hides: ["El chef no está.", "Hasta que no se laven las manos, no."],
+        },
+      },
     },
     tasks: {
       sally:
         "Alguien barre de noche en una ambulancia, en el bosque, más allá de la cafetería.",
       lyle: "Alguien intenta arrancar una furgoneta cada mañana, en el patio de los leñadores, pasada la ambulancia.",
+      auguste:
+        "Alguien le grita a un huevo en la casa de los leñadores, pasada la ambulancia.",
     },
   },
 }
@@ -289,6 +405,16 @@ export const STAFF_OF_OLD: Readonly<
         "I can mend a floor, and I can reach a cobweb. Not both at once, so don't ask.",
       ],
       lyleTells: [
+        "There's somebody at the station. He shouts at an egg.",
+        "Every morning. By the sound of it, it's always the same egg.",
+        "I never went in. I thought, somebody should. Then I thought, not me.",
+      ],
+      augusteThanks: [
+        "You let the cold in. Never mind. It had no flavor anyway.",
+        "They got up in the middle of breakfast and went for their train. Twelve plates. There was no train.",
+        "I've kept one egg warm ever since. I'd like to cook for people who sit still.",
+      ],
+      augusteTells: [
         "One cleans round people. They forget that one is there.",
         "The best room where I was had brioche every Sunday, and never once looked at the price.",
         "Whatever they had is still in there. So are they. They have never checked out.",
@@ -297,6 +423,7 @@ export const STAFF_OF_OLD: Readonly<
     tasks: {
       sally: "Somebody sweeps at night, at the fair.",
       lyle: "One blow with a hammer, and then nothing for an hour. At the school.",
+      auguste: "Somebody shouts at an egg at the station.",
     },
   },
   es: {
@@ -317,6 +444,16 @@ export const STAFF_OF_OLD: Readonly<
         "Sé arreglar un suelo y sé llegar a una telaraña. Las dos cosas a la vez no, así que no me lo pidas.",
       ],
       lyleTells: [
+        "Hay alguien en la estación. Le grita a un huevo.",
+        "Cada mañana. Por cómo suena, siempre es el mismo huevo.",
+        "No llegué a entrar. Pensé: alguien debería. Y luego pensé: yo no.",
+      ],
+      augusteThanks: [
+        "Has dejado entrar el frío. Da igual. No sabía a nada.",
+        "Se levantaron a mitad del desayuno para coger el tren. Doce platos. No había tren.",
+        "Desde entonces tengo un huevo al calor. Me gustaría cocinar para gente que se quede sentada.",
+      ],
+      augusteTells: [
         "Una limpia alrededor de la gente. Se olvidan de que está.",
         "La mejor habitación de donde yo estaba pedía brioche todos los domingos, y nunca miró el precio.",
         "Lo que tenían sigue dentro. Y ellos también. Nunca dejaron la habitación.",
@@ -325,6 +462,7 @@ export const STAFF_OF_OLD: Readonly<
     tasks: {
       sally: "Alguien barre de noche en la feria.",
       lyle: "Un martillazo, y luego nada durante una hora. En la escuela.",
+      auguste: "Alguien le grita a un huevo en la estación.",
     },
   },
 }

@@ -18,6 +18,7 @@ import { RESCUED, type RescuedId } from "@/src/outside/town/sim/place"
 import { TOWN_CONFIG } from "./config"
 import { walkersOf } from "./events/people"
 import { heldIn } from "./held"
+import { chefAt } from "./chefsBreakfast"
 import { bakesAt, lobbySeats } from "./places"
 import { innHas } from "./storeroom"
 import type { Resident, Town, WholeState } from "./state"
@@ -51,7 +52,12 @@ export type Who = Readonly<{
    * Where they are at work, or null as long as there is no such place in the inn. It is missing for
    * its staff, whom the inn has at work by its own rules: see livingIn.ts in src/sim.
    */
-  worksAt?: (world: World, config: Config, room: string) => Spot | null
+  worksAt?: (
+    world: World,
+    config: Config,
+    room: string,
+    state: WholeState,
+  ) => Spot | null
   /** Where the inn has one of its staff at work, while it does. */
   hereIn?: (
     state: WholeState,
@@ -178,6 +184,32 @@ export const RESIDENTS: Readonly<Record<RescuedId, Who>> = {
       ...{ food: "lyleIsHungry", water: "lyleIsThirsty" },
     },
   },
+  auguste: {
+    look: 21,
+    routine: [
+      { from: 0, at: "bed" },
+      // As early as he comes where he is hired
+      { from: 5 * 60 + 40, at: "work" },
+      { from: 12 * 60, at: "seat" },
+      // For dinner
+      { from: 17 * 60, at: "work" },
+      { from: 19 * 60 + 30, at: "seat" },
+      { from: 21 * 60 + 15, at: "bed" },
+    ],
+    worksAt(world, config, _, state) {
+      const beside = chefAt(world, state, config)
+      return beside && { beside }
+    },
+    canWork: isKitchenOpen,
+    ...{ thanks: "augusteThanks", tells: "augusteTells" },
+    says: {
+      ...{ work: "augusteWorks", rest: "augusteRests" },
+      ...{ cannot: "augusteCannot", getsRoom: "augusteGetsRoom" },
+      ...{ room: "augusteHasNoRoom", light: "augusteInDark" },
+      air: "augusteInBadAir",
+      ...{ food: "augusteIsHungry", water: "augusteIsThirsty" },
+    },
+  },
 }
 
 /** The room that is theirs, by its name. */
@@ -235,7 +267,7 @@ const isAtWork = (
   const { place } = state.town!.residents[who]!
   const { worksAt, hereIn } = RESIDENTS[who]
   if (hereIn) return hereIn(state) !== undefined
-  const work = worksAt?.(world, config, roomOf(state, who)!) ?? null
+  const work = worksAt?.(world, config, roomOf(state, who)!, state) ?? null
   return (
     work !== null && findRoom(world, place) === findRoom(world, work.beside)
   )
@@ -461,7 +493,7 @@ const stepOne = (
       : at === "bed"
         ? wayToBed(world, state.doors, room, one.place, config)
         : isAtIt(state, who, config)
-          ? (worksAt?.(world, config, room) ?? null)
+          ? (worksAt?.(world, config, room, state) ?? null)
           : null
   const seat = seatWith(world, one.seat)
   const isOffFeetIn = downAt(world, state, who, config)

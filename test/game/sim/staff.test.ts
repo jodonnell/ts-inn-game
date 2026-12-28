@@ -1,12 +1,15 @@
 import { describe, expect, it } from "vitest"
+import { doBreakfast, HELP_THEMSELVES } from "@/src/game/sim/breakfast"
+import { SETS_OUT } from "@/src/game/sim/chefsBreakfast"
 import { actOf } from "@/src/game/sim/acts"
 import { stateOf } from "@/src/game/sim/check"
 import { TOWN_CONFIG as CONFIG } from "@/src/game/sim/config"
-import { lobbySeats } from "@/src/game/sim/places"
+import { forBreakfast, headsOf, portionsOf } from "@/src/game/sim/portions"
+import { bakesAt, lobbySeats } from "@/src/game/sim/places"
 import { nextToFind, RESIDENTS, withHousemates } from "@/src/game/sim/residents"
 import type { WholeState } from "@/src/game/sim/state"
 import { lineOf } from "@/src/outside/town/sim/lines"
-import { RESCUED } from "@/src/outside/town/sim/place"
+import { RESCUED, type RescuedId } from "@/src/outside/town/sim/place"
 import { innWorld } from "@/src/sim/rooms"
 import { isLivingIn } from "@/src/sim/livingIn"
 import { isFullyClean } from "@/src/sim/faults"
@@ -20,6 +23,7 @@ import {
   begun,
   emptied,
   livingHere,
+  minuteOf,
   pressing,
   until,
   withAt,
@@ -43,8 +47,9 @@ const HEARD = RESCUED.flatMap((who) => {
   return [who, ...(hears ? [hears] : [])]
 })
 /** The day after that on which one of them has got a room, so late, with work to do. */
-const day = (who: (typeof STAFF)[number][0], minute: number): WholeState => {
-  const home = withTown(livingHere(begun(), { [who]: { thanked: ["ann"] } }), {
+const day = (who: RescuedId, minute: number, hasKitchen = true): WholeState => {
+  const first = begun(["ann"], undefined, hasKitchen)
+  const home = withTown(livingHere(first, { [who]: { thanked: ["ann"] } }), {
     heard: [...new Set(HEARD)],
   })
   const dirty = withMess(emptied(home, "room-2"), ["room-2"])
@@ -54,11 +59,11 @@ const day = (who: (typeof STAFF)[number][0], minute: number): WholeState => {
 const ofAll = <T>(all: readonly Readonly<{ id: string }>[], is: T) =>
   Object.fromEntries(all.map(({ id }) => [id, is]))
 /** When each begins to work, in minutes after midnight. */
-const beginsAt = (who: (typeof STAFF)[number][0]) =>
+const beginsAt = (who: RescuedId) =>
   RESIDENTS[who].routine.find(({ at }) => at === "work")!.from
 
 it("begins with days that can be", () => {
-  for (const [who] of STAFF)
+  for (const who of RESCUED)
     expect(stateOf(day(who, beginsAt(who)), innWorld), who).not.toBeNull()
 })
 
@@ -194,5 +199,88 @@ describe("Lyle", () => {
     const start = day("lyle", beginsAt("lyle") + 10)
     const later = after(start, 200)
     expect(later.handyman!.turnsUp).toBeUndefined()
+  })
+})
+
+describe("Auguste", () => {
+  const at = SETS_OUT - 2
+  const start = day("auguste", at)
+  const setOf = ({ town }: WholeState) => town!.breakfast?.set
+  const placeOf = ({ town }: WholeState) => town!.residents.auguste!.place
+  const isInKitchen = (state: WholeState) =>
+    findRoom(innWorld, placeOf(state)) === innWorld.kitchen
+  /** The same with so many boxes of food left. */
+  const withFood = (boxes: number, opened: number) => {
+    const { opened: _, ...town } = start.town!
+    void _
+    const stock = { ...town.stock, food: boxes }
+    return { ...start, town: { ...town, stock, ...(opened && { opened }) } }
+  }
+  const served = until(start, (state) => setOf(state) !== undefined, {}, 3000)
+
+  it("can't be hired where he can be found", () => {
+    const [ann] = start.players
+    for (const ware of waresFor(innWorld, start, ann, CONFIG))
+      expect("hand" in ware ? ware.hand : undefined).not.toBe("auguste")
+    expect(isLivingIn(CONFIG, "auguste")).toBe(true)
+  })
+
+  it("is in the kitchen in the morning, without standing where the baker does", () => {
+    const early = after(day("auguste", beginsAt("auguste") + 5), 800)
+    expect(isInKitchen(early)).toBe(true)
+    expect(placeOf(early)).not.toEqual(bakesAt(innWorld, CONFIG))
+  })
+
+  it("sets out a whole breakfast for everybody, by himself, and goes back to his kitchen", () => {
+    expect(setOf(served)!.how).toBe("proper")
+    expect(minuteOf(served)).toBeLessThan(HELP_THEMSELVES)
+    const { proper } = forBreakfast(headsOf(start).length)
+    expect(portionsOf(served.town!)).toBe(portionsOf(start.town!) - proper)
+    expect(stateOf(served, innWorld)).not.toBeNull()
+    expect(isInKitchen(until(served, isInKitchen, {}, 1500))).toBe(true)
+  })
+
+  it("makes a thin one of what there is, if that is too little for more", () => {
+    const { thin, proper } = forBreakfast(headsOf(start).length)
+    expect(proper).toBeGreaterThan(thin)
+    const few = withFood(0, thin)
+    const set = until(few, (state) => setOf(state) !== undefined, {}, 3000)
+    expect(setOf(set)!.how).toBe("thin")
+    expect(set.town!.breakfast!.carries).toBeUndefined()
+  })
+
+  it("leaves it to a player who has it in hand", () => {
+    const held = doBreakfast(start, "ann", "fetch", CONFIG)
+    const later = after(held, 600)
+    expect(later.town!.breakfast!.carries).toBe("ann")
+    expect(setOf(later)).toBeUndefined()
+  })
+
+  it("clears the dishes away", () => {
+    const dirty = withTown(served, {
+      breakfast: { ...served.town!.breakfast!, isOver: true },
+      dishes: true,
+    })
+    expect(until(dirty, ({ town }) => !town!.dishes, {}, 3000)).toBeDefined()
+  })
+
+  it.each([
+    ["food", { hungry: true }],
+    ["water", { thirsty: true }],
+  ] as const)("does none of it without a portion of %s", (_, lacks) => {
+    const { auguste } = start.town!.residents
+    const residents = { auguste: { ...auguste!, ...lacks } }
+    // There is nothing to drink, and nothing to eat until guests help themselves.
+    const stock = { ...start.town!.stock, water: 0 }
+    const lacking = withTown(start, { residents, stock })
+    expect(setOf(after(lacking, 600))).toBeUndefined()
+  })
+
+  it("does nothing without a kitchen, and says what he misses", () => {
+    const idle = after(day("auguste", at, false), 600)
+    expect(setOf(idle)).toBeUndefined()
+    expect(isInKitchen(idle)).toBe(false)
+    const said = after(withAt(idle, placeOf(idle)), 1, press)
+    expect(said.town!.talks.ann?.line).toBe("augusteCannot")
   })
 })

@@ -38,6 +38,8 @@ export const OLD_TOWN: Plan = {
     sally: { x: 98.5, y: 19.5 },
     // In the school
     lyle: { x: 26, y: 52 },
+    // At the station
+    auguste: { x: 57.6, y: 21 },
   },
   lakeside: LAKESIDE.lakeside,
   solids: LAKESIDE.solids,

@@ -5,7 +5,7 @@
 
 /** What players can have heard, and what is to be done about it. */
 export type HeardId =
-  "armorer" | "baker" | "sally" | "lyle" | "villa" | "fridge"
+  "armorer" | "baker" | "sally" | "lyle" | "auguste" | "villa" | "fridge"
 
 type Line = Readonly<{
   /** Of how many parts it is, one after another. */
@@ -65,7 +65,7 @@ export const LINES = {
   sallyInBadAir: { pages: 1 },
   /** Lyle in the same way. */
   lyleThanks: { pages: 3 },
-  lyleTells: { pages: 3, hears: "villa" },
+  lyleTells: { pages: 3, hears: "auguste" },
   lyleWorks: { pages: 1 },
   lyleRests: { pages: 1 },
   lyleHasNoRoom: { pages: 1 },
@@ -74,6 +74,19 @@ export const LINES = {
   lyleIsThirsty: { pages: 1 },
   lyleInDark: { pages: 1 },
   lyleInBadAir: { pages: 1 },
+  /** Auguste in the same way. */
+  augusteThanks: { pages: 3 },
+  augusteTells: { pages: 3, hears: "villa" },
+  augusteWorks: { pages: 1 },
+  augusteRests: { pages: 1 },
+  /** and while the inn lacks what is to be worked in */
+  augusteCannot: { pages: 1 },
+  augusteHasNoRoom: { pages: 1 },
+  augusteGetsRoom: { pages: 2 },
+  augusteIsHungry: { pages: 1 },
+  augusteIsThirsty: { pages: 1 },
+  augusteInDark: { pages: 1 },
+  augusteInBadAir: { pages: 1 },
 } as const satisfies Readonly<Record<string, Line>>
 export type LineId = keyof typeof LINES
 /** What is told at the desk by who is about to leave, and stays for it. */
