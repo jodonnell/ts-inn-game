@@ -74,11 +74,11 @@ describe("a bot that keeps the inn", () => {
     // Behind the cabinet at the end of the passage, with somebody close by.
     const { passage } = innWorld.rooms
     const cabinet = passage.furniture.find(({ kind }) => kind === "cabinet")!
-    const y = cabinet.y + cabinet.height + CONFIG.unitsPerTile / 2 + 100
+    const y = cabinet.y + cabinet.height + CONFIG.playerHalfSize - 1
     const place = { x: cabinet.x + cabinet.width + 800, y }
     const cornered = { place, random: 3, sits: 10 ** 6 }
     const from = evening(seats[0])
-    const close = { ...place, x: cabinet.x - CONFIG.playerHalfSize - 200 }
+    const close = { ...place, x: cabinet.x - CONFIG.playerHalfSize - 1 }
     const state = {
       ...from,
       mice: { ...from.mice, "room-3": cornered },
