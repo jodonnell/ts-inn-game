@@ -16,11 +16,12 @@ In the user's words:
 
 | From outside                    | At the inn                                                                                | Which sends one out again             |
 | ------------------------------- | ----------------------------------------------------------------------------------------- | ------------------------------------- |
-| The baker, freed                | Stays, bakes, sits in the lobby. Bread is ordered and paid for                            | Tells of a house further on           |
+| The armorer, freed first        | Lives in a room for good. Gives a blue heart, mends it, and makes a second one            | Tells of the baker, metal             |
+| The baker, freed after him      | Lives in a room for good, bakes, sits in the lobby. Bread is ordered and paid for         | Tells of a house further on, flour    |
 | Medicine                        | A hurt guest gets better day by day, then pays and thanks                                 | Tells of the same house, if not known |
 | Flour                           | More loaves the next morning                                                              |                                       |
-| A box of food                   | A breakfast for everybody, or two thin ones                                               | The slip says so as soon as one is up |
-| A box of water                  | A day of it for everybody. Without, guests mind by noon                                   | The slip says so as soon as one is up |
+| A box of food                   | Four portions. Everybody who lives there has one a day, or half a one                     | The slip says so as soon as one is up |
+| A box of water                  | Four portions, one a day for each. Whoever has none minds by noon                         | The slip says so as soon as one is up |
 | A trophy                        | Stands in the lobby, and is remarked on                                                   |                                       |
 | Money, wood, metal              | Money at once. Wood and metal are kept for what is made                                   | What is built lacks some              |
 | A burner, and pots              | The kitchen is built with them                                                            | The stove says where one would look   |
@@ -48,8 +49,8 @@ usual game has nothing of it.
 
 ### By day
 
-- A guest came in hurt, lies in their room and asks for medicine. Another in the lobby tells of somebody who knocks in the
-  bakery at night. What was heard is on a slip at the lower right, with what is on the shelf and where a suitcase lies.
+- A guest came in hurt, lies in their room and asks for medicine. Another in the lobby tells of somebody who hammers in the
+  workshop at night. In a new game whoever checks out after the first guest tells of that. What was heard is on a slip at the lower right, with what is on the shelf and where a suitcase lies.
 - Few calls, no evening bill: `src/game/sim/config.ts`.
 - On about every second day something goes wrong, but never on the first: one thing at most, and none of the last five
   again. What there is stands in `src/game/sim/events/list.ts`: all that the usual game has, and what needs a town. Each can be
@@ -61,7 +62,7 @@ usual game has nothing of it.
 | No mask                 | `?event=town-no-mask`    | Somebody knocks. Let in, they drink a box of water and are odd until evening | They are gone by evening, and so is what they would have left |
 | The hose                | `?event=town-hose`       | A guest gets fuel out of the generator by night, and pays or puts it back    | Up to half a day's fuel is gone, and wet drops lead to a door |
 | He went out             | `?event=town-went-out`   | A guest sits near the inn. Hold E beside them, and they come along home      | They are back in the night, stand at the wall, and check out  |
-| Something in the pantry | `?event=town-pantry`     | It runs about in the supply closet by night. After a few dashes it curls up  | It eats a box of food each night                              |
+| Something in the pantry | `?event=town-pantry`     | It runs about in the supply closet by night. After a few dashes it curls up  | It eats a portion of food each night                          |
 | Two of the same bed     | `?event=town-two-groups` | Two want a room, but not with the other here. Each has something for the inn | Both go                                                       |
 
 They go on at the inn while one is out. A guest who goes for a walk then sits down out there on the same trip, where nobody sees them come, and
@@ -89,7 +90,7 @@ comes home with whoever found them, also if the other stays out. They don't come
 ### Dinner
 
 - Once there is a kitchen there is a hot dinner at 18:30, by itself. It uses none of the food if there was a breakfast on that day, thin or
-  not, and a box if there was none. So both together use up a box a day at most. Food that comes home later still makes a dinner until 20:30. A day without food has none.
+  not, and a portion for each if there was none. So both together use up no more than that a day. Food that comes home later still makes a dinner until 20:30. A day without food has none.
 - Who meant to go out goes after it, and who ordered supper to their room comes down instead. The first of all waits
   until 20:00 for a player who is home and up. For that one the bell rings three times, and candles stand along the desk.
   From then on guests ring for coffee, towels and the like again. See `luxuries.ts`.
@@ -244,15 +245,39 @@ opening one gets to it from the lean-to (see below). One learns by it how it goe
 - The news in the morning says where it is and that there is one chance; so does the slip. Outside it stands in a light, and a
   mark at the edge of the window leads there.
 
-### The baker
+### Who is saved
 
-Basil Crumb is freed by holding E, and then follows whoever is nearest. He ducks when it gets dangerous, but not to be left
-behind. A first hit is a scare. After a second he runs back into the bakery and can't be freed again that night. He never
-dies. He comes in too if he is within 7 tiles of the door.
+- They are one list, `RESIDENTS` in `src/game/sim/residents.ts`, in the order of `RESCUED`: the armorer, then the baker. Only the first
+  who isn't home yet is out there. One more takes a look, a place on each map (`people`), a name and lines, and what they do.
+- **Ambrose** mends pans, and is shut in at the workshop on the way to the diner. **Basil Crumb** is behind the diner. Both are
+  freed by holding E, and then follow whoever is nearest. They duck when it gets dangerous, but not to be left behind. A first hit is
+  a scare. After a second they run back and can't be freed again that night. They never die. They come in too if they are
+  within 7 tiles of the door.
+- **A room:** they wait in the lobby until somebody brings them a key, and do no work until then. E beside them with the key of a room
+  that is ready gives it to them. They never pay or leave, and no guest gets that room any more (`livedIn` in the inn's state,
+  which knows nothing of who they are). They sleep in its bed, and the armorer works at its desk.
+- **Portions:** a box of food or water has four, and each guest and each of them has one of both a day (`portions.ts`). A thin breakfast is half
+  a one for each. If there are too few, guests go first. Whoever lives there and has had none by noon does no work until they have
+  had some, and nobody works in the dark. They say what they lack. They don't leave, and nobody dies of it. Who checks in after
+  noon has had theirs. The slip says how many there are, and for how many.
+- **The blue heart:** once he has a room, Ambrose gives each player one, by day. A hit takes it before the red one. It stays broken, also
+  after a night's sleep, until he mends it for $10 (`MENDS`). It is on the slip, and beside the red one in the street.
+- **What he makes** is a list, `MADE_BY_ARMORER` in `gives.ts`: a second blue heart for everybody who has one, for $120 and three pieces of
+  metal. E at his desk makes the next.
+- Basil bakes in the kitchen, and sits in the lobby in between. The first loaves need no flour, and after that a sack is a day of
+  bread. Guests ask for it. Coffee has them pay more. He tells of the Grand Hotel, the reason to go further.
+- To try it: `?event=town-armorer` begins beside the armorer, and `?event=town-residents` with both living at the inn, a broken blue
+  heart, and what the second one takes.
 
-At the inn he has a day of his own: he bakes in the kitchen, and sits in the lobby at three times a day. The first loaves need no
-flour, and after that a sack is a day of bread. Guests ask for it. Coffee has them pay more. He thanks each player, and tells
-of the Grand Hotel, the reason to go further.
+What the inn earned a day on days 2 to 6, by a bot at the desk that lets no guest wait, in an inn that is always clean, with as much food,
+water and fuel as it takes. Eight games of each, from the opening on, with three rooms, and nothing sold that was found:
+
+| Who lives there                                 | A day | Of what it was |
+| ----------------------------------------------- | ----- | -------------- |
+| Nobody                                          | $108  |                |
+| The armorer                                     | $77   | 72%            |
+| Both                                            | $56   | 52%            |
+| Both, with a kitchen and a sack of flour a day  | $97   | 90%            |
 
 ### The rest of the loop
 

@@ -10,14 +10,26 @@ import { placeOfTalker, waresAt } from "@/src/game/sim/acts"
 import { CONFIG } from "@/src/sim/config"
 import type { Pocket } from "@/src/outside/town/session/pocket"
 import { packOf } from "@/src/outside/town/sim/packing"
-import { WARES } from "@/src/outside/town/sim/gives"
+import { MENDS, WARES } from "@/src/outside/town/sim/gives"
+import { HEARTS } from "@/src/game/sim/people"
+import { lobbySeats } from "@/src/game/sim/places"
+import { YARD_WORDS } from "@/src/outside/combat/ui/yard/yardWords"
 import { TOWN } from "@/src/outside/town/sim/theMap"
 import { createPictures } from "@/src/ui/pictures"
 import { numberOf } from "@/src/ui/hud/places"
 import { TownHud } from "@/src/game/ui/TownHud"
 import { placeNameOf } from "@/src/outside/town/ui/townHud"
 import { TOWN_WORDS } from "@/src/outside/town/ui/townWords"
-import { after, atTime, begun, pressing, withAt, withTown } from "../sim/days"
+import {
+  after,
+  atTime,
+  begun,
+  emptied,
+  livingHere,
+  pressing,
+  withAt,
+  withTown,
+} from "../sim/days"
 
 const text = TOWN_WORDS.en
 beforeEach(() => void vi.useFakeTimers())
@@ -283,4 +295,59 @@ it("shows at the thing itself what is missing to build it, by its picture and ho
   expect(item("burner")).toBe("0/1")
   // There is only one, so it says where one would look.
   expect(screen.getByText(text.lookFor.burner!)).toBeDefined()
+})
+
+it("says whose room it will be, for good, or that it isn't ready", () => {
+  const seat = lobbySeats(innWorld)[0].beside
+  const waits = livingHere(
+    emptied(begun(), "room-3"),
+    { armorer: { thanked: ["ann"], place: seat } },
+    false,
+  )
+  const holding = (room: string) =>
+    withAt(
+      {
+        ...waits,
+        keys: { ...waits.keys, [room]: { kind: "player", id: "ann" } },
+      },
+      seat,
+    )
+  const { name } = text.people.armorer
+  const show = mount(holding("room-3"))
+  const saysIn = (room: string, what: "giveRoom" | "roomNotReady") => {
+    const number = numberOf(innWorld, room)
+    return what === "giveRoom"
+      ? text.does.giveRoom(name, number)
+      : text.does.roomNotReady(number)
+  }
+  expect(screen.getByText(saysIn("room-3", "giveRoom"))).toBeDefined()
+  // Somebody else has this one.
+  show(holding("room-1"))
+  expect(screen.getByText(saysIn("room-1", "roomNotReady"))).toBeDefined()
+})
+
+it("shows a broken blue heart at home, what it costs to mend, and who sees it", () => {
+  const seat = lobbySeats(innWorld)[0].beside
+  const lives = livingHere(atTime(begun(), 14 * 60), {
+    armorer: { thanked: ["ann"], place: seat },
+  })
+  const { people } = lives.town!
+  const withBlue = (blue: number) =>
+    withAt(
+      withTown(lives, {
+        heard: ["armorer", "baker"],
+        people: { ann: { ...people.ann, blue } },
+      }),
+      seat,
+    )
+  const heartsWith = (left: number) =>
+    YARD_WORDS.en.hearts(HEARTS, HEARTS, { left, most: 1 })
+  const show = mount(withBlue(0))
+  expect(screen.getByRole("img", { name: heartsWith(0) })).toBeDefined()
+  const mends = text.does.mend(text.people.armorer.name, MENDS)
+  expect(screen.getByText(mends, { exact: false })).toBeDefined()
+  expect(screen.getByText(text.broken)).toBeDefined()
+  show(withBlue(1))
+  expect(screen.getByRole("img", { name: heartsWith(1) })).toBeDefined()
+  expect(screen.queryByText(text.broken)).toBeNull()
 })

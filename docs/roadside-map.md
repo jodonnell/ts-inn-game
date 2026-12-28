@@ -105,13 +105,12 @@ The gas station is made the same way, in `src/outside/town/render/`:
 What the inn lives on is in the supply closet, for all to see how long it lasts: crates of food and water on the larder, and
 cans of fuel beside the door to the lean-to.
 
-- **Food:** the next morning a pot of soup stands on the kitchen's stove, full and done. Nobody is worse off without.
-- **Water** (from the gas station): the guests drink one lot a day. On a day without any, all who have a room mind it from
-  noon on, which costs a star of their stay, once.
+- **Food** and **water** (from the gas station): a box of either has four portions, and each guest and each of those who live there has
+  one of both a day. Whoever has a room and had none by noon minds it, which costs a star of their stay, once.
 - **Fuel** is for the generator in the lean-to (`src/game/sim/generator.ts`). One pours in a can by hand, and a tube at its front
   shows how full it is. It burns by day, and faster the more guests there are: a can lasts three days with three guests, and
   the tank holds two. Once it is dry the lights are out, the sign out front too, so that hardly anybody new comes, until
   somebody pours in a can. The stove in the lobby is fed by hand, as ever.
 
-A game begins with water for three days and fuel for two. The food and the water used on a day are in `Town.supplied`, and
-the rules for them in `src/game/sim/supplies.ts`.
+A new game begins with two boxes of both. Who had food and water on a day is in `Town.supplied`, and
+the rules for them in `src/game/sim/portions.ts` and `supplies.ts`.
