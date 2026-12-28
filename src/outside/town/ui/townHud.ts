@@ -12,7 +12,7 @@ import { loudnessOf, type Loudness } from "@/src/outside/town/sim/carrying"
 import { clockOf } from "@/src/outside/town/sim/clock"
 import { canFree } from "@/src/outside/town/sim/freeing"
 import { dropBeside } from "@/src/outside/town/sim/drops"
-import { FOUND, takenUp } from "@/src/outside/town/sim/gives"
+import { FOUND, isPaidFor, takenUp } from "@/src/outside/town/sim/gives"
 import { DAY } from "@/src/outside/town/sim/hours"
 import { NIGHT } from "@/src/outside/town/sim/numbers"
 import { doesAtPump, type PumpDoes } from "@/src/outside/town/sim/pumping"
@@ -207,7 +207,10 @@ export const openChestOf = (store: Store, id: string, sells = false): Open => {
       what === null
         ? { what }
         : {
-            ...{ what, fits: sells || fitsInto(store, id, what) },
+            ...{
+              what,
+              fits: sells ? isPaidFor(what) : fitsInto(store, id, what),
+            },
             ...(chest[atCell(chest, cell)].isTurned && { isTurned: true }),
           },
     ),

@@ -198,7 +198,7 @@ const News = ({
             style={{ "--rarity": RARITY_COLORS[rarity] } as CSSProperties}
           >
             <b>{text.loot[what]}</b> <small>{text.uses[what]}</small>{" "}
-            <span>{text.worth(worth)}</span>
+            {worth > 0 && <span>{text.worth(worth)}</span>}
           </li>
         ))}
       </ul>

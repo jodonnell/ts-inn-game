@@ -11,7 +11,7 @@ import {
 } from "@/src/outside/town/session/places"
 import type { Pocket } from "@/src/outside/town/session/pocket"
 import { atCell, partingOf } from "@/src/outside/town/sim/chest"
-import { FOUND, LOOT, takenUp } from "@/src/outside/town/sim/gives"
+import { FOUND, isPaidFor, LOOT, takenUp } from "@/src/outside/town/sim/gives"
 import { CHEST } from "@/src/outside/town/sim/numbers"
 import {
   cellsIn,
@@ -65,7 +65,8 @@ const Thing = ({
   onPoint: () => void
 }> &
   ReturnType<ReturnType<typeof useDragging>["handlesOf"]>) => {
-  const price = isPriced ? text.worth(FOUND[what].worth) : null
+  const price =
+    isPriced && isPaidFor(what) ? text.worth(FOUND[what].worth) : null
   return (
     <button
       type="button"

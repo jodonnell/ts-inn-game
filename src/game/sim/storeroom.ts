@@ -1,6 +1,6 @@
 import { isArm } from "@/src/outside/town/sim/arming"
 import { allPutAway, type Store } from "@/src/outside/town/sim/chest"
-import { placesIn } from "@/src/outside/town/sim/gives"
+import { isPaidFor, placesIn } from "@/src/outside/town/sim/gives"
 import { packOf, whatIn, type Pack } from "@/src/outside/town/sim/packing"
 import type { LootId } from "@/src/outside/town/sim/place"
 import { middleOf, type Rect } from "@/src/shared/sim/places"
@@ -65,9 +65,9 @@ export const handedOver = (
   return { ...town, packs: { ...town.packs, [id]: pack } }
 }
 
-/** Whether there is anything that this player could sell: all of it is worth something. */
+/** Whether there is anything that this player could sell. */
 export const hasAnyToSell = (town: Town, id: string): boolean =>
-  town.chest.length > 0 || packAtHome(town, id).length > 0
+  [...town.chest, ...packAtHome(town, id)].some(({ what }) => isPaidFor(what))
 
 /** The chest itself, or null in an inn without one. */
 export const chestIn = ({ rooms }: Pick<World, "rooms">): Rect | null => {
