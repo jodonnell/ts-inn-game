@@ -28,6 +28,7 @@ import {
   worthOf,
   type Open,
 } from "@/src/outside/town/ui/townHud"
+import { breakfastHudOf, type BreakfastHud } from "./breakfastHud"
 
 /* What is to be shown over the inn that has to do with the town, worked out from the state. */
 
@@ -67,6 +68,7 @@ export type HomeHud = Readonly<{
   /** Who in the lobby has just seen what stands on the desk. */
   remarks: string | null
   news: NightNews | null
+  breakfast: BreakfastHud
   /** The town that all of it is about, if it isn't the usual one. */
   map?: MapId
 }>
@@ -154,6 +156,7 @@ export const homeHudOf = (
     wants: wantsIn(world, state, town, own.place),
     remarks: remarksIn(world, state),
     news: town.news ?? null,
+    breakfast: breakfastHudOf(state, id, config),
   }
 }
 

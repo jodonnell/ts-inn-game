@@ -685,6 +685,7 @@ export const es: Language = {
     sawCobwebs: "Había telarañas por todas partes.",
     thirsty: "No había agua para beber.",
     hungry: "No había nada para comer.",
+    thinBreakfast: "El desayuno fue escaso.",
     sawBrokenFloor: "Pasó horas entre tablas rotas.",
     doorLeftOpen: "Dejaron abierta la puerta de su habitación.",
     foundAsleep: "Se encontró a alguien del hotel durmiendo en el suelo.",

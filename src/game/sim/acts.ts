@@ -21,6 +21,7 @@ import { DAY } from "@/src/outside/town/sim/hours"
 import { lineOf, type HeardId, type LineId } from "@/src/outside/town/sim/lines"
 import { bakesAt, besideBeds, besideDoor } from "./places"
 import { isAtGenerator, lacksFor, refuel } from "./generator"
+import { breakfastActOf, doBreakfast, type AtBreakfast } from "./breakfast"
 import type { Town } from "./state"
 import { innHas, isAtChest, opened, takenOut } from "./storeroom"
 
@@ -43,6 +44,7 @@ export type Act =
   | Readonly<{ kind: "giveBread"; guest: string }>
   | Readonly<{ kind: "eat"; meal: MealId }>
   | Readonly<{ kind: "rest" }>
+  | Readonly<{ kind: "breakfast"; does: AtBreakfast }>
 
 const tiles = (many: number, { unitsPerTile }: Config) => many * unitsPerTile
 /** How near one has to be, in tiles: to who speaks, and to a thing. */
@@ -184,6 +186,8 @@ export const actOf = (
       })
     : undefined
   if (wanted) return { kind: "giveBread", guest: wanted.guest }
+  const does = breakfastActOf(world, state, player, config)
+  if (does) return { kind: "breakfast", does }
   const bakery = bakesAt(world, config)
   if (
     (town.bread?.loaves ?? 0) > 0 &&
@@ -308,6 +312,8 @@ export const doAct = (
     }
     case "refuel":
       return refuel(state, config)
+    case "breakfast":
+      return doBreakfast(state, playerId, act.does, config)
     case "openChest":
       return opened(state, playerId)
     case "takeBread": {

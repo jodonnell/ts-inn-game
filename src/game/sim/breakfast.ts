@@ -1,0 +1,148 @@
+import { hasCart } from "@/src/sim/cart"
+import { dayOf, minutesIntoDay, timeOf } from "@/src/sim/clock"
+import type { Config } from "@/src/sim/config"
+import { keyCarriedBy } from "@/src/sim/keys"
+import { allCarriedBy } from "@/src/sim/litter"
+import { isInReach } from "@/src/sim/reach"
+import type { Player } from "@/src/sim/state"
+import {
+  findRoom,
+  roomAt,
+  type Furniture,
+  type Place,
+  type World,
+} from "@/src/sim/world"
+import { middleOf, type Rect } from "@/src/shared/sim/places"
+import { isFed, PORTIONS, portionsOf, withEaten } from "./portions"
+import type { Town, WholeState } from "./state"
+
+/*
+ * One breakfast for everybody. Somebody fetches a box of food from the larder in the morning and
+ * sets it out on the table in the lobby: half of it, which is a thin one, or all of it. Whoever is up
+ * comes down for it, and the dishes are cleared away after that. If nobody does it, guests help
+ * themselves to a whole box, and that is all that comes of it.
+ */
+
+/** Until when it can be fetched, in minutes after midnight, and guests help themselves. */
+export const HELP_THEMSELVES = 9 * 60 + 30
+
+export type Breakfast = Readonly<{
+  day: number
+  /** Who has the box in hand, or what is left in it once half of it is set out. */
+  carries?: string
+  /** Since which step it stands there. `alone` is how guests take it by themselves. */
+  set?: Readonly<{ since: number; how: "thin" | "proper" | "alone" }>
+  /** Who has had some. */
+  had: readonly string[]
+  isOver?: true
+}>
+
+/** What E does about it. */
+export type AtBreakfast = "fetch" | "putBack" | "setOut" | "addRest" | "clear"
+
+const pieceOf = ({ rooms }: World, kind: Furniture["kind"], room?: string) =>
+  Object.entries(rooms)
+    .filter(([name]) => room === undefined || name === room)
+    .flatMap(([, { furniture }]) => furniture)
+    .find((each) => each.kind === kind)
+
+/** Where it is set out. */
+export const breakfastTable = (world: World): Rect | undefined =>
+  pieceOf(world, "table", roomAt(world, world.desk))
+
+export const isAt = (
+  world: World,
+  place: Place,
+  thing: Rect | undefined,
+  config: Config,
+): boolean =>
+  thing !== undefined &&
+  findRoom(world, place) === roomAt(world, middleOf(thing)) &&
+  isInReach(place, thing, config)
+
+export const todays = (
+  { breakfast }: Pick<Town, "breakfast">,
+  day: number,
+): Breakfast =>
+  breakfast?.day === day ? breakfast : { day, had: [] as readonly string[] }
+
+export const without = ({ carries: _, ...rest }: Breakfast): Breakfast => {
+  void _
+  return rest
+}
+
+/** What E does for a player that has to do with it, if anything. */
+export const breakfastActOf = (
+  world: World,
+  state: WholeState,
+  { id, place }: Player,
+  config: Config,
+): AtBreakfast | null => {
+  const town = state.town!
+  const now = timeOf(state, config)
+  const breakfast = todays(town, dayOf(now, config))
+  const { carries, set, isOver } = breakfast
+  const isAtTable = isAt(world, place, breakfastTable(world), config)
+  if (isAtTable && town.dishes && (!set || isOver)) return "clear"
+  if (carries === id) {
+    if (isAtTable) return set ? "addRest" : "setOut"
+    return !set && isAt(world, place, pieceOf(world, "larder"), config)
+      ? "putBack"
+      : null
+  }
+  const minute = minutesIntoDay(now, config)
+  const isToFetch =
+    carries === undefined &&
+    !isFed(town, breakfast.day) &&
+    !set &&
+    minute >= config.bedtime.wakeAt &&
+    minute < HELP_THEMSELVES &&
+    portionsOf(town) > 0
+  const hasHandsFree = () =>
+    allCarriedBy(state, id).length === 0 &&
+    !hasCart(state, id) &&
+    keyCarriedBy(state.keys, id) === undefined
+  return isToFetch &&
+    isAt(world, place, pieceOf(world, "larder"), config) &&
+    hasHandsFree()
+    ? "fetch"
+    : null
+}
+
+/** The state once a player has pressed E for this. */
+export const doBreakfast = (
+  state: WholeState,
+  id: string,
+  does: AtBreakfast,
+  config: Config,
+): WholeState => {
+  const town = state.town!
+  const day = dayOf(timeOf(state, config), config)
+  const breakfast = todays(town, day)
+  const next = (now: Town): WholeState => ({ ...state, town: now })
+  switch (does) {
+    case "fetch":
+      return next({ ...town, breakfast: { ...breakfast, carries: id } })
+    case "putBack":
+      return next({ ...town, breakfast: without(breakfast) })
+    case "setOut": {
+      const eaten = withEaten(town, PORTIONS.thin, day)
+      const isMore = portionsOf(eaten) >= PORTIONS.proper - PORTIONS.thin
+      const set = { since: state.step, how: "thin" } as const
+      const rest = isMore ? breakfast : without(breakfast)
+      return next({ ...eaten, breakfast: { ...rest, set } })
+    }
+    case "addRest": {
+      const { set, ...rest } = without(breakfast)
+      return next({
+        ...withEaten(town, PORTIONS.proper - PORTIONS.thin, day),
+        breakfast: { ...rest, set: { since: set!.since, how: "proper" } },
+      })
+    }
+    case "clear": {
+      const { dishes: _, ...rest } = town
+      void _
+      return next(rest)
+    }
+  }
+}

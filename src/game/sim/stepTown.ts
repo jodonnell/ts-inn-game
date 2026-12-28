@@ -9,6 +9,7 @@ import type { Player } from "@/src/sim/state"
 import type { WholeState } from "./state"
 import { isInStreet, type World } from "@/src/sim/world"
 import { actOf, doAct, talksOn } from "./acts"
+import { stepBreakfast } from "./breakfastTime"
 import { INN_ALONE, TOWN_CONFIG } from "./config"
 import {
   keptSeatsOf,
@@ -185,7 +186,7 @@ const stepInside = (
   }
   const patient = stepPatient(world, kept, town, config)
   const better = stepGenerator(
-    stepSupplies(patient, config),
+    stepSupplies(stepBreakfast(world, patient, config), config),
     config,
     // Many go by at once while everybody sleeps.
     stepped.step - was.step,

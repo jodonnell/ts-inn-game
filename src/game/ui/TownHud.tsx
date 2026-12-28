@@ -17,6 +17,8 @@ import type { Locale } from "@/src/shared/ui/locale"
 import type { Pocket } from "@/src/outside/town/session/pocket"
 import { SearchWindow } from "@/src/outside/town/ui/SearchWindow"
 import { RARITY_COLORS } from "@/src/outside/town/ui/rarity"
+import type { BreakfastHud } from "./breakfastHud"
+import { HOME_WORDS, type HomeWords } from "./homeWords"
 import { homeHudOf, newsOf, type HomeHud } from "./homeHud"
 import { townWordsOf, type TownWords } from "@/src/outside/town/ui/townWords"
 import "@/src/outside/town/ui/town.css"
@@ -37,8 +39,10 @@ const createShown = (world: World, pictures: Pictures, id: string) => {
   }
 }
 
-const promptText = (act: Act, text: TownWords): string => {
+const promptText = (act: Act, text: TownWords, own: HomeWords): string => {
   switch (act.kind) {
+    case "breakfast":
+      return own.breakfast.does[act.does]
     case "talk":
       return text.does.talk
     case "goOn":
@@ -176,8 +180,10 @@ export const TownHud = ({
     [who],
   )
   const text = townWordsOf(locale, hud?.map)
+  const own = HOME_WORDS[locale]
   if (!hud) return null
   const { talk, prompt, slip, bags, stock, waits, news } = hud
+  const { says: breakfastSays } = hud.breakfast
   const placeText = (place: string | null) =>
     (place && text.places[place]) || text.somewhere
   const says =
@@ -189,7 +195,9 @@ export const TownHud = ({
           ? text.resting
           : hud.hasBread
             ? text.carriesBread
-            : null
+            : hud.breakfast.carries
+              ? own.breakfast.carries[hud.breakfast.carries]
+              : null
   return (
     <div className="hud town-home">
       {!hud.isInBed && (
@@ -213,6 +221,7 @@ export const TownHud = ({
           </p>
           {hud.isDry && <p className="lacks">{text.isDry}</p>}
           {hud.hasNoFood && <p className="lacks">{text.hasNoFood}</p>}
+          <BreakfastNotes {...hud.breakfast} text={own.breakfast} />
           <p>{hud.door === "open" ? text.isOpen : text.opensAt}</p>
           {stock.length > 0 && (
             <p className="stock">
@@ -251,6 +260,14 @@ export const TownHud = ({
           {text.wantsBread}
         </Saying>
       ))}
+      {breakfastSays && breakfastSays.guest !== who && (
+        <Saying
+          key={`at breakfast ${breakfastSays.guest}`}
+          {...{ id: breakfastSays.guest, pictures }}
+        >
+          {oneOf(own.breakfast.says[breakfastSays.how], breakfastSays.i)}
+        </Saying>
+      )}
       {hud.remarks && hud.remarks !== who && (
         <Saying key={hud.remarks} {...{ id: hud.remarks, pictures }}>
           {text.trophy}
@@ -258,7 +275,7 @@ export const TownHud = ({
       )}
       {!talk && !hud.isInBed && prompt && (
         <p className="town-prompt" aria-live="polite">
-          <kbd>E</kbd> {promptText(prompt, text)}
+          <kbd>E</kbd> {promptText(prompt, text, own)}
         </p>
       )}
       {says && <p className="town-door">{says}</p>}
@@ -271,6 +288,22 @@ export const TownHud = ({
     </div>
   )
 }
+
+const oneOf = (lines: readonly string[], i: number) => lines[i % lines.length]
+
+/** What the slip says of the breakfast. */
+const BreakfastNotes = ({
+  isDue,
+  isToClear,
+  hasHalf,
+  text,
+}: BreakfastHud & Readonly<{ text: HomeWords["breakfast"] }>) => (
+  <>
+    {isDue && <p>{text.isDue}</p>}
+    {isToClear && <p>{text.isToClear}</p>}
+    {hasHalf && <p>{text.hasHalf}</p>}
+  </>
+)
 
 /** Over a guest, such as one who would like some of the bread. */
 const Saying = ({
