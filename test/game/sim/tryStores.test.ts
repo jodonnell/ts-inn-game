@@ -1,3 +1,4 @@
+import { eventInTown } from "@/src/game/sim/events/tryOut"
 import { describe, expect, it } from "vitest"
 import { BARREL, levelOf } from "@/src/game/sim/barrel"
 import { portionsOf } from "@/src/game/sim/portions"
@@ -80,4 +81,13 @@ describe.each([[["ann"]], [["ann", "bob"]]])("for %j", (players) => {
     const { town } = after(begins, 1, { [id]: press })
     expect(portionsOf(town!, "water")).toBe(before + BARREL.holds)
   })
+})
+
+it("leaves both to be built in a game that begins at an event", () => {
+  const options = { seed: 5, players: ["ann"], event: "storm-in" }
+  const { projects, town } = eventInTown(innWorld, options)
+  for (const id of ["shelves", "barrel"] as const) {
+    expect(projects?.[id]).toEqual({ stage: 0, work: 0 })
+    expect(town).not.toHaveProperty(id)
+  }
 })
