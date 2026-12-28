@@ -78,7 +78,7 @@ export const BENCH_WORDS: Readonly<Record<Locale, BenchWords>> = {
     },
     stepsOf: (done, all) => `${done} de ${all} pasos`,
     isDone: "Ya no se puede mejorar",
-    again: "Otra vez, a mitad de precio",
+    again: "Otra vez, por la mitad",
     lacks: {
       money: "No hay bastante dinero",
       metal: "No hay bastante chatarra",
