@@ -5,11 +5,14 @@ import {
   useSyncExternalStore,
   type CSSProperties,
 } from "react"
-import { FOUND, WARES } from "@/src/outside/town/sim/gives"
+import { MENDS, FOUND, WARES } from "@/src/outside/town/sim/gives"
 import { isResident } from "@/src/game/sim/residents"
 import type { WholeState } from "@/src/game/sim/state"
 import type { Meanwhile } from "@/src/game/sim/meanwhile"
 import { numberOf } from "@/src/ui/hud/places"
+import { Hearts } from "@/src/outside/combat/ui/yard/Hearts"
+import { YARD_WORDS } from "@/src/outside/combat/ui/yard/yardWords"
+import { HEARTS } from "@/src/game/sim/people"
 import type { AtBreakfast } from "@/src/game/sim/breakfast"
 import type { Act } from "@/src/game/sim/acts"
 import type { World } from "@/src/sim/world"
@@ -84,6 +87,10 @@ const promptText = (
     }
     case "refuel":
       return act.lacks ? text.cannotRefuel[act.lacks] : text.does.refuel
+    case "mend": {
+      const what = text.does.mend(text.people[act.who].name, MENDS)
+      return act.can ? what : `${what}. ${text.does.cannotBuy}`
+    }
     case "giveRoom": {
       const room = numberOf(world, act.room)
       return act.can
@@ -212,7 +219,7 @@ export const TownHud = ({
   const text = townWordsOf(locale, hud?.map)
   const own = HOME_WORDS[locale]
   if (!hud) return null
-  const { talk, prompt, slip, bags, stock, news } = hud
+  const { talk, prompt, slip, bags, stock, news, hearts, seesBroken } = hud
   const placeText = (place: string | null) =>
     (place && text.places[place]) || text.somewhere
   const says = hud.isResting
@@ -228,6 +235,14 @@ export const TownHud = ({
     <div className="hud town-home">
       {!hud.isInBed && !hud.isReading && (
         <aside className="town-slip note">
+          {hearts && (
+            <Hearts
+              {...{ left: hearts.left, most: HEARTS, blue: hearts.blue }}
+              label={YARD_WORDS[locale].hearts(
+                ...([hearts.left, HEARTS, hearts.blue] as const),
+              )}
+            />
+          )}
           <h3>{text.heard}</h3>
           <ul>
             {slip.map(({ id, isDone }) => (
@@ -288,6 +303,11 @@ export const TownHud = ({
           {text.wantsBread}
         </Saying>
       ))}
+      {seesBroken && seesBroken !== who && (
+        <Saying id={seesBroken} pictures={pictures}>
+          {text.broken}
+        </Saying>
+      )}
       {sayingsIn(hud, own)
         .filter(({ id }) => id !== who)
         .map(({ id, line }) => (

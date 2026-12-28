@@ -20,6 +20,11 @@ export type Person = Kept &
     /** Each is at the inn or in the street on their own. */
     at: "inn" | "street"
     hearts: number
+    /**
+     * How many of their blue hearts are whole. It is missing for who has none yet. Nothing but the
+     * armorer mends one.
+     */
+    blue?: number
   }>
 
 export type People = Readonly<Record<string, Person>>
@@ -31,7 +36,11 @@ export const HEARTS = HITS
 export const atInn = (
   arms: Kept["arms"] = [],
   rounds: Rounds = NO_ROUNDS,
-): Person => ({ at: "inn", hearts: HEARTS, arms, rounds })
+  blue?: number,
+): Person => ({
+  ...{ at: "inn", hearts: HEARTS, arms, rounds },
+  ...(blue !== undefined && { blue }),
+})
 
 export const allAtInn = (players: readonly string[]): People =>
   Object.fromEntries(players.map((id) => [id, atInn()]))
@@ -41,6 +50,7 @@ export const armsIn = (pack: Pack): Kept["arms"] => whatIn(pack).filter(isArm)
 const isSame = (one: Person, other: Person) =>
   one.at === other.at &&
   one.hearts === other.hearts &&
+  one.blue === other.blue &&
   one.arms.length === other.arms.length &&
   one.arms.every((arm, i) => arm === other.arms[i]) &&
   one.rounds.cartridges === other.rounds.cartridges &&
@@ -55,6 +65,7 @@ export const asInStreet = (
   const changed = Object.entries(fighters).flatMap(([id, fighter]) => {
     const now: Person = {
       ...{ at: "street", hearts: fighter.hearts },
+      ...(fighter.blue && { blue: fighter.blue.left }),
       ...{ arms: armsIn(packs[id] ?? []), rounds: roundsOf(fighter) },
     }
     return isSame(people[id], now) ? [] : [[id, now] as const]

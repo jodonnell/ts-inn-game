@@ -299,6 +299,16 @@ export const outdoorsFor = (owns: readonly WareId[]): number => {
   return filter ? WARES[filter].outdoors : NIGHT.clock.most
 }
 
+/** What a blue heart costs that is broken, to have it mended. */
+export const MENDS = 10
+
+/** Which wares give everybody one more. */
+const MORE_BLUE: Readonly<Partial<Record<WareId, number>>> = {}
+
+/** How many blue hearts somebody has who has any, in an inn that owns these. The first is a gift. */
+export const blueWith = (owns: readonly WareId[]): number =>
+  owns.reduce((sum, each) => sum + (MORE_BLUE[each] ?? 0), 1)
+
 /** What the baker makes of one sack of flour, and what a guest pays for a loaf, and with coffee. */
 export const BREAD = { loaves: 4, price: 18, withCoffee: 32 } as const
 

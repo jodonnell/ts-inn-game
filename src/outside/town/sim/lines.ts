@@ -33,6 +33,9 @@ export const LINES = {
   armorerHasNoRoom: { pages: 1 },
   /** and as he gets one */
   armorerGetsRoom: { pages: 2 },
+  /** What he gives for it, and as he has mended that. */
+  armorerPlate: { pages: 3 },
+  armorerMends: { pages: 1 },
   /** and as he lacks something to work */
   armorerIsHungry: { pages: 1 },
   armorerIsThirsty: { pages: 1 },

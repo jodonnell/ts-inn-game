@@ -9,6 +9,7 @@ import { walkToGoal } from "@/src/sim/strolling"
 import { AS_GUEST } from "@/src/sim/townSeen"
 import { findRoom, type Place, type World } from "@/src/sim/world"
 import { chance } from "@/src/outside/combat/sim/yard/chance"
+import { DAY } from "@/src/outside/town/sim/hours"
 import type { LineId } from "@/src/outside/town/sim/lines"
 import { RESCUED, type RescuedId } from "@/src/outside/town/sim/place"
 import { TOWN_CONFIG } from "./config"
@@ -52,6 +53,15 @@ export type Who = Readonly<{
   tells: LineId
   /** and then as they do. */
   says: Readonly<Record<Does, LineId>>
+  /** What they do for each player while they can work, from when until when. */
+  serves?: Readonly<{
+    from: number
+    until: number
+    /** A blue heart for whoever has none yet, with these words, */
+    gives: LineId
+    /** and one that is broken mended, with these. */
+    mends: LineId
+  }>
   /** That at work goes by what there is for it. */
   saysAtWork?: (town: Town) => LineId
 }>
@@ -70,6 +80,10 @@ export const RESIDENTS: Readonly<Record<RescuedId, Who>> = {
     // At the desk of his own room
     worksAt: (world, _, room) => wayToDesk(world, room),
     canWork: () => true,
+    serves: {
+      ...{ from: 7 * 60 + 15, until: DAY.evening },
+      ...{ gives: "armorerPlate", mends: "armorerMends" },
+    },
     ...{ thanks: "armorerThanks", tells: "armorerTells" },
     says: {
       ...{ work: "armorerWorks", rest: "armorerRests" },
@@ -137,6 +151,18 @@ export const isAtIt = (
   state.town?.residents[who] !== undefined &&
   lackOf(state, who) === null &&
   RESIDENTS[who].canWork(state, config)
+
+/** What one of them does for players now, if anything. */
+export const servesNow = (
+  state: WholeState,
+  who: RescuedId,
+  config: Config,
+): Who["serves"] | null => {
+  const { serves } = RESIDENTS[who]
+  if (!serves || !isAtIt(state, who, config)) return null
+  const minute = minutesIntoDay(timeOf(state, config), config)
+  return minute >= serves.from && minute < serves.until ? serves : null
+}
 
 /** What one of them says who has nothing new to tell. */
 export const asTheyDo = (

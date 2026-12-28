@@ -15,6 +15,8 @@ import type { WholeState } from "./state"
 import { findRoom, type Place, type World } from "@/src/sim/world"
 import { farBetween } from "@/src/outside/combat/sim/yard/geometry"
 import {
+  blueWith,
+  MENDS,
   BREAD,
   MEALS,
   RECOVERY,
@@ -41,6 +43,7 @@ import {
   RESIDENTS,
   residentsIn,
   roomOf,
+  servesNow,
   sleeps,
   withResident,
   withRoomFor,
@@ -69,6 +72,8 @@ export type Act =
   | Readonly<{ kind: "rest" }>
   | Readonly<{ kind: "breakfast"; does: AtBreakfast }>
   | Readonly<{ kind: "openShop" }>
+  /** A blue heart of theirs is broken, and who mends it is here. */
+  | Readonly<{ kind: "mend"; who: RescuedId; can: boolean }>
   /** The room whose key they carry is for somebody who lives here, or isn't ready for that. */
   | Readonly<{ kind: "giveRoom"; who: RescuedId; room: string; can: boolean }>
   /** What has to do with what the day brought: see events/. */
@@ -130,6 +135,9 @@ export const lineFor = (
   if (!one.thanked.includes(playerId)) return news(thanks)
   const { hears } = lineOf(tells)
   if (hears && !heard.includes(hears)) return news(tells)
+  const serves = servesNow(state, who, config)
+  if (serves && town.people[playerId].blue === undefined)
+    return news(serves.gives)
   return old(asTheyDo(world, state, who, config))
 }
 
@@ -263,6 +271,14 @@ export const actOf = (
     })
   const news = near.find(({ isNews }) => isNews)
   if (news) return { kind: "talk", who: news.who, line: news.line }
+  const { blue } = town.people[id]
+  const mender = residentsIn(town).find(
+    ([who, one]) =>
+      isBeside(world, one.place, place, TALKS, config) &&
+      servesNow(state, who, config),
+  )?.[0]
+  if (mender && blue !== undefined && blue < blueWith(town.owns))
+    return { kind: "mend", who: mender, can: moneyOf(state) >= MENDS }
   const wanted = town.carries.includes(id)
     ? town.bread?.wanted.find(({ guest }) => {
         const at = placeOfTalker(state, guest)
@@ -309,6 +325,12 @@ export const hearing = (town: Town, hears: HeardId | undefined): Town =>
     ? town
     : { ...town, heard: [...town.heard, hears] }
 
+/** The town with so many whole blue hearts for a player. */
+const withBlue = (town: Town, id: string, blue: number): Town => ({
+  ...town,
+  people: { ...town.people, [id]: { ...town.people[id], blue } },
+})
+
 /** What comes of it once somebody begins to say this. */
 const saying = (
   state: WholeState,
@@ -326,6 +348,8 @@ const saying = (
         ...{ ...one, thanked: [...one.thanked, playerId] },
       }),
     }
+  if (isResident(who) && line === RESIDENTS[who].serves?.gives)
+    return { ...state, town: withBlue(next, playerId, blueWith(next.owns)) }
   const day = dayOf(timeOf(state, config), config)
   switch (line) {
     case "patientGets":
@@ -398,6 +422,17 @@ export const doAct = (
       return {
         ...withCost(state, price),
         town: { ...left, owns: [...town.owns, act.ware] },
+      }
+    }
+    case "mend": {
+      const { who, can } = act
+      const { serves } = RESIDENTS[who]
+      if (!can || !serves) return state
+      const mended = withBlue(town, playerId, town.people[playerId].blue! + 1)
+      const talk = { who, line: serves.mends, page: 0 }
+      return {
+        ...withCost(state, MENDS),
+        town: { ...mended, talks: { ...town.talks, [playerId]: talk } },
       }
     }
     case "event":

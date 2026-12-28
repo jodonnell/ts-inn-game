@@ -17,6 +17,7 @@ import { isArm } from "@/src/outside/town/sim/arming"
 import { leftBehind } from "@/src/outside/town/sim/bags"
 import { putAway } from "@/src/outside/town/sim/chest"
 import {
+  blueWith,
   FOUND,
   LOOT,
   OWN_PLACES,
@@ -71,6 +72,12 @@ const tripOf = (state: WholeState, { today, nights }: Town) => {
   }
 }
 
+/** The blue hearts that somebody goes out with, if they have any. */
+const blueOf = ({ people, owns }: Town, id: string) => {
+  const { blue: left } = people[id]
+  return left === undefined ? {} : { blue: { left, most: blueWith(owns) } }
+}
+
 /** The street as they come out into it: on a trip of their own, or that of who is out already. */
 const streetFor = (
   state: WholeState,
@@ -83,6 +90,7 @@ const streetFor = (
   const going = {
     ...{ step, owns: town.owns, places: placesIn(town.owns) },
     players: goers.map((id) => ({
+      ...blueOf(town, id),
       ...{ id, meals: town.meals[id] ?? [], pack: packAtHome(town, id) },
       ...{ hearts: town.people[id].hearts, kept: town.people[id] },
     })),
@@ -295,7 +303,11 @@ export const comeIn = (
   // Whoever didn't come in by themselves has nothing any more.
   const people = ids.map((id) => {
     const { arms, rounds } = rest.people[id]
-    return [id, isIn(id) ? atInn(arms, rounds) : atInn()]
+    const blue = fighters[id].blue?.left
+    return [
+      id,
+      isIn(id) ? atInn(arms, rounds, blue) : atInn([], undefined, blue),
+    ]
   })
   const now = timeOf(state, config)
   const day = dayOf(now, config)

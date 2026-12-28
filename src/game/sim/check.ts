@@ -146,6 +146,7 @@ const townIn = (world: World): Is<Town> => {
     people: listed(
       recordOf<Person>({
         ...{ at: keyOf({ inn: 0, street: 0 }), hearts: whole(0, MOST_HEARTS) },
+        blue: maybe(whole(0, MOST_HEARTS)),
         ...{ arms: setOf(isFound), rounds: isRounds },
       }),
     ),

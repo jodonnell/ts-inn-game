@@ -10,7 +10,7 @@ import { freshFighter } from "@/src/outside/combat/sim/yard/create"
 import { isUp } from "@/src/outside/combat/sim/yard/fighters"
 import { farBetween } from "@/src/outside/combat/sim/yard/geometry"
 import { YARD } from "@/src/outside/combat/sim/yard/numbers"
-import type { Yard } from "@/src/outside/combat/sim/yard/state"
+import type { Blue, Yard } from "@/src/outside/combat/sim/yard/state"
 import { canHelp } from "@/src/outside/combat/sim/yard/waves"
 import { arenasOf } from "./arenas"
 import { armed, isArm, withoutUsed } from "./arming"
@@ -41,6 +41,8 @@ type Goes = Readonly<{
   meals: readonly MealId[]
   /** Their hearts, if they haven't as many as anybody. */
   hearts?: number
+  /** Their blue hearts, if they have any. */
+  blue?: Blue
   /** What they have to fight with. */
   kept?: Kept
   /** What they have in their backpack, if it is more than that. */
@@ -99,10 +101,13 @@ export const withMore = (
   const fighters = { ...yard.fighters }
   for (const { id, meals, kept, ...is } of players) {
     const gear = gearFor(meals, owns)
-    const { hearts = gear.hearts } = is
+    const { hearts = gear.hearts, blue } = is
     const rounds = Math.min(gear.rounds, cartridgesOf(kept))
     const fresh = freshFighter(startFor(map, fighters))
-    fighters[id] = { ...fresh, hearts, rounds, gear }
+    fighters[id] = {
+      ...{ ...fresh, hearts, rounds, gear },
+      ...(blue && { blue }),
+    }
   }
   // One that was a weapon once may be none any more.
   const packs = players.map(({ id, kept, pack }) => [

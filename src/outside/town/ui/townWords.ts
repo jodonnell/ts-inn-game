@@ -58,6 +58,8 @@ export type TownWords = Readonly<{
     openChest: string
     /** For somebody who was brought home, to live in. */
     giveRoom: (name: string, room: string) => string
+    /** By whom, and for how much. */
+    mend: (name: string, dollars: number) => string
     roomNotReady: (room: string) => string
     openShop: string
     goOn: string
@@ -96,6 +98,8 @@ export type TownWords = Readonly<{
   carriesBread: string
   /** What they say to themselves on the first morning. */
   looksForFood: string
+  /** By who mends it, of a blue heart. */
+  broken: string
   wantsBread: string
   found: string
   /** The chest at the inn, and what F does there */
@@ -209,6 +213,14 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       armorerRests: ["I'm not idle. I'm letting something cool."],
       armorerHasNoRoom: [
         "I can't hammer in a lobby. People are reading. Is there a room for me, with a table in it?",
+      ],
+      armorerPlate: [
+        "Here. For the room. I beat my second-best pan flat for it.",
+        "You wear it under the coat, on the left. No. Your left.",
+        "It stops one of anything. Then it's a pan with a hole, and you bring it to me. Ten dollars. The hole you can keep.",
+      ],
+      armorerMends: [
+        "There. Flatter than before. Do mind the next one, it was a good pan.",
       ],
       armorerIsHungry: [
         "I don't hammer on an empty stomach. I miss, and then it's my thumb.",
@@ -451,6 +463,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       openChest: "Open the chest",
       giveRoom: (name, room) => `Give ${name} room ${room}, for good`,
       roomNotReady: (room) => `Room ${room} isn't ready for anybody`,
+      mend: (name, dollars) => `Have ${name} mend your blue heart, $${dollars}`,
       openShop: "Open the shop",
       goOn: "Go on",
       end: "Right",
@@ -495,6 +508,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
     resting: "Resting. Any step gets you up.",
     carriesBread: "A loaf in hand, for whoever asks for it",
     looksForFood: "I should see what is left in the supply closet.",
+    broken: "There's a hole in my pan. I can see it from here.",
     wantsBread: "Is that bread I smell?",
     found: "Found",
     chest: "Chest",
@@ -623,6 +637,14 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       armorerRests: ["No estoy ocioso. Estoy dejando que algo se enfríe."],
       armorerHasNoRoom: [
         "No puedo dar martillazos en un vestíbulo. Hay gente leyendo. ¿Tiene una habitación para mí, con mesa?",
+      ],
+      armorerPlate: [
+        "Tenga. Por la habitación. He aplanado mi segunda mejor sartén.",
+        "Se lleva debajo del abrigo, a la izquierda. No. A su izquierda.",
+        "Para un golpe de lo que sea. Después es una sartén con agujero, y me la trae. Diez dólares. El agujero se lo puede quedar.",
+      ],
+      armorerMends: [
+        "Ya está. Más plana que antes. Cuidado con la próxima, que era buena sartén.",
       ],
       armorerIsHungry: [
         "Con el estómago vacío no martilleo. Fallo, y entonces es mi pulgar.",
@@ -869,6 +891,8 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       giveRoom: (name, room) =>
         `Dar la habitación ${room} a ${name}, para siempre`,
       roomNotReady: (room) => `La habitación ${room} no está lista`,
+      mend: (name, dollars) =>
+        `Que ${name} te arregle el corazón azul, $${dollars}`,
       openShop: "Abrir la tienda",
       goOn: "Seguir",
       end: "Bien",
@@ -913,6 +937,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
     resting: "Descansando. Un paso y te levantas.",
     carriesBread: "Un pan en la mano, para quien lo pida",
     looksForFood: "Debería mirar qué queda en el cuarto de suministros.",
+    broken: "Mi sartén tiene un agujero. Lo veo desde aquí.",
     wantsBread: "¿Huele a pan?",
     found: "Encontrado",
     chest: "Baúl",
