@@ -43,7 +43,7 @@ const mount = (state: WholeState, pocket?: Pocket) => {
   return (next: WholeState) => act(() => pictures.show(pictureOf(next)))
 }
 
-it("shows nothing of a town in the usual game", () => {
+it("shows nothing of a town in the classic game", () => {
   const { town: _, ...usual } = begun()
   void _
   mount(usual)

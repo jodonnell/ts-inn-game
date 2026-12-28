@@ -182,7 +182,7 @@ it("goes on from a game that was saved before there was any of this", () => {
 it("is kept in a save, and only as it can be", () => {
   const state = inn({ news: [NOON - 20, NOON - 5], guests: [] })
   expect(stateOf(state, world)).toBe(state)
-  const read = readSave(writeSave(state), { world })
+  const read = readSave(writeSave(state))
   expect(read.ok && read.state.phone.news).toEqual(state.phone.news)
   const three = inn({ news: [NOON - 30, NOON - 20, NOON - 5], guests: [] })
   expect(stateOf(three, world)).toBeNull()

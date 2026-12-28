@@ -125,7 +125,7 @@ describe("guests who are asleep as a game starts", () => {
 
   it("make a state that others take, and that is saved as it is", () => {
     expect(stateOf(game, world)).toBe(game)
-    const read = readSave(writeSave(game), { world })
+    const read = readSave(writeSave(game), (data) => stateOf(data, world))
     expect(read.ok && read.state).toEqual(game)
   })
 
@@ -284,7 +284,7 @@ describe("a guest who has settled in", () => {
 
   it("makes a state that others take, and that is saved as it is", () => {
     expect(stateOf(inBed, world)).toBe(inBed)
-    const read = readSave(writeSave(inBed), { world })
+    const read = readSave(writeSave(inBed), (data) => stateOf(data, world))
     expect(read.ok && read.state).toEqual(inBed)
   })
 })

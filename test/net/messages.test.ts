@@ -192,6 +192,10 @@ it("reads how it is in the room", () => {
   expect(roomIn(sent)).toStrictEqual(room)
   expect(roomIn({ kind: "room", ...room, name: 5 })?.name).toBe("")
   expect(roomIn({ ...sent, isTrial: true })?.isTrial).toBe(true)
+  const anew = { step: 9, begunAnew: 1 }
+  expect(roomIn({ ...sent, at: anew })?.at).toStrictEqual(anew)
+  for (const begunAnew of [-1, 0.5, "1", null])
+    expect(roomIn({ ...sent, at: { step: 9, begunAnew } })).toBeNull()
   for (const other of [
     ...[null, room, { kind: "room", ...room, isReady: "yes" }],
     { kind: "room", name: "Ana", isReady: true, game, at },

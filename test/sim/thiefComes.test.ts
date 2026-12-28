@@ -87,7 +87,7 @@ describe("a day with a thief", () => {
     expect(waits.thiefWaits).toBe(DAY + CONFIG.newDay)
     const saved = { ...state, thiefWaits: waits.thiefWaits }
     expect(stateOf(saved, world)).toBe(saved)
-    expect(readSave(writeSave(saved), { world })).toEqual({
+    expect(readSave(writeSave(saved))).toEqual({
       ...{ ok: true, state: saved },
     })
     const over = tick(world, { ...saved, thiefWaits: noon - 1 }, {}, NEVER)
@@ -118,7 +118,7 @@ describe("a day with a thief", () => {
 
   it("is kept by a save, and must be the day it is drawn for", () => {
     const state = before()
-    expect(readSave(writeSave(state), { world })).toMatchObject({
+    expect(readSave(writeSave(state))).toMatchObject({
       ...{ ok: true, state: { troubles: state.troubles } },
     })
     const due = [{ id: "thief", at: DAY + noon }]

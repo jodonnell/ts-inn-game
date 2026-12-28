@@ -1,5 +1,5 @@
 import type { Transport } from "@/src/shared/net/connection"
-import type { Moment } from "@/src/shared/net/messages"
+import { isFurther, momentOf, type Moment } from "@/src/shared/sim/state"
 import { codeInLink, readCode } from "@/src/shared/net/rooms"
 import {
   readSaveCode,
@@ -122,10 +122,11 @@ type HowToSave = Readonly<{
   hasMoved: () => boolean
 }>
 
+/** For a game that is only to try something out: nobody saves it, or ends it by a save. */
+const NEVER: HowToSave = { keep: () => false, hasMoved: () => false }
+
 type MenuOptions = Readonly<{
   rules: Rules<GameState>
-  /** Whether a game is only to try something out, so that nobody saves it. */
-  isTriedOut?: (state: GameState) => boolean
   controls: InputSource
   /** Makes up the seed of a game. */
   seed: () => number
@@ -145,11 +146,6 @@ type MenuOptions = Readonly<{
   onChange: (view: MenuView) => void
 }>
 
-const momentOf = (game: Game): Moment => {
-  const { step } = game.getFrame().current
-  return { step }
-}
-
 /** Puts a room's code, or none, into the address: a reload then leads back there. */
 const setAddress = (code: string) => {
   const address = new URL(window.location.href)
@@ -163,7 +159,6 @@ const setAddress = (code: string) => {
  */
 export const createMenu = ({
   rules,
-  isTriedOut = () => false,
   controls,
   seed,
   begin,
@@ -173,8 +168,12 @@ export const createMenu = ({
   reload,
   onChange,
 }: MenuOptions) => {
-  const alone = createSaves("alone", [PLAYERS[1]])
-  const together = createSaves("together", Object.values(PLAYERS))
+  const alone = createSaves("alone", [PLAYERS[1]], rules.stateOf)
+  const together = createSaves(
+    "together",
+    Object.values(PLAYERS),
+    rules.stateOf,
+  )
   let view: MenuView = { kind: "main" }
   let room: Room | null = null
   /** What saves the game that is played, and whether it could. */
@@ -223,7 +222,7 @@ export const createMenu = ({
     show({ ...next, isSaved })
     if (!isNew) return
     const autosave = createAutosave({
-      ...{ game: { watch: watch ?? game.watch }, isSaved, keep, isTriedOut },
+      ...{ game: { watch: watch ?? game.watch }, isSaved, keep },
       ...{ isTaken: hasMoved, onTaken: goToMain },
       onKept(isKept) {
         isSaved = isKept
@@ -250,9 +249,7 @@ export const createMenu = ({
   })
   /** Whether a room is only to try something out, so that nobody saves its game. */
   const isTrial = (room: RoomView) =>
-    room.kind === "playing"
-      ? isTriedOut(room.game.getFrame().current)
-      : room.kind === "lobby" && room.isTrial === true
+    (room.kind === "playing" || room.kind === "lobby") && room.isTrial === true
   const showRoom = (role: "host" | "guest") => (next: RoomView) => {
     if (next.kind === "lobby") ({ code } = next)
     if (next.kind === "lobby" && role === "host") memory.keepHosted(code)
@@ -263,14 +260,16 @@ export const createMenu = ({
       const about = next.kind === "failed" && joined ? { isSaved } : {}
       return show({ kind: "room", role, room: next, ...about })
     }
-    const { gameId, watchHost, ...playing } = next
+    const { gameId, watchHost, isTrial: isTried, ...playing } = next
+    if (isTried)
+      return play({ ...playing, seat: role === "guest" ? 2 : 1 }, NEVER)
     if (role === "guest")
       return play({ ...playing, seat: 2 }, copyOf(gameId, watchHost))
     play(
       { ...playing, seat: 1 },
       {
         keep: (state) => together.keep(state, gameId),
-        hasMoved: isTrial(next) ? () => false : together.isTaken,
+        hasMoved: together.isTaken,
       },
     )
   }
@@ -279,9 +278,10 @@ export const createMenu = ({
     if (isTrial(next)) isSaved = false
     else if ("gameId" in next && next.gameId !== joined) {
       const save = together.read()
-      const theirs = next.kind === "lobby" ? next.at : momentOf(next.game)
+      const theirs =
+        next.kind === "lobby" ? next.at : momentOf(next.game.getFrame().current)
       const own = save?.ok && save.game === next.gameId ? save.state : null
-      const isFurtherOn = own && theirs && own.step > theirs.step
+      const isFurtherOn = own && theirs && isFurther(own, theirs)
       isSaved = own !== null && !isFurtherOn
       if (save && !isSaved && !memory.isHostedHere(code)) {
         asked = next
@@ -328,9 +328,7 @@ export const createMenu = ({
     const nobody = { isLost: false, friend: null, news: null }
     play(
       { kind: "playing", seat: 1, game, ...nobody },
-      triedOut
-        ? { keep: () => false, hasMoved: () => false }
-        : { keep: alone.keep, hasMoved: alone.isTaken },
+      triedOut ? NEVER : { keep: alone.keep, hasMoved: alone.isTaken },
     )
   }
   const startOrAsk = (again: Again = {}) => {
@@ -479,10 +477,10 @@ export const createMenu = ({
       if (view.kind === "main") show({ kind: "bringIn" })
     },
     /** Saves the game of a code here, to be gone on with. */
-    bringIn: (typed: string) => bringInRead(readSaveCode(typed)),
+    bringIn: (typed: string) => bringInRead(readSaveCode(typed, rules.stateOf)),
     /** The same with that of a file. */
     bringInFile: (file: Pick<Blob, "size" | "text">) =>
-      bringInRead(readSaveFile(file), true),
+      bringInRead(readSaveFile(file, rules.stateOf), true),
     /** Lets a friend's game, or a code's, take the place of the saved one. */
     replaceSave() {
       if (view.kind === "takeOver") {

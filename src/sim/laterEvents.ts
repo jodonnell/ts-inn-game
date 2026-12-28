@@ -13,8 +13,7 @@ import { hasUpgrade } from "./upgrades"
  * All that a later day may bring. To add an event, add one entry here, and nothing
  * elsewhere needs to know of it: see pickEvents.ts for what each field says, and how it is
  * picked. What the event does then has a file of its own, and its other numbers are in
- * config/. Saves go by the place of an event in this list, so add new ones at its end, and
- * raise SAVE_VERSION if any other moves.
+ * config/.
  *
  * Saturday, which is day 1, is to have only those that few guests are enough for and that
  * players can cope with so early. So the thief waits for Sunday.

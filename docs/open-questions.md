@@ -1837,21 +1837,7 @@ they bring is in `docs/bar-plan.md`.
 - Three come again and again: Walt (whiskey), Dolores (cocktail) and Merle (beer). They always have the same. Default: so.
 - They give no stars and mind nothing. Default: so.
 
-## Save codes with animals in them
-
-- What animals leave in the state made codes of long games up to 2072 characters long, over the 2000 that a message
-  takes. So 64 more names of fields have a character of their own in a code, which now starts with INN3. Default: so.
-
 ## Events of later days
-
-### Save codes with these events
-
-- Codes got too long in a full inn. So a save has the times of all cobwebs as texts of their digits, and only the time of a call of which nothing else is known. That takes some 50 characters off any code with swept
-  cobwebs. Default: so.
-- With all 54 events codes got up to 2203 characters long. So a code has one character for some 1200 pieces of a save now:
-  names of fields, words, starts of places, and all that guests say or mind and that is sold (`src/save/pieces.ts`). It starts
-  with INN4. Codes with INN3 are still read, as what they are short for hasn't changed. The longest was 1936 characters in
-  some fifty games of ten days, looked at every 30 seconds: that inn had bought all there is from the start. In others it was 1897. Default: so.
 
 ## The garbage truck
 

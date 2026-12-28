@@ -6,7 +6,6 @@ import type { GameState } from "@/src/sim/state"
 import { QUARRELS } from "@/src/sim/feud"
 import { quietInn as innWorld } from "../quietInn"
 import { game } from "./checkedGame"
-import { innMovedBy, movedInto } from "../save/movedInn"
 import { at, DAY, HOUR } from "./saturday"
 
 const today = CONFIG.maid.firstDay + 2
@@ -73,13 +72,9 @@ describe("the handyman, in a state from outside", () => {
     expect(read(handyman)).toBeNull()
   })
 
-  it("is saved by the room he is in, wherever that is", () => {
+  it("is saved where he is", () => {
     const state = read(there)!
-    const moved = innMovedBy({ x: 1, y: 2 })
-    expect(readSave(writeSave(state), { world: moved })).toEqual({
-      ok: true,
-      state: movedInto(innWorld, moved, state),
-    })
+    expect(readSave(writeSave(state))).toEqual({ ok: true, state })
   })
 
   it("isn't shut in a closed room", () => {

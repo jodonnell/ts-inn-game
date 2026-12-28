@@ -6,6 +6,10 @@ import type { Game } from "./game"
 const SECONDS_APART = 5
 const STEPS_APART = SECONDS_APART * CONFIG.stepsPerSecond
 
+/** After an opening the steps are counted from the start again. */
+const isLongSince = (one: number, step: number) =>
+  step < one || step >= one + STEPS_APART
+
 type AutosaveOptions = Readonly<{
   game: Pick<Game, "watch">
   /** Whether it goes on from what is saved. If it is missing, it doesn't. */
@@ -14,8 +18,6 @@ type AutosaveOptions = Readonly<{
   keep: (state: GameState) => boolean
   /** Called with whether the game is saved, each time that this changes. */
   onKept: (isKept: boolean) => void
-  /** Whether it is only tried out, and is nobody's game to go on with. */
-  isTriedOut?: (state: GameState) => boolean
   /** Whether another window has gone on with this game, or begun another. */
   isTaken: () => boolean
   /** Called once that is so, for this game to be ended. */
@@ -31,7 +33,6 @@ export const createAutosave = ({
   isSaved = false,
   keep,
   onKept,
-  isTriedOut = () => false,
   isTaken,
   onTaken,
 }: AutosaveOptions) => {
@@ -59,10 +60,9 @@ export const createAutosave = ({
     if (isKept !== wasKept) onKept(isKept)
   }
   const unwatch = game.watch((state) => {
-    if (isTriedOut(state)) return
     latest = state
     if (!kept) kept = state
-    else if (triedAt === null || state.step >= triedAt + STEPS_APART) save()
+    else if (triedAt === null || isLongSince(triedAt, state.step)) save()
   })
   const onVisibility = () => {
     if (document.visibilityState === "hidden") save()

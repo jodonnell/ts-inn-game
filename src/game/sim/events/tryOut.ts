@@ -13,7 +13,7 @@ import { TOWN_EVENTS } from "./list"
 
 /*
  * A game with a town that begins shortly before one of its events, to try that out: see
- * laterDay.ts in src/sim for the usual game.
+ * laterDay.ts in src/sim for one without a town.
  */
 
 /** How long before the event it begins, in minutes of the clock, unless that says. */

@@ -194,8 +194,8 @@ export type Town = Readonly<{
 
 export type WholeState = GameState &
   Readonly<{
-    /** A fight in place of everything else, or nothing: see yard/. It is never saved. */
+    /** A fight in place of everything else, or nothing: see yard/. */
     yard?: Yard
-    /** The town around the inn, where that is tried out. It is never saved either. */
+    /** The town around the inn. Only the classic game has none, and what is tried out without it. */
     town?: Town
   }>

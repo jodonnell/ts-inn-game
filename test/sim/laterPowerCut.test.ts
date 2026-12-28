@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { readSave, writeSave } from "@/src/save/format"
+import { stateOf } from "@/src/sim/check"
 import { MINUTES_PER_DAY, stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { NO_INPUT, type Inputs } from "@/src/shared/sim/input"
@@ -108,7 +109,7 @@ describe("the power on a later day with a thunderstorm", () => {
     const out = until(at(from - 1), by, isPowerOut)
     const back = { ...out, power: { back: out.step } }
     for (const state of [out, back]) {
-      const read = readSave(writeSave(state))
+      const read = readSave(writeSave(state), (data) => stateOf(data, innWorld))
       if (!read.ok) throw new Error("It can't be read")
       expect(read.state.power).toEqual(state.power)
       const next = tick(innWorld, read.state, {})

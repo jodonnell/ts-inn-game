@@ -136,9 +136,10 @@ it("says which game it has", () => {
   expect(saves.read()).toEqual({ ok: true, state: gameAt(3), game: G1 })
 })
 
-it("never goes back in the same game, and doesn't say that it is kept", () => {
+it("never goes back in a game that it read, and doesn't say that it is kept", () => {
   const saves = createSaves("alone", ["p1"])
   saves.keep(gameAt(9), G1)
+  saves.read()
   expect(saves.keep(gameAt(8), G1)).toBe(false)
   expect(saves.read()).toMatchObject({ state: { step: 9 } })
   expect(saves.keep(gameAt(10), G1)).toBe(true)
@@ -146,6 +147,17 @@ it("never goes back in the same game, and doesn't say that it is kept", () => {
   // Another game is no older, however long it has gone on.
   saves.keep(gameAt(3), G2)
   expect(saves.read()).toMatchObject({ state: { step: 3 }, game: G2 })
+})
+
+it("goes along with a game whose steps begin at 0 again, but not back before that", () => {
+  const saves = createSaves("alone", ["p1"])
+  expect(saves.keep(gameAt(900), G1)).toBe(true)
+  const anew = { ...gameAt(1), begunAnew: 1 }
+  expect(saves.keep(anew, G1)).toBe(true)
+  // As when a friend goes on with a copy from before
+  saves.read()
+  expect(saves.keep(gameAt(950), G1)).toBe(false)
+  expect(saves.read()).toMatchObject({ state: { step: 1, begunAnew: 1 } })
 })
 
 it("goes back in the same game once told to, and only from there", () => {

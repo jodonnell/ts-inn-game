@@ -232,7 +232,7 @@ describe("a cup of coffee in hand", () => {
     const lying = { kind: "floor", ...hallwayEntrance } as const
     for (const cups of [cupOf("ann"), { "cup-1": lying }]) {
       const state = { ...start, cups }
-      const read = readSave(writeSave(state), { world })
+      const read = readSave(writeSave(state))
       if (!read.ok) throw new Error("It can't be read")
       expect(read.state).toEqual(state)
     }

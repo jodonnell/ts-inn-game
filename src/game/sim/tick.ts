@@ -1,5 +1,6 @@
 import { CONFIG, type Config } from "@/src/sim/config"
 import type { Inputs } from "@/src/shared/sim/input"
+import { countedOn } from "@/src/shared/sim/state"
 import { tick as tickInn } from "@/src/sim/tick"
 import { TOWN_CONFIG } from "./config"
 import { stepOpening } from "./opening"
@@ -44,12 +45,11 @@ export const foresee = (
       )
 }
 
-/** One step of the whole game: see `tick` of the inn, which keeps what it doesn't know of. */
-export const tick = (
+const stepOf = (
   before: World,
   was: WholeState,
   inputs: Inputs,
-  config: Config = CONFIG,
+  config: Config,
 ): WholeState => {
   const { town } = was
   if (!town) return stepInside(before, was, inputs, config)
@@ -65,3 +65,11 @@ export const tick = (
     home: (state, given) => stepInside(before, state, given, TOWN_CONFIG),
   })
 }
+
+/** One step of the whole game: see `tick` of the inn, which keeps what it doesn't know of. */
+export const tick = (
+  before: World,
+  was: WholeState,
+  inputs: Inputs,
+  config: Config = CONFIG,
+): WholeState => countedOn(was, stepOf(before, was, inputs, config))

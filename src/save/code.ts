@@ -1,6 +1,11 @@
 import type { GameState } from "@/src/sim/state"
-import { LONGEST_SAVE, readSave, writeSave, type ReadSave } from "./format"
-import { lengthened, shortened } from "./pieces"
+import {
+  LONGEST_SAVE,
+  readSave,
+  writeSave,
+  type ReadSave,
+  type StateOf,
+} from "./format"
 
 /** Why there is no game in a code. */
 export type CodeProblem =
@@ -20,20 +25,15 @@ export type ReadCode =
   | Readonly<{ ok: false; problem: CodeProblem }>
 
 /** Which way to make a code this is. Raise it with any change of that. */
-const WAY = 4
-/**
- * And the first way whose codes can still be read. In way 3 fewer pieces of a save had a
- * character of their own, but those that had one have the same now: see pieces.ts.
- */
-const FIRST_READ = 3
+const WAY = 5
 /** What every code starts with. */
 const START = `INN${WAY}-`
 /** The same of any way there was, and any that may come. */
 const ANY_START = /^INN([1-9]\d*)-/
 
 /**
- * In characters, without spaces. A code has some 300 to 400 for each room of the inn when it is
- * full, so this leaves room for more than twice an inn with 1000 rooms.
+ * In characters, without spaces. A code has some 500 to 700 for each room of the inn when it is
+ * full, so this leaves room for an inn with 1000 rooms.
  */
 export const LONGEST_CODE = 2 ** 20
 
@@ -104,14 +104,17 @@ export const writeSaveCode = async (
   game?: string,
 ): Promise<string | null> => {
   if (typeof CompressionStream === "undefined") return null
-  const save = new TextEncoder().encode(shortened(writeSave(state, { game })))
+  const save = new TextEncoder().encode(writeSave(state, { game }))
   const packed = through(save, new CompressionStream(FORMAT))
   const bytes = await new Response(packed).arrayBuffer()
   return START + toText(new Uint8Array(bytes))
 }
 
-/** The game in a code. */
-export const readSaveCode = async (typed: string): Promise<ReadCode> => {
+/** The game in a code. `stateOf` is as for a save. */
+export const readSaveCode = async (
+  typed: string,
+  stateOf?: StateOf,
+): Promise<ReadCode> => {
   const notACode = { ok: false, problem: "notACode" } as const
   // Far more than a code with spaces between all its characters
   if (typed.length > LONGEST_SAVE) return notACode
@@ -119,7 +122,7 @@ export const readSaveCode = async (typed: string): Promise<ReadCode> => {
   const code = typed.replace(/[\s\p{Cf}]/gu, "")
   const [start, number] = ANY_START.exec(code) ?? []
   if (code.length > LONGEST_CODE || start === undefined) return notACode
-  if (Number(number) < FIRST_READ) return { ok: false, problem: "older" }
+  if (Number(number) < WAY) return { ok: false, problem: "older" }
   if (Number(number) > WAY) return { ok: false, problem: "newer" }
   if (typeof DecompressionStream === "undefined")
     return { ok: false, problem: "unsupported" }
@@ -130,7 +133,7 @@ export const readSaveCode = async (typed: string): Promise<ReadCode> => {
       through(packed, new DecompressionStream(FORMAT)),
     )
     if (text === null) return damaged
-    const save = readSave(lengthened(text))
+    const save = readSave(text, stateOf)
     if (save.ok) return save
     const { problem } = save
     return problem === "newer" || problem === "older"

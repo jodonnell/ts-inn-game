@@ -888,7 +888,7 @@ describe("the last room, offered to two", () => {
     const players = [{ id: "ann", place: AWAY }]
     const states = servedUntil(["ann"], isLetDown, undefined, { players })
     for (const stage of [promised(["ann"]), states[0], states.at(-1)!]) {
-      const read = readSave(writeSave(stage), { world })
+      const read = readSave(writeSave(stage))
       if (!read.ok) throw new Error("It can't be read")
       const to = minutesOf(stage) + 3 * HOUR
       const isOver = (state: GameState) => minutesOf(state) >= to
@@ -910,7 +910,7 @@ describe("a game saved while somebody new comes in", () => {
       served.at(-1)!,
     ]
     for (const stage of stages) {
-      const read = readSave(writeSave(stage), { world })
+      const read = readSave(writeSave(stage))
       if (!read.ok) throw new Error("It can't be read")
       const to = minutesOf(stage) + 3 * HOUR
       const isOver = (state: GameState) => minutesOf(state) >= to
