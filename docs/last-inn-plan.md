@@ -251,6 +251,21 @@ _Play: is one afraid for the inn while out? Does one leave something behind on p
       without a way to get them. Until then they can be hired.
 - [ ] 5.6 **The user plays all four days,** and what comes of it is written here.
 
+### 6 More to do, and more to become
+
+Chosen from the user's notes on 2026-12-28, to be built while they sleep. They can overturn any of it.
+
+- [ ] 6.1 **Eight more events,** made for this world as those of 3.12 are, each to upset a plan rather than to add a chore. The notes call events what
+      keeps the days fresh. Which ones is chosen by what upsets each part of a day: the desk, breakfast, the generator, a trip, the night.
+- [ ] 6.2 **Rounds and better guns from scrap.** Ambrose makes rounds from what is found, and betters each gun in a few steps that one feels:
+      a larger magazine, a quicker reload, less noise. It costs metal and money, by the list of 3.19.
+- [ ] 6.3 **More rooms, cheaply.** Whoever is saved takes a room for good, so doing well makes one poorer. Rooms are built by hand from wood
+      and metal, as Rooms 4 and 5 are, one after another beyond those, until all who can be saved and four guests fit.
+- [ ] 6.4 **Guests who come back.** Five of them, with a name, a face, a want and a small story over three visits, who remember what one did.
+- [ ] 6.5 **What the residents want.** Ambrose and Basil each have a story in three steps, which leads out to a place and changes something at the inn.
+
+_Not chosen, as it is the user's to say: what one does with a thief who is caught, violence towards guests, and the machine at the end of the map._
+
 ## The numbers to start with
 
 Guesses, for 5.2 and playing to change.
