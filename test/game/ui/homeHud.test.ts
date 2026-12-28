@@ -55,6 +55,15 @@ describe("what is over the inn", () => {
     expect(withAir(AIR.badBelow / 3, { power })).toBe("worst")
   })
 
+  it("is paler the worse the air is, up to a limit, and not at all in good air", () => {
+    const pale = (air: number) => home(withTown(begun(), { air })).pale
+    expect(home(begun()).pale).toBe(0)
+    expect(pale(AIR.badBelow)).toBe(0)
+    expect(pale(AIR.badBelow / 2)).toBeGreaterThan(0)
+    expect(pale(1)).toBeGreaterThan(pale(AIR.badBelow / 2))
+    expect(pale(0)).toBe(1)
+  })
+
   it("strikes off what is done", () => {
     const { town } = begun()
     const state = withTown(begun(), {

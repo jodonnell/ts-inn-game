@@ -1,5 +1,6 @@
 import { dayOf, timeOf } from "@/src/sim/clock"
 import { CONFIG, type Config } from "@/src/sim/config"
+import type { BadAir } from "@/src/sim/badAir"
 import { isPowerOut } from "@/src/sim/power"
 import { OPENS_ON } from "./firstMorning"
 import type { WholeState } from "./state"
@@ -31,6 +32,13 @@ export const airIs = (state: Pick<WholeState, "town">): AirIs => {
   const air = airOf(state)
   if (air === 0) return "none"
   return air < AIR.badBelow ? "bad" : "good"
+}
+
+/** What the inn is told of it in each step, while it isn't good: see badAir.ts in src/sim. */
+export const badAirOf = (state: Pick<WholeState, "town">): BadAir => {
+  if (airIs(state) === "good") return {}
+  const share = airOf(state) / AIR.badBelow
+  return { badAir: share > 2 / 3 ? 1 : share > 1 / 3 ? 2 : 3 }
 }
 
 /** Whether the scrubber runs. */

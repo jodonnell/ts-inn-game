@@ -1,5 +1,6 @@
 import { isNight, isSleepingOff, onlyAway } from "@/src/sim/bedtime"
 import { minutesIntoDay, timeOf } from "@/src/sim/clock"
+import type { BadAir } from "@/src/sim/badAir"
 import type { Config } from "@/src/sim/config"
 import { inputOf, NO_INPUT, type Inputs } from "@/src/shared/sim/input"
 import type { StreetState } from "@/src/outside/town/sim/state"
@@ -7,7 +8,7 @@ import { heldOf } from "@/src/sim/loose"
 import type { WholeState } from "./state"
 import { isInStreet, type World } from "@/src/sim/world"
 import { actOf, doAct, talksOn } from "./acts"
-import { stepAir } from "./air"
+import { badAirOf, stepAir } from "./air"
 import {
   knowingOf,
   stepBarter,
@@ -140,8 +141,8 @@ const goersOf = (
 }
 
 /**
- * The inn a step on, in which nobody takes the seat of the baker, or of who is held, and no hours
- * go by at once while somebody is out.
+ * The inn a step on, in which nobody takes the seat of the baker, or of who is held, no hours
+ * go by at once while somebody is out, and guests are told how bad the air is.
  */
 const stepInn = (
   inn: Inn,
@@ -152,15 +153,18 @@ const stepInn = (
   const known: Hints = {
     ...keptSeatsOf(before.town, before.guests),
     ...elsewhereOf(before),
+    ...badAirOf(before),
   }
   if (Object.keys(known).length === 0) return inn(before, inputs, config)
   const next: WholeState & Hints = inn({ ...before, ...known }, inputs, config)
-  const { keptSeats: _, isUpElsewhere: __, ...rest } = next
-  void [_, __]
+  const { keptSeats: _, isUpElsewhere: __, badAir: ___, ...rest } = next
+  void [_, __, ___]
   return rest
 }
 /** What the inn is told for a step, and never keeps. */
-type Hints = ReturnType<typeof keptSeatsOf> & ReturnType<typeof elsewhereOf>
+type Hints = ReturnType<typeof keptSeatsOf> &
+  ReturnType<typeof elsewhereOf> &
+  BadAir
 
 /** A step of the inn, and who goes out of it now. */
 type Inside = Readonly<{ state: WholeState; goers: readonly string[] }>

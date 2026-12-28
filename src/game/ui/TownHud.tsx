@@ -208,6 +208,9 @@ export const TownHud = ({
           : null
   return (
     <div className="hud town-home">
+      {hud.pale > 0 && (
+        <div className="town-pale" style={{ opacity: hud.pale }} />
+      )}
       {!hud.isInBed && !hud.isReading && (
         <aside className="town-slip note">
           <h3>{text.heard}</h3>

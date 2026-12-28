@@ -1,6 +1,6 @@
 import type { NightNews, Town, WholeState } from "@/src/game/sim/state"
 import type { Config } from "@/src/sim/config"
-import { AIR, airIs, airOf, isScrubbing } from "@/src/game/sim/air"
+import { AIR, airIs, airOf, badAirOf, isScrubbing } from "@/src/game/sim/air"
 import { actOf, type Act } from "@/src/game/sim/acts"
 import { isArm } from "@/src/outside/town/sim/arming"
 import { TOWN_CONFIG } from "@/src/game/sim/config"
@@ -50,6 +50,8 @@ export type HomeHud = Readonly<{
   fuel: Readonly<{ isOut: boolean; days: number }>
   /** What is told of the air, once it isn't good. */
   air: "clears" | "bad" | "worst" | null
+  /** How pale the picture is at its edges for it, from 0 to 1. */
+  pale: number
   /** There is no water, which guests mind. */
   isDry: boolean
   /** Nor any food. */
@@ -129,13 +131,10 @@ const friendIn = (
   }
 }
 
-/** With less than this of the air that is bad, there is hardly any left. */
-const WORST = AIR.badBelow / 3
-
 const airTold = (state: WholeState): HomeHud["air"] => {
   if (airIs(state) === "good") return null
   if (isScrubbing(state)) return "clears"
-  return airOf(state) <= WORST ? "worst" : "bad"
+  return badAirOf(state).badAir === 3 ? "worst" : "bad"
 }
 
 export const homeHudOf = (
@@ -169,6 +168,7 @@ export const homeHudOf = (
     }),
     fuel: { isOut: town.tank === 0, days: Math.floor(daysLeft(state)) },
     air: airTold(state),
+    pale: Math.max(0, Math.round(20 * (1 - airOf(state) / AIR.badBelow)) / 20),
     isDry: isDry(state, config),
     hasNoFood: hasNoFood(state, config),
     door: isOpen ? "open" : "closed",

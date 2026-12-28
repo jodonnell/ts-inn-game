@@ -62,3 +62,51 @@ describe("the air", () => {
       expect(stateOf(withTown(lit, { air }), innWorld)).toBeNull()
   })
 })
+
+describe("the guests", () => {
+  const { teller: _, ...town } = dark.town!
+  void _
+  const free = {
+    ...dark,
+    town: { ...town, patient: { ...town.patient!, thanked: true as const } },
+  }
+  const withAir = (air: number) => after(withTown(free, { air }), 2)
+  const those = (state: WholeState) =>
+    state.guests.filter(({ room, plan }) => room !== null && plan !== "out")
+
+  it("feel it before it is dangerous, more so the worse it gets", () => {
+    const few = AIR.badBelow / 3
+    const [fine, thin, bad, worst] = [
+      AIR.badBelow + 10,
+      AIR.badBelow - 10,
+      ...[2 * few - 10, few - 10],
+    ].map(withAir)
+    const isAny = (state: WholeState, is: "dizzy" | "badAir") =>
+      those(state).some((guest) => guest[is])
+    expect(those(fine).length).toBeGreaterThan(0)
+    expect(isAny(fine, "dizzy")).toBe(false)
+    expect(isAny(thin, "dizzy")).toBe(true)
+    expect(isAny(thin, "badAir")).toBe(false)
+    expect(isAny(bad, "badAir")).toBe(true)
+    const leaving = (state: WholeState) =>
+      Math.max(...those(state).map(({ checksOut }) => checksOut))
+    expect(leaving(worst)).toBeLessThan(leaving(bad))
+  })
+
+  it("feel it too who have something to tell, or lie in bed hurt", () => {
+    const { teller, patient } = dark.town!
+    const isDizzy = (state: WholeState, who: string) =>
+      state.guests.find(({ id }) => id === who)!.dizzy === true
+    const bad = after(withTown(dark, { air: 10 }), 2)
+    const good = after({ ...bad, town: lit.town, power: null }, 1)
+    for (const id of [teller!, patient!.id]) {
+      expect(isDizzy(bad, id)).toBe(true)
+      expect(isDizzy(good, id)).toBe(false)
+    }
+  })
+
+  it("are told of it for each step only", () => {
+    expect(withAir(1000)).not.toHaveProperty("badAir")
+    expect(stateOf(withAir(1000), innWorld)).not.toBeNull()
+  })
+})
