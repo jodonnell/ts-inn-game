@@ -2,11 +2,15 @@ import { describe, expect, it } from "vitest"
 import { gameRules } from "@/src/game/session/rules"
 import type { WholeState } from "@/src/game/sim/state"
 import { TOWN_CONFIG } from "@/src/game/sim/config"
-import { withEvents } from "@/src/game/sim/events/now"
+import { eventInTown } from "@/src/game/sim/events/tryOut"
+import { NEW_EVENTS } from "@/src/game/sim/events/list"
+import { upAndAbout, withEvents } from "@/src/game/sim/events/now"
 import { timeOf, stepsIn, MINUTES_PER_DAY, todayOf } from "@/src/sim/clock"
+import type { Guest } from "@/src/sim/state"
+import { newGuestId } from "@/src/sim/arrivals"
 import { doorOf } from "@/src/sim/doors"
 import { innWorld } from "@/src/sim/rooms"
-import { after, begun, until, withTown } from "./days"
+import { after, begun, lodgerIn, until, withTown } from "./days"
 
 /*
  * What the game itself makes has to be let through as it is saved and read again, or sent to a
@@ -38,6 +42,121 @@ describe("a guest who is held by the town", () => {
     const next = after(state, 1)
     expect(next.town!.teller).toBe(teller)
     expect(isRight(next)).toBe(true)
+  })
+})
+
+describe("a guest who falls ill", () => {
+  const before = eventInTown(innWorld, {
+    ...{ seed: 5, players: ["ann"], event: "fever" },
+  })
+
+  it("goes to their bed, also if they have just said something in passing", () => {
+    const state: WholeState = {
+      ...before,
+      guests: before.guests
+        .filter(({ plan }) => plan === "sit")
+        .map(({ seat: _, busyUntil: __, ...each }): Guest => {
+          void [_, __]
+          return { ...each, plan: "goUp", doing: "toBed", passed: true }
+        }),
+      keys: Object.fromEntries(
+        Object.entries(before.keys).map(([room, holder]) => [
+          room,
+          before.guests.some(
+            (each) => each.plan === "sit" && each.room === room,
+          )
+            ? holder
+            : "rack",
+        ]),
+      ),
+    }
+    expect(isRight(state)).toBe(true)
+    const { start } = NEW_EVENTS.find(({ id }) => id === "fever")!
+    const falls = start(innWorld, state, TOWN_CONFIG)
+    expect(falls.town!.events?.fever).toBeDefined()
+    expect(isRight(falls)).toBe(true)
+  })
+
+  it("is fetched, whatever they waited for", () => {
+    const lies = until(
+      before,
+      ({ town }) => town!.events?.fever?.does === "lies",
+    )
+    const { fever } = lies.town!.events!
+    const { step } = lies
+    const state = withEvents(
+      {
+        ...lies,
+        guests: lies.guests.map((each) =>
+          each.id === fever!.who
+            ? {
+                ...{ ...each, awaitsLuggage: step, passed: true },
+                ...{ wants: { what: "towel", since: step }, calledAt: 0 },
+              }
+            : each,
+        ),
+      },
+      { fever: { ...fever!, until: 0 } },
+    )
+    const goes = until(
+      state,
+      ({ town }) => town!.events!.fever!.does === "leaves",
+    )
+    expect(isRight(goes)).toBe(true)
+  })
+})
+
+describe("guests who leave as there is no air left", () => {
+  const lodger = lodgerIn(first)
+  // As one who came in during play, for them to have been at the desk
+  const who = newGuestId(first.arrivals.came + 1)
+  const { step } = first
+  const now = Math.floor(timeOf(first, TOWN_CONFIG))
+  /** What they may be about just then. */
+  const ABOUT: Readonly<Record<string, Partial<Guest>>> = {
+    "find their door open": { doorLeft: "noticed", doorLeftOpen: true },
+    "wait for their luggage": { awaitsLuggage: step },
+    "want something": { wants: { what: "towel", since: step }, calledAt: now },
+    "complain at the desk": {
+      ...{ plan: "complain", wrong: "bed", answer: "given", kept: 7 },
+    },
+    "wait for a room that they were promised": {
+      ...{ plan: "wait", room: null, promisedKey: step, waited: 0 },
+    },
+    "are to have breakfast": {
+      breakfast: { what: "eggs", by: now + MINUTES_PER_DAY / 2 },
+    },
+  }
+
+  it.each(Object.entries(ABOUT))("go if they %s", (_, more) => {
+    const guests = first.guests.map((each): Guest => {
+      if (each.id !== lodger) return each
+      const { wasHere: _, ...rest } = upAndAbout(each)
+      void _
+      return { ...rest, id: who, ...more }
+    })
+    const { teller: _teller, ...town } = first.town!
+    void _teller
+    const stock = { ...town.stock, fuel: 0, littleFuel: 0 }
+    const state: WholeState = {
+      ...{ ...first, guests },
+      arrivals: { ...first.arrivals, came: first.arrivals.came + 1 },
+      doors: { ...first.doors, [doorTo(lodger)]: true },
+      keys: Object.fromEntries(
+        Object.entries(first.keys).map(([room, holder]) => [
+          room,
+          holder !== "rack" && holder.id === lodger
+            ? more.room === null
+              ? "rack"
+              : { kind: "guest", id: who }
+            : holder,
+        ]),
+      ),
+      town: { ...town, stock, tank: 0, air: 1 },
+    }
+    const gone = until(state, ({ town }) => town!.airing !== undefined, {}, 9)
+    expect(gone.guests.find(({ id }) => id === who)?.plan).toBe("leave")
+    expect(isRight(gone)).toBe(true)
   })
 })
 

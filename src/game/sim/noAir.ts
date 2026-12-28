@@ -13,7 +13,7 @@ import type { World } from "@/src/sim/world"
 import { DAY } from "@/src/outside/town/sim/hours"
 import type { LootId } from "@/src/outside/town/sim/place"
 import { AIR, airIs, withAir } from "./air"
-import { upAndAbout, withEvents } from "./events/now"
+import { doneHere, withEvents } from "./events/now"
 import { inBed, lettingGo } from "./leaving"
 import { beforeOf } from "./meanwhile"
 import { isOut } from "./people"
@@ -97,11 +97,10 @@ const goesNow = ({ town }: WholeState, { id, plan }: Guest): boolean =>
   plan !== "out" && plan !== "leave" && town!.events?.fever?.who !== id
 
 /** Somebody on their way out, who has nothing to do here any more. */
-const leaving = (guest: Guest): Guest => {
-  const { works: _, ...rest } = upAndAbout(guest)
-  void _
-  return { ...rest, plan: "leave" }
-}
+const leaving = (guest: Guest): Guest => ({
+  ...doneHere(guest),
+  plan: "leave",
+})
 
 /** The inn with all of those on their way out, and their keys on the hooks. */
 const deserted = (world: World, state: WholeState): WholeState => {
