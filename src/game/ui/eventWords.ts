@@ -326,7 +326,7 @@ export const EVENT_WORDS: Readonly<Record<Locale, EventWords>> = {
       walkLost: (room) =>
         `Room ${room} has found the way back alone, and would rather not talk about it.`,
       walkThirsty: (room) =>
-        `Room ${room} is back. Nobody came. Two portions of water are gone already.`,
+        `Room ${room} is back. Nobody came. They went straight for the water.`,
       countBegins: () =>
         "Somebody is going from door to door in the hallway, and knocking. There's counting.",
       countRight: () =>
@@ -640,7 +640,7 @@ export const EVENT_WORDS: Readonly<Record<Locale, EventWords>> = {
       walkLost: (room) =>
         `La habitación ${room} ha encontrado el camino de vuelta por su cuenta, y prefiere no hablar de ello.`,
       walkThirsty: (room) =>
-        `La habitación ${room} ha vuelto. No ha venido nadie. Ya faltan dos raciones de agua.`,
+        `La habitación ${room} ha vuelto. No ha venido nadie. Ha ido derecha al agua.`,
       countBegins: () =>
         "Alguien va de puerta en puerta por el pasillo, llamando. Se le oye contar.",
       countRight: () =>
