@@ -20,7 +20,6 @@ import {
   goPastGuest,
   goThrough,
   goToHallway,
-  goToLobby,
   hasStarted,
   hookOf,
   pickUp,
@@ -170,10 +169,12 @@ test("shows no words for what E does, only a light, and tells screen readers @dr
 /** Any guest who asks for a room: the first one never leaves, or has a choice. */
 const GUS = "gus"
 
-/** Behind the front desk, greets a guest across it, who isn't the first. */
+/**
+ * Behind the front desk, greets a guest across it, who isn't the first. They begin there, as
+ * the guest leaves if it takes them long to come.
+ */
 const greetGuest = async (page: Page) => {
-  await startWithGuest(page, frontOf("manager-room", "lobby"))
-  await goToLobby(page)
+  await startWithGuest(page, frontOf("lobby", "manager-room"))
   await askGuest(page)
 }
 
