@@ -22,7 +22,7 @@ export type EventTalk = Readonly<{
 
 /** The odd things that who has no mask does, one after another. */
 export const ODD = ["wall", "counts", "names"] as const
-export type Odd = (typeof ODD)[number]
+type Odd = (typeof ODD)[number]
 
 /** Somebody without a mask: see noMask.ts. */
 export type NoMask = Walker &

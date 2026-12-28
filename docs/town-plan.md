@@ -46,6 +46,16 @@ usual game has nothing of it.
 - On about every second day something goes wrong, but never on the first: one thing at most, and none of the last five
   again. What there is stands in `src/game/sim/events/list.ts`: all that the usual game has, and what needs a town. Each can be
   tried out at an address of its own, such as `?event=town-cold`.
+- Only a game with a town has these. Each can be left alone, at a price:
+
+| Event                   | Address                  | What happens                                                                 | Left alone                                                    |
+| ----------------------- | ------------------------ | ---------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| No mask                 | `?event=town-no-mask`    | Somebody knocks. Let in, they drink a box of water and are odd until evening | They are gone by evening, and so is what they would have left |
+| The hose                | `?event=town-hose`       | A guest gets fuel out of the generator by night, and pays or puts it back    | Up to half a day's fuel is gone, and wet drops lead to a door |
+| He went out             | `?event=town-went-out`   | A guest sits near the inn. Hold E beside them, and they come along home      | They are back in the night, stand at the wall, and check out  |
+| Something in the pantry | `?event=town-pantry`     | It runs about in the supply closet by night. After a few dashes it curls up  | It eats a box of food each night                              |
+| Two of the same bed     | `?event=town-two-groups` | Two want a room, but not with the other here. Each has something for the inn | Both go                                                       |
+
 - Who has nothing to do lies down on their bed: the time runs 40 times as fast until 19:30. With two, both have to.
 - Soup and pancakes are eaten from the tray in hand with E, for the next trip. A larger magazine and a larger backpack
   hang beside the front door, inside. Each costs money and something that was brought home. A filter for the mask is
