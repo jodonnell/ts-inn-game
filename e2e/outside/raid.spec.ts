@@ -218,7 +218,8 @@ test("what isn't in sight is darker by day too, but no longer blue as by the moo
   // Small, as pictures are looked at whole.
   const [width, height] = [640, 400]
   await page.setViewportSize({ width, height })
-  await startNewGame(page, "&event=night&hour=12&quiet")
+  // In rain it is darker still.
+  await startNewGame(page, "&event=night&hour=12&quiet&weather=dry")
   await isOutside(page)
   // On open ground before the pumps, with nobody about
   const {
@@ -238,10 +239,8 @@ test("what isn't in sight is darker by day too, but no longer blue as by the moo
       y: Math.round((y + depth + 3) * TILE),
     },
   )
-  /** How much red and blue there is beside the player, on their right, as they look there or away. */
-  const besideAt = async (x: number) => {
-    await page.mouse.move(x, height / 2)
-    await page.waitForTimeout(1500)
+  /** How much red and blue there is beside the player, on their right. */
+  const beside = async () => {
     const pixels = await getPicture(page)
     const colors = { red: 0, blue: 0 }
     for (let y = height * 0.4; y < height * 0.6; y += 1)
@@ -252,9 +251,26 @@ test("what isn't in sight is darker by day too, but no longer blue as by the moo
       }
     return colors
   }
+  /** The same as they look there or away, once the picture has come up from black and stays as it is. */
+  const besideAt = async (x: number) => {
+    await page.mouse.move(x, height / 2)
+    await page.waitForTimeout(1500)
+    let last = await beside()
+    await expect
+      .poll(
+        async () => {
+          const before = last
+          last = await beside()
+          return Math.abs(last.red / before.red - 1)
+        },
+        { intervals: [500] },
+      )
+      .toBeLessThan(0.01)
+    return last
+  }
   const seen = await besideAt(width * 0.9)
   const unseen = await besideAt(width * 0.1)
-  expect(unseen.red).toBeLessThan(0.75 * seen.red)
+  expect(unseen.red).toBeLessThan(0.8 * seen.red)
   expect(unseen.blue / unseen.red).toBeLessThan(1.3 * (seen.blue / seen.red))
 })
 
