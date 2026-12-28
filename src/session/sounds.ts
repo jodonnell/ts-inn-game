@@ -19,6 +19,7 @@ import { isBellRung } from "@/src/sim/bell"
 import { createAnimalEars } from "./sounds/animals"
 import { createBarEars } from "./sounds/bar"
 import { createCues } from "./sounds/cues"
+import { createDinnerEars } from "./sounds/dinner"
 import { createListener } from "./sounds/listener"
 import { createKitchenEars } from "./sounds/kitchen"
 import { createSignEars } from "./sounds/sign"
@@ -157,6 +158,9 @@ const createEarsIn = ({
   const { panHeard, choppingHeard, hearKitchen } = createKitchenEars({
     ...{ world, listener, play, config },
   })
+  const { talkHeard, hearDinner } = createDinnerEars({
+    ...{ world, listener, play, config },
+  })
   const hearSign = createSignEars({ world, listener, play })
 
   const doors = Object.values(world.rooms).flatMap(({ doors }) => doors)
@@ -267,8 +271,9 @@ const createEarsIn = ({
     loop("sizzle", pan?.sizzle ?? 0)
     loop("chopping", pan ? choppingHeard(state) : 0)
     const inBar = barHeard(state)
+    const murmur = Math.max(inBar.murmur, talkHeard(state))
     for (const name of ["murmur", "tune", "pour", "shaker"] as const)
-      loop(name, isDark ? 0 : inBar[name])
+      loop(name, isDark ? 0 : { ...inBar, murmur }[name])
     // The last lamp is all there is to hear of the dark at first.
     if (isDark) {
       if (last && blackoutOf(last, config) !== "black") {
@@ -295,6 +300,7 @@ const createEarsIn = ({
     hearKitchen(last, state)
     hearSign(last, state)
     hearBar(last, state)
+    hearDinner(last, state)
     if (isTruckHeard(last, state, config)) play("truck", { loudness: weather })
     hearDrips(last, state)
     if (isBellRung(last, state, config)) {
