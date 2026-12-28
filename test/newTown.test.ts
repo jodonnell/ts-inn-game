@@ -73,9 +73,12 @@ it("shows the street once one is out there, and the inn again after it, and save
     ["KeyS", "KeyA"],
   ]
   keys("keydown", away)
-  await soon(() => expect(now().town!.night!.isAway).toBe(true), {
-    timeout: 9000,
-  })
+  await soon(
+    () => expect(Object.keys(now().town!.night!.leaves)).toHaveLength(1),
+    {
+      timeout: 9000,
+    },
+  )
   keys("keyup", away)
   keys("keydown", back)
   await soon(() => expect(now().yard).toBeUndefined(), { timeout: 9000 })
@@ -87,7 +90,7 @@ it("shows the street once one is out there, and the inn again after it, and save
   expect(hearts()).toBeNull()
   expect(seen()).toHaveLength(1)
   expect(seen()[0]).not.toBe(street)
-  expect(now().town!.news).toMatchObject({ kind: "home" })
+  expect(Object.values(now().town!.news!)[0]).toMatchObject({ kind: "home" })
   window.dispatchEvent(new Event("pagehide"))
   expect(JSON.stringify(localStorage)).toBe(before)
 }, 40_000)
@@ -98,7 +101,11 @@ it("has what was brought home heard as it is counted up", async () => {
     ...state,
     town: {
       ...state.town!,
-      news: { kind: "home", at: state.step, brought: ["tins"] },
+      news: {
+        [state.players[0].id]: {
+          ...{ kind: "home", at: state.step, brought: ["tins"] },
+        },
+      },
     },
   })
   await start("/?new&event=town&e2e")

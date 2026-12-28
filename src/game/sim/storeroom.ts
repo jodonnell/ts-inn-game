@@ -1,4 +1,3 @@
-import { hasRounds, NO_ROUNDS } from "@/src/outside/combat/sim/raid/kit"
 import { isArm } from "@/src/outside/town/sim/arming"
 import { chestDoes, type Store } from "@/src/outside/town/sim/chest"
 import { placesIn } from "@/src/outside/town/sim/gives"
@@ -10,6 +9,7 @@ import { middleOf, type Rect } from "@/src/shared/sim/places"
 import type { Config } from "@/src/sim/config"
 import { isInReach } from "@/src/sim/reach"
 import { roomAt, type Place, type World } from "@/src/sim/world"
+import { armsIn } from "./people"
 import type { Look, Town, WholeState } from "./state"
 
 /*
@@ -19,10 +19,9 @@ import type { Look, Town, WholeState } from "./state"
 
 /** What somebody has in their backpack by day: at least what they fight with. */
 export const packAtHome = (
-  { packs, kept, owns }: Pick<Town, "packs" | "kept" | "owns">,
+  { packs, people, owns }: Pick<Town, "packs" | "people" | "owns">,
   id: string,
-): Pack =>
-  packs[id] ?? packOf((kept[id]?.arms ?? []).filter(isArm), placesIn(owns))
+): Pack => packs[id] ?? packOf(people[id].arms.filter(isArm), placesIn(owns))
 
 /** The chest, and all backpacks. */
 export const storeOf = (town: Town, players: readonly string[]): Store => ({
@@ -71,15 +70,15 @@ export const isAtChest = (
 /** The town with these in the chest and the backpacks. Whoever has a weapon with them keeps it. */
 const withStore = (town: Town, { chest, packs }: Store): Town => ({
   ...{ ...town, chest, packs },
-  kept: Object.fromEntries(
-    Object.entries(packs).flatMap(([id, pack]) => {
-      const arms = whatIn(pack).filter(isArm)
-      const { rounds = NO_ROUNDS } = town.kept[id] ?? {}
-      return arms.length > 0 || hasRounds(rounds)
-        ? [[id, { arms, rounds }] as const]
-        : []
-    }),
-  ),
+  people: {
+    ...town.people,
+    ...Object.fromEntries(
+      Object.entries(packs).map(([id, pack]) => [
+        id,
+        { ...town.people[id], arms: armsIn(pack) },
+      ]),
+    ),
+  },
 })
 
 /** With somebody at the open chest, from this step on. */

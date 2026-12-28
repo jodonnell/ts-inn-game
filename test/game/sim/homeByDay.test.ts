@@ -37,7 +37,7 @@ const inDoor = (
   )
   const night = {
     ...out.town!.night!,
-    isAway: true as const,
+    leaves: Object.fromEntries(players.map((id) => [id, 0])),
     packs: { ...out.town!.night!.packs, [players[0]]: packOf(brings) },
   }
   return {
@@ -86,7 +86,7 @@ describe.each([[["ann"]], [["ann", "bob"]]])(
       const { stock: was } = out.town!
       for (const what of ["water", "food", "fuel"] as const)
         expect(stock[what]).toBe(was[what] + 1)
-      expect(home.town!.news).toMatchObject({ kind: "home" })
+      expect(home.town!.news!.ann).toMatchObject({ kind: "home" })
     })
 
     it("are let in from a friend's window", () => {

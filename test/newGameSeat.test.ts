@@ -17,6 +17,7 @@ import { CONFIG } from "@/src/sim/config"
 import { LATER_EVENTS } from "@/src/sim/laterEvents"
 import { firstDayOf } from "@/src/sim/pickEvents"
 import { createWindowTransport } from "@/src/shared/net/windows"
+import { goOut } from "@/src/game/sim/leaving"
 import { gameRules } from "@/src/game/session/rules"
 import { startSeat, type SeatView } from "@/src/shared/session/seat"
 import { isTruckToCome } from "@/src/sim/garbage"
@@ -139,6 +140,23 @@ describe("startGame", () => {
         expect(placesOf(stateNow()!.players)).toEqual(placesOf(players))
       },
     )
+
+    it("goes on under the menu while the friend is out in the street from the start", async () => {
+      window.__newGameTestTown = (state) =>
+        goOut(state, state.town!, false, ["p2"])
+      window.history.replaceState(null, "", "/?new&e2e=1&seat=1&event=town")
+      await start()
+      await openOther(2)
+      await soon(() => expect(stateNow()!.step).toBeGreaterThan(0))
+      expect(Object.keys(stateNow()!.yard!.fighters)).toEqual(["p2"])
+      await act(async () => {
+        window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }))
+      })
+      expect(screen.getByRole("button", { name: "Keep playing" })).toBeDefined()
+      const { step } = stateNow()!
+      await soon(() => expect(stateNow()!.step).toBeGreaterThan(step + 5))
+      delete window.__newGameTestTown
+    })
 
     it("follows window 1 from one game to the next", async () => {
       window.history.replaceState(null, "", "/?new&e2e=1&seat=2")

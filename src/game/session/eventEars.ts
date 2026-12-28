@@ -1,6 +1,7 @@
 import { farBetween } from "@/src/outside/combat/sim/yard/geometry"
 import { CONFIG } from "@/src/sim/config"
 import { findRoom, type Place, type World } from "@/src/sim/world"
+import { isOut } from "../sim/people"
 import type { WholeState } from "../sim/state"
 
 /* What is heard of what a day brings in a game with a town: see eventAudio.ts for how it sounds. */
@@ -41,7 +42,8 @@ export const heardOfEvents = (
   playerId: string,
 ): readonly Readonly<{ name: EventNoise; loudness: number }>[] => {
   const own = now.players.find(({ id }) => id === playerId)
-  if (!last || !own || own.inBed !== undefined || now.town?.night) return []
+  if (!last || !own || own.inBed !== undefined || isOut(now, playerId))
+    return []
   return sourcesIn(now).flatMap(({ name, since, place }) => {
     // Not each step is seen, if a window is slow.
     const [before, after] = [last, now].map(({ step }) =>

@@ -1,5 +1,4 @@
 import { inputOf, NO_INPUT, type Inputs } from "@/src/shared/sim/input"
-import { momentOf } from "@/src/shared/sim/state"
 import { stepsIn } from "@/src/sim/clock"
 import type { GameOptions } from "@/src/sim/createGame"
 import { isBedOfPlayers } from "@/src/sim/onTheFloor"
@@ -23,8 +22,9 @@ import type { Opening, Town, WholeState } from "./state"
  * the rules of the inn go on in it only as far as somebody walks through a dark house, and
  * all other rules needn't know of it.
  *
- * Nor does the clock: step 0 is the first of that morning. Until then `step` stays there,
- * and only `ahead` counts, so whatever takes its time in the opening goes by `momentOf`.
+ * Nor does any time go by at the inn: `step` counts what takes its time in the opening, but
+ * the rules of the inn see the first step of the morning all the while (see `atRest`). It is
+ * set back to 0 as they go out, and as that morning begins, which is so step 0 of play.
  */
 
 /** What somebody chooses who wants to skip it, whatever goes on. */
@@ -49,7 +49,7 @@ export const openingInTown = (
     town: {
       ...morning.town!,
       tank: 0,
-      opening: { at: "wakes", since: momentOf(morning), took: [], skips: [] },
+      opening: { at: "wakes", since: morning.step, took: [], skips: [] },
     },
   }
 }
@@ -66,6 +66,26 @@ export const minuteOutside = (
   state: Parameters<typeof nightMinute>[0],
 ): number =>
   isInOpening(state.town) ? OPENING.evening : nightMinute(state, TOWN_CONFIG)
+
+/** The state as the inn's own rules see it, at which it stands still: at its first step. */
+const atRest = <State extends Readonly<{ step: number }>>(
+  state: State,
+): State => ({ ...state, step: 0 })
+
+/** The same for what is heard, and for the weather out there: that of the morning all the while. */
+export const asOfMorning = <State extends Parameters<typeof nightMinute>[0]>(
+  state: State,
+): State => (isInOpening(state.town) ? atRest(state) : state)
+
+/** The opening as it is so many steps later, with all that began in it. */
+const shifted = (opening: Opening, by: number): Opening => ({
+  ...{ ...opening, since: opening.since + by },
+  ...(opening.lit && {
+    lit: Object.fromEntries(
+      Object.entries(opening.lit).map(([room, since]) => [room, since + by]),
+    ),
+  }),
+})
 
 /** Players as they lie in the beds of their room, each in their own as long as there is one. */
 const inTheirBeds = ({ rooms }: World, { players }: WholeState) => {
@@ -111,22 +131,22 @@ export const atNight = (
   const opening = state.town?.opening
   if (!opening) return state
   const { at, since } = opening
-  const now = momentOf(state)
+  const now = state.step
   const step = EVENING + (now % NIGHT)
   const isLying = at === "wakes" && now - since < OPENING.lies
   return {
-    // It is still the same moment.
-    ...{ ...state, step, ahead: now - step },
+    ...{ ...state, step },
+    // It is still the same moment of it.
+    town: { ...state.town!, opening: shifted(opening, step - now) },
     ...(isLying && { players: inTheirBeds(world, state) }),
     ...(at === "title" && forTitle(world, state, now - since, isCalm)),
   }
 }
 
-/** The first morning, a moment after this one. */
+/** The first morning, always the same, whenever it comes. */
 const over = (world: World, state: WholeState, town: Town): WholeState => {
   const players = state.players.map(({ id }) => id)
-  const morning = firstMorning(world, { seed: town.seed, players })
-  return { ...morning, ahead: momentOf(state) + 1 - morning.step }
+  return firstMorning(world, { seed: town.seed, players })
 }
 
 /** Who has asked to skip it by now. Of the title any press does. */
@@ -148,7 +168,7 @@ const skipping = (
 const inTheDark = (was: WholeState, next: WholeState): WholeState => ({
   ...was,
   ...{ players: next.players, doors: next.doors },
-  ahead: momentOf(was) + 1 - was.step,
+  step: was.step + 1,
 })
 
 /** Where they are in it a step later. */
@@ -164,7 +184,7 @@ const acting = (
   opening: Opening,
   inputs: Inputs,
 ): WholeState => {
-  const now = momentOf(was) + 1
+  const now = was.step + 1
   let state = was
   const goOn = (more: Partial<Opening>) => {
     const { opening: before, ...town } = state.town!
@@ -220,7 +240,7 @@ export const isDarkIn = (
 ): boolean => {
   const { at, lit, since } = town?.opening ?? {}
   if (!lit || since === undefined) return false
-  const now = momentOf(state)
+  const now = state.step
   const spreads = () =>
     (doorsTo(world, roomAt(world, players[0].place), room)?.length ?? 0) *
     OPENING.spreads
@@ -281,7 +301,7 @@ const stepTrip = (next: WholeState, opening: Opening): WholeState => {
   const { news: _, ...home } = town
   void _
   const { took, skips } = opening
-  const since = momentOf(next)
+  const since = next.step
   return {
     ...next,
     town: { ...home, opening: { at: "pours", since, took, skips } },
@@ -299,21 +319,21 @@ export const stepOpening = (
     Record<"out" | "home", (state: WholeState, inputs: Inputs) => WholeState>
   >,
 ): WholeState => {
-  const skips = skipping(opening, inputs, momentOf(was))
+  const skips = skipping(opening, inputs, was.step)
   const there = thereIn(was, inputs)
   const isSkipped =
     there.length > 0 && there.every(({ id }) => skips.includes(id))
   const isSeen =
     opening.at === "title" &&
-    momentOf(was) + 1 - opening.since >= OPENING.title.lasts
+    was.step + 1 - opening.since >= OPENING.title.lasts
   if (isSkipped || isSeen) return over(world, was, town)
   if (was.yard) return stepTrip(usual.out(was, inputs), { ...opening, skips })
   const acted = acting(world, was, { ...opening, skips }, inputs)
   const next = inTheDark(
     acted,
-    usual.home(was, inputsIn(world, was, opening, inputs)),
+    usual.home(atRest(was), inputsIn(world, was, opening, inputs)),
   )
-  const now = momentOf(next)
+  const now = next.step
   const {
     nearest: _,
     waits: __,
@@ -324,6 +344,11 @@ export const stepOpening = (
   const nearest = nearestOf(world, next, opening, then, now)
   const lit = litBy(world, next, acted.town!.opening!, now)
   const { goes, waits } = stepDoor(world, next, opening, inputs, now)
+  if (goes) {
+    const { at, took, skips } = then
+    const leaves: Opening = { at, since: 0, took, skips }
+    return goOut(atRest(next), { ...next.town!, opening: leaves }, true)
+  }
   const about = {
     ...next.town!,
     opening: {
@@ -331,5 +356,5 @@ export const stepOpening = (
       ...(waits !== undefined && { waits }),
     },
   }
-  return goes ? goOut(next, about, true) : { ...next, town: about }
+  return { ...next, town: about }
 }

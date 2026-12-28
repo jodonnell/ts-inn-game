@@ -1,6 +1,6 @@
 import type { GameFrame } from "./rules"
 import { STEPS_PER_SECOND } from "@/src/shared/sim/pace"
-import { momentOf, type AnyState } from "@/src/shared/sim/state"
+import type { AnyState } from "@/src/shared/sim/state"
 
 /**
  * How many steps behind the last state it draws, on average half a step more.
@@ -20,7 +20,10 @@ const KEPT = 20
  * come unevenly. It draws a little in the past, between two it already has.
  */
 export type Timeline<State = AnyState> = Readonly<{
-  /** Ignores a state that isn't newer than the last, and then returns false. */
+  /**
+   * Ignores the last state if it comes again, and then returns false. One from before the last
+   * is where the game goes on from now, as after the first trip, and is drawn at once.
+   */
   add: (state: State) => boolean
   latest: () => State
   /** What to draw at a time, in milliseconds. */
@@ -33,12 +36,18 @@ export const createTimeline = <State extends AnyState>(
   let states = [first]
   const latest = () => states[states.length - 1]
   /** The moment of the game that is drawn, in steps. */
-  let drawn = momentOf(first)
+  let drawn = first.step
   let before: number | null = null
 
   return {
     add(state) {
-      if (momentOf(state) <= momentOf(latest())) return false
+      const { step } = latest()
+      if (state.step === step) return false
+      if (state.step < step) {
+        states = [state]
+        drawn = state.step
+        return true
+      }
       states = [...states, state].slice(-KEPT)
       return true
     },
@@ -47,19 +56,19 @@ export const createTimeline = <State extends AnyState>(
       const passed =
         (Math.max(0, now - (before ?? now)) * STEPS_PER_SECOND) / 1000
       before = now
-      const wanted = momentOf(latest()) - DELAY
+      const wanted = latest().step - DELAY
       const off = wanted - (drawn + passed)
       const ease = Math.max(-MOST_EASE, Math.min(MOST_EASE, off * EASE))
       // After a pause it can be far behind, but it never goes back.
       drawn = off > FAR ? wanted : drawn + passed * (1 + ease)
-      drawn = Math.min(drawn, momentOf(latest()))
+      drawn = Math.min(drawn, latest().step)
 
-      const next = states.findIndex((state) => momentOf(state) >= drawn)
+      const next = states.findIndex((state) => state.step >= drawn)
       const current = states[next]
       const previous = states[Math.max(0, next - 1)]
       if (previous === current) return { previous, current, alpha: 1 }
-      const from = momentOf(previous)
-      const alpha = (drawn - from) / (momentOf(current) - from)
+      const from = previous.step
+      const alpha = (drawn - from) / (current.step - from)
       return { previous, current, alpha: Math.max(0, alpha) }
     },
   }

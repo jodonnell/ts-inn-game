@@ -4,7 +4,7 @@ import { NIGHT } from "@/src/outside/town/sim/numbers"
 import { DAY } from "@/src/outside/town/sim/hours"
 import { stateOf } from "@/src/game/sim/check"
 import { TOWN_CONFIG } from "@/src/game/sim/config"
-import { comeHome, goOut } from "@/src/game/sim/leaving"
+import { comeIn, goOut } from "@/src/game/sim/leaving"
 import type { Town, WholeState } from "@/src/game/sim/state"
 import type { Night } from "@/src/outside/town/sim/state"
 import { TOWN } from "@/src/outside/town/sim/theMap"
@@ -26,9 +26,12 @@ const withNight = (state: WholeState, more: Partial<Night>) =>
   withTown(state, { night: { ...state.town!.night!, ...more } })
 /** Home again at once, as one is by the door. */
 const home = (state: WholeState) =>
-  comeHome(
-    ...([innWorld, state, state.town!, state.town!.night!] as const),
-    ...(["home", TOWN_CONFIG] as const),
+  comeIn(
+    innWorld,
+    state,
+    Object.keys(state.yard!.fighters),
+    "home",
+    TOWN_CONFIG,
   )
 const outAgain = (state: WholeState) => goOut(state, state.town!)
 const later = (state: WholeState, minutes: number): WholeState => ({

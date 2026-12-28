@@ -60,8 +60,8 @@ export type Hose = Readonly<{
 export type WentOut = Readonly<{
   who: string
   /**
-   * They go, are out, are looked for on a trip, have been fetched, or have come back by
-   * themselves and stand there.
+   * They go, are out, are so with somebody beside them, have been fetched, or have come back
+   * by themselves and stand there.
    */
   does: "goes" | "isOut" | "sought" | "thanks" | "stands"
   since: number

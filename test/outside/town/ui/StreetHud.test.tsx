@@ -17,6 +17,7 @@ import { beginStreet } from "@/src/outside/town/sim/stepStreet"
 import { createPictures } from "@/src/shared/ui/pictures"
 import { StreetYardHud } from "@/src/outside/town/ui/StreetYardHud"
 import { YARD_WORDS } from "@/src/outside/combat/ui/yard/yardWords"
+import type { Call } from "@/src/outside/town/ui/townHud"
 import { TOWN_WORDS } from "@/src/outside/town/ui/townWords"
 import { createToyControls } from "../../combat/session/toyControls"
 import { TOY_WORDS } from "../../../shared/ui/toyWords"
@@ -71,6 +72,7 @@ const pictureOf = (state: StreetState, minute = 1300): StreetPicture => ({
 const mount = (
   state: StreetState,
   pictures = createPictures<StreetPicture>(),
+  calledFor?: () => Call | null,
 ) => {
   if (!pictures.latest()) pictures.show(pictureOf(state))
   render(
@@ -78,6 +80,7 @@ const mount = (
       {...{ locale: "en", words: TOY_WORDS }}
       playing={{
         ...{ playerId: "ann", pictures, controls: createToyControls(), pocket },
+        calledFor,
       }}
     />,
   )
@@ -326,4 +329,20 @@ it("tells which keys take what in hand, and what opens the backpack", () => {
     expect(does.bagIsFull).toContain("Tab")
     expect(does.canIsTooBig).toContain("Tab")
   }
+})
+
+it("says what is to be seen to at the inn, for as long as it is", () => {
+  let call: Call | null = null
+  const show = mount(out(), undefined, () => call)
+  const said = () =>
+    Object.values(text.calls).filter((each) => screen.queryByText(each))
+  expect(said()).toEqual([])
+  for (const each of ["waits", "rings"] as const) {
+    call = each
+    show(out())
+    expect(said()).toEqual([text.calls[each]])
+  }
+  call = null
+  show(out())
+  expect(said()).toEqual([])
 })

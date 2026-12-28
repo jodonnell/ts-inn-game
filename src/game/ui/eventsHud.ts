@@ -4,6 +4,7 @@ import type { EventAct } from "@/src/game/sim/events/acts"
 import { eventLineOf, type NoteId } from "@/src/game/sim/events/lines"
 import { namedBy } from "@/src/game/sim/events/noMask"
 import type { EventsNow, EventTalk, NoMask } from "@/src/game/sim/events/state"
+import { isOut } from "@/src/game/sim/people"
 import type { WholeState } from "@/src/game/sim/state"
 import type { LootId } from "@/src/outside/town/sim/place"
 import { mapOf } from "@/src/outside/town/sim/theMap"
@@ -86,8 +87,8 @@ const missingIn = (
 ): EventsHud["missing"] => {
   const wentOut = town?.events?.wentOut
   const room = guests.find(({ id }) => id === wentOut?.who)?.room
-  if (!town || !room || wentOut?.does !== "isOut" || !wentOut.isTold)
-    return null
+  const isOut = wentOut?.does === "isOut" || wentOut?.does === "sought"
+  if (!town || !room || !isOut || !wentOut.isTold) return null
   const place = placeNameOf(mapOf(town.map), wentOut.at)
   return { room: numberOf(world, room), place }
 }
@@ -99,7 +100,7 @@ export const eventsHudOf = (
 ): EventsHud | null => {
   const { town, players } = state
   const own = players.find((each) => each.id === id)
-  if (!town?.events || town.night || !own) return null
+  if (!town?.events || !own || isOut(state, id)) return null
   const { talks, note, noMask } = town.events
   const talk = talks?.[id]
   const act = actOf(world, state, own, TOWN_CONFIG)

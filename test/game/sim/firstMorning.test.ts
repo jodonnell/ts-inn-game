@@ -12,7 +12,8 @@ import { isPowerOut } from "@/src/sim/power"
 import { PROJECT_IDS } from "@/src/sim/projects"
 import { innWorld } from "@/src/sim/rooms"
 import { spellsOn } from "@/src/shared/sim/weather"
-import { after } from "./days"
+import { isOut } from "@/src/game/sim/people"
+import { after, withAt } from "./days"
 
 /* The first morning, which the opening leads to, and whoever skips it begins in. */
 
@@ -72,6 +73,14 @@ describe.each([[["ann"]], [["ann", "bob"]]])(
       expect(spellsOn(weather!, today)).toEqual([])
       const later = Array.from({ length: 30 }, (_, i) => today + 1 + i)
       expect(later.some((day) => spellsOn(weather!, day).length > 0)).toBe(true)
+    })
+
+    it("lets each go out alone, with the other still at the inn", () => {
+      for (const id of all) {
+        const out = after(withAt(morning, innWorld.wayOut!, id), 2)
+        expect(all.filter((each) => isOut(out, each))).toEqual([id])
+        expect(out.town!.night!.first).toBeUndefined()
+      }
     })
 
     it("goes on as any other day, with nobody hurt", () => {

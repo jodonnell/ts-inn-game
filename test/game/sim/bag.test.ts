@@ -1,3 +1,4 @@
+import { atInn } from "@/src/game/sim/people"
 import { packOf, whatIn } from "@/src/outside/town/sim/packing"
 import { describe, expect, it } from "vitest"
 import { NO_INPUT } from "@/src/shared/sim/input"
@@ -98,7 +99,7 @@ describe("who goes down for good", () => {
     const gone = home(
       allDown(out, { ann: ["shotgun"], bob: [] }, at(40, 14), rounds),
     )
-    expect(gone.town!.kept).toEqual({})
+    expect(gone.town!.people).toEqual({ ann: atInn(), bob: atInn() })
     const back = nextOut(gone)
     expect(back.town!.night!.packs.ann).toEqual([])
     const { ann } = back.yard!.fighters

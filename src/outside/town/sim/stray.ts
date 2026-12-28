@@ -26,6 +26,8 @@ export const STRAY = {
   ...{ from: 9, to: 22 },
   /** and so far from anything else that E does something with. */
   clear: 2.5,
+  /** They aren't seen to come or go: nobody is as near as this then, in tiles. */
+  near: 8,
   /** For so many steps one holds E to help them up. */
   helped: NIGHT.baker.helped,
 } as const

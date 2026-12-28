@@ -8,7 +8,6 @@ import { DAY } from "@/src/outside/town/sim/hours"
 import { TOWN } from "@/src/outside/town/sim/theMap"
 import { middleOf } from "@/src/shared/sim/places"
 import { NO_INPUT } from "@/src/shared/sim/input"
-import { momentOf } from "@/src/shared/sim/state"
 import { innWorld } from "@/src/sim/rooms"
 import { roomAt } from "@/src/sim/world"
 import { TOWN_CONFIG } from "@/src/game/sim/config"
@@ -38,6 +37,14 @@ const inDoor = (state: WholeState, id: string): WholeState => {
   }
 }
 
+it("leads out and home on their feet, however long they took in the dark", () => {
+  const late = withAt(opens(["ann", "bob"], { took: THINGS }), outside)
+  const out = until({ ...late, step: 25_000 }, isOut, {}, 5)
+  const home = until(inDoor(out, "ann"), isIn, {}, 40)
+  expect(home.town!.stock.littleFuel).toBe(1)
+  expect(home.players.every(({ inBed }) => inBed === undefined)).toBe(true)
+})
+
 describe.each([[["ann"]], [["ann", "bob"]]])("the way out for %j", (all) => {
   const ready = withAt(opens(all, { took: THINGS }), outside)
   const out = until(ready, isOut, {}, 5)
@@ -57,8 +64,8 @@ describe.each([[["ann"]], [["ann", "bob"]]])("the way out for %j", (all) => {
   })
 
   it("goes by with the inn standing still, in the middle of the night", () => {
-    const late = after({ ...out, ahead: out.ahead! + 30_000 }, 100)
-    expect(late.step).toBe(0)
+    const late = after({ ...out, step: out.step + 30_000 }, 100)
+    expect(late.guests).toEqual(out.guests)
     expect(isOut(late)).toBe(true)
     expect(minuteOutside(late)).toBe(minuteOutside(out))
     expect(minuteOutside(late)).toBeGreaterThan(DAY.evening)
@@ -75,7 +82,7 @@ describe.each([[["ann"]], [["ann", "bob"]]])("the way out for %j", (all) => {
       expect(roomAt(innWorld, place)).toBe(roomAt(innWorld, innWorld.desk))
       expect(inBed).toBeUndefined()
     }
-    expect(momentOf(home)).toBeGreaterThan(momentOf(out))
+    expect(home.step).toBe(1)
     const later = after(home, 100)
     expect(stateOf(later, innWorld)).not.toBeNull()
     expect(later.town!.opening!.at).toBe("pours")

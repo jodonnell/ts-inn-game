@@ -84,7 +84,7 @@ describe.each([[["ann"]], [["ann", "bob"]]])("the light for %j", (all) => {
     expect(partOf(last)).toBe("title")
     const morning = after(last, 2)
     const players = [...all]
-    expect({ ...after(last, 1), ahead: undefined }).toEqual(
+    expect(after(last, 1)).toEqual(
       firstMorning(innWorld, { seed: SEED, players }),
     )
     expect(stateOf(morning, innWorld)).not.toBeNull()

@@ -78,7 +78,7 @@ describe("what lies in the lean-to", () => {
     for (const place of [chest, innWorld.desk]) {
       const at = "x" in place ? place : placeOf(innWorld.rooms, place)
       const next = tick(innWorld, withAt(alone, at), { ann: pressing })
-      const { doors: _, players: __, ahead: ___, town, ...rest } = next
+      const { doors: _, players: __, step: ___, town, ...rest } = next
       void [_, __, ___]
       expect(alone).toMatchObject(rest)
       expect(town).toEqual({ ...alone.town, opening: town!.opening })

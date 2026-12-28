@@ -1,6 +1,7 @@
 import { Mesh, MeshLambertMaterial, Vector3, type Object3D } from "three"
 import { expect, it } from "vitest"
 import { createCast } from "@/src/outside/combat/render/yard/cast"
+import { createMarks } from "@/src/outside/combat/render/yard/flying"
 import { NO_KIT } from "../../sim/raid/having"
 import { quietYard, runner } from "../../sim/yard/play"
 import { TOY_LOOKS } from "../yard/toyLooks"
@@ -112,10 +113,45 @@ it("draws nobody who isn't there, once all has been shown to the graphics card",
   cast.showEverything()
   expect(bodies()).toBeGreaterThan(9)
   cast.begin({})
+  const { ann } = quietYard().fighters
+  cast.showFighter("ann", ann, { x: 0, y: 0, z: 0 }, 0, 0, 0)
   cast.showFreed(undefined, { x: 0, y: 0, z: 0 }, 0, 0)
   cast.end()
   // Only the player
   expect(bodies()).toBe(1)
+})
+
+it("shows only the players who are in the fight, with their rings, and them again once they are back", () => {
+  const makeMaterial = () => new MeshLambertMaterial({ vertexColors: true })
+  const players = ["ann", "bob"]
+  const cast = createCast(
+    { makeMaterial, material: makeMaterial() },
+    ...([TOY_LOOKS, players, true] as const),
+  )
+  const marks = createMarks(players, "ann")
+  const { ann } = quietYard().fighters
+  const drawnIn = (group: Object3D) => {
+    let many = 0
+    group.traverse((each) => {
+      if (each instanceof Mesh && isDrawn(each)) many += 1
+    })
+    return many
+  }
+  const shown = (ids: readonly string[]) => {
+    cast.begin({})
+    marks.begin()
+    for (const id of ids) {
+      cast.showFighter(id, ann, { x: 1, y: 0, z: 1 }, 0, 1, 0.016)
+      marks.showRing(id, 1, 1, true)
+    }
+    cast.end()
+    return { bodies: drawnIn(cast.group), rings: drawnIn(marks.group) }
+  }
+  const both = shown(players)
+  const one = shown(["ann"])
+  expect(one.bodies).toBeLessThan(both.bodies)
+  expect(one.rings).toBe(1)
+  expect(shown(players)).toEqual(both)
 })
 
 it("draws whoever of the inn sits out there as they look at the inn", () => {

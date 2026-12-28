@@ -1,27 +1,23 @@
 import type { NightNews, Town, WholeState } from "@/src/game/sim/state"
-import { isSleepingOff } from "@/src/sim/bedtime"
 import type { Config } from "@/src/sim/config"
 import { actOf, type Act } from "@/src/game/sim/acts"
 import { isArm } from "@/src/outside/town/sim/arming"
 import { TOWN_CONFIG } from "@/src/game/sim/config"
 import { FOUND, LOOT } from "@/src/outside/town/sim/gives"
+import { STEPS_PER_SECOND } from "@/src/shared/sim/pace"
+import { outdoorsLeft } from "@/src/outside/town/sim/clock"
 import { DAY } from "@/src/outside/town/sim/hours"
 import { lineOf, type HeardId, type LineId } from "@/src/outside/town/sim/lines"
 import type { MapId } from "@/src/outside/combat/sim/yard/arena"
 import type { LootId } from "@/src/outside/town/sim/place"
 import type { Bag } from "@/src/outside/town/sim/state"
+import { isOut } from "@/src/game/sim/people"
 import { innHas, storeOf } from "@/src/game/sim/storeroom"
 import { hasNoFood, isDry } from "@/src/game/sim/supplies"
 import { daysLeft } from "@/src/game/sim/generator"
 import { nightMinute } from "@/src/game/sim/stepTown"
 import { mapOf } from "@/src/outside/town/sim/theMap"
-import {
-  findRoom,
-  isInStreet,
-  roomAt,
-  type Place,
-  type World,
-} from "@/src/sim/world"
+import { findRoom, roomAt, type Place, type World } from "@/src/sim/world"
 import {
   openChestOf,
   placeNameOf,
@@ -53,12 +49,6 @@ export type HomeHud = Readonly<{
   /** Nor any food. */
   hasNoFood: boolean
   door: "closed" | "open"
-  /** For how many seconds the others are still waited for, if somebody is at the door. */
-  waits: number | null
-  /** It is this player who waits for the other. */
-  isWaiting: boolean
-  /** They are at the door, but the other one still sleeps off a fall. */
-  isAsleep: boolean
   isResting: boolean
   isInBed: boolean
   /** They have the shop open, which the slip would lie over. */
@@ -68,6 +58,8 @@ export type HomeHud = Readonly<{
   wants: readonly string[]
   /** Who in the lobby has just seen what stands on the desk. */
   remarks: string | null
+  /** The friend, if they are out: how much of their time is left, and whether they are down. */
+  friend: Readonly<{ seconds: number; isDown: boolean }> | null
   news: NightNews | null
   /** They haven't seen yet what there is in the supply closet. */
   isToLook: boolean
@@ -112,6 +104,21 @@ const remarksIn = (world: World, state: WholeState): string | null => {
   return here.length > 0 ? here[turn % here.length].id : null
 }
 
+const friendIn = (
+  { yard, town }: WholeState,
+  id: string,
+): HomeHud["friend"] => {
+  const night = town?.night
+  const [friend] = Object.entries(yard?.fighters ?? {}).filter(
+    ([each]) => each !== id,
+  )
+  if (!night || !friend) return null
+  return {
+    seconds: Math.ceil(outdoorsLeft(night, friend[0]) / STEPS_PER_SECOND),
+    isDown: friend[1].down !== undefined,
+  }
+}
+
 export const homeHudOf = (
   world: World,
   state: WholeState,
@@ -120,7 +127,7 @@ export const homeHudOf = (
 ): HomeHud | null => {
   const { town } = state
   const own = state.players.find((each) => each.id === id)
-  if (!town || town.night || !own) return null
+  if (!town || !own || isOut(state, id)) return null
   const talk = town.talks[id]
   const minute = nightMinute(state, config)
   const isOpen = minute >= DAY.opens && minute < DAY.closes
@@ -137,7 +144,7 @@ export const homeHudOf = (
       place: placeNameOf(mapOf(town.map), bag),
     })),
     stock: LOOT.flatMap((each) => {
-      const isOwn = isArm(each) && town.kept[id]?.arms.includes(each)
+      const isOwn = isArm(each) && town.people[id]?.arms.includes(each)
       const many = innHas(town, each) + (isOwn ? 1 : 0)
       return many > 0 && each !== "trophy" ? [[each, many] as const] : []
     }),
@@ -145,22 +152,14 @@ export const homeHudOf = (
     isDry: isDry(state, config),
     hasNoFood: hasNoFood(state, config),
     door: isOpen ? "open" : "closed",
-    waits:
-      town.waits === undefined || state.players.length < 2
-        ? null
-        : Math.ceil(
-            Math.max(0, DAY.waits - (state.step - town.waits)) /
-              config.stepsPerSecond,
-          ),
-    isWaiting: isInStreet(world, own.place),
-    isAsleep: isInStreet(world, own.place) && state.players.some(isSleepingOff),
     isResting: town.rests.includes(id),
     isInBed: own.inBed !== undefined,
     isReading: own.page !== undefined,
     hasBread: town.carries.includes(id),
     wants: wantsIn(world, state, town, own.place),
     remarks: remarksIn(world, state),
-    news: town.news ?? null,
+    friend: friendIn(state, id),
+    news: town.news?.[id] ?? null,
     isToLook: town.unseen === true,
   }
 }

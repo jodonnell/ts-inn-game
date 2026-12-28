@@ -55,7 +55,7 @@ describe("the title", () => {
     const { named, fades } = OPENING.title
     const at = (steps: number) => {
       const state = begun(["ann"], { at: "title", since: 0 })
-      return openingHudOf(innWorld, { ...state, ahead: steps }, "ann")!.title
+      return openingHudOf(innWorld, { ...state, step: steps }, "ann")!.title
     }
     expect([0, named - 1].map(at)).toEqual(["comes", "comes"])
     expect([named, fades - 1].map(at)).toEqual(["named", "named"])
@@ -77,7 +77,7 @@ it("says where to go to who is astray with fuel, or with light", () => {
       innWorld,
       {
         ...begun(["ann"], { at, nearest: { doors: 3, since: 0 } }),
-        ahead: OPENING.astray,
+        step: OPENING.astray,
       },
       "ann",
     )!.astray
@@ -89,7 +89,7 @@ it("says where to go to who is astray with fuel, or with light", () => {
 it("says what to look for to who is in the right room, and still lacks something", () => {
   const nearest = { doors: 0, since: 0 }
   const state = begun(["ann"], { at: "seeks", took: ["can"], nearest })
-  const later = { ...state, ahead: OPENING.astray }
+  const later = { ...state, step: OPENING.astray }
   expect(openingHudOf(innWorld, later, "ann")!.astray).toBe("here")
 })
 
@@ -99,7 +99,7 @@ it("says to both that one of them waits outside, and for how long", () => {
   const both = begun(["ann", "bob"], { at: "seeks", took, nearest, waits: 0 })
   const [ann, bob] = both.players
   const state = {
-    ...{ ...both, ahead: OPENING.astray },
+    ...{ ...both, step: OPENING.astray },
     players: [{ ...ann, place: innWorld.wayOut! }, bob],
   }
   const seconds = (DAY.waits - OPENING.astray) / TOWN_CONFIG.stepsPerSecond

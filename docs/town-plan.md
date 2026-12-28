@@ -57,6 +57,9 @@ usual game has nothing of it.
 | Something in the pantry | `?event=town-pantry`     | It runs about in the supply closet by night. After a few dashes it curls up  | It eats a box of food each night                              |
 | Two of the same bed     | `?event=town-two-groups` | Two want a room, but not with the other here. Each has something for the inn | Both go                                                       |
 
+  They go on at the inn while one is out. A guest who goes for a walk then sits down out there on the same trip, where nobody sees them come, and
+  comes home with whoever found them, also if the other stays out. They don't come back by themselves from beside somebody.
+
 - Who has nothing to do lies down on their bed: the time runs 40 times as fast until 19:30. With two, both have to.
 - Soup and pancakes are eaten from the tray in hand with E, for the next trip. A larger magazine and a larger backpack
   hang beside the front door, inside. Each costs money and something that was brought home. A filter for the mask is
@@ -82,6 +85,7 @@ usual game has nothing of it.
   Food that comes home later still makes a dinner until 20:30. A day without food has none.
 - Who meant to go out goes after it, and who ordered supper to their room comes down instead. The first of all waits
   until 20:00 for a player who is home and up. For that one the bell rings three times, and candles stand along the desk.
+- While one is out, who is in builds, has dinner and opens the shop as ever. The first dinner doesn't wait for who is out, unless both are.
 - A bell rings, and all guests who are up and in come down to the lobby for 90 minutes, sit there or stand if no seat is left, and are happier by a
   star for a day. Who is asleep or out isn't fetched, and who is hurt or can't sleep has theirs brought up.
 - There is a steaming pot between candles, a hot cup in every hand, warmer light, and they talk.
@@ -114,25 +118,32 @@ usual game has nothing of it.
 
 ### Out, and home again
 
-- From 6:00 until 2:00 one goes out by the front door, as often as one likes. Two go together: the first one waits for 25
-  seconds at most, and then the other is taken along from wherever they are. Who only takes a bag to the big bin in the
+- From 6:00 until 2:00 one goes out by the front door, as often as one likes. Each of two goes on their own, and
+  nobody waits at the door. What each has on both sides is in `town.people` (`src/game/sim/people.ts`): whether they are at the inn
+  or in the street, their hearts, and what they fight with.
+- Whoever goes out while the other is out joins them on the same trip, at the door, with a minute of their own. What is searched, the
+  pump, the cars and who hunts are one for both. The trip is over as the last of them is in. Who only takes a bag to the big bin in the
   street doesn't go out by that. Whoever is still inside at 2:00 falls asleep, not at midnight as in
   the usual game.
 - What was searched, taken and dropped stays so until the next morning, over all trips of a day, and so do the pump and the fuel in cars
   (`town.today`, `sim/trips.ts`). A baker who was scared off hides until then too. Who hunts is new each time.
-- The inn goes on by its own rules while everybody is out, with all of them as away: guests wait, ring, get cross and
-  leave, and the generator burns. How fast is `INN_ALONE` in `src/game/sim/config.ts`, and it is as fast as ever for now.
-  The fight then goes by `momentOf(state)`, not by `step`, which is the inn's clock.
+- The inn goes on by its own rules while somebody is out, with only them as away: who stays minds it as ever, and has what the
+  other had in hand. If nobody does, guests wait, ring, get cross and leave. It is as fast as ever, and both go by the same clock, which
+  is `step`. No hours go by at once, in a night or as one rests, while anybody is out.
+- Each window shows, plays and asks for only the place where its own player is (`src/game/session/apart.ts`), and foresees only that.
+  The town is built bit by bit while one is still at the inn, also while a friend is out in it.
+- Who is out sees at the edge, under their hearts, one thing that is to be seen to at the inn while a friend minds it: the phone rings, or
+  else the power is out, or else somebody waits at the desk (`calledFor` in `src/game/ui/fromInn.ts`). Who is in sees that the friend
+  is out, what is left of their minute, and whether they are down.
 - At 3:50 it dawns, and all are brought in. From 2:55 one is told.
-- The door leads home once somebody was away from it and all who are up stand in it. It takes longer if that leaves
-  somebody behind: a friend who is down, or the baker.
+- The door leads each home who was away from it and stands in it. It takes longer if that leaves somebody behind whom nobody
+  else is with: a friend who is down, or the baker. Whoever leaves the game for good is brought in with what they have.
 - Whoever comes home before midnight stands in the lobby, just inside the front door, and the day goes on. What the inn uses is in
   its place at once. After midnight it is bed.
-- What went on at the inn meanwhile is one line of the news, once somebody is home and up: who waits, whether the phone rings, who
+- What went on at the inn meanwhile is one line of the news of each, once they are home and up: who waits, whether the phone rings, who
   left, and what went out (`meanwhile.ts` in `src/game/sim`).
 - Whoever falls out there by day wakes up in bed three hours later (`DAY.sleeps`), and until the morning if that would be past
-  midnight. If all are down, those hours go by at once. If only one is, the other minds the inn meanwhile, and nobody goes out
-  before both are up. The suitcase lies there on the next trip, and only on that.
+  midnight. If all are, those hours go by at once. If only one is, the other goes on meanwhile, at the inn or out there again. The suitcase lies there on the next trip, and only on that.
 - Only what is carried through the door counts. Who is down and helped up again loses nothing.
 
 ### Searching
@@ -185,7 +196,11 @@ opening one gets to it from the lean-to (see below). One learns by it how it goe
 
 - Only the car nearest to the inn's door has fuel, and its mark is at the edge of the screen. The minute doesn't run and
   isn't shown, the evening stands still, and there is neither baker nor suitcase.
-  The inn goes on meanwhile, as on every trip, so its clock is later once one is home. Only in the opening it stands still.
+  The inn stands still meanwhile: no step of it is taken. `step` goes on, for the fight and the link, and is set back to a step after they
+  left as they come home. So nothing at the inn has to know of it, and there is no second clock. The weather seen out there goes on by `step`, and is
+  back where it was too. A friend's window takes a state from before its last one as the one to go on from.
+- It is the one trip that takes both. The opening leads to it: who has all they need and is out in front of the door waits for the friend for
+  25 seconds, as both are told, and then both go. All other trips are for each alone.
 - One of clay comes once 3 seconds of fuel have run, from out of sight over open ground, 9 to 13 tiles off. Its sign takes a
   second and a half, about three times as long as usual, and its run is slower. Nobody comes after it.
 - Whoever falls gets up again right there after 2 seconds with all they had, and is let be for some seconds.
@@ -200,7 +215,8 @@ opening one gets to it from the lean-to (see below). One learns by it how it goe
 - One wakes in the dark, with a lantern in hand, and hears the generator cough. With it lie a siphon, a pistol and a can. Who has all
   three and steps out into the street is on the first trip. Back home the fuel goes in the generator, the lights come on room by room, and
   one switches the sign on. Then the name of the game is seen over it.
-- Until then the clock of the inn hasn't begun to go: `step` stays at 0, and `ahead` counts. It is only drawn as at night.
+- No time goes by at the inn until then. `step` counts, but the rules of the inn see the first step of the morning all the while (`atRest`), and it is only
+  drawn as at night. It is back at 0 as the trip begins, and as the first morning does, which is so always the same, and step 0 of play.
 - Where one is in it is `town.opening`, which goes once it is over. X or Y held skips all of it: of two players both have to.
 - Skipped or over, it leads to the same first morning (`firstMorning.ts`): one guest who leaves that day, two days of food and of water,
   a small can in the tank. A quiet line leads to the supply closet, and the guest tells whoever checks them out of the full fridge at the

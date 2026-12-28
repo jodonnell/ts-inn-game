@@ -1,48 +1,57 @@
-import type { Night } from "@/src/outside/town/sim/state"
-import { strayAt } from "@/src/outside/town/sim/stray"
+import { farBetween } from "@/src/outside/combat/sim/yard/geometry"
+import { TILE } from "@/src/outside/town/sim/place"
+import { STRAY, strayAt } from "@/src/outside/town/sim/stray"
 import type { Place } from "@/src/sim/world"
-import type { Town, WholeState } from "../state"
+import type { WholeState } from "../state"
 import { withEvents, withGuest } from "./now"
 
-/* Who went for a short walk, on a trip out there, and as that is over: see wentOut.ts. */
+/* Who went for a short walk, in the street while anybody is out there: see wentOut.ts. */
 
-/** What a town has as all go out: the night, with who sits there. */
-export const soughtOn = (
-  { guests }: Pick<WholeState, "guests">,
-  { events }: Town,
-  night: Night,
-): Pick<Town, "night" | "events"> => {
-  const { wentOut, talks: _, ...others } = events ?? {}
-  void _
-  const guest = guests.find(({ id }) => id === wentOut?.who)
-  // Whoever talks here has been left.
-  const kept = { ...others, ...(wentOut && { wentOut }) }
-  if (!guest || (wentOut?.does !== "goes" && wentOut?.does !== "isOut"))
-    return { night, ...(events && { events: kept }) }
-  const { id, look } = guest
-  const stray = strayAt(wentOut.at, { id, look }, night.began)
-  return {
-    night: { ...night, stray },
-    events: { ...others, wentOut: { ...wentOut, does: "sought" } },
+/**
+ * The state with them where they sit, for as long as they are out. Nobody sees them come or go: that
+ * waits while anybody is near. The inn has nothing more to do with them while they are sought, which is
+ * once somebody is with them.
+ */
+export const withSought = (state: WholeState): WholeState => {
+  const { yard, town } = state
+  const night = town?.night
+  const wentOut = town?.events?.wentOut
+  if (!yard || !town || !night || (!wentOut && !night.stray)) return state
+  const { stray, ...others } = night
+  const guest = state.guests.find(({ id }) => id === wentOut?.who)
+  const isOut = wentOut?.does === "isOut" || wentOut?.does === "sought"
+  if (!guest || !isOut || (stray && stray.id !== guest.id))
+    return stray ? { ...state, town: { ...town, night: others } } : state
+  const isNear = Object.values(yard.fighters).some(
+    (each) => farBetween(each, stray ?? wentOut.at) < STRAY.near * TILE,
+  )
+  if (!stray) {
+    if (isNear) return state
+    const { id, look } = guest
+    const sits = strayAt(wentOut.at, { id, look }, state.step)
+    return { ...state, town: { ...town, night: { ...night, stray: sits } } }
   }
+  const does = isNear || stray.does !== "waits" ? "sought" : "isOut"
+  return does === wentOut.does
+    ? state
+    : withEvents(state, { wentOut: { ...wentOut, does } })
 }
 
-/** The state as a trip is over: they have come along to this place in the inn, or are still out. */
+/** The state as somebody comes in: with them to this place in the inn, or not. */
 export const afterTrip = (
   state: WholeState,
   fetched: Place | null,
+  isOver: boolean,
 ): WholeState => {
   const wentOut = state.town?.events?.wentOut
-  if (wentOut?.does !== "sought") return state
+  if (!wentOut) return state
   const guest = state.guests.find(({ id }) => id === wentOut.who)
-  if (!guest) return withEvents(state, { wentOut: undefined })
-  if (!fetched)
-    return withEvents(state, {
-      // Who was still on their way out of the door goes on with that.
-      wentOut: { ...wentOut, does: guest.plan === "out" ? "isOut" : "goes" },
-    })
-  return withEvents(
-    withGuest(state, { ...guest, plan: "comeBack", place: fetched }),
-    { wentOut: { ...wentOut, does: "thanks", since: state.step } },
-  )
+  if (fetched && guest)
+    return withEvents(
+      withGuest(state, { ...guest, plan: "comeBack", place: fetched }),
+      { wentOut: { ...wentOut, does: "thanks", since: state.step } },
+    )
+  return isOver && wentOut.does === "sought"
+    ? withEvents(state, { wentOut: { ...wentOut, does: "isOut" } })
+    : state
 }

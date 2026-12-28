@@ -104,10 +104,11 @@ export type Night = Readonly<{
   outdoors: Readonly<Record<string, number>>
   /** and for how many they have been: see clock.ts. */
   spent: Readonly<Record<string, number>>
-  /** Somebody has been away from the inn's door, which leads home only then. */
-  isAway?: true
-  /** For how many steps all who are up have stood in the inn's door. */
-  leaves: number
+  /**
+   * For how many steps now each has stood in the inn's door. It is missing for who hasn't been
+   * away from it, as it leads home only then.
+   */
+  leaves: Readonly<Record<string, number>>
 }>
 
 /** What the street is shown from: of a whole game, only that. */
