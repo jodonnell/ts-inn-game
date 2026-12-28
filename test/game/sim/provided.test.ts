@@ -20,7 +20,10 @@ import {
   withTown,
 } from "./days"
 
-/* Everybody who lives at the inn has one portion of food and one of water a day, guest or not. */
+/*
+ * Everybody who lives at the inn has one portion of food and one of water a day, guest or not. There is
+ * no kitchen here, so that breakfast takes all of it: see dinner.test.ts for what it leaves.
+ */
 
 const HOUR = 60
 const KINDS = [
@@ -33,7 +36,7 @@ const homes = Object.fromEntries(
   [["ann"], ["ann", "bob"]].map((players) => [
     players.length,
     withTown(
-      livingHere(begun(players), {
+      livingHere(begun(players, 5, false), {
         armorer: { thanked: players },
         baker: { thanked: players },
       }),
