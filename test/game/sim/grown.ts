@@ -8,7 +8,8 @@ import { after, atTime, begun, livingHere, withAt } from "./days"
 
 /* A game with a town in which a wing of the inn is open. */
 
-export const [NAME, WING] = Object.entries(innWorld.wings!)[0]
+const [NAME] = Object.keys(innWorld.wings!)
+export const WING = innWorld.wings![NAME]
 /** The evening of the day on which it opened, with somebody living in one of its rooms. */
 export const grown = (minute: number): WholeState => {
   const home = livingHere(begun(), { armorer: { thanked: ["ann"] } })

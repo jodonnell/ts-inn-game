@@ -11,7 +11,7 @@ import { standing, type Row } from "./things"
  * go. So one needs a filter to get there and back.
  */
 
-export const BUNKHOUSE = { x: 8.6, y: 1.4, width: 11, depth: 6.4 }
+const BUNKHOUSE = { x: 8.6, y: 1.4, width: 11, depth: 6.4 }
 
 const houses: readonly House[] = [
   {
