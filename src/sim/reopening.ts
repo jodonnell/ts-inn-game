@@ -64,7 +64,7 @@ const withMud = <T extends Rooms>(
   config: Config,
 ): T => {
   const count = numberIn(patches, state.random)
-  // By a step and whose it is, as a save has short words for that
+  // By a step and whose it is, so that no two are the same
   const ids = Array.from(
     { length: count.value },
     (_, i) => `mud-${state.step + i}-${room}`,

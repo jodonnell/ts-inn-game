@@ -43,7 +43,8 @@ merged here, so its files move only where both sides need them.
 - **`front`, `street` and `stroll`** are names that the combat knows, as one sees and sneaks only in the street. What an
   arena of that name looks like is the town's.
 - **The weather** goes by the clock of the inn, which goes on while people are out. The street is told the time by the game
-  on top (`nowOf`). At the inn only `src/sim/storm.ts` knows that the classic game still has planned spells of its own instead.
+  on top (`nowOf`). At the inn only `src/sim/storm.ts`, and what is wet or lit in `src/render`, know that the classic game still has planned
+  spells of its own instead.
 - **The air of the inn** is the game's on top (`src/game/sim/air.ts`), with the scrubber and the filter. What guests do in bad air is the
   inn's (`src/sim/badAir.ts`), which is told how bad it is for one step at a time.
 - **A surge** makes who hunts notice sooner. The combat only gets other numbers for a step (`withSurge`), the town is told that
