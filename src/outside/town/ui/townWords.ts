@@ -5,6 +5,7 @@ import type { HeardId, LineId } from "@/src/outside/town/sim/lines"
 import type { Freed } from "@/src/outside/town/sim/state"
 import type { Call, Hint } from "./townHud"
 import type { Locale } from "@/src/shared/ui/locale"
+import { STORY_WORDS, type StoryWords } from "./storyWords"
 
 /*
  * All that is said and written about the town, at the inn and in the street. It is kept apart
@@ -185,19 +186,23 @@ export type TownWords = Readonly<{
     nothing: string
   }>
   trophy: string
-}>
+}> &
+  Pick<StoryWords, "wishes" | "isHere" | "gives" | "errands">
 
 const listOf = (locale: Locale, all: readonly string[]) =>
   new Intl.ListFormat(locale).format(all)
 
 export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
   en: {
+    ...{ wishes: STORY_WORDS.en.wishes, isHere: STORY_WORDS.en.isHere },
+    ...{ gives: STORY_WORDS.en.gives, errands: STORY_WORDS.en.errands },
     lines: {
       tellerTells: [
         "I don't sleep. So I listen. Do you know what one hears at night in this town?",
         "Hammering. From the workshop across the road, in the woods. Somebody mends pans in there. At three in the morning.",
         "He hasn't come out for days. Others go in circles round it. I'd have gone, but I'm on holiday.",
       ],
+      ...STORY_WORDS.en.lines,
       leaverTells: [
         "Lovely stay. Quiet. I slept right through whatever that was last night.",
         "You know the diner up the road? I passed it on my way here. The fridge in its kitchen hums, and I saw it through the hatch: full. Nobody has touched it.",
@@ -358,6 +363,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       ...{ comb: "Comb", soap: "Soap", book: "Book" },
       ...{ blanket: "Blanket", wine: "Bottle of wine" },
       tins: "Tinned peaches",
+      ...STORY_WORDS.en.loot,
       ...{ burner: "Burner for a stove", pots: "Pots and pans" },
       bandage: "Bandage",
       cartridges: "Cartridges",
@@ -384,6 +390,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       blanket: "warm, and hardly smells of dog",
       wine: "a good year. Nobody remembers which",
       tins: "guests buy them, syrup and all",
+      ...STORY_WORDS.en.uses,
       burner: "for the stove of the kitchen",
       pots: "for the kitchen. Nobody cooks in their hands",
       bandage: "good for a scratch. Nothing out here leaves one",
@@ -473,7 +480,8 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       openChest: "Open the chest",
       giveRoom: (name, room) => `Give ${name} room ${room}, for good`,
       roomNotReady: (room) => `Room ${room} isn't ready for anybody`,
-      mend: (name, dollars) => `Have ${name} mend your blue heart, $${dollars}`,
+      mend: (name, dollars) =>
+        `Have ${name} mend your blue heart, ${dollars > 0 ? `$${dollars}` : "for nothing"}`,
       putDown: "Put down what you brought to eat and drink",
       sell: "Sell them something",
       openShop: "Open the shop",
@@ -639,12 +647,15 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
     trophy: "Did that fish just wink at me?",
   },
   es: {
+    ...{ wishes: STORY_WORDS.es.wishes, isHere: STORY_WORDS.es.isHere },
+    ...{ gives: STORY_WORDS.es.gives, errands: STORY_WORDS.es.errands },
     lines: {
       tellerTells: [
         "No duermo. Así que escucho. ¿Sabe lo que se oye de noche en este pueblo?",
         "Martillazos. En el taller de enfrente, en el bosque. Alguien arregla sartenes ahí dentro. A las tres de la mañana.",
         "Hace días que no sale. Otros le dan vueltas a la casa. Habría ido, pero estoy de vacaciones.",
       ],
+      ...STORY_WORDS.es.lines,
       leaverTells: [
         "Una estancia preciosa. Tranquila. Dormí de un tirón, pasara lo que pasara anoche.",
         "¿Conoce la cafetería de ahí arriba? Pasé por delante al venir. La nevera de la cocina zumba, y la vi por la ventanilla: llena. Nadie la ha tocado.",
@@ -807,6 +818,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       ...{ comb: "Peine", soap: "Jabón", book: "Libro" },
       ...{ blanket: "Manta", wine: "Botella de vino" },
       tins: "Melocotón en lata",
+      ...STORY_WORDS.es.loot,
       ...{ burner: "Quemador de cocina", pots: "Ollas y sartenes" },
       bandage: "Venda",
       cartridges: "Cartuchos",
@@ -833,6 +845,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       blanket: "abriga, y apenas huele a perro",
       wine: "de un buen año. Nadie recuerda cuál",
       tins: "los huéspedes lo compran, con almíbar y todo",
+      ...STORY_WORDS.es.uses,
       burner: "para el fogón de la cocina",
       pots: "para la cocina. Nadie guisa en las manos",
       bandage: "para un rasguño. Aquí fuera nada deja solo eso",

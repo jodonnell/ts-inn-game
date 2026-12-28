@@ -1,3 +1,4 @@
+import { isAskedFor } from "@/src/outside/town/sim/storyThings"
 import { describe, expect, it } from "vitest"
 import { NO_INPUT, type Inputs } from "@/src/shared/sim/input"
 import { FOUND, LOOT, takenUp } from "@/src/outside/town/sim/gives"
@@ -207,10 +208,13 @@ describe("what lies in the street", () => {
       if (always) for (const lies of nights) expect(lies[id]).toContain(always)
   })
 
-  it("is of every kind, sooner or later, but for what comes out of a pump or a car", () => {
+  it("is of every kind, sooner or later, but for what comes out of a pump or a car, or is asked for", () => {
     const all = nights.flatMap((lies) => Object.values(lies).flat())
+    const others = LOOT.filter((each) => !isAskedFor(each))
     expect(new Set(all)).toEqual(
-      new Set(LOOT.filter((each) => each !== "fuel" && each !== "littleFuel")),
+      new Set(
+        others.filter((each) => each !== "fuel" && each !== "littleFuel"),
+      ),
     )
   })
 })

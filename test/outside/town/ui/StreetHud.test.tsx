@@ -261,6 +261,27 @@ it("closes with the search", () => {
   expect(screen.queryByRole("dialog")).toBeNull()
 })
 
+it("says in words what can be left where one stands, and that it has been", () => {
+  const { spots } = TOWN
+  const { id, x, y, width, height } = spots.find(({ always }) => always)!
+  const errand = { what: "jamPan", spot: id } as const
+  const there = (more: Partial<Night>) => {
+    const state = out({ errands: [errand], ...more })
+    const { yard } = state
+    const ann = {
+      ...yard!.fighters.ann,
+      ...{ x: x + width / 2, y: y + height + TILE / 2 },
+    }
+    return { ...state, yard: { ...yard!, fighters: { ann } } }
+  }
+  const { leave, after } = text.errands.jamPan
+  const show = mount(there({ packs: { ann: packOf(["jamPan"]) } }))
+  expect(screen.getByText(leave)).toBeDefined()
+  show(there({ errands: [{ ...errand, leftAt: 500 }] }))
+  expect(screen.queryByText(leave)).toBeNull()
+  expect(screen.getByText(after)).toBeDefined()
+})
+
 it("points to a bag that is out of the window", () => {
   const bag = { x: 3200 * 40, y: 3200 * 12, owner: "ann" }
   const show = mount(out({ bags: [{ ...bag, what: ["wood"], foes: [] }] }))

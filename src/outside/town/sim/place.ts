@@ -34,6 +34,8 @@ export type LootId =
   | "littleFuel"
   /** To fight with out there: see raid/kit.ts. */
   | ("nailer" | "nails" | "shotgun" | "shells")
+  /** What those want who live at the inn, one after another: see stories/ in src/game/sim. */
+  | ("panSign" | "kettle" | "jamPan" | "starter" | "butter" | "breadTin")
   /** The odd one, of which there is only one. */
   | "trophy"
 

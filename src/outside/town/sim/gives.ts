@@ -132,6 +132,31 @@ export const FOUND: Readonly<Record<LootId, Found>> = {
     ...{ rarity: "uncommon", size: 2, worth: 25 },
     lies: { 1: 0, 2: 0, 3: 0, 4: 0 },
   },
+  /** What somebody at the inn has asked for, or wants taken somewhere. It lies only where that says. */
+  panSign: {
+    ...{ rarity: "odd", size: 2, worth: 10 },
+    lies: { 1: 0, 2: 0, 3: 0, 4: 0 },
+  },
+  kettle: {
+    ...{ rarity: "odd", size: 1, worth: 15 },
+    lies: { 1: 0, 2: 0, 3: 0, 4: 0 },
+  },
+  jamPan: {
+    ...{ rarity: "odd", size: 2, worth: 20 },
+    lies: { 1: 0, 2: 0, 3: 0, 4: 0 },
+  },
+  starter: {
+    ...{ rarity: "odd", size: 1, worth: 5 },
+    lies: { 1: 0, 2: 0, 3: 0, 4: 0 },
+  },
+  butter: {
+    ...{ rarity: "odd", size: 1, worth: 15 },
+    lies: { 1: 0, 2: 0, 3: 0, 4: 0 },
+  },
+  breadTin: {
+    ...{ rarity: "odd", size: 2, worth: 10 },
+    lies: { 1: 0, 2: 0, 3: 0, 4: 0 },
+  },
   /** To fight with. Whoever has brought one home takes it along on each night, */
   nailer: {
     ...{ rarity: "uncommon", size: 2, worth: 45 },

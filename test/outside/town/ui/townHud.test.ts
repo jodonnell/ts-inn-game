@@ -72,6 +72,24 @@ describe("what is over the street", () => {
     expect(seen(standingAt(out(), baker.x, baker.y + TILE)).prompt).toBe("free")
   })
 
+  it("says that E leaves what is to be left there, and for a while what came of it", () => {
+    const there = beside(out())
+    const errand = { what: "jamPan", spot: spot.id } as const
+    const packs = { ann: packOf(["jamPan"]) }
+    const hud = seen(withNight(there, { errands: [errand], packs }))
+    expect(hud).toMatchObject({ prompt: "leave", errand: "jamPan" })
+    expect(seen(withNight(there, { errands: [errand] })).prompt).toBe("search")
+    const left = (leftAt: number, step: number) => {
+      const { yard, night } = withNight(there, {
+        errands: [{ ...errand, leftAt }],
+      })
+      const at = { step, minute: DAY.evening }
+      return streetHudOf(TOWN, yard, { nights: 0, night }, at, "ann")
+    }
+    expect(left(1, 1)).toMatchObject({ prompt: "search", left: "jamPan" })
+    expect(left(1, 10_000).left).toBeNull()
+  })
+
   it("says what E does beside a guest of the inn who sits there, and what they say", () => {
     const at = { x: TOWN.home.starts[0].x + 4 * TILE, y: TOWN.home.starts[0].y }
     const stray = strayAt(at, { id: "guest-1", look: 1 }, 0)
