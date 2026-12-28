@@ -73,6 +73,8 @@ export type Loop =
   | "sizzle"
   /** The knife of the chef on his board. */
   | "chopping"
+  /** A hammer, while somebody in the room builds something. */
+  | "hammer"
   | "murmur"
   | "tune"
   /** and a drink that is poured or shaken there. */
@@ -102,6 +104,8 @@ const HEARS_DOORS_WITHIN = 4
 const WEATHER_INSIDE = 0.45
 /** What is mopped up. */
 const MOPPED: readonly Job["type"][] = ["mud", "puddle"]
+/** What is hammered on. */
+const HAMMERED: readonly Job["type"][] = ["project"]
 /** What gives off sparks as it is worked on. */
 const SPARKING: readonly Job["type"][] = ["fuses"]
 
@@ -257,6 +261,7 @@ const createEarsIn = ({
       worked.some(({ type }) => jobs.includes(type))
     loop("mop", isWorking(MOPPED) ? 1 : 0)
     loop("spark", isWorking(SPARKING) ? 1 : 0)
+    loop("hammer", isWorking(HAMMERED) ? 1 : 0)
     const pan = isDark || isNight(state) ? null : panHeard(state)
     loop("frying", pan?.frying ?? 0)
     loop("sizzle", pan?.sizzle ?? 0)

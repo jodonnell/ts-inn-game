@@ -4,7 +4,7 @@
  *   node scripts/make-kitchen.mjs
  *
  * It writes to assets/sfx, the same every time: chopping.wav, a loop of the chef's knife on
- * his board, toaster.wav, a spring that throws up two
+ * his board, hammer.wav, one of a hammer on what is being built, toaster.wav, a spring that throws up two
  * slices, and two loops, frying.wav of eggs whose whites are still wet, which bubble and spit
  * low, and sizzle.wav of what is ready, a thin high hiss that crackles. Change the numbers
  * here, run it again, and test/ui/kitchenSounds.test.ts checks them.
@@ -120,7 +120,33 @@ const chopping = () => {
   return finished(out, 0.6)
 }
 
+/**
+ * A hammer on nails in wood, a little higher the further each is in. It is as fast as the arm goes:
+ * see `HAMMER` in src/render/jobPoses.ts.
+ */
+const hammer = () => {
+  const blows = 9
+  const apart = 1 / 1.8
+  const out = samplesOf(blows * apart, () => 0)
+  const noise = createNoise(29)
+  for (let i = 0; i < blows; i += 1) {
+    const further = 1 + 0.07 * (i % 3)
+    const blow = struck(
+      [
+        [150 * further, 0.05, 0.9],
+        [410 * further, 0.03, 0.5],
+        [1850 * further, 0.05, 0.16],
+        [2930 * further, 0.03, 0.09],
+      ],
+      ...[0.002, 61 + i],
+    )
+    put(out, 0.04 + apart * i, blow, 0.85 + 0.15 * noise())
+  }
+  return finished(out, 0.6)
+}
+
 write("chopping", chopping())
+write("hammer", hammer())
 write("toaster", toaster())
 write("frying", loudest(inPan(RAW), 0.6))
 write("sizzle", loudest(inPan(READY), 0.6))
