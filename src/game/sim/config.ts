@@ -27,8 +27,9 @@ export const TOWN_CONFIG: Config = {
   // They are found out there, and live at the inn: see residents.ts. Only Mortimer isn't, as Ramona does his work too.
   residentStaff: ["sally", "lyle", "auguste", "ramona", "mortimer"],
   /**
-   * Who asks for a room waits for longer, as one may be out: an ordinary guest for a whole
-   * trip, and an easygoing one while somebody sleeps off a fall. A hurried one is gone.
+   * Who asks for a room waits for longer, as one may be out: an ordinary guest for a trip of
+   * a minute and a half, and an easygoing one while somebody sleeps off a fall after a short one. A
+   * hurried one is gone by then. While two play all of them are a third less patient.
    */
   // A trip of a minute takes 96 minutes of the clock, and a fall three hours.
   personalities: {
