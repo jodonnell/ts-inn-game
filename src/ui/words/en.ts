@@ -1151,6 +1151,7 @@ export const en: Language = {
     stopsForBoth:
       "Your friend can't play on without you. It's saved, so you can host it again another time.",
     endGame: "End the game",
+    quit: "Quit",
     you: "you",
     someone: "Your friend",
     yourFriend: "your friend",
