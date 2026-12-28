@@ -18,7 +18,7 @@ const inn = (strength: number, portions = 0): WholeState => {
   const state = atTime(begun(), 36 * 60)
   const now = nowOf(state)
   const spell = {
-    ...({ is: "rain", strength } as const),
+    ...({ is: "rain", strength, seed: 1 } as const),
     ...{ from: now - 120, full: now - 60, clearsFrom: now + 240 },
     over: now + 300,
   }

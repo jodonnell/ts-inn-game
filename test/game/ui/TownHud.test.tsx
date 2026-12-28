@@ -15,6 +15,8 @@ import { CHEST, SHELVES } from "@/src/outside/town/sim/numbers"
 import { packOf } from "@/src/outside/town/sim/packing"
 import { FOUND, WARES } from "@/src/outside/town/sim/gives"
 import { HEARTS } from "@/src/game/sim/people"
+import { BARREL } from "@/src/game/sim/barrel"
+import { STORE_TRIALS } from "@/src/game/sim/tryStores"
 import { WING_TRIALS } from "@/src/game/sim/tryWing"
 import { worldOf } from "@/src/sim/wings"
 import { lobbySeats } from "@/src/game/sim/places"
@@ -94,6 +96,18 @@ it("says for whom the key of a room in the wing is, by its number", () => {
   const number = numberOf(worldOf(innWorld, state), room)
   const { name } = text.people.armorer
   expect(screen.getByText(text.does.giveRoom(name, number))).toBeDefined()
+})
+
+it("says at the tap of the rain barrel how much can be taken, or that it has to rain", () => {
+  const full = STORE_TRIALS["town-barrel-full"](innWorld, {
+    ...{ seed: 5, players: ["ann"] },
+  })
+  mount(full)
+  expect(screen.getByText(text.does.takeWater(BARREL.holds))).toBeDefined()
+  cleanup()
+  const barrel = { since: full.step, left: 0 }
+  mount(withTown(full, { barrel }))
+  expect(screen.getByText(text.does.takeWater(0))).toBeDefined()
 })
 
 it("counts up what was brought home piece by piece, and is gone after a while", () => {
