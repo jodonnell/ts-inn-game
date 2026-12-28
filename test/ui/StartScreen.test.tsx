@@ -7,11 +7,12 @@ import type { Menu, MenuView } from "@/src/session/menu"
 import type { RoomView } from "../session/ofInn"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
-import { createGame } from "@/src/sim/state"
+
 import { StartScreen } from "@/src/ui/StartScreen"
 import { createWords } from "@/src/ui/words"
 import type { Locale } from "@/src/shared/ui/locale"
 import { Howler, resetHowler } from "../shared/ui/fakeHowler"
+import { busyMorning } from "../sim/busyMorning"
 
 vi.mock("howler", () => import("../shared/ui/fakeHowler"))
 
@@ -22,7 +23,7 @@ const menu = {
   ...{ goBack: vi.fn(), goToMain: vi.fn() },
   ...{ continueGame: vi.fn(), startAnew: vi.fn(), replaceSave: vi.fn() },
   ...{ getCode: vi.fn(), enterSaveCode: vi.fn(), bringIn: vi.fn() },
-  ...{ bringInFile: vi.fn(), skipToSaturday: vi.fn() },
+  ...{ bringInFile: vi.fn() },
   ...{ isOnline: () => false, open() {}, dispose() {} },
 } satisfies Menu
 
@@ -72,7 +73,7 @@ describe("the menu", () => {
       expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
         "Innsane",
       )
-      expect(screen.getAllByRole("button")).toHaveLength(4)
+      expect(screen.getAllByRole("button")).toHaveLength(3)
       // Enter and Space press what has focus.
       expect(document.activeElement).toBe(button(alone))
       expect(screen.getByRole("heading", { name: howTo })).toBeDefined()
@@ -223,9 +224,8 @@ describe("the menu", () => {
 
   it("can be walked through with up and down, and pressed with E", async () => {
     show({ kind: "main" })
-    const [alone, skips, friend, bringIn] = screen.getAllByRole("button")
+    const [alone, friend, bringIn] = screen.getAllByRole("button")
     for (const [action, focused] of [
-      ["down", skips],
       ["down", friend],
       ["down", bringIn],
       ["down", alone],
@@ -255,7 +255,7 @@ describe("the menu", () => {
     document.removeEventListener("focusin", onFocus)
     held.mockRestore()
     expect(onFocus).toHaveBeenCalledOnce()
-    expect(document.activeElement).toBe(button("Skip to Saturday"))
+    expect(document.activeElement).toBe(button("Join with a code"))
   })
 
   it("passes by a button that can't be pressed", async () => {
@@ -265,74 +265,6 @@ describe("the menu", () => {
     await vi.waitFor(() =>
       expect(document.activeElement).toBe(button("Leave the room")),
     )
-  })
-})
-
-describe("the day that a new game begins on", () => {
-  const save = { ok: false, problem: "damaged" } as const
-
-  it.each([
-    ["main", "en", "Play alone", "Skip to Saturday"],
-    ["main", "es", "Jugar a solas", "Saltar al sábado"],
-    ["friend", "en", "Host a game", "Skip to Saturday"],
-    ["friend", "es", "Crear una partida", "Saltar al sábado"],
-  ] as const)(
-    "is the first, or the second by the button below: %s, in %s",
-    (kind, locale, first, second) => {
-      const { next } = show({ kind }, locale)
-      const all = screen.getAllByRole("button")
-      expect(document.activeElement).toBe(button(first))
-      expect(all.indexOf(button(second))).toBe(all.indexOf(button(first)) + 1)
-      fireEvent.click(button(second))
-      expect(menu.skipToSaturday).toHaveBeenCalledOnce()
-      expect(menu.playAlone).not.toHaveBeenCalled()
-      expect(menu.host).not.toHaveBeenCalled()
-      // With a saved game, it is asked first and chosen there.
-      next({ kind, save })
-      expect(screen.queryByRole("button", { name: second })).toBeNull()
-      // Where something is tried out, it would lead away from that.
-      next({ kind, isTrial: true })
-      expect(button(first)).toBeTruthy()
-      expect(screen.queryByRole("button", { name: second })).toBeNull()
-    },
-  )
-
-  it.each([
-    ["en", "Start on Friday", "Skip to Saturday"],
-    ["es", "Empezar el viernes", "Saltar al sábado"],
-  ] as const)(
-    "is chosen as a new one takes the place of another, in %s",
-    (locale, first, second) => {
-      show({ kind: "anew", save }, locale)
-      fireEvent.click(button(first))
-      expect(menu.startAnew).toHaveBeenCalledOnce()
-      expect(menu.skipToSaturday).not.toHaveBeenCalled()
-      fireEvent.click(button(second))
-      expect(menu.skipToSaturday).toHaveBeenCalledOnce()
-    },
-  )
-
-  it("isn't asked where the game to come is somebody else's", () => {
-    show({ kind: "replace", save })
-    expect(screen.queryByRole("button", { name: /Saturday/ })).toBeNull()
-  })
-
-  it.each([
-    ["en", /starts on Friday/, /skips to Saturday/],
-    ["es", /empieza el viernes/, /salta al sábado/],
-  ] as const)("is said to both in the room, in %s", (locale, first, second) => {
-    const { next } = show(inRoom({ ...lobby, begins: 0 }), locale)
-    for (const role of ["host", "guest"] as const) {
-      next(inRoom({ ...lobby, begins: 0 }, role))
-      expect(screen.getByText(first)).toBeDefined()
-      next(inRoom({ ...lobby, begins: 1 }, role))
-      expect(screen.getByText(second)).toBeDefined()
-      expect(screen.queryByText(first)).toBeNull()
-    }
-    // One that is gone on with doesn't begin.
-    next(inRoom(lobby))
-    expect(screen.queryByText(second)).toBeNull()
-    expect(screen.queryByText(first)).toBeNull()
   })
 })
 
@@ -349,14 +281,14 @@ it.each([
 })
 
 describe("with a saved game", () => {
-  const started = createGame(innWorld, { seed: 1, players: ["p1"] })
-  // A quarter of an hour into play, whenever that began
-  const state = { ...started, step: 390 + 188, playFrom: 390 }
+  const started = busyMorning(innWorld, { seed: 1, players: ["p1"] })
+  // A quarter of an hour into play
+  const state = { ...started, step: 188 }
   const save = { ok: true, state } as const
 
   it.each([
-    ["en", /^Continue *Friday, Spring 13 05:47$/],
-    ["es", /^Continuar partida *Viernes, 13 de primavera 05:47$/],
+    ["en", /^Continue *Friday, Spring 13 06:15$/],
+    ["es", /^Continuar partida *Viernes, 13 de primavera 06:15$/],
   ] as const)("goes on with it first of all, in %s", (locale, name) => {
     show({ kind: "main", save }, locale)
     expect(screen.getAllByRole("button")[0]).toBe(button(name))
@@ -411,13 +343,13 @@ describe("with a saved game", () => {
     expect(screen.getByRole("heading").textContent).toBe("Start a new game?")
     const { textContent } = document.querySelector(".start")!
     expect(textContent).toMatch(/new game takes the place of your saved one/)
-    expect(textContent).toContain("Friday, Spring 13 05:47")
+    expect(textContent).toContain("Friday, Spring 13 06:15")
     // What loses nothing comes first.
     expect(document.activeElement).toBe(button("Back"))
     fireEvent.click(button("Back"))
     expect(menu.goBack).toHaveBeenCalledOnce()
     expect(menu.startAnew).not.toHaveBeenCalled()
-    fireEvent.click(button("Start on Friday"))
+    fireEvent.click(button("Start a new game"))
     expect(menu.startAnew).toHaveBeenCalledOnce()
   })
 
@@ -445,7 +377,7 @@ describe("with a saved game", () => {
 
 describe("the code of a saved game", () => {
   const code = "INN1-abc_DEF"
-  const at = { step: 0, playFrom: null }
+  const at = { step: 0 }
 
   it.each([
     [
@@ -536,7 +468,7 @@ describe("the code of a saved game", () => {
 
   it("has the day that the game has come to in the name of its file", async () => {
     const { stepsPerDay } = CONFIG
-    show({ kind: "code", code, at: { step: stepsPerDay, playFrom: 0 } })
+    show({ kind: "code", code, at: { step: stepsPerDay } })
     const [{ name }] = await downloads("Download as a file")
     expect(name).toBe("Innsane, Saturday, Spring 14.txt")
   })
@@ -776,7 +708,7 @@ describe("bringing in a game", () => {
   })
 
   const gameAt = (minutes: number, players = ["p1"]) => ({
-    ...createGame(innWorld, { seed: 1, players }),
+    ...busyMorning(innWorld, { seed: 1, players }),
     step: Math.ceil(minutes * 12.5),
   })
   const brought = { state: gameAt(15) }
@@ -785,13 +717,13 @@ describe("bringing in a game", () => {
   it.each([
     [
       ...["en", "Bring in this game?", /^It takes the place of your saved one/],
-      ...["Saved here: Friday, Spring 13 06:47"],
-      ...["In the code: Friday, Spring 13 05:47"],
+      ...["Saved here: Friday, Spring 13 07:15"],
+      ...["In the code: Friday, Spring 13 06:15"],
     ],
     [
       ...["es", "¿Traer esta partida?", /^Ocupará el lugar de la guardada/],
-      ...["Guardada aquí: Viernes, 13 de primavera 06:47"],
-      ...["En el código: Viernes, 13 de primavera 05:47"],
+      ...["Guardada aquí: Viernes, 13 de primavera 07:15"],
+      ...["En el código: Viernes, 13 de primavera 06:15"],
     ],
   ] as const)(
     "asks before it takes the place of another, in %s",
@@ -807,8 +739,8 @@ describe("bringing in a game", () => {
   )
 
   it.each([
-    ["en", "In the file: Friday, Spring 13 05:47"],
-    ["es", "En el archivo: Viernes, 13 de primavera 05:47"],
+    ["en", "In the file: Friday, Spring 13 06:15"],
+    ["es", "En el archivo: Viernes, 13 de primavera 06:15"],
   ] as const)("says so if it is that of a file, in %s", (locale, there) => {
     show({ kind: "takeOver", save: saved, brought, isFile: true }, locale)
     const lines = [...document.querySelectorAll("p")]
@@ -849,21 +781,21 @@ describe("bringing in a game", () => {
     const save = { ok: false, problem: "newer" } as const
     show({ kind: "takeOver", save, brought })
     expect(screen.getByText(/^Your saved game is from a newer/)).toBeDefined()
-    expect(screen.getAllByText("05:47")).toHaveLength(1)
+    expect(screen.getAllByText("06:15")).toHaveLength(1)
   })
 })
 
 describe("with a saved game with a friend", () => {
   const players = ["p1", "p2"]
-  const started = createGame(innWorld, { seed: 1, players })
-  const state = { ...started, step: 390 + 188, playFrom: 390 }
+  const started = busyMorning(innWorld, { seed: 1, players })
+  const state = { ...started, step: 188 }
   const save = { ok: true, state } as const
 
   it.each([
-    ["en", /^Continue *Friday, Spring 13 05:47$/, "Host a new game"],
+    ["en", /^Continue *Friday, Spring 13 06:15$/, "Host a new game"],
     [
       "es",
-      /^Continuar partida *Viernes, 13 de primavera 05:47$/,
+      /^Continuar partida *Viernes, 13 de primavera 06:15$/,
       "Crear una partida nueva",
     ],
   ] as const)("goes on with it first of all, in %s", (locale, go, anew) => {
@@ -901,7 +833,7 @@ describe("with a saved game with a friend", () => {
         "Join your friend's game?",
       )
       expect(screen.getByText(text)).toBeDefined()
-      if (save.ok) expect(screen.getByText("05:47")).toBeDefined()
+      if (save.ok) expect(screen.getByText("06:15")).toBeDefined()
       expect(document.activeElement).toBe(button("Back"))
       fireEvent.click(button("Back"))
       expect(menu.goBack).toHaveBeenCalledOnce()
@@ -925,22 +857,22 @@ describe("with a saved game with a friend", () => {
       "en",
       /is further on\. .*takes its place.*go back and host it\.$/,
       [
-        "Yours: Friday, Spring 13 05:47",
-        "Your friend's: Friday, Spring 13 05:32",
+        "Yours: Friday, Spring 13 06:15",
+        "Your friend's: Friday, Spring 13 06:00",
       ],
     ],
     [
       "es",
       /más avanzada\. .*ocupará su lugar.*vuelve y créala tú\.$/,
       [
-        "La tuya: Viernes, 13 de primavera 05:47",
-        "La de la otra persona: Viernes, 13 de primavera 05:32",
+        "La tuya: Viernes, 13 de primavera 06:15",
+        "La de la otra persona: Viernes, 13 de primavera 06:00",
       ],
     ],
   ] as const)(
     "shows how far both copies are where one's own is further on, in %s",
     (locale, text, times) => {
-      const theirs = { step: 40, playFrom: 40 }
+      const theirs = { step: 0 }
       show({ kind: "replace", save, theirs }, locale)
       expect(screen.getByText(text)).toBeDefined()
       const shown = [...document.querySelectorAll("p:has(time)")]

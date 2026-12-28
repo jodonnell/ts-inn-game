@@ -2,12 +2,7 @@ import { describe, expect, it } from "vitest"
 import { DIALOGUE } from "@/src/sim/dialogue"
 import { NO_INPUT } from "@/src/shared/sim/input"
 import { quietInn as innWorld } from "../quietInn"
-import {
-  createGame,
-  type GameState,
-  type Guest,
-  type Player,
-} from "@/src/sim/state"
+import { type GameState, type Guest, type Player } from "@/src/sim/state"
 import { findRoom, type Place } from "@/src/sim/world"
 import { heardOut } from "./heard"
 import { frozenTick } from "./frozen"
@@ -37,6 +32,7 @@ import {
   talking,
   annHas,
 } from "./talkingWithGus"
+import { busyMorning } from "./busyMorning"
 
 describe("a guest who speaks first", () => {
   const { unitsPerTile } = config
@@ -55,7 +51,7 @@ describe("a guest who speaks first", () => {
       {
         id: "ann",
         place: start.players[0].place,
-        ...saying("needsRoom", next.step),
+        ...saying("needsRoomByDay", next.step),
       },
       start.players[1],
     ])
@@ -121,12 +117,15 @@ describe("a guest who speaks first", () => {
     const start = gameOf({ ann: below }, { guests: [asking] })
     const spoke = run(start, {})
     const since = spoke.players[0].talk!.since
-    const heardAll = run(spoke, ...idle(asked("needsRoom", since) - spoke.step))
+    const heardAll = run(
+      spoke,
+      ...idle(asked("needsRoomByDay", since) - spoke.step),
+    )
     const answered = run(heardAll, { ann: pick("weHaveRoom") })
     expect(answered.guests[0].answer).toBe("given")
     const heard = heardOut(world, answered, "ann", config)
     expect(heard.players[0].talk).toBeUndefined()
-    const later = run(heard, ...idle(saidOut("needsRoom") - START))
+    const later = run(heard, ...idle(saidOut("needsRoomByDay") - START))
     expect(later.players).toStrictEqual(heard.players)
   })
 
@@ -157,7 +156,7 @@ describe("a guest who speaks first", () => {
     const next = run(start, {})
     expect(next.players.map(({ talk }) => talk?.line)).toEqual([
       undefined,
-      "needsRoom",
+      "needsRoomByDay",
     ])
     const alone = gameOf({ ann: below }, { keys, guests: [asking] })
     const given = run(alone, {}, { ann: press })
@@ -170,8 +169,8 @@ describe("a guest who speaks first", () => {
     const places = { ann: below, bob: inDen(inside.x - DEN_X, inside.y + 2000) }
     const next = run(gameOf(places, { guests: [asking, dan] }), {})
     expect(next.players.map(({ talk }) => talk)).toEqual([
-      saying("needsRoom", next.step).talk,
-      saying("needsRoom", next.step, "dan").talk,
+      saying("needsRoomByDay", next.step).talk,
+      saying("needsRoomByDay", next.step, "dan").talk,
     ])
   })
 
@@ -184,10 +183,10 @@ describe("a guest who speaks first", () => {
     // Both are a little off its doorway, as it can't be shut on them.
     const ann = { x: door.x + door.width / 2 - 1, y: door.y + door.height / 2 }
     const place = { ...ann, x: ann.x + (allTiles - 1 / 2) * unitsPerTile }
-    const game = createGame(innWorld, { seed: 1, players: ["ann", "bob"] })
+    const game = busyMorning(innWorld, { seed: 1, players: ["ann", "bob"] })
     const talk = {
       guest: game.guests[0].id,
-      line: "needsRoom",
+      line: "needsRoomByDay",
       since: 0,
     } as const
     const start: GameState = {
@@ -217,7 +216,7 @@ describe("a guest who speaks first", () => {
       "hallway",
       "lobby",
     ])
-    const game = createGame(innWorld, { seed: 1, players: ["ann"] })
+    const game = busyMorning(innWorld, { seed: 1, players: ["ann"] })
     const start = {
       ...game,
       players: [{ id: "ann", place: ann }],
@@ -240,11 +239,11 @@ describe("a guest who speaks first", () => {
       id: "ann",
       place: atGus,
       workIn: 0,
-      ...saying("needsRoom", spoke.step),
+      ...saying("needsRoomByDay", spoke.step),
     })
     const heardAll = run(
       spoke,
-      ...idle(asked("needsRoom", spoke.step) - spoke.step),
+      ...idle(asked("needsRoomByDay", spoke.step) - spoke.step),
     )
     const answered = run(heardAll, { ann: pick("weHaveRoom") })
     const heard = heardOut(world, answered, "ann", config)
@@ -259,7 +258,7 @@ describe("a guest who speaks first", () => {
     const start = gameOf(places, { guests: [asking] })
     const next = run(start, { ann: tap })
     expect(next.players).toStrictEqual([
-      { id: "ann", place: below, ...saying("needsRoom", next.step) },
+      { id: "ann", place: below, ...saying("needsRoomByDay", next.step) },
       { id: "bob", place: places.bob },
     ])
   })
@@ -275,7 +274,7 @@ describe("a guest who speaks first", () => {
 
     it("is what walking off from their question leaves them", () => {
       const players = [
-        { id: "ann", place: atEdge, ...saying("needsRoom", START) },
+        { id: "ann", place: atEdge, ...saying("needsRoomByDay", START) },
       ]
       const left = run(gameOf({}, { guests: [asking], players }), away)
       expect(left.players[0].talk).toBeUndefined()
@@ -283,7 +282,7 @@ describe("a guest who speaks first", () => {
     })
 
     it.each<[Guest, Line, Line]>([
-      [asking, "needsRoom", "needsRoomAgain"],
+      [asking, "needsRoomByDay", "needsRoomAgain"],
       [complaining, "complaint", "complaintAgain"],
     ])(
       "has them ask only the short question of whoever comes near: %#",

@@ -3,7 +3,7 @@ import { readSave, writeSave } from "@/src/save/format"
 import { swapPlayers } from "@/src/save/swap"
 import { bedOf } from "@/src/sim/beds"
 import { stateOf } from "@/src/sim/check"
-import { dayOf, playStepAt, stepsIn, timeOf } from "@/src/sim/clock"
+import { dayOf, stepsIn, timeOf } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { bucketsIn } from "@/src/sim/buckets"
 import { laterDay } from "@/src/sim/laterDay"
@@ -314,7 +314,7 @@ describe("a game that begins shortly before the roof leaks", () => {
 
   it("does so in the rain that is planned, with somebody there to mind it", () => {
     expect(stateOf(start, world)).toBe(start)
-    expect(stormStrengthAt(playStepAt(start), CONFIG)).toBeGreaterThan(0)
+    expect(stormStrengthAt(start.step, CONFIG)).toBeGreaterThan(0)
     expect(start.guests.some(({ room }) => room !== null)).toBe(true)
     expect(start.leaks).toEqual({})
     const state = after(start, stepsIn(35, CONFIG))

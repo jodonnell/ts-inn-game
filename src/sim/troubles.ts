@@ -6,7 +6,7 @@ import type { GameState, Troubles } from "./state"
 import type { World } from "./world"
 
 /*
- * What goes wrong on later days. The first day has a story of its own, see firstDay.ts, and
+ * What goes wrong on later days. On the first one nothing does, and
  * so has the morning after it. From then on it is drawn as each day begins what it brings,
  * out of the list in laterEvents.ts and as pickEvents.ts has it, by random numbers of its
  * own, so that nothing else that is drawn changes with it. Each event begins here at its
@@ -30,8 +30,8 @@ export const stepTroubles = (
   state: GameState,
   config: Config,
 ): Pick<GameState, "troubles"> => {
-  const { step, playFrom, troubles } = state
-  const today = dayOf(timeAfter({ step, playFrom }, config), config)
+  const { step, troubles } = state
+  const today = dayOf(timeAfter({ step }, config), config)
   return {
     troubles: today <= troubles.day ? troubles : drawFor(state, today, config),
   }
@@ -61,9 +61,9 @@ export const stepTrouble = (
   state: GameState,
   config: Config,
 ): GameState => {
-  const { step, playFrom, troubles } = state
+  const { step, troubles } = state
   const now = timeOf(state, config)
-  const before = timeOf({ step: step - 1, playFrom }, config)
+  const before = timeOf({ step: step - 1 }, config)
   return troubles.due.reduce(
     (each, { id, at }) =>
       now >= at && before < at

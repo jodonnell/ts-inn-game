@@ -15,7 +15,7 @@ import { innWorld as world } from "@/src/sim/rooms"
 import { lengthOfWay, walkToGoal } from "@/src/sim/strolling"
 import { tick } from "@/src/sim/tick"
 import { interactionsOf } from "@/src/sim/interaction"
-import { createGame } from "@/src/sim/createGame"
+
 import { heardAt } from "@/src/sim/hearing"
 import { isInReach } from "@/src/sim/reach"
 import { carriedBy } from "@/src/sim/litter"
@@ -34,6 +34,7 @@ import { frozenTick } from "./frozen"
 import { cupsIn, MACHINE, withCups } from "./coffeeTime"
 import { emptyInn, withMess } from "./sallysDay"
 import { at, DAY, fridayNight, HOUR, minutesOf } from "./saturday"
+import { busyMorning } from "./busyMorning"
 
 const { wage, firstDay } = CONFIG.maid
 const { fullDays, coffeeBreaks } = CONFIG.maid.extras
@@ -471,7 +472,7 @@ describe("the last cup", () => {
   })
 
   it("goes to a guest who fills a cup in the same step", () => {
-    const [guest] = createGame(world, { seed: 1, players: ["ann"] }).guests
+    const [guest] = busyMorning(world, { seed: 1, players: ["ann"] }).guests
     const comes: GameState = {
       ...before,
       guests: [
@@ -734,7 +735,7 @@ describe("Sally once her coffee has worn off at work", () => {
   })
 
   it("waits for a guest at the machine, though there is enough for both", () => {
-    const [guest] = createGame(world, { seed: 1, players: ["ann"] }).guests
+    const [guest] = busyMorning(world, { seed: 1, players: ["ann"] }).guests
     const seat = world.seats[0].id
     const comes: GameState["guests"][number] = {
       ...{ ...guest, wet: false, plan: "atMachine", place: beside, seat },

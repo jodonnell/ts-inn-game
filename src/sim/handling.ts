@@ -61,10 +61,10 @@ export const handle = <T extends Handled>(
   state: T,
   tap: HandlingTap,
   by: Carrier & Pick<Player, "place">,
-  before: Pick<GameState, "step" | "playFrom" | "power" | "stormIn">,
+  before: Pick<GameState, "step" | "power" | "stormIn">,
   config: Config,
 ): T => {
-  const { step, playFrom, power } = before
+  const { step, power } = before
   switch (tap.kind) {
     case "serveBreakfast":
     case "notOrdered":
@@ -104,13 +104,7 @@ export const handle = <T extends Handled>(
     case "emptyBucket":
       return {
         ...state,
-        buckets: tapBucket(
-          world,
-          { ...state, step, playFrom },
-          tap,
-          by.id,
-          config,
-        ),
+        buckets: tapBucket(world, { ...state, step }, tap, by.id, config),
       }
     case "stripBed":
       return stripBed(world, state, tap, by.id, config)
@@ -158,7 +152,7 @@ export const handle = <T extends Handled>(
     case "keyInHand":
       return tapKitchen(state, tap, by.id, step, config)
     default: {
-      const now = { ...state, step, playFrom, power }
+      const now = { ...state, step, power }
       const after = tapLaundry(world, now, tap, by, config)
       const { linen, towels, laundry } = after
       return { ...state, linen, towels, laundry }

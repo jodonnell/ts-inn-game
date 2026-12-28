@@ -1,5 +1,5 @@
 import { bedOf, isAsleep, isInBed } from "./beds"
-import { minuteOfDayAt, playStepAt } from "./clock"
+import { minuteOfDayAt } from "./clock"
 import type { Config } from "./config"
 import type { KindWordId } from "./dialogue"
 import type { ChatTap } from "./grumbling"
@@ -58,7 +58,7 @@ const wordsOfDay = (
   state: GameState,
   config: Config,
 ): readonly [KindWordId, KindWordId] => {
-  const minute = minuteOfDayAt(playStepAt(state), config)
+  const minute = minuteOfDayAt(state.step, config)
   const { morningFrom, afternoonFrom, eveningFrom } = config.kindWords
   if (minute < morningFrom) return ["goodEvening", "sleepWell"]
   if (minute >= eveningFrom) return ["goodEvening", "haveANiceEvening"]

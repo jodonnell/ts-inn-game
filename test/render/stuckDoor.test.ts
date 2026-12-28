@@ -19,7 +19,7 @@ const partsIn = (scene: Object3D) =>
 
 const sceneWith = (junk: GameState["junk"], place: Place) => {
   const { scene, show } = inn()
-  const state = at(game({ ann: place }, { playFrom: 0, junk }), DAY + 12 * HOUR)
+  const state = at(game({ ann: place }, { junk }), DAY + 12 * HOUR)
   show({ previous: state, current: state, alpha: 0 }, "ann", true)
   return scene
 }

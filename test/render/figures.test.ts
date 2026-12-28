@@ -24,9 +24,6 @@ const shapes = makePeopleShapes()
 const people = {
   "the first manager": shapes.managers[0],
   "the second manager": shapes.managers[1],
-  "a wet guest": shapes.guest.wet,
-  "a dry guest": shapes.guest.dry,
-  "the guest in bed": shapes.guest.inBed,
   Sally: shapes.maid,
   Lyle: shapes.handyman,
   ...Object.fromEntries(
@@ -39,7 +36,7 @@ const people = {
 
 /** The corners of a shape that go along with one of these joints. */
 const going = (
-  shape: typeof shapes.guest.wet,
+  shape: typeof shapes.maid,
   ...joints: (typeof JOINTS)[number][]
 ) => {
   const index = shape.getAttribute("skinIndex")
@@ -57,7 +54,7 @@ const figureOf = (shape = shapes.managers[0]) =>
   createFigure(shape, new MeshLambertMaterial())
 
 /** Where every corner of someone is who holds themselves like this. */
-const cornersOf = (shape: typeof shapes.guest.wet, stance: Stance) => {
+const cornersOf = (shape: typeof shapes.maid, stance: Stance) => {
   const { mesh, hold } = figureOf(shape)
   hold(stance)
   mesh.updateMatrixWorld(true)
@@ -67,7 +64,7 @@ const cornersOf = (shape: typeof shapes.guest.wet, stance: Stance) => {
 }
 
 /** What colour each corner of a shape has. */
-const colorsOf = (shape: typeof shapes.guest.wet) => {
+const colorsOf = (shape: typeof shapes.maid) => {
   const colors = shape.getAttribute("color")
   return (i: number) => [colors.getX(i), colors.getY(i), colors.getZ(i)].join()
 }
@@ -328,13 +325,12 @@ describe.each(Object.entries(people))("the face of %s", (_, shape) => {
 })
 
 it("tells everyone from everyone else by the colour of their skin", () => {
-  const skinOf = (shape: typeof shapes.guest.wet) =>
+  const skinOf = (shape: typeof shapes.maid) =>
     colorsOf(shape)(going(shape, "head")[0])
-  const { managers, guest, sleepers, dressed } = shapes
-  const all = [...managers, guest.dry, ...sleepers].map(skinOf)
+  const { managers, sleepers, dressed } = shapes
+  const all = [...managers, ...sleepers].map(skinOf)
   expect(new Set(all).size).toBe(all.length)
   expect(dressed.map(skinOf)).toEqual(sleepers.map(skinOf))
-  expect(skinOf(guest.inBed)).toBe(skinOf(guest.dry))
 })
 
 describe("the shaders that bend someone", () => {
@@ -367,11 +363,11 @@ describe("the shaders that bend someone", () => {
   })
 
   it("are the same for everyone, so none are made for who comes later", () => {
-    const keysOf = (shape: typeof shapes.guest.wet) =>
+    const keysOf = (shape: typeof shapes.maid) =>
       materialsOf(figureOf(shape).mesh).map(([material]) =>
         material.customProgramCacheKey(),
       )
-    expect(keysOf(shapes.guest.wet)).toEqual(keysOf(shapes.managers[0]))
+    expect(keysOf(shapes.dressed[0])).toEqual(keysOf(shapes.managers[0]))
   })
 
   it("keep what else was done to the material", () => {
@@ -387,45 +383,8 @@ describe("the shaders that bend someone", () => {
   })
 })
 
-it("has a long coat give way to the legs under it", () => {
-  const rest = cornersOf(shapes.guest.wet, standing())
-  const striding = walkAt(0.82, 2.5)
-  expect(striding.legs.left.ahead).toBeGreaterThan(0.15)
-  const corners = cornersOf(shapes.guest.wet, striding)
-  /** How far ahead the hem is of where it hangs, in front of each leg. */
-  const moved = (sign: 1 | -1) => {
-    const hem = rest.flatMap(({ x, y, z }, i) =>
-      y > 0.14 && y < 0.18 && z > 0.12 && x * sign > 0.05
-        ? [corners[i].z - rest[i].z]
-        : [],
-    )
-    expect(hem.length).toBeGreaterThan(0)
-    return hem.reduce((sum, each) => sum + each, 0) / hem.length
-  }
-  expect(moved(1)).toBeGreaterThan(0.04)
-  expect(moved(1)).toBeGreaterThan(moved(-1) + 0.04)
-})
-
-describe("a soaked guest", () => {
-  const { wet, dry } = shapes.guest
-  /** How light their coat is, without the drops on it. */
-  const lightOf = (shape: typeof wet) => {
-    const [first] = going(shape, "body")
-    return colorsOf(shape)(first)
-      .split(",")
-      .reduce((sum, each) => sum + Number(each), 0)
-  }
-
-  it("is darker and shinier than a dry one", () => {
-    expect(lightOf(wet)).toBeLessThan(lightOf(dry) * 0.9)
-    const glossOf = (shape: typeof wet) =>
-      shape.getAttribute("surface").getW(going(shape, "body")[0])
-    expect(glossOf(wet)).toBeGreaterThan(glossOf(dry))
-  })
-})
-
 describe("somebody who breathes in deep", () => {
-  const figure = createFigure(shapes.guest.dry, new MeshLambertMaterial())
+  const figure = createFigure(shapes.dressed[0], new MeshLambertMaterial())
   const { skeleton } = figure.mesh
   const sizeOf = (joint: (typeof JOINTS)[number]) => {
     figure.mesh.updateMatrixWorld(true)

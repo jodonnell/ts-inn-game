@@ -708,18 +708,17 @@ const SIZES: Readonly<
   cards: { width: 0.9, height: 0.65 },
 }
 
-/** What can lie on the floor of a room, put away as a game starts but for some. */
+/** What can lie on the floor of a room, put away as a game starts. */
 const thingsOf = (
   idOf: (kind: Litter["kind"]) => string,
   places: Landings,
-  startsAt: Partial<Record<Litter["kind"], Point>> = {},
 ): Litter[] =>
   [...LARGE, ...SMALL].map((kind) => {
     const landsAt = isLarge(kind) ? places[kind] : places.small
     return {
-      ...{ ...(startsAt[kind] ?? landsAt[0]), ...SIZES[kind], kind, landsAt },
+      ...{ ...landsAt[0], ...SIZES[kind], kind, landsAt },
       id: idOf(kind),
-      ...(!startsAt[kind] && { startsAway: true as const }),
+      startsAway: true as const,
     }
   })
 
@@ -733,8 +732,8 @@ const IN_FRONT: Readonly<Record<RoomSize, GuestRoomShape>> = {
   large: { ...largeRoomInFront, landings: largeLandingsInFront },
 }
 
-const bedOf = (id: string, area: Rect, startsDone = true): FixturePlan => ({
-  ...{ ...area, type: "bed", seconds: 4, startsDone, id },
+const bedOf = (id: string, area: Rect): FixturePlan => ({
+  ...{ ...area, type: "bed", seconds: 4, startsDone: true, id },
 })
 
 /** With its door in the front wall, to the hallway */
@@ -771,33 +770,6 @@ const roomInFront = (
   fixtures: [bedOf(room.replace("room", "bed"), bed)],
   litter: thingsOf((kind) => `${room}-${kind}`, landings),
 })
-
-/** Where the towels and the pillow lie at first in the room nobody got to clean. */
-const LEFT_LYING: Readonly<
-  Record<RoomSize, Partial<Record<Litter["kind"], Point>>>
-> = {
-  small: {
-    towels: smallLandings.towels[0],
-    pillow: smallLandings.pillow[0],
-  },
-  large: { towels: { x: 8.2, y: 7.2 }, pillow: { x: 12.1, y: 8.9 } },
-}
-
-/**
- * West of Room 3, at the far end of the hallway, and built as it is. It is the
- * only free room as a game starts, and nobody got to clean it.
- */
-const roomToClean = (at: Point, size: RoomSize): RoomPlan => {
-  const { bed, landings, bin } = BEHIND[size]
-  return {
-    ...roomBehind("room-5", at, BEHIND[size]),
-    fixtures: [bedOf("bed-5", bed, false)],
-    // With room for two things, as many as are strewn
-    bin: { ...bin!, startsWith: 1 },
-    litter: thingsOf((kind) => `${kind}-1`, landings, LEFT_LYING[size]),
-    strewn: 2,
-  }
-}
 
 /** Where the plot of each guest room is, whatever its size. */
 const PLOTS = {
@@ -1324,10 +1296,7 @@ type GuestRoomPlan = InnPlan["guestRooms"][string]
 /** The guest room of this number, with its key on the rack behind the desk. */
 const guestRoom = (
   number: number,
-  own: Pick<
-    GuestRoomPlan,
-    "sleepers" | "reservedOn" | "closesOn" | "mouse"
-  > = {},
+  own: Pick<GuestRoomPlan, "sleepers" | "closesOn" | "mouse"> = {},
 ): GuestRoomPlan => ({
   hallwayEntrance: { room: "hallway", marker: `room-${number}-door` },
   interiorEntrance: "entrance",
@@ -1828,7 +1797,7 @@ export const innPlanWith = (
     ...{ lobby, hallway },
     "room-3": behind("room-3"),
     "room-1": behind("room-1"),
-    "room-5": roomToClean(PLOTS["room-5"], sizeOf("room-5")),
+    "room-5": behind("room-5"),
     "room-3-bathroom": bathBehind("room-3"),
     "room-1-bathroom": bathBehind("room-1"),
     "room-5-bathroom": bathBehind("room-5", true),
@@ -1894,7 +1863,6 @@ export const innPlanWith = (
     guestRooms: {
       "room-1": guestRoom(1, {
         sleepers: [{ personality: "easygoing", cameOn: -1, checksOut: 0 }],
-        reservedOn: 0,
       }),
       "room-2": guestRoom(2, {
         // Until Sunday, for one at least to check out then

@@ -71,13 +71,9 @@ export const CHORES = {
     dries: 60,
   },
   /** What is to be done in the room of who has gone out: see makingUp.ts. */
-  // One or two on the first day, which has much else to do, and then two or three
   makingUp: {
-    /**
-     * How many things lie on its floor besides the towels, on the first day and on
-     * those after it: any of these.
-     */
-    othersLeft: { firstDay: { from: 1, to: 3 }, later: { from: 2, to: 4 } },
+    /** How many things lie on its floor besides the towels: any of these. */
+    othersLeft: { from: 2, to: 4 },
   },
   /** The towels that guests ask for on the phone: see towels.ts. */
   towel: {
@@ -92,8 +88,6 @@ export const CHORES = {
   // 4 seconds
   toilet: {
     workSteps: 80,
-    /** And on the one that runs over, until all of its water is gone. */
-    floodSteps: 120,
   },
   /**
    * How many minutes the fire in the lobby burns well once there is wood on it, how many

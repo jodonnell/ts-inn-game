@@ -51,8 +51,6 @@ type HostGameOptions<State> = LoopTime &
   Readonly<{
     rules: Rules<State>
     seed: number
-    /** It starts with the opening scene, and not at once with play. */
-    scene?: boolean
     /**
      * A saved game to go on with, instead of a new one. Until somebody is let in,
      * player 2 is as one whose link was lost.
@@ -65,7 +63,6 @@ type HostGameOptions<State> = LoopTime &
 export const createHostGame = <State extends AnyState>({
   rules,
   seed,
-  scene,
   from,
   controls,
   ...time
@@ -82,7 +79,7 @@ export const createHostGame = <State extends AnyState>({
   let friend: Connection | null = null
   const game: Game<State> = {
     ...createLocalGame({
-      ...{ rules, seed, scene, from, keepsGoing: true },
+      ...{ rules, seed, from, keepsGoing: true },
       players: {
         [PLAYERS[1]]: controls,
         [PLAYERS[2]]: { ...inputs, takeInput },

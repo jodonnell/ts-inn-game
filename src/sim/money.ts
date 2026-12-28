@@ -100,7 +100,7 @@ export const withCheats = (
   return { ...state, takenBefore }
 }
 
-type Takings = Pick<GameState, "step" | "playFrom" | "payments" | "takenBefore">
+type Takings = Pick<GameState, "step" | "payments" | "takenBefore">
 
 /**
  * The payments of days that are over as one sum, which keeps saves short. Those of
@@ -112,7 +112,7 @@ export const sumUpTakings = (
 ): Pick<GameState, "payments" | "takenBefore"> => {
   const { payments, takenBefore } = state
   const isOld = (each: Payment) =>
-    dayPaid(state, each, config) < todayOf(state, config)
+    dayPaid(each, config) < todayOf(state, config)
   const isUp =
     minutesIntoDay(timeOf(state, config), config) >= config.bedtime.wakeAt
   if (!isUp || !payments.some(isOld)) return { payments, takenBefore }

@@ -5,7 +5,7 @@ import { stepsIn } from "@/src/sim/clock"
 import { CONFIG, type Config } from "@/src/sim/config"
 import { NO_INPUT, type Inputs } from "@/src/shared/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
-import { createGame, type GameState, type Guest } from "@/src/sim/state"
+import { type GameState, type Guest } from "@/src/sim/state"
 import { happinessOf } from "@/src/sim/stays"
 import { tick } from "@/src/sim/tick"
 import { roomAt, type Place, type Sleeper } from "@/src/sim/world"
@@ -13,6 +13,7 @@ import { calmPlan } from "../calmInn"
 import { heardAt } from "@/src/sim/hearing"
 import { buildWorld } from "@/src/sim/buildWorld"
 import { PRESS } from "./states"
+import { busyMorning } from "./busyMorning"
 
 const [ONE, TWO, WALK_IN] = ["room-1", "room-3", "room-5"]
 const someone: Sleeper = { personality: "ordinary", cameOn: -1, checksOut: 1 }
@@ -30,8 +31,14 @@ const world = buildWorld({
     ]),
   ),
 })
+const morning = busyMorning(world, { seed: 1, players: ["ann", "bob"] })
+/** With hours of sleep to come for each of them. */
 const game: GameState = {
-  ...createGame(world, { seed: 1, players: ["ann", "bob"] }),
+  ...morning,
+  guests: morning.guests.map((guest) => ({
+    ...guest,
+    tired: { ...guest.tired, level: Math.max(guest.tired.level, 50_000) },
+  })),
 }
 const FAR = world.guestRooms[WALK_IN].interiorEntrance
 
@@ -126,7 +133,7 @@ describe("a door that a player opens or shuts", () => {
   it("only has a chance to, of about what the config says", () => {
     const chance = withNoise({ door: 30 })
     const tries = Array.from({ length: 400 }, (_, seed) => {
-      const { random } = createGame(world, { seed, players: ["ann"] })
+      const { random } = busyMorning(world, { seed, players: ["ann"] })
       const state = press({ ...at(outside(ONE)), random }, "ann", chance)
       return areAsleep(state, ONE)[0]
     })
@@ -142,7 +149,7 @@ describe("a door that a player opens or shuts", () => {
     const { percentLess } = CONFIG.innShop.oiledHinges
     const innOwns = ["oiledHinges"] as const
     const tries = Array.from({ length: 400 }, (_, seed) => {
-      const { random } = createGame(world, { seed, players: ["ann"] })
+      const { random } = busyMorning(world, { seed, players: ["ann"] })
       const start = { ...at(outside(ONE)), random, innOwns }
       return areAsleep(press(start, "ann", DOORS), ONE)[0]
     })

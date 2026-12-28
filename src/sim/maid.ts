@@ -17,7 +17,6 @@ import { QUARREL_LINES } from "./feud"
 import { gloat, OF_EXTRAS, tellOf } from "./grumbling"
 import { allCarriedBy, carriedBy, putDownTapOf, tapLitter } from "./litter"
 import type { LineId } from "./dialogue"
-import { haveJustPaid, haveLeft, isMessLeft } from "./morningAfter"
 import { helpHerself, speedOfHers, stepsDoneIn, wayToCoffee } from "./pickMeUp"
 import { isAtCoffee } from "./pot"
 import { numberIn, randomBelow } from "@/src/shared/sim/random"
@@ -31,9 +30,6 @@ import { isSaidBy } from "./speech"
  * she comes in later than she should and leaves earlier, by times that are drawn for
  * each day, and is slow at everything. What she is paid is in money.ts, and on which days
  * she works longer in extras.ts.
- *
- * On the morning after the first day she turns up as soon as the children have gone, says
- * how little she cares, and goes out to smoke until she is due.
  *
  * She turns over one room after another, by herself: see housework.ts. After each she
  * smokes out front, and now and then before it is done, but never with anything in
@@ -262,11 +258,8 @@ const stepHere = (
     : putDown(world, state, here, config)
 }
 
-const SEES_IT = "whatDidIMiss" satisfies LineId
-
-/** What she stops for as she says it: at the lobby, to be heard out, or in a quarrel. */
+/** What she stops for as she says it: to be heard out, or in a quarrel. */
 const STOPS_FOR: readonly LineId[] = [
-  SEES_IT,
   ...Object.values(OF_EXTRAS).flatMap(({ given, taken }) => [given, taken]),
   ...QUARREL_LINES,
 ]
@@ -293,14 +286,12 @@ const isHeard = (world: World, { players }: GameState, place: Place) =>
 
 /**
  * The state with Sally stopping as she has just come in from the street, and saying
- * something: of what has changed for her to who is there, or else of what children have
- * left of the lobby, see morningAfter.ts.
+ * something of what has changed for her to who is there.
  */
 const lookingAround = (
   world: World,
   before: Here,
   state: GameState,
-  config: Config,
 ): GameState => {
   const { here } = state.maid
   const { through } = before
@@ -310,23 +301,12 @@ const lookingAround = (
     here.through === undefined &&
     world.wayOut !== undefined &&
     through.from === roomAt(world, world.wayOut)
-  if (hasComeIn && state.maid.tells && isHeard(world, state, here.place))
-    return {
-      ...state,
-      maid: tellOf(state, state.maid.tells, state.maid, here, state.step),
-    }
-  const isAfterThem =
-    haveJustPaid(state, config) || isMessLeft(world, state, config)
-  // Once is enough, for all the times she has been out to smoke.
-  if (!hasComeIn || !isAfterThem || here.says) return state
-  const says = { line: SEES_IT, since: state.step } as const
-  const now = timeOf(state, config)
-  if (now >= (state.maid.shift?.from ?? 0))
-    return withHer(state, { ...here, says })
-  // She turns round again, as nobody pays her for this.
-  const { room: _, ...idle } = here
-  void _
-  return withHer(state, { ...idle, says, smokes: "onWay" })
+  return hasComeIn && state.maid.tells && isHeard(world, state, here.place)
+    ? {
+        ...state,
+        maid: tellOf(state, state.maid.tells, state.maid, here, state.step),
+      }
+    : state
 }
 
 /** The state after a step of Sally's, once everybody else has done theirs. */
@@ -342,16 +322,14 @@ export const stepMaid = (
   const { here, shift } = maid
   if (!shift || !wayOut || !spot) return state
   if (!here)
-    // She is in time for once, to have just missed it all.
-    return (now >= shift.from || haveLeft(world, state, config)) &&
-      now < shift.until
+    return now >= shift.from && now < shift.until
       ? withHer(state, { place: wayOut })
       : state
   const { until } = shift
   if (isStopping(state, here, config)) return state
   const times = { spot, wayOut, until }
   const next = stepHere(world, state, here, now, times, config)
-  const said = lookingAround(world, here, next, config)
+  const said = lookingAround(world, here, next)
   const { tells, here: her } = said.maid
   return her && !tells && !her.through && isHeard(world, said, her.place)
     ? withHer(said, gloat(said, her, config))

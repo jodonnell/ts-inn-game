@@ -144,7 +144,7 @@ const goDown = (guest: Guest, now: number, config: Config): Guest => {
  */
 const unansweredAfter = (
   { id, answer, unanswered }: Guest,
-  state: Pick<GameState, "step" | "playFrom" | "players" | "innOwns" | "fire">,
+  state: Pick<GameState, "step" | "players" | "innOwns" | "fire">,
   now: number,
   config: Config,
 ) => {
@@ -157,7 +157,6 @@ const unansweredAfter = (
 type Around = Pick<
   GameState,
   | "step"
-  | "playFrom"
   | "players"
   | "guests"
   | "keys"

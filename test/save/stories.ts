@@ -35,8 +35,8 @@ function* giveRoom1(me: Person, isPromised = false): Script {
     yield* me.hearOut("waitsForKey")
   } else {
     yield* me.hear("needsRoom")
-    yield* me.answer("cleanFirst")
-    yield* me.hearOut("coldAndTired")
+    yield* me.answer("weHaveRoom")
+    yield* me.hearOut("willWait")
   }
   yield* me.goAndTap(hookOf("room-1"))
   yield* me.meetTheGuest()
@@ -90,8 +90,8 @@ export const playTogether = (world?: World) => {
       // The guest asks him first, as he passes on his way.
       yield* me.meetTheGuest()
       yield* me.hear("needsRoom")
-      yield* me.answer("cleanFirst")
-      yield* me.hearOut("coldAndTired")
+      yield* me.answer("weHaveRoom")
+      yield* me.hearOut("willWait")
       yield* me.goThroughDoorTo("room-1")
       yield* me.goTo(theBed)
       yield* me.holdUntil("Ann is done talking", hears("waitsForKey"))

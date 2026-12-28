@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { readSave, writeSave } from "@/src/save/format"
 import { stepArrivals } from "@/src/sim/arrivals"
-import { withoutRoom } from "@/src/sim/booked"
+import { isBooked, withoutRoom } from "@/src/sim/booked"
 import { stateOf } from "@/src/sim/check"
 import { CONFIG } from "@/src/sim/config"
 import type { ChoiceId } from "@/src/sim/dialogue"
@@ -9,7 +9,6 @@ import { isAnyReady, isFull, keptRoomsOf } from "@/src/sim/freeRooms"
 import { NO_INPUT, type Inputs } from "@/src/shared/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
 import { payBill } from "@/src/sim/checkingOut"
-import { isReserved } from "@/src/sim/reserved"
 import { innWorld } from "@/src/sim/rooms"
 import type { GameState, Guest } from "@/src/sim/state"
 import { keepPromises, toldTo } from "@/src/sim/talking"
@@ -70,7 +69,7 @@ const other: Guest = { ...anybody, id: "other" }
 describe("a room that is kept for somebody", () => {
   it("is offered to nobody else, on that evening and on the next day", () => {
     for (const state of [promised, nextDay()]) {
-      expect(isReserved(world, state, KEPT)).toBe(true)
+      expect(isBooked(state, KEPT)).toBe(true)
       expect(keptRoomsOf(world, state)).toContain(KEPT)
       const taken = ROOMS.filter((room) => room !== KEPT)
       const guests = taken.map((room) => lodger(room, 1, 3))

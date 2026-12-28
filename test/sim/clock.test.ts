@@ -5,7 +5,6 @@ import {
   minuteOfDayAt,
   minutesAt,
   minutesIntoDay,
-  playStepAt,
   timeAfter,
   timeOf,
   todayOf,
@@ -14,8 +13,8 @@ import { CONFIG } from "@/src/sim/config"
 
 /** 15 minutes of 20 steps a second. */
 const DAY = 18000
-/** Midnight is 18 hours and 28 minutes after the start. */
-const MIDNIGHT = ((18 * 60 + 28) * DAY) / (24 * 60)
+/** Midnight is 18 hours after the start. */
+const MIDNIGHT = (18 * DAY) / 24
 
 const timeAt = (step: number) => {
   const { hour, minute } = clockAt(step)
@@ -27,10 +26,10 @@ const dateAt = (step: number) => {
 }
 
 describe("the clock", () => {
-  it("starts at 5:32 on Friday, Spring 13", () => {
+  it("starts at 6:00 on Friday, Spring 13", () => {
     expect(clockAt(0)).toMatchObject({
-      hour: 5,
-      minute: 32,
+      hour: 6,
+      minute: 0,
       weekday: "friday",
       season: "spring",
       day: 13,
@@ -39,18 +38,13 @@ describe("the clock", () => {
 
   it("goes through a day in 15 minutes, showing only whole minutes gone by", () => {
     // 12.5 steps a minute
-    expect([12, 13, 24, 25].map(timeAt)).toEqual([
-      "5:32",
-      "5:33",
-      "5:33",
-      "5:34",
-    ])
-    expect(timeAt(DAY / 2)).toBe("17:32")
-    expect(timeAt(DAY)).toBe("5:32")
+    expect([12, 13, 24, 25].map(timeAt)).toEqual(["6:0", "6:1", "6:1", "6:2"])
+    expect(timeAt(DAY / 2)).toBe("18:0")
+    expect(timeAt(DAY)).toBe("6:0")
   })
 
   it("starts the next day at midnight", () => {
-    expect(MIDNIGHT).toBe(13850)
+    expect(MIDNIGHT).toBe(13500)
     expect(timeAt(MIDNIGHT - 1)).toBe("23:59")
     expect(dateAt(MIDNIGHT - 1)).toBe("friday spring 13")
     expect(timeAt(MIDNIGHT)).toBe("0:0")
@@ -133,7 +127,7 @@ it("shows every minute as it begins, from the first day into summer", () => {
     const [day, rest] = [Math.floor(minutes / 1440), minutes % 1440]
     return `${days[day]} ${Math.floor(rest / 60)}:${rest % 60}`
   }
-  const start = 5 * 60 + 32
+  const start = 6 * 60
   const wrong: string[] = []
   for (let minute = 1; minute <= 20 * 1440; minute += 1) {
     // 12.5 steps to a minute
@@ -147,10 +141,10 @@ it("shows every minute as it begins, from the first day into summer", () => {
 
 describe("minuteOfDayAt", () => {
   it("is the time of day, part of a minute too", () => {
-    expect(minuteOfDayAt(0)).toBe(5 * 60 + 32)
+    expect(minuteOfDayAt(0)).toBe(6 * 60)
     // 12.5 steps to a minute
-    expect(minuteOfDayAt(25)).toBe(5 * 60 + 34)
-    expect(minuteOfDayAt(0.5)).toBeCloseTo(5 * 60 + 32.04)
+    expect(minuteOfDayAt(25)).toBe(6 * 60 + 2)
+    expect(minuteOfDayAt(0.5)).toBeCloseTo(6 * 60 + 0.04)
   })
 
   it("starts again at midnight", () => {
@@ -162,31 +156,13 @@ describe("minuteOfDayAt", () => {
   })
 })
 
-describe("playStepAt", () => {
-  it("counts the steps since play began, and a part of one", () => {
-    expect(playStepAt({ step: 130, playFrom: 100 })).toBe(30)
-    expect(playStepAt({ step: 130, playFrom: 100 }, 0.5)).toBe(30.5)
-  })
-
-  it("stands still during the opening scene", () => {
-    expect(playStepAt({ step: 130, playFrom: null })).toBe(0)
-    expect(playStepAt({ step: 130, playFrom: null }, 0.5)).toBe(0)
-  })
-})
-
 describe("the time of a state", () => {
-  const state = { step: 5 * DAY + 7, playFrom: 7 }
+  const state = { step: 5 * DAY }
 
   it("is that of its steps of play, and a step later after one more", () => {
     expect(timeOf(state, CONFIG)).toBe(minutesAt(5 * DAY, CONFIG))
     expect(timeAfter(state, CONFIG)).toBe(minutesAt(5 * DAY + 1, CONFIG))
     expect(todayOf(state, CONFIG)).toBe(dayOf(timeOf(state, CONFIG), CONFIG))
-  })
-
-  it("stands still during the opening scene", () => {
-    const scene = { step: 40, playFrom: null }
-    expect(timeOf(scene, CONFIG)).toBe(minutesAt(0, CONFIG))
-    expect(timeAfter(scene, CONFIG)).toBe(minutesAt(0, CONFIG))
   })
 
   it("goes on past midnight for those who are still up", () => {

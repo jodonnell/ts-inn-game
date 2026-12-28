@@ -129,10 +129,7 @@ const shoutOn = (
   return { ...guest, says: { line, since: step } }
 }
 
-type Around = Pick<
-  GameState,
-  "step" | "playFrom" | "players" | "guests" | "stormIn"
->
+type Around = Pick<GameState, "step" | "players" | "guests" | "stormIn">
 
 /** The guests by this step, all of whom may be more fed up, or do something about it. */
 export const stepFedUp = (
@@ -178,7 +175,7 @@ export const stepFedUp = (
     const { busyUntil = Infinity, fedUp = 0 } = guest
     if (isInProtest(guest) && now >= busyUntil) return giveUp(guest, step)
     const joins = isOn && isAround(guest) && fedUp >= joinsFrom(config)
-    return joins && !guest.bitten ? setOff(world, guest, now, config) : guest
+    return joins ? setOff(world, guest, now, config) : guest
   })
   return shared(
     guests,
@@ -246,7 +243,7 @@ export const soothe = (
     ),
   )
 
-type Now = Pick<GameState, "step" | "playFrom" | "stormIn">
+type Now = Pick<GameState, "step" | "stormIn">
 
 /**
  * Whether somebody would take a coffee from whoever brings one, though they haven't asked:

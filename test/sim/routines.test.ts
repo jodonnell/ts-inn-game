@@ -7,7 +7,7 @@ import { CONFIG, type Config, type PurposeId } from "@/src/sim/config"
 import { NO_INPUT } from "@/src/shared/sim/input"
 import { bedtimeOf } from "@/src/sim/meters"
 import { innWorld as world } from "@/src/sim/rooms"
-import { createGame, type GameState, type Guest } from "@/src/sim/state"
+import { type GameState, type Guest } from "@/src/sim/state"
 import { happinessOf, isOnOuting, stayOf } from "@/src/sim/stays"
 import { tick } from "@/src/sim/tick"
 import { minutesToWalk } from "@/src/sim/ways"
@@ -20,12 +20,12 @@ import {
   minutesOf,
   NO_TROUBLE,
   NOBODY_COMES,
-  PILE_UP_OVER,
   QUIET_DAYS,
   until,
 } from "./saturday"
 import { asleepSince, asleepUntil, awakeSince, outOfBed } from "./tired"
 import { dusted } from "../dusted"
+import { busyMorning } from "./busyMorning"
 
 /*
  * How guests spend their days by what they are here for: see purposes.ts. What
@@ -46,7 +46,7 @@ const guestFor = ({ guests }: GameState, purpose: PurposeId) =>
  * wants a coffee: coffee.test.ts has those who do.
  */
 const longStay = (seed: number): GameState => {
-  const game = createGame(world, { seed, players: ["ann", "bob"] })
+  const game = busyMorning(world, { seed, players: ["ann", "bob"] })
   const guests = game.guests
     .filter(({ wasHere }) => wasHere)
     .map(({ worksHere: _, craving: __, ...guest }) => {
@@ -206,7 +206,7 @@ describe("who is on vacation", () => {
       expect(went).toBeGreaterThan(
         day * DAY + purposes.vacation.leaves.from - 5,
       )
-      expect(went).toBeLessThan(day * DAY + 12.5 * HOUR)
+      expect(went).toBeLessThan(day * DAY + purposes.vacation.atLatest)
       expect(back[day] - went).toBeGreaterThan(6 * HOUR)
       expect(back[day]).toBeLessThan(day * DAY + 22.5 * HOUR)
       const before = states.findLast((state) => minutesOf(state) < back[day])!
@@ -415,14 +415,13 @@ const dayOfOne = (
 ): GameState[] =>
   until(
     world,
-    { ...only(longStay(4), purpose, change), ...PILE_UP_OVER },
+    { ...only(longStay(4), purpose, change) },
     (state) => minutesOf(state) >= latest,
     { latest: latest + 1 },
   )
 
 describe("a room whose guest is at a party", () => {
   it("isn't to be made up, and nobody minds it", () => {
-    // Then children may have been in it: see morningAfter.ts.
     const night = dayOfOne("party", {}, DAY + newDay - 1)
     const out = night.filter(({ guests: [{ plan }] }) => plan !== "stay")
     expect(out.length).toBeGreaterThan(0)

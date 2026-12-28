@@ -22,8 +22,8 @@ const isToy = (data: unknown): data is ToyState =>
 
 /** A guest sees its own count go up at once, by ten, to tell it from the real one. */
 export const toyRules: Rules<ToyState> = {
-  begin: ({ seed, players, scene }) => ({
-    ...{ step: 0, seed, playFrom: scene ? null : 0 },
+  begin: ({ seed, players }) => ({
+    ...{ step: 0, seed },
     players: players.map((id) => ({ id, count: 0 })),
   }),
   tick: (state, inputs) => ({

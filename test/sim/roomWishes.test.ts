@@ -9,12 +9,7 @@ import { type Inputs } from "@/src/shared/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
 import { isInReach } from "@/src/sim/reach"
 import { innWorld as world } from "@/src/sim/rooms"
-import {
-  createGame,
-  type GameState,
-  type Linen,
-  type Want,
-} from "@/src/sim/state"
+import { type GameState, type Linen, type Want } from "@/src/sim/state"
 import { isStuck } from "@/src/sim/walking"
 import { whereItGoes } from "@/src/sim/whereTo"
 import {
@@ -30,6 +25,7 @@ import { askedAt } from "./heard"
 import { at, DAY, HOUR, until } from "./saturday"
 import { asleepSince, awakeSince, onlyResting, outOfBed } from "./tired"
 import { HOLD, PRESS, guestOf, playerOf, withGuest } from "./states"
+import { busyMorning } from "./busyMorning"
 
 const { playerHalfSize: half } = CONFIG
 const ROOM = "room-3"
@@ -68,7 +64,7 @@ const beside = (
 
 /** Everybody who stays reads in bed all day, and nothing else is to be done. */
 const inn = (place: Place): GameState => {
-  const game = createGame(world, { seed: 1, players: ["ann"] })
+  const game = busyMorning(world, { seed: 1, players: ["ann"] })
   const state: GameState = {
     ...{ ...game, mud: [], mice: { [ROOM]: "gone" }, ...dusted(world) },
     phone: { ...game.phone, day: 0 },

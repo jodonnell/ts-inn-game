@@ -20,8 +20,6 @@ import { paceOf } from "./hangovers"
 import { seatWith } from "./seats"
 import { shared, replaced, withChanges } from "./shared"
 import type { GameState, Guest, Rising } from "./state"
-import { isBellTaken } from "./ending"
-import { isStoppedShort } from "./surprise"
 import { isStuck } from "./walking"
 import { roomAt, type Place, type World } from "./world"
 import { walkToGoal } from "./strolling"
@@ -32,8 +30,6 @@ import { isTalkedTo } from "./standing"
 export type Around = Pick<
   GameState,
   | "step"
-  | "playFrom"
-  | "visit"
   | "stormHit"
   | "players"
   | "fixtures"
@@ -52,8 +48,6 @@ export type Around = Pick<
   | "cleaners"
   | "chef"
   | "mud"
-  | "wind"
-  | "goose"
   | "dog"
   | "power"
   | "closedRooms"
@@ -64,12 +58,11 @@ export type Around = Pick<
 
 /**
  * Whether they walk in this step. Someone talking to them keeps them still, and
- * so does one who upsets them. Whom the goose has just bitten hops first.
+ * so does one who upsets them.
  */
-const isWalking = (guest: Guest, around: Around, config: Config) => {
+const isWalking = (guest: Guest, around: Around) => {
   const { players } = around
-  const { id, plan, bitten } = guest
-  if (bitten && bitten.steps < config.goose.hopSteps) return false
+  const { id, plan } = guest
   const isOnTheirWay =
     plan === "comeIn" ||
     plan === "walk" ||
@@ -89,8 +82,7 @@ const isWalking = (guest: Guest, around: Around, config: Config) => {
 
 /**
  * The first spot where nobody stands, in a row from the bell to its right, and once that is
- * full in one below it, and so on. Each is one where somebody can stand. The one at the bell
- * isn't theirs while it is for who has reserved a room.
+ * full in one below it, and so on. Each is one where somebody can stand.
  */
 const spotAtDesk = (
   { rooms, desk }: World,
@@ -102,25 +94,16 @@ const spotAtDesk = (
   const isFree = (spot: Place) =>
     !around.guests.some(
       (guest) =>
-        !isWalking(guest, around, config) &&
-        // Who has run from there comes back.
-        (guest.bitten?.back ?? guest.place).x === spot.x &&
-        (guest.bitten?.back ?? guest.place).y === spot.y,
+        !isWalking(guest, around) &&
+        guest.place.x === spot.x &&
+        guest.place.y === spot.y,
     )
-  const first = {
-    ...desk,
-    x: desk.x + (isBellTaken(around, config) ? guestSize : 0),
-  }
   for (let { y } = desk; y < room.y + room.height; y += guestSize)
-    for (
-      let { x } = y === desk.y ? first : desk;
-      x < room.x + room.width;
-      x += guestSize
-    ) {
+    for (let { x } = desk; x < room.x + room.width; x += guestSize) {
       const spot = { ...desk, x, y }
       if (isFree(spot) && !isStuck(spot, room, config)) return spot
     }
-  return first
+  return desk
 }
 
 /**
@@ -267,8 +250,7 @@ const stepGuest = (
   }
   if (isRising(guest.doing))
     return changeTo(rise(world, state, guest, guest.doing, config))
-  if (!isWalking(guest, state, config)) return state
-  if (isStoppedShort(world, state, guest, config)) return state
+  if (!isWalking(guest, state)) return state
   // They have run already: see panic.ts.
   if (isInScene(guest.doing)) return state
 

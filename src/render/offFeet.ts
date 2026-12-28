@@ -34,7 +34,6 @@ import {
   sittingUpAt,
   TO_BED_SECONDS,
 } from "./guestBed"
-import { bedsIn, inBedAt, sleeperOf } from "./inBed"
 import { mixLying, type Lying } from "./lying"
 import {
   atDeskAt,
@@ -94,7 +93,7 @@ export type OffFeet = {
   anger: number
   /** and which way they look for that. */
   glance: number
-  /** How appalled one who sits is at the children who run past, from 0 to 1. */
+  /** How appalled one who sits is at what has surprised them, from 0 to 1. */
   shock: number
   /** How they were drawn last, if they were on their feet. */
   stood: Lying | undefined
@@ -142,7 +141,6 @@ export const isPhoneSeen = ({ isUnderQuilt, isSeated, isUp, reads }: OffFeet) =>
  * are on their feet, and has to be asked for every picture.
  */
 export const createRest = (here: Here, config: Config) => {
-  const beds = bedsIn(here.world, config)
   /** The seat that a guest sits in, or gets up from. */
   const seatOf = (guest: Guest) =>
     isInSeat(guest) ? seatWith(here.world, guest.seat) : undefined
@@ -161,7 +159,7 @@ export const createRest = (here: Here, config: Config) => {
     { isUp, reads }: OffFeet,
     isCalm: boolean,
   ) => {
-    const { current, alpha } = frame
+    const { current } = frame
     if (guest) {
       if (!isOffFeet(guest)) return null
       const { place, says } = guest
@@ -187,12 +185,9 @@ export const createRest = (here: Here, config: Config) => {
       return risingTo(lying, up.lying, isUp)
     }
     const player = onFloorIn(current, id)
-    if (player) {
-      const moment = { seconds: secondsOf(frame, config), isCalm }
-      return asleepAt(player.place, moment, config).lying
-    }
-    const bed = beds.find((each) => sleeperOf(each, current)?.id === id)
-    return bed ? inBedAt(bed, current, alpha, isCalm, config)?.lying : null
+    if (!player) return null
+    const moment = { seconds: secondsOf(frame, config), isCalm }
+    return asleepAt(player.place, moment, config).lying
   }
 
   /** Who lies on the floor does so as in a bed, but lower. */

@@ -51,10 +51,10 @@ const isForDesk = (doing: Doing | undefined): boolean =>
  */
 export const stepDays = (
   world: World,
-  { step, playFrom, guests, random: drawnBefore }: DaysState,
+  { step, guests, random: drawnBefore }: DaysState,
   config: Config,
 ): Pick<GameState, "guests" | "random"> => {
-  const now = timeAfter({ step, playFrom }, config)
+  const now = timeAfter({ step }, config)
   let random = drawnBefore
   const goOn = (guest: Guest, range: TimeRange, doing = guest.doing): Guest => {
     const drawn = numberIn(range, random)
@@ -102,4 +102,4 @@ export const stepDays = (
   return { guests: shared(guests, after), random }
 }
 
-type DaysState = Pick<GameState, "step" | "playFrom" | "guests" | "random">
+type DaysState = Pick<GameState, "step" | "guests" | "random">

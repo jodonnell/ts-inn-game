@@ -10,7 +10,7 @@ import { hasOnMenu, MENU } from "../menu"
 import { COURSES } from "../recipes"
 import { bucketIdsOf } from "../buckets"
 import { cupIdsOf, usedCupIdOf } from "../cups"
-import { DIALOGUE, MASTER_BEDROOM } from "../dialogue"
+import { DIALOGUE } from "../dialogue"
 import { isBarOpen } from "../bar"
 import {
   barDoorOf,
@@ -22,7 +22,6 @@ import {
 import { hasExtraOn } from "../extras"
 import { CHEF, daysOfTell } from "../hiring"
 import { longestAnswer, QUARREL_LINES } from "../feud"
-import { stepsToUnblock } from "../flood"
 import { isHangoverTime } from "../hangovers"
 import { SALLY } from "../housework"
 import { staffIn } from "../staff"
@@ -36,7 +35,7 @@ import { pieceOf } from "../luggage"
 import { lootOf } from "../loot"
 import { isKeptByMouse, isToCome, isUpForMouse } from "../mice"
 import { isTaken } from "../freeRooms"
-import { isReserved } from "../reserved"
+import { isBooked } from "../booked"
 import { stockOf } from "../junk"
 import { amountFor, moneyOf, tipFor } from "../money"
 import { isClosed } from "../openRooms"
@@ -55,8 +54,6 @@ import type {
 import { isDownstairs, isFetchingCoffee } from "../stays"
 import { OFFERS } from "../talking"
 import { towelIdsOf } from "../towels"
-import { isWaiting } from "../visit"
-import { VISITOR } from "../ending"
 import { isLate } from "../wishes"
 import { middleOf, roomAt, type World } from "../world"
 import { idsOf } from "@/src/shared/sim/is"
@@ -75,26 +72,16 @@ const areAllDifferent = (ids: readonly string[]) =>
 /** The step since whose state it is out, or back. */
 const sinceOf = (power: Power) => ("out" in power ? power.out : power.back)
 
-const isWindInTime: Rule = (_, { wind, step }, config) => {
-  if (!wind) return true
-  const { blows, again = blows, over = step } = wind
-  const latest = step + config.firstDay.gustSteps
-  return blows <= latest && again <= latest && over <= step
-}
-
 /** Nothing has happened later than now. */
 const areEventsInTime: Rule = (_, state, config) => {
-  const { step, playFrom, power, pileUp, visit, stormHit } = state
+  const { step, power, stormHit } = state
   const { stormIn } = state
   const now = timeOf(state, config)
   const today = dayOf(now, config)
   return (
-    (playFrom === null || playFrom <= step) &&
     state.fire.fed <= now &&
     (power === null || sinceOf(power) <= step) &&
-    (pileUp === undefined || pileUp <= step) &&
     (stormIn === null || stormIn.from <= now) &&
-    (visit === null || ("told" in visit ? visit.told : visit.served) <= step) &&
     Object.values(stormHit).every((hit) => hit <= step) &&
     state.phone.day <= today &&
     state.maid.day <= today &&
@@ -174,7 +161,7 @@ const areGuestsInTime: Rule = (_, state, config) => {
       [outing?.at, shift?.from].every(
         (goes) => goes === undefined || dayOf(goes, config) === decided,
       ) &&
-      (!guest.cameLater ||
+      (guest.wasHere ||
         guest.shelters ||
         (newIds.has(guest.id) && cameOn >= 0 && cameOn <= today)) &&
       (!guest.hungover || isHangoverTime(now, config)) &&
@@ -190,7 +177,7 @@ const areGuestsInTime: Rule = (_, state, config) => {
       // It has cost them by the step on which it is late.
       (guest.lateWish === true || !isLate(guest, step, config)) &&
       // A toilet works once it has had all of its work: more, if it has run over.
-      (wants?.work ?? 0) < stepsToUnblock(state, guest, config)
+      (wants?.work ?? 0) < config.toilet.workSteps
     )
   })
 }
@@ -284,7 +271,7 @@ const areBookingsRight: Rule = (_, state, config) => {
       ((kept.room === undefined || !closedRooms.includes(kept.room)) &&
         [today, today + 1].includes(dayOf(kept.at, config)) &&
         (kept.guest === undefined || guests.some(isTheirs)))) &&
-    guests.every(({ booked, cameLater }) => !booked || cameLater)
+    guests.every(({ booked, wasHere }) => !booked || !wasHere)
   )
 }
 
@@ -298,7 +285,6 @@ const isTalkRight: Rule = (_, state, config) => {
     talkedTo.every(
       (id) =>
         guestIds.has(id) ||
-        (id === VISITOR && isWaiting(state, config)) ||
         // That they are is held against who phones: see `areBookingsRight`.
         id === CALLER,
     ) &&
@@ -396,7 +382,6 @@ const isLuggageRight: Rule = (world, { luggage, guests }, config) => {
       ({ at, piece, guest }) =>
         piece !== null &&
         guest !== undefined &&
-        guest.cameOn >= config.luggage.fromDay &&
         piece.number < config.luggage.pieces.to &&
         (at.kind !== "carried" ||
           at.by !== guest.id ||
@@ -520,13 +505,11 @@ const areTakingsRight: Rule = (_, state, config) => {
 }
 
 /** A key is on the rack, or with a player, or with who has its room. */
-const areKeysRight: Rule = (_, { players, guests, keys, visit }) => {
+const areKeysRight: Rule = (_, { players, guests, keys }) => {
   const playerIds = idsOf(players)
-  const isServed = visit !== null && "served" in visit
   return Object.entries(keys).every(([map, holder]) => {
     if (holder === "rack") return true
     if (holder.kind === "player") return playerIds.has(holder.id)
-    if (map === MASTER_BEDROOM && holder.id === VISITOR && isServed) return true
     return guests.some(
       ({ id, room, plan }) =>
         id === holder.id && room === map && plan !== "leave",
@@ -556,7 +539,7 @@ const areClosedRoomsRight: Rule = (world, state, config) => {
         (each) => luggageIn(world, state, each, config).length === 0,
       ) &&
       !isTaken(state.guests, room) &&
-      !isReserved(world, state, room, config) &&
+      !isBooked(state, room) &&
       ![state.maid, ...Object.values(cleaners)].some(
         ({ here }) => here?.room === room,
       ) &&
@@ -769,7 +752,7 @@ const areLeaksRight: Rule = (_, { troubles, leaks, buckets }) =>
   Object.keys(leaks).length + Object.keys(buckets).length === 0
 
 const RULES: readonly Rule[] = [
-  ...[areEventsInTime, isWindInTime, areIdsTheirOwn],
+  ...[areEventsInTime, areIdsTheirOwn],
   ...[areOnesWithMouseRight, areInLobbyRight, areGuestsInTime],
   ...[areDoorsLeftOpen, isPhoneRight, areBookingsRight],
   ...[isTalkRight, areInBedRight],

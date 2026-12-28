@@ -155,9 +155,8 @@ export default tseslint.config(
     ignores: [
       "dist",
       "node_modules",
-      // These two are left as they are.
+      // This one is left as it is.
       "scripts/make-elise-tango.mjs",
-      "scripts/make-mountain-king.mjs",
     ],
   },
   js.configs.recommended,

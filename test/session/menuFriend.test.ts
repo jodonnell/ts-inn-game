@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
+import { tick } from "@/src/sim/tick"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { createToken } from "@/src/shared/net/rooms"
 import { joinRoom, type RoomView } from "./ofInn"
 import { readSave, writeSave } from "@/src/save/format"
 import * as swap from "@/src/save/swap"
 import { NO_INPUT } from "@/src/shared/sim/input"
-import { pageOf } from "@/src/sim/report"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
 import { PLAYERS } from "@/src/shared/session/together"
@@ -92,48 +92,9 @@ describe("a game with a friend", () => {
     )
     const menu = openMenu("/?new", begin, true)
     // Whoever has saved a game would go on with that by a single press.
-    // Nor is there a Saturday to skip to in it, which is one of the usual game.
-    expect(menu.view()).toEqual({ kind: "main", isTrial: true })
+    expect(menu.view()).toEqual({ kind: "main" })
     menu.withFriend()
-    expect(menu.view()).toEqual({ kind: "friend", isTrial: true })
-  })
-
-  it("can begin on the second day, and is saved as any other", async () => {
-    const menu = openMenu()
-    menu.withFriend()
-    menu.skipToSaturday()
-    await pass()
-    expect(roomIn(menu.view())).toMatchObject({ begins: 1 })
-    await friendComes(menu)
-    expect(playing(menu).isSaved).toBe(true)
-    expect(kept().state.players.map(pageOf)).toEqual(["report", "report"])
-    menu.goToMain()
-
-    // Another takes its place once its host has said so.
-    menu.withFriend()
-    menu.skipToSaturday()
-    expect(menu.view()).toMatchObject({ kind: "anew", isTogether: true })
-    menu.skipToSaturday()
-    await pass()
-    expect(roomIn(menu.view())).toMatchObject({ begins: 1 })
-    menu.goBack()
-    menu.host()
-    menu.startAnew()
-    await pass()
-    expect(roomIn(menu.view())).toMatchObject({ begins: 0 })
-  })
-
-  it("still begins on the second day after a try that failed", async () => {
-    const menu = openMenu()
-    menu.withFriend()
-    net.setBroker("down")
-    menu.skipToSaturday()
-    await pass()
-    expect(roomIn(menu.view())).toMatchObject({ kind: "failed" })
-    net.setBroker("up")
-    menu.tryAgain()
-    await pass()
-    expect(roomIn(menu.view())).toMatchObject({ begins: 1 })
+    expect(menu.view()).toEqual({ kind: "friend" })
   })
 
   /** Joins a friend's room, which is on another computer. */
@@ -175,7 +136,7 @@ describe("a game with a friend", () => {
   it("is kept as the host has it, not as the friend foresees it", async () => {
     const players = Object.values(PLAYERS)
     const begun = createGame(innWorld, { seed: 1, players })
-    const host = await openRoom("ABC234", { state: { ...begun, playFrom: 0 } })
+    const host = await openRoom("ABC234", { state: { ...begun } })
     const menu = await joinThem(host)
     net.network.delayMs = 150
     const { game } = gameOf(host.view())
@@ -306,10 +267,15 @@ describe("a game with a friend", () => {
 
   describe("to go on with", () => {
     const game = createToken()
-    const begun = createGame(innWorld, { seed: 1, players: ["p1", "p2"] })
+    // Once the day is drawn, as it is in the first step
+    const begun = tick(
+      innWorld,
+      createGame(innWorld, { seed: 1, players: ["p1", "p2"] }),
+      {},
+    )
     const state = {
       // Before anyone gets up
-      ...{ ...begun, step: 500, playFrom: 400 },
+      ...{ ...begun, step: 500 },
       keys: { ...begun.keys, "room-3": { kind: "player", id: "p2" } as const },
     }
     const save = { ok: true, state, game }
@@ -481,13 +447,12 @@ describe("a game with a friend", () => {
     const players = ["p1", "p2"]
     const begun = {
       ...createGame(innWorld, { seed: 1, players }),
-      playFrom: 30,
     }
     const game = createToken()
     const older = { state: { ...begun, step: 500 }, game }
     const LATER = writeSave({ ...begun, step: 900 }, { game })
     const save = { ...readSave(LATER) }
-    const theirs = { step: 500, playFrom: 30 }
+    const theirs = { step: 500 }
     const join = async () => {
       localStorage.setItem(KEY, LATER)
       const menu = openMenu("/?new#room=ABC234")
@@ -517,7 +482,7 @@ describe("a game with a friend", () => {
       gameOf(host.view()).game.start()
       await pass(1000)
       expect(playing(menu).isSaved).toBe(true)
-      expect(kept()).toMatchObject({ game, state: { playFrom: 30 } })
+      expect(kept()).toMatchObject({ game })
       expect(kept().state.step).toBeLessThan(530)
       await pass(6000)
       menu.goToMain()

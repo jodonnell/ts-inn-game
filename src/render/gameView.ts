@@ -1,11 +1,10 @@
 import { NeutralToneMapping, PCFShadowMap, WebGLRenderer } from "three"
 import { CONFIG } from "@/src/sim/config"
-import { watchedAt } from "@/src/sim/lookingOut"
-import { isCutToBlack } from "@/src/sim/ending"
+import { cutSince } from "@/src/sim/power"
 import { roomsInView } from "@/src/sim/doors"
 import type { GameState } from "@/src/sim/state"
-import { asSeen, type WithOthers } from "@/src/sim/uproar"
 import { roomAt, type Point, type World } from "@/src/sim/world"
+import { withTown } from "@/src/sim/townSeen"
 import { comingInn, inOneWorld, worldOf } from "@/src/sim/wings"
 import { aimCamera, createCamera, type View } from "@/src/shared/render/camera"
 import { createCloseUp, talkIn } from "./closeUp"
@@ -20,7 +19,6 @@ import {
 } from "./innScene"
 import type { MoreView, Stage } from "./stage"
 import { asSeenOnStairs, groundAt, shiftOnStairs } from "./stairs"
-import { openingAt } from "./opening"
 import {
   createQualityWatch,
   isDrawnBySoftware,
@@ -28,13 +26,7 @@ import {
   QUALITY_STEPS,
   pixelRatioFor,
 } from "@/src/shared/render/quality"
-import {
-  bangedAt,
-  createGlide,
-  createZoomEase,
-  shakeAt,
-  viewFrom,
-} from "./view"
+import { createGlide, createZoomEase, shakeAt, viewFrom } from "./view"
 
 /** A picture of the game that was drawn. */
 export type Picture = Readonly<{
@@ -75,7 +67,7 @@ type Options = Readonly<{
   /** Whether it can be seen now. It isn't drawn while something else is shown instead. */
   isShown?: () => boolean
   /** Who and what else is in the inn, if there is more to the game than that. */
-  withOthers?: WithOthers
+  withOthers?: (world: World, state: GameState) => GameState
   more?: readonly ((stage: Stage) => MoreView)[]
   /** What to draw, if it isn't the game: see `poseLineUp.ts`. */
   createScene?: (world: World) => InnScene
@@ -106,8 +98,9 @@ const PREPARING_MS = 4
 
 const NO_SHAKE = { x: 0, y: 0 }
 const shakeIn = ({ current, alpha }: Frame) => {
-  const banged = bangedAt(current)
-  if (banged === null) return NO_SHAKE
+  // Lightning right outside, which puts the power out
+  const banged = cutSince(current.power)
+  if (banged === undefined) return NO_SHAKE
   return shakeAt((current.step - banged + alpha) / CONFIG.stepsPerSecond)
 }
 
@@ -128,7 +121,7 @@ export const createGameView = ({
   isBellRung,
   stillHere = () => {},
   isShown = () => true,
-  withOthers,
+  withOthers = (_, state) => state,
   more,
   createScene = (inn) =>
     createInnScene(
@@ -237,23 +230,15 @@ export const createGameView = ({
     const { frame: given } = inOneWorld(base, getFrame())
     const shown = roomsShownTo(given.current)
     const [previous, current] = [given.previous, given.current].map((state) =>
-      asSeenOnStairs(world, asSeen(world, state, CONFIG, withOthers), shown),
+      asSeenOnStairs(world, withOthers(world, withTown(state)), shown),
     )
     const frame: Frame =
       current === given.current ? given : { ...given, previous, current }
     const { players } = frame.current
-    const isCalm = motion.matches
-    const own =
-      watchedAt(world, frame.current, frame.alpha, isCalm, CONFIG) ??
-      players.find(({ id }) => id === playerId)?.place
+    const own = players.find(({ id }) => id === playerId)?.place
     const now = own && roomAt(world, own)
     if (now !== room) anew = true
     room = now
-    const seen = isCutToBlack(frame.current)
-      ? 0
-      : openingAt(frame.current, frame.alpha).seen
-    // Over the finished picture, so that nothing in it can shine through.
-    canvas.style.filter = seen < 1 ? `brightness(${seen})` : ""
     const place = inn.show(frame, playerId, motion.matches)
     const zoom = easeZoom(getZoom(), at / 1000, motion.matches)
     const view =

@@ -53,9 +53,9 @@ describe("the power without fuel", () => {
   it("isn't put back by dry weather, as it is after lightning", () => {
     // A day without rain
     const sunny = at(lit, CONFIG.weather[0].from + MINUTES_PER_DAY)
-    const struck = { ...cutPower(sunny), playFrom: 0 }
+    const struck = { ...cutPower(sunny) }
     expect(isPowerOut(stepWeather(struck, CONFIG))).toBe(false)
-    const without = runDry({ ...sunny, playFrom: 0 })
+    const without = runDry({ ...sunny })
     expect(stepWeather(without, CONFIG).power).toBe(without.power)
     const lights = { ...without, lightsBackAt: 0 }
     expect(isOutOfFuel(stepWeather(lights, CONFIG))).toBe(true)
@@ -67,19 +67,21 @@ describe("the power without fuel", () => {
       arrivals: { ...CONFIG.arrivals, desperatePercent: 0 },
     }
     const early = { ...lit, guests: [], mud: [] }
-    const due = at(early, early.arrivals.due[0] + 1)
+    const { from } = CONFIG.arrivals.comes
+    const arrivals = { day: 0, came: 0, due: [from] }
+    const due = at({ ...early, arrivals }, from + 1)
     expect(stepArrivals(world, due, NONE).guests).toHaveLength(1)
     expect(stepArrivals(world, runDry(due), NONE).guests).toEqual([])
   })
 
   it("is no lightning, and the storm outside goes on as it would", () => {
-    const cut = cutPower({ ...lit, playFrom: 0 })
+    const cut = cutPower({ ...lit })
     const later = <T extends GameState>(state: T) => ({
       ...state,
       step: state.step + 60 * CONFIG.stepsPerSecond,
     })
     expect(cutStrikes(later(cut), CONFIG).length).toBeGreaterThan(1)
-    const without = later(runDry({ ...lit, playFrom: 0 }))
+    const without = later(runDry({ ...lit }))
     expect(cutStrikes(without, CONFIG)).toEqual([])
     const storm = [{ step: without.step - 1, thunderAfter: 20 }]
     expect(strikesWith(storm, without, CONFIG)).toEqual(storm)

@@ -337,8 +337,6 @@ export type RoomPlan = Readonly<{
   descent?: Descent
   fixtures: readonly FixturePlan[]
   litter?: readonly Litter[]
-  /** How many more of it lie on the floor as a game starts, drawn by its seed. */
-  strewn?: number
   bin?: Bin
   /**
    * The big bin that bags of rubbish are thrown in, for good. It is listed among
@@ -394,8 +392,6 @@ type GuestRoomPlan = Readonly<{
   /** Who is asleep in its bed as a game starts: up to 2 people. */
   sleepers?: readonly Sleeper[]
   mouse?: MousePlan
-  /** The day on which it is kept for somebody, from 0: see reserved.ts. */
-  reservedOn?: number
   /** The day on which the storm gets into it, from 0: see stormDamage.ts. */
   closesOn?: number
 }>
@@ -514,7 +510,6 @@ export type RoomMap = Rect &
     descent?: Descent
     fixtures: readonly Fixture[]
     litter: readonly Litter[]
-    strewn?: number
     bin?: Bin
     dumpster?: Rect
     can?: Rect
@@ -534,7 +529,6 @@ export type GuestRoom = Readonly<{
   bathroom?: string
   sleepers?: readonly Sleeper[]
   mouse?: MousePlan
-  reservedOn?: number
   closesOn?: number
 }>
 
@@ -613,12 +607,6 @@ export const isOn = ({ x, y }: Point, rect: Rect) =>
 export const distance = (from: Point, to: Point): number =>
   // Unlike Math.hypot, Math.sqrt gives the same result in every browser.
   Math.sqrt((to.x - from.x) ** 2 + (to.y - from.y) ** 2)
-
-/** The place this share of the way from one to another. */
-export const partWay = (from: Point, to: Point, share: number): Place => ({
-  x: from.x + (to.x - from.x) * share,
-  y: from.y + (to.y - from.y) * share,
-})
 
 /** The place of a marker. */
 export const placeOf = (

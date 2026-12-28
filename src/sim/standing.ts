@@ -34,12 +34,12 @@ export const isAtFrontDesk = ({ plan }: Pick<Guest, "plan">) =>
   plan === "wait" || plan === "complain" || plan === "checkOut"
 
 /** Whether they came in during play, and wait there for a room: see arrivals.ts. */
-export const isNewAtDesk = ({ plan, cameLater }: Guest) =>
-  plan === "wait" && cameLater === true
+export const isNewAtDesk = ({ plan, wasHere }: Guest) =>
+  plan === "wait" && !wasHere
 
 /** Whether they came in during play, and are on their way to the desk, or wait there. */
 export const isNewWithoutRoom = (guest: Guest) =>
-  isNewAtDesk(guest) || (guest.cameLater === true && guest.plan === "comeIn")
+  isNewAtDesk(guest) || (!guest.wasHere && guest.plan === "comeIn")
 
 type Standing = Pick<Guest, "plan" | "place">
 

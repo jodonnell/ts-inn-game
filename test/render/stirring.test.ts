@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest"
 import { MeshLambertMaterial, ShaderLib } from "three"
 import { GOOD } from "@/src/render/condition"
 import { hangingShapes } from "@/src/render/hangings"
-import { createStirring, drawsAt } from "@/src/render/stirring"
+import { createStirring, draughtAt } from "@/src/render/stirring"
 import type { Frame } from "@/src/render/frame"
-import { minutesAt, stepsIn } from "@/src/sim/clock"
+import { stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { roomAt, type Hanging } from "@/src/sim/world"
 import { quietInn as world } from "../quietInn"
@@ -67,18 +67,17 @@ describe("what hangs on walls and stirs", () => {
 })
 
 describe("how much of a draught there is", () => {
-  const at = (minute: number, wind: { blows: number } | null = null): Frame =>
+  const at = (minute: number): Frame =>
     still(
       gameWith(
         { ann: { place: IN_LOBBY } },
-        { step: stepsIn(minute - CONFIG.startMinute, CONFIG), wind },
+        { step: stepsIn(minute - CONFIG.startMinute, CONFIG) },
       ),
     )
   const mostAt = (minute: number) =>
     Math.max(
-      ...Array.from(
-        { length: 40 },
-        (_, i) => drawsAt(at(minute + i), CONFIG).everywhere,
+      ...Array.from({ length: 40 }, (_, i) =>
+        draughtAt(at(minute + i), CONFIG),
       ),
     )
   const NOON = 12 * 60
@@ -88,21 +87,6 @@ describe("how much of a draught there is", () => {
     const [stormy, fine] = [mostAt(NOON), mostAt(DAY + NOON)]
     expect(fine).toBeGreaterThan(0)
     expect(stormy).toBeGreaterThan(1.5 * fine)
-  })
-
-  it("is most by the front door as the wind throws it open, and then less", () => {
-    const { step } = at(NOON).current
-    const gust = { blows: step }
-    const after = (seconds: number) => {
-      const minute = minutesAt(step + seconds * CONFIG.stepsPerSecond, CONFIG)
-      return drawsAt(at(minute, gust), CONFIG)
-    }
-    const [early, late] = [after(0.5), after(5)]
-    expect(early.byFrontDoor).toBeGreaterThan(1.5 * early.everywhere)
-    expect(late.byFrontDoor).toBeLessThan(early.byFrontDoor)
-    expect(drawsAt(at(NOON), CONFIG).byFrontDoor).toBeCloseTo(
-      drawsAt(at(NOON), CONFIG).everywhere,
-    )
   })
 })
 
@@ -118,27 +102,18 @@ const compiled = (material: MeshLambertMaterial) => {
 }
 
 describe("the material of what stirs", () => {
-  it("moves by the time and the draught of its room, or not at all with reduced motion", () => {
+  it("moves by the time and the draught, or not at all with reduced motion", () => {
     const stirring = createStirring(CONFIG)
-    const [inLobby, elsewhere] = [
-      new MeshLambertMaterial(),
-      new MeshLambertMaterial(),
-    ]
-    stirring.stir(inLobby, true)
-    stirring.stir(elsewhere, false)
-    const [one, other] = [compiled(inLobby), compiled(elsewhere)]
+    const material = new MeshLambertMaterial()
+    stirring.stir(material)
+    const one = compiled(material)
     expect(one.vertexShader).toContain("attribute vec2 stir;")
-    const { current } = at0()
-    const frame = still({ ...current, wind: { blows: current.step - 10 } })
+    const frame = at0()
     stirring.follow(frame, false)
     expect(one.uniforms.uSeconds.value).toBeGreaterThan(0)
-    expect(one.uniforms.uDraught.value).toBeGreaterThan(
-      other.uniforms.uDraught.value,
-    )
-    expect(other.uniforms.uDraught.value).toBeGreaterThan(0)
+    expect(one.uniforms.uDraught.value).toBeGreaterThan(0)
     stirring.follow(frame, true)
     expect(one.uniforms.uDraught.value).toBe(0)
-    expect(other.uniforms.uDraught.value).toBe(0)
   })
   const at0 = () =>
     still(gameWith({ ann: { place: IN_LOBBY } }, { step: 2000 }))

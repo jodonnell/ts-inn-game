@@ -7,15 +7,8 @@ import { SALLY } from "@/src/sim/housework"
 import { patienceOf } from "@/src/sim/personalities"
 import { innPlan, innWorld as realInn } from "@/src/sim/rooms"
 import { quietInn as innWorld } from "../quietInn"
-import { bookedInn } from "../bookedInn"
-import { MASTER_BEDROOM } from "@/src/sim/dialogue"
 import { doorOf } from "@/src/sim/doors"
-import {
-  createGame,
-  type GameState,
-  type Guest,
-  type Player,
-} from "@/src/sim/state"
+import { type GameState, type Guest, type Player } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import { inRoom } from "../places"
 import { aTowel, inHandOf, towelsOf } from "./towelsOf"
@@ -25,6 +18,7 @@ import { fitting } from "./tired"
 import { buildWorld } from "@/src/sim/buildWorld"
 import { middleOf, type Place } from "@/src/sim/world"
 import { game, ann, bob, guest, MUD, payment, state, copy } from "./checkedGame"
+import { busyMorning } from "./busyMorning"
 
 const sleeper = game.guests.find(({ doing }) => doing === "sleeping")!
 
@@ -39,9 +33,6 @@ describe("stateOf", () => {
   it("gives back a state that came as JSON", () => {
     expect(read(copy(game))).toEqual(game)
     expect(read(copy(state))).toEqual(state)
-    const scene = createGame(innWorld, { seed: 1, players: ["a"], scene: true })
-    const asked = { ...scene, players: [{ ...scene.players[0], skips: true }] }
-    expect(read(copy(asked))).toEqual(asked)
   })
 
   it("takes an answer that offers a room only with which it was, and no other with one", () => {
@@ -75,7 +66,7 @@ describe("stateOf", () => {
 
   it("takes a floor on which some things still lie", () => {
     const tray = { kind: "putAway" }
-    const some = { ...state, litter: { ...state.litter, "tray-1": tray } }
+    const some = { ...state, litter: { ...state.litter, "room-1-tray": tray } }
     expect(read(copy(some))).toEqual(some)
   })
 
@@ -87,7 +78,7 @@ describe("stateOf", () => {
     for (const pillow of [{ kind: "carried", by: "bob" }, lying]) {
       const moved = {
         ...state,
-        litter: { ...state.litter, "pillow-1": pillow },
+        litter: { ...state.litter, "room-1-pillow": pillow },
       }
       expect(read(copy(moved))).toEqual(moved)
     }
@@ -142,13 +133,13 @@ describe("stateOf", () => {
   it("takes the bottle and the tray in someone's hands", () => {
     const litter = {
       ...state.litter,
-      ...{ "bottle-1": carried("ann"), "tray-1": carried("bob") },
+      ...{ "room-1-bottle": carried("ann"), "room-1-tray": carried("bob") },
     }
     expect(read(copy({ ...state, litter }))).toEqual({ ...state, litter })
   })
 
   it("takes the towels in someone's hands", () => {
-    const litter = { ...state.litter, "towels-1": carried("ann") }
+    const litter = { ...state.litter, "room-1-towels": carried("ann") }
     expect(read(copy({ ...state, litter }))).toEqual({ ...state, litter })
   })
 
@@ -156,7 +147,9 @@ describe("stateOf", () => {
     // An inn with two pillows on the floor
     const room1 = innWorld.rooms["room-1"]
     const litter = room1.litter.map((thing) =>
-      thing.id === "tray-1" ? { ...thing, kind: "pillow" as const } : thing,
+      thing.id === "room-1-tray"
+        ? { ...thing, kind: "pillow" as const }
+        : thing,
     )
     const world = {
       ...innWorld,
@@ -171,8 +164,12 @@ describe("stateOf", () => {
         ),
       },
     })
-    expect(stateOf(copy(inHand(["tray-1"])), world)).toEqual(inHand(["tray-1"]))
-    expect(stateOf(copy(inHand(["tray-1", "pillow-1"])), world)).toBeNull()
+    expect(stateOf(copy(inHand(["room-1-tray"])), world)).toEqual(
+      inHand(["room-1-tray"]),
+    )
+    expect(
+      stateOf(copy(inHand(["room-1-tray", "room-1-pillow"])), world),
+    ).toBeNull()
   })
 
   it("takes as much in hand as fits a basket, of who has one, and no bag in it", () => {
@@ -353,11 +350,10 @@ describe("stateOf", () => {
   const keptFor = (kept: number, change: Partial<Guest> = {}) => ({
     ...state,
     players: [ann, bob],
-    // The first guest never leaves, so it is another.
-    keys: { ...state.keys, "room-3": { kind: "guest", id: "gus" } as const },
+    keys: { ...state.keys, "room-3": { kind: "guest", id: guest.id } as const },
     guests: [
       {
-        ...{ ...guest, id: "gus", plan: "complain", wrong: "bed" },
+        ...{ ...guest, plan: "complain", wrong: "bed" },
         ...{ kept, ...change },
       } as Guest,
     ],
@@ -494,12 +490,21 @@ describe("stateOf", () => {
 
     it("closes none that is kept for somebody", () => {
       const reads = (closedRooms: readonly string[]) =>
-        stateOf({ ...booked, closedRooms }, bookedInn)
-      const booked = createGame(bookedInn, { seed: 1, players: ["ann"] })
-      expect(reads([MASTER_BEDROOM])).toBeNull()
-      expect(reads(rooms.filter((room) => room !== MASTER_BEDROOM))).not.toBe(
-        null,
-      )
+        stateOf({ ...booked, closedRooms }, innWorld)
+      const game = busyMorning(innWorld, { seed: 1, players: ["ann"] })
+      const [kept, ...others] = Object.keys(innWorld.guestRooms)
+      const booked = {
+        ...{ ...game, guests: [] },
+        keys: Object.fromEntries(
+          Object.keys(game.keys).map((room) => [room, "rack"]),
+        ),
+        bookings: {
+          ...game.bookings,
+          kept: { who: "planner", room: kept, at: CONFIG.startMinute },
+        },
+      } as const
+      expect(reads([kept])).toBeNull()
+      expect(reads(others)).not.toBe(null)
     })
   })
 
@@ -642,7 +647,7 @@ describe("stateOf", () => {
   const withGuest = (change: object) => ({ guests: [{ ...guest, ...change }] })
   const withMud = (change: object) => ({ mud: [{ ...MUD, ...change }] })
   const withThing = (at: object) => ({
-    litter: { ...state.litter, "pillow-1": at },
+    litter: { ...state.litter, "room-1-pillow": at },
   })
   const withBag = (at: object, id = "bag-room-1-40") => ({ bags: { [id]: at } })
   const withCan = (count: unknown) => ({ cans: { "supply-closet": count } })
@@ -667,7 +672,6 @@ describe("stateOf", () => {
     ["a step that isn't whole", { step: 1.5 }],
     ["a step below zero", { step: -1 }],
     ["a step too far", { step: 1e300 }],
-    ["play from later than now", { playFrom: 91 }],
     ["a random number out of range", { random: 2 ** 32 }],
     ["nobody in it", { players: [], keys: game.keys }],
     ["two players with one id", { players: [ann, bob, ann] }],
@@ -733,7 +737,6 @@ describe("stateOf", () => {
     ],
     ["an answer said from between two steps", withSaid({ since: 85.5 })],
     ["an answer with more to it", withSaid({ to: "gus" })],
-    ["a skip that is no skip", withAnn({ skips: false })],
     ["someone away who isn't", withAnn({ away: false })],
     ["a fixture missing", { fixtures: { "bed-1": { done: false, work: 0 } } }],
     ["a fixture done by half", withBed({ done: 1 })],
@@ -745,11 +748,17 @@ describe("stateOf", () => {
         fixtures: { ...state.fixtures, "bed-none": { done: true, work: 0 } },
       },
     ],
-    ["litter missing", { litter: { "tray-1": state.litter["tray-1"] } }],
-    ["litter there by half", { litter: { ...state.litter, "tray-1": true } }],
+    [
+      "litter missing",
+      { litter: { "room-1-tray": state.litter["room-1-tray"] } },
+    ],
+    [
+      "litter there by half",
+      { litter: { ...state.litter, "room-1-tray": true } },
+    ],
     [
       "litter nobody knows",
-      { litter: { ...state.litter, "bed-1": state.litter["tray-1"] } },
+      { litter: { ...state.litter, "bed-1": state.litter["room-1-tray"] } },
     ],
     ["litter somewhere unknown", withThing({ kind: "lost" })],
     ["litter in no room", withThing({ kind: "floor", x: -9000, y: 0 })],
@@ -776,7 +785,10 @@ describe("stateOf", () => {
         },
       },
     ],
-    ["a bag with the id of a thing", { bags: { "tray-1": carried("ann") } }],
+    [
+      "a bag with the id of a thing",
+      { bags: { "room-1-tray": carried("ann") } },
+    ],
     ["a bag of no bin", { bags: { "bag-a": carried("ann") } }],
     [
       "a bag of a room without a bin",
@@ -1091,7 +1103,7 @@ describe("stateOf", () => {
       paidAt: 0,
       get guest() {
         looks += 1
-        return `guest-${i}`
+        return `gone-${i}`
       },
     }))
     const many = { ...game, payments }
@@ -1131,7 +1143,7 @@ describe("stateOf", () => {
 })
 
 describe("the phone, in a state from outside", () => {
-  const start = createGame(realInn, { seed: 1, players: ["ann", "bob"] })
+  const start = busyMorning(realInn, { seed: 1, players: ["ann", "bob"] })
   const [caller, other] = start.guests.filter(({ wasHere }) => wasHere)
   const day = Math.floor(minutesAt(0, CONFIG) / MINUTES_PER_DAY)
   const calls = [
@@ -1257,7 +1269,7 @@ describe("the phone, in a state from outside", () => {
 })
 
 describe("towels from the closet, in a state from outside", () => {
-  const start = createGame(realInn, { seed: 1, players: ["ann", "bob"] })
+  const start = busyMorning(realInn, { seed: 1, players: ["ann", "bob"] })
   const [one, two] = start.players
   const { id } = start.guests.find(({ wasHere }) => wasHere)!
   const late = stepsIn(CONFIG.phone.lateAfter, CONFIG)
@@ -1295,7 +1307,7 @@ describe("towels from the closet, in a state from outside", () => {
       "one in full hands",
       {
         ...holding,
-        litter: { ...start.litter, "pillow-1": carried(one.id) },
+        litter: { ...start.litter, "room-1-pillow": carried(one.id) },
       },
     ],
     [

@@ -13,7 +13,6 @@ import { isKeptByMouse } from "./mice"
 import { bedtimeOf, restingAt } from "./meters"
 import { canStroll } from "./outings"
 import { restlessnessAt } from "./restless"
-import { isSleptIn } from "./morningAfter"
 import { takenSeats, type Seat, type Seated } from "./seats"
 import type { GameState, Guest } from "./state"
 import { isStormedIn } from "./storm"
@@ -44,8 +43,6 @@ export type Next =
 export type Around = Pick<
   GameState,
   | "step"
-  | "playFrom"
-  | "visit"
   | "players"
   | "guests"
   | "mice"
@@ -180,16 +177,10 @@ export const isFree = (
   !guest.wants &&
   canComeDown(around, guest, now, config)
 
-/** The seats that nobody sits or sleeps in, or is on the way to: see `takenSeats`. */
-export const freeSeats = (
-  world: World,
-  around: Pick<Around, "step" | "playFrom" | "visit"> & Seated,
-  config: Config,
-): readonly Seat[] => {
+/** The seats that nobody sits in, or is on the way to: see `takenSeats`. */
+export const freeSeats = (world: World, around: Seated): readonly Seat[] => {
   const taken = takenSeats(around)
-  return world.seats.filter(
-    ({ id, down }) => !taken.has(id) && !isSleptIn(world, around, down, config),
-  )
+  return world.seats.filter(({ id }) => !taken.has(id))
 }
 
 /** And the spots to stand about at that are nobody's. */
@@ -200,7 +191,7 @@ export const freeSpots = (
   spots.filter(({ id }) => !guests.some(({ seat }) => seat === id))
 
 /**
- * The seats for somebody that nobody sits or sleeps in, or is on the way to. Those who work
+ * The seats for somebody that nobody sits in, or is on the way to. Those who work
  * need room for a laptop, which a chess table hasn't, and leave seats for others. On a day
  * on which nobody goes out, the others stand about if there is none: see stormIn.ts.
  */
@@ -212,7 +203,7 @@ const seatsFor = (
   config: Config,
 ): readonly Seat[] => {
   const { worksHere } = config
-  const free = freeSeats(world, around, config)
+  const free = freeSeats(world, around)
   if (!shift)
     return free.length === 0 && isStormedIn(around, now)
       ? freeSpots(world, around.guests)

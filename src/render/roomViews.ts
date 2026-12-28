@@ -1,7 +1,5 @@
 import type { Group, Material } from "three"
-import type { GameState } from "@/src/sim/state"
 import { createBedViews } from "./bedViews"
-import { createBeddingViews } from "./bedding"
 import { createBoughtMatView } from "./boughtMat"
 import { createBuildingSites } from "./buildingSite"
 import { createClockViews } from "./clocks"
@@ -13,7 +11,6 @@ import { createPhoneView } from "./deskPhone"
 import { createDoorBoardViews } from "./doorBoards"
 import { createDoorSignViews, type DoorCards } from "./doorSignViews"
 import { createFixtureViews } from "./fixtureViews"
-import { createFloodView } from "./flood"
 import type { Frame } from "./frame"
 import { createGlintView, type createGlintLook } from "./glint"
 import type { GoalMarks } from "./goals"
@@ -27,7 +24,6 @@ import {
 } from "./keyViews"
 import { createBarView } from "./barView"
 import { createKitchenView } from "./kitchen"
-import type { InnLights } from "./lights"
 import type { createLooseThings } from "./looseThings"
 import { createRoomMouse } from "./mice"
 import { hangNeonSign } from "./neonSign"
@@ -49,7 +45,6 @@ import { createMachineViews } from "./washing"
 export type Whole = Readonly<{
   crowd: Crowd
   props: ReturnType<typeof createProps>
-  lights: InnLights
   shine: ReturnType<typeof createShine>
   glints: ReturnType<typeof createGlintLook>
   looseThings: ReturnType<typeof createLooseThings>
@@ -69,8 +64,6 @@ export type Moment = Readonly<{
   frame: Frame
   /** Who it is drawn for */
   playerId: string
-  /** The state with those in it who are only there to be drawn. */
-  drawn: GameState
   /** The rooms in view, and the one that the player is in. */
   shown: readonly string[]
   own: string
@@ -89,7 +82,7 @@ export function* roomViewsOf(
   /** For what nothing may be using yet. */
   spares: Group,
 ) {
-  const { crowd, shine, lights, conditionIn, doorCards } = whole
+  const { crowd, shine, conditionIn, doorCards } = whole
   const { config, roomOf } = stage
   const isGuestRoom = Object.hasOwn(stage.world.guestRooms, map)
   const hooksNow = workedOut(stage, (world) =>
@@ -118,7 +111,6 @@ export function* roomViewsOf(
   const junk = createJunkView(stage, map)
   yield
   const showTime = createClockViews(stage, map)
-  const showBedding = createBeddingViews(stage, map)
   yield
   const loose = whole.looseThings.ofRoom(stage, map, hook)
   for (const shape of loose.spares) spares.add(stage.meshOf(shape, "spare"))
@@ -158,10 +150,6 @@ export function* roomViewsOf(
     ? createRoomMouse(stage, map, whole.personMaterial())
     : undefined
   if (mouse) stage.inn.add(mouse.mesh)
-  const flood = isGuestRoom
-    ? createFloodView(stage, map, (water) => lights.light(water))
-    : undefined
-  if (flood) stage.inn.add(flood.group)
   hangNeonSign(stage, map, shine)
   hangFuseBox(stage, map, shine)
   yield
@@ -171,16 +159,14 @@ export function* roomViewsOf(
     ...{ loose, marks, seeThrough, junkToSee: stuckDoor.junkToSee },
     isRackSeen: racks.isSeen,
     /** After everyone in it has been shown, as they have some of it in hand. */
-    show({ frame, playerId, drawn, shown, own, seconds, isCalm }: Moment) {
+    show({ frame, playerId, shown, own, seconds, isCalm }: Moment) {
       const { current } = frame
       showTime(frame)
       showBell?.(frame, isCalm)
       showCoins?.(frame, isCalm)
-      showBedding(frame, isCalm)
-      flood?.show(frame, shown, crowd.feet(), isCalm)
-      showBeds(drawn)
+      showBeds(frame.current)
       showGlints?.(frame, shown, isCalm)
-      showFixtures(drawn)
+      showFixtures(frame.current)
       mouse?.show(frame, shown, seconds, isCalm)
       machines?.show(frame, isCalm)
       kitchen?.show(frame, shown, isCalm)
@@ -198,8 +184,7 @@ export function* roomViewsOf(
     },
     /** Frees its materials. Its shapes are freed by who has the scene. */
     dispose() {
-      for (const each of [machines, kitchen, bar, junk, mouse, flood])
-        each?.dispose()
+      for (const each of [machines, kitchen, bar, junk, mouse]) each?.dispose()
     },
   }
 }

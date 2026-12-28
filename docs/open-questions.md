@@ -2,28 +2,16 @@
 
 ## Current Questions
 
-- Is day 1 meant to cover a full inn day, or a smaller playable slice such as the early morning through breakfast?
-- Should the player be able to turn the walk-in away outright, or should the game strongly steer them into making room somehow? **Answered 2026-12-23: they can't. All there is to say is that the room has to be cleaned first, and the walk-in rings until somebody comes, but never leaves.**
 - How much manual leak response or room triage should the player do before it starts to feel like busywork? **Settled 2026-12-20: the leak is gone.**
 - How much cleanup from muddy footprints or tracked-in water should be manual before it starts to feel repetitive?
 - Is the leaking room fully unusable, temporarily salvageable, or sellable at reduced quality? **Settled 2026-12-20: the leak is gone.**
-- What is the first real interruption after the walk-in and leak decision is resolved? **Since 2026-12-20 there is no leak: the decision is about a room that isn't made up.**
-- What stats or outcomes matter at the end of day 1: profit, reputation, guest satisfaction, staff morale, or something else?
 - How hands-on is the manager throughout the game versus later delegation to staff?
 
 ## Things We Have Effectively Chosen
 
-- The vertical slice should also be day 1 of the full game.
-- Day 1 is allowed to be abnormally bad as long as the escalation is readable.
-- The opening begins on a black screen with a bell ringing at 5:32 AM.
 - The day is Friday the 13th.
 - A storm hit overnight and is still going when the game opens.
 - The manager wakes in a bedroom connected directly to the front desk area.
-- One employee has called in sick before the player reaches the desk.
-- One employee has quit by text with no notice before the player reaches the desk.
-- The first guest interaction is a walk-in check-in.
-- The first task should not be interrupted.
-- The first meaningful choice is tied to room assignment under bad conditions.
 - The nicest room has a leak, so the best room on paper may not be sellable. **Settled 2026-12-20: the leak is gone.**
 - The storm can create muddy footprints and tracked-in water as an immediate cleanup problem.
 
@@ -61,7 +49,6 @@
 - (graphics 1.10) A computer whose screen is set to 30 fps to save battery shows the plainest graphics for about 5 seconds, once, while the game finds out that less doesn't help. Default: fine.
 - (graphics 2.4) Are the colours right: green panels and rose stripes in the hallway, blue panels and herringbone in the bedrooms, sea-green paint in the bathrooms? Default: as they are. All are easy to change in `src/render/panelling.ts` and `patterns.ts`. **Answered 2026-12-18: yes, happy with them.**
 - (graphics 1.5) Is the teal runner in the hallway too bold? Default: it stays. Its colours are in `src/render/rugs.ts`. **Answered 2026-12-18: no, keep it.**
-- (graphics 1.7) Is a yellow raincoat right for the first guest? It was greyish blue. Default: yellow, easy to pick out from the navy and red players. **Answered 2026-12-18: yes.**
 - (graphics 4.3) A guest talking to someone often has their back to the camera, so relief or a slump shows only in how they stand. Should guests turn partly towards the camera while talking? Default: no, they face the player.
 - (graphics 4.2) When two players work on one leak and the first in the list joins or stops, the bucket jumps from one to the other. Should the rules record who brought it? Default: not yet. **Settled 2026-12-20: the leak is gone.**
 - (core 2.3) The "press E" prompts go, on request (2026-12-18). Nothing then shows which thing E will use when two are in reach. Would a faint glow on it help? Default: no glow.
@@ -74,27 +61,11 @@
 - (opening 2) A game of more than four players would have some start at the same spot. Default: fine, as players walk through each other.
 - (opening 2) Should guests or players be kept out of the manager's room? Default: guests never go there, and both players can at any time.
 - (opening 2) Players now reach the key rack from the manager's door, on the far side of it from room 2. Sharing the leak from there just fails, where it just worked from room 1's side, as in the (2.5) question above. Default: left as it is. Ease the leak or the guest's patience? **Settled 2026-12-19: with the lobby, sharing it just works from both sides.**
-- (opening 3) The opening scene takes 19.5 seconds, 6.5 of them for the two texts. Too long or too short? Default: as it is. The times are in `scene` in `src/sim/config.ts`. **Since (guest 6) 23.5 seconds, 10.5 of them for the texts.**
-- (opening 3) In co-op the scene is skipped only once both have pressed E, and nothing yet shows that the other has asked. Show it? Default: not until item 4 draws over the scene. **Settled 2026-12-19: both windows say so, in a corner.**
-- (opening 3) Skipping cuts off the bell and the thunder at once, and during the flash its light too, from one picture to the next. Should they fade? Default: they are cut off. **Settled 2026-12-19: they fade in a third of a second.**
-- (opening 3) Only E, or its gamepad button, skips the scene. Escape or a click too? Default: no. **Settled 2026-12-19: there is a dim "Skip" button to click too, once a key or the mouse is used. Escape does nothing.**
-- (opening 3) If the browser blocks sound, a bell of the scene can still ring up to 10 seconds late, out of time with the rest, as bells could before. Default: left for item 4 and the menu, which get a key or a click first. **Settled 2026-12-19 for playing alone, by Play. It can still happen with `?seat=`.**
 - (opening 4) What is the game called? The start screen says "Inn Game", as the packaged app does, in both languages. The browser tab still says "Game Name". Default: so until there is a name. **Settled 2026-12-23: "Innsane", on all three.**
 - (opening 4) Browsers don't count a gamepad button as a press that allows sound. Someone who starts with one hears nothing until they press a key or click. Default: left so. The packaged app could allow sound from the start.
 - (opening 4) Is the opening heard in Safari? Nobody has tried it. Sound is asked for within the press that starts the game, as Safari may need. Default: try it before sharing a link.
 - (opening 4) Should windows with `?seat=` ask for Play too? Default: no, they start at once, as a reload should bring a player straight back. The lobby (core 3.5) replaces them. **Settled 2026-12-19: the menu now asks for a press from each player online. Windows with a seat stay as they are, for trying things out.**
-- (opening 4) Only the keyboard and the mouse bring up the "Skip" button. On a gamepad, the button that would skip does so at once. Default: fine.
-- (opening 5) Is the dark room dark enough, or too dark on your screen? Default: the bed, daybed and door can just be made out. The colours are `UNLIT` in `src/render/storm.ts`.
-- (opening 5) All lamps come on together as they get up, as if by one switch. Should the bedside lamp come first? Default: together.
-- (opening 6) Everyone sleeps in what they wear by day, shoes and all. Nightclothes would have to change out of sight, and they get up in full view. Default: so for now; the quilt hides it until they sit up.
-- (opening 6) The quilt draws itself up behind the manager as they step away, so the bed is made when play begins. Default: so, as an unmade bed is a job.
-- (opening 6) What does the manager shout in Spanish? Default: "¡Un momento!", which is more usual there than "¡Un minuto!".
-- (opening 6) The first player is the manager, and only they shout. A third and fourth player stand in the dark room. Default: fine until there are more than two.
 - (opening 6) The mustard cushion of the daybed now lies at its north end in play too, to lay a head on. Default: it stays there.
-- (opening 7) Who are the two, and is their tone right? Default: Nora, who is sick, and Hugo, who quits. Neither name is used for anything else. The words are in `src/ui/words.ts`.
-- (opening 7) Nobody has listened to the phone's buzz yet. Too loud, or too faint on small speakers? Default: 0.4 of full loudness, in `src/ui/sounds.ts`.
-- (opening 7) The first text comes while "One minute!" still shows, for 1.1 seconds. Should it wait? Default: no, so that there is time to read both.
-- (opening 7) The phone stays on the nightstand in play and does nothing. Should the texts be readable there later? Default: no.
 - (3.1) Is the free PeerJS service good enough, with no relay? Some pairs of networks then can't connect. Default: yes, until you have played with a friend. A relay is only a setting (`VITE_ICE_SERVERS`), but costs money.
 - (3.1) How long should a lost link be tried for? Default: about a minute of waiting, plus the tries themselves, less and less often. After that the player has to ask for it. A host tries to be found again for as long as its window is open.
 - (3.1) A link counts as lost after 5 seconds of silence. Too soon on bad Wi-Fi? Default: 5.
@@ -129,14 +100,12 @@
 - (3.6) The note with the code stays in the corner for as long as nobody is in the friend's place, also when they have left for good. Should the host be able to close it? Default: no, it is small and there is little behind it.
 - (3.6) Closing or reloading the host's page ends the game for both without asking, where the menu asks once. Should the browser ask too? Default: no. **Settled 2026-12-19: no, as both have the game saved, and either can host it again.**
 - (3.6) The friend tries to get back for two minutes at most, though anybody can take their place after one. Right? Default: yes, as hardly anybody else has the code.
-- (3.6) Escape still does nothing in the opening scene and in conversations, so the menu can't be opened there. Should it be? Default: no, both are soon over.
 - (3.6) Is the dim "Menu" button in the corner welcome, or distracting? Default: it stays, for the mouse and for who doesn't know of Escape.
 - (3.6) A gamepad can work the menu over the game, but not open it. Should its Start button? Default: not yet, as nobody has asked for one. **Settled 2026-12-23: yes, Start opens and closes it, and B goes back in menus and closes pages.**
 - (3.6) Who plays alone, or is the friend, leaves by the menu without being asked again. Alone, that loses the game, as nothing is saved, and the menu says so. Ask too? Default: no, it takes two presses as it is. **Eased 2026-12-19: a game alone is saved as you leave. Where the browser can't save it, the menu says that leaving ends it, and still doesn't ask again.**
-- (3.7) The test of the whole story takes 1.7 minutes, 20 seconds of it the opening scene, which nothing else watches with two windows. Skip the scene there to save time? Default: no.
 - (3.7) After a lag spike of about 0.3 seconds or more while the friend walks, the host has them up to a tile or so further back for about a second. E at the edge of reach may then do nothing, or take the other key when they stand between the hooks. Default: left as it is until the play-test on two networks. One fix could cover this and the next: send what the player saw E do along with the press, and the host does that or nothing. It changes the messages, so it needs a new `VERSION`.
 - (3.7) With no lag, if both players reach for the same key from between the hooks and one press lands a step later, that player gets the other key, as `hooksFor` leaves out empty hooks. Default: left as it is until then too.
-- (4.1) A loaded game goes on in the middle of whatever was going on, also of a conversation or the opening scene. Back to the last quiet moment instead? Default: no, nothing is lost or repeated this way.
+- (4.1) A loaded game goes on in the middle of whatever was going on, also of a conversation. Back to the last quiet moment instead? Default: no, nothing is lost or repeated this way.
 - (4.1) Whoever goes on alone with a game of two has the other manager stand where they were, with "Away" over them, and their key back on the rack. Should they vanish? Default: they stay, as when a friend leaves.
 - (4.1) When a host goes on with a saved game without their friend, the friend's key stays with them for a minute and then goes back on the rack, as after a lost connection. Default: so.
 - (4.1) A save with anything wrong in it is refused as a whole, and nobody tries to rescue the rest. Default: so, as half a game could have lost a key or a payment.
@@ -168,7 +137,7 @@
 - (lobby 1) Behind the desk, E is only for guests, whether or not one is there or talked to. Keys and the manager's door answer only in the half tile right at the wall, where walking up against it leads. So who has just come out and presses E never goes back in. Default: so, as a press that does something else by mistake is worse. **Since 2026-12-26 also for what lies on the floor there: see "What lies behind the desk".**
 - (lobby 2) The guest in room 2 leaves after 3.6 seconds, up from 3, as the way to the keys is longer. Two still just make it, with 0.15 to 0.4 seconds to spare, and one alone just doesn't. Default: as tight as before. The numbers are in `docs/done/front-desk-plan.md`.
 - (lobby 2) Several guests queue to the right of the bell, away from the hallway door. Default: so. The game still has one guest.
-- (lobby 2) The bell is now heard in the hallway too, as it has a door to the lobby. It only rings in the opening scene, when nobody is there. Default: so.
+- (lobby 2) The bell is now heard in the hallway too, as it has a door to the lobby. Default: so.
 - (lobby 3) Right in front of a door, E talks to a guest who walks by, before it opens the door, as before. With guests and players sharing the lobby's doors this happens more. Default: left as it is.
 - (lobby 4) A stove burns in the lobby day and night, all year. Out on warm days? Default: always lit, as it is what makes the room a place to wait.
 - (lobby 4) The minute hand of the clock goes round in 37 seconds, as the game's hours do. Distracting? Default: no, it is small and up in the corner.
@@ -185,7 +154,7 @@
 - (guest 2) If a thing on the floor is in reach, E picks it up before anything else a single press could do, also with a key in hand. It is gone after one press, so it never hides the rest for long. Default: so.
 - (guest 2) Beside both the pillow and the bed, pressing E picks up and holding it makes the bed. Default: so, as with a door and mud.
 - (guest 2) Things vanish as they are picked up, with a rustle that everyone in the room hears. The manager doesn't bend down. Nobody has listened to the rustle yet, which is made of noise as the thunder is. Default: so.
-- (guest 2) A game saved before this finds Room 2 made up and its floor empty, so that no guest on their way there is let down by something new. Default: so. **Since (guest 6) one saved in the opening scene has Room 2 to make up, as in a new game: nobody is on their way yet, and the text says so.**
+- (guest 2) A game saved before this finds Room 2 made up and its floor empty, so that no guest on their way there is let down by something new. Default: so.
 - (guest 2) A guest who finds several things wrong looks at one of them: the bed first, then the things on the floor. Default: so. **Since item 4 they also say which it was.**
 - (guest 3) In a game saved before this, the leak is gone, whatever its state. A guest who was coming back or complaining about it walks to Room 2 again, finds it fine and stays, and keeps what they paid. Someone who was bringing them Room 1's key can hang it back. Default: so.
 - (guest 3) Until item 4, a guest who complains says "The room isn't ready. I can't sleep in there like that." In Spanish: "La habitación no está lista. Así no puedo dormir ahí." Default: so, as it is true of an unmade bed and of things on the floor. **Settled 2026-12-20: they say what was wrong.**
@@ -208,12 +177,9 @@
 - (guest 5) Letting them choose and then giving them Room 1 is worth no extra star, as they asked for the master bedroom. Being given another room than that costs nothing more by itself. Default: so, settled 2026-12-20. Which room they choose is named once, as `chooses` in `src/sim/dialogue.ts`.
 - (guest 5) With a friend the wait goes on while one of them has the menu open, as the game does. Alone the game stands still then. Default: so.
 - (guest 5) In a game saved before this, no wait until then is held against the guest, and having been asked isn't known. Default: so.
-- (guest 6) The sick colleague's new text is nearly twice as long, so the opening scene takes 4 seconds more: 23.5 in all. The second text comes after 6 seconds, when most have read the first. Too slow? Default: so, as it can be skipped. The numbers are `texts` and `textsApart` in `src/sim/config.ts`.
-- (guest 6) The text in Spanish: "Perdón, llevo toda la noche abrazada al inodoro. La habitación 1 está lista, pero dejé sin hacer la habitación principal, la 2." Better words? Default: these.
 - (guest 6) The sign hangs below the board, at Room 2's key, as letters that can be read from the desk don't fit on the board itself. Someone who stands right at that key hides it. Default: so, as they have read it by then, and the key has its number.
 - (guest 6) Both guest rooms now have their number over their door in the hallway, where nothing told them apart before. Room 2 has its name on the door too. Default: so.
 - (guest 6) In a window as narrow as a phone's, everything in the inn is too small for the signs to be read. Default: so, as a game needs a keyboard or a gamepad.
-- (guest 6) The answer "The master bedroom, if you can wait. 90." doesn't say that it is Room 2. Who skips the opening scene learns it from the sign. Say it in the answer too, as in "Room 2, the master bedroom, if you can wait. 90."? Default: no, the approved words stay. **Settled 2026-12-26: the answer is gone, see "Yes or no at the desk".**
 - (guest 6) Who moves to another room says in Spanish that the old key is "para el tablero", the board it hangs on, and not "el llavero", which is mostly a key ring. The same line without money back still has the old word, as it must match the old game until that goes (core 5.1). Default: so.
 - (guest 7) The report comes a second and a half after the last thing is done: the guest has settled in or left, no mud is left, and nobody talks or holds E. So it never breaks off making a bed. But somebody who walks to the next thing for longer than that is stopped by it. Default: so. The number is `reportSteps` in `src/sim/config.ts`.
 - (guest 7) Alone, time goes on behind the report, as behind a conversation, and the manager stands still. Only the menu, which a player opens, stops the game. Nothing is waiting by then, so it costs nothing. Default: so.
@@ -455,26 +421,25 @@ The plan is `docs/done/more-rooms-plan.md`.
   there are four more. Default: so.
 - (2) SAVE_VERSION 14, as older saves lack Rooms 4 and 5's keys, beds, bins and doors, and VERSION 20. Default: so.
 
-## A busy start
+## An inn to begin from
 
-People sleep in every guest room but Room 5, at the end of the hallway, which nobody got to clean.
+Since 2026-12-27 the old first day is gone (`docs/removal-plan.md`, step 3). Until the new one is built, a new game begins in
+an empty inn with all its rooms ready, at 6 AM on Friday, with the players up. All of this is a default.
 
-- Sleepers never wake, and walking in on them costs nothing: they tell of no stay in the report. Should it?
-  Default: no.
-- The first guest is only told that the room has to be cleaned (2026-12-23), unless others have all the rooms: then there is none, and they can be turned away. Default: so.
-- The first guest can only be offered Room 5, or no room. The answers with the master bedroom are left out while
-  somebody has it, and are kept for when it is free. Default: so.
-  **Settled 2026-12-26: those answers are gone, see "Yes or no at the desk".**
-- Only Nora texts in the opening scene, and Hugo no longer quits. It is 3 seconds shorter: 20.5 in all. Default: so.
-- Room 5 is far from the lobby, so who cleans it at once keeps the guest waiting 53 seconds, where Room 1 took 31.
-  A long wait is still 90. Someone new who stops to think for 3 seconds before each thing stays under it.
-  Default: so.
-- Tests of rules that need free rooms play in `test/quietInn.ts`: nobody asleep, and Room 1 to be cleaned. The
-  real start is tested in `test/sim/busyStart.test.ts`. Default: so.
-- SAVE_VERSION 19, as older saves have nobody asleep and another room to clean, and VERSION 27. Default: so.
+- Guests come and phone on Friday as on any other day, as many as there are free rooms at least. So the first one is there
+  at 10:30 AM at the earliest, some three minutes in. Until then there is only coffee to make. Default: so, as the new first day
+  begins in another way.
+- Sally still misses the first day, and nothing goes wrong by chance on it. Default: so.
+- The storm of the first day goes on as weather: it rains until 4:30 on Saturday morning, and what it does to Rooms 4 and 5 rests on that.
+  Default: so, until step 5.
+- The mouse of Room 3 still comes to whoever has that room on the first day. Default: so.
+- There is music on it as on every day. Default: so.
+- Who sleeps in the inn as a game is tried out, or as one with a town begins, says no more of the storm than others do. Default: so.
 
 ## Guests who leave
 
+- New guests shout at each other all at once from when two are in the inn, until all but one have been promised a room, have a
+  key or have left. It is heard through a shut door as other shouts are, wakes nobody, and costs no stars. Default: so.
 - A guest who asks for a room and gets no answer leaves after 30 minutes of the inn's clock, which are about 19
   seconds. They are impatient after 15 and angry after 23. Too short for somebody new? The numbers are
   `personalities` in `config.ts`. Default: so.
@@ -489,7 +454,6 @@ People sleep in every guest room but Room 5, at the end of the hallway, which no
   `keptWaitingMinutes` in `config.ts`.
 - That time stands still while a player talks to them, and begins anew once they get a key or are sent back to their room,
   but not with another promise. They pay nothing, and their key goes back on the rack. Default: so.
-- The first guest is left out of it, also if they complain of their room, as they never leave (2026-12-23). Default: so.
 - They give no sign before it but "please don't take too long". Should they call out first, as those with no answer do?
   Default: not yet.
 - There are three personalities: easygoing, ordinary and hurried. The one guest is ordinary, and all say the same
@@ -513,20 +477,16 @@ The plan is `docs/done/list.md`.
   than a voice in the street, and 45% of that in every room inside.
 - (2) The rain stops while the game stands still, as with the menu open when playing alone. Default: so.
 - (2) An open front door doesn't make the rain louder in the lobby. Default: so.
-- (3) The walk-in goes to bed as soon as they have settled in, so what they say in their room is only heard in the 2
-  seconds or so before. Should they stay up a little first? Default: no.
 - (3) A guest's key shows only while it is handed over. They change into pyjamas, and the lights go out, the moment
   they get into bed. Default: so.
 - (3) SAVE_VERSION 20 and VERSION 28, as who sleeps is no longer a plan of its own. Default: so.
 - (4) The mud from the front door is 9 patches, along the carpet. As all mud, it must be cleaned before the report
   comes, so also when the walk-in was turned away at once. Default: so.
 - (4) VERSION 29. A save has the same shape, so SAVE_VERSION stays. Default: so.
-- (5) Room 2's guest stays until Monday. Those of Rooms 1, 3 and 4 check out on Saturday, and so does the walk-in, after
-  one night. Room 1's is easygoing, Room 3's hurried and the others ordinary. Default: so.
+- (5) Room 2's guest stays until Monday. Those of Rooms 1, 3 and 4 check out on Saturday. Room 1's is easygoing, Room 3's hurried and the others ordinary. Default: so.
 - (5) SAVE_VERSION 21 and VERSION 30, as guests have a day to check out. Default: so.
 - (6) Everyone starts at 4 stars of happiness, which can go below 1 or above 5 inside. Default: so.
-- (6) Coming into the room of a guest who was there from the start now costs them a star, once, as it did the walk-in.
-  The report still tells only of the walk-in. Default: so.
+- (6) Coming into the room of a guest who was there from the start now costs them a star, once. Default: so.
 - (7) Noise is a player opening or shutting a door of the room (33% to wake each sleeper) and running in it (33% for each
   second). Walking is quiet. Going in and shutting the door behind one wakes them about every other time. Right?
   Default: so.
@@ -567,8 +527,6 @@ The plan is `docs/done/list.md`.
   Default: so.
 - (11) The four who were there at the start came on Thursday, so on Saturday they pay for two nights, and the walk-in for one.
   Who changed rooms pays for the last. Default: so.
-- (11) The report of the first morning tells what the walk-in will pay at check-out. If they check out before it has come,
-  it never does. Right? Default: yes.
 - (11) For all to see, a line tells who checked out, what they paid and their stars. Default: so.
 - (11) The bed of who left is unmade. Nothing else is to be cleaned there, and nobody new comes for the room yet. Should
   they leave things on the floor, and should new guests come? Default: not yet.
@@ -590,9 +548,6 @@ The plan is `docs/done/list.md`.
 - (13) A room that was simply ready makes a guest happy, so most guests hum. The limits are those of the goodbye at
   check-out. Right? Default: yes.
 - (13) SAVE_VERSION 29 and VERSION 39, as it is kept who has said something on their walk. Default: so.
-- (14) One or two calls come on the first day, between 8 AM and 6 PM, and mostly one on Saturday, as most check out. The
-  phone rings for 10 minutes of the clock (6 seconds). If nobody takes it, they try again 30 to 60 minutes later,
-  three times in all. A missed call costs nothing. Enough calls? Default: so.
 - (14) Who hangs up before the guest has said what they want gets called again. Default: so.
 - (14) If nobody answers the guest on the line for an hour of the clock, they hang up, and want the towel all the same.
   Default: so.
@@ -717,7 +672,6 @@ The plan is `docs/done/list4.md`.
 - (1) Early birds sleep from about 9:30 PM to 6 AM, ordinary guests from 11 to 7, night owls from 1 to 9 and party animals from 2 to
   10, for 7 to 9 hours. Each has rates of their own, and no two nights leave them quite as rested. Default: so.
 - (1) Traits are dealt anew for each game, so with five guests one of the four comes twice. Default: so.
-- (1) The walk-in falls asleep at once in a room that is ready, for about 8 and a half hours: until 2 PM. Default: so.
 - (1) An alarm wakes who checks out between 6 and 8 AM, so night owls and party animals have only 4 to 7 hours before it.
   Default: so.
 - (1) By day tiredness stops a little short of what sends them to bed, so that nobody is in bed at 6 PM after a short night.
@@ -755,13 +709,11 @@ The plan is `docs/done/list4.md`.
   one or two breaks of half an hour up in their room. On the first Friday there is one in 23 of 40 games. Default: so.
 - (4) Their room is to be made up while they work, as if they were out. They judge it once, when they are done. Default: so.
 - (4) They don't call the desk during a break. Default: so.
-- (4) The walk-in never works in the lobby, as nobody works on the day they come, and they leave on Saturday. Default: so.
 - (4) Somebody sits in the lobby for 41% of Friday from 8 AM to 9 PM now, and for 25% of both days. Default: so.
 - (4) SAVE_VERSION 44 and VERSION 55. Default: so.
 - (5) Coffee is made once a day, and then never runs out: see "Coffee every morning". One in five drinks none. Most have one a day, three of four before 1 PM. Nobody goes for one after 5 PM. Default: so.
   **Since 2026-12-24 (3.1a of the outer loop): 4 cups, and then somebody has to make more.**
-- (5) Who finds it empty says so and loses a star, once a stay. On the first day nobody comes until an hour of the inn after the
-  report is closed, so the first one minds after 50 seconds at the earliest. Default: so.
+- (5) Who finds it empty says so and loses a star, once a stay. Default: so.
 - (5) The report doesn't say that the machine is empty. Should it? Default: no.
 - (5) Hungover guests come down for a coffee, and go back up with it drunk. Default: so.
 - (5) A cup makes them go to bed about 11 minutes later. Default: so.
@@ -820,22 +772,19 @@ The plan is `docs/done/list5.md`.
   in the corner tells who can't see them. Default: so.
 - (2) They set off between 8 and 10:45 AM, at least 20 minutes apart, and wait about 19 seconds before they leave the key and
   go, for a star less. Is that long enough to get there from the far rooms? Default: yes, as before.
-- (2) A "Make up room" card hangs on the door of every free room that isn't clean, also on Room 5's from the start. Default: so.
+- (2) A "Make up room" card hangs on the door of every free room that isn't clean. Default: so.
 - (2) The report of the evening counts the rooms of those who left that day as left undone too, if nobody made them up by then.
   Default: so.
 - (2) SAVE_VERSION 48 and VERSION 59. Default: so.
-- (3.1) One new guest comes on Friday between 1 and 3 PM, wet if it rains, and stays 1 to 3 nights. Default: so.
 - (3.1) New guests stay in on their first evening, also those who are here to party. Default: so.
 - (3.1) An offer keeps no room free: the first key handed over wins. Who was offered a room and sees the last one go asks
   again, can be turned away, and leaves in the end if nobody tells them. Default: so.
   **Settled 2026-12-26: the same goes for a yes, see "Yes or no at the desk".**
-- (3.1) Four more looks for guests. No two in the inn look alike with up to eight, and the raincoat is the walk-in's alone.
+- (3.1) Four more looks for guests. No two in the inn look alike with up to eight.
   Default: so.
 - (3.1) `test/session/online.test.ts` plays 3 minutes in each of a few tests, 11 to 14 of the 20 seconds they may take, so
   they time out now and then on a busy computer. Play less in them? Default: not yet.
 - (3.1) SAVE_VERSION 49 and VERSION 60. Default: so.
-- (3.2) Three new guests come on Friday between 1 and 5 PM, at least 45 inn minutes (28 seconds) apart. If the walk-in of the
-  opening was turned away there are three free rooms, and nobody has to be. Default: so.
 - (3.2) Turning somebody away from a full inn costs no money and no stars. Default: so.
 - (3.2) Who is told "I'll be right with you" waits without end, and no phone call comes meanwhile, as decided by default in
   "Guests who leave". It matters more with three who come. Should they lose patience after a while? Default: no, as before.
@@ -860,8 +809,7 @@ The plan is `docs/done/list5.md`.
 
 - (1) The coffee machine is empty at the start of every day, at 4 AM, and coffee is made by holding E for 3 seconds, as it
   was filled before. Then there is some until the next morning, however many drink it. Default: so.
-- (1) Guests come down for a coffee from 7:30 AM on, a minute of play after players get up at 6. On the first day still from
-  10 AM. Who finds none loses a star, once a stay, as before. Default: so.
+- (1) Guests come down for a coffee from 7:30 AM on, a minute of play after players get up at 6. Who finds none loses a star, once a stay, as before. Default: so.
 - (1) Players can pour a cup at any time once it is made, also if nobody has asked. They can't drink it themselves: they can
   give it to who asked, put it down or put it back. Should they get something of a cup, such as resting faster? Default: no.
 - (1) Three poured cups can be about. With so many, the next pour takes the one that has lain about the longest. Default: so.
@@ -871,7 +819,6 @@ The plan is `docs/done/list5.md`.
   trip to the closet for each room. A laundry basket or a washing machine could come later. Default: so.
 - (2) Any stripped bed can be made with any clean linen, and nobody can take clean linen without used linen to give for
   it. Should players be able to have some ready before guests leave? Default: no.
-- (2) The room that starts unmade on the first day has no used linen, so the opening is as it was. Default: so.
 - (2) SAVE_VERSION 58 and VERSION 74 (73 is for doors, which nobody can shut any more while touching the doorway).
   Default: so.
 - (3) The used towels lie in a heap on the used bed, and go to the closet with its linen. Who has made the bed has fresh
@@ -920,10 +867,7 @@ The plan is `docs/done/list5.md`.
 - (1) Guests also leave a newspaper, an empty can, a crisp packet and a takeaway box, which go in a bin, a shoe and a sock,
   which go in the wardrobe of the room, and a book and cards, which go on its desk. They belong to the room, as the towels
   do: whose they are is not kept, and nobody asks for them. Default: so.
-- (1) What lies about in the room that starts unmade is drawn by the seed of the game: the towels and the pillow always,
-  and two of all the others. It is as much work as before, since the first day is tight already. Default: so.
-- (1) A guest who goes out leaves one or two things besides the towels on the first day, as before, and two or three on
-  later days. Who checks out leaves nothing on the floor, as that morning has the linen to change. Default: so.
+- (1) A guest who goes out leaves two or three things besides the towels. Who checks out leaves nothing on the floor, as that morning has the linen to change. Default: so.
 - (2) Cobwebs and loose, bent, missing and mended boards are only looks: nobody trips, and nothing is to be done about
   them. No hole is where something can come to lie. Each room has a small spider in its back corner. Default: so.
 - (2) They are everywhere indoors, the bathrooms, the closet and the manager's room too, and not on the street.
@@ -964,8 +908,6 @@ hours, then to a dryer, and back on the shelves, which start with about two spar
 - (2) A machine doesn't open while it runs. What is for it can be put down on the floor before it. Default: so.
 - (2) A room without clean towels isn't made up. A guest who is given it says that its floor is wrong, as with towels on
   the floor. Should they say that there are no towels? Default: no.
-- (2) Alone, both rooms that are left on the first day take about 65 minutes of the clock, where a new guest can come
-  after 60. One room is ready long before that. Default: fine.
 - (2) The towels that guests ask for by phone are from the same shelf. They stay in the room, and are among its used ones
   later. Nobody asks for one while there is none to bring. Default: so.
 - (2) Clean ones can go from the dryer straight to a room, without the shelves. Default: so.
@@ -990,11 +932,12 @@ hours, then to a dryer, and back on the shelves, which start with about two spar
 
 ## Power cut
 
-The power goes out at 3:30 PM on the first day (`CONFIG.firstDay`), and somebody has to find the fuse box in the dark. If
-nobody does, it comes back by itself at 8 PM, for the end of the day to be seen. Default: so. On later days: see (3.6).
+In a thunderstorm of a later day the power goes out, and somebody has to find the fuse box in the dark: see (3.6).
 
 - The fuse box hangs in the hallway, on the back wall between the doors of Room 3 and Room 5. That is a short walk from
   the lobby, past the doors that guests shout from, and everybody has walked by it before. Default: so.
+- Guests in the lobby and the hallway shout too while it is out, not only those in their rooms. What fits only a room, or
+  only a crowd, is shouted only there. Default: so.
 - Holding E there for 3.5 seconds puts the power back on, or half of that for two. It isn't paid for. Default: so.
 - Nobody has a torch: there is the faint cold light of the windows, the stove, and the lightning. **Asked for 2026-12-23.**
 - The lamp of the fuse box is green, and blinks red while the power is out, bright enough to light the hallway around it.
@@ -1018,87 +961,6 @@ nobody does, it comes back by itself at 8 PM, for the end of the day to be seen.
 - SAVE_VERSION 68 and VERSION 87, no upgrade. Default: so.
 - Somebody at the fuses makes no sound yet. Default: later.
 
-## The end of the first day
-
-- At 8 PM somebody comes to the desk for the master bedroom, and rings until a player serves them, as a guest: with a
-  tap to talk, and one with the key in hand to give it. The game goes on meanwhile. Default: so.
-- They wait right at the bell. From when they drive up until they go, guests queue from the next spot on, and who
-  stands at the bell already moves up. Default: so.
-- Its key can be taken from its hook from when they walk in, and not before. Default: so.
-- They help themselves to it after 75 seconds without an answer, or 40 seconds after the first. Default: so.
-- They don't mind anything, so there is no wrong answer, and no star or money comes of it. Default: so.
-- SAVE_VERSION 74, no upgrade. Default: so.
-- As they have gone to get the kids, everybody is put in the lobby at once, behind the desk, whatever they do and
-  wherever they are. Walking there would take too long, and who isn't there would miss the joke. Default: so.
-- The children run on down the hallway, and the picture follows them there for all players alike, 4 seconds after they
-  burst in. With reduced motion it cuts from place to place and stands still there. Default: so.
-- Three guests at most look out at them, one after another, for some 3 seconds each. The picture stops at each until one
-  has read what they say. Three at most cry out in the lobby and the hallway too. Default: so.
-- The inn is held up while they run, for 16.5 seconds: guests stare, and go on with their evening in the black after it. How
-  they back away, cry out and look out of their rooms is only drawn (`uproar.ts`), so nobody minds it later. Default: so.
-- Who is asleep looks out too. Default: so.
-- The master bedroom's price of 90 isn't part of the first day's money. A payment is of a guest who has checked out, with
-  stars and reasons, and the report would list Room 1 twice. So they pay for it as they leave, on the second. Default: so.
-- If Room 1 is made up, they don't say anything of it, but go right on to get the kids. Default: so.
-- The title is the end of the music: strings run up to the cut over its last four beats, INN lands on it, FUCKING three
-  beats later, and SANE after five more, the last of which is silent. That takes 3.4 seconds, and it stays for 5. Default: so.
-- Each word lands with a flash, sparks and a shake. With reduced motion they are only there, with the rays behind them
-  standing still. Default: so.
-- The title is the same in Spanish. Its words are `TITLE` in `src/sim/ending.ts`, and how long all of it takes is
-  `CONFIG.ending`. Default: so.
-
-## The morning after the first day
-
-- All 42 of the children sleep where they fell: half of them packed into the master bedroom and its bathroom, the
-  others mostly in the lobby and the hallway, and one beside the players' beds. Nobody bumps into them, who lies on the floor rolls out of the way, and no guest sits down on one. Default: so.
-- Who brought them sleeps through it in the bed of the master bedroom. Nobody can wake them or make that bed, and nothing
-  there shows as left to do until all have gone. Default: so.
-- They leave at 8:10 AM with who brought them, who says how well they slept, pays 90 with five stars, and hangs up the
-  key. They are out by 9 AM. The master bedroom is kept for them until then. Default: so.
-- They leave three patches of mud in the lobby, one in the hallway, and three things from their room on the floor. It is
-  all there from 4 AM, and no guest minds the things. The mud is as any other. Default: so.
-- Sally comes in some 7 seconds after the last of them are out, just after players have sighed. She asks what she has
-  missed, doesn't care, and goes out again to smoke until she is due, so she does no more work than on any day. She does so
-  too if the lobby is clean already. Default: so.
-- It is there in a game loaded in between too, but only if somebody was given the key on the first evening. Default: so.
-- The front door slams behind the last of them, which is heard all over the inn. If somebody stands in the doorway just
-  then, it stays open and nothing slams. Default: so.
-
-## The music of the morning after
-
-- It is worked out from its end, the slam of the front door. The build starts as who brought them says how quiet the inn
-  is, some 2 seconds before the children wake, and the sun is up 3 seconds after they do. Default: so.
-- They need only 14 seconds from waking up to the door, so the sunrise is one round of four bars, the one that climbs, and
-  not the two of the first sketch. Should they take longer to leave, for both rounds? Default: no.
-- The groove goes on by whole rounds of four bars, two in all. What is left over, some 8 seconds, comes first, with only
-  the snores of the game. Default: so.
-- With somebody standing in the front door, the music is cut off all the same, without a slam. Default: so.
-- With the music turned down to quiet, its snores are quieter too. Default: so.
-- With the music off, the children still breathe and stir by its time, and not by the snores of the game. Default: so.
-- With each note of the tune another child is thrown up in their sleep, one after the other across each room, each in
-  their own way: they bolt half up, or throw their legs or arms in the air. Default: so.
-- Once the groove has drums, all of them bounce a little on those too. Default: so.
-- While the tune comes that wakes them nobody is thrown up, and not after it comes again either. With reduced motion
-  nobody is at all. Default: so.
-- With fewer than four children in a room, nobody there is thrown up at some of the notes. Default: so.
-- Players sigh in the silence after the door, wherever they are, and say "Never. Again." Who walks or works just then
-  is heard, but isn't seen to. Default: so.
-- Who whistles in the music sleeps on the desk in the lobby: nobody in another room sees his bubble. Default: so.
-
-## The wind of the first day
-
-- From 11:30 AM on, once a player is in the lobby and no guest is on their way through the front door, it throws that door
-  open, blows mud over the lobby, and puts the fire out. After 1 PM it no longer waits for guests in the doorway, but it
-  still never blows with no player there to see it. Whoever keeps out of the lobby until about 2:30 PM gets no wind. Default: so.
-- It comes in in gusts, every 8 seconds, until a player shuts the door. It throws it open once more after the first time,
-  without more mud. At 3 PM it dies down by itself. Guests never shut the door on it. Default: so.
-- The music calms down once the door is shut for good and that mud is mopped up. Default: so.
-- There are no leaves in it yet, only mud. Default: later.
-- With the wind's mud, the longest save code of a full inn that nobody cleans has close to 1900 characters, which is its
-  goal instead of 1800. Some chat apps take 2000 at most, so what comes next has to save something elsewhere, as the
-  mud of the wind does: a save says whose they are, and not where each patch lies.
-  Default: so. **Settled 2026-12-26: codes have no limit any more, see "A saved game as a file" below.**
-
 ## The mouse in Room 3
 
 Asked for on 2026-12-23, instead of the leak that was there on the first day: its guest bursts out screaming as somebody
@@ -1119,7 +981,7 @@ passes by, runs about in the hallway, and goes home and slams the door once the 
   the room in 5 to 20 seconds, and out of the inn in about a minute. Is it too easy, or too hard? Default: so.
 - (2) Any other guest who is awake and has it in sight within 5 tiles shrieks, once a stay, and gives a star less. The
   walk-in, who comes while it runs about, sees it in most games in which it is left in the hallway. Default: so.
-- (2) Sally doesn't mind it. The end of the first day takes no notice of a mouse that is still about. Default: so.
+- (2) Sally doesn't mind it. Default: so.
 - (3) What is screamed bounces letter by letter. With reduced motion it is as large, but stands still. Default: so.
 - (4) Who is nearest as it runs out of the front door calls "And stay out!" after it. Nothing else tells of it: no star
   and no line in the report. Should there be one? Default: no.
@@ -1127,125 +989,28 @@ passes by, runs about in the hallway, and goes home and slams the door once the 
   as always. Default: so.
 - (5) SAVE_VERSION 68 and VERSION 92, no upgrade. Default: so.
 
-## The goose that attacks
-
-Asked for on 2026-12-23, as the opposite of the mouse: you chase the mouse, and the goose chases you. It storms in by the
-front door, bites whom it catches, and is gone once it is led out of that door again. It comes with all else that goes
-wrong late on the first day: see below.
-
-- (1) It goes for a guest in the lobby first, or else for whoever is nearest, to show what it does. It hisses for about a second
-  before every charge, that one too, but guests never step aside. Default: so.
-- (1) It has no random numbers: from the same state it always does the same. Default: so.
-- (1) A bitten player drops what they carry, but keeps a room key, as keys go to nobody but guests and the rack. Default: so.
-- (1) A talk that a bite ends isn't the player walking off, so it costs nothing with that guest. Default: so.
-- (1) A bite costs a star only with the first guest whom it bites, and tells of itself in their report. Those bitten later run
-  off and complain, and that is all. Default: so.
-- (1) A guest it bites runs up to their room if they have one. Who waits at the desk hides elsewhere in the lobby for about 5
-  seconds, and comes back to their place in line. Default: so.
-- (1) It never bites Sally, or a guest in their own room. A player is safe in bed, or while away. Default: so.
-- (1) A shut door holds it for 4 seconds of banging, and then it is through. So it can't be shut in for good, but shutting doors on
-  it helps for a while. Default: so.
-- (1) Outside it is gone for good once the front door is shut, or 6 tiles down the street. Default: so.
-- (1) It has had enough by 7:15 PM and struts out by itself, and is gone in any case before the ending. After 7:15 PM, nothing comes in if it is
-  sent. Default: so.
-- (1) Nobody can hurt it or scare it off. Should a broom do something? Default: no.
-- (2) Guests in line turn to it and tremble while it is near, but stay where they are. Default: so.
-- (3) With reduced motion nobody hops, and "CHOMP!" stands still. Default: so.
-
-## All at once, late on the first day
-
-Asked for on 2026-12-23: from 5 PM on, once somebody is in the lobby, and at 5:30 PM if nobody was, the goose storms in. 5
-seconds later a toilet runs over in a guest's room, and 6 seconds after that the mouse is back.
-
-- (1) Of the guests who are awake in their room, the first listed has the toilet. If there is none it is one who is out or
-  asleep, and then nobody shouts of it. Default: so.
-- (1) Changed on 2026-12-24, as asked: the whole floor of that bathroom is under water, and holding E is all there is to do.
-  The level goes down while somebody holds and stays where it is while nobody does. Once it is dry the toilet works.
-  Nothing is left to mop up. Default: so.
-- (1) One can hold E anywhere in that bathroom, and is drawn at the toilet with a plunger, as at any blocked toilet. Default: so.
-- (1) It takes one player 6 seconds, and two together 3 (`CONFIG.toilet.floodSteps`), as other jobs do. An ordinary
-  blocked toilet still takes 4, and is still forgotten bit by bit if one lets go. Default: so.
-- (1) Some of the water runs out under the bathroom's door into the room, and under the room's door into the hallway. Those
-  puddles shrink with the level, and are only to be seen. Default: so.
-- (1) The water is about up to people's ankles: a real inch could hardly be seen. It slows nobody down. Default: so.
-- (1) It is heard to run, more softly in the hallway than in the bathroom, and has a long gurgle as the last of it goes.
-  It is silent at night. Nobody has listened to it yet but the tests. Default: so.
-- (1) With reduced motion the water stands still, and only its level moves. Default: so.
-- (1) If its guest checks out the next day before anybody saw to it, the water goes with them, as the wish does. Default: so.
-- (1) SAVE_VERSION 75, as older saves can have patches of that water. How deep it is follows from the work on the wish of
-  the guest, so a save has nothing new in it. Default: so.
-- (1) Their guest shouts of it every 8 seconds until it is seen to. That is heard all over the inn, over the door on the way
-  there, as nobody in the lobby would know of it otherwise. Default: so.
-- (1) It counts as a call: somebody who was just ringing the desk for something else shouts instead, and it is late, and
-  costs them happiness, just as late as a call for a toilet. Default: so.
-- (1) The mouse comes in by the front door, runs into the lobby, and is the same one as before. Its guest makes no second
-  scene. One that was never chased out simply is still there. Default: so.
-- (1) If its guest is out in the hallway because of it just then, it is left as it is. Default: so.
-- (1) Nothing has to be done for the ending to come at 8 PM. The water and the toilet stay for the night if nobody saw to
-  them. Default: so.
-
-## The three soaked guests
-
-- The three who come in on the first day all come at about 1:30 PM, a second or so apart, and ask for the master
-  bedroom, which is reserved. Default: so.
-- Who gets no room leaves as anybody does: turned away, or after 20 to 45 minutes of the clock. Default: so.
-- SAVE_VERSION 69, as older games have them due at other times.
-- They shout at each other all at once from when two are in the inn, until all but one have been promised a room, have a
-  key or have left. Who talks to a player does only that, and the others go on over it. Default: so.
-- It is heard through a shut door as other shouts are, wakes nobody, and costs no stars. Default: so.
-- SAVE_VERSION stays 69: older saves have no such lines, and still open.
-
-## The pace of the first day
-
-- No guest rings the phone on the first day (`CONFIG.phone.fromDay`), so nobody asks for a towel, a coffee or the toilet
-  then either. The first call comes on Saturday. Default: so.
-- Each thing waits until nothing else is wrong, but not for ever: the wind until 1 PM (but a player has to be in the lobby), the three guests until 2:30 PM, and
-  the power cut until 4:15 PM. The guests stay out on the road until then. Default: so.
-- Something is dealt with once the mouse is out of the inn, the front door is shut on the wind for good (its mud may lie
-  there for longer), each of the three guests has a key, has been promised a room or has left, and the power is back. Default: so.
-- At most two go on at once before 5 PM. With two still open past its time, the next waits for one of them to be dealt
-  with, or until 5 PM, when everything may go wrong at once. The mouse is the one that keeps no time: it comes as players
-  pass its room, also as a third. Default: so.
-- From 7:15 PM on nothing new begins, and the music sinks to the strings, with a hint of the bassoon, once nothing is
-  wrong. With something still wrong it stays loud, also as the visitor comes at 8 PM. Default: so.
-- The music comes down a little faster than before from where it is loud: from a power cut to the strings in about 25
-  seconds instead of 37, with no crash. Default: so.
-- Once somebody has left the bedroom the music stays up as they go back in there, as soon as the soaked guest has talked
-  to them. Default: so.
-
-## Touches to the first day
-
-- While the power is out, guests in the lobby and the hallway shout too, not only those in their rooms: at 3:30 PM most
-  are down there, and only one was heard. What fits only a room, or only a crowd, is shouted only there. Default: so.
-- The leaves that the wind blows in are only seen: nobody has to sweep them up, and each is gone after about 15 seconds.
-  Default: so.
-
 ## Guests who are surprised
 
-Asked for on 2026-12-24, as guests in the lobby took no notice of the door that the wind threw open.
+Asked for on 2026-12-24, as guests took no notice of what happened around them.
 
-- Who is awake and in the same room jumps, turns to it and gapes with their hands in the air for 2.2 seconds: at the front
-  door as it flies open, at the goose as it storms in and as it bites somebody else, and at who bursts out screaming at the
-  mouse. Who sits does so in their seat, and who walks through the lobby stops for 1.5 seconds. Default: so.
-- One of them shouts, the nearest first, and a second one as well the first time the door flies open. It costs no star.
-  Default: so.
-- As the power is back, all who are up breathe again, and one of them shouts. Default: so.
+- Who is awake and in the same room jumps, turns to it and gapes with their hands in the air for 2.2 seconds, at who bursts out
+  screaming at the mouse. Who sits does so in their seat. Default: so.
+- As the power is back, all who are up breathe again, and one of them shouts. It costs no star. Default: so.
 - Sally isn't surprised at anything. Default: so.
 
-## The music of later days
+## The music
 
-- From the second day on three pieces play a day, at 6:45 AM, 12:50 PM and 6 PM, each once and then a while of quiet. A
+- Three pieces play a day, at 6:45 AM, 12:50 PM and 6 PM, each once and then a while of quiet. A
   fourth plays at 11 PM for who is still up. Default: so.
 - There are sixteen for the day and four quieter ones for the night, always in the same order. One by day comes again
   after five days or so, and one at night after four. Default: so.
 - They go by the clock and not by what goes on in the inn. Default: so.
-- The first morning after has none before 12:50 PM, for the children and the silence after them. Default: so.
 - They stop as all players are in bed. Default: so.
-- They are a good deal softer than the music of the first day at its worst, for guests to be heard. Default: so.
+- They are soft enough for guests to be heard. Default: so.
 
 ## Later days
 
-- From the second day on guests come in one at a time between 10:30 AM and 6:30 PM: one for each room that is free by the
+- Guests come in one at a time between 10:30 AM and 6:30 PM: one for each room that is free by the
   evening, and every other day one more, who may have to be turned away. They stay for a night or two, so that rooms are
   soon free again. The numbers are `arrivals.later` in `src/sim/config/guests.ts`. Default: so.
 - Eight to ten calls come a day in place of four to six. It is `callsPerDay` in `src/sim/config/wishes.ts`. Default: so.
@@ -1274,9 +1039,9 @@ Asked for on 2026-12-24, as guests in the lobby took no notice of the door that 
 This was built with random rain and power cuts, too. They were left out in the merge into `night-merge`, as the weather of
 later days is planned (3.6): only the mouse is left. The commits 3c336ac1 and 92f257b2 have the rest.
 
-- It comes from noon on Saturday on. In the morning the children leave, two rooms close, and everybody checks out. What
+- It comes from noon on Saturday on. In the morning two rooms close, and everybody checks out. What
   only comes earlier in a day, such as at dawn, waits for Sunday. The user decided it.
-- On some days a mouse comes in by the front door between 9 AM and 6 PM, shut or not, as late on the first day.
+- On some days a mouse comes in by the front door between 9 AM and 6 PM, shut or not.
   It is about until it is chased out, or until the day ends. Default: so.
 - None comes on a day with planned rain or thunder. Other events may, unless their entry says `dry`. Default: so.
 - Nobody has that mouse in their room, so there is no scene in the hallway. Other guests shriek and mind it, once a stay
@@ -1292,7 +1057,7 @@ later days is planned (3.6): only the mouse is left. The commits 3c336ac1 and 92
   from Sunday on. Default: so.
 - An event may be tried out on any day from Saturday on, also before the first day that it says. Default: so.
 - `?event=mouse` in the address of a development build begins a game shortly before that event, for one player or two
-  windows. It has the guests of the first morning. It is never saved, and leaves the saved game as it is. Default: so.
+  windows. It has guests who are asleep in their rooms. It is never saved, and leaves the saved game as it is. Default: so.
 - SAVE_VERSION 95, no upgrade. Default: so.
 
 ## A freezing evening
@@ -1328,7 +1093,7 @@ later days is planned (3.6): only the mouse is left. The commits 3c336ac1 and 92
 - His owner doesn't mind who comes into their room, for whatever they come, as he is mostly in there. Default: so.
 - E at him calls him also with something in hand, and lets him go only with empty hands and nothing else to use.
   Default: so.
-- He walks through people and the maid, and neither the goose nor a mouse takes notice of him. Default: so.
+- He walks through people and the maid, and no mouse takes notice of him. Default: so.
 - `docs/writers-room.md` is on no branch that this was built from, so its voice couldn't be read. Default: the words follow
   those that the game has.
 - Door closers from the shop leave the door of his owner open while he is there, or he would bark at it all day. He shuts
@@ -1366,7 +1131,7 @@ later days is planned (3.6): only the mouse is left. The commits 3c336ac1 and 92
 - If nobody listens for an hour and a quarter they give up, and it costs each guest of the inn a star, once a stay.
   Default: so.
 - Who never drinks coffee does so from then on, once a player has handed them one. Default: so.
-- It rains as hard as in the storm of the first day, but without lightning, as that is part of its story. Default: so.
+- It rains as hard as in the storm of the first day, but without lightning. Default: so.
 - With six from the street and four of the inn, two of them can look alike, as there are eight looks. Default: so.
 
 ## The game from day to day
@@ -1374,7 +1139,6 @@ later days is planned (3.6): only the mouse is left. The commits 3c336ac1 and 92
 The plan is `docs/outer-loop-plan.md`.
 
 - (1.1) Guests pay by their stars from the first day on, so what Friday brings in can differ from before. Default: so.
-- (1.1) Who brought the children gives five stars, so they pay 20% more too: 108 instead of 90. Default: so.
 - (1.1) The report tells what each guest paid more or less, with no sum for the day. Default: so.
 - (1.1) SAVE_VERSION 77, no upgrade. Default: so.
 - (1.2) The bill says what tomorrow's mortgage will be, without Sally's wage, which is the same each day from Saturday on.
@@ -1398,8 +1162,7 @@ The plan is `docs/outer-loop-plan.md`.
   Default: so.
 - (2.2) The key of a room that closes goes to its hook by itself, also out of a player's hand. As the last guest pays, it
   goes there and not into the hand of who serves them. Default: so.
-- (2.2) A room also waits to close until every player who is there is up, and until the children of the first morning have
-  left, so that nobody misses the note. Default: so.
+- (2.2) A room also waits to close until every player who is there is up, so that nobody misses the note. Default: so.
 - (2.2) It doesn't wait for a player who is away, as a friend may never come back. If they stand in it, its bathroom or its
   doorway, they are out in the hallway before its door as it closes, still with what they had in hand. Default: so.
 - (2.2) Bags and cups that lie in a room as it closes are thrown away, and used sheets and towels are clean on their
@@ -1557,14 +1320,14 @@ The plan is `docs/outer-loop-plan.md`.
 - (3.6) The power goes out on Tuesday at 3 PM. It waits while a mouse is loose or somebody new wants a room, but only until
   3:45 PM. Default: so.
 - (3.6) If nobody has seen to the fuse box, the power is back by itself as the rain is over, on Tuesday at 6:30 PM: there
-  is lightning for as long as it is out, which would look wrong under a dry sky. On Friday the ending does it, at 8 PM.
+  is lightning for as long as it is out, which would look wrong under a dry sky.
   Default: so.
 - (3.6) Sunday's rain is a little weaker than the storm to look at and to hear (85%), and makes shoes as muddy. Any weaker, and
   the sun would shine through it. Default: so.
 - (3.6) Guests go out in the rain as on any other day, as they did on Friday. Players and Sally have no mud on their shoes,
   as before. Default: so.
 - (3.6) Measured in five games with a room for whoever asks, patches of mud a day without and with the doormat: Sunday 9 and 4
-  with three rooms, 11 and 6 with five; Tuesday 8 and 4, and 12 and 6. On Friday it is 11, besides what the wind blows in.
+  with three rooms, 11 and 6 with five; Tuesday 8 and 4, and 12 and 6. On Friday it is 11.
   Worth 40 for the doormat? Default: as asked, to be seen in play.
 - (3.6) The bill says "Rain tomorrow." or "A thunderstorm tomorrow.", not that the power may go out. Default: so.
 - (3.6) New guests said "The road's under water! I'm soaked to my underwear." on every later day, also dry ones. Who comes in
@@ -1643,8 +1406,7 @@ the Mac.
   could hardly be seen. It comes for Sally's beds as well, if one is there to see it. Default: so.
 - (6.2) With reduced motion the bell stays still, the coins only lie there for as long, and one star lights up and fades.
   Default: so.
-- (5.4) Curtains stir by 0.035 tiles on a fine day, 0.09 in the storm, and 0.2 in the lobby for some seconds after the
-  wind throws the front door open. All windows are shut, so it is a draught. Too much, or too little? The numbers are
+- (5.4) Curtains stir by 0.035 tiles on a fine day, and 0.09 in the storm. All windows are shut, so it is a draught. Too much, or too little? The numbers are
   `DRAUGHT` in `src/render/stirring.ts`. Default: so.
 - (5.4) There is one clock, in the lobby. It doesn't tick aloud, and its hands glide. Default: left as it is.
 - (5.4) Dust is seen only while the sun is strong, from about 7 AM to 6 PM, and never in rain or by the moon. So there is none
@@ -1743,7 +1505,7 @@ numbers are first guesses in `CONFIG.innShop`, and none has been played.
   Default: so.
 - (Door closers) A player who is further away in the same room doesn't keep it open. Default: so.
 - (Tip jar) The tip is in what a guest pays, so the report has it in "They paid $15 more", and not by itself. What they
-  say that they pay at the desk is without it. Whoever brought the children on the first day tips too. Default: so.
+  say that they pay at the desk is without it. Default: so.
 - (Key ring) It holds the keys of all rooms. It is one player's own, like the shoes, and each can buy one. Default: so.
 - (Key ring) Who has several keys gives a guest the first, by the number of its room, that the guest can have, and not the
   one that they have just offered. The hint for screen readers says which. Should an offer decide it? Default: later.
@@ -2072,7 +1834,7 @@ they bring is in `docs/bar-plan.md`.
   which somebody did. It begins with 4 people on a weekday and 6 on a weekend. Default: so. A bar nobody tends is down to two or three.
 - The first come soon after 5 PM and the last at 9:20 PM. At 10:20 PM all get up. Default: so, as the way out takes up to 20 minutes.
 - Who finds no seat goes home with a line, and that doesn't count against the bar. Default: so.
-- Nobody comes during a power cut, a storm or a flood, and who is on the way turns round. In a power cut
+- Nobody comes during a power cut, or a storm, and who is on the way turns round. In a power cut
   who sits there orders nothing more, and in a storm they stay where it is dry. Default: so.
 - Drunk ones sing on their way through the lobby, and can be hushed. They wake nobody, as they pass no rooms. Default: so.
 - Trouble is one who falls asleep in their seat, and has to be woken and sent home. Trying the stairs and a wrong door isn't built.

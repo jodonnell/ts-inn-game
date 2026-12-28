@@ -2,6 +2,7 @@ import { dayOf, MINUTES_PER_DAY, stepsIn, timeOf } from "./clock"
 import { CONFIG, type Config } from "./config"
 import { createGame } from "./createGame"
 import { LATER_EVENTS } from "./laterEvents"
+import { withSleepers } from "./sleepers"
 import { firstDayOf } from "./pickEvents"
 import type { GameState, Guest } from "./state"
 import { tick } from "./tick"
@@ -22,7 +23,7 @@ export type LaterDayOptions = Readonly<{
   players: readonly string[]
   /** The id of the event: see laterEvents.ts. */
   event: string
-  /** The first one on which the event may come, unless it says. */
+  /** On which day it comes: the first on which it may, if this is missing. */
   day?: number
 }>
 
@@ -44,9 +45,9 @@ const movedOn = (guest: Guest, days: number, now: number): Guest => {
 }
 
 /**
- * The morning of the first day, as if it were that of a later one: the same guests are
- * asleep in their rooms, but there is no walk-in, and nothing is left of what the first day
- * has for itself. It is earlier than that if it is to be, while they still sleep.
+ * The hour at which a game begins, on a later day: with guests who are asleep in their rooms,
+ * and nothing of what comes but once in a game. It is earlier than that if it is to be, while
+ * they still sleep.
  */
 const morningOf = (
   world: World,
@@ -55,17 +56,15 @@ const morningOf = (
   begins: number,
   config: Config,
 ): GameState => {
-  const game = createGame(world, { seed, players })
+  const game = withSleepers(world, createGame(world, { seed, players }), config)
   const step = stepsIn(
     Math.min(day * MINUTES_PER_DAY, begins - config.startMinute),
     config,
   )
   const now = timeOf({ ...game, step }, config)
-  const guests = game.guests
-    .filter(({ wasHere }) => wasHere)
-    .map((guest) => movedOn(guest, day, now))
+  const guests = game.guests.map((guest) => movedOn(guest, day, now))
   return {
-    ...{ ...game, guests, mud: [], goose: "gone", pileUp: 0 },
+    ...{ ...game, guests },
     step,
     mice: Object.fromEntries(
       Object.keys(game.mice).map((room) => [room, "gone"]),
@@ -79,6 +78,20 @@ const morningOf = (
     fire: { ...game.fire, fed: now },
     paidUp: day - 1,
   }
+}
+
+/** A game played on until this time, in minutes since the first midnight, with nobody at the keys. */
+export const playedUntil = (
+  world: World,
+  begun: GameState,
+  until: number,
+  config: Config,
+  keep: (state: GameState) => GameState = (state) => state,
+): GameState => {
+  let state = begun
+  while (timeOf(state, config) < until)
+    state = keep(tick(world, state, {}, config))
+  return state
 }
 
 /**
@@ -95,10 +108,8 @@ export const gameFrom = (
   keep: (state: GameState) => GameState = (state) => state,
 ): GameState => {
   const day = dayOf(begins, config)
-  let state = keep(prepare(morningOf(world, options, day, begins, config)))
-  while (timeOf(state, config) < begins)
-    state = keep(tick(world, state, {}, config))
-  return state
+  const morning = keep(prepare(morningOf(world, options, day, begins, config)))
+  return playedUntil(world, morning, begins, config, keep)
 }
 
 /** A game that begins shortly before this event, on a day that brings nothing else. */
@@ -127,8 +138,5 @@ export const laterDay = (
     },
     config,
   )
-  let played = begun
-  while (timeOf(played, config) < begins)
-    played = tick(world, played, {}, config)
-  return played
+  return playedUntil(world, begun, begins, config)
 }

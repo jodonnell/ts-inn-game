@@ -4,9 +4,7 @@ import { CONFIG } from "@/src/sim/config"
 import { deskOf } from "@/src/sim/standing"
 import { interactionsOf } from "@/src/sim/interaction"
 import { litterIn, thingOf } from "@/src/sim/litter"
-import { plannedIn } from "@/src/sim/morningPlan"
 import { isNear } from "@/src/sim/reach"
-import { innWorld } from "@/src/sim/rooms"
 import type { GameState, Guest } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import { middleOf, type Place } from "@/src/sim/world"
@@ -22,10 +20,11 @@ import { playerOf, PRESS } from "./states"
 const { room: LOBBY, behind, front } = world.counter!
 const { unitsPerTile, guestSize } = CONFIG
 
-/** The pillow that the children leave there, and where: see morningPlan.ts. */
-const PILLOW = plannedIn(innWorld, CONFIG)!.mess.things.find(({ at }) =>
-  isNear(at, behind, unitsPerTile / 2),
-)!
+/** The pillow of a guest, which somebody has dropped there. */
+const PILLOW = {
+  id: world.rooms["room-1"].litter.find(({ kind }) => kind === "pillow")!.id,
+  at: middleOf(behind),
+}
 /** It with its middle there. */
 const lyingAt = (id: string, { x, y }: Place) => {
   const { width, height } = thingOf(world, id).thing

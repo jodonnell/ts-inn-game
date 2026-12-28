@@ -13,8 +13,7 @@ const ANN: Player = { id: "ann", place: IN_ROOM_1 }
 const BOB: Player = { id: "bob", place: IN_ROOM_1 }
 const BOB_AWAY: Player = { ...BOB, away: true }
 const { phone, forTwo } = CONFIG
-/** On the first day on which it is harder. */
-const NOON = forTwo.fromDay * DAY + 12 * HOUR
+const NOON = DAY + 12 * HOUR
 
 describe("how patient guests are with two players there", () => {
   const opening = anyGuestOf(gameWith({}))
@@ -48,11 +47,6 @@ describe("how patient guests are with two players there", () => {
 
   it("is as with one while the other's window is gone", () => {
     expect(goneIn(waiting([ANN, BOB_AWAY]), 50)).toBe(50)
-  })
-
-  it("is as with one on the first day, on which enough goes wrong", () => {
-    const first = waiting([ANN, BOB], NOON - DAY)
-    expect(goneIn(first, 50)).toBe(50)
   })
 
   it("only wears at another pace from when a friend comes or goes", () => {

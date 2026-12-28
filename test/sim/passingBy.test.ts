@@ -6,7 +6,7 @@ import { NO_INPUT } from "@/src/shared/sim/input"
 import { doorOf } from "@/src/sim/doors"
 import { REMARKS } from "@/src/sim/passingBy"
 import { innWorld as world } from "@/src/sim/rooms"
-import { createGame, type GameState, type Guest } from "@/src/sim/state"
+import { type GameState, type Guest } from "@/src/sim/state"
 import { middleOf, roomAt, type Place } from "@/src/sim/world"
 import { frozenTick } from "./frozen"
 import { at, HOUR, until } from "./saturday"
@@ -14,6 +14,7 @@ import { atEase, awakeSince, onlyResting, outOfBed } from "./tired"
 import { isSaidBy } from "@/src/sim/speech"
 import { heardAt } from "@/src/sim/hearing"
 import { withGuest } from "./states"
+import { busyMorning } from "./busyMorning"
 
 const ROOM = "room-3"
 const ID = "pat"
@@ -46,7 +47,7 @@ const settingOff = (
   plan: Guest["plan"],
   change: Partial<Guest> = {},
 ): GameState => {
-  const game = createGame(world, { seed: 1, players: ["ann"] })
+  const game = busyMorning(world, { seed: 1, players: ["ann"] })
   const { doing: _, ...sleeper } = game.guests.find(
     ({ room }) => room === ROOM,
   )!

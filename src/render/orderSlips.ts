@@ -180,7 +180,7 @@ const timeOfDay = (minutes: number) => {
 /** All that hang there now, what is due first ahead. */
 export const slipsOf = (
   world: World,
-  state: Pick<GameState, "guests" | "step" | "playFrom">,
+  state: Pick<GameState, "guests" | "step">,
   config: Config,
 ): readonly Slip[] => {
   const orders = ordersIn(state)

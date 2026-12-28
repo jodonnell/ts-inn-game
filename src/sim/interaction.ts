@@ -44,7 +44,6 @@ import { hasBasket, hasRoomFor, isBasketFull, isOpenHanded } from "./loose"
 import { isInReach, isNear, nearest, nearestInReach } from "./reach"
 import { canBeGiven } from "./openRooms"
 import { isBooked, isBookedGuestHere } from "./booked"
-import { isReservedByWorld } from "./reserved"
 import { serveBreakfastTapOf, type ServeTap } from "./serving"
 import type { GameState, Player } from "./state"
 import { sootheTapOf, type SootheTap } from "./fedUp"
@@ -77,15 +76,7 @@ import {
   type TowelTap,
 } from "./towels"
 import { stuckDoorIn, type StuckDoorTap } from "./stuckDoor"
-import { VISITOR } from "./ending"
 import { flipSignTapOf, type FlipSignTap } from "./vacancy"
-import {
-  canReachThem,
-  hasTheirKey,
-  isKeyWanted,
-  visitorTapsFor,
-  waitsAt,
-} from "./visit"
 import { isOn, middleOf, roomAt, type World, type Place } from "./world"
 import { keptRoomsOf } from "./freeRooms"
 import { hasKeyFor, isRightBefore, whoGetsKey } from "./whoseKey"
@@ -169,9 +160,7 @@ const hooksFor = (
   return Object.entries(world.guestRooms).flatMap(([room, { keySlot }]) => {
     if (keySlot.room !== here) return []
     const tap = keyTapAt(state.keys, room, player)
-    const isKept =
-      (isReservedByWorld(world, state, room) && !isKeyWanted(state, config)) ||
-      (isBooked(state, room) && !isBookedGuestHere(state))
+    const isKept = isBooked(state, room) && !isBookedGuestHere(state)
     const staysThere =
       tap?.kind === "takeKey" &&
       (isKept ||
@@ -194,7 +183,6 @@ const guestFor = (
   config: Config,
 ) => {
   const { id, place, talk } = player
-  const visitor = visitorTapsFor(world, state, player, config)
   const players = state.players.filter((player) => player.id !== id)
   const there = { ...state, players }
   const taps = talkTapsFrom(world, there, place, config).filter(
@@ -207,14 +195,12 @@ const guestFor = (
   const reached = isOnlyTheirs ? [] : taps
   const gets = whoGetsKey(state, player, reached, kept, config, talk?.guest)
   if (gets) return gets
-  // Theirs is for nobody else, so whoever has it in hand means them.
-  if (visitor.length > 0 && hasTheirKey(state.keys, id)) return visitor[0]
-  if (!talk) return nearest(place, [...taps, ...visitor])
+  if (!talk) return nearest(place, taps)
   const theirs = taps.filter(
     ({ tap: { guest } }) =>
       guest === talk.guest && keyToGive(state, id, guest, kept) !== null,
   )
-  return nearest(place, [...theirs, ...visitor])
+  return nearest(place, theirs)
 }
 
 /**
@@ -228,8 +214,6 @@ const isByTheirGuest = (
   config: Config,
 ) => {
   if (isOnPhone(player)) return true
-  if (player.talk?.guest === VISITOR)
-    return canReachThem(world, state, player.place, config)
   const guest = state.guests.find(({ id }) => id === player.talk?.guest)
   return (
     guest !== undefined && isInTalkingReach(world, player.place, guest, config)
@@ -281,11 +265,7 @@ const pickUpBehindDesk = (
   const thing = nearest(place, lying)
   if (!thing) return null
   const tap = { kind: "pickUp", id: thing.id } as const
-  const visitor = waitsAt(world, state, config)
-  const waiting = [
-    ...state.guests.filter((guest) => isAtCounter(world, guest)),
-    ...(visitor ? [{ place: visitor }] : []),
-  ]
+  const waiting = state.guests.filter((guest) => isAtCounter(world, guest))
   if (waiting.length === 0) return { tap, isRightAt: false }
   const isRightAt =
     isNear(place, thing, config.unitsPerTile / 4) &&
@@ -501,11 +481,9 @@ const tapTarget = (
   )
 }
 
-/** Whether a player is up, and has a hand free of reading, of the scene and of their bum. */
-export const canAct = (
-  { playFrom }: Pick<GameState, "playFrom">,
-  { reads, inBed, bitten }: Player,
-) => reads === undefined && inBed === undefined && !bitten && playFrom !== null
+/** Whether a player is up, and has a hand free of reading. */
+export const canAct = ({ reads, inBed }: Player) =>
+  reads === undefined && inBed === undefined
 
 /**
  * What a player does with what is in the bar, or null if that is nothing: see barUse.ts. Who has
@@ -558,11 +536,7 @@ const isWorkable = (place: Place, job: Job, config: Config): boolean =>
  * With nothing at all to tap or hold, they say something kind to a guest beside them, see
  * kindWords.ts, or calm one down who is in a panic, see mice.ts. After that, but before
  * what is in hand is put down, comes an open door a bit further off, to close it, though
- * not from behind the counter. During the opening scene interact only asks to skip that:
- * see scene.ts.
- *
- * A bathroom under water is drained from anywhere in it, ahead of other jobs there: see
- * flood.ts.
+ * not from behind the counter.
  *
  * A tray takes both hands, as the pan does, so that its bearer takes no key or call, and works on nothing.
  *
@@ -575,7 +549,7 @@ export const interactionsOf = (
   player: Player,
   config: Config,
 ): Interactions => {
-  if (!canAct(state, player)) return { tap: null, hold: null }
+  if (!canAct(player)) return { tap: null, hold: null }
   const inBar = usedInBar(world, state, player, config)
   if (inBar) return inBar
   const tap = tapTarget(world, state, player, config)
@@ -590,7 +564,6 @@ export const interactionsOf = (
     ({ id, type }) =>
       !(isAtHook && type === "fire") && !lacksSheets.includes(id),
   )
-  const flood = jobs.find(({ floods }) => floods)
   const [chore, near] = [true, false].map((isOne) =>
     nearest(
       player.place,
@@ -601,8 +574,7 @@ export const interactionsOf = (
       ),
     ),
   )
-  const needed = flood ?? near
-  if (needed) return { tap, hold: needed }
+  if (near) return { tap, hold: near }
   const isLast =
     tap !== null &&
     ["putDown", "leaveCart", "basketFull", "needsHands"].includes(tap.kind)

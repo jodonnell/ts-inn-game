@@ -58,7 +58,7 @@ const game = (
 ): GameState => {
   const state = createGame(world, { seed: 1, players: Object.keys(places) })
   return {
-    ...{ ...state, guests: [], mud: [], step: NOW, playFrom: 0 },
+    ...{ ...state, guests: [], mud: [], step: NOW },
     players: Object.entries(places).map(([id, place]) => ({ id, place })),
     ...changes,
   }
@@ -440,12 +440,11 @@ describe("the inn with the power out", () => {
   })
 })
 
-it("has no flash of lightning if somebody has pulled the fuses, or it is out of fuel", () => {
+it("has no flash of lightning if it is out of fuel", () => {
   const { stepsPerSecond } = CONFIG
   const steps = Array.from({ length: 2 * stepsPerSecond }, (_, i) => i)
   const brightest = (power: Power) =>
     Math.max(...steps.map((step) => lightsAt(power, step, false).flash))
   expect(brightest({ out: 0, work: 0 })).toBeGreaterThan(0)
-  expect(brightest({ out: 0, work: 0, byHand: true })).toBe(0)
   expect(brightest({ out: 0, work: 0, noFuel: true })).toBe(0)
 })

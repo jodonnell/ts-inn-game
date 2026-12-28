@@ -6,11 +6,12 @@ import { GLIDE_SECONDS, viewFrom } from "@/src/render/view"
 import type { openingOf } from "@/src/render/windowsAndLamps"
 import { CONFIG } from "@/src/sim/config"
 import { quietInn as innWorld } from "../../test/quietInn"
-import { createGame, type GameState } from "@/src/sim/state"
+import { type GameState } from "@/src/sim/state"
 import { roomAt, type Place } from "@/src/sim/world"
 import type { Page } from "@playwright/test"
 import { mustBeDrawn } from "./drawing"
 import { pixelsOf, spotIn } from "./newGame"
+import { busyMorning } from "../../test/sim/busyMorning"
 
 /*
  * Draws the inn at any moment without a game, for tests of what it looks like.
@@ -114,7 +115,7 @@ export const momentAt = (
   place: Place,
   changes: Partial<GameState> = {},
 ): GameState => ({
-  ...createGame(innWorld, { seed: 1, players: ["ann"] }),
+  ...busyMorning(innWorld, { seed: 1, players: ["ann"] }),
   players: [{ id: "ann", place }],
   guests: [],
   mud: [],

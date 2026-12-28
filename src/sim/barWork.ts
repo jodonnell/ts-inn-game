@@ -76,8 +76,7 @@ const beerAfter = (
     : { drink: "beer" }
 }
 
-type State = Pick<GameState, "bar" | "mud" | "step" | "players" | "guests"> &
-  Pick<GameState, "playFrom">
+type State = Pick<GameState, "bar" | "mud" | "step" | "players" | "guests">
 
 /** Somebody has let go of the tap, or it has run for as long as it can. */
 const withBeer = (
@@ -295,7 +294,7 @@ type Tapped = Pick<GameState, "bar" | "guests" | "earned">
 const serve = <T extends Tapped>(
   state: T,
   { guest: id, glass: glassId }: Extract<BarTap, { kind: "serveDrink" }>,
-  before: Pick<GameState, "step" | "playFrom">,
+  before: Pick<GameState, "step">,
   config: Config,
 ): T => {
   const who = drinkersIn(state).find((each) => each.id === id)
@@ -328,7 +327,7 @@ export const tapBar = <T extends Tapped>(
   state: T,
   tap: BarTap,
   playerId: string,
-  before: Pick<GameState, "step" | "playFrom">,
+  before: Pick<GameState, "step">,
   config: Config,
 ): T => {
   const { bar } = state

@@ -7,12 +7,12 @@ import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
 import { tallInn, tallState } from "./tallInn"
 
-const { later } = CONFIG.arrivals
+const { arrivals } = CONFIG
 
 it("can save a day on which a guest comes for every room, and as many more as ever do", () => {
-  const most = Object.keys(tallInn.guestRooms).length + later.extra.to - 1
+  const most = Object.keys(tallInn.guestRooms).length + arrivals.extra.to - 1
   const day = dayOf(timeOf(tallState, CONFIG), CONFIG)
-  const { due } = drawTimes(day, most, later, 7)
+  const { due } = drawTimes(day, most, arrivals, 7)
   const inFor = (due: readonly number[]) => ({
     ...tallState,
     arrivals: { ...tallState.arrivals, day, due },

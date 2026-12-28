@@ -414,7 +414,7 @@ describe("the shop over the game", () => {
     ],
     [
       ...(["en", "properPlunger", "Proper plunger"] as const),
-      "Toilets and floods take half as long.",
+      "Blocked toilets take half as long.",
     ],
     [
       ...(["es", "properPlunger", "Un buen desatascador"] as const),

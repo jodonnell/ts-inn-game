@@ -9,11 +9,12 @@ import { roomsToGiveIn } from "@/src/sim/openRooms"
 import { repairIdOf, nextRepair } from "@/src/sim/repairs"
 import { innWorld as world } from "@/src/sim/rooms"
 import { buy } from "@/src/sim/shop"
-import { createGame, firstLaundry, type GameState } from "@/src/sim/state"
+import { firstLaundry, type GameState } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import { allDone } from "../sim/allDone"
 import { DUG } from "../sim/dug"
 import { withRoomsLet } from "./neglected"
+import { busyMorning } from "../sim/busyMorning"
 
 /*
  * A game in which players see to everything every few seconds, day after day, so that the inn is
@@ -101,7 +102,7 @@ const seenTo = (state: GameState): GameState =>
 
 /** Every state of it, one after another. A night is over in a few. */
 export function* wellPlayedGame(seed: number): Generator<GameState> {
-  let state = createGame(world, { seed, players: ["p1", "p2"] })
+  let state = busyMorning(world, { seed, players: ["p1", "p2"] })
   let next = 0
   for (;;) {
     yield state

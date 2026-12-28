@@ -3,6 +3,8 @@ import { act, screen } from "@testing-library/react"
 import { startGame } from "@/src/newGame"
 import { todayOf, timeOf } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
+import { innWorld } from "@/src/sim/rooms"
+import { roomAt } from "@/src/sim/world"
 import type { WholeState } from "@/src/game/sim/state"
 import { createFakeNetwork } from "../shared/net/fakeNetwork"
 import "../shared/render/ownArrays"
@@ -25,27 +27,6 @@ vi.mock("peerjs", () => ({
   },
 }))
 
-/** What the music is told. */
-const music = vi.hoisted(() => ({
-  preloaded: 0,
-  followed: [] as (number | null)[],
-  isPaused: false,
-  volume: 1,
-  ended: 0,
-}))
-vi.mock("@/src/ui/music", () => ({
-  preloadMusic: async () => void (music.preloaded += 1),
-  createMusic: () => ({
-    follow(frenzy: number | null) {
-      music.isPaused = false
-      music.followed.push(frenzy)
-    },
-    pause: () => void (music.isPaused = true),
-    setVolume: (share: number) => void (music.volume = share),
-    dispose: () => void (music.ended += 1),
-  }),
-}))
-
 /** Whether floors and walls are painted ahead, which takes most of a second. */
 const paint = vi.hoisted(() => ({ ahead: 0 }))
 vi.mock("@/src/shared/render/patterns", async (original) => ({
@@ -53,30 +34,7 @@ vi.mock("@/src/shared/render/patterns", async (original) => ({
   paintAhead: () => void (paint.ahead += 1),
 }))
 
-/** The same of the music of the morning after. */
-const mood = vi.hoisted(() => ({
-  preloaded: 0,
-  followed: [] as (object | null)[],
-  isPaused: false,
-  isHeard: false,
-  volume: 1,
-  ended: 0,
-}))
-vi.mock("@/src/ui/morningMood", () => ({
-  preloadMorningMood: async () => void (mood.preloaded += 1),
-  createMorningMood: () => ({
-    follow(leaving: object | null) {
-      mood.isPaused = false
-      mood.followed.push(leaving)
-    },
-    isHeardWithin: () => mood.isHeard,
-    pause: () => void (mood.isPaused = true),
-    setVolume: (share: number) => void (mood.volume = share),
-    dispose: () => void (mood.ended += 1),
-  }),
-}))
-
-/** The same of the music of every later day. */
+/** What the music is told. */
 const jukebox = vi.hoisted(() => ({
   followed: [] as (object | null)[],
   isPaused: false,
@@ -125,7 +83,7 @@ export const { createInnScene: buildInnScene } = await vi.importActual<
   typeof import("@/src/render/innScene")
 >("@/src/render/innScene")
 
-export { network, music, paint, mood, jukebox }
+export { network, paint, jukebox }
 
 /** Waits until this passes. It looks far more often than `vi.waitFor` does by itself. */
 export const soon = <T>(
@@ -163,9 +121,7 @@ export const inCleanPage = () => {
     FakeRenderer.canStart = true
     resetHowler()
     localStorage.clear()
-    for (const each of [music, mood, jukebox])
-      Object.assign(each, { preloaded: 0, followed: [], volume: 1, ended: 0 })
-    mood.isHeard = false
+    Object.assign(jukebox, { followed: [], volume: 1, ended: 0 })
   })
   afterEach(async () => {
     await stop()
@@ -191,16 +147,9 @@ export const expectMouseOn = (day: number, state: WholeState) => {
   expect([id, ...others]).toEqual(["mouse"])
   expect(at).toBeGreaterThan(timeOf(state, CONFIG))
 }
-/** Skips the opening scene, as a player does. */
-export const skipScene = async () => {
-  send("keydown", "KeyE")
-  send("keyup", "KeyE")
-  await soon(() => expect(document.querySelector(".clock")).not.toBeNull())
-}
-
 /**
  * Walks from the bed south, down and left on the screen, to the door with the
- * keys, opens it, and walks on through it.
+ * keys, opens it, and walks on through it. The page is to have the test hook, with ?e2e.
  */
 export const leaveBedroom = async () => {
   const south = (type: string) => {
@@ -217,10 +166,13 @@ export const leaveBedroom = async () => {
   send("keyup", "KeyE")
   south("keydown")
   await soon(
-    () =>
-      // To the guest, who waits across the desk
-      expect(screen.getByText("E Talk")).toBeDefined(),
-    { timeout: 4000 },
+    () => {
+      const [{ place }] = stateNow()!.players
+      expect(roomAt(innWorld, place)).toBe("lobby")
+    },
+    {
+      timeout: 4000,
+    },
   )
   south("keyup")
 }

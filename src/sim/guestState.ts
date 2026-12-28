@@ -24,8 +24,8 @@ import type {
 /** What somebody is like, which stays as it is. */
 export type Nature = Readonly<{
   /**
-   * What they look like, by the number of their look: see people.ts in src/render. 0 is
-   * that of the walk-in of the opening.
+   * What they look like, by the number of their look: see lodgers.ts in src/render. They
+   * count from 1.
    */
   look: number
   /** What they are like, such as how patient: see personalities.ts. */
@@ -110,14 +110,9 @@ export type Booking = Readonly<{
   checksOut: number
   /**
    * They already stayed here when the game started, so nobody gave them their
-   * room. It is missing for all others.
+   * room. It is missing for all who came in from the street since: see arrivals.ts.
    */
   wasHere?: true
-  /**
-   * They came in from the street during play: see arrivals.ts. It is missing for who
-   * `wasHere`, and for the walk-in of the opening.
-   */
-  cameLater?: true
   /**
    * They had phoned the day before, and somebody said yes: who of those it is who do, see
    * bookings.ts. It is missing for all others.
@@ -212,17 +207,6 @@ export type Doings = Readonly<{
    * opened it, and so shut it behind them. It is missing at other times.
    */
   through?: Readonly<{ from: string; to: string; shut: boolean }>
-  /**
-   * They hop, and then run from it: for how many steps they have since then. Who was
-   * waiting at the desk is to be back there, and has the way they run now, away from
-   * it or back: see bitten.ts. It is missing otherwise.
-   */
-  bitten?: Readonly<{
-    steps: number
-    back?: Place
-    way?: readonly Place[]
-    returns?: true
-  }>
 }>
 
 /** What they are still to do on a day, or have done. */
@@ -297,7 +281,7 @@ export type AtDesk = Readonly<{
    * How many steps they have been kept waiting at the desk, while nobody talked to
    * them: for a room, once they were answered, or with a complaint. They leave
    * after `keptWaitingMinutes`. It is missing before that, and again once they set
-   * off for a room, and always for the first guest, who never leaves.
+   * off for a room.
    */
   kept?: number
 }>
@@ -513,11 +497,6 @@ export type Memories = Readonly<{
   }>
   /** They had so much in the bar on an evening that it gave them a hangover. */
   drank?: true
-  /**
-   * The goose has bitten them, as the first guest or later. Only the first minds it, as
-   * nobody knows by then how to be rid of it. It is missing until it has, and stays.
-   */
-  gooseBit?: "first" | "later"
   /** Somebody else's dog has barked at a door for long. It is missing until then, and stays. */
   heardDog?: true
   /** A player has taken their dog for a walk. It is missing until then, and stays. */

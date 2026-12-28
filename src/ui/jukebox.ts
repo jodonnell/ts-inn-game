@@ -53,7 +53,7 @@ const FILES: Readonly<Record<RecordName, string>> = {
 const loadRecord = async (name: RecordName): Promise<AudioBuffer> =>
   (await createLoader({ record: FILES[name] })()).record
 
-/** Under what guests say, and softer than the first day at its worst */
+/** For guests to be heard over it */
 const LOUDNESS = 0.6
 
 /** In seconds: it starts this long after it is told to, for nothing of it to be late. */

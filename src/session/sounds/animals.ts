@@ -1,56 +1,22 @@
 import type { Config } from "@/src/sim/config"
 import { sinceBark } from "@/src/sim/dog"
-import { isLooseGoose } from "@/src/sim/goose"
 import { isLoose } from "@/src/sim/mice"
 import type { GameState } from "@/src/sim/state"
-import type { Place } from "@/src/sim/world"
 import type { Play } from "../sounds"
 import type { Heard, Listener } from "./listener"
 
 const HEARS_MICE: Heard = { loud: 2, silent: 9 }
 /** How many steps a mouse's feet patter for, and then again as it runs on. */
 export const PATTER_EVERY = 6
-/** The goose is loud. */
-const HEARS_GOOSE: Heard = { loud: 4, silent: 18, throughWalls: 0.3 }
-/** And so is the dog: it is to be heard that he wants something, wherever he is. */
+/** The dog is loud: it is to be heard that he wants something, wherever he is. */
 const HEARS_DOG: Heard = { loud: 4, silent: 34, throughWalls: 0.45 }
-/** It honks as often as its beak opens in the picture, in seconds: see gooseMoves.ts. */
-export const HONK_EVERY = 0.72
-/** How many steps are between two bangs at a door. */
-const BANGS_EVERY = 10
-/**
- * The calls in assets/sfx/goose.wav, in milliseconds: three honks, a pair and three in a
- * row, a long one, and a long hiss and a sudden one.
- */
-export const GOOSE_CALLS: readonly Readonly<{ at: number; length: number }>[] =
-  [
-    ...[
-      { at: 0, length: 420 },
-      { at: 1000, length: 320 },
-      { at: 2000, length: 550 },
-    ],
-    ...[
-      { at: 3000, length: 800 },
-      { at: 4000, length: 950 },
-      { at: 5000, length: 700 },
-    ],
-    ...[
-      { at: 6000, length: 950 },
-      { at: 7200, length: 600 },
-    ],
-  ]
-/** Which of them it does as it comes in, warns somebody, and charges. */
-const CALL = { stormsIn: 4, hisses: 6, charges: 7 }
-/** The honks that it has by turns. */
-const HONKS = [0, 1, 2]
-
 type AnimalEarsOptions = Readonly<{
   listener: Listener
   play: Play
   config: Config
 }>
 
-/** The mice, the dog, and the goose with whom it bites. */
+/** The mice, and the dog. */
 export const createAnimalEars = ({
   listener: { loudnessAt },
   play,
@@ -71,51 +37,6 @@ export const createAnimalEars = ({
     }
   }
 
-  /** How loud the goose, or whom it bites, is at a place. */
-  const gooseLoudness = (state: GameState, at: Place) =>
-    loudnessAt(state, at, HEARS_GOOSE)
-  const hearGoose = (last: GameState, state: GameState) => {
-    const { goose } = state
-    if (!isLooseGoose(goose)) return
-    const loudness = gooseLoudness(state, goose.place)
-    if (loudness === 0) return
-    const { does, since } = goose
-    const before = last.goose
-    const isNew = !isLooseGoose(before) || before.does !== does
-    /** How often it has come by a step, if it comes every so many since then. */
-    const timesBy = (step: number, every: number) =>
-      step < since ? 0 : 1 + Math.floor((step - since) / every)
-    const isDue = (every: number) =>
-      timesBy(state.step, every) > (isNew ? 0 : timesBy(last.step, every))
-    if (does === "honks" || does === "struts") {
-      const every = HONK_EVERY * config.stepsPerSecond
-      const count = timesBy(state.step, every)
-      if (isDue(every))
-        play("goose", { loudness, syllable: HONKS[count % HONKS.length] })
-    }
-    if (does === "bangs" && isDue(BANGS_EVERY))
-      play("slam", { loudness: 0.7 * loudness })
-    if (!isNew) return
-    if (does === "storms") play("goose", { loudness, syllable: CALL.stormsIn })
-    if (does === "hisses") play("goose", { loudness, syllable: CALL.hisses })
-    if (does === "charges") play("goose", { loudness, syllable: CALL.charges })
-  }
-  /** Those whom the goose has bitten since the state before. */
-  const hearBites = (last: GameState, state: GameState) => {
-    const bittenIn = ({ players, guests }: GameState) => [
-      ...players.filter(({ bitten }) => bitten),
-      ...guests.filter(({ bitten }) => bitten),
-    ]
-    const before = new Set(bittenIn(last).map(({ id }) => id))
-    for (const { id, place } of bittenIn(state)) {
-      if (before.has(id)) continue
-      const loudness = gooseLoudness(state, place)
-      if (loudness === 0) continue
-      play("chomp", { loudness })
-      play("yelp", { loudness })
-    }
-  }
-
   const hearDog = (last: GameState, state: GameState) => {
     const { dog } = state
     if (!dog || state.step <= last.step) return
@@ -126,5 +47,5 @@ export const createAnimalEars = ({
     if (loudness > 0) play("bark", { loudness })
   }
 
-  return { hearMice, hearGoose, hearBites, hearDog }
+  return { hearMice, hearDog }
 }

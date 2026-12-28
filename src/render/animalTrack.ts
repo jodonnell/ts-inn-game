@@ -7,7 +7,7 @@ import type { Here } from "./stage"
 
 /*
  * How an animal gets from where it was in one state to where it is in the next: what
- * the mouse and the goose share.
+ * the mouse and the dog share.
  */
 
 /** How far a place is to the left of who faces this way, as an angle. */

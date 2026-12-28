@@ -44,7 +44,7 @@ type Inn = (state: WholeState, inputs: Inputs, config: Config) => WholeState
  * It stands still on the first trip, which has no hurry, whatever time it gets at the inn.
  */
 export const nightMinute = (
-  { town, ...state }: Pick<StreetState, "step" | "playFrom" | "town">,
+  { town, ...state }: Pick<StreetState, "step" | "town">,
   config: Config,
 ): number => {
   const { night } = town ?? {}

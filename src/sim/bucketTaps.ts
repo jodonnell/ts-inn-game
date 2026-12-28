@@ -20,7 +20,7 @@ export type BucketTap = SetTap | EmptyTap
 
 type Leaky = Pick<
   GameState,
-  "leaks" | "closedRooms" | "buckets" | "kitchen" | "step" | "playFrom"
+  "leaks" | "closedRooms" | "buckets" | "kitchen" | "step"
 >
 
 const hasRoom = (

@@ -1,5 +1,4 @@
-import { isLooseGoose } from "@/src/sim/goose"
-import type { GameState, KeyHolder, Person, Whereabouts } from "@/src/sim/state"
+import type { GameState, KeyHolder, Whereabouts } from "@/src/sim/state"
 
 /**
  * The same game with its two players the other way round: each has the other's
@@ -23,18 +22,9 @@ export const swapPlayers = (state: GameState): GameState => {
     holder === "rack" || holder.kind === "guest"
       ? holder
       : { ...holder, id: other(holder.id) }
-  const swappedPerson = <T extends Person | undefined>(who: T): T =>
-    who?.kind === "player" ? { ...who, id: other(who.id) } : who
-  const { goose, dog } = state
+  const { dog } = state
   return {
     ...state,
-    goose: isLooseGoose(goose)
-      ? {
-          ...goose,
-          ...(goose.after && { after: swappedPerson(goose.after) }),
-          ...(goose.last && { last: swappedPerson(goose.last) }),
-        }
-      : goose,
     ...(dog?.leader !== undefined && {
       dog: { ...dog, leader: other(dog.leader) },
     }),

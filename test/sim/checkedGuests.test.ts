@@ -4,12 +4,7 @@ import { stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import type { LineId } from "@/src/sim/dialogue"
 import { innPlan, innWorld as realInn } from "@/src/sim/rooms"
-import {
-  createGame,
-  type GameState,
-  type Guest,
-  type MouseState,
-} from "@/src/sim/state"
+import { type GameState, type Guest, type MouseState } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import { middleOf } from "@/src/sim/world"
 import { wanting } from "./coffeeTime"
@@ -18,9 +13,10 @@ import { partyNight, singerOf } from "./party"
 import { fitting } from "./tired"
 import { buildWorld } from "@/src/sim/buildWorld"
 import { copy } from "./checkedGame"
+import { busyMorning } from "./busyMorning"
 
 describe("a guest up and about in their room", () => {
-  const start = createGame(realInn, { seed: 1, players: ["ann"] })
+  const start = busyMorning(realInn, { seed: 1, players: ["ann"] })
   const [room, { mouse, atDesk, interiorEntrance, hallwayEntrance }] =
     Object.entries(realInn.guestRooms).find(([, each]) => each.mouse)!
   const LOOSE = { place: interiorEntrance, random: 1, sits: 1 }
@@ -129,50 +125,6 @@ describe("a guest up and about in their room", () => {
     Object.keys(start.keys).map((each) => [each, "rack"] as const),
   )
 
-  it("can have the goose about, whatever it does, but only as it can be", () => {
-    const withGoose = (state: unknown) =>
-      ({ ...start, goose: state }) as GameState
-    const person = { kind: "guest", id: start.guests[0].id }
-    const goose = { place: hallwayEntrance, does: "stalks", since: 0 }
-    for (const state of [
-      ...["notYet", "gone", goose],
-      ...[
-        { ...goose, after: person, last: person, way: [interiorEntrance] },
-        { ...goose, does: "charges", to: interiorEntrance },
-        { ...goose, does: "bangs", door: Object.keys(start.doors)[0] },
-      ],
-    ])
-      expect(isTaken(withGoose(state))).toBe(true)
-    for (const state of [
-      ...[undefined, null, {}, "calm"],
-      ...[
-        { ...goose, place: { x: -1e9, y: 0 } },
-        { ...goose, does: "sleeps" },
-        { ...goose, after: "ann" },
-        { ...goose, way: [] },
-        { ...goose, door: "cellar" },
-      ],
-    ])
-      expect(isTaken(withGoose(state))).toBe(false)
-  })
-
-  it("runs from the goose only once it has bitten them", () => {
-    const place = interiorEntrance
-    const bitten = { steps: 0 }
-    const doing = "toBed" as const
-    const has = (gooseBit?: "first" | "later" | true) =>
-      isTaken(
-        withThem({
-          doing,
-          place,
-          bitten,
-          ...(gooseBit && { gooseBit }),
-        } as object),
-      )
-    const bites = [has("first"), has("later"), has(true), has()]
-    expect(bites).toEqual([true, true, false, false])
-  })
-
   it("can have a mouse of the inn, about or not, and no other", () => {
     expect(mouse).toBeDefined()
     const { sits } = CONFIG.mouse
@@ -210,7 +162,7 @@ describe("a guest up and about in their room", () => {
 })
 
 describe("the day a guest has decided for, in a state from outside", () => {
-  const start = createGame(realInn, { seed: 1, players: ["ann"] })
+  const start = busyMorning(realInn, { seed: 1, players: ["ann"] })
   const isTaken = (change: Partial<Guest>) => {
     const guests = start.guests.map((each) => ({ ...each, ...change }))
     return stateOf(copy({ ...start, guests }), realInn) !== null
@@ -229,7 +181,7 @@ describe("the day a guest has decided for, in a state from outside", () => {
 })
 
 describe("a hangover, in a state from outside", () => {
-  const start = createGame(realInn, { seed: 1, players: ["ann"] })
+  const start = busyMorning(realInn, { seed: 1, players: ["ann"] })
   const { id } = start.guests.find(({ hungover }) => hungover)!
   const withThem = (change: Partial<Guest>, state = start): GameState => ({
     ...state,
@@ -350,7 +302,7 @@ describe("somebody drunk, in a state from outside", () => {
       false,
     )
     expect(isTaken(withOther(says("sings")))).toBe(false)
-    const waits = createGame(realInn, { seed: 1, players: ["ann"] })
+    const waits = busyMorning(realInn, { seed: 1, players: ["ann"] })
     const guests = waits.guests.map((guest) =>
       guest.wasHere ? guest : { ...guest, heardSinging: true },
     )

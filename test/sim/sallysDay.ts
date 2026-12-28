@@ -1,7 +1,7 @@
 import { CONFIG } from "@/src/sim/config"
 import { withLinenUsed } from "@/src/sim/linen"
 import { innWorld as world } from "@/src/sim/rooms"
-import { createGame, type GameState } from "@/src/sim/state"
+import { type GameState } from "@/src/sim/state"
 import { strewSome } from "@/src/sim/strewing"
 import { tick } from "@/src/sim/tick"
 import {
@@ -16,6 +16,7 @@ import {
 } from "./saturday"
 import { allDone } from "./allDone"
 import { deepFreeze } from "./frozen"
+import { busyMorning } from "./busyMorning"
 
 /*
  * Days on which Sally has the inn to herself, with some rooms to be made up.
@@ -28,7 +29,7 @@ const { firstDay } = CONFIG.maid
  * a day, on which nothing goes wrong by chance.
  */
 export const emptyInn = (day: number, minute: number, seed = 1): GameState => {
-  const game = createGame(world, { seed, players: ["ann"] })
+  const game = busyMorning(world, { seed, players: ["ann"] })
   const empty: GameState = {
     ...{ ...game, guests: [], mud: [], ...NOBODY_COMES, ...ALL_REPAIRED },
     troubles: { ...NO_TROUBLE.troubles, day },
@@ -57,8 +58,8 @@ type Mess = (state: GameState, rooms: readonly string[]) => GameState
 export const withMess = (state: GameState, rooms: readonly string[]) =>
   rooms.reduce((dirty, room) => {
     const used = withLinenUsed(world, dirty, room)
-    const { later } = CONFIG.makingUp.othersLeft
-    const strewn = strewSome(world, used, room, later.from, CONFIG)
+    const { from } = CONFIG.makingUp.othersLeft
+    const strewn = strewSome(world, used, room, from, CONFIG)
     return { ...strewn, bins: { ...strewn.bins, [room]: 1 } }
   }, state)
 

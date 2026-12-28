@@ -1,11 +1,12 @@
 import { CONFIG } from "@/src/sim/config"
 import { luggageSizeOf } from "@/src/sim/luggage"
 import { innWorld as world } from "@/src/sim/rooms"
-import { createGame, type GameState, type Guest } from "@/src/sim/state"
+import { type GameState, type Guest } from "@/src/sim/state"
 import type { Place } from "@/src/sim/world"
 import { emptyInn } from "./sallysDay"
 import { HOUR, NO_TROUBLE } from "./saturday"
 import { awakeSince } from "./tired"
+import { busyMorning } from "./busyMorning"
 
 /*
  * An afternoon with a guest who has come with luggage, for tests of what becomes of it.
@@ -17,8 +18,8 @@ export const HOLDALL = `holdall-2-${OWNER}`
 export const ROOM = "room-3"
 export const OTHER_ROOM = "room-2"
 
-const DAY_OF_IT = CONFIG.luggage.fromDay + 1
-const someone = createGame(world, { seed: 1, players: ["ann"] }).guests.find(
+const DAY_OF_IT = 2
+const someone = busyMorning(world, { seed: 1, players: ["ann"] }).guests.find(
   ({ plan }) => plan === "wait",
 )!
 
@@ -38,7 +39,7 @@ export const staying = (id = OWNER, room = ROOM): Guest => {
   const minutes = DAY_OF_IT * 24 * HOUR
   return {
     ...{ ...guest, id, room, plan: "stay", doing: "working", wet: false },
-    ...{ cameLater: true, waited: 0, answer: undefined, mudLeft: undefined },
+    ...{ waited: 0, answer: undefined, mudLeft: undefined },
     ...awakeSince(minutes + 9 * HOUR),
     ...{ cameOn: DAY_OF_IT, checksOut: DAY_OF_IT + 2 },
     alarm: minutes + 2 * 24 * HOUR + 8 * HOUR,

@@ -17,17 +17,18 @@ import { stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { NO_INPUT } from "@/src/shared/sim/input"
 import { innWorld as world } from "@/src/sim/rooms"
-import { createGame, type GameState, type Guest } from "@/src/sim/state"
+import { type GameState, type Guest } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import type { Place } from "@/src/sim/world"
 import { at, HOUR } from "../sim/saturday"
 import { awakeSince, outOfBed } from "../sim/tired"
+import { busyMorning } from "../sim/busyMorning"
 
 const ROOM = "room-3"
 const ID = "pat"
 const { hallwayEntrance, interiorEntrance, guestDestination } =
   world.guestRooms[ROOM]
-const game = createGame(world, { seed: 1, players: ["ann"] })
+const game = busyMorning(world, { seed: 1, players: ["ann"] })
 const BED = wayToBed(world, game.doors, ROOM, guestDestination, CONFIG)!
 const DESK = wayToDesk(world, ROOM)!
 const SECOND = CONFIG.stepsPerSecond

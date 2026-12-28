@@ -1,4 +1,4 @@
-import { dayOf, minutesIntoDay, timeOf, todayOf } from "./clock"
+import { dayOf, minutesIntoDay, timeOf } from "./clock"
 import type { Config } from "./config"
 import type { GameState } from "./state"
 
@@ -8,19 +8,18 @@ import type { GameState } from "./state"
  * nothing jumps as a friend comes or goes.
  */
 
-type Company = Pick<GameState, "players" | "step" | "playFrom">
+type Company = Pick<GameState, "players" | "step">
 
 /** Whether it is harder now, for two who play. Whose window is gone doesn't count. */
-export const isForTwo = (state: Company, config: Config): boolean =>
-  state.players.filter(({ away }) => !away).length > 1 &&
-  todayOf(state, config) >= config.forTwo.fromDay
+export const isForTwo = (state: Pick<GameState, "players">): boolean =>
+  state.players.filter(({ away }) => !away).length > 1
 
 /**
  * Whether one more guest calls in this step than would for one player: every so often in
  * the time in which calls come, and at another time each day.
  */
 export const isExtraCall = (state: Company, config: Config): boolean => {
-  if (!isForTwo(state, config)) return false
+  if (!isForTwo(state)) return false
   const { comes } = config.phone
   const { callsEvery, laterEachDay } = config.forTwo
   const now = timeOf(state, config)

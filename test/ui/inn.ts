@@ -2,16 +2,12 @@ import type { Picture } from "@/src/render/gameView"
 import { viewFrom } from "@/src/render/view"
 import { CONFIG } from "@/src/sim/config"
 import { quietInn as innWorld } from "../quietInn"
-import {
-  createGame,
-  type GameState,
-  type Guest,
-  type Player,
-} from "@/src/sim/state"
+import { type GameState, type Guest, type Player } from "@/src/sim/state"
 import type { Place } from "@/src/sim/world"
 import { worldOf } from "@/src/sim/wings"
 import { inRoom } from "../places"
 import { dusted } from "../dusted"
+import { busyMorning } from "../sim/busyMorning"
 
 /*
  * Moments of a game in the real inn, for what is shown over it.
@@ -54,11 +50,10 @@ export const MUD = {
 type Someone = Omit<Player, "id">
 
 /**
- * The walk-in under another name, as any guest who asks for a room: the first one
- * never leaves, and there is less to say to them. See firstGuest.ts.
+ * Whoever waits at the desk as the game begins, under a name to tell them by.
  */
-export const anyGuestOf = ({ guests: [walkIn] }: GameState): Guest => ({
-  ...walkIn,
+export const anyGuestOf = ({ guests: [first] }: GameState): Guest => ({
+  ...first,
   id: "gus",
 })
 
@@ -69,7 +64,7 @@ export const gameWith = (
   players: Readonly<Record<string, Someone>>,
   change: Partial<GameState> = {},
 ): GameState => ({
-  ...createGame(innWorld, { seed: 1, players: [] }),
+  ...busyMorning(innWorld, { seed: 1, players: [] }),
   players: Object.entries(players).map(([id, player]) => ({ id, ...player })),
   mud: [],
   ...dusted(innWorld),

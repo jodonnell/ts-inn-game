@@ -3,8 +3,8 @@ import { Color } from "three"
 import { daylightAt } from "@/src/render/daylight"
 
 const HOUR = 60
-/** 5:32 AM, when the game starts. */
-const START = 5 * HOUR + 32
+/** 5:32 AM, before the sun is up */
+const DAWN = 5 * HOUR + 32
 const NOON = 12.5 * HOUR
 const NIGHT = 23.5 * HOUR
 
@@ -16,8 +16,8 @@ const isWarm = ({ r, b }: Color) => r > b * 1.15
 const brightness = ({ r, g, b }: Color) => 0.2126 * r + 0.7152 * g + 0.0722 * b
 
 describe("the light of the day", () => {
-  it("is lamplight against a cold blue dawn as the game starts", () => {
-    const { lamps, sun, glow, pane } = daylightAt(START)
+  it("is lamplight against a cold blue dawn before sunrise", () => {
+    const { lamps, sun, glow, pane } = daylightAt(DAWN)
     expect(lamps).toBeGreaterThan(0.9)
     expect(sun.strength).toBeLessThan(0.1)
     expect(glow.strength).toBeGreaterThan(0)
@@ -27,7 +27,7 @@ describe("the light of the day", () => {
 
   it("is sun at midday, with the lamps low", () => {
     const { lamps, sun } = daylightAt(NOON)
-    expect(sun.strength).toBeGreaterThan(daylightAt(START).sun.strength + 1)
+    expect(sun.strength).toBeGreaterThan(daylightAt(DAWN).sun.strength + 1)
     expect(isBlue(sun.color)).toBe(false)
     expect(lamps).toBeLessThan(0.5)
   })
@@ -116,7 +116,7 @@ describe("the light of the day", () => {
       const { outside } = daylightAt(minute)
       expect(brightness(outside), `${minute}`).toBeLessThan(0.16)
     }
-    const [dawn, noon, night] = [START, NOON, NIGHT].map(
+    const [dawn, noon, night] = [DAWN, NOON, NIGHT].map(
       (minute) => daylightAt(minute).outside,
     )
     expect(brightness(noon)).toBeGreaterThan(brightness(night) * 2)

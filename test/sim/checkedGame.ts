@@ -1,12 +1,13 @@
 import { quietInn as innWorld } from "../quietInn"
-import { createGame, type GameState, type Guest } from "@/src/sim/state"
+import { type GameState, type Guest } from "@/src/sim/state"
 import { inRoom } from "../places"
+import { busyMorning } from "./busyMorning"
 
 /*
  * A game to change in ways that no game can be, for tests of what a state from outside is refused for.
  */
 
-export const game = createGame(innWorld, { seed: 1, players: ["ann", "bob"] })
+export const game = busyMorning(innWorld, { seed: 1, players: ["ann", "bob"] })
 
 export const [ann, bob] = game.players
 
@@ -15,7 +16,7 @@ export const guest: Guest = {
 }
 
 export const MUD = {
-  id: "mud-9-soaked-guest",
+  id: "mud-9-guest-1",
   ...inRoom("hallway", { x: 30_000, y: 25_000 }),
   ...{ width: 2400, height: 1200, work: 3 },
 }

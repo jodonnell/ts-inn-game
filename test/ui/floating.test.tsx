@@ -3,7 +3,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { render } from "@testing-library/react"
 import { toScreen } from "@/src/shared/render/camera"
 import { hookOf } from "@/src/render/handing"
-import { bedsIn } from "@/src/render/inBed"
 import { bagsIn } from "@/src/render/bins"
 import { areaOf } from "@/src/render/areas"
 import { toSpace } from "@/src/shared/render/space"
@@ -14,7 +13,6 @@ import {
   Floating,
   HEAD_HEIGHT,
   MARK_HEIGHTS,
-  overManager,
   overMark,
   overPerson,
   overPlace,
@@ -133,7 +131,7 @@ describe("what things are put over", () => {
       toScreen(picture.view, toSpace(halfway, HEAD_HEIGHT)),
     )
     const { desk } = innWorld
-    expect(overPerson({ kind: "guest", id: "soaked-guest" })(picture)).toEqual(
+    expect(overPerson({ kind: "guest", id: "guest-1" })(picture)).toEqual(
       toScreen(picture.view, toSpace(desk, HEAD_HEIGHT)),
     )
     expect(overPerson({ kind: "player", id: "cat" })(picture)).toBeNull()
@@ -166,26 +164,6 @@ describe("what things are put over", () => {
     expect(overPlace(moved)(still)).toEqual(bob)
   })
 
-  it("is the head of the manager in bed, wherever it is as they sit up", () => {
-    const { start, area } = bedsIn(innWorld)[0]
-    const SCENE = Object.values(CONFIG.scene.steps).reduce((a, b) => a + b)
-    const over = (step: number, playFrom: number | null = null) => {
-      const state = gameWith({ ann: { place: start } }, { step, playFrom })
-      return {
-        spot: overManager(innWorld)(pictureOf(state)),
-        ...pictureOf(state),
-      }
-    }
-    const { spot, view } = over(206)
-    const pillow = toScreen(view, { x: area.x + 0.5, y: 1.4, z: area.z + 0.5 })
-    expect(Math.abs(spot!.x - pillow.x)).toBeLessThan(40)
-    expect(Math.abs(spot!.y - pillow.y)).toBeLessThan(40)
-    const up = toScreen(view, toSpace(start, HEAD_HEIGHT))
-    const last = over(SCENE - 1).spot!
-    expect(Math.hypot(last.x - up.x, last.y - up.y)).toBeLessThan(15)
-    expect(over(SCENE + 110, SCENE).spot).toBeNull()
-  })
-
   it("is the front of a job, clear of the heads of those working on it", () => {
     const { x, y, width, height } = MUD
     const corner = (right: number, down: number) =>
@@ -209,7 +187,7 @@ describe("a mark over what E would act on", () => {
   const { view } = picture
 
   it("is over the head of a guest", () => {
-    const guest = { kind: "guest", id: "soaked-guest" } as const
+    const guest = { kind: "guest", id: "guest-1" } as const
     expect(overMark(guest)(picture)).toEqual(overPerson(guest)(picture))
   })
 

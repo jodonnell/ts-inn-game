@@ -16,16 +16,9 @@ import {
 import { tick } from "@/src/sim/tick"
 import { isStuckIn } from "@/src/sim/walking"
 import { whereItGoes } from "@/src/sim/whereTo"
-import {
-  findRoom,
-  isOn,
-  middleOf,
-  partWay,
-  roomAt,
-  type Place,
-} from "@/src/sim/world"
+import { findRoom, isOn, middleOf, roomAt, type Place } from "@/src/sim/world"
 import { frozenTick } from "./frozen"
-import { inFrontOf } from "../places"
+import { inFrontOf, partWay } from "../places"
 import { at, DAY } from "./saturday"
 import { playerOf, TAP } from "./states"
 import {
@@ -99,13 +92,6 @@ describe("the cart in the lobby", () => {
     const near = { ...beside, y: home.y - CONFIG.unitsPerTile / 4 }
     expect(isStuckIn(world, game.doors, near, CONFIG)).toBe(false)
     expect(tapOf(stateWith(game.cart!, {}, near))).toEqual({ kind: "takeCart" })
-  })
-
-  it("can't be moved on the first day, nor on the morning after it", () => {
-    const game = createGame(world, { seed: 1, players: ["ann"] })
-    const state = { ...game, guests: [], webs: {} }
-    const there = withPlayerAt(state, middleOf(world.cart!))
-    expect(tapOf(there)?.kind).not.toBe("takeCart")
   })
 
   it("is taken with empty hands, by one of two who reach for it", () => {
@@ -222,7 +208,7 @@ describe("somebody who pushes the cart", () => {
     }
     const evening = at(
       stateWith(pushedBy(), {}, place, { guests: [] }),
-      (CONFIG.luggage.fromDay + 1) * DAY + CONFIG.bedtime.from + 1,
+      2 * DAY + CONFIG.bedtime.from + 1,
     )
     expect(tapOf(evening)).toEqual({ kind: "goToBed" })
     const night = press(evening)
@@ -272,7 +258,7 @@ describe("somebody who pushes the cart", () => {
     })
   })
 
-  it("leaves it behind as their window goes for good, or the goose bites", () => {
+  it("leaves it behind as their window goes for good", () => {
     const state = withPlayerAt(
       stateWith(pushedBy(), { [BIG]: ON }, HALLWAY),
       HALLWAY,

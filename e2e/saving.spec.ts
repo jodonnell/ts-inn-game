@@ -1,8 +1,8 @@
 import { readSave, SAVE_VERSION, writeSave } from "@/src/save/format"
-import { clockAt, playStepAt } from "@/src/sim/clock"
+import { clockAt } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
-import { createGame, type GameState } from "@/src/sim/state"
+import { type GameState } from "@/src/sim/state"
 import { expect, type Page } from "@playwright/test"
 import { test } from "./helpers/fastGame"
 import {
@@ -10,11 +10,11 @@ import {
   goToLobby,
   hasStarted,
   playedOnTo,
-  skipScene,
   startNewGame,
   takeKey,
   withoutPatience,
 } from "./helpers/newGame"
+import { busyMorning } from "../test/sim/busyMorning"
 
 const KEY = "inn-game/save/alone"
 const button = (page: Page, name: string | RegExp) =>
@@ -38,14 +38,15 @@ const openWith = async (page: Page, text: string, search = "") => {
   await page.goto(`/?new&e2e=1${search}`)
 }
 
-/** Two hours into play, without its scene. */
+/** Two hours into play */
+const SAVED_AT = CONFIG.stepsPerDay / 12
 const SAVED = writeSave({
-  ...createGame(innWorld, { seed: 1, players: ["p1"] }),
-  step: CONFIG.stepsPerDay / 12,
+  ...busyMorning(innWorld, { seed: 1, players: ["p1"] }),
+  step: SAVED_AT,
 })
 const SAVED_TOGETHER = writeSave({
-  ...createGame(innWorld, { seed: 1, players: ["p1", "p2"] }),
-  step: CONFIG.stepsPerDay / 12,
+  ...busyMorning(innWorld, { seed: 1, players: ["p1", "p2"] }),
+  step: SAVED_AT,
 })
 const NEWER = JSON.stringify({ version: 999, state: {} })
 
@@ -54,7 +55,6 @@ test("goes on where it was after a reload, and after the menu", async ({
 }) => {
   await page.setViewportSize({ width: 640, height: 360 })
   await startNewGame(page)
-  await skipScene(page)
   await goToLobby(page)
   await takeKey(page, "room-5")
   const before = await getState(page)
@@ -63,7 +63,7 @@ test("goes on where it was after a reload, and after the menu", async ({
   await expect(button(page, /^Continue/)).toBeFocused()
   const saved = await stateKept(page)
   // Mostly within the first hour, but a busy computer can take longer.
-  const { hour, minute } = clockAt(playStepAt(saved))
+  const { hour, minute } = clockAt(saved.step)
   const time = [hour, minute].map((n) => String(n).padStart(2, "0")).join(":")
   await expect(button(page, /^Continue/)).toContainText(
     `Friday, Spring 13 ${time}`,
@@ -81,10 +81,6 @@ test("goes on where it was after a reload, and after the menu", async ({
   expect(withoutPatience(after)).toEqual(
     withoutPatience(playedOnTo(after.step, saved)),
   )
-  // At once as it was, and not out of the black of the scene
-  expect(
-    await page.locator("canvas").evaluate((canvas) => canvas.style.filter),
-  ).toBe("")
   await expect(page.locator(".clock")).toBeVisible()
 
   await page.keyboard.press("Escape")
@@ -100,7 +96,7 @@ test("asks before a new game takes the place of the saved one", async ({
 }) => {
   await page.setViewportSize({ width: 390, height: 700 })
   await openWith(page, SAVED)
-  await expect(button(page, "Continue Friday, Spring 13 07:32")).toBeFocused()
+  await expect(button(page, "Continue Friday, Spring 13 08:00")).toBeFocused()
   await page.keyboard.press("ArrowDown")
   await page.keyboard.press("e")
   await expect(
@@ -112,12 +108,11 @@ test("asks before a new game takes the place of the saved one", async ({
   expect(await kept(page)).toBe(SAVED)
 
   await button(page, "Play alone").click()
-  await button(page, "Start on Friday").click()
+  await button(page, "Start a new game").click()
   await hasStarted(page)
-  expect((await getState(page)).playFrom).toBeNull()
   await expect
-    .poll(async () => (await stateKept(page)).playFrom, { timeout: 10_000 })
-    .toBeNull()
+    .poll(async () => (await stateKept(page)).step, { timeout: 10_000 })
+    .toBeLessThan(SAVED_AT)
 })
 
 test("keeps what it can't read until the player gives it up", async ({
@@ -130,7 +125,7 @@ test("keeps what it can't read until the player gives it up", async ({
   await button(page, "Play alone").click()
   await expect(page.getByText(/Refresh the page/)).toBeVisible()
   expect(await kept(page)).toBe(NEWER)
-  await button(page, "Start on Friday").click()
+  await button(page, "Start a new game").click()
   await hasStarted(page)
   await expect
     .poll(() => kept(page), { timeout: 10_000 })

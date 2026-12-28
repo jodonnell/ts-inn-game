@@ -9,7 +9,7 @@ import { NO_INPUT } from "@/src/shared/sim/input"
 import { isToMakeUp } from "@/src/sim/makingUp"
 import { isRemark } from "@/src/sim/passingBy"
 import { innWorld as world } from "@/src/sim/rooms"
-import { createGame, type GameState, type Guest } from "@/src/sim/state"
+import { type GameState, type Guest } from "@/src/sim/state"
 import { happinessOf } from "@/src/sim/stays"
 import { tick } from "@/src/sim/tick"
 import { minutesToWalk } from "@/src/sim/ways"
@@ -18,6 +18,7 @@ import { EAGER, guestIn, morning, NEVER, ROOM, untilSo } from "./downstairs"
 import { at, DAY, HOUR, minutesOf, stayingFriday } from "./saturday"
 import { asleepSince } from "./tired"
 import { dusted } from "../dusted"
+import { busyMorning } from "./busyMorning"
 
 /*
  * Guests who are here for work and do it from the lobby: see sitting.ts.
@@ -27,7 +28,7 @@ const { hours, breaks, atOnce } = CONFIG.worksHere
 
 /** Early on Friday, with nobody but who is here for work, and works here. */
 const beforeWork = (seed: number, change: Partial<Guest> = {}): GameState => {
-  const game = createGame(world, { seed, players: ["ann", "bob"] })
+  const game = busyMorning(world, { seed, players: ["ann", "bob"] })
   const guests = game.guests
     .filter(({ purpose, wasHere }) => purpose === "work" && wasHere)
     .map((guest) => ({
@@ -186,10 +187,10 @@ const QUICK: Config = {
   guestSpeed: NEVER.guestSpeed * 4,
   riseSteps: NEVER.riseSteps / 4,
 }
-const quickly = (start: GameState): GameState => {
-  const played = Math.round((start.step - start.playFrom!) / 4)
-  return { ...start, step: start.playFrom! + played }
-}
+const quickly = (start: GameState): GameState => ({
+  ...start,
+  step: Math.round(start.step / 4),
+})
 
 it("takes one break or two on any day of theirs, from any room", () => {
   const count = { 1: 0, 2: 0 } as Record<number, number>

@@ -85,9 +85,6 @@ export const RoomScreen = ({
       {room.kind === "lobby" && (
         <>
           <Players words={words} lobby={room} />
-          {room.begins !== undefined && (
-            <p>{words.menu(room.begins ? "fromSaturday" : "fromFriday")}</p>
-          )}
           <button
             type="button"
             className="primary ready"

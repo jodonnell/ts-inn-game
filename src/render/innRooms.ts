@@ -1,15 +1,8 @@
-import type {
-  Mesh,
-  BufferGeometry,
-  Material,
-  Object3D,
-  ShaderMaterial,
-} from "three"
+import type { BufferGeometry, Material, Object3D, ShaderMaterial } from "three"
 import type { Config } from "@/src/sim/config"
-import { roomAt, type RoomMap, type World } from "@/src/sim/world"
+import { type RoomMap, type World } from "@/src/sim/world"
 import type { conditionOf } from "./condition"
 import { shadeWindowLight, type createLights } from "./lights"
-import { screenShapes } from "./ornaments"
 import { readyMesh } from "@/src/shared/render/readyMesh"
 import { buildingRoom, type BuiltRoom } from "./room"
 import { fireShapes, type createShine } from "./shine"
@@ -31,8 +24,6 @@ export type InnRoom = BuiltRoom &
     material: Material
     /** The light in its air, which is gone while it is dark. */
     air: readonly Object3D[]
-    /** Of phones: each is there only while it is on. */
-    screens: readonly Mesh[]
     /** Makes another material like its own. */
     makeMaterial: () => Material
     /** Frees its materials. Its shapes are freed by who has the scene. */
@@ -71,7 +62,7 @@ export const createRoomBuilder = (
     const material = makeMaterial()
     // What hangs on its walls is lit as the rest of it.
     const hung = makeMaterial()
-    stirring.stir(hung, map === roomAt(world, world.desk))
+    stirring.stir(hung)
 
     const { pane, shade } = shine
     const shared = sharedWalls(world, map, config)
@@ -98,13 +89,10 @@ export const createRoomBuilder = (
       group.add(mesh)
       return mesh
     }
-    const screens = screenShapes(room).map((shape) =>
-      addShining("screen", shape, shine.screen),
-    )
     for (const shape of fireShapes(room)) addShining("fire", shape, shine.fire)
     return {
       ...built,
-      ...{ room, material, air, screens, makeMaterial },
+      ...{ room, material, air, makeMaterial },
       dispose() {
         for (const each of materials) each.dispose()
       },

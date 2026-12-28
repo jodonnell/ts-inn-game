@@ -5,7 +5,7 @@ import { innWorld as world } from "@/src/sim/rooms"
 const rooms = Object.keys(world.guestRooms)
 /** On the first day, on which the storm gets in nowhere. */
 const open = (closedRooms: readonly string[]) => ({
-  ...{ step: 0, playFrom: 0, stormHit: {}, kitchen: null, closedRooms },
+  ...{ step: 0, stormHit: {}, kitchen: null, closedRooms },
 })
 
 /** With the kitchen open too. */

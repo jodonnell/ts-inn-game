@@ -59,7 +59,7 @@ export const withOneWashed = ({ work: _, ...kitchen }: Kitchen): Kitchen => {
  */
 export const stepWashingUp = (
   world: World,
-  state: Pick<GameState, "kitchen" | "trays" | "step" | "playFrom">,
+  state: Pick<GameState, "kitchen" | "trays" | "step">,
   worked: readonly Work[],
   config: Config,
 ): Pick<GameState, "kitchen" | "trays"> => {

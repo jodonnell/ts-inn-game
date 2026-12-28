@@ -8,7 +8,7 @@ import { SHOUTS } from "@/src/sim/outage"
 import { stayingIn } from "@/src/sim/outings"
 import { cutPower, isPowerOut } from "@/src/sim/power"
 import { innWorld } from "@/src/sim/rooms"
-import { createGame, type GameState, type Guest } from "@/src/sim/state"
+import { type GameState, type Guest } from "@/src/sim/state"
 import { middleOf, roomAt, type Place } from "@/src/sim/world"
 import { dusted } from "../dusted"
 import { quietInn as world } from "../quietInn"
@@ -16,6 +16,7 @@ import { innWith, NOW, run, workAt } from "./chores"
 import { minutesOf, NOBODY_COMES } from "./saturday"
 import { asleepSince, atEase, awakeSince, onlyResting, outOfBed } from "./tired"
 import { isSaidBy } from "@/src/sim/speech"
+import { busyMorning } from "./busyMorning"
 
 /*
  * What goes on while the power is out: see outage.ts.
@@ -30,7 +31,7 @@ const BY_BOX: Place = {
 }
 
 /** Everybody who sleeps in the inn at first, but up by now, and with nowhere to go. */
-const awake = createGame(innWorld, { seed: 1, players: [] })
+const awake = busyMorning(innWorld, { seed: 1, players: [] })
   .guests.filter(({ plan }) => plan === "stay")
   .map(({ busyUntil: _, craving: __, ...guest }): Guest => {
     void [_, __]
@@ -138,7 +139,7 @@ describe("guests in their rooms", () => {
 describe("guests who are downstairs", () => {
   const [inRoom] = awake
   const atDesk: Guest = {
-    ...createGame(world, { seed: 1, players: [] }).guests[0],
+    ...busyMorning(world, { seed: 1, players: [] }).guests[0],
     ...{ id: "waits", plan: "wait", place: world.desk },
   }
   const linesOf = (id: string, shouts: ReturnType<typeof shoutedIn>) =>

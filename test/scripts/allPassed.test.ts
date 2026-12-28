@@ -1,5 +1,12 @@
 import { execFileSync } from "node:child_process"
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
@@ -38,6 +45,19 @@ const report = (units: readonly string[], specs: readonly string[]) => {
       errors: [],
     })
 }
+/** What it says, and what it puts on the page of the run. */
+const saidWith = (env: Record<string, string>) => {
+  const page = join(folder, "page.md")
+  const log = execFileSync(
+    process.execPath,
+    ["scripts/github/allPassed.ts", folder],
+    {
+      encoding: "utf8",
+      env: { ...process.env, ...env, GITHUB_STEP_SUMMARY: page },
+    },
+  )
+  return { log, page: existsSync(page) ? readFileSync(page, "utf8") : "" }
+}
 const didPass = (env: Record<string, string>) => {
   try {
     execFileSync(process.execPath, ["scripts/github/allPassed.ts", folder], {
@@ -50,7 +70,7 @@ const didPass = (env: Record<string, string>) => {
   }
 }
 const GAME = "test/game/sim/bag.test.ts"
-const INN = "test/sim/goose.test.ts"
+const INN = "test/sim/mice.test.ts"
 const OUTSIDE = "test/outside/town/sim/bags.test.ts"
 const SHARED = "test/shared/sim/random.test.ts"
 
@@ -79,6 +99,21 @@ describe("whether all passed", () => {
     expect(didPass({ ...SKIPPED, CHANGES: "failure", PART: "none" })).toBe(
       false,
     )
+  })
+
+  it("links to the earlier run in which all of the commit passed", () => {
+    const EARLIER = "https://github.com/runs/1"
+    const none = { ...FINE, ...SKIPPED, PART: "none" }
+    const { log, page } = saidWith({ ...none, EARLIER })
+    expect(log).toContain(`Tested before: ${EARLIER}`)
+    expect(page).toContain(EARLIER)
+    expect(saidWith({ ...none, EARLIER: "" }).log).not.toContain("before")
+  })
+
+  it("isn't so by an earlier run if tests were chosen all the same", () => {
+    const EARLIER = "https://github.com/runs/1"
+    for (const PART of ["all", "inn", ""])
+      expect(didPass({ ...FINE, ...SKIPPED, PART, EARLIER })).toBe(false)
   })
 
   it("isn't so if nobody knows what was chosen", () => {

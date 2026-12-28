@@ -33,7 +33,7 @@ export type Lodger = Readonly<{
 }>
 
 /**
- * Each guest but the walk-in from the storm: first those who sleep at the inn from the
+ * Each guest: first those who sleep at the inn from the
  * start, then who comes in later, and last people from the town, who are no guests. The
  * state says who has which: see `look` in state.ts.
  */

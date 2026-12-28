@@ -53,9 +53,8 @@ describe("the menu", () => {
     const view = menu.view()
     expect(view).toMatchObject({ kind: "playing", seat: 1, friend: null })
     if (view.kind !== "playing") return
-    const { players, playFrom } = view.game.getFrame().current
+    const { players } = view.game.getFrame().current
     expect(players).toHaveLength(1)
-    expect(playFrom).toBeNull()
   })
 
   it("opens a room under the player's name", async () => {

@@ -466,13 +466,13 @@ describe("a room whose repair is paid", () => {
     "has guests come for it on that day, seed %i",
     (random) => {
       const comesTo = (rooms: readonly string[]) => {
-        const arrivals = { day: DAY_CLOSED, came: 0, due: [] }
+        const arrivals = { day: DAY_CLOSED, came: 1, due: [] }
         const start = lastStep(rooms, { arrivals, random })
         const { day, due } = step(start).arrivals
         expect(day).toBe(DAY_CLOSED + 1)
         return due.length
       }
-      const { from, to } = CONFIG.arrivals.later.extra
+      const { from, to } = CONFIG.arrivals.extra
       const open = Object.keys(world.guestRooms).length
       // One comes for each room, and at times one more.
       const more = comesTo(CLOSING) - open

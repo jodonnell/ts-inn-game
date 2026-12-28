@@ -9,12 +9,13 @@ import { NO_INPUT } from "@/src/shared/sim/input"
 import { moneyOf } from "@/src/sim/money"
 import { randomBelow, seedRandom } from "@/src/shared/sim/random"
 import { quietInn as innWorld } from "../quietInn"
-import { createGame, type GameState } from "@/src/sim/state"
+import { type GameState } from "@/src/sim/state"
 import { fakeFrames } from "../shared/session/fakeFrames"
 import { fakeLink, statesIn } from "../shared/session/fakeLink"
 import { lyingOnly } from "../sim/lying"
 import { askedAt } from "../sim/heard"
 import { withLowFire } from "../sim/states"
+import { busyMorning } from "../sim/busyMorning"
 
 const STEP_MS = 1000 / CONFIG.stepsPerSecond
 const controls: InputSource = {
@@ -148,7 +149,7 @@ describe("player 2, with nobody at the other end", () => {
 
 describe("a saved game", () => {
   const key = { kind: "player", id: "p2" } as const
-  const fresh = createGame(innWorld, { seed: 5, players: ["p1", "p2"] })
+  const fresh = busyMorning(innWorld, { seed: 5, players: ["p1", "p2"] })
   const keys = { ...fresh.keys, "room-3": key }
   const saved = withLowFire({ ...fresh, step: 80, keys })
 
@@ -243,7 +244,7 @@ it("has the friend get each state to the letter, from what is new in it", () => 
 }, 30_000)
 
 it("has the answers of player 2 go by the latest state that came", () => {
-  const fresh = createGame(innWorld, { seed: 5, players: ["p1", "p2"] })
+  const fresh = busyMorning(innWorld, { seed: 5, players: ["p1", "p2"] })
   const [guest] = fresh.guests
   const talk = { guest: guest.id, line: "complaint", since: 0 } as const
   const state: GameState = {
@@ -282,7 +283,7 @@ it("has the answers of player 2 go by the latest state that came", () => {
 })
 
 it("has player 2 close the report once their own window shows it", () => {
-  const fresh = createGame(innWorld, { seed: 5, players: ["p1", "p2"] })
+  const fresh = busyMorning(innWorld, { seed: 5, players: ["p1", "p2"] })
   const [one, two] = fresh.players
   const reading: GameState = {
     ...fresh,
@@ -323,7 +324,7 @@ it.each([[["p2"]], [["p2", "p1", "p3"]], [["p2", "ann"]]])(
     const onPlay = vi.fn()
     const { connection } = fakeLink()
     const take = followHost(connection, { controls, onPlay, ...frames.options })
-    const state = createGame(innWorld, { seed: 5, players })
+    const state = busyMorning(innWorld, { seed: 5, players })
     take({ kind: "state", state, used: { input: 0, ahead: 0 } })
     expect(onPlay).not.toHaveBeenCalled()
     expect(warn).toHaveBeenCalledOnce()

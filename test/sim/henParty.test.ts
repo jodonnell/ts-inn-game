@@ -162,7 +162,7 @@ describe("the night of the hen party", () => {
     it("they leave a ruin, more than anybody else does", () => {
       const lies = litterIn(world, morning, THEIRS, CONFIG)
       const { othersLeft } = CONFIG.makingUp
-      expect(lies.length).toBeGreaterThanOrEqual(othersLeft.later.to)
+      expect(lies.length).toBeGreaterThanOrEqual(othersLeft.to)
       expect(isMudIn(morning, THEIRS).length).toBeGreaterThan(0)
       const [bed] = world.rooms[THEIRS].fixtures
       expect(morning.fixtures[bed.id].linen).toBe("used")

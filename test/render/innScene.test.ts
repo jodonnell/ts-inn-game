@@ -24,7 +24,7 @@ import { usedCupIdOf } from "@/src/sim/cups"
 import { bigBagIdOf } from "@/src/sim/litter"
 import { CONFIG } from "@/src/sim/config"
 import { quietInn as innWorld } from "../quietInn"
-import { createGame, type GameState, type Guest } from "@/src/sim/state"
+import { type GameState, type Guest } from "@/src/sim/state"
 import { isSeeThrough, seenAt, shownIn } from "../shared/render/looking"
 import {
   at,
@@ -45,7 +45,6 @@ import {
   ownSceneOf,
   find,
   spotOf,
-  GET_UP,
 } from "./shownInn"
 import { still } from "./still"
 import { lampSpots } from "@/src/render/windowsAndLamps"
@@ -53,16 +52,7 @@ import { lampSpots } from "@/src/render/windowsAndLamps"
 /** What a guest room is called in these tests that have one with a name */
 const NAMES: RoomNames = { "room-1": "Master bedroom" }
 
-/** And one that is reserved on the first day */
-const RESERVED = "room-5"
-
-const namedInn = builtOnce(NAMES, {
-  ...innWorld,
-  guestRooms: {
-    ...innWorld.guestRooms,
-    [RESERVED]: { ...innWorld.guestRooms[RESERVED], reservedOn: 0 },
-  },
-})
+const namedInn = builtOnce(NAMES)
 
 /** The leaves of a door, as each room it is in has one. */
 const leavesOf = (scene: Scene, id: string) => {
@@ -228,28 +218,11 @@ describe("the inn's scene", () => {
     expect(named).toEqual(Array(9).fill("key rack"))
   })
 
-  it("has a sign at the key of a reserved room, for as long as it is", () => {
-    const { x, width } = innWorld.guestRooms[RESERVED].keySlot
-    const middle = (x + width / 2) / CONFIG.unitsPerTile
+  it("has one at the key of a room that somebody has booked, and of no other", () => {
     const { scene, show } = namedInn()
-    const seenOn = (step: number) => {
-      show(still(game({ ann: lobby }, { step })), "ann")
-      const y = 0.55
-      return seenAt(scene, { x: middle, y, z: cornerOf("lobby").z + 4.1 })
-    }
-    expect(seenOn(0)).toBe("reserved sign")
-    expect(seenOn(CONFIG.stepsPerDay)).toBe("walls")
-  })
-
-  it("has one at the key of any other room that somebody has booked", () => {
-    const { scene, show } = namedInn()
-    const others = Object.entries(innWorld.guestRooms).filter(
-      ([room]) => room !== RESERVED,
-    )
-    for (const [room, { keySlot }] of others) {
+    for (const [room, { keySlot }] of Object.entries(innWorld.guestRooms)) {
       const middle = (keySlot.x + keySlot.width / 2) / CONFIG.unitsPerTile
-      // Once no room is reserved for the ending any more
-      const start = game({ ann: lobby }, { step: CONFIG.stepsPerDay })
+      const start = game({ ann: lobby })
       const kept = { who: "planner", room, at: 0 } as const
       const seenWith = (bookings: GameState["bookings"]) => {
         show(still({ ...start, bookings }), "ann")
@@ -1027,13 +1000,6 @@ describe("the things the scene is made of", () => {
     inn.show(still(busy), "ann")
     const players = busy.players.map((each) => ({ ...each, workIn: 0 }))
     inn.show(still({ ...busy, players }), "ann")
-    // The opening scene, where someone is in bed
-    const scene = createGame(innWorld, {
-      ...{ seed: 1, players: ["ann", "bob"], scene: true },
-    })
-    for (const step of [130, 300, GET_UP + 15]) {
-      inn.show(still({ ...scene, step }), "ann")
-    }
     // Something is picked up.
     for (const lies of [true, false]) {
       const litter = lies

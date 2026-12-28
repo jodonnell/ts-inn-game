@@ -95,16 +95,16 @@ type NoShelfTap = Readonly<{
 export type LaundryTap = MachineTap | SheetsTap | NoShelfTap
 
 type Stocked = Carriables &
-  Pick<GameState, "step" | "playFrom" | "power" | "laundry" | "innOwns">
+  Pick<GameState, "step" | "power" | "laundry" | "innOwns">
 type Around = Stocked & Pick<GameState, "fixtures">
 /** What tells which rooms are closed: see openRooms.ts. */
-type Open = Pick<GameState, "closedRooms" | "kitchen" | "step" | "playFrom">
+type Open = Pick<GameState, "closedRooms" | "kitchen" | "step">
 
 /** What time it is for the machines, which stands still for them while the power is out. */
 const nowIn = (
-  { step, playFrom, power }: Pick<GameState, "step" | "playFrom" | "power">,
+  { step, power }: Pick<GameState, "step" | "power">,
   config: Config,
-) => timeOf({ step: cutSince(power) ?? step, playFrom }, config)
+) => timeOf({ step: cutSince(power) ?? step }, config)
 
 /** For how many minutes a machine runs, which is less for the washer that can be bought. */
 const minutesFor = (
@@ -120,7 +120,7 @@ const minutesFor = (
  * Whether a machine has something in it that isn't done yet.
  */
 export const isRunning = (
-  state: Pick<GameState, "step" | "playFrom" | "power" | "laundry">,
+  state: Pick<GameState, "step" | "power" | "laundry">,
   machine: Machine,
   config: Config,
 ): boolean => {
@@ -133,7 +133,7 @@ export const isRunning = (
  * It stays the same while the power is out.
  */
 export const shareDoneOf = (
-  state: Pick<GameState, "step" | "playFrom" | "power" | "laundry" | "innOwns">,
+  state: Pick<GameState, "step" | "power" | "laundry" | "innOwns">,
   machine: Machine,
   config: Config,
 ): number | null => {
@@ -149,11 +149,11 @@ export const shareDoneOf = (
  * long as it had to go then.
  */
 export const goesOn = (
-  state: Pick<GameState, "step" | "playFrom" | "power" | "laundry">,
+  state: Pick<GameState, "step" | "power" | "laundry">,
   config: Config,
 ): Laundry => {
-  const { laundry, step, playFrom } = state
-  const stood = timeOf({ step, playFrom }, config) - nowIn(state, config)
+  const { laundry, step } = state
+  const stood = timeOf({ step }, config) - nowIn(state, config)
   const later = (machine: Machine): Load | null => {
     const load = laundry[machine]
     return load && isRunning(state, machine, config)

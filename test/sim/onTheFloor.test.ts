@@ -6,11 +6,12 @@ import { NO_INPUT, type Inputs } from "@/src/shared/sim/input"
 import { isOnFloor } from "@/src/sim/onTheFloor"
 import { askedOf } from "@/src/sim/report"
 import { innWorld as inn } from "@/src/sim/rooms"
-import { createGame, type GameState, type Player } from "@/src/sim/state"
+import { type GameState, type Player } from "@/src/sim/state"
 import { speakUp } from "@/src/sim/talking"
 import { reasonsOf, starsOf } from "@/src/sim/stays"
 import { frozenTick } from "./frozen"
 import { at, DAY, fridayNight, HOUR, minutesOf } from "./saturday"
+import { busyMorning } from "./busyMorning"
 
 const { falls, wakeAt } = CONFIG.bedtime
 const { rooms, guestRooms } = inn
@@ -69,7 +70,7 @@ describe("midnight for who is still up", () => {
   })
 
   it("has nobody at the desk speak to who sleeps there", () => {
-    const game = createGame(inn, { seed: 1, players: ["ann"] })
+    const game = busyMorning(inn, { seed: 1, players: ["ann"] })
     const waits = game.guests.find(({ plan }) => plan === "wait")!
     const [ann] = game.players
     const beside = { ...ann, place: waits.place }

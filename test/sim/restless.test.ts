@@ -3,10 +3,11 @@ import { stateOf } from "@/src/sim/check"
 import { CONFIG } from "@/src/sim/config"
 import { restlessnessAt } from "@/src/sim/restless"
 import { innWorld as world } from "@/src/sim/rooms"
-import { createGame, type GameState, type Guest } from "@/src/sim/state"
+import { type GameState, type Guest } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import { guestIn, morning, NEVER, untilSo } from "./downstairs"
 import { DAY, HOUR, minutesOf } from "./saturday"
+import { busyMorning } from "./busyMorning"
 
 /*
  * How much guests want to get out of their room: see restless.ts.
@@ -66,7 +67,7 @@ describe("how much a guest wants to get out", () => {
 
   it("goes at a rate of each guest's own, from nothing as the game starts", () => {
     const all = Array.from({ length: 20 }, (_, seed) =>
-      createGame(world, { seed, players: ["ann"] }),
+      busyMorning(world, { seed, players: ["ann"] }),
     ).flatMap(({ guests }) => guests.map((guest) => guest.restless))
     for (const { level, rises } of all) {
       expect(level).toBe(0)
