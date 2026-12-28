@@ -23,15 +23,19 @@ export const DINNER = {
   latest: 20 * 60 + 30,
 }
 
-/** Whether a player is there, and up. */
-const isSeen = ({ players }: WholeState, inputs: Inputs): boolean =>
+/** Whether a player is there, and up. For who rests the day goes by at a glance. */
+const isSeen = ({ players, town }: WholeState, inputs: Inputs): boolean =>
   players.some(
-    ({ id, inBed }) => inBed === undefined && !inputOf(inputs, id).away,
+    ({ id, inBed }) =>
+      inBed === undefined &&
+      !town?.rests.includes(id) &&
+      !inputOf(inputs, id).away,
   )
 
 const isDue = (
   state: WholeState,
-  isFirst: boolean,
+  /** It is still to be the first, and nobody is there to see it. */
+  isWaiting: boolean,
   config: Config,
 ): boolean => {
   const { dinner } = state
@@ -41,7 +45,7 @@ const isDue = (
   if (dinner && dayOf(dinner.from, config) === dayOf(now, config)) return false
   if (!isKitchenOpen(state, config) || !isSupplied(state, "food", config))
     return false
-  return !isFirst || minute >= DINNER.waits
+  return !isWaiting || minute >= DINNER.waits
 }
 
 /** The inn after a step, with dinner on the table if it is time for that. */

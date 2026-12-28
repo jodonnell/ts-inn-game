@@ -71,6 +71,15 @@ describe.each([{ players: ["ann"] }, { players: ["ann", "bob"] }])(
       expect(again.dinner?.isFirst).toBe(true)
     })
 
+    it("has the first wait for who rests to be up again", () => {
+      const rests = withTown(atTime(begun(players), DINNER.at - 60), {
+        rests: players,
+      })
+      const first = until(rests, isOn)
+      expect(first.town!.rests).toEqual([])
+      expect(first.dinner?.isFirst).toBe(true)
+    })
+
     it("is brought to who is hurt, who stays in bed", () => {
       const first = until(before(begun(players)), isOn)
       const { patient } = first.town!
