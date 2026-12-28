@@ -90,8 +90,8 @@ export const ARENA_IDS: Readonly<Record<ArenaId, 0>> = {
 }
 
 /** A map of the town other than the one that is played: see town/sim/theMap.ts. */
-export type MapId = "old"
-export const MAP_IDS: Readonly<Record<MapId, 0>> = { old: 0 }
+export type MapId = "old" | "refuge"
+export const MAP_IDS: Readonly<Record<MapId, 0>> = { old: 0, refuge: 0 }
 
 /** How many waves come in one. Where nobody comes in waves, it is always the first. */
 export const wavesIn = (id: ArenaId): number =>

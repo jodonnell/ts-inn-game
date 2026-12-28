@@ -32,6 +32,8 @@ export type Plan = Readonly<{
   people: Readonly<Record<RescuedId, Readonly<{ x: number; y: number }>>>
   /** Where the inn by the lake has its north-west corner: see lakeside.ts. */
   lakeside: Readonly<{ x: number; y: number }>
+  /** People live there, and have long gone through all that is in it. */
+  livedIn?: Piece
   /** Whoever is in here is through the inn's door, */
   door: Piece
   /** and here they begin. */

@@ -12,6 +12,7 @@ import {
   type Side,
   type TownThing,
 } from "./kinds"
+import { isInPiece } from "./places"
 import { planOf } from "./plans"
 import type { Plan } from "./plan"
 import type { Post } from "./posts"
@@ -146,7 +147,7 @@ export const pointOf = ({ x, y }: Point): Point => ({
 })
 
 const makeTown = (plan: Plan, night: number, shut: readonly Bar[]): Town => {
-  const { size, houses, posts, starts } = plan
+  const { size, houses, posts, starts, livedIn } = plan
   const things = [...plan.things, ...shut.map(({ thing }) => thing)]
   const walls = houses.flatMap((house) =>
     house.isShut ? [rectOf(house)] : wallsOf(house).map(rectOf),
@@ -190,7 +191,11 @@ const makeTown = (plan: Plan, night: number, shut: readonly Bar[]): Town => {
   return {
     ...{ plan, night, arena, things, shut },
     posts: posts.map((post) => ({ ...post, ...pointOf(post) })),
-    finds: findsAmong(plan, things, isFree),
+    finds: findsAmong(
+      plan,
+      livedIn ? things.filter((each) => !isInPiece(livedIn, each)) : things,
+      isFree,
+    ),
     fillers: fillersAmong(things, isFree),
   }
 }

@@ -32,7 +32,7 @@ it("has a look for every kind of thing there is", () => {
     expect(makerOf(kind, false), kind).toBeDefined()
 })
 
-describe.each([undefined, "old"] as const)("the town (%s)", (map) => {
+describe.each([undefined, "old", "refuge"] as const)("the town (%s)", (map) => {
   const { plan, things: all } = townOn(0, map)
 
   it("is drawn about where the rules have it", () => {

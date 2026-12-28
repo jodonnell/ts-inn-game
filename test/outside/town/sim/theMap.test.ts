@@ -7,7 +7,7 @@ import { YARD } from "@/src/outside/combat/sim/yard/numbers"
 
 /* What has to be so of whichever map of the town is used: see docs/town-plan.md. */
 
-describe.each([undefined, "old"] as const)("the map (%s)", (map) => {
+describe.each([undefined, "old", "refuge"] as const)("the map (%s)", (map) => {
   const { size, things, spots, dens, people, home, cars } = mapOf(map)
   const [wide, deep] = [size.width / TILE, size.height / TILE]
 
@@ -94,7 +94,8 @@ describe.each([undefined, "old"] as const)("the map (%s)", (map) => {
     expect(new Set(spots.map(({ id }) => id)).size).toBe(spots.length)
   })
 
-  it("has what somebody at the inn needs", () => {
+  // Those in the diner have no inn to build.
+  it.skipIf(map === "refuge")("has what somebody at the inn needs", () => {
     const always = spots.flatMap((spot) => spot.always ?? [])
     expect(always).toEqual(expect.arrayContaining(["flour", "trophy"]))
     const needed = spots.flatMap((spot) => spot.whenNeeded ?? [])
