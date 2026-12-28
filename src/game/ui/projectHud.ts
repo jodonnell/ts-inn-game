@@ -1,6 +1,7 @@
 import { TOWN_CONFIG } from "@/src/game/sim/config"
 import { needsOf, type Need } from "@/src/game/sim/projects"
 import type { WholeState } from "@/src/game/sim/state"
+import { isInOpening } from "@/src/game/sim/stepTown"
 import type { Config } from "@/src/sim/config"
 import { placeOfWork, projectsOf, type ProjectId } from "@/src/sim/projects"
 import { isNear } from "@/src/sim/reach"
@@ -27,6 +28,7 @@ export const projectsShownTo = (
   config: Config = TOWN_CONFIG,
 ): readonly ProjectShown[] => {
   const { town, players } = state
+  if (isInOpening(town)) return []
   const own = players.find(({ id }) => id === playerId)
   if (!town || town.night || !own || own.inBed !== undefined) return []
   const here = findRoom(world, own.place)
