@@ -10,9 +10,12 @@ import type { Pocket } from "@/src/outside/town/session/pocket"
 import { PISTOL_STEPS, STEP_COSTS } from "@/src/outside/town/sim/gives"
 import { packOf } from "@/src/outside/town/sim/packing"
 import { TOWN_WORDS } from "@/src/outside/town/ui/townWords"
+import { wayToDesk } from "@/src/sim/beds"
 import { innWorld } from "@/src/sim/rooms"
+import { worldOf } from "@/src/sim/wings"
 import { besideArmorer } from "../sim/atBench"
-import { after, pressing, withTown } from "../sim/days"
+import { after, pressing, withAt, withTown } from "../sim/days"
+import { grown } from "../sim/grown"
 
 /* All that the armorer makes, on one panel. */
 
@@ -44,6 +47,29 @@ describe("the panel of what he makes", () => {
     expect(hud.chest).toBeNull()
     const closed = withTown(open, { looks: undefined })
     expect(homeHudOf(innWorld, closed, "ann")!.bench).toBeNull()
+  })
+
+  it("is there too in a wing of the inn that was opened later", () => {
+    const evening = grown(14 * 60)
+    const [room] = Object.entries(evening.livedIn!).find(
+      ([, who]) => who === "armorer",
+    )!
+    const world = worldOf(innWorld, evening)
+    const desk = wayToDesk(world, room)!
+    const armorer = { ...evening.town!.residents.armorer!, place: desk.down }
+    const { people, residents } = evening.town!
+    const there = withAt(
+      withTown(evening, {
+        residents: { ...residents, armorer },
+        people: { ...people, ann: { ...people.ann, blue: 0 } },
+        looks: { ann: { since: evening.step, maker: "armorer" } },
+      }),
+      desk.beside,
+    )
+    const { offers } = homeHudOf(innWorld, there, "ann")!.bench!
+    expect(offers.length).toBeGreaterThan(1)
+    // The keys go by the same.
+    expect(benchOf(innWorld, there, "ann")!.offers).toEqual(offers)
   })
 
   it("has a place of its own for each, with guns beside all else", () => {

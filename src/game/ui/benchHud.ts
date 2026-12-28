@@ -4,6 +4,7 @@ import { asTheyDo } from "@/src/game/sim/residents"
 import type { WholeState } from "@/src/game/sim/state"
 import type { Config } from "@/src/sim/config"
 import { moneyOf } from "@/src/sim/money"
+import { worldOf } from "@/src/sim/wings"
 import type { World } from "@/src/sim/world"
 import type { LineId } from "@/src/outside/town/sim/lines"
 import type { RescuedId } from "@/src/outside/town/sim/place"
@@ -20,7 +21,7 @@ export type BenchHud = Readonly<{
 
 /** The panel that this player has open, if they have one. */
 export const benchOf = (
-  world: World,
+  inn: World,
   state: WholeState,
   id: string,
   config: Config = TOWN_CONFIG,
@@ -28,6 +29,8 @@ export const benchOf = (
   const { town } = state
   const who = town?.looks?.[id]?.maker
   if (!town || !who) return null
+  // They may live in a wing.
+  const world = worldOf(inn, state)
   const rows = [0, 0]
   return {
     ...{ who, says: asTheyDo(world, state, who, config) },
