@@ -1,4 +1,6 @@
 import type { Inputs } from "@/src/shared/sim/input"
+import { whatIn } from "@/src/outside/town/sim/packing"
+import type { LootId } from "@/src/outside/town/sim/place"
 import type { Config } from "@/src/sim/config"
 import {
   PROJECT_IDS,
@@ -84,6 +86,27 @@ const withUsed = (
     if (town) return { ...now, town }
     return { ...now, projects: { ...now.projects, [id]: was } }
   }, after)
+}
+
+/**
+ * Whether something is still to be built in, and is neither at the inn nor in any backpack or
+ * suitcase. What there is only one of then lies out there again.
+ */
+export const isLostAndNeeded = (
+  { town, projects }: WholeState,
+  what: LootId,
+  config: Config,
+): boolean => {
+  if (!town) return false
+  const isNeeded = projectsOf({ projects }).some(([id, { stage, paid }]) =>
+    config.projects[id].stages
+      .slice(paid ? stage + 1 : stage)
+      .some(({ takes }) => Object.hasOwn(takes, what)),
+  )
+  const isCarried =
+    Object.values(town.packs).some((pack) => whatIn(pack).includes(what)) ||
+    town.bags.some((bag) => bag.what.includes(what))
+  return isNeeded && !isCarried && innHas(town, what) === 0
 }
 
 type Inn = (state: WholeState, inputs: Inputs, config: Config) => WholeState

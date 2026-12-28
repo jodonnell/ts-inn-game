@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest"
 import { stateOf } from "@/src/game/sim/check"
 import { FIRST_DAY, TOWN_CONFIG as config } from "@/src/game/sim/config"
-import type { WholeState } from "@/src/game/sim/state"
+import { goOut } from "@/src/game/sim/leaving"
+import type { Town, WholeState } from "@/src/game/sim/state"
 import { innHas } from "@/src/game/sim/storeroom"
 import { LOOT } from "@/src/outside/town/sim/gives"
 import type { LootId } from "@/src/outside/town/sim/place"
@@ -172,5 +173,35 @@ describe("the baker in an inn without a kitchen", () => {
   it("begins to once there is one", () => {
     const state = after(withBaker(atTime(begun(), 8 * 60)), 2)
     expect(state.town!.bread?.loaves).toBeGreaterThan(0)
+  })
+})
+
+describe("the burner", () => {
+  const { x, y } = { x: 0, y: 0 }
+  const burner = { what: "burner" as const, x, y }
+  const isOutThere = (state: WholeState, more: Partial<Town>) => {
+    const { town } = goOut(state, { ...state.town!, had: ["burner"], ...more })
+    return Object.values(town!.night!.lies).flat().includes("burner")
+  }
+
+  it("lies out there again if it was lost before it was built in", () => {
+    expect(isOutThere(start(), {})).toBe(true)
+  })
+
+  it("doesn't as long as it is anywhere, nor once it isn't needed", () => {
+    const bag = {
+      ...{ x, y },
+      owner: "ann",
+      what: ["burner" as const],
+      foes: [],
+    }
+    expect(isOutThere(start(), { chest: [burner] })).toBe(false)
+    expect(isOutThere(start(), { packs: { ann: [burner] } })).toBe(false)
+    expect(isOutThere(start(), { bags: [bag] })).toBe(false)
+    expect(isOutThere(begun(["ann"]), {})).toBe(false)
+    const paid = { stage: 1, work: 5, paid: true as const }
+    const state = start()
+    const projects = { ...state.projects, kitchen: paid }
+    expect(isOutThere({ ...state, projects }, {})).toBe(false)
   })
 })

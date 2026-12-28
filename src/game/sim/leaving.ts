@@ -9,6 +9,7 @@ import {
 } from "@/src/sim/clock"
 import { CALLER } from "@/src/sim/booked"
 import { withoutCall } from "@/src/sim/bookings"
+import { isLostAndNeeded } from "./projects"
 import type { Config } from "@/src/sim/config"
 import { withEarned } from "@/src/sim/money"
 import {
@@ -80,10 +81,12 @@ export const goOut = (
     })),
     ...{ isFirst, owns: town.owns, places: placesIn(town.owns) },
     ...{ isBakerHome: town.baker !== undefined, bags: town.bags },
-    // What the inn uses up is there each night, and so is medicine until it is given.
+    // What the inn uses up is there each night, and so is medicine until it is given. What was
+    // lost before it was built in is there again.
     had: town.had.filter(
       (each) =>
         !USED_UP.includes(each) &&
+        !isLostAndNeeded({ ...state, town }, each, TOWN_CONFIG) &&
         (each !== "medicine" ||
           town.stock.medicine > 0 ||
           town.patient?.since !== undefined),
