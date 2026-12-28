@@ -5,7 +5,8 @@ import { createGamepad } from "@/src/shared/session/gamepad"
 import { createKeyboard } from "@/src/shared/session/keyboard"
 import { createStreetControls } from "@/src/outside/town/session/streetControls"
 import { chestDoes, inCells, type Store } from "@/src/outside/town/sim/chest"
-import { CHEST } from "@/src/outside/town/sim/numbers"
+import { LOOT } from "@/src/outside/town/sim/gives"
+import { CHEST, THROWS_AFTER } from "@/src/outside/town/sim/numbers"
 import { packOf } from "@/src/outside/town/sim/packing"
 import { OWN_PACK } from "@/src/outside/town/sim/searching"
 import type { Night } from "@/src/outside/town/sim/state"
@@ -263,6 +264,18 @@ describe("Tab", () => {
   })
 })
 
+it("throws nothing away in the street, where there is no time to be sorry", () => {
+  const got: string[] = []
+  const listen = ({ code }: KeyboardEvent) => void got.push(code)
+  window.addEventListener("keydown", listen)
+  window.dispatchEvent(
+    new KeyboardEvent("keydown", { code: "KeyX", bubbles: true }),
+  )
+  window.removeEventListener("keydown", listen)
+  for (let i = 0; i < 2 * THROWS_AFTER; i += 1) expect(take().choice).toBeNull()
+  expect(got).toEqual(["KeyX"])
+})
+
 it("leaves all keys as they are while nothing is open", () => {
   night = { ...open, searches: {} }
   key("ArrowRight")
@@ -279,6 +292,7 @@ describe("at the chest of the inn", () => {
     inCells(chest).findIndex((each) => each === what)
   const store = (more: Partial<Store> = {}): Store => ({
     ...{ chest, packs: { ann: packOf(["wine", "book"]) }, places: 8 },
+    stock: Object.fromEntries(LOOT.map((each) => [each, 0])) as Store["stock"],
     ...more,
   })
   let now: Store | null
@@ -304,6 +318,125 @@ describe("at the chest of the inn", () => {
     expect(take().choice).toBe("all")
     key("KeyQ")
     expect(take().choice).toBe("leave")
+  })
+
+  it("sells what is marked by the same key where somebody buys it, and moves nothing across", () => {
+    end()
+    end = fight.atHome(() => ({ id: "ann", chest: now, sells: true }))
+    fight.pocket.pointAt({ side: "pack", i: 1 })
+    key("KeyE")
+    expect(take().choice).toBe("sell 1 book")
+    expect(press(A).choice).toBe("sell 1 book")
+    fight.pocket.pointAt({ side: "there", i: cellOf("soap") })
+    key("KeyE")
+    expect(take().choice).toBe(`sell ${cellOf("soap")} soap there`)
+    for (const code of ["KeyF", "Digit1"]) {
+      key(code)
+      expect(take().choice).toBeNull()
+    }
+    key("KeyR")
+    expect(take().choice).toBe(`turn ${cellOf("soap")} there`)
+    key("KeyQ")
+    expect(take().choice).toBe("leave")
+  })
+
+  describe("throwing away", () => {
+    const hold = (type: "keydown" | "keyup") =>
+      void window.dispatchEvent(
+        new KeyboardEvent(type, { code: "KeyX", bubbles: true }),
+      )
+    /** All that is chosen in so many steps. */
+    const choices = (steps: number) =>
+      Array.from({ length: steps }, () => take().choice).filter(
+        (each) => each !== null,
+      )
+    const HELD = THROWS_AFTER
+
+    it("takes a key that is held for a moment, one thing at a time", () => {
+      fight.pocket.pointAt({ side: "pack", i: 1 })
+      hold("keydown")
+      expect(choices(HELD - 1)).toEqual([])
+      expect(fight.pocket.throwing()).toBeGreaterThan(0.5)
+      expect(choices(3 * HELD)).toEqual(["trash 1 book"])
+      expect(fight.pocket.throwing()).toBe(0)
+      hold("keyup")
+      fight.pocket.pointAt({ side: "there", i: cellOf("soap") })
+      hold("keydown")
+      expect(choices(HELD)).toEqual([`trash ${cellOf("soap")} soap there`])
+      hold("keyup")
+    })
+
+    it("doesn't by a press, nor if the mark goes elsewhere meanwhile", () => {
+      hold("keydown")
+      choices(HELD - 1)
+      hold("keyup")
+      expect(choices(HELD)).toEqual([])
+      expect(fight.pocket.throwing()).toBe(0)
+      hold("keydown")
+      choices(HELD - 1)
+      fight.pocket.pointAt({ side: "pack", i: 1 })
+      expect(choices(HELD - 1)).toEqual([])
+      hold("keyup")
+    })
+
+    it("throws away nothing but what it began with, whatever a friend does meanwhile", () => {
+      const [soap, comb] = ["soap", "comb"] as const
+      const lies = (...all: ("soap" | "comb" | "painting")[]) =>
+        store({ chest: all.map((what, i) => ({ what, x: 2 * i, y: 0 })) })
+      for (const next of [lies("painting", comb), store({ chest: [] })]) {
+        now = lies(soap, comb)
+        fight.pocket.pointAt({ side: "there", i: 0 })
+        hold("keydown")
+        expect(choices(HELD - 1)).toEqual([])
+        now = next
+        expect(choices(3 * HELD)).toEqual([])
+        expect(fight.pocket.throwing()).toBe(0)
+        hold("keyup")
+      }
+    })
+
+    it("begins again for who has it shut meanwhile, or looks elsewhere", () => {
+      hold("keydown")
+      now = null
+      take()
+      now = store()
+      expect(choices(2 * HELD)).toEqual([])
+      hold("keyup")
+      hold("keydown")
+      window.dispatchEvent(new Event("blur"))
+      expect(choices(2 * HELD)).toEqual([])
+    })
+
+    it("asks the game for nothing, and tells nobody, as gamepads are looked at", () => {
+      // The game is about to go on then, and asked for how it is it would go on first, without end.
+      let isLooking = false
+      let asked = 0
+      end()
+      end = fight.atHome(() => {
+        if (isLooking) asked += 1
+        return { id: "ann", chest: now }
+      })
+      const stops = fight.pocket.watch(() => (asked += isLooking ? 1 : 0))
+      const lookAt = (down: readonly number[]) => {
+        pads = [padWith(down)]
+        isLooking = true
+        fight.update()
+        isLooking = false
+        fight.takeInput(null)
+      }
+      for (const down of [[6], [6], [], [6], []]) lookAt(down)
+      stops()
+      expect(asked).toBe(0)
+      expect(fight.pocket.throwing()).toBe(0)
+    })
+
+    it("is done with a gamepad too", () => {
+      const LT = 6
+      pads = [padWith([LT])]
+      expect(choices(2 * HELD)).toEqual(["trash 0 wine"])
+      pads = [padWith([])]
+      expect(choices(HELD)).toEqual([])
+    })
   })
 
   it("goes over both sides by the arrows, as far apart as the chest is wide", () => {

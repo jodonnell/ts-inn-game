@@ -23,6 +23,7 @@ In the user's words:
 | A box of water                  | A day of it for everybody. Without, guests mind by noon                                   | The slip says so as soon as one is up |
 | A trophy                        | Stands in the lobby, and is remarked on                                                   |                                       |
 | Money, wood, metal              | Money at once. Wood and metal are kept for what is made                                   | What is built lacks some              |
+| Tins, silver, paintings         | Sold to guests, by hand                                                                   |                                       |
 | A burner, and pots              | The kitchen is built with them                                                            | The stove says where one would look   |
 | Comb, soap, book, blanket, wine | Kept in the chest. One guest a day at most asks for one of them, pays more and is happier |                                       |
 
@@ -113,11 +114,25 @@ comes home with whoever found them, also if the other stays out. They don't come
 - It stands in the supply closet beside the larder, has 40 cells (8 by 5, `CHEST` in `numbers.ts`) and is packed by the rules
   of the backpack. All players share it. The rules are in `src/outside/town/sim/chest.ts`, and those of the inn around it in
   `src/game/sim/storeroom.ts`.
-- What comes home goes into it by itself, but for what has a place of its own (food, water, cans of fuel, medicine, the trophy), what
-  is sold at once, and weapons, which stay in the backpack. What finds no room stays in the backpack too, and goes out again.
-  Nothing in a backpack is the inn's: neither the baker nor what is made for the night takes from there.
+- Whoever comes home still has all of it in their backpack. Only money is the inn's at once. What nobody puts away goes out
+  again, and takes up room there. What food and water there is can be put down at the larder too, with E. The first trip of a
+  game puts its fuel down by itself, for either player to pour it, and who leaves the game for good has all put away but weapons.
+  Nothing in a backpack is the inn's: neither the baker nor what is made for the night takes from there. Only what is handed
+  over by whoever carries it comes out of there too, before the inn's own: a can for the generator, medicine for the guest who
+  is hurt, and the small thing that a guest asks for (`handedOver`).
+- The slip says so the first time that one comes home with something, until it is put away or taken out again
+  (`Town.unpacks`). What is to be built says so as well to who has some of what it lacks in their backpack.
 - E opens it, with the backpack beside it. The keys, the mouse and the gamepad are those of a search outside, but things in
   the chest can be moved, turned and shoved as well, and F puts all away but weapons. It closes with Q, or by walking off.
+- Food, water, fuel and medicine go from there to the places that the inn uses them from, and take no room in the chest.
+- **Selling.** E at a guest opens the same two sides wherever that is, once E has nothing else to do there, with the price
+  on each thing: what `FOUND` says that it is worth. Any guest buys anything, weapons too, but for who sleeps, is in bed or
+  upset, and who only does what the town has them do (`isBuyer` in `src/game/sim/selling.ts`). The player also says the kind
+  word that E would have said. Nothing goes from one side to the other there. It closes when either walks off. What is on the
+  shelves, such as food, isn't sold any more.
+- **Throwing away.** X, or the left trigger, held for 0.6 seconds (`THROWS_AFTER`) throws away what is marked, at the chest and
+  beside a guest. It gives nothing and is for good, so the choice names the thing, as selling does. What there is only one of
+  and is still to be built in lies out there again (`isLostAndNeeded`).
 - Two can have it open at once. What one does goes by the cell that a thing lies in, and one after the other. Whoever is
   too late for something gets nothing.
 - A weapon in the chest is anybody's. Whoever takes it out has it on them the next time they go out. Rounds stay with their player.
@@ -209,7 +224,8 @@ A backpack has 8 places, or 12. Things take 1, 2 or 4 of them. "All" takes what 
 - **Bad air** has three stages. Guests get dizzy and sway, then they accuse each other, which costs stars, and then they want to leave the next day. What they do is in
   `src/sim/badAir.ts`, which is told how bad it is in each step, and knows nothing of why. The picture gets pale at its edges. The slip says so, but only once it isn't good, and so is who is out told.
 - **No air** is a setback, and nobody dies (`src/game/sim/noAir.ts`). The guests help each other out and leave without paying, with half
-  of the food, water and fuel. Whoever was at the inn wakes up in bed the next morning, and the air is good again. There is always a can left if the tank is empty, and
+  of the food, water and fuel. Whoever was at the inn wakes up in bed the next morning, and the air is good again. If a friend is out just then they sleep
+  for 3 hours only (`DAY.sleeps`), and the day goes on, but from 23:00 on it is until the morning too. There is always a can left if the tank is empty, and
   food and water for that day. Who is out just then stays out there, and is told at home what is gone.
 - `?event=town-bad-air` and `?event=town-no-air` begin shortly before each.
 

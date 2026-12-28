@@ -1,0 +1,154 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, expect, it, vi } from "vitest"
+import { STEMS, type Stakes, type Stem } from "@/src/outside/town/ui/stakes"
+import {
+  createStreetMusic,
+  type StreetMusic,
+} from "@/src/outside/town/ui/streetMusic"
+import { FakeAudio, loudnessAt } from "../../../shared/ui/fakeAudio"
+
+const NOTHING: Stakes = { much: 0, isDear: false }
+const ALL: Stakes = { much: 1, isDear: true }
+
+let audio: FakeAudio
+let music: StreetMusic
+let isHidden: boolean
+let loads: number
+const load = async () => {
+  loads += 1
+  return Object.fromEntries(
+    STEMS.map((name) => [name, { name }]),
+  ) as unknown as Record<Stem, AudioBuffer>
+}
+const open = (how = load) =>
+  createStreetMusic({ context: audio as unknown as AudioContext, load: how })
+
+beforeEach(() => {
+  isHidden = false
+  vi.spyOn(document, "visibilityState", "get").mockImplementation(() =>
+    isHidden ? "hidden" : "visible",
+  )
+  audio = new FakeAudio()
+  loads = 0
+  music = open()
+})
+afterEach(() => {
+  music.dispose()
+  vi.restoreAllMocks()
+})
+
+/** Lets it load, if it has to. */
+const follow = async (stakes: Stakes | null) => {
+  music.follow(stakes)
+  await new Promise((resolve) => setTimeout(resolve))
+  music.follow(stakes)
+}
+const going = () =>
+  audio.started.filter(({ stopsAt }) => stopsAt > audio.currentTime + 2)
+const loudOf = (stem: Stem) => {
+  const source = going().find(
+    ({ buffer }) => (buffer as { name: string }).name === stem,
+  )
+  return source ? loudnessAt(source, audio.destination) : 0
+}
+const all = () => STEMS.map(loudOf)
+
+it("loads nothing until somebody is out there, and then once", async () => {
+  expect(loads).toBe(0)
+  await follow(NOTHING)
+  await follow(ALL)
+  expect(loads).toBe(1)
+})
+
+it("has all stems go round in step from the first, however few are heard", async () => {
+  await follow(NOTHING)
+  expect(going()).toHaveLength(STEMS.length)
+  const [first, ...others] = going() as unknown as AudioBufferSourceNode[]
+  expect(first.loop).toBe(true)
+  expect(first.loopEnd).toBeGreaterThan(first.loopStart)
+  for (const { loop, loopStart, loopEnd } of others)
+    expect({ loop, loopStart, loopEnd }).toEqual({
+      ...{ loop: true, loopStart: first.loopStart, loopEnd: first.loopEnd },
+    })
+  expect(new Set(going().map(({ when }) => when)).size).toBe(1)
+  expect(new Set(going().map(({ offset }) => offset)).size).toBe(1)
+  expect(loudOf("dread")).toBeGreaterThan(0)
+  expect(loudOf("chase")).toBe(0)
+})
+
+it("gets louder and quieter with what is at stake, without starting anew", async () => {
+  await follow(NOTHING)
+  const before = all()
+  await follow(ALL)
+  expect(loudOf("chase")).toBeGreaterThan(0)
+  expect(loudOf("lure")).toBeGreaterThan(0)
+  await follow(NOTHING)
+  expect(all()).toEqual(before)
+  expect(audio.started).toHaveLength(STEMS.length)
+})
+
+it("goes by how loud the player wants music, also before it plays", async () => {
+  await follow(NOTHING)
+  const usual = loudOf("dread")
+  music.setVolume(0.5)
+  expect(loudOf("dread")).toBeCloseTo(usual / 2)
+  music.dispose()
+  audio = new FakeAudio()
+  music = open()
+  music.setVolume(0)
+  await follow(NOTHING)
+  expect(loudOf("dread")).toBe(0)
+})
+
+it("stops while the game stands still, and goes on from there", async () => {
+  await follow(NOTHING)
+  const [{ offset }] = going()
+  audio.currentTime += 10
+  music.pause()
+  expect(going()).toEqual([])
+  audio.currentTime += 100
+  await follow(NOTHING)
+  expect(going()).toHaveLength(STEMS.length)
+  expect(going()[0].offset - offset).toBeCloseTo(10, 0)
+})
+
+it("begins anew on the next trip", async () => {
+  await follow(NOTHING)
+  const [{ offset }] = going()
+  audio.currentTime += 10
+  await follow(null)
+  expect(going()).toEqual([])
+  await follow(NOTHING)
+  expect(going()[0].offset).toBe(offset)
+})
+
+it("is silent in a hidden window", async () => {
+  await follow(NOTHING)
+  isHidden = true
+  document.dispatchEvent(new Event("visibilitychange"))
+  expect(going()).toEqual([])
+  await follow(NOTHING)
+  expect(going()).toEqual([])
+})
+
+it("doesn't begin for somebody who is home again by the time it has loaded", async () => {
+  music.follow(NOTHING)
+  music.follow(null)
+  await new Promise((resolve) => setTimeout(resolve))
+  expect(going()).toEqual([])
+})
+
+it("does without if it can't be loaded, and tries again on the next trip", async () => {
+  let tries = 0
+  music = open(async () => {
+    tries += 1
+    throw new Error("No music")
+  })
+  await follow(NOTHING)
+  await follow(NOTHING)
+  expect(tries).toBe(1)
+  await follow(null)
+  await follow(NOTHING)
+  expect(tries).toBe(2)
+  expect(going()).toEqual([])
+})

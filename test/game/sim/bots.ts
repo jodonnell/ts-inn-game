@@ -1,5 +1,5 @@
 import type { LootId } from "@/src/outside/town/sim/place"
-import { hasSuch, whatIn } from "@/src/outside/town/sim/packing"
+import { gapFor, hasSuch, whatIn } from "@/src/outside/town/sim/packing"
 import { hasRoomFor } from "@/src/outside/town/sim/searching"
 import type { FightInput } from "@/src/outside/combat/sim/yard/input"
 import { NO_INPUT } from "@/src/shared/sim/input"
@@ -8,7 +8,12 @@ import type {
   FightingInput,
 } from "@/src/outside/combat/sim/yard/input"
 import { innWorld } from "@/src/sim/rooms"
-import type { WholeState } from "@/src/game/sim/state"
+import type { Town, WholeState } from "@/src/game/sim/state"
+import { isBuyer } from "@/src/game/sim/selling"
+import { chestIn } from "@/src/game/sim/storeroom"
+import { isArm } from "@/src/outside/town/sim/arming"
+import { inCells, partingOf } from "@/src/outside/town/sim/chest"
+import { CHEST } from "@/src/outside/town/sim/numbers"
 import { tick } from "@/src/game/sim/tick"
 import { actOf, BAKER, placeOfTalker, type Act } from "@/src/game/sim/acts"
 import { arenasOf } from "@/src/outside/town/sim/arenas"
@@ -375,12 +380,63 @@ const goesTo = (
   return stepTo(player.place, ways, goal, 260)
 }
 
+/** What the inn has no use for, but for its price. */
+const TO_SELL: readonly LootId[] = ["tins", "silver", "painting"]
+const lobby = findRoom(innWorld, innWorld.desk)
+const chest = chestIn(innWorld)!
+
+/** The first of these in their backpack or the chest, by the choice that sells it. */
+const saleIn = ({ chest, packs }: Town, id: string): string | null => {
+  const sells = (what: LootId) => TO_SELL.includes(what)
+  const own = (packs[id] ?? []).findIndex(({ what }) => sells(what))
+  if (own >= 0) return partingOf("sell", packs[id][own].what, own, false)
+  const cells = inCells(chest)
+  const at = cells.findIndex((what) => what !== null && sells(what))
+  return at < 0 ? null : partingOf("sell", cells[at]!, at, true)
+}
+
+/**
+ * They sell what has no use to whoever is up in the lobby, and put all else into the chest. Null
+ * if there is nothing to be sold or put away, or nobody to buy it.
+ */
+const seesToThings = (state: WholeState, id: string): FightingInput | null => {
+  const town = state.town!
+  const sale = saleIn(town, id)
+  const look = town.looks?.[id]
+  const brings = (town.packs[id] ?? []).some(({ what }) => !isArm(what))
+  if (look?.buyer) return { ...NO_INPUT, choice: sale ?? "leave" }
+  // What there is no room for stays with them.
+  if (look)
+    return {
+      ...NO_INPUT,
+      choice: brings && state.step - look.since < 20 ? "all" : "leave",
+    }
+  const buyer = state.guests.find(
+    (guest) =>
+      findRoom(innWorld, guest.place) === lobby && isBuyer(town, guest),
+  )
+  if (sale && buyer)
+    return (
+      // Something else may have to be said or given first.
+      pressesFor(state, id, () => true) ?? goesTo(state, id, buyer.place)
+    )
+  return brings && gapFor(town.chest, CHEST, "comb")
+    ? (pressesFor(state, id, ({ kind }) => kind === "openChest") ??
+        goesTo(state, id, {
+          x: chest.x + chest.width / 2,
+          y: chest.y - CONFIG.playerHalfSize - 1,
+        }))
+    : null
+}
+
 const atHome = (state: WholeState, id: string, i: number): FightingInput => {
   const player = state.players.find((each) => each.id === id)!
   const town = state.town!
   if (player.inBed !== undefined || player.talk) return { ...NO_INPUT }
   const goOn = pressesFor(state, id, ({ kind }) => kind === "goOn")
   if (goOn) return goOn
+  const things = seesToThings(state, id)
+  if (things) return things
   const talkTo = (who: string): FightingInput =>
     pressesFor(state, id, (act) => act.kind === "talk" && act.who === who) ??
     goesTo(state, id, placeOfTalker(state, who))
@@ -518,7 +574,7 @@ export const playTown = (
         const input = state.yard?.fighters[id]
           ? outThere(state, before(styles[at]), id, styles[at], left.get(id)!)
           : atHome(state, id, at)
-        if (input.choice === "leave")
+        if (input.choice === "leave" && state.yard?.fighters[id])
           left.get(id)!.add(state.town!.night!.searches[id]?.spot)
         return [id, input]
       }),

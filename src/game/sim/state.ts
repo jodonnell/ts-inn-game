@@ -54,7 +54,12 @@ export type Talk = Readonly<{
 }>
 
 /** Since when somebody looks into the chest, and whether they have stood still since. */
-export type Look = Readonly<{ since: number; stands?: true }>
+export type Look = Readonly<{
+  since: number
+  stands?: true
+  /** The guest who buys things. The chest may be anywhere then. */
+  buyer?: string
+}>
 
 /** Where the players are in what the game opens with: see opening.ts. */
 /**
@@ -115,8 +120,13 @@ export type Town = Readonly<{
   chest: Pack
   /** What each player has in their backpack by day, and takes along. */
   packs: Readonly<Record<string, Pack>>
-  /** Who has the chest open. It is missing while nobody has. */
+  /** Who has the chest open, or sells what is in it. It is missing while nobody does. */
   looks?: Readonly<Record<string, Look>>
+  /**
+   * Who has been told that what they bring stays in their backpack until they put it away: now, as
+   * they have come home with something for the first time, or on a day before.
+   */
+  unpacks?: Readonly<Record<string, "now" | "known">>
   /** What is left in the generator: see generator.ts. */
   tank: number
   /** How good the air is, while it isn't as good as it can be: see air.ts. */

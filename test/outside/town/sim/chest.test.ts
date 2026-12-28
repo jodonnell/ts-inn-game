@@ -6,7 +6,7 @@ import {
   putAway,
   type Store,
 } from "@/src/outside/town/sim/chest"
-import { FOUND } from "@/src/outside/town/sim/gives"
+import { FOUND, LOOT, OWN_PLACES } from "@/src/outside/town/sim/gives"
 import { CHEST } from "@/src/outside/town/sim/numbers"
 import {
   isWellPacked,
@@ -20,12 +20,13 @@ import type { LootId } from "@/src/outside/town/sim/place"
 
 const CELLS = CHEST.columns * CHEST.rows
 const chestOf = (all: readonly LootId[]): Pack => packOf(all, CHEST)
+const NONE = Object.fromEntries(LOOT.map((each) => [each, 0])) as Store["stock"]
 const store = (
   chest: readonly LootId[],
   ann: readonly LootId[] = [],
   bob: readonly LootId[] = [],
 ): Store => ({
-  ...{ chest: chestOf(chest), places: 8 },
+  ...{ chest: chestOf(chest), stock: NONE, places: 8 },
   packs: { ann: packOf(ann), bob: packOf(bob) },
 })
 /** The cell that the first of these lies at. */
@@ -93,6 +94,25 @@ describe("what one does at it", () => {
     expect(allOf(next)).toEqual(allOf(armed))
   })
 
+  it("has what has a place of its own put there, however full the chest is", () => {
+    const soaps = Array.from({ length: CELLS }, () => "soap" as const)
+    const things = ["food", "medicine", "comb"] as const
+    const full = store(soaps, things)
+    const next = chestDoes(full, "ann", "all")
+    expect(next.stock).toEqual({ ...NONE, food: 1, medicine: 1 })
+    expect(next.chest).toBe(full.chest)
+    // What there is no room for lies where it did.
+    expect(next.packs.ann).toEqual(
+      full.packs.ann.filter(({ what }) => what === "comb"),
+    )
+    for (const what of OWN_PLACES)
+      for (const deed of ["drop 0", "drop 0 2 1"]) {
+        const put = chestDoes(store(soaps, [what]), "ann", deed)
+        expect(put.stock).toEqual({ ...NONE, [what]: 1 })
+        expect([put.packs.ann, put.chest]).toEqual([[], full.chest])
+      }
+  })
+
   it("moves, turns and shoves things in it, as in one's backpack", () => {
     const cell = cellOf(first, "wood")
     const moved = chestDoes(first, "ann", `move ${cell} 4 3 there`)
@@ -111,7 +131,7 @@ describe("what one does at it", () => {
 
   it("leaves all as it is if there is no room", () => {
     const soaps = Array.from({ length: CELLS }, () => "soap" as const)
-    const full = store(soaps, ["wine", "fuel"])
+    const full = store(soaps, ["wine", "painting"])
     expect(chestDoes(full, "ann", "drop 0")).toBe(full)
     expect(chestDoes(full, "ann", "all")).toBe(full)
     const heavy = store(["wood"], ["fuel", "fuel"])

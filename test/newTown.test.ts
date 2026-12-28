@@ -1,7 +1,13 @@
 // @vitest-environment jsdom
-import { screen } from "@testing-library/react"
+import { act, screen } from "@testing-library/react"
 import { beforeEach, expect, it, vi } from "vitest"
-import { inCleanPage, soon, start as startHere } from "./game/page"
+import {
+  inCleanPage,
+  jukebox,
+  soon,
+  start as startHere,
+  streetMusic,
+} from "./game/page"
 import { innWorld } from "@/src/sim/rooms"
 import type { WholeState } from "@/src/game/sim/state"
 import type { Yard } from "@/src/outside/combat/sim/yard/state"
@@ -62,6 +68,8 @@ it("shows the street once one is out there, and the inn again after it, and save
   expect(plaque()).toBeNull()
   expect(seen()).toHaveLength(1)
   const [street] = seen()
+  await soon(() => expect(streetMusic.now).toEqual({ much: 0, isDear: false }))
+  expect(jukebox.isPaused).toBe(true)
 
   const keys = (type: string, codes: readonly string[]) => {
     for (const code of codes)
@@ -85,6 +93,7 @@ it("shows the street once one is out there, and the inn again after it, and save
   keys("keyup", back)
   // In the lobby at once, and not in bed
   await soon(() => expect(plaque()).not.toBeNull())
+  expect(streetMusic.now).toBeNull()
   expect(document.querySelector("[data-is-dark=true]")).toBeNull()
   expect(now().players[0].inBed).toBeUndefined()
   expect(hearts()).toBeNull()
@@ -93,6 +102,30 @@ it("shows the street once one is out there, and the inn again after it, and save
   expect(Object.values(now().town!.news!)[0]).toMatchObject({ kind: "home" })
   window.dispatchEvent(new Event("pagehide"))
   expect(JSON.stringify(localStorage)).toBe(before)
+}, 40_000)
+
+it("stops the music outside with the game, and has it as loud as the player says", async () => {
+  window.__newGameTestTown = atDoor
+  await start("/?new&e2e=1&event=town")
+  await soon(() => expect(streetMusic.now).not.toBeNull(), { timeout: 15_000 })
+  const escape = () =>
+    act(async () => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }))
+    })
+  const press = (name: string) =>
+    act(async () => screen.getByRole("button", { name }).click())
+  await escape()
+  // Also in the pictures that are still drawn behind the menu
+  await new Promise((resolve) => setTimeout(resolve, 200))
+  expect(streetMusic.isPaused).toBe(true)
+  expect(streetMusic.volume).toBe(1)
+  await press("Music: on")
+  expect(streetMusic.volume).toBeGreaterThan(0)
+  expect(streetMusic.volume).toBeLessThan(1)
+  await press("Music: quiet")
+  expect(streetMusic.volume).toBe(0)
+  await escape()
+  await soon(() => expect(streetMusic.isPaused).toBe(false))
 }, 40_000)
 
 it("has what was brought home heard as it is counted up", async () => {

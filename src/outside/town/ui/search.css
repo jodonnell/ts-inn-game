@@ -165,6 +165,17 @@
   height: calc(var(--cell) * 0.86);
   transform: translate(-50%, -50%) rotate(-90deg);
 }
+/* It is thrown away as the key is held: red comes up from below. */
+.town-thing::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: #e0483ca0;
+  transform: scaleY(var(--gone, 0));
+  transform-origin: bottom;
+  pointer-events: none;
+}
 .town-thing[data-is-held="true"] {
   opacity: 0.3;
 }

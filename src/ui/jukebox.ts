@@ -19,7 +19,7 @@ import serenade from "@/assets/music/serenade.mp3"
 import stairs from "@/assets/music/stairs.mp3"
 import wayhome from "@/assets/music/wayhome.mp3"
 import type { Playing, RecordName } from "@/src/session/records"
-import { createLoader } from "./recordings"
+import { createLoader } from "@/src/shared/ui/recordings"
 
 /*
  * Plays the music of every day but the first: see src/session/records.ts for what, and when.

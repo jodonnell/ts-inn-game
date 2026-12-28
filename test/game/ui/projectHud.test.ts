@@ -40,6 +40,18 @@ it("counts what is in the chest too, and never more than it takes", () => {
   expect(shown(state)[0].needs).toEqual([{ what: "wood", takes: 2, has: 2 }])
 })
 
+it("tells who has some of what is missing in their own backpack that it is there", () => {
+  const packs = { ann: [{ what: "wood" as const, x: 0, y: 0 }] }
+  const at = withAt(withTown(first, { packs }), by("kitchen"))
+  const [{ needs, isInPack }] = shown(at)
+  expect(needs[0].has).toBe(0)
+  expect(isInPack).toBe(true)
+  const chest = [0, 1].map((y) => ({ what: "wood" as const, x: 0, y }))
+  expect(shown(withTown(at, { chest }))[0].isInPack).toBeUndefined()
+  const other = withTown(at, { packs: { bob: packs.ann } })
+  expect(shown(other)[0].isInPack).toBeUndefined()
+})
+
 it("shows nothing from far off, from another room, once it is paid, or in the classic game", () => {
   expect(shown(withAt(first, world.desk))).toEqual([])
   const paid = withStage("kitchen", { stage: 0, work: 5, paid: true })

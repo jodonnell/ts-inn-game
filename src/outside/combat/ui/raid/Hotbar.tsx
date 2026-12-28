@@ -35,6 +35,9 @@ const Rounds = ({
   )
 }
 
+/** The ways of a gamepad's cross that take each in hand. */
+const WAYS = ["↑", "←", "→"]
+
 /** What one has to fight with, by the keys that take it in hand, with that in hand marked. */
 export const Hotbar = ({ locale, hands, isLoading = false }: HotbarProps) => {
   const { arms, hands: label } = RAID_WORDS[locale]
@@ -44,6 +47,7 @@ export const Hotbar = ({ locale, hands, isLoading = false }: HotbarProps) => {
         {hands.map((slot, i) => (
           <li key={i} aria-current={slot.isHeld ? "true" : undefined}>
             <kbd className="by-keys">{i + 1}</kbd>
+            <kbd className="by-pad">{WAYS[i]}</kbd>
             <img src={ARM_PICTURES[slot.arm]} alt={arms[slot.arm]} />
             {slot.other && (
               <img
@@ -58,7 +62,6 @@ export const Hotbar = ({ locale, hands, isLoading = false }: HotbarProps) => {
           </li>
         ))}
       </ol>
-      <kbd className="by-pad">Y</kbd>
     </div>
   )
 }

@@ -3,7 +3,7 @@ import { goOut } from "@/src/game/sim/leaving"
 import { firstTripInTown } from "@/src/game/sim/begin"
 import { stateOf } from "@/src/game/sim/check"
 import type { WholeState } from "@/src/game/sim/state"
-import { packOf } from "@/src/outside/town/sim/packing"
+import { packOf, whatIn } from "@/src/outside/town/sim/packing"
 import { DAY } from "@/src/outside/town/sim/hours"
 import { TOWN } from "@/src/outside/town/sim/theMap"
 import { middleOf } from "@/src/shared/sim/places"
@@ -46,7 +46,7 @@ describe.each([[["ann"]], [["ann", "bob"]]])("the first trip of %j", (all) => {
     expect(home.town!.news![last]).toMatchObject({
       ...{ kind: "home", brought: ["littleFuel"] },
     })
-    expect(home.town!.stock.littleFuel).toBe(1)
+    expect(whatIn(home.town!.packs[last])).toEqual(["littleFuel"])
     expect(home.town!.night).toBeUndefined()
     expect(stateOf(home, innWorld)).not.toBeNull()
   })

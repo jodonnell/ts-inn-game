@@ -23,7 +23,9 @@ describe("the zoom", () => {
   let zoom: ReturnType<typeof createZoom>
   /** Presses a button of a gamepad. */
   let push: (action: Action) => void
+  let isShown: boolean
   beforeEach(() => {
+    isShown = true
     const down: Action[] = []
     const controls = createControls([
       {
@@ -37,7 +39,7 @@ describe("the zoom", () => {
       down.push(action)
       controls.takeInput(null)
     }
-    zoom = createZoom(controls)
+    zoom = createZoom(controls, () => isShown)
   })
   afterEach(() => {
     zoom.dispose()
@@ -52,6 +54,17 @@ describe("the zoom", () => {
     expect(zoom.level()).toBeCloseTo(1)
     roll(NOTCH)
     expect(zoom.level()).toBeLessThan(1)
+  })
+
+  it("stays as it is while the inn isn't shown", () => {
+    isShown = false
+    roll(-NOTCH)
+    press(CLOSER)
+    push("zoomIn")
+    expect(zoom.level()).toBe(1)
+    isShown = true
+    push("zoomIn")
+    expect(zoom.level()).toBeGreaterThan(1)
   })
 
   it("goes by how far a trackpad scrolls", () => {

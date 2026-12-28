@@ -13,11 +13,13 @@ of it. `?event=yard` and `?event=stroll` have none of it, and there one sees eve
 | WASD                | left stick           | Walk, which hardly anybody hears                              |
 | Shift               | press the left stick | Run. By gamepad until the stick is let go                     |
 | Mouse               | right stick, trigger | Look, aim, shoot: one press is one shot                       |
-| 1, 2                |                      | The pistol, the knife                                         |
-| 3                   | right bumper         | The shotgun or the nail gun, and once more the other of both  |
-| The wheel           | Y                    | The next of all that one has, and by the wheel the one before |
-| Q                   |                      | What one had in hand last                                     |
-| F                   | left bumper          | A bandage, for three seconds. In a cupboard, F and Y take all |
+| 1, 2                | D-pad up, left       | The pistol, the knife                                         |
+| 3                   | D-pad right          | The shotgun or the nail gun, and once more the other of both  |
+| The wheel           | left, right bumper   | The one before or the next of all that one has                |
+| Q                   | Y                    | What one had in hand last                                     |
+| F                   | D-pad down           | A bandage, for three seconds. In a cupboard, F and Y take all |
+| E, Enter            | A                    | Open, take, and held to help up or to work                    |
+| R                   | X                    | Reload                                                        |
 | Tab, B              | View                 | Opens and closes the backpack                                 |
 | Space, right button | B, left trigger      | Roll                                                          |
 
@@ -76,16 +78,16 @@ Three to five who hunt, or up to seven for two, at every moment of a night, and 
   says when there is one: see `docs/town-plan.md`.
 - They hear by distance, and through a wall two thirds as far:
 
-| Noise    | Heard for |
-| -------- | --------- |
-| Stabbing | 1 tile    |
-| Walking  | 1.8       |
-| Nail gun | 3.5       |
-| Rolling  | 4         |
-| Fuel out of a car | 5 |
-| Running  | 8.5       |
-| Pistol   | 12        |
-| Shotgun  | 27        |
+| Noise             | Heard for |
+| ----------------- | --------- |
+| Stabbing          | 1 tile    |
+| Walking           | 1.8       |
+| Nail gun          | 3.5       |
+| Rolling           | 4         |
+| Fuel out of a car | 5         |
+| Running           | 8.5       |
+| Pistol            | 12        |
+| Shotgun           | 27        |
 
 - **What one carries is heard.** For each two places of the backpack that are taken up, walking and running are heard a tenth
   further: with a full one of 8 places running reaches 11.9 tiles and walking 2.5, and with one of 12 places 13.6 and 2.9.
@@ -126,6 +128,26 @@ Three to five who hunt, or up to seven for two, at every moment of a night, and 
 - In the bots' games nearly nobody was hurt by somebody whom they had neither seen nor heard before: 0.0 to 0.5 hearts a trip.
 - The sounds are made by `scripts/make-hunters.mjs`.
 
+## The music
+
+One piece plays for as long as one is out there: Schubert's Erlking at half its speed, over a slow break. It is in five stems
+that go round together, and what one has to lose says how loud each is.
+
+| Stem   | What it is                                               | Heard                                                                                |
+| ------ | -------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| dread  | A low note, bowed strings, a heartbeat                   | Always                                                                               |
+| hooves | A run in the low strings, a deep bass                    | From the first thing found, and in full at a worth of 75                             |
+| break  | Drums, bass, a piano off a record                        | From a worth of 63 on, and in full at 150                                            |
+| chase  | Strings that hammer, violins that cry out, a second drum | From a worth of 150 on, and in full at 250                                           |
+| lure   | A music box and voices, far too sweet                    | With the trophy, the burner, the first trip's fuel, or somebody whom one brings home |
+
+- With what the lure is for, the drums play in full and the chase has begun, whatever else is in the backpack.
+- Weapons and bandages don't count, as one goes out with them. Each player hears it by their own backpack.
+- It says nothing about who is near: nobody is given away by it.
+- It is softer than the inn's music, for steps to be heard over it. The menu's choice for music counts for both.
+- The rule is in `src/outside/town/ui/stakes.ts`, how loud each stem is in `streetMusic.ts` beside it, and the piece in
+  `scripts/riffs/erlking.mjs`. `node scripts/make-riffs.mjs --street` makes the files.
+
 ## What one fights with
 
 | What     | Holds   | How it is                                                                          |
@@ -135,7 +157,7 @@ Three to five who hunt, or up to seven for two, at every moment of a night, and 
 | Nail gun | 4       | Quiet, exact and quick, and does little to who is awake                            |
 | Knife    |         | Always there. As far as an arm, and hurts as much as a bullet. No rounds, no noise |
 | Bandage  |         | Two hearts, in three seconds. A roll, a shot or being hurt ends it, and it is kept |
-| Rounds   | 2 found | For each of the three. They go into one's pockets, and take up no place                                        |
+| Rounds   | 2 found | For each of the three. They go into one's pockets, and take up no place            |
 
 - **One press is one shot.** Holding does nothing more. That is decided in the simulation (`trigger.ts` in `sim/yard/`), so
   a window that foresees and a guest over the network get the same. A press that comes up to six steps too early is kept in
@@ -153,8 +175,8 @@ Three to five who hunt, or up to seven for two, at every moment of a night, and 
   just the weapons and bandages in their backpack. Only rounds are kept with the player (`found.kit`), also without a weapon
   for them.
 - **Who comes home keeps weapons and rounds** (`town.people`), and has them in the backpack again on the next trip, where they
-  take their places. They aren't sold. One is given to a friend by way of the chest in the supply closet, where bandages go by
-  themselves: whoever wants one along takes it out.
+  take their places. They are sold only by hand. One is given to a friend by way of the chest in the supply closet, and
+  F puts bandages in there too: whoever wants one along keeps it, or takes it out.
 - **Rounds for the pistol** are kept too, with those in it, and who has fewer than ten goes out with ten.
 - **Who goes down for good leaves all of it in their bag**, with the rounds. Of those for the pistol only what is beyond ten
   lies there, as they have ten again the next time. Whoever fetches it has them back. Being helped up

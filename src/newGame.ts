@@ -400,7 +400,7 @@ const showGame = ({
   isAlone = game.getFrame().current.players.length === 1,
 }: ShowGameOptions) => {
   const pictures = createPictures()
-  const zoom = createZoom(controls)
+  const zoom = createZoom(controls, isShown)
   const view = createGameView({
     world: innWorld,
     playerId,
@@ -513,9 +513,12 @@ const showTown = (
     const now = game.getFrame().current
     const { town, players } = now
     if (!town || isOutIn(now)) return null
-    const isOpen = town.looks?.[playerId] !== undefined
+    const look = town.looks?.[playerId]
     const all = players.map(({ id }) => id)
-    return { id: playerId, chest: isOpen ? storeOf(town, all) : null }
+    return {
+      ...{ id: playerId, chest: look ? storeOf(town, all) : null },
+      sells: look?.buyer !== undefined,
+    }
   })
   const isAlone = game.getFrame().current.players.length === 1
   const inn = showGame({
@@ -536,6 +539,7 @@ const showTown = (
       strikesOf: (state) => strikesOut(asOfMorning(state)),
       calledFor: () => calledFor(game.getFrame().current, playerId),
       forStreet: game.getFrame().current.players.map(({ id }) => id),
+      musicSetting: options.memory.music(),
     })
   /**
    * Whether the street is shown. What is drawn may be behind that for a moment, for who has
@@ -569,6 +573,14 @@ const showTown = (
     },
     get yard() {
       return was ? (street?.playing ?? null) : null
+    },
+    /** One choice for the music of both places. */
+    music: inn.music && {
+      ...inn.music,
+      set(setting: MusicSetting) {
+        inn.music?.set(setting)
+        street?.setMusic(setting)
+      },
     },
     onCount: street?.onCount,
     opening: {

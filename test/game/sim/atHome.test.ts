@@ -4,6 +4,7 @@ import { dayOf, timeOf } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { moneyOf } from "@/src/sim/money"
 import { innWorld } from "@/src/sim/rooms"
+import { packOf } from "@/src/outside/town/sim/packing"
 import type { WholeState } from "@/src/game/sim/state"
 import type { Guest } from "@/src/sim/state"
 import { actOf, BAKER, placeOfTalker, waresAt } from "@/src/game/sim/acts"
@@ -146,6 +147,17 @@ describe("who was hurt", () => {
     expect(moneyOf(paid) - moneyOf(up)).toBe(RECOVERY.pays)
     for (const state of [given, next, up, paid])
       expect(stateOf(state, innWorld)).not.toBeNull()
+  })
+
+  it("gets it out of the backpack of who comes with it, if there is some", () => {
+    const has = withTown(withBaker, { packs: { ann: packOf(["medicine"]) } })
+    const own = heardOut(has, patient).town!
+    expect(own.packs.ann).toEqual([])
+    expect(own.stock.medicine).toBe(1)
+    expect(own.patient!.since).toBeDefined()
+    const stock = { ...first.town!.stock, medicine: 0 }
+    const other = withTown(has, { stock, packs: { bob: packOf(["medicine"]) } })
+    expect(heardOut(other, patient).town!.patient!.since).toBeUndefined()
   })
 })
 

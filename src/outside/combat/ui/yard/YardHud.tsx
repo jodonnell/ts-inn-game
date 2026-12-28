@@ -252,7 +252,12 @@ export const YardHud = ({
           {hud.over && <h2>{text[hud.over]}</h2>}
           {hud.canStart && <p>{text.again}</p>}
           {hud.canGetUp && hud.friend && !hud.over && <p>{text.wait}</p>}
-          {hud.canHelp && <p>{text.help}</p>}
+          {hud.canHelp && (
+            <>
+              <p className="by-keys">{text.help("E")}</p>
+              <p className="by-pad">{text.help("A")}</p>
+            </>
+          )}
         </div>
         {hud.isNew && (
           <dl className="yard-keys">
