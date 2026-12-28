@@ -37,7 +37,7 @@ describe.each([[["ann"]], [["ann", "bob"]]])("for %j", (players) => {
     expect(stateOf(open, innWorld)).toBe(open)
   })
 
-  it("has the wing open, with a room ready for who waits for one, and others to build", () => {
+  it("has the wing open, with a room ready for anybody, one as it was found, and others to build", () => {
     const begins = WING_TRIALS["town-wing-open"](innWorld, options)
     expect(stateOf(begins, innWorld)).not.toBeNull()
     const inn = worldOf(innWorld, begins)
@@ -47,7 +47,9 @@ describe.each([[["ann"]], [["ann", "bob"]]])("for %j", (players) => {
     )
     expect(open.length).toBeGreaterThan(1)
     expect(open.length).toBeLessThan(wing.guestRooms.length)
-    for (const room of open) expect(isReadyToGive(inn, begins, room)).toBe(true)
+    const ready = open.filter((room) => isReadyToGive(inn, begins, room))
+    expect(ready.length).toBeGreaterThan(0)
+    expect(ready.length).toBeLessThan(open.length)
     expect(begins.town!.residents.armorer).toBeDefined()
     expect(begins.livedIn ?? {}).toEqual({})
     const [next] = wing.guestRooms.filter((room) => !open.includes(room))

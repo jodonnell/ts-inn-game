@@ -1,5 +1,6 @@
 import { dayOf, timeOf } from "@/src/sim/clock"
 import type { ProjectId } from "@/src/sim/projects"
+import { withFilth } from "@/src/sim/reopening"
 import { grow } from "@/src/sim/wings"
 import { middleOf, placeOf, type Place, type World } from "@/src/sim/world"
 import { afternoonInTown } from "./begin"
@@ -54,7 +55,7 @@ const atWayIn: Begin = (world, options) => {
   )
 }
 
-/** How many of its rooms are open already, and made up */
+/** How many of its rooms are open already: the last of them is as it was found. */
 const OPEN = 2
 
 /** Its hallway is lit, and some of its rooms are open. The armorer lives here, and has none yet. */
@@ -75,10 +76,13 @@ const withWingLit: Begin = (world, options) => {
   void _
   const open = guestRooms.slice(0, OPEN)
   const toBuild = guestRooms.slice(OPEN)
+  const filthy = withFilth(
+    ...([inn, state, open.at(-1)!, TOWN_CONFIG.repair, TOWN_CONFIG] as const),
+  )
   const [seat] = lobbySeats(world)
   const town = afternoon.town!
   const grown: WholeState = {
-    ...state,
+    ...filthy,
     projects: {
       ...others,
       ...Object.fromEntries(

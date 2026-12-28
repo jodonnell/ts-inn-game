@@ -7,7 +7,6 @@ import { interactionsOf } from "@/src/sim/interaction"
 import { greet } from "@/src/sim/kindWords"
 import { moneyOf, withCost, withEarned } from "@/src/sim/money"
 import { dayOf } from "@/src/sim/clock"
-import { isReadyToGive } from "@/src/sim/freeRooms"
 import { keysCarriedBy } from "@/src/sim/keys"
 import type { RescuedId } from "@/src/outside/town/sim/place"
 import type { Player } from "@/src/sim/state"
@@ -55,6 +54,7 @@ import {
   withRoomFor,
 } from "./residents"
 import type { Talk, Town } from "./state"
+import { canLiveIn } from "./wingRooms"
 import { buyerFor } from "./selling"
 import { canOpenShop, withShopOpen } from "./shopByDay"
 import {
@@ -193,7 +193,7 @@ const roomFor = (
   if (!near) return null
   const [who, one] = near
   if (isForOther(world, state, player, one.place, config)) return null
-  const ready = rooms.find((each) => isReadyToGive(world, state, each))
+  const ready = rooms.find((each) => canLiveIn(world, state, each))
   return {
     ...{ kind: "giveRoom", who, room: ready ?? rooms[0] },
     can: ready !== undefined,

@@ -19,6 +19,7 @@ import { walkersOf } from "./events/people"
 import { heldIn } from "./held"
 import { bakesAt, lobbySeats } from "./places"
 import { innHas } from "./storeroom"
+import { choreIn, isChoreDone } from "./wingRooms"
 import type { Resident, Town, WholeState } from "./state"
 
 /*
@@ -347,8 +348,13 @@ const stepOne = (
   const next = (more: Resident, doors = state.doors): WholeState => ({
     ...{ ...state, doors, town: withResident(town, who, more) },
   })
-  const elsewhere =
-    room === undefined || at === "seat"
+  const chore =
+    room !== undefined && at !== "bed" && lackOf(state, who) === null
+      ? choreIn(world, state, room, config)
+      : undefined
+  const elsewhere = chore
+    ? { beside: chore.from }
+    : room === undefined || at === "seat"
       ? null
       : at === "bed"
         ? wayToBed(world, state.doors, room, one.place, config)
@@ -366,8 +372,10 @@ const stepOne = (
   const to = goal.down ?? goal.beside
   const rested = elsewhere && seat ? without(one) : one
   const { through, ...standing } = rested
-  if (isAt(one.place, to) && !through)
+  if (isAt(one.place, to) && !through) {
+    if (chore && (isFast || isChoreDone(state))) return chore.done(next(rested))
     return rested === one ? state : next(rested)
+  }
   if (isFast) return next({ ...standing, place: to })
   if (isOffFeetIn) return next({ ...standing, place: isOffFeetIn.beside })
   if (isAt(one.place, goal.beside) && !through)

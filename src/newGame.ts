@@ -69,6 +69,7 @@ import { createLanternView } from "@/src/game/render/lantern"
 import { createDoorstep } from "@/src/game/render/doorstep"
 import { createNightLight } from "@/src/game/render/nightLight"
 import { createLarderView } from "@/src/game/render/larder"
+import { createKeyGuide } from "@/src/game/render/keyGuide"
 import { createOpeningGuide } from "@/src/game/render/openingGuide"
 import { createOpeningThings } from "@/src/game/render/openingThings"
 import {
@@ -443,7 +444,7 @@ const showGame = ({
     more: [
       ...[createTrophyView, createLarderView, createGeneratorView],
       ...[createLanternView, createOpeningThings, createOpeningLights],
-      ...[createNightLight, createOpeningGuide, createDoorstep],
+      ...[createNightLight, createOpeningGuide, createKeyGuide, createDoorstep],
       ...[createBreakfastView, createEventsView, createScrubberView],
       createFeverView,
     ],

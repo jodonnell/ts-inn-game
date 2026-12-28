@@ -43,7 +43,7 @@ type Rooms = WhenOpen &
   >
 
 /** Whether a room is there to be given to anybody: nobody has it, nor is it kept. */
-const isFreeIn = (
+export const isFreeIn = (
   world: World,
   state: WhenOpen & Pick<GameState, "guests">,
   room: string,
