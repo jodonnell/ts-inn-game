@@ -57,7 +57,7 @@ describe("the panel of what he makes", () => {
     mount(open)
     const { price, needs } = STEP_COSTS[0]
     const costs = text.price(price, [
-      text.needs(needs.metal, text.loot.metal.toLowerCase()),
+      `${needs.metal} × ${text.loot.metal.toLowerCase()}`,
     ])
     const step = screen.getByRole("button", {
       name: RegExp(own.steps.pistol[0]),

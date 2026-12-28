@@ -23,7 +23,10 @@ const saidOf = (
     case "mend":
       return { name: own.mend, does: own.mended }
     case "ware":
-      return { name: text.wares[offer.ware], does: own.plate }
+      return {
+        name: own.wares[offer.ware] ?? text.wares[offer.ware],
+        does: own.plate,
+      }
     case "rounds":
       return {
         name: text.loot[offer.rounds],
@@ -81,8 +84,7 @@ const Row = ({
   const { text, own } = words
   const { name, does, has } = saidOf(offer, words)
   const { price, metal, lacks } = offer
-  const needs =
-    metal > 0 ? [text.needs(metal, text.loot.metal.toLowerCase())] : []
+  const needs = metal > 0 ? [`${metal} × ${text.loot.metal.toLowerCase()}`] : []
   return (
     <button
       type="button"

@@ -1,4 +1,5 @@
 import type { Held } from "@/src/outside/combat/sim/raid/kit"
+import type { WareId } from "@/src/outside/town/sim/gives"
 import type { Locale } from "@/src/shared/ui/locale"
 import type { Offer } from "../sim/bench"
 
@@ -8,6 +9,8 @@ export type BenchWords = Readonly<{
   title: (name: string) => string
   mend: string
   mended: string
+  /** What is called more shortly here than at the front door. */
+  wares: Readonly<Partial<Record<WareId, string>>>
   plate: string
   rounds: (many: number) => string
   guns: Readonly<Record<Held, string>>
@@ -31,6 +34,7 @@ export const BENCH_WORDS: Readonly<Record<Locale, BenchWords>> = {
     title: (name) => `${name}'s workbench`,
     mend: "Mend your blue heart",
     mended: "It is as good as new",
+    wares: { plate: "Second plate" },
     plate: "One more blue heart for everybody",
     rounds: (many) => `${many} more of them`,
     guns: {
@@ -59,6 +63,7 @@ export const BENCH_WORDS: Readonly<Record<Locale, BenchWords>> = {
     title: (name) => `El taller de ${name}`,
     mend: "Arreglar tu corazón azul",
     mended: "Queda como nuevo",
+    wares: { plate: "Segunda placa" },
     plate: "Un corazón azul más para todos",
     rounds: (many) => `${many} más`,
     guns: {
