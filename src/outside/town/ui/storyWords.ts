@@ -332,3 +332,130 @@ export const STORY_WORDS: Readonly<Record<Locale, StoryWords>> = {
     },
   },
 }
+
+const { en, es } = STORY_WORDS
+
+/** What is said otherwise if it is the town that there was before: see townWords.ts. */
+export const STORIES_OF_OLD: Readonly<
+  Record<
+    Locale,
+    Readonly<{
+      lines: Partial<StoryWords["lines"]>
+      errands: Partial<StoryWords["errands"]>
+    }>
+  >
+> = {
+  en: {
+    lines: {
+      ambroseSignAsks: [
+        en.lines.ambroseSignAsks[0],
+        "It's still in the hardware shop, on the shelf. I took it down to mend it. On a Monday.",
+        en.lines.ambroseSignAsks[2],
+      ],
+      ambroseSignWaits: [
+        "My sign is in the hardware shop, on the shelf. It's the one that says Tuesdays.",
+      ],
+      ambroseKettleAsks: [
+        en.lines.ambroseKettleAsks[0],
+        "It takes copper. Somebody had a picnic in the park with a copper kettle. It had a hole in it. I told them it wasn't worth mending.",
+        en.lines.ambroseKettleAsks[2],
+      ],
+      ambroseKettleWaits: [
+        "A copper kettle, where they had the picnic in the park. You'll know it by the hole.",
+      ],
+      ambrosePanAsks: [
+        en.lines.ambrosePanAsks[0],
+        "Mrs. Tack is in the park, at a table. She said she'd sit there until it was ready, and she's a woman of her word.",
+        "Would you stand it in front of her? She won't look up. She never did. She's a nodder.",
+      ],
+      ambrosePanWaits: [
+        "The pan goes to the park, on the table. Handle to the right. She's particular.",
+      ],
+      basilStarterAsks: [
+        "I haven't been quite honest with you about the bakehouse.",
+        ...en.lines.basilStarterAsks.slice(1),
+      ],
+      basilStarterWaits: [
+        "Gerald is in the bakery on the square, on the shelf. Do talk to him on the way.",
+      ],
+      basilButterAsks: [
+        en.lines.basilButterAsks[0],
+        "There's a machine at the petrol station that takes coins. I used to get my butter out of it.",
+        en.lines.basilButterAsks[2],
+      ],
+      basilButterWaits: [
+        "Butter. In the machine at the petrol station. Not margarine. I'd know.",
+      ],
+      basilTinAsks: [
+        ...en.lines.basilTinAsks.slice(0, 2),
+        "The bus is in the street by the lido. I've baked her one, properly. Put it by the door, would you? Three knocks, a pause, three knocks. I have that from her.",
+      ],
+      basilTinWaits: [
+        "The tin goes to the bus by the lido. Three knocks, a pause, three. And then you go. She won't be watched.",
+      ],
+    },
+    errands: {
+      jamPan: {
+        leave: "Stand the pan on the table, handle to the right",
+        after:
+          "There's a chair pulled up to it, and a cold cup with lipstick on it.",
+      },
+    },
+  },
+  es: {
+    lines: {
+      ambroseSignAsks: [
+        es.lines.ambroseSignAsks[0],
+        "Sigue en la ferretería, en el estante. Lo descolgué para arreglarlo. Un lunes.",
+        es.lines.ambroseSignAsks[2],
+      ],
+      ambroseSignWaits: [
+        "Mi letrero está en la ferretería, en el estante. Es el que dice LOS MARTES.",
+      ],
+      ambroseKettleAsks: [
+        es.lines.ambroseKettleAsks[0],
+        "Para eso hace falta cobre. En el parque alguien fue de merienda con una tetera de cobre. Tenía un agujero. Les dije que no valía la pena arreglarla.",
+        es.lines.ambroseKettleAsks[2],
+      ],
+      ambroseKettleWaits: [
+        "Una tetera de cobre, donde merendaron en el parque. La reconocerá por el agujero.",
+      ],
+      ambrosePanAsks: [
+        es.lines.ambrosePanAsks[0],
+        "La señora Tachuela está en el parque, en una mesa. Dijo que esperaría sentada hasta que estuviera lista, y es mujer de palabra.",
+        "¿Se la pondría delante? No levantará la vista. Nunca lo hizo. Es de las que asienten.",
+      ],
+      ambrosePanWaits: [
+        "La olla va al parque, encima de la mesa. Con el asa a la derecha. Ella se fija.",
+      ],
+      basilStarterAsks: [
+        "Con lo del obrador no fui del todo sincero.",
+        ...es.lines.basilStarterAsks.slice(1),
+      ],
+      basilStarterWaits: [
+        "Gerardo está en la panadería de la plaza, en el estante. Dele conversación por el camino.",
+      ],
+      basilButterAsks: [
+        es.lines.basilButterAsks[0],
+        "En la gasolinera hay una máquina de monedas. De ahí sacaba yo la mantequilla.",
+        es.lines.basilButterAsks[2],
+      ],
+      basilButterWaits: [
+        "Mantequilla. En la máquina de la gasolinera. Margarina no. Yo lo noto.",
+      ],
+      basilTinAsks: [
+        ...es.lines.basilTinAsks.slice(0, 2),
+        "El autobús está en la calle de la piscina. Le he hecho una como es debido. ¿Se la deja junto a la puerta? Tres golpes, una pausa, tres golpes. Eso lo aprendí de ella.",
+      ],
+      basilTinWaits: [
+        "La lata va al autobús, en la calle de la piscina. Tres golpes, una pausa, tres. Y luego se va. No le gusta que la miren.",
+      ],
+    },
+    errands: {
+      jamPan: {
+        leave: "Poner la olla en la mesa, con el asa a la derecha",
+        after: "Hay una silla arrimada, y una taza fría con carmín.",
+      },
+    },
+  },
+}

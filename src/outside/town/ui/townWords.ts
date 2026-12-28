@@ -6,7 +6,7 @@ import type { Freed } from "@/src/outside/town/sim/state"
 import type { Call, Hint } from "./townHud"
 import type { Locale } from "@/src/shared/ui/locale"
 import { REGULAR_WORDS, type RegularWords } from "./regularWords"
-import { STORY_WORDS, type StoryWords } from "./storyWords"
+import { STORIES_OF_OLD, STORY_WORDS, type StoryWords } from "./storyWords"
 import { STAFF_OF_OLD, STAFF_WORDS } from "./staffWords"
 
 /*
@@ -1158,6 +1158,7 @@ const OF_OLD: Readonly<
     Locale,
     Readonly<{
       lines: Partial<TownWords["lines"]>
+      errands: Partial<TownWords["errands"]>
       lookFor: TownWords["lookFor"]
       tasks: Partial<TownWords["tasks"]>
     }>
@@ -1166,6 +1167,7 @@ const OF_OLD: Readonly<
   en: {
     lines: {
       ...STAFF_OF_OLD.en.lines,
+      ...STORIES_OF_OLD.en.lines,
       tellerTells: [
         TOWN_WORDS.en.lines.tellerTells[0],
         "Hammering. From the hardware shop near the square. Somebody mends pans in there. At three in the morning.",
@@ -1187,6 +1189,7 @@ const OF_OLD: Readonly<
         "And complaining. The others don't mind a bit of dust. Eat something first.",
       ],
     },
+    errands: STORIES_OF_OLD.en.errands,
     tasks: {
       ...STAFF_OF_OLD.en.tasks,
       armorer: "Somebody hammers at night in the hardware shop.",
@@ -1202,6 +1205,7 @@ const OF_OLD: Readonly<
   es: {
     lines: {
       ...STAFF_OF_OLD.es.lines,
+      ...STORIES_OF_OLD.es.lines,
       tellerTells: [
         TOWN_WORDS.es.lines.tellerTells[0],
         "Martillazos. En la ferretería, cerca de la plaza. Alguien arregla sartenes ahí dentro. A las tres de la mañana.",
@@ -1223,6 +1227,7 @@ const OF_OLD: Readonly<
         "Y que se queja. A los demás un poco de polvo les da igual. Coma algo antes.",
       ],
     },
+    errands: STORIES_OF_OLD.es.errands,
     tasks: {
       ...STAFF_OF_OLD.es.tasks,
       armorer: "Alguien da martillazos de noche en la ferretería.",
@@ -1239,11 +1244,12 @@ const OF_OLD: Readonly<
 
 const wordsOfOld = (locale: Locale): TownWords => {
   const words = TOWN_WORDS[locale]
-  const { lines, tasks, lookFor } = OF_OLD[locale]
+  const { lines, tasks, lookFor, errands } = OF_OLD[locale]
   return {
     ...words,
     lookFor,
     tasks: { ...words.tasks, ...tasks },
+    errands: { ...words.errands, ...errands },
     lines: { ...words.lines, ...lines },
   }
 }

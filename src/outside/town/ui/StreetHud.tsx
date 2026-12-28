@@ -18,7 +18,7 @@ import {
   type Hint,
   type StreetHud as StreetHudState,
 } from "./townHud"
-import { TOWN_WORDS, type TownWords } from "./townWords"
+import { TOWN_WORDS, townWordsOf, type TownWords } from "./townWords"
 import "./town.css"
 
 type Shown = PicturesSeen<StreetPicture>
@@ -191,7 +191,7 @@ export const StreetHud = ({
   playerId: string
   pocket: Pocket | undefined
 }>) => {
-  const text = TOWN_WORDS[locale]
+  const text = townWordsOf(locale, pictures.latest()?.town?.map)
   const writtenRef = useRef<readonly Box[]>([])
   const bags = pictures.latest()?.town?.night?.bags ?? []
   return (

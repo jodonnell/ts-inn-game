@@ -19,7 +19,7 @@ import { createPictures } from "@/src/shared/ui/pictures"
 import { StreetYardHud } from "@/src/outside/town/ui/StreetYardHud"
 import { YARD_WORDS } from "@/src/outside/combat/ui/yard/yardWords"
 import type { Call } from "@/src/outside/town/ui/townHud"
-import { TOWN_WORDS } from "@/src/outside/town/ui/townWords"
+import { TOWN_WORDS, townWordsOf } from "@/src/outside/town/ui/townWords"
 import { createToyControls } from "../../combat/session/toyControls"
 import { TOY_WORDS } from "../../../shared/ui/toyWords"
 
@@ -280,6 +280,12 @@ it("says in words what can be left where one stands, and that it has been", () =
   show(there({ errands: [{ ...errand, leftAt: 500 }] }))
   expect(screen.queryByText(leave)).toBeNull()
   expect(screen.getByText(after)).toBeDefined()
+  // In the town that there was before it isn't the same place.
+  const old = there({ packs: { ann: packOf(["jamPan"]) } })
+  show({ ...old, town: { ...old.town!, map: "old" } })
+  const { errands } = townWordsOf("en", "old")
+  expect(errands.jamPan.leave).not.toBe(leave)
+  expect(screen.getByText(errands.jamPan.leave)).toBeDefined()
 })
 
 it("points to a bag that is out of the window", () => {

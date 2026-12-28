@@ -15,6 +15,14 @@ import { mapOf, TOWN } from "@/src/outside/town/sim/theMap"
 import { placeNameOf, streetHudOf } from "@/src/outside/town/ui/townHud"
 import { siphonedShare } from "@/src/outside/town/ui/StreetHud"
 import { TOWN_WORDS, townWordsOf } from "@/src/outside/town/ui/townWords"
+import {
+  REGULAR_LINES,
+  type RegularLineId,
+} from "@/src/outside/town/sim/regularLines"
+import {
+  STORY_LINES,
+  type StoryLineId,
+} from "@/src/outside/town/sim/storyLines"
 import { withFighter, withNight } from "../sim/field"
 
 const LOCALES = ["en", "es"] as const
@@ -42,6 +50,33 @@ describe("the words of the town", () => {
     expect(now.lines.tellerTells).not.toEqual(old.lines.tellerTells)
     expect(now.loot).toBe(old.loot)
   })
+
+  /** What only the usual town has. */
+  const ONLY_NOW = {
+    en: /workshop|diner|forest|logg|\bcamp\b|cold room|counter|ice box/i,
+    es: /\btaller\b|cafetería|bosque|madereros|campamento|cámara|\bbarra\b|nevera/i,
+  }
+  it.each(LOCALES)(
+    "has no story in %s that is about the other town",
+    (locale) => {
+      const told = (map?: "old") => {
+        const { lines, errands } = townWordsOf(locale, map)
+        const ids = [
+          ...(Object.keys(STORY_LINES) as StoryLineId[]),
+          ...(Object.keys(REGULAR_LINES) as RegularLineId[]),
+        ]
+        return [
+          ...ids.flatMap((id) => lines[id]),
+          ...Object.values(errands).flatMap(({ leave, after }) => [
+            leave,
+            after,
+          ]),
+        ].filter((text) => ONLY_NOW[locale].test(text))
+      }
+      expect(told().length).toBeGreaterThan(5)
+      expect(told("old")).toEqual([])
+    },
+  )
 })
 
 /** Out in the street, on the first night. */
