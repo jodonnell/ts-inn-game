@@ -241,8 +241,8 @@ _Play: is one afraid for the inn while out? Does one leave something behind on p
 
 ### 5 Four days in a row
 
-- [ ] 5.1 **The days as in the table above,** by what guests bring and ask, not by locked doors.
-- [ ] 5.2 **A bot plays the four days,** with one that is careful and one that is clumsy, for one player and for two. Neither gets
+- [ ] 5.1 (Set by the bots' games, see `last-inn-numbers.md`. Left: two careful players meet the table, but one alone has the hot dinner around day 7, not day 4. To be judged by 5.6.) **The days as in the table above,** by what guests bring and ask, not by locked doors.
+- [x] 5.2 **A bot plays the four days,** with one that is careful and one that is clumsy, for one player and for two. Neither gets
       stuck, and the clumsy one falls behind and gets back up. It counts trips a day, stores each evening and the time with
       nothing to do. The numbers are set by that.
 - [x] 5.3 **It is saved,** as it is, whatever is added to the state. No upgrade of older saves.
@@ -260,7 +260,7 @@ Chosen from the user's notes on 2026-12-28, to be built while they sleep. They c
 - [x] 6.2 **Rounds and better guns from scrap.** Ambrose has a panel with all that he makes: rounds for metal, three steps for each gun and one for the knife. What each step
       does for a trip is in `raid.md`.
 - [x] 6.3 **More rooms, cheaply.** The east wing is won back by hand: the way in, the light in its hallway, then each of its five rooms, for wood and metal. Whoever lives at the inn takes one as it was found, and puts it
-      in order. That the first can be had by day 5 or 6 is still to be measured with the numbers of 5.1.
+      in order. A careful bot alone that builds it before all else has the first by day 6 in half of its games.
 - [x] 6.4 **Guests who come back.** Silas, Kevin, Judith, Hugo and Stanley, three visits each, who remember what one did. See `town-plan.md`, "Guests who come back".
 - [x] 6.5 **What the residents want.** Ambrose and Basil have three wishes each, and a shelf in the lobby keeps what stays of them. See `town-plan.md`, "What they want".
 
@@ -268,7 +268,7 @@ _Not chosen, as it is the user's to say: what one does with a thief who is caugh
 
 ## The numbers to start with
 
-Guesses, for 5.2 and playing to change.
+Guesses from before anything was played. What 5.2 has changed since is in `last-inn-numbers.md`: a can lasts four days, for one.
 
 | What                            | To begin with                                             |
 | ------------------------------- | --------------------------------------------------------- |
