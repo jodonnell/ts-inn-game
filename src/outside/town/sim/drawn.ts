@@ -27,6 +27,8 @@ const drawLoot = (seed: number, id: string, i: number, worth: Danger) => {
 
 const SMALL = Object.keys(LOOKED_FOR) as readonly LootId[]
 
+const isPart = (what: LootId) => PARTS.some((each) => each === what)
+
 /** One of the small things that lie where one would look for them, or none, as mostly. */
 const drawSmall = (
   map: TownMap,
@@ -35,16 +37,16 @@ const drawSmall = (
   i: number,
   small: readonly LootId[],
 ): LootId | undefined => {
-  const [right, wrong] = [true, false].map((is) =>
+  const [right, others] = [true, false].map((is) =>
     small.filter((each) => isLookedForIn(map, spot, each) === is),
   )
+  // Parts never lie where nobody would look for them.
+  const wrong = others.filter((each) => !isPart(each))
   let left = chance(seed, `${spot.id} small`, i, 100)
   const found = right.find((each) => (left -= LOOKED_FOR[each]!.often) < 0)
   if (found || left >= LIES_ANYWHERE || wrong.length === 0) return found
   return wrong[chance(seed, `${spot.id} which`, i, wrong.length)]
 }
-
-const isPart = (what: LootId) => PARTS.some((each) => each === what)
 
 /** What is in each spot. What was `always` there is gone once it is `had`, and so are parts. */
 export const drawLies = (

@@ -42,8 +42,9 @@ describe.each([
     const all = found.get(what) ?? []
     const right = all.filter((spot) => isLookedForIn(map, spot, what))
     expect(right.length).toBeGreaterThan(all.length / 2)
-    // Some lie elsewhere, but one can't count on that.
-    expect(right.length).toBeLessThan(all.length)
+    // Some lie elsewhere, but one can't count on that. Parts never do.
+    const isPart = PARTS.some((each) => each === what)
+    expect(right.length < all.length).toBe(!isPart)
     // Whoever knows where to look finds one on most nights.
     expect(right.length).toBeGreaterThan(NIGHTS)
   })
