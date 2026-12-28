@@ -7,13 +7,15 @@ import { heldOf } from "@/src/sim/loose"
 import type { WholeState } from "./state"
 import { isInStreet, type World } from "@/src/sim/world"
 import { actOf, doAct, talksOn } from "./acts"
-<<<<<<< HEAD
-import { stepBarter } from "./barter"
+import {
+  knowingOf,
+  stepBarter,
+  toldMeanwhile,
+  withTips,
+  type Tip,
+} from "./barter"
 import { stepBreakfast } from "./breakfastTime"
-import { INN_ALONE, TOWN_CONFIG } from "./config"
-=======
 import { TOWN_CONFIG } from "./config"
->>>>>>> x
 import {
   keptSeatsOf,
   released,
@@ -28,13 +30,9 @@ import {
 import { stepDinners, withDinnerBrought } from "./dinner"
 import { withoutReports } from "./shopByDay"
 import { DAY } from "@/src/outside/town/sim/hours"
-<<<<<<< HEAD
-import { comeHome, goOut } from "./leaving"
+import { comeIn, goOut } from "./leaving"
 import { withoutLuxuries } from "./luxuries"
 import { stepFavors } from "./favors"
-=======
-import { comeIn, goOut } from "./leaving"
->>>>>>> x
 import { stepLeaving } from "@/src/outside/town/sim/leaving"
 import { NIGHT } from "@/src/outside/town/sim/numbers"
 import { stepEvents } from "./events/draw"
@@ -216,15 +214,9 @@ const stepInside = (
   const about = stepBakersDay(
     ...([world, eventful, eventful.town!, wasNight, config] as const),
   )
-<<<<<<< HEAD
   const baked = stepBread(about, stepFavors(world, about, config), config)
-  const { waits: _, errands: __, ...rest } = baked
-  void [_, __]
-=======
-  const baked = stepBread(about, about.town!, config)
   const { errands: _, ...rest } = baked
   void _
->>>>>>> x
   const told = stepLook(world, about, stepLeaver(before, about, rest))
   const errands = errandsOf(world, about, baked)
   const goers = goersOf(world, about, { ...baked, errands }, config)
@@ -258,6 +250,9 @@ const withoutThoseOut = (state: WholeState, inputs: Inputs): Inputs => {
   return { ...inputs, ...Object.fromEntries(out) }
 }
 
+/** What becomes of the inn meanwhile, and what was told there of the street. */
+type Meantime = Inside & Readonly<{ told: readonly Tip[] }>
+
 /** The inn after a step while somebody is out, with those who are at it. */
 const stepMeanwhile = (
   world: World,
@@ -265,12 +260,14 @@ const stepMeanwhile = (
   inputs: Inputs,
   inn: Inn,
   config: Config,
-): Inside => {
+): Meantime => {
   void _
-  const { night: __, ...home } = town!
-  void __
-  const state: WholeState = { ...rest, town: home }
-  return stepInside(world, state, withoutThoseOut(state, inputs), inn, config)
+  const { night, ...home } = town!
+  const state: WholeState = { ...rest, town: knowingOf(home, night!) }
+  const given = withoutThoseOut(state, inputs)
+  const { state: next, goers } = stepInside(world, state, given, inn, config)
+  const { town: after, told } = toldMeanwhile(home, next.town!)
+  return { state: { ...next, town: after }, goers, told }
 }
 
 /**
@@ -294,15 +291,22 @@ const stepOutside = (
   const map = mapOf(state.town!.map)
   const street = stepStreet(map, was, state.step, inputs)
   const out = withStray(map, street, inputs, state.step + 1)
-  const { state: inside, goers }: Inside =
-    inn && !was.night.first
-      ? stepMeanwhile(world, state, inputs, inn, config)
-      : { state: { ...state, step: state.step + 1 }, goers: [] }
+  const {
+    state: inside,
+    goers,
+    told,
+  }: Meantime = inn && !was.night.first
+    ? stepMeanwhile(world, state, inputs, inn, config)
+    : { state: { ...state, step: state.step + 1 }, goers: [], told: [] }
   const { night, goIn } = stepLeaving(map, out)
   const people = asInStreet(inside.town!.people, out)
   const next: WholeState = {
     ...{ ...inside, yard: out.yard },
-    town: { ...inside.town!, people, night: { ...out.night, ...night } },
+    town: {
+      ...inside.town!,
+      people,
+      night: withTips({ ...out.night, ...night }, told),
+    },
   }
   return goingOut({
     state: comingIn(world, withSought(next), goIn, inputs, config),
@@ -365,11 +369,17 @@ export const stepInnAlone = (
 ): WholeState => {
   const { yard } = state
   const { night } = state.town!
-  const { state: next, goers } = stepMeanwhile(
-    ...([world, state, inputs, inn, TOWN_CONFIG] as const),
-  )
+  const {
+    state: next,
+    goers,
+    told,
+  } = stepMeanwhile(...([world, state, inputs, inn, TOWN_CONFIG] as const))
   return goingOut({
-    state: { ...next, yard, town: { ...next.town!, night } },
+    state: {
+      ...next,
+      yard,
+      town: { ...next.town!, night: withTips(night!, told) },
+    },
     goers,
   })
 }

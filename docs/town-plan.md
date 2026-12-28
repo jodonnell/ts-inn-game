@@ -37,7 +37,8 @@ In the user's words:
 
 Whoever comes in to ask for a room says what they have for it: money, a box of food or water, a day of making up rooms, or
 a tip about where something lies, which is on the slip until somebody has fetched it. One or two more ask in a day than there
-are rooms. A no costs nothing. See `barter.ts`.
+are rooms. A no costs nothing. While one is out, what is told of at the desk lies out there at once, and is off the slip as
+soon as somebody has it. See `barter.ts`.
 
 ## This slice
 

@@ -4,6 +4,7 @@ import { spotsWithin } from "@/src/outside/town/sim/nearHome"
 import type { LootId } from "@/src/outside/town/sim/place"
 import type { Night } from "@/src/outside/town/sim/state"
 import { mapOf } from "@/src/outside/town/sim/theMap"
+import { leftOf } from "@/src/outside/town/sim/trips"
 import { isAsleep, isOffFeet } from "@/src/sim/beds"
 import { dayOf, MINUTES_PER_DAY, minutesIntoDay, timeOf } from "@/src/sim/clock"
 import type { Config } from "@/src/sim/config"
@@ -113,16 +114,36 @@ export const withTips = <T extends Pick<Night, "lies">>(
 const withTip = (town: Town, whose: string): Town => {
   const tip = tipIn(town, whose)
   if (!tip) return town
-  const { today, night } = town
+  const { today } = town
   return {
     ...town,
     tips: [...(town.tips ?? []), tip].slice(-BARTER.tips),
     ...(today?.left && {
       today: { ...today, left: withTips(today.left, [tip]) },
     }),
-    ...(night && { night: withTips(night, [tip]) }),
   }
 }
+
+/**
+ * The town for a step of the inn while somebody is out: what lies out there by now is as after a
+ * trip, for tips to go by it.
+ */
+export const knowingOf = (town: Town, night: Night): Town =>
+  town.today
+    ? {
+        ...town,
+        today: { ...town.today, left: leftOf(mapOf(town.map), night) },
+      }
+    : town
+
+/** The same after that step, and what was told of in it, which is out there from now on. */
+export const toldMeanwhile = (
+  { today, tips: before = [] }: Town,
+  now: Town,
+): Readonly<{ town: Town; told: readonly Tip[] }> => ({
+  town: today ? { ...now, today } : now,
+  told: (now.tips ?? []).filter((tip) => !before.includes(tip)),
+})
 
 /** Without those that somebody has gone after and found. */
 const withoutFound = (town: Town): Town => {
