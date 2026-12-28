@@ -16,7 +16,6 @@ import { findRoom, type Place, type World } from "@/src/sim/world"
 import { farBetween } from "@/src/outside/combat/sim/yard/geometry"
 import {
   blueWith,
-  MENDS,
   BREAD,
   MEALS,
   WARE_ROWS,
@@ -45,6 +44,7 @@ import { doEventAct, eventActOf, type EventAct } from "./events/acts"
 import {
   asTheyDo,
   isResident,
+  lackOf,
   RESIDENTS,
   residentsIn,
   roomOf,
@@ -56,6 +56,10 @@ import {
 } from "./residents"
 import type { Talk, Town } from "./state"
 import { buyerFor } from "./selling"
+import { giveStory, storyGiftOf, type StoryGift } from "./stories/acts"
+import { mendsFor } from "./stories/keepsakes"
+import { storyOf } from "./stories/residents"
+import { storyHeard, storyLineOf } from "./stories/step"
 import { canOpenShop, withShopOpen } from "./shopByDay"
 import {
   hasAnyToSell,
@@ -80,6 +84,8 @@ export type Act =
   /** A can is poured into the generator, unless there is none, or no room for it. */
   | Readonly<{ kind: "refuel"; lacks: "fuel" | "room" | null }>
   | Readonly<{ kind: "give"; what: SmallThing }>
+  /** Somebody who lives here has what they wanted: see stories/. */
+  | Readonly<{ kind: "giveStory"; gift: StoryGift }>
   | Readonly<{ kind: "openChest" }>
   /** Food and water out of the backpack, at the larder. */
   | Readonly<{ kind: "putDown" }>
@@ -150,7 +156,11 @@ export const lineFor = (
   const serves = servesNow(state, who, config)
   if (serves && town.people[playerId].blue === undefined)
     return news(serves.gives)
-  return old(asTheyDo(world, state, who, config))
+  // What they lack is said before what they wish for.
+  const story = storyOf(who)
+  const said =
+    story && lackOf(state, who) === null ? storyLineOf(town, story) : null
+  return said ?? old(asTheyDo(world, state, who, config))
 }
 
 /**
@@ -273,7 +283,7 @@ const workFor = (
   if (isForOther(world, state, player, one.place, config)) return null
   const { blue } = people[id]
   if (blue !== undefined && blue < blueWith(owns))
-    return { kind: "mend", who, can: moneyOf(state) >= MENDS }
+    return { kind: "mend", who, can: moneyOf(state) >= mendsFor(state.town!) }
   const ware = wareOf(world, state, who, config)
   return ware ? { kind: "buy", ware, can: canBuy(state, ware) } : null
 }
@@ -303,6 +313,8 @@ export const actOf = (
   // Then what a guest has asked for, before all else that they may want of one, or one of them
   const gives = favorActOf(world, state, player, config)
   if (gives) return { kind: "give", what: gives }
+  const gift = storyGiftOf(world, state, player, config)
+  if (gift) return { kind: "giveStory", gift }
   if (event?.isNews) return { kind: "event", act: event }
   const room = roomFor(world, state, player, config)
   if (room?.can) return room
@@ -455,7 +467,9 @@ export const doAct = (
       const talks = isOver
         ? without(town.talks, playerId)
         : { ...town.talks, [playerId]: { ...talk, page: talk.page + 1 } }
-      return { ...state, town: { ...town, talks } }
+      const next = { ...state, town: { ...town, talks } }
+      if (!isOver) return next
+      return { ...next, town: storyHeard(next, talk.line, playerId, config) }
     }
     case "buy": {
       if (!canBuy(state, act.ware)) return state
@@ -487,7 +501,7 @@ export const doAct = (
       const mended = withBlue(town, playerId, town.people[playerId].blue! + 1)
       const talk = { who, line: serves.mends, page: 0 }
       return {
-        ...withCost(state, MENDS),
+        ...withCost(state, mendsFor(town)),
         town: { ...mended, talks: { ...town.talks, [playerId]: talk } },
       }
     }
@@ -499,6 +513,8 @@ export const doAct = (
       return doBreakfast(state, playerId, act.does, config)
     case "give":
       return giveFavor(state, playerId)
+    case "giveStory":
+      return giveStory(state, playerId, act.gift, config)
     case "openChest":
       return opened(state, playerId)
     case "putDown":

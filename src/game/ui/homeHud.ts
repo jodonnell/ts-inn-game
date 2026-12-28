@@ -33,6 +33,8 @@ import {
   type Open,
 } from "@/src/outside/town/ui/townHud"
 import { breakfastHudOf, type BreakfastHud } from "./breakfastHud"
+import { mendsFor } from "@/src/game/sim/stories/keepsakes"
+import { wishesOf, type WishShown } from "./storiesHud"
 import { tipsOf, type TipShown } from "./tipsHud"
 import { favorHudOf, type FavorHud } from "./favorHud"
 
@@ -86,6 +88,10 @@ export type HomeHud = Readonly<{
   favor: FavorHud
   /** Where something lies, by guests who had nothing else for a room. */
   tips: readonly TipShown[]
+  /** What those want who live here: see stories/ in src/game/sim. */
+  wishes: readonly WishShown[]
+  /** What a broken blue heart costs. */
+  mends: number
   /** They are told that what they carry goes out again if they don't put it away. */
   isToUnpack: boolean
   /** They haven't seen yet what there is in the supply closet. */
@@ -230,6 +236,7 @@ export const homeHudOf = (
     breakfast: breakfastHudOf(world, state, id, config),
     favor: favorHudOf(world, state, id, config),
     tips: tipsOf(town),
+    ...{ wishes: wishesOf(town), mends: mendsFor(town) },
     isToUnpack: town.unpacks?.[id] === "now" && hasToUnpack(town, id),
     isToLook: town.unseen === true,
   }

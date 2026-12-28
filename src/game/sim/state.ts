@@ -11,6 +11,7 @@ import type { Favor } from "./favors"
 import type { EventsNow } from "./events/state"
 import type { Before, Meanwhile } from "./meanwhile"
 import type { People } from "./people"
+import type { Stories } from "./stories/state"
 import type { Place } from "@/src/sim/world"
 import type { MapId } from "@/src/outside/combat/sim/yard/arena"
 import type { Yard } from "@/src/outside/combat/sim/yard/state"
@@ -181,6 +182,8 @@ export type Town = Readonly<{
   night?: Night
   /** What goes on of what a day brings here: see events/. It is missing while nothing does. */
   events?: EventsNow
+  /** What those want who live here, and how far that is: see stories/. It is missing until then. */
+  stories?: Stories
   /** The last day on which a guest fell ill. It is missing until one has: see events/fever.ts. */
   fevered?: number
   /** It is missing once that is over, and in all games that begin without it. */

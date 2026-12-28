@@ -6,7 +6,7 @@ import {
   useSyncExternalStore,
   type CSSProperties,
 } from "react"
-import { MENDS, FOUND, WARES } from "@/src/outside/town/sim/gives"
+import { FOUND, WARES } from "@/src/outside/town/sim/gives"
 import { isResident } from "@/src/game/sim/residents"
 import type { WholeState } from "@/src/game/sim/state"
 import type { Meanwhile } from "@/src/game/sim/meanwhile"
@@ -63,7 +63,7 @@ const promptText = (
   act: Exclude<Act, { kind: "event" }>,
   text: TownWords,
   own: HomeWords,
-  { breakfast }: HomeHud,
+  { breakfast, mends }: HomeHud,
   world: World,
 ): string => {
   switch (act.kind) {
@@ -71,6 +71,8 @@ const promptText = (
       return breakfastText(act.does, breakfast, own.breakfast.does)
     case "give":
       return own.favor.give(own.favor.things[act.what])
+    case "giveStory":
+      return text.gives[act.gift.what]
     case "talk":
       return text.does.talk
     case "goOn":
@@ -89,7 +91,7 @@ const promptText = (
     case "refuel":
       return act.lacks ? text.cannotRefuel[act.lacks] : text.does.refuel
     case "mend": {
-      const what = text.does.mend(text.people[act.who].name, MENDS)
+      const what = text.does.mend(text.people[act.who].name, mends)
       return act.can ? what : `${what}. ${text.does.cannotBuy}`
     }
     case "giveRoom": {

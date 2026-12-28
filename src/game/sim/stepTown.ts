@@ -34,6 +34,7 @@ import { DAY } from "@/src/outside/town/sim/hours"
 import { comeIn, goOut } from "./leaving"
 import { withoutLuxuries } from "./luxuries"
 import { stepFavors } from "./favors"
+import { stepErrands } from "@/src/outside/town/sim/errands"
 import { stepLeaving } from "@/src/outside/town/sim/leaving"
 import { NIGHT } from "@/src/outside/town/sim/numbers"
 import { stepNoAir } from "./noAir"
@@ -46,6 +47,8 @@ import { building } from "./projects"
 import type { Town } from "./state"
 import { stepChest, putAllAway } from "./storeroom"
 import { stepTeller } from "./teller"
+import { withStoriesOut } from "./stories/out"
+import { stepStories } from "./stories/step"
 import { stepSupplies } from "./supplies"
 import { isSurging, withSurges } from "./surge"
 import { withStray } from "@/src/outside/town/sim/stray"
@@ -236,7 +239,8 @@ const stepInside = (
   )
   const breathed = stepNoAir(world, better, config)
   const eventful = stepEvents(world, was, breathed, config)
-  const about = stepResidents(world, eventful, wasNight, config)
+  const storied = { ...eventful, town: stepStories(eventful, config) }
+  const about = stepResidents(world, storied, wasNight, config)
   const baked = stepBread(about, stepFavors(world, about, config), config)
   const { errands: _, ...rest } = baked
   void _
@@ -317,10 +321,12 @@ const stepOutside = (
 ): WholeState => {
   const was = { yard: state.yard!, night: state.town!.night! }
   const map = mapOf(state.town!.map)
+  const now = state.step + 1
+  const left = stepErrands(map, was, inputs, now)
   const street = stepStreet(
-    ...([map, was, state.step, inputs, isSurging(state)] as const),
+    ...([map, left.street, state.step, left.inputs, isSurging(state)] as const),
   )
-  const out = withStray(map, street, inputs, state.step + 1)
+  const out = withStray(map, street, inputs, now)
   const {
     state: inside,
     goers,
@@ -339,7 +345,13 @@ const stepOutside = (
     },
   }
   return goingOut({
-    state: comingIn(world, withSought(next), goIn, inputs, config),
+    state: comingIn(
+      world,
+      withStoriesOut(withSought(next), config),
+      goIn,
+      inputs,
+      config,
+    ),
     goers,
   })
 }
