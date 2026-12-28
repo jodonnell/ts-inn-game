@@ -29,6 +29,7 @@ import {
   pressing,
   until,
   withAt,
+  withoutAskers,
   withTown,
 } from "./days"
 
@@ -44,7 +45,7 @@ const calmAt = (
   players: readonly string[] = ["ann"],
   hasRoom = true,
 ): WholeState => {
-  const from = begun(players)
+  const from = withoutAskers(begun(players))
   const room = from.guests.find(({ id }) => id === lodgerIn(from))!.room!
   const then = hasRoom ? emptied(from, room) : from
   const state = atTime(then, (days * 24 + hour) * HOUR)
