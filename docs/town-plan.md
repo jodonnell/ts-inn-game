@@ -59,7 +59,7 @@ usual game is the same from its opening on: it is what begins with nothing in th
 - A guest in the lobby tells of somebody who hammers in the workshop at night. In a new game whoever checks out after the first
   guest tells of that. What was heard is on a slip at the lower right, with what is on the shelf and where a suitcase lies.
 - Few calls, no evening bill: `src/game/sim/config.ts`.
-- On about every second day something goes wrong, but never on the first: one thing at most, and none of the last five
+- On about every second day something goes wrong, but never on the first: one thing at most, and none of the last twelve
   again. What there is stands in `src/game/sim/events/list.ts`: all that the inn has by itself, and what needs a town. Each can be
   tried out at an address of its own, such as `?event=town-cold`.
 - Only a game with a town has these. Each can be left alone, at a price:
