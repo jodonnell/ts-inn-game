@@ -157,9 +157,9 @@ export const NIGHT = {
     // Ten seconds
     warns: 200,
   },
-  /** Everybody has to be in the door for so long, */
+  /** Somebody has to be in the door for so long, */
   goesIn: 8,
-  /** and for longer if they leave somebody behind. */
+  /** and for longer if they leave somebody behind whom nobody else is with. */
   leaves: 60,
   /** When all are down, for so long until they wake up in bed. */
   lost: 70,

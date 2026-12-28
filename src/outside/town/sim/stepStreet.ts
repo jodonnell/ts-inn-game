@@ -151,7 +151,7 @@ export const withoutThem = (
       many: Math.max(1, Object.keys(fighters).length),
     },
     night: {
-      ...{ ...night, packs: left(night.packs) },
+      ...{ ...night, packs: left(night.packs), leaves: left(night.leaves) },
       ...{ outdoors: left(night.outdoors), spent: left(night.spent) },
       searches: left(night.searches),
     },
@@ -180,7 +180,7 @@ export const beginStreet = (
       ...(left
         ? foundAgain(left)
         : { lies: drawLies(map, seed, had), uncovered: {} }),
-      ...{ bags: lie, leaves: 0, packs: {}, outdoors: {} },
+      ...{ bags: lie, leaves: {}, packs: {}, outdoors: {} },
       ...{ searches: {}, spent: {} },
       ...(map.cars && {
         cars: isFirst ? firstCar(map) : (left?.cars ?? fueledCars(map, seed)),

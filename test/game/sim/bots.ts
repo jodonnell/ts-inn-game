@@ -388,7 +388,13 @@ const atHome = (state: WholeState, id: string, i: number): FightingInput => {
   if (minute >= DAY.evening) {
     // One trip a day, and then to bed
     const day = dayOf(timeOf(state, CONFIG), CONFIG)
-    if (town.today?.day !== day) return goesTo(state, id, OUTSIDE)
+    const back = town.news?.[id]?.at
+    const wasOut =
+      back !== undefined &&
+      dayOf(timeOf({ ...state, step: back }, CONFIG), CONFIG) === day
+    // Together with the other, who may be out already
+    if (town.today?.day !== day || (state.yard && !wasOut))
+      return goesTo(state, id, OUTSIDE)
     const { tap } = interactionsOf(innWorld, state, player, TOWN_CONFIG)
     return tap?.kind === "goToBed"
       ? { ...NO_INPUT, interactPressed: state.step % 8 === 0 }
@@ -492,6 +498,7 @@ export const playTown = (
   let untilOut: number | null = null
   let began = first.step
   let hurt = 0
+  let brought = 0
   let freed = false
   let hadBag = false
   for (let i = 0; i < most; i += 1) {
@@ -502,7 +509,7 @@ export const playTown = (
     const before = ({ late }: Style) => seen.at(-1 - late) ?? seen[0]
     const inputs: FightingInputs = Object.fromEntries(
       ids.map((id, at) => {
-        const input = isOut
+        const input = state.yard?.fighters[id]
           ? outThere(state, before(styles[at]), id, styles[at], left.get(id)!)
           : atHome(state, id, at)
         if (input.choice === "leave")
@@ -515,32 +522,35 @@ export const playTown = (
     onStep?.(next)
     if (!isOut && next.yard) {
       untilOut ??= i / 20
-      ;[began, hurt, freed] = [next.step, 0, false]
+      ;[began, hurt, brought, freed] = [next.step, 0, 0, false]
       hadBag = next.town!.night!.bags.length > 0
       left.forEach((each) => each.clear())
     }
     if (isOut && next.yard) {
-      for (const id of ids)
-        hurt += Math.max(
-          0,
-          state.yard!.fighters[id].hearts - next.yard.fighters[id].hearts,
-        )
+      for (const id of ids) {
+        const [was, now] = [state, next].map(({ yard }) => yard!.fighters[id])
+        if (was && now) hurt += Math.max(0, was.hearts - now.hearts)
+      }
       freed ||= next.town!.night!.baker?.does === "follows"
     }
+    // Whoever came home in this step
+    const back = ids.filter(
+      (id) => state.yard?.fighters[id] && !next.yard?.fighters[id],
+    )
+    for (const id of back)
+      for (const each of next.town!.news![id].brought)
+        brought += FOUND[each].worth / back.length
     if (isOut && !next.yard) {
       const { news, baker } = next.town!
       const bags = state.town!.night!.bags.length
       logs.push({
         ...{
-          kind: news!.kind,
+          kind: news![back[0]].kind,
           seconds: (state.step - began) / 20,
           hurt,
           freed,
         },
-        brought: news!.brought.reduce(
-          (sum, each) => sum + FOUND[each].worth,
-          0,
-        ),
+        brought,
         fetched: hadBag && bags === 0,
       })
       if (baker && bakerOn === null) bakerOn = logs.length

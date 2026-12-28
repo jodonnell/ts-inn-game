@@ -107,13 +107,10 @@ describe("what is over the inn", () => {
     expect(findRoom(innWorld, place)).toBe(roomAt(innWorld, innWorld.desk))
   })
 
-  it("says when one can go out, and for how long the other is waited for", () => {
+  it("says when one can go out", () => {
     expect(home(begun()).door).toBe("open")
     expect(home(atTime(begun(), DAY.opens - 1)).door).toBe("closed")
     expect(home(atTime(begun(), DAY.evening)).door).toBe("open")
-    const state = atTime(begun(["ann", "ben"]), DAY.evening)
-    const waited = withTown(state, { waits: state.step - 100 })
-    expect(home(waited).waits).toBe((DAY.waits - 100) / 20)
   })
 })
 

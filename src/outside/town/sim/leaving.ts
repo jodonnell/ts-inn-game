@@ -35,52 +35,72 @@ const isFarOff = (
   place: Readonly<{ x: number; y: number }>,
 ) => farBetween(place, middleOf(door)) > NIGHT.away
 
+type Leaving = Readonly<{
+  night: Pick<Night, "leaves">
+  /** Who goes in now. */
+  goIn: readonly string[]
+}>
+
 /**
- * The first trip is over as soon as somebody is in with the fuel, and never without it. Who lies
- * there is waited for, as they get up again by themselves, and would lose what they have.
+ * The first trip is over for all as soon as somebody is in with the fuel, and never without it.
+ * Who lies there is waited for, as they get up again by themselves, and would lose what they have.
  */
 const leavingFirst = (
   { home }: TownMap,
-  { yard, night }: Street,
-): ReturnType<typeof stepLeaving> => {
-  const isIn = Object.entries(yard.fighters).some(
-    ([id, each]) => isUp(each) && isInDoor(home, each) && hasFuel(night, id),
-  )
-  const isLying = Object.values(yard.fighters).some(
+  { yard: { fighters }, night }: Street,
+): Leaving => {
+  const isLying = Object.values(fighters).some(
     ({ away, down }) => !away && down,
   )
-  const leaves = isIn && !isLying ? night.leaves + 1 : 0
-  return { night: { leaves }, goesIn: leaves >= NIGHT.goesIn }
+  const all = Object.keys(fighters)
+  const inDoor = all.filter(
+    (id) =>
+      !isLying &&
+      isUp(fighters[id]) &&
+      isInDoor(home, fighters[id]) &&
+      hasFuel(night, id),
+  )
+  const leaves = Object.fromEntries(
+    inDoor.map((id) => [id, (night.leaves[id] ?? 0) + 1]),
+  )
+  const goesIn = Object.values(leaves).some((each) => each >= NIGHT.goesIn)
+  return { night: { leaves }, goIn: goesIn ? all : [] }
 }
 
 /**
- * For how many steps now all who are up have stood in the door, and whether they go in: at
- * once if nobody is left behind, and if somebody is, only after a while.
+ * For how many steps now each has stood in the door, and who goes in: at once, and only after
+ * a while if that leaves somebody behind whom nobody is with then.
  */
-export const stepLeaving = (
-  map: TownMap,
-  { yard, night }: Street,
-): Readonly<{
-  night: Pick<Night, "leaves" | "isAway">
-  goesIn: boolean
-}> => {
-  const there = Object.values(yard.fighters).filter(({ away }) => !away)
-  const up = there.filter(({ down }) => !down)
+export const stepLeaving = (map: TownMap, { yard, night }: Street): Leaving => {
   if (night.first) return leavingFirst(map, { yard, night })
-  const isAway =
-    night.isAway ?? (up.some((each) => isFarOff(map.home, each)) || undefined)
-  const away = isAway && { isAway }
-  if (
-    !isAway ||
-    up.length === 0 ||
-    !up.every((each) => isInDoor(map.home, each))
-  )
-    return { night: { ...away, leaves: 0 }, goesIn: false }
-  const leaves = night.leaves + 1
+  const { fighters } = yard
   const follows =
     night.baker?.does === "follows" || night.baker?.does === "ducks"
-  const leavesSomebody =
-    up.length < there.length || (follows && !comesIn(map, night.baker))
-  const long = leavesSomebody ? NIGHT.leaves : NIGHT.goesIn
-  return { night: { ...away, leaves }, goesIn: leaves >= long }
+  const isLeft =
+    Object.values(fighters).some(({ away, down }) => !away && down) ||
+    (follows && !comesIn(map, night.baker))
+  const goIn: string[] = []
+  const leaves: Record<string, number> = {}
+  for (const [id, fighter] of Object.entries(fighters)) {
+    const before = night.leaves[id]
+    const stood = isUp(fighter) && isInDoor(map.home, fighter)
+    if (before === undefined) {
+      if (isUp(fighter) && isFarOff(map.home, fighter)) leaves[id] = 0
+      continue
+    }
+    leaves[id] = stood ? before + 1 : 0
+    const isLast = !Object.entries(fighters).some(
+      ([other, each]) => other !== id && !goIn.includes(other) && isUp(each),
+    )
+    if (leaves[id] >= (isLast && isLeft ? NIGHT.leaves : NIGHT.goesIn))
+      goIn.push(id)
+  }
+  return {
+    night: { leaves: isSame(leaves, night.leaves) ? night.leaves : leaves },
+    goIn,
+  }
 }
+
+const isSame = (one: Night["leaves"], other: Night["leaves"]) =>
+  Object.keys(one).length === Object.keys(other).length &&
+  Object.entries(one).every(([id, each]) => other[id] === each)

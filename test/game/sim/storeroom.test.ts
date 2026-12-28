@@ -54,7 +54,7 @@ const backWith = (
       { ...each, ...door },
     ]),
   )
-  const night = { ...out.town!.night!, packs, isAway: true as const }
+  const night = { ...out.town!.night!, packs, leaves: { ann: 0, bob: 0 } }
   return until(
     {
       ...withTown(out, { night }),
@@ -112,7 +112,7 @@ describe("what comes home", () => {
     expect(out.town!.night!.packs).toEqual({ ann: left, bob: [] })
     const more = packOf(["blanket", "tins"])
     const again = backWith(next, { ann: more, bob: [] })
-    expect(again.town!.news!.brought).toEqual(["tins"])
+    expect(again.town!.news!.ann.brought).toEqual(["tins"])
     expect(whatIn(again.town!.packs.ann)).toEqual(["blanket"])
   })
 

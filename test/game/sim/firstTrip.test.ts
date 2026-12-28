@@ -43,7 +43,7 @@ describe.each([[["ann"]], [["ann", "bob"]]])("the first trip of %j", (all) => {
 
   it("ends at home, with the fuel", () => {
     const home = until(inDoor(begun, last), isHome, {}, 40)
-    expect(home.town!.news).toMatchObject({
+    expect(home.town!.news![last]).toMatchObject({
       ...{ kind: "home", brought: ["littleFuel"] },
     })
     expect(home.town!.stock.littleFuel).toBe(1)

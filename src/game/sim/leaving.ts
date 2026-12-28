@@ -27,13 +27,18 @@ import { comesIn } from "@/src/outside/town/sim/leaving"
 import type { LootId } from "@/src/outside/town/sim/place"
 import { TOWN_CONFIG } from "./config"
 import { beforeOf } from "./meanwhile"
-import { asInStreet, atInn } from "./people"
+import { asInStreet, atInn, without } from "./people"
 import { besideBeds, insideDoor } from "./places"
 import type { Night } from "@/src/outside/town/sim/state"
-import { beginStreet } from "@/src/outside/town/sim/stepStreet"
+import {
+  beginStreet,
+  withMore,
+  withoutThem,
+  type Street,
+} from "@/src/outside/town/sim/stepStreet"
 import { leftOf } from "@/src/outside/town/sim/trips"
 import { mapOf } from "@/src/outside/town/sim/theMap"
-import type { World } from "@/src/sim/world"
+import type { Place, World } from "@/src/sim/world"
 import { chance } from "@/src/outside/combat/sim/yard/chance"
 import { packAtHome, storeOf } from "./storeroom"
 import type { NightNews, Town, WholeState } from "./state"
@@ -52,28 +57,40 @@ const upAndAbout = (player: Player): Player => {
   return rest as Player
 }
 
-/** The state with all players out in the street, on the first trip of all if so. */
-export const goOut = (
+/** Which trip begins if somebody goes out now, and what those before it that day have left. */
+const tripOf = (state: WholeState, { today, nights }: Town) => {
+  const day = dayOf(timeOf(state, TOWN_CONFIG), TOWN_CONFIG)
+  const before = today?.day === day ? today : undefined
+  return {
+    ...{ day, nights: nights + (before ? 0 : 1) },
+    ...{ trips: (before?.trips ?? 0) + 1, left: before?.left },
+  }
+}
+
+/** The street as they come out into it: on a trip of their own, or that of who is out already. */
+const streetFor = (
   state: WholeState,
   town: Town,
-  isFirst = false,
-): WholeState => {
-  const { step } = state
-  const day = dayOf(timeOf(state, TOWN_CONFIG), TOWN_CONFIG)
-  const before = town.today?.day === day ? town.today : undefined
-  const nights = town.nights + (before ? 0 : 1)
-  const trips = (before?.trips ?? 0) + 1
+  goers: readonly string[],
+  isFirst: boolean,
+): Street => {
+  const { step, yard } = state
+  const map = mapOf(town.map)
+  const going = {
+    ...{ step, owns: town.owns, places: placesIn(town.owns) },
+    players: goers.map((id) => ({
+      ...{ id, meals: town.meals[id] ?? [], pack: packAtHome(town, id) },
+      ...{ hearts: town.people[id].hearts, kept: town.people[id] },
+    })),
+  }
+  if (yard && town.night)
+    return withMore(map, { yard, night: town.night }, going)
+  const { nights, trips, left } = tripOf(state, town)
   // What lies there goes by the first of them.
   const which = trips === 1 ? "night" : `trip ${trips}`
-  const { yard, night } = beginStreet(mapOf(town.map), {
-    ...{ seed: chance(town.seed, which, nights, 2 ** 32), step },
-    ...(before?.left && { left: before.left }),
-    players: state.players.map(({ id }) => ({
-      ...{ id, meals: town.meals[id] ?? [] },
-      ...{ hearts: town.people[id].hearts, kept: town.people[id] },
-      pack: packAtHome(town, id),
-    })),
-    ...{ isFirst, owns: town.owns, places: placesIn(town.owns) },
+  return beginStreet(map, {
+    ...{ ...going, isFirst, ...(left && { left }) },
+    seed: chance(town.seed, which, nights, 2 ** 32),
     ...{ isBakerHome: town.baker !== undefined, bags: town.bags },
     // What the inn uses up is there each night, and so is medicine until it is given.
     had: town.had.filter(
@@ -84,29 +101,58 @@ export const goOut = (
           town.patient.since !== undefined),
     ),
   })
-  const { waits: _, news: __, errands: ___, looks: ____, ...kept } = town
-  void [_, __, ___, ____]
-  const { bread, ...rest } = kept
-  const isCalled = state.players.some(({ talk }) => talk?.guest === CALLER)
-  const loaves = (bread?.loaves ?? 0) + town.carries.length
+}
+
+/**
+ * The state with these players out in the street, on the first trip of all if so. If somebody
+ * is out already, they are on the same trip from then on.
+ */
+export const goOut = (
+  state: WholeState,
+  town: Town,
+  isFirst = false,
+  goers: readonly string[] = state.players.map(({ id }) => id),
+): WholeState => {
+  const { yard, night } = streetFor(state, town, goers, isFirst)
+  const isGoing = ({ id }: Player) => goers.includes(id)
+  const isCalled = state.players.some(
+    (each) => isGoing(each) && each.talk?.guest === CALLER,
+  )
+  const { bread, news = {}, looks = {}, ...rest } = town
+  const [newsLeft, looksLeft] = [
+    without(news, goers),
+    without(looks, goers),
+  ] as const
+  const stays = (id: string) => !goers.includes(id)
+  const carries = town.carries.filter(stays)
+  const loaves = (bread?.loaves ?? 0) + town.carries.length - carries.length
+  const { nights, trips, day } = tripOf(state, town)
   return {
-    ...{ ...state, yard, players: state.players.map(upAndAbout) },
+    ...{ ...state, yard },
+    players: state.players.map((each) =>
+      isGoing(each) ? upAndAbout(each) : each,
+    ),
     ...(isCalled && { bookings: withoutCall(state.bookings) }),
     town: {
       ...rest,
+      ...(!town.night && { nights, today: { day, trips }, bags: [] }),
       // What they had in hand is there for others.
       ...(bread && { bread: { ...bread, loaves } }),
-      bags: [],
-      nights,
-      today: { day, trips },
-      before: beforeOf(state, TOWN_CONFIG),
+      ...(Object.keys(newsLeft).length > 0 && { news: newsLeft }),
+      ...(Object.keys(looksLeft).length > 0 && { looks: looksLeft }),
+      before: {
+        ...town.before,
+        ...Object.fromEntries(
+          goers.map((id) => [id, beforeOf(state, TOWN_CONFIG)]),
+        ),
+      },
       people: asInStreet(town.people, { yard, night }),
       // What they had as they went out, for what is new to be known once they are back
       packs: storeOf(town, Object.keys(town.people)).packs,
       night,
-      talks: {},
-      rests: [],
-      carries: [],
+      talks: without(town.talks, goers),
+      rests: town.rests.filter(stays),
+      carries,
     },
   }
 }
@@ -161,7 +207,11 @@ const withStored = (
     chest = stored.chest
     return [id, stored.pack] as const
   })
-  return { ...town, chest, packs: Object.fromEntries(left) }
+  return {
+    ...town,
+    chest,
+    packs: { ...town.packs, ...Object.fromEntries(left) },
+  }
 }
 
 /** What of all this somebody didn't have before. */
@@ -174,16 +224,21 @@ const newIn = (all: readonly LootId[], before: readonly LootId[]) => {
   })
 }
 
-/** In bed, for the night to go by. */
+/** In a bed that nobody has, for the night to go by, or some hours. */
 const inBed = (
   world: World,
   player: Player,
-  i: number,
+  others: readonly Player[],
   day: number,
 ): Player => {
+  const isTaken = ({ x, y }: Place) =>
+    others.some(
+      ({ inBed, place }) =>
+        inBed !== undefined && place.x === x && place.y === y,
+    )
   const beds = besideBeds(world)
-  const place = beds[i % Math.max(1, beds.length)] ?? player.place
-  return { ...upAndAbout(player), place, inBed: day }
+  const place = beds.find((each) => !isTaken(each)) ?? beds[0] ?? player.place
+  return { ...comeBack(upAndAbout(player)), place, inBed: day }
 }
 
 /** Just inside the front door, for the day to go on. */
@@ -199,37 +254,41 @@ const inLobby = (
 }
 
 /**
- * The state with all players at home, with what they had with them if they came through the door
- * by themselves. Those are up if it isn't midnight yet. All others are in bed: until the morning,
- * or by day only for some hours.
+ * The state with these players at home, with what they had with them if they came through the
+ * door by themselves. Those are up if it isn't midnight yet. All others are in bed: until the
+ * morning, or by day only for some hours. The trip goes on for who is still out, and is over
+ * with the last of them.
  */
-export const comeHome = (
+export const comeIn = (
   world: World,
   out: WholeState,
-  before: Town,
-  night: Night,
+  ids: readonly string[],
   how: NightNews["kind"],
   config: Config,
 ): WholeState => {
-  const { yard, ...state } = out
-  const { night: _, ...rest } = before
+  const { yard: there, town: before, ...state } = out
+  const street = { yard: there!, night: before!.night! }
+  const { fighters } = street.yard
+  const { night: _, ...rest } = before!
   void _
-  const isIn = (id: string) => {
-    const fighter = yard?.fighters[id]
-    return how === "home" && fighter !== undefined && !fighter.down
-  }
-  const brought = Object.entries(night.packs).flatMap(([id, pack]) =>
-    isIn(id) ? whatIn(pack).filter((each) => !isArm(each)) : [],
+  const comes = (id: string) => ids.includes(id)
+  const isIn = (id: string) => comes(id) && how === "home" && !fighters[id].down
+  const packs = Object.fromEntries(
+    Object.entries(street.night.packs).filter(([id]) => comes(id)),
+  )
+  const all = Object.entries(packs).filter(([id]) => isIn(id))
+  const brought = all.flatMap(([, pack]) =>
+    whatIn(pack).filter((each) => !isArm(each)),
   )
   // What they had before is no news.
-  const news = Object.entries(night.packs).flatMap(([id, pack]) =>
-    isIn(id) ? newIn(whatIn(pack), whatIn(packAtHome(rest, id))) : [],
+  const isNew = all.flatMap(([id, pack]) =>
+    newIn(whatIn(pack), whatIn(packAtHome(rest, id))),
   )
   // Whoever didn't come in by themselves has nothing any more.
-  const people = Object.entries(rest.people).map(([id, { arms, rounds }]) => [
-    id,
-    isIn(id) ? atInn(arms, rounds) : atInn(),
-  ])
+  const people = ids.map((id) => {
+    const { arms, rounds } = rest.people[id]
+    return [id, isIn(id) ? atInn(arms, rounds) : atInn()]
+  })
   const now = timeOf(state, config)
   const day = dayOf(now, config)
   const minute = minutesIntoDay(now, config)
@@ -242,34 +301,52 @@ export const comeHome = (
   const { state: paid, town: supplied } = withBrought(
     ...([state, rest, brought, config] as const),
   )
-  const town = withStored(supplied, night.packs, isIn)
-  const lying = paid.players.filter(({ id }) => !isUp(id))
-  const isBakerNew = how === "home" && comesIn(mapOf(rest.map), night.baker)
-  const players = paid.players.map((each, i) =>
-    isUp(each.id)
+  const town = withStored(supplied, packs, isIn)
+  const map = mapOf(rest.map)
+  const isBakerNew = ids.some(isIn) && comesIn(map, street.night.baker)
+  const players = [...paid.players]
+  players.forEach((each, i) => {
+    if (!comes(each.id)) return
+    players[i] = isUp(each.id)
       ? inLobby(world, each, i, config)
       : {
-          ...inBed(world, each, lying.indexOf(each), day),
+          ...inBed(world, each, players.toSpliced(i, 1), day),
           ...(!isIn(each.id) && { sleepsUntil }),
-        },
-  )
+        }
+  })
   // The baker comes in with whoever is on their feet.
-  const { place } = players.find(({ id }) => isUp(id)) ?? players[0]
+  const { place } =
+    players.find(({ id }) => isUp(id)) ?? players.find(({ id }) => comes(id))!
+  const news = ids.map((id) => [
+    id,
+    {
+      ...{ kind: how, at: state.step, brought: isNew },
+      ...(isBakerNew && isIn(id) && { baker: true as const }),
+    },
+  ])
+  const { yard, night } = withoutThem(street, ids)
+  const isOver = Object.keys(yard.fighters).length === 0
+  const { baker, ...nightOn } = night
   return {
-    ...{ ...paid, players },
+    ...{ ...paid, players, ...(!isOver && { yard }) },
     town: {
       ...town,
-      people: Object.fromEntries(people) as Town["people"],
-      ...(town.today && {
-        today: { ...town.today, left: leftOf(mapOf(rest.map), night) },
-      }),
-      // Whatever still lay there is gone for good.
-      bags: yard ? leftBehind(yard, night.packs, isIn) : [],
-      meals: {},
+      people: {
+        ...rest.people,
+        ...(Object.fromEntries(people) as Town["people"]),
+      },
+      ...(isOver
+        ? town.today && {
+            today: { ...town.today, left: leftOf(map, street.night) },
+          }
+        : { night: { ...nightOn, ...(!isBakerNew && baker && { baker }) } }),
+      // Whatever still lay there as the trip ended is gone for good.
+      bags: [...town.bags, ...leftBehind(street.yard, packs, isIn)],
+      meals: without(town.meals, ids),
       ...(isBakerNew && { baker: { since: day + 1, place } }),
       news: {
-        ...{ kind: how, at: state.step, brought: news },
-        ...(isBakerNew && { baker: true as const }),
+        ...town.news,
+        ...(Object.fromEntries(news) as NonNullable<Town["news"]>),
       },
     },
   }

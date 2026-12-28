@@ -35,7 +35,8 @@ const inStreet = (
   packs = state.town!.night!.packs,
 ): WholeState => {
   const { fighters } = state.yard!
-  const night = { ...state.town!.night!, packs, isAway: true as const }
+  const { night: was } = state.town!
+  const night = { ...was!, packs, leaves: { ...was!.leaves, [id]: 0 } }
   const out = withTown(state, { night })
   return {
     ...out,
@@ -55,18 +56,6 @@ describe("going out", () => {
     const early = atTime(first, DAY.opens - 60)
     expect(after(withAt(early, innWorld.wayOut!), 30).yard).toBeUndefined()
     expect(after(evening, 30).yard).toBeUndefined()
-  })
-
-  it("is for both at once, who wait for each other, but not for ever", () => {
-    const two = atTime(begun(["ann", "bob"]), DAY.evening + 10)
-    const one = withAt(two, innWorld.wayOut!, "ann")
-    const waiting = after(one, 40)
-    expect(waiting.yard).toBeUndefined()
-    expect(waiting.town!.waits).toBeDefined()
-    const both = after(withAt(waiting, innWorld.wayOut!), 2)
-    expect(Object.keys(both.yard!.fighters)).toEqual(["ann", "bob"])
-    const late = after(waiting, DAY.waits)
-    expect(Object.keys(late.yard!.fighters)).toEqual(["ann", "bob"])
   })
 
   it("isn't over at once for who still holds the key that they came out by", () => {
@@ -147,7 +136,7 @@ describe("a game that begins out there by day, to look at it", () => {
 
 it("finds what the inn uses up out there each night, though some was brought home", () => {
   const had = ["food", "water", "flour", "trophy"] as const
-  const again = goOut(outside, { ...outside.town!, had })
+  const again = goOut(evening, { ...evening.town!, had })
   const lies = Object.values(again.town!.night!.lies).flat()
   for (const each of ["food", "water", "flour"] as const)
     expect(lies).toContain(each)
@@ -185,7 +174,7 @@ describe("coming home", () => {
     const all = { ...rounds, cartridges: rounds.cartridges + cartridges }
     expect(back.town!.people).toEqual({ ann: atInn(["shotgun"], all) })
     expect(back.town!.stock.shotgun).toBe(0)
-    expect(back.town!.news!.brought).toContain("shotgun")
+    expect(back.town!.news!.ann.brought).toContain("shotgun")
     expect(stateOf(back, innWorld)).not.toBeNull()
     const goingOut = (state: WholeState) =>
       until(
@@ -201,7 +190,7 @@ describe("coming home", () => {
     // What was theirs before is no news.
     const { packs } = again.town!.night!
     const home = until(inStreet(again, door, "ann", packs), isHome)
-    expect(home.town!.news!.brought).toEqual([])
+    expect(home.town!.news!.ann.brought).toEqual([])
     expect(home.town!.people.ann.arms).toEqual(["shotgun"])
   })
 
@@ -228,7 +217,7 @@ describe("coming home", () => {
     const back = until(out, isHome, {}, 60)
     expect(back.town!.stock).toEqual(outside.town!.stock)
     expect(moneyOf(back)).toBe(moneyOf(outside))
-    expect(back.town!.news!.kind).toBe("dawn")
+    expect(back.town!.news!.ann.kind).toBe("dawn")
   })
 
   it("loses it for who is down, who wakes up in bed all the same", () => {
@@ -245,34 +234,8 @@ describe("coming home", () => {
     const back = until(down, isHome, {}, NIGHT.lost + 5)
     expect(back.town!.stock).toEqual(outside.town!.stock)
     expect(moneyOf(back)).toBe(moneyOf(outside))
-    expect(back.town!.news!.kind).toBe("down")
+    expect(back.town!.news!.ann.kind).toBe("down")
     expect(back.players[0].inBed).toBeDefined()
-  })
-
-  it("waits for who is still up out there, and not for ever for who isn't", () => {
-    const two = atTime(begun(["ann", "bob"]), DAY.evening + 10)
-    const out = until(withAt(two, innWorld.wayOut!), ({ yard }) =>
-      Boolean(yard),
-    )
-    const one = inStreet(out, door, "ann", {
-      ann: packOf(["wood"]),
-      bob: packOf(["flour"]),
-    })
-    expect(isHome(after(one, NIGHT.leaves + 20))).toBe(false)
-    const { bob } = one.yard!.fighters
-    const left: WholeState = {
-      ...one,
-      yard: {
-        ...one.yard!,
-        fighters: {
-          ...one.yard!.fighters,
-          bob: { ...bob, hearts: 0, down: { since: one.step, helped: 0 } },
-        },
-      },
-    }
-    expect(isHome(after(left, NIGHT.goesIn + 5))).toBe(false)
-    const back = until(left, isHome, {}, NIGHT.leaves + 5)
-    expect(whatIn(back.town!.chest)).toEqual(["wood"])
   })
 
   it("brings in the baker, if they follow and aren't far", () => {

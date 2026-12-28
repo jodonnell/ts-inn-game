@@ -67,24 +67,27 @@ usual game has nothing of it.
 
 ### Out, and home again
 
-- From 6:00 until 2:00 one goes out by the front door, as often as one likes. Two go together: the first one waits for 25
-  seconds at most, and then the other is taken along from wherever they are. Who only takes a bag to the big bin in the
+- From 6:00 until 2:00 one goes out by the front door, as often as one likes. Each of two goes on their own, and
+  nobody waits at the door. What each has on both sides is in `town.people` (`src/game/sim/people.ts`): whether they are at the inn
+  or in the street, their hearts, and what they fight with.
+- Whoever goes out while the other is out joins them on the same trip, at the door, with a minute of their own. What is searched, the
+  pump, the cars and who hunts are one for both. The trip is over as the last of them is in. Who only takes a bag to the big bin in the
   street doesn't go out by that. Whoever is still inside at 2:00 falls asleep, not at midnight as in
   the usual game.
 - What was searched, taken and dropped stays so until the next morning, over all trips of a day, and so do the pump and the fuel in cars
   (`town.today`, `sim/trips.ts`). A baker who was scared off hides until then too. Who hunts is new each time.
-- The inn goes on by its own rules while everybody is out, with all of them as away: guests wait, ring, get cross and
-  leave, and the generator burns. It is as fast as ever, and both go by the same clock, which is `step`.
+- The inn goes on by its own rules while somebody is out, with only them as away: who stays minds it as ever, and has what the
+  other had in hand. If nobody does, guests wait, ring, get cross and leave. It is as fast as ever, and both go by the same clock, which
+  is `step`. No hours go by at once, in a night or as one rests, while anybody is out.
 - At 3:50 it dawns, and all are brought in. From 2:55 one is told.
-- The door leads home once somebody was away from it and all who are up stand in it. It takes longer if that leaves
-  somebody behind: a friend who is down, or the baker.
+- The door leads each home who was away from it and stands in it. It takes longer if that leaves somebody behind whom nobody
+  else is with: a friend who is down, or the baker. Whoever leaves the game for good is brought in with what they have.
 - Whoever comes home before midnight stands in the lobby, just inside the front door, and the day goes on. What the inn uses is in
   its place at once. After midnight it is bed.
-- What went on at the inn meanwhile is one line of the news, once somebody is home and up: who waits, whether the phone rings, who
+- What went on at the inn meanwhile is one line of the news of each, once they are home and up: who waits, whether the phone rings, who
   left, and what went out (`meanwhile.ts` in `src/game/sim`).
 - Whoever falls out there by day wakes up in bed three hours later (`DAY.sleeps`), and until the morning if that would be past
-  midnight. If all are down, those hours go by at once. If only one is, the other minds the inn meanwhile, and nobody goes out
-  before both are up. The suitcase lies there on the next trip, and only on that.
+  midnight. If all are, those hours go by at once. If only one is, the other goes on meanwhile, at the inn or out there again. The suitcase lies there on the next trip, and only on that.
 - Only what is carried through the door counts. Who is down and helped up again loses nothing.
 
 ### Searching

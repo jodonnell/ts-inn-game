@@ -200,8 +200,10 @@ describe("whoever falls on the first trip", () => {
 describe("the end of the first trip", () => {
   const door = middleOf(map.home.door)
   const leaves = (street: Street) =>
-    stepLeaving(map, withNight(street, { leaves: NIGHT.goesIn, isAway: true }))
-      .goesIn
+    stepLeaving(
+      map,
+      withNight(street, { leaves: { ann: NIGHT.goesIn, bob: NIGHT.goesIn } }),
+    ).goIn.length > 0
   const withFuel = (street: Street, id = "ann") =>
     withNight(street, {
       packs: { ...street.night.packs, [id]: packOf(["littleFuel"]) },

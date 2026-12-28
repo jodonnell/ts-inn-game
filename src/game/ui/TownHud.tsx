@@ -177,19 +177,14 @@ export const TownHud = ({
   )
   const text = townWordsOf(locale, hud?.map)
   if (!hud) return null
-  const { talk, prompt, slip, bags, stock, waits, news } = hud
+  const { talk, prompt, slip, bags, stock, news } = hud
   const placeText = (place: string | null) =>
     (place && text.places[place]) || text.somewhere
-  const says =
-    waits !== null
-      ? (hud.isWaiting ? text.waitsForFriend : text.friendWaits)(waits)
-      : hud.isAsleep
-        ? text.friendSleeps
-        : hud.isResting
-          ? text.resting
-          : hud.hasBread
-            ? text.carriesBread
-            : null
+  const says = hud.isResting
+    ? text.resting
+    : hud.hasBread
+      ? text.carriesBread
+      : null
   return (
     <div className="hud town-home">
       {!hud.isInBed && (

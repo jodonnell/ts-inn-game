@@ -64,9 +64,24 @@ export const asInStreet = (
     : { ...people, ...Object.fromEntries(changed) }
 }
 
+/** What one has of theirs for each of these, without those of some others. */
+export const without = <T>(
+  all: Readonly<Record<string, T>>,
+  ids: readonly string[],
+): Readonly<Record<string, T>> =>
+  Object.fromEntries(Object.entries(all).filter(([id]) => !ids.includes(id)))
+
 /** Whether somebody isn't at the inn. A fight without a town is one that all are in. */
 export const isOut = (
   { yard, town }: Pick<WholeState, "yard" | "town">,
   id: string,
 ): boolean =>
   town ? town.people[id]?.at === "street" : yard?.fighters[id] !== undefined
+
+/** What the inn has to know of who is out: see `isNight` of bedtime.ts. */
+export const elsewhereOf = (
+  state: Pick<WholeState, "yard" | "town" | "players">,
+): Readonly<{ isUpElsewhere?: true }> =>
+  state.players.some(({ id }) => isOut(state, id))
+    ? { isUpElsewhere: true }
+    : {}

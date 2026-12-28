@@ -1,4 +1,5 @@
 import { timeOf, minutesIntoDay } from "@/src/sim/clock"
+import { isOut } from "./people"
 import type { Config } from "@/src/sim/config"
 import { trayOf } from "@/src/sim/cooking"
 import { interactionsOf } from "@/src/sim/interaction"
@@ -163,7 +164,12 @@ export const actOf = (
   config: Config,
 ): Act | null => {
   const { town } = state
-  if (!town || town.night || player.inBed !== undefined || player.talk)
+  if (
+    !town ||
+    isOut(state, player.id) ||
+    player.inBed !== undefined ||
+    player.talk
+  )
     return null
   const { id, place } = player
   if (town.looks?.[id]) return null

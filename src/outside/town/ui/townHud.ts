@@ -266,7 +266,7 @@ export const streetHudOf = (
     leaves:
       !isInDoor || (night.first && !hasFuel(night, id))
         ? null
-        : night.leaves > NIGHT.goesIn
+        : (night.leaves[id] ?? 0) > NIGHT.goesIn
           ? "without"
           : "in",
     isNew: !night.first && town.nights <= 1 && step - night.began < NEW,

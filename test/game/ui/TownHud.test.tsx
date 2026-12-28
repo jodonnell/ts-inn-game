@@ -65,7 +65,7 @@ it("shows a talk part by part, and keeps what was heard", () => {
 
 it("counts up what was brought home piece by piece, and is gone after a while", () => {
   const news = { kind: "home", at: 1, brought: ["silver", "tins"] } as const
-  mount(withTown(begun(), { news }))
+  mount(withTown(begun(), { news: { ann: news } }))
   const pass = (ms: number) => act(() => vi.advanceTimersByTime(ms))
   expect(screen.queryByText(text.loot.tins)).toBeNull()
   pass(450)
@@ -84,7 +84,7 @@ it("says in the morning what lies out there, and that there is one chance", () =
   const place = text.places[placeNameOf(TOWN, at)!]
   const bag = { ...at, owner: "ann", what: ["wood"], foes: [] } as const
   const news = { kind: "down", at: 1, brought: [] } as const
-  mount(withTown(begun(), { bags: [{ ...bag }], news }))
+  mount(withTown(begun(), { bags: [{ ...bag }], news: { ann: news } }))
   expect(screen.getByText(text.news.left(place))).toBeDefined()
   expect(screen.getByText(new RegExp(text.oneChance))).toBeDefined()
 })
@@ -94,7 +94,7 @@ it("says in one line at the door what went on meanwhile", () => {
     const [quiet, at] = [{ waits: 0, left: [], gaveUp: 0, out: [] }, 1]
     const meanwhile = { ...quiet, ...more }
     const news = { kind: "home", brought: [], at, meanwhile } as const
-    mount(withTown(begun(), { news }))
+    mount(withTown(begun(), { news: { ann: news } }))
     const line = document.querySelector(".town-news .meanwhile")!.textContent
     cleanup()
     return line
@@ -114,7 +114,7 @@ it("says in one line at the door what went on meanwhile", () => {
 
 it("says nothing of it before anybody is up", () => {
   const news = { kind: "down", brought: [], at: 1 } as const
-  mount(withTown(begun(), { news }))
+  mount(withTown(begun(), { news: { ann: news } }))
   expect(document.querySelector(".town-news")).not.toBeNull()
   expect(document.querySelector(".town-news .meanwhile")).toBeNull()
 })

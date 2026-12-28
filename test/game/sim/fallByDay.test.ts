@@ -15,7 +15,6 @@ import { freeBedIn } from "@/src/sim/bedtime"
 import { stepsIn, timeOf } from "@/src/sim/clock"
 import { innWorld } from "@/src/sim/rooms"
 import { roomAt } from "@/src/sim/world"
-import { homeHudOf } from "@/src/game/ui/homeHud"
 import {
   after,
   atTime,
@@ -55,10 +54,16 @@ const fallen = (
     ]),
   )
   const packs = Object.fromEntries(players.map((id) => [id, packOf(["wood"])]))
-  const night = { ...out.town!.night!, isAway: true as const, packs }
+  const night = {
+    ...out.town!.night!,
+    leaves: Object.fromEntries(players.map((id) => [id, 0])),
+    packs,
+  }
   return { ...withTown(out, { night }), yard: { ...yard, fighters } }
 }
-const comeHome = (state: WholeState) => until(state, isHome, {}, 100)
+/** Until all are: whoever is left there with nobody up lies there for a moment. */
+const comeHome = (state: WholeState) =>
+  until(state, isHome, {}, NIGHT.leaves + NIGHT.lost + 10)
 
 describe.each([[["ann"]], [["ann", "bob"]]])("%s, all down", (players) => {
   const home = comeHome(fallen(NOON, players))
@@ -131,13 +136,10 @@ describe("one of two who is left down out there", () => {
     expect(after(before, 10).players[1].inBed).toBeUndefined()
   })
 
-  it("isn't taken along before", () => {
-    const steps = DAY.waits + NIGHT.lost
-    const there = after(withAt(home, innWorld.wayOut!, "ann"), steps)
-    expect(isHome(there)).toBe(true)
-    expect(there.town!.waits).toBeUndefined()
-    expect(homeHudOf(innWorld, there, "ann")!.isAsleep).toBe(true)
-    expect(homeHudOf(innWorld, home, "ann")!.isAsleep).toBe(false)
+  it("doesn't keep the other from going out meanwhile", () => {
+    const there = after(withAt(home, innWorld.wayOut!, "ann"), 2)
+    expect(Object.keys(there.yard!.fighters)).toEqual(["ann"])
+    expect(there.players[1]).toEqual(bob)
   })
 
   it("lets the other rest until then", () => {

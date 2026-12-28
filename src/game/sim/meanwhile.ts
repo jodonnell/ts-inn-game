@@ -4,14 +4,23 @@ import { isFireLow } from "@/src/sim/fire"
 import { isPowerOut } from "@/src/sim/power"
 import { isAtFrontDesk } from "@/src/sim/standing"
 import type { Guest } from "@/src/sim/state"
-import type { Town, WholeState } from "./state"
+import { isOut } from "./people"
+import type { WholeState } from "./state"
 
 /*
- * What went on at the inn while nobody was there: who waits, who left, and what went out. It is
- * told with the news, once somebody is home and up.
+ * What went on at the inn while somebody was out: who waits, who left, and what went out. It is
+ * told with their news, once they are home and up.
  */
 
-export type Before = NonNullable<Town["before"]>
+/**
+ * How the inn was as somebody went out: who had a room, or waited for one, with whoever has
+ * come since, and what was out already.
+ */
+export type Before = Readonly<{
+  guests: Readonly<Record<string, string | null>>
+  isDark?: true
+  isFireLow?: true
+}>
 export type Meanwhile = Readonly<{
   /** How many stand at the desk now. */
   waits: number
@@ -41,18 +50,23 @@ export const beforeOf = (state: WholeState, config: Config): Before => ({
 export const watched = (state: WholeState): WholeState => {
   const { town, guests } = state
   if (!town?.before) return state
-  const { before } = town
-  const come = guests.filter(
-    (guest) => isFor(guest) && !Object.hasOwn(before.guests, guest.id),
-  )
-  if (come.length === 0) return state
-  const more = Object.fromEntries(come.map(({ id, room }) => [id, room]))
-  const known = { ...before, guests: { ...before.guests, ...more } }
-  return { ...state, town: { ...town, before: known } }
+  const since = Object.entries(town.before).map(([id, before]) => {
+    const come = guests.filter(
+      (guest) => isFor(guest) && !Object.hasOwn(before.guests, guest.id),
+    )
+    if (come.length === 0) return [id, before] as const
+    const more = Object.fromEntries(come.map(({ id, room }) => [id, room]))
+    return [id, { ...before, guests: { ...before.guests, ...more } }] as const
+  })
+  if (since.every(([id, each]) => each === town.before![id])) return state
+  return { ...state, town: { ...town, before: Object.fromEntries(since) } }
 }
 
-export const meanwhileIn = (state: WholeState, config: Config): Meanwhile => {
-  const { guests, isDark, isFireLow: wasLow } = state.town!.before!
+export const meanwhileIn = (
+  state: WholeState,
+  { guests, isDark, isFireLow: wasLow }: Before,
+  config: Config,
+): Meanwhile => {
   const isThere = (id: string) =>
     state.guests.some((each) => each.id === id && each.plan !== "leave")
   const gone = Object.entries(guests).filter(([id]) => !isThere(id))
@@ -68,19 +82,37 @@ export const meanwhileIn = (state: WholeState, config: Config): Meanwhile => {
   }
 }
 
-/** The state with the news of it, as soon as somebody is home who doesn't sleep off a fall. */
+/** The state with the news of it for each who is home by now and doesn't sleep off a fall. */
 export const withMeanwhile = (
   state: WholeState,
   config: Config,
 ): WholeState => {
   const { town, players } = state
-  if (!town?.before || town.night || players.every(isSleepingOff)) return state
-  const { before: _, news, ...rest } = town
-  void _
+  if (!town?.before) return state
+  const isTold = (id: string) => {
+    const player = players.find((each) => each.id === id)
+    return !isOut(state, id) && !(player && isSleepingOff(player))
+  }
+  const all = Object.entries(town.before)
+  const told = all.filter(([id]) => isTold(id))
+  if (told.length === 0) return state
+  const left = all.filter(([id]) => !isTold(id))
   // It is shown anew, as that they fell was long ago for who has slept since.
-  const told = { meanwhile: meanwhileIn(state, config), at: state.step }
+  const news = told.flatMap(([id, before]) => {
+    const own = town.news?.[id]
+    const meanwhile = meanwhileIn(state, before, config)
+    return own ? [[id, { ...own, meanwhile, at: state.step }] as const] : []
+  })
+  const { before: _, ...rest } = town
+  void _
   return {
     ...state,
-    town: { ...rest, ...(news && { news: { ...news, ...told } }) },
+    town: {
+      ...rest,
+      ...(left.length > 0 && { before: Object.fromEntries(left) }),
+      ...(town.news && {
+        news: { ...town.news, ...Object.fromEntries(news) },
+      }),
+    },
   }
 }

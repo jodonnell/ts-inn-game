@@ -5,7 +5,7 @@ import type { Pack } from "@/src/outside/town/sim/packing"
 import type { LootId } from "@/src/outside/town/sim/place"
 import type { Bag, Night } from "@/src/outside/town/sim/state"
 import type { Left } from "@/src/outside/town/sim/trips"
-import type { Meanwhile } from "./meanwhile"
+import type { Before, Meanwhile } from "./meanwhile"
 import type { People } from "./people"
 import type { Place } from "@/src/sim/world"
 import type { MapId } from "@/src/outside/combat/sim/yard/arena"
@@ -27,7 +27,7 @@ export type Housemate = Readonly<{
   seat?: string
 }>
 
-/** What became of a night, for who wakes up after it. */
+/** What became of a trip, for who came home from it. */
 export type NightNews = Readonly<{
   kind: "home" | "dawn" | "down"
   at: number
@@ -104,23 +104,16 @@ export type Town = Readonly<{
   /** The players with a loaf in hand. */
   carries: readonly string[]
   talks: Readonly<Record<string, Talk>>
-  /**
-   * How the inn was as they went out: who had a room, or waited for one, with whoever has come
-   * since, and what was out already. It is missing once that is told: see meanwhile.ts.
-   */
-  before?: Readonly<{
-    guests: Readonly<Record<string, string | null>>
-    isDark?: true
-    isFireLow?: true
-  }>
+  /** How the inn was as each went out who hasn't been told yet what went on since. */
+  before?: Readonly<Record<string, Before>>
   /** Who is out with a bag for the big bin, or was, and hasn't come in again. */
   errands?: readonly string[]
-  /** Since when somebody is at the front door to go out. */
-  waits?: number
   /** Who has lain down by day, for the time to go by. */
   rests: readonly string[]
+  /** The trip that somebody is out on. All who are out are on the same one. */
   night?: Night
-  news?: NightNews
+  /** What each was told as they last came home. */
+  news?: Readonly<Record<string, NightNews>>
 }>
 
 export type WholeState = GameState &

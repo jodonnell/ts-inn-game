@@ -95,7 +95,11 @@ const getUp = (before: Player): Player => {
   return player
 }
 
-type Sleeping = Pick<GameState, "players">
+type Sleeping = Pick<GameState, "players"> &
+  Readonly<{
+    /** Somebody is up whom these rules know nothing of. It is given for a step, and never kept. */
+    isUpElsewhere?: true
+  }>
 
 /** Whether it is so late that nobody can be up: who is falls asleep on the floor where they are. */
 export const isPastMidnight = (state: Evening, config: Config): boolean =>
@@ -106,7 +110,8 @@ export const isPastMidnight = (state: Evening, config: Config): boolean =>
  * Whether everybody who is there is in bed and has closed all pages, and somebody is.
  * Then nobody can get up before the morning.
  */
-export const isNight = ({ players }: Sleeping): boolean => {
+export const isNight = ({ players, isUpElsewhere }: Sleeping): boolean => {
+  if (isUpElsewhere) return false
   const there = players.filter(({ away }) => !away)
   return (
     there.length > 0 &&
