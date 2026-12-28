@@ -49,6 +49,8 @@ export const HAPPINESS = {
     thirsty: -1,
     /** The same for food. */
     hungry: -1,
+    /** They had a hot dinner with all the others, within a day: see dinner.ts. */
+    hotDinner: 1,
     /** Players left the door of their room open: see leftOpen.ts. It counts once. */
     doorLeftOpen: -1,
     /** A mouse in their room, once for each time in `panic` that it was there. */

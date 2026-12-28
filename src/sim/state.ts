@@ -927,6 +927,11 @@ export type GameState = Readonly<{
    * bought, as it is in the usual game: see projects.ts.
    */
   projects?: Readonly<Record<string, Project>>
+  /**
+   * The last hot dinner, in minutes since the game's first midnight, and whether it is the first
+   * that a player is there for. It is missing until there was one: see dinner.ts.
+   */
+  dinner?: Readonly<{ from: number; until: number; isFirst?: true }>
   /** What the inn has bought for all players, in that order: see shop.ts. */
   innOwns: readonly (InnItemId | BedId)[]
   /**

@@ -131,6 +131,14 @@ const stateIn = (world: World, config: Config): Is<GameState> => {
         }),
       ),
     ),
+    dinner: maybe(
+      where(
+        recordOf<NonNullable<GameState["dinner"]>>({
+          ...{ from: isWhole, until: isWhole, isFirst: maybe(isTrue) },
+        }),
+        ({ from, until }) => from < until,
+      ),
+    ),
     innOwns: setOf(
       keyOf<GameState["innOwns"][number]>({
         ...config.innShop,

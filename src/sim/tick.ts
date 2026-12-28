@@ -16,6 +16,7 @@ import { stepCoffee } from "./coffee"
 import { stepCold, stepFire } from "./cold"
 import { stepWebs } from "./cobwebs"
 import { stepDays } from "./days"
+import { stepDinner } from "./dinner"
 import { stepDoorClosers, withoutShut } from "./doorClosers"
 import { stepFeud } from "./feud"
 import { stepDog } from "./dog"
@@ -138,6 +139,8 @@ const BEFORE_WALKING: readonly Rule<Pick<Moment, "before" | "worked">>[] = [
     stepSleepers(world, before, state, config),
   // Before anything else that has them leave their room
   stepThief,
+  // Before any would sit down for something else
+  stepDinner,
   stepSitting,
   // Before days.ts has them do something else up there
   stepBar,

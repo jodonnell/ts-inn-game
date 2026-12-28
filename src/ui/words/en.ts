@@ -680,6 +680,7 @@ export const en: Language = {
     sawCobwebs: "There were cobwebs wherever they looked.",
     thirsty: "There was no water to drink.",
     hungry: "There was nothing to eat.",
+    hotDinner: "There was a hot dinner, and everybody came.",
     sawBrokenFloor: "They were around broken floorboards for hours.",
     doorLeftOpen: "The door of their room was left open.",
     foundAsleep: "They found the manager asleep on the floor.",
