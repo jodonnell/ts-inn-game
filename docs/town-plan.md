@@ -411,7 +411,7 @@ them do.
   talked to in the evening. Stanley, his key within 45 minutes. It is on the slip from when they said so at the desk.
 - **If they got it,** they add $15 to their bill, and bring something the next time as they get their key: a little fuel, coffee, water, food, wine. What they say goes by it too.
   Whoever never got a room comes back all the same, says so, and that visit doesn't count.
-- No guest who falls ill, takes fuel or doesn't find home from a walk is ever one of them.
+- No event ever picks one of them, and none of them is ever a thief. They only mind what everybody in the house does.
 - From 18:00 they sit in the lobby for a while, and each has something to tell once on every visit. After the third they leave something on the shelf, however it went.
 - To try it: `?event=town-silas-2`, `town-kevin-2`, `town-judith-2`, `town-hugo-2` and `town-stanley-2` begin as they come in for the second time.
 
