@@ -3,7 +3,7 @@ import crickets from "@/assets/sfx/crickets.wav"
 import type { Point } from "@/src/shared/sim/places"
 import type { Happening } from "@/src/outside/combat/sim/yard/happenings"
 import { panOf } from "../raid/signs"
-import { RAID_NOISES, type RaidNoiseName } from "../raid/raidNoises"
+import { BETTERED, RAID_NOISES, type RaidNoiseName } from "../raid/raidNoises"
 import { NOISES, type NoiseName, type Noise } from "./noises"
 
 type Name = NoiseName | RaidNoiseName
@@ -26,6 +26,12 @@ type AudioOptions = Readonly<{
 }>
 
 const noiseOf = (what: Happening): Name | null => {
+  const name = plainNoiseOf(what)
+  const better = name && BETTERED[name]
+  const steps = ("steps" in what && what.steps) || 0
+  return better && steps >= better.from ? better.name : name
+}
+const plainNoiseOf = (what: Happening): Name | null => {
   switch (what.kind) {
     case "burst":
       if (what.what === "clay") return "lumps"

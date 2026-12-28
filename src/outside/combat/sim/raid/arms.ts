@@ -10,12 +10,14 @@ import {
   isFoundId,
   kitOf,
   TAKES,
+  weaponOf,
   type Arm,
   type FoundId,
   type Held,
   type Kit,
 } from "./kit"
 import { RAID } from "./numbers"
+import { numbersOf } from "./betters"
 
 /*
  * What players do with what they have: they change what is in their hands, shoot and
@@ -28,10 +30,6 @@ const armOf = ({ arms }: Kit, kind: Held): Arm | undefined =>
 
 /** Rounds for it that are in no weapon. */
 export const spareFor = (kit: Kit, kind: FoundId): number => kit[TAKES[kind]]
-
-/** How long it takes to load what is in hand. */
-export const reloadOf = (held: Held) =>
-  isFoundId(held) ? RAID.arms[held].reload : YARD.pistol.reload
 
 const withArm = (kit: Kit, next: Arm): Kit => ({
   ...kit,
@@ -141,10 +139,10 @@ const shotsOf = (
   seed: number,
   id: string,
   { x, y, aim, fired }: Fighter,
-  kind: FoundId,
+  { kind, steps }: Arm,
   now: number,
 ): readonly Shot[] => {
-  const { pellets, spread } = RAID.arms[kind]
+  const { pellets, spread } = numbersOf(kind, steps)
   const by = along(aim, YARD.pistol.muzzle)
   return Array.from({ length: pellets }, (_, i) => {
     // Each has a part of the width of its own, so that they never go all one way.
@@ -152,6 +150,7 @@ const shotsOf = (
     const off = -spread + width * i + chance(seed, `${id} ${i}`, fired, width)
     return {
       ...{ x: x + by.x, y: y + by.y, by: id, since: now, arm: kind },
+      ...(steps && { steps }),
       way: wayOf(Math.round(aim + off)),
     }
   })
@@ -186,14 +185,13 @@ export const stepHands = (
     now >= fighter.ready
   if (held === "knife") {
     if (!shoots) return { fighter, isBusy: true }
-    const { every } = RAID.arms.knife
+    const { every } = weaponOf(fighter)
     const stabs = { swings: now, ready: now + every, fired: fighter.fired + 1 }
     return { fighter: { ...without(fighter, "pulls"), ...stabs }, isBusy: true }
   }
   const arm = found && armOf(found.kit, held)
   if (!arm) return { fighter, isBusy: false }
-  const { every } = RAID.arms[arm.kind]
-  const { holds, reload } = RAID.arms[arm.kind]
+  const { every, holds, reload } = weaponOf(fighter)
   const spare = spareFor(found.kit, arm.kind)
   if (fighter.loads !== undefined) {
     if (now - fighter.loads < reload) return { fighter, isBusy: true }
@@ -222,7 +220,7 @@ export const stepHands = (
   }
   return {
     fighter: next,
-    shots: shotsOf(seed, id, fighter, arm.kind, now),
+    shots: shotsOf(seed, id, fighter, arm, now),
     isBusy: true,
   }
 }

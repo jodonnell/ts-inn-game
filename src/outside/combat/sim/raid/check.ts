@@ -9,14 +9,17 @@ import {
   whole,
   type Is,
 } from "@/src/shared/sim/is"
+import { GUN_STEPS } from "./betters"
 import {
   isFoundId,
+  isGun,
   MOST_ROUNDS,
   TAKES,
   type Rounds,
   type Arm,
   type FoundId,
   type Gear,
+  type GunId,
   type Kit,
 } from "./kit"
 import type { Point } from "@/src/shared/sim/places"
@@ -26,13 +29,20 @@ import type { Mind } from "./state"
 
 const isMany = whole(0, MOST_ROUNDS)
 export const isFound: Is<FoundId> = keyOf(TAKES)
+export const isGunId: Is<GunId> = (data): data is GunId =>
+  typeof data === "string" && isGun(data)
 export const isRounds: Is<Rounds> = recordOf<Rounds>({
   ...{ cartridges: isMany, shells: isMany, nails: isMany },
 })
 
 export const isKit: Is<Kit> = recordOf<Kit>({
   arms: where(
-    listOf(recordOf<Arm>({ kind: isFound, loaded: isMany })),
+    listOf(
+      recordOf<Arm>({
+        ...{ kind: isFound, loaded: isMany },
+        steps: maybe(whole(1, GUN_STEPS)),
+      }),
+    ),
     (arms) => new Set(arms.map(({ kind }) => kind)).size === arms.length,
   ),
   ...{ cartridges: isMany, shells: isMany, nails: isMany },

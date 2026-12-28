@@ -1,4 +1,4 @@
-import { isFoundId } from "@/src/outside/combat/sim/raid/kit"
+import { gunOf } from "@/src/outside/combat/sim/raid/kit"
 import { FOUND, placesIn } from "./gives"
 import type { LootId } from "./place"
 
@@ -84,8 +84,12 @@ const allCells = (places: Room) => {
 }
 
 /** Whether they have such a weapon already: two shotguns are no more than one. */
-export const hasSuch = (pack: Pack, what: LootId): boolean =>
-  isFoundId(what) && pack.some((each) => each.what === what)
+export const hasSuch = (pack: Pack, what: LootId): boolean => {
+  const kind = gunOf(what)?.kind
+  return (
+    kind !== undefined && pack.some((each) => gunOf(each.what)?.kind === kind)
+  )
+}
 
 /** Where something fits in as the rest lies now: turned only if it has to be. */
 export const gapFor = (

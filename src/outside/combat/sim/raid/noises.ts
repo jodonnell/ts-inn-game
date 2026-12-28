@@ -1,7 +1,7 @@
 import type { Point } from "@/src/shared/sim/places"
 import { isUp } from "../yard/fighters"
 import type { Yard } from "../yard/state"
-import { inHand, type Held } from "./kit"
+import { weaponOf } from "./kit"
 import { RAID } from "./numbers"
 
 /** Something to be heard in a step, and how far if nothing is in between. */
@@ -25,8 +25,6 @@ export type Carried = Readonly<
   >
 >
 
-const soundOf = (held: Held) => (held === "pistol" ? "shot" : held)
-
 /** What players did in a step that can be heard, from how they were before and after it. */
 export const noisesOf = (
   before: Yard["fighters"],
@@ -41,7 +39,7 @@ export const noisesOf = (
     const { x, y, fired, rolls, goes, runs } = fighter
     const steps = runs ? noises.run : noises.walk
     const far = Math.max(
-      fired > before[id].fired ? noises[soundOf(inHand(fighter))] : 0,
+      fired > before[id].fired ? weaponOf(fighter).noise : 0,
       rolls !== undefined ? noises.roll : 0,
       goes ? Math.round((steps * (carried[id]?.loud ?? 100)) / 100) : 0,
     )

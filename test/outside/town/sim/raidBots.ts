@@ -2,10 +2,13 @@ import type { FightingInput } from "@/src/outside/combat/sim/yard/input"
 import { heardFrom } from "@/src/outside/combat/sim/raid/hearing"
 import {
   inHand,
+  isFoundId,
   kitOf,
   NO_ROUNDS,
   outfitted,
   roundsOf,
+  TAKES,
+  type Rounds,
 } from "@/src/outside/combat/sim/raid/kit"
 import { isHunter, isUnaware } from "@/src/outside/combat/sim/raid/moods"
 import { RAID } from "@/src/outside/combat/sim/raid/numbers"
@@ -14,6 +17,7 @@ import { RAID_YARD } from "@/src/outside/combat/sim/raid/step"
 import type { Point } from "@/src/shared/sim/places"
 import { clockOf } from "@/src/outside/town/sim/clock"
 import { NIGHT } from "@/src/outside/town/sim/numbers"
+import type { WareId } from "@/src/outside/town/sim/gives"
 import { packOf } from "@/src/outside/town/sim/packing"
 import type { LootId, Spot, TownMap } from "@/src/outside/town/sim/place"
 import { isEmptied, spotBeside } from "@/src/outside/town/sim/searching"
@@ -135,11 +139,28 @@ const pull = ({ own, step }: Known) =>
     ? ({ fires: true } as const)
     : {}
 
-/** It has no round left for the pistol, neither in it nor in its pockets. */
-const isOutOfRounds = ({ own }: Known) => roundsOf(own).cartridges === 0
+/** What is in the gun in its hands, and what it has left for that in its pockets. */
+const gunIn = (own: Fighter) => {
+  const [held, kit] = [inHand(own), kitOf(own)]
+  const arm = kit.arms.find(({ kind }) => kind === held)
+  return arm
+    ? { loaded: arm.loaded, spare: kit[TAKES[arm.kind]] }
+    : { loaded: own.rounds, spare: kit.cartridges }
+}
+/** Whether it has any for what it found, which it uses before the pistol. */
+const isFoundLoaded = (own: Fighter) => {
+  const kit = kitOf(own)
+  return kit.arms.some(({ kind, loaded }) => loaded + kit[TAKES[kind]] > 0)
+}
+
+/** It has no round left, neither in a gun nor in its pockets. */
+const isOutOfRounds = ({ own }: Known) =>
+  roundsOf(own).cartridges === 0 && !isFoundLoaded(own)
 /** It loads while there is time, if there is anything to load. */
-const canLoad = ({ own }: Known, below: number) =>
-  own.loads === undefined && own.rounds < below && kitOf(own).cartridges > 0
+const canLoad = ({ own }: Known, below: number) => {
+  const { loaded, spare } = gunIn(own)
+  return own.loads === undefined && loaded < below && spare > 0
+}
 
 /** With no rounds left it goes for whoever is there, and stabs once they are near enough. */
 const stabbing = (known: Known, foe: Foe): FightingInput => {
@@ -382,6 +403,15 @@ export const spared = ({ yard, night }: Street): Street => {
   }
 }
 
+/** It takes what it found in hand while there are rounds for that, and else the pistol. */
+const drawing = (own: Fighter, input: FightingInput): FightingInput => {
+  const isFound = isFoundId(inHand(own))
+  const [isBest, draws] = isFoundLoaded(own)
+    ? ([isFound, 3] as const)
+    : ([!isFound, 1] as const)
+  return isBest ? input : { ...input, fight: { ...input.fight!, draws } }
+}
+
 export const goOut = (
   bot: Bot,
   seed: number,
@@ -398,6 +428,10 @@ export const goOut = (
      * there is the same with any of it.
      */
     load = undefined as readonly LootId[] | undefined,
+    /** What the inn has had made, and what the bot has from the start: a gun, and rounds for it. */
+    owns = [] as readonly WareId[],
+    brings = [] as readonly LootId[],
+    rounds = NO_ROUNDS as Rounds,
   } = {},
 ): Outcome => {
   const id = "bot"
@@ -405,8 +439,10 @@ export const goOut = (
   const arena = arenaOf("street", 0, map)
   let street = beginStreet(town, {
     ...{ seed, step: 0, places: 12 },
-    owns: [],
-    players: [{ id, meals: [] }],
+    owns,
+    players: [
+      { id, meals: [], pack: packOf(brings), kept: { arms: [], rounds } },
+    ],
   })
   if (isSpared) street = spared(street)
   const past: Yard[] = []
@@ -494,7 +530,7 @@ export const goOut = (
               : !night.searches[id] && spotBeside(town, night, own) !== null,
             choice: step % 10 === 0 ? "all" : null,
           }
-        : bot(known)
+        : drawing(own, bot(known))
     const next = stepStreet(town, street, step, { [id]: input })
     if (clockOf(town, street, id)!.runs) outdoors += 1 / 20
     const then = next.yard.fighters[id]

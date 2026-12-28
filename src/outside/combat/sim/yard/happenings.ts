@@ -1,4 +1,5 @@
 import type { Point } from "@/src/shared/sim/places"
+import { stepsOf } from "../raid/kit"
 import { isHunter } from "../raid/moods"
 import { YARD } from "./numbers"
 import { spitAt } from "./spits"
@@ -13,10 +14,16 @@ export type Happening =
         way: number
         /** What it came out of, if that wasn't the pistol. */
         arm?: Shot["arm"]
+        /** How many steps that was bettered by, if any. */
+        steps?: number
       }>)
   /** They pull the trigger of something empty, stab with a knife, begin to bandage themselves, or are done with it. */
   | (Point &
-      Readonly<{ kind: "click" | "swing" | "bind" | "bound"; id: string }>)
+      Readonly<{
+        kind: "click" | "swing" | "bind" | "bound"
+        id: string
+        steps?: number
+      }>)
   /** Somebody has taken what lay there: see raid/finds.ts. */
   /** A shot met what stands there. */
   | (Point & Readonly<{ kind: "knock"; way: number }>)
@@ -32,6 +39,8 @@ export type Happening =
       Readonly<{
         kind: "roll" | "hurt" | "down" | "up" | "reload" | "loaded"
         id: string
+        /** How many steps what they load was bettered by, if any. */
+        steps?: number
       }>)
   | Readonly<{ kind: "wave" | "breath" | "lost" | "won" | "again" }>
 
@@ -99,7 +108,11 @@ export const createYardWatch = () => {
         kind:
           | ("roll" | "hurt" | "down" | "up" | "reload" | "loaded")
           | ("click" | "swing" | "bind" | "bound"),
-      ) => told.push({ kind, id, x, y })
+      ) => {
+        const isOfArm = kind === "swing" || kind === "reload"
+        const steps = isOfArm ? stepsOf(fighter) : 0
+        told.push({ kind, id, x, y, ...(steps > 0 && { steps }) })
+      }
       if (rolls !== undefined && isNews(`roll ${id}`, rolls)) tell("roll")
       // Who gets up is spared as if they had been hurt.
       const isLess = down !== undefined || allHearts(fighter) < allHearts(old)
@@ -124,11 +137,15 @@ export const createYardWatch = () => {
         if (isNews(`loaded ${id}`, now)) tell("loaded")
     }
     for (const [id, shot] of Object.entries(yard.shots)) {
-      const { by, x, y, way, over, arm } = shot
+      const { by, x, y, way, over, arm, steps } = shot
       // Of many that leave at once only the first one is told of.
       const isFirst = !id.slice(by.length + 1).includes("-")
       if (isFirst && isNew(`shot ${id}`))
-        told.push({ kind: "shot", by, x, y, way, ...(arm && { arm }) })
+        told.push({
+          ...{ kind: "shot", by, x, y, way },
+          ...(arm && { arm }),
+          ...(steps && { steps }),
+        })
       if (over?.on !== "thing" || !isNew(`knock ${id}`)) continue
       const turn = (way / 4096) * 2 * Math.PI
       const [dx, dy] = [Math.cos(turn), Math.sin(turn)]

@@ -1,6 +1,6 @@
 import type { FightingInput } from "./input"
 import { stepHands } from "../raid/arms"
-import { kitOf } from "../raid/kit"
+import { kitOf, stepsOf, weaponOf } from "../raid/kit"
 import type { Point } from "@/src/shared/sim/places"
 import type { Arena } from "./arena"
 import { chance } from "./chance"
@@ -117,11 +117,12 @@ const load = (
   { pistol, outside }: Numbers,
 ): Fighter => {
   const { loads, rounds, gear } = before
+  const reload = outside ? weaponOf(before).reload : pistol.reload
   const all = gear?.rounds ?? outside?.holds ?? pistol.rounds
   const kit = kitOf(before)
   const spare = outside ? kit.cartridges : Infinity
   if (loads !== undefined) {
-    if (now - loads < pistol.reload) return before
+    if (now - loads < reload) return before
     const gets = Math.min(all - rounds, spare)
     const loaded = { ...without(before, "loads"), rounds: rounds + gets }
     if (!outside) return loaded
@@ -175,6 +176,7 @@ export const stepFighter = (
   const off = chance(seed, id, loaded.fired, 2 * spread + 1) - spread
   const way = wayOf(aim + off)
   const rounds = loaded.rounds - 1
+  const steps = stepsOf(loaded)
   const isMore = !numbers.outside || kitOf(loaded).cartridges > 0
   return {
     fighter: {
@@ -182,6 +184,9 @@ export const stepFighter = (
       fired: loaded.fired + 1,
       ...(rounds === 0 && isMore && { loads: now }),
     },
-    shot: { by: id, way, since: now, ...muzzleOf(loaded, way, numbers) },
+    shot: {
+      ...{ by: id, way, since: now, ...muzzleOf(loaded, way, numbers) },
+      ...(steps > 0 && { steps }),
+    },
   }
 }

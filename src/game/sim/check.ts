@@ -11,12 +11,14 @@ import {
   maybe,
   recordOf,
   setOf,
+  where,
   whole,
   type Is,
 } from "@/src/shared/sim/is"
 import { placesIn } from "@/src/sim/check/places"
 import { configOf } from "./config"
-import { isFound, isRounds } from "@/src/outside/combat/sim/raid/check"
+import { GUN_STEPS } from "@/src/outside/combat/sim/raid/betters"
+import { isGunId, isRounds } from "@/src/outside/combat/sim/raid/check"
 import {
   isBags,
   isLeft,
@@ -83,6 +85,14 @@ const isOneOfThem = (world: World): Is<Resident> => {
   })
 }
 
+const isMadeSoOften = where(
+  listOf(whole(0, 1000)),
+  ({ length }: readonly number[]) => length <= GUN_STEPS,
+)
+const areMade = recordOf<NonNullable<Town["made"]>>({
+  ...{ shotgun: maybe(isMadeSoOften), nailer: maybe(isMadeSoOften) },
+})
+
 const townIn = (world: World): Is<Town> => {
   const isRoom = keyOf(world.guestRooms)
   const isOne = maybe(isOneOfThem(world))
@@ -148,21 +158,25 @@ const townIn = (world: World): Is<Town> => {
       listed(
         recordOf<Look>({
           ...{ since: isStep, stands: maybe(isTrue), buyer: maybe(isId) },
+          maker: maybe(isRescued),
         }),
       ),
     ),
     unpacks: maybe(listed(keyOf({ now: 0, known: 0 }))),
     ...{ tank: whole(0, TANK.holds), air: maybe(whole(0, AIR.holds - 1)) },
     airing: maybe(isStep),
+    // It is never there between two steps.
+    outThere: (value): value is undefined => value === undefined,
     ...{ had: setOf(isLoot), heard: setOf(isHeard), bags: isBags },
     people: listed(
       recordOf<Person>({
         ...{ at: keyOf({ inn: 0, street: 0 }), hearts: whole(0, MOST_HEARTS) },
         blue: maybe(whole(0, MOST_HEARTS)),
-        ...{ arms: setOf(isFound), rounds: isRounds },
+        ...{ arms: setOf(isGunId), rounds: isRounds },
       }),
     ),
-    ...{ owns: setOf(keyOf(WARES)), meals: listed(setOf(keyOf(MEALS))) },
+    ...{ owns: setOf(keyOf(WARES)), made: maybe(areMade) },
+    ...{ meals: listed(setOf(keyOf(MEALS))) },
     teller: maybe(isId),
     leaver: maybe(isId),
     unseen: maybe(isTrue),

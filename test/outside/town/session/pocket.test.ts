@@ -540,3 +540,51 @@ describe("at the chest of the inn", () => {
     expect(take()).toMatchObject({ moveX: 1, choice: null })
   })
 })
+
+describe("what somebody makes at the inn", () => {
+  /** Two beside each other, and one below the first. */
+  const makes = [
+    { choice: "make mend", x: 0, y: 0 },
+    { choice: "make shells", x: 0, y: 1 },
+    { choice: "make pistol 2", x: 1, y: 0 },
+  ]
+  beforeEach(() => {
+    // The one out in the street would have the keys first.
+    fight.dispose()
+    const pad = { gamepads: () => pads, hasFocus: () => true }
+    fight = createStreetControls(controls, pad)
+    fight.atHome(() => ({ id: "ann", makes }))
+    take()
+  })
+
+  it("is had by the keys, each where the mark is, or by its number", () => {
+    expect(fight.pocket.mark()).toEqual({ side: "there", i: 0 })
+    key("KeyE")
+    expect(take().choice).toBe("make mend")
+    key("ArrowDown")
+    key("Enter")
+    expect(take().choice).toBe("make shells")
+    key("Digit3")
+    expect(take().choice).toBe("make pistol 2")
+    for (const other of ["KeyF", "KeyR", "Digit7"]) {
+      key(other)
+      expect(take().choice).toBeNull()
+    }
+    key("Escape")
+    expect(take().choice).toBe("leave")
+  })
+
+  it("is had by a gamepad and the mouse too", () => {
+    pads = [padWith([RIGHT])]
+    expect(take().choice).toBeNull()
+    pads = [padWith([])]
+    take()
+    expect(fight.pocket.mark()).toEqual({ side: "there", i: 2 })
+    pads = [padWith([A])]
+    expect(take().choice).toBe("make pistol 2")
+    pads = [padWith([])]
+    take()
+    fight.pocket.choose("make shells")
+    expect(take().choice).toBe("make shells")
+  })
+})
