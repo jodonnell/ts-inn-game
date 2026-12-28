@@ -32,6 +32,7 @@ import {
   worthOf,
   type Open,
 } from "@/src/outside/town/ui/townHud"
+import { benchOf, type BenchHud } from "./benchHud"
 import { breakfastHudOf, type BreakfastHud } from "./breakfastHud"
 import { tipsOf, type TipShown } from "./tipsHud"
 import { favorHudOf, type FavorHud } from "./favorHud"
@@ -47,6 +48,8 @@ export type HomeHud = Readonly<{
   }> | null
   /** The chest, if they have it open. */
   chest: Open | null
+  /** What somebody makes for them, if they have that open. */
+  bench: BenchHud | null
   /** What E does that has to do with the town. */
   prompt: Act | null
   slip: readonly Readonly<{ id: HeardId; isDone: boolean }>[]
@@ -201,6 +204,7 @@ export const homeHudOf = (
       look && !look.maker
         ? openChestOf(storeOf(town, [id]), id, look.buyer !== undefined)
         : null,
+    bench: benchOf(world, state, id, config),
     prompt: actOf(world, state, own, config),
     slip: town.heard.map((id) => ({ id, isDone: isDone(town, id) })),
     bags: town.bags.map((bag: Bag) => ({

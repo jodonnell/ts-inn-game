@@ -24,6 +24,8 @@ import type { Pocket } from "@/src/outside/town/session/pocket"
 import { SearchWindow } from "@/src/outside/town/ui/SearchWindow"
 import { RARITY_COLORS } from "@/src/outside/town/ui/rarity"
 import { HomeNotes, sayingsIn } from "./HomeNotes"
+import { BenchWindow } from "./BenchWindow"
+import { BENCH_WORDS } from "./benchWords"
 import { HOME_WORDS, type HomeWords } from "./homeWords"
 import { clockText } from "@/src/outside/town/ui/townHud"
 import { ProjectNeeds } from "./ProjectNeeds"
@@ -361,6 +363,12 @@ export const TownHud = ({
       )}
       {hud.chest && pocket && (
         <SearchWindow {...{ open: hud.chest, text, pocket }} />
+      )}
+      {hud.bench && pocket && (
+        <BenchWindow
+          {...{ bench: hud.bench, text, pocket }}
+          own={BENCH_WORDS[locale]}
+        />
       )}
       {news && (
         <News key={news.at} {...{ world, news, bags, text, play: onCount }} />

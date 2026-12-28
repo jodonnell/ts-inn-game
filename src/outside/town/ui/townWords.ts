@@ -58,7 +58,6 @@ export type TownWords = Readonly<{
     openChest: string
     /** For somebody who was brought home, to live in. */
     giveRoom: (name: string, room: string) => string
-    /** By whom, and for how much. */
     /** All that who lives here makes at their work. */
     bench: (name: string) => string
     roomNotReady: (room: string) => string

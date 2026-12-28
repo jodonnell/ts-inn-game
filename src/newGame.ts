@@ -61,6 +61,7 @@ import {
 import { nowOf, strikesOut, withWeather } from "@/src/game/sim/weather"
 import { createEventsView } from "@/src/game/render/events"
 import { createFeverView } from "@/src/game/render/fever"
+import { benchOf } from "@/src/game/ui/benchHud"
 import { createEventAudio } from "@/src/game/ui/eventAudio"
 import { createGeneratorView } from "@/src/game/render/generator"
 import { createBreakfastView, withBurdens } from "@/src/game/render/breakfast"
@@ -545,6 +546,8 @@ const showTown = (
     const now = game.getFrame().current
     const { town, players } = now
     if (!town || isOutIn(now)) return null
+    const makes = benchOf(innWorld, now, playerId)?.offers
+    if (makes) return { id: playerId, makes }
     const look = town.looks?.[playerId]
     const all = players.map(({ id }) => id)
     return {
