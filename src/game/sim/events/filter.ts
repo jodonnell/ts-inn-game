@@ -7,6 +7,7 @@ import { generatorIn } from "@/src/sim/power"
 import { isInReach } from "@/src/sim/reach"
 import type { Player } from "@/src/sim/state"
 import { findRoom, type Place, type World } from "@/src/sim/world"
+import { graceOf } from "../air"
 import { isOut } from "../people"
 import { pieceIn } from "../places"
 import type { WholeState } from "../state"
@@ -110,7 +111,7 @@ const step: TownEvent["step"] = (_, state, __, config) => {
     )
     return now > then ? withEvents(state, { filter: undefined }) : state
   }
-  if (isTold || state.step - since < FILTER.grace) return state
+  if (isTold || state.step - since < graceOf(state)) return state
   return told(
     withEvents(state, { filter: { ...filter, isTold: true } }),
     "filterStands",

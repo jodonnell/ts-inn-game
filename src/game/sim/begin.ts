@@ -61,6 +61,9 @@ const atRest = (guest: Guest): Guest => {
   return { ...awake, tired, checksOut: FIRST_DAY + 30 }
 }
 
+/** For something to be tried out all is built, but the scrubber is as it was found. */
+const AS_FOUND = { scrubber: { stage: 0, work: 0 } } as const
+
 type Begins = Pick<LaterDayOptions, "seed" | "players"> &
   Readonly<{
     /** Which map one goes out into, if it isn't the usual one. */
@@ -79,7 +82,6 @@ export const afternoonInTown = (
     prepare: (morning: WholeState) => WholeState
   }>,
 ): WholeState => {
-  // For something to be tried out, there is nothing left to build.
   const { hasKitchen = trial !== undefined } = options
   const prepare = (morning: WholeState): WholeState => {
     const next: WholeState = {
@@ -90,7 +92,7 @@ export const afternoonInTown = (
       troubles: { ...morning.troubles, day: FIRST_DAY },
     }
     return trial
-      ? trial.prepare({ ...next, projects: {} })
+      ? trial.prepare({ ...next, projects: AS_FOUND })
       : withWorkToDo(world, next, hasKitchen)
   }
   const begins = trial?.begins ?? FIRST_DAY * MINUTES_PER_DAY + BEGINS
