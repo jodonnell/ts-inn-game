@@ -14,6 +14,7 @@ import { mapOf } from "@/src/outside/town/sim/theMap"
 import { TILE } from "@/src/outside/town/sim/place"
 import { unhunted } from "../../test/outside/town/sim/field"
 import { test } from "../helpers/drawing"
+import { letRun, runFast } from "../helpers/fastGame"
 import { getPicture, startNewGame } from "../helpers/newGame"
 import { countPrograms } from "../helpers/programs"
 
@@ -219,6 +220,7 @@ test("what isn't in sight is darker by day too, but no longer blue as by the moo
   // Small, as pictures are looked at whole.
   const [width, height] = [640, 400]
   await page.setViewportSize({ width, height })
+  await runFast(page.context())
   // In rain it is darker still.
   await startNewGame(page, "&event=night&hour=12&quiet&weather=dry")
   await isOutside(page)
@@ -254,22 +256,14 @@ test("what isn't in sight is darker by day too, but no longer blue as by the moo
       }
     return colors
   }
-  /** The same as they look there or away, once the picture has come up from black and stays as it is. */
+  /**
+   * The same as they look there or away, so many frames later: the picture has come up from
+   * black by then. It stands still as it is looked at, which takes a busy computer seconds.
+   */
   const besideAt = async (x: number) => {
     await page.mouse.move(x, height / 2)
-    await page.waitForTimeout(1500)
-    let last = await beside()
-    await expect
-      .poll(
-        async () => {
-          const before = last
-          last = await beside()
-          return Math.abs(last.red / before.red - 1)
-        },
-        { intervals: [500] },
-      )
-      .toBeLessThan(0.01)
-    return last
+    await letRun([page], 90)
+    return beside()
   }
   const seen = await besideAt(width * 0.9)
   const unseen = await besideAt(width * 0.1)
