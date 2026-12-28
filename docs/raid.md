@@ -72,6 +72,8 @@ Three to five who hunt, or up to seven for two, at every moment of a night, and 
 - **A bag of who fell** has one or two of them about it, who go no further away. One has the owner's hat on. They count among all these.
 - They see by a cone too, 55 degrees to each side and 9 tiles far. They aren't sure at once: right before them it takes a
   quarter of a second, and at the end of their sight a second and a half.
+- **In a surge** they are sure more than twice as fast, and see and hear half as far again (`RAID.surge`), for 40 seconds. The game on top
+  says when there is one: see `docs/town-plan.md`.
 - They hear by distance, and through a wall two thirds as far:
 
 | Noise    | Heard for |

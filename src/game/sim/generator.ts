@@ -7,6 +7,7 @@ import { roomAt, type Place, type World } from "@/src/sim/world"
 import { middleOf } from "@/src/shared/sim/places"
 import { DAY } from "@/src/outside/town/sim/hours"
 import type { Town, WholeState } from "./state"
+import { burntIn } from "./surge"
 
 /*
  * The generator in the lean-to, which the power of the inn comes from. It burns by day, and
@@ -104,7 +105,10 @@ export const stepGenerator = (
   const minute = minutesIntoDay(timeOf(state, config), config)
   const isDay = minute >= config.bedtime.wakeAt && minute < DAY.evening
   if (!isDay || isPowerOut(state)) return state
-  const tank = Math.max(0, town.tank - steps * burnsPerStep(state))
+  const tank = Math.max(
+    0,
+    town.tank - burntIn(state, steps) * burnsPerStep(state),
+  )
   const next = { ...state, town: { ...town, tank } }
   return tank === 0 ? runDry(next) : next
 }

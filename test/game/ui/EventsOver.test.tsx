@@ -5,7 +5,7 @@ import type { Picture } from "@/src/render/gameView"
 import { innWorld } from "@/src/sim/rooms"
 import { insideFrontDoor } from "@/src/sim/ways"
 import { EVENT_LINES, NOTES } from "@/src/game/sim/events/lines"
-import { NOTE_LASTS } from "@/src/game/sim/events/numbers"
+import { FILTER, NOTE_LASTS } from "@/src/game/sim/events/numbers"
 import { eventInTown } from "@/src/game/sim/events/tryOut"
 import type { NoMask } from "@/src/game/sim/events/state"
 import { withHousemates } from "@/src/game/sim/home"
@@ -14,7 +14,7 @@ import { TownHud } from "@/src/game/ui/TownHud"
 import { eventsHudOf } from "@/src/game/ui/eventsHud"
 import { EVENT_WORDS } from "@/src/game/ui/eventWords"
 import { createPictures } from "@/src/ui/pictures"
-import { after, pressing, until, withAt, withTown } from "../sim/days"
+import { after, beside, pressing, until, withAt, withTown } from "../sim/days"
 
 /* What is over the inn of what the day brought. */
 
@@ -153,4 +153,27 @@ it("has who is sent away say something as they go, but not if both go by themsel
   expect(isSaid()).toBeNull()
   show(goes(1))
   expect(isSaid()).not.toBeNull()
+})
+
+it("says of a full filter that the scrubber coughs, stands still, and how far one is", () => {
+  const coughs = until(
+    eventInTown(innWorld, { seed: 5, players: ["ann"], event: "filter" }),
+    ({ town }) => town?.events?.filter !== undefined,
+  )
+  const show = mount(coughs)
+  expect(screen.getByText(text.filter.coughs)).toBeDefined()
+  expect(screen.queryByText(text.does.clean(0))).toBeNull()
+  const at = withAt(after(coughs, FILTER.grace), beside("scrubber"))
+  show(at)
+  expect(screen.getByText(text.filter.stands)).toBeDefined()
+  expect(screen.getByText(text.does.clean(0))).toBeDefined()
+  const { filter } = at.town!.events!
+  const withWork = (work: number, doneAt?: number) =>
+    withTown(at, {
+      events: { filter: { ...filter!, work, ...(doneAt && { doneAt }) } },
+    })
+  show(withWork(FILTER.takes / 2))
+  expect(screen.getByText(text.does.clean(50))).toBeDefined()
+  show(withWork(FILTER.takes, at.step))
+  expect(screen.queryByText(text.filter.stands)).toBeNull()
 })

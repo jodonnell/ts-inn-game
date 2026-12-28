@@ -21,7 +21,13 @@ export type EventWords = Readonly<{
   notes: Readonly<Record<NoteId, (what: string | null) => string>>
   /** On the slip, of who isn't back: which room, and where they were going, if that has a name. */
   missing: (room: string, place: string | null) => string
-  does: Readonly<{ pickUp: string; talk: string; goOn: string; end: string }>
+  /** On the slip, for as long as the filter is full: the scrubber coughs, or stands still. */
+  filter: Readonly<Record<"coughs" | "stands", string>>
+  does: Readonly<
+    Record<"pickUp" | "talk" | "goOn" | "end", string> & {
+      clean: (percent: number) => string
+    }
+  >
   knocks: string
   counts: (number: number) => string
   /** Whom they call by name, and what those say to that. */
@@ -139,10 +145,22 @@ export const EVENT_WORDS: Readonly<Record<Locale, EventWords>> = {
         "There is a box of food fewer. It was opened from the inside.",
       pantryCaught: () =>
         "It's out on the grass now, still rolled up. It smells of biscuits.",
+      filterCoughs: () => "The scrubber is coughing, out by the generator.",
+      filterStands: () => "The scrubber has choked. It stands still.",
+      filterClean: () =>
+        "The scrubber breathes again. All that orange came out of it.",
     },
     missing: (room, place) =>
       `Room ${room} isn't back from a short walk${place ? `, ${place}` : ""}.`,
-    does: { pickUp: "Pick it up", talk: "Talk", goOn: "Go on", end: "Right" },
+    filter: {
+      coughs: "The scrubber is coughing. Its filter has to be cleaned by hand.",
+      stands: "The scrubber stands still until somebody cleans its filter.",
+    },
+    does: {
+      ...{ pickUp: "Pick it up", talk: "Talk", goOn: "Go on", end: "Right" },
+      clean: (percent) =>
+        `Hold to clean the filter${percent > 0 ? `: ${percent}%` : ""}`,
+    },
     knocks: "Knock, knock.",
     counts: (number) => `… ${number} …`,
     names: NAMES,
@@ -244,10 +262,22 @@ export const EVENT_WORDS: Readonly<Record<Locale, EventWords>> = {
         "Hay una caja de comida menos. La han abierto desde dentro.",
       pantryCaught: () =>
         "Ya está fuera, en la hierba, hecho una bola. Huele a galletas.",
+      filterCoughs: () => "El depurador tose, junto al generador.",
+      filterStands: () => "El depurador se ha atragantado. Está parado.",
+      filterClean: () =>
+        "El depurador vuelve a respirar. De ahí ha salido todo eso naranja.",
     },
     missing: (room, place) =>
       `Habitación ${room}: no ha vuelto de un paseo corto${place ? `, ${place}` : ""}.`,
-    does: { pickUp: "Cogerlo", talk: "Hablar", goOn: "Seguir", end: "Bien" },
+    filter: {
+      coughs: "El depurador tose. Hay que limpiarle el filtro a mano.",
+      stands: "El depurador sigue parado hasta que alguien limpie el filtro.",
+    },
+    does: {
+      ...{ pickUp: "Cogerlo", talk: "Hablar", goOn: "Seguir", end: "Bien" },
+      clean: (percent) =>
+        `Mantener para limpiar el filtro${percent > 0 ? `: ${percent} %` : ""}`,
+    },
     knocks: "Toc, toc.",
     counts: (number) => `… ${number} …`,
     names: NAMES,

@@ -107,6 +107,12 @@ export const CHORES = {
     shoutEvery: 120,
   },
   /**
+   * Every how many steps a guest says something in bad air, and how many steps later somebody
+   * shouts back: see badAir.ts.
+   */
+  // 14 seconds, and 2.5
+  badAir: { speaksEvery: 280, answersAfter: 50 },
+  /**
    * How many steps one person takes to sweep away a cobweb, and after how many minutes it
    * can hang there again: see cobwebs.ts.
    */

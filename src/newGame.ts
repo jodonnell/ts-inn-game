@@ -44,6 +44,7 @@ import {
   firstTripInTown,
   nightInTown,
 } from "@/src/game/sim/begin"
+import { AIR_TRIALS, airInTown } from "@/src/game/sim/airTryOut"
 import { eventInTown, TOWN_TRIALS } from "@/src/game/sim/events/tryOut"
 import { storeOf } from "@/src/game/sim/storeroom"
 import { innOf, streetOf } from "@/src/game/session/apart"
@@ -64,9 +65,11 @@ import { createLanternView } from "@/src/game/render/lantern"
 import { createLarderView } from "@/src/game/render/larder"
 import { createOpeningThings } from "@/src/game/render/openingThings"
 import { createOpeningLights, lookAtSign } from "@/src/game/render/titlePicture"
+import { createScrubberView } from "@/src/game/render/scrubber"
 import { createTrophyView } from "@/src/game/render/trophy"
 import { createSkipping, type Skipping } from "@/src/game/session/skipping"
 import { mountUi } from "@/src/game/ui"
+import { createAirAudio } from "@/src/game/ui/airAudio"
 import { createOpeningAudio } from "@/src/game/ui/openingAudio"
 import { openingHudOf, stepsSince } from "@/src/game/ui/openingHud"
 import type { Notice } from "@/src/game/ui/App"
@@ -128,15 +131,16 @@ const SET_UP = [
     "opening",
   ],
 ]
+const isAirTrial = (event: string) => AIR_TRIALS.find((each) => each === event)
 /** And in what is built for players, for them to say how it is. */
 const FOR_PLAYERS = [
   ...["yard", "town", "night", "stroll", "first-trip", "opening"],
-  ...Object.keys(TOWN_TRIALS),
+  ...[...Object.keys(TOWN_TRIALS), ...AIR_TRIALS],
 ]
 
 /** And those that go by weather of their own. */
 const WITH_WEATHER = FOR_PLAYERS.filter(
-  (event) => event !== "yard" && !(event in TOWN_TRIALS),
+  (event) => event !== "yard" && !(event in TOWN_TRIALS) && !isAirTrial(event),
 )
 
 /** The game there was before the town, which begins without anything of its own. */
@@ -209,6 +213,8 @@ const stroll = () => {
  * about, and `&night=3` is that one of its nights.
  * `?event=town-cold` is a game in the town that begins shortly before a cold night, and so has
  * each event there an address of its own: see list.ts in src/game/sim/events. All is built in it.
+ * `?event=town-bad-air` begins shortly before the air at the inn gets bad, and `town-no-air`
+ * before there is none left. `town-surge` begins shortly before a surge is told of: see airTryOut.ts.
  * With `&hour=10` a night and a stroll begin at that hour of the day, to see what it looks like then.
  * With `&weather=rain`, `storm` or `dry` the town, a night, a first trip and a stroll have that
  * from the start, and for good. Without it a game in the town has its own, and a stroll has rain on
@@ -222,7 +228,7 @@ const beginLater = () => {
   if (!event || event === CLASSIC) return undefined
   const names = [
     ...[...LATER_EVENTS.map(({ id }) => id), ...MENU_TRIALS],
-    ...[...SET_UP, ...Object.keys(TOWN_TRIALS)],
+    ...[...SET_UP, ...Object.keys(TOWN_TRIALS), ...AIR_TRIALS],
   ]
   if (!names.includes(event)) {
     console.warn(
@@ -251,10 +257,12 @@ const beginLater = () => {
     if (event === "yard") return nightInYard(innWorld, game)
     if (event === "stroll")
       return strollInTown(innWorld, { ...game, ...stroll() })
-    if (event === "town" || Object.hasOwn(TOWN_TRIALS, event)) {
+    const airTrial = isAirTrial(event)
+    if (event === "town" || airTrial || Object.hasOwn(TOWN_TRIALS, event)) {
       const options = { ...game, ...askedMap() }
-      const afternoon =
-        event === "town"
+      const afternoon = airTrial
+        ? airInTown(innWorld, { ...options, event: airTrial })
+        : event === "town"
           ? afternoonInTown(innWorld, { ...options, ...askedKitchen() })
           : eventInTown(innWorld, { ...options, event: TOWN_TRIALS[event] })
       const change = isBrowserTest() ? window.__newGameTestTown : undefined
@@ -390,7 +398,7 @@ const showGame = ({
     more: [
       ...[createTrophyView, createLarderView, createGeneratorView],
       ...[createLanternView, createOpeningThings, createOpeningLights],
-      ...[createBreakfastView, createEventsView],
+      ...[createBreakfastView, createEventsView, createScrubberView],
     ],
     onDraw: pictures.show,
     isBellRung: (last, state) => isBellRung(last, state, CONFIG),
@@ -500,6 +508,8 @@ const showTown = (
   })
   const events = inn.playing && createEventAudio(innWorld, playerId)
   const unhear = events ? game.watch(events.follow) : () => {}
+  const air = inn.playing && createAirAudio(innWorld, playerId)
+  const unhum = air ? game.watch(air.follow) : () => {}
   const street =
     inn.playing &&
     showYard({
@@ -554,16 +564,20 @@ const showTown = (
     },
     onOpen(isOpen: boolean) {
       inn.onOpen(isOpen)
+      if (isOpen && isAlone) air?.quiet()
       if (isOutNow() && isAlone) street?.setQuiet(isOpen)
     },
     quiet() {
       inn.quiet?.()
+      air?.quiet()
       street?.setQuiet(true)
     },
     end() {
       unwatch()
       unhear()
       events?.dispose()
+      unhum()
+      air?.dispose()
       unwatchOpening?.()
       openingAudio?.dispose()
       leaveHome()
