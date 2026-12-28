@@ -109,6 +109,7 @@ usual game has nothing of it.
   Nothing in a backpack is the inn's: neither the baker nor what is made for the night takes from there.
 - E opens it, with the backpack beside it. The keys, the mouse and the gamepad are those of a search outside, but things in
   the chest can be moved, turned and shoved as well, and F puts all away but weapons. It closes with Q, or by walking off.
+- Food, water, fuel and medicine go from there to the places that the inn uses them from, and take no room in the chest.
 - Two can have it open at once. What one does goes by the cell that a thing lies in, and one after the other. Whoever is
   too late for something gets nothing.
 - A weapon in the chest is anybody's. Whoever takes it out has it on them the next time they go out. Rounds stay with their player.

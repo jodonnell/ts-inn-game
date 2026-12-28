@@ -154,7 +154,7 @@ describe("the chest", () => {
     ...{ chest, packs: { ann: packOf(["wine"]) } },
     looks: { ann: { since: 0 } },
   })
-  const thing = (what: "blanket" | "soap" | "wine") =>
+  const thing = (what: "blanket" | "soap" | "wine" | "food") =>
     screen.getByRole("button", { name: new RegExp(text.loot[what]) })
 
   it("shows all in it where it lies, beside the backpack", () => {
@@ -211,6 +211,15 @@ describe("the chest", () => {
     expect(choose.mock.calls.flat()).toEqual([
       ...["drop 0 5 4", "move 0 2 1", "take 26 3 0", "move 26 0 0 there"],
     ])
+    cleanup()
+    choose.mockClear()
+    // Food goes to the larder, so no cell of the chest is its own, not even a full one.
+    mount(withTown(at, { packs: { ann: packOf(["food"]) } }), pocket)
+    fireEvent.pointerDown(thing("food"), { button: 0, ...cell("pack", 0, 0) })
+    fireEvent.pointerMove(window, cell("there", 7, 2))
+    expect(document.querySelector(".town-target")).toBeNull()
+    fireEvent.pointerUp(window, cell("there", 7, 2))
+    expect(choose.mock.calls.flat()).toEqual(["drop 0"])
     vi.restoreAllMocks()
   })
 })

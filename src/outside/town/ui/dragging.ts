@@ -17,6 +17,7 @@ import {
   type Room,
 } from "@/src/outside/town/sim/packing"
 import { atCell } from "@/src/outside/town/sim/chest"
+import { OWN_PLACES } from "@/src/outside/town/sim/gives"
 import { CHEST } from "@/src/outside/town/sim/numbers"
 import type { LootId } from "@/src/outside/town/sim/place"
 
@@ -37,7 +38,7 @@ export type Dragged = Mark &
     cell: number
     /**
      * What it is over: the cells that it would take of the backpack or the chest, or the other
-     * side, where no cell is any different.
+     * side, where no cell is any different: what lies there has no order, or this goes elsewhere.
      */
     over: (Packed & Readonly<{ fits: boolean; side: Side }>) | "there" | null
   }>
@@ -144,7 +145,7 @@ export const useDragging = (
         const [pack, there] = [boxOf("pack"), boxOf("there")]
         const { pack: lies, most, chest } = seenRef.current
         const isOther =
-          !chest &&
+          (!chest || OWN_PLACES.includes(what)) &&
           side === "pack" &&
           there !== undefined &&
           isIn(held.mouse, there)

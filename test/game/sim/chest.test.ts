@@ -108,6 +108,17 @@ describe("the chest", () => {
     expect(gameRules.isChoice("move 39 1 2 there")).toBe(true)
   })
 
+  it("has food, water, fuel and medicine put where the inn uses them", () => {
+    const all = ["food", "water", "littleFuel", "medicine"] as const
+    const pack = packOf([...all, "wine"])
+    const full = withTown(open, { packs: { ann: pack, bob: [] } })
+    const put = after(full, 1, { ann: says("all") }).town!
+    for (const each of all)
+      expect(put.stock[each]).toBe(open.town!.stock[each] + 1)
+    expect(whatIn(put.chest)).toEqual([...whatIn(open.town!.chest), "wine"])
+    expect(put.packs.ann).toEqual([])
+  })
+
   it("gives one thing to one of two who reach for it in the same step", () => {
     const take = says(`take ${cellOf(open, "soap")}`)
     const next = after(open, 1, { ann: take, bob: take })

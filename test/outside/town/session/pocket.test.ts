@@ -5,6 +5,7 @@ import { createGamepad } from "@/src/shared/session/gamepad"
 import { createKeyboard } from "@/src/shared/session/keyboard"
 import { createStreetControls } from "@/src/outside/town/session/streetControls"
 import { chestDoes, inCells, type Store } from "@/src/outside/town/sim/chest"
+import { LOOT } from "@/src/outside/town/sim/gives"
 import { CHEST } from "@/src/outside/town/sim/numbers"
 import { packOf } from "@/src/outside/town/sim/packing"
 import { OWN_PACK } from "@/src/outside/town/sim/searching"
@@ -279,6 +280,7 @@ describe("at the chest of the inn", () => {
     inCells(chest).findIndex((each) => each === what)
   const store = (more: Partial<Store> = {}): Store => ({
     ...{ chest, packs: { ann: packOf(["wine", "book"]) }, places: 8 },
+    stock: Object.fromEntries(LOOT.map((each) => [each, 0])) as Store["stock"],
     ...more,
   })
   let now: Store | null

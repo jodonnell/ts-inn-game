@@ -25,7 +25,7 @@ export const packAtHome = (
 
 /** The chest, and all backpacks. */
 export const storeOf = (town: Town, players: readonly string[]): Store => ({
-  ...{ chest: town.chest, places: placesIn(town.owns) },
+  ...{ chest: town.chest, stock: town.stock, places: placesIn(town.owns) },
   packs: Object.fromEntries(players.map((id) => [id, packAtHome(town, id)])),
 })
 
@@ -68,8 +68,8 @@ export const isAtChest = (
 }
 
 /** The town with these in the chest and the backpacks. Whoever has a weapon with them keeps it. */
-const withStore = (town: Town, { chest, packs }: Store): Town => ({
-  ...{ ...town, chest, packs },
+const withStore = (town: Town, { chest, stock, packs }: Store): Town => ({
+  ...{ ...town, chest, stock, packs },
   people: {
     ...town.people,
     ...Object.fromEntries(

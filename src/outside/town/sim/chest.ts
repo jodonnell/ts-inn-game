@@ -1,5 +1,5 @@
 import { isArm } from "./arming"
-import { byWorth } from "./gives"
+import { byWorth, OWN_PLACES } from "./gives"
 import { CHEST } from "./numbers"
 import {
   fitsAt,
@@ -9,6 +9,7 @@ import {
   putAll,
   shoved,
   turned,
+  whatIn,
   type Pack,
   type Packed,
   type Way,
@@ -22,9 +23,13 @@ import type { LootId } from "./place"
  * than what is next to it.
  */
 
-/** The chest, and what each has in their backpack, which has so many places. */
+/**
+ * The chest, how many there are of what has a place of its own, and what each has in their
+ * backpack, which has so many places.
+ */
 export type Store = Readonly<{
   chest: Pack
+  stock: Readonly<Record<LootId, number>>
   packs: Readonly<Record<string, Pack>>
   places: number
 }>
@@ -90,6 +95,12 @@ export const putAway = (
   return { chest: next, pack: pack.filter((each) => !gone.includes(each)) }
 }
 
+/** With this one more at the place of its own. */
+const placed = (stock: Store["stock"], what: LootId): Store["stock"] => ({
+  ...stock,
+  [what]: stock[what] + 1,
+})
+
 const taking = (store: Store, id: string, cell: number, to?: To): Store => {
   const { chest, packs, places } = store
   const pack = packs[id] ?? []
@@ -110,6 +121,11 @@ const dropping = (store: Store, id: string, i: number, to?: To): Store => {
   const own = packs[id]?.[i]
   if (!own) return store
   const { what } = own
+  if (OWN_PLACES.includes(what))
+    return {
+      ...{ ...store, stock: placed(store.stock, what) },
+      packs: { ...packs, [id]: packs[id].toSpliced(i, 1) },
+    }
   const put = to ? { what, ...to } : gapFor(chest, CHEST, what)
   if (!put || !fitsAt(chest, CHEST, put)) return store
   return {
@@ -137,18 +153,24 @@ const sorted = (
   return next === pack ? store : { ...store, packs: { ...packs, [id]: next } }
 }
 
+/** With all but the weapons of somebody where it goes: in the chest only as far as there is room. */
+export const allPutAway = (store: Store, id: string): Store => {
+  const { chest: before, packs } = store
+  const all = packs[id] ?? []
+  const has = ({ what }: Packed) => OWN_PLACES.includes(what)
+  const { chest, pack } = putAway(
+    before,
+    all.filter((each) => !has(each)),
+    (what) => !isArm(what),
+  )
+  if (pack.length === all.length) return store
+  const stock = whatIn(all.filter(has)).reduce(placed, store.stock)
+  return { ...store, chest, stock, packs: { ...packs, [id]: pack } }
+}
+
 /** What somebody says to do at the chest. Anything else leaves it the very same. */
 export const chestDoes = (store: Store, id: string, choice: string): Store => {
-  if (choice === "all") {
-    const { chest, pack } = putAway(
-      store.chest,
-      store.packs[id] ?? [],
-      (what) => !isArm(what),
-    )
-    return chest === store.chest
-      ? store
-      : { ...store, chest, packs: { ...store.packs, [id]: pack } }
-  }
+  if (choice === "all") return allPutAway(store, id)
   const put = PUT.exec(choice)
   if (put) {
     const [, does, at, x, y, isTurned] = put
