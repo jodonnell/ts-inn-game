@@ -39,6 +39,11 @@ export type LineId =
   | "needsRoomByDay"
   /** The same by who comes in though the sign out front is off: see vacancy.ts. */
   | "begsForRoom"
+  /** The same by who says what they have for it, and as they get the key: see offers.ts. */
+  | ("offersMoney" | "offersFood" | "offersWater" | "offersWork" | "offersTip")
+  | ("givesFood" | "givesWater" | "givesWork" | "givesTip")
+  /** And by them as they check out with nothing left to pay. */
+  | ("checksOutEven" | "leavesKeyEven")
   /** Said in place of "turnedAway", if all rooms are taken. */
   | "turnedAwayFull"
   /** Shouted from bed by one whom a player has woken: see waking.ts. */
@@ -572,6 +577,17 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   settledIn: plain(24, 26),
   needsRoomByDay: { ...NEEDS_ROOM, sentences: [9, 31] },
   begsForRoom: { ...NEEDS_ROOM, sentences: [34, 20, 11] },
+  offersMoney: { ...NEEDS_ROOM, sentences: [31, 31] },
+  offersFood: { ...NEEDS_ROOM, sentences: [31, 41] },
+  offersWater: { ...NEEDS_ROOM, sentences: [31, 36] },
+  offersWork: { ...NEEDS_ROOM, sentences: [31, 38] },
+  offersTip: { ...NEEDS_ROOM, sentences: [31, 41] },
+  givesFood: plain(21, 31),
+  givesWater: plain(22, 28),
+  givesWork: plain(21, 36),
+  givesTip: plain(22, 30),
+  checksOutEven: { ...CHECKS_OUT, sentences: [17, 35] },
+  leavesKeyEven: plain(24, 36),
   turnedAwayFull: { ...plain(14, 12), outcome: "turnAway" },
   getOut: shouted(24),
   getOutAgain: shouted(19),

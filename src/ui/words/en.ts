@@ -46,6 +46,35 @@ export const en: Language = {
       "I'll sleep in the bath.",
       "Please!",
     ],
+    offersMoney: [
+      "Do you have a room for tonight?",
+      "I'd pay for it. In money, even.",
+    ],
+    offersFood: [
+      "Do you have a room for tonight?",
+      "No money, but I have a box of tins.",
+    ],
+    offersWater: [
+      "Do you have a room for tonight?",
+      "I'd pay in water. A whole box of it.",
+    ],
+    offersWork: [
+      "Do you have a room for tonight?",
+      "I'd make up your rooms tomorrow.",
+    ],
+    offersTip: [
+      "Do you have a room for tonight?",
+      "I'm broke, but I know where something is.",
+    ],
+    givesFood: ["Thank you for the key.", "The tins are in your larder."],
+    givesWater: ["Thank you for the key.", "The water is in your larder."],
+    givesWork: ["Thank you for the key.", "I'm good with sheets. You'll see."],
+    givesTip: ["Thank you for the key.", "I've written down where it is."],
+    checksOutEven: ["I'm checking out.", "Here's my key. We're even, I think."],
+    leavesKeyEven: [
+      "I can't wait any longer.",
+      "I'll leave the key here. We're even.",
+    ],
     turnedAwayFull: ["All full?", "What a pity."],
     getOut: ["Get out of my room!"],
     getOutAgain: ["Not again! Get out!"],

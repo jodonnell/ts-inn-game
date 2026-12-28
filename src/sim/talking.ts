@@ -11,8 +11,10 @@ import {
 } from "./dialogue"
 import { canBeAsked } from "./confronting"
 import { wrongIn } from "./faults"
+import { billOf } from "./checkingOut"
 import type { PlayerInput } from "@/src/shared/sim/input"
 import { hasLoot } from "./loot"
+import { saidInKind } from "./offers"
 import { moodOf, patienceOf, snubOf, type Mood } from "./personalities"
 import { distanceSquared } from "./reach"
 import { withoutAnswer } from "./setOff"
@@ -189,10 +191,12 @@ const saidByBooked = (who: CallerId, line: LineId): LineId | undefined => {
   if (line === "needsRoom") return COMES_FOR_ROOM[who]
   return line === "turnedAway" ? "turnedAwayBooked" : undefined
 }
-const asSaidBy = (guest: Guest, line: LineId): LineId => {
+const asSaidBy = (guest: Guest, line: LineId, config: Config): LineId => {
   const { wet, booked, desperate } = guest
   const own = booked && saidByBooked(booked, line)
   if (own) return own
+  const offered = saidInKind(guest, line, billOf(guest, config))
+  if (offered) return offered
   if (line === "needsRoom" && desperate) return "begsForRoom"
   // The road is under water only for who has just come in from the rain.
   if (line === "needsRoom" && !wet) return "needsRoomByDay"
@@ -227,7 +231,7 @@ const firstOf = (guest: Guest, config: Config): LineId => {
  * are only for the way to its room.
  */
 const greetingOf = (guest: Guest, config: Config): LineId =>
-  asSaidBy(guest, firstOf(guest, config))
+  asSaidBy(guest, firstOf(guest, config), config)
 
 /**
  * A guest who sets off for their room, or for good, with nothing more to ask at
@@ -564,8 +568,8 @@ const replyOf = (
   if (next === "isInsulted" && hasLoot(guest)) return "isCaught"
   if (next === "goodbye" && hasLoot(guest)) return "goodbyeWithLoot"
   if (next === "goodbye")
-    return asSaidBy(guest, GOODBYES[feelingOf(guest, config)])
-  return asSaidBy(guest, next)
+    return asSaidBy(guest, GOODBYES[feelingOf(guest, config)], config)
+  return asSaidBy(guest, next, config)
 }
 
 /** Someone who isn't talking any more, as they were otherwise. */

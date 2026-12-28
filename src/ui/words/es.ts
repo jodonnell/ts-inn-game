@@ -47,6 +47,38 @@ export const es: Language = {
       "Duermo en la bañera.",
       "¡Por favor!",
     ],
+    offersMoney: [
+      "¿Tiene una habitación para hoy?",
+      "La pagaría. Con dinero y todo.",
+    ],
+    offersFood: [
+      "¿Tiene una habitación para hoy?",
+      "Dinero no, pero traigo una caja de latas.",
+    ],
+    offersWater: [
+      "¿Tiene una habitación para hoy?",
+      "Pagaría con agua. Una caja entera.",
+    ],
+    offersWork: [
+      "¿Tiene una habitación para hoy?",
+      "Mañana le arreglaría las habitaciones.",
+    ],
+    offersTip: [
+      "¿Tiene una habitación para hoy?",
+      "No tengo nada, pero sé dónde hay algo.",
+    ],
+    givesFood: ["Gracias por la llave.", "Las latas están en su despensa."],
+    givesWater: ["Gracias por la llave.", "El agua está en su despensa."],
+    givesWork: [
+      "Gracias por la llave.",
+      "Se me dan bien las sábanas. Ya verá.",
+    ],
+    givesTip: ["Gracias por la llave.", "Le he apuntado dónde está."],
+    checksOutEven: ["Me marcho.", "Aquí está la llave. Estamos en paz, creo."],
+    leavesKeyEven: [
+      "No puedo esperar más.",
+      "Dejo aquí la llave. Estamos en paz.",
+    ],
     turnedAwayFull: ["¿Todo ocupado?", "Qué lástima."],
     getOut: ["¡Fuera de mi habitación!"],
     getOutAgain: ["¿Otra vez? ¡Fuera!"],

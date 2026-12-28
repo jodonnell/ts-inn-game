@@ -5,6 +5,7 @@ import { headOut } from "./days"
 import { canTakeKey } from "./keys"
 import { withLinenUsed } from "./linen"
 import { amountFor, tipFor } from "./money"
+import { paysInKind } from "./offers"
 import { stepsFelt } from "./patience"
 import { patienceOf } from "./personalities"
 import { shared, replaced } from "./shared"
@@ -48,13 +49,14 @@ export const nightOf = (guest: Guest, room: string, config: Config): number =>
 export const fullPriceOf = (guest: Guest, config: Config): number => {
   const { room, ate } = guest
   const eaten = ate?.costs ?? 0
-  if (room === null) return eaten
+  if (room === null || paysInKind(guest)) return eaten
   return priceOfNights(guest, room, nightsPaidBy(guest), config) + eaten
 }
 
-/** What they would pay for all of it now: it goes by how happy they are. */
+/** What they would pay for all of it now: it goes by how happy they are. A favor is on top. */
 export const billOf = (guest: Guest, config: Config = CONFIG): number =>
-  amountFor(fullPriceOf(guest, config), starsOf(guest, config), config)
+  amountFor(fullPriceOf(guest, config), starsOf(guest, config), config) +
+  (guest.adds ?? 0)
 
 /**
  * The state once a guest who checks out has paid and leaves. A player who takes
@@ -89,8 +91,7 @@ export const payBill = <
     !kept.includes(room) &&
     canTakeKey(keys, player)
   const stars = starsOf(guest, config)
-  const amount =
-    billOf(guest, config) + (guest.adds ?? 0) + tipFor(state, stars, config)
+  const amount = billOf(guest, config) + tipFor(state, stars, config)
   const holder: KeyHolder = canTake ? { kind: "player", id: player.id } : "rack"
   return {
     ...state,
@@ -211,7 +212,9 @@ const stepGuest = (
         : withGuest({ ...guest, unanswered })
     // They leave the key and the money there. However long it was, it was too long.
     const waited = config.longWaitSteps
-    const says = { line: "leavesKey", since: step } as const
+    const isEven = paysInKind(guest) && billOf(guest, config) === 0
+    const line = isEven ? "leavesKeyEven" : "leavesKey"
+    const says = { line, since: step } as const
     const leaving = { ...guest, unanswered, waited, says }
     return payBill(withGuest(leaving), guest.id, null, step, config)
   }
