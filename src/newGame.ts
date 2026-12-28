@@ -496,6 +496,7 @@ const showTown = (
       strikesOf: (state) => strikesOut(asOfMorning(state)),
       calledFor: () => calledFor(game.getFrame().current, playerId),
       forStreet: game.getFrame().current.players.map(({ id }) => id),
+      musicSetting: options.memory.music(),
     })
   /**
    * Whether the street is shown. What is drawn may be behind that for a moment, for who has
@@ -529,6 +530,14 @@ const showTown = (
     },
     get yard() {
       return was ? (street?.playing ?? null) : null
+    },
+    /** One choice for the music of both places. */
+    music: inn.music && {
+      ...inn.music,
+      set(setting: MusicSetting) {
+        inn.music?.set(setting)
+        street?.setMusic(setting)
+      },
     },
     onCount: street?.onCount,
     opening: {

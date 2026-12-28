@@ -74,16 +74,16 @@ Three to five who hunt, or up to seven for two, at every moment of a night, and 
   quarter of a second, and at the end of their sight a second and a half.
 - They hear by distance, and through a wall two thirds as far:
 
-| Noise    | Heard for |
-| -------- | --------- |
-| Stabbing | 1 tile    |
-| Walking  | 1.8       |
-| Nail gun | 3.5       |
-| Rolling  | 4         |
-| Fuel out of a car | 5 |
-| Running  | 8.5       |
-| Pistol   | 12        |
-| Shotgun  | 27        |
+| Noise             | Heard for |
+| ----------------- | --------- |
+| Stabbing          | 1 tile    |
+| Walking           | 1.8       |
+| Nail gun          | 3.5       |
+| Rolling           | 4         |
+| Fuel out of a car | 5         |
+| Running           | 8.5       |
+| Pistol            | 12        |
+| Shotgun           | 27        |
 
 - **What one carries is heard.** For each two places of the backpack that are taken up, walking and running are heard a tenth
   further: with a full one of 8 places running reaches 11.9 tiles and walking 2.5, and with one of 12 places 13.6 and 2.9.
@@ -124,6 +124,26 @@ Three to five who hunt, or up to seven for two, at every moment of a night, and 
 - In the bots' games nearly nobody was hurt by somebody whom they had neither seen nor heard before: 0.0 to 0.5 hearts a trip.
 - The sounds are made by `scripts/make-hunters.mjs`.
 
+## The music
+
+One piece plays for as long as one is out there: Schubert's Erlking at half its speed, over a slow break. It is in five stems
+that go round together, and what one has to lose says how loud each is.
+
+| Stem   | What it is                                               | Heard                                                                                |
+| ------ | -------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| dread  | A low note, bowed strings, a heartbeat                   | Always                                                                               |
+| hooves | A run in the low strings, a deep bass                    | From the first thing found, and in full at a worth of 75                             |
+| break  | Drums, bass, a piano off a record                        | From a worth of 63 on, and in full at 150                                            |
+| chase  | Strings that hammer, violins that cry out, a second drum | From a worth of 150 on, and in full at 250                                           |
+| lure   | A music box and voices, far too sweet                    | With the trophy, the burner, the first trip's fuel, or somebody whom one brings home |
+
+- With what the lure is for, the drums play in full and the chase has begun, whatever else is in the backpack.
+- Weapons and bandages don't count, as one goes out with them. Each player hears it by their own backpack.
+- It says nothing about who is near: nobody is given away by it.
+- It is softer than the inn's music, for steps to be heard over it. The menu's choice for music counts for both.
+- The rule is in `src/outside/town/ui/stakes.ts`, how loud each stem is in `streetMusic.ts` beside it, and the piece in
+  `scripts/riffs/erlking.mjs`. `node scripts/make-riffs.mjs --street` makes the files.
+
 ## What one fights with
 
 | What     | Holds   | How it is                                                                          |
@@ -133,7 +153,7 @@ Three to five who hunt, or up to seven for two, at every moment of a night, and 
 | Nail gun | 4       | Quiet, exact and quick, and does little to who is awake                            |
 | Knife    |         | Always there. As far as an arm, and hurts as much as a bullet. No rounds, no noise |
 | Bandage  |         | Two hearts, in three seconds. A roll, a shot or being hurt ends it, and it is kept |
-| Rounds   | 2 found | For each of the three. They go into one's pockets, and take up no place                                        |
+| Rounds   | 2 found | For each of the three. They go into one's pockets, and take up no place            |
 
 - **One press is one shot.** Holding does nothing more. That is decided in the simulation (`trigger.ts` in `sim/yard/`), so
   a window that foresees and a guest over the network get the same. A press that comes up to six steps too early is kept in

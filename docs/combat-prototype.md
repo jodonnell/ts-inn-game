@@ -128,7 +128,7 @@ follow the type checker through the hooks.
 ## What isn't there
 
 - The keys that are shown at the start are those of the keyboard, also for who has a gamepad.
-- There is no music, only crickets.
+- There is no music in the yard, only crickets. In the street there is: see [raid.md](raid.md).
 - How fast the graphics card draws wasn't measured, as the machine this was built on has none. With 40 guests, 150 shots
   and 40 spits a step takes 0.4 ms and the script of a picture 2 ms. A picture has 131 draw calls and 740,000 triangles.
 

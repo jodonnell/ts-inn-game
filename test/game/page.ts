@@ -53,6 +53,25 @@ vi.mock("@/src/ui/jukebox", () => ({
   }),
 }))
 
+/** What the music outside is told. */
+const streetMusic = vi.hoisted(() => ({
+  /** What is at stake by what it was told last, or null at home. */
+  now: null as Readonly<{ much: number }> | null,
+  isPaused: false,
+  volume: 1,
+}))
+vi.mock("@/src/outside/town/ui/streetMusic", () => ({
+  createStreetMusic: () => ({
+    follow(stakes: typeof streetMusic.now) {
+      streetMusic.isPaused = false
+      streetMusic.now = stakes
+    },
+    pause: () => void (streetMusic.isPaused = true),
+    setVolume: (share: number) => void (streetMusic.volume = share),
+    dispose: () => void (streetMusic.now = null),
+  }),
+}))
+
 vi.mock("three", async (original) => ({
   ...(await original<typeof import("three")>()),
   WebGLRenderer: (await import("../shared/render/fakeRenderer")).FakeRenderer,
@@ -83,7 +102,7 @@ export const { createInnScene: buildInnScene } = await vi.importActual<
   typeof import("@/src/render/innScene")
 >("@/src/render/innScene")
 
-export { network, paint, jukebox }
+export { network, paint, jukebox, streetMusic }
 
 /** Waits until this passes. It looks far more often than `vi.waitFor` does by itself. */
 export const soon = <T>(
@@ -122,6 +141,7 @@ export const inCleanPage = () => {
     resetHowler()
     localStorage.clear()
     Object.assign(jukebox, { followed: [], volume: 1, ended: 0 })
+    Object.assign(streetMusic, { now: null, isPaused: false, volume: 1 })
   })
   afterEach(async () => {
     await stop()
