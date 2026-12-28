@@ -57,7 +57,7 @@ const MOST = 500
 const townIn = (world: World): Is<Town> => {
   const { isPlace, isThrough } = placesIn(world)
   const isRoom = keyOf(world.guestRooms)
-  const isHeard = keyOf({ medicine: 0, baker: 0, villa: 0 })
+  const isHeard = keyOf({ medicine: 0, baker: 0, villa: 0, fridge: 0 })
   return recordOf<Town>({
     ...{ seed: isRandom, nights: isDay, map: maybe(keyOf(MAP_IDS)) },
     today: maybe(
@@ -93,6 +93,8 @@ const townIn = (world: World): Is<Town> => {
       }),
     ),
     teller: maybe(isId),
+    leaver: maybe(isId),
+    unseen: maybe(isTrue),
     baker: maybe(
       recordOf<Housemate>({
         ...{ since: isDay, place: isPlace, through: maybe(isThrough) },

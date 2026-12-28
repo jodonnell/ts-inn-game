@@ -1,0 +1,87 @@
+import { describe, expect, it } from "vitest"
+import { stateOf } from "@/src/game/sim/check"
+import { firstMorning } from "@/src/game/sim/firstMorning"
+import type { WholeState } from "@/src/game/sim/state"
+import { homeHudOf } from "@/src/game/ui/homeHud"
+import { lineOf } from "@/src/outside/town/sim/lines"
+import { mapOf } from "@/src/outside/town/sim/theMap"
+import { placeNameOf } from "@/src/outside/town/ui/townHud"
+import { innWorld } from "@/src/sim/rooms"
+import { after, pressing, until, withAt, withTown } from "./days"
+
+/* The one guest of the first morning, and what they tell whoever checks them out. */
+
+const morning = firstMorning(innWorld, { seed: 5, players: ["ann", "bob"] })
+const [{ id: leaver }] = morning.guests
+const guestIn = ({ guests }: WholeState) =>
+  guests.find(({ id }) => id === leaver)
+const planOf = (state: WholeState) => guestIn(state)?.plan
+const atDesk = until(morning, (state) => planOf(state) === "checkOut", {}, 6000)
+const beside = withAt(atDesk, guestIn(atDesk)!.place, "ann")
+
+/** Presses on, with a step in between, until something is so. */
+const pressedUntil = (
+  from: WholeState,
+  isSo: (state: WholeState) => boolean,
+) => {
+  let state = from
+  for (let i = 0; i < 60; i += 1) {
+    if (isSo(state)) return state
+    state = after(after(state, 1, { ann: pressing }), 1)
+  }
+  throw new Error("It never came to that")
+}
+
+describe("the guest who checks out on the first morning", () => {
+  const paid = pressedUntil(beside, (state) => state.payments.length > 0)
+
+  it("tells whoever has checked them out of a place that nobody has emptied", () => {
+    expect(paid.town!.talks.ann).toEqual({
+      ...{ who: leaver, line: "leaverTells", page: 0 },
+    })
+    expect(paid.town!.talks.bob).toBeUndefined()
+    expect(homeHudOf(innWorld, paid, "bob")!.slip).toEqual([
+      { id: "fridge", isDone: false },
+    ])
+    expect(stateOf(paid, innWorld)).not.toBeNull()
+  })
+
+  it("stays until they have been heard out, and then leaves", () => {
+    const later = after(paid, 200)
+    expect(guestIn(later)!.place).toEqual(guestIn(paid)!.place)
+    expect(later.town!.talks.ann).toBeDefined()
+    let told = later
+    for (let i = 0; i < lineOf("leaverTells").pages; i += 1)
+      told = after(told, 1, { ann: pressing })
+    expect(told.town!.talks.ann).toBeUndefined()
+    expect(planOf(until(told, (state) => !guestIn(state)))).toBeUndefined()
+  })
+
+  it("tells it once", () => {
+    const [ann] = beside.players
+    const again = { ...paid.town!, talks: {} }
+    const after_ = after({ ...paid, town: again }, 40, { ann: pressing })
+    expect(after_.town!.talks[ann.id]).toBeUndefined()
+  })
+
+  it("tells nobody if nobody has seen to them", () => {
+    const gone = until(atDesk, ({ payments }) => payments.length > 0, {}, 6000)
+    expect(gone.town!.heard).toEqual([])
+    expect(gone.town!.talks).toEqual({})
+  })
+})
+
+describe("the place that they tell of", () => {
+  it("is on the map, with food in it for as long as nobody has brought any", () => {
+    const map = mapOf()
+    const full = map.spots.filter(({ always }) => always === "food")
+    expect(full.map((spot) => placeNameOf(map, spot))).toContain("dinerKitchen")
+  })
+
+  it("is struck off once somebody has brought food home", () => {
+    const heard = withTown(morning, { heard: ["fridge"], had: ["food"] })
+    expect(homeHudOf(innWorld, heard, "ann")!.slip).toEqual([
+      { id: "fridge", isDone: true },
+    ])
+  })
+})

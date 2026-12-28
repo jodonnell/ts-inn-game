@@ -119,6 +119,10 @@ export type Town = Readonly<{
   }>
   /** The guest in the lobby who still has something to tell. */
   teller?: string
+  /** The guest of the first morning, who tells something to whoever checks them out. */
+  leaver?: string
+  /** Nobody has had a look into the supply closet yet, on the first morning. */
+  unseen?: true
   baker?: Housemate
   /** Whom the baker has thanked for it. */
   thanked: readonly string[]

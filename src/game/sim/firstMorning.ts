@@ -68,6 +68,12 @@ export const firstMorning = (
     ...{ chest: [], packs: {}, kept: {}, owns: [], meals: {} },
     ...{ had: [], bags: [], heard: [] },
     ...{ thanked: [], carries: [], talks: {}, rests: [] },
+    unseen: true,
   }
-  return { ...state, town, weather: firstWeather(town.seed, OPENS_ON, []) }
+  const leaver = state.guests[0]?.id
+  return {
+    ...state,
+    town: { ...town, ...(leaver && { leaver }) },
+    weather: firstWeather(town.seed, OPENS_ON, []),
+  }
 }

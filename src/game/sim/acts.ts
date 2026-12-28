@@ -215,7 +215,7 @@ export const actOf = (
   return canRest(world, state, player, config) ? { kind: "rest" } : null
 }
 
-const hearing = (town: Town, hears: HeardId | undefined): Town =>
+export const hearing = (town: Town, hears: HeardId | undefined): Town =>
   hears === undefined || town.heard.includes(hears)
     ? town
     : { ...town, heard: [...town.heard, hears] }

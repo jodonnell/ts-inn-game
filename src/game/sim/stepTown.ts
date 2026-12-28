@@ -15,6 +15,8 @@ import {
   released,
   stepBakersDay,
   stepBread,
+  stepLeaver,
+  stepLook,
   stepPatient,
   withHeld,
   withoutTheirCalls,
@@ -197,13 +199,14 @@ const stepInside = (
   const baked = stepBread(about, about.town!, config)
   const { waits: _, errands: __, ...rest } = baked
   void [_, __]
+  const told = stepLook(world, about, stepLeaver(before, about, rest))
   const errands = errandsOf(world, about, baked)
   const door = { ...baked, errands }
   const { waits, goes } = stepDoor(world, about, door, config)
-  const talks = talksOn(world, about, baked.talks, config)
+  const talks = talksOn(world, about, told.talks, config)
   const rests = restingStill(about, baked, inputs)
   const next: Town = {
-    ...rest,
+    ...told,
     talks,
     rests: rests.length === baked.rests.length ? baked.rests : rests,
     ...(errands.length > 0 && { errands }),
