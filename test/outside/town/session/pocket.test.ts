@@ -379,6 +379,22 @@ describe("at the chest of the inn", () => {
       hold("keyup")
     })
 
+    it("throws away nothing but what it began with, whatever a friend does meanwhile", () => {
+      const [soap, comb] = ["soap", "comb"] as const
+      const lies = (...all: ("soap" | "comb" | "painting")[]) =>
+        store({ chest: all.map((what, i) => ({ what, x: 2 * i, y: 0 })) })
+      for (const next of [lies("painting", comb), store({ chest: [] })]) {
+        now = lies(soap, comb)
+        fight.pocket.pointAt({ side: "there", i: 0 })
+        hold("keydown")
+        expect(choices(HELD - 1)).toEqual([])
+        now = next
+        expect(choices(3 * HELD)).toEqual([])
+        expect(fight.pocket.throwing()).toBe(0)
+        hold("keyup")
+      }
+    })
+
     it("begins again for who has it shut meanwhile, or looks elsewhere", () => {
       hold("keydown")
       now = null

@@ -209,7 +209,12 @@ export const createPocket = (
   let opens = false
   let turnsHeld: (() => void) | null = null
   /** What is held to throw what is marked away, and for how many steps by now. */
-  let throws: Readonly<{ by: "key" | "pad"; steps: number }> | null = null
+  let throws: Readonly<{
+    by: "key" | "pad"
+    steps: number
+    /** The choice that it began with: what it is, and where. */
+    choice?: string
+  }> | null = null
   /** It was let go of on the gamepad, which is told in the next step. */
   let isLetGo = false
   const watchers = new Set<() => void>()
@@ -235,7 +240,6 @@ export const createPocket = (
   const put = (next: Mark | null) => {
     if (next?.side === mark?.side && next?.i === mark?.i) return
     mark = next
-    if (throws) throws = { ...throws, steps: 0 }
     tell()
   }
   const throwBy = (by: "key" | "pad") => {
@@ -252,18 +256,20 @@ export const createPocket = (
   /** One more step of holding it, and what is thrown away by that. It is let go of before another. */
   const throwOn = (): string | null => {
     const open = seen()
-    if (!throws || !mark || !open) return null
-    if (!open.store) {
+    if (!throws || !open) return null
+    const choice = open.store && mark && partingWith("trash", open, mark)
+    // A friend may have taken it, and something else lies there or is marked now.
+    if (!choice || (throws.choice ?? choice) !== choice) {
       letGo()
       return null
     }
-    throws = { ...throws, steps: throws.steps + 1 }
+    throws = { ...throws, choice, steps: throws.steps + 1 }
     if (throws.steps < THROWS_AFTER) {
       tell()
       return null
     }
     letGo()
-    return partingWith("trash", open, mark)
+    return choice
   }
   /** Has the mark on something that is there: on the next one, if it was taken. */
   const settle = () => {
