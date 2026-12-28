@@ -25,10 +25,10 @@ import {
 const NO_DINER_DAY = noDiner.fromDay
 const visitOf = (state: WholeState) => state.town?.events?.visit
 const press = (state: WholeState) => after(state, 1, { ann: pressing })
-const asks = until(
-  eventInTown(innWorld, { seed: 5, players: ["ann"], event: "no-diner" }),
-  (state) => visitOf(state)?.does === "asks",
-)
+const begins = eventInTown(innWorld, {
+  ...{ seed: 5, players: ["ann"], event: "no-diner" },
+})
+const asks = until(begins, (state) => visitOf(state)?.does === "asks")
 const [{ place }] = visitOf(asks)!.ones
 const left = (state: WholeState) => portionsOf(state.town!)
 const stocked = (state: WholeState, food = 3) => {
@@ -78,6 +78,18 @@ describe("some who take the inn for a diner", () => {
     expect(visitOf(set)?.does).toBe("goes")
     expect(set.town!.tips).toBeUndefined()
     expect(stateOf(set, innWorld)).not.toBeNull()
+  })
+
+  it("sit down after a while to one that stood there before them", () => {
+    const fetched = press(withAt(stocked(begins), beside("larder")))
+    const set = press(withAt(fetched, beside("table")))
+    expect(set.town!.breakfast?.set?.how).toBe("thin")
+    expect(visitOf(set)).toBeUndefined()
+    const here = until(set, (state) => visitOf(state)?.does === "asks")
+    expect(visitOf(after(here, 1))?.does).toBe("asks")
+    const sat = until(here, (state) => visitOf(state)?.does !== "asks")
+    expect(minuteOf(sat)).toBeLessThan(NO_DINER.gone - 1)
+    expect(sat.town!.events!.note?.id).toBe("noDinerAte")
   })
 
   it("go by themselves before guests help themselves, for whoever keeps the food back", () => {

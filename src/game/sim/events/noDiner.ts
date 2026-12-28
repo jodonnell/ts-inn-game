@@ -1,6 +1,6 @@
 import { farBetween } from "@/src/outside/combat/sim/yard/geometry"
 import { middleOf } from "@/src/shared/sim/places"
-import { dayOf, minutesIntoDay, timeOf } from "@/src/sim/clock"
+import { dayOf, MINUTES_PER_DAY, minutesIntoDay, timeOf } from "@/src/sim/clock"
 import type { Config } from "@/src/sim/config"
 import type { Place, World } from "@/src/sim/world"
 import { withTip } from "../barter"
@@ -10,6 +10,7 @@ import type { WholeState } from "../state"
 import { standingRoom } from "./housing"
 import { told } from "./now"
 import { NO_DINER } from "./numbers"
+import type { Visit } from "./state"
 import type { TownEvent } from "./townEvent"
 import { arriving, seenOff, stepVisit, visitOf } from "./visit"
 
@@ -53,16 +54,21 @@ const start: TownEvent["start"] = (world, state, config) => {
   return came ? told(came, "noDinerCame") : state
 }
 
-/** The state once they have sat down to what was set out since they came, or null if nothing was. */
+/**
+ * The state once they have sat down to what is set out, or null if nothing is. To what stood there
+ * before them they do so only after a while, so that one can still serve them.
+ */
 const helpedThemselves = (
   state: WholeState,
-  since: number,
+  { does, since }: Visit,
   config: Config,
 ): WholeState | null => {
   const town = state.town!
   const breakfast = todays(town, dayOf(timeOf(state, config), config))
   const { set } = breakfast
-  if (!set || set.since < since || breakfast.isOver) return null
+  if (does !== "asks" || !set || breakfast.isOver) return null
+  const patience = (NO_DINER.patience * config.stepsPerDay) / MINUTES_PER_DAY
+  if (set.since < since && state.step - since < patience) return null
   // What was to make it a proper one is what they eat.
   const { more } = setOutOf(state)
   const eaten = set.how === "proper" && more > 0 ? town : withFewer(town, more)
@@ -82,7 +88,7 @@ const step: TownEvent["step"] = (world, state, many, config) => {
   const visit = visitOf(state, "noDiner")
   if (!visit) return state
   if (visit.does !== "goes") {
-    const helped = helpedThemselves(state, visit.since, config)
+    const helped = helpedThemselves(state, visit, config)
     if (helped) return helped
     const now = timeOf(state, config)
     const isLate =

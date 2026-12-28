@@ -179,6 +179,9 @@ export const NO_DINER = {
   gone: 9 * 60 + 10,
   /** They stand so far from the middle of the table at least, in tiles. */
   fromTable: 1.6,
+  /** To a breakfast that stood there before them they sit down after so many minutes. */
+  // 19 seconds
+  patience: 30,
 } as const
 
 /** A guest's machine for air of their own: see ownAir.ts. Times are in minutes after midnight. */
