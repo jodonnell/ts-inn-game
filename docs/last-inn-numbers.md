@@ -41,73 +41,73 @@ pressing: idle, or at cobwebs and floorboards, which can wait.
 
 **The careful one, alone**
 
-| Day | Guests in the morning | Taken in | Gave up | Trips | Falls | Money | Stages built |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | 1.0 → 1.0 | 2.1 → 2.9 | 2.5 → 1.3 | 2.4 → 2.4 | 1.6 → 1.4 | 74 → 83 | 0.3 → 0.3 |
-| 2 | 2.1 → 2.9 | 1.5 → 0.9 | 1.6 → 1.0 | 2.1 → 1.8 | 0.8 → 0.9 | 104 → 86 | 0.4 → 0.7 |
-| 3 | 2.7 → 2.4 | 1.8 → 1.3 | 2.0 → 1.3 | 1.8 → 2.2 | 1.1 → 0.9 | 220 → 180 | 0.1 → 0.5 |
-| 4 | 2.3 → 2.3 | 1.3 → 0.8 | 1.8 → 1.2 | 2.4 → 2.4 | 0.8 → 0.9 | 289 → 239 | 0.5 → 0.3 |
+| Day | Guests in the morning | Taken in  | Gave up   | Trips     | Falls     | Money     | Stages built |
+| --- | --------------------- | --------- | --------- | --------- | --------- | --------- | ------------ |
+| 1   | 1.0 → 1.0             | 2.1 → 2.9 | 2.5 → 1.3 | 2.4 → 2.4 | 1.6 → 1.4 | 74 → 83   | 0.3 → 0.3    |
+| 2   | 2.1 → 2.9             | 1.5 → 0.9 | 1.6 → 1.0 | 2.1 → 1.8 | 0.8 → 0.9 | 104 → 86  | 0.4 → 0.7    |
+| 3   | 2.7 → 2.4             | 1.8 → 1.3 | 2.0 → 1.3 | 1.8 → 2.2 | 1.1 → 0.9 | 220 → 180 | 0.1 → 0.5    |
+| 4   | 2.3 → 2.3             | 1.3 → 0.8 | 1.8 → 1.2 | 2.4 → 2.4 | 0.8 → 0.9 | 289 → 239 | 0.5 → 0.3    |
 
-| Day | Food | Water | Fuel | Dark % | Bad air % | Free % |
-| --- | --- | --- | --- | --- | --- | --- |
-| 1 | 8.7 → 9.3 | 8.8 → 9.4 | 1.6 → 2.6 | 0 → 0 | 0 → 0 | 13 → 13 |
-| 2 | 8.9 → 8.4 | 7.4 → 7.1 | 1.7 → 2.2 | 0 → 6 | 0 → 4 | 9 → 6 |
-| 3 | 8.3 → 7.9 | 5.6 → 6.0 | 1.0 → 1.9 | 0 → 1 | 0 → 0 | 3 → 4 |
-| 4 | 7.2 → 6.5 | 6.2 → 6.3 | 1.6 → 2.1 | 1 → 0 | 0 → 0 | 4 → 6 |
+| Day | Food      | Water     | Fuel      | Dark % | Bad air % | Free %  |
+| --- | --------- | --------- | --------- | ------ | --------- | ------- |
+| 1   | 8.7 → 9.3 | 8.8 → 9.4 | 1.6 → 2.6 | 0 → 0  | 0 → 0     | 13 → 13 |
+| 2   | 8.9 → 8.4 | 7.4 → 7.1 | 1.7 → 2.2 | 0 → 6  | 0 → 4     | 9 → 6   |
+| 3   | 8.3 → 7.9 | 5.6 → 6.0 | 1.0 → 1.9 | 0 → 1  | 0 → 0     | 3 → 4   |
+| 4   | 7.2 → 6.5 | 6.2 → 6.3 | 1.6 → 2.1 | 1 → 0  | 0 → 0     | 4 → 6   |
 
 Of 12 games by day 4: fever 7 → 11, a hot dinner 0 → 2, the armorer at home 8 → 8.
 
 **Two careful ones**
 
-| Day | Guests in the morning | Taken in | Gave up | Trips | Falls | Money | Stages built |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | 1.0 → 1.0 | 2.7 → 3.0 | 1.2 → 0.3 | 4.3 → 4.1 | 2.6 → 2.1 | 95 → 104 | 1.1 → 1.2 |
-| 2 | 2.7 → 3.0 | 0.8 → 1.0 | 0.8 → 0.4 | 4.3 → 4.1 | 2.6 → 1.7 | 127 → 124 | 0.7 → 1.4 |
-| 3 | 2.1 → 2.7 | 1.3 → 1.0 | 1.5 → 1.3 | 4.0 → 3.9 | 2.1 → 1.8 | 262 → 229 | 1.2 → 1.4 |
-| 4 | 1.8 → 2.0 | 1.1 → 0.8 | 1.4 → 0.8 | 3.8 → 4.3 | 2.0 → 2.0 | 420 → 281 | 1.3 → 2.0 |
+| Day | Guests in the morning | Taken in  | Gave up   | Trips     | Falls     | Money     | Stages built |
+| --- | --------------------- | --------- | --------- | --------- | --------- | --------- | ------------ |
+| 1   | 1.0 → 1.0             | 2.7 → 3.0 | 1.2 → 0.3 | 4.3 → 4.1 | 2.6 → 2.1 | 95 → 104  | 1.1 → 1.2    |
+| 2   | 2.7 → 3.0             | 0.8 → 1.0 | 0.8 → 0.4 | 4.3 → 4.1 | 2.6 → 1.7 | 127 → 124 | 0.7 → 1.4    |
+| 3   | 2.1 → 2.7             | 1.3 → 1.0 | 1.5 → 1.3 | 4.0 → 3.9 | 2.1 → 1.8 | 262 → 229 | 1.2 → 1.4    |
+| 4   | 1.8 → 2.0             | 1.1 → 0.8 | 1.4 → 0.8 | 3.8 → 4.3 | 2.0 → 2.0 | 420 → 281 | 1.3 → 2.0    |
 
-| Day | Food | Water | Fuel | Dark % | Bad air % | Free % |
-| --- | --- | --- | --- | --- | --- | --- |
-| 1 | 9.0 → 9.7 | 7.8 → 8.9 | 2.1 → 2.7 | 0 → 0 | 0 → 0 | 23 → 23 |
-| 2 | 9.2 → 9.7 | 7.8 → 8.1 | 1.8 → 2.3 | 6 → 0 | 4 → 0 | 18 → 20 |
-| 3 | 9.2 → 7.8 | 7.5 → 9.0 | 2.2 → 2.5 | 1 → 0 | 0 → 0 | 13 → 10 |
-| 4 | 7.7 → 7.1 | 7.5 → 8.2 | 2.0 → 2.5 | 0 → 0 | 0 → 0 | 15 → 12 |
+| Day | Food      | Water     | Fuel      | Dark % | Bad air % | Free %  |
+| --- | --------- | --------- | --------- | ------ | --------- | ------- |
+| 1   | 9.0 → 9.7 | 7.8 → 8.9 | 2.1 → 2.7 | 0 → 0  | 0 → 0     | 23 → 23 |
+| 2   | 9.2 → 9.7 | 7.8 → 8.1 | 1.8 → 2.3 | 6 → 0  | 4 → 0     | 18 → 20 |
+| 3   | 9.2 → 7.8 | 7.5 → 9.0 | 2.2 → 2.5 | 1 → 0  | 0 → 0     | 13 → 10 |
+| 4   | 7.7 → 7.1 | 7.5 → 8.2 | 2.0 → 2.5 | 0 → 0  | 0 → 0     | 15 → 12 |
 
 Of 12 games by day 4: fever 3 → 10, a hot dinner 8 → 11, the armorer at home 12 → 11.
 
 **The clumsy one, alone**
 
-| Day | Guests in the morning | Taken in | Gave up | Trips | Falls | Money | Stages built |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | 1.0 → 1.0 | 1.6 → 3.0 | 3.0 → 0.4 | 2.0 → 2.0 | 1.3 → 1.7 | 77 → 76 | 0.3 → 0.1 |
-| 2 | 1.6 → 3.0 | 0.7 → 0.7 | 1.3 → 1.6 | 1.8 → 1.8 | 1.5 → 1.4 | 94 → 78 | 0.2 → 0.0 |
-| 3 | 1.2 → 0.8 | 0.9 → 2.0 | 3.3 → 1.8 | 1.7 → 1.3 | 1.3 → 0.9 | 138 → 95 | 0.2 → 0.2 |
-| 4 | 1.0 → 2.4 | 1.3 → 0.8 | 2.4 → 2.0 | 1.8 → 1.7 | 1.3 → 1.3 | 177 → 108 | 0.2 → 0.3 |
+| Day | Guests in the morning | Taken in  | Gave up   | Trips     | Falls     | Money     | Stages built |
+| --- | --------------------- | --------- | --------- | --------- | --------- | --------- | ------------ |
+| 1   | 1.0 → 1.0             | 1.6 → 3.0 | 3.0 → 0.4 | 2.0 → 2.0 | 1.3 → 1.7 | 77 → 76   | 0.3 → 0.1    |
+| 2   | 1.6 → 3.0             | 0.7 → 0.7 | 1.3 → 1.6 | 1.8 → 1.8 | 1.5 → 1.4 | 94 → 78   | 0.2 → 0.0    |
+| 3   | 1.2 → 0.8             | 0.9 → 2.0 | 3.3 → 1.8 | 1.7 → 1.3 | 1.3 → 0.9 | 138 → 95  | 0.2 → 0.2    |
+| 4   | 1.0 → 2.4             | 1.3 → 0.8 | 2.4 → 2.0 | 1.8 → 1.7 | 1.3 → 1.3 | 177 → 108 | 0.2 → 0.3    |
 
-| Day | Food | Water | Fuel | Dark % | Bad air % | Free % |
-| --- | --- | --- | --- | --- | --- | --- |
-| 1 | 8.3 → 9.7 | 8.7 → 9.7 | 1.2 → 0.8 | 0 → 0 | 0 → 0 | 13 → 12 |
-| 2 | 7.4 → 6.3 | 7.3 → 5.7 | 1.4 → 2.3 | 40 → 44 | 29 → 31 | 20 → 7 |
-| 3 | 6.6 → 6.3 | 6.1 → 5.8 | 1.1 → 1.4 | 16 → 9 | 6 → 5 | 7 → 1 |
-| 4 | 6.1 → 4.8 | 5.3 → 4.3 | 1.3 → 1.4 | 24 → 25 | 16 → 16 | 6 → 4 |
+| Day | Food      | Water     | Fuel      | Dark %  | Bad air % | Free %  |
+| --- | --------- | --------- | --------- | ------- | --------- | ------- |
+| 1   | 8.3 → 9.7 | 8.7 → 9.7 | 1.2 → 0.8 | 0 → 0   | 0 → 0     | 13 → 12 |
+| 2   | 7.4 → 6.3 | 7.3 → 5.7 | 1.4 → 2.3 | 40 → 44 | 29 → 31   | 20 → 7  |
+| 3   | 6.6 → 6.3 | 6.1 → 5.8 | 1.1 → 1.4 | 16 → 9  | 6 → 5     | 7 → 1   |
+| 4   | 6.1 → 4.8 | 5.3 → 4.3 | 1.3 → 1.4 | 24 → 25 | 16 → 16   | 6 → 4   |
 
 Of 12 games by day 4: fever 1 → 8, a hot dinner 0 → 0, the armorer at home 2 → 1.
 
 **Two clumsy ones**
 
-| Day | Guests in the morning | Taken in | Gave up | Trips | Falls | Money | Stages built |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | 1.0 → 1.0 | 2.5 → 3.0 | 1.9 → 0.0 | 3.3 → 3.7 | 2.6 → 2.3 | 86 → 90 | 0.3 → 0.8 |
-| 2 | 2.5 → 3.0 | 0.9 → 1.0 | 1.2 → 0.4 | 3.1 → 2.4 | 2.6 → 1.7 | 121 → 94 | 0.3 → 0.5 |
-| 3 | 1.7 → 2.7 | 1.2 → 0.5 | 2.8 → 1.6 | 3.3 → 3.5 | 2.8 → 2.4 | 200 → 155 | 0.2 → 0.8 |
-| 4 | 1.5 → 2.1 | 0.9 → 1.0 | 2.3 → 1.0 | 3.6 → 3.2 | 2.9 → 1.8 | 233 → 212 | 0.4 → 0.4 |
+| Day | Guests in the morning | Taken in  | Gave up   | Trips     | Falls     | Money     | Stages built |
+| --- | --------------------- | --------- | --------- | --------- | --------- | --------- | ------------ |
+| 1   | 1.0 → 1.0             | 2.5 → 3.0 | 1.9 → 0.0 | 3.3 → 3.7 | 2.6 → 2.3 | 86 → 90   | 0.3 → 0.8    |
+| 2   | 2.5 → 3.0             | 0.9 → 1.0 | 1.2 → 0.4 | 3.1 → 2.4 | 2.6 → 1.7 | 121 → 94  | 0.3 → 0.5    |
+| 3   | 1.7 → 2.7             | 1.2 → 0.5 | 2.8 → 1.6 | 3.3 → 3.5 | 2.8 → 2.4 | 200 → 155 | 0.2 → 0.8    |
+| 4   | 1.5 → 2.1             | 0.9 → 1.0 | 2.3 → 1.0 | 3.6 → 3.2 | 2.9 → 1.8 | 233 → 212 | 0.4 → 0.4    |
 
-| Day | Food | Water | Fuel | Dark % | Bad air % | Free % |
-| --- | --- | --- | --- | --- | --- | --- |
-| 1 | 8.0 → 9.3 | 9.0 → 9.2 | 1.0 → 1.2 | 0 → 0 | 0 → 0 | 27 → 23 |
-| 2 | 6.2 → 7.0 | 5.8 → 5.8 | 1.8 → 2.0 | 31 → 5 | 20 → 3 | 27 → 31 |
-| 3 | 4.3 → 5.1 | 4.2 → 4.2 | 1.1 → 1.5 | 5 → 4 | 0 → 2 | 9 → 13 |
-| 4 | 3.7 → 5.3 | 3.2 → 3.8 | 1.3 → 1.1 | 26 → 2 | 18 → 2 | 21 → 19 |
+| Day | Food      | Water     | Fuel      | Dark % | Bad air % | Free %  |
+| --- | --------- | --------- | --------- | ------ | --------- | ------- |
+| 1   | 8.0 → 9.3 | 9.0 → 9.2 | 1.0 → 1.2 | 0 → 0  | 0 → 0     | 27 → 23 |
+| 2   | 6.2 → 7.0 | 5.8 → 5.8 | 1.8 → 2.0 | 31 → 5 | 20 → 3    | 27 → 31 |
+| 3   | 4.3 → 5.1 | 4.2 → 4.2 | 1.1 → 1.5 | 5 → 4  | 0 → 2     | 9 → 13  |
+| 4   | 3.7 → 5.3 | 3.2 → 3.8 | 1.3 → 1.1 | 26 → 2 | 18 → 2    | 21 → 19 |
 
 Of 12 games by day 4: fever 5 → 10, a hot dinner 1 → 6, the armorer at home 2 → 6.
 
@@ -115,13 +115,13 @@ Of 12 games by day 4: fever 5 → 10, a hot dinner 1 → 6, the armorer at home 
 
 **The table is met by two careful ones, and only in part by one alone or by the clumsy.**
 
-| Day | As planned | Not so, or only for some |
-| --- | --- | --- |
-| 0 | Night, no power, fuel from the car: all by rule | - |
-| 1 | One guest in the morning, and three take a room by the evening | - |
-| 2 | Three guests in the morning, and more to do than time for it | The worktop is there on day 2 in most games of two careful ones, and in few of one alone. The clumsy one alone has the power out for 44% of the day |
-| 3 | Somebody falls ill, mostly on this day | In some games a day later. By day 4 it was 11, 10, 8 and 10 of 12 games, in the order above. The armorer is home by day 4 in 8, 11, 1 and 6 |
-| 4 | Two careful ones have had their hot dinner in 11 games of 12 | One alone in 2, the clumsy ones in 0 and 6. By day 7 it is 7 with one alone. There are about two guests in the morning, not four, as there are three rooms and one goes to the armorer |
+| Day | As planned                                                     | Not so, or only for some                                                                                                                                                               |
+| --- | -------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0   | Night, no power, fuel from the car: all by rule                | -                                                                                                                                                                                      |
+| 1   | One guest in the morning, and three take a room by the evening | -                                                                                                                                                                                      |
+| 2   | Three guests in the morning, and more to do than time for it   | The worktop is there on day 2 in most games of two careful ones, and in few of one alone. The clumsy one alone has the power out for 44% of the day                                    |
+| 3   | Somebody falls ill, mostly on this day                         | In some games a day later. By day 4 it was 11, 10, 8 and 10 of 12 games, in the order above. The armorer is home by day 4 in 8, 11, 1 and 6                                            |
+| 4   | Two careful ones have had their hot dinner in 11 games of 12   | One alone in 2, the clumsy ones in 0 and 6. By day 7 it is 7 with one alone. There are about two guests in the morning, not four, as there are three rooms and one goes to the armorer |
 
 - **Nothing pressing** takes at most 31% of a day. The aim was a third at most. Alone it is 13% at first and then 7% or less, which may be too little: see below.
 - **Two have more time than one**, though more is asked of them. What it takes to close that gap is `forTwo`, below.
@@ -146,31 +146,46 @@ The careful one alone, 12 games of a week, without any event and with them: mone
 games, so what a single one of them does can't be told from this. Of those who come back only Silas had been there by day 7, in 4
 games of 12. With the numbers from before it was 2.
 
+## A better scrubber
+
+The careful ones, 12 games of a week, before it was there and with it, on day 7 (the sixth of the script):
+
+| Who                                 | Money     | Food      | Water     | Guests in the morning | Rooms open | Dark % |
+| ----------------------------------- | --------- | --------- | --------- | --------------------- | ---------- | ------ |
+| Alone                               | 801 → 830 | 4.8 → 5.7 | 7.1 → 5.8 | 2.0 → 2.2             | 3.2 → 3.3  | 1 → 0  |
+| Alone, the scrubber before all else | 801 → 624 | 4.8 → 4.9 | 7.1 → 4.8 | 2.0 → 1.8             | 3.2 → 3.0  | 1 → 22 |
+| Two                                 | 797 → 828 | 7.3 → 8.1 | 7.2 → 7.8 | 2.7 → 2.6             | 5.2 → 4.8  | 11 → 1 |
+| Two, the scrubber before all else   | 797 → 894 | 7.3 → 7.7 | 7.2 → 8.5 | 2.7 → 2.1             | 5.2 → 3.5  | 11 → 0 |
+
+Nobody got stuck. As the bots build it last, it changes next to nothing for them: what differs is chance. Who builds it before all else has
+the bigger filter and then the battery within the first days in most games, but has nearly no kitchen and fewer rooms by then, and alone is poorer and
+often in the dark. None of them had the seal within the week.
+
 ## What each number does
 
 Those that were changed come first. Each stands in the code with a line that says what it is.
 
-| Number | Before → after | Where | What it does |
-| --- | --- | --- | --- |
-| Patience at the desk, in minutes of the clock: easygoing, ordinary, hurried | 45, 30, 20 → 240, 150, 80 | `personalities` in `src/game/sim/config.ts` | How long who asks for a room waits. A trip of a minute takes 96 minutes of the clock, and a fall three hours, so before nearly all were gone when one came home. Up: more guests, fewer lost by going out. Down: going out costs guests |
-| When they get impatient and angry | in step with it | the same | Only what they say and show |
-| Nights that a guest stays | 1 or 2 → 2 or 3 | `arrivals.nights`, the same file | Only for who pays with money. Who brings food, water or a tip stays one night, and who works two. Up: fuller mornings, more to feed, fewer rooms to give away, later pay. The fever needs somebody who stays |
-| Guests who leave each day at least | 1 → 0 | `arrivals.leaving.atLeast`, the same file | At 1, somebody is sent off after one night to have somebody pay |
-| What guests have for a room: money, food, water, a tip, work | 52, 11, 11, 14, 12 → 40, 16, 16, 18, 10 | `BARTER.often` in `src/game/sim/barter.ts` | Of all that ask, how many offer what. More money: richer, and hungrier. More tips: more reasons to go out |
-| Days that a can of fuel lasts, with three guests | 3 → 4 | `LASTS` in `src/game/sim/generator.ts` | How often one goes out for fuel only. Down: more dark hours, above all for the clumsy |
-| How much wood lies out there, near to far | 5, 5, 3, 1 → 9, 9, 5, 2 | `lies` of `wood` in `src/outside/town/sim/gives.ts` | How soon something gets built |
-| How much metal lies out there | 2, 4, 4, 3 → 6, 9, 9, 6 | `lies` of `metal`, the same file | The same, and what the armorer makes. It was what the stove and the light of the wing waited for |
-| What the wing takes: metal for its light, wood for a room | 2 → 1, 3 → 2 | `east-wing` and `WING_ROOM` in `src/sim/config/projects.ts` | How soon it has its first room |
-| Pots where one would look for them, of a hundred things | 12 → 25 | `LOOKED_FOR.pots`, the same file | How soon there is a stove |
+| Number                                                                      | Before → after                          | Where                                                       | What it does                                                                                                                                                                                                                            |
+| --------------------------------------------------------------------------- | --------------------------------------- | ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Patience at the desk, in minutes of the clock: easygoing, ordinary, hurried | 45, 30, 20 → 240, 150, 80               | `personalities` in `src/game/sim/config.ts`                 | How long who asks for a room waits. A trip of a minute takes 96 minutes of the clock, and a fall three hours, so before nearly all were gone when one came home. Up: more guests, fewer lost by going out. Down: going out costs guests |
+| When they get impatient and angry                                           | in step with it                         | the same                                                    | Only what they say and show                                                                                                                                                                                                             |
+| Nights that a guest stays                                                   | 1 or 2 → 2 or 3                         | `arrivals.nights`, the same file                            | Only for who pays with money. Who brings food, water or a tip stays one night, and who works two. Up: fuller mornings, more to feed, fewer rooms to give away, later pay. The fever needs somebody who stays                            |
+| Guests who leave each day at least                                          | 1 → 0                                   | `arrivals.leaving.atLeast`, the same file                   | At 1, somebody is sent off after one night to have somebody pay                                                                                                                                                                         |
+| What guests have for a room: money, food, water, a tip, work                | 52, 11, 11, 14, 12 → 40, 16, 16, 18, 10 | `BARTER.often` in `src/game/sim/barter.ts`                  | Of all that ask, how many offer what. More money: richer, and hungrier. More tips: more reasons to go out                                                                                                                               |
+| Days that a can of fuel lasts, with three guests                            | 3 → 4                                   | `LASTS` in `src/game/sim/generator.ts`                      | How often one goes out for fuel only. Down: more dark hours, above all for the clumsy                                                                                                                                                   |
+| How much wood lies out there, near to far                                   | 5, 5, 3, 1 → 9, 9, 5, 2                 | `lies` of `wood` in `src/outside/town/sim/gives.ts`         | How soon something gets built                                                                                                                                                                                                           |
+| How much metal lies out there                                               | 2, 4, 4, 3 → 6, 9, 9, 6                 | `lies` of `metal`, the same file                            | The same, and what the armorer makes. It was what the stove and the light of the wing waited for                                                                                                                                        |
+| What the wing takes: metal for its light, wood for a room                   | 2 → 1, 3 → 2                            | `east-wing` and `WING_ROOM` in `src/sim/config/projects.ts` | How soon it has its first room                                                                                                                                                                                                          |
+| Pots where one would look for them, of a hundred things                     | 12 → 25                                 | `LOOKED_FOR.pots`, the same file                            | How soon there is a stove                                                                                                                                                                                                               |
 
 These weren't changed, but turn the same days:
 
-| Number | Now | Where | What it does |
-| --- | --- | --- | --- |
-| How many more ask than there are rooms | 1 or 2 | `arrivals.extra` in `src/game/sim/config.ts` | How much there is to choose from at the desk |
-| Calls a day | 1 or 2 | `phone.callsPerDay`, the same file | How often one is needed upstairs |
-| Days with an event, of a hundred | 50, from day 2 on | `EVENTS` in `src/game/sim/events/numbers.ts` | How often something comes up |
-| What is harder for two: impatience, more calls | 33% faster, one more each 180 minutes | `forTwo` in `src/sim/config/players.ts` | More asks for two than for one. Two still have more free time than one |
+| Number                                         | Now                                   | Where                                        | What it does                                                           |
+| ---------------------------------------------- | ------------------------------------- | -------------------------------------------- | ---------------------------------------------------------------------- |
+| How many more ask than there are rooms         | 1 or 2                                | `arrivals.extra` in `src/game/sim/config.ts` | How much there is to choose from at the desk                           |
+| Calls a day                                    | 1 or 2                                | `phone.callsPerDay`, the same file           | How often one is needed upstairs                                       |
+| Days with an event, of a hundred               | 50, from day 2 on                     | `EVENTS` in `src/game/sim/events/numbers.ts` | How often something comes up                                           |
+| What is harder for two: impatience, more calls | 33% faster, one more each 180 minutes | `forTwo` in `src/sim/config/players.ts`      | More asks for two than for one. Two still have more free time than one |
 
 ## What to try after playing
 
