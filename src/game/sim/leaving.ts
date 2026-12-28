@@ -11,7 +11,7 @@ import { CALLER } from "@/src/sim/booked"
 import { withoutCall } from "@/src/sim/bookings"
 import { isLostAndNeeded } from "./projects"
 import type { Config } from "@/src/sim/config"
-import { withEarned } from "@/src/sim/money"
+import { payWages, withEarned } from "@/src/sim/money"
 import {
   hasRounds,
   NO_ROUNDS,
@@ -259,10 +259,13 @@ export const comeHome = (
           ...(!isIn(each.id) && { sleepsUntil }),
         },
   )
+  // The staff is paid as a day is over, which it is for who lies down until the morning.
+  const isOver = lying.length > 0 && awake >= DAY.midnight
+  const { spent } = isOver ? payWages(paid, day, config) : paid
   // The baker comes in with whoever is on their feet.
   const { place } = players.find(({ id }) => isUp(id)) ?? players[0]
   return {
-    ...{ ...paid, players },
+    ...{ ...paid, spent, players },
     town: {
       ...town,
       kept: Object.fromEntries(kept),

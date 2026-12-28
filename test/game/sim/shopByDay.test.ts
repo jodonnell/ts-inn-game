@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { stateOf } from "@/src/game/sim/check"
 import { TOWN_CONFIG as config } from "@/src/game/sim/config"
+import { comeHome, goOut } from "@/src/game/sim/leaving"
 import { behindDesk, withShopOpen } from "@/src/game/sim/shopByDay"
 import type { WholeState } from "@/src/game/sim/state"
 import { homeHudOf } from "@/src/game/ui/homeHud"
@@ -138,4 +139,22 @@ it("has who is hired there paid as somebody goes to bed, and Sally for nothing",
   const { handyman: hired } = after(ready(["ann"]), 1, says(LYLE))
   const handyman = { ...hired!, hired: [day] }
   expect(paid({ ...start, handyman })).toBe(config.handyman.perDay)
+})
+
+it("has them paid as well as all come home only at night, or fall", () => {
+  const start = there(["ann"], 11 * 60)
+  const { handyman: hired } = after(ready(["ann"]), 1, says(LYLE))
+  const handyman = { ...hired!, hired: [today(start)] }
+  const wagesAt = (minute: number, how: "home" | "down") => {
+    const at = atTime({ ...start, handyman }, minute)
+    const out = goOut(at, at.town!)
+    const { night } = out.town!
+    const home = comeHome(world, out, out.town!, night!, how, config)
+    return home.spent.wages - start.spent.wages
+  }
+  expect(wagesAt(24 * 60 + 60, "home")).toBe(config.handyman.perDay)
+  expect(wagesAt(23 * 60, "down")).toBe(config.handyman.perDay)
+  // The day isn't over yet.
+  expect(wagesAt(20 * 60, "home")).toBe(0)
+  expect(wagesAt(12 * 60, "down")).toBe(0)
 })
