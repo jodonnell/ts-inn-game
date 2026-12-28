@@ -12,14 +12,13 @@ import {
   readyIn,
   roomIn,
   type JoinMessage,
-  type Moment,
   type ReadyMessage,
   type RoomMessage,
 } from "@/src/shared/net/messages"
 import { createCode, createToken } from "@/src/shared/net/rooms"
 import type { InputSource } from "./devices"
 import type { Rules } from "./rules"
-import type { AnyState } from "@/src/shared/sim/state"
+import { momentOf, type AnyState, type Moment } from "@/src/shared/sim/state"
 import type { Game } from "./localGame"
 import type { LoopTime } from "./loop"
 import {
@@ -237,10 +236,9 @@ export const hostRoom = <State extends AnyState>({
   /** Tells the friend how it is in the lobby now, and shows it here. */
   const tell = () => {
     const state = hosted?.game.getFrame().current ?? from?.state
-    const { step } = state ?? { step: 0 }
     place?.connection?.send({
       ...{ kind: "room", name, isReady, areYouReady: isFriendReady },
-      ...{ game: gameId, at: { step }, ...about },
+      ...{ game: gameId, at: momentOf(state ?? { step: 0 }), ...about },
     } satisfies RoomMessage)
     showNow()
   }

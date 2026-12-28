@@ -149,14 +149,15 @@ it("never goes back in a game that it read, and doesn't say that it is kept", ()
   expect(saves.read()).toMatchObject({ state: { step: 3 }, game: G2 })
 })
 
-it("goes along with a game that it keeps when that counts its steps from the start again", () => {
+it("goes along with a game whose steps begin at 0 again, but not back before that", () => {
   const saves = createSaves("alone", ["p1"])
-  expect(saves.keep(gameAt(0), G1)).toBe(true)
   expect(saves.keep(gameAt(900), G1)).toBe(true)
-  expect(saves.keep(gameAt(1), G1)).toBe(true)
-  // But nobody goes back who has only read it
+  const anew = { ...gameAt(1), begunAnew: 1 }
+  expect(saves.keep(anew, G1)).toBe(true)
+  // As when a friend goes on with a copy from before
   saves.read()
-  expect(saves.keep(gameAt(0), G1)).toBe(false)
+  expect(saves.keep(gameAt(950), G1)).toBe(false)
+  expect(saves.read()).toMatchObject({ state: { step: 1, begunAnew: 1 } })
 })
 
 it("goes back in the same game once told to, and only from there", () => {

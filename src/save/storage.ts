@@ -1,3 +1,4 @@
+import { isFurther } from "@/src/shared/sim/state"
 import type { GameState } from "@/src/sim/state"
 import { readSave, writeSave, type ReadSave, type StateOf } from "./format"
 
@@ -47,11 +48,6 @@ export const createSaves = (
    */
   let known: string | null = null
   let givenUp: string | null = null
-  /**
-   * What this window has kept since it last read. Whatever comes after that is of the same play,
-   * also if its steps are counted from the start again, as after an opening.
-   */
-  let kept: string | null = null
   const isOthers = (text: string | null) => text !== null && text !== known
   return {
     /** Whether a game is one of these players, and so could be kept here. */
@@ -59,7 +55,6 @@ export const createSaves = (
     /** The game that is kept, or null without any. */
     read(): ReadSave | null {
       known = attempt(() => getText(key), null)
-      kept = null
       return known === null ? null : readText(known)
     },
     /** Whether another window has saved since this one last read or saved. */
@@ -98,10 +93,10 @@ export const createSaves = (
         }
         // As when a friend goes on with their copy, and this one is further on.
         const isSame = there?.ok && game !== undefined && there.game === game
-        const isLater = isSame && there.state.step > state.step
-        if (isLater && before !== givenUp && before !== kept) return false
+        const isLater = isSame && isFurther(there.state, state)
+        if (isLater && before !== givenUp) return false
         setText(key, text)
-        known = kept = text
+        known = text
         return true
       }, false),
   }

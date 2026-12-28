@@ -1,5 +1,5 @@
 import type { Transport } from "@/src/shared/net/connection"
-import type { Moment } from "@/src/shared/net/messages"
+import { isFurther, momentOf, type Moment } from "@/src/shared/sim/state"
 import { codeInLink, readCode } from "@/src/shared/net/rooms"
 import {
   readSaveCode,
@@ -146,11 +146,6 @@ type MenuOptions = Readonly<{
   onChange: (view: MenuView) => void
 }>
 
-const momentOf = (game: Game): Moment => {
-  const { step } = game.getFrame().current
-  return { step }
-}
-
 /** Puts a room's code, or none, into the address: a reload then leads back there. */
 const setAddress = (code: string) => {
   const address = new URL(window.location.href)
@@ -283,9 +278,10 @@ export const createMenu = ({
     if (isTrial(next)) isSaved = false
     else if ("gameId" in next && next.gameId !== joined) {
       const save = together.read()
-      const theirs = next.kind === "lobby" ? next.at : momentOf(next.game)
+      const theirs =
+        next.kind === "lobby" ? next.at : momentOf(next.game.getFrame().current)
       const own = save?.ok && save.game === next.gameId ? save.state : null
-      const isFurtherOn = own && theirs && own.step > theirs.step
+      const isFurtherOn = own && theirs && isFurther(own, theirs)
       isSaved = own !== null && !isFurtherOn
       if (save && !isSaved && !memory.isHostedHere(code)) {
         asked = next

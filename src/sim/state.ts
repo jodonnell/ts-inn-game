@@ -800,6 +800,8 @@ export type GameState = Readonly<{
    * the storm go by it too.
    */
   step: number
+  /** How often the steps have begun at 0 again: see `isFurther` in src/shared. */
+  begunAnew?: number
   /** The random number generator: see random.ts. */
   random: number
   players: readonly Player[]
