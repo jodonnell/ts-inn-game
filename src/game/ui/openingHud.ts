@@ -20,7 +20,7 @@ export type OpeningHud = Readonly<{
   /** What E does. */
   prompt: OpeningAct | null
   /** Where they are to go, for who has been astray for a while. */
-  astray: NonNullable<ReturnType<typeof aimOf>>["is"] | null
+  astray: NonNullable<ReturnType<typeof aimOf>>["is"] | "here" | null
 }>
 
 const titleAt = (steps: number): NonNullable<OpeningHud["title"]> => {
@@ -39,6 +39,8 @@ export const openingHudOf = (
   const own = state.players.find(({ id }) => id === playerId)
   const isAstray =
     nearest && !night && momentOf(state) - nearest.since >= OPENING.astray
+  const aim = aimOf(world, opening)?.is
+  const isThere = aim === "things" && nearest?.doors === 0
   const isAsked = skips.includes(playerId)
   return {
     areEyesOpening: at === "wakes",
@@ -52,6 +54,6 @@ export const openingHudOf = (
           : "how",
     title: at === "title" ? titleAt(momentOf(state) - since) : null,
     prompt: own && !night ? openingActOf(world, state, own) : null,
-    astray: isAstray ? (aimOf(world, opening)?.is ?? null) : null,
+    astray: !isAstray ? null : isThere ? "here" : (aim ?? null),
   }
 }

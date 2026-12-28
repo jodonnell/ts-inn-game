@@ -83,3 +83,10 @@ it("says where to go to who is astray with fuel, or with light", () => {
   expect(astray("lights")).toBe("sign")
   expect(astray("title")).toBeNull()
 })
+
+it("says what to look for to who is in the right room, and still lacks something", () => {
+  const nearest = { doors: 0, since: 0 }
+  const state = begun(["ann"], { at: "seeks", took: ["can"], nearest })
+  const later = { ...state, ahead: OPENING.astray }
+  expect(openingHudOf(innWorld, later, "ann")!.astray).toBe("here")
+})

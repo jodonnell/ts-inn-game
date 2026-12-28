@@ -32,6 +32,7 @@ export const OPENING_WORDS: Readonly<Record<Locale, OpeningWords>> = {
     ...{ pour: "Pour in the fuel", sign: "Switch on the sign" },
     astray: {
       things: "That's the generator, coughing out behind the supply closet.",
+      here: "A siphon, a pistol, a can. I'll need all three.",
       street: "There's fuel in the cars out front.",
       generator: "The fuel goes in the generator, behind the supply closet.",
       sign: "The sign out front is still off. Its switch is in my room.",
@@ -52,6 +53,7 @@ export const OPENING_WORDS: Readonly<Record<Locale, OpeningWords>> = {
     ...{ pour: "Echar el gasóleo", sign: "Encender el letrero" },
     astray: {
       things: "Es el generador, que tose detrás del cuarto de suministros.",
+      here: "Un sifón, una pistola, un bidón. Me harán falta los tres.",
       street: "Los coches de ahí fuera tienen gasóleo.",
       generator:
         "El gasóleo va en el generador, detrás del cuarto de suministros.",
