@@ -7,6 +7,7 @@ import { WING_TRIALS } from "@/src/game/sim/tryWing"
 import type { ProjectId } from "@/src/sim/projects"
 import { goOut } from "@/src/game/sim/leaving"
 import { knowsOfCaptive } from "@/scripts/count/lacks"
+import { Standstill } from "@/scripts/count/standstill"
 import type { WholeState } from "@/src/game/sim/state"
 import { tick } from "@/src/game/sim/tick"
 import { TOWN_CONFIG as CONFIG } from "@/src/game/sim/config"
@@ -111,5 +112,27 @@ describe("a bot that goes out", () => {
     const { who } = town!.night!.captive!
     expect(knowsOfCaptive(town!)).toBe(false)
     expect(knowsOfCaptive({ ...town!, heard: [who] })).toBe(true)
+  })
+})
+
+describe("standing still for good", () => {
+  const TILE = CONFIG.unitsPerTile
+  const seen = (placeAt: (step: number) => { x: number; y: number } | null) => {
+    const still = new Standstill(100)
+    for (let step = 0; step <= 200; step += 1)
+      if (still.sees(placeAt(step), step)) return step
+    return null
+  }
+
+  it("is told of who stays in one place, also if they fidget there", () => {
+    expect(seen(() => ({ x: 0, y: 0 }))).not.toBeNull()
+    expect(
+      seen((step) => ({ x: (step % 3) * 0.5 * TILE, y: 0 })),
+    ).not.toBeNull()
+  })
+
+  it("isn't of who gets about, or lies in bed", () => {
+    expect(seen((step) => ({ x: step * 0.1 * TILE, y: 0 }))).toBeNull()
+    expect(seen((step) => (step % 90 === 0 ? null : { x: 0, y: 0 }))).toBeNull()
   })
 })

@@ -83,6 +83,13 @@ export const printFourDays = (games: readonly FourDays[]) => {
       if (all.flat().length > 0)
         console.log(`   day ${i}, ${name}: ${counted(all)}`)
   }
+  const gaveUpOn = games.map(({ failed }) =>
+    Object.entries(failed).flatMap(([does, times]) =>
+      Array.from({ length: times }, () => does),
+    ),
+  )
+  if (gaveUpOn.flat().length > 0)
+    console.log(`   in all games, tried in vain: ${counted(gaveUpOn)}`)
   for (const { spec, stuck } of games)
     if (stuck !== null) console.log(`STUCK with seed ${spec.seed}: ${stuck}`)
 }

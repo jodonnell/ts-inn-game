@@ -16,6 +16,7 @@ import type { Does } from "./bot"
 import { CAREFUL, SLOPPY, seatsFor } from "./games"
 import { Keeper, type Kind } from "./keeper"
 import { CLUMSY, NEAT } from "./street"
+import { Standstill } from "./standstill"
 import { Team } from "./team"
 
 /*
@@ -172,7 +173,7 @@ export const playFourDays = (spec: FourSpec): FourDays => {
   const days: FourDay[] = []
   let day = blank(first, players)
   let stuck: string | null = null
-  const still = seats.map(() => ({ at: "", since: 0 }))
+  const still = seats.map(() => new Standstill(FOR_GOOD))
   while (days.length < many && stuck === null) {
     if (day.steps === 0) {
       day.guests = state.guests.filter(({ room }) => room !== null).length
@@ -181,7 +182,8 @@ export const playFourDays = (spec: FourSpec): FourDays => {
     const was = state
     state = tick(innWorld, state, inputs())
     const steps = state.step - was.step
-    keepers.forEach(({ id }, i) => {
+    keepers.forEach((keeper, i) => {
+      const { id } = keeper
       const me = state.players.find((each) => each.id === id)!
       const isAway = state.town!.people[id].at === "street"
       const spent = day.spent[i] as Record<string, number>
@@ -189,16 +191,11 @@ export const playFourDays = (spec: FourSpec): FourDays => {
       else if (me.inBed !== undefined)
         spent.asleep = (spent.asleep ?? 0) + steps
       const own = isAway ? state.yard!.fighters[id] : me.place
-      const at = me.inBed === undefined ? `${own.x} ${own.y}` : ""
-      if (at === "" || at !== still[i].at) still[i] = { at, since: state.step }
+      const place = me.inBed === undefined ? own : null
+      if (still[i].sees(place, state.step)) stuck ??= keeper.describe(state)
     })
     see(day, was, state)
-    if (today(state) === day.day) {
-      const at = still.findIndex(({ since }) => state.step - since > FOR_GOOD)
-      if (at >= 0) stuck = keepers[at].describe(state)
-      if (day.steps > 2 * TOWN_CONFIG.stepsPerDay) stuck = "the day"
-      continue
-    }
+    if (today(state) === day.day) continue
     sumUp(day, was)
     const spent = keepers.map((each, i) => ({ ...each.spent, ...day.spent[i] }))
     days.push({ ...day, spent })
