@@ -24,8 +24,7 @@ now and then an **incident** that comes before both (a fever).
 - It is built into `?event=town`, which becomes the usual game in 5.4.
 - What is the inn's stays in `src/sim`, what is outside in `src/outside`, and what joins them in `src/game`. See `areas.md`.
 - Every number goes in the config of its area, and all words are in English and Spanish.
-- Each rule holds for one player and for two. Two go out together until 1.9 to 1.13 are built, and either can go
-  alone from then on.
+- Each rule holds for one player and for two. Either goes out alone, or both together. Only the first trip takes both.
 - _Play_ marks where the user should try it. Nobody waits there: say so in the report, and go on.
 
 ## What there is already
@@ -71,19 +70,19 @@ the other may be at the desk.
 The cutting stays out of `src/outside`, and touches `src/game` only where it must. So what is built there can begin now, and
 what changes much in `src/sim`, `src/render`, `src/ui`, `src/save` or `src/session` waits. The steps are those of `removal-plan.md`.
 
-| Here          | Can begin                                                                 |
-| ------------- | ------------------------------------------------------------------------- |
-| Stage 1       | **Now.** Nearly all of it is in `src/game` and `src/outside`              |
-| 1.14 to 1.16  | **Now**                                                                   |
-| 1.8 to 1.13   | **Now**                                                                   |
-| 2.3, 2.4, 2.5 | **Now.** They are outside                                                 |
-| 4.4, 4.6, 4.7 | **Now.** They are outside                                                 |
-| The rest of 2 | **Now**                                                                   |
-| 3.15 to 3.20  | After 1.13, as they change the same files. The cutting doesn't touch them |
-| The rest of 3 | **Now**                                                                   |
-| 3.11 and 3.12 | **Now**. The user has said yes to all six new events                      |
-| The rest of 4 | **Now**                                                                   |
-| 5.3 and 5.4   | **Now**                                                                   |
+| Here          | Can begin                                                    |
+| ------------- | ------------------------------------------------------------ |
+| Stage 1       | **Now.** Nearly all of it is in `src/game` and `src/outside` |
+| 1.14 to 1.16  | **Now**                                                      |
+| 1.8 to 1.13   | **Now**                                                      |
+| 2.3, 2.4, 2.5 | **Now.** They are outside                                    |
+| 4.4, 4.6, 4.7 | **Now.** They are outside                                    |
+| The rest of 2 | **Now**                                                      |
+| 3.15 to 3.20  | **Now**                                                      |
+| The rest of 3 | **Now**                                                      |
+| 3.11 and 3.12 | **Now**. The user has said yes to all six new events         |
+| The rest of 4 | **Now**                                                      |
+| 5.3 and 5.4   | **Now**                                                      |
 
 **Steps 8 to 13 of `removal-plan.md` are what is built afterwards, and are done here,** so that nobody builds them twice:
 
@@ -117,19 +116,19 @@ _The largest change, and all else depends on it. So it comes first, in the game 
 **One out, one in.** For two players: one goes out while the other minds the inn. It comes next, once the branches that are under way
 are merged, before more is built on that both go together.
 
-- [ ] 1.8 **One clock.** The inn always goes at its usual speed, whoever is out: slower, it would be so for who is at the desk
+- [x] 1.8 **One clock.** The inn always goes at its usual speed, whoever is out: slower, it would be so for who is at the desk
       too. `INN_ALONE` goes, with `ahead`. If trips cost too much of a day, the day gets longer, or trips give more.
-- [ ] 1.9 **Each is at the inn or in the street,** on their own. First each player gets one record of what is true of them on both sides: where
+- [x] 1.9 **Each is at the inn or in the street,** on their own. First each player gets one record of what is true of them on both sides: where
       they are, their hearts, and what they have to fight with. Today that is in three places (`players`, `yard.fighters` and
       `town.kept`). What only one side needs stays there. The rules of the inn have only those as away who are out, and the
       street has only those in it who are there. The inn can be played with a fight going on elsewhere, and the other way round.
-- [ ] 1.10 **Either goes out and comes home alone.** The door waits for nobody. Who goes after a friend who is out joins them on the
+- [x] 1.10 **Either goes out and comes home alone.** The door waits for nobody. Who goes after a friend who is out joins them on the
       same trip, with a minute of their own. What one brings is of use at the inn at once.
-- [ ] 1.11 **Each window shows where its own player is,** with the picture, sounds, keys and words of that place. Going through the
+- [x] 1.11 **Each window shows where its own player is,** with the picture, sounds, keys and words of that place. Going through the
       door changes only one's own.
-- [ ] 1.12 **Falling alone.** With a friend out there one lies and can be helped up, as today. With none, one wakes in bed three hours
+- [x] 1.12 **Falling alone.** With a friend out there one lies and can be helped up, as today. With none, one wakes in bed three hours
       later, and the other goes on. Hours go by at once only if nobody is up, at the inn or outside.
-- [ ] 1.13 **Each knows of the other.** Who is out sees in a word that somebody waits at the desk or the power is out, and who is in
+- [x] 1.13 **Each knows of the other.** Who is out sees in a word that somebody waits at the desk or the power is out, and who is in
       sees how much of the minute the other has left. It is tested with two linked windows, one out and one in.
 
 _Play, for two: is it fun on both sides, and does who stays in have enough to do?_
