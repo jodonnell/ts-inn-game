@@ -31,6 +31,7 @@ import {
   withoutTheirCalls,
 } from "./home"
 import { isAtIt, keptSeatsOf, staffAtInn, stepResidents } from "./residents"
+import { worldOf } from "@/src/sim/wings"
 import { stepChefsBreakfast } from "./chefsBreakfast"
 import { stepDinners, withDinnerBrought, withFeastPaid } from "./dinner"
 import { withoutReports } from "./shopByDay"
@@ -208,25 +209,27 @@ const withoutGone = (state: WholeState, inputs: Inputs): WholeState => {
 type Inside = Readonly<{ state: WholeState; goers: readonly string[] }>
 
 const stepInside = (
-  world: World,
+  whole: World,
   was: WholeState,
   inputs: Inputs,
   inn: Inn,
   config: Config,
 ): Inside => {
-  const at = stepChest(world, withoutGone(was, inputs), inputs, config)
-  const cleaned = stepCleaning(world, at.state, at.inputs, config)
-  const acted = stepActs(world, cleaned.state, cleaned.inputs, config)
+  const at = stepChest(whole, withoutGone(was, inputs), inputs, config)
+  const cleaned = stepCleaning(whole, at.state, at.inputs, config)
+  const acted = stepActs(whole, cleaned.state, cleaned.inputs, config)
   const before = { ...acted.state, town: stepTeller(acted.state.town!) }
   const wasNight = isNight({ ...before, ...elsewhereOf(before) })
   const { town } = before
   const stepped = withoutLuxuries(
     withoutTheirCalls(
-      stepInn(world, building(inn), before, acted.inputs, config),
+      stepInn(whole, building(inn), before, acted.inputs, config),
       town,
     ),
     town,
   )
+  // A wing may just have opened.
+  const world = worldOf(whole, stepped)
   const now = timeOf(stepped, config)
   const { fever } = was.town!.events ?? {}
   const isWell = fever?.isUp && !town.events?.fever

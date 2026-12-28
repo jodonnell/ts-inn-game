@@ -8,6 +8,7 @@ import { roomsToGiveIn } from "@/src/sim/openRooms"
 import { isUnlit } from "@/src/sim/projects"
 import { innWorld } from "@/src/sim/rooms"
 import { worldOf } from "@/src/sim/wings"
+import { middleOf } from "@/src/sim/world"
 import { after, until } from "./days"
 
 /* The games that begin next to the wing that is won back by hand. */
@@ -35,6 +36,32 @@ describe.each([[["ann"]], [["ann", "bob"]]])("for %j", (players) => {
     expect(isUnlit(innWorld, open, wing.hallway)).toBe(true)
     expect(after(open, 1).projects![WING].ready).toBe(true)
     expect(stateOf(open, innWorld)).toBe(open)
+  })
+
+  it("has who lives there walk on through a door in the step in which it opens", () => {
+    const begins = WING_TRIALS["town-wing"](innWorld, options)
+    const [from] = Object.keys(innWorld.guestRooms)
+    const [door] = innWorld.rooms[from].doors
+    // In that doorway all the time, on their way out to the lobby
+    const inDoorway = (state: typeof begins) => ({
+      ...state,
+      town: {
+        ...state.town!,
+        residents: {
+          armorer: {
+            ...{ since: 0, thanked: players },
+            ...state.town!.residents.armorer,
+            place: middleOf(door),
+            through: { from, to: door.to.room },
+          },
+        },
+      },
+    })
+    let now = after(inDoorway(begins), 1, all(press))
+    for (let i = 0; i < config.projects[WING].stages[0].workSteps; i += 1)
+      if (!now.wings?.[WING]?.isOpen) now = after(inDoorway(now), 1, all(holds))
+    expect(now.wings?.[WING]?.isOpen).toBe(true)
+    expect(now.town!.residents.armorer!.through).toBeDefined()
   })
 
   it("has the wing open, with a room ready for anybody, one as it was found, and others to build", () => {
