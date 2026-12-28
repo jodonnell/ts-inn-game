@@ -1,5 +1,5 @@
-# All checks and tests, but for the browser tests that look at the picture: these machines
-# have no graphics card. See "Tests at GitHub" in AGENTS.md.
+# For a push: lint, type checks and unit tests. Asked for, as before a deploy: the browser tests
+# too, but for those that look at the picture, as these machines have no graphics card. See "Tests at GitHub" in AGENTS.md.
 name: Tests
 
 on:
@@ -125,7 +125,7 @@ jobs:
   browser:
     name: Browser tests ${{ matrix.shard }}
     needs: changes
-    if: needs.changes.outputs.part != 'none'
+    if: needs.changes.outputs.part != 'none' && needs.changes.outputs.browsers != '[]'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     strategy:
@@ -201,7 +201,8 @@ jobs:
           LINT: ${{ needs.lint.result }}
           UNIT: ${{ needs.unit.result }}
           BROWSER: ${{ needs.browser.result }}
+          BROWSERS: ${{ needs.changes.outputs.browsers }}
       # Only after all of the above passed. scripts/github/earlierRun.ts looks for it by its name.
       - name: All tests ran
-        if: needs.changes.outputs.part == 'all'
+        if: needs.changes.outputs.part == 'all' && needs.changes.outputs.browsers != '[]'
         run: echo "A later push of this commit needs no tests"

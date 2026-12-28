@@ -13,7 +13,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest"
 
 const FINE = {
   ...{ CHANGES: "success", LINT: "success" },
-  ...{ UNIT: "success", BROWSER: "success" },
+  ...{ UNIT: "success", BROWSER: "success", BROWSERS: '["1/1"]' },
 }
 const SKIPPED = { LINT: "skipped", UNIT: "skipped", BROWSER: "skipped" }
 
@@ -89,9 +89,18 @@ describe("whether all passed", () => {
 
   it("isn't so if a job failed, was skipped or stopped, though it was needed", () => {
     report([INN, GAME], ["lobby.spec.ts", "game/town.spec.ts"])
-    for (const job of Object.keys(FINE))
+    for (const job of ["CHANGES", "LINT", "UNIT", "BROWSER"])
       for (const how of ["failure", "skipped", "cancelled", ""])
         expect(didPass({ ...FINE, PART: "inn", [job]: how }), job).toBe(false)
+  })
+
+  it("is so without the browser tests only where none were chosen", () => {
+    report([INN, GAME], [])
+    const push = { ...FINE, PART: "inn", BROWSER: "skipped" }
+    expect(didPass({ ...push, BROWSERS: "[]" })).toBe(true)
+    for (const BROWSERS of ['["1/1"]', ""])
+      expect(didPass({ ...push, BROWSERS })).toBe(false)
+    expect(didPass({ ...push, BROWSERS: "[]", UNIT: "failure" })).toBe(false)
   })
 
   it("is so with nothing but docs, where nothing else ran", () => {
