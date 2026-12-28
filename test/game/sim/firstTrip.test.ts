@@ -9,9 +9,10 @@ import { TOWN } from "@/src/outside/town/sim/theMap"
 import { middleOf } from "@/src/shared/sim/places"
 import { TOWN_CONFIG } from "@/src/game/sim/config"
 import { nightMinute } from "@/src/game/sim/stepTown"
-import { stepsIn, timeOf } from "@/src/sim/clock"
+import { stepsIn } from "@/src/sim/clock"
 import { innWorld } from "@/src/sim/rooms"
-import { after, atTime, until, withTown } from "./days"
+import { after, atTime, begun as game, until, withAt, withTown } from "./days"
+import { NO_INPUT } from "@/src/shared/sim/input"
 
 /* The first trip as a part of a whole game: how it begins, and what comes home of it. */
 
@@ -63,13 +64,31 @@ describe.each([[["ann"]], [["ann", "bob"]]])("the first trip of %j", (all) => {
     expect(isHome(until(inDoor(later, last), isHome, {}, 40))).toBe(true)
   })
 
-  it("goes on by itself while the inn has a day of its own", () => {
+  /** What there is of the inn alone. */
+  const innOf = ({ step: _, yard: __, town, ...inn }: WholeState) => {
+    void [_, __]
+    return { inn, stock: town!.stock, tank: town!.tank }
+  }
+
+  it("has the inn stand still", () => {
     const later = after(begun, 200)
-    expect(timeOf(later, TOWN_CONFIG)).toBeGreaterThan(
-      timeOf(begun, TOWN_CONFIG),
-    )
+    expect(innOf(later)).toEqual(innOf(begun))
     expect(nightMinute(later, TOWN_CONFIG)).toBe(DAY.evening)
     expect(later.town!.night!.spent).toEqual({})
+  })
+
+  it("comes home a moment after it began, however long it took, and all goes on from there", () => {
+    const back = until(inDoor(after(begun, 900), last), isHome, {}, 40)
+    expect(back.step).toBe(begun.step + 1)
+    expect(back.guests).toEqual(begun.guests)
+    expect(back.players.map(({ inBed }) => inBed)).toEqual(
+      all.map(() => undefined),
+    )
+    expect(back.town!.news![last].at).toBe(back.step)
+    expect(stateOf(back, innWorld)).not.toBeNull()
+    const later = after(back, 50)
+    expect(later.step).toBe(back.step + 50)
+    expect(stateOf(later, innWorld)).not.toBeNull()
   })
 
   it("leaves other cars with fuel for the next trip of that day, but not its own", () => {
@@ -80,5 +99,48 @@ describe.each([[["ann"]], [["ann", "bob"]]])("the first trip of %j", (all) => {
     const { cars } = goOut(home, home.town!).town!.night!
     expect(Object.keys(cars!).length).toBeGreaterThan(0)
     expect(cars).not.toHaveProperty(own)
+  })
+})
+
+describe("the way out to the first trip", () => {
+  const noon = (players: readonly string[]) =>
+    withTown(atTime(game(players), (24 + 12) * 60), { isFirstNext: true })
+  const at = (state: WholeState, ids: readonly string[]) =>
+    ids.reduce((now, id) => withAt(now, innWorld.wayOut!, id), state)
+  const outOf = ({ yard }: WholeState) => Object.keys(yard?.fighters ?? {})
+
+  it("is that of anybody who plays alone", () => {
+    const out = after(at(noon(["ann"]), ["ann"]), 1)
+    expect(outOf(out)).toEqual(["ann"])
+    expect(out.town!.night!.first).toBeDefined()
+    expect(out.town!.isFirstNext).toBeUndefined()
+    expect(stateOf(out, innWorld)).not.toBeNull()
+  })
+
+  it.each([["ann"], ["bob"]])("isn't for %s alone", (one) => {
+    const waits = after(at(noon(["ann", "bob"]), [one]), 100)
+    expect(outOf(waits)).toEqual([])
+    expect(stateOf(waits, innWorld)).not.toBeNull()
+    const both = after(at(waits, ["ann", "bob"]), 1)
+    expect(outOf(both)).toEqual(["ann", "bob"])
+    expect(both.town!.night!.first).toBeDefined()
+    expect(both.town!.isFirstNext).toBeUndefined()
+  })
+
+  it("waits for a friend whose window is gone for a moment, and for none who left", () => {
+    const state = at(noon(["ann", "bob"]), ["ann"])
+    const without = (away: "briefly" | "forGood") =>
+      after(state, 3, { bob: { ...NO_INPUT, away } })
+    expect(outOf(without("briefly"))).toEqual([])
+    // They are taken along, for them to be out there too if they come back.
+    expect(outOf(without("forGood"))).toEqual(["ann", "bob"])
+  })
+
+  it("is only for once: the next trip is one that each goes on alone", () => {
+    const out = after(at(noon(["ann", "bob"]), ["ann", "bob"]), 1)
+    const home = until(inDoor(out, "ann"), isHome, {}, 40)
+    const next = after(at(home, ["bob"]), 2)
+    expect(outOf(next)).toEqual(["bob"])
+    expect(next.town!.night!.first).toBeUndefined()
   })
 })

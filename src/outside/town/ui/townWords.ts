@@ -107,6 +107,8 @@ export type TownWords = Readonly<{
   /** The friend who is out, for who minds the inn: with what is left of their time, or down. */
   friendOut: (left: string) => string
   friendDown: string
+  /** Before the first trip, which takes both, while only one of them is at the door. */
+  together: Readonly<Record<"wait" | "come", string>>
   leaving: string
   leavingSomebody: string
   goHome: string
@@ -393,6 +395,10 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
     },
     friendOut: (left) => `Your friend is out: ${left} left`,
     friendDown: "Your friend is down out there",
+    together: {
+      wait: "The first trip takes both of you. Wait for your friend.",
+      come: "Your friend waits for you at the front door",
+    },
     leaving: "In you go",
     leavingSomebody: "Stay in the door to leave without them",
     goHome: "What you have counts once you are through the inn's door",
@@ -692,6 +698,10 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
     },
     friendOut: (left) => `Tu amigo está fuera: le quedan ${left}`,
     friendDown: "Tu amigo ha caído ahí fuera",
+    together: {
+      wait: "La primera salida es para dos. Espera a tu amigo.",
+      come: "Tu amigo te espera en la puerta principal",
+    },
     leaving: "Adentro",
     leavingSomebody: "Quédate en la puerta para entrar sin quien falta",
     goHome: "Lo que llevas cuenta al pasar por la puerta del hotel",

@@ -1,7 +1,14 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest"
 import { innOf, streetOf } from "@/src/game/session/apart"
+import { firstTripInTown } from "@/src/game/sim/begin"
+import { TOWN_CONFIG } from "@/src/game/sim/config"
 import { goOut } from "@/src/game/sim/leaving"
+import { nightMinute } from "@/src/game/sim/stepTown"
+import { DAY } from "@/src/outside/town/sim/hours"
+import { packOf } from "@/src/outside/town/sim/packing"
+import { TOWN } from "@/src/outside/town/sim/theMap"
+import { middleOf } from "@/src/shared/sim/places"
 import { isOut } from "@/src/game/sim/people"
 import type { WholeState } from "@/src/game/sim/state"
 import { NO_INPUT } from "@/src/shared/sim/input"
@@ -106,4 +113,38 @@ it("goes through the door at once for who has joined, and only for them", async 
   expect(isOut(one.state(), "p1")).toBe(false)
   expect(streetOf("p1")(one.state()).yard).toBeUndefined()
   expect(streetOf("p2")(two.frame().current).yard).toBeDefined()
+})
+
+it("shows both at home after the first trip, a moment after they left, and goes on from there", async () => {
+  /** Out for a while already, and the friend is about to come in with the fuel. */
+  const { one, two } = await openBoth((players) => {
+    const begun = firstTripInTown(innWorld, { seed: 5, players })
+    const { night } = begun.town!
+    const { fighters } = begun.yard!
+    const at = middleOf(TOWN.home.door)
+    return {
+      ...{ ...begun, step: begun.step + 3000 },
+      yard: {
+        ...begun.yard!,
+        fighters: { ...fighters, p2: { ...fighters.p2, ...at } },
+      },
+      town: {
+        ...begun.town!,
+        night: {
+          ...night!,
+          packs: { ...night!.packs, p2: packOf(["littleFuel"]) },
+        },
+      },
+    }
+  })
+  await pass(1000)
+  const [then, seen] = [one.state(), two.state()]
+  for (const state of [then, seen]) {
+    expect(state.yard).toBeUndefined()
+    expect(nightMinute(state, TOWN_CONFIG)).toBeCloseTo(DAY.evening, -1)
+  }
+  await pass(2000)
+  expect(one.state().step).toBeGreaterThan(then.step + 30)
+  expect(two.state().step).toBeGreaterThan(seen.step + 30)
+  expect(one.state().step - two.state().step).toBeLessThan(20)
 })

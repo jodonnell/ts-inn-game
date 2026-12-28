@@ -26,11 +26,26 @@ it("starts at the first state", () => {
   })
 })
 
-it("takes no state older than the last, or the same one again", () => {
+it("takes no state twice", () => {
   expect(timeline.add(stateAt(2))).toBe(true)
   expect(timeline.add(stateAt(2))).toBe(false)
-  expect(timeline.add(stateAt(1))).toBe(false)
   expect(timeline.latest().step).toBe(2)
+})
+
+it("begins anew at a state from before, as after the first trip, and goes on from there", () => {
+  drawnAt(0)
+  for (let step = 1; step <= 100; step += 1) timeline.add(stateAt(step))
+  drawnAt(16)
+  expect(timeline.add(stateAt(7))).toBe(true)
+  expect(timeline.latest().step).toBe(7)
+  expect(drawnAt(32)).toBe(7)
+  for (let step = 8; step <= 27; step += 1) {
+    timeline.add(stateAt(step))
+    const drawn = drawnAt(32 + (step - 7) * STEP_MS)
+    expect(drawn).toBeGreaterThanOrEqual(7)
+    expect(drawn).toBeLessThanOrEqual(step)
+  }
+  expect(drawnAt(32 + 21 * STEP_MS)).toBeGreaterThan(24)
 })
 
 it("moves evenly, though the states come unevenly", () => {

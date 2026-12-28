@@ -145,7 +145,11 @@ to it yet. One learns by it how it goes out there:
 
 - Only the car nearest to the inn's door has fuel, and its mark is at the edge of the screen. The minute doesn't run and
   isn't shown, the evening stands still, and there is neither baker nor suitcase.
-  The inn goes on meanwhile, as on every trip, so its clock is later once one is home.
+  The inn stands still meanwhile: no step of it is taken. `step` goes on, for the fight and the link, and is set back to a step after they
+  left as they come home. So nothing at the inn has to know of it, and there is no second clock. The weather seen out there goes on by `step`, and is
+  back where it was too. A friend's window takes a state from before its last one as the one to go on from.
+- It is the one trip that takes both. With `town.isFirstNext` the front door leads out to it, and only once both are there: who is alone at it is
+  told to wait, and the friend to come. Nothing in the game sets that yet.
 - One of clay comes once 3 seconds of fuel have run, from out of sight over open ground, 9 to 13 tiles off. Its sign takes a
   second and a half, about three times as long as usual, and its run is slower. Nobody comes after it.
 - Whoever falls gets up again right there after 2 seconds with all they had, and is let be for some seconds.

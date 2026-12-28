@@ -20,7 +20,10 @@ const KEPT = 20
  * come unevenly. It draws a little in the past, between two it already has.
  */
 export type Timeline<State = AnyState> = Readonly<{
-  /** Ignores a state that isn't newer than the last, and then returns false. */
+  /**
+   * Ignores the last state if it comes again, and then returns false. One from before the last
+   * is where the game goes on from now, as after the first trip, and is drawn at once.
+   */
   add: (state: State) => boolean
   latest: () => State
   /** What to draw at a time, in milliseconds. */
@@ -38,7 +41,13 @@ export const createTimeline = <State extends AnyState>(
 
   return {
     add(state) {
-      if (state.step <= latest().step) return false
+      const { step } = latest()
+      if (state.step === step) return false
+      if (state.step < step) {
+        states = [state]
+        drawn = state.step
+        return true
+      }
       states = [...states, state].slice(-KEPT)
       return true
     },

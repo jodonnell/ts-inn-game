@@ -104,8 +104,8 @@ const errandsOf = (
       : [],
   )
 
-/** Who goes out now: whoever is at the front door and up. Nobody waits there for anybody. */
-const goersOf = (
+/** Who is at the front door and up, to go out, while one can. */
+export const atDoorOf = (
   world: World,
   state: WholeState,
   { errands = [] }: Town,
@@ -123,6 +123,26 @@ const goersOf = (
         !errands.includes(id),
     )
     .map(({ id }) => id)
+}
+
+/**
+ * Who goes out now. Nobody waits at the door for anybody but on the first trip of all, which
+ * takes all or nobody.
+ */
+const goersOf = (
+  world: World,
+  state: WholeState,
+  town: Town,
+  inputs: Inputs,
+  config: Config,
+): readonly string[] => {
+  const goers = atDoorOf(world, state, town, config)
+  if (!town.isFirstNext || goers.length === 0) return goers
+  // Who has left for good isn't waited for, but is there too if they come back.
+  const all = state.players.map(({ id }) => id)
+  const isReady = (id: string) =>
+    goers.includes(id) || inputOf(inputs, id).away === "forGood"
+  return all.every(isReady) ? all : []
 }
 
 /**
@@ -200,7 +220,9 @@ const stepInside = (
   const { errands: _, ...rest } = baked
   void _
   const errands = errandsOf(world, about, baked)
-  const goers = goersOf(world, about, { ...baked, errands }, config)
+  const goers = goersOf(
+    ...([world, about, { ...baked, errands }, inputs, config] as const),
+  )
   const talks = talksOn(world, about, baked.talks, config)
   const rests = restingStill(about, baked, inputs)
   const next: Town = {
@@ -213,7 +235,9 @@ const stepInside = (
 }
 
 const goingOut = ({ state, goers }: Inside): WholeState =>
-  goers.length > 0 ? goOut(state, state.town!, false, goers) : state
+  goers.length > 0
+    ? goOut(state, state.town!, state.town!.isFirstNext === true, goers)
+    : state
 
 /**
  * Those who are out as away, for the inn to go on without them. If somebody else minds it, what
@@ -244,7 +268,16 @@ const stepMeanwhile = (
   return stepInside(world, state, withoutThoseOut(state, inputs), inn, config)
 }
 
-/** A step out there, and one of the inn by its rules, or by none. */
+/**
+ * The state on the first trip, as somebody comes home from it: the inn has stood still, so it is
+ * just after they left there. Only `step` has gone on, for who fights and for the link.
+ */
+const asTheyLeft = (state: WholeState): WholeState => {
+  const { night } = state.town!
+  return night?.first ? { ...state, step: night.began + 1 } : state
+}
+
+/** A step out there, and one of the inn by its rules, or by none. On the first trip it has none. */
 const stepOutside = (
   world: World,
   state: WholeState,
@@ -255,9 +288,10 @@ const stepOutside = (
   const was = { yard: state.yard!, night: state.town!.night! }
   const map = mapOf(state.town!.map)
   const out = stepStreet(map, was, state.step, inputs)
-  const { state: inside, goers }: Inside = inn
-    ? stepMeanwhile(world, state, inputs, inn, config)
-    : { state: { ...state, step: state.step + 1 }, goers: [] }
+  const { state: inside, goers }: Inside =
+    inn && !was.night.first
+      ? stepMeanwhile(world, state, inputs, inn, config)
+      : { state: { ...state, step: state.step + 1 }, goers: [] }
   const { night, goIn } = stepLeaving(map, out)
   const people = asInStreet(inside.town!.people, out)
   const next: WholeState = {
@@ -281,7 +315,7 @@ const comingIn = (
     now: WholeState,
     ids: readonly string[],
     how: "home" | "dawn" | "down",
-  ) => (ids.length > 0 ? comeIn(world, now, ids, how, config) : now)
+  ) => (ids.length > 0 ? comeIn(world, asTheyLeft(now), ids, how, config) : now)
   if (phase.kind === "lost" && state.step - phase.since >= NIGHT.lost)
     return home(state, all, "down")
   if (nightMinute(state, config) >= DAY.dawn) return home(state, all, "dawn")

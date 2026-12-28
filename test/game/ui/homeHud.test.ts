@@ -146,3 +146,25 @@ it("has it get light over the street as late as it is at the inn", () => {
   const steps = Math.round((DAY.warns - 24 * 60 + 2) / 0.08)
   expect(isDawnNear({ ...late, step: late.step + steps })).toBe(true)
 })
+
+describe("before the first trip, which takes both", () => {
+  const noon = atTime(begun(["ann", "bob"]), (24 + 12) * 60)
+  const first = withTown(noon, { isFirstNext: true })
+  const said = (state: WholeState) =>
+    ["ann", "bob"].map(
+      (id) => homeHudOf(innWorld, state, id, TOWN_CONFIG)!.together,
+    )
+  const out = innWorld.wayOut!
+
+  it("tells who is at the door to wait, and the other to come", () => {
+    expect(said(first)).toEqual([null, null])
+    expect(said(withAt(first, out, "ann"))).toEqual(["wait", "come"])
+    expect(said(withAt(first, out, "bob"))).toEqual(["come", "wait"])
+  })
+
+  it("tells nobody of it on other days, or who has only a bag for the bin", () => {
+    expect(said(withAt(noon, out, "ann"))).toEqual([null, null])
+    const withBag = withTown(first, { errands: ["ann"] })
+    expect(said(withAt(withBag, out, "ann"))).toEqual([null, null])
+  })
+})
