@@ -137,6 +137,24 @@ describe("guests at breakfast", () => {
   const eaten = (how: typeof thin) =>
     until(set(how), ({ town }) => town!.breakfast!.had.includes(freeGuest))
 
+  it("stay in bed with a hangover, and nobody waits for them", () => {
+    const start = withFree(proper(morning()))
+    const ill = {
+      ...start,
+      guests: start.guests.map(({ craving: _, ...guest }) => {
+        void _
+        return guest.id === freeGuest
+          ? { ...guest, hungover: true as const }
+          : guest
+      }),
+    }
+    for (let state = ill; !state.town!.breakfast?.isOver;) {
+      state = after(state, 50)
+      expect(guestIn(state).plan).toBe("stay")
+      expect(minuteOf(state)).toBeLessThan(11 * HOUR)
+    }
+  })
+
   it("come down for it, eat, and go up again", () => {
     const state = eaten(proper)
     expect(["sit", "stand"]).toContain(guestIn(state).plan)

@@ -52,8 +52,10 @@ const isDown = ({ plan }: Guest) => plan === "sit" || plan === "stand"
 /** Whether they take something along as they go, for good. */
 const isLeaving = (guest: Guest) => guest.plan === "checkOut"
 
-const isUpIn = ({ plan, room, doing }: Guest): boolean =>
+/** Whether they are up in their room. With a hangover nobody thinks of food. */
+const isUpIn = ({ plan, room, doing, hungover }: Guest): boolean =>
   room !== null &&
+  !hungover &&
   plan === "stay" &&
   (doing === "reading" ||
     doing === "working" ||
@@ -119,6 +121,7 @@ const isAllDone = ({ guests, town }: WholeState, { had }: Breakfast): boolean =>
   guests.every(
     (guest) =>
       guest.room === null ||
+      guest.hungover ||
       heldIn(town!).includes(guest.id) ||
       guest.plan === "out" ||
       guest.plan === "leave" ||
