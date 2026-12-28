@@ -7,6 +7,7 @@ import { burnsInADay, daysLeft, stepGenerator } from "@/src/game/sim/generator"
 import { heldIn } from "@/src/game/sim/held"
 import type { WholeState } from "@/src/game/sim/state"
 import { heardOfEvents } from "@/src/game/session/eventEars"
+import { NO_INPUT } from "@/src/shared/sim/input"
 import { todayOf } from "@/src/sim/clock"
 import { moneyOf } from "@/src/sim/money"
 import { innWorld } from "@/src/sim/rooms"
@@ -75,6 +76,15 @@ describe("a guest with air of their own", () => {
     expect(ownerIn(off).checksOut).toBe(todayOf(off, CONFIG) + 1)
     expect(moneyOf(off)).toBe(moneyOf(inThere))
     expect(stateOf(off, innWorld)).not.toBeNull()
+  })
+
+  it("isn't answered by whoever has lost the link meanwhile", () => {
+    const talks = hearingOut(withAt(inThere, door), 1)
+    const away = { ann: { ...NO_INPUT, away: "briefly" } } as const
+    const off = after(talks, 2, away)
+    expect(off.town!.events!.talks).toBeUndefined()
+    expect(itOf(off)).toBeDefined()
+    expect(ownerIn(off).unsettled).toBeUndefined()
   })
 
   it("has the days that the fuel lasts tell of it until the evening", () => {
