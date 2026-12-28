@@ -58,6 +58,17 @@ describe("the chest", () => {
     expect(stateOf(JSON.parse(JSON.stringify(open)), innWorld)).not.toBeNull()
   })
 
+  it("opens though the door that one came in by is still open", () => {
+    const doors = { ...there.doors, "hallway/supply-closet": true }
+    const came = { ...there, doors }
+    const { tap } = interactionsOf(
+      ...([innWorld, came, came.players[0], CONFIG] as const),
+    )
+    expect(tap).toMatchObject({ kind: "door", isFar: true })
+    expect(homeHudOf(innWorld, came, "ann")!.prompt?.kind).toBe("openChest")
+    expect(isOpen(after(came, 1, { ann: pressing }))).toBe(true)
+  })
+
   it("keeps nobody from mending the loose boards around it", () => {
     const { x, y, width, height } = chest
     const step = CONFIG.unitsPerTile / 4

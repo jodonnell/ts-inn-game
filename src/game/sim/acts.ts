@@ -248,14 +248,19 @@ export const actOf = (
     return { kind: "refuel", lacks: lacksFor(town, id) }
   const { tap, hold } = interactionsOf(world, state, player, config)
   const [old] = near
+  // It would shut the door that they came in by, from afar: only with nothing else to do.
+  const isShutting = tap?.kind === "door" && tap.isFar === true
   // Whatever else there is to do comes first, but for a good day that is wished to somebody.
+  const isBusy = hold || (tap && tap.kind !== "greet" && !isShutting)
   const buyer =
-    hold || (tap && tap.kind !== "greet") || !hasAnyToSell(town, id)
+    isBusy || !hasAnyToSell(town, id)
       ? null
       : buyerFor(world, state, player, config)
   const sells: Act | null = buyer ? { kind: "sell", guest: buyer } : null
   // A good day is wished to who has nothing else to say.
   const isGreeting = tap?.kind === "greet" && tap.guest === old?.who
+  if (isShutting && isAtChest(world, place, config))
+    return { kind: "openChest" }
   if (tap && !isGreeting) return event ? null : sells
   if (event) return { kind: "event", act: event }
   if (old) return { kind: "talk", who: old.who, line: old.line }
