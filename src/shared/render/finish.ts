@@ -20,6 +20,7 @@ import {
 } from "three"
 import { GTAOPass } from "three/addons/postprocessing/GTAOPass.js"
 import { FullScreenQuad } from "three/addons/postprocessing/Pass.js"
+import { boilAt, inClay } from "./clay"
 import type { Quality } from "./quality"
 
 /*
@@ -292,7 +293,7 @@ const createGlow = () => {
 const LAY = /* glsl */ `
   float shadeAt(vec2 uv) {
     if (uShade == 0.0) return 1.0;
-    float here = texture2D(tDepth, uv).r * uRange;
+    float here = textureLod(tDepth, uv, 0.0).r * uRange;
     if (here >= uRange) return 1.0;
     vec2 cell = uv * uShadeSize - 0.5;
     vec2 corner = floor(cell);
@@ -319,6 +320,7 @@ const LAY = /* glsl */ `
  */
 const createGrade = () =>
   new RawShaderMaterial({
+    defines: inClay() ? { CLAY: "" } : {},
     uniforms: {
       tDiffuse: { value: null as Texture | null },
       tShade: { value: null as Texture | null },
@@ -389,8 +391,28 @@ const createGrade = () =>
         float w = seen(wide);
         return w < low || w > high ? near : wide;
       }
+      #ifdef CLAY
+        // A lens close to something small: only a band across the middle is sharp.
+        vec3 throughLens(vec2 uv) {
+          float off = smoothstep(0.27, 0.56, abs(uv.y - 0.5));
+          float reach = off * 0.0065 / uPixel.y;
+          vec3 sharp = smoothAt(uv) * shadeAt(uv);
+          if (reach < 0.5) return sharp;
+          vec3 sum = sharp;
+          for (int i = 1; i < 24; i++) {
+            float turn = float(i) * 2.39996;
+            vec2 at = uv + vec2(cos(turn), sin(turn)) * sqrt(float(i) / 24.0) * reach * uPixel;
+            sum += textureLod(tDiffuse, at, 0.0).rgb * shadeAt(at);
+          }
+          return sum / 24.0;
+        }
+      #endif
       void main() {
-        vec3 light = smoothAt(vUv) * shadeAt(vUv);
+        #ifdef CLAY
+          vec3 light = throughLens(vUv);
+        #else
+          vec3 light = smoothAt(vUv) * shadeAt(vUv);
+        #endif
         light += texture2D(tGlow, vUv).rgb * uGlow;
         vec3 color = sRGBTransferOETF(vec4(NeutralToneMapping(light), 1.0)).rgb;
         float bright = dot(color, vec3(0.2126, 0.7152, 0.0722));
@@ -452,6 +474,7 @@ export const createFinish = (
       withGlow = quality.glow
     },
     render(newGlow) {
+      if (inClay()) boilAt(performance.now())
       renderer.setRenderTarget(drawn)
       renderer.clear()
       renderer.render(scene, camera)

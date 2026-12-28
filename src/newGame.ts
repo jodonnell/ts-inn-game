@@ -3,6 +3,7 @@ import { createPeerTransport } from "@/src/shared/net/peers"
 import { createWindowTransport } from "@/src/shared/net/windows"
 import { createGameView } from "./render/gameView"
 import type { DoorCards } from "./render/innScene"
+import { setClay } from "@/src/shared/render/clay"
 import { paintAhead } from "@/src/shared/render/patterns"
 import { createControls, type Controls } from "./session/controls"
 import { createGate, type Gate } from "@/src/shared/session/gate"
@@ -699,6 +700,8 @@ const showTown = (
 
 /** Starts the game in this window. Returns a function that ends it. */
 export const startGame = (reload = () => window.location.reload()) => {
+  // To be tried out with any game: see clay.ts in src/shared/render.
+  setClay(searchParams().has("clay"))
   const poses = searchParams().get("poses")
   if (poses !== null) return showPoses(Number(poses) || 1)
   const controls = createControls([

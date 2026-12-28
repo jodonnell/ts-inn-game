@@ -10,6 +10,7 @@ import {
   type Texture,
   type WebGLProgramParametersWithUniforms,
 } from "three"
+import { GROUND, THINGS, toClay } from "@/src/shared/render/clay"
 import { changeShader, replaceIn } from "@/src/shared/render/shaders"
 import { HIGHEST, MAPS, type LampMap } from "./lampMap"
 import { CHANNELS, LAYERS, MOON, MOST_GLOW, STEM } from "./mason"
@@ -426,7 +427,12 @@ export const createTownMaterial = (uniforms: TownUniforms, sign?: Texture) => {
     )
   }
   material.customProgramCacheKey = () => `town ${sign ? "sign" : ""}`
-  return material
+  return toClay(material, {
+    ...THINGS,
+    pressed: "pattern.r",
+    // Lamps are looked up by which way it faces.
+    then: "facing = normalize( inverseTransformDirection( normal, viewMatrix ) );",
+  })
 }
 
 /** That of the ground: `areas` says what it is where, five times a tile each way. */
@@ -545,5 +551,5 @@ export const createGroundMaterial = (
     )
   }
   material.customProgramCacheKey = () => "town ground"
-  return material
+  return toClay(material, { ...GROUND, pressed: "pattern.r" })
 }

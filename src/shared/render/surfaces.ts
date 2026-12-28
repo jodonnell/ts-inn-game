@@ -9,6 +9,7 @@ import {
 } from "three"
 import { paintPatterns, PATTERNS, SIZE } from "./patterns"
 import { replaceIn } from "./shaders"
+import { PEOPLE, THINGS, toClay } from "./clay"
 
 /*
  * The material of everything solid in the inn. The colour is in the shape,
@@ -57,6 +58,16 @@ const createPatterns = (stillHere?: () => void) => {
   texture.anisotropy = 2
   texture.needsUpdate = true
   return texture
+}
+
+/** In clay the lines of a pattern are pressed in, and its colours nearly run together. */
+const IN_CLAY = {
+  pressed: "dot( pattern.rgb, vec3( 0.333 ) )",
+  then: /* glsl */ `
+    diffuseColor.rgb *= mix( vec3( 1.0 ),
+      ( textureLod( uPatterns, vSurface.xyz, 5.0 ).rgb + 0.02 ) / ( pattern.rgb + 0.02 ), 0.5 );
+    // Clay is never as smooth as varnish.
+    pattern.a *= 0.35;`,
 }
 
 /** How much of the light that falls on something glossy is seen in it. */
@@ -137,7 +148,7 @@ ${READ}
   }
   // By default it is the code above, which is the same for both.
   material.customProgramCacheKey = () => `surface ${soft}`
-  return material
+  return toClay(material, { ...(soft > 0 ? PEOPLE : THINGS), ...IN_CLAY })
 }
 
 export const createMask = (): Material =>

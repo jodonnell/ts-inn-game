@@ -9,6 +9,7 @@ import {
   type SkinnedMesh,
 } from "three"
 import { bendable } from "./bendable"
+import { clayTick, inClay } from "./clay"
 import {
   BODY,
   FACE,
@@ -261,9 +262,16 @@ export const createFigure = (
     face.gape.scale.set(1 + 0.08 * open, 1 + 0.32 * open, 1)
   }
 
+  let pose = -1
   return {
     mesh,
     hold(stance, { swells = 0, winks = stance.face.eyes } = {}) {
+      if (inClay()) {
+        // As if somebody had to move them by hand: each pose is held for a while.
+        const now = clayTick(performance.now())
+        if (now === pose) return
+        pose = now
+      }
       const size = 1 + swells
       body.scale.setScalar(size)
       head.scale.setScalar(headSize / size)
