@@ -105,6 +105,7 @@ comes home with whoever found them, also if the other stays out. They don't come
 - The burner is always in one spot of a map (`always`) until somebody has brought it home. If it is
   lost again before it is built in, it lies there once more. The battery and the seal of the scrubber (`PARTS` in `gives.ts`) lie
   where one would look for them, for as long as the scrubber lacks them and there is none at the inn or in a backpack.
+  One that somebody has seen and left stays there until the next morning.
 - **The east wing** has always stood there, and is won back in stages: the way in is cleared off the lobby, for two pieces of wood,
   and then wires for the lamps of its hallway take one of metal. Until then one works by lantern there. After that each of its five
   rooms is a project of its own, in any order. One takes two pieces of wood and one of metal, which fit into the first backpack, so

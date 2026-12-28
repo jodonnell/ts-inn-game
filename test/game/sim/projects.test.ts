@@ -245,6 +245,43 @@ describe.each(PARTS)("the %s for the scrubber", (part) => {
     expect(timesOutThere(start(), { had: [part] })).toBeGreaterThan(3)
   })
 
+  it("is gone on the next trip of a day on which one was brought, but where somebody has seen it", () => {
+    const [first] = Array.from({ length: 12 }, (_, seed) =>
+      goOut(start(), { ...start().town!, seed }),
+    ).filter(({ town }) =>
+      Object.values(town!.night!.lies).flat().includes(part),
+    )
+    const { town } = first
+    const { lies } = town!.night!
+    const spot = Object.keys(lies).find((id) => lies[id].includes(part))!
+    const again = (shown: number, chest: Town["chest"]) => {
+      const left = { lies, uncovered: { [spot]: { shown, took: 0 } } }
+      const { today, night: _, ...rest } = town!
+      void _
+      const state = { ...start(), step: first.step }
+      const next = goOut(state, {
+        ...{ ...rest, chest, today: { ...today!, left } },
+      })
+      return next.town!.night!.lies
+    }
+    const many = (of: typeof lies) =>
+      Object.values(of)
+        .flat()
+        .filter((each) => each === part).length
+    const brought = [{ what: part, x: 0, y: 0 }]
+    expect(again(0, [])).toEqual(lies)
+    expect(many(again(0, brought))).toBe(0)
+    const seen = again(lies[spot].length, brought)
+    expect(seen[spot]).toEqual(lies[spot])
+    expect(many(seen)).toBe(lies[spot].filter((each) => each === part).length)
+    // All else is as it was left.
+    const others = (of: typeof lies) =>
+      Object.values(of)
+        .flat()
+        .filter((each) => each !== part)
+    expect(others(again(0, brought))).toEqual(others(lies))
+  })
+
   it("doesn't once it is built in", () => {
     const [before, after] = part === battery ? [1, 2] : [2, 2]
     expect(timesOutThere(at(before))).toBeGreaterThan(3)
