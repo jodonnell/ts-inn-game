@@ -3,7 +3,7 @@
 The inn was a game of its own: a first day of disasters, a mortgage that climbs, and two events a day. Now it is the home
 that one goes out from (`town-plan.md`). What doesn't serve that is cut, whole, before anything new is built in its place.
 
-**Status:** agreed on 2026-12-27, and under way. The new first day is a draft, further down.
+**Status:** agreed on 2026-12-27. All that goes is cut (steps 0 to 7). The new first day is a draft, further down.
 
 **What stays has to do one of three things:** give a reason to go out, show what was brought home, or be the light work of
 the day that pays for it.
@@ -50,8 +50,8 @@ What hangs on something else goes before it. Events and stories use pieces of th
       (step 8), each costs $100 and nothing else.
 - [x] 5b **Rooms 4 and 5** are boarded up from the start, not by a storm on Saturday.
 - [x] 6 **Things to buy that are only a joke:** karaoke, the parrot, the portrait, the vending machine.
-- [ ] 7 **Look again.** Unused code, docs, `tech-debt.org`, and machinery that is too large for what is left: picking one
-      event a day at most out of six needs less than `pickEvents.ts` does.
+- [x] 7 **Look again.** Unused code, and the names of what was cut, in code and pictures. `pickEvents.ts` stays as it is,
+      since new events that fit this world are to come. Older plans in `docs/` still name what was cut: they are history.
 
 Then what is built instead, test first, each a piece of its own:
 
