@@ -190,6 +190,44 @@ describe("guests who leave as there is no air left", () => {
   })
 })
 
+describe("a guest on the phone", () => {
+  const reads = first.guests.find(({ doing }) => doing === "reading")!
+  const { step } = first
+  const at = Math.floor(timeOf(first, TOWN_CONFIG))
+  const call = { at, by: reads.id, what: "towel" } as const
+  const calls: WholeState = {
+    ...first,
+    phone: {
+      ...{ ...first.phone, day: todayOf(first, TOWN_CONFIG), calls: [call] },
+      rings: { by: reads.id, since: step },
+    },
+  }
+  const { rings: _, ...phone } = calls.phone
+  void _
+  const speaks: WholeState = {
+    ...{ ...calls, phone },
+    players: first.players.map((each) => ({
+      ...each,
+      talk: { guest: reads.id, line: "asksForTowel", since: step },
+    })),
+  }
+
+  it.each([
+    ["rings", calls],
+    ["speaks", speaks],
+  ])("has hung up as they flee, if it still %s", (_, state) => {
+    expect(isRight(state)).toBe(true)
+    const stock = { ...state.town!.stock, fuel: 0, littleFuel: 0 }
+    const gone = until(
+      withTown(state, { stock, tank: 0, air: 1, luxuries: true }),
+      ({ town }) => town!.airing !== undefined,
+      ...([{}, 9] as const),
+    )
+    expect(gone.guests.find(({ id }) => id === reads.id)?.plan).toBe("leave")
+    expect(isRight(gone)).toBe(true)
+  })
+})
+
 describe("a day in a town", () => {
   it("may bring more guests than one at an inn by itself", () => {
     const day = todayOf(first, TOWN_CONFIG) + 1

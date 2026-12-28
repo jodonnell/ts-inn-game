@@ -3,7 +3,9 @@ import { isAsleep } from "@/src/sim/beds"
 import { dayOf, minutesIntoDay, timeOf } from "@/src/sim/clock"
 import type { Config } from "@/src/sim/config"
 import type { Seat } from "@/src/sim/seats"
-import type { Guest } from "@/src/sim/state"
+import { canBeOnPhone, isOnPhone } from "@/src/sim/phone"
+import type { Guest, Player } from "@/src/sim/state"
+import { withoutTalk } from "@/src/sim/talking"
 import type { WholeState } from "./state"
 import { findRoom, type World } from "@/src/sim/world"
 import { chance } from "@/src/outside/combat/sim/yard/chance"
@@ -162,6 +164,22 @@ export const withoutTheirCalls = (
       ...{ ...phone, calls: kept },
       ...(rings && !isTheirs && { rings }),
     },
+  }
+}
+
+/** The state with the phone hung up for whoever the town has just had do something else. */
+export const hungUp = (state: WholeState): WholeState => {
+  const { phone, players, guests } = state
+  const { rings, ...quiet } = phone
+  const isCutOff = (id: string) =>
+    guests.some((guest) => guest.id === id && !canBeOnPhone(guest))
+  const isLeft = ({ talk }: Player) =>
+    talk !== undefined && isOnPhone({ talk }) && isCutOff(talk.guest)
+  const isRinging = rings !== undefined && isCutOff(rings.by)
+  if (!isRinging && !players.some(isLeft)) return state
+  return {
+    ...{ ...state, phone: isRinging ? quiet : phone },
+    players: players.map((each) => (isLeft(each) ? withoutTalk(each) : each)),
   }
 }
 
