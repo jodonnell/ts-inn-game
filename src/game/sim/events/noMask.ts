@@ -59,7 +59,7 @@ const goalFor = (
   { guests, town }: WholeState,
   who: NoMask,
   config: Config,
-): ReturnType<typeof towardsWall> => {
+): Omit<ReturnType<typeof towardsWall>, "before"> => {
   const seats = lobbySeats(world)
   switch (who.odd) {
     case "wall":

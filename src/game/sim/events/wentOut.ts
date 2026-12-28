@@ -71,12 +71,14 @@ const goesOn = (
   config: Config,
 ): WholeState => {
   const isGoing = wentOut.does === "goes"
-  const { goal } = isGoing
-    ? { goal: world.wayOut! }
-    : towardsWall(
-        ...([world, guest.place] as const),
-        ...([[state.town!.seed, wentOut.since], config] as const),
-      )
+  const wall = () =>
+    towardsWall(
+      ...([world, guest.place] as const),
+      ...([[state.town!.seed, wentOut.since], config] as const),
+    )
+  const { every, for: long } = WENT_OUT.stepsBack
+  const isBack = state.step % every < long
+  const goal = isGoing ? world.wayOut! : isBack ? wall().before : wall().goal
   const { who, doors, isThere } = walked(world, state, guest, goal, config)
   if (!isGoing || !isThere) return { ...withGuest(state, who), doors }
   return withEvents(

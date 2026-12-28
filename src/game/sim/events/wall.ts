@@ -47,13 +47,18 @@ export const towardsWall = (
   { x, y }: Place,
   [seed, which]: readonly [number, number],
   config: Config,
-): Readonly<{ goal: Place; isLast: boolean }> => {
+): Readonly<{
+  goal: Place
+  isLast: boolean
+  /** Right in front of where they stand. */
+  before: Place
+}> => {
   const all = atBackWall(world, config)
-  if (all.length === 0) return { goal: world.desk, isLast: true }
+  if (all.length === 0)
+    return { goal: world.desk, isLast: true, before: world.desk }
   const at = all[chance(seed, "wall", which, all.length)]
   const { unitsPerTile: tile } = config
   const isUpTo = x === at.x && y >= at.y && y - at.y <= tile
-  return isUpTo
-    ? { goal: at, isLast: true }
-    : { goal: { x: at.x, y: at.y + tile }, isLast: false }
+  const before = { x: at.x, y: at.y + tile }
+  return { goal: isUpTo ? at : before, isLast: isUpTo, before }
 }

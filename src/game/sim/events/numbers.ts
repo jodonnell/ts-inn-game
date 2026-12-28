@@ -56,6 +56,8 @@ export const WENT_OUT = {
   back: 27 * 60,
   /** They stand there until then, and leave. */
   leaves: 7 * 60 + 40,
+  /** Every so many steps they step back from the wall for so many, and then up to it again. */
+  stepsBack: { every: 240, for: 20 },
   /** What they give for being fetched, and for how many minutes they would. */
   ...{ pays: 45, thanksFor: 6 * 60 },
 } as const

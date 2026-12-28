@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { stateOf } from "@/src/game/sim/check"
+import { WENT_OUT } from "@/src/game/sim/events/numbers"
 import { eventInTown } from "@/src/game/sim/events/tryOut"
 import { goOut } from "@/src/game/sim/leaving"
 import type { WholeState } from "@/src/game/sim/state"
@@ -136,6 +137,29 @@ describe("a guest who went out", () => {
     expect(wentOutOf(back)!.does).toBe("isOut")
     expect(guestOf(back, who)!.plan).toBe("out")
     expect(strayOf(outside(back))).toMatchObject(wentOutOf(back)!.at)
+  })
+
+  it("steps back now and then, and up to the wall again, with their face to it", () => {
+    let now = until(
+      atTime(told, 27 * 60 - 1),
+      (state) => wentOutOf(state)!.does === "stands",
+    )
+    // The night goes by at once, in which nobody sees them walk there.
+    now = until(now, ({ players }) =>
+      players.every(({ inBed }) => inBed === undefined),
+    )
+    let way = { x: 0, y: 0 }
+    const { every } = WENT_OUT.stepsBack
+    const last = (Math.floor(now.step / every) + 2) * every - 1
+    while (now.step < last) {
+      const before = guestOf(now, who)!.place
+      now = after(now, 1)
+      const { x, y } = guestOf(now, who)!.place
+      if (x !== before.x || y !== before.y)
+        way = { x: x - before.x, y: y - before.y }
+    }
+    expect(way.x).toBe(0)
+    expect(way.y).toBeLessThan(0)
   })
 
   it("comes back by themselves in the night, and stands there", () => {
