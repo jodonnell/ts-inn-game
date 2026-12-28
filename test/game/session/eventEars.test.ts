@@ -1,0 +1,54 @@
+import { expect, it } from "vitest"
+import { eventInTown } from "@/src/game/sim/events/tryOut"
+import type { WholeState } from "@/src/game/sim/state"
+import { heardOfEvents } from "@/src/game/session/eventEars"
+import { innWorld } from "@/src/sim/rooms"
+import { insideFrontDoor } from "@/src/sim/ways"
+import { after, until, withAt } from "../sim/days"
+
+/* What is heard of what the day brought. */
+
+const options = { seed: 5, players: ["ann"] }
+
+/** All that ann hears in so many steps. */
+const heardIn = (state: WholeState, steps: number) => {
+  let [last, now] = [state, state]
+  return Array.from({ length: steps }, () => {
+    ;[last, now] = [now, after(now, 1)]
+    return heardOfEvents(innWorld, last, now, "ann")
+  }).flat()
+}
+
+it("knocks at the front door again and again, louder the nearer one is", () => {
+  const knocks = until(
+    eventInTown(innWorld, { ...options, event: "no-mask" }),
+    ({ town }) => town?.events?.noMask !== undefined,
+  )
+  const near = heardIn(withAt(knocks, insideFrontDoor(innWorld)!), 400)
+  expect(new Set(near.map(({ name }) => name))).toEqual(new Set(["knocks"]))
+  expect(near.length).toBeGreaterThan(1)
+  expect(near.length).toBeLessThan(6)
+  const { hallwayEntrance } = innWorld.guestRooms["room-3"]
+  const [far] = heardIn(withAt(knocks, hallwayEntrance), 400)
+  expect(far.loudness).toBeLessThan(near[0].loudness)
+  expect(far.loudness).toBeGreaterThan(0)
+  const inBed = knocks.players.map((each) => ({ ...each, inBed: 2 }))
+  const two = { ...after(knocks, 200), players: inBed }
+  expect(heardOfEvents(innWorld, { ...knocks, players: inBed }, two, "ann"))
+    // Nobody hears it in their sleep.
+    .toEqual([])
+})
+
+it("gurgles by the generator while somebody siphons, and no longer", () => {
+  const goes = until(
+    eventInTown(innWorld, { ...options, event: "hose" }),
+    ({ town }) => town?.events?.hose !== undefined,
+  )
+  expect(heardIn(goes, 50)).toEqual([])
+  const at = until(goes, ({ town }) => town!.events!.hose!.does === "siphons")
+  const heard = heardIn(at, 300)
+  expect(heard.length).toBeGreaterThan(2)
+  expect(heard[0].name).toBe("siphons")
+  const back = until(at, ({ town }) => town!.events!.hose!.does === "back")
+  expect(heardIn(back, 200)).toEqual([])
+})

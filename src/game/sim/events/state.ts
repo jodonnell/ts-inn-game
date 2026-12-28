@@ -1,5 +1,6 @@
 import type { LootId } from "@/src/outside/town/sim/place"
 import type { Guest } from "@/src/sim/state"
+import type { Place } from "@/src/sim/world"
 import type { EventLineId, NoteId } from "./lines"
 
 /*
@@ -37,9 +38,31 @@ export type NoMask = Walker &
     isThere?: true
   }>
 
+/** A guest who gets fuel out of the generator: see hose.ts. */
+export type Hose = Readonly<{
+  who: string
+  /** They go there, are at it, go back, or have done so without a word from anybody. */
+  does: "goes" | "siphons" | "back" | "hides"
+  since: number
+  took: number
+  /** How much they get, if nobody comes. */
+  most: number
+  /** What drips on the way back. */
+  drops: readonly Place[]
+  /** Somebody has had words with them, and they are only on their way back. */
+  isCaught?: true
+  /** It has been told that there is less in it. */
+  isTold?: true
+}>
+
 export type EventsNow = Readonly<{
   talks?: Readonly<Record<string, EventTalk>>
   /** What was told last, to everybody. */
   note?: Readonly<{ id: NoteId; since: number; what?: LootId }>
   noMask?: NoMask
+  hose?: Hose
 }>
+
+/** The guests who only do what an event has them do. */
+export const heldByEvents = ({ hose }: EventsNow = {}): readonly string[] =>
+  hose && hose.does !== "hides" ? [hose.who] : []

@@ -50,6 +50,8 @@ import { storeOf } from "@/src/game/sim/storeroom"
 import { withHousemates } from "@/src/game/sim/home"
 import { nightMinute } from "@/src/game/sim/stepTown"
 import { nowOf, strikesOut, withWeather } from "@/src/game/sim/weather"
+import { createEventsView } from "@/src/game/render/events"
+import { createEventAudio } from "@/src/game/ui/eventAudio"
 import { createGeneratorView } from "@/src/game/render/generator"
 import { createLarderView } from "@/src/game/render/larder"
 import { createTrophyView } from "@/src/game/render/trophy"
@@ -321,7 +323,12 @@ const showGame = ({
     stillHere: game.stillHere,
     getZoom: zoom.level,
     ...{ container, doorCards, isShown, withOthers: withHousemates },
-    more: [createTrophyView, createLarderView, createGeneratorView],
+    more: [
+      createTrophyView,
+      createLarderView,
+      createGeneratorView,
+      createEventsView,
+    ],
     onDraw: pictures.show,
     isBellRung: (last, state) => isBellRung(last, state, CONFIG),
   })
@@ -415,6 +422,8 @@ const showTown = (
   const inn = showGame({
     ...{ ...options, game: indoors, container: innStage, isShown },
   })
+  const events = inn.playing && createEventAudio(innWorld, playerId)
+  const unhear = events ? game.watch(events.follow) : () => {}
   const street =
     inn.playing &&
     showYard({
@@ -463,6 +472,8 @@ const showTown = (
     },
     end() {
       unwatch()
+      unhear()
+      events?.dispose()
       leaveHome()
       inn.end()
       street?.dispose()

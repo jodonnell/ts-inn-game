@@ -41,4 +41,11 @@ export type TownEvent = Omit<LaterEvent, "start"> &
       playerId: string,
       config: Config,
     ) => WholeState
+    /** The same of one who has walked off before that. */
+    walkedOff?: (
+      world: World,
+      state: WholeState,
+      talk: EventTalk,
+      config: Config,
+    ) => WholeState
   }>

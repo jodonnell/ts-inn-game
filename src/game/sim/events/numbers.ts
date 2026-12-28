@@ -30,3 +30,21 @@ export const NO_MASK = {
   looks: 8,
   gifts: ["littleFuel", "coffee", "flour"],
 } as const
+
+/** Who gets fuel out of the generator: see hose.ts. Times are in minutes after midnight. */
+export const HOSE = {
+  comes: { from: 22 * 60 + 20, to: 23 * 60 + 40 },
+  /** They get so much of a day's fuel at most, in percent, */
+  share: 50,
+  /** which takes them so many steps. */
+  // 50 seconds
+  lasts: 1000,
+  /** They lose a drop every so many tiles, */
+  drips: 1.8,
+  /** and so many at most, */
+  drops: 40,
+  /** and those are dry by then on the next day. */
+  dry: 12 * 60,
+  /** What they pay for it. */
+  pays: 30,
+} as const

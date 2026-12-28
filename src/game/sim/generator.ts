@@ -36,9 +36,13 @@ const BEGINS_WITH_DAYS = 2
 const burnsPerStep = ({ guests }: Pick<WholeState, "guests">): number =>
   BURNS.inn + BURNS.guest * guests.filter(({ room }) => room !== null).length
 
+/** How much of it goes in a day with the guests who are here now. */
+export const burnsInADay = (state: Pick<WholeState, "guests">): number =>
+  DAYTIME * burnsPerStep(state)
+
 /** How many days it lasts with the guests who are here now. */
 export const daysLeft = (state: Pick<WholeState, "guests" | "town">): number =>
-  (state.town?.tank ?? 0) / (burnsPerStep(state) * DAYTIME)
+  (state.town?.tank ?? 0) / burnsInADay(state)
 
 /** What is in it as a game begins with these guests. */
 export const tankAtFirst = (state: Pick<WholeState, "guests">): number =>

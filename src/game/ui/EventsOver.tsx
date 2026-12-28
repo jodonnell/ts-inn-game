@@ -113,11 +113,11 @@ export const EventsOver = ({
         </p>
       )}
       {note && (
-        <p className="event-note note" role="status">
+        <div className="event-note note" role="status">
           {words.notes[note.id](
             note.what && townWordsOf(locale).loot[note.what],
           )}
-        </p>
+        </div>
       )}
     </>
   )

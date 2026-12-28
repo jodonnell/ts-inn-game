@@ -52,17 +52,34 @@ export const EVENT_WORDS: Readonly<Record<Locale, EventWords>> = {
         "I'm told I was a little odd today. I do apologise to the wall.",
         "Here, take this. I don't know why I was carrying it.",
       ],
+      hoseCaught: [
+        "Ah. You're up. I was only looking at your generator.",
+        "With a hose, yes. It's for my car. I'd like to be further away by Tuesday.",
+        "I can pay for it. Or I put it back, and we never speak of this at breakfast.",
+      ],
+      hoseFound: [
+        "Drops? In front of my door? How strange. I sleep very deeply.",
+        "All right. It was me. I have money. Please don't tell the others.",
+      ],
     },
     offers: {
       noMaskAsks: {
         yes: "Let them in. They look thirsty",
         no: "Or walk off, and leave them out there",
       },
+      hoseCaught: {
+        yes: "Let them pay for it",
+        no: "Or walk off: they put it back, and leave tomorrow",
+      },
+      hoseFound: { yes: "Take the money", no: "Or walk off, and say no more" },
     },
     notes: {
       noMaskKnocks: () => "Somebody is knocking at the front door.",
       noMaskLeft: (what) =>
         `Your visitor has gone, and has left something on the desk: ${what}.`,
+      hoseHeard: () => "Something gurgles, out by the generator.",
+      hoseLess: () =>
+        "There is less in the generator than last night. And something has dripped.",
     },
     does: { talk: "Talk", goOn: "Go on", end: "Right" },
     knocks: "Knock, knock.",
@@ -83,17 +100,37 @@ export const EVENT_WORDS: Readonly<Record<Locale, EventWords>> = {
         "Me dicen que hoy he estado algo raro. Le pido disculpas a la pared.",
         "Tenga, quédese con esto. No sé por qué lo llevaba encima.",
       ],
+      hoseCaught: [
+        "Ah. Sigue usted en pie. Solo miraba su generador.",
+        "Con una manguera, sí. Es para mi coche. Me gustaría estar más lejos antes del martes.",
+        "Puedo pagarlo. O lo devuelvo, y no se habla de esto en el desayuno.",
+      ],
+      hoseFound: [
+        "¿Gotas? ¿Delante de mi puerta? Qué raro. Yo duermo como un tronco.",
+        "Está bien. Fui yo. Tengo dinero. No se lo diga a los demás, por favor.",
+      ],
     },
     offers: {
       noMaskAsks: {
         yes: "Dejar que pase. Parece que tiene sed",
         no: "O alejarse, y dejar que se quede fuera",
       },
+      hoseCaught: {
+        yes: "Dejar que lo pague",
+        no: "O alejarse: lo devuelve, y mañana se marcha",
+      },
+      hoseFound: {
+        yes: "Aceptar el dinero",
+        no: "O alejarse, y no decir nada más",
+      },
     },
     notes: {
       noMaskKnocks: () => "Alguien llama a la puerta de la calle.",
       noMaskLeft: (what) =>
         `Su visita se ha marchado y ha dejado algo en el mostrador: ${what}.`,
+      hoseHeard: () => "Algo gorgotea, por donde el generador.",
+      hoseLess: () =>
+        "En el generador hay menos que anoche. Y algo ha goteado.",
     },
     does: { talk: "Hablar", goOn: "Seguir", end: "Bien" },
     knocks: "Toc, toc.",

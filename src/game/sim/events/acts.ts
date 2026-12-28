@@ -107,5 +107,12 @@ export const eventTalksOn = (
     )
   }
   const over = all.filter((each) => !isOn(each))
-  return over.reduce((now, [id]) => withTalk(now, id, null), state)
+  return over.reduce(
+    (now, [id, talk]) =>
+      NEW_EVENTS.reduce(
+        (each, { walkedOff }) => walkedOff?.(world, each, talk, config) ?? each,
+        withTalk(now, id, null),
+      ),
+    state,
+  )
 }

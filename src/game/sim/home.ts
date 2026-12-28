@@ -12,6 +12,7 @@ import { BAKER } from "./acts"
 import { BREAD, RECOVERY } from "@/src/outside/town/sim/gives"
 import { bakesAt, lobbySeats } from "./places"
 import { innHas, takenOut } from "./storeroom"
+import { heldIn } from "./held"
 import { walkersOf } from "./events/people"
 import type { Housemate, Town } from "./state"
 
@@ -27,12 +28,6 @@ export const BAKER_LOOK = 17
 
 /** So far off that nothing else comes of it. */
 const LONG = 1200
-
-/** Guests who only do what the town has them do, by their ids. */
-const heldIn = ({ patient, teller }: Town): readonly string[] => [
-  ...(patient.thanked ? [] : [patient.id]),
-  ...(teller === undefined ? [] : [teller]),
-]
 
 /** Somebody in a seat of the lobby, who stays there. */
 export const seated = (guest: Guest, seat: Seat, now: number): Guest => ({

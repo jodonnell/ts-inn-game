@@ -4,18 +4,21 @@ import {
   isStep,
   isTrue,
   keyOf,
+  listOf,
   maybe,
   recordOf,
+  where,
   whole,
   type Is,
 } from "@/src/shared/sim/is"
 import { isLoot, listed } from "@/src/outside/town/sim/check"
 import { placesIn } from "@/src/sim/check/places"
 import type { World } from "@/src/sim/world"
+import { TANK } from "../generator"
 import { EVENT_LINES, NOTES } from "./lines"
 import { NEW_EVENTS } from "./list"
-import { NO_MASK } from "./numbers"
-import type { EventsNow, EventTalk, NoMask } from "./state"
+import { HOSE, NO_MASK } from "./numbers"
+import type { EventsNow, EventTalk, Hose, NoMask } from "./state"
 
 /* Whether data from a friend's window is right in what the events of a town have to do with. */
 
@@ -51,6 +54,18 @@ export const areEventsIn = (world: World): Is<EventsNow> => {
     note: maybe(
       recordOf<NonNullable<EventsNow["note"]>>({
         ...{ id: keyOf(NOTES), since: isStep, what: maybe(isLoot) },
+      }),
+    ),
+    hose: maybe(
+      recordOf<Hose>({
+        ...{
+          who: isId,
+          since: isStep,
+          drops: where(listOf(isPlace), ({ length }) => length <= HOSE.drops),
+        },
+        does: keyOf({ goes: 0, siphons: 0, back: 0, hides: 0 }),
+        ...{ took: whole(0, TANK.holds), most: whole(0, TANK.holds) },
+        ...{ isCaught: maybe(isTrue), isTold: maybe(isTrue) },
       }),
     ),
     noMask: maybe(
