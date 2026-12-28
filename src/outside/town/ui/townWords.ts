@@ -6,7 +6,7 @@ import type { Freed } from "@/src/outside/town/sim/state"
 import type { Call, Hint } from "./townHud"
 import type { Locale } from "@/src/shared/ui/locale"
 import { REGULAR_WORDS, type RegularWords } from "./regularWords"
-import { STORY_WORDS, type StoryWords } from "./storyWords"
+import { STORIES_OF_OLD, STORY_WORDS, type StoryWords } from "./storyWords"
 import { STAFF_OF_OLD, STAFF_WORDS } from "./staffWords"
 
 /*
@@ -1139,6 +1139,7 @@ const OF_OLD: Readonly<
 > = {
   en: {
     lines: {
+      ...STORIES_OF_OLD.en.lines,
       ...STAFF_OF_OLD.en.lines,
       tellerTells: [
         TOWN_WORDS.en.lines.tellerTells[0],
@@ -1175,6 +1176,7 @@ const OF_OLD: Readonly<
   },
   es: {
     lines: {
+      ...STORIES_OF_OLD.es.lines,
       ...STAFF_OF_OLD.es.lines,
       tellerTells: [
         TOWN_WORDS.es.lines.tellerTells[0],
@@ -1217,6 +1219,7 @@ const wordsOfOld = (locale: Locale): TownWords => {
   return {
     ...words,
     lookFor,
+    errands: STORIES_OF_OLD[locale].errands,
     tasks: { ...words.tasks, ...tasks },
     lines: { ...words.lines, ...lines },
   }
