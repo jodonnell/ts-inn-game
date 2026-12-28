@@ -261,8 +261,8 @@ Chosen from the user's notes on 2026-12-28, to be built while they sleep. They c
       does for a trip is in `raid.md`.
 - [x] 6.3 **More rooms, cheaply.** The east wing is won back by hand: the way in, the light in its hallway, then each of its five rooms, for wood and metal. Whoever lives at the inn takes one as it was found, and puts it
       in order. That the first can be had by day 5 or 6 is still to be measured with the numbers of 5.1.
-- [ ] 6.4 **Guests who come back.** Five of them, with a name, a face, a want and a small story over three visits, who remember what one did.
-- [ ] 6.5 **What the residents want.** Ambrose and Basil each have a story in three steps, which leads out to a place and changes something at the inn.
+- [x] 6.4 **Guests who come back.** Silas, Kevin, Judith, Hugo and Stanley, three visits each, who remember what one did. See `town-plan.md`, "Guests who come back".
+- [x] 6.5 **What the residents want.** Ambrose and Basil have three wishes each, and a shelf in the lobby keeps what stays of them. See `town-plan.md`, "What they want".
 
 _Not chosen, as it is the user's to say: what one does with a thief who is caught, violence towards guests, and the machine at the end of the map._
 
