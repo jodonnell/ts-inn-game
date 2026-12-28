@@ -5,10 +5,14 @@ import { packOf } from "@/src/outside/town/sim/packing"
 import { RESCUED, TILE, type RescuedId } from "@/src/outside/town/sim/place"
 import { lobbySeats } from "./places"
 import { RESIDENTS, withRoomFor } from "./residents"
+import { todayOf } from "@/src/sim/clock"
+import { TOWN_CONFIG } from "./config"
 import { mapOf } from "@/src/outside/town/sim/theMap"
 import { afternoonInTown } from "./begin"
 import { goOut } from "./leaving"
 import type { WholeState } from "./state"
+import { STORIES } from "./stories/residents"
+import type { StoryId } from "./stories/state"
 
 /*
  * Games to try out those who live at the inn in, each next to what it is about. None of them is
@@ -87,8 +91,39 @@ const allAtHome: Begin = (world, options) => {
   return RESCUED.reduce(housed, state)
 }
 
+/** The same, with the first of what one of them wants done, and the second to be told now. */
+const wantsSecond =
+  (story: StoryId): Begin =>
+  (world, options) => {
+    const state = allAtHome(world, options)
+    const { who, steps } = STORIES[story]
+    const day = todayOf(state, TOWN_CONFIG)
+    const town = state.town!
+    const { place } = town.residents[who]!
+    const people = Object.fromEntries(
+      Object.entries(town.people).map(([id, each]) => [
+        id,
+        { ...each, blue: 1 },
+      ]),
+    )
+    return {
+      ...state,
+      players: state.players.map((each) => ({ ...each, place })),
+      town: {
+        ...{ ...town, people },
+        stories: {
+          last: day,
+          residents: { [story]: { step: 1, does: "asks", since: day } },
+          made: [steps[0].leaves],
+        },
+      },
+    }
+  }
+
 /** By what they are asked for in the address: see newGame.ts. */
 export const RESIDENT_TRIALS = {
   "town-armorer": besideArmorer,
   "town-residents": allAtHome,
+  "town-ambrose-2": wantsSecond("ambrose"),
+  "town-basil-2": wantsSecond("basil"),
 } as const satisfies Readonly<Record<string, Begin>>
