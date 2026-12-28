@@ -141,6 +141,7 @@ test("one throws a thing away by holding X, and not by pressing it", async ({
   await chest.getByRole("button", { name: /Soap/ }).hover()
   const kept = async () =>
     (await stateOf(page)).town!.chest.map(({ what }) => what)
+  await hasSettled(page)
   await page.keyboard.press("x")
   // It takes turns with other keys, so what was only pressed is over by then.
   await page.keyboard.press("r")
@@ -150,6 +151,15 @@ test("one throws a thing away by holding X, and not by pressing it", async ({
   await page.keyboard.up("x")
   expect((await stateOf(page)).town!.packs.p1).toHaveLength(2)
 })
+
+/** Nothing is sold or thrown away just as it opens, as one may press twice for that. */
+const hasSettled = (page: Page) =>
+  expect
+    .poll(async () => {
+      const { step, town } = await stateOf(page)
+      return step - (town!.looks?.p1?.since ?? step)
+    })
+    .toBeGreaterThan(NIGHT.settles)
 
 /** Beside a guest who sits in the lobby, with something to sell. */
 const byGuest = (): WholeState => {
@@ -175,6 +185,7 @@ test("one sells to a guest, out of the backpack and the chest, by the price on e
   const sale = page.getByRole("dialog", { name: "To be sold" })
   const { worth } = FOUND.blanket
   const blanket = sale.getByRole("button", { name: `blanket, $${worth}` })
+  await hasSettled(page)
   const before = moneyOf(await stateOf(page))
   await blanket.hover()
   await page.keyboard.press("e")
