@@ -235,6 +235,17 @@ export const HOUSE_LOOKS: Readonly<Record<HouseId, HouseLook>> = {
     ...{ inside: [0x6e5138, 0xb8935f], insideLayer: "planks" },
     lamps: lampsAt(0xffab58, 1.8, [4.6, 2.4], [1.8, 3.6]),
   },
+  bunkhouse: {
+    ...{ wall: 0x6f5a44, layer: "planks", trim: 0xb98f5a, base: 0x443a34 },
+    ...{ floors: [2.5], roof: "south", roofColor: 0x4d5a48, rises: 1.5 },
+    ...{ door: 0x9a4636, lit: 0, glass: 0xffa858 },
+    ...{ inside: [0x5e4732, 0xa27f52], insideLayer: "planks" },
+    // One over the stove, one over the table, and one by the bunks that is about to go
+    lamps: [
+      ...lampsAt(0xffa04c, 1.7, [3, 1.6], [4, 4]),
+      { at: [8.8, 3.6], color: 0xffc890, power: 1.2, channel: "dying" },
+    ],
+  },
   canopy: {
     ...{ wall: 0xf0f2f4, layer: "plain", trim: 0x2f6fae, base: 0x4a5870 },
     ...{ floors: [3.6], roof: "flat", roofColor: 0x7a8090, rises: 0.5 },

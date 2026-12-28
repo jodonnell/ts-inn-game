@@ -4,6 +4,9 @@ import { foreseenFrame } from "@/src/outside/combat/session/foresight"
 import type { Rules } from "@/src/shared/session/rules"
 import { innWorld } from "@/src/sim/rooms"
 import { isBenchChoice } from "../sim/bench"
+import { askedOf } from "@/src/sim/report"
+import { worldOf } from "@/src/sim/wings"
+import { configOf } from "../sim/config"
 import { stateOf } from "../sim/check"
 import type { WholeState } from "../sim/state"
 import { elsewhereOf, isOut } from "../sim/people"
@@ -18,6 +21,8 @@ import { FIGHTING } from "@/src/outside/combat/sim/yard/input"
 export const gameRules: Rules<WholeState> = {
   ...innRules,
   tick: (state, inputs) => tick(innWorld, state, inputs),
+  askedOf: (state, playerId) =>
+    askedOf(worldOf(innWorld, state), state, playerId, configOf(state)),
   stateOf: (data) => stateOf(data, innWorld),
   input: FIGHTING,
   isChoice: (choice) =>

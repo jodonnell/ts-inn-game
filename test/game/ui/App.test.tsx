@@ -5,6 +5,9 @@ import { createControls } from "@/src/session/controls"
 import { innWorld } from "@/src/sim/rooms"
 import { mountUi } from "@/src/game/ui"
 import { App, type Notice } from "@/src/game/ui/App"
+import { TOWN_CONFIG } from "@/src/game/sim/config"
+import { behindDesk, withShopOpen } from "@/src/game/sim/shopByDay"
+import { begun, withAt } from "../sim/days"
 import { createPictures } from "@/src/ui/pictures"
 import { BY_DOOR, gameWith, pictureOf } from "../../ui/inn"
 
@@ -31,6 +34,39 @@ it("has the browser paint the report's sign as it starts, for nobody to notice",
     for (let now = 9000; now < 14_000; now += 16) draw(now)
   })
   expect(document.querySelector(".brass-sign")).toBeNull()
+})
+
+it("has nobody to hire in the shop of a game with a town, and all in one without", () => {
+  const [{ place }, controls] = [
+    { place: behindDesk(innWorld, TOWN_CONFIG)! },
+    createControls([]),
+  ]
+  const open = withAt(begun(), place)
+  const state = withShopOpen(
+    { ...open, kitchen: { opensOn: 0 } },
+    "ann",
+    TOWN_CONFIG,
+  )
+  const { town: _, ...classic } = state
+  void _
+  const shown = [state, classic].map((each) => {
+    const pictures = createPictures()
+    pictures.show(pictureOf(each))
+    const playing = { world: innWorld, playerId: "ann", pictures, controls }
+    const { unmount } = render(
+      <App locale="en" playing={playing} notice={null} />,
+    )
+    const sees = Array.from({ length: 9 }, () => {
+      const { textContent } = screen.getByRole("dialog")
+      const next = document.querySelector(".turns.next")
+      if (next) fireEvent.click(next)
+      return textContent
+    })
+    unmount()
+    return sees.join()
+  })
+  expect(shown[0]).not.toContain("Lyle")
+  expect(shown[1]).toContain("Lyle")
 })
 
 it("shows the game's HUD, with no message", () => {

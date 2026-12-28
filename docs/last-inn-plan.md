@@ -247,8 +247,8 @@ _Play: is one afraid for the inn while out? Does one leave something behind on p
       nothing to do. The numbers are set by that.
 - [x] 5.3 **It is saved,** as it is, whatever is added to the state. No upgrade of older saves.
 - [ ] 5.4 (Built. Left: the old beginning, `?event=classic`, goes once the inn's tests don't begin in it.) **It is the usual game.** Who starts the game gets this one, and what only the old beginning needed goes.
-- [ ] 5.5 **The staff are found outside,** as Basil is: Sally first. Each takes a room for good too, by 3.16 and 3.17. Hiring and wages go in the same step, so that there is never a game
-      without a way to get them. Until then they can be hired.
+- [x] 5.5 **The staff are found outside:** Sally, Lyle, Auguste and Ramona, in that order. Each takes a room for good too, by 3.16 and 3.17. Nobody is hired or paid in the town. Mortimer is left out. With all six,
+      two rooms for guests are left only with a wing (6.3).
 - [ ] 5.6 **The user plays all four days,** and what comes of it is written here.
 
 ### 6 More to do, and more to become

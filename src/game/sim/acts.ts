@@ -144,7 +144,10 @@ export const lineFor = (
   const { thanks, tells } = RESIDENTS[who]
   if (!one.thanked.includes(playerId)) return news(thanks)
   const { hears } = lineOf(tells)
-  if (hears && !heard.includes(hears)) return news(tells)
+  // Of nobody who is home already
+  const isToTell =
+    hears && !heard.includes(hears) && !Object.hasOwn(residents, hears)
+  if (isToTell) return news(tells)
   const serves = servesNow(state, who, config)
   if (serves && town.people[playerId].blue === undefined)
     return news(serves.gives)

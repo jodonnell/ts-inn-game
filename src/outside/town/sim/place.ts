@@ -42,7 +42,14 @@ export type LootId =
  * Whom one can bring home, in this order: whoever is the first of them who isn't there yet is
  * the only one who waits out there.
  */
-export const RESCUED = ["armorer", "baker"] as const
+export const RESCUED = [
+  "armorer",
+  "baker",
+  "sally",
+  "lyle",
+  "auguste",
+  "ramona",
+] as const
 export type RescuedId = (typeof RESCUED)[number]
 
 /** How dangerous it is, from what is next to the inn to what is furthest from it. */
