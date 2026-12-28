@@ -32,7 +32,7 @@ export const FOUND: Readonly<Record<LootId, Found>> = {
     ...{ rarity: "odd", size: 4, worth: 200 },
     lies: { 1: 0, 2: 0, 3: 0, 4: 0 },
   },
-  /** A box of it is a day for everybody: see stepSupplies in src/game/sim. */
+  /** A box of it is a day for everybody: see portions.ts in src/game/sim. */
   food: {
     ...{ rarity: "uncommon", size: 2, worth: 45 },
     lies: { 1: 0, 2: 0, 3: 0, 4: 0 },

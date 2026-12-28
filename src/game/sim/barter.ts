@@ -25,12 +25,14 @@ import type { Town, WholeState } from "./state"
 export const BARTER = {
   /** How often each is offered, out of all of these together. */
   often: { money: 52, food: 11, water: 11, tip: 14, work: 12 },
-  /** For a day's work they stay a night more than for anything else, and make up rooms on the day between, */
-  // After breakfast, in minutes after midnight
+  /**
+   * For a day's work they stay a night more than for anything else, and make up rooms on the day
+   * between: after breakfast, in minutes after midnight.
+   */
   works: {
     from: 10 * 60 + 30,
     to: 17 * 60,
-    /** and begin no other in so many minutes before that. */
+    /** They begin no other room in so many minutes before that. */
     windsDown: 45,
   },
   /** So many tips are known at most. The oldest is forgotten then. */
