@@ -1,5 +1,5 @@
 import { UNITS_PER_TILE } from "@/src/shared/sim/pace"
-import { actOf, type Act } from "@/src/game/sim/acts"
+import type { Act } from "@/src/game/sim/acts"
 import { TOWN_CONFIG } from "@/src/game/sim/config"
 import type { EventLineId } from "@/src/game/sim/events/lines"
 import { NEW_EVENTS } from "@/src/game/sim/events/list"
@@ -35,7 +35,7 @@ import type { Does, More, Target } from "./bot"
 import { surplusOf } from "./surplus"
 import { lacksOf } from "./lacks"
 import { madeNext } from "./making"
-import { helpsInTown } from "./townHelps"
+import { actAt, helpsInTown, innOf, WHOLE } from "./townHelps"
 import type { Spot } from "./ways"
 
 /*
@@ -55,22 +55,9 @@ const around = ({ x, y }: Place): Rect => ({
   ...{ width: 2 * FROM_AFAR, height: 2 * FROM_AFAR },
 })
 const spotAt = (at: Rect): Spot => ({
-  room: roomAt(innWorld, middleOf(at)),
+  room: roomAt(WHOLE, middleOf(at)),
   at,
 })
-
-export const actAt = (
-  state: GameState,
-  id: string,
-  place?: Place,
-): Act | null => {
-  const me = state.players.find((each) => each.id === id)!
-  return actOf(
-    ...([innWorld, state as WholeState] as const),
-    { ...me, ...(place && { place }) },
-    config,
-  )
-}
 
 const target = (
   does: Does,
@@ -106,14 +93,14 @@ const eventsFor = (state: WholeState, id: string): Target[] => {
   const { events } = state.town!
   if (!events) return []
   const said = NEW_EVENTS.flatMap(
-    ({ talkers }) => talkers?.(innWorld, state, config, id) ?? [],
+    ({ talkers }) => talkers?.(innOf(state), state, config, id) ?? [],
   ).filter(
     ({ line, place }) =>
-      WORTH_HEARING.includes(line) && !isInStreet(innWorld, place),
+      WORTH_HEARING.includes(line) && !isInStreet(innOf(state), place),
   )
   const whos = [...new Set(said.map(({ who }) => who))]
   const { filter, pantry } = events
-  const scrubber = pieceIn(innWorld, "scrubber")
+  const scrubber = pieceIn(innOf(state), "scrubber")
   return [
     ...whos.map((who) =>
       urgent(
@@ -172,7 +159,7 @@ const newsFor = (state: WholeState, id: string): Target[] => {
   ]
   return whos.flatMap((who): Target[] => {
     const at = placeOfTalker(state, who)
-    return at && !isInStreet(innWorld, at)
+    return at && !isInStreet(innOf(state), at)
       ? [
           urgent(
             ...(["desk", `news ${who} ${id}`, id, [around(at)]] as const),
@@ -197,7 +184,7 @@ const roomsFor = (state: WholeState, id: string): Target[] => {
   const held = keyCarriedBy(state.keys, id)
   const of = `a room for ${who}`
   if (held !== undefined)
-    return isReadyToGive(innWorld, state, held)
+    return isReadyToGive(innOf(state), state, held)
       ? [
           urgent(
             ...(["event", of, id, [around(place)]] as const),
@@ -205,19 +192,19 @@ const roomsFor = (state: WholeState, id: string): Target[] => {
           ),
         ]
       : []
-  const kept = keptRoomsOf(innWorld, state)
+  const kept = keptRoomsOf(innOf(state), state)
   // The cheapest that is ready
-  const [room] = Object.keys(innWorld.guestRooms)
+  const [room] = Object.keys(innOf(state).guestRooms)
     .filter(
       (each) =>
         state.keys[each] === "rack" &&
         !state.closedRooms.includes(each) &&
         !kept.includes(each) &&
-        isReadyToGive(innWorld, state, each),
+        isReadyToGive(innOf(state), state, each),
     )
     .toSorted((a, b) => config.roomPrices[a] - config.roomPrices[b])
   if (!room) return []
-  const { room: at, ...slot } = innWorld.guestRooms[room].keySlot
+  const { room: at, ...slot } = innOf(state).guestRooms[room].keySlot
   return [
     {
       ...{ does: "event", of, isUrgent: true, spots: [{ room: at, at: slot }] },
@@ -251,7 +238,7 @@ const breadFor = (state: WholeState, id: string): Target[] => {
           ]
         : []
     })
-  const at = bakesAt(innWorld, config)
+  const at = bakesAt(innOf(state), config)
   return at && bread.loaves > 0
     ? [
         urgent(
@@ -265,7 +252,7 @@ const breadFor = (state: WholeState, id: string): Target[] => {
 /** To the chest with what they have brought. */
 const unpackingFor = (state: WholeState, id: string): Target[] => {
   const town = state.town!
-  const chest = chestIn(innWorld)
+  const chest = chestIn(innOf(state))
   // What there is no room for stays where it is.
   if (!chest || putAllAway(town, id) === town) return []
   const isIt = (act: Act) => act.kind === "openChest"
@@ -273,8 +260,10 @@ const unpackingFor = (state: WholeState, id: string): Target[] => {
 }
 
 const buildingFor = (state: WholeState): Target[] => {
-  const spots = Object.keys(innWorld.rooms).flatMap((room) =>
-    projectJobsIn(innWorld, state, room, config).map((at) => ({ room, at })),
+  // Also in the wing, once one can get in
+  const inn = innOf(state)
+  const spots = Object.keys(inn.rooms).flatMap((room) =>
+    projectJobsIn(inn, state, room, config).map((at) => ({ room, at })),
   )
   return spots.length === 0
     ? []
@@ -292,7 +281,7 @@ const sellingFor = (state: WholeState, id: string): Target[] => {
     now.guests
       .filter(
         (guest) =>
-          isBuyer(now.town!, guest) && !isInStreet(innWorld, guest.place),
+          isBuyer(now.town!, guest) && !isInStreet(innOf(now), guest.place),
       )
       .map(({ place }) => around(place))
   const places = placesNow(state)
@@ -316,8 +305,6 @@ export type Goes = Readonly<{
   daysAhead: number
   /** So many times a day at most, unless something can't wait. */
   trips: number
-  /** Two of them go together. */
-  together?: true
 }>
 
 /** They are back before the evening, and don't leave before breakfast. */
@@ -328,7 +315,7 @@ const LATEST = DAY.closes - 100
 export const mayGo = (
   state: WholeState,
   id: string,
-  { daysAhead, trips, together }: Goes,
+  { daysAhead, trips }: Goes,
   wasOut: number,
 ): "now" | "soon" | null => {
   // First they put away what they have brought.
@@ -338,7 +325,7 @@ export const mayGo = (
   const isOtherOut = state.players.some(
     (each) => each.id !== id && state.town!.people[each.id].at === "street",
   )
-  if (isOtherOut && !together) return null
+  if (isOtherOut) return null
   const minute = minutesIntoDay(timeOf(state, config), config)
   if (isDire && minute < LATEST) return wasOut < trips + 1 ? "now" : null
   if (minute < HOURS.from || minute >= HOURS.to || wasOut >= trips) return null
@@ -346,8 +333,8 @@ export const mayGo = (
 }
 
 /** Through the front door: whoever is in the street is out on a trip. */
-const outFor = (id: string, isUrgent: boolean, together?: true): Target => ({
-  ...{ does: "leaves", of: together ? `a trip ${id}` : "a trip" },
+const outFor = (isUrgent: boolean): Target => ({
+  ...{ does: "leaves", of: "a trip" },
   spots: [spotAt(boxAt(innWorld.wayOut!))],
   ...{ can: (_, place) => isInStreet(innWorld, place), waits: true },
   ...(isUrgent && { isUrgent }),
@@ -366,7 +353,7 @@ export const innkeeping = (goes: Goes, wasOut: () => number): More => ({
       ...roomsFor(whole, id),
       ...breadFor(whole, id),
       ...unpackingFor(whole, id),
-      ...(isNow ? [outFor(id, true, goes.together)] : []),
+      ...(isNow ? [outFor(true)] : []),
     ]
   },
   later(state, id) {
@@ -376,7 +363,7 @@ export const innkeeping = (goes: Goes, wasOut: () => number): More => ({
       ...workFor(whole, id),
       ...buildingFor(whole),
       ...sellingFor(whole, id),
-      ...(isSoon ? [outFor(id, false, goes.together)] : []),
+      ...(isSoon ? [outFor(false)] : []),
     ]
   },
   prefers(state, { offers }) {

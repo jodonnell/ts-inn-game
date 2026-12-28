@@ -3,6 +3,8 @@ import { KINDS } from "@/scripts/count/fourDays"
 import { Keeper } from "@/scripts/count/keeper"
 import { Team } from "@/scripts/count/team"
 import { roomOf } from "@/src/game/sim/residents"
+import { WING_TRIALS } from "@/src/game/sim/tryWing"
+import type { ProjectId } from "@/src/sim/projects"
 import type { WholeState } from "@/src/game/sim/state"
 import { tick } from "@/src/game/sim/tick"
 import { TOWN_CONFIG as CONFIG } from "@/src/game/sim/config"
@@ -10,7 +12,14 @@ import { dayOf, timeOf } from "@/src/sim/clock"
 import { innWorld } from "@/src/sim/rooms"
 import { lobbySeats } from "@/src/game/sim/places"
 import { besideArmorer } from "./atBench"
-import { atTime, begun, emptied, livingHere } from "./days"
+import {
+  atTime,
+  begun,
+  emptied,
+  livingHere,
+  withoutAskers,
+  withTown,
+} from "./days"
 
 /* The bots of the count at the inn, with what only an inn with a town has. */
 
@@ -29,10 +38,14 @@ const evening = (id: string): WholeState => {
 }
 const today = (state: WholeState) => dayOf(timeOf(state, CONFIG), CONFIG)
 /** As a bot keeps the inn until something is so, or for a while. */
-const kept = (from: WholeState, isSo: (state: WholeState) => boolean) => {
+const kept = (
+  from: WholeState,
+  isSo: (state: WholeState) => boolean,
+  most = A_WHILE,
+) => {
   const ann = new Keeper("ann", true, KINDS.careful, 5, new Team())
   let state = from
-  for (let i = 0; i < A_WHILE && !isSo(state); i += 1)
+  for (let i = 0; i < most && !isSo(state); i += 1)
     state = tick(innWorld, state, { ann: ann.play(state) })
   return state
 }
@@ -52,6 +65,32 @@ describe("a bot that keeps the inn", () => {
       "linen-9": { kind: "carried", by: "ann", is: "used" },
     } as const
     expect(roomOnceKept({ ...state, linen })).toBeDefined()
+  })
+
+  it("wins back the wing: the way in, the light in its hallway, and a room", () => {
+    const trial = { seed: 5, players: ["ann"] }
+    const stageOf = ({ projects }: WholeState) => projects!["east-wing"]?.stage
+    const begins = WING_TRIALS["town-wing"](innWorld, trial)
+    const stock = { ...begins.town!.stock, wood: 5, metal: 5 }
+    // Only the wing is to be done, on an evening with nobody there.
+    const { "east-wing": wing } = begins.projects!
+    const rooms = Object.keys(innWorld.guestRooms)
+    const late = atTime(rooms.reduce(emptied, withoutAskers(begins)), 20 * 60)
+    const first = withTown(
+      {
+        ...{ ...late, projects: { "east-wing": wing } },
+        arrivals: { ...late.arrivals, day: today(late), due: [] },
+      },
+      { stock },
+    )
+    const isIn = kept(first, (state) => stageOf(state) === 1)
+    expect(stageOf(isIn)).toBe(1)
+    const isLit = kept(isIn, (state) => stageOf(state) === undefined)
+    expect(stageOf(isLit)).toBeUndefined()
+    const { guestRooms } = innWorld.wings!["east-wing"]
+    const isOpen = (state: WholeState) =>
+      guestRooms.some((room) => !state.projects![room as ProjectId])
+    expect(isOpen(kept(isLit, isOpen, 2 * A_WHILE))).toBe(true)
   })
 
   it("has the armorer make something of metal to spare, and closes his panel", () => {

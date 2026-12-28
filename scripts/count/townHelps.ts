@@ -11,7 +11,14 @@ import { keyCarriedBy } from "@/src/sim/keys"
 import { allCarriedBy } from "@/src/sim/litter"
 import { innWorld } from "@/src/sim/rooms"
 import type { GameState } from "@/src/sim/state"
-import { middleOf, roomAt, type Place, type Rect } from "@/src/sim/world"
+import { worldOf } from "@/src/sim/wings"
+import {
+  middleOf,
+  roomAt,
+  type Place,
+  type Rect,
+  type World,
+} from "@/src/sim/world"
 import type { Does, More, Target } from "./bot"
 
 /* What a bot sees to at the inn that only a game with a town has. */
@@ -20,9 +27,32 @@ const config = TOWN_CONFIG
 /** They are asleep before, and see to who is leaving first. */
 const BEGINS = 7 * 60 + 15
 
+/** The inn as it stands, which has more rooms once the wing is open. */
+export const innOf = (state: GameState): World => worldOf(innWorld, state)
+/** With all that it can ever have, to tell in which room something is. */
+export const WHOLE = worldOf(innWorld, {
+  wings: Object.fromEntries(
+    Object.keys(innWorld.wings ?? {}).map((id) => [id, { isOpen: true }]),
+  ),
+})
+
 const boxAt = ({ x, y }: Place): Rect => ({
   ...{ x: x - 1, y: y - 1, width: 2, height: 2 },
 })
+
+/** What E would do for them where they are, or at some place. */
+export const actAt = (
+  state: GameState,
+  id: string,
+  place?: Place,
+): Act | null => {
+  const me = state.players.find((each) => each.id === id)!
+  return actOf(
+    ...([innOf(state), state as WholeState] as const),
+    { ...me, ...(place && { place }) },
+    config,
+  )
+}
 
 const target = (
   does: Does,
@@ -32,7 +62,7 @@ const target = (
   isIt: (act: Act) => boolean,
 ): Target => ({
   ...{ does, of, isUrgent: true },
-  spots: [{ room: roomAt(innWorld, middleOf(at)), at }],
+  spots: [{ room: roomAt(WHOLE, middleOf(at)), at }],
   can: (_, place, state) => {
     const act = actAt(state, id, place)
     return act !== null && isIt(act)
@@ -44,7 +74,7 @@ const breakfastFor = (state: WholeState, id: string): Target[] => {
   const town = state.town!
   const now = timeOf(state, config)
   const { carries, set, isOver } = todays(town, dayOf(now, config))
-  const table = breakfastTable(innWorld)!
+  const table = breakfastTable(innOf(state))!
   const at = (place: Rect) =>
     target(
       "breakfast",
@@ -60,7 +90,7 @@ const breakfastFor = (state: WholeState, id: string): Target[] => {
     !hasCart(state, id) &&
     keyCarriedBy(state.keys, id) === undefined
   if (set || !isEmpty || minutesIntoDay(now, config) < BEGINS) return []
-  const larder = Object.values(innWorld.rooms)
+  const larder = Object.values(innOf(state).rooms)
     .flatMap(({ furniture }) => furniture)
     .find(({ kind }) => kind === "larder")!
   return [at(larder)]
@@ -68,7 +98,7 @@ const breakfastFor = (state: WholeState, id: string): Target[] => {
 
 /** A can of fuel, as soon as there is room for it. */
 const fuelFor = (state: WholeState, id: string): Target[] => {
-  const at = generatorIn(innWorld)?.area
+  const at = generatorIn(innOf(state))?.area
   return at && lacksFor(state.town!, id) === null
     ? [target("event", "generator", id, at, (act) => act.kind === "refuel")]
     : []
@@ -82,11 +112,6 @@ const favorFor = (state: WholeState, id: string): Target[] => {
   if (guest.plan === "out" || isAsleep(guest)) return []
   const isIt = (act: Act) => act.kind === "give"
   return [target("wish", `favor ${guest.id}`, id, boxAt(guest.place), isIt)]
-}
-
-const actAt = (state: GameState, id: string, place: Place): Act | null => {
-  const me = state.players.find((each) => each.id === id)!
-  return actOf(innWorld, state as WholeState, { ...me, place }, config)
 }
 
 /** They hear out whoever has something to say as they pass by, as E does nothing else there. */

@@ -7,12 +7,13 @@ import { NO_INPUT } from "@/src/shared/sim/input"
 import { dayOf, minutesIntoDay, timeOf } from "@/src/sim/clock"
 import { inputFor } from "@/test/game/sim/openingPlayer"
 import { Bot, type Habits } from "./bot"
-import { actAt, innkeeping, type Goes } from "./innkeeping"
+import { innkeeping, type Goes } from "./innkeeping"
 import { canSaveOne, lacksOf } from "./lacks"
 import { madeNext } from "./making"
 import { Goer, type Style } from "./street"
 import { surplusOf } from "./surplus"
 import type { Team } from "./team"
+import { actAt } from "./townHelps"
 
 /* Somebody who plays all of a game with a town: the opening, the days at the inn, and the trips. */
 
