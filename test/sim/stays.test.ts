@@ -46,6 +46,12 @@ describe("how the stay of a guest went", () => {
     ).toBe(2)
   })
 
+  it("is a star less, once, if something went on that they didn't care for", () => {
+    expect(stayOf({ ...guest, unsettled: true })).toEqual({
+      ...{ stars: 3, reasons: ["unsettled"] },
+    })
+  })
+
   it("has cookies make up for a star that something cost them, and no more", () => {
     const cookies = true
     const { stars } = CONFIG.innShop.deskCookies
