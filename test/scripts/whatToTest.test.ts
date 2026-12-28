@@ -161,6 +161,15 @@ describe("what a push is compared with", () => {
     expect(said("claude/mice", { EVENT: "workflow_dispatch" }).part).toBe("all")
   })
 
+  it("leaves the browser tests to a run that somebody asks for", () => {
+    git("switch", "-qc", "claude/mice")
+    change("src/sim/mice.ts")
+    for (const branch of ["claude/mice", "main", "combat"])
+      expect(JSON.parse(said(branch).browsers), branch).toEqual([])
+    const asked = said("claude/mice", { EVENT: "workflow_dispatch" })
+    expect(JSON.parse(asked.browsers)).not.toEqual([])
+  })
+
   it("takes more machines for more tests", () => {
     git("switch", "-qc", "claude/mice")
     change("src/outside/town/sim/bags.ts")

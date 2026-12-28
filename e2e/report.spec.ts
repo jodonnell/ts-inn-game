@@ -178,6 +178,27 @@ const expectThingsApart = async (page: Page) => {
   expect(isApart).toEqual(isApart.map(() => true))
 }
 
+/** Each with its shelves, and what is to be found on them. What is missing takes more room in English. */
+const SHOPS = [
+  [
+    ...(["the fullest shop", "es", FULLEST_SHOP, 4] as const),
+    [
+      ...["Zapatillas de correr", "Cafetera más grande"],
+      ...["Sally, jornada completa", "Café para Sally"],
+      ...["Lyle, manitas", "Reparar la habitación 4"],
+    ],
+  ],
+  ["the fullest shop", "en", FULLEST_SHOP, 4, ["Repair Room 4"]],
+  [
+    ...(["the shop with a kitchen", "es", WITH_KITCHEN, 5] as const),
+    ["Tortitas", "Sándwiches", "Lámpara", "Auguste", "bar"],
+  ],
+  [
+    ...(["the shop with a kitchen", "en", WITH_KITCHEN, 5] as const),
+    ["Pancakes", "Sandwiches", "Heat lamp", "Auguste", "bar"],
+  ],
+] as const
+
 for (const [width, height] of [
   [1440, 900],
   [390, 700],
@@ -212,49 +233,31 @@ for (const [width, height] of [
     await expectToFit(page, width, height)
   })
 
-  test(`the fullest shop fits in a window of ${width} by ${height}`, async ({
-    page,
-  }) => {
-    await page.emulateMedia({ reducedMotion: "reduce" })
-    await page.setViewportSize({ width, height })
-    await openSaved(page, "&locale=es", FULLEST_SHOP)
-    await canClose(page)
-    const expectAllInView = async (shelves = 4) => {
-      const buttons = await report(page).getByRole("button").all()
-      const tabs = await report(page).getByRole("tab").all()
-      expect(tabs.length).toBe(shelves)
-      for (const box of [...buttons, ...tabs]) {
-        const { x, y, ...size } = (await box.boundingBox())!
-        expect(x).toBeGreaterThanOrEqual(8)
-        expect(y).toBeGreaterThanOrEqual(8)
-        expect(x + size.width).toBeLessThanOrEqual(width - 8)
-        expect(y + size.height).toBeLessThanOrEqual(height - 8)
-      }
-      await expectThingsApart(page)
-      expect(await smallestIn(page)).toBeGreaterThanOrEqual(10)
-    }
-    const all = await onEachPage(page, () => expectAllInView())
-    for (const each of [
-      ...["Zapatillas de correr", "Cafetera más grande"],
-      ...["Sally, jornada completa", "Café para Sally"],
-      ...["Lyle, manitas", "Reparar la habitación 4"],
-    ])
-      expect(all).toContain(each)
-    // What is missing takes more room in English.
-    await openSaved(page, "&locale=en", FULLEST_SHOP)
-    await canClose(page)
-    const inEnglish = await onEachPage(page, () => expectAllInView())
-    expect(inEnglish).toContain("Repair Room 4")
-    for (const [locale, wares] of [
-      ["es", ["Tortitas", "Sándwiches", "Lámpara", "Auguste", "bar"]],
-      ["en", ["Pancakes", "Sandwiches", "Heat lamp", "Auguste", "bar"]],
-    ] as const) {
-      await openSaved(page, `&locale=${locale}`, WITH_KITCHEN)
+  // Each a test of its own: all of them in one took too long on a slow machine.
+  for (const [what, locale, saved, shelves, wares] of SHOPS)
+    test(`${what} in ${locale} fits in a window of ${width} by ${height}`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ reducedMotion: "reduce" })
+      await page.setViewportSize({ width, height })
+      await openSaved(page, `&locale=${locale}`, saved)
       await canClose(page)
-      const withKitchen = await onEachPage(page, () => expectAllInView(5))
-      for (const ware of wares) expect(withKitchen).toContain(ware)
-    }
-  })
+      const all = await onEachPage(page, async () => {
+        const buttons = await report(page).getByRole("button").all()
+        const tabs = await report(page).getByRole("tab").all()
+        expect(tabs.length).toBe(shelves)
+        for (const box of [...buttons, ...tabs]) {
+          const { x, y, ...size } = (await box.boundingBox())!
+          expect(x).toBeGreaterThanOrEqual(8)
+          expect(y).toBeGreaterThanOrEqual(8)
+          expect(x + size.width).toBeLessThanOrEqual(width - 8)
+          expect(y + size.height).toBeLessThanOrEqual(height - 8)
+        }
+        await expectThingsApart(page)
+        expect(await smallestIn(page)).toBeGreaterThanOrEqual(10)
+      })
+      for (const ware of wares) expect(all).toContain(ware)
+    })
 }
 
 test("only the stars they gave are solid in the colours of the system", async ({
