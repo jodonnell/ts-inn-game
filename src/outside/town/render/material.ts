@@ -46,7 +46,7 @@ export const createTownUniforms = (
   uCalm: { value: 0 },
   /**
    * How bright the light of lamps is by day, all that shines itself, and the moon in chrome: 1
-   * at night.
+   * at night. What has no power has nothing that shines itself: see townScene.ts.
    */
   uLit: { value: new Vector3(1, 1, 1) },
   /** What of the sky is seen in what is wet or polished, in a puddle, and in mist. */
@@ -149,6 +149,9 @@ export const lightInTown = <Any extends Material>(
   )
   return material
 }
+
+/** What glows more than this is a lamp or a pane. All else has some of their light on it. */
+const LAMPS_FROM = 1.2
 
 const COVERED = /* glsl */ `
   uniform mediump sampler2DArray uCovers;
@@ -382,7 +385,10 @@ export const createTownMaterial = (uniforms: TownUniforms, sign?: Texture) => {
                  diffuseColor.rgb *= painted.rgb;`
               : ""
           }
-          diffuseColor.rgb *= pattern.r * mix( vec3( 1.0 ), vec3( 1.1, 0.95, 0.82 ), pattern.g * 0.45 );`,
+          diffuseColor.rgb *= pattern.r * mix( vec3( 1.0 ), vec3( 1.1, 0.95, 0.82 ), pattern.g * 0.45 );
+          // Without power what shines by itself is only glass.
+          if ( uLit.y == 0.0 && glow > ${LAMPS_FROM} )
+            diffuseColor.rgb = vec3( 0.05, 0.06, 0.08 ) + 0.12 * diffuseColor.rgb;`,
         ),
         "#include <lights_fragment_end>",
         /* glsl */ `$&

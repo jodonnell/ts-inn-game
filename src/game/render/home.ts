@@ -6,7 +6,9 @@ import { isBarOpen } from "@/src/sim/bar"
 import type { Config } from "@/src/sim/config"
 import { isKitchenOpen, type WhenBought } from "@/src/sim/kitchen"
 import { isPassageOpen } from "@/src/sim/passage"
+import { isPowerOut } from "@/src/sim/power"
 import { innWorld, WINGS } from "@/src/sim/rooms"
+import type { Power } from "@/src/sim/state"
 import { TOWN_CONFIG } from "@/src/game/sim/config"
 
 type Wings = Readonly<{ wings?: StreetState["wings"] }>
@@ -26,6 +28,7 @@ const IS_OPEN: Readonly<
 export const HOME_LOOK: HomeLook = {
   sign: () => signOutFront(innWorld),
   isFull: ({ noVacancy }) => noVacancy === true,
+  isDark: ({ power = null }) => isPowerOut({ power: power as Power | null }),
   isBuilt: (part, { kitchen = null, ...state }) =>
     IS_OPEN[part]({ ...state, kitchen }, TOWN_CONFIG),
 }

@@ -22,7 +22,7 @@ import { createGround } from "./ground"
 import { buildHouse, partsOf } from "./houses"
 import { createLampMap, type Lamp } from "./lampMap"
 import { buildInn } from "./home"
-import { dressLakeside } from "./lakeside"
+import { dressLakeside, lightJetty } from "./lakeside"
 import { createMist } from "./lakesideMist"
 import { createPools } from "./lakesideLight"
 import { createHomeParts, type IsBuilt } from "./homeParts"
@@ -65,6 +65,13 @@ const OPAQUE: ReadonlySet<ThingKind> = new Set<ThingKind>([
   "logTrailer",
 ])
 
+/** What has its power from the inn, of all that stands before it. */
+const INNS_POWER: ReadonlySet<ThingKind> = new Set<ThingKind>([
+  "lotLamp",
+  "neonSign",
+  "machine",
+])
+
 export type TownMoment = Air &
   Readonly<{
     /** In seconds: for all that sways and flickers. */
@@ -100,8 +107,12 @@ export const createTownScene = (
   const material = createTownMaterial(uniforms)
   /** Home is to be seen from wherever one looks: see fog.ts. */
   const homeMaterial = createTownMaterial(uniforms)
+  // What has its power from the inn goes out with it. The shaders are those of the others.
+  const inns = { ...uniforms, uLit: { value: uniforms.uLit.value.clone() } }
+  const innMaterial = createTownMaterial(inns)
+  const innLampMaterial = createTownMaterial(inns)
   const parts = createHomeParts(town.plan.lakeside, {
-    ...{ inn: homeMaterial, woods: material },
+    ...{ inn: innMaterial, woods: material },
   })
   const showing = createShowing(
     town.plan.lakeside,
@@ -109,7 +120,8 @@ export const createTownScene = (
     town.things,
     parts.isBuilt,
   )
-  homeMaterial.userData = { ...STAYS_LIT }
+  for (const each of [homeMaterial, innMaterial])
+    each.userData = { ...STAYS_LIT }
   const signs = createSigns(locale)
   const signMaterial = createTownMaterial(uniforms, signs.texture)
   if (scenery.staysLit) signMaterial.userData = { ...STAYS_LIT }
@@ -117,6 +129,8 @@ export const createTownScene = (
   const rain = createRain(uniforms)
   const shapes: BufferGeometry[] = []
   const lamps: Lamp[] = []
+  /** Those that have their power from the inn, but for its parts. */
+  const innLamps: Lamp[] = []
   const pools = createPools(town.plan.lakeside)
   const smoke = createSmoke(town.plan.lakeside)
   const mist = createMist(town.plan.lakeside, scenery.mistyWoods ?? [])
@@ -125,9 +139,9 @@ export const createTownScene = (
   group.add(parts.group)
   if (glow) group.add(glow.mesh)
 
-  const toolsOf = (m: Mason): Tools => ({
+  const toolsOf = (m: Mason, to = lamps): Tools => ({
     m,
-    shine: createShine(lamps, m.placeOf),
+    shine: createShine(to, m.placeOf),
     sign(
       sign,
       [x, y, z],
@@ -184,7 +198,18 @@ export const createTownScene = (
       ? { gloss: MOONLIT }
       : {}
   let life: Life | null = null
-  const light = () => map.light([...lamps, ...parts.lamps()])
+  /** Whether the inn has no power, and whether its light has gone out for it yet. */
+  let [isOut, isDark] = [false, false]
+  const light = function* () {
+    const goesOut = isOut
+    yield* map.light([
+      ...lamps,
+      ...(goesOut ? [] : [...innLamps, ...parts.lamps()]),
+    ])
+    isDark = goesOut
+  }
+  const hasInnsPower = ({ kind, y }: TownThing) =>
+    INNS_POWER.has(kind) && y >= town.plan.lakeside.y
   const build = function* () {
     yield* patterns.paint()
     for (const [number, house] of houses.entries()) {
@@ -213,11 +238,16 @@ export const createTownScene = (
     for (const each of scenery.dressing)
       chunkAt(each.x, each.z).dressing.push(each)
     const lit = createMason()
+    const powered = createMason()
     for (const [key, { things, dressing }] of chunks) {
       const m = createMason()
       const tools = toolsOf(m)
       for (const [i, thing] of things.entries()) {
-        const at = isLit(thing.kind) ? toolsOf(lit) : tools
+        const at = hasInnsPower(thing)
+          ? toolsOf(powered, innLamps)
+          : isLit(thing.kind)
+            ? toolsOf(lit)
+            : tools
         if (thing.kind === "woods") yield* growWood(at.m, thing, moonOn(thing))
         else at.m.with(moonOn(thing), () => putThing(at, thing, houses))
         if (i % 4 === 3) yield
@@ -236,11 +266,13 @@ export const createTownScene = (
     take(lit, "what stays lit", homeMaterial)
     const { x, y: z } = town.plan.lakeside
     m.at({ x, z }, () => dressLakeside(toolsOf(m)))
+    powered.at({ x, z }, () => lightJetty(toolsOf(powered, innLamps)))
+    take(powered, "lamps of the inn", innLampMaterial)
     take(m, "streets")
     yield
     const inn = createMason()
-    inn.at({ x, z }, () => buildInn(toolsOf(inn)))
-    take(inn, "inn", homeMaterial)
+    inn.at({ x, z }, () => buildInn(toolsOf(inn, innLamps)))
+    take(inn, "inn", innMaterial)
     yield
     yield* parts.build()
     life = scenery.createLife(material, toolsOf, hears, homeMaterial)
@@ -316,8 +348,19 @@ export const createTownScene = (
      * before, the light of its lamps is to be worked out again, once all is built.
      */
     stand: (isBuilt: IsBuilt) => (parts.stand(isBuilt) ? light : null),
-    /** How many lamps burn, for looking at. */
-    lamps: () => lamps.length,
+    /**
+     * Whether the inn has no power from now on. If that is new, all that it lights goes out
+     * at once when this has been worked out, or on again.
+     */
+    power(next: boolean) {
+      if (next === isOut) return null
+      isOut = next
+      return light
+    },
+    /** Whether nothing of the inn shines in the picture. */
+    isDark: () => isDark,
+    /** How many lamps there are, for looking at. */
+    lamps: () => lamps.length + innLamps.length,
     /** Says how long to expose the picture, and how light it is where nobody looks: see sky.ts. */
     show(moment: TownMoment): Pick<Sky, "exposure" | "day"> {
       const { time, passed, middle, own, players } = moment
@@ -345,7 +388,10 @@ export const createTownScene = (
       uniforms.uHaze.value.copy(now.haze)
       uniforms.uSky.value.copy(now.mirrored)
       uniforms.uGap.value.copy(now.gap)
-      for (const each of [pools, glow]) each?.shine(now.lamps)
+      inns.uLit.value.copy(uniforms.uLit.value)
+      if (isDark) inns.uLit.value.y = 0
+      pools.shine(isDark ? 0 : now.lamps)
+      glow?.shine(now.lamps)
       background.copy(now.haze).multiplyScalar(0.35)
       sky.color.copy(now.sky)
       sky.groundColor.copy(now.earth)
@@ -384,6 +430,8 @@ export const createTownScene = (
         map,
         material,
         homeMaterial,
+        innMaterial,
+        innLampMaterial,
         signMaterial,
         signs,
         ground,

@@ -109,7 +109,7 @@ const shore = ({ m }: Tools) => {
 }
 
 /** The boat is still there, but its rope isn't tied to anything any more. */
-const jetty = ({ m, shine }: Tools) => {
+const jetty = ({ m }: Tools) => {
   const { x, y, width, depth } = JETTY_AT
   for (let i = 0; i < 4; i += 1)
     for (const side of [0, width])
@@ -119,10 +119,6 @@ const jetty = ({ m, shine }: Tools) => {
         0.5,
         0x6a5040,
       )
-  m.with({ glow: 3 }, () =>
-    m.ball([x + width, 0.62, y + depth - 0.2], [0.11, 0.13, 0.11], 0xffc070),
-  )
-  shine([x + width, 0.9, y + depth - 0.2], WARM, 1.5, 6)
   // Two pairs of shoes at its end, side by side: the proposal in the park
   for (const [dx, color] of [
     [0.4, P.dark],
@@ -150,6 +146,15 @@ const jetty = ({ m, shine }: Tools) => {
       )
     }),
   )
+}
+
+/** The lamp at the end of the jetty has its power from the inn. */
+export const lightJetty = ({ m, shine }: Tools) => {
+  const { x, y, width, depth } = JETTY_AT
+  m.with({ glow: 3 }, () =>
+    m.ball([x + width, 0.62, y + depth - 0.2], [0.11, 0.13, 0.11], 0xffc070),
+  )
+  shine([x + width, 0.9, y + depth - 0.2], WARM, 1.5, 6)
 }
 
 /** All of it from the lakeside's own corner, as home.ts too. */

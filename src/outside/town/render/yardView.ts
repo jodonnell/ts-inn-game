@@ -230,10 +230,18 @@ export const createYardView = ({
     ...{ x: door.x + door.width / 2, y: 1, z: door.y + door.depth / 2 },
   }
   const curtain = town && createCurtain(container, locale)
-  /** Has the inn out there be as large as it is by now. */
-  const standAsNow = () =>
-    (home && town?.stand((part) => home.isBuilt(part, getFrame().current))) ??
-    null
+  /**
+   * Has the inn out there be as large and as lit as it is by now. What was bought opens in a
+   * morning, long before anybody goes out, but its power can go at any time.
+   */
+  const standAsNow = (isOut = false) => {
+    if (!home || !town) return null
+    const { current } = getFrame()
+    const parts = isOut
+      ? null
+      : town.stand((part) => home.isBuilt(part, current))
+    return town.power(home.isDark(current)) ?? parts
+  }
   standAsNow()
   /** A town is built from picture to picture, and drawn when that is done. */
   let building: Generator<void, void> | null = town ? buildTown(town) : null
@@ -566,7 +574,11 @@ export const createYardView = ({
       renderer.toneMappingExposure = EXPOSURE * exposure
       raid?.lighten(day)
       const { uFlick, uLit } = town.uniforms
-      sign?.show(home!.isFull(current), uFlick.value.x * uLit.value.y)
+      sign?.show(
+        home!.isFull(current),
+        uFlick.value.x * uLit.value.y,
+        town.isDark(),
+      )
       if (doorAt) curtain?.showHome(yardToScreen(view, doorAt), size)
     }
     // Both go across the screen, so that it shakes the same each way.
@@ -656,19 +668,29 @@ export const createYardView = ({
   canvas.addEventListener("webglcontextrestored", onRestored)
 
   let nextFrame = 0
+  /** Whether that is worked out while one is out there, and sees it as it was until then. */
+  let isAside = false
   const onFrame = (at: number) => {
     nextFrame = requestAnimationFrame(onFrame)
     const isOut = getFrame().current.yard !== undefined
     // Not in the middle of the hosting, as it takes long: once they are out there.
     if (!isReady && isOut) curtain?.drop()
-    // What was bought opens in a morning, so it is lit long before anybody goes out.
-    if (!building && !isOut) building = standAsNow()?.() ?? null
+    if (!isOut) isAside = false
+    if (!building) {
+      building = standAsNow(isOut)?.() ?? null
+      isAside = building !== null && isOut && isReady
+    }
     if (building) {
-      const until = performance.now() + (isOut ? BUILDS : BUILDS_ASIDE)
-      while (performance.now() < until && !building.next().done);
-      if (performance.now() >= until) return
-      building = null
-      raid?.cover(scene)
+      const isSeen = isOut && !isAside
+      const until = performance.now() + (isSeen ? BUILDS : BUILDS_ASIDE)
+      let isDone = false
+      while (!isDone && performance.now() < until)
+        isDone = building.next().done === true
+      if (!isDone && !isAside) return
+      if (isDone) {
+        building = null
+        raid?.cover(scene)
+      }
     }
     if (!isOut) return
     if (!isReady) return getReady()
