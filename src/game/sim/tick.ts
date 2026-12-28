@@ -1,6 +1,7 @@
 import { CONFIG, type Config } from "@/src/sim/config"
 import type { Inputs } from "@/src/shared/sim/input"
 import { tick as tickInn } from "@/src/sim/tick"
+import { TOWN_CONFIG } from "./config"
 import { stepOpening } from "./opening"
 import { stepTown } from "./stepTown"
 import { stepYard } from "@/src/outside/town/sim/stepYard"
@@ -52,8 +53,10 @@ export const tick = (
     )
   const { opening } = town
   if (!opening) return inTown(was, inputs)
-  return stepOpening(before, was, town, opening, inputs, (state, given) =>
+  return stepOpening(before, was, town, opening, inputs, {
     // The inn stands still while all are out.
-    inTown(state, given, 0),
-  )
+    out: (state, given) => inTown(state, given, 0),
+    // Nothing of the town is to be bought or done there yet.
+    home: (state, given) => stepInside(before, state, given, TOWN_CONFIG),
+  })
 }

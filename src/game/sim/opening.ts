@@ -290,8 +290,10 @@ export const stepOpening = (
   town: Town,
   opening: Opening,
   inputs: Inputs,
-  /** A step by the usual rules, in which the inn stands still while all are out. */
-  usual: (state: WholeState, inputs: Inputs) => WholeState,
+  /** A step by the usual rules, out in the street and at the inn. */
+  usual: Readonly<
+    Record<"out" | "home", (state: WholeState, inputs: Inputs) => WholeState>
+  >,
 ): WholeState => {
   const skips = skipping(opening, inputs, momentOf(was))
   const there = was.players.filter(({ id }) => !inputOf(inputs, id).away)
@@ -301,11 +303,11 @@ export const stepOpening = (
     opening.at === "title" &&
     momentOf(was) + 1 - opening.since >= OPENING.title.lasts
   if (isSkipped || isSeen) return over(world, was, town)
-  if (was.yard) return stepTrip(usual(was, inputs), { ...opening, skips })
+  if (was.yard) return stepTrip(usual.out(was, inputs), { ...opening, skips })
   const acted = acting(world, was, { ...opening, skips }, inputs)
   const next = inTheDark(
     acted,
-    usual(was, inputsIn(world, was, opening, inputs)),
+    usual.home(was, inputsIn(world, was, opening, inputs)),
   )
   const now = momentOf(next)
   const {

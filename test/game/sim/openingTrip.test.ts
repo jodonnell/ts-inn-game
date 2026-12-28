@@ -11,7 +11,9 @@ import { NO_INPUT } from "@/src/shared/sim/input"
 import { momentOf } from "@/src/shared/sim/state"
 import { innWorld } from "@/src/sim/rooms"
 import { roomAt } from "@/src/sim/world"
-import { after, until, withAt, withTown } from "./days"
+import { TOWN_CONFIG } from "@/src/game/sim/config"
+import { interactionsOf } from "@/src/sim/interaction"
+import { after, pressing, until, withAt, withTown } from "./days"
 
 /* From the lean-to out for the first trip, and home from it. */
 
@@ -78,6 +80,27 @@ describe.each([[["ann"]], [["ann", "bob"]]])("the way out for %j", (all) => {
     expect(stateOf(later, innWorld)).not.toBeNull()
     expect(later.town!.opening!.at).toBe("pours")
   })
+})
+
+it("is through the front door, by E anywhere before it, whatever can be bought there", () => {
+  const state = opens(["ann"], { took: THINGS })
+  const [before] = Object.values(innWorld.rooms.lobby.doors)
+    .filter(({ to }) => to.room === roomAt(innWorld, outside))
+    .map(({ doorway }) => middleOf(doorway!))
+  const { unitsPerTile: tile } = TOWN_CONFIG
+  const spots = [-1.5, -0.75, 0, 0.75, 1.5].map((off) => ({
+    ...{ x: before.x + off * tile, y: before.y + tile },
+  }))
+  const opened = spots.flatMap((place) => {
+    const there = withAt(state, place)
+    const { tap } = interactionsOf(
+      ...([innWorld, there, there.players[0], TOWN_CONFIG] as const),
+    )
+    if (tap?.kind !== "door") return []
+    return [after(there, 1, { ann: pressing }).doors[tap.door]]
+  })
+  expect(opened.length).toBeGreaterThan(2)
+  expect(opened.every(Boolean)).toBe(true)
 })
 
 describe("who waits at the door for the other", () => {
