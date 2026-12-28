@@ -240,7 +240,7 @@ A backpack has 8 places, or 12. Things take 1, 2 or 4 of them. "All" takes what 
   to lead from the car into a small can, and the strokes of the pump are heard for 5 tiles. That gives a small can, which is two places and a third of a large one. Who has no room for that can't begin.
   At its filler E gets the fuel out, unless one of the pumps is nearer, and anywhere else beside a car it searches it as before.
 - The generator (`src/game/sim/generator.ts`) takes both, the largest first that its tank has room for. A large can lasts for four
-  days with three guests, and a small one for one.
+  days with three guests, and a small one for a third of that.
 
 - In a surge it burns twice as much: see below.
 
