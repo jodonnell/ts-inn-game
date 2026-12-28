@@ -151,6 +151,9 @@ export type Extra = Readonly<{
   dispose: () => void
 }>
 
+/** Makes it of the material of the town. */
+export type MakeExtra = (material: Material) => Extra
+
 /** A light of its own, such as a fire, by its place in units. */
 export type Hearth = Point &
   Readonly<{ up: number; color: number; bright: number; flickers?: true }>
@@ -180,7 +183,7 @@ type Options = Readonly<{
   /** Whether one has a flashlight on. */
   hasTorch?: (state: StreetState) => boolean
   /** Makes what else there is, of the material of the town. */
-  extra?: (material: Material) => Extra
+  extra?: MakeExtra
   /** What this player does right now, between two steps. */
   live: () => FightingInput
   aimsBy: () => "mouse" | "stick"

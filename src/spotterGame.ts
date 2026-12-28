@@ -10,7 +10,6 @@ import { PLAYERS, startSeat, type Seat } from "@/src/shared/session/seat"
 import { NO_INPUT } from "@/src/shared/sim/input"
 import { createStreetControls } from "@/src/outside/town/session/streetControls"
 import { TILE } from "@/src/outside/town/sim/place"
-import type { StreetState } from "@/src/outside/town/sim/state"
 import { showYard } from "@/src/outside/town/ui/showYard"
 import { LOOKS } from "./game/render/looks"
 import { createSpotterExtra } from "./game/render/spotter/extra"
@@ -109,7 +108,7 @@ export const startSpotter = (reload: () => void, isTest: boolean) => {
       ...{ minuteOf: () => LATE, nowOf, forStreet: [WALKER] },
       ...{ extra: createSpotterExtra, hasTorch: () => isWalker },
       ...(!isWalker && {
-        postcardOf: (_: StreetState) => ({
+        postcardOf: () => ({
           middle: { x: camera.at.x / TILE, z: camera.at.y / TILE },
           ...{ zoom: camera.zoom, isCamera: true as const },
         }),
