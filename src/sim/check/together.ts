@@ -47,7 +47,7 @@ import type {
 import { isDownstairs, isFetchingCoffee } from "../stays"
 import { OFFERS } from "../talking"
 import { towelIdsOf } from "../towels"
-import { projectsOf, stageOf } from "../projects"
+import { isProject, projectsOf, stageOf } from "../projects"
 import { rainOn } from "../weather"
 import { isLate } from "../wishes"
 import { middleOf, roomAt, type World } from "../world"
@@ -688,7 +688,10 @@ const areWingsRight: Rule = ({ rooms, wings = {} }, state, config) => {
  */
 const areRepairsRight: Rule = ({ guestRooms, wings = {} }, state, config) => {
   const { reopensOn, closedRooms } = state
-  const ofWings = Object.values(wings).flatMap(({ boardedUp }) => boardedUp)
+  // All rooms of one are that was built by hand.
+  const ofWings = Object.values(wings).flatMap(({ guestRooms, boardedUp }) =>
+    state.projects ? guestRooms : boardedUp,
+  )
   const today = dayOf(timeOf(state, config), config)
   return Object.entries(reopensOn).every(
     ([room, day]) =>
@@ -700,18 +703,28 @@ const areRepairsRight: Rule = ({ guestRooms, wings = {} }, state, config) => {
 
 /**
  * What is built is at one of its stages, and has had no work before that was paid. It isn't
- * there yet, nor is it repaired as well.
+ * there yet, nor is it repaired as well. A wing is there from its second stage on, and its rooms
+ * are built once that is done.
  */
-const areProjectsRight: Rule = (_, state, config) =>
+const areProjectsRight: Rule = ({ wings = {} }, state, config) =>
   projectsOf(state).every(([id, { stage, work, ready, paid }]) => {
     const plan = stageOf(id, stage, config)
+    const isWing = Object.hasOwn(wings, id)
+    const isInDark = Object.entries(wings).some(
+      ([wing, { guestRooms }]) =>
+        guestRooms.includes(id) && isProject(state, wing),
+    )
     return (
+      !isInDark &&
       plan !== undefined &&
       work < plan.workSteps &&
       (paid ? !ready : work === 0) &&
       (id === "kitchen"
         ? state.kitchen === null
-        : state.closedRooms.includes(id) && !Object.hasOwn(state.reopensOn, id))
+        : isWing
+          ? Object.hasOwn(state.wings ?? {}, id) === stage > 0
+          : state.closedRooms.includes(id) &&
+            !Object.hasOwn(state.reopensOn, id))
     )
   })
 

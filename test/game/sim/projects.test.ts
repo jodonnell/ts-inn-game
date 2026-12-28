@@ -11,7 +11,7 @@ import { isKitchenOpen } from "@/src/sim/kitchen"
 import { isClosed } from "@/src/sim/openRooms"
 import {
   placeOfWork,
-  PROJECT_IDS,
+  projectsAtFirst,
   stageOf,
   type Material,
   type ProjectId,
@@ -32,6 +32,8 @@ import {
  * What is built by hand in an inn with a town around it, with what was brought home: see
  * projects.ts in src/sim for the work itself.
  */
+
+const ALL = projectsAtFirst(world)
 
 const HOLDS = { ...NO_INPUT, interactPressed: true, interactHeld: true }
 const GOES_ON = { ...NO_INPUT, interactHeld: true }
@@ -78,7 +80,7 @@ describe("a game in the town", () => {
     for (const players of [["ann"], ["ann", "bob"]]) {
       const state = start(players)
       expect(stateOf(state, world)).toBe(state)
-      expect(Object.keys(state.projects!)).toEqual(PROJECT_IDS)
+      expect(Object.keys(state.projects!)).toEqual(ALL)
       expect(isKitchenOpen(state, config)).toBe(false)
       for (const room of ["room-4", "room-5"]) {
         expect(isClosed(world, state, room, config)).toBe(true)
@@ -93,14 +95,16 @@ describe("a game in the town", () => {
     const state = begun()
     expect(stateOf(state, world)).toBe(state)
     expect(isKitchenOpen(state, config)).toBe(true)
-    expect(Object.keys(state.projects!)).toEqual(["room-4", "room-5"])
+    expect(Object.keys(state.projects!)).toEqual(
+      ALL.filter((id) => id !== "kitchen"),
+    )
     expect(state.town!.had).toContain("burner")
   })
 })
 
 describe("what a stage takes", () => {
   it("comes from what was brought home, and all of it has to be there", () => {
-    for (const id of PROJECT_IDS) {
+    for (const id of ALL) {
       const all = takenFor(id)
       const at = withAt(start(), beside(id))
       const isReady = (things: readonly LootId[]) =>
@@ -151,7 +155,7 @@ describe("what a stage takes", () => {
   })
 
   it("is all something that can be found", () => {
-    for (const id of PROJECT_IDS)
+    for (const id of ALL)
       for (const { takes } of config.projects[id].stages)
         for (const what of Object.keys(takes)) expect(LOOT).toContain(what)
   })
