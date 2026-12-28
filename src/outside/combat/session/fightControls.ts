@@ -167,7 +167,7 @@ export const createFightControls = (
       clicked = Math.max(0, clicked - 1)
       const taken = opened?.take()
       if (taken) {
-        // A is for what the mark is on, X turns it, LB shoves it, Y is for all, and B leaves.
+        // A is for what the mark is on, X turns it, LB and the cross shove it, Y is for all, and B leaves.
         for (const each of ["reload", "bind", ...HANDS] as const)
           pressed.delete(each)
         if (taken.choice === "leave") pressed.delete("roll")
@@ -180,7 +180,7 @@ export const createFightControls = (
         ...{ ...others, interactHeld: input.interactHeld || held.has("help") },
         ...(runs && { runs }),
         ...(taken && { interactPressed: false, choice: taken.choice }),
-        ...(taken?.isWay && { moveX: 0, moveY: 0 }),
+        ...((taken?.isWay || pad.isOnCross()) && { moveX: 0, moveY: 0 }),
         fight: {
           ...goingOn(shoots),
           ...(pressed.has("shoot") && { fires: true }),

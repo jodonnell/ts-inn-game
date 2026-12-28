@@ -226,24 +226,39 @@ describe("in a fight", () => {
     expect(fight.aimsBy()).toBe("stick")
   })
 
-  it("changes what is in hand by the digits, Q and Y, and bandages by F", () => {
+  it("changes what is in hand by the digits, Q and a gamepad, and bandages by F and the cross", () => {
     const [Y, LEFT_BUMPER, RIGHT_BUMPER] = [3, 4, 5]
+    const [UP, DOWN, LEFT, RIGHT] = [12, 13, 14, 15]
     const pressing = (button: number) => () => void (pads = [padWith([button])])
     for (const [press, does] of [
       [() => key("keydown", "Digit1"), { draws: 1 }],
       [() => key("keydown", "Digit2"), { draws: 2 }],
       [() => key("keydown", "Digit3"), { draws: 3 }],
       [() => key("keydown", "KeyQ"), { swaps: true }],
-      [pressing(Y), { turns: 1 }],
-      [pressing(RIGHT_BUMPER), { draws: 3 }],
+      [pressing(Y), { swaps: true }],
+      [pressing(LEFT_BUMPER), { turns: -1 }],
+      [pressing(RIGHT_BUMPER), { turns: 1 }],
+      [pressing(UP), { draws: 1 }],
+      [pressing(LEFT), { draws: 2 }],
+      [pressing(RIGHT), { draws: 3 }],
       [() => key("keydown", "KeyF"), { binds: true }],
-      [pressing(LEFT_BUMPER), { binds: true }],
+      [pressing(DOWN), { binds: true }],
     ] as const) {
       press()
       expect(took()).toMatchObject(does)
       for (const what of Object.keys(does))
         expect(took()).not.toHaveProperty(what)
     }
+  })
+
+  it("doesn't walk by the cross, but goes on walking by the stick", () => {
+    for (const button of [12, 13, 14, 15]) {
+      pads = [padWith([button])]
+      expect(take()).toMatchObject({ moveX: 0, moveY: 0 })
+      expect(took()).not.toHaveProperty("way")
+    }
+    pads = [padWith([12], [1, 0, 0, 0])]
+    expect(took().way).toBe((TURN * 7) / 8)
   })
 
   it("goes on by one for a turn of the wheel, either way, however many events it has", () => {
