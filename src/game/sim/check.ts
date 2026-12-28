@@ -29,6 +29,7 @@ import {
   listed,
 } from "@/src/outside/town/sim/check"
 import {
+  blueWith,
   LOOT,
   MEALS,
   placesIn as placesOfPack,
@@ -228,6 +229,14 @@ const isJust = (all: object, ids: readonly string[]) =>
 const isOfThem = (all: object | undefined, ids: readonly string[]) =>
   Object.keys(all ?? {}).every((id) => ids.includes(id))
 
+/** Whoever lives in a room was saved, and nobody has more blue hearts than there are. */
+const areTheirsRight = ({ town, livedIn = {} }: WholeState) =>
+  !town ||
+  (Object.values(livedIn).every((who) => Object.hasOwn(town.residents, who)) &&
+    Object.values(town.people).every(
+      ({ blue = 0 }) => blue <= blueWith(town.owns),
+    ))
+
 /** Who is out in the town fights there, nobody else does, and nobody is out without that. */
 const isTownRight = ({ yard, town, players }: WholeState) => {
   const ids = players.map(({ id }) => id)
@@ -273,5 +282,7 @@ export const stateOf = (
   if (!maybe(townIn(worldOf(world, inn)))(town)) return null
   if (yard && !town && !isFoughtBy(yard, inn.players)) return null
   const state = data as WholeState
-  return isTownRight(state) && isStoreRight(state) ? state : null
+  return isTownRight(state) && isStoreRight(state) && areTheirsRight(state)
+    ? state
+    : null
 }

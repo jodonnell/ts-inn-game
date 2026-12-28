@@ -512,14 +512,15 @@ const areKeysRight: Rule = (_, { players, guests, keys, livedIn = {} }) => {
   })
 }
 
-/** Who lives in a room for good has its key, and it is no guest's, nor kept for one or closed. */
+/** Who lives in a room for good has no other, and its key, and it is no guest's, nor kept for one or closed. */
 const areTheyAtHome: Rule = (_, state) =>
-  Object.entries(state.livedIn ?? {}).every(([room, who]) => {
+  Object.entries(state.livedIn ?? {}).every(([room, who], i, all) => {
     const holder = state.keys[room]
     return (
       holder !== "rack" &&
       holder.kind === "guest" &&
       holder.id === who &&
+      all.findIndex(([, other]) => other === who) === i &&
       !isTaken(state.guests, room) &&
       !isBooked(state, room) &&
       !state.closedRooms.includes(room)

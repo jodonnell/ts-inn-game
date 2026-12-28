@@ -308,3 +308,20 @@ it("comes one more and whole for who is out as it is bought", () => {
     expect(sent(back)).toEqual(back)
   }
 })
+
+it("is never more than there are", () => {
+  const lives = livingHere(atTime(begun(), 14 * HOUR), {
+    armorer: { thanked: ["ann"] },
+  })
+  const one = after(withBlue(lives, 1), 1)
+  expect(sent(one)).not.toBeNull()
+  expect(sent(withBlue(one, 2))).toBeNull()
+  const out = goOut(one, one.town!)
+  const { ann } = out.yard!.fighters
+  const withLeft = (left: number): WholeState => {
+    const fighters = { ann: { ...ann, blue: { left, most: 1 } } }
+    return { ...out, yard: { ...out.yard!, fighters } }
+  }
+  expect(sent(withLeft(1))).not.toBeNull()
+  expect(sent(withLeft(2))).toBeNull()
+})

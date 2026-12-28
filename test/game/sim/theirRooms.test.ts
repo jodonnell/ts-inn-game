@@ -213,3 +213,28 @@ describe("a key in hand beside somebody without a room", () => {
     })
   })
 })
+
+it("has nobody live in two rooms, or in one without having been saved", () => {
+  const lives = after(livingHere(begun(), { armorer: { thanked: ["ann"] } }), 1)
+  expect(stateOf(lives, innWorld)).not.toBeNull()
+  const { armorer: _, ...others } = lives.town!.residents
+  void _
+  expect(stateOf(withTown(lives, { residents: others }), innWorld)).toBeNull()
+  const two = after(
+    livingHere(begun(), {
+      armorer: { thanked: ["ann"] },
+      baker: { thanked: ["ann"] },
+    }),
+    1,
+  )
+  const same = Object.keys(two.livedIn!).map((room) => [room, "armorer"])
+  const keys = Object.fromEntries(
+    same.map(([room]) => [room, { kind: "guest", id: "armorer" } as const]),
+  )
+  const twice: WholeState = {
+    ...{ ...two, livedIn: Object.fromEntries(same) },
+    keys: { ...two.keys, ...keys },
+  }
+  expect(stateOf(two, innWorld)).not.toBeNull()
+  expect(stateOf(twice, innWorld)).toBeNull()
+})
