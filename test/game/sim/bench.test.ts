@@ -195,8 +195,9 @@ describe.each([[["ann"]], [["ann", "bob"]]])("the panel for %j", (players) => {
     const next = makes(own, "make pistol 1")
     expect(whatIn(next.town!.packs.ann)).toEqual([])
     expect(metalIn(next)).toBe(1)
-    expect(offerOf(next, "make pistol 2")).toMatchObject({ lacks: "metal" })
-    expect(makes(next, "make pistol 2").town!.owns).toEqual(["magazine"])
+    const none = withTown(next, { chest: [] })
+    expect(offerOf(none, "make pistol 2")).toMatchObject({ lacks: "metal" })
+    expect(makes(none, "make pistol 2").town!.owns).toEqual(["magazine"])
     const poor = {
       ...open,
       takenBefore: open.takenBefore - moneyOf(open) + STEP_COSTS[0].price - 1,

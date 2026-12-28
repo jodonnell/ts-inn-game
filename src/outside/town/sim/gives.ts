@@ -276,12 +276,13 @@ export type Costs = Readonly<{
 }>
 /**
  * What each step costs that a gun is bettered by, one after another: see raid/betters.ts. The
- * first is some two good trips, and all of them for all guns two weeks.
+ * first is some two good trips, and all of them for all guns two weeks: a trip that searches four
+ * places brings home some one piece of metal, and the inn earns some $100 a day.
  */
 export const STEP_COSTS = [
   { price: 60, needs: { wood: 0, metal: 1 } },
-  { price: 90, needs: { wood: 0, metal: 2 } },
-  { price: 130, needs: { wood: 0, metal: 3 } },
+  { price: 90, needs: { wood: 0, metal: 1 } },
+  { price: 130, needs: { wood: 0, metal: 2 } },
 ] as const satisfies readonly Costs[]
 
 /** What guests' money buys, once and for everybody, with some of what was brought home. */
