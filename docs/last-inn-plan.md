@@ -183,10 +183,10 @@ _Play: does one know what to do without being told? How long is it until the tit
       players to learn the places.
 - [ ] 3.6 **Guests ask for them.** One at a time, with a day to do it in. Who gets it is happier and pays more, and who doesn't gets
       over it. If it is in the storeroom already, all the better.
-- [ ] 3.7 **The kitchen is built, not bought.** Three stages: a worktop (wood), the stove (metal and a part that lies in one
+- [x] 3.7 **The kitchen is built, not bought.** Three stages: a worktop (wood), the stove (metal and a part that lies in one
       place), pots (found). One brings it there and holds E, some 20 seconds for each stage in all. It can be left and
       gone on with, and one sees how far it is. It leaves the shop. The junk in the cellar worked like that, but is cut.
-- [ ] 3.8 **The first hot dinner.** With a kitchen, food becomes a meal that all come down for. Moods rise, and small luxuries are asked
+- [ ] 3.8 (Built. Left: the small luxuries that are asked for again.) **The first hot dinner.** With a kitchen, food becomes a meal that all come down for. Moods rise, and small luxuries are asked
       for again: "This coffee is cold."
 - [ ] 3.9 **Barter at the desk.** Who asks for a room offers one of these: money, water or food, a day's work (they make up rooms), or
       a tip about a place. One says yes or no. There are more who ask than rooms.
@@ -195,8 +195,8 @@ _Play: does one know what to do without being told? How long is it until the tit
 - [x] 3.11 **The six old events** come into this game: a cold night, a storm that gets in, a leaking roof, the mouse, the dog and the thief.
 - [ ] 3.12 (Built, but for the full filter, which waits for 4.1.) **Six new events,** made for this world, each a commit of its own: see the list below. The notes count on events to keep the
       days fresh, and with six there would be the same ones again within a week.
-- [ ] 3.13 **Rooms 4 and 5 are won back** with wood and metal from outside, by the work of 3.7.
-- [ ] 3.14 **The shop is open by day,** as one is out at any time.
+- [x] 3.13 **Rooms 4 and 5 are won back** with wood and metal from outside, by the work of 3.7.
+- [x] 3.14 **The shop is open by day,** as one is out at any time.
 
 - [ ] 3.15 First, **one list of residents:** who they are, whether they are out there or home, their room, and when they last ate. Basil is one
       thing in the street and another at home today. Those who are hired come into it with 5.5. Then **the armorer is the first to be saved,** not Basil. He is shut in somewhere nearer to the inn than the diner, and a
