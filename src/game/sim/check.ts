@@ -123,7 +123,12 @@ const townIn = (world: World): Is<Town> => {
       }),
     ),
     ...{ waits: maybe(isStep), rests: setOf(isId), night: maybe(isNight) },
-    opening: maybe(recordOf<Opening>({ skips: setOf(isId) })),
+    opening: maybe(
+      recordOf<Opening>({
+        ...{ at: keyOf({ wakes: 0, seeks: 0 }), since: isStep },
+        skips: setOf(isId),
+      }),
+    ),
     news: maybe(
       recordOf<NonNullable<Town["news"]>>({
         kind: keyOf({ home: 0, dawn: 0, down: 0 }),

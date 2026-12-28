@@ -29,3 +29,9 @@ describe("what is said of skipping the opening", () => {
     expect(openingHudOf({ ...state, town: undefined }, "ann")).toBeNull()
   })
 })
+
+it("has their eyes open only until they are awake", () => {
+  expect(openingHudOf(begun(["ann"]), "ann")!.areEyesOpening).toBe(true)
+  const awake = begun(["ann"], { at: "seeks" })
+  expect(openingHudOf(awake, "ann")!.areEyesOpening).toBe(false)
+})

@@ -1,12 +1,13 @@
-import { inputOf, type Inputs } from "@/src/shared/sim/input"
+import { inputOf, NO_INPUT, type Inputs } from "@/src/shared/sim/input"
 import { momentOf } from "@/src/shared/sim/state"
 import { stepsIn, timeOf } from "@/src/sim/clock"
 import type { GameOptions } from "@/src/sim/createGame"
-import { runDry } from "@/src/sim/power"
+import { generatorIn, runDry } from "@/src/sim/power"
 import type { Guest } from "@/src/sim/state"
-import type { World } from "@/src/sim/world"
-import { TOWN_CONFIG } from "./config"
+import { roomAt, type World } from "@/src/sim/world"
+import { OPENING, TOWN_CONFIG } from "./config"
 import { firstMorning } from "./firstMorning"
+import { doorsTo } from "./theWay"
 import type { Opening, Town, WholeState } from "./state"
 
 /*
@@ -20,12 +21,9 @@ import type { Opening, Town, WholeState } from "./state"
 /** What somebody chooses who wants to skip it, whatever goes on. */
 export const SKIP_OPENING = "skip-opening"
 
-/** When it begins, in minutes after midnight, on the day that the game does. */
-const BEGINS = 20 * 60 + 30
-/** For so many minutes nobody has had any power then. */
-const DARK_FOR = 10
-
-const evening = (minute: number) =>
+const { begins, until, darkFor } = OPENING
+/** The step at so many minutes after midnight, on the day that the game begins. */
+const stepAt = (minute: number) =>
   Math.round(stepsIn(minute - TOWN_CONFIG.startMinute, TOWN_CONFIG))
 
 /** The guest who is asleep already, as they are on the evening before. */
@@ -41,20 +39,32 @@ const evenEarlier = (guest: Guest, now: number): Guest => {
   }
 }
 
+/** The doors on the way to the generator, open for what there is behind them to be seen. */
+const openFor = (world: World, { players: [{ place }] }: WholeState) => {
+  const generator = generatorIn(world)
+  const way = generator && doorsTo(world, roomAt(world, place), generator.room)
+  return (way ?? []).map(({ id }) => [id, true] as const)
+}
+
 export const openingInTown = (
   world: World,
   options: GameOptions,
 ): WholeState => {
   const morning = firstMorning(world, options)
-  const step = evening(BEGINS)
-  const { power } = runDry({ step: evening(BEGINS - DARK_FOR), power: null })
+  const step = stepAt(begins)
+  const { power } = runDry({ step: stepAt(begins - darkFor), power: null })
   const now = timeOf({ ...morning, step }, TOWN_CONFIG)
   return {
     ...{ ...morning, step, power },
     guests: morning.guests.map((guest) => evenEarlier(guest, now)),
-    fire: { ...morning.fire, fed: now },
+    fire: { ...morning.fire, fed: now - TOWN_CONFIG.fire.lasts },
+    doors: { ...morning.doors, ...Object.fromEntries(openFor(world, morning)) },
     noVacancy: true,
-    town: { ...morning.town!, tank: 0, opening: { skips: [] } },
+    town: {
+      ...morning.town!,
+      tank: 0,
+      opening: { at: "wakes", since: step, skips: [] },
+    },
   }
 }
 
@@ -74,20 +84,37 @@ const skipping = ({ skips }: Opening, inputs: Inputs): Opening["skips"] => {
   return asks.length > 0 ? [...skips, ...asks] : skips
 }
 
-/** The same input without what only the opening goes by. */
-const withoutSkips = (inputs: Inputs): Inputs =>
-  Object.fromEntries(
-    Object.keys(inputs).map((id) => {
-      const input = inputOf(inputs, id)
-      return [id, input.choice === null ? input : { ...input, choice: null }]
-    }),
-  )
-
 /** What goes on in the inn: people walk, and doors open. Nobody comes, calls or wakes up. */
 const inTheDark = (was: WholeState, next: WholeState): WholeState => ({
   ...was,
   ...{ step: next.step, players: next.players, doors: next.doors },
 })
+
+/** The same moment as early in the evening again, once it would soon get light. */
+const stillDark = (state: WholeState): WholeState => {
+  if (state.step < stepAt(until)) return state
+  const back = stepAt(until) - stepAt(begins)
+  return {
+    ...{ ...state, step: state.step - back },
+    ahead: (state.ahead ?? 0) + back,
+  }
+}
+
+/** Where they are in it a step later. */
+const goesOn = (opening: Opening, now: number): Opening =>
+  opening.at === "wakes" && now - opening.since >= OPENING.wakes
+    ? { ...opening, at: "seeks", since: now }
+    : opening
+
+/** What players do, given where they are in it. */
+const inputsIn = ({ at }: Opening, inputs: Inputs): Inputs =>
+  Object.fromEntries(
+    Object.keys(inputs).map((id) => {
+      const { away, ...input } = inputOf(inputs, id)
+      const does = at === "wakes" ? NO_INPUT : { ...input, choice: null }
+      return [id, { ...does, ...(away && { away }) }]
+    }),
+  )
 
 export const stepOpening = (
   world: World,
@@ -102,6 +129,7 @@ export const stepOpening = (
   const there = was.players.filter(({ id }) => !inputOf(inputs, id).away)
   if (there.length > 0 && there.every(({ id }) => skips.includes(id)))
     return over(world, was, town)
-  const next = usual(was, withoutSkips(inputs))
-  return { ...inTheDark(was, next), town: { ...town, opening: { skips } } }
+  const next = inTheDark(was, usual(was, inputsIn(opening, inputs)))
+  const now = goesOn({ ...opening, skips }, momentOf(next))
+  return stillDark({ ...next, town: { ...town, opening: now } })
 }

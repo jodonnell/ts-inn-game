@@ -32,3 +32,17 @@ export const TOWN_CONFIG: Config = {
     extra: { from: 0, to: 1 },
   },
 }
+
+/** What a game may open with, on the evening before the first morning: see opening.ts. */
+export const OPENING = {
+  /**
+   * When it begins, in minutes after midnight. It goes on as late as `until`, and is then as
+   * early again, so that it never gets light, and nobody has to go to bed.
+   */
+  ...{ begins: 21 * 60, until: DAY.closes - 90 },
+  /** For so many minutes nobody has had any power as it does. */
+  darkFor: 10,
+  /** For how many steps all lie there while their eyes open. */
+  // 6 seconds
+  wakes: 120,
+} as const

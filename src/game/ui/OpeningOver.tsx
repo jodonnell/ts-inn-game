@@ -1,4 +1,5 @@
 import { useMemo, useSyncExternalStore, type CSSProperties } from "react"
+import { OPENING, TOWN_CONFIG } from "@/src/game/sim/config"
 import type { Locale } from "@/src/shared/ui/locale"
 import type { OpeningHud } from "./openingHud"
 import { OPENING_WORDS } from "./openingWords"
@@ -56,12 +57,29 @@ const Skip = ({
   )
 }
 
+/** Two lids over the picture, which open, close and open again. */
+const Eyes = () => (
+  <div
+    className="opening-eyes"
+    aria-hidden
+    style={
+      {
+        "--wakes": `${OPENING.wakes / TOWN_CONFIG.stepsPerSecond}s`,
+      } as CSSProperties
+    }
+  >
+    <i />
+    <i />
+  </div>
+)
+
 export const OpeningOver = ({
   hud,
   shown,
   locale,
 }: Readonly<{ hud: OpeningHud; shown: OpeningShown; locale: Locale }>) => (
   <div className="opening-over">
+    {hud.areEyesOpening && <Eyes />}
     <Skip {...{ skip: hud.skip, shown, locale }} />
   </div>
 )

@@ -50,6 +50,10 @@ export type Look = Readonly<{ since: number; stands?: true }>
 
 /** Where the players are in what the game opens with: see opening.ts. */
 export type Opening = Readonly<{
+  /** They wake up in the dark, and then look for what there is to be done about it. */
+  at: "wakes" | "seeks"
+  /** Since which moment: see `momentOf`. */
+  since: number
   /** Who wants to skip it. */
   skips: readonly string[]
 }>
