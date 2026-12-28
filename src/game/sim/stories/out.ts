@@ -13,11 +13,11 @@ import type { Stories, StoryId } from "./state"
 
 /* What the stories have to do with the street, while somebody is out there. */
 
-/** Whether there is one of these anywhere, at the inn or out there. */
+/** Whether there is one of these anywhere, at the inn or out there, or in a suitcase lost tonight. */
 const isAround = (town: Town, night: Night, what: LootId): boolean =>
   isAnywhere(town, what) ||
   Object.values(night.packs).some((pack) => whatIn(pack).includes(what)) ||
-  night.bags.some((bag) => bag.what.includes(what)) ||
+  [...night.bags, ...town.bags].some((bag) => bag.what.includes(what)) ||
   Object.values(night.drops ?? {}).some((drop) => drop.what === what) ||
   Object.values(night.lies).some((all) => all.includes(what))
 

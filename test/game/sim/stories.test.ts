@@ -245,6 +245,15 @@ describe("what is to be fetched", () => {
       expect(liesAt(step(hidden(asks)), what)).toEqual([])
     }
   })
+
+  it.each(steps)("isn't there twice if $what is in a lost suitcase", (one) => {
+    const { who, i, what } = one
+    const out = hidden(at(who, i, "waits", homes[2]))
+    const bag = { x: 0, y: 0, owner: "ann", foes: [], what: [what] }
+    // Whoever had it was carried home, and the other is still out.
+    const lost = step(withTown(out, { bags: [bag] }))
+    expect(liesAt(lost, what)).toEqual([])
+  })
 })
 
 describe("what is to be taken somewhere", () => {
