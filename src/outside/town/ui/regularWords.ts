@@ -103,7 +103,7 @@ export const REGULAR_WORDS: Readonly<Record<Locale, RegularWords>> = {
         "She took the quiet one. I didn't know that we had a quiet one.",
       ],
       kevin3Chat: [
-        "Do you know what I thought at breakfast last time? Nothing. For four whole minutes.",
+        "Do you know what I thought when I woke up here last time? Nothing. For four whole minutes.",
         "I timed it, of course. But only afterwards.",
       ],
       kevinByeWell: [
@@ -367,7 +367,7 @@ export const REGULAR_WORDS: Readonly<Record<Locale, RegularWords>> = {
         "Se llevó el silencioso. Yo no sabía que teníamos uno silencioso.",
       ],
       kevin3Chat: [
-        "¿Sabe qué pensé la otra vez, en el desayuno? Nada. Durante cuatro minutos enteros.",
+        "¿Sabe qué pensé la otra vez, al despertarme aquí? Nada. Durante cuatro minutos enteros.",
         "Los cronometré, claro. Pero después.",
       ],
       kevinByeWell: [
