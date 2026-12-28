@@ -8,23 +8,14 @@ import { NO_INPUT, type Inputs } from "@/src/shared/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
 import { isLoose } from "@/src/sim/mice"
 import { bedtimeOf } from "@/src/sim/meters"
-import { VISITOR } from "@/src/sim/ending"
 import { innWorld as world } from "@/src/sim/rooms"
-import { createGame, type GameState, type Guest } from "@/src/sim/state"
+import { type GameState, type Guest } from "@/src/sim/state"
 import { isDownstairs, stayOf } from "@/src/sim/stays"
 import { isStuckIn } from "@/src/sim/walking"
 import { insideFrontDoor } from "@/src/sim/ways"
 import { roomAt, type Place } from "@/src/sim/world"
 import { frozenTick } from "./frozen"
-import {
-  at,
-  DAY,
-  HOUR,
-  minutesOf,
-  PILE_UP_OVER,
-  stayingFriday,
-  until,
-} from "./saturday"
+import { at, DAY, HOUR, minutesOf, stayingFriday, until } from "./saturday"
 import {
   asleepSince,
   asleepUntil,
@@ -33,6 +24,7 @@ import {
   outOfBed,
 } from "./tired"
 import { guestOf, withGuest } from "./states"
+import { busyMorning } from "./busyMorning"
 
 /** Whoever has slept all night is up by then. */
 const MORNING = 11 * HOUR
@@ -45,7 +37,7 @@ const tidyGame = (
   seed: number,
   players: readonly string[] = ["ann"],
 ): GameState => {
-  const game = createGame(world, { seed, players })
+  const game = busyMorning(world, { seed, players })
   const mice = Object.fromEntries(
     Object.keys(game.mice).map((room) => [room, "gone" as const]),
   )
@@ -151,7 +143,6 @@ describe("which guests go out", () => {
 })
 
 describe("a guest who goes out", () => {
-  // Back before the wind blows the front door open
   const start = beforeOuting(HOUR)
   const guest = guestIn(start, ROOM)
   const { id } = guest
@@ -379,9 +370,9 @@ describe("a guest held up outside all night, on whose last day it is", () => {
 })
 
 describe("the mouse and a guest who goes out", () => {
-  const mousy = createGame(world, { seed: 1, players: ["ann", "bob"] })
+  const mousy = busyMorning(world, { seed: 1, players: ["ann", "bob"] })
   // It comes in by no other way either.
-  const start = beforeOuting(2 * HOUR, { ...mousy, mud: [], ...PILE_UP_OVER })
+  const start = beforeOuting(2 * HOUR, { ...mousy, mud: [] })
   const { id } = guestIn(start, ROOM)
   const byDoor = world.guestRooms[ROOM].hallwayEntrance
   const elsewhere = world.playerStarts[1]
@@ -496,8 +487,7 @@ describe.each([
         states.flatMap(({ payments }) => payments.map(({ guest }) => guest)),
       )
       expect([...paid].toSorted()).toEqual(
-        // And who came late on the first day, for the room that was reserved
-        [...leaving.map(({ id }) => id), VISITOR].toSorted(),
+        leaving.map(({ id }) => id).toSorted(),
       )
       // None is left open, but somebody who stays on may be in one just then.
       for (const { room } of stayers) {

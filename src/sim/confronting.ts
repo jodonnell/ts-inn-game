@@ -13,8 +13,8 @@ import { roomAt, type World } from "./world"
  */
 
 /** Whether a guest is out of their room, or leaves for good, and on their feet or in a seat. */
-export const canBeAsked = ({ plan, doing, bitten, tipsy }: Guest): boolean => {
-  if (bitten || tipsy) return false
+export const canBeAsked = ({ plan, doing, tipsy }: Guest): boolean => {
+  if (tipsy) return false
   switch (plan) {
     case "sit":
       return doing === "sitting"

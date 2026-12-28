@@ -3,7 +3,6 @@ import { Group, type BufferGeometry, type Material, type Object3D } from "three"
 import { isInBed } from "@/src/sim/beds"
 import { type CleanerId, CONFIG } from "@/src/sim/config"
 import type { Guest } from "@/src/sim/state"
-import { VISITOR } from "@/src/sim/ending"
 import type { Cigarette } from "./cigarette"
 import type { Who } from "./doing"
 import { createFigure, type Figure } from "@/src/shared/render/figures"
@@ -54,10 +53,8 @@ export const createFigurePool = (make: MakeProps) => {
   const guestLook = shapes.managers.length
   /** And then that of the maid, of whom there is one. */
   const maidLook = guestLook + 1
-  /** And that of who has reserved a room. */
-  const visitorLook = maidLook + 1
   /** And that of the handyman. */
-  const handymanLook = visitorLook + 1
+  const handymanLook = maidLook + 1
   /** And those of who cleans a wing each. */
   const cleanerIds = cleanersIn(CONFIG)
   const firstCleaner = handymanLook + 1
@@ -67,7 +64,7 @@ export const createFigurePool = (make: MakeProps) => {
   const figures: Figure[] = []
   const unused: Equipped[][] = [
     ...shapes.managers,
-    ...[null, null, null, null, null, null, null],
+    ...[null, null, null, null, null, null],
     ...[...cleanerIds, null],
   ].map(() => [])
   const spares = new Group()
@@ -114,8 +111,7 @@ export const createFigurePool = (make: MakeProps) => {
   }
   /** Someone who looks like this, and for a player all they work with too. */
   const makeFor = (look: number) => {
-    if (look === guestLook) return makeGuest(shapes.guest.wet)
-    if (look === visitorLook) return makeFigure(shapes.visitor)
+    if (look === guestLook) return makeGuest(shapes.dressed[0])
     if (look === maidLook) return makeMaid()
     if (look === handymanLook) return withTools(makeFigure(shapes.handyman))
     if (look === chefLook) return makeChef()
@@ -125,16 +121,13 @@ export const createFigurePool = (make: MakeProps) => {
   }
   shapes.managers.forEach((_, look) => putAway(look, makeFor(look)))
   putAway(maidLook, makeFor(maidLook))
-  putAway(visitorLook, makeFor(visitorLook))
   putAway(handymanLook, makeFor(handymanLook))
   putAway(chefLook, makeFor(chefLook))
   for (const [i] of cleanerIds.entries())
     putAway(firstCleaner + i, makeFor(firstCleaner + i))
   // One of each, for the graphics card to take in: more than there are guests at
   // once, so that none is made during play. The last is used first.
-  const { inBed, dry, wet } = shapes.guest
-  for (const shape of [...shapes.sleepers, inBed, dry, wet])
-    putAway(guestLook, makeGuest(shape))
+  for (const shape of shapes.sleepers) putAway(guestLook, makeGuest(shape))
   // They get dressed during play: the graphics card is to have these by then.
   for (const shape of shapes.dressed) spares.add(makeFigure(shape).mesh)
 
@@ -147,8 +140,6 @@ export const createFigurePool = (make: MakeProps) => {
      * that every window shows the same.
      */
     lookFor({ kind, id }: Who, taken: readonly number[]) {
-      // Also while they are in bed, as a guest is
-      if (id === VISITOR) return visitorLook
       if (kind === "guest") return guestLook
       if (kind === "maid") return maidLook
       if (kind === "handyman") return handymanLook
@@ -179,24 +170,17 @@ export const createFigurePool = (make: MakeProps) => {
     /** Takes a figure back, once nobody uses it. */
     putAway,
     /** What a guest wears: in bed they are in their pyjamas, and else dressed. */
-    clothesOf(
-      guest: Pick<Guest, "look" | "wet"> & Partial<Pick<Guest, "id" | "doing">>,
-    ) {
-      const { look, wet: isWet } = guest
-      const isInPajamas = isInBed(guest)
-      if (look > 0)
-        return (isInPajamas ? shapes.sleepers : shapes.dressed)[look - 1]
-      return isInPajamas ? inBed : isWet ? wet : dry
+    clothesOf(guest: Pick<Guest, "look"> & Partial<Pick<Guest, "doing">>) {
+      const clothes = isInBed(guest) ? shapes.sleepers : shapes.dressed
+      return clothes[guest.look - 1]
     },
     dispose() {
       const all = [
         ...shapes.managers,
         shapes.maid,
-        shapes.visitor,
         shapes.handyman,
         shapes.chef,
         ...Object.values(shapes.cleaners),
-        ...Object.values(shapes.guest),
         ...shapes.sleepers,
         ...shapes.dressed,
       ]

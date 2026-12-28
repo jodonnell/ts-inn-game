@@ -8,27 +8,27 @@ import {
 } from "@/src/save/format"
 import { CONFIG } from "@/src/sim/config"
 import { isBroken } from "@/src/sim/disrepair"
+import { leakSpots, puddlesUnder } from "@/src/sim/leaks"
 import { todayOf } from "@/src/sim/clock"
 import { innPlan, innWorld } from "@/src/sim/rooms"
 import {
-  createGame,
   type GameState,
   type Guest,
   type Mud,
   type Payment,
 } from "@/src/sim/state"
-import { blownTo } from "@/src/sim/wind"
 import { middleOf, roomAt, type Point } from "@/src/sim/world"
 import { innMovedBy, innWith, movedInto } from "./movedInn"
 import { at, DAY, HOUR, minutesOf } from "../sim/saturday"
 import { emptyInn } from "../sim/sallysDay"
 import { neglectedGame } from "./neglected"
 import { playAlone, playTogether } from "./stories"
+import { busyMorning } from "../sim/busyMorning"
 
 /** An id of a game, as it is made up for one. */
 const G1 = "G".repeat(24)
 
-const game = createGame(innWorld, { seed: 1, players: ["ann", "bob"] })
+const game = busyMorning(innWorld, { seed: 1, players: ["ann", "bob"] })
 
 it("gives back the game that was saved", () => {
   expect(readSave(writeSave(game))).toEqual({ ok: true, state: game })
@@ -104,8 +104,6 @@ it("says which version of saves it is, and where everybody is by their room", ()
     "boards",
     "junk",
     "junkSpent",
-    "goose",
-    "pileUp",
     "rewards",
     "closedRooms",
     "stormHit",
@@ -232,7 +230,7 @@ it("says which version of saves it is, and where everybody is by their room", ()
 })
 
 it("keeps what is carried, and what was put down in another room, where it is", () => {
-  const { width, height } = thingOf("pillow-1")
+  const { width, height } = thingOf("room-1-pillow")
   const hallway = middleOf(innWorld.rooms.hallway.floors[0])
   const moved = innMovedBy({ x: 1, y: 2 })
   for (const pillow of [
@@ -243,7 +241,10 @@ it("keeps what is carried, and what was put down in another room, where it is", 
     },
     { kind: "carried", by: "bob" },
   ] as const) {
-    const state = { ...game, litter: { ...game.litter, "pillow-1": pillow } }
+    const state = {
+      ...game,
+      litter: { ...game.litter, "room-1-pillow": pillow },
+    }
     expect(readSave(writeSave(state), { world: moved })).toEqual({
       ok: true,
       state: movedInto(innWorld, moved, state),
@@ -358,17 +359,19 @@ it("has a row for each patch of mud, with what is as for the one before left out
   expect(readSave(writeSave(state))).toEqual({ ok: true, state })
 })
 
-it("says of what the wind has blown in only which patch of it", () => {
-  const mud = blownTo(innWorld, CONFIG).map((place, i): Mud => ({
-    ...{ ...CONFIG.mudPatch, ...place, id: `mud-${20 + i}-wind`, work: 0 },
+it("says of the water of a leak only which patch of it", () => {
+  const leak = leakSpots(innWorld, CONFIG).find(({ bed }) => !bed)!
+  const mud = puddlesUnder(leak, CONFIG).map((place, i): Mud => ({
+    ...{ ...CONFIG.mudPatch, ...place, work: 0 },
+    id: `mud-${20 + i}-${leak.id}`,
   }))
   const state = { ...game, mud }
   const { state: saved } = JSON.parse(writeSave(state)) as {
     state: { mud: unknown[] }
   }
   expect(saved.mud.slice(0, 2)).toEqual([
-    [20, "wind", 0],
-    [1, "wind", 1],
+    [20, leak.id, 0],
+    [1, leak.id, 1],
   ])
   const moved = innMovedBy({ x: 1, y: 2 })
   expect(readSave(writeSave(state), { world: moved })).toEqual({
@@ -376,9 +379,9 @@ it("says of what the wind has blown in only which patch of it", () => {
     state: movedInto(innWorld, moved, state),
   })
   for (const row of [
-    [20, "wind", mud.length],
+    [20, leak.id, mud.length],
     [20, "room-1", 0],
-    [20, "wind", -1],
+    [20, leak.id, -1],
   ]) {
     const { state: all, ...rest } = JSON.parse(writeSave(state)) as {
       state: object
@@ -524,13 +527,12 @@ it("keeps a towel from the closet as it keeps a bag", () => {
 it("keeps luggage as it keeps a bag, and says nothing of it while there is none", () => {
   const { state: none } = JSON.parse(writeSave(game)) as { state: object }
   expect(none).not.toHaveProperty("luggage")
-  const from = CONFIG.luggage.fromDay
+  const from = 1
   const later = emptyInn(from, 12 * HOUR)
   const [guest] = game.guests
   const owner = {
     ...guest,
     id: "guest-1",
-    cameLater: true as const,
     cameOn: from,
   }
   const { x, y } = innWorld.luggage!.area
@@ -591,7 +593,7 @@ it("has a row for each call: when it comes, and who wants what once that is know
 it("keeps Sally in the same spot of the room she is in", () => {
   const day = CONFIG.maid.firstDay
   const from = day * DAY + CONFIG.maid.comes.from
-  const now = at(createGame(innWorld, { seed: 1, players: ["ann"] }), from)
+  const now = at(busyMorning(innWorld, { seed: 1, players: ["ann"] }), from)
   const here = { place: innWorld.smokingSpot! }
   const shift = { from, until: from + 60 }
   const state = { ...now, maid: { random: 1, day, shift, here } }
@@ -645,11 +647,7 @@ it("keeps a big bag where its middle is, as large as it is", () => {
 })
 
 it("keeps which rooms are closed, and says nothing of it while none is", () => {
-  // None that is kept for somebody
-  const free = Object.entries(innWorld.guestRooms).flatMap(
-    ([room, { reservedOn }]) => (reservedOn === undefined ? [room] : []),
-  )
-  const [first, , third] = free
+  const [first, , third] = Object.keys(innWorld.guestRooms)
   const state = {
     ...{ ...game, guests: game.guests.filter(({ room }) => room === null) },
     keys: Object.fromEntries(Object.keys(game.keys).map((id) => [id, "rack"])),
@@ -939,10 +937,10 @@ it("refuses a save of any older version, as old saves don't open", () => {
 
 it("says nothing of the bins that are empty, and has them all the same", () => {
   const rooms = Object.keys(
-    createGame(innWorld, { seed: 1, players: ["ann"] }).bins,
+    busyMorning(innWorld, { seed: 1, players: ["ann"] }).bins,
   )
   const [full, ...others] = rooms
-  const game = createGame(innWorld, { seed: 1, players: ["ann"] })
+  const game = busyMorning(innWorld, { seed: 1, players: ["ann"] })
   const bins = {
     ...Object.fromEntries(others.map((room) => [room, 0])),
     [full]: 2,

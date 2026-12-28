@@ -5,7 +5,7 @@ import { stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { NO_INPUT, type PlayerInput } from "@/src/shared/sim/input"
 import { innWorld } from "@/src/sim/rooms"
-import { createGame, type GameState } from "@/src/sim/state"
+import { type GameState } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import { isStuck } from "@/src/sim/walking"
 import { middleOf, roomAt, type Place } from "@/src/sim/world"
@@ -18,6 +18,7 @@ import {
   wing,
 } from "../sim/grownInn"
 import { stairsUpIn, tallInn, tallState } from "../sim/tallInn"
+import { busyMorning } from "../sim/busyMorning"
 
 const { playerSpeed } = CONFIG
 const right: PlayerInput = { ...NO_INPUT, moveX: 1 }
@@ -34,7 +35,7 @@ const stateWith = (
   place: Place,
   change: Partial<GameState> = {},
 ): GameState => {
-  const game = createGame(innWorld, { seed: 1, players: ["bob", "me"] })
+  const game = busyMorning(innWorld, { seed: 1, players: ["bob", "me"] })
   const [bob, me] = game.players
   return { ...game, players: [bob, { ...me, place }], ...change }
 }
@@ -292,7 +293,7 @@ describe("at a door", () => {
    * the guest, who has come up to them, so it goes on as they walk.
    */
   const talkingAt = (place: Place) => {
-    const talk = { guest: "soaked-guest", line: "needsRoom", since: 0 } as const
+    const talk = { guest: "guest-1", line: "needsRoom", since: 0 } as const
     const state = stateWith(place)
     const [bob, self] = state.players
     const guests = state.guests.map((guest) =>
@@ -376,7 +377,7 @@ describe("at a door", () => {
     const talkingAt = (place: Place) => {
       const state = opened(place)
       const talk = {
-        guest: "soaked-guest",
+        guest: "guest-1",
         line: "needsRoom",
         since: 0,
       } as const
@@ -491,7 +492,7 @@ describe("in a conversation", () => {
       x: byGuest.x + 2 * playerSpeed,
     })
     const answers = inputs.map((input) => me.run(input))
-    expect(answers[1].players[1].talk?.guest).toBe("soaked-guest")
+    expect(answers[1].players[1].talk?.guest).toBe("guest-1")
     answers.forEach((state, index) => me.receive(answerOf(state, index + 1)))
     expect(me.shown()).toEqual(shown)
   })
@@ -512,22 +513,6 @@ describe("in a conversation", () => {
       expect(me.now()).toEqual(placeIn(me.run(right, ...still)))
     },
   )
-})
-
-it("stays where it is in the opening scene, whatever it thinks comes next", () => {
-  const me = startAt(start, { playFrom: null })
-  // Player 1 has asked to skip it.
-  const scene = me.run()
-  const [bob, self] = scene.players
-  const players = [{ ...bob, skips: true as const }, self]
-  me.receive(answerOf({ ...scene, players }))
-  me.do(press, right, right)
-  expect(me.shown()).toEqual({ previous: start, current: start })
-  me.receive(answerOf({ ...scene, playFrom: 1 }, 1))
-  me.do(right)
-  expect(me.now().x).toBeGreaterThan(start.x)
-  for (let i = 0; i < 30; i += 1) me.do(NO_INPUT)
-  expect(me.now().x).toBe(start.x + 3 * playerSpeed)
 })
 
 it("leaves the night to the window that runs the game", () => {

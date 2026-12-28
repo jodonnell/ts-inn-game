@@ -20,7 +20,7 @@ import {
 import { deepFreeze, frozenTick } from "./frozen"
 import { lyingOnly } from "./lying"
 import { innBefore } from "./oldHallway"
-import { NOBODY_COMES, PILE_UP_OVER } from "./saturday"
+import { NOBODY_COMES } from "./saturday"
 import { heardAt } from "@/src/sim/hearing"
 import { doorIdOf } from "@/src/sim/buildWorld"
 import { asking, pick, type Line, saidOut, atDesk } from "./talkingWithGus"
@@ -153,7 +153,6 @@ describe("guests and keys in random play", () => {
 
     let state: GameState = {
       ...{ ...createGame(bigInn, { seed, players: ids }), ...NOBODY_COMES },
-      ...PILE_UP_OVER,
       guests: spots.map((_, spot) => arrive(spot)),
     }
     state = {
@@ -180,7 +179,7 @@ describe("guests and keys in random play", () => {
     }
     const mudIds = new Set<string>()
 
-    for (let step = 0; step < 8000; step += 1) {
+    for (let step = 0; step < 12_000; step += 1) {
       // Guests arrive, and leave after a stay, but never while someone is
       // talking to them. The game has no rules for either yet.
       const guest = state.guests[draw(state.guests.length || 1)]

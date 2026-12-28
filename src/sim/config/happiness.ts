@@ -61,8 +61,6 @@ export const HAPPINESS = {
     sawMouse: -1,
     /** The roof has leaked onto their bed. It counts once. */
     wetBed: -1,
-    /** The goose has bitten them. */
-    gooseBit: -1,
     /** A dog barked for long near them, and theirs was taken for a walk. Once each. */
     heardDog: -1,
     dogWalked: 1,

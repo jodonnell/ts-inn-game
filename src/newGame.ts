@@ -37,7 +37,6 @@ import { LATER_EVENTS } from "./sim/laterEvents"
 import { needsRainOn } from "./sim/pickEvents"
 import { gameRules, isTriedOut } from "./game/session/rules"
 import { innWorld } from "./sim/rooms"
-import { secondDay } from "./sim/secondDay"
 import type { WholeState } from "./game/sim/state"
 import { nightInYard, strollInTown } from "./game/sim/tryOut"
 import {
@@ -56,8 +55,6 @@ import { mountUi } from "@/src/game/ui"
 import type { Notice } from "@/src/game/ui/App"
 import type { GameMenuOptions } from "@/src/shared/ui/GameMenu"
 import { createGameAudio } from "./ui/gameAudio"
-import { preloadMorningMood } from "./ui/morningMood"
-import { preloadMusic } from "./ui/music"
 import { createPictures } from "./ui/pictures"
 import { createWords } from "./ui/words"
 import { localeOf } from "@/src/shared/ui/locale"
@@ -114,16 +111,6 @@ const SET_UP = [
 /** And in what is built for players, for them to say how it is. */
 const FOR_PLAYERS = ["yard", "town", "night", "stroll", "first-trip"]
 
-/** What begins games on a day without any event, or nothing for the first one. */
-const beginOn = (day: string | null) => {
-  if (day === "1")
-    return (players: readonly string[]) =>
-      secondDay(innWorld, { seed: newSeed(), players })
-  if (day && day !== "0")
-    console.warn(`No game can begin on day ${day}, but on 0 or 1`)
-  return undefined
-}
-
 /** What of the town was asked for besides. */
 const askedMap = () =>
   searchParams().get("map") === "old" ? { map: "old" as const } : {}
@@ -160,15 +147,12 @@ const stroll = () => {
  * With `&hour=10` a night and a stroll begin at that hour of the day, to see what it looks like then.
  * With `&map=old` these three are in the town that there was before.
  * `?event=menu` has a kitchen that makes everything: see tryMenu.ts.
- *
- * `?day=1` alone begins them on the evening before that day, which is Saturday, as days
- * are counted from Friday, which is 0. Nobody can begin on a later one without an event.
  */
 const beginLater = () => {
   const event = searchParams().get("event")
   const isForPlayers = event !== null && FOR_PLAYERS.includes(event)
   if (import.meta.env.MODE === "production" && !isForPlayers) return undefined
-  if (!event) return beginOn(searchParams().get("day"))
+  if (!event) return undefined
   const names = [...LATER_EVENTS.map(({ id }) => id), ...MENU_TRIALS, ...SET_UP]
   if (!names.includes(event)) {
     console.warn(
@@ -321,7 +305,7 @@ const showGame = ({
     view &&
     createGameAudio({
       ...{ world: innWorld, playerId, watch: game.watch },
-      ...{ setting: memory.music(), withOthers: withHousemates },
+      ...{ setting: memory.music() },
     })
   // Last. Anything that must see the game's first state, like the bell, has to
   // call `game.watch` above, and not in a React effect: that may run later.
@@ -464,9 +448,6 @@ export const startGame = (reload = () => window.location.reload()) => {
   const fight = createStreetControls(controls)
   const gate = createGate(fight)
   const memory = createMemory()
-  // For it to be there as play begins. Without it, a game does without.
-  preloadMusic().catch(() => {})
-  preloadMorningMood().catch(() => {})
   paintAhead()
   const stage = document.createElement("div")
   const root = document.createElement("div")
@@ -562,7 +543,6 @@ export const startGame = (reload = () => window.location.reload()) => {
       rules: gameRules,
       seat,
       seed: newSeed,
-      scene: true,
       begin: beginLater(),
       controls: gate.game,
       openTransport: createWindowTransport,

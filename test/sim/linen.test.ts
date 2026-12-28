@@ -385,23 +385,18 @@ describe("players who change the linen", () => {
       expect([kind, is]).toEqual(["floor", "used"])
   }
 
-  it("have one ready alone before anybody new comes on the first day, and both before they would give up", () => {
+  it("have two rooms ready alone long before the last new guests come", () => {
     const story = storyOf("ann")
-    const took: number[] = []
     story.play({
       *ann(me) {
-        for (const room of LEFT) {
-          yield* me.makeUp(room)
-          took.push(story.state.step - start.step)
-        }
+        for (const room of LEFT) yield* me.makeUp(room)
       },
     })
     expectReady(story)
-    const { arrivals, checkOut, personalities } = CONFIG
-    const waits = Object.values(personalities).map(({ patience }) => patience)
-    const free = arrivals.comes.from - checkOut.until
-    expect(took[0]).toBeLessThan(stepsIn(free, CONFIG))
-    expect(took[1]).toBeLessThan(stepsIn(free + Math.min(...waits), CONFIG))
+    const { arrivals, checkOut } = CONFIG
+    const free = arrivals.comes.to - checkOut.until
+    const took = story.state.step - start.step
+    expect(took).toBeLessThan(stepsIn(free / 2, CONFIG))
   })
 
   it("take a room each", () => {

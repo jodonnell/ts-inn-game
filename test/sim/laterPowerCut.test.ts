@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest"
 import { readSave, writeSave } from "@/src/save/format"
-import { MINUTES_PER_DAY, playStepAt, stepsIn } from "@/src/sim/clock"
+import { MINUTES_PER_DAY, stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { NO_INPUT, type Inputs } from "@/src/shared/sim/input"
 import { isRunning } from "@/src/sim/laundry"
 import { strikesWith } from "@/src/sim/lightning"
 import { cutPower, isPowerOut } from "@/src/sim/power"
 import { tick } from "@/src/sim/tick"
-import type { GameState } from "@/src/sim/state"
+import type { GameState, Guest } from "@/src/sim/state"
 import { stormStrengthAt, strikesOf } from "@/src/sim/storm"
 import { middleOf } from "@/src/sim/world"
 import { quietInn as innWorld } from "../quietInn"
@@ -16,8 +16,7 @@ import { minutesOf, NOBODY_COMES } from "./saturday"
 import { awakeSince } from "./tired"
 
 /*
- * The power goes out in a thunderstorm of a later day, as it did on the first: see
- * weather.ts.
+ * The power goes out in a thunderstorm of a later day: see weather.ts.
  */
 
 const { startMinute, bedtime } = CONFIG
@@ -25,7 +24,7 @@ const { powerOut, over } = CONFIG.weather.find((spell) => spell.powerOut)!
 const { from, by } = powerOut!
 const day = Math.floor(from / MINUTES_PER_DAY)
 const stepAt = (minute: number) => stepsIn(minute - startMinute, CONFIG)
-/** As on every day after the first, on which it was mended. */
+/** It was out once before, on the first day. */
 const MENDED = { back: stepAt(16 * 60) }
 /** Ann in the lobby and Bob upstairs, at a time, with nobody new to come. */
 const at = (minute: number, change: Partial<GameState> = {}) =>
@@ -82,6 +81,21 @@ describe("the power on a later day with a thunderstorm", () => {
     const seenTo = { ...held, mice: { "room-3": "gone" } as const }
     expect(isPowerOut(tick(innWorld, seenTo, {}))).toBe(true)
     expect(isPowerOut(until(held, by + 1, isPowerOut))).toBe(true)
+  })
+
+  it("isn't the third thing at once, however late it gets", () => {
+    const loose = { place: IN_HALLWAY, random: 1, sits: 100_000 }
+    const [walkIn] = gameWith({}).guests
+    const asks: Guest = {
+      ...{ ...walkIn, plan: "wait", room: null },
+      ...{ waited: null },
+    }
+    const mousy = { mice: { "room-3": loose } } as const
+    const start = at(by + 1, { ...mousy, guests: [asks] })
+    expect(isPowerOut(tick(innWorld, start, {}))).toBe(false)
+    const promised: Guest = { ...asks, answer: "given" }
+    for (const seenTo of [{ guests: [promised] }, { guests: [] }])
+      expect(isPowerOut(tick(innWorld, { ...start, ...seenTo }, {}))).toBe(true)
   })
 
   it("doesn't go out any more in a game that is opened when it is too late", () => {
@@ -143,9 +157,6 @@ describe("the power on a later day with a thunderstorm", () => {
     expect(isPowerOut(until(out, over - 1))).toBe(true)
     const back = until(out, over + 1, (state) => !isPowerOut(state))
     expect(isPowerOut(back)).toBe(false)
-    // The first evening has an ending of its own, which it comes back for.
-    const first = cutPower(at(bedtime.from - 2))
-    expect(isPowerOut(until(first, bedtime.from - 1))).toBe(true)
   })
 
   it("is never out into the night, when players go to bed", () => {
@@ -170,7 +181,7 @@ describe("the power on a later day with a thunderstorm", () => {
       for (const start of starts) {
         const struckDry: number[] = []
         until(tick(innWorld, start, {}), midnight + 23 * 60, (state) => {
-          const now = playStepAt(state)
+          const now = state.step
           const isStruck = strikesWith(strikes, state, CONFIG).some(
             ({ step }) => step === now,
           )

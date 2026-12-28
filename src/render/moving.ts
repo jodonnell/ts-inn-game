@@ -81,7 +81,6 @@ export const createMoving = (here: Here, config: Config) => {
       if (kind === "cleaner")
         return config.cleaners[person.id as CleanerId].speed
       if (kind === "chef") return config.chef.speed
-      if (kind === "visitor") return came
       const { playerSpeed, running } = config
       if ("plan" in person) return paceOf(person, config)
       const [walks, runs] = [playerSpeed, running.speed].map((speed) =>

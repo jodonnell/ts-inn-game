@@ -1,11 +1,12 @@
 import { CONFIG } from "@/src/sim/config"
 import { junkOf } from "@/src/sim/junk"
-import { createGame } from "@/src/sim/state"
+
 import { expect } from "@playwright/test"
 import { quietInn as innWorld } from "../test/quietInn"
 import { test } from "./helpers/fastGame"
 import { stepAt } from "./helpers/innView"
 import { BEHIND_DESK, startAt } from "./helpers/newGame"
+import { busyMorning } from "../test/sim/busyMorning"
 
 /** All of the cellar is broken up, for the largest numbers there can be. */
 const junk = Object.fromEntries(
@@ -13,7 +14,7 @@ const junk = Object.fromEntries(
 )
 /** The day on which the storm gets into rooms, which notes tell of just after noon. */
 const STORMY = {
-  ...createGame(innWorld, { seed: 1, players: ["p1"] }),
+  ...busyMorning(innWorld, { seed: 1, players: ["p1"] }),
   ...{ junk, mud: [], guests: [] },
   step: stepAt(CONFIG.cellar.opensOn * 24 + 13),
 }

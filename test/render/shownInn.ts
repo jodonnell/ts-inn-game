@@ -1,4 +1,5 @@
 import { afterAll } from "vitest"
+import { busyMorning } from "../sim/busyMorning"
 import { Vector3, type Object3D, type Scene } from "three"
 import {
   createInnScene,
@@ -27,10 +28,10 @@ export const cornerOf = (room: string) => toSpace(innWorld.rooms[room])
 
 export type Places = Readonly<Record<string, Place>>
 
-/** A new game with these players and no guest, changed as a test needs. */
 /** Every key on the rack, as in a new game */
 export const ON_RACK = createGame(innWorld, { seed: 1, players: [] }).keys
 
+/** A new game with these players and no guest, changed as a test needs. */
 export const game = (
   places: Places,
   changes: Partial<GameState> = {},
@@ -46,7 +47,7 @@ export const game = (
 }
 
 export const guestAt = (place: Place) => ({
-  ...createGame(innWorld, { seed: 1, players: [] }).guests[0],
+  ...busyMorning(innWorld, { seed: 1, players: [] }).guests[0],
   id: "gus",
   place,
 })
@@ -127,8 +128,3 @@ export const find = (scene: Scene, name: string) => {
 /** It works out only that one place, as all of the inn has far more. */
 export const spotOf = (scene: Scene, name: string) =>
   find(scene, name).getWorldPosition(new Vector3())
-
-/** The steps at which they get up in the opening scene, and at which it is over. */
-export const LENGTH = Object.values(CONFIG.scene.steps).reduce((a, b) => a + b)
-
-export const GET_UP = LENGTH - CONFIG.scene.steps.getUp

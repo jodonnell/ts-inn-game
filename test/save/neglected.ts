@@ -2,8 +2,9 @@ import { stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld as world } from "@/src/sim/rooms"
 import { setOff } from "@/src/sim/talking"
-import { createGame, type GameState, type Guest } from "@/src/sim/state"
+import { type GameState, type Guest } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
+import { busyMorning } from "../sim/busyMorning"
 
 /*
  * A game in which everybody gets a room, but nobody cleans anything: the longest
@@ -54,7 +55,7 @@ export function* neglectedGame(
   seed: number,
   change: Partial<GameState> = {},
 ): Generator<GameState> {
-  const game = createGame(world, { seed, players: ["p1", "p2"] })
+  const game = busyMorning(world, { seed, players: ["p1", "p2"] })
   let state: GameState = { ...game, ...change }
   for (;;) {
     yield state

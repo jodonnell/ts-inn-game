@@ -23,7 +23,7 @@ type Doors = Pick<
   GameState,
   | ("doors" | "players" | "guests" | "maid")
   | "handyman"
-  | ("closedRooms" | "kitchen" | "bar" | "step" | "playFrom")
+  | ("closedRooms" | "kitchen" | "bar" | "step")
 >
 
 /** What a press on a door does: open it, or close it. */

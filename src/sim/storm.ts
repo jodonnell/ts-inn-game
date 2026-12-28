@@ -6,9 +6,8 @@ import type { GameState } from "./state"
 /*
  * The storm that is still going when the game opens, lasts the whole first day
  * and clears in the night after it, and the rain planned for later days. Everything about it
- * follows from the step of play alone (see `playStepAt`), so it is the same on every
- * screen without anything being sent. During the opening scene the storm is at its
- * worst, with lightning from scene.ts. Only a storm that is an event of a later day is in
+ * follows from the step alone, so it is the same on every
+ * screen without anything being sent. Only a storm that is an event of a later day is in
  * the state, so whoever asks how hard it rains asks `rainIn`.
  */
 
@@ -91,7 +90,7 @@ export const rainIn = (
 
 /** A flash of lightning, and the thunder that follows it. */
 export type Strike = Readonly<{
-  /** Of play, or of the opening scene for one of its own. */
+  /** Of play */
   step: number
   /** How many steps later its thunder is heard: the further off, the more. */
   thunderAfter: number
@@ -124,7 +123,7 @@ const mix = (from: number, to: number, share: number) =>
 const strikesIn = (
   strengthAt: (step: number) => number,
   { from, until }: Readonly<{ from: number; until: number }>,
-  { first, seed }: Readonly<{ first: readonly Strike[]; seed: number }>,
+  { seed }: Readonly<{ seed: number }>,
   { stepsPerSecond }: Config,
 ): readonly Strike[] => {
   let random = seedRandom(seed)
@@ -147,8 +146,8 @@ const strikesIn = (
       thunderAfter: inSteps(mix(nearest, furthest, far)),
     }
   }
-  const strikes = [...first]
-  let next = nextAfter(first.at(-1)?.step ?? from)
+  const strikes: Strike[] = []
+  let next = nextAfter(from)
   while (next.step < until) {
     strikes.push(next)
     next = nextAfter(next.step)
@@ -161,20 +160,20 @@ const strikesIn = (
  * ones come in every game: the state keeps no seed that stays as it is for a whole game.
  */
 export const strikesOf = (config: Config = CONFIG): readonly Strike[] => {
-  const { firstStrikes: first, seed, over } = config.storm
+  const { seed, over } = config.storm
   const stepAt = (minute: number) =>
     stepsIn(minute - config.startMinute, config)
   const ofStorm = strikesIn(
     (step) => stormStrengthAt(step, config),
     { from: 0, until: stepAt(over) },
-    ...([{ first, seed }, config] as const),
+    ...([{ seed }, config] as const),
   )
   const later = config.weather.flatMap((spell) =>
     spell.lightning
       ? strikesIn(
           (step) => strengthIn(spell, minutesAt(step, config)),
           { from: stepAt(spell.from), until: stepAt(spell.over) },
-          ...([{ first: [], ...spell.lightning }, config] as const),
+          ...([spell.lightning, config] as const),
         )
       : [],
   )

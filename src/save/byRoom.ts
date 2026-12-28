@@ -10,7 +10,6 @@ import { untouchedDoors } from "@/src/sim/doors"
 import { NO_EXTRAS } from "@/src/sim/extras"
 import { leakSpots, puddlesUnder } from "@/src/sim/leaks"
 import { bagSizeOf, thingOf } from "@/src/sim/litter"
-import { isLooseGoose } from "@/src/sim/goose"
 import { LATER_EVENTS } from "@/src/sim/laterEvents"
 import { luggageSizeOf, pieceOf } from "@/src/sim/luggage"
 import { isInScene, isLoose } from "@/src/sim/mice"
@@ -30,7 +29,6 @@ import type {
 import { firstLaundry } from "@/src/sim/state"
 import { alikeIn } from "@/src/sim/stormIn"
 import { isStuckIn } from "@/src/sim/walking"
-import { blownTo, WIND } from "@/src/sim/wind"
 import {
   findRoom,
   middleOf,
@@ -299,13 +297,7 @@ const withPlaces = <From, To>(
  * mostly not at all.
  */
 const guestToRow = (world: World, guest: Guest) => {
-  const { place, tired, restless, craving, bitten, ...said } = guest
-  const rest = {
-    ...said,
-    ...(bitten && {
-      bitten: withPlaces(bitten, (each) => byRoom(world, each)),
-    }),
-  }
+  const { place, tired, restless, craving, ...rest } = guest
   const { room, x, y } = byRoom(world, place)
   const others = Object.entries(butUsual(rest, USUAL_GUEST)).filter(
     ([field]) => !(GUEST_ROW as readonly string[]).includes(field),
@@ -333,7 +325,7 @@ const NOT_OTHERS = [...GUEST_ROW, "place", "tired", "restless", "craving"]
  * tells apart, so it is a text of its digits. To change that takes a new version of saves. Any other is said by its name, so a new one needn't be here.
  */
 const CAN_BE_SO = [
-  ...(["moved", "wet", "wasHere", "cameLater"] as const),
+  ...(["moved", "wet", "wasHere"] as const),
   ...(["worksHere", "abed", "walked", "hungover", "fineBed"] as const),
   ...(["sawMouse", "sawCobwebs", "sawBrokenFloor", "sawLitter"] as const),
   ...(["madeUp", "notMadeUp", "lateWish", "noCoffee", "ignored"] as const),
@@ -447,11 +439,10 @@ const unusualOf = (patch: Omit<Mud, "id">) => {
 }
 
 /**
- * The places that the wind blows mud to, or that a leak leaves water in, given
+ * The places that a leak leaves water in, given
  * who a patch is by. There are none for what somebody has left.
  */
 const spotsBy = (world: World, by: string): readonly Place[] => {
-  if (by === WIND) return blownTo(world, CONFIG)
   const leak = leakSpots(world, CONFIG).find(({ id }) => id === by)
   return leak ? puddlesUnder(leak, CONFIG) : []
 }
@@ -464,7 +455,7 @@ const spotAt = (world: World, by: string, { x, y }: Place) =>
  * Each patch, the oldest first: how many steps after the one before it was left, or
  * its id if that says no step. Then where it is, and the room, who left it, and what is
  * unusual about it, but not if the first two are as before and there is nothing of that.
- * What the wind has blown in, or a leak left, has that and a number instead, which say
+ * What a leak left has that and a number instead, which say
  * where it is.
  */
 const mudToRows = (world: World, mud: GameState["mud"]) => {
@@ -764,9 +755,7 @@ export const placedByRoom = (world: World, state: GameState) => ({
     place: byRoom(world, player.place),
   })),
   guests: state.guests.map((guest) =>
-    guest.shelters && !guest.bitten
-      ? sheltererToRow(world, guest)
-      : guestToRow(world, guest),
+    guest.shelters ? sheltererToRow(world, guest) : guestToRow(world, guest),
   ),
   maid: {
     ...state.maid,
@@ -814,12 +803,6 @@ export const placedByRoom = (world: World, state: GameState) => ({
         : mouse,
     ]),
   ),
-  // Nothing is said of it until it has come.
-  goose: isLooseGoose(state.goose)
-    ? withPlaces(state.goose, (place) => byRoom(world, place))
-    : state.goose === "notYet"
-      ? undefined
-      : state.goose,
   ...(state.dog && {
     dog: withPlaces(state.dog, (place) => byRoom(world, place)),
   }),
@@ -1129,15 +1112,7 @@ export const placedInInn =
       place: standingSpot(each.place.room, inInn(world, each.place)),
     })
     const guests = asList(state.guests).map((saved) => {
-      const { bitten, ...guest } = guestOfRow(saved)
-      const each = {
-        ...guest,
-        ...(bitten && {
-          bitten: withPlaces(bitten as Readonly<{ back?: RoomPlace }>, (at) =>
-            inInn(world, at),
-          ),
-        }),
-      }
+      const each = guestOfRow(saved)
       // Nobody can stand there.
       if (isInSeat(each))
         return { ...each, place: inSeat(world, each.seat, each.place) }
@@ -1195,10 +1170,6 @@ export const placedInInn =
       players: (state.players as readonly Placed[]).map(withPlace),
       guests,
       mice: miceInInn(world, state.mice),
-      goose:
-        typeof state.goose === "object" && state.goose !== null
-          ? withPlaces(state.goose as Placed, (at) => inInn(world, at))
-          : (state.goose ?? "notYet"),
       ...(state.dog !== undefined && {
         dog: withPlaces(asRecord(state.dog) as Placed, (at) =>
           inInn(world, at),

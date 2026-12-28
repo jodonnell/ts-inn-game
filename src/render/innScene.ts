@@ -17,7 +17,6 @@ import { createDripsView } from "./dripping"
 import { secondsOf, type Frame } from "./frame"
 import { createGoalMarks } from "./goals"
 import { createInnLight } from "./innLight"
-import { createLeavesView } from "./leaves"
 import { createLeaksView } from "./leaksView"
 import { createLooseThings, spotOn } from "./looseThings"
 import { createMudView } from "./mudView"
@@ -25,7 +24,6 @@ import { createProps } from "./props"
 import { roomsInView } from "@/src/sim/doors"
 import { growthOf } from "@/src/sim/wings"
 import { setsInView } from "./inView"
-import { createChildrenView } from "./children"
 import type { IsRung } from "./deskBell"
 import type { DoorCards } from "./doorSignViews"
 import { createGlintLook } from "./glint"
@@ -38,8 +36,6 @@ import type { RoomViews, Whole } from "./roomViews"
 import type { Spot } from "./seeThrough"
 import type { MoreView, Stage } from "./stage"
 import { createStirring } from "./stirring"
-import { withVisitorInBed } from "@/src/sim/visitor"
-import { watchedAt } from "@/src/sim/lookingOut"
 import type { Quality } from "@/src/shared/render/quality"
 import { createSwings } from "./swinging"
 import { createShine } from "./shine"
@@ -47,7 +43,6 @@ import { placeBetween } from "./smoothing"
 import { toSpace } from "@/src/shared/render/space"
 import { toStanding } from "./stairs"
 import { createDogs } from "./dogs"
-import { createGeese } from "./geese"
 import { createSteamView } from "./steam"
 import { createSurfaces } from "@/src/shared/render/surfaces"
 import { createSurroundings } from "./surroundings"
@@ -181,16 +176,12 @@ export const createInnScene = (
   )
   inn.add(crowd.group, crowd.spares)
   stillHere()
-  const children = createChildrenView(stage, personMaterial, config)
-  inn.add(children.group)
-  stillHere()
 
   const showDrips = createDripsView(stage, crowd.standingAt)
 
-  const geese = createGeese(stage, config, personMaterial)
   const dogs = createDogs(stage, config, personMaterial)
   const others = more.map((create) => create(stage))
-  inn.add(...[geese.group, dogs.group], ...[...others.map(({ mesh }) => mesh)])
+  inn.add(dogs.group, ...others.map(({ mesh }) => mesh))
   stillHere()
 
   const cart = createCartView(stage, crowd.pusherOf)
@@ -206,7 +197,6 @@ export const createInnScene = (
   const glints = createGlintLook()
   const leaks = createLeaksView(stage)
   inn.add(leaks.group)
-  const leaves = createLeavesView(stage)
 
   // Those that nothing may be using yet.
   for (const shape of [
@@ -229,7 +219,7 @@ export const createInnScene = (
     stirring,
   })
   const whole: Whole = {
-    ...{ crowd, props, lights, shine, glints, looseThings, goalMarks },
+    ...{ crowd, props, shine, glints, looseThings, goalMarks },
     ...{ personMaterial, conditionIn, isBellRung, roomNames, doorCards },
     isRackSeen: (map, room) => units.get(map)!.views.isRackSeen(room),
   }
@@ -261,7 +251,6 @@ export const createInnScene = (
 
   const light = createInnLight(
     ...([stage, { lights, shine, surroundings, outside }] as const),
-    () => [...units.values()].map(({ room }) => room),
   )
 
   /** What is left out of the plainest picture. */
@@ -287,10 +276,7 @@ export const createInnScene = (
     show(frame, playerId, reducedMotion = false) {
       const { previous, current, alpha, ownAlpha = alpha } = frame
       const viewer = current.players.find(({ id }) => id === playerId)
-      // At the end of the first day the picture goes after the children.
-      const watched =
-        viewer && watchedAt(stage.world, current, alpha, reducedMotion, config)
-      const map = viewer && roomAt(stage.world, watched ?? viewer.place)
+      const map = viewer && roomAt(stage.world, viewer.place)
       const shown =
         map === undefined ? [] : roomsInView(stage.world, current.doors, map)
       // Only when they change, as that takes a while
@@ -335,23 +321,16 @@ export const createInnScene = (
       crowd.spares.visible = false
       mud.show(current, shown)
       leaks.show(frame, shown, reducedMotion)
-      leaves.show(frame, shown, reducedMotion)
       stirring.follow(frame, reducedMotion)
-      const [drawnBefore, drawn] = [previous, current].map((state) =>
-        withVisitorInBed(stage.world, state, config),
-      )
-      const withAll = { ...frame, previous: drawnBefore, current: drawn }
-      crowd.show(withAll, playerId, shown, reducedMotion)
+      crowd.show(frame, playerId, shown, reducedMotion)
       showDrips(frame, reducedMotion)
-      children.show(current, alpha, shown, reducedMotion)
       // After the crowd, as it knows who has lain down
       glints.begin()
       const moment = {
-        ...{ frame, playerId, drawn, shown, own: map, seconds },
+        ...{ frame, playerId, shown, own: map, seconds },
         isCalm: reducedMotion,
       }
       for (const { views } of units.values()) views.show(moment)
-      geese.show(frame, shown, seconds, reducedMotion)
       dogs.show(frame, shown, seconds, reducedMotion)
       others.forEach((each) => each.show(current, shown))
       // Before what is on it
@@ -360,7 +339,6 @@ export const createInnScene = (
       steam.show(frame, reducedMotion)
       light.showGlows(frame, shown, reducedMotion, now)
       goalMarks.show(frame, playerId, seconds, reducedMotion)
-      if (watched) return watched
       const before = previous.players.find(({ id }) => id === playerId)
       return placeBetween(before?.place, viewer.place, ownAlpha)
     },
@@ -378,7 +356,6 @@ export const createInnScene = (
       for (const each of inTheAir()) each.visible = !isPlain
     },
     showEverything() {
-      children.prepare()
       for (const { seeThrough } of ofRooms((each) => each)) seeThrough.showAll()
       // Which has the air of dark rooms in view until they are shown again.
       light.forget()
@@ -396,7 +373,7 @@ export const createInnScene = (
       shapes.forEach((shape) => shape.dispose())
       const all = [
         ...[surfaces, shine, lights, surroundings],
-        ...[crowd, children, geese, dogs, goalMarks, leaves],
+        ...[crowd, dogs, goalMarks],
         ...[...units.values()].flatMap(({ room, views }) => [room, views]),
         ...[glints, steam],
       ]

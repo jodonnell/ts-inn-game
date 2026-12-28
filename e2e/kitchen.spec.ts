@@ -5,7 +5,6 @@ import { MENU } from "@/src/sim/menu"
 import { FILLINGS } from "@/src/sim/recipes"
 import { innWorld } from "@/src/sim/rooms"
 import {
-  createGame,
   type Course,
   type Filling,
   type GameState,
@@ -17,6 +16,7 @@ import { test } from "./helpers/drawing"
 import { momentAt, openEmptyPage, showInn } from "./helpers/innView"
 import { spotIn } from "./helpers/newGame"
 import { countPrograms } from "./helpers/programs"
+import { busyMorning } from "../test/sim/busyMorning"
 
 const AT = spotIn("kitchen", 6, 3.2)
 const [{ takes, burnsAfter }] = CONFIG.recipes.eggs.steps
@@ -128,7 +128,7 @@ test("the chef, with his knife, his coffee and a tray that is ready, makes none 
     hired: [1],
     here: { place: spotIn("kitchen", 5, 3.2), ...doing },
   })
-  const { guests } = createGame(innWorld, { seed: 1, players: ["ann"] })
+  const { guests } = busyMorning(innWorld, { seed: 1, players: ["ann"] })
   const first = guests.find(({ room }) => room === "room-1")!
   const tray = "breakfast-tray-1"
   const ready = { eggs: "good", since: calm.step - 1, for: first.id } as const

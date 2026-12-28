@@ -132,16 +132,16 @@ const thinksOfSupper = ({ id }: Guest, day: number, { supper }: Config) =>
 /** What a guest orders for supper in this step, if they are at home and want any. */
 const supperOf = (
   guest: Guest,
-  { kitchen, step, playFrom }: WhenBought,
+  { kitchen, step }: WhenBought,
   onMenu: readonly Course[],
   config: Config,
 ): Breakfast | undefined => {
   const { plan, abed, room, checksOut, hungover, outing } = guest
-  const now = timeOf({ step, playFrom }, config)
+  const now = timeOf({ step }, config)
   const day = dayOf(now, config)
   const minute = now - day * MINUTES_PER_DAY
   const { value: at, random } = thinksOfSupper(guest, day, config)
-  const last = timeOf({ step: step - 1, playFrom }, config)
+  const last = timeOf({ step: step - 1 }, config)
   if (minute < at || last - day * MINUTES_PER_DAY >= at) return undefined
   if (plan !== "stay" || abed || room === null) return undefined
   if (hungover || checksOut <= day) return undefined

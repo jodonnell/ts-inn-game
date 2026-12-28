@@ -6,7 +6,6 @@ import {
   bodice,
   cuff,
   hand,
-  HAND,
   limbs,
   lump,
   neckline,
@@ -24,7 +23,6 @@ import {
 import {
   bowTie,
   buttons,
-  COAT,
   DRESS,
   GLOVE,
   GOLD,
@@ -49,7 +47,6 @@ import {
 import { LODGERS, type Lodger } from "./lodgers"
 import {
   ball,
-  cover,
   join,
   polished,
   rod,
@@ -258,134 +255,6 @@ const secondManager = () => {
   ])
 }
 
-const GUEST_HEAD: HeadLook = {
-  ...{ skin: 0xe9c640, size: [0.37, 0.335, 0.33], pear: 0.08 },
-  lumps: [
-    [1, -0.5, 0.2, 0.06, 0.07],
-    [-1, 0, 0.2, 0.045, 0.06],
-    [0.6, 0.8, 0.2, 0.05, 0.06],
-    [-0.5, 0.85, 0, 0.03, 0.05],
-    [0.2, 0, -1, 0.05, 0.1],
-  ],
-  ...{ eye: 0.17, pupil: 0.2 },
-  mouth: { wide: 0.152, open: 0.14, hang: 0.03 },
-  teeth: [
-    [-0.036, 0.06, 0.07, 0.03],
-    [0.034, 0.064, 0.078, -0.06],
-  ],
-}
-const guestHair = (head: Head) =>
-  wisps(head, [
-    [[-0.45, 0.95, 0], -0.17, 0.1],
-    [[-0.22, 1, 0], -0.05, 0.12],
-    [[0, 1, 0], 0.03, 0.12],
-    [[0.24, 1, 0], 0.09, 0.12],
-    [[0.46, 0.95, 0], 0.18, 0.08],
-  ])
-
-const DRIP = 0xcdeefa
-
-/** Someone from out in the storm: a raincoat with its hood down, and boots. */
-const guest = (isWet: boolean) => {
-  const [coat, boots] = isWet ? [0x24504a, 0x8a3a30] : [0x3f7d73, 0xc05a48]
-  const [dark, soaked] = [shade(coat, 0.6), shade(coat, isWet ? 0.55 : 0.88)]
-  const gloss = isWet ? 1.5 : 0.15
-  const shiny = (shapes: readonly BufferGeometry[]) =>
-    shapes.map((shape) => cover(shape, "plain", gloss))
-  const head = makeHead({
-    ...GUEST_HEAD,
-    skin: isWet ? 0xd9b83e : GUEST_HEAD.skin,
-  })
-  const drop = (at: Corner3, size = 1) =>
-    lump(at, [0.011 * size, 0.021 * size, 0.01 * size], DRIP, {
-      ...{ sides: 6, rings: 5 },
-    })
-  return join([
-    ...withCoat([
-      ...shiny([
-        bodice(COAT, coat),
-        ...SIDES.map((side) => pocket(COAT, signOf(side) * 0.8, 0.4, soaked)),
-        // Where the water runs down to
-        piece(
-          COAT,
-          [18, 2],
-          (u, v) => [(2 * u - 1) * Math.PI, lerp(0.165, 0.25, v)],
-          ...([0.005, soaked] as const),
-        ),
-        // The edge it is done up along
-        piece(
-          COAT,
-          [1, 5],
-          (u, v) => [lerp(-0.06, 0.24, u), lerp(0.17, 0.76, v)],
-          ...([0.007, shade(coat, 0.82)] as const),
-        ),
-        // The collar, up, and the hood behind
-        spindle(
-          { x: 0, z: -0.004 },
-          [
-            [0.06, 0.725],
-            [0.09, 0.75],
-            [0.1, 0.785],
-            [0.08, 0.795],
-            [0.055, 0.76],
-          ],
-          ...([dark, 16] as const),
-        ),
-        lump([0, 0.71, -0.115], [0.105, 0.062, 0.062], dark, {
-          ...{ sides: 10, rings: 7 },
-        }),
-      ]),
-      ...buttons(COAT, [0.3, 0.42, 0.54, 0.66], 0.09),
-      ...(isWet
-        ? (
-            [
-              [0.6, 0.2],
-              [-0.4, 0.27],
-              [1.3, 0.22],
-              [-1.1, 0.42],
-              [0.75, 0.5],
-              [2.6, 0.21],
-            ] as const
-          ).map(([round, y]) => drop(onCut(COAT, round, y, 0.004)))
-        : []),
-    ]),
-    ...limbs(ARM, (x, sign) => [
-      ...shiny([sleeve(x, 0.042, coat), cuff(x, 0.047, dark, 0.03)]),
-      ...hand(x, sign, shade(GUEST_HEAD.skin, isWet ? 0.85 : 1)),
-      ...(isWet ? [drop([x + sign * 0.03, HAND, 0.05])] : []),
-    ]),
-    ...trouserLegs(isWet ? 0x2b2a33 : LEGS),
-    ...shoes(boots, isWet ? 1.2 : 0.5),
-    ...withHead([
-      ...head.shapes,
-      ...brows(head, softBrow(0.2, 0.034), 0.0115),
-      ...(isWet
-        ? [
-            // Stuck to it, down over the brow
-            ...(
-              [
-                [-0.55, -0.16],
-                [-0.2, -0.05],
-                [0.15, 0.06],
-                [0.5, 0.16],
-              ] as const
-            ).map(([from, aside]) => {
-              const [top, over, end] = [
-                head.on([from * 0.5, 1, -0.1], 0.004),
-                head.on([from * 0.8, 0.85, 0.35], 0.012),
-                head.on([from + aside, 0.75, 0.68], 0.004),
-              ]
-              return rod([top, over, end], 0.0105, 0x2a1f20, 6)
-            }),
-            drop(head.on([-0.75, 0.45, 0.55], 0.008), 1.3),
-            drop(head.on([0.5, 0.85, 0.35], 0.008), 1.3),
-            drop(head.on([0.75, -0.45, 0.6], 0.008), 1.3),
-          ]
-        : guestHair(head)),
-    ]),
-  ])
-}
-
 /** A black dress to under her knees, with a white collar and a long apron. */
 const maidsDress = (skin: number, cloth = 0x3a3a4c) => {
   const [white, tights] = [0xf3eee2, 0x8d7f78]
@@ -518,58 +387,6 @@ const sally = () => {
 const headOf = ({ head: look, top }: Pick<Lodger, "head" | "top">) => {
   const head = makeHead(look)
   return withHead([...head.shapes, ...top(head)])
-}
-
-/** Who has reserved a room: a tidy parent in a scarf, with a side parting. */
-const visitor = () => {
-  const hair = 0x6a3f2a
-  const scarf = 0xd9573f
-  const skin = 0xf0b48c
-  return join([
-    ...plainClothes(0xe0a03c, 0x3b4a63, 0xf4ead8)(skin),
-    ...withBody([
-      lump([0, 0.735, 0.012], [0.098, 0.036, 0.094], scarf, {
-        ...{ sides: 14, rings: 7 },
-      }),
-      lump([0.05, 0.64, 0.108], [0.034, 0.1, 0.02], shade(scarf, 0.88), {
-        ...{ tilt: 0.08, sides: 9, rings: 7 },
-      }),
-    ]),
-    ...headOf({
-      head: {
-        ...{ skin, size: [0.355, 0.335, 0.33], pear: 0.04 },
-        lumps: [
-          [1, -0.45, 0.3, 0.045, 0.06],
-          [-1, -0.45, 0.3, 0.045, 0.06],
-          [0, 0.2, -1, 0.05, 0.1],
-        ],
-        ...{ eye: 0.166, pupil: 0.23 },
-        mouth: { wide: 0.16, open: 0.12, hang: 0.02 },
-        teeth: [
-          [-0.036, 0.066, 0.06, 0.02],
-          [0.034, 0.066, 0.06, -0.02],
-        ],
-      },
-      top: (head) => [
-        ...brows(head, softBrow(0.208, 0.026), ...([0.0125, hair] as const)),
-        // Combed over from its parting
-        ...[-0.75, -0.45, -0.15, 0.15, 0.45, 0.75].map((x) =>
-          rod(
-            [
-              head.on([0.35, 1, -0.1], 0),
-              head.on([0.35 + 0.5 * (x - 0.35), 1, 0.25], 0.012),
-              head.on([x, 0.78, 0.5 - 0.2 * Math.abs(x)], 0.004),
-            ],
-            ...([0.05, x > 0.2 ? shade(hair, 1.12) : hair, 7] as const),
-          ),
-        ),
-        // And down behind
-        lump(head.on([0, 0.4, -1], -0.1), [0.31, 0.25, 0.15], hair, {
-          ...{ sides: 12, rings: 7 },
-        }),
-      ],
-    }),
-  ])
 }
 
 /** Dungarees over a checked shirt with its sleeves rolled up, and a belt of tools. */
@@ -915,13 +732,7 @@ const auguste = () => {
 export type PeopleShapes = Readonly<{
   /** One for each player in turn. With more players, they start again. */
   managers: readonly BufferGeometry[]
-  /** One who came in from the storm, and in pyjamas once they are in bed. */
-  guest: Readonly<{
-    wet: BufferGeometry
-    dry: BufferGeometry
-    inBed: BufferGeometry
-  }>
-  /** All other guests in their pyjamas, each unlike the next. */
+  /** Guests in their pyjamas, each unlike the next. */
   sleepers: readonly BufferGeometry[]
   /** The same, dressed. */
   dressed: readonly BufferGeometry[]
@@ -933,22 +744,7 @@ export type PeopleShapes = Readonly<{
   cleaners: Readonly<Record<CleanerId, BufferGeometry>>
   /** Auguste, who cooks. */
   chef: BufferGeometry
-  /** Who has reserved a room, in the ending of the first day. */
-  visitor: BufferGeometry
 }>
-
-/** The one from the storm, once they are in bed. */
-const guestInBed = () => {
-  const head = makeHead(GUEST_HEAD)
-  return join([
-    ...pyjamas(0x8a77a8, GUEST_HEAD.skin),
-    ...withHead([
-      ...head.shapes,
-      ...brows(head, softBrow(0.2, 0.034), 0.0115),
-      ...guestHair(head),
-    ]),
-  ])
-}
 
 /** Of the players alone. */
 export const makeManagers = () => [firstManager(), secondManager()]
@@ -956,11 +752,9 @@ export const makeManagers = () => [firstManager(), secondManager()]
 export const makePeopleShapes = (): PeopleShapes => ({
   managers: makeManagers(),
   maid: sally(),
-  visitor: visitor(),
   handyman: lyle(),
   cleaners: { ramona: ramona(), mortimer: mortimer() },
   chef: auguste(),
-  guest: { wet: guest(true), dry: guest(false), inBed: guestInBed() },
   sleepers: LODGERS.map((each) =>
     join([...pyjamas(each.night, each.head.skin), ...headOf(each)]),
   ),

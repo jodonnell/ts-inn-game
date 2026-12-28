@@ -1,5 +1,5 @@
 import type { BufferGeometry } from "three"
-import { minuteOfDayAt, playStepAt } from "@/src/sim/clock"
+import { minuteOfDayAt } from "@/src/sim/clock"
 import type { RoomMap } from "@/src/sim/world"
 import type { Frame } from "./frame"
 import {
@@ -130,7 +130,7 @@ export const createClockViews = (
   })
   return ({ current, alpha }: Frame) => {
     const { hour, minute } = handsAt(
-      minuteOfDayAt(playStepAt(current, alpha), config),
+      minuteOfDayAt(current.step + alpha, config),
     )
     for (const clock of clocks) {
       clock.hour.rotation.z = hour

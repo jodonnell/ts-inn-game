@@ -2,7 +2,7 @@ import { chilled, COLD } from "./cold"
 import { awaitDog, readyForDog } from "./dog"
 import { startLeaks } from "./leaks"
 import type { LaterEvent } from "./pickEvents"
-import { bringMouse } from "./pileUp"
+import { bringMouse } from "./mouseIn"
 import { allStayIdle } from "./stayingLonger"
 import { startStormIn } from "./stormIn"
 import { startThief } from "./thief"
@@ -28,7 +28,7 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     dry: true,
     // A cat of the inn keeps it out: see cat.ts.
     start: (world, state, config) =>
-      hasUpgrade(state, "cat") ? state : bringMouse(world, state, config, true),
+      hasUpgrade(state, "cat") ? state : bringMouse(world, state, config),
   },
   {
     id: COLD,

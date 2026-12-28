@@ -14,7 +14,7 @@ const WEEKDAYS = [
 /** In order, from the season the game starts in. */
 const SEASONS = ["spring", "summer", "fall", "winter"] as const
 
-type When = Pick<GameState, "step" | "playFrom">
+type When = Pick<GameState, "step">
 
 export type Weekday = (typeof WEEKDAYS)[number]
 export type Season = (typeof SEASONS)[number]
@@ -51,14 +51,6 @@ const darknessAt = (
   return isNight ? Math.min(1, gone / nightFade, left / nightFade) : 0
 }
 
-/**
- * How many steps of play have run, which the clock and the storm go by: none
- * during the opening scene. `alpha` is how far a picture is past the state, in
- * steps.
- */
-export const playStepAt = ({ step, playFrom }: When, alpha = 0): number =>
-  playFrom === null ? 0 : step + alpha - playFrom
-
 /** So many minutes of the clock in whole steps, as those are what is counted. */
 export const stepsIn = (minutes: number, { stepsPerDay }: Config): number =>
   Math.round((minutes * stepsPerDay) / MINUTES_PER_DAY)
@@ -80,11 +72,11 @@ export const dayOf = (now: number, { newDay }: Config): number =>
 
 /** What time it is in a state, in minutes since the game's first midnight. */
 export const timeOf = (when: When, config: Config): number =>
-  minutesAt(playStepAt(when), config)
+  minutesAt(when.step, config)
 
 /** And what time it is a step later. */
-export const timeAfter = ({ step, playFrom }: When, config: Config): number =>
-  timeOf({ step: step + 1, playFrom }, config)
+export const timeAfter = ({ step }: When, config: Config): number =>
+  timeOf({ step: step + 1 }, config)
 
 /** Which day it is in a state: see `dayOf`. */
 export const todayOf = (when: When, config: Config): number =>
@@ -105,7 +97,7 @@ export const minuteOfDayAt = (step: number, config: Config = CONFIG) =>
   minutesAt(step, config) % MINUTES_PER_DAY
 
 /**
- * The clock after some steps of play: see `playStepAt`. It isn't kept in the
+ * The clock after some steps of play. It isn't kept in the
  * state, as those say it all. After winter comes spring again, and the days of
  * the week just go on.
  */

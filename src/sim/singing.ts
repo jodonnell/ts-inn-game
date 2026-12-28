@@ -152,7 +152,7 @@ export const singOn = <Who extends Singer>(
 
 type Around = Pick<
   GameState,
-  "step" | "playFrom" | "players" | "guests" | "random" | "innOwns"
+  "step" | "players" | "guests" | "random" | "innOwns"
 >
 /** The guest rooms whose doors somebody has just passed, but for their own. */
 const roomsPassed = (

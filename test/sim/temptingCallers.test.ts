@@ -65,7 +65,7 @@ describe("the man who minds everything", () => {
 describe("the man with the thermos", () => {
   /** Somebody who is at the machine, and has just filled what they have with them. */
   const filled = (booked?: CallerId) => {
-    const change = booked && { booked, cameLater: true as const }
+    const change = booked && { booked }
     const start = withCups(wanting(true, { change }), 8)
     return untilSo(
       start,

@@ -4,7 +4,6 @@ import type { GameState } from "@/src/sim/state"
 import type { World } from "@/src/sim/world"
 import { innMovedBy, movedInto } from "../save/movedInn"
 import { playAlone, playTogether } from "../save/stories"
-import { anyGuestOf } from "../ui/inn"
 import { Story } from "./play"
 import { wellKept } from "../dusted"
 
@@ -28,8 +27,7 @@ const MOVES = {
  */
 const playTurnedAway = (world: World) => {
   const story = new Story(["ann"], world)
-  // The first guest can't be turned away.
-  story.state = { ...story.state, guests: [anyGuestOf(story.state)] }
+  story.state = { ...story.state, guests: story.state.guests.slice(0, 1) }
   story.play({
     *ann(me) {
       yield* me.meetTheGuest()

@@ -1,11 +1,7 @@
-import { playStepAt } from "./clock"
 import type { Config } from "./config"
-import { isFirstWaiting } from "./firstGuest"
 import { moodOf } from "./personalities"
-import { ringsBy } from "./ringing"
 import type { GameState, Guest } from "./state"
-import { visitorRings } from "./visit"
-import { isNewAtDesk, isTalkedTo } from "./standing"
+import { isNewAtDesk } from "./standing"
 
 /**
  * How often a guest who checks out, or is new and asks for a room, has rung the
@@ -19,27 +15,10 @@ const ringsOf = (guest: Guest | undefined, config: Config) => {
     : 0
 }
 
-/** Whether the first guest has lost patience, with nobody seeing to them. */
-const isFirstRinging = ({ guests, players }: GameState, config: Config) =>
-  guests.some(
-    (guest) =>
-      isFirstWaiting(guest) &&
-      moodOf(guest, config) !== "calm" &&
-      !isTalkedTo(players, guest.id),
-  )
-
-/** How often they would have rung by a state, had they done so all along. */
-const impatientRings = (state: GameState, { impatientBell }: Config) =>
-  ringsBy(playStepAt(state), impatientBell)
-
 /**
- * Whether a guest, or who has reserved a room, has rung the bell of the desk from one
- * state to a later one.
+ * Whether a guest has rung the bell of the desk from one state to a later one.
  */
 export const isBellRung = (last: GameState, state: GameState, config: Config) =>
-  visitorRings(state, config) > visitorRings(last, config) ||
-  (isFirstRinging(state, config) &&
-    impatientRings(state, config) > impatientRings(last, config)) ||
   state.guests.some(
     (guest) =>
       ringsOf(guest, config) >

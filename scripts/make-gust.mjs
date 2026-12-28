@@ -1,5 +1,5 @@
 /*
- * Makes the gust of wind that throws the front door open:
+ * Makes a gust of wind that throws a door open. Those outside swing with it, faster:
  *
  *   node scripts/make-gust.mjs
  *

@@ -1,4 +1,4 @@
-import { clockAt, playStepAt } from "@/src/sim/clock"
+import { clockAt } from "@/src/sim/clock"
 import type { Moment } from "@/src/shared/net/messages"
 import type { Words } from "./words"
 
@@ -7,7 +7,7 @@ export const When = ({
   words,
   state,
 }: Readonly<{ words: Words; state: Moment }>) => {
-  const clock = clockAt(playStepAt(state))
+  const clock = clockAt(state.step)
   return (
     <small>
       {words.date(clock)} <time>{words.time(clock)}</time>

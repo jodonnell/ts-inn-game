@@ -69,8 +69,6 @@ const CALLERS: Readonly<Record<CallerId, Caller>> = {
 export const BOOKINGS = {
   /** Somebody from outside, who asks for a room for the next day. */
   bookings: {
-    /** Nobody does before this day, counted from the first, which is 0. */
-    fromDay: 1,
     /** How likely it is on a day that somebody does, in percent, */
     percent: 60,
     /** and if the bank wasn't paid all that it was owed on the evening before. */

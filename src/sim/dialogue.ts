@@ -8,8 +8,6 @@ import type { WareId } from "./shop"
 /** Something a guest says. */
 export type LineId =
   | "needsRoom"
-  /** Said by the first guest, once told that their room is to be cleaned. */
-  | "coldAndTired"
   /** Asked in short, by a guest who was left with no answer to the above. */
   | "needsRoomAgain"
   /** The same, by one whom nobody has answered for long: see personalities.ts. */
@@ -37,18 +35,11 @@ export type LineId =
   | "willLookAgain"
   | "isBetter"
   | "settledIn"
-  /** Said in place of those above by who comes in by day: see `asSaidBy` in talking.ts. */
-  | "needsRoomToday"
-  /** The same by who comes in on a day without rain. */
+  /** Said in place of "needsRoom" by who comes in on a day without rain: see `asSaidBy` in talking.ts. */
   | "needsRoomByDay"
   /** The same by who comes in though the sign out front is off: see vacancy.ts. */
   | "begsForRoom"
-  | "turnedAwayToday"
-  | "assignedToday"
-  | "reassignedToday"
-  | "isBetterToday"
-  | "settledInToday"
-  /** The same for "turnedAway", if all rooms are taken. */
+  /** Said in place of "turnedAway", if all rooms are taken. */
   | "turnedAwayFull"
   /** Shouted from bed by one whom a player has woken: see waking.ts. */
   | "getOut"
@@ -98,7 +89,6 @@ export type LineId =
   | "wasNotMyCoffee"
   | "whoIsBreathingOnMe"
   /** Shouted by one who is surprised: see surprise.ts. */
-  | "whatWasThat"
   /** Said by one whom a storm keeps indoors, and who has nearly had enough: see fedUp.ts. */
   | "readFireNotice"
   | "coffeeWouldHelp"
@@ -113,15 +103,7 @@ export type LineId =
   /** or as they give up on that. */
   | "wouldRatherBeWet"
   | "angryInRoom"
-  | "leafInMyMouth"
-  | "doorAgain"
-  | "isThatAGoose"
-  | "didItBite"
   | "lightAgain"
-  /** Shouted by one whose toilet runs over: see pileUp.ts. */
-  | "toiletRunsOver"
-  | "waterEverywhere"
-  | "bringAMop"
   /** Screamed by one with a mouse in their room, in the hallway: see panic.ts. */
   | "mouse"
   | "mouseIsHuge"
@@ -134,8 +116,6 @@ export type LineId =
   | "sawMouse"
   /** Shouted by one as the roof leaks on their bed: see leaks.ts. */
   | "rainsOnMyBed"
-  /** Shouted by one whom the goose has bitten: see bitten.ts. */
-  | "gooseBitMe"
   /**
    * Said of a dog: by who has brought him, as he is taken for a walk, and shouted by who
    * has to hear him bark. See dog.ts.
@@ -369,26 +349,6 @@ export type LineId =
   /** And of a cup from it, now and then. */
   | "smellsGood"
   | "justWhatINeeded"
-  /** Said by who has reserved a room, in the ending of the first day: see visit.ts and visitor.ts. */
-  | "hasReservation"
-  | "charmingPlace"
-  | "noRush"
-  | "helpsHimself"
-  | "wontMind"
-  | "getsTheKids"
-  /** And as they leave with them in the morning: see morningAfter.ts. */
-  | "sleptWell"
-  /** Said by Sally at what those have left: see maid.ts. */
-  | "whatDidIMiss"
-  /** Cried as those run through the inn: see uproar.ts. */
-  | "whatThe"
-  | "whoseAreThese"
-  | "askedForQuiet"
-  | "thereAreMore"
-  /** Said at their doors, by one after the other as those come past. */
-  | "looksOut"
-  | "looksOutToo"
-  | "looksOutLast"
   /** Shouted at each other by those who want the same room: see quarrel.ts. */
   | "wantsMaster"
   | "wasHereFirst"
@@ -413,18 +373,13 @@ export type LineId =
 
 /** Something a player can answer. */
 export type ChoiceId =
-  /** All that there is to say to the first guest: see firstGuest.ts. */
-  | "cleanFirst"
-  /** To anybody else who asks for one, */
+  /** To who asks for a room, */
   | "weHaveRoom"
   | "noRoomTonight"
   | "getItReady"
   | "roomIsReady"
   | "offerOther"
   | "thankThem"
-  /** To who has reserved a room: see visit.ts. */
-  | "rightAway"
-  | "welcomeIn"
   /** To a guest who may have taken something: see confronting.ts. */
   | "wishThemWell"
   | "askIfOurs"
@@ -475,27 +430,18 @@ export type DogWordId = "comeHereDog"
 export type SootheId = "willTellTheWeather"
 
 /**
- * What a player calls after a mouse that is out of the inn, at the wind, and once the
- * power has gone out: see mouseOut.ts, wind.ts, and blackout.ts. The first is for the garbage
- * truck, see garbage.ts, and the last is what they say once the children have left: see
- * morningAfter.ts. And one is
- * for a door in the cellar: see stuckDoor.ts.
+ * What a player calls after a mouse that is out of the inn, and once the
+ * power has gone out: see mouseOut.ts, and blackout.ts. The first is for the garbage
+ * truck, see garbage.ts, and one is for a door in the cellar: see stuckDoor.ts.
  */
 export type OwnWordId =
   | "waitOneMore"
-  | ("andStayOut" | "theDoor" | "andStayShut" | "theLights" | "neverAgain")
+  | ("andStayOut" | "theLights")
   | ("theGenerator" | "doorIsStuck")
-
-/**
- * What a player says of the goose: as it bites them, once they can go on, and as it is
- * out in the street with the front door open: see goose.ts.
- */
-export type GooseWordId = "ouch" | "itFollowsMe" | "shutTheDoor"
 
 /** All that a player can have over their head. */
 export type SaidId =
   | (ChoiceId | KindWordId | HushId | OwnWordId)
-  | GooseWordId
   | DogWordId
   | BarWordId
   | SootheId
@@ -507,8 +453,6 @@ export type Condition =
   | "hasOther"
   /** Not all rooms are taken, ready or not. */
   | "hasRoom"
-  | "mustStay"
-  | "mayLeave"
   | "canKeep"
   | "hasBooked"
 
@@ -533,10 +477,10 @@ export type Line = Readonly<{
   /** What happens when the conversation ends on this line. */
   outcome?: "turnAway" | "sendBack" | "accuse"
   /**
-   * It is heard from further away, an alarm from further yet, and one or two lines
-   * all over the inn: see `heardAt` in talking.ts.
+   * It is heard from further away, and an alarm from further yet:
+   * see `heardAt` in talking.ts.
    */
-  isShouted?: true | "alarm" | "everywhere"
+  isShouted?: true | "alarm"
   /** It is screamed in a panic: its letters bounce up and down. */
   isPanicked?: true
   /** It is a tune, hummed and not spoken. */
@@ -596,10 +540,9 @@ const plain = (...sentences: readonly number[]): Line => ({
  */
 const NEEDS_ROOM: Answered = {
   choices: [
-    { id: "cleanFirst", next: "coldAndTired", when: "mustStay" },
     { id: "giveBooked", next: "willWait", when: "hasBooked" },
     { id: "weHaveRoom", next: "willWait", when: "hasRoom" },
-    { id: "noRoomTonight", next: "turnedAway", when: "mayLeave" },
+    { id: "noRoomTonight", next: "turnedAway" },
   ],
 }
 
@@ -614,15 +557,8 @@ const screamed = (...sentences: readonly number[]): Line => ({
   ...{ isShouted: "alarm", isPanicked: true },
 })
 
-/** Of a flood, heard all over the inn. */
-const criedOut = (...sentences: readonly number[]): Line => ({
-  ...plain(...sentences),
-  ...{ isShouted: "everywhere", isPanicked: true },
-})
-
 export const DIALOGUE: Readonly<Record<LineId, Line>> = {
-  needsRoom: { ...NEEDS_ROOM, sentences: [29, 14, 33, 22] },
-  coldAndTired: plain(27, 25),
+  needsRoom: { ...NEEDS_ROOM, sentences: [28, 36, 32] },
   needsRoomAgain: { ...NEEDS_ROOM, sentences: [27] },
   needsRoomImpatient: { ...NEEDS_ROOM, sentences: [8, 30] },
   needsRoomAngry: { ...NEEDS_ROOM, sentences: [8, 32, 31] },
@@ -630,9 +566,9 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   callsOutAngry: plain(30),
   givesUp: plain(10, 25),
   willWait: plain(10, 27),
-  turnedAway: { ...plain(13, 17, 34), outcome: "turnAway" },
+  turnedAway: { ...plain(14, 29), outcome: "turnAway" },
   assigned: plain(21, 27, 24),
-  reassigned: plain(31, 28, 16, 24),
+  reassigned: plain(31, 28, 16),
   complaint: { ...COMPLAINT, sentences: [35, 39, 33] },
   complaintAgain: { ...COMPLAINT, sentences: [28] },
   waitsForKey: plain(26),
@@ -640,16 +576,10 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   asksIfReady: { ...COMPLAINT, sentences: [29] },
   willWaitUntilReady: plain(10, 14, 35),
   willLookAgain: { ...plain(10, 35), outcome: "sendBack" },
-  isBetter: plain(19, 27, 23),
-  settledIn: plain(43, 25),
-  needsRoomToday: { ...NEEDS_ROOM, sentences: [28, 36, 32] },
+  isBetter: plain(19, 27),
+  settledIn: plain(24, 26),
   needsRoomByDay: { ...NEEDS_ROOM, sentences: [9, 31] },
   begsForRoom: { ...NEEDS_ROOM, sentences: [34, 20, 11] },
-  turnedAwayToday: { ...plain(14, 29), outcome: "turnAway" },
-  assignedToday: plain(21, 27, 24),
-  reassignedToday: plain(31, 28, 16),
-  isBetterToday: plain(19, 27),
-  settledInToday: plain(24, 26),
   turnedAwayFull: { ...plain(14, 12), outcome: "turnAway" },
   getOut: shouted(24),
   getOutAgain: shouted(19),
@@ -676,7 +606,6 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   whoseHandIsThis: shouted(25),
   wasNotMyCoffee: shouted(23),
   whoIsBreathingOnMe: shouted(31),
-  whatWasThat: shouted(28),
   readFireNotice: plain(31, 21),
   coffeeWouldHelp: plain(20, 10),
   countedTheBoards: shouted(36, 11),
@@ -687,14 +616,7 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   beFirmWithIt: plain(10, 12),
   wouldRatherBeWet: plain(17, 17),
   angryInRoom: plain(32),
-  leafInMyMouth: shouted(27),
-  doorAgain: shouted(45),
-  isThatAGoose: shouted(20),
-  didItBite: shouted(39),
   lightAgain: shouted(26),
-  toiletRunsOver: criedOut(30),
-  waterEverywhere: criedOut(34),
-  bringAMop: criedOut(27),
   mouse: screamed(14),
   mouseIsHuge: screamed(14),
   mouseLookedAtMe: screamed(16),
@@ -703,7 +625,6 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   mouseComes: screamed(24),
   sawMouse: { ...plain(17), isShouted: true, isPanicked: true },
   rainsOnMyBed: { ...plain(16, 12), isShouted: true },
-  gooseBitMe: { ...plain(19, 35), isShouted: true, isPanicked: true },
   introducesDog: plain(18, 32),
   thanksForWalk: plain(25, 9),
   hearsDog: shouted(25, 21),
@@ -979,28 +900,6 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   onlyWantedOne: plain(33),
   smellsGood: plain(22),
   justWhatINeeded: plain(28),
-  hasReservation: {
-    sentences: [44, 27],
-    choices: [
-      { id: "rightAway", next: "noRush" },
-      { id: "welcomeIn", next: "charmingPlace" },
-    ],
-  },
-  charmingPlace: plain(28),
-  noRush: plain(22),
-  helpsHimself: plain(26),
-  wontMind: plain(21),
-  getsTheKids: plain(34),
-  sleptWell: plain(26, 20),
-  // From the front door to behind the desk
-  whatDidIMiss: shouted(19, 25),
-  whatThe: plain(11),
-  whoseAreThese: plain(17),
-  askedForQuiet: plain(31),
-  thereAreMore: plain(16),
-  looksOut: plain(10),
-  looksOutToo: plain(17),
-  looksOutLast: plain(13),
   wantsMaster: shouted(32),
   wasHereFirst: shouted(19),
   noIWas: shouted(12),

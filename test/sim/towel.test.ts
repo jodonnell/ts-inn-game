@@ -6,7 +6,7 @@ import { CONFIG } from "@/src/sim/config"
 import { NO_INPUT, type Inputs } from "@/src/shared/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
 import { innWorld as world } from "@/src/sim/rooms"
-import { createGame, type GameState, type Player } from "@/src/sim/state"
+import { type GameState, type Player } from "@/src/sim/state"
 import { happinessOf, stayOf } from "@/src/sim/stays"
 import { towelIdsOf } from "@/src/sim/towels"
 import { middleOf, roomAt, type Place } from "@/src/sim/world"
@@ -20,6 +20,7 @@ import { asleepSince, awakeSince, outOfBed } from "./tired"
 import { dusted } from "../dusted"
 import { PRESS, guestOf, playerOf, withGuest } from "./states"
 import { allDone } from "./allDone"
+import { busyMorning } from "./busyMorning"
 
 const { playerHalfSize: half } = CONFIG
 const CLOSET = "supply-closet"
@@ -49,7 +50,7 @@ type Somebody = Player & Readonly<{ hasTowel?: true }>
 
 /** Everybody who stays reads in bed all day, and one has just asked for a towel. */
 const wanting = (...somebody: Somebody[]): GameState => {
-  const game = createGame(world, { seed: 1, players: ["ann"] })
+  const game = busyMorning(world, { seed: 1, players: ["ann"] })
   const state = at(
     {
       ...{ ...game, mud: [], mice: { [ROOM]: "gone" }, ...dusted(world) },
@@ -150,7 +151,10 @@ describe("the shelves of the supply closet", () => {
   it("give none to whose hands are full, but do to who has a key", () => {
     const start = wanting({ id: "ann", place: BY_SHELVES })
     const carried = { kind: "carried", by: "ann" } as const
-    const full = { ...start, litter: { ...start.litter, "pillow-1": carried } }
+    const full = {
+      ...start,
+      litter: { ...start.litter, "room-1-pillow": carried },
+    }
     expect(tapOf(full)?.kind).toBe("putDown")
     const keys = { ...start.keys, "room-5": { kind: "player", id: "ann" } }
     expect(tapOf({ ...start, keys } as GameState)?.kind).toBe("takeTowel")
@@ -159,8 +163,11 @@ describe("the shelves of the supply closet", () => {
   it("come after what lies on the floor before them, for empty hands", () => {
     const start = wanting({ id: "ann", place: BY_SHELVES })
     const lying = { kind: "floor", ...BY_SHELVES } as const
-    const state = { ...start, litter: { ...start.litter, "pillow-1": lying } }
-    expect(tapOf(state)).toEqual({ kind: "pickUp", id: "pillow-1" })
+    const state = {
+      ...start,
+      litter: { ...start.litter, "room-1-pillow": lying },
+    }
+    expect(tapOf(state)).toEqual({ kind: "pickUp", id: "room-1-pillow" })
     const both = { ...state, towels: towelsOf("ann") }
     expect(tapOf(both)).toEqual({ kind: "returnTowel" })
   })

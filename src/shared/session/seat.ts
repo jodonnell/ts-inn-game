@@ -38,8 +38,6 @@ type SeatOptions<State> = LoopTime &
     seat: Seat
     /** Makes up the seed of a new game. */
     seed: () => number
-    /** A new game starts with the opening scene, and not at once with play. */
-    scene?: boolean
     /** Makes the state that a new game begins in, if not the usual one. */
     begin?: (players: readonly string[]) => State
     controls: InputSource
@@ -56,7 +54,7 @@ type Playing<State> = Omit<
 /** Runs the rules, from when the other window first comes. */
 const host = <State extends AnyState>(
   transport: Transport,
-  { rules, seed, scene, begin, controls, onChange, ...time }: Playing<State>,
+  { rules, seed, begin, controls, onChange, ...time }: Playing<State>,
 ) => {
   let hosted: HostGame<State> | null = null
   let guest: Connection | null = null
@@ -77,7 +75,7 @@ const host = <State extends AnyState>(
     // One that crashed never says that it has gone.
     strangers.clear()
     hosted ??= createHostGame({
-      ...{ rules, seed: seed(), scene, controls, ...time },
+      ...{ rules, seed: seed(), controls, ...time },
       from: begin?.(Object.values(PLAYERS)),
     })
     const take = hosted.admit(connection)
@@ -114,7 +112,7 @@ const join = <State extends AnyState>(
     controls,
     onChange,
     ...time
-  }: Omit<Playing<State>, "seed" | "scene" | "begin">,
+  }: Omit<Playing<State>, "seed" | "begin">,
 ) =>
   transport.connect((connection) => {
     greet(connection, {

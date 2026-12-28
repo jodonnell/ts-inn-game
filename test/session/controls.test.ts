@@ -654,7 +654,7 @@ describe("the controls", () => {
     })
   })
 
-  it("asks once to skip the scene with a click, unless all is let go", () => {
+  it("asks once to skip the reveal of the report with a click, unless all is let go", () => {
     controls.skip()
     expect(controls.takeInput(null)).toEqual({
       ...NO_INPUT,

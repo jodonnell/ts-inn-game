@@ -12,7 +12,7 @@ it("is another once any file has changed, has another name, or is new", () => {
   const others = [
     [{ ...tick, text: "run" }, hello],
     [{ ...tick, path: "src/sim/tock.ts" }, hello],
-    [...FILES, { path: "src/sim/goose.ts", text: "" }],
+    [...FILES, { path: "src/sim/mice.ts", text: "" }],
     [tick],
   ]
   const versions = [FILES, ...others].map(versionOf)

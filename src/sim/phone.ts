@@ -200,7 +200,7 @@ export const stepPhone = (
   let { guests, players, bins } = after
   let { random, day, calls, rings, last } = after.phone
   if (!world.phone) return after
-  const { fromDay, callsPerDay, comes, until } = config.phone
+  const { callsPerDay, comes, until } = config.phone
   const { ringMinutes, tries, again } = config.phone
   const now = timeOf(after, config)
   const today = dayOf(now, config)
@@ -252,7 +252,7 @@ export const stepPhone = (
     })
   }
 
-  if (today >= fromDay && day < today && minuteOfDay >= comes.from) {
+  if (day < today && minuteOfDay >= comes.from) {
     day = today
     rings = undefined
     // Each in a part of the day of its own, so that none of it goes without
@@ -327,7 +327,7 @@ export const stepPhone = (
     return day === today && minuteOfDay < until && !isGone
   })
 
-  if (day === today && today >= fromDay && isExtraCall(after, config)) {
+  if (day === today && isExtraCall(after, config)) {
     // They call in the order of their times.
     calls = [
       ...calls.filter(({ at }) => at <= now),

@@ -2,7 +2,6 @@ import type { FlipSignTap } from "./vacancy"
 import { comeBack, goAway } from "./away"
 import { hasCart, type CartTap } from "./cart"
 import { goToBed, isPastMidnight, stepInBed } from "./bedtime"
-import { stepYelp } from "./bitten"
 import { saysInBar, type BarTap } from "./barWork"
 import type { ShooTap } from "./cat"
 import type { Config } from "./config"
@@ -86,7 +85,7 @@ export type Stepped = Readonly<{
   did: readonly Did[]
 }>
 
-export type Did =
+type Did =
   | KeyTap
   | TalkTap
   | HandlingTap
@@ -150,23 +149,6 @@ export const stepPlayer = (
       player: stepInBed(state, player, input, config),
       worked: null,
       did: [],
-    }
-  }
-  // Nor goes on a talk with a guest whom it has bitten.
-  const { bitten } = player
-  const isTalkOver =
-    player.talk &&
-    (bitten ||
-      state.guests.some(
-        (each) => each.id === player.talk?.guest && each.bitten,
-      ))
-  if (bitten || isTalkOver) {
-    const outcome = player.talk ? outcomeOf(player.talk) : null
-    const over = isTalkOver ? withoutTalk(player) : player
-    return {
-      player: bitten ? stepYelp(world, state, over, bitten, config) : over,
-      worked: null,
-      did: outcome ? [outcome] : [],
     }
   }
   if (isPastMidnight(state, config))

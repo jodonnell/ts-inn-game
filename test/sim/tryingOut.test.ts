@@ -52,7 +52,8 @@ it("begins as long before an event as that needs, also the evening before", () =
 })
 
 it("has all prepared that an event needs", () => {
-  expect(begun("prepared").guests).toEqual([])
+  // But for who has come in since
+  expect(begun("prepared").guests.some(({ wasHere }) => wasHere)).toBe(false)
   expect(CONFIG.troubles.fromDay).toBeLessThan(3)
 })
 

@@ -10,7 +10,7 @@ import { roomAt, type World } from "./world"
  */
 
 /** What tells whether it is open. */
-export type BarBought = Pick<GameState, "bar" | "step" | "playFrom">
+export type BarBought = Pick<GameState, "bar" | "step">
 
 /** Whether it is open, which it is from the day on that it was bought for. */
 export const isBarOpen = (state: BarBought, config: Config): boolean =>

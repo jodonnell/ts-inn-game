@@ -19,6 +19,6 @@ export const stoveIn = ({ furniture }: RoomMap): Rect | undefined =>
 
 /** Whether it has burned down, and wants wood. */
 export const isFireLow = (
-  state: Pick<GameState, "step" | "playFrom" | "fire">,
+  state: Pick<GameState, "step" | "fire">,
   config: Config,
 ): boolean => timeOf(state, config) >= state.fire.fed + config.fire.lasts

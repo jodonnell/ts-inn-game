@@ -6,11 +6,9 @@ import {
 } from "@/src/shared/render/camera"
 import type { Picture } from "@/src/render/gameView"
 import { hookOf } from "@/src/render/handing"
-import { bedsIn, inBedAt } from "@/src/render/inBed"
-import { headOf } from "@/src/render/lying"
 import { placeBetween } from "@/src/render/smoothing"
 import { toSpace } from "@/src/shared/render/space"
-import type { Place, Rect, World } from "@/src/sim/world"
+import type { Place, Rect } from "@/src/sim/world"
 import { middleOf } from "@/src/shared/sim/places"
 import { CONFIG } from "@/src/sim/config"
 import { placeOf, type Person } from "./hud/places"
@@ -30,9 +28,6 @@ export const HEAD_HEIGHT = 1.6
 /** How far things stay from the window's edges, in CSS pixels. */
 const MARGIN = 8
 
-/** About where the goose bites, in tiles. */
-const BITE_HEIGHT = 0.6
-
 /** Over someone's head, right where they are drawn, or at another height of them. */
 export const overPerson =
   (person: Person, height = HEAD_HEIGHT): Anchor =>
@@ -43,30 +38,11 @@ export const overPerson =
     return toScreen(view, toSpace(drawn, height + groundAt(drawn)))
   }
 
-/** Where the goose has bitten somebody. */
-export const atBite = (person: Person): Anchor =>
-  overPerson(person, BITE_HEIGHT)
-
 /** Over the head of who stands in a place. */
 export const overPlace =
   (place: Place): Anchor =>
   ({ view, groundAt = FLAT }) =>
     toScreen(view, toSpace(place, HEAD_HEIGHT + groundAt(place)))
-
-/** From the middle of the manager's head to just above it, in tiles. */
-const OVER_HEAD = 0.42
-
-/** Over the manager's head while they are in bed, or get out of it. */
-export const overManager = (world: World): Anchor => {
-  const bed = bedsIn(world).find(({ kind }) => kind === "bed")
-  return ({ frame: { current, alpha }, view }) => {
-    // Their breaths would only make it tremble.
-    const now = bed && inBedAt(bed, current, alpha, true)
-    if (!now) return null
-    const { x, y, z } = headOf(now.lying)
-    return toScreen(view, { x, y: y + OVER_HEAD, z })
-  }
-}
 
 /**
  * Under a job, as the camera sees it: by the corner of its floor that is nearest
@@ -87,10 +63,7 @@ export const underJob =
  * a hook it is how far above the hook.
  */
 export const MARK_HEIGHTS: Readonly<
-  Record<
-    Exclude<Mark["kind"], "guest" | "maid" | "handyman" | "visitor" | "dog">,
-    number
-  >
+  Record<Exclude<Mark["kind"], "guest" | "maid" | "handyman" | "dog">, number>
 > = {
   ...{ door: 1.3, hook: 0.2, litter: 0.35, bin: 0.6, rail: 1.05, bed: 0.75 },
   ...{

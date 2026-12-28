@@ -16,7 +16,7 @@ import { isInTalk } from "./standing"
  * box.
  */
 
-type Electric = Pick<GameState, "step" | "playFrom" | "power" | "laundry">
+type Electric = Pick<GameState, "step" | "power" | "laundry">
 
 /** The power as it comes back now, and what goes on with it. */
 export const powerBack = (
@@ -83,17 +83,6 @@ export const canShout = (
   (!says ||
     isRemark(says.line) ||
     (!DIALOGUE[says.line].isShouted && isSaidBy(says, step, config)))
-
-/** Whether a guest is up or lies awake in their room, and doesn't shout already. */
-export const canShoutFromRoom = (
-  world: World,
-  state: Pick<GameState, "step" | "players">,
-  guest: Guest,
-  config: Config,
-) =>
-  guest.plan === "stay" &&
-  isInRoom(world, guest) &&
-  canShout(world, state, guest, config)
 
 /**
  * The guests at the end of a step. While the power is out they shout now and then, in

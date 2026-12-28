@@ -11,9 +11,8 @@ export type Game<State = AnyState> = Readonly<{
   getFrame: () => GameFrame<State>
   /**
    * Gives the state as it is at once, and then every new one, in order. Watch
-   * before the game starts to be given a new game's first state, as the bell
-   * rings right after it: see `sceneRings`. Returns a function that stops
-   * watching.
+   * before the game starts to be given a new game's first state. Returns a
+   * function that stops watching.
    */
   watch: Watchers<State>["watch"]
   /** Runs the game. While the page is hidden, it pauses unless others play too. */
@@ -26,18 +25,13 @@ export type Game<State = AnyState> = Readonly<{
   stillHere?: () => void
 }>
 
-/**
- * How many times as fast the game goes by while its player fast-forwards. The
- * opening scene is skipped instead.
- */
+/** How many times as fast the game goes by while its player fast-forwards. */
 const FAST_FORWARD = 60
 
 type LocalGameOptions<State> = LoopTime &
   Readonly<{
     rules: Pick<Rules<State>, "begin" | "tick" | "askedOf">
     seed: number
-    /** It starts with the opening scene, and not at once with play. */
-    scene?: boolean
     /** A saved game to go on with, instead of a new one. */
     from?: State
     /** It goes on while the page is hidden, as somebody else plays in it too. */
@@ -50,13 +44,11 @@ type LocalGameOptions<State> = LoopTime &
 export const createLocalGame = <State extends AnyState>({
   rules,
   seed,
-  scene,
   from,
   players,
   ...time
 }: LocalGameOptions<State>): Game<State> => {
-  let current =
-    from ?? rules.begin({ seed, scene, players: Object.keys(players) })
+  let current = from ?? rules.begin({ seed, players: Object.keys(players) })
   /** Whoever was in a saved game and isn't in this one. Nobody can join it. */
   const gone = Object.fromEntries(
     current.players
@@ -69,8 +61,6 @@ export const createLocalGame = <State extends AnyState>({
 
   /** Only alone: a friend's window couldn't keep up with a faster game. */
   const isFast = () => sources.length === 1 && sources[0].isFastForward?.()
-  /** The opening scene is to be skipped in the next step. */
-  let skipsScene = false
   const letGo = () => sources.forEach((source) => source.release())
 
   const loop = createLoop({
@@ -79,22 +69,14 @@ export const createLocalGame = <State extends AnyState>({
     onRun: letGo,
     onFrame() {
       sources.forEach((source) => source.update())
-      if (current.playFrom !== null || !isFast()) return
-      skipsScene = true
-      // Or play would race off at once, for as long as the key is still down.
-      letGo()
     },
     step() {
       const taken = Object.fromEntries(
         Object.entries(players).map(([id, source]) => [
           id,
-          {
-            ...source.takeInput(rules.askedOf(current, id)),
-            ...(skipsScene && { interactPressed: true }),
-          },
+          source.takeInput(rules.askedOf(current, id)),
         ]),
       )
-      skipsScene = false
       previous = current
       current = rules.tick(current, { ...gone, ...taken })
       watchers.tell(current)

@@ -10,7 +10,6 @@ import {
   stop,
   stateNow,
   send,
-  skipScene,
 } from "./game/page"
 import { act, screen } from "@testing-library/react"
 import { gameRules } from "@/src/game/session/rules"
@@ -50,7 +49,7 @@ describe("startGame", () => {
     const press = (name: string) =>
       act(async () => screen.getByRole("button", { name }).click())
     /** What they do in each step. */
-    let theirs: PlayerInput = NO_INPUT
+    const theirs: PlayerInput = NO_INPUT
     /** The friend's side of the room, on another computer. */
     const options = {
       name: "Bo",
@@ -123,11 +122,8 @@ describe("startGame", () => {
 
     it("opens a room for them, and runs the game", async () => {
       const code = await hostThem()
-      expect(stateNow()).toMatchObject({ playFrom: null })
       expect(document.querySelectorAll("canvas")).toHaveLength(1)
       await soon(() => expect(stateNow()!.step).toBeGreaterThan(2))
-      await act(async () => send("keydown", "KeyE"))
-      await soon(() => expect(screen.getByText("Waiting for Bo")).toBeDefined())
 
       // The game goes on when they leave, and says so.
       await act(async () => other!.leave())
@@ -160,9 +156,6 @@ describe("startGame", () => {
       await joinThem()
       await startBoth()
       await soon(() => expect(stateNow()!.step).toBeGreaterThan(2))
-      theirs = { ...NO_INPUT, interactPressed: true }
-      await skipScene()
-      theirs = NO_INPUT
       await escape()
       const { step, players } = stateNow()!
       send("keydown", "ArrowUp")
@@ -183,9 +176,6 @@ describe("startGame", () => {
       await hostThem()
       const isRaining = () => Howl.of("rain").playing()
       await soon(() => expect(stateNow()!.step).toBeGreaterThan(2))
-      theirs = { ...NO_INPUT, interactPressed: true }
-      await skipScene()
-      theirs = NO_INPUT
       const fade = vi.spyOn(Howl.of("rain"), "fade")
       await escape()
       const { step } = stateNow()!
@@ -199,9 +189,6 @@ describe("startGame", () => {
     it("goes on for the friend while the host has the menu, who is asked once", async () => {
       await hostThem()
       await soon(() => expect(stateNow()!.step).toBeGreaterThan(2))
-      theirs = { ...NO_INPUT, interactPressed: true }
-      await skipScene()
-      theirs = NO_INPUT
       await escape()
       const { step } = stateNow()!
       await soon(() => expect(stateNow()!.step).toBeGreaterThan(step + 10))

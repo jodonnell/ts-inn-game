@@ -57,7 +57,7 @@ describe("the generator", () => {
     const { step } = inn(TANK.holds)
     const cut = {
       ...inn(TANK.holds),
-      power: { out: step, work: 0, byHand: true as const },
+      power: { out: step, work: 0, noFuel: true as const },
     }
     expect(burnt(cut)).toBe(0)
   })

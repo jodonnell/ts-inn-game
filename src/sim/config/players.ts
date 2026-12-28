@@ -40,9 +40,6 @@ export const PLAYERS = {
   tapSteps: TAP_STEPS,
   /** What is harder while two or more players are there: see company.ts. */
   forTwo: {
-    /** From this day on, counted from the first, which is 0. */
-    // Enough goes wrong on the first
-    fromDay: 1,
     /** How much faster guests lose patience as they wait, in percent. */
     // It is over after three quarters of the time.
     waitsFaster: 33,

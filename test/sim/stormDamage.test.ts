@@ -13,21 +13,17 @@ import { NO_INPUT } from "@/src/shared/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
 import { isToMakeUp } from "@/src/sim/makingUp"
 import { dayReportOf } from "@/src/sim/report"
-import {
-  createGame,
-  type GameState,
-  type Goose,
-  type Guest,
-  type Loose,
-} from "@/src/sim/state"
+import { type GameState, type Guest, type Loose } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import { stateOf } from "@/src/sim/check"
 import { doorOf } from "@/src/sim/doors"
 import { stepStormDamage } from "@/src/sim/stormDamage"
-import { isOn, middleOf, partWay, roomAt, type Place } from "@/src/sim/world"
+import { isOn, middleOf, roomAt, type Place } from "@/src/sim/world"
+import { partWay } from "../places"
 import { emptyInn, playUntil, withMess } from "./sallysDay"
 import { ALL_REPAIRED, DAY, HOUR } from "./saturday"
 import { PRESS } from "./states"
+import { busyMorning, WALK_IN } from "./busyMorning"
 
 /*
  * The storm gets into some guest rooms, on a day that the world has for each.
@@ -46,12 +42,13 @@ const innOn = (day: number, minute: number): GameState => ({
   stormHit: {},
 })
 
-/** Not the first guest, who waits for whichever room is made ready. */
 const someone: Guest = {
-  ...createGame(world, { seed: 1, players: ["ann"] }).guests.find(
+  ...busyMorning(world, { seed: 1, players: ["ann"] }).guests.find(
     ({ plan }) => plan === "wait",
   )!,
   id: "somebody",
+  // So it is known already when they leave
+  wasHere: true,
 }
 /** The same once they have a key. */
 const housed: Guest = { ...someone, waited: 0 }
@@ -221,7 +218,7 @@ describe("a room that the storm is about to get into", () => {
 
   it.each([1, 2, 3, 4, 5])("has nobody come for it, seed %i", (random) => {
     const comes = (change: Partial<GameState>) => {
-      const arrivals = { day: day - 1, came: 0, due: [] }
+      const arrivals = { day: day - 1, came: 1, due: [] }
       const start = inn(day, { random, arrivals, ...change })
       return stepArrivals(world, start, CONFIG).arrivals.due.length
     }
@@ -234,7 +231,7 @@ describe("a room that the storm is about to get into", () => {
     // The step before is still in the night of the day before
     const start = innOn(day, CONFIG.newDay)
     const last = { ...start, step: start.step - 1, random: 1 }
-    const before = { ...last, arrivals: { day: day - 1, came: 0, due: [] } }
+    const before = { ...last, arrivals: { day: day - 1, came: 1, due: [] } }
     const drawn = (change = {}) =>
       stepArrivals(world, { ...before, ...change }, CONFIG).arrivals
     expect(drawn().day).toBe(day)
@@ -317,21 +314,28 @@ describe("as the storm gets into a room", () => {
       const [own] = LASTING
       const start: GameState = {
         ...morning,
-        guests: [{ ...housed, plan: "walk", room: own, place }],
-        keys: { ...morning.keys, [own]: { kind: "guest", id: "somebody" } },
+        guests: [
+          {
+            ...housed,
+            id: WALK_IN,
+            wasHere: undefined,
+            plan: "walk",
+            room: own,
+            place,
+          },
+        ],
+        keys: { ...morning.keys, [own]: { kind: "guest", id: WALK_IN } },
       }
       expect(after(start).closedRooms).not.toContain(room)
     })
 
-    it("who is Sally, the handyman, or the goose", () => {
+    it("who is Sally or the handyman", () => {
       const shift = { from: day * DAY, until: (day + 1) * DAY }
       const maid = { ...morning.maid, shift, here: { place } }
       expect(after({ ...morning, maid }).closedRooms).not.toContain(room)
       const him = { hired: [], random: 1, day, shift, here: { place } }
       expect(after({ ...morning, handyman: him }).closedRooms) //
         .not.toContain(room)
-      const goose = { place, does: "stalks", since: morning.step } as const
-      expect(after({ ...morning, goose }).closedRooms).not.toContain(room)
     })
   })
 
@@ -474,14 +478,6 @@ describe("as the storm gets into a room", () => {
     expect(after({ ...morning, handyman }).closedRooms).not.toContain(room)
   })
 
-  it("waits for the goose to stop banging at its door", () => {
-    const goose: Goose = {
-      ...{ place: hallwayEntrance, does: "bangs" },
-      ...{ since: morning.step, door: door.id },
-    }
-    expect(after({ ...morning, goose }).closedRooms).not.toContain(room)
-  })
-
   it("waits until its guest has checked out", () => {
     const plans = ["stay", "bringKey", "checkOut"] as const
     for (const plan of plans) {
@@ -510,15 +506,6 @@ describe("as the storm gets into a room", () => {
       const away = withPlayer(id, { ...asleep, away: true })
       expect(after({ ...morning, players: away }).closedRooms).toEqual(CLOSING)
     }
-  })
-
-  it("waits until the children have left on the morning after the first day", () => {
-    const visit = { served: 0 }
-    expect(
-      after({ ...morning, visit, step: innOn(1, 7 * HOUR).step }),
-    ).toHaveProperty("closedRooms", [])
-    const late = { ...morning, visit, step: innOn(1, 10 * HOUR).step }
-    expect(after(late).closedRooms).toEqual(CLOSING)
   })
 
   it("has a mouse in there slip out under the door", () => {

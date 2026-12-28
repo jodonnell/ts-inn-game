@@ -50,7 +50,7 @@ const didPass = (env: Record<string, string>) => {
   }
 }
 const GAME = "test/game/sim/bag.test.ts"
-const INN = "test/sim/goose.test.ts"
+const INN = "test/sim/mice.test.ts"
 const OUTSIDE = "test/outside/town/sim/bags.test.ts"
 const SHARED = "test/shared/sim/random.test.ts"
 

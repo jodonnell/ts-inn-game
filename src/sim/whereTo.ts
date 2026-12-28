@@ -284,7 +284,7 @@ export const whereItGoes = (
   config: Config,
 ): WhereTo => {
   const all = allCarriedBy(state, player.id)
-  if (!canAct(state, player)) return NOWHERE
+  if (!canAct(player)) return NOWHERE
   const here = roomAt(world, player.place)
   const isPushing = hasCart(state, player.id)
   const luggage = isPushing ? onCart(state) : all

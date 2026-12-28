@@ -142,7 +142,7 @@ export const lightsAt = (
   const clunks = isCalm ? 0 : clunksAt(seconds)
   return {
     ...{ lamps, clunks, around: Math.min(1, lamps) * LEFT[clunks] },
-    flash: power.byHand || power.noFuel ? 0 : levelIn(course.flash, seconds),
+    flash: power.noFuel ? 0 : levelIn(course.flash, seconds),
     sight: seconds < OUT_AT ? 1 : levelIn(SIGHT, seconds),
   }
 }
@@ -171,8 +171,8 @@ export const stillLit = (
 }
 
 /**
- * More of the light around than the opening scene has with its lamps off, as people have
- * to find their way in this. It is as pale and cold as moonlight.
+ * How much of the light around is left, as people have to find their way in this. It is
+ * as pale and cold as moonlight.
  */
 const AROUND = { sky: 0.38, key: 0.28, color: new Color(0x92b6ff), share: 0.6 }
 /**

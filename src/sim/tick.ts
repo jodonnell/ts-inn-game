@@ -21,18 +21,13 @@ import { stepDoorClosers, withoutShut } from "./doorClosers"
 import { stepFeud } from "./feud"
 import { stepDog } from "./dog"
 import { stepTruck } from "./garbage"
-import { stepGoose } from "./goose"
 import { stepGuests } from "./guests"
 import { inputOf, type Inputs } from "@/src/shared/sim/input"
 import { disturbGuests, startleGuests } from "./intruding"
-import { heldUp, isHeldUp, stepEnding } from "./stepEnding"
-import { stepMorning } from "./stepMorning"
 import { stepJobs, type Work } from "./jobs"
 import { withBedsMade } from "./linen"
-import { isLookingOn } from "./ending"
 import { stepBlackout } from "./blackout"
 import { stepFedUp } from "./fedUp"
-import { stepFirstDay } from "./firstDay"
 import { stepChef } from "./chef"
 import { stepCleaners } from "./cleaners"
 import { stepHandyman } from "./handyman"
@@ -59,7 +54,6 @@ import { turnRestless } from "./restless"
 import { stepRacket } from "./racket"
 import { stepRoomWishes } from "./roomWishes"
 import { stepReopening } from "./reopening"
-import { stepScene } from "./scene"
 import { shared, withChanges } from "./shared"
 import { stepSinging } from "./singing"
 import { stepOnTheFloor } from "./onTheFloor"
@@ -94,24 +88,6 @@ type Tick = (
   inputs: Inputs,
   config?: Config,
 ) => GameState
-
-/** A step in which the inn is held up. Who leaves for good puts down what they have, as ever. */
-const stepHeldUp = (
-  world: World,
-  state: GameState,
-  inputs: Inputs,
-  config: Config,
-): GameState => {
-  const next = heldUp(state, inputs, config)
-  const stepped = next.players.map((player): Stepped => {
-    const isLeaving = inputOf(inputs, player.id).away === "forGood"
-    const did = isLeaving ? [{ kind: "leave" as const }] : []
-    return { player, worked: null, did }
-  })
-  return stepped.some(({ did }) => did.length > 0)
-    ? { ...next, ...settle(world, next, stepped, config) }
-    : next
-}
 
 /** What the rules of a step go by besides the state as it is by then. */
 type Moment = Readonly<{
@@ -257,7 +233,6 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
   stepHandyman,
   stepChef,
   (world, state, config, { before }) => stepFeud(world, before, state, config),
-  stepMorning,
   (_, state, config) => wakeUp(state, config),
   (_, state, config) => sumUpTakings(state, config),
   stepStormDamage,
@@ -366,18 +341,12 @@ const stepPlay = (
  * is given. The world of the state can be one that has grown out of the one that is given.
  */
 export const tick: Tick = (before, was, inputs, config = CONFIG) => {
-  if (was.playFrom === null) return stepScene(was, inputs, config)
   // Also where players can do nothing else, as in the night
   const cheated = withCheats(was, inputs, config)
   const { world, state } = grow(before, cheated, config)
-  const given = isLookingOn(state, config) ? onlyAway(inputs) : inputs
-  const played = isHeldUp(state, config)
-    ? stepHeldUp(world, state, given, config)
-    : stepPlay(world, state, given, config)
-  const out = stepGoose(world, played, config)
-  const chased = stepDog(world, state, out, config)
-  const struck = stepWeather(stepFirstDay(world, chased, config), config)
-  const next = stepEnding(world, struck, config)
+  const played = stepPlay(world, state, inputs, config)
+  const chased = stepDog(world, state, played, config)
+  const next = stepWeather(chased, config)
   if (!isNight(state)) return withoutShut(next)
   let night = { world, state: next }
   for (let i = 1; i < config.bedtime.nightSteps; i += 1) {

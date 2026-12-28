@@ -32,6 +32,8 @@ const LINES = [0.35, 0.42, 0.6, 0.7, 0.8].flatMap((up) => [
   [inGlass(0.06, up), inGlass(0.44, up)],
   [inGlass(0.56, up), inGlass(0.94, up)],
 ])
+/** Spots all along the top of one half, where the sky is. */
+const SKY = Array.from({ length: 20 }, (_, i) => inGlass(0.06 + i * 0.02, 0.85))
 type Look = Awaited<ReturnType<typeof lookAround>>
 const glassIn = (look: Look) =>
   LINES.flatMap(([start, end]) => look.along(start, end))
@@ -50,9 +52,11 @@ const changeBetween = (one: readonly number[], other: readonly number[]) =>
   meanOf(one.map((each, i) => Math.abs(each - other[i])))
 
 const NEXT_DAY = CONFIG.stepsPerDay
-/** Monday at the hour the game starts: windows drip through the morning after the storm. */
-const ONCE_DRY = 3 * CONFIG.stepsPerDay
-const colorfulness = ({ r, g, b }: Seen) =>
+/** Friday in full daylight, as a sky at dawn has little color that a storm could take from it. */
+const IN_RAIN = stepAt(MIDDAY) - NEXT_DAY
+/** Monday at the same hour: windows drip through the morning after the storm. */
+const ONCE_DRY = IN_RAIN + 3 * CONFIG.stepsPerDay
+const colorfulness = ({ r, g, b }: Omit<Seen, "light">) =>
   (Math.max(r, g, b) - Math.min(r, g, b)) / Math.max(r, g, b)
 
 test("rain runs past the windows under a dark sky, until it clears @draws", async ({
@@ -63,18 +67,20 @@ test("rain runs past the windows under a dark sky, until it clears @draws", asyn
     await showInn(page, momentAt(0, BY_HALLWAY_WINDOW, { step }))
     return lookAround(page, BY_HALLWAY_WINDOW)
   }
-  const now = await look(0)
+  const now = await look(IN_RAIN)
   const calm = await look(ONCE_DRY)
-  const sky = inGlass(0.25, 0.85)
   // Over a stretch of it, as a drop of rain can be anywhere
   const skyIn = (look: Look) =>
     meanOf(look.along(inGlass(0.06, 0.85), inGlass(0.44, 0.85)))
   expect(skyIn(now)).toBeLessThan(0.75 * skyIn(calm))
-  expect(colorfulness(now.at(sky))).toBeLessThan(
-    0.6 * colorfulness(calm.at(sky)),
-  )
+  const colorIn = (look: Look) => {
+    const seen = SKY.map((spot) => look.at(spot))
+    const mean = (of: keyof Seen) => meanOf(seen.map((each) => each[of]))
+    return colorfulness({ r: mean("r"), g: mean("g"), b: mean("b") })
+  }
+  expect(colorIn(now)).toBeLessThan(0.6 * colorIn(calm))
 
-  const soon = await look(3)
+  const soon = await look(IN_RAIN + 3)
   expect(changeBetween(glassIn(now), glassIn(soon))).toBeGreaterThan(2)
   const calmSoon = await look(ONCE_DRY + 3)
   expect(changeBetween(glassIn(calm), glassIn(calmSoon))).toBeLessThan(0.5)
@@ -99,8 +105,8 @@ test("rain runs past the windows under a dark sky, until it clears @draws", asyn
 
   // Still there, but it doesn't move.
   await page.emulateMedia({ reducedMotion: "reduce" })
-  const still = await look(0)
-  const later = await look(3)
+  const still = await look(IN_RAIN)
+  const later = await look(IN_RAIN + 3)
   expect(changeBetween(glassIn(still), glassIn(later))).toBeLessThan(0.5)
   expect(changeBetween(glassIn(still), glassIn(calm))).toBeGreaterThan(10)
 })

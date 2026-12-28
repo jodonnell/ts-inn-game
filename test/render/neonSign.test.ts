@@ -33,7 +33,7 @@ const [window] = world.rooms[managers].windows
 const NIGHT = MINUTES_PER_DAY - 60
 const game = (changes: Partial<GameState> = {}, minutes = NIGHT) => {
   const state = createGame(world, { seed: 1, players: ["ann"] })
-  const begun = { ...state, guests: [], mud: [], playFrom: 0 }
+  const begun = { ...state, guests: [], mud: [] }
   return { ...at(begun, minutes), ...changes }
 }
 const find = (name: string): Object3D => {

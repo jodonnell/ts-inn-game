@@ -4,43 +4,28 @@ import type { Frame } from "@/src/render/frame"
 import { isBellRung } from "@/src/sim/bell"
 import { hasHadStock, stockOf, type Stock } from "@/src/sim/junk"
 import { moneyOf } from "@/src/sim/money"
-import { clockAt, playStepAt, type Clock } from "@/src/sim/clock"
+import { clockAt, type Clock } from "@/src/sim/clock"
 import { CONFIG, type Config } from "@/src/sim/config"
 import { roomsInView } from "@/src/sim/doors"
 import { interactionsOf } from "@/src/sim/interaction"
 import { jobsIn, type Job } from "@/src/sim/jobs"
 import type { GameState, Player } from "@/src/sim/state"
-import { isLookingOn } from "@/src/sim/ending"
 import { isStockNeeded } from "@/src/sim/repairs"
-import { watchedAt } from "@/src/sim/lookingOut"
 import { inOneWorld } from "@/src/sim/wings"
-import { roomAt, type Place, type Rect, type World } from "@/src/sim/world"
+import { roomAt, type Place, type World } from "@/src/sim/world"
 import type { Pictures } from "./pictures"
 import type { CheckedOut, LyleNews, TapHint } from "./words"
 import { areaOf, type Person } from "./hud/places"
 import {
-  sceneFor,
-  isShouting,
-  textsFor,
-  endingFor,
-  type SceneHud,
-  type TextsHud,
-  type EndingHud,
-} from "./hud/scene"
-import {
   toldFor,
   saidBy,
   calledBy,
-  criedIn,
   grumbledBy,
-  askedFor,
   repeatedBy,
   type ToldHud,
   type SaidHud,
 } from "./hud/saying"
 import {
-  chompedIn,
-  bangedIn,
   woofIn,
   checkedOutFor,
   checkingOutFor,
@@ -83,20 +68,13 @@ export type StartedJob = Omit<Job, "work"> &
  * far jobs are: those change all the time, and this only now and then.
  */
 export type Hud = Readonly<{
-  /** It is null in the opening scene, which nothing is shown over. */
-  clock: Omit<Clock, "night"> | null
+  clock: Omit<Clock, "night">
   /** All that guests have paid, less what has been spent. */
   money: number
   /** What there is of wood and metal, where that is shown: see `stockFor`. */
   stock: Stock | null
   /** The phone rings, or a guest has just rung the bell of the desk. */
   isBellShaking: boolean
-  /** The opening scene, or null once play has begun. */
-  scene: SceneHud | null
-  /** Whether the manager in bed shouts now, or just has. */
-  shout: boolean
-  /** What the staff have texted, or null when nothing of it is shown. */
-  texts: TextsHud | null
   /** What they are being told, and can answer. */
   told: ToldHud | null
   /** The rooms of those who wait to check out where this player can't see them. */
@@ -143,10 +121,6 @@ export type Hud = Readonly<{
    * to anyone, themselves too, and what is shouted behind a shut one.
    */
   saying: readonly SaidHud[]
-  /** Whom the goose has just bitten, for the word that says so. */
-  chomped: readonly Person[]
-  /** The front door, for the bang as the wind throws it open. */
-  banged: Rect | null
   /** Where the dog barks, for the word for it. */
   woofs: Place | null
   /** Everyone else in their room who is listening to a guest. */
@@ -169,8 +143,6 @@ export type Hud = Readonly<{
   canGetUp: boolean
   /** They have fallen asleep on the floor, and can be seen there behind what they read. */
   isDim: boolean
-  /** The ending of the first day, from when players only look on until it is over. */
-  ending: EndingHud | null
 }>
 
 /**
@@ -204,16 +176,14 @@ export const hudOf = (
   const { previous, current } = frame
   const player = current.players.find(({ id }) => id === playerId)
   if (!player) return null
-  const watched = watchedAt(world, current, 0, false, config)
-  const map = roomAt(world, watched ?? player.place)
+  const map = roomAt(world, player.place)
   const { tap, hold } = interactionsOf(world, current, player, config)
   const isWorking = hold !== null && player.workIn === 0
-  const { night: _, ...clock } = clockAt(playStepAt(current), config)
+  const { night: _, ...clock } = clockAt(current.step, config)
   void _
   const before = new Map(
     jobsIn(world, previous, map, config).map(({ id, work }) => [id, work]),
   )
-  const scene = sceneFor(current, player)
   const isInBed = player.inBed !== undefined
   // Nothing is said to who sleeps.
   const inView = isInBed ? [] : roomsInView(world, current.doors, map)
@@ -227,13 +197,10 @@ export const hudOf = (
       .map(({ id }) => ({ kind: "player", id }))
   const tapMark = tap && tapMarkOf(world, current, player, tap, config)
   return {
-    clock: scene ? null : clock,
+    clock,
     money: moneyOf(current),
     stock: isInBed ? null : stockFor(world, current, map, config),
     isBellShaking: current.phone.rings !== undefined,
-    scene,
-    shout: isShouting(current, config),
-    texts: textsFor(current, config),
     told: toldFor(world, current, player, config),
     checkingOut: checkingOutFor(world, current, isSeen),
     luggageDown: luggageDownFor(world, current),
@@ -273,25 +240,20 @@ export const hudOf = (
         ...job,
         isWorkedOn: work > (before.get(job.id) ?? 0),
       })),
-    saying: isLookingOn(current, config)
-      ? criedIn(world, current, isSeen, config)
-      : [
-          ...current.players.flatMap((each) =>
-            saidBy(world, current, each, isSeen, config),
-          ),
-          ...(isInBed ? [] : current.guests).flatMap((each) =>
-            calledBy(world, current, each, player, isSeen, config),
-          ),
-          ...grumbledBy(current, isSeen, config),
-          ...askedFor(world, current, isSeen, config),
-          ...repeatedBy(world, current, isSeen, config),
-        ],
-    chomped: isInBed ? [] : chompedIn(current, isSeen, config),
-    banged: bangedIn(world, current, isSeen),
+    saying: [
+      ...current.players.flatMap((each) =>
+        saidBy(world, current, each, isSeen, config),
+      ),
+      ...(isInBed ? [] : current.guests).flatMap((each) =>
+        calledBy(world, current, each, player, isSeen, config),
+      ),
+      ...grumbledBy(current, isSeen, config),
+      ...repeatedBy(world, current, isSeen, config),
+    ],
     woofs: isInBed ? null : woofIn(current, isSeen, config),
     // Over the head of who gives an answer, it is said.
     talking: othersHere(({ talk, said }) => Boolean(talk && !said)),
-    away: othersHere(({ away }) => Boolean(away && !scene)),
+    away: othersHere(({ away }) => Boolean(away)),
     asleep: othersHere(
       (other) =>
         other.inBed !== undefined &&
@@ -307,7 +269,6 @@ export const hudOf = (
     isLastCall: !isInBed && isLastCallNow(current, config),
     canGetUp: canGetUp(current, config),
     isDim: player.reads !== undefined && isOnFloor(world, player, config),
-    ending: endingFor(current, config),
   }
 }
 

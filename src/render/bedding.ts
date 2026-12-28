@@ -1,30 +1,18 @@
 import { Vector3, type BufferAttribute, type BufferGeometry } from "three"
-import { guestQuilt, ownQuilt, quiltOn, smoothOn } from "./beds"
+import { guestQuilt, quiltOn, smoothOn } from "./beds"
 import type { Condition } from "./condition"
 import { smooth } from "@/src/shared/render/easing"
-import type { Frame } from "./frame"
-import { bedsIn, inBedAt, type Bed } from "./inBed"
 import type { Cover } from "./lying"
-import { daybedBlanket, overArm } from "./seats"
 import type { Area, Corner3 } from "@/src/shared/render/shapes"
-import type { Stage } from "./stage"
 
 /*
- * What covers someone in bed in the opening scene. The corners of the cloth are
- * moved to lie over them, and only then: in play it costs nothing, and is the
- * very cloth that the bed is made with.
+ * What covers someone in bed. The corners of the cloth are moved to lie over them.
  */
 
 /** A spot of the cloth: across it, how far off it, and along it. */
 type Spot = Corner3
-/** Where a spot of a cloth is, or is in play. It needn't care how far off it is. */
-type Drape = (spot: Spot, cover: Cover | null) => Corner3
-
-export type Bedding = Readonly<{
-  shape: BufferGeometry
-  /** Has it lie like this, or as in play. */
-  lay: (cover: Cover | null) => void
-}>
+/** Where a spot of a cloth is. It needn't care how far off it is. */
+type Drape = (spot: Spot) => Corner3
 
 /** How far from a spot its neighbours are that its slope is taken from. */
 const NEAR = 0.004
@@ -50,15 +38,15 @@ const weaveOf = (spots: BufferGeometry): Weave => {
 }
 
 /**
- * A cloth that can lie in other ways than it was made in. The last two are small
- * steps on it to the right and up, as seen from the side that shows.
+ * Has a cloth lie in another way than it was made in. The last two are small steps on it
+ * to the right and up, as seen from the side that shows.
  */
-const createCloth = (
+const draped = (
   shape: BufferGeometry,
   { unlike, spotOf }: Weave,
   drape: Drape,
   [right, up]: readonly [Spot, Spot],
-): Bedding => {
+): BufferGeometry => {
   const places = shape.getAttribute("position") as BufferAttribute
   const normals = shape.getAttribute("normal") as BufferAttribute
   const at = unlike.map(() => new Vector3())
@@ -68,31 +56,19 @@ const createCloth = (
     ...([spot[0] + step[0], spot[1] + step[1]] as const),
     spot[2] + step[2],
   ]
-  const spread = (cover: Cover | null) => {
-    unlike.forEach((spot, i) => {
-      at[i].set(...drape(spot, cover))
-      toRight.set(...drape(beside(spot, right), cover)).sub(at[i])
-      toUp.set(...drape(beside(spot, up), cover)).sub(at[i])
-      facing[i].crossVectors(toRight, toUp).normalize()
-    })
-    unlike.forEach(([, off], i) => at[i].addScaledVector(facing[i], off))
-    spotOf.forEach((number, i) => {
-      places.setXYZ(i, at[number].x, at[number].y, at[number].z)
-      normals.setXYZ(i, facing[number].x, facing[number].y, facing[number].z)
-    })
-    places.needsUpdate = normals.needsUpdate = true
-  }
-  let isMade = true
-  spread(null)
-
-  return {
-    shape,
-    lay(cover) {
-      if (!cover && isMade) return
-      isMade = !cover
-      spread(cover)
-    },
-  }
+  unlike.forEach((spot, i) => {
+    at[i].set(...drape(spot))
+    toRight.set(...drape(beside(spot, right))).sub(at[i])
+    toUp.set(...drape(beside(spot, up))).sub(at[i])
+    facing[i].crossVectors(toRight, toUp).normalize()
+  })
+  unlike.forEach(([, off], i) => at[i].addScaledVector(facing[i], off))
+  spotOf.forEach((number, i) => {
+    places.setXYZ(i, at[number].x, at[number].y, at[number].z)
+    normals.setXYZ(i, facing[number].x, facing[number].y, facing[number].z)
+  })
+  places.needsUpdate = normals.needsUpdate = true
+  return shape
 }
 
 /** From where the shoes end to where the cloth is flat again. */
@@ -150,31 +126,6 @@ const gather = (from: number, long: number, left: number, across: number) => {
   }
 }
 
-const createQuilt = (area: Area): Bedding => {
-  const lie = smoothOn(area)
-  const { flat, hang, top, head, foot } = quiltOn(area)
-  return createCloth(
-    ownQuilt(area, lie),
-    weaveOf(ownQuilt(area, (aside, down, lift) => [aside, lift, down])),
-    ([aside, , down], cover) => {
-      const [x, y] = lie(aside, down, 0)
-      if (!cover) return [x, y, down]
-      const { from, high } = gather(
-        ...([foot - down, foot - head, foot - cover.hem, aside] as const),
-      )
-      const south = foot - from
-      // It hangs down from the edges as ever.
-      const out = Math.min(1, Math.abs(aside) * (1 + hang / flat))
-      const isOn = 1 - out ** 4
-      return [x, y + overBody(cover, south, top, out) + isOn * high, south]
-    },
-    [
-      [NEAR, 0, 0],
-      [0, 0, -NEAR],
-    ],
-  )
-}
-
 /** How far to each side of someone in a guest's bed the quilt is lifted by them. */
 const BESIDE = 0.385
 
@@ -213,7 +164,7 @@ export const quiltOver = (
       const share = smooth((to - Math.abs(x - cover.hip.x)) / (to - from))
       return Math.max(hem, head + (cover.hem - head) * share)
     }, head)
-  return createCloth(
+  return draped(
     shape.clone(),
     weave,
     ([aside, , down]) => {
@@ -232,73 +183,5 @@ export const quiltOver = (
       [NEAR, 0, 0],
       [0, 0, -NEAR],
     ],
-  ).shape
-}
-
-/** How wide the blanket is when it is spread, and where it lies on the seat. */
-const SPREAD = {
-  ...{ wide: 0.8, from: 0.23, front: 0.945 },
-  ...{ long: 1.01, foot: 1.79, top: 0.465 },
-}
-
-const createBlanket = (area: Area): Bedding => {
-  const put = overArm(area)
-  return createCloth(
-    daybedBlanket(put),
-    weaveOf(daybedBlanket((u, v) => [u, 0, v])),
-    ([u, , v], cover) => {
-      const stowed = put(u, v)
-      if (!cover || cover.away === 1) return stowed
-      const out = SPREAD.from + u * SPREAD.wide
-      const over = Math.max(0, out - SPREAD.front)
-      const x = area.x + Math.min(out, SPREAD.front)
-      const middle = cover.hip.x
-      const aside = Math.abs(x - middle) / (area.x + SPREAD.front - middle)
-      const foot = area.z + SPREAD.foot
-      const { from, high } = gather(
-        ...([v * SPREAD.long, SPREAD.long, foot - cover.hem, u] as const),
-      )
-      const z = foot - from
-      const y =
-        SPREAD.top -
-        over +
-        overBody(cover, z, SPREAD.top, aside) +
-        (over > 0 ? 0 : high)
-      const { away } = cover
-      const lerp = (from: number, to: number) => from + (to - from) * away
-      return [
-        lerp(x, stowed[0]),
-        // Lifted over the arm
-        lerp(y, stowed[1]) + 0.16 * Math.sin(Math.PI * away),
-        lerp(z, stowed[2]),
-      ]
-    },
-    [
-      [NEAR, 0, 0],
-      [0, 0, NEAR],
-    ],
   )
-}
-
-export const createBedding = ({ kind, area }: Bed): Bedding =>
-  (kind === "bed" ? createQuilt : createBlanket)(area)
-
-/** What people sleep under in the opening scene. */
-export const createBeddingViews = (
-  { world, config, roomOf, materialOf, meshOf }: Stage,
-  map: string,
-) => {
-  const bedding = bedsIn(world, config)
-    .filter(({ room }) => room === map)
-    .map((bed) => {
-      const { shape, lay } = createBedding(bed)
-      const name = bed.kind === "bed" ? "quilt" : "blanket"
-      roomOf(map).group.add(meshOf(shape, name, materialOf(map)))
-      return { bed, lay }
-    })
-  return ({ current, alpha }: Frame, isCalm: boolean) => {
-    for (const { bed, lay } of bedding) {
-      lay(inBedAt(bed, current, alpha, isCalm, config)?.cover ?? null)
-    }
-  }
 }

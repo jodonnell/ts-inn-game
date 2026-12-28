@@ -2,7 +2,6 @@ import { CONFIG, type Config } from "@/src/sim/config"
 import type { Place } from "@/src/sim/world"
 import { mix } from "./acting"
 import { smooth } from "@/src/shared/render/easing"
-import { chinOf, SPOTS } from "./inBed"
 import type { Moment } from "./limbs"
 import {
   mixLying,
@@ -14,11 +13,24 @@ import {
 } from "./lying"
 import { poseAt } from "./poses"
 import { toSpace } from "@/src/shared/render/space"
-import { standing } from "@/src/shared/render/stance"
+import { BODY, HEAD, standing, type OwnSpot } from "@/src/shared/render/stance"
 
 /*
  * How guests lie in their beds, sit up there, and get in and out.
  */
+
+/**
+ * Where hips are in a bed, from its north-west corner: lying, and sitting on its
+ * edge.
+ */
+const SPOTS = {
+  lie: { x: 0.5, y: 0.69, z: 1.22 },
+  sit: { x: 0.84, y: 0.66, z: 1.36 },
+}
+
+/** How far south the chin is of who lies with their hips here, and bent so far. */
+const chinOf = (hip: OwnSpot, lean: number) =>
+  hip.z - (HEAD.y - HEAD.radius - BODY.hip.y) * Math.cos(lean)
 
 /** How far south of the middle of a guest's bed the hips of who sleeps in it are. */
 const GUEST_HIPS = 0.22
@@ -30,12 +42,12 @@ export const asleepAt = (
   config: Config = CONFIG,
 ): InBed => {
   const { x, z } = toSpace(place, 0, config)
-  const hip = { x, y: SPOTS.bed.lie.y, z: z + GUEST_HIPS }
-  const stance = offFeet(poseAt("wake", { ...moment, share: 0 }))
+  const hip = { x, y: SPOTS.lie.y, z: z + GUEST_HIPS }
+  const stance = offFeet(poseAt("asleep", moment))
   const { lean } = stance.body
   return {
     lying: { hip, turn: 0, tip: -Math.PI / 2, stance },
-    cover: { hem: chinOf(hip, lean), under: 1, hip, lean, away: 0 },
+    cover: { hem: chinOf(hip, lean), under: 1, hip, lean },
   }
 }
 
@@ -88,7 +100,7 @@ export const goingToBed = (
   share: number,
   moment: Moment,
 ): Lying => {
-  const { lie, sit } = SPOTS.bed
+  const { lie, sit } = SPOTS
   /** The side of the bed that they come from: -1 for its left. */
   const side = from.hip.x < to.hip.x ? -1 : 1
   const turn = (side * Math.PI) / 2

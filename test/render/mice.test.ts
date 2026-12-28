@@ -4,14 +4,10 @@ import { createInnScene } from "@/src/render/innScene"
 import { toSpace } from "@/src/shared/render/space"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
-import {
-  createGame,
-  type GameState,
-  type MouseState,
-  type Player,
-} from "@/src/sim/state"
+import { type GameState, type MouseState, type Player } from "@/src/sim/state"
 import { roomAt, type Place, distance } from "@/src/sim/world"
 import { shownIn } from "../shared/render/looking"
+import { busyMorning } from "../sim/busyMorning"
 
 const inn = createInnScene(innWorld)
 afterAll(() => inn.dispose())
@@ -19,7 +15,7 @@ const [ROOM, { guestDestination, hallwayEntrance }] = Object.entries(
   innWorld.guestRooms,
 ).find(([, room]) => room.mouse)!
 const MOUSE = `${ROOM}: mouse`
-const game = createGame(innWorld, { seed: 1, players: ["ann"] })
+const game = busyMorning(innWorld, { seed: 1, players: ["ann"] })
 const STEP = CONFIG.unitsPerTile / 4
 
 const withMouse = (

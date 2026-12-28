@@ -30,7 +30,7 @@ export const TROUBLES = {
     /** None on a day before this one, counted from the first, which is 0. */
     fromDay: 1,
     /** And on that day none before this time, in minutes after midnight. */
-    // On Saturday morning the children leave, two rooms close and everybody checks out.
+    // On Saturday morning two rooms close and everybody checks out.
     fromTime: 12 * 60,
     /** On so many days of a hundred something goes wrong. */
     some: 70,

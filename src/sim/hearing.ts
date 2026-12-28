@@ -58,7 +58,7 @@ export const heardFar = (
  * How much someone at one place hears of what is said at another, from 1, all,
  * to 0, nothing: less the further away it is, and nothing through a wall. A
  * room that an open door joins to theirs is in view, and heard. Some lines are
- * shouted: they are heard from further away, and softly through a shut door, or all over the inn. One
+ * shouted: they are heard from further away, and softly through a shut door. One
  * that is sung is heard as `heardFar` says.
  */
 export const heardAt = (
@@ -76,12 +76,9 @@ export const heardAt = (
     return sung.isSoft ? heard.softly * far : far
   }
   const isShouted = line !== undefined && DIALOGUE[line].isShouted
-  const [here, there] = [findRoom(world, listener), findRoom(world, speaker)]
-  if (isShouted === "everywhere" && here !== undefined && there !== undefined)
-    return here === there ? 1 : shoutEarshot.throughDoor
   const { allTiles, noneTiles } =
     isShouted === "alarm" ? alarmEarshot : isShouted ? shoutEarshot : earshot
-  const [room, theirs] = [here, there]
+  const [room, theirs] = [findRoom(world, listener), findRoom(world, speaker)]
   if (room === undefined || theirs === undefined) return 0
   const isInView = roomsInView(world, doors, room).includes(theirs)
   if (!isInView && !(isShouted && shutDoorBetween(world, doors, room, theirs)))

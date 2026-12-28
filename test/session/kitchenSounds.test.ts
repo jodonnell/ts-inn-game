@@ -17,7 +17,7 @@ const [eggs] = CONFIG.recipes.eggs.steps
 const at = (step: number, change: Partial<GameState>, place: Place = KITCHEN) =>
   ({
     ...createGame(innWorld, { seed: 1, players: [] }),
-    ...{ step, playFrom: 0, players: [{ id: "ann", place }] },
+    ...{ step, players: [{ id: "ann", place }] },
     ...change,
   }) as GameState
 

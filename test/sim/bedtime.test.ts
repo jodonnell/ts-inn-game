@@ -271,7 +271,7 @@ describe("the report at the end of the day", () => {
       ...{ ...state, litter: { ...state.litter, ...litter } },
       fixtures: { ...state.fixtures, "bed-1": { done: false, work: 0 } },
     })
-    const inWash = { "towels-1": { kind: "inWash" } } as const
+    const inWash = { "room-1-towels": { kind: "inWash" } } as const
     const lacksWith = (
       litter: GameState["litter"],
       game: GameState = with1(litter),
@@ -280,7 +280,7 @@ describe("the report at the end of the day", () => {
     const { fixtures } = state
     const made = { ...with1(inWash), fixtures }
     expect(lacksWith({}, made)).toEqual(["towels"])
-    const tray = { "tray-1": { kind: "floor", ...inn.desk } } as const
+    const tray = { "room-1-tray": { kind: "floor", ...inn.desk } } as const
     const report = dayReportOf(
       ...([inn, { ...with1(tray), fixtures, bins: {} }, 0, CONFIG] as const),
     )

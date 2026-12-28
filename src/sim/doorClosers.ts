@@ -1,6 +1,5 @@
 import type { Config } from "./config"
 import { doorOf, isInDoorway } from "./doors"
-import { doorsForThem } from "./morningAfter"
 import { isNear } from "./reach"
 import { shared } from "./shared"
 import { staffIn } from "./staff"
@@ -67,8 +66,6 @@ export const stepDoorClosers = (
   const { doors, step, innOwns, ajar = {} } = state
   if (!innOwns.includes("doorClosers")) return { doors }
   const { shutsAfter } = config.innShop.doorClosers
-  // The children of the first morning after go through doors that nobody else sees them at.
-  const forThem = doorsForThem(world, state, config)
   // Who has a dog with them wants theirs open for him: see dog.ts.
   const owner = state.guests.find(({ id }) => id === state.dog?.owner)
   const forDog = owner?.room ? doorOf(world, owner.room)?.id : undefined
@@ -76,7 +73,6 @@ export const stepDoorClosers = (
     (id) =>
       doors[id] &&
       id !== forDog &&
-      !forThem.includes(id) &&
       !sidesIn(world, id).some(({ isArch }) => isArch) &&
       !isSomebodyBy(world, state, id, config),
   )
