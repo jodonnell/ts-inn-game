@@ -125,6 +125,9 @@ comes home with whoever found them, also if the other stays out. They don't come
   upset, and who only does what the town has them do (`isBuyer` in `src/game/sim/selling.ts`). The player also says the kind
   word that E would have said. Nothing goes from one side to the other there. It closes when either walks off. What is on the
   shelves, such as food, isn't sold any more.
+- **Throwing away.** X, or the left trigger, held for 0.6 seconds (`THROWS_AFTER`) throws away what is marked, at the chest and
+  beside a guest. It gives nothing and is for good, so the choice names the thing, as selling does. What there is only one of
+  and is still to be built in lies out there again (`isLostAndNeeded`).
 - Two can have it open at once. What one does goes by the cell that a thing lies in, and one after the other. Whoever is
   too late for something gets nothing.
 - A weapon in the chest is anybody's. Whoever takes it out has it on them the next time they go out. Rounds stay with their player.

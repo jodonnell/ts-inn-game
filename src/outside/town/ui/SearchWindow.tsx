@@ -10,7 +10,7 @@ import {
   type Side,
 } from "@/src/outside/town/session/places"
 import type { Pocket } from "@/src/outside/town/session/pocket"
-import { atCell, saleOf } from "@/src/outside/town/sim/chest"
+import { atCell, partingOf } from "@/src/outside/town/sim/chest"
 import { FOUND, takenUp } from "@/src/outside/town/sim/gives"
 import { CHEST } from "@/src/outside/town/sim/numbers"
 import {
@@ -45,6 +45,7 @@ const Thing = ({
   isPriced,
   isMarked,
   isHeld,
+  gone,
   fits = true,
   onPoint,
   ...handles
@@ -58,6 +59,8 @@ const Thing = ({
   isMarked: boolean
   /** The mouse has it, and only its place is still there. */
   isHeld: boolean
+  /** How far it is thrown away, from 0 to 1. */
+  gone: number
   fits?: boolean
   onPoint: () => void
 }> &
@@ -67,7 +70,12 @@ const Thing = ({
     <button
       type="button"
       className="town-thing"
-      style={{ ...rarityOf(what), ...cellsOf(place) }}
+      style={
+        {
+          ...{ ...rarityOf(what), ...cellsOf(place) },
+          ...(gone > 0 && { "--gone": gone }),
+        } as CSSProperties
+      }
       aria-label={[text.loot[what], price].filter(Boolean).join(", ")}
       data-is-marked={isMarked}
       data-is-turned={isTurned}
@@ -162,6 +170,7 @@ export const SearchWindow = ({
 }: Readonly<{ open: Open; text: TownWords; pocket: Pocket }>) => {
   const mark = useSyncExternalStore(pocket.watch, pocket.mark)
   const places = useSyncExternalStore(pocket.watch, pocket.places)
+  const gone = useSyncExternalStore(pocket.watch, pocket.throwing)
   const ref = useRef<HTMLDivElement>(null)
   const { dragged, handlesOf } = useDragging(ref, pocket, {
     ...{ pack, most, chest, sells },
@@ -192,12 +201,14 @@ export const SearchWindow = ({
           {...{ what, place, text, fits, isTurned }}
           isPriced={!chest || sells === true}
           isMarked={mark?.side === side && mark.i === i}
+          gone={mark?.side === side && mark.i === i ? gone : 0}
           isHeld={dragged?.side === side && dragged.i === i}
           onPoint={() => {
             if (!dragged) pocket.pointAt({ side, i })
           }}
           {...handlesOf({ side, i }, what, isTurned, () => {
-            if (sells) pocket.choose(saleOf(what, i, side === "there"))
+            if (sells)
+              pocket.choose(partingOf("sell", what, i, side === "there"))
             else if (side === "there") pocket.choose(`take ${i}`)
             else if (!isOwn) pocket.choose(`drop ${i}`)
           })}
@@ -304,6 +315,7 @@ export const SearchWindow = ({
             <Key name="F" does={chest ? text.putAway : text.takeAll} />
           </>
         )}
+        {chest && <Key name="X" does={text.trash} />}
         <Key name="Tab" does={text.leave} />
       </p>
       {dragged && <Held dragged={dragged} />}

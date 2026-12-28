@@ -145,6 +145,7 @@ describe("the chest", () => {
   const pocket: Pocket = {
     ...{ mark: () => null, watch: () => () => {}, pointAt() {} },
     ...{ places: () => null, choose: vi.fn(), hold: () => () => {} },
+    throwing: vi.fn(() => 0),
   }
   const chest = [
     { what: "blanket", x: 7, y: 1, isTurned: true },
@@ -174,6 +175,18 @@ describe("the chest", () => {
   it("is shown to nobody who hasn't opened it", () => {
     mount(withTown(at, { looks: { bob: { since: 0 } } }), pocket)
     expect(screen.queryByRole("dialog")).toBeNull()
+  })
+
+  it("says that what is thrown away is gone for good, and how far that is", () => {
+    const wine = { side: "pack", i: 0 } as const
+    const marked = { ...pocket, mark: () => wine }
+    vi.mocked(pocket.throwing).mockReturnValue(0.5)
+    mount(at, marked)
+    expect(screen.getByText(text.trash)).toBeDefined()
+    expect(text.trash).toContain("for good")
+    expect(thing("wine").style.getPropertyValue("--gone")).toBe("0.5")
+    expect(thing("soap").style.getPropertyValue("--gone")).toBe("")
+    vi.mocked(pocket.throwing).mockReturnValue(0)
   })
 
   it("has a price on each thing beside who buys it, which a click sells", () => {

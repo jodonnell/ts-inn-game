@@ -109,6 +109,12 @@ describe("selling to a guest", () => {
     )
   })
 
+  it("has what nobody is to have thrown away there too", () => {
+    const next = after(open, 1, { ann: says("trash 0 silver") })
+    expect(whatIn(next.town!.packs.ann)).toEqual(["tins"])
+    expect(paid(next)).toBe(0)
+  })
+
   it("sells nothing to who presses once more as it opens", () => {
     const sold = after(opened, 1, { ann: says("sell 0 silver") })
     expect(whatIn(sold.town!.packs.ann)).toContain("silver")

@@ -5,10 +5,10 @@ import {
   atCell,
   chestDoes,
   inCells,
-  saleOf,
+  partingOf,
   type Store,
 } from "@/src/outside/town/sim/chest"
-import { CHEST } from "@/src/outside/town/sim/numbers"
+import { CHEST, THROWS_AFTER } from "@/src/outside/town/sim/numbers"
 import {
   placeOf,
   type Pack,
@@ -32,6 +32,8 @@ const THE_CHEST = "chest"
 
 /** What opens one's own backpack, and closes any window. */
 const OPENS = { keys: ["Tab", "KeyB"], button: 8 }
+/** What throws away what is marked, at home alone: held for THROWS_AFTER. By gamepad it is LT. */
+const THROWS = { key: "KeyX", button: 6 }
 /** While it is held, the directions of the cross shove. */
 const SHOVES = 4
 
@@ -84,7 +86,9 @@ export type Pocket = Readonly<{
   mark: () => Mark | null
   /** Where all of it lies, or null if there is no window. It stays the same until that changes. */
   places: () => Places | null
-  /** Calls back when the mark moves. Returns a function that stops it. */
+  /** How far what is marked is thrown away, from 0 to 1. */
+  throwing: () => number
+  /** Calls back when the mark moves, or that goes on. Returns a function that stops it. */
   watch: (listener: () => void) => () => void
   /** Puts it on something, as a mouse over that does. */
   pointAt: (mark: Mark) => void
@@ -140,6 +144,17 @@ const besideOf = ({ id, night, chest, sells }: Looks): Beside | null => {
   return { id, spot, there, pack: night.packs[id] ?? [] }
 }
 
+/** The choice that sells what is marked, or throws it away: it says what that is. */
+const partingWith = (
+  how: "sell" | "trash",
+  { there, pack }: Beside,
+  { side, i }: Mark,
+): string | null => {
+  const isThere = side === "there"
+  const what = isThere ? there[i] : pack[i]?.what
+  return what && what !== "covered" ? partingOf(how, what, i, isThere) : null
+}
+
 /** What can be marked on each side: what is uncovered, and all in one's backpack. */
 const marksIn = ({
   there,
@@ -193,6 +208,8 @@ export const createPocket = (
   /** Their own backpack is to be opened in the next step. */
   let opens = false
   let turnsHeld: (() => void) | null = null
+  /** What is held to throw what is marked away, and for how many steps by now. */
+  let throws: Readonly<{ by: "key" | "pad"; steps: number }> | null = null
   const watchers = new Set<() => void>()
 
   const seen = () => {
@@ -212,10 +229,32 @@ export const createPocket = (
       laid = { spot, places: next }
     return laid!.places
   }
+  const tell = () => watchers.forEach((watcher) => watcher())
   const put = (next: Mark | null) => {
     if (next?.side === mark?.side && next?.i === mark?.i) return
     mark = next
-    watchers.forEach((watcher) => watcher())
+    if (throws) throws = { ...throws, steps: 0 }
+    tell()
+  }
+  const throwBy = (by: "key" | "pad") => {
+    if (seen()?.store && !turnsHeld) throws = { by, steps: 0 }
+  }
+  const letGo = () => {
+    if (!throws) return
+    throws = null
+    tell()
+  }
+  /** One more step of holding it, and what is thrown away by that. It is let go of before another. */
+  const throwOn = (): string | null => {
+    const open = seen()
+    if (!throws || !mark || !open) return null
+    throws = { ...throws, steps: throws.steps + 1 }
+    if (throws.steps < THROWS_AFTER) {
+      tell()
+      return null
+    }
+    letGo()
+    return partingWith("trash", open, mark)
   }
   /** Has the mark on something that is there: on the next one, if it was taken. */
   const settle = () => {
@@ -245,6 +284,13 @@ export const createPocket = (
     else deeds.push(isShoved && isWay(deed) ? `shove ${deed}` : deed)
   }
   const onKeyDown = (event: KeyboardEvent) => {
+    if (event.code === THROWS.key && seen()?.store && !isInMenu()) {
+      if (event.ctrlKey || event.metaKey || event.altKey) return
+      event.preventDefault()
+      event.stopImmediatePropagation()
+      if (!event.repeat) throwBy("key")
+      return
+    }
     const deed = KEYS.get(event.code)
     if (deed === undefined) return
     if (event.ctrlKey || event.metaKey || event.altKey || isInMenu()) return
@@ -260,7 +306,12 @@ export const createPocket = (
     event.stopImmediatePropagation()
     if (!event.repeat) begin(deed, event.shiftKey)
   }
+  const onKeyUp = ({ code }: KeyboardEvent) => {
+    if (code === THROWS.key && throws?.by === "key") letGo()
+  }
   window.addEventListener("keydown", onKeyDown, { capture: true })
+  window.addEventListener("keyup", onKeyUp, { capture: true })
+  window.addEventListener("blur", letGo)
 
   const step = (deed: Deed): string | null => {
     const open = seen()
@@ -275,12 +326,8 @@ export const createPocket = (
     if (deed === "all" || deed === "leave") return deed
     if (deed === "move") {
       if (!mark) return null
-      const isThere = mark.side === "there"
-      if (open.sells) {
-        const what = isThere ? open.there[mark.i] : open.pack[mark.i]?.what
-        return what && what !== "covered" ? saleOf(what, mark.i, isThere) : null
-      }
-      return `${isThere ? "take" : "drop"} ${mark.i}`
+      if (open.sells) return partingWith("sell", open, mark)
+      return `${mark.side === "there" ? "take" : "drop"} ${mark.i}`
     }
     if (!isWay(deed)) {
       const isThere = isChest && mark?.side === "there"
@@ -305,6 +352,7 @@ export const createPocket = (
   const pocket: Pocket = {
     mark: () => mark,
     places,
+    throwing: () => (throws ? throws.steps / THROWS_AFTER : 0),
     watch(listener) {
       watchers.add(listener)
       return () => watchers.delete(listener)
@@ -312,6 +360,7 @@ export const createPocket = (
     pointAt: put,
     choose: (choice) => void (clicked = choice),
     hold(onTurn) {
+      letGo()
       turnsHeld = onTurn
       return () => {
         if (turnsHeld === onTurn) turnsHeld = null
@@ -332,6 +381,9 @@ export const createPocket = (
         // Whether it opens or closes is known only in the next step.
         if (button === OPENS.button) opens = true
       }
+      const isDown = down.has(THROWS.button)
+      if (isDown && !held.has(THROWS.button) && !isInMenu()) throwBy("pad")
+      if (!isDown && throws?.by === "pad") letGo()
       held = down
     },
     /**
@@ -343,6 +395,7 @@ export const createPocket = (
       if (!seen()) {
         deeds = []
         clicked = null
+        letGo()
         put(null)
         const isAsked = opens && look()?.night !== undefined
         opens = false
@@ -353,10 +406,13 @@ export const createPocket = (
       let choice = clicked
       clicked = null
       while (choice === null && deeds.length > 0) choice = step(deeds.shift()!)
+      choice ??= throwOn()
       return { choice, isWay: WAYS.some((button) => held.has(button)) }
     },
     dispose() {
       window.removeEventListener("keydown", onKeyDown, { capture: true })
+      window.removeEventListener("keyup", onKeyUp, { capture: true })
+      window.removeEventListener("blur", letGo)
     },
   }
 }

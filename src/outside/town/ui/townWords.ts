@@ -93,6 +93,8 @@ export type TownWords = Readonly<{
   /** What it is called beside a guest who buys what is in it, and what E does there */
   sells: string
   sell: string
+  /** What X does at home, in both */
+  trash: string
   pack: string
   empty: string
   unknown: string
@@ -416,6 +418,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
     putAway: "put all away",
     sells: "To be sold",
     sell: "sell",
+    trash: "hold to throw away for good",
     pack: "Backpack",
     empty: "Nothing left",
     unknown: "Not searched yet",
@@ -756,6 +759,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
     putAway: "guardar todo",
     sells: "En venta",
     sell: "vender",
+    trash: "mantener para tirarlo del todo",
     pack: "Mochila",
     empty: "No queda nada",
     unknown: "Sin registrar",

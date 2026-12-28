@@ -66,25 +66,31 @@ const TURN = /^turn (\d{1,2})( there)?$/
 const SHOVE = /^shove (\d{1,2}) (up|down|left|right)( there)?$/
 
 /**
- * "sell 3 comb" out of the backpack, or "sell 13 comb there" from that cell of the chest. It says
- * what, as something else may lie there by then, and it can't be had back.
+ * "sell 3 comb" and "trash 3 comb" out of the backpack, or "sell 13 comb there" from that cell of
+ * the chest. It says what, as something else may lie there by then, and it can't be had back.
  */
-const SELL = /^sell (\d{1,2}) ([a-zA-Z]+)( there)?$/
+const PART = /^(sell|trash) (\d{1,2}) ([a-zA-Z]+)( there)?$/
+type Parting = "sell" | "trash"
 
-/** The choice that sells what lies there. */
-export const saleOf = (what: LootId, at: number, isThere: boolean): string =>
-  `sell ${at} ${what}${isThere ? " there" : ""}`
+/** The choice that sells what lies there, or throws it away. */
+export const partingOf = (
+  how: Parting,
+  what: LootId,
+  at: number,
+  isThere: boolean,
+): string => `${how} ${at} ${what}${isThere ? " there" : ""}`
 
-const sellOf = (choice: string) => {
-  const [, at, name, there] = SELL.exec(choice) ?? []
+const partOf = (choice: string) => {
+  const [, how, at, name, there] = PART.exec(choice) ?? []
   const what = LOOT.find((each) => each === name)
-  return what && { at: Number(at), what, isThere: Boolean(there) }
+  if (!what) return undefined
+  return { how: how as Parting, at: Number(at), what, isThere: Boolean(there) }
 }
 
 /** Whether a choice is one that is made at the chest. "all" puts all away. */
 export const isChestChoice = (choice: string): boolean =>
   ["all", "leave"].includes(choice) ||
-  sellOf(choice) !== undefined ||
+  partOf(choice) !== undefined ||
   [PUT, MOVE, TURN, SHOVE].some((each) => each.test(choice))
 
 /** What has to be next to the chest: things go from one side to the other. */
@@ -174,15 +180,15 @@ const sorted = (
   return next === pack ? store : { ...store, packs: { ...packs, [id]: next } }
 }
 
-/** What somebody sells by this choice, and all that is left then, or null if it isn't there. */
-export const soldBy = (
+/** What somebody parts with by this choice, and all that is left, or null if it isn't there. */
+export const partedWith = (
   store: Store,
   id: string,
   choice: string,
-): Readonly<{ what: LootId; left: Store }> | null => {
-  const sells = sellOf(choice)
-  if (!sells) return null
-  const { at, what, isThere } = sells
+): Readonly<{ how: Parting; what: LootId; left: Store }> | null => {
+  const parts = partOf(choice)
+  if (!parts) return null
+  const { how, at, what, isThere } = parts
   const { chest, packs } = store
   const pack = isThere ? chest : (packs[id] ?? [])
   const i = isThere ? atCell(chest, at) : at
@@ -191,7 +197,7 @@ export const soldBy = (
   const left = isThere
     ? { ...store, chest: rest }
     : { ...store, packs: { ...packs, [id]: rest } }
-  return { what, left }
+  return { how, what, left }
 }
 
 /** With all but the weapons of somebody where it goes: in the chest only as far as there is room. */

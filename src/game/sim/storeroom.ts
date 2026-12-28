@@ -2,7 +2,7 @@ import { isArm } from "@/src/outside/town/sim/arming"
 import {
   chestDoes,
   isPutting,
-  soldBy,
+  partedWith,
   type Store,
 } from "@/src/outside/town/sim/chest"
 import { placesIn } from "@/src/outside/town/sim/gives"
@@ -124,7 +124,10 @@ export const opened = (
 
 const isWalking = ({ moveX, moveY }: PlayerInput) => moveX !== 0 || moveY !== 0
 
-/** What somebody does with what lies there: sorts it, puts it away at the chest, or sells it. */
+/**
+ * What somebody does with what lies there: sorts it, puts it away at the chest, sells
+ * it or throws it away.
+ */
 const chosen = (
   state: WholeState,
   id: string,
@@ -142,11 +145,13 @@ const chosen = (
     if (next !== store) return { ...state, town: withStore(town, next) }
   }
   // Whoever presses twice to open it hasn't sold anything yet.
-  if (buyer === undefined || state.step - since <= NIGHT.settles) return state
-  const sold = soldBy(store, id, choice)
-  if (!sold) return state
-  const next = { ...state, town: withStore(town, sold.left) }
-  return paidFor(next, sold.what, config)
+  if (state.step - since <= NIGHT.settles) return state
+  const parted = partedWith(store, id, choice)
+  if (!parted) return state
+  const { how, what, left } = parted
+  const next = { ...state, town: withStore(town, left) }
+  if (how === "trash") return next
+  return buyer === undefined ? state : paidFor(next, what, config)
 }
 
 /**

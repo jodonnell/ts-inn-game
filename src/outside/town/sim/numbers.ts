@@ -9,6 +9,9 @@ const TILE = 3200
 
 /** The cells of the chest at the inn: see chest.ts. */
 export const CHEST = { columns: 8, rows: 5 } as const
+/** For so many steps the key is held that throws something away at home, for it not to be a slip. */
+// 0.6 seconds
+export const THROWS_AFTER = 12
 
 export const NIGHT = {
   /** How near something is to be searched, */

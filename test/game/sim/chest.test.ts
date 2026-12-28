@@ -12,6 +12,7 @@ import { CHEST, NIGHT } from "@/src/outside/town/sim/numbers"
 import { packOf, whatIn } from "@/src/outside/town/sim/packing"
 import type { LootId } from "@/src/outside/town/sim/place"
 import { CONFIG } from "@/src/sim/config"
+import { moneyOf } from "@/src/sim/money"
 import { innWorld } from "@/src/sim/rooms"
 import { interactionsOf } from "@/src/sim/interaction"
 import { isStuckIn } from "@/src/sim/walking"
@@ -117,6 +118,20 @@ describe("the chest", () => {
       expect(put.stock[each]).toBe(open.town!.stock[each] + 1)
     expect(whatIn(put.chest)).toEqual([...whatIn(open.town!.chest), "wine"])
     expect(put.packs.ann).toEqual([])
+  })
+
+  it("has a thing thrown away for good, for nothing, out of both", () => {
+    const settled = after(open, NIGHT.settles + 1)
+    const wine = after(settled, 1, { ann: says("trash 0 wine") })
+    expect(wine.town!.packs.ann).toEqual([])
+    const soap = `trash ${cellOf(wine, "soap")} soap there`
+    const both = after(wine, 1, { ann: says(soap), bob: says(soap) })
+    expect(allOf(both)).toEqual(["comb", "wood"])
+    expect(moneyOf(both)).toBe(moneyOf(settled))
+    expect(gameRules.isChoice(soap)).toBe(true)
+    // Not what lies there by now instead
+    const other = `trash ${cellOf(both, "comb")} soap there`
+    expect(allOf(after(both, 1, { ann: says(other) }))).toEqual(allOf(both))
   })
 
   it("gives one thing to one of two who reach for it in the same step", () => {
