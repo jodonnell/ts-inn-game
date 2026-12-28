@@ -2,11 +2,11 @@ import { describe, expect, it } from "vitest"
 import { readSave, writeSave } from "@/src/save/format"
 import { gameRules } from "@/src/game/session/rules"
 import { airInTown } from "@/src/game/sim/airTryOut"
-import { openingInTown } from "@/src/game/sim/opening"
+import { openingInTown, SKIP_OPENING } from "@/src/game/sim/opening"
 import type { WholeState } from "@/src/game/sim/state"
 import { isSurging } from "@/src/game/sim/surge"
 import { tick } from "@/src/game/sim/tick"
-import type { Inputs } from "@/src/shared/sim/input"
+import { NO_INPUT, type Inputs } from "@/src/shared/sim/input"
 import { isFurther } from "@/src/shared/sim/state"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
@@ -69,6 +69,13 @@ const TIMEOUT = 300_000
 describe.each([[["p1"]], [["p1", "p2"]]])("a game of %j", (ids) => {
   it("goes on from anywhere in the opening", () => {
     let state = openingInTown(innWorld, { seed: 5, players: ids })
+    const skipping = { ...NO_INPUT, choice: SKIP_OPENING }
+    const skipped = tick(
+      innWorld,
+      state,
+      Object.fromEntries(ids.map((id) => [id, skipping])),
+    )
+    expect(skipped.town!.opening).toBeUndefined()
     const { follow, seen } = alongside(state)
     for (let i = 0; i < 20 * 400 && state.town!.opening; i += 1) {
       const inputs = Object.fromEntries(
@@ -77,6 +84,8 @@ describe.each([[["p1"]], [["p1", "p2"]]])("a game of %j", (ids) => {
       const next = tick(innWorld, state, inputs)
       // Also as its steps begin at 0 again, or an older copy would take the place of this
       expect(isFurther(next, state)).toBe(true)
+      // Who has skipped it is further than anybody who is still in it
+      if (next.town!.opening) expect(isFurther(skipped, next)).toBe(true)
       state = next
       follow(state, inputs)
     }

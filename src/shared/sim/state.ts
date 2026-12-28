@@ -28,12 +28,16 @@ export const isFurther = (one: Moment, other: Moment): boolean => {
   return more === 0 ? one.step > other.step : more > 0
 }
 
-/** The state after a step, which knows if its steps have begun at 0 again. */
+/**
+ * The state after a step, which knows if its steps have begun at 0 again. One that says so itself
+ * by a higher count keeps that.
+ */
 export const countedOn = <State extends Moment>(
   was: Moment,
   next: State,
 ): State =>
-  next.step > was.step && next.begunAnew === was.begunAnew
+  (next.begunAnew ?? 0) > (was.begunAnew ?? 0) ||
+  (next.step > was.step && next.begunAnew === was.begunAnew)
     ? next
     : {
         ...next,
