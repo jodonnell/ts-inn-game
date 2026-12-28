@@ -33,6 +33,7 @@ export type Reason =
   | "hungry"
   | "thinBreakfast"
   | "hotDinner"
+  | "feast"
   | "doorLeftOpen"
   | "foundAsleep"
   | "mouse"
@@ -98,6 +99,10 @@ const lostBy = (
   return (rest + Math.ceil(small / perStar)) * mindsOf(guest, config)
 }
 
+/** Whether it was the usual one, with no feast that they still think of. */
+const isHappyWithDinner = ({ dined, hadSoup, feasted }: Guest): boolean =>
+  dined !== undefined && !hadSoup && feasted === undefined
+
 /**
  * All that has pleased or bothered a guest so far, in the order it is told, and
  * by how much each does by itself. This is the one list of what does.
@@ -132,7 +137,8 @@ const causesOf = (guest: Guest, config: Config) => {
     [guest.thirsty === true && "thirsty", stars.thirsty],
     [guest.hungry === true && "hungry", stars.hungry],
     [guest.thinBreakfast === true && "thinBreakfast", stars.thinBreakfast],
-    [guest.dined !== undefined && "hotDinner", stars.hotDinner],
+    [isHappyWithDinner(guest) && "hotDinner", stars.hotDinner],
+    [guest.feasted !== undefined && "feast", stars.feast],
     [doorLeftOpen === true && "doorLeftOpen", stars.doorLeftOpen],
     [
       foundAsleep.length > 0 && "foundAsleep",

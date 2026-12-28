@@ -44,7 +44,7 @@ export const stepChefsBreakfast = (
   const set = doBreakfast(state, "", "setOut", config)
   const { how } = todays(set.town!, dayOf(timeOf(set, config), config)).set!
   // Nobody comes back for the rest of it.
-  return how === "thin" && portionsOf(set.town!) >= setOutOf(set).more
+  return how === "thin" && portionsOf(set.town!) >= setOutOf(set, config).more
     ? doBreakfast(set, "", "addRest", config)
     : set
 }

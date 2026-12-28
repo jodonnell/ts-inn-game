@@ -27,6 +27,8 @@ import { RARITY_COLORS } from "@/src/outside/town/ui/rarity"
 import { HomeNotes, sayingsIn } from "./HomeNotes"
 import { BenchWindow } from "./BenchWindow"
 import { BENCH_WORDS } from "./benchWords"
+import { StoveWindow } from "./StoveWindow"
+import { STOVE_WORDS, type StoveWords } from "./stoveWords"
 import { HOME_WORDS, type HomeWords } from "./homeWords"
 import { clockText } from "@/src/outside/town/ui/townHud"
 import { ProjectNeeds } from "./ProjectNeeds"
@@ -66,12 +68,15 @@ const promptText = (
   act: Exclude<Act, { kind: "event" }>,
   text: TownWords,
   own: HomeWords,
-  { breakfast }: HomeHud,
+  stove: StoveWords,
+  { breakfast, dinner }: HomeHud,
   world: World,
 ): string => {
   switch (act.kind) {
     case "breakfast":
       return breakfastText(act.does, breakfast, own.breakfast.does)
+    case "dinner":
+      return stove.does(stove.dishes[dinner.tonight ?? "usual"].name)
     case "give":
       return own.favor.give(own.favor.things[act.what])
     case "giveStory":
@@ -297,7 +302,10 @@ export const TownHud = ({
           {hud.air && <p className="lacks">{text.air[hud.air]}</p>}
           {hud.isDry && <p className="lacks">{text.isDry}</p>}
           {hud.hasNoFood && <p className="lacks">{text.hasNoFood}</p>}
-          <HomeNotes {...{ hud, world: whole }} text={own} town={text} />
+          <HomeNotes
+            {...{ hud, world: whole, text: own, town: text }}
+            dinner={STOVE_WORDS[locale]}
+          />
           <p>{hud.door === "open" ? text.isOpen : text.opensAt}</p>
           {stock.length > 0 && (
             <p className="stock">
@@ -343,7 +351,7 @@ export const TownHud = ({
           {text.broken}
         </Saying>
       )}
-      {sayingsIn(hud, own)
+      {sayingsIn(hud, own, STOVE_WORDS[locale])
         .filter(({ id }) => id !== who)
         .map(({ id, line }) => (
           <Saying key={`now ${id}`} {...{ id, pictures }}>
@@ -358,7 +366,10 @@ export const TownHud = ({
       <EventsOver {...{ locale, world, playerId, pictures }} />
       {!talk && !hud.isInBed && prompt && prompt.kind !== "event" && (
         <p className="town-prompt" aria-live="polite">
-          <kbd>E</kbd> {promptText(prompt, text, own, hud, whole)}
+          <kbd>E</kbd>{" "}
+          {promptText(
+            ...([prompt, text, own, STOVE_WORDS[locale], hud, whole] as const),
+          )}
         </p>
       )}
       {says && <p className="town-door">{says}</p>}
@@ -376,6 +387,12 @@ export const TownHud = ({
         <BenchWindow
           {...{ bench: hud.bench, text, pocket }}
           own={BENCH_WORDS[locale]}
+        />
+      )}
+      {hud.dinner.panel && pocket && (
+        <StoveWindow
+          {...{ stove: hud.dinner.panel, text, pocket }}
+          own={STOVE_WORDS[locale]}
         />
       )}
       {news && (

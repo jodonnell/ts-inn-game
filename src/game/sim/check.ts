@@ -49,6 +49,7 @@ import { AIR } from "./air"
 import { areEventsIn, withInnsOwn } from "./events/check"
 import { TANK } from "./generator"
 import type { Breakfast } from "./breakfast"
+import type { Tonight } from "./tonight"
 import type { Tip } from "./barter"
 import { FAVORS, type Favor } from "./favors"
 import type { Before, Meanwhile } from "./meanwhile"
@@ -142,6 +143,11 @@ const townIn = (world: World): Is<Town> => {
     ),
     opened: maybe(whole(1, PORTIONS.box - 1)),
     openedWater: maybe(whole(1, PORTIONS.box - 1)),
+    tonight: maybe(
+      recordOf<Tonight>({
+        ...{ day: isDay, dish: keyOf({ soup: 0, usual: 0, feast: 0 }) },
+      }),
+    ),
     dishes: maybe(isTrue),
     breakfast: maybe(
       recordOf<Breakfast>({
@@ -159,7 +165,7 @@ const townIn = (world: World): Is<Town> => {
       listed(
         recordOf<Look>({
           ...{ since: isStep, stands: maybe(isTrue), buyer: maybe(isId) },
-          maker: maybe(isRescued),
+          ...{ maker: maybe(isRescued), stove: maybe(isTrue) },
         }),
       ),
     ),

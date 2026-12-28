@@ -70,7 +70,7 @@ const helpedThemselves = (
   const patience = (NO_DINER.patience * config.stepsPerDay) / MINUTES_PER_DAY
   if (set.since < since && state.step - since < patience) return null
   // What was to make it a proper one is what they eat.
-  const { more } = setOutOf(state)
+  const { more } = setOutOf(state, config)
   const eaten = set.how === "proper" && more > 0 ? town : withFewer(town, more)
   return told(
     seenOff({

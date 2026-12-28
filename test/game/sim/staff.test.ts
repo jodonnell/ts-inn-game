@@ -321,16 +321,18 @@ describe("Auguste", () => {
   it("sets out a whole breakfast for everybody, by himself, and goes back to his kitchen", () => {
     expect(setOf(served)!.how).toBe("proper")
     expect(minuteOf(served)).toBeLessThan(HELP_THEMSELVES)
-    const { proper } = forBreakfast(headsOf(start).length)
+    const { proper } = forBreakfast(headsOf(start).length, true)
     expect(portionsOf(served.town!)).toBe(portionsOf(start.town!) - proper)
     expect(stateOf(served, innWorld)).not.toBeNull()
     expect(isInKitchen(until(served, isInKitchen, {}, 1500))).toBe(true)
   })
 
   it("makes a thin one of what there is, if that is too little for more", () => {
-    const { thin, proper } = forBreakfast(headsOf(start).length)
+    const { thin, proper } = forBreakfast(headsOf(start).length, false)
     expect(proper).toBeGreaterThan(thin)
-    const few = withFood(0, thin)
+    // The kitchen was done only today, so that breakfast is still a whole portion for each.
+    const kitchen = { ...start.kitchen!, opensOn: today(start) }
+    const few = { ...withFood(0, thin), kitchen }
     const set = until(few, (state) => setOf(state) !== undefined, {}, 3000)
     expect(setOf(set)!.how).toBe("thin")
     expect(set.town!.breakfast!.carries).toBeUndefined()

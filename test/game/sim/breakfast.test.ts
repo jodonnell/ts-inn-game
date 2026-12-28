@@ -88,7 +88,7 @@ const withFree = (state: WholeState): WholeState => {
 const guestIn = (state: WholeState) =>
   state.guests.find(({ id }) => id === freeGuest)!
 /** What a breakfast takes for all who are there. */
-const takes = forBreakfast(headsOf(morning()).length)
+const takes = forBreakfast(headsOf(morning()).length, true)
 const isLetIn = (state: WholeState) =>
   stateOf(JSON.parse(JSON.stringify(state)), innWorld) !== null
 

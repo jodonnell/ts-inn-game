@@ -136,6 +136,7 @@ const stateIn = (world: World, config: Config): Is<GameState> => {
       where(
         recordOf<NonNullable<GameState["dinner"]>>({
           ...{ from: isWhole, until: isWhole, isFirst: maybe(isTrue) },
+          what: maybe(keyOf({ soup: 0, feast: 0 })),
         }),
         ({ from, until }) => from < until,
       ),

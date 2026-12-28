@@ -8,16 +8,17 @@ import type { RescuedId } from "@/src/outside/town/sim/place"
 import { madeFor, offersOf } from "./bench"
 import { FAR, isStillBuying, isWithin, paidFor } from "./selling"
 import type { Look, WholeState } from "./state"
+import { isAtStove, withPicked } from "./stove"
 import { isAtChest, storeOf, withStore } from "./storeroom"
 
-/* What players do while they have a window open at the inn: that of the chest, of who buys, or of who makes something. */
+/* What players do while they have a window open at the inn: that of the chest, of who buys, of who makes something, or of the stove. */
 
 /** With somebody at the open chest from this step on. */
 export const opened = (
   state: WholeState,
   id: string,
-  /** They are at none, but at who buys or makes things. */
-  at: Pick<Look, "buyer" | "maker"> = {},
+  /** They are at none, but at who buys or makes things, or at the stove. */
+  at: Pick<Look, "buyer" | "maker" | "stove"> = {},
 ): WholeState => {
   const town = state.town!
   const look: Look = { since: state.step, ...at }
@@ -51,12 +52,13 @@ const chosen = (
   world: World,
   state: WholeState,
   id: string,
-  { since, buyer, maker }: Look,
+  { since, buyer, maker, stove }: Look,
   choice: string,
   config: Config,
 ): WholeState => {
   // Whoever presses twice to open it hasn't bought or sold anything yet.
   const isSettling = state.step - since <= NIGHT.settles
+  if (stove) return isSettling ? state : withPicked(state, choice, config)
   if (maker)
     return isSettling ? state : madeFor(world, state, id, maker, choice, config)
   const town = state.town!
@@ -105,11 +107,13 @@ export const stepChest = (
       ...{ interactPressed: false, interactHeld: false },
     }
     if (input.choice === "leave") continue
-    const isThere = look.maker
-      ? isStillMaking(world, state, player, look.maker, config)
-      : look.buyer === undefined
-        ? isAtChest(world, place, config)
-        : isStillBuying(world, state, player, look.buyer, config)
+    const isThere = look.stove
+      ? isAtStove(world, state, player, config)
+      : look.maker
+        ? isStillMaking(world, state, player, look.maker, config)
+        : look.buyer === undefined
+          ? isAtChest(world, place, config)
+          : isStillBuying(world, state, player, look.buyer, config)
     const goes =
       input.away !== undefined ||
       inBed !== undefined ||
