@@ -85,7 +85,7 @@ const PLAIN: Readonly<Record<Exclude<LootId, `${string}${1 | 2 | 3}`>, Found>> =
     /** Both are used up by what is made for the night: see WARES. */
     metal: {
       ...{ rarity: "uncommon", size: 2, worth: 30, draws: true },
-      lies: { 1: 3, 2: 6, 3: 6, 4: 4 },
+      lies: { 1: 6, 2: 9, 3: 9, 4: 6 },
     },
     wood: {
       ...{ rarity: "common", size: 2, worth: 20 },
