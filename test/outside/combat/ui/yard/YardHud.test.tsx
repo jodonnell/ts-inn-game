@@ -50,6 +50,20 @@ describe("what is over a fight", () => {
     expect(screen.getByRole("img", { name: label(2) })).toBeDefined()
   })
 
+  it("shows blue hearts beside them, whole or broken", () => {
+    const { show } = mount(
+      withFighter(quietYard(), { blue: { left: 1, most: 1 } }),
+    )
+    const label = (blue: number) =>
+      YARD_WORDS.en.hearts(hearts, hearts, { left: blue, most: 1 })
+    const all = () => screen.getByRole("img", { name: label(1) })
+    expect(all().querySelectorAll(".blue.full")).toHaveLength(1)
+    expect(all().querySelectorAll("svg")).toHaveLength(hearts + 1)
+    show(withFighter(quietYard(), { blue: { left: 0, most: 1 } }))
+    const broken = screen.getByRole("img", { name: label(0) })
+    expect(broken.querySelectorAll(".blue.gone")).toHaveLength(1)
+  })
+
   it("shows what a guest shouts, in the player's language", () => {
     const foes = { a: runner(1, 1, { does: "warns" }) }
     mount({ ...quietYard(), foes }, { locale: "es" })

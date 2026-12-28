@@ -85,6 +85,20 @@
   fill: #2a2230b0;
   transform: scale(0.86);
 }
+.yard-hearts .blue.full {
+  fill: #4a9bef;
+}
+.yard-hearts .blue .shine {
+  stroke: #d3ecff;
+}
+.yard-hearts .blue.gone {
+  fill: #24344ad0;
+}
+.yard-hearts .crack {
+  fill: none;
+  stroke: #7fb4e6;
+  stroke-width: 1.6;
+}
 .yard-friend {
   display: inline-flex;
   align-items: center;

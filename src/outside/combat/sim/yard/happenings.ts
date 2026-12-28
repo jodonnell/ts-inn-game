@@ -61,6 +61,9 @@ const wayOfHit = (yard: Yard, { x, y }: Point, now: number) =>
       ),
   )?.way ?? 0
 
+/** Red and blue ones. */
+const allHearts = ({ hearts, blue }: Fighter) => hearts + (blue?.left ?? 0)
+
 /**
  * Tells what has happened since the yard was looked at last. A window that foresees a fight
  * works the same steps out again and again, each time a little differently, and may even go
@@ -99,7 +102,7 @@ export const createYardWatch = () => {
       ) => told.push({ kind, id, x, y })
       if (rolls !== undefined && isNews(`roll ${id}`, rolls)) tell("roll")
       // Who gets up is spared as if they had been hurt.
-      const isLess = down !== undefined || fighter.hearts < old.hearts
+      const isLess = down !== undefined || allHearts(fighter) < allHearts(old)
       if (hurt !== undefined && isLess && isNews(`hurt ${id}`, hurt))
         tell("hurt")
       if (down && isNews(`down ${id}`, down.since)) tell("down")
