@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest"
-import { OPENING } from "@/src/game/sim/config"
+import { OPENING, TOWN_CONFIG } from "@/src/game/sim/config"
 import { openingInTown } from "@/src/game/sim/opening"
 import type { Opening } from "@/src/game/sim/state"
 import { openingHudOf } from "@/src/game/ui/openingHud"
 import { innWorld } from "@/src/sim/rooms"
+import { THINGS } from "@/src/game/sim/openingActs"
+import { DAY } from "@/src/outside/town/sim/hours"
 import { withTown } from "../sim/days"
 
 const begun = (players: readonly string[], more: Partial<Opening> = {}) => {
@@ -89,4 +91,20 @@ it("says what to look for to who is in the right room, and still lacks something
   const state = begun(["ann"], { at: "seeks", took: ["can"], nearest })
   const later = { ...state, ahead: OPENING.astray }
   expect(openingHudOf(innWorld, later, "ann")!.astray).toBe("here")
+})
+
+it("says to both that one of them waits outside, and for how long", () => {
+  const nearest = { doors: 0, since: 0 }
+  const took = THINGS
+  const both = begun(["ann", "bob"], { at: "seeks", took, nearest, waits: 0 })
+  const [ann, bob] = both.players
+  const state = {
+    ...{ ...both, ahead: OPENING.astray },
+    players: [{ ...ann, place: innWorld.wayOut! }, bob],
+  }
+  const seconds = (DAY.waits - OPENING.astray) / TOWN_CONFIG.stepsPerSecond
+  const hudOf = (id: string) => openingHudOf(innWorld, state, id)!
+  expect(hudOf("ann").waits).toEqual({ isOwn: true, seconds })
+  expect(hudOf("bob").waits).toEqual({ isOwn: false, seconds })
+  expect(hudOf("ann").astray).toBeNull()
 })

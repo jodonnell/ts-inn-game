@@ -1,8 +1,14 @@
-import { useMemo, useSyncExternalStore, type CSSProperties } from "react"
+import {
+  useMemo,
+  useState,
+  useSyncExternalStore,
+  type CSSProperties,
+} from "react"
 import { OPENING, TOWN_CONFIG } from "@/src/game/sim/config"
 import type { OpeningAct } from "@/src/game/sim/openingActs"
 import { GAME_NAME } from "@/src/ui/gameName"
 import type { Locale } from "@/src/shared/ui/locale"
+import { townWordsOf } from "@/src/outside/town/ui/townWords"
 import type { OpeningHud } from "./openingHud"
 import { OPENING_WORDS, type OpeningWords } from "./openingWords"
 import "./opening.css"
@@ -85,6 +91,13 @@ const Title = ({
   </div>
 )
 
+/** What is said while nothing is to be done: that one waits, or where to go. */
+const saysOf = (locale: Locale, { waits, astray }: OpeningHud) => {
+  if (!waits) return astray && OPENING_WORDS[locale].astray[astray]
+  const { waitsForFriend, friendWaits } = townWordsOf(locale)
+  return (waits.isOwn ? waitsForFriend : friendWaits)(waits.seconds)
+}
+
 const promptOf = (words: OpeningWords, act: OpeningAct) =>
   act.kind === "take" ? words.take[act.what] : words[act.kind]
 
@@ -100,9 +113,9 @@ export const OpeningOver = ({
         <kbd>E</kbd> {promptOf(OPENING_WORDS[locale], hud.prompt)}
       </p>
     ) : (
-      hud.astray && (
+      saysOf(locale, hud) && (
         <p className="opening-prompt says" aria-live="polite">
-          {OPENING_WORDS[locale].astray[hud.astray]}
+          {saysOf(locale, hud)}
         </p>
       )
     )}

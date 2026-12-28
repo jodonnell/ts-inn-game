@@ -1,4 +1,4 @@
-import { OPENING } from "@/src/game/sim/config"
+import { OPENING, TOWN_CONFIG } from "@/src/game/sim/config"
 import {
   aimOf,
   openingActOf,
@@ -6,7 +6,8 @@ import {
 } from "@/src/game/sim/openingActs"
 import type { WholeState } from "@/src/game/sim/state"
 import { momentOf } from "@/src/shared/sim/state"
-import type { World } from "@/src/sim/world"
+import { DAY } from "@/src/outside/town/sim/hours"
+import { isInStreet, type World } from "@/src/sim/world"
 
 /* What is to be shown over the opening, worked out from the state: see opening.ts in sim. */
 
@@ -17,11 +18,28 @@ export type OpeningHud = Readonly<{
   skip: "how" | "waits" | "friendAsks" | null
   /** The picture is on its way out to the sign, and the name of the game comes. */
   title: "comes" | "named" | "fades" | null
+  /** One of two is out in the street and waits, and in how many seconds both go. */
+  waits: Readonly<{ isOwn: boolean; seconds: number }> | null
   /** What E does. */
   prompt: OpeningAct | null
   /** Where they are to go, for who has been astray for a while. */
   astray: NonNullable<ReturnType<typeof aimOf>>["is"] | "here" | null
 }>
+
+/** Who of the two waits for the other, if either does. */
+const waitsIn = (
+  world: World,
+  state: WholeState,
+  own: WholeState["players"][number] | undefined,
+): OpeningHud["waits"] => {
+  const { opening, night } = state.town!
+  const since = opening!.waits
+  if (since === undefined || night || !own || state.players.length < 2)
+    return null
+  const left = Math.max(0, DAY.waits - (momentOf(state) - since))
+  const seconds = Math.ceil(left / TOWN_CONFIG.stepsPerSecond)
+  return { isOwn: isInStreet(world, own.place), seconds }
+}
 
 const titleAt = (steps: number): NonNullable<OpeningHud["title"]> => {
   if (steps < OPENING.title.named) return "comes"
@@ -37,8 +55,12 @@ export const openingHudOf = (
   if (!opening) return null
   const { at, since, skips, nearest } = opening
   const own = state.players.find(({ id }) => id === playerId)
+  const waits = waitsIn(world, state, own)
   const isAstray =
-    nearest && !night && momentOf(state) - nearest.since >= OPENING.astray
+    nearest &&
+    !night &&
+    !waits &&
+    momentOf(state) - nearest.since >= OPENING.astray
   const aim = aimOf(world, opening)?.is
   const isThere = aim === "things" && nearest?.doors === 0
   const isAsked = skips.includes(playerId)
@@ -53,6 +75,7 @@ export const openingHudOf = (
           ? null
           : "how",
     title: at === "title" ? titleAt(momentOf(state) - since) : null,
+    waits,
     prompt: own && !night ? openingActOf(world, state, own) : null,
     astray: !isAstray ? null : isThere ? "here" : (aim ?? null),
   }
