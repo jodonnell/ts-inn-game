@@ -63,9 +63,11 @@ import { createLanternView } from "@/src/game/render/lantern"
 import { createLarderView } from "@/src/game/render/larder"
 import { createOpeningThings } from "@/src/game/render/openingThings"
 import { createOpeningLights, lookAtSign } from "@/src/game/render/titlePicture"
+import { createScrubberView } from "@/src/game/render/scrubber"
 import { createTrophyView } from "@/src/game/render/trophy"
 import { createSkipping, type Skipping } from "@/src/game/session/skipping"
 import { mountUi } from "@/src/game/ui"
+import { createScrubberAudio } from "@/src/game/ui/scrubberAudio"
 import { createOpeningAudio } from "@/src/game/ui/openingAudio"
 import { openingHudOf, stepsSince } from "@/src/game/ui/openingHud"
 import type { Notice } from "@/src/game/ui/App"
@@ -372,7 +374,7 @@ const showGame = ({
     more: [
       ...[createTrophyView, createLarderView, createGeneratorView],
       ...[createLanternView, createOpeningThings, createOpeningLights],
-      createEventsView,
+      ...[createEventsView, createScrubberView],
     ],
     onDraw: pictures.show,
     isBellRung: (last, state) => isBellRung(last, state, CONFIG),
@@ -482,6 +484,8 @@ const showTown = (
   })
   const events = inn.playing && createEventAudio(innWorld, playerId)
   const unhear = events ? game.watch(events.follow) : () => {}
+  const scrubber = inn.playing && createScrubberAudio(innWorld, playerId)
+  const unhum = scrubber ? game.watch(scrubber.follow) : () => {}
   const street =
     inn.playing &&
     showYard({
@@ -536,16 +540,20 @@ const showTown = (
     },
     onOpen(isOpen: boolean) {
       inn.onOpen(isOpen)
+      if (isOpen && isAlone) scrubber?.quiet()
       if (isOutNow() && isAlone) street?.setQuiet(isOpen)
     },
     quiet() {
       inn.quiet?.()
+      scrubber?.quiet()
       street?.setQuiet(true)
     },
     end() {
       unwatch()
       unhear()
       events?.dispose()
+      unhum()
+      scrubber?.dispose()
       unwatchOpening?.()
       openingAudio?.dispose()
       leaveHome()
