@@ -4,6 +4,8 @@ import { stateOf } from "@/src/game/sim/check"
 import { TOWN_CONFIG as CONFIG } from "@/src/game/sim/config"
 import { daysLeft, TANK } from "@/src/game/sim/generator"
 import type { WholeState } from "@/src/game/sim/state"
+import { packOf, whatIn } from "@/src/outside/town/sim/packing"
+import type { LootId } from "@/src/outside/town/sim/place"
 import { homeHudOf } from "@/src/game/ui/homeHud"
 import { isFireLow } from "@/src/sim/fire"
 import { generatorIn, isOutOfFuel, isPowerOut } from "@/src/sim/power"
@@ -137,6 +139,30 @@ describe("filling it", () => {
     expect(pour(0.5 * TANK.can)).toEqual([0, 1])
     expect(pour(TANK.holds - TANK.small)).toEqual([1, 0])
     expect(pour(TANK.holds - TANK.small / 2)).toEqual([1, 1])
+  })
+
+  it("takes a can out of the backpack of who pours it, before one off the shelf", () => {
+    const pour = (state: WholeState, pack: readonly LootId[]) => {
+      const packs = { ann: packOf(pack), bob: packOf(["fuel"]) }
+      const at = withTown(state, { packs })
+      expect(actAt(at)).toEqual({ kind: "refuel", lacks: null })
+      const { town } = after(at, 1, { ann: pressing })
+      const { fuel, littleFuel } = town!.stock
+      expect(town!.packs.bob).toEqual(packs.bob)
+      return [whatIn(town!.packs.ann ?? []), fuel, littleFuel]
+    }
+    const low = inn(0.5 * TANK.can)
+    expect(pour(low, ["fuel", "wood"])).toEqual([["wood"], 0, 0])
+    expect(pour(inn(1, 1), ["fuel"])).toEqual([[], 1, 0])
+    // The largest that fits all the same
+    expect(pour(inn(1, 1), ["littleFuel"])).toEqual([["littleFuel"], 0, 0])
+    const full = inn(TANK.holds - TANK.small)
+    expect(pour(withSmall(full, 1), ["fuel"])).toEqual([["fuel"], 0, 0])
+  })
+
+  it("doesn't take one that somebody else carries", () => {
+    const other = withTown(inn(1), { packs: { bob: packOf(["fuel"]) } })
+    expect(actAt(other)).toEqual({ kind: "refuel", lacks: "fuel" })
   })
 
   it("is only done beside it", () => {

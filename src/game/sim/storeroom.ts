@@ -44,6 +44,25 @@ export const takenOut = (town: Town, what: LootId): Town | null => {
   return at < 0 ? null : { ...town, chest: chest.toSpliced(at, 1) }
 }
 
+const inPack = (town: Town, id: string, what: LootId): number =>
+  packAtHome(town, id).findIndex((each) => each.what === what)
+
+/** Whether a player could hand over one of these: out of their own backpack, or the inn's. */
+export const hasAtHand = (town: Town, id: string, what: LootId): boolean =>
+  inPack(town, id, what) >= 0 || innHas(town, what) > 0
+
+/** The town once they have: their own goes first, as that is what they came with. */
+export const handedOver = (
+  town: Town,
+  id: string,
+  what: LootId,
+): Town | null => {
+  const at = inPack(town, id, what)
+  if (at < 0) return takenOut(town, what)
+  const pack = packAtHome(town, id).toSpliced(at, 1)
+  return { ...town, packs: { ...town.packs, [id]: pack } }
+}
+
 /** The chest itself, or null in an inn without one. */
 export const chestIn = ({ rooms }: Pick<World, "rooms">): Rect | null => {
   for (const { furniture } of Object.values(rooms)) {

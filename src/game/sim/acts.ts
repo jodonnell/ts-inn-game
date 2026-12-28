@@ -29,7 +29,14 @@ import { breakfastActOf, doBreakfast, type AtBreakfast } from "./breakfast"
 import { doEventAct, eventActOf, type EventAct } from "./events/acts"
 import type { Town } from "./state"
 import { canOpenShop, withShopOpen } from "./shopByDay"
-import { innHas, isAtChest, opened, takenOut } from "./storeroom"
+import {
+  handedOver,
+  hasAtHand,
+  innHas,
+  isAtChest,
+  opened,
+  takenOut,
+} from "./storeroom"
 
 /*
  * What E does at the inn that has to do with the town. It goes before what E does in the usual
@@ -96,13 +103,13 @@ export const lineFor = (
 ): Readonly<{ line: LineId; isNews: boolean }> | null => {
   const news = (line: LineId) => ({ line, isNews: true })
   const old = (line: LineId) => ({ line, isNews: false })
-  const { patient, teller, baker, heard, stock } = town
+  const { patient, teller, baker, heard } = town
   if (who === teller) return news("tellerTells")
   if (who === patient?.id) {
     if (patient.thanked) return null
     if (patient.isUp) return news("patientUp")
     if (patient.since !== undefined) return old("patientBetter")
-    if (stock.medicine > 0) return news("patientGets")
+    if (hasAtHand(town, playerId, "medicine")) return news("patientGets")
     return heard.includes("medicine")
       ? old("patientWaits")
       : news("patientAsks")
@@ -233,7 +240,7 @@ export const actOf = (
     )[0]?.ware
   if (ware) return { kind: "buy", ware, can: canBuy(state, ware) }
   if (isAtGenerator(world, place, config))
-    return { kind: "refuel", lacks: lacksFor(state) }
+    return { kind: "refuel", lacks: lacksFor(town, id) }
   const { tap } = interactionsOf(world, state, player, config)
   const [old] = near
   // A good day is wished to who has nothing else to say.
@@ -269,8 +276,7 @@ const saying = (
       return {
         ...state,
         town: {
-          ...next,
-          stock: { ...next.stock, medicine: next.stock.medicine - 1 },
+          ...(handedOver(next, playerId, "medicine") ?? next),
           patient: { ...next.patient!, since: day },
         },
       }
@@ -345,7 +351,7 @@ export const doAct = (
     case "event":
       return doEventAct(world, state, playerId, act.act, config)
     case "refuel":
-      return refuel(state, config)
+      return refuel(state, playerId, config)
     case "breakfast":
       return doBreakfast(state, playerId, act.does, config)
     case "give":

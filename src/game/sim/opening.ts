@@ -198,7 +198,7 @@ const acting = (
     if (act?.kind === "take")
       goOn({ took: [...state.town!.opening!.took, act.what] })
     if (act?.kind === "pour") {
-      state = refuel(state, TOWN_CONFIG)
+      state = refuel(state, player.id, TOWN_CONFIG)
       goOn({ at: "lights", since: now, lit: {} })
     }
     if (act?.kind === "sign") {
