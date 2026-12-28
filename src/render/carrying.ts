@@ -46,6 +46,7 @@ export const showCarried = (
   guest: Guest | null,
   {
     mug,
+    isEating,
     isSeated,
     seconds,
     passed,
@@ -53,6 +54,8 @@ export const showCarried = (
   }: Readonly<{
     /** What Sally does with a cup, if she has one. */
     mug: Deed["cup"]
+    /** They are at a hot dinner. */
+    isEating: boolean
     /** They sit in the lobby, and have sat down. */
     isSeated: boolean
     /** The picture's time, and how long after the one before it is. */
@@ -75,7 +78,7 @@ export const showCarried = (
     over(TAKE_LAPTOP),
   )
 
-  const hasCup = guest?.cup !== undefined || mug !== undefined
+  const hasCup = guest?.cup !== undefined || mug !== undefined || isEating
   if (cup) cup.visible = hasCup
   was.drinks = nearing(was.drinks, hasCup ? 1 : 0, passed, over(TAKE_CUP))
   if (!hasCup || !isSeated) was.sitsWithCup = undefined

@@ -14,6 +14,7 @@ import {
 import { isBarSeat } from "@/src/sim/bar"
 import { waitedFor } from "@/src/sim/barWork"
 import type { Config } from "@/src/sim/config"
+import { isAtDinner } from "@/src/sim/dinner"
 import { DIALOGUE } from "@/src/sim/dialogue"
 import { isOnFloor } from "@/src/sim/onTheFloor"
 import { seatWith } from "@/src/sim/seats"
@@ -231,6 +232,7 @@ export const createRest = (here: Here, config: Config) => {
   const sitUp = (
     was: OffFeet,
     guest: Guest | null,
+    eats: boolean,
     { seconds, passed, isCalm }: Passing,
   ) => {
     if (guest && isInSeat(guest)) {
@@ -238,6 +240,7 @@ export const createRest = (here: Here, config: Config) => {
         was.isSeated &&
         !isAtWork(guest) &&
         guest.cup === undefined &&
+        !eats &&
         !isBarSeat(here.world, guest.seat) &&
         !isRising(guest.doing) &&
         isReadingAt(rhythmOf(guest.id), seconds)
@@ -330,7 +333,9 @@ export const createRest = (here: Here, config: Config) => {
   ): Lying | undefined => {
     const seconds = secondsOf(frame, config)
     const passing = { seconds, passed, isCalm }
-    sitUp(was, guest, passing)
+    const eats =
+      guest !== null && isAtDinner(here.world, frame.current, guest, config)
+    sitUp(was, guest, eats, passing)
     const fallen = guest ? undefined : onFloorIn(frame.current, id)
     const isFallen = fallen !== undefined
     const ground = fallen ? groundAt(here.world, fallen.place, config) : 0
