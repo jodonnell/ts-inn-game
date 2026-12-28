@@ -131,7 +131,7 @@ export const homeHudOf = (
       place: placeNameOf(mapOf(town.map), bag),
     })),
     stock: LOOT.flatMap((each) => {
-      const isOwn = isArm(each) && town.kept[id]?.arms.includes(each)
+      const isOwn = isArm(each) && town.people[id]?.arms.includes(each)
       const many = innHas(town, each) + (isOwn ? 1 : 0)
       return many > 0 && each !== "trophy" ? [[each, many] as const] : []
     }),

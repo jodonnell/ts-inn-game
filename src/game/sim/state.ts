@@ -3,9 +3,10 @@ import type { MealId, WareId } from "@/src/outside/town/sim/gives"
 import type { HeardId, LineId } from "@/src/outside/town/sim/lines"
 import type { Pack } from "@/src/outside/town/sim/packing"
 import type { LootId } from "@/src/outside/town/sim/place"
-import type { Bag, Kept, Night } from "@/src/outside/town/sim/state"
+import type { Bag, Night } from "@/src/outside/town/sim/state"
 import type { Left } from "@/src/outside/town/sim/trips"
 import type { Meanwhile } from "./meanwhile"
+import type { People } from "./people"
 import type { Place } from "@/src/sim/world"
 import type { MapId } from "@/src/outside/combat/sim/yard/arena"
 import type { Yard } from "@/src/outside/combat/sim/yard/state"
@@ -72,8 +73,8 @@ export type Town = Readonly<{
   looks?: Readonly<Record<string, Look>>
   /** What is left in the generator: see generator.ts. */
   tank: number
-  /** What each player has at home to fight with, and takes along. */
-  kept: Readonly<Record<string, Kept>>
+  /** What is true of each player, wherever they are: see people.ts. */
+  people: People
   /** What of all that has ever been brought. */
   had: readonly LootId[]
   /** What lies out there on the next night that anybody goes out, and only on that. */

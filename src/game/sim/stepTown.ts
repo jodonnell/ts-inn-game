@@ -28,6 +28,7 @@ import { stepChest } from "./storeroom"
 import { stepSupplies } from "./supplies"
 import { stepStreet } from "@/src/outside/town/sim/stepStreet"
 import { watched, withMeanwhile } from "./meanwhile"
+import { asInStreet } from "./people"
 import { mapOf } from "@/src/outside/town/sim/theMap"
 
 /*
@@ -244,7 +245,8 @@ const stepOutside = (
   const alone = inn
     ? stepAlone(world, state, inputs, inn, config)
     : { ...state, step: state.step + 1 }
-  const town = alone.town!
+  const people = asInStreet(alone.town!.people, out)
+  const town = { ...alone.town!, people }
   const next = { ...alone, yard: out.yard }
   const { phase } = out.yard
   const home = (how: "home" | "dawn" | "down") =>

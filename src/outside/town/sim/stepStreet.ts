@@ -40,6 +40,8 @@ type Begins = Readonly<{
   players: readonly Readonly<{
     id: string
     meals: readonly MealId[]
+    /** Their hearts, if they haven't as many as anybody. */
+    hearts?: number
     /** What they have to fight with. */
     kept?: Kept
     /** What they have in their backpack, if it is more than that. */
@@ -72,13 +74,15 @@ export const beginStreet = (
   const { starts } = map.home
   const lie = laidOut(map, bags)
   const about = foesAbout(map, lie, seed, step)
-  const fighters = players.map(({ id, meals, kept }, i): [string, Fighter] => {
-    const gear = gearFor(meals, owns)
-    const { hearts } = gear
-    const rounds = Math.min(gear.rounds, cartridgesOf(kept))
-    const fresh = freshFighter(starts[i % starts.length])
-    return [id, { ...fresh, hearts, rounds, gear }]
-  })
+  const fighters = players.map(
+    ({ id, meals, kept, ...is }, i): [string, Fighter] => {
+      const gear = gearFor(meals, owns)
+      const { hearts = gear.hearts } = is
+      const rounds = Math.min(gear.rounds, cartridgesOf(kept))
+      const fresh = freshFighter(starts[i % starts.length])
+      return [id, { ...fresh, hearts, rounds, gear }]
+    },
+  )
   const there = {
     ...{ seed: seed >>> 0, fighters: Object.fromEntries(fighters) },
     foes: about.foes,

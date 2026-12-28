@@ -1,3 +1,4 @@
+import { atInn } from "@/src/game/sim/people"
 import { describe, expect, it } from "vitest"
 import { stateOf } from "@/src/game/sim/check"
 import { TOWN_CONFIG as CONFIG } from "@/src/game/sim/config"
@@ -129,8 +130,8 @@ describe("what comes home", () => {
     const rounds = roundsOf(
       goOut(evening(), evening().town!).yard!.fighters.ann,
     )
-    const kept = { ann: { arms: ["shotgun"] as const, rounds } }
-    const armed = evening({ kept })
+    const people = { ann: atInn(["shotgun"], rounds), bob: atInn() }
+    const armed = evening({ people })
     const out = goOut(armed, armed.town!)
     expect(whatIn(out.town!.night!.packs.ann)).toEqual(["shotgun"])
   })

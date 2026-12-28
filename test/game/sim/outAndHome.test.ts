@@ -1,3 +1,4 @@
+import { atInn } from "@/src/game/sim/people"
 import { packOf, whatIn } from "@/src/outside/town/sim/packing"
 import { describe, expect, it } from "vitest"
 import { isOnFloor } from "@/src/sim/onTheFloor"
@@ -182,9 +183,7 @@ describe("coming home", () => {
     // With those that they went out with
     const { cartridges } = roundsOf(ann)
     const all = { ...rounds, cartridges: rounds.cartridges + cartridges }
-    expect(back.town!.kept).toEqual({
-      ann: { arms: ["shotgun"], rounds: all },
-    })
+    expect(back.town!.people).toEqual({ ann: atInn(["shotgun"], all) })
     expect(back.town!.stock.shotgun).toBe(0)
     expect(back.town!.news!.brought).toContain("shotgun")
     expect(stateOf(back, innWorld)).not.toBeNull()
@@ -203,7 +202,7 @@ describe("coming home", () => {
     const { packs } = again.town!.night!
     const home = until(inStreet(again, door, "ann", packs), isHome)
     expect(home.town!.news!.brought).toEqual([])
-    expect(home.town!.kept!.ann.arms).toEqual(["shotgun"])
+    expect(home.town!.people.ann.arms).toEqual(["shotgun"])
   })
 
   it("has them in bed after midnight, and then it is morning", () => {

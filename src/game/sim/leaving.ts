@@ -11,11 +11,6 @@ import { CALLER } from "@/src/sim/booked"
 import { withoutCall } from "@/src/sim/bookings"
 import type { Config } from "@/src/sim/config"
 import { withEarned } from "@/src/sim/money"
-import {
-  hasRounds,
-  NO_ROUNDS,
-  roundsOf,
-} from "@/src/outside/combat/sim/raid/kit"
 import type { Player } from "@/src/sim/state"
 import { isArm } from "@/src/outside/town/sim/arming"
 import { leftBehind } from "@/src/outside/town/sim/bags"
@@ -32,6 +27,7 @@ import { comesIn } from "@/src/outside/town/sim/leaving"
 import type { LootId } from "@/src/outside/town/sim/place"
 import { TOWN_CONFIG } from "./config"
 import { beforeOf } from "./meanwhile"
+import { asInStreet, atInn } from "./people"
 import { besideBeds, insideDoor } from "./places"
 import type { Night } from "@/src/outside/town/sim/state"
 import { beginStreet } from "@/src/outside/town/sim/stepStreet"
@@ -39,7 +35,7 @@ import { leftOf } from "@/src/outside/town/sim/trips"
 import { mapOf } from "@/src/outside/town/sim/theMap"
 import type { World } from "@/src/sim/world"
 import { chance } from "@/src/outside/combat/sim/yard/chance"
-import { packAtHome } from "./storeroom"
+import { packAtHome, storeOf } from "./storeroom"
 import type { NightNews, Town, WholeState } from "./state"
 
 /* From the inn into the street, and back home. */
@@ -74,7 +70,7 @@ export const goOut = (
     ...(before?.left && { left: before.left }),
     players: state.players.map(({ id }) => ({
       ...{ id, meals: town.meals[id] ?? [] },
-      ...(town.kept[id] && { kept: town.kept[id] }),
+      ...{ hearts: town.people[id].hearts, kept: town.people[id] },
       pack: packAtHome(town, id),
     })),
     ...{ isFirst, owns: town.owns, places: placesIn(town.owns) },
@@ -104,6 +100,9 @@ export const goOut = (
       nights,
       today: { day, trips },
       before: beforeOf(state, TOWN_CONFIG),
+      people: asInStreet(town.people, { yard, night }),
+      // What they had as they went out, for what is new to be known once they are back
+      packs: storeOf(town, Object.keys(town.people)).packs,
       night,
       talks: {},
       rests: [],
@@ -226,12 +225,11 @@ export const comeHome = (
   const news = Object.entries(night.packs).flatMap(([id, pack]) =>
     isIn(id) ? newIn(whatIn(pack), whatIn(packAtHome(rest, id))) : [],
   )
-  const kept = Object.entries(night.packs).flatMap(([id, pack]) => {
-    const arms = whatIn(pack).filter(isArm)
-    const rounds = yard ? roundsOf(yard.fighters[id]) : NO_ROUNDS
-    const isAny = arms.length > 0 || hasRounds(rounds)
-    return isIn(id) && isAny ? [[id, { arms, rounds }] as const] : []
-  })
+  // Whoever didn't come in by themselves has nothing any more.
+  const people = Object.entries(rest.people).map(([id, { arms, rounds }]) => [
+    id,
+    isIn(id) ? atInn(arms, rounds) : atInn(),
+  ])
   const now = timeOf(state, config)
   const day = dayOf(now, config)
   const minute = minutesIntoDay(now, config)
@@ -261,7 +259,7 @@ export const comeHome = (
     ...{ ...paid, players },
     town: {
       ...town,
-      kept: Object.fromEntries(kept),
+      people: Object.fromEntries(people) as Town["people"],
       ...(town.today && {
         today: { ...town.today, left: leftOf(mapOf(rest.map), night) },
       }),

@@ -15,6 +15,7 @@ import { DAY as HOURS } from "@/src/outside/town/sim/hours"
 import { tankAtFirst } from "./generator"
 import { seated, withoutTheirCalls } from "./home"
 import { goOut } from "./leaving"
+import { allAtInn } from "./people"
 import { lobbySeats } from "./places"
 import type { Town } from "./state"
 
@@ -100,7 +101,8 @@ export const afternoonInTown = (
     },
     ...{ chest: [], packs: {} },
     tank: tankAtFirst(state),
-    ...{ had: [], bags: [], kept: {}, heard: [], owns: [], meals: {} },
+    ...{ had: [], bags: [], heard: [], owns: [], meals: {} },
+    people: allAtInn(options.players),
     ...{ patient: { id: hurt.id }, teller: awake.id },
     ...{ thanked: [], carries: [], talks: {}, rests: [] },
   }
