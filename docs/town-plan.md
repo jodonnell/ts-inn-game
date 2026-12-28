@@ -18,6 +18,7 @@ In the user's words:
 | ------------------------------- | ----------------------------------------------------------------------------------------- | ------------------------------------- |
 | The armorer, freed first        | Lives in a room for good. Gives a blue heart, mends it, and makes a second one            | Tells of the baker, metal             |
 | The baker, freed after him      | Lives in a room for good, bakes, sits in the lobby. Bread is ordered and paid for         | Tells of a house further on, flour    |
+| The staff, one after another    | Each has a room for good, and does their work by day: Sally, Lyle, Auguste, Ramona        | Each tells of the next, further out   |
 | Medicine                        | A guest with a fever gets better day by day, then pays and thanks                         | Tells where something lies            |
 | Flour                           | More loaves the next morning                                                              |                                       |
 | A box of food                   | Four portions. Everybody who lives there has one a day, or half a one                     | The slip says so as soon as one is up |
@@ -111,9 +112,7 @@ comes home with whoever found them, also if the other stays out. They don't come
 
 - It is open at any hour: E behind the desk, in the middle, when nobody there wants anything. Time goes on meanwhile. It
   closes with its button, with Escape, or by walking off with W or S. The arrows still move the mark, and left and right turn the pages.
-- Who is hired there comes from the next day on, and is paid as the first player goes to bed, or as all
-  come home at night. Sally asks for nothing but what is
-  agreed on there. The rules around it are in `src/game/sim/shopByDay.ts`.
+- It has nobody to hire, and nobody is paid: see "Who is saved". The rules around it are in `src/game/sim/shopByDay.ts`.
 
 ### The chest
 
@@ -299,10 +298,17 @@ A new game begins with it, and is saved. So does one with `?event=opening`, to t
   freed by holding E, and then follow whoever is nearest. They duck when it gets dangerous, but not to be left behind. A first hit is
   a scare. After a second they run back and can't be freed again that night. They never die. They come in too if they are
   within 7 tiles of the door.
-- **The staff** of the inn are found out there too, and nobody can be hired whom one can find: `residentStaff` in `src/game/sim/config.ts`.
-  They do what they do elsewhere once they are hired, by the same rules (`src/sim/livingIn.ts`), but begin from where they are, by hours
-  of their own, are never paid, and stop at once without a room, a portion, light or air. **Sally** has shut herself up in the ambulance
-  beyond the diner, and sweeps it. Basil tells of her. She makes up rooms from 10:00 to 14:30.
+- **The staff** of the inn are found out there too, and nobody is hired or paid in a game with a town: `residentStaff` in
+  `src/game/sim/config.ts`. They do what they do elsewhere once they are hired, by the same rules (`src/sim/livingIn.ts`), but begin from where
+  they are, by hours of their own, and stop at once without a room, a portion, light or air. Each tells of the next:
+  - **Sally** has shut herself up in the ambulance beyond the diner, and sweeps it. She makes up rooms from 10:00 to 14:30.
+  - **Lyle** is by his van in the loggers' yard, from where on one needs a filter. He sees to cobwebs and floorboards from 8:00 to
+    17:00. He is never late or away, as he lives there, and he and Sally have words as ever.
+  - **Auguste** is in the kitchen of the loggers' house. Nobody orders breakfast to their room here, so he makes the one for everybody
+    (`chefsBreakfast.ts`): he sets it out at half past eight, if nobody has it in hand by then, and later clears the dishes away. It
+    takes as much food as from a player. Without a kitchen he says what he misses. Dinner is there with or without him.
+  - **Ramona** is by the bunks behind it. She cleans the rooms of every wing from 9:00 to 17:00, and misses one until there is one. Nobody finds
+    Mortimer, whose work she does too. She tells of the painting.
 - **A room:** they wait in the lobby until somebody brings them a key, and do no work until then. E beside them with the key of a room
   that is ready gives it to them. They never pay or leave, and no guest gets that room any more (`livedIn` in the inn's state,
   which knows nothing of who they are). They sleep in its bed, and the armorer works at its desk.
@@ -316,9 +322,10 @@ A new game begins with it, and is saved. So does one with `?event=opening`, to t
 - **What he makes** is a list, `MADE_BY_ARMORER` in `gives.ts`: a second blue heart for everybody who has one, for $120 and three pieces of
   metal. E at his desk makes the next.
 - Basil bakes in the kitchen, and sits in the lobby in between. The first loaves need no flour, and after that a sack is a day of
-  bread. Guests ask for it. Coffee has them pay more. He tells of the Grand Hotel, the reason to go further.
+  bread. Guests ask for it. Coffee has them pay more. He tells of Sally.
 - To try it: `?event=town-armorer` begins beside the armorer, and `?event=town-residents` with both living at the inn, a broken blue
-  heart, and what the second one takes.
+  heart, and what the second one takes. `?event=town-sally` begins beside Sally, and `?event=town-staff` on a morning with all six
+  living at an inn that has both wings.
 
 What the inn earned a day on days 2 to 6, by a bot at the desk that lets no guest wait, in an inn that is always clean, with as much food,
 water and fuel as it takes. Eight games of each, from the opening on, with three rooms, and nothing sold that was found:

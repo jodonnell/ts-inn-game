@@ -84,17 +84,17 @@ The gas station is made the same way, in `src/outside/town/render/`:
 
 ## The places
 
-| Place                  | Danger | Why go there                                                | Who is there                                                                       |
-| ---------------------- | ------ | ----------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| **The diner**          | 3      | Food, flour, Basil, a trophy                                | Booths and stools full, most asleep. The cook at the grill                         |
-| **The gas station**    | 2      | Fuel, water, a painting                                     | One in the shop, a mechanic at the bench, some about it                            |
-| **The workshop**       | 1      | Ambrose, scrap on his shelves                               | One who wanders before it                                                          |
-| **The ambulance**      | 2      | Medicine, while somebody at the inn needs it (`whenNeeded`) | Nobody but Sally, who sweeps it                                                    |
-| **The loggers' yard**  | 2      | -                                                           | Two who are up. By one path only, past the ambulance, and too far without a filter |
-| **The loggers' house** | 3      | -                                                           | One at the stove. A kitchen for twelve, and the bunks behind it                    |
-| **The forest**         | 2      | Two ways round the back                                     | A few who wander                                                                   |
-| **The camp**           | 2      | What somebody left in a hurry                               | One who may have been the camper                                                   |
-| **The logging road**   | 2      | A bus to look through, and cover                            | One at the bus, one at the logs                                                    |
+| Place                  | Danger | Why go there                                                | Who is there                                                                                            |
+| ---------------------- | ------ | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| **The diner**          | 3      | Food, flour, Basil, a trophy                                | Booths and stools full, most asleep. The cook at the grill                                              |
+| **The gas station**    | 2      | Fuel, water, a painting                                     | One in the shop, a mechanic at the bench, some about it                                                 |
+| **The workshop**       | 1      | Ambrose, scrap on his shelves                               | One who wanders before it                                                                               |
+| **The ambulance**      | 2      | Medicine, while somebody at the inn needs it (`whenNeeded`) | Nobody but Sally, who sweeps it                                                                         |
+| **The loggers' yard**  | 2      | -                                                           | Lyle by his van, and two who are up. By one path only, past the ambulance, and too far without a filter |
+| **The loggers' house** | 3      | -                                                           | Auguste in the kitchen, Ramona by the bunks behind it, and one at the stove                             |
+| **The forest**         | 2      | Two ways round the back                                     | A few who wander                                                                                        |
+| **The camp**           | 2      | What somebody left in a hurry                               | One who may have been the camper                                                                        |
+| **The logging road**   | 2      | A bus to look through, and cover                            | One at the bus, one at the logs                                                                         |
 
 - **The workshop**, where pans were mended, is the first place that one comes to from the inn, within half a minute.
 - **In the diner** all but two are asleep or busy. Who sits looks up far more slowly than who stands. One in a booth and one at
