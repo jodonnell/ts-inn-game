@@ -14,7 +14,7 @@ import { middleOf, roomAt, type Place, type World } from "./world"
  */
 
 /** Whether whoever comes by without a reservation sees that they can ask for a room. */
-const saysVacancy = ({
+export const saysVacancy = ({
   noVacancy,
   power,
 }: Pick<GameState, "noVacancy" | "power">): boolean =>

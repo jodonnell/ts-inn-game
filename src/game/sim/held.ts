@@ -15,3 +15,13 @@ export const heldIn = ({
   ),
   ...heldByEvents(events),
 ]
+
+/** Whom no event may pick: those as well, and the guests who come back, who have a story of their own. */
+export const sparedIn = (
+  town: Pick<Town, "teller" | "talks" | "events" | "stories">,
+): readonly string[] => [
+  ...heldIn(town),
+  ...Object.values(town.stories?.regulars ?? {}).flatMap(({ guest }) =>
+    guest === undefined ? [] : [guest],
+  ),
+]

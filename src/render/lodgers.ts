@@ -17,6 +17,7 @@ import { BRASS, polished, rod, spindle } from "@/src/shared/render/shapes"
 import { SIDES, signOf } from "@/src/shared/render/stance"
 import { ARMORER } from "./armorer"
 import { BAKER } from "./baker"
+import { COMING_BACK } from "./comingBack"
 import { SALLY, LYLE, AUGUSTE, RAMONA } from "./staff"
 import { TOWN_LODGERS } from "./townLodgers"
 
@@ -36,7 +37,8 @@ export type Lodger = Readonly<{
 
 /**
  * Each guest: first those who sleep at the inn from the
- * start, then who comes in later, and last people from the town, who are no guests. The
+ * start, then who comes in later, then people from the town, who are no guests, and last
+ * who is known by name. The
  * state says who has which: see `look` in state.ts.
  */
 export const LODGERS: readonly Lodger[] = [
@@ -381,4 +383,5 @@ export const LODGERS: readonly Lodger[] = [
   },
   ...TOWN_LODGERS,
   ...[BAKER, ARMORER, SALLY, LYLE, AUGUSTE, RAMONA],
+  ...Object.values(COMING_BACK),
 ]

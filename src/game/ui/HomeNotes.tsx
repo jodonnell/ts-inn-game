@@ -9,12 +9,12 @@ import type { TownWords } from "@/src/outside/town/ui/townWords"
 type Shown = Pick<HomeHud, "breakfast" | "favor">
 
 export const HomeNotes = ({
-  hud: { breakfast, favor, tips },
+  hud: { breakfast, favor, tips, wishes, wanting },
   world,
   text,
-  town: { loot, places, somewhere },
+  town: { loot, places, somewhere, wishes: wants, isHere, isKept, regulars },
 }: Readonly<{
-  hud: Shown & Pick<HomeHud, "tips">
+  hud: Shown & Pick<HomeHud, "tips" | "wishes" | "wanting">
   world: World
   text: HomeWords
   town: TownWords
@@ -32,6 +32,16 @@ export const HomeNotes = ({
           {open.isHere ? words.isHere : words.until(open.until)}
         </p>
       )}
+      {wishes.map(({ what, place, ...each }) => (
+        <p key={what}>
+          {wants[what]((place !== null && places[place]) || somewhere)}
+          {each.isHere && ` ${isHere}`}
+          {each.isKept && ` ${isKept}`}
+        </p>
+      ))}
+      {wanting.map((id) => (
+        <p key={id}>{regulars.wants[id]}</p>
+      ))}
       {tips.map(({ what, place }, i) => (
         <p key={i}>
           {text.tip(loot[what], (place !== null && places[place]) || somewhere)}

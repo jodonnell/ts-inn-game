@@ -5,6 +5,8 @@ import type { HeardId, LineId } from "@/src/outside/town/sim/lines"
 import type { Freed } from "@/src/outside/town/sim/state"
 import type { Call, Hint } from "./townHud"
 import type { Locale } from "@/src/shared/ui/locale"
+import { REGULAR_WORDS, type RegularWords } from "./regularWords"
+import { STORIES_OF_OLD, STORY_WORDS, type StoryWords } from "./storyWords"
 import { STAFF_OF_OLD, STAFF_WORDS } from "./staffWords"
 
 /*
@@ -188,13 +190,20 @@ export type TownWords = Readonly<{
     nothing: string
   }>
   trophy: string
-}>
+  /** Those who come back. */
+  regulars: Omit<RegularWords, "lines">
+}> &
+  Pick<StoryWords, "wishes" | "isHere" | "isKept" | "gives" | "errands">
 
 const listOf = (locale: Locale, all: readonly string[]) =>
   new Intl.ListFormat(locale).format(all)
 
 export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
   en: {
+    regulars: REGULAR_WORDS.en,
+    ...{ wishes: STORY_WORDS.en.wishes, isHere: STORY_WORDS.en.isHere },
+    isKept: STORY_WORDS.en.isKept,
+    ...{ gives: STORY_WORDS.en.gives, errands: STORY_WORDS.en.errands },
     lines: {
       ...STAFF_WORDS.en.lines,
       tellerTells: [
@@ -202,6 +211,8 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
         "Hammering. From the workshop across the road, in the woods. Somebody mends pans in there. At three in the morning.",
         "He hasn't come out for days. Others go in circles round it. I'd have gone, but I'm on holiday.",
       ],
+      ...STORY_WORDS.en.lines,
+      ...REGULAR_WORDS.en.lines,
       leaverTells: [
         "Lovely stay. Quiet. I slept right through whatever that was last night.",
         "You know the diner up the road? I passed it on my way here. The fridge in its kitchen hums, and I saw it through the hatch: full. Nobody has touched it.",
@@ -376,6 +387,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       ...{ comb: "Comb", soap: "Soap", book: "Book" },
       ...{ blanket: "Blanket", wine: "Bottle of wine" },
       tins: "Tinned peaches",
+      ...STORY_WORDS.en.loot,
       ...{ burner: "Burner for a stove", pots: "Pots and pans" },
       bandage: "Bandage",
       cartridges: "Cartridges",
@@ -406,6 +418,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       blanket: "warm, and hardly smells of dog",
       wine: "a good year. Nobody remembers which",
       tins: "guests buy them, syrup and all",
+      ...STORY_WORDS.en.uses,
       burner: "for the stove of the kitchen",
       pots: "for the kitchen. Nobody cooks in their hands",
       bandage: "good for a scratch. Nothing out here leaves one",
@@ -673,6 +686,10 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
     trophy: "Did that fish just wink at me?",
   },
   es: {
+    regulars: REGULAR_WORDS.es,
+    ...{ wishes: STORY_WORDS.es.wishes, isHere: STORY_WORDS.es.isHere },
+    isKept: STORY_WORDS.es.isKept,
+    ...{ gives: STORY_WORDS.es.gives, errands: STORY_WORDS.es.errands },
     lines: {
       ...STAFF_WORDS.es.lines,
       tellerTells: [
@@ -680,6 +697,8 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
         "Martillazos. En el taller de enfrente, en el bosque. Alguien arregla sartenes ahí dentro. A las tres de la mañana.",
         "Hace días que no sale. Otros le dan vueltas a la casa. Habría ido, pero estoy de vacaciones.",
       ],
+      ...STORY_WORDS.es.lines,
+      ...REGULAR_WORDS.es.lines,
       leaverTells: [
         "Una estancia preciosa. Tranquila. Dormí de un tirón, pasara lo que pasara anoche.",
         "¿Conoce la cafetería de ahí arriba? Pasé por delante al venir. La nevera de la cocina zumba, y la vi por la ventanilla: llena. Nadie la ha tocado.",
@@ -856,6 +875,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       ...{ comb: "Peine", soap: "Jabón", book: "Libro" },
       ...{ blanket: "Manta", wine: "Botella de vino" },
       tins: "Melocotón en lata",
+      ...STORY_WORDS.es.loot,
       ...{ burner: "Quemador de cocina", pots: "Ollas y sartenes" },
       bandage: "Venda",
       cartridges: "Cartuchos",
@@ -886,6 +906,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       blanket: "abriga, y apenas huele a perro",
       wine: "de un buen año. Nadie recuerda cuál",
       tins: "los huéspedes lo compran, con almíbar y todo",
+      ...STORY_WORDS.es.uses,
       burner: "para el fogón de la cocina",
       pots: "para la cocina. Nadie guisa en las manos",
       bandage: "para un rasguño. Aquí fuera nada deja solo eso",
@@ -1165,6 +1186,7 @@ const OF_OLD: Readonly<
     Locale,
     Readonly<{
       lines: Partial<TownWords["lines"]>
+      errands: Partial<TownWords["errands"]>
       lookFor: TownWords["lookFor"]
       tasks: Partial<TownWords["tasks"]>
     }>
@@ -1173,6 +1195,7 @@ const OF_OLD: Readonly<
   en: {
     lines: {
       ...STAFF_OF_OLD.en.lines,
+      ...STORIES_OF_OLD.en.lines,
       tellerTells: [
         TOWN_WORDS.en.lines.tellerTells[0],
         "Hammering. From the hardware shop near the square. Somebody mends pans in there. At three in the morning.",
@@ -1194,6 +1217,7 @@ const OF_OLD: Readonly<
         "And complaining. The others don't mind a bit of dust. Eat something first.",
       ],
     },
+    errands: STORIES_OF_OLD.en.errands,
     tasks: {
       ...STAFF_OF_OLD.en.tasks,
       armorer: "Somebody hammers at night in the hardware shop.",
@@ -1209,6 +1233,7 @@ const OF_OLD: Readonly<
   es: {
     lines: {
       ...STAFF_OF_OLD.es.lines,
+      ...STORIES_OF_OLD.es.lines,
       tellerTells: [
         TOWN_WORDS.es.lines.tellerTells[0],
         "Martillazos. En la ferretería, cerca de la plaza. Alguien arregla sartenes ahí dentro. A las tres de la mañana.",
@@ -1230,6 +1255,7 @@ const OF_OLD: Readonly<
         "Y que se queja. A los demás un poco de polvo les da igual. Coma algo antes.",
       ],
     },
+    errands: STORIES_OF_OLD.es.errands,
     tasks: {
       ...STAFF_OF_OLD.es.tasks,
       armorer: "Alguien da martillazos de noche en la ferretería.",
@@ -1246,11 +1272,12 @@ const OF_OLD: Readonly<
 
 const wordsOfOld = (locale: Locale): TownWords => {
   const words = TOWN_WORDS[locale]
-  const { lines, tasks, lookFor } = OF_OLD[locale]
+  const { lines, tasks, lookFor, errands } = OF_OLD[locale]
   return {
     ...words,
     lookFor,
     tasks: { ...words.tasks, ...tasks },
+    errands: { ...words.errands, ...errands },
     lines: { ...words.lines, ...lines },
   }
 }

@@ -6,7 +6,8 @@ import { RESCUED, TILE, type RescuedId } from "@/src/outside/town/sim/place"
 import { CHEST } from "@/src/outside/town/sim/numbers"
 import { wayToDesk } from "@/src/sim/beds"
 import { lobbySeats } from "./places"
-import { RESIDENTS, withRoomFor } from "./residents"
+import { RESIDENTS, roomOf, withRoomFor } from "./residents"
+import { todayOf } from "@/src/sim/clock"
 import { mapOf } from "@/src/outside/town/sim/theMap"
 import { afternoonInTown } from "./begin"
 import { FIRST_DAY, TOWN_CONFIG } from "./config"
@@ -14,6 +15,10 @@ import { grow } from "@/src/sim/wings"
 import { MINUTES_PER_DAY } from "@/src/shared/sim/pace"
 import { goOut } from "./leaving"
 import type { WholeState } from "./state"
+import { STORIES } from "./stories/residents"
+import { REGULAR } from "./stories/regulars"
+import type { Regular, RegularId, StoryId } from "./stories/state"
+import { comingBack } from "./stories/visits"
 
 /*
  * Games to try out those who live at the inn in, each next to what it is about. None of them is
@@ -136,6 +141,90 @@ const allAtHome: Begin = (world, options) => {
   return { ...all, town }
 }
 
+/** The same, with the first of what one of them wants done, and the second to be told now. */
+const wantsSecond =
+  (story: StoryId): Begin =>
+  (world, options) => {
+    const state = bothAtHome(world, options)
+    const { who, steps } = STORIES[story]
+    const day = todayOf(state, TOWN_CONFIG)
+    const town = state.town!
+    const own = town.residents[who]!
+    // Where they stay for a while
+    const room = roomOf(state, who)!
+    const work = RESIDENTS[who].worksAt?.(world, TOWN_CONFIG, room, state)
+    const place = work?.beside ?? own.place
+    const people = Object.fromEntries(
+      Object.entries(town.people).map(([id, each]) => [
+        id,
+        { ...each, blue: 1 },
+      ]),
+    )
+    return {
+      ...state,
+      players: state.players.map((each) => ({ ...each, place })),
+      town: {
+        ...{ ...town, people },
+        residents: { ...town.residents, [who]: { ...own, place } },
+        stories: {
+          last: day,
+          residents: { [story]: { step: 1, does: "asks", since: day } },
+          made: [steps[0].leaves],
+        },
+      },
+    }
+  }
+
+/** When somebody comes back, for their evening to be soon. */
+const COMES_BACK = FIRST_DAY * MINUTES_PER_DAY + 16 * 60 + 30
+
+/**
+ * One of those who come back on the way in for the second time, after a first that went well, with
+ * everybody behind the desk, and a blanket in the chest for whoever wants one.
+ */
+const backAgain =
+  (id: RegularId): Begin =>
+  (world, options) => {
+    const { x, y, width, height } = world.counter!.behind
+    // An inn with rooms to give, in which nothing is wrong
+    const afternoon = afternoonInTown(world, options, TOWN_CONFIG, {
+      begins: COMES_BACK,
+      prepare: (state) => ({ ...state, webs: {} }),
+    })
+    const day = todayOf(afternoon, TOWN_CONFIG)
+    const away: Regular = {
+      ...{ visits: 1, does: "away", last: "well" },
+      day: day - REGULAR.apart,
+    }
+    const stories = {
+      last: day,
+      residents: {},
+      made: [],
+      regulars: { [id]: away },
+    }
+    const town = {
+      ...afternoon.town!,
+      ...{ stories, chest: packOf(["blanket"]) },
+    }
+    const place = {
+      x: x + Math.floor(width / 2),
+      y: y + Math.floor(height / 2),
+    }
+    const players = afternoon.players.map(({ talk: _, ...each }) => {
+      void _
+      return { ...each, place }
+    })
+    // Nobody else waits for a room, nor do their bags.
+    const guests = afternoon.guests.filter(({ room }) => room !== null)
+    const luggage = Object.fromEntries(
+      Object.entries(afternoon.luggage).filter(([bag]) =>
+        guests.some(({ id }) => bag.endsWith(`-${id}`)),
+      ),
+    )
+    const state = { ...afternoon, players, guests, luggage, town }
+    return comingBack(world, state, id, TOWN_CONFIG)
+  }
+
 /** What there is of money, and of metal, for a step of each gun and more. */
 const FOR_GUNS = { money: 1500, metal: 18 } as const
 
@@ -185,5 +274,12 @@ export const RESIDENT_TRIALS = {
   "town-sally": beside("sally"),
   "town-staff": allAtHome,
   "town-residents": bothAtHome,
+  "town-ambrose-2": wantsSecond("ambrose"),
+  "town-basil-2": wantsSecond("basil"),
+  "town-silas-2": backAgain("silas"),
+  "town-kevin-2": backAgain("kevin"),
+  "town-judith-2": backAgain("judith"),
+  "town-hugo-2": backAgain("hugo"),
+  "town-stanley-2": backAgain("stanley"),
   "town-guns": besideDesk,
 } as const satisfies Readonly<Record<string, Begin>>

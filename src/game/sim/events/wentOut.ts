@@ -14,7 +14,7 @@ import { withEarned } from "@/src/sim/money"
 import type { Guest } from "@/src/sim/state"
 import { insideFrontDoor } from "@/src/sim/ways"
 import type { World } from "@/src/sim/world"
-import { heldIn } from "../held"
+import { sparedIn } from "../held"
 import type { WholeState } from "../state"
 import {
   doneHere,
@@ -47,10 +47,10 @@ const canGo = (
 
 const start: TownEvent["start"] = (world, state, config) => {
   const town = state.town!
-  const held = heldIn(town)
+  const spared = sparedIn(town)
   const today = todayOf(state, config)
   const all = state.guests.filter(
-    (guest) => !held.includes(guest.id) && canGo(guest, today),
+    (guest) => !spared.includes(guest.id) && canGo(guest, today),
   )
   if (all.length === 0 || !world.wayOut) return state
   const { seed } = town

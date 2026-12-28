@@ -18,7 +18,7 @@ import {
   type Hint,
   type StreetHud as StreetHudState,
 } from "./townHud"
-import { TOWN_WORDS, type TownWords } from "./townWords"
+import { TOWN_WORDS, townWordsOf, type TownWords } from "./townWords"
 import "./town.css"
 
 type Shown = PicturesSeen<StreetPicture>
@@ -191,7 +191,7 @@ export const StreetHud = ({
   playerId: string
   pocket: Pocket | undefined
 }>) => {
-  const text = TOWN_WORDS[locale]
+  const text = townWordsOf(locale, pictures.latest()?.town?.map)
   const writtenRef = useRef<readonly Box[]>([])
   const bags = pictures.latest()?.town?.night?.bags ?? []
   return (
@@ -219,6 +219,7 @@ export const StreetHud = ({
       <div className="town-says" aria-live="polite">
         {hud.clock?.seconds === 0 && <p className="warns">{text.outOfTime}</p>}
         {hud.hint && <HintLine {...text.hints[hud.hint]} />}
+        {hud.left && <p>{text.errands[hud.left].after}</p>}
         {hud.isDawnNear && <p className="warns">{text.dawn}</p>}
         {hud.leaves && (
           <p>{hud.leaves === "in" ? text.leaving : text.leavingSomebody}</p>
@@ -227,7 +228,9 @@ export const StreetHud = ({
       {hud.prompt && (
         <p className="town-prompt framed-sign" aria-live="polite">
           {!NO_KEY.includes(hud.prompt) && <Keys keys="E" pad="A" />}{" "}
-          {text.does[hud.prompt]}
+          {hud.prompt !== "leave"
+            ? text.does[hud.prompt]
+            : hud.errand && text.errands[hud.errand].leave}
         </p>
       )}
       {hud.open && pocket && (

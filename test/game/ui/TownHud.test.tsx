@@ -9,6 +9,8 @@ import type { WholeState } from "@/src/game/sim/state"
 import { placeOfTalker, waresAt } from "@/src/game/sim/acts"
 import { CONFIG } from "@/src/sim/config"
 import type { Pocket } from "@/src/outside/town/session/pocket"
+import type { LootId } from "@/src/outside/town/sim/place"
+import { CHEST } from "@/src/outside/town/sim/numbers"
 import { packOf } from "@/src/outside/town/sim/packing"
 import { FOUND, WARES } from "@/src/outside/town/sim/gives"
 import { HEARTS } from "@/src/game/sim/people"
@@ -216,7 +218,7 @@ describe("the chest", () => {
     ...{ chest, packs: { ann: packOf(["wine"]) } },
     looks: { ann: { since: 0 } },
   })
-  const thing = (what: "blanket" | "soap" | "wine" | "food") =>
+  const thing = (what: LootId) =>
     screen.getByRole("button", { name: new RegExp(text.loot[what]) })
 
   it("shows all in it where it lies, beside the backpack", () => {
@@ -269,6 +271,23 @@ describe("the chest", () => {
     expect(pocket.choose).toHaveBeenLastCalledWith("sell 26 soap there")
     expect(screen.getByText(text.sell)).toBeDefined()
     expect(screen.queryByText(text.putAway)).toBeNull()
+  })
+
+  it("has no price on what a story asks for, which can't be sold", () => {
+    const [{ id: buyer }] = at.guests
+    mount(
+      withTown(at, {
+        packs: { ann: packOf(["kettle"]) },
+        chest: packOf(["butter", "soap"], CHEST),
+        looks: { ann: { since: 0, buyer } },
+      }),
+      pocket,
+    )
+    for (const what of ["kettle", "butter"] as const)
+      expect(thing(what).textContent).toBe("")
+    expect(thing("kettle").dataset.fits).toBe("false")
+    expect(thing("butter").dataset.fits).toBe("false")
+    expect(thing("soap").dataset.fits).toBe("true")
   })
 
   it("has things dragged to a cell of either side", () => {

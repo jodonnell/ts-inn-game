@@ -12,7 +12,6 @@ import {
   blueWith,
   KNIFE_WARES,
   MADE_ROUNDS,
-  MENDS,
   PISTOL_STEPS,
   STEP_COSTS,
   stepsBy,
@@ -31,6 +30,7 @@ import { armsIn, isOut } from "./people"
 import { isAtWork, RESIDENTS, servesNow } from "./residents"
 import type { Town, WholeState } from "./state"
 import { handedOver, innHas, packAtHome, takenOut } from "./storeroom"
+import { mendsFor } from "./stories/keepsakes"
 
 /*
  * What somebody who lives at the inn makes for players at their work, all on one panel: a broken
@@ -158,7 +158,7 @@ export const offersOf = (
   if (blue !== undefined && blue < blueWith(owns))
     all.push({
       ...{ ...free, kind: "mend", choice: "make mend" },
-      ...{ price: MENDS, has: blue },
+      ...{ price: mendsFor(town), has: blue },
     })
   if (isAtWork(world, state, who, config)) {
     // The last one stays there once it is made, so that all below keep their places.

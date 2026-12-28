@@ -18,6 +18,7 @@ import { isInScene, mostMouseSteps } from "../mice"
 import { isOut } from "../outings"
 import { isOnAWalk } from "../passingBy"
 import { patienceOf } from "../personalities"
+import { comesBack } from "../purposes"
 import { seatWith } from "../seats"
 import { SONG } from "../singing"
 import type {
@@ -458,7 +459,7 @@ const isLikelyIn = (world: World, config: Config) => {
   const hasRightLook = ({ look }: Guest) => {
     const { looks } = config.bar.town
     const isOfTown = look >= looks.from && look < looks.to
-    if (isOfTown) return true
+    if (isOfTown || comesBack({ look }, config)) return true
     return look >= 1 && look <= config.arrivals.looks
   }
   /** They get less tired as they sleep, and only then. */

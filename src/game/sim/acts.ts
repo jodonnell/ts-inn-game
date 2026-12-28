@@ -43,6 +43,7 @@ import { doEventAct, eventActOf, type EventAct } from "./events/acts"
 import {
   asTheyDo,
   isResident,
+  lackOf,
   RESIDENTS,
   residentsIn,
   roomOf,
@@ -55,6 +56,10 @@ import type { Talk, Town } from "./state"
 import { canLiveIn } from "./wingRooms"
 import { offersOf, withBought } from "./bench"
 import { buyerFor } from "./selling"
+import { giveStory, storyGiftOf, type StoryGift } from "./stories/acts"
+import { storyOf } from "./stories/residents"
+import { regularTalkOf } from "./stories/visits"
+import { storyHeard, storyLineOf } from "./stories/step"
 import { opened } from "./looking"
 import { canOpenShop, withShopOpen } from "./shopByDay"
 import {
@@ -78,6 +83,8 @@ export type Act =
   /** A can is poured into the generator, unless there is none, or no room for it. */
   | Readonly<{ kind: "refuel"; lacks: "fuel" | "room" | null }>
   | Readonly<{ kind: "give"; what: SmallThing }>
+  /** Somebody who lives here has what they wanted: see stories/. */
+  | Readonly<{ kind: "giveStory"; gift: StoryGift }>
   | Readonly<{ kind: "openChest" }>
   /** Food and water out of the backpack, at the larder. */
   | Readonly<{ kind: "putDown" }>
@@ -151,7 +158,11 @@ export const lineFor = (
   const serves = servesNow(state, who, config)
   if (serves && town.people[playerId].blue === undefined)
     return news(serves.gives)
-  return old(asTheyDo(world, state, who, config))
+  // What they lack is said before what they wish for.
+  const story = storyOf(who)
+  const said =
+    story && lackOf(state, who) === null ? storyLineOf(town, story) : null
+  return said ?? old(asTheyDo(world, state, who, config))
 }
 
 /**
@@ -301,6 +312,12 @@ export const actOf = (
   // Then what a guest has asked for, before all else that they may want of one, or one of them
   const gives = favorActOf(world, state, player, config)
   if (gives) return { kind: "give", what: gives }
+  const gift = storyGiftOf(world, state, player, config)
+  if (gift) return { kind: "giveStory", gift }
+  const regular = regularTalkOf(world, state, player, config)
+  const at = regular && placeOfTalker(state, regular.who)
+  if (at && !isForOther(world, state, player, at, config))
+    return { kind: "talk", ...regular }
   if (event?.isNews) return { kind: "event", act: event }
   const room = roomFor(world, state, player, config)
   if (room?.can) return room
@@ -453,7 +470,9 @@ export const doAct = (
       const talks = isOver
         ? without(town.talks, playerId)
         : { ...town.talks, [playerId]: { ...talk, page: talk.page + 1 } }
-      return { ...state, town: { ...town, talks } }
+      const next = { ...state, town: { ...town, talks } }
+      if (!isOver) return next
+      return { ...next, town: storyHeard(next, talk.line, playerId, config) }
     }
     case "buy": {
       if (!canBuy(state, act.ware)) return state
@@ -469,6 +488,8 @@ export const doAct = (
       return doBreakfast(state, playerId, act.does, config)
     case "give":
       return giveFavor(state, playerId)
+    case "giveStory":
+      return giveStory(state, playerId, act.gift, config)
     case "openChest":
       return opened(state, playerId)
     case "putDown":

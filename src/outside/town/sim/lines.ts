@@ -1,3 +1,6 @@
+import { REGULAR_LINES, TOLD_AT_DESK_BY_REGULARS } from "./regularLines"
+import { STORY_LINES } from "./storyLines"
+
 /*
  * What is said about the town at the inn, by names: the words are in src/outside/town/ui. They are
  * kept apart from what guests say about the inn.
@@ -107,9 +110,14 @@ export const LINES = {
   ramonaIsThirsty: { pages: 1 },
   ramonaInDark: { pages: 1 },
   ramonaInBadAir: { pages: 1 },
+  ...STORY_LINES,
+  ...REGULAR_LINES,
 } as const satisfies Readonly<Record<string, Line>>
 export type LineId = keyof typeof LINES
-/** What is told at the desk by who is about to leave, and stays for it. */
-export const TOLD_AT_DESK: readonly LineId[] = ["leaverTells", "tellerTells"]
+/** What is told at the desk by who is about to leave, or has just come, and stays for it. */
+export const TOLD_AT_DESK: readonly LineId[] = [
+  ...(["leaverTells", "tellerTells"] as const),
+  ...TOLD_AT_DESK_BY_REGULARS,
+]
 
 export const lineOf = (id: LineId): Line => LINES[id]

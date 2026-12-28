@@ -12,6 +12,7 @@ import { FOUND } from "@/src/outside/town/sim/gives"
 import { CHEST, NIGHT } from "@/src/outside/town/sim/numbers"
 import { packOf, whatIn } from "@/src/outside/town/sim/packing"
 import type { LootId } from "@/src/outside/town/sim/place"
+import { CARRIED, FETCHED } from "@/src/outside/town/sim/storyThings"
 import { NO_INPUT } from "@/src/shared/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
 import { moneyOf } from "@/src/sim/money"
@@ -139,6 +140,22 @@ describe("selling to a guest", () => {
     for (const choice of ["sell 0 silver", book])
       expect(gameRules.isChoice(choice)).toBe(true)
     expect(gameRules.isChoice("sell 0 nothing")).toBe(false)
+  })
+
+  it("sells nothing that a story asks for, and isn't done with only that", () => {
+    for (const what of [...FETCHED, ...CARRIED]) {
+      const packs = { ann: packOf([what]), bob: [] }
+      const chest = packOf([what], CHEST)
+      const only = { chest, packs }
+      expect(actAt(withTown(there, only))?.kind).not.toBe("sell")
+      const has = withTown(open, only)
+      const inChest = `sell ${cellOf(has, what)} ${what} there`
+      for (const choice of [`sell 0 ${what}`, inChest]) {
+        const next = after(has, 1, { ann: says(choice) })
+        expect(paid(next)).toBe(0)
+        expect(next.town).toMatchObject(only)
+      }
+    }
   })
 
   it("sells a weapon too, which they don't have at hand any more", () => {

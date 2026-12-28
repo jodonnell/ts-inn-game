@@ -2,6 +2,8 @@ import { TOWN_CONFIG } from "@/src/game/sim/config"
 import { metalFor, offersOf, type Offer } from "@/src/game/sim/bench"
 import { asTheyDo } from "@/src/game/sim/residents"
 import type { WholeState } from "@/src/game/sim/state"
+import { storyOf } from "@/src/game/sim/stories/residents"
+import { storyLineOf } from "@/src/game/sim/stories/step"
 import type { Config } from "@/src/sim/config"
 import { moneyOf } from "@/src/sim/money"
 import { worldOf } from "@/src/sim/wings"
@@ -32,8 +34,12 @@ export const benchOf = (
   // They may live in a wing.
   const world = worldOf(inn, state)
   const rows = [0, 0]
+  const story = storyOf(who)
+  const said = story && storyLineOf(town, story)
+  // What is new they only say to who talks to them.
+  const waits = said && !said.isNews ? said.line : undefined
   return {
-    ...{ who, says: asTheyDo(world, state, who, config) },
+    ...{ who, says: waits ?? asTheyDo(world, state, who, config) },
     ...{ money: moneyOf(state), metal: metalFor(town, id) },
     offers: offersOf(world, state, id, config, who).map((offer) => {
       const x = offer.kind === "step" ? 1 : 0

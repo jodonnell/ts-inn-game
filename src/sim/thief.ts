@@ -10,7 +10,7 @@ import type { Config } from "./config"
 import { headOut } from "./days"
 import { hasLoot, LOOTS, lootOf, NO_LOOT, returned, spotFor } from "./loot"
 import { moneyOf } from "./money"
-import { isHereToParty } from "./purposes"
+import { comesBack, isHereToParty } from "./purposes"
 import { numberIn, randomBelow } from "@/src/shared/sim/random"
 import { isFree } from "./routine"
 import { shared, withChanged } from "./shared"
@@ -146,6 +146,7 @@ const couldBeOne = (
   // They are down in the lobby for most of the day, or sleep through it.
   !guest.worksHere &&
   !isHereToParty(guest) &&
+  !comesBack(guest, config) &&
   isFree(around, guest, now, config)
 
 /** The state with one of the guests a thief from now on, or the same if none can be. */
