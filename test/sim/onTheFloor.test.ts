@@ -91,11 +91,10 @@ describe("midnight for who is still up", () => {
     expect(stateOf(state, inn)).toEqual(state)
   })
 
-  it("brings the report, the bills and the shop, and then the morning", () => {
+  it("brings the report and the shop, and then the morning", () => {
     const start = { ...fallen([{ place: HALLWAY }]), takenBefore: 1000 }
     const last = readOn(start)
     expect(minutesOf(last)).toBeCloseTo(DAY + wakeAt, 0)
-    expect([start.paidUp, last.paidUp]).toEqual([-1, 0])
     // As rested as after a night in bed
     expect(last.players).toStrictEqual([{ id: "ann", place: HALLWAY }])
   })

@@ -227,8 +227,6 @@ export const tapMarkOf = (
     }
     case "answerPhone":
       return { kind: "phone", id: "phone", area: areaOf(world.phone!) }
-    case "tryStuckDoor":
-      return { kind: "door", id: "stuck", area: here.stuckDoor! }
     case "door": {
       const door = here.doors.find(({ id }) => id === tap.door)!
       return { kind: "door", id: door.id, area: door }

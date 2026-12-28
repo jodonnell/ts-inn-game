@@ -392,11 +392,10 @@ export const createFlying = (
   }
 }
 
-/** Rings on the ground under players, and the cross of who aims with a stick. */
+/** Rings on the ground under players. */
 export const createMarks = (players: readonly string[], ownId: string) => {
   const group = new Group()
   const ring = new RingGeometry(0.36, 0.43, 32).rotateX(-Math.PI / 2)
-  const cross = new RingGeometry(0.13, 0.18, 24).rotateX(-Math.PI / 2)
   const materials = players.map((id) => {
     const material = new MeshBasicMaterial({
       ...{ transparent: true, blending: AdditiveBlending, depthWrite: false },
@@ -413,11 +412,6 @@ export const createMarks = (players: readonly string[], ownId: string) => {
       return [id, mesh]
     }),
   )
-  const bright = new MeshBasicMaterial({ depthTest: false, transparent: true })
-  bright.color.setRGB(2.4, 2.1, 1.5)
-  const aim = new Mesh(cross, bright)
-  aim.renderOrder = 9
-  group.add(aim)
   return {
     group,
     showRing(id: string, x: number, z: number, isShown: boolean) {
@@ -426,12 +420,8 @@ export const createMarks = (players: readonly string[], ownId: string) => {
       mesh.visible = isShown
       mesh.position.set(x, 0.045, z)
     },
-    showCross(at: Readonly<{ x: number; z: number }> | null) {
-      aim.visible = at !== null
-      if (at) aim.position.set(at.x, GUN, at.z)
-    },
     dispose() {
-      for (const each of [ring, cross, bright, ...materials]) each.dispose()
+      for (const each of [ring, ...materials]) each.dispose()
     },
   }
 }

@@ -15,7 +15,6 @@ import type { Frame } from "./frame"
 import { createGlintView, type createGlintLook } from "./glint"
 import type { GoalMarks } from "./goals"
 import { hangFuseBox } from "./innLight"
-import { createJunkView } from "./junk"
 import {
   createKeyRacks,
   createKeyView,
@@ -31,7 +30,6 @@ import type { createProps } from "./props"
 import { createSeeThrough } from "./seeThrough"
 import type { createShine } from "./shine"
 import { workedOut, type Stage } from "./stage"
-import { createStuckDoorView } from "./stuckDoor"
 import { createUpgradeViews } from "./upgrades"
 import { createMachineViews } from "./washing"
 
@@ -108,8 +106,6 @@ export function* roomViewsOf(
   yield
   const bar = createBarView(stage, map, crowd)
   yield
-  const junk = createJunkView(stage, map)
-  yield
   const showTime = createClockViews(stage, map)
   yield
   const loose = whole.looseThings.ofRoom(stage, map, hook)
@@ -124,15 +120,10 @@ export function* roomViewsOf(
   const showSites = createBuildingSites(stage, map, doorCards.opens)
   const showBoughtMat = createBoughtMatView(stage, map)
   const showUpgrades = createUpgradeViews(stage, map)
-  const stuckDoor = createStuckDoorView(stage, map)
   yield
   // Now that their signs and boards are on them
   const seeThrough = createSeeThrough(
-    ...([
-      map,
-      [...standingDoors, ...stuckDoor.standing],
-      makeMaterial,
-    ] as const),
+    ...([map, standingDoors, makeMaterial] as const),
   )
   const showKey =
     hook &&
@@ -156,7 +147,7 @@ export function* roomViewsOf(
   const marks = whole.goalMarks.ofRoom(stage, map)
 
   return {
-    ...{ loose, marks, seeThrough, junkToSee: stuckDoor.junkToSee },
+    ...{ loose, marks, seeThrough },
     isRackSeen: racks.isSeen,
     /** After everyone in it has been shown, as they have some of it in hand. */
     show({ frame, playerId, shown, own, seconds, isCalm }: Moment) {
@@ -171,8 +162,6 @@ export function* roomViewsOf(
       machines?.show(frame, isCalm)
       kitchen?.show(frame, shown, isCalm)
       bar?.show(frame, shown, isCalm)
-      junk?.show(frame, shown, isCalm)
-      stuckDoor.show(current)
       showPhone?.(frame, isCalm)
       showKey?.(frame, own)
       racks.showSigns(current)
@@ -184,7 +173,7 @@ export function* roomViewsOf(
     },
     /** Frees its materials. Its shapes are freed by who has the scene. */
     dispose() {
-      for (const each of [machines, kitchen, bar, junk, mouse]) each?.dispose()
+      for (const each of [machines, kitchen, bar, mouse]) each?.dispose()
     },
   }
 }

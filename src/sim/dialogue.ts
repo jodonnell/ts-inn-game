@@ -146,10 +146,6 @@ export type LineId =
   | "saysHello"
   | "asksToPass"
   | "isNoBother"
-  /** Of the portrait of the manager. */
-  | "isThatYou"
-  | "eyesFollowMe"
-  | "whatDidItCost"
   | "hums"
   | "humsAgain"
   /** The same, with a clue to what they are like: see clues.ts. */
@@ -322,8 +318,6 @@ export type LineId =
   | "findsRoomMadeUp"
   | "findsRoomNotMadeUp"
   /** Said as they see something lie on the floor: see minding.ts. */
-  /** In front of the vending machine: see snacks.ts. */
-  | "buysSnack"
   | "isThatToLieThere"
   | "somebodyCouldTrip"
   | "doesNobodyTidy"
@@ -402,7 +396,7 @@ export type ChoiceId =
   | PageChoiceId
 
 /** What is done on the pages that come at the end of the day: see report.ts. */
-export type PageChoiceId = "goOn" | "payMortgage" | "goodNight" | WareId
+export type PageChoiceId = "goOn" | "goodNight" | WareId
 
 /** Something kind that a player says with nothing else to do: see kindWords.ts. */
 export type KindWordId =
@@ -432,12 +426,10 @@ export type SootheId = "willTellTheWeather"
 /**
  * What a player calls after a mouse that is out of the inn, and once the
  * power has gone out: see mouseOut.ts, and blackout.ts. The first is for the garbage
- * truck, see garbage.ts, and one is for a door in the cellar: see stuckDoor.ts.
+ * truck: see garbage.ts.
  */
 export type OwnWordId =
-  | "waitOneMore"
-  | ("andStayOut" | "theLights")
-  | ("theGenerator" | "doorIsStuck")
+  "waitOneMore" | ("andStayOut" | "theLights") | "theGenerator"
 
 /** All that a player can have over their head. */
 export type SaidId =
@@ -645,9 +637,6 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   saysHello: plain(15),
   asksToPass: plain(12),
   isNoBother: plain(22),
-  isThatYou: plain(27),
-  eyesFollowMe: plain(23),
-  whatDidItCost: plain(25),
   hums: { ...plain(14, 25), isHummed: true },
   humsAgain: { ...plain(14, 25), isHummed: true },
   lovesMornings: plain(25),
@@ -873,7 +862,6 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   givesUpOnBreakfast: plain(10, 24),
   findsRoomMadeUp: plain(26),
   findsRoomNotMadeUp: plain(24),
-  buysSnack: plain(15),
   isThatToLieThere: plain(32),
   somebodyCouldTrip: plain(32),
   doesNobodyTidy: plain(25),

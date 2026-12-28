@@ -329,14 +329,16 @@ describe("the walk-in", () => {
       expect(guestOf(next, FREE).plan).toBe("stay")
       return guestOf(next, FREE)
     }
-    expect(settlesIn(DAY + HOUR)).toMatchObject({ cameOn: 0, checksOut: 1 })
+    // Until Sunday, as too few others leave on that: see leavingDay.ts
+    expect(settlesIn(DAY + HOUR)).toMatchObject({ cameOn: 0, checksOut: 2 })
     expect(settlesIn(DAY + CONFIG.newDay + HOUR)).toMatchObject({
       ...{ cameOn: 1, checksOut: 2 },
     })
     // Their alarm is still for the morning they check out.
-    expect(settlesIn(DAY + HOUR).alarm).toBe(DAY + 7 * HOUR)
-    const late = settlesIn(DAY + CONFIG.newDay + HOUR)
-    expect(late.alarm).toBe(late.checksOut * DAY + 7 * HOUR)
+    for (const minutes of [DAY + HOUR, DAY + CONFIG.newDay + HOUR]) {
+      const { alarm, checksOut } = settlesIn(minutes)
+      expect(alarm).toBe(checksOut * DAY + 7 * HOUR)
+    }
   })
 })
 

@@ -52,7 +52,7 @@ const CALLERS: Readonly<Record<CallerId, Caller>> = {
     },
     // Twice as likely and more. Each room has one or two whose doors are so near.
     sings: { wakes: { loudly: 85, softly: 30 }, doorTiles: 14 },
-    // More than in a room that the storm has been in
+    // More than in a room that has been repaired
     leaves: { strewn: { from: 6, to: 9 }, mud: { from: 3, to: 6 } },
   },
   fussy: {
@@ -71,8 +71,6 @@ export const BOOKINGS = {
   bookings: {
     /** How likely it is on a day that somebody does, in percent, */
     percent: 60,
-    /** and if the bank wasn't paid all that it was owed on the evening before. */
-    percentOwing: 90,
     /** Between which times they phone, in minutes after midnight, */
     // After nearly all who come in that day, so that a room still free tends to stay so
     calls: { from: 17 * 60, to: 19 * 60 } satisfies TimeRange,

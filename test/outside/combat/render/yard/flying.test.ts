@@ -1,6 +1,9 @@
 import { Box3, Color, InstancedMesh, Matrix4 } from "three"
 import { describe, expect, it } from "vitest"
-import { createFlying } from "@/src/outside/combat/render/yard/flying"
+import {
+  createMarks,
+  createFlying,
+} from "@/src/outside/combat/render/yard/flying"
 import { RAID } from "@/src/outside/combat/sim/raid/numbers"
 import { RAID_YARD } from "@/src/outside/combat/sim/raid/step"
 import type { Rect } from "@/src/shared/sim/places"
@@ -91,4 +94,11 @@ describe("the sign that somebody is about to", () => {
     expect(max.x).toBeGreaterThan(7.5)
     expect(max.x).toBeLessThan(8.3)
   })
+})
+
+it("marks where each player stands, and nothing where they aim", () => {
+  const players = ["ann", "bob"]
+  const marks = createMarks(players, "ann")
+  expect(marks.group.children).toHaveLength(players.length)
+  marks.dispose()
 })

@@ -5,7 +5,6 @@ import { type GameState } from "@/src/sim/state"
 import { strewSome } from "@/src/sim/strewing"
 import { tick } from "@/src/sim/tick"
 import {
-  ALL_REPAIRED,
   at,
   DAY,
   HOUR,
@@ -31,7 +30,7 @@ const { firstDay } = CONFIG.maid
 export const emptyInn = (day: number, minute: number, seed = 1): GameState => {
   const game = busyMorning(world, { seed, players: ["ann"] })
   const empty: GameState = {
-    ...{ ...game, guests: [], mud: [], ...NOBODY_COMES, ...ALL_REPAIRED },
+    ...{ ...game, guests: [], mud: [], ...NOBODY_COMES },
     troubles: { ...NO_TROUBLE.troubles, day },
     keys: Object.fromEntries(Object.keys(game.keys).map((id) => [id, "rack"])),
     mice: Object.fromEntries(

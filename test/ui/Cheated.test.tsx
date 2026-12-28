@@ -50,7 +50,6 @@ it.each<[string, Partial<Player>]>([
 
 it.each<[string, Partial<Player>]>([
   ["while they play", {}],
-  ["with the mortgage", { inBed: 0, reads: 0, page: "mortgage" }],
   ["in the shop", { inBed: 0, reads: 0, page: "shop" }],
 ])("leaves it to the sum of money %s", async (_, change) => {
   const { press } = await mount(change)

@@ -20,7 +20,7 @@ import { hangingShapes } from "./hangings"
 import { partsByWall } from "./inView"
 import { looseBoardShapes } from "./looseBoards"
 import { ornamentShapes } from "./ornaments"
-import { wallBodies, wallFaceShapes, wallFoots, wallShapes } from "./panelling"
+import { wallBodies, wallFaceShapes, wallShapes } from "./panelling"
 import { createPatchwork } from "./patchwork"
 import type { Pattern } from "@/src/shared/render/patterns"
 import { readyMesh, SHADED } from "@/src/shared/render/readyMesh"
@@ -33,16 +33,14 @@ import {
   mixed,
   type Area,
 } from "@/src/shared/render/shapes"
-import { depthOf, descentShapes, maskBelow, stairsShapes } from "./stairs"
+import { maskBelow, stairsShapes } from "./stairs"
 import { createMask } from "@/src/shared/render/surfaces"
 import { WALL_THICKNESS } from "./view"
 import {
   DOOR,
   doorPlaces,
   isOnShared,
-  LOW_WALL_HEIGHT,
   wallPieces,
-  type DrawnWall,
   type SharedWall,
   type DoorPlace,
 } from "./walls"
@@ -65,10 +63,7 @@ const FLOORS: Readonly<
   kitchen: { pattern: "tiles", color: 0xe9dcc0 },
   passage: { pattern: "boards", color: 0x785349 },
   bar: { pattern: "boards", color: 0x6b4236 },
-  cellar: { pattern: "cobbles", color: 0x7d766c },
 }
-/** How much they shine: all are varnished, glazed or wet but for one. */
-const GLOSS: Partial<Record<Floor["kind"], number>> = { cellar: 0.12 }
 
 /** What is left of the colour of boards that are worn, and of tiles. */
 const worn = (color: number) => mixed(color, 0x6d625a, 0.4)
@@ -82,7 +77,7 @@ const lookOf = ({ kind }: Floor, condition: Condition) => {
 const floorShape = (floor: Floor, config: Config, condition: Condition) => {
   const { pattern, color } = lookOf(floor, condition)
   const shape = block(areaOf(floor, config), -0.1, 0.1, color, 0)
-  return cover(shape, pattern, GLOSS[floor.kind] ?? 0.95)
+  return cover(shape, pattern, 0.95)
 }
 
 /** The floors of a room without the holes in them, where stairs go down. */
@@ -255,8 +250,6 @@ const setDoors = (
 /** A room that is built, in meshes named for what they show. */
 export type BuiltRoom = Readonly<{
   group: Group
-  /** The group for what stands on its floor, which may be lower than its doors: from there up. */
-  onFloor: Group
   /** Its furniture, if it has any. */
   furniture?: Object3D
   /** What is on each of its walls, and the group that goes in. */
@@ -286,8 +279,6 @@ export type BuiltRoom = Readonly<{
   showDisrepair: (state: Pick<GameState, "webs" | "boards">) => void
 }>
 
-const isLowWall = ({ height }: DrawnWall) => height === LOW_WALL_HEIGHT
-
 /** The shapes of all in a room that is on no wall it shares, by the name of their mesh. */
 function* partShapes(
   room: RoomMap,
@@ -299,12 +290,6 @@ function* partShapes(
   config: Config,
 ): Generator<undefined, Record<string, BufferGeometry[]>> {
   const { scenery } = room
-  const deep = depthOf(room, config)
-  /** What stands on the floor or is it, in a room where that is lower than its doors. */
-  const lower = (shapes: BufferGeometry[]) =>
-    deep === 0 ? shapes : shapes.map((shape) => shape.translate(0, -deep, 0))
-  // In such a room the tall walls are built apart from those: see `buildRoom`.
-  const standing = deep === 0 ? plain : plain.filter(isLowWall)
   const furniture: BufferGeometry[] = []
   const pieces = [...piecesOf(room), ...scenery.standing]
   for (const { kind, ...piece } of pieces) {
@@ -317,11 +302,9 @@ function* partShapes(
   yield
   const hangings = hangingShapes(apart, room, condition.walls)
   yield
-  const walls = lower(
-    wallShapes(room, config, standing, plain, condition.walls),
-  )
+  const walls = wallShapes(room, config, plain, condition.walls)
   yield
-  const stairs = [...stairsShapes(room, config), ...descentShapes(room, config)]
+  const stairs = stairsShapes(room, config)
   yield
   // What is in front comes first, so that little is drawn and then hidden.
   return {
@@ -337,10 +320,8 @@ function* partShapes(
     ),
     stairs,
     floor: [
-      ...lower(
-        floorsOf(room).map((floor) =>
-          floorShape(floor, config, condition.floor),
-        ),
+      ...floorsOf(room).map((floor) =>
+        floorShape(floor, config, condition.floor),
       ),
       ...sillShapes(room, config),
     ],
@@ -434,23 +415,6 @@ export function* buildingRoom(
   }
 
   const { plain } = walls
-  const deep = depthOf(room, config)
-  /**
-   * The tall walls of a room that lies lower than its doors, from the level of those up. They
-   * would stand before the room that one looks down from.
-   */
-  const upper = new Group()
-  const onFloor = deep > 0 ? new Group() : group
-  if (deep > 0) {
-    onFloor.position.y = -deep
-    group.add(upper, onFloor)
-    const tall = plain.filter((wall) => !isLowWall(wall))
-    const foots = [...tall, ...Object.values(walls.thin).flat()]
-    yield* addParts(upper, {
-      walls: wallShapes(room, config, tall, plain, condition.walls),
-    })
-    yield* addParts(group, { walls: wallFoots(room, config, foots, deep) })
-  }
   yield* addParts(
     group,
     yield* partShapes(room, apart, drawingsOn(), plain, condition, config),
@@ -543,7 +507,7 @@ export function* buildingRoom(
   }
 
   return {
-    ...{ group, onFloor, furniture, sideOf },
+    ...{ group, furniture, sideOf },
     walls: [
       { part: apart, into: group },
       ...sharedParts.map(({ id, side }) => ({ part: on[id], into: side })),
@@ -560,7 +524,6 @@ export function* buildingRoom(
       openOf = (id) => (doors[id] === true ? 1 : 0),
     ) {
       setDoors(leaves, sharedParts, doors, sideOfDoor, openOf)
-      upper.visible = !shared.some(({ id }) => sideOfDoor(id) === "beyond")
     },
     showDisrepair(state) {
       for (const each of cobwebs)

@@ -44,7 +44,7 @@ test("the friend hosts the game again, and each is who they were", async ({
   await areTogether(ana, bo)
   await holdClock([ana, bo], false)
   await goToLobby(bo, "p2")
-  await takeKey(bo, "room-5", "p2")
+  await takeKey(bo, "room-3", "p2")
   await ana.keyboard.press("Escape")
   await press(ana, "Leave the game")
   await press(ana, "Leave the game")
@@ -73,7 +73,7 @@ test("the friend hosts the game again, and each is who they were", async ({
   await holdClock([ana, bo], true)
   for (const page of [ana, bo]) await press(page, "Ready")
   await areTogether(bo, ana, "Ana")
-  await expect(bo.getByText("Put back the Room 5 key")).toBeVisible()
+  await expect(bo.getByText("Put back the Room 3 key")).toBeVisible()
   const now = await getState(bo)
   expect(now.step - bos.step).toBeLessThan(200)
   expect(withoutPatience(now)).toEqual(

@@ -2,7 +2,7 @@ import { isBooked, roomBookedFor } from "./booked"
 import { todayOf } from "./clock"
 import { CONFIG, type Config } from "./config"
 import { wrongIn } from "./faults"
-import { canBeGiven, isClosing, roomsToGiveIn, type Givable } from "./openRooms"
+import { isClosed, roomsToGiveIn, type Givable } from "./openRooms"
 import type { GameState, Guest } from "./state"
 import { isStayingOn } from "./stays"
 import type { World } from "./world"
@@ -25,7 +25,7 @@ export const isTaken = (
       has === room && plan !== "leave" && id !== exceptBy,
   )
 
-/** What tells which rooms are kept, and which are closed or about to be. */
+/** What tells which rooms are kept, and which are closed. */
 export type WhenOpen = Pick<GameState, "bookings"> & Givable
 
 /** What tells which rooms are free, and which of them are ready. */
@@ -49,7 +49,7 @@ const isFreeIn = (
   room: string,
 ): boolean =>
   !isTaken(state.guests, room) &&
-  canBeGiven(world, state, room) &&
+  !isClosed(world, state, room) &&
   !isBooked(state, room)
 
 /** Whether a room could be given to anybody at once, with nothing left to do in it. */
@@ -77,14 +77,12 @@ export const isFull = (
       (isBooked(when, room) && roomBookedFor(when, guestId) !== room),
   )
 
-/**
- * The rooms that nobody can be given now, though they are open: one that is kept for
- * somebody else, and those that the storm is about to get into.
- */
-export const keptRoomsOf = (world: World, when: WhenOpen): readonly string[] =>
-  Object.keys(world.guestRooms).filter(
-    (room) => isBooked(when, room) || isClosing(world, when, room),
-  )
+/** The rooms that nobody else can be given now, though they are open: one that is booked. */
+export const keptRoomsOf = (
+  world: World,
+  when: Pick<GameState, "bookings">,
+): readonly string[] =>
+  Object.keys(world.guestRooms).filter((room) => isBooked(when, room))
 
 /** Whether somebody has moved into their room, and is out of it for good by a day. */
 const isGoneBy = (guest: Guest, day: number) =>
@@ -101,7 +99,7 @@ export const canBeKept = (
   room: string,
   config: Config = CONFIG,
 ): boolean =>
-  canBeGiven(world, state, room, config) &&
+  !isClosed(world, state, room, config) &&
   !isBooked(state, room) &&
   state.guests.every(
     (guest) =>

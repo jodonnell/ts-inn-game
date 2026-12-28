@@ -3,7 +3,7 @@ import { stateOf } from "@/src/sim/check"
 import { CONFIG } from "@/src/sim/config"
 import { NO_EXTRAS } from "@/src/sim/extras"
 import { NO_INPUT } from "@/src/shared/sim/input"
-import { moneyOf, payEvening, wagesOf } from "@/src/sim/money"
+import { moneyOf, payWages, wagesOf } from "@/src/sim/money"
 import { askedOf } from "@/src/sim/report"
 import type { GameState } from "@/src/sim/state"
 import { interactionsOf } from "@/src/sim/interaction"
@@ -64,7 +64,7 @@ describe("what Sally is paid for full days", () => {
       expect(billOn(firstDay + i).today).toBe(wages[i])
   })
 
-  it("adds up over days of both kinds on which nobody closes the bill", () => {
+  it("adds up over days of both kinds on which nobody closes the report", () => {
     let due = 0
     for (const [i, today] of wages.entries()) {
       expect(billOn(firstDay + i)).toMatchObject({
@@ -76,18 +76,14 @@ describe("what Sally is paid for full days", () => {
 
   it("is what each day cost, however much of it is paid and when", () => {
     const all = wages.reduce((sum, each) => sum + each, 0)
-    let spent = { mortgage: 0, shop: 0, wages: 0 }
+    let spent = { shop: 0, wages: 0 }
     let given = 0
     for (const [i, today] of wages.entries()) {
       // Too little on some evenings, and more than enough on the last
       given += i === wages.length - 1 ? 100_000 : today / 2
       const day = firstDay + i
-      const state = evening(
-        day,
-        given + spent.mortgage,
-        changingOn(on, off, again),
-      )
-      spent = payEvening({ ...state, spent }, day, CONFIG).spent
+      const state = evening(day, given, changingOn(on, off, again))
+      spent = payWages({ ...state, spent }, day, CONFIG).spent
     }
     expect(spent.wages).toBe(all)
   })

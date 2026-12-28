@@ -8,14 +8,12 @@ import { hasOnMenu } from "./menu"
 import { isRoofPuddle, isSpill } from "./mud"
 import { freshPot } from "./pot"
 import { shared } from "./shared"
-import { workOnJunk } from "./junk"
 import { FUSES, isOutOfFuel, isPowerOut, workOnFuses } from "./power"
 import type { FixtureState, GameState, Mud } from "./state"
 import {
   middleOf,
   roomAt,
   type Fixture,
-  type Junk,
   type Rect,
   type RoomMap,
   type World,
@@ -36,7 +34,6 @@ export type Job = Rect &
           | "web"
           | ("board" | "dishes")
           | "juice"
-          | "junk"
           | Station
         )
     /** How many steps one person takes to finish it. */
@@ -45,8 +42,6 @@ export type Job = Rect &
     work: number
     /** It is a board that nobody gets right beside: see disrepair.ts. */
     isTucked?: true
-    /** What sort of junk it is. */
-    kind?: Junk["kind"]
   }>
 
 /** The id of the job that the blocked toilet of a guest room is. */
@@ -206,20 +201,6 @@ const boardsIn = (
     ]
   })
 
-/** What there still is of the junk in a room. */
-const junkIn = (
-  { rooms }: World,
-  { junk }: GameState,
-  room: string,
-  { cellar }: Config,
-): Job[] =>
-  (rooms[room].junk ?? [])
-    .filter(({ id }) => junk[id] !== "gone")
-    .map((piece) => ({
-      ...{ ...piece, type: "junk", work: workOnJunk({ junk }, piece.id) },
-      workSteps: cellar.junk[piece.kind].workSteps,
-    }))
-
 /**
  * What is done now and then, and never in the way of anything else that a press or a hold
  * could do there: see `interactionsOf`.
@@ -232,7 +213,7 @@ const isSleptIn = (state: GameState, room: string) =>
 
 /**
  * What still needs work in a room: its fixtures first, its toilet,
- * its fire, its fuse box, its sink, its press for juice, who is to wash, its drain, its mud, its junk,
+ * its fire, its fuse box, its sink, its press for juice, who is to wash, its drain, its mud,
  * its cobwebs, and its broken boards.
  */
 export const jobsIn = (
@@ -263,7 +244,6 @@ export const jobsIn = (
           : ("mud" as const),
       workSteps: config.mudWorkSteps,
     })),
-  ...junkIn(world, state, room, config),
   ...websIn(world, state, room, config),
   ...boardsIn(world, state, room, config),
 ]
@@ -278,21 +258,11 @@ export const workOn = (
     mud,
     webs,
     boards,
-    junk,
     kitchen,
     bar,
   }: Pick<
     GameState,
-    | (
-        | "fixtures"
-        | "guests"
-        | "fire"
-        | "power"
-        | "mud"
-        | "webs"
-        | "boards"
-        | "junk"
-      )
+    | ("fixtures" | "guests" | "fire" | "power" | "mud" | "webs" | "boards")
     | ("kitchen" | "bar")
   >,
   id: string,
@@ -308,7 +278,6 @@ export const workOn = (
   if (web) return "work" in web ? web.work : 0
   const board = Object.hasOwn(boards, id) ? boards[id] : undefined
   if (board) return board === "mended" ? 0 : board.work
-  if (Object.hasOwn(junk, id)) return workOnJunk({ junk }, id)
   const patch = mud.find((each) => each.id === id)
   if (patch) return patch.work
   const blocked = guests.find(

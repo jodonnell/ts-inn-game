@@ -84,7 +84,7 @@ describe("the handyman, in a state from outside", () => {
 
   it("isn't shut in a closed room", () => {
     const room = "room-5"
-    const closed = { closedRooms: [room], stormHit: { [room]: 0 } }
+    const closed = { closedRooms: [room] }
     const inside = innWorld.guestRooms[room].guestDestination
     const keys = { ...now.keys, [room]: "rack" }
     const guests = now.guests.filter((guest) => guest.room !== room)

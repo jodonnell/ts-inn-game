@@ -68,8 +68,6 @@ const isLitter = (lying: Lying) =>
 const isMinded = (world: World, guest: Guest, lying: Lying, config: Config) => {
   const { minds, unitsPerTile } = config
   const { room, place } = guest
-  // It was in their own hands a moment ago.
-  if (lying.id === guest.snack?.left) return false
   // The quicker question first: most things are far from most guests.
   if (!isNear(place, lying, minds.tiles * unitsPerTile)) return false
   if (!isLitter(lying)) return false

@@ -25,10 +25,7 @@ import { NO_SCENERY } from "@/src/sim/buildWorld"
 
 const TILE = CONFIG.unitsPerTile
 const plain = new MeshBasicMaterial()
-/** All that have any: the cellar has nothing but junk. */
-const rooms = Object.entries(innWorld.rooms).filter(
-  ([name]) => name !== innWorld.cellar,
-)
+const rooms = Object.entries(innWorld.rooms)
 
 const meshOf = (group: Group, name: string) => {
   const found = group.getObjectByName(name) as Mesh | undefined

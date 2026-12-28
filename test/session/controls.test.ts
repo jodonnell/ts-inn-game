@@ -412,12 +412,12 @@ describe("the controls", () => {
     })
 
     it("moves it with the other up and down too on a page, where nobody walks", () => {
-      const bill = { line: "mortgage", choices: ["payMortgage", "sellJunk"] }
-      const page = bill as unknown as Asked
+      const shop = { line: "shop", choices: ["goodNight", "runningShoes"] }
+      const page = shop as unknown as Asked
       controls.takeInput(page)
       keyboard.press("down")
       expect(controls.takeInput(page).choice).toBeNull()
-      expect(controls.cursor()).toBe("sellJunk")
+      expect(controls.cursor()).toBe("runningShoes")
     })
 
     it("walks with the other up and down, and leaves the cursor", () => {

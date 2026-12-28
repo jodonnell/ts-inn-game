@@ -97,7 +97,6 @@ it("reads an input and its number", () => {
     "weHaveRoom",
     "rightWithYou",
     "goOn",
-    "payMortgage",
     "goodNight",
     ...itemsIn(CONFIG),
     ...innItemsIn(CONFIG),

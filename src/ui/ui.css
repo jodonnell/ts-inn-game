@@ -655,11 +655,6 @@
   text-wrap: balance;
 }
 
-/* With the sign under it that has the wood and metal */
-.hud:has(.stock) {
-  --plaque-high: 0.9;
-}
-
 .news .note + .note {
   margin-top: 0.4rem;
 }
@@ -1132,41 +1127,6 @@
   color: #f6c45c;
 }
 
-.takings .in-all {
-  display: flex;
-  gap: 0.5em;
-  padding-bottom: calc(var(--u) * 6);
-  font-size: calc(var(--u) * 32);
-}
-
-/*
- * With its label only for screen readers there is room to read it in a small window, beside
- * the coins.
- */
-.takings .in-all[data-is-plain="true"] {
-  margin-left: calc(var(--u) * 130);
-  padding-bottom: calc(var(--u) * 16);
-  line-height: 1;
-  font-size: calc(var(--u) * 46);
-}
-
-/* Wood and metal, each with its picture before it */
-.stock-line {
-  display: inline-flex;
-  gap: 0.6em;
-}
-
-.stock-line > span {
-  display: inline-flex;
-  gap: 0.22em;
-  align-items: center;
-  font-variant-numeric: lining-nums tabular-nums;
-}
-
-.stock-line svg {
-  height: 1.15em;
-}
-
 .paper {
   position: absolute;
   top: calc(var(--u) * 520);
@@ -1245,64 +1205,15 @@
   text-align: center;
 }
 
-/* Not due yet, so quieter than what is */
-.paper .tomorrow,
+/* Quieter than what is due */
 .paper .forecast {
   color: #6b4836;
   text-align: center;
 }
 
 /*
- * From the bank: on a paper of its own where there is room for it, with letters that
- * don't shrink with the sign.
- */
-.brass-sign:has(.bank-letter) {
-  --below: 10rem;
-}
-
-.bank-letter {
-  position: absolute;
-  top: calc(100% + 0.5rem);
-  left: 0;
-  display: grid;
-  width: 100%;
-  padding: 0.8em 1em;
-  border: 1px solid #b3a88f;
-  background: #fbfaf5;
-  box-shadow: 0 0.4rem 1rem rgb(0 0 0 / 50%);
-  box-sizing: border-box;
-  font-size: clamp(0.85rem, 2.4vw, 1.15rem);
-  line-height: 1.25;
-  white-space: normal;
-  gap: 0.5em;
-}
-
-.bank-letter > dt {
-  color: #7d2430;
-}
-
-.bank-letter > .signed {
-  text-align: right;
-}
-
-@media (orientation: landscape) {
-  .brass-sign:has(.bank-letter) {
-    --beside: clamp(9.5rem, 24vw, 19rem);
-    --below: 0rem;
-  }
-
-  .bank-letter {
-    top: 50%;
-    left: calc(100% + 0.5rem);
-    width: calc(var(--beside) - 0.5rem);
-    font-size: clamp(0.75rem, 1.3vw, 1.15rem);
-    translate: 0 -50%;
-  }
-}
-
-/*
- * The shelves of the shop: over the sign in a tall window, and else on its left. Like the
- * letter they don't shrink with it.
+ * The shelves of the shop: over the sign in a tall window, and else on its left. They
+ * don't shrink with it.
  */
 .brass-sign:has(.shelves) {
   --below: 5.25rem;
@@ -1476,10 +1387,6 @@
   white-space: normal;
 }
 
-.item > .about[data-is-missing="true"] {
-  color: #7d2430;
-}
-
 .item > .price {
   display: grid;
   grid-row: 1 / span 2;
@@ -1491,14 +1398,7 @@
   row-gap: calc(var(--u) * 2);
 }
 
-/* Under the price in money, as the rest of it */
-.price .stock-line {
-  margin-top: calc(var(--u) * 5);
-  font-size: calc(var(--u) * 45);
-  line-height: 1.15;
-}
-
-/* The same place */
+/* Under its price */
 .item .missing {
   color: #7d2430;
   font-size: calc(var(--u) * 45);
@@ -1531,21 +1431,6 @@
 .item button:focus-visible {
   outline: max(2px, var(--u) * 8) solid #85262c;
   outline-offset: calc(var(--u) * 4);
-}
-
-/* On the bill, as one of its lines */
-.paper .sale {
-  color: #2f5a3c;
-  grid-template-columns: 1fr auto;
-}
-
-.paper .sale dt {
-  grid-column: 1;
-}
-
-.paper .sale button {
-  margin-right: calc(var(--u) * 14);
-  padding-block: 0;
 }
 
 /* What the kitchen can make: see MenuTree.tsx */
@@ -1780,8 +1665,7 @@
     forced-color-adjust: none;
   }
 
-  .turns svg,
-  .stock-line svg {
+  .turns svg {
     display: block;
   }
 
@@ -1835,18 +1719,6 @@
 @media (prefers-reduced-motion: no-preference) {
   .clock .shakes {
     animation: bell-shakes 0.09s ease-in-out infinite alternate;
-  }
-
-  /* Let down from behind the plaque as it comes */
-  .clock .stock {
-    animation: sign-comes 0.6s cubic-bezier(0.22, 1.25, 0.36, 1);
-  }
-
-  /* As some is added or spent */
-  .picture.jumps {
-    transform-box: fill-box;
-    transform-origin: 50% 100%;
-    animation: picture-jumps 0.45s ease-out;
   }
 
   .mark {
@@ -1921,27 +1793,6 @@
 
   .clock {
     animation: appears 0.33s ease-out;
-  }
-
-  @keyframes sign-comes {
-    from {
-      translate: 0 -200px;
-    }
-  }
-
-  @keyframes picture-jumps {
-    20% {
-      scale: 1.15 0.8;
-    }
-
-    50% {
-      scale: 0.98 1.12;
-      translate: 0 -26%;
-    }
-
-    80% {
-      scale: 1.07 0.92;
-    }
   }
 
   @keyframes let-down {

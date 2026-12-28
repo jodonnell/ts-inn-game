@@ -1,4 +1,3 @@
-import type { LetterId } from "@/src/sim/letters"
 import type { DoorCards } from "@/src/render/innScene"
 import type { Season, Weekday } from "@/src/sim/clock"
 import type { ExtraId, InnItemId, ItemId } from "@/src/sim/config"
@@ -7,7 +6,6 @@ import type { LineId, SaidId } from "@/src/sim/dialogue"
 import type { EndId } from "@/src/sim/extras"
 import type { HireId } from "@/src/sim/hiring"
 import type { Job } from "@/src/sim/jobs"
-import type { Stock } from "@/src/sim/junk"
 import type { PanTap } from "@/src/sim/cooking"
 import type { ServeTap } from "@/src/sim/serving"
 import type { Lack } from "@/src/sim/faults"
@@ -41,7 +39,6 @@ export type TapHint =
         | "talk"
         | "openDoor"
         | "closeDoor"
-        | "tryStuckDoor"
         | "basketFull"
         | "needsHands"
         | "binFull"
@@ -172,17 +169,8 @@ export type ReportId =
   | "tomorrow"
   | "nobodyLeaves"
 
-/** What is said of what a day costs besides numbers. */
-export type MortgageId =
-  | "title"
-  | "due"
-  | "have"
-  | "today"
-  | "wages"
-  | "lyle"
-  | HandId
-  | "before"
-  | "paid"
+/** Who is paid in the evening. */
+export type StaffId = "sally" | Hand
 
 /** Who is hired by the day, but for Lyle, who has more to be said of him. */
 export type HandId = Exclude<Hand, typeof LYLE>
@@ -198,8 +186,7 @@ export type LyleId = "name" | "about" | "letGo"
 
 /** What is said in the shop besides its things. */
 export type ShopId =
-  // Over the wood and metal that there is
-  "stock" | "title" | "have" | "yours" | "takeBack" | "previous" | "next"
+  "title" | "have" | "yours" | "takeBack" | "previous" | "next"
 
 /** What the menu says, and the lobby. */
 export const MENU_IDS = [
@@ -347,12 +334,6 @@ export const LONGEST_SENTENCE = 45
 export type Sentences = readonly string[]
 type Said<Id extends string> = Readonly<Record<Id, Sentences>>
 
-/** The most letters in what the bank writes, for it to fit beside or under the bill. */
-export const LONGEST_LETTER = 150
-
-/** What the bank writes, above all to who can't pay all of the mortgage, and how it signs that. */
-type Letter = Readonly<{ text: string; signed: string }>
-
 /** Every word in one language. Leaving any of it out is a type error. */
 export type Language = Readonly<{
   /** What a guest asks for is the last sentence, to be seen when they stop. */
@@ -361,15 +342,11 @@ export type Language = Readonly<{
   complaint: Said<Wrong>
   choice: Texts<Exclude<SaidId, EndId | HireId | MenuWareId>>
   report: Texts<ReportId>
-  mortgage: Texts<MortgageId>
-  mortgageLeft: string
-  bankLeaves: string
+  /** What each of the staff costs, and what they are owed from before. */
+  staff: Texts<StaffId | "before">
+  wagesLeft: string
   inDebt: string
-  mortgageTomorrow: string
   forecast: Texts<Forecast>
-  bankWrites: string
-  /** On the first evening in a row, the second, and all after that. */
-  bankLetters: Readonly<Record<LetterId, Letter>>
   shop: Texts<ShopId>
   /** What each of its shelves is for, and how one is called with something new to pay for. */
   shelf: Texts<ShelfId>
@@ -410,10 +387,6 @@ export type Language = Readonly<{
   /** The repair of a closed room, and what comes of it. */
   repairRoom: string
   aboutRepair: string
-  /** What of it is for sale. */
-  aboutSale: string
-  /** So much of what the junk in the cellar gives. */
-  stock: Texts<keyof Stock>
   missing: string
   /** Why a guest's stay has its stars. */
   reason: Texts<Reason>
@@ -427,14 +400,12 @@ export type Language = Readonly<{
   /** What was paid for something other than a stay, in the report on the day. */
   tips: string
   checkedOut: string
-  stormGotInto: string
   /** In the morning after it was paid for. */
   repaired: string
   /** On the morning on which it opens. */
   kitchenNew: string
   barNew: string
   wingNew: string
-  cellarNew: string
   floorNew: string
   /** What is made in the kitchen, for a prompt there. */
   dish: Texts<Course>

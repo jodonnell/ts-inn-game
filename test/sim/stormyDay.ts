@@ -2,7 +2,7 @@ import type { Config } from "@/src/sim/config"
 import type { GameState, Guest } from "@/src/sim/state"
 import type { Place } from "@/src/sim/world"
 import { EAGER, morning, untilSo } from "./downstairs"
-import { ALL_REPAIRED, DAY, HOUR, NOBODY_COMES } from "./saturday"
+import { DAY, HOUR, NOBODY_COMES } from "./saturday"
 
 /*
  * A day on which it storms and nobody goes out, see stormIn.ts: with guests who are up in
@@ -36,7 +36,7 @@ export const stormyMorning = ({
     ...{ ...others, minutes },
     change: { decided: STORMY, walked: undefined, ...change },
   }),
-  ...{ ...ALL_REPAIRED, ...NOBODY_COMES },
+  ...{ ...NOBODY_COMES },
   troubles: { random: 1, day: STORMY, due: [], seen: [] },
   stormIn: { ...STORM, random: 1, due },
 })

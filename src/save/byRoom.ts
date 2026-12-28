@@ -1,5 +1,4 @@
 import { brokenIn } from "@/src/sim/boards"
-import { junkOf } from "@/src/sim/junk"
 import { bucketIdsOf } from "@/src/sim/buckets"
 import { cartAtHome, cartOnFloor } from "@/src/sim/cart"
 import { isAsleep, isInSeat, isOffFeet } from "@/src/sim/beds"
@@ -330,7 +329,7 @@ const CAN_BE_SO = [
   ...(["sawMouse", "sawCobwebs", "sawBrokenFloor", "sawLitter"] as const),
   ...(["madeUp", "notMadeUp", "lateWish", "noCoffee", "ignored"] as const),
   ...(["disturbed", "wantedQuiet", "heardSinging", "heardWasher"] as const),
-  ...(["heardKaraoke", "doorLeftOpen", "cookies", "bathrobes"] as const),
+  ...(["doorLeftOpen", "cookies", "bathrobes"] as const),
   ...(["leavesMess", "tellsOfDoor", "passed", "dogWalked"] as const),
   ...(["heardDog", "wasCold"] as const),
   ...(["wetBed", "shelters", "coopedUp"] as const),
@@ -567,9 +566,6 @@ const websOf = ({ rooms }: World): readonly string[] =>
 
 const boardsOf = (world: World): readonly string[] =>
   [...brokenIn(world)].sort()
-
-const junkIn = (world: World): readonly string[] =>
-  [...junkOf(world).keys()].sort()
 
 /** What `say` says of each of these that isn't as at first, or nothing if all are. */
 const listOf = <T>(
@@ -832,11 +828,7 @@ export const placedByRoom = (world: World, state: GameState) => ({
   boards: listOf(boardsOf(world), state.boards, (board) =>
     board === "mended" ? 1 : board,
   ),
-  junk: listOf(junkIn(world), state.junk, (piece) =>
-    piece === "gone" ? 1 : piece,
-  ),
   closedRooms: state.closedRooms.length > 0 ? state.closedRooms : undefined,
-  stormHit: orNothing(state.stormHit),
   reopensOn: orNothing(state.reopensOn),
   innOwns: state.innOwns.length > 0 ? state.innOwns : undefined,
   kitchen: state.kitchen ?? undefined,
@@ -982,7 +974,6 @@ const STEP = CONFIG.unitsPerTile / 8
 const standingSpotsIn = (
   world: World,
   doors: GameState["doors"],
-  junk: GameState["junk"],
   room: string,
 ): Place[] => {
   const { x, y, width, height } = world.rooms[room]
@@ -992,7 +983,7 @@ const standingSpotsIn = (
       const spot = { x: across, y: down }
       if (
         findRoom(world, spot) === room &&
-        !isStuckIn(world, doors, spot, CONFIG, junk)
+        !isStuckIn(world, doors, spot, CONFIG)
       ) {
         spots.push(spot)
       }
@@ -1042,12 +1033,8 @@ const isOnNothing = (world: World, room: string, mud: unknown) => {
 export const placedInInn =
   (world: World) => (state: Readonly<Record<string, unknown>>) => {
     const doors = openDoorsIn(world, state.doors)
-    const junk = ofList(junkIn(world), state.junk, (said) =>
-      said === 1 ? "gone" : said,
-    ) as GameState["junk"]
     const canStand = (room: string, spot: Place) =>
-      findRoom(world, spot) === room &&
-      !isStuckIn(world, doors, spot, CONFIG, junk)
+      findRoom(world, spot) === room && !isStuckIn(world, doors, spot, CONFIG)
     // Found once for each room, and only for those somebody is stuck in.
     const spotsIn = new Map<string, Place[]>()
     /**
@@ -1057,8 +1044,7 @@ export const placedInInn =
      */
     const standingSpot = (room: string, place: Place): Place => {
       if (canStand(room, place)) return place
-      const spots =
-        spotsIn.get(room) ?? standingSpotsIn(world, doors, junk, room)
+      const spots = spotsIn.get(room) ?? standingSpotsIn(world, doors, room)
       spotsIn.set(room, spots)
       return (
         spots.reduce<Place | undefined>(
@@ -1071,19 +1057,15 @@ export const placedInInn =
       )
     }
     /**
-     * Where something lies: as it did, or clear of a seat, a table, a banister or junk that
+     * Where something lies: as it did, or clear of a seat, a table or a banister that
      * is there by now, as nobody would see it under there.
      */
     const clearOfAll = <T extends Place>(at: T, room: string, size: Size) => {
       const middle = middleOf({ ...at, ...size })
-      const { furniture, junk: pieces = [] } = world.rooms[room]
-      const isUnder =
-        furniture.some(
-          (piece) => MOVED.includes(piece.kind) && isWithin(middle, piece),
-        ) ||
-        pieces.some(
-          (each) => junk[each.id] !== "gone" && isWithin(middle, each),
-        )
+      const { furniture } = world.rooms[room]
+      const isUnder = furniture.some(
+        (piece) => MOVED.includes(piece.kind) && isWithin(middle, piece),
+      )
       if (!isUnder) return at
       const spot = standingSpot(room, middle)
       const [x, y] = [at.x + spot.x - middle.x, at.y + spot.y - middle.y]
@@ -1188,10 +1170,8 @@ export const placedInInn =
       boards: ofList(boardsOf(world), state.boards, (said) =>
         said === 1 ? "mended" : said,
       ),
-      junk,
       phone: phoneOfSave(state.phone),
       closedRooms: state.closedRooms ?? [],
-      stormHit: state.stormHit ?? {},
       reopensOn: state.reopensOn ?? {},
       innOwns: state.innOwns ?? [],
       kitchen: state.kitchen ?? null,

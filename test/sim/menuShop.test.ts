@@ -97,7 +97,7 @@ describe("the menu in the shop", () => {
     const { price } = CONFIG.menu[juice]
     const isNews = (state: GameState) =>
       treeIn(state)[0].wares.some((ware) =>
-        isWorthALook(inn, state, state.players[0], ware, CONFIG),
+        isWorthALook(state, state.players[0], ware, CONFIG),
       )
     expect(isNews(shopping(price))).toBe(true)
     expect(isNews(shopping(1))).toBe(false)

@@ -96,10 +96,10 @@ const withUnmade = (world: World, state: GameState): GameState => {
 
 /**
  * An early morning with one guest at the desk and their mud on the floor, those asleep in
- * their rooms whom the plan of the inn names, and a room to be made up.
+ * their rooms whom the plan of the inn names, and a room to be made up. No room is boarded up any more.
  */
 export const busyMorning = (world: World, options: GameOptions): GameState => {
-  const game = createGame(world, options)
+  const game = { ...createGame(world, options), closedRooms: [] }
   const { guests, ...walked } = walkedIn(world, game)
   const slept = withSleepers(world, { ...game, ...walked }, CONFIG)
   // Nobody else comes on the first day, or phones, unless a test has them do so

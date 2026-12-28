@@ -102,11 +102,8 @@ it("says which version of saves it is, and where everybody is by their room", ()
     "laundry",
     "webs",
     "boards",
-    "junk",
-    "junkSpent",
     "rewards",
     "closedRooms",
-    "stormHit",
     "reopensOn",
     "innOwns",
     "extras",
@@ -119,7 +116,6 @@ it("says which version of saves it is, and where everybody is by their room", ()
     "dumpsters",
     "ajar",
     "earned",
-    "parrot",
     "cat",
     "handyman",
     "kitchen",
@@ -469,22 +465,6 @@ it("has a value for each cobweb and each broken board, once any isn't as at firs
     expect(savedGame().state).not.toHaveProperty(field)
 })
 
-it("knows which junk is gone, and keeps the work on the rest", () => {
-  const cellar = innWorld.rooms[innWorld.cellar!]
-  const [begun, ...others] = cellar.junk!
-  const gone = Object.fromEntries(others.map(({ id }) => [id, "gone" as const]))
-  const state: GameState = {
-    ...emptyInn(CONFIG.cellar.opensOn, 12 * HOUR),
-    // Where junk was somebody can stand, and is still there afterwards.
-    players: [{ id: "ann", place: middleOf(cellar.floors[0]) }],
-    junk: { [begun.id]: { work: 7 }, ...gone },
-    junkSpent: { wood: 3, metal: 1, paid: 2 },
-  }
-  expect(readSave(writeSave(state))).toEqual({ ok: true, state })
-  for (const field of ["junk", "junkSpent"])
-    expect(savedGame().state).not.toHaveProperty(field)
-})
-
 it("has only the time of a call of which nothing else is known yet", () => {
   const calls = [
     { at: 700, by: game.guests[0].id, what: "towel" as const },
@@ -659,21 +639,15 @@ it("keeps which rooms are closed, and says nothing of it while none is", () => {
   expect(saved.state).toHaveProperty("closedRooms", [first, third])
 })
 
-it("keeps when the storm got into a room, and says nothing of it until it has", () => {
-  const [room] = Object.keys(innWorld.guestRooms)
-  const state = { ...game, stormHit: { [room]: game.step } }
-  expect(readSave(writeSave(state))).toEqual({ ok: true, state })
-  expect(savedGame().state).not.toHaveProperty("stormHit")
-  const saved = JSON.parse(writeSave(state)) as { state: object }
-  expect(saved.state).toHaveProperty("stormHit", state.stormHit)
-})
-
 it("says on which day a repaired room is open again, once any is paid for", () => {
-  const room = Object.keys(innWorld.guestRooms).find((each) =>
-    game.guests.every((guest) => guest.room !== each),
+  const { guestRooms } = innWorld
+  const room = Object.keys(guestRooms).find(
+    (each) => guestRooms[each].isBoardedUp,
   )!
   const state = {
-    ...{ ...game, closedRooms: [room], stormHit: { [room]: game.step } },
+    ...{ ...game, closedRooms: [room] },
+    guests: game.guests.filter((guest) => guest.room !== room),
+    keys: { ...game.keys, [room]: "rack" as const },
     reopensOn: { [room]: todayOf(game, CONFIG) + 1 },
   }
   expect(savedGame().state).not.toHaveProperty("reopensOn")
@@ -896,7 +870,6 @@ it.each<[string, object]>([
     ],
     phone: [null, 5, {}, { calls: [["0", "gus"]] }],
     boards: [null, {}, 5, [null], [2], ["gone"], [{ work: -1 }]],
-    junk: [null, {}, 5, [null], [2], ["mended"], [{ work: -1 }]],
     bins: [undefined, null, [], 5, { "room-1": null }, { attic: 1 }],
     cans: [null, [], 5, { "supply-closet": null }, { "room-1": 1 }],
     dumpsters: [null, [], 5, { street: null }, { "room-1": 1 }],

@@ -30,13 +30,7 @@ const spansOf = (rects: readonly Rect[], config: Config) =>
 
 /** Everything in a room that blocks walking. */
 const blockedSpans = (room: RoomMap, config: Config) =>
-  spansOf(
-    [
-      ...[...room.walls, ...room.furniture, ...room.fixtures],
-      ...(room.junk ?? []),
-    ],
-    config,
-  )
+  spansOf([...room.walls, ...room.furniture, ...room.fixtures], config)
 
 /** What is left of a rectangle with a hole cut out of it: up to four pieces. */
 export const cut = (rect: Rect, hole: Rect): Rect[] => {
@@ -135,45 +129,6 @@ const blockedNear = (
   return spans
 }
 
-/** What is left of the junk, by the state of it, as that changes only while somebody digs. */
-const leftFor = new WeakMap<
-  GameState["junk"],
-  Readonly<{ world: World; config: Config; spans: ReturnType<typeof spansOf> }>
->()
-
-const NOTHING: ReturnType<typeof spansOf> = []
-const ALL_THERE: GameState["junk"] = {}
-
-/**
- * The junk that is in the way of somebody here. That is only asked in the cellar: anywhere
- * else it is as if there were none.
- */
-const junkBy = (
-  world: World,
-  { x, y }: Point,
-  junk: GameState["junk"],
-  config: Config,
-) => {
-  if (world.cellar === undefined) return NOTHING
-  const room = world.rooms[world.cellar]
-  const isDown =
-    x >= room.x &&
-    x <= room.x + room.width &&
-    y >= room.y &&
-    y <= room.y + room.height
-  if (!isDown) return NOTHING
-  const last = leftFor.get(junk)
-  if (
-    last?.world === world &&
-    last.config.playerHalfSize === config.playerHalfSize
-  )
-    return last.spans
-  const left = (room.junk ?? []).filter(({ id }) => junk[id] !== "gone")
-  const spans = spansOf(left, config)
-  leftFor.set(junk, { world, config, spans })
-  return spans
-}
-
 /** Whether a player at this spot would be in or against something solid. */
 export const isStuck = ({ x, y }: Point, room: RoomMap, config: Config) =>
   blockedSpans(room, config).some(
@@ -182,23 +137,17 @@ export const isStuck = ({ x, y }: Point, room: RoomMap, config: Config) =>
 
 /**
  * Whether a player at this spot would be in or against something solid in the
- * inn, with these doors open: the doorway of an open door is no wall. All junk is
- * in the way, unless it is said which of it is gone.
+ * inn, with these doors open: the doorway of an open door is no wall.
  */
 export const isStuckIn = (
   world: World,
   doors: GameState["doors"],
   place: Point,
   config: Config,
-  junk: GameState["junk"] = ALL_THERE,
-): boolean => {
-  const isIn = (thing: Readonly<{ x: Span; y: Span }>) =>
-    isWithin(place.x, thing.x) && isWithin(place.y, thing.y)
-  return (
-    blockedNear(world, doors, place, config).some(isIn) ||
-    junkBy(world, place, junk, config).some(isIn)
+): boolean =>
+  blockedNear(world, doors, place, config).some(
+    (thing) => isWithin(place.x, thing.x) && isWithin(place.y, thing.y),
   )
-}
 
 /** Where a walk along one axis ends, given the spans that lie across it. */
 const walkAxis = (start: number, change: number, spans: readonly Span[]) =>
@@ -211,8 +160,7 @@ const walkAxis = (start: number, change: number, spans: readonly Span[]) =>
 
 /**
  * The player after one step of walking. The walls of every room are in the way,
- * but for the doorways of open doors, and in the cellar the junk that isn't gone. Past the
- * middle of stairs they are on the next floor.
+ * but for the doorways of open doors. Past the middle of stairs they are on the next floor.
  */
 export const walk = (
   world: World,
@@ -220,7 +168,6 @@ export const walk = (
   player: Player,
   { moveX, moveY }: PlayerInput,
   config: Config,
-  junk: GameState["junk"] = ALL_THERE,
 ): Player => {
   if (moveX === 0 && moveY === 0) return player
   const isDiagonal = moveX !== 0 && moveY !== 0
@@ -228,9 +175,7 @@ export const walk = (
     config.playerSpeed * (isDiagonal ? Math.SQRT1_2 : 1),
   )
   const { place } = player
-  const inWay = junkBy(world, place, junk, config)
-  const built = blockedNear(world, doors, place, config)
-  const blocked = inWay.length > 0 ? [...built, ...inWay] : built
+  const blocked = blockedNear(world, doors, place, config)
   const x = walkAxis(
     place.x,
     moveX * distance,

@@ -105,26 +105,19 @@ describe("the man with the thermos", () => {
 
 describe("who phones", () => {
   /** On how many of many evenings somebody does, and who. */
-  const callsOf = (paidUp: number) =>
-    Array.from({ length: 400 }, (_, seed) => {
-      const start = at(evening({ day: 3 }), 3 * DAY + rules.calls.from)
-      const bookings = { random: seed * 7919, day: 2 }
-      const { bookings: after } = stepBookings(
-        innWorld,
-        { ...start, bookings, paidUp },
-        CONFIG,
-      )
-      return after.call?.who
-    }).filter((who) => who !== undefined)
+  const calls = Array.from({ length: 400 }, (_, seed) => {
+    const start = at(evening({ day: 3 }), 3 * DAY + rules.calls.from)
+    const bookings = { random: seed * 7919, day: 2 }
+    const { bookings: after } = stepBookings(
+      innWorld,
+      { ...start, bookings },
+      CONFIG,
+    )
+    return after.call?.who
+  }).filter((who) => who !== undefined)
 
   it("is any of them, and nobody on some evenings", () => {
-    const calls = callsOf(2)
     expect(new Set(calls)).toEqual(new Set(Object.keys(rules.callers)))
     expect(calls.length / 400).toBeCloseTo(rules.percent / 100, 1)
-  })
-
-  it("is somebody more often once the inn owes the bank", () => {
-    expect(rules.percentOwing).toBeGreaterThan(rules.percent)
-    expect(callsOf(1).length / 400).toBeCloseTo(rules.percentOwing / 100, 1)
   })
 })

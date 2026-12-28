@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { readSave, writeSave } from "@/src/save/format"
 import { stepArrivals } from "@/src/sim/arrivals"
-import { isBooked, withoutRoom } from "@/src/sim/booked"
+import { isBooked } from "@/src/sim/booked"
 import { stateOf } from "@/src/sim/check"
 import { CONFIG } from "@/src/sim/config"
 import type { ChoiceId } from "@/src/sim/dialogue"
@@ -9,10 +9,8 @@ import { isAnyReady, isFull, keptRoomsOf } from "@/src/sim/freeRooms"
 import { NO_INPUT, type Inputs } from "@/src/shared/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
 import { payBill } from "@/src/sim/checkingOut"
-import { innWorld } from "@/src/sim/rooms"
 import type { GameState, Guest } from "@/src/sim/state"
 import { keepPromises, toldTo } from "@/src/sim/talking"
-import { stepStormDamage } from "@/src/sim/stormDamage"
 import { roomAt } from "@/src/sim/world"
 import { quietInn as world } from "../quietInn"
 import {
@@ -95,22 +93,6 @@ describe("a room that is kept for somebody", () => {
     const kept = keptRoomsOf(world, state)
     const paid = payBill(state, leaves.id, "ann", state.step, CONFIG, kept)
     expect(paid.keys[KEPT]).toBe("rack")
-  })
-
-  it("isn't held up by it as the storm gets into it", () => {
-    const [room] = Object.entries(innWorld.guestRooms).find(
-      ([, { closesOn }]) => closesOn !== undefined,
-    )!
-    const kept = { ...promised.bookings.kept!, room }
-    const place = world.rooms.street.markers["front-door"]
-    const state = {
-      ...{ ...promised, stormHit: {}, players: [{ id: "ann", place }] },
-      bookings: { ...promised.bookings, kept },
-    }
-    const after = stepStormDamage(innWorld, state, CONFIG)
-    expect(after.closedRooms).toContain(room)
-    expect(after.bookings.kept).toBeDefined()
-    expect(after.bookings.kept!.room).toBeUndefined()
   })
 
   it("makes for one less of those who come that day", () => {
@@ -220,18 +202,6 @@ describe("who has booked a room", () => {
     const told = when({ ...waiting, guests: [...waiting.guests, late] }, isTold)
     const { choices } = toldTo(world, told, "ann")!
     expect(choices).toEqual(["weHaveRoom", "noRoomTonight"])
-  })
-
-  it("waits as others do if it has closed meanwhile", () => {
-    const { bookings } = promised
-    const closed = {
-      ...nextDay([], { bookings: withoutRoom(bookings, KEPT) }),
-      closedRooms: [KEPT],
-    }
-    const came = when(closed, planIs("wait"))
-    expect(stateOf(came, world)).toBe(came)
-    const told = when(came, isTold)
-    expect(toldTo(world, told, "ann")!.choices).not.toContain("giveBooked")
   })
 
   it("isn't let down while the room is there, though the inn is full for others", () => {
