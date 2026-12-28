@@ -22,6 +22,8 @@ const LOUDNESS: Readonly<Record<Stem, number>> = {
   ...{ dread: 0.24, hooves: 0.2, break: 0.21, chase: 0.16, lure: 0.14 },
 }
 
+type Trip = { stems: Stems | null }
+
 /** In seconds: an MP3 may begin a little late, so a round begins and ends so far into it. */
 const INTO = 0.1
 const LEAD = 0.05
@@ -53,7 +55,7 @@ export const createStreetMusic = ({
   const out = context.createGain()
   out.connect(context.destination)
   /** The stems of this trip, once they have loaded. */
-  let trip: { stems: Stems | null } | null = null
+  let trip: Trip | null = null
   /** How far into its round the piece is when it starts next. */
   let at = 0
   let going: Readonly<{
@@ -120,7 +122,8 @@ export const createStreetMusic = ({
         return
       }
       if (!trip) {
-        const own: NonNullable<typeof trip> = (trip = { stems: null })
+        const own: Trip = { stems: null }
+        trip = own
         load().then(
           (stems) => (own.stems = stems),
           () => {}, // The street does without.
