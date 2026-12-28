@@ -2,6 +2,7 @@ import { farBetween } from "@/src/outside/combat/sim/yard/geometry"
 import { CONFIG } from "@/src/sim/config"
 import { findRoom, type Place, type World } from "@/src/sim/world"
 import { middleOf } from "@/src/shared/sim/places"
+import { worldOf } from "@/src/sim/wings"
 import { insideFrontDoor } from "@/src/sim/ways"
 import { isScrubbing } from "../sim/air"
 import { isOut } from "../sim/people"
@@ -67,7 +68,7 @@ const sourcesIn = (world: World, state: WholeState): readonly Source[] => {
 
 /** What a player hears as one state becomes the next that is seen, and how loud, up to 1. */
 export const heardOfEvents = (
-  world: World,
+  inn: World,
   last: WholeState | undefined,
   now: WholeState,
   playerId: string,
@@ -75,6 +76,7 @@ export const heardOfEvents = (
   const own = now.players.find(({ id }) => id === playerId)
   if (!last || !own || own.inBed !== undefined || isOut(now, playerId))
     return []
+  const world = worldOf(inn, now)
   return sourcesIn(world, now).flatMap(({ name, since, place, door }) => {
     // Not each step is seen, if a window is slow.
     const [before, after] = [last, now].map(({ step }) =>

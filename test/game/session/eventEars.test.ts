@@ -3,6 +3,8 @@ import { eventInTown } from "@/src/game/sim/events/tryOut"
 import { FILTER } from "@/src/game/sim/events/numbers"
 import type { Fever } from "@/src/game/sim/events/state"
 import type { WholeState } from "@/src/game/sim/state"
+import { WING_TRIALS } from "@/src/game/sim/tryWing"
+import { worldOf } from "@/src/sim/wings"
 import { heardOfEvents } from "@/src/game/session/eventEars"
 import { innWorld } from "@/src/sim/rooms"
 import { insideFrontDoor } from "@/src/sim/ways"
@@ -99,6 +101,32 @@ describe("a guest with a fever", () => {
     const atDoor = withAt(lies, hallwayEntrance)
     expect(names(atDoor, 700)).toEqual(["coughsInBed"])
     expect(names(withAt(lies, innWorld.desk), 700)).toEqual([])
+  })
+
+  it("is heard at a door in the wing too, once that is open", () => {
+    const { wings, closedRooms, ...home } = WING_TRIALS["town-wing-open"](
+      ...([innWorld, options] as const),
+    )
+    const inn = worldOf(innWorld, { wings })
+    const [room] = innWorld.wings!["east-wing"].guestRooms
+    const { guestDestination, hallwayEntrance } = inn.guestRooms[room]
+    const ill = lies.guests.find(({ id }) => id === fever!.who)!
+    const guest = { ...ill, room, place: guestDestination }
+    const now = { ...home, wings, closedRooms, guests: [guest] }
+    const since = { since: now.step - 1 }
+    const { step } = now
+    const heard = Array.from({ length: 700 }, (_, i) =>
+      heardOfEvents(
+        innWorld,
+        withFever(withAt({ ...now, step: step + i }, hallwayEntrance), since),
+        withFever(
+          withAt({ ...now, step: step + i + 1 }, hallwayEntrance),
+          since,
+        ),
+        "ann",
+      ),
+    ).flat()
+    expect(heard.map(({ name }) => name)).toContain("coughsInBed")
   })
 
   it("no longer does once they have had medicine", () => {

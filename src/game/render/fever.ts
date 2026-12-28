@@ -244,7 +244,7 @@ export const createFeverView = (stage: Stage): MoreView => {
         ill &&
         room !== null &&
         shown.includes(room) &&
-        roomAt(world, place) === room,
+        roomAt(stage.world, place) === room,
     )
   let glows: readonly MoreGlow[] = []
   return {
