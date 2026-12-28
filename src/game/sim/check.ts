@@ -16,7 +16,7 @@ import {
 } from "@/src/shared/sim/is"
 import { placesIn } from "@/src/sim/check/places"
 import { CONFIG, type Config } from "@/src/sim/config"
-import { isFound, isRounds } from "@/src/outside/combat/sim/raid/check"
+import { isGunId, isRounds } from "@/src/outside/combat/sim/raid/check"
 import {
   isBags,
   isLeft,
@@ -155,7 +155,7 @@ const townIn = (world: World): Is<Town> => {
       recordOf<Person>({
         ...{ at: keyOf({ inn: 0, street: 0 }), hearts: whole(0, MOST_HEARTS) },
         blue: maybe(whole(0, MOST_HEARTS)),
-        ...{ arms: setOf(isFound), rounds: isRounds },
+        ...{ arms: setOf(isGunId), rounds: isRounds },
       }),
     ),
     ...{ owns: setOf(keyOf(WARES)), meals: listed(setOf(keyOf(MEALS))) },
