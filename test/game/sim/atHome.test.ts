@@ -49,7 +49,7 @@ const heardOut = (state: WholeState, who: string): WholeState => {
 const lineOfAnn = (state: WholeState): LineId | undefined =>
   state.town!.talks.ann?.line
 
-const patient = first.town!.patient.id
+const patient = first.town!.patient!.id
 const teller = first.town!.teller!
 const guestOf = (state: WholeState, id: string) =>
   state.guests.find((each) => each.id === id)
@@ -90,7 +90,7 @@ describe("an afternoon at the inn", () => {
     for (const seed of [1, 2, 3, 4]) {
       const first = begun(["ann"], seed)
       const { patient, teller } = first.town!
-      const calls = [patient.id, teller!].map((by) => ({
+      const calls = [patient!.id, teller!].map((by) => ({
         ...{ by, what: "towels", at: timeOf(first, CONFIG) + 1 },
       })) as unknown as WholeState["phone"]["calls"]
       let state: WholeState = { ...first, phone: { ...first.phone, calls } }
@@ -130,7 +130,7 @@ describe("who was hurt", () => {
 
   it("gets the medicine, and is better each day, and up in the end", () => {
     expect(given.town!.stock.medicine).toBe(0)
-    expect(given.town!.patient.since).toBe(today(given))
+    expect(given.town!.patient!.since).toBe(today(given))
     const later = (days: number): WholeState => ({
       ...withTown(given, {
         patient: { id: patient, since: today(given) - days },

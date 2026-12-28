@@ -75,7 +75,7 @@ describe.each([{ players: ["ann"] }, { players: ["ann", "bob"] }])(
       const first = until(before(begun(players)), isOn)
       const { patient } = first.town!
       const guestAt = (state: WholeState) =>
-        state.guests.find(({ id }) => id === patient.id)!
+        state.guests.find(({ id }) => id === patient!.id)!
       const later = after(first, 100)
       expect(guestAt(later).place).toEqual(guestAt(first).place)
       expect(hasDined(guestAt(later))).toBe(true)

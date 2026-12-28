@@ -5,6 +5,7 @@ import type { Rules } from "@/src/shared/session/rules"
 import { innWorld } from "@/src/sim/rooms"
 import { stateOf } from "../sim/check"
 import type { WholeState } from "../sim/state"
+import { SKIP_OPENING } from "../sim/opening"
 import { foresee, tick } from "../sim/tick"
 import { isChestChoice } from "@/src/outside/town/sim/chest"
 import { isSearchChoice } from "@/src/outside/town/sim/searching"
@@ -19,7 +20,8 @@ export const gameRules: Rules<WholeState> = {
   isChoice: (choice) =>
     innRules.isChoice(choice) ||
     isSearchChoice(choice) ||
-    isChestChoice(choice),
+    isChestChoice(choice) ||
+    choice === SKIP_OPENING,
   /** A whole fight is foreseen, and in the inn only where the player is. */
   foresee(first, playerId) {
     const inn = foreseeInn(innWorld, first, playerId, {

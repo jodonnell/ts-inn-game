@@ -179,6 +179,24 @@ describe("startGame", () => {
     )
   })
 
+  it("begins with the opening, in what is built for players too, which a held key skips", async () => {
+    vi.stubEnv("MODE", "production")
+    window.history.replaceState(null, "", "/?new&event=opening")
+    await start()
+    // In an inn without any light nobody has a clock over it.
+    await soon(() => expect(screen.getByText(/to skip/)).toBeDefined(), {
+      timeout: 15_000,
+    })
+    fireEvent.keyDown(window, { code: "KeyX" })
+    await soon(() => expect(screen.queryByText(/to skip/)).toBeNull(), {
+      timeout: 15_000,
+    })
+    fireEvent.keyUp(window, { code: "KeyX" })
+    await soon(() =>
+      expect(screen.getByText(/^Friday, Spring 13/)).toBeDefined(),
+    )
+  })
+
   it("begins as the chef comes in, if asked to", async () => {
     window.history.replaceState(null, "", "/?new&e2e=1&event=chef")
     await start()

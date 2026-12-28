@@ -423,8 +423,25 @@ The plan is `docs/done/more-rooms-plan.md`.
 
 ## An inn to begin from
 
-Since 2026-12-27 the old first day is gone (`docs/removal-plan.md`, step 3). Until the new one is built, a new game begins in
+Since 2026-12-27 the old first day is gone (`docs/removal-plan.md`, step 3). Until 5.3 of `docs/last-inn-plan.md`, a new game begins in
 an empty inn with Rooms 1 to 3 ready and Rooms 4 and 5 boarded up, at 6 AM on Friday, with the players up. All of this is a default.
+
+The new beginning is there to be tried, also in what is built for players: `?event=opening` is a game with a town that opens in the
+night before, in the dark. It leads to the first morning, on Friday at 6 AM: one guest who checks out that day, two days each of food and
+water, and a small can of fuel in the generator. Holding X, or Y on a gamepad, skips it, and leads to the very same morning: of two
+players both have to. No other way to begin has it. All of this is a default as well:
+
+- One wakes with the power gone, walks by a lantern to the generator, takes a siphon, a pistol and a can there, and steps out on the
+  first trip. With two, one can fetch all three things for both. Who waits in the street goes out after a while without the other, and
+  takes them along.
+- The lantern is taken by itself as one gets up, and is gone as soon as there is power.
+- Lights come on in each room as somebody comes in. Then one switches the sign on, and the title is over in 12 seconds, or at a press of
+  E by all who play. A bot that knows the way is at the title after 65 seconds.
+- Whatever one does in it, all that one has and has left is that of the first morning. So who falls out there loses nothing, and who
+  finds something keeps nothing.
+- The clock stands still in it: it is always as late as at 10 PM. The night before and the first day are dry.
+- The guest who leaves on the first day tells of the full fridge at the diner to whoever checks them out, and to nobody if they have to
+  leave their key on the desk. It is struck off once any food was brought home.
 
 - Guests come and phone on Friday as on any other day, as many as there are free rooms at least. So the first one is there
   at 10:30 AM at the earliest, some three minutes in. Until then there is only coffee to make. Default: so, as the new first day

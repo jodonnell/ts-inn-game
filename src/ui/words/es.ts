@@ -1160,6 +1160,7 @@ export const es: Language = {
     stopsForBoth:
       "La otra persona no puede seguir sin ti. Está guardada: puedes volver a crearla en otro momento.",
     endGame: "Terminar la partida",
+    quit: "Salir del juego",
     you: "tú",
     someone: "La otra persona",
     yourFriend: "la otra persona",

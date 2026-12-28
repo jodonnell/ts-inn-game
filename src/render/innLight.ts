@@ -33,7 +33,7 @@ import {
 } from "./powerCut"
 import { EVERYWHERE, fireAt, type createShine } from "./shine"
 import { toSpace, type SpacePoint } from "@/src/shared/render/space"
-import { workedOut, type Stage } from "./stage"
+import { workedOut, type MoreGlow, type Stage } from "./stage"
 import { inRain, inStorm, litBy } from "./storm"
 import { cloudsIn } from "@/src/shared/render/clouds"
 import { flashAt } from "@/src/shared/render/lightning"
@@ -183,9 +183,14 @@ export const createInnLight = (
   let unlit: readonly string[] = []
   /** The rooms that are dark, in one, and all that are in view. */
   let darkRooms = ""
-  const showDark = (state: GameState, shown: readonly string[]) => {
+  const showDark = (
+    state: GameState,
+    shown: readonly string[],
+    /** Those that are dark for another reason. */
+    others: readonly string[] = [],
+  ) => {
     const { guests } = state
-    const dark = suites()
+    const asleep = suites()
       .filter(({ map }) => {
         // Every room is as dark then, once the lamps have failed.
         if (isPowerOut(state) && blackoutOf(state, config) !== "failing")
@@ -196,6 +201,7 @@ export const createInnLight = (
         return staying.length > 0 && staying.every(isAsleep)
       })
       .flatMap(({ maps }) => maps)
+    const dark = [...new Set([...asleep, ...others])]
     const now = [...dark, "", ...shown].join()
     if (now === darkRooms) return
     darkRooms = now
@@ -243,6 +249,8 @@ export const createInnLight = (
     maps: readonly string[],
     isCalm: boolean,
     { lamps, sight }: LightsNow,
+    /** What else gives light, which counts most. */
+    more: readonly MoreGlow[] = [],
   ) => {
     const { current } = frame
     const seconds = isCalm ? 0 : secondsOf(frame, config)
@@ -273,7 +281,10 @@ export const createInnLight = (
         ...{ ...glow, room: roomOf(map).room },
         strength: strength * level,
       }))
-    lights.carry(glows)
+    const others = more
+      .filter(({ map }) => maps.includes(map))
+      .map(({ map, ...glow }) => ({ ...glow, room: roomOf(map).room }))
+    lights.carry([...others, ...glows])
   }
 
   return {
