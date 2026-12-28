@@ -22,6 +22,8 @@ import {
 import { CHEST } from "@/src/outside/town/sim/numbers"
 import { gapFor, packOf, whatIn } from "@/src/outside/town/sim/packing"
 import { beginStreet } from "@/src/outside/town/sim/stepStreet"
+import type { Night } from "@/src/outside/town/sim/state"
+import { streetHudOf } from "@/src/outside/town/ui/townHud"
 import { at, FIELD, played, street, withFighter, withNight } from "./field"
 
 /* A weapon that was bettered at the inn stays that one wherever it goes. */
@@ -69,6 +71,28 @@ describe("a bettered weapon", () => {
     expect(isBags(JSON.parse(JSON.stringify(bags)))).toBe(true)
     const next = takingUp({ ...night, packs: { ann: [] }, bags }, "ann", 0)
     expect(whatIn(next.night.packs.ann)).toEqual([BEST])
+  })
+
+  it("is fetched in the place of a plain one, which is left there", () => {
+    const { yard, night } = out()
+    const bags = leftBehind(yard, night.packs, () => false)
+    const plain = packOf(["wood", "shotgun"])
+    const from = { ...night, packs: { ann: plain }, bags }
+    const next = takingUp(from, "ann", 0).night
+    expect(whatIn(next.packs.ann)).toEqual(["wood", BEST])
+    expect(next.bags[0].what).toEqual(["shotgun"])
+    // Nor is it given for a worse one after that.
+    expect(takingUp(next, "ann", 0).night).toEqual(next)
+    const promptIn = (now: Night) => {
+      const owner = yard.fighters.ann
+      const [bag] = now.bags
+      const there = { ...now, bags: [{ ...bag, x: owner.x, y: owner.y }] }
+      const time = { step: 0, minute: 0 }
+      return streetHudOf(FIELD, yard, { nights: 0, night: there }, time, "ann")
+        .prompt
+    }
+    expect(promptIn(from)).toBe("fetchBag")
+    expect(promptIn(next)).toBe("bagIsFull")
   })
 
   it("isn't carried beside another of its kind", () => {

@@ -288,7 +288,7 @@ A new game begins with it, and is saved. So does one with `?event=opening`, to t
   it for good. If nobody could get to where it is, it lies at the nearest place that one gets to.
 - One or two of those who hunt keep it, and one of them has the owner's hat on.
 - Either player can fetch either one, by one press and without searching. What doesn't fit stays there for a second go in the
-  same night.
+  same night. A better gun takes the place of a worse one of its kind, which is left there.
 - The news in the morning says where it is and that there is one chance; so does the slip. Outside it stands in a light, and a
   mark at the edge of the window leads there.
 
