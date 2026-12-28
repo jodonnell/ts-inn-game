@@ -4,6 +4,7 @@ import { isOut } from "./people"
 import type { Config } from "@/src/sim/config"
 import { trayOf } from "@/src/sim/cooking"
 import { interactionsOf } from "@/src/sim/interaction"
+import { greet } from "@/src/sim/kindWords"
 import { isKitchenOpen } from "@/src/sim/kitchen"
 import { moneyOf, withCost, withEarned } from "@/src/sim/money"
 import { dayOf } from "@/src/sim/clock"
@@ -28,9 +29,11 @@ import { isAtGenerator, lacksFor, refuel } from "./generator"
 import { breakfastActOf, doBreakfast, type AtBreakfast } from "./breakfast"
 import { doEventAct, eventActOf, type EventAct } from "./events/acts"
 import type { Town } from "./state"
+import { buyerFor } from "./selling"
 import { canOpenShop, withShopOpen } from "./shopByDay"
 import {
   handedOver,
+  hasAnyToSell,
   hasAtHand,
   innHas,
   isAtChest,
@@ -60,6 +63,8 @@ export type Act =
   | Readonly<{ kind: "rest" }>
   | Readonly<{ kind: "breakfast"; does: AtBreakfast }>
   | Readonly<{ kind: "openShop" }>
+  /** This guest would buy what the player has, and what is in the chest. */
+  | Readonly<{ kind: "sell"; guest: string }>
   /** What has to do with what the day brought: see events/. */
   | Readonly<{ kind: "event"; act: EventAct }>
 
@@ -241,11 +246,17 @@ export const actOf = (
   if (ware) return { kind: "buy", ware, can: canBuy(state, ware) }
   if (isAtGenerator(world, place, config))
     return { kind: "refuel", lacks: lacksFor(town, id) }
-  const { tap } = interactionsOf(world, state, player, config)
+  const { tap, hold } = interactionsOf(world, state, player, config)
   const [old] = near
+  // Whatever else there is to do comes first, but for a good day that is wished to somebody.
+  const buyer =
+    hold || (tap && tap.kind !== "greet") || !hasAnyToSell(town, id)
+      ? null
+      : buyerFor(world, state, player, config)
+  const sells: Act | null = buyer ? { kind: "sell", guest: buyer } : null
   // A good day is wished to who has nothing else to say.
   const isGreeting = tap?.kind === "greet" && tap.guest === old?.who
-  if (tap && !isGreeting) return null
+  if (tap && !isGreeting) return event ? null : sells
   if (event) return { kind: "event", act: event }
   if (old) return { kind: "talk", who: old.who, line: old.line }
   // Before a loose board too: that can be mended from beside the chest.
@@ -253,7 +264,9 @@ export const actOf = (
   const meal = mealInHand(state, player)
   if (meal) return { kind: "eat", meal }
   if (canRest(world, state, player, config)) return { kind: "rest" }
-  return canOpenShop(world, state, player, config) ? { kind: "openShop" } : null
+  return canOpenShop(world, state, player, config)
+    ? { kind: "openShop" }
+    : sells
 }
 
 export const hearing = (town: Town, hears: HeardId | undefined): Town =>
@@ -358,6 +371,14 @@ export const doAct = (
       return giveFavor(state, playerId)
     case "openChest":
       return opened(state, playerId)
+    case "sell": {
+      const { guest } = act
+      const tap = { kind: "greet", guest } as const
+      const players = state.players.map((each) =>
+        each.id === playerId ? greet(state, each, tap, config) : each,
+      )
+      return opened({ ...state, players }, playerId, guest)
+    }
     case "takeBread": {
       const { bread } = town
       if (!bread || bread.loaves === 0) return state

@@ -10,7 +10,7 @@ import {
   type Side,
 } from "@/src/outside/town/session/places"
 import type { Pocket } from "@/src/outside/town/session/pocket"
-import { atCell } from "@/src/outside/town/sim/chest"
+import { atCell, saleOf } from "@/src/outside/town/sim/chest"
 import { FOUND, takenUp } from "@/src/outside/town/sim/gives"
 import { CHEST } from "@/src/outside/town/sim/numbers"
 import {
@@ -156,7 +156,7 @@ const Key = ({ name, does }: Readonly<{ name: string; does: string }>) => (
 
 /** What lies in a cupboard, beside what is in the backpack, each as large as its place. */
 export const SearchWindow = ({
-  open: { there, pack, share, used, most, loud, isOwn, chest },
+  open: { there, pack, share, used, most, loud, isOwn, chest, sells },
   text,
   pocket,
 }: Readonly<{ open: Open; text: TownWords; pocket: Pocket }>) => {
@@ -164,7 +164,7 @@ export const SearchWindow = ({
   const places = useSyncExternalStore(pocket.watch, pocket.places)
   const ref = useRef<HTMLDivElement>(null)
   const { dragged, handlesOf } = useDragging(ref, pocket, {
-    ...{ pack, most, chest },
+    ...{ pack, most, chest, sells },
   })
   const next = there.findIndex((each) => "isCovered" in each)
   // The chest shows by itself that nothing is in it.
@@ -190,14 +190,15 @@ export const SearchWindow = ({
         <Thing
           key={`${i} ${what}`}
           {...{ what, place, text, fits, isTurned }}
-          isPriced={!chest}
+          isPriced={!chest || sells === true}
           isMarked={mark?.side === side && mark.i === i}
           isHeld={dragged?.side === side && dragged.i === i}
           onPoint={() => {
             if (!dragged) pocket.pointAt({ side, i })
           }}
           {...handlesOf({ side, i }, what, isTurned, () => {
-            if (side === "there") pocket.choose(`take ${i}`)
+            if (sells) pocket.choose(saleOf(what, i, side === "there"))
+            else if (side === "there") pocket.choose(`take ${i}`)
             else if (!isOwn) pocket.choose(`drop ${i}`)
           })}
         />
@@ -222,7 +223,15 @@ export const SearchWindow = ({
       ref={ref}
       className="town-search"
       role="dialog"
-      aria-label={chest ? text.chest : isOwn ? text.pack : text.does.search}
+      aria-label={
+        sells
+          ? text.sells
+          : chest
+            ? text.chest
+            : isOwn
+              ? text.pack
+              : text.does.search
+      }
     >
       {!isOwn && (
         <div className="town-side">
@@ -287,6 +296,8 @@ export const SearchWindow = ({
         <Key name="R" does={text.turn} />
         {isOwn ? (
           <Key name={text.arrows} does={text.shove} />
+        ) : sells ? (
+          <Key name="E" does={text.sell} />
         ) : (
           <>
             <Key name="E" does={text.take} />

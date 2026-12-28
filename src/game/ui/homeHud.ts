@@ -136,6 +136,7 @@ export const homeHudOf = (
   const own = state.players.find((each) => each.id === id)
   if (!town || !own || isOut(state, id)) return null
   const talk = town.talks[id]
+  const look = town.looks?.[id]
   const minute = nightMinute(state, config)
   const isOpen = minute >= DAY.opens && minute < DAY.closes
   return {
@@ -143,7 +144,9 @@ export const homeHudOf = (
     talk: talk
       ? { ...talk, isLast: talk.page + 1 >= lineOf(talk.line).pages }
       : null,
-    chest: town.looks?.[id] ? openChestOf(storeOf(town, [id]), id) : null,
+    chest: look
+      ? openChestOf(storeOf(town, [id]), id, look.buyer !== undefined)
+      : null,
     prompt: actOf(world, state, own, config),
     slip: town.heard.map((id) => ({ id, isDone: isDone(town, id) })),
     bags: town.bags.map((bag: Bag) => ({

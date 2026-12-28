@@ -1,5 +1,5 @@
 import { isArm } from "./arming"
-import { byWorth, OWN_PLACES } from "./gives"
+import { byWorth, LOOT, OWN_PLACES } from "./gives"
 import { CHEST } from "./numbers"
 import {
   fitsAt,
@@ -65,10 +65,31 @@ const MOVE = /^move (\d{1,2}) (\d{1,2}) (\d{1,2})( turned)?( there)?$/
 const TURN = /^turn (\d{1,2})( there)?$/
 const SHOVE = /^shove (\d{1,2}) (up|down|left|right)( there)?$/
 
+/**
+ * "sell 3 comb" out of the backpack, or "sell 13 comb there" from that cell of the chest. It says
+ * what, as something else may lie there by then, and it can't be had back.
+ */
+const SELL = /^sell (\d{1,2}) ([a-zA-Z]+)( there)?$/
+
+/** The choice that sells what lies there. */
+export const saleOf = (what: LootId, at: number, isThere: boolean): string =>
+  `sell ${at} ${what}${isThere ? " there" : ""}`
+
+const sellOf = (choice: string) => {
+  const [, at, name, there] = SELL.exec(choice) ?? []
+  const what = LOOT.find((each) => each === name)
+  return what && { at: Number(at), what, isThere: Boolean(there) }
+}
+
 /** Whether a choice is one that is made at the chest. "all" puts all away. */
 export const isChestChoice = (choice: string): boolean =>
   ["all", "leave"].includes(choice) ||
+  sellOf(choice) !== undefined ||
   [PUT, MOVE, TURN, SHOVE].some((each) => each.test(choice))
+
+/** What has to be next to the chest: things go from one side to the other. */
+export const isPutting = (choice: string): boolean =>
+  choice === "all" || PUT.test(choice)
 
 type To = Omit<Packed, "what">
 const toOf = (x: string, y: string, isTurned: string | undefined): To => ({
@@ -151,6 +172,26 @@ const sorted = (
   const pack = packs[id] ?? []
   const next = how(pack, places, at)
   return next === pack ? store : { ...store, packs: { ...packs, [id]: next } }
+}
+
+/** What somebody sells by this choice, and all that is left then, or null if it isn't there. */
+export const soldBy = (
+  store: Store,
+  id: string,
+  choice: string,
+): Readonly<{ what: LootId; left: Store }> | null => {
+  const sells = sellOf(choice)
+  if (!sells) return null
+  const { at, what, isThere } = sells
+  const { chest, packs } = store
+  const pack = isThere ? chest : (packs[id] ?? [])
+  const i = isThere ? atCell(chest, at) : at
+  if (pack[i]?.what !== what) return null
+  const rest = pack.toSpliced(i, 1)
+  const left = isThere
+    ? { ...store, chest: rest }
+    : { ...store, packs: { ...packs, [id]: rest } }
+  return { what, left }
 }
 
 /** With all but the weapons of somebody where it goes: in the chest only as far as there is room. */

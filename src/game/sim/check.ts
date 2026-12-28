@@ -117,7 +117,11 @@ const townIn = (world: World): Is<Town> => {
       }),
     ),
     looks: maybe(
-      listed(recordOf<Look>({ since: isStep, stands: maybe(isTrue) })),
+      listed(
+        recordOf<Look>({
+          ...{ since: isStep, stands: maybe(isTrue), buyer: maybe(isId) },
+        }),
+      ),
     ),
     tank: whole(0, TANK.holds),
     ...{ had: setOf(isLoot), heard: setOf(isHeard), bags: isBags },

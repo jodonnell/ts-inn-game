@@ -120,6 +120,11 @@ comes home with whoever found them, also if the other stays out. They don't come
 - E opens it, with the backpack beside it. The keys, the mouse and the gamepad are those of a search outside, but things in
   the chest can be moved, turned and shoved as well, and F puts all away but weapons. It closes with Q, or by walking off.
 - Food, water, fuel and medicine go from there to the places that the inn uses them from, and take no room in the chest.
+- **Selling.** E at a guest opens the same two sides wherever that is, once E has nothing else to do there, with the price
+  on each thing: what `FOUND` says that it is worth. Any guest buys anything, weapons too, but for who sleeps, is in bed or
+  upset, and who only does what the town has them do (`isBuyer` in `src/game/sim/selling.ts`). The player also says the kind
+  word that E would have said. Nothing goes from one side to the other there. It closes when either walks off. What is on the
+  shelves, such as food, isn't sold any more.
 - Two can have it open at once. What one does goes by the cell that a thing lies in, and one after the other. Whoever is
   too late for something gets nothing.
 - A weapon in the chest is anybody's. Whoever takes it out has it on them the next time they go out. Rounds stay with their player.

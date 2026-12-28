@@ -308,6 +308,26 @@ describe("at the chest of the inn", () => {
     expect(take().choice).toBe("leave")
   })
 
+  it("sells what is marked by the same key where somebody buys it, and moves nothing across", () => {
+    end()
+    end = fight.atHome(() => ({ id: "ann", chest: now, sells: true }))
+    fight.pocket.pointAt({ side: "pack", i: 1 })
+    key("KeyE")
+    expect(take().choice).toBe("sell 1 book")
+    expect(press(A).choice).toBe("sell 1 book")
+    fight.pocket.pointAt({ side: "there", i: cellOf("soap") })
+    key("KeyE")
+    expect(take().choice).toBe(`sell ${cellOf("soap")} soap there`)
+    for (const code of ["KeyF", "Digit1"]) {
+      key(code)
+      expect(take().choice).toBeNull()
+    }
+    key("KeyR")
+    expect(take().choice).toBe(`turn ${cellOf("soap")} there`)
+    key("KeyQ")
+    expect(take().choice).toBe("leave")
+  })
+
   it("goes over both sides by the arrows, as far apart as the chest is wide", () => {
     fight.pocket.pointAt({ side: "there", i: cellOf("wood") })
     const seen = new Set<string>()

@@ -47,6 +47,7 @@ export type TownWords = Readonly<{
     talk: string
     refuel: string
     openChest: string
+    sell: string
     openShop: string
     goOn: string
     end: string
@@ -89,6 +90,9 @@ export type TownWords = Readonly<{
   /** The chest at the inn, and what F does there */
   chest: string
   putAway: string
+  /** What it is called beside a guest who buys what is in it, and what E does there */
+  sells: string
+  sell: string
   pack: string
   empty: string
   unknown: string
@@ -361,6 +365,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       talk: "Talk",
       refuel: "Pour in a can of fuel",
       openChest: "Open the chest",
+      sell: "Sell them something",
       openShop: "Open the shop",
       goOn: "Go on",
       end: "Right",
@@ -409,6 +414,8 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
     found: "Found",
     chest: "Chest",
     putAway: "put all away",
+    sells: "To be sold",
+    sell: "sell",
     pack: "Backpack",
     empty: "Nothing left",
     unknown: "Not searched yet",
@@ -698,6 +705,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       talk: "Hablar",
       refuel: "Echar un bidón",
       openChest: "Abrir el baúl",
+      sell: "Venderle algo",
       openShop: "Abrir la tienda",
       goOn: "Seguir",
       end: "Bien",
@@ -746,6 +754,8 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
     found: "Encontrado",
     chest: "Baúl",
     putAway: "guardar todo",
+    sells: "En venta",
+    sell: "vender",
     pack: "Mochila",
     empty: "No queda nada",
     unknown: "Sin registrar",

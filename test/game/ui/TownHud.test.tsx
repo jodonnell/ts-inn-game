@@ -10,7 +10,7 @@ import { placeOfTalker, waresAt } from "@/src/game/sim/acts"
 import { CONFIG } from "@/src/sim/config"
 import type { Pocket } from "@/src/outside/town/session/pocket"
 import { packOf } from "@/src/outside/town/sim/packing"
-import { WARES } from "@/src/outside/town/sim/gives"
+import { FOUND, WARES } from "@/src/outside/town/sim/gives"
 import { TOWN } from "@/src/outside/town/sim/theMap"
 import { createPictures } from "@/src/ui/pictures"
 import { numberOf } from "@/src/ui/hud/places"
@@ -176,6 +176,27 @@ describe("the chest", () => {
     expect(screen.queryByRole("dialog")).toBeNull()
   })
 
+  it("has a price on each thing beside who buys it, which a click sells", () => {
+    const [{ id: buyer }] = at.guests
+    const pack = packOf(["wine"])
+    mount(
+      withTown(at, {
+        packs: { ann: pack },
+        looks: { ann: { since: 0, buyer } },
+      }),
+      pocket,
+    )
+    expect(screen.getByRole("dialog", { name: text.sells })).toBeDefined()
+    for (const what of ["wine", "soap"] as const)
+      expect(thing(what).textContent).toBe(text.worth(FOUND[what].worth))
+    fireEvent.click(thing("wine"))
+    expect(pocket.choose).toHaveBeenLastCalledWith("sell 0 wine")
+    fireEvent.click(thing("soap"))
+    expect(pocket.choose).toHaveBeenLastCalledWith("sell 26 soap there")
+    expect(screen.getByText(text.sell)).toBeDefined()
+    expect(screen.queryByText(text.putAway)).toBeNull()
+  })
+
   it("has things dragged to a cell of either side", () => {
     const CELL = 50
     const LEFT = { there: 0, pack: 500 }
@@ -220,6 +241,15 @@ describe("the chest", () => {
     expect(document.querySelector(".town-target")).toBeNull()
     fireEvent.pointerUp(window, cell("there", 7, 2))
     expect(choose.mock.calls.flat()).toEqual(["drop 0"])
+    cleanup()
+    choose.mockClear()
+    // Nothing goes from one side to the other where somebody buys it.
+    const [{ id: buyer }] = at.guests
+    mount(withTown(at, { looks: { ann: { since: 0, buyer } } }), pocket)
+    drag("wine", cell("pack", 0, 0), cell("there", 5, 4))
+    drag("soap", cell("there", 2, 3), cell("pack", 3, 0))
+    drag("wine", cell("pack", 0, 0), cell("pack", 2, 1))
+    expect(choose.mock.calls.flat()).toEqual(["move 0 2 1"])
     vi.restoreAllMocks()
   })
 })

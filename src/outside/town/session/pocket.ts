@@ -5,6 +5,7 @@ import {
   atCell,
   chestDoes,
   inCells,
+  saleOf,
   type Store,
 } from "@/src/outside/town/sim/chest"
 import { CHEST } from "@/src/outside/town/sim/numbers"
@@ -98,6 +99,8 @@ export type Looks = Readonly<{
   id: string
   night?: Night
   chest?: Store | null
+  /** Somebody buys what is in the chest and in their backpack. Nothing goes across then. */
+  sells?: boolean
 }>
 
 /** What they do look into, and what is in it: each at its number, or its cell in the chest. */
@@ -105,13 +108,14 @@ type Beside = Readonly<{
   id: string
   spot: string
   store?: Store
+  sells?: boolean
   there: readonly (LootId | "covered" | null)[]
   /** Where each lies, if that is a matter of the rules. */
   at?: readonly Place[]
   pack: Pack
 }>
 
-const besideOf = ({ id, night, chest }: Looks): Beside | null => {
+const besideOf = ({ id, night, chest, sells }: Looks): Beside | null => {
   if (chest) {
     const there = inCells(chest.chest)
     const at = there.map((_, cell): Place => {
@@ -122,7 +126,7 @@ const besideOf = ({ id, night, chest }: Looks): Beside | null => {
       return { ...{ x, y }, ...{ width: 1, height: 1 } }
     })
     return {
-      ...{ id, spot: THE_CHEST, store: chest },
+      ...{ id, spot: THE_CHEST, store: chest, sells },
       ...{ there, at, pack: chest.packs[id] ?? [] },
     }
   }
@@ -263,6 +267,7 @@ export const createPocket = (
     if (!open) return null
     const all = marksIn(open)
     const isChest = open.spot === THE_CHEST
+    if (open.sells && (typeof deed === "number" || deed === "all")) return null
     if (typeof deed === "number") {
       const i = isChest ? all.there[deed] : deed
       return i === undefined ? null : `take ${i}`
@@ -270,7 +275,12 @@ export const createPocket = (
     if (deed === "all" || deed === "leave") return deed
     if (deed === "move") {
       if (!mark) return null
-      return `${mark.side === "there" ? "take" : "drop"} ${mark.i}`
+      const isThere = mark.side === "there"
+      if (open.sells) {
+        const what = isThere ? open.there[mark.i] : open.pack[mark.i]?.what
+        return what && what !== "covered" ? saleOf(what, mark.i, isThere) : null
+      }
+      return `${isThere ? "take" : "drop"} ${mark.i}`
     }
     if (!isWay(deed)) {
       const isThere = isChest && mark?.side === "there"
