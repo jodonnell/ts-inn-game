@@ -153,7 +153,9 @@ describe("startGame", () => {
       timeout: 15_000,
     })
     fireEvent.keyUp(window, { code: "KeyX" })
-    await soon(() => expect(screen.getByText(/^Saturday, Spring 14/)).toBeDefined())
+    await soon(() =>
+      expect(screen.getByText(/^Saturday, Spring 14/)).toBeDefined(),
+    )
   })
 
   it("begins as the chef comes in, if asked to", async () => {

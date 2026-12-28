@@ -332,12 +332,13 @@ export const createInnScene = (
       }
       for (const { views } of units.values()) views.show(moment)
       dogs.show(frame, shown, seconds, reducedMotion)
-      others.forEach((each) => each.show(current, shown))
+      others.forEach((each) => each.show(current, shown, moment))
       // Before what is on it
       cart.show(current, shown, map)
       looseThings.show(current, shown, map)
       steam.show(frame, reducedMotion)
-      light.showGlows(frame, shown, reducedMotion, now)
+      const more = others.flatMap(({ glows }) => glows?.() ?? [])
+      light.showGlows(frame, shown, reducedMotion, now, more)
       goalMarks.show(frame, playerId, seconds, reducedMotion)
       const before = previous.players.find(({ id }) => id === playerId)
       return placeBetween(before?.place, viewer.place, ownAlpha)

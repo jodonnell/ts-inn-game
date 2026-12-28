@@ -50,6 +50,7 @@ import { storeOf } from "@/src/game/sim/storeroom"
 import { withHousemates } from "@/src/game/sim/home"
 import { nightMinute } from "@/src/game/sim/stepTown"
 import { createGeneratorView } from "@/src/game/render/generator"
+import { createLanternView } from "@/src/game/render/lantern"
 import { createLarderView } from "@/src/game/render/larder"
 import { createTrophyView } from "@/src/game/render/trophy"
 import { createSkipping, type Skipping } from "@/src/game/session/skipping"
@@ -300,7 +301,10 @@ const showGame = ({
     stillHere: game.stillHere,
     getZoom: zoom.level,
     ...{ container, doorCards, isShown, withOthers: withHousemates },
-    more: [createTrophyView, createLarderView, createGeneratorView],
+    more: [
+      ...[createTrophyView, createLarderView, createGeneratorView],
+      createLanternView,
+    ],
     onDraw: pictures.show,
     isBellRung: (last, state) => isBellRung(last, state, CONFIG),
   })

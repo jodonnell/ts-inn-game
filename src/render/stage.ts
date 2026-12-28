@@ -2,6 +2,8 @@ import type { BufferGeometry, Group, Material, Mesh, Object3D } from "three"
 import type { Config } from "@/src/sim/config"
 import type { GameState } from "@/src/sim/state"
 import type { World } from "@/src/sim/world"
+import type { SpacePoint } from "@/src/shared/render/space"
+import type { Frame } from "./frame"
 import type { InnRoom } from "./innRooms"
 
 /**
@@ -27,11 +29,30 @@ export type Stage = Here &
     shared: <T>(name: string, make: () => T) => T
   }>
 
+/** A light in a room, by its name, that isn't one of the lamps: how far it goes in tiles. */
+export type MoreGlow = Readonly<{
+  map: string
+  at: SpacePoint
+  color: number
+  strength: number
+  reach: number
+}>
+
+/** How a picture is shown, for what moves in it by itself. */
+export type Moment = Readonly<{
+  frame: Frame
+  playerId: string
+  seconds: number
+  isCalm: boolean
+}>
+
 /** Something that is in the inn if there is more to the game than that. */
 export type MoreView = Readonly<{
   mesh: Object3D
   /** With the rooms that are seen now. */
-  show: (state: GameState, shown: readonly string[]) => void
+  show: (state: GameState, shown: readonly string[], moment: Moment) => void
+  /** What light it gives in the last picture, while no lamps are on. */
+  glows?: () => readonly MoreGlow[]
 }>
 
 /** Something worked out from the inn, which is done again only once that has grown. */

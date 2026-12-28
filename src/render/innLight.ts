@@ -32,7 +32,7 @@ import {
 } from "./powerCut"
 import { EVERYWHERE, fireAt, type createShine } from "./shine"
 import { toSpace, type SpacePoint } from "@/src/shared/render/space"
-import { workedOut, type Stage } from "./stage"
+import { workedOut, type MoreGlow, type Stage } from "./stage"
 import { flashAt, inStorm, litBy, underground } from "./storm"
 import { stoveDoorOf } from "./stove"
 import { createSwings } from "./swinging"
@@ -247,6 +247,8 @@ export const createInnLight = (
     maps: readonly string[],
     isCalm: boolean,
     { lamps, sight }: LightsNow,
+    /** What else gives light, which counts most. */
+    more: readonly MoreGlow[] = [],
   ) => {
     const { current } = frame
     const seconds = isCalm ? 0 : secondsOf(frame, config)
@@ -277,7 +279,10 @@ export const createInnLight = (
         ...{ ...glow, room: roomOf(map).room },
         strength: strength * level,
       }))
-    lights.carry(glows)
+    const others = more
+      .filter(({ map }) => maps.includes(map))
+      .map(({ map, ...glow }) => ({ ...glow, room: roomOf(map).room }))
+    lights.carry([...others, ...glows])
   }
 
   return {
