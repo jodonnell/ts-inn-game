@@ -25,7 +25,8 @@ merged here, so its files move only where both sides need them.
   game begins, how it steps, what a player is asked, how what comes from outside is read. Players' links, rooms and
   seats, input and its devices, geometry, chance, the pace of the steps, checking of data, the basics of drawing, and
   the menu over a game are here too. So is the weather of a game that has something outside (`src/shared/sim/weather.ts`): a
-  part of its state, which belongs neither to the inn nor to the street. Both only read it. The hours of dawn, morning, day,
+  part of its state, which belongs neither to the inn nor to the street. Both only read it. The surges are drawn from its seed beside it (`surge.ts`), and
+  their light swells by the same rule on both sides (`src/shared/render/surge.ts`). The hours of dawn, morning, day,
   dusk and night are said here too (`src/shared/sim/hours.ts`): what they look like is up to each side.
 - **The combat** is the yard and what is seen, heard and carried where one goes out (`docs/raid.md`). It is given the
   arena that it goes on in, and what people look like, and knows neither the town's map nor the inn's guests.
@@ -43,6 +44,10 @@ merged here, so its files move only where both sides need them.
   arena of that name looks like is the town's.
 - **The weather** goes by the clock of the inn, which goes on while people are out. The street is told the time by the game
   on top (`nowOf`). At the inn only `src/sim/storm.ts` knows that the usual game still has planned spells of its own instead.
+- **The air of the inn** is the game's on top (`src/game/sim/air.ts`), with the scrubber and the filter. What guests do in bad air is the
+  inn's (`src/sim/badAir.ts`), which is told how bad it is for one step at a time.
+- **A surge** makes who hunts notice sooner. The combat only gets other numbers for a step (`withSurge`), the town is told that
+  there is one, and the game on top knows when.
 - **What guests look like** (`lodgers.ts`, `people.ts`) is the inn's, as new guests come there all the time. The outside
   draws the same people, so the game on top hands them over: see `Looks`.
 - **Guests from the town** at the inn's bar (`townspeople.ts`, `townRegulars.ts`, `townLodgers.ts`) are the inn's. They
