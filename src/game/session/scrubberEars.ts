@@ -5,7 +5,7 @@ import { pieceIn } from "../sim/places"
 import type { WholeState } from "../sim/state"
 import { doorsTo } from "../sim/theWay"
 
-/* How loud the scrubber hums, which stops with the power: see scrubberAudio.ts for how it sounds. */
+/* How loud the scrubber hums, which stops with the power: see airAudio.ts for how it sounds. */
 
 /** With so many doors in between. Further off nobody hears it. */
 const THROUGH_DOORS = [1, 0.4, 0.12]

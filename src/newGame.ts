@@ -69,7 +69,7 @@ import { createScrubberView } from "@/src/game/render/scrubber"
 import { createTrophyView } from "@/src/game/render/trophy"
 import { createSkipping, type Skipping } from "@/src/game/session/skipping"
 import { mountUi } from "@/src/game/ui"
-import { createScrubberAudio } from "@/src/game/ui/scrubberAudio"
+import { createAirAudio } from "@/src/game/ui/airAudio"
 import { createOpeningAudio } from "@/src/game/ui/openingAudio"
 import { openingHudOf, stepsSince } from "@/src/game/ui/openingHud"
 import type { Notice } from "@/src/game/ui/App"
@@ -197,7 +197,7 @@ const stroll = () => {
  * `?event=town-cold` is a game in the town that begins shortly before a cold night, and so has
  * each event there an address of its own: see list.ts in src/game/sim/events. All is built in it.
  * `?event=town-bad-air` begins shortly before the air at the inn gets bad, and `town-no-air`
- * before there is none left: see airTryOut.ts.
+ * before there is none left. `town-surge` begins shortly before a surge is told of: see airTryOut.ts.
  * With `&hour=10` a night and a stroll begin at that hour of the day, to see what it looks like then.
  * With `&weather=rain`, `storm` or `dry` the town, a night, a first trip and a stroll have that
  * from the start, and for good. Without it a game in the town has its own, and a stroll has rain on
@@ -493,8 +493,8 @@ const showTown = (
   })
   const events = inn.playing && createEventAudio(innWorld, playerId)
   const unhear = events ? game.watch(events.follow) : () => {}
-  const scrubber = inn.playing && createScrubberAudio(innWorld, playerId)
-  const unhum = scrubber ? game.watch(scrubber.follow) : () => {}
+  const air = inn.playing && createAirAudio(innWorld, playerId)
+  const unhum = air ? game.watch(air.follow) : () => {}
   const street =
     inn.playing &&
     showYard({
@@ -549,12 +549,12 @@ const showTown = (
     },
     onOpen(isOpen: boolean) {
       inn.onOpen(isOpen)
-      if (isOpen && isAlone) scrubber?.quiet()
+      if (isOpen && isAlone) air?.quiet()
       if (isOutNow() && isAlone) street?.setQuiet(isOpen)
     },
     quiet() {
       inn.quiet?.()
-      scrubber?.quiet()
+      air?.quiet()
       street?.setQuiet(true)
     },
     end() {
@@ -562,7 +562,7 @@ const showTown = (
       unhear()
       events?.dispose()
       unhum()
-      scrubber?.dispose()
+      air?.dispose()
       unwatchOpening?.()
       openingAudio?.dispose()
       leaveHome()

@@ -78,6 +78,8 @@ export type TownWords = Readonly<{
   fuelFor: (days: number) => string
   /** The air at the inn, while it isn't good: the scrubber is at it, has no power, or it is nearly gone. */
   air: Readonly<Record<"clears" | "bad" | "worst", string>>
+  /** At the inn, as a surge comes and while it is there. */
+  surge: Readonly<Record<"warns" | "on", string>>
   isDry: string
   hasNoFood: string
   opensAt: string
@@ -405,6 +407,10 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       days < 1
         ? "The generator won't last another day."
         : `The generator has fuel for ${days} ${days === 1 ? "day" : "days"}.`,
+    surge: {
+      warns: "The air is turning. Is there enough in the tank?",
+      on: "Bad air all around. The generator burns twice as much.",
+    },
     air: {
       clears: "The air is still bad, but the scrubber is at it.",
       bad: "The air is getting bad. The scrubber stands still without power.",
@@ -453,6 +459,8 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       power: "The lights are out at the inn",
       waits: "Somebody waits at the desk",
       air: "The air is bad at the inn",
+      turns: "The air is turning. Get off the street",
+      surges: "Bad air. They notice you from far off now",
     },
     friendOut: (left) => `Your friend is out: ${left} left`,
     friendDown: "Your friend is down out there",
@@ -754,6 +762,10 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       days < 1
         ? "Al generador no le queda ni un día."
         : `El generador tiene para ${days} ${days === 1 ? "día" : "días"}.`,
+    surge: {
+      warns: "El aire está cambiando. ¿Queda bastante en el depósito?",
+      on: "Mal aire por todas partes. El generador gasta el doble.",
+    },
     air: {
       clears: "El aire aún es malo, pero el depurador está en ello.",
       bad: "El aire empeora. Sin luz, el depurador está parado.",
@@ -801,6 +813,8 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       power: "El hotel está sin luz",
       waits: "Alguien espera en recepción",
       air: "En el hotel hay mal aire",
+      turns: "El aire está cambiando. Sal de la calle",
+      surges: "Mal aire. Ahora te notan desde lejos",
     },
     friendOut: (left) => `Tu amigo está fuera: le quedan ${left}`,
     friendDown: "Tu amigo ha caído ahí fuera",

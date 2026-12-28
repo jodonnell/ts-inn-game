@@ -12,6 +12,7 @@ import { lineOf, type HeardId, type LineId } from "@/src/outside/town/sim/lines"
 import type { MapId } from "@/src/outside/combat/sim/yard/arena"
 import type { LootId } from "@/src/outside/town/sim/place"
 import type { Bag } from "@/src/outside/town/sim/state"
+import { surgeNow } from "@/src/game/sim/surge"
 import { isOut } from "@/src/game/sim/people"
 import { innHas, storeOf } from "@/src/game/sim/storeroom"
 import { hasNoFood, isDry } from "@/src/game/sim/supplies"
@@ -50,6 +51,8 @@ export type HomeHud = Readonly<{
   fuel: Readonly<{ isOut: boolean; days: number }>
   /** What is told of the air, once it isn't good. */
   air: "clears" | "bad" | "worst" | null
+  /** A surge comes, or is there, in which the generator burns more. */
+  surge: "warns" | "on" | null
   /** How pale the picture is at its edges for it, from 0 to 1. */
   pale: number
   /** There is no water, which guests mind. */
@@ -148,6 +151,7 @@ export const homeHudOf = (
   if (!town || !own || isOut(state, id)) return null
   const talk = town.talks[id]
   const minute = nightMinute(state, config)
+  const { is } = surgeNow(state)
   const isOpen = minute >= DAY.opens && minute < DAY.closes
   return {
     ...(town.map && { map: town.map }),
@@ -168,6 +172,7 @@ export const homeHudOf = (
     }),
     fuel: { isOut: town.tank === 0, days: Math.floor(daysLeft(state)) },
     air: airTold(state),
+    surge: is === "none" ? null : is,
     pale: Math.max(0, Math.round(20 * (1 - airOf(state) / AIR.badBelow)) / 20),
     isDry: isDry(state, config),
     hasNoFood: hasNoFood(state, config),

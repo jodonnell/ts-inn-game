@@ -34,8 +34,9 @@ import {
 import { EVERYWHERE, fireAt, type createShine } from "./shine"
 import { toSpace, type SpacePoint } from "@/src/shared/render/space"
 import { workedOut, type MoreGlow, type Stage } from "./stage"
-import { inRain, inStorm, litBy } from "./storm"
+import { inRain, inStorm, inSurge, litBy } from "./storm"
 import { cloudsIn } from "@/src/shared/render/clouds"
+import { swellOf } from "@/src/shared/render/surge"
 import { flashAt } from "@/src/shared/render/lightning"
 import { stoveDoorOf } from "./stove"
 import type { createSurroundings } from "./surroundings"
@@ -145,8 +146,9 @@ export const createInnLight = (
     const weather = isFirstStorm
       ? inStorm(day, ...rain, now.around, clock.night)
       : inRain(day, ...rain, now.around)
+    const swell = swellOf(current.weather, minutesAt(played, config), isCalm)
     const daylight = madeOut(
-      atDinner(weather, current, stage, maps[0]),
+      inSurge(atDinner(weather, current, stage, maps[0]), swell),
       now,
       isPowerOut(current) ? flash.room : 0,
     )

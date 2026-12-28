@@ -1,3 +1,5 @@
+import { nowOf } from "@/src/game/sim/weather"
+import { bringsSurge } from "@/src/shared/sim/surge"
 import { AIR } from "@/src/game/sim/air"
 import { atInn } from "@/src/game/sim/people"
 import { describe, expect, it } from "vitest"
@@ -53,6 +55,17 @@ describe("what is over the inn", () => {
     expect(withAir(AIR.badBelow - 1, { power })).toBe("bad")
     expect(withAir(AIR.badBelow, { power })).toBeNull()
     expect(withAir(AIR.badBelow / 3, { power })).toBe("worst")
+  })
+
+  it("tells of a surge as it comes and while it is there, for the tank", () => {
+    const surging = (minutes: number) => {
+      const state = begun()
+      const at = Math.round(nowOf(state)) + minutes
+      return home({ ...state, weather: bringsSurge(state.weather!, at) }).surge
+    }
+    expect(home(begun()).surge).toBeNull()
+    expect(surging(10)).toBe("warns")
+    expect(surging(-10)).toBe("on")
   })
 
   it("is paler the worse the air is, up to a limit, and not at all in good air", () => {

@@ -250,6 +250,7 @@ export const TownHud = ({
           <p className={hud.fuel.days < 1 ? "lacks" : undefined}>
             {hud.fuel.isOut ? text.noFuel : text.fuelFor(hud.fuel.days)}
           </p>
+          {hud.surge && <p className="lacks">{text.surge[hud.surge]}</p>}
           <EventsOnSlip {...{ locale, world, playerId, pictures }} />
           {hud.air && <p className="lacks">{text.air[hud.air]}</p>}
           {hud.isDry && <p className="lacks">{text.isDry}</p>}
