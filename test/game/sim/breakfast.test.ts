@@ -148,7 +148,7 @@ describe("guests at breakfast", () => {
           : guest
       }),
     }
-    for (let state = ill; !state.town!.breakfast?.isOver;) {
+    for (let state: WholeState = ill; !state.town!.breakfast?.isOver;) {
       state = after(state, 50)
       expect(guestIn(state).plan).toBe("stay")
       expect(minuteOf(state)).toBeLessThan(11 * HOUR)

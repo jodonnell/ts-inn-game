@@ -82,9 +82,14 @@ describe("the breakfast on the screen", () => {
   })
 
   it("has somebody grumble who had to help themselves", () => {
-    mount(after(morning(HELP_THEMSELVES - 1), 60))
-    const said = document.querySelector(".town-wants")?.textContent
-    expect(text.says.alone).toContain(said)
+    const state = after(morning(HELP_THEMSELVES - 1), 60)
+    const said = () => document.querySelector(".town-wants")?.textContent
+    // Only by who is in the same room
+    const { place } = state.guests.find(({ plan }) => plan === "sit")!
+    const show = mount(withAt(state, place))
+    expect(text.says.alone).toContain(said())
+    show(withAt(state, beside("larder")))
+    expect(said()).toBeUndefined()
   })
 })
 

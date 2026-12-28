@@ -161,7 +161,7 @@ export const homeHudOf = (
     wants: wantsIn(world, state, town, own.place),
     remarks: remarksIn(world, state),
     news: town.news ?? null,
-    breakfast: breakfastHudOf(state, id, config),
+    breakfast: breakfastHudOf(world, state, id, config),
     favor: favorHudOf(world, state, id, config),
     tips: tipsOf(town),
   }

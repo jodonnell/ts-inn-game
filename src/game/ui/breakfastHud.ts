@@ -1,6 +1,7 @@
 import { isAsleep } from "@/src/sim/beds"
 import { dayOf, minutesIntoDay, timeOf } from "@/src/sim/clock"
 import type { Config } from "@/src/sim/config"
+import { findRoom, type World } from "@/src/sim/world"
 import {
   HELP_THEMSELVES,
   todays,
@@ -19,7 +20,7 @@ export type BreakfastHud = Readonly<{
   isToClear: boolean
   /** There is an open box in the larder. */
   hasHalf: boolean
-  /** Which guest says something about it, and which of all that there is to say. */
+  /** Which guest in the same room says something about it, and which of all that there is to say. */
   says: Readonly<{
     guest: string
     how: NonNullable<Breakfast["set"]>["how"]
@@ -31,7 +32,9 @@ export type BreakfastHud = Readonly<{
 const SAYS = { every: 300, lasts: 100 }
 
 const saysOf = (
-  { guests, step }: WholeState,
+  world: World,
+  { guests, players, step }: WholeState,
+  id: string,
   { day, set, had, isOver }: Breakfast,
 ): BreakfastHud["says"] => {
   if (!set) return null
@@ -40,7 +43,11 @@ const saysOf = (
   if (isAlone ? step - since >= 2 * SAYS.lasts : isOver) return null
   const turn = Math.floor((step - since) / SAYS.every)
   if (!isAlone && (step - since) % SAYS.every >= SAYS.lasts) return null
-  const able = guests.filter((guest) =>
+  const own = players.find((each) => each.id === id)
+  if (!own) return null
+  const room = findRoom(world, own.place)
+  const around = guests.filter(({ place }) => findRoom(world, place) === room)
+  const able = around.filter((guest) =>
     isAlone
       ? guest.room !== null && guest.plan !== "out" && !isAsleep(guest)
       : had.includes(guest.id) &&
@@ -55,6 +62,7 @@ const saysOf = (
 }
 
 export const breakfastHudOf = (
+  world: World,
   state: WholeState,
   id: string,
   config: Config,
@@ -74,6 +82,6 @@ export const breakfastHudOf = (
       minute < HELP_THEMSELVES,
     isToClear: town.dishes === true && (!set || breakfast.isOver === true),
     hasHalf: town.opened !== undefined,
-    says: saysOf(state, breakfast),
+    says: saysOf(world, state, id, breakfast),
   }
 }
