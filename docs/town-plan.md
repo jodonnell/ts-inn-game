@@ -51,12 +51,12 @@ usual game is the same from its opening on: it is what begins with nothing in th
 ### By day
 
 - On the third day somebody who stays at the inn falls ill (`src/game/sim/events/fever.ts`), and lies in bed until the evening
-  after that. With medicine they get better. A glass of water, which is one portion, buys some hours, once. Too late, a car comes for them, and they
-  pay nothing. Later it may come again, but seldom. Medicine lies out there only for as long as somebody needs it and there
-  is none at the inn or in a backpack: `whenNeeded` of a spot. `?event=town-fever` begins just before it, and
+  after that. With medicine they get better. A glass of water, which is one portion, buys some hours, once. Too late, a car comes
+  for them, and they pay nothing. Later it may come again, but seldom. Medicine lies out there only for as long as somebody needs
+  it and there is none at the inn or in a backpack: `whenNeeded` of a spot. `?event=town-fever` begins just before it, and
   `?event=town-fever-late` a few hours before the car comes.
-- A guest in the lobby tells of somebody who hammers in the
-  workshop at night. In a new game whoever checks out after the first guest tells of that. What was heard is on a slip at the lower right, with what is on the shelf and where a suitcase lies.
+- A guest in the lobby tells of somebody who hammers in the workshop at night. In a new game whoever checks out after the first
+  guest tells of that. What was heard is on a slip at the lower right, with what is on the shelf and where a suitcase lies.
 - Few calls, no evening bill: `src/game/sim/config.ts`.
 - On about every second day something goes wrong, but never on the first: one thing at most, and none of the last five
   again. What there is stands in `src/game/sim/events/list.ts`: all that the inn has by itself, and what needs a town. Each can be
@@ -319,12 +319,12 @@ A new game begins with it, and is saved. So does one with `?event=opening`, to t
 What the inn earned a day on days 2 to 6, by a bot at the desk that lets no guest wait, in an inn that is always clean, with as much food,
 water and fuel as it takes. Eight games of each, from the opening on, with three rooms, and nothing sold that was found:
 
-| Who lives there                                 | A day | Of what it was |
-| ----------------------------------------------- | ----- | -------------- |
-| Nobody                                          | $108  |                |
-| The armorer                                     | $77   | 72%            |
-| Both                                            | $56   | 52%            |
-| Both, with a kitchen and a sack of flour a day  | $97   | 90%            |
+| Who lives there                                | A day | Of what it was |
+| ---------------------------------------------- | ----- | -------------- |
+| Nobody                                         | $108  |                |
+| The armorer                                    | $77   | 72%            |
+| Both                                           | $56   | 52%            |
+| Both, with a kitchen and a sack of flour a day | $97   | 90%            |
 
 ### The rest of the loop
 

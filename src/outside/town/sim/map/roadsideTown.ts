@@ -9,8 +9,9 @@ import type { Plan } from "./plan"
 
 /*
  * What there is north of the highway: a forest, and in it, each by itself in its clearing, the
- * diner, further down the road the gas station, and a workshop on the way to them. From one of them one sees the light of the
- * other through the trees. An ambulance is stuck in a clearing beyond the diner. Another place is one more part, with a clearing of its own.
+ * diner, further down the road the gas station, and a workshop on the way to them. From one of them
+ * one sees the light of the other through the trees. An ambulance is stuck in a clearing beyond the
+ * diner. Another place is one more part, with a clearing of its own.
  */
 
 export const DINER_AT = { x: 27, y: 0 }

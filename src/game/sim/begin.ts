@@ -24,7 +24,8 @@ import type { Town } from "./state"
 
 /*
  * A game to try out the town in: see laterDay.ts for others of that kind. It begins on an
- * afternoon in an inn with a few guests, one of whom has heard somebody knock. It has a kitchen if that is asked for. None of it is ever saved.
+ * afternoon in an inn with a few guests, one of whom has heard somebody hammer. It has a kitchen if
+ * that is asked for. None of it is ever saved.
  */
 
 /** When on its day it begins. */
