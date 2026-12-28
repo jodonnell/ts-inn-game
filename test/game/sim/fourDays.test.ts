@@ -29,6 +29,10 @@ describe.each([
     expect(sum(game, ({ taken }) => taken)).toBeGreaterThan(0)
   })
 
+  it("have a guest fall ill, as every game is to", () => {
+    expect(game.days.flatMap(({ events }) => events)).toContain("fever")
+  })
+
   it("leave the inn with light and good air for most of the time", () => {
     const steps = sum(game, ({ steps }) => steps)
     expect(sum(game, ({ dark }) => dark)).toBeLessThan(steps / 3)

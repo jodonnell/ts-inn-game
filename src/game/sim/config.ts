@@ -34,6 +34,10 @@ export const TOWN_CONFIG: Config = {
     ...CONFIG.arrivals,
     // One or two more than there are rooms, for one to choose by what they offer: see barter.ts.
     extra: { from: 1, to: 3 },
+    // Two or three: so there is somebody in the morning who stays, and could fall ill.
+    nights: { from: 2, to: 4 },
+    // Nobody is sent off after one night to have somebody pay each day: there are too few rooms for it.
+    leaving: { ...CONFIG.arrivals.leaving, atLeast: 0 },
   },
 }
 
