@@ -140,7 +140,7 @@ _Play, for two: is it fun on both sides, and does who stays in have enough to do
       there on the way home. Today there are two: the inn has the spells planned in `config.weather`, and the outside has rain by how
       many days one has been out (`RAINS` in `sky.ts`).
 - [x] 1.15 **One daylight for all.** The hours at which it gets light and dark are said once too, for the windows of the inn and the street.
-      Today a window can be dark at 15:57 while it is light outside. It is murky by day at the inn's windows too.
+      Today a window can be dark at 15:57 while it is light outside.
       Dry days are sunny, inside and out, and the sun goes behind clouds as it rains (`clouds.ts`).
 - [x] 1.16 **The inn is dark from outside while its power is out:** its sign, windows and lamps. Today they burn on with an empty generator. The word
       that leads home stays, and so do the lamps of the street.
