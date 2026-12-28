@@ -1,3 +1,4 @@
+import { HOURS } from "@/src/shared/sim/hours"
 import {
   MINUTES_PER_DAY,
   STEPS_PER_DAY,
@@ -8,14 +9,14 @@ import {
 
 export const DAY = {
   /** From when one can go out, as one gets up, until when. */
-  opens: 6 * 60,
-  closes: 26 * 60,
+  opens: HOURS.morning,
+  closes: HOURS.lightens + MINUTES_PER_DAY,
   /** Whoever comes home later than that goes to bed. */
   midnight: 24 * 60,
   /** It is dark from then on. */
-  evening: 20 * 60,
+  evening: HOURS.night,
   /** It gets light, and all come home. It is before the day of the inn changes, at 4 AM. */
-  dawn: 27 * 60 + 50,
+  dawn: HOURS.dawn + MINUTES_PER_DAY,
   /** From then on one is warned of it. */
   // 35 seconds before
   warns: 26 * 60 + 55,

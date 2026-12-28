@@ -1,5 +1,6 @@
 import { Color } from "three"
 import { MINUTES_PER_DAY } from "@/src/shared/sim/pace"
+import { HOURS } from "@/src/shared/sim/hours"
 import { DAY, MINUTES_PER_SECOND } from "@/src/outside/town/sim/hours"
 import type { Air } from "./air"
 
@@ -91,15 +92,15 @@ const DUSK: Hour = {
 }
 
 /** What it is like at these minutes after midnight. In between it goes over from one to the next. */
-const HOURS: readonly (readonly [minute: number, is: Hour])[] = [
-  [DAY.closes - MINUTES_PER_DAY, NIGHT],
-  [DAY.dawn - MINUTES_PER_DAY, DAWN],
-  [6 * 60, MORNING],
-  [8 * 60, MURKY],
-  [17 * 60, MURKY],
-  [18 * 60 + 50, DUSK],
-  [DAY.evening, NIGHT],
-  [DAY.closes, NIGHT],
+const SKIES: readonly (readonly [minute: number, is: Hour])[] = [
+  [HOURS.lightens, NIGHT],
+  [HOURS.dawn, DAWN],
+  [HOURS.morning, MORNING],
+  [HOURS.day, MURKY],
+  [HOURS.dims, MURKY],
+  [HOURS.dusk, DUSK],
+  [HOURS.night, NIGHT],
+  [HOURS.lightens + MINUTES_PER_DAY, NIGHT],
 ]
 
 const shareOf = (now: number, from: number, to: number) => {
@@ -124,10 +125,10 @@ export const skyAt = (
   { rain, flash }: Air = { rain: 0, flash: 0 },
 ): Sky => {
   const clouds = rain / HARD
-  const [[first]] = HOURS
+  const [[first]] = SKIES
   const now = first + ((minute - first + MINUTES_PER_DAY) % MINUTES_PER_DAY)
-  const next = HOURS.findIndex(([at]) => at > now)
-  const [[from, one], [to, other]] = [HOURS[next - 1], HOURS[next]]
+  const next = SKIES.findIndex(([at]) => at > now)
+  const [[from, one], [to, other]] = [SKIES[next - 1], SKIES[next]]
   const share = shareOf(now, from, to)
   const color = (of: Colors) => one[of].clone().lerp(other[of], share)
   const mix = (of: Exclude<keyof Hour, Colors>) =>

@@ -92,6 +92,7 @@ const createPane = () =>
       uHigh: { value: new Color() },
       uLow: { value: new Color() },
       uRain: { value: 0 },
+      uHaze: { value: 0 },
       uWet: { value: 0 },
       uEaves: { value: 0 },
       uSnow: { value: 0 },
@@ -102,6 +103,7 @@ const createPane = () =>
       uniform vec3 uHigh;
       uniform vec3 uLow;
       uniform float uRain;
+      uniform float uHaze;
       uniform float uWet;
       uniform float uEaves;
       uniform float uSnow;
@@ -179,6 +181,7 @@ const createPane = () =>
         float near = 0.13 + 0.04 * sin(along * 3.1 + 4.0) + 0.05 * abs(sin(along * 9.0));
         vec3 color = mix(sky, mix(uLow, uHigh, 0.5) * 0.26, 1.0 - smoothstep(far - 0.015, far + 0.015, vUv.y));
         color = mix(color, uHigh * vec3(0.07, 0.11, 0.08), 1.0 - smoothstep(near - 0.015, near + 0.015, vUv.y));
+        color = mix(color, sky, uHaze);
         if (uRain > 0.0) {
           vec2 at = vec2(along, vPlace.y);
           vec2 drift = vec2(uSeconds * 0.06, 0.0);
@@ -657,9 +660,10 @@ export const createShine = () => {
     follow(daylight: Daylight, seconds = 0, within = EVERYWHERE, snow = 0) {
       setCircle(shade, within)
       setCircle(halo, within)
-      const { sky, lamps, sun, shift, rain } = daylight
+      const { sky, lamps, sun, shift, rain, haze } = daylight
       const { high, low } = daylight.pane
       pane.uniforms.uRain.value = rain
+      pane.uniforms.uHaze.value = haze
       pane.uniforms.uSnow.value = snow
       pane.uniforms.uSeconds.value = seconds
       pane.uniforms.uHigh.value.copy(high)

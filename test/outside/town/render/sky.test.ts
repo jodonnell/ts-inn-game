@@ -1,6 +1,7 @@
 import { expect, it } from "vitest"
 import { DAY } from "@/src/outside/town/sim/hours"
 import { minuteAfter, skyAt } from "@/src/outside/town/render/sky"
+import { HOURS } from "@/src/shared/sim/hours"
 import { MINUTES_PER_DAY } from "@/src/shared/sim/pace"
 
 const HOUR = 60
@@ -104,6 +105,16 @@ it("gets lighter from six on and darker all evening, with no leaps in between", 
     [19, 20],
   ])
     expect(brightOf(at(to).haze)).toBeLessThan(brightOf(at(from).haze))
+})
+
+it("is night and day at the hours that all go by", () => {
+  const { lightens, day, dims, night } = HOURS
+  expect(skyAt(lightens)).toEqual(skyAt(night))
+  expect(skyAt(lightens + 30)).not.toEqual(skyAt(night))
+  expect(skyAt(dims)).toEqual(skyAt(day))
+  expect(skyAt(dims + 30)).not.toEqual(skyAt(day))
+  // One goes out and comes home by them too.
+  expect([DAY.evening, DAY.dawn]).toEqual([night, HOURS.dawn + MINUTES_PER_DAY])
 })
 
 it("dawns on a stroll too, for who stays out long, and then goes no further", () => {

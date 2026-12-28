@@ -1,7 +1,7 @@
 import { Color, Mesh } from "three"
 import { isAsleep } from "@/src/sim/beds"
 import { BLACKOUT, blackoutOf } from "@/src/sim/blackout"
-import { clockAt, minuteOfDayAt, playStepAt } from "@/src/sim/clock"
+import { clockAt, minuteOfDayAt, minutesAt, playStepAt } from "@/src/sim/clock"
 import { endingAt } from "@/src/sim/ending"
 import { isFireLow } from "@/src/sim/fire"
 import { strikesWith } from "@/src/sim/lightning"
@@ -38,7 +38,7 @@ import {
 import { EVERYWHERE, fireAt, type createShine } from "./shine"
 import { toSpace, type SpacePoint } from "@/src/shared/render/space"
 import { workedOut, type Stage } from "./stage"
-import { inStorm, litBy, underground } from "./storm"
+import { inRain, inStorm, litBy, underground } from "./storm"
 import { flashAt } from "@/src/shared/render/lightning"
 import { stoveDoorOf } from "./stove"
 import { createSwings } from "./swinging"
@@ -166,17 +166,17 @@ export const createInnLight = (
       room: Math.max(struck.room * up, now.flash),
       sky: Math.max(struck.sky, now.flash),
     }
+    const day = litBy(
+      underground(daylightAt(minuteOfDayAt(played, config)), down),
+      now.around,
+    )
+    const rain = [rainIn(current, played, config) * up, flash] as const
+    const clock = clockAt(played, config)
+    const isFirstStorm = minutesAt(played, config) < config.storm.over
     const stormy = madeOut(
-      inStorm(
-        litBy(
-          underground(daylightAt(minuteOfDayAt(played, config)), down),
-          now.around,
-        ),
-        rainIn(current, played, config) * up,
-        flash,
-        lit * now.around,
-        clockAt(played, config).night,
-      ),
+      isFirstStorm
+        ? inStorm(day, ...rain, lit * now.around, clock.night)
+        : inRain(day, ...rain, lit * now.around),
       now,
       isPowerOut(current) ? flash.room : 0,
     )

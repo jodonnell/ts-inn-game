@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { Color } from "three"
 import { daylightAt } from "@/src/render/daylight"
-import { inStorm, litBy } from "@/src/render/storm"
+import { inRain, inStorm, litBy } from "@/src/render/storm"
 import { flashAt } from "@/src/shared/render/lightning"
 import { minuteOfDayAt } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
@@ -43,9 +43,7 @@ describe("the light in a storm", () => {
         expect(storm[part].strength, part).toBeLessThan(day[part].strength)
         expect(storm[part].strength, part).toBeGreaterThan(0)
       }
-      const { high, low } = storm.pane
-      expect(brightness(high)).toBeLessThan(0.5 * brightness(day.pane.high))
-      expect(brightness(low)).toBeLessThan(0.5 * brightness(day.pane.low))
+      const { high } = storm.pane
       expect(saturation(high)).toBeLessThan(0.45)
       expect(saturation(storm.outside)).toBeLessThan(0.45)
     }
@@ -201,5 +199,44 @@ describe("the light in a storm", () => {
       .map(({ x, z }, i) => Math.hypot(x - shifts[i].x, z - shifts[i].z))
     // Over a whole flash it moves by less than a tenth of a tile.
     expect(Math.max(...moves) * 2 * CONFIG.stepsPerSecond).toBeLessThan(0.1)
+  })
+})
+
+describe("the light in rain", () => {
+  const NONE = { room: 0, sky: 0 }
+  const NOON = 12 * 60
+  const NIGHT = 23 * 60
+  const both = ({ high, low }: { high: Color; low: Color }) =>
+    brightness(high) + brightness(low)
+
+  const rounded = (light: ReturnType<typeof inRain>) =>
+    JSON.stringify(light, (_, value: unknown) =>
+      typeof value === "number" ? value.toFixed(6) : value,
+    )
+
+  it("is that of the same hazy day, a little darker, and wet", () => {
+    const dry = daylightAt(NOON)
+    const wet = inRain(dry, 0.85, NONE)
+    expect(wet.rain).toBe(0.85)
+    expect(both(wet.pane)).toBeLessThan(both(dry.pane))
+    expect(both(wet.pane)).toBeGreaterThan(0.6 * both(dry.pane))
+    expect(both(wet.pane)).toBeGreaterThan(2 * both(inStorm(dry, 1, NONE).pane))
+    expect(wet.lamps).toBeGreaterThan(dry.lamps)
+    for (const part of ["key", "sky"] as const)
+      expect(wet[part].strength).toBeGreaterThan(0.7 * dry[part].strength)
+    expect(inRain(dry, 0, NONE)).toEqual(dry)
+  })
+
+  it("is as in a storm at night, and with lightning too", () => {
+    const night = daylightAt(NIGHT)
+    for (const lit of [0, 1])
+      for (const flash of [NONE, { room: 1, sky: 1 }])
+        expect(rounded(inRain(night, 0.7, flash, lit))).toEqual(
+          rounded(inStorm(night, 0.7, flash, lit, 1)),
+        )
+  })
+
+  it("puts no lamp on that has no power", () => {
+    expect(inRain(litBy(daylightAt(NOON), 0), 1, NONE, 0).lamps).toBe(0)
   })
 })

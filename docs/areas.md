@@ -25,7 +25,8 @@ merged here, so its files move only where both sides need them.
   game begins, how it steps, what a player is asked, how what comes from outside is read. Players' links, rooms and
   seats, input and its devices, geometry, chance, the pace of the steps, checking of data, the basics of drawing, and
   the menu over a game are here too. So is the weather of a game that has something outside (`src/shared/sim/weather.ts`): a
-  part of its state, which belongs neither to the inn nor to the street. Both only read it.
+  part of its state, which belongs neither to the inn nor to the street. Both only read it. The hours of dawn, morning, day,
+  dusk and night are said here too (`src/shared/sim/hours.ts`): what they look like is up to each side.
 - **The combat** is the yard and what is seen, heard and carried where one goes out (`docs/raid.md`). It is given the
   arena that it goes on in, and what people look like, and knows neither the town's map nor the inn's guests.
 - **The town** is its map, the night in the street with its searching, bags and baker, and the stroll. It also has the

@@ -25,6 +25,8 @@ const STORM: Clouds = {
   pane: { high: new Color(0x2c3541), low: new Color(0x70808f) },
   outside: new Color(0x2c323c),
   rain: 1,
+  night: 0,
+  haze: 0,
 }
 /** The same with the lamps off: what there is comes from the windows. */
 const UNLIT: Clouds = {
@@ -44,6 +46,7 @@ const STORMY_NIGHT: Clouds = {
   glow: shine(0x7088c0, 0.8),
   pane: { high: new Color(0x0a0f1c), low: new Color(0x1d2638) },
   outside: new Color(0x10141f),
+  night: 1,
 }
 
 /** What a flash adds to the light, when it is right outside. */
@@ -88,6 +91,8 @@ const mixClouds = (from: Clouds, to: Clouds, share: number): Clouds => ({
   },
   outside: mixColors(from.outside, to.outside, share),
   rain: lerp(from.rain, to.rain, share),
+  night: lerp(from.night, to.night, share),
+  haze: lerp(from.haze, to.haze, share),
 })
 
 /** The same night with the lamps off: a little of the street's light comes in. */
@@ -95,6 +100,34 @@ const UNLIT_NIGHT: Clouds = {
   ...UNLIT,
   pane: STORMY_NIGHT.pane,
   outside: STORMY_NIGHT.outside,
+  night: 1,
+}
+
+/** What of the light of a day is left under rain as hard as it gets, */
+const DRAB = { key: 0.85, sky: 0.85, glow: 0.8, pane: 0.74, outside: 0.7 }
+/** and how bright lamps are then at least. */
+const LAMPS_IN_RAIN = 0.65
+
+/** The same day under clouds that it rains from. */
+const drab = (day: Daylight, lit: number): Clouds => {
+  const less = ({ color, strength }: Shine, share: number) => ({
+    ...{ color, strength: strength * share },
+  })
+  const dimmed = (color: Color, share: number) =>
+    color.clone().multiplyScalar(share)
+  return {
+    sun: less(day.sun, 0),
+    key: less(day.key, DRAB.key),
+    sky: { ...day.sky, ...less(day.sky, DRAB.sky) },
+    glow: less(day.glow, DRAB.glow),
+    lamps: Math.max(day.lamps, LAMPS_IN_RAIN * lit),
+    pane: {
+      high: dimmed(day.pane.high, DRAB.pane),
+      low: dimmed(day.pane.low, DRAB.pane),
+    },
+    outside: dimmed(day.outside, DRAB.outside),
+    ...{ rain: 1, night: day.night, haze: day.haze },
+  }
 }
 
 /**
@@ -119,8 +152,29 @@ export const underground = (day: Daylight, share: number): Daylight =>
     ? day
     : { shift: day.shift, ...mixClouds(day, daylightAt(0), share) }
 
+/** How it is by night in rain or a storm, with the lamps on for so much. */
+const wetNight = (lit: number) => mixClouds(UNLIT_NIGHT, STORMY_NIGHT, lit)
+
 /**
- * The day as it is in a storm so strong, from 0 to 1, with its lightning. `lit`
+ * The day as it is in rain or a thunderstorm so strong, from 0 to 1, with its lightning: by
+ * day it is as hazy as ever, and only darker. `lit` is how far the lamps are on.
+ */
+export const inRain = (
+  day: Daylight,
+  strength: number,
+  flash: Flash,
+  lit = 1,
+): Daylight =>
+  under(
+    day,
+    mixClouds(drab(day, lit), wetNight(lit), day.night),
+    strength,
+    flash,
+  )
+
+/**
+ * The day as it is in the storm that the inn opens in, so strong, from 0 to 1, with its
+ * lightning. `lit`
  * is how far the lamps are on, which they always are but in the opening scene,
  * and `night` how dark the hour is, from 0 to 1.
  */
@@ -130,15 +184,21 @@ export const inStorm = (
   flash: Flash,
   lit = 1,
   night = 0,
-): Daylight => {
-  if (strength <= 0) return day
-  const clouds = mixClouds(
-    ...([
-      mixClouds(UNLIT, STORM, lit),
-      mixClouds(UNLIT_NIGHT, STORMY_NIGHT, lit),
-      night,
-    ] as const),
+): Daylight =>
+  under(
+    day,
+    mixClouds(mixClouds(UNLIT, STORM, lit), wetNight(lit), night),
+    ...([strength, flash] as const),
   )
+
+/** The day under clouds that hide so much of it, from 0 to 1, and with a flash. */
+function under(
+  day: Daylight,
+  clouds: Clouds,
+  strength: number,
+  flash: Flash,
+): Daylight {
+  if (strength <= 0) return day
   const { room } = flash
   const sun = mixShines(day.sun, clouds.sun, strength)
   const sky = mixShines(day.sky, clouds.sky, strength)
@@ -176,5 +236,7 @@ export const inStorm = (
       room,
     ),
     rain: clouds.rain * strength,
+    night: day.night,
+    haze: lerp(day.haze, clouds.haze, strength),
   }
 }
