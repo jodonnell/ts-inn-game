@@ -40,7 +40,8 @@ In the user's words:
 
 Whoever comes in to ask for a room says what they have for it: money, a box of food or water, a day of making up rooms, or
 a tip about where something lies, which is on the slip until somebody has fetched it. One or two more ask in a day than there
-are rooms. A no costs nothing. While one is out, what is told of at the desk lies out there at once, and is off the slip as
+are rooms, and stays for two or three nights if they pay. They wait for a while: an ordinary guest for about as long as a trip of a minute and a half
+takes. A no costs nothing. While one is out, what is told of at the desk lies out there at once, and is off the slip as
 soon as somebody has it. See `barter.ts`.
 
 ## This slice
@@ -381,6 +382,9 @@ them do.
 home on about nine of ten, and a clumsy one on half. That was before anybody saw by a cone and heard, and hasn't been
 counted again. They know the way and aim better than people do, and are out for only one
 minute: so how tense three minutes are for a person is still to be played.
+
+The bots in `scripts/count/` play the first days from the opening on and do all that a player does, at the inn and outside. What
+came of it, and what each number of these days does, is in [last-inn-numbers.md](last-inn-numbers.md).
 
 ## Seeing, hearing and weapons
 

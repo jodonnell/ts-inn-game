@@ -704,7 +704,8 @@ guests find them is worked out from the step in which it happens, and kept with 
   saving and real links. `e2e/lobby.spec.ts` plays a little in two windows, which show the same of every step.
 - With `?e2e`, a development build lets browser tests read the state. `?poses` shows everybody in every pose.
 - `scripts/count/run.mjs` has a bot play whole games by the rules and prints the money of each evening, to balance the
-  numbers in `CONFIG`. How to ask it is in `scripts/count/count.ts`. Asked for `saturday`, it prints a save code from the
+  numbers in `CONFIG`. How to ask it is in `scripts/count/count.ts`. Asked for `first`, it plays the first
+  days of a game with a town, for `docs/last-inn-numbers.md`. Asked for `saturday`, it prints a save code from the
   second morning, to try the days after the first.
 - `scripts/perf-inn.mjs` measures how long frames take.
 - `electron/main.js` opens the game in a desktop window, and `npm run build:electron` packages it.

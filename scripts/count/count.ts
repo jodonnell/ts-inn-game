@@ -39,7 +39,7 @@ import { printFourDays } from "./printFourDays"
  *   town [days] [seeds]        how much of a day at the inn is left over in a game with a town
  *   first [days] [seeds]       the first days of a game with a town, from the opening on, by
  *                              bots that do all of it, --player=careful or clumsy,
- *                              --players=1 or 2, and all of those without
+ *                              --players=1 or 2, and all of those without: see docs/last-inn-numbers.md
  *   saturday [seed]            a save code from Saturday morning, for the menu: see saturday.ts
  *
  * Plans are divided by commas: one of PLANS below, or things by their ids, joined by "+"
