@@ -3,6 +3,8 @@ import { stateOf } from "@/src/game/sim/check"
 import { TOWN_CONFIG as config } from "@/src/game/sim/config"
 import { comeIn, goOut } from "@/src/game/sim/leaving"
 import { behindDesk, withShopOpen } from "@/src/game/sim/shopByDay"
+import { eventInTown } from "@/src/game/sim/events/tryOut"
+import { WING_TRIALS } from "@/src/game/sim/tryWing"
 import type { WholeState } from "@/src/game/sim/state"
 import { homeHudOf } from "@/src/game/ui/homeHud"
 import { NO_INPUT, type Inputs } from "@/src/shared/sim/input"
@@ -11,6 +13,8 @@ import { LYLE } from "@/src/sim/hiring"
 import { moneyOf } from "@/src/sim/money"
 import { askedOf, pageOf } from "@/src/sim/report"
 import { innWorld as world } from "@/src/sim/rooms"
+import { waresFor } from "@/src/sim/shop"
+import { worldOf } from "@/src/sim/wings"
 import { roomAt } from "@/src/sim/world"
 import { createHud } from "@/src/ui/hud"
 import { after, atTime, begun, pressing, until, withAt } from "./days"
@@ -156,4 +160,17 @@ it("has them paid as well as all come home only at night, or fall", () => {
   // The day isn't over yet.
   expect(wagesAt(20 * 60, "home")).toBe(0)
   expect(wagesAt(12 * 60, "down")).toBe(0)
+})
+
+it("has neither a wing nor a floor in it, also where nothing is left to build", () => {
+  const options = { seed: 5, players: ["ann"] }
+  const wing = WING_TRIALS["town-wing-open"](world, options)
+  const event = eventInTown(world, { ...options, event: "hose" })
+  for (const state of [begun(), wing, event]) {
+    const inn = worldOf(world, state)
+    const evening = { ...state.players[0], inBed: 9 }
+    const kinds = waresFor(inn, state, evening, config).map(({ kind }) => kind)
+    expect(kinds.length).toBeGreaterThan(0)
+    expect(kinds).not.toContain("wing")
+  }
 })

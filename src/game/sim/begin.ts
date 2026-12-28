@@ -86,7 +86,9 @@ export const afternoonInTown = (
       // Nothing goes wrong on it.
       troubles: { ...morning.troubles, day: FIRST_DAY },
     }
-    return trial ? trial.prepare(next) : withWorkToDo(world, next, hasKitchen)
+    return trial
+      ? trial.prepare({ ...next, projects: {} })
+      : withWorkToDo(world, next, hasKitchen)
   }
   const begins = trial?.begins ?? FIRST_DAY * MINUTES_PER_DAY + BEGINS
   const state = gameFrom(world, options, begins, prepare, config)
