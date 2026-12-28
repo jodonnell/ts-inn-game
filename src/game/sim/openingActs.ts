@@ -18,8 +18,7 @@ const LIES: Readonly<
   Record<OpeningThing, Readonly<Record<"dx" | "dy", number>>>
 > = {
   pistol: { dx: 0.3, dy: -1.7 },
-  // Past the generator, as the scrubber stands on its other side
-  siphon: { dx: 0.3, dy: 2.2 },
+  siphon: { dx: 0.3, dy: -0.65 },
   can: { dx: 2.3, dy: 0.9 },
 }
 
