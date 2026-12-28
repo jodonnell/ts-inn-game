@@ -116,9 +116,11 @@ describe("two groups at once", () => {
     const tired = until(ask, (state) => groupsOf(state)?.does === "goes")
     expect(groupsOf(tired)!.ones).toHaveLength(2)
     expect(tired.town!.events!.note!.id).toBe("bedsBothGo")
-    expect(
-      until(tired, (state) => groupsOf(state) === undefined).guests,
-    ).toHaveLength(ask.guests.length)
+    const gone = until(tired, (state) => groupsOf(state) === undefined)
+    // Somebody else may have come in by then.
+    const lodgers = (state: WholeState) =>
+      state.guests.filter(({ room }) => room !== null)
+    expect(lodgers(gone)).toHaveLength(lodgers(ask).length)
   })
 
   it("has both go once no room is left", () => {

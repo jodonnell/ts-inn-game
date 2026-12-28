@@ -445,7 +445,12 @@ const seesToThings = (state: WholeState, id: string): FightingInput | null => {
 const atHome = (state: WholeState, id: string, i: number): FightingInput => {
   const player = state.players.find((each) => each.id === id)!
   const town = state.town!
-  if (player.inBed !== undefined || player.talk) return { ...NO_INPUT }
+  // Whoever asks for a room gets none by these, so they don't stay to hear it.
+  const isAsked = state.guests.some(
+    (guest) => guest.id === player.talk?.guest && guest.plan === "wait",
+  )
+  if (player.inBed !== undefined || (player.talk && !isAsked))
+    return { ...NO_INPUT }
   const goOn = pressesFor(
     state,
     id,

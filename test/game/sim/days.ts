@@ -16,6 +16,7 @@ import { bedOf, spotInBed } from "@/src/sim/beds"
 import { upAndAbout } from "@/src/game/sim/events/now"
 import { FEVER } from "@/src/game/sim/events/numbers"
 import { heldIn } from "@/src/game/sim/held"
+import { pieceOf } from "@/src/sim/luggage"
 import { MINUTES_PER_DAY, stepsIn, timeOf, todayOf } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { goOut } from "@/src/game/sim/leaving"
@@ -190,6 +191,17 @@ export const emptied = (state: WholeState, room: string): WholeState => ({
     Object.keys(state.litter).map((id) => [id, { kind: "putAway" }]),
   ),
 })
+
+/** With nobody at the desk who asks for a room, as if they had gone with all they brought. */
+export const withoutAskers = (state: WholeState): WholeState => {
+  const guests = state.guests.filter(({ room }) => room !== null)
+  const isOfThem = (piece: string) =>
+    guests.some(({ id }) => id === pieceOf(piece)?.owner)
+  const luggage = Object.fromEntries(
+    Object.entries(state.luggage).filter(([id]) => isOfThem(id)),
+  )
+  return { ...state, guests, luggage }
+}
 
 /** With these living at the inn, each in a room that a guest had, unless they are to have none yet. */
 export const livingHere = (

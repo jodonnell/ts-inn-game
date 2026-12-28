@@ -24,6 +24,7 @@ import {
   pressing,
   until,
   withAt,
+  withoutAskers,
   withTown,
 } from "./days"
 
@@ -41,7 +42,7 @@ const isValid = (state: WholeState) =>
   stateOf(JSON.parse(JSON.stringify(state)), innWorld) !== null
 
 /** A morning after somebody has been out, with nobody near the desk. */
-const morning = atTime(begun(), (24 + 9) * HOUR)
+const morning = atTime(withoutAskers(begun()), (24 + 9) * HOUR)
 const quiet = (more: Partial<Town> = {}): WholeState =>
   withTown(withAt(morning, beside("larder")), { nights: 1, ...more })
 
