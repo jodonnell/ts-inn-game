@@ -58,7 +58,7 @@ export const walked = <T extends Walker>(
 /** What a guest was about, which can't go on while they do as an event has them do. */
 const LEFT_BEHIND: ReadonlySet<string> = new Set<keyof Guest>([
   ...(["doing", "abed", "seat", "says", "busyUntil"] as const),
-  ...(["hungover", "shift", "cup", "noCoffee"] as const),
+  ...(["hungover", "shift", "cup", "noCoffee", "ill"] as const),
   ...(["outing", "leavesMess"] as const),
 ])
 

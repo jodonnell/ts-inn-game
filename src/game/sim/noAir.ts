@@ -74,9 +74,7 @@ const withEnough = (town: Town): Town => {
 
 /** Whether somebody goes now: not who can't get up, nor who is out or leaves already. */
 const goesNow = ({ town }: WholeState, { id, plan }: Guest): boolean =>
-  plan !== "out" &&
-  plan !== "leave" &&
-  !(town!.patient?.id === id && !town!.patient.thanked)
+  plan !== "out" && plan !== "leave" && town!.events?.fever?.who !== id
 
 /** Somebody on their way out, who has nothing to do here any more. */
 const leaving = (guest: Guest): Guest => {

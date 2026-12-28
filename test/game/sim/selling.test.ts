@@ -26,8 +26,8 @@ const lobby = (() => {
   const first = begun(["ann", "bob"])
   const { here: _, ...maid } = first.maid
   void _
-  const { teller: __, patient: ___, ...town } = first.town!
-  void [__, ___]
+  const { teller: __, ...town } = first.town!
+  void __
   const guest = first.guests.find(({ doing }) => doing === "sitting")!
   const { x, y } = guest.place
   const { beside } = lobbySeats(innWorld).find(
@@ -223,8 +223,9 @@ describe("who buys", () => {
   it("is nobody who only does what an event or a story has them do", () => {
     const teller = withTown(there, { teller: guest })
     expect(actAt(teller)?.kind).toBe("talk")
-    const patient = withTown(there, { patient: { id: guest, since: 0 } })
-    expect(actAt(patient)?.kind).not.toBe("sell")
+    const fever = { who: guest, does: "lies", since: 0, until: 1e6 } as const
+    const ill = withTown(there, { events: { fever: { ...fever, given: 0 } } })
+    expect(actAt(ill)?.kind).toBe("event")
   })
 
   it("is somebody only once they have no favor to be given", () => {

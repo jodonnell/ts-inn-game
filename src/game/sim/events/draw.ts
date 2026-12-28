@@ -1,6 +1,6 @@
 import { dayOf, timeOf } from "@/src/sim/clock"
 import type { Config } from "@/src/sim/config"
-import { pickApart } from "@/src/sim/pickEvents"
+import { pickApart, pickAsked } from "@/src/sim/pickEvents"
 import type { Troubles } from "@/src/sim/state"
 import type { World } from "@/src/sim/world"
 import type { WholeState } from "../state"
@@ -35,8 +35,14 @@ export const drawnFor = (
 ): Troubles => {
   const { troubles, weather } = state
   if (day < EVENTS.fromDay) return { ...troubles, day, due: [] }
-  const events = TOWN_EVENTS.filter(({ may }) => may?.(state) ?? true)
   const by = drawsBy(config)
+  const must = NEW_EVENTS.find((each) => each.must?.(state, day))
+  if (must)
+    return {
+      ...pickAsked(NEW_EVENTS, must.id, day, troubles, by, weather),
+      day,
+    }
+  const events = TOWN_EVENTS.filter(({ may }) => may?.(state, day) ?? true)
   return {
     ...pickApart(events, day, troubles, EVENTS.apart, by, weather),
     day,

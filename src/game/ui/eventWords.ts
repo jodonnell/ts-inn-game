@@ -108,8 +108,36 @@ export const EVENT_WORDS: Readonly<Record<Locale, EventWords>> = {
       bedNotReady: [
         "We'll wait until a room is made up. If they can stand there, so can we.",
       ],
+      feverAsks: [
+        "Don't come too near. Or do, I'm warm enough for two.",
+        "It's a fever. I've had it before. There is a medicine for it, and then I'm no trouble at all.",
+        "I passed an ambulance on my way here, in the woods beyond the diner. Stuck, doors open. White box, red cross. If you happen to be out there.",
+      ],
+      feverWaits: [
+        "The ambulance, in the woods beyond the diner. I'd go myself, but look at me.",
+      ],
+      feverThirsts: [
+        "I keep thinking of water. Just a glass of it, with nothing in it.",
+      ],
+      feverGets: [
+        "You went out there? For me? I only asked to be polite.",
+        "Give it a night or two. I'll be on my feet again, and you'll be on my bill for once.",
+      ],
+      feverBetter: ["Better. I counted all of my toes this morning."],
+      feverUp: [
+        "Look at that. Both feet, on a floor, by choice.",
+        "This is for you. Don't argue, I've seen what your soup costs.",
+        "And you go out there, don't you? I've written down where I saw something. I won't be going back for it.",
+      ],
+      feverGoes: [
+        "They have a bed for me, and somebody who reads to one. You did look in on me. I won't forget that.",
+      ],
     },
     offers: {
+      feverThirsts: {
+        yes: "Bring them a glass. It takes a bottle, and gives them some hours",
+        no: "Or walk off, and keep the water",
+      },
       bedForFuel: BED_FOR,
       bedForFood: BED_FOR,
       bedForMedicine: BED_FOR,
@@ -149,6 +177,9 @@ export const EVENT_WORDS: Readonly<Record<Locale, EventWords>> = {
       filterStands: () => "The scrubber has choked. It stands still.",
       filterClean: () =>
         "The scrubber breathes again. All that orange came out of it.",
+      feverComes: (room) => `Somebody is coughing in room ${room}.`,
+      feverTaken: (room) =>
+        `A car has come for room ${room}, with somebody kind in it.`,
     },
     missing: (room, place) =>
       `Room ${room} isn't back from a short walk${place ? `, ${place}` : ""}.`,
@@ -221,8 +252,36 @@ export const EVENT_WORDS: Readonly<Record<Locale, EventWords>> = {
       bedNotReady: [
         "Esperamos a que haya una habitación lista. Si ellos aguantan aquí de pie, nosotros también.",
       ],
+      feverAsks: [
+        "No se acerque mucho. O sí, tengo calor para dos.",
+        "Es fiebre. Ya la he tenido. Hay una medicina para esto, y después no doy ninguna guerra.",
+        "De camino aquí vi una ambulancia, en el bosque, más allá de la cafetería. Atascada, con las puertas abiertas. Caja blanca, cruz roja. Si por casualidad pasa por allí.",
+      ],
+      feverWaits: [
+        "La ambulancia, en el bosque, más allá de la cafetería. Iría yo, pero míreme.",
+      ],
+      feverThirsts: [
+        "No dejo de pensar en agua. Solo un vaso, sin nada dentro.",
+      ],
+      feverGets: [
+        "¿Ha salido ahí fuera? ¿Por mí? Yo solo lo dije por educación.",
+        "Deme una noche o dos. Volveré a estar en pie, y por una vez le pagaré yo de más.",
+      ],
+      feverBetter: ["Mejor. Esta mañana me he contado todos los dedos."],
+      feverUp: [
+        "Mire. Los dos pies, en el suelo, y porque quiero.",
+        "Esto es para usted. No discuta, ya he visto lo que cuesta la sopa.",
+        "Y usted sale ahí fuera, ¿verdad? Le he apuntado dónde vi algo. Yo no pienso volver a por ello.",
+      ],
+      feverGoes: [
+        "Tienen una cama para mí, y alguien que lee en voz alta. Usted vino a verme. Eso no se me olvida.",
+      ],
     },
     offers: {
+      feverThirsts: {
+        yes: "Llevarle un vaso. Gasta una botella, y le da unas horas",
+        no: "O alejarse, y guardar el agua",
+      },
       bedForFuel: CAMA_POR,
       bedForFood: CAMA_POR,
       bedForMedicine: CAMA_POR,
@@ -266,6 +325,9 @@ export const EVENT_WORDS: Readonly<Record<Locale, EventWords>> = {
       filterStands: () => "El depurador se ha atragantado. Está parado.",
       filterClean: () =>
         "El depurador vuelve a respirar. De ahí ha salido todo eso naranja.",
+      feverComes: (room) => `Alguien tose en la habitación ${room}.`,
+      feverTaken: (room) =>
+        `Ha venido un coche a por la habitación ${room}, con alguien amable dentro.`,
     },
     missing: (room, place) =>
       `Habitación ${room}: no ha vuelto de un paseo corto${place ? `, ${place}` : ""}.`,

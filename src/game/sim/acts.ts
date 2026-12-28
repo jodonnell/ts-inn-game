@@ -15,7 +15,6 @@ import { farBetween } from "@/src/outside/combat/sim/yard/geometry"
 import {
   BREAD,
   MEALS,
-  RECOVERY,
   WARE_ROWS,
   WARES,
   type MealId,
@@ -38,9 +37,7 @@ import type { Town } from "./state"
 import { buyerFor } from "./selling"
 import { canOpenShop, withShopOpen } from "./shopByDay"
 import {
-  handedOver,
   hasAnyToSell,
-  hasAtHand,
   innHas,
   isAtChest,
   opened,
@@ -120,17 +117,8 @@ export const lineFor = (
 ): Readonly<{ line: LineId; isNews: boolean }> | null => {
   const news = (line: LineId) => ({ line, isNews: true })
   const old = (line: LineId) => ({ line, isNews: false })
-  const { patient, teller, baker, heard } = town
+  const { teller, baker, heard } = town
   if (who === teller) return news("tellerTells")
-  if (who === patient?.id) {
-    if (patient.thanked) return null
-    if (patient.isUp) return news("patientUp")
-    if (patient.since !== undefined) return old("patientBetter")
-    if (hasAtHand(town, playerId, "medicine")) return news("patientGets")
-    return heard.includes("medicine")
-      ? old("patientWaits")
-      : news("patientAsks")
-  }
   if (who !== BAKER || !baker) return null
   if (!town.thanked.includes(playerId)) return news("bakerThanks")
   if (!heard.includes("villa")) return news("bakerTells")
@@ -221,7 +209,7 @@ export const actOf = (
   const gives = favorActOf(world, state, player, config)
   if (gives) return { kind: "give", what: gives }
   if (event?.isNews) return { kind: "event", act: event }
-  const near = [BAKER, town.patient?.id, town.teller]
+  const near = [BAKER, town.teller]
     .filter((who) => who !== undefined)
     .map((who) => ({ who, at: placeOfTalker(state, who) }))
     .filter(({ at }) => at && isBeside(world, at, place, TALKS, config))
@@ -275,7 +263,8 @@ export const actOf = (
       : buyerFor(world, state, player, config)
   const sells: Act | null = buyer ? { kind: "sell", guest: buyer } : null
   // A good day is wished to who has nothing else to say.
-  const isGreeting = tap?.kind === "greet" && tap.guest === old?.who
+  const says = event?.does === "talk" ? event.who : old?.who
+  const isGreeting = tap?.kind === "greet" && tap.guest === says
   if (isShutting && isAtChest(world, place, config))
     return { kind: "openChest" }
   if (tap && !isGreeting) return event ? null : sells
@@ -302,25 +291,9 @@ const saying = (
   town: Town,
   line: LineId,
   playerId: string,
-  config: Config,
 ): WholeState => {
   const next = hearing(town, lineOf(line).hears)
-  const day = dayOf(timeOf(state, config), config)
   switch (line) {
-    case "patientGets":
-      return {
-        ...state,
-        town: {
-          ...(handedOver(next, playerId, "medicine") ?? next),
-          patient: { ...next.patient!, since: day },
-        },
-      }
-    case "patientUp":
-      return {
-        ...state,
-        earned: withEarned(state, RECOVERY.pays, day),
-        town: { ...next, patient: { ...next.patient!, thanked: true } },
-      }
     case "tellerTells": {
       const { teller: _, ...rest } = next
       void _
@@ -356,7 +329,7 @@ export const doAct = (
   switch (act.kind) {
     case "talk": {
       const { who, line } = act
-      const said = saying(state, town, line, playerId, config)
+      const said = saying(state, town, line, playerId)
       const talks = {
         ...said.town!.talks,
         [playerId]: { who, line, page: 0 },

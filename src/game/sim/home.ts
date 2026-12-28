@@ -12,10 +12,12 @@ import { findRoom, type Place, type World } from "@/src/sim/world"
 import { chance } from "@/src/outside/combat/sim/yard/chance"
 import { BAKER, hearing } from "./acts"
 import { lineOf } from "@/src/outside/town/sim/lines"
-import { BREAD, RECOVERY } from "@/src/outside/town/sim/gives"
+import { BREAD } from "@/src/outside/town/sim/gives"
 import { bakesAt, lobbySeats } from "./places"
 import { innHas, takenOut } from "./storeroom"
 import { heldIn } from "./held"
+import { withEvents } from "./events/now"
+import { FEVER } from "./events/numbers"
 import { walkersOf } from "./events/people"
 import type { Housemate, Town } from "./state"
 
@@ -174,34 +176,37 @@ const freeSeat = (
     : null
 }
 
-/** The guest who was hurt, a bit better each day, and up in the lobby in the end. */
+/** The guest who was ill, a bit better each day, and up in the lobby in the end: see events/fever.ts. */
 export const stepPatient = (
   world: World,
   state: WholeState,
   town: Town,
   config: Config,
 ): WholeState => {
-  const { patient } = town
+  const { fever } = town.events ?? {}
   const now = timeOf(state, config)
-  if (patient?.since === undefined || patient.isUp) return { ...state, town }
-  const days = dayOf(now, config) - patient.since
-  const isDay = minutesIntoDay(now, config) >= 7 * 60 + 30
+  if (fever?.given === undefined || fever.isUp) return { ...state, town }
+  const days = dayOf(now, config) - fever.given
+  const isDay = minutesIntoDay(now, config) >= FEVER.betterAt
   if (days < 1 || !isDay) return { ...state, town }
   const guests = (change: (guest: Guest) => Guest) =>
-    state.guests.map((each) => (each.id === patient.id ? change(each) : each))
-  if (days >= RECOVERY.days) {
+    state.guests.map((each) => {
+      if (each.id !== fever.who) return each
+      const { ill: _, ...better } = change(each)
+      void _
+      return better
+    })
+  if (days >= FEVER.days) {
     const seat = freeSeat(world, state, "patient")
     if (!seat) return { ...state, town }
-    return {
-      ...{ ...state, guests: guests((guest) => seated(guest, seat, now)) },
-      town: { ...town, patient: { ...patient, isUp: true } },
-    }
+    const up = { ...state, guests: guests((each) => seated(each, seat, now)) }
+    return withEvents({ ...up, town }, { fever: { ...fever, isUp: true } })
   }
-  const { room } = state.guests.find(({ id }) => id === patient.id) ?? {}
+  const { room, doing } = state.guests.find(({ id }) => id === fever.who) ?? {}
   const chair =
     room &&
     world.rooms[room].furniture.find(({ kind }) => kind === "desk-chair")
-  if (!chair) return { ...state, town }
+  if (!chair || doing === "working") return { ...state, town }
   const place = {
     x: Math.round(chair.x + chair.width / 2),
     y: Math.round(chair.y + chair.height / 2),
@@ -209,9 +214,7 @@ export const stepPatient = (
   return {
     ...state,
     town,
-    guests: guests((guest) =>
-      guest.doing === "working" ? guest : { ...guest, place, doing: "working" },
-    ),
+    guests: guests((guest) => ({ ...guest, place, doing: "working" })),
   }
 }
 

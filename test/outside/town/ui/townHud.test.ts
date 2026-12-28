@@ -36,7 +36,7 @@ describe("the words of the town", () => {
 
   it.each(LOCALES)("tells in %s of the town that is played", (locale) => {
     const [now, old] = [townWordsOf(locale), townWordsOf(locale, "old")]
-    for (const id of ["medicine", "baker", "villa"] as const)
+    for (const id of ["baker", "villa"] as const)
       expect(now.tasks[id]).not.toBe(old.tasks[id])
     expect(now.lines.tellerTells).not.toEqual(old.lines.tellerTells)
     expect(now.loot).toBe(old.loot)
@@ -60,7 +60,7 @@ const bag: Bag = {
 
 describe("what is over the street", () => {
   // One that somebody can stand before, to the south of it
-  const spot = TOWN.spots.find(({ always }) => always === "medicine")!
+  const spot = TOWN.spots.find(({ always }) => always === "water")!
   const beside = (street: Street) =>
     standingAt(street, spot.x + spot.width / 2, spot.y + spot.height + TILE / 2)
 

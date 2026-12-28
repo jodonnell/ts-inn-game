@@ -80,7 +80,7 @@ export const stepDinners = (
   return { ...served, town: isFirst ? { ...fed, ...first } : fed }
 }
 
-/** Those who don't come down, as they are hurt or can't sleep, have some brought to them. */
+/** Those who don't come down, as they are ill or can't sleep, have some brought to them. */
 export const withDinnerBrought = (
   state: WholeState,
   config: Config,
@@ -88,7 +88,7 @@ export const withDinnerBrought = (
   const { town, dinner } = state
   if (!town || !dinner || !isDinnerOn(state, config)) return state
   // Whom an event has do something else is busy with that.
-  const busy = heldByEvents(town.events)
+  const busy = heldByEvents({ ...town.events, fever: undefined })
   const held = heldIn(town).filter((id) => !busy.includes(id))
   const isToHave = (guest: WholeState["guests"][number]) =>
     held.includes(guest.id) &&

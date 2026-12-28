@@ -7,7 +7,11 @@ import { afternoonInTown } from "@/src/game/sim/begin"
 import type { Town } from "@/src/game/sim/state"
 import type { Furniture, Place } from "@/src/sim/world"
 import { isStuck } from "@/src/sim/walking"
-import { MINUTES_PER_DAY, stepsIn, timeOf } from "@/src/sim/clock"
+import { bedOf, spotInBed } from "@/src/sim/beds"
+import { upAndAbout } from "@/src/game/sim/events/now"
+import { FEVER } from "@/src/game/sim/events/numbers"
+import { heldIn } from "@/src/game/sim/held"
+import { MINUTES_PER_DAY, stepsIn, timeOf, todayOf } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { goOut } from "@/src/game/sim/leaving"
 import { TOWN } from "@/src/outside/town/sim/theMap"
@@ -87,6 +91,34 @@ export const beside = (kind: Furniture["kind"]): Place => {
   }
   throw new Error(`There is nowhere to stand at a ${kind}`)
 }
+
+/** With this guest ill in their bed, which nobody has heard of yet, until the next evening. */
+export const withIll = (state: WholeState, who: string): WholeState => {
+  const place = (room: string) => spotInBed(bedOf(innWorld, room)!, 0)
+  const until = (todayOf(state, CONFIG) + 1) * MINUTES_PER_DAY + FEVER.until
+  const fever = { who, does: "lies", since: state.step, until } as const
+  return withTown(
+    {
+      ...state,
+      guests: state.guests.map((each) =>
+        each.id === who
+          ? {
+              ...{ ...upAndAbout(each), doing: "reading", ill: true },
+              place: place(each.room!),
+              busyUntil: Math.floor(timeOf(state, CONFIG)),
+            }
+          : each,
+      ),
+    },
+    { events: { fever } },
+  )
+}
+/** Who has a room there, and nothing else to do for the town. */
+export const lodgerIn = ({ guests, town }: WholeState): string =>
+  guests.find(
+    ({ id, room, plan }) =>
+      room !== null && plan !== "out" && !heldIn(town!).includes(id),
+  )!.id
 
 /** With all but weapons put away that they have in their backpacks. */
 export const withPutAway = (state: WholeState): WholeState => ({

@@ -85,8 +85,7 @@ export type HomeHud = Readonly<{
   map?: MapId
 }>
 
-const isDone = ({ patient, baker, had }: Town, id: HeardId): boolean => {
-  if (id === "medicine") return patient?.since !== undefined
+const isDone = ({ baker, had }: Town, id: HeardId): boolean => {
   if (id === "baker") return baker !== undefined
   // What lies in it is there only for as long as nobody has brought any: see drawn.ts.
   if (id === "fridge") return had.includes("food")

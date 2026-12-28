@@ -50,7 +50,7 @@ export const FOUND: Readonly<Record<LootId, Found>> = {
     ...{ rarity: "uncommon", size: 2, worth: 30 },
     lies: { 1: 0, 2: 0, 3: 0, 4: 0 },
   },
-  /** Gets the guest who is hurt well, who pays for it. */
+  /** Gets a guest well who is ill, and who pays for it. */
   medicine: {
     ...{ rarity: "rare", size: 1, worth: 90 },
     lies: { 1: 1, 2: 1, 3: 2, 4: 3 },
@@ -300,6 +300,3 @@ export const outdoorsFor = (owns: readonly WareId[]): number => {
 
 /** What the baker makes of one sack of flour, and what a guest pays for a loaf, and with coffee. */
 export const BREAD = { loaves: 4, price: 18, withCoffee: 32 } as const
-
-/** The guest who was hurt is up again so many days after their medicine, and pays so much. */
-export const RECOVERY = { days: 2, pays: 90 } as const

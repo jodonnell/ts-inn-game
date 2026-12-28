@@ -206,10 +206,11 @@ const stepInside = (
     town,
   )
   const now = timeOf(stepped, config)
-  const isThanked = town.patient?.thanked && !was.town!.patient?.thanked
+  const { fever } = was.town!.events ?? {}
+  const isWell = fever?.isUp && !town.events?.fever
   const isTold = was.town!.teller !== undefined && town.teller === undefined
   const free = [
-    ...(isThanked ? [town.patient!.id] : []),
+    ...(isWell ? [fever.who] : []),
     ...(isTold ? [was.town!.teller!] : []),
   ]
   const guests = withHeld(before.guests, stepped.guests, town).map((guest) =>

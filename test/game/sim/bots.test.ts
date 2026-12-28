@@ -1,7 +1,4 @@
 import { beforeAll, describe, expect, it } from "vitest"
-import { dayOf, timeOf } from "@/src/sim/clock"
-import { CONFIG } from "@/src/sim/config"
-import { RECOVERY } from "@/src/outside/town/sim/gives"
 import { CAREFUL, CLUMSY, playTown, type Log, type Style } from "./bots"
 import { begun } from "./days"
 
@@ -47,12 +44,5 @@ describe.each([
     expect(town().bread?.day).toBeDefined()
     expect(town().heard).toContain("villa")
     expect(town().nights).toBe(nights)
-  })
-
-  it("gets the guest who was hurt their medicine, who is up again in time", () => {
-    const { since, isUp } = town().patient!
-    expect(since).toBeDefined()
-    const today = dayOf(timeOf(log.state, CONFIG), CONFIG)
-    expect(isUp ?? false).toBe(today - since! >= RECOVERY.days)
   })
 })

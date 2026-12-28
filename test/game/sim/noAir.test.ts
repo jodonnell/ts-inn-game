@@ -15,7 +15,16 @@ import { packOf } from "@/src/outside/town/sim/packing"
 import { isPowerOut } from "@/src/sim/power"
 import { DAY } from "@/src/outside/town/sim/hours"
 import { innWorld } from "@/src/sim/rooms"
-import { after, atTime, begun, beside, hidden, pressing } from "./days"
+import {
+  after,
+  atTime,
+  begun,
+  beside,
+  hidden,
+  lodgerIn,
+  pressing,
+  withIll,
+} from "./days"
 import { until, withAt, withTown } from "./days"
 
 /* What becomes of the inn once there is no air left in it. */
@@ -37,7 +46,9 @@ const isUp = (id: string) => (state: WholeState) =>
   state.players.some((each) => each.id === id && each.inBed === undefined)
 /** Those who had a room, but for who can't get up. */
 const lodgers = ({ guests, town }: WholeState) =>
-  guests.filter(({ id, room }) => room !== null && id !== town!.patient!.id)
+  guests.filter(
+    ({ id, room }) => room !== null && id !== town!.events?.fever?.who,
+  )
 
 const before = nearly()
 const fell = after(before, 4)
@@ -114,12 +125,14 @@ describe("no air at all", () => {
     expect(next.payments).toEqual(before.payments)
   })
 
-  it("leaves whoever is hurt in bed, as they can't go", () => {
-    const { id } = before.town!.patient!
+  it("leaves whoever is ill in bed, as they can't go", () => {
+    const id = lodgerIn(before)
+    const ill = withIll(before, id)
     const find = (state: WholeState) =>
       state.guests.find((each) => each.id === id)!
-    expect(find(next).place).toEqual(find(before).place)
-    expect(find(next).plan).toBe("stay")
+    const later = after(ill, 200)
+    expect(lodgers(later)).toEqual([])
+    expect(find(later)).toMatchObject({ place: find(ill).place, ill: true })
   })
 
   it("costs some of the stores, but not all", () => {

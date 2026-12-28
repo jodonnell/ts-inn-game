@@ -87,15 +87,12 @@ const streetFor = (
     ...{ ...going, isFirst, ...(left && { left }) },
     seed: chance(town.seed, which, nights, 2 ** 32),
     ...{ isBakerHome: town.baker !== undefined, bags: town.bags },
-    // What the inn uses up is there each night, and so is medicine if it was neither given nor is
-    // anywhere. What was lost before it was built in is there again.
+    // What the inn uses up is there each night, and so is medicine if none is anywhere. What was lost before it was built in is there again.
     had: town.had.filter(
       (each) =>
         !USED_UP.includes(each) &&
         !isLostAndNeeded({ ...state, town }, each, TOWN_CONFIG) &&
-        (each !== "medicine" ||
-          isAnywhere(town, "medicine") ||
-          town.patient?.since !== undefined),
+        (each !== "medicine" || isAnywhere(town, "medicine")),
     ),
   })
 }
