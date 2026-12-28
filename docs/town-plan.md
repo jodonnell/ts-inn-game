@@ -133,18 +133,31 @@ A backpack has 8 places, or 12. Things take 1, 2 or 4 of them. "All" takes what 
 
 ### The first trip
 
-`?event=first-trip` begins it, in every build, alone or for two (`sim/firstTrip.ts`, `NIGHT.first`). Nothing in the game leads
-to it yet. One learns by it how it goes out there:
+`?event=first-trip` begins it, in every build, alone or for two (`sim/firstTrip.ts`, `NIGHT.first`). In the
+opening one gets to it from the lean-to (see below). One learns by it how it goes out there:
 
 - Only the car nearest to the inn's door has fuel, and its mark is at the edge of the screen. The minute doesn't run and
   isn't shown, the evening stands still, and there is neither baker nor suitcase.
-  The inn goes on meanwhile, as on every trip, so its clock is later once one is home.
+  The inn goes on meanwhile, as on every trip, so its clock is later once one is home. Only in the opening it stands still.
 - One of clay comes once 3 seconds of fuel have run, from out of sight over open ground, 9 to 13 tiles off. Its sign takes a
   second and a half, about three times as long as usual, and its run is slower. Nobody comes after it.
 - Whoever falls gets up again right there after 2 seconds with all they had, and is let be for some seconds.
 - A line says what to do just then: the fuel, shoot, roll, or back in. Keys or buttons, by what one has in hand.
 - It is over as soon as one of them comes in with fuel. Without it the door leads nowhere, and who lies there is
   waited for. If the fuel is gone with a friend who left, there is some in the car again.
+
+### The opening
+
+`?event=opening` begins a new game with it, in every build, alone or for two (`src/game/sim/opening.ts`, `OPENING`):
+
+- One wakes in the dark, with a lantern in hand, and hears the generator cough. With it lie a siphon, a pistol and a can. Who has all
+  three and steps out into the street is on the first trip. Back home the fuel goes in the generator, the lights come on room by room, and
+  one switches the sign on. Then the name of the game is seen over it.
+- Until then the clock of the inn hasn't begun to go: `step` stays at 0, and `ahead` counts. It is only drawn as at night.
+- Where one is in it is `town.opening`, which goes once it is over. X or Y held skips all of it: of two players both have to.
+- Skipped or over, it leads to the same first morning (`firstMorning.ts`): one guest who leaves that day, two days of food and of water,
+  a small can in the tank. A quiet line leads to the supply closet, and the guest tells whoever checks them out of the full fridge at the
+  diner.
 
 ### The suitcase
 

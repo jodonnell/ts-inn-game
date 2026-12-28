@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { CONFIG } from "@/src/sim/config"
-import type { Place } from "@/src/sim/world"
+import { middleOf, type Place } from "@/src/sim/world"
 import { quietInn as innWorld } from "../quietInn"
 import { builtInn, find, game } from "./shownInn"
 import { still } from "./still"
@@ -42,5 +42,13 @@ describe("a player asleep", () => {
 
   it("doesn't lie beside the bed that they are in", () => {
     expect(seen(markers["by-bed"], 0).rotation.x).toBe(0)
+  })
+
+  it("lies up on a bed if that is right where they are", () => {
+    const { furniture } = innWorld.rooms["manager-room"]
+    const bed = furniture.find(({ kind }) => kind === "bed")!
+    const { rotation, position } = seen(middleOf(bed), 0)
+    expect(rotation.x).toBeCloseTo(-Math.PI / 2, 1)
+    expect(position.y).toBeGreaterThan(0.3)
   })
 })
