@@ -191,7 +191,7 @@ export const STORY_WORDS: Readonly<Record<Locale, StoryWords>> = {
         "Aquí la gente me pasa por delante sin más. ¿Cómo van a saber lo que soy?",
       ],
       ambroseSignWaits: [
-        "Mi letrero está en el taller, en el estante. Es el que dice los martes.",
+        "Mi letrero está en el taller, en el estante. Es el que dice LOS MARTES.",
       ],
       ambroseSignGets: [
         "Aquí está. La G está torcida. La G siempre estuvo torcida.",
@@ -221,7 +221,7 @@ export const STORY_WORDS: Readonly<Record<Locale, StoryWords>> = {
       ambrosePanAsks: [
         "Ya está. La olla para mermelada. Uno se ve la cara en ella. Yo he dejado de mirar.",
         "La señora Tachuela está en la cafetería. Dijo que esperaría sentada hasta que estuviera lista, y es mujer de palabra.",
-        "¿Se la pondría en la barra? No levantará la vista. Nunca lo hizo. Ella es de asentir.",
+        "¿Se la pondría en la barra? No levantará la vista. Nunca lo hizo. Es de las que asienten.",
       ],
       ambrosePanWaits: [
         "La olla va a la cafetería, encima de la barra. Con el asa a la derecha. Ella se fija.",
@@ -278,7 +278,7 @@ export const STORY_WORDS: Readonly<Record<Locale, StoryWords>> = {
         "La lata va al autobús, en la vieja pista de los madereros. Tres golpes, una pausa, tres. Y luego se va. No le gusta que la miren.",
       ],
       basilTinBetween: [
-        "¿Llamó? ¿Como le dije? Y nadie dijo nada. No. No, ella no diría nada.",
+        "¿Llamó usted? ¿Como le dije? Y nadie dijo nada. No. No, ella no diría nada.",
       ],
       basilTinGets: [
         "Esta mañana la lata estaba en la puerta. Vacía. Fregada. Con una nota dentro.",
@@ -307,7 +307,7 @@ export const STORY_WORDS: Readonly<Record<Locale, StoryWords>> = {
       panSign: (place) => `Ambrosio echa de menos su letrero. Está ${place}.`,
       kettle: (place) =>
         `Ambrosio quiere una tetera con un agujero. ${cap(place)}.`,
-      jamPan: (place) => `La olla es para la señora Tachuela. Está ${place}.`,
+      jamPan: (place) => `Una olla para la señora Tachuela. La espera ${place}.`,
       starter: (place) => `Gerardo sigue ${place}. A Basilio le da vergüenza.`,
       butter: (place) => `Mantequilla para Basilio, ${place}. Margarina no.`,
       breadTin: (place) => `Una trenza para Oliva. Su autobús está ${place}.`,
@@ -317,7 +317,7 @@ export const STORY_WORDS: Readonly<Record<Locale, StoryWords>> = {
     gives: {
       panSign: "Darle a Ambrosio su letrero",
       kettle: "Darle a Ambrosio la tetera",
-      starter: "Devolverle Gerardo a Basilio",
+      starter: "Devolverle a Basilio su Gerardo",
       butter: "Darle a Basilio la mantequilla",
     },
     errands: {

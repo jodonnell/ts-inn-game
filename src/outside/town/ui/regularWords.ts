@@ -343,7 +343,7 @@ export const REGULAR_WORDS: Readonly<Record<Locale, RegularWords>> = {
       ],
       kevin2Badly: [
         "Cuerda, despertadores. No, no me enfadé por el desayuno. Yo el enfado lo vendo.",
-        "Me levanté a las cinco. Con once relojes. Y casi no había desayuno para el que levantarse.",
+        "Me levanté a las cinco. Con once relojes. Y casi no había desayuno por el que levantarse.",
         "¿Mañana, quizás? ¿Uno como es debido?",
       ],
       kevin3Well: [
@@ -359,7 +359,7 @@ export const REGULAR_WORDS: Readonly<Record<Locale, RegularWords>> = {
         "Se lo está pensando. ¿Una individual? ¿Y mañana un desayuno, como es debido?",
       ],
       kevin1Chat: [
-        "Este se llama Coro del Alba. Y este, Cubo de Cucharas. Se puede dormir con una almohada encima. Dormir, no se puede.",
+        "Este se llama Coro del Alba. Y este, Cubo de Cucharas. Se les puede poner una almohada encima. Dormir, no se puede.",
         "Una vez los puse todos en hora. Fue horrible. Pasó todo a la vez.",
       ],
       kevin2Chat: [
@@ -399,7 +399,7 @@ export const REGULAR_WORDS: Readonly<Record<Locale, RegularWords>> = {
       ],
       judith3Badly: [
         "Somos nosotros. Leonardo le ha perdonado. Yo no, pero yo solo llevo la maceta.",
-        "La manta le sigue haciendo ilusión. Le dije que no se la hiciera. Se la hizo.",
+        "Sigue queriendo una manta. Le dije que no se hiciera ilusiones. Se las hizo.",
       ],
       judithFull: [
         "La otra vez no había sitio para nosotros. Nos quedamos bajo la lluvia. Leonardo dice que le gustó. Lo dice por educación.",
@@ -432,7 +432,7 @@ export const REGULAR_WORDS: Readonly<Record<Locale, RegularWords>> = {
       hugo1Hello: [
         "Hola. Quisiera… ¿se dice «alquilar» una habitación? Lo traigo apuntado.",
         "Es mi primera noche fuera de casa. Tengo diecinueve años. Bueno, ya había dormido fuera. Pero en el jardín.",
-        "¿Pasa alguien a dar las buenas noches? En casa, sí. Por la noche estaré en el vestíbulo. Por si acaso.",
+        "¿Pasa alguien a dar las buenas noches? En casa, sí. Al anochecer estaré en el vestíbulo. Por si acaso.",
       ],
       hugo2Well: [
         "¡Soy yo, Hugo! Ya he alquilado antes. Aquí.",
@@ -539,8 +539,8 @@ export const REGULAR_WORDS: Readonly<Record<Locale, RegularWords>> = {
       silas: "Silas Farola no duerme si se va la luz.",
       kevin: "Kevin Cuerda quisiera mañana un desayuno como es debido.",
       judith: "Judit Gorrión necesita una manta. Es para Leonardo.",
-      hugo: "Hugo Cordero está por la noche en el vestíbulo. Por si alguien le da las buenas noches.",
-      stanley: "Estanislao Ochoa no espera por su llave. Conoce al dueño.",
+      hugo: "Hugo Cordero estará al anochecer en el vestíbulo. Por si alguien le da las buenas noches.",
+      stanley: "Estanislao Ochoa no espera a que le den la llave. Conoce al dueño.",
     },
     giveBlanket: "Darle la manta a Leonardo",
   },
