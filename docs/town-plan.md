@@ -367,6 +367,19 @@ them do.
   anything, Ambrose mends blue hearts for nothing.
 - To try it: `?event=town-ambrose-2` and `?event=town-basil-2` begin beside them, with the first done and the second to be told.
 
+### Guests who come back
+
+- Silas, Kevin, Judith, Hugo and Stanley (`REGULARS` in `src/game/sim/stories/regulars.ts`, the rules in `visits.ts` beside it) each come for a night, three times, at least three days
+  apart. The first can come on the fifth day, and each other two days later than the one before. They have names and looks of their own.
+- **When:** between 10:00 and 17:00, only if a room is ready with its key at hand, and in place of the next guest who would have come. They share the one beginning a day
+  with what Ambrose and Basil want, never come on the day of a fever, and until 14:00 only the one who has waited longest may.
+- **What they want:** Silas, that the power never goes out while he has a room. Kevin, a proper breakfast. Judith, a blanket from the inn, given with E. Hugo, to be
+  talked to in the evening. Stanley, his key within 45 minutes. It is on the slip from when they said so at the desk.
+- **If they got it,** they add $15 to their bill, and bring something the next time as they get their key: a little fuel, coffee, water, food, wine. What they say goes by it too.
+  Whoever never got a room comes back all the same, says so, and that visit doesn't count.
+- From 18:00 they sit in the lobby for a while, and each has something to tell once on every visit. After the third they leave something on the shelf, however it went.
+- To try it: `?event=town-silas-2`, `town-kevin-2`, `town-judith-2`, `town-hugo-2` and `town-stanley-2` begin as they come in for the second time.
+
 ### The rest of the loop
 
 - The guest who got medicine is better from day to day, up again after two, and pays and thanks.
