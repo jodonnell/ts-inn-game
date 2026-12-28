@@ -8,10 +8,11 @@
  *   node scripts/make-riffs.mjs --game             those that the game plays
  *   node scripts/make-riffs.mjs --game cellar lake only these of them
  *   node scripts/make-riffs.mjs --street           what is heard outside
+ *   node scripts/make-riffs.mjs --keys             the piano keys that the game plays there itself
  *
  * The game's go to assets/music, and end instead of going round. How long they are, in
- * seconds, goes to records.json there. What is heard outside is one piece in stems, a loop each,
- * which go to assets/music/street with their length in stems.json. The others are written only where that is asked for. Each
+ * seconds, goes to records.json there. What is heard outside is in stems, a loop each,
+ * which go to assets/music/street, with how long the loops of each piece are in stems.json. The others are written only where that is asked for. Each
  * is a loop, the same every time: an MP3, which goes on into its start again for a moment, and a JSON file that says which layers are heard
  * when. It needs ffmpeg with LAME: FFMPEG says where it is, if it isn't in the PATH.
  */
@@ -21,7 +22,8 @@ import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { promisify } from "node:util"
 import { SR } from "./band.mjs"
-import { loudnessOf, perform } from "./orchestra.mjs"
+import { hallOf, loudnessOf, perform, warm } from "./orchestra.mjs"
+import { strike } from "./riffs/doppelganger.mjs"
 
 const [folder, wanted, ...only] = process.argv.slice(2)
 if (!folder) {
@@ -47,30 +49,32 @@ const makeRecord = async (name) => {
 }
 /** So many are made at once, each by a program of its own. */
 const AT_ONCE = 3
-const makeRecords = async (names) => {
-  const strange = names.find((name) => !RECORDS.includes(name))
+const makeAll = async (names, known, how, file) => {
+  const strange = names.find((name) => !known.includes(name))
   if (strange) throw new Error(`The game doesn't play ${strange}`)
-  const file = new URL("records.json", MUSIC)
   const lengths = JSON.parse(readFileSync(file, "utf8"))
   const left = [...names]
   const work = async () => {
     for (let name = left.shift(); name; name = left.shift()) {
       const { stdout } = await promisify(execFile)(process.execPath, [
-        ...[fileURLToPath(import.meta.url), "--record", name],
+        ...[fileURLToPath(import.meta.url), how, name],
       ])
       lengths[name] = Number(stdout)
       console.log(`${name}: ${lengths[name]} seconds`)
     }
   }
   await Promise.all(Array.from({ length: AT_ONCE }, work))
-  const all = RECORDS.filter((name) => name in lengths)
+  const all = known.filter((name) => name in lengths)
   const sorted = Object.fromEntries(all.map((name) => [name, lengths[name]]))
   writeFileSync(file, `${JSON.stringify(sorted)}\n`)
 }
 
 /** A little of the start comes again at the end, as an MP3 isn't cut off to the sample. */
 const AGAIN = 0.3
-const write = (path, stereo, again = AGAIN) => {
+const EVEN = ["-b:a", "160k"]
+/** For what is mostly silence, which takes hardly any room then */
+const BY_NEED = ["-q:a", "3"]
+const write = (path, stereo, again = AGAIN, size = EVEN) => {
   const more = Math.round(again * SR)
   const [left, right] = stereo.map((x) => [...x, ...x.subarray(0, more)])
   const samples = new Float32Array(2 * left.length)
@@ -79,7 +83,7 @@ const write = (path, stereo, again = AGAIN) => {
     process.env.FFMPEG ?? "ffmpeg",
     [
       ...["-y", "-loglevel", "error", "-f", "f32le", "-ar", SR, "-ac", 2],
-      ...["-i", "-", "-c:a", "libmp3lame", "-b:a", "160k", "-bitexact", path],
+      ...["-i", "-", "-c:a", "libmp3lame", ...size, "-bitexact", path],
     ].map(String),
     { input: Buffer.from(samples.buffer) },
   )
@@ -92,30 +96,75 @@ if (folder === "--record") {
   process.exit(0)
 }
 if (folder === "--game") {
-  await makeRecords(wanted ? [wanted, ...only] : RECORDS)
+  const names = wanted ? [wanted, ...only] : RECORDS
+  await makeAll(names, RECORDS, "--record", new URL("records.json", MUSIC))
   process.exit(0)
 }
-/** Each of its stems is as loud as the others: src/outside/town/ui/streetMusic.ts mixes them. */
-const makeStreet = async () => {
-  const { default: piece } = await import("./riffs/erlking.mjs")
-  const known = new Set(Object.values(piece.stems).flat())
+/** What is heard outside, in turns */
+const SPARSE = ["maiden", "catacombs", "midnight", "miserere", "nature"]
+const STREET = ["erlking", "lacrimosa", "doppelganger", ...SPARSE]
+/** Each stem is as loud as the others: src/outside/town/ui/streetMusic.ts mixes them. */
+const makeStreet = async (name) => {
+  const { default: piece } = await import(`./riffs/${name}.mjs`)
+  const left = new Set(Object.values(piece.stems).flat())
+  mkdirSync(new URL(`street/${name}/`, MUSIC), { recursive: true })
   let length = 0
   for (const [stem, layers] of Object.entries(piece.stems)) {
     const { mix, score, seconds } = perform(piece, layers)
-    if (score.length !== layers.length)
-      throw new Error(`No such layer: ${stem}`)
-    score.forEach(({ name }) => known.delete(name))
-    write(fileURLToPath(new URL(`street/${stem}.mp3`, MUSIC)), mix)
+    if (score.length !== layers.length) throw new Error(`Not all of ${stem}`)
+    score.forEach((layer) => left.delete(layer.name))
+    write(
+      fileURLToPath(new URL(`street/${name}/${stem}.mp3`, MUSIC)),
+      mix,
+      AGAIN,
+      SPARSE.includes(name) ? BY_NEED : EVEN,
+    )
     length = seconds
-    console.log(`${stem}: ${loudnessOf(mix).toFixed(1)} LUFS`)
   }
-  if (known.size > 0) throw new Error(`Nobody plays ${[...known]}`)
-  const file = new URL("street/stems.json", MUSIC)
-  writeFileSync(file, `${JSON.stringify({ seconds: length })}\n`)
+  if (left.size > 0) throw new Error(`In no stem: ${[...left]}`)
+  console.log(length)
+}
+if (folder === "--stems") {
+  await makeStreet(wanted)
+  process.exit(0)
 }
 if (folder === "--street") {
-  mkdirSync(new URL("street/", MUSIC), { recursive: true })
-  await makeStreet()
+  const names = wanted ? [wanted, ...only] : STREET
+  await makeAll(names, STREET, "--stems", new URL("street/stems.json", MUSIC))
+  process.exit(0)
+}
+
+/** Each key with its hall, by its MIDI number: how long it rings in seconds, and how hard it is hit */
+const KEYS = {
+  ...{ 59: [9, 0.7], 58: [9, 0.7], 62: [9, 0.7], 61: [9, 0.7] },
+  ...{ 35: [9, 1], 34: [9, 1], 73: [2.5, 0.8], 74: [2.5, 0.8] },
+}
+const PEAK = 0.8
+const makeKey = (m, [seconds, hard]) => {
+  const dry = new Float64Array(Math.round((seconds + 3) * SR))
+  dry.set(strike(m, seconds, hard))
+  const hall = hallOf(
+    dry.map((v) => v * 0.5),
+    5,
+  )
+  const sides = hall.map((side) =>
+    side.map((v, i) => (dry[i] + v) * Math.min(1, (dry.length - i) / SR)),
+  )
+  sides.forEach(warm)
+  const most = sides.reduce(
+    (peak, side) => side.reduce((max, v) => Math.max(max, Math.abs(v)), peak),
+    0,
+  )
+  return sides.map((side) => side.map((v) => (v * PEAK) / most))
+}
+if (folder === "--keys") {
+  mkdirSync(new URL("street/keys/", MUSIC), { recursive: true })
+  for (const [m, how] of Object.entries(KEYS))
+    write(
+      fileURLToPath(new URL(`street/keys/${m}.mp3`, MUSIC)),
+      makeKey(Number(m), how),
+      0,
+    )
   process.exit(0)
 }
 mkdirSync(folder, { recursive: true })

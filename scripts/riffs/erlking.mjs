@@ -61,7 +61,7 @@ export default {
   /** Which layers go into each file. All of them are as long, and in step. */
   stems: {
     dread: ["the floor", "bows on low strings", "a heart", "the needle", "far"],
-    hooves: ["hooves", "a deep bass", "a clock"],
+    pulse: ["hooves", "a deep bass", "a clock"],
     break: ["the break", "bass", "piano off the record"],
     chase: ["the hand that hammers", "my father", "second drummer", "drums"],
     lure: ["come with me", "voices", "a glass harp"],
