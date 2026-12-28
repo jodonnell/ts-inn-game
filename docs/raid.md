@@ -216,6 +216,23 @@ night, for two to hear the same. Each is in five stems that go round together, a
   lies there, as they have ten again the next time. Whoever fetches it has them back. Being helped up
   costs nothing. The pistol and the knife are no part of any of this, so nobody is ever stuck.
 
+## Better guns
+
+Ambrose betters each weapon at the inn, one step after another (`betters` in `RAID`, `src/outside/combat/sim/raid/betters.ts`).
+Each step keeps what those before it brought, and is seen on the gun, in its picture, and heard:
+
+| Weapon   | First         | Second        | Third                                               |
+| -------- | ------------- | ------------- | --------------------------------------------------- |
+| Pistol   | Nine in it    | Loaded sooner | A silencer: heard for 7 tiles, not 12               |
+| Shotgun  | Four in it    | Loaded sooner | Nine pellets that fly further and push harder       |
+| Nail gun | Seven in it   | Loaded sooner | A nail goes through whom it meets first, and pushes |
+| Knife    | Stabs quicker |               |                                                     |
+
+- What a found gun was bettered by is part of the thing itself: `nailer2` is a nail gun after two steps (`GunId` in `kit.ts`). So it
+  goes with it through every backpack, chest and bag, whoever carries it. The pistol and the knife are the inn's, and as good for
+  both players.
+- How he makes them, and rounds, is in `docs/town-plan.md`.
+
 ## How hard it is
 
 By bots that fetch one thing and look into three cupboards on the way (`test/outside/town/sim/raidBots.ts`), twenty trips each, alone.
@@ -259,6 +276,23 @@ metal. What metal does by itself is seen in who stands still out there. On 60 ni
 
 If metal is to be feared more, `NIGHT.carrying.draws` alone won't do it, as they are there within ten seconds anyway. Then who
 carries it would have to be the one of two whom they look for, or more of them would have to come.
+
+**With better guns.** One heart, ten rounds and one minute, with 12 nails or 8 shells for the gun that it has besides, one thing to fetch and one
+cupboard more. In 100 trips so many end well, of 425 and 446 to the gas station, and 148 and 181 to the diner:
+
+| Trips of 100 that end well  | Sharp, fuel | Hasty, fuel | Sharp, food | Hasty, food |
+| --------------------------- | ----------- | ----------- | ----------- | ----------- |
+| Nothing bettered            | 67          | 60          | 70          | 62          |
+| Pistol and knife, all steps | 69          | 53          | 72          | 57          |
+| A nail gun as it is found   | 69          | 57          | 80          | 66          |
+| The nail gun, all steps     | 71          | 65          | 81          | 73          |
+| A shotgun as it is found    | 62          | 35          | 83          | 58          |
+| The shotgun, all steps      | 67          | 61          | 84          | 76          |
+
+Of a smaller number of trips (175, 196, 57 and 73), the first step alone gave 69, 54, 81 and 64 with the pistol, 71, 61, 77 and 67 with the
+nail gun, and 68, 51, 88 and 59 with the shotgun. Some 3 to 4 of 100 are chance for the many, and 6 for the few. So nobody is safe with
+all of it, and one heart still decides. The bots get nothing out of the pistol's steps: they are out of its ten rounds before a larger
+magazine helps, and don't creep about. Whether those are felt is for a player to say.
 
 ## What it costs
 

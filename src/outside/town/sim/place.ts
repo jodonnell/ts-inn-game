@@ -1,3 +1,4 @@
+import type { GunId } from "@/src/outside/combat/sim/raid/kit"
 import type { Mind } from "@/src/outside/combat/sim/raid/state"
 import type { MapId } from "@/src/outside/combat/sim/yard/arena"
 import type { Point, Rect } from "@/src/shared/sim/places"
@@ -32,8 +33,8 @@ export type LootId =
   | ("comb" | "soap" | "book" | "blanket")
   /** What is got out of a car: a third of a can from the pump. */
   | "littleFuel"
-  /** To fight with out there: see raid/kit.ts. */
-  | ("nailer" | "nails" | "shotgun" | "shells")
+  /** To fight with out there, also bettered ones: see raid/kit.ts. */
+  | (GunId | "nails" | "shells")
   /** The odd one, of which there is only one. */
   | "trophy"
 
