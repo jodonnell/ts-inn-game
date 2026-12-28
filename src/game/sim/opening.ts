@@ -77,19 +77,48 @@ const inTheirBeds = ({ rooms }: World, { players }: WholeState) => {
   )
 }
 
+/** The sign drops out again as it lights up, in steps since then: twice within a second. */
+const FLICKERS = [
+  { from: 3, until: 6 },
+  { from: 10, until: 14 },
+] as const
+
+/** What is drawn for the title: open doors all the way out, and the sign that lights up there. */
+const forTitle = (
+  { rooms, desk }: World,
+  { doors }: WholeState,
+  steps: number,
+  isCalm: boolean,
+): Partial<WholeState> => {
+  const on = steps - OPENING.title.lights
+  const isOut = FLICKERS.some(({ from, until }) => on >= from && on < until)
+  const all = rooms[roomAt({ rooms }, desk)].doors
+  return {
+    doors: { ...doors, ...Object.fromEntries(all.map(({ id }) => [id, true])) },
+    ...((on < 0 || (isOut && !isCalm)) && { noVacancy: true }),
+  }
+}
+
 /**
  * The same as it is to be drawn: in the night, though the clock hasn't begun to go, and in
  * bed until they get up.
  */
-export const atNight = (world: World, state: WholeState): WholeState => {
+export const atNight = (
+  world: World,
+  state: WholeState,
+  isCalm = false,
+): WholeState => {
   const opening = state.town?.opening
   if (!opening) return state
   const { at, since } = opening
   const now = momentOf(state)
+  const step = EVENING + (now % NIGHT)
   const isLying = at === "wakes" && now - since < OPENING.lies
   return {
-    ...{ ...state, step: EVENING + (now % NIGHT) },
+    // It is still the same moment.
+    ...{ ...state, step, ahead: now - step },
     ...(isLying && { players: inTheirBeds(world, state) }),
+    ...(at === "title" && forTitle(world, state, now - since, isCalm)),
   }
 }
 

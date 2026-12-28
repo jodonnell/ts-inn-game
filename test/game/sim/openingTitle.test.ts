@@ -31,13 +31,13 @@ const own = roomAt(innWorld, middleOf(button))
 const partOf = ({ town }: WholeState) => town?.opening?.at
 
 /** Plays on with one who knows the way, until the part after this one begins. */
-const played = (from: WholeState, onStep = (_: WholeState) => {}) => {
+const played = (from: WholeState, onStep?: (state: WholeState) => void) => {
   const part = partOf(from)
   const to = middleOf(part === "pours" ? area : button)
   let state = from
   for (let i = 0; i < 1500; i += 1) {
     if (partOf(state) !== part) return state
-    onStep(state)
+    onStep?.(state)
     state = tick(innWorld, state, { ann: goAndPress(state, "ann", to) })
   }
   throw new Error("They never get there")

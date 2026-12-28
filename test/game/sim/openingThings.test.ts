@@ -25,10 +25,10 @@ const two = awakeFor(["ann", "bob"])
 const takenIn = ({ town }: WholeState) => town!.opening!.took
 
 /** Plays on with one who knows the way until all is taken. */
-const fetched = (from: WholeState, onStep = (_: WholeState) => {}) => {
+const fetched = (from: WholeState, onStep?: (state: WholeState) => void) => {
   let state = from
   for (let i = 0; i < 1200; i += 1) {
-    onStep(state)
+    onStep?.(state)
     const left = thingsIn(innWorld, state)
     if (left.length === 0) return { state, steps: i }
     const input = goAndPress(state, "ann", left[0].place)

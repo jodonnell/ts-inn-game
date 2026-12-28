@@ -51,6 +51,12 @@ export type MoreView = Readonly<{
   mesh: Object3D
   /** With the rooms that are seen now. */
   show: (state: GameState, shown: readonly string[], moment: Moment) => void
+  /** In which of the rooms in view the lamps are off, though there is power. */
+  dark?: (
+    state: GameState,
+    shown: readonly string[],
+    isCalm: boolean,
+  ) => readonly string[]
   /** What light it gives in the last picture, while no lamps are on. */
   glows?: () => readonly MoreGlow[]
 }>

@@ -76,9 +76,11 @@ const Eyes = () => (
 )
 
 /** The name of the game over the sign, and the black after it. */
-const Title = ({ title }: Readonly<{ title: OpeningHud["title"] }>) => (
+const Title = ({
+  title,
+}: Readonly<{ title: NonNullable<OpeningHud["title"]> }>) => (
   <div className="opening-title">
-    {(title === "named" || title === "fades") && <h1>{GAME_NAME}</h1>}
+    {title !== "comes" && <h1>{GAME_NAME}</h1>}
     {title === "fades" && <i aria-hidden />}
   </div>
 )
@@ -104,7 +106,7 @@ export const OpeningOver = ({
         </p>
       )
     )}
-    <Title title={hud.title} />
+    {hud.title && <Title title={hud.title} />}
     {hud.skip && <Skip {...{ skip: hud.skip, shown, locale }} />}
   </div>
 )

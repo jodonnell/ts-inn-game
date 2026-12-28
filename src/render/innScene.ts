@@ -63,6 +63,8 @@ export type InnScene = Readonly<{
     frame: Frame,
     playerId: string,
     reducedMotion?: boolean,
+    /** Shows the rooms that would be seen from here instead. */
+    from?: Place,
   ) => Place | undefined
   /**
    * Builds a bit of the inn that this one is about to become, or has the graphics card take in
@@ -273,10 +275,10 @@ export const createInnScene = (
 
   return {
     scene,
-    show(frame, playerId, reducedMotion = false) {
+    show(frame, playerId, reducedMotion = false, from) {
       const { previous, current, alpha, ownAlpha = alpha } = frame
       const viewer = current.players.find(({ id }) => id === playerId)
-      const map = viewer && roomAt(stage.world, viewer.place)
+      const map = viewer && roomAt(stage.world, from ?? viewer.place)
       const shown =
         map === undefined ? [] : roomsInView(stage.world, current.doors, map)
       // Only when they change, as that takes a while
@@ -288,7 +290,10 @@ export const createInnScene = (
         units.forEach(({ room }, name) => castShadows(room.group, name === map))
       }
       // Before the lights, which are off there
-      light.showDark(current, shown)
+      const dark = others.flatMap(
+        (each) => each.dark?.(current, shown, reducedMotion) ?? [],
+      )
+      light.showDark(current, shown, dark)
       const spot = viewer ? toSpace(viewer.place, 0, config) : null
       const now = light.showLight(frame, reducedMotion, spot, shown)
       inn.visible = viewer !== undefined

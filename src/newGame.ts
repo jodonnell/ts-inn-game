@@ -52,6 +52,7 @@ import { createGeneratorView } from "@/src/game/render/generator"
 import { createLanternView } from "@/src/game/render/lantern"
 import { createLarderView } from "@/src/game/render/larder"
 import { createOpeningThings } from "@/src/game/render/openingThings"
+import { createOpeningLights, lookAtSign } from "@/src/game/render/titlePicture"
 import { createTrophyView } from "@/src/game/render/trophy"
 import { createSkipping, type Skipping } from "@/src/game/session/skipping"
 import { mountUi } from "@/src/game/ui"
@@ -305,9 +306,15 @@ const showFight = ({
   }
 }
 
+const isCalmNow = () =>
+  window.matchMedia("(prefers-reduced-motion: reduce)").matches
+
 /** What is only drawn so, and no rule knows of. */
 const asDrawn = (...[world, state]: Parameters<typeof withHousemates>) =>
-  withHousemates(world, atNight(world, state))
+  withHousemates(
+    world,
+    state.town?.opening ? atNight(world, state, isCalmNow()) : state,
+  )
 
 /** Draws a game, lets it be heard, and starts it, unless it can't be drawn. */
 const showGame = ({
@@ -329,9 +336,11 @@ const showGame = ({
     stillHere: game.stillHere,
     getZoom: zoom.level,
     ...{ container, doorCards, isShown, withOthers: asDrawn },
+    lookAway: (state, alpha, isCalm) =>
+      lookAtSign(innWorld, state, alpha, isCalm, playerId),
     more: [
       ...[createTrophyView, createLarderView, createGeneratorView],
-      ...[createLanternView, createOpeningThings],
+      ...[createLanternView, createOpeningThings, createOpeningLights],
     ],
     onDraw: pictures.show,
     isBellRung: (last, state) => isBellRung(last, state, CONFIG),
