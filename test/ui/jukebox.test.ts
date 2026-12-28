@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { RECORDS, type RecordName } from "@/src/session/records"
 import { createJukebox, type Jukebox } from "@/src/ui/jukebox"
-import { FakeAudio, loudnessAt, type FakeSource } from "./fakeAudio"
+import { FakeAudio, loudnessAt, type FakeSource } from "../shared/ui/fakeAudio"
 
 describe("createJukebox", () => {
   let audio: FakeAudio

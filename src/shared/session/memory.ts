@@ -9,6 +9,10 @@ const MUSIC = "inn-game/music"
 /** How loud the player wants the music, the first being what it is until they say. */
 export const MUSIC_SETTINGS = ["on", "quiet", "off"] as const
 export type MusicSetting = (typeof MUSIC_SETTINGS)[number]
+/** As shares of its usual loudness */
+export const MUSIC_VOLUMES = {
+  ...{ on: 1, quiet: 0.4, off: 0 },
+} as const satisfies Record<MusicSetting, number>
 
 /** Keeps texts in the browser, or only in this page where that isn't allowed. */
 const createStore = (open: () => Storage) => {
