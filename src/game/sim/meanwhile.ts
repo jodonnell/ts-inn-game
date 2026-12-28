@@ -108,9 +108,10 @@ export const withMeanwhile = (
   const news = told.flatMap(([id, before]) => {
     const own = town.news?.[id]
     const meanwhile = meanwhileIn(state, before, config)
+    if (!own) return []
     const { lost } = before
     const now = { ...own, meanwhile, at: state.step, ...(lost && { lost }) }
-    return own ? [[id, now] as const] : []
+    return [[id, now] as const]
   })
   const { before: _, ...rest } = town
   void _
