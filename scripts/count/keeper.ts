@@ -2,13 +2,20 @@ import { TOWN_CONFIG } from "@/src/game/sim/config"
 import { isOut } from "@/src/game/sim/people"
 import type { WholeState } from "@/src/game/sim/state"
 import { putAllAway } from "@/src/game/sim/storeroom"
+import { LOOT } from "@/src/outside/town/sim/gives"
 import type { FightingInput } from "@/src/outside/combat/sim/yard/input"
 import { NO_INPUT } from "@/src/shared/sim/input"
 import { dayOf, minutesIntoDay, timeOf } from "@/src/sim/clock"
 import { inputFor } from "@/test/game/sim/openingPlayer"
 import { Bot, type Habits } from "./bot"
 import { innkeeping, type Goes } from "./innkeeping"
-import { canSaveOne, knowsOfCaptive, lacksOf } from "./lacks"
+import {
+  canSaveOne,
+  hasIn,
+  knowsOfCaptive,
+  lacksOf,
+  toBuildWith,
+} from "./lacks"
 import { madeNext } from "./making"
 import { Goer, type Style } from "./street"
 import { surplusOf } from "./surplus"
@@ -79,11 +86,13 @@ export class Keeper {
     this.times += 1
     const { wants, isDire } = lacksOf(state, this.kind.goes)
     const minute = minutesIntoDay(timeOf(state, TOWN_CONFIG), TOWN_CONFIG)
-    const { stray } = state.town!.night!
+    const town = state.town!
+    const needs = toBuildWith(state)
+    const { stray } = town.night!
     const freesThem =
       stray !== undefined ||
       (!isDire &&
-        knowsOfCaptive(state.town!) &&
+        knowsOfCaptive(town) &&
         canSaveOne(state) &&
         this.outOn >= 1 &&
         minute > 8 * 60)
@@ -92,6 +101,7 @@ export class Keeper {
     this.goer.sets({
       wants: wants.filter((each) => first.includes(each)),
       ...{ freesThem, looks: isDire ? 0 : 1 },
+      uses: LOOT.filter((what) => (needs[what] ?? 0) > hasIn(town, what)),
     })
   }
 

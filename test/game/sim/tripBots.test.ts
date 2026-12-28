@@ -4,7 +4,7 @@ import { goOut } from "@/src/game/sim/leaving"
 import { tick } from "@/src/game/sim/tick"
 import type { LootId } from "@/src/outside/town/sim/place"
 import { innWorld } from "@/src/sim/rooms"
-import { Goer, NEAT, type Errand } from "@/scripts/count/street"
+import { Goer, NEAT, worthOf, type Errand } from "@/scripts/count/street"
 import { unhunted } from "../../outside/town/sim/field"
 import { begun, withTown } from "./days"
 
@@ -50,6 +50,15 @@ describe("a bot on a trip", () => {
     const state = tripFor({ freesThem: true })
     expect(broughtBy(state)?.kind).toBe("home")
     expect(state.town!.residents.armorer).toBeDefined()
+  })
+
+  it("rather takes what the inn can use later than what only sells", () => {
+    const errand = { wants: ["water"], freesThem: false } as const
+    const later = { ...errand, uses: ["wood"] } as const
+    expect(worthOf(later, "water")).toBeGreaterThan(worthOf(later, "wood"))
+    for (const what of ["tins", "silver", "painting", "flour"] as const)
+      expect(worthOf(later, "wood")).toBeGreaterThan(worthOf(later, what))
+    expect(worthOf(errand, "wood")).toBeLessThan(worthOf(errand, "silver"))
   })
 
   it("comes home in time, whatever it looks into on the way", () => {

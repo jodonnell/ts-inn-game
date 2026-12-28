@@ -64,11 +64,22 @@ export const CLUMSY: Style = {
 export type Errand = Readonly<{
   /** What the inn lacks, that which matters most first. */
   wants: readonly LootId[]
+  /** What it can use some other day: they take it if they come upon it. */
+  uses?: readonly LootId[]
   /** Whoever is shut in out there is brought home, or who hasn't come back from a walk. */
   freesThem: boolean
   /** So many other things they look into besides. */
   looks?: number
 }>
+/** What something is worth to who goes out so, by the place that it takes up. */
+export const worthOf = ({ wants, uses = [] }: Errand, what: LootId): number => {
+  const i = wants.indexOf(what)
+  if (i >= 0) return 1000 - i
+  if (isArm(what)) return 900
+  if (uses.includes(what)) return 800
+  const { size, worth } = FOUND[what]
+  return size === 0 ? 2000 : worth / size
+}
 const NOTHING: Errand = { wants: [], freesThem: false }
 
 const { ways } = arenasOf(TOWN)
@@ -279,7 +290,9 @@ export class Goer {
     const { wants, freesThem, looks = 3 } = this.errand
     const hasRoom = (what: LootId) =>
       gapFor(pack, night.places, what) !== null ||
-      whatIn(pack).some((each) => this.worth(each) < this.worth(what))
+      whatIn(pack).some(
+        (each) => worthOf(this.errand, each) < worthOf(this.errand, what),
+      )
     if (hasRoom("tins"))
       yield night.bags.map((bag, i): Aim => ({
         ...{ id: `bag:${i}`, at: bag, does: "presses" },
@@ -373,16 +386,6 @@ export class Goer {
     return all.map((spot) => this.spotAim(spot))
   }
 
-  /** What something is worth to them, by the place that it takes up. */
-  private worth(what: LootId): number {
-    const { wants } = this.errand
-    const i = wants.indexOf(what)
-    if (i >= 0) return 1000 - i
-    if (isArm(what)) return 900
-    const { size, worth } = FOUND[what]
-    return size === 0 ? 2000 : worth / size
-  }
-
   /** They take the best of what they have uncovered, in place of what is worth less. */
   private searching(night: Night, step: number): FightingInput {
     const { spot } = night.searches[this.id]
@@ -403,13 +406,20 @@ export class Goer {
       .flatMap((what, at) =>
         what && !hasSuch(pack, what) ? [{ what, at }] : [],
       )
-      .toSorted((one, other) => this.worth(other.what) - this.worth(one.what))
+      .toSorted(
+        (one, other) =>
+          worthOf(this.errand, other.what) - worthOf(this.errand, one.what),
+      )
     if (!best) return leave()
     if (gapFor(pack, night.places, best.what)) return says(`take ${best.at}`)
     const [worst] = pack
       .map(({ what }, at) => ({ what, at }))
-      .toSorted((one, other) => this.worth(one.what) - this.worth(other.what))
-    return worst && this.worth(worst.what) < this.worth(best.what)
+      .toSorted(
+        (one, other) =>
+          worthOf(this.errand, one.what) - worthOf(this.errand, other.what),
+      )
+    return worst &&
+      worthOf(this.errand, worst.what) < worthOf(this.errand, best.what)
       ? says(`drop ${worst.at}`)
       : leave()
   }
