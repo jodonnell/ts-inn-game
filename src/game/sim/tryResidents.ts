@@ -3,6 +3,8 @@ import { MADE_BY_ARMORER, WARES } from "@/src/outside/town/sim/gives"
 import { lineOf } from "@/src/outside/town/sim/lines"
 import { packOf } from "@/src/outside/town/sim/packing"
 import { RESCUED, TILE, type RescuedId } from "@/src/outside/town/sim/place"
+import { CHEST } from "@/src/outside/town/sim/numbers"
+import { wayToDesk } from "@/src/sim/beds"
 import { lobbySeats } from "./places"
 import { RESIDENTS, withRoomFor } from "./residents"
 import { mapOf } from "@/src/outside/town/sim/theMap"
@@ -134,10 +136,54 @@ const allAtHome: Begin = (world, options) => {
   return { ...all, town }
 }
 
+/** What there is of money, and of metal, for a step of each gun and more. */
+const FOR_GUNS = { money: 1500, metal: 18 } as const
+
+/**
+ * The same with everybody beside the armorer at his desk, with both guns that are found and a
+ * broken blue heart. A nail gun that he had bettered was lost for good, and so costs half.
+ */
+const besideDesk: Begin = (world, options) => {
+  const begins = bothAtHome(world, options)
+  const town = begins.town!
+  const room = Object.keys(begins.livedIn!).find(
+    (each) => begins.livedIn![each] === "armorer",
+  )!
+  const desk = wayToDesk(world, room)!
+  const armorer = { ...town.residents.armorer!, place: desk.down }
+  const guns = packOf(["shotgun", "nailer"])
+  const { players } = options
+  return {
+    ...begins,
+    takenBefore: begins.takenBefore + FOR_GUNS.money,
+    // E would be for whatever lies there.
+    litter: Object.fromEntries(
+      Object.keys(begins.litter).map((id) => [id, { kind: "putAway" }]),
+    ),
+    players: begins.players.map((each) => ({ ...each, place: desk.beside })),
+    town: {
+      ...{ ...town, made: { nailer: [1] } },
+      residents: { ...town.residents, armorer },
+      chest: packOf(
+        Array.from({ length: FOR_GUNS.metal }, () => "metal" as const),
+        CHEST,
+      ),
+      packs: Object.fromEntries(players.map((id) => [id, guns])),
+      people: Object.fromEntries(
+        Object.entries(town.people).map(([id, each]) => [
+          id,
+          { ...each, arms: ["shotgun", "nailer"] as const },
+        ]),
+      ),
+    },
+  }
+}
+
 /** By what they are asked for in the address: see newGame.ts. */
 export const RESIDENT_TRIALS = {
   "town-armorer": beside("armorer"),
   "town-sally": beside("sally"),
   "town-staff": allAtHome,
   "town-residents": bothAtHome,
+  "town-guns": besideDesk,
 } as const satisfies Readonly<Record<string, Begin>>

@@ -69,7 +69,7 @@ const SHOVE = /^shove (\d{1,2}) (up|down|left|right)( there)?$/
  * "sell 3 comb" and "trash 3 comb" out of the backpack, or "sell 13 comb there" from that cell of
  * the chest. It says what, as something else may lie there by then, and it can't be had back.
  */
-const PART = /^(sell|trash) (\d{1,2}) ([a-zA-Z]+)( there)?$/
+const PART = /^(sell|trash) (\d{1,2}) ([a-zA-Z]+\d?)( there)?$/
 type Parting = "sell" | "trash"
 
 /** The choice that sells what lies there, or throws it away. */

@@ -2,8 +2,8 @@ import {
   kitOf,
   NO_ROUNDS,
   outfitted,
-  isFoundId,
-  type FoundId,
+  isGun,
+  type GunId,
   type Rounds,
 } from "@/src/outside/combat/sim/raid/kit"
 import type { Fighter } from "@/src/outside/combat/sim/yard/state"
@@ -18,7 +18,7 @@ import type { Street } from "./stepStreet"
  * hand, and whoever puts it back hasn't any more. Rounds go into their pockets at once.
  */
 
-export const isArm = (what: LootId): what is FoundId => isFoundId(what)
+export const isArm = (what: LootId): what is GunId => isGun(what)
 const isRounds = (what: LootId): what is keyof Rounds => what in ROUNDS
 
 /** The street with all having at hand what is in their backpacks by now. */
