@@ -1,13 +1,15 @@
 import { grown, inWing } from "../sim/grown"
 import { expect, it } from "vitest"
-import { humOfScrubber } from "@/src/game/session/scrubberEars"
+import { humOfScrubber, pitchOfScrubber } from "@/src/game/session/scrubberEars"
 import { TANK } from "@/src/game/sim/generator"
+import { BATTERY } from "@/src/game/sim/scrubber"
 import { goOut } from "@/src/game/sim/leaving"
 import type { WholeState } from "@/src/game/sim/state"
 import { WING_TRIALS } from "@/src/game/sim/tryWing"
 import { innWorld } from "@/src/sim/rooms"
 import { placeOf } from "@/src/sim/world"
 import { after, begun, withAt, withTown } from "../sim/days"
+import { withSteps } from "../sim/scrubbers"
 
 /* How loud the scrubber hums to somebody at the inn. */
 
@@ -57,4 +59,21 @@ it("isn't heard in the street, nor in a game without a town", () => {
 it("isn't heard in a wing, which is far off", () => {
   const open = withTown(grown(20 * 60), { tank: TANK.can })
   expect(humOfScrubber(innWorld, inWing(open), "ann")).toBe(0)
+})
+
+it("goes on without power while its battery lasts, lower the less that has", () => {
+  const onBattery = (battery: number) =>
+    withAt(
+      after(withSteps(withTown(begun(), { tank: 0, battery }), 2), 1),
+      placeOf(innWorld.rooms, { room: "lean-to", marker: "entrance" }),
+    )
+  const [full, low, empty] = [BATTERY.runs - 1, 50, 0].map(onBattery)
+  expect(humOfScrubber(innWorld, full, "ann")).toBeGreaterThan(0)
+  expect(humOfScrubber(innWorld, low, "ann")).toBeGreaterThan(0)
+  expect(humOfScrubber(innWorld, empty, "ann")).toBe(0)
+  expect(pitchOfScrubber(lit)).toBe(1)
+  expect(pitchOfScrubber(full)).toBeLessThan(1)
+  expect(pitchOfScrubber(low)).toBeLessThan(pitchOfScrubber(full))
+  // It keeps the pitch that it had as it stops.
+  expect(pitchOfScrubber(empty)).toBeGreaterThan(0)
 })

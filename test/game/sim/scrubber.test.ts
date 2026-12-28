@@ -14,6 +14,9 @@ import { goOut } from "@/src/game/sim/leaving"
 import { meanwhileIn } from "@/src/game/sim/meanwhile"
 import type { WholeState } from "@/src/game/sim/state"
 import { BATTERY, batteryOf } from "@/src/game/sim/scrubber"
+import { paceOf, QUARTERS, quartersLeft } from "@/src/game/sim/scrubberPace"
+import { nowOf } from "@/src/game/sim/weather"
+import { bringsSurge } from "@/src/shared/sim/surge"
 import { innWorld } from "@/src/sim/rooms"
 import { after, atTime, begun, withTown } from "./days"
 import { withSteps } from "./scrubbers"
@@ -162,5 +165,42 @@ describe("a battery", () => {
     expect(told(2, 0, 0)).not.toHaveProperty("battery")
     expect(told(1, 0)).not.toHaveProperty("battery")
     expect(told(2, TANK.can)).not.toHaveProperty("battery")
+  })
+})
+
+describe("how fast it runs", () => {
+  /** The battery with this many of its quarters begun. */
+  const withQuarters = (many: number) =>
+    withTown(darkWith(2), {
+      battery: (many * BATTERY.runs) / QUARTERS - 1,
+    })
+
+  it("goes by what its battery has left, quarter by quarter, down to a standstill", () => {
+    const all = [1, 2, 3, 4].map(withQuarters)
+    expect(all.map(quartersLeft)).toEqual([1, 2, 3, 4])
+    const paces = [
+      withTown(darkWith(2), { battery: 0 }),
+      ...all,
+      withSteps(lit, 2),
+    ].map(paceOf)
+    expect(paces[0]).toBe(0)
+    expect(paces.toSorted((one, other) => one - other)).toEqual(paces)
+    expect(new Set(paces).size).toBe(paces.length)
+    expect(quartersLeft(darkWith(1))).toBe(0)
+  })
+
+  it("is hard at it in a surge, until it is sealed", () => {
+    const surging = (many: number) => {
+      const state = withSteps(lit, many)
+      const at = Math.floor(nowOf(state)) - 1
+      return { ...state, weather: bringsSurge(state.weather!, at) }
+    }
+    const usual = paceOf(lit)
+    expect(paceOf(surging(0))).toBeGreaterThan(usual)
+    expect(paceOf(surging(2))).toBeGreaterThan(usual)
+    expect(paceOf(surging(3))).toBe(usual)
+    // Without power there is nothing to strain.
+    const off = { ...surging(1), power: darkWith(1).power }
+    expect(paceOf(off)).toBe(0)
   })
 })

@@ -3,6 +3,7 @@ import { roomAt, type World } from "@/src/sim/world"
 import { isScrubbing } from "../sim/air"
 import { isOut } from "../sim/people"
 import { pieceIn } from "../sim/places"
+import { paceOf, SLOWEST } from "../sim/scrubberPace"
 import type { WholeState } from "../sim/state"
 import { doorsTo } from "../sim/theWay"
 
@@ -10,6 +11,10 @@ import { doorsTo } from "../sim/theWay"
 
 /** With so many doors in between. Further off nobody hears it. */
 const THROUGH_DOORS = [1, 0.4, 0.12]
+
+/** How high it hums: 1 as usual, and lower the slower it runs. It stops at its lowest. */
+export const pitchOfScrubber = (state: WholeState): number =>
+  paceOf(state) || SLOWEST
 
 /** How loud it is to somebody at the inn, up to 1. */
 export const humOfScrubber = (

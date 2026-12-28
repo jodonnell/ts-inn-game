@@ -15,7 +15,10 @@ import {
  */
 
 const [ENAMEL, STEEL, DARK] = [0x8fa3a0, 0x8f979c, 0x1d2226]
-const [FEET, HIGH] = [0.08, 1.42]
+const FEET = 0.08
+/** How high its cabinet is. */
+export const TOP_OF_SCRUBBER = 1.42
+const HIGH = TOP_OF_SCRUBBER
 /** The bars before the fan. */
 const BARS = 5
 
