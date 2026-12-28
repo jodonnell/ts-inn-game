@@ -17,6 +17,7 @@ import type { Locale } from "@/src/shared/ui/locale"
 import type { Pocket } from "@/src/outside/town/session/pocket"
 import { SearchWindow } from "@/src/outside/town/ui/SearchWindow"
 import { RARITY_COLORS } from "@/src/outside/town/ui/rarity"
+import { ProjectNeeds } from "./ProjectNeeds"
 import { homeHudOf, newsOf, type HomeHud } from "./homeHud"
 import { townWordsOf, type TownWords } from "@/src/outside/town/ui/townWords"
 import "@/src/outside/town/ui/town.css"
@@ -235,6 +236,7 @@ export const TownHud = ({
           )}
         </aside>
       )}
+      <ProjectNeeds {...{ world, playerId, pictures, text }} />
       {talk && overTalker && (
         <Floating pictures={pictures} by={overTalker} clearOfClock>
           <div className="town-talk note" aria-live="polite">
