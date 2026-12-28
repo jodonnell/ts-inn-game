@@ -61,6 +61,46 @@ describe("no air at all", () => {
     expect(airOf(after(next, 20))).toBeLessThan(airOf(next))
   })
 
+  it("is over also after a short night", () => {
+    // The day of the inn begins between midnight and when they get up.
+    for (const hour of [3, 3.9]) {
+      const up = until(after(nearly(["ann"], HAS, hour), 4), isUp("ann"))
+      expect(airOf(up)).toBeGreaterThan(AIR.holds - CONFIG.stepsPerDay / 24)
+    }
+  })
+
+  it("has guests go too who work for their bed, or are on their way out for a walk", () => {
+    const [one, other] = lodgers(before)
+    const { night: _, ...town } = before.town!
+    void _
+    const busy: WholeState = {
+      ...before,
+      guests: before.guests.map((each) =>
+        each.id === one.id
+          ? { ...each, works: {} }
+          : each.id === other.id
+            ? { ...each, plan: "stay" as const, place: innWorld.desk }
+            : each,
+      ),
+      town: {
+        ...town,
+        events: {
+          wentOut: {
+            ...{ who: other.id, does: "goes", since: before.step },
+            at: { x: 0, y: 0 },
+          },
+        },
+      },
+    }
+    const now = after(busy, 4)
+    expect(now.town!.events?.wentOut).toBeUndefined()
+    expect(now.guests.every(({ works }) => works === undefined)).toBe(true)
+    const later = after(now, CONFIG.stepsPerDay / 8)
+    const ids = later.guests.map(({ id }) => id)
+    expect(ids).not.toContain(one.id)
+    expect(ids).not.toContain(other.id)
+  })
+
   it("costs the guests, who leave without paying and without their keys", () => {
     const had = lodgers(before)
     expect(had.length).toBeGreaterThan(0)

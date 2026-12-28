@@ -5,7 +5,7 @@ import { payWages } from "@/src/sim/money"
 import type { Guest } from "@/src/sim/state"
 import type { World } from "@/src/sim/world"
 import type { LootId } from "@/src/outside/town/sim/place"
-import { airIs } from "./air"
+import { AIR, airIs, withAir } from "./air"
 import { upAndAbout, withEvents } from "./events/now"
 import { inBed, lettingGo } from "./leaving"
 import { beforeOf } from "./meanwhile"
@@ -70,12 +70,20 @@ const goesNow = ({ town }: WholeState, { id, plan }: Guest): boolean =>
   plan !== "leave" &&
   !(town!.patient?.id === id && !town!.patient.thanked)
 
+/** Somebody on their way out, who has nothing to do here any more. */
+const leaving = (guest: Guest): Guest => {
+  const { works: _, ...rest } = upAndAbout(guest)
+  void _
+  return { ...rest, plan: "leave" }
+}
+
 /** The inn with all of those on their way out, and their keys on the hooks. */
 const deserted = (world: World, state: WholeState): WholeState => {
   const goers = state.guests.filter((guest) => goesNow(state, guest))
   const rooms = goers.flatMap(({ room }) => (room === null ? [] : [room]))
   const { teller, ...town } = state.town!
   const isGone = (id: string) => goers.some((guest) => guest.id === id)
+  const wentOut = town.events?.wentOut
   const left = rooms.reduce(
     (now, room) => withLinenUsed(world, now, room),
     state,
@@ -84,9 +92,7 @@ const deserted = (world: World, state: WholeState): WholeState => {
     {
       ...left,
       guests: state.guests.map((guest) =>
-        goers.includes(guest)
-          ? { ...upAndAbout(guest), plan: "leave" as const }
-          : guest,
+        goers.includes(guest) ? leaving(guest) : guest,
       ),
       keys: {
         ...state.keys,
@@ -99,7 +105,11 @@ const deserted = (world: World, state: WholeState): WholeState => {
         ...(teller !== undefined && !isGone(teller) && { teller }),
       },
     },
-    { hose: undefined, noMask: undefined, twoGroups: undefined },
+    {
+      ...{ hose: undefined, noMask: undefined, twoGroups: undefined },
+      // Who is on a walk already comes back from it as ever.
+      ...(wentOut && isGone(wentOut.who) && { wentOut: undefined }),
+    },
   )
 }
 
@@ -154,8 +164,8 @@ export const stepNoAir = (
   const { airing, ...town } = state.town
   if (airing !== undefined) {
     if (state.step < airing) return state
-    // Some of it may have been used up meanwhile.
-    return { ...state, town: withEnough(town) }
+    // Some of it may have been used up meanwhile. The air is good, however short the night was.
+    return withAir({ ...state, town: withEnough(town) }, AIR.holds)
   }
   if (airIs(state) !== "none") return state
   const { town: less, lost } = withLess(state.town)
