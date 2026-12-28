@@ -1,4 +1,5 @@
 import { spareFor } from "@/src/outside/combat/sim/raid/arms"
+import { numbersOf } from "@/src/outside/combat/sim/raid/betters"
 import {
   inHand,
   isFoundId,
@@ -45,7 +46,7 @@ export const handsOf = (
             ...{ arm: arm.kind, isHeld: held === arm.kind },
             ...(other && { other }),
             loaded: arm.loaded,
-            holds: RAID.arms[arm.kind].holds,
+            holds: numbersOf(arm.kind, arm.steps).holds,
             spare: spareFor(kit, arm.kind),
           },
         ]

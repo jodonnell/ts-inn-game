@@ -10,8 +10,7 @@ import {
   type Mesh,
   type Material,
 } from "three"
-import { reloadOf } from "@/src/outside/combat/sim/raid/arms"
-import { inHand, type Held } from "@/src/outside/combat/sim/raid/kit"
+import { inHand, weaponOf, type Held } from "@/src/outside/combat/sim/raid/kit"
 import type { Mind } from "@/src/outside/combat/sim/raid/state"
 import type {
   Fighter,
@@ -568,7 +567,7 @@ export const createCast = (
       ...{ reach: 0.66 + 0.2 * stab, elbow: 0.7 },
     }
     const loading =
-      loads === undefined ? 0 : clamp((now - loads) / reloadOf(arm))
+      loads === undefined ? 0 : clamp((now - loads) / weaponOf(fighter).reload)
     const isLoading = loads !== undefined
     const shakes = Math.sin(loading * 25) * 0.12
     const loadsArm: Arm = { forward: 1.05, out: -0.2, reach: 0.72, elbow: 0.5 }

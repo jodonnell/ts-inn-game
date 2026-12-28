@@ -9,6 +9,7 @@ import {
   whole,
   type Is,
 } from "@/src/shared/sim/is"
+import { GUN_STEPS } from "./betters"
 import {
   isFoundId,
   MOST_ROUNDS,
@@ -32,7 +33,12 @@ export const isRounds: Is<Rounds> = recordOf<Rounds>({
 
 export const isKit: Is<Kit> = recordOf<Kit>({
   arms: where(
-    listOf(recordOf<Arm>({ kind: isFound, loaded: isMany })),
+    listOf(
+      recordOf<Arm>({
+        ...{ kind: isFound, loaded: isMany },
+        steps: maybe(whole(1, GUN_STEPS)),
+      }),
+    ),
     (arms) => new Set(arms.map(({ kind }) => kind)).size === arms.length,
   ),
   ...{ cartridges: isMany, shells: isMany, nails: isMany },
