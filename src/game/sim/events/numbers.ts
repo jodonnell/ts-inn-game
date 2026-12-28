@@ -119,6 +119,20 @@ export const FEVER = {
   drives: 80,
 } as const
 
+/** A friend whom nobody sees: see halloway.ts. Times are in minutes after midnight. */
+export const HALLOWAY = {
+  comes: { from: 13 * 60, to: 15 * 60 },
+  /** It is asked for so many minutes, */
+  waits: 3 * 60,
+  /** and he leaves then, if he may stay, */
+  leaves: 20 * 60 + 30,
+  /** by a door that stands open for so many steps. */
+  // 3 seconds
+  door: 60,
+  /** What lies on his seat then. */
+  pays: 30,
+} as const
+
 /** Two who both want a room: see twoGroups.ts. Times are in minutes after midnight. */
 export const TWO_GROUPS = {
   comes: { from: 15 * 60 + 30, to: 18 * 60 },

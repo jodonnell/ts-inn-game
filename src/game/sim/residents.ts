@@ -268,6 +268,7 @@ export const keptSeatsOf = (
   const seats = [
     ...residentsIn(town).map(([, { seat }]) => seat),
     ...guests.map(({ id, seat }) => (held.includes(id) ? seat : undefined)),
+    town.events?.halloway?.seat,
   ].filter((seat) => seat !== undefined)
   return seats.length === 0 ? {} : { keptSeats: seats }
 }

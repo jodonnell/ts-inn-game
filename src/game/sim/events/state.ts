@@ -133,6 +133,16 @@ export type Fever = Readonly<{
   goneAt?: number
 }>
 
+/** Somebody whom only a guest can see: see halloway.ts. */
+export type Halloway = Readonly<{
+  /** Whose friend he is, and which seat he has. */
+  friend: string
+  seat: string
+  /** The friend comes down, asks for something for him, he sits there, or he leaves. */
+  does: "comes" | "asks" | "sits" | "goes"
+  since: number
+}>
+
 export type EventsNow = Readonly<{
   talks?: Readonly<Record<string, EventTalk>>
   /** What was told last, to everybody. */
@@ -144,6 +154,9 @@ export type EventsNow = Readonly<{
   twoGroups?: TwoGroups
   filter?: Filter
   fever?: Fever
+  /** Guests on their way back to their rooms, once all is said: see guests.ts. */
+  homeward?: readonly string[]
+  halloway?: Halloway
 }>
 
 /** The guests who only do what an event has them do. */
@@ -151,8 +164,14 @@ export const heldByEvents = ({
   hose,
   wentOut,
   fever,
+  homeward = [],
+  halloway,
 }: EventsNow = {}): readonly string[] => [
   ...(hose && hose.does !== "hides" ? [hose.who] : []),
   ...(wentOut && wentOut.does !== "thanks" ? [wentOut.who] : []),
   ...(fever && fever.does !== "leaves" ? [fever.who] : []),
+  ...homeward,
+  ...(halloway?.does === "comes" || halloway?.does === "asks"
+    ? [halloway.friend]
+    : []),
 ]

@@ -71,6 +71,7 @@ usual game is the same from its opening on: it is what begins with nothing in th
 | Something in the pantry | `?event=town-pantry`     | It runs about in the supply closet by night. After a few dashes it curls up  | It eats a portion of food each night                          |
 | Two of the same bed     | `?event=town-two-groups` | Two want a room, but not with the other here. Each has something for the inn | Both go                                                       |
 | The filter is full      | `?event=town-filter`     | The scrubber coughs. Hold E at it for 10 seconds. It can be left in between  | It stands still after an hour, as if there was no power       |
+| Mr Halloway | `?event=town-mr-halloway` | A guest has a friend in an armchair whom nobody else sees, and who wants a glass of water. He keeps the seat until evening, and leaves money | He goes after three hours, and his friend minds |
 
 They go on at the inn while one is out. A guest who goes for a walk then sits down out there on the same trip, where nobody sees them come, and
 comes home with whoever found them, also if the other stays out. They don't come back by themselves from beside somebody.

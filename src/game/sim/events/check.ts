@@ -27,6 +27,7 @@ import type {
   EventTalk,
   Fever,
   Filter,
+  Halloway,
   Hose,
   NoMask,
   Group,
@@ -68,6 +69,7 @@ export const withInnsOwn = <T extends object>(data: T, config: Config): T => {
 /** Whether what goes on of them is right in this inn. */
 export const areEventsIn = (world: World): Is<EventsNow> => {
   const { isPlace, isThrough } = placesIn(world)
+  const isSeat = keyOf(Object.fromEntries(world.seats.map(({ id }) => [id, 0])))
   const walker = { place: isPlace, through: maybe(isThrough) }
   return recordOf<EventsNow>({
     talks: maybe(
@@ -122,6 +124,13 @@ export const areEventsIn = (world: World): Is<EventsNow> => {
         ...{ isTold: maybe(isTrue), water: maybe(isTrue) },
         ...{ given: maybe(isWhole), isUp: maybe(isTrue) },
         goneAt: maybe(isStep),
+      }),
+    ),
+    homeward: maybe(listOf(isId)),
+    halloway: maybe(
+      recordOf<Halloway>({
+        ...{ friend: isId, seat: isSeat, since: isStep },
+        does: keyOf({ comes: 0, asks: 0, sits: 0, goes: 0 }),
       }),
     ),
     twoGroups: maybe(

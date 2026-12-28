@@ -134,6 +134,18 @@ export const withPutAway = (state: WholeState): WholeState => ({
   ),
 })
 
+/** Once this player has gone through all that somebody of an event has to say, or only so much of it. */
+export const hearingOut = (
+  state: WholeState,
+  most = 8,
+  id = "ann",
+): WholeState => {
+  let now = after(state, 1, { [id]: pressing })
+  for (let i = 1; i < most && now.town!.events?.talks?.[id]; i += 1)
+    now = after(now, 1, { [id]: pressing })
+  return now
+}
+
 /** The same moment, but at another time of that day. */
 export const atTime = (state: WholeState, minute: number): WholeState => {
   const now = timeOf(state, CONFIG)

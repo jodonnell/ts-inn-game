@@ -142,6 +142,14 @@ export const EVENT_WORDS: Readonly<Record<Locale, EventWords>> = {
       feverGoes: [
         "They have a bed for me, and somebody who reads to one. You did look in on me. I won't forget that.",
       ],
+      hallowayAsks: [
+        "Have you met Mr Halloway? He's sitting right here. Please, don't get up, Mr Halloway.",
+        "He's very quiet. He has walked all the way, and he'd like to sit until the evening.",
+        "And he'd like a glass of water. He'd never ask for it himself.",
+      ],
+      hallowayWaits: [
+        "Mr Halloway would like a glass of water. He says he can wait until there is some.",
+      ],
     },
     offers: {
       feverThirsts: {
@@ -161,6 +169,10 @@ export const EVENT_WORDS: Readonly<Record<Locale, EventWords>> = {
         no: "Or walk off: they put it back, and leave tomorrow",
       },
       hoseFound: { yes: "Take the money", no: "Or walk off, and say no more" },
+      hallowayAsks: {
+        yes: "Bring him a glass. It takes a portion of water, and he keeps the seat until evening",
+        no: "Or walk off: nobody is sitting there",
+      },
     },
     notes: {
       noMaskKnocks: () => "Somebody is knocking at the front door.",
@@ -190,6 +202,13 @@ export const EVENT_WORDS: Readonly<Record<Locale, EventWords>> = {
       feverComes: (room) => `Somebody is coughing in room ${room}.`,
       feverTaken: (room) =>
         `A car has come for room ${room}, with somebody kind in it.`,
+      hallowayCame: () =>
+        "Someone in the lobby is introducing a friend to you. There is only one of them.",
+      hallowayPaid: () =>
+        "Nobody has left. He put money on the seat, and thanks you for the water.",
+      hallowayHurt: () => "Nobody has left. He shut the door rather hard.",
+      hallowayTired: () =>
+        "Nobody has left. He had waited for long enough, his friend says.",
     },
     missing: (room, place) =>
       `Room ${room} isn't back from a short walk${place ? `, ${place}` : ""}.`,
@@ -296,6 +315,14 @@ export const EVENT_WORDS: Readonly<Record<Locale, EventWords>> = {
       feverGoes: [
         "Tienen una cama para mí, y alguien que lee en voz alta. Usted vino a verme. Eso no se me olvida.",
       ],
+      hallowayAsks: [
+        "¿Conoce usted al señor Halloway? Está sentado aquí mismo. Por favor, señor Halloway, no se levante.",
+        "Es muy callado. Ha venido andando todo el camino, y le gustaría quedarse sentado hasta la noche.",
+        "Y le gustaría un vaso de agua. Él nunca lo pediría.",
+      ],
+      hallowayWaits: [
+        "Al señor Halloway le gustaría un vaso de agua. Dice que puede esperar a que haya.",
+      ],
     },
     offers: {
       feverThirsts: {
@@ -317,6 +344,10 @@ export const EVENT_WORDS: Readonly<Record<Locale, EventWords>> = {
       hoseFound: {
         yes: "Aceptar el dinero",
         no: "O alejarse, y no decir nada más",
+      },
+      hallowayAsks: {
+        yes: "Llevarle un vaso. Gasta una ración de agua, y se queda el asiento hasta la noche",
+        no: "O alejarse: ahí no hay nadie sentado",
       },
     },
     notes: {
@@ -348,6 +379,14 @@ export const EVENT_WORDS: Readonly<Record<Locale, EventWords>> = {
       feverComes: (room) => `Alguien tose en la habitación ${room}.`,
       feverTaken: (room) =>
         `Ha venido un coche a por la habitación ${room}, con alguien amable dentro.`,
+      hallowayCame: () =>
+        "Alguien en el vestíbulo quiere presentarle a un amigo. Allí solo hay una persona.",
+      hallowayPaid: () =>
+        "No se ha marchado nadie. Ha dejado dinero en el asiento, y da las gracias por el agua.",
+      hallowayHurt: () =>
+        "No se ha marchado nadie. Ha cerrado la puerta bastante fuerte.",
+      hallowayTired: () =>
+        "No se ha marchado nadie. Ya había esperado bastante, dice su amistad.",
     },
     missing: (room, place) =>
       `Habitación ${room}: no ha vuelto de un paseo corto${place ? `, ${place}` : ""}.`,
