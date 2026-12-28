@@ -142,6 +142,17 @@ describe("a guest who passes by a player", () => {
     }
   })
 
+  it("says nothing of it as they are taken away ill, however they liked it", () => {
+    for (const [, change] of MOODS) {
+      const saidWith = (more: Partial<Guest>) => {
+        const start = settingOff("leave", { ...change, ...more })
+        return remarksIn(walkFrom(withPlayers(start, { ann: IN_LOBBY })))
+      }
+      expect(saidWith({})).toHaveLength(1)
+      expect(saidWith({ takenIll: true })).toEqual([])
+    }
+  })
+
   it("doesn't stop for it", () => {
     const passing = walkFrom(
       withPlayers(settingOff("goOut"), { ann: IN_HALLWAY }),
