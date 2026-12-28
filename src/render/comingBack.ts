@@ -56,13 +56,13 @@ const tie = (color: number, stripe: number) => [
 /** Hair that lies flat, parted at one side, over the top of a head. */
 const combed = (head: Head, color: number, part: number) => [
   lump(
-    head.on([part * 0.35, 0.95, -0.12], -0.012),
-    ...([[0.25, 0.09, 0.25], color] as const),
+    head.on([part * 0.25, 0.9, -0.4], -0.11),
+    ...([[0.31, 0.17, 0.27], color] as const),
     { tilt: -part * 0.16, sides: 14, rings: 8 },
   ),
   lump(
-    head.on([-part * 0.62, 0.78, 0], -0.01),
-    ...([[0.11, 0.06, 0.2], color] as const),
+    head.on([-part * 0.7, 0.72, 0.05], -0.03),
+    ...([[0.13, 0.065, 0.2], color] as const),
     { tilt: part * 0.7, sides: 10, rings: 6 },
   ),
 ]
@@ -214,8 +214,8 @@ const judith: Lodger = {
     return [
       ...brows(head, softBrow(0.205, 0.035), ...([0.012, hair] as const)),
       lump(
-        head.on([0, 0.95, -0.25], -0.02),
-        ...([[0.28, 0.11, 0.26], hair] as const),
+        head.on([0, 0.85, -0.45], -0.11),
+        ...([[0.325, 0.18, 0.27], hair] as const),
         { sides: 14, rings: 8 },
       ),
       // Two buns, for not one hair to fall on him
@@ -234,7 +234,7 @@ const judith: Lodger = {
     const leaf = (turn: number, up: number, far: number) =>
       lump(
         [Math.sin(turn) * far, up, z + Math.cos(turn) * far * 0.6],
-        ...([[0.026, 0.055, 0.012], turn > 0 ? 0x5c9a3e : 0x4a8436] as const),
+        ...([[0.036, 0.075, 0.014], turn > 0 ? 0x5c9a3e : 0x4a8436] as const),
         { turn, tilt: -Math.sin(turn) * 0.8, sides: 8, rings: 6 },
       )
     return [
