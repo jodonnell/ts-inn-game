@@ -78,6 +78,12 @@ describe("the menu", () => {
     },
   )
 
+  it("has quitting as the last of the big buttons", () => {
+    show({ kind: "main" }, "en", null, vi.fn())
+    const big = [...button("Play alone").parentElement!.children]
+    expect(big.at(-1)).toBe(button("Quit"))
+  })
+
   it.each([
     ["en", "Play alone", "Play with a friend", "How to play"],
     ["es", "Jugar a solas", "Jugar con alguien", "Cómo se juega"],
