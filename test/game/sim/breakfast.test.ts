@@ -3,6 +3,7 @@ import type { Inputs } from "@/src/shared/sim/input"
 import { actOf } from "@/src/game/sim/acts"
 import { stateOf } from "@/src/game/sim/check"
 import { TOWN_CONFIG as CONFIG } from "@/src/game/sim/config"
+import { breakfastHudOf } from "@/src/game/ui/breakfastHud"
 import { portionsOf, PORTIONS } from "@/src/game/sim/portions"
 import { hasNoFood } from "@/src/game/sim/supplies"
 import type { WholeState } from "@/src/game/sim/state"
@@ -184,6 +185,22 @@ describe("guests at breakfast", () => {
     expect(cleared.town!.dishes).toBeUndefined()
     expect(does(cleared)).toBe("setOut")
     expect(isLetIn(cleared)).toBe(true)
+  })
+})
+
+describe("a morning on which nobody has a room", () => {
+  const empty = (hour: number) => ({ ...morning(2, hour), guests: [] })
+
+  it("has nothing to set out", () => {
+    const state = withAt(empty(7), larder)
+    expect(does(state)).toBeNull()
+    expect(breakfastHudOf(innWorld, state, "ann", CONFIG).isDue).toBe(false)
+  })
+
+  it("costs no food", () => {
+    const state = after(atTime(empty(9), (24 + 10) * HOUR), 5)
+    expect(portionsOf(state.town!)).toBe(2 * PORTIONS.box)
+    expect(state.town!.breakfast?.set).toBeUndefined()
   })
 })
 

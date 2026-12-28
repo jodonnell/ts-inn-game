@@ -71,6 +71,10 @@ export const without = ({ carries: _, ...rest }: Breakfast): Breakfast => {
   return rest
 }
 
+/** Whether somebody has a room, for whom it would be set out. */
+export const isForSomebody = ({ guests }: Pick<WholeState, "guests">) =>
+  guests.some(({ room }) => room !== null)
+
 /** What E does for a player that has to do with it, if anything. */
 export const breakfastActOf = (
   world: World,
@@ -93,6 +97,7 @@ export const breakfastActOf = (
   const minute = minutesIntoDay(now, config)
   const isToFetch =
     carries === undefined &&
+    isForSomebody(state) &&
     !isFed(town, breakfast.day) &&
     !set &&
     minute >= config.bedtime.wakeAt &&

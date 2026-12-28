@@ -4,6 +4,7 @@ import type { Config } from "@/src/sim/config"
 import { findRoom, type World } from "@/src/sim/world"
 import {
   HELP_THEMSELVES,
+  isForSomebody,
   todays,
   type Breakfast,
 } from "@/src/game/sim/breakfast"
@@ -76,6 +77,7 @@ export const breakfastHudOf = (
     carries: carries === id ? (set ? "rest" : "box") : null,
     isDue:
       carries === undefined &&
+      isForSomebody(state) &&
       !isFed(town, day) &&
       portionsOf(town) > 0 &&
       minute >= config.bedtime.wakeAt &&

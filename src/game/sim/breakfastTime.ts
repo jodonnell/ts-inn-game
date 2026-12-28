@@ -12,6 +12,7 @@ import {
   breakfastTable,
   HELP_THEMSELVES,
   isAt,
+  isForSomebody,
   todays,
   without,
   type Breakfast,
@@ -215,6 +216,7 @@ export const stepBreakfast = (
     return breakfast.isOver ? state : serving(world, state, breakfast, config)
   const isTheirs = minute >= HELP_THEMSELVES && breakfast.carries === undefined
   if (isFed(town, day) || !isTheirs || portionsOf(town) === 0) return state
+  if (!isForSomebody(state)) return state
   const set = { since: state.step, how: "alone" } as const
   return {
     ...state,
