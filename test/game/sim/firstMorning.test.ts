@@ -9,6 +9,7 @@ import { createGame } from "@/src/sim/createGame"
 import { dayOf, minutesIntoDay, timeOf } from "@/src/sim/clock"
 import { isPowerOut } from "@/src/sim/power"
 import { innWorld } from "@/src/sim/rooms"
+import { spellsOn } from "@/src/shared/sim/weather"
 import { after } from "./days"
 
 /* The first morning, which the opening leads to, and whoever skips it begins in. */
@@ -56,6 +57,14 @@ describe.each([[["ann"]], [["ann", "bob"]]])(
     it("has light, by what was in the small can", () => {
       expect(isPowerOut(morning)).toBe(false)
       expect(morning.town!.tank).toBe(TANK.small)
+    })
+
+    it("is dry on that day and the night before, and then has weather of its own", () => {
+      const { weather } = morning
+      expect(spellsOn(weather!, today - 1)).toEqual([])
+      expect(spellsOn(weather!, today)).toEqual([])
+      const later = Array.from({ length: 30 }, (_, i) => today + 1 + i)
+      expect(later.some((day) => spellsOn(weather!, day).length > 0)).toBe(true)
     })
 
     it("goes on as any other day, with nobody hurt", () => {

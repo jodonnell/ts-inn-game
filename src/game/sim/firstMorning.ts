@@ -3,6 +3,7 @@ import { MINUTES_PER_DAY } from "@/src/sim/clock"
 import { createGame, type GameOptions } from "@/src/sim/createGame"
 import { gameFrom } from "@/src/sim/laterDay"
 import type { GameState } from "@/src/sim/state"
+import { firstWeather } from "@/src/shared/sim/weather"
 import type { World } from "@/src/sim/world"
 import { LOOT } from "@/src/outside/town/sim/gives"
 import { TOWN_CONFIG } from "./config"
@@ -12,11 +13,11 @@ import type { Town, WholeState } from "./state"
 /*
  * The first morning of a game with a town: what the opening leads to (see opening.ts), and
  * where whoever skips it begins. The inn has light, some food and water, and one guest, who
- * checks out that day.
+ * checks out that day. It is dry, and so was the night before.
  */
 
 /** The day. It is the first of the game, and begins with its first step. */
-export const FIRST_DAY = 0
+export const OPENS_ON = 0
 
 /** For how many days there is food and water, with that day. */
 const LASTS = 2
@@ -29,7 +30,7 @@ const withOneGuest = (
 ): GameState => {
   const guest = morning.guests.find(
     ({ checksOut, room }) =>
-      checksOut === FIRST_DAY && room !== null && bedOf(world, room),
+      checksOut === OPENS_ON && room !== null && bedOf(world, room),
   )
   return {
     ...morning,
@@ -49,7 +50,7 @@ export const firstMorning = (
   world: World,
   options: GameOptions,
 ): WholeState => {
-  const wakeAt = FIRST_DAY * MINUTES_PER_DAY + TOWN_CONFIG.bedtime.wakeAt
+  const wakeAt = OPENS_ON * MINUTES_PER_DAY + TOWN_CONFIG.bedtime.wakeAt
   const state = gameFrom(
     ...([world, options, wakeAt] as const),
     (morning) => withOneGuest(world, morning, createGame(world, options)),
@@ -62,11 +63,11 @@ export const firstMorning = (
       ...{ food: LASTS, water: LASTS },
     },
     // Those of that day are out of their boxes already.
-    supplied: { day: FIRST_DAY, food: true, water: true },
+    supplied: { day: OPENS_ON, food: true, water: true },
     tank: TANK.small,
     ...{ chest: [], packs: {}, kept: {}, owns: [], meals: {} },
     ...{ had: [], bags: [], heard: [] },
     ...{ thanked: [], carries: [], talks: {}, rests: [] },
   }
-  return { ...state, town }
+  return { ...state, town, weather: firstWeather(town.seed, OPENS_ON, []) }
 }

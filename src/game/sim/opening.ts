@@ -8,7 +8,7 @@ import { generatorIn, runDry } from "@/src/sim/power"
 import { isInStreet, middleOf, roomAt, type World } from "@/src/sim/world"
 import { DAY } from "@/src/outside/town/sim/hours"
 import { OPENING, TOWN_CONFIG } from "./config"
-import { FIRST_DAY, firstMorning } from "./firstMorning"
+import { OPENS_ON, firstMorning } from "./firstMorning"
 import { refuel } from "./generator"
 import { goOut } from "./leaving"
 import { nearestOf, openingActOf, THINGS } from "./openingActs"
@@ -73,9 +73,7 @@ const inTheirBeds = ({ rooms }: World, { players }: WholeState) => {
     furniture.filter(isBedOfPlayers),
   )
   return players.map((player, i) =>
-    beds[i]
-      ? { ...player, inBed: FIRST_DAY, place: middleOf(beds[i]) }
-      : player,
+    beds[i] ? { ...player, inBed: OPENS_ON, place: middleOf(beds[i]) } : player,
   )
 }
 
