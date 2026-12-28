@@ -956,7 +956,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
         `Dar la habitación ${room} a ${name}, para siempre`,
       roomNotReady: (room) => `La habitación ${room} no está lista`,
       mend: (name, dollars) =>
-        `Que ${name} te arregle el corazón azul, $${dollars}`,
+        `Que ${name} te arregle el corazón azul, ${dollars > 0 ? `$${dollars}` : "gratis"}`,
       putDown: "Dejar la comida y el agua que traes",
       sell: "Venderle algo",
       openShop: "Abrir la tienda",

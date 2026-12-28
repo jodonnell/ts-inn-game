@@ -359,7 +359,7 @@ export const REGULAR_WORDS: Readonly<Record<Locale, RegularWords>> = {
         "Se lo está pensando. ¿Una individual? ¿Y mañana un desayuno, como es debido?",
       ],
       kevin1Chat: [
-        "Este se llama Coro del Alba. Y este, Cubo de Cucharas. Se puede dormir con una almohada encima. Dormir, no se puede.",
+        "Este se llama Coro del Alba. Y este, Cubo de Cucharas. Se le puede poner una almohada encima. Dormir, no se puede.",
         "Una vez los puse todos en hora. Fue horrible. Pasó todo a la vez.",
       ],
       kevin2Chat: [
@@ -540,7 +540,8 @@ export const REGULAR_WORDS: Readonly<Record<Locale, RegularWords>> = {
       kevin: "Kevin Cuerda quisiera mañana un desayuno como es debido.",
       judith: "Judit Gorrión necesita una manta. Es para Leonardo.",
       hugo: "Hugo Cordero está por la noche en el vestíbulo. Por si alguien le da las buenas noches.",
-      stanley: "Estanislao Ochoa no espera por su llave. Conoce al dueño.",
+      stanley:
+        "Estanislao Ochoa no espera a que le den la llave. Conoce al dueño.",
     },
     giveBlanket: "Darle la manta a Leonardo",
   },
