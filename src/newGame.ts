@@ -57,7 +57,7 @@ import { createTrophyView } from "@/src/game/render/trophy"
 import { createSkipping, type Skipping } from "@/src/game/session/skipping"
 import { mountUi } from "@/src/game/ui"
 import { createOpeningAudio } from "@/src/game/ui/openingAudio"
-import { openingHudOf } from "@/src/game/ui/openingHud"
+import { openingHudOf, stepsSince } from "@/src/game/ui/openingHud"
 import type { Notice } from "@/src/game/ui/App"
 import type { GameMenuOptions } from "@/src/shared/ui/GameMenu"
 import { createGameAudio } from "./ui/gameAudio"
@@ -484,6 +484,7 @@ const showTown = (
     opening: {
       watch: game.watch,
       now: () => openingHudOf(innWorld, game.getFrame().current, playerId),
+      since: () => stepsSince(game.getFrame().current),
       held: options.skipping.share,
     },
     onOpen(isOpen: boolean) {

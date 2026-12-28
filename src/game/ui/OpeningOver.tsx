@@ -18,6 +18,8 @@ export type OpeningShown = Readonly<{
   watch: (listener: () => void) => () => void
   /** It is null where there is none. */
   now: () => OpeningHud | null
+  /** For how many steps they have been at this part of it. */
+  since: () => number
   /** How much of the time the key to skip it has been held for, from 0 to 1. */
   held: () => number
 }>
@@ -65,21 +67,25 @@ const Skip = ({
   )
 }
 
-/** Two lids over the picture, which open, close and open again. */
-const Eyes = () => (
-  <div
-    className="opening-eyes"
-    aria-hidden
-    style={
-      {
-        "--wakes": `${OPENING.wakes / TOWN_CONFIG.stepsPerSecond}s`,
-      } as CSSProperties
-    }
-  >
-    <i />
-    <i />
-  </div>
-)
+const secondsOf = (steps: number) => `${steps / TOWN_CONFIG.stepsPerSecond}s`
+
+/**
+ * Two lids over the picture, which open, close and open again. They may come late, as after
+ * the menu was open: then they go on from where they are by now.
+ */
+const Eyes = ({ shown }: Readonly<{ shown: OpeningShown }>) => {
+  const [gone] = useState(shown.since)
+  const times = {
+    "--wakes": secondsOf(OPENING.wakes),
+    "--gone": secondsOf(-gone),
+  }
+  return (
+    <div className="opening-eyes" aria-hidden style={times as CSSProperties}>
+      <i />
+      <i />
+    </div>
+  )
+}
 
 /** The name of the game over the sign, and the black after it. */
 const Title = ({
@@ -107,7 +113,7 @@ export const OpeningOver = ({
   locale,
 }: Readonly<{ hud: OpeningHud; shown: OpeningShown; locale: Locale }>) => (
   <div className="opening-over">
-    {hud.areEyesOpening && <Eyes />}
+    {hud.areEyesOpening && <Eyes shown={shown} />}
     {hud.prompt ? (
       <p className="opening-prompt" aria-live="polite">
         <kbd>E</kbd> {promptOf(OPENING_WORDS[locale], hud.prompt)}

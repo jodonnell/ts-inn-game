@@ -26,6 +26,10 @@ export type OpeningHud = Readonly<{
   astray: NonNullable<ReturnType<typeof aimOf>>["is"] | "here" | null
 }>
 
+/** For how many steps they have been at the part of the opening where they are. */
+export const stepsSince = (state: WholeState): number =>
+  momentOf(state) - (state.town?.opening?.since ?? momentOf(state))
+
 /** Who of the two waits for the other, if either does. */
 const waitsIn = (
   world: World,

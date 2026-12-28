@@ -111,7 +111,7 @@
   position: fixed;
   inset: 0;
   overflow: hidden;
-  animation: opening-clears var(--wakes) ease-out both;
+  animation: opening-clears var(--wakes) ease-out var(--gone) both;
 }
 .opening-eyes i {
   position: absolute;
@@ -120,7 +120,7 @@
   height: 62%;
   background: #020308;
   box-shadow: 0 0 5vh 4vh #020308;
-  animation: opening-lid var(--wakes) ease-in-out both;
+  animation: opening-lid var(--wakes) ease-in-out var(--gone) both;
 }
 .opening-eyes i:first-child {
   top: 0;
@@ -174,7 +174,7 @@
     animation: none;
   }
   .opening-eyes i {
-    animation: opening-cut var(--wakes) step-end both;
+    animation: opening-cut var(--wakes) step-end var(--gone) both;
   }
   @keyframes opening-cut {
     0% {
