@@ -15,6 +15,7 @@ import { CHEST, NIGHT } from "@/src/outside/town/sim/numbers"
 import { TILE } from "@/src/outside/town/sim/place"
 import { TOWN } from "@/src/outside/town/sim/theMap"
 import { unhunted } from "../../test/outside/town/sim/field"
+import { withoutAskers } from "../../test/game/sim/days"
 import type { Night } from "@/src/outside/town/sim/state"
 import { TOWN_CONFIG } from "@/src/game/sim/config"
 import { minutesIntoDay, stepsIn, timeOf } from "@/src/sim/clock"
@@ -202,7 +203,7 @@ const hasSettled = (page: Page) =>
 
 /** Beside a guest who sits in the lobby, with something to sell. */
 const byGuest = (): WholeState => {
-  const state = byChest()
+  const state = withoutAskers(byChest())
   const spot = innWorld.seats.find(({ down }) => down !== undefined)!
   const sits = { plan: "sit" as const, doing: "sitting" as const }
   const there = { seat: spot.id, place: spot.down!, busyUntil: 100_000 }

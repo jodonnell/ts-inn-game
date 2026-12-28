@@ -3,12 +3,15 @@ import { afternoonInTown } from "@/src/game/sim/begin"
 import { TOWN_CONFIG } from "@/src/game/sim/config"
 import { behindDesk } from "@/src/game/sim/shopByDay"
 import { innWorld } from "@/src/sim/rooms"
+import { withoutAskers } from "../../test/game/sim/days"
 import { test } from "../helpers/drawing"
 
 /* The shop in a game with a town, which one opens at the desk at any hour. */
 
 test("one buys something by day, and walks off", async ({ page }) => {
-  const state = afternoonInTown(innWorld, { seed: 5, players: ["p1"] })
+  const state = withoutAskers(
+    afternoonInTown(innWorld, { seed: 5, players: ["p1"] }),
+  )
   const place = behindDesk(innWorld, TOWN_CONFIG)!
   await page.addInitScript(
     (state) => {
