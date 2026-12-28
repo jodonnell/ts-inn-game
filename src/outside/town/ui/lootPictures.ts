@@ -26,8 +26,13 @@ import water from "./loot/water.svg"
 import wine from "./loot/wine.svg"
 import wood from "./loot/wood.svg"
 
+const { nailer, nailer1, nailer2, nailer3 } = ARM_PICTURES
+const { shotgun, shotgun1, shotgun2, shotgun3 } = ARM_PICTURES
+
 /** What each thing looks like that can be found, as large as the cells it lies in. */
 export const LOOT_PICTURES: Readonly<Record<LootId, string>> = {
+  ...{ nailer, nailer1, nailer2, nailer3 },
+  ...{ shotgun, shotgun1, shotgun2, shotgun3 },
   bandage,
   blanket,
   book,
@@ -42,16 +47,10 @@ export const LOOT_PICTURES: Readonly<Record<LootId, string>> = {
   medicine,
   metal,
   money,
-  nailer: ARM_PICTURES.nailer,
-  ...{ nailer1: ARM_PICTURES.nailer, nailer2: ARM_PICTURES.nailer },
-  nailer3: ARM_PICTURES.nailer,
   nails,
   painting,
   pots,
   shells,
-  shotgun: ARM_PICTURES.shotgun,
-  ...{ shotgun1: ARM_PICTURES.shotgun, shotgun2: ARM_PICTURES.shotgun },
-  shotgun3: ARM_PICTURES.shotgun,
   silver,
   soap,
   tins,

@@ -4,6 +4,7 @@ import {
   inHand,
   isFoundId,
   kitOf,
+  stepsOf,
   type FoundId,
   type Held,
 } from "@/src/outside/combat/sim/raid/kit"
@@ -14,8 +15,11 @@ import type { Fighter } from "@/src/outside/combat/sim/yard/state"
 export type Slot = Readonly<{
   arm: Held
   isHeld: boolean
+  /** How many steps it was bettered by. */
+  steps: number
   /** What the same key takes in hand if it is pressed once more. */
   other?: FoundId
+  otherSteps?: number
   /** Rounds in it, how many it can hold, and those in one's pockets, if it takes any. */
   loaded?: number
   holds?: number
@@ -35,16 +39,21 @@ export const handsOf = (
   return [
     {
       ...{ arm: "pistol", isHeld: held === "pistol" },
+      steps: stepsOf(fighter, "pistol"),
       loaded: fighter.rounds,
       holds: fighter.gear?.rounds ?? RAID.pistol.holds,
       spare: kit.cartridges,
     },
-    { arm: "knife", isHeld: held === "knife" },
+    {
+      ...{ arm: "knife", isHeld: held === "knife" },
+      steps: stepsOf(fighter, "knife"),
+    },
     ...(arm
       ? [
           {
             ...{ arm: arm.kind, isHeld: held === arm.kind },
-            ...(other && { other }),
+            steps: stepsOf(fighter, arm.kind),
+            ...(other && { other, otherSteps: stepsOf(fighter, other) }),
             loaded: arm.loaded,
             holds: numbersOf(arm.kind, arm.steps).holds,
             spare: spareFor(kit, arm.kind),

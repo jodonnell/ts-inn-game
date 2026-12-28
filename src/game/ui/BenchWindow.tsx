@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react"
 import { GUN_STEPS, KNIFE_STEPS } from "@/src/outside/combat/sim/raid/betters"
-import { ARM_PICTURES } from "@/src/outside/combat/ui/raid/armPictures"
+import { armPicture } from "@/src/outside/combat/ui/raid/armPictures"
 import { Hearts } from "@/src/outside/combat/ui/yard/Hearts"
 import type { Pocket } from "@/src/outside/town/session/pocket"
 import { MADE_ROUNDS } from "@/src/outside/town/sim/gives"
@@ -45,7 +45,9 @@ const Picture = ({ offer }: Readonly<{ offer: Offered }>) => {
   if (offer.kind === "rounds")
     return <img src={LOOT_PICTURES[offer.rounds]} alt="" draggable={false} />
   if (offer.kind === "step")
-    return <img src={ARM_PICTURES[offer.gun]} alt="" draggable={false} />
+    return (
+      <img src={armPicture(offer.gun, offer.has)} alt="" draggable={false} />
+    )
   const left = offer.kind === "ware" ? 1 : 0
   return <Hearts left={0} most={0} blue={{ left, most: 1 }} label="" />
 }
