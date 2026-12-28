@@ -45,7 +45,7 @@ merged here, so its files move only where both sides need them.
 - **The weather** goes by the clock of the inn, which goes on while people are out. The street is told the time by the game
   on top (`nowOf`). At the inn only `src/sim/storm.ts`, and what is wet or lit in `src/render`, know that the classic game still has planned
   spells of its own instead.
-- **The air of the inn** is the game's on top (`src/game/sim/air.ts`), with the scrubber and the filter. What guests do in bad air is the
+- **The air of the inn** is the game's on top (`src/game/sim/air.ts`), with the scrubber and the filter, and what the scrubber is made better by (`scrubber.ts`). What guests do in bad air is the
   inn's (`src/sim/badAir.ts`), which is told how bad it is for one step at a time.
 - **A surge** makes who hunts notice sooner. The combat only gets other numbers for a step (`withSurge`), the town is told that
   there is one, and the game on top knows when.
