@@ -45,6 +45,7 @@ import { building } from "./projects"
 import type { Town } from "./state"
 import { stepChest } from "./storeroom"
 import { stepSupplies } from "./supplies"
+import { isSurging, withSurges } from "./surge"
 import { withStray } from "@/src/outside/town/sim/stray"
 import { stepStreet } from "@/src/outside/town/sim/stepStreet"
 import { watched, withMeanwhile } from "./meanwhile"
@@ -235,7 +236,7 @@ const stepInside = (
     rests: rests.length === baked.rests.length ? baked.rests : rests,
     ...(errands.length > 0 && { errands }),
   }
-  return { state: watched({ ...about, town: next }), goers }
+  return { state: withSurges(watched({ ...about, town: next })), goers }
 }
 
 const goingOut = ({ state, goers }: Inside): WholeState =>
@@ -296,7 +297,9 @@ const stepOutside = (
 ): WholeState => {
   const was = { yard: state.yard!, night: state.town!.night! }
   const map = mapOf(state.town!.map)
-  const street = stepStreet(map, was, state.step, inputs)
+  const street = stepStreet(
+    ...([map, was, state.step, inputs, isSurging(state)] as const),
+  )
   const out = withStray(map, street, inputs, state.step + 1)
   const {
     state: inside,
