@@ -79,11 +79,11 @@ what changes much in `src/sim`, `src/render`, `src/ui`, `src/save` or `src/sessi
 | 2.3, 2.4, 2.5 | **Now.** They are outside                                                 |
 | 4.4, 4.6, 4.7 | **Now.** They are outside                                                 |
 | The rest of 2 | **Now**                                                                   |
-| 3.15 to 3.19  | After 1.13, as they change the same files. The cutting doesn't touch them |
+| 3.15 to 3.20  | After 1.13, as they change the same files. The cutting doesn't touch them |
 | The rest of 3 | **Now**                                                                   |
-| 3.11 and 3.12 | After step 7, which makes picking events simpler                          |
+| 3.11 and 3.12 | **Now**. The user has said yes to all six new events                      |
 | The rest of 4 | **Now**                                                                   |
-| 5.3 and 5.4   | After step 7                                                              |
+| 5.3 and 5.4   | **Now**                                                                   |
 
 **Steps 8 to 13 of `removal-plan.md` are what is built afterwards, and are done here,** so that nobody builds them twice:
 
@@ -141,6 +141,7 @@ _Play, for two: is it fun on both sides, and does who stays in have enough to do
       many days one has been out (`RAINS` in `sky.ts`).
 - [x] 1.15 **One daylight for all.** The hours at which it gets light and dark are said once too, for the windows of the inn and the street.
       Today a window can be dark at 15:57 while it is light outside. It is murky by day at the inn's windows too.
+      Dry days are sunny, inside and out, and the sun goes behind clouds as it rains (`clouds.ts`).
 - [x] 1.16 **The inn is dark from outside while its power is out:** its sign, windows and lamps. Today they burn on with an empty generator. The word
       that leads home stays, and so do the lamps of the street.
 
@@ -211,6 +212,11 @@ _Play: does one know what to do without being told? How long is it until the tit
       there or at home brings it back, neither a bandage, a friend, a night's sleep nor the next trip. Only he mends it, for $10. For two
       players each has their own. It shows beside the red ones, whole or broken, and he says so if it is broken.
 - [ ] 3.19 **He has more later on,** for money and scrap metal: a second blue heart first. It is a list in the config, for more to be added.
+- [ ] 3.20 **What one brings home is put away or sold by hand.** Nothing goes into the chest or turns into money by itself any more: it all stays in
+      the backpack. At the chest one puts it away, and F does so with all of it at once: food, water, fuel and medicine go to their own places. Or one
+      sells it to a guest who is up and near, with E: the backpack and the chest are both open then, side by side, so that something old
+      can be sold out of the chest to make room for what is new. With nobody around, nothing can be sold. What is still in the
+      backpack goes out again, and takes up room there.
 
 _Play a day from morning to night: is there always one thing more than one has time for?_
 
