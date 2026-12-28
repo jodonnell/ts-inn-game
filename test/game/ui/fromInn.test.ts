@@ -49,6 +49,13 @@ describe.each([
     expect(calledFor(ringing(cutPower(waiting(state))), out)).toBe("rings")
   })
 
+  it("calls nobody while the friend who minded it is gone", () => {
+    const players = state.players.map((each) =>
+      each.id === home ? { ...each, away: true as const } : each,
+    )
+    expect(calledFor(ringing({ ...state, players }), out)).toBeNull()
+  })
+
   it("tells nobody of it who is at the inn", () => {
     expect(calledFor(ringing(state), home)).toBeNull()
   })

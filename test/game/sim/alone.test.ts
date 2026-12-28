@@ -113,6 +113,38 @@ describe.each([
     expect(keysCarriedBy(later.keys, one)).toEqual([])
   })
 
+  it("has it all still in hand if the other has left for good", () => {
+    const [room] = Object.keys(noon.keys)
+    const keys = {
+      ...noon.keys,
+      [room]: { kind: "player" as const, id: one },
+    }
+    const left = { [other]: { ...NO_INPUT, away: "forGood" as const } }
+    const later = after(
+      withAt({ ...noon, keys }, innWorld.wayOut!, one),
+      4,
+      left,
+    )
+    expect(isOut(later, one)).toBe(true)
+    expect(keysCarriedBy(later.keys, one)).toEqual([room])
+  })
+
+  it("has the baker walk as ever while the other is in bed", () => {
+    const evening = withTown(atTime(inHouse, (24 + 21) * 60), {
+      baker: { since: 1, place: innWorld.wayOut! },
+    })
+    const inBed = {
+      ...evening,
+      players: evening.players.map((each) =>
+        each.id === other ? { ...each, inBed: 1 } : each,
+      ),
+    }
+    const [up, asleep] = [evening, inBed].map(
+      (state) => after(state, 20).town!.baker,
+    )
+    expect(asleep).toEqual(up)
+  })
+
   describe("joined by the other", () => {
     const spent = after(withOut(gone, one, TOWN.home.starts[0]), 30)
     const both = after(withAt(spent, innWorld.wayOut!, other), 2)

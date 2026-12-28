@@ -10,7 +10,10 @@ import { isAtFrontDesk } from "@/src/sim/standing"
  */
 export const calledFor = (state: WholeState, id: string): Call | null => {
   if (!isOut(state, id)) return null
-  if (state.players.every((each) => isOut(state, each.id))) return null
+  const isMinded = state.players.some(
+    (each) => !each.away && !isOut(state, each.id),
+  )
+  if (!isMinded) return null
   if (state.phone.rings) return "rings"
   if (isPowerOut(state)) return "power"
   return state.guests.some(isAtFrontDesk) ? "waits" : null

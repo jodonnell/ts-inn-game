@@ -181,7 +181,7 @@ const stepInside = (
   const at = stepChest(world, was, inputs, config)
   const acted = stepActs(world, at.state, at.inputs, config)
   const before = acted.state
-  const wasNight = isNight(before)
+  const wasNight = isNight({ ...before, ...elsewhereOf(before) })
   const town = before.town!
   const stepped = withoutTheirCalls(
     stepInn(inn, before, acted.inputs, config),
@@ -244,7 +244,9 @@ const goingOut = ({ state, goers }: Inside): WholeState =>
  * they had in hand is put down for them.
  */
 const withoutThoseOut = (state: WholeState, inputs: Inputs): Inputs => {
-  const isMinded = state.players.some(({ id }) => !isOut(state, id))
+  const isMinded = state.players.some(
+    ({ id }) => !isOut(state, id) && inputOf(inputs, id).away !== "forGood",
+  )
   const how = isMinded ? "forGood" : "briefly"
   const out = state.players.flatMap(({ id }) => {
     const { away = how } = inputOf(inputs, id)
