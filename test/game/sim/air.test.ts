@@ -6,7 +6,8 @@ import { firstMorning } from "@/src/game/sim/firstMorning"
 import { TANK } from "@/src/game/sim/generator"
 import type { WholeState } from "@/src/game/sim/state"
 import { innWorld } from "@/src/sim/rooms"
-import { after, atTime, begun, withTown } from "./days"
+import { FEELS } from "@/src/sim/badAir"
+import { after, atTime, begun, until, withTown } from "./days"
 
 /* The air at the inn, which is good for as long as the scrubber has power. */
 
@@ -103,6 +104,21 @@ describe("the guests", () => {
       expect(isDizzy(bad, id)).toBe(true)
       expect(isDizzy(good, id)).toBe(false)
     }
+  })
+
+  it("are heard too if they have something to tell, and stop again", () => {
+    const { teller } = dark.town!
+    const bad = withTown(dark, { air: AIR.badBelow - 10 })
+    const alone = {
+      ...bad,
+      guests: bad.guests.filter(({ id }) => id === teller),
+    }
+    const says = (state: WholeState) => state.guests[0].says?.line
+    const speaks = until(alone, (state) => says(state) !== undefined)
+    expect(FEELS).toContain(says(speaks))
+    expect(
+      until(speaks, (state) => says(state) === undefined).guests[0].id,
+    ).toBe(teller)
   })
 
   it("are told of it for each step only", () => {

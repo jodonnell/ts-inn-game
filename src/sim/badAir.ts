@@ -36,6 +36,10 @@ export const WANTS_OUT = [
 ] as const satisfies readonly LineId[]
 const LINES: readonly LineId[] = [...FEELS, ...ACCUSED.flat(), ...WANTS_OUT]
 
+/** Whether what somebody says is about the air. */
+export const isOfAir = ({ says }: Pick<Guest, "says">): boolean =>
+  says !== undefined && LINES.includes(says.line)
+
 const isIn = (world: World, { plan, place }: Guest) =>
   plan !== "out" && !isInStreet(world, place)
 
@@ -90,12 +94,7 @@ export const stepBadAir = (
 ): Partial<Pick<GameState, "guests">> => {
   const { badAir, step } = state
   // On nearly all days there is nothing to go through them for.
-  if (
-    !badAir &&
-    !state.guests.some(
-      ({ dizzy, says }) => dizzy || (says && LINES.includes(says.line)),
-    )
-  )
+  if (!badAir && !state.guests.some((guest) => guest.dizzy || isOfAir(guest)))
     return {}
   const today = dayOf(timeOf(state, config), config)
   const guests = state.guests.map((guest) =>
