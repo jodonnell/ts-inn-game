@@ -12,7 +12,7 @@ import { mapOf } from "@/src/outside/town/sim/theMap"
 import { PORTIONS, portionsOf, withFewer } from "@/src/game/sim/portions"
 import type { WholeState } from "@/src/game/sim/state"
 import { bedOf } from "@/src/sim/beds"
-import { timeOf, todayOf } from "@/src/sim/clock"
+import { stepsIn, timeOf, todayOf } from "@/src/sim/clock"
 import { packOf } from "@/src/outside/town/sim/packing"
 import { innWorld } from "@/src/sim/rooms"
 import { findRoom } from "@/src/sim/world"
@@ -238,6 +238,32 @@ describe("somebody who gets their medicine in time", () => {
       ...{ nursed: true, checksOut: todayOf(paid, CONFIG) + 1 },
     })
     expect(stateOf(paid, innWorld)).not.toBeNull()
+  })
+})
+
+describe("somebody who is well again on what was to be their last day", () => {
+  const ending = atTime(given, FEVER.days * MINUTES_PER_DAY + 9 * 60)
+  // With the alarm that they had set for it before they fell ill
+  const isLast = {
+    ...{ checksOut: todayOf(ending, CONFIG), abed: undefined },
+    alarm: timeOf(ending, CONFIG) - 60,
+  }
+  const up = after(
+    {
+      ...ending,
+      guests: ending.guests.map((each) =>
+        each.id === who ? { ...each, ...isLast } : each,
+      ),
+    },
+    1,
+  )
+
+  it("stays until the next, for which they pay", () => {
+    const paid = heardOut(up)
+    const later = after(paid, stepsIn(4 * 60, CONFIG))
+    expect(todayOf(later, CONFIG)).toBe(isLast.checksOut)
+    expect(illIn(later, who).plan).not.toBe("checkOut")
+    expect(illIn(later, who).checkOutAt).toBeUndefined()
   })
 })
 

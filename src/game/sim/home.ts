@@ -206,12 +206,20 @@ export const stepPatient = (
 }
 
 /** A guest who is as all others from now on, and leaves the next day. */
-export const released = (guest: Guest, now: number, config: Config): Guest => ({
-  ...{ ...guest, checksOut: dayOf(now, config) + 1 },
-  busyUntil: Math.floor(now) + 30,
-  tired: { ...guest.tired, at: Math.floor(now), level: 0, isFalling: false },
-  restless: { ...guest.restless, at: Math.floor(now), level: 0 },
-})
+export const released = (
+  // What they had set out to do on the day that was to be their last is off.
+  { alarm: _, checkOutAt: __, ...guest }: Guest,
+  now: number,
+  config: Config,
+): Guest => {
+  void [_, __]
+  return {
+    ...{ ...guest, checksOut: dayOf(now, config) + 1 },
+    busyUntil: Math.floor(now) + 30,
+    tired: { ...guest.tired, at: Math.floor(now), level: 0, isFalling: false },
+    restless: { ...guest.restless, at: Math.floor(now), level: 0 },
+  }
+}
 
 /* ---- The bread ---- */
 
