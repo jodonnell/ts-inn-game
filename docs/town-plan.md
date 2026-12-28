@@ -51,7 +51,7 @@ usual game is the same from its opening on: it is what begins with nothing in th
 ### By day
 
 - On the third day somebody who stays at the inn falls ill (`src/game/sim/events/fever.ts`), and lies in bed until the evening
-  after that. With medicine they get better. A glass of water buys some hours, once. Too late, a car comes for them, and they
+  after that. With medicine they get better. A glass of water, which is one portion, buys some hours, once. Too late, a car comes for them, and they
   pay nothing. Later it may come again, but seldom. Medicine lies out there only for as long as somebody needs it and there
   is none at the inn or in a backpack: `whenNeeded` of a spot. `?event=town-fever` begins just before it, and
   `?event=town-fever-late` a few hours before the car comes.

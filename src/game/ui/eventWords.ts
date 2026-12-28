@@ -145,7 +145,7 @@ export const EVENT_WORDS: Readonly<Record<Locale, EventWords>> = {
     },
     offers: {
       feverThirsts: {
-        yes: "Bring them a glass. It takes a bottle, and gives them some hours",
+        yes: "Bring them a glass. It takes a portion of water, and gives them some hours",
         no: "Or walk off, and keep the water",
       },
       bedForFuel: BED_FOR,
@@ -299,7 +299,7 @@ export const EVENT_WORDS: Readonly<Record<Locale, EventWords>> = {
     },
     offers: {
       feverThirsts: {
-        yes: "Llevarle un vaso. Gasta una botella, y le da unas horas",
+        yes: "Llevarle un vaso. Gasta una ración de agua, y le da unas horas",
         no: "O alejarse, y guardar el agua",
       },
       bedForFuel: CAMA_POR,

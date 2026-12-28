@@ -7,10 +7,10 @@ import { withLinenUsed } from "@/src/sim/linen"
 import { withEarned } from "@/src/sim/money"
 import type { Guest } from "@/src/sim/state"
 import type { World } from "@/src/sim/world"
-import type { LootId } from "@/src/outside/town/sim/place"
 import { mapOf } from "@/src/outside/town/sim/theMap"
 import { withTip, type Tip } from "../barter"
 import { heldIn } from "../held"
+import { portionsOf, withFewer } from "../portions"
 import { isAnywhere } from "../projects"
 import type { Town, WholeState } from "../state"
 import { handedOver, hasAtHand } from "../storeroom"
@@ -162,7 +162,7 @@ const talkers: TownEvent["talkers"] = (_, { town, guests }, __, playerId) => {
   if (fever.given !== undefined) return says("feverBetter", false)
   if (hasAtHand(town, playerId, "medicine")) return says("feverGets")
   if (!fever.isTold) return says("feverAsks")
-  return !fever.water && hasAtHand(town, playerId, "water")
+  return !fever.water && withGlass(town, playerId)
     ? says("feverThirsts", false)
     : says("feverWaits", false)
 }
@@ -174,22 +174,24 @@ const heardOut: TownEvent["heardOut"] = (_, state, talk, playerId, config) => {
   // A friend beside them may have been a moment sooner.
   if (fever.given !== undefined && talk.line === "feverGets") return state
   if (fever.water && talk.line === "feverThirsts") return state
-  /** With one of these fewer, and what comes of that. */
-  const using = (what: LootId, more: Partial<Fever>): WholeState => {
-    const left = handedOver(town, playerId, what)
-    return left
+  /** With this left, if they had any, and what comes of that. */
+  const having = (left: Town | null, more: Partial<Fever>): WholeState =>
+    left
       ? withEvents({ ...state, town: left }, { fever: { ...fever, ...more } })
       : state
-  }
   const { until } = fever
   const today = todayOf(state, config)
   switch (talk.line) {
     case "feverAsks":
       return withEvents(state, { fever: { ...fever, isTold: true } })
     case "feverThirsts":
-      return using("water", { water: true, until: until + FEVER.water })
+      return having(withGlass(town, playerId), {
+        ...{ water: true, until: until + FEVER.water },
+      })
     case "feverGets":
-      return using("medicine", { isTold: true, given: today })
+      return having(handedOver(town, playerId, "medicine"), {
+        ...{ isTold: true, given: today },
+      })
     case "feverUp": {
       const well = state.guests.map((each): Guest =>
         each.id === fever.who ? { ...each, nursed: true } : each,
@@ -205,6 +207,16 @@ const heardOut: TownEvent["heardOut"] = (_, state, talk, playerId, config) => {
     default:
       return state
   }
+}
+
+/** The town with a portion less, of what the inn has or else of a box that this player has brought. */
+const withGlass = (town: Town, playerId: string): Town | null => {
+  if (portionsOf(town, "water") > 0) return withFewer(town, 1, "water")
+  const left = handedOver(town, playerId, "water")
+  if (!left) return null
+  const { stock } = left
+  const opened = { ...left, stock: { ...stock, water: stock.water + 1 } }
+  return withFewer(opened, 1, "water")
 }
 
 /** What has to lie out there, as somebody at the inn needs it and nobody has any. */

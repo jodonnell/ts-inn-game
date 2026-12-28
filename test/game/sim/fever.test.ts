@@ -8,6 +8,7 @@ import { lateFever } from "@/src/game/sim/feverTryOut"
 import { heldIn } from "@/src/game/sim/held"
 import { goOut } from "@/src/game/sim/leaving"
 import { mapOf } from "@/src/outside/town/sim/theMap"
+import { PORTIONS, portionsOf, withFewer } from "@/src/game/sim/portions"
 import type { WholeState } from "@/src/game/sim/state"
 import { bedOf } from "@/src/sim/beds"
 import { timeOf, todayOf } from "@/src/sim/clock"
@@ -126,11 +127,15 @@ const heardOut = (state: WholeState): WholeState => {
 const having = (state: WholeState, what: "medicine" | "water", many = 1) =>
   withTown(state, { stock: { ...state.town!.stock, [what]: many } })
 const stockOf = (state: WholeState) => state.town!.stock
+const waterIn = (state: WholeState) => portionsOf(state.town!, "water")
 /** That hour, so many days after they fell ill. */
 const daysLater = (state: WholeState, days: number, minute: number) =>
   atTime(state, days * MINUTES_PER_DAY + minute)
 
-const dry = having(lies, "water", 0)
+const dry: WholeState = {
+  ...lies,
+  town: withFewer(lies.town!, portionsOf(lies.town!, "water"), "water"),
+}
 const known = heardOut(dry)
 const { who } = feverOf(lies)!
 
@@ -143,15 +148,31 @@ describe("somebody who lies ill", () => {
     expect(stateOf(known, innWorld)).not.toBeNull()
   })
 
-  it("can have a glass of water once, of one bottle, which buys some hours", () => {
+  it("can have a glass of water once, a portion of what there is, which buys some hours", () => {
     const thirsty = having(known, "water", 2)
     expect(lineOf(asked(thirsty))).toBe("feverThirsts")
     const drunk = heardOut(thirsty)
-    expect(stockOf(drunk).water).toBe(1)
+    expect(waterIn(drunk)).toBe(waterIn(thirsty) - 1)
     const bought = feverOf(drunk)!.until - feverOf(known)!.until
     expect(bought).toBe(FEVER.water)
     expect(bought).toBeGreaterThan(2 * 60)
     expect(lineOf(asked(drunk))).toBe("feverWaits")
+    expect(stateOf(drunk, innWorld)).not.toBeNull()
+  })
+
+  it("has it out of the backpack of who comes, and the rest of that stays at the inn", () => {
+    const has = withTown(known, { packs: { ann: packOf(["water"]) } })
+    const drunk = heardOut(has)
+    expect(feverOf(drunk)!.water).toBe(true)
+    expect(drunk.town!.packs.ann).toEqual([])
+    expect(waterIn(drunk)).toBe(PORTIONS.box - 1)
+    expect(stateOf(drunk, innWorld)).not.toBeNull()
+  })
+
+  it("has it of a bottle that is open already, if no other is left", () => {
+    const drunk = heardOut(withTown(known, { openedWater: 1 }))
+    expect(feverOf(drunk)!.water).toBe(true)
+    expect(waterIn(drunk)).toBe(0)
     expect(stateOf(drunk, innWorld)).not.toBeNull()
   })
 
@@ -274,8 +295,9 @@ describe("two who are both at their bed", () => {
   it("give them one medicine, and one glass", () => {
     const two = allOut(both(having(known, "medicine", 2)))
     expect(stockOf(two).medicine).toBe(1)
-    const drunk = allOut(both(having(known, "water", 2)))
-    expect(stockOf(drunk).water).toBe(1)
+    const thirsty = both(having(known, "water", 2))
+    const drunk = allOut(thirsty)
+    expect(waterIn(drunk)).toBe(waterIn(thirsty) - 1)
     const bought = feverOf(drunk)!.until - feverOf(known)!.until
     expect(bought).toBe(FEVER.water)
   })
