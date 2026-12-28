@@ -1,34 +1,38 @@
-import key34 from "@/assets/music/street/keys/34.mp3"
-import key35 from "@/assets/music/street/keys/35.mp3"
-import key58 from "@/assets/music/street/keys/58.mp3"
-import key59 from "@/assets/music/street/keys/59.mp3"
-import key61 from "@/assets/music/street/keys/61.mp3"
-import key62 from "@/assets/music/street/keys/62.mp3"
-import key73 from "@/assets/music/street/keys/73.mp3"
-import key74 from "@/assets/music/street/keys/74.mp3"
 import { createLoader } from "@/src/shared/ui/recordings"
+import {
+  FOUR,
+  HIGH,
+  LOW,
+  NOTES,
+  temperOf,
+  type Musician,
+  type Note,
+} from "./musicians"
 import type { Moment } from "./stakes"
 import type { Piece, StreetMusic } from "./streetMusic"
 
 /*
- * One key of a piano that is played as one goes, and not from a recording: a note, and then
- * nothing for so long that one waits for the next. How long goes by what one has to lose, and
- * by what one does. The notes are those of scripts/riffs/doppelganger.mjs.
+ * Somebody who plays as one goes, and not from a recording: a note, and then nothing for so long
+ * that one waits for the next. How long goes by what one has to lose, and by what one does. Who
+ * there is to play is in musicians.ts.
  */
 
-/** By their MIDI numbers */
-const FILES = {
-  ...{ b: key59, aSharp: key58, d: key62, cSharp: key61 },
-  ...{ lowB: key35, lowASharp: key34, high: key73, higher: key74 },
-}
-export type Key = keyof typeof FILES
-export const KEYS = Object.keys(FILES) as readonly Key[]
-const loadKeys = createLoader(FILES)
-
-/** The four notes, in order, and those that join them */
-const FOUR = ["b", "aSharp", "d", "cSharp"] as const satisfies readonly Key[]
-const LOW = ["lowB", "lowASharp"] as const satisfies readonly Key[]
-const HIGH = ["high", "higher"] as const satisfies readonly Key[]
+const FILES = import.meta.glob<string>("@/assets/music/street/notes/*/*.mp3", {
+  eager: true,
+  import: "default",
+})
+/** Where each note of a musician is loaded from. */
+export const notesOf = (musician: Musician) =>
+  Object.fromEntries(
+    NOTES.map((note) => [
+      note,
+      FILES[`/assets/music/street/notes/${musician}/${note}.mp3`],
+    ]),
+  ) as Readonly<Record<Note, string>>
+type Sounds = Readonly<Record<Note, AudioBuffer>>
+/** Not kept from trip to trip, as they are large once they are decoded. */
+const loadNotes = (musician: Musician): Promise<Sounds> =>
+  createLoader(notesOf(musician))()
 
 /** By itself, and over a piece */
 const LOUDNESS = { alone: 0.5, over: 0.4 }
@@ -48,13 +52,9 @@ const WAITS = {
   first: [2.5, 0],
   poor: [11, 9],
   rich: [3, 4],
-  /** Once one has got away */
-  after: [9, 4],
 } as const
 /** From how much on lower keys join in, and higher ones */
 const JOINS = { low: 0.35, high: 0.7 }
-/** The key that sticks: when it begins, and by how much faster it gets, down to the least. */
-const STICKS = { after: 0.9, every: 0.75, faster: 0.88, least: 0.17 }
 /** Whoever hunts is gone only after so long out of earshot. */
 const LOST = 2
 
@@ -66,15 +66,16 @@ export type LiveKey = StreetMusic &
 
 type LiveKeyOptions = Readonly<{
   context: AudioContext
+  musician?: Musician
   /** What it is played over. By itself it is all that is heard. */
   piece?: Piece
-  load?: () => Promise<Readonly<Record<Key, AudioBuffer>>>
+  load?: (musician: Musician) => Promise<Sounds>
   random?: () => number
 }>
 
 /** What goes on, on one trip. All times are the context's. */
 type Trip = {
-  keys: Readonly<Record<Key, AudioBuffer>> | null
+  keys: Sounds | null
   /** When the next note comes, or null while it holds its breath. */
   due: number | null
   notes: number
@@ -88,12 +89,15 @@ type Trip = {
 
 export const createLiveKey = ({
   context,
+  musician = "patient",
   piece,
-  load = loadKeys,
+  load = loadNotes,
   random = Math.random,
 }: LiveKeyOptions): LiveKey => {
-  const loudness = piece ? LOUDNESS.over : LOUDNESS.alone
-  const rests = piece ? RESTS : 1
+  const temper = temperOf(musician)
+  const { sticks, wild = 1 } = temper
+  const loudness = temper.loud * (piece ? LOUDNESS.over : LOUDNESS.alone)
+  const rests = temper.rests * (piece ? RESTS : 1)
   const rate = piece ? 2 ** (MOVED[piece] / 12) : 1
   const out = context.createGain()
   const volume = context.createGain()
@@ -103,7 +107,7 @@ export const createLiveKey = ({
   let trip: Trip | null = null
   const ringing = new Set<{ source: AudioBufferSourceNode; own: GainNode }>()
 
-  const press = (key: Key, loud: number, pan = 0, after = 0) => {
+  const press = (key: Note, loud: number, pan = 0, after = 0) => {
     const source = context.createBufferSource()
     const own = context.createGain()
     const side = context.createStereoPanner()
@@ -136,8 +140,12 @@ export const createLiveKey = ({
     rests * (between(WAITS.poor) * (1 - much) + between(WAITS.rich) * much)
 
   const note = (of: Trip, much: number) => {
-    const i = of.notes++
-    press(FOUR[i % FOUR.length], 0.45 + 0.3 * random() + 0.15 * much, -0.1)
+    const [many, apart] = temper.phrase
+    const i = of.notes
+    of.notes += many
+    const loud = 0.45 + 0.3 * random() + 0.15 * much
+    for (let n = 0; n < many; n += 1)
+      press(FOUR[(i + n) % FOUR.length], loud, -0.1, n * apart)
     if (much > JOINS.low && random() < much) press(LOW[i % 2], 0.5 * much, 0.1)
     if (much > JOINS.high && random() < 0.5)
       press(HIGH[i % 2], 0.16, 0.7, 1.6 + random())
@@ -147,10 +155,16 @@ export const createLiveKey = ({
   const hunts = (of: Trip, isHunted: boolean, now: number): boolean => {
     if (!of.hunt) {
       if (!isHunted) return false
-      press("lowB", 1)
-      press("lowASharp", 0.9)
+      if (sticks) {
+        press("low", wild)
+        press("lower", 0.9 * wild)
+      } else {
+        hush()
+        press("lower", 0.5)
+      }
       of.hunt = {
-        ...{ next: now + STICKS.after, every: STICKS.every, lost: null },
+        next: now + (sticks?.after ?? 0),
+        ...{ every: sticks?.every ?? 0, lost: null },
       }
       return true
     }
@@ -158,13 +172,13 @@ export const createLiveKey = ({
     hunt.lost = isHunted ? null : (hunt.lost ?? now)
     if (hunt.lost !== null && now - hunt.lost >= LOST) {
       of.hunt = null
-      of.calm = of.due = now + between(WAITS.after)
+      of.calm = of.due = now + between(temper.after)
       return true
     }
-    if (now >= hunt.next) {
+    if (sticks && now >= hunt.next) {
       const key = random() < 0.3 ? "higher" : "high"
-      press(key, 0.3 + 0.3 * (1 - hunt.every), 0.2)
-      hunt.every = Math.max(STICKS.least, hunt.every * STICKS.faster)
+      press(key, wild * (0.3 + 0.3 * Math.max(0, 1 - hunt.every)), 0.2)
+      hunt.every = Math.max(sticks.least, hunt.every * sticks.faster)
       hunt.next = now + hunt.every
     }
     return true
@@ -213,7 +227,7 @@ export const createLiveKey = ({
           ...{ search: null, calm: 0, hunt: null, paused: null },
         }
         trip = own
-        load().then(
+        load(musician).then(
           (keys) => {
             own.keys = keys
             own.due = context.currentTime + rests * between(WAITS.first)
@@ -230,8 +244,8 @@ export const createLiveKey = ({
       if (hunts(trip, isHunted, now)) return
       if (search) {
         if (isFind(before, search)) {
-          press("lowASharp", 0.85)
-          press("cSharp", 0.6, -0.1)
+          press("lower", 0.85)
+          press("four", 0.6, -0.1)
         }
         trip.due = null
         return
@@ -243,8 +257,9 @@ export const createLiveKey = ({
     },
     isHushed: () =>
       trip !== null &&
-      trip.hunt === null &&
-      (trip.search !== null || context.currentTime < trip.calm),
+      (trip.hunt
+        ? sticks === null
+        : trip.search !== null || context.currentTime < trip.calm),
     pause,
     setVolume(share) {
       volume.gain.cancelScheduledValues(context.currentTime)

@@ -62,7 +62,7 @@ const streetMusic = vi.hoisted(() => ({
 }))
 const nobody = vi.hoisted(() => () => null)
 vi.mock("@/src/outside/town/ui/streetMusic", () => ({
-  ...{ PIECES: [], createStreetMusic: nobody },
+  createStreetMusic: nobody,
 }))
 vi.mock("@/src/outside/town/ui/liveKey", () => ({ createLiveKey: nobody }))
 vi.mock("@/src/outside/town/ui/turns", () => ({

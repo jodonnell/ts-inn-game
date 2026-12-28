@@ -143,7 +143,7 @@ night, for two to hear the same. Each is in five stems that go round together, a
 | midnight     | Saint-Saëns: Danse macabre            | A harp that strikes eleven, and an untuned radio  |
 | miserere     | Allegri: Miserere                     | One voice on a warped tape                        |
 | nature       | Mahler: Symphony No. 1                | One endless high note, from which something falls |
-| the live key | The doppelganger's notes              | Played by what one does: see below                |
+| the five     | Nobody                                | Alone, by what one does: see below                |
 
 | Stem  | What it is                                           | Heard                                                                                |
 | ----- | ---------------------------------------------------- | ------------------------------------------------------------------------------------ |
@@ -158,11 +158,20 @@ night, for two to hear the same. Each is in five stems that go round together, a
 - From a worth of some 260 on, the pulse, the break and most of all the chase get louder than in full, up to 350.
 - Weapons and bandages don't count, as one goes out with them. Each player hears it by their own backpack.
 - It gives nobody away. Only the live key knows of who is after one, and only once they can be heard.
-- **The live key** (`liveKey.ts`) has no recording: a note, and then 11 to 20 seconds of nothing, or 3 to 7 with a fortune. It
-  holds its breath while one searches, strikes if something rare turns up, sticks faster and faster while one is hunted, and
-  is silent for some ten seconds once one got away.
-- It is played over each piece too, in that one's key and with silences 2.5 times as long, and is all there is on each ninth trip. A
-  piece sinks to a quarter while the key holds its breath. The other stems don't know of who is after one: that is the key's.
+- **The live key** (`liveKey.ts`) has no recording: a note or a few, and then a long nothing, shorter with a fortune. It holds its
+  breath while one searches, strikes if something rare turns up, and is silent for a while once one got away.
+- It is played by one of five who are up to no good (`musicians.ts`), another on each trip. By themselves they are all there is.
+  Over a piece they are in its key, with silences 2.5 times as long, and it sinks to a quarter while they hold their breath.
+
+  | Who     | Plays                             | While one is hunted                     |
+  | ------- | --------------------------------- | --------------------------------------- |
+  | patient | A piano                           | One key sticks, faster and faster       |
+  | child   | A music box, accordion, xylophone | Winds it up until it jams               |
+  | hunter  | A cello, horns, violins           | Hacks at the violins                    |
+  | judge   | A church bell, organ, low brass   | Tolls, and is in no hurry               |
+  | mother  | Hums, with a harp and a choir     | Stops dead, and the piece sinks with it |
+
+- Their notes are made by `node scripts/make-riffs.mjs --notes`, from `scripts/musicians.mjs`.
 - It is softer than the inn's music, for steps to be heard over it. The menu's choice for music counts for both.
 - The rule is in `src/outside/town/ui/stakes.ts`, how loud each stem is in `streetMusic.ts` beside it, and the pieces
   in `scripts/riffs/`. `node scripts/make-riffs.mjs --street` makes the files.
