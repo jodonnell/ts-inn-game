@@ -79,9 +79,12 @@ const FreedSays = ({
   pictures: PicturesSeen<StreetPicture>
   says: StreetHudState["captive"] | StreetHudState["stray"]
 }>) => {
-  const { stray, people } = TOWN_WORDS[locale]
-  const lines =
-    says && ("who" in says ? people[says.who].says : stray)[says.does]
+  const { stray, walked, people } = TOWN_WORDS[locale]
+  const linesOf = (said: NonNullable<typeof says>) => {
+    if ("who" in said) return people[said.who].says[said.does]
+    return said.walked ? walked[said.walked] : stray[said.does]
+  }
+  const lines = says && linesOf(says)
   return (
     <Over {...{ pictures, id: who }} up={1.85}>
       {says && lines && (

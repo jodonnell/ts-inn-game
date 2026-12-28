@@ -39,6 +39,7 @@ import type {
   TwoGroups,
   Visit,
   Vote,
+  WalkAlong,
   WentOut,
 } from "./state"
 
@@ -168,6 +169,16 @@ export const areEventsIn = (world: World): Is<EventsNow> => {
       recordOf<Vote>({
         ...{ who: isId, since: isStep, paid: maybe(listOf(isId)) },
         does: keyOf({ comes: 0, asks: 0, trusts: 0 }),
+      }),
+    ),
+    walkAlong: maybe(
+      recordOf<WalkAlong>({
+        ...{ who: isId, since: isStep },
+        does: keyOf({
+          ...{ comes: 0, asks: 0, ready: 0, walks: 0 },
+          ...{ there: 0, lost: 0, alone: 0 },
+        }),
+        to: recordOf<WalkAlong["to"]>({ x: isWhole, y: isWhole }),
       }),
     ),
     twoGroups: maybe(

@@ -142,6 +142,19 @@ export type Vote = Readonly<{
   paid?: readonly string[]
 }>
 
+/** A guest who is to be walked somewhere out there: see walkAlong.ts. */
+export type WalkAlong = Readonly<{
+  who: string
+  /**
+   * They come down, ask, wait for somebody to go out, are out there with them, have got there, or
+   * were left behind. Or they go alone.
+   */
+  does: "comes" | "asks" | "ready" | "walks" | "there" | "lost" | "alone"
+  since: number
+  /** Where they want to go. */
+  to: Point
+}>
+
 /** The filter of the scrubber is full: see filter.ts. */
 export type Filter = Readonly<{
   since: number
@@ -202,6 +215,7 @@ export type EventsNow = Readonly<{
   onlyOne?: OnlyOne
   ownAir?: OwnAir
   vote?: Vote
+  walkAlong?: WalkAlong
 }>
 
 /** The guests who only do what an event has them do. */
@@ -213,6 +227,7 @@ export const heldByEvents = ({
   halloway,
   ownAir,
   vote,
+  walkAlong,
 }: EventsNow = {}): readonly string[] => [
   ...(hose && hose.does !== "hides" ? [hose.who] : []),
   ...(wentOut && wentOut.does !== "thanks" ? [wentOut.who] : []),
@@ -223,4 +238,5 @@ export const heldByEvents = ({
     : []),
   ...(ownAir && !ownAir.isPaid ? [ownAir.who] : []),
   ...(vote && vote.does !== "trusts" ? [vote.who] : []),
+  ...(walkAlong ? [walkAlong.who] : []),
 ]

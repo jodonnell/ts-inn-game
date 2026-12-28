@@ -45,6 +45,7 @@ import { stepEvents } from "./events/draw"
 import { stepCleaning } from "./events/filter"
 import { neededOutside } from "./events/fever"
 import { withSought } from "./events/seeking"
+import { withWalked } from "./events/walkAlong"
 import { stepGenerator } from "./generator"
 import { building } from "./projects"
 import type { Town } from "./state"
@@ -358,7 +359,13 @@ const stepOutside = (
     },
   }
   return goingOut({
-    state: comingIn(world, withSought(next), goIn, inputs, config),
+    state: comingIn(
+      world,
+      withWalked(world, withSought(next)),
+      goIn,
+      inputs,
+      config,
+    ),
     goers,
   })
 }

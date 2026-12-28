@@ -8,7 +8,7 @@ import type { Locale } from "@/src/shared/ui/locale"
  */
 
 /** What is to be kept in mind of an event. */
-export type ReminderId = "onlyOne" | "noDiner" | "ownAir" | "vote"
+export type ReminderId = "onlyOne" | "noDiner" | "ownAir" | "vote" | "walkAlong"
 
 type Offer = Readonly<{
   /** What E does, */
@@ -189,6 +189,12 @@ export const EVENT_WORDS: Readonly<Record<Locale, EventWords>> = {
         "Somebody is to stay in until five. Whenever you all go out, we sit and look at the door, and then somebody starts to hum. It was unanimous. One of us put up both hands.",
         "We've passed a hat round. $20 a head, for your word. If you leave us alone, we want it back.",
       ],
+      walkAsks: [
+        "I'm being collected. From the pumps, at ten past two. It was arranged.",
+        "I'm told that one doesn't go out alone any more. So I've put my coat on, and I'm asking.",
+        "Whoever goes out next could walk me there. You needn't wait with me. I'm good at waiting.",
+      ],
+      walkWaits: ["I'm ready. I've been ready since Tuesday."],
     },
     offers: {
       feverThirsts: {
@@ -231,6 +237,10 @@ export const EVENT_WORDS: Readonly<Record<Locale, EventWords>> = {
       voteAsks: {
         yes: "Give them your word, and take the money. Somebody has to stay in until 17:00",
         no: "Or walk off. Whoever had to ask will mind",
+      },
+      walkAsks: {
+        yes: "Take them along to the pumps, on the next trip. They walk behind you, and pay for the company",
+        no: "Or walk off. They'll go alone, and come back very thirsty",
       },
     },
     notes: {
@@ -299,6 +309,15 @@ export const EVENT_WORDS: Readonly<Record<Locale, EventWords>> = {
         "Nobody was in. The guests have taken their money back, and held a second vote.",
       voteKept: () =>
         "It's five. The guests have voted to thank you. It was close.",
+      walkCoat: () =>
+        "One of the guests has put a coat on, and is going to the front door.",
+      walkAlone: (room) => `Room ${room} has set out for the pumps, alone.`,
+      walkPaid: (room) =>
+        `Room ${room} is back. Nobody came. It'll be Thursday, then. There's $60 on the desk, for the company.`,
+      walkLost: (room) =>
+        `Room ${room} has found the way back alone, and would rather not talk about it.`,
+      walkThirsty: (room) =>
+        `Room ${room} is back. Nobody came. Two portions of water are gone already.`,
     },
     missing: (room, place) =>
       `Room ${room} isn't back from a short walk${place ? `, ${place}` : ""}.`,
@@ -311,6 +330,8 @@ export const EVENT_WORDS: Readonly<Record<Locale, EventWords>> = {
         "The generator burns three times as much. Something is plugged in, in one of the rooms.",
       vote: () =>
         "Somebody has to stay in until 17:00. The guests have paid for that.",
+      walkAlong: (room) =>
+        `Room ${room} is coming along to the pumps, with whoever goes out next.`,
     },
     filter: {
       coughs: "The scrubber is coughing. Its filter has to be cleaned by hand.",
@@ -457,6 +478,12 @@ export const EVENT_WORDS: Readonly<Record<Locale, EventWords>> = {
         "Alguien tiene que quedarse hasta las cinco. Cuando salen todos, nos sentamos a mirar la puerta, y entonces alguien empieza a tararear. Fue por unanimidad. Uno levantó las dos manos.",
         "Hemos pasado el sombrero. 20 dólares por cabeza, a cambio de su palabra. Si nos dejan a solas, los queremos de vuelta.",
       ],
+      walkAsks: [
+        "Vienen a recogerme. En los surtidores, a las dos y diez. Está acordado.",
+        "Me dicen que ya nadie sale a solas. Así que me he puesto el abrigo, y lo pregunto.",
+        "Quien salga ahora podría acompañarme. No hace falta que espere conmigo. Se me da bien esperar.",
+      ],
+      walkWaits: ["Ya podemos irnos. Llevo así desde el martes."],
     },
     offers: {
       feverThirsts: {
@@ -502,6 +529,10 @@ export const EVENT_WORDS: Readonly<Record<Locale, EventWords>> = {
       voteAsks: {
         yes: "Darles su palabra, y aceptar el dinero. Alguien tiene que quedarse hasta las 17:00",
         no: "O alejarse. Le molestará a quien le ha tocado pedirlo",
+      },
+      walkAsks: {
+        yes: "Llevarle a los surtidores en la próxima salida. Camina detrás, y paga por la compañía",
+        no: "O alejarse. Irá por su cuenta, y volverá con mucha sed",
       },
     },
     notes: {
@@ -574,6 +605,16 @@ export const EVENT_WORDS: Readonly<Record<Locale, EventWords>> = {
         "No había nadie. Los huéspedes han recuperado su dinero, y han vuelto a votar.",
       voteKept: () =>
         "Son las cinco. Los huéspedes han votado darle las gracias. Por poco.",
+      walkCoat: () =>
+        "Un huésped se ha puesto el abrigo, y va hacia la puerta de la calle.",
+      walkAlone: (room) =>
+        `La habitación ${room} ha salido hacia los surtidores, sin compañía.`,
+      walkPaid: (room) =>
+        `La habitación ${room} ha vuelto. No ha venido nadie. Será el jueves, entonces. Hay 60 dólares en el mostrador, por la compañía.`,
+      walkLost: (room) =>
+        `La habitación ${room} ha encontrado el camino de vuelta por su cuenta, y prefiere no hablar de ello.`,
+      walkThirsty: (room) =>
+        `La habitación ${room} ha vuelto. No ha venido nadie. Ya faltan dos raciones de agua.`,
     },
     missing: (room, place) =>
       `Habitación ${room}: no ha vuelto de un paseo corto${place ? `, ${place}` : ""}.`,
@@ -586,6 +627,8 @@ export const EVENT_WORDS: Readonly<Record<Locale, EventWords>> = {
         "El generador gasta el triple. Hay algo enchufado en una de las habitaciones.",
       vote: () =>
         "Alguien tiene que quedarse hasta las 17:00. Los huéspedes han pagado por ello.",
+      walkAlong: (room) =>
+        `La habitación ${room} irá a los surtidores con quien salga ahora.`,
     },
     filter: {
       coughs: "El depurador tose. Hay que limpiarle el filtro a mano.",

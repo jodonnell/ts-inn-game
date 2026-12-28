@@ -201,3 +201,16 @@ export const VOTE = {
   /** What each of them pays for that. */
   pays: 20,
 } as const
+
+/** Who is to be walked to the pumps: see walkAlong.ts. Times are in minutes after midnight. */
+export const WALK_ALONG = {
+  comes: { from: 10 * 60 + 30, to: 12 * 60 + 30 },
+  /** Where they are to be collected, by the names of the parts of either map. */
+  to: ["pumps", "petrol"] as readonly string[],
+  /** They go alone if nobody has set out with them by then, */
+  until: 17 * 60,
+  /** and are back at the inn then. */
+  back: 19 * 60,
+  /** What they give for the company, and so many portions of water they drink without it. */
+  ...{ pays: 60, drinks: 2 },
+} as const

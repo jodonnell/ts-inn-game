@@ -32,8 +32,12 @@ export type Stray = Freed &
     /** Which guest, and what they look like. */
     id: string
     look: number
-    /** Where they sat down. */
+    /** Where they sat down, or set out from. */
     sits: Point
+    /** Where they are walked to. It is missing for who goes home. */
+    to?: Point
+    /** They have got there, and stay. */
+    isThere?: true
   }>
 
 /** Whoever is shut in out there, or has been let out and is brought home. */
