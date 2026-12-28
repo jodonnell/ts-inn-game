@@ -1,9 +1,16 @@
-import { MINUTES_PER_DAY, dayOf, stepsIn, timeOf } from "@/src/sim/clock"
+import {
+  MINUTES_PER_DAY,
+  dayOf,
+  minutesIntoDay,
+  stepsIn,
+  timeOf,
+} from "@/src/sim/clock"
 import type { Config } from "@/src/sim/config"
 import { withLinenUsed } from "@/src/sim/linen"
 import { payWages } from "@/src/sim/money"
 import type { Guest } from "@/src/sim/state"
 import type { World } from "@/src/sim/world"
+import { DAY } from "@/src/outside/town/sim/hours"
 import type { LootId } from "@/src/outside/town/sim/place"
 import { AIR, airIs, withAir } from "./air"
 import { upAndAbout, withEvents } from "./events/now"
@@ -16,8 +23,9 @@ import type { NightNews, Town, WholeState } from "./state"
 /*
  * What becomes of the inn once there is no air left in it. Nobody dies of it. The guests drag
  * everybody out and leave, without paying and with some of the stores. Whoever was at the inn
- * wakes up in bed the next morning, and by then it has cleared. There is always enough left to
- * go on with: a can for the generator, and food and water for that day.
+ * wakes up in bed the next morning, or some hours later if a friend is out, and by then it has
+ * cleared. There is always enough left to go on with: a can for the generator, and food and
+ * water for that day.
  */
 
 /** They take one in so many of each of these, */
@@ -127,8 +135,9 @@ const withLost = (
   )
 
 /**
- * The state with whoever is at the inn in bed until the next morning. They are told of it
- * there, and who is out once they are home.
+ * The state with whoever is at the inn in bed: until the next morning, or for some hours only
+ * if somebody is out, as after a fall by day. They are told of it there, and who is out once
+ * they are home.
  */
 const outCold = (
   world: World,
@@ -142,8 +151,15 @@ const outCold = (
     .filter((id) => !isOut(state, id))
   const now = timeOf(state, config)
   const day = dayOf(now, config)
-  const wakesAt = (day + 1) * MINUTES_PER_DAY + config.bedtime.wakeAt
-  const sleepsUntil = state.step + Math.ceil(stepsIn(wakesAt - now, config))
+  // The clock goes no faster while somebody is out, so who is in doesn't lie there for long.
+  // Later at night they would only wake up to fall asleep again.
+  const isShort =
+    ids.length > 0 &&
+    ids.length < state.players.length &&
+    minutesIntoDay(now, config) + DAY.sleeps < config.bedtime.falls.at
+  const morning = (day + 1) * MINUTES_PER_DAY + config.bedtime.wakeAt
+  const slept = isShort ? DAY.sleeps : morning - now
+  const sleepsUntil = state.step + Math.ceil(stepsIn(slept, config))
   const { before: missed, ...rest } = state.town!
   const outside = withLost(missed, lost)
   const airing = {
@@ -164,9 +180,10 @@ const outCold = (
   const before = beforeOf(was, config)
   const forEach = <T>(what: T) =>
     Object.fromEntries(ids.map((id) => [id, what]))
+  const inBeds = { ...left, players }
   return {
-    // The day is over for them, so the staff is paid.
-    ...payWages({ ...left, players }, day, config),
+    // The staff is paid as a day is over, which it is for who sleeps until the morning.
+    ...(isShort ? inBeds : payWages(inBeds, day, config)),
     town: {
       ...town,
       news: { ...town.news, ...forEach(news) },

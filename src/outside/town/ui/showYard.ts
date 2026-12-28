@@ -1,3 +1,4 @@
+import { Howler } from "howler"
 import {
   createYardView,
   type MinuteOf,
@@ -20,8 +21,11 @@ import {
   type RaidAudio,
 } from "@/src/outside/combat/ui/raid/raidAudio"
 import type { Locale } from "@/src/shared/ui/locale"
+import { MUSIC_VOLUMES, type MusicSetting } from "@/src/shared/session/memory"
 import { hummingIn } from "./humming"
 import { createPlaceAudio } from "./placeAudio"
+import { stakesOf } from "./stakes"
+import { createStreetMusic, type StreetMusic } from "./streetMusic"
 import type { Call } from "./townHud"
 import { createTownAudio, type TownAudio } from "./townAudio"
 import { createYardAudio } from "@/src/outside/combat/ui/yard/yardAudio"
@@ -50,6 +54,8 @@ type YardOptions = Readonly<{
   forStreet?: readonly string[]
   /** What is to be seen to at the inn meanwhile. */
   calledFor?: () => Call | null
+  /** How loud the music out there is at first. */
+  musicSetting?: MusicSetting
 }>
 
 /** On the whole page, for the cross that the mouse is. */
@@ -71,6 +77,7 @@ export const showYard = ({
   strikesOf,
   forStreet,
   calledFor,
+  musicSetting = "on",
 }: YardOptions) => {
   const pictures = createPictures<StreetPicture>()
   const begun = game.getFrame().current
@@ -81,6 +88,9 @@ export const showYard = ({
   let raidAudio: RaidAudio | null = null
   let placeAudio: ReturnType<typeof createPlaceAudio> | null = null
   let townAudio: TownAudio | null = null
+  let music: StreetMusic | null = null
+  /** Nobody is out there, or the game stands still, which is still drawn then. */
+  let isQuiet = true
   const view: YardScreen | null = createYardView({
     ...{ looks, home },
     ...{ playerId, container, locale, getFrame: game.getFrame },
@@ -101,6 +111,8 @@ export const showYard = ({
         picture?.town?.night,
         ear && { map: mapOf(picture.yard.map), at: ear },
       )
+      const night = picture.town?.night
+      if (!isQuiet && ear && night) music?.follow(stakesOf(night, playerId))
       const { current } = game.getFrame()
       placeAudio?.follow(
         ...([current.weather, picture.weatherTime] as const),
@@ -126,11 +138,23 @@ export const showYard = ({
   audio = createYardAudio({ playerId, hasSides })
   if (hasSides) raidAudio = createRaidAudio(arenaOf("street", 0, map))
   if (forStreet) townAudio = createTownAudio(playerId)
+  // After the sounds, as Howler only then has the context that it stays with.
+  const context = Howler.ctx as AudioContext | null
+  if (forStreet && context) music = createStreetMusic({ context })
+  const setMusic = (setting: MusicSetting) =>
+    music?.setVolume(MUSIC_VOLUMES[setting])
+  setMusic(musicSetting)
+  const setQuiet = (isNow: boolean) => {
+    isQuiet = isNow
+    audio?.setQuiet(isNow)
+    if (isNow) music?.pause()
+  }
   /** Ends what the mouse and the keys do in a fight, while there is one. */
   let stop: (() => void) | null = null
   const setShown = (isShown: boolean) => {
     if (isShown === (stop !== null)) return
-    audio?.setQuiet(!isShown)
+    setQuiet(!isShown)
+    if (!isShown) music?.follow(null)
     classList.toggle(AIMS, isShown)
     if (!isShown) classList.remove(BY_STICK)
     isByStick = false
@@ -151,13 +175,14 @@ export const showYard = ({
         })
       : null
   }
-  if (forStreet) audio.setQuiet(true)
+  if (forStreet) setQuiet(true)
   else setShown(true)
   return {
     /** Whether somebody is out there now. */
     setShown,
     playing: { playerId, pictures, controls, pocket: fight.pocket, calledFor },
-    setQuiet: audio.setQuiet,
+    setQuiet,
+    setMusic,
     /** Has what was brought home heard as it is counted up. */
     onCount: townAudio?.count,
     dispose() {
@@ -166,6 +191,7 @@ export const showYard = ({
       raidAudio?.dispose()
       townAudio?.dispose()
       placeAudio?.dispose()
+      music?.dispose()
       classList.remove(AIMS, BY_STICK)
       view.dispose()
     },
