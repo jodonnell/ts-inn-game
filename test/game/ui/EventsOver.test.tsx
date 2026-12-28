@@ -197,6 +197,9 @@ describe("a guest with a fever", () => {
   it("is only heard to cough at first, and then it is on the slip what they need", () => {
     const show = mount(lies)
     expect(screen.getByText(text.fever.coughs(number))).toBeDefined()
+    // Also if there is medicine already
+    show(withTown(lies, { packs: { ann: packOf(["medicine"]) } }))
+    expect(screen.getByText(text.fever.coughs(number))).toBeDefined()
     show(withFever({ isTold: true }))
     expect(screen.queryByText(text.fever.coughs(number))).toBeNull()
     const hour = FEVER.until / 60

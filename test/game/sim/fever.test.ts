@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 import { stateOf } from "@/src/game/sim/check"
 import { TOWN_CONFIG as CONFIG } from "@/src/game/sim/config"
 import { drawnFor } from "@/src/game/sim/events/draw"
+import { EVENT_LINES } from "@/src/game/sim/events/lines"
 import { FEVER } from "@/src/game/sim/events/numbers"
 import { eventInTown } from "@/src/game/sim/events/tryOut"
 import { lateFever } from "@/src/game/sim/feverTryOut"
@@ -146,6 +147,12 @@ describe("somebody who lies ill", () => {
     expect(feverOf(known)!.isTold).toBe(true)
     expect(lineOf(asked(known))).toBe("feverWaits")
     expect(stateOf(known, innWorld)).not.toBeNull()
+  })
+
+  it("says so first, also to who has medicine with them already", () => {
+    const has = having(dry, "medicine")
+    expect(lineOf(asked(has))).toBe("feverAsks")
+    expect(lineOf(asked(heardOut(has)))).toBe("feverGets")
   })
 
   it("can have a glass of water once, a portion of what there is, which buys some hours", () => {
@@ -300,6 +307,24 @@ describe("two who are both at their bed", () => {
     expect(waterIn(drunk)).toBe(waterIn(thirsty) - 1)
     const bought = feverOf(drunk)!.until - feverOf(known)!.until
     expect(bought).toBe(FEVER.water)
+  })
+
+  it("keep the water if the other gives them their medicine in that moment", () => {
+    const has = both(having(having(known, "medicine"), "water"))
+    const { guests, town } = has
+    const talk = (line: "feverGets" | "feverThirsts") => {
+      const page = EVENT_LINES[line].pages - 1
+      return { who, line, page, place: guests[0].place }
+    }
+    const talks = { ann: talk("feverGets"), bob: talk("feverThirsts") }
+    const events = { ...town!.events, talks }
+    const next = after(
+      besideThem({ ...has, town: { ...town!, events } }),
+      1,
+      presses,
+    )
+    expect(feverOf(next)!.given).toBeDefined()
+    expect(waterIn(next)).toBe(waterIn(has))
   })
 
   it("are paid once", () => {

@@ -91,7 +91,7 @@ export const EventsOnSlip = (shown: Shown) => {
       {filter && <p className="lacks">{words.filter[filter.is]}</p>}
       {fever && (
         <p className="lacks">
-          {!fever.isTold && !fever.isHere
+          {!fever.isTold
             ? words.fever.coughs(fever.room)
             : `${
                 fever.isHere

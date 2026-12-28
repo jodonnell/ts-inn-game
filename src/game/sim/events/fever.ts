@@ -160,8 +160,8 @@ const talkers: TownEvent["talkers"] = (_, { town, guests }, __, playerId) => {
   if (fever.does === "leaves") return says("feverGoes")
   if (fever.isUp) return says("feverUp")
   if (fever.given !== undefined) return says("feverBetter", false)
-  if (hasAtHand(town, playerId, "medicine")) return says("feverGets")
   if (!fever.isTold) return says("feverAsks")
+  if (hasAtHand(town, playerId, "medicine")) return says("feverGets")
   return !fever.water && withGlass(town, playerId)
     ? says("feverThirsts", false)
     : says("feverWaits", false)
@@ -173,7 +173,11 @@ const heardOut: TownEvent["heardOut"] = (_, state, talk, playerId, config) => {
   if (!fever || fever.who !== talk.who) return state
   // A friend beside them may have been a moment sooner.
   if (fever.given !== undefined && talk.line === "feverGets") return state
-  if (fever.water && talk.line === "feverThirsts") return state
+  if (
+    talk.line === "feverThirsts" &&
+    (fever.water || fever.given !== undefined)
+  )
+    return state
   /** With this left, if they had any, and what comes of that. */
   const having = (left: Town | null, more: Partial<Fever>): WholeState =>
     left
@@ -190,7 +194,7 @@ const heardOut: TownEvent["heardOut"] = (_, state, talk, playerId, config) => {
       })
     case "feverGets":
       return having(handedOver(town, playerId, "medicine"), {
-        ...{ isTold: true, given: today },
+        given: today,
       })
     case "feverUp": {
       const well = state.guests.map((each): Guest =>
