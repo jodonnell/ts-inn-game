@@ -66,32 +66,24 @@ const withMinding = (state: WholeState, config: Config): WholeState => {
 /** The inn once these have had a portion each, as far as there are any. */
 const withPortions = (
   state: WholeState,
-  [what, is]: (typeof MINDS)[number],
+  what: Used,
   who: readonly string[],
   config: Config,
 ): WholeState => {
   const had = who.slice(0, portionsOf(state.town!, what))
   if (had.length === 0) return state
   const day = dayOf(timeOf(state, config), config)
-  const town = had.filter(isResident).reduce(
-    (all, each) => {
-      const { [is]: before, ...one } = all.residents[each]!
-      return before ? withResident(all, each, one) : all
-    },
-    withHad(state.town!, what, had.length, had, day),
-  )
-  return { ...state, town }
+  return { ...state, town: withHad(state.town!, what, had.length, had, day) }
 }
 
 /** The inn after a step of living on what was brought home. */
 export const stepSupplies = (state: WholeState, config: Config): WholeState => {
   if (!state.town || !isUp(state, config)) return state
-  const [food, water] = MINDS
   const drunk = withPortions(
-    ...([state, water, withoutAny(state, "water", config), config] as const),
+    ...([state, "water", withoutAny(state, "water", config), config] as const),
   )
   const hungry = isNoon(drunk, config)
     ? withoutAny(drunk, "food", config).filter(isResident)
     : []
-  return withMinding(withPortions(drunk, food, hungry, config), config)
+  return withMinding(withPortions(drunk, "food", hungry, config), config)
 }

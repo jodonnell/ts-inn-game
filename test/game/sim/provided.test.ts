@@ -6,6 +6,7 @@ import { headsOf, PORTIONS, portionsOf } from "@/src/game/sim/portions"
 import { hasNoFood, isDry } from "@/src/game/sim/supplies"
 import type { Town, WholeState } from "@/src/game/sim/state"
 import { RESCUED } from "@/src/outside/town/sim/place"
+import { dayOf, timeOf } from "@/src/sim/clock"
 import { innWorld } from "@/src/sim/rooms"
 import {
   after,
@@ -148,4 +149,29 @@ it("keeps those from work who have no room, whatever they had", () => {
   const { livedIn: _, ...rest } = homes[1]
   void _
   expect(lackOf(emptied(rest, "room-3"), "armorer")).toBe("room")
+})
+
+it("has who was hungry well again by the next breakfast", () => {
+  const hungry = afternoon(dayWith(KINDS[0], 0))
+  for (const who of RESCUED) expect(lackOf(hungry, who)).toBe("food")
+  const stock = { ...hungry.town!.stock, food: 5 }
+  // It comes home while nobody has any, on the next day.
+  const next = after(atTime(hungry, (48 + 9) * HOUR), 1)
+  const fed = after(atTime(withTown(next, { stock }), 9.6 * HOUR), 2)
+  expect(portionsOf(fed.town!)).toBeLessThan(5 * PORTIONS.box)
+  for (const who of RESCUED) expect(lackOf(fed, who)).toBeNull()
+})
+
+it("asks nothing for who was brought home on that day, until the next", () => {
+  const empty = dayWith(KINDS[0], 0, 13)
+  const today = dayOf(timeOf(empty, CONFIG), CONFIG)
+  const { armorer } = empty.town!.residents
+  const came = withTown(empty, {
+    stock: { ...empty.town!.stock, food: 0, water: 0 },
+    residents: { armorer: { ...armorer!, since: today + 1 } },
+  })
+  const later = after(came, 2)
+  expect(lackOf(later, "armorer")).toBeNull()
+  const next = after(atTime(later, (24 + 13) * HOUR), 2)
+  expect(lackOf(next, "armorer")).toBe("food")
 })

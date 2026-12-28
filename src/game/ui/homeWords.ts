@@ -134,7 +134,7 @@ export const HOME_WORDS: Readonly<Record<Locale, HomeWords>> = {
   es: {
     breakfast: {
       does: {
-        fetch: "Coger una caja de comida para el desayuno",
+        fetch: "Coger comida para el desayuno",
         fetchLast: "Coger la comida que queda para el desayuno",
         putBack: "Devolverla",
         setOut: (portions, isProper) =>

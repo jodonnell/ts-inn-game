@@ -12,6 +12,8 @@ import type { Town, WholeState } from "./state"
 export const PORTIONS = { box: 4 } as const
 
 export type Used = "food" | "water"
+/** What is true of somebody who had none of it. */
+const MINDED = { food: "hungry", water: "thirsty" } as const
 const OPENED = { food: "opened", water: "openedWater" } as const
 
 /** When on a day without any of it they have had enough, in minutes after midnight. */
@@ -45,7 +47,10 @@ export const hadOf = (
   day: number,
 ): readonly string[] => (supplied?.day === day && supplied[what]) || []
 
-/** Whoever is still to have some today. Who comes in once noon is over had theirs on the way. */
+/**
+ * Whoever is still to have some today. Who comes in once noon is over had theirs on the way, and so had
+ * whoever was brought home on this day.
+ */
 export const withoutAny = (
   state: WholeState,
   what: Used,
@@ -58,9 +63,10 @@ export const withoutAny = (
   const justCame = state.guests
     .filter(({ cameOn }) => isLate && cameOn >= day)
     .map(({ id }) => id)
-  return headsOf(state).filter(
-    (id) => !had.includes(id) && !justCame.includes(id),
-  )
+  const { residents } = state.town!
+  const justSaved = RESCUED.filter((who) => (residents[who]?.since ?? 0) > day)
+  const not = [...had, ...justCame, ...justSaved]
+  return headsOf(state).filter((id) => !not.includes(id))
 }
 
 /** Whether there was a meal for the guests on this day. Who lives here may eat by themselves. */
@@ -86,6 +92,17 @@ export const withFewer = (
   }
 }
 
+/** Those who live here, without minding it any more if they are among these. */
+const wellAgain = (
+  residents: Town["residents"],
+  what: Used,
+  who: readonly string[],
+): Town["residents"] =>
+  RESCUED.reduce((all, each) => {
+    const { [MINDED[what]]: before, ...one } = all[each] ?? {}
+    return before && who.includes(each) ? { ...all, [each]: one } : all
+  }, residents)
+
 /** The town once these have had so many together on a day. */
 export const withHad = (
   town: Town,
@@ -98,6 +115,7 @@ export const withHad = (
   const more = who.filter((id) => !had.includes(id))
   return {
     ...withFewer(town, portions, what),
+    residents: wellAgain(town.residents, what, who),
     supplied: {
       ...(town.supplied?.day === day && town.supplied),
       ...{ day, [what]: [...had, ...more] },
