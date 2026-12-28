@@ -108,7 +108,10 @@ describe.each([[["ann"]], [["ann", "bob"]]])("the panel for %j", (players) => {
     for (const id of players) expect(next.town!.people[id].blue).toBe(2)
     expect(moneyOf(next)).toBe(moneyOf(open) - price)
     expect(metalIn(next)).toBe(metalIn(open) - needs.metal)
-    expect(kindsIn(offers(next))).not.toContain("make plate")
+    // It stays where it was, so that the mark isn't on something else then.
+    expect(kindsIn(offers(next))).toEqual(kindsIn(offers(open)))
+    expect(offerOf(next, "make plate")).toMatchObject({ lacks: "nothing" })
+    expect(makes(next, "make plate").town!.owns).toEqual(["plate"])
     expect(sent(next)).toEqual(next)
   })
 

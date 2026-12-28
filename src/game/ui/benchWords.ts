@@ -19,6 +19,8 @@ export type BenchWords = Readonly<{
   /** How far a gun is, for who can't see the marks. */
   stepsOf: (done: number, all: number) => string
   isDone: string
+  /** Of what all have of already. */
+  isOwned: string
   again: string
   lacks: Readonly<
     Record<NonNullable<Exclude<Offer["lacks"], "nothing">>, string>
@@ -49,6 +51,7 @@ export const BENCH_WORDS: Readonly<Record<Locale, BenchWords>> = {
     },
     stepsOf: (done, all) => `${done} of ${all} steps`,
     isDone: "There is nothing left to better",
+    isOwned: "Everybody has one",
     again: "Again, for half",
     lacks: {
       money: "Not enough money",
@@ -63,7 +66,7 @@ export const BENCH_WORDS: Readonly<Record<Locale, BenchWords>> = {
     title: (name) => `El taller de ${name}`,
     mend: "Arreglar tu corazón azul",
     mended: "Queda como nuevo",
-    wares: { plate: "Segunda placa" },
+    wares: { plate: "Segunda plancha" },
     plate: "Un corazón azul más para todos",
     rounds: (many) => `${many} más`,
     guns: {
@@ -78,6 +81,7 @@ export const BENCH_WORDS: Readonly<Record<Locale, BenchWords>> = {
     },
     stepsOf: (done, all) => `${done} de ${all} pasos`,
     isDone: "Ya no se puede mejorar",
+    isOwned: "Todos la tienen ya",
     again: "Otra vez, por la mitad",
     lacks: {
       money: "No hay bastante dinero",

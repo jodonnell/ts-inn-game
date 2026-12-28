@@ -156,7 +156,9 @@ export const offersOf = (
       ...{ price: MENDS, has: blue },
     })
   if (isAtWork(world, state, who, config)) {
-    const ware = serves.makes.find((each) => !owns.includes(each))
+    // The last one stays there once it is made, so that all below keep their places.
+    const ware =
+      serves.makes.find((each) => !owns.includes(each)) ?? serves.makes.at(-1)
     if (ware) {
       const { price, needs } = WARES[ware]
       all.push({
@@ -167,6 +169,7 @@ export const offersOf = (
     const guns = armsIn(packAtHome(town, id)).map((each) => gunOf(each)!)
     const has = roundsFor(town, id)
     const kinds = guns.map(({ kind }) => TAKES[kind])
+        isDone: owns.includes(ware),
     for (const rounds of ["cartridges", ...kinds] as const) {
       const { gives, most } = MADE_ROUNDS[rounds]
       all.push({

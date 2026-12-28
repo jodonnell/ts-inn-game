@@ -25,7 +25,7 @@ const saidOf = (
     case "ware":
       return {
         name: own.wares[offer.ware] ?? text.wares[offer.ware],
-        does: own.plate,
+        does: offer.lacks === "nothing" ? own.isOwned : own.plate,
       }
     case "rounds":
       return {
