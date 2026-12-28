@@ -328,6 +328,21 @@ water and fuel as it takes. Eight games of each, from the opening on, with three
 | Both                                           | $56   | 52%            |
 | Both, with a kitchen and a sack of flour a day | $97   | 90%            |
 
+### What they want
+
+- Ambrose and Basil each want three things, one after another, once they have a room (`STORIES` in `src/game/sim/stories/residents.ts`). It
+  is data with two kinds of steps: something to be fetched from a place, or to be taken to one and left there with E. All of
+  the places are within a minute of the inn. On a map that has no such place it is one like it.
+- Each says so when one talks to them, before all that they say otherwise. Once somebody has heard it out, it is on the slip in a few words, and
+  the thing lies out there. It is never drawn otherwise. What is to be taken somewhere is handed over right then. Both players share it.
+- **When:** two days after they got their room, or got over the last. Something begins on one day at most over all stories, from 8:00 on,
+  never on the day of a fever, and whoever has waited longest is first. After four days without anything they see to it themselves, and say so. The
+  next comes all the same.
+- **What stays** is on a shelf in the lobby behind the desk, and on the wall over it (`src/game/render/keepsakes.ts`): a sign, the lid of a kettle, a
+  receipt, a jar of sourdough, a dish of butter, a note. With the sourdough there is a loaf more a day. Once he owes nobody
+  anything, Ambrose mends blue hearts for nothing.
+- To try it: `?event=town-ambrose-2` and `?event=town-basil-2` begin beside them, with the first done and the second to be told.
+
 ### The rest of the loop
 
 - The guest who got medicine is better from day to day, up again after two, and pays and thanks.

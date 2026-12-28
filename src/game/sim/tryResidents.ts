@@ -4,7 +4,7 @@ import { lineOf } from "@/src/outside/town/sim/lines"
 import { packOf } from "@/src/outside/town/sim/packing"
 import { RESCUED, TILE, type RescuedId } from "@/src/outside/town/sim/place"
 import { lobbySeats } from "./places"
-import { RESIDENTS, withRoomFor } from "./residents"
+import { RESIDENTS, roomOf, withRoomFor } from "./residents"
 import { todayOf } from "@/src/sim/clock"
 import { TOWN_CONFIG } from "./config"
 import { mapOf } from "@/src/outside/town/sim/theMap"
@@ -99,7 +99,11 @@ const wantsSecond =
     const { who, steps } = STORIES[story]
     const day = todayOf(state, TOWN_CONFIG)
     const town = state.town!
-    const { place } = town.residents[who]!
+    const own = town.residents[who]!
+    // Where they stay for a while
+    const room = roomOf(state, who)!
+    const work = RESIDENTS[who].worksAt(world, TOWN_CONFIG, room)
+    const place = work?.beside ?? own.place
     const people = Object.fromEntries(
       Object.entries(town.people).map(([id, each]) => [
         id,
@@ -111,6 +115,7 @@ const wantsSecond =
       players: state.players.map((each) => ({ ...each, place })),
       town: {
         ...{ ...town, people },
+        residents: { ...town.residents, [who]: { ...own, place } },
         stories: {
           last: day,
           residents: { [story]: { step: 1, does: "asks", since: day } },
