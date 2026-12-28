@@ -12,17 +12,21 @@ import { FEVER } from "@/src/game/sim/events/numbers"
 import type { WholeState } from "@/src/game/sim/state"
 import { TOWN_CONFIG } from "@/src/game/sim/config"
 
-type Wings = Readonly<{ wings?: StreetState["wings"] }>
+type Wings = Pick<StreetState, "wings" | "projects">
 const hasWing =
   (name: keyof typeof WINGS) =>
   ({ wings = {} }: Wings) =>
     wings[name]?.isOpen === true
 
+const hasEastWing = hasWing("east-wing")
+
 const IS_OPEN: Readonly<
   Record<PartId, (state: WhenBought & Wings, config: Config) => boolean>
 > = {
   ...{ passage: isPassageOpen, kitchen: canEnterKitchen, bar: isBarOpen },
-  ...{ eastWing: hasWing("east-wing"), secondFloor: hasWing("second-floor") },
+  // One that is won back has always stood there, but nobody could get in.
+  eastWing: (state) => state.projects !== undefined || hasEastWing(state),
+  secondFloor: hasWing("second-floor"),
 }
 
 /** The inn looks from outside as it does inside. */
@@ -39,4 +43,7 @@ export const HOME_LOOK: HomeLook = {
   },
   isBuilt: (part, { kitchen = null, ...state }) =>
     IS_OPEN[part]({ ...state, kitchen }, TOWN_CONFIG),
+  isLit: (part, { projects = {}, wings }) =>
+    part !== "eastWing" ||
+    (hasEastWing({ wings }) && !Object.hasOwn(projects, "east-wing")),
 }
