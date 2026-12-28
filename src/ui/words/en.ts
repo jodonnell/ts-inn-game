@@ -1170,7 +1170,7 @@ export const en: Language = {
     fullScreen: "Full screen",
     leaveFullScreen: "Leave full screen",
     gamepad:
-      "Gamepad: walk with the left stick and run with RT. A is for E, B goes back, LB and RB zoom, and Start opens the menu.",
+      "Gamepad: walk with the left stick and run with RT, or by pressing that stick. A is for E, B goes back, LB and RB zoom, and Start opens the menu.",
     paused:
       "The game is paused. It's saved, so you can leave and go on another time.",
     pausedUnsaved:
