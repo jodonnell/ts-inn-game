@@ -45,11 +45,13 @@ const kept = (
   from: WholeState,
   isSo: (state: WholeState) => boolean,
   most = A_WHILE,
+  /** What is so in each step again, whatever is done about it */
+  always: (state: WholeState) => WholeState = (state) => state,
 ) => {
   const ann = new Keeper("ann", true, KINDS.careful, 5, new Team())
   let state = from
   for (let i = 0; i < most && !isSo(state); i += 1)
-    state = tick(innWorld, state, { ann: ann.play(state) })
+    state = always(tick(innWorld, state, { ann: ann.play(state) }))
   return state
 }
 const hasRoom = (state: WholeState) => roomOf(state, "baker") !== undefined
@@ -79,12 +81,14 @@ describe("a bot that keeps the inn", () => {
     const cornered = { place, random: 3, sits: 10 ** 6 }
     const from = evening(seats[0])
     const close = { ...place, x: cabinet.x - CONFIG.playerHalfSize - 1 }
-    const state = {
-      ...from,
-      mice: { ...from.mice, "room-3": cornered },
-      players: from.players.map((each) => ({ ...each, place: close })),
-    }
-    expect(roomOf(kept(state, hasRoom, 3 * A_WHILE), "baker")).toBeDefined()
+    const withMouse = (state: WholeState): WholeState => ({
+      ...state,
+      mice: { ...state.mice, "room-3": cornered },
+    })
+    const players = from.players.map((each) => ({ ...each, place: close }))
+    const state = withMouse({ ...from, players })
+    const later = kept(state, hasRoom, 3 * A_WHILE, withMouse)
+    expect(roomOf(later, "baker")).toBeDefined()
   })
 
   it("wins back the wing: the way in, the light in its hallway, and a room", () => {
