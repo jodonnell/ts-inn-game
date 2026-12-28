@@ -6,7 +6,7 @@ import {
   partedWith,
   type Store,
 } from "@/src/outside/town/sim/chest"
-import { placesIn } from "@/src/outside/town/sim/gives"
+import { FOUND, placesIn } from "@/src/outside/town/sim/gives"
 import { NIGHT } from "@/src/outside/town/sim/numbers"
 import { packOf, whatIn, type Pack } from "@/src/outside/town/sim/packing"
 import type { LootId } from "@/src/outside/town/sim/place"
@@ -74,9 +74,13 @@ export const handedOver = (
   return { ...town, packs: { ...town.packs, [id]: pack } }
 }
 
-/** Whether there is anything that this player could sell: all of it is worth something. */
+const isWorthMoney = (what: LootId): boolean => FOUND[what].worth > 0
+
+/** Whether there is anything that this player could sell. */
 export const hasAnyToSell = (town: Town, id: string): boolean =>
-  town.chest.length > 0 || packAtHome(town, id).length > 0
+  [...town.chest, ...packAtHome(town, id)].some(({ what }) =>
+    isWorthMoney(what),
+  )
 
 /** The chest itself, or null in an inn without one. */
 export const chestIn = ({ rooms }: Pick<World, "rooms">): Rect | null => {
@@ -177,7 +181,9 @@ const chosen = (
   const { how, what, left } = parted
   const next = { ...state, town: withStore(town, left) }
   if (how === "trash") return next
-  return buyer === undefined ? state : paidFor(next, what, config)
+  return buyer === undefined || !isWorthMoney(what)
+    ? state
+    : paidFor(next, what, config)
 }
 
 /**

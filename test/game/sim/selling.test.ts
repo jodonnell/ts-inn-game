@@ -7,11 +7,13 @@ import { goOut } from "@/src/game/sim/leaving"
 import { lobbySeats } from "@/src/game/sim/places"
 import { buyerFor } from "@/src/game/sim/selling"
 import type { Look, Town, WholeState } from "@/src/game/sim/state"
+import { hasAnyToSell } from "@/src/game/sim/storeroom"
 import { inCells } from "@/src/outside/town/sim/chest"
 import { FOUND } from "@/src/outside/town/sim/gives"
 import { CHEST, NIGHT } from "@/src/outside/town/sim/numbers"
 import { packOf, whatIn } from "@/src/outside/town/sim/packing"
 import type { LootId } from "@/src/outside/town/sim/place"
+import { CARRIED, FETCHED } from "@/src/outside/town/sim/storyThings"
 import { NO_INPUT } from "@/src/shared/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
 import { moneyOf } from "@/src/sim/money"
@@ -20,6 +22,8 @@ import type { Guest } from "@/src/sim/state"
 import { after, begun, pressing, withAt, withTown } from "./days"
 
 /* What guests buy, out of the backpack and the chest, wherever that is. */
+
+const ASKED_FOR = [...FETCHED, ...CARRIED]
 
 /** Two in the lobby, beside a guest who sits there and has nothing more to tell. */
 const lobby = (() => {
@@ -167,6 +171,14 @@ describe("selling to a guest", () => {
     const next = after(open, 1, { ann: says("trash 0 silver") })
     expect(whatIn(next.town!.packs.ann)).toEqual(["tins"])
     expect(paid(next)).toBe(0)
+  })
+
+  it.each(ASKED_FOR)("has nobody pay for what is wanted here (%s)", (what) => {
+    const own = withTown(open, { chest: [], packs: { ann: packOf([what]) } })
+    const next = after(own, 1, { ann: says(`sell 0 ${what}`) })
+    expect(whatIn(next.town!.packs.ann)).toEqual([what])
+    expect(paid(next)).toBe(0)
+    expect(hasAnyToSell(own.town!, "ann")).toBe(false)
   })
 
   it("sells nothing to who presses once more as it opens", () => {

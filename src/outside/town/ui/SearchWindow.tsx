@@ -65,7 +65,8 @@ const Thing = ({
   onPoint: () => void
 }> &
   ReturnType<ReturnType<typeof useDragging>["handlesOf"]>) => {
-  const price = isPriced ? text.worth(FOUND[what].worth) : null
+  const { worth } = FOUND[what]
+  const price = isPriced && worth > 0 ? text.worth(worth) : null
   return (
     <button
       type="button"

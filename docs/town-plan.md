@@ -359,6 +359,7 @@ them do.
   the places are within a minute of the inn. On a map that has no such place it is one like it.
 - Each says so when one talks to them, before all that they say otherwise. Once somebody has heard it out, it is on the slip in a few words, and
   the thing lies out there. It is never drawn otherwise. What is to be taken somewhere is handed over right then. Both players share it.
+  Nobody pays for any of it. If it is lost, there is another in the chest the next day, once there is room.
 - **When:** two days after they got their room, or got over the last. Something begins on one day at most over all stories, from 8:00 on,
   never on the day of a fever, and whoever has waited longest is first. After four days without anything they see to it themselves, and say so. The
   next comes all the same.
