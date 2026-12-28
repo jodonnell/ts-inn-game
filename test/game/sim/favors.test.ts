@@ -135,9 +135,13 @@ describe("giving", () => {
           each.id === asks ? { ...each, plan: "checkOut" as const } : each,
         ),
       }
-      return payBill(leaving, asks, null, 0, CONFIG).payments.at(-1)!.amount
+      const left = payBill(leaving, asks, null, leaving.step, CONFIG)
+      expect(stateOf(JSON.parse(JSON.stringify(left)), innWorld)).not.toBeNull()
+      return left.payments.at(-1)!
     }
-    expect(paid(state)).toBeGreaterThanOrEqual(paid(has) + FAVORS.pays[what])
+    const [more, less] = [paid(state), paid(has)]
+    expect(more.fullPrice).toBe(less.fullPrice + FAVORS.pays[what])
+    expect(more.amount).toBeGreaterThan(less.amount)
   })
 
   it("takes it out of their own backpack if the inn has none", () => {

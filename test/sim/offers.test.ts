@@ -86,7 +86,8 @@ describe("somebody who offers something for a room", () => {
       expect(fullPriceOf(guest, config)).toBe(0)
       expect(lineOf(guest)).toBe("checksOutEven")
       const given = { ...guest, adds: 15 }
-      expect(billOf(given, config)).toBe(15)
+      expect(fullPriceOf(given, config)).toBe(15)
+      expect(billOf(given, config)).toBeGreaterThan(0)
       expect(lineOf(given)).toBe("checksOut")
     }
   })

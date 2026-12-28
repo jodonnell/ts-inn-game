@@ -44,19 +44,19 @@ export const nightOf = (guest: Guest, room: string, config: Config): number =>
   priceOfNights(guest, room, 1, config)
 
 /**
- * What all the nights of a guest cost, in the room they have, if any, and what they ate.
+ * What all the nights of a guest cost, in the room they have, if any, what they ate,
+ * and what they add for a favor.
  */
 export const fullPriceOf = (guest: Guest, config: Config): number => {
-  const { room, ate } = guest
-  const eaten = ate?.costs ?? 0
-  if (room === null || paysInKind(guest)) return eaten
-  return priceOfNights(guest, room, nightsPaidBy(guest), config) + eaten
+  const { room, ate, adds = 0 } = guest
+  const besides = (ate?.costs ?? 0) + adds
+  if (room === null || paysInKind(guest)) return besides
+  return priceOfNights(guest, room, nightsPaidBy(guest), config) + besides
 }
 
-/** What they would pay for all of it now: it goes by how happy they are. A favor is on top. */
+/** What they would pay for all of it now: it goes by how happy they are. */
 export const billOf = (guest: Guest, config: Config = CONFIG): number =>
-  amountFor(fullPriceOf(guest, config), starsOf(guest, config), config) +
-  (guest.adds ?? 0)
+  amountFor(fullPriceOf(guest, config), starsOf(guest, config), config)
 
 /**
  * The state once a guest who checks out has paid and leaves. A player who takes
