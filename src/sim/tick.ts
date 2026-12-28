@@ -58,7 +58,7 @@ import { shared, withChanges } from "./shared"
 import { stepSinging } from "./singing"
 import { stepOnTheFloor } from "./onTheFloor"
 import type { GameState } from "./state"
-import { callOut, keepPromises, speakUp } from "./talking"
+import { callOut, keepPromises, speakUp, type Hearing } from "./talking"
 import { withCupsLeft } from "./cups"
 import { buyAnew, stepThief, stepThiefWaits } from "./thief"
 import { stepUnpacking } from "./unpacking"
@@ -245,14 +245,14 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
 /** What is shared once whoever waits, or has something to say has had their turn. */
 const talkedAfter = <T extends ReturnType<typeof settle>>(
   world: World,
-  before: GameState,
+  before: GameState & Hearing,
   done: T,
   config: Config,
 ): T => {
   const now = before.step + 1
   const promised = keepPromises(world, done, before)
   const kept = keptRoomsOf(world, before)
-  const asked = speakUp(world, promised, now, config, kept)
+  const asked = speakUp(world, promised, now, config, kept, before.hearing)
   return callOut(world, asked, now, config)
 }
 

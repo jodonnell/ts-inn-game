@@ -1,5 +1,6 @@
 import { isNight, isSleepingOff, onlyAway } from "@/src/sim/bedtime"
 import { minutesIntoDay, timeOf } from "@/src/sim/clock"
+import type { Hearing } from "@/src/sim/talking"
 import type { BadAir } from "@/src/sim/badAir"
 import type { Config } from "@/src/sim/config"
 import { inputOf, NO_INPUT, type Inputs } from "@/src/shared/sim/input"
@@ -161,17 +162,25 @@ const stepInn = (
     ...keptSeatsOf(before.town, before.guests),
     ...elsewhereOf(before),
     ...badAirOf(before),
+    ...(before.town && hearingOf(before.town)),
   }
   if (Object.keys(known).length === 0) return inn(before, inputs, config)
   const next: WholeState & Hints = inn({ ...before, ...known }, inputs, config)
-  const { keptSeats: _, isUpElsewhere: __, badAir: ___, ...rest } = next
-  void [_, __, ___]
+  const { keptSeats: _, isUpElsewhere: __, badAir: ___, ...others } = next
+  const { hearing: ____, ...rest } = others
+  void [_, __, ___, ____]
   return rest
+}
+/** Who hears somebody of the town out, so that nobody at the desk talks to them meanwhile. */
+const hearingOf = ({ talks, events }: Town): Hearing => {
+  const hearing = Object.keys({ ...talks, ...events?.talks })
+  return hearing.length > 0 ? { hearing } : {}
 }
 /** What the inn is told for a step, and never keeps. */
 type Hints = ReturnType<typeof keptSeatsOf> &
   ReturnType<typeof elsewhereOf> &
-  BadAir
+  BadAir &
+  Hearing
 
 /** With all put away for who leaves the game for good, for the others to have it. */
 const withoutGone = (state: WholeState, inputs: Inputs): WholeState => {
