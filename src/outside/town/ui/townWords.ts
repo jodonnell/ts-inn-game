@@ -193,23 +193,6 @@ const listOf = (locale: Locale, all: readonly string[]) =>
 export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
   en: {
     lines: {
-      patientAsks: [
-        "Don't get up. I certainly can't.",
-        "I went out for some air last night, and somebody in a bathrobe asked me where breakfast was. With their teeth.",
-        "The gas station up the road had something for it. White box, red cross, behind the till. If you happen to be out there.",
-      ],
-      patientWaits: [
-        "The gas station, up the road. I'd go myself, but look at me.",
-      ],
-      patientGets: [
-        "You went out there? For me? I only asked to be polite.",
-        "Give it a night or two. I'll be on my feet again, and you'll be on my bill for once.",
-      ],
-      patientBetter: ["Better. I counted all of my toes this morning."],
-      patientUp: [
-        "Look at that. Both feet, on a floor, by choice.",
-        "This is for you. Don't argue, I've seen what your soup costs.",
-      ],
       tellerTells: [
         "I don't sleep. So I listen. Do you know what one hears at night in this town?",
         "Hammering. From the workshop across the road, in the woods. Somebody mends pans in there. At three in the morning.",
@@ -386,7 +369,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       ...{ nails: "Nails", shells: "Shells" },
     },
     uses: {
-      medicine: "for whoever is hurt",
+      medicine: "for whoever is ill",
       flour: "a day of bread",
       food: "four portions, one a day for each",
       water: "four portions, one a day for each",
@@ -421,8 +404,6 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
     draws: "They find you sooner with it.",
     heard: "What I've heard",
     tasks: {
-      medicine:
-        "Medicine for a guest who is hurt. The shop at the gas station has it.",
       armorer:
         "Somebody hammers at night in the workshop across the road, in the woods.",
       baker: "Somebody knocks at night at the back of the diner.",
@@ -461,6 +442,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       millRoad: "on the old logging road",
       forest: "in the forest",
       camp: "at the camp in the forest",
+      ambulance: "at the ambulance in the woods beyond the diner",
       pumps: "at the pumps",
       scrapyard: "behind the gas station",
       workshop: "at the workshop in the woods",
@@ -591,6 +573,8 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       rings: "The phone rings at the inn",
       power: "The lights are out at the inn",
       waits: "Somebody waits at the desk",
+      ill: "Somebody has fallen ill at the inn",
+      fetched: "A car takes your ill guest away",
       air: "The air is bad at the inn",
       turns: "The air is turning. Get off the street",
       surges: "Bad air. They notice you from far off now",
@@ -655,21 +639,6 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
   },
   es: {
     lines: {
-      patientAsks: [
-        "No se levante. Yo desde luego no puedo.",
-        "Anoche salí a tomar el aire, y alguien en albornoz me preguntó por el desayuno. Con los dientes.",
-        "En la gasolinera de ahí arriba tenían algo para esto. Caja blanca, cruz roja, detrás de la caja. Si por casualidad pasa por allí.",
-      ],
-      patientWaits: ["La gasolinera, carretera arriba. Iría yo, pero míreme."],
-      patientGets: [
-        "¿Ha salido ahí fuera? ¿Por mí? Yo solo lo dije por educación.",
-        "Deme una noche o dos. Volveré a estar en pie, y por una vez le pagaré yo de más.",
-      ],
-      patientBetter: ["Mejor. Esta mañana me he contado todos los dedos."],
-      patientUp: [
-        "Mire. Los dos pies, en el suelo, y porque quiero.",
-        "Esto es para usted. No discuta, ya he visto lo que cuesta la sopa.",
-      ],
       tellerTells: [
         "No duermo. Así que escucho. ¿Sabe lo que se oye de noche en este pueblo?",
         "Martillazos. En el taller de enfrente, en el bosque. Alguien arregla sartenes ahí dentro. A las tres de la mañana.",
@@ -848,7 +817,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       ...{ nails: "Clavos", shells: "Cartuchos de escopeta" },
     },
     uses: {
-      medicine: "para quien está herido",
+      medicine: "para quien esté en cama",
       flour: "pan para un día",
       food: "cuatro raciones, una al día por cabeza",
       water: "cuatro raciones, una al día por cabeza",
@@ -883,8 +852,6 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
     draws: "Con esto te encuentran antes.",
     heard: "Lo que he oído",
     tasks: {
-      medicine:
-        "Medicina para quien está herido. La hay en la tienda de la gasolinera.",
       armorer:
         "Alguien da martillazos de noche en el taller de enfrente, en el bosque.",
       baker: "Alguien da golpes de noche al fondo de la cafetería.",
@@ -923,6 +890,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       millRoad: "en la vieja pista de los madereros",
       forest: "en el bosque",
       camp: "en el campamento del bosque",
+      ambulance: "en la ambulancia, en el bosque detrás de la cafetería",
       pumps: "junto a los surtidores",
       scrapyard: "detrás de la gasolinera",
       workshop: "en el taller del bosque",
@@ -1055,6 +1023,8 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       rings: "Suena el teléfono del hotel",
       power: "El hotel está sin luz",
       waits: "Alguien espera en recepción",
+      ill: "Alguien ha enfermado en el hotel",
+      fetched: "Un coche se lleva a quien estaba en cama",
       air: "En el hotel hay mal aire",
       turns: "El aire está cambiando. Sal de la calle",
       surges: "Mal aire. Ahora te notan desde lejos",
@@ -1134,13 +1104,6 @@ const OF_OLD: Readonly<
 > = {
   en: {
     lines: {
-      patientAsks: [
-        ...TOWN_WORDS.en.lines.patientAsks.slice(0, 2),
-        "The chemist down the street had something for it. White box, green cross, top shelf. If you happen to be out there.",
-      ],
-      patientWaits: [
-        "The chemist, down the street. I'd go myself, but look at me.",
-      ],
       tellerTells: [
         TOWN_WORDS.en.lines.tellerTells[0],
         "Hammering. From the hardware shop near the square. Somebody mends pans in there. At three in the morning.",
@@ -1163,8 +1126,6 @@ const OF_OLD: Readonly<
       ],
     },
     tasks: {
-      medicine:
-        "Medicine for a guest who is hurt. The chemist down the street has it.",
       armorer: "Somebody hammers at night in the hardware shop.",
       baker: "Somebody knocks at night in the bakery on the square.",
       villa:
@@ -1177,11 +1138,6 @@ const OF_OLD: Readonly<
   },
   es: {
     lines: {
-      patientAsks: [
-        ...TOWN_WORDS.es.lines.patientAsks.slice(0, 2),
-        "En la farmacia de esta calle tenían algo para esto. Caja blanca, cruz verde, estante de arriba. Si por casualidad pasa por allí.",
-      ],
-      patientWaits: ["La farmacia, calle abajo. Iría yo, pero míreme."],
       tellerTells: [
         TOWN_WORDS.es.lines.tellerTells[0],
         "Martillazos. En la ferretería, cerca de la plaza. Alguien arregla sartenes ahí dentro. A las tres de la mañana.",
@@ -1204,8 +1160,6 @@ const OF_OLD: Readonly<
       ],
     },
     tasks: {
-      medicine:
-        "Medicina para quien está herido. La hay en la farmacia, calle abajo.",
       armorer: "Alguien da martillazos de noche en la ferretería.",
       baker: "Alguien da golpes de noche en la panadería de la plaza.",
       villa:

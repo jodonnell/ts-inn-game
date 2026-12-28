@@ -112,6 +112,27 @@ export type Filter = Readonly<{
   doneAt?: number
 }>
 
+/** A guest who has fallen ill: see fever.ts. */
+export type Fever = Readonly<{
+  who: string
+  /** They are on their way up to their bed, are in their room, or are fetched by a car. */
+  does: "goes" | "lies" | "leaves"
+  /** Since when they do that. */
+  since: number
+  /** By when they have to have their medicine, in minutes since the game's first midnight. */
+  until: number
+  /** Somebody has heard what they need, */
+  isTold?: true
+  /** has brought them a glass of water, */
+  water?: true
+  /** or their medicine, on that day. */
+  given?: number
+  /** They are well again, and sit in the lobby. */
+  isUp?: true
+  /** The car drives off with them, since that step. */
+  goneAt?: number
+}>
+
 export type EventsNow = Readonly<{
   talks?: Readonly<Record<string, EventTalk>>
   /** What was told last, to everybody. */
@@ -122,13 +143,16 @@ export type EventsNow = Readonly<{
   pantry?: Pantry
   twoGroups?: TwoGroups
   filter?: Filter
+  fever?: Fever
 }>
 
 /** The guests who only do what an event has them do. */
 export const heldByEvents = ({
   hose,
   wentOut,
+  fever,
 }: EventsNow = {}): readonly string[] => [
   ...(hose && hose.does !== "hides" ? [hose.who] : []),
   ...(wentOut && wentOut.does !== "thanks" ? [wentOut.who] : []),
+  ...(fever && fever.does !== "leaves" ? [fever.who] : []),
 ]

@@ -38,10 +38,10 @@ const heardOut = (state: WholeState): WholeState => {
 
 describe("a guest with a hose", () => {
   it("is a guest with a room, and none whom the town has do something else", () => {
-    const { patient, teller } = begins.town!
+    const { teller } = begins.town!
     const who = thiefOf(begins)
     expect(who.room).not.toBeNull()
-    expect([patient!.id, teller]).not.toContain(who.id)
+    expect(who.id).not.toBe(teller)
   })
 
   it("goes to the generator by night, and gets half a day's fuel at most", () => {

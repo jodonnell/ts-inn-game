@@ -45,10 +45,11 @@ export const nightOf = (guest: Guest, room: string, config: Config): number =>
 
 /**
  * What all the nights of a guest cost, in the room they have, if any, what they ate,
- * and what they add for a favor.
+ * and what they add for a favor. Who is taken away ill pays for nothing.
  */
 export const fullPriceOf = (guest: Guest, config: Config): number => {
-  const { room, ate, adds = 0 } = guest
+  const { room, ate, adds = 0, takenIll } = guest
+  if (takenIll) return 0
   const besides = (ate?.costs ?? 0) + adds
   if (room === null || paysInKind(guest)) return besides
   return priceOfNights(guest, room, nightsPaidBy(guest), config) + besides

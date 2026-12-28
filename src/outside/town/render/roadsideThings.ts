@@ -4,6 +4,7 @@ import { billboard, priceSign } from "./roadSigns"
 import { mixed } from "@/src/shared/render/shapes"
 import { AMBER, COLD, mess, PAINT, pick, type Tools } from "./building"
 import type { Vec } from "./mason"
+import { ambulance, stretcher } from "./ambulance"
 import { car, truck } from "./cars"
 import { fullDumpster } from "./lotThings"
 import { wheelAt } from "./luggage"
@@ -608,5 +609,6 @@ export const ROADSIDE_THINGS: Readonly<Partial<Record<ThingKind, Make>>> = {
   ...{ fuelPump, canopyPost, dinerSign, priceSign },
   ...{ billboard, streetlight, lift, workbench },
   ...{ trailer, truckCab, patrolCar },
+  ...{ ambulance, stretcher },
   ...{ campfire, logPile, logTrailer, carvedSign, arrowSign },
 }

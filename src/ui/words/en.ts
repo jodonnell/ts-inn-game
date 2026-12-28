@@ -733,6 +733,8 @@ export const en: Language = {
     heardDog: "A dog barked and barked, and nobody saw to it.",
     dogWalked: "Somebody took their dog for a walk.",
     favor: "They got what they had asked for.",
+    takenIll: "They fell ill, and had to be taken away.",
+    nursed: "They fell ill, and were looked after until they were well.",
     wetBed: "The roof leaked onto their bed.",
     accused: "You took them for a thief.",
     lateWish: "What they asked for came late, or not at all.",

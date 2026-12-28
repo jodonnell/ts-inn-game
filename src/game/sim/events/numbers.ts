@@ -99,6 +99,26 @@ export const FILTER = {
   takes: 200,
 } as const
 
+/** A guest who falls ill: see fever.ts. Times are in minutes after midnight. */
+export const FEVER = {
+  /** The first comes on the third day, counted from 0, or on the next on which somebody can. */
+  fromDay: 2,
+  comes: { from: 10 * 60, to: 12 * 60 },
+  /** Any other comes so many days after the last at the earliest, and as rarely as all else then. */
+  apart: 12,
+  /** By then on the next day it is too late, */
+  until: 19 * 60,
+  /** but a glass of water buys so many minutes, once. */
+  water: 4 * 60,
+  /** They are up again so many days after their medicine, and pay so much. */
+  ...{ days: 2, pays: 120 },
+  /** From when on they are better, each day. */
+  betterAt: 7 * 60 + 30,
+  /** The car drives up for so many steps before they get up, and off again for as many. */
+  // 4 seconds
+  drives: 80,
+} as const
+
 /** Two who both want a room: see twoGroups.ts. Times are in minutes after midnight. */
 export const TWO_GROUPS = {
   comes: { from: 15 * 60 + 30, to: 18 * 60 },

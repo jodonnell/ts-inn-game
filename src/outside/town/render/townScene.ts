@@ -18,6 +18,7 @@ import { STAYS_LIT } from "@/src/outside/combat/render/raid/fog"
 import type { Air } from "./air"
 import { createShine, mess, type Tools } from "./building"
 import { coversOf } from "./covering"
+import { createFetching } from "./fetching"
 import { createGround } from "./ground"
 import { buildHouse, partsOf } from "./houses"
 import { createLampMap, type Lamp } from "./lampMap"
@@ -114,6 +115,7 @@ export const createTownScene = (
   const parts = createHomeParts(town.plan.lakeside, {
     ...{ inn: innMaterial, woods: material },
   })
+  const fetching = createFetching(town.plan.lakeside, homeMaterial)
   const showing = createShowing(
     town.plan.lakeside,
     uniforms.uShown.value,
@@ -275,6 +277,8 @@ export const createTownScene = (
     take(inn, "inn", innMaterial)
     yield
     yield* parts.build()
+    group.add(fetching.make())
+    yield
     life = scenery.createLife(material, toolsOf, hears, homeMaterial)
     group.add(life.group)
     yield
@@ -357,6 +361,8 @@ export const createTownScene = (
       isOut = next
       return light
     },
+    /** Has a van fetch somebody from the inn: how far it has gone, from 0 to 1, or null for none. */
+    fetch: fetching.show,
     /** Whether nothing of the inn shines in the picture. */
     isDark: () => isDark,
     /** How many lamps there are, for looking at. */
@@ -427,6 +433,7 @@ export const createTownScene = (
         ...shapes,
         patterns.texture,
         parts,
+        fetching,
         map,
         material,
         homeMaterial,

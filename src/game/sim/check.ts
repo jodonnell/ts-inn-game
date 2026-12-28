@@ -87,7 +87,6 @@ const townIn = (world: World): Is<Town> => {
   const isRoom = keyOf(world.guestRooms)
   const isOne = maybe(isOneOfThem(world))
   const isHeard = keyOf({
-    medicine: 0,
     armorer: 0,
     baker: 0,
     villa: 0,
@@ -117,7 +116,7 @@ const townIn = (world: World): Is<Town> => {
     ),
     // In the largest one here, and by what they own below
     ...{ chest: isPackIn(CHEST), packs: listed(isPackIn(MOST_PLACES)) },
-    luxuries: maybe(isTrue),
+    ...{ luxuries: maybe(isTrue), fevered: maybe(isDay) },
     asked: maybe(setOf(isId)),
     tips: maybe(listOf(recordOf<Tip>({ spot: isId, what: isLoot }))),
     favor: maybe(
@@ -160,12 +159,6 @@ const townIn = (world: World): Is<Town> => {
       }),
     ),
     ...{ owns: setOf(keyOf(WARES)), meals: listed(setOf(keyOf(MEALS))) },
-    patient: maybe(
-      recordOf<NonNullable<Town["patient"]>>({
-        ...{ id: isId, since: maybe(isDay) },
-        ...{ isUp: maybe(isTrue), thanked: maybe(isTrue) },
-      }),
-    ),
     teller: maybe(isId),
     leaver: maybe(isId),
     unseen: maybe(isTrue),

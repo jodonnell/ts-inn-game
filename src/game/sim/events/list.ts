@@ -1,4 +1,5 @@
 import { LATER_EVENTS } from "@/src/sim/laterEvents"
+import { fever } from "./fever"
 import { filter } from "./filter"
 import { hose } from "./hose"
 import { noMask } from "./noMask"
@@ -21,6 +22,7 @@ export const NEW_EVENTS: readonly TownEvent[] = [
   wentOut,
   pantry,
   filter,
+  fever,
 ]
 
 export const TOWN_EVENTS: readonly TownEvent[] = [

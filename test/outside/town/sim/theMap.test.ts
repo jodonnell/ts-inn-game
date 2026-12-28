@@ -96,9 +96,9 @@ describe.each([undefined, "old"] as const)("the map (%s)", (map) => {
 
   it("has what somebody at the inn needs", () => {
     const always = spots.flatMap((spot) => spot.always ?? [])
-    expect(always).toEqual(
-      expect.arrayContaining(["medicine", "flour", "trophy"]),
-    )
+    expect(always).toEqual(expect.arrayContaining(["flour", "trophy"]))
+    const needed = spots.flatMap((spot) => spot.whenNeeded ?? [])
+    expect(needed).toEqual(["medicine"])
   })
 
   it("begins before the inn's door, with nobody near", () => {

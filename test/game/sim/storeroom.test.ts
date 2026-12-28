@@ -146,27 +146,6 @@ describe("what comes home", () => {
     expect(briefly.town!.packs.bob).toEqual(home.town!.packs.bob)
   })
 
-  it("has medicine lie out there again only once it is neither given nor anywhere", () => {
-    const { patient } = begun(both).town!
-    // Where there is always some. It may lie anywhere else as well.
-    const { id } = TOWN.spots.find(({ always }) => always === "medicine")!
-    const lies = (more: Partial<Town>) => {
-      const had = ["medicine"] as const
-      const { night } = goOut(from, {
-        ...from.town!,
-        patient,
-        had,
-        ...more,
-      }).town!
-      return night!.lies[id]!.includes("medicine")
-    }
-    expect(lies({})).toBe(true)
-    const pack = packOf(["medicine"])
-    expect(lies({ packs: { bob: pack } })).toBe(false)
-    expect(lies({ chest: pack })).toBe(false)
-    expect(lies({ stock: { ...from.town!.stock, medicine: 1 } })).toBe(false)
-  })
-
   it("is lost with the backpack by who doesn't come home by themselves", () => {
     const pack = packOf(["blanket"])
     const out = goOut(evening(), { ...evening().town!, packs: { ann: pack } })

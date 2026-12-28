@@ -111,7 +111,7 @@ export const withTips = <T extends Pick<Night, "lies">>(
   }, night)
 
 /** The town with one more that is known, and so is there from now on. */
-const withTip = (town: Town, whose: string): Town => {
+export const withTip = (town: Town, whose: string): Town => {
   const tip = tipIn(town, whose)
   if (!tip) return town
   const { today } = town

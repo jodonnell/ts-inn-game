@@ -25,6 +25,7 @@ import { FILTER, HOSE, NO_MASK, PANTRY, TWO_GROUPS } from "./numbers"
 import type {
   EventsNow,
   EventTalk,
+  Fever,
   Filter,
   Hose,
   NoMask,
@@ -112,6 +113,15 @@ export const areEventsIn = (world: World): Is<EventsNow> => {
       recordOf<Filter>({
         ...{ since: isStep, work: whole(0, FILTER.takes) },
         ...{ isTold: maybe(isTrue), doneAt: maybe(isStep) },
+      }),
+    ),
+    fever: maybe(
+      recordOf<Fever>({
+        ...{ who: isId, since: isStep, until: isWhole },
+        does: keyOf({ goes: 0, lies: 0, leaves: 0 }),
+        ...{ isTold: maybe(isTrue), water: maybe(isTrue) },
+        ...{ given: maybe(isWhole), isUp: maybe(isTrue) },
+        goneAt: maybe(isStep),
       }),
     ),
     twoGroups: maybe(

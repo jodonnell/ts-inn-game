@@ -58,6 +58,16 @@ describe.each([
     expect(calledFor(ringing(cutPower(waiting(state))), out)).toBe("rings")
   })
 
+  it("tells who is out that somebody has fallen ill, or is taken away, for a while", () => {
+    const told = (id: "feverComes" | "feverTaken") =>
+      withTown(ringing(state), {
+        events: { note: { id, room: lodger.room!, since: state.step } },
+      })
+    expect(calledFor(told("feverComes"), out)).toBe("ill")
+    expect(calledFor(told("feverTaken"), out)).toBe("fetched")
+    expect(calledFor(told("feverTaken"), home)).toBeNull()
+  })
+
   it("tells who is out of a surge before all else, also if nobody minds the inn", () => {
     const surging = (from: WholeState, minutes: number) => {
       const at = Math.round(nowOf(from)) + minutes

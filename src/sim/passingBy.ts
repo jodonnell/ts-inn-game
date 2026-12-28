@@ -128,7 +128,8 @@ const remarksOf = (
   config: Config,
 ): readonly LineId[] => {
   const end = endOf(world, guest)
-  if (!end) return []
+  // Who is fetched ill has said all that they have to say.
+  if (!end || guest.takenIll) return []
   const [dx, dy] = [end.x - guest.place.x, end.y - guest.place.y]
   const isDoneInTime = (line: LineId) =>
     dx * dx + dy * dy >=

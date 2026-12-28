@@ -3,7 +3,9 @@ import { HOME_LOOK } from "@/src/game/render/home"
 import { createGame } from "@/src/sim/state"
 import { cutPower } from "@/src/sim/power"
 import { innWorld } from "@/src/sim/rooms"
-import { begun } from "../sim/days"
+import { FEVER } from "@/src/game/sim/events/numbers"
+import type { Fever } from "@/src/game/sim/events/state"
+import { begun, withTown } from "../sim/days"
 
 it("has the sign at the road say what it says at the inn", () => {
   const state = createGame(innWorld, { seed: 1, players: ["ann"] })
@@ -28,4 +30,26 @@ it("has the kitchen stand there while it is still being built, as its passage do
   expect(HOME_LOOK.isBuilt("kitchen", inn)).toBe(true)
   const state = createGame(innWorld, { seed: 1, players: ["ann"] })
   expect(HOME_LOOK.isBuilt("kitchen", state)).toBe(false)
+})
+
+it("has a van out there while somebody who is ill is fetched, until it has gone", () => {
+  const withFever = (fever?: Partial<Fever>) =>
+    HOME_LOOK.fetches(
+      withTown(begun(), {
+        events: fever && {
+          fever: {
+            ...{ who: "guest-1", since: 1, until: 1 },
+            does: "lies",
+            ...fever,
+          },
+        },
+      }),
+      0,
+    )
+  expect(withFever()).toBeNull()
+  expect(withFever({ does: "lies" })).toBeNull()
+  expect(withFever({ does: "leaves" })).toBe(0)
+  const { step } = begun()
+  const goneAt = step - FEVER.drives / 2
+  expect(withFever({ does: "leaves", goneAt })).toBe(0.5)
 })
