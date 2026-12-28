@@ -22,6 +22,7 @@ import {
   type Room,
   type RoomView,
 } from "@/src/shared/session/room"
+import type { WholeState } from "@/src/game/sim/state"
 import { createFakeNetwork } from "./shared/net/fakeNetwork"
 import { Howl } from "./shared/ui/fakeHowler"
 
@@ -84,7 +85,7 @@ describe("startGame", () => {
     const startBoth = async () => {
       await press("Ready")
       await act(async () => other!.setReady(true))
-      await soon(() => expect(stateNow()?.players).toHaveLength(2))
+      await soon(() => expect(otherView?.kind).toBe("playing"))
       // The page is drawn a moment after the game is there.
       await soon(() => expect(document.querySelector(".start")).toBeNull())
     }
@@ -134,6 +135,18 @@ describe("startGame", () => {
       )
       expect(document.querySelector(".news .code")!.textContent).toBe(code)
       expect(document.querySelectorAll("canvas")).toHaveLength(1)
+    })
+
+    it("begins with the opening for both, if nothing is asked for", async () => {
+      window.history.replaceState(null, "", "/")
+      await hostThem()
+      await soon(() => expect(screen.getByText(/to skip/)).toBeDefined(), {
+        timeout: 15_000,
+      })
+      if (otherView?.kind !== "playing") throw new Error("Bo isn't playing")
+      const state = otherView.game.getFrame().current as WholeState
+      expect(state.town?.opening).toBeDefined()
+      expect(state.players).toHaveLength(2)
     })
 
     it("joins them by a link, and goes back to the menu once they leave", async () => {
