@@ -104,6 +104,30 @@ it("gets louder and quieter with what is at stake, without starting anew", async
   expect(audio.started).toHaveLength(STEMS.length)
 })
 
+it("creeps up on one, rather than being there at once", async () => {
+  await follow(NOTHING)
+  await follow(ALL)
+  const swells = going().flatMap(({ outputs }) =>
+    outputs.flatMap(({ gain }) => gain.told),
+  )
+  expect(swells.length).toBeGreaterThan(0)
+  for (const { slowness } of swells) {
+    const shareAfter = (seconds: number) => 1 - Math.exp(-seconds / slowness)
+    expect(shareAfter(2)).toBeLessThan(0.5)
+    expect(shareAfter(15)).toBeGreaterThan(0.9)
+  }
+})
+
+it("sinks while it is hushed, but not away, and comes back", async () => {
+  await follow(ALL)
+  const usual = loudOf("break")
+  music.follow(ALL, true)
+  expect(loudOf("break")).toBeLessThan(usual / 2)
+  expect(loudOf("break")).toBeGreaterThan(0)
+  music.follow(ALL)
+  expect(loudOf("break")).toBeCloseTo(usual)
+})
+
 it("goes by how loud the player wants music, also before it plays", async () => {
   await follow(NOTHING)
   const usual = loudOf("dread")

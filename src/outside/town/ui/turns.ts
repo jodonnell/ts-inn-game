@@ -1,3 +1,4 @@
+import type { LiveKey } from "./liveKey"
 import type { StreetMusic } from "./streetMusic"
 
 /**
@@ -25,3 +26,23 @@ export const inTurns = (all: readonly StreetMusic[]): StreetMusic => {
     dispose: () => all.forEach((each) => each.dispose()),
   }
 }
+
+/** A piece with the live key over it, which goes by what one does. */
+export const together = (piece: StreetMusic, key: LiveKey): StreetMusic => ({
+  follow(moment) {
+    key.follow(moment)
+    piece.follow(moment, moment !== null && key.isHushed())
+  },
+  pause() {
+    key.pause()
+    piece.pause()
+  },
+  setVolume(share) {
+    key.setVolume(share)
+    piece.setVolume(share)
+  },
+  dispose() {
+    key.dispose()
+    piece.dispose()
+  },
+})

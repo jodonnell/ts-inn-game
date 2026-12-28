@@ -8,7 +8,7 @@
  *   node scripts/make-riffs.mjs --game             those that the game plays
  *   node scripts/make-riffs.mjs --game cellar lake only these of them
  *   node scripts/make-riffs.mjs --street           what is heard outside
- *   node scripts/make-riffs.mjs --keys             the piano keys that the game plays there itself
+ *   node scripts/make-riffs.mjs --notes            the notes that the game plays there itself: see musicians.mjs
  *
  * The game's go to assets/music, and end instead of going round. How long they are, in
  * seconds, goes to records.json there. What is heard outside is in stems, a loop each,
@@ -22,8 +22,8 @@ import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { promisify } from "node:util"
 import { SR } from "./band.mjs"
-import { hallOf, loudnessOf, perform, warm } from "./orchestra.mjs"
-import { strike } from "./riffs/doppelganger.mjs"
+import { loudnessOf, perform } from "./orchestra.mjs"
+import { ALL, noteOf, NOTES } from "./musicians.mjs"
 
 const [folder, wanted, ...only] = process.argv.slice(2)
 if (!folder) {
@@ -134,37 +134,15 @@ if (folder === "--street") {
   process.exit(0)
 }
 
-/** Each key with its hall, by its MIDI number: how long it rings in seconds, and how hard it is hit */
-const KEYS = {
-  ...{ 59: [9, 0.7], 58: [9, 0.7], 62: [9, 0.7], 61: [9, 0.7] },
-  ...{ 35: [9, 1], 34: [9, 1], 73: [2.5, 0.8], 74: [2.5, 0.8] },
-}
-const PEAK = 0.8
-const makeKey = (m, [seconds, hard]) => {
-  const dry = new Float64Array(Math.round((seconds + 3) * SR))
-  dry.set(strike(m, seconds, hard))
-  const hall = hallOf(
-    dry.map((v) => v * 0.5),
-    5,
-  )
-  const sides = hall.map((side) =>
-    side.map((v, i) => (dry[i] + v) * Math.min(1, (dry.length - i) / SR)),
-  )
-  sides.forEach(warm)
-  const most = sides.reduce(
-    (peak, side) => side.reduce((max, v) => Math.max(max, Math.abs(v)), peak),
-    0,
-  )
-  return sides.map((side) => side.map((v) => (v * PEAK) / most))
-}
-if (folder === "--keys") {
-  mkdirSync(new URL("street/keys/", MUSIC), { recursive: true })
-  for (const [m, how] of Object.entries(KEYS))
-    write(
-      fileURLToPath(new URL(`street/keys/${m}.mp3`, MUSIC)),
-      makeKey(Number(m), how),
-      0,
-    )
+if (folder === "--notes") {
+  for (const who of wanted ? [wanted, ...only] : ALL) {
+    mkdirSync(new URL(`street/notes/${who}/`, MUSIC), { recursive: true })
+    for (const note of NOTES)
+      write(
+        fileURLToPath(new URL(`street/notes/${who}/${note}.mp3`, MUSIC)),
+        ...[noteOf(who, note), 0, BY_NEED],
+      )
+  }
   process.exit(0)
 }
 mkdirSync(folder, { recursive: true })

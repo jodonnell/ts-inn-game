@@ -1,8 +1,15 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
-import { createLiveKey, KEYS, type Key } from "@/src/outside/town/ui/liveKey"
+import { createLiveKey, notesOf } from "@/src/outside/town/ui/liveKey"
+import {
+  MUSICIANS,
+  NOTES,
+  TURNS,
+  type Musician,
+  type Note,
+} from "@/src/outside/town/ui/musicians"
 import type { Moment } from "@/src/outside/town/ui/stakes"
-import type { StreetMusic } from "@/src/outside/town/ui/streetMusic"
+import { PIECES, type Piece } from "@/src/outside/town/ui/streetMusic"
 import { FakeAudio, loudnessAt } from "../../../shared/ui/fakeAudio"
 
 const POOR: Moment = {
@@ -18,16 +25,18 @@ const searching = (shown: number, isRare = false): Moment => ({
 const PICTURE = 1 / 20
 
 let audio: FakeAudio
-let key: StreetMusic
+let key: ReturnType<typeof createLiveKey>
 let isHidden: boolean
 const load = async () =>
-  Object.fromEntries(KEYS.map((name) => [name, { name }])) as unknown as Record<
-    Key,
-    AudioBuffer
-  >
+  Object.fromEntries(
+    NOTES.map((name) => [name, { name }]),
+  ) as unknown as Record<Note, AudioBuffer>
 /** In the middle of all that is left to chance */
-const open = (random = () => 0.5) =>
-  createLiveKey({ context: audio as unknown as AudioContext, load, random })
+const open = (piece?: Piece, musician?: Musician) =>
+  createLiveKey({
+    ...{ context: audio as unknown as AudioContext, load, piece, musician },
+    random: () => 0.5,
+  })
 beforeEach(() => {
   isHidden = false
   vi.spyOn(document, "visibilityState", "get").mockImplementation(() =>
@@ -134,4 +143,93 @@ it("goes by how loud the player wants music, and is silent in a hidden window", 
   expect(loudnessAt(first, audio.destination)).toBe(0)
   isHidden = true
   expect(heardIn(60, POOR)).toEqual([])
+})
+
+it("leaves more silence over a piece, and still is there at once when it matters", async () => {
+  await begin(POOR)
+  const alone = heardIn(200, POOR).length
+  key.dispose()
+  key = open("maiden")
+  await begin(POOR)
+  const over = heardIn(200, POOR).length
+  expect(over).toBeGreaterThan(0)
+  expect(over).toBeLessThan(alone / 2)
+  expect(heardIn(1, HUNTED)[0]).toBeLessThan(0.2)
+})
+
+it("is in tune with the piece that it is played over", async () => {
+  const pitchOver = async (piece?: Piece) => {
+    key.dispose()
+    key = open(piece)
+    await begin(HUNTED)
+    heardIn(0.5, HUNTED)
+    return audio.started.at(-1)!.playbackRate.value
+  }
+  expect(await pitchOver()).toBe(1)
+  // From B up to D, and down to G
+  expect(await pitchOver("maiden")).toBeCloseTo(2 ** (3 / 12))
+  expect(await pitchOver("erlking")).toBeCloseTo(2 ** (-4 / 12))
+})
+
+it("wants all hushed while one searches, and after one got away, but not in a hunt", async () => {
+  await begin(POOR)
+  heardIn(5, POOR)
+  expect(key.isHushed()).toBe(false)
+  heardIn(1, searching(0))
+  expect(key.isHushed()).toBe(true)
+  heardIn(1, POOR)
+  expect(key.isHushed()).toBe(false)
+  heardIn(3, { ...searching(0), isHunted: true })
+  expect(key.isHushed()).toBe(false)
+  heardIn(4, POOR)
+  expect(key.isHushed()).toBe(true)
+  heardIn(20, POOR)
+  expect(key.isHushed()).toBe(false)
+})
+
+const ALL = Object.keys(MUSICIANS) as readonly Musician[]
+
+it("has a file for each note of each musician", () => {
+  const all = ALL.flatMap((each) => Object.values(notesOf(each)))
+  expect(all.every((file) => file?.includes(".mp3"))).toBe(true)
+  expect(new Set(all).size).toBe(ALL.length * NOTES.length)
+})
+
+it("has another musician on each trip, each piece once, and each musician alone once", () => {
+  TURNS.forEach(({ by }, i) =>
+    expect(by).not.toBe(TURNS[(i + 1) % TURNS.length].by),
+  )
+  const over = TURNS.flatMap(({ piece }) => piece ?? [])
+  expect([...over].sort()).toEqual([...PIECES].sort())
+  const alone = TURNS.filter(({ piece }) => !piece).map(({ by }) => by)
+  expect([...alone].sort()).toEqual([...ALL].sort())
+})
+
+it.each(ALL)(
+  "has the %s mostly silent until one is hunted",
+  async (musician) => {
+    key.dispose()
+    key = open(undefined, musician)
+    await begin(POOR)
+    const times = heardIn(120, POOR)
+    expect(times.length).toBeGreaterThan(2)
+    expect(longest(times)).toBeGreaterThan(7)
+    heardIn(20, searching(0))
+    const hunted = heardIn(10, HUNTED)
+    expect(hunted[0]).toBeLessThan(0.2)
+  },
+)
+
+it("has the one who hums break off for as long as one is hunted, with all else", async () => {
+  key.dispose()
+  key = open(undefined, "mother")
+  await begin(POOR)
+  heardIn(4, POOR)
+  const hums = [...audio.started]
+  expect(hums.length).toBeGreaterThan(1)
+  key.follow(HUNTED)
+  for (const { stopsAt } of hums) expect(stopsAt).toBeLessThan(5)
+  heardIn(1, HUNTED)
+  expect(heardIn(20, HUNTED)).toEqual([])
+  expect(key.isHushed()).toBe(true)
 })

@@ -7,11 +7,11 @@ class FakeParam {
   value = 1
   /** What it was last told to become, however slowly. */
   goal = 1
-  /** What it was told to go to little by little, and from when on. */
-  readonly told: { value: number; when: number }[] = []
-  setTargetAtTime(value: number, when: number) {
+  /** What it was told to go to little by little, from when on, and how slowly. */
+  readonly told: { value: number; when: number; slowness: number }[] = []
+  setTargetAtTime(value: number, when: number, slowness: number) {
     this.goal = value
-    this.told.push({ value, when })
+    this.told.push({ value, when, slowness })
   }
   setValueAtTime(value: number) {
     this.goal = value
@@ -33,6 +33,7 @@ class FakeNode {
   readonly ratio = new FakeParam()
   readonly attack = new FakeParam()
   readonly release = new FakeParam()
+  readonly playbackRate = new FakeParam()
   type = ""
   normalize = true
   buffer: unknown = null
