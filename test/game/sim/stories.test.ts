@@ -7,6 +7,7 @@ import { spotIn } from "@/src/game/sim/stories/places"
 import { STORIES, STORY } from "@/src/game/sim/stories/residents"
 import type { Stories, StoryId, Telling } from "@/src/game/sim/stories/state"
 import { lineOf, type LineId } from "@/src/outside/town/sim/lines"
+import { CHEST } from "@/src/outside/town/sim/numbers"
 import { packOf, whatIn } from "@/src/outside/town/sim/packing"
 import { mapOf } from "@/src/outside/town/sim/theMap"
 import { todayOf } from "@/src/sim/clock"
@@ -293,6 +294,38 @@ describe("what is to be taken somewhere", () => {
     expect(innHas(next.town!, what)).toBe(1)
     expect(innHas(step(next).town!, what)).toBe(1)
   })
+
+  it.each(steps)("lies where one can get at it ($what)", (one) => {
+    const { who, i, what } = one
+    const full = packOf(Array(CHEST.columns * CHEST.rows).fill("comb"), CHEST)
+    const pack = packOf(["silver", "book", "soap", "tins", "comb"])
+    const filled = (state: WholeState) =>
+      withTown(state, { chest: full, packs: { ann: pack } })
+    const asked = hearing(filled(at(who, i, "asks")), who).state
+    const later = step(filled(daysOn(at(who, i, "waits"), 1)))
+    for (const state of [asked, later]) {
+      expect(state.town!.stock[what]).toBe(0)
+      isRight(state)
+    }
+    // As soon as there is room
+    const emptied = step(withTown(later, { chest: [] }))
+    expect(whatIn(emptied.town!.chest)).toEqual([what])
+  })
+
+  it.each(steps)("is in no bag any more once it is late ($what)", (one) => {
+    const { who, i, what } = one
+    const old = at(who, i, "waits", homes[1], STORY.waits)
+    const both = [what, "comb"] as const
+    const bag = { owner: "ann", ...{ x: 0, y: 0, foes: [] }, what: both }
+    const next = step(withTown(old, { bags: [bag] }))
+    expect(storiesOf(next).residents[who]!.does).toBe("late")
+    expect(next.town!.bags.flatMap((each) => each.what)).toEqual(["comb"])
+  })
+})
+
+it("has nobody wait for an answer to what was to be fetched", () => {
+  const wrong = at("ambrose", 0, "left")
+  expect(stateOf(structuredClone(wrong), innWorld)).toBeNull()
 })
 
 describe("doing nothing", () => {

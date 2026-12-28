@@ -1,4 +1,5 @@
-import { gapFor, whatIn } from "@/src/outside/town/sim/packing"
+import { gapFor, packOf, whatIn } from "@/src/outside/town/sim/packing"
+import { putAway } from "@/src/outside/town/sim/chest"
 import { placesIn } from "@/src/outside/town/sim/gives"
 import type { LootId } from "@/src/outside/town/sim/place"
 import { minutesIntoDay, timeOf, todayOf } from "@/src/sim/clock"
@@ -6,7 +7,6 @@ import type { Config } from "@/src/sim/config"
 import type { FetchedThing } from "@/src/outside/town/sim/storyThings"
 import type { StoryLineId } from "@/src/outside/town/sim/storyLines"
 import type { World } from "@/src/sim/world"
-import { gained } from "../events/now"
 import { isOut } from "../people"
 import { isAnywhere } from "../projects"
 import { roomOf } from "../residents"
@@ -57,10 +57,17 @@ const overIt = (
 const isAround = (town: Town, what: LootId): boolean =>
   isAnywhere(town, what) || town.bags.some((bag) => bag.what.includes(what))
 
-/** The town without any of these at the inn. */
+/** The town without any of these at the inn, or in a bag out there. */
 const without = (town: Town, what: LootId): Town => {
   const left = takenOut(town, what)
   if (left) return without(left, what)
+  if (town.bags.some((bag) => bag.what.includes(what))) {
+    const bags = town.bags.map((bag) => ({
+      ...bag,
+      what: bag.what.filter((each) => each !== what),
+    }))
+    return without({ ...town, bags }, what)
+  }
   const has = Object.entries(town.packs)
   if (!has.some(([, pack]) => whatIn(pack).includes(what))) return town
   const packs = has.map(([id, pack]) => [
@@ -70,11 +77,17 @@ const without = (town: Town, what: LootId): Town => {
   return { ...town, packs: Object.fromEntries(packs) as Town["packs"] }
 }
 
-/** With one of these for a player: in their backpack, or else where the inn has such things. */
+/** With one of these in the chest. If that is full they keep it until there is room. */
+const inChest = (town: Town, what: LootId): Town => {
+  const { chest, pack } = putAway(town.chest, packOf([what]), () => true)
+  return pack.length > 0 ? town : { ...town, chest }
+}
+
+/** With one of these for a player: in their backpack, or else in the chest. */
 const handedTo = (town: Town, playerId: string, what: LootId): Town => {
   const pack = packAtHome(town, playerId)
   const gap = gapFor(pack, placesIn(town.owns), what)
-  if (!gap) return gained(town, what)
+  if (!gap) return inChest(town, what)
   return { ...town, packs: { ...town.packs, [playerId]: [...pack, gap] } }
 }
 
@@ -105,7 +118,7 @@ const goingOn = (
     })
   const isLost =
     is.does === "carry" && does === "waits" && ago > 0 && !isAround(town, what)
-  return isLost ? gained(town, what) : town
+  return isLost ? inChest(town, what) : town
 }
 
 /** Whether somebody is ill on a day, or will be. */

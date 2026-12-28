@@ -11,7 +11,7 @@ import {
   where,
   type Is,
 } from "@/src/shared/sim/is"
-import { STORIES, STORY_IDS } from "./residents"
+import { STORIES, STORY_IDS, stepOf } from "./residents"
 import { REGULAR } from "./regulars"
 import type { KeepsakeId, Regular, Stories, Telling } from "./state"
 
@@ -73,6 +73,8 @@ export const areStories: Is<Stories> = where(
     STORY_IDS.every((id) => {
       const { step = 0, does } = residents[id] ?? {}
       const many = STORIES[id].steps.length
+      // Only what is taken somewhere is answered later.
+      if (does === "left" && stepOf(id, step)?.does !== "carry") return false
       return step < many || (step === many && does === "rests")
     }),
 )
