@@ -1,4 +1,4 @@
-import { globSync, readFileSync } from "node:fs"
+import { appendFileSync, globSync, readFileSync } from "node:fs"
 import { join, relative } from "node:path"
 import { areaOf, type Part } from "./parts.ts"
 
@@ -7,6 +7,8 @@ import { areaOf, type Part } from "./parts.ts"
  * GitHub takes that for passed as well: so it is looked at what the machines report, too.
  *
  *   node scripts/github/allPassed.ts <folder of the reports>
+ *
+ * If all of the commit passed in an earlier run, nothing is needed, and it links to that one.
  */
 
 type Whose = "inn" | "outside" | "game" | "shared"
@@ -69,9 +71,16 @@ const problems = (): string[] => {
 }
 
 const wrong = problems()
+const { PART, EARLIER, GITHUB_STEP_SUMMARY } = process.env
+if (wrong.length === 0 && PART === "none" && EARLIER) {
+  console.log(`Tested before: ${EARLIER}`)
+  if (GITHUB_STEP_SUMMARY)
+    appendFileSync(
+      GITHUB_STEP_SUMMARY,
+      `## Tested before\n\nAll tests of this commit passed in [an earlier run](${EARLIER}), so none ran here.\n`,
+    )
+}
 console.log(
-  wrong.length > 0
-    ? wrong.join("\n")
-    : `All that was needed passed: ${process.env.PART}`,
+  wrong.length > 0 ? wrong.join("\n") : `All that was needed passed: ${PART}`,
 )
 process.exitCode = wrong.length > 0 ? 1 : 0

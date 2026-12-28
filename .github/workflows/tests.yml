@@ -26,8 +26,11 @@ jobs:
       # For the reports of earlier runs
       actions: read
     outputs:
-      # none, inn, outside or all: see scripts/github/parts.ts
-      part: ${{ steps.look.outputs.part }}
+      # none, inn, outside or all: see scripts/github/parts.ts. None too if all of this commit
+      # passed before.
+      part: ${{ steps.earlier.outputs.url && 'none' || steps.look.outputs.part }}
+      # The link of the run in which it did
+      earlier: ${{ steps.earlier.outputs.url }}
       units: ${{ steps.look.outputs.units }}
       browsers: ${{ steps.look.outputs.browsers }}
     steps:
@@ -48,7 +51,18 @@ jobs:
         env:
           EVENT: ${{ github.event_name }}
           BEFORE: ${{ github.event.before }}
-      - if: steps.look.outputs.part != 'none'
+      # One that is started by hand always runs everything.
+      - id: earlier
+        if: github.event_name == 'push' && steps.look.outputs.part != 'none'
+        # Without an answer the tests run.
+        continue-on-error: true
+        timeout-minutes: 1
+        run: |
+          url=$(node scripts/github/earlierRun.ts "$GITHUB_SHA")
+          echo "url=$url" >>"$GITHUB_OUTPUT"
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - if: steps.look.outputs.part != 'none' && !steps.earlier.outputs.url
         # Nothing to fail for: without it the split is only less even.
         continue-on-error: true
         timeout-minutes: 1
@@ -56,7 +70,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
       # One list for all machines: with different ones a test could run on none of them.
-      - if: steps.look.outputs.part != 'none'
+      - if: steps.look.outputs.part != 'none' && !steps.earlier.outputs.url
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: seconds
@@ -182,7 +196,12 @@ jobs:
         run: node scripts/github/allPassed.ts reports
         env:
           PART: ${{ needs.changes.outputs.part }}
+          EARLIER: ${{ needs.changes.outputs.earlier }}
           CHANGES: ${{ needs.changes.result }}
           LINT: ${{ needs.lint.result }}
           UNIT: ${{ needs.unit.result }}
           BROWSER: ${{ needs.browser.result }}
+      # Only after all of the above passed. scripts/github/earlierRun.ts looks for it by its name.
+      - name: All tests ran
+        if: needs.changes.outputs.part == 'all'
+        run: echo "A later push of this commit needs no tests"
