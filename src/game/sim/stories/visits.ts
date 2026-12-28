@@ -19,9 +19,11 @@ import { isInTalkingReach } from "@/src/sim/standing"
 import type { Guest, Player } from "@/src/sim/state"
 import { saysVacancy } from "@/src/sim/vacancy"
 import { findRoom, roomAt, type World } from "@/src/sim/world"
+import { HELP_THEMSELVES } from "../breakfast"
 import { gained, withGuest } from "../events/now"
 import { FAVORS } from "../favors"
 import { isOut } from "../people"
+import { hadOf } from "../portions"
 import { keptSeatsOf } from "../residents"
 import type { Town, WholeState } from "../state"
 import {
@@ -198,8 +200,34 @@ const gotNow = (
     wants === "breakfast" &&
     breakfast?.set?.how === "proper" &&
     breakfast.day === todayOf(state, config) &&
-    breakfast.had.includes(who)
+    hadOf(state.town!, "food", breakfast.day).includes(who)
   return isServed ? "yes" : undefined
+}
+
+/**
+ * One of them who came for breakfast, and doesn't leave before guests could have helped themselves:
+ * as late as it takes for one that is still on its way, and apart from who else goes then.
+ */
+const forBreakfast = (
+  { guests }: WholeState,
+  guest: Guest,
+  { checkOut }: Config,
+): Guest => {
+  const { id, checkOutAt } = guest
+  if (checkOutAt === undefined) return guest
+  const midnight = checkOutAt - (checkOutAt % MINUTES_PER_DAY)
+  const from = midnight + HELP_THEMSELVES + REGULAR.lingers
+  if (checkOutAt >= from) return guest
+  const others = guests.flatMap((each) =>
+    each.id === id || each.checkOutAt === undefined ? [] : [each.checkOutAt],
+  )
+  const times = Array.from(
+    { length: midnight + checkOut.to - from },
+    (_, minute) => from + minute,
+  )
+  const isApart = (at: number) =>
+    others.every((other) => Math.abs(at - other) >= checkOut.apart)
+  return { ...guest, checkOutAt: times.find(isApart) ?? from }
 }
 
 /** One of them on the way down to the lobby in the evening, and there until it is late. */
@@ -312,9 +340,13 @@ export const stepVisits = (
       next = { ...next, town: isGiving ? gained(town, brings) : town }
     }
     const isPleased = guest.plan === "checkOut" && got === "yes" && !guest.favor
+    const stays =
+      REGULARS[id].wants === "breakfast"
+        ? forBreakfast(next, guest, config)
+        : guest
     const now: Guest = isPleased
       ? { ...guest, favor: true, adds: (guest.adds ?? 0) + REGULAR.adds }
-      : inLobby(world, next, guest, config)
+      : inLobby(world, next, stays, config)
     if (now !== guest) next = withGuest(next, now)
     next = speakingUp(next, id, regular, now, config)
   }

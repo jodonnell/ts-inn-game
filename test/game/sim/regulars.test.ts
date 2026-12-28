@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+import { doBreakfast, HELP_THEMSELVES } from "@/src/game/sim/breakfast"
 import { stateOf } from "@/src/game/sim/check"
 import { FIRST_DAY } from "@/src/game/sim/config"
 import type { WholeState } from "@/src/game/sim/state"
@@ -23,6 +24,7 @@ import {
   begun,
   emptied,
   lodgerIn,
+  minuteOf,
   pressing,
   until,
   withAt,
@@ -306,16 +308,61 @@ describe("what each wants", () => {
     const morning = staying("kevin", {}, 9)
     const { guest } = regularOf(morning, "kevin")
     const day = todayOf(morning, CONFIG)
-    const having = (how: "proper" | "thin", had: readonly string[]) =>
+    const having = (how: "proper" | "thin", food: readonly string[]) =>
       after(
         withTown(morning, {
-          breakfast: { day, had, set: { since: morning.step, how } },
+          breakfast: { day, had: [], set: { since: morning.step, how } },
+          supplied: { day, food },
         }),
         1,
       )
     expect(gotBy(having("proper", [guest!]), "kevin")).toBe("yes")
+    // There was too little of it, and none for him
+    expect(gotBy(having("proper", ["another"]), "kevin")).toBeUndefined()
     expect(gotBy(having("thin", [guest!]), "kevin")).toBeUndefined()
     expect(lastBy(having("thin", [guest!]), "kevin")).toBe("badly")
+  })
+
+  /** On the morning on which Kevin leaves, up in his room, before he has decided when to go. */
+  const lastMorning = (random: number) => {
+    const stays = staying("kevin", {}, 7)
+    const { guest: id } = regularOf(stays, "kevin")
+    const day = todayOf(stays, CONFIG)
+    const guests = stays.guests.map((guest) => {
+      if (guest.id !== id) return guest
+      const { seat: _, busyUntil: __, outing: ___, ...rest } = guest
+      void [_, __, ___]
+      const place = innWorld.guestRooms[guest.room!].guestDestination
+      const now = Math.floor(timeOf(stays, CONFIG))
+      return {
+        ...({ ...rest, place, plan: "stay", doing: "reading" } as const),
+        ...{ cameOn: day - 1, checksOut: day, alarm: now },
+      }
+    })
+    // Nobody has had anything yet.
+    const { supplied: _, ...town } = stays.town!
+    void _
+    return { ...stays, random, guests, town }
+  }
+
+  it("is there for him whenever it is served, and also as he goes", () => {
+    const nine = 9 * HOUR
+    for (const random of [1, 77, 4242, 900001])
+      for (const at of [8 * HOUR, nine, HELP_THEMSELVES - 6]) {
+        const before = until(lastMorning(random), (now) => minuteOf(now) >= at)
+        const set = doBreakfast(before, "ann", "setOut", CONFIG)
+        const proper = doBreakfast(set, "ann", "addRest", CONFIG)
+        expect(gotBy(after(proper, 1), "kevin"), `${random}, ${at}`).toBe("yes")
+      }
+  })
+
+  it("keeps him until guests have helped themselves, and no longer than anybody", () => {
+    for (const random of [1, 77, 4242, 900001]) {
+      const { checkOutAt } = guestOf(after(lastMorning(random), 2), "kevin")!
+      const minute = checkOutAt! % (24 * HOUR)
+      expect(minute).toBeGreaterThanOrEqual(HELP_THEMSELVES + 30)
+      expect(minute).toBeLessThan(CONFIG.checkOut.to)
+    }
   })
 
   it("is a blanket for Judith, whom one gives it with E", () => {

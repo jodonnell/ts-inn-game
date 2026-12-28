@@ -25,6 +25,8 @@ export const REGULAR = {
   evening: { from: 18 * 60, to: 20 * 60 + 30 },
   /** Whoever doesn't like to wait waits for so many minutes gladly. */
   waits: 45,
+  /** Who came for breakfast stays for so many minutes after guests may help themselves. */
+  lingers: 30,
   /** What they add to their bill if they got what they wanted. */
   adds: 15,
 } as const
