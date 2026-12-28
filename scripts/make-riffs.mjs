@@ -49,30 +49,32 @@ const makeRecord = async (name) => {
 }
 /** So many are made at once, each by a program of its own. */
 const AT_ONCE = 3
-const makeRecords = async (names) => {
-  const strange = names.find((name) => !RECORDS.includes(name))
+const makeAll = async (names, known, how, file) => {
+  const strange = names.find((name) => !known.includes(name))
   if (strange) throw new Error(`The game doesn't play ${strange}`)
-  const file = new URL("records.json", MUSIC)
   const lengths = JSON.parse(readFileSync(file, "utf8"))
   const left = [...names]
   const work = async () => {
     for (let name = left.shift(); name; name = left.shift()) {
       const { stdout } = await promisify(execFile)(process.execPath, [
-        ...[fileURLToPath(import.meta.url), "--record", name],
+        ...[fileURLToPath(import.meta.url), how, name],
       ])
       lengths[name] = Number(stdout)
       console.log(`${name}: ${lengths[name]} seconds`)
     }
   }
   await Promise.all(Array.from({ length: AT_ONCE }, work))
-  const all = RECORDS.filter((name) => name in lengths)
+  const all = known.filter((name) => name in lengths)
   const sorted = Object.fromEntries(all.map((name) => [name, lengths[name]]))
   writeFileSync(file, `${JSON.stringify(sorted)}\n`)
 }
 
 /** A little of the start comes again at the end, as an MP3 isn't cut off to the sample. */
 const AGAIN = 0.3
-const write = (path, stereo, again = AGAIN) => {
+const EVEN = ["-b:a", "160k"]
+/** For what is mostly silence, which takes hardly any room then */
+const BY_NEED = ["-q:a", "3"]
+const write = (path, stereo, again = AGAIN, size = EVEN) => {
   const more = Math.round(again * SR)
   const [left, right] = stereo.map((x) => [...x, ...x.subarray(0, more)])
   const samples = new Float32Array(2 * left.length)
@@ -81,7 +83,7 @@ const write = (path, stereo, again = AGAIN) => {
     process.env.FFMPEG ?? "ffmpeg",
     [
       ...["-y", "-loglevel", "error", "-f", "f32le", "-ar", SR, "-ac", 2],
-      ...["-i", "-", "-c:a", "libmp3lame", "-b:a", "160k", "-bitexact", path],
+      ...["-i", "-", "-c:a", "libmp3lame", ...size, "-bitexact", path],
     ].map(String),
     { input: Buffer.from(samples.buffer) },
   )
@@ -94,11 +96,13 @@ if (folder === "--record") {
   process.exit(0)
 }
 if (folder === "--game") {
-  await makeRecords(wanted ? [wanted, ...only] : RECORDS)
+  const names = wanted ? [wanted, ...only] : RECORDS
+  await makeAll(names, RECORDS, "--record", new URL("records.json", MUSIC))
   process.exit(0)
 }
 /** What is heard outside, in turns */
-const STREET = ["erlking", "lacrimosa", "doppelganger"]
+const SPARSE = ["maiden", "catacombs", "midnight", "miserere", "nature"]
+const STREET = ["erlking", "lacrimosa", "doppelganger", ...SPARSE]
 /** Each stem is as loud as the others: src/outside/town/ui/streetMusic.ts mixes them. */
 const makeStreet = async (name) => {
   const { default: piece } = await import(`./riffs/${name}.mjs`)
@@ -109,23 +113,27 @@ const makeStreet = async (name) => {
     const { mix, score, seconds } = perform(piece, layers)
     if (score.length !== layers.length) throw new Error(`Not all of ${stem}`)
     score.forEach((layer) => left.delete(layer.name))
-    write(fileURLToPath(new URL(`street/${name}/${stem}.mp3`, MUSIC)), mix)
+    write(
+      fileURLToPath(new URL(`street/${name}/${stem}.mp3`, MUSIC)),
+      mix,
+      AGAIN,
+      SPARSE.includes(name) ? BY_NEED : EVEN,
+    )
     length = seconds
-    console.log(`${name}, ${stem}: ${loudnessOf(mix).toFixed(1)} LUFS`)
   }
   if (left.size > 0) throw new Error(`In no stem: ${[...left]}`)
-  return length
+  console.log(length)
 }
-if (folder === "--street") {
-  const file = new URL("street/stems.json", MUSIC)
-  const lengths = JSON.parse(readFileSync(file, "utf8"))
-  for (const name of wanted ? [wanted, ...only] : STREET) {
-    if (!STREET.includes(name)) throw new Error(`Nobody hears ${name} outside`)
-    lengths[name] = await makeStreet(name)
-  }
-  writeFileSync(file, `${JSON.stringify(lengths)}\n`)
+if (folder === "--stems") {
+  await makeStreet(wanted)
   process.exit(0)
 }
+if (folder === "--street") {
+  const names = wanted ? [wanted, ...only] : STREET
+  await makeAll(names, STREET, "--stems", new URL("street/stems.json", MUSIC))
+  process.exit(0)
+}
+
 /** Each key with its hall, by its MIDI number: how long it rings in seconds, and how hard it is hit */
 const KEYS = {
   ...{ 59: [9, 0.7], 58: [9, 0.7], 62: [9, 0.7], 61: [9, 0.7] },

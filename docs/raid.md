@@ -126,9 +126,20 @@ Three to five who hunt, or up to seven for two, at every moment of a night, and 
 
 ## The music
 
-One piece plays for as long as one is out there, and another on the next trip, in turns: Schubert's Erlking at half its speed
-over a slow break, and Mozart's Lacrimosa over one that limps, with the Dies irae, and Schubert's Doppelganger, which is one key of a piano with long silences. Each is in five stems that go round
-together, and what one has to lose says how loud each is.
+One piece plays for as long as one is out there, and another on the next trip, in turns. Which is the first goes by the
+night, for two to hear the same. Each is in five stems that go round together, and what one has to lose says how loud each is.
+
+| Piece        | After                                 | How it is                                         |
+| ------------ | ------------------------------------- | ------------------------------------------------- |
+| erlking      | Schubert: Erlkönig                    | A ride at half speed, over a slow break           |
+| lacrimosa    | Mozart: Requiem, with the Dies irae   | A funeral, over a break that limps                |
+| doppelganger | Schubert: Der Doppelgänger            | One piano key and long silences, on an old record |
+| maiden       | Schubert: Death and the Maiden        | A knock on low strings, in the wind               |
+| catacombs    | Mussorgsky: Pictures at an Exhibition | A wall of brass, and then a tunnel                |
+| midnight     | Saint-Saëns: Danse macabre            | A harp that strikes eleven, and an untuned radio  |
+| miserere     | Allegri: Miserere                     | One voice on a warped tape                        |
+| nature       | Mahler: Symphony No. 1                | One endless high note, from which something falls |
+| the live key | The doppelganger's notes              | Played by what one does: see below                |
 
 | Stem  | What it is                                           | Heard                                                                                |
 | ----- | ---------------------------------------------------- | ------------------------------------------------------------------------------------ |
@@ -140,10 +151,13 @@ together, and what one has to lose says how loud each is.
 
 - With what the lure is for, the drums play in full and the chase has begun, whatever else is in the backpack.
 - Weapons and bandages don't count, as one goes out with them. Each player hears it by their own backpack.
-- It says nothing about who is near: nobody is given away by it.
+- It gives nobody away. Only the live key knows of who is after one, and only once they can be heard.
+- **The live key** (`liveKey.ts`) has no recording: a note, and then 11 to 20 seconds of nothing, or 3 to 7 with a fortune. It
+  holds its breath while one searches, strikes if something rare turns up, sticks faster and faster while one is hunted, and
+  is silent for some ten seconds once one got away.
 - It is softer than the inn's music, for steps to be heard over it. The menu's choice for music counts for both.
 - The rule is in `src/outside/town/ui/stakes.ts`, how loud each stem is in `streetMusic.ts` beside it, and the pieces
-  `erlking.mjs`, `lacrimosa.mjs` and `doppelganger.mjs` in `scripts/riffs/`. `node scripts/make-riffs.mjs --street` makes the files.
+  in `scripts/riffs/`. `node scripts/make-riffs.mjs --street` makes the files.
 
 ## What one fights with
 

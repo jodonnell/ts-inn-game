@@ -1,18 +1,3 @@
-import doppelgangerBreak from "@/assets/music/street/doppelganger/break.mp3"
-import doppelgangerChase from "@/assets/music/street/doppelganger/chase.mp3"
-import doppelgangerDread from "@/assets/music/street/doppelganger/dread.mp3"
-import doppelgangerLure from "@/assets/music/street/doppelganger/lure.mp3"
-import doppelgangerPulse from "@/assets/music/street/doppelganger/pulse.mp3"
-import erlkingBreak from "@/assets/music/street/erlking/break.mp3"
-import erlkingChase from "@/assets/music/street/erlking/chase.mp3"
-import erlkingDread from "@/assets/music/street/erlking/dread.mp3"
-import erlkingLure from "@/assets/music/street/erlking/lure.mp3"
-import erlkingPulse from "@/assets/music/street/erlking/pulse.mp3"
-import lacrimosaBreak from "@/assets/music/street/lacrimosa/break.mp3"
-import lacrimosaChase from "@/assets/music/street/lacrimosa/chase.mp3"
-import lacrimosaDread from "@/assets/music/street/lacrimosa/dread.mp3"
-import lacrimosaLure from "@/assets/music/street/lacrimosa/lure.mp3"
-import lacrimosaPulse from "@/assets/music/street/lacrimosa/pulse.mp3"
 import lengths from "@/assets/music/street/stems.json" with { type: "json" }
 import { createLoader } from "@/src/shared/ui/recordings"
 import { loudnessFor, STEMS, type Moment, type Stem } from "./stakes"
@@ -23,29 +8,25 @@ import { loudnessFor, STEMS, type Moment, type Stem } from "./stakes"
  */
 
 type Stems = Readonly<Record<Stem, AudioBuffer>>
-const FILES = {
-  erlking: {
-    ...{ dread: erlkingDread, pulse: erlkingPulse, break: erlkingBreak },
-    ...{ chase: erlkingChase, lure: erlkingLure },
-  },
-  lacrimosa: {
-    ...{ dread: lacrimosaDread, pulse: lacrimosaPulse, break: lacrimosaBreak },
-    ...{ chase: lacrimosaChase, lure: lacrimosaLure },
-  },
-  doppelganger: {
-    ...{
-      dread: doppelgangerDread,
-      pulse: doppelgangerPulse,
-      break: doppelgangerBreak,
-    },
-    ...{ chase: doppelgangerChase, lure: doppelgangerLure },
-  },
-} as const satisfies Record<keyof typeof lengths, Record<Stem, string>>
-export type Piece = keyof typeof FILES
-export const PIECES = Object.keys(FILES) as readonly Piece[]
+export type Piece = keyof typeof lengths
+export const PIECES = Object.keys(lengths) as readonly Piece[]
+
+const FILES = import.meta.glob<string>("@/assets/music/street/*/*.mp3", {
+  eager: true,
+  import: "default",
+})
+/** Where each stem of a piece is loaded from. */
+export const filesOf = (piece: Piece) =>
+  Object.fromEntries(
+    STEMS.map((stem) => [
+      stem,
+      FILES[`/assets/music/street/${piece}/${stem}.mp3`],
+    ]),
+  ) as Readonly<Record<Stem, string>>
 
 /** Not kept from trip to trip: they are some 100 MB once they are decoded. */
-const loadStems = (piece: Piece): Promise<Stems> => createLoader(FILES[piece])()
+const loadStems = (piece: Piece): Promise<Stems> =>
+  createLoader(filesOf(piece))()
 
 /** How loud each is at most. All files are as loud, and those who hunt have to be heard over them. */
 const LOUDNESS: Readonly<Record<Stem, number>> = {

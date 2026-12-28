@@ -3,6 +3,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest"
 import { STEMS, type Moment, type Stem } from "@/src/outside/town/ui/stakes"
 import {
   createStreetMusic,
+  filesOf,
   PIECES,
   type Piece,
   type StreetMusic,
@@ -59,6 +60,15 @@ const loudOf = (stem: Stem) => {
   return source ? loudnessAt(source, audio.destination) : 0
 }
 const all = () => STEMS.map(loudOf)
+
+it("has a file for each stem of each piece", () => {
+  expect(PIECES.length).toBeGreaterThan(1)
+  const all = PIECES.flatMap((piece) =>
+    STEMS.map((stem) => filesOf(piece)[stem]),
+  )
+  expect(all.every((file) => file?.includes(".mp3"))).toBe(true)
+  expect(new Set(all).size).toBe(PIECES.length * STEMS.length)
+})
 
 it("loads nothing until somebody is out there, and then once", async () => {
   expect(loaded).toEqual([])
