@@ -214,8 +214,8 @@ describe("the light in rain", () => {
       typeof value === "number" ? value.toFixed(6) : value,
     )
 
-  it("is that of the same hazy day, a little darker, and wet", () => {
-    const dry = daylightAt(NOON)
+  it("is that of the same cloudy day, a little darker, and wet", () => {
+    const dry = daylightAt(NOON, 1)
     const wet = inRain(dry, 0.85, NONE)
     expect(wet.rain).toBe(0.85)
     expect(both(wet.pane)).toBeLessThan(both(dry.pane))
