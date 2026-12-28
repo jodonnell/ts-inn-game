@@ -49,7 +49,9 @@ it("shows it in a wing too, once that is open", () => {
   ) as ProjectId[]
   const at = placeOfWork(worldOf(world, state), id, 0, config)!
   const [{ needs }] = shown(withAt(state, middleOf(at)))
-  expect(needs).toEqual([{ what: "wood", takes: 2, has: 2 }])
+  // There is more than enough.
+  const wood = config.projects[id].stages[0].takes.wood!
+  expect(needs).toEqual([{ what: "wood", takes: wood, has: wood }])
 })
 
 it("counts what is in the chest too, and never more than it takes", () => {

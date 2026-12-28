@@ -154,3 +154,12 @@ describe("the check of a state with such a wing", () => {
     expect(stateOf(openInDark, world)).toBeNull()
   })
 })
+
+it("has a first room for no more than a room that is boarded up takes", () => {
+  const takenBy = (id: ProjectId) =>
+    CONFIG.projects[id].stages
+      .flatMap(({ takes }) => Object.values(takes))
+      .reduce((sum, each) => sum + each, 0)
+  const [first] = wing.guestRooms as readonly ProjectId[]
+  expect(takenBy(WING) + takenBy(first)).toBeLessThanOrEqual(takenBy("room-4"))
+})

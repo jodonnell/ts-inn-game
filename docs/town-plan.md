@@ -104,9 +104,9 @@ comes home with whoever found them, also if the other stays out. They don't come
 - The burner is always in one spot of a map (`always`) until somebody has brought it home. If it is
   lost again before it is built in, it lies there once more.
 - **The east wing** has always stood there, and is won back in stages: the way in is cleared off the lobby, for two pieces of wood,
-  and then wires for the lamps of its hallway take two of metal. Until then one works by lantern there. After that each of its five
-  rooms is a project of its own, in any order. One takes three pieces of wood and one of metal, which fit into the first backpack, so
-  it is about one good trip. It is cheaper than Rooms 4 and 5, which take about two.
+  and then wires for the lamps of its hallway take one of metal. Until then one works by lantern there. After that each of its five
+  rooms is a project of its own, in any order. One takes two pieces of wood and one of metal, which fit into the first backpack, so
+  it is about one good trip. The way in, the light and the first room together take less than Room 4 or 5 does.
 - The way in is a part of the inn's world only once it is clear: `withWingsBuilt` in `src/sim/wings.ts`. Its rooms are boarded up until each is
   built, and filthy then. From the street the wing is seen from the first, dark until its hallway has light. The scrubber and the
   generator serve it without using more. The dark and bad air hold there too.
