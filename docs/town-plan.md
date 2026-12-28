@@ -21,11 +21,12 @@ In the user's words:
 | The staff, one after another    | Each has a room for good, and does their work by day: Sally, Lyle, Auguste, Ramona        | Each tells of the next, further out   |
 | Medicine                        | A guest with a fever gets better day by day, then pays and thanks                         | Tells where something lies            |
 | Flour                           | More loaves the next morning                                                              |                                       |
-| A box of food                   | Four portions. Everybody who lives there has one a day, or half a one                     | The slip says so as soon as one is up |
+| A box of food                   | Four portions. Everybody who lives there has about one a day, by what is for dinner       | The slip says so as soon as one is up |
 | A box of water                  | Four portions, one a day for each. Whoever has none minds by noon                         | The slip says so as soon as one is up |
 | A trophy                        | Stands in the lobby, and is remarked on                                                   |                                       |
 | Money, wood, metal              | Money at once. Wood and metal are kept for what is made                                   | What is built lacks some              |
 | Tins, silver, paintings         | Sold to guests, by hand                                                                   |                                       |
+| Peaches in tins, wine, coffee   | One of them goes into a feast                                                             | The stove says which it would be      |
 | A burner, and pots              | The kitchen is built with them                                                            | The stove says where one would look   |
 | Comb, soap, book, blanket, wine | Kept in the chest. One guest a day at most asks for one of them, pays more and is happier |                                       |
 
@@ -121,16 +122,35 @@ comes home with whoever found them, also if the other stays out. They don't come
 
 ### Dinner
 
-- Once there is a kitchen there is a hot dinner at 18:30, by itself. It uses none of the food if there was a breakfast on that day, thin or
-  not, and a portion for each if there was none. So both together use up no more than that a day. Food that comes home later still makes a dinner until 20:30. A day without food has none.
+- Once there is a kitchen there is a hot dinner at 18:30, by itself. Food that comes home later still makes a dinner until 20:30.
+- **There are three, to pick at the stove** with E, by either player, from getting up until it is served. It can be changed until then.
+  If nobody picks, it is the usual one. A pick holds for that day only.
+
+  | Dinner     | Portions for so many heads  | With 6 | What it does                                                                    |
+  | ---------- | --------------------------- | ------ | ------------------------------------------------------------------------------- |
+  | Thin soup  | A quarter, rounded down     | 1      | No star, and some say so                                                        |
+  | The usual  | Half, rounded down          | 3      | A star, for a day                                                               |
+  | A feast    | One each, and a good thing  | 6      | Two stars, for two days, and each guest who is there pays $15 (`FEAST`)         |
+
+- **Breakfast takes less once there is a kitchen:** half a portion each, rounded up, and a thin one half of that. So a proper breakfast
+  and the usual dinner take one each a day together, as before. With soup it is three quarters, and with a feast one and a half.
+  On the day on which the kitchen gets done breakfast took it all, so the usual dinner takes nothing more. If nobody had breakfast,
+  a dinner takes at least one portion. Days without a kitchen are as they were.
+- **The good thing** is the first there is in the chest of tinned peaches, wine and coffee, by what one would miss least.
+- **Too little for what was picked:** it is the best that there is enough for, and the slip says so, before and after. Soup can always
+  be made of what breakfast left. While a breakfast is still to come, the stove keeps its food apart.
 - Who meant to go out goes after it, and who ordered supper to their room comes down instead. The first of all waits
   until 20:00 for a player who is home and up. For that one the bell rings three times, and candles stand along the desk.
   From then on guests ring for coffee, towels and the like again. See `luxuries.ts`.
 - While one is out, who is in builds, has dinner and opens the shop as ever. The first dinner doesn't wait for who is out, unless both are.
 - A bell rings, and all guests who are up and in come down to the lobby for 90 minutes, sit there or stand if no seat is left, and are happier by a
-  star for a day. Who is asleep or out isn't fetched, and who is ill or can't sleep has theirs brought up.
-- There is a steaming pot between candles, a hot cup in every hand, warmer light, and they talk.
-- `src/sim/dinner.ts` has what a dinner is, and knows nothing of the town. `src/game/sim/dinner.ts` says whether there is one.
+  star for a day, or by what the table above says. Who is asleep or out isn't fetched, and who is ill or can't sleep has theirs brought up.
+- There is a steaming pot between candles, a hot cup in every hand, warmer light, and they talk. Soup is pale and has no candles on its
+  table, and at a feast there is a roast.
+- `src/sim/dinner.ts` has what a dinner is, and knows nothing of the town. `src/game/sim/dinner.ts` says whether there is one,
+  `tonight.ts` what it takes and which it will be, and `stove.ts` who picks.
+- To try it: `?event=town-dinner` begins at the stove in the afternoon, with enough for any of the three. `?event=town-feast` begins in the
+  lobby shortly before one is served.
 
 ### The shop
 
@@ -339,7 +359,7 @@ A new game begins with it, and is saved. So does one with `?event=opening`, to t
   that is ready gives it to them. They never pay or leave, and no guest gets that room any more (`livedIn` in the inn's state,
   which knows nothing of who they are). They sleep in its bed, and the armorer works at its desk.
 - **Portions:** a box of food or water has four, and each guest and each of them has one of both a day (`portions.ts`). A thin breakfast is half
-  a one for each. If there are too few, guests go first. Whoever lives there and has had none by noon does no work until they have
+  of a proper one. With a kitchen the food is shared between breakfast and dinner: see "Dinner". If there are too few, guests go first. Whoever lives there and has had none by noon does no work until they have
   had some, and nobody works in the dark or in bad air. They say what they lack. They don't leave, and nobody dies of it. Who checks in after
   noon has had theirs, and so has who is brought home on that day. Once there is no air left they lie in their beds until the inn
   has aired, like the players. The slip says how many there are, and for how many.
