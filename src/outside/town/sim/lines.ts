@@ -20,7 +20,7 @@ export const LINES = {
   patientGets: { pages: 2 },
   patientBetter: { pages: 1 },
   patientUp: { pages: 2 },
-  /** Who couldn't sleep */
+  /** Who couldn't sleep, and sits in the lobby or has just paid */
   tellerTells: { pages: 3, hears: "armorer" },
   /** Who checks out on the first morning, once they have paid */
   leaverTells: { pages: 3, hears: "fridge" },
@@ -41,5 +41,7 @@ export const LINES = {
   bakerHasNoOven: { pages: 1 },
 } as const satisfies Readonly<Record<string, Line>>
 export type LineId = keyof typeof LINES
+/** What is told at the desk by who is about to leave, and stays for it. */
+export const TOLD_AT_DESK: readonly LineId[] = ["leaverTells", "tellerTells"]
 
 export const lineOf = (id: LineId): Line => LINES[id]

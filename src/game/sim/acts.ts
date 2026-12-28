@@ -20,7 +20,12 @@ import {
   type WareId,
 } from "@/src/outside/town/sim/gives"
 import { DAY } from "@/src/outside/town/sim/hours"
-import { lineOf, type HeardId, type LineId } from "@/src/outside/town/sim/lines"
+import {
+  lineOf,
+  TOLD_AT_DESK,
+  type HeardId,
+  type LineId,
+} from "@/src/outside/town/sim/lines"
 import { bakesAt, besideBeds, besideDoor } from "./places"
 import { favorActOf, giveFavor, type SmallThing } from "./favors"
 import { isAtGenerator, lacksFor, refuel } from "./generator"
@@ -430,7 +435,7 @@ export const talksOn = (
     if (inputOf(inputs, id).away === "forGood") return false
     const place = state.players.find((each) => each.id === id)?.place
     const at = placeOfTalker(state, who)
-    const far = line === "leaverTells" ? LEAVES_DESK : LEAVES
+    const far = TOLD_AT_DESK.includes(line) ? LEAVES_DESK : LEAVES
     return place && at && isBeside(world, place, at, far, config)
   })
   return on.length === all.length ? talks : Object.fromEntries(on)

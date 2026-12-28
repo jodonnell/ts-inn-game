@@ -8,7 +8,8 @@ import type { WholeState } from "./state"
 import { findRoom, type World } from "@/src/sim/world"
 import { chance } from "@/src/outside/combat/sim/yard/chance"
 import { hearing } from "./acts"
-import { lineOf } from "@/src/outside/town/sim/lines"
+import { lineOf, type LineId } from "@/src/outside/town/sim/lines"
+import { RESCUED } from "@/src/outside/town/sim/place"
 import { BREAD, RECOVERY } from "@/src/outside/town/sim/gives"
 import { freeSeat } from "./residents"
 import { innHas, takenOut } from "./storeroom"
@@ -25,9 +26,15 @@ import type { Town } from "./state"
 /** So far off that nothing else comes of it. */
 const LONG = 1200
 
+/** Whether nobody has told yet of the first who is shut in out there, who still is. */
+const isUntold = ({ teller, heard, residents }: Town) => {
+  const [first] = RESCUED
+  return teller === undefined && !heard.includes(first) && !residents[first]
+}
+
 /**
  * What the guest of the first morning tells whoever has just checked them out. To nobody else,
- * nor once they are gone.
+ * nor once they are gone. The next one who is checked out tells of who is shut in out there.
  */
 export const stepLeaver = (
   before: WholeState,
@@ -35,7 +42,8 @@ export const stepLeaver = (
   town: Town,
 ): Town => {
   const { leaver, ...rest } = town
-  if (leaver === undefined) return town
+  if (leaver === undefined)
+    return isUntold(town) ? told(before, after, town) : town
   const planIn = ({ guests }: WholeState) =>
     guests.find(({ id }) => id === leaver)?.plan
   const plan = planIn(after)
@@ -43,11 +51,25 @@ export const stepLeaver = (
   if (planIn(before) !== "checkOut" || plan !== "leave") return town
   const by = before.players.find(({ talk }) => talk?.guest === leaver)
   if (!by) return rest
-  const line = "leaverTells"
-  return {
-    ...hearing(rest, lineOf(line).hears),
-    talks: { ...rest.talks, [by.id]: { who: leaver, line, page: 0 } },
+  return telling(rest, by.id, leaver, "leaverTells")
+}
+
+const telling = (town: Town, to: string, who: string, line: LineId): Town => ({
+  ...hearing(town, lineOf(line).hears),
+  talks: { ...town.talks, [to]: { who, line, page: 0 } },
+})
+
+/** With who is shut in out there told of by whoever a player has just checked out. */
+const told = (before: WholeState, after: WholeState, town: Town): Town => {
+  const planIn = ({ guests }: WholeState, who: string) =>
+    guests.find(({ id }) => id === who)?.plan
+  for (const { id, talk } of before.players) {
+    const who = talk?.guest
+    if (!who || planIn(before, who) !== "checkOut") continue
+    if (planIn(after, who) === "leave")
+      return telling(town, id, who, "tellerTells")
   }
+  return town
 }
 
 /** The room with what the inn has of food and water. */
