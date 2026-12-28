@@ -22,7 +22,7 @@ In the user's words:
 | A box of food                   | A breakfast for everybody, or two thin ones                                               | The slip says so as soon as one is up |
 | A box of water                  | A day of it for everybody. Without, guests mind by noon                                   | The slip says so as soon as one is up |
 | A trophy                        | Stands in the lobby, and is remarked on                                                   |                                       |
-| Money, wood, metal              | Money at once. Wood and metal are kept for what is made                                   | What is built lacks some              |
+| Money, wood, metal              | Money at once. Tins, silver and paintings are sold to guests. Wood and metal are kept for what is made                                   | What is built lacks some              |
 | A burner, and pots              | The kitchen is built with them                                                            | The stove says where one would look   |
 | Comb, soap, book, blanket, wine | Kept in the chest. One guest a day at most asks for one of them, pays more and is happier |                                       |
 
@@ -112,8 +112,9 @@ comes home with whoever found them, also if the other stays out. They don't come
 - It stands in the supply closet beside the larder, has 40 cells (8 by 5, `CHEST` in `numbers.ts`) and is packed by the rules
   of the backpack. All players share it. The rules are in `src/outside/town/sim/chest.ts`, and those of the inn around it in
   `src/game/sim/storeroom.ts`.
-- What comes home goes into it by itself, but for what has a place of its own (food, water, cans of fuel, medicine, the trophy), what
-  is sold at once, and weapons, which stay in the backpack. What finds no room stays in the backpack too, and goes out again.
+- Whoever comes home still has all of it in their backpack. Only money is the inn's at once. What nobody puts away goes out
+  again, and takes up room there. What food and water there is can be put down at the larder too, with E. The first trip of a
+  game puts its fuel down by itself, for either player to pour it, and who leaves the game for good has all put away.
   Nothing in a backpack is the inn's: neither the baker nor what is made for the night takes from there. Only what is handed
   over by whoever carries it comes out of there too, before the inn's own: a can for the generator, medicine for the guest who
   is hurt, and the small thing that a guest asks for (`handedOver`).

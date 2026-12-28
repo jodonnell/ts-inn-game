@@ -47,6 +47,7 @@ export type TownWords = Readonly<{
     talk: string
     refuel: string
     openChest: string
+    putDown: string
     sell: string
     openShop: string
     goOn: string
@@ -282,7 +283,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       book: "somebody stopped at page 94",
       blanket: "warm, and hardly smells of dog",
       wine: "a good year. Nobody remembers which",
-      tins: "for the kitchen",
+      tins: "guests buy them, syrup and all",
       burner: "for the stove of the kitchen",
       pots: "for the kitchen. Nobody cooks in their hands",
       bandage: "good for a scratch. Nothing out here leaves one",
@@ -367,6 +368,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       talk: "Talk",
       refuel: "Pour in a can of fuel",
       openChest: "Open the chest",
+      putDown: "Put down what you brought to eat and drink",
       sell: "Sell them something",
       openShop: "Open the shop",
       goOn: "Go on",
@@ -622,7 +624,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       book: "alguien lo dejó en la página 94",
       blanket: "abriga, y apenas huele a perro",
       wine: "de un buen año. Nadie recuerda cuál",
-      tins: "para la cocina",
+      tins: "los huéspedes lo compran, con almíbar y todo",
       burner: "para el fogón de la cocina",
       pots: "para la cocina. Nadie guisa en las manos",
       bandage: "para un rasguño. Aquí fuera nada deja solo eso",
@@ -708,6 +710,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       talk: "Hablar",
       refuel: "Echar un bidón",
       openChest: "Abrir el baúl",
+      putDown: "Dejar la comida y el agua que traes",
       sell: "Venderle algo",
       openShop: "Abrir la tienda",
       goOn: "Seguir",

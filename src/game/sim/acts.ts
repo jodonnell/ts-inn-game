@@ -21,12 +21,18 @@ import {
   type MealId,
   type WareId,
 } from "@/src/outside/town/sim/gives"
+import type { LootId } from "@/src/outside/town/sim/place"
 import { DAY } from "@/src/outside/town/sim/hours"
 import { lineOf, type HeardId, type LineId } from "@/src/outside/town/sim/lines"
 import { bakesAt, besideBeds, besideDoor } from "./places"
 import { favorActOf, giveFavor, type SmallThing } from "./favors"
 import { isAtGenerator, lacksFor, refuel } from "./generator"
-import { breakfastActOf, doBreakfast, type AtBreakfast } from "./breakfast"
+import {
+  breakfastActOf,
+  doBreakfast,
+  isAtLarder,
+  type AtBreakfast,
+} from "./breakfast"
 import { doEventAct, eventActOf, type EventAct } from "./events/acts"
 import type { Town } from "./state"
 import { buyerFor } from "./selling"
@@ -38,6 +44,8 @@ import {
   innHas,
   isAtChest,
   opened,
+  packAtHome,
+  putDown,
   takenOut,
 } from "./storeroom"
 
@@ -57,6 +65,8 @@ export type Act =
   | Readonly<{ kind: "refuel"; lacks: "fuel" | "room" | null }>
   | Readonly<{ kind: "give"; what: SmallThing }>
   | Readonly<{ kind: "openChest" }>
+  /** Food and water out of the backpack, at the larder. */
+  | Readonly<{ kind: "putDown" }>
   | Readonly<{ kind: "takeBread" }>
   | Readonly<{ kind: "giveBread"; guest: string }>
   | Readonly<{ kind: "eat"; meal: MealId }>
@@ -72,6 +82,8 @@ const tiles = (many: number, { unitsPerTile }: Config) => many * unitsPerTile
 /** How near one has to be, in tiles: to who speaks, and to a thing. */
 const TALKS = 1.9
 const REACH = 1.3
+/** What there is a place for in the larder. */
+const IN_LARDER: readonly LootId[] = ["food", "water"]
 /** Who goes so far away has heard enough. */
 const LEAVES = 3.2
 /** Who has checked somebody out may stand further off, with the desk between them. */
@@ -227,6 +239,11 @@ export const actOf = (
       })
     : undefined
   if (wanted) return { kind: "giveBread", guest: wanted.guest }
+  if (
+    packAtHome(town, id).some(({ what }) => IN_LARDER.includes(what)) &&
+    isAtLarder(world, place, config)
+  )
+    return { kind: "putDown" }
   const does = breakfastActOf(world, state, player, config)
   if (does) return { kind: "breakfast", does }
   const bakery = bakesAt(world, config)
@@ -376,6 +393,8 @@ export const doAct = (
       return giveFavor(state, playerId)
     case "openChest":
       return opened(state, playerId)
+    case "putDown":
+      return { ...state, town: putDown(town, playerId, IN_LARDER) }
     case "sell": {
       const { guest } = act
       const tap = { kind: "greet", guest } as const

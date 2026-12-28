@@ -9,6 +9,7 @@ import { DAY } from "@/src/outside/town/sim/hours"
 import { OPENING, TOWN_CONFIG } from "./config"
 import { OPENS_ON, firstMorning } from "./firstMorning"
 import { refuel } from "./generator"
+import { putDown } from "./storeroom"
 import { goOut } from "./leaving"
 import { nearestOf, openingActOf, THINGS } from "./openingActs"
 import { isInOpening, nightMinute } from "./stepTown"
@@ -298,8 +299,13 @@ const stepTrip = (next: WholeState, opening: Opening): WholeState => {
   const town = { ...next.town!, opening }
   if (next.yard) return { ...next, town }
   // What they bring is no news: they pour it in themselves.
-  const { news: _, ...home } = town
+  const { news: _, ...rest } = town
   void _
+  // Whoever carries a can, any of them can pour it.
+  const home = next.players.reduce(
+    (now: Town, { id }) => putDown(now, id, ["fuel", "littleFuel"]),
+    rest,
+  )
   const { took, skips } = opening
   const since = next.step
   return {

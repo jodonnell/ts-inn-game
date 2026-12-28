@@ -1,5 +1,6 @@
 import { isArm } from "@/src/outside/town/sim/arming"
 import {
+  allPutAway,
   chestDoes,
   isPutting,
   partedWith,
@@ -98,7 +99,7 @@ export const isAtChest = (
 
 /** The town with these in the chest and the backpacks. Whoever has a weapon with them keeps it. */
 const withStore = (town: Town, { chest, stock, packs }: Store): Town => ({
-  ...{ ...town, chest, stock, packs },
+  ...{ ...town, chest, stock, packs: { ...town.packs, ...packs } },
   people: {
     ...town.people,
     ...Object.fromEntries(
@@ -109,6 +110,27 @@ const withStore = (town: Town, { chest, stock, packs }: Store): Town => ({
     ),
   },
 })
+
+/** With all but weapons put away that this player has with them, as far as there is room. */
+export const putAllAway = (town: Town, id: string): Town => {
+  const store = storeOf(town, [id])
+  const next = allPutAway(store, id)
+  return next === store ? town : withStore(town, next)
+}
+
+/** With all of these that a player has with them at the places of their own. */
+export const putDown = (
+  town: Town,
+  id: string,
+  these: readonly LootId[],
+): Town => {
+  const all = packAtHome(town, id)
+  const left = all.filter(({ what }) => !these.includes(what))
+  if (left.length === all.length) return town
+  const stock = { ...town.stock }
+  for (const { what } of all) if (these.includes(what)) stock[what] += 1
+  return { ...town, stock, packs: { ...town.packs, [id]: left } }
+}
 
 /** With somebody at the open chest from this step on, or beside this guest, who buys things. */
 export const opened = (

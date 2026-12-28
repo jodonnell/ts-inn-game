@@ -13,7 +13,15 @@ import { innWorld } from "@/src/sim/rooms"
 import { isStuck } from "@/src/sim/walking"
 import { insideFrontDoor } from "@/src/sim/ways"
 import { distance, isInStreet, roomAt } from "@/src/sim/world"
-import { after, atTime, begun, hidden, until, withTown } from "./days"
+import {
+  after,
+  atTime,
+  begun,
+  hidden,
+  until,
+  withPutAway,
+  withTown,
+} from "./days"
 
 /* Coming home by day: into the lobby, with the day going on. */
 
@@ -81,8 +89,9 @@ describe.each([[["ann"]], [["ann", "bob"]]])(
       )
     })
 
-    it("have what they brought in its place at once", () => {
-      const { stock } = home.town!
+    it("have what they brought in its place once it is put away", () => {
+      expect(home.town!.stock).toEqual(out.town!.stock)
+      const { stock } = withPutAway(home).town!
       const { stock: was } = out.town!
       for (const what of ["water", "food", "fuel"] as const)
         expect(stock[what]).toBe(was[what] + 1)

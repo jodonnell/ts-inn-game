@@ -21,7 +21,7 @@ import type { Town, WholeState } from "./state"
 const NEAR = { begins: 1.9, ends: 3.2 }
 
 /** Whether a guest is somebody to sell to: not who only does what the town has them do. */
-const isBuyer = (town: Town, guest: Guest): boolean =>
+export const isBuyer = (town: Town, guest: Guest): boolean =>
   !isOut(guest) &&
   !isAsleep(guest) &&
   !isInBed(guest) &&

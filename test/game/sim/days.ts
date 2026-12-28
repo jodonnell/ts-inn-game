@@ -1,5 +1,6 @@
 import { NO_INPUT, type Inputs } from "@/src/shared/sim/input"
 import { innWorld } from "@/src/sim/rooms"
+import { putAllAway } from "@/src/game/sim/storeroom"
 import type { WholeState } from "@/src/game/sim/state"
 import { tick } from "@/src/game/sim/tick"
 import { afternoonInTown } from "@/src/game/sim/begin"
@@ -84,6 +85,15 @@ export const beside = (kind: Furniture["kind"]): Place => {
   }
   throw new Error(`There is nowhere to stand at a ${kind}`)
 }
+
+/** With all but weapons put away that they have in their backpacks. */
+export const withPutAway = (state: WholeState): WholeState => ({
+  ...state,
+  town: state.players.reduce(
+    (town, { id }) => putAllAway(town, id),
+    state.town!,
+  ),
+})
 
 /** The same moment, but at another time of that day. */
 export const atTime = (state: WholeState, minute: number): WholeState => {
