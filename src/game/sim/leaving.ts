@@ -34,7 +34,7 @@ import { mapOf } from "@/src/outside/town/sim/theMap"
 import type { Place, World } from "@/src/sim/world"
 import { chance } from "@/src/outside/combat/sim/yard/chance"
 import { withTips } from "./barter"
-import { packAtHome, storeOf } from "./storeroom"
+import { hasToUnpack, packAtHome, storeOf } from "./storeroom"
 import { afterTrip } from "./events/seeking"
 import type { NightNews, Town, WholeState } from "./state"
 
@@ -148,6 +148,12 @@ export const goOut = (
       packs: storeOf(town, Object.keys(town.people)).packs,
       // On a trip that goes on, what guests told of is there already, or was found.
       night: town.night ? night : withTips(night, town.tips),
+      ...(town.unpacks && {
+        unpacks: {
+          ...town.unpacks,
+          ...told(town.unpacks, goers),
+        },
+      }),
       talks: without(town.talks, goers),
       rests: town.rests.filter(stays),
       carries,
@@ -166,6 +172,23 @@ const withMoney = (
   const day = dayOf(timeOf(state, config), config)
   const pays = many * FOUND.money.worth
   return { ...state, earned: withEarned(state, pays, day) }
+}
+
+/** Who of these has been told by now that what they bring is to be put away. */
+const told = (
+  unpacks: NonNullable<Town["unpacks"]>,
+  goers: readonly string[],
+): NonNullable<Town["unpacks"]> =>
+  Object.fromEntries(
+    goers.filter((id) => unpacks[id]).map((id) => [id, "known" as const]),
+  )
+
+/** The same with those who have come home with something for the first time. */
+export const telling = (town: Town, ids: readonly string[]): Town => {
+  const first = ids.filter((id) => !town.unpacks?.[id] && hasToUnpack(town, id))
+  if (first.length === 0) return town
+  const now = Object.fromEntries(first.map((id) => [id, "now" as const]))
+  return { ...town, unpacks: { ...town.unpacks, ...now } }
 }
 
 /** What of all this somebody didn't have before. */
@@ -258,13 +281,14 @@ export const comeIn = (
     id,
     isIn(id) ? pack.filter(({ what }) => what !== "money") : [],
   ])
-  const town: Town = {
+  const unpacked: Town = {
     ...rest,
     had: LOOT.filter(
       (each) => rest.had.includes(each) || brought.includes(each),
     ),
     packs: { ...rest.packs, ...(Object.fromEntries(kept) as Town["packs"]) },
   }
+  const town = telling(unpacked, ids)
   const map = mapOf(rest.map)
   const isBakerNew = ids.some(isIn) && comesIn(map, street.night.baker)
   const players = [...paid.players]

@@ -30,6 +30,10 @@ export const packAtHome = (
   id: string,
 ): Pack => packs[id] ?? packOf(people[id].arms.filter(isArm), placesIn(owns))
 
+/** Whether somebody has anything with them that isn't there to fight with. */
+export const hasToUnpack = (town: Town, id: string): boolean =>
+  packAtHome(town, id).some(({ what }) => !isArm(what))
+
 /** The chest, and all backpacks. */
 export const storeOf = (town: Town, players: readonly string[]): Store => ({
   ...{ chest: town.chest, stock: town.stock, places: placesIn(town.owns) },

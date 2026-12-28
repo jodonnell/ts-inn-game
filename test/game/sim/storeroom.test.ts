@@ -93,6 +93,26 @@ describe("what comes home", () => {
     expect(isLetIn(home)).toBe(true)
   })
 
+  it("is said to go out again, once: the first time that one brings something", () => {
+    const says = (state: WholeState, id = "ann") =>
+      homeHudOf(innWorld, state, id)!.isToUnpack
+    expect(says(from)).toBe(false)
+    expect([says(home), says(home, "bob")]).toEqual([true, true])
+    expect(says(withPutAway(home))).toBe(false)
+    expect(isLetIn(home)).toBe(true)
+    // Nor of a weapon, which goes along anyway, nor of nothing
+    const armed = { ann: packOf(["shotgun"]), bob: [] }
+    const back = backWith(from, armed)
+    expect([says(back), says(back, "bob")]).toEqual([false, false])
+    const later = atTime(home, DAY.evening + 60)
+    const again = backWith(later, packs)
+    expect(again.town!.packs.ann).toHaveLength(4)
+    expect(says(again)).toBe(false)
+    expect(isLetIn(again)).toBe(true)
+    const wrong = { unpacks: { ann: "ever" } } as unknown as Partial<Town>
+    expect(isLetIn(withTown(home, wrong))).toBe(false)
+  })
+
   it("isn't the inn's until it is put away, all but weapons at once", () => {
     for (const what of ["food", "wood", "wine", "medicine"] as const) {
       const before = innHas(home.town!, what)

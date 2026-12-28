@@ -78,6 +78,8 @@ describe.each([[["ann"]], [["ann", "bob"]]])("the way out for %j", (all) => {
     expect(opening!.at).toBe("pours")
     expect(stock.littleFuel).toBe(1)
     expect([tank, news, night]).toEqual([0, undefined, undefined])
+    // The fuel is put down by itself, so it is no first time to be told to put things away.
+    expect(home.town!.unpacks ?? {}).toEqual({})
     for (const { place, inBed } of home.players) {
       expect(roomAt(innWorld, place)).toBe(roomAt(innWorld, innWorld.desk))
       expect(inBed).toBeUndefined()

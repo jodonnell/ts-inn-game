@@ -267,6 +267,16 @@ describe("the chest", () => {
   })
 })
 
+it("says on the slip that what one carries goes out again, until it is put away", () => {
+  const home = withTown(begun(), {
+    ...{ packs: { ann: packOf(["wine"]) }, unpacks: { ann: "now" as const } },
+  })
+  const show = mount(home)
+  expect(screen.getByText(text.isToUnpack)).toBeDefined()
+  show(withTown(home, { packs: { ann: [] } }))
+  expect(screen.queryByText(text.isToUnpack)).toBeNull()
+})
+
 it("asks for scrap metal alone for the filter, and says how much of it", () => {
   const first = begun()
   const { place } = waresAt(innWorld, CONFIG).find(

@@ -119,6 +119,11 @@ export type Town = Readonly<{
   packs: Readonly<Record<string, Pack>>
   /** Who has the chest open, or sells what is in it. It is missing while nobody does. */
   looks?: Readonly<Record<string, Look>>
+  /**
+   * Who has been told that what they bring stays in their backpack until they put it away: now, as
+   * they have come home with something for the first time, or on a day before.
+   */
+  unpacks?: Readonly<Record<string, "now" | "known">>
   /** What is left in the generator: see generator.ts. */
   tank: number
   /** What is true of each player, wherever they are: see people.ts. */

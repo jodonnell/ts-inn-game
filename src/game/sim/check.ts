@@ -123,6 +123,7 @@ const townIn = (world: World): Is<Town> => {
         }),
       ),
     ),
+    unpacks: maybe(listed(keyOf({ now: 0, known: 0 }))),
     tank: whole(0, TANK.holds),
     ...{ had: setOf(isLoot), heard: setOf(isHeard), bags: isBags },
     people: listed(
@@ -239,6 +240,10 @@ const isStoreRight = ({ yard, town, players }: WholeState) =>
   ) &&
   isOfThem(
     town?.looks,
+    players.map(({ id }) => id),
+  ) &&
+  isOfThem(
+    town?.unpacks,
     players.map(({ id }) => id),
   ) &&
   (yard?.arena === "street") === (town?.night !== undefined) &&

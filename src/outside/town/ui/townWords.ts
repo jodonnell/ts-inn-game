@@ -91,6 +91,9 @@ export type TownWords = Readonly<{
   /** The chest at the inn, and what F does there */
   chest: string
   putAway: string
+  /** The first time that one comes home with something, and at what is built with that */
+  isToUnpack: string
+  isInPack: string
   /** What it is called beside a guest who buys what is in it, and what E does there */
   sells: string
   sell: string
@@ -418,6 +421,9 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
     found: "Found",
     chest: "Chest",
     putAway: "put all away",
+    isToUnpack:
+      "What you brought is still in your backpack, and goes out with you again. Put it in the chest in the supply closet, or sell it to a guest.",
+    isInPack: "Some of it is in your backpack. Put it in the chest first.",
     sells: "To be sold",
     sell: "sell",
     trash: "hold to throw away for good",
@@ -760,6 +766,9 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
     found: "Encontrado",
     chest: "Baúl",
     putAway: "guardar todo",
+    isToUnpack:
+      "Lo que has traído sigue en tu mochila, y volverá a salir contigo. Guárdalo en el baúl del cuarto de suministros, o véndeselo a un huésped.",
+    isInPack: "Algo de eso está en tu mochila. Guárdalo antes en el baúl.",
     sells: "En venta",
     sell: "vender",
     trash: "mantener para tirarlo del todo",

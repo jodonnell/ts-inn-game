@@ -118,6 +118,8 @@ comes home with whoever found them, also if the other stays out. They don't come
   Nothing in a backpack is the inn's: neither the baker nor what is made for the night takes from there. Only what is handed
   over by whoever carries it comes out of there too, before the inn's own: a can for the generator, medicine for the guest who
   is hurt, and the small thing that a guest asks for (`handedOver`).
+- The slip says so the first time that one comes home with something, until it is put away or taken out again
+  (`Town.unpacks`). What is to be built says so as well to who has some of what it lacks in their backpack.
 - E opens it, with the backpack beside it. The keys, the mouse and the gamepad are those of a search outside, but things in
   the chest can be moved, turned and shoved as well, and F puts all away but weapons. It closes with Q, or by walking off.
 - Food, water, fuel and medicine go from there to the places that the inn uses them from, and take no room in the chest.

@@ -10,7 +10,7 @@ import { OPENING, TOWN_CONFIG } from "./config"
 import { OPENS_ON, firstMorning } from "./firstMorning"
 import { refuel } from "./generator"
 import { putDown } from "./storeroom"
-import { goOut } from "./leaving"
+import { goOut, telling } from "./leaving"
 import { nearestOf, openingActOf, THINGS } from "./openingActs"
 import { isInOpening, nightMinute } from "./stepTown"
 import { doorsTo } from "./theWay"
@@ -299,8 +299,8 @@ const stepTrip = (next: WholeState, opening: Opening): WholeState => {
   const town = { ...next.town!, opening }
   if (next.yard) return { ...next, town }
   // What they bring is no news: they pour it in themselves.
-  const { news: _, ...rest } = town
-  void _
+  const { news: _, unpacks: __, ...rest } = town
+  void [_, __]
   // Whoever carries a can, any of them can pour it.
   const home = next.players.reduce(
     (now: Town, { id }) => putDown(now, id, ["fuel", "littleFuel"]),
@@ -310,7 +310,13 @@ const stepTrip = (next: WholeState, opening: Opening): WholeState => {
   const since = next.step
   return {
     ...next,
-    town: { ...home, opening: { at: "pours", since, took, skips } },
+    town: {
+      ...telling(
+        home,
+        next.players.map(({ id }) => id),
+      ),
+      opening: { at: "pours", since, took, skips },
+    },
   }
 }
 
