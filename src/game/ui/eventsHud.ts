@@ -3,7 +3,7 @@ import { TOWN_CONFIG } from "@/src/game/sim/config"
 import type { EventAct } from "@/src/game/sim/events/acts"
 import { eventLineOf, type NoteId } from "@/src/game/sim/events/lines"
 import { namedBy } from "@/src/game/sim/events/noMask"
-import type { EventTalk, NoMask } from "@/src/game/sim/events/state"
+import type { EventsNow, EventTalk, NoMask } from "@/src/game/sim/events/state"
 import type { WholeState } from "@/src/game/sim/state"
 import type { LootId } from "@/src/outside/town/sim/place"
 import { mapOf } from "@/src/outside/town/sim/theMap"
@@ -20,6 +20,8 @@ export type Saying = Readonly<{ who: string }> &
     | Readonly<{ says: "counts"; number: number }>
     /** Somebody's name, by which of all there are, and what they make of that. */
     | Readonly<{ says: "names" | "isNamed"; number: number }>
+    /** Who doesn't get a room, on their way out. */
+    | Readonly<{ says: "sentAway"; number: number }>
   )
 
 export type EventsHud = Readonly<{
@@ -71,6 +73,13 @@ const saidBy = (
     : []
 }
 
+/** Only one of them is sent away. If nobody decides, both go by themselves. */
+const sentAwayIn = ({ twoGroups }: EventsNow): readonly Saying[] => {
+  if (twoGroups?.does !== "goes" || twoGroups.ones.length !== 1) return []
+  const [{ id: who, look: number }] = twoGroups.ones
+  return [{ who, says: "sentAway", number }]
+}
+
 const missingIn = (
   world: World,
   { town, guests }: WholeState,
@@ -99,7 +108,10 @@ export const eventsHudOf = (
       ? { ...talk, isLast: talk.page + 1 >= eventLineOf(talk.line).pages }
       : null,
     act: act?.kind === "event" && own.inBed === undefined ? act.act : null,
-    sayings: noMask ? saidBy(world, state, noMask) : [],
+    sayings: [
+      ...(noMask ? saidBy(world, state, noMask) : []),
+      ...sentAwayIn(town.events),
+    ],
     note: note
       ? {
           ...{ id: note.id, what: note.what ?? null },

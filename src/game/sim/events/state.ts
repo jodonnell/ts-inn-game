@@ -85,6 +85,22 @@ export type Pantry = Walker &
     hasEaten?: true
   }>
 
+/** Who speaks for some who want a room, and what they give for it. */
+export type Group = Walker &
+  Readonly<{
+    id: string
+    look: number
+    offers: "fuel" | "food" | "medicine" | "metal"
+  }>
+
+/** Two groups who won't sleep under one roof: see twoGroups.ts. */
+export type TwoGroups = Readonly<{
+  /** Those who are still there. */
+  ones: readonly Group[]
+  does: "come" | "ask" | "goes"
+  since: number
+}>
+
 export type EventsNow = Readonly<{
   talks?: Readonly<Record<string, EventTalk>>
   /** What was told last, to everybody. */
@@ -93,6 +109,7 @@ export type EventsNow = Readonly<{
   hose?: Hose
   wentOut?: WentOut
   pantry?: Pantry
+  twoGroups?: TwoGroups
 }>
 
 /** The guests who only do what an event has them do. */

@@ -28,6 +28,8 @@ export type EventWords = Readonly<{
   names: readonly string[]
   greets: (name: string) => string
   isNamed: readonly string[]
+  /** What those say who don't get a room. */
+  sentAway: readonly string[]
 }>
 
 const NAMES = [
@@ -40,6 +42,15 @@ const NAMES = [
   "Otto Crumb",
   "Winifred Peel",
 ] as const
+
+const BED_FOR = {
+  yes: "Give them a room. The others go",
+  no: "Or walk off, and hear the others",
+}
+const CAMA_POR = {
+  yes: "Darles una habitación. Los otros se van",
+  no: "O alejarse, y escuchar a los otros",
+}
 
 export const EVENT_WORDS: Readonly<Record<Locale, EventWords>> = {
   en: {
@@ -68,8 +79,35 @@ export const EVENT_WORDS: Readonly<Record<Locale, EventWords>> = {
         "You came out for me. Nobody has ever come out for me. Please take this.",
       ],
       wentOutIsOdd: ["…"],
+      bedForFuel: [
+        "One room, please. Not next to them. Not above them either.",
+        "It's them or us, I'm afraid. They know what they did at the car wash.",
+        "There's a full can of fuel in it for you.",
+      ],
+      bedForFood: [
+        "A room, please. And we'd sleep better if those two weren't in the building.",
+        "We shared a tent with them for a week. We won't be sharing a roof.",
+        "We've got a box of food we could leave with you. Most of it is soup.",
+      ],
+      bedForMedicine: [
+        "Do you have a room? Don't tell the others that we asked. They'll ask as well.",
+        "They hum. All night, the same bit. We can't be in one house with that.",
+        "We'd give you our medicine. We only need it when they're near.",
+      ],
+      bedForMetal: [
+        "We were here first. We held the door for them, that's all.",
+        "Somebody sleeps in the car tonight, and it's a small car, and it's theirs.",
+        "We have scrap metal. Good scrap. Some of it was a tuba.",
+      ],
+      bedNotReady: [
+        "We'll wait until a room is made up. If they can stand there, so can we.",
+      ],
     },
     offers: {
+      bedForFuel: BED_FOR,
+      bedForFood: BED_FOR,
+      bedForMedicine: BED_FOR,
+      bedForMetal: BED_FOR,
       noMaskAsks: {
         yes: "Let them in. They look thirsty",
         no: "Or walk off, and leave them out there",
@@ -92,6 +130,10 @@ export const EVENT_WORDS: Readonly<Record<Locale, EventWords>> = {
         `Room ${room} went out for a short walk, and isn't back.`,
       wentOutBack: (room) =>
         `Room ${room} has checked out. They didn't say a word.`,
+      bedsTwo: () =>
+        "Two groups have come in at once. Each wants a room, and not with the other here.",
+      bedsGiven: (what) => `For the house: ${what}.`,
+      bedsBothGo: () => "Both groups have gone, on opposite sides of the road.",
       pantryHeard: () => "Something is pattering about in the supply closet.",
       pantryLess: () =>
         "There is a box of food fewer. It was opened from the inside.",
@@ -105,6 +147,11 @@ export const EVENT_WORDS: Readonly<Record<Locale, EventWords>> = {
     counts: (number) => `… ${number} …`,
     names: NAMES,
     greets: (name) => `You're ${name}.`,
+    sentAway: [
+      "We'd have been lovely guests. Ask anybody but them.",
+      "Give them our regards. No, don't.",
+      "We didn't like the wallpaper anyway.",
+    ],
     isNamed: ["I never told anybody that.", "Do we know each other?"],
   },
   es: {
@@ -133,8 +180,35 @@ export const EVENT_WORDS: Readonly<Record<Locale, EventWords>> = {
         "Ha salido a buscarme. A mí nunca me había buscado nadie. Tenga, por favor.",
       ],
       wentOutIsOdd: ["…"],
+      bedForFuel: [
+        "Una habitación, por favor. Que no esté al lado de la suya. Ni encima.",
+        "O ellos o nosotros, me temo. Ya saben lo que hicieron en el túnel de lavado.",
+        "Hay un bidón lleno de gasóleo para usted.",
+      ],
+      bedForFood: [
+        "Una habitación, por favor. Y dormiríamos mejor sin esos dos en el edificio.",
+        "Compartimos una tienda de campaña con ellos una semana. Un techo, no.",
+        "Podemos dejarle una caja de comida. Casi todo es sopa.",
+      ],
+      bedForMedicine: [
+        "¿Tiene habitación? No les diga a los otros que hemos preguntado. Preguntarán también.",
+        "Tararean. Toda la noche, el mismo trozo. No podemos estar en una casa con eso.",
+        "Le daríamos nuestra medicina. Solo la necesitamos cuando están cerca.",
+      ],
+      bedForMetal: [
+        "Nosotros llegamos primero. Solo les sujetamos la puerta.",
+        "Alguien duerme hoy en el coche, y es un coche pequeño, y es el suyo.",
+        "Tenemos chatarra. De la buena. Una parte fue una tuba.",
+      ],
+      bedNotReady: [
+        "Esperamos a que haya una habitación lista. Si ellos aguantan aquí de pie, nosotros también.",
+      ],
     },
     offers: {
+      bedForFuel: CAMA_POR,
+      bedForFood: CAMA_POR,
+      bedForMedicine: CAMA_POR,
+      bedForMetal: CAMA_POR,
       noMaskAsks: {
         yes: "Dejar que pase. Parece que tiene sed",
         no: "O alejarse, y dejar que se quede fuera",
@@ -160,6 +234,11 @@ export const EVENT_WORDS: Readonly<Record<Locale, EventWords>> = {
         `Habitación ${room}: salió a dar un paseo corto, y no ha vuelto.`,
       wentOutBack: (room) =>
         `Habitación ${room}: se ha marchado. No ha dicho ni una palabra.`,
+      bedsTwo: () =>
+        "Han entrado dos grupos a la vez. Cada uno quiere una habitación, pero no con el otro aquí.",
+      bedsGiven: (what) => `Para la casa: ${what}.`,
+      bedsBothGo: () =>
+        "Los dos grupos se han marchado, cada uno por su lado de la carretera.",
       pantryHeard: () => "Algo corretea por el cuarto de suministros.",
       pantryLess: () =>
         "Hay una caja de comida menos. La han abierto desde dentro.",
@@ -173,6 +252,11 @@ export const EVENT_WORDS: Readonly<Record<Locale, EventWords>> = {
     counts: (number) => `… ${number} …`,
     names: NAMES,
     greets: (name) => `Usted es ${name}.`,
+    sentAway: [
+      "Habríamos sido unos clientes encantadores. Pregunte a cualquiera menos a ellos.",
+      "Salúdelos de nuestra parte. No, mejor no.",
+      "El papel de la pared tampoco nos gustaba.",
+    ],
     isNamed: ["Eso no se lo he dicho a nadie.", "¿Nos conocemos?"],
   },
 }

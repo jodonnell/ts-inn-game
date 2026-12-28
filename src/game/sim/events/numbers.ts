@@ -85,3 +85,14 @@ export const PANTRY = {
   /** From how far one can pick it up then, in tiles. */
   reach: 1.7,
 } as const
+
+/** Two who both want a room: see twoGroups.ts. Times are in minutes after midnight. */
+export const TWO_GROUPS = {
+  comes: { from: 15 * 60 + 30, to: 18 * 60 },
+  offers: ["fuel", "food", "medicine", "metal"],
+  /** They wait for so many minutes. */
+  waits: 4 * 60,
+  /** They stand so far from the bell, from any door, and from each other, in tiles. */
+  ...{ fromDesk: 2.6, fromDoor: 2.5, apart: 3 },
+  looks: 8,
+} as const

@@ -4,8 +4,11 @@ import type { EventsNow } from "./state"
 
 /* Whom an event brings, for who draws them: as guests, though the inn knows nothing of them. */
 
-export const walkersOf = ({ noMask }: EventsNow = {}): readonly Guest[] =>
-  [noMask].flatMap((who) => {
+export const walkersOf = ({
+  noMask,
+  twoGroups,
+}: EventsNow = {}): readonly Guest[] =>
+  [noMask, ...(twoGroups?.ones ?? [])].flatMap((who) => {
     if (!who) return []
     const { id, look, place, through } = who
     return [

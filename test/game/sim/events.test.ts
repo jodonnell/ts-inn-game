@@ -12,14 +12,15 @@ import { innWorld } from "@/src/sim/rooms"
 import { weatherAt } from "@/src/shared/sim/weather"
 import { nowOf } from "@/src/game/sim/weather"
 import { rainIn } from "@/src/sim/storm"
-import { after, atTime, begun } from "./days"
+import { after, atTime, begun, withTown } from "./days"
 
 /* What a day at the inn brings in a game with a town: when, and how often. */
 
 /** What each of so many days after the first brings. */
 const daysOf = (seed: number, count = 120) => {
   let state: WholeState = {
-    ...begun(),
+    // Some of them need what somebody has brought home.
+    ...withTown(begun(), { had: ["food"] }),
     troubles: { random: seed, day: 0, seen: [], due: [] },
   }
   return Array.from({ length: count }, (_, i) => {
@@ -44,7 +45,7 @@ describe("what goes wrong on the days of a game with a town", () => {
       const days = daysOf(seed)
       expect(Math.max(...days.map(({ length }) => length))).toBe(1)
       const share = days.flat().length / days.length
-      expect(share).toBeGreaterThan(0.25)
+      expect(share).toBeGreaterThan(0.35)
       expect(share).toBeLessThan(0.65)
     }
   })

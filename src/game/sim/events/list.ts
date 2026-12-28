@@ -3,6 +3,7 @@ import { hose } from "./hose"
 import { noMask } from "./noMask"
 import { pantry } from "./pantry"
 import type { TownEvent } from "./townEvent"
+import { twoGroups } from "./twoGroups"
 import { wentOut } from "./wentOut"
 
 /*
@@ -12,7 +13,13 @@ import { wentOut } from "./wentOut"
  */
 
 /** Those that only a game with a town has. */
-export const NEW_EVENTS: readonly TownEvent[] = [noMask, hose, wentOut, pantry]
+export const NEW_EVENTS: readonly TownEvent[] = [
+  twoGroups,
+  noMask,
+  hose,
+  wentOut,
+  pantry,
+]
 
 export const TOWN_EVENTS: readonly TownEvent[] = [
   ...LATER_EVENTS,

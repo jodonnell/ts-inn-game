@@ -21,6 +21,12 @@ export const EVENT_LINES = {
   /** Who went for a walk, as they are fetched, and as they have come back by themselves */
   wentOutThanks: { pages: 2 },
   wentOutIsOdd: { pages: 1 },
+  /** Who wants a room that others want as well, by what they give for it */
+  bedForFuel: { pages: 3, offers: true },
+  bedForFood: { pages: 3, offers: true },
+  bedForMedicine: { pages: 3, offers: true },
+  bedForMetal: { pages: 3, offers: true },
+  bedNotReady: { pages: 1 },
 } as const satisfies Readonly<Record<string, Line>>
 export type EventLineId = keyof typeof EVENT_LINES
 
@@ -35,6 +41,9 @@ export const NOTES = {
   wentOutGoes: 0,
   wentOutMissing: 0,
   wentOutBack: 0,
+  bedsTwo: 0,
+  bedsGiven: 0,
+  bedsBothGo: 0,
   pantryHeard: 0,
   pantryLess: 0,
   pantryCaught: 0,

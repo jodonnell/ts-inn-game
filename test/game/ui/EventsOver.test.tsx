@@ -131,3 +131,26 @@ it("says that one can pick it up, once what is in the pantry has curled up", () 
   show(withTown(at, { events: { pantry: { ...pantry, does: "curls" } } }))
   expect(screen.getByText(text.does.pickUp)).toBeDefined()
 })
+
+it("has who is sent away say something as they go, but not if both go by themselves", () => {
+  const come = until(
+    eventInTown(innWorld, { seed: 5, players: ["ann"], event: "two-groups" }),
+    ({ town }) => town?.events?.twoGroups?.does === "ask",
+  )
+  const both = come.town!.events!.twoGroups!
+  const goes = (many: number) =>
+    withTown(come, {
+      events: {
+        twoGroups: {
+          ...{ does: "goes", since: come.step },
+          ones: both.ones.slice(0, many),
+        },
+      },
+    })
+  const isSaid = () =>
+    screen.queryByText((each) => text.sentAway.includes(each))
+  const show = mount(goes(2))
+  expect(isSaid()).toBeNull()
+  show(goes(1))
+  expect(isSaid()).not.toBeNull()
+})

@@ -16,7 +16,7 @@ import {
 import { lobbySeats } from "../places"
 import type { WholeState } from "../state"
 import { takenOut } from "../storeroom"
-import { told, walked, withEvents } from "./now"
+import { gained, told, walked, withEvents } from "./now"
 import { NO_MASK } from "./numbers"
 import { towardsWall } from "./wall"
 import { ODD, type NoMask } from "./state"
@@ -98,15 +98,10 @@ const start: TownEvent["start"] = (world, state) => {
 
 /** The state with what they give among the stores, and them on their way out. */
 const withGift = (state: WholeState, who: NoMask): WholeState => {
-  const town = state.town!
-  const { [who.gift]: many } = town.stock
   const { isThere: _, ...rest } = who
   void _
   return withEvents(
-    {
-      ...state,
-      town: { ...town, stock: { ...town.stock, [who.gift]: many + 1 } },
-    },
+    { ...state, town: gained(state.town!, who.gift) },
     { noMask: { ...rest, does: "leaves" } },
   )
 }

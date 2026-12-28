@@ -33,6 +33,8 @@ const textOf = (saying: Saying, words: EventWords): string => {
       return words.counts(saying.number)
     case "names":
       return words.greets(pick(words.names, saying.number))
+    case "sentAway":
+      return pick(words.sentAway, saying.number)
     case "isNamed":
       return pick(words.isNamed, saying.number)
   }

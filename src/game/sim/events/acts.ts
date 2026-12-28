@@ -31,7 +31,7 @@ const pickedUp = (
   return null
 }
 
-/** Whoever has something to say, as near as this to a player, in tiles. */
+/** Whoever has something to say, as near as this to a player, in tiles, the nearest first. */
 const talkersBy = (
   world: World,
   state: WholeState,
@@ -39,13 +39,16 @@ const talkersBy = (
   tiles: number,
   config: Config,
 ): readonly Talker[] =>
-  NEW_EVENTS.flatMap(
-    ({ talkers }) => talkers?.(world, state, config) ?? [],
-  ).filter(
-    (each) =>
-      farBetween(each.place, place) <= tiles * config.unitsPerTile &&
-      findRoom(world, each.place) === findRoom(world, place),
-  )
+  NEW_EVENTS.flatMap(({ talkers }) => talkers?.(world, state, config) ?? [])
+    .filter(
+      (each) =>
+        farBetween(each.place, place) <= tiles * config.unitsPerTile &&
+        findRoom(world, each.place) === findRoom(world, place),
+    )
+    .toSorted(
+      (one, other) =>
+        farBetween(one.place, place) - farBetween(other.place, place),
+    )
 
 export const eventActOf = (
   world: World,

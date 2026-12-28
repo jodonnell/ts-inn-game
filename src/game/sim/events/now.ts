@@ -2,7 +2,11 @@ import type { Config } from "@/src/sim/config"
 import { walkToGoal } from "@/src/sim/strolling"
 import type { Guest } from "@/src/sim/state"
 import type { World } from "@/src/sim/world"
-import type { WholeState } from "../state"
+import { putAway } from "@/src/outside/town/sim/chest"
+import { OWN_PLACES } from "@/src/outside/town/sim/gives"
+import { packOf } from "@/src/outside/town/sim/packing"
+import type { LootId } from "@/src/outside/town/sim/place"
+import type { Town, WholeState } from "../state"
 import type { NoteId } from "./lines"
 import type { EventsNow, Walker } from "./state"
 
@@ -65,3 +69,13 @@ export const withGuest = (state: WholeState, guest: Guest): WholeState => ({
   ...state,
   guests: state.guests.map((each) => (each.id === guest.id ? guest : each)),
 })
+
+/** The town with one of these more, where the inn has such things: in the chest, if it fits. */
+export const gained = (town: Town, what: LootId): Town => {
+  const put = OWN_PLACES.includes(what)
+    ? null
+    : putAway(town.chest, packOf([what]), () => true)
+  if (put && put.pack.length === 0) return { ...town, chest: put.chest }
+  const { stock } = town
+  return { ...town, stock: { ...stock, [what]: stock[what] + 1 } }
+}
