@@ -4,6 +4,7 @@ import { createInnScene, type InnScene } from "@/src/render/innScene"
 import { WALL_HEIGHT } from "@/src/render/wallSize"
 import { createKeepsakesView, KEPT } from "@/src/game/render/keepsakes"
 import type { WholeState } from "@/src/game/sim/state"
+import { REGULARS } from "@/src/game/sim/stories/regulars"
 import type { Stories } from "@/src/game/sim/stories/state"
 import { innWorld } from "@/src/sim/rooms"
 import { CONFIG } from "@/src/sim/config"
@@ -37,6 +38,11 @@ describe("what stays of the stories", () => {
     expect(seenOf(begun())).toEqual([])
     for (const id of ALL) expect(seenOf(has([id]))).toEqual(["shelf", id])
     expect(seenOf(has(ALL))).toEqual(["shelf", ...ALL])
+  })
+
+  it("is there of everybody who comes back", () => {
+    for (const { leaves } of Object.values(REGULARS))
+      expect(ALL).toContain(leaves)
   })
 
   it("isn't in the classic game", () => {

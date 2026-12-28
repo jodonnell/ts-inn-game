@@ -18,7 +18,7 @@ import {
 import { roomAt } from "@/src/sim/world"
 
 /*
- * What stays of the stories of those who live at the inn, on a shelf in the lobby and on the wall over
+ * What stays of the stories of those who live at the inn, and of guests who come back, on a shelf in the lobby and on the wall over
  * it, behind the desk. There is no shelf until there is something to put on it. Each is drawn as if it
  * faced the south, from the middle of its foot, and then turned to the room.
  */
@@ -188,6 +188,135 @@ const butter = () => [
   ),
 ]
 
+/** Silas's: of tin, and as tall as a hand. */
+const lighthouse = () => {
+  const [top, stripes] = [0.29, [0, 0.06, 0.12, 0.18]]
+  return [
+    ...stripes.map((up, i) =>
+      glazed(
+        post(
+          { x: 0, z: 0 },
+          ...([0.085 - 0.008 * i, 0.079 - 0.008 * i, up, 0.06] as const),
+          i % 2 ? 0xf6f0e2 : RED,
+        ),
+      ),
+    ),
+    polished(post({ x: 0, z: 0 }, 0.075, 0.075, 0.24, 0.012, INK)),
+    // The lamp, which never goes out, as it never was on
+    glazed(post({ x: 0, z: 0 }, 0.042, 0.042, 0.252, 0.05, 0xffd873)),
+    glazed(post({ x: 0, z: 0 }, 0.058, 0.004, top + 0.008, 0.05, RED)),
+  ]
+}
+
+/** Kevin's: an alarm clock that runs backwards. */
+const clock = () => {
+  const up = 0.14
+  const disc = (radius: number, deep: number, z: number, color: number) =>
+    post({ x: 0, z: 0 }, radius, radius, 0, deep, color)
+      .rotateX(Math.PI / 2)
+      .translate(0, up, z)
+  return [
+    polished(disc(0.105, 0.08, -0.04, 0x3f8f86)),
+    disc(0.09, 0.006, 0.04, PAPER),
+    ...[-0.06, 0.06].map((x) =>
+      polished(ball({ x, z: 0 }, 0.255, 0.04, BRASS)),
+    ),
+    polished(ball({ x: 0, z: 0 }, 0.27, 0.016, INK)),
+    ...[-0.06, 0.06].map((x) =>
+      rod(
+        [
+          [x, 0.06, 0],
+          [x * 1.2, 0.03, 0],
+          [x * 1.4, 0.006, 0],
+        ],
+        ...([0.01, BRASS] as const),
+      ),
+    ),
+    rod(
+      [
+        [-0.04, up + 0.035, 0.05],
+        [0, up, 0.05],
+        [0.035, up + 0.055, 0.05],
+      ],
+      ...([0.007, INK] as const),
+    ),
+  ]
+}
+
+/** Judith's: a cutting of Leonard, in an egg cup. */
+const cutting = () => {
+  const leaf = (x: number, up: number, tilt: number) =>
+    ball({ x: 0, z: 0 }, 0, 0.05, tilt > 0 ? 0x5c9a3e : 0x4a8436)
+      .scale(0.5, 1, 0.3)
+      .rotateZ(tilt)
+      .translate(x, up, 0)
+  return [
+    glazed(
+      spindle(
+        { x: 0, z: 0 },
+        [
+          [0.05, 0],
+          [0.02, 0.03],
+          [0.06, 0.06],
+          [0.075, 0.11],
+          [0.066, 0.112],
+          [0, 0.1],
+        ],
+        ...([0xf1dcae, 16] as const),
+      ),
+    ),
+    rod(
+      [
+        [0, 0.1, 0],
+        [0.01, 0.17, 0],
+        [0, 0.24, 0],
+      ],
+      ...([0.008, 0x5c7a3a] as const),
+    ),
+    ...[leaf(-0.045, 0.19, 1), leaf(0.05, 0.215, -1), leaf(-0.015, 0.275, 0.3)],
+  ]
+}
+
+/** Hugo's: a rabbit that gives light, for whoever is afraid. */
+const nightLight = () => {
+  const [fur, glow] = [0xfbeee0, 0xffd98a]
+  return [
+    glazed(post({ x: 0, z: 0 }, 0.085, 0.08, 0, 0.025, 0x9fc0dc)),
+    glazed(ball({ x: 0, z: 0 }, 0.09, 0.08, glow, 0.95)),
+    glazed(ball({ x: 0, z: 0.01 }, 0.19, 0.06, fur)),
+    ...[-1, 1].flatMap((side) => [
+      ball({ x: 0, z: 0 }, 0, 0.06, fur)
+        .scale(0.32, 1, 0.3)
+        .rotateZ(-side * (side > 0 ? 0.7 : 0.12))
+        .translate(side * (side > 0 ? 0.06 : 0.03), side > 0 ? 0.27 : 0.285, 0),
+      ball({ x: side * 0.022, z: 0.064 }, 0.2, 0.008, INK),
+    ]),
+    ball({ x: 0, z: 0.07 }, 0.18, 0.009, 0xe08a8a),
+  ]
+}
+
+/** Stanley's: he and the owner, but for a thumb. */
+const photograph = () => [
+  ...framed(0.27, 0.3, 0x6b2234, 0xd8c39a),
+  // Him, with his mouth wide open
+  ...[
+    ball({ x: -0.055, z: 0.03 }, 0.175, 0.034, 0xd18a78, 0.9),
+    block(
+      { x: -0.1, z: 0.035, width: 0.085, depth: 0.012 },
+      ...([0.05, 0.095, 0x8a2f45, 0.005] as const),
+    ),
+  ],
+  block(
+    { x: 0.015, z: 0.035, width: 0.07, depth: 0.012 },
+    ...([0.05, 0.07, 0x4a4650, 0.005] as const),
+  ),
+  // The thumb, from the corner
+  ball({ x: 0, z: 0 }, 0, 0.05, 0xefc3a4)
+    .scale(0.75, 1.25, 0.32)
+    .rotateZ(0.6)
+    .translate(0.05, 0.19, 0.05),
+]
+
 type Kept = Readonly<{
   id: KeepsakeId
   /** How far along the wall its middle is, from the desk to the back, in tiles. */
@@ -208,6 +337,11 @@ export const KEPT: readonly Kept[] = [
   { id: "note", along: 0.45, up: HANGS + 0.03, shapes: note },
   { id: "starter", along: 0.38, shapes: starter },
   { id: "butter", along: 0.8, shapes: butter },
+  { id: "lighthouse", along: 1.2, shapes: lighthouse },
+  { id: "clock", along: 1.5, shapes: clock },
+  { id: "cutting", along: 1.8, shapes: cutting },
+  { id: "nightLight", along: 2.1, shapes: nightLight },
+  { id: "photograph", along: 2.44, shapes: photograph },
 ]
 
 /** The board, of which one never sees what holds it up. */
