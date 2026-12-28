@@ -102,7 +102,7 @@ export type TwoGroups = Readonly<{
 }>
 
 /** The events in which somebody comes in who isn't a guest, and asks for something. */
-export const ASKING = ["onlyOne", "receipt"] as const
+export const ASKING = ["onlyOne", "receipt", "noDiner"] as const
 export type Asking = (typeof ASKING)[number]
 
 /** Some who come in together, and what they are about: see visit.ts. The first of them speaks. */

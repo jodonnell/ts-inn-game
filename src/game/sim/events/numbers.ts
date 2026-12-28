@@ -169,3 +169,14 @@ export const RECEIPT = {
   tells: 40,
   wants: 45,
 } as const
+
+/** Who take the inn for a diner: see noDiner.ts. Times are in minutes after midnight. */
+export const NO_DINER = {
+  comes: { from: 6 * 60 + 40, to: 7 * 60 + 30 },
+  /** So many of them, who eat a portion each, */
+  many: 3,
+  /** and have waited for long enough by then: guests help themselves a little later. */
+  gone: 9 * 60 + 10,
+  /** They stand so far from the middle of the table at least, in tiles. */
+  fromTable: 1.6,
+} as const

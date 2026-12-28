@@ -7,8 +7,8 @@ import type { Locale } from "@/src/shared/ui/locale"
  * docs/story.md for what may be in it, and what never is.
  */
 
-/** What somebody was promised for the day. */
-export type PromiseId = "onlyOne"
+/** What is to be kept in mind of an event. */
+export type ReminderId = "onlyOne" | "noDiner"
 
 type Offer = Readonly<{
   /** What E does, */
@@ -25,8 +25,8 @@ export type EventWords = Readonly<{
   notes: Readonly<Record<NoteId, (what: string | null) => string>>
   /** On the slip, of who isn't back: which room, and where they were going, if that has a name. */
   missing: (room: string, place: string | null) => string
-  /** On the slip, for as long as somebody was promised something: it is of this room. */
-  promises: Readonly<Record<PromiseId, (room: string) => string>>
+  /** On the slip, for as long as it holds: it is of this room, if of one. */
+  reminders: Readonly<Record<ReminderId, (room: string | null) => string>>
   /** On the slip, for as long as the filter is full: the scrubber coughs, or stands still. */
   filter: Readonly<Record<"coughs" | "stands", string>>
   /** On the slip, of who is ill: what is heard, what they need and where that is, */
@@ -171,6 +171,14 @@ export const EVENT_WORDS: Readonly<Record<Locale, EventWords>> = {
       receiptWaits: [
         "You haven't got $45? I can wait. I've waited since the spring.",
       ],
+      noDinerAsks: [
+        "Good morning! Three for breakfast, please. By the window, if there is one.",
+        "We've been walking towards a diner since Thursday. This is it, isn't it?",
+        "There's a table. There are chairs. Don't tell us it isn't a diner.",
+      ],
+      noDinerWaits: [
+        "The kitchen's out? That's all right. They always say that.",
+      ],
     },
     offers: {
       feverThirsts: {
@@ -201,6 +209,10 @@ export const EVENT_WORDS: Readonly<Record<Locale, EventWords>> = {
       receiptAsks: {
         yes: "Give them their $45",
         no: "Or walk off, and let them tell everybody in the lobby",
+      },
+      noDinerAsks: {
+        yes: "Serve them. It takes 3 portions of food, and they do tip",
+        no: "Or walk off. They'll sit down to whatever is set out, until ten past nine",
       },
     },
     notes: {
@@ -248,12 +260,21 @@ export const EVENT_WORDS: Readonly<Record<Locale, EventWords>> = {
       receiptHeard: () => "Another guest has been shown the hair.",
       receiptPaid: () =>
         "They've gone, with their $45. The envelope is on the desk. It's yours now.",
+      noDinerCame: () =>
+        "Three people have come in and are waiting to be seated.",
+      noDinerFed: () =>
+        "They've gone, and left a tip under the plate: where something lies out there.",
+      noDinerAte: () =>
+        "The three have helped themselves. What's left is a thin breakfast.",
+      noDinerLeft: () => "The three have gone. The service was slow, they say.",
     },
     missing: (room, place) =>
       `Room ${room} isn't back from a short walk${place ? `, ${place}` : ""}.`,
-    promises: {
+    reminders: {
       onlyOne: (room) =>
         `Room ${room} has paid to be the last: no room for anybody else until 22:00.`,
+      noDiner: () =>
+        "Three are waiting to be served. They'll sit down to whatever is set out.",
     },
     filter: {
       coughs: "The scrubber is coughing. Its filter has to be cleaned by hand.",
@@ -382,6 +403,14 @@ export const EVENT_WORDS: Readonly<Record<Locale, EventWords>> = {
       receiptWaits: [
         "¿No tiene 45 dólares? Puedo esperar. Llevo esperando desde la primavera.",
       ],
+      noDinerAsks: [
+        "¡Buenos días! Mesa para tres, por favor. Junto a la ventana, si hay.",
+        "Llevamos desde el jueves caminando hacia una cafetería. Es esta, ¿verdad?",
+        "Hay una mesa. Hay sillas. No nos diga que no es una cafetería.",
+      ],
+      noDinerWaits: [
+        "¿No queda nada en la cocina? No importa. Siempre dicen eso.",
+      ],
     },
     offers: {
       feverThirsts: {
@@ -415,6 +444,10 @@ export const EVENT_WORDS: Readonly<Record<Locale, EventWords>> = {
       receiptAsks: {
         yes: "Devolverle sus 45 dólares",
         no: "O alejarse, y dejar que se lo cuente a todo el vestíbulo",
+      },
+      noDinerAsks: {
+        yes: "Servirles. Gasta 3 raciones de comida, y dejan propina",
+        no: "O alejarse. Comerán de lo que haya en la mesa, hasta las nueve y diez",
       },
     },
     notes: {
@@ -465,12 +498,22 @@ export const EVENT_WORDS: Readonly<Record<Locale, EventWords>> = {
       receiptHeard: () => "Alguien más ha tenido que ver el pelo.",
       receiptPaid: () =>
         "Se ha marchado, con sus 45 dólares. El sobre está en el mostrador. Ahora es suyo.",
+      noDinerCame: () =>
+        "Han entrado tres personas, y esperan a que les den mesa.",
+      noDinerFed: () =>
+        "Se han marchado, y han dejado propina debajo del plato: dónde hay algo ahí fuera.",
+      noDinerAte: () =>
+        "Los tres se han servido. Lo que queda es un desayuno escaso.",
+      noDinerLeft: () =>
+        "Los tres se han marchado. Dicen que el servicio era lento.",
     },
     missing: (room, place) =>
       `Habitación ${room}: no ha vuelto de un paseo corto${place ? `, ${place}` : ""}.`,
-    promises: {
+    reminders: {
       onlyOne: (room) =>
         `La habitación ${room} ha pagado para ser la última: ninguna para nadie más hasta las 22:00.`,
+      noDiner: () =>
+        "Tres personas esperan que les sirvan. Comerán de lo que haya en la mesa.",
     },
     filter: {
       coughs: "El depurador tose. Hay que limpiarle el filtro a mano.",

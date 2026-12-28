@@ -75,6 +75,7 @@ usual game is the same from its opening on: it is what begins with nothing in th
 | Mr Halloway             | `?event=town-mr-halloway` | A guest has a friend in an armchair whom nobody else sees, and who wants a glass of water. He keeps the seat until evening, and leaves money | He goes after three hours, and his friend minds                                                    |
 | The only one            | `?event=town-only-one`    | Somebody pays $160 at once if nobody else gets a room until 22:00. If somebody does, it goes back, and they mind                             | They go after three hours                                                                          |
 | The receipt             | `?event=town-receipt`     | Somebody who stayed here once wants $45 back. While one hears them out they tell nobody else                                                 | They tell another guest in the lobby why every 40 minutes, for four hours, and each of those minds |
+| Not a diner             | `?event=town-no-diner`    | Three take the inn for a diner. Served, they eat 3 portions and leave a tip: where something lies                                            | They sit down to what is set out for guests, which is thin then. They go at 9:10                   |
 
 They go on at the inn while one is out. A guest who goes for a walk then sits down out there on the same trip, where nobody sees them come, and
 comes home with whoever found them, also if the other stays out. They don't come back by themselves from beside somebody.

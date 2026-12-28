@@ -257,3 +257,21 @@ it("has on the slip what a guest was promised for the day, for as long as it hol
   show(withTown(knocks, { events: {} }))
   expect(slip()).toBeNull()
 })
+
+it("has on the slip that some wait for breakfast, until they go", () => {
+  const { place } = knocks.guests[0]
+  const waiting = (does: "asks" | "goes") =>
+    withTown(knocks, {
+      events: {
+        visit: {
+          ...{ of: "noDiner", does, since: knocks.step },
+          ones: [{ id: "visitor-1", look: 1, place }],
+        },
+      },
+    })
+  const show = mount(waiting("asks"))
+  const slip = () => screen.queryByText(/are waiting to be served/)
+  expect(slip()).not.toBeNull()
+  show(waiting("goes"))
+  expect(slip()).toBeNull()
+})
