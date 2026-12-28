@@ -8,7 +8,7 @@ import key73 from "@/assets/music/street/keys/73.mp3"
 import key74 from "@/assets/music/street/keys/74.mp3"
 import { createLoader } from "@/src/shared/ui/recordings"
 import type { Moment } from "./stakes"
-import type { StreetMusic } from "./streetMusic"
+import type { Piece, StreetMusic } from "./streetMusic"
 
 /*
  * One key of a piano that is played as one goes, and not from a recording: a note, and then
@@ -30,7 +30,15 @@ const FOUR = ["b", "aSharp", "d", "cSharp"] as const satisfies readonly Key[]
 const LOW = ["lowB", "lowASharp"] as const satisfies readonly Key[]
 const HIGH = ["high", "higher"] as const satisfies readonly Key[]
 
-const LOUDNESS = 0.5
+/** By itself, and over a piece */
+const LOUDNESS = { alone: 0.5, over: 0.4 }
+/** By how many half tones it is moved from its own B minor, to be in the key of each piece. */
+const MOVED: Readonly<Record<Piece, number>> = {
+  ...{ erlking: -4, lacrimosa: 3, doppelganger: 0, maiden: 3 },
+  ...{ catacombs: 0, midnight: 3, miserere: -4, nature: 3 },
+}
+/** So many times as long are its silences over a piece. */
+const RESTS = 2.5
 const LEAD = 0.05
 const EASE = 0.06
 const GONE = 0.8
@@ -50,8 +58,16 @@ const STICKS = { after: 0.9, every: 0.75, faster: 0.88, least: 0.17 }
 /** Whoever hunts is gone only after so long out of earshot. */
 const LOST = 2
 
+export type LiveKey = StreetMusic &
+  Readonly<{
+    /** Whether it holds its breath, for what else is played to do so too. */
+    isHushed: () => boolean
+  }>
+
 type LiveKeyOptions = Readonly<{
   context: AudioContext
+  /** What it is played over. By itself it is all that is heard. */
+  piece?: Piece
   load?: () => Promise<Readonly<Record<Key, AudioBuffer>>>
   random?: () => number
 }>
@@ -63,6 +79,8 @@ type Trip = {
   due: number | null
   notes: number
   search: Moment["search"]
+  /** Until when all is silent, as one got away. */
+  calm: number
   hunt: { next: number; every: number; lost: number | null } | null
   /** Since when all stands still. */
   paused: number | null
@@ -70,13 +88,17 @@ type Trip = {
 
 export const createLiveKey = ({
   context,
+  piece,
   load = loadKeys,
   random = Math.random,
-}: LiveKeyOptions): StreetMusic => {
+}: LiveKeyOptions): LiveKey => {
+  const loudness = piece ? LOUDNESS.over : LOUDNESS.alone
+  const rests = piece ? RESTS : 1
+  const rate = piece ? 2 ** (MOVED[piece] / 12) : 1
   const out = context.createGain()
   const volume = context.createGain()
-  out.gain.value = LOUDNESS
-  out.gain.setValueAtTime(LOUDNESS, 0)
+  out.gain.value = loudness
+  out.gain.setValueAtTime(loudness, 0)
   out.connect(volume).connect(context.destination)
   let trip: Trip | null = null
   const ringing = new Set<{ source: AudioBufferSourceNode; own: GainNode }>()
@@ -86,6 +108,7 @@ export const createLiveKey = ({
     const own = context.createGain()
     const side = context.createStereoPanner()
     source.buffer = trip!.keys![key]
+    source.playbackRate.value = rate
     own.gain.value = loud
     side.pan.value = pan
     source.connect(own).connect(side).connect(out)
@@ -110,7 +133,7 @@ export const createLiveKey = ({
   const between = ([from, more]: readonly [number, number]) =>
     from + more * random()
   const silence = (much: number) =>
-    between(WAITS.poor) * (1 - much) + between(WAITS.rich) * much
+    rests * (between(WAITS.poor) * (1 - much) + between(WAITS.rich) * much)
 
   const note = (of: Trip, much: number) => {
     const i = of.notes++
@@ -135,7 +158,7 @@ export const createLiveKey = ({
     hunt.lost = isHunted ? null : (hunt.lost ?? now)
     if (hunt.lost !== null && now - hunt.lost >= LOST) {
       of.hunt = null
-      of.due = now + between(WAITS.after)
+      of.calm = of.due = now + between(WAITS.after)
       return true
     }
     if (now >= hunt.next) {
@@ -159,6 +182,7 @@ export const createLiveKey = ({
     if (of.paused === null) return
     const stood = context.currentTime - of.paused
     if (of.due !== null) of.due += stood
+    of.calm += stood
     if (of.hunt) {
       of.hunt.next += stood
       if (of.hunt.lost !== null) of.hunt.lost += stood
@@ -186,13 +210,13 @@ export const createLiveKey = ({
       if (!trip) {
         const own: Trip = {
           ...{ keys: null, due: null, notes: 0 },
-          ...{ search: null, hunt: null, paused: null },
+          ...{ search: null, calm: 0, hunt: null, paused: null },
         }
         trip = own
         load().then(
           (keys) => {
             own.keys = keys
-            own.due = context.currentTime + between(WAITS.first)
+            own.due = context.currentTime + rests * between(WAITS.first)
           },
           () => {}, // The street does without.
         )
@@ -217,6 +241,10 @@ export const createLiveKey = ({
       note(trip, much)
       trip.due = now + silence(much)
     },
+    isHushed: () =>
+      trip !== null &&
+      trip.hunt === null &&
+      (trip.search !== null || context.currentTime < trip.calm),
     pause,
     setVolume(share) {
       volume.gain.cancelScheduledValues(context.currentTime)

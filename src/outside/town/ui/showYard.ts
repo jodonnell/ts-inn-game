@@ -27,7 +27,7 @@ import { createPlaceAudio } from "./placeAudio"
 import { createLiveKey } from "./liveKey"
 import { momentOf } from "./stakes"
 import { createStreetMusic, PIECES, type StreetMusic } from "./streetMusic"
-import { inTurns } from "./turns"
+import { inTurns, together } from "./turns"
 import type { Call } from "./townHud"
 import { createTownAudio, type TownAudio } from "./townAudio"
 import { createYardAudio } from "@/src/outside/combat/ui/yard/yardAudio"
@@ -152,7 +152,12 @@ export const showYard = ({
   const context = Howler.ctx as AudioContext | null
   if (forStreet && context)
     music = inTurns([
-      ...PIECES.map((piece) => createStreetMusic({ context, piece })),
+      ...PIECES.map((piece) =>
+        together(
+          createStreetMusic({ context, piece }),
+          createLiveKey({ context, piece }),
+        ),
+      ),
       createLiveKey({ context }),
     ])
   const setMusic = (setting: MusicSetting) =>

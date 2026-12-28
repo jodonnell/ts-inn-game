@@ -66,6 +66,7 @@ vi.mock("@/src/outside/town/ui/streetMusic", () => ({
 }))
 vi.mock("@/src/outside/town/ui/liveKey", () => ({ createLiveKey: nobody }))
 vi.mock("@/src/outside/town/ui/turns", () => ({
+  together: nobody,
   inTurns: () => ({
     follow(stakes: typeof streetMusic.now) {
       streetMusic.isPaused = false

@@ -118,6 +118,16 @@ it("creeps up on one, rather than being there at once", async () => {
   }
 })
 
+it("sinks while it is hushed, but not away, and comes back", async () => {
+  await follow(ALL)
+  const usual = loudOf("break")
+  music.follow(ALL, true)
+  expect(loudOf("break")).toBeLessThan(usual / 2)
+  expect(loudOf("break")).toBeGreaterThan(0)
+  music.follow(ALL)
+  expect(loudOf("break")).toBeCloseTo(usual)
+})
+
 it("goes by how loud the player wants music, also before it plays", async () => {
   await follow(NOTHING)
   const usual = loudOf("dread")

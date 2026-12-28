@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
 import { createLiveKey, KEYS, type Key } from "@/src/outside/town/ui/liveKey"
 import type { Moment } from "@/src/outside/town/ui/stakes"
-import type { StreetMusic } from "@/src/outside/town/ui/streetMusic"
+import type { Piece } from "@/src/outside/town/ui/streetMusic"
 import { FakeAudio, loudnessAt } from "../../../shared/ui/fakeAudio"
 
 const POOR: Moment = {
@@ -18,7 +18,7 @@ const searching = (shown: number, isRare = false): Moment => ({
 const PICTURE = 1 / 20
 
 let audio: FakeAudio
-let key: StreetMusic
+let key: ReturnType<typeof createLiveKey>
 let isHidden: boolean
 const load = async () =>
   Object.fromEntries(KEYS.map((name) => [name, { name }])) as unknown as Record<
@@ -26,8 +26,11 @@ const load = async () =>
     AudioBuffer
   >
 /** In the middle of all that is left to chance */
-const open = (random = () => 0.5) =>
-  createLiveKey({ context: audio as unknown as AudioContext, load, random })
+const open = (piece?: Piece) =>
+  createLiveKey({
+    ...{ context: audio as unknown as AudioContext, load, piece },
+    random: () => 0.5,
+  })
 beforeEach(() => {
   isHidden = false
   vi.spyOn(document, "visibilityState", "get").mockImplementation(() =>
@@ -134,4 +137,46 @@ it("goes by how loud the player wants music, and is silent in a hidden window", 
   expect(loudnessAt(first, audio.destination)).toBe(0)
   isHidden = true
   expect(heardIn(60, POOR)).toEqual([])
+})
+
+it("leaves more silence over a piece, and still is there at once when it matters", async () => {
+  await begin(POOR)
+  const alone = heardIn(200, POOR).length
+  key.dispose()
+  key = open("maiden")
+  await begin(POOR)
+  const over = heardIn(200, POOR).length
+  expect(over).toBeGreaterThan(0)
+  expect(over).toBeLessThan(alone / 2)
+  expect(heardIn(1, HUNTED)[0]).toBeLessThan(0.2)
+})
+
+it("is in tune with the piece that it is played over", async () => {
+  const pitchOver = async (piece?: Piece) => {
+    key.dispose()
+    key = open(piece)
+    await begin(HUNTED)
+    heardIn(0.5, HUNTED)
+    return audio.started.at(-1)!.playbackRate.value
+  }
+  expect(await pitchOver()).toBe(1)
+  // From B up to D, and down to G
+  expect(await pitchOver("maiden")).toBeCloseTo(2 ** (3 / 12))
+  expect(await pitchOver("erlking")).toBeCloseTo(2 ** (-4 / 12))
+})
+
+it("wants all hushed while one searches, and after one got away, but not in a hunt", async () => {
+  await begin(POOR)
+  heardIn(5, POOR)
+  expect(key.isHushed()).toBe(false)
+  heardIn(1, searching(0))
+  expect(key.isHushed()).toBe(true)
+  heardIn(1, POOR)
+  expect(key.isHushed()).toBe(false)
+  heardIn(3, { ...searching(0), isHunted: true })
+  expect(key.isHushed()).toBe(false)
+  heardIn(4, POOR)
+  expect(key.isHushed()).toBe(true)
+  heardIn(20, POOR)
+  expect(key.isHushed()).toBe(false)
 })

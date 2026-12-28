@@ -42,11 +42,17 @@ const LEAD = 0.05
 const EASE = 0.06
 const SWELLS = 4
 const COMES_IN = 2
+/** How loud it still is while it is hushed, and how fast it sinks and comes back. */
+const HUSHED = 0.25
+const SINKS = 0.7
 const GONE = 0.8
 
 export type StreetMusic = Readonly<{
-  /** How it is for somebody out there, or null once they are home. Call it for each picture. */
-  follow: (moment: Moment | null) => void
+  /**
+   * How it is for somebody out there, or null once they are home, and whether it has to be hushed
+   * for now. Call it for each picture.
+   */
+  follow: (moment: Moment | null, isHushed?: boolean) => void
   /** Silences it until it is told of again, and then goes on: for a game that stands still. */
   pause: () => void
   /** As a share of its usual loudness. */
@@ -66,7 +72,10 @@ export const createStreetMusic = ({
   load = loadStems,
 }: StreetMusicOptions): StreetMusic => {
   const out = context.createGain()
-  out.connect(context.destination)
+  const breath = context.createGain()
+  breath.gain.setValueAtTime(1, 0)
+  breath.connect(out).connect(context.destination)
+  let isLow = false
   /** The stems of this trip, once they have loaded. */
   let trip: Trip | null = null
   /** How far into its round the piece is when it starts next. */
@@ -101,7 +110,7 @@ export const createStreetMusic = ({
     const seconds = lengths[piece]
     const began = context.currentTime + LEAD
     const all = context.createGain()
-    all.connect(out)
+    all.connect(breath)
     all.gain.setValueAtTime(0, began)
     all.gain.linearRampToValueAtTime(1, began + COMES_IN)
     const each = STEMS.map((stem) => {
@@ -130,7 +139,14 @@ export const createStreetMusic = ({
   document.addEventListener("visibilitychange", onHide)
 
   return {
-    follow(moment) {
+    follow(moment, isHushed = false) {
+      if (isHushed !== isLow)
+        breath.gain.setTargetAtTime(
+          isHushed ? HUSHED : 1,
+          context.currentTime,
+          SINKS,
+        )
+      isLow = isHushed
       if (!moment) {
         pause()
         trip = null

@@ -161,6 +161,8 @@ night, for two to hear the same. Each is in five stems that go round together, a
 - **The live key** (`liveKey.ts`) has no recording: a note, and then 11 to 20 seconds of nothing, or 3 to 7 with a fortune. It
   holds its breath while one searches, strikes if something rare turns up, sticks faster and faster while one is hunted, and
   is silent for some ten seconds once one got away.
+- It is played over each piece too, in that one's key and with silences 2.5 times as long, and is all there is on each ninth trip. A
+  piece sinks to a quarter while the key holds its breath. The other stems don't know of who is after one: that is the key's.
 - It is softer than the inn's music, for steps to be heard over it. The menu's choice for music counts for both.
 - The rule is in `src/outside/town/ui/stakes.ts`, how loud each stem is in `streetMusic.ts` beside it, and the pieces
   in `scripts/riffs/`. `node scripts/make-riffs.mjs --street` makes the files.

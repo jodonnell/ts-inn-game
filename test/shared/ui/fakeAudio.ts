@@ -33,6 +33,7 @@ class FakeNode {
   readonly ratio = new FakeParam()
   readonly attack = new FakeParam()
   readonly release = new FakeParam()
+  readonly playbackRate = new FakeParam()
   type = ""
   normalize = true
   buffer: unknown = null
