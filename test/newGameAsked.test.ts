@@ -202,6 +202,29 @@ describe("startGame", () => {
     },
   )
 
+  it.each([
+    ["/", true],
+    ["/?new&event=opening", false],
+    ["/?new&event=town", false],
+  ])(
+    "saves a game that is the usual one alone: %s, %s",
+    async (address, is) => {
+      window.history.replaceState(null, "", address)
+      await start()
+      await soon(() => expect(document.querySelector("canvas")).not.toBeNull())
+      // A game alone is saved in its first step, and once more as the page is closed.
+      if (is) await soon(() => expect(localStorage).toHaveLength(1))
+      window.dispatchEvent(new Event("pagehide"))
+      expect(localStorage).toHaveLength(is ? 1 : 0)
+    },
+  )
+
+  it("begins as for players in a browser test that asks for the town", async () => {
+    window.history.replaceState(null, "", "/?e2e=town")
+    await start()
+    expect(stateNow()!.town!.opening).toBeDefined()
+  })
+
   it("begins without a town if asked for the classic game", async () => {
     vi.stubEnv("MODE", "production")
     window.history.replaceState(null, "", "/?new&event=classic")

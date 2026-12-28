@@ -1,6 +1,6 @@
 /*
  * What is said about the town at the inn, by names: the words are in src/outside/town/ui. They are
- * kept apart from what guests say in the usual game, as nothing of this is ever saved.
+ * kept apart from what guests say in the usual game.
  */
 
 /** What players can have heard, and what is to be done about it. */

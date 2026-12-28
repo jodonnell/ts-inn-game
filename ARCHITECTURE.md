@@ -43,7 +43,7 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
 - **The street** is the one room outside. The front door opens onto it from the lobby. New guests walk in
   from its end. One who checks out, is turned away, gives up on a room or goes out for a while walks off along it.
 - **New guests** come in from the street during play (`arrivals.ts`), one or so on each day for each
-  room that is free by its evening, spread over the day (`CONFIG.arrivals`). A new game begins with nobody in the inn. The state's
+  room that is free by its evening, spread over the day (`CONFIG.arrivals`). The classic game (`?event=classic`), which most tests begin with, begins with nobody in the inn, and the usual one with its opening: see `docs/town-plan.md`. The state's
   `arrivals` has when each of those still to come does, drawn as each day begins, and how many have. What they are like is
   drawn as they come, each unlike other new ones who are there: they are guests like all others from then on. They ring the bell, and a note tells who can't see them. While two or more
   of them are in the inn with no room promised, they turn on each other and all shout at once (`quarrel.ts`), over whoever of

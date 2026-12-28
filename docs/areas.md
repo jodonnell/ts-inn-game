@@ -49,7 +49,8 @@ merged here, so its files move only where both sides need them.
   have nothing to do with the town outside.
 - **What is found, and what it is good for** (`gives.ts`), and the words of the town are the town's, also those that are
   said at the inn, as both sides need them and the top may import them.
-- **The menu before a game** with its saved games is the inn's: no other game is saved.
+- **The menu before a game** with its saved games is the inn's. A save is the whole state as it is, and the check of it is that of the
+  rules that the menu is given. So the town is saved too, and `src/save/` knows nothing of it.
 - **`src/newGame.ts` stays where it is**, though it is of the game on top: `main` goes on changing it. All in `src/` itself
   counts as that.
 - **The menu over a game** is shared with its explanation of the keys, which has a word on cleaning rooms: the outside has

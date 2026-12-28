@@ -43,8 +43,8 @@ soon as somebody has it. See `barter.ts`.
 ## This slice
 
 One time round the loop: `?event=town`, in every build, alone or for two. It goes on for as many days as one likes, and is
-never saved. It begins on an afternoon with a few guests and without a kitchen (with one by `&kitchen`), and one can be outside within five minutes. The
-usual game has nothing of it.
+never saved, as nothing is that has an `?event=`. It begins on an afternoon with a few guests and without a kitchen (with one by `&kitchen`), and one can be outside within five minutes. The
+usual game is the same from its opening on: it is what begins with nothing in the address, and is saved.
 
 ### By day
 
@@ -218,7 +218,7 @@ opening one gets to it from the lean-to (see below). One learns by it how it goe
 
 ### The opening
 
-`?event=opening` begins a new game with it, in every build, alone or for two (`src/game/sim/opening.ts`, `OPENING`):
+A new game begins with it, and is saved. So does one with `?event=opening`, to try it out without that, in every build, alone or for two (`src/game/sim/opening.ts`, `OPENING`):
 
 - One wakes in the dark, with a lantern in hand, and hears the generator cough. With it lie a siphon, a pistol and a can. Who has all
   three and steps out into the street is on the first trip. Back home the fuel goes in the generator, the lights come on room by room, and
@@ -285,7 +285,6 @@ backpack and the suitcase.
   and `autosave.ts`. But the town and the yard import each other, most of all in `yardView.ts`. What both fight with should get a folder of its own, and lint a rule that keeps the inn and the town apart.
 - The Grand Hotel has things and enemies, but nobody to bring home yet.
 - What was bought hangs beside the door only as words: it has no look of its own.
-- A game with a town can't be saved.
 
 ## The form of a map
 

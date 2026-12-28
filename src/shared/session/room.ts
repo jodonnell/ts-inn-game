@@ -105,6 +105,8 @@ export type RoomView<State = AnyState> = Readonly<
       gameId: string
       /** Gives each state as the host has it, to save the game by. */
       watchHost: Game<State>["watch"]
+      /** As in the lobby. */
+      isTrial?: true
     }
   /** It is over. Another try takes another room. */
   | { kind: "failed"; problem: RoomProblem }
@@ -209,7 +211,7 @@ export const hostRoom = <State extends AnyState>({
       const { game } = hosted
       return show({
         ...{ kind: "playing", game, isLost: false, friend: friendName },
-        ...{ news: newsNow(), gameId, watchHost: game.watch },
+        ...{ news: newsNow(), gameId, watchHost: game.watch, ...about },
       })
     }
     const friend = place?.connection
@@ -390,13 +392,14 @@ export const joinRoom = <State extends AnyState>({
   const onConnection = (connection: Connection) => {
     let host = ""
     let gameId = ""
+    let trial: Readonly<{ isTrial?: true }> = {}
     link = connection
     const play = followHost(connection, {
       ...{ rules, controls },
       onPlay(game, isLost) {
         hasPlayed = true
         const { watchHost } = game
-        const about = { friend: host, news: null, gameId, watchHost }
+        const about = { friend: host, news: null, gameId, watchHost, ...trial }
         show({ kind: "playing", game, isLost, ...about })
       },
       ...time,
@@ -414,12 +417,13 @@ export const joinRoom = <State extends AnyState>({
         gameId = room.game
         const { areYouReady, name: friendName, isReady, at, isTrial } = room
         const friend = { name: friendName, isReady }
+        trial = isTrial ? { isTrial } : {}
         // The game comes right after this.
         if (friend.isReady && areYouReady) return
         show({
           ...{ kind: "lobby", code, name, isFindable: true, friend },
           ...{ isReady: areYouReady, note: null, gameId, at },
-          ...(isTrial && { isTrial }),
+          ...trial,
         })
       },
     })
