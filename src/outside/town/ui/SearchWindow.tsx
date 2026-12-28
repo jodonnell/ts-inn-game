@@ -321,7 +321,9 @@ export const SearchWindow = ({
           {text.pack} {used} / {most}
         </h3>
         <Cells side="pack" columns={columns} rows={rows}>
-          {pack.map(({ what }, i) => thing("pack", i, what))}
+          {pack.map(({ what }, i) =>
+            thing("pack", i, what, !sells || isPaidFor(what)),
+          )}
           {target("pack")}
         </Cells>
         <Loud {...{ loud, text }} isSaid />

@@ -285,6 +285,7 @@ describe("the chest", () => {
     )
     for (const what of ["kettle", "butter"] as const)
       expect(thing(what).textContent).toBe("")
+    expect(thing("kettle").dataset.fits).toBe("false")
     expect(thing("butter").dataset.fits).toBe("false")
     expect(thing("soap").dataset.fits).toBe("true")
   })
