@@ -41,7 +41,7 @@ describe("a guest with a hose", () => {
     const { patient, teller } = begins.town!
     const who = thiefOf(begins)
     expect(who.room).not.toBeNull()
-    expect([patient.id, teller]).not.toContain(who.id)
+    expect([patient!.id, teller]).not.toContain(who.id)
   })
 
   it("goes to the generator by night, and gets half a day's fuel at most", () => {

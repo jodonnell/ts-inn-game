@@ -40,7 +40,7 @@ describe("the inn while everybody is out", () => {
     // Not who only does what the town has them do
     const { patient, teller } = out.town!
     const some = out.guests.find(
-      ({ id }) => ![patient.id, teller].includes(id),
+      ({ id }) => ![patient!.id, teller].includes(id),
     )!
     const waits = {
       ...{ ...some, place: innWorld.desk, plan: "wait" as const },

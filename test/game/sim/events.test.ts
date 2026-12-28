@@ -5,6 +5,7 @@ import { drawnFor } from "@/src/game/sim/events/draw"
 import { TOWN_EVENTS } from "@/src/game/sim/events/list"
 import { eventInTown } from "@/src/game/sim/events/tryOut"
 import type { WholeState } from "@/src/game/sim/state"
+import { openingInTown, SKIP_OPENING } from "@/src/game/sim/opening"
 import { withWeather } from "@/src/game/sim/weather"
 import { MINUTES_PER_DAY, timeOf, todayOf } from "@/src/sim/clock"
 import { LATER_EVENTS } from "@/src/sim/laterEvents"
@@ -12,7 +13,7 @@ import { innWorld } from "@/src/sim/rooms"
 import { weatherAt } from "@/src/shared/sim/weather"
 import { nowOf } from "@/src/game/sim/weather"
 import { rainIn } from "@/src/sim/storm"
-import { after, atTime, begun, withTown } from "./days"
+import { after, atTime, begun, pressing, withTown } from "./days"
 
 /* What a day at the inn brings in a game with a town: when, and how often. */
 
@@ -110,4 +111,23 @@ it("storms in the street for as long as it does at the inn", () => {
   expect(inside).toBeGreaterThan(0.5)
   expect(weatherAt(state.weather!, nowOf(state)).strength).toBeCloseTo(inside)
   expect(withWeather(state, "dry").weather).toBeDefined()
+})
+
+it("brings nothing in the opening, nor on the first morning after it", () => {
+  let state = openingInTown(innWorld, { seed: 5, players: ["ann"] })
+  const isQuiet = ({ town, troubles, step }: WholeState) =>
+    town!.events === undefined &&
+    (troubles.due.length === 0 || todayOf({ step }, CONFIG) > 0)
+  for (let i = 0; i < 100; i += 1) {
+    state = after(state, 1)
+    expect(isQuiet(state)).toBe(true)
+  }
+  expect(state.town!.opening).toBeDefined()
+  state = after(state, 1, { ann: { ...pressing, choice: SKIP_OPENING } })
+  expect(state.town!.opening).toBeUndefined()
+  expect(todayOf(state, CONFIG)).toBe(0)
+  while (todayOf(state, CONFIG) === 0) {
+    expect(isQuiet(state)).toBe(true)
+    state = after(state, 50)
+  }
 })

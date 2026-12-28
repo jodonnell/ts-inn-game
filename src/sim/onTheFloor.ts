@@ -4,13 +4,17 @@ import { isInReach } from "./reach"
 import { shared } from "./shared"
 import type { GameState, Guest, Player } from "./state"
 import { isOnOuting, isStayingOn } from "./stays"
-import { suiteOf, roomAt, type World } from "./world"
+import { suiteOf, roomAt, type Furniture, type World } from "./world"
 
 /*
  * Who is still up at midnight falls asleep on the floor where they are: see bedtime.ts.
  * That tires nobody. But in the hallway or the lobby some of the guests find them there,
  * and in a guest's room whoever has it does, and they like the inn less for it.
  */
+
+/** Whether players sleep in it: the bed or the daybed of the manager's room. */
+export const isBedOfPlayers = ({ kind }: Pick<Furniture, "kind">): boolean =>
+  kind === "bed" || kind === "daybed"
 
 /** Whether somebody sleeps, but not in the bed or the daybed of the players. */
 export const isOnFloor = (
@@ -20,9 +24,7 @@ export const isOnFloor = (
 ): boolean =>
   inBed !== undefined &&
   !rooms[roomAt({ rooms }, place)].furniture.some(
-    (each) =>
-      (each.kind === "bed" || each.kind === "daybed") &&
-      isInReach(place, each, config),
+    (each) => isBedOfPlayers(each) && isInReach(place, each, config),
   )
 
 /** The rooms that all guests come through. */

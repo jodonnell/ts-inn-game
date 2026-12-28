@@ -36,6 +36,33 @@ export const TOWN_CONFIG: Config = {
   },
 }
 
+/** What a game may open with, before the first morning: see opening.ts. */
+export const OPENING = {
+  /** What time it looks like, in minutes after midnight, and for how long that goes on. */
+  ...{ evening: 22 * 60, goesOn: 5 * 60 },
+  /** For how many steps all lie there while their eyes open. */
+  // 6 seconds
+  wakes: 120,
+  /** Until so many of them they are still drawn in bed. Their eyes are shut as they get up. */
+  lies: 66,
+  /** How near one has to be to what lies in the lean-to, in tiles. */
+  reach: 1.2,
+  /** Who comes no nearer to where they are to go for so many steps is told where that is. */
+  // 15 seconds
+  astray: 300,
+  /** The light of the next room comes on so long after that of the one before, for who sees it from afar. */
+  spreads: 8,
+  /**
+   * What is seen once the sign is switched on, in steps from then: the picture is on its way out to
+   * it until `arrives`, it lights up, the name comes at `named` and all is black from `fades` on.
+   */
+  title: {
+    ...{ arrives: 90, lights: 100, named: 124, fades: 214, lasts: 236 },
+    /** A press before that is still the one at the switch. */
+    holds: 12,
+  },
+} as const
+
 const HOUR = 60
 /** The day that a game in the town begins on. */
 export const FIRST_DAY = 2

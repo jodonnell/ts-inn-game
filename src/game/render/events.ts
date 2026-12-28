@@ -69,7 +69,7 @@ export const createEventsView = (stage: Stage): MoreView => {
   group.add(pantry.group, ...drops, ...(hose ? [hose] : []))
   return {
     mesh: group,
-    show({ town }: WholeState, shown, frame) {
+    show({ town }: WholeState, shown, { frame }) {
       pantry.show(frame, shown)
       const now = town?.events?.hose
       drops.forEach((each, i) => {

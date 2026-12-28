@@ -92,7 +92,7 @@ export const Overlays = ({ hud, words, pictures, children }: OverlaysProps) => (
         pictures={pictures}
         by={overMark(mark)}
       >
-        <div className="mark" aria-hidden="true" />
+        <div className="mark" data-of={mark.kind} aria-hidden="true" />
       </Floating>
     ))}
     {hud.jobs.map((job) => (

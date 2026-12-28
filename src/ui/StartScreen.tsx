@@ -22,6 +22,8 @@ export type Start = Readonly<{
   controls: Controls
   /** When this version was built, or null for one that is still worked on. */
   builtAt: Date | null
+  /** Closes the window, where it is the game's own. */
+  onQuit?: (() => void) | null
 }>
 
 const MainScreen = ({
@@ -29,10 +31,12 @@ const MainScreen = ({
   menu,
   view: { save, wentOn },
   builtAt,
+  onQuit,
 }: Readonly<{
   words: Words
   menu: Menu
   builtAt: Date | null
+  onQuit: Start["onQuit"]
   view: Extract<MenuView, { kind: "main" }>
 }>) => (
   <>
@@ -73,6 +77,11 @@ const MainScreen = ({
       <button type="button" onClick={menu.enterSaveCode}>
         {words.menu("bringIn")}
       </button>
+      {onQuit && (
+        <button type="button" onClick={onQuit}>
+          {words.menu("quit")}
+        </button>
+      )}
     </div>
     <FullScreen words={words} inCorner />
     <HowToPlay words={words} />
@@ -161,7 +170,7 @@ const nameOf = (view: Start["view"]) =>
  */
 export const StartScreen = ({
   words,
-  start: { view, menu, controls, builtAt },
+  start: { view, menu, controls, builtAt, onQuit },
 }: Readonly<{ words: Words; start: Start }>) => {
   const screen = useRef<HTMLElement>(null)
   useMenuKeys(screen, controls, menu.goBack)
@@ -169,7 +178,7 @@ export const StartScreen = ({
   return (
     <main ref={screen} className="start" {...ONE_PRESS}>
       {view.kind === "main" && (
-        <MainScreen words={words} menu={menu} view={view} builtAt={builtAt} />
+        <MainScreen {...{ words, menu, view, builtAt, onQuit }} />
       )}
       {(view.kind === "anew" ||
         view.kind === "replace" ||
