@@ -193,9 +193,11 @@ test("two go out by the front door together", async ({ context }) => {
  * promised. The other is in the street, where nobody is about, and close to them lies their suitcase.
  */
 const oneByEach = (): WholeState => {
-  const state = afternoonInTown(innWorld, { seed: 1, players: PLAYERS })
-  // As one of those who live there, but just come in
-  const lodger = state.guests.find(({ plan }) => plan === "out")!
+  const state = afternoonInTown(innWorld, { seed: 5, players: PLAYERS })
+  // The one who has that room and is out, but just come in
+  const lodger = state.guests.find(
+    ({ room, plan }) => room === ROOM && plan === "out",
+  )!
   const { wasHere: _, ...guest } = lodger
   void _
   const [start] = TOWN.home.starts
@@ -213,20 +215,22 @@ const oneByEach = (): WholeState => {
       each.id === "p1" ? { ...each, place: innWorld.desk } : each,
     ),
     guests: [
-      ...state.guests.filter((each) => !isAtFrontDesk(each)),
+      ...state.guests.filter((each) => each !== lodger && !isAtFrontDesk(each)),
       {
         ...{ ...guest, id: "guest-1", place: innWorld.desk },
         ...{ room: null, plan: "wait", answer: "given" },
       },
     ],
+    // The first who came since the game began
+    arrivals: { ...state.arrivals, came: 1 },
     doors: { ...state.doors, "lobby/street": true },
-    keys: { ...state.keys, [FREE]: { kind: "player", id: "p1" } },
+    keys: { ...state.keys, [ROOM]: { kind: "player", id: "p1" } },
     yard: { ...out.yard!, foes: {} },
     town: { ...out.town!, night },
   }
 }
-/** The room that nobody has then. */
-const FREE = "room-5"
+/** The room that is given then. */
+const ROOM = "room-3"
 
 /** Walks up to a place, or through a door there, and looks where that is in every frame. */
 const goTo = (page: Page, id: string, to: Point, near = 0.2 * TILE) =>
@@ -286,7 +290,7 @@ test("one checks somebody in, while the other is out, and comes home with someth
 
   await inn.keyboard.press("e")
   await expect
-    .poll(async () => (await stateOf(inn)).keys[FREE])
+    .poll(async () => (await stateOf(inn)).keys[ROOM])
     .toMatchObject({ kind: "guest" })
   await expect(waits).toBeHidden()
 
