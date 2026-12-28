@@ -1,7 +1,6 @@
 import { isNight } from "@/src/sim/bedtime"
 import type { Config } from "@/src/sim/config"
 import { interactionsOf } from "@/src/sim/interaction"
-import { payWages } from "@/src/sim/money"
 import { openShop, pageOf } from "@/src/sim/report"
 import type { Player } from "@/src/sim/state"
 import { findRoom, roomAt, type Place, type World } from "@/src/sim/world"
@@ -62,21 +61,10 @@ const withoutReport = (player: Player): Player => {
   return rest
 }
 
-/**
- * Nobody reads about the day as they go to bed. The staff is paid all the same, which is
- * otherwise done as that is closed.
- */
-export const withoutReports = (
-  state: WholeState,
-  config: Config,
-): WholeState => {
+/** Nobody reads about the day as they go to bed. */
+export const withoutReports = (state: WholeState): WholeState => {
   const players = state.players.map(withoutReport)
-  if (players.every((each, i) => each === state.players[i])) return state
-  return state.players.reduce<WholeState>(
-    (now, { inBed }, i) =>
-      inBed === undefined || players[i] === state.players[i]
-        ? now
-        : payWages(now, inBed, config),
-    { ...state, players },
-  )
+  return players.every((each, i) => each === state.players[i])
+    ? state
+    : { ...state, players }
 }

@@ -2,18 +2,17 @@ import { describe, expect, it } from "vitest"
 import { stateOf } from "@/src/game/sim/check"
 import { TOWN_CONFIG as config } from "@/src/game/sim/config"
 import { DINNER } from "@/src/game/sim/dinner"
-import { comeIn, goOut } from "@/src/game/sim/leaving"
+import { goOut } from "@/src/game/sim/leaving"
 import { isOut } from "@/src/game/sim/people"
 import { behindDesk } from "@/src/game/sim/shopByDay"
 import type { WholeState } from "@/src/game/sim/state"
 import { innHas } from "@/src/game/sim/storeroom"
-import { DAY } from "@/src/outside/town/sim/hours"
 import { NO_INPUT } from "@/src/shared/sim/input"
 import { dayOf, timeOf } from "@/src/sim/clock"
 import { isDinnerOn } from "@/src/sim/dinner"
-import { LYLE } from "@/src/sim/hiring"
 import { placeOfWork } from "@/src/sim/projects"
 import { pageOf } from "@/src/sim/report"
+import { moneyOf } from "@/src/sim/money"
 import { innWorld as world } from "@/src/sim/rooms"
 import { middleOf, roomAt } from "@/src/sim/world"
 import { unhunted } from "../../outside/town/sim/field"
@@ -101,25 +100,16 @@ describe.each([
     })
   }
 
-  it("opens the shop, hires there, and has them paid once as each comes home late", () => {
+  it("opens the shop, and buys there", () => {
     const open = after(atDesk(), 1, { [inside]: pressing })
     const own = open.players.find(({ id }) => id === inside)!
     expect(pageOf(own)).toBe("shop")
-    const hired = after(
+    const buys = after(
       after(open, config.closeSteps + 1),
       1,
-      input({ choice: LYLE }),
+      input({ choice: "runningShoes" }),
     )
-    expect(hired.handyman).toBeDefined()
-    expect(isOut(hired, outside)).toBe(true)
-    const day = dayOf(timeOf(hired, config), config)
-    const handyman = { ...hired.handyman!, hired: [day] }
-    const late = atTime({ ...hired, handyman }, DAY.midnight + 60)
-    const both = goOut(late, late.town!, false, [inside])
-    const paidFor = (state: WholeState) => state.spent.wages - late.spent.wages
-    const one = comeIn(world, both, [outside], "home", config)
-    expect(paidFor(one)).toBe(config.handyman.perDay)
-    const other = comeIn(world, one, [inside], "down", config)
-    expect(paidFor(other)).toBe(config.handyman.perDay)
+    expect(moneyOf(buys)).toBeLessThan(moneyOf(open))
+    expect(isOut(buys, outside)).toBe(true)
   })
 })

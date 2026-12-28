@@ -233,7 +233,7 @@ export const TownHud = ({
     [world, pictures, playerId],
   )
   const hud = useSyncExternalStore(pictures.watch, getShown)
-  /** With every wing, for the number of any room. */
+  // Rooms are named by their numbers, those of a wing too.
   const whole = useMemo(() => growthOf(world).at(-1)!, [world])
   const who = hud?.talk?.who
   const overTalker = useMemo(

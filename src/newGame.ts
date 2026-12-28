@@ -250,9 +250,10 @@ const stroll = () => {
  * about, and `&night=3` is that one of its nights.
  * `?event=town-cold` is a game in the town that begins shortly before a cold night, and so has
  * each event there an address of its own: see list.ts in src/game/sim/events. All is built in it.
- * `?event=town-residents` begins at the inn with everybody living there who can be saved, and
- * `?event=town-armorer` begins out there beside the armorer, just before he is freed: see
- * tryResidents.ts in src/game/sim.
+ * `?event=town-residents` begins at the inn with the armorer and the baker living there, and
+ * `?event=town-armorer` begins out there beside the armorer, just before he is freed, and so does
+ * `?event=town-sally` beside Sally. `?event=town-staff` has all whom one can find living at the inn, on a
+ * morning with work for each: see tryResidents.ts in src/game/sim.
  * `?event=town-wing` begins at the way into the wing, half cleared, and `?event=town-wing-open` in
  * its hallway, with some of its rooms open: see tryWing.ts there.
  * `?event=town-bad-air` begins shortly before the air at the inn gets bad, and `town-no-air`

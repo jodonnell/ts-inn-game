@@ -1,3 +1,4 @@
+import { grown, inWing, WING } from "../sim/grown"
 import { describe, expect, it } from "vitest"
 import { eventInTown } from "@/src/game/sim/events/tryOut"
 import { FILTER } from "@/src/game/sim/events/numbers"
@@ -147,4 +148,24 @@ describe("a guest with a fever", () => {
     expect(at({ does: "leaves", since: now - 1 })).toEqual([])
     expect(at({ does: "leaves", since: now - 9, goneAt: now })).toEqual(["car"])
   })
+})
+
+it("hears who lies ill in a wing from the hallway of it", () => {
+  const evening = grown(20 * 60)
+  const [room] = WING.guestRooms
+  const { guestDestination: place } = worldOf(innWorld, evening).guestRooms[
+    room
+  ]
+  const [first, ...others] = evening.guests
+  const ill = { ...first, room, place }
+  const fever = { who: ill.id, does: "lies", since: evening.step } as Fever
+  const lies = withTown(
+    { ...evening, guests: [ill, ...others] },
+    { events: { fever } },
+  )
+  const { hallwayEntrance } = worldOf(innWorld, lies).guestRooms[room]
+  const heard = [inWing(lies), withAt(lies, hallwayEntrance)].map((state) =>
+    heardOfEvents(innWorld, state, { ...state, step: state.step + 300 }, "ann"),
+  )
+  expect(heard.at(-1)!.map(({ name }) => name)).toEqual(["coughsInBed"])
 })

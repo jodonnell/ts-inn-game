@@ -1,3 +1,4 @@
+import { grown, inWing } from "../sim/grown"
 import { expect, it } from "vitest"
 import { humOfScrubber } from "@/src/game/session/scrubberEars"
 import { TANK } from "@/src/game/sim/generator"
@@ -51,4 +52,9 @@ it("isn't heard in the street, nor in a game without a town", () => {
   const { town: _, ...inn } = lit
   void _
   expect(at(inn, "lean-to", "entrance")).toBe(0)
+})
+
+it("isn't heard in a wing, which is far off", () => {
+  const open = withTown(grown(20 * 60), { tank: TANK.can })
+  expect(humOfScrubber(innWorld, inWing(open), "ann")).toBe(0)
 })
