@@ -1,5 +1,5 @@
 import type { GameState } from "@/src/sim/state"
-import { readSave, writeSave, type ReadSave } from "./format"
+import { readSave, writeSave, type ReadSave, type StateOf } from "./format"
 
 /** The browser keeps one game of each, so that neither takes the other's place. */
 export type SaveName = "alone" | "together"
@@ -22,15 +22,22 @@ const getText = (key: string) => window.localStorage.getItem(key)
 const setText = (key: string, text: string) =>
   window.localStorage.setItem(key, text)
 
-/** Keeps a game in this browser. `players` are the ids of those who play it. */
-export const createSaves = (name: SaveName, players: readonly string[]) => {
+/**
+ * Keeps a game in this browser. `players` are the ids of those who play it, and `stateOf` is as
+ * for a save.
+ */
+export const createSaves = (
+  name: SaveName,
+  players: readonly string[],
+  stateOf?: StateOf,
+) => {
   const key = `inn-game/save/${name}`
   const windowId = Math.random().toString(36).slice(2)
   const fits = ({ players: there }: GameState) =>
     there.length === players.length &&
     there.every(({ id }) => players.includes(id))
   const readText = (text: string): ReadSave => {
-    const save = readSave(text)
+    const save = readSave(text, stateOf)
     if (!save.ok) return save
     return fits(save.state) ? save : { ok: false, problem: "damaged" }
   }
@@ -40,6 +47,11 @@ export const createSaves = (name: SaveName, players: readonly string[]) => {
    */
   let known: string | null = null
   let givenUp: string | null = null
+  /**
+   * What this window has kept since it last read. Whatever comes after that is of the same play,
+   * also if its steps are counted from the start again, as after an opening.
+   */
+  let kept: string | null = null
   const isOthers = (text: string | null) => text !== null && text !== known
   return {
     /** Whether a game is one of these players, and so could be kept here. */
@@ -47,6 +59,7 @@ export const createSaves = (name: SaveName, players: readonly string[]) => {
     /** The game that is kept, or null without any. */
     read(): ReadSave | null {
       known = attempt(() => getText(key), null)
+      kept = null
       return known === null ? null : readText(known)
     },
     /** Whether another window has saved since this one last read or saved. */
@@ -86,9 +99,9 @@ export const createSaves = (name: SaveName, players: readonly string[]) => {
         // As when a friend goes on with their copy, and this one is further on.
         const isSame = there?.ok && game !== undefined && there.game === game
         const isLater = isSame && there.state.step > state.step
-        if (isLater && before !== givenUp) return false
+        if (isLater && before !== givenUp && before !== kept) return false
         setText(key, text)
-        known = text
+        known = kept = text
         return true
       }, false),
   }
