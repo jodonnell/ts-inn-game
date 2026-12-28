@@ -51,6 +51,22 @@ it("has more heard the more what one carries is worth, and never less of anythin
   )
 })
 
+it("drives those that hunt harder with a fortune than they ever are before", () => {
+  const some = loudnessFor({ much: 0.7, isDear: false })
+  const fortune = loudnessFor({ much: 1, isDear: false })
+  for (const stem of ["pulse", "break", "chase"] as const)
+    expect(fortune[stem]).toBeGreaterThan(some[stem])
+  // They stand out more, rather than all of it getting louder.
+  expect(fortune.dread).toBe(some.dread)
+})
+
+it("has what there is only one of be nearly as intense by itself as a fortune", () => {
+  const { chase } = mixOf(carrying("burner"))
+  const fortune = loudnessFor({ much: 1, isDear: false }).chase
+  expect(chase).toBeGreaterThan(fortune / 2)
+  expect(chase).toBeLessThan(fortune)
+})
+
 it("has more to come after any one thing that is found", () => {
   for (const what of Object.keys(FOUND) as LootId[])
     expect(stakesOf(carrying(what), "ann").much).toBeLessThan(1)

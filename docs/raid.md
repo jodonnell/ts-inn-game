@@ -153,8 +153,9 @@ night, for two to hear the same. Each is in five stems that go round together, a
 | chase | Strings that hammer, violins or a choir over them    | From a worth of 210 on, and in full at 350                                           |
 | lure  | A music box, far too sweet                           | With the trophy, the burner, the first trip's fuel, or somebody whom one brings home |
 
-- With what the lure is for, the drums play in full and the chase has begun, whatever else is in the backpack.
+- With what the lure is for, the drums play in full and most of the chase is heard, whatever else is in the backpack.
 - Each creeps in and goes over some ten seconds.
+- From a worth of some 260 on, the pulse, the break and most of all the chase get louder than in full, up to 350.
 - Weapons and bandages don't count, as one goes out with them. Each player hears it by their own backpack.
 - It gives nobody away. Only the live key knows of who is after one, and only once they can be heard.
 - **The live key** (`liveKey.ts`) has no recording: a note, and then 11 to 20 seconds of nothing, or 3 to 7 with a fortune. It

@@ -27,7 +27,7 @@ export type Stakes = Readonly<{
 const DEAR: readonly LootId[] = ["trophy", "burner"]
 /** What is as much as it gets, in money, and how much what is dear counts at least. */
 const MOST = 350
-const DEAR_COUNTS = 0.75
+const DEAR_COUNTS = 0.9
 
 const isBrought = (each: Freed | undefined) =>
   each?.does === "follows" || each?.does === "ducks"
@@ -90,18 +90,24 @@ const COMES_IN = {
   chase: [0.6, 1],
 } as const satisfies Partial<Record<Stem, readonly [number, number]>>
 
-/** How loud each stem is, as a share of its usual loudness. */
+/** From how much on it gets fierce, and by how much louder than usual each is in the end. */
+const FIERCE = [0.75, 1] as const
+const FIERCER = { pulse: 0.3, break: 0.35, chase: 0.8 }
+
+/** How loud each stem is, as a share of its usual loudness: more than all of it with a fortune. */
 export const loudnessFor = ({
   much,
   isDear,
 }: Stakes): Readonly<Record<Stem, number>> => {
   const share = ([from, to]: readonly [number, number]) =>
     Math.min(1, Math.max(0, (much - from) / (to - from)))
+  const comes = (stem: keyof typeof COMES_IN) =>
+    share(COMES_IN[stem]) * (1 + FIERCER[stem] * share(FIERCE))
   return {
     dread: 1,
-    pulse: share(COMES_IN.pulse),
-    break: share(COMES_IN.break),
-    chase: share(COMES_IN.chase),
+    pulse: comes("pulse"),
+    break: comes("break"),
+    chase: comes("chase"),
     lure: isDear ? 1 : 0,
   }
 }
