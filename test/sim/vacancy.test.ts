@@ -73,7 +73,7 @@ describe("with the sign off", () => {
     expect(guest.desperate).toBe(true)
     expect(stateOf(next, world)).toBe(next)
     const { place, ...others } = JSON.parse(
-      JSON.stringify(readSave(writeSave(next), { world })),
+      JSON.stringify(readSave(writeSave(next))),
     ).state.guests[0] as Guest
     expect({ ...others, place }).toEqual(guest)
     const atDesk: Guest = { ...guest, plan: "wait", place: world.desk }
@@ -117,7 +117,7 @@ describe("with the sign off", () => {
   it("is part of a save, and of what is checked", () => {
     const state = off(friday())
     expect(stateOf(state, world)).toBe(state)
-    expect(readSave(writeSave(state), { world })).toMatchObject({
+    expect(readSave(writeSave(state))).toMatchObject({
       state: { noVacancy: true },
     })
     const odd = { ...state, noVacancy: false }

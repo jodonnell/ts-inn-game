@@ -553,7 +553,7 @@ it("makes states that others take, and that are saved as they are", () => {
   for (const each of [...all, ...running]) {
     const state = { ...each, mud: [] }
     expect(stateOf(state, innWorld)).toBe(state)
-    const read = readSave(writeSave(state), { world: innWorld })
+    const read = readSave(writeSave(state))
     if (!read.ok) throw new Error("It can't be read")
     expect(read.state).toEqual(state)
   }

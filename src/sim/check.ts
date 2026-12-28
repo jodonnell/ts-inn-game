@@ -211,5 +211,3 @@ export const stateOf = (
     ? data
     : null
 }
-
-export { isMudPatch } from "./check/things"

@@ -1249,7 +1249,7 @@ export const es: Language = {
     unsupported:
       "Este navegador no puede crear ni leer códigos de partida. Prueba una versión reciente de Chrome, Edge, Firefox o Safari.",
     notACode:
-      "Eso no es un código de partida. Empieza por INN4 y sigue con una larga fila de letras y números.",
+      "Eso no es un código de partida. Empieza por INN5 y sigue con una larga fila de letras y números.",
     damaged:
       "Este código está incompleto o dañado. Cópialo entero otra vez y pégalo aquí.",
     newer:

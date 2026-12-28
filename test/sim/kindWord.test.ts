@@ -104,7 +104,7 @@ describe("E next to a guest with nothing to talk about", () => {
     // It makes no difference to them.
     expect(guestOf(next, ID)).toEqual(guestOf(step(start), ID))
     expect(stateOf(next, world)).toBe(next)
-    const read = readSave(writeSave(next), { world })
+    const read = readSave(writeSave(next))
     expect(read.ok && read.state).toEqual(next)
   })
 

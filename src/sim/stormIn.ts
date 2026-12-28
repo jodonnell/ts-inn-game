@@ -74,9 +74,9 @@ export const startStormIn = (
 
 /**
  * What goes for all of them, as nothing goes by it: they never sleep here, or go out from
- * here, and nobody knows them. So a save has nothing to say of it: see byRoom.ts.
+ * here, and nobody knows them.
  */
-export const alikeIn = ({ traits, restless }: Config) => {
+const alikeIn = ({ traits, restless }: Config) => {
   const { rises, falls } = traits.ordinary
   return {
     ...({ personality: "ordinary", trait: "ordinary" } as const),

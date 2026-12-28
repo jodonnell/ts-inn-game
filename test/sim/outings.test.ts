@@ -253,14 +253,14 @@ describe("a guest who goes out", () => {
   it("makes states that others take, and that are saved as they are", () => {
     for (const state of trip.filter((_, index) => index % 25 === 0)) {
       expect(stateOf(state, world)).toBe(state)
-      const read = readSave(writeSave(state), { world })
+      const read = readSave(writeSave(state))
       if (!read.ok) throw new Error("It can't be read")
       expect(read.state).toEqual(state)
     }
   })
 
   it("comes back from a saved game as from the one that went on", () => {
-    const read = readSave(writeSave(during("out")[5]), { world })
+    const read = readSave(writeSave(during("out")[5]))
     if (!read.ok) throw new Error("It can't be read")
     const states = until(world, read.state, isBack(id))
     expect(states.at(-1)).toEqual(trip.at(-1))

@@ -249,7 +249,9 @@ describe("who has booked a room", () => {
   it("can be saved and sent, whether they are there or not", () => {
     for (const state of [nextDay(), waiting]) {
       expect(stateOf(state, world)).toBe(state)
-      expect(readSave(writeSave(state), { world })).toMatchObject({
+      expect(
+        readSave(writeSave(state), (data) => stateOf(data, world)),
+      ).toMatchObject({
         ok: true,
         state: { bookings: state.bookings, guests: state.guests },
       })
