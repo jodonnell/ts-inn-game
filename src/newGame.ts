@@ -48,6 +48,7 @@ import { AIR_TRIALS, airInTown } from "@/src/game/sim/airTryOut"
 import { FEVER_LATE, lateFever } from "@/src/game/sim/feverTryOut"
 import { eventInTown, TOWN_TRIALS } from "@/src/game/sim/events/tryOut"
 import { RESIDENT_TRIALS } from "@/src/game/sim/tryResidents"
+import { SCRUBBER_TRIALS } from "@/src/game/sim/tryScrubber"
 import { WING_TRIALS } from "@/src/game/sim/tryWing"
 import { DINNER_TRIALS } from "@/src/game/sim/tryDinner"
 import { storeOf } from "@/src/game/sim/storeroom"
@@ -148,8 +149,13 @@ const SET_UP = [
     "opening",
   ],
 ]
-/** Those that begin next to who lives at the inn, to its wing, or to its dinner. */
-const HOME_TRIALS = { ...RESIDENT_TRIALS, ...WING_TRIALS, ...DINNER_TRIALS }
+/** Those that begin next to who lives at the inn, to its wing, to its scrubber, or to its dinner. */
+const HOME_TRIALS = {
+  ...RESIDENT_TRIALS,
+  ...WING_TRIALS,
+  ...SCRUBBER_TRIALS,
+  ...DINNER_TRIALS,
+}
 const isAirTrial = (event: string) => AIR_TRIALS.find((each) => each === event)
 /** And in what is built for players, for them to say how it is. */
 const FOR_PLAYERS = [
@@ -261,6 +267,7 @@ const stroll = () => {
  * makes to be paid for: see tryResidents.ts in src/game/sim.
  * `?event=town-wing` begins at the way into the wing, half cleared, and `?event=town-wing-open` in
  * its hallway, with some of its rooms open: see tryWing.ts there.
+ * `?event=town-scrubber` begins beside the scrubber, with all that makes it better: see tryScrubber.ts there.
  * `?event=town-dinner` begins at the stove on an afternoon with enough for any dinner, and
  * `?event=town-feast` in the lobby shortly before a feast: see tryDinner.ts there.
  * `?event=town-bad-air` begins shortly before the air at the inn gets bad, and `town-no-air`

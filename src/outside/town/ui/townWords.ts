@@ -99,8 +99,8 @@ export type TownWords = Readonly<{
   fuelFor: (days: number) => string
   /** The air at the inn, while it isn't good: the scrubber is at it, it clears by itself, has no power, it is nearly gone, or the filter is full. */
   air: Readonly<Record<"clears" | "airs" | "bad" | "worst" | "clogged", string>>
-  /** At the inn, as a surge comes and while it is there. */
-  surge: Readonly<Record<"warns" | "on", string>>
+  /** At the inn, as a surge comes and while it is there, and of both once the scrubber is sealed. */
+  surge: Readonly<Record<"warns" | "on" | "sealed", string>>
   isDry: string
   hasNoFood: string
   opensAt: string
@@ -119,6 +119,8 @@ export type TownWords = Readonly<{
   /** The first time that one comes home with something, and at what is built with that */
   isToUnpack: string
   isInPack: string
+  /** What each step is good for that the scrubber is made better by, at that */
+  betterScrubber: readonly string[]
   /** What it is called beside a guest who buys what is in it, and what E does there */
   sells: string
   sell: string
@@ -187,6 +189,7 @@ export type TownWords = Readonly<{
     power: string
     fire: string
     air: string
+    battery: (hours: number) => string
     nothing: string
   }>
   trophy: string
@@ -389,6 +392,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       tins: "Tinned peaches",
       ...STORY_WORDS.en.loot,
       ...{ burner: "Burner for a stove", pots: "Pots and pans" },
+      ...{ battery: "Car battery", seal: "Rubber seal" },
       bandage: "Bandage",
       cartridges: "Cartridges",
       coffee: "Real coffee",
@@ -421,6 +425,8 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       ...STORY_WORDS.en.uses,
       burner: "for the stove of the kitchen",
       pots: "for the kitchen. Nobody cooks in their hands",
+      battery: "for the scrubber. It has outlived its car",
+      seal: "for the scrubber. It fits nearly everything, but only nearly",
       bandage: "good for a scratch. Nothing out here leaves one",
       cartridges: "for the pistol",
       coffee: "guests pay more for bread with it",
@@ -441,6 +447,8 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
     lookFor: {
       burner: "A van with one on board got as far as the gas station.",
       pots: "Somebody must have cooked at the diner.",
+      battery: "There are cars at the gas station that go nowhere any more.",
+      seal: "Loggers keep spares for everything. Their yard is past the ambulance.",
     },
     draws: "They find you sooner with it.",
     heard: "What I've heard",
@@ -563,6 +571,8 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
     surge: {
       warns: "The air is turning. Is there enough in the tank?",
       on: "Bad air all around. The generator burns twice as much.",
+      sealed:
+        "There's bad air about. With its seal on, the scrubber takes no more power for that.",
     },
     air: {
       clears: "The air is still bad, but the scrubber is at it.",
@@ -587,6 +597,11 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
     isToUnpack:
       "What you brought is still in your backpack, and goes out with you again. Put it in the chest in the supply closet, or sell it to a guest.",
     isInPack: "Some of it is in your backpack. Put it in the chest first.",
+    betterScrubber: [
+      "A bigger filter: without power the air stays good for longer.",
+      "A battery: without power the scrubber runs on by itself for some hours.",
+      "A seal all around it: a surge won't make the generator burn more.",
+    ],
     sells: "To be sold",
     sell: "sell",
     trash: "hold to throw away for good",
@@ -681,6 +696,8 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       power: "The lights went out.",
       fire: "The fire burned down.",
       air: "The air is bad.",
+      battery: (hours) =>
+        `The scrubber runs on its battery, for ${hours === 1 ? "one more hour" : `${hours} more hours`}.`,
       nothing: "Nobody has missed you.",
     },
     trophy: "Did that fish just wink at me?",
@@ -877,6 +894,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       tins: "Melocotón en lata",
       ...STORY_WORDS.es.loot,
       ...{ burner: "Quemador de cocina", pots: "Ollas y sartenes" },
+      ...{ battery: "Batería de coche", seal: "Junta de goma" },
       bandage: "Venda",
       cartridges: "Cartuchos",
       coffee: "Café de verdad",
@@ -909,6 +927,8 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       ...STORY_WORDS.es.uses,
       burner: "para el fogón de la cocina",
       pots: "para la cocina. Nadie guisa en las manos",
+      battery: "para el depurador. Ha durado más que su coche",
+      seal: "para el depurador. Encaja casi en todo, pero solo casi",
       bandage: "para un rasguño. Aquí fuera nada deja solo eso",
       cartridges: "para la pistola",
       coffee: "con él pagan más por el pan",
@@ -929,6 +949,8 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
     lookFor: {
       burner: "Una furgoneta que traía uno llegó hasta la gasolinera.",
       pots: "En la cafetería alguien tuvo que guisar.",
+      battery: "En la gasolinera hay coches que ya no van a ninguna parte.",
+      seal: "Los leñadores guardan recambios de todo. Su patio está más allá de la ambulancia.",
     },
     draws: "Con esto te encuentran antes.",
     heard: "Lo que he oído",
@@ -1053,6 +1075,8 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
     surge: {
       warns: "El aire está cambiando. ¿Queda bastante en el depósito?",
       on: "Mal aire por todas partes. El generador gasta el doble.",
+      sealed:
+        "Ronda el mal aire. Con su junta, el depurador no gasta más por eso.",
     },
     air: {
       clears: "El aire aún es malo, pero el depurador está en ello.",
@@ -1076,6 +1100,11 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
     isToUnpack:
       "Lo que has traído sigue en tu mochila, y volverá a salir contigo. Guárdalo en el baúl del cuarto de suministros, o véndeselo a un huésped.",
     isInPack: "Algo de eso está en tu mochila. Guárdalo antes en el baúl.",
+    betterScrubber: [
+      "Un filtro más grande: sin luz, el aire sigue siendo bueno más tiempo.",
+      "Una batería: sin luz, el depurador sigue funcionando por sí solo unas horas.",
+      "Una junta alrededor: el generador no gastará más cuando el aire empeore de golpe.",
+    ],
     sells: "En venta",
     sell: "vender",
     trash: "mantener para tirarlo del todo",
@@ -1174,6 +1203,8 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       power: "Se fue la luz.",
       fire: "El fuego se ha consumido.",
       air: "El aire es malo.",
+      battery: (hours) =>
+        `El depurador funciona con la batería: ${hours === 1 ? "le queda una hora" : `le quedan ${hours} horas`}.`,
       nothing: "Nadie te ha echado de menos.",
     },
     trophy: "¿Ese pez me acaba de guiñar un ojo?",
@@ -1228,6 +1259,8 @@ const OF_OLD: Readonly<
     lookFor: {
       burner: "The hardware shop had one in the window for years.",
       pots: "They must have cooked at the Grand Hotel.",
+      battery: "The cars by the cinema go nowhere any more.",
+      seal: "The wash house had seals. So must the fair, for its rides.",
     },
   },
   es: {
@@ -1266,6 +1299,8 @@ const OF_OLD: Readonly<
     lookFor: {
       burner: "La ferretería tuvo uno años en el escaparate.",
       pots: "En el Gran Hotel tuvieron que guisar.",
+      battery: "Los coches junto al cine ya no van a ninguna parte.",
+      seal: "El lavadero tenía juntas. Y la feria, para las atracciones.",
     },
   },
 }

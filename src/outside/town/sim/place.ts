@@ -29,6 +29,8 @@ export type LootId =
   | ("food" | "water" | "fuel")
   /** What a kitchen is built with, besides wood and metal */
   | ("burner" | "pots")
+  /** and what makes the scrubber a better one */
+  | ("battery" | "seal")
   /** Small things, which lie where one would look for them. */
   | ("comb" | "soap" | "book" | "blanket")
   /** What is got out of a car: a third of a can from the pump. */

@@ -146,6 +146,21 @@ The careful one alone, 12 games of a week, without any event and with them: mone
 games, so what a single one of them does can't be told from this. Of those who come back only Silas had been there by day 7, in 4
 games of 12. With the numbers from before it was 2.
 
+## A better scrubber
+
+The careful ones, 12 games of a week, before it was there and with it, on day 7 (the sixth of the script):
+
+| Who                                 | Money     | Food      | Water     | Guests in the morning | Rooms open | Dark % |
+| ----------------------------------- | --------- | --------- | --------- | --------------------- | ---------- | ------ |
+| Alone                               | 801 → 830 | 4.8 → 5.7 | 7.1 → 5.8 | 2.0 → 2.2             | 3.2 → 3.3  | 1 → 0  |
+| Alone, the scrubber before all else | 801 → 624 | 4.8 → 4.9 | 7.1 → 4.8 | 2.0 → 1.8             | 3.2 → 3.0  | 1 → 22 |
+| Two                                 | 797 → 828 | 7.3 → 8.1 | 7.2 → 7.8 | 2.7 → 2.6             | 5.2 → 4.8  | 11 → 1 |
+| Two, the scrubber before all else   | 797 → 894 | 7.3 → 7.7 | 7.2 → 8.5 | 2.7 → 2.1             | 5.2 → 3.5  | 11 → 0 |
+
+Nobody got stuck. As the bots build it last, it changes next to nothing for them: what differs is chance. Who builds it before all else has
+the bigger filter and then the battery within the first days in most games, but has nearly no kitchen and fewer rooms by then, and alone is poorer and
+often in the dark. None of them had the seal within the week.
+
 ## What there is for dinner
 
 Careful ones, 12 games of a week each, with the script's day 6 at the end: before there were three dinners, with them but nobody who

@@ -2,7 +2,7 @@ import hum from "@/assets/sfx/scrubber.wav"
 import surge from "@/assets/sfx/surge.wav"
 import { swellOf } from "@/src/shared/render/surge"
 import type { World } from "@/src/sim/world"
-import { humOfScrubber } from "../session/scrubberEars"
+import { humOfScrubber, pitchOfScrubber } from "../session/scrubberEars"
 import { nowOf } from "../sim/weather"
 import { createHumAudio } from "./humAudio"
 
@@ -16,8 +16,10 @@ const PARTS = 20
 export const createAirAudio = (world: World, playerId: string) => {
   const all = [
     // Made by scripts/make-scrubber.mjs
-    createHumAudio(hum, FULL.scrubber, (state) =>
-      humOfScrubber(world, state, playerId),
+    createHumAudio(
+      ...([hum, FULL.scrubber] as const),
+      (state) => humOfScrubber(world, state, playerId),
+      pitchOfScrubber,
     ),
     // Made by scripts/make-surge.mjs
     createHumAudio(surge, FULL.surge, (state) => {

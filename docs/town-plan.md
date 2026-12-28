@@ -28,6 +28,7 @@ In the user's words:
 | Tins, silver, paintings         | Sold to guests, by hand                                                                   |                                       |
 | Peaches in tins, wine, coffee   | One of them goes into a feast                                                             | The stove says which it would be      |
 | A burner, and pots              | The kitchen is built with them                                                            | The stove says where one would look   |
+| A battery, and a rubber seal    | The scrubber is made better with them                                                     | The scrubber says where, as the stove |
 | Comb, soap, book, blanket, wine | Kept in the chest. One guest a day at most asks for one of them, pays more and is happier |                                       |
 
 | From the inn      | Outside                                      |
@@ -73,7 +74,7 @@ usual game is the same from its opening on: it is what begins with nothing in th
 | He went out             | `?event=town-went-out`     | A guest sits near the inn. Hold E beside them, and they come along home                                                                                                                                                                              | They are back in the night, stand at the wall, and check out                                       |
 | Something in the pantry | `?event=town-pantry`       | It runs about in the supply closet by night. After a few dashes it curls up                                                                                                                                                                          | It eats a portion of food each night                                                               |
 | Two of the same bed     | `?event=town-two-groups`   | Two want a room, but not with the other here. Each has something for the inn                                                                                                                                                                         | Both go                                                                                            |
-| The filter is full      | `?event=town-filter`       | The scrubber coughs. Hold E at it for 10 seconds. It can be left in between                                                                                                                                                                          | It stands still after an hour, as if there was no power                                            |
+| The filter is full      | `?event=town-filter`       | The scrubber coughs. Hold E at it for 10 seconds. It can be left in between                                                                                                                                                                          | It stands still after an hour, or two with a bigger filter                                         |
 | Mr Halloway             | `?event=town-mr-halloway`  | A guest has a friend in an armchair whom nobody else sees, and who wants a glass of water. He keeps the seat until evening, and leaves money                                                                                                         | He goes after three hours, and his friend minds                                                    |
 | The only one            | `?event=town-only-one`     | Somebody pays $160 at 22:00 if nobody else, resident or guest, has got a room by then. If somebody has, they pay nothing, and mind                                                                                                                   | They go after three hours                                                                          |
 | The receipt             | `?event=town-receipt`      | Somebody who stayed here once wants $45 back. While one hears them out they tell nobody else                                                                                                                                                         | They tell another guest in the lobby why every 40 minutes, for four hours, and each of those minds |
@@ -93,7 +94,7 @@ comes home with whoever found them, also if the other stays out. They don't come
 
 ### What is built by hand
 
-- The kitchen, Rooms 4 and 5 and the east wing are built with what was brought home, not bought. Each is a project: a row of stages, each with
+- The kitchen, Rooms 4 and 5, the east wing and a better scrubber are built with what was brought home, not bought. Each is a project: a row of stages, each with
   what it takes, for how long one holds E, and where. They are data in `src/sim/config/projects.ts`, and one more goes there.
 - Over the thing itself is what its next stage takes, by picture, and how much of that the inn has. Once all of it is there E
   is held: 20 seconds for each stage, and half as long for two. All that the stage takes is used up as work on it
@@ -103,7 +104,9 @@ comes home with whoever found them, also if the other stays out. They don't come
 - One goes into the kitchen while it is being built. Until it is done nothing is cooked there, and the baker sits in the lobby. It
   opens with soup and pancakes. A room is worked on at its door in the hallway, and is open and filthy as soon as it is done.
 - The burner is always in one spot of a map (`always`) until somebody has brought it home. If it is
-  lost again before it is built in, it lies there once more.
+  lost again before it is built in, it lies there once more. The battery and the seal of the scrubber (`PARTS` in `gives.ts`) lie
+  where one would look for them, for as long as the scrubber lacks them and there is none at the inn or in a backpack.
+  One that somebody has seen and left stays there until the next morning.
 - **The east wing** has always stood there, and is won back in stages: the way in is cleared off the lobby, for two pieces of wood,
   and then wires for the lamps of its hallway take one of metal. Until then one works by lantern there. After that each of its five
   rooms is a project of its own, in any order. One takes two pieces of wood and one of metal, which fit into the first backpack, so
@@ -263,13 +266,28 @@ A backpack has 8 places, or 12. Things take 1, 2 or 4 of them. "All" takes what 
 - The generator (`src/game/sim/generator.ts`) takes both, the largest first that its tank has room for. A large can lasts for four
   days with three guests, and a small one for a third of that.
 
-- In a surge it burns twice as much: see below.
+- In a surge it burns twice as much, until the scrubber has a seal: see below.
 
 ### The air
 
 - **The scrubber** stands beside the generator, and keeps the air of the inn good for as long as there is power. It costs no fuel of its own. One hears
   its hum up to two doors away, its fan turns, and its lamp is green, or amber while the air isn't good or its filter is full.
-- **The air** is one number of the town (`src/game/sim/air.ts`). Without the scrubber it is good for 4 hours of the clock, bad for 8
+- **It is made better in three steps,** one after another, by hand as all that is built (`src/game/sim/scrubber.ts`). Each is seen on it from
+  then on, and what the next is good for stands over it:
+
+  | Step            | Takes                              | What it does                                                                                                      |
+  | --------------- | ---------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+  | A bigger filter | 2 of metal                         | Without power the air is good for 8 hours rather than 4. Full, it coughs for twice as long before it stands still |
+  | A battery       | 1 of metal and a battery from cars | Without power the scrubber runs on for 6 hours. The generator charges it twice as fast as it runs down            |
+  | A seal          | 3 of metal and a seal              | In a surge the generator burns no more than usual                                                                 |
+
+- **What the battery has left** is said by its four lamps, one for each quarter, the last of them amber. The fan turns more slowly with each, and the hum
+  gets lower (`src/game/sim/scrubberPace.ts`). Whoever comes home to a dark inn is told for how many hours it still runs.
+  A full filter stops the scrubber with the battery too, and a dark inn is as dark as without it.
+- A seal lies mostly where one gets only with a filter for the mask. There are no surges before that either.
+- `?event=town-scrubber` begins beside it, with all that the first step takes at hand and what the others take in the chest. The generator runs dry some
+  minutes later, and there is a can of fuel.
+- **The air** is one number of the town (`src/game/sim/air.ts`). Without the scrubber it is good for 4 hours of the clock (8 with a bigger filter), bad for 8
   more, and then there is none. With it that comes back twice as fast. On the first day it is always good.
 - **Bad air** has three stages. Guests get dizzy and sway, then they accuse each other, which costs stars, and then they want to leave the next day. What they do is in
   `src/sim/badAir.ts`, which is told how bad it is in each step, and knows nothing of why. The picture gets pale at its edges. The slip says so, but only once it isn't good, and so is who is out told.
@@ -285,7 +303,8 @@ A backpack has 8 places, or 12. Things take 1, 2 or 4 of them. "All" takes what 
   pale green in slow waves (evenly with reduced motion), and by a line.
 - It is one for all, as the weather is, and drawn from the same seed (`src/shared/sim/surge.ts`): on one day in three, once, between 10:00 and 22:00. There
   is none before the first filter for the mask is made.
-- In the street all who hunt notice sooner and from further off: see `docs/raid.md`. At the inn the generator burns twice as much.
+- In the street all who hunt notice sooner and from further off: see `docs/raid.md`. At the inn the generator burns twice as much, and one
+  sees and hears the scrubber strain: its fan is faster and its hum higher. With a seal on it neither is so.
 - `?event=town-surge` begins shortly before one is told of.
 
 ### The first trip
@@ -500,5 +519,6 @@ What has to be so, and what `test/outside/town/sim/theMap.test.ts` checks of whi
 - A spot is searched from as far as `NIGHT.reach`, with nothing between that is high, however thin a wall is.
 - All ids are unique, and those of spots stay the same, as the state keeps what was searched by them.
 - Nobody begins inside the area that is home, or the night would be over at once.
-- `baker` is among the people. `trophy`, `flour` and `burner` are each always in some spot, and `medicine` has one for when it is needed.
+- `baker` is among the people. `trophy`, `flour` and `burner` are each always in some spot, and `medicine` has one for when it is needed. A map
+  needs spots of the kinds where `LOOKED_FOR` has the battery and the seal, too.
 - No den is within 10 tiles of the inn's door.

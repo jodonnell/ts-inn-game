@@ -17,6 +17,7 @@ import { lineOf, type HeardId, type LineId } from "@/src/outside/town/sim/lines"
 import type { MapId } from "@/src/outside/combat/sim/yard/arena"
 import type { LootId } from "@/src/outside/town/sim/place"
 import type { Bag } from "@/src/outside/town/sim/state"
+import { batteryOf, hasStep } from "@/src/game/sim/scrubber"
 import { surgeNow } from "@/src/game/sim/surge"
 import { isPowerOut } from "@/src/sim/power"
 import { isOut } from "@/src/game/sim/people"
@@ -67,8 +68,8 @@ export type HomeHud = Readonly<{
   fuel: Readonly<{ isOut: boolean; days: number }>
   /** What is told of the air, once it isn't good. */
   air: "clears" | "airs" | "bad" | "worst" | "clogged" | null
-  /** A surge comes, or is there, in which the generator burns more. */
-  surge: "warns" | "on" | null
+  /** A surge comes, or is there, in which the generator burns more, or doesn't as the scrubber is sealed. */
+  surge: "warns" | "on" | "sealed" | null
   /** How pale the picture is at its edges for it, from 0 to 1. */
   pale: number
   /** There is no water, which guests mind. */
@@ -189,8 +190,8 @@ const airTold = (state: WholeState): HomeHud["air"] => {
   if (isScrubbing(state)) return "clears"
   // There was none left, and it gets better whatever they do: see noAir.ts in sim.
   if (state.town?.airing !== undefined) return "airs"
-  // There is power, so it is the filter: see events/filter.ts in sim.
-  if (!isPowerOut(state)) return "clogged"
+  // There is power, or its battery has some left, so it is the filter: see events/filter.ts in sim.
+  if (!isPowerOut(state) || batteryOf(state) > 0) return "clogged"
   return badAirOf(state).badAir === 3 ? "worst" : "bad"
 }
 
@@ -237,7 +238,7 @@ export const homeHudOf = (
     }),
     fuel: { isOut: town.tank === 0, days: Math.floor(daysLeft(state)) },
     air: airTold(state),
-    surge: is === "none" ? null : is,
+    surge: is === "none" ? null : hasStep(state, "seal") ? "sealed" : is,
     pale: Math.max(0, Math.round(20 * (1 - airOf(state) / AIR.badBelow)) / 20),
     isDry: isDry(state, config),
     hasNoFood: hasNoFood(state, config),

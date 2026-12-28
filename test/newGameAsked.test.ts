@@ -273,6 +273,14 @@ describe("startGame", () => {
     },
   )
 
+  it("begins beside the scrubber, with something to build there, if asked to", async () => {
+    window.history.replaceState(null, "", "/?new&e2e=1&event=town-scrubber")
+    await start()
+    const { town, projects } = stateNow()!
+    expect(projects!.scrubber).toMatchObject({ stage: 0 })
+    expect(town!.chest).not.toEqual([])
+  })
+
   it("begins in bad air in a game with a town, if asked to", async () => {
     window.history.replaceState(null, "", "/?new&e2e=1&event=town-bad-air")
     await start()

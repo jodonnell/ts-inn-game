@@ -2,12 +2,13 @@ import { describe, expect, it } from "vitest"
 import { stateOf } from "@/src/game/sim/check"
 import { goOut } from "@/src/game/sim/leaving"
 import type { WholeState } from "@/src/game/sim/state"
-import { isSurging, surgeNow } from "@/src/game/sim/surge"
+import { burntIn, isSurging, surgeNow } from "@/src/game/sim/surge"
 import { nowOf } from "@/src/game/sim/weather"
 import { SURGE, bringsSurge, surgeOn } from "@/src/shared/sim/surge"
 import { STEPS_PER_MINUTE } from "@/src/shared/sim/weather"
 import { innWorld } from "@/src/sim/rooms"
 import { after, atTime, begun, hidden, withTown } from "./days"
+import { withSteps } from "./scrubbers"
 
 /* What a surge does at the inn and in the street, and from when on there are any. */
 
@@ -52,6 +53,18 @@ describe("surges", () => {
     expect(burnt(surgeIn(noon, SURGE.warns / 2))).toBe(usual)
     expect(burnt(surgeIn(noon, -SURGE.lasts / 2))).toBe(2 * usual)
     expect(burnt(surgeIn(noon, -SURGE.lasts - 20))).toBe(usual)
+  })
+
+  it("have it burn no more than ever once the scrubber is sealed", () => {
+    const burnt = (state: WholeState) =>
+      state.town!.tank - after(state, 5).town!.tank
+    const surging = surgeIn(noon, -SURGE.lasts / 2)
+    expect(burnt(withSteps(surging, 2))).toBe(2 * burnt(noon))
+    expect(burnt(withSteps(surging, 3))).toBe(burnt(noon))
+    // Many steps at once, as while everybody sleeps, come to the same.
+    const over = surgeIn(noon, -SURGE.lasts)
+    expect(burntIn(withSteps(over, 2), 1000)).toBe(1000 + SURGE.lasts)
+    expect(burntIn(withSteps(over, 3), 1000)).toBe(1000)
   })
 
   it("are one for who is out and who is at the inn", () => {

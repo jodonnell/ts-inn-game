@@ -139,6 +139,15 @@ const PLAIN: Readonly<Record<Exclude<LootId, `${string}${1 | 2 | 3}`>, Found>> =
       ...{ rarity: "uncommon", size: 2, worth: 25 },
       lies: { 1: 0, 2: 0, 3: 0, 4: 0 },
     },
+    /** For the scrubber, in this order. They lie out there only while it lacks them: see PARTS. */
+    battery: {
+      ...{ rarity: "rare", size: 2, worth: 45 },
+      lies: { 1: 0, 2: 0, 3: 0, 4: 0 },
+    },
+    seal: {
+      ...{ rarity: "rare", size: 1, worth: 25 },
+      lies: { 1: 0, 2: 0, 3: 0, 4: 0 },
+    },
     /**
      * What somebody at the inn has asked for, or wants taken somewhere. It lies only where that says,
      * and nobody pays for it.
@@ -238,7 +247,19 @@ export const LOOKED_FOR: Partial<Record<LootId, LookedFor>> = {
     ],
     ...{ at: ["diner", "dinerKitchen", "hotel", "bakery"], often: 25 },
   },
+  // In what was left at the gas station for good, or on the bench beside it
+  battery: {
+    in: ["car", "van", "workbench"],
+    ...{ at: ["gasStation", "pumps", "scrapyard", "petrol", "row"], often: 12 },
+  },
+  // Among spares for machines
+  seal: {
+    in: ["van", "barrels", "crates", "shelf", "washer", "generator"],
+    ...{ at: ["loggers", "bunkhouse", "wash", "fair"], often: 20 },
+  },
 }
+/** Which of these lie out there only for as long as they are of use at the inn. */
+export const PARTS = ["battery", "seal"] as const satisfies readonly LootId[]
 /** Of a hundred things where nobody would look for them, so many are one of these all the same. */
 export const LIES_ANYWHERE = 3
 

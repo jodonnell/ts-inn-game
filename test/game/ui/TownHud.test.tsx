@@ -2,12 +2,15 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import type { Picture } from "@/src/render/gameView"
+import { nowOf } from "@/src/game/sim/weather"
+import { bringsSurge } from "@/src/shared/sim/surge"
 import { innWorld } from "@/src/sim/rooms"
 import { goOut } from "@/src/game/sim/leaving"
 import { middleOf } from "@/src/sim/world"
 import type { WholeState } from "@/src/game/sim/state"
 import { placeOfTalker, waresAt } from "@/src/game/sim/acts"
 import { CONFIG } from "@/src/sim/config"
+import { TOWN_CONFIG } from "@/src/game/sim/config"
 import type { Pocket } from "@/src/outside/town/session/pocket"
 import type { LootId } from "@/src/outside/town/sim/place"
 import { CHEST } from "@/src/outside/town/sim/numbers"
@@ -21,6 +24,7 @@ import { YARD_WORDS } from "@/src/outside/combat/ui/yard/yardWords"
 import { TOWN } from "@/src/outside/town/sim/theMap"
 import { createPictures } from "@/src/ui/pictures"
 import { grown } from "../sim/grown"
+import { withSteps } from "../sim/scrubbers"
 import { numberOf } from "@/src/ui/hud/places"
 import { TownHud } from "@/src/game/ui/TownHud"
 import { placeNameOf } from "@/src/outside/town/ui/townHud"
@@ -29,6 +33,7 @@ import {
   after,
   atTime,
   begun,
+  beside,
   emptied,
   livingHere,
   pressing,
@@ -142,6 +147,24 @@ it("says in one line at the door what went on meanwhile", () => {
   ).toBe(
     `Somebody waits at the desk. The phone rings. Room ${second} has left. Somebody gave up waiting for a room. The fire burned down.`,
   )
+  expect(says({ out: ["power"], battery: 3 })).toBe(
+    "The lights went out. The scrubber runs on its battery, for 3 more hours.",
+  )
+  expect(says({ battery: 1 })).toBe(
+    "The scrubber runs on its battery, for one more hour.",
+  )
+})
+
+it("tells of a surge as of something to see to, until the scrubber is sealed", () => {
+  const surging = (many: number) => {
+    const state = withSteps(begun(), many)
+    const at = Math.round(nowOf(state)) - 10
+    return { ...state, weather: bringsSurge(state.weather!, at) }
+  }
+  const show = mount(surging(2))
+  expect(screen.getByText(text.surge.on).className).toBe("lacks")
+  show(surging(3))
+  expect(screen.getByText(text.surge.sealed).className).toBe("")
 })
 
 it("says nothing of it before anybody is up", () => {
@@ -425,6 +448,23 @@ it("shows at the thing itself what is missing to build it, by its picture and ho
   expect(item("burner")).toBe("0/1")
   // There is only one, so it says where one would look.
   expect(screen.getByText(text.lookFor.burner!)).toBeDefined()
+})
+
+it("says at the scrubber what its next step is good for, and at nothing else that is built", () => {
+  const show = mount(withAt(begun(["ann"], 5, false), beside("scrubber")))
+  const shown = () => document.querySelector(".project-needs")!.textContent
+  for (const [stage, line] of text.betterScrubber.entries()) {
+    const state = withSteps(begun(["ann"], 5, false), stage)
+    show(withAt(state, beside("scrubber")))
+    expect(shown()).toContain(line)
+  }
+  expect(text.betterScrubber).toHaveLength(
+    TOWN_CONFIG.projects.scrubber.stages.length,
+  )
+  const { furniture } = innWorld.rooms[innWorld.kitchen!]
+  const pass = furniture.find(({ kind }) => kind === "pass")!
+  show(withAt(begun(["ann"], 5, false), middleOf(pass)))
+  for (const line of text.betterScrubber) expect(shown()).not.toContain(line)
 })
 
 it("says whose room it will be, for good, or that it isn't ready", () => {

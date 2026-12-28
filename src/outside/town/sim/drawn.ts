@@ -6,6 +6,7 @@ import {
   LIES_ANYWHERE,
   LOOKED_FOR,
   LOOT,
+  PARTS,
 } from "./gives"
 import type { Danger, LootId, Spot, TownMap } from "./place"
 import type { Night } from "./state"
@@ -26,38 +27,46 @@ const drawLoot = (seed: number, id: string, i: number, worth: Danger) => {
 
 const SMALL = Object.keys(LOOKED_FOR) as readonly LootId[]
 
+const isPart = (what: LootId) => PARTS.some((each) => each === what)
+
 /** One of the small things that lie where one would look for them, or none, as mostly. */
 const drawSmall = (
   map: TownMap,
   spot: Spot,
   seed: number,
   i: number,
+  small: readonly LootId[],
 ): LootId | undefined => {
-  const [right, wrong] = [true, false].map((is) =>
-    SMALL.filter((each) => isLookedForIn(map, spot, each) === is),
+  const [right, others] = [true, false].map((is) =>
+    small.filter((each) => isLookedForIn(map, spot, each) === is),
   )
+  // Parts never lie where nobody would look for them.
+  const wrong = others.filter((each) => !isPart(each))
   let left = chance(seed, `${spot.id} small`, i, 100)
   const found = right.find((each) => (left -= LOOKED_FOR[each]!.often) < 0)
   if (found || left >= LIES_ANYWHERE || wrong.length === 0) return found
   return wrong[chance(seed, `${spot.id} which`, i, wrong.length)]
 }
 
-/** What is in each spot. What was `always` there is gone once it is `had`. */
+/** What is in each spot. What was `always` there is gone once it is `had`, and so are parts. */
 export const drawLies = (
   map: TownMap,
   seed: number,
   had: readonly LootId[] = [],
-): Night["lies"] =>
-  Object.fromEntries(
+): Night["lies"] => {
+  const small = SMALL.filter((each) => !isPart(each) || !had.includes(each))
+  return Object.fromEntries(
     map.spots.flatMap((spot) => {
       const { id, worth, always } = spot
       const many = MANY[worth][chance(seed, `${id} many`, 0, 4)]
       const drawn = Array.from(
         { length: many },
-        (_, i) => drawSmall(map, spot, seed, i) ?? drawLoot(seed, id, i, worth),
+        (_, i) =>
+          drawSmall(map, spot, seed, i, small) ?? drawLoot(seed, id, i, worth),
       ).flatMap((each) => [each, GOES_WITH[each] ?? []].flat())
       // What one has come for isn't the first that one sees.
       const all = always && !had.includes(always) ? [...drawn, always] : drawn
       return all.length > 0 ? [[id, all]] : []
     }),
   )
+}

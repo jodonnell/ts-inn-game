@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest"
 import { drawLies } from "@/src/outside/town/sim/drawn"
-import { isLookedForIn, LOOKED_FOR } from "@/src/outside/town/sim/gives"
+import {
+  isLookedForIn,
+  LOOKED_FOR,
+  outdoorsFor,
+  PARTS,
+} from "@/src/outside/town/sim/gives"
+import { spotsWithin } from "@/src/outside/town/sim/nearHome"
 import type { LootId, Spot, TownMap } from "@/src/outside/town/sim/place"
 import { mapOf, TOWN } from "@/src/outside/town/sim/theMap"
 
@@ -20,8 +26,9 @@ const foundIn = (map: TownMap): ReadonlyMap<LootId, readonly Spot[]> => {
   return all
 }
 
-it("has a comb, soap, a book, a blanket, wine and pots, which the inn keeps", () => {
-  const all = ["blanket", "book", "comb", "pots", "soap", "wine"]
+it("has a comb, soap, a book, a blanket, wine and pots, which the inn keeps, and parts", () => {
+  const small = ["blanket", "book", "comb", "pots", "soap", "wine"]
+  const all = [...small, ...PARTS].toSorted()
   expect(SMALL.toSorted()).toEqual(all)
 })
 
@@ -35,8 +42,9 @@ describe.each([
     const all = found.get(what) ?? []
     const right = all.filter((spot) => isLookedForIn(map, spot, what))
     expect(right.length).toBeGreaterThan(all.length / 2)
-    // Some lie elsewhere, but one can't count on that.
-    expect(right.length).toBeLessThan(all.length)
+    // Some lie elsewhere, but one can't count on that. Parts never do.
+    const isPart = PARTS.some((each) => each === what)
+    expect(right.length < all.length).toBe(!isPart)
     // Whoever knows where to look finds one on most nights.
     expect(right.length).toBeGreaterThan(NIGHTS)
   })
@@ -58,6 +66,26 @@ it("has one burner, in a place of its own that never changes", () => {
     const later = Object.values(drawLies(map, 1, ["burner"])).flat()
     expect(later).not.toContain("burner")
   }
+})
+
+it.each(PARTS)("has no %s once that is of no use", (part) => {
+  for (const map of [TOWN, mapOf("old")])
+    for (let seed = 0; seed < NIGHTS; seed++) {
+      const lies = Object.values(drawLies(map, seed, [part])).flat()
+      expect(lies).not.toContain(part)
+    }
+})
+
+it("has batteries by the road where cars were left, and seals only beyond them", () => {
+  const partsWith = (what: LootId) =>
+    TOWN.spots.filter((spot) => isLookedForIn(TOWN, spot, what))
+  const [batteries, seals] = PARTS.map(partsWith)
+  // One needs a filter for the mask to get to those, as there are no surges before that.
+  const near = spotsWithin(TOWN, outdoorsFor([]))
+  expect(near.some((spot) => batteries.includes(spot))).toBe(true)
+  expect(near.some((spot) => seals.includes(spot))).toBe(false)
+  const later = spotsWithin(TOWN, outdoorsFor(["filter"]))
+  expect(later.some((spot) => seals.includes(spot))).toBe(true)
 })
 
 it("has pots where somebody cooked", () => {

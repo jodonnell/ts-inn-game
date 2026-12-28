@@ -4,7 +4,7 @@ import { FIRST_DAY, TOWN_CONFIG as config } from "@/src/game/sim/config"
 import { goOut } from "@/src/game/sim/leaving"
 import type { Town, WholeState } from "@/src/game/sim/state"
 import { innHas } from "@/src/game/sim/storeroom"
-import { LOOT } from "@/src/outside/town/sim/gives"
+import { LOOT, PARTS } from "@/src/outside/town/sim/gives"
 import { packOf } from "@/src/outside/town/sim/packing"
 import type { LootId } from "@/src/outside/town/sim/place"
 import { NO_INPUT } from "@/src/shared/sim/input"
@@ -18,6 +18,7 @@ import {
   type ProjectId,
 } from "@/src/sim/projects"
 import { innWorld as world } from "@/src/sim/rooms"
+import type { Project } from "@/src/sim/state"
 import { findRoom, middleOf, roomAt, type Place } from "@/src/sim/world"
 import {
   after,
@@ -217,6 +218,96 @@ describe("the burner", () => {
     const projects = { ...state.projects, kitchen: paid }
     expect(isOutThere({ ...state, projects }, {})).toBe(false)
   })
+})
+
+describe.each(PARTS)("the %s for the scrubber", (part) => {
+  /** On how many of these trips one lies out there. */
+  const timesOutThere = (state: WholeState, more: Partial<Town> = {}) =>
+    Array.from({ length: 12 }, (_, seed) => {
+      const { town } = goOut(state, { ...state.town!, seed, ...more })
+      return Object.values(town!.night!.lies).flat().includes(part)
+    }).filter(Boolean).length
+
+  const [battery, seal] = PARTS
+  const at = (stage: number, paid?: true) =>
+    withStage(start(), { stage, work: paid ? 5 : 0, ...(paid && { paid }) })
+  const withStage = (state: WholeState, scrubber: Project) => ({
+    ...state,
+    projects: { ...state.projects, scrubber },
+  })
+
+  it("lies out there until one is at the inn or with somebody", () => {
+    const there = { what: part, x: 0, y: 0 }
+    expect(timesOutThere(start())).toBeGreaterThan(3)
+    expect(timesOutThere(start(), { chest: [there] })).toBe(0)
+    expect(timesOutThere(start(), { packs: { ann: [there] } })).toBe(0)
+    // It was brought, and is gone again.
+    expect(timesOutThere(start(), { had: [part] })).toBeGreaterThan(3)
+  })
+
+  it("is gone on the next trip of a day on which one was brought, but where somebody has seen it", () => {
+    const [first] = Array.from({ length: 12 }, (_, seed) =>
+      goOut(start(), { ...start().town!, seed }),
+    ).filter(({ town }) =>
+      Object.values(town!.night!.lies).flat().includes(part),
+    )
+    const { town } = first
+    const { lies } = town!.night!
+    const spot = Object.keys(lies).find((id) => lies[id].includes(part))!
+    const again = (shown: number, chest: Town["chest"]) => {
+      const left = { lies, uncovered: { [spot]: { shown, took: 0 } } }
+      const { today, night: _, ...rest } = town!
+      void _
+      const state = { ...start(), step: first.step }
+      const next = goOut(state, {
+        ...{ ...rest, chest, today: { ...today!, left } },
+      })
+      return next.town!.night!.lies
+    }
+    const many = (of: typeof lies) =>
+      Object.values(of)
+        .flat()
+        .filter((each) => each === part).length
+    const brought = [{ what: part, x: 0, y: 0 }]
+    expect(again(0, [])).toEqual(lies)
+    expect(many(again(0, brought))).toBe(0)
+    const seen = again(lies[spot].length, brought)
+    expect(seen[spot]).toEqual(lies[spot])
+    expect(many(seen)).toBe(lies[spot].filter((each) => each === part).length)
+    // All else is as it was left.
+    const others = (of: typeof lies) =>
+      Object.values(of)
+        .flat()
+        .filter((each) => each !== part)
+    expect(others(again(0, brought))).toEqual(others(lies))
+  })
+
+  it("doesn't once it is built in", () => {
+    const [before, after] = part === battery ? [1, 2] : [2, 2]
+    expect(timesOutThere(at(before))).toBeGreaterThan(3)
+    expect(timesOutThere(at(before, true))).toBe(0)
+    expect(timesOutThere(at(after)) > 0).toBe(part === seal)
+  })
+
+  it("doesn't lie out there once nothing is left to build with it", () => {
+    const done = { ...start(), projects: {} }
+    expect(timesOutThere(done)).toBe(0)
+    expect(timesOutThere(done, { had: [part] })).toBe(0)
+  })
+})
+
+it("takes no more for the first step of the scrubber than one good trip brings, and a part for each other", () => {
+  const { stages } = config.projects.scrubber
+  const [first, ...later] = stages.map((_, stage) =>
+    takenFor("scrubber", stage),
+  )
+  expect(packOf(first)).toHaveLength(first.length)
+  expect(first.every((what) => what === "metal")).toBe(true)
+  expect(later).toHaveLength(PARTS.length)
+  for (const [i, part] of PARTS.entries()) {
+    expect(later[i].filter((what) => what !== "metal")).toEqual([part])
+    expect(later[i]).toContain("metal")
+  }
 })
 
 it("takes no more for a room of the wing than fits in the first backpack", () => {

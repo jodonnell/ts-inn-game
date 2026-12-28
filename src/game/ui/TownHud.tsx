@@ -117,7 +117,7 @@ const promptText = (
 
 /** All of it in one line, with the rooms by their numbers. */
 const meanwhileText = (
-  { waits, rings, left, gaveUp, out }: Meanwhile,
+  { waits, rings, left, gaveUp, out, battery }: Meanwhile,
   world: World,
   { meanwhile: text }: TownWords,
 ): string => {
@@ -128,6 +128,7 @@ const meanwhileText = (
     ...(rooms.length > 0 ? [text.left(rooms)] : []),
     ...(gaveUp > 0 ? [text.gaveUp(gaveUp)] : []),
     ...out.map((each) => text[each]),
+    ...(battery === undefined ? [] : [text.battery(battery)]),
   ]
   return all.length > 0 ? all.join(" ") : text.nothing
 }
@@ -297,7 +298,11 @@ export const TownHud = ({
           <p className={hud.fuel.days < 1 ? "lacks" : undefined}>
             {hud.fuel.isOut ? text.noFuel : text.fuelFor(hud.fuel.days)}
           </p>
-          {hud.surge && <p className="lacks">{text.surge[hud.surge]}</p>}
+          {hud.surge && (
+            <p className={hud.surge === "sealed" ? "" : "lacks"}>
+              {text.surge[hud.surge]}
+            </p>
+          )}
           <EventsOnSlip {...{ locale, world, playerId, pictures }} />
           {hud.air && <p className="lacks">{text.air[hud.air]}</p>}
           {hud.isDry && <p className="lacks">{text.isDry}</p>}

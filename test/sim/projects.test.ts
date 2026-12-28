@@ -181,6 +181,46 @@ describe("a boarded room as a project", () => {
   })
 })
 
+describe("the scrubber as a project", () => {
+  it("is there from the first, and worked on where it stands", () => {
+    const state = inn("scrubber", READY)
+    expect(ALL).toContain("scrubber")
+    expect(stateOf(state, world)).toBe(state)
+    const { stages } = CONFIG.projects.scrubber
+    for (const stage of stages.keys()) {
+      const { x, y } = placeOfWork(world, "scrubber", stage, CONFIG)!
+      const pieces = Object.values(world.rooms).flatMap(
+        ({ furniture }) => furniture,
+      )
+      const at = pieces.find((each) => each.x === x && each.y === y)
+      expect(at?.kind).toBe("scrubber")
+    }
+  })
+
+  it("isn't there in an inn without one", () => {
+    const { rooms } = world
+    const without = Object.fromEntries(
+      Object.entries(rooms).map(([id, room]) => [
+        id,
+        {
+          ...room,
+          furniture: room.furniture.filter(({ kind }) => kind !== "scrubber"),
+        },
+      ]),
+    )
+    expect(projectsAtFirst({ ...world, rooms: without })).not.toContain(
+      "scrubber",
+    )
+  })
+
+  it("opens nothing once all of it is done, and shuts nothing before", () => {
+    const { closedRooms, reopensOn } = inn("scrubber", READY)
+    const done = finished("scrubber")
+    expect(done.closedRooms).toEqual(closedRooms)
+    expect(done.reopensOn).toEqual(reopensOn)
+  })
+})
+
 describe("the shop", () => {
   const evening = (state: GameState) => {
     const [ann] = state.players
