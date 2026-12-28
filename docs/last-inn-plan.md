@@ -74,15 +74,15 @@ what changes much in `src/sim`, `src/render`, `src/ui`, `src/save` or `src/sessi
 | Here          | Can begin                                                                                    |
 | ------------- | -------------------------------------------------------------------------------------------- |
 | Stage 1       | **Now.** Nearly all of it is in `src/game` and `src/outside`                                 |
-| 1.14 to 1.16  | **Now,** if the storm of the old first day is left alone                                     |
+| 1.14 to 1.16  | **Now**                                                                                      |
 | 1.8 to 1.13   | **Now**                                                                                      |
 | 2.3, 2.4, 2.5 | **Now.** They are outside                                                                    |
 | 4.4, 4.6, 4.7 | **Now.** They are outside                                                                    |
-| The rest of 2 | After step 3, the old first day                                                              |
+| The rest of 2 | **Now**                                                                                      |
 | 3.15 to 3.19  | After 1.13, as they change the same files. The cutting doesn't touch them                    |
 | The rest of 3 | After step 6. 3.1, 3.4 and 3.5 are mostly in `src/game` and `src/outside`, and can go before |
 | 3.11 and 3.12 | After step 7, which makes picking events simpler                                             |
-| The rest of 4 | After step 3, as the power is part of the old first day too                                  |
+| The rest of 4 | **Now**                                                                                      |
 | 5.3 and 5.4   | After step 7                                                                                 |
 
 **Steps 8 to 13 of `removal-plan.md` are what is built afterwards, and are done here,** so that nobody builds them twice:
