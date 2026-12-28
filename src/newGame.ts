@@ -377,7 +377,7 @@ const showGame = ({
   isAlone = game.getFrame().current.players.length === 1,
 }: ShowGameOptions) => {
   const pictures = createPictures()
-  const zoom = createZoom(controls)
+  const zoom = createZoom(controls, isShown)
   const view = createGameView({
     world: innWorld,
     playerId,
