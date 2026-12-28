@@ -44,6 +44,7 @@ import {
 } from "@/src/outside/combat/render/raid/raidView"
 import type { SpacePoint } from "@/src/shared/render/space"
 import { createSurfaces } from "@/src/shared/render/surfaces"
+import type { Strike } from "@/src/shared/sim/lightning"
 import { airAt } from "./air"
 import { createCurtain } from "./curtain"
 import type { Heard } from "./life"
@@ -117,6 +118,9 @@ export type MinuteOf = (state: StreetState) => number
 /** What time it is by the clock that the weather goes by, a part of a step later. */
 export type NowOf = (state: StreetState, ahead: number) => number
 
+/** The lightning there is about now, in steps as in weather.ts, if it isn't only the storm's. */
+export type StrikesOf = (state: StreetState) => readonly Strike[]
+
 type Options = Readonly<{
   looks: Looks
   /** What there is of the inn in the town. Without it, its sign is missing. */
@@ -130,6 +134,7 @@ type Options = Readonly<{
   /** What time it is, in minutes after midnight, or on past that until the morning. */
   minuteOf?: MinuteOf
   nowOf?: NowOf
+  strikesOf?: StrikesOf
   /** What this player does right now, between two steps. */
   live: () => FightingInput
   aimsBy: () => "mouse" | "stick"
@@ -185,6 +190,7 @@ export const createYardView = ({
   getFrame,
   minuteOf = () => 0,
   nowOf = () => 0,
+  strikesOf,
   live,
   aimsBy,
   container,
@@ -550,7 +556,10 @@ export const createYardView = ({
           ...([current, yard, (now - yard.phase.since) / STEPS] as const),
           minuteOf,
         ),
-        ...airAt(current.weather, nowOf(current, alpha), motion.matches),
+        ...airAt(
+          ...([current.weather, nowOf(current, alpha)] as const),
+          ...([motion.matches, strikesOf?.(current)] as const),
+        ),
         own: own && inTiles(own),
         players: Object.keys(yard.fighters).flatMap(seen),
         // Who only stands somewhere isn't given away by a roof that opens.

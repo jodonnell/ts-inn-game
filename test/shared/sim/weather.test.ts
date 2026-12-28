@@ -4,7 +4,6 @@ import {
   asked,
   dayAt,
   firstWeather,
-  forecastOn,
   isWeather,
   spellsOn,
   strikesAbout,
@@ -86,13 +85,6 @@ describe("how it is at a moment", () => {
     const [some, more] = [RAIN.from + 15, RAIN.from + 30]
     expect(strengthAt(weather, some)).toBeGreaterThan(0)
     expect(strengthAt(weather, more)).toBeGreaterThan(strengthAt(weather, some))
-  })
-
-  it("is told for a day before that comes", () => {
-    for (const { seed, day, spell } of all)
-      expect(forecastOn({ seed }, day)).toBe(spell.is)
-    const dry = DAYS.find((day) => spellsOn({ seed: 1 }, day).length === 0)!
-    expect(forecastOn({ seed: 1 }, dry)).toBeNull()
   })
 })
 

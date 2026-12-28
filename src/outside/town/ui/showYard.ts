@@ -2,6 +2,7 @@ import {
   createYardView,
   type MinuteOf,
   type NowOf,
+  type StrikesOf,
   type StreetPicture,
   type YardScreen,
 } from "@/src/outside/town/render/yardView"
@@ -33,6 +34,7 @@ type YardOptions = Readonly<{
   /** What time it is in the town: see yardView.ts. */
   minuteOf?: MinuteOf
   nowOf?: NowOf
+  strikesOf?: StrikesOf
   playerId: string
   /** What the player does in a fight, and their controls for all else. */
   fight: StreetControls
@@ -63,6 +65,7 @@ export const showYard = ({
   locale,
   minuteOf,
   nowOf,
+  strikesOf,
   forStreet,
 }: YardOptions) => {
   const pictures = createPictures<StreetPicture>()
@@ -78,7 +81,7 @@ export const showYard = ({
     ...{ looks, home },
     ...{ playerId, container, locale, getFrame: game.getFrame },
     ...{
-      ...{ minuteOf, nowOf },
+      ...{ minuteOf, nowOf, strikesOf },
       live: fight.live,
       aimsBy: fight.aimsBy,
       stillHere: game.stillHere,
@@ -94,8 +97,11 @@ export const showYard = ({
         picture?.town?.night,
         ear && { map: mapOf(picture.yard.map), at: ear },
       )
-      const { weather } = game.getFrame().current
-      placeAudio?.follow(weather, picture.weatherTime)
+      const { current } = game.getFrame()
+      placeAudio?.follow(
+        ...([current.weather, picture.weatherTime] as const),
+        strikesOf?.(current),
+      )
       if (ear && placeAudio)
         placeAudio.stay(hummingIn(picture.yard.map, picture.town?.night), ear)
     },

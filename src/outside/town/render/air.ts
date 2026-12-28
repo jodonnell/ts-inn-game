@@ -1,5 +1,5 @@
 import { flashAt } from "@/src/shared/render/lightning"
-import { nearnessOf } from "@/src/shared/sim/lightning"
+import { nearnessOf, type Strike } from "@/src/shared/sim/lightning"
 import {
   STEPS_PER_MINUTE,
   strikesAbout,
@@ -26,11 +26,13 @@ export const airAt = (
   weather: Weather | undefined,
   now: number,
   isCalm: boolean,
+  /** In place of that of the storm */
+  strikes?: readonly Strike[],
 ): Air => {
   const strength = weather ? weatherAt(weather, now).strength : 0
   if (!weather || strength === 0) return DRY
   const step = now * STEPS_PER_MINUTE
-  const { sky } = flashAt(strikesAbout(weather, now), step, isCalm)
+  const { sky } = flashAt(strikes ?? strikesAbout(weather, now), step, isCalm)
   return { rain: strength, flash: sky }
 }
 
@@ -42,10 +44,11 @@ export const thunderBetween = (
   weather: Weather | undefined,
   last: number,
   now: number,
+  strikes?: readonly Strike[],
 ): readonly number[] => {
   if (!weather || now - last > LATE) return []
   const [after, by] = [last * STEPS_PER_MINUTE, now * STEPS_PER_MINUTE]
-  return strikesAbout(weather, now).flatMap((strike) => {
+  return (strikes ?? strikesAbout(weather, now)).flatMap((strike) => {
     const at = strike.step + strike.thunderAfter
     return at > after && at <= by ? [nearnessOf(strike)] : []
   })

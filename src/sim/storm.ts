@@ -103,11 +103,20 @@ export const rainIn = (
   )
 }
 
+/** What was worked out, as it is asked for in every step and picture. */
+const PLANNED = new WeakMap<Config, readonly Strike[]>()
+
 /**
  * Every strike there is, in order: of the storm, and then of later days. The same
  * ones come in every game: the state keeps no seed that stays as it is for a whole game.
  */
 export const strikesOf = (config: Config = CONFIG): readonly Strike[] => {
+  let strikes = PLANNED.get(config)
+  if (!strikes) PLANNED.set(config, (strikes = planStrikes(config)))
+  return strikes
+}
+
+const planStrikes = (config: Config): readonly Strike[] => {
   const { seed, over } = config.storm
   const stepAt = (minute: number) =>
     stepsIn(minute - config.startMinute, config)

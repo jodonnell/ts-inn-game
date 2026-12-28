@@ -105,8 +105,11 @@ export type StreetState = AnyState &
     town?: Readonly<{ nights: number; map?: MapId; night?: Night }>
     /** What the sign of the inn says, which is seen out there. */
     noVacancy?: true
-    /** Its electricity: whether it is dark, the inn itself knows. */
-    power?: unknown
+    /** Its electricity: whether it is dark for that, the inn itself knows. */
+    power?:
+      | Readonly<{ out: number; work: number; noFuel?: true }>
+      | Readonly<{ back: number }>
+      | null
     /** From which day on it has these: nobody out there sees them before. */
     kitchen?: Readonly<{ opensOn: number }> | null
     bar?: Readonly<{ opensOn: number }>

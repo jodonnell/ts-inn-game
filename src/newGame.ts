@@ -48,7 +48,7 @@ import { TOWN_CONFIG } from "@/src/game/sim/config"
 import { storeOf } from "@/src/game/sim/storeroom"
 import { withHousemates } from "@/src/game/sim/home"
 import { nightMinute } from "@/src/game/sim/stepTown"
-import { nowOf, withWeather } from "@/src/game/sim/weather"
+import { nowOf, strikesOut, withWeather } from "@/src/game/sim/weather"
 import { createGeneratorView } from "@/src/game/render/generator"
 import { createLarderView } from "@/src/game/render/larder"
 import { createTrophyView } from "@/src/game/render/trophy"
@@ -261,7 +261,7 @@ const showFight = ({
   const shown = showYard({
     ...{ looks: LOOKS, home: HOME_LOOK },
     ...{ game, playerId, controls, fight, container },
-    ...{ locale: localeNow(), nowOf },
+    ...{ locale: localeNow(), nowOf, strikesOf: strikesOut },
   })
   showForTest(game)
   const isAlone = game.getFrame().current.players.length === 1
@@ -411,7 +411,7 @@ const showTown = (
     showYard({
       ...{ looks: LOOKS, home: HOME_LOOK },
       ...{ game, playerId, controls, fight, container: streetStage },
-      ...{ locale: localeNow(), minuteOf, nowOf },
+      ...{ locale: localeNow(), minuteOf, nowOf, strikesOf: strikesOut },
       forStreet: game.getFrame().current.players.map(({ id }) => id),
     })
   /**

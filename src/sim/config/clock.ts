@@ -44,7 +44,10 @@ export const CLOCK = {
   startMinute: 6 * 60,
   /** The day of the first season that the game starts on, from 1. */
   startDay: 13,
-  /** When it starts to get dark and is light again, in minutes after midnight. */
+  /**
+   * When it starts to get dark and is light again, in minutes after midnight, for how dark the
+   * storm of the first day looks. All else goes by HOURS in src/shared.
+   */
   // 8 PM to 5 AM, with an hour to get dark and an hour to get light
   nightStart: 20 * 60,
   nightEnd: 5 * 60,

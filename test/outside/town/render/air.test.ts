@@ -58,6 +58,17 @@ it("thunders once for each strike, after its flash", () => {
   ).toEqual([])
 })
 
+it("has the lightning that it is told of in place of that of the storm", () => {
+  const own = { step: strike.step - 3 * STEPS_PER_SECOND, thunderAfter: 0 }
+  const [before, at] = [timeOf(own.step - 1), timeOf(own.step + 1)]
+  expect(airAt(storm, at, false).flash).toBe(0)
+  expect(airAt(storm, at, false, [own]).flash).toBeGreaterThan(0)
+  expect(thunderBetween(storm, before, at)).toEqual([])
+  expect(thunderBetween(storm, before, at, [own])).toEqual([1])
+  const then = timeOf(strike.step + 1)
+  expect(airAt(storm, then, false, []).flash).toBe(0)
+})
+
 it("has no thunder left over from a time that nobody was there", () => {
   const [from, to] = [spell.from, spell.from + 600]
   expect(thunderBetween(storm, from, to)).toEqual([])

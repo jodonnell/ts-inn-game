@@ -9,12 +9,19 @@ import { TOWN_CONFIG as CONFIG } from "@/src/game/sim/config"
 import type { WholeState } from "@/src/game/sim/state"
 import { nightMinute } from "@/src/game/sim/stepTown"
 import { strollInTown } from "@/src/game/sim/tryOut"
-import { nowOf, withWeather } from "@/src/game/sim/weather"
+import { nowOf, strikesOut, withWeather } from "@/src/game/sim/weather"
 import { NIGHTS } from "@/src/outside/town/sim/map/town"
 import { DAY } from "@/src/outside/town/sim/hours"
 import { TOWN } from "@/src/outside/town/sim/theMap"
 import { middleOf } from "@/src/shared/sim/places"
-import { spellsOn, weatherAt, type Spell } from "@/src/shared/sim/weather"
+import {
+  spellsOn,
+  STEPS_PER_MINUTE,
+  strikesAbout,
+  weatherAt,
+  type Spell,
+} from "@/src/shared/sim/weather"
+import { cutStrikes } from "@/src/sim/lightning"
 import { MINUTES_PER_DAY, todayOf } from "@/src/sim/clock"
 import { innWorld } from "@/src/sim/rooms"
 import { rainIn, stormStrengthAt } from "@/src/sim/storm"
@@ -132,6 +139,23 @@ describe("weather that is asked for", () => {
     const wet = withWeather(state, "rain")
     expect(stateOf(wet, innWorld)).not.toBeNull()
   })
+})
+
+it("has the same lightning in the street as at the inn, also while the power is out", () => {
+  const storm = withWeather(begun(), "thunderstorm")
+  const strikes = strikesAbout(storm.weather!, nowOf(storm))
+  expect(strikes.length).toBeGreaterThan(5)
+  expect(strikesOut(storm)).toEqual(strikes)
+  const out = storm.step - 200
+  const dark = { ...storm, power: { out, work: 0 } }
+  const inSteps = (step: number) =>
+    Math.round(nowOf({ step }) * STEPS_PER_MINUTE)
+  const struck = strikesOut(dark)
+  const since = struck.filter(({ step }) => step >= inSteps(out))
+  expect(since[0]).toEqual({ step: inSteps(out), thunderAfter: 0 })
+  expect(since.map(({ step }) => step)).toEqual(
+    cutStrikes(dark, CONFIG).map(({ step }) => inSteps(step)),
+  )
 })
 
 it("rains on some nights of a stroll, and on the others not", () => {

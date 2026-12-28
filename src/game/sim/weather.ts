@@ -1,10 +1,14 @@
 import {
   asked,
   firstWeather,
+  STEPS_PER_MINUTE,
   type Weather,
   type Wet,
 } from "@/src/shared/sim/weather"
 import { minutesAt } from "@/src/sim/clock"
+import type { Strike } from "@/src/shared/sim/lightning"
+import { strikesWith } from "@/src/sim/lightning"
+import { strikesFor } from "@/src/sim/storm"
 import type { Config } from "@/src/sim/config"
 import { FIRST_WEATHER, TOWN_CONFIG } from "./config"
 import type { WholeState } from "./state"
@@ -24,6 +28,27 @@ export const nowOf = (
   ahead = 0,
   config: Config = TOWN_CONFIG,
 ): number => minutesAt(step + ahead, config)
+
+/**
+ * The lightning about now, in steps since the first midnight: that of the inn, where others
+ * strike than the storm's own while the power is out. See lightning.ts in src/sim.
+ */
+export const strikesOut = (
+  {
+    step,
+    weather,
+    power = null,
+  }: Pick<WholeState, "step" | "weather"> & Partial<Pick<WholeState, "power">>,
+  config: Config = TOWN_CONFIG,
+): readonly Strike[] =>
+  strikesWith(
+    strikesFor({ weather }, step, config),
+    { step, power },
+    config,
+  ).map((strike) => ({
+    ...strike,
+    step: Math.round(minutesAt(strike.step, config) * STEPS_PER_MINUTE),
+  }))
 
 /** That of a new game: first as it has always been, and then its own. */
 export const weatherFrom = (seed: number): Weather =>

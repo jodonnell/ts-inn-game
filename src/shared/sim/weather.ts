@@ -179,7 +179,7 @@ const eased = (gone: number, takes: number) => {
 }
 
 /** How strong a spell is at a time, from 0 to 1. */
-export const strengthIn = (
+const strengthIn = (
   {
     from,
     full,
@@ -207,12 +207,6 @@ export const weatherAt = (weather: Weather, now: number): WeatherNow => {
     if (strength > 0) return { is, strength, since: from, until: over }
   }
   return { is: "dry", strength: 0 }
-}
-
-/** What there is to be said of a day beforehand, or null if it stays dry. */
-export const forecastOn = (weather: Weather, day: number): Wet | null => {
-  const kinds = spellsOn(weather, day).map(({ is }) => is)
-  return kinds.includes("thunderstorm") ? "thunderstorm" : (kinds[0] ?? null)
 }
 
 /** Strikes are counted in steps since the first midnight. */
