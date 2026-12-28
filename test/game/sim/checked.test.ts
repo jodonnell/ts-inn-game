@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { gameRules } from "@/src/game/session/rules"
 import type { WholeState } from "@/src/game/sim/state"
+import { firstTripInTown } from "@/src/game/sim/begin"
 import { TOWN_CONFIG } from "@/src/game/sim/config"
 import { eventInTown } from "@/src/game/sim/events/tryOut"
 import { NEW_EVENTS } from "@/src/game/sim/events/list"
@@ -180,5 +181,14 @@ describe("a day in a town", () => {
     const most = rooms + TOWN_CONFIG.arrivals.extra.to - 1
     expect(days.map(({ arrivals }) => arrivals.due.length)).toContain(most)
     expect(days.filter((each) => !isRight(each))).toEqual([])
+  })
+})
+
+describe("the first trip, to try it out", () => {
+  it("begins in the evening, when nobody is hung over any more", () => {
+    for (const seed of [1, 2, 3])
+      expect(
+        isRight(firstTripInTown(innWorld, { seed, players: ["ann"] })),
+      ).toBe(true)
   })
 })

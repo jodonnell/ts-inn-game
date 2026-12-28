@@ -2,6 +2,7 @@ import { minutesIntoDay, stepsIn, timeOf } from "@/src/sim/clock"
 import { MINUTES_PER_DAY } from "@/src/shared/sim/pace"
 import type { Config } from "@/src/sim/config"
 import { gameFrom, type LaterDayOptions } from "@/src/sim/laterDay"
+import { soberedUp } from "@/src/sim/hangovers"
 import { withKitchen } from "@/src/sim/tryingOut"
 import { menuWith } from "@/src/sim/menu"
 import type { Guest } from "@/src/sim/state"
@@ -143,7 +144,13 @@ const eveningInTown = (
   const at = isDawning ? TOWN_CONFIG.newDay : asked
   const wait = (at - now + MINUTES_PER_DAY) % MINUTES_PER_DAY
   const left = Math.round(stepsIn(wait, TOWN_CONFIG))
-  return { ...afternoon, step: afternoon.step + left }
+  const step = afternoon.step + left
+  const later = timeOf({ ...afternoon, step }, TOWN_CONFIG)
+  // Nothing of the hours in between is played, so what has passed by then is said here.
+  const guests = afternoon.guests.map((each) =>
+    soberedUp(each, later, TOWN_CONFIG),
+  )
+  return { ...afternoon, step, guests }
 }
 
 /**
