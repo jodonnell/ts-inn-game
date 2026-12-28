@@ -16,12 +16,12 @@ managers have a pistol and a roll. It is there to find out whether that is fun, 
 | Walk        | WASD, arrow keys    | Left stick                                                |
 | Aim         | Mouse               | Right stick, with a little help. At rest, where one walks |
 | Shoot       | Left button, held   | Right trigger                                             |
-| Roll        | Space, right button | Left trigger, B, A                                        |
+| Roll        | Space, right button | Left trigger, B                                           |
 | Reload      | R                   | X                                                         |
-| Help up     | E, held             | X or A, held                                              |
+| Help up     | E, held             | A, held                                                   |
 | Start again | Any of these        | Any of these                                              |
 
-Enter does what A does: it helps up who lies beside one, and rolls elsewhere. Escape opens the menu alone, which stops
+Enter does what A does, which is what E does: neither rolls. Escape opens the menu alone, which stops
 the fight. For two it does nothing in the middle of a wave, and the button in the corner opens the menu.
 
 ## What was chosen
@@ -96,7 +96,7 @@ What is known, and how well:
   each of the two controllers wasn't found.
 - **Valve's own pages couldn't be read from where this was built**, and neither controller was tried.
 
-So with no setup: the pad aims, the right trigger shoots, the left one rolls, A rolls or helps up, the arrow keys walk,
+So with no setup: the pad aims, the right trigger shoots, the left one rolls, A does what E does, the arrow keys walk,
 and B opens the menu alone and does nothing in a wave for two. Reloading comes by itself.
 
 **What should work best in a browser** is a layout that acts as a gamepad for walking and a mouse for aiming. The game takes

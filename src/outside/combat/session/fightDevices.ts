@@ -4,8 +4,7 @@ import { TURN } from "@/src/outside/combat/sim/yard/geometry"
 export type FightAction =
   | "shoot"
   | "roll"
-  /** It helps up who lies beside one, and rolls elsewhere: Enter, and A. */
-  | "act"
+  /** Whatever is held for something, as to help up who lies beside one. */
   | "help"
   | "reload"
   /**
@@ -34,8 +33,8 @@ export type FightDevice = Readonly<{
 const KEYS: ReadonlyMap<string, FightAction> = new Map([
   ["Space", "roll"],
   // What Steam's desktop layout sends for A
-  ["Enter", "act"],
-  ["NumpadEnter", "act"],
+  ["Enter", "help"],
+  ["NumpadEnter", "help"],
   ["KeyE", "help"],
   ["KeyR", "reload"],
   ["KeyQ", "swap"],
@@ -147,10 +146,10 @@ export type PadOptions = Readonly<{
 }>
 
 const BUTTONS: readonly (readonly [number, readonly FightAction[]])[] = [
-  [0, ["act"]],
+  [0, ["help"]],
   [1, ["roll"]],
   // X
-  [2, ["help", "reload"]],
+  [2, ["reload"]],
   // Y
   [3, ["next"]],
   // The bumpers

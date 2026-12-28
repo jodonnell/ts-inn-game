@@ -18,6 +18,8 @@ of it. `?event=yard` and `?event=stroll` have none of it, and there one sees eve
 | The wheel           | Y                    | The next of all that one has, and by the wheel the one before |
 | Q                   |                      | What one had in hand last                                     |
 | F                   | left bumper          | A bandage, for three seconds. In a cupboard, F and Y take all |
+| E, Enter            | A                    | Open, take, and held to help up or to work                    |
+| R                   | X                    | Reload                                                        |
 | Tab, B              | View                 | Opens and closes the backpack                                 |
 | Space, right button | B, left trigger      | Roll                                                          |
 
