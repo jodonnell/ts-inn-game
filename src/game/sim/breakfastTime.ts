@@ -14,6 +14,7 @@ import {
   HELP_THEMSELVES,
   isAt,
   isForSomebody,
+  setOutOf,
   TOO_LATE,
   todays,
   without,
@@ -229,10 +230,12 @@ export const stepBreakfast = (
   if (isFed(town, day) || !isTheirs || portionsOf(town) === 0) return state
   if (minute >= TOO_LATE || !isForSomebody(state)) return state
   const set = { since: state.step, how: "alone" } as const
+  const { thin, more, doesFor } = setOutOf(state, config)
+  const heads = headsOf(state)
   return {
     ...state,
     town: {
-      ...withEaten(town, headsOf(state).length, headsOf(state), day),
+      ...withEaten(town, thin + more, heads, day, doesFor),
       breakfast: { ...breakfast, set, isOver: true },
     },
   }

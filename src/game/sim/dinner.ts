@@ -2,18 +2,17 @@ import { inputOf, type Inputs } from "@/src/shared/sim/input"
 import { isAsleep } from "@/src/sim/beds"
 import { dayOf, minutesIntoDay, timeOf } from "@/src/sim/clock"
 import type { Config } from "@/src/sim/config"
-import { isDinnerOn, serveDinner, withDined } from "@/src/sim/dinner"
+import { isDinnerOn, serveDinner, withDined, type Dish } from "@/src/sim/dinner"
 import { isKitchenOpen } from "@/src/sim/kitchen"
 import { heldByEvents } from "./events/state"
 import { heldIn } from "./held"
-import { isForSomebody } from "./breakfast"
-import { hadOf, headsOf, isFed, portionsOf, withEaten } from "./portions"
+import { isDinnerApart, isForSomebody } from "./breakfast"
+import { forDinner, headsOf, isFed, portionsOf, withHad } from "./portions"
 import type { Town, WholeState } from "./state"
 
 /*
- * Whether there is a hot dinner: once a day, as soon as there is a kitchen to cook it in. It is of
- * the food that was taken for breakfast, or else that is taken now, so that both together use up no
- * more than a portion for each. What a dinner is: see dinner.ts in src/sim.
+ * Whether there is a hot dinner: once a day, as soon as there is a kitchen to cook it in. The
+ * usual one and breakfast together use up a portion for each. What a dinner is: see dinner.ts in src/sim.
  */
 
 /** In minutes after midnight. */
@@ -39,16 +38,34 @@ const canCook = (state: WholeState, config: Config): boolean =>
   isFed(state.town!, dayOf(timeOf(state, config), config)) ||
   (portionsOf(state.town!) > 0 && isForSomebody(state))
 
-/** The town with food taken for it, if none was in the morning. */
-const withFood = (state: WholeState, config: Config): Town => {
-  const town = state.town!
+/** How many portions each dinner would take today. */
+export const pricesOf = (
+  state: WholeState,
+  config: Config,
+): Readonly<Record<Dish, number>> => {
   const day = dayOf(timeOf(state, config), config)
-  if (isFed(town, day)) return town
-  // Who lives here may have had theirs already.
-  const without = headsOf(state).filter(
-    (id) => !hadOf(town, "food", day).includes(id),
-  )
-  return withEaten(town, without.length, without, day)
+  const heads = headsOf(state).length
+  const all = forDinner(heads)
+  const cost = (dish: Dish) => {
+    // There is nothing in the pot yet if nobody has had any breakfast.
+    if (!isFed(state.town!, day)) return Math.max(1, all[dish])
+    // Breakfast has taken all of it: see `isDinnerApart`.
+    return isDinnerApart(state, config)
+      ? all[dish]
+      : Math.max(0, all[dish] - all.usual)
+  }
+  return { soup: cost("soup"), usual: cost("usual"), feast: cost("feast") }
+}
+
+/** The best that there is enough for. Soup can always be made of what is left. */
+const dishFor = (state: WholeState, config: Config): Dish =>
+  portionsOf(state.town!) >= pricesOf(state, config).usual ? "usual" : "soup"
+
+/** The town with the food taken for it, which does for all. */
+const withFood = (state: WholeState, dish: Dish, config: Config): Town => {
+  const day = dayOf(timeOf(state, config), config)
+  const many = pricesOf(state, config)[dish]
+  return withHad(state.town!, "food", many, headsOf(state), day)
 }
 
 const isDue = (
@@ -77,8 +94,9 @@ export const stepDinners = (
   const isToCome = !town.hasDined
   const isFirst = isToCome && isSeen(state, inputs)
   if (!isDue(state, isToCome && !isFirst, config)) return state
-  const served = serveDinner(state, config, isFirst)
-  const fed = withFood(state, config)
+  const dish = dishFor(state, config)
+  const served = serveDinner(state, config, isFirst, dish)
+  const fed = withFood(state, dish, config)
   // An inn that can do this can also be asked for a towel: see luxuries.ts.
   const first = { hasDined: true, luxuries: true } as const
   return { ...served, town: isFirst ? { ...fed, ...first } : fed }

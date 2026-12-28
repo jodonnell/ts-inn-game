@@ -19,10 +19,23 @@ const OPENED = { food: "opened", water: "openedWater" } as const
 /** When on a day without any of it they have had enough, in minutes after midnight. */
 export const ENOUGH_AT = 12 * 60
 
-/** What a breakfast for so many takes: half a portion for each if it is a thin one. */
-export const forBreakfast = (heads: number) => ({
-  thin: Math.ceil(heads / 2),
-  proper: heads,
+/**
+ * What a breakfast for so many takes, and a thin one, which takes half of that. It is a portion for
+ * each, or half a one if there is a dinner to come that takes the rest.
+ */
+export const forBreakfast = (heads: number, hasDinner: boolean) => {
+  const proper = hasDinner ? Math.ceil(heads / 2) : heads
+  return { thin: Math.ceil(proper / 2), proper }
+}
+
+/**
+ * What each dinner for so many takes. The usual one takes what breakfast leaves of a portion for
+ * each, soup is mostly water, and a feast is a whole portion for each on top of breakfast.
+ */
+export const forDinner = (heads: number) => ({
+  soup: Math.floor(heads / 4),
+  usual: Math.floor(heads / 2),
+  feast: heads,
 })
 
 /** All that is left, with what is left of an open box. */
@@ -124,15 +137,16 @@ export const withHad = (
 }
 
 /**
- * The town once so many portions of food are set out for these. Each does for two if need be, and
- * if there are still too few the last of them get none.
+ * The town once so many portions of food are set out for these. Each does for two if need be, or for
+ * more if there is a dinner to come, and if there are still too few the last of them get none.
  */
 export const withEaten = (
   town: Town,
   portions: number,
   who: readonly string[],
   day: number,
+  doesFor = 2,
 ): Town => {
   const eaten = Math.min(portions, portionsOf(town))
-  return withHad(town, "food", eaten, who.slice(0, 2 * eaten), day)
+  return withHad(town, "food", eaten, who.slice(0, doesFor * eaten), day)
 }
