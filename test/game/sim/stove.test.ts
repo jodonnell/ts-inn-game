@@ -206,6 +206,12 @@ it("says of each dinner what it takes, and whether there is enough", () => {
     stoveOf(state, config).offers.map(({ lacks }) => lacks)
   const plain = withTown(start, { chest: [] })
   expect(lacksOf(plain)).toEqual([null, null, "good"])
+  // Soup is made of what breakfast left, if there was any.
+  const { stock } = start.town!
+  const bare = { stock: { ...stock, food: 0 }, opened: undefined }
+  expect(lacksOf(withTown(start, bare))).toEqual([null, "food", "food"])
+  const hungry = withTown(morning(["ann"]), bare)
+  expect(lacksOf(hungry)).toEqual(["food", "food", "food"])
 })
 
 it("counts out what breakfast will take first, as long as there was none", () => {

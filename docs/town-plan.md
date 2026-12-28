@@ -126,19 +126,20 @@ comes home with whoever found them, also if the other stays out. They don't come
 - **There are three, to pick at the stove** with E, by either player, from getting up until it is served. It can be changed until then.
   If nobody picks, it is the usual one. A pick holds for that day only.
 
-  | Dinner     | Portions for so many heads  | With 6 | What it does                                                                    |
-  | ---------- | --------------------------- | ------ | ------------------------------------------------------------------------------- |
-  | Thin soup  | A quarter, rounded down     | 1      | No star, and some say so                                                        |
-  | The usual  | Half, rounded down          | 3      | A star, for a day                                                               |
-  | A feast    | One each, and a good thing  | 6      | Two stars, for two days, and each guest who is there pays $15 (`FEAST`)         |
+  | Dinner    | Portions for so many heads | With 6 | What it does                                                            |
+  | --------- | -------------------------- | ------ | ----------------------------------------------------------------------- |
+  | Thin soup | A quarter, rounded down    | 1      | No star, and some say so                                                |
+  | The usual | Half, rounded down         | 3      | A star, for a day                                                       |
+  | A feast   | One each, and a good thing | 6      | Two stars, for two days, and each guest who is there pays $15 (`FEAST`) |
 
 - **Breakfast takes less once there is a kitchen:** half a portion each, rounded up, and a thin one half of that. So a proper breakfast
-  and the usual dinner take one each a day together, as before. With soup it is three quarters, and with a feast one and a half.
+  and the usual dinner take one each a day together, as before. With soup it is three quarters, and with a feast one and a half. For a single head
+  soup saves nothing, as the usual one takes nothing either.
   On the day on which the kitchen gets done breakfast took it all, so the usual dinner takes nothing more. If nobody had breakfast,
   a dinner takes at least one portion. Days without a kitchen are as they were.
 - **The good thing** is the first there is in the chest of tinned peaches, wine and coffee, by what one would miss least.
 - **Too little for what was picked:** it is the best that there is enough for, and the slip says so, before and after. Soup can always
-  be made of what breakfast left. While a breakfast is still to come, the stove keeps its food apart.
+  be made of what breakfast left. With no food and no breakfast there is no dinner. While a breakfast is still to come, the stove keeps its food apart.
 - Who meant to go out goes after it, and who ordered supper to their room comes down instead. The first of all waits
   until 20:00 for a player who is home and up. For that one the bell rings three times, and candles stand along the desk.
   From then on guests ring for coffee, towels and the like again. See `luxuries.ts`.

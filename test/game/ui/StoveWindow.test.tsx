@@ -13,6 +13,7 @@ import { StoveWindow } from "@/src/game/ui/StoveWindow"
 import type { Pocket } from "@/src/outside/town/session/pocket"
 import { packOf } from "@/src/outside/town/sim/packing"
 import { TOWN_WORDS } from "@/src/outside/town/ui/townWords"
+import { dayOf, timeOf } from "@/src/sim/clock"
 import { isDinnerOn, type Dish } from "@/src/sim/dinner"
 import { innWorld } from "@/src/sim/rooms"
 import {
@@ -42,6 +43,13 @@ const start = (() => {
   return withAt(after(atTime(some, DINNER.at - 60), 1), beside("cooker"))
 })()
 const open = after(start, 1, { ann: pressing })
+/** With a breakfast that day. */
+const fed = withTown(start, {
+  supplied: {
+    ...{ ...start.town!.supplied, day: dayOf(timeOf(start, config), config) },
+    food: start.guests.map(({ id }) => id),
+  },
+})
 const hudOf = (state: WholeState): HomeHud => homeHudOf(innWorld, state, "ann")!
 const withPick = (state: WholeState, dish: Dish) =>
   withTown(state, {
@@ -127,7 +135,7 @@ const served = (state: WholeState) => {
 describe("what is said of dinner", () => {
   it("is on the slip once somebody has picked something, or if there is too little", () => {
     slip(start)
-    expect(screen.queryByText(own.tonight.usual)).toBeNull()
+    expect(hudOf(start).dinner).toMatchObject({ tonight: null, short: null })
     cleanup()
     slip(withPick(start, "feast"))
     expect(screen.getByText(own.tonight.feast)).toBeDefined()
@@ -137,8 +145,17 @@ describe("what is said of dinner", () => {
     cleanup()
     // Also of the usual one, which nobody has to pick
     const { stock } = start.town!
-    slip(withTown(start, { stock: { ...stock, food: 0 } }))
+    const bare = { stock: { ...stock, food: 0 } }
+    slip(withTown(fed, bare))
     expect(screen.getByText(own.short.usual)).toBeDefined()
+    cleanup()
+    // There is none at all if there was no breakfast either, whatever was picked.
+    for (const dish of ["soup", "usual", "feast"] as const) {
+      slip(withTown(withPick(start, dish), bare))
+      expect(screen.getByText(own.short.soup)).toBeDefined()
+      expect(screen.queryByText(own.tonight.feast)).toBeNull()
+      cleanup()
+    }
   })
 
   it("is on the slip while it is less than what was picked", () => {

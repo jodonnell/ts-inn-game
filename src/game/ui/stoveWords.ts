@@ -18,9 +18,9 @@ export type StoveWords = Readonly<{
   /** What E does, with which it is now. */
   does: (now: string) => string
   /** On the slip: what it is to be, */
-  tonight: Readonly<Record<Dish, string>>
-  /** that there is too little food for it, or nothing good for a feast, */
-  short: Readonly<Record<Exclude<Dish, "soup"> | "good", string>>
+  tonight: Readonly<Record<Exclude<Dish, "usual">, string>>
+  /** that there is too little food for it, or none at all, or nothing good for a feast, */
+  short: Readonly<Record<Dish | "good", string>>
   /** and what it is in the end, if there was too little for what was picked. */
   fellShort: Readonly<Record<Exclude<Dish, "feast">, string>>
   /** By guests, at the table. */
@@ -63,10 +63,10 @@ export const STOVE_WORDS: Readonly<Record<Locale, StoveWords>> = {
     does: (now) => `Choose dinner (now: ${now.toLowerCase()})`,
     tonight: {
       soup: "Tonight there is thin soup.",
-      usual: "Tonight there is the usual dinner.",
       feast: "Tonight there is a feast.",
     },
     short: {
+      soup: "There is nothing to cook. No dinner tonight, unless some food comes home.",
       usual: "There is too little food for the usual dinner: it will be soup.",
       feast: "There is too little food for a feast yet.",
       good: "The feast still needs something good: peaches, wine or coffee.",
@@ -130,10 +130,10 @@ export const STOVE_WORDS: Readonly<Record<Locale, StoveWords>> = {
     does: (now) => `Elegir la cena (ahora: ${now.toLowerCase()})`,
     tonight: {
       soup: "Esta noche hay sopa aguada.",
-      usual: "Esta noche hay la cena de siempre.",
       feast: "Esta noche hay banquete.",
     },
     short: {
+      soup: "No hay nada que cocinar. Hoy no se cena, si nadie trae comida.",
       usual: "No hay comida para la cena de siempre: habrá sopa.",
       feast: "Aún falta comida para un banquete.",
       good: "Al banquete aún le falta algo bueno: melocotón, vino o café.",

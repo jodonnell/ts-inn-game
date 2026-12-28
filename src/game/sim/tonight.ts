@@ -65,18 +65,20 @@ export const larderFor = (state: WholeState, config: Config) => {
     minutesIntoDay(timeOf(state, config), config) < TOO_LATE
   const { thin, more } = setOutOf(state, config)
   return {
+    /** There is nothing for a dinner at all: no breakfast that left something, nor any food. */
+    isBare: !hadBreakfast && has === 0,
     food: isToCome ? Math.max(0, has - thin - more) : has,
     takes: takesOf(state, hadBreakfast || isToCome, config),
   }
 }
 
-/** What there is too little of for this one, or null. Soup can always be made of what is left. */
+/** What there is too little of for this one, or null. Soup can always be made of what breakfast left. */
 export const lacksOf = (
   state: WholeState,
   dish: Dish,
-  { food, takes }: ReturnType<typeof larderFor>,
+  { food, takes, isBare }: ReturnType<typeof larderFor>,
 ): "food" | "good" | null => {
-  if (dish === "soup") return null
+  if (dish === "soup") return isBare ? "food" : null
   if (food < takes[dish]) return "food"
   return dish === "feast" && goodThingOf(state) === null ? "good" : null
 }
