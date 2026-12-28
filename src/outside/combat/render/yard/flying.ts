@@ -420,6 +420,10 @@ export const createMarks = (players: readonly string[], ownId: string) => {
   group.add(aim)
   return {
     group,
+    /** Call it before the rings of all who are there are shown. */
+    begin() {
+      for (const mesh of rings.values()) mesh.visible = false
+    },
     showRing(id: string, x: number, z: number, isShown: boolean) {
       const mesh = rings.get(id)
       if (!mesh) return

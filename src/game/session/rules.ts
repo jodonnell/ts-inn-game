@@ -5,6 +5,7 @@ import type { Rules } from "@/src/shared/session/rules"
 import { innWorld } from "@/src/sim/rooms"
 import { stateOf } from "../sim/check"
 import type { WholeState } from "../sim/state"
+import { isOut } from "../sim/people"
 import { foresee, tick } from "../sim/tick"
 import { isChestChoice } from "@/src/outside/town/sim/chest"
 import { isSearchChoice } from "@/src/outside/town/sim/searching"
@@ -20,22 +21,41 @@ export const gameRules: Rules<WholeState> = {
     innRules.isChoice(choice) ||
     isSearchChoice(choice) ||
     isChestChoice(choice),
-  /** A whole fight is foreseen, and in the inn only where the player is. */
+  /**
+   * A whole fight is foreseen for who is in it, and in the inn only where the player is. That
+   * somebody goes out or comes in is foreseen too.
+   */
   foresee(first, playerId) {
     const inn = foreseeInn(innWorld, first, playerId, {
-      ...{ tick: foresee, input: FIGHTING },
-      isElsewhere: ({ yard }: WholeState) => yard !== undefined,
+      tick: (world, state: WholeState, inputs) =>
+        foresee(world, state, inputs, playerId),
+      input: FIGHTING,
+      isElsewhere: (state: WholeState) => isOut(state, playerId),
     })
     return {
       ...inn,
       seen(latest) {
-        const { yard }: WholeState = inn.foreseen().current
-        return yard ? { ...latest, yard } : inn.seen(latest)
+        const now: WholeState = inn.foreseen().current
+        if (!isOut(now, playerId)) return inn.seen(latest)
+        const { yard, town } = now
+        const { night, people } = town ?? {}
+        return {
+          ...{ ...latest, yard },
+          ...(latest.town && {
+            town: { ...latest.town, night, people: people! },
+          }),
+        }
       },
       frame(came, alpha) {
+        const foreseen: Readonly<{
+          previous: WholeState
+          current: WholeState
+        }> = inn.foreseen()
+        const { previous, current } = foreseen
         const fight =
-          came.current.yard &&
-          foreseenFrame<WholeState>(inn.foreseen(), came, playerId, alpha)
+          isOut(previous, playerId) &&
+          isOut(current, playerId) &&
+          foreseenFrame(foreseen, came, playerId, alpha)
         return fight || inn.frame(came, alpha)
       },
     }

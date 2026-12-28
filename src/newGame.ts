@@ -46,7 +46,9 @@ import {
 } from "@/src/game/sim/begin"
 import { TOWN_CONFIG } from "@/src/game/sim/config"
 import { storeOf } from "@/src/game/sim/storeroom"
+import { innOf, streetOf } from "@/src/game/session/apart"
 import { withHousemates } from "@/src/game/sim/home"
+import { isOut } from "@/src/game/sim/people"
 import { nightMinute } from "@/src/game/sim/stepTown"
 import { createGeneratorView } from "@/src/game/render/generator"
 import { createLarderView } from "@/src/game/render/larder"
@@ -350,7 +352,17 @@ const showTown = (
   options: ShowGameOptions & Readonly<{ onSwap: () => void }>,
 ) => {
   const { game, playerId, controls, fight, container, onSwap } = options
-  const isOut = () => game.getFrame().current.yard !== undefined
+  const isOutIn = (state: WholeState) => isOut(state, playerId)
+  const isOutNow = () => isOutIn(game.getFrame().current)
+  /** The game as it is in one of the two places. */
+  const placed = (seen: (state: WholeState) => WholeState): Game => ({
+    ...game,
+    getFrame() {
+      const { previous, current, ...rest } = game.getFrame()
+      return { ...rest, previous: seen(previous), current: seen(current) }
+    },
+  })
+  const asInInn = innOf(playerId)
   const [innStage, streetStage] = [0, 1].map(() => {
     const stage = document.createElement("div")
     container.append(stage)
@@ -359,19 +371,20 @@ const showTown = (
   // The inn hears nothing of the street, and begins only once that is ready too.
   let isReady = false
   const indoors: Game = {
-    ...game,
+    ...placed(asInInn),
     watch: (listener) =>
       game.watch((state) => {
-        if (!state.yard) listener(state)
+        if (!isOutIn(state)) listener(asInInn(state))
       }),
     start() {
       if (isReady) game.start()
     },
   }
-  const isShown = () => !isOut()
+  const isShown = () => !isOutNow()
   const leaveHome = fight.atHome(() => {
-    const { town, yard, players } = game.getFrame().current
-    if (!town || yard) return null
+    const now = game.getFrame().current
+    const { town, players } = now
+    if (!town || isOutIn(now)) return null
     const isOpen = town.looks?.[playerId] !== undefined
     const all = players.map(({ id }) => id)
     return { id: playerId, chest: isOpen ? storeOf(town, all) : null }
@@ -383,7 +396,8 @@ const showTown = (
     inn.playing &&
     showYard({
       ...{ looks: LOOKS, home: HOME_LOOK },
-      ...{ game, playerId, controls, fight, container: streetStage },
+      ...{ game: placed(streetOf(playerId)), playerId, controls, fight },
+      container: streetStage,
       ...{ locale: localeNow(), minuteOf },
       forStreet: game.getFrame().current.players.map(({ id }) => id),
     })
@@ -392,8 +406,8 @@ const showTown = (
    * joined, so what the UI goes by is this.
    */
   let was: boolean | null = null
-  const unwatch = game.watch(({ yard }) => {
-    const isNow = yard !== undefined
+  const unwatch = game.watch((state) => {
+    const isNow = isOutIn(state)
     if (isNow === was) return
     const isFirst = was === null
     was = isNow
@@ -418,7 +432,7 @@ const showTown = (
     onCount: street?.onCount,
     onOpen(isOpen: boolean) {
       inn.onOpen(isOpen)
-      if (isOut() && game.getFrame().current.players.length === 1)
+      if (isOutNow() && game.getFrame().current.players.length === 1)
         street?.setQuiet(isOpen)
     },
     quiet() {

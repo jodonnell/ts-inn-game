@@ -911,6 +911,8 @@ export const createCast = (
     /** Call it before all of them are shown, and `end` after that. */
     begin(ids: Readonly<Record<string, unknown>>) {
       counts.suitcase = counts.holdall = 0
+      // Whoever isn't in the fight now isn't shown after this.
+      for (const { actor } of own.values()) actor.tumble.visible = false
       clay?.keep(ids)
       for (const [id, actor] of lent) {
         if (!(id in ids)) giveBack(id, actor)

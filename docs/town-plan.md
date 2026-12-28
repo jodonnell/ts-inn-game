@@ -79,6 +79,8 @@ usual game has nothing of it.
 - The inn goes on by its own rules while somebody is out, with only them as away: who stays minds it as ever, and has what the
   other had in hand. If nobody does, guests wait, ring, get cross and leave. It is as fast as ever, and both go by the same clock, which
   is `step`. No hours go by at once, in a night or as one rests, while anybody is out.
+- Each window shows, plays and asks for only the place where its own player is (`src/game/session/apart.ts`), and foresees only that.
+  The town is built bit by bit while one is still at the inn, also while a friend is out in it.
 - At 3:50 it dawns, and all are brought in. From 2:55 one is told.
 - The door leads each home who was away from it and stands in it. It takes longer if that leaves somebody behind whom nobody
   else is with: a friend who is down, or the baker. Whoever leaves the game for good is brought in with what they have.

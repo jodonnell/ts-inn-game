@@ -1,7 +1,8 @@
 import { CONFIG, type Config } from "@/src/sim/config"
 import type { Inputs } from "@/src/shared/sim/input"
 import { tick as tickInn } from "@/src/sim/tick"
-import { stepStreetAlone, stepTown } from "./stepTown"
+import { isOut } from "./people"
+import { stepInnAlone, stepStreetAlone, stepTown } from "./stepTown"
 import { stepYard } from "@/src/outside/town/sim/stepYard"
 import type { World } from "@/src/sim/world"
 import type { WholeState } from "./state"
@@ -22,17 +23,22 @@ const stepInside = (
 }
 
 /**
- * The same as somebody's own window foresees it: out in the town only the fight goes on, as
- * nothing of the inn is seen there.
+ * The same as somebody's own window foresees it, while anybody is out: only the place that they
+ * are in goes on, as nothing of the other is seen there.
  */
 export const foresee = (
   before: World,
   was: WholeState,
   inputs: Inputs,
-): WholeState =>
-  was.town?.night
+  id: string,
+): WholeState => {
+  if (!was.town?.night) return tick(before, was, inputs)
+  return isOut(was, id)
     ? stepStreetAlone(before, was, inputs)
-    : tick(before, was, inputs)
+    : stepInnAlone(before, was, inputs, (state, given, config) =>
+        stepInside(before, state, given, config),
+      )
+}
 
 /** One step of the whole game: see `tick` of the inn, which keeps what it doesn't know of. */
 export const tick = (

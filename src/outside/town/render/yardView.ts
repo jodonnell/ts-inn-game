@@ -318,7 +318,7 @@ export const createYardView = ({
 
   const time = createDrawnTime()
   let places = createPlaces()
-  const watch = createYardWatch()
+  let watch = createYardWatch()
   const shown = new Map<string, SpacePoint>()
   /** Everything stands still until then. */
   let heldUntil = 0
@@ -441,6 +441,7 @@ export const createYardView = ({
     const moment = [last, ahead, passed] as const
     shown.clear()
     cast.begin(yard.foes)
+    marks.begin()
     const inTiles = ({ x, y }: Point): SpacePoint => ({
       ...{ x: x / UNITS, y: 0, z: y / UNITS },
     })
@@ -661,7 +662,14 @@ export const createYardView = ({
       building = null
       raid?.cover(scene)
     }
-    if (!isOut) return
+    if (!isOut) {
+      // All that goes on without them is no news, and nobody walks there from where they were.
+      if (seed !== undefined) {
+        seed = undefined
+        watch = createYardWatch()
+      }
+      return
+    }
     if (!isReady) return getReady()
     if (onlyStep === undefined)
       goTo(quality.frame(at, `${seed}`, window.devicePixelRatio))

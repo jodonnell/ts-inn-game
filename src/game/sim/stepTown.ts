@@ -303,6 +303,24 @@ export const stepStreetAlone = (
   inputs: Inputs,
 ): WholeState => stepOutside(world, state, inputs, null, TOWN_CONFIG)
 
+/** The state once only the inn has gone a step on, for who sees nothing of the street. */
+export const stepInnAlone = (
+  world: World,
+  state: WholeState,
+  inputs: Inputs,
+  inn: Inn,
+): WholeState => {
+  const { yard } = state
+  const { night } = state.town!
+  const { state: next, goers } = stepMeanwhile(
+    ...([world, state, inputs, inn, TOWN_CONFIG] as const),
+  )
+  return goingOut({
+    state: { ...next, yard, town: { ...next.town!, night } },
+    goers,
+  })
+}
+
 /** Whether all who are there rest, and it isn't evening yet. */
 const areAllResting = (state: WholeState, config: Config): boolean => {
   const { rests = [] } = state.town ?? {}
