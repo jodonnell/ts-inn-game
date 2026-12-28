@@ -61,3 +61,27 @@ export const WENT_OUT = {
   /** What they give for being fetched, and for how many minutes they would. */
   ...{ pays: 45, thanksFor: 6 * 60 },
 } as const
+
+/** What came home in a box of food: see pantry.ts. Times are in minutes after midnight. */
+export const PANTRY = {
+  comes: { from: 20 * 60, to: 21 * 60 + 30 },
+  /** It is about from then on until then, */
+  about: { from: 20 * 60, until: 5 * 60 + 30 },
+  /** eats then, */
+  eats: 3 * 60,
+  /** and that is told then. */
+  told: 6 * 60 + 30,
+  /** For so many steps it stays where it is before it goes on, */
+  rests: 50,
+  /** so many times as far as a guest in a step, and when it flees, */
+  ...{ walks: 1, flees: 3 },
+  /** which it does from who is as near as this, in tiles. */
+  shy: 1.8,
+  /** After so many times it curls up instead, */
+  dashes: 3,
+  /** for so many steps. */
+  // 7 seconds
+  curls: 140,
+  /** From how far one can pick it up then, in tiles. */
+  reach: 1.7,
+} as const

@@ -5,12 +5,13 @@ import type { WholeState } from "../sim/state"
 
 /* What is heard of what a day brings in a game with a town: see eventAudio.ts for how it sounds. */
 
-export type EventNoise = "knocks" | "siphons"
+export type EventNoise = "knocks" | "siphons" | "patters"
 
 /** Something is heard again every so many steps. */
 export const EVERY: Readonly<Record<EventNoise, number>> = {
   knocks: 160,
   siphons: 60,
+  patters: 45,
 }
 
 /** Through walls it is less loud, and from so many tiles away as quiet as it gets. */
@@ -19,7 +20,7 @@ const [THROUGH_WALLS, FAR, LEAST] = [0.6, 30, 0.08]
 type Source = Readonly<{ name: EventNoise; since: number; place: Place }>
 
 const sourcesIn = ({ town, guests }: WholeState): readonly Source[] => {
-  const { noMask, hose } = town?.events ?? {}
+  const { noMask, hose, pantry } = town?.events ?? {}
   const all: Source[] = []
   if (noMask?.does === "waits") all.push({ name: "knocks", ...noMask })
   if (hose?.does === "siphons") {
@@ -27,6 +28,8 @@ const sourcesIn = ({ town, guests }: WholeState): readonly Source[] => {
     if (thief)
       all.push({ name: "siphons", since: hose.since, place: thief.place })
   }
+  if (pantry?.does === "about" || pantry?.does === "flees")
+    all.push({ name: "patters", ...pantry, since: 0 })
   return all
 }
 

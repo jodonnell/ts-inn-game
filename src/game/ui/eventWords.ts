@@ -21,7 +21,7 @@ export type EventWords = Readonly<{
   notes: Readonly<Record<NoteId, (what: string | null) => string>>
   /** On the slip, of who isn't back: which room, and where they were going, if that has a name. */
   missing: (room: string, place: string | null) => string
-  does: Readonly<{ talk: string; goOn: string; end: string }>
+  does: Readonly<{ pickUp: string; talk: string; goOn: string; end: string }>
   knocks: string
   counts: (number: number) => string
   /** Whom they call by name, and what those say to that. */
@@ -92,10 +92,15 @@ export const EVENT_WORDS: Readonly<Record<Locale, EventWords>> = {
         `Room ${room} went out for a short walk, and isn't back.`,
       wentOutBack: (room) =>
         `Room ${room} has checked out. They didn't say a word.`,
+      pantryHeard: () => "Something is pattering about in the supply closet.",
+      pantryLess: () =>
+        "There is a box of food fewer. It was opened from the inside.",
+      pantryCaught: () =>
+        "It's out on the grass now, still rolled up. It smells of biscuits.",
     },
     missing: (room, place) =>
       `Room ${room} isn't back from a short walk${place ? `, ${place}` : ""}.`,
-    does: { talk: "Talk", goOn: "Go on", end: "Right" },
+    does: { pickUp: "Pick it up", talk: "Talk", goOn: "Go on", end: "Right" },
     knocks: "Knock, knock.",
     counts: (number) => `… ${number} …`,
     names: NAMES,
@@ -155,10 +160,15 @@ export const EVENT_WORDS: Readonly<Record<Locale, EventWords>> = {
         `Habitación ${room}: salió a dar un paseo corto, y no ha vuelto.`,
       wentOutBack: (room) =>
         `Habitación ${room}: se ha marchado. No ha dicho ni una palabra.`,
+      pantryHeard: () => "Algo corretea por el cuarto de suministros.",
+      pantryLess: () =>
+        "Hay una caja de comida menos. La han abierto desde dentro.",
+      pantryCaught: () =>
+        "Ya está fuera, en la hierba, hecho una bola. Huele a galletas.",
     },
     missing: (room, place) =>
       `Habitación ${room}: no ha vuelto de un paseo corto${place ? `, ${place}` : ""}.`,
-    does: { talk: "Hablar", goOn: "Seguir", end: "Bien" },
+    does: { pickUp: "Cogerlo", talk: "Hablar", goOn: "Seguir", end: "Bien" },
     knocks: "Toc, toc.",
     counts: (number) => `… ${number} …`,
     names: NAMES,

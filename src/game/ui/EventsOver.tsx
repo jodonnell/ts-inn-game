@@ -123,9 +123,9 @@ export const EventsOver = (shown: Shown) => {
             {textOf(each, words)}
           </Over>
         ))}
-      {!talk && act && act.does === "talk" && (
+      {!talk && act && act.does !== "goOn" && (
         <p className="town-prompt" aria-live="polite">
-          <kbd>E</kbd> <span>{words.does.talk}</span>
+          <kbd>E</kbd> <span>{words.does[act.does]}</span>
         </p>
       )}
       {note && (

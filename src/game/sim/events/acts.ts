@@ -16,6 +16,20 @@ export type EventAct =
   | Readonly<{ does: "talk"; who: string; line: EventLineId; isNews: boolean }>
   /** The next part of what they hear, or what they agree to after the last. */
   | Readonly<{ does: "goOn"; line: EventLineId; isLast: boolean; isNews: true }>
+  | Readonly<{ does: "pickUp"; isNews: true }>
+
+const pickedUp = (
+  world: World,
+  state: WholeState,
+  player: Player,
+  config: Config,
+): WholeState | null => {
+  for (const event of NEW_EVENTS) {
+    const next = event.pickedUp?.(world, state, player, config)
+    if (next) return next
+  }
+  return null
+}
 
 /** Whoever has something to say, as near as this to a player, in tiles. */
 const talkersBy = (
@@ -47,6 +61,8 @@ export const eventActOf = (
     const isLast = page + 1 >= eventLineOf(line).pages
     return { does: "goOn", line, isLast, isNews: true }
   }
+  if (pickedUp(world, state, player, config))
+    return { does: "pickUp", isNews: true }
   const near = talkersBy(world, state, player, HEARS.from, config)
   const first = near.find(({ isNews }) => isNews) ?? near[0]
   if (!first) return null
@@ -78,6 +94,10 @@ export const doEventAct = (
   if (act.does === "talk") {
     const { who, line } = act
     return withTalk(state, playerId, { who, line, page: 0 })
+  }
+  if (act.does === "pickUp") {
+    const player = state.players.find(({ id }) => id === playerId)
+    return (player && pickedUp(world, state, player, config)) ?? state
   }
   const talk = state.town?.events?.talks?.[playerId]
   if (!talk) return state

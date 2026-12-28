@@ -1,5 +1,6 @@
 import type { Config } from "@/src/sim/config"
 import type { LaterEvent } from "@/src/sim/pickEvents"
+import type { Player } from "@/src/sim/state"
 import type { Place, World } from "@/src/sim/world"
 import type { WholeState } from "../state"
 import type { EventLineId } from "./lines"
@@ -28,6 +29,13 @@ export type TownEvent = Omit<LaterEvent, "start"> &
       many: number,
       config: Config,
     ) => WholeState
+    /** The state once this player has picked up what there is of it, or null if they can't. */
+    pickedUp?: (
+      world: World,
+      state: WholeState,
+      player: Pick<Player, "place">,
+      config: Config,
+    ) => WholeState | null
     talkers?: (
       world: World,
       state: WholeState,

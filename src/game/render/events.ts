@@ -9,6 +9,7 @@ import { toSpace } from "@/src/shared/render/space"
 import { generatorIn } from "@/src/sim/power"
 import { findRoom } from "@/src/sim/world"
 import { can } from "./generator"
+import { createPantryView } from "./pantry"
 
 /* What is seen in the inn of what a day brings, besides people: see events/ in src/game/sim. */
 
@@ -64,10 +65,12 @@ export const createEventsView = (stage: Stage): MoreView => {
   )
   const found = hoseIn(stage)
   const hose = found && meshOf(found.shape, "hose")
-  group.add(...drops, ...(hose ? [hose] : []))
+  const pantry = createPantryView(stage)
+  group.add(pantry.group, ...drops, ...(hose ? [hose] : []))
   return {
     mesh: group,
-    show({ town }: WholeState, shown: readonly string[]) {
+    show({ town }: WholeState, shown, frame) {
+      pantry.show(frame, shown)
       const now = town?.events?.hose
       drops.forEach((each, i) => {
         const place = now?.drops[i]

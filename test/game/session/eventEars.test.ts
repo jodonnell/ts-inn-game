@@ -4,7 +4,7 @@ import type { WholeState } from "@/src/game/sim/state"
 import { heardOfEvents } from "@/src/game/session/eventEars"
 import { innWorld } from "@/src/sim/rooms"
 import { insideFrontDoor } from "@/src/sim/ways"
-import { after, until, withAt } from "../sim/days"
+import { after, until, withAt, withTown } from "../sim/days"
 
 /* What is heard of what the day brought. */
 
@@ -51,4 +51,16 @@ it("gurgles by the generator while somebody siphons, and no longer", () => {
   expect(heard[0].name).toBe("siphons")
   const back = until(at, ({ town }) => town!.events!.hose!.does === "back")
   expect(heardIn(back, 200)).toEqual([])
+})
+
+it("patters while something runs about in the pantry, and not once it curls up", () => {
+  const came = until(
+    eventInTown(innWorld, { ...options, event: "pantry" }),
+    ({ town }) => town?.events?.pantry !== undefined,
+  )
+  const heard = heardIn(came, 400)
+  expect(new Set(heard.map(({ name }) => name))).toEqual(new Set(["patters"]))
+  const pantry = { ...came.town!.events!.pantry!, does: "curls" } as const
+  const still = withTown(came, { events: { pantry } })
+  expect(heardIn(still, 100)).toEqual([])
 })

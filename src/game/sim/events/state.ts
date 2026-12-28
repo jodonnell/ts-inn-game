@@ -71,6 +71,20 @@ export type WentOut = Readonly<{
   isTold?: true
 }>
 
+/** What came home in a box of food: see pantry.ts. */
+export type Pantry = Walker &
+  Readonly<{
+    /** It is in the crate, goes about, runs from somebody, or has curled up. */
+    does: "hides" | "about" | "flees" | "curls"
+    since: number
+    /** Where it goes. */
+    to: Place
+    /** How often it has run since it last curled up. */
+    dashes: number
+    /** It has eaten in the night, and nobody has been told yet. */
+    hasEaten?: true
+  }>
+
 export type EventsNow = Readonly<{
   talks?: Readonly<Record<string, EventTalk>>
   /** What was told last, to everybody. */
@@ -78,6 +92,7 @@ export type EventsNow = Readonly<{
   noMask?: NoMask
   hose?: Hose
   wentOut?: WentOut
+  pantry?: Pantry
 }>
 
 /** The guests who only do what an event has them do. */

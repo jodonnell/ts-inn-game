@@ -1,8 +1,8 @@
-import { Box3 } from "three"
+import { Box3, Vector3 } from "three"
 import { afterAll, beforeAll, expect, it } from "vitest"
 import { createEventsView } from "@/src/game/render/events"
 import { besideGenerator } from "@/src/game/sim/places"
-import type { Hose } from "@/src/game/sim/events/state"
+import type { Hose, Pantry } from "@/src/game/sim/events/state"
 import type { WholeState } from "@/src/game/sim/state"
 import { createInnScene, type InnScene } from "@/src/render/innScene"
 import { CONFIG } from "@/src/sim/config"
@@ -55,4 +55,30 @@ it("has a drop wherever somebody lost one, in the rooms that are seen", () => {
 it("has a hose between the generator and a can, while that runs", () => {
   expect(seen(withAt(withHose("siphons", []), at), "hose")).toHaveLength(1)
   expect(seen(withAt(withHose("back", []), at), "hose")).toEqual([])
+})
+
+it("has what is in the pantry where it is, on its legs or curled up, but not by day", () => {
+  const place = innWorld.rooms["supply-closet"].markers.entrance
+  const withIt = (does: Pantry["does"]) =>
+    withAt(
+      withTown(begun(), {
+        events: {
+          pantry: { ...{ does, place, to: place }, since: 1, dashes: 0 },
+        },
+      }),
+      place,
+    )
+  const [box, ...others] = seen(withIt("about"), "pantry")
+  expect(others).toEqual([])
+  const middle = box.getCenter(new Vector3())
+  const { unitsPerTile } = CONFIG
+  expect(Math.abs(middle.x - place.x / unitsPerTile)).toBeLessThan(0.2)
+  // It stands on the floor, and is no larger than a loaf of bread is to them.
+  expect(Math.abs(box.min.y)).toBeLessThan(0.02)
+  const { x, y, z } = box.getSize(new Vector3())
+  expect(Math.max(x, y, z)).toBeLessThan(0.9)
+  const [ball] = seen(withIt("curls"), "pantry")
+  const size = ball.getSize(new Vector3())
+  expect(size.y / Math.max(size.x, size.z)).toBeGreaterThan(0.8)
+  expect(seen(withIt("hides"), "pantry")).toEqual([])
 })

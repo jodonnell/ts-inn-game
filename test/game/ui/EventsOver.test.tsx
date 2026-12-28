@@ -118,3 +118,16 @@ it("says on the slip that somebody isn't back, once it is told, and about where 
   expect(isTold()).not.toBeNull()
   expect(screen.getByText(text.notes.wentOutMissing(number))).toBeDefined()
 })
+
+it("says that one can pick it up, once what is in the pantry has curled up", () => {
+  const came = until(
+    eventInTown(innWorld, { seed: 5, players: ["ann"], event: "pantry" }),
+    ({ town }) => town?.events?.pantry !== undefined,
+  )
+  const pantry = came.town!.events!.pantry!
+  const at = withAt(came, pantry.place)
+  const show = mount(at)
+  expect(screen.queryByText(text.does.pickUp)).toBeNull()
+  show(withTown(at, { events: { pantry: { ...pantry, does: "curls" } } }))
+  expect(screen.getByText(text.does.pickUp)).toBeDefined()
+})

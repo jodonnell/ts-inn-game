@@ -1,3 +1,4 @@
+import type { Frame } from "./frame"
 import type { BufferGeometry, Group, Material, Mesh, Object3D } from "three"
 import type { Config } from "@/src/sim/config"
 import type { GameState } from "@/src/sim/state"
@@ -30,8 +31,8 @@ export type Stage = Here &
 /** Something that is in the inn if there is more to the game than that. */
 export type MoreView = Readonly<{
   mesh: Object3D
-  /** With the rooms that are seen now. */
-  show: (state: GameState, shown: readonly string[]) => void
+  /** With the rooms that are seen now, and for what moves the state before too. */
+  show: (state: GameState, shown: readonly string[], frame: Frame) => void
 }>
 
 /** Something worked out from the inn, which is done again only once that has grown. */

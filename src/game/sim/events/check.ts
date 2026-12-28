@@ -18,8 +18,15 @@ import type { World } from "@/src/sim/world"
 import { TANK } from "../generator"
 import { EVENT_LINES, NOTES } from "./lines"
 import { NEW_EVENTS } from "./list"
-import { HOSE, NO_MASK } from "./numbers"
-import type { EventsNow, EventTalk, Hose, NoMask, WentOut } from "./state"
+import { HOSE, NO_MASK, PANTRY } from "./numbers"
+import type {
+  EventsNow,
+  EventTalk,
+  Hose,
+  NoMask,
+  Pantry,
+  WentOut,
+} from "./state"
 
 /* Whether data from a friend's window is right in what the events of a town have to do with. */
 
@@ -75,6 +82,13 @@ export const areEventsIn = (world: World): Is<EventsNow> => {
         ...{ who: isId, since: isStep, isTold: maybe(isTrue) },
         does: keyOf({ goes: 0, isOut: 0, sought: 0, thanks: 0, stands: 0 }),
         at: recordOf<WentOut["at"]>({ x: isWhole, y: isWhole }),
+      }),
+    ),
+    pantry: maybe(
+      recordOf<Pantry>({
+        ...{ ...walker, to: isPlace, since: isStep, hasEaten: maybe(isTrue) },
+        does: keyOf({ hides: 0, about: 0, flees: 0, curls: 0 }),
+        dashes: whole(0, PANTRY.dashes),
       }),
     ),
     noMask: maybe(
