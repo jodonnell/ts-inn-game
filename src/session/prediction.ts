@@ -1,5 +1,5 @@
 import type { Answer } from "@/src/shared/net/messages"
-import { isNight } from "@/src/sim/bedtime"
+import { isNight as isNightAtInn } from "@/src/sim/bedtime"
 import { CONFIG } from "@/src/sim/config"
 import type { Sent } from "@/src/shared/session/rules"
 import {
@@ -30,10 +30,13 @@ export type PredictionOptions = Readonly<{
   input: Pick<InputKind, "goesOn">
   /** Whether they aren't in the inn now, so that nothing of its doors and nights counts. */
   isElsewhere: (state: GameState) => boolean
+  /** Whether a night goes by, of which each step runs the rules many times. */
+  isNight: (state: GameState) => boolean
 }>
 
 const INN: PredictionOptions = {
   ...{ tick, input: PLAIN_INPUT, isElsewhere: () => false },
+  isNight: isNightAtInn,
 }
 
 export type Prediction = Readonly<{
@@ -61,7 +64,7 @@ export const createPrediction = (
   inn: World,
   first: Answer<GameState>,
   playerId: string,
-  { tick, input: { goesOn }, isElsewhere } = INN,
+  { tick, input: { goesOn }, isElsewhere, isNight } = INN,
 ): Prediction => {
   let answer = first
   /** The inn as the last answer has it: see wings.ts. */

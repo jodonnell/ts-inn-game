@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest"
 import { innOf, streetOf } from "@/src/game/session/apart"
 import { firstTripInTown } from "@/src/game/sim/begin"
 import { TOWN_CONFIG } from "@/src/game/sim/config"
+import { besideBeds } from "@/src/game/sim/places"
 import { goOut } from "@/src/game/sim/leaving"
 import { nightMinute } from "@/src/game/sim/stepTown"
 import { DAY } from "@/src/outside/town/sim/hours"
@@ -14,6 +15,7 @@ import type { WholeState } from "@/src/game/sim/state"
 import { NO_INPUT } from "@/src/shared/sim/input"
 import { insideFrontDoor } from "@/src/sim/ways"
 import { isNight } from "@/src/sim/bedtime"
+import { dayOf, timeOf } from "@/src/sim/clock"
 import { innWorld } from "@/src/sim/rooms"
 import { doing } from "../../outside/combat/sim/yard/play"
 import { unhunted } from "../../outside/town/sim/field"
@@ -33,8 +35,9 @@ const withOut = (id: string) => peaceful(goOut(both, both.town!, false, [id]))
 /** The link takes far longer than this. */
 const SOON = 60
 const inStreet = (state: WholeState, id: string) => state.yard!.fighters[id]
-const inInn = (state: WholeState, id: string) =>
-  state.players.find((each) => each.id === id)!.place
+const playerIn = (state: WholeState, id: string) =>
+  state.players.find((each) => each.id === id)!
+const inInn = (state: WholeState, id: string) => playerIn(state, id).place
 
 describe.each([
   ["p1", "p2"],
@@ -147,4 +150,23 @@ it("shows both at home after the first trip, a moment after they left, and goes 
   expect(one.state().step).toBeGreaterThan(then.step + 30)
   expect(two.state().step).toBeGreaterThan(seen.step + 30)
   expect(one.state().step - two.state().step).toBeLessThan(20)
+})
+
+it("has the friend's window see at once that they get up, while the host is out", async () => {
+  const evening = atTime(both, (24 + 21) * 60)
+  const inBed = dayOf(timeOf(evening, TOWN_CONFIG), TOWN_CONFIG)
+  const { two } = await openBoth(() => {
+    const out = peaceful(goOut(evening, evening.town!, false, ["p1"]))
+    return {
+      ...withAt(out, besideBeds(innWorld)[0], "p2"),
+      players: withAt(out, besideBeds(innWorld)[0], "p2").players.map((each) =>
+        each.id === "p2" ? { ...each, inBed } : each,
+      ),
+    }
+  })
+  const before = inInn(two.state(), "p2")
+  expect(playerIn(two.state(), "p2").inBed).toBe(inBed)
+  two.do({ ...NO_INPUT, interactPressed: true, moveY: 1 })
+  await pass(2 * SOON)
+  expect(inInn(two.state(), "p2")).not.toEqual(before)
 })

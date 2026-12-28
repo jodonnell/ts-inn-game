@@ -5,7 +5,8 @@ import type { Rules } from "@/src/shared/session/rules"
 import { innWorld } from "@/src/sim/rooms"
 import { stateOf } from "../sim/check"
 import type { WholeState } from "../sim/state"
-import { isOut } from "../sim/people"
+import { elsewhereOf, isOut } from "../sim/people"
+import { isNight } from "@/src/sim/bedtime"
 import { foresee, tick } from "../sim/tick"
 import { isChestChoice } from "@/src/outside/town/sim/chest"
 import { isSearchChoice } from "@/src/outside/town/sim/searching"
@@ -31,6 +32,8 @@ export const gameRules: Rules<WholeState> = {
         foresee(world, state, inputs, playerId),
       input: FIGHTING,
       isElsewhere: (state: WholeState) => isOut(state, playerId),
+      isNight: (state: WholeState) =>
+        isNight({ ...state, ...elsewhereOf(state) }),
     })
     return {
       ...inn,
