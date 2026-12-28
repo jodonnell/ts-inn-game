@@ -16,7 +16,7 @@ export const ARMORER: Lodger = {
       [-1, -0.05, 0.1, 0.05, 0.08],
     ],
     ...{ eye: 0.15, pupil: 0.21 },
-    mouth: { wide: 0.12, open: 0.11, hang: 0.02 },
+    mouth: { wide: 0.13, open: 0.13, hang: 0.03 },
     teeth: [],
   },
   top: (head) => {
@@ -54,8 +54,8 @@ export const ARMORER: Lodger = {
       rod(
         [
           [x + 0.2, y - 0.02, z - 0.06],
-          [x + 0.31, y - 0.005, z - 0.12],
-          [x + 0.43, y + 0.03, z - 0.18],
+          [x + 0.29, y - 0.005, z - 0.13],
+          [x + 0.37, y + 0.03, z - 0.21],
         ],
         ...([0.019, IRON] as const),
       ),
