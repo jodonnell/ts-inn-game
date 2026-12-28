@@ -115,6 +115,7 @@ const townIn = (world: World): Is<Town> => {
     talks: listed(
       recordOf<Talk>({ who: isId, line: keyOf(LINES), page: whole(0, 20) }),
     ),
+    hasDined: maybe(isTrue),
     supplied: maybe(
       recordOf<NonNullable<Town["supplied"]>>({
         ...{ day: isDay, food: maybe(isTrue), water: maybe(isTrue) },

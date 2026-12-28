@@ -1,0 +1,82 @@
+import { inputOf, type Inputs } from "@/src/shared/sim/input"
+import { isAsleep } from "@/src/sim/beds"
+import { dayOf, minutesIntoDay, timeOf } from "@/src/sim/clock"
+import type { Config } from "@/src/sim/config"
+import { isDinnerOn, serveDinner } from "@/src/sim/dinner"
+import { isKitchenOpen } from "@/src/sim/kitchen"
+import { heldIn } from "./home"
+import type { WholeState } from "./state"
+import { isSupplied } from "./supplies"
+
+/*
+ * Whether there is a hot dinner: once a day, of the box of food that was opened for that day,
+ * as soon as there is a kitchen to cook it in. Until then it is eaten cold, by each in their
+ * room, and nobody has a word to say about it. What a dinner is: see dinner.ts in src/sim.
+ */
+
+/** In minutes after midnight. */
+export const DINNER = {
+  at: 18 * 60 + 30,
+  /** The first waits so long for a player to be there, as one is to see it. */
+  waits: 20 * 60,
+  /** It is there late if food comes late, but not later than this. */
+  latest: 20 * 60 + 30,
+}
+
+/** Whether a player is there, and up. */
+const isSeen = ({ players }: WholeState, inputs: Inputs): boolean =>
+  players.some(
+    ({ id, inBed }) => inBed === undefined && !inputOf(inputs, id).away,
+  )
+
+const isDue = (
+  state: WholeState,
+  isFirst: boolean,
+  config: Config,
+): boolean => {
+  const { dinner } = state
+  const now = timeOf(state, config)
+  const minute = minutesIntoDay(now, config)
+  if (minute < DINNER.at || minute >= DINNER.latest) return false
+  if (dinner && dayOf(dinner.from, config) === dayOf(now, config)) return false
+  if (!isKitchenOpen(state, config) || !isSupplied(state, "food", config))
+    return false
+  return !isFirst || minute >= DINNER.waits
+}
+
+/** The inn after a step, with dinner on the table if it is time for that. */
+export const stepDinners = (
+  state: WholeState,
+  inputs: Inputs,
+  config: Config,
+): WholeState => {
+  const { town } = state
+  if (!town) return state
+  const isToCome = !town.hasDined
+  const isFirst = isToCome && isSeen(state, inputs)
+  if (!isDue(state, isToCome && !isFirst, config)) return state
+  const served = serveDinner(state, config, isFirst)
+  return isFirst ? { ...served, town: { ...town, hasDined: true } } : served
+}
+
+/** Those who don't come down, as they are hurt or can't sleep, have some brought to them. */
+export const withDinnerBrought = (
+  state: WholeState,
+  config: Config,
+): WholeState => {
+  const { town, dinner } = state
+  if (!town || !dinner || !isDinnerOn(state, config)) return state
+  const held = heldIn(town)
+  const isToHave = (guest: WholeState["guests"][number]) =>
+    held.includes(guest.id) &&
+    !isAsleep(guest) &&
+    (guest.dined ?? -Infinity) < dinner.from
+  if (!state.guests.some(isToHave)) return state
+  const dined = Math.floor(timeOf(state, config))
+  return {
+    ...state,
+    guests: state.guests.map((guest) =>
+      isToHave(guest) ? { ...guest, dined } : guest,
+    ),
+  }
+}

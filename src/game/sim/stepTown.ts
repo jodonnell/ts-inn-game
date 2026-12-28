@@ -19,6 +19,7 @@ import {
   withHeld,
   withoutTheirCalls,
 } from "./home"
+import { stepDinners, withDinnerBrought } from "./dinner"
 import { DAY } from "@/src/outside/town/sim/hours"
 import { comeHome, goOut } from "./leaving"
 import { stepLeaving } from "@/src/outside/town/sim/leaving"
@@ -184,8 +185,10 @@ const stepInside = (
       : players,
   }
   const patient = stepPatient(world, kept, kept.town!, config)
+  const supplied = stepSupplies(patient, config)
+  const served = stepDinners(supplied, inputs, config)
   const better = stepGenerator(
-    stepSupplies(patient, config),
+    withDinnerBrought(served, config),
     config,
     // Many go by at once while everybody sleeps.
     stepped.step - was.step,

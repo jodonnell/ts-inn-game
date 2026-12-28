@@ -29,7 +29,7 @@ export const BAKER_LOOK = 17
 const LONG = 1200
 
 /** Guests who only do what the town has them do, by their ids. */
-const heldIn = ({ patient, teller }: Town): readonly string[] => [
+export const heldIn = ({ patient, teller }: Town): readonly string[] => [
   ...(patient.thanked ? [] : [patient.id]),
   ...(teller === undefined ? [] : [teller]),
 ]
