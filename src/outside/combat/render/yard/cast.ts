@@ -168,10 +168,10 @@ type Actor = {
   fade?: (shown: number) => void
 }
 
-/** Somebody whom one can free: they wait, follow, or make themselves small. */
 /** A guest of the inn out there, and which look they have. */
 type Stray = Freed & Readonly<{ look: number }>
 
+/** Somebody whom one can free: they wait, follow, or make themselves small. */
 type Freed = Readonly<{
   way: number
   does: "waits" | "follows" | "ducks" | "flees" | "hides"

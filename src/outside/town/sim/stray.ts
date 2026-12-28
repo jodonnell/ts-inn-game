@@ -78,9 +78,10 @@ export const withStray = (
     ...([stray, stray.sits, arenasOf(map).ways, yard, holds] as const),
     ...([now, YARD] as const),
   )
+  // It is who they were, with whatever has changed.
   return next === stray
     ? street
-    : { yard, night: { ...night, stray: { ...stray, ...next } } }
+    : { yard, night: { ...night, stray: next as Stray } }
 }
 
 /** Whoever has been freed out there, or helped up, and goes with one. */
