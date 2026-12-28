@@ -81,27 +81,16 @@ describe("the picture of the title", () => {
   })
 
   it("has nobody out there, as all of them are still inside", () => {
-    expect(asSeenOutside(title(cuts - 1), false).yard).toBeUndefined()
-    const { yard } = asSeenOutside(title(cuts), false)
+    expect(asSeenOutside(title(cuts - 1)).yard).toBeUndefined()
+    const { yard } = asSeenOutside(title(cuts))
     expect(yard).toMatchObject({ arena: "street", fighters: {}, foes: {} })
   })
 })
 
-describe("the sign", () => {
-  const isLit = (steps: number, isCalm = false) =>
-    !asSeenOutside(title(steps), isCalm).noVacancy
-
-  it("lights up once the picture is there, and drops out at first", () => {
-    expect(isLit(lights - 1)).toBe(false)
-    const after = Array.from({ length: 30 }, (_, i) => isLit(lights + i))
-    expect(after[0]).toBe(true)
-    expect(after).toContain(false)
-    expect(after.at(-1)).toBe(true)
-  })
-
-  it("only lights up with reduced motion", () => {
-    for (let i = 0; i < 30; i += 1) expect(isLit(lights + i, true)).toBe(true)
-  })
+it("has the sign spell the name as it lights up", () => {
+  const signAt = (steps: number) => lookAtSign(title(steps), 0, false)!.sign!
+  expect(signAt(lights - 1).glow).toBe(0)
+  expect(signAt(lights).glow).toBeGreaterThan(0)
 })
 
 describe("the lights of the inn", () => {

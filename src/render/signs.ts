@@ -101,10 +101,10 @@ const GAP = 0.42
 /** From a T or P to an A, which would look as far apart as two words. */
 const CLOSE = { pairs: ["TA", "PA"], gap: 0.2 }
 
-/** The strokes of a word whose letters are 1 tall, from its left end. */
+/** The strokes of a word, and of each of its letters, whose letters are 1 tall, from its left end. */
 export const write = (word: string) => {
   let end = 0
-  const strokes = [...word].flatMap((letter, i) => {
+  const letters = [...word].map((letter, i) => {
     const isClose = CLOSE.pairs.includes(word.slice(i - 1, i + 1))
     const start = i === 0 ? 0 : end + (isClose ? CLOSE.gap : GAP)
     const own = strokesOf(letter)
@@ -113,7 +113,7 @@ export const write = (word: string) => {
       corners.map(([right, up]): Corner => [start + right, up]),
     )
   })
-  return { strokes, wide: end }
+  return { letters, strokes: letters.flat(), wide: end }
 }
 
 /** Where a sign is: its middle, its upper edge, and the wall behind it. */

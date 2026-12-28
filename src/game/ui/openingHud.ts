@@ -13,7 +13,7 @@ import { isInStreet, type World } from "@/src/sim/world"
 export type OpeningHud = Readonly<{
   /** How it is skipped, or that the other one still has to ask for it, or has done so. */
   skip: "how" | "waits" | "friendAsks" | null
-  /** The picture leaves the inn and comes out to the sign, and then the name of the game does. */
+  /** The picture leaves the inn and comes out to the sign, which then says the name of the game. */
   title: "begins" | "leaves" | "comes" | "named" | "fades" | null
   /** One of two is out in the street and waits, and in how many seconds both go. */
   waits: Readonly<{ isOwn: boolean; seconds: number }> | null
@@ -39,9 +39,9 @@ const waitsIn = (
 }
 
 const titleAt = (steps: number): NonNullable<OpeningHud["title"]> => {
-  const { leaves, cuts, named, fades } = OPENING.title
+  const { leaves, cuts, blazes, fades } = OPENING.title
   if (steps < cuts) return steps < leaves ? "begins" : "leaves"
-  if (steps < named) return "comes"
+  if (steps < blazes) return "comes"
   return steps < fades ? "named" : "fades"
 }
 

@@ -1,2 +1,2 @@
 /** The same in every language. */
-export const GAME_NAME = "Innsane"
+export const GAME_NAME = "Vacancy"

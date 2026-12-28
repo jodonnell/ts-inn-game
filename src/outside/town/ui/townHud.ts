@@ -21,7 +21,11 @@ import {
   type RescuedId,
   type TownMap,
 } from "@/src/outside/town/sim/place"
-import { hasFuel, isFuelThere } from "@/src/outside/town/sim/firstTrip"
+import {
+  hasFuel,
+  isAtEdge,
+  isFuelThere,
+} from "@/src/outside/town/sim/firstTrip"
 import { farBetween } from "@/src/outside/combat/sim/yard/geometry"
 import {
   hasRoomFor,
@@ -127,12 +131,17 @@ export type Call =
   | ("turns" | "surges" | "rings" | "air" | "power" | "waits")
   | ("ill" | "fetched")
 
-export type Hint = "fuel" | "shoot" | "roll" | "home" | "down"
+export type Hint = "fuel" | "stay" | "shoot" | "roll" | "home" | "down"
 
 /** From how near somebody is told how to roll, and to shoot. */
 const TELLS = { roll: 6 * TILE, shoot: 11 * TILE }
 
-const hintOf = (yard: Yard, night: Night, id: string): Hint | null => {
+const hintOf = (
+  map: TownMap,
+  yard: Yard,
+  night: Night,
+  id: string,
+): Hint | null => {
   const own = yard.fighters[id]
   if (!night.first || !own) return null
   if (own.down) return "down"
@@ -146,7 +155,8 @@ const hintOf = (yard: Yard, night: Night, id: string): Hint | null => {
   )
   if (isLunging) return "roll"
   if (near.length > 0) return "shoot"
-  return isFuelThere(yard, night) ? "home" : "fuel"
+  if (isFuelThere(yard, night)) return "home"
+  return isAtEdge(map, own) ? "stay" : "fuel"
 }
 
 export type StreetHud = Readonly<{
@@ -300,7 +310,7 @@ export const streetHudOf = (
       loud: loudnessOf(pack, night.places),
     },
     isDawnNear: minute >= DAY.warns && !night.first,
-    hint: hintOf(yard, night, id),
+    hint: hintOf(map, yard, night, id),
     leaves:
       !isInDoor || (night.first && !hasFuel(night, id))
         ? null

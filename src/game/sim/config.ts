@@ -61,12 +61,16 @@ export const OPENING = {
   spreads: 8,
   /**
    * What is seen once the sign is switched on, in steps from then: the picture goes black from
-   * `leaves` on, and is outside from `cuts` on. It is on its way to the sign until `arrives`, that
-   * lights up, the name comes at `named` and all is black from `fades` on.
+   * `leaves` on, and is outside from `cuts` on. It is on its way to the sign until `arrives`. That
+   * says the name of the game: from `lights` on it lights up letter by letter, each `letters` after
+   * the one before, goes out at `drops` and is all back at `blazes`. All is black from `fades` on.
    */
   title: {
     ...{ leaves: 20, cuts: 32, arrives: 104 },
-    ...{ lights: 112, named: 136, fades: 226, lasts: 248 },
+    /** What the sign says, and so the name of the game: see gameName.ts. */
+    spells: "VACANCY",
+    ...{ lights: 122, letters: 6, drops: 168, blazes: 180 },
+    ...{ fades: 276, lasts: 298 },
     /** A press before that is still the one at the switch. */
     holds: 12,
   },
