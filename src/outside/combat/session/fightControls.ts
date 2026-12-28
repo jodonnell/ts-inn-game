@@ -7,7 +7,6 @@ import type {
 } from "@/src/outside/combat/sim/yard/input"
 import { YARD } from "@/src/outside/combat/sim/yard/numbers"
 import type { Yard } from "@/src/outside/combat/sim/yard/state"
-import { canHelp } from "@/src/outside/combat/sim/yard/waves"
 import type { InputSource } from "@/src/shared/session/devices"
 import {
   createFightKeys,
@@ -166,30 +165,26 @@ export const createFightControls = (
       if (pressed.has("shoot")) clicked = CLICK_STEPS
       const shoots = held.has("shoot") || clicked > 0
       clicked = Math.max(0, clicked - 1)
-      const seen = eyes.look()
-      const helps = seen !== null && canHelp(seen.yard, seen.id, YARD)
       const taken = opened?.take()
       if (taken) {
-        // A is for what the mark is on, X turns it, LB shoves it, Y is for all, and B leaves.
-        for (const each of ["act", "reload", "bind", ...HANDS] as const)
+        // A is for what the mark is on, X turns it, LB and the cross shove it, Y is for all, and B leaves.
+        for (const each of ["reload", "bind", ...HANDS] as const)
           pressed.delete(each)
         if (taken.choice === "leave") pressed.delete("roll")
       }
-      const rolls = pressed.has("roll") || (pressed.has("act") && !helps)
-      const isHelping = held.has("help") || held.has("act")
       // What runs in the inn may shoot here.
       const { runs: _, ...others } = input
       void _
       const runs = runsByPad || keys.held().has("run")
       last = {
-        ...{ ...others, interactHeld: input.interactHeld || isHelping },
+        ...{ ...others, interactHeld: input.interactHeld || held.has("help") },
         ...(runs && { runs }),
         ...(taken && { interactPressed: false, choice: taken.choice }),
-        ...(taken?.isWay && { moveX: 0, moveY: 0 }),
+        ...((taken?.isWay || pad.isOnCross()) && { moveX: 0, moveY: 0 }),
         fight: {
           ...goingOn(shoots),
           ...(pressed.has("shoot") && { fires: true }),
-          ...(rolls && { rolls }),
+          ...(pressed.has("roll") && { rolls: true }),
           ...(pressed.has("reload") && { reloads: true }),
           ...(pressed.has("swap") && { swaps: true }),
           ...drawnBy(pressed),

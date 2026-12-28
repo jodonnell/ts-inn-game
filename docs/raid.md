@@ -13,11 +13,13 @@ of it. `?event=yard` and `?event=stroll` have none of it, and there one sees eve
 | WASD                | left stick           | Walk, which hardly anybody hears                              |
 | Shift               | press the left stick | Run. By gamepad until the stick is let go                     |
 | Mouse               | right stick, trigger | Look, aim, shoot: one press is one shot                       |
-| 1, 2                |                      | The pistol, the knife                                         |
-| 3                   | right bumper         | The shotgun or the nail gun, and once more the other of both  |
-| The wheel           | Y                    | The next of all that one has, and by the wheel the one before |
-| Q                   |                      | What one had in hand last                                     |
-| F                   | left bumper          | A bandage, for three seconds. In a cupboard, F and Y take all |
+| 1, 2                | D-pad up, left       | The pistol, the knife                                         |
+| 3                   | D-pad right          | The shotgun or the nail gun, and once more the other of both  |
+| The wheel           | left, right bumper   | The one before or the next of all that one has                |
+| Q                   | Y                    | What one had in hand last                                     |
+| F                   | D-pad down           | A bandage, for three seconds. In a cupboard, F and Y take all |
+| E, Enter            | A                    | Open, take, and held to help up or to work                    |
+| R                   | X                    | Reload                                                        |
 | Tab, B              | View                 | Opens and closes the backpack                                 |
 | Space, right button | B, left trigger      | Roll                                                          |
 

@@ -2,6 +2,7 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import type { StreetPicture } from "@/src/outside/town/render/yardView"
+import { TILE } from "@/src/outside/town/sim/place"
 import { packOf, placeOf } from "@/src/outside/town/sim/packing"
 import { OWN_PACK } from "@/src/outside/town/sim/searching"
 import {
@@ -237,6 +238,21 @@ it("shows how loud one is with that, beside the hearts and beside the backpack",
   expect(search.contains(loud[1])).toBe(true)
   for (const sign of loud)
     expect(sign.querySelectorAll("[data-is-on=false]")).toHaveLength(0)
+})
+
+it("names the key or the gamepad's button that does what one stands at", () => {
+  const state = out()
+  const { ann, ...others } = state.yard!.fighters
+  const { x, y, width, height } = TOWN.spots.find(
+    ({ always }) => always === "medicine",
+  )!
+  const beside = { ...ann, x: x + width / 2, y: y + height + TILE / 2 }
+  const fighters = { ...others, ann: beside }
+  mount({ ...state, yard: { ...state.yard!, fighters } })
+  const prompt = document.querySelector(".town-prompt")!
+  expect(prompt.textContent).toContain(text.does.search)
+  expect(prompt.querySelector(".by-keys")!.textContent).toBe("E")
+  expect(prompt.querySelector(".by-pad")!.textContent).toBe("A")
 })
 
 it("closes with the search", () => {
