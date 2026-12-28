@@ -204,10 +204,14 @@ const backAgain =
       ...afternoon.town!,
       ...{ stories, chest: packOf(["blanket"]) },
     }
-    const players = afternoon.players.map(({ talk: _, ...each }) => ({
-      ...each,
-      place: { x: x + Math.floor(width / 2), y: y + Math.floor(height / 2) },
-    }))
+    const place = {
+      x: x + Math.floor(width / 2),
+      y: y + Math.floor(height / 2),
+    }
+    const players = afternoon.players.map(({ talk: _, ...each }) => {
+      void _
+      return { ...each, place }
+    })
     // Nobody else waits for a room, nor do their bags.
     const guests = afternoon.guests.filter(({ room }) => room !== null)
     const luggage = Object.fromEntries(
