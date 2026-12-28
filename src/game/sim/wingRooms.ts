@@ -5,6 +5,7 @@ import { spotFor } from "@/src/sim/housework"
 import { canAct } from "@/src/sim/interaction"
 import { keysCarriedBy } from "@/src/sim/keys"
 import { allCarriedBy, litterIn } from "@/src/sim/litter"
+import { isRailBare } from "@/src/sim/towels"
 import { whereItGoes, type WhereTo } from "@/src/sim/whereTo"
 import {
   middleOf,
@@ -86,6 +87,19 @@ const foundIn = (
       ...{ at: rail, room: bathroom! },
       done: (now) => withPutAway(now, towels.id),
     }
+  const isBare = bathroom !== undefined && isRailBare(world, state, bathroom)
+  if (rail && isBare && state.laundry.towels > 0) {
+    const { id } = world.rooms[own].litter.find(
+      ({ kind }) => kind === "towels",
+    )!
+    return {
+      ...{ at: rail, room: bathroom! },
+      done: (now) => ({
+        ...withPutAway(now, id),
+        laundry: { ...now.laundry, towels: now.laundry.towels - 1 },
+      }),
+    }
+  }
   const patch = state.mud.find(
     (each) => suiteOf(world, roomAt(world, middleOf(each))) === own,
   )

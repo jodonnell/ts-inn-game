@@ -8,7 +8,7 @@ import { burnsInADay, TANK } from "@/src/game/sim/generator"
 import { isAtIt, withRoomFor } from "@/src/game/sim/residents"
 import { cutPower } from "@/src/sim/power"
 import { WING_TRIALS } from "@/src/game/sim/tryWing"
-import { keyLeadsTo } from "@/src/game/sim/wingRooms"
+import { choreIn, keyLeadsTo } from "@/src/game/sim/wingRooms"
 import { doorTowards } from "@/src/sim/doors"
 import { isFullyClean } from "@/src/sim/faults"
 import { isReadyToGive } from "@/src/sim/freeRooms"
@@ -127,6 +127,22 @@ describe("who lives in a room of the wing", () => {
       residents: { [WHO]: { ...residents[WHO]!, hungry: true } },
     })
     expect(mudIn(after(hungry, 1500))).toEqual(mudIn(alone))
+  })
+
+  it("hangs up clean towels for those that somebody has taken off, if there are any", () => {
+    const [{ id }] = inn.rooms[room].litter.filter(
+      ({ kind }) => kind === "towels",
+    )
+    const bare: WholeState = {
+      ...{ ...alone, ...pickFrom(open) },
+      litter: { ...open.litter, [id]: { kind: "inWash" } },
+      laundry: { ...alone.laundry, towels: 1 },
+    }
+    const hung = until(bare, (state) => isFullyClean(inn, state, room))
+    expect(hung.laundry.towels).toBe(0)
+    expect(stateOf(hung, innWorld)).toBe(hung)
+    const none = { ...bare, laundry: { ...bare.laundry, towels: 0 } }
+    expect(choreIn(inn, none, room, config)).toBeUndefined()
   })
 
   it("goes to work once it is done", () => {
