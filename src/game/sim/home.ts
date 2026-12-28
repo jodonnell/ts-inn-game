@@ -29,7 +29,7 @@ const LONG = 1200
 
 /** Guests who only do what the town has them do, by their ids. */
 const heldIn = ({ patient, teller }: Town): readonly string[] => [
-  ...(patient.thanked ? [] : [patient.id]),
+  ...(!patient || patient.thanked ? [] : [patient.id]),
   ...(teller === undefined ? [] : [teller]),
 ]
 
@@ -114,7 +114,7 @@ export const stepPatient = (
 ): WholeState => {
   const { patient } = town
   const now = timeOf(state, config)
-  if (patient.since === undefined || patient.isUp) return { ...state, town }
+  if (patient?.since === undefined || patient.isUp) return { ...state, town }
   const days = dayOf(now, config) - patient.since
   const isDay = minutesIntoDay(now, config) >= 7 * 60 + 30
   if (days < 1 || !isDay) return { ...state, town }

@@ -72,7 +72,7 @@ export type HomeHud = Readonly<{
 }>
 
 const isDone = ({ patient, baker, had }: Town, id: HeardId): boolean => {
-  if (id === "medicine") return patient.since !== undefined
+  if (id === "medicine") return patient?.since !== undefined
   if (id === "baker") return baker !== undefined
   return had.includes("painting")
 }

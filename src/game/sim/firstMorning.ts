@@ -1,0 +1,66 @@
+import { bedOf } from "@/src/sim/beds"
+import { MINUTES_PER_DAY } from "@/src/sim/clock"
+import type { GameOptions } from "@/src/sim/createGame"
+import { gameFrom } from "@/src/sim/laterDay"
+import type { GameState } from "@/src/sim/state"
+import type { World } from "@/src/sim/world"
+import { LOOT } from "@/src/outside/town/sim/gives"
+import { TOWN_CONFIG } from "./config"
+import { TANK } from "./generator"
+import type { Town, WholeState } from "./state"
+
+/*
+ * The first morning of a game with a town: what the opening leads to (see opening.ts), and
+ * where whoever skips it begins. The inn has light, some food and water, and one guest, who
+ * checks out that day.
+ */
+
+/** The day, as the opening is on the evening before. */
+export const FIRST_DAY = 1
+
+/** For how many days there is food and water, with that day. */
+const LASTS = 2
+
+/** With only the one guest who leaves on that day, and all other keys on their hooks. */
+const withOneGuest = (world: World, morning: GameState): GameState => {
+  const guest = morning.guests.find(
+    ({ checksOut, room }) =>
+      checksOut === FIRST_DAY && room !== null && bedOf(world, room),
+  )
+  return {
+    ...morning,
+    guests: guest ? [guest] : [],
+    keys: Object.fromEntries(
+      Object.entries(morning.keys).map(([room, holder]) => [
+        room,
+        room === guest?.room ? holder : "rack",
+      ]),
+    ),
+  }
+}
+
+export const firstMorning = (
+  world: World,
+  options: GameOptions,
+): WholeState => {
+  const wakeAt = FIRST_DAY * MINUTES_PER_DAY + TOWN_CONFIG.bedtime.wakeAt
+  const state = gameFrom(
+    ...([world, options, wakeAt] as const),
+    (morning) => withOneGuest(world, morning),
+    TOWN_CONFIG,
+  )
+  const town: Town = {
+    ...{ seed: options.seed >>> 0, nights: 0 },
+    stock: {
+      ...(Object.fromEntries(LOOT.map((each) => [each, 0])) as Town["stock"]),
+      ...{ food: LASTS, water: LASTS },
+    },
+    // Those of that day are out of their boxes already.
+    supplied: { day: FIRST_DAY, food: true, water: true },
+    tank: TANK.small,
+    ...{ chest: [], packs: {}, kept: {}, owns: [], meals: {} },
+    ...{ had: [], bags: [], heard: [] },
+    ...{ thanked: [], carries: [], talks: {}, rests: [] },
+  }
+  return { ...state, town }
+}

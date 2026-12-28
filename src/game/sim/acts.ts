@@ -82,7 +82,7 @@ export const lineFor = (
   const old = (line: LineId) => ({ line, isNews: false })
   const { patient, teller, baker, heard, stock } = town
   if (who === teller) return news("tellerTells")
-  if (who === patient.id) {
+  if (who === patient?.id) {
     if (patient.thanked) return null
     if (patient.isUp) return news("patientUp")
     if (patient.since !== undefined) return old("patientBetter")
@@ -168,7 +168,8 @@ export const actOf = (
   const { id, place } = player
   if (town.looks?.[id]) return null
   if (town.talks[id]) return { kind: "goOn" }
-  const near = [BAKER, town.patient.id, ...(town.teller ? [town.teller] : [])]
+  const near = [BAKER, town.patient?.id, town.teller]
+    .filter((who) => who !== undefined)
     .map((who) => ({ who, at: placeOfTalker(state, who) }))
     .filter(({ at }) => at && isBeside(world, at, place, TALKS, config))
     .flatMap(({ who }) => {
@@ -236,14 +237,14 @@ const saying = (
         town: {
           ...next,
           stock: { ...next.stock, medicine: next.stock.medicine - 1 },
-          patient: { ...next.patient, since: day },
+          patient: { ...next.patient!, since: day },
         },
       }
     case "patientUp":
       return {
         ...state,
         earned: withEarned(state, RECOVERY.pays, day),
-        town: { ...next, patient: { ...next.patient, thanked: true } },
+        town: { ...next, patient: { ...next.patient!, thanked: true } },
       }
     case "tellerTells": {
       const { teller: _, ...rest } = next

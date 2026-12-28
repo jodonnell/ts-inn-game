@@ -50,7 +50,7 @@ describe.each([
   })
 
   it("gets the guest who was hurt their medicine, who is up again in time", () => {
-    const { since, isUp } = town().patient
+    const { since, isUp } = town().patient!
     expect(since).toBeDefined()
     const today = dayOf(timeOf(log.state, CONFIG), CONFIG)
     expect(isUp ?? false).toBe(today - since! >= RECOVERY.days)

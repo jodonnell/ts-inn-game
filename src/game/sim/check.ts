@@ -86,10 +86,12 @@ const townIn = (world: World): Is<Town> => {
     ...{ had: setOf(isLoot), heard: setOf(isHeard), bags: isBags },
     kept: listed(recordOf<Kept>({ arms: setOf(isFound), rounds: isRounds })),
     ...{ owns: setOf(keyOf(WARES)), meals: listed(setOf(keyOf(MEALS))) },
-    patient: recordOf<Town["patient"]>({
-      ...{ id: isId, since: maybe(isDay) },
-      ...{ isUp: maybe(isTrue), thanked: maybe(isTrue) },
-    }),
+    patient: maybe(
+      recordOf<NonNullable<Town["patient"]>>({
+        ...{ id: isId, since: maybe(isDay) },
+        ...{ isUp: maybe(isTrue), thanked: maybe(isTrue) },
+      }),
+    ),
     teller: maybe(isId),
     baker: maybe(
       recordOf<Housemate>({

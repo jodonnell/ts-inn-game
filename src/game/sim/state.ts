@@ -83,8 +83,16 @@ export type Town = Readonly<{
   owns: readonly WareId[]
   /** What each player has eaten for the night to come. */
   meals: Readonly<Record<string, readonly MealId[]>>
-  /** The guest who came in hurt, and the day they got their medicine. */
-  patient: Readonly<{ id: string; since?: number; isUp?: true; thanked?: true }>
+  /**
+   * The guest who came in hurt, and the day they got their medicine. It is missing if nobody
+   * did.
+   */
+  patient?: Readonly<{
+    id: string
+    since?: number
+    isUp?: true
+    thanked?: true
+  }>
   /** The guest in the lobby who still has something to tell. */
   teller?: string
   baker?: Housemate
