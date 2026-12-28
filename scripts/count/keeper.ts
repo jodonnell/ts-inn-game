@@ -82,7 +82,7 @@ export class Keeper {
       stray !== undefined ||
       (!isDire &&
         captive !== undefined &&
-        canSaveOne(state.town!) &&
+        canSaveOne(state) &&
         this.outOn >= 1 &&
         minute > 8 * 60)
     // What matters most, and no more than fits into a short trip

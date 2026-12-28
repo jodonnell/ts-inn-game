@@ -6,6 +6,7 @@ import { innHas, packAtHome } from "@/src/game/sim/storeroom"
 import { TOWN_CONFIG } from "@/src/game/sim/config"
 import type { LootId } from "@/src/outside/town/sim/place"
 import { whatIn } from "@/src/outside/town/sim/packing"
+import { innWorld } from "@/src/sim/rooms"
 import { projectsOf } from "@/src/sim/projects"
 import { dayOf, timeOf } from "@/src/sim/clock"
 
@@ -109,6 +110,12 @@ export const lacksOf = (state: WholeState, daysAhead: number): Lacks => {
   }
 }
 
-/** Whether somebody could still be brought home, who then has a room to have. */
-export const canSaveOne = (town: Town): boolean =>
-  nextToFind(town) !== undefined && residentsIn(town).length < 2
+/** So many rooms are to be left for guests, who pay for all else. */
+const FOR_GUESTS = 2
+
+/** Whether somebody could still be brought home, and there is a room to have for them. */
+export const canSaveOne = ({ town, closedRooms }: WholeState): boolean => {
+  const rooms = Object.keys(innWorld.guestRooms).length - closedRooms.length
+  const live = residentsIn(town!).length
+  return nextToFind(town!) !== undefined && rooms - live > FOR_GUESTS
+}
