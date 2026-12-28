@@ -35,6 +35,7 @@ import { EVERYWHERE, fireAt, type createShine } from "./shine"
 import { toSpace, type SpacePoint } from "@/src/shared/render/space"
 import { workedOut, type Stage } from "./stage"
 import { inRain, inStorm, litBy } from "./storm"
+import { cloudsIn } from "@/src/shared/render/clouds"
 import { flashAt } from "@/src/shared/render/lightning"
 import { stoveDoorOf } from "./stove"
 import type { createSurroundings } from "./surroundings"
@@ -133,8 +134,12 @@ export const createInnLight = (
       room: Math.max(struck.room, now.flash),
       sky: Math.max(struck.sky, now.flash),
     }
-    const day = litBy(daylightAt(minuteOfDayAt(played, config)), now.around)
-    const rain = [rainIn(current, played, config), flash] as const
+    const falls = rainIn(current, played, config)
+    const day = litBy(
+      daylightAt(minuteOfDayAt(played, config), cloudsIn(falls)),
+      now.around,
+    )
+    const rain = [falls, flash] as const
     const clock = clockAt(played, config)
     const isFirstStorm = minutesAt(played, config) < config.storm.over
     const daylight = atDinner(

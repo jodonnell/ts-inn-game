@@ -44,7 +44,7 @@ const UNSEEN = {
   // It is moonlight that is left.
   night: { is: [0.38, 0.58, 0.2], tint: [0.7, 0.82, 1.12] },
   // The same haze as everywhere
-  day: { is: [0.4, 0.52, 0.4], tint: [0.88, 0.94, 1] },
+  day: { is: [0.5, 0.6, 0.5], tint: [0.92, 0.96, 1] },
 } as const
 
 const VERTEX = /* glsl */ `

@@ -66,7 +66,7 @@ Tell the user in one or two lines what the item added and any notable decision, 
 
 ## Stop when
 
-- Every item is checked. Run all tests as said under "Tests at GitHub" in `AGENTS.md`, or here if nothing may be
+- Every item is checked. Test it as said under "Tests at GitHub" in `AGENTS.md`, or here if nothing may be
   pushed: `npm run test` and `npm run test:e2e`. Fix any that fails, test first, as one more
   commit. Then give a short summary of the whole run.
 - The plan says to stop here.

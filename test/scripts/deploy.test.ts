@@ -87,6 +87,13 @@ describe("deploy.sh", () => {
     expect(git("branch", "--show-current")).toBe("work")
   })
 
+  it("leaves the live game alone if not all tests pass", () => {
+    buildIs(`[ "$2" != test:release ] || exit 1\n${BUILDS}`)
+    expect(deploy()).not.toBe(0)
+    expect(live("index.html")).toBe("source")
+    expect(git("branch", "--show-current")).toBe("work")
+  })
+
   it("doesn't start with something not yet committed", () => {
     buildIs(BUILDS)
     writeFileSync(join(inn, "index.html"), "half done")

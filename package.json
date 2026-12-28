@@ -17,6 +17,8 @@
     "test:e2e:outside:draws": "scripts/in-turn.sh playwright test --project=outside --project=game --grep @draws",
     "test:e2e:undrawn": "scripts/in-turn.sh playwright test --grep-invert @draws",
     "test:e2e:only": "scripts/in-turn.sh --quick playwright test --workers=2",
+    "test:release": "scripts/test-release.sh",
+    "test:review": "node scripts/github/review.ts",
     "in-turn": "scripts/in-turn.sh --quick",
     "test:e2e:ui": "E2E_DRAW=1 playwright test --ui",
     "unused": "scripts/in-turn.sh --quick knip",

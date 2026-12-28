@@ -145,7 +145,7 @@ nothing. Its key board has more keys than it has rooms.
 - Only the moon and what is shot are real lights. All 260 lamps are worked out once, with the shadows of the walls, on a
   map that everything reads its light from. So what isn't in sight can be made darker and greyer over it.
 - **It looks like the hour** that the inn's clock says (`HOURS` in `src/shared/sim/hours.ts`): dawn from 2:00 to 3:50, morning at 6:00, day from
-  8:00 to 17:00, dusk at 18:50, and night from 20:00. By day it is murky: dim, hazy, with faint shadows, and never sunny.
+  8:00 to 17:00, dusk at 18:50, and night from 20:00. A dry day is sunny, with clear shadows. In rain it is murky: dim, hazy, with faint shadows.
 - By day the lamps are weaker (`lamps`) and neon, bulbs and lit windows paler (`glow`), but still there to be found: amber
   leads home at noon too. Part of the day's brightness is a longer exposure, as with more light instead white paint would glow.
 - Only numbers and colours change with the hour, never which lights there are, so no shader is made for it.
