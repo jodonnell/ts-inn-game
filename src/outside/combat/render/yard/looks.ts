@@ -11,6 +11,19 @@ export type Look = Readonly<{
   day: (skin: number) => BufferGeometry[]
 }>
 
+/** Somebody who is only there, and has no part in a fight. */
+export type Folk = Readonly<{
+  id: string
+  look: Look
+  /** Which way they look: see geometry.ts. */
+  way: number
+  does: "stands" | "lies" | "works" | "sits"
+  /** How tall they are. It is missing for who is grown up. */
+  size?: number
+  /** How well they are: 0 and below is badly. It is missing for who is as ever. */
+  mood?: number
+}>
+
 /** What all who fight look like, and what they carry: whoever shows a fight says it. */
 export type Looks = Readonly<{
   /** Of each player. */

@@ -36,7 +36,7 @@ import { createMason, MOON, type Look, type Mason } from "./mason"
 import { createTownMaterial, createTownUniforms } from "./material"
 import { bendTubes } from "./neonTubes"
 import { createTownPatterns } from "./patterns"
-import { createRain } from "./rain"
+import { createRain, type Roof } from "./rain"
 import { putThing } from "./putThing"
 import { sceneryOf, type Scenery } from "./scenery"
 import { createSigns } from "./signs"
@@ -83,6 +83,8 @@ export type TownMoment = Air &
     minute: number
     middle: Readonly<{ x: number; z: number }>
     own: Readonly<{ x: number; z: number }> | null
+    /** The house that one is in, where no rain falls. It may be missing. */
+    roof?: Roof | null
     players: readonly Readonly<{ x: number; z: number }>[]
     /** Who is to be seen, whatever stands before them. */
     foes: readonly Readonly<{ x: number; z: number }>[]
@@ -418,7 +420,7 @@ export const createTownScene = (
       showHouses(moment)
       showing.show(moment)
       moveMoon(middle)
-      rain.show(middle, now.rain)
+      rain.show(middle, now.rain, moment.roof)
       smoke.show(time, wind, parts.isBuilt)
       mist.show(time, wind)
       for (const each of [smoke, mist]) each.lighten(now.day)

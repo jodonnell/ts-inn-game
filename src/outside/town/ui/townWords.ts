@@ -1332,6 +1332,21 @@ const wordsOfOld = (locale: Locale): TownWords => {
 }
 const OLD_WORDS = { en: wordsOfOld("en"), es: wordsOfOld("es") }
 
+/** Where one lives in the diner itself. */
+const REFUGE_WORDS: Readonly<Record<Locale, TownWords>> = {
+  en: {
+    ...TOWN_WORDS.en,
+    goHome: "What you have counts once you are back in the diner",
+  },
+  es: {
+    ...TOWN_WORDS.es,
+    goHome: "Lo que llevas cuenta al volver a entrar en el restaurante",
+  },
+}
+const WORDS_OF: Readonly<Partial<Record<MapId, typeof REFUGE_WORDS>>> = {
+  ...{ old: OLD_WORDS, refuge: REFUGE_WORDS },
+}
+
 /** All that is said and written about the town that is played, or about the one asked for. */
 export const townWordsOf = (locale: Locale, map?: MapId): TownWords =>
-  (map === "old" ? OLD_WORDS : TOWN_WORDS)[locale]
+  ((map && WORDS_OF[map]) ?? TOWN_WORDS)[locale]

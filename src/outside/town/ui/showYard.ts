@@ -1,6 +1,7 @@
 import { Howler } from "howler"
 import {
   createYardView,
+  type Hearth,
   type MinuteOf,
   type NowOf,
   type Postcard,
@@ -9,7 +10,8 @@ import {
   type YardScreen,
 } from "@/src/outside/town/render/yardView"
 import type { HomeLook } from "@/src/outside/town/render/homeLook"
-import type { Looks } from "@/src/outside/combat/render/yard/looks"
+import type { Folk, Looks } from "@/src/outside/combat/render/yard/looks"
+import type { Point } from "@/src/shared/sim/places"
 import type { MenuControls } from "@/src/shared/session/devices"
 import type { Game } from "@/src/shared/session/localGame"
 import type { StreetState } from "@/src/outside/town/sim/state"
@@ -45,6 +47,10 @@ type YardOptions = Readonly<{
   nowOf?: NowOf
   strikesOf?: StrikesOf
   postcardOf?: (state: StreetState, alpha: number) => Postcard | null
+  /** Who else is there, and whether one is at home with them: see yardView.ts. */
+  folkOf?: (state: StreetState) => readonly (Folk & Point)[]
+  isCalm?: (state: StreetState) => boolean
+  hearths?: (state: StreetState) => readonly Hearth[]
   playerId: string
   /** What the player does in a fight, and their controls for all else. */
   fight: StreetControls
@@ -81,6 +87,9 @@ export const showYard = ({
   nowOf,
   strikesOf,
   postcardOf,
+  folkOf,
+  isCalm,
+  hearths,
   forStreet,
   calledFor,
   musicSetting = "on",
@@ -101,7 +110,7 @@ export const showYard = ({
     ...{ looks, home },
     ...{ playerId, container, locale, getFrame: game.getFrame },
     ...{
-      ...{ minuteOf, nowOf, strikesOf, postcardOf },
+      ...{ minuteOf, nowOf, strikesOf, postcardOf, folkOf, isCalm, hearths },
       live: fight.live,
       aimsBy: fight.aimsBy,
       stillHere: game.stillHere,
@@ -127,6 +136,7 @@ export const showYard = ({
             playerId,
           ),
         )
+      if (!night) music?.follow(null)
       const { current } = game.getFrame()
       placeAudio?.follow(
         ...([current.weather, picture.weatherTime] as const),

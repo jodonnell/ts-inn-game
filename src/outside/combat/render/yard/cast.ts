@@ -32,7 +32,7 @@ import { dressingGown } from "@/src/shared/render/clothes"
 import { createFigure, type Figure } from "@/src/shared/render/figures"
 import { makeHead } from "@/src/shared/render/heads"
 import { twitchOf } from "./sleeping"
-import type { Look, Looks } from "./looks"
+import type { Folk, Look, Looks } from "./looks"
 import { makeFading } from "../raid/dither"
 import { makeReady, readyMesh, SHADED } from "@/src/shared/render/readyMesh"
 import { join } from "@/src/shared/render/shapes"
@@ -119,6 +119,9 @@ const nearTurn = (from: number, to: number) => {
   if (off > Math.PI) return off - 2 * Math.PI
   return off < -Math.PI ? off + 2 * Math.PI : off
 }
+
+/** So high somebody lies on a cot, and so far their feet are from their middle. */
+const LIES = { up: 0.5, half: 0.7 }
 
 type Actor = {
   figure: Figure
@@ -443,6 +446,8 @@ export const createCast = (
     aim: number,
     now: number,
     passed: number,
+    /** Nobody is to be fought where they are: their hands are empty. */
+    isCalm = false,
   ) => {
     const one = own.get(id)
     if (!one) return
@@ -452,7 +457,7 @@ export const createCast = (
     const { rolls, down, loads, hurt } = fighter
     const arm = inHand(fighter)
     for (const [kind, gun] of one.guns) {
-      gun.visible = kind === arm
+      gun.visible = kind === arm && !isCalm
       if (gun.visible) gun.geometry = armOf(arm, stepsOf(fighter))
     }
     const facing = turnOf(aim)
@@ -525,6 +530,7 @@ export const createCast = (
     tumble.position.z += Math.cos(actor.turned) * LUNGE * stab
     const stance =
       pace > 0.3 ? walkAt(actor.strides, Math.min(pace, 5)) : standing()
+    if (isCalm) return figure.hold(stance)
     const { kick } = one
     const aims: Arm = {
       ...{ forward: Math.PI / 2 + kick * 0.45, out: -0.12 },
@@ -634,6 +640,82 @@ export const createCast = (
     })
     tumble.position.set(at.x, at.y, at.z)
     tumble.rotation.set(0, actor.turned, 0)
+  }
+
+  /** Each is built as they are first told of. */
+  const folks = new Map<string, Actor>()
+  const showFolk = (
+    all: readonly (Folk & Readonly<{ at: Seen }>)[],
+    now: number,
+    passed: number,
+  ) => {
+    for (const { tumble } of folks.values()) tumble.visible = false
+    all.forEach(({ id, look, way, does, size = 1, mood = 0.5, at }, i) => {
+      const actor = folks.get(id) ?? makeActor(freedShape(look))
+      folks.set(id, actor)
+      const { figure, tumble } = actor
+      tumble.visible = true
+      const pace = goTo(actor, at, passed)
+      actor.turned +=
+        nearTurn(actor.turned, turnOf(way)) * (1 - Math.exp(-9 * passed))
+      tumble.scale.setScalar(size)
+      tumble.rotation.set(0, actor.turned, 0, "YXZ")
+      tumble.position.set(at.x, at.y, at.z)
+      const base =
+        pace > 0.15 ? walkAt(actor.strides, Math.min(pace, 5)) : standing()
+      const breath = Math.sin(now * 0.09 + i * 2)
+      const face = {
+        ...{ ...base.face, worry: 1 - mood, smile: mood - 0.6 },
+        eyes: 0.75 + 0.25 * mood,
+      }
+      if (does === "lies") {
+        // On their back, with the middle of them where they are
+        tumble.rotation.x = -Math.PI / 2
+        tumble.position.x += Math.sin(actor.turned) * LIES.half * size
+        tumble.position.z += Math.cos(actor.turned) * LIES.half * size
+        tumble.position.y += LIES.up
+        const hands: Arm = { forward: 0.5, out: -0.2, reach: 0.75, elbow: 0.8 }
+        return figure.hold({
+          ...base,
+          arms: { left: hands, right: hands },
+          body: { ...base.body, lean: 0.03 * breath },
+          head: { turn: 0.25 * Math.sin(now * 0.03), nod: 0.25, tilt: 0.1 },
+          face: {
+            ...face,
+            eyes: 0.25 + 0.4 * mood,
+            open: 0.12 + 0.05 * breath,
+          },
+        })
+      }
+      const isStill = pace <= 0.15
+      const hands: Arm = { forward: 1.25, out: -0.05, reach: 0.78, elbow: 0.6 }
+      const isSitting = isStill && does === "sits"
+      // Both hands round something warm
+      const cup: Arm = { forward: 0.95, out: -0.25, reach: 0.6, elbow: 0.8 }
+      const foot = { ahead: 0.34, up: 0, toes: 0 }
+      const stirs = Math.sin(now * 0.35 + i)
+      const arms =
+        isStill && does === "works"
+          ? {
+              left: { ...hands, forward: 1.2 + 0.15 * stirs },
+              right: { ...hands, forward: 1.3 - 0.2 * stirs },
+            }
+          : isSitting
+            ? { left: cup, right: cup }
+            : base.arms
+      figure.hold({
+        ...{ ...base, arms, face },
+        ...(isSitting && { legs: { left: foot, right: foot } }),
+        body: {
+          ...base.body,
+          lean: base.body.lean + (isStill && does === "works" ? 0.16 : 0),
+          rise:
+            base.body.rise +
+            (isStill ? 0.005 * breath : 0) -
+            (isSitting ? 0.08 : 0),
+        },
+      })
+    })
   }
 
   const showFreed = (
@@ -934,6 +1016,7 @@ export const createCast = (
     },
     showFreed,
     showStray,
+    showFolk,
     /** Call it before all of them are shown, and `end` after that. */
     begin(ids: Readonly<Record<string, unknown>>) {
       counts.suitcase = counts.holdall = 0
@@ -987,7 +1070,7 @@ export const createCast = (
       ])
         figure.dispose()
       for (const { figure } of freed.values()) figure.mesh.geometry.dispose()
-      for (const { figure } of strays.values()) {
+      for (const { figure } of [...strays.values(), ...folks.values()]) {
         figure.dispose()
         figure.mesh.geometry.dispose()
       }

@@ -57,7 +57,7 @@ const Measure = ({
 }
 
 /** Something to go to: over it if it is seen, or else at the edge of the window on that side. */
-const EdgeMark = ({
+export const EdgeMark = ({
   pictures,
   kind,
   label,

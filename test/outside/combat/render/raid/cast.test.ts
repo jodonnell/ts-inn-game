@@ -1,5 +1,5 @@
 import { Mesh, MeshLambertMaterial, Vector3, type Object3D } from "three"
-import { expect, it } from "vitest"
+import { describe, expect, it } from "vitest"
 import { createCast } from "@/src/outside/combat/render/yard/cast"
 import { createMarks } from "@/src/outside/combat/render/yard/flying"
 import { NO_KIT } from "../../sim/raid/having"
@@ -221,4 +221,63 @@ it("shows a gun as it was bettered, and as it was again once another is in hand"
     expect(new Set(all).size).toBe(most + 1)
     expect(shapeOf(hand, 0)).toBe(all[0])
   }
+})
+
+describe("people who are only there", () => {
+  const makeMaterial = () => new MeshLambertMaterial({ vertexColors: true })
+  const castOf = () =>
+    createCast(
+      { makeMaterial, material: makeMaterial() },
+      ...([TOY_LOOKS, ["ann"], true] as const),
+    )
+  const [look] = TOY_LOOKS.strays
+  const at = { x: 3, y: 0, z: 4 }
+  const drawn = (cast: ReturnType<typeof castOf>) => {
+    cast.group.updateMatrixWorld(true)
+    const all: Object3D[] = []
+    cast.group.traverse((each) => {
+      if (each.name === "somebody" && isDrawn(each)) all.push(each)
+    })
+    return all
+  }
+
+  it("are drawn where they are, and gone once they aren't told of", () => {
+    const cast = castOf()
+    const own = drawn(cast).length
+    cast.showFolk([{ id: "one", look, way: 0, does: "stands", at }], 0, 0.05)
+    const [one] = drawn(cast).slice(own)
+    expect(one.getWorldPosition(new Vector3())).toMatchObject({ x: 3, z: 4 })
+    cast.showFolk([], 1, 0.05)
+    expect(drawn(cast)).toHaveLength(own)
+  })
+
+  it("lie on their backs if they do, and children are smaller", () => {
+    const cast = castOf()
+    const upOf = (does: "stands" | "lies", size?: number) => {
+      const one = { id: "one", look, way: 0, does, at, ...(size && { size }) }
+      cast.showFolk([one], 0, 1)
+      const [body] = drawn(cast)
+      return new Vector3(0, 1, 0).transformDirection(body.matrixWorld).y
+    }
+    expect(upOf("stands")).toBeGreaterThan(0.9)
+    expect(Math.abs(upOf("lies"))).toBeLessThan(0.2)
+    upOf("stands", 0.5)
+    expect(drawn(cast)[0].getWorldScale(new Vector3()).y).toBeCloseTo(0.5)
+  })
+
+  it("aren't aimed at by a player who is at home with them", () => {
+    const cast = castOf()
+    const { ann } = quietYard().fighters
+    const names = () => {
+      const all: string[] = []
+      cast.group.traverse((each) => {
+        if (each.name === "pistol" && isDrawn(each)) all.push(each.name)
+      })
+      return all
+    }
+    cast.showFighter("ann", ann, at, 0, 0, 0.05)
+    expect(names()).toEqual(["pistol"])
+    cast.showFighter("ann", ann, at, 0, 0, 0.05, true)
+    expect(names()).toEqual([])
+  })
 })

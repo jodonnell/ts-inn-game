@@ -10,6 +10,7 @@ import {
 } from "three"
 import { STEPS_PER_SECOND } from "@/src/shared/sim/pace"
 import type { FightingInput } from "@/src/outside/combat/sim/yard/input"
+import { houseAt } from "@/src/outside/combat/sim/raid/ground"
 import { RAID_YARD } from "@/src/outside/combat/sim/raid/step"
 import type { Point } from "@/src/shared/sim/places"
 import { playedTownOf } from "@/src/outside/town/sim/theMap"
@@ -67,7 +68,7 @@ import {
 } from "@/src/outside/combat/render/yard/camera"
 import { createCast } from "@/src/outside/combat/render/yard/cast"
 import { createDrawnTime } from "@/src/outside/combat/render/yard/drawnTime"
-import type { Looks } from "@/src/outside/combat/render/yard/looks"
+import type { Folk, Looks } from "@/src/outside/combat/render/yard/looks"
 import { createEffects } from "@/src/outside/combat/render/yard/effects"
 import {
   createFlying,
@@ -90,6 +91,12 @@ const TO_STICK = 1.4
 const OUTSIDE = { toMouse: 0.3, toStick: 3.2 }
 /** and how quickly, in seconds. */
 const FOLLOWS = 0.11
+/** So much nearer one sees all at home. */
+const AT_HOME = 1.12
+/** Down the picture by so many tiles each way, for what is written at its foot to hide nobody. */
+const LOWER = 0.2
+/** and so dark it is there but for its fire. */
+const DIM = 0.55
 /** All stands still for so long, in ms, when somebody bursts or this player is hurt. */
 const STOPS = { burst: 45, last: 220, hurt: 70 }
 /** And then not again for so long. */
@@ -128,6 +135,10 @@ export type Postcard = Readonly<{
   sign?: SpelledSign
 }>
 
+/** A light of its own, such as a fire, by its place in units. */
+export type Hearth = Point &
+  Readonly<{ up: number; color: number; bright: number; flickers?: true }>
+
 type Options = Readonly<{
   looks: Looks
   /** What there is of the inn in the town. Without it, its sign is missing. */
@@ -144,6 +155,12 @@ type Options = Readonly<{
   strikesOf?: StrikesOf
   /** What is to be seen all of, in place of what this player sees, if anything. */
   postcardOf?: (state: StreetState, alpha: number) => Postcard | null
+  /** Who else is there and has no part in a fight, by where they are. */
+  folkOf?: (state: StreetState) => readonly (Folk & Point)[]
+  /** Whether nobody is to be fought now, as one is at home: all is seen from nearer by. */
+  isCalm?: (state: StreetState) => boolean
+  /** What else gives light, always as many of them. */
+  hearths?: (state: StreetState) => readonly Hearth[]
   /** What this player does right now, between two steps. */
   live: () => FightingInput
   aimsBy: () => "mouse" | "stick"
@@ -201,6 +218,9 @@ export const createYardView = ({
   nowOf = () => 0,
   strikesOf,
   postcardOf,
+  folkOf,
+  isCalm = () => false,
+  hearths,
   live,
   aimsBy,
   container,
@@ -245,7 +265,9 @@ export const createYardView = ({
   const doorAt = door && {
     ...{ x: door.x + door.width / 2, y: 1, z: door.y + door.depth / 2 },
   }
-  const curtain = town && createCurtain(container, locale)
+  const curtain =
+    town &&
+    createCurtain(container, locale, first.map === "refuge" ? "diner" : "inn")
   /**
    * Has the inn out there be as large and as lit as it is by now. What was bought opens in a
    * morning, long before anybody goes out, but its power can go at any time.
@@ -292,7 +314,11 @@ export const createYardView = ({
   const muzzles = new Map(
     players.map((id) => [id, new PointLight(0xffb766, 0, 7, 1.7)]),
   )
+  const hearthLights = (hearths?.(getFrame().current) ?? []).map(
+    ({ color }) => new PointLight(color, 0, 9, 1.5),
+  )
   scene.add(
+    ...hearthLights,
     ...[ground.group, cast.group, effects.group, flying.group, marks.group],
     ...muzzles.values(),
     ...(left ? [left.group] : []),
@@ -364,6 +390,10 @@ export const createYardView = ({
     middle: { x: 0, z: 0 },
   }
   let own: Point | null = null
+  /** How much nearer one is than out there, which goes over slowly. */
+  let nearer = 1
+  /** How dark it is at home, in the same way. */
+  let dimmed = 1
 
   const hold = (at: number, ms: number) => {
     if (at < heldUntil + APART && ms < STOPS.last) return
@@ -416,11 +446,23 @@ export const createYardView = ({
     return places(id, from, fighter, Math.min(1, ahead), passed)
   }
 
+  /** The house that somebody is in, in tiles. */
+  const roofOver = (at: Point | null) => {
+    const house = at && houseAt(arena, at)
+    if (!house) return null
+    const { x, y, width, height } = house
+    return {
+      ...{ x: x / UNITS, z: y / UNITS },
+      ...{ width: width / UNITS, depth: height / UNITS },
+    }
+  }
+
   const follow = ({ x, y }: Point, aim: number, passed: number) => {
     const { width, height } = size
-    const pixelsPerTile = Math.sqrt(width * height) / TILES
+    const pixelsPerTile = (Math.sqrt(width * height) / TILES) * nearer
     let ahead = { x: 0, z: 0 }
-    if (aimsBy() === "stick") {
+    if (isCalm(getFrame().current)) ahead = { x: LOWER, z: LOWER }
+    else if (aimsBy() === "stick") {
       const angle = (aim / TURN) * 2 * Math.PI
       ahead = { x: Math.cos(angle) * toStick, z: Math.sin(angle) * toStick }
     } else if (mouse) {
@@ -454,12 +496,24 @@ export const createYardView = ({
     const was = previous.yard ?? yard
     const seconds = Math.min(0.1, Math.max(0, at - before) / 1000)
     before = at
+    const isAtHome = isCalm(current)
+    const goesOver = middle ? 1 - Math.exp(-3 * seconds) : 1
+    nearer += ((isAtHome ? AT_HOME : 1) - nearer) * goesOver
     if (yard.seed !== seed) {
       ;({ seed } = yard)
       places = createPlaces()
       raid?.forget()
       middle = null
     }
+    dimmed += ((isAtHome ? DIM : 1) - dimmed) * goesOver
+    hearths?.(current).forEach(({ x, y, up, bright, flickers }, i) => {
+      const light = hearthLights[i]
+      const flick = flickers
+        ? 0.86 + 0.09 * Math.sin(at * 0.011) + 0.05 * Math.sin(at * 0.029)
+        : 1
+      light.position.set(x / UNITS, up, y / UNITS)
+      light.intensity = bright * flick
+    })
     for (const what of watch(yard, last)) happen(what, at)
     const isHeld = at < heldUntil
     const now = time({ step: last, alpha, at, isHeld })
@@ -488,11 +542,12 @@ export const createYardView = ({
       shown.set(id, spot)
       const isOwn = id === playerId
       if (isOwn) own = place
-      const aim = isOwn ? (input.fight?.aim ?? fighter.aim) : fighter.aim
+      const aim =
+        isOwn && !isAtHome ? (input.fight?.aim ?? fighter.aim) : fighter.aim
       const seen: Fighter = fighter
       // A friend sees only for themselves.
       if (isOwn) viewer = { ...place, aim, stands: fighter.stands ?? null }
-      cast.showFighter(id, seen, spot, aim, now, moving)
+      cast.showFighter(id, seen, spot, aim, now, moving, isAtHome)
       marks.showRing(id, spot.x, spot.z, !fighter.away)
       if (isOwn) follow(place, aim, seconds)
       const light = muzzles.get(id)
@@ -556,6 +611,18 @@ export const createYardView = ({
       shown.has("stray") ? night?.stray : undefined,
       ...([shown.get("stray") ?? NOWHERE, now, moving] as const),
     )
+    const folkBefore = new Map(
+      folkOf?.(previous).map((each) => [each.id, each]),
+    )
+    cast.showFolk(
+      (folkOf?.(current) ?? []).map((each) => {
+        const old = folkBefore.get(each.id) ?? each
+        const at = inTiles(places(each.id, old, each, ahead, passed))
+        shown.set(each.id, at)
+        return { ...each, at }
+      }),
+      ...([now, moving] as const),
+    )
     const hatAt = (id: string) => {
       const [foe, spot] = [yard.foes[id], shown.get(id)]
       return foe && spot && hatOn(foe, spot)
@@ -591,6 +658,7 @@ export const createYardView = ({
           ...([motion.matches, strikesOf?.(current)] as const),
         ),
         own: own && inTiles(own),
+        roof: roofOver(own),
         players: Object.keys(yard.fighters).flatMap(seen),
         // Who only stands somewhere isn't given away by a roof that opens.
         foes: Object.entries(yard.foes).flatMap(([id, { does, x, y }]) => {
@@ -599,7 +667,7 @@ export const createYardView = ({
           return isAwake ? seen(id) : []
         }),
       })
-      renderer.toneMappingExposure = EXPOSURE * exposure
+      renderer.toneMappingExposure = EXPOSURE * exposure * dimmed
       const isFirst = night?.first !== undefined
       raid?.keepWithin(isFirst ? firstArea(mapOf(first.map)) : null)
       if (postcard) raid?.showAll()
