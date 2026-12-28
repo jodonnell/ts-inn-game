@@ -3,6 +3,7 @@ import type { LootId } from "@/src/outside/town/sim/place"
 import bandage from "./loot/bandage.svg"
 import blanket from "./loot/blanket.svg"
 import book from "./loot/book.svg"
+import burner from "./loot/burner.svg"
 import cartridges from "./loot/cartridges.svg"
 import coffee from "./loot/coffee.svg"
 import comb from "./loot/comb.svg"
@@ -15,6 +16,7 @@ import metal from "./loot/metal.svg"
 import money from "./loot/money.svg"
 import nails from "./loot/nails.svg"
 import painting from "./loot/painting.svg"
+import pots from "./loot/pots.svg"
 import shells from "./loot/shells.svg"
 import silver from "./loot/silver.svg"
 import soap from "./loot/soap.svg"
@@ -29,6 +31,7 @@ export const LOOT_PICTURES: Readonly<Record<LootId, string>> = {
   bandage,
   blanket,
   book,
+  burner,
   cartridges,
   coffee,
   comb,
@@ -42,6 +45,7 @@ export const LOOT_PICTURES: Readonly<Record<LootId, string>> = {
   nailer: ARM_PICTURES.nailer,
   nails,
   painting,
+  pots,
   shells,
   shotgun: ARM_PICTURES.shotgun,
   silver,
