@@ -119,6 +119,8 @@ export type TownWords = Readonly<{
   /** The first time that one comes home with something, and at what is built with that */
   isToUnpack: string
   isInPack: string
+  /** What each step is good for that the scrubber is made better by, at that */
+  betterScrubber: readonly string[]
   /** What it is called beside a guest who buys what is in it, and what E does there */
   sells: string
   sell: string
@@ -187,6 +189,7 @@ export type TownWords = Readonly<{
     power: string
     fire: string
     air: string
+    battery: (hours: number) => string
     nothing: string
   }>
   trophy: string
@@ -592,6 +595,11 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
     isToUnpack:
       "What you brought is still in your backpack, and goes out with you again. Put it in the chest in the supply closet, or sell it to a guest.",
     isInPack: "Some of it is in your backpack. Put it in the chest first.",
+    betterScrubber: [
+      "A bigger filter: without power the air stays good for longer.",
+      "A battery: without power the scrubber runs on by itself for some hours.",
+      "A seal all around it: a surge won't make the generator burn more.",
+    ],
     sells: "To be sold",
     sell: "sell",
     trash: "hold to throw away for good",
@@ -686,6 +694,8 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       power: "The lights went out.",
       fire: "The fire burned down.",
       air: "The air is bad.",
+      battery: (hours) =>
+        `The scrubber runs on its battery, for ${hours === 1 ? "one more hour" : `${hours} more hours`}.`,
       nothing: "Nobody has missed you.",
     },
     trophy: "Did that fish just wink at me?",
@@ -1086,6 +1096,11 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
     isToUnpack:
       "Lo que has traído sigue en tu mochila, y volverá a salir contigo. Guárdalo en el baúl del cuarto de suministros, o véndeselo a un huésped.",
     isInPack: "Algo de eso está en tu mochila. Guárdalo antes en el baúl.",
+    betterScrubber: [
+      "Un filtro más grande: sin luz, el aire aguanta bueno más tiempo.",
+      "Una batería: sin luz, el depurador sigue solo unas horas.",
+      "Una junta alrededor: el generador no gastará más cuando el aire empeore de golpe.",
+    ],
     sells: "En venta",
     sell: "vender",
     trash: "mantener para tirarlo del todo",
@@ -1184,6 +1199,8 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       power: "Se fue la luz.",
       fire: "El fuego se ha consumido.",
       air: "El aire es malo.",
+      battery: (hours) =>
+        `El depurador va con la batería, para ${hours === 1 ? "una hora más" : `${hours} horas más`}.`,
       nothing: "Nadie te ha echado de menos.",
     },
     trophy: "¿Ese pez me acaba de guiñar un ojo?",

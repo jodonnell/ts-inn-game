@@ -112,7 +112,7 @@ const promptText = (
 
 /** All of it in one line, with the rooms by their numbers. */
 const meanwhileText = (
-  { waits, rings, left, gaveUp, out }: Meanwhile,
+  { waits, rings, left, gaveUp, out, battery }: Meanwhile,
   world: World,
   { meanwhile: text }: TownWords,
 ): string => {
@@ -123,6 +123,7 @@ const meanwhileText = (
     ...(rooms.length > 0 ? [text.left(rooms)] : []),
     ...(gaveUp > 0 ? [text.gaveUp(gaveUp)] : []),
     ...out.map((each) => text[each]),
+    ...(battery === undefined ? [] : [text.battery(battery)]),
   ]
   return all.length > 0 ? all.join(" ") : text.nothing
 }

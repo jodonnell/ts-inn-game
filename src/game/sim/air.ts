@@ -4,12 +4,12 @@ import type { BadAir } from "@/src/sim/badAir"
 import { isPowerOut } from "@/src/sim/power"
 import { FILTER } from "./events/numbers"
 import { OPENS_ON } from "./firstMorning"
-import { hasStep } from "./scrubber"
+import { BATTERY, batteryOf, hasStep, withBattery } from "./scrubber"
 import type { WholeState } from "./state"
 
 /*
  * The air at the inn. The scrubber beside the generator keeps it good, for as long as there is
- * power and its filter isn't full. It takes no fuel of its own. Without it the air gets worse, for hours before anybody
+ * power, or something left in its battery, and its filter isn't full. It takes no fuel of its own. Without it the air gets worse, for hours before anybody
  * is in danger.
  */
 
@@ -65,9 +65,31 @@ export const isClogged = (state: Aired & Pick<WholeState, "step">): boolean => {
   )
 }
 
+/** Whether the scrubber runs by itself, as there is no power. */
+export const isOnBattery = (state: WholeState): boolean =>
+  isPowerOut(state) && batteryOf(state) > 0 && !isClogged(state)
+
 /** Whether the scrubber runs. */
 export const isScrubbing = (state: WholeState): boolean =>
-  !isPowerOut(state) && !isClogged(state)
+  isPowerOut(state) ? isOnBattery(state) : !isClogged(state)
+
+/** Of so many steps, in how many it runs. */
+const scrubsIn = (state: WholeState, steps: number): number => {
+  if (!isScrubbing(state)) return 0
+  return isPowerOut(state) ? Math.min(batteryOf(state), steps) : steps
+}
+
+/** The state with its battery charged for so many steps, or used up by them. */
+const stepBattery = (state: WholeState, steps: number): WholeState => {
+  if (!hasStep(state, "battery")) return state
+  const left = batteryOf(state)
+  return withBattery(
+    state,
+    isPowerOut(state)
+      ? left - scrubsIn(state, steps)
+      : Math.min(BATTERY.runs, left + BATTERY.charges * steps),
+  )
+}
 
 /** The state with so much of it, or as much as there can be. */
 export const withAir = (state: WholeState, air: number): WholeState => {
@@ -85,11 +107,11 @@ export const stepAir = (
 ): WholeState => {
   if (!state.town) return state
   const { airing = 0 } = state.town
-  const isOn = isScrubbing(state) || state.step < airing
-  if (isOn && state.town.air === undefined) return state
+  const on = state.step < airing ? steps : scrubsIn(state, steps)
+  const next = stepBattery(state, steps)
+  if (on === steps && state.town.air === undefined) return next
   // On the first day nobody knows of any of this yet.
-  if (dayOf(timeOf(state, config), config) <= OPENS_ON) return state
-  const change = isOn ? AIR.clears * steps : -steps
-  const air = Math.min(airHeld(state), Math.max(0, airOf(state) + change))
-  return withAir(state, air)
+  if (dayOf(timeOf(state, config), config) <= OPENS_ON) return next
+  const cleared = Math.min(airHeld(state), airOf(state) + AIR.clears * on)
+  return withAir(next, Math.max(0, cleared - (steps - on)))
 }

@@ -1,10 +1,19 @@
 import { describe, expect, it } from "vitest"
-import { airIs, airOf, isScrubbing, stepAir } from "@/src/game/sim/air"
+import {
+  airIs,
+  airOf,
+  isOnBattery,
+  isScrubbing,
+  stepAir,
+} from "@/src/game/sim/air"
 import { stateOf } from "@/src/game/sim/check"
 import { TOWN_CONFIG as CONFIG } from "@/src/game/sim/config"
 import { FILTER } from "@/src/game/sim/events/numbers"
 import { TANK } from "@/src/game/sim/generator"
+import { goOut } from "@/src/game/sim/leaving"
+import { meanwhileIn } from "@/src/game/sim/meanwhile"
 import type { WholeState } from "@/src/game/sim/state"
+import { BATTERY, batteryOf } from "@/src/game/sim/scrubber"
 import { innWorld } from "@/src/sim/rooms"
 import { after, atTime, begun, withTown } from "./days"
 import { withSteps } from "./scrubbers"
@@ -77,5 +86,81 @@ describe("a bigger filter", () => {
     const stands = full(1, 2 * FILTER.grace)
     expect(isScrubbing(stands)).toBe(false)
     expect(stands.town!.events!.note!.id).toBe("filterStands")
+  })
+})
+
+describe("a battery", () => {
+  it("runs the scrubber for some hours once the power is out, and then it stands still", () => {
+    expect(isScrubbing(darkWith(1))).toBe(false)
+    const runs = darkWith(2)
+    expect(isScrubbing(runs)).toBe(true)
+    expect(isOnBattery(runs)).toBe(true)
+    expect(airOf(after(runs, 20))).toBe(airOf(runs))
+    expect(batteryOf(after(runs, 20))).toBe(batteryOf(runs) - 20)
+    const empty = withTown(runs, { battery: 0 })
+    expect(isScrubbing(empty)).toBe(false)
+    expect(isOnBattery(empty)).toBe(false)
+    expect(airOf(after(empty, 20))).toBe(airOf(empty) - 20)
+    const more = goodFor(runs) - goodFor(darkWith(1))
+    expect(more).toBe(BATTERY.runs / HOUR)
+    expect(more).toBeGreaterThanOrEqual(3)
+  })
+
+  it("comes to the same however many steps go by at once", () => {
+    const few = withTown(darkWith(2), { battery: 30, air: 5000 })
+    let one = few
+    for (let i = 0; i < 50; i += 1) one = stepAir(one, CONFIG)
+    const { air, battery } = stepAir(few, CONFIG, 50).town!
+    expect({ air, battery }).toEqual({
+      air: one.town!.air,
+      battery: one.town!.battery,
+    })
+    expect(battery).toBe(0)
+  })
+
+  it("is charged by the generator, faster than it runs down, and then nothing is kept of it", () => {
+    const low = withSteps(withTown(lit, { battery: 100 }), 2)
+    expect(isOnBattery(low)).toBe(false)
+    expect(batteryOf(after(low, 10))).toBeGreaterThan(batteryOf(low) + 10)
+    const full = stepAir(low, CONFIG, BATTERY.runs)
+    expect(batteryOf(full)).toBe(BATTERY.runs)
+    expect(full.town).not.toHaveProperty("battery")
+    expect(after(withSteps(lit, 2), 5).town).not.toHaveProperty("battery")
+  })
+
+  it("doesn't help while the filter is choked, and isn't used up by that", () => {
+    const events = { filter: { since: 0, work: 0 } }
+    const choked = withTown(darkWith(2), { events })
+    expect(isScrubbing(choked)).toBe(false)
+    expect(isOnBattery(choked)).toBe(false)
+    expect(batteryOf(after(choked, 10))).toBe(batteryOf(choked))
+  })
+
+  it("comes from a friend's window only where there is one, and no fuller than it gets", () => {
+    const isRight = (many: number, battery: number) =>
+      stateOf(withSteps(withTown(lit, { battery }), many), innWorld) !== null
+    expect(isRight(2, 5)).toBe(true)
+    expect(isRight(3, 0)).toBe(true)
+    expect(isRight(1, 5)).toBe(false)
+    for (const wrong of [-1, 0.5, BATTERY.runs])
+      expect(isRight(2, wrong)).toBe(false)
+  })
+
+  it("is told of to who comes home to a dark inn, for as long as it runs", () => {
+    const two = ["ann", "ben"]
+    const told = (many: number, tank: number, battery?: number) => {
+      const state = withSteps(
+        withTown(inn(tank, two), battery === undefined ? {} : { battery }),
+        many,
+      )
+      const now = after(state, 1)
+      const { before } = goOut(now, now.town!, false, ["ben"]).town!
+      return meanwhileIn(now, before!.ben, CONFIG)
+    }
+    expect(told(2, 0).battery).toBe(BATTERY.runs / HOUR)
+    expect(told(2, 0, HOUR + 5).battery).toBe(2)
+    expect(told(2, 0, 0)).not.toHaveProperty("battery")
+    expect(told(1, 0)).not.toHaveProperty("battery")
+    expect(told(2, TANK.can)).not.toHaveProperty("battery")
   })
 })

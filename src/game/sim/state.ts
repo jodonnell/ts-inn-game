@@ -141,6 +141,8 @@ export type Town = Readonly<{
   tank: number
   /** How good the air is, while it isn't as good as it can be: see air.ts. */
   air?: number
+  /** What is left in the battery of the scrubber, while it isn't full: see scrubber.ts. */
+  battery?: number
   /** Until which step it clears by itself, after there was none left: see noAir.ts. */
   airing?: number
   /** What is true of each player, wherever they are: see people.ts. */

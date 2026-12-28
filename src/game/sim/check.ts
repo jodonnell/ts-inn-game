@@ -46,6 +46,7 @@ import type { World } from "@/src/sim/world"
 import { MAP_IDS } from "@/src/outside/combat/sim/yard/arena"
 import { isFoughtBy } from "@/src/outside/combat/sim/yard/check"
 import { AIR, airHeld } from "./air"
+import { BATTERY, hasStep } from "./scrubber"
 import { areEventsIn, withInnsOwn } from "./events/check"
 import { TANK } from "./generator"
 import type { Breakfast } from "./breakfast"
@@ -167,6 +168,7 @@ const townIn = (world: World): Is<Town> => {
     ),
     unpacks: maybe(listed(keyOf({ now: 0, known: 0 }))),
     ...{ tank: whole(0, TANK.holds), air: maybe(whole(0, MOST_AIR - 1)) },
+    battery: maybe(whole(0, BATTERY.runs - 1)),
     airing: maybe(isStep),
     // It is never there between two steps.
     outThere: (value): value is undefined => value === undefined,
@@ -244,6 +246,7 @@ const townIn = (world: World): Is<Town> => {
               ...{ waits: whole(0, MOST), rings: maybe(isTrue) },
               ...{ left: listOf(isRoom), gaveUp: whole(0, MOST) },
               out: setOf(keyOf({ power: 0, fire: 0, air: 0 })),
+              battery: maybe(whole(1, 24)),
             }),
           ),
         }),
@@ -284,9 +287,10 @@ const isTownRight = ({ yard, town, players }: WholeState) => {
   )
 }
 
-/** The air is no better than the scrubber can make it. */
+/** The air is no better than the scrubber can make it, which has a battery if one is charged. */
 const isAirRight = (state: WholeState) =>
-  (state.town?.air ?? 0) < airHeld(state)
+  (state.town?.air ?? 0) < airHeld(state) &&
+  (state.town?.battery === undefined || hasStep(state, "battery"))
 
 const isStoreRight = ({ yard, town, players }: WholeState) =>
   Object.values(town?.packs ?? {}).every(

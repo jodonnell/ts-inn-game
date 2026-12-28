@@ -1,12 +1,14 @@
 import type { Config } from "@/src/sim/config"
 import { isSleepingOff } from "@/src/sim/bedtime"
+import { stepsIn } from "@/src/sim/clock"
 import { isFireLow } from "@/src/sim/fire"
 import { isPowerOut } from "@/src/sim/power"
 import { isAtFrontDesk } from "@/src/sim/standing"
 import type { Guest } from "@/src/sim/state"
 import type { LootId } from "@/src/outside/town/sim/place"
-import { airIs } from "./air"
+import { airIs, isOnBattery } from "./air"
 import { isOut } from "./people"
+import { batteryOf } from "./scrubber"
 import type { WholeState } from "./state"
 
 /*
@@ -36,6 +38,8 @@ export type Meanwhile = Readonly<{
   /** and how many are who waited for one in vain. */
   gaveUp: number
   out: readonly ("power" | "fire" | "air")[]
+  /** For how many hours the scrubber still runs by itself, if it does. */
+  battery?: number
 }>
 
 /** Who has a room and doesn't leave it already, or waits for one. */
@@ -86,6 +90,9 @@ export const meanwhileIn = (
       ...(isFireLow(state, config) && !wasLow ? (["fire"] as const) : []),
       ...(airIs(state) !== "good" && !isAirBad ? (["air"] as const) : []),
     ],
+    ...(isOnBattery(state) && {
+      battery: Math.ceil(batteryOf(state) / stepsIn(60, config)),
+    }),
   }
 }
 

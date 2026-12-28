@@ -29,7 +29,7 @@ const createShown = (world: World, pictures: Pictures, id: string) => {
 type Shared = Readonly<{ pictures: Pictures; text: TownWords }>
 
 const Needs = ({
-  shown: { at, needs, isInPack },
+  shown: { id, stage, at, needs, isInPack },
   pictures,
   text,
 }: Shared & Readonly<{ shown: ProjectShown }>) => {
@@ -57,6 +57,7 @@ const Needs = ({
             </li>
           ))}
         </ul>
+        {id === "scrubber" && <p>{text.betterScrubber[stage]}</p>}
         {isInPack ? (
           <p>{text.isInPack}</p>
         ) : (
