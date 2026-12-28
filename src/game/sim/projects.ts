@@ -3,7 +3,7 @@ import { whatIn } from "@/src/outside/town/sim/packing"
 import type { LootId } from "@/src/outside/town/sim/place"
 import type { Config } from "@/src/sim/config"
 import {
-  PROJECT_IDS,
+  projectsAtFirst,
   projectsOf,
   stageOf,
   withProjects,
@@ -131,7 +131,9 @@ export const withWorkToDo = (
   state: WholeState,
   hasKitchen: boolean,
 ): WholeState => {
-  const ids = PROJECT_IDS.filter((id) => id !== "kitchen" || !hasKitchen)
+  const ids = projectsAtFirst(world).filter(
+    (id) => id !== "kitchen" || !hasKitchen,
+  )
   const isShut = (room: string | null) => ids.some((id) => id === room)
   const gone = state.guests.filter(({ room }) => isShut(room))
   return {

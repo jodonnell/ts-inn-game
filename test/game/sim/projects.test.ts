@@ -5,13 +5,14 @@ import { goOut } from "@/src/game/sim/leaving"
 import type { Town, WholeState } from "@/src/game/sim/state"
 import { innHas } from "@/src/game/sim/storeroom"
 import { LOOT } from "@/src/outside/town/sim/gives"
+import { packOf } from "@/src/outside/town/sim/packing"
 import type { LootId } from "@/src/outside/town/sim/place"
 import { NO_INPUT } from "@/src/shared/sim/input"
 import { isKitchenOpen } from "@/src/sim/kitchen"
 import { isClosed } from "@/src/sim/openRooms"
 import {
   placeOfWork,
-  PROJECT_IDS,
+  projectsAtFirst,
   stageOf,
   type Material,
   type ProjectId,
@@ -32,6 +33,8 @@ import {
  * What is built by hand in an inn with a town around it, with what was brought home: see
  * projects.ts in src/sim for the work itself.
  */
+
+const ALL = projectsAtFirst(world)
 
 const HOLDS = { ...NO_INPUT, interactPressed: true, interactHeld: true }
 const GOES_ON = { ...NO_INPUT, interactHeld: true }
@@ -78,7 +81,7 @@ describe("a game in the town", () => {
     for (const players of [["ann"], ["ann", "bob"]]) {
       const state = start(players)
       expect(stateOf(state, world)).toBe(state)
-      expect(Object.keys(state.projects!)).toEqual(PROJECT_IDS)
+      expect(Object.keys(state.projects!)).toEqual(ALL)
       expect(isKitchenOpen(state, config)).toBe(false)
       for (const room of ["room-4", "room-5"]) {
         expect(isClosed(world, state, room, config)).toBe(true)
@@ -93,14 +96,16 @@ describe("a game in the town", () => {
     const state = begun()
     expect(stateOf(state, world)).toBe(state)
     expect(isKitchenOpen(state, config)).toBe(true)
-    expect(Object.keys(state.projects!)).toEqual(["room-4", "room-5"])
+    expect(Object.keys(state.projects!)).toEqual(
+      ALL.filter((id) => id !== "kitchen"),
+    )
     expect(state.town!.had).toContain("burner")
   })
 })
 
 describe("what a stage takes", () => {
   it("comes from what was brought home, and all of it has to be there", () => {
-    for (const id of PROJECT_IDS) {
+    for (const id of ALL) {
       const all = takenFor(id)
       const at = withAt(start(), beside(id))
       const isReady = (things: readonly LootId[]) =>
@@ -151,7 +156,7 @@ describe("what a stage takes", () => {
   })
 
   it("is all something that can be found", () => {
-    for (const id of PROJECT_IDS)
+    for (const id of ALL)
       for (const { takes } of config.projects[id].stages)
         for (const what of Object.keys(takes)) expect(LOOT).toContain(what)
   })
@@ -212,4 +217,14 @@ describe("the burner", () => {
     const projects = { ...state.projects, kitchen: paid }
     expect(isOutThere({ ...state, projects }, {})).toBe(false)
   })
+})
+
+it("takes no more for a room of the wing than fits in the first backpack", () => {
+  for (const room of world.wings!["east-wing"].guestRooms) {
+    const id = room as ProjectId
+    const { length } = config.projects[id].stages
+    const all = Array.from({ length }, (_, stage) => takenFor(id, stage)).flat()
+    expect(all.length).toBeGreaterThan(0)
+    expect(packOf(all)).toHaveLength(all.length)
+  }
 })

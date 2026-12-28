@@ -112,8 +112,10 @@ export const createTownScene = (
   const inns = { ...uniforms, uLit: { value: uniforms.uLit.value.clone() } }
   const innMaterial = createTownMaterial(inns)
   const innLampMaterial = createTownMaterial(inns)
+  const darks = { ...uniforms, uLit: { value: uniforms.uLit.value.clone() } }
+  const darkMaterial = createTownMaterial(darks)
   const parts = createHomeParts(town.plan.lakeside, {
-    ...{ inn: innMaterial, woods: material },
+    ...{ inn: innMaterial, dark: darkMaterial, woods: material },
   })
   const fetching = createFetching(town.plan.lakeside, homeMaterial)
   const showing = createShowing(
@@ -122,7 +124,7 @@ export const createTownScene = (
     town.things,
     parts.isBuilt,
   )
-  for (const each of [homeMaterial, innMaterial])
+  for (const each of [homeMaterial, innMaterial, darkMaterial])
     each.userData = { ...STAYS_LIT }
   const signs = createSigns(locale)
   const signMaterial = createTownMaterial(uniforms, signs.texture)
@@ -348,10 +350,11 @@ export const createTownScene = (
     background,
     build,
     /**
-     * Has the inn stand there with the parts that it has by now. If those are others than
+     * Has the inn stand there with the parts that it has by now, and light in some. If those are others than
      * before, the light of its lamps is to be worked out again, once all is built.
      */
-    stand: (isBuilt: IsBuilt) => (parts.stand(isBuilt) ? light : null),
+    stand: (isBuilt: IsBuilt, isLit: IsBuilt) =>
+      parts.stand(isBuilt, isLit) ? light : null,
     /**
      * Whether the inn has no power from now on. If that is new, all that it lights goes out
      * at once when this has been worked out, or on again.
@@ -397,6 +400,7 @@ export const createTownScene = (
       uniforms.uGap.value.copy(now.gap)
       inns.uLit.value.copy(uniforms.uLit.value)
       if (isDark) inns.uLit.value.y = 0
+      darks.uLit.value.copy(uniforms.uLit.value).setY(0)
       pools.shine(isDark ? 0 : now.lamps)
       glow?.shine(now.lamps)
       background.copy(now.haze).multiplyScalar(0.35)
@@ -438,7 +442,7 @@ export const createTownScene = (
         map,
         material,
         homeMaterial,
-        innMaterial,
+        ...[innMaterial, darkMaterial],
         innLampMaterial,
         signMaterial,
         signs,

@@ -5,7 +5,11 @@ import type { MENU_ITEMS } from "./menu"
 /** What a stage can take. The town has things of the same names: see gives.ts there. */
 export type Material = "wood" | "metal" | "burner" | "pots"
 
-export type ProjectId = "kitchen" | "room-4" | "room-5"
+/** A room of the wing that is won back. */
+type WingRoomId = `room-${6 | 7 | 8 | 9 | 10}`
+
+export type ProjectId =
+  "kitchen" | ("room-4" | "room-5") | ("east-wing" | WingRoomId)
 
 /** One stage of a project. */
 export type StagePlan = Readonly<{
@@ -14,10 +18,11 @@ export type StagePlan = Readonly<{
   /** How many steps one person takes for it. */
   workSteps: number
   /**
-   * Where it is worked on: at the furniture of this kind in the kitchen, or at the door of a
-   * room that is boarded up.
+   * Where it is worked on: at the furniture of this kind in the kitchen, at the door of a
+   * room that is boarded up, where the way into a wing is, or below the first lamp in the
+   * hallway of that.
    */
-  at: "pass" | "cooker" | "pot" | "door"
+  at: "pass" | "cooker" | "pot" | "door" | "site" | "lamp"
 }>
 
 /** 20 seconds */
@@ -29,6 +34,13 @@ const ROOM: readonly StagePlan[] = [
   { takes: { wood: 2 }, workSteps: STAGE, at: "door" },
   { takes: { wood: 2, metal: 1 }, workSteps: STAGE, at: "door" },
   { takes: { metal: 2 }, workSteps: STAGE, at: "door" },
+]
+
+// Smaller work: the bags of one good trip are enough for one of these.
+const WING_ROOM: readonly StagePlan[] = [
+  // The boards and the door, and then the pipes
+  { takes: { wood: 2 }, workSteps: STAGE, at: "door" },
+  { takes: { wood: 1, metal: 1 }, workSteps: STAGE, at: "door" },
 ]
 
 const ALL: Readonly<
@@ -44,6 +56,18 @@ const ALL: Readonly<
   },
   "room-4": { stages: ROOM },
   "room-5": { stages: ROOM },
+  "east-wing": {
+    stages: [
+      // The way in is cleared and propped up, and then there are wires for the lamps.
+      { takes: { wood: 2 }, workSteps: STAGE, at: "site" },
+      { takes: { metal: 2 }, workSteps: STAGE, at: "lamp" },
+    ],
+  },
+  "room-6": { stages: WING_ROOM },
+  "room-7": { stages: WING_ROOM },
+  "room-8": { stages: WING_ROOM },
+  "room-9": { stages: WING_ROOM },
+  "room-10": { stages: WING_ROOM },
 }
 
 /** What a kitchen that was built can make from the first. */

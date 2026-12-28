@@ -28,6 +28,7 @@ import type { createLooseThings } from "./looseThings"
 import { createRoomMouse } from "./mice"
 import { hangNeonSign } from "./neonSign"
 import { createProjectViews } from "./projectViews"
+import { createWingWorks } from "./wingWorks"
 import type { createProps } from "./props"
 import { createSeeThrough } from "./seeThrough"
 import type { createShine } from "./shine"
@@ -121,6 +122,7 @@ export function* roomViewsOf(
   const dinner = createDinnerView(stage, map, shine)
   const showDoorBoards = createDoorBoardViews(stage, map)
   const showProjects = createProjectViews(stage, map)
+  const showWorks = createWingWorks(stage, map)
   const showSites = createBuildingSites(stage, map, doorCards.opens)
   const showBoughtMat = createBoughtMatView(stage, map)
   const showUpgrades = createUpgradeViews(stage, map)
@@ -174,6 +176,7 @@ export function* roomViewsOf(
       showDoorBoards(current)
       showSites(current)
       showProjects(current)
+      showWorks(current)
       showBoughtMat?.(current)
       showUpgrades(current)
     },

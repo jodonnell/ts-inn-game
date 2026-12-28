@@ -5,6 +5,7 @@ import { clockAt, minuteOfDayAt, minutesAt } from "@/src/sim/clock"
 import { isFireLow } from "@/src/sim/fire"
 import { strikesWith } from "@/src/sim/lightning"
 import { cutSince, isOutOfFuel, isPowerOut } from "@/src/sim/power"
+import { isUnlit } from "@/src/sim/projects"
 import type { GameState } from "@/src/sim/state"
 import { snowIn } from "@/src/sim/cold"
 import { rainIn, strikesFor } from "@/src/sim/storm"
@@ -243,6 +244,9 @@ export const createInnLight = (
     ),
   )
 
+  const asGlow = ({ map, ...glow }: MoreGlow) => ({
+    ...{ ...glow, room: roomOf(map).room },
+  })
   /**
    * What light there is in the rooms in view while the power is out, besides that of the
    * windows. The fuse box has the first, for whoever looks for it.
@@ -261,7 +265,11 @@ export const createInnLight = (
     const moment = blackoutOf(current, config)
     if (out === undefined || moment === "failing") {
       shine.lightFuses(...lampOfFuses(false, Math.min(1, lamps)))
-      return lights.carry([])
+      // Where there are no lamps yet
+      const inDark = more.filter(({ map }) =>
+        isUnlit(stage.world, current, map),
+      )
+      return lights.carryInDark(inDark.map(asGlow))
     }
     // The first thing to be seen in the black, and so on from there
     const since = seconds - out / config.stepsPerSecond - BLACKOUT.over
@@ -284,9 +292,7 @@ export const createInnLight = (
         ...{ ...glow, room: roomOf(map).room },
         strength: strength * level,
       }))
-    const others = more
-      .filter(({ map }) => maps.includes(map))
-      .map(({ map, ...glow }) => ({ ...glow, room: roomOf(map).room }))
+    const others = more.filter(({ map }) => maps.includes(map)).map(asGlow)
     lights.carry([...others, ...glows])
   }
 

@@ -9,7 +9,7 @@ import { createGame } from "@/src/sim/createGame"
 import { dayOf, minutesIntoDay, timeOf } from "@/src/sim/clock"
 import { isKitchenOpen } from "@/src/sim/kitchen"
 import { isPowerOut } from "@/src/sim/power"
-import { PROJECT_IDS } from "@/src/sim/projects"
+import { projectsAtFirst } from "@/src/sim/projects"
 import { innWorld } from "@/src/sim/rooms"
 import { spellsOn } from "@/src/shared/sim/weather"
 import { isOut } from "@/src/game/sim/people"
@@ -40,7 +40,9 @@ describe.each([[["ann"]], [["ann", "bob"]]])(
     })
 
     it("has the kitchen and the rooms that are boarded up still to be built", () => {
-      expect(Object.keys(morning.projects ?? {})).toEqual(PROJECT_IDS)
+      expect(Object.keys(morning.projects ?? {})).toEqual(
+        projectsAtFirst(innWorld),
+      )
       expect(isKitchenOpen(morning, TOWN_CONFIG)).toBe(false)
     })
 
