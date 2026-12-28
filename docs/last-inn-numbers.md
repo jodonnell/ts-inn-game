@@ -221,7 +221,8 @@ These weren't changed, but turn the same days:
 **The barrel** holds 6 portions, and 90 minutes of the hardest rain there is fill one (`BARREL` in `src/game/sim/barrel.ts`). Over 1000 seeds
 and the four weeks after the first, emptied each morning, it gives 8.1 portions a week: 29% of the 28 that an inn with four people drinks. In
 one week of ten it is 4 or fewer, in one of ten 13 or more, the most was 22, and in one of 140 there was none. So it spares two boxes of water a
-week and never makes one safe. Fewer minutes for a portion give more: 80 gives 33%, 100 gives 26%.
+week and never makes one safe. The first week with it, from empty, gives
+27%, and who empties it only every second day gets 22%, as it is full by then. Fewer minutes for a portion give more: 80 gives 33%, 100 gives 26%.
 
 **The first seven days**, by the careful bots of above, on day 7:
 

@@ -130,7 +130,7 @@ comes home with whoever found them, also if the other stays out. They don't come
   of metal and pots for the filter. From then on it fills while it rains, by how hard, and holds 6 portions of water (`BARREL` in
   `src/game/sim/barrel.ts`). E takes all whole ones, which go to the water of the inn. What is in it is worked out from the weather since
   it was last emptied (`Town.barrel`), so nothing is stepped. One sees it in a tube of glass at the tap and in the barrel out there, and hears it drip
-  in at the tap and through one door. Over a week it gives some 29% of what four people drink, and it varies a lot: see
+  in at the tap and through one door. Over a week it gives some 29% of what four people drink, if it is emptied each day, and it varies a lot: see
   `docs/last-inn-numbers.md`. To try it: `?event=town-barrel` has all that it takes, `?event=town-barrel-full` has it built, full, in the rain.
 
 ### Dinner
