@@ -23,7 +23,7 @@ import { canFree, stepFreed } from "./freeing"
 import { carriedBy } from "./carrying"
 import { drawLies } from "./drawn"
 import { takingDrops, withFallen } from "./drops"
-import { FIRST_YARD, firstCar, stepFirst } from "./firstTrip"
+import { FIRST_YARD, firstCar, keptNear, stepFirst } from "./firstTrip"
 import { gearFor, outdoorsFor, type MealId, type WareId } from "./gives"
 import { firstHunters, stepHunters } from "./hunters"
 import type { Point } from "@/src/shared/sim/places"
@@ -234,7 +234,7 @@ export const stepStreet = (
       !canFree(night.captive, yard.fighters[id]),
   )
   const numbers = night.first ? FIRST_YARD : RAID_YARD
-  const fought = stepRaid(
+  const raided = stepRaid(
     ways,
     yard,
     step,
@@ -246,6 +246,7 @@ export const stepStreet = (
     carriedBy(night),
     isSurge ? withSurge(numbers) : numbers,
   )
+  const fought = night.first ? keptNear(map, raided) : raided
   // Who helps somebody up does nothing else.
   const helps = all.filter((id) => canHelp(fought, id, YARD))
   const holds = all.filter(

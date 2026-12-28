@@ -11,7 +11,7 @@ import {
   type Material,
   type Object3D,
 } from "three"
-import type { Point } from "@/src/shared/sim/places"
+import type { Point, Rect } from "@/src/shared/sim/places"
 import { TURN } from "@/src/outside/combat/sim/yard/geometry"
 import { houseAt } from "@/src/outside/combat/sim/raid/ground"
 import { RAID } from "@/src/outside/combat/sim/raid/numbers"
@@ -47,6 +47,11 @@ const UNSEEN = {
   day: { is: [0.5, 0.6, 0.5], tint: [0.92, 0.96, 1] },
 } as const
 
+/** How bright it is where nobody can go at all, and over how many tiles it gets so dark. */
+const BEYOND = { is: 0.05, over: 2.2 }
+/** Everywhere */
+const ALL = [-1e4, -1e4, 1e4, 1e4] as const
+
 const VERTEX = /* glsl */ `
   vec4 raidAt = vec4( transformed, 1.0 );
   #ifdef USE_INSTANCING
@@ -69,6 +74,8 @@ uniform vec4 uHouse;
 // What isn't seen: see UNSEEN
 uniform vec3 uUnseen;
 uniform vec3 uTint;
+// From where to where one can go: see BEYOND
+uniform vec4 uWithin;
 
 float isOpenAt( float turn, float far ) {
   float at = turn * ${number(RAYS / (2 * Math.PI))} + ${number(RAYS)};
@@ -107,6 +114,8 @@ const DARKEN = /* glsl */ `
     raidDark *= uTint * mix( uUnseen.x, uUnseen.y, raidKnown );
     outgoingLight = mix( raidDark, outgoingLight, raidSeen );
   }
+  vec2 raidOff = max( max( uWithin.xy - vRaidAt, vRaidAt - uWithin.zw ), 0.0 );
+  outgoingLight *= mix( 1.0, ${number(BEYOND.is)}, smoothstep( 0.0, ${number(BEYOND.over)}, length( raidOff ) ) );
 `
 
 /** For the `userData` of a material that is as bright as ever, though nobody sees it. */
@@ -137,6 +146,7 @@ export const createFog = (ground: Ground) => {
     uHouse: { value: new Vector4() },
     uUnseen: { value: new Vector3(...UNSEEN.night.is) },
     uTint: { value: new Vector3(...UNSEEN.night.tint) },
+    uWithin: { value: new Vector4(...ALL) },
   }
   const byDay = {
     is: new Vector3(...UNSEEN.day.is),
@@ -208,6 +218,15 @@ export const createFog = (ground: Ground) => {
     lighten(day: number) {
       uniforms.uUnseen.value.set(...UNSEEN.night.is).lerp(byDay.is, day)
       uniforms.uTint.value.set(...UNSEEN.night.tint).lerp(byDay.tint, day)
+    },
+    /** Has it be all but black beyond this, where nobody can go, or nowhere. */
+    keepWithin(area: Rect | null) {
+      if (!area) return void uniforms.uWithin.value.set(...ALL)
+      const { x, y, width, height } = area
+      uniforms.uWithin.value.set(
+        ...([x / UNITS, y / UNITS] as const),
+        ...([(x + width) / UNITS, (y + height) / UNITS] as const),
+      )
     },
     /** Has all be as bright as if it were seen, until it is lightened again. */
     showAll() {

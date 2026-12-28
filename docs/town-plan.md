@@ -256,6 +256,8 @@ opening one gets to it from the lean-to (see below). One learns by it how it goe
   back where it was too. A friend's window takes a state from before its last one as the one to go on from.
 - It is the one trip that takes both. The opening leads to it: who has all they need and is out in front of the door waits for the friend for
   25 seconds, as both are told, and then both go. All other trips are for each alone.
+- One stays right there: nobody gets further than 3 tiles from the door and that car (`firstArea`). All beyond is next to black, and who
+  goes up to its edge is told to stay. The enemy comes out of that dark. The neon sign is only a dark board, as it is lit at the end of the opening.
 - One of clay comes once 3 seconds of fuel have run, from out of sight over open ground, 9 to 13 tiles off. Its sign takes a
   second and a half, about three times as long as usual, and its run is slower. Nobody comes after it.
 - Whoever falls gets up again right there after 2 seconds with all they had, and is let be for some seconds.

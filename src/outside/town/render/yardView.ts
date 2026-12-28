@@ -13,7 +13,7 @@ import type { FightingInput } from "@/src/outside/combat/sim/yard/input"
 import { RAID_YARD } from "@/src/outside/combat/sim/raid/step"
 import type { Point } from "@/src/shared/sim/places"
 import { playedTownOf } from "@/src/outside/town/sim/theMap"
-import { FIRST_YARD } from "@/src/outside/town/sim/firstTrip"
+import { FIRST_YARD, firstArea } from "@/src/outside/town/sim/firstTrip"
 import { mapOf } from "@/src/outside/town/sim/theMap"
 import { townOn } from "@/src/outside/town/sim/map/town"
 import type { StreetState } from "@/src/outside/town/sim/state"
@@ -597,6 +597,8 @@ export const createYardView = ({
         }),
       })
       renderer.toneMappingExposure = EXPOSURE * exposure
+      const isFirst = night?.first !== undefined
+      raid?.keepWithin(isFirst ? firstArea(mapOf(first.map)) : null)
       if (postcard) raid?.showAll()
       else raid?.lighten(day)
       const { uFlick, uLit } = town.uniforms
@@ -610,7 +612,8 @@ export const createYardView = ({
         town.isDark(),
       )
       town.fetch(home?.fetches(current, alpha) ?? null)
-      if (spelled) sign?.spell(spelled.letters)
+      // On the first trip it is only a dark board, which says what it says at the end of the opening.
+      if (spelled || isFirst) sign?.spell(spelled?.letters ?? [])
       // Nobody has to find home on a postcard.
       const glowsAt = postcard ? { ...postcard.middle, y: 0 } : doorAt
       if (glowsAt) curtain?.showHome(yardToScreen(view, glowsAt), size)

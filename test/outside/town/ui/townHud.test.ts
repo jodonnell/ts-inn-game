@@ -6,6 +6,7 @@ import { DAY } from "@/src/outside/town/sim/hours"
 import { LINES, type LineId } from "@/src/outside/town/sim/lines"
 import { NIGHT } from "@/src/outside/town/sim/numbers"
 import { TILE, type LootId } from "@/src/outside/town/sim/place"
+import { firstArea } from "@/src/outside/town/sim/firstTrip"
 import { hunterOf } from "@/src/outside/town/sim/hunters"
 import type { Foe } from "@/src/outside/combat/sim/yard/state"
 import type { Bag } from "@/src/outside/town/sim/state"
@@ -234,6 +235,14 @@ describe("what is said on the first trip", () => {
     expect(hintOf(withNight(begun, { packs }))).toBe("home")
     const down = withFighter(begun, { down: { since: 0, helped: 0 } })
     expect(hintOf(down)).toBe("down")
+  })
+
+  it("is to stay there, for who would go off into the dark without the fuel", () => {
+    const { x, y, height } = firstArea(TOWN)
+    const atEdge = standingAt(begun, x, y + height / 2)
+    expect(hintOf(atEdge)).toBe("stay")
+    const packs = { ann: packOf(["littleFuel"]) }
+    expect(hintOf(withNight(atEdge, { packs }))).toBe("home")
   })
 
   it("isn't to come home with what somebody has who is gone", () => {
