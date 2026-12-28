@@ -29,8 +29,8 @@ export type DinnerHud = Readonly<{
   panel: StoveHud | null
   /** What there is to be, if that is another than the usual one, */
   tonight: Dish | null
-  /** and what there is too little of for that. */
-  lacks: Offer["lacks"]
+  /** and what there is too little of: food for one of these, or anything good for a feast. */
+  short: Exclude<Dish, "soup"> | "good" | null
   /** What is on the table, if that is less than what was picked. */
   fellShort: Dish | null
   /** Which guest in the same room says something about it, and which of all that there is to say. */
@@ -91,7 +91,12 @@ export const dinnerHudOf = (
     day: dayOf(timeOf(state, config), config),
     panel: stovePanelOf(state, id, config),
     tonight: isToCome && picked !== "usual" ? picked : null,
-    lacks: isToCome ? lacks : null,
+    short:
+      !isToCome || lacks === null || picked === "soup"
+        ? null
+        : lacks === "good"
+          ? lacks
+          : picked,
     fellShort:
       fellShort && isDinnerOn(state, config) ? dishOf(state.dinner!) : null,
     says: saysOf(world, state, id, config),

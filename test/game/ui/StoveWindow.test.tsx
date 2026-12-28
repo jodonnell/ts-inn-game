@@ -134,6 +134,11 @@ describe("what is said of dinner", () => {
     cleanup()
     slip(withTown(withPick(start, "feast"), { chest: [] }))
     expect(screen.getByText(own.short.good)).toBeDefined()
+    cleanup()
+    // Also of the usual one, which nobody has to pick
+    const { stock } = start.town!
+    slip(withTown(start, { stock: { ...stock, food: 0 } }))
+    expect(screen.getByText(own.short.usual)).toBeDefined()
   })
 
   it("is on the slip while it is less than what was picked", () => {

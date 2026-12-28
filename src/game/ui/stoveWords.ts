@@ -19,8 +19,8 @@ export type StoveWords = Readonly<{
   does: (now: string) => string
   /** On the slip: what it is to be, */
   tonight: Readonly<Record<Dish, string>>
-  /** what there is too little of for it, */
-  short: Readonly<Record<"food" | "good", string>>
+  /** that there is too little food for it, or nothing good for a feast, */
+  short: Readonly<Record<Exclude<Dish, "soup"> | "good", string>>
   /** and what it is in the end, if there was too little for what was picked. */
   fellShort: Readonly<Record<Exclude<Dish, "feast">, string>>
   /** By guests, at the table. */
@@ -67,7 +67,8 @@ export const STOVE_WORDS: Readonly<Record<Locale, StoveWords>> = {
       feast: "Tonight there is a feast.",
     },
     short: {
-      food: "There is too little food for that dinner yet.",
+      usual: "There is too little food for the usual dinner: it will be soup.",
+      feast: "There is too little food for a feast yet.",
       good: "The feast still needs something good: peaches, wine or coffee.",
     },
     fellShort: {
@@ -133,7 +134,8 @@ export const STOVE_WORDS: Readonly<Record<Locale, StoveWords>> = {
       feast: "Esta noche hay banquete.",
     },
     short: {
-      food: "Aún falta comida para esa cena.",
+      usual: "No hay comida para la cena de siempre: habrá sopa.",
+      feast: "Aún falta comida para un banquete.",
       good: "Al banquete aún le falta algo bueno: melocotón, vino o café.",
     },
     fellShort: {

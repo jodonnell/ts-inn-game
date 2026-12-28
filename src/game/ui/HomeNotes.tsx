@@ -30,7 +30,7 @@ export const HomeNotes = ({
       {breakfast.isToClear && <p>{text.breakfast.isToClear}</p>}
       {breakfast.left.heads > 0 && <p>{text.breakfast.left(breakfast.left)}</p>}
       {dinner.tonight && <p>{own.tonight[dinner.tonight]}</p>}
-      {dinner.lacks && <p>{own.short[dinner.lacks]}</p>}
+      {dinner.short && <p>{own.short[dinner.short]}</p>}
       {dinner.fellShort && dinner.fellShort !== "feast" && (
         <p>{own.fellShort[dinner.fellShort]}</p>
       )}
