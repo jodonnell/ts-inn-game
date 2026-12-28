@@ -11,7 +11,7 @@ import { toSpace } from "@/src/shared/render/space"
 import { randomFrom } from "@/src/shared/sim/random"
 import { PROJECT_IDS, type ProjectId } from "@/src/sim/projects"
 import type { GameState } from "@/src/sim/state"
-import { groupAt, siteShape, DEEP } from "./buildingSite"
+import { groupAt, timberOf } from "./buildingSite"
 import { changing } from "./changing"
 import { partOf, PARTS } from "./projectParts"
 import type { Stage } from "./stage"
@@ -33,59 +33,65 @@ const TIN = 0x8d989c
 const wooden = (shape: BufferGeometry) => cover(shape, "wood", 0.1)
 const plain = (shape: BufferGeometry) => cover(shape, "plain", 0.95)
 
-/** Where the heap ends, on the side that one comes from: as near to the wall as feet get. */
-const OUT = -DEEP - 0.34
-
 /** One thing after another that is in the way, from what is on top to what is below. */
 const heap = (): (() => BufferGeometry[])[] => {
   const random = randomFrom(17)
-  const rubble = (from: number, to: number) =>
-    Array.from({ length: 16 }, (_, i) =>
-      plain(
+  const rubble = (from: number, to: number, high: number) =>
+    Array.from({ length: 26 }, (_, i) => {
+      const x = from + (to - from) * random()
+      const middle = (from + to) / 2
+      const slopes = 1 - (1.5 * Math.abs(x - middle)) / (to - from)
+      return plain(
         ball(
-          { x: from + (to - from) * random(), z: OUT + 0.3 * random() },
-          0.03,
-          0.03 + 0.05 * random(),
+          { x, z: 0.12 - 0.42 * random() },
+          0.04 + high * slopes * random(),
+          0.05 + 0.07 * random(),
           PLASTER[i % PLASTER.length],
+          0.75,
         ),
-      ),
-    )
-  const leaning = (x: number, high: number, slant: number, i: number) =>
+      )
+    })
+  /** A plank or a beam that lies at a slant across the way */
+  const fallen = (
+    x: number,
+    up: number,
+    [turn, slant]: readonly [number, number],
+    i: number,
+    thick = 0.03,
+  ) =>
     wooden(
       block(
-        { x: -0.08, z: -0.0125, width: 0.16, depth: 0.025 },
-        ...([0, high, PLANKS[i % PLANKS.length], 0.004] as const),
+        { x: -0.75, z: -0.08, width: 1.5, depth: 0.16 },
+        ...([-thick / 2, thick, PLANKS[i % PLANKS.length], 0.004] as const),
       ),
     )
-      .rotateX(0.2)
       .rotateZ(slant)
-      .translate(x, 0, OUT + 0.02)
+      .rotateY(turn)
+      .translate(x, up, 0)
   return [
-    // A mattress on its side, and planks on that
+    // A mattress on its side, with a beam that has come down on it
     () => [
       ...Array.from({ length: 5 }, (_, i) =>
         plain(
           block(
-            { x: -0.75 + 0.22 * i, z: OUT + 0.14, width: 0.22, depth: 0.16 },
-            ...([0.02, 0.78, TICKING[i % 2], 0.03] as const),
-          ),
+            { x: -0.8 + 0.24 * i, z: 0.02, width: 0.24, depth: 0.2 },
+            ...([0.25, 0.72, TICKING[i % 2], 0.04] as const),
+          ).rotateZ(0.06),
         ),
       ),
-      leaning(-0.1, 1.15, 0.18, 0),
-      leaning(0.5, 1.05, -0.2, 1),
+      fallen(0.1, 0.98, [0.12, 0.42], 0, 0.13),
     ],
     () => [
       wooden(
         block(
-          { x: 0.32, z: OUT + 0.02, width: 0.5, depth: 0.3 },
-          ...([0, 0.4, CARD, 0.01] as const),
+          { x: 0.3, z: -0.2, width: 0.52, depth: 0.42 },
+          ...([0.2, 0.44, CARD, 0.01] as const),
         ),
       ),
-      leaning(0.1, 0.95, 0.3, 2),
-      leaning(0.72, 1.1, -0.08, 0),
-      ...rubble(-0.2, 0.9),
+      fallen(-0.1, 0.66, [-0.08, -0.3], 2),
+      fallen(0.05, 0.74, [0.1, 0.2], 1),
     ],
-    () => [leaning(-0.62, 0.9, -0.12, 1), ...rubble(-0.9, 0.3)],
+    () => [...rubble(-0.9, 0.9, 0.85), fallen(-0.1, 0.62, [0.08, 0.16], 0)],
   ]
 }
 
@@ -177,7 +183,7 @@ export const createWingWorks = (stage: Stage, map: string) => {
     for (const { id, show } of ways) {
       const how = howOf(state, id)
       show(how?.stage === 0 ? `${how.part}` : "", () => [
-        siteShape(Math.max(0, MANY_BOARDS - how!.part)),
+        ...timberOf(Math.max(0, MANY_BOARDS - how!.part)),
         ...heap()
           .slice(how!.part)
           .flatMap((make) => make()),

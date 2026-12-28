@@ -29,10 +29,10 @@ const FOLDS = 9
 const TALL = 1.3
 const WIDE = DOOR.width + 2 * DOOR.frame
 /** How far its timber goes to both sides of the middle of the wall */
-export const DEEP = 0.2
+const DEEP = 0.2
 
-/** All but the note, around the middle of the doorway, facing the south, with so many boards. */
-export const siteShape = (boards = 2) => {
+/** Its timber around the middle of the doorway, facing the south, and so many boards across. */
+export const timberOf = (boards = 2) => {
   const post = (x: number, width: number, bottom: number, height: number) =>
     cover(
       block(
@@ -41,11 +41,25 @@ export const siteShape = (boards = 2) => {
       ),
       ...(["wood", 0.1] as const),
     )
+  return [
+    ...[-WIDE / 2, WIDE / 2 - 0.1].map((x) => post(x, 0.1, 0, TALL)),
+    post(-WIDE / 2 - 0.05, WIDE + 0.1, TALL, 0.1),
+    ...[0.09, -0.12]
+      .slice(0, boards)
+      .flatMap((tilt, i) =>
+        nailedBoard(WIDE, DEEP + 0.06 + 0.024 * i, PLANKS[i], 0.16).map(
+          (shape) => shape.rotateZ(tilt).translate(0, [0.24, 0.42][i], 0),
+        ),
+      ),
+  ]
+}
+
+/** All but the note */
+const siteShape = () => {
   const inside = WIDE - 0.2
   const fold = inside / FOLDS
   return join([
-    ...[-WIDE / 2, WIDE / 2 - 0.1].map((x) => post(x, 0.1, 0, TALL)),
-    post(-WIDE / 2 - 0.05, WIDE + 0.1, TALL, 0.1),
+    ...timberOf(),
     // It hangs over the timber, and not quite down to the floor.
     ...Array.from({ length: FOLDS }, (_, i) => {
       const deep = DEEP + 0.02 + 0.03 * (i % 2)
@@ -59,13 +73,6 @@ export const siteShape = (boards = 2) => {
         ...(["plain", 0.95] as const),
       )
     }),
-    ...[0.09, -0.12]
-      .slice(0, boards)
-      .flatMap((tilt, i) =>
-        nailedBoard(WIDE, DEEP + 0.06 + 0.024 * i, PLANKS[i], 0.16).map(
-          (shape) => shape.rotateZ(tilt).translate(0, [0.24, 0.42][i], 0),
-        ),
-      ),
   ])
 }
 

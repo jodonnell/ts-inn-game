@@ -93,6 +93,8 @@ export type InnLights = Readonly<{
    * none. The first count most, if there are more than lamps.
    */
   carry: (glows: readonly Glow[]) => void
+  /** The same for the lamps of rooms that are dark alone, while the others shine on. */
+  carryInDark: (glows: readonly Glow[]) => void
   /** Has it dark in these rooms, for those who sleep there, and nowhere else. */
   darken: (rooms: readonly RoomMap[]) => void
   /** Has only simple light, with no shadows, or all of it again. */
@@ -270,6 +272,18 @@ export const createLights = (
       .add(light.target.position)
   }
 
+  /** Has a lamp shine as this, or not at all. */
+  const shineAs = (index: number, glow: Glow | undefined) => {
+    const light = lamps[index]
+    light.intensity = glow?.strength ?? 0
+    lampRooms[index].copy(glow ? boundsOf(glow.room) : NOWHERE)
+    if (!glow) return
+    const { x, y, z } = glow.at
+    light.position.set(x, y, z)
+    light.color.set(glow.color)
+    light.distance = glow.reach
+  }
+
   return {
     group,
     light(material, room) {
@@ -351,16 +365,15 @@ export const createLights = (
         return
       }
       isCarried = true
-      lamps.forEach((light, index) => {
-        const glow = glows[index]
-        light.intensity = glow?.strength ?? 0
-        lampRooms[index].copy(glow ? boundsOf(glow.room) : NOWHERE)
-        if (!glow) return
-        const { x, y, z } = glow.at
-        light.position.set(x, y, z)
-        light.color.set(glow.color)
-        light.distance = glow.reach
-      })
+      lamps.forEach((_, index) => shineAs(index, glows[index]))
+    },
+    carryInDark(glows) {
+      if (isCarried) hang()
+      isCarried = glows.length > 0
+      if (!isCarried) return
+      lamps
+        .flatMap((_, index) => (dark.includes(owners[index]) ? [index] : []))
+        .forEach((index, i) => shineAs(index, glows[i]))
     },
     darken(rooms) {
       dark = rooms

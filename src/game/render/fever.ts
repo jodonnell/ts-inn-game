@@ -199,7 +199,7 @@ const flickerAt = (seconds: number) =>
   0.9 + 0.06 * Math.sin(seconds * 6.1) + 0.04 * Math.sin(seconds * 10.7)
 
 export const createFeverView = (stage: Stage): MoreView => {
-  const { world, config, meshOf } = stage
+  const { config, meshOf } = stage
   const group = new Group()
   const glowing = (color: number, much: number) =>
     new MeshBasicMaterial({ color: new Color(color).multiplyScalar(much) })
