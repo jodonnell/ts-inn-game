@@ -1,6 +1,7 @@
 import type { FoundId } from "@/src/outside/combat/sim/raid/kit"
 import { RAID } from "@/src/outside/combat/sim/raid/numbers"
 import { YARD } from "@/src/outside/combat/sim/yard/numbers"
+import type { Fighter } from "@/src/outside/combat/sim/yard/state"
 import { NIGHT } from "./numbers"
 import type { Danger, LootId, Spot, TownMap } from "./place"
 
@@ -269,10 +270,28 @@ export const MEALS = {
 } as const
 export type MealId = keyof typeof MEALS
 
+type Costs = Readonly<{
+  price: number
+  needs: Readonly<{ wood: number; metal: number }>
+}>
+/**
+ * What each step costs that a gun is bettered by, one after another: see raid/betters.ts. The
+ * first is some two good trips, and all of them for all guns two weeks.
+ */
+export const STEP_COSTS = [
+  { price: 60, needs: { wood: 0, metal: 1 } },
+  { price: 90, needs: { wood: 0, metal: 2 } },
+  { price: 130, needs: { wood: 0, metal: 3 } },
+] as const satisfies readonly Costs[]
+
 /** What guests' money buys, once and for everybody, with some of what was brought home. */
 export const WARES = {
   /** It has so many rounds more in it, but they have to be found. */
-  magazine: { price: 60, needs: { wood: 0, metal: 1 }, rounds: 4 },
+  magazine: { ...STEP_COSTS[0], rounds: 4 },
+  /** What else is made of the pistols, one after the other, and of the knives. */
+  pistolReload: STEP_COSTS[1],
+  pistolQuiet: STEP_COSTS[2],
+  knifeQuick: STEP_COSTS[0],
   backpack: { price: 60, needs: { wood: 1, metal: 0 }, places: 4 },
   /** For the mask: it is made, not bought. One has so many steps outdoors with it. */
   // Two minutes
@@ -284,6 +303,21 @@ export type WareId = keyof typeof WARES
 
 /** One filter after the other, each better than all before it. There is only the first yet. */
 export const FILTERS = ["filter"] as const satisfies readonly WareId[]
+
+/** What the pistols are bettered by, in this order, and the knives. Everybody has both. */
+export const PISTOL_STEPS = [
+  ...(["magazine", "pistolReload", "pistolQuiet"] as const),
+] as const satisfies readonly WareId[]
+export const KNIFE_WARES = ["knifeQuick"] as const satisfies readonly WareId[]
+
+/** How many of these an inn has, up to the first that it hasn't. */
+export const stepsBy = (
+  steps: readonly WareId[],
+  owns: readonly WareId[],
+): number => {
+  const first = steps.findIndex((each) => !owns.includes(each))
+  return first < 0 ? steps.length : first
+}
 
 /** What hangs beside the front door: of each row the first that the inn hasn't got yet. */
 export const WARE_ROWS: readonly (readonly WareId[])[] = [
@@ -305,14 +339,21 @@ export const HITS = 1
 export const gearFor = (
   meals: readonly MealId[],
   owns: readonly WareId[],
-): Readonly<{ hearts: number; speed: number; rounds: number }> => ({
-  hearts: HITS,
-  speed:
-    YARD.fighter.speed +
-    (meals.includes("pancakes") ? MEALS.pancakes.speed : 0),
-  rounds:
-    RAID.pistol.holds + (owns.includes("magazine") ? WARES.magazine.rounds : 0),
-})
+): NonNullable<Fighter["gear"]> => {
+  const pistol = stepsBy(PISTOL_STEPS, owns)
+  const knife = stepsBy(KNIFE_WARES, owns)
+  return {
+    hearts: HITS,
+    speed:
+      YARD.fighter.speed +
+      (meals.includes("pancakes") ? MEALS.pancakes.speed : 0),
+    rounds:
+      RAID.pistol.holds +
+      (owns.includes("magazine") ? WARES.magazine.rounds : 0),
+    ...(pistol > 0 && { pistol }),
+    ...(knife > 0 && { knife }),
+  }
+}
 
 /** For how many steps somebody can be outdoors on a trip. What of theirs makes that longer goes in here. */
 export const outdoorsFor = (owns: readonly WareId[]): number => {

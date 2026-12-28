@@ -469,6 +469,9 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
     stock: "On the shelf",
     wares: {
       magazine: "Larger magazine",
+      pistolReload: "Pistol that is loaded quickly",
+      pistolQuiet: "Silencer for the pistol",
+      knifeQuick: "Lighter knife",
       backpack: "Larger backpack",
       filter: "Filter for the mask, to stay out longer",
       plate: "Second plate, one more blue heart",
@@ -929,6 +932,9 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
     stock: "En la despensa",
     wares: {
       magazine: "Cargador más grande",
+      pistolReload: "Pistola que se carga pronto",
+      pistolQuiet: "Silenciador para la pistola",
+      knifeQuick: "Cuchillo más ligero",
       backpack: "Mochila más grande",
       filter: "Filtro para la máscara, para aguantar más fuera",
       plate: "Segunda plancha, un corazón azul más",
