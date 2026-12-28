@@ -6,7 +6,7 @@ import {
   useSyncExternalStore,
   type CSSProperties,
 } from "react"
-import { MENDS, FOUND, WARES } from "@/src/outside/town/sim/gives"
+import { FOUND, WARES } from "@/src/outside/town/sim/gives"
 import { isResident } from "@/src/game/sim/residents"
 import type { WholeState } from "@/src/game/sim/state"
 import type { Meanwhile } from "@/src/game/sim/meanwhile"
@@ -25,6 +25,8 @@ import type { Pocket } from "@/src/outside/town/session/pocket"
 import { SearchWindow } from "@/src/outside/town/ui/SearchWindow"
 import { RARITY_COLORS } from "@/src/outside/town/ui/rarity"
 import { HomeNotes, sayingsIn } from "./HomeNotes"
+import { BenchWindow } from "./BenchWindow"
+import { BENCH_WORDS } from "./benchWords"
 import { HOME_WORDS, type HomeWords } from "./homeWords"
 import { clockText } from "@/src/outside/town/ui/townHud"
 import { ProjectNeeds } from "./ProjectNeeds"
@@ -89,10 +91,8 @@ const promptText = (
     }
     case "refuel":
       return act.lacks ? text.cannotRefuel[act.lacks] : text.does.refuel
-    case "mend": {
-      const what = text.does.mend(text.people[act.who].name, MENDS)
-      return act.can ? what : `${what}. ${text.does.cannotBuy}`
-    }
+    case "bench":
+      return text.does.bench(text.people[act.who].name)
     case "giveRoom": {
       const room = numberOf(world, act.room)
       return act.can
@@ -366,6 +366,12 @@ export const TownHud = ({
       )}
       {hud.chest && pocket && (
         <SearchWindow {...{ open: hud.chest, text, pocket }} />
+      )}
+      {hud.bench && pocket && (
+        <BenchWindow
+          {...{ bench: hud.bench, text, pocket }}
+          own={BENCH_WORDS[locale]}
+        />
       )}
       {news && (
         <News

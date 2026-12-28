@@ -105,7 +105,10 @@ export type Looks = Readonly<{
   chest?: Store | null
   /** Somebody buys what is in the chest and in their backpack. Nothing goes across then. */
   sells?: boolean
+  /** What somebody makes for them, by the choice for it and where that is: see BenchWindow in src/game/ui. */
+  makes?: readonly Made[] | null
 }>
+type Made = Readonly<{ choice: string; x: number; y: number }>
 
 /** What they do look into, and what is in it: each at its number, or its cell in the chest. */
 type Beside = Readonly<{
@@ -114,12 +117,21 @@ type Beside = Readonly<{
   store?: Store
   sells?: boolean
   there: readonly (LootId | "covered" | null)[]
+  /** The choices instead of things. */
+  makes?: readonly string[]
   /** Where each lies, if that is a matter of the rules. */
   at?: readonly Place[]
   pack: Pack
 }>
 
-const besideOf = ({ id, night, chest, sells }: Looks): Beside | null => {
+const besideOf = (looks: Looks): Beside | null => {
+  const { id, night, chest, sells, makes } = looks
+  if (makes)
+    return {
+      ...{ id, spot: "bench", there: [], pack: [] },
+      makes: makes.map(({ choice }) => choice),
+      at: makes.map(({ x, y }) => ({ x, y, width: 1, height: 1 })),
+    }
   if (chest) {
     const there = inCells(chest.chest)
     const at = there.map((_, cell): Place => {
@@ -159,10 +171,13 @@ const partingWith = (
 const marksIn = ({
   there,
   pack,
+  makes,
 }: Beside): Readonly<Record<Side, number[]>> => ({
-  there: there.flatMap((what, i) =>
-    what === null || what === "covered" ? [] : [i],
-  ),
+  there:
+    makes?.map((_, i) => i) ??
+    there.flatMap((what, i) =>
+      what === null || what === "covered" ? [] : [i],
+    ),
   pack: pack.map((_, i) => i),
 })
 
@@ -333,6 +348,12 @@ export const createPocket = (
     if (!open) return null
     const all = marksIn(open)
     const isChest = open.spot === THE_CHEST
+    if (open.makes) {
+      if (deed === "leave") return deed
+      if (deed === "move") return open.makes[mark?.i ?? -1] ?? null
+      if (typeof deed === "number") return open.makes[deed] ?? null
+      if (!isWay(deed)) return null
+    }
     if (open.sells && (typeof deed === "number" || deed === "all")) return null
     if (typeof deed === "number") {
       const i = isChest ? all.there[deed] : deed

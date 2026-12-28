@@ -3,7 +3,8 @@ import { stateOf } from "@/src/game/sim/check"
 import { RESIDENT_TRIALS } from "@/src/game/sim/tryResidents"
 import { NO_INPUT } from "@/src/shared/sim/input"
 import { innWorld } from "@/src/sim/rooms"
-import { canBuy } from "@/src/game/sim/acts"
+import { offersOf } from "@/src/game/sim/bench"
+import { actOf, canBuy } from "@/src/game/sim/acts"
 import { TOWN_CONFIG as CONFIG } from "@/src/game/sim/config"
 import { isAtIt, nextToFind } from "@/src/game/sim/residents"
 import { MADE_BY_ARMORER } from "@/src/outside/town/sim/gives"
@@ -85,5 +86,34 @@ describe.each([[["ann"]], [["ann", "bob"]]])("for %j", (players) => {
     const later = after(begins, 200)
     expect(stateOf(later, innWorld)).not.toBeNull()
     expect(later.town!.bread?.loaves).toBeGreaterThan(0)
+  })
+
+  it("has the armorer make all kinds of things for whoever begins there", () => {
+    const begins = RESIDENT_TRIALS["town-guns"](innWorld, {
+      ...{ seed: 5, players },
+    })
+    expect(stateOf(begins, innWorld)).not.toBeNull()
+    const both = Object.fromEntries(players.map((id) => [id, holds]))
+    const open = after(begins, 1, both)
+    for (const id of players) {
+      expect(open.town!.looks?.[id]?.maker).toBe("armorer")
+      const offers = offersOf(innWorld, open, id, CONFIG)
+      expect(offers[0].kind).toBe("mend")
+      const guns = offers.flatMap((each) =>
+        each.kind === "step" ? [each.gun] : [],
+      )
+      expect(guns).toEqual(["pistol", "knife", "shotgun", "nailer"])
+      for (const { kind, lacks } of offers)
+        if (kind !== "rounds") expect(lacks).toBeNull()
+      expect(offers.some(({ isAgain }) => isAgain)).toBe(true)
+    }
+  })
+
+  it("has nothing lie about there that E would be for", () => {
+    for (let seed = 1; seed <= 15; seed += 1) {
+      const begins = RESIDENT_TRIALS["town-guns"](innWorld, { seed, players })
+      for (const player of begins.players)
+        expect(actOf(innWorld, begins, player, CONFIG)?.kind).toBe("bench")
+    }
   })
 })

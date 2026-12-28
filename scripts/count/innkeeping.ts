@@ -3,7 +3,6 @@ import { actOf, type Act } from "@/src/game/sim/acts"
 import { TOWN_CONFIG } from "@/src/game/sim/config"
 import type { EventLineId } from "@/src/game/sim/events/lines"
 import { NEW_EVENTS } from "@/src/game/sim/events/list"
-import { MENDS, WARES } from "@/src/outside/town/sim/gives"
 import { DAY } from "@/src/outside/town/sim/hours"
 import { pieceIn, bakesAt } from "@/src/game/sim/places"
 import {
@@ -21,7 +20,6 @@ import { minutesIntoDay, timeOf } from "@/src/sim/clock"
 import { isReadyToGive } from "@/src/sim/freeRooms"
 import { keyCarriedBy } from "@/src/sim/keys"
 import { allCarriedBy } from "@/src/sim/litter"
-import { moneyOf } from "@/src/sim/money"
 import { projectJobsIn } from "@/src/sim/projects"
 import { innWorld } from "@/src/sim/rooms"
 import type { GameState } from "@/src/sim/state"
@@ -36,6 +34,7 @@ import {
 import type { Does, More, Target } from "./bot"
 import { surplusOf } from "./surplus"
 import { lacksOf } from "./lacks"
+import { madeNext } from "./making"
 import { helpsInTown } from "./townHelps"
 import type { Spot } from "./ways"
 
@@ -227,21 +226,16 @@ const roomsFor = (state: WholeState, id: string): Target[] => {
   ]
 }
 
-/** What the armorer mends, or makes if there is money and metal for it. */
+/** To the armorer for what he mends or makes, if there is money and metal for it. */
 const workFor = (state: WholeState, id: string): Target[] => {
-  const { owns } = state.town!
   const armorer = state.town!.residents.armorer
-  if (!armorer) return []
-  const isIt = (act: Act) =>
-    (act.kind === "mend" && act.can && moneyOf(state) >= 2 * MENDS) ||
-    (act.kind === "buy" &&
-      act.can &&
-      !owns.includes(act.ware) &&
-      moneyOf(state) >= WARES[act.ware].price + 40)
-  return actAt(state, id, armorer.place) &&
-    isIt(actAt(state, id, armorer.place)!)
-    ? [target("event", `the armorer ${id}`, id, [around(armorer.place)], isIt)]
-    : []
+  if (!armorer || madeNext(state, id) === null) return []
+  return [
+    target(
+      ...(["event", `the armorer ${id}`, id] as const),
+      ...([[around(armorer.place)], (act) => act.kind === "bench"] as const),
+    ),
+  ]
 }
 
 /** Bread to who would like some. */

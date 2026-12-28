@@ -221,6 +221,10 @@ test("what isn't in sight is darker by day too, but no longer blue as by the moo
   const [width, height] = [640, 400]
   await page.setViewportSize({ width, height })
   await runFast(page.context())
+  // From the start, or the trip can be over on a busy computer before the town is empty.
+  await page.addInitScript(() => {
+    window.isClockHeld = true
+  })
   // In rain it is darker still.
   await startNewGame(page, "&event=night&hour=12&quiet&weather=dry")
   await isOutside(page)

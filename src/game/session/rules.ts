@@ -3,6 +3,7 @@ import { innRules } from "@/src/session/innRules"
 import { foreseenFrame } from "@/src/outside/combat/session/foresight"
 import type { Rules } from "@/src/shared/session/rules"
 import { innWorld } from "@/src/sim/rooms"
+import { isBenchChoice } from "../sim/bench"
 import { askedOf } from "@/src/sim/report"
 import { worldOf } from "@/src/sim/wings"
 import { configOf } from "../sim/config"
@@ -28,6 +29,7 @@ export const gameRules: Rules<WholeState> = {
     innRules.isChoice(choice) ||
     isSearchChoice(choice) ||
     isChestChoice(choice) ||
+    isBenchChoice(choice) ||
     choice === SKIP_OPENING,
   /**
    * A whole fight is foreseen for who is in it, and in the inn only where the player is. That

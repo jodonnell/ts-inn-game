@@ -60,7 +60,14 @@ export type Fighter = Point &
      * many hearts they have when they are well, how far they go in a step, and how many
      * rounds a magazine of theirs has.
      */
-    gear?: Readonly<{ hearts: number; speed: number; rounds: number }>
+    gear?: Readonly<{
+      hearts: number
+      speed: number
+      rounds: number
+      /** How many steps their pistol and their knife were bettered by: see raid/betters.ts. */
+      pistol?: number
+      knife?: number
+    }>
     /** Nobody plays them now. They are left alone, and nobody waits for them. */
     away?: true
     /** What they have found to fight with, if anything: see raid/kit.ts. */
@@ -80,6 +87,10 @@ export type Shot = Point &
     way: number
     /** What it came out of, if that wasn't the pistol. */
     arm?: FoundId
+    /** How many steps that was bettered by. */
+    steps?: number
+    /** Whom it has gone through on its way. */
+    through?: string
     /** When it was there. */
     since: number
     /** It has met something, or come to its end: then, and so far from there. */

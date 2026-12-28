@@ -10,8 +10,12 @@ import {
   type Mesh,
   type Material,
 } from "three"
-import { reloadOf } from "@/src/outside/combat/sim/raid/arms"
-import { inHand, type Held } from "@/src/outside/combat/sim/raid/kit"
+import {
+  inHand,
+  stepsOf,
+  weaponOf,
+  type Held,
+} from "@/src/outside/combat/sim/raid/kit"
 import type { Mind } from "@/src/outside/combat/sim/raid/state"
 import type {
   Fighter,
@@ -31,14 +35,7 @@ import { twitchOf } from "./sleeping"
 import type { Look, Looks } from "./looks"
 import { makeFading } from "../raid/dither"
 import { makeReady, readyMesh, SHADED } from "@/src/shared/render/readyMesh"
-import {
-  block,
-  BRASS,
-  IRON,
-  join,
-  polished,
-  post,
-} from "@/src/shared/render/shapes"
+import { join } from "@/src/shared/render/shapes"
 import { standing, type Arm, type Stance } from "@/src/shared/render/stance"
 import { strideOf, walkAt } from "@/src/shared/render/stride"
 import type { Surfaces } from "@/src/shared/render/surfaces"
@@ -98,34 +95,6 @@ const freedShape = ({ head: look, top, day }: Look) => {
   const head = makeHead(look)
   return join([...day(look.skin), ...withHead([...head.shapes, ...top(head)])])
 }
-
-const pistolShape = () =>
-  join([
-    polished(
-      block(
-        { x: -0.035, z: -0.03, width: 0.07, depth: 0.36 },
-        0,
-        0.085,
-        0x8f98a8,
-        0.012,
-      ),
-    ),
-    block(
-      { x: -0.03, z: -0.05, width: 0.06, depth: 0.1 },
-      -0.13,
-      0.15,
-      0x5d3a24,
-      0.015,
-    ),
-    polished(post({ x: 0, z: 0.3 }, 0.012, 0.012, 0.08, 0.03, BRASS)),
-    block(
-      { x: -0.008, z: 0.05, width: 0.016, depth: 0.07 },
-      -0.05,
-      0.05,
-      IRON,
-      0,
-    ),
-  ])
 
 /** So long a stab is seen, in steps, and at what share of that it is out furthest. */
 const STAB = { lasts: 6, out: 0.3 }
@@ -368,12 +337,17 @@ export const createCast = (
       ? GOWNS.caller.map((_, i) => guestShape(looks.guests, "caller", i))
       : [],
   }
-  const pistol = pistolShape()
-  const founds = isOut
-    ? (["shotgun", "nailer", "knife"] as const).map(
-        (kind) => [kind, armShape(kind)] as const,
-      )
-    : []
+  /** Each weapon as it is after so many steps, made once somebody has it in hand. */
+  const arms = new Map<string, BufferGeometry>()
+  const armOf = (kind: Held, steps = 0) => {
+    const name = `${kind}${steps}`
+    const shape = arms.get(name) ?? armShape(kind, steps)
+    arms.set(name, shape)
+    return shape
+  }
+  const held: readonly Held[] = isOut
+    ? ["pistol", "shotgun", "nailer", "knife"]
+    : ["pistol"]
   const suitcase = looks.luggage(
     ...(["suitcase", { x: 0, z: 0, width: 0.72, depth: 0.32 }] as const),
   )
@@ -412,17 +386,16 @@ export const createCast = (
   const own = new Map(
     players.map((id, i) => {
       const actor = makeActor(managers[i % managers.length])
-      const held = (shape: BufferGeometry, name: string) => {
-        const gun = readyMesh(shape, material, name, SHADED)
+      const inHands = (kind: Held) => {
+        const gun = readyMesh(armOf(kind), material, kind, SHADED)
         gun.position.set(0, -0.2, 0.02)
         gun.rotation.x = Math.PI / 2
         actor.figure.forearms.right.add(gun)
         return gun
       }
-      const guns = new Map<Held, Mesh>([
-        ["pistol", held(pistol, "pistol")],
-        ...founds.map(([kind, shape]) => [kind, held(shape, kind)] as const),
-      ])
+      const guns = new Map<Held, Mesh>(
+        held.map((kind) => [kind, inHands(kind)] as const),
+      )
       return [id, { actor, kick: 0, guns }]
     }),
   )
@@ -478,7 +451,10 @@ export const createCast = (
     tumble.visible = !fighter.away
     const { rolls, down, loads, hurt } = fighter
     const arm = inHand(fighter)
-    for (const [kind, gun] of one.guns) gun.visible = kind === arm
+    for (const [kind, gun] of one.guns) {
+      gun.visible = kind === arm
+      if (gun.visible) gun.geometry = armOf(arm, stepsOf(fighter))
+    }
     const facing = turnOf(aim)
     const walks = turnOf(fighter.way)
     const isBack = Math.abs(nearTurn(facing, walks)) > 1.8
@@ -568,7 +544,7 @@ export const createCast = (
       ...{ reach: 0.66 + 0.2 * stab, elbow: 0.7 },
     }
     const loading =
-      loads === undefined ? 0 : clamp((now - loads) / reloadOf(arm))
+      loads === undefined ? 0 : clamp((now - loads) / weaponOf(fighter).reload)
     const isLoading = loads !== undefined
     const shakes = Math.sin(loading * 25) * 0.12
     const loadsArm: Arm = { forward: 1.05, out: -0.2, reach: 0.72, elbow: 0.5 }
@@ -1018,9 +994,8 @@ export const createCast = (
       clay?.dispose()
       for (const mesh of Object.values(bags)) mesh.dispose()
       const all = [managers, ...Object.values(shapes)]
-      for (const shape of [...all.flat(), pistol, suitcase, holdall])
+      for (const shape of [...all.flat(), ...arms.values(), suitcase, holdall])
         shape.dispose()
-      for (const [, shape] of founds) shape.dispose()
     },
   }
 }

@@ -9,6 +9,7 @@ import { TOWN_CONFIG as CONFIG } from "@/src/game/sim/config"
 import { dayOf, timeOf } from "@/src/sim/clock"
 import { innWorld } from "@/src/sim/rooms"
 import { lobbySeats } from "@/src/game/sim/places"
+import { besideArmorer } from "./atBench"
 import { atTime, begun, emptied, livingHere } from "./days"
 
 /* The bots of the count at the inn, with what only an inn with a town has. */
@@ -27,15 +28,16 @@ const evening = (id: string): WholeState => {
   return { ...late, guests, arrivals }
 }
 const today = (state: WholeState) => dayOf(timeOf(state, CONFIG), CONFIG)
-const roomOnceKept = (evening: WholeState) => {
+/** As a bot keeps the inn until something is so, or for a while. */
+const kept = (from: WholeState, isSo: (state: WholeState) => boolean) => {
   const ann = new Keeper("ann", true, KINDS.careful, 5, new Team())
-  let state = evening
-  for (let i = 0; i < A_WHILE; i += 1) {
-    if (roomOf(state, "baker") !== undefined) break
+  let state = from
+  for (let i = 0; i < A_WHILE && !isSo(state); i += 1)
     state = tick(innWorld, state, { ann: ann.play(state) })
-  }
-  return roomOf(state, "baker")
+  return state
 }
+const hasRoom = (state: WholeState) => roomOf(state, "baker") !== undefined
+const roomOnceKept = (from: WholeState) => roomOf(kept(from, hasRoom), "baker")
 
 describe("a bot that keeps the inn", () => {
   const seats = lobbySeats(innWorld).map(({ id }) => id)
@@ -50,5 +52,13 @@ describe("a bot that keeps the inn", () => {
       "linen-9": { kind: "carried", by: "ann", is: "used" },
     } as const
     expect(roomOnceKept({ ...state, linen })).toBeDefined()
+  })
+
+  it("has the armorer make something of metal to spare, and closes his panel", () => {
+    const rich = besideArmorer(["ann"], 20)
+    const later = kept(rich, ({ town }) => town!.owns.length > 0)
+    expect(later.town!.owns).not.toHaveLength(0)
+    const closed = kept(later, ({ town }) => town!.looks === undefined)
+    expect(closed.town!.looks).toBeUndefined()
   })
 })

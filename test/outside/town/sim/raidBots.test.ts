@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+import { NO_ROUNDS } from "@/src/outside/combat/sim/raid/kit"
 import { RAID } from "@/src/outside/combat/sim/raid/numbers"
 import type { MapId } from "@/src/outside/combat/sim/yard/arena"
 import {
@@ -10,6 +11,7 @@ import {
   type Outcome,
 } from "./raidBots"
 import { ROADSIDE } from "@/src/outside/town/sim/map/roadside"
+import { KNIFE_WARES, PISTOL_STEPS } from "@/src/outside/town/sim/gives"
 import { packOf } from "@/src/outside/town/sim/packing"
 import type { LootId } from "@/src/outside/town/sim/place"
 import { TOWN } from "@/src/outside/town/sim/theMap"
@@ -87,6 +89,21 @@ it("lets who is good at it come home with one heart, but not always", () => {
   const home = sum(all, ({ won }) => won)
   expect(home).toBeGreaterThanOrEqual(SEEDS.length / 4)
   expect(home).toBeLessThan(SEEDS.length)
+})
+
+it("makes nobody safe to have all that can be made of a gun", () => {
+  const owns = [...PISTOL_STEPS, ...KNIFE_WARES]
+  for (const gun of ["nailer3", "shotgun3"] as const) {
+    const all = SEEDS.map((seed) =>
+      goOut(sharp, seed, {
+        ...{ what: "fuel", isSpared: false, owns, brings: [gun] },
+        rounds: { ...NO_ROUNDS, shells: 8, nails: 12 },
+      }),
+    )
+    const home = sum(all, ({ won }) => won)
+    expect(home).toBeGreaterThanOrEqual(SEEDS.length / 4)
+    expect(home).toBeLessThan(SEEDS.length)
+  }
 })
 
 describe("what one carries", () => {

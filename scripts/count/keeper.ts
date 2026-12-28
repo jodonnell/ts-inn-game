@@ -9,6 +9,7 @@ import { inputFor } from "@/test/game/sim/openingPlayer"
 import { Bot, type Habits } from "./bot"
 import { actAt, innkeeping, type Goes } from "./innkeeping"
 import { canSaveOne, lacksOf } from "./lacks"
+import { madeNext } from "./making"
 import { Goer, type Style } from "./street"
 import { surplusOf } from "./surplus"
 import type { Team } from "./team"
@@ -93,13 +94,14 @@ export class Keeper {
     })
   }
 
-  /** All goes into the chest, or to a guest what the inn has no use for. */
+  /** All goes into the chest, or to a guest what the inn has no use for. The armorer makes what they lack. */
   private atChest(state: WholeState): FightingInput {
     const says = (choice: string) => ({ ...NO_INPUT, choice })
     // One press after another
     if (state.step % 5 !== 0) return NO_INPUT
     const town = state.town!
-    const { buyer } = town.looks![this.id]
+    const { buyer, maker } = town.looks![this.id]
+    if (maker !== undefined) return says(madeNext(state, this.id) ?? "leave")
     if (buyer === undefined)
       return putAllAway(town, this.id) === town ? says("leave") : says("all")
     return says(surplusOf(state, this.id)[0] ?? "leave")
