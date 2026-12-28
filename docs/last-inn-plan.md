@@ -266,6 +266,17 @@ Chosen from the user's notes on 2026-12-28, to be built while they sleep. They c
 
 _Not chosen, as it is the user's to say: what one does with a thief who is caught, violence towards guests, and the machine at the end of the map._
 
+### 7 Small things to choose
+
+From the user's notes too, and agreed with them on 2026-12-28. Each gives one more thing to choose at the inn, or a reason to go out.
+
+- [ ] 7.1 **What there is for dinner.** One picks it each day at the stove: a thin soup that saves food, the usual, or a feast that takes something good and that all are glad of. If nobody picks, it is the usual.
+- [ ] 7.2 **A better scrubber,** by hand and with parts from outside, step by step: it holds out longer without power, and is less strained by a surge.
+- [ ] 7.3 **More shelves in the storeroom,** from wood: the chest has 40 cells, and more with each step.
+- [ ] 7.4 **Water of one's own.** A barrel with a filter is built, and fills on wet days. It helps, but doesn't replace going out. The rain stays as often as it is.
+
+_Kept for after playing, as they change more: a resident who comes along outside, and what the inn is known for. Still the user's to say: thieves who are caught, and the machine._
+
 ## The numbers to start with
 
 Guesses from before anything was played. What 5.2 has changed since is in `last-inn-numbers.md`: a can lasts four days, for one.
