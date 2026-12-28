@@ -303,7 +303,9 @@ export const comeIn = (
   // Whoever didn't come in by themselves has nothing any more.
   const people = ids.map((id) => {
     const { arms, rounds } = rest.people[id]
-    const blue = fighters[id].blue?.left
+    const worn = fighters[id].blue
+    // Whatever was made for them meanwhile is whole.
+    const blue = worn && worn.left + blueWith(rest.owns) - worn.most
     return [
       id,
       isIn(id) ? atInn(arms, rounds, blue) : atInn([], undefined, blue),

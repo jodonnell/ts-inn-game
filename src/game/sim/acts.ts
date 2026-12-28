@@ -453,12 +453,12 @@ export const doAct = (
         for (let i = 0; i < needs[each]; i += 1)
           left = takenOut(left, each) ?? left
       const owns = [...town.owns, act.ware]
-      // Another blue heart comes whole.
+      // Another blue heart comes whole. Who is out gets theirs as they come home: see leaving.ts.
       const more = blueWith(owns) - blueWith(town.owns)
       const people = Object.fromEntries(
         Object.entries(town.people).map(([id, each]) => [
           id,
-          more > 0 && each.blue !== undefined
+          more > 0 && each.blue !== undefined && each.at === "inn"
             ? { ...each, blue: each.blue + more }
             : each,
         ]),

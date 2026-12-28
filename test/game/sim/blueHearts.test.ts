@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { actOf } from "@/src/game/sim/acts"
+import { actOf, doAct } from "@/src/game/sim/acts"
 import { stateOf } from "@/src/game/sim/check"
 import { TOWN_CONFIG as CONFIG } from "@/src/game/sim/config"
 import { goOut } from "@/src/game/sim/leaving"
@@ -262,4 +262,49 @@ describe("a broken one, beside the armorer", () => {
     expect(tap?.kind).toBe("talk")
     expect(actIn(waits)?.kind).not.toBe("mend")
   })
+})
+
+it("comes one more and whole for who is out as it is bought", () => {
+  const players = ["ann", "bob"]
+  const [ware] = MADE_BY_ARMORER
+  const lives = livingHere(atTime(begun(players), 14 * HOUR), {
+    armorer: { thanked: players },
+  })
+  const both = withBlue(lives, 1)
+  const { people } = both.town!
+  const has = withTown(both, {
+    people: { ...people, bob: { ...people.bob, blue: 1 } },
+  })
+  const door = innWorld.wayOut!
+  const split = withAt(
+    withAt(has, door, "bob"),
+    lobbySeats(innWorld)[0].beside,
+    "ann",
+  )
+  const out = until(split, ({ yard }) => yard !== undefined)
+  expect(Object.keys(out.yard!.fighters)).toEqual(["bob"])
+  const bought = doAct(
+    innWorld,
+    withTown(
+      { ...out, takenBefore: 1000 },
+      {
+        chest: packOf(
+          Array.from({ length: WARES[ware].needs.metal }, () => "metal"),
+        ),
+      },
+    ),
+    ...(["ann", { kind: "buy", ware, can: true }, CONFIG] as const),
+  )
+  expect(bought.town!.people.ann.blue).toBe(2)
+  const down = { since: bought.step, helped: 0 }
+  const { bob } = bought.yard!.fighters
+  for (const left of [1, 0]) {
+    const fighters = {
+      bob: { ...{ ...bob, hearts: 0, down }, blue: { left, most: 1 } },
+    }
+    const fallen = { ...bought, yard: { ...bought.yard!, fighters } }
+    const back = until(fallen, ({ yard }) => !yard, {}, NIGHT.lost + 5)
+    expect(back.town!.people.bob.blue).toBe(left + 1)
+    expect(sent(back)).toEqual(back)
+  }
 })
