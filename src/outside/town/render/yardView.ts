@@ -44,6 +44,7 @@ import {
 } from "@/src/outside/combat/render/raid/raidView"
 import type { SpacePoint } from "@/src/shared/render/space"
 import { createSurfaces } from "@/src/shared/render/surfaces"
+import { buildTime } from "./buildTime"
 import type { Strike } from "@/src/shared/sim/lightning"
 import { airAt } from "./air"
 import { createCurtain } from "./curtain"
@@ -98,12 +99,6 @@ const APART = 170
 const MUZZLE = { bright: 15, fades: 0.06 }
 
 const STEPS = STEPS_PER_SECOND
-/** The inn's door in the town. */
-/** So long a town may be built in each picture, in ms. */
-const BUILDS = 12
-/** and so long while something else is seen: people are still at the inn. */
-const BUILDS_ASIDE = 3
-
 /** A picture of the street, or of any other fight, that was drawn. */
 export type StreetPicture = YardPicture &
   Readonly<{
@@ -647,12 +642,26 @@ export const createYardView = ({
     await compiled
     target?.dispose()
   }
+  /** Goes on with what is built for so many ms, and says whether that is done. */
+  const goOn = (ms: number): boolean => {
+    if (!building) return true
+    const until = performance.now() + ms
+    while (performance.now() < until)
+      if (building.next().done) {
+        building = null
+        raid?.cover(scene)
+        return true
+      }
+    return false
+  }
   const getReady = () => {
     if (isGettingReady) return
     isGettingReady = true
     const show = () => {
       if (isGone) return
       isReady = true
+      // The power of the inn may have gone out meanwhile.
+      goOn(Infinity)
       takeIn()
       curtain?.lift()
     }
@@ -666,30 +675,19 @@ export const createYardView = ({
   canvas.addEventListener("webglcontextrestored", onRestored)
 
   let nextFrame = 0
-  /** Whether that is worked out while one is out there, and sees it as it was until then. */
-  let isAside = false
+  /** Whether what is built has begun while one is out there, and sees it as it was until then. */
+  let isNew = false
   const onFrame = (at: number) => {
     nextFrame = requestAnimationFrame(onFrame)
     const isOut = getFrame().current.yard !== undefined
     // Not in the middle of the hosting, as it takes long: once they are out there.
     if (!isReady && isOut) curtain?.drop()
-    if (!isOut) isAside = false
+    if (!isOut) isNew = false
     if (!building) {
       building = standAsNow(isOut)?.() ?? null
-      isAside = building !== null && isOut && isReady
+      isNew = building !== null && isOut && isReady
     }
-    if (building) {
-      const isSeen = isOut && !isAside
-      const until = performance.now() + (isSeen ? BUILDS : BUILDS_ASIDE)
-      let isDone = false
-      while (!isDone && performance.now() < until)
-        isDone = building.next().done === true
-      if (!isDone && !isAside) return
-      if (isDone) {
-        building = null
-        raid?.cover(scene)
-      }
-    }
+    if (!goOn(buildTime({ isOut, isReady, isNew })) && !isNew) return
     if (!isOut) return
     if (!isReady) return getReady()
     if (onlyStep === undefined)
