@@ -7,6 +7,9 @@ import type { Locale } from "@/src/shared/ui/locale"
  * docs/story.md for what may be in it, and what never is.
  */
 
+/** What is to be kept in mind of an event. */
+export type ReminderId = "onlyOne" | "noDiner" | "ownAir" | "vote" | "walkAlong"
+
 type Offer = Readonly<{
   /** What E does, */
   yes: string
@@ -22,6 +25,8 @@ export type EventWords = Readonly<{
   notes: Readonly<Record<NoteId, (what: string | null) => string>>
   /** On the slip, of who isn't back: which room, and where they were going, if that has a name. */
   missing: (room: string, place: string | null) => string
+  /** On the slip, for as long as it holds: it is of this room, if of one. */
+  reminders: Readonly<Record<ReminderId, (room: string | null) => string>>
   /** On the slip, for as long as the filter is full: the scrubber coughs, or stands still. */
   filter: Readonly<Record<"coughs" | "stands", string>>
   /** On the slip, of who is ill: what is heard, what they need and where that is, */
@@ -142,6 +147,59 @@ export const EVENT_WORDS: Readonly<Record<Locale, EventWords>> = {
       feverGoes: [
         "They have a bed for me, and somebody who reads to one. You did look in on me. I won't forget that.",
       ],
+      hallowayAsks: [
+        "Have you met Mr Halloway? He's sitting right here. Please, don't get up, Mr Halloway.",
+        "He's very quiet. He has walked all the way, and he'd like to sit until the evening.",
+        "And he'd like a glass of water. He'd never ask for it himself.",
+      ],
+      hallowayWaits: [
+        "Mr Halloway would like a glass of water. He says he can wait until there is some.",
+      ],
+      onlyOneAsks: [
+        "A room. And then nobody. I can't sleep with people about, they breathe.",
+        "Those who are here already I'll put up with. I've listened at their doors.",
+        "$160, at ten tonight, if nobody else gets a room until then. I'll hear it if they do.",
+      ],
+      onlyOneWaits: [
+        "I'll take a room as soon as one is made up. Don't hurry. Do it quietly.",
+      ],
+      receiptAsks: [
+        "I stayed here in the spring. I'd like my money back, please.",
+        "There was a hair on the pillow. It wasn't one of mine. I've brought it.",
+        "It's $45. Or I stand here and tell people about it. I have a clear voice.",
+      ],
+      receiptWaits: [
+        "You haven't got $45? I can wait. I've waited since the spring.",
+      ],
+      noDinerAsks: [
+        "Good morning! Three for breakfast, please. By the window, if there is one.",
+        "We've been walking towards a diner since Thursday. This is it, isn't it?",
+        "There's a table. There are chairs. Don't tell us it isn't a diner.",
+      ],
+      noDinerWaits: [
+        "The kitchen's out? That's all right. They always say that.",
+      ],
+      ownAirAsks: [
+        "Ah. You've heard it. It makes its own air. Everybody blames the air, but it's the damp.",
+        "It's a fan, a colander and most of your spare fuses. I've never felt better.",
+        "I'm told it eats a little. I could pay for that. $70, until eight tonight?",
+      ],
+      voteAsks: [
+        "We had a vote. You weren't there. It was about you.",
+        "Somebody is to stay in until five. Whenever you all go out, we sit and look at the door, and then somebody starts to sing. It was unanimous. One of us put up both hands.",
+        "We've passed a hat round. $20 a head, at five, if you give us your word and keep it. The hat stays with us until then.",
+      ],
+      walkAsks: [
+        "I'm being collected. From the pumps, at ten past two. It was arranged.",
+        "I'm told that one doesn't go out alone any more. So I've put my coat on, and I'm asking.",
+        "Whoever goes out next could walk me there. You needn't wait with me. I'm good at waiting.",
+      ],
+      walkWaits: ["I'm ready. I've been ready since Tuesday."],
+      countAsks: [
+        "Shh. I'm counting us. I do it every night, and every night it comes out right.",
+        "Not tonight. Tonight there's one too many. I've been round twice.",
+        "If somebody counted along, I wouldn't have to knock. You take the odd ones.",
+      ],
     },
     offers: {
       feverThirsts: {
@@ -161,6 +219,38 @@ export const EVENT_WORDS: Readonly<Record<Locale, EventWords>> = {
         no: "Or walk off: they put it back, and leave tomorrow",
       },
       hoseFound: { yes: "Take the money", no: "Or walk off, and say no more" },
+      hallowayAsks: {
+        yes: "Bring him a glass. It takes a portion of water, and he keeps the seat until evening",
+        no: "Or walk off: nobody is sitting there",
+      },
+      onlyOneAsks: {
+        yes: "Agree. The $160 comes at 22:00, unless anybody else has got a room by then",
+        no: "Or walk off, and keep the rooms for whoever comes",
+      },
+      receiptAsks: {
+        yes: "Give them their $45",
+        no: "Or walk off, and let them tell everybody in the lobby",
+      },
+      noDinerAsks: {
+        yes: "Serve them. It takes 3 portions of food, and they do tip",
+        no: "Or walk off. They'll sit down to whatever is set out, until ten past nine",
+      },
+      ownAirAsks: {
+        yes: "Take the $70, and let it run until 20:00",
+        no: "Or walk off, and pull its plug. They'll mind, and leave tomorrow",
+      },
+      voteAsks: {
+        yes: "Give them your word. Somebody has to stay in until 17:00, and then they pay",
+        no: "Or walk off. Whoever had to ask will mind",
+      },
+      walkAsks: {
+        yes: "Take them along to the pumps, on the next trip. They walk behind you, and pay for the company",
+        no: "Or walk off. They'll go alone, and come back very thirsty",
+      },
+      countAsks: {
+        yes: "Count along. Stay beside them from door to door, and nobody else is woken. Two are faster",
+        no: "Or walk off, and send them to bed. They'll mind, and leave tomorrow",
+      },
     },
     notes: {
       noMaskKnocks: () => "Somebody is knocking at the front door.",
@@ -190,9 +280,76 @@ export const EVENT_WORDS: Readonly<Record<Locale, EventWords>> = {
       feverComes: (room) => `Somebody is coughing in room ${room}.`,
       feverTaken: (room) =>
         `A car has come for room ${room}, with somebody kind in it.`,
+      hallowayCame: () =>
+        "Someone in the lobby is introducing a friend to you. There is only one of them.",
+      hallowayPaid: () =>
+        "Nobody has left. He put money on the seat, and thanks you for the water.",
+      hallowayHurt: () => "Nobody has left. He shut the door rather hard.",
+      hallowayTired: () =>
+        "Nobody has left. He had waited for long enough, his friend says.",
+      onlyOneCame: () =>
+        "Somebody has come in, and has asked everybody in the lobby to be further away.",
+      onlyOneBroken: () =>
+        "Somebody else has a room now. There won't be any $160.",
+      onlyOneKept: () => "It's late, and nobody else came. The $160 is yours.",
+      receiptCame: () =>
+        "Somebody has come in with a receipt, and a very small envelope.",
+      receiptHeard: () => "Another guest has been shown the hair.",
+      receiptPaid: () =>
+        "They've gone, with their $45. The envelope is on the desk. It's yours now.",
+      noDinerCame: () =>
+        "Three people have come in and are waiting to be seated.",
+      noDinerFed: () =>
+        "They've gone, and left a tip under the plate: where something lies out there.",
+      noDinerAte: () =>
+        "The three have helped themselves. What's left is a thin breakfast.",
+      noDinerLeft: () => "The three have gone. The service was slow, they say.",
+      ownAirRuns: () =>
+        "The lights have gone a little yellow, and the generator is out of breath.",
+      ownAirPulled: () =>
+        "The plug is out, and the lights are white again. Somebody is packing.",
+      ownAirOver: () =>
+        "Whatever was humming in there has stopped, with a pop.",
+      voteHeld: () =>
+        "There has been a show of hands among the guests. One of them is coming down.",
+      voteLost: () =>
+        "The guests have been told that nobody promised anything. It's in the minutes.",
+      voteBroken: () =>
+        "Nobody was in. The guests have kept their money, and held a second vote.",
+      voteKept: () =>
+        "It's five. The guests have voted to pay up. It was close.",
+      walkCoat: () =>
+        "One of the guests has put a coat on, and is going to the front door.",
+      walkAlone: (room) => `Room ${room} has set out for the pumps, alone.`,
+      walkPaid: (room) =>
+        `Room ${room} is back. Nobody came. It'll be Thursday, then. There's $60 on the desk, for the company.`,
+      walkLost: (room) =>
+        `Room ${room} has found the way back alone, and would rather not talk about it.`,
+      walkThirsty: (room) =>
+        `Room ${room} is back. Nobody came. They went straight for the water.`,
+      countBegins: () =>
+        "Somebody is going from door to door in the hallway, and knocking. There's counting.",
+      countRight: () =>
+        "It comes out right. They had counted themselves twice. There's $40 for the trouble.",
+      countWrong: () =>
+        "The count is over. It was one too many again, and not everybody has slept through it.",
+      countSent: () =>
+        "The count has been called off. It'll have to do as it is.",
     },
     missing: (room, place) =>
       `Room ${room} isn't back from a short walk${place ? `, ${place}` : ""}.`,
+    reminders: {
+      onlyOne: (room) =>
+        `Room ${room} pays to be the last: no room for anybody else until 22:00.`,
+      noDiner: () =>
+        "Three are waiting to be served. They'll sit down to whatever is set out.",
+      ownAir: () =>
+        "The generator burns three times as much. Something is plugged in, in one of the rooms.",
+      vote: () =>
+        "Somebody has to stay in until 17:00. The guests pay for that.",
+      walkAlong: (room) =>
+        `Room ${room} is coming along to the pumps, with whoever goes out next.`,
+    },
     filter: {
       coughs: "The scrubber is coughing. Its filter has to be cleaned by hand.",
       stands: "The scrubber stands still until somebody cleans its filter.",
@@ -296,6 +453,59 @@ export const EVENT_WORDS: Readonly<Record<Locale, EventWords>> = {
       feverGoes: [
         "Tienen una cama para mí, y alguien que lee en voz alta. Usted vino a verme. Eso no se me olvida.",
       ],
+      hallowayAsks: [
+        "¿Conoce usted al señor Halloway? Está sentado aquí mismo. Por favor, señor Halloway, no se levante.",
+        "Es muy callado. Ha venido andando todo el camino, y le gustaría quedarse sentado hasta la noche.",
+        "Y le gustaría un vaso de agua. Él nunca lo pediría.",
+      ],
+      hallowayWaits: [
+        "Al señor Halloway le gustaría un vaso de agua. Dice que puede esperar a que haya.",
+      ],
+      onlyOneAsks: [
+        "Una habitación. Y después, nadie. No puedo dormir con gente alrededor: respiran.",
+        "A quienes ya están aquí, los aguantaré. He escuchado detrás de sus puertas.",
+        "160 dólares, esta noche a las diez, si hasta entonces nadie más recibe habitación. Si pasa, lo oiré.",
+      ],
+      onlyOneWaits: [
+        "Me quedo con una habitación en cuanto esté lista. Sin prisa. Y sin ruido.",
+      ],
+      receiptAsks: [
+        "Me alojé aquí en primavera. Quisiera que me devolvieran el dinero, por favor.",
+        "Había un pelo en la almohada. No era mío. Lo he traído.",
+        "Son 45 dólares. O me quedo aquí y se lo cuento a la gente. Tengo la voz muy clara.",
+      ],
+      receiptWaits: [
+        "¿No tiene 45 dólares? Puedo esperar. Llevo esperando desde la primavera.",
+      ],
+      noDinerAsks: [
+        "¡Buenos días! Mesa para tres, por favor. Junto a la ventana, si hay.",
+        "Llevamos desde el jueves caminando hacia una cafetería. Es esta, ¿verdad?",
+        "Hay una mesa. Hay sillas. No nos diga que no es una cafetería.",
+      ],
+      noDinerWaits: [
+        "¿No queda nada en la cocina? No importa. Siempre dicen eso.",
+      ],
+      ownAirAsks: [
+        "Ah. Lo ha oído. Hace su propio aire. Todo el mundo culpa al aire, pero es la humedad.",
+        "Es un ventilador, un colador y casi todos sus fusibles de repuesto. Nunca he estado mejor.",
+        "Me dicen que come un poco. Podría pagarlo. ¿70 dólares, hasta las ocho?",
+      ],
+      voteAsks: [
+        "Hemos votado. Usted no estaba. Era sobre usted.",
+        "Alguien tiene que quedarse hasta las cinco. Cuando salen todos, nos sentamos a mirar la puerta, y entonces alguien empieza a cantar. Fue por unanimidad. Uno levantó las dos manos.",
+        "Hemos pasado el sombrero. 20 dólares por cabeza, a las cinco, si nos da su palabra y la cumple. Hasta entonces, el sombrero se queda con nosotros.",
+      ],
+      walkAsks: [
+        "Vienen a recogerme. En los surtidores, a las dos y diez. Está acordado.",
+        "Me dicen que ya nadie sale a solas. Así que me he puesto el abrigo, y lo pregunto.",
+        "Quien salga ahora podría acompañarme. No hace falta que espere conmigo. Se me da bien esperar.",
+      ],
+      walkWaits: ["Ya podemos irnos. Llevo así desde el martes."],
+      countAsks: [
+        "Chis. Nos estoy contando. Lo hago cada noche, y cada noche sale bien.",
+        "Esta noche no. Esta noche sobra uno. Ya he dado dos vueltas.",
+        "Si alguien contara conmigo, no tendría que llamar a las puertas. Usted, los impares.",
+      ],
     },
     offers: {
       feverThirsts: {
@@ -317,6 +527,38 @@ export const EVENT_WORDS: Readonly<Record<Locale, EventWords>> = {
       hoseFound: {
         yes: "Aceptar el dinero",
         no: "O alejarse, y no decir nada más",
+      },
+      hallowayAsks: {
+        yes: "Llevarle un vaso. Gasta una ración de agua, y se queda el asiento hasta la noche",
+        no: "O alejarse: ahí no hay nadie sentado",
+      },
+      onlyOneAsks: {
+        yes: "Aceptar. Los 160 dólares llegan a las 22:00, salvo que alguien más haya recibido habitación",
+        no: "O alejarse, y guardar las habitaciones para quien venga",
+      },
+      receiptAsks: {
+        yes: "Devolverle sus 45 dólares",
+        no: "O alejarse, y dejar que se lo cuente a todo el vestíbulo",
+      },
+      noDinerAsks: {
+        yes: "Servirles. Gasta 3 raciones de comida, y dejan propina",
+        no: "O alejarse. Comerán de lo que haya en la mesa, hasta las nueve y diez",
+      },
+      ownAirAsks: {
+        yes: "Aceptar los 70 dólares, y dejarlo en marcha hasta las 20:00",
+        no: "O alejarse, y desenchufarlo. Le molestará, y se marchará mañana",
+      },
+      voteAsks: {
+        yes: "Darles su palabra. Alguien tiene que quedarse hasta las 17:00, y entonces pagan",
+        no: "O alejarse. Le molestará a quien le ha tocado pedirlo",
+      },
+      walkAsks: {
+        yes: "Llevarle a los surtidores en la próxima salida. Camina detrás, y paga por la compañía",
+        no: "O alejarse. Irá por su cuenta, y volverá con mucha sed",
+      },
+      countAsks: {
+        yes: "Contar también. Quédese a su lado de puerta en puerta, y nadie más se despierta. Entre dos va más rápido",
+        no: "O alejarse, y mandarle a la cama. Le molestará, y se marchará mañana",
       },
     },
     notes: {
@@ -348,9 +590,79 @@ export const EVENT_WORDS: Readonly<Record<Locale, EventWords>> = {
       feverComes: (room) => `Alguien tose en la habitación ${room}.`,
       feverTaken: (room) =>
         `Ha venido un coche a por la habitación ${room}, con alguien amable dentro.`,
+      hallowayCame: () =>
+        "Alguien en el vestíbulo quiere presentarle a un amigo. Allí solo hay una persona.",
+      hallowayPaid: () =>
+        "No se ha marchado nadie. Ha dejado dinero en el asiento, y da las gracias por el agua.",
+      hallowayHurt: () =>
+        "No se ha marchado nadie. Ha cerrado la puerta bastante fuerte.",
+      hallowayTired: () =>
+        "No se ha marchado nadie. Ya había esperado bastante, dice su amistad.",
+      onlyOneCame: () =>
+        "Ha entrado alguien, y ha pedido a todo el vestíbulo que se aleje un poco.",
+      onlyOneBroken: () =>
+        "Alguien más tiene habitación. No habrá 160 dólares.",
+      onlyOneKept: () =>
+        "Es tarde, y no ha venido nadie más. Los 160 dólares son suyos.",
+      receiptCame: () =>
+        "Ha entrado alguien con un recibo, y con un sobre muy pequeño.",
+      receiptHeard: () => "Alguien más ha tenido que ver el pelo.",
+      receiptPaid: () =>
+        "Se ha marchado, con sus 45 dólares. El sobre está en el mostrador. Ahora es suyo.",
+      noDinerCame: () =>
+        "Han entrado tres personas, y esperan a que les den mesa.",
+      noDinerFed: () =>
+        "Se han marchado, y han dejado propina debajo del plato: dónde hay algo ahí fuera.",
+      noDinerAte: () =>
+        "Los tres se han servido. Lo que queda es un desayuno escaso.",
+      noDinerLeft: () =>
+        "Los tres se han marchado. Dicen que el servicio era lento.",
+      ownAirRuns: () =>
+        "Las luces se han puesto algo amarillas, y el generador va sin aliento.",
+      ownAirPulled: () =>
+        "Ya está desenchufado, y la luz vuelve a ser blanca. Alguien hace las maletas.",
+      ownAirOver: () =>
+        "Lo que zumbaba ahí dentro se ha parado, con un chasquido.",
+      voteHeld: () =>
+        "Los huéspedes han votado a mano alzada. Uno de ellos está bajando.",
+      voteLost: () =>
+        "Los huéspedes ya saben que nadie ha prometido nada. Consta en acta.",
+      voteBroken: () =>
+        "No había nadie. Los huéspedes se han quedado con su dinero, y han vuelto a votar.",
+      voteKept: () =>
+        "Son las cinco. Los huéspedes han votado pagar. Por poco.",
+      walkCoat: () =>
+        "Un huésped se ha puesto el abrigo, y va hacia la puerta de la calle.",
+      walkAlone: (room) =>
+        `La habitación ${room} ha salido hacia los surtidores, sin compañía.`,
+      walkPaid: (room) =>
+        `La habitación ${room} ha vuelto. No ha venido nadie. Será el jueves, entonces. Hay 60 dólares en el mostrador, por la compañía.`,
+      walkLost: (room) =>
+        `La habitación ${room} ha encontrado el camino de vuelta por su cuenta, y prefiere no hablar de ello.`,
+      walkThirsty: (room) =>
+        `La habitación ${room} ha vuelto. No ha venido nadie. Ha ido derecha al agua.`,
+      countBegins: () =>
+        "Alguien va de puerta en puerta por el pasillo, llamando. Se le oye contar.",
+      countRight: () =>
+        "Ahora sale bien. Se había contado dos veces. Hay 40 dólares por las molestias.",
+      countWrong: () =>
+        "El recuento ha terminado. Volvía a sobrar uno, y no todo el mundo ha seguido durmiendo.",
+      countSent: () => "El recuento queda suspendido. Tendrá que valer así.",
     },
     missing: (room, place) =>
       `Habitación ${room}: no ha vuelto de un paseo corto${place ? `, ${place}` : ""}.`,
+    reminders: {
+      onlyOne: (room) =>
+        `La habitación ${room} paga por ser la última: ninguna para nadie más hasta las 22:00.`,
+      noDiner: () =>
+        "Tres personas esperan que les sirvan. Comerán de lo que haya en la mesa.",
+      ownAir: () =>
+        "El generador gasta el triple. Hay algo enchufado en una de las habitaciones.",
+      vote: () =>
+        "Alguien tiene que quedarse hasta las 17:00. Los huéspedes pagan por ello.",
+      walkAlong: (room) =>
+        `La habitación ${room} irá a los surtidores con quien salga ahora.`,
+    },
     filter: {
       coughs: "El depurador tose. Hay que limpiarle el filtro a mano.",
       stands: "El depurador sigue parado hasta que alguien limpie el filtro.",

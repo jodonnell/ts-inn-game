@@ -1,4 +1,4 @@
-import { strayAt } from "@/src/outside/town/sim/stray"
+import { ledTo, strayAt } from "@/src/outside/town/sim/stray"
 import { packOf } from "@/src/outside/town/sim/packing"
 import { describe, expect, it } from "vitest"
 import { FOUND } from "@/src/outside/town/sim/gives"
@@ -86,6 +86,21 @@ describe("what is over the street", () => {
     )
     expect(said.some((each) => each?.does === "waits")).toBe(true)
     expect(seen(out()).stray).toBeNull()
+  })
+
+  it("has who is walked somewhere say where to, and something else once they are there", () => {
+    const [at] = TOWN.home.starts
+    const led = ledTo(at, { id: "guest-1", look: 1 }, 0, { x: at.x, y: 0 })
+    const said = (isThere?: true) => {
+      const stray = { ...led, ...(isThere && { isThere }) }
+      const all = Array.from({ length: 40 }, (_, i) => {
+        const now = withNight(standingAt(out(), at.x, at.y), { stray, seed: i })
+        return seen(now).stray?.walked
+      })
+      return new Set(all.filter((each) => each !== undefined))
+    }
+    expect([...said()]).toEqual(["along"])
+    expect([...said(true)]).toEqual(["there"])
   })
 
   it("tells of a bag beside one, and of a backpack that nothing fits into", () => {

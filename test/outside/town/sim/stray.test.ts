@@ -3,6 +3,8 @@ import { doing } from "../../combat/sim/yard/play"
 import { farBetween } from "@/src/outside/combat/sim/yard/geometry"
 import { TILE } from "@/src/outside/town/sim/place"
 import {
+  followersIn,
+  ledTo,
   STRAY,
   strayAt,
   strayPlace,
@@ -63,5 +65,36 @@ describe("a stray", () => {
     const scared = played(withFoe(led, { x: at.x, y: at.y }), 200)
     expect(scared.night.stray!.does).toBe("hides")
     expect(farBetween(scared.night.stray!, sits)).toBeLessThan(TILE)
+  })
+})
+
+describe("who is walked somewhere", () => {
+  const far = 12 * TILE
+  const { ann } = beside.yard.fighters
+  const to = { x: ann.x - far, y: ann.y }
+  const goes = withNight(beside, {
+    stray: ledTo(
+      { x: ann.x + TILE, y: ann.y },
+      { id: "guest-1", look: 3 },
+      0,
+      to,
+    ),
+  })
+  const along = played(withFighter(goes, { x: to.x, y: to.y }), 600)
+
+  it("comes along at once, without being helped up", () => {
+    expect(followersIn(goes.night)).toHaveLength(1)
+    expect(farBetween(along.night.stray!, to)).toBeLessThanOrEqual(
+      STRAY.arrives * TILE,
+    )
+  })
+
+  it("stays there, whoever goes on, and is waited for no more", () => {
+    expect(along.night.stray!.isThere).toBe(true)
+    expect(followersIn(along.night)).toEqual([])
+    const { x, y } = along.night.stray!
+    const on = played(withFighter(along, { x: to.x + far, y: to.y }), 200)
+    expect(on.night.stray).toMatchObject({ x, y, isThere: true })
+    expect(on.night.stray).not.toHaveProperty("goes")
   })
 })

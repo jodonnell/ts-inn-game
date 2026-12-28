@@ -4,6 +4,7 @@ import { STRAY, strayAt } from "@/src/outside/town/sim/stray"
 import type { Place } from "@/src/sim/world"
 import type { WholeState } from "../state"
 import { withEvents, withGuest } from "./now"
+import { afterWalk } from "./walkAlong"
 
 /* Who went for a short walk, in the street while anybody is out there: see wentOut.ts. */
 
@@ -18,6 +19,8 @@ export const withSought = (state: WholeState): WholeState => {
   const wentOut = town?.events?.wentOut
   if (!yard || !town || !night || (!wentOut && !night.stray)) return state
   const { stray, ...others } = night
+  // Who is walked somewhere is none of those: see walkAlong.ts.
+  if (stray?.to) return state
   const guest = state.guests.find(({ id }) => id === wentOut?.who)
   const isOut = wentOut?.does === "isOut" || wentOut?.does === "sought"
   if (!guest || !isOut || (stray && stray.id !== guest.id))
@@ -43,7 +46,9 @@ export const afterTrip = (
   fetched: Place | null,
   isOver: boolean,
 ): WholeState => {
-  const wentOut = state.town?.events?.wentOut
+  const { wentOut, walkAlong } = state.town?.events ?? {}
+  if (walkAlong?.does === "walks")
+    return afterWalk(state, walkAlong, fetched, isOver)
   if (!wentOut) return state
   const guest = state.guests.find(({ id }) => id === wentOut.who)
   if (fetched && guest)

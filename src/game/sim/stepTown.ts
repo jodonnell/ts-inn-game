@@ -1,5 +1,6 @@
 import { isNight, isSleepingOff, onlyAway } from "@/src/sim/bedtime"
 import { minutesIntoDay, timeOf } from "@/src/sim/clock"
+import type { Hearing } from "@/src/sim/talking"
 import type { BadAir } from "@/src/sim/badAir"
 import type { Config } from "@/src/sim/config"
 import { inputOf, NO_INPUT, type Inputs } from "@/src/shared/sim/input"
@@ -44,6 +45,7 @@ import { stepEvents } from "./events/draw"
 import { stepCleaning } from "./events/filter"
 import { neededOutside } from "./events/fever"
 import { withSought } from "./events/seeking"
+import { withWalked } from "./events/walkAlong"
 import { stepGenerator } from "./generator"
 import { building } from "./projects"
 import type { Town } from "./state"
@@ -167,20 +169,27 @@ const stepInn = (
     ...keptSeatsOf(before.town, before.guests),
     ...elsewhereOf(before),
     ...badAirOf(before),
+    ...(before.town && hearingOf(before.town)),
     ...staffAtInn(world, before, config),
   }
   if (Object.keys(known).length === 0) return inn(before, inputs, config)
   const next: WholeState & Hints = inn({ ...before, ...known }, inputs, config)
   const { keptSeats: _, isUpElsewhere: __, badAir: ___, ...others } = next
-  const { atInn: ____, ...rest } = others
-  void [_, __, ___, ____]
+  const { hearing: ____, atInn: _____, ...rest } = others
+  void [_, __, ___, ____, _____]
   return rest
+}
+/** Who hears somebody of the town out, so that nobody at the desk talks to them meanwhile. */
+const hearingOf = ({ talks, events }: Town): Hearing => {
+  const hearing = Object.keys({ ...talks, ...events?.talks })
+  return hearing.length > 0 ? { hearing } : {}
 }
 /** What the inn is told for a step, and never keeps. */
 type Hints = ReturnType<typeof keptSeatsOf> &
   ReturnType<typeof elsewhereOf> &
   LivingIn &
-  BadAir
+  BadAir &
+  Hearing
 
 /** With all put away for who leaves the game for good, for the others to have it. */
 const withoutGone = (state: WholeState, inputs: Inputs): WholeState => {
@@ -350,7 +359,13 @@ const stepOutside = (
     },
   }
   return goingOut({
-    state: comingIn(world, withSought(next), goIn, inputs, config),
+    state: comingIn(
+      world,
+      withWalked(world, withSought(next)),
+      goIn,
+      inputs,
+      config,
+    ),
     goers,
   })
 }

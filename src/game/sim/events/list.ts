@@ -1,11 +1,19 @@
 import { LATER_EVENTS } from "@/src/sim/laterEvents"
 import { fever } from "./fever"
 import { filter } from "./filter"
+import { halloway } from "./halloway"
 import { hose } from "./hose"
+import { noDiner } from "./noDiner"
 import { noMask } from "./noMask"
+import { onlyOne } from "./onlyOne"
+import { oneTooMany } from "./oneTooMany"
+import { ownAir } from "./ownAir"
 import { pantry } from "./pantry"
+import { receipt } from "./receipt"
 import type { TownEvent } from "./townEvent"
 import { twoGroups } from "./twoGroups"
+import { vote } from "./vote"
+import { walkAlong } from "./walkAlong"
 import { wentOut } from "./wentOut"
 
 /*
@@ -23,6 +31,14 @@ export const NEW_EVENTS: readonly TownEvent[] = [
   pantry,
   filter,
   fever,
+  halloway,
+  onlyOne,
+  receipt,
+  noDiner,
+  ownAir,
+  vote,
+  walkAlong,
+  oneTooMany,
 ]
 
 export const TOWN_EVENTS: readonly TownEvent[] = [
