@@ -2,6 +2,7 @@ import type { Frame } from "./frame"
 import type { BufferGeometry, Group, Material, Mesh, Object3D } from "three"
 import type { Config } from "@/src/sim/config"
 import type { GameState } from "@/src/sim/state"
+import type { WhereTo } from "@/src/sim/whereTo"
 import type { World } from "@/src/sim/world"
 import type { Crowd } from "./crowd"
 import type { SpacePoint } from "@/src/shared/render/space"
@@ -26,6 +27,8 @@ export type Stage = Here &
     materialOf: (map: string) => Material
     /** Something solid by this name, of `material` if of no other. */
     meshOf: (shape: BufferGeometry, name: string, own?: Material) => Mesh
+    /** A line round a shape, as round where things go: see `mark` in goals.ts. */
+    markOf: (shape: BufferGeometry, name: string) => Group
     /** What several rooms have, by its name: made by the first that asks for it. */
     shared: <T>(name: string, make: () => T) => T
   }>
@@ -63,6 +66,11 @@ export type MoreView = Readonly<{
     shown: readonly string[],
     isCalm: boolean,
   ) => readonly string[]
+  /**
+   * Where this player is to go, in place of where what they have in hand goes. It is
+   * undefined if this has no say in it.
+   */
+  leads?: (state: GameState, playerId: string) => WhereTo | undefined
   /** What light it gives in the last picture, while no lamps are on. */
   glows?: () => readonly MoreGlow[]
 }>

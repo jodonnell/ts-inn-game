@@ -90,7 +90,8 @@ const pistol = () => {
   ])
 }
 
-const SHAPES = {
+/** Each as it lies there, from its place. */
+export const THING_SHAPES = {
   siphon,
   pistol,
   can: () => smallCanAt({ x: -0.16, z: -0.2, width: 0.32, depth: 0.4 }),
@@ -103,7 +104,7 @@ const BLINKS = { every: 1.7, least: 0.3 }
 export const createOpeningThings = (stage: Stage): MoreView => {
   const group = new Group()
   const things = THINGS.map((what) => {
-    const mesh = stage.meshOf(SHAPES[what](), `to take: ${what}`)
+    const mesh = stage.meshOf(THING_SHAPES[what](), `to take: ${what}`)
     group.add(mesh)
     return { what, mesh }
   })

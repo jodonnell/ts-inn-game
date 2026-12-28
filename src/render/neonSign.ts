@@ -125,6 +125,18 @@ const switchOf = ({ x, z }: Foot): BufferGeometry =>
     ),
   ])
 
+/** The same where it hangs, for a line round it, or null in an inn without one. */
+export const signSwitchIn = ({
+  world,
+  config,
+}: Pick<Stage, "world" | "config">) =>
+  world.vacancy
+    ? {
+        room: roomAt(world, footOf(world.vacancy.switch)),
+        shape: switchOf(toSpace(footOf(world.vacancy.switch), 0, config)),
+      }
+    : null
+
 /**
  * A sheet of light that has this share of a halo, whose middle is so far up or down from its
  * own, in halves of that.

@@ -157,12 +157,19 @@ export const createInnScene = (
       shadeWindowLight(mesh)
       return mesh
     },
+    markOf: (shape, name) => goalMarks.mark(shape, name),
     shared<T>(name: string, make: () => T) {
       if (!shared.has(name)) shared.set(name, make())
       return shared.get(name) as T
     },
   }
   const { meshOf } = stage
+
+  /** On where what this player has in hand goes. */
+  const goalMarks = createGoalMarks(stage, config, () =>
+    ofRooms(({ marks }) => marks),
+  )
+  inn.add(goalMarks.group)
 
   const props = createProps(stage, shine)
   /** Makes one for a person: see `makeMaterial`. */
@@ -209,12 +216,6 @@ export const createInnScene = (
 
   // So that its shader is there before the stairs that need it are
   crowd.spares.add(readyMesh(new PlaneGeometry(), surfaces.mask, "spare"))
-
-  /** On where what this player has in hand goes. */
-  const goalMarks = createGoalMarks(stage, config, () =>
-    ofRooms(({ marks }) => marks),
-  )
-  inn.add(goalMarks.group)
 
   const buildRoom = createRoomBuilder(config, conditionIn, {
     ...{ surfaces, lights, shine },
@@ -341,7 +342,10 @@ export const createInnScene = (
       steam.show(frame, reducedMotion)
       const more = others.flatMap(({ glows }) => glows?.() ?? [])
       light.showGlows(frame, shown, reducedMotion, now, more)
-      goalMarks.show(frame, playerId, seconds, reducedMotion)
+      const [led] = others.flatMap(
+        ({ leads }) => leads?.(current, playerId) ?? [],
+      )
+      goalMarks.show(frame, playerId, seconds, reducedMotion, led)
       const before = previous.players.find(({ id }) => id === playerId)
       return placeBetween(before?.place, viewer.place, ownAlpha)
     },

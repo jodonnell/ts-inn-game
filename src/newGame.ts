@@ -65,6 +65,7 @@ import { createBreakfastView, withBurdens } from "@/src/game/render/breakfast"
 import { createLanternView } from "@/src/game/render/lantern"
 import { createNightLight } from "@/src/game/render/nightLight"
 import { createLarderView } from "@/src/game/render/larder"
+import { createOpeningGuide } from "@/src/game/render/openingGuide"
 import { createOpeningThings } from "@/src/game/render/openingThings"
 import { createOpeningLights, lookAtSign } from "@/src/game/render/titlePicture"
 import { createScrubberView } from "@/src/game/render/scrubber"
@@ -433,7 +434,7 @@ const showGame = ({
     more: [
       ...[createTrophyView, createLarderView, createGeneratorView],
       ...[createLanternView, createOpeningThings, createOpeningLights],
-      createNightLight,
+      ...[createNightLight, createOpeningGuide],
       ...[createBreakfastView, createEventsView, createScrubberView],
     ],
     onDraw: pictures.show,
