@@ -238,6 +238,8 @@ type ShowGameOptions = Readonly<{
   memory: Memory
   /** Whether it is seen now, and not something else instead. */
   isShown?: () => boolean
+  /** Whether nobody else plays it, also not where this player isn't: only then it can stand still. */
+  isAlone?: boolean
 }>
 
 const showForTest = (game: Game) => {
@@ -305,6 +307,7 @@ const showGame = ({
   doorCards,
   memory,
   isShown,
+  isAlone = game.getFrame().current.players.length === 1,
 }: ShowGameOptions) => {
   const pictures = createPictures()
   const zoom = createZoom(controls)
@@ -320,8 +323,6 @@ const showGame = ({
     isBellRung: (last, state) => isBellRung(last, state, CONFIG),
   })
   showForTest(game)
-  /** Nobody else waits for a game alone, so it stands still for the menu. */
-  const isAlone = game.getFrame().current.players.length === 1
   let hasEnded = false
   const onOpen = (isOpen: boolean) => {
     gate.shut(isOpen)
@@ -417,8 +418,9 @@ const showTown = (
     const all = players.map(({ id }) => id)
     return { id: playerId, chest: isOpen ? storeOf(town, all) : null }
   })
+  const isAlone = game.getFrame().current.players.length === 1
   const inn = showGame({
-    ...{ ...options, game: indoors, container: innStage, isShown },
+    ...{ ...options, game: indoors, container: innStage, isShown, isAlone },
   })
   const street =
     inn.playing &&
@@ -461,8 +463,7 @@ const showTown = (
     onCount: street?.onCount,
     onOpen(isOpen: boolean) {
       inn.onOpen(isOpen)
-      if (isOutNow() && game.getFrame().current.players.length === 1)
-        street?.setQuiet(isOpen)
+      if (isOutNow() && isAlone) street?.setQuiet(isOpen)
     },
     quiet() {
       inn.quiet?.()
