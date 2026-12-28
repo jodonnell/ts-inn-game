@@ -4,6 +4,7 @@ import { dayOf, minutesIntoDay, timeOf } from "@/src/sim/clock"
 import type { Config } from "@/src/sim/config"
 import { isDinnerOn, serveDinner, withDined, type Dish } from "@/src/sim/dinner"
 import { isKitchenOpen } from "@/src/sim/kitchen"
+import { withEarned } from "@/src/sim/money"
 import { heldByEvents } from "./events/state"
 import { heldIn } from "./held"
 import { isForSomebody } from "./breakfast"
@@ -26,6 +27,9 @@ export const DINNER = {
   /** It is there late if food comes late, but not later than this. */
   latest: 20 * 60 + 30,
 }
+
+/** What each guest leaves on the table for a feast, in dollars. */
+export const FEAST = { pays: 15 }
 
 /** Whether a player is there, and up. For who rests the day goes by at a glance. */
 const isSeen = ({ players, town }: WholeState, inputs: Inputs): boolean =>
@@ -107,4 +111,21 @@ export const withDinnerBrought = (
       isToHave(guest) ? withDined(guest, dinner, now) : guest,
     ),
   }
+}
+
+/** The inn with what guests pay who have only now sat down to a feast, or had it brought to them. */
+export const withFeastPaid = (
+  before: WholeState["guests"],
+  state: WholeState,
+  config: Config,
+): WholeState => {
+  if (!state.guests.some(({ feasted }) => feasted !== undefined)) return state
+  const had = new Map(before.map(({ id, feasted }) => [id, feasted]))
+  const pay = state.guests.filter(
+    ({ id, feasted }) => feasted !== undefined && feasted !== had.get(id),
+  )
+  if (pay.length === 0) return state
+  const day = dayOf(timeOf(state, config), config)
+  const earned = withEarned(state, pay.length * FEAST.pays, day)
+  return { ...state, earned }
 }

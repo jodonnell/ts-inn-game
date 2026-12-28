@@ -32,7 +32,7 @@ import {
 } from "./home"
 import { isAtIt, keptSeatsOf, staffAtInn, stepResidents } from "./residents"
 import { stepChefsBreakfast } from "./chefsBreakfast"
-import { stepDinners, withDinnerBrought } from "./dinner"
+import { stepDinners, withDinnerBrought, withFeastPaid } from "./dinner"
 import { withoutReports } from "./shopByDay"
 import { DAY } from "@/src/outside/town/sim/hours"
 import { comeIn, goOut } from "./leaving"
@@ -249,10 +249,13 @@ const stepInside = (
   const patient = stepPatient(world, paid, paid.town!, config)
   const supplied = stepSupplies(stepBreakfast(world, patient, config), config)
   const served = stepDinners(supplied, inputs, config)
+  const ate = withFeastPaid(
+    ...([was.guests, withDinnerBrought(served, config), config] as const),
+  )
   // Many go by at once while everybody sleeps.
   const many = stepped.step - was.step
   const better = stepAir(
-    stepGenerator(withDinnerBrought(served, config), config, many),
+    stepGenerator(ate, config, many),
     ...([config, many] as const),
   )
   const breathed = stepNoAir(world, better, config)

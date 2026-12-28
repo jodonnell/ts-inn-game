@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 import { stateOf } from "@/src/game/sim/check"
 import { TOWN_CONFIG as config } from "@/src/game/sim/config"
 import { actOf } from "@/src/game/sim/acts"
-import { DINNER } from "@/src/game/sim/dinner"
+import { DINNER, FEAST } from "@/src/game/sim/dinner"
 import { forDinner, headsOf, portionsOf } from "@/src/game/sim/portions"
 import type { WholeState } from "@/src/game/sim/state"
 import { stoveOf } from "@/src/game/sim/stove"
@@ -126,6 +126,20 @@ describe.each([{ players: ["ann"] }, { players: ["ann", "bob"] }])(
       expect(innHas(served.town!, GOOD)).toBe(0)
       const { feast } = forDinner(headsOf(before).length)
       expect(portionsOf(served.town!)).toBe(portionsOf(before.town!) - feast)
+    })
+
+    it("has each guest who sits down to a feast pay for it once, and for nothing else", () => {
+      const paidFor = (dish: Dish) => {
+        const served = evening(pick(start, dish))
+        const over = after(atTime(after(served, 400), DINNER.at + 100), 1)
+        const ate = over.guests.filter((guest) => guest.dined !== undefined)
+        expect(ate.length).toBeGreaterThan(0)
+        const paid = (over.earned?.inAll ?? 0) - (start.earned?.inAll ?? 0)
+        return { paid, many: ate.length }
+      }
+      const { paid, many } = paidFor("feast")
+      expect(paid).toBe(many * FEAST.pays)
+      expect(paidFor("usual").paid).toBe(0)
     })
 
     it("makes the best that there is enough for, if there is too little", () => {
