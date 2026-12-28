@@ -7,6 +7,7 @@ import { TOWN_WORDS } from "@/src/outside/town/ui/townWords"
 import { CONFIG } from "@/src/sim/config"
 import { LATER_EVENTS } from "@/src/sim/laterEvents"
 import { firstDayOf, needsRainOn } from "@/src/sim/pickEvents"
+import { TOWN_TRIALS } from "@/src/game/sim/events/tryOut"
 import { nowOf } from "@/src/game/sim/weather"
 import { weatherAt } from "@/src/shared/sim/weather"
 import { isBarOpen } from "@/src/sim/bar"
@@ -192,5 +193,23 @@ describe("startGame", () => {
     window.history.replaceState(null, "", "/?new&e2e=1&event=chef")
     await start()
     expect(stateNow()!.chef?.here).toBeDefined()
+  })
+
+  it("begins shortly before an event in a game with a town", async () => {
+    const [address, id] = Object.entries(TOWN_TRIALS)[0]
+    window.history.replaceState(null, "", `/?new&e2e=1&event=${address}`)
+    await start()
+    const { town, troubles } = stateNow()!
+    expect(town).toBeDefined()
+    expect(troubles.due).toMatchObject([{ id }])
+  })
+
+  it("does so in what is built for players too", async () => {
+    vi.stubEnv("MODE", "production")
+    window.history.replaceState(null, "", "/?new&event=town-cold")
+    await start()
+    await soon(() =>
+      expect(screen.getByText(TOWN_WORDS.en.heard)).toBeDefined(),
+    )
   })
 })

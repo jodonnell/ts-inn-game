@@ -44,6 +44,7 @@ import {
   firstTripInTown,
   nightInTown,
 } from "@/src/game/sim/begin"
+import { eventInTown, TOWN_TRIALS } from "@/src/game/sim/events/tryOut"
 import { storeOf } from "@/src/game/sim/storeroom"
 import { innOf, streetOf } from "@/src/game/session/apart"
 import { withHousemates } from "@/src/game/sim/home"
@@ -55,6 +56,8 @@ import {
   openingInTown,
 } from "@/src/game/sim/opening"
 import { nowOf, strikesOut, withWeather } from "@/src/game/sim/weather"
+import { createEventsView } from "@/src/game/render/events"
+import { createEventAudio } from "@/src/game/ui/eventAudio"
 import { createGeneratorView } from "@/src/game/render/generator"
 import { createLanternView } from "@/src/game/render/lantern"
 import { createLarderView } from "@/src/game/render/larder"
@@ -127,10 +130,13 @@ const SET_UP = [
 /** And in what is built for players, for them to say how it is. */
 const FOR_PLAYERS = [
   ...["yard", "town", "night", "stroll", "first-trip", "opening"],
+  ...Object.keys(TOWN_TRIALS),
 ]
 
 /** And those that go by weather of their own. */
-const WITH_WEATHER = FOR_PLAYERS.filter((event) => event !== "yard")
+const WITH_WEATHER = FOR_PLAYERS.filter(
+  (event) => event !== "yard" && !(event in TOWN_TRIALS),
+)
 
 /** What of the town was asked for besides. */
 const askedMap = () =>
@@ -182,6 +188,8 @@ const stroll = () => {
  * opening.ts in src/game/sim.
  * `?event=stroll` is a walk through the town, in the same way. With `&quiet` nobody else is
  * about, and `&night=3` is that one of its nights.
+ * `?event=town-cold` is a game in the town that begins shortly before a cold night, and so has
+ * each event there an address of its own: see list.ts in src/game/sim/events.
  * With `&hour=10` a night and a stroll begin at that hour of the day, to see what it looks like then.
  * With `&weather=rain`, `storm` or `dry` the town, a night, a first trip and a stroll have that
  * from the start, and for good. Without it a game in the town has its own, and a stroll has rain on
@@ -194,7 +202,10 @@ const beginLater = () => {
   const isForPlayers = event !== null && FOR_PLAYERS.includes(event)
   if (import.meta.env.MODE === "production" && !isForPlayers) return undefined
   if (!event) return undefined
-  const names = [...LATER_EVENTS.map(({ id }) => id), ...MENU_TRIALS, ...SET_UP]
+  const names = [
+    ...[...LATER_EVENTS.map(({ id }) => id), ...MENU_TRIALS],
+    ...[...SET_UP, ...Object.keys(TOWN_TRIALS)],
+  ]
   if (!names.includes(event)) {
     console.warn(
       `There is no event ${event}, but there are: ${names.join(", ")}`,
@@ -222,8 +233,12 @@ const beginLater = () => {
     if (event === "yard") return nightInYard(innWorld, game)
     if (event === "stroll")
       return strollInTown(innWorld, { ...game, ...stroll() })
-    if (event === "town") {
-      const afternoon = afternoonInTown(innWorld, { ...game, ...askedMap() })
+    if (event === "town" || Object.hasOwn(TOWN_TRIALS, event)) {
+      const options = { ...game, ...askedMap() }
+      const afternoon =
+        event === "town"
+          ? afternoonInTown(innWorld, options)
+          : eventInTown(innWorld, { ...options, event: TOWN_TRIALS[event] })
       const change = isBrowserTest() ? window.__newGameTestTown : undefined
       return change?.(afternoon) ?? afternoon
     }
@@ -353,6 +368,7 @@ const showGame = ({
     more: [
       ...[createTrophyView, createLarderView, createGeneratorView],
       ...[createLanternView, createOpeningThings, createOpeningLights],
+      createEventsView,
     ],
     onDraw: pictures.show,
     isBellRung: (last, state) => isBellRung(last, state, CONFIG),
@@ -460,6 +476,8 @@ const showTown = (
   const inn = showGame({
     ...{ ...options, game: indoors, container: innStage, isShown, isAlone },
   })
+  const events = inn.playing && createEventAudio(innWorld, playerId)
+  const unhear = events ? game.watch(events.follow) : () => {}
   const street =
     inn.playing &&
     showYard({
@@ -522,6 +540,8 @@ const showTown = (
     },
     end() {
       unwatch()
+      unhear()
+      events?.dispose()
       unwatchOpening?.()
       openingAudio?.dispose()
       leaveHome()

@@ -1,0 +1,51 @@
+/*
+ * What is said and told of the events that only a game with a town has, by names: the words are
+ * in src/game/ui/eventWords.ts.
+ */
+
+type Line = Readonly<{
+  /** Of how many parts it is, one after another. */
+  pages: number
+  /** Who hears it out agrees to something by that, and who walks off doesn't. */
+  offers?: true
+}>
+
+export const EVENT_LINES = {
+  /** Who has no mask: at the door, while they are odd, and in the evening */
+  noMaskAsks: { pages: 3, offers: true },
+  noMaskIsOdd: { pages: 1 },
+  noMaskThanks: { pages: 2 },
+  /** Who has been at the generator: with the hose in hand, and the day after */
+  hoseCaught: { pages: 3, offers: true },
+  hoseFound: { pages: 2, offers: true },
+  /** Who went for a walk, as they are fetched, and as they have come back by themselves */
+  wentOutThanks: { pages: 2 },
+  wentOutIsOdd: { pages: 1 },
+  /** Who wants a room that others want as well, by what they give for it */
+  bedForFuel: { pages: 3, offers: true },
+  bedForFood: { pages: 3, offers: true },
+  bedForMedicine: { pages: 3, offers: true },
+  bedForMetal: { pages: 3, offers: true },
+  bedNotReady: { pages: 1 },
+} as const satisfies Readonly<Record<string, Line>>
+export type EventLineId = keyof typeof EVENT_LINES
+
+export const eventLineOf = (id: EventLineId): Line => EVENT_LINES[id]
+
+/** What is told to everybody for a moment. */
+export const NOTES = {
+  noMaskKnocks: 0,
+  noMaskLeft: 0,
+  hoseHeard: 0,
+  hoseLess: 0,
+  wentOutGoes: 0,
+  wentOutMissing: 0,
+  wentOutBack: 0,
+  bedsTwo: 0,
+  bedsGiven: 0,
+  bedsBothGo: 0,
+  pantryHeard: 0,
+  pantryLess: 0,
+  pantryCaught: 0,
+} as const
+export type NoteId = keyof typeof NOTES

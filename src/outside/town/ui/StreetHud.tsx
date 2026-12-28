@@ -264,10 +264,12 @@ export const siphonedShare =
     return ran > 0 ? ran / NIGHT.siphon.takes : null
   }
 
-/** For how far the baker is out of what they are shut into, from 0 to 1. */
-export const freedShare = ({ town }: StreetPicture): number | null => {
-  const baker = town?.night?.baker
-  return baker?.does === "waits" && baker.helped > 0
-    ? baker.helped / NIGHT.baker.helped
-    : null
-}
+/** For how far somebody is out of what they are shut into, or on their feet, from 0 to 1. */
+export const freedShare =
+  (who: "baker" | "stray") =>
+  ({ town }: StreetPicture): number | null => {
+    const each = town?.night?.[who]
+    return each?.does === "waits" && each.helped > 0
+      ? each.helped / NIGHT.baker.helped
+      : null
+  }

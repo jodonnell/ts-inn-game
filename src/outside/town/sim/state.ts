@@ -26,6 +26,16 @@ export type Bag = Point &
 /** What somebody has to fight with from night to night, for as long as they come home. */
 export type Kept = Readonly<{ arms: readonly FoundId[]; rounds: Rounds }>
 
+/** A guest of the inn who sits out there: see stray.ts. */
+export type Stray = Freed &
+  Readonly<{
+    /** Which guest, and what they look like. */
+    id: string
+    look: number
+    /** Where they sat down. */
+    sits: Point
+  }>
+
 export type Freed = Point &
   Readonly<{
     way: number
@@ -88,6 +98,8 @@ export type Night = Readonly<{
   first?: Readonly<{ came?: number }>
   /** It is missing once they live in the inn. */
   baker?: Freed
+  /** It is missing unless somebody of the inn hasn't come back to it. */
+  stray?: Stray
   /** For how many steps each can be outdoors on this trip, which goes by what they have, */
   outdoors: Readonly<Record<string, number>>
   /** and for how many they have been: see clock.ts. */

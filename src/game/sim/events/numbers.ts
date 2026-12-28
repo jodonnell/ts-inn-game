@@ -1,0 +1,98 @@
+/* The numbers of what a day at the inn may bring in a game with a town: see list.ts. */
+
+export const EVENTS = {
+  /** Something comes on so many days of a hundred, but never on the first of a game, */
+  ...{ some: 50, fromDay: 1 },
+  /** and none of those that were the last so many. */
+  apart: 5,
+} as const
+
+/** What is told to everybody stays for so many steps. */
+// 8 seconds
+export const NOTE_LASTS = 160
+
+/** How near one has to be to somebody to hear them, and who goes so far has heard enough, in tiles. */
+export const HEARS = { from: 1.9, until: 3.2 } as const
+
+/** Who has no mask: see noMask.ts. Times are in minutes after midnight. */
+export const NO_MASK = {
+  comes: { from: 8 * 60 + 30, to: 11 * 60 },
+  /** Who isn't let in is gone by then, */
+  gone: 18 * 60,
+  /** and who is, is themselves again, and leaves at the latest. */
+  ...{ isWell: 18 * 60 + 30, leaves: 21 * 60 + 30 },
+  /** For so many steps they do each odd thing. */
+  // 40 seconds
+  lasts: 800,
+  /** They look like one of so many. */
+  looks: 8,
+  gifts: ["littleFuel", "coffee", "flour"],
+} as const
+
+/** Who gets fuel out of the generator: see hose.ts. Times are in minutes after midnight. */
+export const HOSE = {
+  comes: { from: 22 * 60 + 20, to: 23 * 60 + 40 },
+  /** They get so much of a day's fuel at most, in percent, */
+  share: 50,
+  /** which takes them so many steps. */
+  // 50 seconds
+  lasts: 1000,
+  /** They lose a drop every so many tiles, */
+  drips: 1.8,
+  /** and so many at most, */
+  drops: 40,
+  /** and those are dry by then on the next day. */
+  dry: 12 * 60,
+  /** What they pay for it. */
+  pays: 30,
+} as const
+
+/** Who doesn't come back from a short walk: see wentOut.ts. Times are in minutes after midnight. */
+export const WENT_OUT = {
+  comes: { from: 12 * 60, to: 13 * 60 + 30 },
+  /** From when on it is told, */
+  missed: 15 * 60 + 30,
+  /** and when they come back by themselves, on the day that went before. */
+  back: 27 * 60,
+  /** They stand there until then, and leave. */
+  leaves: 7 * 60 + 40,
+  /** Every so many steps they step back from the wall for so many, and then up to it again. */
+  stepsBack: { every: 240, for: 20 },
+  /** What they give for being fetched, and for how many minutes they would. */
+  ...{ pays: 45, thanksFor: 6 * 60 },
+} as const
+
+/** What came home in a box of food: see pantry.ts. Times are in minutes after midnight. */
+export const PANTRY = {
+  comes: { from: 20 * 60, to: 21 * 60 + 30 },
+  /** It is about from then on until then, */
+  about: { from: 20 * 60, until: 5 * 60 + 30 },
+  /** eats then, */
+  eats: 3 * 60,
+  /** and that is told then. */
+  told: 6 * 60 + 30,
+  /** For so many steps it stays where it is before it goes on, */
+  rests: 50,
+  /** so many times as far as a guest in a step, and when it flees, */
+  ...{ walks: 1, flees: 3 },
+  /** which it does from who is as near as this, in tiles. */
+  shy: 1.8,
+  /** After so many times it curls up instead, */
+  dashes: 3,
+  /** for so many steps. */
+  // 7 seconds
+  curls: 140,
+  /** From how far one can pick it up then, in tiles. */
+  reach: 1.7,
+} as const
+
+/** Two who both want a room: see twoGroups.ts. Times are in minutes after midnight. */
+export const TWO_GROUPS = {
+  comes: { from: 15 * 60 + 30, to: 18 * 60 },
+  offers: ["fuel", "food", "medicine", "metal"],
+  /** They wait for so many minutes. */
+  waits: 4 * 60,
+  /** They stand so far from the bell, from any door, and from each other, in tiles. */
+  ...{ fromDesk: 2.6, fromDoor: 2.5, apart: 3 },
+  looks: 8,
+} as const

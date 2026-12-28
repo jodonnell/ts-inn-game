@@ -41,6 +41,7 @@ import { mapOf } from "@/src/outside/town/sim/theMap"
 import type { Place, World } from "@/src/sim/world"
 import { chance } from "@/src/outside/combat/sim/yard/chance"
 import { packAtHome, storeOf } from "./storeroom"
+import { afterTrip } from "./events/seeking"
 import type { NightNews, Town, WholeState } from "./state"
 
 /* From the inn into the street, and back home. */
@@ -324,10 +325,11 @@ export const comeIn = (
       ...(isBakerNew && isIn(id) && { baker: true as const }),
     },
   ])
+  const isFetched = ids.some(isIn) && comesIn(map, street.night.stray)
   const { yard, night } = withoutThem(street, ids)
   const isOver = Object.keys(yard.fighters).length === 0
-  const { baker, ...nightOn } = night
-  return {
+  const { baker, stray, ...nightOn } = night
+  const next: WholeState = {
     ...{ ...paid, players, ...(!isOver && { yard }) },
     town: {
       ...town,
@@ -339,7 +341,13 @@ export const comeIn = (
         ? town.today && {
             today: { ...town.today, left: leftOf(map, street.night) },
           }
-        : { night: { ...nightOn, ...(!isBakerNew && baker && { baker }) } }),
+        : {
+            night: {
+              ...nightOn,
+              ...(!isBakerNew && baker && { baker }),
+              ...(!isFetched && stray && { stray }),
+            },
+          }),
       // Whatever still lay there as the trip ended is gone for good.
       bags: [...town.bags, ...leftBehind(street.yard, packs, isIn)],
       meals: without(town.meals, ids),
@@ -350,4 +358,5 @@ export const comeIn = (
       },
     },
   }
+  return afterTrip(next, isFetched ? place : null, isOver)
 }

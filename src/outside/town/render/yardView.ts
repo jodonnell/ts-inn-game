@@ -484,7 +484,7 @@ export const createYardView = ({
         )
     }
     if (viewer) raid?.look(viewer, now, seconds)
-    raid?.keep({ ...yard.foes, baker: true })
+    raid?.keep({ ...yard.foes, baker: true, stray: true })
     const drawnFoes = new Map<string, Point>()
     for (const [id, foe] of Object.entries(yard.foes)) {
       const place = places(id, was.foes[id] ?? foe, foe, ahead, passed)
@@ -511,15 +511,24 @@ export const createYardView = ({
         effects.dust(spot.x, spot.z)
     }
     const night = current.town?.night
-    const baker = night?.baker
-    if (baker) {
-      const old = previous.town?.night?.baker ?? baker
-      const place = places("baker", old, baker, ahead, passed)
-      if (raid?.shown("baker", place) !== 0) shown.set("baker", inTiles(place))
+    const nightBefore = previous.town?.night
+    /** Who goes with one, once one has got them out, and whether they are seen. */
+    const placed = (id: "baker" | "stray") => {
+      const each = night?.[id]
+      if (!each) return
+      const old = nightBefore?.[id] ?? each
+      const place = places(id, old, each, ahead, passed)
+      if (raid?.shown(id, place) !== 0) shown.set(id, inTiles(place))
     }
+    placed("baker")
+    placed("stray")
     cast.showFreed(
-      shown.has("baker") ? baker : undefined,
+      shown.has("baker") ? night?.baker : undefined,
       ...([shown.get("baker") ?? NOWHERE, now, moving] as const),
+    )
+    cast.showStray(
+      shown.has("stray") ? night?.stray : undefined,
+      ...([shown.get("stray") ?? NOWHERE, now, moving] as const),
     )
     const hatAt = (id: string) => {
       const [foe, spot] = [yard.foes[id], shown.get(id)]

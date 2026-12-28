@@ -1,0 +1,133 @@
+import { ownField } from "@/src/shared/sim/input"
+import {
+  isId,
+  isStep,
+  isTrue,
+  isWhole,
+  keyOf,
+  listOf,
+  maybe,
+  recordOf,
+  where,
+  whole,
+  type Is,
+} from "@/src/shared/sim/is"
+import { isLoot, listed } from "@/src/outside/town/sim/check"
+import { dayOf } from "@/src/sim/clock"
+import type { Config } from "@/src/sim/config"
+import { placesIn } from "@/src/sim/check/places"
+import type { World } from "@/src/sim/world"
+import type { WholeState } from "../state"
+import { TANK } from "../generator"
+import { EVENT_LINES, NOTES } from "./lines"
+import { NEW_EVENTS } from "./list"
+import { HOSE, NO_MASK, PANTRY, TWO_GROUPS } from "./numbers"
+import type {
+  EventsNow,
+  EventTalk,
+  Hose,
+  NoMask,
+  Group,
+  Pantry,
+  TwoGroups,
+  WentOut,
+} from "./state"
+
+/* Whether data from a friend's window is right in what the events of a town have to do with. */
+
+const isNew = (id: unknown): boolean => NEW_EVENTS.some((one) => one.id === id)
+
+const isDue = where(
+  recordOf<WholeState["troubles"]["due"][number]>({ id: isId, at: isStep }),
+  ({ id }) => isNew(id),
+)
+
+/**
+ * A state as the inn by itself can check it: without the names of events in it that only a
+ * game with a town has. Whatever else is wrong stays so.
+ */
+export const withInnsOwn = <T extends object>(data: T, config: Config): T => {
+  const troubles = ownField(data, "troubles")
+  const [due, seen] = [ownField(troubles, "due"), ownField(troubles, "seen")]
+  if (!Array.isArray(due) || !Array.isArray(seen)) return data
+  const own = {
+    // One that isn't right stays, and the inn knows of no such event.
+    due: due.filter(
+      (each, i) =>
+        !isDue(each) ||
+        dayOf(each.at, config) !== ownField(troubles, "day") ||
+        due.findIndex((one) => ownField(one, "id") === each.id) !== i,
+    ),
+    seen: seen.filter((id) => !isNew(id)),
+  }
+  return { ...data, troubles: { ...(troubles as object), ...own } }
+}
+
+/** Whether what goes on of them is right in this inn. */
+export const areEventsIn = (world: World): Is<EventsNow> => {
+  const { isPlace, isThrough } = placesIn(world)
+  const walker = { place: isPlace, through: maybe(isThrough) }
+  return recordOf<EventsNow>({
+    talks: maybe(
+      listed(
+        recordOf<EventTalk>({
+          ...{ who: isId, line: keyOf(EVENT_LINES), page: whole(0, 20) },
+        }),
+      ),
+    ),
+    note: maybe(
+      recordOf<NonNullable<EventsNow["note"]>>({
+        ...{ id: keyOf(NOTES), since: isStep, what: maybe(isLoot) },
+        room: maybe(keyOf(world.guestRooms)),
+      }),
+    ),
+    hose: maybe(
+      recordOf<Hose>({
+        ...{
+          who: isId,
+          since: isStep,
+          drops: where(listOf(isPlace), ({ length }) => length <= HOSE.drops),
+        },
+        does: keyOf({ goes: 0, siphons: 0, back: 0, hides: 0 }),
+        ...{ took: whole(0, TANK.holds), most: whole(0, TANK.holds) },
+        ...{ isCaught: maybe(isTrue), isTold: maybe(isTrue) },
+      }),
+    ),
+    wentOut: maybe(
+      recordOf<WentOut>({
+        ...{ who: isId, since: isStep, isTold: maybe(isTrue) },
+        does: keyOf({ goes: 0, isOut: 0, sought: 0, thanks: 0, stands: 0 }),
+        at: recordOf<WentOut["at"]>({ x: isWhole, y: isWhole }),
+      }),
+    ),
+    pantry: maybe(
+      recordOf<Pantry>({
+        ...{ ...walker, to: isPlace, since: isStep, hasEaten: maybe(isTrue) },
+        does: keyOf({ hides: 0, about: 0, flees: 0, curls: 0 }),
+        dashes: whole(0, PANTRY.dashes),
+      }),
+    ),
+    twoGroups: maybe(
+      recordOf<TwoGroups>({
+        ones: where(
+          listOf(
+            recordOf<Group>({
+              ...{ ...walker, id: isId, look: whole(1, TWO_GROUPS.looks) },
+              offers: keyOf({ fuel: 0, food: 0, medicine: 0, metal: 0 }),
+            }),
+          ),
+          ({ length }) => length > 0 && length <= 2,
+        ),
+        ...{ does: keyOf({ come: 0, ask: 0, goes: 0 }), since: isStep },
+      }),
+    ),
+    noMask: maybe(
+      recordOf<NoMask>({
+        ...{ ...walker, id: isId, look: whole(1, NO_MASK.looks) },
+        ...{ gift: isLoot, since: isStep, isThere: maybe(isTrue) },
+        does: keyOf({ waits: 0, isOdd: 0, isWell: 0, leaves: 0 }),
+        odd: maybe(keyOf({ wall: 0, counts: 0, names: 0 })),
+      }),
+    ),
+  })
+}

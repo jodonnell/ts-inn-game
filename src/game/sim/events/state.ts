@@ -1,0 +1,122 @@
+import type { LootId } from "@/src/outside/town/sim/place"
+import type { Guest } from "@/src/sim/state"
+import type { Point } from "@/src/shared/sim/places"
+import type { Place } from "@/src/sim/world"
+import type { EventLineId, NoteId } from "./lines"
+
+/*
+ * What goes on of the events that only a game with a town has. Plain data, as all of the
+ * game's state. Nothing of it is there while nothing goes on.
+ */
+
+/** Somebody who goes about the inn by the rules of an event. */
+export type Walker = Pick<Guest, "place" | "through">
+
+/** What a player is told by somebody of an event: see `Talk` for the others. */
+export type EventTalk = Readonly<{
+  who: string
+  line: EventLineId
+  /** Which part of it, counted from 0. */
+  page: number
+}>
+
+/** The odd things that who has no mask does, one after another. */
+export const ODD = ["wall", "counts", "names"] as const
+type Odd = (typeof ODD)[number]
+
+/** Somebody without a mask: see noMask.ts. */
+export type NoMask = Walker &
+  Readonly<{
+    id: string
+    look: number
+    /** What they have to give once they are themselves again. */
+    gift: LootId
+    /** They wait at the door, are odd, are themselves again, or are on their way out. */
+    does: "waits" | "isOdd" | "isWell" | "leaves"
+    since: number
+    odd?: Odd
+    /** They are where they were going. */
+    isThere?: true
+  }>
+
+/** A guest who gets fuel out of the generator: see hose.ts. */
+export type Hose = Readonly<{
+  who: string
+  /** They go there, are at it, go back, or have done so without a word from anybody. */
+  does: "goes" | "siphons" | "back" | "hides"
+  since: number
+  took: number
+  /** How much they get, if nobody comes. */
+  most: number
+  /** What drips on the way back. */
+  drops: readonly Place[]
+  /** Somebody has had words with them, and they are only on their way back. */
+  isCaught?: true
+  /** It has been told that there is less in it. */
+  isTold?: true
+}>
+
+/** A guest who went for a short walk: see wentOut.ts. */
+export type WentOut = Readonly<{
+  who: string
+  /**
+   * They go, are out, are so with somebody beside them, have been fetched, or have come back
+   * by themselves and stand there.
+   */
+  does: "goes" | "isOut" | "sought" | "thanks" | "stands"
+  since: number
+  /** Where they sit out there. */
+  at: Point
+  /** It has been told that they aren't back. */
+  isTold?: true
+}>
+
+/** What came home in a box of food: see pantry.ts. */
+export type Pantry = Walker &
+  Readonly<{
+    /** It is in the crate, goes about, runs from somebody, or has curled up. */
+    does: "hides" | "about" | "flees" | "curls"
+    since: number
+    /** Where it goes. */
+    to: Place
+    /** How often it has run since it last curled up. */
+    dashes: number
+    /** It has eaten in the night, and nobody has been told yet. */
+    hasEaten?: true
+  }>
+
+/** Who speaks for some who want a room, and what they give for it. */
+export type Group = Walker &
+  Readonly<{
+    id: string
+    look: number
+    offers: "fuel" | "food" | "medicine" | "metal"
+  }>
+
+/** Two groups who won't sleep under one roof: see twoGroups.ts. */
+export type TwoGroups = Readonly<{
+  /** Those who are still there. */
+  ones: readonly Group[]
+  does: "come" | "ask" | "goes"
+  since: number
+}>
+
+export type EventsNow = Readonly<{
+  talks?: Readonly<Record<string, EventTalk>>
+  /** What was told last, to everybody. */
+  note?: Readonly<{ id: NoteId; since: number; what?: LootId; room?: string }>
+  noMask?: NoMask
+  hose?: Hose
+  wentOut?: WentOut
+  pantry?: Pantry
+  twoGroups?: TwoGroups
+}>
+
+/** The guests who only do what an event has them do. */
+export const heldByEvents = ({
+  hose,
+  wentOut,
+}: EventsNow = {}): readonly string[] => [
+  ...(hose && hose.does !== "hides" ? [hose.who] : []),
+  ...(wentOut && wentOut.does !== "thanks" ? [wentOut.who] : []),
+]

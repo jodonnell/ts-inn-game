@@ -5,11 +5,12 @@ import { hasFuel } from "./firstTrip"
 import { NIGHT } from "./numbers"
 import type { Freed, Night } from "./state"
 import type { Street } from "./stepStreet"
+import { followersIn } from "./stray"
 import type { TownMap } from "./place"
 
 /* Through the inn's door out of the street. What comes of it is not known here. */
 
-/** Whether the baker is so near that they come in too. */
+/** Whether the baker, or who else goes with one, is so near that they come in too. */
 export const comesIn = (
   { home }: TownMap,
   baker: Freed | undefined,
@@ -74,11 +75,9 @@ const leavingFirst = (
 export const stepLeaving = (map: TownMap, { yard, night }: Street): Leaving => {
   if (night.first) return leavingFirst(map, { yard, night })
   const { fighters } = yard
-  const follows =
-    night.baker?.does === "follows" || night.baker?.does === "ducks"
   const isLeft =
     Object.values(fighters).some(({ away, down }) => !away && down) ||
-    (follows && !comesIn(map, night.baker))
+    followersIn(night).some((each) => !comesIn(map, each))
   const goIn: string[] = []
   const leaves: Record<string, number> = {}
   for (const [id, fighter] of Object.entries(fighters)) {

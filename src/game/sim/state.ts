@@ -5,6 +5,7 @@ import type { Pack } from "@/src/outside/town/sim/packing"
 import type { LootId } from "@/src/outside/town/sim/place"
 import type { Bag, Night } from "@/src/outside/town/sim/state"
 import type { Left } from "@/src/outside/town/sim/trips"
+import type { EventsNow } from "./events/state"
 import type { Before, Meanwhile } from "./meanwhile"
 import type { People } from "./people"
 import type { Place } from "@/src/sim/world"
@@ -148,6 +149,8 @@ export type Town = Readonly<{
   rests: readonly string[]
   /** The trip that somebody is out on. All who are out are on the same one. */
   night?: Night
+  /** What goes on of what a day brings here: see events/. It is missing while nothing does. */
+  events?: EventsNow
   /** It is missing once that is over, and in all games that begin without it. */
   opening?: Opening
   /** What each was told as they last came home. */

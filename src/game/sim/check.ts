@@ -41,6 +41,7 @@ import { worldOf } from "@/src/sim/wings"
 import type { World } from "@/src/sim/world"
 import { MAP_IDS } from "@/src/outside/combat/sim/yard/arena"
 import { isFoughtBy } from "@/src/outside/combat/sim/yard/check"
+import { areEventsIn, withInnsOwn } from "./events/check"
 import { TANK } from "./generator"
 import type { Before, Meanwhile } from "./meanwhile"
 import { isOut, type Person } from "./people"
@@ -140,6 +141,7 @@ const townIn = (world: World): Is<Town> => {
       }),
     ),
     ...{ rests: setOf(isId), night: maybe(isNight) },
+    events: maybe(areEventsIn(world)),
     opening: maybe(
       recordOf<Opening>({
         ...{
@@ -222,7 +224,7 @@ export const stateOf = (
 ): WholeState | null => {
   if (typeof data !== "object" || data === null) return null
   const { yard, town, ...rest } = data as Partial<WholeState>
-  const inn = innOf(rest, world, config)
+  const inn = innOf(town ? withInnsOwn(rest, config) : rest, world, config)
   if (!inn || !maybe(isYardOfTown)(yard)) return null
   if (!maybe(townIn(worldOf(world, inn)))(town)) return null
   if (yard && !town && !isFoughtBy(yard, inn.players)) return null

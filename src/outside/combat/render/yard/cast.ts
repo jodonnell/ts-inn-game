@@ -168,6 +168,9 @@ type Actor = {
   fade?: (shown: number) => void
 }
 
+/** A guest of the inn out there, and which look they have. */
+type Stray = Freed & Readonly<{ look: number }>
+
 /** Somebody whom one can free: they wait, follow, or make themselves small. */
 type Freed = Readonly<{
   way: number
@@ -215,6 +218,15 @@ const seated = (
           face: { ...face, eyes: 0.7, worry: 0, open: 0.05, smile: 0.35 },
         }),
   }
+}
+
+/** On the ground, with their legs before them. */
+const ON_GROUND = {
+  legs: {
+    left: { ahead: 0.34, up: 0, toes: 0.5 },
+    right: { ahead: 0.28, up: 0, toes: 0.4 },
+  },
+  body: { lean: 0.12, twist: 0, roll: 0.05, rise: -0.24 },
 }
 
 /** On their feet, with their hands at something before them that has long been done. */
@@ -413,6 +425,8 @@ export const createCast = (
     }),
   )
   const freed = isOut ? makeActor(freedShape(looks.freed)) : null
+  /** Built once one of them is out there, as they may be anybody. */
+  const strays = new Map<number, Actor>()
   const foes = Array.from({ length: MOST_FOES }, () =>
     makeActor(shapes.runner[0], isOut),
   )
@@ -594,17 +608,18 @@ export const createCast = (
     })
   }
 
-  /** The baker, as they wait, walk, or make themselves small. */
-  const showFreed = (
-    baker: Freed | undefined,
+  /** Somebody who goes with one, as they wait, walk, or make themselves small. */
+  const holdFreed = (
+    freed: Actor,
+    baker: Freed,
     at: Seen,
     now: number,
     passed: number,
+    /** They sit on the ground as they wait. */
+    sits = false,
   ) => {
-    if (!freed) return
     const { figure, tumble } = freed
-    tumble.visible = baker !== undefined
-    if (!baker) return
+    tumble.visible = true
     const pace = goTo(freed, at, passed)
     freed.turned +=
       nearTurn(freed.turned, turnOf(baker.way)) * (1 - Math.exp(-9 * passed))
@@ -620,9 +635,12 @@ export const createCast = (
       ...base,
       ...(isSmall && { arms: { left: over, right: over } }),
       ...(waits && { arms: { left: hug, right: hug } }),
+      ...(waits && sits && ON_GROUND),
       body: isSmall
         ? { lean: 0.95, twist: 0, roll: shakes, rise: -0.16 }
-        : base.body,
+        : waits && sits
+          ? ON_GROUND.body
+          : base.body,
       face: {
         ...base.face,
         ...{ worry: isAfraid || waits ? 1 : 0.1, eyes: isAfraid ? 1.3 : 1 },
@@ -631,6 +649,27 @@ export const createCast = (
     })
     tumble.position.set(at.x, at.y, at.z)
     tumble.rotation.set(0, freed.turned, 0)
+  }
+
+  const showFreed = (
+    baker: Freed | undefined,
+    ...how: [at: Seen, now: number, passed: number]
+  ) => {
+    if (freed && baker) holdFreed(freed, baker, ...how)
+    else if (freed) freed.tumble.visible = false
+  }
+
+  const showStray = (
+    stray: Stray | undefined,
+    ...how: [at: Seen, now: number, passed: number]
+  ) => {
+    for (const { tumble } of strays.values()) tumble.visible = false
+    if (!stray || looks.strays.length === 0) return
+    const which = (stray.look - 1) % looks.strays.length
+    const actor =
+      strays.get(which) ?? makeActor(freedShape(looks.strays[which]))
+    strays.set(which, actor)
+    holdFreed(actor, stray, ...how, true)
   }
 
   const place = new Vector3()
@@ -908,6 +947,7 @@ export const createCast = (
       if (actor) giveBack(id, actor)
     },
     showFreed,
+    showStray,
     /** Call it before all of them are shown, and `end` after that. */
     begin(ids: Readonly<Record<string, unknown>>) {
       counts.suitcase = counts.holdall = 0
@@ -961,6 +1001,10 @@ export const createCast = (
       ])
         figure.dispose()
       freed?.figure.mesh.geometry.dispose()
+      for (const { figure } of strays.values()) {
+        figure.dispose()
+        figure.mesh.geometry.dispose()
+      }
       clay?.dispose()
       for (const mesh of Object.values(bags)) mesh.dispose()
       const all = [managers, ...Object.values(shapes)]

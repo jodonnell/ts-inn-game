@@ -192,8 +192,8 @@ _Play: does one know what to do without being told? How long is it until the tit
       a tip about a place. One says yes or no. There are more who ask than rooms.
 - [ ] 3.10 **The fever.** The hurt guest of today, as an incident: it begins on day 3, one has until the next evening, and the
       medicine lies a little further than is comfortable. Too late, and they are taken away. Nobody dies at the inn for now.
-- [ ] 3.11 **The six old events** come into this game: a cold night, a storm that gets in, a leaking roof, the mouse, the dog and the thief.
-- [ ] 3.12 **Six new events,** made for this world, each a commit of its own: see the list below. The notes count on events to keep the
+- [x] 3.11 **The six old events** come into this game: a cold night, a storm that gets in, a leaking roof, the mouse, the dog and the thief.
+- [ ] 3.12 (Built, but for the full filter, which waits for 4.1.) **Six new events,** made for this world, each a commit of its own: see the list below. The notes count on events to keep the
       days fresh, and with six there would be the same ones again within a week.
 - [ ] 3.13 **Rooms 4 and 5 are won back** with wood and metal from outside, by the work of 3.7.
 - [ ] 3.14 **The shop is open by day,** as one is out at any time.
@@ -272,13 +272,13 @@ Guesses, for 5.2 and playing to change.
 
 ## Which events fit
 
-Six old ones stay (3.11). For 3.12 these are proposed, each to upset a plan rather than to add a chore. The user may strike any:
+Six old ones stay (3.11). For 3.12 the user has said yes to these, each to upset a plan rather than to add a chore:
 
 1. **No mask.** Somebody stands outside the door without one, and has no money. Let them in, and they are odd until the evening.
 2. **The hose.** A guest siphons fuel out of the generator by night. One hears it, or finds less in the morning.
 3. **He went out.** A guest hasn't come back from "a short walk". They are out there, with their minute running.
 4. **The filter is full.** The scrubber coughs, and somebody has to clean it by hand, now. Only once there is one (4.1).
-5. **Something in the pantry.** What came home in a box of food wasn't only food.
+5. **Something in the pantry.** What came home in a box of food wasn't only food. It eats a whole box a night until there are portions (3.17), and one portion from then on.
 6. **Two of the same bed.** Two groups arrive in bad air, there is one room, and each has something that one needs.
 
 ## Chosen without asking

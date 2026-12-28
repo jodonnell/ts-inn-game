@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest"
-import { asked, firstWeather, type Spell } from "@/src/shared/sim/weather"
+import {
+  asked,
+  firstWeather,
+  weatherAt,
+  type Spell,
+} from "@/src/shared/sim/weather"
 import { readSave, writeSave } from "@/src/save/format"
 import { stateOf } from "@/src/sim/check"
 import { dayOf, MINUTES_PER_DAY, minutesAt, stepsIn } from "@/src/sim/clock"
@@ -8,6 +13,7 @@ import { pickEvents, type LaterEvent } from "@/src/sim/pickEvents"
 import { isPowerOut } from "@/src/sim/power"
 import type { GameState, Guest } from "@/src/sim/state"
 import { rainIn, strikesFor } from "@/src/sim/storm"
+import { startStormIn } from "@/src/sim/stormIn"
 import { tick } from "@/src/sim/tick"
 import { forecastFor, rainOn } from "@/src/sim/weather"
 import { quietInn as innWorld } from "../quietInn"
@@ -166,5 +172,31 @@ describe("a state with weather from a friend's window", () => {
     expect(checked({ troubles, weather: with_() })).toBeNull()
     expect(checked({ troubles })).toBeNull()
     expect(at(NOON).step).toBe(stepAt(NOON))
+  })
+})
+
+describe("a storm that lasts all day", () => {
+  it("is as hard everywhere else as at the inn, from its start to its end", () => {
+    const begun = startStormIn(
+      innWorld,
+      at(midnight + 7 * HOUR, { weather: with_() }),
+      CONFIG,
+    )
+    const { from, until } = begun.stormIn!
+    const strengths = Array.from({ length: 40 }, (_, i) => {
+      const now = from + ((until - from) * (i - 2)) / 36
+      const inside = rainIn(begun, stepAt(now), CONFIG)
+      expect(weatherAt(begun.weather!, now).strength).toBeCloseTo(inside)
+      return inside
+    })
+    expect(Math.max(...strengths)).toBe(1)
+    expect(strengths[0]).toBe(0)
+    expect(strengths.at(-1)).toBe(0)
+  })
+
+  it("brings none to a game that has no weather but the inn's", () => {
+    const begun = startStormIn(innWorld, at(midnight + 7 * HOUR), CONFIG)
+    expect(begun.stormIn).not.toBeNull()
+    expect(begun.weather).toBeUndefined()
   })
 })

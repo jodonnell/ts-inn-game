@@ -13,6 +13,8 @@ import { lineOf } from "@/src/outside/town/sim/lines"
 import { BREAD, RECOVERY } from "@/src/outside/town/sim/gives"
 import { bakesAt, lobbySeats } from "./places"
 import { innHas, takenOut } from "./storeroom"
+import { heldIn } from "./held"
+import { walkersOf } from "./events/people"
 import type { Housemate, Town } from "./state"
 
 /*
@@ -27,20 +29,6 @@ export const BAKER_LOOK = 17
 
 /** So far off that nothing else comes of it. */
 const LONG = 1200
-
-/** Guests who only do what the town has them do, by their ids. */
-const heldIn = ({
-  patient,
-  teller,
-  talks,
-}: Pick<Town, "patient" | "teller" | "talks">): readonly string[] => [
-  ...(!patient || patient.thanked ? [] : [patient.id]),
-  ...(teller === undefined ? [] : [teller]),
-  // Who is about to leave hears themselves out first.
-  ...Object.values(talks).flatMap(({ who, line }) =>
-    line === "leaverTells" ? [who] : [],
-  ),
-]
 
 /**
  * What the guest of the first morning tells whoever has just checked them out. To nobody else,
@@ -289,15 +277,20 @@ const asGuest = (world: World, { place, through, seat }: Housemate): Guest => {
 
 const known = new WeakMap<Town, Readonly<{ of: WholeState; is: WholeState }>>()
 
-/** A state with the baker among the guests, as they are drawn. */
+/** A state with the baker among the guests, and whom the day brought, as they are drawn. */
 export const withHousemates = (world: World, state: WholeState): WholeState => {
   const { town } = state
-  if (!town?.baker || state.guests.some(({ id }) => id === BAKER)) return state
+  if (!town?.baker && !town?.events) return state
+  const more = [
+    ...(town.baker ? [asGuest(world, town.baker)] : []),
+    ...walkersOf(town.events),
+  ].filter(({ id }) => state.guests.every((guest) => guest.id !== id))
+  if (more.length === 0) return state
   const before = known.get(town)
   if (before?.of === state) return before.is
   const is = {
     ...state,
-    guests: [...state.guests, asGuest(world, town.baker)],
+    guests: [...state.guests, ...more],
   }
   known.set(town, { of: state, is })
   return is
