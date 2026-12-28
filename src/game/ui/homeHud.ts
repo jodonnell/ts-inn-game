@@ -1,3 +1,4 @@
+import { dinnerHudOf, type DinnerHud } from "./stoveHud"
 import type { Blue } from "@/src/outside/combat/sim/yard/state"
 import { blueWith } from "@/src/outside/town/sim/gives"
 import { RESCUED, type RescuedId } from "@/src/outside/town/sim/place"
@@ -92,6 +93,8 @@ export type HomeHud = Readonly<{
   friend: Readonly<{ seconds: number; isDown: boolean }> | null
   news: NightNews | null
   breakfast: BreakfastHud
+  /** What there is for dinner, and what is said of it. */
+  dinner: DinnerHud
   favor: FavorHud
   /** Where something lies, by guests who had nothing else for a room. */
   tips: readonly TipShown[]
@@ -216,10 +219,11 @@ export const homeHudOf = (
         }
       : null,
     chest:
-      look && !look.maker
+      look && !look.maker && !look.stove
         ? openChestOf(storeOf(town, [id]), id, look.buyer !== undefined)
         : null,
     bench: benchOf(world, state, id, config),
+    dinner: dinnerHudOf(world, state, id, config),
     prompt: actOf(world, state, own, config),
     slip: town.heard.map((id) => ({ id, isDone: isDone(town, id) })),
     bags: town.bags.map((bag: Bag) => ({

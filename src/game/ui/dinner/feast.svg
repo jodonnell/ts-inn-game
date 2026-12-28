@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 64">
+<defs><linearGradient id="china"><stop offset="0" stop-color="#a89a80"/><stop offset="0.3" stop-color="#fffaf0"/><stop offset="0.6" stop-color="#e6dcc6"/><stop offset="1" stop-color="#8c7d63"/></linearGradient><linearGradient id="roast"><stop offset="0" stop-color="#6b2f10"/><stop offset="0.3" stop-color="#e29a4c"/><stop offset="0.6" stop-color="#b5652a"/><stop offset="1" stop-color="#5a2409"/></linearGradient></defs>
+<g stroke="#1c120c" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+<ellipse cx="46" cy="50" rx="42" ry="9" fill="url(#china)"/><path d="M12 47Q10 26 40 25Q68 24 70 47Q42 55 12 47Z" fill="url(#roast)"/><path d="M66 42Q76 42 80 33" fill="none" stroke="#f7efdc" stroke-width="6"/><circle cx="81" cy="31" r="4" fill="#f7efdc"/>
+<path d="M24 34q6-5 13-4M27 41q8-4 16-2" fill="none" stroke="#fff" stroke-opacity="0.5"/>
+<circle cx="14" cy="49" r="5" fill="#f0a63a" stroke-width="1.200"/><circle cx="24" cy="53" r="5" fill="#f0a63a" stroke-width="1.200"/><circle cx="60" cy="53" r="4" fill="#6d9a3c" stroke-width="1.200"/><circle cx="69" cy="50" r="4" fill="#6d9a3c" stroke-width="1.200"/>
+<path d="M85 58V30H91V58Z" fill="#f7e9c8"/><path d="M88 28q-5-6 0-13q5 7 0 13" fill="#ffd25a" stroke-width="1.200"/>
+</g>
+</svg>

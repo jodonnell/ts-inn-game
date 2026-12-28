@@ -12,6 +12,7 @@ import type { WholeState } from "../sim/state"
 import { elsewhereOf, isOut } from "../sim/people"
 import { isNight } from "@/src/sim/bedtime"
 import { SKIP_OPENING } from "../sim/opening"
+import { isStoveChoice } from "../sim/stove"
 import { foresee, tick } from "../sim/tick"
 import { isChestChoice } from "@/src/outside/town/sim/chest"
 import { isSearchChoice } from "@/src/outside/town/sim/searching"
@@ -30,6 +31,7 @@ export const gameRules: Rules<WholeState> = {
     isSearchChoice(choice) ||
     isChestChoice(choice) ||
     isBenchChoice(choice) ||
+    isStoveChoice(choice) ||
     choice === SKIP_OPENING,
   /**
    * A whole fight is foreseen for who is in it, and in the inn only where the player is. That

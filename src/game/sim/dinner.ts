@@ -6,13 +6,16 @@ import { isDinnerOn, serveDinner, withDined, type Dish } from "@/src/sim/dinner"
 import { isKitchenOpen } from "@/src/sim/kitchen"
 import { heldByEvents } from "./events/state"
 import { heldIn } from "./held"
-import { isDinnerApart, isForSomebody } from "./breakfast"
-import { forDinner, headsOf, isFed, portionsOf, withHad } from "./portions"
+import { isForSomebody } from "./breakfast"
+import { headsOf, isFed, portionsOf, withHad } from "./portions"
 import type { Town, WholeState } from "./state"
+import { takenOut } from "./storeroom"
+import { dishFor, goodThingOf, larderFor } from "./tonight"
 
 /*
  * Whether there is a hot dinner: once a day, as soon as there is a kitchen to cook it in. The
- * usual one and breakfast together use up a portion for each. What a dinner is: see dinner.ts in src/sim.
+ * usual one and breakfast together use up a portion for each. What there is
+ * for dinner: see tonight.ts. What a dinner is: see dinner.ts in src/sim.
  */
 
 /** In minutes after midnight. */
@@ -38,34 +41,14 @@ const canCook = (state: WholeState, config: Config): boolean =>
   isFed(state.town!, dayOf(timeOf(state, config), config)) ||
   (portionsOf(state.town!) > 0 && isForSomebody(state))
 
-/** How many portions each dinner would take today. */
-export const pricesOf = (
-  state: WholeState,
-  config: Config,
-): Readonly<Record<Dish, number>> => {
-  const day = dayOf(timeOf(state, config), config)
-  const heads = headsOf(state).length
-  const all = forDinner(heads)
-  const cost = (dish: Dish) => {
-    // There is nothing in the pot yet if nobody has had any breakfast.
-    if (!isFed(state.town!, day)) return Math.max(1, all[dish])
-    // Breakfast has taken all of it: see `isDinnerApart`.
-    return isDinnerApart(state, config)
-      ? all[dish]
-      : Math.max(0, all[dish] - all.usual)
-  }
-  return { soup: cost("soup"), usual: cost("usual"), feast: cost("feast") }
-}
-
-/** The best that there is enough for. Soup can always be made of what is left. */
-const dishFor = (state: WholeState, config: Config): Dish =>
-  portionsOf(state.town!) >= pricesOf(state, config).usual ? "usual" : "soup"
-
-/** The town with the food taken for it, which does for all. */
+/** The town with what goes into it taken, which does for all. */
 const withFood = (state: WholeState, dish: Dish, config: Config): Town => {
+  const town = state.town!
   const day = dayOf(timeOf(state, config), config)
-  const many = pricesOf(state, config)[dish]
-  return withHad(state.town!, "food", many, headsOf(state), day)
+  const many = larderFor(state, config).takes[dish]
+  const good = dish === "feast" ? goodThingOf(state) : null
+  const rest = (good && takenOut(town, good)) || town
+  return withHad(rest, "food", many, headsOf(state), day)
 }
 
 const isDue = (
