@@ -12,6 +12,8 @@ type How = NonNullable<Breakfast["set"]>["how"]
 export type HomeWords = Readonly<{
   breakfast: Readonly<{
     does: Readonly<Record<AtBreakfast, string>>
+    /** The same with only an open box left. */
+    last: Readonly<Record<"fetch" | "setOut", string>>
     carries: Readonly<{ box: string; rest: string }>
     /** On the slip */
     isDue: string
@@ -45,6 +47,10 @@ export const HOME_WORDS: Readonly<Record<Locale, HomeWords>> = {
         setOut: "Set out half the box: a thin breakfast",
         addRest: "Set out the other half too: a proper breakfast",
         clear: "Clear the table",
+      },
+      last: {
+        fetch: "Take what is left in the open box for breakfast",
+        setOut: "Set out what is left: a thin breakfast",
       },
       carries: {
         box: "You carry breakfast. It goes on the table in the lobby",
@@ -126,6 +132,10 @@ export const HOME_WORDS: Readonly<Record<Locale, HomeWords>> = {
         addRest: "Servir la otra mitad: un desayuno en condiciones",
         clear: "Recoger la mesa",
       },
+      last: {
+        fetch: "Coger lo que queda en la caja abierta para el desayuno",
+        setOut: "Servir lo que queda: un desayuno escaso",
+      },
       carries: {
         box: "Llevas el desayuno. Va en la mesa del vestíbulo",
         rest: "Te queda media caja en las manos. Si te vas, se guarda para mañana",
@@ -136,7 +146,7 @@ export const HOME_WORDS: Readonly<Record<Locale, HomeWords>> = {
       says: {
         thin: [
           "¿Esto es el desayuno o una foto?",
-          "Yo me he comido la galleta. Te dejo la otra.",
+          "Yo me he comido la galleta. Le dejo la otra.",
           "Muy ligero. Se ve el plato.",
         ],
         proper: [
@@ -145,7 +155,7 @@ export const HOME_WORDS: Readonly<Record<Locale, HomeWords>> = {
           "La mejor lata de la semana.",
         ],
         alone: [
-          "No te levantes. Ya encontramos la despensa.",
+          "No se levante. Ya encontramos la despensa.",
           "He abierto las alubias yo. Con una llave.",
           "¿Autoservicio? Vale. He cogido dos.",
         ],
@@ -163,34 +173,34 @@ export const HOME_WORDS: Readonly<Record<Locale, HomeWords>> = {
       },
       asks: {
         comb: [
-          "¿No tendrás un peine? Con el tenedor ya no puedo más.",
-          "Si ves un peine por ahí. El que sea. Con casi todas las púas me vale.",
+          "¿No tendrá un peine? Con el tenedor ya no puedo más.",
+          "Si ve un peine por ahí. El que sea. Con casi todas las púas me vale.",
         ],
         soap: [
           "¿Hay jabón en algún sitio? Lo pregunto solo por mí.",
           "Un poco de jabón estaría bien. Para todos, la verdad.",
         ],
         book: [
-          "¿Tienes un libro? Ya he leído dos veces qué hacer en caso de incendio.",
+          "¿Tiene un libro? Ya he leído dos veces qué hacer en caso de incendio.",
           "¿Algo para leer? No me importa si le falta el final.",
         ],
         blanket: [
-          "¿Me das otra manta? La cortina no da para más.",
+          "¿Me da otra manta? La cortina no da para más.",
           "Otra manta, si la hay. He vuelto a dormir con el abrigo.",
         ],
         wine: [
           "Es mi cumpleaños, más o menos. ¿Hay vino?",
-          "Una botella de vino, si te cruzas con una. No preguntaré dónde.",
+          "Una botella de vino, si se cruza con una. No preguntaré dónde.",
         ],
       },
       waits: (thing) => `Querría ${thing}`,
       over: {
         got: [
-          "¡Lo has conseguido! Ya no contaba con nada.",
+          "¡Lo ha conseguido! Ya no contaba con nada.",
           "Vaya. Es lo más amable que han hecho por mí en todo el mes.",
         ],
         never: [
-          "Déjalo. Casi había olvidado que lo pedí.",
+          "Déjelo. Casi había olvidado que lo pedí.",
           "No importa. Me he apañado sin eso.",
         ],
       },

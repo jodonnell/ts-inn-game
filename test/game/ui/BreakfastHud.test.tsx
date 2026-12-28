@@ -70,6 +70,14 @@ describe("the breakfast on the screen", () => {
     expect(screen.queryByText(text.carries.rest)).toBeNull()
   })
 
+  it("says so if what is in the open box is all that there is", () => {
+    const state = withTown(morning(7 * 60, 0), { opened: PORTIONS.thin })
+    const show = mount(withAt(state, beside("larder")))
+    expect(screen.getByText(text.last.fetch)).toBeDefined()
+    show(withAt(press(withAt(state, beside("larder"))), beside("table")))
+    expect(screen.getByText(text.last.setOut)).toBeDefined()
+  })
+
   it("isn't due with nothing to set out", () => {
     mount(morning(7 * 60, 0))
     expect(screen.queryByText(text.isDue)).toBeNull()

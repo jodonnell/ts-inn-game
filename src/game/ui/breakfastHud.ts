@@ -8,7 +8,7 @@ import {
   todays,
   type Breakfast,
 } from "@/src/game/sim/breakfast"
-import { isFed, portionsOf } from "@/src/game/sim/portions"
+import { isFed, PORTIONS, portionsOf } from "@/src/game/sim/portions"
 import type { WholeState } from "@/src/game/sim/state"
 
 /* What is to be shown of the breakfast, worked out from the state. */
@@ -19,6 +19,8 @@ export type BreakfastHud = Readonly<{
   /** It is to be set out now. */
   isDue: boolean
   isToClear: boolean
+  /** What is left makes no more than a thin one. */
+  isLast: boolean
   /** There is an open box in the larder. */
   hasHalf: boolean
   /** Which guest in the same room says something about it, and which of all that there is to say. */
@@ -83,6 +85,7 @@ export const breakfastHudOf = (
       minute >= config.bedtime.wakeAt &&
       minute < HELP_THEMSELVES,
     isToClear: town.dishes === true && (!set || breakfast.isOver === true),
+    isLast: portionsOf(town) < PORTIONS.proper,
     hasHalf: town.opened !== undefined,
     says: saysOf(world, state, id, breakfast),
   }

@@ -44,10 +44,13 @@ const promptText = (
   act: Exclude<Act, { kind: "event" }>,
   text: TownWords,
   own: HomeWords,
+  { breakfast }: HomeHud,
 ): string => {
   switch (act.kind) {
     case "breakfast":
-      return own.breakfast.does[act.does]
+      return breakfast.isLast && (act.does === "fetch" || act.does === "setOut")
+        ? own.breakfast.last[act.does]
+        : own.breakfast.does[act.does]
     case "give":
       return own.favor.give(own.favor.things[act.what])
     case "talk":
@@ -284,7 +287,7 @@ export const TownHud = ({
       <EventsOver {...{ locale, world, playerId, pictures }} />
       {!talk && !hud.isInBed && prompt && prompt.kind !== "event" && (
         <p className="town-prompt" aria-live="polite">
-          <kbd>E</kbd> {promptText(prompt, text, own)}
+          <kbd>E</kbd> {promptText(prompt, text, own, hud)}
         </p>
       )}
       {says && <p className="town-door">{says}</p>}
