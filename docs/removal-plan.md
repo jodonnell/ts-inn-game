@@ -49,7 +49,7 @@ What hangs on something else goes before it. Events and stories use pieces of th
 - [x] 5a **The junk cellar:** its room, stairs, door, junk, and selling it. Until wood and metal from outside pay for repairs
       (step 8), each costs $100 and nothing else.
 - [ ] 5b **Rooms 4 and 5** are boarded up from the start, not by a storm on Saturday.
-- [ ] 6 **Things to buy that are only a joke:** karaoke, the parrot, the portrait, the vending machine.
+- [x] 6 **Things to buy that are only a joke:** karaoke, the parrot, the portrait, the vending machine.
 - [ ] 7 **Look again.** Unused code, docs, `tech-debt.org`, and machinery that is too large for what is left: picking one
       event a day at most out of six needs less than `pickEvents.ts` does.
 

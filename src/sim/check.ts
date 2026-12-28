@@ -31,8 +31,6 @@ import { allTrayIds } from "./cooking"
 import { MENU } from "./menu"
 import { perCourse } from "./recipes"
 import { stepsToPress } from "./kitchen"
-import type { LineId } from "./dialogue"
-import { REPEATS } from "./parrot"
 import type { Fire, GameState, Kitchen, Payment, Tip } from "./state"
 import { worldOf } from "./wings"
 import type { World } from "./world"
@@ -65,10 +63,6 @@ const bedsOf = (world: World) =>
       return bed ? [[bed.id, 0]] : []
     }),
   )
-
-/** Whether it is something that the parrot repeats. */
-const isRepeated: Is<LineId> = (data): data is LineId =>
-  REPEATS.some((line) => line === data)
 
 /** Whether each part of a state is right by itself. */
 const stateIn = (world: World, config: Config): Is<GameState> => {
@@ -131,17 +125,6 @@ const stateIn = (world: World, config: Config): Is<GameState> => {
         ...config.innShop,
         ...Object.fromEntries(
           Object.keys(world.guestRooms).map((room) => [bedIdOf(room), 0]),
-        ),
-      }),
-    ),
-    parrot: maybe(
-      recordOf<NonNullable<GameState["parrot"]>>({
-        heard: maybe(isRepeated),
-        says: maybe(
-          recordOf<NonNullable<NonNullable<GameState["parrot"]>["says"]>>({
-            line: isRepeated,
-            since: isStep,
-          }),
         ),
       }),
     ),

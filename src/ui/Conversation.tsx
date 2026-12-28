@@ -9,13 +9,7 @@ import {
 import type { Controls } from "@/src/session/controls"
 import { canPutOff } from "@/src/sim/talking"
 import type { Picture } from "@/src/render/gameView"
-import {
-  Floating,
-  overPerson,
-  overPhone,
-  overPlace,
-  sideAwayFrom,
-} from "./Floating"
+import { Floating, overPerson, overPhone, sideAwayFrom } from "./Floating"
 import type { ToldHud } from "./hud/saying"
 import type { Pictures } from "./pictures"
 import type { Words } from "./words"
@@ -39,7 +33,7 @@ type ConversationProps = Readonly<{
  * controls, as they do for the rest of the game: see `cursor`.
  */
 export const Conversation = ({
-  told: { line, choices, other, phone, at },
+  told: { line, choices, other, phone },
   words,
   controls,
   playerId,
@@ -54,13 +48,12 @@ export const Conversation = ({
   const theirs = useMemo(
     () => (picture: Picture) => {
       if (phone) return overPhone(phone)(picture)
-      if (at) return overPlace(at)(picture)
       const { current } = picture.frame
       const guest = current.players.find(({ id }) => id === playerId)?.talk
         ?.guest
       return guest ? overPerson({ kind: "guest", id: guest })(picture) : null
     },
-    [phone, at, playerId],
+    [phone, playerId],
   )
   /** Away from the guest. */
   const side = useMemo(

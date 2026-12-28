@@ -640,42 +640,6 @@ const Washer = () => (
   </svg>
 )
 
-/** A machine with rows of snacks behind its glass. */
-const VendingMachine = () => (
-  <svg viewBox="0 0 150 110" aria-hidden="true">
-    <g strokeLinejoin="round" strokeLinecap="round" stroke="#2b1a12">
-      <path d="M34 6H116V104H34Z" fill="#85262c" strokeWidth="5" />
-      <path d="M44 16H88V78H44Z" fill="#fff6dc" strokeWidth="4" />
-      <path d="M44 37H88M44 58H88" fill="none" strokeWidth="4" />
-      <path
-        d="M54 24V31M66 24V31M78 24V31"
-        fill="none"
-        stroke="#f0be57"
-        strokeWidth="8"
-      />
-      <path
-        d="M54 45V52M66 45V52M78 45V52"
-        fill="none"
-        stroke="#3f86ad"
-        strokeWidth="8"
-      />
-      <path
-        d="M54 66V72M66 66V72M78 66V72"
-        fill="none"
-        stroke="#85262c"
-        strokeWidth="8"
-      />
-      <path
-        d="M97 22H107M97 32H107"
-        fill="none"
-        stroke="#f0be57"
-        strokeWidth="6"
-      />
-      <path d="M44 88H88V97H44Z" fill="#2b1a12" strokeWidth="4" />
-    </g>
-  </svg>
-)
-
 /** Two foam plugs on a string. */
 const Earplugs = () => (
   <svg viewBox="0 0 150 110" aria-hidden="true">
@@ -697,58 +661,6 @@ const Earplugs = () => (
         strokeWidth="5"
       />
       <path d="M28 52H48M102 52H122" fill="none" strokeWidth="4" />
-    </g>
-  </svg>
-)
-
-/** Somebody in uniform in a heavy gilded frame. */
-const Portrait = () => (
-  <svg viewBox="0 0 150 110" aria-hidden="true">
-    <g strokeLinejoin="round" strokeLinecap="round" stroke="#2b1a12">
-      <path d="M30 4H120V106H30Z" fill="#f0be57" strokeWidth="5" />
-      <path d="M43 16H107V94H43Z" fill="#5d6b52" strokeWidth="4" />
-      <path d="M50 94Q50 70 75 70T100 94Z" fill="#85262c" strokeWidth="4" />
-      <circle cx="75" cy="50" r="16" fill="#e8b48a" strokeWidth="4" />
-      <path
-        d="M59 48Q58 30 75 30T91 48Q75 38 59 48Z"
-        fill="#5a3220"
-        strokeWidth="4"
-      />
-      <path d="M68 60Q75 65 82 60" fill="none" strokeWidth="3" />
-      <path
-        d="M75 78V79M75 87V88"
-        fill="none"
-        stroke="#f0be57"
-        strokeWidth="5"
-      />
-    </g>
-  </svg>
-)
-
-/** A parrot on its perch. */
-const Parrot = () => (
-  <svg viewBox="0 0 150 110" aria-hidden="true">
-    <g strokeLinejoin="round" strokeLinecap="round" stroke="#2b1a12">
-      <path d="M24 88H126" fill="none" strokeWidth="10" />
-      <path d="M24 88H126" fill="none" stroke="#b98a4a" strokeWidth="4" />
-      <path d="M66 76L46 108L78 90Z" fill="#3f86ad" strokeWidth="5" />
-      <path
-        d="M88 10Q54 8 52 46T82 86Q108 76 106 40Q106 14 88 10Z"
-        fill="#4f9a5b"
-        strokeWidth="5"
-      />
-      <path
-        d="M56 42Q48 74 78 82Q88 60 56 42Z"
-        fill="#3f86ad"
-        strokeWidth="4"
-      />
-      <path
-        d="M100 22Q126 24 116 48Q108 38 98 40Z"
-        fill="#f0be57"
-        strokeWidth="5"
-      />
-      <circle cx="90" cy="28" r="4" fill="#2b1a12" strokeWidth="2" />
-      <path d="M78 86V94M90 84V94" fill="none" strokeWidth="5" />
     </g>
   </svg>
 )
@@ -790,27 +702,6 @@ const Cat = () => (
         fill="none"
         strokeWidth="4"
       />
-    </g>
-  </svg>
-)
-
-/** A microphone, with notes about it. */
-const Microphone = () => (
-  <svg viewBox="0 0 150 110" aria-hidden="true">
-    <g strokeLinejoin="round" strokeLinecap="round" stroke="#2b1a12">
-      <path d="M64 50L26 100L38 108L80 62Z" fill="#4a4a52" strokeWidth="5" />
-      <circle cx="84" cy="38" r="25" fill="#b9b2a4" strokeWidth="5" />
-      <path
-        d="M68 22L102 54M62 38L84 62M84 14L108 38"
-        fill="none"
-        strokeWidth="3"
-      />
-      <path d="M66 52L74 60" fill="none" stroke="#f0be57" strokeWidth="9" />
-      <path d="M122 58V88M122 58L138 54V80" fill="none" strokeWidth="5" />
-      <circle cx="116" cy="90" r="6" fill="#85262c" strokeWidth="4" />
-      <circle cx="132" cy="82" r="6" fill="#85262c" strokeWidth="4" />
-      <path d="M32 8V32" fill="none" strokeWidth="5" />
-      <circle cx="26" cy="34" r="6" fill="#85262c" strokeWidth="4" />
     </g>
   </svg>
 )
@@ -964,12 +855,8 @@ export const WARE_PICTURES: Readonly<
   doorClosers: DoorCloser,
   tipJar: TipJar,
   fasterWasher: Washer,
-  vendingMachine: VendingMachine,
   earplugs: Earplugs,
-  portrait: Portrait,
-  parrot: Parrot,
   cat: Cat,
-  karaoke: Microphone,
   kitchen: Pan,
   bar: Drinks,
   readyLights: KeyLamp,

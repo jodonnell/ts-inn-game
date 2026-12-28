@@ -176,9 +176,8 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   be, and `check/together.ts` only as much as goes with what the inn has.
 - **Each thing that the inn can buy** is an entry in `CONFIG.innShop` with a price and the numbers of its own rule.
   Doors shut themselves (`doorClosers.ts`), who gives the most stars leaves a tip
-  (`tipFor` in `money.ts`), a faster washer and a karaoke machine wake who sleeps near them (`racket.ts`, `karaoke.ts`),
-  a vending machine has wrappers dropped (`snacks.ts`), earplugs let half as much noise through and some alarms go
-  unheard (`earplugs.ts`), a parrot repeats complaints (`parrot.ts`), and a cat lies down on made beds (`cat.ts`).
+  (`tipFor` in `money.ts`), a faster washer wakes who sleeps near it (`racket.ts`), earplugs let half as much noise through and some alarms go
+  unheard (`earplugs.ts`), and a cat lies down on made beds (`cat.ts`).
   Better beds (`betterBeds.ts`) are sold for one room at a time like repairs, and go by the guest: `fineBed`. What such
   machines earn is in `earned`, apart from what guests pay. What the state keeps for any of these is missing until the inn
   has it. Those that stand somewhere are no furniture, as the world never changes: `upgradeSpots.ts` says where they are,

@@ -456,6 +456,14 @@ Since 2026-12-27 there is nothing under the inn (`docs/removal-plan.md`, step 5)
 - The supply closet is as large as it was, with a plain wall where the door to the cellar was. The way on to the lean-to stays.
 - Its cobwebs and loose boards are laid out anew for that floor. Default: so.
 
+## Without the joke purchases
+
+Since 2026-12-27 the shop has no karaoke machine, parrot, portrait of the manager or vending machine any more
+(`docs/removal-plan.md`, step 6). All of this is a default.
+
+- The portraits that hang in the inn from the start stay, as they are decoration and nobody buys them. Default: so.
+- Guests who come home drunk still sing, and the faster washer still wakes who sleeps near it. Default: so.
+
 ## Guests who leave
 
 - New guests shout at each other all at once from when two are in the inn, until all but one have been promised a room, have a
@@ -1521,11 +1529,6 @@ numbers are first guesses in `CONFIG.innShop`, and none has been played.
   room. Who sleeps there already pays as before. Default: so.
 - (Better beds) They mind more as follows: once anything has bothered them, it costs one star more, once a stay, and the
   report says "They expected more for what they paid". A stay with nothing wrong is as good as in any other bed. Default: so.
-- (Vending machine) It stands at the lobby's end of the hallway, against the wall. A guest who walks past it buys a snack for 8 on four days of five, once a day. With five
-  guests that is some 32 a day. They don't stop for it, and only say so. Default: so.
-- (Vending machine) They drop the wrapper 2 to 5 seconds later, in the lobby or the hallway. There are six wrappers. Other
-  guests mind them like all that lies on a floor. Any bin takes them. Sally doesn't pick them up. Default: so.
-- (Vending machine) What it earns is in the amount of the day in the report, with no line of its own. Default: so.
 - (Earplugs) From 9 PM to 9 AM all that wakes who sleeps does so half as often: doors, running, songs, and the washer.
   Default: so.
 - (Earplugs) Two in five sleep through their alarm. Who works then stays in all day, and the room can't be made up. Who
@@ -1536,26 +1539,12 @@ numbers are first guesses in `CONFIG.innShop`, and none has been played.
 - (Gum) She has it all day, agreed on and taken back like her coffee, for 10 more a day. She complains as she first comes
   in with it and without it, and in between to who speaks to her. Default: so.
 - (Gum) If she isn't due yet as she smokes on the first morning, she still does until she is. Default: so.
-- (Portrait) It hangs on the left wall behind the desk. Guests who pass a player in the lobby have three more things to
-  say, as likely as any other. They cost and win nothing. Default: so.
-- (Portrait) It shows the manager in the bellhop's uniform, whichever player buys it. Default: so.
-- (Parrot) It sits on the front desk and hears within 8 tiles, which is most of the lobby. It repeats a complaint once, to
-  the next guest or player who comes into the lobby, and it costs nobody a star. Default: so.
-- (Parrot) It keeps to complaints with no room or bill in them. That a bed wasn't made it doesn't repeat, as that has
-  other words by what was wrong. Sally coming in doesn't set it off. Default: so.
 - (Cat) It lies down on any guest's bed that is made, in a room with nobody in it and that no player sees into, for 2.5 to
   5 hours of the clock, and also at night. It is never seen on its way: closed doors don't stop it. Default: so.
 - (Cat) A room with it on the bed counts as one whose bed isn't made: for guests, for the report, and for Sally, who doesn't
   touch it. A press beside the bed shoos it off, with the bed still made. Default: so.
 - (Cat) With it no mouse comes in on later days any more. The one of the first day is there before it can be bought.
   Default: so.
-- (Karaoke) It is on from 8 to 11 PM and takes in 15 for each hour, 45 an evening, as long as anybody stays at the inn.
-  Nobody is seen singing. What it takes in after players have gone to bed isn't in their report, but in the sum of all
-  that was taken in on the next. Default: so.
-- (Karaoke) Who sleeps in Rooms 1 and 2 wakes every half an hour until it is over, or half as often with earplugs. It costs
-  a star, once a stay. Most guests are still up then, but for early birds. Default: so.
-- (Karaoke) It is silent on the first evening, on which it can be bought already: that has its own ending. Default: so.
-- (Karaoke) It has no sound of its own yet, nor has the washer. Default: later.
 - SAVE_VERSION 92 for all of these together, as they come as one, with no upgrade. Default: so.
 - (5.1) Built as a prototype on a branch of its own, before the game was played as it is. Default: not merged yet.
 - (5.1) Somebody phones on six days in ten, between 5 and 7 PM, or until 8 PM if the line is busy or somebody waits at
@@ -1797,7 +1786,7 @@ What can be bought for the kitchen, by `docs/menu-plan.md`, built on a VM while 
 
 Built on a branch of its own by `docs/bar-plan.md`, which has the numbers.
 
-- It costs 480, not 500, as the portrait costs 500 and is to be the dearest thing in the shop, for nothing. Default: so.
+- It costs 480, and is the dearest thing in the shop. Default: so.
 - Who goes to the kitchen walks 6 tiles more each way. Default: so. Nearer, the rooms or their doors would hide each other.
 - Guests come from 5 to 10 PM, and it closes at 11. The way down from their rooms takes up to an hour of the inn's time.
   Default: so.
@@ -1940,8 +1929,7 @@ Built on 2026-12-25 from draft 13 of the writers' room, which has it come once a
 - Repairs are sold one at a time in the order of the rooms, so Rooms 4 and 5 come before 9 and 10. Default: so.
 - Its rooms are new, so there are no cobwebs or broken floorboards in them. But its walls are as shabby as the rest of the
   inn until that is upgraded. Default: so.
-- The keys of the wing hang on the side wall behind the desk. The portrait that the inn can buy has moved along that wall
-  for them. Default: so.
+- The keys of the wing hang on the side wall behind the desk. Default: so.
 - Ramona costs $40 a day, works from 9 AM to 5 PM, and only in the wing. She is always in time, never smokes and never
   quarrels, and says a line now and then. She can't be spoken to. Default: so.
 - Without Ramona, Sally does the rooms of the wing too, after all others. Default: so.

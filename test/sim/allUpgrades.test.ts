@@ -35,19 +35,15 @@ const start = (seed: number): GameState => {
 
 it.each([1, 2])("goes on for a day with all upgrades, seed %i", (seed) => {
   let state = start(seed)
-  const seen = { cat: false, wrappers: false, karaoke: false, parrot: false }
+  let isCatOnBed = false
   const until = 2 * DAY + 6 * HOUR
   for (let i = 0; minutesOf(state) < until; i += 1) {
     state = tick(world, state, {})
-    seen.cat ||= state.cat?.on !== undefined
-    seen.wrappers ||= state.guests.some(({ snack }) => snack?.left)
-    seen.karaoke ||= state.guests.some(({ heardKaraoke }) => heardKaraoke)
-    seen.parrot ||= state.parrot !== undefined
+    isCatOnBed ||= state.cat?.on !== undefined
     if (i % 40 !== 0) continue
     expect(stateOf(state, world), `at ${minutesOf(state)}`).toBe(state)
     expect(moneyOf(state)).toBeGreaterThanOrEqual(0)
   }
   expect(readSave(writeSave(state))).toEqual({ ok: true, state })
-  expect(seen).toMatchObject({ cat: true })
-  expect(state.earned?.inAll).toBeGreaterThan(0)
+  expect(isCatOnBed).toBe(true)
 })

@@ -19,7 +19,6 @@ import {
   saidBy,
   calledBy,
   grumbledBy,
-  repeatedBy,
   type ToldHud,
   type SaidHud,
 } from "./hud/saying"
@@ -217,7 +216,6 @@ export const hudOf = (
         calledBy(world, current, each, player, isSeen, config),
       ),
       ...grumbledBy(current, isSeen, config),
-      ...repeatedBy(world, current, isSeen, config),
     ],
     woofs: isInBed ? null : woofIn(current, isSeen, config),
     // Over the head of who gives an answer, it is said.

@@ -912,14 +912,6 @@ export type GameState = Readonly<{
   /** What the inn has bought for all players, in that order: see shop.ts. */
   innOwns: readonly (InnItemId | BedId)[]
   /**
-   * The parrot in the lobby: the last complaint that it has heard, until it has repeated that,
-   * and what it says since when. It is missing until it has heard any: see parrot.ts.
-   */
-  parrot?: Readonly<{
-    heard?: LineId
-    says?: Omit<NonNullable<Guest["says"]>, "room">
-  }>
-  /**
    * The cat: the bed that it sleeps on, by its id, if it does, and until when by the clock,
    * or until when it does something else. It is missing until the inn has one: see cat.ts.
    */
@@ -961,8 +953,8 @@ export type GameState = Readonly<{
   /** Oldest first. It is missing until there is one. */
   rewards?: readonly Tip[]
   /**
-   * What machines have earned besides, such as one for snacks, and tips, in all and
-   * on the last day on which there was any. It is missing until there was: see snacks.ts.
+   * What was earned besides, such as at the bar or outside, in all and on the last day on
+   * which there was any. It is missing until there was: see money.ts.
    */
   earned?: Readonly<{ inAll: number; day: number; onDay: number }>
   /** What of all all money has been spent since the game began, and on what: see money.ts. */
