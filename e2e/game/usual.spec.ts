@@ -27,8 +27,8 @@ const kept = async (page: Page, key: string) => {
 }
 
 /** What of a state stays as it is in the few steps between two looks at it. */
-const sameIn = ({ seed, players, town, yard }: WholeState) => ({
-  seed,
+const sameIn = ({ players, town, yard }: WholeState) => ({
+  seed: town?.seed,
   ids: players.map(({ id }) => id),
   opening: town?.opening && { at: town.opening.at, took: town.opening.took },
   out: Object.keys(yard?.fighters ?? {}),
@@ -85,9 +85,12 @@ test("a new game takes the place of the one kept, once that is confirmed", async
   await press(page, "Play alone")
   await press(page, "Start a new game")
   await hasStarted(page)
-  const { seed, town } = await now(page)
+  const { town } = await now(page)
   expect(town!.opening).toBeDefined()
-  await expect.poll(async () => (await kept(page, ALONE)).seed).toBe(seed)
+  expect(town!.seed).not.toBe(morning.town!.seed)
+  await expect
+    .poll(async () => (await kept(page, ALONE)).town!.seed)
+    .toBe(town!.seed)
 })
 
 test("two friends begin with the opening, and go on with it", async ({
