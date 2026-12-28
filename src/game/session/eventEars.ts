@@ -8,7 +8,7 @@ import type { WholeState } from "../sim/state"
 export type EventNoise = "knocks" | "siphons" | "patters"
 
 /** Something is heard again every so many steps. */
-export const EVERY: Readonly<Record<EventNoise, number>> = {
+const EVERY: Readonly<Record<EventNoise, number>> = {
   knocks: 160,
   siphons: 60,
   patters: 45,
