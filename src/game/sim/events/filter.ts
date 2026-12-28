@@ -16,7 +16,7 @@ import { FILTER } from "./numbers"
 import type { TownEvent } from "./townEvent"
 
 /*
- * The filter of the scrubber is full. It coughs, and stands still within the hour, until
+ * The filter of the scrubber is full. It coughs, and stands still after an hour, or two if it is a bigger one, until
  * somebody has cleaned it by hand. That can be left and gone on with. See air.ts for what
  * becomes of the air meanwhile.
  */
