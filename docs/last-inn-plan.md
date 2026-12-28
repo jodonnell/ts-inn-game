@@ -197,21 +197,21 @@ _Play: does one know what to do without being told? How long is it until the tit
 - [x] 3.13 **Rooms 4 and 5 are won back** with wood and metal from outside, by the work of 3.7.
 - [x] 3.14 **The shop is open by day,** as one is out at any time.
 
-- [ ] 3.15 First, **one list of residents:** who they are, whether they are out there or home, their room, and when they last ate. Basil is one
+- [x] 3.15 First, **one list of residents:** who they are, whether they are out there or home, their room, and when they last ate. Basil is one
       thing in the street and another at home today. Those who are hired come into it with 5.5. Then **the armorer is the first to be saved,** not Basil. He is shut in somewhere nearer to the inn than the diner, and a
       guest tells of him by day 3. He comes along, and lives at the inn, by the rules that there are for Basil, which then hold for
       anybody. Nobody tells of Basil until the armorer is home.
-- [ ] 3.16 **Who is saved gets a room, and lives there for good.** They wait in the lobby until one gives them a key at the desk, as a guest
+- [x] 3.16 **Who is saved gets a room, and lives there for good.** They wait in the lobby until one brings them the key of a room, rather than at the desk, where a guest
       gets one. From then on the room is theirs: they sleep there, pay nothing, never check out, and no guest can have it. They do
       for the inn what they can only once they have it. If all rooms are taken, they wait until one is free. It holds for the armorer,
       for Basil, who has only a seat in the lobby today, and for whoever comes after them (5.5).
-- [ ] 3.17 **One has to provide for them.** They eat, drink, and need light and air as guests do. So a box of food or water is no longer a day
+- [x] 3.17 **One has to provide for them.** They eat, drink, and need light and air as guests do. So a box of food or water is no longer a day
       for everybody, however many there are, but has a portion for each of four, guests or not. Whoever goes without says so, and does no
       work until they have had some: no bread, and no blue heart is mended. They don't leave, and nobody dies of it.
-- [ ] 3.18 **The blue heart.** His thanks is a plate to wear under the coat: one heart more, in blue. It is the first to go, and nothing out
+- [x] 3.18 **The blue heart.** His thanks is a plate to wear under the coat: one heart more, in blue. It is the first to go, and nothing out
       there or at home brings it back, neither a bandage, a friend, a night's sleep nor the next trip. Only he mends it, for $10. For two
       players each has their own. It shows beside the red ones, whole or broken, and he says so if it is broken.
-- [ ] 3.19 **He has more later on,** for money and scrap metal: a second blue heart first. It is a list in the config, for more to be added.
+- [x] 3.19 **He has more later on,** for money and scrap metal: a second blue heart first. It is a list in the config, for more to be added.
 - [x] 3.20 **What one brings home is put away or sold by hand.** Nothing goes into the chest or turns into money by itself any more: it all stays in
       the backpack. At the chest one puts it away, and F does so with all of it at once: food, water, fuel and medicine go to their own places. Or one
       sells it to a guest who is up and near, with E: the backpack and the chest are both open then, side by side, so that something old

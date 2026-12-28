@@ -1,4 +1,4 @@
-import type { LootId } from "../place"
+import type { LootId, RescuedId } from "../place"
 import type { Ground } from "./ground"
 import type { House, Opening, Piece, Place, Side, TownThing } from "./kinds"
 import type { Post } from "./posts"
@@ -23,7 +23,8 @@ export type Part = Readonly<{
   /** and what does once it is needed at the inn. */
   whenNeeded?: readonly Lying[]
   vaults?: readonly Readonly<{ room: Piece; door: Piece }>[]
-  baker?: Spot
+  /** Who is shut in there. */
+  people?: Readonly<Partial<Record<RescuedId, Spot>>>
 }>
 
 export const door = (side: Side, at: number, wide = 2): Opening => ({
@@ -63,6 +64,10 @@ export const partAt = (corner: Spot, part: Part): Part => {
     vaults: part.vaults?.map(({ room, door }) => ({
       ...{ room: put(room), door: put(door) },
     })),
-    ...(part.baker && { baker: put(part.baker) }),
+    ...(part.people && {
+      people: Object.fromEntries(
+        Object.entries(part.people).map(([who, at]) => [who, put(at)]),
+      ),
+    }),
   }
 }

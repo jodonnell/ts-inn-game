@@ -199,16 +199,16 @@ test("one sells to a guest, out of the backpack and the chest, by the price on e
   await expect(sale).toBeHidden()
 })
 
-test("one comes home with the baker, and sees what was brought", async ({
+test("one comes home with who was shut in, and sees what was brought", async ({
   page,
 }) => {
   const [start] = TOWN.home.starts
   // They have been away from the door before.
   const state = outAt(start, { leaves: { p1: 0 } })
-  const baker = { ...state.town!.night!.baker!, ...start, does: "follows" }
+  const captive = { ...state.town!.night!.captive!, ...start, does: "follows" }
   const night = {
     ...state.town!.night!,
-    baker,
+    captive,
     packs: { p1: packOf(["silver"]) },
   }
   await open(page, {
@@ -227,7 +227,7 @@ test("one comes home with the baker, and sees what was brought", async ({
   await expect(news.locator(".meanwhile")).not.toBeEmpty()
   const { yard, town, players } = await stateOf(page)
   expect(yard).toBeUndefined()
-  expect(town!.baker).toBeDefined()
+  expect(town!.residents[captive.who]).toBeDefined()
   // It isn't midnight yet, so they are up, and the clock is seen.
   expect(players[0].inBed).toBeUndefined()
   await expect(page.locator(".clock")).toBeVisible()

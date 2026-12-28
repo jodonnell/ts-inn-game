@@ -5,7 +5,6 @@ import { pantry } from "@/src/game/sim/events/pantry"
 import { portionsOf, PORTIONS } from "@/src/game/sim/portions"
 import { eventInTown } from "@/src/game/sim/events/tryOut"
 import type { WholeState } from "@/src/game/sim/state"
-import { innHas } from "@/src/game/sim/storeroom"
 import { farBetween } from "@/src/outside/combat/sim/yard/geometry"
 import { innWorld } from "@/src/sim/rooms"
 import { findRoom } from "@/src/sim/world"
@@ -14,7 +13,6 @@ import { after, atTime, begun, pressing, until, withAt, withTown } from "./days"
 /* Something that came home in a box of food. */
 
 const pantryOf = (state: WholeState) => state.town?.events?.pantry
-const foodOf = (state: WholeState) => innHas(state.town!, "food")
 const came = until(
   eventInTown(innWorld, { seed: 5, players: ["ann"], event: "pantry" }),
   (state) => pantryOf(state) !== undefined,
@@ -78,12 +76,12 @@ describe("something in the pantry", () => {
     expect(pantryOf(again)!.does).toBe("about")
   })
 
-  it("eats one box each night, of which there is word in the morning", () => {
+  it("eats one portion each night, of which there is word in the morning", () => {
     let [last, first] = [came, atTime(came, 27 * 60 - 1)]
     while (!pantryOf(first)!.hasEaten) [last, first] = [first, after(first, 1)]
     // Nobody has breakfast before the morning, which may be the same step if all sleep.
     const own = withTown(last, { events: undefined })
-    expect(foodOf(first)).toBe(foodOf(after(own, 1)) - 1)
+    expect(portionsOf(first.town!)).toBe(portionsOf(after(own, 1).town!) - 1)
     const morning = until(
       first,
       ({ town }) => town?.events?.note?.id === "pantryLess",
@@ -92,18 +90,17 @@ describe("something in the pantry", () => {
     expect(stateOf(morning, innWorld)).not.toBeNull()
   })
 
-  it("eats of an open box first, as breakfast does, and as much as is in one", () => {
+  it("eats of an open box first, as breakfast does", () => {
     const { stock } = came.town!
     const nightWith = (food: number) =>
       until(
         atTime(
-          withTown(came, { stock: { ...stock, food }, opened: PORTIONS.thin }),
+          withTown(came, { stock: { ...stock, food }, opened: 1 }),
           27 * 60 - 1,
         ),
         (state) => pantryOf(state)?.hasEaten === true,
       ).town!
-    const whole = PORTIONS.box
-    expect(portionsOf(nightWith(2))).toBe(2 * whole + PORTIONS.thin - whole)
+    expect(portionsOf(nightWith(2))).toBe(2 * PORTIONS.box)
     expect(portionsOf(nightWith(0))).toBe(0)
   })
 

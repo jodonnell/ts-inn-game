@@ -1,3 +1,7 @@
+import type { Blue } from "@/src/outside/combat/sim/yard/state"
+import { blueWith } from "@/src/outside/town/sim/gives"
+import { RESCUED, type RescuedId } from "@/src/outside/town/sim/place"
+import { servesNow } from "@/src/game/sim/residents"
 import type { NightNews, Town, WholeState } from "@/src/game/sim/state"
 import type { Config } from "@/src/sim/config"
 import { AIR, airIs, airOf, badAirOf, isScrubbing } from "@/src/game/sim/air"
@@ -15,6 +19,7 @@ import type { Bag } from "@/src/outside/town/sim/state"
 import { surgeNow } from "@/src/game/sim/surge"
 import { isPowerOut } from "@/src/sim/power"
 import { isOut } from "@/src/game/sim/people"
+import { isResident } from "@/src/game/sim/residents"
 import { hasToUnpack, innHas, storeOf } from "@/src/game/sim/storeroom"
 import { hasNoFood, isDry } from "@/src/game/sim/supplies"
 import { daysLeft } from "@/src/game/sim/generator"
@@ -68,6 +73,10 @@ export type HomeHud = Readonly<{
   hasBread: boolean
   /** Who would like some bread. */
   wants: readonly string[]
+  /** Their hearts, for who has blue ones, */
+  hearts: Readonly<{ left: number; blue: Blue }> | null
+  /** and who in the same room sees that one is broken, and mends them. */
+  seesBroken: RescuedId | null
   /** Who in the lobby has just seen what stands on the desk. */
   remarks: string | null
   /** The friend, if they are out: how much of their time is left, and whether they are down. */
@@ -85,8 +94,8 @@ export type HomeHud = Readonly<{
   map?: MapId
 }>
 
-const isDone = ({ baker, had }: Town, id: HeardId): boolean => {
-  if (id === "baker") return baker !== undefined
+const isDone = ({ residents, had }: Town, id: HeardId): boolean => {
+  if (isResident(id)) return residents[id] !== undefined
   // What lies in it is there only for as long as nobody has brought any: see drawn.ts.
   if (id === "fridge") return had.includes("food")
   return had.includes("painting")
@@ -106,6 +115,29 @@ const wantsIn = (
     return place !== undefined && findRoom(world, place) === room
   }
   return bread.wanted.flatMap(({ guest }) => (isHere(guest) ? [guest] : []))
+}
+
+const heartsOf = (
+  world: World,
+  state: WholeState,
+  { people, owns, residents }: Town,
+  id: string,
+  config: Config,
+): Pick<HomeHud, "hearts" | "seesBroken"> => {
+  const { hearts: left, blue } = people[id]
+  if (blue === undefined) return { hearts: null, seesBroken: null }
+  const most = blueWith(owns)
+  const at = state.players.find((each) => each.id === id)!.place
+  const sees = RESCUED.find(
+    (who) =>
+      residents[who] &&
+      findRoom(world, residents[who].place) === findRoom(world, at) &&
+      servesNow(state, who, config),
+  )
+  return {
+    hearts: { left, blue: { left: blue, most } },
+    seesBroken: (blue < most && sees) || null,
+  }
 }
 
 /** How often somebody remarks on the trophy, and for how long, in steps: 40 and 5 seconds. */
@@ -191,6 +223,7 @@ export const homeHudOf = (
     isReading: own.page !== undefined,
     hasBread: town.carries.includes(id),
     wants: wantsIn(world, state, town, own.place),
+    ...heartsOf(world, state, town, id, config),
     remarks: remarksIn(world, state),
     friend: friendIn(state, id),
     news: town.news?.[id] ?? null,
@@ -204,10 +237,10 @@ export const homeHudOf = (
 
 /** What was brought home, for it to be counted up piece by piece, the best at the end. */
 export const newsOf = (
-  { kind, brought, baker, at }: NightNews,
+  { kind, brought, rescued, at }: NightNews,
   bags: HomeHud["bags"],
 ) => ({
-  ...{ kind, at, hasBaker: baker === true },
+  ...{ kind, at, rescued },
   pieces: brought
     .toSorted((one, other) => FOUND[one].worth - FOUND[other].worth)
     .map((what) => ({ what, ...FOUND[what] })),

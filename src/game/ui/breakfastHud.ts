@@ -5,10 +5,11 @@ import { findRoom, type World } from "@/src/sim/world"
 import {
   HELP_THEMSELVES,
   isForSomebody,
+  setOutOf,
   todays,
   type Breakfast,
 } from "@/src/game/sim/breakfast"
-import { isFed, PORTIONS, portionsOf } from "@/src/game/sim/portions"
+import { headsOf, isFed, portionsOf } from "@/src/game/sim/portions"
 import type { WholeState } from "@/src/game/sim/state"
 
 /* What is to be shown of the breakfast, worked out from the state. */
@@ -21,8 +22,11 @@ export type BreakfastHud = Readonly<{
   isToClear: boolean
   /** What is left makes no more than a thin one. */
   isLast: boolean
-  /** There is an open box in the larder. */
-  hasHalf: boolean
+  /** How many portions go on the table at first, and then to make it a proper one. */
+  thin: number
+  more: number
+  /** How many portions there are, and for how many. */
+  left: Readonly<{ food: number; water: number; heads: number }>
   /** Which guest in the same room says something about it, and which of all that there is to say. */
   says: Readonly<{
     guest: string
@@ -75,6 +79,7 @@ export const breakfastHudOf = (
   const minute = minutesIntoDay(now, config)
   const breakfast = todays(town, dayOf(now, config))
   const { carries, set, day } = breakfast
+  const heads = headsOf(state).length
   return {
     carries: carries === id ? (set ? "rest" : "box") : null,
     isDue:
@@ -85,8 +90,10 @@ export const breakfastHudOf = (
       minute >= config.bedtime.wakeAt &&
       minute < HELP_THEMSELVES,
     isToClear: town.dishes === true && (!set || breakfast.isOver === true),
-    isLast: portionsOf(town) < PORTIONS.proper,
-    hasHalf: town.opened !== undefined,
+    ...{ ...setOutOf(state), isLast: portionsOf(town) < heads },
+    left: {
+      ...{ food: portionsOf(town), water: portionsOf(town, "water"), heads },
+    },
     says: saysOf(world, state, id, breakfast),
   }
 }

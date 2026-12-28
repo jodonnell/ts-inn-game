@@ -7,14 +7,13 @@ import { isKitchenOpen } from "@/src/sim/kitchen"
 import { heldByEvents } from "./events/state"
 import { heldIn } from "./held"
 import { isForSomebody } from "./breakfast"
-import { PORTIONS, portionsOf, withEaten } from "./portions"
+import { hadOf, headsOf, isFed, portionsOf, withEaten } from "./portions"
 import type { Town, WholeState } from "./state"
-import { isSupplied } from "./supplies"
 
 /*
  * Whether there is a hot dinner: once a day, as soon as there is a kitchen to cook it in. It is of
- * the box of food that was opened at breakfast, or else one is opened now, so that both together
- * use up no more than one. What a dinner is: see dinner.ts in src/sim.
+ * the food that was taken for breakfast, or else that is taken now, so that both together use up no
+ * more than a portion for each. What a dinner is: see dinner.ts in src/sim.
  */
 
 /** In minutes after midnight. */
@@ -37,14 +36,19 @@ const isSeen = ({ players, town }: WholeState, inputs: Inputs): boolean =>
 
 /** Whether there is any food for that day, and somebody to eat it. */
 const canCook = (state: WholeState, config: Config): boolean =>
-  isSupplied(state, "food", config) ||
+  isFed(state.town!, dayOf(timeOf(state, config), config)) ||
   (portionsOf(state.town!) > 0 && isForSomebody(state))
 
-/** The town with a box opened for it, if none was in the morning. */
+/** The town with food taken for it, if none was in the morning. */
 const withFood = (state: WholeState, config: Config): Town => {
   const town = state.town!
-  if (isSupplied(state, "food", config)) return town
-  return withEaten(town, PORTIONS.box, dayOf(timeOf(state, config), config))
+  const day = dayOf(timeOf(state, config), config)
+  if (isFed(town, day)) return town
+  // Who lives here may have had theirs already.
+  const without = headsOf(state).filter(
+    (id) => !hadOf(town, "food", day).includes(id),
+  )
+  return withEaten(town, without.length, without, day)
 }
 
 const isDue = (

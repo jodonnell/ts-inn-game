@@ -1,3 +1,4 @@
+import { residentsIn } from "@/src/game/sim/residents"
 import { describe, expect, it } from "vitest"
 import type { WholeState } from "@/src/game/sim/state"
 import { goOut } from "@/src/game/sim/leaving"
@@ -20,7 +21,7 @@ describe("how hard a first night is", () => {
 
   it("can be done by who takes care, but not for nothing", () => {
     const all = SEEDS.map((seed) => night(ONE, seed))
-    const home = all.filter(({ bakerOn }) => bakerOn !== null)
+    const home = all.filter(({ state }) => residentsIn(state.town!).length > 0)
     expect(home.length).toBeGreaterThan(SEEDS.length / 2)
     const clumsy = SEEDS.map((seed) => night([CLUMSY, CLUMSY], seed))
     const hurt = [...all, ...clumsy].map(({ nights: [{ hurt }] }) => hurt)

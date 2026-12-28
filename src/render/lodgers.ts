@@ -15,6 +15,7 @@ import {
 } from "@/src/shared/render/heads"
 import { BRASS, polished, rod, spindle } from "@/src/shared/render/shapes"
 import { SIDES, signOf } from "@/src/shared/render/stance"
+import { ARMORER } from "./armorer"
 import { BAKER } from "./baker"
 import { TOWN_LODGERS } from "./townLodgers"
 
@@ -378,5 +379,5 @@ export const LODGERS: readonly Lodger[] = [
     day: plainClothes(0x7a4a68, 0x4a453f, 0xe9d9b4),
   },
   ...TOWN_LODGERS,
-  BAKER,
+  ...[BAKER, ARMORER],
 ]

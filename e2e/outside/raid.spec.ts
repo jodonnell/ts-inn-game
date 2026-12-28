@@ -231,8 +231,10 @@ test("what isn't in sight is darker by day too, but no longer blue as by the moo
   } = townOn(0).plan.houses.find(({ id }) => id === "canopy")!
   await page.evaluate(
     (at) => {
-      const { yard } = window.__newGameTestApi!.getState()
+      const { yard, town } = window.__newGameTestApi!.getState()
       Object.assign(yard!, { foes: {} })
+      // Nor does anybody come, who would end the trip while it is looked at.
+      Object.assign(town!.night!, { hunters: undefined })
       Object.assign(Object.values(yard!.fighters)[0], at)
     },
     {
@@ -273,6 +275,7 @@ test("what isn't in sight is darker by day too, but no longer blue as by the moo
   const unseen = await besideAt(width * 0.1)
   expect(unseen.red).toBeLessThan(0.8 * seen.red)
   expect(unseen.blue / unseen.red).toBeLessThan(1.3 * (seen.blue / seen.red))
+  expect((await own(page)).hearts).toBeGreaterThan(0)
 })
 
 test("walking about with a cone of sight makes no shader anew @draws", async ({

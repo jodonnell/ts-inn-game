@@ -10,6 +10,7 @@ import { TOWN_CONFIG } from "./config"
 import { TANK } from "./generator"
 import { allAtInn } from "./people"
 import { withWorkToDo } from "./projects"
+import { headsOf } from "./portions"
 import type { Town, WholeState } from "./state"
 
 /*
@@ -64,6 +65,7 @@ export const firstMorning = (
     (morning) => withOneGuest(world, morning, createGame(world, options)),
     TOWN_CONFIG,
   )
+  const heads = headsOf(state)
   const town: Town = {
     ...{ seed: options.seed >>> 0, nights: 0 },
     people: allAtInn(options.players),
@@ -71,12 +73,12 @@ export const firstMorning = (
       ...(Object.fromEntries(LOOT.map((each) => [each, 0])) as Town["stock"]),
       ...{ food: LASTS, water: LASTS },
     },
-    // Those of that day are out of their boxes already.
-    supplied: { day: OPENS_ON, food: true, water: true },
+    // Whoever is there has had theirs of that day already.
+    supplied: { day: OPENS_ON, food: heads, water: heads },
     tank: TANK.small,
     ...{ chest: [], packs: {}, owns: [], meals: {} },
     ...{ had: [], bags: [], heard: [] },
-    ...{ thanked: [], carries: [], talks: {}, rests: [] },
+    ...{ residents: {}, carries: [], talks: {}, rests: [] },
     unseen: true,
   }
   const leaver = state.guests[0]?.id

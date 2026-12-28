@@ -68,7 +68,9 @@ it("shows the street once one is out there, and the inn again after it, and save
   expect(plaque()).toBeNull()
   expect(seen()).toHaveLength(1)
   const [street] = seen()
-  await soon(() => expect(streetMusic.now).toEqual({ much: 0, isDear: false }))
+  await soon(() =>
+    expect(streetMusic.now).toMatchObject({ much: 0, isDear: false }),
+  )
   expect(jukebox.isPaused).toBe(true)
 
   const keys = (type: string, codes: readonly string[]) => {

@@ -121,6 +121,7 @@ const stateIn = (world: World, config: Config): Is<GameState> => {
     noVacancy: maybe(isTrue),
     weather: maybe(isWeather),
     closedRooms: setOf(isGuestRoom),
+    livedIn: maybe(areOf(new Set(Object.keys(world.guestRooms)), isId)),
     reopensOn: areOf(new Set(Object.keys(world.guestRooms)), isDay),
     projects: maybe(
       areOf(

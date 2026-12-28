@@ -1,3 +1,4 @@
+import { HOME_WORDS } from "@/src/game/ui/homeWords"
 import { expect, type Page } from "@playwright/test"
 import { afternoonInTown } from "@/src/game/sim/begin"
 import { FIRST_DAY, TOWN_CONFIG } from "@/src/game/sim/config"
@@ -45,9 +46,9 @@ const open = async (page: Page, state: WholeState) => {
 const townOf = async (page: Page) =>
   (await page.evaluate(() => window.__newGameTestApi!.getState())).town!
 
-test("one takes a box of food out of the larder with E", async ({ page }) => {
+test("one takes food out of the larder with E", async ({ page }) => {
   await open(page, at(7.5, beside("larder")))
-  await expect(page.getByText("Take a box of food for breakfast")).toBeVisible()
+  await expect(page.getByText(HOME_WORDS.en.breakfast.does.fetch)).toBeVisible()
   await page.keyboard.press("e")
   await expect
     .poll(async () => (await townOf(page)).breakfast?.carries)

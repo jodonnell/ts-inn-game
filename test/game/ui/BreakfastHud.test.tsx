@@ -3,7 +3,7 @@ import { act, cleanup, render, screen } from "@testing-library/react"
 import { afterEach, describe, expect, it } from "vitest"
 import type { Picture } from "@/src/render/gameView"
 import { HELP_THEMSELVES } from "@/src/game/sim/breakfast"
-import { PORTIONS } from "@/src/game/sim/portions"
+import { forBreakfast, headsOf, portionsOf } from "@/src/game/sim/portions"
 import type { WholeState } from "@/src/game/sim/state"
 import { TownHud } from "@/src/game/ui/TownHud"
 import { HOME_WORDS } from "@/src/game/ui/homeWords"
@@ -47,6 +47,7 @@ const morning = (minute = 7 * 60, food = 2) => {
   const evening = withTown(begun(), { stock: { ...stock, food, water: 5 } })
   return after(atTime(evening, 24 * 60 + minute), 1)
 }
+const { thin, proper } = forBreakfast(headsOf(morning()).length)
 const press = (state: WholeState) => after(state, 1, { ann: pressing })
 
 describe("the breakfast on the screen", () => {
@@ -59,23 +60,23 @@ describe("the breakfast on the screen", () => {
     expect(screen.getByText(text.carries.box)).toBeDefined()
     state = withAt(state, beside("table"))
     show(state)
-    expect(screen.getByText(text.does.setOut)).toBeDefined()
+    expect(screen.getByText(text.does.setOut(thin, false))).toBeDefined()
     state = press(state)
     show(state)
     expect(screen.queryByText(text.isDue)).toBeNull()
     expect(screen.getByText(text.carries.rest)).toBeDefined()
-    expect(screen.getByText(text.does.addRest)).toBeDefined()
+    expect(screen.getByText(text.does.addRest(proper - thin))).toBeDefined()
     state = press(state)
     show(state)
     expect(screen.queryByText(text.carries.rest)).toBeNull()
   })
 
   it("says so if what is in the open box is all that there is", () => {
-    const state = withTown(morning(7 * 60, 0), { opened: PORTIONS.thin })
+    const state = withTown(morning(7 * 60, 0), { opened: 1 })
     const show = mount(withAt(state, beside("larder")))
-    expect(screen.getByText(text.last.fetch)).toBeDefined()
+    expect(screen.getByText(text.does.fetchLast)).toBeDefined()
     show(withAt(press(withAt(state, beside("larder"))), beside("table")))
-    expect(screen.getByText(text.last.setOut)).toBeDefined()
+    expect(screen.getByText(text.does.setOut(1, false))).toBeDefined()
   })
 
   it("isn't due with nothing to set out", () => {
@@ -83,9 +84,15 @@ describe("the breakfast on the screen", () => {
     expect(screen.queryByText(text.isDue)).toBeNull()
   })
 
-  it("says that half a box is left, and that dishes stand there", () => {
-    mount(withTown(morning(), { opened: PORTIONS.thin, dishes: true }))
-    expect(screen.getByText(text.hasHalf)).toBeDefined()
+  it("says how much is left for how many, and that dishes stand there", () => {
+    const state = withTown(morning(), { opened: 1, dishes: true })
+    mount(state)
+    const left = {
+      food: portionsOf(state.town!),
+      water: portionsOf(state.town!, "water"),
+      heads: headsOf(state).length,
+    }
+    expect(screen.getByText(text.left(left))).toBeDefined()
     expect(screen.getByText(text.isToClear)).toBeDefined()
   })
 

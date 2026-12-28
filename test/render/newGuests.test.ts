@@ -1,5 +1,6 @@
 import { afterAll, describe, expect, it } from "vitest"
 import type { Mesh, Object3D } from "three"
+import { ARMORER } from "@/src/render/armorer"
 import { BAKER } from "@/src/render/baker"
 import { LODGERS } from "@/src/render/lodgers"
 import { createInnScene } from "@/src/render/innScene"
@@ -81,8 +82,8 @@ it("has as many looks as the rules say, awake and in bed", () => {
   ]
   const own = [
     ...new Set(ofTown),
-    // And the baker, who comes from the town around the inn
-    LODGERS.indexOf(BAKER) + 1,
+    // And those who are brought home from the town around the inn
+    ...[BAKER, ARMORER].map((each) => LODGERS.indexOf(each) + 1),
   ]
   const count = looks + own.length
   expect(sleepers).toHaveLength(count)

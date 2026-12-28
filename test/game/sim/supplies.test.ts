@@ -3,6 +3,7 @@ import { stateOf } from "@/src/game/sim/check"
 import { TOWN_CONFIG as CONFIG } from "@/src/game/sim/config"
 import type { WholeState } from "@/src/game/sim/state"
 import { homeHudOf } from "@/src/game/ui/homeHud"
+import { headsOf, portionsOf } from "@/src/game/sim/portions"
 import { HELP_THEMSELVES } from "@/src/game/sim/breakfast"
 import { cookedOn } from "@/src/sim/cooking"
 import { innWorld } from "@/src/sim/rooms"
@@ -26,7 +27,7 @@ const lodgers = ({ guests }: WholeState) =>
 const noonOn = (state: WholeState) =>
   after(atTime(after(state, 1), HOURS.noon + 5), 2)
 
-/* A box of either is a day for everybody, by the same rules. */
+/* Both go by the same rules. */
 describe.each([
   { what: "food", other: "water", minds: "hungry", says: "hasNoFood" },
   { what: "water", other: "food", minds: "thirsty", says: "isDry" },
@@ -34,9 +35,12 @@ describe.each([
   const having = (many: number) => morningWith({ [other]: 5, [what]: many })
   const hudOf = (state: WholeState) => homeHudOf(innWorld, state, "ann")!
 
-  it("is used up, one box a day, and then nobody has a word to say", () => {
-    const next = after(having(2), 5)
-    expect(next.town!.stock[what]).toBe(1)
+  it("is used up, a portion a day for each, and then nobody has a word to say", () => {
+    const start = having(2)
+    const next = after(start, 5)
+    expect(portionsOf(next.town!, what)).toBe(
+      portionsOf(start.town!, what) - headsOf(start).length,
+    )
     const noon = noonOn(having(1))
     expect(noon.town!.stock[what]).toBe(0)
     expect(lodgers(noon).length).toBeGreaterThan(0)

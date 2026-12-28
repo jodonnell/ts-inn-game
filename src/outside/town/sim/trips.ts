@@ -1,7 +1,7 @@
 import { firstCar } from "./firstTrip"
 import { fueledCars } from "./siphoning"
-import type { Night } from "./state"
-import type { TownMap } from "./place"
+import type { Captive, Night } from "./state"
+import type { RescuedId, TownMap } from "./place"
 
 /*
  * One can go out more than once a day. What somebody has done out there stays so until the next
@@ -14,8 +14,8 @@ export type Left = Pick<
   "lies" | "uncovered" | "drops" | "pump" | "cars"
 > &
   Readonly<{
-    /** They have been scared off, and don't come out before the next day. */
-    isBakerHiding?: true
+    /** Who has been scared off, and doesn't come out before the next day. */
+    hides?: RescuedId
   }>
 
 /**
@@ -33,15 +33,15 @@ const carsLeft = (map: TownMap, night: Night): Night["cars"] => {
 
 /** That of a trip that is over. */
 export const leftOf = (map: TownMap, night: Night): Left => {
-  const { lies, uncovered, drops, pump, baker } = night
+  const { lies, uncovered, drops, pump, captive } = night
   const cars = carsLeft(map, night)
   return {
     ...{ lies, uncovered },
     ...(cars && { cars }),
     ...(drops && { drops }),
     ...(pump && { pump }),
-    ...((baker?.does === "hides" || baker?.does === "flees") && {
-      isBakerHiding: true as const,
+    ...((captive?.does === "hides" || captive?.does === "flees") && {
+      hides: captive.who,
     }),
   }
 }
@@ -63,12 +63,13 @@ export const foundAgain = ({
   ...(pump && { pump }),
 })
 
-/** The baker at the start of a trip, who waits to be freed, or hides. */
-export const bakerAtFirst = (
+/** Somebody at the start of a trip, who waits to be freed, or hides. */
+export const captiveAtFirst = (
+  who: RescuedId,
   { people }: TownMap,
   left: Left | undefined,
   step: number,
-): NonNullable<Night["baker"]> => ({
-  ...{ ...people.baker, way: 0, since: step, helped: 0 },
-  does: left?.isBakerHiding ? "hides" : "waits",
+): Captive => ({
+  ...{ ...people[who], who, way: 0, since: step, helped: 0 },
+  does: left?.hides === who ? "hides" : "waits",
 })

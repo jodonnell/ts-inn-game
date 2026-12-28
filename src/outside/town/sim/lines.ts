@@ -4,7 +4,7 @@
  */
 
 /** What players can have heard, and what is to be done about it. */
-export type HeardId = "baker" | "villa" | "fridge"
+export type HeardId = "armorer" | "baker" | "villa" | "fridge"
 
 type Line = Readonly<{
   /** Of how many parts it is, one after another. */
@@ -14,10 +14,27 @@ type Line = Readonly<{
 }>
 
 export const LINES = {
-  /** Who couldn't sleep */
-  tellerTells: { pages: 3, hears: "baker" },
+  /** Who couldn't sleep, and sits in the lobby or has just paid */
+  tellerTells: { pages: 3, hears: "armorer" },
   /** Who checks out on the first morning, once they have paid */
   leaverTells: { pages: 3, hears: "fridge" },
+  /** The armorer, once to each who was out there, then with news, and then as he does */
+  armorerThanks: { pages: 3 },
+  armorerTells: { pages: 3, hears: "baker" },
+  armorerWorks: { pages: 1 },
+  armorerRests: { pages: 1 },
+  /** and while he has none, or nothing to live on */
+  armorerHasNoRoom: { pages: 1 },
+  /** and as he gets one */
+  armorerGetsRoom: { pages: 2 },
+  /** What he gives for it, and as he has mended that. */
+  armorerPlate: { pages: 3 },
+  armorerMends: { pages: 1 },
+  /** and as he lacks something to work */
+  armorerIsHungry: { pages: 1 },
+  armorerIsThirsty: { pages: 1 },
+  armorerInDark: { pages: 1 },
+  armorerInBadAir: { pages: 1 },
   /** The baker, once to each who was out there, then with news, and then as they do */
   bakerThanks: { pages: 3 },
   bakerTells: { pages: 3, hears: "villa" },
@@ -26,7 +43,17 @@ export const LINES = {
   bakerRests: { pages: 1 },
   /** and while the inn has no kitchen */
   bakerHasNoOven: { pages: 1 },
+  /** or they no room, and as they get one */
+  bakerHasNoRoom: { pages: 1 },
+  bakerGetsRoom: { pages: 2 },
+  /** and as he lacks something to work */
+  bakerIsHungry: { pages: 1 },
+  bakerIsThirsty: { pages: 1 },
+  bakerInDark: { pages: 1 },
+  bakerInBadAir: { pages: 1 },
 } as const satisfies Readonly<Record<string, Line>>
 export type LineId = keyof typeof LINES
+/** What is told at the desk by who is about to leave, and stays for it. */
+export const TOLD_AT_DESK: readonly LineId[] = ["leaverTells", "tellerTells"]
 
 export const lineOf = (id: LineId): Line => LINES[id]

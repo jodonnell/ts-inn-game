@@ -1,27 +1,35 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
-import { STEMS, type Stakes, type Stem } from "@/src/outside/town/ui/stakes"
+import { STEMS, type Moment, type Stem } from "@/src/outside/town/ui/stakes"
 import {
   createStreetMusic,
+  filesOf,
+  PIECES,
+  type Piece,
   type StreetMusic,
 } from "@/src/outside/town/ui/streetMusic"
 import { FakeAudio, loudnessAt } from "../../../shared/ui/fakeAudio"
 
-const NOTHING: Stakes = { much: 0, isDear: false }
-const ALL: Stakes = { much: 1, isDear: true }
+const NOTHING: Moment = {
+  ...{ much: 0, isDear: false, isHunted: false, search: null, seed: 1 },
+}
+const ALL: Moment = { ...NOTHING, much: 1, isDear: true }
 
 let audio: FakeAudio
 let music: StreetMusic
 let isHidden: boolean
-let loads: number
-const load = async () => {
-  loads += 1
+let loaded: Piece[]
+const load = async (piece: Piece) => {
+  loaded.push(piece)
   return Object.fromEntries(
     STEMS.map((name) => [name, { name }]),
   ) as unknown as Record<Stem, AudioBuffer>
 }
 const open = (how = load) =>
-  createStreetMusic({ context: audio as unknown as AudioContext, load: how })
+  createStreetMusic({
+    context: audio as unknown as AudioContext,
+    ...{ load: how, piece: PIECES[0] },
+  })
 
 beforeEach(() => {
   isHidden = false
@@ -29,7 +37,7 @@ beforeEach(() => {
     isHidden ? "hidden" : "visible",
   )
   audio = new FakeAudio()
-  loads = 0
+  loaded = []
   music = open()
 })
 afterEach(() => {
@@ -38,10 +46,10 @@ afterEach(() => {
 })
 
 /** Lets it load, if it has to. */
-const follow = async (stakes: Stakes | null) => {
-  music.follow(stakes)
+const follow = async (moment: Moment | null) => {
+  music.follow(moment)
   await new Promise((resolve) => setTimeout(resolve))
-  music.follow(stakes)
+  music.follow(moment)
 }
 const going = () =>
   audio.started.filter(({ stopsAt }) => stopsAt > audio.currentTime + 2)
@@ -53,11 +61,20 @@ const loudOf = (stem: Stem) => {
 }
 const all = () => STEMS.map(loudOf)
 
+it("has a file for each stem of each piece", () => {
+  expect(PIECES.length).toBeGreaterThan(1)
+  const all = PIECES.flatMap((piece) =>
+    STEMS.map((stem) => filesOf(piece)[stem]),
+  )
+  expect(all.every((file) => file?.includes(".mp3"))).toBe(true)
+  expect(new Set(all).size).toBe(PIECES.length * STEMS.length)
+})
+
 it("loads nothing until somebody is out there, and then once", async () => {
-  expect(loads).toBe(0)
+  expect(loaded).toEqual([])
   await follow(NOTHING)
   await follow(ALL)
-  expect(loads).toBe(1)
+  expect(loaded).toEqual([PIECES[0]])
 })
 
 it("has all stems go round in step from the first, however few are heard", async () => {
@@ -85,6 +102,30 @@ it("gets louder and quieter with what is at stake, without starting anew", async
   await follow(NOTHING)
   expect(all()).toEqual(before)
   expect(audio.started).toHaveLength(STEMS.length)
+})
+
+it("creeps up on one, rather than being there at once", async () => {
+  await follow(NOTHING)
+  await follow(ALL)
+  const swells = going().flatMap(({ outputs }) =>
+    outputs.flatMap(({ gain }) => gain.told),
+  )
+  expect(swells.length).toBeGreaterThan(0)
+  for (const { slowness } of swells) {
+    const shareAfter = (seconds: number) => 1 - Math.exp(-seconds / slowness)
+    expect(shareAfter(2)).toBeLessThan(0.5)
+    expect(shareAfter(15)).toBeGreaterThan(0.9)
+  }
+})
+
+it("sinks while it is hushed, but not away, and comes back", async () => {
+  await follow(ALL)
+  const usual = loudOf("break")
+  music.follow(ALL, true)
+  expect(loudOf("break")).toBeLessThan(usual / 2)
+  expect(loudOf("break")).toBeGreaterThan(0)
+  music.follow(ALL)
+  expect(loudOf("break")).toBeCloseTo(usual)
 })
 
 it("goes by how loud the player wants music, also before it plays", async () => {

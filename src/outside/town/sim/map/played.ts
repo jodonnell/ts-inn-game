@@ -1,4 +1,4 @@
-import type { Danger, TownMap, TownThing } from "../place"
+import { RESCUED, type Danger, type TownMap, type TownThing } from "../place"
 import { middleOf } from "@/src/shared/sim/places"
 import type { Piece } from "./kinds"
 import { placeAt } from "./places"
@@ -111,7 +111,9 @@ export const playedOn = (
     parts: places.map(({ id, area, danger }) => ({
       ...{ id, area: rectOf(area), danger: dangerOf(danger) },
     })),
-    people: { baker: pointOf(plan.baker) },
+    people: Object.fromEntries(
+      RESCUED.map((who) => [who, pointOf(plan.people[who])]),
+    ) as TownMap["people"],
     home: { door: rectOf(plan.door), starts: town.arena.starts },
     lamps: town.things
       .filter(({ kind }) => kind === "lamp" || kind === "lotLamp")

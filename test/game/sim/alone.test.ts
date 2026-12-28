@@ -131,7 +131,7 @@ describe.each([
 
   it("has the baker walk as ever while the other is in bed", () => {
     const evening = withTown(atTime(inHouse, (24 + 21) * 60), {
-      baker: { since: 1, place: innWorld.wayOut! },
+      residents: { baker: { since: 1, place: innWorld.wayOut!, thanked: [] } },
     })
     const inBed = {
       ...evening,
@@ -140,7 +140,7 @@ describe.each([
       ),
     }
     const [up, asleep] = [evening, inBed].map(
-      (state) => after(state, 20).town!.baker,
+      (state) => after(state, 20).town!.residents.baker,
     )
     expect(asleep).toEqual(up)
   })

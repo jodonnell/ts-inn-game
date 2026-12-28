@@ -113,7 +113,7 @@ export const afternoonInTown = (
     ...{ had: hasKitchen ? ["burner"] : [], bags: [], heard: [] },
     ...{ owns: [], meals: {}, people: allAtInn(options.players) },
     ...(awake && { teller: awake.id }),
-    ...{ thanked: [], carries: [], talks: {}, rests: [] },
+    ...{ residents: {}, carries: [], talks: {}, rests: [] },
   }
   const { rings: _, ...phone } = state.phone
   void _

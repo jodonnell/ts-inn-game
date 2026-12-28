@@ -19,7 +19,13 @@ type Rooms = Pick<World, "guestRooms" | "kitchen" | "bar" | "passage">
 type Closed = Pick<GameState, "closedRooms">
 
 /** What tells which rooms can be given to somebody. */
-export type Givable = Closed & WhenBought
+export type Givable = Closed & WhenBought & Pick<GameState, "livedIn">
+
+/** Whether somebody lives in this room for good, who is no guest. */
+export const isLivedIn = (
+  { livedIn = {} }: Pick<GameState, "livedIn">,
+  room: string,
+): boolean => Object.hasOwn(livedIn, room)
 
 /**
  * Whether any room of the inn is a closed guest room, or the bathroom of one, or the
@@ -46,5 +52,5 @@ export const roomsToGiveIn = (
   config: Config = CONFIG,
 ): readonly string[] =>
   Object.keys(world.guestRooms).filter(
-    (room) => !isClosed(world, state, room, config),
+    (room) => !isLivedIn(state, room) && !isClosed(world, state, room, config),
   )

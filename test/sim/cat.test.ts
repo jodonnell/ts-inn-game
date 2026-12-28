@@ -100,6 +100,8 @@ describe("the cat", () => {
     expect(stepCat(world, worked, CONFIG).cat?.on).toBeUndefined()
     const closed = { ...only, closedRooms: [ROOM] }
     expect(frozenTick(world, closed).cat?.on).toBeUndefined()
+    const lived = { ...only, livedIn: { [ROOM]: "armorer" } }
+    expect(stepCat(world, lived, CONFIG).cat?.on).toBeUndefined()
   })
 
   it("leaves the room as ready as it was, as the bed is made", () => {

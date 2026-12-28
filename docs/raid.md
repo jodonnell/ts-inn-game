@@ -108,8 +108,11 @@ Three to five who hunt, or up to seven for two, at every moment of a night, and 
 
 ## One hit, and one minute
 
-- One hit and one is down. A partner gets one up by E, again for one hit. How many one takes is `gear.hearts`, which upgrades
-  are to raise later. Soup and bandages give nothing for now.
+- One hit and one is down. A partner gets one up by E, again for one hit. How many one takes is `gear.hearts`.
+  Soup and bandages give nothing for now.
+- **A blue heart** is worn over that one, and a hit takes it first (`Fighter.blue`, how many are whole and how many there are). It
+  spares one for a moment, as any hit does. Neither a partner, a bandage nor the way home mends it, only the armorer at the inn: see
+  `docs/town-plan.md`.
 - **A minute outdoors for each trip**, for each player (`src/outside/town/sim/clock.ts`). It is full again the next time. How long it
   is can go by what one has (`outdoorsFor` in `gives.ts`). It stands still in any house, in the inn's
   door and while one is down, and doesn't come back. A roof without walls, as over the pumps, is no house.
@@ -133,23 +136,51 @@ Three to five who hunt, or up to seven for two, at every moment of a night, and 
 
 ## The music
 
-One piece plays for as long as one is out there: Schubert's Erlking at half its speed, over a slow break. It is in five stems
-that go round together, and what one has to lose says how loud each is.
+One piece plays for as long as one is out there, and another on the next trip, in turns. Which is the first goes by the
+night, for two to hear the same. Each is in five stems that go round together, and what one has to lose says how loud each is.
 
-| Stem   | What it is                                               | Heard                                                                                |
-| ------ | -------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| dread  | A low note, bowed strings, a heartbeat                   | Always                                                                               |
-| hooves | A run in the low strings, a deep bass                    | From the first thing found, and in full at a worth of 75                             |
-| break  | Drums, bass, a piano off a record                        | From a worth of 63 on, and in full at 150                                            |
-| chase  | Strings that hammer, violins that cry out, a second drum | From a worth of 150 on, and in full at 250                                           |
-| lure   | A music box and voices, far too sweet                    | With the trophy, the burner, the first trip's fuel, or somebody whom one brings home |
+| Piece        | After                                 | How it is                                         |
+| ------------ | ------------------------------------- | ------------------------------------------------- |
+| erlking      | Schubert: Erlkönig                    | A ride at half speed, over a slow break           |
+| lacrimosa    | Mozart: Requiem, with the Dies irae   | A funeral, over a break that limps                |
+| doppelganger | Schubert: Der Doppelgänger            | One piano key and long silences, on an old record |
+| maiden       | Schubert: Death and the Maiden        | A knock on low strings, in the wind               |
+| catacombs    | Mussorgsky: Pictures at an Exhibition | A wall of brass, and then a tunnel                |
+| midnight     | Saint-Saëns: Danse macabre            | A harp that strikes eleven, and an untuned radio  |
+| miserere     | Allegri: Miserere                     | One voice on a warped tape                        |
+| nature       | Mahler: Symphony No. 1                | One endless high note, from which something falls |
+| the five     | Nobody                                | Alone, by what one does: see below                |
 
-- With what the lure is for, the drums play in full and the chase has begun, whatever else is in the backpack.
+| Stem  | What it is                                           | Heard                                                                                |
+| ----- | ---------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| dread | A low note, held strings, a heartbeat, in one a bell | Always                                                                               |
+| pulse | A run in the low strings, or sighs and steps         | From the first thing found, and in full at a worth of 105                            |
+| break | Drums, bass, a piano or an organ off a record        | From a worth of 88 on, and in full at 210                                            |
+| chase | Strings that hammer, violins or a choir over them    | From a worth of 210 on, and in full at 350                                           |
+| lure  | A music box, far too sweet                           | With the trophy, the burner, the first trip's fuel, or somebody whom one brings home |
+
+- With what the lure is for, the drums play in full and most of the chase is heard, whatever else is in the backpack.
+- Each creeps in and goes over some ten seconds.
+- From a worth of some 260 on, the pulse, the break and most of all the chase get louder than in full, up to 350.
 - Weapons and bandages don't count, as one goes out with them. Each player hears it by their own backpack.
-- It says nothing about who is near: nobody is given away by it.
+- It gives nobody away. Only the live key knows of who is after one, and only once they can be heard.
+- **The live key** (`liveKey.ts`) has no recording: a note or a few, and then a long nothing, shorter with a fortune. It holds its
+  breath while one searches, strikes if something rare turns up, and is silent for a while once one got away.
+- It is played by one of five who are up to no good (`musicians.ts`), another on each trip. By themselves they are all there is.
+  Over a piece they are in its key, with silences 2.5 times as long, and it sinks to a quarter while they hold their breath.
+
+  | Who     | Plays                             | While one is hunted                     |
+  | ------- | --------------------------------- | --------------------------------------- |
+  | patient | A piano                           | One key sticks, faster and faster       |
+  | child   | A music box, accordion, xylophone | Winds it up until it jams               |
+  | hunter  | A cello, horns, violins           | Hacks at the violins                    |
+  | judge   | A church bell, organ, low brass   | Tolls, and is in no hurry               |
+  | mother  | Hums, with a harp and a choir     | Stops dead, and the piece sinks with it |
+
+- Their notes are made by `node scripts/make-riffs.mjs --notes`, from `scripts/musicians.mjs`.
 - It is softer than the inn's music, for steps to be heard over it. The menu's choice for music counts for both.
-- The rule is in `src/outside/town/ui/stakes.ts`, how loud each stem is in `streetMusic.ts` beside it, and the piece in
-  `scripts/riffs/erlking.mjs`. `node scripts/make-riffs.mjs --street` makes the files.
+- The rule is in `src/outside/town/ui/stakes.ts`, how loud each stem is in `streetMusic.ts` beside it, and the pieces
+  in `scripts/riffs/`. `node scripts/make-riffs.mjs --street` makes the files.
 
 ## What one fights with
 

@@ -30,7 +30,7 @@ merged here, so its files move only where both sides need them.
   dusk and night are said here too (`src/shared/sim/hours.ts`): what they look like is up to each side.
 - **The combat** is the yard and what is seen, heard and carried where one goes out (`docs/raid.md`). It is given the
   arena that it goes on in, and what people look like, and knows neither the town's map nor the inn's guests.
-- **The town** is its map, the night in the street with its searching, bags and baker, and the stroll. It also has the
+- **The town** is its map, the night in the street with its searching, bags and whoever is shut in there, and the stroll. It also has the
   picture of the outside as a whole, as that is a town with a fight in it.
 - **The game on top** has the whole state (the inn's, with a yard and a town that can be there), its check, its
   step, going out and coming home, what the town does in the inn by day, and the opening of a new game, which the inn, the

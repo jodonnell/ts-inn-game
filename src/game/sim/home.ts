@@ -2,41 +2,41 @@ import { isOfAir } from "@/src/sim/badAir"
 import { isAsleep } from "@/src/sim/beds"
 import { dayOf, minutesIntoDay, timeOf } from "@/src/sim/clock"
 import type { Config } from "@/src/sim/config"
-import { isKitchenOpen } from "@/src/sim/kitchen"
-import { seatWith, takenSeats, type Seat, type Seated } from "@/src/sim/seats"
+import type { Seat } from "@/src/sim/seats"
 import type { Guest } from "@/src/sim/state"
 import type { WholeState } from "./state"
-import { walkToGoal } from "@/src/sim/strolling"
-import { AS_GUEST } from "@/src/sim/townSeen"
-import { findRoom, type Place, type World } from "@/src/sim/world"
+import { findRoom, type World } from "@/src/sim/world"
 import { chance } from "@/src/outside/combat/sim/yard/chance"
-import { BAKER, hearing } from "./acts"
-import { lineOf } from "@/src/outside/town/sim/lines"
+import { hearing } from "./acts"
+import { lineOf, type LineId } from "@/src/outside/town/sim/lines"
+import { RESCUED } from "@/src/outside/town/sim/place"
 import { BREAD } from "@/src/outside/town/sim/gives"
-import { bakesAt, lobbySeats } from "./places"
+import { freeSeat, isAtIt } from "./residents"
 import { innHas, takenOut } from "./storeroom"
 import { heldIn } from "./held"
 import { withEvents } from "./events/now"
 import { FEVER } from "./events/numbers"
-import { walkersOf } from "./events/people"
-import type { Housemate, Town } from "./state"
+import type { Town } from "./state"
 
 /*
- * What has come of the nights at the inn by day: the guest who gets well, the baker with
- * a day of their own, and the bread.
+ * What has come of the nights at the inn by day: the guest who gets well, and
+ * the bread. Those who were brought home are in residents.ts.
  */
 
-/** Look of the baker, counted from 1 as all are: see lodgers.ts in src/render. */
-export const BAKER_LOOK = 17
-
-/* ---- Who is hurt, and who can't sleep ---- */
+/* ---- Who was ill, and who can't sleep ---- */
 
 /** So far off that nothing else comes of it. */
 const LONG = 1200
 
+/** Whether nobody has told yet of the first who is shut in out there, who still is. */
+const isUntold = ({ teller, heard, residents }: Town) => {
+  const [first] = RESCUED
+  return teller === undefined && !heard.includes(first) && !residents[first]
+}
+
 /**
  * What the guest of the first morning tells whoever has just checked them out. To nobody else,
- * nor once they are gone.
+ * nor once they are gone. The next one who is checked out tells of who is shut in out there.
  */
 export const stepLeaver = (
   before: WholeState,
@@ -44,7 +44,8 @@ export const stepLeaver = (
   town: Town,
 ): Town => {
   const { leaver, ...rest } = town
-  if (leaver === undefined) return town
+  if (leaver === undefined)
+    return isUntold(town) ? told(before, after, town) : town
   const planIn = ({ guests }: WholeState) =>
     guests.find(({ id }) => id === leaver)?.plan
   const plan = planIn(after)
@@ -52,11 +53,25 @@ export const stepLeaver = (
   if (planIn(before) !== "checkOut" || plan !== "leave") return town
   const by = before.players.find(({ talk }) => talk?.guest === leaver)
   if (!by) return rest
-  const line = "leaverTells"
-  return {
-    ...hearing(rest, lineOf(line).hears),
-    talks: { ...rest.talks, [by.id]: { who: leaver, line, page: 0 } },
+  return telling(rest, by.id, leaver, "leaverTells")
+}
+
+const telling = (town: Town, to: string, who: string, line: LineId): Town => ({
+  ...hearing(town, lineOf(line).hears),
+  talks: { ...town.talks, [to]: { who, line, page: 0 } },
+})
+
+/** With who is shut in out there told of by whoever a player has just checked out. */
+const told = (before: WholeState, after: WholeState, town: Town): Town => {
+  const planIn = ({ guests }: WholeState, who: string) =>
+    guests.find(({ id }) => id === who)?.plan
+  for (const { id, talk } of before.players) {
+    const who = talk?.guest
+    if (!who || planIn(before, who) !== "checkOut") continue
+    if (planIn(after, who) === "leave")
+      return telling(town, id, who, "tellerTells")
   }
+  return town
 }
 
 /** The room with what the inn has of food and water. */
@@ -148,34 +163,6 @@ export const withoutTheirCalls = (
   }
 }
 
-/** The seat of the baker, as nobody else is to sit down there. */
-export const keptSeatsOf = (
-  town: Town | undefined,
-  guests: WholeState["guests"] = [],
-): Pick<Seated, "keptSeats"> => {
-  if (!town) return {}
-  const held = heldIn(town)
-  const seats = [
-    town.baker?.seat,
-    ...guests.map(({ id, seat }) => (held.includes(id) ? seat : undefined)),
-  ].filter((seat) => seat !== undefined)
-  return seats.length === 0 ? {} : { keptSeats: seats }
-}
-
-/** A free seat in the lobby, by chance. */
-const freeSeat = (
-  world: World,
-  state: WholeState,
-  what: string,
-): Seat | null => {
-  const taken = takenSeats({ ...state, ...keptSeatsOf(state.town) })
-  const free = lobbySeats(world).filter(({ id }) => !taken.has(id))
-  const day = Math.floor(state.step / 18000)
-  return free.length > 0
-    ? free[chance(state.town?.seed ?? 0, what, day, free.length)]
-    : null
-}
-
 /** The guest who was ill, a bit better each day, and up in the lobby in the end: see events/fever.ts. */
 export const stepPatient = (
   world: World,
@@ -226,109 +213,6 @@ export const released = (guest: Guest, now: number, config: Config): Guest => ({
   restless: { ...guest.restless, at: Math.floor(now), level: 0 },
 })
 
-/* ---- The baker ---- */
-
-/** Where they are from when on, in minutes after midnight. Without a kitchen they only sit. */
-const ROUTINE: readonly Readonly<{ from: number; at: "work" | "seat" }>[] = [
-  { from: 0, at: "work" },
-  { from: 10 * 60 + 30, at: "seat" },
-  { from: 12 * 60, at: "work" },
-  { from: 16 * 60, at: "seat" },
-  { from: 17 * 60 + 45, at: "work" },
-  { from: 19 * 60 + 15, at: "seat" },
-  { from: 23 * 60, at: "work" },
-]
-
-const without = ({ seat: _, ...rest }: Housemate): Housemate => {
-  void _
-  return rest
-}
-
-const isAt = (one: Place, other: Place) =>
-  one.x === other.x && one.y === other.y
-
-/** The state with the baker a step further through their day. By night they are where they are to be at once. */
-export const stepBakersDay = (
-  world: World,
-  state: WholeState,
-  town: Town,
-  isFast: boolean,
-  config: Config,
-): WholeState => {
-  const { baker } = town
-  if (!baker) return { ...state, town }
-  const minute = minutesIntoDay(timeOf(state, config), config) % 1440
-  const canWork = isKitchenOpen(state, config)
-  const { at } = canWork
-    ? (ROUTINE.findLast(({ from }) => minute >= from) ?? ROUTINE[0])
-    : { at: "seat" as const }
-  const work = bakesAt(world, config)
-  if (!work) return { ...state, town }
-  const seat = seatWith(world, baker.seat)
-  const next = (more: Housemate, doors = state.doors): WholeState => ({
-    ...state,
-    doors,
-    town: { ...town, baker: more },
-  })
-  if (isFast && canWork) return next({ since: baker.since, place: work })
-  const isDown = seat && isAt(baker.place, seat.down)
-  if (at === "seat" && isDown) return { ...state, town }
-  if (at === "work" && seat)
-    return next({
-      ...without(baker),
-      ...(isDown && { place: seat.beside }),
-    })
-  if (at === "seat" && !seat) {
-    const free = freeSeat(world, state, `baker ${ROUTINE.length} ${minute}`)
-    if (free) return next({ ...baker, seat: free.id })
-  }
-  const goal = at === "seat" && seat ? seat.beside : work
-  if (isAt(baker.place, goal) && !baker.through)
-    return at === "seat" && seat
-      ? next({ ...baker, place: seat.down })
-      : { ...state, town }
-  const { through: _, ...standing } = baker
-  void _
-  const { place, through, doors } = walkToGoal(
-    ...([world, state, baker, goal, config] as const),
-  )
-  return next({ ...standing, place, ...(through && { through }) }, doors)
-}
-
-/** The baker as a guest, as they are drawn. */
-const asGuest = (world: World, { place, through, seat }: Housemate): Guest => {
-  const has = seatWith(world, seat)
-  const isDown = has !== undefined && isAt(place, has.down)
-  return {
-    ...{ ...AS_GUEST, id: BAKER, room: null, look: BAKER_LOOK, place },
-    plan: "leave",
-    tired: { ...AS_GUEST.tired, isFalling: false },
-    ...(through && { through }),
-    ...(isDown && { plan: "sit", doing: "sitting", seat: has.id }),
-  }
-}
-
-const known = new WeakMap<Town, Readonly<{ of: WholeState; is: WholeState }>>()
-
-/** A state with the baker among the guests, and whom the day brought, as they are drawn. */
-export const withHousemates = (world: World, state: WholeState): WholeState => {
-  const { town } = state
-  if (!town?.baker && !town?.events) return state
-  const more = [
-    ...(town.baker ? [asGuest(world, town.baker)] : []),
-    ...walkersOf(town.events),
-  ].filter(({ id }) => state.guests.every((guest) => guest.id !== id))
-  if (more.length === 0) return state
-  const before = known.get(town)
-  if (before?.of === state) return before.is
-  const is = {
-    ...state,
-    guests: [...state.guests, ...more],
-  }
-  known.set(town, { of: state, is })
-  return is
-}
-
 /* ---- The bread ---- */
 
 /** From when on there is some, and until when somebody would like any, in minutes after midnight. */
@@ -353,10 +237,11 @@ export const stepBread = (
   town: Town,
   config: Config,
 ): Town => {
-  if (!town.baker || !isKitchenOpen(state, config)) return town
+  const { baker } = town.residents
+  if (!baker || !isAtIt(state, "baker", config)) return town
   const now = timeOf(state, config)
   const [day, minute] = [dayOf(now, config), minutesIntoDay(now, config)]
-  const { bread, baker } = town
+  const { bread } = town
   // Flour may come in later on a day that began without any.
   const isIdle =
     bread?.day === day &&

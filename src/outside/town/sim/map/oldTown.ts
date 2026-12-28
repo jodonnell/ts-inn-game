@@ -32,7 +32,7 @@ export const OLD_TOWN: Plan = {
   },
   // The chemist's stock, behind the shop
   whenNeeded: { "shelf 66.4 67.4": "medicine" },
-  baker: { x: 59, y: 56 },
+  people: { armorer: { x: 44, y: 56 }, baker: { x: 59, y: 56 } },
   lakeside: LAKESIDE.lakeside,
   solids: LAKESIDE.solids,
   water: LAKESIDE.water,

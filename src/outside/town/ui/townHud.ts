@@ -8,14 +8,19 @@ import { whatIn, type Pack } from "@/src/outside/town/sim/packing"
 import { bagBeside } from "@/src/outside/town/sim/bags"
 import { loudnessOf, type Loudness } from "@/src/outside/town/sim/carrying"
 import { clockOf } from "@/src/outside/town/sim/clock"
-import { canFree } from "@/src/outside/town/sim/baker"
+import { canFree } from "@/src/outside/town/sim/freeing"
 import { dropBeside } from "@/src/outside/town/sim/drops"
 import { FOUND, takenUp } from "@/src/outside/town/sim/gives"
 import { DAY } from "@/src/outside/town/sim/hours"
 import { NIGHT } from "@/src/outside/town/sim/numbers"
 import { doesAtPump, type PumpDoes } from "@/src/outside/town/sim/pumping"
 import { doesAtCar, type SiphonDoes } from "@/src/outside/town/sim/siphoning"
-import { TILE, type LootId, type TownMap } from "@/src/outside/town/sim/place"
+import {
+  TILE,
+  type LootId,
+  type RescuedId,
+  type TownMap,
+} from "@/src/outside/town/sim/place"
 import { hasFuel, isFuelThere } from "@/src/outside/town/sim/firstTrip"
 import { farBetween } from "@/src/outside/combat/sim/yard/geometry"
 import {
@@ -162,7 +167,12 @@ export type StreetHud = Readonly<{
   hint: Hint | null
   /** What keys do is of use in the first moments of the first night. */
   isNew: boolean
-  baker: Readonly<{ does: Freed["does"]; line: number }> | null
+  /** What whoever is shut in out there says, or goes with one, by what they are doing. */
+  captive: Readonly<{
+    who: RescuedId
+    does: Freed["does"]
+    line: number
+  }> | null
   /** The same of a guest of the inn who sat out there. */
   stray: Readonly<{ does: Freed["does"]; line: number }> | null
 }>
@@ -221,7 +231,7 @@ const promptOf = (
   const own = yard.fighters[id]
   if (!own || own.down || night.searches[id] || canHelp(yard, id, YARD))
     return null
-  if (canFree(night.baker, own)) return "free"
+  if (canFree(night.captive, own)) return "free"
   if (canFree(night.stray, own)) return "helpUp"
   const bag = bagBeside(night, own)
   if (bag !== null)
@@ -241,12 +251,12 @@ const promptOf = (
   return drop === null ? null : "dropIsTooBig"
 }
 
-/** For how long the baker says a thing, in steps, and how many of a hundred times they do. */
+/** For how long somebody says a thing, in steps, and how many of a hundred times they do. */
 const SAYS = { steps: 70, share: 55 }
 
 const saysOf = (
   { seed, ...night }: Night,
-  who: "baker" | "stray",
+  who: "captive" | "stray",
   step: number,
   lines: number,
 ) => {
@@ -276,6 +286,7 @@ export const streetHudOf = (
   const night = town.night!
   const pack = night.packs[id] ?? []
   const own = yard.fighters[id]
+  const captiveSays = saysOf(night, "captive", step, MANY)
   const isInDoor = own && !own.down && isIn(own, map.home.door)
   return {
     clock: clockIn(map, yard, night, id),
@@ -297,7 +308,7 @@ export const streetHudOf = (
           ? "without"
           : "in",
     isNew: !night.first && town.nights <= 1 && step - night.began < NEW,
-    baker: saysOf(night, "baker", step, MANY),
+    captive: captiveSays && { who: night.captive!.who, ...captiveSays },
     stray: saysOf(night, "stray", step, MANY),
   }
 }

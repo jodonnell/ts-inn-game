@@ -256,6 +256,12 @@ describe("startGame", () => {
     expect(troubles.due).toMatchObject([{ id }])
   })
 
+  it("begins beside the armorer, if asked to", async () => {
+    window.history.replaceState(null, "", "/?new&e2e=1&event=town-armorer")
+    await start()
+    expect(stateNow()!.town!.night!.captive).toMatchObject({ who: "armorer" })
+  })
+
   it("begins in bad air in a game with a town, if asked to", async () => {
     window.history.replaceState(null, "", "/?new&e2e=1&event=town-bad-air")
     await start()
