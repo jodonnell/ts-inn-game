@@ -257,8 +257,8 @@ Chosen from the user's notes on 2026-12-28, to be built while they sleep. They c
 
 - [ ] 6.1 **Eight more events,** made for this world as those of 3.12 are, each to upset a plan rather than to add a chore. The notes call events what
       keeps the days fresh. Which ones is chosen by what upsets each part of a day: the desk, breakfast, the generator, a trip, the night.
-- [ ] 6.2 **Rounds and better guns from scrap.** Ambrose makes rounds from what is found, and betters each gun in a few steps that one feels:
-      a larger magazine, a quicker reload, less noise. It costs metal and money, by the list of 3.19.
+- [x] 6.2 **Rounds and better guns from scrap.** Ambrose has a panel with all that he makes: rounds for metal, three steps for each gun and one for the knife. What each step
+      does for a trip is in `raid.md`.
 - [ ] 6.3 **More rooms, cheaply.** Whoever is saved takes a room for good, so doing well makes one poorer. Rooms are built by hand from wood
       and metal, as Rooms 4 and 5 are, one after another beyond those, until all who can be saved and four guests fit.
 - [ ] 6.4 **Guests who come back.** Five of them, with a name, a face, a want and a small story over three visits, who remember what one did.
