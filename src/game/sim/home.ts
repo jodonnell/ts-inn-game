@@ -101,21 +101,23 @@ export const seated = (guest: Guest, seat: Seat, now: number): Guest => ({
 })
 
 /**
- * Somebody as they were, but for a hot dinner that they have forgotten by now, and what the
- * air does to them, or has them say.
+ * Somebody as they were, but for a hot dinner that they have forgotten by now, their door once
+ * it isn't left open any more, and what the air does to them, or has them say.
  */
 const asTheyAre = (was: Guest, now: Guest): Guest => {
   const isFed = was.dined === undefined || now.dined !== undefined
+  const isLeft = was.doorLeft === undefined || now.doorLeft !== undefined
   const isSaid = isOfAir(was) || isOfAir(now)
   const isSame = was.dizzy === now.dizzy && was.badAir === now.badAir
-  if (isFed && isSame && !isSaid) return was
-  const { dined, dizzy: _, badAir: __, says: before, ...rest } = was
+  if (isFed && isLeft && isSame && !isSaid) return was
+  const { dined, doorLeft, dizzy: _, badAir: __, says: before, ...rest } = was
   void [_, __]
   const says = isSaid ? now.says : before
   return {
     ...rest,
     ...(says && { says }),
     ...(isFed && dined !== undefined && { dined }),
+    ...(isLeft && doorLeft !== undefined && { doorLeft }),
     ...(now.dizzy && { dizzy: true }),
     ...(now.badAir && { badAir: true }),
   }
