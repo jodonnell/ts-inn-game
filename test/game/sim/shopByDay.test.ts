@@ -52,6 +52,9 @@ describe.each([{ players: ["ann"] }, { players: ["ann", "bob"] }])(
         const open = opened(players, hour * 60)
         expect(shopOf(open)).toBe("shop")
         expect(homeHudOf(world, open, "ann")!.prompt).toBeNull()
+        // The slip would lie over it.
+        expect(homeHudOf(world, before, "ann")!.isReading).toBe(false)
+        expect(homeHudOf(world, open, "ann")!.isReading).toBe(true)
       }
       const sent = withShopOpen(begun(players), "ann", config)
       expect(shopOf(sent)).toBe("shop")

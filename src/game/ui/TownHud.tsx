@@ -193,7 +193,7 @@ export const TownHud = ({
             : null
   return (
     <div className="hud town-home">
-      {!hud.isInBed && (
+      {!hud.isInBed && !hud.isReading && (
         <aside className="town-slip note">
           <h3>{text.heard}</h3>
           <ul>
