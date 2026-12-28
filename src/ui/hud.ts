@@ -246,6 +246,7 @@ export const createHud = (
   world: World,
   pictures: Pictures,
   playerId: string,
+  configOf: (state: GameState) => Config = () => CONFIG,
 ): (() => Hud | null) => {
   let seen: GameState | undefined
   let hud: Hud | null = null
@@ -261,7 +262,7 @@ export const createHud = (
     if (seen && frame && isBellRung(seen, frame.current, CONFIG))
       rungAt = frame.current.step
     seen = frame?.current
-    const now = frame && hudOf(world, frame, playerId, CONFIG)
+    const now = frame && hudOf(world, frame, playerId, configOf(frame.current))
     const next = now ? withBell(now, frame.current) : null
     if (JSON.stringify(next) !== JSON.stringify(hud)) hud = next
     return hud

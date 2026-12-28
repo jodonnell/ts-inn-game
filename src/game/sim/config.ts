@@ -37,6 +37,10 @@ export const TOWN_CONFIG: Config = {
   },
 }
 
+/** By which of them a game goes: one without a town is the inn as it is by itself. */
+export const configOf = (state: object): Config =>
+  "town" in state && state.town ? TOWN_CONFIG : CONFIG
+
 const stepsOf = (seconds: number) =>
   Math.round(seconds * TOWN_CONFIG.stepsPerSecond)
 const ASLEEP = stepsOf(3.5)

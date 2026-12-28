@@ -3,6 +3,7 @@ import { stateOf } from "@/src/game/sim/check"
 import { TOWN_CONFIG as config } from "@/src/game/sim/config"
 import { behindDesk, withShopOpen } from "@/src/game/sim/shopByDay"
 import type { WholeState } from "@/src/game/sim/state"
+import { gameRules } from "@/src/game/session/rules"
 import { homeHudOf } from "@/src/game/ui/homeHud"
 import { NO_INPUT, type Inputs } from "@/src/shared/sim/input"
 import { dayOf, timeOf } from "@/src/sim/clock"
@@ -99,6 +100,17 @@ describe.each([{ players: ["ann"] }, { players: ["ann", "bob"] }])(
         ({ players: [ann] }) => ann.inBed !== undefined,
       )
       expect(slept.players[0].inBed).toBeDefined()
+    })
+
+    it("has nobody to hire, for the player as for the rules, unless there is no town", () => {
+      const open = ready(players)
+      const { town: _, ...classic } = open
+      void _
+      const asked = askedOf(world, open, "ann", config)!
+      expect(gameRules.askedOf(open, "ann")).toEqual(asked)
+      const hires = gameRules.askedOf(classic, "ann")!
+      expect(hires.choices).toContain("lyle")
+      expect(asked.choices).not.toContain("lyle")
     })
 
     it("lets time go on", () => {
