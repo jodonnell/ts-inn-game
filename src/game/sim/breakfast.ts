@@ -3,7 +3,7 @@ import { dayOf, minutesIntoDay, timeOf } from "@/src/sim/clock"
 import type { Config } from "@/src/sim/config"
 import { keyCarriedBy } from "@/src/sim/keys"
 import { allCarriedBy } from "@/src/sim/litter"
-import { isInReach } from "@/src/sim/reach"
+import { isInReach, nearest } from "@/src/sim/reach"
 import type { Player } from "@/src/sim/state"
 import {
   findRoom,
@@ -15,6 +15,7 @@ import {
 import { middleOf, type Rect } from "@/src/shared/sim/places"
 import { isFed, PORTIONS, portionsOf, withEaten } from "./portions"
 import type { Town, WholeState } from "./state"
+import { chestIn } from "./storeroom"
 
 /*
  * One breakfast for everybody. Somebody fetches a box of food from the larder in the morning and
@@ -25,6 +26,8 @@ import type { Town, WholeState } from "./state"
 
 /** Until when it can be fetched, in minutes after midnight, and guests help themselves. */
 export const HELP_THEMSELVES = 9 * 60 + 30
+/** Whoever hasn't had any by then does without. */
+export const TOO_LATE = 12 * 60
 
 export type Breakfast = Readonly<{
   day: number
@@ -75,6 +78,21 @@ export const without = ({ carries: _, ...rest }: Breakfast): Breakfast => {
 export const isForSomebody = ({ guests }: Pick<WholeState, "guests">) =>
   guests.some(({ room }) => room !== null)
 
+export const hasHandsFree = (state: WholeState, id: string): boolean =>
+  allCarriedBy(state, id).length === 0 &&
+  !hasCart(state, id) &&
+  keyCarriedBy(state.keys, id) === undefined
+
+/** Whether it is the larder that they are at, and not the chest beside it. */
+const isAtLarder = (world: World, place: Place, config: Config): boolean => {
+  const larder = pieceOf(world, "larder")
+  const chest = chestIn(world)
+  return (
+    isAt(world, place, larder, config) &&
+    nearest(place, [larder!, ...(chest ? [chest] : [])]) === larder
+  )
+}
+
 /** What E does for a player that has to do with it, if anything. */
 export const breakfastActOf = (
   world: World,
@@ -103,13 +121,9 @@ export const breakfastActOf = (
     minute >= config.bedtime.wakeAt &&
     minute < HELP_THEMSELVES &&
     portionsOf(town) > 0
-  const hasHandsFree = () =>
-    allCarriedBy(state, id).length === 0 &&
-    !hasCart(state, id) &&
-    keyCarriedBy(state.keys, id) === undefined
   return isToFetch &&
-    isAt(world, place, pieceOf(world, "larder"), config) &&
-    hasHandsFree()
+    isAtLarder(world, place, config) &&
+    hasHandsFree(state, id)
     ? "fetch"
     : null
 }

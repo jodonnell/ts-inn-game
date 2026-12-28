@@ -10,9 +10,11 @@ import { findRoom, isInStreet, roomAt, type World } from "@/src/sim/world"
 import { chance } from "@/src/outside/combat/sim/yard/chance"
 import {
   breakfastTable,
+  hasHandsFree,
   HELP_THEMSELVES,
   isAt,
   isForSomebody,
+  TOO_LATE,
   todays,
   without,
   type Breakfast,
@@ -33,16 +35,17 @@ const EATS = { least: 20, more: 12 }
 /** Every so many steps one more sets off for it. */
 const APART = 20
 
-/** Whether they still have it in hand: they are up, at the inn, and haven't walked off with the rest. */
+/** Whether they still have it in hand: they are up, at the inn, with nothing else in hand, and haven't walked off with the rest. */
 const stillCarries = (
   world: World,
-  { players }: WholeState,
+  state: WholeState,
   { carries, set }: Breakfast,
   config: Config,
 ): boolean => {
-  const player = players.find(({ id }) => id === carries)
+  const player = state.players.find(({ id }) => id === carries)
   if (!player || player.away || player.inBed !== undefined) return false
   if (isInStreet(world, player.place)) return false
+  if (!hasHandsFree(state, player.id)) return false
   if (!set) return true
   // A step to the side isn't walking off.
   const near = { ...config, reach: 2 * config.reach }
@@ -217,7 +220,7 @@ export const stepBreakfast = (
     return breakfast.isOver ? state : serving(world, state, breakfast, config)
   const isTheirs = minute >= HELP_THEMSELVES && breakfast.carries === undefined
   if (isFed(town, day) || !isTheirs || portionsOf(town) === 0) return state
-  if (!isForSomebody(state)) return state
+  if (minute >= TOO_LATE || !isForSomebody(state)) return state
   const set = { since: state.step, how: "alone" } as const
   return {
     ...state,

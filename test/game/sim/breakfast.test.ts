@@ -5,10 +5,12 @@ import { stateOf } from "@/src/game/sim/check"
 import { TOWN_CONFIG as CONFIG } from "@/src/game/sim/config"
 import { breakfastHudOf } from "@/src/game/ui/breakfastHud"
 import { portionsOf, PORTIONS } from "@/src/game/sim/portions"
+import { chestIn } from "@/src/game/sim/storeroom"
 import { hasNoFood } from "@/src/game/sim/supplies"
 import type { WholeState } from "@/src/game/sim/state"
 import { timeOf } from "@/src/sim/clock"
 import { innWorld } from "@/src/sim/rooms"
+import { isInReach, nearest } from "@/src/sim/reach"
 import { stayOf } from "@/src/sim/stays"
 import {
   after,
@@ -186,6 +188,42 @@ describe("guests at breakfast", () => {
     expect(does(cleared)).toBe("setOut")
     expect(isLetIn(cleared)).toBe(true)
   })
+})
+
+it("is taken by nobody once the morning is over, as by who gets the first room that day", () => {
+  const state = morning(2, 14)
+  const unfed = withTown(state, { supplied: undefined, breakfast: undefined })
+  const later = after(unfed, 5)
+  expect(portionsOf(later.town!)).toBe(2 * PORTIONS.box)
+  expect(later.town!.breakfast?.set).toBeUndefined()
+})
+
+it("goes back for who takes something else in their hands", () => {
+  const state = fetched(morning())
+  expect(state.town!.breakfast?.carries).toBe("ann")
+  const [room] = Object.keys(state.keys)
+  const key = { kind: "player", id: "ann" } as const
+  const both = { ...state, keys: { ...state.keys, [room]: key } }
+  expect(after(both, 1).town!.breakfast?.carries).toBeUndefined()
+})
+
+it("isn't fetched by who is nearer to the chest", () => {
+  const chest = chestIn(innWorld)!
+  const { furniture } = Object.values(innWorld.rooms).find((room) =>
+    room.furniture.includes(chest as (typeof room.furniture)[number]),
+  )!
+  const box = furniture.find(({ kind }) => kind === "larder")!
+  const state = morning()
+  const step = CONFIG.unitsPerTile / 2
+  const spots = Array.from({ length: 400 }, (_, i) => ({
+    x: chest.x + ((i % 20) - 10) * step,
+    y: chest.y + (Math.floor(i / 20) - 10) * step,
+  })).filter((at) => isInReach(at, box, CONFIG) && isInReach(at, chest, CONFIG))
+  expect(spots.length).toBeGreaterThan(0)
+  for (const at of spots)
+    expect(does(withAt(state, at)) === "fetch").toBe(
+      nearest(at, [box, chest]) === box,
+    )
 })
 
 describe("a morning on which nobody has a room", () => {
