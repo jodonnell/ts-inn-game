@@ -1,7 +1,5 @@
 import { dayOf, minutesIntoDay, timeOf, todayOf } from "@/src/sim/clock"
-import type { Config } from "@/src/sim/config"
 import { withCost, withEarned } from "@/src/sim/money"
-import type { World } from "@/src/sim/world"
 import { isOut } from "../people"
 import type { WholeState } from "../state"
 import { calledUp, freeGuests, minding, oneOf, sentBack } from "./guests"
