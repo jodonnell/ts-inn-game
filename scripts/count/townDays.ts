@@ -7,6 +7,7 @@ import { innWorld } from "@/src/sim/rooms"
 import { Bot, type Does } from "./bot"
 import { PLAYERS, seatsFor, type PlayerKind } from "./games"
 import { Team } from "./team"
+import { helpsInTown } from "./townHelps"
 
 /*
  * Days at the inn of a game with a town, for how much of them is left over: the bots stay in
@@ -30,7 +31,8 @@ export const playTown = ({ kind, players, seed, days }: TownSpec): TownDays => {
   const team = new Team()
   const seats = seatsFor(players)
   const bots = seats.map(
-    (id, i) => new Bot(PLAYERS[kind], seed + i * 104729, config, id, team),
+    (id, i) =>
+      new Bot(PLAYERS[kind], seed + i * 104729, config, id, team, helpsInTown),
   )
   let state: WholeState = afternoonInTown(innWorld, { seed, players: seats })
   const { town } = state
