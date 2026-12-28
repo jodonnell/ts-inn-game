@@ -5,6 +5,8 @@ import { drawnFor } from "@/src/game/sim/events/draw"
 import { FEVER } from "@/src/game/sim/events/numbers"
 import { eventInTown } from "@/src/game/sim/events/tryOut"
 import { heldIn } from "@/src/game/sim/held"
+import { goOut } from "@/src/game/sim/leaving"
+import { mapOf } from "@/src/outside/town/sim/theMap"
 import type { WholeState } from "@/src/game/sim/state"
 import { bedOf } from "@/src/sim/beds"
 import { timeOf, todayOf } from "@/src/sim/clock"
@@ -13,7 +15,16 @@ import { innWorld } from "@/src/sim/rooms"
 import { findRoom } from "@/src/sim/world"
 import { moneyOf } from "@/src/sim/money"
 import { MINUTES_PER_DAY } from "@/src/shared/sim/pace"
-import { after, atTime, begun, pressing, until, withAt, withTown } from "./days"
+import {
+  after,
+  atTime,
+  begun,
+  hidden,
+  pressing,
+  until,
+  withAt,
+  withTown,
+} from "./days"
 
 /* A guest who falls ill, and has to have medicine by the next evening. */
 
@@ -273,3 +284,48 @@ describe("two who are both at their bed", () => {
     expect(moneyOf(allOut(both(up))) - moneyOf(up)).toBe(FEVER.pays)
   })
 })
+
+describe.each([undefined, "old"] as const)(
+  "the medicine out there (%s)",
+  (map) => {
+    const { id } = mapOf(map).spots.find(
+      ({ whenNeeded }) => whenNeeded === "medicine",
+    )!
+    const on = (state: WholeState) => withTown(state, { map })
+    const manyIn = ({ town }: WholeState) =>
+      (town!.night!.lies[id] ?? []).filter((what) => what === "medicine").length
+    const gone = (state: WholeState) => goOut(state, state.town!)
+    /** As the same trip is without anybody ill. */
+    const usual = manyIn(gone(on(withTown(known, { events: undefined }))))
+
+    it("lies there only for somebody who needs it, until there is some", () => {
+      // Some may lie there by chance, as anywhere.
+      expect(usual).toBe(0)
+      expect(manyIn(gone(on(known)))).toBe(1)
+      expect(manyIn(gone(on(lies)))).toBe(1)
+      const pack = packOf(["medicine"])
+      for (const has of [
+        having(known, "medicine"),
+        withTown(known, { packs: { ann: pack } }),
+        given,
+      ])
+        expect(manyIn(gone(on(has)))).toBe(0)
+    })
+
+    it("is there too for who is out already as somebody falls ill", () => {
+      const [ann] = before.players
+      const people = {
+        ann: before.town!.people.ann,
+        bob: before.town!.people.ann,
+      }
+      const two = withTown(
+        on({ ...before, players: [ann, { ...ann, id: "bob" }] }),
+        { people },
+      )
+      const out = hidden(goOut(two, two.town!, false, ["bob"]))
+      expect(manyIn(out)).toBe(0)
+      const fell = until(out, (state) => feverOf(state) !== undefined)
+      expect(manyIn(fell)).toBe(1)
+    })
+  },
+)

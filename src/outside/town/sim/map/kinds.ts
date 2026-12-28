@@ -56,6 +56,7 @@ export type PlaceId =
   | "churchLane"
   | "avenue"
   /** Of the town in the woods */
+  | "ambulance"
   | ("millRoad" | "pumps" | "scrapyard" | "forest" | "camp" | "gasStation")
   | ("diner" | "dinerKitchen" | "dinerAlley" | "dinerLot")
 
@@ -142,7 +143,7 @@ export const LOW = [
   // Of the town along the highway
   ...(["lunchCounter", "pies", "hatch", "prep", "boothTable"] as const),
   ...(["shopCounter", "lift", "iceBox", "barrier"] as const),
-  ...(["campfire"] as const),
+  ...(["campfire", "stretcher"] as const),
 ] as const
 export const TALL = [
   ...(["lamp", "tree", "postbox", "booth", "kiosk", "car", "van"] as const),
@@ -182,7 +183,7 @@ export const TALL = [
   // Of the town along the highway
   ...(["boothBack", "jukebox", "grill", "workbench", "dumpster"] as const),
   ...(["fuelPump", "canopyPost", "dinerSign", "priceSign"] as const),
-  ...(["billboard", "streetlight"] as const),
+  ...(["billboard", "streetlight", "ambulance"] as const),
   ...(["trailer", "truckCab", "patrolCar"] as const),
   ...(["logPile", "logTrailer", "carvedSign", "arrowSign"] as const),
 ] as const

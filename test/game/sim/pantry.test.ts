@@ -38,9 +38,9 @@ describe("something in the pantry", () => {
         stock: { ...begun().town!.stock, food },
       }),
     )
-    expect(pantry.may!(some)).toBe(true)
-    expect(pantry.may!(none)).toBe(false)
-    expect(pantry.may!(withTown(some, { had: [] }))).toBe(false)
+    expect(pantry.may!(some, 1)).toBe(true)
+    expect(pantry.may!(none, 1)).toBe(false)
+    expect(pantry.may!(withTown(some, { had: [] }), 1)).toBe(false)
   })
 
   it("is about where the food is", () => {

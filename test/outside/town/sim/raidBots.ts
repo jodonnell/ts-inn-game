@@ -346,13 +346,15 @@ const beside = ({ things }: Arena, { x, y, width, height }: Spot): Point => {
   )
 }
 
-/** Something that always lies in the same place, and so many other places near to it. */
+/** Something that lies in the same place always, or once it is needed, and so many other places near to it. */
 const placesFor = (
   { spots }: TownMap,
   what: LootId,
   many: number,
 ): readonly Spot[] => {
-  const first = spots.find(({ always }) => always === what)!
+  const first = spots.find(
+    ({ always, whenNeeded }) => always === what || whenNeeded === what,
+  )!
   const others = spots
     .filter((spot) => spot !== first)
     .toSorted((one, other) => farBetween(first, one) - farBetween(first, other))

@@ -74,6 +74,8 @@ export type Spot = Rect &
     worth: Danger
     /** What is in there each night, until somebody has brought it home. */
     always?: LootId
+    /** What is put in there only once somebody at the inn needs it. */
+    whenNeeded?: LootId
   }>
 
 /** It gives a can of fuel, and is loud: see pumping.ts. */

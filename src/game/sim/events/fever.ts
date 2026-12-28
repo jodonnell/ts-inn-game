@@ -8,9 +8,11 @@ import { withEarned } from "@/src/sim/money"
 import type { Guest } from "@/src/sim/state"
 import type { World } from "@/src/sim/world"
 import type { LootId } from "@/src/outside/town/sim/place"
-import { withTip } from "../barter"
+import { mapOf } from "@/src/outside/town/sim/theMap"
+import { withTip, type Tip } from "../barter"
 import { heldIn } from "../held"
-import type { WholeState } from "../state"
+import { isAnywhere } from "../projects"
+import type { Town, WholeState } from "../state"
 import { handedOver, hasAtHand } from "../storeroom"
 import type { EventLineId } from "./lines"
 import { told, upAndAbout, walked, withEvents, withGuest } from "./now"
@@ -203,6 +205,17 @@ const heardOut: TownEvent["heardOut"] = (_, state, talk, playerId, config) => {
     default:
       return state
   }
+}
+
+/** What has to lie out there, as somebody at the inn needs it and nobody has any. */
+export const neededOutside = (town: Town): readonly Tip[] => {
+  const { fever } = town.events ?? {}
+  const what = "medicine"
+  if (!fever || fever.does === "leaves" || fever.given !== undefined) return []
+  if (isAnywhere(town, what)) return []
+  return mapOf(town.map).spots.flatMap(({ id: spot, whenNeeded }) =>
+    whenNeeded === what ? [{ spot, what }] : [],
+  )
 }
 
 export const fever: TownEvent = {

@@ -23,8 +23,8 @@ North is up. `n` is where one gets in.
 ```
       0        20        40        60        80        100       120
     0  . . . . . forest that goes on . . . . . | log | . . . . . . .
-              :     ( behind the diner )       | truck and its logs
-   14         :     n                          |  l  |
+  ( ambu-     :     ( behind the diner )       | truck and its logs
+   14 lance ) - - - n                          |  l  |
               :   [ D I N E R  kitchen ]- - path - - |      ( scrap )
               :   [    counter         ]   :camp:    |- path -  n
    27         :   [    booths          ]   (tent)    |bus [ S T A T I O N ]
@@ -48,7 +48,7 @@ All is data, in `src/outside/town/sim/map/`:
 
 | File                        | What it has                                                                            |
 | --------------------------- | -------------------------------------------------------------------------------------- |
-| `diner.ts`, `gasStation.ts` | A place each, from a corner of its own: house, things, ground, who is there, what lies |
+| `diner.ts`, `gasStation.ts`, `ambulance.ts` | A place each, from a corner of its own: house, things, ground, who is there, what lies |
 | `part.ts`                   | What such a part is, and `partAt(corner, part)`, which puts it into a map              |
 | `forest.ts`                 | Firs, paths, the logging road and what closes it. Trees leave out clearings and ways   |
 | `roadsideTown.ts`           | Where each part is, north of the highway                                               |
@@ -87,7 +87,8 @@ The gas station is made the same way, in `src/outside/town/render/`:
 | Place                | Danger | Why go there                      | Who is there                                               |
 | -------------------- | ------ | --------------------------------- | ---------------------------------------------------------- |
 | **The diner**        | 3      | Food, flour, Basil, a trophy      | Booths and stools full, most asleep. The cook at the grill |
-| **The gas station**  | 2      | Fuel, water, medicine, a painting | One in the shop, a mechanic at the bench, some about it    |
+| **The gas station**  | 2      | Fuel, water, a painting | One in the shop, a mechanic at the bench, some about it    |
+| **The ambulance** | 2 | Medicine, while somebody at the inn needs it (`whenNeeded`) | Nobody |
 | **The forest**       | 2      | Two ways round the back           | A few who wander                                           |
 | **The camp**         | 2      | What somebody left in a hurry     | One who may have been the camper                           |
 | **The logging road** | 2      | A bus to look through, and cover  | One at the bus, one at the logs                            |

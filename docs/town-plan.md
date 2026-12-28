@@ -17,7 +17,7 @@ In the user's words:
 | From outside                    | At the inn                                                                                | Which sends one out again             |
 | ------------------------------- | ----------------------------------------------------------------------------------------- | ------------------------------------- |
 | The baker, freed                | Stays, bakes, sits in the lobby. Bread is ordered and paid for                            | Tells of a house further on           |
-| Medicine                        | A hurt guest gets better day by day, then pays and thanks                                 | Tells of the same house, if not known |
+| Medicine                        | A guest with a fever gets better day by day, then pays and thanks                                 | Tells of the same house, if not known |
 | Flour                           | More loaves the next morning                                                              |                                       |
 | A box of food                   | A breakfast for everybody, or two thin ones                                               | The slip says so as soon as one is up |
 | A box of water                  | A day of it for everybody. Without, guests mind by noon                                   | The slip says so as soon as one is up |
@@ -49,7 +49,11 @@ usual game has nothing of it.
 
 ### By day
 
-- A guest came in hurt, lies in their room and asks for medicine. Another in the lobby tells of somebody who knocks in the
+- On the third day somebody who stays at the inn falls ill (`src/game/sim/events/fever.ts`), and lies in bed until the evening
+  after that. With medicine they get better. A glass of water buys some hours, once. Too late, a car comes for them, and they
+  pay nothing. Later it may come again, but seldom. Medicine lies out there only for as long as somebody needs it and there
+  is none at the inn or in a backpack: `whenNeeded` of a spot.
+- A guest in the lobby tells of somebody who knocks in the
   bakery at night. What was heard is on a slip at the lower right, with what is on the shelf and where a suitcase lies.
 - Few calls, no evening bill: `src/game/sim/config.ts`.
 - On about every second day something goes wrong, but never on the first: one thing at most, and none of the last five
@@ -119,7 +123,7 @@ comes home with whoever found them, also if the other stays out. They don't come
   game puts its fuel down by itself, for either player to pour it, and who leaves the game for good has all put away but weapons.
   Nothing in a backpack is the inn's: neither the baker nor what is made for the night takes from there. Only what is handed
   over by whoever carries it comes out of there too, before the inn's own: a can for the generator, medicine for the guest who
-  is hurt, and the small thing that a guest asks for (`handedOver`).
+  is ill, and the small thing that a guest asks for (`handedOver`).
 - The slip says so the first time that one comes home with something, until it is put away or taken out again
   (`Town.unpacks`). What is to be built says so as well to who has some of what it lacks in their backpack.
 - E opens it, with the backpack beside it. The keys, the mouse and the gamepad are those of a search outside, but things in
@@ -356,5 +360,5 @@ What has to be so, and what `test/outside/town/sim/theMap.test.ts` checks of whi
 - A spot is searched from as far as `NIGHT.reach`, with nothing between that is high, however thin a wall is.
 - All ids are unique, and those of spots stay the same, as the state keeps what was searched by them.
 - Nobody begins inside the area that is home, or the night would be over at once.
-- `baker` is among the people. `medicine`, `trophy`, `flour` and `burner` are each always in some spot.
+- `baker` is among the people. `trophy`, `flour` and `burner` are each always in some spot, and `medicine` has one for when it is needed.
 - No den is within 10 tiles of the inn's door.

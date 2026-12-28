@@ -20,6 +20,8 @@ import { along, meets } from "@/src/outside/combat/sim/yard/geometry"
 import { YARD } from "@/src/outside/combat/sim/yard/numbers"
 import { RAID } from "@/src/outside/combat/sim/raid/numbers"
 import { wayRound } from "@/src/outside/combat/sim/yard/paths"
+import { spotsWithin } from "@/src/outside/town/sim/nearHome"
+import { WARES } from "@/src/outside/town/sim/gives"
 import { street } from "../field"
 import { TILE, walkedFrom, walks } from "./walking"
 
@@ -133,6 +135,34 @@ describe("the roadside town", () => {
       radius,
     )
     for (const at of others) expect.soft(through.isReached(at)).toBe(true)
+  })
+
+  it("has an ambulance some way beyond the diner, where nobody waits", () => {
+    const { at } = ROADSIDE.places.find(({ id }) => id === "ambulance")!
+    const it = { x: at.x * TILE, y: at.y * TILE }
+    const [far, ...doors] = [
+      it,
+      ...doorsOf("diner").map((door) => before(houseOf("diner"), door, 0.7)),
+    ].map((each) => reach.farTo(each))
+    for (const door of doors) expect(far).toBeGreaterThan(door)
+    for (const { x, y } of TOWN.dens)
+      expect(Math.hypot(x - it.x, y - it.y)).toBeGreaterThan(10 * TILE)
+    const [diner] = ["diner"].map(houseOf)
+    expect(
+      firsBetween(diner, { ...at, width: 0, depth: 0 }).length,
+    ).toBeGreaterThan(0)
+  })
+
+  it("has medicine there for who comes with a first filter, or runs", () => {
+    const isIn = (steps: number, pace: "walks" | "runs") =>
+      spotsWithin(TOWN, (steps * RAID.paces[pace]) / 100).some(
+        ({ whenNeeded }) => whenNeeded,
+      )
+    const { most } = NIGHT.clock
+    expect(isIn(most, "walks")).toBe(false)
+    // With some seconds left to look for it
+    expect(isIn(most - 6 * 20, "runs")).toBe(true)
+    expect(isIn(0.8 * WARES.filter.outdoors, "walks")).toBe(true)
   })
 
   it("has the inn by the lake right where its forest ends", () => {
