@@ -4,6 +4,9 @@ import { eventInTown } from "@/src/game/sim/events/tryOut"
 import { withHousemates } from "@/src/game/sim/home"
 import type { WholeState } from "@/src/game/sim/state"
 import { innHas } from "@/src/game/sim/storeroom"
+import { TOWN_CONFIG } from "@/src/game/sim/config"
+import { payBill } from "@/src/sim/checkingOut"
+import { paysInKind } from "@/src/sim/offers"
 import { isReadyToGive, isTaken } from "@/src/sim/freeRooms"
 import { innWorld } from "@/src/sim/rooms"
 import { findRoom, roomAt } from "@/src/sim/world"
@@ -82,6 +85,24 @@ describe("two groups at once", () => {
         guests.find(({ id }) => id === guest!.id)?.plan === "stay",
     )
     expect(stateOf(upThere, innWorld)).not.toBeNull()
+  })
+
+  it("asks nothing more of who moves in: what they gave is for a night", () => {
+    const { step } = given
+    const guest = given.guests.find(
+      ({ look, room }) => look === one.look && room,
+    )!
+    expect(paysInKind(guest)).toBe(true)
+    expect(guest.checksOut).toBe(guest.cameOn + 1)
+    const leaves = {
+      ...given,
+      guests: given.guests.map((each) =>
+        each === guest ? { ...each, plan: "checkOut" as const } : each,
+      ),
+    }
+    const paid = payBill(leaves, guest.id, null, step, TOWN_CONFIG)
+    const of = paid.payments.find((each) => each.guest === guest.id)
+    expect(of?.amount ?? 0).toBe(0)
   })
 
   it("has the others go with a word, for good", () => {

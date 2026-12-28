@@ -1,0 +1,74 @@
+import type { World } from "@/src/sim/world"
+import { numberOf } from "@/src/ui/hud/places"
+import type { HomeHud } from "./homeHud"
+import type { HomeWords } from "./homeWords"
+import type { TownWords } from "@/src/outside/town/ui/townWords"
+
+/* What the slip says of the day at the inn, and what guests say of it. */
+
+type Shown = Pick<HomeHud, "breakfast" | "favor">
+
+export const HomeNotes = ({
+  hud: { breakfast, favor, tips },
+  world,
+  text,
+  town: { loot, places, somewhere },
+}: Readonly<{
+  hud: Shown & Pick<HomeHud, "tips">
+  world: World
+  text: HomeWords
+  town: TownWords
+}>) => {
+  const { open } = favor
+  const words = text.favor
+  return (
+    <>
+      {breakfast.isDue && <p>{text.breakfast.isDue}</p>}
+      {breakfast.isToClear && <p>{text.breakfast.isToClear}</p>}
+      {breakfast.hasHalf && <p>{text.breakfast.hasHalf}</p>}
+      {open && (
+        <p>
+          {words.onSlip(numberOf(world, open.room), words.things[open.what])}{" "}
+          {open.isHere ? words.isHere : words.until(open.until)}
+        </p>
+      )}
+      {tips.map(({ what, place }, i) => (
+        <p key={i}>
+          {text.tip(loot[what], (place !== null && places[place]) || somewhere)}
+        </p>
+      ))}
+    </>
+  )
+}
+
+const oneOf = (lines: readonly string[], i: number) => lines[i % lines.length]
+
+/** Any number that is always the same for the same guest. */
+const numberFor = (id: string) =>
+  [...id].reduce((sum, each) => sum + each.charCodeAt(0), 0)
+
+/** Which guests say what now, each only one thing. */
+export const sayingsIn = (
+  { breakfast, favor }: Shown,
+  text: HomeWords,
+): readonly Readonly<{ id: string; line: string }>[] => {
+  const all: { id: string; line: string }[] = []
+  if (favor.says) {
+    const { guest, what, how } = favor.says
+    const { asks, things, waits, over } = text.favor
+    const lines =
+      how === "asks"
+        ? asks[what]
+        : how === "waits"
+          ? [waits(things[what])]
+          : over[how]
+    all.push({ id: guest, line: oneOf(lines, numberFor(guest)) })
+  }
+  const { says } = breakfast
+  if (says && says.guest !== favor.says?.guest)
+    all.push({
+      id: says.guest,
+      line: oneOf(text.breakfast.says[says.how], says.i),
+    })
+  return all
+}

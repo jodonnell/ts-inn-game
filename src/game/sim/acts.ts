@@ -23,7 +23,9 @@ import {
 import { DAY } from "@/src/outside/town/sim/hours"
 import { lineOf, type HeardId, type LineId } from "@/src/outside/town/sim/lines"
 import { bakesAt, besideBeds, besideDoor } from "./places"
+import { favorActOf, giveFavor, type SmallThing } from "./favors"
 import { isAtGenerator, lacksFor, refuel } from "./generator"
+import { breakfastActOf, doBreakfast, type AtBreakfast } from "./breakfast"
 import { doEventAct, eventActOf, type EventAct } from "./events/acts"
 import type { Town } from "./state"
 import { canOpenShop, withShopOpen } from "./shopByDay"
@@ -43,11 +45,13 @@ export type Act =
   | Readonly<{ kind: "buy"; ware: WareId; can: boolean }>
   /** A can is poured into the generator, unless there is none, or no room for it. */
   | Readonly<{ kind: "refuel"; lacks: "fuel" | "room" | null }>
+  | Readonly<{ kind: "give"; what: SmallThing }>
   | Readonly<{ kind: "openChest" }>
   | Readonly<{ kind: "takeBread" }>
   | Readonly<{ kind: "giveBread"; guest: string }>
   | Readonly<{ kind: "eat"; meal: MealId }>
   | Readonly<{ kind: "rest" }>
+  | Readonly<{ kind: "breakfast"; does: AtBreakfast }>
   | Readonly<{ kind: "openShop" }>
   /** What has to do with what the day brought: see events/. */
   | Readonly<{ kind: "event"; act: EventAct }>
@@ -186,7 +190,12 @@ export const actOf = (
   const { id, place } = player
   if (town.looks?.[id]) return null
   if (town.talks[id]) return { kind: "goOn" }
+  // What an event has them hear goes on before anything else, as any talk does.
   const event = eventActOf(world, state, player, config)
+  if (event?.does === "goOn") return { kind: "event", act: event }
+  // Then what a guest has asked for, before all else that they may want of one, or one of them
+  const gives = favorActOf(world, state, player, config)
+  if (gives) return { kind: "give", what: gives }
   if (event?.isNews) return { kind: "event", act: event }
   const near = [BAKER, town.patient?.id, town.teller]
     .filter((who) => who !== undefined)
@@ -206,6 +215,8 @@ export const actOf = (
       })
     : undefined
   if (wanted) return { kind: "giveBread", guest: wanted.guest }
+  const does = breakfastActOf(world, state, player, config)
+  if (does) return { kind: "breakfast", does }
   const bakery = bakesAt(world, config)
   if (
     (town.bread?.loaves ?? 0) > 0 &&
@@ -335,6 +346,10 @@ export const doAct = (
       return doEventAct(world, state, playerId, act.act, config)
     case "refuel":
       return refuel(state, config)
+    case "breakfast":
+      return doBreakfast(state, playerId, act.does, config)
+    case "give":
+      return giveFavor(state, playerId)
     case "openChest":
       return opened(state, playerId)
     case "takeBread": {

@@ -43,8 +43,12 @@ import { MAP_IDS } from "@/src/outside/combat/sim/yard/arena"
 import { isFoughtBy } from "@/src/outside/combat/sim/yard/check"
 import { areEventsIn, withInnsOwn } from "./events/check"
 import { TANK } from "./generator"
+import type { Breakfast } from "./breakfast"
+import type { Tip } from "./barter"
+import { FAVORS, type Favor } from "./favors"
 import type { Before, Meanwhile } from "./meanwhile"
 import { isOut, type Person } from "./people"
+import { PORTIONS } from "./portions"
 import type {
   Housemate,
   Look,
@@ -90,6 +94,28 @@ const townIn = (world: World): Is<Town> => {
     ),
     // In the largest one here, and by what they own below
     ...{ chest: isPackIn(CHEST), packs: listed(isPackIn(MOST_PLACES)) },
+    luxuries: maybe(isTrue),
+    asked: maybe(setOf(isId)),
+    tips: maybe(listOf(recordOf<Tip>({ spot: isId, what: isLoot }))),
+    favor: maybe(
+      recordOf<Favor>({
+        ...{ guest: isId, what: keyOf(FAVORS.pays), since: isStep },
+        ...{ over: maybe(keyOf({ got: 0, never: 0 })), said: maybe(isStep) },
+      }),
+    ),
+    ...{ opened: maybe(whole(1, PORTIONS.box - 1)), dishes: maybe(isTrue) },
+    breakfast: maybe(
+      recordOf<Breakfast>({
+        ...{ day: isDay, carries: maybe(isId), had: setOf(isId) },
+        set: maybe(
+          recordOf<NonNullable<Breakfast["set"]>>({
+            since: isStep,
+            how: keyOf({ thin: 0, proper: 0, alone: 0 }),
+          }),
+        ),
+        isOver: maybe(isTrue),
+      }),
+    ),
     looks: maybe(
       listed(recordOf<Look>({ since: isStep, stands: maybe(isTrue) })),
     ),

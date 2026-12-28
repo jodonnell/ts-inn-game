@@ -7,7 +7,7 @@ import type { Player } from "@/src/sim/state"
 import { isStuck } from "@/src/sim/walking"
 import { findRoom, type Place, type World } from "@/src/sim/world"
 import type { WholeState } from "../state"
-import { innHas, takenOut } from "../storeroom"
+import { PORTIONS, portionsOf, withFewer } from "../portions"
 import { told, walked, withEvents } from "./now"
 import { PANTRY } from "./numbers"
 import type { Pantry } from "./state"
@@ -72,7 +72,7 @@ const isAboutAt = (state: WholeState, config: Config): boolean => {
 
 const start: TownEvent["start"] = (world, state, config) => {
   const spots = spotsIn(world, config)
-  if (spots.length === 0 || innHas(state.town!, "food") === 0) return state
+  if (spots.length === 0 || portionsOf(state.town!) === 0) return state
   const place = spots[chance(state.town!.seed, "pantry", 0, spots.length)]
   const { step: since } = state
   const pantry: Pantry = {
@@ -157,13 +157,15 @@ const step: TownEvent["step"] = (world, state, many, config) => {
   const pantry = state.town?.events?.pantry
   if (!pantry) return state
   // What it ate is told first.
-  if (innHas(state.town!, "food") === 0 && !pantry.hasEaten)
+  if (portionsOf(state.town!) === 0 && !pantry.hasEaten)
     return withEvents(state, { pantry: undefined })
   // While all sleep it is somewhere there, and nobody sees where.
   const next = gone(world, state, pantry, config)
   const eats =
     next.does !== "curls" && passed(state, many, PANTRY.eats, config) > 0
-  const town = eats ? takenOut(state.town!, "food") : null
+  const { town: now } = state
+  const isLeft = now !== undefined && portionsOf(now) > 0
+  const town = eats && isLeft ? withFewer(now, PORTIONS.box) : null
   const fed = town ? { ...state, town } : state
   const { hasEaten, ...rest } = next
   if ((hasEaten || town) && passed(state, many, PANTRY.told, config) > 0)
@@ -187,6 +189,6 @@ export const pantry: TownEvent = {
   fromDay: 1,
   comes: PANTRY.comes,
   may: ({ town }) =>
-    town !== undefined && town.had.includes("food") && innHas(town, "food") > 0,
+    town !== undefined && town.had.includes("food") && portionsOf(town) > 0,
   ...{ start, step, pickedUp },
 }

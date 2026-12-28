@@ -4,7 +4,8 @@ import type { WholeState } from "@/src/game/sim/state"
 import { tick } from "@/src/game/sim/tick"
 import { afternoonInTown } from "@/src/game/sim/begin"
 import type { Town } from "@/src/game/sim/state"
-import type { Place } from "@/src/sim/world"
+import type { Furniture, Place } from "@/src/sim/world"
+import { isStuck } from "@/src/sim/walking"
 import { MINUTES_PER_DAY, stepsIn, timeOf } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { goOut } from "@/src/game/sim/leaving"
@@ -63,6 +64,26 @@ export const withAt = (
     id === undefined || each.id === id ? { ...each, place } : each,
   ),
 })
+
+/** Where one stands at a piece of furniture of the inn, before it if that can be. */
+export const beside = (kind: Furniture["kind"]): Place => {
+  const off = CONFIG.playerHalfSize + 1
+  for (const room of Object.values(innWorld.rooms)) {
+    const piece = room.furniture.find((each) => each.kind === kind)
+    if (!piece) continue
+    const { x, y, width, height } = piece
+    const [middleX, middleY] = [x + width / 2, y + height / 2]
+    const place = [
+      { x: middleX, y: y + height + off },
+      { x: x + width + off, y: middleY },
+      { x: x - off, y: middleY },
+    ]
+      .map((each) => ({ x: Math.round(each.x), y: Math.round(each.y) }))
+      .find((each) => !isStuck(each, room, CONFIG))
+    if (place) return place
+  }
+  throw new Error(`There is nowhere to stand at a ${kind}`)
+}
 
 /** The same moment, but at another time of that day. */
 export const atTime = (state: WholeState, minute: number): WholeState => {
