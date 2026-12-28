@@ -38,6 +38,7 @@ import type {
   Pantry,
   TwoGroups,
   Visit,
+  Vote,
   WentOut,
 } from "./state"
 
@@ -161,6 +162,12 @@ export const areEventsIn = (world: World): Is<EventsNow> => {
     ownAir: maybe(
       recordOf<OwnAir>({
         ...{ who: isId, at: isPlace, since: isStep, isPaid: maybe(isTrue) },
+      }),
+    ),
+    vote: maybe(
+      recordOf<Vote>({
+        ...{ who: isId, since: isStep, paid: maybe(listOf(isId)) },
+        does: keyOf({ comes: 0, asks: 0, trusts: 0 }),
       }),
     ),
     twoGroups: maybe(

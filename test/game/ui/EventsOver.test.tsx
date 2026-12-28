@@ -275,3 +275,14 @@ it("has on the slip that some wait for breakfast, until they go", () => {
   show(waiting("goes"))
   expect(slip()).toBeNull()
 })
+
+it("has on the slip that somebody is to stay in, once that is promised", () => {
+  const { id: who } = knocks.guests[0]
+  const asked = { who, does: "asks", since: knocks.step } as const
+  const show = mount(withTown(knocks, { events: { vote: asked } }))
+  const slip = () => screen.queryByText(/has to stay in until/)
+  expect(slip()).toBeNull()
+  const vote = { ...asked, does: "trusts", paid: [who] } as const
+  show(withTown(knocks, { events: { vote } }))
+  expect(slip()).not.toBeNull()
+})

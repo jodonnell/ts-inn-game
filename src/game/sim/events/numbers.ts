@@ -192,3 +192,12 @@ export const OWN_AIR = {
   /** It stands so far from where one comes in, and from its guest, in tiles. */
   clear: 0.8,
 } as const
+
+/** The guests want somebody to stay in: see vote.ts. Times are in minutes after midnight. */
+export const VOTE = {
+  comes: { from: 9 * 60 + 30, to: 11 * 60 },
+  /** Somebody is to be in until then. */
+  until: 17 * 60,
+  /** What each of them pays for that. */
+  pays: 20,
+} as const

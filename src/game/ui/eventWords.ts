@@ -8,7 +8,7 @@ import type { Locale } from "@/src/shared/ui/locale"
  */
 
 /** What is to be kept in mind of an event. */
-export type ReminderId = "onlyOne" | "noDiner" | "ownAir"
+export type ReminderId = "onlyOne" | "noDiner" | "ownAir" | "vote"
 
 type Offer = Readonly<{
   /** What E does, */
@@ -184,6 +184,11 @@ export const EVENT_WORDS: Readonly<Record<Locale, EventWords>> = {
         "It's a fan, a colander and most of your spare fuses. I've never felt better.",
         "I'm told it eats a little. I could pay for that. $70, until eight tonight?",
       ],
+      voteAsks: [
+        "We had a vote. You weren't there. It was about you.",
+        "Somebody is to stay in until five. Whenever you all go out, we sit and look at the door, and then somebody starts to hum. It was unanimous. One of us put up both hands.",
+        "We've passed a hat round. $20 a head, for your word. If you leave us alone, we want it back.",
+      ],
     },
     offers: {
       feverThirsts: {
@@ -222,6 +227,10 @@ export const EVENT_WORDS: Readonly<Record<Locale, EventWords>> = {
       ownAirAsks: {
         yes: "Take the $70, and let it run until 20:00",
         no: "Or walk off, and pull its plug. They'll mind, and leave tomorrow",
+      },
+      voteAsks: {
+        yes: "Give them your word, and take the money. Somebody has to stay in until 17:00",
+        no: "Or walk off. Whoever had to ask will mind",
       },
     },
     notes: {
@@ -282,6 +291,14 @@ export const EVENT_WORDS: Readonly<Record<Locale, EventWords>> = {
         "The plug is out, and the lights are white again. Somebody is packing.",
       ownAirOver: () =>
         "Whatever was humming in there has stopped, with a pop.",
+      voteHeld: () =>
+        "There has been a show of hands among the guests. One of them is coming down.",
+      voteLost: () =>
+        "The guests have been told that nobody promised anything. It's in the minutes.",
+      voteBroken: () =>
+        "Nobody was in. The guests have taken their money back, and held a second vote.",
+      voteKept: () =>
+        "It's five. The guests have voted to thank you. It was close.",
     },
     missing: (room, place) =>
       `Room ${room} isn't back from a short walk${place ? `, ${place}` : ""}.`,
@@ -292,6 +309,8 @@ export const EVENT_WORDS: Readonly<Record<Locale, EventWords>> = {
         "Three are waiting to be served. They'll sit down to whatever is set out.",
       ownAir: () =>
         "The generator burns three times as much. Something is plugged in, in one of the rooms.",
+      vote: () =>
+        "Somebody has to stay in until 17:00. The guests have paid for that.",
     },
     filter: {
       coughs: "The scrubber is coughing. Its filter has to be cleaned by hand.",
@@ -433,6 +452,11 @@ export const EVENT_WORDS: Readonly<Record<Locale, EventWords>> = {
         "Es un ventilador, un colador y casi todos sus fusibles de repuesto. Nunca he estado mejor.",
         "Me dicen que come un poco. Podría pagarlo. ¿70 dólares, hasta las ocho?",
       ],
+      voteAsks: [
+        "Hemos votado. Usted no estaba. Era sobre usted.",
+        "Alguien tiene que quedarse hasta las cinco. Cuando salen todos, nos sentamos a mirar la puerta, y entonces alguien empieza a tararear. Fue por unanimidad. Uno levantó las dos manos.",
+        "Hemos pasado el sombrero. 20 dólares por cabeza, a cambio de su palabra. Si nos dejan a solas, los queremos de vuelta.",
+      ],
     },
     offers: {
       feverThirsts: {
@@ -474,6 +498,10 @@ export const EVENT_WORDS: Readonly<Record<Locale, EventWords>> = {
       ownAirAsks: {
         yes: "Aceptar los 70 dólares, y dejarlo en marcha hasta las 20:00",
         no: "O alejarse, y desenchufarlo. Le molestará, y se marchará mañana",
+      },
+      voteAsks: {
+        yes: "Darles su palabra, y aceptar el dinero. Alguien tiene que quedarse hasta las 17:00",
+        no: "O alejarse. Le molestará a quien le ha tocado pedirlo",
       },
     },
     notes: {
@@ -538,6 +566,14 @@ export const EVENT_WORDS: Readonly<Record<Locale, EventWords>> = {
         "Ya está desenchufado, y la luz vuelve a ser blanca. Alguien hace las maletas.",
       ownAirOver: () =>
         "Lo que zumbaba ahí dentro se ha parado, con un chasquido.",
+      voteHeld: () =>
+        "Los huéspedes han votado a mano alzada. Uno de ellos está bajando.",
+      voteLost: () =>
+        "Los huéspedes ya saben que nadie ha prometido nada. Consta en acta.",
+      voteBroken: () =>
+        "No había nadie. Los huéspedes han recuperado su dinero, y han vuelto a votar.",
+      voteKept: () =>
+        "Son las cinco. Los huéspedes han votado darle las gracias. Por poco.",
     },
     missing: (room, place) =>
       `Habitación ${room}: no ha vuelto de un paseo corto${place ? `, ${place}` : ""}.`,
@@ -548,6 +584,8 @@ export const EVENT_WORDS: Readonly<Record<Locale, EventWords>> = {
         "Tres personas esperan que les sirvan. Comerán de lo que haya en la mesa.",
       ownAir: () =>
         "El generador gasta el triple. Hay algo enchufado en una de las habitaciones.",
+      vote: () =>
+        "Alguien tiene que quedarse hasta las 17:00. Los huéspedes han pagado por ello.",
     },
     filter: {
       coughs: "El depurador tose. Hay que limpiarle el filtro a mano.",

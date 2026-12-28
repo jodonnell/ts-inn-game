@@ -11,6 +11,7 @@ import { pantry } from "./pantry"
 import { receipt } from "./receipt"
 import type { TownEvent } from "./townEvent"
 import { twoGroups } from "./twoGroups"
+import { vote } from "./vote"
 import { wentOut } from "./wentOut"
 
 /*
@@ -33,6 +34,7 @@ export const NEW_EVENTS: readonly TownEvent[] = [
   receipt,
   noDiner,
   ownAir,
+  vote,
 ]
 
 export const TOWN_EVENTS: readonly TownEvent[] = [
