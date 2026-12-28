@@ -67,14 +67,35 @@ const Skip = ({
   )
 }
 
-const secondsOf = (steps: number) => `${steps / TOWN_CONFIG.stepsPerSecond}s`
+const secondsOf = (steps: number) =>
+  `${(steps || 0) / TOWN_CONFIG.stepsPerSecond}s`
+
+/** So many steps the lids may be off the game before they are set right. */
+const MAY_BE_OFF = 8
+
+/**
+ * How far the opening was as the lids came, by where it is now: on a slow computer the game
+ * takes longer than they would, and they are to wait for it.
+ */
+const lagOf = ({ since }: OpeningShown) => {
+  const from = performance.now()
+  let last = since()
+  return () => {
+    const steps =
+      ((performance.now() - from) / 1000) * TOWN_CONFIG.stepsPerSecond
+    const now = since() - steps
+    if (Math.abs(now - last) > MAY_BE_OFF) last = now
+    return last
+  }
+}
 
 /**
  * Two lids over the picture, which open, close and open again. They may come late, as after
  * the menu was open: then they go on from where they are by now.
  */
 const Eyes = ({ shown }: Readonly<{ shown: OpeningShown }>) => {
-  const [gone] = useState(shown.since)
+  const [behind] = useState(() => lagOf(shown))
+  const gone = useSyncExternalStore(shown.watch, behind)
   const times = {
     "--wakes": secondsOf(OPENING.wakes),
     "--gone": secondsOf(-gone),
