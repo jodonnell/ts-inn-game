@@ -7,6 +7,7 @@ import { isReadyToGive } from "@/src/sim/freeRooms"
 import type { Guest } from "@/src/sim/state"
 import { setOff } from "@/src/sim/talking"
 import { isStuck } from "@/src/sim/walking"
+import { frontDoorOf } from "@/src/sim/ways"
 import { findRoom, roomAt, type Place, type World } from "@/src/sim/world"
 import { offering } from "../barter"
 import type { WholeState } from "../state"
@@ -33,6 +34,20 @@ export const standingRoom = (
       world.rooms[findRoom(world, place) ?? ""] === lobby &&
       !isStuck(place, lobby, config),
   )
+}
+
+/** Near the front door, but so far from it that E is still for the door there. */
+export const nearFrontDoor = (
+  world: World,
+  config: Config,
+): Place | undefined => {
+  const door = frontDoorOf(world)
+  if (!door) return undefined
+  const far = (place: Place) => farBetween(middleOf(door), place)
+  return standingRoom(world, config)
+    .filter((place) => far(place) >= STANDS.fromDoor * config.unitsPerTile)
+    .toSorted((one, other) => far(one) - far(other))
+    .at(0)
 }
 
 const known = new WeakMap<World, readonly Place[]>()

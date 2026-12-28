@@ -1,16 +1,13 @@
-import { farBetween } from "@/src/outside/combat/sim/yard/geometry"
-import { middleOf } from "@/src/shared/sim/places"
 import { dayOf, minutesIntoDay, timeOf, todayOf } from "@/src/sim/clock"
 import type { Config } from "@/src/sim/config"
 import { withCost, withEarned } from "@/src/sim/money"
-import { frontDoorOf } from "@/src/sim/ways"
-import type { Place, World } from "@/src/sim/world"
+import type { World } from "@/src/sim/world"
 import { isOut } from "../people"
 import type { WholeState } from "../state"
 import { calledUp, freeGuests, minding, oneOf, sentBack } from "./guests"
-import { standingRoom } from "./housing"
+import { nearFrontDoor } from "./housing"
 import { told, walked, withEvents, withGuest } from "./now"
-import { STANDS, VOTE } from "./numbers"
+import { VOTE } from "./numbers"
 import type { TownEvent } from "./townEvent"
 
 /*
@@ -18,17 +15,6 @@ import type { TownEvent } from "./townEvent"
  * of them stands near the front door to say so. They pay for a promise, and have it back if all
  * who play are out before the late afternoon.
  */
-
-/** Near the front door, but so far from it that E is still for the door there. */
-const standFor = (world: World, config: Config): Place | undefined => {
-  const door = frontDoorOf(world)
-  if (!door) return undefined
-  const far = (place: Place) => farBetween(middleOf(door), place)
-  return standingRoom(world, config)
-    .filter((place) => far(place) >= STANDS.fromDoor * config.unitsPerTile)
-    .toSorted((one, other) => far(one) - far(other))
-    .at(0)
-}
 
 const housed = ({ guests }: WholeState): readonly string[] =>
   guests
@@ -46,7 +32,7 @@ const start: TownEvent["start"] = (world, state, config) => {
     ...([state, "vote"] as const),
     freeGuests(state, true).filter(({ checksOut }) => checksOut > today),
   )
-  if (!guest || housed(state).length < 2 || !standFor(world, config))
+  if (!guest || housed(state).length < 2 || !nearFrontDoor(world, config))
     return state
   return told(
     withEvents(withGuest(state, calledUp(world, guest)), {
@@ -93,7 +79,7 @@ const step: TownEvent["step"] = (world, state, many, config) => {
   if (!guest) return over
   if (isLate) return sentBack(over, [who])
   if (isLeftAlone(state)) return refused(state, who)
-  const goal = standFor(world, config)
+  const goal = nearFrontDoor(world, config)
   if (does === "asks" || !goal) return state
   let next = state
   for (let i = 0; i < many; i += 1) {
