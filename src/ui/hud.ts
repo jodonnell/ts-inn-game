@@ -33,7 +33,6 @@ import {
   wingNewsFor,
   isFireFedFor,
   repairedFor,
-  stormGotIntoFor,
 } from "./hud/news"
 import {
   reportFor,
@@ -79,8 +78,6 @@ export type Hud = Readonly<{
   isFedUpAtDesk: boolean
   /** Who has just checked out, for everybody wherever they are. */
   checkedOut: readonly CheckedOut[]
-  /** The rooms that the storm has just got into, for everybody too. */
-  stormGotInto: readonly string[]
   /** The rooms that are open again since this morning, for as long. */
   repaired: readonly string[]
   /** The kitchen is, for as long too, */
@@ -182,7 +179,6 @@ export const hudOf = (
       ({ plan, place }) => plan === "protest" && !isSeen(place),
     ),
     checkedOut: checkedOutFor(world, current, config),
-    stormGotInto: stormGotIntoFor(world, current, config),
     repaired: repairedFor(world, current, config),
     lyle: lyleNewsFor(current, config),
     isKitchenNew: isKitchenNew(current, config),

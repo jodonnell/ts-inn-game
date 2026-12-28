@@ -715,8 +715,6 @@ export const en: Language = {
   newAtDesk: "A new guest is at the front desk",
   fedUpAtDesk: "People at the front desk have had enough of the storm",
   checkedOut: "Room {{room}} checked out: {{amount}}, {{stars}} of 5 stars",
-  stormGotInto:
-    "The storm got into Room {{room}}. It's closed until it's repaired.",
   repaired: "Room {{room}} is repaired. It's filthy.",
   wingNew: "The new wing is open. Its rooms are filthy.",
   floorNew: "The floor above is open. Its rooms are filthy.",

@@ -621,7 +621,7 @@ export const buildWorld = (
       ...(room.bathroom !== undefined && { bathroom: room.bathroom }),
       ...(room.sleepers && { sleepers: room.sleepers }),
       ...(room.mouse && { mouse: room.mouse }),
-      ...(room.closesOn !== undefined && { closesOn: room.closesOn }),
+      ...(room.isBoardedUp && { isBoardedUp: room.isBoardedUp }),
     })),
   }
 }

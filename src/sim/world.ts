@@ -369,8 +369,8 @@ type GuestRoomPlan = Readonly<{
   /** Who is asleep in its bed as a game starts: up to 2 people. */
   sleepers?: readonly Sleeper[]
   mouse?: MousePlan
-  /** The day on which the storm gets into it, from 0: see stormDamage.ts. */
-  closesOn?: number
+  /** It is boarded up as a game starts, until it is repaired: see repairs.ts. */
+  isBoardedUp?: true
 }>
 
 /** A part of the inn that isn't there until it is bought and built: see wings.ts. */
@@ -501,7 +501,7 @@ export type GuestRoom = Readonly<{
   bathroom?: string
   sleepers?: readonly Sleeper[]
   mouse?: MousePlan
-  closesOn?: number
+  isBoardedUp?: true
 }>
 
 export type World = Readonly<{

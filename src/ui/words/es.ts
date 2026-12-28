@@ -721,8 +721,6 @@ export const es: Language = {
   fedUpAtDesk: "En recepción hay gente harta de la tormenta",
   checkedOut:
     "Habitación {{room}}, cuenta pagada: {{amount}}, {{stars}} de 5 estrellas",
-  stormGotInto:
-    "La tormenta entró en la habitación {{room}}. Estará cerrada hasta que la reparen.",
   repaired: "La habitación {{room}} está reparada. Está sucísima.",
   wingNew: "El ala nueva está abierta. Sus habitaciones están sucísimas.",
   floorNew:

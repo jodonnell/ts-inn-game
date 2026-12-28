@@ -65,8 +65,6 @@ export const printSaturday = async (seed: number) => {
   )
   // The same player plays on from the code
   const evening = playNext(read.state, ALONE, seed, 1)
-  for (const [room, step] of Object.entries(evening.state.stormHit))
-    console.log(`The storm closes ${room} at ${momentOf({ ...state, step })}`)
   console.log(`Money that evening: ${moneyOf(evening.state)}\n`)
   console.log(code)
 }

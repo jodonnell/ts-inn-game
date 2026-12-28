@@ -104,7 +104,6 @@ it("says which version of saves it is, and where everybody is by their room", ()
     "boards",
     "rewards",
     "closedRooms",
-    "stormHit",
     "reopensOn",
     "innOwns",
     "extras",
@@ -640,21 +639,15 @@ it("keeps which rooms are closed, and says nothing of it while none is", () => {
   expect(saved.state).toHaveProperty("closedRooms", [first, third])
 })
 
-it("keeps when the storm got into a room, and says nothing of it until it has", () => {
-  const [room] = Object.keys(innWorld.guestRooms)
-  const state = { ...game, stormHit: { [room]: game.step } }
-  expect(readSave(writeSave(state))).toEqual({ ok: true, state })
-  expect(savedGame().state).not.toHaveProperty("stormHit")
-  const saved = JSON.parse(writeSave(state)) as { state: object }
-  expect(saved.state).toHaveProperty("stormHit", state.stormHit)
-})
-
 it("says on which day a repaired room is open again, once any is paid for", () => {
-  const room = Object.keys(innWorld.guestRooms).find((each) =>
-    game.guests.every((guest) => guest.room !== each),
+  const { guestRooms } = innWorld
+  const room = Object.keys(guestRooms).find(
+    (each) => guestRooms[each].isBoardedUp,
   )!
   const state = {
-    ...{ ...game, closedRooms: [room], stormHit: { [room]: game.step } },
+    ...{ ...game, closedRooms: [room] },
+    guests: game.guests.filter((guest) => guest.room !== room),
+    keys: { ...game.keys, [room]: "rack" as const },
     reopensOn: { [room]: todayOf(game, CONFIG) + 1 },
   }
   expect(savedGame().state).not.toHaveProperty("reopensOn")

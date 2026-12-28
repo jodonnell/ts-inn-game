@@ -513,10 +513,9 @@ export type Bookings = Readonly<{
   /**
    * The room that is kept for somebody who was told yes, and when they come. `guest` is
    * their id from when they have. It is missing if there is none, and again once they
-   * have a room or are gone, whichever it is. They come all the same if the room has
-   * closed meanwhile: only `room` is missing then.
+   * have a room or are gone, whichever it is.
    */
-  kept?: Readonly<{ who: CallerId; room?: string; at: number; guest?: string }>
+  kept?: Readonly<{ who: CallerId; room: string; at: number; guest?: string }>
 }>
 
 /** Sally, who cleans the inn: see maid.ts. */
@@ -899,11 +898,6 @@ export type GameState = Readonly<{
   noVacancy?: true
   /** The guest rooms that are boarded up, by their names: see openRooms.ts. */
   closedRooms: readonly string[]
-  /**
-   * The step of the first state in which the storm had got into each guest room, by the
-   * room's name. It gets into each once, and there are none at first: see stormDamage.ts.
-   */
-  stormHit: Readonly<Record<string, number>>
   /**
    * The day as which each guest room is open again whose repair has been paid, by the
    * room's name. It stays here, as each is repaired once: see repairs.ts.

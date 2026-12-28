@@ -2,7 +2,6 @@ import { wayToBed } from "@/src/sim/beds"
 import { dayOf, minutesAt, stepsIn } from "@/src/sim/clock"
 import { CONFIG, type Config } from "@/src/sim/config"
 import type { Inputs } from "@/src/shared/sim/input"
-import { innWorld } from "@/src/sim/rooms"
 import { type GameState, type Guest } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import type { World } from "@/src/sim/world"
@@ -70,15 +69,6 @@ export const QUIET_DAYS: Config = {
   bedtime: UP_ALL_NIGHT.bedtime,
   troubles: { ...CONFIG.troubles, some: 0 },
 }
-
-/** The storm has been in all rooms that it gets into, and each has been repaired since. */
-export const ALL_REPAIRED = {
-  stormHit: Object.fromEntries(
-    Object.entries(innWorld.guestRooms).flatMap(([room, { closesOn }]) =>
-      closesOn === undefined ? [] : [[room, 0]],
-    ),
-  ),
-} as const satisfies Partial<GameState>
 
 type Options = Readonly<{ seed?: number; players?: readonly string[] }>
 

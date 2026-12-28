@@ -33,26 +33,26 @@ import {
 import { PRESS } from "./states"
 
 /*
- * Rooms that the storm has closed are repaired from the shop, one after the other: see
+ * Rooms that are boarded up are repaired from the shop, one after the other: see
  * repairs.ts.
  */
 
 const CLOSING = Object.keys(world.guestRooms).filter(
-  (room) => world.guestRooms[room].closesOn !== undefined,
+  (room) => world.guestRooms[room].isBoardedUp,
 )
 const [first, second] = CLOSING
 /** The better beds of all rooms */
 const BEDS = Object.keys(world.guestRooms).map(bedIdOf)
-const DAY_CLOSED = world.guestRooms[first].closesOn!
+const TODAY = 1
 /** All that the kitchen can learn to make, learnt by then */
-const WHOLE_MENU = Object.fromEntries(MENU.map((id) => [id, DAY_CLOSED]))
+const WHOLE_MENU = Object.fromEntries(MENU.map((id) => [id, TODAY]))
 const { price } = CONFIG.repair
 const { price: shoes } = CONFIG.shop.runningShoes
 const { markers } = world.rooms["manager-room"]
 const repair = (room: string) => `repair:${room}`
 
 /**
- * The evening after the storm, with everybody in the shop and this much money. The inn has
+ * An evening with everybody in the shop and this much money. The inn has
  * all else that the shop has for it.
  */
 const shopping = (
@@ -61,16 +61,16 @@ const shopping = (
   change: Partial<GameState> = {},
 ): GameState => {
   const places = [markers["by-bed"], markers["by-daybed"]]
-  const evening = emptyInn(DAY_CLOSED, 22 * HOUR)
+  const evening = emptyInn(TODAY, 22 * HOUR)
   return {
     ...evening,
     closedRooms: CLOSING,
     innOwns: [...innItemsIn(CONFIG), ...BEDS],
-    kitchen: { opensOn: DAY_CLOSED, menu: WHOLE_MENU },
-    bar: { opensOn: DAY_CLOSED },
-    wings: { [WING]: { opensOn: DAY_CLOSED + 1 + CONFIG.wing.buildDays } },
+    kitchen: { opensOn: TODAY, menu: WHOLE_MENU },
+    bar: { opensOn: TODAY },
+    wings: { [WING]: { opensOn: TODAY + 1 + CONFIG.wing.buildDays } },
     players: ids.map((id, i) => ({
-      ...{ id, place: places[i], inBed: DAY_CLOSED, page: "shop", reads: 0 },
+      ...{ id, place: places[i], inBed: TODAY, page: "shop", reads: 0 },
     })),
     payments: [
       {
@@ -191,17 +191,16 @@ describe("the repair of a room in the shop", () => {
   })
 })
 
-/** The last step of the day on which the storm got in, once both rooms are paid for. */
+/** The last step of that day, once both rooms are paid for. */
 const lastStep = (
   rooms: readonly string[] = CLOSING,
   change: Partial<GameState> = {},
 ): GameState => {
-  const midnight = emptyInn(DAY_CLOSED + 1, CONFIG.newDay)
-  const { stormHit } = midnight
+  const midnight = emptyInn(TODAY + 1, CONFIG.newDay)
   return {
-    ...{ ...midnight, step: midnight.step - 1, stormHit },
+    ...{ ...midnight, step: midnight.step - 1 },
     ...{ closedRooms: CLOSING, random: 1 },
-    reopensOn: Object.fromEntries(rooms.map((room) => [room, DAY_CLOSED + 1])),
+    reopensOn: Object.fromEntries(rooms.map((room) => [room, TODAY + 1])),
     ...change,
   }
 }
@@ -217,7 +216,7 @@ describe("a room whose repair is paid", () => {
     expect(opened.closedRooms).toEqual([second])
     expect(step(opened).closedRooms).toEqual([second])
     // Nor is it for sale again.
-    const noon = emptyInn(DAY_CLOSED + 1, 12 * HOUR)
+    const noon = emptyInn(TODAY + 1, 12 * HOUR)
     const { closedRooms, reopensOn } = opened
     const later = step({ ...noon, closedRooms, reopensOn })
     expect(later.closedRooms).toEqual([second])
@@ -239,10 +238,10 @@ describe("a room whose repair is paid", () => {
     "has guests come for it on that day, seed %i",
     (random) => {
       const comesTo = (rooms: readonly string[]) => {
-        const arrivals = { day: DAY_CLOSED, came: 1, due: [] }
+        const arrivals = { day: TODAY, came: 1, due: [] }
         const start = lastStep(rooms, { arrivals, random })
         const { day, due } = step(start).arrivals
-        expect(day).toBe(DAY_CLOSED + 1)
+        expect(day).toBe(TODAY + 1)
         return due.length
       }
       const { from, to } = CONFIG.arrivals.extra
@@ -259,7 +258,7 @@ describe("a repair bought once the next day has begun, on the evening's page", (
   /** Bob, who shops too or is still up, is in another room than Ann in the lobby. */
   const late = (money: number, bob: Partial<Player> = {}) => {
     const { players, ...evening } = shopping(money, ["ann", "bob"])
-    const { step } = emptyInn(DAY_CLOSED + 1, CONFIG.newDay)
+    const { step } = emptyInn(TODAY + 1, CONFIG.newDay)
     const change = players.map((each) =>
       each.id === "bob" ? { ...each, ...bob } : each,
     )
@@ -427,12 +426,12 @@ describe("from the shop to the next guest", () => {
   })
 })
 
-it("is closed by the storm, repaired from the shop, and open for good, all in play", () => {
+it("is repaired from the shop, and open for good, all in play", () => {
   const evening = shopping(1000)
   const { payments } = evening
   const place = markers["by-bed"]
   const start: GameState = {
-    ...{ ...emptyInn(DAY_CLOSED, 9 * HOUR), stormHit: {}, payments },
+    ...{ ...emptyInn(TODAY, 9 * HOUR), closedRooms: CLOSING, payments },
     players: [{ id: "ann", place }],
   }
   /** She goes to bed in the evening, buys one repair, and closes all pages. */
@@ -442,28 +441,22 @@ it("is closed by the storm, repaired from the shop, and open for good, all in pl
     const choice = choices.find((id) => id === repair(first)) ?? choices[0]
     if (choice) return { ...NO_INPUT, choice }
     const isEvening =
-      minutesOf(state) >= DAY_CLOSED * DAY + CONFIG.bedtime.from &&
-      minutesOf(state) < (DAY_CLOSED + 1) * DAY
+      minutesOf(state) >= TODAY * DAY + CONFIG.bedtime.from &&
+      minutesOf(state) < (TODAY + 1) * DAY
     return isEvening && inBed === undefined ? PRESS : NO_INPUT
   }
   const states = [start]
-  while (minutesOf(states.at(-1)!) < (DAY_CLOSED + 3) * DAY) {
+  while (minutesOf(states.at(-1)!) < (TODAY + 3) * DAY) {
     const state = states.at(-1)!
     const next = tick(world, state, { ann: plays(state) })
     if (stateOf(next, world) !== next)
       throw new Error(`Refused at ${minutesOf(next)}`)
     states.push(next)
   }
-  const closes = states.findIndex((each) => each.closedRooms.length > 0)
-  expect(states[closes].closedRooms).toEqual(CLOSING)
-  const opens = states.findIndex(
-    (each, i) => i > closes && !each.closedRooms.includes(first),
-  )
-  expect(states[opens - 1].reopensOn).toEqual({ [first]: DAY_CLOSED + 1 })
-  for (const { closedRooms, stormHit } of states.slice(opens)) {
+  const opens = states.findIndex((each) => !each.closedRooms.includes(first))
+  expect(states[opens - 1].reopensOn).toEqual({ [first]: TODAY + 1 })
+  for (const { closedRooms } of states.slice(opens))
     expect(closedRooms).toEqual([second])
-    expect(stormHit).toEqual(states[closes].stormHit)
-  }
   const spent = states.at(-1)!.spent.shop
   expect(spent).toBe(price)
 })

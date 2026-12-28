@@ -66,7 +66,7 @@ const sinceOf = (power: Power) => ("out" in power ? power.out : power.back)
 
 /** Nothing has happened later than now. */
 const areEventsInTime: Rule = (_, state, config) => {
-  const { step, power, stormHit } = state
+  const { step, power } = state
   const { stormIn } = state
   const now = timeOf(state, config)
   const today = dayOf(now, config)
@@ -74,7 +74,6 @@ const areEventsInTime: Rule = (_, state, config) => {
     state.fire.fed <= now &&
     (power === null || sinceOf(power) <= step) &&
     (stormIn === null || stormIn.from <= now) &&
-    Object.values(stormHit).every((hit) => hit <= step) &&
     state.phone.day <= today &&
     state.maid.day <= today &&
     // To try out what comes on a day, a game may begin the evening before: see laterDay.ts.
@@ -257,7 +256,7 @@ const areBookingsRight: Rule = (_, state, config) => {
     lines.every((line) => DIALOGUE[line].isByPhone) &&
     (!call || dayOf(call.at, config) === day) &&
     (!kept ||
-      ((kept.room === undefined || !closedRooms.includes(kept.room)) &&
+      (!closedRooms.includes(kept.room) &&
         [today, today + 1].includes(dayOf(kept.at, config)) &&
         (kept.guest === undefined || guests.some(isTheirs)))) &&
     guests.every(({ booked, wasHere }) => !booked || !wasHere)
@@ -661,16 +660,16 @@ const areWingsRight: Rule = ({ rooms, wings = {} }, state, config) => {
 }
 
 /**
- * What is repaired has been closed by the storm or came with a wing, and is closed until the day on which it
- * is open again: the next one at the latest.
+ * What is repaired was boarded up at first or came so with a wing, and is closed until the day on
+ * which it is open again: the next one at the latest.
  */
-const areRepairsRight: Rule = ({ wings = {} }, state, config) => {
-  const { reopensOn, closedRooms, stormHit } = state
+const areRepairsRight: Rule = ({ guestRooms, wings = {} }, state, config) => {
+  const { reopensOn, closedRooms } = state
   const ofWings = Object.values(wings).flatMap(({ boardedUp }) => boardedUp)
   const today = dayOf(timeOf(state, config), config)
   return Object.entries(reopensOn).every(
     ([room, day]) =>
-      (Object.hasOwn(stormHit, room) || ofWings.includes(room)) &&
+      (guestRooms[room].isBoardedUp || ofWings.includes(room)) &&
       day <= today + 1 &&
       closedRooms.includes(room) === day > today,
   )

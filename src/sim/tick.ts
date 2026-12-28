@@ -64,7 +64,6 @@ import { stepToilets } from "./toilets"
 import { stepTrouble, stepTroubles } from "./troubles"
 import { stepWishes } from "./wishes"
 import { stepStormIn } from "./stormIn"
-import { stepStormDamage } from "./stormDamage"
 import { stepSitting } from "./sitting"
 import { stepSurprise } from "./surprise"
 import { stepPressing } from "./pressing"
@@ -224,7 +223,6 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
   (world, state, config, { before }) => stepFeud(world, before, state, config),
   (_, state, config) => wakeUp(state, config),
   (_, state, config) => sumUpTakings(state, config),
-  stepStormDamage,
   stepTruck,
   stepTrouble,
   stepLeaks,

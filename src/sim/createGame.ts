@@ -23,7 +23,7 @@ export const firstLaundry = ({ linen: { spares } }: Config): Laundry => ({
 })
 
 /**
- * A new game, in an empty inn with all its rooms ready. Each player has a place of their
+ * A new game, in an empty inn with all its rooms ready but for those that are boarded up. Each player has a place of their
  * own to start at, unless there are more players than places.
  */
 export const createGame = (
@@ -97,8 +97,9 @@ export const createGame = (
     mud: [],
     guests: [],
     arrivals: { day: -1, came: 0, due: [] },
-    closedRooms: [],
-    stormHit: {},
+    closedRooms: Object.entries(world.guestRooms).flatMap(
+      ([room, { isBoardedUp }]) => (isBoardedUp ? [room] : []),
+    ),
     reopensOn: {},
     innOwns: [],
     kitchen: null,

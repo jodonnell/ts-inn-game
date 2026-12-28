@@ -48,7 +48,7 @@ import {
 import { hasBasket, hasRoomFor } from "@/src/sim/loose"
 import { isToMakeUp } from "@/src/sim/makingUp"
 import { isLoose } from "@/src/sim/mice"
-import { canBeGiven, isClosed, roomsToGiveIn } from "@/src/sim/openRooms"
+import { isClosed, roomsToGiveIn } from "@/src/sim/openRooms"
 import { isPowerOut } from "@/src/sim/power"
 import { isInReach } from "@/src/sim/reach"
 import { askedOf } from "@/src/sim/report"
@@ -1083,7 +1083,7 @@ export class Bot {
       (room) =>
         !grounds.public.includes(room) &&
         this.isOpenTo(state, room) &&
-        canBeGiven(inn, state, suiteOf(inn, room)!, config),
+        !isClosed(inn, state, room, config),
     )
     for (const chore of ["board", "web"] as const)
       if (habits.chores.includes(chore))
@@ -1535,7 +1535,7 @@ export class Bot {
         }
     }
     const isFree = (room: string) =>
-      !isTaken(state.guests, room) && canBeGiven(inn, state, room, config)
+      !isTaken(state.guests, room) && !isClosed(inn, state, room, config)
     const wanted = Object.keys(inn.guestRooms)
       .filter((room) => open.includes(room) && this.isToDo(state, room))
       .toSorted((one, other) => Number(isFree(other)) - Number(isFree(one)))

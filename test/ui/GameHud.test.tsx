@@ -229,22 +229,6 @@ describe("what is shown over the game", () => {
   )
 
   it.each([
-    ["en", "The storm got into Room 4. It's closed until it's repaired."],
-    [
-      "es",
-      "La tormenta entró en la habitación 4. Estará cerrada hasta que la reparen.",
-    ],
-  ] as const)(
-    "tells that the storm has got into a room: %s",
-    async (locale, text) => {
-      const ann = { place: IN_HALLWAY }
-      const stormHit = { "room-4": 7 }
-      await mount(gameWith({ ann }, { guests: [], stormHit, step: 8 }), locale)
-      expect(document.querySelector(".news")!.textContent).toBe(text)
-    },
-  )
-
-  it.each([
     ["en", "Room 4 is repaired. It's filthy."],
     ["es", "La habitación 4 está reparada. Está sucísima."],
   ] as const)(

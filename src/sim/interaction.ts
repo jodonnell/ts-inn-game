@@ -42,7 +42,7 @@ import {
 import { isOnPhone, phoneTapOf, type PhoneTap } from "./phone"
 import { hasBasket, hasRoomFor, isBasketFull, isOpenHanded } from "./loose"
 import { isInReach, isNear, nearest, nearestInReach } from "./reach"
-import { canBeGiven } from "./openRooms"
+import { isClosed } from "./openRooms"
 import { isBooked, isBookedGuestHere } from "./booked"
 import { serveBreakfastTapOf, type ServeTap } from "./serving"
 import type { GameState, Player } from "./state"
@@ -164,7 +164,7 @@ const hooksFor = (
       (isKept ||
         hasSuitcase(state, player.id) ||
         areHandsFull(state, player.id) ||
-        !canBeGiven(world, state, room, config))
+        isClosed(world, state, room, config))
     return tap && !staysThere ? [{ ...keySlot, tap }] : []
   })
 }

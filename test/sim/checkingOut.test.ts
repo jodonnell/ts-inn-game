@@ -855,7 +855,8 @@ describe("a guest who gets their room late", () => {
 
   it("still stays for a night, from the day they settle in", () => {
     const today = walkIn(step(inspecting(20 * HOUR)))
-    expect(today).toMatchObject({ plan: "stay", cameOn: 0, checksOut: 1 })
+    // Until Sunday, as too few others leave on that: see leavingDay.ts
+    expect(today).toMatchObject({ plan: "stay", cameOn: 0, checksOut: 2 })
     const later = walkIn(step(inspecting(DAY + 14 * HOUR)))
     expect(later).toMatchObject({ plan: "stay", cameOn: 1, checksOut: 2 })
   })

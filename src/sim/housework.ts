@@ -30,7 +30,7 @@ import {
 } from "./litter"
 import { hasBasket } from "./loose"
 import { isToMakeUp } from "./makingUp"
-import { canBeGiven } from "./openRooms"
+import { isClosed } from "./openRooms"
 import { distanceSquared, isInReach } from "./reach"
 import type { GameState, Linen } from "./state"
 import {
@@ -513,7 +513,7 @@ export const taskOf = (
       ? laundryInHand(world, state, own, who, config)
       : taskFor(world, state, held, own, who, config)
   if (own !== undefined) return nextIn(world, state, own, who, config)
-  // Nobody mops behind boards, or where some are about to be, nor around a guest.
+  // Nobody mops behind boards, nor around a guest.
   const mud = state.mud.find((patch) => {
     const room = roomAt(world, middleOf(patch))
     const suite = suiteOf(world, room)
@@ -521,7 +521,7 @@ export const taskOf = (
       return who.wing === undefined || who.wing.hallway === room
     return (
       isHers(state, suite, who) &&
-      canBeGiven(world, state, suite, config) &&
+      !isClosed(world, state, suite, config) &&
       !isGuestIn(world, state, suite)
     )
   })

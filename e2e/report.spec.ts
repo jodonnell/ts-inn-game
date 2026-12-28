@@ -97,10 +97,7 @@ const FULLEST_SHOP: GameState = {
   ...SAVED,
   step: stepAt(24 + 22),
   players: SAVED.players.map((each) => ({ ...each, page: "shop", inBed: 1 })),
-  ...{
-    closedRooms: ["room-4", "room-5"],
-    stormHit: { "room-4": 0, "room-5": 0 },
-  },
+  closedRooms: ["room-4", "room-5"],
   spent: { ...SAVED.spent, shop: TAKEN },
 }
 

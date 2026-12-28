@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest"
+import { stateOf } from "@/src/sim/check"
 import { MINUTES_PER_DAY, dayOf, minutesAt } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { wrongIn } from "@/src/sim/faults"
-import { isClosed } from "@/src/sim/openRooms"
+import { roomsToGiveIn } from "@/src/sim/openRooms"
+import { nextRepair } from "@/src/sim/repairs"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
@@ -12,21 +14,29 @@ import { NO_TROUBLE, until } from "./saturday"
 /* What a new game of players begins with. */
 
 const start = createGame(innWorld, { seed: 1, players: ["ann", "bob"] })
+const ROOMS = Object.keys(innWorld.guestRooms)
+const OPEN = ROOMS.filter((room) => !innWorld.guestRooms[room].isBoardedUp)
 
 describe("the inn as a new game begins", () => {
   it("is empty, with every key on the rack", () => {
     expect(start.guests).toEqual([])
     const holders = Object.values(start.keys)
-    expect(holders).toHaveLength(Object.keys(innWorld.guestRooms).length)
+    expect(holders).toHaveLength(ROOMS.length)
     expect(new Set(holders)).toEqual(new Set(["rack"]))
   })
 
-  it("has every room ready to be given out, and clean floors", () => {
+  it("has clean floors, and every room ready to be given out that isn't boarded up", () => {
     expect(start.mud).toEqual([])
-    for (const room of Object.keys(innWorld.guestRooms)) {
+    for (const room of ROOMS)
       expect(wrongIn(innWorld, start, room), room).toBeNull()
-      expect(isClosed(innWorld, start, room), room).toBe(false)
-    }
+    expect(roomsToGiveIn(innWorld, start)).toEqual(OPEN)
+  })
+
+  it("has the two rooms at the far end of the hallway boarded up, to be repaired", () => {
+    expect(start.closedRooms).toEqual(["room-4", "room-5"])
+    expect(start.reopensOn).toEqual({})
+    expect(stateOf(start, innWorld)).toBe(start)
+    expect(nextRepair(innWorld, start, CONFIG)?.room).toBe("room-4")
   })
 
   it("begins at the hour at which players get up, in the manager's room", () => {
@@ -46,11 +56,9 @@ describe("the inn as a new game begins", () => {
 })
 
 describe("the first day of a new game", () => {
-  it("has a guest due for each room at least, spread over the day", () => {
+  it("has a guest due for each open room at least, spread over the day", () => {
     const { due } = tick(innWorld, start, {}).arrivals
-    expect(due.length).toBeGreaterThanOrEqual(
-      Object.keys(innWorld.guestRooms).length,
-    )
+    expect(due.length).toBeGreaterThanOrEqual(OPEN.length)
     // Not a crowd
     expect(due.at(-1)! - due[0]).toBeGreaterThan(3 * 60)
   })

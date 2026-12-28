@@ -28,7 +28,7 @@ const leftBehind = (room: RoomPlan): RoomPlan => {
 
 /**
  * The inn on a quiet night: nobody is asleep in it, the master bedroom is to be
- * made up, and all others are ready. The storm gets into none.
+ * made up, and all others are ready. None is boarded up.
  */
 export const quietOf = (plan: InnPlan): InnPlan => {
   const { rooms, guestRooms } = plan
@@ -38,7 +38,7 @@ export const quietOf = (plan: InnPlan): InnPlan => {
     guestRooms: Object.fromEntries(
       Object.entries(guestRooms).map(([name, room]) => [
         name,
-        { ...room, sleepers: [], closesOn: undefined },
+        { ...room, sleepers: [], isBoardedUp: undefined },
       ]),
     ),
   }

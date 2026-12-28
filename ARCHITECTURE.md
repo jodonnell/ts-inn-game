@@ -150,12 +150,8 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   a closed one (`isBoardedUp` in `doors.ts`), and its key stays on its hook. A state in which a guest has one, or it is
   reserved, or in which anybody is shut in one, is refused. Its boards are made at the start, and only shown or hidden
   (`doorBoards.ts` in `src/render/`).
-- **The storm closes some guest rooms** (`stormDamage.ts`), each from the day that the world has for it (`closesOn` in
-  `rooms.ts`). Who settles in there before stays only until that day, and from then on nobody is given it, and Sally
-  doesn't begin on it. It closes as soon as its guest has checked out and nobody is in it, its bathroom or its doorway, or
-  in the morning if nobody slept there. What of other rooms lies in it goes back to its place, sheets and towels to their
-  shelves, and bags and cups are thrown away. `stormHit` in the state has when that was: it happens once to a room, and
-  the news of it goes by that. It doesn't wait for players who are away: they are moved out into the hallway.
+- **Some guest rooms are boarded up from the start** of a new game: those that the world says so of (`isBoardedUp` in
+  `rooms.ts`), as some of a wing are when that opens. No room closes later on.
 - **The shop** (`shop.ts`) has things for one player, once each, and things for the inn, which are bought once for all.
   `waresFor` lists what it has for a player now, each of a `kind`, and each is picked by an id of its own.
   Each kind has a shelf, the cheapest first, and `leavesFor` has the pages of them all, with what is bought at the end of its shelf. Which page
@@ -445,7 +441,7 @@ them come. They are guests like all others then, but for `booked`, which says wh
 until their day is over. What each does besides goes by the rules that there are, with numbers of their own: the hen party
 is here to party, so they go out on the evening they come (`goesOutAtOnce` in `waking.ts`), and sing on their way back. They are louder
 than one alone, and say good night in front of their door, which wakes who sleeps next door too. As they go down to check out, their
-room is left as filthy as one that the storm has been in (`withFilth` in `reopening.ts`). One guest stands for all three.
+room is left as filthy as one that has just been repaired (`withFilth` in `reopening.ts`). One guest stands for all three.
 One minds each thing twice as much as others (`minds` in `stays.ts`), and one fills a thermos with all that is in the coffee machine
 (`coffee.ts`), which leaves none for others.
 What they want is a towel (`towels.ts`). Any player takes one from the shelves of the supply closet, and gives it to

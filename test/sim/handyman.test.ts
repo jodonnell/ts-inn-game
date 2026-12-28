@@ -284,7 +284,7 @@ describe("Lyle and the rooms of guests", () => {
 
   it("does nothing in a closed one", () => {
     const [closed] = Object.keys(world.guestRooms).filter(
-      (room) => world.guestRooms[room].closesOn !== undefined,
+      (room) => world.guestRooms[room].isBoardedUp,
     )
     const start = morning({ closedRooms: [closed] })
     const all = playDay(start)

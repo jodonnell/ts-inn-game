@@ -8,7 +8,7 @@ import { dusted } from "../dusted"
 import { quietInn as world } from "../quietInn"
 import { allDone } from "./allDone"
 import { frozenTick } from "./frozen"
-import { ALL_REPAIRED, at, DAY, minutesOf, NOBODY_COMES } from "./saturday"
+import { at, DAY, minutesOf, NOBODY_COMES } from "./saturday"
 import { PRESS } from "./states"
 import { awakeSince, onlyResting, outOfBed } from "./tired"
 import { busyMorning } from "./busyMorning"
@@ -65,7 +65,7 @@ export const evening = ({
 } = {}): GameState => {
   const game = busyMorning(world, { seed: 1, players })
   const state: GameState = {
-    ...{ ...game, ...NOBODY_COMES, ...ALL_REPAIRED, ...dusted(world) },
+    ...{ ...game, ...NOBODY_COMES, ...dusted(world) },
     ...{ guests, mud: [], fixtures: allDone(game.fixtures) },
     mice: Object.fromEntries(
       Object.keys(game.mice).map((room) => [room, "gone"]),

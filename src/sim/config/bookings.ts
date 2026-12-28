@@ -52,7 +52,7 @@ const CALLERS: Readonly<Record<CallerId, Caller>> = {
     },
     // Twice as likely and more. Each room has one or two whose doors are so near.
     sings: { wakes: { loudly: 85, softly: 30 }, doorTiles: 14 },
-    // More than in a room that the storm has been in
+    // More than in a room that has been repaired
     leaves: { strewn: { from: 6, to: 9 }, mud: { from: 3, to: 6 } },
   },
   fussy: {

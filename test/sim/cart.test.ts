@@ -377,29 +377,13 @@ describe("luggage on the cart", () => {
   })
 })
 
-describe("the cart in a room that the storm gets into", () => {
-  const closing = Object.keys(world.guestRooms).find(
-    (room) => world.guestRooms[room].closesOn !== undefined,
-  )!
-  const { guestDestination, bathroom } = world.guestRooms[closing]
-  const door = world.rooms.hallway.doors.find(({ to }) => to.room === closing)!
-
-  it.each([
-    ["the room", guestDestination],
-    ["its bathroom", middleOf(world.rooms[bathroom!].floors[0])],
-    ["its doorway", middleOf(door.doorway!)],
-  ])("is back in the lobby with all that is on it: %s", (_, place) => {
-    const state = stateWith(standsAt(place), { [BIG]: ON }, PILE, {
-      stormHit: {},
-    })
-    const closed = frozenTick(world, state)
-    expect(closed.closedRooms).toContain(closing)
-    expect(placeOf(closed)).toEqual(middleOf(world.cart!))
-    expect(closed.luggage).toEqual({ [BIG]: ON })
-    isRight(closed)
-    if (place === guestDestination)
-      expect(stateOf({ ...closed, cart: standsAt(place) }, world)).toBeNull()
-  })
+it("isn't in a room that is closed, in a state that others take", () => {
+  const [room, { guestDestination }] = Object.entries(world.guestRooms)[0]
+  const state = stateWith(standsAt(guestDestination), {}, HALLWAY)
+  isRight(state)
+  expect(stateOf({ ...state, closedRooms: [room] }, world)).toBeNull()
+  const elsewhere = { ...state, cart: standsAt(HALLWAY) }
+  expect(stateOf({ ...elsewhere, closedRooms: [room] }, world)).not.toBeNull()
 })
 
 describe("the cart in a save, or from a friend", () => {

@@ -1,7 +1,7 @@
 import { longestCeremony } from "@/src/sim/ceremony"
 import { describe, expect, it } from "vitest"
 import { stateOf } from "@/src/sim/check"
-import { MINUTES_PER_DAY, minutesAt, stepsIn, todayOf } from "@/src/sim/clock"
+import { MINUTES_PER_DAY, minutesAt, stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { SALLY } from "@/src/sim/housework"
 import { patienceOf } from "@/src/sim/personalities"
@@ -501,28 +501,26 @@ describe("stateOf", () => {
     })
   })
 
-  it("has a step that has come for each room that the storm got into", () => {
-    const [room, other] = Object.keys(innWorld.guestRooms)
-    const hit = (stormHit: unknown) => read(copy({ ...state, stormHit }))
-    const { step } = state
-    for (const right of [{}, { [room]: step }, { [room]: 0, [other]: step }])
-      expect(hit(right)).not.toBeNull()
-    const wrong = [{ [room]: step + 1 }, { [room]: -1 }, { [room]: null }]
-    for (const each of [...wrong, { lobby: 0 }, [], null, undefined])
-      expect(hit(each)).toBeNull()
-  })
-
   it("takes the day on which a repaired room is open again, if it is shut until then", () => {
-    const [room] = Object.keys(innWorld.guestRooms)
-    const today = todayOf(game, CONFIG)
+    const { guestRooms } = realInn
+    const rooms = Object.keys(guestRooms)
+    const room = rooms.find((each) => guestRooms[each].isBoardedUp)!
+    const sound = rooms.find((each) => !guestRooms[each].isBoardedUp)!
+    const today = 0
+    const calm = {
+      ...busyMorning(realInn, { seed: 1, players: ["ann"] }),
+      ...{ guests: [], mud: [] },
+      keys: Object.fromEntries(rooms.map((each) => [each, "rack"])),
+    }
     const repaired = (
       day: unknown,
       closedRooms: readonly string[],
-      stormHit: object = { [room]: game.step },
-    ) => {
-      const reopensOn = { [room]: day }
-      return read(copy({ ...game, stormHit, closedRooms, reopensOn }))
-    }
+      which = room,
+    ) =>
+      stateOf(
+        { ...calm, closedRooms, reopensOn: { [which]: day } } as GameState,
+        realInn,
+      )
     expect(repaired(today + 1, [room])).not.toBeNull()
     expect(repaired(today, [])).not.toBeNull()
     // It would be open by now, or isn't yet, or opens later than the next day.
@@ -530,10 +528,10 @@ describe("stateOf", () => {
     expect(repaired(today + 1, [])).toBeNull()
     expect(repaired(today + 2, [room])).toBeNull()
     expect(repaired("soon", [room])).toBeNull()
-    // Nothing is repaired that the storm hasn't got into.
-    expect(repaired(today + 1, [room], {})).toBeNull()
+    // Nothing is repaired that never was boarded up.
+    expect(repaired(today + 1, [sound], sound)).toBeNull()
     const nowhere = { attic: today + 1 }
-    expect(read(copy({ ...game, reopensOn: nowhere }))).toBeNull()
+    expect(stateOf({ ...calm, reopensOn: nowhere }, realInn)).toBeNull()
   })
 
   it("takes as many cups in the coffee machine as it holds, and none in an empty one", () => {
@@ -584,12 +582,12 @@ describe("stateOf", () => {
     expect(read({ ...state, [field]: "x" })).toBeNull()
     // No bag has been taken out of a bin yet, and no towel out of the
     // closet, nor a coffee poured, nor a bed stripped, nor a cobweb swept or a floorboard repaired,
-    // nor has the storm got in anywhere, or the roof leaked, or a room been repaired, or anybody
+    // nor has the roof leaked, or a room been repaired, or anybody
     // come with
     // luggage, nor is a tray in use.
     const isNoneYet = [
       ...["bags", "towels", "cups", "linen", "webs", "boards"],
-      ...["stormHit", "reopensOn", "luggage", "trays", "leaks", "buckets"],
+      ...["reopensOn", "luggage", "trays", "leaks", "buckets"],
     ].includes(field)
     if (!isNoneYet) expect(read({ ...state, [field]: {} })).toBeNull()
   })

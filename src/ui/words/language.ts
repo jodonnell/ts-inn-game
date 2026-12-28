@@ -400,7 +400,6 @@ export type Language = Readonly<{
   /** What was paid for something other than a stay, in the report on the day. */
   tips: string
   checkedOut: string
-  stormGotInto: string
   /** In the morning after it was paid for. */
   repaired: string
   /** On the morning on which it opens. */

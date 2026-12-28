@@ -69,12 +69,8 @@ const morningOf = (
     mice: Object.fromEntries(
       Object.keys(game.mice).map((room) => [room, "gone"]),
     ),
-    // As if each room that the storm gets into had been repaired since
-    stormHit: Object.fromEntries(
-      Object.entries(world.guestRooms).flatMap(([room, { closesOn }]) =>
-        closesOn === undefined ? [] : [[room, 0]],
-      ),
-    ),
+    // As if each room that is boarded up at first had been repaired since
+    closedRooms: [],
     fire: { ...game.fire, fed: now },
   }
 }

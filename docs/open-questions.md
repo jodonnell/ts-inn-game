@@ -424,14 +424,16 @@ The plan is `docs/done/more-rooms-plan.md`.
 ## An inn to begin from
 
 Since 2026-12-27 the old first day is gone (`docs/removal-plan.md`, step 3). Until the new one is built, a new game begins in
-an empty inn with all its rooms ready, at 6 AM on Friday, with the players up. All of this is a default.
+an empty inn with Rooms 1 to 3 ready and Rooms 4 and 5 boarded up, at 6 AM on Friday, with the players up. All of this is a default.
 
 - Guests come and phone on Friday as on any other day, as many as there are free rooms at least. So the first one is there
   at 10:30 AM at the earliest, some three minutes in. Until then there is only coffee to make. Default: so, as the new first day
   begins in another way.
 - Sally still misses the first day, and nothing goes wrong by chance on it. Default: so.
-- The storm of the first day goes on as weather: it rains until 4:30 on Saturday morning, and what it does to Rooms 4 and 5 rests on that.
-  Default: so, until step 5b.
+- Rooms 4 and 5 can be repaired from the first evening on, for $100 each, in the shop as before. No room closes later on, and no
+  stay is cut short for that. Default: so, until wood and metal from outside pay for them (step 8).
+- The storm of the first day goes on as weather alone: it rains until 4:30 on Saturday morning, as on any stormy night. Default: so,
+  until the new first day has a weather of its own.
 - The mouse of Room 3 still comes to whoever has that room on the first day. Default: so.
 - There is music on it as on every day. Default: so.
 - Who sleeps in the inn as a game is tried out, or as one with a town begins, says no more of the storm than others do. Default: so.
@@ -451,7 +453,7 @@ Since 2026-12-27 there is nothing to pay for the inn itself (`docs/removal-plan.
 
 Since 2026-12-27 there is nothing under the inn (`docs/removal-plan.md`, step 5). All of this is a default.
 
-- The repair of a room costs $100, whichever it is, and nothing else. Before, those that the storm closes took $40 and $70, and wood
+- The repair of a room costs $100, whichever it is, and nothing else. Before, Rooms 4 and 5 took $40 and $70, and wood
   and metal. Default: so, until wood and metal come from outside (step 8).
 - The supply closet is as large as it was, with a plain wall where the door to the cellar was. The way on to the lean-to stays.
 - Its cobwebs and loose boards are laid out anew for that floor. Default: so.
@@ -1170,24 +1172,9 @@ The plan is `docs/outer-loop-plan.md`.
 - (1.1) The report tells what each guest paid more or less, with no sum for the day. Default: so.
 - (1.1) SAVE_VERSION 77, no upgrade. Default: so.
 - (2.1) The key of a closed room hangs on its hook and can't be taken. Who has it in hand can still hang it up. Default: so.
-- (2.1) What is in a closed room as it closes stays as it is behind the boards. What is of other rooms
-  doesn't: see 2.2. Default: so.
 - (2.1) The mouse still comes to a guest's room if the room whose making up brings it is closed. Default: so.
 - (2.1) The boards on a closed door are lighter than the old ones on the walls, to be seen at night. Default: so.
 - (2.1) SAVE_VERSION 79, no upgrade. Default: so.
-- (2.2) Whoever is late and only settles into Room 4 or 5 on Saturday itself has a night there, and it closes on Sunday.
-  Default: so.
-- (2.2) The key of a room that closes goes to its hook by itself, also out of a player's hand. As the last guest pays, it
-  goes there and not into the hand of who serves them. Default: so.
-- (2.2) A room also waits to close until every player who is there is up, so that nobody misses the note. Default: so.
-- (2.2) It doesn't wait for a player who is away, as a friend may never come back. If they stand in it, its bathroom or its
-  doorway, they are out in the hallway before its door as it closes, still with what they had in hand. Default: so.
-- (2.2) Bags and cups that lie in a room as it closes are thrown away, and used sheets and towels are clean on their
-  shelves at once. Default: so.
-- (2.2) What belongs to the closed room and is in somebody's hands goes back into it, but for rubbish, which any bin
-  takes. Default: so.
-- (2.2) A mouse in there slips out into the hallway as it closes. Default: so.
-- (2.2) The note is there for 12 seconds, one for each room, for everybody and with no sound. Default: so.
 - (2.2) SAVE_VERSION 80, no upgrade. Default: so.
 - (2.3) A paid room opens as the next day begins, at 4 AM. Paid for on the evening's page after that, as the other
   player is still up, it opens at once, but the guests of that day were drawn without it. Default: so.
@@ -1390,7 +1377,6 @@ and those of the stars in `src/sim/config/happiness.ts`. None of them has been p
 - Luggage of somebody else in a guest's room bothers them as litter does, and costs the same star once. In the lobby or
   the hallway nobody minds any. Default: so.
 - Who is turned away, gives up or leaves has all of theirs in hand at once, also out of a player's hands. Default: so.
-- What of others is in a room as the storm closes it is in the lobby again, and so is the cart. Default: so.
 - The cart holds 4 pieces, is a fifth slower than walking, and can be pushed with a key in hand. Default: so.
 - People walk through the cart, as they do through each other. Default: so, or it could shut somebody in.
 - As it is no furniture any more, one can also walk through it on the first day, when it can't be moved yet. Default: so.
@@ -1568,8 +1554,6 @@ numbers are first guesses in `CONFIG.innShop`, and none has been played.
   **Settled 2026-12-26: they are told yes or no as anybody is, see "Yes or no at the desk".**
 - (5.1) A kept room is free again as soon as they have another, have had enough of waiting, or were turned away, and at
   4 AM after their day at the latest. Default: so.
-- (5.1) If the room closes meanwhile they come all the same, and ask as anybody does. In the inn as it is that can't
-  happen, as the storm closes its rooms before they could be kept. Default: so.
 - (5.1) The price is told as "I'd pay 60", for a stay that wins 4 stars. It goes up and down by their stars as for all.
   Default: so.
 - (5.1) SAVE_VERSION 86, no upgrade. Default: so.
