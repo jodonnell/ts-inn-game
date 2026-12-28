@@ -90,6 +90,7 @@ const LARGEST_REPORT: GameState = {
   step: stepAt(STORM_NEXT * 24 + 22),
   players: SAVED.players.map((each) => ({ ...each, inBed: STORM_NEXT })),
   handyman: { hired: [STORM_NEXT], random: 1, day: STORM_NEXT - 1 },
+  spent: { ...SAVED.spent, shop: TAKEN },
 }
 
 /** The shop with all that it can have, and no money, which is too little for all but Sally. */

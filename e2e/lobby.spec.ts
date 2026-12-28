@@ -228,9 +228,9 @@ test.describe("with a friend", () => {
     await areTogether(ana, closing)
     await holdClock([ana, closing], false)
     await goToLobby(closing, "p2")
-    await walkUpTo(closing, hookOf("room-5"), "Take the Room 5 key", "p2")
+    await walkUpTo(closing, hookOf("room-3"), "Take the Room 3 key", "p2")
     await closing.keyboard.press("e")
-    await expect(closing.getByText("Put back the Room 5 key")).toBeVisible()
+    await expect(closing.getByText("Put back the Room 3 key")).toBeVisible()
 
     // The page closes, and Ana plays on.
     await closing.close()
@@ -251,10 +251,10 @@ test.describe("with a friend", () => {
     await expect(ana.getByText("Bo is back.")).toBeVisible()
     await holdClock([ana], false)
     await hasStarted(bo)
-    await expect(bo.getByText("Put back the Room 5 key")).toBeVisible()
+    await expect(bo.getByText("Put back the Room 3 key")).toBeVisible()
     await expect(ana.getByText("Away", { exact: true })).toBeHidden()
     const { keys, players } = await getState(ana)
-    expect(keys["room-5"]).toEqual({ kind: "player", id: "p2" })
+    expect(keys["room-3"]).toEqual({ kind: "player", id: "p2" })
     expect(players).toHaveLength(2)
 
     await ana.keyboard.press("Escape")
