@@ -85,6 +85,37 @@ describe.each([
     })
   })
 
+  describe("while the window of the other is gone for a moment", () => {
+    const gone = { [other]: { ...NO_INPUT, away: "briefly" as const } }
+    const out = hidden(goOut(noon, noon.town!))
+    const night = {
+      ...out.town!.night!,
+      packs: { ...out.town!.night!.packs, [other]: packOf(["metal"]) },
+    }
+    const both = fallen(withTown(out, { night }), one)
+
+    it("wakes up in bed, and leaves the other out there with their things", () => {
+      const home = until(both, isIn(one), gone, NIGHT.lost + 5)
+      expect(playerOf(home, one).inBed).toBeDefined()
+      expect(isOut(home, other)).toBe(true)
+      const later = after(after(home, NIGHT.lost + 5, gone), 2)
+      expect(isOut(later, other)).toBe(true)
+      expect(later.yard!.fighters[other].away).toBeUndefined()
+      expect(later.yard!.phase.kind).toBe("fight")
+      expect(later.town!.night!.packs[other]).toEqual(night.packs[other])
+      expect(
+        stateOf(JSON.parse(JSON.stringify(later)), innWorld),
+      ).not.toBeNull()
+    })
+
+    it("lies there on for them to help if they are back in time", () => {
+      const back = after(both, NIGHT.lost / 2, gone)
+      const later = after(back, 3 * NIGHT.lost)
+      expect(isOut(later, one) && isOut(later, other)).toBe(true)
+      expect(later.yard!.fighters[one].down).toBeDefined()
+    })
+  })
+
   it("is found by the other who comes out in time, on the same trip", () => {
     const soon = after(alone, NIGHT.lost / 2)
     const both = after(withAt(soon, innWorld.wayOut!, other), 2)

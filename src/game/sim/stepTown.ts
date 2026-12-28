@@ -311,13 +311,23 @@ const comingIn = (
 ): WholeState => {
   const { fighters, phase } = state.yard!
   const all = Object.keys(fighters)
+  // The street stands still once it is lost, but whose window is back can still help.
+  const isBack = (id: string) =>
+    !fighters[id].down && inputOf(inputs, id).away === undefined
+  if (phase.kind === "lost" && all.some(isBack)) {
+    const fight = { kind: "fight", since: state.step } as const
+    const yard = { ...state.yard!, phase: fight }
+    return comingIn(world, { ...state, yard }, goIn, inputs, config)
+  }
   const home = (
     now: WholeState,
     ids: readonly string[],
     how: "home" | "dawn" | "down",
   ) => (ids.length > 0 ? comeIn(world, asTheyLeft(now), ids, how, config) : now)
-  if (phase.kind === "lost" && state.step - phase.since >= NIGHT.lost)
-    return home(state, all, "down")
+  // Whoever is only away for a moment, and on their feet, stays out there.
+  const lie = all.filter((id) => fighters[id].down)
+  const isOver = phase.kind === "lost" && state.step - phase.since >= NIGHT.lost
+  if (isOver && lie.length > 0) return home(state, lie, "down")
   if (nightMinute(state, config) >= DAY.dawn) return home(state, all, "dawn")
   // Who won't be back is brought in, for nothing to wait for them. On the first trip all are.
   const isGone = (id: string) =>
