@@ -6,7 +6,11 @@ import { homeHudOf } from "@/src/game/ui/homeHud"
 import { lineOf } from "@/src/outside/town/sim/lines"
 import { mapOf } from "@/src/outside/town/sim/theMap"
 import { placeNameOf } from "@/src/outside/town/ui/townHud"
+import { TOWN_CONFIG } from "@/src/game/sim/config"
+import { NO_INPUT } from "@/src/shared/sim/input"
 import { innWorld } from "@/src/sim/rooms"
+import { farBetween } from "@/src/outside/combat/sim/yard/geometry"
+import { FLOOR } from "../../sim/bots"
 import { after, pressing, until, withAt, withTown } from "./days"
 
 /* The one guest of the first morning, and what they tell whoever checks them out. */
@@ -55,6 +59,34 @@ describe("the guest who checks out on the first morning", () => {
       told = after(told, 1, { ann: pressing })
     expect(told.town!.talks.ann).toBeUndefined()
     expect(planOf(until(told, (state) => !guestIn(state)))).toBeUndefined()
+  })
+
+  it("is heard from wherever one can check them out", () => {
+    const { unitsPerTile: tile } = TOWN_CONFIG
+    const guest = guestIn(atDesk)!.place
+    const near = FLOOR.cells.filter(({ at }) => {
+      const far = farBetween(at, guest)
+      return far < 4 * tile && far > 2 * tile
+    })
+    const paidFrom = near
+      .filter((_, i) => i % 9 === 0)
+      .flatMap(({ at }) => {
+        let state = withAt(atDesk, at, "ann")
+        for (let i = 0; i < 60 && state.payments.length === 0; i += 1)
+          state = after(after(state, 1, { ann: pressing }), 1)
+        return state.payments.length > 0 ? [state] : []
+      })
+    expect(paidFrom.length).toBeGreaterThan(5)
+    for (const state of paidFrom)
+      expect(after(state, 20).town!.talks.ann).toBeDefined()
+  })
+
+  it("leaves if whom they tell it has left the game, but not for a moment's silence", () => {
+    const silent = (away: "briefly" | "forGood") => ({
+      ann: { ...NO_INPUT, away },
+    })
+    expect(after(paid, 20, silent("briefly")).town!.talks.ann).toBeDefined()
+    expect(after(paid, 2, silent("forGood")).town!.talks).toEqual({})
   })
 
   it("tells it once", () => {

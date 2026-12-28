@@ -1,3 +1,4 @@
+import { inputOf, type Inputs } from "@/src/shared/sim/input"
 import { timeOf, minutesIntoDay } from "@/src/sim/clock"
 import type { Config } from "@/src/sim/config"
 import { trayOf } from "@/src/sim/cooking"
@@ -50,6 +51,8 @@ const TALKS = 1.9
 const REACH = 1.3
 /** Who goes so far away has heard enough. */
 const LEAVES = 3.2
+/** Who has checked somebody out may stand further off, with the desk between them. */
+const LEAVES_DESK = 5
 
 const isBeside = (
   world: World,
@@ -366,18 +369,21 @@ export const doAct = (
   }
 }
 
-/** The talks that go on: not with who has left, or has been left. */
+/** The talks that go on: not with who has left, or has been left, nor of who has left the game. */
 export const talksOn = (
   world: World,
   state: WholeState,
   talks: Town["talks"],
   config: Config,
+  inputs: Inputs,
 ): Town["talks"] => {
   const all = Object.entries(talks)
-  const on = all.filter(([id, { who }]) => {
+  const on = all.filter(([id, { who, line }]) => {
+    if (inputOf(inputs, id).away === "forGood") return false
     const place = state.players.find((each) => each.id === id)?.place
     const at = placeOfTalker(state, who)
-    return place && at && isBeside(world, place, at, LEAVES, config)
+    const far = line === "leaverTells" ? LEAVES_DESK : LEAVES
+    return place && at && isBeside(world, place, at, far, config)
   })
   return on.length === all.length ? talks : Object.fromEntries(on)
 }

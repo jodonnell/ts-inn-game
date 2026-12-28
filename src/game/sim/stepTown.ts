@@ -203,7 +203,7 @@ const stepInside = (
   const errands = errandsOf(world, about, baked)
   const door = { ...baked, errands }
   const { waits, goes } = stepDoor(world, about, door, config)
-  const talks = talksOn(world, about, told.talks, config)
+  const talks = talksOn(world, about, told.talks, config, inputs)
   const rests = restingStill(about, baked, inputs)
   const next: Town = {
     ...told,
