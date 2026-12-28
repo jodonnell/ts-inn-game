@@ -329,7 +329,7 @@ export const createInnScene = (
       }
       for (const { views } of units.values()) views.show(moment)
       dogs.show(frame, shown, seconds, reducedMotion)
-      others.forEach((each) => each.show(current, shown))
+      others.forEach((each) => each.show(current, shown, crowd.trayOf))
       // Before what is on it
       cart.show(current, shown, map)
       looseThings.show(current, shown, map)

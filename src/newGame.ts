@@ -38,6 +38,7 @@ import { needsRainOn } from "./sim/pickEvents"
 import { gameRules, isTriedOut } from "./game/session/rules"
 import { innWorld } from "./sim/rooms"
 import type { WholeState } from "./game/sim/state"
+import type { World } from "./sim/world"
 import { nightInYard, strollInTown } from "./game/sim/tryOut"
 import {
   afternoonInTown,
@@ -50,6 +51,7 @@ import { withHousemates } from "@/src/game/sim/home"
 import { nightMinute } from "@/src/game/sim/stepTown"
 import { nowOf, strikesOut, withWeather } from "@/src/game/sim/weather"
 import { createGeneratorView } from "@/src/game/render/generator"
+import { createBreakfastView, withBurdens } from "@/src/game/render/breakfast"
 import { createLarderView } from "@/src/game/render/larder"
 import { createTrophyView } from "@/src/game/render/trophy"
 import { mountUi } from "@/src/game/ui"
@@ -292,6 +294,10 @@ const showFight = ({
 const minuteOf = (state: Parameters<typeof nightMinute>[0]) =>
   nightMinute(state, TOWN_CONFIG)
 
+/** All that is drawn as if the inn knew of it. */
+const withOthers = (world: World, state: WholeState): WholeState =>
+  withBurdens(withHousemates(world, state))
+
 /** Draws a game, lets it be heard, and starts it, unless it can't be drawn. */
 const showGame = ({
   game,
@@ -311,8 +317,13 @@ const showGame = ({
     getFrame: game.getFrame,
     stillHere: game.stillHere,
     getZoom: zoom.level,
-    ...{ container, doorCards, isShown, withOthers: withHousemates },
-    more: [createTrophyView, createLarderView, createGeneratorView],
+    ...{ container, doorCards, isShown, withOthers },
+    more: [
+      createTrophyView,
+      createLarderView,
+      createGeneratorView,
+      createBreakfastView,
+    ],
     onDraw: pictures.show,
     isBellRung: (last, state) => isBellRung(last, state, CONFIG),
   })

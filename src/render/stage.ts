@@ -2,6 +2,7 @@ import type { BufferGeometry, Group, Material, Mesh, Object3D } from "three"
 import type { Config } from "@/src/sim/config"
 import type { GameState } from "@/src/sim/state"
 import type { World } from "@/src/sim/world"
+import type { Crowd } from "./crowd"
 import type { InnRoom } from "./innRooms"
 
 /**
@@ -30,8 +31,12 @@ export type Stage = Here &
 /** Something that is in the inn if there is more to the game than that. */
 export type MoreView = Readonly<{
   mesh: Object3D
-  /** With the rooms that are seen now. */
-  show: (state: GameState, shown: readonly string[]) => void
+  /** With the rooms that are seen now, and where somebody has what is in both hands. */
+  show: (
+    state: GameState,
+    shown: readonly string[],
+    trayOf: Crowd["trayOf"],
+  ) => void
 }>
 
 /** Something worked out from the inn, which is done again only once that has grown. */

@@ -223,6 +223,14 @@ type Showing = Readonly<{
   isCalm: boolean
 }>
 
+/** The players who carry what the inn knows nothing of in both hands. It is given to be drawn, and never kept. */
+export type Burdened = Readonly<{ burdened?: readonly string[] }>
+
+const isBurdened = (
+  { burdened = [] }: GameState & Burdened,
+  { kind, id }: Who,
+) => kind === "player" && burdened.includes(id)
+
 const nameOf = ({ kind, id }: Who) => `${kind} ${id}`
 
 export const createCrowd = (
@@ -403,7 +411,7 @@ export const createCrowd = (
         pose: pose === "jolt" && isCalm ? (deed.calm ?? "scold") : pose,
         isWalking: isOnFoot,
         carrying:
-          holds !== null && isInBothHands(holds)
+          (holds !== null && isInBothHands(holds)) || isBurdened(current, who)
             ? "both"
             : (holdsKey && member.isKeyOut) || holds !== null
               ? hand

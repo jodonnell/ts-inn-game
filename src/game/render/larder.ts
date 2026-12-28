@@ -1,5 +1,5 @@
 import { Group } from "three"
-import type { WholeState } from "@/src/game/sim/state"
+import type { Town, WholeState } from "@/src/game/sim/state"
 import { areaOf } from "@/src/render/areas"
 import type { MoreView, Stage } from "@/src/render/stage"
 import { placesInLarder } from "@/src/render/supplies"
@@ -46,7 +46,7 @@ const inside = (
   across: number,
 ) => ({ x: x + along * width, z: z + across * depth })
 
-const tin = (at: Readonly<{ x: number; z: number }>) => [
+export const tin = (at: Readonly<{ x: number; z: number }>) => [
   glazed(
     spindle(
       at,
@@ -68,7 +68,7 @@ const tin = (at: Readonly<{ x: number; z: number }>) => [
   ),
 ]
 
-const food = (area: Area) =>
+export const food = (area: Area) =>
   join([
     ...crate(area, 0.17),
     ...tin(inside(area, 0.22, 0.7)),
@@ -130,6 +130,15 @@ const KINDS = [
   { what: "water", half: 1, draw: water },
 ] as const
 
+/** How many stand there: an open one too, but not what somebody has in hand. */
+const boxesOf = (
+  { stock, opened = 0, breakfast }: Town,
+  what: "food" | "water",
+): number =>
+  what === "water"
+    ? stock.water
+    : stock.food + (opened > 0 ? 1 : 0) - (breakfast?.carries ? 1 : 0)
+
 export const createLarderView = ({
   world,
   config,
@@ -160,7 +169,7 @@ export const createLarderView = ({
       group.visible = room !== undefined && shown.includes(room)
       for (const { what, crates } of stock)
         crates.forEach((crate, i) => {
-          crate.visible = i < (town?.stock[what] ?? 0)
+          crate.visible = i < (town ? boxesOf(town, what) : 0)
         })
     },
   }
