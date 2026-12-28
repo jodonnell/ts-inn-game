@@ -94,6 +94,14 @@ export const seated = (guest: Guest, seat: Seat, now: number): Guest => ({
   ...{ place: seat.down, busyUntil: Math.floor(now) + LONG },
 })
 
+/** Somebody as they were, but for a hot dinner that they have forgotten by now. */
+const asLongFed = (was: Guest, now: Guest): Guest => {
+  if (was.dined === undefined || now.dined !== undefined) return was
+  const { dined: _, ...rest } = was
+  void _
+  return rest
+}
+
 /** The guests with those as they were who are held, whatever the rules had them do. */
 export const withHeld = (
   before: WholeState["guests"],
@@ -108,7 +116,10 @@ export const withHeld = (
     ({ id }) => !guests.some((guest) => guest.id === id),
   )
   return [
-    ...guests.map((guest) => pinned.find(({ id }) => id === guest.id) ?? guest),
+    ...guests.map((guest) => {
+      const was = pinned.find(({ id }) => id === guest.id)
+      return was ? asLongFed(was, guest) : guest
+    }),
     ...missing,
   ]
 }

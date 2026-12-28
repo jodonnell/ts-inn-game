@@ -336,3 +336,17 @@ describe("getting ready", () => {
     expect(clocks(["filter"])).toEqual([outdoors, outdoors])
   })
 })
+
+it("has a hot dinner lift those who are held for a day too, and no longer", () => {
+  const now = Math.floor(timeOf(first, CONFIG))
+  const ate = (ago: number): WholeState => ({
+    ...first,
+    dinner: { from: now - ago, until: now - ago + 1 },
+    guests: first.guests.map((guest) => ({ ...guest, dined: now - ago })),
+  })
+  const { liftsFor } = CONFIG.dinner
+  for (const id of [patient, teller]) {
+    expect(guestOf(after(ate(60), 2), id)!.dined).toBe(now - 60)
+    expect(guestOf(after(ate(liftsFor + 60), 2), id)!.dined).toBeUndefined()
+  }
+})
