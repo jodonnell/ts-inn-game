@@ -77,3 +77,41 @@ test("the title has the name of the game, and then it is morning", async ({
   await expect(page.locator(".opening-title")).toHaveCount(0)
   await expect(page.locator(".clock")).toBeVisible()
 })
+
+test("who waits in the street and the friend are both told so, and go out together", async ({
+  context,
+}) => {
+  const begun = openingInTown(innWorld, { seed: 5, players: ["p1", "p2"] })
+  const opening = { ...begun.town!.opening!, at: "seeks", took: THINGS }
+  const [first, ...others] = begun.players
+  const state = {
+    ...begun,
+    players: [{ ...first, place: innWorld.wayOut! }, ...others],
+    town: { ...begun.town!, opening },
+  }
+  const pages = [await context.newPage(), await context.newPage()]
+  await Promise.all(
+    pages.map(async (page, i) => {
+      await page.addInitScript((given) => {
+        window.__newGameTestTown = () => given as WholeState
+      }, state)
+      await page.goto(`/?new&e2e=1&event=town&seat=${i + 1}`)
+    }),
+  )
+  const [waits, comes] = pages.map((page) => page.locator(".opening-prompt"))
+  await expect(waits).toContainText("Waiting for the other")
+  await expect(comes).toContainText("The other is at the front door")
+  for (const page of pages)
+    await expect
+      .poll(
+        () =>
+          page.evaluate(
+            () =>
+              Object.keys(
+                window.__newGameTestApi!.getState().yard?.fighters ?? {},
+              ).length,
+          ),
+        { timeout: 60_000 },
+      )
+      .toBe(2)
+})
