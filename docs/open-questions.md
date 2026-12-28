@@ -2052,3 +2052,11 @@ Asked for on 2026-12-26, after a playtest: nobody shouts at who brings or does w
   it isn't done as they come back. Who comes in within the hour after that isn't shouted at either. Default: so.
 - Who has complained about their room, and is on their way to one again, minds nobody for that hour. Default: so.
 - What nobody of the room has asked for is as it was: a mouse. While it lasts, and a little after, who is awake minds nobody, but who is woken shouts. Default: so.
+
+## A friend whose computer is very slow
+
+Found on 2026-12-28 with a browser slowed down ten times. A host gives up a friend after five seconds of silence
+(`MAX_SILENT_BEATS` in `src/shared/net/link.ts`). Who joins says that they are still there while the inn is built, but not in the
+middle of the first picture. If that alone takes longer than five seconds, they are let go, come back, build it all again, and are let go again,
+for as long as they try. At four times slower it works. It was so before the town, and nobody has met it yet. The likely way out
+is to be patient for longer with who has just joined.
