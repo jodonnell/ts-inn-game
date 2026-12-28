@@ -100,4 +100,13 @@ describe("Mr Halloway", () => {
     const heard = hearingOut(dry)
     expect(himOf(heard)?.does).toBe("asks")
   })
+  it("isn't sent away by the last water going while his friend is heard", () => {
+    const talks = hearingOut(stocked, 1)
+    const { opened: _, openedWater: __, ...town } = talks.town!
+    void [_, __]
+    const stock = { ...town.stock, water: 0 }
+    const dry = after({ ...talks, town: { ...town, stock } }, 2)
+    expect(himOf(dry)?.does).toBe("asks")
+    expect(friendOf(dry, friend).unsettled).toBeUndefined()
+  })
 })

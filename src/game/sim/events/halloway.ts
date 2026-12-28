@@ -137,6 +137,8 @@ const heardOut: TownEvent["heardOut"] = (_, state, { line }) => {
 const walkedOff: TownEvent["walkedOff"] = (world, state, { line }) => {
   const him = state.town?.events?.halloway
   if (line !== "hallowayAsks" || him?.does !== "asks") return state
+  // The water has run out meanwhile, and he waits for some.
+  if (portionsOf(state.town!, "water") === 0) return state
   const lobby = roomAt(world, world.desk)
   const saw = minding(
     state,
