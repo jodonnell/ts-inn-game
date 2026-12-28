@@ -14,6 +14,7 @@ import { dressDiner } from "./dinerWalls"
 import { partsOf } from "./houses"
 import { createRoadsideLife, CROSSING, HANGS } from "./roadsideLife"
 import type { Layer, Mason } from "./mason"
+import { dressWorkshop } from "./pans"
 import { createRoadsideGlow } from "./roadsideLight"
 import { FROST, SICKLY } from "./roadsideThings"
 import { dressGarage } from "./stationGarage"
@@ -103,6 +104,7 @@ const dressHouses = (tools: Tools) => {
     )
   }
   lightDiner(tools, DINER, partOf("diner"))
+  dressWorkshop(tools, houseOf("workshop"), partOf("workshop"))
   // The station: a cold band round its canopy, and the bay
   lightEdge(tools)
   edgeCanopy(tools, CANOPY, partOf("canopy"))

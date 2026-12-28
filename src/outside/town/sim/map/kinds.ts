@@ -57,7 +57,7 @@ export type PlaceId =
   | "avenue"
   /** Of the town in the woods */
   | ("millRoad" | "pumps" | "scrapyard" | "forest" | "camp" | "gasStation")
-  | ("diner" | "dinerKitchen" | "dinerAlley" | "dinerLot")
+  | ("diner" | "dinerKitchen" | "dinerAlley" | "dinerLot" | "workshop")
 
 /** From nothing to fear, at the inn's door, to the Grand Hotel. */
 export type Danger = 0 | 1 | 2 | 3 | 4
@@ -108,7 +108,7 @@ export type HouseId =
   | "northVilla"
   | "southVilla"
   /** Of the town along the highway */
-  | ("diner" | "gasStation" | "canopy")
+  | ("diner" | "gasStation" | "canopy" | "workshop")
 
 export type House = Piece &
   Readonly<{
