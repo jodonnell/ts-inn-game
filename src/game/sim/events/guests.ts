@@ -3,23 +3,23 @@ import type { Config } from "@/src/sim/config"
 import { seatWith } from "@/src/sim/seats"
 import type { Guest } from "@/src/sim/state"
 import type { World } from "@/src/sim/world"
-import { heldIn } from "../held"
+import { sparedIn } from "../held"
 import type { WholeState } from "../state"
 import { upAndAbout, walked, withEvents, withGuest } from "./now"
 
 /* Whom of the guests an event has do something, and how they get back to what they were at. */
 
-/** All who are in their rooms, whom nothing holds, and those who sit in the lobby too if so. */
+/** All who are in their rooms, whom an event may pick, and those who sit in the lobby too if so. */
 export const freeGuests = (
   state: WholeState,
   withSitting = false,
 ): readonly Guest[] => {
-  const held = heldIn(state.town!)
+  const spared = sparedIn(state.town!)
   return state.guests.filter(
     ({ id, room, plan }) =>
       room !== null &&
       (plan === "stay" || (withSitting && plan === "sit")) &&
-      !held.includes(id),
+      !spared.includes(id),
   )
 }
 

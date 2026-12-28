@@ -515,23 +515,27 @@ describe("as they leave", () => {
 })
 
 describe("an event that somebody of the guests is needed for", () => {
-  /** With nobody but them who has a room, and so much fuel that some can be taken. */
+  /** With all others on their way out, and so much fuel that some can be taken. */
   const alone = (who: RegularId) => {
     const stays = staying(who, {}, 14)
     const { guest: whose } = regularOf(stays, who)
     const day = todayOf(stays, CONFIG)
-    const guests = stays.guests.flatMap((guest) => {
-      if (guest.id !== whose) return []
+    const guests = stays.guests.map((guest): Guest => {
+      if (guest.id !== whose) return { ...guest, plan: "goOut" }
       const { seat: _, busyUntil: __, ...rest } = guest
       void [_, __]
       const place = innWorld.guestRooms[guest.room!].guestDestination
       const room = { ...rest, place, plan: "stay", doing: "reading" } as const
-      return [{ ...room, checksOut: day + 2 }]
+      return { ...room, checksOut: day + 2 }
     })
     return withTown({ ...stays, guests }, { tank: 10_000_000 })
   }
 
-  it.each(["hose", "went-out", "fever"])("isn't %s for them", (event) => {
+  const all = [
+    ...["hose", "went-out", "fever", "mr-halloway"],
+    ...["own-air", "vote", "walk-along", "one-too-many"],
+  ]
+  it.each(all)("isn't %s for them", (event) => {
     const { start } = NEW_EVENTS.find(({ id }) => id === event)!
     const theirs = alone("judith")
     expect(start(innWorld, theirs, CONFIG)).toBe(theirs)

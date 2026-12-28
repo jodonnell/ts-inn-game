@@ -6,7 +6,6 @@ import { withEarned } from "@/src/sim/money"
 import type { Guest } from "@/src/sim/state"
 import type { World } from "@/src/sim/world"
 import { burnsInADay, TANK } from "../generator"
-import { sparedIn } from "../held"
 import { besideGenerator } from "../places"
 import type { WholeState } from "../state"
 import { calledUp, freeGuests, oneOf } from "./guests"
@@ -29,9 +28,7 @@ const isWorthIt = (state: WholeState) =>
   (state.town?.tank ?? 0) > 2 * mostOf(state)
 
 const start: TownEvent["start"] = (world, state, config) => {
-  const spared = sparedIn(state.town!)
-  const able = freeGuests(state).filter(({ id }) => !spared.includes(id))
-  const guest = oneOf(state, "hose", able)
+  const guest = oneOf(state, "hose", freeGuests(state))
   if (!guest || !isWorthIt(state) || !besideGenerator(world, config))
     return state
   const who: Hose = {
