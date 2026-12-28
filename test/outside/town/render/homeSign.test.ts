@@ -6,7 +6,12 @@ it("has the word lit that is true, and none without power", () => {
   const box = () => new BoxGeometry()
   const look = {
     sign: () => ({ board: box(), no: box(), vacancy: [box(), box()] }),
-    ...{ isFull: () => false, isBuilt: () => true, isDark: () => false },
+    ...{
+      isFull: () => false,
+      isBuilt: () => true,
+      isLit: () => true,
+      isDark: () => false,
+    },
   }
   const sign = createHomeSign(look, new MeshBasicMaterial(), { x: 0, y: 0 })
   const words = () =>

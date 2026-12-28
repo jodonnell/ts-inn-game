@@ -6,6 +6,7 @@ import { isInOpening } from "@/src/game/sim/stepTown"
 import type { Config } from "@/src/sim/config"
 import { placeOfWork, projectsOf, type ProjectId } from "@/src/sim/projects"
 import { isNear } from "@/src/sim/reach"
+import { worldOf } from "@/src/sim/wings"
 import { findRoom, middleOf, type Rect, type World } from "@/src/sim/world"
 
 /* What is shown of something that is to be built, at the thing itself. */
@@ -25,7 +26,7 @@ const SEES = 2.5
 
 /** All that is by a player and lacks something, or hasn't been begun. */
 export const projectsShownTo = (
-  world: World,
+  inn: World,
   state: WholeState,
   playerId: string,
   config: Config = TOWN_CONFIG,
@@ -34,6 +35,7 @@ export const projectsShownTo = (
   if (isInOpening(town)) return []
   const own = players.find(({ id }) => id === playerId)
   if (!town || town.night || !own || own.inBed !== undefined) return []
+  const world = worldOf(inn, state)
   const here = findRoom(world, own.place)
   return projectsOf(state).flatMap(([id, { stage, paid }]) => {
     const at = placeOfWork(world, id, stage, config)

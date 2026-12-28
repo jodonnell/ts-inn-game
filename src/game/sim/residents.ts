@@ -4,6 +4,7 @@ import { wayToBed, wayToDesk } from "@/src/sim/beds"
 import type { Config } from "@/src/sim/config"
 import type { LivingIn } from "@/src/sim/livingIn"
 import { isPowerOut } from "@/src/sim/power"
+import { isProject } from "@/src/sim/projects"
 import { isKitchenOpen } from "@/src/sim/kitchen"
 import { seatWith, takenSeats, type Seat, type Seated } from "@/src/sim/seats"
 import type { Guest } from "@/src/sim/state"
@@ -21,6 +22,7 @@ import { heldIn } from "./held"
 import { chefAt } from "./chefsBreakfast"
 import { bakesAt, lobbySeats } from "./places"
 import { innHas } from "./storeroom"
+import { choreIn, isChoreDone } from "./wingRooms"
 import type { Resident, Town, WholeState } from "./state"
 
 /*
@@ -222,8 +224,11 @@ export const RESIDENTS: Readonly<Record<RescuedId, Who>> = {
     ],
     hereIn: ({ cleaners }) => cleaners?.ramona?.here,
     // There has to be a wing for her to clean.
-    canWork: ({ wings = {} }) =>
-      Object.values(wings).some(({ isOpen }) => isOpen),
+    canWork: (state) =>
+      Object.entries(state.wings ?? {}).some(
+        // One that is won back by hand has no light at first.
+        ([id, { isOpen }]) => isOpen && !isProject(state, id),
+      ),
     ...{ thanks: "ramonaThanks", tells: "ramonaTells" },
     says: {
       ...{ work: "ramonaWorks", rest: "ramonaRests" },
@@ -500,14 +505,26 @@ const stepOne = (
     const { place, through } = here
     return next({ ...rest, place, ...(through && { through }) })
   }
-  const elsewhere =
-    room === undefined || at === "seat"
+  const work =
+    room !== undefined && at === "work" && isAtIt(state, who, config)
+      ? (worksAt?.(world, config, room, state) ?? null)
+      : null
+  // What others wait for comes first, but at work in their own room they can as well put that in order.
+  const isNeeded = work !== null && findRoom(world, work.beside) !== room
+  const chore =
+    room !== undefined &&
+    at !== "bed" &&
+    !isNeeded &&
+    lackOf(state, who) === null
+      ? choreIn(world, state, room, config)
+      : undefined
+  const elsewhere = chore
+    ? { beside: chore.from }
+    : room === undefined || at === "seat"
       ? null
       : at === "bed"
         ? wayToBed(world, state.doors, room, one.place, config)
-        : isAtIt(state, who, config)
-          ? (worksAt?.(world, config, room, state) ?? null)
-          : null
+        : work
   const seat = seatWith(world, one.seat)
   const isOffFeetIn = downAt(world, state, who, config)
   if (!elsewhere && !seat) {
@@ -519,8 +536,10 @@ const stepOne = (
   const to = goal.down ?? goal.beside
   const rested = elsewhere && seat ? without(one) : one
   const { through, ...standing } = rested
-  if (isAt(one.place, to) && !through)
+  if (isAt(one.place, to) && !through) {
+    if (chore && (isFast || isChoreDone(state))) return chore.done(next(rested))
     return rested === one ? state : next(rested)
+  }
   if (isFast) return next({ ...standing, place: to })
   if (isOffFeetIn) return next({ ...standing, place: isOffFeetIn.beside })
   if (isAt(one.place, goal.beside) && !through)

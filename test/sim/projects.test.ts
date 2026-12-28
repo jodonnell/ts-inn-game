@@ -8,8 +8,8 @@ import { interactionsOf } from "@/src/sim/interaction"
 import { isKitchenOpen } from "@/src/sim/kitchen"
 import { isClosed } from "@/src/sim/openRooms"
 import {
-  PROJECT_IDS,
   placeOfWork,
+  projectsAtFirst,
   stageOf,
   withProjects,
   type ProjectId,
@@ -30,7 +30,8 @@ import { HOLD, PRESS } from "./states"
  */
 
 const TODAY = 2
-const ROOMS = PROJECT_IDS.filter((id) => id !== "kitchen")
+const ALL = projectsAtFirst(world)
+const ROOMS = ALL.filter((id) => Object.hasOwn(world.guestRooms, id))
 
 /** Where somebody stands to work on the stage that a project is at. */
 const beside = (id: ProjectId, stage = 0): Place => {
@@ -39,6 +40,7 @@ const beside = (id: ProjectId, stage = 0): Place => {
   const off = CONFIG.playerHalfSize + 1
   const { floors } = world.rooms[roomAt(world, middleOf(place))]
   const [floor] = floors
+  if (place.x >= floor.x + floor.width) return { x: place.x - off, y }
   return y < floor.y + floor.height / 2
     ? { x, y: place.y + place.height + off }
     : { x, y: place.y - off }
@@ -49,7 +51,7 @@ const inn = (
   project: Project,
   players: readonly string[] = ["ann"],
 ): GameState => {
-  const state = withProjects(world, emptyInn(TODAY, 12 * HOUR), PROJECT_IDS)
+  const state = withProjects(world, emptyInn(TODAY, 12 * HOUR), ALL)
   const at = beside(id, project.stage)
   return {
     ...state,
@@ -82,7 +84,7 @@ const holdOf = (state: GameState) =>
 
 describe("a project", () => {
   it("is only worked on once what its stage takes is at hand", () => {
-    for (const id of PROJECT_IDS) {
+    for (const id of ALL) {
       const { ready: _, ...lacking } = READY
       void _
       expect(holdOf(inn(id, lacking))?.type).not.toBe("project")
@@ -116,7 +118,7 @@ describe("a project", () => {
   })
 
   it("goes on to its next stage once one is done, which has to be paid too", () => {
-    for (const id of PROJECT_IDS) {
+    for (const id of ALL) {
       const { workSteps } = stageOf(id, 0, CONFIG)!
       const almost = inn(id, { stage: 0, work: workSteps - 1, paid: true })
       let now = almost

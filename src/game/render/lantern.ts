@@ -4,6 +4,7 @@ import { placeBetween } from "@/src/render/smoothing"
 import type { MoreGlow, MoreView, Stage } from "@/src/render/stage"
 import { blackoutOf } from "@/src/sim/blackout"
 import { isPowerOut } from "@/src/sim/power"
+import { isUnlit } from "@/src/sim/projects"
 import { roomAt } from "@/src/sim/world"
 import { readyMesh } from "@/src/shared/render/readyMesh"
 import {
@@ -17,8 +18,8 @@ import {
 import { toSpace, type SpacePoint } from "@/src/shared/render/space"
 
 /*
- * The lantern that each player takes along wherever the power is out, and what light it
- * gives: see `carry` in render/lights.ts.
+ * The lantern that each player takes along wherever the power is out, or where there are no lamps
+ * yet, and what light it gives: see `carry` in render/lights.ts.
  */
 
 /** Beside whoever has it, on the side that the camera is on: a hand's height over the floor. */
@@ -29,12 +30,16 @@ const BEYOND = 0.55
 /** How far its light goes up and down as it flickers. */
 const FLICKERS = 0.07
 
-/** Whether players have one in hand now. Until they are awake it stands there, unlit. */
-const areLit = (state: WholeState, stage: Stage) =>
-  state.town !== undefined &&
-  isPowerOut(state) &&
-  blackoutOf(state, stage.config) === null &&
-  state.town.opening?.at !== "wakes"
+/** Who has one in hand now. Until they are awake it stands there, unlit. */
+const whoHasOne = (state: WholeState, { world, config }: Stage) => {
+  const { town, players } = state
+  if (!town || town.opening?.at === "wakes") return []
+  if (!isPowerOut(state))
+    return players.filter(({ place }) =>
+      isUnlit(world, state, roomAt(world, place)),
+    )
+  return blackoutOf(state, config) === null ? players : []
+}
 
 /** It stands on its foot, whose middle is where nothing is. */
 const frame = () => {
@@ -104,7 +109,7 @@ export const createLanternView = (stage: Stage): MoreView => {
     mesh: group,
     show(state: WholeState, shown, moment) {
       const { previous, alpha, ownAlpha = alpha } = moment.frame
-      const all = areLit(state, stage) ? state.players : []
+      const all = whoHasOne(state, stage)
       while (lanterns.length < all.length) create()
       const lights = all.flatMap(({ id, place }, i) => {
         const before = previous.players.find((each) => each.id === id)?.place

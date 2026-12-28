@@ -3,6 +3,7 @@ import { HOME_LOOK } from "@/src/game/render/home"
 import { createGame } from "@/src/sim/state"
 import { cutPower } from "@/src/sim/power"
 import { innWorld } from "@/src/sim/rooms"
+import { WING_TRIALS } from "@/src/game/sim/tryWing"
 import { FEVER } from "@/src/game/sim/events/numbers"
 import type { Fever } from "@/src/game/sim/events/state"
 import { begun, withTown } from "../sim/days"
@@ -30,6 +31,27 @@ it("has the kitchen stand there while it is still being built, as its passage do
   expect(HOME_LOOK.isBuilt("kitchen", inn)).toBe(true)
   const state = createGame(innWorld, { seed: 1, players: ["ann"] })
   expect(HOME_LOOK.isBuilt("kitchen", state)).toBe(false)
+})
+
+it("has the wing stand there dark until there is light in it, where it is won back", () => {
+  const options = { seed: 5, players: ["ann"] }
+  const looks = (state: Parameters<typeof HOME_LOOK.isBuilt>[1]) => [
+    HOME_LOOK.isBuilt("eastWing", state),
+    HOME_LOOK.isLit("eastWing", state),
+  ]
+  expect(looks(begun(["ann"], 5, false))).toEqual([true, false])
+  const cleared = {
+    ...WING_TRIALS["town-wing"](innWorld, options),
+    ...({ wings: { "east-wing": { isOpen: true } } } as const),
+  }
+  expect(looks(cleared)).toEqual([true, false])
+  const lit = WING_TRIALS["town-wing-open"](innWorld, options)
+  expect(looks(lit)).toEqual([true, true])
+  expect(HOME_LOOK.isLit("kitchen", lit)).toBe(true)
+  // Where one is bought there are firs until then.
+  expect(HOME_LOOK.isBuilt("eastWing", createGame(innWorld, options))).toBe(
+    false,
+  )
 })
 
 it("has a van out there while somebody who is ill is fetched, until it has gone", () => {

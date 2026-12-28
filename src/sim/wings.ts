@@ -1,6 +1,7 @@
-import { dayOf, timeAfter } from "./clock"
+import { dayOf, timeAfter, timeOf } from "./clock"
 import type { Config } from "./config"
 import { untouchedDoors } from "./doors"
+import { isProject, projectsOf } from "./projects"
 import { withFilth } from "./reopening"
 import { innWith } from "./rooms"
 import type { GameState } from "./state"
@@ -11,6 +12,9 @@ import type { World } from "./world"
  * open from the beginning of a day on, for good. Until then none of it is in the world of the
  * inn, so no rule has to ask whether a wing is open. As it opens, the inn goes on in a world
  * that has it too, and all that a state says of each room is added for its rooms.
+ *
+ * In an inn with a town around it nobody sells one. It is won back by hand, see projects.ts,
+ * and is there as soon as its way in is clear, with all of its rooms still boarded up.
  *
  * So the world goes by the state: whoever has a state asks here for its world. What makes a
  * wing is in rooms.ts, and another is one more entry there.
@@ -51,11 +55,20 @@ export const growthOf = (world: World): readonly World[] => {
   ]
 }
 
-/** The inn that a state's will be once the next wing opens that has been bought, if any has. */
+/**
+ * The inn that a state's will be once the next wing opens that has been bought, or whose way in
+ * is being cleared, if there is any.
+ */
 export const comingInn = (
   world: World,
-  { wings }: Wings,
+  state: Wings & Pick<GameState, "projects">,
 ): World | undefined => {
+  const { wings } = state
+  const cleared = projectsOf(state).find(
+    ([id, { stage, paid }]) =>
+      stage === 0 && paid && Object.hasOwn(world.wings ?? {}, id),
+  )
+  if (cleared) return innWith([...Object.keys(wings ?? {}), cleared[0]])
   const bought = Object.entries(wings ?? {}).filter(
     ([name]) => world.wings && Object.hasOwn(world.wings, name),
   )
@@ -110,14 +123,18 @@ const newRooms = (world: World, isNew: (room: string) => boolean) => {
   }
 }
 
-/** The state with a wing open: its rooms are filthy, but for those that are boarded up. */
+/**
+ * The state with a wing open: its rooms are filthy, but for those that are boarded up. All are
+ * in one that is built by hand.
+ */
 const opened = (
   world: World,
   state: GameState,
   name: string,
   config: Config,
 ): GameState => {
-  const { guestRooms, boardedUp } = world.wings![name]
+  const { guestRooms, ...plan } = world.wings![name]
+  const boardedUp = isProject(state, name) ? guestRooms : plan.boardedUp
   const wings = {
     ...state.wings,
     [name]: { ...state.wings![name], isOpen: true as const },
@@ -143,13 +160,13 @@ const opened = (
     )
 }
 
-/** A state and its world as a step begins, with each wing open whose day it is after that. */
-export const grow = (
+/** A state and its world with each wing open that is to be by this day. */
+const grownBy = (
   world: World,
   state: GameState,
+  today: number,
   config: Config,
 ): Readonly<{ world: World; state: GameState }> => {
-  const today = dayOf(timeAfter(state, config), config)
   const due = Object.entries(state.wings ?? {}).filter(
     ([, { opensOn, isOpen }]) => !isOpen && today >= opensOn,
   )
@@ -161,3 +178,17 @@ export const grow = (
     { world: worldOf(world, state), state },
   )
 }
+
+/** A state and its world as a step begins, with each wing open whose day it is after that. */
+export const grow = (world: World, state: GameState, config: Config) =>
+  grownBy(world, state, dayOf(timeAfter(state, config), config), config)
+
+/** A state as a step ends, with the wing open whose way in was cleared in it. */
+export const withWingsBuilt = (
+  world: World,
+  state: GameState,
+  config: Config,
+): GameState =>
+  state.wings && state.projects
+    ? grownBy(world, state, dayOf(timeOf(state, config), config), config).state
+    : state

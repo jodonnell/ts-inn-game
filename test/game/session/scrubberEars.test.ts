@@ -4,6 +4,7 @@ import { humOfScrubber } from "@/src/game/session/scrubberEars"
 import { TANK } from "@/src/game/sim/generator"
 import { goOut } from "@/src/game/sim/leaving"
 import type { WholeState } from "@/src/game/sim/state"
+import { WING_TRIALS } from "@/src/game/sim/tryWing"
 import { innWorld } from "@/src/sim/rooms"
 import { placeOf } from "@/src/sim/world"
 import { after, begun, withAt, withTown } from "../sim/days"
@@ -30,6 +31,14 @@ it("is louder with each door that isn't behind one, and isn't heard far off", ()
   expect(closet).toBeGreaterThan(hallway)
   expect(beside).toBeGreaterThan(closet)
   expect(beside).toBeLessThanOrEqual(1)
+})
+
+it("isn't heard as far off as in the wing, once that is open", () => {
+  const state = WING_TRIALS["town-wing-open"](innWorld, {
+    ...{ seed: 5, players: ["ann"] },
+  })
+  const running = withTown(state, { tank: TANK.can })
+  expect(humOfScrubber(innWorld, running, "ann")).toBe(0)
 })
 
 it("stops with the power", () => {

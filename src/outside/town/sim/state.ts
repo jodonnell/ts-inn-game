@@ -134,4 +134,8 @@ export type StreetState = AnyState &
     kitchen?: Readonly<{ opensOn: number }> | null
     bar?: Readonly<{ opensOn: number }>
     wings?: Readonly<Record<string, Readonly<{ isOpen?: true }>>>
+    /** What is built there by hand rather than bought, as far as it isn't done. */
+    projects?: Readonly<
+      Record<string, Readonly<{ stage: number; work: number }>>
+    >
   }>

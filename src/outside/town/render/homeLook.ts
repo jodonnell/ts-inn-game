@@ -21,6 +21,8 @@ export type HomeLook = Readonly<{
    * none. `alpha` is how far the picture is from this state to the next.
    */
   fetches: (state: StreetState, alpha: number) => number | null
-  /** Whether it has a part by now that can be bought. */
+  /** Whether it has a part by now that can be bought, or is won back. */
   isBuilt: (part: PartId, state: StreetState) => boolean
+  /** Whether there is light in one of those that it has. */
+  isLit: (part: PartId, state: StreetState) => boolean
 }>

@@ -1,4 +1,4 @@
-import { Box3, MeshBasicMaterial, Matrix4 } from "three"
+import { Box3, MeshBasicMaterial, Matrix4, type Mesh } from "three"
 import { describe, expect, it } from "vitest"
 import { CHIMNEYS } from "@/src/outside/town/render/homeBlocks"
 import { createHomeParts } from "@/src/outside/town/render/homeParts"
@@ -16,7 +16,9 @@ const corner = { x: 4, y: 30 }
 const wingsOf = (part: PartId) => WINGS.filter((wing) => wing.part === part)
 const made = () => {
   const material = new MeshBasicMaterial()
-  const parts = createHomeParts(corner, { inn: material, woods: material })
+  const parts = createHomeParts(corner, {
+    ...{ inn: material, dark: new MeshBasicMaterial(), woods: material },
+  })
   for (const each of parts.build()) void each
   return parts
 }
@@ -74,6 +76,24 @@ describe("a part of the inn that can be bought", () => {
     const lamps = parts.lamps()
     expect(lamps.length).toBeGreaterThan(0)
     for (const { x } of lamps) expect(x).toBeGreaterThan(corner.x + bar.x - 1)
+  })
+
+  it("is as dark as it is empty where nothing in it is lit yet", () => {
+    parts.stand(() => true)
+    const [lit] = shownOf(parts, "inn: eastWing") as Mesh[]
+    const [bright, many] = [lit.material, parts.lamps().length]
+    expect(
+      parts.stand(
+        () => true,
+        (part) => part !== "eastWing",
+      ),
+    ).toBe(true)
+    const [dark] = shownOf(parts, "inn: eastWing") as Mesh[]
+    expect(dark.material).not.toBe(bright)
+    expect(parts.lamps().length).toBeLessThan(many)
+    parts.stand(() => true)
+    expect(dark.material).toBe(bright)
+    expect(parts.lamps()).toHaveLength(many)
   })
 
   it("says whether anything has changed", () => {

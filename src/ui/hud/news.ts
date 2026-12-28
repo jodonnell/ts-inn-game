@@ -78,12 +78,16 @@ export const isKitchenNew = (state: GameState, config: Config): boolean =>
 export const isBarNew = (state: GameState, config: Config): boolean =>
   state.bar !== undefined && isMorningOf(state.bar.opensOn, state, config)
 
-/** Whether a wing or a floor is open since that morning, and which of the two. */
+/**
+ * Whether a wing or a floor that was bought is open since that morning, and which of the two. Who wins one
+ * back by hand sees that for themselves, and its rooms are still boarded up.
+ */
 export const wingNewsFor = (
   world: World,
   { wings = {}, ...state }: GameState,
   config: Config,
 ): "wing" | "floor" | null => {
+  if (state.projects) return null
   const opened = Object.keys(wings).find((wing) =>
     isMorningOf(wings[wing].opensOn, state, config),
   )
