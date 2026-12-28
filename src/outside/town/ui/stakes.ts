@@ -26,7 +26,7 @@ export type Stakes = Readonly<{
 /** There is only one of each. */
 const DEAR: readonly LootId[] = ["trophy", "burner"]
 /** What is as much as it gets, in money, and how much what is dear counts at least. */
-const MOST = 250
+const MOST = 350
 const DEAR_COUNTS = 0.75
 
 const isBrought = (each: Freed | undefined) =>

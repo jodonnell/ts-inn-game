@@ -11,6 +11,7 @@ import {
 import { RAID } from "@/src/outside/combat/sim/raid/numbers"
 import type { Mood } from "@/src/outside/combat/sim/raid/state"
 import { arenasOf } from "@/src/outside/town/sim/arenas"
+import { FOUND } from "@/src/outside/town/sim/gives"
 import { OWN_PACK } from "@/src/outside/town/sim/searching"
 import { TILE } from "@/src/outside/town/sim/place"
 import { FIELD, street, withFoe } from "../sim/field"
@@ -48,6 +49,11 @@ it("has more heard the more what one carries is worth, and never less of anythin
   expect(heardIn(packs.at(-1)!)).toEqual(
     STEMS.filter((each) => each !== "lure"),
   )
+})
+
+it("has more to come after any one thing that is found", () => {
+  for (const what of Object.keys(FOUND) as LootId[])
+    expect(stakesOf(carrying(what), "ann").much).toBeLessThan(1)
 })
 
 it("goes by one's own backpack, and not by a friend's", () => {

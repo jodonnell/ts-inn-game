@@ -40,7 +40,7 @@ const INTO = 0.1
 const LEAD = 0.05
 /** How fast the volume changes, how fast a stem comes in or goes, and all of it as one goes out and home. */
 const EASE = 0.06
-const SWELLS = 1.6
+const SWELLS = 4
 const COMES_IN = 2
 const GONE = 0.8
 
