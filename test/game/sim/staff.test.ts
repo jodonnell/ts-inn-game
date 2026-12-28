@@ -34,7 +34,10 @@ import {
 const HOUR = 60
 const press = { ann: pressing }
 /** All of them there are, with where the inn has them at work. */
-const STAFF = [["sally", ({ maid }: GameState) => maid.here]] as const
+const STAFF = [
+  ["sally", ({ maid }: GameState) => maid.here],
+  ["lyle", ({ handyman }: GameState) => handyman?.here],
+] as const
 const HEARD = RESCUED.flatMap((who) => {
   const { hears } = lineOf(RESIDENTS[who].tells)
   return [who, ...(hears ? [hears] : [])]
@@ -45,8 +48,11 @@ const day = (who: (typeof STAFF)[number][0], minute: number): WholeState => {
     heard: [...new Set(HEARD)],
   })
   const dirty = withMess(emptied(home, "room-2"), ["room-2"])
-  return atTime(dirty as WholeState, 24 * HOUR + minute)
+  // With all cobwebs there are
+  return atTime({ ...dirty, webs: {} } as WholeState, 24 * HOUR + minute)
 }
+const ofAll = <T>(all: readonly Readonly<{ id: string }>[], is: T) =>
+  Object.fromEntries(all.map(({ id }) => [id, is]))
 /** When each begins to work, in minutes after midnight. */
 const beginsAt = (who: (typeof STAFF)[number][0]) =>
   RESIDENTS[who].routine.find(({ at }) => at === "work")!.from
@@ -163,5 +169,30 @@ describe("Sally", () => {
     const said = after(withAt(works, works.maid.here!.place), 3, press)
     expect(said.maid.here!.says).toBeDefined()
     expect(said.town!.talks.ann).toBeUndefined()
+  })
+})
+
+describe("Lyle", () => {
+  it("sweeps cobwebs, and sits down with none to sweep and no board to mend", () => {
+    const start = day("lyle", beginsAt("lyle") + 10)
+    const later = after(start, 1500)
+    expect(Object.keys(later.webs).length).toBeGreaterThan(0)
+    // There is nothing left for him in any room that is open.
+    const rooms = Object.values(innWorld.rooms)
+    const all = rooms.flatMap(({ webs = [] }) => webs)
+    const broken = rooms.flatMap(({ boards = [] }) => boards)
+    const done = {
+      webs: ofAll(all, { backAt: 1_000_000 }),
+      boards: ofAll(broken, "mended" as const),
+    }
+    const sits = after({ ...start, ...done }, 800)
+    expect(sits.handyman?.here).toBeUndefined()
+    expect(sits.town!.residents.lyle!.seat).toBeDefined()
+  })
+
+  it("comes every day, and tells nobody that he won't", () => {
+    const start = day("lyle", beginsAt("lyle") + 10)
+    const later = after(start, 200)
+    expect(later.handyman!.turnsUp).toBeUndefined()
   })
 })

@@ -36,6 +36,8 @@ export const OLD_TOWN: Plan = {
     ...{ armorer: { x: 44, y: 56 }, baker: { x: 59, y: 56 } },
     // At the fair
     sally: { x: 98.5, y: 19.5 },
+    // In the school
+    lyle: { x: 26, y: 52 },
   },
   lakeside: LAKESIDE.lakeside,
   solids: LAKESIDE.solids,

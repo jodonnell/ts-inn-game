@@ -157,6 +157,27 @@ export const RESIDENTS: Readonly<Record<RescuedId, Who>> = {
       ...{ food: "sallyIsHungry", water: "sallyIsThirsty" },
     },
   },
+  lyle: {
+    look: 20,
+    // As early as he comes where he is hired, and as he goes there: but he is in time.
+    routine: [
+      { from: 0, at: "bed" },
+      { from: 7 * 60 + 30, at: "seat" },
+      { from: 8 * 60, at: "work" },
+      { from: 17 * 60, at: "seat" },
+      { from: 22 * 60 + 30, at: "bed" },
+    ],
+    hereIn: ({ handyman }) => handyman?.here,
+    canWork: () => true,
+    ...{ thanks: "lyleThanks", tells: "lyleTells" },
+    says: {
+      ...{ work: "lyleWorks", rest: "lyleRests" },
+      ...{ cannot: "lyleRests", getsRoom: "lyleGetsRoom" },
+      ...{ room: "lyleHasNoRoom", light: "lyleInDark" },
+      air: "lyleInBadAir",
+      ...{ food: "lyleIsHungry", water: "lyleIsThirsty" },
+    },
+  },
 }
 
 /** The room that is theirs, by its name. */

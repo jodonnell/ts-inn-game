@@ -1,12 +1,17 @@
 import type { Looks } from "@/src/outside/combat/render/yard/looks"
 import { ARMORER } from "@/src/render/armorer"
 import { BAKER } from "@/src/render/baker"
-import { SALLY } from "@/src/render/staff"
+import { SALLY, LYLE } from "@/src/render/staff"
 import { LODGERS } from "@/src/render/lodgers"
 import { luggageShape } from "@/src/render/luggage"
 import { makeManagers } from "@/src/render/people"
 
-const FREED: Looks["freed"] = { baker: BAKER, armorer: ARMORER, sally: SALLY }
+const FREED: Looks["freed"] = {
+  baker: BAKER,
+  armorer: ARMORER,
+  sally: SALLY,
+  lyle: LYLE,
+}
 const ALL_FREED = Object.values(FREED)
 
 /** Out there everybody looks as they do at the inn. */
