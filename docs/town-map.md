@@ -144,7 +144,7 @@ nothing. Its key board has more keys than it has rooms.
 - Upper floors and roofs are lower than they would be, for a street to be seen behind them.
 - Only the moon and what is shot are real lights. All 260 lamps are worked out once, with the shadows of the walls, on a
   map that everything reads its light from. So what isn't in sight can be made darker and greyer over it.
-- **It looks like the hour** that the inn's clock says (`HOURS` in `sky.ts`): dawn from 2:00 to 3:50, morning at 6:00, day from
+- **It looks like the hour** that the inn's clock says (`HOURS` in `src/shared/sim/hours.ts`): dawn from 2:00 to 3:50, morning at 6:00, day from
   8:00 to 17:00, dusk at 18:50, and night from 20:00. By day it is murky: dim, hazy, with faint shadows, and never sunny.
 - By day the lamps are weaker (`lamps`) and neon, bulbs and lit windows paler (`glow`), but still there to be found: amber
   leads home at noon too. Part of the day's brightness is a longer exposure, as with more light instead white paint would glow.
@@ -152,7 +152,9 @@ nothing. Its key board has more keys than it has rooms.
 - `?event=stroll&hour=10` walks through it from ten in the morning, and `?event=night&hour=10` begins outside then, with
   all that a night has. While it dawns, from 3:50 to 4:00, that waits until 4:00.
   A stroll without an hour is at night, and dawns from the ninth minute to the fourteenth.
-- It rains on the days 2, 5 and 7 of eight on which one goes out, by day and by night.
+- It rains when it does at the inn, as hard: both go by one weather (`src/shared/sim/weather.ts`), which is drawn from the seed
+  of the game. When it dawns and gets dark is said once for both too (`src/shared/sim/hours.ts`). A stroll has its own: rain on the
+  nights 2, 5 and 7 of eight, and else none. `&weather=rain`, `storm` or `dry` has it be so all the time.
 
 **Numbers**, on a virtual machine without a graphics card, at 1280 x 800, with the best graphics:
 

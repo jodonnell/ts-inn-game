@@ -36,7 +36,10 @@ All of it is in `src/outside/combat/sim/raid/`, drawn by `src/outside/combat/ren
 - What isn't in sight is darker and nearly grey, and a little lighter if one has been there. It shows the place, but nobody in
   it. Who leaves the cone fades in a quarter of a second.
 - **By day** that is so too. What isn't in sight has a little over half the light of what is, less grey and not as blue as at
-  night. How far one sees, and who notices whom, is the same at every hour. To try it: `?event=night&hour=10`.
+  night. How far one sees, and who notices whom, is the same at every hour. To try it: `?event=night&hour=10`,
+  and with `&weather=rain`, `storm` or `dry` in that weather.
+- **While the inn has no power** nothing of it shines out there: not its sign, its windows or the lamps of its lot. The lamps of
+  others burn on, and the word "Home" at the edge of the picture still leads back.
 - **Chosen:** puddles, the light over a bag, and spits and shots in the air stay visible out of sight, as being hurt by
   something that wasn't drawn isn't fair. Who shot isn't. The baker and what they say are seen only in sight.
 - **Hidden by drawing only.** The session gives everything to everybody. Only the help that a stick gets with its aim goes by
