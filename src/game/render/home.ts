@@ -8,6 +8,8 @@ import { canEnterKitchen, type WhenBought } from "@/src/sim/kitchen"
 import { isPassageOpen } from "@/src/sim/passage"
 import { isPowerOut } from "@/src/sim/power"
 import { innWorld, WINGS } from "@/src/sim/rooms"
+import { FEVER } from "@/src/game/sim/events/numbers"
+import type { WholeState } from "@/src/game/sim/state"
 import { TOWN_CONFIG } from "@/src/game/sim/config"
 
 type Wings = Readonly<{ wings?: StreetState["wings"] }>
@@ -28,6 +30,13 @@ export const HOME_LOOK: HomeLook = {
   sign: () => signOutFront(innWorld),
   isFull: ({ noVacancy }) => noVacancy === true,
   isDark: ({ power = null }) => isPowerOut({ power }),
+  fetches({ step, ...state }, alpha) {
+    const { town }: Pick<WholeState, "town"> = state as WholeState
+    const { does, goneAt } = town?.events?.fever ?? {}
+    if (does !== "leaves") return null
+    const gone = goneAt === undefined ? 0 : step - goneAt + alpha
+    return Math.min(1, gone / FEVER.drives)
+  },
   isBuilt: (part, { kitchen = null, ...state }) =>
     IS_OPEN[part]({ ...state, kitchen }, TOWN_CONFIG),
 }

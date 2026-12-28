@@ -59,6 +59,7 @@ import {
 } from "@/src/game/sim/opening"
 import { nowOf, strikesOut, withWeather } from "@/src/game/sim/weather"
 import { createEventsView } from "@/src/game/render/events"
+import { createFeverView } from "@/src/game/render/fever"
 import { createEventAudio } from "@/src/game/ui/eventAudio"
 import { createGeneratorView } from "@/src/game/render/generator"
 import { createBreakfastView, withBurdens } from "@/src/game/render/breakfast"
@@ -422,6 +423,7 @@ const showGame = ({
       ...[createTrophyView, createLarderView, createGeneratorView],
       ...[createLanternView, createOpeningThings, createOpeningLights],
       ...[createBreakfastView, createEventsView, createScrubberView],
+      createFeverView,
     ],
     onDraw: pictures.show,
     isBellRung: (last, state) => isBellRung(last, state, CONFIG),

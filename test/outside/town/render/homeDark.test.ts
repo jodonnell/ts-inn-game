@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
 import {
+  Box3,
   DataUtils,
   Mesh,
+  Vector3,
   type DataTexture,
   type MeshBasicMaterial,
 } from "three"
@@ -103,6 +105,34 @@ describe("the inn out there, without power", () => {
     expect([town.isDark(), poolsAt(22, "pools of light")]).toEqual([false, 1])
     run(steps)
     expect([town.isDark(), poolsAt(22, "pools of light")]).toEqual([true, 0])
+  })
+
+  it("has a van before its door only while it fetches somebody, that drives off by a free way", () => {
+    const boxAt = (gone: number | null) => {
+      town.fetch(gone)
+      const van = town.group.getObjectByName("van that fetches somebody")!
+      return van.visible ? new Box3().setFromObject(van) : null
+    }
+    expect(boxAt(null)).toBeNull()
+    const near = boxAt(0)!
+    const { x, z } = near.getCenter(new Vector3())
+    expect(Math.hypot(x - door.x, z - door.z)).toBeLessThan(9)
+    for (const gone of [0, 0.2, 0.4, 0.6]) {
+      const { min, max } = boxAt(gone)!
+      const hit = things.filter(
+        (each) =>
+          // Boughs go over the way, and wires.
+          !["pine", "woods"].includes(each.kind) &&
+          each.x < max.x &&
+          each.x + each.width > min.x &&
+          each.y < max.z &&
+          each.y + each.depth > min.z,
+      )
+      expect(hit.map(({ kind }) => kind)).toEqual([])
+    }
+    const off = boxAt(1)!.getCenter(new Vector3())
+    expect(Math.hypot(off.x - x, off.z - z)).toBeGreaterThan(12)
+    town.fetch(null)
   })
 
   it("has nothing worked out again as long as that is as it was", () => {
