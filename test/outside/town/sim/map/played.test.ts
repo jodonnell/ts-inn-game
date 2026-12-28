@@ -18,7 +18,10 @@ const [TOWN, playedTown] = [mapOf("old"), playedTownOf("old")]
 
 /* What theMap.test.ts asks of any map isn't asked here again. */
 
-const keeps = (what: LootId) => TOWN.spots.find(({ always }) => always === what)
+const keeps = (what: LootId) =>
+  TOWN.spots.find(
+    ({ always, whenNeeded }) => always === what || whenNeeded === what,
+  )
 const isIn = (id: string, what: LootId) => {
   const house = HOUSES.find((each) => each.id === id)!
   const { x, y } = keeps(what)!

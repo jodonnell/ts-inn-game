@@ -14,12 +14,10 @@ const HOUR = 60
 const morningAfter = atTime(begun(), (24 + 9) * HOUR)
 const todayOf = (state: WholeState) => dayOf(timeOf(state, CONFIG), CONFIG)
 
-const { patient } = morningAfter.town!
 export const worker = morningAfter.guests.find(
-  ({ id, room: own }) => own !== null && id !== patient?.id,
+  ({ id }) => id === morningAfter.town!.teller,
 )!
 export const own = worker.room!
-const isHurt = ({ id }: Guest) => id === patient?.id
 /** Out until the evening */
 export const outFor = (each: Guest, state: WholeState): Guest => {
   const { shift: _, outing: __, seat: ___, doing: ____, ...guest } = each
@@ -33,7 +31,7 @@ const handOfSally = {
   speed: 1,
   put: (state: GameState) => state,
 }
-/** The day after they came, with them up in their room, and nobody else there but who is hurt. */
+/** The day after they came, with them up in their room, and nobody else there. */
 export const dayOfWork = (more: Partial<Guest> = {}): WholeState => {
   const next = atTime(
     withTown(withAt(morningAfter, beside("larder")), {
@@ -66,7 +64,7 @@ export const dayOfWork = (more: Partial<Guest> = {}): WholeState => {
     guests: next.guests.map((each) => {
       if (each.id === worker.id)
         return { ...guest, ...stays, ...days, place, ...more }
-      return isHurt(each) ? each : outFor(each, next)
+      return outFor(each, next)
     }),
   }
 }

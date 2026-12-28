@@ -7,7 +7,15 @@ import { TANK } from "@/src/game/sim/generator"
 import type { WholeState } from "@/src/game/sim/state"
 import { innWorld } from "@/src/sim/rooms"
 import { FEELS } from "@/src/sim/badAir"
-import { after, atTime, begun, until, withTown } from "./days"
+import {
+  after,
+  atTime,
+  begun,
+  lodgerIn,
+  until,
+  withIll,
+  withTown,
+} from "./days"
 
 /* The air at the inn, which is good for as long as the scrubber has power. */
 
@@ -67,10 +75,7 @@ describe("the air", () => {
 describe("the guests", () => {
   const { teller: _, ...town } = dark.town!
   void _
-  const free = {
-    ...dark,
-    town: { ...town, patient: { ...town.patient!, thanked: true as const } },
-  }
+  const free = { ...dark, town }
   const withAir = (air: number) => after(withTown(free, { air }), 2)
   const those = (state: WholeState) =>
     state.guests.filter(({ room, plan }) => room !== null && plan !== "out")
@@ -94,13 +99,15 @@ describe("the guests", () => {
     expect(leaving(worst)).toBeLessThan(leaving(bad))
   })
 
-  it("feel it too who have something to tell, or lie in bed hurt", () => {
-    const { teller, patient } = dark.town!
+  it("feel it too who have something to tell, or lie in bed ill", () => {
+    const { teller } = dark.town!
+    const who = lodgerIn(dark)
+    const ill = withIll(dark, who)
     const isDizzy = (state: WholeState, who: string) =>
       state.guests.find(({ id }) => id === who)!.dizzy === true
-    const bad = after(withTown(dark, { air: 10 }), 2)
+    const bad = after(withTown(ill, { air: 10 }), 2)
     const good = after({ ...bad, town: lit.town, power: null }, 1)
-    for (const id of [teller!, patient!.id]) {
+    for (const id of [teller!, who]) {
       expect(isDizzy(bad, id)).toBe(true)
       expect(isDizzy(good, id)).toBe(false)
     }

@@ -6,7 +6,7 @@ import type { World } from "@/src/sim/world"
 import { Floating, overPerson } from "@/src/ui/Floating"
 import type { Pictures } from "@/src/ui/pictures"
 import { eventsHudOf, type EventsHud, type Saying } from "./eventsHud"
-import { EVENT_WORDS, type EventWords } from "./eventWords"
+import { EVENT_WORDS, eventWordsOf, type EventWords } from "./eventWords"
 
 /** What is over the inn of what the day brought: what somebody says, and what E does there. */
 
@@ -76,7 +76,7 @@ const useHud = ({ world, playerId, pictures }: Shown) => {
 
 /** What is on the slip of what the day brought. */
 export const EventsOnSlip = (shown: Shown) => {
-  const { missing, filter } = useHud(shown) ?? {}
+  const { missing, filter, fever } = useHud(shown) ?? {}
   const { locale } = shown
   const words = EVENT_WORDS[locale]
   const { places } = townWordsOf(locale)
@@ -89,6 +89,20 @@ export const EventsOnSlip = (shown: Shown) => {
         </p>
       )}
       {filter && <p className="lacks">{words.filter[filter.is]}</p>}
+      {fever && (
+        <p className="lacks">
+          {!fever.isTold
+            ? words.fever.coughs(fever.room)
+            : `${
+                fever.isHere
+                  ? words.fever.isHere(fever.room)
+                  : words.fever.needs(
+                      fever.room,
+                      (fever.place && places[fever.place]) || null,
+                    )
+              } ${words.fever.until(fever.until)}`}
+        </p>
+      )}
     </>
   )
 }
@@ -97,7 +111,8 @@ export const EventsOver = (shown: Shown) => {
   const { locale, pictures } = shown
   const hud = useHud(shown)
   if (!hud) return null
-  const words = EVENT_WORDS[locale]
+  const state: WholeState | undefined = pictures.latest()?.frame.current
+  const words = eventWordsOf(locale, state?.town?.map)
   const { talk, act, sayings, note } = hud
   const offer = talk?.isLast ? words.offers[talk.line] : undefined
   return (

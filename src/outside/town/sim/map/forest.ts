@@ -29,6 +29,8 @@ export const PATHS = {
   /** past where somebody has camped, */
   toCamp: piece(68.4, 19, 2, 6),
   camp: piece(65.6, 24.4, 8, 6.4),
+  /** from the west of the diner to where an ambulance got stuck, */
+  toAmbulance: piece(20, 14.6, 12, 2.4),
   /** and from the diner's lot to the highway by the crossing. */
   toLot: piece(57, 33.4, 9.4, 2.2),
   down: piece(64.4, 33.4, 2.2, 18.6),
@@ -84,7 +86,12 @@ const ROWS: readonly Row[] = [
   ["woods", 0, 0, 76.6, EDGE.north],
   ["woods", 76.6, 0, 8, 4.4],
   ["woods", 84.6, 0, 43.4, EDGE.north],
-  ["woods", 0, EDGE.north, EDGE.west, FOREST.depth - EDGE.north],
+  // In the west, round the ambulance and the way to it
+  ["woods", 0, EDGE.north, EDGE.west, 2.5],
+  ["woods", 0, 9, 8, 12],
+  ["woods", 23, 9, EDGE.west - 23, 5.6],
+  ["woods", 23, 17, EDGE.west - 23, 4],
+  ["woods", 0, 21, EDGE.west, FOREST.depth - 21],
   ["woods", EDGE.east, EDGE.north, 5.4, FOREST.depth - EDGE.north],
   // The truck that took the bend too fast, and its load, over all of the logging road
   ["logTrailer", 78.6, 6.6, 6, 2.4],

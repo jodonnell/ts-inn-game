@@ -37,13 +37,13 @@ const besideArmorer: Begin = (world, options) => {
 
 /** The state with a room for one of them, whose guest never came. */
 const housed = (state: WholeState, who: RescuedId): WholeState => {
-  const { teller, patient } = state.town!
+  const { teller } = state.town!
   const room = Object.keys(state.keys).find((each) => {
     const guest = state.guests.find((one) => one.room === each)
     return (
       !state.closedRooms.includes(each) &&
       !state.livedIn?.[each] &&
-      (!guest || (guest.id !== teller && guest.id !== patient?.id))
+      guest?.id !== teller
     )
   })
   if (room === undefined) return state

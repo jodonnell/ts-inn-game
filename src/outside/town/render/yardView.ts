@@ -581,6 +581,7 @@ export const createYardView = ({
         uFlick.value.x * uLit.value.y,
         town.isDark(),
       )
+      town.fetch(home?.fetches(current, alpha) ?? null)
       if (doorAt) curtain?.showHome(yardToScreen(view, doorAt), size)
     }
     // Both go across the screen, so that it shakes the same each way.

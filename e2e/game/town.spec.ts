@@ -65,13 +65,13 @@ const isOpen = (page: Page) =>
   expect(page.getByText("The door of the inn shuts behind you.")).toHaveCount(0)
 const hearts = (page: Page) => page.getByRole("img", { name: /hearts/ }).first()
 
-const shelf = TOWN.spots.find(({ always }) => always === "medicine")!
+const shelf = TOWN.spots.find(({ whenNeeded }) => whenNeeded === "medicine")!
 const beforeShelf = {
   x: shelf.x + shelf.width / 2,
   y: shelf.y + shelf.height + 0.5 * TILE,
 }
 
-test("one searches a cupboard, and takes what is in it by the keys", async ({
+test("one searches an ambulance, and takes what is in it by the keys", async ({
   page,
 }) => {
   const lies = { [shelf.id]: ["tins", "medicine"] as const }

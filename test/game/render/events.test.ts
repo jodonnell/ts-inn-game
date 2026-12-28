@@ -1,14 +1,17 @@
 import { Box3, Vector3 } from "three"
-import { afterAll, beforeAll, expect, it } from "vitest"
+import { afterAll, beforeAll, describe, expect, it } from "vitest"
 import { createEventsView } from "@/src/game/render/events"
+import { createFeverView } from "@/src/game/render/fever"
 import { besideGenerator, pieceIn } from "@/src/game/sim/places"
-import type { Hose, Pantry } from "@/src/game/sim/events/state"
+import { eventInTown } from "@/src/game/sim/events/tryOut"
+import type { Fever, Hose, Pantry } from "@/src/game/sim/events/state"
 import { FILTER } from "@/src/game/sim/events/numbers"
 import type { WholeState } from "@/src/game/sim/state"
 import { createInnScene, type InnScene } from "@/src/render/innScene"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
-import { begun, beside, withAt, withTown } from "../sim/days"
+import { toSpace } from "@/src/shared/render/space"
+import { begun, beside, until, withAt, withTown } from "../sim/days"
 
 /* What is seen of what the day brought, besides people. */
 
@@ -16,7 +19,7 @@ let inn: InnScene
 beforeAll(() => {
   inn = createInnScene(
     ...([innWorld, CONFIG, undefined, undefined, undefined] as const),
-    ...([undefined, undefined, [createEventsView]] as const),
+    ...([undefined, undefined, [createEventsView, createFeverView]] as const),
   )
 })
 afterAll(() => inn.dispose())
@@ -103,4 +106,45 @@ it("has more and more of what comes out of the filter before the scrubber", () =
   expect(all.max.y).toBeLessThan(0.3)
   expect(all.max.z).toBeGreaterThan(front)
   expect(seen(withAt(begun(), beside("scrubber")), "out of")).toEqual([])
+})
+
+describe("who is ill", () => {
+  const lies = until(
+    eventInTown(innWorld, { seed: 5, players: ["ann"], event: "fever" }),
+    ({ town }) => town?.events?.fever?.does === "lies",
+  )
+  const { fever } = lies.town!.events!
+  const guest = lies.guests.find(({ id }) => id === fever!.who)!
+  const inRoom = withAt(lies, guest.place)
+  const withFever = (more: Partial<Fever>) =>
+    withTown(inRoom, { events: { fever: { ...fever!, ...more } } })
+
+  it("has a cloth on their head as they lie, and a lamp beside them, until they are better", () => {
+    const [cloth, ...others] = seen(inRoom, "wet cloth")
+    expect(others).toEqual([])
+    const { x, z } = toSpace(guest.place, 0, CONFIG)
+    const middle = cloth.getCenter(new Vector3())
+    expect(Math.abs(middle.x - x)).toBeLessThan(0.1)
+    // Up from the middle of the bed, over the pillow
+    expect(middle.z).toBeLessThan(z)
+    expect(seen(inRoom, "lamp of who is ill")).toHaveLength(1)
+    const better = {
+      ...inRoom,
+      guests: inRoom.guests.map(({ ill: _, ...each }) => (void _, each)),
+    }
+    expect(seen(better, "wet cloth")).toEqual([])
+    expect(seen(better, "lamp of who is ill")).toEqual([])
+  })
+
+  it("is fetched by a car whose headlights fall into the lobby, and on nobody before", () => {
+    const [light] = seen(
+      withAt(withFever({ does: "leaves" }), lobby),
+      "headlights",
+    )
+    const { frontDoor } = innWorld.rooms.lobby
+    const middle = (frontDoor!.x + frontDoor!.width / 2) / CONFIG.unitsPerTile
+    expect(light.min.x).toBeLessThan(middle)
+    expect(light.max.x).toBeGreaterThan(middle)
+    expect(seen(withAt(inRoom, lobby), "headlights")).toEqual([])
+  })
 })

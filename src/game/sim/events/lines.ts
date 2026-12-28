@@ -27,6 +27,16 @@ export const EVENT_LINES = {
   bedForMedicine: { pages: 3, offers: true },
   bedForMetal: { pages: 3, offers: true },
   bedNotReady: { pages: 1 },
+  /** Who is ill: what they need, before and after that is heard, and with water at hand, */
+  feverAsks: { pages: 3 },
+  feverWaits: { pages: 1 },
+  feverThirsts: { pages: 1, offers: true },
+  /** with their medicine, each day from then on, and well again, */
+  feverGets: { pages: 2 },
+  feverBetter: { pages: 1 },
+  feverUp: { pages: 3 },
+  /** or on their way to the car */
+  feverGoes: { pages: 1 },
 } as const satisfies Readonly<Record<string, Line>>
 export type EventLineId = keyof typeof EVENT_LINES
 
@@ -50,5 +60,7 @@ export const NOTES = {
   filterCoughs: 0,
   filterStands: 0,
   filterClean: 0,
+  feverComes: 0,
+  feverTaken: 0,
 } as const
 export type NoteId = keyof typeof NOTES

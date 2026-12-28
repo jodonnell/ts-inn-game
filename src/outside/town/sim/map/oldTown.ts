@@ -21,8 +21,6 @@ export const OLD_TOWN: Plan = {
   bars: BARS,
   vaults: VAULTS,
   always: {
-    // The chemist's stock, behind the shop
-    "shelf 66.4 67.4": "medicine",
     // The bakehouse
     "sack 64.4 55.8": "flour",
     // Where the film is shown from
@@ -32,6 +30,8 @@ export const OLD_TOWN: Plan = {
     // The hardware shop
     "shelf 41.6 50.4": "burner",
   },
+  // The chemist's stock, behind the shop
+  whenNeeded: { "shelf 66.4 67.4": "medicine" },
   people: { armorer: { x: 44, y: 56 }, baker: { x: 59, y: 56 } },
   lakeside: LAKESIDE.lakeside,
   solids: LAKESIDE.solids,

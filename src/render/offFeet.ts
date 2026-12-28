@@ -261,7 +261,8 @@ export const createRest = (here: Here, config: Config) => {
       return
     }
     const isReading = guest.doing === "reading"
-    const isAwake = !isAsleep(guest)
+    // Who is ill stays on their back.
+    const isAwake = !isAsleep(guest) && !guest.ill
     if (isAwake) {
       const takes = isUpset(guest.doing) ? DROP_PHONE : TAKE_PHONE
       const over = isCalm || was.isUp === 0 ? 0 : takes

@@ -4,14 +4,12 @@ import { dayOf, timeOf } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { moneyOf } from "@/src/sim/money"
 import { innWorld } from "@/src/sim/rooms"
-import { packOf } from "@/src/outside/town/sim/packing"
 import type { WholeState } from "@/src/game/sim/state"
 import type { Guest } from "@/src/sim/state"
 import { actOf, placeOfTalker, waresAt } from "@/src/game/sim/acts"
 import { withHousemates } from "@/src/game/sim/residents"
 import {
   BREAD,
-  RECOVERY,
   WARE_ROWS,
   WARES,
   type WareId,
@@ -51,32 +49,18 @@ const heardOut = (state: WholeState, who: string): WholeState => {
 const lineOfAnn = (state: WholeState): LineId | undefined =>
   state.town!.talks.ann?.line
 
-const patient = first.town!.patient!.id
 const teller = first.town!.teller!
 const guestOf = (state: WholeState, id: string) =>
   state.guests.find((each) => each.id === id)
 const today = (state: WholeState) => dayOf(timeOf(state, CONFIG), CONFIG)
 
-/** A few days with the baker at home, and the medicine, of which each is only looked at. */
+/** A few days with the baker at home, of which each is only looked at. */
 const bakesHere = { baker: { place: bakesAt(innWorld, CONFIG)! } }
 const withBaker = withTown(livingHere(first, bakesHere), {
-  stock: { ...first.town!.stock, medicine: 1, flour: 2 },
+  stock: { ...first.town!.stock, flour: 2 },
 })
 
 describe("an afternoon at the inn", () => {
-  it("begins with somebody hurt in their bed, who stays there and says what they need", () => {
-    const later = after(first, 600)
-    expect(guestOf(later, patient)!.place).toEqual(
-      guestOf(first, patient)!.place,
-    )
-    const asked = after(besideThem(later, patient), 1, press)
-    expect(lineOfAnn(asked)).toBe("patientAsks")
-    expect(asked.town!.heard).toContain("medicine")
-    const heard = heardOut(later, patient)
-    expect(heard.town!.talks).toEqual({})
-    expect(lineOfAnn(after(heard, 1, press))).toBe("patientWaits")
-  })
-
   it("has somebody in the lobby who tells of the armorer, and only once", () => {
     const at = placeOfTalker(first, teller)!
     expect(lobbySeats(innWorld).map(({ down }) => down)).toContainEqual(at)
@@ -91,8 +75,8 @@ describe("an afternoon at the inn", () => {
   it("has nobody at the phone who has to stay where they are", () => {
     for (const seed of [1, 2, 3, 4]) {
       const first = begun(["ann"], seed)
-      const { patient, teller } = first.town!
-      const calls = [patient!.id, teller!].map((by) => ({
+      const { teller } = first.town!
+      const calls = [teller!].map((by) => ({
         ...{ by, what: "towels", at: timeOf(first, CONFIG) + 1 },
       })) as unknown as WholeState["phone"]["calls"]
       let state: WholeState = { ...first, phone: { ...first.phone, calls } }
@@ -124,41 +108,6 @@ describe("an afternoon at the inn", () => {
     expect(minuteOf(evening)).toBeLessThan(DAY.evening)
     const up = after(rested, 1, { ann: { ...pressing, moveX: 1 } })
     expect(up.town!.rests).toEqual([])
-  })
-})
-
-describe("who was hurt", () => {
-  const given = heardOut(withBaker, patient)
-
-  it("gets the medicine, and is better each day, and up in the end", () => {
-    expect(given.town!.stock.medicine).toBe(0)
-    expect(given.town!.patient!.since).toBe(today(given))
-    const later = (days: number): WholeState => ({
-      ...withTown(given, {
-        patient: { id: patient, since: today(given) - days },
-      }),
-    })
-    const next = after(later(1), 2)
-    expect(guestOf(next, patient)!.doing).toBe("working")
-    const up = after(later(RECOVERY.days), 2)
-    const place = guestOf(up, patient)!.place
-    expect(findRoom(innWorld, place)).toBe(findRoom(innWorld, innWorld.desk))
-    const paid = after(besideThem(up, patient), 1, press)
-    expect(lineOfAnn(paid)).toBe("patientUp")
-    expect(moneyOf(paid) - moneyOf(up)).toBe(RECOVERY.pays)
-    for (const state of [given, next, up, paid])
-      expect(stateOf(state, innWorld)).not.toBeNull()
-  })
-
-  it("gets it out of the backpack of who comes with it, if there is some", () => {
-    const has = withTown(withBaker, { packs: { ann: packOf(["medicine"]) } })
-    const own = heardOut(has, patient).town!
-    expect(own.packs.ann).toEqual([])
-    expect(own.stock.medicine).toBe(1)
-    expect(own.patient!.since).toBeDefined()
-    const stock = { ...first.town!.stock, medicine: 0 }
-    const other = withTown(has, { stock, packs: { bob: packOf(["medicine"]) } })
-    expect(heardOut(other, patient).town!.patient!.since).toBeUndefined()
   })
 })
 
@@ -420,8 +369,6 @@ it("has a hot dinner lift those who are held for a day too, and no longer", () =
     guests: first.guests.map((guest) => ({ ...guest, dined: now - ago })),
   })
   const { liftsFor } = CONFIG.dinner
-  for (const id of [patient, teller]) {
-    expect(guestOf(after(ate(60), 2), id)!.dined).toBe(now - 60)
-    expect(guestOf(after(ate(liftsFor + 60), 2), id)!.dined).toBeUndefined()
-  }
+  expect(guestOf(after(ate(60), 2), teller)!.dined).toBe(now - 60)
+  expect(guestOf(after(ate(liftsFor + 60), 2), teller)!.dined).toBeUndefined()
 })

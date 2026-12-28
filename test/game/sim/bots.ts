@@ -10,7 +10,7 @@ import type {
 import { innWorld } from "@/src/sim/rooms"
 import type { Town, WholeState } from "@/src/game/sim/state"
 import { isBuyer } from "@/src/game/sim/selling"
-import { chestIn } from "@/src/game/sim/storeroom"
+import { chestIn, hasAtHand } from "@/src/game/sim/storeroom"
 import { isArm } from "@/src/outside/town/sim/arming"
 import { inCells, partingOf } from "@/src/outside/town/sim/chest"
 import { CHEST } from "@/src/outside/town/sim/numbers"
@@ -446,13 +446,24 @@ const atHome = (state: WholeState, id: string, i: number): FightingInput => {
   const player = state.players.find((each) => each.id === id)!
   const town = state.town!
   if (player.inBed !== undefined || player.talk) return { ...NO_INPUT }
-  const goOn = pressesFor(state, id, ({ kind }) => kind === "goOn")
+  const goOn = pressesFor(
+    state,
+    id,
+    (act) =>
+      act.kind === "goOn" || (act.kind === "event" && act.act.does === "goOn"),
+  )
   if (goOn) return goOn
   const things = seesToThings(state, id)
   if (things) return things
   const talkTo = (who: string): FightingInput =>
     pressesFor(state, id, (act) => act.kind === "talk" && act.who === who) ??
     goesTo(state, id, placeOfTalker(state, who))
+  const hearsOf = (who: string): FightingInput =>
+    pressesFor(
+      state,
+      id,
+      ({ kind, ...act }) => kind === "event" && "act" in act,
+    ) ?? goesTo(state, id, placeOfTalker(state, who))
   const minute = minuteOf(state)
   if (minute >= DAY.evening) {
     // One trip a day, and then to bed
@@ -469,16 +480,16 @@ const atHome = (state: WholeState, id: string, i: number): FightingInput => {
       ? { ...NO_INPUT, interactPressed: state.step % 8 === 0 }
       : goesTo(state, id, besideBeds(innWorld)[i])
   }
-  const { patient, teller, heard, stock, bread } = town
+  const { teller, heard, bread } = town
+  const fever = town.events?.fever
   if (i === 0) {
     if (teller !== undefined) return talkTo(teller)
     const isWaited =
-      patient &&
-      !patient.thanked &&
-      (patient.isUp ||
-        (patient.since === undefined &&
-          (stock.medicine > 0 || !heard.includes("medicine"))))
-    if (isWaited) return talkTo(patient.id)
+      fever?.does === "lies" &&
+      (fever.isUp ||
+        (fever.given === undefined &&
+          (hasAtHand(town, id, "medicine") || !fever.isTold)))
+    if (isWaited) return hearsOf(fever.who)
   }
   const lives = residentsIn(town)
   const talker = lives.find(([who, { thanked }]) => {

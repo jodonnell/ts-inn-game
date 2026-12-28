@@ -8,8 +8,7 @@ import { innWorld } from "@/src/sim/rooms"
 import { after, atTime, begun, minuteOf, until, withTown } from "./days"
 
 /** Whoever is in their room and could ring. */
-const ableIn = ({ guests, town }: WholeState) =>
-  guests.find((each) => canBeOnPhone(each) && each.id !== town!.patient!.id)
+const ableIn = ({ guests }: WholeState) => guests.find(canBeOnPhone)
 const first = [1, 2, 3, 4, 5]
   .map((seed) => begun(["ann"], seed))
   .find((state) => ableIn(state) !== undefined)!

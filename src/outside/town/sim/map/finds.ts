@@ -39,7 +39,7 @@ const HOLDS: Readonly<Partial<Record<ThingKind, FindIn>>> = {
   ...{ coffin: "coffin", pram: "pram" },
   ...{ lunchCounter: "counter", pies: "shelf", shopCounter: "counter" },
   ...{ workbench: "counter", dumpster: "rubbish", jukebox: "machine" },
-  ...{ iceBox: "machine", truckCab: "car" },
+  ...{ iceBox: "machine", truckCab: "car", ambulance: "car" },
   ...{ tomb: "coffin", hole: "crate", mausoleum: "wardrobe" },
 }
 
