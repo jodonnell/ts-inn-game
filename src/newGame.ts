@@ -139,6 +139,22 @@ const WITH_WEATHER = FOR_PLAYERS.filter(
   (event) => event !== "yard" && !(event in TOWN_TRIALS),
 )
 
+/** The game there was before the town, which begins without anything of its own. */
+const CLASSIC = "classic"
+
+/**
+ * What a new game begins as: what the address asks for, or else the opening. Browser tests that
+ * ask for nothing begin without a town, as most of them are about the inn.
+ */
+const askedEvent = (): string | null => {
+  const event = searchParams().get("event")
+  if (import.meta.env.MODE === "production")
+    return event === CLASSIC || (event && FOR_PLAYERS.includes(event))
+      ? event
+      : "opening"
+  return event || (isBrowserTest() ? null : "opening")
+}
+
 /** What of the town was asked for besides. */
 const askedMap = () =>
   searchParams().get("map") === "old" ? { map: "old" as const } : {}
@@ -187,7 +203,8 @@ const stroll = () => {
  * `?event=first-trip` is the first time out there, on which one learns how it goes, for as
  * long as it takes to come in with some fuel.
  * `?event=opening` is a game with a town from its very start, which can be skipped: see
- * opening.ts in src/game/sim.
+ * opening.ts in src/game/sim. Without any event a game begins so too, but for browser tests.
+ * `?event=classic` is the game there was before, without a town, from its first morning.
  * `?event=stroll` is a walk through the town, in the same way. With `&quiet` nobody else is
  * about, and `&night=3` is that one of its nights.
  * `?event=town-cold` is a game in the town that begins shortly before a cold night, and so has
@@ -201,10 +218,8 @@ const stroll = () => {
  * `?event=menu` has a kitchen that makes everything: see tryMenu.ts.
  */
 const beginLater = () => {
-  const event = searchParams().get("event")
-  const isForPlayers = event !== null && FOR_PLAYERS.includes(event)
-  if (import.meta.env.MODE === "production" && !isForPlayers) return undefined
-  if (!event) return undefined
+  const event = askedEvent()
+  if (!event || event === CLASSIC) return undefined
   const names = [
     ...[...LATER_EVENTS.map(({ id }) => id), ...MENU_TRIALS],
     ...[...SET_UP, ...Object.keys(TOWN_TRIALS)],
@@ -643,7 +658,7 @@ export const startGame = (reload = () => window.location.reload()) => {
       reload,
     },
     begin: beginLater(),
-    isForTwo: FOR_PLAYERS.includes(searchParams().get("event") ?? ""),
+    isForTwo: FOR_PLAYERS.includes(askedEvent() ?? ""),
     openTransport: (code) =>
       createPeerTransport({ code, broker: testBroker() }),
     onChange(view) {
