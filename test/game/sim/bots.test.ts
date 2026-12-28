@@ -44,7 +44,7 @@ describe.each([
 
   it("has guests buy the bread, and tells of somewhere to go next", () => {
     expect(town().bread?.day).toBeDefined()
-    expect(town().heard).toContain("villa")
+    expect(town().heard).toContain("sally")
     expect(town().nights).toBe(nights)
   })
 })

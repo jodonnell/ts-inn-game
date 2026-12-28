@@ -4,7 +4,7 @@ import { standing } from "./things"
 
 /*
  * An ambulance that got stuck in the woods beyond the diner, from a corner of its own clearing
- * on. It stands with its open doors to the path, and nobody is about.
+ * on. It stands with its open doors to the path. Nobody is about but Sally, who sweeps it.
  */
 
 const AT = { x: 3.4, y: 4.9 }
@@ -28,5 +28,7 @@ export const AMBULANCE_PART: Part = {
       area: { x: 0, y: 0, width: 15, depth: 12 },
     },
   ],
+  // She has done the floor in there, and airs the stretcher.
+  people: { sally: { x: 10.4, y: 6.9 } },
   whenNeeded: [{ of: { kind: "ambulance", ...AT }, what: "medicine" }],
 }

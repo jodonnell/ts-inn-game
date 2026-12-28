@@ -9,7 +9,9 @@ import { TOWN } from "@/src/outside/town/sim/theMap"
 import { middleOf } from "@/src/shared/sim/places"
 import { NO_INPUT } from "@/src/shared/sim/input"
 import { innWorld } from "@/src/sim/rooms"
-import { roomAt } from "@/src/sim/world"
+import { isOn, roomAt } from "@/src/sim/world"
+import { frontDoorOf } from "@/src/sim/ways"
+import { doorstepOf } from "@/src/game/sim/places"
 import { TOWN_CONFIG } from "@/src/game/sim/config"
 import { interactionsOf } from "@/src/sim/interaction"
 import { after, pressing, until, withAt, withTown } from "./days"
@@ -110,6 +112,19 @@ it("is through the front door, by E anywhere before it, whatever can be bought t
   })
   expect(opened.length).toBeGreaterThan(2)
   expect(opened.every(Boolean)).toBe(true)
+})
+
+it("goes no further than the step before the door, for who may not go yet", () => {
+  const door = frontDoorOf(innWorld)!
+  const state = opens(["ann"], { took: [] })
+  const before = withAt(
+    { ...state, doors: { ...state.doors, [door.id]: true } },
+    { x: door.x + door.width / 2, y: door.y + TOWN_CONFIG.unitsPerTile },
+  )
+  const { place } = after(before, 100, { ann: { ...NO_INPUT, moveY: -1 } })
+    .players[0]
+  expect(roomAt(innWorld, place)).toBe(roomAt(innWorld, outside))
+  expect(isOn(place, doorstepOf(innWorld)!)).toBe(true)
 })
 
 describe("who waits at the door for the other", () => {

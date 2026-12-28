@@ -120,15 +120,21 @@ export const isHiredOn = ({ handyman }: Hiring, day: number): boolean =>
 export const isJustLetGo = (state: Hiring, day: number): boolean =>
   (state.handyman?.hired.includes(day) ?? false) && !isHiredOn(state, day)
 
+/** Him as he is first known of on a day, whom nobody has hired. */
+export const firstLyle = (
+  { random }: Pick<GameState["maid"], "random">,
+  day: number,
+): NonNullable<GameState["handyman"]> => ({
+  // Any seed will do that isn't Sally's, so that nothing else is drawn in another way.
+  ...{ hired: [], random: seedRandom(~random - 1), day },
+})
+
 /** Him once he is hired on the evening of a day, or let go if he was. */
 export const changeHire = (
   { handyman, maid }: Pick<GameState, "handyman" | "maid">,
   day: number,
 ): NonNullable<GameState["handyman"]> => {
-  // Any seed will do that isn't Sally's, so that nothing else is drawn in another way.
-  const him = handyman ?? {
-    ...{ hired: [], random: seedRandom(~maid.random - 1), day },
-  }
+  const him = handyman ?? firstLyle(maid, day)
   return { ...him, hired: turnedOn(him.hired, day) }
 }
 

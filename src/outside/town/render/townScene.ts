@@ -366,6 +366,7 @@ export const createTownScene = (
     /** Whether nothing of the inn shines in the picture. */
     isDark: () => isDark,
     /** How many lamps there are, for looking at. */
+    hideNeon: map.hideNeon,
     lamps: () => lamps.length + innLamps.length,
     /** Says how long to expose the picture, and how light it is where nobody looks: see sky.ts. */
     show(moment: TownMoment): Pick<Sky, "exposure" | "day"> {

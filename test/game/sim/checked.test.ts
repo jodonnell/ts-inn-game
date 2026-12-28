@@ -161,8 +161,9 @@ describe("guests who leave as there is no air left", () => {
   it.each(Object.entries(ABOUT))("go if they %s", (_, more) => {
     const guests = first.guests.map((each): Guest => {
       if (each.id !== lodger) return each
-      const { wasHere: _, ...rest } = upAndAbout(each)
-      void _
+      // Nor made up or not is a room that they don't have.
+      const { wasHere: _, notMadeUp: __, ...rest } = upAndAbout(each)
+      void [_, __]
       return { ...rest, id: who, ...more }
     })
     const { teller: _teller, ...town } = first.town!
@@ -184,6 +185,7 @@ describe("guests who leave as there is no air left", () => {
       ),
       town: { ...town, stock, tank: 0, air: 1 },
     }
+    expect(isRight(state)).toBe(true)
     const gone = until(state, ({ town }) => town!.airing !== undefined, {}, 9)
     expect(gone.guests.find(({ id }) => id === who)?.plan).toBe("leave")
     expect(isRight(gone)).toBe(true)

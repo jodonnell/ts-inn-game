@@ -4,6 +4,7 @@ import type { BadAir } from "@/src/sim/badAir"
 import type { Config } from "@/src/sim/config"
 import { inputOf, NO_INPUT, type Inputs } from "@/src/shared/sim/input"
 import type { StreetState } from "@/src/outside/town/sim/state"
+import type { LivingIn } from "@/src/sim/livingIn"
 import { heldOf } from "@/src/sim/loose"
 import type { WholeState } from "./state"
 import { isInStreet, type World } from "@/src/sim/world"
@@ -28,7 +29,8 @@ import {
   withHeld,
   withoutTheirCalls,
 } from "./home"
-import { keptSeatsOf, stepResidents } from "./residents"
+import { isAtIt, keptSeatsOf, staffAtInn, stepResidents } from "./residents"
+import { stepChefsBreakfast } from "./chefsBreakfast"
 import { stepDinners, withDinnerBrought } from "./dinner"
 import { withoutReports } from "./shopByDay"
 import { DAY } from "@/src/outside/town/sim/hours"
@@ -150,9 +152,11 @@ const goersOf = (
 
 /**
  * The inn a step on, in which nobody takes the seat of who lives here, or is held, no hours
- * go by at once while somebody is out, and guests are told how bad the air is.
+ * go by at once while somebody is out, guests are told how bad the air is, and
+ * its staff that they work.
  */
 const stepInn = (
+  world: World,
   inn: Inn,
   before: WholeState,
   inputs: Inputs,
@@ -162,16 +166,19 @@ const stepInn = (
     ...keptSeatsOf(before.town, before.guests),
     ...elsewhereOf(before),
     ...badAirOf(before),
+    ...staffAtInn(world, before, config),
   }
   if (Object.keys(known).length === 0) return inn(before, inputs, config)
   const next: WholeState & Hints = inn({ ...before, ...known }, inputs, config)
-  const { keptSeats: _, isUpElsewhere: __, badAir: ___, ...rest } = next
-  void [_, __, ___]
+  const { keptSeats: _, isUpElsewhere: __, badAir: ___, ...others } = next
+  const { atInn: ____, ...rest } = others
+  void [_, __, ___, ____]
   return rest
 }
 /** What the inn is told for a step, and never keeps. */
 type Hints = ReturnType<typeof keptSeatsOf> &
   ReturnType<typeof elsewhereOf> &
+  LivingIn &
   BadAir
 
 /** With all put away for who leaves the game for good, for the others to have it. */
@@ -202,7 +209,7 @@ const stepInside = (
   const { town } = before
   const stepped = withoutLuxuries(
     withoutTheirCalls(
-      stepInn(building(inn), before, acted.inputs, config),
+      stepInn(world, building(inn), before, acted.inputs, config),
       town,
     ),
     town,
@@ -221,10 +228,10 @@ const stepInside = (
   const isSame =
     guests.length === stepped.guests.length &&
     guests.every((guest, i) => guest === stepped.guests[i])
-  const kept = withoutReports(
-    { ...stepped, guests: isSame ? stepped.guests : guests },
-    config,
-  )
+  const kept = withoutReports({
+    ...stepped,
+    guests: isSame ? stepped.guests : guests,
+  })
   const paid = stepBarter(world, was.guests, kept, config)
   const patient = stepPatient(world, paid, paid.town!, config)
   const supplied = stepSupplies(stepBreakfast(world, patient, config), config)
@@ -237,7 +244,9 @@ const stepInside = (
   )
   const breathed = stepNoAir(world, better, config)
   const eventful = hungUp(stepEvents(world, was, breathed, config))
-  const about = stepResidents(world, eventful, wasNight, config)
+  const moved = stepResidents(world, eventful, wasNight, config)
+  const cooks = isAtIt(moved, "auguste", config)
+  const about = stepChefsBreakfast(world, moved, cooks, config)
   const baked = stepBread(about, stepFavors(world, about, config), config)
   const { errands: _, ...rest } = baked
   void _

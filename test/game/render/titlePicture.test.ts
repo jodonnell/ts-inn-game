@@ -1,27 +1,26 @@
 import { PointLight } from "three"
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
-import { createOpeningLights, lookAtSign } from "@/src/game/render/titlePicture"
+import {
+  asSeenOutside,
+  createOpeningLights,
+  isSeenOutside,
+  lookAtSign,
+} from "@/src/game/render/titlePicture"
 import { OPENING } from "@/src/game/sim/config"
 import { atNight, isDarkIn, openingInTown } from "@/src/game/sim/opening"
 import type { Opening, WholeState } from "@/src/game/sim/state"
+import { playedTownOf } from "@/src/outside/town/sim/theMap"
 import { createInnScene, type InnScene } from "@/src/render/innScene"
-import { viewFrom } from "@/src/render/view"
-import { flatten } from "@/src/shared/render/camera"
-import { toSpace } from "@/src/shared/render/space"
 import { CONFIG } from "@/src/sim/config"
 import { middleOf } from "@/src/shared/sim/places"
-import { roomsInView } from "@/src/sim/doors"
 import { innWorld } from "@/src/sim/rooms"
-import { placeOf, roomAt } from "@/src/sim/world"
-import { withAt, withTown } from "../sim/days"
+import { roomAt } from "@/src/sim/world"
+import { withTown } from "../sim/days"
 
-/* How the picture goes out to the sign as it lights up, and the lights on the way. */
+/* How the picture goes out to the sign at the road as it lights up, and the lights before that. */
 
-const { sign, switch: button } = innWorld.vacancy!
-const own = roomAt(innWorld, middleOf(button))
-const street = roomAt(innWorld, innWorld.wayOut!)
-const { arrives, lights } = OPENING.title
-const WINDOW = { width: 1920, height: 1080 }
+const own = roomAt(innWorld, middleOf(innWorld.vacancy!.switch))
+const { cuts, arrives, lights } = OPENING.title
 
 const opened = (more: Partial<Opening>): WholeState => {
   const {
@@ -42,74 +41,56 @@ const title = (steps: number): WholeState => ({
   ...opened({ at: "title" }),
   step: steps,
 })
-const drawn = (state: WholeState, isCalm = false) =>
-  atNight(innWorld, state, isCalm)
 
 describe("the picture of the title", () => {
-  const look = (steps: number, isCalm = false) =>
-    lookAtSign(innWorld, drawn(title(steps), isCalm), 0, isCalm)
-  const place = title(0).players[0].place
-  const from = viewFrom(innWorld, place, WINDOW)
-  const middle = (steps: number, isCalm = false) =>
-    look(steps, isCalm)!.view(from).centre
-  const there = flatten(toSpace(middleOf(sign)))
-  const farAt = (steps: number) => {
-    const { x, y } = middle(steps)
-    return Math.hypot(x - there.x, y - there.y)
-  }
+  const [sign] = playedTownOf().things.filter(({ kind }) => kind === "neonSign")
+  const middle = { x: sign.x + sign.width / 2, z: sign.y + sign.depth / 2 }
+  const lookAt = (steps: number, isCalm = false) =>
+    lookAtSign(title(steps), 0, isCalm)!.middle
+  type At = ReturnType<typeof lookAt>
+  const between = (one: At, other: At) =>
+    Math.hypot(one.x - other.x, one.z - other.z)
+  /** How far the picture still has to go. */
+  const farAt = (steps: number, isCalm = false) =>
+    between(lookAt(steps, isCalm), lookAt(arrives))
 
-  it("is where the player is until the sign is switched on", () => {
-    const before = drawn(opened({ at: "lights" }))
-    expect(lookAtSign(innWorld, before, 0, false)).toBeNull()
-    expect(middle(0).x).toBeCloseTo(from.centre.x)
-    expect(middle(0).y).toBeCloseTo(from.centre.y)
+  it("stays at the inn until a moment after the switch, and is outside from then on", () => {
+    const later = { ...opened({ at: "lights" }), step: 1000 }
+    expect([title(0), title(cuts - 1), later].map(isSeenOutside)).toEqual([
+      ...[false, false, false],
+    ])
+    expect([title(cuts), title(lights)].map(isSeenOutside)).toEqual([
+      ...[true, true],
+    ])
+    expect(lookAtSign(title(cuts - 1), 0, false)).toBeNull()
   })
 
-  it("goes nearer to the sign all the time, until that is in the middle", () => {
-    const all = Array.from({ length: 10 }, (_, i) => farAt((i * arrives) / 9))
-    expect(all).toEqual(all.toSorted((one, other) => other - one))
-    expect(farAt(arrives)).toBeLessThan(2)
-    expect(middle(arrives + 50)).toEqual(middle(arrives))
-  })
-
-  it("sees the rooms on the way, and the street", () => {
-    const { doors } = drawn(title(arrives / 2))
-    const shown = roomsInView(
-      ...([innWorld, doors, roomAt(innWorld, look(1)!.from)] as const),
+  it("goes nearer to the sign all the time, until it is there before that lights up", () => {
+    const all = Array.from({ length: 10 }, (_, i) =>
+      farAt(Math.floor(cuts + (i * (arrives - cuts)) / 9)),
     )
-    expect(shown).toContain(own)
-    expect(shown).toContain(street)
+    expect(all).toEqual(all.toSorted((one, other) => other - one))
+    expect(all[0]).toBeGreaterThan(5)
+    expect(between(lookAt(arrives), middle)).toBeLessThan(3)
+    expect(farAt(arrives + 50)).toBe(0)
+    expect(arrives).toBeLessThan(lights)
   })
 
   it("is at the sign at once with reduced motion", () => {
-    expect(middle(0, true)).toEqual(middle(arrives, true))
+    expect(farAt(cuts, true)).toBe(0)
   })
 
-  it("is at the sign at once for who is in a room that isn't seen on the way", () => {
-    const far = withAt(
-      title(0),
-      placeOf(innWorld.rooms, { room: "lean-to", marker: "entrance" }),
-    )
-    const at = lookAtSign(innWorld, drawn(far), 0, false, "ann")!
-    expect(at.view(from).centre).toEqual(middle(arrives))
+  it("has nobody out there, as all of them are still inside", () => {
+    expect(asSeenOutside(title(cuts - 1)).yard).toBeUndefined()
+    const { yard } = asSeenOutside(title(cuts))
+    expect(yard).toMatchObject({ arena: "street", fighters: {}, foes: {} })
   })
 })
 
-describe("the sign", () => {
-  const isLit = (steps: number, isCalm = false) =>
-    !drawn(title(steps), isCalm).noVacancy
-
-  it("lights up once the picture is there, and drops out at first", () => {
-    expect(isLit(lights - 1)).toBe(false)
-    const after = Array.from({ length: 30 }, (_, i) => isLit(lights + i))
-    expect(after[0]).toBe(true)
-    expect(after).toContain(false)
-    expect(after.at(-1)).toBe(true)
-  })
-
-  it("only lights up with reduced motion", () => {
-    for (let i = 0; i < 30; i += 1) expect(isLit(lights + i, true)).toBe(true)
-  })
+it("has the sign spell the name as it lights up", () => {
+  const signAt = (steps: number) => lookAtSign(title(steps), 0, false)!.sign!
+  expect(signAt(lights - 1).glow).toBe(0)
+  expect(signAt(lights).glow).toBeGreaterThan(0)
 })
 
 describe("the lights of the inn", () => {
@@ -123,7 +104,7 @@ describe("the lights of the inn", () => {
   afterAll(() => inn.dispose())
   /** How many lamps are on. */
   const lampsAt = (state: WholeState) => {
-    const current = drawn(state)
+    const current = atNight(innWorld, state)
     inn.show({ previous: current, current, alpha: 1 }, "ann")
     let on = 0
     inn.scene.traverseVisible((each) => {
@@ -138,16 +119,5 @@ describe("the lights of the inn", () => {
     expect(isDarkIn(innWorld, dark, own, false)).toBe(true)
     expect(lampsAt(dark)).toBe(0)
     expect(lampsAt(lit)).toBeGreaterThan(0)
-  })
-
-  it("shows the rooms that the picture looks from", () => {
-    const current = drawn(title(arrives))
-    const { from } = lookAtSign(innWorld, current, 0, false)!
-    inn.show({ previous: current, current, alpha: 1 }, "ann", false, from)
-    let isSeen = false
-    inn.scene.traverseVisible(({ name }) => {
-      if (name === "sign out front") isSeen = true
-    })
-    expect(isSeen).toBe(true)
   })
 })

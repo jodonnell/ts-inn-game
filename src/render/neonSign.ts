@@ -45,31 +45,34 @@ type Word = keyof typeof WORDS
 
 type Foot = Readonly<{ x: number; z: number }>
 
-/** The tubes of a word, before the board of a sign whose middle is here. */
-const tubesOf = ({ x, z }: Foot, word: Word): BufferGeometry => {
+/** The tubes of each letter of a word, before the board of a sign whose middle is here. */
+const lettersOf = ({ x, z }: Foot, word: Word): readonly BufferGeometry[] => {
   const { text, tall, up } = WORDS[word]
-  const { strokes, wide } = write(text)
+  const { letters, wide } = write(text)
   const place = ([right, high]: readonly [number, number]) =>
     [
       x + (right - wide / 2) * tall,
       BOARD.bottom + up + high * tall,
       z + BOARD.deep + 0.05,
     ] as const
-  return join(
-    strokes.flatMap((stroke) => {
-      const points = stroke.map(place)
-      return [
-        ...points
-          .slice(1)
-          .map((to, i) => rod([points[i], to], TUBE, 0xffffff, 1)),
-        // Round where it bends, and at its ends
-        ...points.map(([px, py, pz]) =>
-          ball({ x: px, z: pz }, py, TUBE, 0xffffff),
-        ),
-      ]
-    }),
+  return letters.map((strokes) =>
+    join(
+      strokes.flatMap((stroke) => {
+        const points = stroke.map(place)
+        return [
+          ...points
+            .slice(1)
+            .map((to, i) => rod([points[i], to], TUBE, 0xffffff, 1)),
+          // Round where it bends, and at its ends
+          ...points.map(([px, py, pz]) =>
+            ball({ x: px, z: pz }, py, TUBE, 0xffffff),
+          ),
+        ]
+      }),
+    ),
   )
 }
+const tubesOf = (foot: Foot, word: Word) => join([...lettersOf(foot, word)])
 
 /** Its board, in a frame, on two posts. */
 const boardOf = ({ x, z }: Foot, width: number): BufferGeometry => {
@@ -125,6 +128,18 @@ const switchOf = ({ x, z }: Foot): BufferGeometry =>
     ),
   ])
 
+/** The same where it hangs, for a line round it, or null in an inn without one. */
+export const signSwitchIn = ({
+  world,
+  config,
+}: Pick<Stage, "world" | "config">) =>
+  world.vacancy
+    ? {
+        room: roomAt(world, footOf(world.vacancy.switch)),
+        shape: switchOf(toSpace(footOf(world.vacancy.switch), 0, config)),
+      }
+    : null
+
 /**
  * A sheet of light that has this share of a halo, whose middle is so far up or down from its
  * own, in halves of that.
@@ -178,7 +193,7 @@ export const signOutFront = (world: World, config = CONFIG) => {
   const width = (world.vacancy?.sign.width ?? 0) / config.unitsPerTile
   return {
     board: boardOf(foot, width),
-    ...{ no: tubesOf(foot, "no"), vacancy: tubesOf(foot, "vacancy") },
+    ...{ no: tubesOf(foot, "no"), vacancy: lettersOf(foot, "vacancy") },
   }
 }
 

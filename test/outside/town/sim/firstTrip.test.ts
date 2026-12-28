@@ -1,12 +1,13 @@
 import { describe, expect, it } from "vitest"
 import { NO_INPUT } from "@/src/shared/sim/input"
 import { farBetween } from "@/src/outside/combat/sim/yard/geometry"
-import { middleOf } from "@/src/shared/sim/places"
+import { middleOf, type Point, type Rect } from "@/src/shared/sim/places"
 import { RAID } from "@/src/outside/combat/sim/raid/numbers"
 import { clockOf } from "@/src/outside/town/sim/clock"
 import { isNight } from "@/src/outside/town/sim/check"
 import { stepLeaving } from "@/src/outside/town/sim/leaving"
 import { packOf } from "@/src/outside/town/sim/packing"
+import { firstArea } from "@/src/outside/town/sim/firstTrip"
 import { NIGHT } from "@/src/outside/town/sim/numbers"
 import { TILE, type TownMap } from "@/src/outside/town/sim/place"
 import {
@@ -81,6 +82,51 @@ describe("the first trip, as it begins", () => {
     const out = run(withFighter(begun, besideCar), 200)
     expect(out.night.spent).toEqual({})
     expect(clockOf(map, out, "ann")).toBeNull()
+  })
+})
+
+describe("where one can go on the first trip", () => {
+  const area = firstArea(map)
+  const isOn = ({ x, y }: Point, { width, height, ...from }: Rect) =>
+    x >= from.x && x <= from.x + width && y >= from.y && y <= from.y + height
+  const ways = [-1, 0, 1].flatMap((moveX) =>
+    [-1, 0, 1].map((moveY) => ({ moveX, moveY })),
+  )
+  /** Everywhere that somebody is who only runs or rolls this way, from beside the car. */
+  const placesOf = (
+    way: (typeof ways)[number],
+    rolls: boolean,
+    from = withFighter(begun, besideCar),
+  ) =>
+    played(from, 150, { ann: doing({ rolls }, way) }, { map }).map(
+      ({ yard }) => yard.fighters.ann,
+    )
+
+  it("is only right before the door and round the car, whichever way they go", () => {
+    for (const way of ways)
+      for (const rolls of [false, true])
+        for (const at of placesOf(way, rolls)) expect(isOn(at, area)).toBe(true)
+    const across = Math.max(area.width, area.height)
+    expect(across).toBeLessThanOrEqual(16 * TILE)
+  })
+
+  it("has the car in it, with room all around for a roll", () => {
+    const room = 2.5 * TILE
+    for (const at of [besideCar, ...map.home.starts]) {
+      expect(at.x - area.x).toBeGreaterThanOrEqual(room)
+      expect(area.x + area.width - at.x).toBeGreaterThanOrEqual(room)
+      expect(at.y - area.y).toBeGreaterThanOrEqual(room)
+      expect(area.y + area.height - at.y).toBeGreaterThanOrEqual(room)
+    }
+  })
+
+  it("is all of the town on any other trip", () => {
+    const { first: _, ...night } = begun.night
+    void _
+    const places = ways.flatMap((way) =>
+      placesOf(way, false, { ...begun, night }).slice(-1),
+    )
+    expect(places.some((at) => !isOn(at, area))).toBe(true)
   })
 })
 

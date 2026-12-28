@@ -1,3 +1,5 @@
+import { grown, WING } from "../sim/grown"
+import { worldOf } from "@/src/sim/wings"
 import { Box3, Vector3 } from "three"
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
 import { createEventsView } from "@/src/game/render/events"
@@ -147,4 +149,20 @@ describe("who is ill", () => {
     expect(light.max.x).toBeGreaterThan(middle)
     expect(seen(withAt(inRoom, lobby), "headlights")).toEqual([])
   })
+})
+
+it("shows who is ill in a wing", () => {
+  const evening = grown(20 * 60)
+  const world = worldOf(innWorld, evening)
+  const room = WING.guestRooms.find((each) => !evening.livedIn![each])!
+  const { guestDestination: place } = world.guestRooms[room]
+  const [first] = evening.guests
+  const ill = { ...first, room, place, ill: true as const }
+  inn.growTo(world)
+  const fever = { who: ill.id, does: "lies", since: evening.step } as Fever
+  const lies = withTown(withAt({ ...evening, guests: [ill] }, place), {
+    events: { fever },
+  })
+  expect(seen(lies, "lamp of who is ill")).toHaveLength(1)
+  inn.growTo(innWorld)
 })

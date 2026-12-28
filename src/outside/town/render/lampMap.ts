@@ -81,6 +81,9 @@ export const createLampMap = (
   // Heights of two lamps have no mean.
   seen.magFilter = NearestFilter
   const brightest = new Float32Array(columns * rows)
+  /** What is seen of neon, by the spot, and whether it is left out just now. */
+  const neonSeen = new Map<number, readonly number[]>()
+  let isNeonHidden = false
 
   /** Whether light gets from one spot of the map to another. */
   const isLit = (fromX: number, fromY: number, toX: number, toY: number) => {
@@ -136,10 +139,12 @@ export const createLampMap = (
         const bright = near * power
         if (bright <= brightest[to]) continue
         brightest[to] = bright
-        ;[r, g, b].forEach((each, i) => {
-          data[to * 4 + i] = DataUtils.toHalfFloat(each * bright)
-        })
-        data[to * 4 + 3] = DataUtils.toHalfFloat(y / HIGHEST)
+        const own = [r * bright, g * bright, b * bright, y / HIGHEST].map(
+          (each) => DataUtils.toHalfFloat(each),
+        )
+        data.set(own, to * 4)
+        if (channel === "neon") neonSeen.set(to, own)
+        else neonSeen.delete(to)
       }
   }
 
@@ -173,6 +178,8 @@ export const createLampMap = (
       light.fill(0)
       brightest.fill(0)
       seen.image.data!.fill(0)
+      neonSeen.clear()
+      isNeonHidden = false
       for (const lamp of all) {
         add(lamp)
         yield
@@ -188,6 +195,15 @@ export const createLampMap = (
         if (i % 40_000 === 0) yield
       }
       lamps.needsUpdate = seen.needsUpdate = true
+    },
+    /** Whether neon is left out of what is seen in water, as it is off. */
+    hideNeon(isHidden: boolean) {
+      if (isHidden === isNeonHidden) return
+      isNeonHidden = isHidden
+      const data = seen.image.data as Uint16Array
+      for (const [at, own] of neonSeen)
+        data.set(isHidden ? [0, 0, 0, 0] : own, at * 4)
+      seen.needsUpdate = true
     },
     /** How light it is somewhere, for tests, and what goes by it. */
     lightAt(x: number, z: number, map = 0) {

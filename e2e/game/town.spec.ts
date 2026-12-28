@@ -6,7 +6,7 @@ import { isAtFrontDesk } from "@/src/sim/standing"
 import { middleOf } from "@/src/shared/sim/places"
 import type { WholeState } from "@/src/game/sim/state"
 import { afternoonInTown } from "@/src/game/sim/begin"
-import { FOUND } from "@/src/outside/town/sim/gives"
+import { FOUND, LOOT } from "@/src/outside/town/sim/gives"
 import { DAY } from "@/src/outside/town/sim/hours"
 import { goOut } from "@/src/game/sim/leaving"
 import { chestIn } from "@/src/game/sim/storeroom"
@@ -130,6 +130,44 @@ test("one puts all into the chest at home, and drags a thing to where one wants 
   await expect.poll(async () => (await lies()).chest).toContainEqual(last)
   await page.keyboard.press("q")
   await expect(chest).toBeHidden()
+})
+
+/** How high the window is, with the mark on each thing in it in turn. */
+const heightsOf = async (page: Page, name: string) => {
+  const search = page.getByRole("dialog", { name })
+  await expect(search).toBeVisible()
+  const things = await search.getByRole("button").all()
+  const heights: number[] = []
+  for (const thing of things) {
+    await thing.hover()
+    await expect(thing).toHaveAttribute("data-is-marked", "true")
+    heights.push(await search.evaluate((it: HTMLElement) => it.offsetHeight))
+  }
+  expect(heights.length).toBeGreaterThan(3)
+  return new Set(heights)
+}
+const SAID_OF = packOf(["soap", "metal", "bandage", "medicine"])
+
+test("the chest stays as high as it is, however much is said of a thing", async ({
+  page,
+}) => {
+  const state = byChest()
+  const lies = { chest: packOf(LOOT, CHEST), packs: { p1: SAID_OF } }
+  await open(page, { ...state, town: { ...state.town!, ...lies } })
+  await page.keyboard.press("e")
+  expect((await heightsOf(page, "Chest")).size).toBe(1)
+})
+
+test("so does the backpack alone", async ({ page }) => {
+  await open(page, outAt(beforeShelf, { packs: { p1: SAID_OF } }))
+  await page.keyboard.press("Tab")
+  expect((await heightsOf(page, "Backpack")).size).toBe(1)
+  // Nor does what is said stick out of it.
+  const about = page.locator(".town-about")
+  const sticksOut = await about.evaluate(
+    (it) => it.scrollWidth > it.clientWidth,
+  )
+  expect(sticksOut).toBe(false)
 })
 
 test("one throws a thing away by holding X, and not by pressing it", async ({

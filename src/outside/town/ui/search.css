@@ -219,12 +219,42 @@
   transform-origin: left;
 }
 
-/* What is under the mark. There is always room for it, so that nothing moves. */
+/* What is under the mark. All that could be said there lies unseen in the same place, so
+   that the longest of it decides how high that is, and nothing moves. */
 .town-about {
   grid-column: 1 / -1;
   width: 0;
   min-width: 100%;
   text-align: center;
+}
+.town-about > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.town-about > div > * {
+  grid-area: 1 / 1;
+}
+.town-about i {
+  visibility: hidden;
+}
+.town-about [data-name] {
+  padding-inline: 1rem;
+  font-size: 1.25em;
+}
+.town-about [data-name]::before {
+  content: attr(data-name);
+}
+.town-about [data-uses] {
+  margin-top: 0.15rem;
+  padding: 0.15rem 0;
+  border-block: 1px solid;
+}
+.town-about [data-uses]::before {
+  content: attr(data-uses);
+}
+.town-about [data-draws]::after {
+  content: attr(data-draws);
+  display: block;
 }
 .town-about h4 {
   display: flex;
@@ -239,7 +269,9 @@
 .town-about h4:not(:empty)::before,
 .town-about h4:not(:empty)::after {
   content: "";
-  width: 6rem;
+  /* It has only what the name leaves, so a long one needs no second line. */
+  flex: 1 1 0;
+  max-width: 6rem;
   height: 0.8rem;
   background: url("../../combat/ui/frames/flourish.svg") center / contain
     no-repeat;
@@ -248,7 +280,8 @@
   transform: scaleX(-1);
 }
 .town-about p {
-  min-height: 1.35em;
+  display: grid;
+  align-content: center;
   margin: 0.15rem 0 0;
   padding: 0.15rem 0;
   border-block: 1px solid;

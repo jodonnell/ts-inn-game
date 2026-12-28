@@ -36,6 +36,20 @@ describe("the light of the lamps", () => {
     expect(lightAt(10, 10, 1)).toBeGreaterThan(0)
   })
 
+  it("has neon seen in a puddle only while it is on", () => {
+    const map = made([lamp({ channel: "neon" }), lamp({ x: 22, z: 22 })])
+    const seenAt = (at: number) => {
+      const { data, width } = map.seen.image
+      return data![(at * 4 * width + at * 4) * 4]
+    }
+    const [neon, steady] = [seenAt(10), seenAt(22)]
+    expect(neon).toBeGreaterThan(0)
+    map.hideNeon(true)
+    expect([seenAt(10), seenAt(22)]).toEqual([0, steady])
+    map.hideNeon(false)
+    expect([seenAt(10), seenAt(22)]).toEqual([neon, steady])
+  })
+
   it("is worked out anew, without what no longer burns", () => {
     const [stays, goes] = [lamp(), lamp({ x: 22, z: 22 })]
     const map = made([stays, goes])

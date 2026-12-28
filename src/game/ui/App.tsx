@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react"
 import type { Seat } from "@/src/shared/session/claimSeat"
+import { configOf } from "../sim/config"
 import { GameHud, type Playing } from "@/src/ui/GameHud"
 import { ReportWarmUp } from "@/src/ui/ReportWarmUp"
 import { StartScreen, type Start } from "@/src/ui/StartScreen"
@@ -73,6 +74,7 @@ export const App = ({
         <GameHud
           words={words}
           playing={playing}
+          configOf={configOf}
           isLost={notice?.kind === "lost"}
           onMenu={setIsMenuOpen}
         />

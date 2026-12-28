@@ -110,6 +110,8 @@ export const NIGHT = {
 
   /** The first trip of all: see firstTrip.ts. */
   first: {
+    /** Nobody gets further than so far from the door and the car. */
+    around: 3 * TILE,
     /** The enemy comes once so much has run out of the car, */
     // 3 seconds
     comesAfter: 60,

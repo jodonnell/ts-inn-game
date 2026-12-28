@@ -5,7 +5,6 @@ import { airInTown } from "@/src/game/sim/airTryOut"
 import { openingInTown, SKIP_OPENING } from "@/src/game/sim/opening"
 import type { WholeState } from "@/src/game/sim/state"
 import { RESIDENT_TRIALS } from "@/src/game/sim/tryResidents"
-import { RESCUED } from "@/src/outside/town/sim/place"
 import { isSurging } from "@/src/game/sim/surge"
 import { tick } from "@/src/game/sim/tick"
 import { NO_INPUT, type Inputs } from "@/src/shared/sim/input"
@@ -13,7 +12,7 @@ import { isFurther } from "@/src/shared/sim/state"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
 import { CAREFUL, CLUMSY, playTown } from "../sim/bots"
-import { begun, pressing, withAt, withTown } from "../sim/days"
+import { begun, BOTH, pressing, withAt, withTown } from "../sim/days"
 import { inputFor } from "../sim/openingPlayer"
 
 /*
@@ -156,7 +155,7 @@ describe.each([[["p1"]], [["p1", "p2"]]])("a game of %j", (ids) => {
         if (line) lines.add(line)
       }
       expect(lines).toContain("armorerMends")
-      expect(Object.values(state.livedIn!).toSorted()).toEqual([...RESCUED])
+      expect(Object.values(state.livedIn!).toSorted()).toEqual([...BOTH])
     },
     TIMEOUT,
   )

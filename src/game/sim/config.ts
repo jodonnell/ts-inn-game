@@ -1,6 +1,7 @@
 import { DAY } from "@/src/outside/town/sim/hours"
 import { MINUTES_PER_DAY } from "@/src/shared/sim/pace"
 import type { Spell } from "@/src/shared/sim/weather"
+import { BLACKOUT } from "@/src/sim/blackout"
 import { CONFIG, type Config } from "@/src/sim/config"
 
 /** A day so far off that nobody gets to it. */
@@ -23,8 +24,8 @@ export const TOWN_CONFIG: Config = {
   },
   // The game on top draws what a day brings: see events/draw.ts.
   troubles: { ...CONFIG.troubles, fromDay: NEVER },
-  // Sally asks for nothing but what is agreed on in the shop, as all others there.
-  maid: { ...CONFIG.maid, wage: 0 },
+  // They are found out there, and live at the inn: see residents.ts. Only Mortimer isn't, as Ramona does his work too.
+  residentStaff: ["sally", "lyle", "auguste", "ramona", "mortimer"],
   phone: { ...CONFIG.phone, callsPerDay: { from: 1, to: 3 } },
   // Nobody orders food to their room.
   breakfast: { ...CONFIG.breakfast, ordersFrom: NEVER },
@@ -36,15 +37,25 @@ export const TOWN_CONFIG: Config = {
   },
 }
 
+/** By which of them a game goes: one without a town is the inn as it is by itself. */
+export const configOf = (state: object): Config =>
+  "town" in state && state.town ? TOWN_CONFIG : CONFIG
+
+const stepsOf = (seconds: number) =>
+  Math.round(seconds * TOWN_CONFIG.stepsPerSecond)
+const ASLEEP = stepsOf(3.5)
+
 /** What a game may open with, before the first morning: see opening.ts. */
 export const OPENING = {
   /** What time it looks like, in minutes after midnight, and for how long that goes on. */
   ...{ evening: 22 * 60, goesOn: 5 * 60 },
-  /** For how many steps all lie there while their eyes open. */
-  // 6 seconds
-  wakes: 120,
-  /** Until so many of them they are still drawn in bed. Their eyes are shut as they get up. */
-  lies: 66,
+  /** After so many steps in which they are seen asleep the power fails. */
+  // 3.5 seconds
+  fails: ASLEEP,
+  /** From then on it is black, and they get up while nobody sees it. */
+  black: ASLEEP + stepsOf(BLACKOUT.clunks.at(-1)!),
+  /** After so many all is seen again as far as it can be, and they are awake. */
+  wakes: ASLEEP + stepsOf(BLACKOUT.over + 1.1),
   /** How near one has to be to what lies in the lean-to, in tiles. */
   reach: 1.2,
   /** Who comes no nearer to where they are to go for so many steps is told where that is. */
@@ -53,11 +64,17 @@ export const OPENING = {
   /** The light of the next room comes on so long after that of the one before, for who sees it from afar. */
   spreads: 8,
   /**
-   * What is seen once the sign is switched on, in steps from then: the picture is on its way out to
-   * it until `arrives`, it lights up, the name comes at `named` and all is black from `fades` on.
+   * What is seen once the sign is switched on, in steps from then: the picture goes black from
+   * `leaves` on, and is outside from `cuts` on. It is on its way to the sign until `arrives`. That
+   * says the name of the game: from `lights` on it lights up letter by letter, each `letters` after
+   * the one before, goes out at `drops` and is all back at `blazes`. All is black from `fades` on.
    */
   title: {
-    ...{ arrives: 90, lights: 100, named: 124, fades: 214, lasts: 236 },
+    ...{ leaves: 20, cuts: 32, arrives: 104 },
+    /** What the sign says, and so the name of the game: see gameName.ts. */
+    spells: "VACANCY",
+    ...{ lights: 122, letters: 6, drops: 168, blazes: 180 },
+    ...{ fades: 276, lasts: 298 },
     /** A press before that is still the one at the switch. */
     holds: 12,
   },

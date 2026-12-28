@@ -74,25 +74,10 @@
   font-style: italic;
 }
 
-/* The name of the game over the sign, and the black after it. */
+/* The black before and after the sign that says the name of the game. */
 .opening-title {
   position: fixed;
   inset: 0;
-}
-.opening-title h1 {
-  position: absolute;
-  inset: auto 0 0;
-  margin: 0;
-  padding-block: 0.7em 14vh;
-  /* For the name to stand out from the cobbles behind it */
-  background: linear-gradient(transparent, #0b0f1ab8 45%);
-  color: #fdf3df;
-  font-size: clamp(3rem, 13vh, 8rem);
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-align: center;
-  text-shadow: 0 0 0.5em #0b0f1a;
-  animation: opening-comes 0.9s ease-out both;
 }
 .opening-title i {
   position: absolute;
@@ -100,88 +85,20 @@
   background: #020308;
   animation: opening-comes 1s ease-in both;
 }
-@keyframes opening-comes {
-  from {
+.opening-title i.leaves {
+  animation-duration: 0.45s;
+}
+/* It is outside by now. */
+.opening-title i.comes {
+  animation: opening-goes 1s 0.15s ease-out both;
+}
+@keyframes opening-goes {
+  to {
     opacity: 0;
   }
 }
-
-/* Through one's eyes as they open, close and open again, all blurred at first. */
-.opening-eyes {
-  position: fixed;
-  inset: 0;
-  overflow: hidden;
-  animation: opening-clears var(--wakes) ease-out var(--gone) both;
-}
-.opening-eyes i {
-  position: absolute;
-  left: -15%;
-  width: 130%;
-  height: 62%;
-  background: #020308;
-  box-shadow: 0 0 5vh 4vh #020308;
-  animation: opening-lid var(--wakes) ease-in-out var(--gone) both;
-}
-.opening-eyes i:first-child {
-  top: 0;
-  border-radius: 0 0 50% 50% / 0 0 24% 24%;
-  --away: -118%;
-}
-.opening-eyes i:last-child {
-  bottom: 0;
-  border-radius: 50% 50% 0 0 / 24% 24% 0 0;
-  --away: 118%;
-}
-@keyframes opening-lid {
-  0%,
-  26% {
-    transform: none;
-  }
-  38%,
-  44% {
-    transform: translateY(calc(0.38 * var(--away)));
-  }
-  52%,
-  58% {
-    transform: none;
-  }
-  70%,
-  76% {
-    transform: translateY(calc(0.6 * var(--away)));
-  }
-  81% {
-    transform: translateY(calc(0.2 * var(--away)));
-  }
-  100% {
-    transform: translateY(var(--away));
-  }
-}
-@keyframes opening-clears {
-  0%,
-  44% {
-    backdrop-filter: blur(9px);
-  }
-  76% {
-    backdrop-filter: blur(4px);
-  }
-  100% {
-    backdrop-filter: none;
-  }
-}
-/* They are shut, and then they aren't. */
-@media (prefers-reduced-motion: reduce) {
-  .opening-eyes {
-    animation: none;
-  }
-  .opening-eyes i {
-    animation: opening-cut var(--wakes) step-end var(--gone) both;
-  }
-  @keyframes opening-cut {
-    0% {
-      transform: none;
-    }
-    45% {
-      transform: translateY(var(--away));
-    }
+@keyframes opening-comes {
+  from {
+    opacity: 0;
   }
 }

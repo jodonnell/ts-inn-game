@@ -11,7 +11,7 @@ import {
 } from "@/src/outside/town/session/places"
 import type { Pocket } from "@/src/outside/town/session/pocket"
 import { atCell, partingOf } from "@/src/outside/town/sim/chest"
-import { FOUND, takenUp } from "@/src/outside/town/sim/gives"
+import { FOUND, LOOT, takenUp } from "@/src/outside/town/sim/gives"
 import { CHEST } from "@/src/outside/town/sim/numbers"
 import {
   cellsIn,
@@ -162,6 +162,35 @@ const Key = ({ name, does }: Readonly<{ name: string; does: string }>) => (
   </span>
 )
 
+/** What is under the mark, with room for whatever is said of any thing, so that nothing moves. */
+const About = ({
+  marked,
+  text,
+}: Readonly<{ marked: LootId | null | undefined; text: TownWords }>) => (
+  <div className="town-about">
+    <div>
+      <h4>{marked && text.loot[marked]}</h4>
+      {LOOT.map((what) => (
+        <i key={what} aria-hidden="true" data-name={text.loot[what]} />
+      ))}
+    </div>
+    <div>
+      <p>
+        {marked && text.uses[marked]}
+        {marked && FOUND[marked].draws && <b>{text.draws}</b>}
+      </p>
+      {LOOT.map((what) => (
+        <i
+          key={what}
+          aria-hidden="true"
+          data-uses={text.uses[what]}
+          data-draws={FOUND[what].draws && text.draws}
+        />
+      ))}
+    </div>
+  </div>
+)
+
 /** What lies in a cupboard, beside what is in the backpack, each as large as its place. */
 export const SearchWindow = ({
   open: { there, pack, share, used, most, loud, isOwn, chest, sells },
@@ -293,13 +322,7 @@ export const SearchWindow = ({
         </Cells>
         <Loud {...{ loud, text }} isSaid />
       </div>
-      <div className="town-about">
-        <h4>{marked && text.loot[marked]}</h4>
-        <p>
-          {marked && text.uses[marked]}
-          {marked && FOUND[marked].draws && <b>{text.draws}</b>}
-        </p>
-      </div>
+      <About {...{ marked, text }} />
       <p className="town-how">
         <span>
           <Mouse /> {text.drag}

@@ -7,7 +7,6 @@ import {
 } from "@/src/sim/clock"
 import type { Config } from "@/src/sim/config"
 import { withLinenUsed } from "@/src/sim/linen"
-import { payWages } from "@/src/sim/money"
 import type { Guest } from "@/src/sim/state"
 import type { World } from "@/src/sim/world"
 import { DAY } from "@/src/outside/town/sim/hours"
@@ -197,10 +196,8 @@ const outCold = (
   const before = beforeOf(was, config)
   const forEach = <T>(what: T) =>
     Object.fromEntries(ids.map((id) => [id, what]))
-  const inBeds = { ...left, players }
   return {
-    // The staff is paid as a day is over, which it is for who sleeps until the morning.
-    ...(isShort ? inBeds : payWages(inBeds, day, config)),
+    ...{ ...left, players },
     town: {
       ...town,
       news: { ...town.news, ...forEach(news) },
