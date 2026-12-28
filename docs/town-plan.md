@@ -293,12 +293,16 @@ A new game begins with it, and is saved. So does one with `?event=opening`, to t
 
 ### Who is saved
 
-- They are one list, `RESIDENTS` in `src/game/sim/residents.ts`, in the order of `RESCUED`: the armorer, then the baker. Only the first
+- They are one list, `RESIDENTS` in `src/game/sim/residents.ts`, in the order of `RESCUED`: the armorer, then the baker, then the staff. Only the first
   who isn't home yet is out there. One more takes a look, a place on each map (`people`), a name and lines, and what they do.
 - **Ambrose** mends pans, and is shut in at the workshop on the way to the diner. **Basil Crumb** is behind the diner. Both are
   freed by holding E, and then follow whoever is nearest. They duck when it gets dangerous, but not to be left behind. A first hit is
   a scare. After a second they run back and can't be freed again that night. They never die. They come in too if they are
   within 7 tiles of the door.
+- **The staff** of the inn are found out there too, and nobody can be hired whom one can find: `residentStaff` in `src/game/sim/config.ts`.
+  They do what they do elsewhere once they are hired, by the same rules (`src/sim/livingIn.ts`), but begin from where they are, by hours
+  of their own, are never paid, and stop at once without a room, a portion, light or air. **Sally** has shut herself up in the ambulance
+  beyond the diner, and sweeps it. Basil tells of her. She makes up rooms from 10:00 to 14:30.
 - **A room:** they wait in the lobby until somebody brings them a key, and do no work until then. E beside them with the key of a room
   that is ready gives it to them. They never pay or leave, and no guest gets that room any more (`livedIn` in the inn's state,
   which knows nothing of who they are). They sleep in its bed, and the armorer works at its desk.

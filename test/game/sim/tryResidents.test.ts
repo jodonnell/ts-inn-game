@@ -7,7 +7,6 @@ import { canBuy } from "@/src/game/sim/acts"
 import { TOWN_CONFIG as CONFIG } from "@/src/game/sim/config"
 import { isAtIt } from "@/src/game/sim/residents"
 import { MADE_BY_ARMORER } from "@/src/outside/town/sim/gives"
-import { RESCUED } from "@/src/outside/town/sim/place"
 import { after, until } from "./days"
 
 /* The games that begin next to what those who live at the inn are about. */
@@ -40,7 +39,8 @@ describe.each([[["ann"]], [["ann", "bob"]]])("for %j", (players) => {
       ...{ seed: 5, players },
     })
     expect(stateOf(begins, innWorld)).not.toBeNull()
-    for (const who of RESCUED) expect(isAtIt(begins, who, CONFIG)).toBe(true)
+    for (const who of ["armorer", "baker"] as const)
+      expect(isAtIt(begins, who, CONFIG)).toBe(true)
     expect(canBuy(begins, MADE_BY_ARMORER[0])).toBe(true)
     // A broken one, to have it mended
     for (const id of players) expect(begins.town!.people[id].blue).toBe(0)

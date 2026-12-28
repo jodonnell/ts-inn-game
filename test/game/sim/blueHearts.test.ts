@@ -29,7 +29,7 @@ import {
 /* The blue heart: the armorer's thanks, which is broken in the street, and which only he can mend. */
 
 const HOUR = 60
-const HEARD = ["armorer", "baker", "villa"] as const
+const HEARD = ["armorer", "baker", "sally"] as const
 const sent = (state: WholeState) =>
   stateOf(JSON.parse(JSON.stringify(state)), innWorld)
 const press = (state: WholeState) => after(state, 1, { ann: pressing })

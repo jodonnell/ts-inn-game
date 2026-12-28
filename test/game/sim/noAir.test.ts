@@ -17,11 +17,11 @@ import { isPowerOut } from "@/src/sim/power"
 import { DAY } from "@/src/outside/town/sim/hours"
 import { innWorld } from "@/src/sim/rooms"
 import { downAt, isAtIt, lackOf } from "@/src/game/sim/residents"
-import { RESCUED } from "@/src/outside/town/sim/place"
 import {
   after,
   atTime,
   begun,
+  BOTH,
   beside,
   hidden,
   livingHere,
@@ -311,7 +311,7 @@ describe("no air where somebody lives for good", () => {
     const one = after(hidden(goOut(lives, lives.town!, false, ["ben"])), 1500)
     expect(one.town!.airing).toBeDefined()
     expect(one.livedIn).toEqual(lives.livedIn)
-    for (const who of RESCUED) {
+    for (const who of BOTH) {
       const { doing } = downAt(innWorld, one, who, CONFIG) ?? {}
       expect(doing, who).toBe("sleeping")
       expect(isAtIt(one, who, CONFIG), who).toBe(false)
@@ -338,7 +338,7 @@ describe("no air where somebody lives for good", () => {
       )
     const morning = until(both, isUp("ann"))
     const later = after(atTime(morning, (48 + 12.2) * 60), 2)
-    for (const who of RESCUED)
+    for (const who of BOTH)
       expect(["food", "water"]).not.toContain(lackOf(later, who))
   })
 })

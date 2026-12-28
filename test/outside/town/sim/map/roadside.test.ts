@@ -13,6 +13,7 @@ import { OLD_TOWN } from "@/src/outside/town/sim/map/oldTown"
 import { isInPiece, placeAt } from "@/src/outside/town/sim/map/places"
 import { mapOf, playedTownOf, TOWN } from "@/src/outside/town/sim/theMap"
 import { hummingIn } from "@/src/outside/town/ui/humming"
+import { RESCUED } from "@/src/outside/town/sim/place"
 import { NIGHT } from "@/src/outside/town/sim/numbers"
 import { arenasOf } from "@/src/outside/town/sim/arenas"
 import { spotBeside } from "@/src/outside/town/sim/searching"
@@ -309,6 +310,18 @@ describe("the roadside town", () => {
   it("has the armorer shut in the workshop", () => {
     const { armorer } = ROADSIDE.people
     expect(isInPiece(houseOf("workshop"), armorer)).toBe(true)
+  })
+
+  it("has whoever comes after the baker further from the inn, each more than the last", () => {
+    const [, ...others] = RESCUED
+    const far = others.map((who) => reach.farTo(units(ROADSIDE.people[who])))
+    expect(far).toEqual(far.toSorted((one, other) => one - other))
+    // To and fro, by who takes care not to be heard
+    const { outdoors } = WARES.filter
+    for (const [i, each] of far.entries())
+      expect(((2 * each) / tilesPerSecond) * 20, others[i]).toBeLessThan(
+        0.95 * outdoors,
+      )
   })
 
   it("keeps the baker, flour and the most food in the diner, at the back", () => {

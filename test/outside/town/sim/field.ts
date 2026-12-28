@@ -28,7 +28,7 @@ export const FIELD: TownMap = {
   spots: [crate("first", 20, "medicine"), crate("second", 24, "flour")],
   dens: [],
   parts: [],
-  people: { armorer: at(10, 6), baker: at(30, 20) },
+  people: { armorer: at(10, 6), baker: at(30, 20), sally: at(40, 8) },
   home: {
     door: { ...at(0, 14), width: 2 * TILE, height: 2 * TILE },
     starts: [at(4, 15), at(4, 17)],
