@@ -1,6 +1,7 @@
 import { afterAll, describe, expect, it } from "vitest"
 import type { Mesh, ShaderMaterial } from "three"
 import { wetnessAt } from "@/src/render/drying"
+import { firstWeather } from "@/src/shared/sim/weather"
 import { stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { stormStrengthAt } from "@/src/sim/storm"
@@ -11,7 +12,8 @@ const HOUR = 60
 /** The step at an hour of the day that comes so many days after the first. */
 const stepAt = (hour: number, day = 0) =>
   stepsIn((day * 24 + hour) * HOUR - CONFIG.startMinute, CONFIG)
-const wetAt = (hour: number, day = 0) => wetnessAt(stepAt(hour, day), CONFIG)
+const wetAt = (hour: number, day = 0) =>
+  wetnessAt({}, stepAt(hour, day), CONFIG)
 
 describe("how wet it is outside", () => {
   it("is all wet for as long as the storm goes on", () => {
@@ -29,6 +31,12 @@ describe("how wet it is outside", () => {
     expect(hours).toEqual(hours.toSorted((a, b) => b - a))
     expect(hours[2]).toBeGreaterThan(0.3)
     expect(wetAt(12, 1)).toBe(0)
+  })
+
+  it("is dry from the start in a game with weather of its own, which has no such storm", () => {
+    const weather = firstWeather(1, 0, [])
+    for (const day of [0, 1])
+      expect(wetnessAt({ weather }, stepAt(9, day), CONFIG)).toBe(0)
   })
 
   it("stays dry after that", () => {

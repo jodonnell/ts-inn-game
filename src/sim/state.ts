@@ -800,6 +800,8 @@ export type GameState = Readonly<{
    * the storm go by it too.
    */
   step: number
+  /** How often the steps have begun at 0 again: see `isFurther` in src/shared. */
+  begunAnew?: number
   /** The random number generator: see random.ts. */
   random: number
   players: readonly Player[]
@@ -924,7 +926,7 @@ export type GameState = Readonly<{
   reopensOn: Readonly<Record<string, number>>
   /**
    * What is still to be built by hand, by its id. It is missing in an inn where all of that is
-   * bought, as it is in the usual game: see projects.ts.
+   * bought, as it is in the classic game: see projects.ts.
    */
   projects?: Readonly<Record<string, Project>>
   /**

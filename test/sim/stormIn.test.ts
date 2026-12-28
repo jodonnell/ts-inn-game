@@ -197,7 +197,7 @@ describe("people who come in for shelter", () => {
   it("make states that can be saved and sent", () => {
     for (const state of states.filter((_, i) => i % 10 === 0))
       expect(stateOf(state, world)).toBe(state)
-    expect(readSave(writeSave(last), { world })).toMatchObject({ ok: true })
+    expect(readSave(writeSave(last))).toMatchObject({ ok: true })
   })
 
   it("leave no seat for some, who stand about until one is free", () => {

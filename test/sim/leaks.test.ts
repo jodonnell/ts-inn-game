@@ -250,26 +250,8 @@ describe("a save of a day on which the roof leaks", () => {
   )
 
   it("keeps the leaks, the water and the buckets", () => {
-    const read = readSave(writeSave(leaking), { world })
+    const read = readSave(writeSave(leaking))
     expect(read).toEqual({ ok: true, state: leaking })
-    const dry = JSON.parse(writeSave(fridayNight(world))) as {
-      state: object
-    }
-    expect(dry.state).not.toHaveProperty("leaks")
-    expect(dry.state).not.toHaveProperty("buckets")
-  })
-
-  it("says of each no more than its number, where it is and how wet it is", () => {
-    const { state } = JSON.parse(writeSave(leaking)) as {
-      state: Record<"leaks" | "buckets" | "mud", unknown>
-    }
-    const number = expect.any(Number) as unknown
-    expect(state.leaks).toEqual([[number, number]])
-    expect(state.buckets).toEqual([
-      [0, "ann", 7],
-      [1, "room-2", number, number, number],
-    ])
-    expect(state.mud).toEqual([[number, spot.id, 0]])
   })
 
   it("gives the bucket in a player's hand to the other one as they swap", () => {

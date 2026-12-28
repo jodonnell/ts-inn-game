@@ -158,7 +158,9 @@ describe("a state with weather from a friend's window", () => {
 
   it("is saved with it", () => {
     const state = at(NOON, { weather: with_(RAIN) })
-    expect(readSave(writeSave(state))).toMatchObject({
+    expect(
+      readSave(writeSave(state), (data) => stateOf(data, innWorld)),
+    ).toMatchObject({
       state: { weather: state.weather },
     })
   })

@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest"
-import { openDoorsIn, placedByRoom } from "@/src/save/byRoom"
 import { buildWorld } from "@/src/sim/buildWorld"
 import { stateOf } from "@/src/sim/check"
 import { CONFIG } from "@/src/sim/config"
@@ -65,13 +64,5 @@ describe("an arch", () => {
       ...{ step: 2 * shutsAfter, ajar: { [arch.id]: 0 } },
     }
     expect(stepDoorClosers(world, left, CONFIG).doors).toEqual(state.doors)
-  })
-
-  it("is open in the game that a save goes on with", () => {
-    const saved = JSON.parse(JSON.stringify(placedByRoom(world, state))) as {
-      doors: unknown
-    }
-    expect(saved.doors).toEqual({})
-    expect(openDoorsIn(world, saved.doors)).toEqual(state.doors)
   })
 })

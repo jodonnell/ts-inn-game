@@ -64,7 +64,7 @@ const isCooked = keyOf<Cooked>({ good: 0, burnt: 0 })
 const isLinenKind = keyOf<Linen["is"]>({ used: 0, wet: 0, clean: 0 })
 
 /** Whether this data is a patch of mud, wherever it lies. */
-export const isMudPatch = (config: Config = CONFIG): Is<Mud> =>
+const isMudPatch = (config: Config = CONFIG): Is<Mud> =>
   recordOf<Mud>({
     x: isWhole,
     y: isWhole,

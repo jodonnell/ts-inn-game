@@ -51,22 +51,12 @@ it("saves as the game begins to run, and every few seconds of it", () => {
   expect(kept()).toEqual([101, 201, 301])
 })
 
-it("never saves a game that is only tried out, nor ends it for what another window saves", async () => {
-  autosave.stop()
-  vi.clearAllMocks()
-  autosave = createAutosave({
-    ...{ game: watchers, keep, onKept, isTaken, onTaken },
-    isTriedOut: ({ random }) => random === START.random,
-  })
-  isTaken.mockReturnValue(true)
+it("goes on saving when the steps are counted from the start again", () => {
   run(12 * CONFIG.stepsPerSecond)
-  setVisibility("hidden")
-  setVisibility("visible")
-  window.dispatchEvent(new Event("pagehide"))
-  autosave.stop()
-  await Promise.resolve()
-  expect(keep).not.toHaveBeenCalled()
-  expect(onTaken).not.toHaveBeenCalled()
+  // As a game does once its opening is over
+  state = { ...state, step: 0 }
+  run(STEPS_APART + 1)
+  expect(kept()).toEqual([101, 201, 301, 1, 101])
 })
 
 it("saves as the page is hidden, or closed, and as the game ends", () => {

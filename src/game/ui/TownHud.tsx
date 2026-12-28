@@ -27,7 +27,7 @@ import { homeHudOf, newsOf, type HomeHud } from "./homeHud"
 import { townWordsOf, type TownWords } from "@/src/outside/town/ui/townWords"
 import "@/src/outside/town/ui/town.css"
 
-/** What is over the inn that has to do with the town. There is nothing in the usual game. */
+/** What is over the inn that has to do with the town. There is nothing in the classic game. */
 
 const createShown = (world: World, pictures: Pictures, id: string) => {
   let last: HomeHud | null = null

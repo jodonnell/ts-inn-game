@@ -43,7 +43,7 @@ it("has each of two players be the other, wherever the game names them", () => {
     const { players, ...rest } = renamed(state)
     expect(
       swapPlayers(state),
-      "Does the game name a player somewhere new? Swap it in src/save/swap.ts",
+      "Does the game name a player inside of a longer text?",
     ).toEqual({ ...rest, players: players.toReversed() })
   }
 })

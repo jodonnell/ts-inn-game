@@ -58,7 +58,7 @@ Then what is built instead, test first, each a piece of its own:
 - [ ] 8 Wood and metal from outside repair Rooms 4 and 5.
 - [ ] 9 The new first day.
 - [ ] 10 Gas, food and water run out: see the end of this plan.
-- [ ] 11 The town is the usual game, and can be saved. Today a game with a town never is.
+- [x] 11 The town is the usual game, and can be saved.
 - [ ] 12 Sally, Lyle, the chef and the cleaners are found outside, as the baker is. Hiring and wages go in the same step, so
       that there is never a game without a way to get them.
 - [ ] 13 The shop is open by day, and the bar earlier, as one goes out from 20:00.

@@ -30,11 +30,7 @@ test("moves a game to another browser as a file, chosen or dropped", async ({
   await press(here, "Take your game to another computer")
   const downloading = here.waitForEvent("download")
   // It takes a moment to make the code: until then keys are for the menu before.
-  await expect(
-    here.getByRole("button", { name: "Copy the code" }),
-  ).toBeFocused()
-  // By the keys of the game alone
-  await here.keyboard.press("ArrowDown")
+  // The file comes first, as the code of most games is too long for some messages.
   await expect(
     here.getByRole("button", { name: "Download as a file" }),
   ).toBeFocused()

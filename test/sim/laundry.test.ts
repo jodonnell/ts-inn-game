@@ -468,7 +468,7 @@ describe("the laundry of a game", () => {
     ...{ washer: loadOf(now), dryer: loadOf(0, { sheets: 0, towels: 2 }) },
   }
 
-  it("is kept in a save, which says nothing of it as it starts", () => {
+  it("is kept in a save", () => {
     for (const state of [
       inn({ ann: WASHER }),
       inn({ ann: WASHER }, busy),
@@ -476,10 +476,6 @@ describe("the laundry of a game", () => {
       press(inn({ ann: BY_BED }, {}, both("clean")), "ann"),
     ])
       expect(readSave(writeSave(state))).toEqual({ ok: true, state })
-    const saved = JSON.parse(writeSave(inn({ ann: WASHER }))) as {
-      state: object
-    }
-    expect(saved.state).not.toHaveProperty("laundry")
   })
 
   it("can only be as it can come to be, in a state one gets", () => {

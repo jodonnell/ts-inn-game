@@ -548,17 +548,22 @@ export const playTown = (
     onStep,
     isNightOnly,
     isQuiet,
+    isPlain,
   }: Readonly<{
     most?: number
-    onStep?: (state: WholeState) => void
+    /** Is given each state, and what they did for it. */
+    onStep?: (state: WholeState, inputs: FightingInputs) => void
     /** It ends as they come home from the last. */
     isNightOnly?: true
     /** Nobody hunts them. */
     isQuiet?: true
+    /** Nothing is made easier, or changed besides what the rules do. */
+    isPlain?: true
   }> = {},
 ): Log => {
   const ids = first.players.map(({ id }) => id)
-  let state = first.yard ? withPlenty(first, isQuiet) : first
+  const isEased = isPlain === undefined
+  let state = first.yard && isEased ? withPlenty(first, isQuiet) : first
   const seen: WholeState[] = []
   const logs: NightLog[] = []
   const left = new Map(ids.map((id) => [id, new Set<string>()]))
@@ -586,8 +591,9 @@ export const playTown = (
       }),
     )
     const then = tick(innWorld, state, inputs)
-    const next = !isOut && then.yard ? withPlenty(then, isQuiet) : then
-    onStep?.(next)
+    const next =
+      isEased && !isOut && then.yard ? withPlenty(then, isQuiet) : then
+    onStep?.(next, inputs)
     if (!isOut && next.yard) {
       untilOut ??= i / 20
       ;[began, hurt, brought, freed] = [next.step, 0, 0, false]

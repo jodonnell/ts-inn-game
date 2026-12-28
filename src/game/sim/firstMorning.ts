@@ -21,6 +21,12 @@ import type { Town, WholeState } from "./state"
 /** The day. It is the first of the game, and begins with its first step. */
 export const OPENS_ON = 0
 
+/**
+ * How often the steps have begun at 0 again by then: as they went out in the opening, as they came
+ * home, and now. It is the same for who has skipped that, and so is further than any of it.
+ */
+const BEGUN_ANEW = 3
+
 /** For how many days there is food and water, with that day. */
 const LASTS = 2
 
@@ -76,6 +82,7 @@ export const firstMorning = (
   const leaver = state.guests[0]?.id
   return {
     ...withWorkToDo(world, state, false),
+    begunAnew: BEGUN_ANEW,
     town: { ...town, ...(leaver && { leaver }) },
     weather: firstWeather(town.seed, OPENS_ON, []),
   }

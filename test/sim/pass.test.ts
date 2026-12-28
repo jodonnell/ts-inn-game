@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest"
-import { readSave, writeSave } from "@/src/save/format"
 import { CONFIG } from "@/src/sim/config"
 import { lyingAt } from "@/src/sim/loose"
 import { freeOnPass, isOnPass, passOf, placesOnPass } from "@/src/sim/pass"
@@ -8,7 +7,7 @@ import type { GameState } from "@/src/sim/state"
 import { innWorld as world } from "@/src/sim/rooms"
 import { isStuck } from "@/src/sim/walking"
 import { isOverlapping, middleOf } from "@/src/sim/world"
-import { inKitchen, KITCHEN, by } from "./breakfastTime"
+import { KITCHEN, by } from "./breakfastTime"
 
 /* The counter in the kitchen that breakfasts are set down on, ready to be carried up. */
 
@@ -58,15 +57,5 @@ describe("the pass", () => {
     const { x, y } = by("sink")
     expect(isOnPass(world, { kind: "floor", x, y }, CONFIG)).toBe(false)
     expect(isOnPass(world, { kind: "carried", by: "ann" }, CONFIG)).toBe(false)
-  })
-
-  it("has nobody stuck in it or in the stool who stood there in an older save", () => {
-    for (const kind of ["board", "stool", "pass"] as const) {
-      const piece = room.furniture.find((each) => each.kind === kind)!
-      const state = inKitchen({ ann: middleOf(piece) })
-      const read = readSave(writeSave(state))
-      const place = read.ok && read.state.players[0].place
-      expect(place && isStuck(place, room, CONFIG), kind).toBe(false)
-    }
   })
 })

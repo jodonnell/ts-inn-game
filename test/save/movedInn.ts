@@ -13,7 +13,7 @@ import {
 import { buildWorld } from "@/src/sim/buildWorld"
 
 /** The inn with its rooms as they are, but where these say, in tiles. */
-export const innWith = (at: Readonly<Record<string, Point>>): World =>
+const innWith = (at: Readonly<Record<string, Point>>): World =>
   buildWorld({
     ...innPlan,
     rooms: Object.fromEntries(

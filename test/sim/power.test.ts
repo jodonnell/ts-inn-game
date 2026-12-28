@@ -94,7 +94,7 @@ describe("the power", () => {
       workAt(from, ["ann"], 5),
       workAt(from, ["ann"], workSteps),
     ]) {
-      const read = readSave(writeSave(state))
+      const read = readSave(writeSave(state), (data) => stateOf(data, world))
       expect(read.ok && read.state.power).toEqual(state.power)
     }
   })

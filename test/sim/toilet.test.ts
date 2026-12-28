@@ -229,7 +229,7 @@ describe("a blocked toilet", () => {
   it("goes on from a save in the middle of the work", () => {
     let state = step(blocked({ ann: byToilet(ROOM) }), { ann: PRESS })
     for (let i = 0; i < 20; i += 1) state = step(state, { ann: HOLD })
-    const read = readSave(writeSave(state), { world })
+    const read = readSave(writeSave(state))
     if (!read.ok) throw new Error("It can't be read")
     expect(read.state).toEqual(state)
   })

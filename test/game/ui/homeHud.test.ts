@@ -29,7 +29,7 @@ describe("what is over the inn", () => {
   const home = (state: WholeState) =>
     homeHudOf(innWorld, state, "ann", TOWN_CONFIG)!
 
-  it("is nothing in the usual game", () => {
+  it("is nothing in the classic game", () => {
     const { town: _, ...usual } = begun()
     void _
     expect(homeHudOf(innWorld, usual, "ann", TOWN_CONFIG)).toBeNull()

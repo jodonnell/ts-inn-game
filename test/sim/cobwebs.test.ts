@@ -150,7 +150,7 @@ describe("a cobweb that was swept", () => {
   it("is so in a save, and so is one that is being swept", () => {
     const begun = workAt(tidy({ ann: BY_WEB }), ["ann"], 5)
     for (const state of [swept, begun]) {
-      const read = readSave(writeSave(state))
+      const read = readSave(writeSave(state), (data) => stateOf(data, world))
       expect(read.ok && read.state.webs).toEqual(state.webs)
     }
   })
