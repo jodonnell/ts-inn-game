@@ -67,6 +67,11 @@ const MainScreen = ({
       <button type="button" onClick={menu.withFriend}>
         {words.menu("withFriend")}
       </button>
+      {onQuit && (
+        <button type="button" onClick={onQuit}>
+          {words.menu("quit")}
+        </button>
+      )}
     </div>
     <div className="moves">
       {save?.ok && (
@@ -77,11 +82,6 @@ const MainScreen = ({
       <button type="button" onClick={menu.enterSaveCode}>
         {words.menu("bringIn")}
       </button>
-      {onQuit && (
-        <button type="button" onClick={onQuit}>
-          {words.menu("quit")}
-        </button>
-      )}
     </div>
     <FullScreen words={words} inCorner />
     <HowToPlay words={words} />
