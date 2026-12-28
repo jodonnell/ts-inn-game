@@ -12,6 +12,7 @@ import { HAPPINESS } from "./config/happiness"
 import { LUGGAGE } from "./config/luggage"
 import { MONEY } from "./config/money"
 import { PLAYERS } from "./config/players"
+import { PROJECTS } from "./config/projects"
 import { MENU_ITEMS } from "./config/menu"
 import { RECIPES } from "./config/recipes"
 import { STORY } from "./config/story"
@@ -53,6 +54,7 @@ const NUMBERS = {
   ...HAPPINESS,
   ...LUGGAGE,
   ...MONEY,
+  ...PROJECTS,
   ...CREATURES,
   ...STORY,
   ...TROUBLES,

@@ -18,6 +18,7 @@ import {
   isId,
   isStep,
   isTrue,
+  isWhole,
   isMinute,
   isRandom,
   isDay,
@@ -32,7 +33,7 @@ import { allTrayIds } from "./cooking"
 import { MENU } from "./menu"
 import { perCourse } from "./recipes"
 import { stepsToPress } from "./kitchen"
-import type { Fire, GameState, Kitchen, Payment, Tip } from "./state"
+import type { Fire, GameState, Kitchen, Payment, Project, Tip } from "./state"
 import { worldOf } from "./wings"
 import type { World } from "./world"
 
@@ -121,6 +122,15 @@ const stateIn = (world: World, config: Config): Is<GameState> => {
     weather: maybe(isWeather),
     closedRooms: setOf(isGuestRoom),
     reopensOn: areOf(new Set(Object.keys(world.guestRooms)), isDay),
+    projects: maybe(
+      areOf(
+        new Set(Object.keys(config.projects)),
+        recordOf<Project>({
+          ...{ stage: isWhole, work: isWhole },
+          ...{ ready: maybe(isTrue), paid: maybe(isTrue) },
+        }),
+      ),
+    ),
     innOwns: setOf(
       keyOf<GameState["innOwns"][number]>({
         ...config.innShop,

@@ -1,3 +1,4 @@
+import { isProject } from "./projects"
 import { nextBed } from "./betterBeds"
 import type { BedId, Config, ExtraId, InnItemId, ItemId } from "./config"
 import {
@@ -122,6 +123,7 @@ type Shop = Pick<
   | "players"
   | "closedRooms"
   | "reopensOn"
+  | "projects"
   | "wings"
   | "innOwns"
   | "kitchen"
@@ -139,6 +141,7 @@ type Sold = Pick<
   Shop,
   | "closedRooms"
   | "reopensOn"
+  | "projects"
   | "wings"
   | "innOwns"
   | "kitchen"
@@ -219,6 +222,7 @@ export const waresFor = (
         .filter(
           (id) => (id !== "kitchen" && id !== "bar") || world[id] !== undefined,
         )
+        .filter((id) => !isProject(state, id))
         .map((id) => ({
           ...{ kind: "inn" as const, id, price: config.innShop[id].price },
           isOwned: state.innOwns.includes(id),

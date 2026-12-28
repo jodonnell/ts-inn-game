@@ -1,9 +1,10 @@
 import { minutesIntoDay, stepsIn, timeOf } from "@/src/sim/clock"
 import { MINUTES_PER_DAY } from "@/src/shared/sim/pace"
-import { CONFIG, type Config } from "@/src/sim/config"
+import type { Config } from "@/src/sim/config"
 import { gameFrom, type LaterDayOptions } from "@/src/sim/laterDay"
 import { withKitchen } from "@/src/sim/tryingOut"
-import type { Guest, Kitchen, MenuId } from "@/src/sim/state"
+import { menuWith } from "@/src/sim/menu"
+import type { Guest } from "@/src/sim/state"
 import type { MapId } from "@/src/outside/combat/sim/yard/arena"
 import type { WholeState } from "./state"
 import { placeOf, roomAt, type World } from "@/src/sim/world"
@@ -52,17 +53,6 @@ const atRest = (guest: Guest): Guest => {
   return { ...(rest as Guest), checksOut: FIRST_DAY + 30 }
 }
 
-/** These on the menu of the kitchen, with all that comes before them. */
-const menuWith = (all: readonly MenuId[]): Kitchen["menu"] =>
-  Object.fromEntries(
-    all.flatMap((id) => {
-      const chain: MenuId[] = []
-      for (let at: MenuId | null = id; at !== null; at = CONFIG.menu[at].after)
-        chain.push(at)
-      return chain.map((each) => [each, 1])
-    }),
-  )
-
 type Begins = Pick<LaterDayOptions, "seed" | "players"> &
   Readonly<{
     /** Which map one goes out into, if it isn't the usual one. */
@@ -76,7 +66,7 @@ export const afternoonInTown = (
 ): WholeState => {
   const prepare = (morning: WholeState): WholeState => ({
     ...withKitchen(world, morning),
-    kitchen: { opensOn: 1, menu: menuWith(["soup", "pancakes"]) },
+    kitchen: { opensOn: 1, menu: menuWith(["soup", "pancakes"], 1) },
     weather: weatherFrom(options.seed),
   })
   const begins = FIRST_DAY * MINUTES_PER_DAY + BEGINS

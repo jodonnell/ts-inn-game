@@ -219,7 +219,7 @@ it("says which version of saves it is, and where everybody is by their room", ()
     Exclude<
       keyof typeof there,
       | ("dog" | "stories" | "wings" | "cleaners" | "bar" | "chef")
-      | ("yard" | "town" | "weather")
+      | ("yard" | "town" | "weather" | "projects")
     >,
     unknown
   >)

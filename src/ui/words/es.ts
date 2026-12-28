@@ -989,6 +989,7 @@ export const es: Language = {
     beer: "Tirar una cerveza",
     cocktail: "Agitar un cóctel",
     glasses: "Fregar los vasos",
+    project: "Ponerse manos a la obra",
   },
   working: {
     mud: "Limpiando",
@@ -1006,6 +1007,7 @@ export const es: Language = {
     beer: "Suelta cuando esté lleno",
     cocktail: "Agitando",
     glasses: "Fregando",
+    project: "En plena obra",
   },
   weekday: {
     friday: "Viernes",

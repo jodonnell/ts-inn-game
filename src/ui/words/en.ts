@@ -983,6 +983,7 @@ export const en: Language = {
     beer: "Draw a beer",
     cocktail: "Shake a cocktail",
     glasses: "Wash the glasses",
+    project: "Get to work",
   },
   working: {
     mud: "Cleaning up",
@@ -1000,6 +1001,7 @@ export const en: Language = {
     beer: "Let go when it is full",
     cocktail: "Shaking",
     glasses: "Washing up",
+    project: "Hard at work",
   },
   weekday: {
     friday: "Friday",

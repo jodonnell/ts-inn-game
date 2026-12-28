@@ -636,6 +636,17 @@ export type Chef = Readonly<{
   }>
 }>
 
+/** Something that is built by hand: at which of its stages it is, and what was done of that. */
+export type Project = Readonly<{
+  stage: number
+  /** How much work the stage has had. */
+  work: number
+  /** What the stage takes is at hand, */
+  ready?: true
+  /** or it is used up already, as work has begun. */
+  paid?: true
+}>
+
 /** The kitchen, once the inn has bought it: see kitchen.ts. */
 export type Kitchen = Readonly<{
   /** The day as which it is open. */
@@ -911,6 +922,11 @@ export type GameState = Readonly<{
    * room's name. It stays here, as each is repaired once: see repairs.ts.
    */
   reopensOn: Readonly<Record<string, number>>
+  /**
+   * What is still to be built by hand, by its id. It is missing in an inn where all of that is
+   * bought, as it is in the usual game: see projects.ts.
+   */
+  projects?: Readonly<Record<string, Project>>
   /** What the inn has bought for all players, in that order: see shop.ts. */
   innOwns: readonly (InnItemId | BedId)[]
   /**

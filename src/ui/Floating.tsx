@@ -88,6 +88,7 @@ export const MARK_HEIGHTS: Readonly<
   ...{ washer: 1.05, dryer: 1.05, cart: 1.35 },
   ...{ juicer: 1.5, trays: 1.35, toaster: 1.4, cooker: 1.25 },
   griddle: 1.4,
+  project: 1.35,
   pot: 1.6,
   pass: 1.7,
   ...{ ham: 1.4, cheese: 1.4, tomato: 1.4 },
