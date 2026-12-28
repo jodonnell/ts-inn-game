@@ -13,9 +13,10 @@ import { holdsOn } from "./extras"
 import { isFullyClean } from "./faults"
 import { cleanersIn, wingOf } from "./hiring"
 import { nextRoom, taskOf, type Worker } from "./housework"
+import { beginsAt, isLivingIn, type LivingIn } from "./livingIn"
 import { carriedBy } from "./litter"
 import type { Cleaner, GameState } from "./state"
-import { middleOf, type Wing, type World } from "./world"
+import { middleOf, type Place, type Wing, type World } from "./world"
 
 /*
  * Whoever cleans a wing: hired by the day in the shop, see hiring.ts, once that wing is
@@ -103,7 +104,11 @@ const stepHere = (
   id: CleanerId,
   before: Here,
   wing: Wing,
-  { isDue, mayBegin }: Readonly<Record<"isDue" | "mayBegin", boolean>>,
+  {
+    isDue,
+    mayBegin,
+    wayOut,
+  }: Readonly<Record<"isDue" | "mayBegin", boolean> & { wayOut: Place }>,
   config: Config,
 ): GameState => {
   const hand = handOf(world, id, config)
@@ -115,7 +120,6 @@ const stepHere = (
     (hasNothing && mayBegin ? nextRoom(world, state, who, config) : undefined)
   const lines = CLEANER_LINES[id]
   if (!isDue && own === undefined && hasNothing) {
-    const wayOut = world.wayOut!
     return !here.through && isAt(here.place, wayOut)
       ? withHer(state, id, undefined)
       : walkOn(
@@ -134,29 +138,74 @@ const stepHere = (
   return puttingDown(world, state, hand, here, config)
 }
 
+/**
+ * The state after a step of one who lives at the inn: she begins where she is, and is off from where she
+ * stands. Whatever she needs to work, once it isn't there she stops at once.
+ */
+const stepLivingIn = (
+  world: World,
+  state: GameState & LivingIn,
+  id: CleanerId,
+  wing: Wing,
+  config: Config,
+): GameState => {
+  const works = state.atInn?.[id]
+  const now = timeOf(state, config)
+  const isDue = works !== undefined && now < works.until
+  const here = state.cleaners?.[id]?.here
+  if (!here) {
+    if (!works || !isDue) return state
+    const cleaners = { ...state.cleaners, [id]: { hired: [] } }
+    const begun = beginsAt(works)
+    const { comes } = CLEANER_LINES[id]
+    return withHer({ ...state, cleaners }, id, saying(begun, comes, state))
+  }
+  if (works?.waits) return state
+  const waits = middleOf(world.rooms[wing.hallway].floors[0])
+  if (!works) {
+    const hand = handOf(world, id, config)
+    // In a doorway she would be in the way.
+    if (here.through) return walkOn(world, state, hand, here, waits, config)
+    return carriedBy(state, id) === undefined
+      ? withHer(state, id, undefined)
+      : puttingDown(world, state, hand, here, config)
+  }
+  const { windsDown } = config.cleaners[id]
+  const times = {
+    ...{ isDue, mayBegin: now < works.until - windsDown },
+    wayOut: here.through ? waits : here.place,
+  }
+  return stepHere(world, state, id, here, wing, times, config)
+}
+
 const stepCleaner = (
   world: World,
   state: GameState,
   id: CleanerId,
   config: Config,
 ): GameState => {
-  const her = state.cleaners?.[id]
+  const { wayOut } = world
   const wing = wingOf(world, id)
-  if (!her || !world.wayOut || !wing) return state
+  if (!wayOut || !wing) return state
   // Not before it is open
   if (!Object.hasOwn(world.rooms, wing.hallway)) return state
+  if (isLivingIn(config, id))
+    return stepLivingIn(world, state, id, wing, config)
+  const her = state.cleaners?.[id]
+  if (!her) return state
   const now = timeOf(state, config)
   const day = dayOf(now, config)
   const minute = now - day * MINUTES_PER_DAY
   const { comes, goes, windsDown } = config.cleaners[id]
   const isDue = holdsOn(her.hired, day) && minute >= comes && minute < goes
   if (her.here) {
-    const times = { isDue, mayBegin: isDue && minute < goes - windsDown }
+    const mayBegin = isDue && minute < goes - windsDown
+    const times = { isDue, mayBegin, wayOut }
     return stepHere(world, state, id, her.here, wing, times, config)
   }
   if (!isDue) return state
   const { comes: line } = CLEANER_LINES[id]
-  return withHer(state, id, saying({ place: world.wayOut }, line, state))
+  return withHer(state, id, saying({ place: wayOut }, line, state))
 }
 
 /** The state after a step of all of theirs, once Sally has done hers. */
@@ -165,7 +214,7 @@ export const stepCleaners = (
   state: GameState,
   config: Config,
 ): GameState =>
-  state.cleaners
+  state.cleaners || cleanersIn(config).some((id) => isLivingIn(config, id))
     ? cleanersIn(config).reduce(
         (after, id) => stepCleaner(world, after, id, config),
         state,

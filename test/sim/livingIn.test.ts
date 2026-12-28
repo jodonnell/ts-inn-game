@@ -5,15 +5,18 @@ import { cleanersIn, CHEF, LYLE } from "@/src/sim/hiring"
 import { SALLY } from "@/src/sim/housework"
 import { carriedBy } from "@/src/sim/litter"
 import type { AtInn, LivingIn } from "@/src/sim/livingIn"
+import { isChore, jobsIn } from "@/src/sim/jobs"
+import { isClosed } from "@/src/sim/openRooms"
 import { innWorld as world } from "@/src/sim/rooms"
 import { wagesOf } from "@/src/sim/money"
 import { seatWith } from "@/src/sim/seats"
 import { waresFor } from "@/src/sim/shop"
 import type { GameState } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
-import { isInStreet } from "@/src/sim/world"
+import { isInStreet, roomAt, suiteOf } from "@/src/sim/world"
 import { isFullyClean } from "@/src/sim/faults"
-import { DAY, HOUR, minutesOf, QUIET_DAYS } from "./saturday"
+import { at, DAY, HOUR, minutesOf, QUIET_DAYS } from "./saturday"
+import { DAY_OPENED, grownInn, innWithWing, wing } from "./grownInn"
 import { emptyInn, withMess } from "./sallysDay"
 
 /* Who works at the inn and lives there, rather than being hired: the inn is told of them for each step. */
@@ -50,6 +53,14 @@ const play = (
   }
   return all
 }
+
+/** All of a kind that is left to do in rooms that are open, by their ids. */
+const choresIn = (state: GameState, type: "web" | "board") =>
+  Object.keys(world.rooms)
+    .filter((room) => !isClosed(world, state, room))
+    .flatMap((room) => jobsIn(world, state, room, CONFIG))
+    .filter((job) => isChore(job) && job.type === type)
+    .map(({ id }) => id)
 
 describe("Sally, who lives in", () => {
   const config = livingIn(SALLY)
@@ -106,6 +117,93 @@ describe("Sally, who lives in", () => {
     const busy = until(({ maid }) => maid.here?.room !== undefined)
     const all = play(busy, SALLY, 40, config, () => ({ ...works, waits: true }))
     expect(all.at(-1)!.maid.here).toEqual(busy.maid.here)
+  })
+})
+
+describe("Lyle, who lives in", () => {
+  const config = livingIn(LYLE)
+  const inn = emptyInn(day, 9 * HOUR)
+  const done: GameState = {
+    ...inn,
+    webs: Object.fromEntries(
+      choresIn(inn, "web").map((id) => [id, { backAt: 99 * DAY }]),
+    ),
+    boards: Object.fromEntries(
+      choresIn(inn, "board").map((id) => [id, "mended"] as const),
+    ),
+  }
+  const hereIn = ({ handyman }: GameState) => handyman?.here
+
+  it("begins from where he is, without having been hired, and sees to a chore", () => {
+    const [, first, ...others] = play(inn, LYLE, 1500, config)
+    expect(hereIn(first)!.place).toEqual(beside)
+    const left = (state: GameState) => choresIn(state, "web").length
+    expect(left(others.at(-1)!)).toBeLessThan(left(inn))
+    expect(stateOf(others.at(-1)!, world)).toBe(others.at(-1)!)
+  })
+
+  it("isn't at work with nothing to do, nor for who doesn't tell of him", () => {
+    expect(play(done, LYLE, 40, config).some(hereIn)).toBe(false)
+    const none = play(inn, LYLE, 40, config, () => undefined)
+    expect(none.some(hereIn)).toBe(false)
+  })
+
+  it("is off from where he stands once he can't work, or his time is over", () => {
+    const busy = play(inn, LYLE, 300, config).at(-1)!
+    expect(hereIn(busy)).toBeDefined()
+    const over = { ...works, until: Math.floor(minutesOf(busy)) }
+    for (const told of [() => undefined, () => over]) {
+      const all = play(busy, LYLE, 100, config, told)
+      expect(hereIn(all.at(-1)!)).toBeUndefined()
+      const last = all.findLast(hereIn)!
+      expect(isInStreet(world, hereIn(last)!.place)).toBe(false)
+    }
+  })
+
+  it("stands still for as long as somebody talks to him", () => {
+    const busy = play(inn, LYLE, 300, config).at(-1)!
+    const all = play(busy, LYLE, 40, config, () => ({ ...works, waits: true }))
+    expect(hereIn(all.at(-1)!)).toEqual(hereIn(busy))
+  })
+})
+
+describe("who cleans a wing, and lives in", () => {
+  const HER = cleanersIn(CONFIG).find((id) => id === wing.cleaner)!
+  const config = livingIn(HER)
+  const open = innWithWing(DAY_OPENED, DAY_OPENED)
+  const morning = at(
+    { ...open, maid: { ...open.maid, day: DAY_OPENED } },
+    DAY_OPENED * DAY + 9 * HOUR,
+  )
+  const tells = { ...works, until: DAY_OPENED * DAY + 17 * HOUR }
+  const hereIn = ({ cleaners }: GameState) => cleaners?.[HER]?.here
+
+  it("begins from where she is, and gets to her wing", () => {
+    const all = play(morning, HER, 1200, config, () => tells)
+    expect(hereIn(all[1])!.place).toEqual(beside)
+    const last = all.at(-1)!
+    expect([wing.hallway, ...wing.guestRooms]).toContain(
+      suiteOf(grownInn, roomAt(grownInn, hereIn(last)!.place)) ??
+        roomAt(grownInn, hereIn(last)!.place),
+    )
+    expect(stateOf(last, world)).toBe(last)
+  })
+
+  it("has nothing to do before it is open", () => {
+    const shut = play(emptyInn(day, 9 * HOUR), HER, 40, config)
+    expect(shut.some(hereIn)).toBe(false)
+  })
+
+  it("is off from where she stands once she can't work, or her time is over", () => {
+    const busy = play(morning, HER, 400, config, () => tells).at(-1)!
+    const over = { ...tells, until: Math.floor(minutesOf(busy)) }
+    for (const told of [() => undefined, () => over]) {
+      const all = play(busy, HER, 3000, config, told)
+      expect(hereIn(all.at(-1)!)).toBeUndefined()
+      const last = all.findLast(hereIn)!
+      expect(isInStreet(grownInn, hereIn(last)!.place)).toBe(false)
+      expect(carriedBy(all.at(-1)!, HER)).toBeUndefined()
+    }
   })
 })
 

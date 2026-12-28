@@ -3,8 +3,9 @@ import { sweptUntil } from "./cobwebs"
 import type { Config } from "./config"
 import { isQuarrelling } from "./feud"
 import { isAtTask, isGuestIn, spotFor } from "./housework"
-import { isHiredOn } from "./hiring"
+import { firstLyle, isHiredOn, LYLE } from "./hiring"
 import { isChore, jobsIn } from "./jobs"
+import { beginsAt, isLivingIn, type LivingIn } from "./livingIn"
 import { isClosed } from "./openRooms"
 import { numberIn, randomBelow } from "@/src/shared/sim/random"
 import type { GameState, Handyman } from "./state"
@@ -26,6 +27,8 @@ import { suiteOf, roomAt, type Place, type Rect, type World } from "./world"
  *
  * He can't be relied on: on some days he is late, and on some he doesn't come, but is paid
  * all the same. It is drawn as players get up, and they hear of it before he is due.
+ *
+ * In a game in which he lives at the inn he is there every day: see `stepLivingIn`.
  *
  * He has random numbers of his own, so that he changes nothing else that is drawn.
  */
@@ -133,6 +136,12 @@ const nextChore = (
   const all = byRoom.find(([first]) => first?.id === nearest?.id) ?? []
   return nearestOf(world, here, all, config)
 }
+
+/** Whether there is anything at all for him to do. */
+const isAnyChore = (world: World, state: GameState, config: Config): boolean =>
+  roomsIn(world, state, config).some(
+    (room) => choresIn(world, state, room, config).length > 0,
+  )
 
 /** What he is at, for as long as there is something to do about it, and he can. */
 const choreOf = (
@@ -244,7 +253,7 @@ const stepHere = (
   him: Handyman,
   before: Here,
   now: number,
-  until: number,
+  { until, wayOut }: Readonly<{ until: number; wayOut: Place }>,
   config: Config,
 ): GameState => {
   const isLate = now >= until
@@ -255,12 +264,8 @@ const stepHere = (
   if (chore) return work(world, state, him, before, chore, now, config)
   const { busy: _, ...here } = before
   void _
-  const isAnyLeft =
-    !isLate &&
-    roomsIn(world, state, config).some(
-      (room) => choresIn(world, state, room, config).length > 0,
-    )
-  const goal = isAnyLeft ? waitingSpot(world, config) : world.wayOut!
+  const isAnyLeft = !isLate && isAnyChore(world, state, config)
+  const goal = isAnyLeft ? waitingSpot(world, config) : wayOut
   if (here.through || !isAt(here.place, goal))
     return walk(world, state, him, here, goal, config)
   return isAnyLeft
@@ -295,21 +300,57 @@ const planDay = (
   }
 }
 
+/**
+ * The same if he lives at the inn: he begins where he is, if there is anything to do, and is off from
+ * where he stands.
+ */
+const stepLivingIn = (
+  world: World,
+  state: GameState & LivingIn,
+  wayOut: Place,
+  config: Config,
+): GameState => {
+  const now = timeOf(state, config)
+  const works = state.atInn?.[LYLE]
+  const here = state.handyman?.here
+  if (!here) {
+    if (!works || now >= works.until || !isAnyChore(world, state, config))
+      return state
+    const day = dayOf(now, config)
+    const him = state.handyman ?? firstLyle(state.maid, day)
+    const shift = { from: Math.floor(now), until: works.until }
+    return withHim(state, { ...him, shift }, beginsAt(works))
+  }
+  const him = state.handyman!
+  if (works?.waits || isQuarrelling(here.says, state.step, config)) return state
+  // In a doorway he would be in the way.
+  const goal = here.through ? wayOut : here.place
+  const until = works?.until ?? now
+  const times = { until, wayOut: goal }
+  return stepHere(world, state, him, here, now, times, config)
+}
+
 /** The state after a step of Lyle's, once Sally has done hers. */
 export const stepHandyman = (
   world: World,
   state: GameState,
   config: Config,
 ): GameState => {
-  if (!state.handyman || !world.wayOut) return state
+  const { wayOut } = world
+  if (wayOut && isLivingIn(config, LYLE))
+    return stepLivingIn(world, state, wayOut, config)
+  if (!state.handyman || !wayOut) return state
   const now = timeOf(state, config)
   const him = planDay(state, state.handyman, now, config)
   const { here, shift } = him
   const known = him === state.handyman ? state : { ...state, handyman: him }
   if (!shift) return known
   if (here && isQuarrelling(here.says, state.step, config)) return known
-  if (here) return stepHere(world, known, him, here, now, shift.until, config)
+  if (here) {
+    const times = { until: shift.until, wayOut }
+    return stepHere(world, known, him, here, now, times, config)
+  }
   return now >= shift.from && now < shift.until
-    ? withHim(known, him, { place: world.wayOut })
+    ? withHim(known, him, { place: wayOut })
     : known
 }
