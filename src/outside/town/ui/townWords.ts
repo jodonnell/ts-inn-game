@@ -250,6 +250,9 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       armorerInDark: [
         "Who hammers in the dark is soon called Lefty. Bring me light first.",
       ],
+      armorerInBadAir: [
+        "I see two nails and one thumb. In this air I put the hammer down.",
+      ],
       armorerGetsRoom: [
         "A door of my own. And it shuts. I've had enough of windows for a while.",
         "The table is a bit low for hammering. You won't hear a thing. Well. You'll hear something.",
@@ -280,6 +283,9 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       ],
       bakerInDark: [
         "In this dark I'd bake the salt and season with the flour.",
+      ],
+      bakerInBadAir: [
+        "In this air not even the dough gets up. Nor do I, for long.",
       ],
       bakerGetsRoom: [
         "A mattress. I had begun to think of sacks of rye as soft.",
@@ -706,6 +712,9 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       armorerInDark: [
         "A quien martillea a oscuras pronto lo llaman el Zurdo. Primero traiga luz.",
       ],
+      armorerInBadAir: [
+        "Veo dos clavos y un solo pulgar. Con este aire suelto el martillo.",
+      ],
       armorerGetsRoom: [
         "Una puerta mía. Y cierra. Ya he tenido bastantes ventanas por un tiempo.",
         "La mesa es algo baja para dar martillazos. No oirá nada. Bueno. Algo oirá.",
@@ -736,6 +745,9 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       ],
       bakerInDark: [
         "Con esta oscuridad hornearía la sal y echaría una pizca de harina.",
+      ],
+      bakerInBadAir: [
+        "Con este aire no sube ni la masa. Y yo, tampoco mucho rato.",
       ],
       bakerGetsRoom: [
         "Un colchón. Ya empezaba a parecerme blando un saco de centeno.",

@@ -299,7 +299,7 @@ A new game begins with it, and is saved. So does one with `?event=opening`, to t
   which knows nothing of who they are). They sleep in its bed, and the armorer works at its desk.
 - **Portions:** a box of food or water has four, and each guest and each of them has one of both a day (`portions.ts`). A thin breakfast is half
   a one for each. If there are too few, guests go first. Whoever lives there and has had none by noon does no work until they have
-  had some, and nobody works in the dark. They say what they lack. They don't leave, and nobody dies of it. Who checks in after
+  had some, and nobody works in the dark or in bad air. They say what they lack. They don't leave, and nobody dies of it. Who checks in after
   noon has had theirs, and so has who is brought home on that day. Once there is no air left they lie in their beds until the inn
   has aired, like the players. The slip says how many there are, and for how many.
 - **The blue heart:** once he has a room, Ambrose gives each player one, by day. A hit takes it before the red one. It stays broken, also

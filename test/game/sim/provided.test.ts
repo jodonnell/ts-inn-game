@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+import { AIR } from "@/src/game/sim/air"
 import { isAtIt, lackOf } from "@/src/game/sim/residents"
 import { stateOf } from "@/src/game/sim/check"
 import { TOWN_CONFIG as CONFIG } from "@/src/game/sim/config"
@@ -143,6 +144,19 @@ it("needs light for work, too", () => {
   const dark: WholeState = { ...noon, power: { out: noon.step, work: 0 } }
   expect(lackOf(dark, "armorer")).toBe("light")
   expect(isAtIt(dark, "armorer", CONFIG)).toBe(false)
+})
+
+it("needs good air for work, as guests mind it when it is bad", () => {
+  const noon = after(atTime(homes[1], 14 * HOUR), 1)
+  const bad = withTown(noon, { air: AIR.badBelow - 10 })
+  for (const who of RESCUED) {
+    expect(lackOf(withTown(noon, { air: AIR.badBelow }), who)).toBeNull()
+    expect(lackOf(bad, who)).toBe("air")
+    expect(isAtIt(bad, who, CONFIG)).toBe(false)
+    const { place } = bad.town!.residents[who]!
+    const said = after(withAt(bad, place, "ann"), 1, { ann: pressing })
+    expect(said.town!.talks.ann.line).toBe(`${who}InBadAir`)
+  }
 })
 
 it("keeps those from work who have no room, whatever they had", () => {

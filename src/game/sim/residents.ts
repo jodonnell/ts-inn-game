@@ -1,3 +1,4 @@
+import { airIs } from "./air"
 import { minutesIntoDay, timeOf } from "@/src/sim/clock"
 import { wayToBed, wayToDesk } from "@/src/sim/beds"
 import type { Config } from "@/src/sim/config"
@@ -29,7 +30,7 @@ type Whereabouts = "work" | "seat" | "bed"
 type Routine = readonly Readonly<{ from: number; at: Whereabouts }>[]
 
 /** What somebody can't do without who is to work. */
-export type Lack = "room" | "food" | "water" | "light"
+export type Lack = "room" | "food" | "water" | "light" | "air"
 /** What they are asked about by whoever comes by. */
 type Does = "work" | "rest" | "cannot" | "getsRoom" | Lack
 
@@ -93,6 +94,7 @@ export const RESIDENTS: Readonly<Record<RescuedId, Who>> = {
       ...{ work: "armorerWorks", rest: "armorerRests" },
       ...{ cannot: "armorerRests", getsRoom: "armorerGetsRoom" },
       ...{ room: "armorerHasNoRoom", light: "armorerInDark" },
+      air: "armorerInBadAir",
       ...{ food: "armorerIsHungry", water: "armorerIsThirsty" },
     },
   },
@@ -118,6 +120,7 @@ export const RESIDENTS: Readonly<Record<RescuedId, Who>> = {
       ...{ work: "bakerBakes", rest: "bakerRests" },
       ...{ cannot: "bakerHasNoOven", getsRoom: "bakerGetsRoom" },
       ...{ room: "bakerHasNoRoom", light: "bakerInDark" },
+      air: "bakerInBadAir",
       ...{ food: "bakerIsHungry", water: "bakerIsThirsty" },
     },
     saysAtWork: (town) =>
@@ -144,7 +147,9 @@ export const lackOf = (state: WholeState, who: RescuedId): Lack | null =>
         ? "water"
         : isPowerOut(state)
           ? "light"
-          : null
+          : airIs(state) !== "good"
+            ? "air"
+            : null
 
 /** Whether one of them who lives here is up to their work. */
 export const isAtIt = (
