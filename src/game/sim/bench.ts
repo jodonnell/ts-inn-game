@@ -26,7 +26,8 @@ import { dayOf, timeOf } from "@/src/sim/clock"
 import type { Config } from "@/src/sim/config"
 import { moneyOf, withCost } from "@/src/sim/money"
 import type { World } from "@/src/sim/world"
-import { armsIn } from "./people"
+import { thereOn } from "./barter"
+import { armsIn, isOut } from "./people"
 import { isAtWork, RESIDENTS, servesNow } from "./residents"
 import type { Town, WholeState } from "./state"
 import { handedOver, innHas, packAtHome, takenOut } from "./storeroom"
@@ -60,7 +61,7 @@ export type Offer = Make &
   }>
 
 const CHOICE =
-  /^make (?:mend|plate|cartridges|shells|nails|pistol [1-3]|shotgun [1-3]|nailer [1-3]|knife 1)$/
+  /^make (?:mend|plate|cartridges|shells|nails|pistol [1-3]|(?:shotgun|nailer) [1-3](?: again)?|knife 1)$/
 export const isBenchChoice = (choice: string): boolean => CHOICE.test(choice)
 
 /** How much metal a player could hand over: their own, and the inn's. */
@@ -78,14 +79,16 @@ const roundsFor = ({ people }: Town, id: string): Rounds => {
 /** All that there still is, wherever it lies: what somebody could have again. */
 const allThere = (state: WholeState, config: Config): readonly LootId[] => {
   const { people, chest, bags, night, today } = state.town!
-  const at = Object.keys(people).flatMap((id) =>
-    whatIn(night?.packs[id] ?? packAtHome(state.town!, id)),
-  )
+  // Who is out has with them what is counted out there.
+  const at = Object.keys(people)
+    .filter((id) => !isOut(state, id))
+    .flatMap((id) => whatIn(packAtHome(state.town!, id)))
+  const there = night ? thereOn(night) : state.town!.outThere
   const isToday = today?.day === dayOf(timeOf(state, config), config)
-  const lies = night?.lies ?? (isToday ? today.left?.lies : undefined) ?? {}
+  const lies = (isToday && !there && today.left?.lies) || {}
   return [
-    ...[...at, ...whatIn(chest)],
-    ...[...bags, ...(night?.bags ?? [])].flatMap(({ what }) => what),
+    ...[...at, ...whatIn(chest), ...(there ?? [])],
+    ...bags.flatMap(({ what }) => what),
     ...Object.values(lies).flatMap((all) =>
       all.filter((each) => each !== null),
     ),
@@ -108,7 +111,8 @@ const isGone = (
   return there.length < made
 }
 
-const halfOf = (many: number) => Math.ceil(many / 2)
+/** Never more than half: a single piece of metal isn't needed again. */
+const halfOf = (many: number) => Math.floor(many / 2)
 
 const stepOf = (
   gun: Held,
@@ -123,7 +127,8 @@ const stepOf = (
       kind: "step",
       gun,
       step,
-      choice: `make ${gun} ${step}`,
+      // It says so too, as a friend may just have had it for that, or have found the lost one.
+      choice: `make ${gun} ${step}${isAgain ? " again" : ""}`,
       has,
     } as const),
     ...{ price: by(costs?.price ?? 0), metal: by(costs?.needs.metal ?? 0) },
@@ -164,12 +169,12 @@ export const offersOf = (
       all.push({
         ...{ kind: "ware", ware, choice: `make ${ware}`, price },
         ...{ metal: needs.metal, has: 0 },
+        isDone: owns.includes(ware),
       })
     }
     const guns = armsIn(packAtHome(town, id)).map((each) => gunOf(each)!)
     const has = roundsFor(town, id)
     const kinds = guns.map(({ kind }) => TAKES[kind])
-        isDone: owns.includes(ware),
     for (const rounds of ["cartridges", ...kinds] as const) {
       const { gives, most } = MADE_ROUNDS[rounds]
       all.push({

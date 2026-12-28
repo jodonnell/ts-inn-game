@@ -165,6 +165,8 @@ const townIn = (world: World): Is<Town> => {
     unpacks: maybe(listed(keyOf({ now: 0, known: 0 }))),
     ...{ tank: whole(0, TANK.holds), air: maybe(whole(0, AIR.holds - 1)) },
     airing: maybe(isStep),
+    // It is never there between two steps.
+    outThere: (value): value is undefined => value === undefined,
     ...{ had: setOf(isLoot), heard: setOf(isHeard), bags: isBags },
     people: listed(
       recordOf<Person>({

@@ -194,7 +194,9 @@ describe.each([[["ann"]], [["ann", "bob"]]])("the panel for %j", (players) => {
   })
 
   it("takes metal out of one's own backpack first, and none without enough of it", () => {
-    const own = has(withTown(open, { chest: packOf(["metal"]) }), ["metal"])
+    const { metal } = STEP_COSTS[0].needs
+    const chest = packOf(Array.from({ length: metal }, () => "metal" as const))
+    const own = has(withTown(open, { chest }), ["metal"])
     const next = makes(own, "make pistol 1")
     expect(whatIn(next.town!.packs.ann)).toEqual([])
     expect(metalIn(next)).toBe(1)
@@ -236,12 +238,15 @@ describe("the same steps once more", () => {
   const bettered = makes(has(open, ["nailer"]), "make nailer 1")
   /** With a new one in place of that, which is there. */
   const again = (state: WholeState) =>
-    offerOf(has(state, ["nailer"]), "make nailer 1")!
-  const half = Math.ceil(first.price / 2)
+    offers(has(state, ["nailer"])).find(({ choice }) =>
+      choice.startsWith("make nailer 1"),
+    )!
+  const half = first.price / 2
 
   it("cost half once the gun is gone for good", () => {
     expect(again(bettered)).toMatchObject({ price: half, isAgain: true })
-    const next = makes(has(bettered, ["nailer"]), "make nailer 1")
+    expect(again(bettered).metal).toBeLessThanOrEqual(first.needs.metal / 2)
+    const next = makes(has(bettered, ["nailer"]), "make nailer 1 again")
     expect(moneyOf(next)).toBe(moneyOf(bettered) - half)
     // That one is there again, so another would cost all of it.
     const other = withTown(next, { chest: packOf(["nailer1"]) })
@@ -266,11 +271,65 @@ describe("the same steps once more", () => {
     expect(shotgun.price).toBe(first.price)
   })
 })
+
+describe("the same steps while a friend is out", () => {
+  const both = ["ann", "bob"]
+  const [first] = STEP_COSTS
+  const open = opened(besideArmorer(both, 20))
+  const bettered = makes(has(open, ["nailer"]), "make nailer 1")
+  const plain = has(bettered, ["nailer"])
+  /** With bob out there, and that gun in a suitcase or with him. */
+  const out = (where: "bag" | "bob" | null) => {
+    const state = goOut(plain, plain.town!, false, ["bob"])
+    const night = state.town!.night!
+    const what = [gunWith("nailer", 1)]
+    const bag = { x: 0, y: 0, owner: "ann", foes: [], what }
+    return withTown(state, {
+      night: {
+        ...night,
+        ...(where === "bag" && { bags: [bag] }),
+        ...(where === "bob" && {
+          packs: { ...night.packs, bob: packOf(what) },
+        }),
+      },
+    })
+  }
+  /** What was paid for whichever is had, by what the panel says. */
+  const paid = (state: WholeState, choice: string) =>
+    moneyOf(state) - moneyOf(makes(state, choice))
+
+  it("cost all of it for a gun that is still out there, as the panel says", () => {
+    for (const where of ["bag", "bob"] as const) {
+      expect(offerOf(out(where), "make nailer 1")!.price).toBe(first.price)
+      expect(paid(out(where), "make nailer 1")).toBe(first.price)
+      expect(paid(out(where), "make nailer 1 again")).toBe(0)
+      const next = makes(out(where), "make nailer 1")
+      expect(sent(next)).toEqual(next)
+    }
+  })
+
+  it("cost half for one that is gone", () => {
+    expect(paid(out(null), "make nailer 1 again")).toBe(first.price / 2)
+  })
+
+  it("cost half only once, for two who ask for it at once", () => {
+    const two = opened(has(plain, ["nailer"], "bob"), "bob")
+    const words = saying("make nailer 1 again")
+    const next = after(two, 1, { ann: words, bob: words })
+    expect(moneyOf(two) - moneyOf(next)).toBe(first.price / 2)
+    expect(whatIn(next.town!.packs.bob)).toEqual(["nailer"])
+  })
+})
 const dayNow = (state: WholeState) => dayOf(timeOf(state, CONFIG), CONFIG)
 
 it("takes only its own words", () => {
-  for (const choice of ["make mend", "make shells", "make pistol 2"])
+  for (const choice of ["make mend", "make shells", "make nailer 2 again"])
     expect(isBenchChoice(choice)).toBe(true)
-  for (const choice of ["make", "make tea", "make pistol 9", "make plate 1"])
+  for (const choice of [
+    "make",
+    "make tea",
+    "make pistol 9",
+    "make pistol 1 again",
+  ])
     expect(isBenchChoice(choice)).toBe(false)
 })

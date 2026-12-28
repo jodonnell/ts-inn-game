@@ -12,7 +12,7 @@ import {
 
 /*
  * What there is to fight with, as it is held: it points to the south, and the hand
- * is where all three begin. One unit is a tile.
+ * is where all of them begin. One unit is a tile.
  */
 
 const STEEL = 0x8f98a8

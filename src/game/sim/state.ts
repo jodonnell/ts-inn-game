@@ -153,6 +153,8 @@ export type Town = Readonly<{
   owns: readonly WareId[]
   /** How often each step was made of a kind of gun, but not for one that was gone for good. */
   made?: Readonly<Partial<Record<FoundId, readonly number[]>>>
+  /** All that is out there or with who is out, just for a step of the inn meanwhile: see barter.ts. */
+  outThere?: readonly LootId[]
   /** What each player has eaten for the night to come. */
   meals: Readonly<Record<string, readonly MealId[]>>
   /** The guest in the lobby who still has something to tell. */

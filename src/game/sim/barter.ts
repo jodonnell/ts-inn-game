@@ -3,6 +3,7 @@ import { FOUND, outdoorsFor } from "@/src/outside/town/sim/gives"
 import { spotsWithin } from "@/src/outside/town/sim/nearHome"
 import type { LootId } from "@/src/outside/town/sim/place"
 import type { Night } from "@/src/outside/town/sim/state"
+import { whatIn } from "@/src/outside/town/sim/packing"
 import { mapOf } from "@/src/outside/town/sim/theMap"
 import { leftOf } from "@/src/outside/town/sim/trips"
 import { isAsleep, isOffFeet } from "@/src/sim/beds"
@@ -124,26 +125,35 @@ export const withTip = (town: Town, whose: string): Town => {
   }
 }
 
+/** All that lies out there now, or is with who is out. */
+export const thereOn = ({ bags, packs, lies }: Night): readonly LootId[] => [
+  ...bags.flatMap(({ what }) => what),
+  ...Object.values(packs).flatMap((pack) => whatIn(pack)),
+  ...Object.values(lies).flatMap((all) => all.filter((each) => each !== null)),
+]
+
 /**
  * The town for a step of the inn while somebody is out: what lies out there by now is as after a
- * trip, for tips to go by it.
+ * trip, for tips to go by it, and so is what is made again for half.
  */
-export const knowingOf = (town: Town, night: Night): Town =>
-  town.today
-    ? {
-        ...town,
-        today: { ...town.today, left: leftOf(mapOf(town.map), night) },
-      }
-    : town
+export const knowingOf = (town: Town, night: Night): Town => ({
+  ...{ ...town, outThere: thereOn(night) },
+  ...(town.today && {
+    today: { ...town.today, left: leftOf(mapOf(town.map), night) },
+  }),
+})
 
 /** The same after that step, and what was told of in it, which is out there from now on. */
 export const toldMeanwhile = (
   { today, tips: before = [] }: Town,
-  now: Town,
-): Readonly<{ town: Town; told: readonly Tip[] }> => ({
-  town: today ? { ...now, today } : now,
-  told: (now.tips ?? []).filter((tip) => !before.includes(tip)),
-})
+  { outThere: _, ...now }: Town,
+): Readonly<{ town: Town; told: readonly Tip[] }> => {
+  void _
+  return {
+    town: today ? { ...now, today } : now,
+    told: (now.tips ?? []).filter((tip) => !before.includes(tip)),
+  }
+}
 
 /** Without those that somebody has gone after and found. */
 const withoutFound = (town: Town): Town => {

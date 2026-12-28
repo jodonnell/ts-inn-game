@@ -329,7 +329,8 @@ A new game begins with it, and is saved. So does one with `?event=opening`, to t
 - **Better guns:** three steps for each gun and one for the knife, for $60, $90 and $130 with one, one and two pieces of metal
   (`STEP_COSTS`): see `docs/raid.md`. Pistols and knives are bettered for everybody at once. The larger magazine, which hangs at the
   front door too, is the pistol's first step. A found gun is bettered while it is in one's backpack.
-- **A gun that is gone for good** has the same steps made again on another for half. A gun in a bag out there isn't gone. The town keeps how many of
+- **A gun that is gone for good** has the same steps made again on another for half the money, and at most half the
+  metal. A gun in a bag out there, or with a friend who is out, isn't gone. The town keeps how many of
   each step were made (`Town.made`), and that is held against all guns there still are.
 - Basil bakes in the kitchen, and sits in the lobby in between. The first loaves need no flour, and after that a sack is a day of
   bread. Guests ask for it. Coffee has them pay more. He tells of Sally.
