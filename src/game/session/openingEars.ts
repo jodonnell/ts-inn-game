@@ -7,7 +7,14 @@ import { doorsTo } from "../sim/theWay"
 /* What is heard of the opening besides the inn's own sounds: see opening.ts in sim. */
 
 export type OpeningNoise =
-  "powerOut" | "lantern" | "takes" | "coughs" | "lights" | "sign"
+  | "powerOut"
+  | "lantern"
+  | "takes"
+  | "coughs"
+  | "lights"
+  | "letter"
+  | "sign"
+  | "blaze"
 
 /** The generator tries to go on so often, in steps. */
 // 2.6 seconds
@@ -44,11 +51,12 @@ export const heardInOpening = (
     (opening.at === "seeks" || opening.at === "pours") &&
     turns[1] > turns[0]
   const litIn = ({ lit = {} }: typeof opening) => Object.keys(lit).length
-  const { lights } = OPENING.title
-  const isSignOn =
+  const { spells, lights, letters, blazes } = OPENING.title
+  const comes = (at: number) =>
     was.at === "title" &&
-    before.step - opening.since < lights &&
-    moment - opening.since >= lights
+    before.step - opening.since < at &&
+    moment - opening.since >= at
+  const isLetterOn = [...spells].some((_, i) => comes(lights + i * letters))
   const fails = was.since + OPENING.fails
   const isFailing = was.at === "wakes" && before.step < fails && moment >= fails
   return [
@@ -62,7 +70,13 @@ export const heardInOpening = (
     ...(litIn(opening) > litIn(was)
       ? [{ name: "lights" as const, loudness: 1 }]
       : []),
-    ...(isSignOn ? [{ name: "sign" as const, loudness: 1 }] : []),
+    ...(isLetterOn ? [{ name: "letter" as const, loudness: 1 }] : []),
+    ...(comes(blazes)
+      ? [
+          { name: "sign" as const, loudness: 1 },
+          { name: "blaze" as const, loudness: 1 },
+        ]
+      : []),
     ...(isCoughing
       ? [{ name: "coughs" as const, loudness: loudnessFor(world, now, id) }]
       : []),

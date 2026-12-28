@@ -102,28 +102,11 @@ const inTheirBeds = ({ rooms }: World, { players }: WholeState) => {
   )
 }
 
-/** The sign drops out again as it lights up, in steps since then: twice within a second. */
-const FLICKERS = [
-  { from: 3, until: 6 },
-  { from: 10, until: 14 },
-] as const
-
-/** Whether the sign is dark so many steps into the title: it is lit once the picture is there. */
-export const isSignOut = (steps: number, isCalm: boolean): boolean => {
-  const on = steps - OPENING.title.lights
-  const isOut = FLICKERS.some(({ from, until }) => on >= from && on < until)
-  return on < 0 || (isOut && !isCalm)
-}
-
 /**
  * The same as it is to be drawn: in the night, though the clock hasn't begun to go, and in
  * bed until the power goes out.
  */
-export const atNight = (
-  world: World,
-  state: WholeState,
-  isCalm = false,
-): WholeState => {
+export const atNight = (world: World, state: WholeState): WholeState => {
   const opening = state.town?.opening
   if (!opening) return state
   const { at, since } = opening
@@ -143,8 +126,7 @@ export const atNight = (
         power: { ...state.power!, out: step - slept + OPENING.fails },
       }),
     // Its light would come in by the window.
-    ...(at === "title" &&
-      isSignOut(now - since, isCalm) && { noVacancy: true }),
+    ...(at === "title" && { noVacancy: true }),
   }
 }
 

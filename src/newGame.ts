@@ -413,10 +413,7 @@ const isCalmNow = () =>
 /** What is only drawn so, and no rule knows of. */
 const asDrawn = (...[world, state]: Parameters<typeof withHousemates>) =>
   withBurdens(
-    withHousemates(
-      world,
-      state.town?.opening ? atNight(world, state, isCalmNow()) : state,
-    ),
+    withHousemates(world, state.town?.opening ? atNight(world, state) : state),
   )
 
 /** Draws a game, lets it be heard, and starts it, unless it can't be drawn. */
@@ -571,7 +568,7 @@ const showTown = (
       ...{
         game: placed((state) =>
           state.town?.opening?.at === "title"
-            ? asSeenOutside(state, isCalmNow())
+            ? asSeenOutside(state)
             : inStreet(state),
         ),
         playerId,

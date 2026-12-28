@@ -23,7 +23,7 @@ afterAll(() => inn.dispose())
 const opens = openingInTown(innWorld, { seed: 5, players: ["ann"] })
 /** How bright all lights in the room are together. */
 const lightAt = (state: WholeState, isCalm = false) => {
-  const current = atNight(innWorld, state, isCalm)
+  const current = atNight(innWorld, state)
   inn.show({ previous: current, current, alpha: 0 }, "ann", isCalm)
   let light = 0
   inn.scene.traverseVisible((each: Object3D) => {

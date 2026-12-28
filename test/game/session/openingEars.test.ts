@@ -2,7 +2,12 @@ import { describe, expect, it } from "vitest"
 import { OPENING, TOWN_CONFIG } from "@/src/game/sim/config"
 import { openingInTown } from "@/src/game/sim/opening"
 import type { Opening, WholeState } from "@/src/game/sim/state"
-import { COUGHS, heardInOpening } from "@/src/game/session/openingEars"
+import {
+  COUGHS,
+  heardInOpening,
+  type OpeningNoise,
+} from "@/src/game/session/openingEars"
+import { GAME_NAME } from "@/src/ui/gameName"
 import { innWorld } from "@/src/sim/rooms"
 import { placeOf } from "@/src/sim/world"
 import { after, withAt, withTown } from "../sim/days"
@@ -80,16 +85,20 @@ describe("what is heard of the opening", () => {
     expect(names(two, two)).toEqual([])
   })
 
-  it("is the sign, once the picture is there", () => {
-    const { lights, lasts } = OPENING.title
+  it("is each letter of the sign, and then all of it", () => {
+    const { lights, letters, blazes, lasts } = OPENING.title
     const title = withOpening({ at: "title", since: opens.step })
-    const heardAt = Array.from({ length: lasts - 2 }, (_, i) => i).filter((i) =>
-      names(
-        { ...title, step: title.step + i },
-        { ...title, step: title.step + i + 1 },
-      ).includes("sign"),
+    const heardAt = (noise: OpeningNoise) =>
+      Array.from({ length: lasts - 2 }, (_, i) => i + 1).filter((i) =>
+        names(
+          { ...title, step: title.step + i - 1 },
+          { ...title, step: title.step + i },
+        ).includes(noise),
+      )
+    expect(heardAt("letter")).toEqual(
+      [...GAME_NAME].map((_, i) => lights + i * letters),
     )
-    expect(heardAt).toEqual([lights - 1])
+    expect(heardAt("sign")).toEqual([blazes])
   })
 
   it("is nothing in any other game", () => {
