@@ -84,10 +84,11 @@ usual game has nothing of it.
 
 ### Dinner
 
-- Once there is a kitchen the box of food of the day is cooked by itself at 18:30. Until then it is eaten cold, which nothing tells of.
-  Food that comes home later still makes a dinner until 20:30. A day without food has none.
+- Once there is a kitchen there is a hot dinner at 18:30, by itself. It uses none of the food if there was a breakfast on that day, thin or
+  not, and a box if there was none. So both together use up a box a day at most. Food that comes home later still makes a dinner until 20:30. A day without food has none.
 - Who meant to go out goes after it, and who ordered supper to their room comes down instead. The first of all waits
   until 20:00 for a player who is home and up. For that one the bell rings three times, and candles stand along the desk.
+  From then on guests ring for coffee, towels and the like again. See `luxuries.ts`.
 - A bell rings, and all guests who are up and in come down to the lobby for 90 minutes, sit there or stand if no seat is left, and are happier by a
   star for a day. Who is asleep or out isn't fetched, and who is hurt or can't sleep has theirs brought up.
 - There is a steaming pot between candles, a hot cup in every hand, warmer light, and they talk.

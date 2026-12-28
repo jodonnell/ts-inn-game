@@ -68,6 +68,23 @@ describe("dinner", () => {
     expect(later(liftsFor + lasts).some(hasDined)).toBe(false)
   })
 
+  it("leaves who waits for a towel in their room until they have it", () => {
+    const start = evening()
+    const [first, ...others] = start.guests
+    const wants = { what: "towel", since: start.step } as const
+    const waiting = { ...first, wants }
+    const served = serveDinner(
+      { ...start, guests: [waiting, ...others] },
+      config,
+    )
+    const at = (state: GameState) => guestIn(state, first.room!)
+    let state = served
+    for (let i = 0; i < 100; i += 1) state = tick(world, state, {}, config)
+    expect(at(state).wants).toBeDefined()
+    expect(at(state).plan).toBe("stay")
+    expect(at(state).seat).toBeUndefined()
+  })
+
   it("is all right as it goes on", () => {
     for (const state of [states[0], middle, states.at(-1)!])
       expect(stateOf(JSON.parse(JSON.stringify(state)), world)).not.toBeNull()
