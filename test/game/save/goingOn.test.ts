@@ -149,7 +149,13 @@ describe.each([[["p1"]], [["p1", "p2"]]])("a game of %j", (ids) => {
       const { follow } = alongside(state)
       const lines = new Set<string>()
       for (let i = 0; i < CONFIG.stepsPerDay / 2; i += 1) {
-        const inputs = i % 20 === 0 ? { [who]: pressing } : {}
+        // It is opened, and then something is made there.
+        const inputs =
+          i % 20 === 0
+            ? { [who]: pressing }
+            : i % 20 === 15
+              ? { [who]: { ...NO_INPUT, choice: "make mend" } }
+              : {}
         state = tick(innWorld, state, inputs)
         follow(state, inputs)
         const { line } = state.town!.talks[who] ?? {}
