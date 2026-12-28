@@ -23,20 +23,20 @@ rule. 63 of 3,035 unit tests failed:
 - [x] 1 **A save keeps places by room.** Players, guests and mud are written with their room and their place in
       it, and read back into the inn as it is then. A game saved before a room moved opens with everybody in
       the same spot of the same room. Raise `SAVE_VERSION` with an upgrade; old saves still open.
-      _Done:_ saves are version 5, with `place: { room, x, y }` from the room's top left corner, and mud in the
+      *Done:* saves are version 5, with `place: { room, x, y }` from the room's top left corner, and mud in the
       room its middle is in (`src/save/byRoom.ts`). Saves of version 4 and before are read by the floor plan of
       their time, written out in `src/save/format.ts`. With every room moved a tile, 1 of 258 save tests fails,
       the fingerprint, against 53 before.
 - [x] 2 **Nobody opens a save stuck.** Someone whose place, once read, is in a wall or furniture (as that
       room was changed) is put on the nearest floor of their room they can stand on, and mud on nothing is
       dropped. A test changes a room's furniture under a saved game.
-      _Done:_ as a save is read into the inn (`placedInInn` in `src/save/byRoom.ts`), whoever can't stand where
+      *Done:* as a save is read into the inn (`placedInInn` in `src/save/byRoom.ts`), whoever can't stand where
       they were, with the doors as saved, goes to the nearest spot of their room where they can. The doorway of an
       open door is no wall (`isStuckIn` in `src/sim/walking.ts`). Mud whose middle isn't in its room any more, or
       is under furniture or a fixture, is dropped. Tests in `test/save/stuck.test.ts`.
 - [x] 3 **The inn may move.** A test plays the story in the inn moved by a few tiles, and expects the same
       endings. The 8 tests above find their places from the world instead of numbers.
-      _Done:_ `test/sim/movedInn.test.ts` plays the stories of `test/save/stories.ts` (the guest moved from room
+      *Done:* `test/sim/movedInn.test.ts` plays the stories of `test/save/stories.ts` (the guest moved from room
       2 to room 1, alone and with a friend) and one where the guest is turned away, in the inn moved 4 tiles
       right, 2 down, and both, and expects the same end, everybody in the same spot of the same room. The story
       helpers (`test/sim/play.ts`) take the world, and find their way on a grid from the inn's corner, not from
@@ -51,9 +51,10 @@ rule. 63 of 3,035 unit tests failed:
       once, where all pass.
 - [x] 4 **The inn is built once per file.** Tests in `test/render/innScene.test.ts` that only look share one
       built inn; those that change it build their own. The file takes under 15 s alone, with no test lost.
-      _Done:_ the file takes 4.5 to 4.6 s alone, against 21.3 to 21.5 s before, with the same 118 tests. One
+      *Done:* the file takes 4.5 to 4.6 s alone, against 21.3 to 21.5 s before, with the same 118 tests. One
       inn is built, and one with a room's name, when first asked for (`builtOnce`). Each time a test asks, it
       is shown first with only someone else in it, long after any step of a test, so that nobody is left of
       the test before and doors, keys and people go on from nothing. Without that, 6 to 9 tests fail in a
       shuffled order; with it, none in 10 seeds. Those that change the quality, show everything, free the
       inn, count what is made in it, or build another floor plan, build their own (14 inns).
+

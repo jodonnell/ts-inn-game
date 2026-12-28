@@ -26,18 +26,18 @@ memory, at some 30 to 50 rooms.
 Each can be left out without the others. The painting has a second commit, which has it say "still here" too. Taking out the
 first of them, what is sent, clashes with "still here" over two lines of `ARCHITECTURE.md` and nothing else.
 
-|                                                                                  | before                              | after               |
-| -------------------------------------------------------------------------------- | ----------------------------------- | ------------------- |
-| **Only what is new goes to a friend** (`src/net/changes.ts`), 15 rooms           | 395 kB a second                     | 2 kB                |
-| of 20 states a second, with 1% of packets lost: 5 rooms                          | 11, longest gap 0.34 to 0.48 s      | 20, 0.06 s          |
-| the same with 15 rooms                                                           | 5, longest gap 0.44 to 0.50 s       | 20, 0.06 s          |
-| **"Still here" while the inn is built**, a friend 3 times slower                 | built it 5 to 7 times, never got in | in at the first try |
-| the same, 4, 6 and 8 times slower                                                |                                     | in at the first try |
-| the same with 15 rooms, 4 times slower                                           |                                     | in at the first try |
-| **Patterns painted while the menu is open**: standstill after the click, 5 rooms | 4.0 s                               | 3.0 s               |
-| the same, slowed 4 times                                                         | 14.2 s                              | 11.3 s              |
-| **Hidden rooms left alone**: JavaScript for a picture, 15 rooms                  | 3.3 ms                              | 2.4 ms              |
-| the same with 55 rooms                                                           | 8.9 ms                              | 6.2 ms              |
+| | before | after |
+| --- | --- | --- |
+| **Only what is new goes to a friend** (`src/net/changes.ts`), 15 rooms | 395 kB a second | 2 kB |
+| of 20 states a second, with 1% of packets lost: 5 rooms | 11, longest gap 0.34 to 0.48 s | 20, 0.06 s |
+| the same with 15 rooms | 5, longest gap 0.44 to 0.50 s | 20, 0.06 s |
+| **"Still here" while the inn is built**, a friend 3 times slower | built it 5 to 7 times, never got in | in at the first try |
+| the same, 4, 6 and 8 times slower | | in at the first try |
+| the same with 15 rooms, 4 times slower | | in at the first try |
+| **Patterns painted while the menu is open**: standstill after the click, 5 rooms | 4.0 s | 3.0 s |
+| the same, slowed 4 times | 14.2 s | 11.3 s |
+| **Hidden rooms left alone**: JavaScript for a picture, 15 rooms | 3.3 ms | 2.4 ms |
+| the same with 55 rooms | 8.9 ms | 6.2 ms |
 
 - **What is new** is told apart in 0.05 to 0.09 ms a step, and put together in 0.03 to 0.06 ms. The friend still checks all of
   the state each time. If the network can't keep up, a step is left out as before, and the next one makes up for it.
@@ -58,14 +58,14 @@ important ones were measured two or three times. They differed by up to 10%.
 A guest in every room, all day, two players. One step has 50 ms.
 
 | rooms | a step, ms | slowest twentieth | a step of the night | slowest twentieth |
-| ----- | ---------- | ----------------- | ------------------- | ----------------- |
-| 5     | 0.14       | 0.38              | 7.5                 | 10                |
-| 10    | 0.19       | 0.35              | 9.4                 | 14                |
-| 15    | 0.27       | 0.46              | 12                  | 16                |
-| 30    | 0.71       | 1.2               | 48                  | 63                |
-| 55    | 1.4        | 1.9               |                     |                   |
-| 105   | 3.4        | 4.2               |                     |                   |
-| 255   | 7.5        | 13                |                     |                   |
+| --- | --- | --- | --- | --- |
+| 5 | 0.14 | 0.38 | 7.5 | 10 |
+| 10 | 0.19 | 0.35 | 9.4 | 14 |
+| 15 | 0.27 | 0.46 | 12 | 16 |
+| 30 | 0.71 | 1.2 | 48 | 63 |
+| 55 | 1.4 | 1.9 | | |
+| 105 | 3.4 | 4.2 | | |
+| 255 | 7.5 | 13 | | |
 
 - It grows evenly, some 0.03 ms for each room with its guest. At that pace 1000 rooms take 30 ms or more.
 - A first day played by the bot of `scripts/count/`: 0.20 ms, and 0.46 in the slowest twentieth.
@@ -78,12 +78,12 @@ A guest in every room, all day, two players. One step has 50 ms.
 Playing alone, walking about. Nothing was really drawn, only counted.
 
 | rooms | JavaScript for a picture, ms | slowed 4 times | things in the scene | memory of shapes |
-| ----- | ---------------------------- | -------------- | ------------------- | ---------------- |
-| 5     | 2.7                          | 16.6           | 4,900               | 212 MB           |
-| 10    | 3.0                          |                | 6,190               | 275 MB           |
-| 15    | 3.5 to 4.0                   | 23.2           | 7,570               | 341 MB           |
-| 30    | 5.4                          |                | 11,920              | 540 MB           |
-| 55    | 9.3                          |                | 20,750              | 876 MB           |
+| --- | --- | --- | --- | --- |
+| 5 | 2.7 | 16.6 | 4,900 | 212 MB |
+| 10 | 3.0 | | 6,190 | 275 MB |
+| 15 | 3.5 to 4.0 | 23.2 | 7,570 | 341 MB |
+| 30 | 5.4 | | 11,920 | 540 MB |
+| 55 | 9.3 | | 20,750 | 876 MB |
 
 - 60 pictures a second leave 16.7 ms for each. So a slow computer is at the limit with 5 rooms, and past it with 15.
 - With 15 rooms some 40% of that is `updateMatrixWorld`: three.js goes through all things, though 5,400 of the 7,500 are
@@ -99,12 +99,12 @@ Playing alone, walking about. Nothing was really drawn, only counted.
 From the click to the first picture, in ms:
 
 | rooms | building the inn | first drawing | longest standstill | the same slowed 4 times |
-| ----- | ---------------- | ------------- | ------------------ | ----------------------- |
-| 5     | 2,030            | 1,700         | 4,000              | 14,400                  |
-| 10    | 2,530            | 1,930         | 4,700              |                         |
-| 15    | 3,160            | 2,000         | 5,400              | 19,900                  |
-| 30    | 4,970            | 2,290         | 7,500              |                         |
-| 55    | 7,490            | 2,730         | 10,600             |                         |
+| --- | --- | --- | --- | --- |
+| 5 | 2,030 | 1,700 | 4,000 | 14,400 |
+| 10 | 2,530 | 1,930 | 4,700 | |
+| 15 | 3,160 | 2,000 | 5,400 | 19,900 |
+| 30 | 4,970 | 2,290 | 7,500 | |
+| 55 | 7,490 | 2,730 | 10,600 | |
 
 - Of the first drawing, 900 ms go on painting the patterns of floors and walls, once in each window. The shaders take 400.
 - Building is spread over hundreds of shapes: rooms 610, people 350, the lines round goals 290, junk 160, beds 125.
@@ -114,11 +114,11 @@ From the click to the first picture, in ms:
 
 **The friend, over the real link:**
 
-| the friend's computer | what happened                                   |
-| --------------------- | ----------------------------------------------- |
-| as fast as this VM    | in after 1 try                                  |
-| 2 times slower        | in after 1 try, just                            |
-| 3 times slower        | built the inn 7 times in 40 s, and never got in |
+| the friend's computer | what happened |
+| --- | --- |
+| as fast as this VM | in after 1 try |
+| 2 times slower | in after 1 try, just |
+| 3 times slower | built the inn 7 times in 40 s, and never got in |
 
 Making it faster alone doesn't help enough: without the painting the limit goes from about 2 times slower to 2.5, and each
 wing takes some of that back.
@@ -126,22 +126,22 @@ wing takes some of that back.
 ### The link and saves
 
 | rooms | state, bytes | what changes in a step | read and check a state, ms | save code | keep a save, ms |
-| ----- | ------------ | ---------------------- | -------------------------- | --------- | --------------- |
-| 5     | 7,800        | 210                    | 0.5                        | 930       | 1.7             |
-| 15    | 21,000       | 300                    | 1.2                        | 2,000     | 3.7             |
-| 30    | 42,000       |                        | 2.2                        | 3,300     | 7               |
-| 105   | 148,000      |                        | 4.0                        | 8,800     | 18              |
-| 255   | 346,000      |                        | 9.6                        | 10,200    | 44              |
+| --- | --- | --- | --- | --- | --- |
+| 5 | 7,800 | 210 | 0.5 | 930 | 1.7 |
+| 15 | 21,000 | 300 | 1.2 | 2,000 | 3.7 |
+| 30 | 42,000 | | 2.2 | 3,300 | 7 |
+| 105 | 148,000 | | 4.0 | 8,800 | 18 |
+| 255 | 346,000 | | 9.6 | 10,200 | 44 |
 
 - The host sends 150 kB a second with 5 rooms, and 400 with 15. That is 1.2 and 3.2 megabits.
 - A message can have 256 KB. A state is longer from about 180 rooms on, and then a friend gets nothing at all.
 - States that reach the friend in a second, of 20, with 40 ms each way and 10 megabits:
 
-  |                           | nothing lost | 1% of packets lost | longest gap then |
-  | ------------------------- | ------------ | ------------------ | ---------------- |
-  | 5 rooms, the game itself  | 20           | 9.9                | 0.29 s           |
-  | 15 rooms, the game itself | 20           | 4.0                | 0.50 s           |
-  | messages of 300 bytes     | 20           | 20                 | 0.05 s           |
+  | | nothing lost | 1% of packets lost | longest gap then |
+  | --- | --- | --- | --- |
+  | 5 rooms, the game itself | 20 | 9.9 | 0.29 s |
+  | 15 rooms, the game itself | 20 | 4.0 | 0.50 s |
+  | messages of 300 bytes | 20 | 20 | 0.05 s |
 
 - The game is saved every 5 s. Codes and saves are far from their limits, also with 1000 rooms.
 
@@ -157,12 +157,12 @@ wing takes some of that back.
 
 ### Now: all four are built
 
-|                                                                                                                                                 | gain                                                                                      | size           | risk                                                |
-| ----------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- | -------------- | --------------------------------------------------- |
-| **1. Send only what has changed.** The link brings each message once and in order, and a state shares with the one before all that is the same. | 210 to 300 bytes for 7,800 to 21,000. All 20 states arrive. No limit up to 1000 rooms.    | some 100 lines | Small: the friend checks the whole state as before. |
-| **2. Say "still here" while the inn is built.** The limit stays 5 s.                                                                            | A friend 3 times slower gets in, who never did.                                           | some 30 lines  | Small.                                              |
-| **3. Paint the patterns while the menu is open.**                                                                                               | 900 of 4,000 ms after the click. Tried out.                                               | some 40 lines  | None: the same pictures.                            |
-| **4. Leave alone where things are in rooms that aren't shown.**                                                                                 | With 15 rooms 2.4 ms for a picture and not 3.7, with 55 rooms 6.9 and not 9.3. Tried out. | some 10 lines  | Small: it is worked out as a room is shown.         |
+| | gain | size | risk |
+| --- | --- | --- | --- |
+| **1. Send only what has changed.** The link brings each message once and in order, and a state shares with the one before all that is the same. | 210 to 300 bytes for 7,800 to 21,000. All 20 states arrive. No limit up to 1000 rooms. | some 100 lines | Small: the friend checks the whole state as before. |
+| **2. Say "still here" while the inn is built.** The limit stays 5 s. | A friend 3 times slower gets in, who never did. | some 30 lines | Small. |
+| **3. Paint the patterns while the menu is open.** | 900 of 4,000 ms after the click. Tried out. | some 40 lines | None: the same pictures. |
+| **4. Leave alone where things are in rooms that aren't shown.** | With 15 rooms 2.4 ms for a picture and not 3.7, with 55 rooms 6.9 and not 9.3. Tried out. | some 10 lines | Small: it is worked out as a room is shown. |
 
 ### Later
 
