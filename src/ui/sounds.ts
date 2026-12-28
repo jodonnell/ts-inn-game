@@ -5,6 +5,7 @@ import birds from "@/assets/sfx/birds.wav"
 import crickets from "@/assets/sfx/crickets.wav"
 import bark from "@/assets/sfx/bark.wav"
 import chopping from "@/assets/sfx/chopping.wav"
+import hammer from "@/assets/sfx/hammer.wav"
 import frying from "@/assets/sfx/frying.wav"
 import drip from "@/assets/sfx/drip.wav"
 import hum from "@/assets/sfx/hum.wav"
@@ -188,6 +189,8 @@ const LOOPS: Readonly<Record<Loop, LoopSound>> = {
   sizzle: { src: sizzle, volume: 0.3, fadeMs: 200 },
   // The chef's knife, by the same
   chopping: { src: chopping, volume: 0.3, fadeMs: 80 },
+  // What is built by hand, by the same: it stops with who builds it.
+  hammer: { src: hammer, volume: 0.3, fadeMs: 60 },
   // The guests in the bar, its jukebox, and what is poured and shaken
   murmur: { src: murmur, volume: 0.3, fadeMs: 500 },
   tune: { src: tune, volume: 0.28, fadeMs: 600 },

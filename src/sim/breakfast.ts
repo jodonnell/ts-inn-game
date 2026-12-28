@@ -249,7 +249,8 @@ export const stepBreakfast = (
         return guest.plan !== "stay" || hasGivenUpOn(breakfast, now, config)
           ? givesUp(guest, state.step, config)
           : guest
-      if (supper.length > 0) {
+      // Who had a hot dinner within a day counts on the next.
+      if (supper.length > 0 && guest.dined === undefined) {
         const ordered = supperOf(guest, state, supper, config)
         if (ordered) return { ...guest, breakfast: ordered }
       }

@@ -23,7 +23,11 @@ const isUp = (state: WholeState, config: Config): boolean =>
   minutesIntoDay(timeOf(state, config), config) >= config.bedtime.wakeAt
 
 /** Whether a box of it was opened today. */
-const isSupplied = (state: WholeState, what: Used, config: Config): boolean => {
+export const isSupplied = (
+  state: WholeState,
+  what: Used,
+  config: Config,
+): boolean => {
   const { supplied } = state.town ?? {}
   return (
     supplied?.day === dayOf(timeOf(state, config), config) &&

@@ -51,6 +51,8 @@ export type HomeHud = Readonly<{
   door: "closed" | "open"
   isResting: boolean
   isInBed: boolean
+  /** They have the shop open, which the slip would lie over. */
+  isReading: boolean
   hasBread: boolean
   /** Who would like some bread. */
   wants: readonly string[]
@@ -152,6 +154,7 @@ export const homeHudOf = (
     door: isOpen ? "open" : "closed",
     isResting: town.rests.includes(id),
     isInBed: own.inBed !== undefined,
+    isReading: own.page !== undefined,
     hasBread: town.carries.includes(id),
     wants: wantsIn(world, state, town, own.place),
     remarks: remarksIn(world, state),

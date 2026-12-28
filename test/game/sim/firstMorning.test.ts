@@ -7,7 +7,9 @@ import { hasNoFood, isDry } from "@/src/game/sim/supplies"
 import { homeHudOf } from "@/src/game/ui/homeHud"
 import { createGame } from "@/src/sim/createGame"
 import { dayOf, minutesIntoDay, timeOf } from "@/src/sim/clock"
+import { isKitchenOpen } from "@/src/sim/kitchen"
 import { isPowerOut } from "@/src/sim/power"
+import { PROJECT_IDS } from "@/src/sim/projects"
 import { innWorld } from "@/src/sim/rooms"
 import { spellsOn } from "@/src/shared/sim/weather"
 import { isOut } from "@/src/game/sim/people"
@@ -35,6 +37,11 @@ describe.each([[["ann"]], [["ann", "bob"]]])(
     it("has the same rooms as any new game", () => {
       const { closedRooms } = createGame(innWorld, { seed: 5, players: all })
       expect(morning.closedRooms).toEqual(closedRooms)
+    })
+
+    it("has the kitchen and the rooms that are boarded up still to be built", () => {
+      expect(Object.keys(morning.projects ?? {})).toEqual(PROJECT_IDS)
+      expect(isKitchenOpen(morning, TOWN_CONFIG)).toBe(false)
     })
 
     it("has one guest, who has a room and its key, and checks out that day", () => {

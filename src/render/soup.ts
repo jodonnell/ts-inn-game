@@ -244,12 +244,12 @@ export const createSoupView = (
   return {
     show(frame: Frame, isCalm: boolean) {
       const { kitchen, trays } = frame.current
-      if (!kitchen) return
-      pot.visible = hasOnMenu(kitchen, "soup") && !Object.hasOwn(trays, "pot")
+      pot.visible =
+        hasOnMenu(kitchen ?? {}, "soup") && !Object.hasOwn(trays, "pot")
       const seconds = secondsOn(frame, "soup", config)
       soup.visible = spoon.visible = seconds !== null
       pot.scale.set(1, 1, 1)
-      if (seconds === null) {
+      if (seconds === null || !kitchen) {
         bubbles.visible = false
         return puffs.show(null)
       }

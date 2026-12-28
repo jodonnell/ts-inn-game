@@ -159,6 +159,9 @@ const doneByPlayer = (
   if (toRefill.includes(job.type)) {
     return { pose: "refill", towards: edge, job: middle }
   }
+  if (job.type === "project") {
+    return { pose: "build", towards: edge, job: middle }
+  }
   if (job.type === "toilet") {
     const at = stepsUpTo(
       standsRound(middle, PLUNGES_FROM, PLUNGING, config),

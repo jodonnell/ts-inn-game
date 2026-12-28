@@ -1,6 +1,6 @@
 import { isBarOpen } from "./bar"
 import { CONFIG, type Config } from "./config"
-import { isKitchenOpen, type WhenBought } from "./kitchen"
+import { canEnterKitchen, type WhenBought } from "./kitchen"
 import { isPassageOpen } from "./passage"
 import type { GameState } from "./state"
 import type { World } from "./world"
@@ -32,7 +32,7 @@ export const isClosed = (
   config: Config = CONFIG,
 ): boolean =>
   room === kitchen
-    ? !isKitchenOpen(state, config)
+    ? !canEnterKitchen(state, config)
     : (room === bar && !isBarOpen(state, config)) ||
       (room === passage && !isPassageOpen(state, config)) ||
       state.closedRooms.some(

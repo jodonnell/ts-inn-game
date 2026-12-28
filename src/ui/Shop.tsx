@@ -247,9 +247,9 @@ type ShopProps = Readonly<{
   controls: Controls
 }>
 
-/** What can be bought before the night, on the same sign as the report. */
+/** What can be bought before the night, or by day, on the same sign as the report. */
 export const Shop = ({
-  shop: { money, owes, shelves, leaves, canClose },
+  shop: { money, owes, shelves, leaves, canClose, close },
   words,
   controls,
 }: ShopProps) => {
@@ -270,10 +270,10 @@ export const Shop = ({
     <Sign
       heading={words.shop("title")}
       paper={PAPER}
-      close={words.choice("goodNight", null)}
-      onClose={() => controls.choose("goodNight")}
-      onFocus={() => controls.pointAt("goodNight")}
-      isMarked={cursor === "goodNight"}
+      close={words.choice(close, null)}
+      onClose={() => controls.choose(close)}
+      onFocus={() => controls.pointAt(close)}
+      isMarked={cursor === close}
       beside={
         <Shelves shop={{ shelves, leaves }} {...{ leaf, words, controls }} />
       }

@@ -392,7 +392,8 @@ export const kitchenTapsIn = (
   playerId: string,
   config: Config,
 ): (Rect & Readonly<{ tap: KitchenTap }>)[] => {
-  if (room !== kitchen) return []
+  // One that is still being built has nothing to cook with.
+  if (room !== kitchen || !state.kitchen) return []
   return rooms[room].furniture.flatMap(({ kind, ...piece }) => {
     const tap = isPiece(kind) ? tapAt(state, kind, playerId, config) : null
     return tap ? [{ ...piece, tap }] : []

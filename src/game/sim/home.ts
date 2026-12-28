@@ -1,6 +1,7 @@
 import { isAsleep } from "@/src/sim/beds"
 import { dayOf, minutesIntoDay, timeOf } from "@/src/sim/clock"
 import type { Config } from "@/src/sim/config"
+import { isKitchenOpen } from "@/src/sim/kitchen"
 import { seatWith, takenSeats, type Seat, type Seated } from "@/src/sim/seats"
 import type { Guest } from "@/src/sim/state"
 import type { WholeState } from "./state"
@@ -81,6 +82,14 @@ export const seated = (guest: Guest, seat: Seat, now: number): Guest => ({
   ...{ place: seat.down, busyUntil: Math.floor(now) + LONG },
 })
 
+/** Somebody as they were, but for a hot dinner that they have forgotten by now. */
+const asLongFed = (was: Guest, now: Guest): Guest => {
+  if (was.dined === undefined || now.dined !== undefined) return was
+  const { dined: _, ...rest } = was
+  void _
+  return rest
+}
+
 /** The guests with those as they were who are held, whatever the rules had them do. */
 export const withHeld = (
   before: WholeState["guests"],
@@ -95,7 +104,10 @@ export const withHeld = (
     ({ id }) => !guests.some((guest) => guest.id === id),
   )
   return [
-    ...guests.map((guest) => pinned.find(({ id }) => id === guest.id) ?? guest),
+    ...guests.map((guest) => {
+      const was = pinned.find(({ id }) => id === guest.id)
+      return was ? asLongFed(was, guest) : guest
+    }),
     ...missing,
   ]
 }
@@ -198,7 +210,7 @@ export const released = (guest: Guest, now: number, config: Config): Guest => ({
 
 /* ---- The baker ---- */
 
-/** Where they are from when on, in minutes after midnight. */
+/** Where they are from when on, in minutes after midnight. Without a kitchen they only sit. */
 const ROUTINE: readonly Readonly<{ from: number; at: "work" | "seat" }>[] = [
   { from: 0, at: "work" },
   { from: 10 * 60 + 30, at: "seat" },
@@ -228,7 +240,10 @@ export const stepBakersDay = (
   const { baker } = town
   if (!baker) return { ...state, town }
   const minute = minutesIntoDay(timeOf(state, config), config) % 1440
-  const { at } = ROUTINE.findLast(({ from }) => minute >= from) ?? ROUTINE[0]
+  const canWork = isKitchenOpen(state, config)
+  const { at } = canWork
+    ? (ROUTINE.findLast(({ from }) => minute >= from) ?? ROUTINE[0])
+    : { at: "seat" as const }
   const work = bakesAt(world, config)
   if (!work) return { ...state, town }
   const seat = seatWith(world, baker.seat)
@@ -237,7 +252,7 @@ export const stepBakersDay = (
     doors,
     town: { ...town, baker: more },
   })
-  if (isFast) return next({ since: baker.since, place: work })
+  if (isFast && canWork) return next({ since: baker.since, place: work })
   const isDown = seat && isAt(baker.place, seat.down)
   if (at === "seat" && isDown) return { ...state, town }
   if (at === "work" && seat)
@@ -320,7 +335,7 @@ export const stepBread = (
   town: Town,
   config: Config,
 ): Town => {
-  if (!town.baker) return town
+  if (!town.baker || !isKitchenOpen(state, config)) return town
   const now = timeOf(state, config)
   const [day, minute] = [dayOf(now, config), minutesIntoDay(now, config)]
   const { bread, baker } = town

@@ -90,6 +90,8 @@ export type Town = Readonly<{
     food?: true
     water?: true
   }>
+  /** There was a hot dinner that a player was there for: see dinner.ts. It is missing until then. */
+  hasDined?: true
   /** The chest in the supply closet, for all that has no place of its own: see storeroom.ts. */
   chest: Pack
   /** What each player has in their backpack by day, and takes along. */

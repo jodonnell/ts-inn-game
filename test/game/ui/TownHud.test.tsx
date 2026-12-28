@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import type { Picture } from "@/src/render/gameView"
 import { innWorld } from "@/src/sim/rooms"
 import { goOut } from "@/src/game/sim/leaving"
+import { middleOf } from "@/src/sim/world"
 import type { WholeState } from "@/src/game/sim/state"
 import { placeOfTalker, waresAt } from "@/src/game/sim/acts"
 import { CONFIG } from "@/src/sim/config"
@@ -250,4 +251,36 @@ it("says that the friend is out, for how long still, and that they are down", ()
   const fighters = { bob: { ...bob, hearts: 0, down } }
   show({ ...state, yard: { ...state.yard!, fighters } })
   expect(says()).toBe(text.friendDown)
+})
+
+it("shows at the thing itself what is missing to build it, by its picture and how many", () => {
+  const stage = { stage: 1, work: 0 }
+  const first = begun(["ann"], 5, false)
+  const { pass, cooker } = Object.fromEntries(
+    innWorld.rooms[innWorld.kitchen!].furniture.map((each) => [
+      each.kind,
+      middleOf(each),
+    ]),
+  )
+  const state = withAt(
+    withTown(first, { stock: { ...first.town!.stock, metal: 1 } }),
+    pass,
+  )
+  const show = mount(state)
+  const item = (what: "wood" | "metal" | "burner") =>
+    screen.queryByRole("img", { name: text.loot[what] })?.parentElement
+      ?.textContent
+  expect(item("wood")).toBe("0/2")
+  expect(screen.queryByText(text.lookFor.burner!)).toBeNull()
+  show(
+    withAt(
+      { ...state, projects: { ...state.projects, kitchen: stage } },
+      cooker,
+    ),
+  )
+  expect(item("wood")).toBeUndefined()
+  expect(item("metal")).toBe("1/2")
+  expect(item("burner")).toBe("0/1")
+  // There is only one, so it says where one would look.
+  expect(screen.getByText(text.lookFor.burner!)).toBeDefined()
 })

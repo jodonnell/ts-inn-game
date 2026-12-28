@@ -162,6 +162,17 @@ describe("the baker at home", () => {
     expect(heardOut(thanked, BAKER).town!.heard).toContain("villa")
   })
 
+  it("says that there is nothing to bake in, as long as there isn't", () => {
+    const thanked = { thanked: ["ann"], heard: ["villa"] as const }
+    const said = (state: WholeState) =>
+      lineOfAnn(after(besideThem(withTown(state, thanked), BAKER), 1, press))
+    const seat = lobbySeats(innWorld).at(-1)!
+    const baker = { since: 0, seat: seat.id, place: seat.beside }
+    const inLobby = (state: WholeState) => withTown(state, { baker })
+    expect(said(inLobby(begun(["ann"], 5, false)))).toBe("bakerHasNoOven")
+    expect(said(inLobby(first))).toBe("bakerRests")
+  })
+
   it("has a day of their own: at work, and in a seat of the lobby", () => {
     const works = bakesAt(innWorld, CONFIG)!
     let now = withBaker
@@ -324,4 +335,18 @@ describe("getting ready", () => {
     const { outdoors } = WARES.filter
     expect(clocks(["filter"])).toEqual([outdoors, outdoors])
   })
+})
+
+it("has a hot dinner lift those who are held for a day too, and no longer", () => {
+  const now = Math.floor(timeOf(first, CONFIG))
+  const ate = (ago: number): WholeState => ({
+    ...first,
+    dinner: { from: now - ago, until: now - ago + 1 },
+    guests: first.guests.map((guest) => ({ ...guest, dined: now - ago })),
+  })
+  const { liftsFor } = CONFIG.dinner
+  for (const id of [patient, teller]) {
+    expect(guestOf(after(ate(60), 2), id)!.dined).toBe(now - 60)
+    expect(guestOf(after(ate(liftsFor + 60), 2), id)!.dined).toBeUndefined()
+  }
 })

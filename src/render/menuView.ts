@@ -37,6 +37,9 @@ const STANDS_ON: Readonly<Record<OnCounter, Furniture["kind"]>> = {
 /** How far down the lever of the press goes, in tiles. */
 const DOWN = 0.07
 
+/** One in which nothing is made, as long as there is none. */
+const NOT_YET: Kitchen = { opensOn: Infinity }
+
 /** The skillet, from the middle of its underside, and how high its floor is over that. */
 type Skillet = Readonly<{ skillet: BufferGeometry; floor: number }>
 
@@ -114,8 +117,8 @@ export const createMenuView = (
 
   return {
     show(frame: Frame, isCalm: boolean) {
-      const { kitchen, trays } = frame.current
-      if (!kitchen) return
+      const { trays } = frame.current
+      const kitchen = frame.current.kitchen ?? NOT_YET
       for (const [id, mesh] of bought) mesh.visible = hasOnMenu(kitchen, id)
       for (const bowl of bowls) bowl.visible = hasOnMenu(kitchen, "sandwiches")
       showJuice(kitchen)

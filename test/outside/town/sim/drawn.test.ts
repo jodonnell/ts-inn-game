@@ -20,8 +20,9 @@ const foundIn = (map: TownMap): ReadonlyMap<LootId, readonly Spot[]> => {
   return all
 }
 
-it("has a comb, soap, a book, a blanket and wine, which the inn keeps", () => {
-  expect(SMALL.toSorted()).toEqual(["blanket", "book", "comb", "soap", "wine"])
+it("has a comb, soap, a book, a blanket, wine and pots, which the inn keeps", () => {
+  const all = ["blanket", "book", "comb", "pots", "soap", "wine"]
+  expect(SMALL.toSorted()).toEqual(all)
   for (const what of SMALL) expect(FOUND[what].sold).toBeUndefined()
 })
 
@@ -46,6 +47,26 @@ describe.each([
       of.reduce((sum, each) => sum + (found.get(each)?.length ?? 0), 0)
     expect(many(SMALL)).toBeLessThan(many([...found.keys()]) / 4)
   })
+})
+
+it("has one burner, in a place of its own that never changes", () => {
+  for (const map of [TOWN, mapOf("old")]) {
+    const kept = map.spots.filter(({ always }) => always === "burner")
+    expect(kept).toHaveLength(1)
+    const lies = foundIn(map).get("burner")!
+    expect(new Set(lies.map(({ id }) => id))).toEqual(new Set([kept[0].id]))
+    // Once it is at the inn there is none any more.
+    const later = Object.values(drawLies(map, 1, ["burner"])).flat()
+    expect(later).not.toContain("burner")
+  }
+})
+
+it("has pots where somebody cooked", () => {
+  const [oven, shop] = ["oven", "shopCounter"].map((kind) =>
+    TOWN.spots.find((each) => each.id.startsWith(kind))!,
+  )
+  expect(isLookedForIn(TOWN, oven, "pots")).toBe(true)
+  expect(isLookedForIn(TOWN, shop, "pots")).toBe(false)
 })
 
 it("has soap and combs in the shop, and wine in the diner", () => {

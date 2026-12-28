@@ -305,6 +305,18 @@ export const GUESTS = {
     /** They are back so many minutes before their evening, or before they go out. */
     backBefore: 15,
   },
+  /** The hot dinner in the lobby: see dinner.ts. */
+  // For 56 seconds
+  dinner: {
+    /** For how many minutes it goes on, */
+    lasts: 90,
+    /** how many are left for who is worth the way down, */
+    atLeast: 10,
+    /** how long after it who meant to go out before does so, */
+    goesAfter: 30,
+    /** and for how many it lifts the mood of who was there. */
+    liftsFor: 24 * 60,
+  },
   /** What a party leaves of somebody: see hangovers.ts. */
   // 56 px a second, until 4 PM. They have been in bed since 1 to 3 AM or so.
   hangover: {

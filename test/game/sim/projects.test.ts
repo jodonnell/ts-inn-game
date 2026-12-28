@@ -1,0 +1,207 @@
+import { describe, expect, it } from "vitest"
+import { stateOf } from "@/src/game/sim/check"
+import { FIRST_DAY, TOWN_CONFIG as config } from "@/src/game/sim/config"
+import { goOut } from "@/src/game/sim/leaving"
+import type { Town, WholeState } from "@/src/game/sim/state"
+import { innHas } from "@/src/game/sim/storeroom"
+import { LOOT } from "@/src/outside/town/sim/gives"
+import type { LootId } from "@/src/outside/town/sim/place"
+import { NO_INPUT } from "@/src/shared/sim/input"
+import { isKitchenOpen } from "@/src/sim/kitchen"
+import { isClosed } from "@/src/sim/openRooms"
+import {
+  placeOfWork,
+  PROJECT_IDS,
+  stageOf,
+  type Material,
+  type ProjectId,
+} from "@/src/sim/projects"
+import { innWorld as world } from "@/src/sim/rooms"
+import { findRoom, middleOf, roomAt, type Place } from "@/src/sim/world"
+import { after, atTime, begun, until, withAt, withTown } from "./days"
+
+/*
+ * What is built by hand in an inn with a town around it, with what was brought home: see
+ * projects.ts in src/sim for the work itself.
+ */
+
+const HOLDS = { ...NO_INPUT, interactPressed: true, interactHeld: true }
+const GOES_ON = { ...NO_INPUT, interactHeld: true }
+
+const start = (players: readonly string[] = ["ann"]) => begun(players, 5, false)
+
+/** What a stage takes, thing by thing. */
+const takenFor = (id: ProjectId, stage = 0): LootId[] =>
+  Object.entries(stageOf(id, stage, config)!.takes).flatMap(([what, many]) =>
+    Array.from({ length: many }, () => what as Material),
+  )
+
+/** With these brought home, and nothing else of that kind. */
+const withThings = (state: WholeState, things: readonly LootId[]) => {
+  const { stock } = state.town!
+  const many = (what: LootId) => things.filter((each) => each === what).length
+  const counted = things.map((what) => [what, stock[what] + many(what)])
+  return withTown(state, {
+    stock: { ...stock, ...(Object.fromEntries(counted) as typeof stock) },
+  })
+}
+
+const beside = (id: ProjectId, stage = 0): Place => {
+  const place = placeOfWork(world, id, stage, config)!
+  const { x, y } = middleOf(place)
+  const [floor] = world.rooms[roomAt(world, middleOf(place))].floors
+  const off = config.playerHalfSize + 1
+  return y < floor.y + floor.height / 2
+    ? { x, y: place.y + place.height + off }
+    : { x, y: place.y - off }
+}
+
+const works = (state: WholeState, steps: number, ids = ["ann"]) => {
+  const all = (input: typeof HOLDS) =>
+    Object.fromEntries(ids.map((id) => [id, input]))
+  return after(after(state, 1, all(HOLDS)), steps, all(GOES_ON))
+}
+
+const left = (state: WholeState, id: ProjectId) =>
+  takenFor(id).map((what) => innHas(state.town!, what))
+
+describe("a game in the town", () => {
+  it("begins without a kitchen, and with the last two rooms boarded up", () => {
+    for (const players of [["ann"], ["ann", "bob"]]) {
+      const state = start(players)
+      expect(stateOf(state, world)).toBe(state)
+      expect(Object.keys(state.projects!)).toEqual(PROJECT_IDS)
+      expect(isKitchenOpen(state, config)).toBe(false)
+      for (const room of ["room-4", "room-5"]) {
+        expect(isClosed(world, state, room, config)).toBe(true)
+        const { guests } = state
+        expect(guests.some((guest) => guest.room === room)).toBe(false)
+        expect(state.keys[room]).toBe("rack")
+      }
+    }
+  })
+
+  it("begins with one if that is asked for, which leaves the rooms to do", () => {
+    const state = begun()
+    expect(stateOf(state, world)).toBe(state)
+    expect(isKitchenOpen(state, config)).toBe(true)
+    expect(Object.keys(state.projects!)).toEqual(["room-4", "room-5"])
+    expect(state.town!.had).toContain("burner")
+  })
+})
+
+describe("what a stage takes", () => {
+  it("comes from what was brought home, and all of it has to be there", () => {
+    for (const id of PROJECT_IDS) {
+      const all = takenFor(id)
+      const at = withAt(start(), beside(id))
+      const isReady = (things: readonly LootId[]) =>
+        after(withThings(at, things), 1).projects![id].ready === true
+      expect(isReady([])).toBe(false)
+      expect(isReady(all.slice(1))).toBe(false)
+      expect(isReady(all)).toBe(true)
+    }
+  })
+
+  it("isn't ready any more once it is used for something else", () => {
+    const has = after(withThings(start(), takenFor("room-4")), 1)
+    expect(has.projects!["room-4"].ready).toBe(true)
+    const none = withTown(has, {
+      stock: { ...has.town!.stock, wood: 0 },
+    })
+    expect(after(none, 1).projects!["room-4"].ready).toBeUndefined()
+  })
+
+  it("is used up once, as work on it begins", () => {
+    const all = takenFor("kitchen")
+    const at = withAt(withThings(start(), [...all, ...all]), beside("kitchen"))
+    expect(left(at, "kitchen")).toEqual(all.map(() => 2 * all.length))
+    const begins = works(at, 30)
+    expect(begins.projects!.kitchen).toMatchObject({ paid: true })
+    expect(left(begins, "kitchen")).toEqual(all.map(() => all.length))
+    const goesOn = works(after(begins, 5), 30)
+    expect(left(goesOn, "kitchen")).toEqual(all.map(() => all.length))
+    expect(stateOf(goesOn, world)).toBe(goesOn)
+  })
+
+  it("is only enough for one of two projects that are begun at once", () => {
+    const both = ["ann", "bob"]
+    const at = withAt(
+      withAt(
+        withThings(start(both), takenFor("room-4")),
+        beside("room-4"),
+        "ann",
+      ),
+      beside("room-5"),
+      "bob",
+    )
+    const state = works(at, 30, both)
+    const paid = Object.values(state.projects!).filter(({ paid }) => paid)
+    expect(paid).toHaveLength(1)
+    expect(innHas(state.town!, "wood")).toBe(0)
+    expect(stateOf(state, world)).toBe(state)
+  })
+
+  it("is all something that can be found", () => {
+    for (const id of PROJECT_IDS)
+      for (const { takes } of config.projects[id].stages)
+        for (const what of Object.keys(takes)) expect(LOOT).toContain(what)
+  })
+})
+
+describe("the baker in an inn without a kitchen", () => {
+  const withBaker = (state: WholeState) =>
+    withThings(
+      withTown(state, {
+        baker: { since: FIRST_DAY, place: { ...state.players[0].place } },
+      }),
+      ["flour"],
+    )
+
+  it("sits in the lobby all day, and bakes nothing", () => {
+    const lobby = roomAt(world, world.desk)
+    let state = until(
+      withBaker(atTime(start(), 8 * 60)),
+      ({ town }) => town!.baker!.seat !== undefined,
+    )
+    state = after(atTime(state, 13 * 60), 600)
+    expect(findRoom(world, state.town!.baker!.place)).toBe(lobby)
+    expect(state.town!.bread).toBeUndefined()
+    expect(innHas(state.town!, "flour")).toBe(1)
+  })
+
+  it("begins to once there is one", () => {
+    const state = after(withBaker(atTime(begun(), 8 * 60)), 2)
+    expect(state.town!.bread?.loaves).toBeGreaterThan(0)
+  })
+})
+
+describe("the burner", () => {
+  const { x, y } = { x: 0, y: 0 }
+  const burner = { what: "burner" as const, x, y }
+  const isOutThere = (state: WholeState, more: Partial<Town>) => {
+    const { town } = goOut(state, { ...state.town!, had: ["burner"], ...more })
+    return Object.values(town!.night!.lies).flat().includes("burner")
+  }
+
+  it("lies out there again if it was lost before it was built in", () => {
+    expect(isOutThere(start(), {})).toBe(true)
+  })
+
+  it("doesn't as long as it is anywhere, nor once it isn't needed", () => {
+    const bag = {
+      ...{ x, y },
+      owner: "ann",
+      what: ["burner" as const],
+      foes: [],
+    }
+    expect(isOutThere(start(), { chest: [burner] })).toBe(false)
+    expect(isOutThere(start(), { packs: { ann: [burner] } })).toBe(false)
+    expect(isOutThere(start(), { bags: [bag] })).toBe(false)
+    expect(isOutThere(begun(["ann"]), {})).toBe(false)
+    const paid = { stage: 1, work: 5, paid: true as const }
+    const state = start()
+    const projects = { ...state.projects, kitchen: paid }
+    expect(isOutThere({ ...state, projects }, {})).toBe(false)
+  })
+})

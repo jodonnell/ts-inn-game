@@ -7,6 +7,7 @@ import { DISHES, PRESSING, stepsToPress } from "./kitchen"
 import { hasOnMenu } from "./menu"
 import { isRoofPuddle, isSpill } from "./mud"
 import { freshPot } from "./pot"
+import { projectJobsIn, projectsOf, projectJobOf } from "./projects"
 import { shared } from "./shared"
 import { FUSES, isOutOfFuel, isPowerOut, workOnFuses } from "./power"
 import type { FixtureState, GameState, Mud } from "./state"
@@ -35,6 +36,7 @@ export type Job = Rect &
           | ("board" | "dishes")
           | "juice"
           | Station
+          | "project"
         )
     /** How many steps one person takes to finish it. */
     workSteps: number
@@ -246,6 +248,7 @@ export const jobsIn = (
     })),
   ...websIn(world, state, room, config),
   ...boardsIn(world, state, room, config),
+  ...projectJobsIn(world, state, room, config),
 ]
 
 /** How much work a job has had, by its id: none if it is done. */
@@ -260,10 +263,11 @@ export const workOn = (
     boards,
     kitchen,
     bar,
+    projects,
   }: Pick<
     GameState,
     | ("fixtures" | "guests" | "fire" | "power" | "mud" | "webs" | "boards")
-    | ("kitchen" | "bar")
+    | ("kitchen" | "bar" | "projects")
   >,
   id: string,
 ): number => {
@@ -280,6 +284,10 @@ export const workOn = (
   if (board) return board === "mended" ? 0 : board.work
   const patch = mud.find((each) => each.id === id)
   if (patch) return patch.work
+  const built = projectsOf({ projects }).find(
+    ([each]) => projectJobOf(each) === id,
+  )
+  if (built) return built[1].work
   const blocked = guests.find(
     ({ room, wants }) =>
       wants?.what === "toilet" && room !== null && toiletIdOf(room) === id,

@@ -141,6 +141,7 @@ const WITH_WEATHER = FOR_PLAYERS.filter(
 /** What of the town was asked for besides. */
 const askedMap = () =>
   searchParams().get("map") === "old" ? { map: "old" as const } : {}
+const askedKitchen = () => ({ hasKitchen: searchParams().has("kitchen") })
 /** From 0 to just before 24, also between two whole ones. */
 const askedHour = () => {
   const asked = searchParams().get("hour")
@@ -189,11 +190,12 @@ const stroll = () => {
  * `?event=stroll` is a walk through the town, in the same way. With `&quiet` nobody else is
  * about, and `&night=3` is that one of its nights.
  * `?event=town-cold` is a game in the town that begins shortly before a cold night, and so has
- * each event there an address of its own: see list.ts in src/game/sim/events.
+ * each event there an address of its own: see list.ts in src/game/sim/events. All is built in it.
  * With `&hour=10` a night and a stroll begin at that hour of the day, to see what it looks like then.
  * With `&weather=rain`, `storm` or `dry` the town, a night, a first trip and a stroll have that
  * from the start, and for good. Without it a game in the town has its own, and a stroll has rain on
  * its nights 2, 5 and 7.
+ * With `&kitchen` the town and a night have an inn whose kitchen is built already.
  * With `&map=old` these three are in the town that there was before.
  * `?event=menu` has a kitchen that makes everything: see tryMenu.ts.
  */
@@ -237,13 +239,15 @@ const beginLater = () => {
       const options = { ...game, ...askedMap() }
       const afternoon =
         event === "town"
-          ? afternoonInTown(innWorld, options)
+          ? afternoonInTown(innWorld, { ...options, ...askedKitchen() })
           : eventInTown(innWorld, { ...options, event: TOWN_TRIALS[event] })
       const change = isBrowserTest() ? window.__newGameTestTown : undefined
       return change?.(afternoon) ?? afternoon
     }
     if (event === "night")
-      return nightInTown(innWorld, { ...game, ...askedMap(), ...askedHour() })
+      return nightInTown(innWorld, {
+        ...{ ...game, ...askedMap(), ...askedHour(), ...askedKitchen() },
+      })
     if (event === "opening") {
       const opening = openingInTown(innWorld, game)
       const begin = isBrowserTest() ? window.__newGameTestTown : undefined

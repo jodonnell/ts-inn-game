@@ -463,6 +463,7 @@ export const en: Language = {
     rightWithYou: "I'll be right with you.",
     goOn: "Continue",
     goodNight: "Goodnight",
+    closeShop: "Close",
     goodBroom: "Good broom",
     betterMop: "Better mop",
     runningShoes: "Running shoes",
@@ -680,6 +681,7 @@ export const en: Language = {
     sawCobwebs: "There were cobwebs wherever they looked.",
     thirsty: "There was no water to drink.",
     hungry: "There was nothing to eat.",
+    hotDinner: "There was a hot dinner, and everybody came.",
     sawBrokenFloor: "They were around broken floorboards for hours.",
     doorLeftOpen: "The door of their room was left open.",
     foundAsleep: "They found the manager asleep on the floor.",
@@ -983,6 +985,7 @@ export const en: Language = {
     beer: "Draw a beer",
     cocktail: "Shake a cocktail",
     glasses: "Wash the glasses",
+    project: "Get to work",
   },
   working: {
     mud: "Cleaning up",
@@ -1000,6 +1003,7 @@ export const en: Language = {
     beer: "Let go when it is full",
     cocktail: "Shaking",
     glasses: "Washing up",
+    project: "Hard at work",
   },
   weekday: {
     friday: "Friday",

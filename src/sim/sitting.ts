@@ -5,6 +5,7 @@ import { timeAfter } from "./clock"
 import { chillyFor } from "./cold"
 import type { Config } from "./config"
 import { getUp, headOut } from "./days"
+import { latestAtDinner } from "./dinner"
 import { goForWalk } from "./outings"
 import { numberIn, randomBelow } from "@/src/shared/sim/random"
 import {
@@ -117,6 +118,8 @@ const sitsUntil = (
   const { lobby, worksHere } = config
   const byFire = latestByFire(world, around, guest, seat, now, config)
   if (byFire >= now) return { until: byFire, random }
+  const atDinner = latestAtDinner(world, around, guest, seat, now, config)
+  if (atDinner >= now) return { until: Math.floor(atDinner), random }
   const latest = latestIn(world, guest, seat, now, config)
   // With a hangover they are only there for that.
   const { cup = guest.hungover && Math.floor(now) } = guest

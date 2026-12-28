@@ -8,6 +8,7 @@ import type { conditionOf } from "./condition"
 import type { Crowd } from "./crowd"
 import { createBellView, type IsRung } from "./deskBell"
 import { createPhoneView } from "./deskPhone"
+import { createDinnerView } from "./dinnerView"
 import { createDoorBoardViews } from "./doorBoards"
 import { createDoorSignViews, type DoorCards } from "./doorSignViews"
 import { createFixtureViews } from "./fixtureViews"
@@ -26,6 +27,7 @@ import { createKitchenView } from "./kitchen"
 import type { createLooseThings } from "./looseThings"
 import { createRoomMouse } from "./mice"
 import { hangNeonSign } from "./neonSign"
+import { createProjectViews } from "./projectViews"
 import type { createProps } from "./props"
 import { createSeeThrough } from "./seeThrough"
 import type { createShine } from "./shine"
@@ -116,7 +118,9 @@ export function* roomViewsOf(
     ...([stage, map, hooks, doorCards] as const),
   )
   yield
+  const dinner = createDinnerView(stage, map, shine)
   const showDoorBoards = createDoorBoardViews(stage, map)
+  const showProjects = createProjectViews(stage, map)
   const showSites = createBuildingSites(stage, map, doorCards.opens)
   const showBoughtMat = createBoughtMatView(stage, map)
   const showUpgrades = createUpgradeViews(stage, map)
@@ -162,18 +166,21 @@ export function* roomViewsOf(
       machines?.show(frame, isCalm)
       kitchen?.show(frame, shown, isCalm)
       bar?.show(frame, shown, isCalm)
+      dinner?.show(frame, isCalm)
       showPhone?.(frame, isCalm)
       showKey?.(frame, own)
       racks.showSigns(current)
       showCards(current, playerId)
       showDoorBoards(current)
       showSites(current)
+      showProjects(current)
       showBoughtMat?.(current)
       showUpgrades(current)
     },
     /** Frees its materials. Its shapes are freed by who has the scene. */
     dispose() {
-      for (const each of [machines, kitchen, bar, mouse]) each?.dispose()
+      for (const each of [machines, kitchen, bar, dinner, mouse])
+        each?.dispose()
     },
   }
 }

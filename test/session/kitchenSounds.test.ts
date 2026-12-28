@@ -120,4 +120,19 @@ describe("the sounds of the kitchen", () => {
       ]).played,
     ).not.toContain("splat")
   })
+
+  it("has a hammer on what is being built, while somebody works on it", () => {
+    const { x, y, width } = innWorld.rooms[innWorld.kitchen!].furniture.find(
+      ({ kind }) => kind === "pass",
+    )!
+    const place = { x: x + width / 2, y: y - CONFIG.playerHalfSize - 1 }
+    const after = (step: number, work: number) => {
+      const kitchen = { stage: 0, work, paid: true } as const
+      return at(step, { kitchen: null, projects: { kitchen } }, place)
+    }
+    const heard = (...works: number[]) =>
+      heardIn(works.map((work, i) => after(START + i, work))).loops.hammer
+    expect(heard(1, 2)).toBe(1)
+    expect(heard(1, 2, 2)).toBe(0)
+  })
 })

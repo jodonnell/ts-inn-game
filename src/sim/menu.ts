@@ -18,6 +18,20 @@ type Has = Readonly<{ menu?: Kitchen["menu"] }>
 export const hasOnMenu = ({ menu }: Has, id: MenuId | null): boolean =>
   id === null || menu?.[id] !== undefined
 
+/** A menu with all these on it from a day on, and with what each of them comes after. */
+export const menuWith = (
+  all: readonly MenuId[],
+  day: number,
+): NonNullable<Kitchen["menu"]> =>
+  Object.fromEntries(
+    all.flatMap((id) => {
+      const chain: MenuId[] = []
+      for (let at: MenuId | null = id; at !== null; at = CONFIG.menu[at].after)
+        chain.push(at)
+      return chain.map((each) => [each, day])
+    }),
+  )
+
 /** Whether guests can have it on a day. */
 export const isOnMenu = ({ menu }: Has, id: MenuId, day: number): boolean =>
   (menu?.[id] ?? Infinity) <= day
