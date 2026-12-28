@@ -178,3 +178,14 @@ it("gives nobody the seat of who waits to be listened to, while all sleep", () =
   const { keptSeats } = keptSeatsOf({ ...town, teller }, guests)
   expect(keptSeats).toContain(seat)
 })
+
+it("has somebody rest only once, however often they press at the bed", () => {
+  const noon = withAt(
+    atTime(begun(["ann", "bob"]), (24 + 12) * 60),
+    besideBeds(innWorld)[0],
+    "ann",
+  )
+  const rests = after(noon, 3, { ann: pressing })
+  expect(rests.town!.rests).toEqual(["ann"])
+  expect(stateOf(JSON.parse(JSON.stringify(rests)), innWorld)).not.toBeNull()
+})

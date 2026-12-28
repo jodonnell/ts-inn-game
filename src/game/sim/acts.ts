@@ -367,7 +367,9 @@ export const doAct = (
       }
     }
     case "rest":
-      return { ...state, town: { ...town, rests: [...town.rests, playerId] } }
+      return town.rests.includes(playerId)
+        ? state
+        : { ...state, town: { ...town, rests: [...town.rests, playerId] } }
   }
 }
 
