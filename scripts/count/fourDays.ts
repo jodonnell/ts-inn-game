@@ -5,6 +5,7 @@ import { portionsOf } from "@/src/game/sim/portions"
 import type { WholeState } from "@/src/game/sim/state"
 import { burnsInADay, TANK } from "@/src/game/sim/generator"
 import { innHas } from "@/src/game/sim/storeroom"
+import { REGULAR_IDS, regularIn } from "@/src/game/sim/stories/regulars"
 import { tick } from "@/src/game/sim/tick"
 import type { LootId } from "@/src/outside/town/sim/place"
 import { dayOf, timeOf } from "@/src/sim/clock"
@@ -142,6 +143,13 @@ const see = (day: Writable<FourDay>, was: WholeState, now: WholeState) => {
     for (const [id, { stage }] of projectsOf(was))
       if ((now.projects?.[id]?.stage ?? Infinity) > stage)
         day.built = [...day.built, `${id} ${stage + 1}`]
+  if (town.stories?.regulars !== was.town!.stories?.regulars)
+    for (const id of REGULAR_IDS)
+      if (
+        regularIn(now, id).does === "here" &&
+        regularIn(was, id).does !== "here"
+      )
+        day.events = [...day.events, `${id} is back`]
   if (town.events !== was.town!.events)
     for (const id of Object.keys(town.events ?? {}))
       if (
