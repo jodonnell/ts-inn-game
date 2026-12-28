@@ -24,7 +24,10 @@ type Spent = Readonly<Partial<Record<Does, number>>>
 /** For each whole day, what each of them did, in steps. */
 export type TownDays = readonly (readonly Spent[])[]
 
-const STOCK = { food: 40, water: 40, fuel: 40 } as const
+const STOCK = {
+  ...{ food: 40, water: 40, fuel: 40 },
+  ...{ comb: 9, soap: 9, book: 9, blanket: 9, wine: 9 },
+} as const
 
 export const playTown = ({ kind, players, seed, days }: TownSpec): TownDays => {
   const config = TOWN_CONFIG
@@ -36,7 +39,10 @@ export const playTown = ({ kind, players, seed, days }: TownSpec): TownDays => {
   )
   let state: WholeState = afternoonInTown(innWorld, { seed, players: seats })
   const { town } = state
-  state = { ...state, town: { ...town!, stock: { ...town!.stock, ...STOCK } } }
+  state = {
+    ...state,
+    town: { ...town!, nights: 1, stock: { ...town!.stock, ...STOCK } },
+  }
   const today = () => dayOf(timeOf(state, config), config)
   const first = today() + 1
   const all: Spent[][] = []

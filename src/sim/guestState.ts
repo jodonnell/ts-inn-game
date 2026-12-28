@@ -464,6 +464,8 @@ export type Memories = Readonly<{
    * once however often. It is missing until they have had one, or it never came.
    */
   ate?: Readonly<{ costs: number; were: readonly Meal[] }>
+  /** What they pay on top of that for a favor. It is missing without any. */
+  adds?: number
   /** They have minded something that lay there. It is missing until they have. */
   sawLitter?: true
   /** They have seen a mouse about, other than that in their room. */
@@ -493,6 +495,8 @@ export type Memories = Readonly<{
   heardDog?: true
   /** A player has taken their dog for a walk. It is missing until then, and stays. */
   dogWalked?: true
+  /** They were given a small thing that they had asked for. */
+  favor?: true
   /**
    * They have had enough of cobwebs, or of broken floorboards. Each is missing until they
    * have, and stays.

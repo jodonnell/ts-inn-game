@@ -14,16 +14,16 @@ In the user's words:
 
 ## What feeds what
 
-| From outside                    | At the inn                                                     | Which sends one out again             |
-| ------------------------------- | -------------------------------------------------------------- | ------------------------------------- |
-| The baker, freed                | Stays, bakes, sits in the lobby. Bread is ordered and paid for | Tells of a house further on           |
-| Medicine                        | A hurt guest gets better day by day, then pays and thanks      | Tells of the same house, if not known |
-| Flour                           | More loaves the next morning                                   |                                       |
-| A box of food                   | A breakfast for everybody, or two thin ones                    | The slip says so as soon as one is up |
-| A box of water                  | A day of it for everybody. Without, guests mind by noon        | The slip says so as soon as one is up |
-| A trophy                        | Stands in the lobby, and is remarked on                        |                                       |
-| Money, wood, metal              | Money at once. Wood and metal are kept for what is made        |                                       |
-| Comb, soap, book, blanket, wine | Kept in the chest, for guests to ask for one day               |                                       |
+| From outside                    | At the inn                                                                                | Which sends one out again             |
+| ------------------------------- | ----------------------------------------------------------------------------------------- | ------------------------------------- |
+| The baker, freed                | Stays, bakes, sits in the lobby. Bread is ordered and paid for                            | Tells of a house further on           |
+| Medicine                        | A hurt guest gets better day by day, then pays and thanks                                 | Tells of the same house, if not known |
+| Flour                           | More loaves the next morning                                                              |                                       |
+| A box of food                   | A breakfast for everybody, or two thin ones                                               | The slip says so as soon as one is up |
+| A box of water                  | A day of it for everybody. Without, guests mind by noon                                   | The slip says so as soon as one is up |
+| A trophy                        | Stands in the lobby, and is remarked on                                                   |                                       |
+| Money, wood, metal              | Money at once. Wood and metal are kept for what is made                                   |                                       |
+| Comb, soap, book, blanket, wine | Kept in the chest. One guest a day at most asks for one of them, pays more and is happier |                                       |
 
 | From the inn      | Outside                                      |
 | ----------------- | -------------------------------------------- |

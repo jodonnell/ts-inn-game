@@ -694,6 +694,7 @@ export const es: Language = {
     sawMouse: "Vio un ratón suelto por la posada.",
     heardDog: "Un perro no paraba de ladrar, y nadie hizo nada.",
     dogWalked: "Alguien sacó a pasear a su perro.",
+    favor: "Le consiguieron lo que había pedido.",
     wetBed: "Le cayó una gotera en la cama.",
     accused: "Se le acusó de robar.",
     lateWish: "Lo que pidió llegó tarde o no llegó.",

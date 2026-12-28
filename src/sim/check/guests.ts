@@ -127,6 +127,7 @@ export const isReason = keyOf<Reason>({
     wetBed: 0,
     heardDog: 0,
     dogWalked: 0,
+    favor: 0,
     accused: 0,
     lateWish: 0,
     madeUp: 0,
@@ -280,6 +281,7 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
           coursesOf(what).includes("sandwich") === (fillings !== undefined),
       ),
     ),
+    adds: maybe(whole(0, MOST_MONEY)),
     ate: maybe(
       recordOf<NonNullable<Guest["ate"]>>({
         costs: whole(0, MOST_MONEY),
@@ -337,6 +339,7 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
     wasCold: maybe(isTrue),
     heardDog: maybe(isTrue),
     dogWalked: maybe(isTrue),
+    favor: maybe(isTrue),
     wetBed: maybe(isTrue),
     bar: maybe(visitIn(config)),
     drank: maybe(isTrue),

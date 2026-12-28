@@ -20,6 +20,7 @@ import {
 import { DAY } from "@/src/outside/town/sim/hours"
 import { lineOf, type HeardId, type LineId } from "@/src/outside/town/sim/lines"
 import { bakesAt, besideBeds, besideDoor } from "./places"
+import { favorActOf, giveFavor, type SmallThing } from "./favors"
 import { isAtGenerator, lacksFor, refuel } from "./generator"
 import { breakfastActOf, doBreakfast, type AtBreakfast } from "./breakfast"
 import type { Town } from "./state"
@@ -39,6 +40,7 @@ export type Act =
   | Readonly<{ kind: "buy"; ware: WareId; can: boolean }>
   /** A can is poured into the generator, unless there is none, or no room for it. */
   | Readonly<{ kind: "refuel"; lacks: "fuel" | "room" | null }>
+  | Readonly<{ kind: "give"; what: SmallThing }>
   | Readonly<{ kind: "openChest" }>
   | Readonly<{ kind: "takeBread" }>
   | Readonly<{ kind: "giveBread"; guest: string }>
@@ -170,6 +172,9 @@ export const actOf = (
   const { id, place } = player
   if (town.looks?.[id]) return null
   if (town.talks[id]) return { kind: "goOn" }
+  // Before all else that a guest may want of one, or one of them
+  const gives = favorActOf(world, state, player, config)
+  if (gives) return { kind: "give", what: gives }
   const near = [BAKER, town.patient.id, ...(town.teller ? [town.teller] : [])]
     .map((who) => ({ who, at: placeOfTalker(state, who) }))
     .filter(({ at }) => at && isBeside(world, at, place, TALKS, config))
@@ -314,6 +319,8 @@ export const doAct = (
       return refuel(state, config)
     case "breakfast":
       return doBreakfast(state, playerId, act.does, config)
+    case "give":
+      return giveFavor(state, playerId)
     case "openChest":
       return opened(state, playerId)
     case "takeBread": {

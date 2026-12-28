@@ -39,6 +39,7 @@ export type Reason =
   | "wetBed"
   | "heardDog"
   | "dogWalked"
+  | "favor"
   | "accused"
   | "lateWish"
   | "wasCold"
@@ -139,6 +140,7 @@ const causesOf = (guest: Guest, config: Config) => {
     [wetBed === true && "wetBed", stars.wetBed],
     [guest.heardDog === true && "heardDog", stars.heardDog],
     [guest.dogWalked === true && "dogWalked", stars.dogWalked],
+    [guest.favor === true && "favor", stars.favor],
     [accused === true && "accused", stars.accused],
     [lateWish === true && "lateWish", stars.lateWish],
     [guest.wasCold === true && "wasCold", stars.wasCold],

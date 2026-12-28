@@ -89,7 +89,8 @@ export const payBill = <
     !kept.includes(room) &&
     canTakeKey(keys, player)
   const stars = starsOf(guest, config)
-  const amount = billOf(guest, config) + tipFor(state, stars, config)
+  const amount =
+    billOf(guest, config) + (guest.adds ?? 0) + tipFor(state, stars, config)
   const holder: KeyHolder = canTake ? { kind: "player", id: player.id } : "rack"
   return {
     ...state,

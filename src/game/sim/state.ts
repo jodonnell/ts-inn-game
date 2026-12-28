@@ -6,6 +6,7 @@ import type { LootId } from "@/src/outside/town/sim/place"
 import type { Bag, Kept, Night } from "@/src/outside/town/sim/state"
 import type { Left } from "@/src/outside/town/sim/trips"
 import type { Breakfast } from "./breakfast"
+import type { Favor } from "./favors"
 import type { Meanwhile } from "./meanwhile"
 import type { Place } from "@/src/sim/world"
 import type { MapId } from "@/src/outside/combat/sim/yard/arena"
@@ -71,6 +72,9 @@ export type Town = Readonly<{
   breakfast?: Breakfast
   /** Dishes of one stand on the table in the lobby. */
   dishes?: true
+  /** What a guest would like to have, or was the last to, and who has asked: see favors.ts. */
+  favor?: Favor
+  asked?: readonly string[]
   /** Guests phone for coffee, towels and the like again: see luxuries.ts. */
   luxuries?: true
   /** The chest in the supply closet, for all that has no place of its own: see storeroom.ts. */

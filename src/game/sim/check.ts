@@ -45,6 +45,7 @@ import { MAP_IDS } from "@/src/outside/combat/sim/yard/arena"
 import { isFoughtBy } from "@/src/outside/combat/sim/yard/check"
 import { TANK } from "./generator"
 import type { Breakfast } from "./breakfast"
+import { FAVORS, type Favor } from "./favors"
 import type { Before, Meanwhile } from "./meanwhile"
 import { PORTIONS } from "./portions"
 import type { Housemate, Look, Talk, Town, WholeState } from "./state"
@@ -82,6 +83,13 @@ const townIn = (world: World): Is<Town> => {
     // In the largest one here, and by what they own below
     ...{ chest: isPackIn(CHEST), packs: listed(isPackIn(MOST_PLACES)) },
     luxuries: maybe(isTrue),
+    asked: maybe(setOf(isId)),
+    favor: maybe(
+      recordOf<Favor>({
+        ...{ guest: isId, what: keyOf(FAVORS.pays), since: isStep },
+        ...{ over: maybe(keyOf({ got: 0, never: 0 })), said: maybe(isStep) },
+      }),
+    ),
     ...{ opened: maybe(whole(1, PORTIONS.box - 1)), dishes: maybe(isTrue) },
     breakfast: maybe(
       recordOf<Breakfast>({

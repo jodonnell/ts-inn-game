@@ -4,6 +4,7 @@ import { TOWN_CONFIG } from "@/src/game/sim/config"
 import type { WholeState } from "@/src/game/sim/state"
 import { lacksFor } from "@/src/game/sim/generator"
 import { generatorIn } from "@/src/sim/power"
+import { isAsleep } from "@/src/sim/beds"
 import { hasCart } from "@/src/sim/cart"
 import { dayOf, minutesIntoDay, timeOf } from "@/src/sim/clock"
 import { keyCarriedBy } from "@/src/sim/keys"
@@ -73,6 +74,16 @@ const fuelFor = (state: WholeState, id: string): Target[] => {
     : []
 }
 
+/** What a guest has asked for: they have it, so it only has to be handed over. */
+const favorFor = (state: WholeState, id: string): Target[] => {
+  const { favor } = state.town!
+  const guest = state.guests.find((each) => each.id === favor?.guest)
+  if (!favor || favor.over || !guest || guest.room === null) return []
+  if (guest.plan === "out" || isAsleep(guest)) return []
+  const isIt = (act: Act) => act.kind === "give"
+  return [target("wish", `favor ${guest.id}`, id, boxAt(guest.place), isIt)]
+}
+
 const actAt = (state: GameState, id: string, place: Place): Act | null => {
   const me = state.players.find((each) => each.id === id)!
   return actOf(innWorld, state as WholeState, { ...me, place }, config)
@@ -94,6 +105,7 @@ export const helpsInTown: More = {
       ...talkTo(whole, id),
       ...breakfastFor(whole, id),
       ...fuelFor(whole, id),
+      ...favorFor(whole, id),
     ]
   },
   takesE: (state, id, place) => actAt(state, id, place) !== null,

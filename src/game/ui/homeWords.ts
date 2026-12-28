@@ -1,4 +1,5 @@
 import type { AtBreakfast, Breakfast } from "@/src/game/sim/breakfast"
+import type { SmallThing } from "@/src/game/sim/favors"
 import type { Locale } from "@/src/shared/ui/locale"
 
 /*
@@ -18,6 +19,18 @@ export type HomeWords = Readonly<{
     hasHalf: string
     /** What guests say at it, or as there was none. */
     says: Readonly<Record<How, readonly string[]>>
+  }>
+  /** What guests ask for. */
+  favor: Readonly<{
+    things: Readonly<Record<SmallThing, string>>
+    asks: Readonly<Record<SmallThing, readonly string[]>>
+    /** By them for as long as they wait for it. */
+    waits: (thing: string) => string
+    over: Readonly<Record<"got" | "never", readonly string[]>>
+    onSlip: (room: string, thing: string) => string
+    until: (when: Readonly<{ hour: number; isTomorrow: boolean }>) => string
+    isHere: string
+    give: (thing: string) => string
   }>
 }>
 
@@ -56,6 +69,50 @@ export const HOME_WORDS: Readonly<Record<Locale, HomeWords>> = {
         ],
       },
     },
+    favor: {
+      things: {
+        ...{ comb: "a comb", soap: "a bar of soap", book: "a book" },
+        ...{ blanket: "a blanket", wine: "a bottle of wine" },
+      },
+      asks: {
+        comb: [
+          "You don't have a comb, do you? I've given up on the fork.",
+          "If you see a comb out there. Any comb. Most of the teeth will do.",
+        ],
+        soap: [
+          "Is there soap anywhere? I only ask because of me.",
+          "Soap would be nice. For everybody, really.",
+        ],
+        book: [
+          "Do you have a book? I've read the fire instructions twice.",
+          "Anything to read? I don't mind if the end is missing.",
+        ],
+        blanket: [
+          "Could I have another blanket? The curtain only goes so far.",
+          "One more blanket, if there is one. I slept in my coat again.",
+        ],
+        wine: [
+          "It's my birthday, or near enough. Is there any wine?",
+          "A bottle of wine, if you come by one. I won't ask where.",
+        ],
+      },
+      waits: (thing) => `Would like ${thing}`,
+      over: {
+        got: [
+          "You found one! I'd stopped expecting things.",
+          "Oh. That's the nicest thing anybody has done all month.",
+        ],
+        never: [
+          "Never mind. I'd nearly forgotten I asked.",
+          "Doesn't matter. I managed without.",
+        ],
+      },
+      onSlip: (room, thing) => `Room ${room} would like ${thing}.`,
+      until: ({ hour, isTomorrow }) =>
+        `There is time until ${hour}:00${isTomorrow ? " tomorrow" : ""}.`,
+      isHere: "There is one here.",
+      give: (thing) => `Give them ${thing}`,
+    },
   },
   es: {
     breakfast: {
@@ -90,6 +147,54 @@ export const HOME_WORDS: Readonly<Record<Locale, HomeWords>> = {
           "¿Autoservicio? Vale. He cogido dos.",
         ],
       },
+    },
+    favor: {
+      things: {
+        ...{
+          comb: "un peine",
+          soap: "una pastilla de jabón",
+          book: "un libro",
+        },
+        ...{ blanket: "una manta", wine: "una botella de vino" },
+      },
+      asks: {
+        comb: [
+          "¿No tendrás un peine? Con el tenedor ya no puedo más.",
+          "Si ves un peine por ahí. El que sea. Con casi todas las púas me vale.",
+        ],
+        soap: [
+          "¿Hay jabón en algún sitio? Lo pregunto solo por mí.",
+          "Un poco de jabón estaría bien. Para todos, la verdad.",
+        ],
+        book: [
+          "¿Tienes un libro? Ya he leído dos veces qué hacer en caso de incendio.",
+          "¿Algo para leer? No me importa si le falta el final.",
+        ],
+        blanket: [
+          "¿Me das otra manta? La cortina no da para más.",
+          "Otra manta, si la hay. He vuelto a dormir con el abrigo.",
+        ],
+        wine: [
+          "Es mi cumpleaños, más o menos. ¿Hay vino?",
+          "Una botella de vino, si te cruzas con una. No preguntaré dónde.",
+        ],
+      },
+      waits: (thing) => `Querría ${thing}`,
+      over: {
+        got: [
+          "¡Lo has conseguido! Ya no contaba con nada.",
+          "Vaya. Es lo más amable que han hecho por mí en todo el mes.",
+        ],
+        never: [
+          "Déjalo. Casi había olvidado que lo pedí.",
+          "No importa. Me he apañado sin eso.",
+        ],
+      },
+      onSlip: (room, thing) => `La habitación ${room} querría ${thing}.`,
+      until: ({ hour, isTomorrow }) =>
+        `Hay tiempo hasta las ${hour}:00${isTomorrow ? " de mañana" : ""}.`,
+      isHere: "Aquí hay.",
+      give: (thing) => `Darle ${thing}`,
     },
   },
 }

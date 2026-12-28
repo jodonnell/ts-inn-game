@@ -689,6 +689,7 @@ export const en: Language = {
     sawMouse: "They saw a mouse running about the inn.",
     heardDog: "A dog barked and barked, and nobody saw to it.",
     dogWalked: "Somebody took their dog for a walk.",
+    favor: "They got what they had asked for.",
     wetBed: "The roof leaked onto their bed.",
     accused: "You took them for a thief.",
     lateWish: "What they asked for came late, or not at all.",
