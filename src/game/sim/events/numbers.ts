@@ -214,3 +214,18 @@ export const WALK_ALONG = {
   /** What they give for the company, and so many portions of water they drink without it. */
   ...{ pays: 60, drinks: 2 },
 } as const
+
+/** Who counts the others by night: see oneTooMany.ts. Times are in minutes after midnight. */
+export const ONE_TOO_MANY = {
+  comes: { from: 22 * 60 + 30, to: 23 * 60 + 15 },
+  /** They knock at a door for so many steps, */
+  // 5 seconds
+  knocks: 100,
+  /** or listen at it for so many if one counts along, and half as many if two do, */
+  // 12 seconds
+  quiet: 240,
+  /** as near to them as this, in tiles. */
+  near: 4,
+  /** What they give for it. */
+  pays: 40,
+} as const

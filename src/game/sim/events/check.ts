@@ -21,10 +21,19 @@ import type { WholeState } from "../state"
 import { TANK } from "../generator"
 import { EVENT_LINES, NOTES } from "./lines"
 import { NEW_EVENTS } from "./list"
-import { FILTER, HOSE, NO_MASK, PANTRY, TWO_GROUPS, VISIT } from "./numbers"
+import {
+  FILTER,
+  HOSE,
+  NO_MASK,
+  ONE_TOO_MANY,
+  PANTRY,
+  TWO_GROUPS,
+  VISIT,
+} from "./numbers"
 import { ASKING } from "./state"
 import type {
   Asking,
+  Count,
   EventsNow,
   EventTalk,
   Fever,
@@ -179,6 +188,14 @@ export const areEventsIn = (world: World): Is<EventsNow> => {
           ...{ there: 0, lost: 0, alone: 0 },
         }),
         to: recordOf<WalkAlong["to"]>({ x: isWhole, y: isWhole }),
+      }),
+    ),
+    count: maybe(
+      recordOf<Count>({
+        ...{ who: isId, left: listOf(keyOf(world.guestRooms)) },
+        ...{ did: whole(0, 100), does: keyOf({ goes: 0, knocks: 0 }) },
+        ...{ since: isStep, work: whole(0, ONE_TOO_MANY.quiet) },
+        isHelped: maybe(isTrue),
       }),
     ),
     twoGroups: maybe(

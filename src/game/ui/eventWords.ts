@@ -195,6 +195,11 @@ export const EVENT_WORDS: Readonly<Record<Locale, EventWords>> = {
         "Whoever goes out next could walk me there. You needn't wait with me. I'm good at waiting.",
       ],
       walkWaits: ["I'm ready. I've been ready since Tuesday."],
+      countAsks: [
+        "Shh. I'm counting us. I do it every night, and every night it comes out right.",
+        "Not tonight. Tonight there's one too many. I've been round twice.",
+        "If somebody counted along, I wouldn't have to knock. You take the odd ones.",
+      ],
     },
     offers: {
       feverThirsts: {
@@ -241,6 +246,10 @@ export const EVENT_WORDS: Readonly<Record<Locale, EventWords>> = {
       walkAsks: {
         yes: "Take them along to the pumps, on the next trip. They walk behind you, and pay for the company",
         no: "Or walk off. They'll go alone, and come back very thirsty",
+      },
+      countAsks: {
+        yes: "Count along. Stay beside them from door to door, and nobody is woken. Two are faster",
+        no: "Or walk off, and send them to bed. They'll mind, and leave tomorrow",
       },
     },
     notes: {
@@ -318,6 +327,14 @@ export const EVENT_WORDS: Readonly<Record<Locale, EventWords>> = {
         `Room ${room} has found the way back alone, and would rather not talk about it.`,
       walkThirsty: (room) =>
         `Room ${room} is back. Nobody came. Two portions of water are gone already.`,
+      countBegins: () =>
+        "Somebody is going from door to door in the hallway, and knocking. There's counting.",
+      countRight: () =>
+        "It comes out right. They had counted themselves twice. There's $40 for the trouble.",
+      countWrong: () =>
+        "The count is over. It was one too many again, and now they're all awake.",
+      countSent: () =>
+        "The count has been called off. It'll have to do as it is.",
     },
     missing: (room, place) =>
       `Room ${room} isn't back from a short walk${place ? `, ${place}` : ""}.`,
@@ -484,6 +501,11 @@ export const EVENT_WORDS: Readonly<Record<Locale, EventWords>> = {
         "Quien salga ahora podría acompañarme. No hace falta que espere conmigo. Se me da bien esperar.",
       ],
       walkWaits: ["Ya podemos irnos. Llevo así desde el martes."],
+      countAsks: [
+        "Chis. Nos estoy contando. Lo hago cada noche, y cada noche sale bien.",
+        "Esta noche no. Esta noche sobra uno. Ya he dado dos vueltas.",
+        "Si alguien contara conmigo, no tendría que llamar a las puertas. Usted, los impares.",
+      ],
     },
     offers: {
       feverThirsts: {
@@ -533,6 +555,10 @@ export const EVENT_WORDS: Readonly<Record<Locale, EventWords>> = {
       walkAsks: {
         yes: "Llevarle a los surtidores en la próxima salida. Camina detrás, y paga por la compañía",
         no: "O alejarse. Irá por su cuenta, y volverá con mucha sed",
+      },
+      countAsks: {
+        yes: "Contar también. Quédese a su lado de puerta en puerta, y nadie se despierta. Entre dos va más rápido",
+        no: "O alejarse, y mandarle a la cama. Le molestará, y se marchará mañana",
       },
     },
     notes: {
@@ -615,6 +641,13 @@ export const EVENT_WORDS: Readonly<Record<Locale, EventWords>> = {
         `La habitación ${room} ha encontrado el camino de vuelta por su cuenta, y prefiere no hablar de ello.`,
       walkThirsty: (room) =>
         `La habitación ${room} ha vuelto. No ha venido nadie. Ya faltan dos raciones de agua.`,
+      countBegins: () =>
+        "Alguien va de puerta en puerta por el pasillo, llamando. Se le oye contar.",
+      countRight: () =>
+        "Ahora sale bien. Se había contado dos veces. Hay 40 dólares por las molestias.",
+      countWrong: () =>
+        "El recuento ha terminado. Volvía a sobrar uno, y ahora están todos despiertos.",
+      countSent: () => "El recuento queda suspendido. Tendrá que valer así.",
     },
     missing: (room, place) =>
       `Habitación ${room}: no ha vuelto de un paseo corto${place ? `, ${place}` : ""}.`,

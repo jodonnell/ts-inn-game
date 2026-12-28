@@ -6,6 +6,7 @@ import { hose } from "./hose"
 import { noDiner } from "./noDiner"
 import { noMask } from "./noMask"
 import { onlyOne } from "./onlyOne"
+import { oneTooMany } from "./oneTooMany"
 import { ownAir } from "./ownAir"
 import { pantry } from "./pantry"
 import { receipt } from "./receipt"
@@ -37,6 +38,7 @@ export const NEW_EVENTS: readonly TownEvent[] = [
   ownAir,
   vote,
   walkAlong,
+  oneTooMany,
 ]
 
 export const TOWN_EVENTS: readonly TownEvent[] = [

@@ -43,7 +43,8 @@ type Source = Readonly<{
 
 const sourcesIn = (world: World, state: WholeState): readonly Source[] => {
   const { town, guests } = state
-  const { noMask, hose, pantry, filter, fever, ownAir } = town?.events ?? {}
+  const { noMask, hose, pantry, filter, fever, ownAir, count } =
+    town?.events ?? {}
   const all: Source[] = []
   if (noMask?.does === "waits") all.push({ name: "knocks", ...noMask })
   if (hose?.does === "siphons") {
@@ -69,6 +70,10 @@ const sourcesIn = (world: World, state: WholeState): readonly Source[] => {
     const door = world.guestRooms[owner.room].hallwayEntrance
     all.push({ name: "whirs", since: ownAir.since, place: ownAir.at, door })
   }
+  const counter = guests.find(({ id }) => id === count?.who)
+  // Who has help makes no sound.
+  if (count?.does === "knocks" && !count.isHelped && counter)
+    all.push({ name: "knocks", since: count.since, place: counter.place })
   const place = insideFrontDoor(world)
   if (fever?.does === "leaves" && place)
     all.push({ name: "car", since: fever.goneAt ?? fever.since, place })

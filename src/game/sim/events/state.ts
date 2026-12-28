@@ -155,6 +155,21 @@ export type WalkAlong = Readonly<{
   to: Point
 }>
 
+/** A guest who counts all others by night: see oneTooMany.ts. */
+export type Count = Readonly<{
+  who: string
+  /** The rooms that they haven't been at yet, in turn, and at how many they have. */
+  left: readonly string[]
+  did: number
+  /** They are on their way to the next door, or at it. */
+  does: "goes" | "knocks"
+  since: number
+  /** How far they are with that one, in steps of one who counts. */
+  work: number
+  /** Somebody counts along. */
+  isHelped?: true
+}>
+
 /** The filter of the scrubber is full: see filter.ts. */
 export type Filter = Readonly<{
   since: number
@@ -216,6 +231,7 @@ export type EventsNow = Readonly<{
   ownAir?: OwnAir
   vote?: Vote
   walkAlong?: WalkAlong
+  count?: Count
 }>
 
 /** The guests who only do what an event has them do. */
@@ -228,6 +244,7 @@ export const heldByEvents = ({
   ownAir,
   vote,
   walkAlong,
+  count,
 }: EventsNow = {}): readonly string[] => [
   ...(hose && hose.does !== "hides" ? [hose.who] : []),
   ...(wentOut && wentOut.does !== "thanks" ? [wentOut.who] : []),
@@ -239,4 +256,5 @@ export const heldByEvents = ({
   ...(ownAir && !ownAir.isPaid ? [ownAir.who] : []),
   ...(vote && vote.does !== "trusts" ? [vote.who] : []),
   ...(walkAlong ? [walkAlong.who] : []),
+  ...(count ? [count.who] : []),
 ]

@@ -179,7 +179,7 @@ export const eventsHudOf = (
   const own = players.find((each) => each.id === id)
   if (!town?.events || !own || isOut(state, id)) return null
   const world = worldOf(inn, state)
-  const { talks, note, noMask } = town.events
+  const { talks, note, noMask, count } = town.events
   const talk = talks?.[id]
   const act = actOf(world, state, own, TOWN_CONFIG)
   return {
@@ -190,6 +190,14 @@ export const eventsHudOf = (
     sayings: [
       ...(noMask ? saidBy(world, state, noMask) : []),
       ...sentAwayIn(town.events),
+      ...(count?.does === "knocks"
+        ? [
+            {
+              ...{ who: count.who, number: count.did + 1 },
+              says: "counts" as const,
+            },
+          ]
+        : []),
     ],
     note: note
       ? {
