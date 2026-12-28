@@ -4,6 +4,7 @@ import { wayToBed, wayToDesk } from "@/src/sim/beds"
 import type { Config } from "@/src/sim/config"
 import type { LivingIn } from "@/src/sim/livingIn"
 import { isPowerOut } from "@/src/sim/power"
+import { isProject } from "@/src/sim/projects"
 import { isKitchenOpen } from "@/src/sim/kitchen"
 import { seatWith, takenSeats, type Seat, type Seated } from "@/src/sim/seats"
 import type { Guest } from "@/src/sim/state"
@@ -223,8 +224,11 @@ export const RESIDENTS: Readonly<Record<RescuedId, Who>> = {
     ],
     hereIn: ({ cleaners }) => cleaners?.ramona?.here,
     // There has to be a wing for her to clean.
-    canWork: ({ wings = {} }) =>
-      Object.values(wings).some(({ isOpen }) => isOpen),
+    canWork: (state) =>
+      Object.entries(state.wings ?? {}).some(
+        // One that is won back by hand has no light at first.
+        ([id, { isOpen }]) => isOpen && !isProject(state, id),
+      ),
     ...{ thanks: "ramonaThanks", tells: "ramonaTells" },
     says: {
       ...{ work: "ramonaWorks", rest: "ramonaRests" },

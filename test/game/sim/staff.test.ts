@@ -9,6 +9,7 @@ import { forBreakfast, headsOf, portionsOf } from "@/src/game/sim/portions"
 import { bakesAt, lobbySeats } from "@/src/game/sim/places"
 import {
   asTheyDo,
+  isAtIt,
   nextToFind,
   RESIDENTS,
   withHousemates,
@@ -249,6 +250,14 @@ describe("Ramona", () => {
       ...([1, press] as const),
     )
     expect(said.town!.talks.ann?.line).toBe("ramonaCannot")
+  })
+
+  it("waits until its hallway has light, where it is won back by hand", () => {
+    const [name] = Object.keys(innWorld.wings!)
+    const start = day("ramona", beginsAt("ramona") + 10)
+    const dark = { ...start, projects: { [name]: { stage: 1, work: 0 } } }
+    expect(isAtIt(start, "ramona", CONFIG)).toBe(true)
+    expect(isAtIt(dark, "ramona", CONFIG)).toBe(false)
   })
 })
 
