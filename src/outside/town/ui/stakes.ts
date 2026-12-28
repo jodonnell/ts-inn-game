@@ -1,3 +1,8 @@
+import { heardFrom } from "@/src/outside/combat/sim/raid/hearing"
+import type { Ground } from "@/src/outside/combat/sim/raid/ground"
+import { FOUND } from "@/src/outside/town/sim/gives"
+import { OWN_PACK } from "@/src/outside/town/sim/searching"
+import type { Street } from "@/src/outside/town/sim/stepStreet"
 import { isArm } from "@/src/outside/town/sim/arming"
 import { hasFuel } from "@/src/outside/town/sim/firstTrip"
 import { whatIn } from "@/src/outside/town/sim/packing"
@@ -7,8 +12,8 @@ import { worthOf } from "./townHud"
 
 /* How much somebody out there has to lose, and what of the music is heard for it. */
 
-/** The stems of the piece that is heard outside, by scripts/riffs/erlking.mjs. */
-export const STEMS = ["dread", "hooves", "break", "chase", "lure"] as const
+/** The stems of each piece that is heard outside, by scripts/make-riffs.mjs. */
+export const STEMS = ["dread", "pulse", "break", "chase", "lure"] as const
 export type Stem = (typeof STEMS)[number]
 
 export type Stakes = Readonly<{
@@ -41,9 +46,46 @@ export const stakesOf = (night: Night, id: string): Stakes => {
   return { much: isDear ? Math.max(DEAR_COUNTS, worth) : worth, isDear }
 }
 
+/** All that the music goes by, as it is now. */
+export type Moment = Stakes &
+  Readonly<{
+    /**
+     * Somebody is after one, and is heard doing it: the music gives away nobody whom one
+     * couldn't know of.
+     */
+    isHunted: boolean
+    /** What one looks into, how much of it is uncovered, and whether the last of that is rare. */
+    search: Readonly<{ spot: string; shown: number; isRare: boolean }> | null
+    /** The night's */
+    seed: number
+  }>
+
+const searchOf = (night: Night, id: string): Moment["search"] => {
+  const spot = night.searches[id]?.spot
+  if (spot === undefined || spot === OWN_PACK) return null
+  const shown = night.uncovered[spot]?.shown ?? 0
+  const last = night.lies[spot]?.[shown - 1]
+  const rarity = last && FOUND[last].rarity
+  return { spot, shown, isRare: rarity === "rare" || rarity === "odd" }
+}
+
+export const momentOf = (
+  ground: Ground,
+  { yard, night }: Street,
+  now: number,
+  id: string,
+): Moment => ({
+  ...stakesOf(night, id),
+  isHunted: heardFrom(ground, yard, now, yard.fighters[id]).some(
+    ({ id: foe }) => yard.foes[foe].mind?.mood === "chases",
+  ),
+  search: searchOf(night, id),
+  seed: night.seed,
+})
+
 /** From how much on each begins to be heard, and from where on all of it is. */
 const COMES_IN = {
-  hooves: [0, 0.3],
+  pulse: [0, 0.3],
   break: [0.25, 0.6],
   chase: [0.6, 1],
 } as const satisfies Partial<Record<Stem, readonly [number, number]>>
@@ -57,7 +99,7 @@ export const loudnessFor = ({
     Math.min(1, Math.max(0, (much - from) / (to - from)))
   return {
     dread: 1,
-    hooves: share(COMES_IN.hooves),
+    pulse: share(COMES_IN.pulse),
     break: share(COMES_IN.break),
     chase: share(COMES_IN.chase),
     lure: isDear ? 1 : 0,

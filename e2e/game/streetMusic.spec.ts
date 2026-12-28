@@ -33,19 +33,22 @@ test("the music outside begins with all of its stems in step, and none has a sea
         const [first, last] = [loopStart, loopEnd].map((each) =>
           Math.round(each * buffer.sampleRate),
         )
+        // Some are silent there, which is no seam.
         let [off, loud] = [0, 0]
         for (let i = 0; i < 2000; i += 1) {
           off += (all[first + i] - all[last + i]) ** 2
           loud += all[first + i] ** 2
         }
-        loops.push({ when, from, seam: Math.sqrt(off / loud) })
+        loops.push({ when, from, seam: Math.sqrt(off / (loud + 0.01)) })
       }
       return start.call(this, when, from)
     }
   })
   const inn = afternoonInTown(innWorld, { seed: 5, players: ["p1"] })
   const out = goOut(inn, inn.town!)
-  const night = unhunted(out.town!.night!)
+  const before = unhunted(out.town!.night!)
+  // Which piece is the first goes by it: the live key has no stems.
+  const night = { ...before, seed: 0 }
   await page.addInitScript(
     (state) => {
       window.__newGameTestTown = () => state

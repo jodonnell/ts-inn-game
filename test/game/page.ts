@@ -60,8 +60,13 @@ const streetMusic = vi.hoisted(() => ({
   isPaused: false,
   volume: 1,
 }))
+const nobody = vi.hoisted(() => () => null)
 vi.mock("@/src/outside/town/ui/streetMusic", () => ({
-  createStreetMusic: () => ({
+  ...{ PIECES: [], createStreetMusic: nobody },
+}))
+vi.mock("@/src/outside/town/ui/liveKey", () => ({ createLiveKey: nobody }))
+vi.mock("@/src/outside/town/ui/turns", () => ({
+  inTurns: () => ({
     follow(stakes: typeof streetMusic.now) {
       streetMusic.isPaused = false
       streetMusic.now = stakes
