@@ -135,6 +135,35 @@ describe("the inn out there, without power", () => {
     town.fetch(null)
   })
 
+  it("has a pipe to the old barrel beside its door once that is built, and water in it by how full it is", () => {
+    const boxAt = (name: string) => {
+      const each = town.group.getObjectByName(name)!
+      return each.visible ? new Box3().setFromObject(each) : null
+    }
+    const old = things.find(({ kind }) => kind === "rainBarrel")!
+    expect(Math.hypot(old.x - door.x, old.y - door.z)).toBeLessThan(4)
+    town.barrel(null)
+    expect(boxAt("pipe to the barrel")).toBeNull()
+    expect(boxAt("water in the barrel")).toBeNull()
+    const waterAt = (level: number) => {
+      town.barrel(level)
+      expect(boxAt("pipe to the barrel")).not.toBeNull()
+      return boxAt("water in the barrel")!
+    }
+    const [low, high] = [waterAt(0.2), waterAt(1)]
+    expect(high.max.y).toBeGreaterThan(low.max.y)
+    for (const { min, max } of [low, high]) {
+      expect(min.x).toBeGreaterThan(old.x)
+      expect(max.x).toBeLessThan(old.x + old.width)
+      expect(min.z).toBeGreaterThan(old.y)
+      expect(max.z).toBeLessThan(old.y + old.depth)
+    }
+    town.barrel(0)
+    expect(boxAt("pipe to the barrel")).not.toBeNull()
+    expect(boxAt("water in the barrel")).toBeNull()
+    town.barrel(null)
+  })
+
   it("has nothing worked out again as long as that is as it was", () => {
     turn(true)
     expect(town.power(true)).toBeNull()

@@ -615,6 +615,7 @@ export const createYardView = ({
         town.isDark(),
       )
       town.fetch(home?.fetches(current, alpha) ?? null)
+      town.barrel(home?.barrel(current) ?? null)
       // On the first trip it is only a dark board, which says what it says at the end of the opening.
       if (spelled || isFirst) sign?.spell(spelled?.letters ?? [])
       // Nobody has to find home on a postcard.

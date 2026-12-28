@@ -26,6 +26,7 @@ import { buildInn } from "./home"
 import { dressLakeside, lightJetty } from "./lakeside"
 import { createMist } from "./lakesideMist"
 import { createPools } from "./lakesideLight"
+import { createHomeBarrel } from "./homeBarrel"
 import { createHomeParts, type IsBuilt } from "./homeParts"
 import { createShowing } from "./homeShowing"
 import { createSmoke } from "./homeSmoke"
@@ -118,6 +119,7 @@ export const createTownScene = (
     ...{ inn: innMaterial, dark: darkMaterial, woods: material },
   })
   const fetching = createFetching(town.plan.lakeside, homeMaterial)
+  const barrel = createHomeBarrel(town.plan.lakeside, homeMaterial)
   const showing = createShowing(
     town.plan.lakeside,
     uniforms.uShown.value,
@@ -279,7 +281,7 @@ export const createTownScene = (
     take(inn, "inn", innMaterial)
     yield
     yield* parts.build()
-    group.add(fetching.make())
+    group.add(fetching.make(), ...barrel.make())
     yield
     life = scenery.createLife(material, toolsOf, hears, homeMaterial)
     group.add(life.group)
@@ -366,6 +368,8 @@ export const createTownScene = (
     },
     /** Has a van fetch somebody from the inn: how far it has gone, from 0 to 1, or null for none. */
     fetch: fetching.show,
+    /** How full the rain barrel by the front door is, from 0 to 1, or null before it is built. */
+    barrel: barrel.show,
     /** Whether nothing of the inn shines in the picture. */
     isDark: () => isDark,
     /** How many lamps there are, for looking at. */
@@ -439,6 +443,7 @@ export const createTownScene = (
         patterns.texture,
         parts,
         fetching,
+        barrel,
         map,
         material,
         homeMaterial,

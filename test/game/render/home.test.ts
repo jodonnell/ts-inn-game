@@ -3,6 +3,8 @@ import { HOME_LOOK } from "@/src/game/render/home"
 import { createGame } from "@/src/sim/state"
 import { cutPower } from "@/src/sim/power"
 import { innWorld } from "@/src/sim/rooms"
+import { goOut } from "@/src/game/sim/leaving"
+import { STORE_TRIALS } from "@/src/game/sim/tryStores"
 import { WING_TRIALS } from "@/src/game/sim/tryWing"
 import { FEVER } from "@/src/game/sim/events/numbers"
 import type { Fever } from "@/src/game/sim/events/state"
@@ -74,4 +76,13 @@ it("has a van out there while somebody who is ill is fetched, until it has gone"
   const { step } = begun()
   const goneAt = step - FEVER.drives / 2
   expect(withFever({ does: "leaves", goneAt })).toBe(0.5)
+})
+
+it("shows by the front door how full the rain barrel is, once that is built", () => {
+  const options = { seed: 5, players: ["ann"] }
+  const before = STORE_TRIALS["town-barrel"](innWorld, options)
+  expect(HOME_LOOK.barrel(before)).toBeNull()
+  const full = STORE_TRIALS["town-barrel-full"](innWorld, options)
+  expect(HOME_LOOK.barrel(full)).toBe(1)
+  expect(HOME_LOOK.barrel(goOut(full, full.town!))).toBe(1)
 })

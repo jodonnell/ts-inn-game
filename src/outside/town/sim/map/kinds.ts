@@ -143,7 +143,7 @@ export const LOW = [
   // Of the town along the highway
   ...(["lunchCounter", "pies", "hatch", "prep", "boothTable"] as const),
   ...(["shopCounter", "lift", "iceBox", "barrier"] as const),
-  ...(["campfire", "stretcher"] as const),
+  ...(["campfire", "stretcher", "rainBarrel"] as const),
 ] as const
 export const TALL = [
   ...(["lamp", "tree", "postbox", "booth", "kiosk", "car", "van"] as const),
