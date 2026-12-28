@@ -722,7 +722,11 @@ const areProjectsRight: Rule = ({ wings = {} }, state, config) =>
       (id === "kitchen"
         ? state.kitchen === null
         : isWing
-          ? Object.hasOwn(state.wings ?? {}, id) === stage > 0
+          ? Object.hasOwn(state.wings ?? {}, id) === stage > 0 &&
+            (stage === 0 ||
+              wings[id].guestRooms.every((room) =>
+                state.closedRooms.includes(room),
+              ))
           : state.closedRooms.includes(id) &&
             !Object.hasOwn(state.reopensOn, id))
     )

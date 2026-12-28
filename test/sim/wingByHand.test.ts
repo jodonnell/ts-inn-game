@@ -147,5 +147,10 @@ describe("the check of a state with such a wing", () => {
     expect(stateOf(shut, world)).toBeNull()
     const inDark = { ...projects, [room]: { stage: 0, work: 0 } }
     expect(stateOf({ ...cleared, projects: inDark }, world)).toBeNull()
+    const openInDark = {
+      ...{ ...cleared, reopensOn: { ...cleared.reopensOn, [room]: 0 } },
+      closedRooms: cleared.closedRooms.filter((each) => each !== room),
+    }
+    expect(stateOf(openInDark, world)).toBeNull()
   })
 })
