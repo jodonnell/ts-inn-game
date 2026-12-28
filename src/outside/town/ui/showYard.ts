@@ -24,8 +24,10 @@ import type { Locale } from "@/src/shared/ui/locale"
 import { MUSIC_VOLUMES, type MusicSetting } from "@/src/shared/session/memory"
 import { hummingIn } from "./humming"
 import { createPlaceAudio } from "./placeAudio"
-import { stakesOf } from "./stakes"
-import { createStreetMusic, type StreetMusic } from "./streetMusic"
+import { createLiveKey } from "./liveKey"
+import { momentOf } from "./stakes"
+import { createStreetMusic, PIECES, type StreetMusic } from "./streetMusic"
+import { inTurns } from "./turns"
 import type { Call } from "./townHud"
 import { createTownAudio, type TownAudio } from "./townAudio"
 import { createYardAudio } from "@/src/outside/combat/ui/yard/yardAudio"
@@ -112,7 +114,15 @@ export const showYard = ({
         ear && { map: mapOf(picture.yard.map), at: ear },
       )
       const night = picture.town?.night
-      if (!isQuiet && ear && night) music?.follow(stakesOf(night, playerId))
+      if (!isQuiet && ear && night)
+        music?.follow(
+          momentOf(
+            arenaOf("street", 0, picture.yard.map),
+            { yard: picture.yard, night },
+            Math.floor(picture.now),
+            playerId,
+          ),
+        )
       const { current } = game.getFrame()
       placeAudio?.follow(
         ...([current.weather, picture.weatherTime] as const),
@@ -140,7 +150,11 @@ export const showYard = ({
   if (forStreet) townAudio = createTownAudio(playerId)
   // After the sounds, as Howler only then has the context that it stays with.
   const context = Howler.ctx as AudioContext | null
-  if (forStreet && context) music = createStreetMusic({ context })
+  if (forStreet && context)
+    music = inTurns([
+      ...PIECES.map((piece) => createStreetMusic({ context, piece })),
+      createLiveKey({ context }),
+    ])
   const setMusic = (setting: MusicSetting) =>
     music?.setVolume(MUSIC_VOLUMES[setting])
   setMusic(musicSetting)

@@ -2,8 +2,18 @@ import { expect, it } from "vitest"
 import type { LootId } from "@/src/outside/town/sim/place"
 import { packOf } from "@/src/outside/town/sim/packing"
 import type { Freed, Night } from "@/src/outside/town/sim/state"
-import { loudnessFor, stakesOf, STEMS } from "@/src/outside/town/ui/stakes"
-import { street } from "../sim/field"
+import {
+  loudnessFor,
+  momentOf,
+  stakesOf,
+  STEMS,
+} from "@/src/outside/town/ui/stakes"
+import { RAID } from "@/src/outside/combat/sim/raid/numbers"
+import type { Mood } from "@/src/outside/combat/sim/raid/state"
+import { arenasOf } from "@/src/outside/town/sim/arenas"
+import { OWN_PACK } from "@/src/outside/town/sim/searching"
+import { TILE } from "@/src/outside/town/sim/place"
+import { FIELD, street, withFoe } from "../sim/field"
 
 const { night } = street(["ann", "ben"])
 const carrying = (...what: readonly LootId[]): Night => ({
@@ -73,4 +83,42 @@ it("has it heard while somebody is brought home", () => {
   expect(heardIn(baker("follows"))).toContain("lure")
   expect(heardIn(baker("ducks"))).toContain("lure")
   expect(heardIn(baker("hides"))).not.toContain("lure")
+})
+
+const { ways } = arenasOf(FIELD)
+const momentIn = (now: ReturnType<typeof street>) =>
+  momentOf(ways, now, 0, "ann")
+
+it("tells of a hunter only once they are after somebody, and near enough to be heard", () => {
+  const { pads, gallops } = RAID.hearing.reach
+  const hunted = (mood: Mood, far: number) => {
+    const from = street(["ann"])
+    const { x, y } = from.yard.fighters.ann
+    const there = withFoe(from, { x: x + far, y }, { kind: "clay" })
+    const { foe } = there.yard.foes
+    const foes = { foe: { ...foe, mind: { ...foe.mind!, mood } } }
+    return momentIn({ ...there, yard: { ...there.yard, foes } }).isHunted
+  }
+  expect(hunted("chases", gallops - TILE)).toBe(true)
+  expect(hunted("chases", gallops + TILE)).toBe(false)
+  expect(hunted("hunts", pads - TILE)).toBe(false)
+})
+
+it("tells what is searched, how much of it is uncovered, and if the last of that is rare", () => {
+  const { yard, night } = street(["ann"])
+  const searching = (spot: string, shown: number) =>
+    momentIn({
+      yard,
+      night: {
+        ...night,
+        lies: { box: ["tins", "silver"] },
+        uncovered: { box: { shown, took: 0 } },
+        searches: { ann: { spot, since: 0 } },
+      },
+    }).search
+  expect(momentIn({ yard, night }).search).toBeNull()
+  expect(searching(OWN_PACK, 0)).toBeNull()
+  expect(searching("box", 0)).toMatchObject({ spot: "box", isRare: false })
+  expect(searching("box", 1)).toMatchObject({ shown: 1, isRare: false })
+  expect(searching("box", 2)).toMatchObject({ shown: 2, isRare: true })
 })

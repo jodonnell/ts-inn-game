@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
-import { STEMS, type Stakes, type Stem } from "@/src/outside/town/ui/stakes"
+import { STEMS, type Moment, type Stem } from "@/src/outside/town/ui/stakes"
 import {
   createStreetMusic,
   PIECES,
@@ -9,8 +9,10 @@ import {
 } from "@/src/outside/town/ui/streetMusic"
 import { FakeAudio, loudnessAt } from "../../../shared/ui/fakeAudio"
 
-const NOTHING: Stakes = { much: 0, isDear: false }
-const ALL: Stakes = { much: 1, isDear: true }
+const NOTHING: Moment = {
+  ...{ much: 0, isDear: false, isHunted: false, search: null, seed: 1 },
+}
+const ALL: Moment = { ...NOTHING, much: 1, isDear: true }
 
 let audio: FakeAudio
 let music: StreetMusic
@@ -25,7 +27,7 @@ const load = async (piece: Piece) => {
 const open = (how = load) =>
   createStreetMusic({
     context: audio as unknown as AudioContext,
-    ...{ load: how, first: 0 },
+    ...{ load: how, piece: PIECES[0] },
   })
 
 beforeEach(() => {
@@ -43,10 +45,10 @@ afterEach(() => {
 })
 
 /** Lets it load, if it has to. */
-const follow = async (stakes: Stakes | null) => {
-  music.follow(stakes)
+const follow = async (moment: Moment | null) => {
+  music.follow(moment)
   await new Promise((resolve) => setTimeout(resolve))
-  music.follow(stakes)
+  music.follow(moment)
 }
 const going = () =>
   audio.started.filter(({ stopsAt }) => stopsAt > audio.currentTime + 2)
@@ -125,16 +127,6 @@ it("begins anew on the next trip", async () => {
   expect(going()).toEqual([])
   await follow(NOTHING)
   expect(going()[0].offset).toBe(offset)
-})
-
-it("plays the pieces in turns, one on each trip", async () => {
-  for (let trip = 0; trip <= PIECES.length; trip += 1) {
-    await follow(NOTHING)
-    // At home it is told again and again that there is no trip.
-    await follow(null)
-  }
-  expect(new Set(PIECES).size).toBeGreaterThan(1)
-  expect(loaded).toEqual([...PIECES, PIECES[0]])
 })
 
 it("is silent in a hidden window", async () => {

@@ -15,10 +15,10 @@ import lacrimosaLure from "@/assets/music/street/lacrimosa/lure.mp3"
 import lacrimosaPulse from "@/assets/music/street/lacrimosa/pulse.mp3"
 import lengths from "@/assets/music/street/stems.json" with { type: "json" }
 import { createLoader } from "@/src/shared/ui/recordings"
-import { loudnessFor, STEMS, type Stakes, type Stem } from "./stakes"
+import { loudnessFor, STEMS, type Moment, type Stem } from "./stakes"
 
 /*
- * The music outside: a piece on each trip, in stems which all go round together from the first, for each
+ * A piece of the music outside, in stems which all go round together from the first, for each
  * to come in at any time and be in step. How loud each is goes by what one has to lose.
  */
 
@@ -42,7 +42,6 @@ const FILES = {
   },
 } as const satisfies Record<keyof typeof lengths, Record<Stem, string>>
 export type Piece = keyof typeof FILES
-/** They come in turns. */
 export const PIECES = Object.keys(FILES) as readonly Piece[]
 
 /** Not kept from trip to trip: they are some 100 MB once they are decoded. */
@@ -53,7 +52,7 @@ const LOUDNESS: Readonly<Record<Stem, number>> = {
   ...{ dread: 0.24, pulse: 0.2, break: 0.21, chase: 0.16, lure: 0.14 },
 }
 
-type Trip = { piece: Piece; stems: Stems | null }
+type Trip = { stems: Stems | null }
 
 /** In seconds: an MP3 may begin a little late, so a round begins and ends so far into it. */
 const INTO = 0.1
@@ -65,8 +64,8 @@ const COMES_IN = 2
 const GONE = 0.8
 
 export type StreetMusic = Readonly<{
-  /** What somebody out there has to lose, or null once they are home. Call it for each picture. */
-  follow: (stakes: Stakes | null) => void
+  /** How it is for somebody out there, or null once they are home. Call it for each picture. */
+  follow: (moment: Moment | null) => void
   /** Silences it until it is told of again, and then goes on: for a game that stands still. */
   pause: () => void
   /** As a share of its usual loudness. */
@@ -76,21 +75,19 @@ export type StreetMusic = Readonly<{
 
 type StreetMusicOptions = Readonly<{
   context: AudioContext
+  piece: Piece
   load?: (piece: Piece) => Promise<Stems>
-  /** Which piece is the first, by its place: any, or whoever goes out once a day hears only one. */
-  first?: number
 }>
 
 export const createStreetMusic = ({
   context,
+  piece,
   load = loadStems,
-  first = Math.floor(Math.random() * PIECES.length),
 }: StreetMusicOptions): StreetMusic => {
   const out = context.createGain()
   out.connect(context.destination)
   /** The stems of this trip, once they have loaded. */
   let trip: Trip | null = null
-  let next = first
   /** How far into its round the piece is when it starts next. */
   let at = 0
   let going: Readonly<{
@@ -119,11 +116,7 @@ export const createStreetMusic = ({
     going = null
   }
 
-  const begin = (
-    piece: Piece,
-    stems: Stems,
-    mix: ReturnType<typeof loudnessFor>,
-  ) => {
+  const begin = (stems: Stems, mix: ReturnType<typeof loudnessFor>) => {
     const seconds = lengths[piece]
     const began = context.currentTime + LEAD
     const all = context.createGain()
@@ -156,16 +149,15 @@ export const createStreetMusic = ({
   document.addEventListener("visibilitychange", onHide)
 
   return {
-    follow(stakes) {
-      if (!stakes) {
+    follow(moment) {
+      if (!moment) {
         pause()
         trip = null
         at = 0
         return
       }
       if (!trip) {
-        const piece = PIECES[next++ % PIECES.length]
-        const own: Trip = { piece, stems: null }
+        const own: Trip = { stems: null }
         trip = own
         load(piece).then(
           (stems) => (own.stems = stems),
@@ -173,8 +165,8 @@ export const createStreetMusic = ({
         )
       }
       if (!trip.stems || isHidden() || context.state !== "running") return
-      const mix = loudnessFor(stakes)
-      if (!going) return begin(trip.piece, trip.stems, mix)
+      const mix = loudnessFor(moment)
+      if (!going) return begin(trip.stems, mix)
       for (const { stem, own } of going.each)
         if (mix[stem] !== told[stem])
           own.gain.setTargetAtTime(

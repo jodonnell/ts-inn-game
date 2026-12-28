@@ -1,3 +1,8 @@
+import { heardFrom } from "@/src/outside/combat/sim/raid/hearing"
+import type { Ground } from "@/src/outside/combat/sim/raid/ground"
+import { FOUND } from "@/src/outside/town/sim/gives"
+import { OWN_PACK } from "@/src/outside/town/sim/searching"
+import type { Street } from "@/src/outside/town/sim/stepStreet"
 import { isArm } from "@/src/outside/town/sim/arming"
 import { hasFuel } from "@/src/outside/town/sim/firstTrip"
 import { whatIn } from "@/src/outside/town/sim/packing"
@@ -40,6 +45,43 @@ export const stakesOf = (night: Night, id: string): Stakes => {
   const worth = Math.min(1, worthOf(found) / MOST)
   return { much: isDear ? Math.max(DEAR_COUNTS, worth) : worth, isDear }
 }
+
+/** All that the music goes by, as it is now. */
+export type Moment = Stakes &
+  Readonly<{
+    /**
+     * Somebody is after one, and is heard doing it: the music gives away nobody whom one
+     * couldn't know of.
+     */
+    isHunted: boolean
+    /** What one looks into, how much of it is uncovered, and whether the last of that is rare. */
+    search: Readonly<{ spot: string; shown: number; isRare: boolean }> | null
+    /** The night's */
+    seed: number
+  }>
+
+const searchOf = (night: Night, id: string): Moment["search"] => {
+  const spot = night.searches[id]?.spot
+  if (spot === undefined || spot === OWN_PACK) return null
+  const shown = night.uncovered[spot]?.shown ?? 0
+  const last = night.lies[spot]?.[shown - 1]
+  const rarity = last && FOUND[last].rarity
+  return { spot, shown, isRare: rarity === "rare" || rarity === "odd" }
+}
+
+export const momentOf = (
+  ground: Ground,
+  { yard, night }: Street,
+  now: number,
+  id: string,
+): Moment => ({
+  ...stakesOf(night, id),
+  isHunted: heardFrom(ground, yard, now, yard.fighters[id]).some(
+    ({ id: foe }) => yard.foes[foe].mind?.mood === "chases",
+  ),
+  search: searchOf(night, id),
+  seed: night.seed,
+})
 
 /** From how much on each begins to be heard, and from where on all of it is. */
 const COMES_IN = {
