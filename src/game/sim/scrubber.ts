@@ -2,7 +2,8 @@ import { CONFIG } from "@/src/sim/config"
 import type { WholeState } from "./state"
 
 /*
- * What the scrubber is made better by, step by step: a bigger filter, and a battery to run on. How each is built is
+ * What the scrubber is made better by, step by step: a bigger filter, a battery to run on, and a seal
+ * that no surge gets through: see surge.ts. How each is built is
  * in projects.ts in src/sim/config, and what the air does is in air.ts.
  */
 

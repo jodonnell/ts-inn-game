@@ -99,8 +99,8 @@ export type TownWords = Readonly<{
   fuelFor: (days: number) => string
   /** The air at the inn, while it isn't good: the scrubber is at it, it clears by itself, has no power, it is nearly gone, or the filter is full. */
   air: Readonly<Record<"clears" | "airs" | "bad" | "worst" | "clogged", string>>
-  /** At the inn, as a surge comes and while it is there. */
-  surge: Readonly<Record<"warns" | "on", string>>
+  /** At the inn, as a surge comes and while it is there, and of both once the scrubber is sealed. */
+  surge: Readonly<Record<"warns" | "on" | "sealed", string>>
   isDry: string
   hasNoFood: string
   opensAt: string
@@ -571,6 +571,8 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
     surge: {
       warns: "The air is turning. Is there enough in the tank?",
       on: "Bad air all around. The generator burns twice as much.",
+      sealed:
+        "There's bad air about. The scrubber is sealed, and doesn't mind.",
     },
     air: {
       clears: "The air is still bad, but the scrubber is at it.",
@@ -1073,6 +1075,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
     surge: {
       warns: "El aire está cambiando. ¿Queda bastante en el depósito?",
       on: "Mal aire por todas partes. El generador gasta el doble.",
+      sealed: "Ronda el mal aire. El depurador tiene su junta, y ni se inmuta.",
     },
     air: {
       clears: "El aire aún es malo, pero el depurador está en ello.",

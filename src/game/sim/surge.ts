@@ -1,11 +1,12 @@
 import { SURGE, surgeAt, surgeOn, type SurgeNow } from "@/src/shared/sim/surge"
 import { dayAt, STEPS_PER_MINUTE } from "@/src/shared/sim/weather"
+import { hasStep } from "./scrubber"
 import { nowOf } from "./weather"
 import type { WholeState } from "./state"
 
 /*
  * What a surge does in a game with something outside: the generator has twice as much to do, as
- * the air of the inn has, and all who hunt in the street are on edge. When one comes is said in
+ * the air of the inn has, unless the scrubber is sealed, and all who hunt in the street are on edge. When one comes is said in
  * src/shared/sim/surge.ts. There are none before the first filter for a mask is made, as less than
  * a minute outdoors leaves no time to get home.
  */
@@ -32,8 +33,11 @@ const surgingIn = (state: Timed, steps: number): number => {
 }
 
 /** For how many steps' worth the generator has burnt in so many up to now. */
-export const burntIn = (state: Timed, steps: number): number =>
-  steps + (BURNS - 1) * surgingIn(state, steps)
+export const burntIn = (
+  state: Timed & Pick<WholeState, "projects">,
+  steps: number,
+): number =>
+  hasStep(state, "seal") ? steps : steps + (BURNS - 1) * surgingIn(state, steps)
 
 /** From now on there are surges, once there is a filter for the first time. */
 export const withSurges = (state: WholeState): WholeState => {
