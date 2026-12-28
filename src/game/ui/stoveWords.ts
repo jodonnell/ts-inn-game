@@ -121,11 +121,11 @@ export const STOVE_WORDS: Readonly<Record<Locale, StoveWords>> = {
     andGood: "y algo bueno",
     lacks: {
       food: "No hay comida suficiente",
-      good: "No hay nada bueno en el arcón: melocotón, vino o café",
+      good: "No hay nada bueno en el baúl: melocotón, vino o café",
     },
     isPicked: "Esta noche",
     has: (portions, heads) =>
-      `${heads} bocas, y ${portions === 1 ? "1 ración" : `${portions} raciones`} para la cena`,
+      `${heads === 1 ? "1 boca" : `${heads} bocas`}, y ${portions === 1 ? "1 ración" : `${portions} raciones`} para la cena`,
     pick: "cenar eso",
     does: (now) => `Elegir la cena (ahora: ${now.toLowerCase()})`,
     tonight: {
