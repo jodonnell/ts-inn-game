@@ -287,7 +287,8 @@ const isTownRight = ({ yard, town, players }: WholeState) => {
   )
 }
 
-const isStoreRight = ({ yard, town, players }: WholeState) =>
+const isStoreRight = ({ yard, town, players, projects }: WholeState) =>
+  (!projects?.shelves || (town?.shelves ?? 0) === projects.shelves.stage) &&
   (!town || isWellPacked(town.chest, roomOfChest(town.shelves))) &&
   Object.values(town?.packs ?? {}).every(
     (pack) =>

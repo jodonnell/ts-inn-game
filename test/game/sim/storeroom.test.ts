@@ -245,24 +245,24 @@ describe("what is made for a trip", () => {
 describe("shelves over the chest", () => {
   const SOAPS = CHEST.columns * CHEST.rows
   const full = chestOf(Array.from({ length: SOAPS }, () => "soap" as const))
+  /** An inn in which none are to be built any more. */
+  const built = (): WholeState => {
+    const { shelves: _, ...projects } = begun().projects!
+    void _
+    return { ...begun(), projects }
+  }
 
   it("have what comes when the chest is full, and are the inn's too", () => {
-    const at = (shelves?: number) =>
-      begun().town && {
-        ...begun().town!,
-        chest: full,
-        ...(shelves && { shelves }),
-      }
-    expect(whatIn(gained(at()!, "comb").chest)).not.toContain("comb")
-    const put = gained(at(1)!, "comb")
+    const town = { ...begun().town!, chest: full }
+    expect(whatIn(gained(town, "comb").chest)).not.toContain("comb")
+    const put = gained({ ...town, shelves: 1 }, "comb")
     expect(whatIn(put.chest)).toContain("comb")
     expect(innHas(put, "comb")).toBe(1)
-    const state = begun()
-    expect(isLetIn(withTown(state, put))).toBe(true)
+    expect(isLetIn(withTown(built(), put))).toBe(true)
   })
 
   it("aren't taken from a friend's window if there are too few or many", () => {
-    const state = begun()
+    const state = built()
     const last = { what: "soap", x: 0, y: roomOfChest(1).rows - 1 } as const
     const isRight = (more: object) =>
       isLetIn(withTown(state, more as Partial<Town>))

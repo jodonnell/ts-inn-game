@@ -57,6 +57,7 @@ import { stored } from "./stored"
 import { stove } from "./stove"
 import { generator, pallet } from "./generator"
 import { scrubber } from "./scrubber"
+import { shelves } from "./storeShelves"
 import { larder, linens, storeChest, towelShelves } from "./supplies"
 import { dryer, MACHINE_TOP, washer } from "./washing"
 import { aged, isInCloth, seedOf, threadbare, withered } from "./wear"
@@ -743,7 +744,8 @@ const KEPT: readonly Piece[] = [
   ...(["ham", "cheese", "tomato", "board", "stool"] as const),
   ...(["bottles", "barsink", "counter", "barstool"] as const),
   ...(["bartable", "jukebox"] as const),
-  "stored",
+  // Its boards are straight, wherever it leans.
+  ...(["shelves", "stored"] as const),
 ]
 const CUSHIONED: readonly Piece[] = ["settee", "armchair", "daybed"]
 
@@ -787,7 +789,7 @@ export const FURNITURE: Readonly<
     can: bagCan,
   },
   ...{ rail: towelRail, linens, towels: towelShelves, larder, washer, dryer },
-  ...{ chest: storeChest },
+  ...{ chest: storeChest, shelves },
   ...{ generator, fuel: pallet, scrubber },
   ...{ trays: trayShelf, toaster, cooker, sink, rack, trash },
   ...{ juicer: cupboard, griddle: cupboard, pass, pot: cupboard },

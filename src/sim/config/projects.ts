@@ -9,7 +9,9 @@ export type Material = "wood" | "metal" | "burner" | "pots"
 type WingRoomId = `room-${6 | 7 | 8 | 9 | 10}`
 
 export type ProjectId =
-  "kitchen" | ("room-4" | "room-5") | ("east-wing" | WingRoomId)
+  | ("kitchen" | ("room-4" | "room-5") | ("east-wing" | WingRoomId))
+  // More room for what is brought home
+  | "shelves"
 
 /** One stage of a project. */
 export type StagePlan = Readonly<{
@@ -18,11 +20,11 @@ export type StagePlan = Readonly<{
   /** How many steps one person takes for it. */
   workSteps: number
   /**
-   * Where it is worked on: at the furniture of this kind in the kitchen, at the door of a
+   * Where it is worked on: at the furniture of this kind, at the door of a
    * room that is boarded up, where the way into a wing is, or below the first lamp in the
    * hallway of that.
    */
-  at: "pass" | "cooker" | "pot" | "door" | "site" | "lamp"
+  at: "pass" | "cooker" | "pot" | "shelves" | "door" | "site" | "lamp"
 }>
 
 /** 20 seconds */
@@ -68,6 +70,13 @@ const ALL: Readonly<
   "room-8": { stages: WING_ROOM },
   "room-9": { stages: WING_ROOM },
   "room-10": { stages: WING_ROOM },
+  // Two boards of a rack each, and the upper ones hang on brackets
+  shelves: {
+    stages: [
+      { takes: { wood: 2 }, workSteps: STAGE, at: "shelves" },
+      { takes: { wood: 2, metal: 1 }, workSteps: STAGE, at: "shelves" },
+    ],
+  },
 }
 
 /** What a kitchen that was built can make from the first. */

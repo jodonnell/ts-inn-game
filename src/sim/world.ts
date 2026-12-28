@@ -88,6 +88,8 @@ export type Furniture = Rect &
       | "larder"
       // and a chest beside it, for all else that was brought home
       | "chest"
+      // An old rack there without its boards, for more of that: see projects.ts
+      | "shelves"
       // Beside them, for used linen
       | "washer"
       | "dryer"

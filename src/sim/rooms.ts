@@ -875,7 +875,9 @@ const supplyCloset: RoomPlan = {
     { ...box(7, 5, 3, 0.5), kind: "larder" },
     // Beside it, where one gets to it from the hallway's door
     { ...box(5.6, 4.4, 1.35, 0.6), kind: "chest" },
-    // Against the left wall, on the way to the lean-to
+    // Against the left wall, across from the chest: far enough from the linens to be alone in reach
+    { ...box(1, 3.05, 0.5, 2), kind: "shelves" },
+    // On the way to the lean-to
     { ...box(1, 5.1, 0.7, 1.7), kind: "fuel" },
   ],
   // In the front corner, on the side of the dryer. Nowhere is it in reach together with that,
@@ -896,7 +898,7 @@ const supplyCloset: RoomPlan = {
     rugs: [{ ...box(1.6, 2.3, 7.1, 0.9), kind: "runner" }],
     standing: [],
     hanging: [
-      { x: 1, y: 3, facing: "east", width: 1.4, kind: "shelf" },
+      { x: 1, y: 5.65, facing: "east", width: 0.9, kind: "shelf" },
       // What it should hold, by the door
       { x: 7.5, y: 1, facing: "south", width: 0.8, kind: "notes" },
       { x: 8.7, y: 1, facing: "south", width: 1.5, kind: "toiletries" },

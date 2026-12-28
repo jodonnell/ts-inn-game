@@ -6,11 +6,11 @@ import { doorOf } from "./doors"
 import type { Job, Work } from "./jobs"
 import { menuWith } from "./menu"
 import type { GameState, Project } from "./state"
-import { middleOf, roomAt, type Rect, type World } from "./world"
+import { middleOf, roomAt, type Rect, type RoomMap, type World } from "./world"
 
 /*
  * What is built by hand, stage after stage, in place of being bought: the kitchen, the
- * rooms that are boarded up, and a wing. Only an inn with a town around it has any. Once the
+ * rooms that are boarded up, a wing, and shelves for the storeroom, which are at a piece of furniture. Only an inn with a town around it has any. Once the
  * way into the wing is cleared the inn has it, see wings.ts, and once there is light in its
  * hallway each of its rooms is there to be built. What a stage takes
  * comes from there, so the inn is told whether it is at hand, by `ready`, and says that it is
@@ -21,14 +21,27 @@ export type { Material, ProjectId }
 
 export const PROJECT_IDS = Object.keys(CONFIG.projects) as readonly ProjectId[]
 
+/** Those that are at a piece of furniture of this name, wherever that stands, and open nothing. */
+const FITTINGS = ["shelves"] as const satisfies readonly ProjectId[]
+
+export const isFitting = (id: ProjectId): boolean =>
+  FITTINGS.some((each) => each === id)
+
+const pieceIn = (rooms: readonly RoomMap[], name: string) =>
+  rooms
+    .flatMap(({ furniture }) => furniture)
+    .find(({ kind }) => kind === name) ?? null
+
 /** Those that an inn like this can have before any is done: not the rooms of a later wing. */
 export const projectsAtFirst = ({
   guestRooms,
+  rooms,
   wings = {},
-}: Pick<World, "guestRooms" | "wings">): readonly ProjectId[] =>
+}: Pick<World, "guestRooms" | "rooms" | "wings">): readonly ProjectId[] =>
   PROJECT_IDS.filter(
     (id) =>
       id === "kitchen" ||
+      (isFitting(id) && pieceIn(Object.values(rooms), id) !== null) ||
       Object.hasOwn(guestRooms, id) ||
       Object.hasOwn(wings, id),
   )
@@ -85,12 +98,11 @@ export const placeOfWork = (
   if (at === undefined) return null
   if (at === "site") return world.wings?.[id]?.site ?? null
   if (at === "lamp") return belowLampOf(world, id)
-  if (at !== "door")
-    return (
-      world.rooms[world.kitchen ?? ""]?.furniture.find(
-        ({ kind }) => kind === at,
-      ) ?? null
-    )
+  if (isFitting(id)) return pieceIn(Object.values(world.rooms), at)
+  if (at !== "door") {
+    const kitchen = world.rooms[world.kitchen ?? ""]
+    return kitchen ? pieceIn([kitchen], at) : null
+  }
   const door = doorOf(world, id)
   // As it is in the room that it is seen from
   const outer = door && world.rooms[door.to.room]
@@ -163,6 +175,7 @@ const withBuilt = (
       projects: { ...state.projects, ...Object.fromEntries(rooms) },
     }
   }
+  if (isFitting(id)) return state
   if (id !== "kitchen")
     return { ...state, reopensOn: { ...state.reopensOn, [id]: today } }
   const menu = menuWith(builtKitchenCooks, today)

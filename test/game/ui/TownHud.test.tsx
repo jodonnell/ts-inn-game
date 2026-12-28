@@ -312,7 +312,7 @@ describe("the chest", () => {
   it("has things dragged to a cell of either side", () => {
     const CELL = 50
     const LEFT = { there: 0, pack: 500 }
-    let high = CHEST.rows
+    let high: number = CHEST.rows
     vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(
       function (this: Element) {
         const side = this.getAttribute("data-side") as keyof typeof LEFT | null

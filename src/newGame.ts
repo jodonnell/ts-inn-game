@@ -48,6 +48,7 @@ import { AIR_TRIALS, airInTown } from "@/src/game/sim/airTryOut"
 import { FEVER_LATE, lateFever } from "@/src/game/sim/feverTryOut"
 import { eventInTown, TOWN_TRIALS } from "@/src/game/sim/events/tryOut"
 import { RESIDENT_TRIALS } from "@/src/game/sim/tryResidents"
+import { STORE_TRIALS } from "@/src/game/sim/tryStores"
 import { WING_TRIALS } from "@/src/game/sim/tryWing"
 import { storeOf } from "@/src/game/sim/storeroom"
 import { innOf, streetOf } from "@/src/game/session/apart"
@@ -81,6 +82,7 @@ import {
   lookAtSign,
 } from "@/src/game/render/titlePicture"
 import { createScrubberView } from "@/src/game/render/scrubber"
+import { createStoreShelvesView } from "@/src/game/render/storeShelves"
 import { createTrophyView } from "@/src/game/render/trophy"
 import { createSkipping, type Skipping } from "@/src/game/session/skipping"
 import { mountUi } from "@/src/game/ui"
@@ -147,7 +149,7 @@ const SET_UP = [
   ],
 ]
 /** Those that begin next to who lives at the inn, or to its wing. */
-const HOME_TRIALS = { ...RESIDENT_TRIALS, ...WING_TRIALS }
+const HOME_TRIALS = { ...RESIDENT_TRIALS, ...WING_TRIALS, ...STORE_TRIALS }
 const isAirTrial = (event: string) => AIR_TRIALS.find((each) => each === event)
 /** And in what is built for players, for them to say how it is. */
 const FOR_PLAYERS = [
@@ -259,6 +261,8 @@ const stroll = () => {
  * makes to be paid for: see tryResidents.ts in src/game/sim.
  * `?event=town-wing` begins at the way into the wing, half cleared, and `?event=town-wing-open` in
  * its hallway, with some of its rooms open: see tryWing.ts there.
+ * `?event=town-shelves` begins at the rack in the storeroom, with a full chest and all that its
+ * shelves take: see tryStores.ts there.
  * `?event=town-bad-air` begins shortly before the air at the inn gets bad, and `town-no-air`
  * before there is none left. `town-surge` begins shortly before a surge is told of: see airTryOut.ts.
  * `town-fever-late` begins some hours before it is too late for a guest who is ill.
@@ -447,6 +451,7 @@ const showGame = ({
     ...{ container, doorCards, isShown, withOthers: asDrawn },
     more: [
       ...[createTrophyView, createLarderView, createGeneratorView],
+      createStoreShelvesView,
       ...[createLanternView, createOpeningThings, createOpeningLights],
       ...[createNightLight, createOpeningGuide, createKeyGuide, createDoorstep],
       ...[createBreakfastView, createEventsView, createScrubberView],

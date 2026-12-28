@@ -580,6 +580,9 @@ describe("the street", () => {
   })
 })
 
+/** What stands in the closet for what is brought home, and for the bags. */
+const OF_THE_TOWN = ["can", "larder", "chest", "fuel", "shelves"]
+
 describe("the supply closet", () => {
   const { hallway } = innWorld.rooms
   const closet = innWorld.rooms["supply-closet"]
@@ -626,7 +629,7 @@ describe("the supply closet", () => {
 
   it("has shelves of linens and of towels, a washer and a dryer against its back wall", () => {
     const pieces = closet.furniture.filter(
-      ({ kind }) => !["can", "larder", "chest", "fuel"].includes(kind),
+      ({ kind }) => !OF_THE_TOWN.includes(kind),
     )
     expect(pieces.map(({ kind }) => kind).sort()).toEqual([
       ...["dryer", "linens", "towels", "washer"],
@@ -678,7 +681,7 @@ describe("the supply closet", () => {
     expect(isStuck(before, closet, CONFIG)).toBe(false)
     expect(isInReach(before, chest, CONFIG)).toBe(true)
     const others = closet.furniture.filter(
-      ({ kind }) => !["larder", "chest", "fuel"].includes(kind),
+      ({ kind }) => !["larder", "chest", "fuel", "shelves"].includes(kind),
     )
     const byChest = places.filter(
       (at) => at.y < chest.y && isInReach(at, chest, CONFIG),
@@ -689,6 +692,25 @@ describe("the supply closet", () => {
     // It is in the way of no door.
     for (const door of closet.doors)
       expect(places.some((at) => isInReach(at, door, CONFIG))).toBe(true)
+  })
+
+  it("has a rack for shelves on its left wall, where one works on it and nothing else is in the way", () => {
+    const rack = closet.furniture.find(({ kind }) => kind === "shelves")!
+    expect(rack.x).toBe(closet.floors[0].x)
+    for (const other of closet.furniture)
+      if (other !== rack) expect(isOverlapping(rack, other)).toBe(false)
+    const places = placesIn()
+    const before = places.filter((at) => isInReach(at, rack, CONFIG))
+    const chest = closet.furniture.find(({ kind }) => kind === "chest")!
+    // E would be for that, and for whatever one takes there or goes through.
+    const others = [chest, closet.can!, ...closet.doors]
+    const alone = before.filter((at) =>
+      others.every((other) => !isInReach(at, other, CONFIG)),
+    )
+    expect(alone.length).toBeGreaterThan(10)
+    // The doors are all still in reach, and so is what stands beside it.
+    for (const thing of [...closet.furniture, ...closet.doors])
+      expect(places.some((at) => isInReach(at, thing, CONFIG))).toBe(true)
   })
 
   /** Every place on its floor that one can walk to from its door. */
@@ -726,7 +748,7 @@ describe("the supply closet", () => {
     const can = closet.can!
     // There is nothing to press at the larder, nor where fuel stands.
     const others = closet.furniture.filter(
-      ({ kind }) => !["can", "larder", "chest", "fuel"].includes(kind),
+      ({ kind }) => !OF_THE_TOWN.includes(kind),
     )
     const byCan = places.filter((at) => isInReach(at, can, CONFIG))
     // From where they walk straight up to it, and more

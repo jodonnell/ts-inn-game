@@ -47,7 +47,7 @@ import type {
 import { isDownstairs, isFetchingCoffee } from "../stays"
 import { OFFERS } from "../talking"
 import { towelIdsOf } from "../towels"
-import { isProject, projectsOf, stageOf } from "../projects"
+import { isFitting, isProject, projectsOf, stageOf } from "../projects"
 import { rainOn } from "../weather"
 import { isLate } from "../wishes"
 import { middleOf, roomAt, type World } from "../world"
@@ -727,8 +727,9 @@ const areProjectsRight: Rule = ({ wings = {} }, state, config) =>
               wings[id].guestRooms.every((room) =>
                 state.closedRooms.includes(room),
               ))
-          : state.closedRooms.includes(id) &&
-            !Object.hasOwn(state.reopensOn, id))
+          : isFitting(id) ||
+            (state.closedRooms.includes(id) &&
+              !Object.hasOwn(state.reopensOn, id)))
     )
   })
 
