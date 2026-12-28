@@ -5,6 +5,7 @@ import {
   dayAt,
   firstWeather,
   isWeather,
+  rainBetween,
   spellsOn,
   strikesAbout,
   withBrought,
@@ -191,5 +192,54 @@ describe("weather that something has brought", () => {
   it("isn't taken from a friend's window if it is wrong", () => {
     const wrong = { ...spell, over: spell.from }
     expect(isWeather({ seed: 5, brought: wrong })).toBe(false)
+  })
+})
+
+describe("how much has fallen", () => {
+  /** The same minute by minute, as it is seen to rain. */
+  const seenFalling = (weather: Weather, from: number, to: number) => {
+    let sum = 0
+    for (let now = from; now < to; now += 1)
+      sum += strengthAt(weather, now + 0.5)
+    return sum
+  }
+  const drawn: Weather = { seed: 5 }
+  const START = 4 * HOUR
+  const DAY = MINUTES_PER_DAY
+
+  it("is as hard as it rained, for as long as it did", () => {
+    const stretches = [
+      [START, START + 3 * DAY],
+      // From the middle of one into the middle of another
+      [START + 0.5 * DAY, START + 8.6 * DAY],
+    ]
+    for (const weather of [
+      drawn,
+      asked(5, "rain", 90),
+      firstWeather(5, 1, [RAIN]),
+    ])
+      for (const [from, to] of stretches) {
+        const sum = seenFalling(weather, from, to)
+        expect(sum).toBeGreaterThan(0)
+        expect(Math.abs(rainBetween(weather, from, to) - sum)).toBeLessThan(1)
+      }
+  })
+
+  it("is counted on from any time within a spell", () => {
+    const weather = firstWeather(5, 1, [RAIN])
+    const { from, full, clearsFrom, over } = RAIN
+    const all = rainBetween(weather, from, over)
+    for (const now of [(from + full) / 2, full, clearsFrom, over - 5]) {
+      const before = rainBetween(weather, from, now)
+      expect(before).toBeCloseTo(seenFalling(weather, from, now), 1)
+      expect(before + rainBetween(weather, now, over)).toBeCloseTo(all, 6)
+    }
+  })
+
+  it("is nothing while it is dry, nor between a time and one before it", () => {
+    expect(rainBetween(asked(5, "dry", 0), 0, 5 * DAY)).toBe(0)
+    expect(rainBetween(drawn, 3 * DAY, DAY)).toBe(0)
+    const [{ spell }] = all
+    expect(rainBetween({ seed: all[0].seed }, spell.over, spell.over)).toBe(0)
   })
 })
