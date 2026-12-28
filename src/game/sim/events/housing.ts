@@ -14,6 +14,27 @@ import { STANDS } from "./numbers"
 
 /* Those whom an event brings in to ask for a room: where they stand, and how they get one. */
 
+/** All places in the lobby where one can stand, in the middle of each tile. */
+export const standingRoom = (
+  world: World,
+  config: Config,
+): readonly Place[] => {
+  const { unitsPerTile: tile } = config
+  const lobby = world.rooms[roomAt(world, world.desk)]
+  const across = Math.floor(lobby.width / tile)
+  return Array.from(
+    { length: across * Math.floor(lobby.height / tile) },
+    (_, i) => ({
+      x: Math.round(lobby.x + ((i % across) + 0.5) * tile),
+      y: Math.round(lobby.y + (Math.floor(i / across) + 0.5) * tile),
+    }),
+  ).filter(
+    (place) =>
+      world.rooms[findRoom(world, place) ?? ""] === lobby &&
+      !isStuck(place, lobby, config),
+  )
+}
+
 const known = new WeakMap<World, readonly Place[]>()
 
 /** Where the two stand in the lobby: out of the way of who queues, and apart. */
@@ -23,18 +44,9 @@ export const standsIn = (world: World, config: Config): readonly Place[] => {
   const { unitsPerTile: tile } = config
   const { desk } = world
   const lobby = world.rooms[roomAt(world, desk)]
-  const across = Math.floor(lobby.width / tile)
-  const all = Array.from(
-    { length: across * Math.floor(lobby.height / tile) },
-    (_, i) => ({
-      x: Math.round(lobby.x + ((i % across) + 0.5) * tile),
-      y: Math.round(lobby.y + (Math.floor(i / across) + 0.5) * tile),
-    }),
-  )
+  const all = standingRoom(world, config)
     .filter(
       (place) =>
-        world.rooms[findRoom(world, place) ?? ""] === lobby &&
-        !isStuck(place, lobby, config) &&
         place.y >= desk.y - STANDS.fromDesk * tile &&
         farBetween(place, desk) >= STANDS.fromDesk * tile &&
         lobby.doors.every(
