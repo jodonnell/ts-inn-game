@@ -1,0 +1,25 @@
+/*
+ * What is said and told of the events that only a game with a town has, by names: the words are
+ * in src/game/ui/eventWords.ts.
+ */
+
+type Line = Readonly<{
+  /** Of how many parts it is, one after another. */
+  pages: number
+  /** Who hears it out agrees to something by that, and who walks off doesn't. */
+  offers?: true
+}>
+
+export const EVENT_LINES = {
+  /** Who has no mask: at the door, while they are odd, and in the evening */
+  noMaskAsks: { pages: 3, offers: true },
+  noMaskIsOdd: { pages: 1 },
+  noMaskThanks: { pages: 2 },
+} as const satisfies Readonly<Record<string, Line>>
+export type EventLineId = keyof typeof EVENT_LINES
+
+export const eventLineOf = (id: EventLineId): Line => EVENT_LINES[id]
+
+/** What is told to everybody for a moment. */
+export const NOTES = { noMaskKnocks: 0, noMaskLeft: 0 } as const
+export type NoteId = keyof typeof NOTES

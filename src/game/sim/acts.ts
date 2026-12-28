@@ -21,6 +21,7 @@ import { DAY } from "@/src/outside/town/sim/hours"
 import { lineOf, type HeardId, type LineId } from "@/src/outside/town/sim/lines"
 import { bakesAt, besideBeds, besideDoor } from "./places"
 import { isAtGenerator, lacksFor, refuel } from "./generator"
+import { doEventAct, eventActOf, type EventAct } from "./events/acts"
 import type { Town } from "./state"
 import { innHas, isAtChest, opened, takenOut } from "./storeroom"
 
@@ -43,6 +44,8 @@ export type Act =
   | Readonly<{ kind: "giveBread"; guest: string }>
   | Readonly<{ kind: "eat"; meal: MealId }>
   | Readonly<{ kind: "rest" }>
+  /** What has to do with what the day brought: see events/. */
+  | Readonly<{ kind: "event"; act: EventAct }>
 
 const tiles = (many: number, { unitsPerTile }: Config) => many * unitsPerTile
 /** How near one has to be, in tiles: to who speaks, and to a thing. */
@@ -168,6 +171,8 @@ export const actOf = (
   const { id, place } = player
   if (town.looks?.[id]) return null
   if (town.talks[id]) return { kind: "goOn" }
+  const event = eventActOf(world, state, player, config)
+  if (event?.isNews) return { kind: "event", act: event }
   const near = [BAKER, town.patient.id, ...(town.teller ? [town.teller] : [])]
     .map((who) => ({ who, at: placeOfTalker(state, who) }))
     .filter(({ at }) => at && isBeside(world, at, place, TALKS, config))
@@ -206,6 +211,7 @@ export const actOf = (
   // A good day is wished to who has nothing else to say.
   const isGreeting = tap?.kind === "greet" && tap.guest === old?.who
   if (tap && !isGreeting) return null
+  if (event) return { kind: "event", act: event }
   if (old) return { kind: "talk", who: old.who, line: old.line }
   // Before a loose board too: that can be mended from beside the chest.
   if (isAtChest(world, place, config)) return { kind: "openChest" }
@@ -268,6 +274,7 @@ const without = <T>(
 
 /** The state once a player has pressed E for this. */
 export const doAct = (
+  world: World,
   state: WholeState,
   playerId: string,
   act: Act,
@@ -306,6 +313,8 @@ export const doAct = (
         town: { ...left, owns: [...town.owns, act.ware] },
       }
     }
+    case "event":
+      return doEventAct(world, state, playerId, act.act, config)
     case "refuel":
       return refuel(state, config)
     case "openChest":

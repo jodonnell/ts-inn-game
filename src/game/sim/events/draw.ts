@@ -4,8 +4,10 @@ import { pickApart } from "@/src/sim/pickEvents"
 import type { Troubles } from "@/src/sim/state"
 import type { World } from "@/src/sim/world"
 import type { WholeState } from "../state"
+import { eventTalksOn } from "./acts"
 import { NEW_EVENTS, TOWN_EVENTS } from "./list"
-import { EVENTS } from "./numbers"
+import { withEvents } from "./now"
+import { EVENTS, NOTE_LASTS } from "./numbers"
 
 /*
  * Which of its events a game with a town has on a day. The inn draws none by itself there, as
@@ -69,4 +71,17 @@ export const stepEvents = (
   was: Pick<WholeState, "step">,
   state: WholeState,
   config: Config,
-): WholeState => withBegun(world, was, withDrawn(state, config), config)
+): WholeState => {
+  const begun = withBegun(world, was, withDrawn(state, config), config)
+  if (!begun.town?.events) return begun
+  // Many go by at once while everybody sleeps.
+  const many = begun.step - was.step
+  const next = NEW_EVENTS.reduce(
+    (now, { step }) => step?.(world, now, many, config) ?? now,
+    begun,
+  )
+  const { note } = next.town?.events ?? {}
+  const isOld = note && next.step - note.since >= NOTE_LASTS
+  const on = isOld ? withEvents(next, { note: undefined }) : next
+  return eventTalksOn(world, on, config)
+}

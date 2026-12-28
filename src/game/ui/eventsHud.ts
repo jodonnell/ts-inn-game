@@ -1,0 +1,83 @@
+import { actOf } from "@/src/game/sim/acts"
+import { TOWN_CONFIG } from "@/src/game/sim/config"
+import type { EventAct } from "@/src/game/sim/events/acts"
+import { eventLineOf, type NoteId } from "@/src/game/sim/events/lines"
+import { namedBy } from "@/src/game/sim/events/noMask"
+import type { EventTalk, NoMask } from "@/src/game/sim/events/state"
+import type { WholeState } from "@/src/game/sim/state"
+import type { LootId } from "@/src/outside/town/sim/place"
+import type { World } from "@/src/sim/world"
+
+/* What is to be shown over the inn of what the day brought, worked out from the state. */
+
+/** What somebody says who isn't asked, and who that is. */
+export type Saying = Readonly<{ who: string }> &
+  (
+    | Readonly<{ says: "knocks" }>
+    | Readonly<{ says: "counts"; number: number }>
+    /** Somebody's name, by which of all there are, and what they make of that. */
+    | Readonly<{ says: "names" | "isNamed"; number: number }>
+  )
+
+export type EventsHud = Readonly<{
+  talk: (EventTalk & Readonly<{ isLast: boolean }>) | null
+  act: EventAct | null
+  sayings: readonly Saying[]
+  note: Readonly<{ id: NoteId; what: LootId | null }> | null
+}>
+
+/** A number for each step so long, in steps, and of so many how long it is heard. */
+const COUNTS = 30
+const [KNOCKS, NAMES] = [
+  { every: 160, lasts: 50 },
+  { every: 300, lasts: 90 },
+]
+const isHeard = (steps: number, { every, lasts }: typeof KNOCKS) =>
+  steps % every < lasts
+
+/** Always the same for the same guest. */
+const nameOf = (id: string) =>
+  [...id].reduce((sum, each) => sum * 7 + each.charCodeAt(0), 0)
+
+const saidBy = (
+  world: World,
+  { step, guests }: WholeState,
+  who: NoMask,
+): readonly Saying[] => {
+  const steps = step - who.since
+  if (who.does === "waits")
+    return isHeard(steps, KNOCKS) ? [{ who: who.id, says: "knocks" }] : []
+  if (who.does !== "isOdd") return []
+  if (who.odd === "counts")
+    return [
+      { who: who.id, says: "counts", number: 1 + Math.floor(steps / COUNTS) },
+    ]
+  const named = who.odd === "names" ? namedBy(world, guests, who) : undefined
+  if (!named) return []
+  const number = nameOf(named.id)
+  if (isHeard(steps, NAMES)) return [{ who: who.id, says: "names", number }]
+  return isHeard(steps - NAMES.lasts, NAMES)
+    ? [{ who: named.id, says: "isNamed", number }]
+    : []
+}
+
+export const eventsHudOf = (
+  world: World,
+  state: WholeState,
+  id: string,
+): EventsHud | null => {
+  const { town, players } = state
+  const own = players.find((each) => each.id === id)
+  if (!town?.events || town.night || !own) return null
+  const { talks, note, noMask } = town.events
+  const talk = talks?.[id]
+  const act = actOf(world, state, own, TOWN_CONFIG)
+  return {
+    talk: talk
+      ? { ...talk, isLast: talk.page + 1 >= eventLineOf(talk.line).pages }
+      : null,
+    act: act?.kind === "event" && own.inBed === undefined ? act.act : null,
+    sayings: noMask ? saidBy(world, state, noMask) : [],
+    note: note ? { id: note.id, what: note.what ?? null } : null,
+  }
+}

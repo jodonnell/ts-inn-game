@@ -1,0 +1,105 @@
+import type { EventLineId, NoteId } from "@/src/game/sim/events/lines"
+import type { Locale } from "@/src/shared/ui/locale"
+
+/*
+ * All that is said and written about what a day brings in a game with a town: see
+ * docs/story.md for what may be in it, and what never is.
+ */
+
+type Offer = Readonly<{
+  /** What E does, */
+  yes: string
+  /** and what walking off does. */
+  no: string
+}>
+
+export type EventWords = Readonly<{
+  /** Each line in its parts: see lines.ts in src/game/sim/events. */
+  lines: Readonly<Record<EventLineId, readonly string[]>>
+  offers: Partial<Readonly<Record<EventLineId, Offer>>>
+  /** What is told to everybody, about something or nothing. */
+  notes: Readonly<Record<NoteId, (what: string | null) => string>>
+  does: Readonly<{ talk: string; goOn: string; end: string }>
+  knocks: string
+  counts: (number: number) => string
+  /** Whom they call by name, and what those say to that. */
+  names: readonly string[]
+  greets: (name: string) => string
+  isNamed: readonly string[]
+}>
+
+const NAMES = [
+  "Walter Pim",
+  "Agnes Dollop",
+  "Hubert Loaf",
+  "Dorothea Plum",
+  "Cornelius Bun",
+  "Mabel Thimble",
+  "Otto Crumb",
+  "Winifred Peel",
+] as const
+
+export const EVENT_WORDS: Readonly<Record<Locale, EventWords>> = {
+  en: {
+    lines: {
+      noMaskAsks: [
+        "Good morning! I seem to have come out without my mask. Silly.",
+        "It smells so clean out here. I've been having ever so much of it.",
+        "I have no money. Could I stand somewhere until I'm myself again?",
+      ],
+      noMaskIsOdd: ["Shh. I had it at four hundred, and then you came."],
+      noMaskThanks: [
+        "I'm told I was a little odd today. I do apologise to the wall.",
+        "Here, take this. I don't know why I was carrying it.",
+      ],
+    },
+    offers: {
+      noMaskAsks: {
+        yes: "Let them in. They look thirsty",
+        no: "Or walk off, and leave them out there",
+      },
+    },
+    notes: {
+      noMaskKnocks: () => "Somebody is knocking at the front door.",
+      noMaskLeft: (what) =>
+        `Your visitor has gone, and has left something on the desk: ${what}.`,
+    },
+    does: { talk: "Talk", goOn: "Go on", end: "Right" },
+    knocks: "Knock, knock.",
+    counts: (number) => `… ${number} …`,
+    names: NAMES,
+    greets: (name) => `You're ${name}.`,
+    isNamed: ["I never told anybody that.", "Do we know each other?"],
+  },
+  es: {
+    lines: {
+      noMaskAsks: [
+        "¡Buenos días! Creo que he salido sin mi máscara. Qué tontería.",
+        "Aquí fuera huele tan limpio. Llevo un buen rato hinchándome.",
+        "No tengo dinero. ¿Podría quedarme de pie en algún sitio hasta que se me pase?",
+      ],
+      noMaskIsOdd: ["Chis. Iba por cuatrocientos, y ha llegado usted."],
+      noMaskThanks: [
+        "Me dicen que hoy he estado algo raro. Le pido disculpas a la pared.",
+        "Tenga, quédese con esto. No sé por qué lo llevaba encima.",
+      ],
+    },
+    offers: {
+      noMaskAsks: {
+        yes: "Dejar que pase. Parece que tiene sed",
+        no: "O alejarse, y dejar que se quede fuera",
+      },
+    },
+    notes: {
+      noMaskKnocks: () => "Alguien llama a la puerta de la calle.",
+      noMaskLeft: (what) =>
+        `Su visita se ha marchado y ha dejado algo en el mostrador: ${what}.`,
+    },
+    does: { talk: "Hablar", goOn: "Seguir", end: "Bien" },
+    knocks: "Toc, toc.",
+    counts: (number) => `… ${number} …`,
+    names: NAMES,
+    greets: (name) => `Usted es ${name}.`,
+    isNamed: ["Eso no se lo he dicho a nadie.", "¿Nos conocemos?"],
+  },
+}

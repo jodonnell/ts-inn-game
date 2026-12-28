@@ -76,7 +76,7 @@ const stepActs = (
     const player = now.players.find((each) => each.id === id)!
     const act = actOf(world, now, player, config)
     if (!act) continue
-    now = doAct(now, id, act, config)
+    now = doAct(world, now, id, act, config)
     others[id] = { ...input, interactPressed: false, interactHeld: false }
   }
   return { state: now, inputs: others }

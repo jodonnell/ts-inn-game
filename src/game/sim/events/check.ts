@@ -1,5 +1,21 @@
 import { ownField } from "@/src/shared/sim/input"
+import {
+  isId,
+  isStep,
+  isTrue,
+  keyOf,
+  maybe,
+  recordOf,
+  whole,
+  type Is,
+} from "@/src/shared/sim/is"
+import { isLoot, listed } from "@/src/outside/town/sim/check"
+import { placesIn } from "@/src/sim/check/places"
+import type { World } from "@/src/sim/world"
+import { EVENT_LINES, NOTES } from "./lines"
 import { NEW_EVENTS } from "./list"
+import { NO_MASK } from "./numbers"
+import type { EventsNow, EventTalk, NoMask } from "./state"
 
 /* Whether data from a friend's window is right in what the events of a town have to do with. */
 
@@ -18,4 +34,32 @@ export const withInnsOwn = <T extends object>(data: T): T => {
     seen: seen.filter((id) => !isNew(id)),
   }
   return { ...data, troubles: { ...(troubles as object), ...own } }
+}
+
+/** Whether what goes on of them is right in this inn. */
+export const areEventsIn = (world: World): Is<EventsNow> => {
+  const { isPlace, isThrough } = placesIn(world)
+  const walker = { place: isPlace, through: maybe(isThrough) }
+  return recordOf<EventsNow>({
+    talks: maybe(
+      listed(
+        recordOf<EventTalk>({
+          ...{ who: isId, line: keyOf(EVENT_LINES), page: whole(0, 20) },
+        }),
+      ),
+    ),
+    note: maybe(
+      recordOf<NonNullable<EventsNow["note"]>>({
+        ...{ id: keyOf(NOTES), since: isStep, what: maybe(isLoot) },
+      }),
+    ),
+    noMask: maybe(
+      recordOf<NoMask>({
+        ...{ ...walker, id: isId, look: whole(1, NO_MASK.looks) },
+        ...{ gift: isLoot, since: isStep, isThere: maybe(isTrue) },
+        does: keyOf({ waits: 0, isOdd: 0, isWell: 0, leaves: 0 }),
+        odd: maybe(keyOf({ wall: 0, counts: 0, names: 0 })),
+      }),
+    ),
+  })
 }

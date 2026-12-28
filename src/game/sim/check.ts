@@ -43,7 +43,7 @@ import { worldOf } from "@/src/sim/wings"
 import type { World } from "@/src/sim/world"
 import { MAP_IDS } from "@/src/outside/combat/sim/yard/arena"
 import { isFoughtBy } from "@/src/outside/combat/sim/yard/check"
-import { withInnsOwn } from "./events/check"
+import { areEventsIn, withInnsOwn } from "./events/check"
 import { TANK } from "./generator"
 import type { Before, Meanwhile } from "./meanwhile"
 import type { Housemate, Look, Talk, Town, WholeState } from "./state"
@@ -122,6 +122,7 @@ const townIn = (world: World): Is<Town> => {
       }),
     ),
     ...{ waits: maybe(isStep), rests: setOf(isId), night: maybe(isNight) },
+    events: maybe(areEventsIn(world)),
     news: maybe(
       recordOf<NonNullable<Town["news"]>>({
         kind: keyOf({ home: 0, dawn: 0, down: 0 }),
