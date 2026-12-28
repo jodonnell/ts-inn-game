@@ -17,9 +17,10 @@ import type { GameState } from "./state"
  * screen without anything being sent. Only a storm that is an event of a later day is in
  * the state, so whoever asks how hard it rains asks `rainIn`.
  *
- * A game with a town has none of these, but the weather of all around it, which is in its
- * state: see weather.ts in src/shared. Only `spellsOf`, `rainIn` and `strikesFor` know that
- * there are two kinds of game. Once the other is gone, they lose what is planned.
+ * Only the classic game has these, which no player begins any more, but most tests do. A game with
+ * a town has the weather of all around it instead, which is in its state: see weather.ts in
+ * src/shared. Here only `spellsOf`, `rainIn` and `strikesFor` know that there are two kinds, and in
+ * src/render the light and what is wet. Once the classic game is gone, they lose what is planned.
  */
 
 /** Some hours of rain on a later day, by minutes after the game's first midnight. */

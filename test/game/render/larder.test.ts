@@ -58,7 +58,7 @@ it("has as many crates of each as there are, side by side on its boards", () => 
   }
 })
 
-it("has nothing on it in the usual game", () => {
+it("has nothing on it in the classic game", () => {
   const { town: _, ...usual } = stocked({ food: 3, water: 3 })
   void _
   expect(seen(usual, "food")).toEqual([])

@@ -40,7 +40,7 @@ it("counts what is in the chest too, and never more than it takes", () => {
   expect(shown(state)[0].needs).toEqual([{ what: "wood", takes: 2, has: 2 }])
 })
 
-it("shows nothing from far off, from another room, once it is paid, or in the usual game", () => {
+it("shows nothing from far off, from another room, once it is paid, or in the classic game", () => {
   expect(shown(withAt(first, world.desk))).toEqual([])
   const paid = withStage("kitchen", { stage: 0, work: 5, paid: true })
   expect(shown(withAt(paid, by("kitchen")))).toEqual([])

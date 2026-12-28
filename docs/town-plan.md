@@ -52,7 +52,7 @@ usual game is the same from its opening on: it is what begins with nothing in th
   bakery at night. What was heard is on a slip at the lower right, with what is on the shelf and where a suitcase lies.
 - Few calls, no evening bill: `src/game/sim/config.ts`.
 - On about every second day something goes wrong, but never on the first: one thing at most, and none of the last five
-  again. What there is stands in `src/game/sim/events/list.ts`: all that the usual game has, and what needs a town. Each can be
+  again. What there is stands in `src/game/sim/events/list.ts`: all that the inn has by itself, and what needs a town. Each can be
   tried out at an address of its own, such as `?event=town-cold`.
 - Only a game with a town has these. Each can be left alone, at a price:
 
@@ -81,7 +81,7 @@ comes home with whoever found them, also if the other stays out. They don't come
   is held: 20 seconds for each stage, and half as long for two. All that the stage takes is used up as work on it
   begins, and the work stays done if one leaves.
 - `src/sim/projects.ts` has the work, and knows nothing of the town. `src/game/sim/projects.ts` tells it by `ready` whether all is at
-  hand, and takes what was used out of the storeroom. Without `projects` in the state all is bought, as in the usual game.
+  hand, and takes what was used out of the storeroom. Without `projects` in the state all is bought, as in the classic game.
 - One goes into the kitchen while it is being built. Until it is done nothing is cooked there, and the baker sits in the lobby. It
   opens with soup and pancakes. A room is worked on at its door in the hallway, and is open and filthy as soon as it is done.
 - The burner is always in one spot of a map (`always`) until somebody has brought it home. If it is
@@ -133,7 +133,7 @@ comes home with whoever found them, also if the other stays out. They don't come
 - Whoever goes out while the other is out joins them on the same trip, at the door, with a minute of their own. What is searched, the
   pump, the cars and who hunts are one for both. The trip is over as the last of them is in. Who only takes a bag to the big bin in the
   street doesn't go out by that. Whoever is still inside at 2:00 falls asleep, not at midnight as in
-  the usual game.
+  the classic game.
 - What was searched, taken and dropped stays so until the next morning, over all trips of a day, and so do the pump and the fuel in cars
   (`town.today`, `sim/trips.ts`). A baker who was scared off hides until then too. Who hunts is new each time.
 - The inn goes on by its own rules while somebody is out, with only them as away: who stays minds it as ever, and has what the
