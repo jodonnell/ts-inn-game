@@ -4,7 +4,8 @@ import { afterEach, describe, expect, it } from "vitest"
 import type { Picture } from "@/src/render/gameView"
 import type { WholeState } from "@/src/game/sim/state"
 import { STORIES } from "@/src/game/sim/stories/residents"
-import type { Telling } from "@/src/game/sim/stories/state"
+import { REGULAR_IDS } from "@/src/game/sim/stories/regulars"
+import type { Regular, RegularId, Telling } from "@/src/game/sim/stories/state"
 import { TownHud } from "@/src/game/ui/TownHud"
 import { packOf } from "@/src/outside/town/sim/packing"
 import { TOWN_WORDS } from "@/src/outside/town/ui/townWords"
@@ -60,6 +61,60 @@ describe("a wish on the slip", () => {
     const { what } = STORIES.ambrose.steps[0]
     mount(at(0, "waits", withTown(home, { chest: packOf([what], 40) })))
     expect(slip()).toContain(text.isHere)
+  })
+})
+
+describe("a guest who comes back", () => {
+  /** One of the guests of the start is them. */
+  const { id: guest, place } = begun().guests.find(({ room }) => room !== null)!
+  const here = (who: RegularId, more: Partial<Regular> = {}, state = home) =>
+    withTown(withAt(state, place, "ann"), {
+      talks: { ann: { who: guest, line: `${who}1Hello`, page: 0 } },
+      stories: {
+        ...{ residents: {}, made: [] },
+        regulars: {
+          [who]: {
+            ...{ visits: 0, does: "here", day: 0, guest, hasRoom: true },
+            ...more,
+          },
+        },
+      },
+    })
+  const heard = ["Hello"] as const
+
+  it("has a name over what they say", () => {
+    mount(here("judith"))
+    const { names } = text.regulars
+    expect(document.querySelector(".town-talk b")!.textContent).toBe(
+      names.judith,
+    )
+  })
+
+  it("has what they want on the slip, from when it was heard until they have it", () => {
+    const { wants } = text.regulars
+    for (const who of REGULAR_IDS) {
+      mount(here(who))
+      expect(slip()).not.toContain(wants[who])
+      cleanup()
+      mount(here(who, { heard }))
+      expect(slip()).toContain(wants[who])
+      cleanup()
+      mount(here(who, { heard, got: "no" }))
+      expect(slip()).not.toContain(wants[who])
+      cleanup()
+      mount(here(who, { heard, got: "yes" }))
+      // A light that hasn't gone out may still do so.
+      if (who === "silas") expect(slip()).toContain(wants[who])
+      else expect(slip()).not.toContain(wants[who])
+      cleanup()
+    }
+  })
+
+  it("is given a blanket with E", () => {
+    const has = withTown(home, { chest: packOf(["blanket"], 40) })
+    const state = here("judith", { heard }, has)
+    mount(withTown(state, { talks: {} }))
+    expect(screen.getByText(text.regulars.giveBlanket)).toBeDefined()
   })
 })
 

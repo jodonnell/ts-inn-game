@@ -72,7 +72,9 @@ const promptText = (
     case "give":
       return own.favor.give(own.favor.things[act.what])
     case "giveStory":
-      return text.gives[act.gift.what]
+      return act.gift.what === "blanket"
+        ? text.regulars.giveBlanket
+        : text.gives[act.gift.what]
     case "talk":
       return text.does.talk
     case "goOn":
@@ -320,6 +322,7 @@ export const TownHud = ({
         <Floating pictures={pictures} by={overTalker} clearOfClock>
           <div className="town-talk note" aria-live="polite">
             {isResident(talk.who) && <b>{text.people[talk.who].name}</b>}
+            {talk.known && <b>{text.regulars.names[talk.known]}</b>}
             <p>{text.lines[talk.line][talk.page]}</p>
             <small>
               <kbd>E</kbd> {talk.isLast ? text.does.end : text.does.goOn}

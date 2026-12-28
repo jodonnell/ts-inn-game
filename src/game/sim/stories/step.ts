@@ -5,6 +5,7 @@ import { minutesIntoDay, timeOf, todayOf } from "@/src/sim/clock"
 import type { Config } from "@/src/sim/config"
 import type { FetchedThing } from "@/src/outside/town/sim/storyThings"
 import type { StoryLineId } from "@/src/outside/town/sim/storyLines"
+import type { World } from "@/src/sim/world"
 import { gained } from "../events/now"
 import { isOut } from "../people"
 import { isAnywhere } from "../projects"
@@ -12,6 +13,14 @@ import { roomOf } from "../residents"
 import type { Town, WholeState } from "../state"
 import { packAtHome, takenOut } from "../storeroom"
 import { stepOf, STORIES, STORY, STORY_IDS } from "./residents"
+import { REGULAR, REGULAR_IDS } from "./regulars"
+import {
+  canCome,
+  comesFrom,
+  comingBack,
+  regularHeard,
+  stepVisits,
+} from "./visits"
 import type { KeepsakeId, Stories, StoryId, Telling } from "./state"
 
 /*
@@ -109,24 +118,49 @@ const isOfFever = ({ town, troubles }: WholeState, day: number): boolean => {
   )
 }
 
-/** Who has something to begin with on a day, whoever has waited longest first. */
-const readyOn = ({ residents }: Stories, day: number): StoryId | undefined => {
-  const ready = STORY_IDS.filter((id) => {
+/** Something that could begin on a day: from when on it could, and how it does. */
+type Ready = Readonly<{
+  from: number
+  /** Whether it can begin right now. */
+  isPossible: () => boolean
+  begin: (state: WholeState) => WholeState
+}>
+
+/** All that could begin on a day, whatever has waited longest first. */
+const readyOn = (
+  world: World,
+  state: WholeState,
+  day: number,
+  config: Config,
+): readonly Ready[] => {
+  const { residents } = state.town!.stories ?? NO_STORIES
+  const wishes = STORY_IDS.flatMap((id): Ready[] => {
     const { step, does, since } = residents[id] ?? {}
-    return (
-      does === "rests" &&
-      stepOf(id, step!) !== undefined &&
-      day - since! >= STORY.apart
-    )
+    if (does !== "rests" || !stepOf(id, step!)) return []
+    const begin = (now: WholeState): WholeState => ({
+      ...now,
+      town: withTelling(now.town!, id, {
+        step: step!,
+        does: "asks",
+        since: day,
+      }),
+    })
+    return [{ from: since! + STORY.apart, isPossible: () => true, begin }]
   })
-  return ready.toSorted(
-    (one, other) => residents[one]!.since - residents[other]!.since,
-  )[0]
+  const visits = REGULAR_IDS.flatMap((id): Ready[] => {
+    const from = comesFrom(state, id)
+    if (from === null) return []
+    const isPossible = () => canCome(world, state, config)
+    const begin = (now: WholeState) => comingBack(world, now, id, config)
+    return [{ from, isPossible, begin }]
+  })
+  return [...wishes, ...visits]
+    .filter(({ from }) => from <= day)
+    .toSorted((one, other) => one.from - other.from)
 }
 
-/** The town after a step of all that its people want. */
-export const stepStories = (state: WholeState, config: Config): Town => {
-  const day = todayOf(state, config)
+/** The town after a step of what those want who live here. */
+const stepWishes = (state: WholeState, day: number): Town => {
   const isAnyOut = state.players.some(({ id }) => isOut(state, id))
   let town = state.town!
   for (const id of STORY_IDS) {
@@ -137,17 +171,29 @@ export const stepStories = (state: WholeState, config: Config): Town => {
     } else if (roomOf(state, STORIES[id].who) !== undefined)
       town = withTelling(town, id, { step: 0, does: "rests", since: day })
   }
-  const { stories } = town
-  if (!stories || stories.last === day) return town
-  if (minutesIntoDay(timeOf(state, config), config) < STORY.from) return town
-  if (isOfFever(state, day)) return town
-  const next = readyOn(stories, day)
-  if (!next) return town
-  const { step } = stories.residents[next]!
-  return withStories(
-    withTelling(town, next, { step, does: "asks", since: day }),
-    { last: day },
-  )
+  return town
+}
+
+/** The state after a step of all stories. */
+export const stepStories = (
+  world: World,
+  was: WholeState,
+  config: Config,
+): WholeState => {
+  const day = todayOf(was, config)
+  const town = stepWishes(was, day)
+  const wished = town === was.town ? was : { ...was, town }
+  const state = stepVisits(world, wished, config)
+  const minute = minutesIntoDay(timeOf(state, config), config)
+  if (state.town!.stories?.last === day || minute < STORY.from) return state
+  if (isOfFever(state, day)) return state
+  const ready = readyOn(world, state, day, config)
+  // A guest may still find a room later on the day that is theirs.
+  const inTurn = minute < REGULAR.turnUntil ? ready.slice(0, 1) : ready
+  const next = inTurn.find(({ isPossible }) => isPossible())
+  if (!next) return state
+  const begun = next.begin(state)
+  return { ...begun, town: withStories(begun.town!, { last: day }) }
 }
 
 /** The town once a player has heard this to its end. */
@@ -157,7 +203,7 @@ export const storyHeard = (
   playerId: string,
   config: Config,
 ): Town => {
-  const town = state.town!
+  const town = regularHeard(state.town!, line)
   const day = todayOf(state, config)
   for (const id of STORY_IDS) {
     const { step, does } = town.stories?.residents[id] ?? {}

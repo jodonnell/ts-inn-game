@@ -248,7 +248,7 @@ const stepInside = (
   )
   const breathed = stepNoAir(world, better, config)
   const eventful = stepEvents(world, was, breathed, config)
-  const storied = { ...eventful, town: stepStories(eventful, config) }
+  const storied = stepStories(world, eventful, config)
   const about = stepResidents(world, storied, wasNight, config)
   const baked = stepBread(about, stepFavors(world, about, config), config)
   const { errands: _, ...rest } = baked

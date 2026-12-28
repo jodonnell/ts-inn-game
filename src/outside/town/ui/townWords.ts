@@ -5,6 +5,7 @@ import type { HeardId, LineId } from "@/src/outside/town/sim/lines"
 import type { Freed } from "@/src/outside/town/sim/state"
 import type { Call, Hint } from "./townHud"
 import type { Locale } from "@/src/shared/ui/locale"
+import { REGULAR_WORDS, type RegularWords } from "./regularWords"
 import { STORY_WORDS, type StoryWords } from "./storyWords"
 
 /*
@@ -186,6 +187,8 @@ export type TownWords = Readonly<{
     nothing: string
   }>
   trophy: string
+  /** Those who come back. */
+  regulars: Omit<RegularWords, "lines">
 }> &
   Pick<StoryWords, "wishes" | "isHere" | "gives" | "errands">
 
@@ -194,6 +197,7 @@ const listOf = (locale: Locale, all: readonly string[]) =>
 
 export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
   en: {
+    regulars: REGULAR_WORDS.en,
     ...{ wishes: STORY_WORDS.en.wishes, isHere: STORY_WORDS.en.isHere },
     ...{ gives: STORY_WORDS.en.gives, errands: STORY_WORDS.en.errands },
     lines: {
@@ -203,6 +207,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
         "He hasn't come out for days. Others go in circles round it. I'd have gone, but I'm on holiday.",
       ],
       ...STORY_WORDS.en.lines,
+      ...REGULAR_WORDS.en.lines,
       leaverTells: [
         "Lovely stay. Quiet. I slept right through whatever that was last night.",
         "You know the diner up the road? I passed it on my way here. The fridge in its kitchen hums, and I saw it through the hatch: full. Nobody has touched it.",
@@ -647,6 +652,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
     trophy: "Did that fish just wink at me?",
   },
   es: {
+    regulars: REGULAR_WORDS.es,
     ...{ wishes: STORY_WORDS.es.wishes, isHere: STORY_WORDS.es.isHere },
     ...{ gives: STORY_WORDS.es.gives, errands: STORY_WORDS.es.errands },
     lines: {
@@ -656,6 +662,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
         "Hace días que no sale. Otros le dan vueltas a la casa. Habría ido, pero estoy de vacaciones.",
       ],
       ...STORY_WORDS.es.lines,
+      ...REGULAR_WORDS.es.lines,
       leaverTells: [
         "Una estancia preciosa. Tranquila. Dormí de un tirón, pasara lo que pasara anoche.",
         "¿Conoce la cafetería de ahí arriba? Pasé por delante al venir. La nevera de la cocina zumba, y la vi por la ventanilla: llena. Nadie la ha tocado.",

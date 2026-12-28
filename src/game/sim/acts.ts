@@ -59,6 +59,7 @@ import { buyerFor } from "./selling"
 import { giveStory, storyGiftOf, type StoryGift } from "./stories/acts"
 import { mendsFor } from "./stories/keepsakes"
 import { storyOf } from "./stories/residents"
+import { regularTalkOf } from "./stories/visits"
 import { storyHeard, storyLineOf } from "./stories/step"
 import { canOpenShop, withShopOpen } from "./shopByDay"
 import {
@@ -315,6 +316,10 @@ export const actOf = (
   if (gives) return { kind: "give", what: gives }
   const gift = storyGiftOf(world, state, player, config)
   if (gift) return { kind: "giveStory", gift }
+  const regular = regularTalkOf(world, state, player, config)
+  const at = regular && placeOfTalker(state, regular.who)
+  if (at && !isForOther(world, state, player, at, config))
+    return { kind: "talk", ...regular }
   if (event?.isNews) return { kind: "event", act: event }
   const room = roomFor(world, state, player, config)
   if (room?.can) return room

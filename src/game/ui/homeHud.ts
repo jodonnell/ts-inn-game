@@ -34,7 +34,9 @@ import {
 } from "@/src/outside/town/ui/townHud"
 import { breakfastHudOf, type BreakfastHud } from "./breakfastHud"
 import { mendsFor } from "@/src/game/sim/stories/keepsakes"
-import { wishesOf, type WishShown } from "./storiesHud"
+import { regularOfGuest } from "@/src/game/sim/stories/regulars"
+import type { RegularId } from "@/src/game/sim/stories/state"
+import { wantingOf, wishesOf, type WishShown } from "./storiesHud"
 import { tipsOf, type TipShown } from "./tipsHud"
 import { favorHudOf, type FavorHud } from "./favorHud"
 
@@ -46,6 +48,8 @@ export type HomeHud = Readonly<{
     line: LineId
     page: number
     isLast: boolean
+    /** Which of those who come back it is, if any. */
+    known?: RegularId
   }> | null
   /** The chest, if they have it open. */
   chest: Open | null
@@ -90,6 +94,8 @@ export type HomeHud = Readonly<{
   tips: readonly TipShown[]
   /** What those want who live here: see stories/ in src/game/sim. */
   wishes: readonly WishShown[]
+  /** The guests who come back who are there, and still wait for what they want. */
+  wanting: readonly RegularId[]
   /** What a broken blue heart costs. */
   mends: number
   /** They are told that what they carry goes out again if they don't put it away. */
@@ -194,6 +200,7 @@ export const homeHudOf = (
   const own = state.players.find((each) => each.id === id)
   if (!town || !own || isOut(state, id)) return null
   const talk = town.talks[id]
+  const known = talk && regularOfGuest(state, talk.who)
   const look = town.looks?.[id]
   const minute = nightMinute(state, config)
   const { is } = surgeNow(state)
@@ -201,7 +208,10 @@ export const homeHudOf = (
   return {
     ...(town.map && { map: town.map }),
     talk: talk
-      ? { ...talk, isLast: talk.page + 1 >= lineOf(talk.line).pages }
+      ? {
+          ...{ ...talk, ...(known && { known }) },
+          isLast: talk.page + 1 >= lineOf(talk.line).pages,
+        }
       : null,
     chest: look
       ? openChestOf(storeOf(town, [id]), id, look.buyer !== undefined)
@@ -237,6 +247,7 @@ export const homeHudOf = (
     favor: favorHudOf(world, state, id, config),
     tips: tipsOf(town),
     ...{ wishes: wishesOf(town), mends: mendsFor(town) },
+    wanting: wantingOf(town),
     isToUnpack: town.unpacks?.[id] === "now" && hasToUnpack(town, id),
     isToLook: town.unseen === true,
   }
