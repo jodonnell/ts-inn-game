@@ -1,3 +1,4 @@
+import { UNITS_PER_TILE } from "@/src/shared/sim/pace"
 import { actOf, type Act } from "@/src/game/sim/acts"
 import { TOWN_CONFIG } from "@/src/game/sim/config"
 import type { EventLineId } from "@/src/game/sim/events/lines"
@@ -47,6 +48,12 @@ const config = TOWN_CONFIG
 
 const boxAt = ({ x, y }: Place): Rect => ({
   ...{ x: x - 1, y: y - 1, width: 2, height: 2 },
+})
+/** Around somebody, as one talks to them from further off than E reaches: past the chair they sit in. */
+const FROM_AFAR = 0.8 * UNITS_PER_TILE
+const around = ({ x, y }: Place): Rect => ({
+  ...{ x: x - FROM_AFAR, y: y - FROM_AFAR },
+  ...{ width: 2 * FROM_AFAR, height: 2 * FROM_AFAR },
 })
 const spotAt = (at: Rect): Spot => ({
   room: roomAt(innWorld, middleOf(at)),
@@ -114,7 +121,7 @@ const eventsFor = (state: WholeState, id: string): Target[] => {
         ...(["event", `talk ${who}`, id] as const),
         said
           .filter((each) => each.who === who)
-          .map(({ place }) => boxAt(place)),
+          .map(({ place }) => around(place)),
         isWorthIt,
       ),
     ),
@@ -169,7 +176,7 @@ const newsFor = (state: WholeState, id: string): Target[] => {
     return at && !isInStreet(innWorld, at)
       ? [
           urgent(
-            ...(["desk", `news ${who} ${id}`, id, [boxAt(at)]] as const),
+            ...(["desk", `news ${who} ${id}`, id, [around(at)]] as const),
             (act) => act.kind === "talk" && act.who === who,
           ),
         ]
@@ -193,7 +200,7 @@ const roomsFor = (state: WholeState, id: string): Target[] => {
     return isReadyToGive(innWorld, state, held)
       ? [
           urgent(
-            ...(["event", of, id, [boxAt(place)]] as const),
+            ...(["event", of, id, [around(place)]] as const),
             (act) => act.kind === "giveRoom" && act.can,
           ),
         ]
@@ -232,7 +239,7 @@ const workFor = (state: WholeState, id: string): Target[] => {
       moneyOf(state) >= WARES[act.ware].price + 40)
   return actAt(state, id, armorer.place) &&
     isIt(actAt(state, id, armorer.place)!)
-    ? [target("event", `the armorer ${id}`, id, [boxAt(armorer.place)], isIt)]
+    ? [target("event", `the armorer ${id}`, id, [around(armorer.place)], isIt)]
     : []
 }
 
@@ -246,7 +253,7 @@ const breadFor = (state: WholeState, id: string): Target[] => {
       return at
         ? [
             urgent(
-              ...(["breakfast", `bread ${guest}`, id, [boxAt(at)]] as const),
+              ...(["breakfast", `bread ${guest}`, id, [around(at)]] as const),
               (act) => act.kind === "giveBread",
             ),
           ]
@@ -295,7 +302,7 @@ const sellingFor = (state: WholeState, id: string): Target[] => {
         (guest) =>
           isBuyer(now.town!, guest) && !isInStreet(innWorld, guest.place),
       )
-      .map(({ place }) => boxAt(place))
+      .map(({ place }) => around(place))
   const places = placesNow(state)
   if (places.length === 0) return []
   return [
