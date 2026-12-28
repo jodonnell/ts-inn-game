@@ -2,9 +2,15 @@ import { expect, it } from "vitest"
 import { TOWN_CONFIG as config } from "@/src/game/sim/config"
 import type { WholeState } from "@/src/game/sim/state"
 import { openingInTown } from "@/src/game/sim/opening"
+import { WING_TRIALS } from "@/src/game/sim/tryWing"
 import { projectsShownTo } from "@/src/game/ui/projectHud"
-import { placeOfWork, PROJECT_IDS, type ProjectId } from "@/src/sim/projects"
+import {
+  placeOfWork,
+  projectsAtFirst,
+  type ProjectId,
+} from "@/src/sim/projects"
 import { innWorld as world } from "@/src/sim/rooms"
+import { worldOf } from "@/src/sim/wings"
 import type { Project } from "@/src/sim/state"
 import { middleOf, type Place } from "@/src/sim/world"
 import { begun, withAt, withTown } from "../sim/days"
@@ -21,7 +27,7 @@ const withStage = (id: ProjectId, project: Project): WholeState => ({
 const shown = (state: WholeState) => projectsShownTo(world, state, "ann")
 
 it("shows what a stage takes and how much of that there is, to who is by it", () => {
-  for (const id of PROJECT_IDS) {
+  for (const id of projectsAtFirst(world)) {
     const [one, ...more] = shown(withAt(first, by(id)))
     expect(more).toEqual([])
     const { takes } = config.projects[id].stages[0]
@@ -32,6 +38,18 @@ it("shows what a stage takes and how much of that there is, to who is by it", ()
       })),
     )
   }
+})
+
+it("shows it in a wing too, once that is open", () => {
+  const state = WING_TRIALS["town-wing-open"](world, {
+    ...{ seed: 5, players: ["ann"] },
+  })
+  const [id] = Object.keys(state.projects!).filter((each) =>
+    world.wings!["east-wing"].guestRooms.includes(each),
+  ) as ProjectId[]
+  const at = placeOfWork(worldOf(world, state), id, 0, config)!
+  const [{ needs }] = shown(withAt(state, middleOf(at)))
+  expect(needs).toEqual([{ what: "wood", takes: 2, has: 2 }])
 })
 
 it("counts what is in the chest too, and never more than it takes", () => {

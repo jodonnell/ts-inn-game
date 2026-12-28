@@ -14,7 +14,8 @@ export const WING = innWorld.wings![NAME]
 export const grown = (minute: number): WholeState => {
   const home = livingHere(begun(), { armorer: { thanked: ["ann"] } })
   const wings = { [NAME]: { opensOn: todayOf(home, CONFIG) } }
-  const open = after({ ...home, wings }, 1)
+  // Bought rather than won back by hand, so that its rooms are open at once
+  const open = after({ ...home, wings, projects: {} }, 1)
   const [before] = Object.keys(open.livedIn!)
   const room = WING.guestRooms.find((each) => !WING.boardedUp.includes(each))!
   const keys = {

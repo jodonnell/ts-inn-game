@@ -259,8 +259,8 @@ Chosen from the user's notes on 2026-12-28, to be built while they sleep. They c
       keeps the days fresh. Which ones is chosen by what upsets each part of a day: the desk, breakfast, the generator, a trip, the night.
 - [x] 6.2 **Rounds and better guns from scrap.** Ambrose has a panel with all that he makes: rounds for metal, three steps for each gun and one for the knife. What each step
       does for a trip is in `raid.md`.
-- [ ] 6.3 **More rooms, cheaply.** Whoever is saved takes a room for good, so doing well makes one poorer. Rooms are built by hand from wood
-      and metal, as Rooms 4 and 5 are, one after another beyond those, until all who can be saved and four guests fit.
+- [x] 6.3 **More rooms, cheaply.** The east wing is won back by hand: the way in, the light in its hallway, then each of its five rooms, for wood and metal. Whoever lives at the inn takes one as it was found, and puts it
+      in order. That the first can be had by day 5 or 6 is still to be measured with the numbers of 5.1.
 - [ ] 6.4 **Guests who come back.** Five of them, with a name, a face, a want and a small story over three visits, who remember what one did.
 - [ ] 6.5 **What the residents want.** Ambrose and Basil each have a story in three steps, which leads out to a place and changes something at the inn.
 

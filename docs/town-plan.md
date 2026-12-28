@@ -84,7 +84,7 @@ comes home with whoever found them, also if the other stays out. They don't come
 
 ### What is built by hand
 
-- The kitchen and Rooms 4 and 5 are built with what was brought home, not bought. Each is a project: a row of stages, each with
+- The kitchen, Rooms 4 and 5 and the east wing are built with what was brought home, not bought. Each is a project: a row of stages, each with
   what it takes, for how long one holds E, and where. They are data in `src/sim/config/projects.ts`, and one more goes there.
 - Over the thing itself is what its next stage takes, by picture, and how much of that the inn has. Once all of it is there E
   is held: 20 seconds for each stage, and half as long for two. All that the stage takes is used up as work on it
@@ -95,6 +95,21 @@ comes home with whoever found them, also if the other stays out. They don't come
   opens with soup and pancakes. A room is worked on at its door in the hallway, and is open and filthy as soon as it is done.
 - The burner is always in one spot of a map (`always`) until somebody has brought it home. If it is
   lost again before it is built in, it lies there once more.
+- **The east wing** has always stood there, and is won back in stages: the way in is cleared off the lobby, for two pieces of wood,
+  and then wires for the lamps of its hallway take two of metal. Until then one works by lantern there. After that each of its five
+  rooms is a project of its own, in any order. One takes three pieces of wood and one of metal, which fit into the first backpack, so
+  it is about one good trip. It is cheaper than Rooms 4 and 5, which take about two.
+- The way in is a part of the inn's world only once it is clear: `withWingsBuilt` in `src/sim/wings.ts`. Its rooms are boarded up until each is
+  built, and filthy then. From the street the wing is seen from the first, dark until its hallway has light. The scrubber and the
+  generator serve it without using more. The dark and bad air hold there too.
+- Nobody sells a wing, a floor or a repair in a game with a town. The floors above aren't in it for now.
+- **Its rooms are for who lives here first** (`src/game/sim/wingRooms.ts`). One can be given to them just as it was found, while guests
+  are given only one that is made up. Whoever has its key in hand sees a line round who has no room yet, or round the door
+  towards them. Who lives in one puts it in order by themselves by day, one thing after another. Who is needed at work elsewhere in the inn, as in the
+  kitchen, does that first. Towels that were taken off the rail are hung up again once the inn has clean ones. Who has a room
+  elsewhere stays there.
+- To try it: `?event=town-wing` begins at the way in, half cleared, with enough for the light and a room. `?event=town-wing-open`
+  begins in the hallway once that is lit, with a room made up, one as it was found, and Ambrose without a room.
 
 ### Dinner
 

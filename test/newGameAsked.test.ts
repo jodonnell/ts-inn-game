@@ -262,6 +262,17 @@ describe("startGame", () => {
     expect(stateNow()!.town!.night!.captive).toMatchObject({ who: "armorer" })
   })
 
+  it.each(["town-wing", "town-wing-open"])(
+    "begins at the wing that is won back, if asked to (%s)",
+    async (event) => {
+      window.history.replaceState(null, "", `/?new&e2e=1&event=${event}`)
+      await start()
+      const { projects, wings } = stateNow()!
+      expect(projects!["east-wing"] !== undefined).toBe(event === "town-wing")
+      expect(wings !== undefined).toBe(event === "town-wing-open")
+    },
+  )
+
   it("begins in bad air in a game with a town, if asked to", async () => {
     window.history.replaceState(null, "", "/?new&e2e=1&event=town-bad-air")
     await start()

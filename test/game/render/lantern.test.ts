@@ -3,12 +3,15 @@ import { afterAll, beforeAll, expect, it } from "vitest"
 import { createLanternView } from "@/src/game/render/lantern"
 import { atNight, openingInTown } from "@/src/game/sim/opening"
 import type { WholeState } from "@/src/game/sim/state"
+import { WING_TRIALS } from "@/src/game/sim/tryWing"
+import { NO_INPUT } from "@/src/shared/sim/input"
+import { worldOf } from "@/src/sim/wings"
 import { createInnScene, type InnScene } from "@/src/render/innScene"
 import { CONFIG } from "@/src/sim/config"
 import { runDry } from "@/src/sim/power"
 import { innWorld } from "@/src/sim/rooms"
 import { placeOf } from "@/src/sim/world"
-import { begun, withAt, withTown } from "../sim/days"
+import { begun, until, withAt, withTown } from "../sim/days"
 
 /* The lantern that each player has in hand wherever the power is out. */
 
@@ -82,4 +85,29 @@ it("is there on any later day without power, and not on others", () => {
   const dark = runDry(day)
   show({ ...dark, step: dark.step + 200 })
   expect(lanterns()).toHaveLength(1)
+})
+
+it("lights the hallway of a wing whose lamps have no power yet, and only there", () => {
+  const begins = WING_TRIALS["town-wing"](innWorld, {
+    ...{ seed: 5, players: ["ann"] },
+  })
+  const { workSteps } = CONFIG.projects["east-wing"].stages[0]
+  const project = { stage: 0, work: workSteps - 1, paid: true } as const
+  const holds = { ...NO_INPUT, interactPressed: true, interactHeld: true }
+  const open = until(
+    { ...begins, projects: { ...begins.projects, "east-wing": project } },
+    ({ wings }) => wings !== undefined,
+    { ann: holds },
+  )
+  const world = worldOf(innWorld, open)
+  const { hallway } = world.wings!["east-wing"]
+  inn.growTo(world)
+  const place = placeOf(world.rooms, { room: hallway, marker: "way-out" })
+  const inThere = withAt(open, place)
+  inn.show({ previous: inThere, current: inThere, alpha: 1 }, "ann")
+  expect(lanterns()).toHaveLength(1)
+  expect(lightFrom(inThere, "ann")).toBeLessThan(1)
+  inn.show({ previous: open, current: open, alpha: 1 }, "ann")
+  expect(lanterns()).toEqual([])
+  inn.growTo(innWorld)
 })

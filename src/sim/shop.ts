@@ -161,11 +161,14 @@ type Sold = Pick<
  */
 export const nextWing = (
   world: World,
-  { wings = {} }: Pick<GameState, "wings">,
+  { wings = {}, projects }: Pick<GameState, "wings" | "projects">,
 ): string | null =>
-  Object.entries(world.wings ?? {}).find(
-    ([name, { site }]) => site && !Object.hasOwn(wings, name),
-  )?.[0] ?? null
+  // An inn with a town around it is built on by hand alone.
+  projects
+    ? null
+    : (Object.entries(world.wings ?? {}).find(
+        ([name, { site }]) => site && !Object.hasOwn(wings, name),
+      )?.[0] ?? null)
 
 /** Everything for one player that it ever has. */
 export const itemsIn = ({ shop }: Config): readonly ItemId[] =>

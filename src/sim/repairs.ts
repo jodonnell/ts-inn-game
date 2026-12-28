@@ -4,7 +4,8 @@ import type { World } from "./world"
 
 /*
  * Closed rooms are repaired one after the other, in the order of the world: see shop.ts,
- * where that is paid. A room is open again as the next day begins: see reopening.ts.
+ * where that is paid. In an inn with a town around it nobody is paid for that: see
+ * projects.ts. A room is open again as the next day begins: see reopening.ts.
  */
 
 /** What a repair is picked by in the shop. It names the room, so that nobody gets another. */
@@ -20,16 +21,13 @@ export const nextRepair = (
   {
     closedRooms,
     reopensOn,
-    projects = {},
+    projects,
   }: Pick<GameState, "closedRooms" | "reopensOn" | "projects">,
   { repair: { price } }: Config,
 ): Repair | null => {
+  if (projects) return null
   const room = Object.keys(guestRooms).find(
-    (each) =>
-      closedRooms.includes(each) &&
-      !Object.hasOwn(reopensOn, each) &&
-      // That is done by hand.
-      !Object.hasOwn(projects, each),
+    (each) => closedRooms.includes(each) && !Object.hasOwn(reopensOn, each),
   )
   return room === undefined ? null : { id: repairIdOf(room), room, price }
 }
