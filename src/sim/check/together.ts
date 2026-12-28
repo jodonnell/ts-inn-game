@@ -299,12 +299,13 @@ const isTalkRight: Rule = (_, state, config) => {
   )
 }
 
-/** Who is in bed does nothing else, and only they read the report. */
+/** Who is in bed does nothing else, and only they read the report. Others can be in the shop. */
 const areInBedRight: Rule = (_, state, config) => {
   const today = dayOf(timeOf(state, config), config)
   return state.players.every(
     ({ inBed, sleepsUntil, talk, workIn, page, reads }) =>
-      (reads === undefined || inBed !== undefined) &&
+      (reads === undefined || inBed !== undefined || page === "shop") &&
+      (page === undefined || (talk === undefined && workIn === undefined)) &&
       (sleepsUntil === undefined || inBed !== undefined) &&
       // What comes after the report is closed as it is.
       (page === undefined || (reads ?? Infinity) <= config.closeSteps) &&

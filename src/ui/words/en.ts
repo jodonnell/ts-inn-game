@@ -463,6 +463,7 @@ export const en: Language = {
     rightWithYou: "I'll be right with you.",
     goOn: "Continue",
     goodNight: "Goodnight",
+    closeShop: "Close",
     goodBroom: "Good broom",
     betterMop: "Better mop",
     runningShoes: "Running shoes",

@@ -28,6 +28,8 @@ export const TOWN_CONFIG: Config = {
     },
   },
   troubles: { ...CONFIG.troubles, fromDay: NEVER },
+  // Sally asks for nothing but what is agreed on in the shop, as all others there.
+  maid: { ...CONFIG.maid, wage: 0 },
   phone: { ...CONFIG.phone, callsPerDay: { from: 1, to: 3 } },
   arrivals: {
     ...CONFIG.arrivals,

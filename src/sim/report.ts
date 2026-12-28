@@ -1,4 +1,5 @@
 import { ceremonyOf, dayPaid, paidOn } from "./ceremony"
+import { isPastMidnight } from "./bedtime"
 import { fullPriceOf } from "./checkingOut"
 import { CONFIG, type Config } from "./config"
 import type { ChoiceId, LineId, PageChoiceId } from "./dialogue"
@@ -18,6 +19,7 @@ import {
   innItemsIn,
   itemsIn,
   leavesFor,
+  shopDayOf,
   type Ware,
   type WareId,
   wingIdOf,
@@ -100,6 +102,27 @@ const CLOSES: Readonly<Record<PageId, PageChoiceId>> = {
   report: "goOn",
   shop: "goodNight",
 }
+/** And the shop for who is up: see `openShop`. */
+const CLOSES_BY_DAY = "closeShop"
+
+const closeOf = (page: PageId, { inBed }: Pick<Player, "inBed">) =>
+  page === "shop" && inBed === undefined ? CLOSES_BY_DAY : CLOSES[page]
+
+/**
+ * Somebody who is up as they open the shop. Only a game with a town has it so, and these
+ * rules open it for nobody: see shopByDay.ts in src/game/sim.
+ */
+export const openShop = (
+  { workIn: _, ...player }: Player,
+  { closeSteps }: Config,
+): Player => {
+  void _
+  return { ...player, page: "shop", reads: closeSteps }
+}
+
+/** Whether they walk off, rather than turn a page, which is done with left and right alone. */
+const isWalkingOff = ({ moveX, moveY }: PlayerInput): boolean =>
+  (moveX !== 0 || moveY !== 0) && moveX !== -moveY
 
 /** Whether it can be picked on such a page at any time, and is no answer to a guest. */
 export const isPageChoice = (
@@ -113,7 +136,12 @@ export const isPageChoice = (
   ])
   const all: readonly string[] = [
     ...Object.keys(wings).map(wingIdOf),
-    ...[...Object.values(CLOSES), ...itemsIn(CONFIG), ...innItemsIn(CONFIG)],
+    ...[
+      ...Object.values(CLOSES),
+      CLOSES_BY_DAY,
+      ...itemsIn(CONFIG),
+      ...innItemsIn(CONFIG),
+    ],
     ...extrasIn(CONFIG).flatMap((id) => [id, endIdOf(id)]),
     ...[LYLE, CHEF, ...cleanersIn(CONFIG)].flatMap((id) => [id, letGoIdOf(id)]),
     ...[...rooms].flatMap((room) => [bedIdOf(room), repairIdOf(room)]),
@@ -161,12 +189,12 @@ export const askedOf = (
   const canPick = player.reads === 0
   // What closes it is first, as that is marked: nothing is bought by mistake.
   if (page !== "shop")
-    return { line: page, choices: canPick ? [CLOSES[page]] : [] }
+    return { line: page, choices: canPick ? [closeOf(page, player)] : [] }
   const idsOf = (wares: readonly Ware[]) => wares.map(({ id }) => id)
   const wares = buyableFor(world, state, player, config)
   return {
     line: page,
-    choices: canPick ? [CLOSES[page], ...idsOf(wares)] : [],
+    choices: canPick ? [closeOf(page, player), ...idsOf(wares)] : [],
     leaves: leavesFor(world, state, player, config).map((leaf) =>
       idsOf(leaf.wares),
     ),
@@ -187,24 +215,30 @@ export const stepReader = (
   world: World,
   state: GameState,
   player: Player,
-  { choice, interactPressed }: PlayerInput,
+  input: PlayerInput,
   config: Config,
 ): Readonly<{ player: Player; did: readonly PageDeed[] }> => {
+  const { choice, interactPressed } = input
   const { reads = 0, page, ...closed } = player
   const { closeSteps } = config
-  const day = player.inBed ?? 0
+  const day = shopDayOf(state, player, config)
+  const isByDay = player.inBed === undefined
+  // They would never fall asleep with it open.
+  if (isByDay && isPastMidnight(state, config))
+    return { player: closed, did: [] }
   const stays = (reads: number) => ({ player: { ...player, reads }, did: [] })
   if (!page && interactPressed && reads > closeSteps) {
     const { steps } = ceremonyOf(paidOn(state, day, config), config)
     if (steps - reads >= closeSteps) return stays(closeSteps)
   }
   if (reads > 0) return stays(reads - 1)
+  if (isByDay && isWalkingOff(input)) return { player: closed, did: [] }
   if (page === "shop") {
     const wares = buyableFor(world, state, player, config)
     const ware = wares.find(({ id }) => id === choice)?.id
     if (ware) return { player, did: [{ kind: "buy", ware, day }] }
   }
-  if (choice !== CLOSES[page ?? "report"]) return { player, did: [] }
+  if (choice !== closeOf(page ?? "report", player)) return { player, did: [] }
   if (page === "shop") return { player: closed, did: [] }
   return {
     player: { ...closed, page: "shop", reads: closeSteps },

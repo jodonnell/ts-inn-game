@@ -505,6 +505,24 @@ describe("the controls", () => {
       expect(controls.takeInput(shop).choice).toBe("runningShoes")
     })
 
+    it("walks off from the shop by day, where the arrows still move the mark", () => {
+      const shop = {
+        line: "shop",
+        choices: ["closeShop", "runningShoes", "goodBroom"],
+      } as unknown as Asked
+      controls.takeInput(shop)
+      keyboard.press("down")
+      const { moveX, moveY } = controls.takeInput(shop)
+      expect([moveX, moveY]).toEqual([1, 1])
+      expect(controls.cursor()).toBe("closeShop")
+      keyboard.letGo("down")
+      controls.takeInput(shop)
+      keyboard.press("answerDown")
+      const next = controls.takeInput(shop)
+      expect([next.moveX, next.moveY]).toEqual([0, 0])
+      expect(controls.cursor()).toBe("runningShoes")
+    })
+
     describe("in the shop, one page of its shelves at a time", () => {
       const shop = {
         line: "shop",

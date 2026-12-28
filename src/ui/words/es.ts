@@ -467,6 +467,7 @@ export const es: Language = {
     rightWithYou: "Enseguida estoy con usted.",
     goOn: "Continuar",
     goodNight: "Buenas noches",
+    closeShop: "Cerrar",
     goodBroom: "Una buena escoba",
     betterMop: "Una fregona mejor",
     runningShoes: "Zapatillas de correr",

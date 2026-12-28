@@ -23,6 +23,7 @@ import { lineOf, type HeardId, type LineId } from "@/src/outside/town/sim/lines"
 import { bakesAt, besideBeds, besideDoor } from "./places"
 import { isAtGenerator, lacksFor, refuel } from "./generator"
 import type { Town } from "./state"
+import { canOpenShop, withShopOpen } from "./shopByDay"
 import { innHas, isAtChest, opened, takenOut } from "./storeroom"
 
 /*
@@ -44,6 +45,7 @@ export type Act =
   | Readonly<{ kind: "giveBread"; guest: string }>
   | Readonly<{ kind: "eat"; meal: MealId }>
   | Readonly<{ kind: "rest" }>
+  | Readonly<{ kind: "openShop" }>
 
 const tiles = (many: number, { unitsPerTile }: Config) => many * unitsPerTile
 /** How near one has to be, in tiles: to who speaks, and to a thing. */
@@ -166,7 +168,13 @@ export const actOf = (
   config: Config,
 ): Act | null => {
   const { town } = state
-  if (!town || town.night || player.inBed !== undefined || player.talk)
+  if (
+    !town ||
+    town.night ||
+    player.inBed !== undefined ||
+    player.talk ||
+    player.page
+  )
     return null
   const { id, place } = player
   if (town.looks?.[id]) return null
@@ -215,7 +223,8 @@ export const actOf = (
   if (isAtChest(world, place, config)) return { kind: "openChest" }
   const meal = mealInHand(state, player)
   if (meal) return { kind: "eat", meal }
-  return canRest(world, state, player, config) ? { kind: "rest" } : null
+  if (canRest(world, state, player, config)) return { kind: "rest" }
+  return canOpenShop(world, state, player, config) ? { kind: "openShop" } : null
 }
 
 const hearing = (town: Town, hears: HeardId | undefined): Town =>
@@ -364,6 +373,8 @@ export const doAct = (
         },
       }
     }
+    case "openShop":
+      return withShopOpen(state, playerId, config)
     case "rest":
       return { ...state, town: { ...town, rests: [...town.rests, playerId] } }
   }

@@ -163,6 +163,8 @@ export type ShopHud = Readonly<{
   /** The pages of all shelves, one after another. */
   leaves: readonly Readonly<{ shelf: ShelfId; items: readonly ItemHud[] }>[]
   canClose: boolean
+  /** What closes it: it is another word by day. */
+  close: "goodNight" | "closeShop"
 }>
 
 export const shopFor = (
@@ -174,6 +176,7 @@ export const shopFor = (
   if (pageOf(player) !== "shop") return null
   const money = moneyOf(state)
   const canClose = player.reads === 0
+  const { inBed } = player
   const buyable = buyableFor(world, state, player, config)
   const itemOf = (ware: Ware): ItemHud => {
     const about = {
@@ -204,7 +207,9 @@ export const shopFor = (
   })
   return {
     ...{ money, shelves, canClose },
-    owes: wagesOf(state, player.inBed ?? 0, config).due,
+    close: inBed === undefined ? "closeShop" : "goodNight",
+    // It is paid at the end of the day.
+    owes: inBed === undefined ? 0 : wagesOf(state, inBed, config).due,
     leaves: leaves.map(({ shelf, wares }) => ({
       ...{ shelf, items: wares.map(itemOf) },
     })),

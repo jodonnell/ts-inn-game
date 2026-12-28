@@ -62,6 +62,22 @@ usual game has nothing of it.
   opens with soup and pancakes. A room is worked on at its door in the hallway, and is open and filthy as soon as it is done.
 - The burner is always in one spot of a map (`always`) until somebody has brought it home.
 
+### Dinner
+
+- Once there is a kitchen the box of food of the day is cooked by itself at 18:30. Until then it is eaten cold, which nothing tells of.
+  Food that comes home later still makes a dinner until 20:30. A day without food has none.
+- A bell rings, and all guests who are up and in come down to the lobby for 90 minutes, sit there or stand if no seat is left, and are happier by a
+  star for a day. Who is asleep or out isn't fetched, and who is hurt or can't sleep has theirs brought up.
+- There is a steaming pot between candles, a hot cup in every hand, warmer light, and they talk. The first one waits until 20:00 for a player to be home.
+- `src/sim/dinner.ts` has what a dinner is, and knows nothing of the town. `src/game/sim/dinner.ts` says whether there is one.
+
+### The shop
+
+- It is open at any hour: E behind the desk, in the middle, when nobody there wants anything. Time goes on meanwhile. It
+  closes with its button, with Escape, or by walking off with W or S. The arrows still move the mark, and left and right turn the pages.
+- Who is hired there comes from the next day on, and is paid as the first player goes to bed. Sally asks for nothing but what is
+  agreed on there. The rules around it are in `src/game/sim/shopByDay.ts`.
+
 ### The chest
 
 - It stands in the supply closet beside the larder, has 40 cells (8 by 5, `CHEST` in `numbers.ts`) and is packed by the rules

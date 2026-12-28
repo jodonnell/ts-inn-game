@@ -113,8 +113,12 @@ export const createControls = (devices: readonly InputDevice[]): Controls => {
         chosen = picked
         moveCursor(picked)
       }
-      // Nobody walks with a page open, so what does elsewhere moves the mark there too.
-      const isOnPage = told !== null && isPage(told.line)
+      // Nobody walks with a page open, so what does elsewhere moves the mark there too. By day
+      // one walks off from the shop.
+      const isOnPage =
+        told !== null &&
+        isPage(told.line) &&
+        !told.choices.includes("closeShop")
       const isDown = action === "answerDown" || (isOnPage && action === "down")
       const isUp = action === "answerUp" || (isOnPage && action === "up")
       const by = Number(isDown) - Number(isUp)
