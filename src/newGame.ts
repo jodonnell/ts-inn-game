@@ -250,7 +250,8 @@ const stroll = () => {
  * `?event=town-cold` is a game in the town that begins shortly before a cold night, and so has
  * each event there an address of its own: see list.ts in src/game/sim/events. All is built in it.
  * `?event=town-residents` begins at the inn with everybody living there who can be saved, and
- * `?event=town-armorer` begins out there beside the armorer, just before he is freed: see
+ * `?event=town-armorer` begins out there beside the armorer, just before he is freed.
+ * `?event=town-guns` begins beside him at his desk, with all that he makes to be paid for: see
  * tryResidents.ts in src/game/sim.
  * `?event=town-bad-air` begins shortly before the air at the inn gets bad, and `town-no-air`
  * before there is none left. `town-surge` begins shortly before a surge is told of: see airTryOut.ts.
