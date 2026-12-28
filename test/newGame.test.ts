@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterAll, describe, expect, it, vi } from "vitest"
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest"
 import {
   paint,
   buildInnScene,
@@ -30,6 +30,8 @@ import { Howl, Howler } from "./shared/ui/fakeHowler"
 
 describe("startGame", () => {
   inCleanPage()
+  // Without a town, as what is tested here is about the inn. What begins without that is in newGameAsked.test.ts.
+  beforeEach(() => window.history.replaceState(null, "", "/?new&event=classic"))
 
   it("says in the menu when this build was made", async () => {
     vi.stubEnv("VITE_BUILT_AT", "2026-12-03T12:00:00.000Z")
@@ -96,18 +98,21 @@ describe("startGame", () => {
   })
 
   it.each([
-    ["/?new&locale=es", "en-US", "Viernes, 13 de primavera"],
-    ["/?new", "es-MX", "Viernes, 13 de primavera"],
-    ["/?new&locale=en", "es-MX", "Friday, Spring 13"],
-    ["/?new", "fr-FR", "Friday, Spring 13"],
-  ])("speaks the language asked for: %s in %s", async (url, browser, date) => {
-    window.history.replaceState(null, "", url)
-    vi.spyOn(navigator, "language", "get").mockReturnValue(browser)
-    await start()
-    const clock = screen.getByText(new RegExp(`^${date}`))
-    const language = date.startsWith("Friday") ? "en" : "es"
-    expect(clock.closest("[lang]")?.getAttribute("lang")).toBe(language)
-  })
+    ["&locale=es", "en-US", "Viernes, 13 de primavera"],
+    ["", "es-MX", "Viernes, 13 de primavera"],
+    ["&locale=en", "es-MX", "Friday, Spring 13"],
+    ["", "fr-FR", "Friday, Spring 13"],
+  ])(
+    "speaks the language asked for: %s in %s",
+    async (asked, browser, date) => {
+      window.history.replaceState(null, "", `/?new&event=classic${asked}`)
+      vi.spyOn(navigator, "language", "get").mockReturnValue(browser)
+      await start()
+      const clock = screen.getByText(new RegExp(`^${date}`))
+      const language = date.startsWith("Friday") ? "en" : "es"
+      expect(clock.closest("[lang]")?.getAttribute("lang")).toBe(language)
+    },
+  )
 
   it("shows over the game what changes in it", async () => {
     window.history.replaceState(null, "", "/?new&e2e=1")

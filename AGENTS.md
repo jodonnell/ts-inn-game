@@ -58,6 +58,12 @@
   - When a change of looks breaks a test that only says how something looks, delete that test rather than update it, and say so
     in the commit.
 
+## Saves can be trashed
+
+Nobody plays this yet but the user, who doesn't care about their saves. So any change may break or lose saved games, without
+asking or mentioning it. Write no upgrades, no warnings and no tests for old saves, and never hold back, delay or complicate
+something because of them, also not because it can't be saved yet. This holds until the user says otherwise.
+
 ## The story
 
 What is true in this world, and players are never told, is in `docs/story.md`. Read it before you add or change anything that
