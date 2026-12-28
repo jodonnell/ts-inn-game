@@ -26,6 +26,25 @@ export const TOWN_CONFIG: Config = {
   troubles: { ...CONFIG.troubles, fromDay: NEVER },
   // They are found out there, and live at the inn: see residents.ts. Only Mortimer isn't, as Ramona does his work too.
   residentStaff: ["sally", "lyle", "auguste", "ramona", "mortimer"],
+  /**
+   * Who asks for a room waits for longer, as one may be out: an ordinary guest for a whole
+   * trip, and an easygoing one while somebody sleeps off a fall. A hurried one is gone.
+   */
+  // A trip of a minute takes 96 minutes of the clock, and a fall three hours.
+  personalities: {
+    easygoing: {
+      ...{ ...CONFIG.personalities.easygoing, patience: 240 },
+      ...{ impatientAt: 120, angryAt: 200 },
+    },
+    ordinary: {
+      ...{ ...CONFIG.personalities.ordinary, patience: 150 },
+      ...{ impatientAt: 75, angryAt: 120 },
+    },
+    hurried: {
+      ...{ ...CONFIG.personalities.hurried, patience: 80 },
+      ...{ impatientAt: 40, angryAt: 64 },
+    },
+  },
   phone: { ...CONFIG.phone, callsPerDay: { from: 1, to: 3 } },
   // Nobody orders food to their room.
   breakfast: { ...CONFIG.breakfast, ordersFrom: NEVER },
