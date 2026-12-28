@@ -1,3 +1,4 @@
+import type { GunId } from "@/src/outside/combat/sim/raid/kit"
 import type { Mind } from "@/src/outside/combat/sim/raid/state"
 import type { MapId } from "@/src/outside/combat/sim/yard/arena"
 import type { Point, Rect } from "@/src/shared/sim/places"
@@ -32,8 +33,8 @@ export type LootId =
   | ("comb" | "soap" | "book" | "blanket")
   /** What is got out of a car: a third of a can from the pump. */
   | "littleFuel"
-  /** To fight with out there: see raid/kit.ts. */
-  | ("nailer" | "nails" | "shotgun" | "shells")
+  /** To fight with out there, also bettered ones: see raid/kit.ts. */
+  | (GunId | "nails" | "shells")
   /** The odd one, of which there is only one. */
   | "trophy"
 
@@ -41,7 +42,14 @@ export type LootId =
  * Whom one can bring home, in this order: whoever is the first of them who isn't there yet is
  * the only one who waits out there.
  */
-export const RESCUED = ["armorer", "baker"] as const
+export const RESCUED = [
+  "armorer",
+  "baker",
+  "sally",
+  "lyle",
+  "auguste",
+  "ramona",
+] as const
 export type RescuedId = (typeof RESCUED)[number]
 
 /** How dangerous it is, from what is next to the inn to what is furthest from it. */

@@ -10,12 +10,14 @@ import { placeOfTalker, waresAt } from "@/src/game/sim/acts"
 import { CONFIG } from "@/src/sim/config"
 import type { Pocket } from "@/src/outside/town/session/pocket"
 import { packOf } from "@/src/outside/town/sim/packing"
-import { FOUND, MENDS, WARES } from "@/src/outside/town/sim/gives"
+import { FOUND, WARES } from "@/src/outside/town/sim/gives"
 import { HEARTS } from "@/src/game/sim/people"
 import { lobbySeats } from "@/src/game/sim/places"
 import { YARD_WORDS } from "@/src/outside/combat/ui/yard/yardWords"
 import { TOWN } from "@/src/outside/town/sim/theMap"
 import { createPictures } from "@/src/ui/pictures"
+import { worldOf } from "@/src/sim/wings"
+import { grown } from "../sim/grown"
 import { numberOf } from "@/src/ui/hud/places"
 import { TownHud } from "@/src/game/ui/TownHud"
 import { placeNameOf } from "@/src/outside/town/ui/townHud"
@@ -424,7 +426,27 @@ it("says whose room it will be, for good, or that it isn't ready", () => {
   expect(screen.getByText(saysIn("room-1", "roomNotReady"))).toBeDefined()
 })
 
-it("shows a broken blue heart at home, what it costs to mend, and who sees it", () => {
+it("says the number of a room in a wing, which somebody is to get", () => {
+  const evening = grown(20 * 60)
+  const seat = lobbySeats(innWorld)[0].beside
+  const [room] = Object.keys(evening.livedIn!)
+  const { livedIn: _, ...none } = evening
+  void _
+  const keys = {
+    ...evening.keys,
+    [room]: { kind: "player", id: "ann" } as const,
+  }
+  const waits = livingHere(
+    { ...none, keys },
+    { armorer: { thanked: ["ann"], place: seat } },
+    false,
+  )
+  mount(withAt(withTown(waits, { heard: ["armorer", "baker"] }), seat))
+  const number = numberOf(worldOf(innWorld, evening), room)
+  expect(screen.getByText(new RegExp(`${number}`))).toBeDefined()
+})
+
+it("shows a broken blue heart at home, who sees it, and that he can do something", () => {
   const seat = lobbySeats(innWorld)[0].beside
   const lives = livingHere(atTime(begun(), 14 * 60), {
     armorer: { thanked: ["ann"], place: seat },
@@ -442,8 +464,8 @@ it("shows a broken blue heart at home, what it costs to mend, and who sees it", 
     YARD_WORDS.en.hearts(HEARTS, HEARTS, { left, most: 1 })
   const show = mount(withBlue(0))
   expect(screen.getByRole("img", { name: heartsWith(0) })).toBeDefined()
-  const mends = text.does.mend(text.people.armorer.name, MENDS)
-  expect(screen.getByText(mends, { exact: false })).toBeDefined()
+  const makes = text.does.bench(text.people.armorer.name)
+  expect(screen.getByText(makes)).toBeDefined()
   expect(screen.getByText(text.broken)).toBeDefined()
   show(withBlue(1))
   expect(screen.getByRole("img", { name: heartsWith(1) })).toBeDefined()

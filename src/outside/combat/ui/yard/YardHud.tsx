@@ -18,8 +18,7 @@ import {
   type GameMenuOptions,
 } from "@/src/shared/ui/GameMenu"
 import { RAID } from "@/src/outside/combat/sim/raid/numbers"
-import { reloadOf } from "@/src/outside/combat/sim/raid/arms"
-import { inHand } from "@/src/outside/combat/sim/raid/kit"
+import { weaponOf } from "@/src/outside/combat/sim/raid/kit"
 import { handsOf, type Slot } from "../raid/hands"
 import { Hotbar } from "../raid/Hotbar"
 import { RaidSigns } from "../raid/RaidSigns"
@@ -219,7 +218,7 @@ export const YardHud = ({
               if (own?.binds !== undefined)
                 return Math.min(1, (now - own.binds) / RAID.bandage.takes)
               if (own?.loads === undefined) return null
-              return Math.min(1, (now - own.loads) / reloadOf(inHand(own)))
+              return Math.min(1, (now - own.loads) / weaponOf(own).reload)
             }}
           />
         </Over>

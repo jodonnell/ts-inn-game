@@ -18,19 +18,31 @@ import {
   standing,
   type Stance,
 } from "@/src/shared/render/stance"
+import { LODGERS } from "@/src/render/lodgers"
+import { AUGUSTE, RAMONA } from "@/src/render/staff"
 import { walkAt } from "@/src/shared/render/stride"
 
 const shapes = makePeopleShapes()
+/**
+ * Who only ever is there once, and looks as they always have at work: with a hat or a scarf that is
+ * higher than what anybody wears in a crowd.
+ */
+const ONLY_ONCE = [AUGUSTE, RAMONA].map((each) => LODGERS.indexOf(each))
+const inCrowd = <T>(_: T, i: number) => !ONLY_ONCE.includes(i)
 const people = {
   "the first manager": shapes.managers[0],
   "the second manager": shapes.managers[1],
   Sally: shapes.maid,
   Lyle: shapes.handyman,
   ...Object.fromEntries(
-    shapes.sleepers.map((shape, i) => [`sleeper ${i + 1}`, shape]),
+    shapes.sleepers
+      .map((shape, i) => [`sleeper ${i + 1}`, shape] as const)
+      .filter(inCrowd),
   ),
   ...Object.fromEntries(
-    shapes.dressed.map((shape, i) => [`sleeper ${i + 1}, dressed`, shape]),
+    shapes.dressed
+      .map((shape, i) => [`sleeper ${i + 1}, dressed`, shape] as const)
+      .filter(inCrowd),
   ),
 }
 
@@ -328,7 +340,7 @@ it("tells everyone from everyone else by the colour of their skin", () => {
   const skinOf = (shape: typeof shapes.maid) =>
     colorsOf(shape)(going(shape, "head")[0])
   const { managers, sleepers, dressed } = shapes
-  const all = [...managers, ...sleepers].map(skinOf)
+  const all = [...managers, ...sleepers.filter(inCrowd)].map(skinOf)
   expect(new Set(all).size).toBe(all.length)
   expect(dressed.map(skinOf)).toEqual(sleepers.map(skinOf))
 })

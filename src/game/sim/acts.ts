@@ -5,7 +5,7 @@ import type { Config } from "@/src/sim/config"
 import { trayOf } from "@/src/sim/cooking"
 import { interactionsOf } from "@/src/sim/interaction"
 import { greet } from "@/src/sim/kindWords"
-import { moneyOf, withCost, withEarned } from "@/src/sim/money"
+import { moneyOf, withEarned } from "@/src/sim/money"
 import { dayOf } from "@/src/sim/clock"
 import { isReadyToGive } from "@/src/sim/freeRooms"
 import { keysCarriedBy } from "@/src/sim/keys"
@@ -16,7 +16,6 @@ import { findRoom, type Place, type World } from "@/src/sim/world"
 import { farBetween } from "@/src/outside/combat/sim/yard/geometry"
 import {
   blueWith,
-  MENDS,
   BREAD,
   MEALS,
   WARE_ROWS,
@@ -49,22 +48,21 @@ import {
   residentsIn,
   roomOf,
   servesNow,
-  wareOf,
   sleeps,
   withResident,
   withRoomFor,
 } from "./residents"
 import type { Talk, Town } from "./state"
+import { offersOf, withBought } from "./bench"
 import { buyerFor } from "./selling"
+import { opened } from "./looking"
 import { canOpenShop, withShopOpen } from "./shopByDay"
 import {
   hasAnyToSell,
   innHas,
   isAtChest,
-  opened,
   packAtHome,
   putDown,
-  takenOut,
 } from "./storeroom"
 
 /*
@@ -89,8 +87,8 @@ export type Act =
   | Readonly<{ kind: "rest" }>
   | Readonly<{ kind: "breakfast"; does: AtBreakfast }>
   | Readonly<{ kind: "openShop" }>
-  /** A blue heart of theirs is broken, and who mends it is here. */
-  | Readonly<{ kind: "mend"; who: RescuedId; can: boolean }>
+  /** One beside them who lives here mends or makes something for them: see bench.ts. */
+  | Readonly<{ kind: "bench"; who: RescuedId }>
   /** The room whose key they carry is for somebody who lives here, or isn't ready for that. */
   | Readonly<{ kind: "giveRoom"; who: RescuedId; room: string; can: boolean }>
   /** This guest would buy what the player has, and what is in the chest. */
@@ -146,7 +144,10 @@ export const lineFor = (
   const { thanks, tells } = RESIDENTS[who]
   if (!one.thanked.includes(playerId)) return news(thanks)
   const { hears } = lineOf(tells)
-  if (hears && !heard.includes(hears)) return news(tells)
+  // Of nobody who is home already
+  const isToTell =
+    hears && !heard.includes(hears) && !Object.hasOwn(residents, hears)
+  if (isToTell) return news(tells)
   const serves = servesNow(state, who, config)
   if (serves && town.people[playerId].blue === undefined)
     return news(serves.gives)
@@ -254,7 +255,7 @@ const canRest = (
   )
 }
 
-/** What the one beside them who lives here can do for a player at work: mend something, or make it. */
+/** Whom they are beside who lives here and could mend or make something for them. */
 const workFor = (
   world: World,
   state: WholeState,
@@ -262,7 +263,6 @@ const workFor = (
   config: Config,
 ): Act | null => {
   const { id, place } = player
-  const { owns, people } = state.town!
   const near = residentsIn(state.town!).find(
     ([who, one]) =>
       isBeside(world, one.place, place, TALKS, config) &&
@@ -271,11 +271,9 @@ const workFor = (
   if (!near) return null
   const [who, one] = near
   if (isForOther(world, state, player, one.place, config)) return null
-  const { blue } = people[id]
-  if (blue !== undefined && blue < blueWith(owns))
-    return { kind: "mend", who, can: moneyOf(state) >= MENDS }
-  const ware = wareOf(world, state, who, config)
-  return ware ? { kind: "buy", ware, can: canBuy(state, ware) } : null
+  return offersOf(world, state, id, config, who).length > 0
+    ? { kind: "bench", who }
+    : null
 }
 
 /** What E does for a player that has to do with the town, or null if it is as ever. */
@@ -459,38 +457,10 @@ export const doAct = (
     }
     case "buy": {
       if (!canBuy(state, act.ware)) return state
-      const { price, needs } = WARES[act.ware]
-      let left = town
-      for (const each of ["wood", "metal"] as const)
-        for (let i = 0; i < needs[each]; i += 1)
-          left = takenOut(left, each) ?? left
-      const owns = [...town.owns, act.ware]
-      // Another blue heart comes whole. Who is out gets theirs as they come home: see leaving.ts.
-      const more = blueWith(owns) - blueWith(town.owns)
-      const people = Object.fromEntries(
-        Object.entries(town.people).map(([id, each]) => [
-          id,
-          more > 0 && each.blue !== undefined && each.at === "inn"
-            ? { ...each, blue: each.blue + more }
-            : each,
-        ]),
-      )
-      return {
-        ...withCost(state, price),
-        town: { ...left, owns, ...(more > 0 && { people }) },
-      }
+      return withBought(state, act.ware)
     }
-    case "mend": {
-      const { who, can } = act
-      const { serves } = RESIDENTS[who]
-      if (!can || !serves) return state
-      const mended = withBlue(town, playerId, town.people[playerId].blue! + 1)
-      const talk = { who, line: serves.mends, page: 0 }
-      return {
-        ...withCost(state, MENDS),
-        town: { ...mended, talks: { ...town.talks, [playerId]: talk } },
-      }
-    }
+    case "bench":
+      return opened(state, playerId, { maker: act.who })
     case "event":
       return doEventAct(world, state, playerId, act.act, config)
     case "refuel":
@@ -509,7 +479,7 @@ export const doAct = (
       const players = state.players.map((each) =>
         each.id === playerId ? greet(state, each, tap, config) : each,
       )
-      return opened({ ...state, players }, playerId, guest)
+      return opened({ ...state, players }, playerId, { buyer: guest })
     }
     case "takeBread": {
       const { bread } = town

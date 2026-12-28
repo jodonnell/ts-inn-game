@@ -1,7 +1,8 @@
 import { airIs } from "./air"
-import { minutesIntoDay, timeOf } from "@/src/sim/clock"
+import { MINUTES_PER_DAY, minutesIntoDay, timeOf } from "@/src/sim/clock"
 import { wayToBed, wayToDesk } from "@/src/sim/beds"
 import type { Config } from "@/src/sim/config"
+import type { LivingIn } from "@/src/sim/livingIn"
 import { isPowerOut } from "@/src/sim/power"
 import { isKitchenOpen } from "@/src/sim/kitchen"
 import { seatWith, takenSeats, type Seat, type Seated } from "@/src/sim/seats"
@@ -17,6 +18,7 @@ import { RESCUED, type RescuedId } from "@/src/outside/town/sim/place"
 import { TOWN_CONFIG } from "./config"
 import { walkersOf } from "./events/people"
 import { heldIn } from "./held"
+import { chefAt } from "./chefsBreakfast"
 import { bakesAt, lobbySeats } from "./places"
 import { innHas } from "./storeroom"
 import type { Resident, Town, WholeState } from "./state"
@@ -46,8 +48,20 @@ export type Who = Readonly<{
    * and so they do at night without a bed.
    */
   routine: Routine
-  /** Where they are at work, or null as long as there is no such place in the inn. */
-  worksAt: (world: World, config: Config, room: string) => Spot | null
+  /**
+   * Where they are at work, or null as long as there is no such place in the inn. It is missing for
+   * its staff, whom the inn has at work by its own rules: see livingIn.ts in src/sim.
+   */
+  worksAt?: (
+    world: World,
+    config: Config,
+    room: string,
+    state: WholeState,
+  ) => Spot | null
+  /** Where the inn has one of its staff at work, while it does. */
+  hereIn?: (
+    state: WholeState,
+  ) => Pick<Resident, "place" | "through"> | undefined
   canWork: (state: WholeState, config: Config) => boolean
   /** What they say to each player first, once, */
   thanks: LineId
@@ -128,6 +142,97 @@ export const RESIDENTS: Readonly<Record<RescuedId, Who>> = {
         ? "bakerBakes"
         : "bakerHasNoFlour",
   },
+  sally: {
+    look: 19,
+    // As late as she comes, and as early as she goes, where she is hired
+    routine: [
+      { from: 0, at: "bed" },
+      { from: 8 * 60, at: "seat" },
+      { from: 10 * 60, at: "work" },
+      { from: 14 * 60 + 30, at: "seat" },
+      { from: 21 * 60 + 30, at: "bed" },
+    ],
+    hereIn: ({ maid }) => maid.here,
+    canWork: () => true,
+    ...{ thanks: "sallyThanks", tells: "sallyTells" },
+    says: {
+      ...{ work: "sallyWorks", rest: "sallyRests" },
+      ...{ cannot: "sallyRests", getsRoom: "sallyGetsRoom" },
+      ...{ room: "sallyHasNoRoom", light: "sallyInDark" },
+      air: "sallyInBadAir",
+      ...{ food: "sallyIsHungry", water: "sallyIsThirsty" },
+    },
+  },
+  lyle: {
+    look: 20,
+    // As early as he comes where he is hired, and as he goes there: but he is in time.
+    routine: [
+      { from: 0, at: "bed" },
+      { from: 7 * 60 + 30, at: "seat" },
+      { from: 8 * 60, at: "work" },
+      { from: 17 * 60, at: "seat" },
+      { from: 22 * 60 + 30, at: "bed" },
+    ],
+    hereIn: ({ handyman }) => handyman?.here,
+    canWork: () => true,
+    ...{ thanks: "lyleThanks", tells: "lyleTells" },
+    says: {
+      ...{ work: "lyleWorks", rest: "lyleRests" },
+      ...{ cannot: "lyleRests", getsRoom: "lyleGetsRoom" },
+      ...{ room: "lyleHasNoRoom", light: "lyleInDark" },
+      air: "lyleInBadAir",
+      ...{ food: "lyleIsHungry", water: "lyleIsThirsty" },
+    },
+  },
+  auguste: {
+    look: 21,
+    routine: [
+      { from: 0, at: "bed" },
+      // As early as he comes where he is hired
+      { from: 5 * 60 + 40, at: "work" },
+      { from: 12 * 60, at: "seat" },
+      // For dinner
+      { from: 17 * 60, at: "work" },
+      { from: 19 * 60 + 30, at: "seat" },
+      { from: 21 * 60 + 15, at: "bed" },
+    ],
+    worksAt(world, config, _, state) {
+      const beside = chefAt(world, state, config)
+      return beside && { beside }
+    },
+    canWork: isKitchenOpen,
+    ...{ thanks: "augusteThanks", tells: "augusteTells" },
+    says: {
+      ...{ work: "augusteWorks", rest: "augusteRests" },
+      ...{ cannot: "augusteCannot", getsRoom: "augusteGetsRoom" },
+      ...{ room: "augusteHasNoRoom", light: "augusteInDark" },
+      air: "augusteInBadAir",
+      ...{ food: "augusteIsHungry", water: "augusteIsThirsty" },
+    },
+  },
+  ramona: {
+    look: 22,
+    // As she comes and goes where she is hired
+    routine: [
+      { from: 0, at: "bed" },
+      { from: 7 * 60, at: "seat" },
+      { from: 9 * 60, at: "work" },
+      { from: 17 * 60, at: "seat" },
+      { from: 21 * 60 + 45, at: "bed" },
+    ],
+    hereIn: ({ cleaners }) => cleaners?.ramona?.here,
+    // There has to be a wing for her to clean.
+    canWork: ({ wings = {} }) =>
+      Object.values(wings).some(({ isOpen }) => isOpen),
+    ...{ thanks: "ramonaThanks", tells: "ramonaTells" },
+    says: {
+      ...{ work: "ramonaWorks", rest: "ramonaRests" },
+      ...{ cannot: "ramonaCannot", getsRoom: "ramonaGetsRoom" },
+      ...{ room: "ramonaHasNoRoom", light: "ramonaInDark" },
+      air: "ramonaInBadAir",
+      ...{ food: "ramonaIsHungry", water: "ramonaIsThirsty" },
+    },
+  },
 }
 
 /** The room that is theirs, by its name. */
@@ -176,31 +281,22 @@ export const servesNow = (
 }
 
 /** Whether one of them who can work is where they do. */
-const isAtWork = (
+export const isAtWork = (
   world: World,
   state: WholeState,
   who: RescuedId,
   config: Config,
 ): boolean => {
   const { place } = state.town!.residents[who]!
-  const work = RESIDENTS[who].worksAt(world, config, roomOf(state, who)!)
+  const { worksAt, hereIn } = RESIDENTS[who]
+  if (hereIn) return hereIn(state) !== undefined
+  // After their hours they are only near it.
+  if (worksUntil(state, who, config) === null) return false
+  const work = worksAt?.(world, config, roomOf(state, who)!, state) ?? null
   return (
     work !== null && findRoom(world, place) === findRoom(world, work.beside)
   )
 }
-
-/** What one of them would make next who is at work, if there is anything left to make. */
-export const wareOf = (
-  world: World,
-  state: WholeState,
-  who: RescuedId,
-  config: Config,
-): WareId | undefined =>
-  isAtWork(world, state, who, config)
-    ? servesNow(state, who, config)?.makes.find(
-        (each) => !state.town!.owns.includes(each),
-      )
-    : undefined
 
 /** What one of them says who has nothing new to tell. */
 export const asTheyDo = (
@@ -330,6 +426,54 @@ export const downAt = (
 export const sleeps = (...of: Parameters<typeof downAt>): boolean =>
   downAt(...of)?.doing === "sleeping"
 
+/** Until when on this day one of the staff works by the clock, who are at it, or null if they aren't to begin. */
+const worksUntil = (
+  state: WholeState,
+  who: RescuedId,
+  config: Config,
+): number | null => {
+  const { routine, hereIn } = RESIDENTS[who]
+  const now = timeOf(state, config)
+  const minute = minutesIntoDay(now, config)
+  const midnight = now - minute
+  const i = routine.findLastIndex(({ from }) => minute >= from)
+  if (routine[i]?.at === "work")
+    return midnight + (routine[i + 1]?.from ?? MINUTES_PER_DAY)
+  // Who is still at something then only finishes that.
+  return hereIn?.(state) ? Math.floor(now) : null
+}
+
+/**
+ * Who of the staff works, as the inn is told of them for a step: only who can, as anybody who lives
+ * here, and by their own hours.
+ */
+export const staffAtInn = (
+  world: World,
+  state: WholeState,
+  config: Config,
+): LivingIn => {
+  const { town } = state
+  if (!town) return {}
+  const talks = Object.values(town.talks).map(({ who }) => who)
+  const all = residentsIn(town).flatMap(([who, one]) => {
+    if (!RESIDENTS[who].hereIn || !isAtIt(state, who, config)) return []
+    const until = worksUntil(state, who, config)
+    if (until === null) return []
+    const place = downAt(world, state, who, config)?.beside ?? one.place
+    const { through } = one
+    const waits = talks.includes(who)
+    return [
+      [
+        who,
+        { place, until, ...(through && { through }), ...(waits && { waits }) },
+      ] as const,
+    ]
+  })
+  return all.length === 0
+    ? {}
+    : { atInn: Object.fromEntries(all) as LivingIn["atInn"] }
+}
+
 /** The state with one of them a step further through their day. While hours go by at once they are where they are to be at once. */
 const stepOne = (
   world: World,
@@ -340,7 +484,7 @@ const stepOne = (
 ): WholeState => {
   const town = state.town!
   const one = town.residents[who]!
-  const { routine, worksAt } = RESIDENTS[who]
+  const { routine, worksAt, hereIn } = RESIDENTS[who]
   const minute = minutesIntoDay(timeOf(state, config), config) % 1440
   const room = roomOf(state, who)
   const due = routine.findLast(({ from }) => minute >= from) ?? routine[0]
@@ -348,13 +492,21 @@ const stepOne = (
   const next = (more: Resident, doors = state.doors): WholeState => ({
     ...{ ...state, doors, town: withResident(town, who, more) },
   })
+  // One of the staff at work is where the inn has them.
+  const here = hereIn?.(state)
+  if (here) {
+    const { seat: _, through: __, ...rest } = one
+    void [_, __]
+    const { place, through } = here
+    return next({ ...rest, place, ...(through && { through }) })
+  }
   const elsewhere =
     room === undefined || at === "seat"
       ? null
       : at === "bed"
         ? wayToBed(world, state.doors, room, one.place, config)
         : isAtIt(state, who, config)
-          ? worksAt(world, config, room)
+          ? (worksAt?.(world, config, room, state) ?? null)
           : null
   const seat = seatWith(world, one.seat)
   const isOffFeetIn = downAt(world, state, who, config)
@@ -422,7 +574,10 @@ export const withHousemates = (world: World, state: WholeState): WholeState => {
   const { town } = state
   if (!town) return state
   const more = [
-    ...residentsIn(town).map(([who]) => asGuest(world, state, who)),
+    // The inn draws its staff itself while they work.
+    ...residentsIn(town)
+      .filter(([who]) => !RESIDENTS[who].hereIn?.(state))
+      .map(([who]) => asGuest(world, state, who)),
     ...(town.events ? walkersOf(town.events) : []),
   ].filter(({ id }) => state.guests.every((guest) => guest.id !== id))
   if (more.length === 0) return state

@@ -1,5 +1,6 @@
 import type { Point } from "@/src/shared/sim/places"
 import {
+  gunOf,
   hasRounds,
   NO_ROUNDS,
   roundsOf,
@@ -19,9 +20,9 @@ import type {
 import { byWorth } from "./gives"
 import { hunterOf } from "./hunters"
 import { NIGHT } from "./numbers"
-import { putAll, whatIn } from "./packing"
+import { putAll, whatIn, type Pack } from "./packing"
 import { nearestTo } from "./reachable"
-import type { TownMap } from "./place"
+import type { LootId, TownMap } from "./place"
 import type { Bag, Night } from "./state"
 
 /*
@@ -128,9 +129,27 @@ export const bagBeside = (
   return best
 }
 
+/** With each better gun out of a bag in the place of a worse one of its kind, and that in the bag. */
+const withBetter = (
+  pack: Pack,
+  what: readonly LootId[],
+): Readonly<{ pack: Pack; what: readonly LootId[] }> => {
+  let [own, others] = [pack, what]
+  what.forEach((each, i) => {
+    const gun = gunOf(each)
+    if (!gun) return
+    const at = own.findIndex(({ what }) => gunOf(what)?.kind === gun.kind)
+    const mine = own[at] && gunOf(own[at].what)!
+    if (!mine || mine.steps >= gun.steps) return
+    others = others.with(i, own[at].what)
+    own = own.with(at, { ...own[at], what: each })
+  })
+  return { pack: own, what: others }
+}
+
 /**
  * The night once somebody has taken up a bag: with all that fits, the best of it first. The
- * rounds in it always do.
+ * rounds in it always do. It is the very same night if there is nothing to be had.
  */
 export const takingUp = (
   night: Night,
@@ -138,11 +157,12 @@ export const takingUp = (
   i: number,
 ): Readonly<{ night: Night; rounds: Rounds }> => {
   const { rounds = NO_ROUNDS, ...bag } = night.bags[i]
-  const what = bag.what.toSorted(byWorth)
-  const { pack, put } = putAll(night.packs[id], night.places, what)
+  const better = withBetter(night.packs[id], bag.what.toSorted(byWorth))
+  const { what } = better
+  const { pack, put } = putAll(better.pack, night.places, what)
   const left = what.filter((_, at) => !put.includes(at))
-  if (left.length === what.length && !hasRounds(rounds))
-    return { night, rounds }
+  const isSame = better.pack === night.packs[id] && put.length === 0
+  if (isSame && !hasRounds(rounds)) return { night, rounds }
   const bags = night.bags.flatMap((each, at) =>
     at !== i ? [each] : left.length > 0 ? [{ ...bag, what: left }] : [],
   )

@@ -6,7 +6,7 @@ import {
   useSyncExternalStore,
   type CSSProperties,
 } from "react"
-import { MENDS, FOUND, WARES } from "@/src/outside/town/sim/gives"
+import { FOUND, WARES } from "@/src/outside/town/sim/gives"
 import { isResident } from "@/src/game/sim/residents"
 import type { WholeState } from "@/src/game/sim/state"
 import type { Meanwhile } from "@/src/game/sim/meanwhile"
@@ -16,6 +16,7 @@ import { YARD_WORDS } from "@/src/outside/combat/ui/yard/yardWords"
 import { HEARTS } from "@/src/game/sim/people"
 import type { AtBreakfast } from "@/src/game/sim/breakfast"
 import type { Act } from "@/src/game/sim/acts"
+import { growthOf } from "@/src/sim/wings"
 import type { World } from "@/src/sim/world"
 import { Floating, overPerson } from "@/src/ui/Floating"
 import type { Pictures } from "@/src/ui/pictures"
@@ -24,6 +25,8 @@ import type { Pocket } from "@/src/outside/town/session/pocket"
 import { SearchWindow } from "@/src/outside/town/ui/SearchWindow"
 import { RARITY_COLORS } from "@/src/outside/town/ui/rarity"
 import { HomeNotes, sayingsIn } from "./HomeNotes"
+import { BenchWindow } from "./BenchWindow"
+import { BENCH_WORDS } from "./benchWords"
 import { HOME_WORDS, type HomeWords } from "./homeWords"
 import { clockText } from "@/src/outside/town/ui/townHud"
 import { ProjectNeeds } from "./ProjectNeeds"
@@ -88,10 +91,8 @@ const promptText = (
     }
     case "refuel":
       return act.lacks ? text.cannotRefuel[act.lacks] : text.does.refuel
-    case "mend": {
-      const what = text.does.mend(text.people[act.who].name, MENDS)
-      return act.can ? what : `${what}. ${text.does.cannotBuy}`
-    }
+    case "bench":
+      return text.does.bench(text.people[act.who].name)
     case "giveRoom": {
       const room = numberOf(world, act.room)
       return act.can
@@ -232,6 +233,8 @@ export const TownHud = ({
     [world, pictures, playerId],
   )
   const hud = useSyncExternalStore(pictures.watch, getShown)
+  // Rooms are named by their numbers, those of a wing too.
+  const whole = useMemo(() => growthOf(world).at(-1)!, [world])
   const who = hud?.talk?.who
   const overTalker = useMemo(
     () => (who === undefined ? null : overPerson({ kind: "guest", id: who })),
@@ -290,7 +293,7 @@ export const TownHud = ({
           {hud.air && <p className="lacks">{text.air[hud.air]}</p>}
           {hud.isDry && <p className="lacks">{text.isDry}</p>}
           {hud.hasNoFood && <p className="lacks">{text.hasNoFood}</p>}
-          <HomeNotes {...{ hud, world }} text={own} town={text} />
+          <HomeNotes {...{ hud, world: whole }} text={own} town={text} />
           <p>{hud.door === "open" ? text.isOpen : text.opensAt}</p>
           {stock.length > 0 && (
             <p className="stock">
@@ -350,7 +353,7 @@ export const TownHud = ({
       <EventsOver {...{ locale, world, playerId, pictures }} />
       {!talk && !hud.isInBed && prompt && prompt.kind !== "event" && (
         <p className="town-prompt" aria-live="polite">
-          <kbd>E</kbd> {promptText(prompt, text, own, hud, world)}
+          <kbd>E</kbd> {promptText(prompt, text, own, hud, whole)}
         </p>
       )}
       {says && <p className="town-door">{says}</p>}
@@ -364,8 +367,17 @@ export const TownHud = ({
       {hud.chest && pocket && (
         <SearchWindow {...{ open: hud.chest, text, pocket }} />
       )}
+      {hud.bench && pocket && (
+        <BenchWindow
+          {...{ bench: hud.bench, text, pocket }}
+          own={BENCH_WORDS[locale]}
+        />
+      )}
       {news && (
-        <News key={news.at} {...{ world, news, bags, text, play: onCount }} />
+        <News
+          key={news.at}
+          {...{ world: whole, news, bags, text, play: onCount }}
+        />
       )}
     </div>
   )

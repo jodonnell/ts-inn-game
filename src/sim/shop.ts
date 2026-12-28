@@ -23,6 +23,7 @@ import {
   type Hand,
   type HireId,
 } from "./hiring"
+import { isLivingIn } from "./livingIn"
 import { hasOnMenu, MENU } from "./menu"
 import { moneyOf } from "./money"
 import { nextRepair, type Repair, type RepairId } from "./repairs"
@@ -35,7 +36,7 @@ import type { World } from "./world"
  * is bought once for all players: things that it has for good, repairs, and wings. What Sally
  * is paid more for costs nothing there, but is paid each evening from the next one
  * on, until it is taken back in the same place: see extras.ts. So it is with the handyman,
- * who is hired and let go there: see hiring.ts.
+ * who is hired and let go there: see hiring.ts. Who lives at the inn isn't there: see livingIn.ts.
  * What the kitchen can make is there too, once the inn has one, each thing after another:
  * see menu.ts. All of it is on shelves, with some pages each. Which one somebody looks at is up to
  * their own window: see controls.ts in src/session.
@@ -222,6 +223,7 @@ export const waresFor = (
   const day = shopDayOf(state, player, config)
   const wing = day >= config.wing.firstEvening ? nextWing(world, state) : null
   const isHired = isHiredOn(state, day + 1)
+  const isForHire = (hand: Hand) => !isLivingIn(config, hand)
   return [
     ...byPrice(
       itemsIn(config).map((id) => ({
@@ -249,7 +251,10 @@ export const waresFor = (
         : []),
     ]),
     // Nobody has met her before that.
-    ...(day >= config.maid.firstDay ? extrasIn(config) : []).map((extra) => {
+    ...(day >= config.maid.firstDay && !isLivingIn(config, "sally")
+      ? extrasIn(config)
+      : []
+    ).map((extra) => {
       const isAgreed = hasExtraOn(state, extra, day + 1)
       return {
         ...{ kind: "extra" as const, extra, isAgreed },
@@ -257,7 +262,7 @@ export const waresFor = (
         perDay: config.maid.extras[extra].perDay,
       }
     }),
-    ...(day >= config.maid.firstDay
+    ...(day >= config.maid.firstDay && isForHire(LYLE)
       ? [
           {
             kind: "hire" as const,
@@ -267,15 +272,17 @@ export const waresFor = (
           },
         ]
       : []),
-    ...cleanersForHire(world, state, day, config).map((hand) => {
-      const isAgreed = isCleanerOn(state, hand, day + 1)
-      return {
-        ...{ kind: "hire" as const, hand, isAgreed },
-        id: isAgreed ? letGoIdOf(hand) : hand,
-        perDay: config.cleaners[hand].perDay,
-      }
-    }),
-    ...(state.kitchen ? [chefFor(state, day, config)] : []),
+    ...cleanersForHire(world, state, day, config)
+      .filter(isForHire)
+      .map((hand) => {
+        const isAgreed = isCleanerOn(state, hand, day + 1)
+        return {
+          ...{ kind: "hire" as const, hand, isAgreed },
+          id: isAgreed ? letGoIdOf(hand) : hand,
+          perDay: config.cleaners[hand].perDay,
+        }
+      }),
+    ...(state.kitchen && isForHire(CHEF) ? [chefFor(state, day, config)] : []),
     ...(state.kitchen ? menuWaresFor(state.kitchen, config) : []),
     ...(repair ? [{ kind: "repair" as const, ...repair }] : []),
     ...(wing !== null

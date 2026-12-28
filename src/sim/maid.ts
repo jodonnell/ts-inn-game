@@ -17,6 +17,7 @@ import { QUARREL_LINES } from "./feud"
 import { gloat, OF_EXTRAS, tellOf } from "./grumbling"
 import { allCarriedBy, carriedBy, putDownTapOf, tapLitter } from "./litter"
 import type { LineId } from "./dialogue"
+import { beginsAt, isLivingIn, type LivingIn } from "./livingIn"
 import { helpHerself, speedOfHers, stepsDoneIn, wayToCoffee } from "./pickMeUp"
 import { isAtCoffee } from "./pot"
 import { numberIn, randomBelow } from "@/src/shared/sim/random"
@@ -36,6 +37,8 @@ import { isSaidBy } from "./speech"
  * hand. When it is time to go she finishes the room she is on. With no room to do she
  * mops up mud and sees to the laundry, and with none of that either she smokes. On some
  * days she stops for a coffee in between: see pickMeUp.ts.
+ *
+ * In a game in which she lives at the inn none of this is drawn: see `stepLivingIn`.
  *
  * She has random numbers of her own, so that she changes nothing else that is drawn.
  */
@@ -309,6 +312,38 @@ const lookingAround = (
     : state
 }
 
+/**
+ * The same if she lives at the inn: she begins where she is, and is off from where she stands then.
+ * Whatever she needs to work, once it isn't there she stops at once.
+ */
+const stepLivingIn = (
+  world: World,
+  state: GameState & LivingIn,
+  spot: Place,
+  config: Config,
+): GameState => {
+  const { maid, atInn } = state
+  const { here } = maid
+  const works = atInn?.[SALLY]
+  const now = timeOf(state, config)
+  if (!here) {
+    if (!works || now >= works.until) return state
+    const shift = { from: Math.floor(now), until: works.until }
+    return { ...state, maid: { ...maid, shift, here: beginsAt(works) } }
+  }
+  if (works?.waits || isStopping(state, here, config)) return state
+  if (works) {
+    const wayOut = here.through ? spot : here.place
+    const times = { spot, wayOut, until: works.until }
+    return stepHere(world, state, here, now, times, config)
+  }
+  // Not in a doorway, where she would be in the way
+  if (here.through) return walk(world, state, here, spot, config)
+  return carriedBy(state, SALLY) === undefined
+    ? { ...state, maid: gone(maid) }
+    : putDown(world, state, here, config)
+}
+
 /** The state after a step of Sally's, once everybody else has done theirs. */
 export const stepMaid = (
   world: World,
@@ -316,6 +351,8 @@ export const stepMaid = (
   config: Config,
 ): GameState => {
   const { wayOut, smokingSpot: spot } = world
+  if (isLivingIn(config, SALLY))
+    return spot ? stepLivingIn(world, before, spot, config) : before
   const now = timeOf(before, config)
   const maid = planDay(before, now, config)
   const state = maid === before.maid ? before : { ...before, maid }

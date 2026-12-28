@@ -50,7 +50,6 @@ import {
   roomAt,
   type Place,
   type Rect,
-  type Wing,
   type World,
 } from "./world"
 
@@ -73,8 +72,11 @@ export type Worker = Readonly<{
   slowness: number
   /** How many steps anything else takes them that others do with a tap */
   tapSteps: number
-  /** The wing that is theirs, outside of which they do no rooms. Sally does all. */
-  wing?: Wing
+  /** The rooms and hallways that are theirs, and no others. Sally does all. */
+  wing?: Readonly<{
+    guestRooms: readonly string[]
+    hallways: readonly string[]
+  }>
 }>
 
 export const sallyBy = ({ maid }: Config): Worker => ({
@@ -518,8 +520,7 @@ export const taskOf = (
   const mud = state.mud.find((patch) => {
     const room = roomAt(world, middleOf(patch))
     const suite = suiteOf(world, room)
-    if (suite === undefined)
-      return who.wing === undefined || who.wing.hallway === room
+    if (suite === undefined) return who.wing?.hallways.includes(room) ?? true
     return (
       isHers(state, suite, who) &&
       !isClosed(world, state, suite, config) &&

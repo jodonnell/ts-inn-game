@@ -6,14 +6,14 @@ import { goOut } from "@/src/game/sim/leaving"
 import { lobbySeats } from "@/src/game/sim/places"
 import type { WholeState } from "@/src/game/sim/state"
 import { homeHudOf } from "@/src/game/ui/homeHud"
-import { MADE_BY_ARMORER, MENDS, WARES } from "@/src/outside/town/sim/gives"
-import { packOf, whatIn } from "@/src/outside/town/sim/packing"
-import { wayToDesk } from "@/src/sim/beds"
+import { MADE_BY_ARMORER, WARES } from "@/src/outside/town/sim/gives"
+import { packOf } from "@/src/outside/town/sim/packing"
 import { NIGHT } from "@/src/outside/town/sim/numbers"
 import { farBetween } from "@/src/outside/combat/sim/yard/geometry"
 import { interactionsOf } from "@/src/sim/interaction"
 import { FLOOR } from "../../sim/bots"
 import { moneyOf } from "@/src/sim/money"
+import { offersOf } from "@/src/game/sim/bench"
 import { innWorld } from "@/src/sim/rooms"
 import {
   after,
@@ -29,7 +29,7 @@ import {
 /* The blue heart: the armorer's thanks, which is broken in the street, and which only he can mend. */
 
 const HOUR = 60
-const HEARD = ["armorer", "baker", "villa"] as const
+const HEARD = ["armorer", "baker", "sally"] as const
 const sent = (state: WholeState) =>
   stateOf(JSON.parse(JSON.stringify(state)), innWorld)
 const press = (state: WholeState) => after(state, 1, { ann: pressing })
@@ -106,74 +106,22 @@ describe.each([[["ann"]], [["ann", "bob"]]])(
       expect(next.town!.people.ann.blue).toBe(0)
     })
 
-    it("is mended by him for money, by day", () => {
+    it("is mended by him by day, wherever he is, but not if he is hungry", () => {
       const broken = withBlue(rich, 0)
-      expect(actIn(broken)).toEqual({ kind: "mend", who: "armorer", can: true })
-      const mended = press(broken)
-      expect(mended.town!.people.ann.blue).toBe(1)
-      expect(moneyOf(mended)).toBe(moneyOf(broken) - MENDS)
-      expect(mended.town!.talks.ann?.line).toBe("armorerMends")
-      expect(sent(mended)).toEqual(mended)
-      expect(actIn(withBlue(rich, 1))?.kind).not.toBe("mend")
-    })
-
-    it("isn't mended without the money, nor at night, nor by who is hungry", () => {
-      const takenBefore = home.takenBefore - moneyOf(home) + MENDS - 1
-      const poor = withBlue({ ...home, takenBefore }, 0)
-      expect(actIn(poor)).toMatchObject({ kind: "mend", can: false })
-      expect(press(poor).town!.people.ann.blue).toBe(0)
+      expect(actIn(broken)).toEqual({ kind: "bench", who: "armorer" })
+      expect(offersOf(innWorld, broken, "ann", CONFIG)).toMatchObject([
+        { kind: "mend" },
+      ])
+      // Away from his work he does nothing else.
+      expect(actIn(withBlue(rich, 1))?.kind).not.toBe("bench")
       const evening = withBlue(atTime(rich, 21 * HOUR), 0)
-      expect(actIn(evening)?.kind).not.toBe("mend")
+      expect(actIn(evening)?.kind).not.toBe("bench")
       const armorer = {
         ...rich.town!.residents.armorer!,
         hungry: true,
       } as const
       const hungry = withBlue(withTown(rich, { residents: { armorer } }), 0)
       expect(actIn(hungry)).toMatchObject({ line: "armorerIsHungry" })
-    })
-
-    describe("and what he makes later on", () => {
-      const [ware] = MADE_BY_ARMORER
-      const { price, needs } = WARES[ware]
-      /** At his work, with what it costs in the chest. */
-      const chest = packOf(Array.from({ length: needs.metal }, () => "metal"))
-      const atWork = until(
-        withTown(withBlue(rich, 1), { chest }),
-        (state) => {
-          const { place } = state.town!.residents.armorer!
-          const desk = wayToDesk(innWorld, Object.keys(state.livedIn!)[0])!.down
-          return place.x === desk.x && place.y === desk.y
-        },
-        {},
-        3000,
-      )
-      const there = besideHim(atWork)
-
-      it("is one more for all who have one, for money and scrap metal", () => {
-        expect(actIn(there)).toEqual({ kind: "buy", ware, can: true })
-        const has = press(there)
-        expect(has.town!.owns).toEqual([ware])
-        expect(has.town!.people.ann.blue).toBe(2)
-        if (players.length > 1)
-          expect(has.town!.people.bob.blue).toBeUndefined()
-        expect(moneyOf(has)).toBe(moneyOf(there) - price)
-        expect(whatIn(has.town!.chest)).toEqual([])
-        expect(sent(has)).toEqual(has)
-        expect(actIn(besideHim(has))?.kind).not.toBe("buy")
-        const out = goOut(has, has.town!)
-        expect(out.yard!.fighters.ann.blue).toEqual({ left: 2, most: 2 })
-        // Both broken, he mends one after the other.
-        const once = press(besideHim(withBlue(has, 0)))
-        expect(once.town!.people.ann.blue).toBe(1)
-        expect(moneyOf(once)).toBe(moneyOf(has) - MENDS)
-      })
-
-      it("isn't made without all of it, nor away from his work", () => {
-        const poor = withTown(there, { chest: [] })
-        expect(actIn(poor)).toMatchObject({ kind: "buy", can: false })
-        expect(press(poor).town!.owns).toEqual([])
-        expect(actIn(withTown(rich, { chest }))?.kind).not.toBe("buy")
-      })
     })
 
     it("is on the screen at the inn too, and he remarks on a broken one", () => {
@@ -224,14 +172,14 @@ describe("a broken one, beside the armorer", () => {
         },
       )
       expect(used.length).toBeGreaterThan(0)
-      for (const each of used) expect(actIn(each)?.kind).not.toBe("mend")
+      for (const each of used) expect(actIn(each)?.kind).not.toBe("bench")
     }
   })
 
   it("can be mended from somewhere at any of his seats", () => {
     for (const seat of SEATS)
       expect(
-        around(at(seat, 1000)).some((each) => actIn(each)?.kind === "mend"),
+        around(at(seat, 1000)).some((each) => actIn(each)?.kind === "bench"),
         seat.id,
       ).toBe(true)
   })
@@ -241,7 +189,7 @@ describe("a broken one, beside the armorer", () => {
     const { place } = state.town!.residents.armorer!
     const near = around(state).find(
       (each) =>
-        actIn(each)?.kind === "mend" &&
+        actIn(each)?.kind === "bench" &&
         farBetween(each.players[0].place, place) > CONFIG.unitsPerTile,
     )!
     const [guest] = near.guests
@@ -260,7 +208,7 @@ describe("a broken one, beside the armorer", () => {
       ...([innWorld, waits, waits.players[0], CONFIG] as const),
     )
     expect(tap?.kind).toBe("talk")
-    expect(actIn(waits)?.kind).not.toBe("mend")
+    expect(actIn(waits)?.kind).not.toBe("bench")
   })
 })
 

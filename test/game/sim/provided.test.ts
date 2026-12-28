@@ -6,13 +6,13 @@ import { TOWN_CONFIG as CONFIG } from "@/src/game/sim/config"
 import { headsOf, PORTIONS, portionsOf } from "@/src/game/sim/portions"
 import { hasNoFood, isDry } from "@/src/game/sim/supplies"
 import type { Town, WholeState } from "@/src/game/sim/state"
-import { RESCUED } from "@/src/outside/town/sim/place"
 import { dayOf, timeOf } from "@/src/sim/clock"
 import { innWorld } from "@/src/sim/rooms"
 import {
   after,
   atTime,
   begun,
+  BOTH,
   emptied,
   livingHere,
   pressing,
@@ -27,7 +27,7 @@ const KINDS = [
   { what: "food", opened: "opened", lacks: "food", flag: "hungry" },
   { what: "water", opened: "openedWater", lacks: "water", flag: "thirsty" },
 ] as const
-const HEARD = ["armorer", "baker", "villa"] as const
+const HEARD = ["armorer", "baker", "sally"] as const
 
 const homes = Object.fromEntries(
   [["ann"], ["ann", "bob"]].map((players) => [
@@ -69,10 +69,10 @@ describe.each([1, 2])("a day at an inn of %i", (many) => {
     const heads = headsOf(start).length
 
     it("takes a portion for each, guest or not", () => {
-      expect(heads).toBeGreaterThan(RESCUED.length)
+      expect(heads).toBeGreaterThan(BOTH.length)
       const later = afternoon(dayWith(kind, heads + 1, 5, homes[many]))
       expect(portionsOf(later.town!, what)).toBe(1)
-      for (const who of RESCUED) expect(lackOf(later, who)).toBeNull()
+      for (const who of BOTH) expect(lackOf(later, who)).toBeNull()
       expect(later.guests.some((guest) => guest[flag])).toBe(false)
       expect(stateOf(later, innWorld)).not.toBeNull()
     })
@@ -80,7 +80,7 @@ describe.each([1, 2])("a day at an inn of %i", (many) => {
     it("has who gets none say so, and do no work until they have had some", () => {
       const later = afternoon(start)
       const work = after(atTime(later, 14 * HOUR), 1)
-      for (const who of RESCUED) {
+      for (const who of BOTH) {
         expect(lackOf(work, who)).toBe(lacks)
         expect(isAtIt(work, who, CONFIG)).toBe(false)
         const { place } = work.town!.residents[who]!
@@ -97,7 +97,7 @@ describe.each([1, 2])("a day at an inn of %i", (many) => {
         withTown(work, { stock: { ...work.town!.stock, [what]: 1 } }),
         2,
       )
-      for (const who of RESCUED) expect(lackOf(fed, who)).toBeNull()
+      for (const who of BOTH) expect(lackOf(fed, who)).toBeNull()
     })
   })
 })
@@ -108,7 +108,7 @@ it("gives water to guests first, and then to whoever lives there", () => {
   const many = guests.filter(({ room }) => room !== null).length
   const later = afternoon(dayWith(water, many + 1))
   expect(later.guests.some(({ thirsty }) => thirsty)).toBe(false)
-  expect(RESCUED.map((who) => lackOf(later, who))).toEqual([null, "water"])
+  expect(BOTH.map((who) => lackOf(later, who))).toEqual([null, "water"])
 })
 
 it("counts what is missing by heads, and not by boxes", () => {
@@ -149,7 +149,7 @@ it("needs light for work, too", () => {
 it("needs good air for work, as guests mind it when it is bad", () => {
   const noon = after(atTime(homes[1], 14 * HOUR), 1)
   const bad = withTown(noon, { air: AIR.badBelow - 10 })
-  for (const who of RESCUED) {
+  for (const who of BOTH) {
     expect(lackOf(withTown(noon, { air: AIR.badBelow }), who)).toBeNull()
     expect(lackOf(bad, who)).toBe("air")
     expect(isAtIt(bad, who, CONFIG)).toBe(false)
@@ -167,13 +167,13 @@ it("keeps those from work who have no room, whatever they had", () => {
 
 it("has who was hungry well again by the next breakfast", () => {
   const hungry = afternoon(dayWith(KINDS[0], 0))
-  for (const who of RESCUED) expect(lackOf(hungry, who)).toBe("food")
+  for (const who of BOTH) expect(lackOf(hungry, who)).toBe("food")
   const stock = { ...hungry.town!.stock, food: 5 }
   // It comes home while nobody has any, on the next day.
   const next = after(atTime(hungry, (48 + 9) * HOUR), 1)
   const fed = after(atTime(withTown(next, { stock }), 9.6 * HOUR), 2)
   expect(portionsOf(fed.town!)).toBeLessThan(5 * PORTIONS.box)
-  for (const who of RESCUED) expect(lackOf(fed, who)).toBeNull()
+  for (const who of BOTH) expect(lackOf(fed, who)).toBeNull()
 })
 
 it("asks nothing for who was brought home on that day, until the next", () => {

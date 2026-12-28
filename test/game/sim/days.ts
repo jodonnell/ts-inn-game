@@ -24,6 +24,9 @@ import { unhunted } from "../../outside/town/sim/field"
 
 /* Days at the inn and nights in the street, to look at what one brings the other. */
 
+/** Whom most tests have living at the inn, as one brings them home first. */
+export const BOTH = ["armorer", "baker"] as const
+
 const afternoons = new Map<string, WholeState>()
 
 /**

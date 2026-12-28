@@ -1,6 +1,8 @@
 import { useLayoutEffect, useMemo, useSyncExternalStore } from "react"
 import type { Controls } from "@/src/session/controls"
 import type { FriendNews } from "@/src/shared/session/room"
+import type { Config } from "@/src/sim/config"
+import type { GameState } from "@/src/sim/state"
 import type { World } from "@/src/sim/world"
 import { Cheated } from "./Cheated"
 import { Conversation } from "./Conversation"
@@ -53,6 +55,8 @@ type GameHudProps = Readonly<{
   playing: Playing
   /** Whether the game has stopped, as nothing comes from the other player. */
   isLost?: boolean
+  /** By which config a game goes, if it isn't the usual one. */
+  configOf?: (state: GameState) => Config
   /** Called as the menu over the game opens and closes. */
   onMenu?: (isOpen: boolean) => void
 }>
@@ -62,13 +66,14 @@ export const GameHud = ({
   words,
   playing,
   isLost = false,
+  configOf,
   onMenu,
 }: GameHudProps) => {
   const { world, playerId, pictures, controls, news, menu } = playing
   const friend = playing.friend ?? ""
   const getHud = useMemo(
-    () => createHud(world, pictures, playerId),
-    [world, pictures, playerId],
+    () => createHud(world, pictures, playerId, configOf),
+    [world, pictures, playerId, configOf],
   )
   const hud = useSyncExternalStore(pictures.watch, getHud)
   // A conversation ends with its last line, and what comes at the end of the day

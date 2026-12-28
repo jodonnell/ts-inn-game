@@ -18,6 +18,7 @@ In the user's words:
 | ------------------------------- | ----------------------------------------------------------------------------------------- | ------------------------------------- |
 | The armorer, freed first        | Lives in a room for good. Gives a blue heart, mends it, and makes a second one            | Tells of the baker, metal             |
 | The baker, freed after him      | Lives in a room for good, bakes, sits in the lobby. Bread is ordered and paid for         | Tells of a house further on, flour    |
+| The staff, one after another    | Each has a room for good, and does their work by day: Sally, Lyle, Auguste, Ramona        | Each tells of the next, further out   |
 | Medicine                        | A guest with a fever gets better day by day, then pays and thanks                         | Tells where something lies            |
 | Flour                           | More loaves the next morning                                                              |                                       |
 | A box of food                   | Four portions. Everybody who lives there has one a day, or half a one                     | The slip says so as soon as one is up |
@@ -112,9 +113,7 @@ comes home with whoever found them, also if the other stays out. They don't come
 
 - It is open at any hour: E behind the desk, in the middle, when nobody there wants anything. Time goes on meanwhile. It
   closes with its button, with Escape, or by walking off with W or S. The arrows still move the mark, and left and right turn the pages.
-- Who is hired there comes from the next day on, and is paid as the first player goes to bed, or as all
-  come home at night. Sally asks for nothing but what is
-  agreed on there. The rules around it are in `src/game/sim/shopByDay.ts`.
+- It has nobody to hire, and nobody is paid: see "Who is saved". The rules around it are in `src/game/sim/shopByDay.ts`.
 
 ### The chest
 
@@ -290,18 +289,29 @@ A new game begins with it, and is saved. So does one with `?event=opening`, to t
   it for good. If nobody could get to where it is, it lies at the nearest place that one gets to.
 - One or two of those who hunt keep it, and one of them has the owner's hat on.
 - Either player can fetch either one, by one press and without searching. What doesn't fit stays there for a second go in the
-  same night.
+  same night. A better gun takes the place of a worse one of its kind, which is left there.
 - The news in the morning says where it is and that there is one chance; so does the slip. Outside it stands in a light, and a
   mark at the edge of the window leads there.
 
 ### Who is saved
 
-- They are one list, `RESIDENTS` in `src/game/sim/residents.ts`, in the order of `RESCUED`: the armorer, then the baker. Only the first
+- They are one list, `RESIDENTS` in `src/game/sim/residents.ts`, in the order of `RESCUED`: the armorer, then the baker, then the staff. Only the first
   who isn't home yet is out there. One more takes a look, a place on each map (`people`), a name and lines, and what they do.
 - **Ambrose** mends pans, and is shut in at the workshop on the way to the diner. **Basil Crumb** is behind the diner. Both are
   freed by holding E, and then follow whoever is nearest. They duck when it gets dangerous, but not to be left behind. A first hit is
   a scare. After a second they run back and can't be freed again that night. They never die. They come in too if they are
   within 7 tiles of the door.
+- **The staff** of the inn are found out there too, and nobody is hired or paid in a game with a town: `residentStaff` in
+  `src/game/sim/config.ts`. They do what they do elsewhere once they are hired, by the same rules (`src/sim/livingIn.ts`), but begin from where
+  they are, by hours of their own, and stop at once without a room, a portion, light or air. Each tells of the next:
+  - **Sally** has shut herself up in the ambulance beyond the diner, and sweeps it. She makes up rooms from 10:00 to 14:30.
+  - **Lyle** is by his van in the loggers' yard, from where on one needs a filter. He sees to cobwebs and floorboards from 8:00 to
+    17:00. He is never late or away, as he lives there, and he and Sally have words as ever.
+  - **Auguste** is in the kitchen of the loggers' house. Nobody orders breakfast to their room here, so he makes the one for everybody
+    (`chefsBreakfast.ts`): he sets it out at half past eight, if nobody has it in hand by then, and later clears the dishes away. It
+    takes as much food as from a player. Without a kitchen he says what he misses. Dinner is there with or without him.
+  - **Ramona** is by the bunks behind it. She cleans the rooms of every wing from 9:00 to 17:00, and misses one until there is one. Nobody finds
+    Mortimer, whose work she does too. She tells of the painting.
 - **A room:** they wait in the lobby until somebody brings them a key, and do no work until then. E beside them with the key of a room
   that is ready gives it to them. They never pay or leave, and no guest gets that room any more (`livedIn` in the inn's state,
   which knows nothing of who they are). They sleep in its bed, and the armorer works at its desk.
@@ -313,11 +323,22 @@ A new game begins with it, and is saved. So does one with `?event=opening`, to t
 - **The blue heart:** once he has a room, Ambrose gives each player one, by day. A hit takes it before the red one. It stays broken, also
   after a night's sleep, until he mends it for $10 (`MENDS`). It is on the slip, and beside the red one in the street.
 - **What he makes** is a list, `MADE_BY_ARMORER` in `gives.ts`: a second blue heart for everybody who has one, for $120 and three pieces of
-  metal. E at his desk makes the next.
+  metal. E at his desk opens a panel with all that he makes, in the look of the chest's (`src/game/sim/bench.ts`, `BenchWindow.tsx`). A
+  broken blue heart comes first there, and is all that is offered away from his desk.
+- **Rounds:** one piece of metal makes 5 cartridges, 4 shells or 6 nails, up to 25, 12 and 18 in one's pockets (`MADE_ROUNDS`). Shells and nails
+  only for who has a gun for them in their backpack.
+- **Better guns:** three steps for each gun and one for the knife, for $60, $90 and $130 with one, one and two pieces of metal
+  (`STEP_COSTS`): see `docs/raid.md`. Pistols and knives are bettered for everybody at once. The larger magazine, which hangs at the
+  front door too, is the pistol's first step. A found gun is bettered while it is in one's backpack.
+- **A gun that is gone for good** has the same steps made again on another for half the money, and at most half the
+  metal. A gun in a bag out there, or with a friend who is out, isn't gone. The town keeps how many of
+  each step were made (`Town.made`), and that is held against all guns there still are.
 - Basil bakes in the kitchen, and sits in the lobby in between. The first loaves need no flour, and after that a sack is a day of
-  bread. Guests ask for it. Coffee has them pay more. He tells of the Grand Hotel, the reason to go further.
+  bread. Guests ask for it. Coffee has them pay more. He tells of Sally.
 - To try it: `?event=town-armorer` begins beside the armorer, and `?event=town-residents` with both living at the inn, a broken blue
-  heart, and what the second one takes.
+  heart, and what the second one takes. `?event=town-guns` begins beside him at his desk with something to
+  pay with. `?event=town-sally` begins beside Sally, and `?event=town-staff` on a morning with all six
+  living at an inn that has both wings.
 
 What the inn earned a day on days 2 to 6, by a bot at the desk that lets no guest wait, in an inn that is always clean, with as much food,
 water and fuel as it takes. Eight games of each, from the opening on, with three rooms, and nothing sold that was found:
@@ -328,6 +349,19 @@ water and fuel as it takes. Eight games of each, from the opening on, with three
 | The armorer                                    | $77   | 72%            |
 | Both                                           | $56   | 52%            |
 | Both, with a kitchen and a sack of flour a day | $97   | 90%            |
+
+The same again for all six, by how many rooms the inn has without what is boarded up. The work that they save isn't counted, nor what is
+sold, bread included. The bot isn't the same one, so compare within this table only. In brackets is how many rooms are left for guests:
+
+| Who lives there | 3 rooms | 5 rooms, all mended | 8 rooms, with a wing | 10 rooms, with a wing all mended |
+| --------------- | ------- | ------------------- | -------------------- | -------------------------------- |
+| Nobody          | $82 (3) | $192 (5)            | $447 (8)             | $632 (10)                        |
+| Two             | $49 (1) | $93 (3)             | $293 (6)             | $402 (8)                         |
+| Four            | no room | $53 (1)             | $147 (4)             | $273 (6)                         |
+| All six         | no room | no room             | $90 (2)              | $136 (4)                         |
+
+One game differs from the next by up to half of that either way. All six leave two rooms for guests only with a wing. Without one, three of
+them do.
 
 ### The rest of the loop
 

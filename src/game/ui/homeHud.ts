@@ -25,6 +25,7 @@ import { hasNoFood, isDry } from "@/src/game/sim/supplies"
 import { daysLeft } from "@/src/game/sim/generator"
 import { nightMinute } from "@/src/game/sim/stepTown"
 import { mapOf } from "@/src/outside/town/sim/theMap"
+import { worldOf } from "@/src/sim/wings"
 import { findRoom, roomAt, type Place, type World } from "@/src/sim/world"
 import {
   openChestOf,
@@ -32,6 +33,7 @@ import {
   worthOf,
   type Open,
 } from "@/src/outside/town/ui/townHud"
+import { benchOf, type BenchHud } from "./benchHud"
 import { breakfastHudOf, type BreakfastHud } from "./breakfastHud"
 import { tipsOf, type TipShown } from "./tipsHud"
 import { favorHudOf, type FavorHud } from "./favorHud"
@@ -47,6 +49,8 @@ export type HomeHud = Readonly<{
   }> | null
   /** The chest, if they have it open. */
   chest: Open | null
+  /** What somebody makes for them, if they have that open. */
+  bench: BenchHud | null
   /** What E does that has to do with the town. */
   prompt: Act | null
   slip: readonly Readonly<{ id: HeardId; isDone: boolean }>[]
@@ -179,7 +183,7 @@ const airTold = (state: WholeState): HomeHud["air"] => {
 }
 
 export const homeHudOf = (
-  world: World,
+  inn: World,
   state: WholeState,
   id: string,
   config: Config = TOWN_CONFIG,
@@ -187,6 +191,7 @@ export const homeHudOf = (
   const { town } = state
   const own = state.players.find((each) => each.id === id)
   if (!town || !own || isOut(state, id)) return null
+  const world = worldOf(inn, state)
   const talk = town.talks[id]
   const look = town.looks?.[id]
   const minute = nightMinute(state, config)
@@ -197,9 +202,11 @@ export const homeHudOf = (
     talk: talk
       ? { ...talk, isLast: talk.page + 1 >= lineOf(talk.line).pages }
       : null,
-    chest: look
-      ? openChestOf(storeOf(town, [id]), id, look.buyer !== undefined)
-      : null,
+    chest:
+      look && !look.maker
+        ? openChestOf(storeOf(town, [id]), id, look.buyer !== undefined)
+        : null,
+    bench: benchOf(world, state, id, config),
     prompt: actOf(world, state, own, config),
     slip: town.heard.map((id) => ({ id, isDone: isDone(town, id) })),
     bags: town.bags.map((bag: Bag) => ({
