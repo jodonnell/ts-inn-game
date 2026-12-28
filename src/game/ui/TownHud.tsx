@@ -248,6 +248,7 @@ export const TownHud = ({
               </li>
             ))}
           </ul>
+          {hud.isToUnpack && <p>{text.isToUnpack}</p>}
           <p className={hud.fuel.days < 1 ? "lacks" : undefined}>
             {hud.fuel.isOut ? text.noFuel : text.fuelFor(hud.fuel.days)}
           </p>

@@ -15,7 +15,7 @@ import type { Bag } from "@/src/outside/town/sim/state"
 import { surgeNow } from "@/src/game/sim/surge"
 import { isPowerOut } from "@/src/sim/power"
 import { isOut } from "@/src/game/sim/people"
-import { innHas, storeOf } from "@/src/game/sim/storeroom"
+import { hasToUnpack, innHas, storeOf } from "@/src/game/sim/storeroom"
 import { hasNoFood, isDry } from "@/src/game/sim/supplies"
 import { daysLeft } from "@/src/game/sim/generator"
 import { nightMinute } from "@/src/game/sim/stepTown"
@@ -77,6 +77,8 @@ export type HomeHud = Readonly<{
   favor: FavorHud
   /** Where something lies, by guests who had nothing else for a room. */
   tips: readonly TipShown[]
+  /** They are told that what they carry goes out again if they don't put it away. */
+  isToUnpack: boolean
   /** They haven't seen yet what there is in the supply closet. */
   isToLook: boolean
   /** The town that all of it is about, if it isn't the usual one. */
@@ -155,6 +157,7 @@ export const homeHudOf = (
   const own = state.players.find((each) => each.id === id)
   if (!town || !own || isOut(state, id)) return null
   const talk = town.talks[id]
+  const look = town.looks?.[id]
   const minute = nightMinute(state, config)
   const { is } = surgeNow(state)
   const isOpen = minute >= DAY.opens && minute < DAY.closes
@@ -163,7 +166,9 @@ export const homeHudOf = (
     talk: talk
       ? { ...talk, isLast: talk.page + 1 >= lineOf(talk.line).pages }
       : null,
-    chest: town.looks?.[id] ? openChestOf(storeOf(town, [id]), id) : null,
+    chest: look
+      ? openChestOf(storeOf(town, [id]), id, look.buyer !== undefined)
+      : null,
     prompt: actOf(world, state, own, config),
     slip: town.heard.map((id) => ({ id, isDone: isDone(town, id) })),
     bags: town.bags.map((bag: Bag) => ({
@@ -193,6 +198,7 @@ export const homeHudOf = (
     breakfast: breakfastHudOf(world, state, id, config),
     favor: favorHudOf(world, state, id, config),
     tips: tipsOf(town),
+    isToUnpack: town.unpacks?.[id] === "now" && hasToUnpack(town, id),
     isToLook: town.unseen === true,
   }
 }

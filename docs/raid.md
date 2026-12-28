@@ -13,11 +13,13 @@ of it. `?event=yard` and `?event=stroll` have none of it, and there one sees eve
 | WASD                | left stick           | Walk, which hardly anybody hears                              |
 | Shift               | press the left stick | Run. By gamepad until the stick is let go                     |
 | Mouse               | right stick, trigger | Look, aim, shoot: one press is one shot                       |
-| 1, 2                |                      | The pistol, the knife                                         |
-| 3                   | right bumper         | The shotgun or the nail gun, and once more the other of both  |
-| The wheel           | Y                    | The next of all that one has, and by the wheel the one before |
-| Q                   |                      | What one had in hand last                                     |
-| F                   | left bumper          | A bandage, for three seconds. In a cupboard, F and Y take all |
+| 1, 2                | D-pad up, left       | The pistol, the knife                                         |
+| 3                   | D-pad right          | The shotgun or the nail gun, and once more the other of both  |
+| The wheel           | left, right bumper   | The one before or the next of all that one has                |
+| Q                   | Y                    | What one had in hand last                                     |
+| F                   | D-pad down           | A bandage, for three seconds. In a cupboard, F and Y take all |
+| E, Enter            | A                    | Open, take, and held to help up or to work                    |
+| R                   | X                    | Reload                                                        |
 | Tab, B              | View                 | Opens and closes the backpack                                 |
 | Space, right button | B, left trigger      | Roll                                                          |
 
@@ -173,8 +175,8 @@ that go round together, and what one has to lose says how loud each is.
   just the weapons and bandages in their backpack. Only rounds are kept with the player (`found.kit`), also without a weapon
   for them.
 - **Who comes home keeps weapons and rounds** (`town.people`), and has them in the backpack again on the next trip, where they
-  take their places. They aren't sold. One is given to a friend by way of the chest in the supply closet, where bandages go by
-  themselves: whoever wants one along takes it out.
+  take their places. They are sold only by hand. One is given to a friend by way of the chest in the supply closet, and
+  F puts bandages in there too: whoever wants one along keeps it, or takes it out.
 - **Rounds for the pistol** are kept too, with those in it, and who has fewer than ten goes out with ten.
 - **Who goes down for good leaves all of it in their bag**, with the rounds. Of those for the pistol only what is beyond ten
   lies there, as they have ten again the next time. Whoever fetches it has them back. Being helped up

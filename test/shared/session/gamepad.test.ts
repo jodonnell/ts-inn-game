@@ -63,6 +63,18 @@ describe("the gamepad", () => {
     expect(held()).toEqual([])
   })
 
+  it("runs once the left stick was pressed, until that is let go", () => {
+    const STICK = 10
+    see(padWith([STICK], [1, 0]))
+    expect(held()).toContain("run")
+    see(padWith([], [1, 0]))
+    expect(held()).toContain("run")
+    see(padWith([]))
+    expect(held()).toEqual([])
+    see(padWith([], [1, 0]))
+    expect(held()).toEqual(["right"])
+  })
+
   it("works from any gamepad", () => {
     see(padWith([12]), null, padWith([A]))
     expect(held()).toEqual(["answerUp", "interact"])

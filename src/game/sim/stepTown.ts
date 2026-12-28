@@ -44,7 +44,7 @@ import { withSought } from "./events/seeking"
 import { stepGenerator } from "./generator"
 import { building } from "./projects"
 import type { Town } from "./state"
-import { stepChest } from "./storeroom"
+import { stepChest, putAllAway } from "./storeroom"
 import { stepSupplies } from "./supplies"
 import { isSurging, withSurges } from "./surge"
 import { withStray } from "@/src/outside/town/sim/stray"
@@ -93,6 +93,9 @@ const stepActs = (
     const player = now.players.find((each) => each.id === id)!
     const act = actOf(world, now, player, config)
     if (!act) continue
+    // In passing they are only greeted, and E that is held goes on to work.
+    if (act.kind === "sell" && (input.moveX !== 0 || input.moveY !== 0))
+      continue
     now = doAct(world, now, id, act, config)
     others[id] = { ...input, interactPressed: false, interactHeld: false }
   }
@@ -169,6 +172,16 @@ type Hints = ReturnType<typeof keptSeatsOf> &
   ReturnType<typeof elsewhereOf> &
   BadAir
 
+/** With all put away for who leaves the game for good, for the others to have it. */
+const withoutGone = (state: WholeState, inputs: Inputs): WholeState => {
+  const town = state.players
+    .filter(
+      ({ id }) => !isOut(state, id) && inputOf(inputs, id).away === "forGood",
+    )
+    .reduce((now, { id }) => putAllAway(now, id), state.town!)
+  return town === state.town ? state : { ...state, town }
+}
+
 /** A step of the inn, and who goes out of it now. */
 type Inside = Readonly<{ state: WholeState; goers: readonly string[] }>
 
@@ -179,7 +192,7 @@ const stepInside = (
   inn: Inn,
   config: Config,
 ): Inside => {
-  const at = stepChest(world, was, inputs, config)
+  const at = stepChest(world, withoutGone(was, inputs), inputs, config)
   const cleaned = stepCleaning(world, at.state, at.inputs, config)
   const acted = stepActs(world, cleaned.state, cleaned.inputs, config)
   const before = acted.state

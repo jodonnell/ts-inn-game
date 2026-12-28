@@ -69,7 +69,7 @@ const breakfastFor = (state: WholeState, id: string): Target[] => {
 /** A can of fuel, as soon as there is room for it. */
 const fuelFor = (state: WholeState, id: string): Target[] => {
   const at = generatorIn(innWorld)?.area
-  return at && lacksFor(state) === null
+  return at && lacksFor(state.town!, id) === null
     ? [target("event", "generator", id, at, (act) => act.kind === "refuel")]
     : []
 }

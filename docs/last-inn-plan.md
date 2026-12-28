@@ -212,7 +212,7 @@ _Play: does one know what to do without being told? How long is it until the tit
       there or at home brings it back, neither a bandage, a friend, a night's sleep nor the next trip. Only he mends it, for $10. For two
       players each has their own. It shows beside the red ones, whole or broken, and he says so if it is broken.
 - [ ] 3.19 **He has more later on,** for money and scrap metal: a second blue heart first. It is a list in the config, for more to be added.
-- [ ] 3.20 **What one brings home is put away or sold by hand.** Nothing goes into the chest or turns into money by itself any more: it all stays in
+- [x] 3.20 **What one brings home is put away or sold by hand.** Nothing goes into the chest or turns into money by itself any more: it all stays in
       the backpack. At the chest one puts it away, and F does so with all of it at once: food, water, fuel and medicine go to their own places. Or one
       sells it to a guest who is up and near, with E: the backpack and the chest are both open then, side by side, so that something old
       can be sold out of the chest to make room for what is new. Tins, silver and paintings are no

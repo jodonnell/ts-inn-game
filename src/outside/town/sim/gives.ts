@@ -19,8 +19,6 @@ type Found = Readonly<{
   worth: number
   /** How often it lies somewhere, by how good what lies there is. */
   lies: Readonly<Record<Danger, number>>
-  /** The inn sells it at once, for what it is worth. All else is kept until it is used. */
-  sold?: true
   /** It draws those who hunt: see carrying.ts. */
   draws?: true
 }>
@@ -86,20 +84,21 @@ export const FOUND: Readonly<Record<LootId, Found>> = {
     ...{ rarity: "common", size: 2, worth: 20 },
     lies: { 1: 5, 2: 5, 3: 3, 4: 1 },
   },
+  /** It is the inn's as soon as one is home. Guests buy all else: see selling.ts in src/game/sim. */
   money: {
-    ...{ rarity: "common", size: 1, worth: 25, sold: true },
+    ...{ rarity: "common", size: 1, worth: 25 },
     lies: { 1: 4, 2: 4, 3: 4, 4: 4 },
   },
   tins: {
-    ...{ rarity: "common", size: 1, worth: 12, sold: true },
+    ...{ rarity: "common", size: 1, worth: 12 },
     lies: { 1: 6, 2: 5, 3: 3, 4: 1 },
   },
   silver: {
-    ...{ rarity: "rare", size: 2, worth: 120, sold: true },
+    ...{ rarity: "rare", size: 2, worth: 120 },
     lies: { 1: 0, 2: 1, 3: 3, 4: 5 },
   },
   painting: {
-    ...{ rarity: "odd", size: 4, worth: 280, sold: true },
+    ...{ rarity: "odd", size: 4, worth: 280 },
     lies: { 1: 0, 2: 0, 3: 1, 4: 4 },
   },
   /** What makes an inn a nice one. Each has places of its own to lie in: see LOOKED_FOR. */
