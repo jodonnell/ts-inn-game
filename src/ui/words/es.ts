@@ -741,6 +741,8 @@ export const es: Language = {
     heardDog: "Un perro no paraba de ladrar, y nadie hizo nada.",
     dogWalked: "Alguien sacó a pasear a su perro.",
     favor: "Le consiguieron lo que había pedido.",
+    takenIll: "Tuvo fiebre, y vinieron a llevarle.",
+    nursed: "Tuvo fiebre, y le cuidaron hasta que se le pasó.",
     wetBed: "Le cayó una gotera en la cama.",
     accused: "Se le acusó de robar.",
     lateWish: "Lo que pidió llegó tarde o no llegó.",

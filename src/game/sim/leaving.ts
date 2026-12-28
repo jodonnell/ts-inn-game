@@ -41,6 +41,7 @@ import type { Place, World } from "@/src/sim/world"
 import { chance } from "@/src/outside/combat/sim/yard/chance"
 import { withTips } from "./barter"
 import { hasToUnpack, packAtHome, storeOf } from "./storeroom"
+import { neededOutside } from "./events/fever"
 import { afterTrip } from "./events/seeking"
 import { newResident, nextToFind } from "./residents"
 import type { NightNews, Town, WholeState } from "./state"
@@ -101,15 +102,12 @@ const streetFor = (
     ...{ ...going, isFirst, ...(left && { left }) },
     seed: chance(town.seed, which, nights, 2 ** 32),
     ...{ captive: nextToFind(town), bags: town.bags },
-    // What the inn uses up is there each night, and so is medicine if it was neither given nor is
-    // anywhere. What was lost before it was built in is there again.
+    // What the inn uses up is there each night, and what was lost before it was built in is there again.
     had: town.had.filter(
       (each) =>
         !USED_UP.includes(each) &&
         !isLostAndNeeded({ ...state, town }, each, TOWN_CONFIG) &&
-        (each !== "medicine" ||
-          isAnywhere(town, "medicine") ||
-          town.patient?.since !== undefined),
+        (each !== "medicine" || isAnywhere(town, "medicine")),
     ),
   })
 }
@@ -180,7 +178,9 @@ export const goOut = (
       // What they had as they went out, for what is new to be known once they are back
       packs: storeOf(town, Object.keys(town.people)).packs,
       // On a trip that goes on, what guests told of is there already, or was found.
-      night: town.night ? night : withTips(night, town.tips),
+      night: town.night
+        ? night
+        : withTips(night, [...(town.tips ?? []), ...neededOutside(town)]),
       ...(town.unpacks && {
         unpacks: { ...town.unpacks, ...told(town.unpacks, goers) },
       }),

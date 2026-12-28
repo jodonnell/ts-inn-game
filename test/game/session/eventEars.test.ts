@@ -1,6 +1,7 @@
-import { expect, it } from "vitest"
+import { describe, expect, it } from "vitest"
 import { eventInTown } from "@/src/game/sim/events/tryOut"
 import { FILTER } from "@/src/game/sim/events/numbers"
+import type { Fever } from "@/src/game/sim/events/state"
 import type { WholeState } from "@/src/game/sim/state"
 import { heardOfEvents } from "@/src/game/session/eventEars"
 import { innWorld } from "@/src/sim/rooms"
@@ -79,4 +80,43 @@ it("coughs beside the generator until the scrubber stands still or is clean", ()
   expect(heardIn(after(near, FILTER.grace), 200)).toEqual([])
   const filter = { ...coughs.town!.events!.filter!, doneAt: coughs.step }
   expect(heardIn(withTown(near, { events: { filter } }), 200)).toEqual([])
+})
+
+describe("a guest with a fever", () => {
+  const lies = until(
+    eventInTown(innWorld, { ...options, event: "fever" }),
+    ({ town }) => town?.events?.fever?.does === "lies",
+  )
+  const { fever } = lies.town!.events!
+  const room = lies.guests.find(({ id }) => id === fever!.who)!.room!
+  const { hallwayEntrance } = innWorld.guestRooms[room]
+  const withFever = (state: WholeState, more: Partial<Fever>) =>
+    withTown(state, { events: { fever: { ...fever!, ...more } } })
+  const names = (state: WholeState, steps: number) => [
+    ...new Set(heardIn(state, steps).map(({ name }) => name)),
+  ]
+  it("coughs, which is heard at their door, but not all over the inn", () => {
+    const atDoor = withAt(lies, hallwayEntrance)
+    expect(names(atDoor, 700)).toEqual(["coughsInBed"])
+    expect(names(withAt(lies, innWorld.desk), 700)).toEqual([])
+  })
+
+  it("no longer does once they have had medicine", () => {
+    const well = withFever(withAt(lies, hallwayEntrance), { given: 2 })
+    expect(names(well, 700)).toEqual([])
+  })
+
+  it("is fetched by a car that is heard as it comes and as it drives off, once each", () => {
+    const before = withAt(lies, insideFrontDoor(innWorld)!)
+    const at = (more: Partial<Fever>) =>
+      heardOfEvents(
+        ...([innWorld, before] as const),
+        withFever({ ...before, step: before.step + 1 }, more),
+        "ann",
+      ).map(({ name }) => name)
+    const now = before.step + 1
+    expect(at({ does: "leaves", since: now })).toEqual(["car"])
+    expect(at({ does: "leaves", since: now - 1 })).toEqual([])
+    expect(at({ does: "leaves", since: now - 9, goneAt: now })).toEqual(["car"])
+  })
 })

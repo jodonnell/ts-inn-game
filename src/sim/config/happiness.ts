@@ -70,6 +70,8 @@ export const HAPPINESS = {
     dogWalked: 1,
     /** They were given a small thing that they had asked for. It counts once. */
     favor: 1,
+    /** They fell ill, and had to be taken away, or were nursed until they were well. */
+    ...{ takenIll: -2, nursed: 1 },
     /** A player took them for a thief. It counts once. */
     accused: -1,
     /** What they asked for came late, or not at all. It counts once. */

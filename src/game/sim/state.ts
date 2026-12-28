@@ -150,16 +150,6 @@ export type Town = Readonly<{
   owns: readonly WareId[]
   /** What each player has eaten for the night to come. */
   meals: Readonly<Record<string, readonly MealId[]>>
-  /**
-   * The guest who came in hurt, and the day they got their medicine. It is missing if nobody
-   * did.
-   */
-  patient?: Readonly<{
-    id: string
-    since?: number
-    isUp?: true
-    thanked?: true
-  }>
   /** The guest in the lobby who still has something to tell. */
   teller?: string
   /** The guest of the first morning, who tells something to whoever checks them out. */
@@ -191,6 +181,8 @@ export type Town = Readonly<{
   night?: Night
   /** What goes on of what a day brings here: see events/. It is missing while nothing does. */
   events?: EventsNow
+  /** The last day on which a guest fell ill. It is missing until one has: see events/fever.ts. */
+  fevered?: number
   /** It is missing once that is over, and in all games that begin without it. */
   opening?: Opening
   /** What each was told as they last came home. */

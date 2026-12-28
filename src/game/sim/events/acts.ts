@@ -38,11 +38,11 @@ const pickedUp = (
 const talkersBy = (
   world: World,
   state: WholeState,
-  { place }: Pick<Player, "place">,
+  { place, id }: Pick<Player, "place" | "id">,
   tiles: number,
   config: Config,
 ): readonly Talker[] =>
-  NEW_EVENTS.flatMap(({ talkers }) => talkers?.(world, state, config) ?? [])
+  NEW_EVENTS.flatMap(({ talkers }) => talkers?.(world, state, config, id) ?? [])
     .filter(
       (each) =>
         farBetween(each.place, place) <= tiles * config.unitsPerTile &&

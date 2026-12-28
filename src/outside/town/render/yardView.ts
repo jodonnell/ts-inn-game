@@ -598,6 +598,7 @@ export const createYardView = ({
         uFlick.value.x * uLit.value.y,
         town.isDark(),
       )
+      town.fetch(home?.fetches(current, alpha) ?? null)
       // Nobody has to find home on a postcard.
       const glowsAt = postcard ? { ...postcard.middle, y: 0 } : doorAt
       if (glowsAt) curtain?.showHome(yardToScreen(view, glowsAt), size)

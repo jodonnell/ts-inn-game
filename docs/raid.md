@@ -121,6 +121,9 @@ Three to five who hunt, or up to seven for two, at every moment of a night, and 
   is made on the way in from the inn's front door once the inn has the one before it. There is only the first yet. It is
   kept, and counts for every trip from the next one on.
 - At a run the diner is 18 seconds from the inn, and the gas station 11.
+- The ambulance beyond the diner, where medicine is, takes 58 seconds there and back at a walk. With one heart, ten rounds and one
+  minute the sharp bot came home from there on 8 of 12 trips, mostly after 44 to 53 seconds outdoors. The careful one takes some 80,
+  which a filter allows.
 
 ## Hearing
 

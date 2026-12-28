@@ -157,7 +157,6 @@ const askingIn = (
     isThere(guest) &&
     guest.plan !== "checkOut" &&
     !isAsleep(guest) &&
-    guest.id !== state.town!.patient?.id &&
     !others.includes(guest.id) &&
     guest.checksOut * MINUTES_PER_DAY + LEAVES - now >= FAVORS.staysFor
   const able = state.guests.filter(canAsk)

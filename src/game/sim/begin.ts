@@ -14,7 +14,7 @@ import { FIRST_DAY, TOWN_CONFIG } from "./config"
 import { LOOT } from "@/src/outside/town/sim/gives"
 import { DAY as HOURS } from "@/src/outside/town/sim/hours"
 import { tankAtFirst } from "./generator"
-import { seated, withoutTheirCalls } from "./home"
+import { seated } from "./home"
 import { goOut } from "./leaving"
 import { allAtInn } from "./people"
 import { lobbySeats } from "./places"
@@ -24,8 +24,8 @@ import type { Town } from "./state"
 
 /*
  * A game to try out the town in: see laterDay.ts for others of that kind. It begins on an
- * afternoon in an inn with a few guests, one of whom is hurt, and another has heard somebody
- * knock. It has a kitchen if that is asked for. None of it is ever saved.
+ * afternoon in an inn with a few guests, one of whom has heard somebody hammer. It has a kitchen if
+ * that is asked for. None of it is ever saved.
  */
 
 /** When on its day it begins. */
@@ -34,8 +34,8 @@ const BEGINS = 15 * 60 + 30
 /** What lasts for some days, for nobody to have to go out for it on the first. */
 const BEGINS_WITH = { food: 3, water: 3 } as const
 
-/** Somebody who lies in their bed, awake, and stays. */
-const laidUp = (world: World, guest: Guest, now: number): Guest => {
+/** Somebody who reads in their bed until the next day, whichever hour of the night is asked for. */
+const inTheirRoom = (world: World, guest: Guest, now: number): Guest => {
   const bed = bedOf(world, guest.room!)!
   return {
     ...{ ...guest, plan: "stay", doing: "reading", place: spotInBed(bed, 0) },
@@ -92,7 +92,7 @@ export const afternoonInTown = (
   const state = gameFrom(world, options, begins, prepare, config)
   const now = timeOf(state, config)
   // In an inn that is empty for something to be tried out, nobody is either.
-  const [hurt, awake] = state.guests.filter(
+  const [reads, awake] = state.guests.filter(
     ({ room }) => room !== null && bedOf(world, room),
   ) as (Guest | undefined)[]
   const others = state.guests.filter((each) => each !== awake)
@@ -113,14 +113,17 @@ export const afternoonInTown = (
     tank: tankAtFirst(state),
     ...{ had: hasKitchen ? ["burner"] : [], bags: [], heard: [] },
     ...{ owns: [], meals: {}, people: allAtInn(options.players) },
-    patient: hurt ? { id: hurt.id } : { id: "nobody", thanked: true },
     ...(awake && { teller: awake.id }),
     ...{ residents: {}, carries: [], talks: {}, rests: [] },
   }
+  const { rings: _, ...phone } = state.phone
+  void _
   return {
-    ...withoutTheirCalls({ ...state, town }, town),
+    ...{ ...state, town },
+    // It may go on at a later hour, by which nobody of the house has rung.
+    phone: { ...phone, calls: phone.calls.filter(({ by }) => !by) },
     guests: state.guests.map((guest) => {
-      if (guest === hurt) return laidUp(world, atRest(guest), now)
+      if (guest === reads) return inTheirRoom(world, atRest(guest), now)
       return guest === awake ? seated(atRest(guest), seat, now) : guest
     }),
     players: state.players.map((each) => ({ ...each, place })),

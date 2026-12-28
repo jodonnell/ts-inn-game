@@ -18,7 +18,7 @@ In the user's words:
 | ------------------------------- | ----------------------------------------------------------------------------------------- | ------------------------------------- |
 | The armorer, freed first        | Lives in a room for good. Gives a blue heart, mends it, and makes a second one            | Tells of the baker, metal             |
 | The baker, freed after him      | Lives in a room for good, bakes, sits in the lobby. Bread is ordered and paid for         | Tells of a house further on, flour    |
-| Medicine                        | A hurt guest gets better day by day, then pays and thanks                                 | Tells of the same house, if not known |
+| Medicine                        | A guest with a fever gets better day by day, then pays and thanks                         | Tells where something lies            |
 | Flour                           | More loaves the next morning                                                              |                                       |
 | A box of food                   | Four portions. Everybody who lives there has one a day, or half a one                     | The slip says so as soon as one is up |
 | A box of water                  | Four portions, one a day for each. Whoever has none minds by noon                         | The slip says so as soon as one is up |
@@ -50,8 +50,13 @@ usual game is the same from its opening on: it is what begins with nothing in th
 
 ### By day
 
-- A guest came in hurt, lies in their room and asks for medicine. Another in the lobby tells of somebody who hammers in the
-  workshop at night. In a new game whoever checks out after the first guest tells of that. What was heard is on a slip at the lower right, with what is on the shelf and where a suitcase lies.
+- On the third day somebody who stays at the inn falls ill (`src/game/sim/events/fever.ts`), and lies in bed until the evening
+  after that. With medicine they get better. A glass of water, which is one portion, buys some hours, once. Too late, a car comes
+  for them, and they pay nothing. Later it may come again, but seldom. Medicine lies out there only for as long as somebody needs
+  it and there is none at the inn or in a backpack: `whenNeeded` of a spot. `?event=town-fever` begins just before it, and
+  `?event=town-fever-late` a few hours before the car comes.
+- A guest in the lobby tells of somebody who hammers in the workshop at night. In a new game whoever checks out after the first
+  guest tells of that. What was heard is on a slip at the lower right, with what is on the shelf and where a suitcase lies.
 - Few calls, no evening bill: `src/game/sim/config.ts`.
 - On about every second day something goes wrong, but never on the first: one thing at most, and none of the last five
   again. What there is stands in `src/game/sim/events/list.ts`: all that the inn has by itself, and what needs a town. Each can be
@@ -98,7 +103,7 @@ comes home with whoever found them, also if the other stays out. They don't come
   From then on guests ring for coffee, towels and the like again. See `luxuries.ts`.
 - While one is out, who is in builds, has dinner and opens the shop as ever. The first dinner doesn't wait for who is out, unless both are.
 - A bell rings, and all guests who are up and in come down to the lobby for 90 minutes, sit there or stand if no seat is left, and are happier by a
-  star for a day. Who is asleep or out isn't fetched, and who is hurt or can't sleep has theirs brought up.
+  star for a day. Who is asleep or out isn't fetched, and who is ill or can't sleep has theirs brought up.
 - There is a steaming pot between candles, a hot cup in every hand, warmer light, and they talk.
 - `src/sim/dinner.ts` has what a dinner is, and knows nothing of the town. `src/game/sim/dinner.ts` says whether there is one.
 
@@ -120,7 +125,7 @@ comes home with whoever found them, also if the other stays out. They don't come
   game puts its fuel down by itself, for either player to pour it, and who leaves the game for good has all put away but weapons.
   Nothing in a backpack is the inn's: neither the baker nor what is made for the night takes from there. Only what is handed
   over by whoever carries it comes out of there too, before the inn's own: a can for the generator, medicine for the guest who
-  is hurt, and the small thing that a guest asks for (`handedOver`).
+  is ill, and the small thing that a guest asks for (`handedOver`).
 - The slip says so the first time that one comes home with something, until it is put away or taken out again
   (`Town.unpacks`). What is to be built says so as well to who has some of what it lacks in their backpack.
 - E opens it, with the backpack beside it. The keys, the mouse and the gamepad are those of a search outside, but things in
@@ -314,12 +319,12 @@ A new game begins with it, and is saved. So does one with `?event=opening`, to t
 What the inn earned a day on days 2 to 6, by a bot at the desk that lets no guest wait, in an inn that is always clean, with as much food,
 water and fuel as it takes. Eight games of each, from the opening on, with three rooms, and nothing sold that was found:
 
-| Who lives there                                 | A day | Of what it was |
-| ----------------------------------------------- | ----- | -------------- |
-| Nobody                                          | $108  |                |
-| The armorer                                     | $77   | 72%            |
-| Both                                            | $56   | 52%            |
-| Both, with a kitchen and a sack of flour a day  | $97   | 90%            |
+| Who lives there                                | A day | Of what it was |
+| ---------------------------------------------- | ----- | -------------- |
+| Nobody                                         | $108  |                |
+| The armorer                                    | $77   | 72%            |
+| Both                                           | $56   | 52%            |
+| Both, with a kitchen and a sack of flour a day | $97   | 90%            |
 
 ### The rest of the loop
 
@@ -381,5 +386,5 @@ What has to be so, and what `test/outside/town/sim/theMap.test.ts` checks of whi
 - A spot is searched from as far as `NIGHT.reach`, with nothing between that is high, however thin a wall is.
 - All ids are unique, and those of spots stay the same, as the state keeps what was searched by them.
 - Nobody begins inside the area that is home, or the night would be over at once.
-- `baker` is among the people. `medicine`, `trophy`, `flour` and `burner` are each always in some spot.
+- `baker` is among the people. `trophy`, `flour` and `burner` are each always in some spot, and `medicine` has one for when it is needed.
 - No den is within 10 tiles of the inn's door.

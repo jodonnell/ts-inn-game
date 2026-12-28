@@ -10,14 +10,18 @@ import type { Post } from "./posts"
 
 type Spot = Readonly<{ x: number; y: number }>
 
+type Lying = Readonly<{ of: Spot & { kind: string }; what: LootId }>
+
 export type Part = Readonly<{
   houses: readonly House[]
   ground: readonly Ground[]
   things: readonly TownThing[]
   places: readonly Place[]
   posts: readonly Post[]
-  /** What always lies in something of it, by the kind and the place of that. */
-  always?: readonly Readonly<{ of: Spot & { kind: string }; what: LootId }>[]
+  /** What always lies in something of it, by the kind and the place of that, */
+  always?: readonly Lying[]
+  /** and what does once it is needed at the inn. */
+  whenNeeded?: readonly Lying[]
   vaults?: readonly Readonly<{ room: Piece; door: Piece }>[]
   /** Who is shut in there. */
   people?: Readonly<Partial<Record<RescuedId, Spot>>>
@@ -56,6 +60,7 @@ export const partAt = (corner: Spot, part: Part): Part => {
     })),
     posts: part.posts.map(put),
     always: part.always?.map(({ of, what }) => ({ of: put(of), what })),
+    whenNeeded: part.whenNeeded?.map(({ of, what }) => ({ of: put(of), what })),
     vaults: part.vaults?.map(({ room, door }) => ({
       ...{ room: put(room), door: put(door) },
     })),

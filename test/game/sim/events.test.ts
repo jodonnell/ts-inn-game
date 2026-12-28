@@ -21,7 +21,7 @@ import { after, atTime, begun, pressing, withTown } from "./days"
 const daysOf = (seed: number, count = 120) => {
   let state: WholeState = {
     // Some of them need what somebody has brought home.
-    ...withTown(begun(), { had: ["food"] }),
+    ...withTown(begun(), { had: ["food"], fevered: 0 }),
     troubles: { random: seed, day: 0, seen: [], due: [] },
   }
   return Array.from({ length: count }, (_, i) => {

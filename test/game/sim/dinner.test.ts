@@ -13,7 +13,15 @@ import type { WholeState } from "@/src/game/sim/state"
 import { NO_INPUT } from "@/src/shared/sim/input"
 import { hasDined, isDinnerOn } from "@/src/sim/dinner"
 import { innWorld as world } from "@/src/sim/rooms"
-import { after, atTime, begun, until, withTown } from "./days"
+import {
+  after,
+  atTime,
+  begun,
+  lodgerIn,
+  until,
+  withIll,
+  withTown,
+} from "./days"
 
 /* Once a day the food of that day is cooked, if there is a kitchen for it. */
 
@@ -116,8 +124,9 @@ describe.each([{ players: ["ann"] }, { players: ["ann", "bob"] }])(
 
     it("isn't brought to a guest whom an event has elsewhere", () => {
       const start = before(begun(players))
-      const { patient, teller, ...town } = start.town!
+      const { teller, ...town } = start.town!
       const who = teller!
+      const ill = lodgerIn(start)
       const at = { x: 0, y: 0 }
       const wentOut = {
         ...{ who, at },
@@ -127,19 +136,21 @@ describe.each([{ players: ["ann"] }, { players: ["ann", "bob"] }])(
       const guests = start.guests.map((guest) =>
         guest.id === who ? { ...guest, plan: "out" as const } : guest,
       )
-      const state = { ...start, guests, town: { ...town, patient } }
-      const out = withTown(state, { events: { wentOut } })
+      const state = withIll({ ...start, guests, town }, ill)
+      const events = { ...state.town!.events, wentOut }
+      const out = withTown(state, { events })
       const later = after(until(out, isOn), 100)
       const fed = later.guests.filter(hasDined).map(({ id }) => id)
-      expect(fed).toContain(patient!.id)
+      expect(fed).toContain(ill)
       expect(fed).not.toContain(who)
     })
 
-    it("is brought to who is hurt, who stays in bed", () => {
-      const first = until(before(begun(players)), isOn)
-      const { patient } = first.town!
+    it("is brought to who is ill, who stays in bed", () => {
+      const start = before(begun(players))
+      const who = lodgerIn(start)
+      const first = until(withIll(start, who), isOn)
       const guestAt = (state: WholeState) =>
-        state.guests.find(({ id }) => id === patient!.id)!
+        state.guests.find(({ id }) => id === who)!
       const later = after(first, 100)
       expect(guestAt(later).place).toEqual(guestAt(first).place)
       expect(hasDined(guestAt(later))).toBe(true)

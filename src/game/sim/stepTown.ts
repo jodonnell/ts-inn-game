@@ -39,6 +39,7 @@ import { NIGHT } from "@/src/outside/town/sim/numbers"
 import { stepNoAir } from "./noAir"
 import { stepEvents } from "./events/draw"
 import { stepCleaning } from "./events/filter"
+import { neededOutside } from "./events/fever"
 import { withSought } from "./events/seeking"
 import { stepGenerator } from "./generator"
 import { building } from "./projects"
@@ -206,10 +207,11 @@ const stepInside = (
     town,
   )
   const now = timeOf(stepped, config)
-  const isThanked = town.patient?.thanked && !was.town!.patient?.thanked
+  const { fever } = was.town!.events ?? {}
+  const isWell = fever?.isUp && !town.events?.fever
   const isTold = was.town!.teller !== undefined && town.teller === undefined
   const free = [
-    ...(isThanked ? [town.patient!.id] : []),
+    ...(isWell ? [fever.who] : []),
     ...(isTold ? [was.town!.teller!] : []),
   ]
   const guests = withHeld(before.guests, stepped.guests, town).map((guest) =>
@@ -288,7 +290,12 @@ const stepMeanwhile = (
   const given = withoutThoseOut(state, inputs)
   const { state: next, goers } = stepInside(world, state, given, inn, config)
   const { town: after, told } = toldMeanwhile(home, next.town!)
-  return { state: { ...next, town: after }, goers, told }
+  // Somebody has only now come to need something from out there.
+  const needed = neededOutside(home).length > 0 ? [] : neededOutside(after)
+  return {
+    ...{ state: { ...next, town: after }, goers },
+    told: [...told, ...needed],
+  }
 }
 
 /**

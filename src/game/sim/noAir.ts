@@ -65,7 +65,10 @@ const withLess = (
   }
 }
 
-/** With as much as it takes to go on, whatever there was: so many portions, in whole boxes. */
+/**
+ * With as much as it takes to go on, whatever there was: so many portions, in whole boxes, and one
+ * at least, for who comes in.
+ */
 const withEnough = (
   town: Town,
   heads: Readonly<Record<Used, number>>,
@@ -74,7 +77,9 @@ const withEnough = (
   const missing = (what: Used) =>
     Math.max(
       0,
-      Math.ceil((heads[what] - portionsOf(town, what)) / PORTIONS.box),
+      Math.ceil(
+        (Math.max(1, heads[what]) - portionsOf(town, what)) / PORTIONS.box,
+      ),
     )
   const isEmpty = town.tank === 0 && fuel + littleFuel === 0
   return {
@@ -89,9 +94,7 @@ const withEnough = (
 
 /** Whether somebody goes now: not who can't get up, nor who is out or leaves already. */
 const goesNow = ({ town }: WholeState, { id, plan }: Guest): boolean =>
-  plan !== "out" &&
-  plan !== "leave" &&
-  !(town!.patient?.id === id && !town!.patient.thanked)
+  plan !== "out" && plan !== "leave" && town!.events?.fever?.who !== id
 
 /** Somebody on their way out, who has nothing to do here any more. */
 const leaving = (guest: Guest): Guest => {

@@ -45,6 +45,7 @@ import {
   nightInTown,
 } from "@/src/game/sim/begin"
 import { AIR_TRIALS, airInTown } from "@/src/game/sim/airTryOut"
+import { FEVER_LATE, lateFever } from "@/src/game/sim/feverTryOut"
 import { eventInTown, TOWN_TRIALS } from "@/src/game/sim/events/tryOut"
 import { RESIDENT_TRIALS } from "@/src/game/sim/tryResidents"
 import { storeOf } from "@/src/game/sim/storeroom"
@@ -59,6 +60,7 @@ import {
 } from "@/src/game/sim/opening"
 import { nowOf, strikesOut, withWeather } from "@/src/game/sim/weather"
 import { createEventsView } from "@/src/game/render/events"
+import { createFeverView } from "@/src/game/render/fever"
 import { createEventAudio } from "@/src/game/ui/eventAudio"
 import { createGeneratorView } from "@/src/game/render/generator"
 import { createBreakfastView, withBurdens } from "@/src/game/render/breakfast"
@@ -145,7 +147,7 @@ const isAirTrial = (event: string) => AIR_TRIALS.find((each) => each === event)
 const FOR_PLAYERS = [
   ...["yard", "town", "night", "stroll", "first-trip", "opening"],
   ...Object.keys({ ...TOWN_TRIALS, ...RESIDENT_TRIALS }),
-  ...AIR_TRIALS,
+  ...[...AIR_TRIALS, FEVER_LATE],
 ]
 
 const isResidentTrial = (
@@ -156,7 +158,7 @@ const isResidentTrial = (
 /** And those that go by weather of their own. */
 const WITH_WEATHER = FOR_PLAYERS.filter(
   (event) =>
-    event !== "yard" &&
+    !["yard", FEVER_LATE].includes(event) &&
     !(event in { ...TOWN_TRIALS, ...RESIDENT_TRIALS }) &&
     !isAirTrial(event),
 )
@@ -251,6 +253,7 @@ const stroll = () => {
  * tryResidents.ts in src/game/sim.
  * `?event=town-bad-air` begins shortly before the air at the inn gets bad, and `town-no-air`
  * before there is none left. `town-surge` begins shortly before a surge is told of: see airTryOut.ts.
+ * `town-fever-late` begins some hours before it is too late for a guest who is ill.
  * With `&hour=10` a night and a stroll begin at that hour of the day, to see what it looks like then.
  * With `&weather=rain`, `storm` or `dry` the town, a night, a first trip and a stroll have that
  * from the start, and for good. Without it a game in the town has its own, and a stroll has rain on
@@ -265,7 +268,7 @@ const beginLater = () => {
   const names = [
     ...[...LATER_EVENTS.map(({ id }) => id), ...MENU_TRIALS],
     ...[...SET_UP, ...Object.keys({ ...TOWN_TRIALS, ...RESIDENT_TRIALS })],
-    ...AIR_TRIALS,
+    ...[...AIR_TRIALS, FEVER_LATE],
   ]
   if (!names.includes(event)) {
     console.warn(
@@ -295,6 +298,8 @@ const beginLater = () => {
     if (event === "stroll")
       return strollInTown(innWorld, { ...game, ...stroll() })
     const airTrial = isAirTrial(event)
+    if (event === FEVER_LATE)
+      return lateFever(innWorld, { ...game, ...askedMap() })
     if (event === "town" || airTrial || Object.hasOwn(TOWN_TRIALS, event)) {
       const options = { ...game, ...askedMap() }
       const afternoon = airTrial
@@ -440,6 +445,7 @@ const showGame = ({
       ...[createLanternView, createOpeningThings, createOpeningLights],
       ...[createNightLight, createOpeningGuide, createDoorstep],
       ...[createBreakfastView, createEventsView, createScrubberView],
+      createFeverView,
     ],
     onDraw: pictures.show,
     isBellRung: (last, state) => isBellRung(last, state, CONFIG),

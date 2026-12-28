@@ -508,6 +508,12 @@ export type Memories = Readonly<{
   dizzy?: true
   /** It was so bad that it made them ill. It is missing until then, and stays. */
   badAir?: true
+  /** They lie ill in their bed. It is missing for all who don't. */
+  ill?: true
+  /** They have been taken away ill, and pay nothing. It is missing for all others. */
+  takenIll?: true
+  /** They were ill, and were seen to until they were well. It is missing otherwise, and stays. */
+  nursed?: true
   /** There was a day without water to drink. It is missing until then, and stays. */
   thirsty?: true
   /** The same without food. */
