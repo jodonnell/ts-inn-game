@@ -12,6 +12,7 @@ import { moneyOf } from "@/src/sim/money"
 import { isPowerOut } from "@/src/sim/power"
 import { projectsOf, type ProjectId } from "@/src/sim/projects"
 import { innWorld } from "@/src/sim/rooms"
+import { worldOf } from "@/src/sim/wings"
 import type { Does } from "./bot"
 import { CAREFUL, SLOPPY, seatsFor } from "./games"
 import { Keeper, type Kind } from "./keeper"
@@ -66,6 +67,8 @@ export type FourDay = Readonly<{
   water: number
   /** For how many days there is fuel, with what is in cans. */
   fuel: number
+  /** How many guest rooms aren't boarded up. */
+  rooms: number
   /** Stages that were finished, as "kitchen 1". */
   built: readonly string[]
   /** What came up, and who lives here. */
@@ -89,7 +92,14 @@ type Writable<T> = { -readonly [Key in keyof T]: T[Key] }
 const blank = (day: number, players: number): Writable<FourDay> => ({
   ...{ day, steps: 0, dark: 0, badAir: 0, trips: 0, falls: 0, brought: [] },
   ...{ guests: 0, taken: 0, gaveUp: 0, left: 0, money: 0, food: 0, water: 0 },
-  ...{ fuel: 0, built: [], events: [], residents: [], hasDined: false },
+  ...{
+    fuel: 0,
+    rooms: 0,
+    built: [],
+    events: [],
+    residents: [],
+    hasDined: false,
+  },
   spent: Array.from({ length: players }, () => ({})),
 })
 
@@ -151,6 +161,9 @@ const sumUp = (day: Writable<FourDay>, state: WholeState) => {
   const cans =
     innHas(town, "fuel") * TANK.can + innHas(town, "littleFuel") * TANK.small
   day.fuel = (town.tank + cans) / burnsInADay(state)
+  day.rooms =
+    Object.keys(worldOf(innWorld, state).guestRooms).length -
+    state.closedRooms.length
   day.residents = Object.keys(town.residents)
   day.hasDined = town.hasDined === true
 }

@@ -42,6 +42,7 @@ const COLUMNS: readonly Column[] = [
   ["fuel", ({ fuel }) => fuel, 1],
   ["dark%", ({ dark }) => ofDay(dark)],
   ["air%", ({ badAir }) => ofDay(badAir)],
+  ["rooms", ({ rooms }) => rooms, 1],
   ["built", ({ built }) => built.length, 1],
   ["free%", nothingPressing],
   ["out s", outOf],
