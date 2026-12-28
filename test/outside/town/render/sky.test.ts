@@ -6,6 +6,7 @@ import { MINUTES_PER_DAY } from "@/src/shared/sim/pace"
 
 const HOUR = 60
 const at = (hour: number) => skyAt(hour * HOUR)
+const inRainAt = (hour: number) => skyAt(hour * HOUR, { rain: 0.5, flash: 0 })
 const nightOut = skyAt(DAY.evening)
 /** What the sky and the sun or moon give together. */
 const allLight = ({ light, moonlight }: ReturnType<typeof skyAt>) =>
@@ -45,11 +46,21 @@ it("is exposed longer by day, as a picture is where paint may not get so bright 
     expect(at(hour).exposure).toBeGreaterThan(1.3)
 })
 
-it("is murky by day: the light is from all over, and little of it from one side", () => {
+it("is sunny by day: much of the light is from one side, with shadows that one sees", () => {
   for (const hour of [10, 12, 14]) {
-    const { light, moonlight, mist } = at(hour)
+    const { light, moonlight, mist, shadows } = at(hour)
+    expect(moonlight).toBeGreaterThan(light)
+    expect(shadows).toBeGreaterThan(0.7)
+    expect(mist).toBeLessThan(nightOut.mist)
+  }
+})
+
+it("is murky in rain by day: the light is from all over, and little of it from one side", () => {
+  for (const hour of [10, 12, 14]) {
+    const { light, moonlight, mist, shadows } = inRainAt(hour)
+    expect(shadows).toBeLessThan(0.5)
     expect(moonlight).toBeLessThan(light / 4)
-    expect(mist).toBeGreaterThanOrEqual(nightOut.mist)
+    expect(mist).toBeGreaterThanOrEqual(1)
   }
 })
 
@@ -58,7 +69,6 @@ it("has all that shines be as bright as ever at night, and weaker by day, but ne
   expect([lamps, glow, shadows]).toEqual([1, 1, 1])
   for (const hour of [10, 12, 14]) {
     const now = at(hour)
-    expect(now.shadows).toBeLessThan(0.5)
     expect(now.lamps).toBeLessThan(0.6)
     expect(now.lamps).toBeGreaterThan(0.2)
     // What is lit up pales before what lights up by itself.
@@ -111,8 +121,9 @@ it("is night and day at the hours that all go by", () => {
   const { lightens, day, dims, night } = HOURS
   expect(skyAt(lightens)).toEqual(skyAt(night))
   expect(skyAt(lightens + 30)).not.toEqual(skyAt(night))
-  expect(skyAt(dims)).toEqual(skyAt(day))
-  expect(skyAt(dims + 30)).not.toEqual(skyAt(day))
+  const wet = (minute: number) => skyAt(minute, { rain: 1, flash: 0 })
+  expect(wet(dims)).toEqual(wet(day))
+  expect(wet(dims + 30)).not.toEqual(wet(day))
   // One goes out and comes home by them too.
   expect([DAY.evening, DAY.dawn]).toEqual([night, HOURS.dawn + MINUTES_PER_DAY])
 })
