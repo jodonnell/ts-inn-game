@@ -7,8 +7,8 @@ import { worthOf } from "./townHud"
 
 /* How much somebody out there has to lose, and what of the music is heard for it. */
 
-/** The stems of the piece that is heard outside, by scripts/riffs/erlking.mjs. */
-export const STEMS = ["dread", "hooves", "break", "chase", "lure"] as const
+/** The stems of each piece that is heard outside, by erlking.mjs and lacrimosa.mjs in scripts/riffs. */
+export const STEMS = ["dread", "pulse", "break", "chase", "lure"] as const
 export type Stem = (typeof STEMS)[number]
 
 export type Stakes = Readonly<{
@@ -43,7 +43,7 @@ export const stakesOf = (night: Night, id: string): Stakes => {
 
 /** From how much on each begins to be heard, and from where on all of it is. */
 const COMES_IN = {
-  hooves: [0, 0.3],
+  pulse: [0, 0.3],
   break: [0.25, 0.6],
   chase: [0.6, 1],
 } as const satisfies Partial<Record<Stem, readonly [number, number]>>
@@ -57,7 +57,7 @@ export const loudnessFor = ({
     Math.min(1, Math.max(0, (much - from) / (to - from)))
   return {
     dread: 1,
-    hooves: share(COMES_IN.hooves),
+    pulse: share(COMES_IN.pulse),
     break: share(COMES_IN.break),
     chase: share(COMES_IN.chase),
     lure: isDear ? 1 : 0,

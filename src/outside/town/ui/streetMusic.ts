@@ -1,28 +1,46 @@
-import breaks from "@/assets/music/street/break.mp3"
-import chase from "@/assets/music/street/chase.mp3"
-import dread from "@/assets/music/street/dread.mp3"
-import hooves from "@/assets/music/street/hooves.mp3"
-import lure from "@/assets/music/street/lure.mp3"
+import erlkingBreak from "@/assets/music/street/erlking/break.mp3"
+import erlkingChase from "@/assets/music/street/erlking/chase.mp3"
+import erlkingDread from "@/assets/music/street/erlking/dread.mp3"
+import erlkingLure from "@/assets/music/street/erlking/lure.mp3"
+import erlkingPulse from "@/assets/music/street/erlking/pulse.mp3"
+import lacrimosaBreak from "@/assets/music/street/lacrimosa/break.mp3"
+import lacrimosaChase from "@/assets/music/street/lacrimosa/chase.mp3"
+import lacrimosaDread from "@/assets/music/street/lacrimosa/dread.mp3"
+import lacrimosaLure from "@/assets/music/street/lacrimosa/lure.mp3"
+import lacrimosaPulse from "@/assets/music/street/lacrimosa/pulse.mp3"
 import lengths from "@/assets/music/street/stems.json" with { type: "json" }
 import { createLoader } from "@/src/shared/ui/recordings"
 import { loudnessFor, STEMS, type Stakes, type Stem } from "./stakes"
 
 /*
- * The music outside: one piece in stems, which all go round together from the first, for each
+ * The music outside: a piece on each trip, in stems which all go round together from the first, for each
  * to come in at any time and be in step. How loud each is goes by what one has to lose.
  */
 
 type Stems = Readonly<Record<Stem, AudioBuffer>>
-/** Not kept from trip to trip: they are some 90 MB once they are decoded. */
-const loadStems = (): Promise<Stems> =>
-  createLoader({ dread, hooves, break: breaks, chase, lure })()
+const FILES = {
+  erlking: {
+    ...{ dread: erlkingDread, pulse: erlkingPulse, break: erlkingBreak },
+    ...{ chase: erlkingChase, lure: erlkingLure },
+  },
+  lacrimosa: {
+    ...{ dread: lacrimosaDread, pulse: lacrimosaPulse, break: lacrimosaBreak },
+    ...{ chase: lacrimosaChase, lure: lacrimosaLure },
+  },
+} as const satisfies Record<keyof typeof lengths, Record<Stem, string>>
+export type Piece = keyof typeof FILES
+/** They come in turns. */
+export const PIECES = Object.keys(FILES) as readonly Piece[]
+
+/** Not kept from trip to trip: they are some 100 MB once they are decoded. */
+const loadStems = (piece: Piece): Promise<Stems> => createLoader(FILES[piece])()
 
 /** How loud each is at most. All files are as loud, and those who hunt have to be heard over them. */
 const LOUDNESS: Readonly<Record<Stem, number>> = {
-  ...{ dread: 0.24, hooves: 0.2, break: 0.21, chase: 0.16, lure: 0.14 },
+  ...{ dread: 0.24, pulse: 0.2, break: 0.21, chase: 0.16, lure: 0.14 },
 }
 
-type Trip = { stems: Stems | null }
+type Trip = { piece: Piece; stems: Stems | null }
 
 /** In seconds: an MP3 may begin a little late, so a round begins and ends so far into it. */
 const INTO = 0.1
@@ -45,22 +63,28 @@ export type StreetMusic = Readonly<{
 
 type StreetMusicOptions = Readonly<{
   context: AudioContext
-  load?: () => Promise<Stems>
+  load?: (piece: Piece) => Promise<Stems>
+  /** Which piece is the first, by its place: any, or whoever goes out once a day hears only one. */
+  first?: number
 }>
 
 export const createStreetMusic = ({
   context,
   load = loadStems,
+  first = Math.floor(Math.random() * PIECES.length),
 }: StreetMusicOptions): StreetMusic => {
   const out = context.createGain()
   out.connect(context.destination)
   /** The stems of this trip, once they have loaded. */
   let trip: Trip | null = null
+  let next = first
   /** How far into its round the piece is when it starts next. */
   let at = 0
   let going: Readonly<{
     all: GainNode
     began: number
+    /** How long a round is. */
+    seconds: number
     each: readonly Readonly<{
       stem: Stem
       source: AudioBufferSourceNode
@@ -72,9 +96,9 @@ export const createStreetMusic = ({
 
   const pause = () => {
     if (!going) return
-    const { all, began, each } = going
+    const { all, began, each, seconds } = going
     const now = context.currentTime
-    at = (at + Math.max(0, now - began)) % lengths.seconds
+    at = (at + Math.max(0, now - began)) % seconds
     all.gain.cancelScheduledValues(now)
     all.gain.setValueAtTime(all.gain.value, now)
     all.gain.linearRampToValueAtTime(0, now + GONE)
@@ -82,7 +106,12 @@ export const createStreetMusic = ({
     going = null
   }
 
-  const begin = (stems: Stems, mix: ReturnType<typeof loudnessFor>) => {
+  const begin = (
+    piece: Piece,
+    stems: Stems,
+    mix: ReturnType<typeof loudnessFor>,
+  ) => {
+    const seconds = lengths[piece]
     const began = context.currentTime + LEAD
     const all = context.createGain()
     all.connect(out)
@@ -95,7 +124,7 @@ export const createStreetMusic = ({
       own.gain.setValueAtTime(LOUDNESS[stem] * mix[stem], began)
       Object.assign(source, {
         ...{ buffer: stems[stem], loop: true },
-        ...{ loopStart: INTO, loopEnd: INTO + lengths.seconds },
+        ...{ loopStart: INTO, loopEnd: INTO + seconds },
       })
       source.connect(own).connect(all)
       source.start(began, INTO + at)
@@ -104,7 +133,7 @@ export const createStreetMusic = ({
     // All of them end at once.
     each[0].source.onended = () => all.disconnect()
     told = mix
-    going = { all, began, each }
+    going = { all, began, each, seconds }
   }
 
   const isHidden = () => document.visibilityState === "hidden"
@@ -122,16 +151,17 @@ export const createStreetMusic = ({
         return
       }
       if (!trip) {
-        const own: Trip = { stems: null }
+        const piece = PIECES[next++ % PIECES.length]
+        const own: Trip = { piece, stems: null }
         trip = own
-        load().then(
+        load(piece).then(
           (stems) => (own.stems = stems),
           () => {}, // The street does without.
         )
       }
       if (!trip.stems || isHidden() || context.state !== "running") return
       const mix = loudnessFor(stakes)
-      if (!going) return begin(trip.stems, mix)
+      if (!going) return begin(trip.piece, trip.stems, mix)
       for (const { stem, own } of going.each)
         if (mix[stem] !== told[stem])
           own.gain.setTargetAtTime(

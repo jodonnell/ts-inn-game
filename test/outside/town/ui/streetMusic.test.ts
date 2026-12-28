@@ -3,6 +3,8 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest"
 import { STEMS, type Stakes, type Stem } from "@/src/outside/town/ui/stakes"
 import {
   createStreetMusic,
+  PIECES,
+  type Piece,
   type StreetMusic,
 } from "@/src/outside/town/ui/streetMusic"
 import { FakeAudio, loudnessAt } from "../../../shared/ui/fakeAudio"
@@ -13,15 +15,18 @@ const ALL: Stakes = { much: 1, isDear: true }
 let audio: FakeAudio
 let music: StreetMusic
 let isHidden: boolean
-let loads: number
-const load = async () => {
-  loads += 1
+let loaded: Piece[]
+const load = async (piece: Piece) => {
+  loaded.push(piece)
   return Object.fromEntries(
     STEMS.map((name) => [name, { name }]),
   ) as unknown as Record<Stem, AudioBuffer>
 }
 const open = (how = load) =>
-  createStreetMusic({ context: audio as unknown as AudioContext, load: how })
+  createStreetMusic({
+    context: audio as unknown as AudioContext,
+    ...{ load: how, first: 0 },
+  })
 
 beforeEach(() => {
   isHidden = false
@@ -29,7 +34,7 @@ beforeEach(() => {
     isHidden ? "hidden" : "visible",
   )
   audio = new FakeAudio()
-  loads = 0
+  loaded = []
   music = open()
 })
 afterEach(() => {
@@ -54,10 +59,10 @@ const loudOf = (stem: Stem) => {
 const all = () => STEMS.map(loudOf)
 
 it("loads nothing until somebody is out there, and then once", async () => {
-  expect(loads).toBe(0)
+  expect(loaded).toEqual([])
   await follow(NOTHING)
   await follow(ALL)
-  expect(loads).toBe(1)
+  expect(loaded).toEqual([PIECES[0]])
 })
 
 it("has all stems go round in step from the first, however few are heard", async () => {
@@ -120,6 +125,16 @@ it("begins anew on the next trip", async () => {
   expect(going()).toEqual([])
   await follow(NOTHING)
   expect(going()[0].offset).toBe(offset)
+})
+
+it("plays the pieces in turns, one on each trip", async () => {
+  for (let trip = 0; trip <= PIECES.length; trip += 1) {
+    await follow(NOTHING)
+    // At home it is told again and again that there is no trip.
+    await follow(null)
+  }
+  expect(new Set(PIECES).size).toBeGreaterThan(1)
+  expect(loaded).toEqual([...PIECES, PIECES[0]])
 })
 
 it("is silent in a hidden window", async () => {
