@@ -45,6 +45,12 @@ it("has a pot on the table, and something hot for each who has come down", () =>
   expect(seen).toContain(`${oneDown.guests[0].id}: cup`)
 })
 
+it("has candles all along the desk for the first of all, and only for that", () => {
+  const name = "candles on the desk"
+  expect(seenIn(serveDinner(oneDown, CONFIG, true))).toContain(name)
+  expect(seenIn(serveDinner(oneDown, CONFIG))).not.toContain(name)
+})
+
 it("has none of it at any other time", () => {
   const served = serveDinner(oneDown, CONFIG)
   const over = { ...served, dinner: { from: 1, until: 2 } }

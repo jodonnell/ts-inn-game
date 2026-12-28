@@ -16,6 +16,7 @@ import {
   join,
   spindle,
   varnished,
+  type Area,
   type Spot,
 } from "@/src/shared/render/shapes"
 import { toSpace } from "@/src/shared/render/space"
@@ -24,7 +25,7 @@ import type { Stage } from "./stage"
 /*
  * A hot dinner in the lobby: a pot that steams between candles on the low table, and steam
  * over what each of them has in hand. Only an inn that has dinners has any of it, so it is made
- * when it is first shown. What they hold is their cup: see carrying.ts.
+ * when it is first shown. The first of all has candles all along the front desk as well. What they hold is their cup: see carrying.ts.
  */
 
 const STEAM = new Color(0xfff4e2)
@@ -69,6 +70,16 @@ const candle = ({ x, z }: Spot, up: number, tall: number) => [
     ...([0xf3e6c8, 12] as const),
   ),
 ]
+
+const flame = (at: Spot, up: number) =>
+  ball(at, up + 0.045, 0.03, 0xffcf7a, 1.8)
+
+/** Where candles stand on the front desk, in pairs near its front edge. */
+const alongIt = ({ x, z, width, depth }: Area) =>
+  [0.09, 0.3, 0.45, 0.6, 0.78].flatMap((share) => [
+    { x: x + share * width, z: z + depth - 0.2, tall: 0.26 },
+    { x: x + share * width + 0.2, z: z + depth - 0.13, tall: 0.16 },
+  ])
 
 /** Nothing if this isn't the room where the inn has its dinners. */
 export const createDinnerView = (
@@ -122,15 +133,34 @@ export const createDinnerView = (
       onTable &&
       add(
         meshOf(
-          join(
-            CANDLES.map(({ x, z, tall }) =>
-              ball({ x, z }, up + tall + 0.045, 0.03, 0xffcf7a, 1.8),
-            ),
-          ).translate(onTable.x, 0, onTable.z),
+          join(CANDLES.map((spot) => flame(spot, up + spot.tall))).translate(
+            onTable.x,
+            0,
+            onTable.z,
+          ),
           ...(["flames of candles", shine.shade] as const),
         ),
       )
     if (flames) flames.castShadow = false
+    const desk = room.furniture.find(({ kind }) => kind === "desk")
+    const along = desk && alongIt(areaOf(desk, config))
+    const onDesk =
+      along &&
+      add(
+        meshOf(
+          join(along.flatMap((spot) => candle(spot, TOPS.desk, spot.tall))),
+          ...(["candles on the desk", materialOf(map)] as const),
+        ),
+      )
+    const lit =
+      along &&
+      add(
+        meshOf(
+          join(along.map((spot) => flame(spot, TOPS.desk + spot.tall))),
+          ...(["flames on the desk", shine.shade] as const),
+        ),
+      )
+    if (lit) lit.castShadow = false
     const overPot = onTable && steamOver("steam of dinner", 0.55)
     overPot?.mesh.position.set(
       onTable!.x + POT_AT.x,
@@ -151,7 +181,7 @@ export const createDinnerView = (
       )
       return { id: seat.id, puffs }
     })
-    return { set, flames, overPot, places }
+    return { set, flames, onDesk, lit, overPot, places }
   }
   let made: ReturnType<typeof make> | undefined
   return {
@@ -160,8 +190,10 @@ export const createDinnerView = (
       const isOn = isDinnerOn(current, config)
       if (!isOn && !made) return
       made ??= make()
-      const { set, flames, overPot, places } = made
+      const { set, flames, onDesk, lit, overPot, places } = made
       for (const mesh of [set, flames]) if (mesh) mesh.visible = isOn
+      const isFirst = isOn && current.dinner?.isFirst === true
+      for (const mesh of [onDesk, lit]) if (mesh) mesh.visible = isFirst
       const seconds = isCalm ? 0 : secondsOf(frame, config)
       const steam = { thick: 0.8, color: STEAM, seconds }
       overPot?.show(isOn ? steam : null)

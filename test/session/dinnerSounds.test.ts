@@ -66,3 +66,13 @@ it("has the bell ring once for all to come, and a cup clink as each sits down", 
   expect(played.filter((sound) => sound === "bell")).toHaveLength(1)
   expect(played.filter((sound) => sound === "clink")).toHaveLength(2)
 })
+
+it("has the bell ring three times for the first of all", () => {
+  const served = serveDinner(start, CONFIG, true)
+  const states = Array.from({ length: 400 }, (_, i) => ({
+    ...served,
+    step: served.step + i,
+  }))
+  const { played } = heardIn([start, ...states])
+  expect(played.filter((sound) => sound === "bell")).toHaveLength(3)
+})
