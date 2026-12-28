@@ -30,6 +30,7 @@ export type Reason =
   | "sawBrokenFloor"
   | "thirsty"
   | "hungry"
+  | "thinBreakfast"
   | "hotDinner"
   | "doorLeftOpen"
   | "foundAsleep"
@@ -39,6 +40,7 @@ export type Reason =
   | "wetBed"
   | "heardDog"
   | "dogWalked"
+  | "favor"
   | "accused"
   | "lateWish"
   | "wasCold"
@@ -124,6 +126,7 @@ const causesOf = (guest: Guest, config: Config) => {
     [sawBrokenFloor === true && "sawBrokenFloor", stars.sawBrokenFloor],
     [guest.thirsty === true && "thirsty", stars.thirsty],
     [guest.hungry === true && "hungry", stars.hungry],
+    [guest.thinBreakfast === true && "thinBreakfast", stars.thinBreakfast],
     [guest.dined !== undefined && "hotDinner", stars.hotDinner],
     [doorLeftOpen === true && "doorLeftOpen", stars.doorLeftOpen],
     [
@@ -139,6 +142,7 @@ const causesOf = (guest: Guest, config: Config) => {
     [wetBed === true && "wetBed", stars.wetBed],
     [guest.heardDog === true && "heardDog", stars.heardDog],
     [guest.dogWalked === true && "dogWalked", stars.dogWalked],
+    [guest.favor === true && "favor", stars.favor],
     [accused === true && "accused", stars.accused],
     [lateWish === true && "lateWish", stars.lateWish],
     [guest.wasCold === true && "wasCold", stars.wasCold],

@@ -14,16 +14,17 @@ In the user's words:
 
 ## What feeds what
 
-| From outside                    | At the inn                                                     | Which sends one out again             |
-| ------------------------------- | -------------------------------------------------------------- | ------------------------------------- |
-| The baker, freed                | Stays, bakes, sits in the lobby. Bread is ordered and paid for | Tells of a house further on           |
-| Medicine                        | A hurt guest gets better day by day, then pays and thanks      | Tells of the same house, if not known |
-| Flour                           | More loaves the next morning                                   |                                       |
-| A box of food, and of water     | A day of it for everybody. Without, guests mind by noon        | The slip says so as soon as one is up |
-| A trophy                        | Stands in the lobby, and is remarked on                        |                                       |
-| Money, wood, metal              | Money at once. Wood and metal are kept for what is made        | What is built lacks some              |
-| A burner, and pots              | The kitchen is built with them                                 | The stove says where one would look   |
-| Comb, soap, book, blanket, wine | Kept in the chest, for guests to ask for one day               |                                       |
+| From outside                    | At the inn                                                                                | Which sends one out again             |
+| ------------------------------- | ----------------------------------------------------------------------------------------- | ------------------------------------- |
+| The baker, freed                | Stays, bakes, sits in the lobby. Bread is ordered and paid for                            | Tells of a house further on           |
+| Medicine                        | A hurt guest gets better day by day, then pays and thanks                                 | Tells of the same house, if not known |
+| Flour                           | More loaves the next morning                                                              |                                       |
+| A box of food                   | A breakfast for everybody, or two thin ones                                               | The slip says so as soon as one is up |
+| A box of water                  | A day of it for everybody. Without, guests mind by noon                                   | The slip says so as soon as one is up |
+| A trophy                        | Stands in the lobby, and is remarked on                                                   |                                       |
+| Money, wood, metal              | Money at once. Wood and metal are kept for what is made                                   | What is built lacks some              |
+| A burner, and pots              | The kitchen is built with them                                                            | The stove says where one would look   |
+| Comb, soap, book, blanket, wine | Kept in the chest. One guest a day at most asks for one of them, pays more and is happier |                                       |
 
 | From the inn      | Outside                                      |
 | ----------------- | -------------------------------------------- |
@@ -32,6 +33,12 @@ In the user's words:
 | Money from guests | More rounds in the pistol, a larger backpack |
 | Scrap metal       | A filter for the mask: longer outdoors       |
 | What guests tell  | Where to go, and what for                    |
+| A bed             | Where something lies, by who has no money    |
+
+Whoever comes in to ask for a room says what they have for it: money, a box of food or water, a day of making up rooms, or
+a tip about where something lies, which is on the slip until somebody has fetched it. One or two more ask in a day than there
+are rooms. A no costs nothing. While one is out, what is told of at the desk lies out there at once, and is off the slip as
+soon as somebody has it. See `barter.ts`.
 
 ## This slice
 
@@ -57,8 +64,8 @@ usual game has nothing of it.
 | Something in the pantry | `?event=town-pantry`     | It runs about in the supply closet by night. After a few dashes it curls up  | It eats a box of food each night                              |
 | Two of the same bed     | `?event=town-two-groups` | Two want a room, but not with the other here. Each has something for the inn | Both go                                                       |
 
-  They go on at the inn while one is out. A guest who goes for a walk then sits down out there on the same trip, where nobody sees them come, and
-  comes home with whoever found them, also if the other stays out. They don't come back by themselves from beside somebody.
+They go on at the inn while one is out. A guest who goes for a walk then sits down out there on the same trip, where nobody sees them come, and
+comes home with whoever found them, also if the other stays out. They don't come back by themselves from beside somebody.
 
 - Who has nothing to do lies down on their bed: the time runs 40 times as fast until 19:30. With two, both have to.
 - Soup and pancakes are eaten from the tray in hand with E, for the next trip. A larger magazine and a larger backpack
@@ -81,10 +88,11 @@ usual game has nothing of it.
 
 ### Dinner
 
-- Once there is a kitchen the box of food of the day is cooked by itself at 18:30. Until then it is eaten cold, which nothing tells of.
-  Food that comes home later still makes a dinner until 20:30. A day without food has none.
+- Once there is a kitchen there is a hot dinner at 18:30, by itself. It uses none of the food if there was a breakfast on that day, thin or
+  not, and a box if there was none. So both together use up a box a day at most. Food that comes home later still makes a dinner until 20:30. A day without food has none.
 - Who meant to go out goes after it, and who ordered supper to their room comes down instead. The first of all waits
   until 20:00 for a player who is home and up. For that one the bell rings three times, and candles stand along the desk.
+  From then on guests ring for coffee, towels and the like again. See `luxuries.ts`.
 - While one is out, who is in builds, has dinner and opens the shop as ever. The first dinner doesn't wait for who is out, unless both are.
 - A bell rings, and all guests who are up and in come down to the lobby for 90 minutes, sit there or stand if no seat is left, and are happier by a
   star for a day. Who is asleep or out isn't fetched, and who is hurt or can't sleep has theirs brought up.

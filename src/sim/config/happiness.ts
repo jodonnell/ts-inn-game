@@ -47,8 +47,10 @@ export const HAPPINESS = {
     sawBrokenFloor: -1,
     /** There was no water to drink on a day. It counts once. */
     thirsty: -1,
-    /** The same for food. */
-    hungry: -1,
+    /** The same for food, but worse: on top of what is small. */
+    hungry: -2,
+    /** What there was for breakfast was thin. It counts once. */
+    thinBreakfast: -1,
     /** They had a hot dinner with all the others, within a day: see dinner.ts. */
     hotDinner: 1,
     /** Players left the door of their room open: see leftOpen.ts. It counts once. */
@@ -64,6 +66,8 @@ export const HAPPINESS = {
     /** A dog barked for long near them, and theirs was taken for a walk. Once each. */
     heardDog: -1,
     dogWalked: 1,
+    /** They were given a small thing that they had asked for. It counts once. */
+    favor: 1,
     /** A player took them for a thief. It counts once. */
     accused: -1,
     /** What they asked for came late, or not at all. It counts once. */

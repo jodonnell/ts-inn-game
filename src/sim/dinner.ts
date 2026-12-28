@@ -116,6 +116,8 @@ const comeDown = (
 ): Guest => {
   const { room, plan, doing, dined = -Infinity } = who
   const isUp = plan === "stay" && (doing === "reading" || doing === "working")
+  // Who waits for a towel or the like stays up there until they have it.
+  if (who.wants) return who
   if (room === null || !isUp || dined >= around.dinner!.from) return who
   const guest = withoutSupper(
     goingLater(who, around.dinner!, config),

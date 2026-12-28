@@ -7,7 +7,7 @@ import type { TownMap } from "./place"
 /* Where one can get to in the town. */
 
 /** How large the squares are of which one knows whether one gets there. */
-const SQUARE = 1600
+export const SQUARE = 1600
 
 const RADIUS = YARD.fighter.radius
 /** Whether somebody can stand there. */

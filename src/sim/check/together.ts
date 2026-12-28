@@ -440,7 +440,7 @@ const isLaundryRight: Rule = (world, state, config) => {
 const areHandsRight: Rule = (_, state, config) => {
   const { litter, bags, towels, cups, trays, linen, luggage, cart } = state
   const { buckets } = state
-  const { players, maid, step } = state
+  const { players, guests, maid, step } = state
   if (Object.values(trays).some(({ since = 0 }) => since > step)) return false
   if (players.some(({ id }) => areHandsFull(state, id) && hasKey(state, id)))
     return false
@@ -464,6 +464,8 @@ const areHandsRight: Rule = (_, state, config) => {
       here ? [{ id }] : [],
     ),
     ...(state.chef?.here ? [{ id: CHEF }] : []),
+    // Who makes up rooms
+    ...guests.flatMap(({ id, works }) => (works ? [{ id }] : [])),
   ]
   return [...carriers].every((id) => {
     const person = people.find((each) => each.id === id)

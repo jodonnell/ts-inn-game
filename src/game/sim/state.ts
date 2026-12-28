@@ -1,3 +1,4 @@
+import type { Tip } from "./barter"
 import type { GameState } from "@/src/sim/state"
 import type { MealId, WareId } from "@/src/outside/town/sim/gives"
 import type { HeardId, LineId } from "@/src/outside/town/sim/lines"
@@ -5,6 +6,8 @@ import type { Pack } from "@/src/outside/town/sim/packing"
 import type { LootId } from "@/src/outside/town/sim/place"
 import type { Bag, Night } from "@/src/outside/town/sim/state"
 import type { Left } from "@/src/outside/town/sim/trips"
+import type { Breakfast } from "./breakfast"
+import type { Favor } from "./favors"
 import type { EventsNow } from "./events/state"
 import type { Before, Meanwhile } from "./meanwhile"
 import type { People } from "./people"
@@ -90,6 +93,19 @@ export type Town = Readonly<{
     food?: true
     water?: true
   }>
+  /** How many portions are left in a box of food that is open: see portions.ts. */
+  opened?: number
+  /** The breakfast of the last day that had one: see breakfast.ts. */
+  breakfast?: Breakfast
+  /** Dishes of one stand on the table in the lobby. */
+  dishes?: true
+  /** What a guest would like to have, or was the last to, and who has asked: see favors.ts. */
+  favor?: Favor
+  asked?: readonly string[]
+  /** Where something lies, by who had nothing else for a room: see barter.ts. */
+  tips?: readonly Tip[]
+  /** Guests phone for coffee, towels and the like again: see luxuries.ts. */
+  luxuries?: true
   /** There was a hot dinner that a player was there for: see dinner.ts. It is missing until then. */
   hasDined?: true
   /** The chest in the supply closet, for all that has no place of its own: see storeroom.ts. */

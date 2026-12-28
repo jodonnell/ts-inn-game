@@ -36,6 +36,7 @@ import type {
   Wish,
   Wrong,
 } from "../state"
+import type { PaidWith } from "../offers"
 import { isDownstairs, type Reason } from "../stays"
 import { findRoom, roomAt, type Place, type World } from "../world"
 import { tipsyIn, visitIn } from "./bar"
@@ -118,6 +119,7 @@ export const isReason = keyOf<Reason>({
     sawBrokenFloor: 0,
     thirsty: 0,
     hungry: 0,
+    thinBreakfast: 0,
     hotDinner: 0,
     doorLeftOpen: 0,
     foundAsleep: 0,
@@ -127,6 +129,7 @@ export const isReason = keyOf<Reason>({
     wetBed: 0,
     heardDog: 0,
     dogWalked: 0,
+    favor: 0,
     accused: 0,
     lateWish: 0,
     madeUp: 0,
@@ -280,6 +283,7 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
           coursesOf(what).includes("sandwich") === (fillings !== undefined),
       ),
     ),
+    adds: maybe(whole(0, MOST_MONEY)),
     ate: maybe(
       recordOf<NonNullable<Guest["ate"]>>({
         costs: whole(0, MOST_MONEY),
@@ -294,6 +298,22 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
     bathrobes: maybe(isTrue),
     leavesMess: maybe(isTrue),
     desperate: maybe(isTrue),
+    offers: maybe(
+      keyOf<PaidWith>({
+        money: 0,
+        food: 0,
+        water: 0,
+        work: 0,
+        tip: 0,
+        given: 0,
+      }),
+    ),
+    works: maybe(
+      recordOf<NonNullable<Guest["works"]>>({
+        room: maybe(isGuestRoom),
+        busy: maybe(recordOf({ id: isId, steps: whole(1, MOST_STEPS) })),
+      }),
+    ),
     calledAt: maybe(isMinute),
     awaitsLuggage: maybe(isStep),
     asksDown: maybe(isStep),
@@ -337,6 +357,7 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
     wasCold: maybe(isTrue),
     heardDog: maybe(isTrue),
     dogWalked: maybe(isTrue),
+    favor: maybe(isTrue),
     wetBed: maybe(isTrue),
     bar: maybe(visitIn(config)),
     drank: maybe(isTrue),
@@ -347,6 +368,7 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
     sawBrokenFloor: maybe(isTrue),
     thirsty: maybe(isTrue),
     hungry: maybe(isTrue),
+    thinBreakfast: maybe(isTrue),
     dined: maybe(isWhole),
     doorLeft: maybe(isDoorLeft),
     doorLeftOpen: maybe(isTrue),

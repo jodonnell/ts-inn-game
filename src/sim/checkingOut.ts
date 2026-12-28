@@ -5,6 +5,7 @@ import { headOut } from "./days"
 import { canTakeKey } from "./keys"
 import { withLinenUsed } from "./linen"
 import { amountFor, tipFor } from "./money"
+import { paysInKind } from "./offers"
 import { stepsFelt } from "./patience"
 import { patienceOf } from "./personalities"
 import { shared, replaced } from "./shared"
@@ -43,13 +44,14 @@ export const nightOf = (guest: Guest, room: string, config: Config): number =>
   priceOfNights(guest, room, 1, config)
 
 /**
- * What all the nights of a guest cost, in the room they have, if any, and what they ate.
+ * What all the nights of a guest cost, in the room they have, if any, what they ate,
+ * and what they add for a favor.
  */
 export const fullPriceOf = (guest: Guest, config: Config): number => {
-  const { room, ate } = guest
-  const eaten = ate?.costs ?? 0
-  if (room === null) return eaten
-  return priceOfNights(guest, room, nightsPaidBy(guest), config) + eaten
+  const { room, ate, adds = 0 } = guest
+  const besides = (ate?.costs ?? 0) + adds
+  if (room === null || paysInKind(guest)) return besides
+  return priceOfNights(guest, room, nightsPaidBy(guest), config) + besides
 }
 
 /** What they would pay for all of it now: it goes by how happy they are. */
@@ -210,7 +212,9 @@ const stepGuest = (
         : withGuest({ ...guest, unanswered })
     // They leave the key and the money there. However long it was, it was too long.
     const waited = config.longWaitSteps
-    const says = { line: "leavesKey", since: step } as const
+    const isEven = paysInKind(guest) && billOf(guest, config) === 0
+    const line = isEven ? "leavesKeyEven" : "leavesKey"
+    const says = { line, since: step } as const
     const leaving = { ...guest, unanswered, waited, says }
     return payBill(withGuest(leaving), guest.id, null, step, config)
   }
