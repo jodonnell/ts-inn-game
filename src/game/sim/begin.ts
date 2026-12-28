@@ -1,3 +1,5 @@
+import { CALLER } from "@/src/sim/booked"
+import { withoutCall } from "@/src/sim/bookings"
 import { minutesIntoDay, stepsIn, timeOf } from "@/src/sim/clock"
 import { MINUTES_PER_DAY } from "@/src/shared/sim/pace"
 import type { Config } from "@/src/sim/config"
@@ -117,12 +119,12 @@ export const afternoonInTown = (
     ...(awake && { teller: awake.id }),
     ...{ residents: {}, carries: [], talks: {}, rests: [] },
   }
-  const { rings: _, ...phone } = state.phone
-  void _
+  const { rings, ...phone } = state.phone
   return {
     ...{ ...state, town },
     // It may go on at a later hour, by which nobody of the house has rung.
     phone: { ...phone, calls: phone.calls.filter(({ by }) => !by) },
+    ...(rings?.by === CALLER && { bookings: withoutCall(state.bookings) }),
     guests: state.guests.map((guest) => {
       if (guest === reads) return inTheirRoom(world, atRest(guest), now)
       return guest === awake ? seated(atRest(guest), seat, now) : guest

@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest"
 import { gameRules } from "@/src/game/session/rules"
 import type { WholeState } from "@/src/game/sim/state"
-import { firstTripInTown } from "@/src/game/sim/begin"
-import { TOWN_CONFIG } from "@/src/game/sim/config"
+import { afternoonInTown, firstTripInTown } from "@/src/game/sim/begin"
+import { FIRST_DAY, TOWN_CONFIG } from "@/src/game/sim/config"
 import { eventInTown } from "@/src/game/sim/events/tryOut"
 import { WENT_OUT } from "@/src/game/sim/events/numbers"
 import { NEW_EVENTS } from "@/src/game/sim/events/list"
@@ -259,5 +259,27 @@ describe("the first trip, to try it out", () => {
       expect(
         isRight(firstTripInTown(innWorld, { seed, players: ["ann"] })),
       ).toBe(true)
+  })
+})
+
+describe("a game that begins later on a day, to try something out", () => {
+  it("has nobody on the phone for a room who isn't any more", () => {
+    const { from } = TOWN_CONFIG.bookings.calls
+    const at = FIRST_DAY * MINUTES_PER_DAY + from + 1
+    const begun = afternoonInTown(
+      innWorld,
+      { seed: 1, players: ["ann"] },
+      TOWN_CONFIG,
+      {
+        begins: at + 2,
+        prepare: (morning) => ({
+          ...morning,
+          bookings: { random: 1, day: FIRST_DAY, call: { at, who: "thermos" } },
+        }),
+      },
+    )
+    expect(todayOf(begun, TOWN_CONFIG)).toBe(FIRST_DAY)
+    expect(begun.phone.rings).toBeUndefined()
+    expect(isRight(begun)).toBe(true)
   })
 })
