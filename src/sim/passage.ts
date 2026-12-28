@@ -1,6 +1,6 @@
 import { isBarOpen } from "./bar"
 import type { Config } from "./config"
-import { isKitchenOpen, type WhenBought } from "./kitchen"
+import { canEnterKitchen, type WhenBought } from "./kitchen"
 
 /*
  * The passage in front of the lobby, with the doors of what the inn has bought off it. It is
@@ -9,4 +9,4 @@ import { isKitchenOpen, type WhenBought } from "./kitchen"
 
 /** Whether it is open, which it is as soon as anything off it is. */
 export const isPassageOpen = (state: WhenBought, config: Config): boolean =>
-  isKitchenOpen(state, config) || isBarOpen(state, config)
+  canEnterKitchen(state, config) || isBarOpen(state, config)

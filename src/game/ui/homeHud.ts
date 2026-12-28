@@ -61,6 +61,8 @@ export type HomeHud = Readonly<{
   isAsleep: boolean
   isResting: boolean
   isInBed: boolean
+  /** They have the shop open, which the slip would lie over. */
+  isReading: boolean
   hasBread: boolean
   /** Who would like some bread. */
   wants: readonly string[]
@@ -154,6 +156,7 @@ export const homeHudOf = (
     isAsleep: isInStreet(world, own.place) && state.players.some(isSleepingOff),
     isResting: town.rests.includes(id),
     isInBed: own.inBed !== undefined,
+    isReading: own.page !== undefined,
     hasBread: town.carries.includes(id),
     wants: wantsIn(world, state, town, own.place),
     remarks: remarksIn(world, state),

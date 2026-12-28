@@ -17,8 +17,9 @@ export const goAway = (player: Player, how: Away): Player => {
   const gone: Player = {
     ...{ id, place, away: true },
     ...(owns && { owns }),
-    ...(keeps && reads !== undefined && { reads }),
-    ...(keeps && page !== undefined && { page }),
+    // The shop closes for who had it open by day.
+    ...(keeps && inBed !== undefined && reads !== undefined && { reads }),
+    ...(keeps && inBed !== undefined && page !== undefined && { page }),
     ...(keeps && inBed !== undefined && { inBed }),
     ...(keeps && sleepsUntil !== undefined && { sleepsUntil }),
   }

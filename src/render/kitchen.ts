@@ -155,6 +155,9 @@ export const toaster = (area: Area): BufferGeometry[] => {
 /** How far the pan reaches, and how high it is on the cooker. */
 const PAN = { radius: 0.35, up: COUNTER + 0.085, floor: 0.012 }
 
+/** How high a pan stands on the cooker. */
+export const rangeTop = PAN.up
+
 /** What each pan is made of, for one to tell them apart in hand too. */
 const PANS = {
   pan: { iron: 0x545a62, handle: 0x5a3220 },
@@ -183,7 +186,10 @@ const panShape = (which: keyof typeof PANS = "pan"): BufferGeometry => {
 }
 
 /** An iron range, with an oven under where the pan stands. */
-export const cooker = (area: Area): BufferGeometry[] => {
+export const cooker = (
+  area: Area,
+  { isDone = true } = {},
+): BufferGeometry[] => {
   const { x, z, width } = area
   return [
     glazed(
@@ -211,15 +217,20 @@ export const cooker = (area: Area): BufferGeometry[] => {
       { x, z: z + 0.02, width, depth: DEEP - 0.02 },
       ...([COUNTER - 0.03, 0.05, IRON, 0.015] as const),
     ),
-    spindle(
-      middleOn(area),
-      [
-        [0.24, COUNTER + 0.02],
-        [0.24, PAN.up],
-        [0, PAN.up],
-      ],
-      ...([0x4a4f55, 20] as const),
-    ),
+    // The ring for the pan
+    ...(isDone
+      ? [
+          spindle(
+            middleOn(area),
+            [
+              [0.24, COUNTER + 0.02],
+              [0.24, PAN.up],
+              [0, PAN.up],
+            ],
+            ...([0x4a4f55, 20] as const),
+          ),
+        ]
+      : []),
   ]
 }
 
@@ -655,7 +666,6 @@ export const createKitchenView = (stage: Stage, map: string) => {
     const { x, z } = middleOn(areaOf(grill, config))
     stores.forEach((mesh, i) => {
       mesh.position.set(x + (i === 0 ? -BESIDE : BESIDE), COUNTER, z)
-      mesh.visible = true
     })
   }
   const drainer = furniture.find(({ kind }) => kind === "rack")
@@ -677,9 +687,13 @@ export const createKitchenView = (stage: Stage, map: string) => {
     floor: PAN.floor,
   })
   const showThings = (state: GameState) => {
+    // Before there is a kitchen nothing is cooked with there.
+    const isThere = state.kitchen !== null
+    for (const mesh of stores) mesh.visible = isThere && grill !== undefined
     rasher.visible = hasOnMenu(state.kitchen ?? {}, "fullBreakfast")
-    pan.visible = range !== undefined && !Object.hasOwn(state.trays, PAN_ID)
-    const left = traysLeft(state, config)
+    pan.visible =
+      isThere && range !== undefined && !Object.hasOwn(state.trays, PAN_ID)
+    const left = isThere ? traysLeft(state, config) : 0
     trays.forEach((mesh, i) => {
       mesh.visible = i < left
     })

@@ -21,7 +21,8 @@ In the user's words:
 | Flour                           | More loaves the next morning                                   |                                       |
 | A box of food, and of water     | A day of it for everybody. Without, guests mind by noon        | The slip says so as soon as one is up |
 | A trophy                        | Stands in the lobby, and is remarked on                        |                                       |
-| Money, wood, metal              | Money at once. Wood and metal are kept for what is made        |                                       |
+| Money, wood, metal              | Money at once. Wood and metal are kept for what is made        | What is built lacks some              |
+| A burner, and pots              | The kitchen is built with them                                 | The stove says where one would look   |
 | Comb, soap, book, blanket, wine | Kept in the chest, for guests to ask for one day               |                                       |
 
 | From the inn      | Outside                                      |
@@ -35,7 +36,7 @@ In the user's words:
 ## This slice
 
 One time round the loop: `?event=town`, in every build, alone or for two. It goes on for as many days as one likes, and is
-never saved. It begins on an afternoon with a kitchen and a few guests, and one can be outside within five minutes. The
+never saved. It begins on an afternoon with a few guests and without a kitchen (with one by `&kitchen`), and one can be outside within five minutes. The
 usual game has nothing of it.
 
 ### By day
@@ -60,6 +61,39 @@ usual game has nothing of it.
 - Soup and pancakes are eaten from the tray in hand with E, for the next trip. A larger magazine and a larger backpack
   hang beside the front door, inside. Each costs money and something that was brought home. A filter for the mask is
   a step further in, and takes only scrap metal (`WARES.filter`).
+
+### What is built by hand
+
+- The kitchen and Rooms 4 and 5 are built with what was brought home, not bought. Each is a project: a row of stages, each with
+  what it takes, for how long one holds E, and where. They are data in `src/sim/config/projects.ts`, and one more goes there.
+- Over the thing itself is what its next stage takes, by picture, and how much of that the inn has. Once all of it is there E
+  is held: 20 seconds for each stage, and half as long for two. All that the stage takes is used up as work on it
+  begins, and the work stays done if one leaves.
+- `src/sim/projects.ts` has the work, and knows nothing of the town. `src/game/sim/projects.ts` tells it by `ready` whether all is at
+  hand, and takes what was used out of the storeroom. Without `projects` in the state all is bought, as in the usual game.
+- One goes into the kitchen while it is being built. Until it is done nothing is cooked there, and the baker sits in the lobby. It
+  opens with soup and pancakes. A room is worked on at its door in the hallway, and is open and filthy as soon as it is done.
+- The burner is always in one spot of a map (`always`) until somebody has brought it home. If it is
+  lost again before it is built in, it lies there once more.
+
+### Dinner
+
+- Once there is a kitchen the box of food of the day is cooked by itself at 18:30. Until then it is eaten cold, which nothing tells of.
+  Food that comes home later still makes a dinner until 20:30. A day without food has none.
+- Who meant to go out goes after it, and who ordered supper to their room comes down instead. The first of all waits
+  until 20:00 for a player who is home and up. For that one the bell rings three times, and candles stand along the desk.
+- A bell rings, and all guests who are up and in come down to the lobby for 90 minutes, sit there or stand if no seat is left, and are happier by a
+  star for a day. Who is asleep or out isn't fetched, and who is hurt or can't sleep has theirs brought up.
+- There is a steaming pot between candles, a hot cup in every hand, warmer light, and they talk.
+- `src/sim/dinner.ts` has what a dinner is, and knows nothing of the town. `src/game/sim/dinner.ts` says whether there is one.
+
+### The shop
+
+- It is open at any hour: E behind the desk, in the middle, when nobody there wants anything. Time goes on meanwhile. It
+  closes with its button, with Escape, or by walking off with W or S. The arrows still move the mark, and left and right turn the pages.
+- Who is hired there comes from the next day on, and is paid as the first player goes to bed, or as all
+  come home at night. Sally asks for nothing but what is
+  agreed on there. The rules around it are in `src/game/sim/shopByDay.ts`.
 
 ### The chest
 
@@ -257,5 +291,5 @@ What has to be so, and what `test/outside/town/sim/theMap.test.ts` checks of whi
 - A spot is searched from as far as `NIGHT.reach`, with nothing between that is high, however thin a wall is.
 - All ids are unique, and those of spots stay the same, as the state keeps what was searched by them.
 - Nobody begins inside the area that is home, or the night would be over at once.
-- `baker` is among the people. `medicine`, `trophy` and `flour` are each always in some spot.
+- `baker` is among the people. `medicine`, `trophy`, `flour` and `burner` are each always in some spot.
 - No den is within 10 tiles of the inn's door.

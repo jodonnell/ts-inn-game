@@ -17,6 +17,7 @@ import type { Locale } from "@/src/shared/ui/locale"
 import type { Pocket } from "@/src/outside/town/session/pocket"
 import { SearchWindow } from "@/src/outside/town/ui/SearchWindow"
 import { RARITY_COLORS } from "@/src/outside/town/ui/rarity"
+import { ProjectNeeds } from "./ProjectNeeds"
 import { EventsOnSlip, EventsOver } from "./EventsOver"
 import { homeHudOf, newsOf, type HomeHud } from "./homeHud"
 import { townWordsOf, type TownWords } from "@/src/outside/town/ui/townWords"
@@ -198,7 +199,7 @@ export const TownHud = ({
               : null
   return (
     <div className="hud town-home">
-      {!hud.isInBed && (
+      {!hud.isInBed && !hud.isReading && (
         <aside className="town-slip note">
           <h3>{text.heard}</h3>
           <ul>
@@ -242,6 +243,7 @@ export const TownHud = ({
           )}
         </aside>
       )}
+      <ProjectNeeds {...{ world, playerId, pictures, text }} />
       {talk && overTalker && (
         <Floating pictures={pictures} by={overTalker} clearOfClock>
           <div className="town-talk note" aria-live="polite">

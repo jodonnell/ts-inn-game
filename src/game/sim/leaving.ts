@@ -9,8 +9,9 @@ import {
 } from "@/src/sim/clock"
 import { CALLER } from "@/src/sim/booked"
 import { withoutCall } from "@/src/sim/bookings"
+import { isLostAndNeeded } from "./projects"
 import type { Config } from "@/src/sim/config"
-import { withEarned } from "@/src/sim/money"
+import { payWages, withEarned } from "@/src/sim/money"
 import {
   hasRounds,
   NO_ROUNDS,
@@ -81,10 +82,12 @@ export const goOut = (
     })),
     ...{ isFirst, owns: town.owns, places: placesIn(town.owns) },
     ...{ isBakerHome: town.baker !== undefined, bags: town.bags },
-    // What the inn uses up is there each night, and so is medicine until it is given.
+    // What the inn uses up is there each night, and so is medicine until it is given. What was
+    // lost before it was built in is there again.
     had: town.had.filter(
       (each) =>
         !USED_UP.includes(each) &&
+        !isLostAndNeeded({ ...state, town }, each, TOWN_CONFIG) &&
         (each !== "medicine" ||
           town.stock.medicine > 0 ||
           town.patient?.since !== undefined),
@@ -257,12 +260,15 @@ export const comeHome = (
           ...(!isIn(each.id) && { sleepsUntil }),
         },
   )
+  // The staff is paid as a day is over, which it is for who lies down until the morning.
+  const isOver = lying.length > 0 && awake >= DAY.midnight
+  const { spent } = isOver ? payWages(paid, day, config) : paid
   // The baker comes in with whoever is on their feet.
   const { place } = players.find(({ id }) => isUp(id)) ?? players[0]
   const fetched =
     how === "home" && comesIn(mapOf(rest.map), night.stray) && place
   const next = {
-    ...{ ...paid, players },
+    ...{ ...paid, spent, players },
     town: {
       ...town,
       kept: Object.fromEntries(kept),

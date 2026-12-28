@@ -8,12 +8,13 @@ import type { World } from "@/src/sim/world"
 import { LOOT } from "@/src/outside/town/sim/gives"
 import { TOWN_CONFIG } from "./config"
 import { TANK } from "./generator"
+import { withWorkToDo } from "./projects"
 import type { Town, WholeState } from "./state"
 
 /*
  * The first morning of a game with a town: what the opening leads to (see opening.ts), and
  * where whoever skips it begins. The inn has light, some food and water, and one guest, who
- * checks out that day. It is dry, and so was the night before.
+ * checks out that day. Its kitchen and the rooms that are boarded up are still to be built. It is dry, and so was the night before.
  */
 
 /** The day. It is the first of the game, and begins with its first step. */
@@ -72,7 +73,7 @@ export const firstMorning = (
   }
   const leaver = state.guests[0]?.id
   return {
-    ...state,
+    ...withWorkToDo(world, state, false),
     town: { ...town, ...(leaver && { leaver }) },
     weather: firstWeather(town.seed, OPENS_ON, []),
   }

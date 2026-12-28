@@ -1,0 +1,56 @@
+import { expect, it } from "vitest"
+import { TOWN_CONFIG as config } from "@/src/game/sim/config"
+import type { WholeState } from "@/src/game/sim/state"
+import { openingInTown } from "@/src/game/sim/opening"
+import { projectsShownTo } from "@/src/game/ui/projectHud"
+import { placeOfWork, PROJECT_IDS, type ProjectId } from "@/src/sim/projects"
+import { innWorld as world } from "@/src/sim/rooms"
+import type { Project } from "@/src/sim/state"
+import { middleOf, type Place } from "@/src/sim/world"
+import { begun, withAt, withTown } from "../sim/days"
+
+/* What is still missing for something that is to be built, shown at the thing itself. */
+
+const first = begun(["ann"], 5, false)
+const by = (id: ProjectId, stage = 0): Place =>
+  middleOf(placeOfWork(world, id, stage, config)!)
+const withStage = (id: ProjectId, project: Project): WholeState => ({
+  ...first,
+  projects: { ...first.projects, [id]: project },
+})
+const shown = (state: WholeState) => projectsShownTo(world, state, "ann")
+
+it("shows what a stage takes and how much of that there is, to who is by it", () => {
+  for (const id of PROJECT_IDS) {
+    const [one, ...more] = shown(withAt(first, by(id)))
+    expect(more).toEqual([])
+    const { takes } = config.projects[id].stages[0]
+    expect(one).toMatchObject({ id, stage: 0 })
+    expect(one.needs).toEqual(
+      Object.entries(takes).map(([what, many]) => ({
+        ...{ what, takes: many, has: 0 },
+      })),
+    )
+  }
+})
+
+it("counts what is in the chest too, and never more than it takes", () => {
+  const chest = [0, 1, 2].map((y) => ({ what: "wood" as const, x: 0, y }))
+  const state = withAt(withTown(first, { chest }), by("kitchen"))
+  expect(shown(state)[0].needs).toEqual([{ what: "wood", takes: 2, has: 2 }])
+})
+
+it("shows nothing from far off, from another room, once it is paid, or in the usual game", () => {
+  expect(shown(withAt(first, world.desk))).toEqual([])
+  const paid = withStage("kitchen", { stage: 0, work: 5, paid: true })
+  expect(shown(withAt(paid, by("kitchen")))).toEqual([])
+  const { town: _, projects: __, ...usual } = first
+  void [_, __]
+  expect(shown(withAt(usual, by("kitchen")))).toEqual([])
+})
+
+it("shows nothing in the dark of the opening, when nobody can build", () => {
+  const opening = openingInTown(world, { seed: 5, players: ["ann"] })
+  const projects = first.projects
+  expect(shown(withAt({ ...opening, projects }, by("kitchen")))).toEqual([])
+})

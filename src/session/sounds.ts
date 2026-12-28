@@ -19,6 +19,7 @@ import { isBellRung } from "@/src/sim/bell"
 import { createAnimalEars } from "./sounds/animals"
 import { createBarEars } from "./sounds/bar"
 import { createCues } from "./sounds/cues"
+import { createDinnerEars } from "./sounds/dinner"
 import { createListener } from "./sounds/listener"
 import { createKitchenEars } from "./sounds/kitchen"
 import { createSignEars } from "./sounds/sign"
@@ -73,6 +74,8 @@ export type Loop =
   | "sizzle"
   /** The knife of the chef on his board. */
   | "chopping"
+  /** A hammer, while somebody in the room builds something. */
+  | "hammer"
   | "murmur"
   | "tune"
   /** and a drink that is poured or shaken there. */
@@ -102,6 +105,8 @@ const HEARS_DOORS_WITHIN = 4
 const WEATHER_INSIDE = 0.45
 /** What is mopped up. */
 const MOPPED: readonly Job["type"][] = ["mud", "puddle"]
+/** What is hammered on. */
+const HAMMERED: readonly Job["type"][] = ["project"]
 /** What gives off sparks as it is worked on. */
 const SPARKING: readonly Job["type"][] = ["fuses"]
 
@@ -151,6 +156,9 @@ const createEarsIn = ({
     ...{ world, listener, play, config },
   })
   const { panHeard, choppingHeard, hearKitchen } = createKitchenEars({
+    ...{ world, listener, play, config },
+  })
+  const { talkHeard, hearDinner } = createDinnerEars({
     ...{ world, listener, play, config },
   })
   const hearSign = createSignEars({ world, listener, play })
@@ -257,13 +265,15 @@ const createEarsIn = ({
       worked.some(({ type }) => jobs.includes(type))
     loop("mop", isWorking(MOPPED) ? 1 : 0)
     loop("spark", isWorking(SPARKING) ? 1 : 0)
+    loop("hammer", isWorking(HAMMERED) ? 1 : 0)
     const pan = isDark || isNight(state) ? null : panHeard(state)
     loop("frying", pan?.frying ?? 0)
     loop("sizzle", pan?.sizzle ?? 0)
     loop("chopping", pan ? choppingHeard(state) : 0)
     const inBar = barHeard(state)
+    const murmur = Math.max(inBar.murmur, talkHeard(state))
     for (const name of ["murmur", "tune", "pour", "shaker"] as const)
-      loop(name, isDark ? 0 : inBar[name])
+      loop(name, isDark ? 0 : { ...inBar, murmur }[name])
     // The last lamp is all there is to hear of the dark at first.
     if (isDark) {
       if (last && blackoutOf(last, config) !== "black") {
@@ -290,6 +300,7 @@ const createEarsIn = ({
     hearKitchen(last, state)
     hearSign(last, state)
     hearBar(last, state)
+    hearDinner(last, state)
     if (isTruckHeard(last, state, config)) play("truck", { loudness: weather })
     hearDrips(last, state)
     if (isBellRung(last, state, config)) {

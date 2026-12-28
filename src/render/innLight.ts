@@ -12,6 +12,7 @@ import { roomAt, type World } from "@/src/sim/world"
 import type { Config } from "@/src/sim/config"
 import { areaOf } from "./areas"
 import { daylightAt } from "./daylight"
+import { atDinner } from "./dinnerView"
 import { wetnessAt } from "./drying"
 import { secondsOf, type Frame } from "./frame"
 import type { createLights } from "./lights"
@@ -141,10 +142,11 @@ export const createInnLight = (
     const rain = [falls, flash] as const
     const clock = clockAt(played, config)
     const isFirstStorm = minutesAt(played, config) < config.storm.over
+    const weather = isFirstStorm
+      ? inStorm(day, ...rain, now.around, clock.night)
+      : inRain(day, ...rain, now.around)
     const daylight = madeOut(
-      isFirstStorm
-        ? inStorm(day, ...rain, now.around, clock.night)
-        : inRain(day, ...rain, now.around),
+      atDinner(weather, current, stage, maps[0]),
       now,
       isPowerOut(current) ? flash.room : 0,
     )

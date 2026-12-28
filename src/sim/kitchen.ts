@@ -8,11 +8,18 @@ import type { GameState, Kitchen } from "./state"
  */
 
 /** What tells whether it is open, or the bar beside it: see bar.ts. */
-export type WhenBought = Pick<GameState, "kitchen" | "bar" | "step">
+export type WhenBought = Pick<
+  GameState,
+  "kitchen" | "bar" | "step" | "projects"
+>
 
 /** Whether it is open, which it is from the day on that it was bought for. */
 export const isKitchenOpen = (state: WhenBought, config: Config): boolean =>
   state.kitchen !== null && todayOf(state, config) >= state.kitchen.opensOn
+
+/** Whether one can go in: also while it is still being built. */
+export const canEnterKitchen = (state: WhenBought, config: Config): boolean =>
+  isKitchenOpen(state, config) || state.projects?.kitchen !== undefined
 
 /** The id of the job that washing up is. */
 export const DISHES = "dishes"
