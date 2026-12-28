@@ -189,8 +189,8 @@ _Play: does one know what to do without being told? How long is it until the tit
       for again: "This coffee is cold."
 - [x] 3.9 **Barter at the desk.** Who asks for a room offers one of these: money, water or food, a day's work (they make up rooms), or
       a tip about a place. One says yes or no. There are more who ask than rooms.
-- [ ] 3.10 **The fever.** The hurt guest of today, as an incident: it begins on day 3, one has until the next evening, and the
-      medicine lies a little further than is comfortable. Too late, and they are taken away. Nobody dies at the inn for now.
+- [x] 3.10 **The fever.** From day 3 a guest falls ill, one at a time, and one has until 19:00 the next day. The
+      medicine lies in an ambulance beyond the diner. Too late, and they are taken away. Nobody dies at the inn for now.
 - [x] 3.11 **The six old events** come into this game: a cold night, a storm that gets in, a leaking roof, the mouse, the dog and the thief.
 - [x] 3.12 **Six new events,** made for this world, each a commit of its own: see the list below. The notes count on events to keep the
       days fresh, and with six there would be the same ones again within a week.
