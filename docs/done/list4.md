@@ -39,7 +39,7 @@ check out on the second morning.
 
 The user's text, word for word:
 
-> i want guests to have a more realistic life.  the majority of them sleep 8ish hours a day, with a bed time ranging from whatever normal bedtime hours are.  maybe the each have assigned secret traits like night owl, party animal, early bird.  then depending on what they do they would spend their time different.  so one might go out for the entire day and come back at night.  one might work from the hotel lobby all day.  they might want a cup of coffee from the lobby.  they should all be having a routine throughout the day so it feels like they are real characters.  what do you think.
+> i want guests to have a more realistic life. the majority of them sleep 8ish hours a day, with a bed time ranging from whatever normal bedtime hours are. maybe the each have assigned secret traits like night owl, party animal, early bird. then depending on what they do they would spend their time different. so one might go out for the entire day and come back at night. one might work from the hotel lobby all day. they might want a cup of coffee from the lobby. they should all be having a routine throughout the day so it feels like they are real characters. what do you think.
 
 And what they added on 2026-12-22, which goes before the rest:
 
@@ -47,6 +47,6 @@ And what they added on 2026-12-22, which goes before the rest:
 >
 > and maybe the meteers deplete at different rates for differentt guests?
 >
-> like the guests might be there for different reasons.  like someone who is there for work will be gone from 9-6 or whatever.  a vacatiioner might be out a bit later.  maybe the party owl is hungover.  etc
+> like the guests might be there for different reasons. like someone who is there for work will be gone from 9-6 or whatever. a vacatiioner might be out a bit later. maybe the party owl is hungover. etc
 >
 > maybe the party animal comes back in late drunk singing and being loud

@@ -54,10 +54,8 @@ const start: TownEvent["start"] = (world, state, config) => {
     ...{ who: guest.id, does: "goes", since: step },
     at: strayPlace(mapOf(town.map), which),
   }
-  const { outing: _, busyUntil: __, ...rest } = upAndAbout(guest)
-  void [_, __]
   return told(
-    withEvents(withGuest(state, rest), { wentOut }),
+    withEvents(withGuest(state, upAndAbout(guest)), { wentOut }),
     ...(["wentOutGoes", { room: guest.room! }] as const),
   )
 }

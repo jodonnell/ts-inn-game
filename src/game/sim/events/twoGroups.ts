@@ -24,14 +24,13 @@ import type { TownEvent } from "./townEvent"
  */
 
 /** What each says goes by what they offer. */
-export const ASKS: Readonly<
-  Record<(typeof TWO_GROUPS.offers)[number], EventLineId>
-> = {
-  fuel: "bedForFuel",
-  food: "bedForFood",
-  medicine: "bedForMedicine",
-  metal: "bedForMetal",
-}
+const ASKS: Readonly<Record<(typeof TWO_GROUPS.offers)[number], EventLineId>> =
+  {
+    fuel: "bedForFuel",
+    food: "bedForFood",
+    medicine: "bedForMedicine",
+    metal: "bedForMetal",
+  }
 
 const known = new WeakMap<World, readonly Place[]>()
 
@@ -209,7 +208,13 @@ const heardOut: TownEvent["heardOut"] = (world, state, talk, _, config) => {
   const twoGroups = state.town?.events?.twoGroups
   const room = roomFor(world, state)
   const one = twoGroups?.ones.find(({ id }) => id === talk.who)
-  if (!twoGroups || !one || !room || talk.line !== ASKS[one.offers])
+  // Somebody else may have said yes to the others just before.
+  if (
+    twoGroups?.does !== "ask" ||
+    !one ||
+    !room ||
+    talk.line !== ASKS[one.offers]
+  )
     return state
   const housed = movedIn(world, state, one, room, config)
   const others = twoGroups.ones.filter((each) => each !== one)

@@ -36,4 +36,4 @@ Counting since: 2026-12-28
 ## Failures
 
 | day | run | cause | hours | what |
-| --- | --- | --- | ---: | --- |
+| --- | --- | ----- | ----: | ---- |

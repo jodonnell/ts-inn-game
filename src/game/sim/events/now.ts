@@ -55,10 +55,18 @@ export const walked = <T extends Walker>(
   return { who: next, doors, isThere: isAt(place, goal) && !through }
 }
 
+/** What a guest was about, which can't go on while they do as an event has them do. */
+const LEFT_BEHIND: ReadonlySet<string> = new Set<keyof Guest>([
+  ...(["doing", "abed", "seat", "says", "busyUntil"] as const),
+  ...(["hungover", "shift", "cup", "noCoffee"] as const),
+  ...(["outing", "leavesMess"] as const),
+])
+
 /** Somebody on their feet who has nothing else to do. */
 export const upAndAbout = (guest: Guest): Guest => {
-  const { doing: _, abed: __, seat: ___, says: ____, ...rest } = guest
-  void [_, __, ___, ____]
+  const rest = Object.fromEntries(
+    Object.entries(guest).filter(([each]) => !LEFT_BEHIND.has(each)),
+  ) as Guest
   // Nobody rests on their feet.
   const tired = { ...guest.tired, isFalling: false }
   return { ...rest, plan: "stay", tired }

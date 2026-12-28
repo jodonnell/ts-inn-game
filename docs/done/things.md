@@ -41,7 +41,7 @@ The user's text, word for word:
 > mud should not stack
 > make the window for closing doors a bit bigger
 > plunging should be a unique animation, lighting fire should be unique too.
-> there should be a large trash can in the supply closet that can hold many bags.  those can be then taken to th edumpster as a combined one.
+> there should be a large trash can in the supply closet that can hold many bags. those can be then taken to th edumpster as a combined one.
 
 And on 2026-12-23, after item 2.1:
 

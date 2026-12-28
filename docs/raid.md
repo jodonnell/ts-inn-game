@@ -74,16 +74,16 @@ Three to five who hunt, or up to seven for two, at every moment of a night, and 
   quarter of a second, and at the end of their sight a second and a half.
 - They hear by distance, and through a wall two thirds as far:
 
-| Noise    | Heard for |
-| -------- | --------- |
-| Stabbing | 1 tile    |
-| Walking  | 1.8       |
-| Nail gun | 3.5       |
-| Rolling  | 4         |
-| Fuel out of a car | 5 |
-| Running  | 8.5       |
-| Pistol   | 12        |
-| Shotgun  | 27        |
+| Noise             | Heard for |
+| ----------------- | --------- |
+| Stabbing          | 1 tile    |
+| Walking           | 1.8       |
+| Nail gun          | 3.5       |
+| Rolling           | 4         |
+| Fuel out of a car | 5         |
+| Running           | 8.5       |
+| Pistol            | 12        |
+| Shotgun           | 27        |
 
 - **What one carries is heard.** For each two places of the backpack that are taken up, walking and running are heard a tenth
   further: with a full one of 8 places running reaches 11.9 tiles and walking 2.5, and with one of 12 places 13.6 and 2.9.
@@ -133,7 +133,7 @@ Three to five who hunt, or up to seven for two, at every moment of a night, and 
 | Nail gun | 4       | Quiet, exact and quick, and does little to who is awake                            |
 | Knife    |         | Always there. As far as an arm, and hurts as much as a bullet. No rounds, no noise |
 | Bandage  |         | Two hearts, in three seconds. A roll, a shot or being hurt ends it, and it is kept |
-| Rounds   | 2 found | For each of the three. They go into one's pockets, and take up no place                                        |
+| Rounds   | 2 found | For each of the three. They go into one's pockets, and take up no place            |
 
 - **One press is one shot.** Holding does nothing more. That is decided in the simulation (`trigger.ts` in `sim/yard/`), so
   a window that foresees and a guest over the network get the same. A press that comes up to six steps too early is kept in

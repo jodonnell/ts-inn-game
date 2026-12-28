@@ -172,7 +172,7 @@ export const stateOf = (
 ): WholeState | null => {
   if (typeof data !== "object" || data === null) return null
   const { yard, town, ahead, ...rest } = data as Partial<WholeState>
-  const inn = innOf(town ? withInnsOwn(rest) : rest, world, config)
+  const inn = innOf(town ? withInnsOwn(rest, config) : rest, world, config)
   if (!inn || !maybe(isYardOfTown)(yard) || !maybe(isAhead)(ahead)) return null
   if (inn.step + (ahead ?? 0) < 0) return null
   if (!maybe(townIn(worldOf(world, inn)))(town)) return null

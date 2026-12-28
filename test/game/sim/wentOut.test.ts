@@ -96,6 +96,20 @@ describe("a guest who went out", () => {
     expect(stateOf(out, innWorld)).not.toBeNull()
   })
 
+  it("sits there even if one goes out right after them", () => {
+    expect(wentOutOf(goes)!.does).toBe("goes")
+    const out = outside(goes, middleOf(TOWN.home.door))
+    expect(strayOf(out)).toMatchObject(wentOutOf(goes)!.at)
+    expect(stateOf(out, innWorld)).not.toBeNull()
+    const night = { ...out.town!.night!, isAway: true as const }
+    const back = until(
+      withTown(out, { night }),
+      (state) => state.town!.night === undefined,
+    )
+    expect(stateOf(back, innWorld)).not.toBeNull()
+    until(back, (state) => wentOutOf(state)!.does === "isOut")
+  })
+
   it("isn't out there on any other day", () => {
     const { events: _, ...town } = told.town!
     void _

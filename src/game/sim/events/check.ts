@@ -13,8 +13,11 @@ import {
   type Is,
 } from "@/src/shared/sim/is"
 import { isLoot, listed } from "@/src/outside/town/sim/check"
+import { dayOf } from "@/src/sim/clock"
+import type { Config } from "@/src/sim/config"
 import { placesIn } from "@/src/sim/check/places"
 import type { World } from "@/src/sim/world"
+import type { WholeState } from "../state"
 import { TANK } from "../generator"
 import { EVENT_LINES, NOTES } from "./lines"
 import { NEW_EVENTS } from "./list"
@@ -34,16 +37,27 @@ import type {
 
 const isNew = (id: unknown): boolean => NEW_EVENTS.some((one) => one.id === id)
 
+const isDue = where(
+  recordOf<WholeState["troubles"]["due"][number]>({ id: isId, at: isStep }),
+  ({ id }) => isNew(id),
+)
+
 /**
  * A state as the inn by itself can check it: without the names of events in it that only a
  * game with a town has. Whatever else is wrong stays so.
  */
-export const withInnsOwn = <T extends object>(data: T): T => {
+export const withInnsOwn = <T extends object>(data: T, config: Config): T => {
   const troubles = ownField(data, "troubles")
   const [due, seen] = [ownField(troubles, "due"), ownField(troubles, "seen")]
   if (!Array.isArray(due) || !Array.isArray(seen)) return data
   const own = {
-    due: due.filter((each) => !isNew(ownField(each, "id"))),
+    // One that isn't right stays, and the inn knows of no such event.
+    due: due.filter(
+      (each, i) =>
+        !isDue(each) ||
+        dayOf(each.at, config) !== ownField(troubles, "day") ||
+        due.findIndex((one) => ownField(one, "id") === each.id) !== i,
+    ),
     seen: seen.filter((id) => !isNew(id)),
   }
   return { ...data, troubles: { ...(troubles as object), ...own } }

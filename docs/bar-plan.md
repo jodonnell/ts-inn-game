@@ -37,12 +37,12 @@ What isn't bought is boarded up: the lobby's door while neither is, and then the
 
 $480 in the evening's shop, open from the next day. From 5 PM until 11 PM guests come down one after another.
 
-| Drink    | What one does                                                   | Price |
-| -------- | --------------------------------------------------------------- | ----- |
-| Whiskey  | Take the bottle and pour: hold E, the quickest                  | $8    |
-| Beer     | Hold E at the tap and let go when it is full: early is half a   | $8    |
-|          | glass, late runs over and has to be mopped                      |       |
-| Cocktail | Hold E and shake for a while                                    | $13   |
+| Drink    | What one does                                                 | Price |
+| -------- | ------------------------------------------------------------- | ----- |
+| Whiskey  | Take the bottle and pour: hold E, the quickest                | $8    |
+| Beer     | Hold E at the tap and let go when it is full: early is half a | $8    |
+|          | glass, late runs over and has to be mopped                    |       |
+| Cocktail | Hold E and shake for a while                                  | $13   |
 
 - **Glasses:** 6. One is taken from the rack as a drink is made, stands before the guest, and is washed up at the bar's sink.
 - **Pay:** in cash as the drink is handed over, with a tip that is best for a quick and well poured one.
@@ -64,9 +64,9 @@ $480 in the evening's shop, open from the next day. From 5 PM until 11 PM guests
 Counted with the decent bot, alone, which tends the bar beside all else, in 4 games from Friday to Wednesday, with the bar
 given on Friday: `npm run count -- evenings nothing,bar 1-4 --player=decent --tends-bar --set=innShop.bar.price=0`.
 
-| | Sat | Sun | Mon | Tue | Wed |
-| --- | --- | --- | --- | --- | --- |
-| Taken at the bar | $27 | $31 | $51 | $39 | $38 |
+|                     | Sat  | Sun  | Mon  | Tue  | Wed  |
+| ------------------- | ---- | ---- | ---- | ---- | ---- |
+| Taken at the bar    | $27  | $31  | $51  | $39  | $38  |
 | Mortgage of the day | $131 | $150 | $180 | $223 | $253 |
 
 Nights and breakfasts brought about $130 to 250 a day in the same games. So the bar has paid for itself after some two weeks,
@@ -79,13 +79,13 @@ Since then people come in from the street too. Counted in 3 games each (seeds 1 
 with the bar given on Friday. The two-player crews are those of the branch `claude/playtest-numbers`. Taken at the bar,
 from guests and townspeople together, in dollars on average, with the odd tip for something else in it:
 
-| | Sat | Sun | Mon | Tue | Wed | Thu | Fri | Sat | Sun | Together |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Two, decent | 85 | 103 | 119 | 110 | 59 | 44 | 119 | 119 | 64 | 822 |
-| Two, careful | 41 | 22 | 29 | 54 | 32 | 32 | 74 | 97 | 78 | 459 |
-| One, decent | 74 | 0 | 20 | 24 | 39 | 42 | 15 | 64 | 0 | 278 |
-| Two, decent, nobody tends it | 0 | 0 | 0 | 0 | 0 | 0 | 13 | 13 | 0 | 26 |
-| One, decent, nobody tends it | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 13 | 0 | 13 |
+|                              | Sat | Sun | Mon | Tue | Wed | Thu | Fri | Sat | Sun | Together |
+| ---------------------------- | --- | --- | --- | --- | --- | --- | --- | --- | --- | -------- |
+| Two, decent                  | 85  | 103 | 119 | 110 | 59  | 44  | 119 | 119 | 64  | 822      |
+| Two, careful                 | 41  | 22  | 29  | 54  | 32  | 32  | 74  | 97  | 78  | 459      |
+| One, decent                  | 74  | 0   | 20  | 24  | 39  | 42  | 15  | 64  | 0   | 278      |
+| Two, decent, nobody tends it | 0   | 0   | 0   | 0   | 0   | 0   | 13  | 13  | 0   | 26       |
+| One, decent, nobody tends it | 0   | 0   | 0   | 0   | 0   | 0   | 0   | 13  | 0   | 13       |
 
 What guests paid for all else on the same nine days, with and without a bar to tend: two decent ones $1965 and $1746, two careful ones
 $1655 and $1517, one decent one $1503 and $1503. So nothing shows that the rest of the work loses by it. But three games are few:

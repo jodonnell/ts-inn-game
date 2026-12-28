@@ -6,7 +6,7 @@ import { withEvents, withGuest } from "./now"
 
 /* Who went for a short walk, on a trip out there, and as that is over: see wentOut.ts. */
 
-/** What a town has as all go out: the night, with who sits there if they are out by then. */
+/** What a town has as all go out: the night, with who sits there. */
 export const soughtOn = (
   { guests }: Pick<WholeState, "guests">,
   { events }: Town,
@@ -17,7 +17,7 @@ export const soughtOn = (
   const guest = guests.find(({ id }) => id === wentOut?.who)
   // Whoever talks here has been left.
   const kept = { ...others, ...(wentOut && { wentOut }) }
-  if (!guest || wentOut?.does !== "isOut")
+  if (!guest || (wentOut?.does !== "goes" && wentOut?.does !== "isOut"))
     return { night, ...(events && { events: kept }) }
   const { id, look } = guest
   const stray = strayAt(wentOut.at, { id, look }, night.began)
@@ -37,7 +37,10 @@ export const afterTrip = (
   const guest = state.guests.find(({ id }) => id === wentOut.who)
   if (!guest) return withEvents(state, { wentOut: undefined })
   if (!fetched)
-    return withEvents(state, { wentOut: { ...wentOut, does: "isOut" } })
+    return withEvents(state, {
+      // Who was still on their way out of the door goes on with that.
+      wentOut: { ...wentOut, does: guest.plan === "out" ? "isOut" : "goes" },
+    })
   return withEvents(
     withGuest(state, { ...guest, plan: "comeBack", place: fetched }),
     { wentOut: { ...wentOut, does: "thanks", since: state.step } },

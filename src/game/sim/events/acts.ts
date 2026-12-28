@@ -124,6 +124,7 @@ export const eventTalksOn = (
     const player = state.players.find((each) => each.id === id)
     return (
       player !== undefined &&
+      !player.away &&
       talkersBy(world, state, player, HEARS.until, config).some(
         (each) => each.who === who && each.line === line,
       )
