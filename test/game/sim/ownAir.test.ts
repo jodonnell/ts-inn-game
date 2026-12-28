@@ -3,7 +3,7 @@ import { stateOf } from "@/src/game/sim/check"
 import { TOWN_CONFIG as CONFIG } from "@/src/game/sim/config"
 import { OWN_AIR } from "@/src/game/sim/events/numbers"
 import { eventInTown } from "@/src/game/sim/events/tryOut"
-import { stepGenerator } from "@/src/game/sim/generator"
+import { burnsInADay, daysLeft, stepGenerator } from "@/src/game/sim/generator"
 import { heldIn } from "@/src/game/sim/held"
 import type { WholeState } from "@/src/game/sim/state"
 import { heardOfEvents } from "@/src/game/session/eventEars"
@@ -75,6 +75,25 @@ describe("a guest with air of their own", () => {
     expect(ownerIn(off).checksOut).toBe(todayOf(off, CONFIG) + 1)
     expect(moneyOf(off)).toBe(moneyOf(inThere))
     expect(stateOf(off, innWorld)).not.toBeNull()
+  })
+
+  it("has the days that the fuel lasts tell of it until the evening", () => {
+    const { ownAir: _, ...others } = runs.town!.events!
+    void _
+    const lasts = (state: WholeState, events = state.town!.events) =>
+      daysLeft({ ...state, town: { ...state.town!, events } })
+    const more = lasts(runs, others) - lasts(runs)
+    const late = atTime(runs, OWN_AIR.until - 1)
+    expect(more).toBeGreaterThan(0)
+    expect(lasts(late, others) - lasts(late)).toBeLessThan(more / 10)
+    // As much as it will have burnt by then, for all that it is.
+    const over = until(late, (state) => !itOf(state))
+    const { tank } = runs.town!
+    const steps = over.step - runs.step
+    expect(tank - lasts(runs) * burnsInADay(runs)).toBeCloseTo(
+      steps * (burns(runs) - burns(runs) / OWN_AIR.burns),
+      -3,
+    )
   })
 
   it("is asleep by the evening, if nobody finds it", () => {

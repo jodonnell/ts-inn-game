@@ -47,9 +47,20 @@ const forGuests = ({ town }: Pick<WholeState, "town">): number =>
 export const burnsInADay = (state: Pick<WholeState, "guests">): number =>
   DAYTIME * burnsPerStep(state)
 
+/** How much more than that it burns today, for what a guest has plugged in. */
+const extraToday = (
+  state: Pick<WholeState, "guests" | "town" | "step">,
+): number => {
+  const minute = minutesIntoDay(timeOf(state, CONFIG), CONFIG)
+  const left = Math.max(0, Math.min(OWN_AIR.until, DAY.evening) - minute)
+  return (forGuests(state) - 1) * burnsPerStep(state) * stepsIn(left, CONFIG)
+}
+
 /** How many days it lasts with the guests who are here now. */
-export const daysLeft = (state: Pick<WholeState, "guests" | "town">): number =>
-  (state.town?.tank ?? 0) / burnsInADay(state)
+export const daysLeft = (
+  state: Pick<WholeState, "guests" | "town" | "step">,
+): number =>
+  Math.max(0, (state.town?.tank ?? 0) - extraToday(state)) / burnsInADay(state)
 
 /** What is in it as a game begins with these guests. */
 export const tankAtFirst = (state: Pick<WholeState, "guests">): number =>
