@@ -2,13 +2,15 @@ import { packOf } from "@/src/outside/town/sim/packing"
 import { expect, type Page } from "@playwright/test"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
+import { isAtFrontDesk } from "@/src/sim/standing"
+import { middleOf } from "@/src/shared/sim/places"
 import type { WholeState } from "@/src/game/sim/state"
 import { afternoonInTown } from "@/src/game/sim/begin"
 import { FOUND } from "@/src/outside/town/sim/gives"
 import { DAY } from "@/src/outside/town/sim/hours"
 import { goOut } from "@/src/game/sim/leaving"
 import { chestIn } from "@/src/game/sim/storeroom"
-import { CHEST } from "@/src/outside/town/sim/numbers"
+import { CHEST, NIGHT } from "@/src/outside/town/sim/numbers"
 import { TILE } from "@/src/outside/town/sim/place"
 import { TOWN } from "@/src/outside/town/sim/theMap"
 import { unhunted } from "../../test/outside/town/sim/field"
@@ -17,6 +19,7 @@ import { TOWN_CONFIG } from "@/src/game/sim/config"
 import { minutesIntoDay, stepsIn, timeOf } from "@/src/sim/clock"
 import type { Point } from "@/src/sim/world"
 import { test } from "../helpers/drawing"
+import { frontOf } from "../helpers/newGame"
 import { countPrograms } from "../helpers/programs"
 
 const PLAYERS = ["p1", "p2"] as const
@@ -176,6 +179,129 @@ test("two go out by the front door together", async ({ context }) => {
       }),
     ),
   )
+})
+
+/**
+ * In the afternoon, with the first at the desk, the key in hand of a room that somebody there was
+ * promised. The other is in the street, where nobody is about, and close to them lies their suitcase.
+ */
+const oneByEach = (): WholeState => {
+  const state = afternoonInTown(innWorld, { seed: 1, players: PLAYERS })
+  // As one of those who live there, but just come in
+  const lodger = state.guests.find(({ plan }) => plan === "out")!
+  const { wasHere: _, ...guest } = lodger
+  void _
+  const [start] = TOWN.home.starts
+  const isSouth = TOWN.home.door.y > start.y
+  const y = start.y + (isSouth ? -1 : 1) * (NIGHT.away + TILE)
+  const what = ["silver"] as const
+  const bags = [{ x: start.x, y, owner: "p2", what, foes: [] }]
+  const out = goOut(state, { ...state.town!, bags }, false, ["p2"])
+  const { outdoors, ...rest } = unhunted(out.town!.night!)
+  // Long enough also for a busy computer.
+  const night = { ...rest, outdoors: { p2: 5 * outdoors.p2 } }
+  return {
+    ...out,
+    players: out.players.map((each) =>
+      each.id === "p1" ? { ...each, place: innWorld.desk } : each,
+    ),
+    guests: [
+      ...state.guests.filter((each) => !isAtFrontDesk(each)),
+      {
+        ...{ ...guest, id: "guest-1", place: innWorld.desk },
+        ...{ room: null, plan: "wait", answer: "given" },
+      },
+    ],
+    doors: { ...state.doors, "lobby/street": true },
+    keys: { ...state.keys, [FREE]: { kind: "player", id: "p1" } },
+    yard: { ...out.yard!, foes: {} },
+    town: { ...out.town!, night },
+  }
+}
+/** The room that nobody has then. */
+const FREE = "room-5"
+
+/** Walks up to a place, or through a door there, and looks where that is in every frame. */
+const goTo = (page: Page, id: string, to: Point, near = 0.2 * TILE) =>
+  page.evaluate(
+    async ({ id, to, near }) => {
+      const send = (type: string, code: string) =>
+        window.dispatchEvent(new KeyboardEvent(type, { code }))
+      const stateNow = () => window.__newGameTestApi!.getState()
+      const isOut = () => stateNow().yard?.fighters[id] !== undefined
+      const was = isOut()
+      /** Since how many frames they are through: window 1 may still take back what 2 foresees. */
+      let through = 0
+      for (;;) {
+        const { yard, players } = stateNow()
+        const at =
+          yard?.fighters[id] ?? players.find((each) => each.id === id)!.place
+        const [x, y] = [to.x - at.x, to.y - at.y]
+        const isThere = through > 10 || Math.hypot(x, y) <= near
+        const isThrough = isOut() !== was
+        through = isThrough ? through + 1 : 0
+        const signs = [x, y].map((each) =>
+          Math.abs(each) < 400 ? 0 : Math.sign(each),
+        )
+        // The camera looks from the south-east, so most ways on the map take two keys.
+        const [right, down] = [signs[0] - signs[1], signs[0] + signs[1]]
+        const isOn = { KeyD: right > 0, KeyA: right < 0, KeyS: down > 0 }
+        const keys = Object.entries({ ...isOn, KeyW: down < 0 })
+        // Once through, they go on as they went.
+        if (!isThrough || isThere)
+          keys.forEach(([code, isHeld]) =>
+            send(!isThere && isHeld ? "keydown" : "keyup", code),
+          )
+        if (isThere) return
+        await new Promise((drawn) => requestAnimationFrame(drawn))
+      }
+    },
+    { id, to, near },
+  )
+
+test("one checks somebody in, while the other is out, and comes home with something", async ({
+  context,
+}) => {
+  const pages = [await context.newPage(), await context.newPage()] as const
+  const [inn, street] = pages
+  const state = oneByEach()
+  const [bag] = state.town!.night!.bags
+  await Promise.all(pages.map((page, i) => open(page, state, `&seat=${i + 1}`)))
+  // Each window shows where its own player is, and tells of the other.
+  const waits = street.getByText("Somebody waits at the desk")
+  const isOut = inn.getByText(/^Your friend is out/)
+  await expect(hearts(street)).toBeVisible()
+  await expect(street.locator(".clock")).toBeHidden()
+  await expect(waits).toBeVisible()
+  await expect(inn.locator(".clock")).toBeVisible()
+  await expect(hearts(inn)).toBeHidden()
+  await expect(isOut).toBeVisible()
+
+  await inn.keyboard.press("e")
+  await expect
+    .poll(async () => (await stateOf(inn)).keys[FREE])
+    .toMatchObject({ kind: "guest" })
+  await expect(waits).toBeHidden()
+
+  await goTo(street, "p2", bag, NIGHT.bag.reach / 2)
+  await street.keyboard.press("e")
+  await expect
+    .poll(async () => (await stateOf(inn)).town!.night!.packs.p2)
+    .toMatchObject([{ what: "silver" }])
+
+  await goTo(street, "p2", middleOf(TOWN.home.door))
+  const news = street.getByRole("status").filter({ hasText: "Silver" })
+  await expect(news).toBeVisible()
+  await expect(street.locator(".clock")).toBeVisible()
+  await expect(isOut).toBeHidden()
+  await expect.poll(async () => (await stateOf(inn)).yard).toBeUndefined()
+
+  // And out again, by the door they came in by.
+  await goTo(street, "p2", frontOf("lobby", "street"))
+  await goTo(street, "p2", frontOf("street", "lobby"))
+  await expect(hearts(street)).toBeVisible()
+  await expect(isOut).toBeVisible()
+  await expect(inn.locator(".clock")).toBeVisible()
 })
 
 test("no shader is made anew out there, once the sheet over the town is gone @draws", async ({
