@@ -23,6 +23,7 @@ import { DAY } from "@/src/outside/town/sim/hours"
 import { comeHome, goOut } from "./leaving"
 import { stepLeaving } from "@/src/outside/town/sim/leaving"
 import { NIGHT } from "@/src/outside/town/sim/numbers"
+import { stepEvents } from "./events/draw"
 import { stepGenerator } from "./generator"
 import type { Town } from "./state"
 import { stepChest } from "./storeroom"
@@ -189,7 +190,10 @@ const stepInside = (
     // Many go by at once while everybody sleeps.
     stepped.step - was.step,
   )
-  const about = stepBakersDay(world, better, better.town!, wasNight, config)
+  const eventful = stepEvents(world, was, better, config)
+  const about = stepBakersDay(
+    ...([world, eventful, eventful.town!, wasNight, config] as const),
+  )
   const baked = stepBread(about, about.town!, config)
   const { waits: _, errands: __, ...rest } = baked
   void [_, __]

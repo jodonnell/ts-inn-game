@@ -42,7 +42,10 @@ usual game has nothing of it.
 
 - A guest came in hurt, lies in their room and asks for medicine. Another in the lobby tells of somebody who knocks in the
   bakery at night. What was heard is on a slip at the lower right, with what is on the shelf and where a suitcase lies.
-- Few calls, no large events, no evening bill: `src/game/sim/config.ts`.
+- Few calls, no evening bill: `src/game/sim/config.ts`.
+- On about every second day something goes wrong, but never on the first: one thing at most, and none of the last five
+  again. What there is stands in `src/game/sim/events/list.ts`: all that the usual game has, and what needs a town. Each can be
+  tried out at an address of its own, such as `?event=town-cold`.
 - Who has nothing to do lies down on their bed: the time runs 40 times as fast until 19:30. With two, both have to.
 - Soup and pancakes are eaten from the tray in hand with E, for the next trip. A larger magazine and a larger backpack
   hang beside the front door, inside. Each costs money and something that was brought home. A filter for the mask is
