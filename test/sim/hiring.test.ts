@@ -3,7 +3,7 @@ import { stateOf } from "@/src/sim/check"
 import { CONFIG } from "@/src/sim/config"
 import { hirePayOn, isHiredOn } from "@/src/sim/hiring"
 import { NO_INPUT } from "@/src/shared/sim/input"
-import { eveningBill, moneyOf, payEvening, wagesOf } from "@/src/sim/money"
+import { moneyOf, payWages, wagesOf } from "@/src/sim/money"
 import { askedOf } from "@/src/sim/report"
 import type { GameState } from "@/src/sim/state"
 import { quietInn as inn } from "../quietInn"
@@ -101,19 +101,19 @@ describe("hiring the handyman in the shop", () => {
     for (const id of IDS) expect(choicesOf(both, id)).toEqual([])
   })
 
-  it("adds up on the bill, however late it is paid", () => {
+  it("adds up, however late it is paid", () => {
     const hired = step(shopping(firstDay, ["ann"]), { ann: HIRE })
     const day = firstDay + 2
     const bill = wagesOf(hired, day, CONFIG)
     expect(bill.today).toBe(wage + perDay)
     expect(bill.due).toBe(3 * wage + 2 * perDay)
-    const { due } = eveningBill(hired, day, CONFIG)
+    const { due } = bill
     const [paid] = hired.payments
     const rich = {
       ...hired,
       payments: [{ ...paid, amount: due, fullPrice: due }],
     }
-    expect(payEvening(rich, day, CONFIG).spent.wages).toBe(bill.due)
+    expect(payWages(rich, day, CONFIG).spent.wages).toBe(due)
   })
 
   it("draws nothing that anything else goes by", () => {

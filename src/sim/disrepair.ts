@@ -139,9 +139,8 @@ const canReach = (
  */
 const isNew = ({ kind }: Floor) => kind === "passage" || kind === "bar"
 
-/** Where cobwebs are swept: not in the street, nor in the cellar, where nobody minds them. */
-const isSwept = (floor: Floor) =>
-  floor.kind !== "street" && floor.kind !== "cellar" && !isNew(floor)
+/** Where cobwebs are swept: not in the street. */
+const isSwept = (floor: Floor) => floor.kind !== "street" && !isNew(floor)
 
 /**
  * The cobwebs of a room: at both ends of the two walls at its back, and here and there
@@ -234,8 +233,7 @@ const APART = 1.5
 const FEWEST = 3
 
 const isOfBoards = (floor: Floor) =>
-  !["bathroom", "street", "kitchen", "cellar"].includes(floor.kind) &&
-  !isNew(floor)
+  !["bathroom", "street", "kitchen"].includes(floor.kind) && !isNew(floor)
 
 const isApart = (one: Rect, other: Rect, by: number) =>
   one.x - by >= other.x + other.width ||

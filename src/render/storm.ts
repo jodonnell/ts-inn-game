@@ -1,5 +1,5 @@
 import { Color } from "three"
-import { daylightAt, type Daylight, type Shine } from "./daylight"
+import { type Daylight, type Shine } from "./daylight"
 import { lerp, smooth } from "@/src/shared/render/easing"
 import type { Flash } from "@/src/shared/render/lightning"
 
@@ -145,12 +145,6 @@ export const litBy = (day: Daylight, lit: number): Daylight => {
     lamps: day.lamps * lit,
   }
 }
-
-/** The day as it is where no window lets it in, which is as at night, or on the way there. */
-export const underground = (day: Daylight, share: number): Daylight =>
-  share === 0
-    ? day
-    : { shift: day.shift, ...mixClouds(day, daylightAt(0), share) }
 
 /** How it is by night in rain or a storm, with the lamps on for so much. */
 const wetNight = (lit: number) => mixClouds(UNLIT_NIGHT, STORMY_NIGHT, lit)

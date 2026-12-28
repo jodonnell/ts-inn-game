@@ -9,7 +9,6 @@ import { seatWith } from "./seats"
 import { shared } from "./shared"
 import type { GameState, Guest, Player } from "./state"
 import { feelingOf, hasOpinion } from "./stays"
-import { spotOf } from "./upgradeSpots"
 import { roomAt, type Place, type World } from "./world"
 import { isSaidBy, lineSteps } from "./speech"
 import { isWithinTiles } from "./hearing"
@@ -36,11 +35,6 @@ export const DOOR_REMARKS = [
   ...(["asksToShutDoor", "doorWasOpen", "anybodyCouldWalkIn"] as const),
 ] as const satisfies readonly LineId[]
 
-/** What they may say of the portrait of the manager as they pass somebody in the lobby. */
-export const PORTRAIT_REMARKS = [
-  ...(["isThatYou", "eyesFollowMe", "whatDidItCost"] as const),
-] as const satisfies readonly LineId[]
-
 /** What a thief says of what they have in hand: see thief.ts. */
 export const EXCUSES = [
   ...(["nothingToSee", "isForAFriend", "foundItLikeThis"] as const),
@@ -50,7 +44,6 @@ const LINES: readonly LineId[] = [
   ...EXCUSES,
   ...Object.values(REMARKS),
   DOOR_REMARKS,
-  PORTRAIT_REMARKS,
   ...Object.values(CLUES),
 ].flat()
 export const isRemark = (line: LineId): boolean => LINES.includes(line)
@@ -66,10 +59,7 @@ export const isOnAWalk = ({ plan }: Pick<Guest, "plan">): boolean =>
   plan === "goUp" ||
   plan === "leave"
 
-type Around = Pick<
-  GameState,
-  "step" | "players" | "guests" | "doors" | "innOwns"
->
+type Around = Pick<GameState, "step" | "players" | "guests" | "doors">
 
 /** Whether a player is a few tiles from a guest, in the same room. */
 const isBeside = (
@@ -133,7 +123,6 @@ const endOf = (
  */
 const remarksOf = (
   world: World,
-  { innOwns }: Pick<GameState, "innOwns">,
   guest: Guest,
   now: number,
   config: Config,
@@ -154,12 +143,8 @@ const remarksOf = (
   }
   const feeling = feelingOf(guest, config)
   const clues = feeling === "unhappy" ? [] : cluesOf(guest, now, config)
-  const seesPortrait =
-    innOwns.includes("portrait") &&
-    roomAt(world, guest.place) === spotOf(world, "portrait", config)?.room
-  const ofPortrait = seesPortrait ? PORTRAIT_REMARKS : []
   // Twice as likely each, as often enough there is none to give
-  return [...REMARKS[feeling], ...clues, ...clues, ...ofPortrait].filter(
+  return [...REMARKS[feeling], ...clues, ...clues].filter(
     (line) =>
       isDoneInTime(line) && !(guest.plan === "leave" && line === "saysHello"),
   )
@@ -206,7 +191,7 @@ export const stepPassing = (
         return guest
       if (guest.says && !isSaidBy(guest.says, step, config)) return guest
       if (!passesSomebody(world, before, after, guest, config)) return guest
-      const lines = remarksOf(world, after, guest, now, config)
+      const lines = remarksOf(world, guest, now, config)
       if (lines.length === 0) return guest
       // As good as by chance, as nobody comes by at a set step
       const line = lines[step % lines.length]

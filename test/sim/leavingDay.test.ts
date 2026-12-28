@@ -5,7 +5,7 @@ import { innWorld as world } from "@/src/sim/rooms"
 import { type GameState, type Guest } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import { emptyInn } from "./sallysDay"
-import { ALL_REPAIRED, DAY, HOUR } from "./saturday"
+import { DAY, HOUR } from "./saturday"
 import { busyMorning } from "./busyMorning"
 
 /*
@@ -41,7 +41,7 @@ const movesIn = (
   others: readonly number[],
   change: Partial<Guest> = {},
 ): Guest => {
-  const empty = { ...emptyInn(day, 15 * HOUR), ...ALL_REPAIRED }
+  const empty = { ...emptyInn(day, 15 * HOUR) }
   const room = ROOMS[others.length]
   const checksOut = day + nights
   const guest: Guest = {

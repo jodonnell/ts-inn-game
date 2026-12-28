@@ -135,10 +135,8 @@ describe("a wing that opens", () => {
       ...wing.guestRooms.filter(isOpen),
     ])
     const [first] = wing.boardedUp
-    // Money alone, however much the storm's rooms cost besides
     expect(nextRepair(grown, opened, CONFIG)).toMatchObject({
-      ...{ room: first, price: CONFIG.repair.boardedUp },
-      needs: { wood: 0, metal: 0 },
+      ...{ room: first, price: CONFIG.repair.price },
     })
     const paid = { ...opened, reopensOn: { [first]: OPENING + 1 } }
     expect(stateOf(paid, world)).toBe(paid)

@@ -11,7 +11,6 @@ import {
   CleanerPicture,
   LylePicture,
   RepairPicture,
-  SalePicture,
   SHELF_PICTURES,
   WARE_PICTURES,
   WingPicture,
@@ -22,7 +21,6 @@ import { MENU_PICTURES } from "./menuPictures"
 import { MenuTree } from "./MenuTree"
 import { SIGN } from "./ReportSign"
 import { Sign, Takings, units } from "./Sign"
-import { StockLine } from "./StockSign"
 import type { Words } from "./words"
 
 /** How high each thing is, with two lines on what it does. */
@@ -40,7 +38,6 @@ const BUTTON_WIDTH = 212
 const pictureOf = (item: ItemHud) => {
   if (item.kind === "repair") return <RepairPicture />
   if (item.kind === "wing") return <WingPicture />
-  if (item.kind === "sell") return <SalePicture />
   if (item.kind === "hire") {
     if (item.hand === CHEF) return <ChefPicture />
     return item.hand === LYLE ? <LylePicture /> : <CleanerPicture />
@@ -62,11 +59,6 @@ const textsOf = (item: ItemHud, words: Words) => {
       return {
         name: words.repairRoom(item.room),
         about: words.aboutRepair(),
-      }
-    case "sell":
-      return {
-        name: words.choice(item.id, null),
-        about: words.aboutSale(item.sells),
       }
     case "wing":
       return item.isFloor
@@ -97,7 +89,6 @@ const textsOf = (item: ItemHud, words: Words) => {
 
 /** What its button says: a price, unless there is nothing to pay at once. */
 const labelOf = (item: ItemHud, words: Words) => {
-  if (item.kind === "sell") return words.gain(item.pays)
   if (item.kind === "extra")
     return item.isAgreed ? words.shop("takeBack") : words.aDay(item.perDay)
   if (item.kind === "hire")
@@ -115,12 +106,6 @@ type ItemProps = Readonly<{
 const Item = ({ item, isMarked, words, controls }: ItemProps) => {
   const { id, missing, canBuy } = item
   const { name, about } = textsOf(item, words)
-  const isShort = Object.values(missing).some((amount) => amount > 0)
-  const needs = item.kind === "repair" ? item.needs : null
-  const takesStock = needs !== null && needs.wood + needs.metal > 0
-  // Under its price there is only room for that, or for how much money is missing.
-  const isToldBeside = isShort && takesStock
-  const told = isToldBeside ? words.missing(missing) : about
   const comesAfter =
     item.kind === "menu" && !item.isOpen ? CONFIG.menu[item.item].after : null
   const button = useRef<HTMLButtonElement>(null)
@@ -137,10 +122,9 @@ const Item = ({ item, isMarked, words, controls }: ItemProps) => {
       </dt>
       <dd
         className="about"
-        data-is-missing={isToldBeside}
-        style={{ fontSize: units(sizeFor(told, 47, TWO_LINES, 0.43)) }}
+        style={{ fontSize: units(sizeFor(about, 47, TWO_LINES, 0.43)) }}
       >
-        {told}
+        {about}
       </dd>
       <dd className="price">
         <button
@@ -156,10 +140,7 @@ const Item = ({ item, isMarked, words, controls }: ItemProps) => {
         >
           {label}
         </button>
-        {takesStock && (
-          <StockLine stock={needs} told={words.needs(needs)} isPrice />
-        )}
-        {isShort && !isToldBeside && !comesAfter && (
+        {missing > 0 && !comesAfter && (
           <span className="missing">{words.missing(missing)}</span>
         )}
         {comesAfter && (
@@ -268,7 +249,7 @@ type ShopProps = Readonly<{
 
 /** What can be bought before the night, on the same sign as the report. */
 export const Shop = ({
-  shop: { money, owes, stock, shelves, leaves, canClose },
+  shop: { money, owes, shelves, leaves, canClose },
   words,
   controls,
 }: ShopProps) => {
@@ -301,15 +282,6 @@ export const Shop = ({
       <Takings
         label={owes > 0 ? words.inDebt(owes) : words.shop("have")}
         amount={words.money(money)}
-        under={
-          stock
-            ? {
-                label: words.shop("stock"),
-                amount: <StockLine stock={stock} told={words.stock(stock)} />,
-                isPlain: true,
-              }
-            : undefined
-        }
       />
       <div className="paper">
         {shelf === "menu" ? (

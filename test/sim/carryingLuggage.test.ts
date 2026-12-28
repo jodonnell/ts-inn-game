@@ -9,7 +9,7 @@ import { thingOf } from "@/src/sim/litter"
 import { innWorld as world } from "@/src/sim/rooms"
 import type { GameState, Guest } from "@/src/sim/state"
 import { whereItGoes } from "@/src/sim/whereTo"
-import { isOn, middleOf, type Place } from "@/src/sim/world"
+import { middleOf, type Place } from "@/src/sim/world"
 import { partWay } from "../places"
 import { frozenTick } from "./frozen"
 import { playerOf, TAP } from "./states"
@@ -219,34 +219,14 @@ describe("a big suitcase", () => {
   })
 })
 
-describe("a room that the storm gets into", () => {
-  const [closing, { closesOn }] = Object.entries(world.guestRooms).find(
-    ([, room]) => room.closesOn !== undefined,
-  )!
-  const inside = world.guestRooms[closing].guestDestination
-  /** Nobody has the room, and it is to close, on a day after the one it was due on. */
-  const about = (luggage: GameState["luggage"]) =>
-    afternoon(luggage, { stormHit: {}, reopensOn: {} })
-
-  it("closes with none of the luggage of others in it, which is in the lobby again", () => {
-    expect(closesOn).toBeDefined()
-    const luggage = {
-      [SUITCASE]: lyingAt(SUITCASE, inside),
-      [HOLDALL]: lyingAt(HOLDALL, HALLWAY),
-    }
-    const closed = frozenTick(world, about(luggage))
-    expect(closed.closedRooms).toContain(closing)
-    expect(closed.luggage[HOLDALL]).toEqual(luggage[HOLDALL])
-    const { x, y } = closed.luggage[SUITCASE] as unknown as Place
-    const { width, height } = CONFIG.luggage.sizes.suitcase
-    expect(isOn(middleOf({ x, y, width, height }), world.luggage!.area)).toBe(
-      true,
-    )
-    expect(stateOf(closed, world)).toBe(closed)
-    const { [HOLDALL]: _, ...stuck } = luggage
-    void _
-    expect(stateOf({ ...closed, luggage: stuck }, world)).toBeNull()
+it("isn't in a room that is closed, in a state that others take", () => {
+  const [room, { guestDestination }] = Object.entries(world.guestRooms).at(-1)!
+  const having = (place: Place) => ({
+    ...afternoon({ [SUITCASE]: lyingAt(SUITCASE, place) }),
+    closedRooms: [room],
   })
+  expect(stateOf(having(guestDestination), world)).toBeNull()
+  expect(stateOf(having(HALLWAY), world)).not.toBeNull()
 })
 
 describe("somebody with things in their basket", () => {

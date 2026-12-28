@@ -5,13 +5,11 @@ import { bucketIdsOf, standingAt } from "@/src/sim/buckets"
 import { stepsIn } from "@/src/sim/clock"
 import { leakSpots } from "@/src/sim/leaks"
 import { bigBagIdOf } from "@/src/sim/litter"
-import { spotOf } from "@/src/sim/upgradeSpots"
 import { bedIdOf } from "@/src/sim/betterBeds"
 import { amountFor } from "@/src/sim/money"
 import { CALLER } from "@/src/sim/booked"
 import { CONFIG } from "@/src/sim/config"
 import { quietInn as innWorld } from "../quietInn"
-import { innWorld as stormyInn } from "@/src/sim/rooms"
 import { NO_INPUT } from "@/src/shared/sim/input"
 import { SALLY } from "@/src/sim/housework"
 import type { GameState, Guest, Linen, Loose } from "@/src/sim/state"
@@ -993,28 +991,6 @@ describe("a conversation", () => {
   })
 })
 
-describe("what the parrot repeats", () => {
-  const says = { line: "machineIsEmpty", since: 5 } as const
-  const hudWith = (step: number) => {
-    const state = gameWith(
-      { ann: { place: BY_GUEST }, cat: { place: IN_ROOM_1 } },
-      { guests: [], innOwns: ["parrot"], parrot: { says }, step },
-    )
-    return ["ann", "cat"].map((id) => hudFor(state, id)?.saying)
-  }
-
-  it("is heard in the lobby where it sits, until it is said", () => {
-    const { area } = spotOf(innWorld, "parrot")!
-    const [here, elsewhere] = hudWith(says.since)
-    expect(here).toMatchObject([
-      { by: { kind: "parrot" }, ...says, at: middleOf(area) },
-    ])
-    expect(elsewhere).toEqual([])
-    const [later] = hudWith(says.since + lineSteps(says.line, CONFIG))
-    expect(later).toEqual([])
-  })
-})
-
 describe("an answer that a player gives", () => {
   const since = 5
   /** The guest's reply, which begins once the answer has been said. */
@@ -1250,7 +1226,7 @@ it("has the money that guests have paid on all days", () => {
 it("has only the money that is left once some has been spent", () => {
   const paid = { guest: "pat", room: "room-1", stars: 4, reasons: [] }
   const payments = [{ ...paid, amount: 180, fullPrice: 180, paidAt: 7 }]
-  const spent = { mortgage: 60, shop: 30, wages: 10 }
+  const spent = { shop: 90, wages: 10 }
   const state = gameWith({ ann: { place: BY_DOOR } }, { payments, spent })
   expect(hudFor(state)?.money).toBe(80)
 })
@@ -1476,85 +1452,6 @@ describe("the news that the kitchen is open", () => {
   })
 })
 
-describe("the news that the cellar is open", () => {
-  const places = { ann: { place: IN_HALLWAY }, bob: { place: IN_LOBBY } }
-  const { opensOn } = CONFIG.cellar
-  const isNews = (seconds: number, on: number) => {
-    const morning = at(gameWith(places), on * DAY + CONFIG.bedtime.wakeAt)
-    const step = morning.step + seconds * CONFIG.stepsPerSecond
-    const state = { ...morning, step }
-    return ["ann", "bob"].map((id) => hudFor(state, id)?.isCellarNew)
-  }
-
-  it("tells everybody as they get up on that day, and no more after", () => {
-    expect(isNews(-1, opensOn)).toEqual([false, false])
-    expect(isNews(0, opensOn)).toEqual([true, true])
-    expect(isNews(9, opensOn)).toEqual([true, true])
-    expect(isNews(60, opensOn)).toEqual([false, false])
-    expect(isNews(0, opensOn + 1)).toEqual([false, false])
-  })
-})
-
-describe("how much wood and metal there is", () => {
-  const cellar = innWorld.rooms[innWorld.cellar!]
-  const [piece] = cellar.junk!
-  const { wood, metal } = CONFIG.cellar.junk[piece.kind]
-  const places = {
-    ann: { place: cellar.markers.entrance },
-    bob: { place: IN_LOBBY },
-  }
-  const none = { wood: 0, metal: 0 }
-  /**
-   * What Ann sees down in the cellar, and Bob in the lobby. It is the inn as it is, as the
-   * storm gets into no room of the quiet one.
-   */
-  const seenWith = (change: Partial<GameState>) => {
-    const state = gameWith(places, change)
-    return ["ann", "bob"].map(
-      (id) => hudOf(stormyInn, pictureOf(state, id).frame, id, CONFIG)?.stock,
-    )
-  }
-  const junk = { [piece.id]: "gone" } as const
-  const junkSpent = { wood, metal, paid: 0 }
-  /** Every room that the storm closes is paid for. */
-  const reopensOn = Object.fromEntries(
-    Object.entries(stormyInn.guestRooms)
-      .filter(([, { closesOn }]) => closesOn !== undefined)
-      .map(([room]) => [room, 2]),
-  )
-
-  it("is only seen in the cellar until something there is broken up", () => {
-    expect(seenWith({})).toEqual([none, null])
-    const begun = { [piece.id]: { work: 1 } }
-    expect(seenWith({ junk: begun })).toEqual([none, null])
-  })
-
-  it("is seen everywhere while there is any", () => {
-    const some = { wood, metal }
-    expect(seenWith({ junk })).toEqual([some, some])
-    expect(seenWith({ junk, reopensOn })).toEqual([some, some])
-  })
-
-  it("is seen everywhere once it is used up, for as long as a repair needs any", () => {
-    expect(seenWith({ junk, junkSpent })).toEqual([none, none])
-    const [paid] = Object.entries(reopensOn)
-    expect(
-      seenWith({ junk, junkSpent, reopensOn: Object.fromEntries([paid]) }),
-    ).toEqual([none, none])
-    expect(seenWith({ junk, junkSpent, reopensOn })).toEqual([none, null])
-  })
-
-  it("isn't seen by who has fallen asleep", () => {
-    const state = gameWith(places, { junk })
-    const asleep = {
-      ...state,
-      players: state.players.map((each) => ({ ...each, inBed: 1 })),
-    }
-    for (const id of ["ann", "bob"])
-      expect(hudFor(asleep, id)?.stock).toBeNull()
-  })
-})
-
 describe("what is being made in the kitchen", () => {
   const { toaster, cooker, trays, sink } = Object.fromEntries(
     innWorld.rooms[innWorld.kitchen!].furniture.map((piece) => [
@@ -1635,26 +1532,6 @@ describe("the news that the fire burns well", () => {
   it("isn't as a game begins", () => {
     const { fire, step } = gameWith(places)
     expect(after(0, { fire, step })).toEqual([false, false])
-  })
-})
-
-describe("the news of a room that the storm has got into", () => {
-  const places = { ann: { place: IN_HALLWAY }, bob: { place: IN_LOBBY } }
-  const at = (step: number) =>
-    ["ann", "bob"].map(
-      (id) =>
-        hudFor(
-          gameWith(places, { stormHit: { "room-4": 100, "room-5": 0 }, step }),
-          id,
-        )?.stormGotInto,
-    )
-
-  it("tells everybody which it is, for long enough to read, and then no more", () => {
-    const both = (rooms: readonly string[]) => [rooms, rooms]
-    expect(at(100)).toEqual(both(["4", "5"]))
-    const later = 100 + 9 * CONFIG.stepsPerSecond
-    expect(at(later)).toEqual(both(["4"]))
-    expect(at(100 + 60 * CONFIG.stepsPerSecond)).toEqual(both([]))
   })
 })
 

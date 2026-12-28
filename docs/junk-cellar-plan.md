@@ -3,7 +3,8 @@
 Something to do when there is nothing left to do, which pays for the big things. Under the inn is a cellar that every
 owner before has filled with junk. Players break it up for wood and metal, and dig their way to the next room behind it.
 
-**Status:** the first version, stages 1 to 4, is built and counted. Now stop and play it. What comes after is only a sketch.
+**Status:** the cellar itself was built and is cut again since 2026-12-27 (`removal-plan.md`, step 5). Wood and metal are to come
+from outside instead (step 8), for which the numbers and ideas here are kept.
 
 ## Why
 
@@ -100,16 +101,16 @@ A bot played six games each until Wednesday, as a careful and as a sloppy player
 can. `npm run in-turn -- node scripts/count/run.mjs evenings rooms 1-6 --digs=first`, or `last`, or `only`. "All" is the
 money after Wednesday's shop, less what is owed, and with what guests who stay would pay. It is off by some 40 to 60 either way.
 
-| Player  | Digs                              | Pieces gone by Wednesday | Rooms that can be given on Sunday, Monday, Wednesday | All on Wednesday |
-| ------- | --------------------------------- | ------------------------ | ---------------------------------------------------- | ---------------- |
-| Careful | before sweeping where nobody sleeps | 25.5 of 28             | 3.0, 4.7, 4.8                                        | $124             |
-| Careful | never                             | 0                        | 3.0, 3.0, 3.0                                        | $71              |
-| Careful | only, and looks after nobody      | 28, nearly all on Saturday | 5.0, 5.0, 5.0                                      | -$543            |
-| Careful | (repairs for money alone)         | 0                        | 5.0, 5.0, 5.0                                        | $211             |
-| Sloppy  | before sweeping where nobody sleeps | 21.2                   | 3.2, 3.8, 4.2                                        | -$90             |
-| Sloppy  | never                             | 0                        | 3.0, 3.0, 3.0                                        | -$121            |
-| Sloppy  | only, and looks after nobody      | 28                       | 5.0, 5.0, 5.0                                        | -$566            |
-| Sloppy  | (repairs for money alone)         | 0                        | 5.0, 5.0, 5.0                                        | -$69             |
+| Player  | Digs                                | Pieces gone by Wednesday   | Rooms that can be given on Sunday, Monday, Wednesday | All on Wednesday |
+| ------- | ----------------------------------- | -------------------------- | ---------------------------------------------------- | ---------------- |
+| Careful | before sweeping where nobody sleeps | 25.5 of 28                 | 3.0, 4.7, 4.8                                        | $124             |
+| Careful | never                               | 0                          | 3.0, 3.0, 3.0                                        | $71              |
+| Careful | only, and looks after nobody        | 28, nearly all on Saturday | 5.0, 5.0, 5.0                                        | -$543            |
+| Careful | (repairs for money alone)           | 0                          | 5.0, 5.0, 5.0                                        | $211             |
+| Sloppy  | before sweeping where nobody sleeps | 21.2                       | 3.2, 3.8, 4.2                                        | -$90             |
+| Sloppy  | never                               | 0                          | 3.0, 3.0, 3.0                                        | -$121            |
+| Sloppy  | only, and looks after nobody        | 28                         | 5.0, 5.0, 5.0                                        | -$566            |
+| Sloppy  | (repairs for money alone)           | 0                          | 5.0, 5.0, 5.0                                        | -$69             |
 
 - **Who digs gets both rooms, and who never digs gets none,** as there is no other way to repair them. By Sunday
   evening the careful one had paid for ten of the twelve repairs in six games. With money alone, everybody paid for both on Saturday evening, so the cellar puts

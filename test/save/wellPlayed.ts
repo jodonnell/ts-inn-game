@@ -1,10 +1,9 @@
 import { goToBed, isBedtime } from "@/src/sim/bedtime"
 import { brokenIn } from "@/src/sim/boards"
-import { isCellarOpen } from "@/src/sim/cellar"
 import { payBill } from "@/src/sim/checkingOut"
 import { minutesIntoDay, timeOf, todayOf } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
-import { mortgageOf, payEvening } from "@/src/sim/money"
+import { payWages } from "@/src/sim/money"
 import { roomsToGiveIn } from "@/src/sim/openRooms"
 import { repairIdOf, nextRepair } from "@/src/sim/repairs"
 import { innWorld as world } from "@/src/sim/rooms"
@@ -12,7 +11,6 @@ import { buy } from "@/src/sim/shop"
 import { firstLaundry, type GameState } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import { allDone } from "../sim/allDone"
-import { DUG } from "../sim/dug"
 import { withRoomsLet } from "./neglected"
 import { busyMorning } from "../sim/busyMorning"
 
@@ -50,8 +48,6 @@ const withAllDone = (state: GameState): GameState => ({
     ]),
   ),
   boards: Object.fromEntries([...brokenIn(world)].map((id) => [id, "mended"])),
-  // Their way down is stuck on the first day.
-  ...(isCellarOpen(state, CONFIG) && { junk: DUG }),
 })
 
 const withOpenRoomsLet = (state: GameState): GameState =>
@@ -69,10 +65,7 @@ const withEveningOver = (state: GameState): GameState => {
   if (!isLate || !isBedtime(state, CONFIG)) return state
   if (state.players.some(({ inBed }) => inBed !== undefined)) return state
   const day = todayOf(state, CONFIG)
-  const paid =
-    mortgageOf(state, day, CONFIG).due > 0
-      ? payEvening(state, day, CONFIG)
-      : state
+  const paid = payWages(state, day, CONFIG)
   const repair = nextRepair(world, paid, CONFIG)
   const bought = repair
     ? buy(

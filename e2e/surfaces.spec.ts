@@ -230,8 +230,8 @@ test("varnish catches the light of lamps and windows @draws", async ({
   }
   await showGood(page, momentAt(CALM_DAWN, BY_HALLWAY_WINDOW), ALL_LIGHT)
   const dawn = await lookAround(page, BY_HALLWAY_WINDOW, size)
-  // The blue of the early sky, where a mirror would show the window
+  // The early sky, where a mirror would show the window
   const gleam = floorAround(dawn, inHallway(2.1, 9.1))
   const beside = floorAround(dawn, inHallway(2.1, 6.6))
-  expect(gleam.blue).toBeGreaterThan(beside.blue + 25)
+  expect(gleam.blue).toBeGreaterThan(beside.blue * 1.4)
 })

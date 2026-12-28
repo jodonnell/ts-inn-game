@@ -102,13 +102,13 @@ const startAt = async (page, { hour, map, marker, second }) => {
     /startMinute: [^,]+,/,
     `startMinute: ${Math.round(hour * 60)},`,
   )
-  // All but those of the kitchen and the cellar: with them open, the game of a new inn can't
+  // All but those of the kitchen: with them open, the game of a new inn can't
   // be sent to a second page.
   if (isOpen)
     await change(
       "sim/doors.ts",
       /\[id, isArch\]/,
-      "[id, isArch || !/^(kitchen|cellar)\\//.test(id)]",
+      "[id, isArch || !/^kitchen\\//.test(id)]",
     )
   await change(
     "sim/rooms.ts",

@@ -40,6 +40,8 @@ looked at and dropped about 120 suspicions before that: the main ones are at the
 
 ### 1. A guest in a repaired Room 4 or 5 stays one night only, even if they came for two (medium)
 
+**Gone since 2026-12-27:** these rooms are boarded up from the start, and no stay is cut short by the storm any more.
+
 - **Where:** `src/sim/guests.ts:109-113` (`inspect`).
 - **Player:** pays 150 and 250 for the repairs. From then on, whoever wants two nights and settles in there checks out the next morning
   and pays for one. Rooms 1 to 3 keep the same guest for two. It is so for the rest of the game.

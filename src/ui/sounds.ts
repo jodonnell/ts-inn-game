@@ -4,10 +4,7 @@ import bell from "@/assets/sfx/bell.mp3"
 import birds from "@/assets/sfx/birds.wav"
 import crickets from "@/assets/sfx/crickets.wav"
 import bark from "@/assets/sfx/bark.wav"
-import chop from "@/assets/sfx/chop.wav"
 import chopping from "@/assets/sfx/chopping.wav"
-import clang from "@/assets/sfx/clang.wav"
-import crash from "@/assets/sfx/crash.wav"
 import frying from "@/assets/sfx/frying.wav"
 import drip from "@/assets/sfx/drip.wav"
 import hum from "@/assets/sfx/hum.wav"
@@ -99,10 +96,6 @@ const SOUNDS: Readonly<Record<Sound, OneShot>> = {
   toaster: { src: toaster, volume: 0.6, patience: 250 },
   // A big dog, made by scripts/make-bark.mjs
   bark: { src: bark, volume: 0.6, patience: 200 },
-  // Junk that is broken up, made by scripts/make-junk.mjs: blows come often
-  chop: { src: chop, volume: 0.55, patience: 100 },
-  clang: { src: clang, volume: 0.45, patience: 100 },
-  crash: { src: crash, volume: 0.85, patience: 150 },
   // The calls of birds outside, made by scripts/make-birds.mjs
   birds: { src: birds, volume: 0.11, patience: 250, sprite: spriteOf(CALLS) },
   // Syllables of a babble, made by scripts/make-voice.mjs. They come often, so

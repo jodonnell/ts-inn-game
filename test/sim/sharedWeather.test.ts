@@ -12,7 +12,7 @@ import { tick } from "@/src/sim/tick"
 import { forecastFor, rainOn } from "@/src/sim/weather"
 import { quietInn as innWorld } from "../quietInn"
 import { gameWith, IN_HALLWAY, IN_LOBBY } from "../ui/inn"
-import { ALL_REPAIRED, minutesOf, NOBODY_COMES } from "./saturday"
+import { minutesOf, NOBODY_COMES } from "./saturday"
 
 /*
  * The inn in a game whose weather is that of everything around it too: see weather.ts in
@@ -38,7 +38,7 @@ const at = (minute: number, change: Partial<GameState> = {}) =>
     { ann: { place: IN_LOBBY }, bob: { place: IN_HALLWAY } },
     {
       ...{ step: stepAt(minute), power: { back: 0 }, guests: [] },
-      ...{ mice: { "room-3": "gone" }, ...ALL_REPAIRED, ...NOBODY_COMES },
+      ...{ mice: { "room-3": "gone" }, ...NOBODY_COMES },
       ...change,
     },
   )

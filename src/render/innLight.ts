@@ -33,10 +33,9 @@ import {
 import { EVERYWHERE, fireAt, type createShine } from "./shine"
 import { toSpace, type SpacePoint } from "@/src/shared/render/space"
 import { workedOut, type Stage } from "./stage"
-import { inRain, inStorm, litBy, underground } from "./storm"
+import { inRain, inStorm, litBy } from "./storm"
 import { flashAt } from "@/src/shared/render/lightning"
 import { stoveDoorOf } from "./stove"
-import { createSwings } from "./swinging"
 import type { createSurroundings } from "./surroundings"
 import { lampSpots } from "./windowsAndLamps"
 
@@ -96,8 +95,6 @@ export const createInnLight = (
       out,
     )
   }
-  /** Whether the one who looks on is down in the cellar, where it is as at night. */
-  const goesDown = createSwings()
   /** Where the player stood as lamps began to go out, and since when the power is out. */
   let goingOut: Readonly<{ out: number; at: SpacePoint }> | null = null
   /** Within which circle lamps are on, seen from a place in one of these rooms. */
@@ -131,23 +128,12 @@ export const createInnLight = (
     const played = current.step + alpha
     const now = lightsAt(current.power, step, isCalm, config)
     const struck = flashIn(frame, isCalm)
-    const isDown = maps[0] !== undefined && maps[0] === stage.world.cellar
-    const seen = { isDown }
-    const down = goesDown.at(
-      seen,
-      step / config.stepsPerSecond,
-      isCalm,
-    )("isDown")
-    const up = 1 - down
     const flash = {
-      room: Math.max(struck.room * up, now.flash),
+      room: Math.max(struck.room, now.flash),
       sky: Math.max(struck.sky, now.flash),
     }
-    const day = litBy(
-      underground(daylightAt(minuteOfDayAt(played, config)), down),
-      now.around,
-    )
-    const rain = [rainIn(current, played, config) * up, flash] as const
+    const day = litBy(daylightAt(minuteOfDayAt(played, config)), now.around)
+    const rain = [rainIn(current, played, config), flash] as const
     const clock = clockAt(played, config)
     const isFirstStorm = minutesAt(played, config) < config.storm.over
     const daylight = madeOut(
@@ -158,7 +144,7 @@ export const createInnLight = (
       isPowerOut(current) ? flash.room : 0,
     )
     const within = litAround(current.power, now.clunks, at, maps)
-    lights.follow(daylight, within, up)
+    lights.follow(daylight, within)
     outside.copy(daylight.outside)
     const seconds = isCalm ? 0 : secondsOf(frame, config)
     const snow = snowIn(current, config)(played)

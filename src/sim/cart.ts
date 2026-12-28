@@ -133,14 +133,14 @@ export const pushingTapOf = (
 /** Whether somebody could stand here, in the same room as there, where all can be reached. */
 const isFreeFrom = (
   world: World,
-  { doors, junk }: Pick<GameState, "doors" | "junk">,
+  { doors }: Pick<GameState, "doors">,
   from: Place,
   place: Place,
   config: Config,
 ): boolean =>
   findRoom(world, place) === roomAt(world, from) &&
   !(world.counter && isWithin(place, world.counter.behind)) &&
-  !isStuckIn(world, doors, place, config, junk)
+  !isStuckIn(world, doors, place, config)
 
 /**
  * The cart once a player has let go of it, if they had it: right before them, or where they
@@ -148,7 +148,7 @@ const isFreeFrom = (
  */
 export const cartLeftBy = (
   world: World,
-  { cart, ...inWay }: Pick<GameState, "cart" | "doors" | "junk">,
+  { cart, doors }: Pick<GameState, "cart" | "doors">,
   { id, place }: Pick<Player, "id" | "place">,
   config: Config,
 ): Cart | null => {
@@ -160,14 +160,14 @@ export const cartLeftBy = (
     config.luggage.cart.ahead * (isAslant ? Math.SQRT1_2 : 1),
   )
   const before = { x: from.x + x * far, y: from.y + y * far }
-  const isFree = isFreeFrom(world, inWay, from, before, config)
+  const isFree = isFreeFrom(world, { doors }, from, before, config)
   return standingAt(isFree ? before : from, config)
 }
 
 /** Where a piece is put down beside who takes it off the cart: clear of others, if it can be. */
 const placeBeside = (
   world: World,
-  state: Pick<GameState, "luggage" | "doors" | "junk">,
+  state: Pick<GameState, "luggage" | "doors">,
   id: string,
   place: Place,
   config: Config,
@@ -205,7 +205,7 @@ const placeBeside = (
  * was settled before it has left it nothing to do.
  */
 export const tapCart = <
-  T extends Carriables & Pick<GameState, "cart" | "guests" | "doors" | "junk">,
+  T extends Carriables & Pick<GameState, "cart" | "guests" | "doors">,
 >(
   world: World,
   state: T,

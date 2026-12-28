@@ -43,12 +43,13 @@ What hangs on something else goes before it. Events and stories use pieces of th
       visitor and children, the morning after, the frenzy of the music, and `secondDay.ts`. In its place, until step 9, a plain
       inn to begin from: empty, all rooms ready, at 6 AM on Friday. `laterDay.ts` and the town's `begin.ts` start from it too,
       with guests who sleep there from the start (`sleepers.ts`). See "An inn to begin from" in `open-questions.md`.
-      What is left of the storm of that day is weather, as Rooms 4 and 5 close by it until step 5.
-- [ ] 4 **The mortgage:** the bill, its page, the bank's letters, `paidUp`. The report leads straight to the shop until
+      What is left of the storm of that day is weather, as Rooms 4 and 5 closed by it until step 5b.
+- [x] 4 **The mortgage:** the bill, its page, the bank's letters, `paidUp`. The report leads straight to the shop until
       the shop is open by day.
-- [ ] 5 **The junk cellar:** its room, stairs, door, junk, and selling it. Rooms 4 and 5 are boarded up from the start, not by a
-      storm on Saturday. Until wood and metal from outside pay for them (step 8), they cost money alone.
-- [ ] 6 **Things to buy that are only a joke:** karaoke, the parrot, the portrait, the vending machine.
+- [x] 5a **The junk cellar:** its room, stairs, door, junk, and selling it. Until wood and metal from outside pay for repairs
+      (step 8), each costs $100 and nothing else.
+- [x] 5b **Rooms 4 and 5** are boarded up from the start, not by a storm on Saturday.
+- [x] 6 **Things to buy that are only a joke:** karaoke, the parrot, the portrait, the vending machine.
 - [ ] 7 **Look again.** Unused code, docs, `tech-debt.org`, and machinery that is too large for what is left: picking one
       event a day at most out of six needs less than `pickEvents.ts` does.
 
@@ -108,6 +109,8 @@ So it teaches the whole loop in some five minutes: go out, bring something home,
 
 **Defaults, to be changed by whoever plays it:**
 
+- If it gets an opening scene, the clock doesn't start until play does: step 0 is the first step of play. The old one ran in
+  steps of the game, so everything that asked for the time had to know when play had begun (`playFrom`, in 66 files).
 - The first trip has far fewer who hunt than a usual night, and going down costs nothing: one wakes up in the dark inn, and
   goes again.
 - With two, one can fill the can while the other keeps watch.

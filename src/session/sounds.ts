@@ -19,7 +19,6 @@ import { isBellRung } from "@/src/sim/bell"
 import { createAnimalEars } from "./sounds/animals"
 import { createBarEars } from "./sounds/bar"
 import { createCues } from "./sounds/cues"
-import { createJunkEars } from "./sounds/junk"
 import { createListener } from "./sounds/listener"
 import { createKitchenEars } from "./sounds/kitchen"
 import { createSignEars } from "./sounds/sign"
@@ -44,10 +43,6 @@ export type Sound =
   | "splat"
   /** It throws up its toast. */
   | "toaster"
-  /** A blow on junk of wood, and on that of iron, and how it falls apart. */
-  | "chop"
-  | "clang"
-  | "crash"
   /** Three raps on a door */
   | "birds"
   | "voice"
@@ -159,7 +154,6 @@ const createEarsIn = ({
     ...{ world, listener, play, config },
   })
   const hearSign = createSignEars({ world, listener, play })
-  const hearJunk = createJunkEars({ world, listener, play, config })
 
   const doors = Object.values(world.rooms).flatMap(({ doors }) => doors)
   const isNear = (place: Place, id: string) => {
@@ -224,17 +218,15 @@ const createEarsIn = ({
 
   /**
    * As the report on their day is revealed to them, each payment is rung up, and the
-   * bell of the desk rings once they can close it. What they spend after it is rung
-   * up too.
+   * bell of the desk rings once they can close it. What the staff is paid as
+   * it closes, and what they spend after it, is rung up too.
    */
   const revealed = (last: GameState, state: GameState): Sound | null => {
     const [before, after] = [last, state].map(({ players }) =>
       players.find(({ id }) => id === playerId),
     )
-    if (before?.page) {
+    if (before?.page || after?.page)
       return moneyOf(state) < moneyOf(last) ? "register" : null
-    }
-    if (after?.page) return null
     const [then, now] = [before?.reads, after?.reads]
     if (then === undefined || now === undefined || now >= then) return null
     if (now === 0) return "bell"
@@ -297,7 +289,6 @@ const createEarsIn = ({
     hearDog(last, state)
     hearKitchen(last, state)
     hearSign(last, state)
-    hearJunk(last, state)
     hearBar(last, state)
     if (isTruckHeard(last, state, config)) play("truck", { loudness: weather })
     hearDrips(last, state)

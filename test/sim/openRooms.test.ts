@@ -3,9 +3,9 @@ import { isClosed, roomsToGiveIn } from "@/src/sim/openRooms"
 import { innWorld as world } from "@/src/sim/rooms"
 
 const rooms = Object.keys(world.guestRooms)
-/** On the first day, on which the storm gets in nowhere. */
+/** On the first day. */
 const open = (closedRooms: readonly string[]) => ({
-  ...{ step: 0, stormHit: {}, kitchen: null, closedRooms },
+  ...{ step: 0, kitchen: null, closedRooms },
 })
 
 /** With the kitchen open too. */
@@ -27,7 +27,7 @@ it.each(rooms)(
       Object.keys(world.rooms).filter((each) =>
         isClosed(world, bought(closedRooms), each),
       )
-    // The cellar's door is stuck on that day.
+    // The bar isn't bought yet.
     const before = shutWith([])
     const closed = shutWith([room]).filter((each) => !before.includes(each))
     const { bathroom } = world.guestRooms[room]

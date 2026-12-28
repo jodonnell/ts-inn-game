@@ -6,7 +6,14 @@ import { Line, Sign, Takings, units } from "./Sign"
 import type { Words } from "./words"
 
 /** How high each line on the paper is. */
-const HIGH = { heading: 92, guest: 82, reason: 40, left: 44, truck: 80 }
+const HIGH = {
+  heading: 92,
+  guest: 82,
+  reason: 40,
+  left: 44,
+  truck: 80,
+  sum: 60,
+}
 /** A longer list than this scrolls, for the sign not to get too small to read. */
 const LONGEST_LIST = 1000
 
@@ -68,9 +75,16 @@ const leavingLines = ({ leaving }: ReportHud, words: Words) => {
   ]
 }
 
-/** Who checked out, what is left undone, and what the next day brings. */
+/** What each of the staff costs, and what is left from before. */
+const staffSums = ({ staff: { paid, before } }: ReportHud, words: Words) => [
+  ...paid.map(({ id, pay }) => [words.staff(id), pay] as const),
+  ...(before > 0 ? [[words.staff("before"), before] as const] : []),
+]
+
+/** Who checked out, what the staff costs, what is left undone, and what the next day brings. */
 const Paper = ({ report, words }: Omit<ReportProps, "controls">) => {
   const { checkedOut, tips, undone, binsLeft, truckAt, revealed } = report
+  const { staff, forecast } = report
   const next = [
     ...leavingLines(report, words).map((text) => [text, "leaving"] as const),
   ]
@@ -121,6 +135,23 @@ const Paper = ({ report, words }: Omit<ReportProps, "controls">) => {
           {...{ size: 34, height: HIGH.left, isShown: revealed.isAllShown }}
         />
       )}
+      {staffSums(report, words).map(([label, amount]) => (
+        <div
+          key={label}
+          className="sum"
+          data-is-shown={revealed.isAllShown}
+          style={{ height: units(HIGH.sum) }}
+        >
+          <dt>{label}</dt>
+          <dd>{words.cost(amount)}</dd>
+        </div>
+      ))}
+      {staff.left > 0 && (
+        <Line
+          {...{ text: words.wagesLeft(staff.left), className: "left" }}
+          {...{ size: 34, height: HIGH.left, isShown: revealed.isAllShown }}
+        />
+      )}
       {left.length > 0 && (
         <Heading isShown={revealed.isAllShown}>
           {words.report("undone")}
@@ -149,6 +180,12 @@ const Paper = ({ report, words }: Omit<ReportProps, "controls">) => {
           isShown={revealed.isAllShown}
         />
       ))}
+      {forecast && (
+        <Line
+          {...{ text: words.forecast(forecast), className: "forecast" }}
+          {...{ size: 34, height: HIGH.left, isShown: revealed.isAllShown }}
+        />
+      )}
     </div>
   )
 }
@@ -161,6 +198,8 @@ const listHeight = ({
   binsLeft,
   leaving,
   truckAt,
+  staff,
+  forecast,
 }: ReportHud) => {
   const left = undone.length + binsLeft.length
   const reasons = checkedOut.flatMap(({ reasons }) => reasons).length
@@ -173,7 +212,10 @@ const listHeight = ({
     HIGH.reason * (reasons + changes) +
     (tips === undefined ? 0 : HIGH.left) +
     (left > 0 ? HIGH.heading + HIGH.left * left : 0) +
+    HIGH.sum * (staff.paid.length + (staff.before > 0 ? 1 : 0)) +
+    (staff.left > 0 ? HIGH.left : 0) +
     (truckAt ? HIGH.truck : 0) +
+    (forecast ? HIGH.left : 0) +
     HIGH.heading +
     HIGH.left * (leaving.length > 1 ? leaving.length + 1 : 1)
   )

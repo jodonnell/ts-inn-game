@@ -20,7 +20,6 @@ import { isOnAWalk } from "../passingBy"
 import { patienceOf } from "../personalities"
 import { seatWith } from "../seats"
 import { SONG } from "../singing"
-import { WRAPPERS } from "../wrappers"
 import type {
   Breakfast,
   Course,
@@ -113,7 +112,6 @@ export const isReason = keyOf<Reason>({
     hungover: 0,
     heardSinging: 0,
     heardWasher: 0,
-    heardKaraoke: 0,
     ignored: 0,
     sawLitter: 0,
     sawCobwebs: 0,
@@ -326,21 +324,10 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
     kept: maybe(whole(1, stepsIn(config.keptWaitingMinutes, config) - 1)),
     says: maybe(isSaid),
     passed: maybe(isTrue),
-    snack: maybe(
-      where(
-        recordOf<NonNullable<Guest["snack"]>>({
-          day: isDay,
-          dropsAt: maybe(isStep),
-          left: maybe(keyOf(Object.fromEntries(WRAPPERS.map((id) => [id, 0])))),
-        }),
-        ({ dropsAt, left }) => dropsAt === undefined || left === undefined,
-      ),
-    ),
     lastOutburst: maybe(isOutburst),
     disturbed: maybe(isTrue),
     heardSinging: maybe(isTrue),
     heardWasher: maybe(isTrue),
-    heardKaraoke: maybe(isTrue),
     wantedQuiet: maybe(isTrue),
     ignored: maybe(isTrue),
     seesLitter: maybe(whole(1, config.minds.steps - 1)),

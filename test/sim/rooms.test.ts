@@ -657,13 +657,13 @@ describe("the supply closet", () => {
     expect(shelf.x + shelf.width / 2).toBeLessThanOrEqual(dryer.x + dryer.width)
   })
 
-  it("has a larder for food and water in its new part, which one can walk round to the cellar", () => {
+  it("has a larder for food and water in its new part, which one can walk round to the can", () => {
     const larder = closet.furniture.find(({ kind }) => kind === "larder")!
     const [old, added] = closet.floors
     expect(isWithin(larder, added)).toBe(true)
     expect(larder.y).toBeGreaterThanOrEqual(old.y + old.height)
-    const cellar = closet.doors.find(({ to }) => to.room === innWorld.cellar)!
-    expect(placesIn().some((at) => isInReach(at, cellar, CONFIG))).toBe(true)
+    const { can } = closet
+    expect(placesIn().some((at) => isInReach(at, can!, CONFIG))).toBe(true)
   })
 
   it("has a chest beside the larder, where one gets to it and presses nothing else", () => {

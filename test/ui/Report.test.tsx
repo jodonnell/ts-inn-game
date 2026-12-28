@@ -3,7 +3,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 import { act, fireEvent, render, screen } from "@testing-library/react"
 import { createControls, type Controls } from "@/src/session/controls"
 import type { Action } from "@/src/shared/session/devices"
+import { asked, firstWeather } from "@/src/shared/sim/weather"
 import { ceremonyOf } from "@/src/sim/ceremony"
+import { MINUTES_PER_DAY, stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { askedOf } from "@/src/sim/report"
 import { innWorld } from "@/src/sim/rooms"
@@ -240,5 +242,91 @@ describe("the reveal of the report", () => {
     const { show } = await mount(since(steps))
     fireEvent.click(dialog()!)
     expect(await show(since(steps))).toBeNull()
+  })
+})
+
+describe("what the staff costs, on the report", () => {
+  const { wage, firstDay, extras: EXTRAS } = CONFIG.maid
+  /** Ann reads it on the evening of a day, with so much money. */
+  const evening = (money: number, day = firstDay): GameState => ({
+    ...gameWith({ ann: { place: IN_HALLWAY, inBed: day, reads: 0 } }),
+    takenBefore: money,
+  })
+  const told = () => dialog()!.textContent
+
+  it("tells what Sally costs from the day on which she comes", async () => {
+    const { show } = await mount(evening(4 * wage, firstDay - 1))
+    expect(told()).not.toContain("Sally")
+    await show(evening(4 * wage))
+    expect(told()).toContain(`Staff: Sally-$${wage}`)
+    expect(told()).not.toContain("days before")
+    expect(told()).not.toContain("will be added")
+  })
+
+  it("tells what a full day of hers costs, on the evening of each", async () => {
+    const extras = { fullDays: [2, 3], coffeeBreaks: [] }
+    const { show } = await mount({ ...evening(500, 2), extras })
+    expect(told()).toContain(`Staff: Sally-$${wage + EXTRAS.fullDays.perDay}`)
+    await show({ ...evening(500, 3), extras })
+    expect(told()).toContain(`Staff: Sally-$${wage}`)
+  })
+
+  it.each<[Locale, string, string]>([
+    ["en", "From the days before", "will be added to tomorrow's."],
+    ["es", "De los días anteriores", "se sumarán a lo de mañana."],
+  ])(
+    "tells what is left from before, and what can't be paid: %s",
+    async (locale, before, left) => {
+      await mount(evening(wage + 5, firstDay + 1), locale)
+      expect(told()).toContain(`Sally-$${wage}`)
+      expect(told()).toContain(`${before}-$${wage}`)
+      expect(told()).toContain(`$${wage - 5} ${left}`)
+    },
+  )
+})
+
+describe("a word about tomorrow's weather, on the report", () => {
+  const [rain, storm] = CONFIG.weather.map(({ from }) =>
+    Math.floor(from / MINUTES_PER_DAY),
+  )
+  const evening = (day: number) =>
+    gameWith({ ann: { place: IN_HALLWAY, inBed: day, reads: 0 } })
+  const said = () => dialog()!.querySelector(".forecast")?.textContent ?? null
+
+  it("is there on the evening before it rains, and on no other", async () => {
+    const { show } = await mount(evening(0))
+    for (let day = 0; day <= storm + 7; day += 1) {
+      await show(evening(day))
+      const expected =
+        day === rain - 1
+          ? "Rain tomorrow."
+          : day === storm - 1
+            ? "A thunderstorm tomorrow."
+            : null
+      expect(said(), `${day}`).toBe(expected)
+    }
+  })
+
+  it("is of the day after that evening, also once the new day has begun", async () => {
+    const { newDay, startMinute } = CONFIG
+    const minute = rain * MINUTES_PER_DAY + newDay + 30 - startMinute
+    await mount({ ...evening(rain - 1), step: stepsIn(minute, CONFIG) })
+    expect(said()).toBe("Rain tomorrow.")
+  })
+
+  it("goes by the game's own weather, if it has any", async () => {
+    // None on any day until then
+    const weather = firstWeather(1, storm + 1, [])
+    const { show } = await mount({ ...evening(rain - 1), weather })
+    expect(said()).toBeNull()
+    await show({ ...evening(rain - 1), weather: asked(1, "rain", 0) })
+    expect(said()).toBe("Rain tomorrow.")
+  })
+
+  it("is in Spanish too", async () => {
+    const { show } = await mount(evening(rain - 1), "es")
+    expect(said()).toBe("Mañana lloverá.")
+    await show(evening(storm - 1))
+    expect(said()).toBe("Mañana habrá tormenta.")
   })
 })

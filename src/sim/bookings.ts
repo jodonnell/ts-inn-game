@@ -29,14 +29,12 @@ export const isOnLine = ({
   players.some(({ talk }) => talk?.guest === CALLER)
 
 /**
- * The bookings of a day on which it is drawn whether somebody phones, who, and when. It is
- * more likely while the inn owes the bank, as if they knew.
+ * The bookings of a day on which it is drawn whether somebody phones, who, and when.
  */
 const planCall = (
   { kept, random: before }: Bookings,
   day: number,
-  isOwing: boolean,
-  { bookings: { percent, percentOwing, calls, who: all } }: Config,
+  { bookings: { percent, calls, who: all } }: Config,
 ): Bookings => {
   const chance = randomBelow(before, 100)
   const who = randomBelow(chance.random, all.length)
@@ -44,7 +42,7 @@ const planCall = (
   const at = day * MINUTES_PER_DAY + minute.value
   return {
     ...{ random: minute.random, day },
-    ...(chance.value < (isOwing ? percentOwing : percent) && {
+    ...(chance.value < percent && {
       call: { at, who: all[who.value] },
     }),
     ...(kept && { kept }),
@@ -95,13 +93,7 @@ export const stepBookings = (
   if (!world.phone || !world.wayOut) return { bookings, phone }
 
   if (bookings.day < today && minute >= calls.from)
-    // As of the evening before, as the bill of this one is still to come
-    bookings = planCall(
-      withoutCall(bookings),
-      today,
-      state.paidUp < today - 1,
-      config,
-    )
+    bookings = planCall(withoutCall(bookings), today, config)
 
   const { call } = bookings
   if (!call || isOnLine(state)) return { bookings, phone }
