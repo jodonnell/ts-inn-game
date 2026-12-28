@@ -1,22 +1,17 @@
-import { stateOf } from "@/src/sim/check"
+import { stateOf as innOf } from "@/src/sim/check"
 import { innWorld } from "@/src/sim/rooms"
-import type { World } from "@/src/sim/world"
-import { worldOf } from "@/src/sim/wings"
 import type { GameState } from "@/src/sim/state"
 import { isToken } from "@/src/shared/sim/token"
-import { placedByRoom, placedInInn } from "./byRoom"
 
 /**
- * Which version of saves this game writes. Raise it when a save of the one before
- * may not fit any more: such a save is refused as older, and not upgraded, as old
- * saves needn't open yet. It is apart from VERSION in src/shared/net/hello.ts, which
- * rises with any change of the rules: saves go on through most of those.
+ * Which version of saves this game writes. Raise it when they are made in another way. A save of
+ * another version is refused. Whatever else no longer fits is so by the check of the state.
  */
 export const SAVE_VERSION = 99
 
 /**
- * In characters. A game takes some 800 for each room of the inn when it is full, so one with
- * 1000 rooms has a fifth of this. No game gets to it, but a text to choke on does.
+ * In characters. A game takes some 2000 for each room of the inn when it is full, so one with
+ * 1000 rooms has half of this. No game gets to it, but a text to choke on does.
  */
 export const LONGEST_SAVE = 2 ** 22
 
@@ -47,11 +42,14 @@ type About = Readonly<{
   game?: string
 }>
 
-/** A saved game as text. */
+/**
+ * A saved game as text. The state is in it just as it is, so nobody who adds to that has
+ * anything to do here.
+ */
 export const writeSave = (state: GameState, about: About = {}): string =>
   JSON.stringify({
     version: SAVE_VERSION,
-    state: placedByRoom(worldOf(innWorld, state), state),
+    state,
     ...about,
   })
 
@@ -65,33 +63,18 @@ const parse = (text: unknown): unknown => {
   }
 }
 
-/** The state with everyone in the inn, or null if it can't be. */
-const placedIn = (world: World, state: unknown): unknown => {
-  try {
-    const saved = state as Readonly<Record<string, unknown>>
-    return placedInInn(worldOf(world, saved))(saved)
-  } catch {
-    return null
-  }
-}
-
 const isVersion = (version: unknown): version is number =>
   Number.isInteger(version) && Number(version) >= 1
 
-/** What a save is read with, if not this game's own. */
-type Reading = Readonly<{
-  /** The inn it is read into. */
-  world?: World
-}>
-
 /**
- * Reads a saved game. The text can be anything: this never throws. Tests may
- * pass another inn.
+ * Gives the state in this data, or null if any of it is wrong: of the inn by itself, or of a
+ * game that has more in it, for which it is that of its rules.
  */
-export const readSave = (
-  text: unknown,
-  { world = innWorld }: Reading = {},
-): ReadSave => {
+export type StateOf = (data: unknown) => GameState | null
+const ofInn: StateOf = (data) => innOf(data, innWorld)
+
+/** Reads a saved game. The text can be anything: this never throws. */
+export const readSave = (text: unknown, stateOf = ofInn): ReadSave => {
   if (typeof text === "string" && text.length > LONGEST_SAVE) {
     return { ok: false, problem: "tooLong" }
   }
@@ -100,7 +83,7 @@ export const readSave = (
   if (!isVersion(version)) return { ok: false, problem: "notASave" }
   if (version > SAVE_VERSION) return { ok: false, problem: "newer" }
   if (version < SAVE_VERSION) return { ok: false, problem: "older" }
-  const read = stateOf(placedIn(world, saved?.state), world)
+  const read = stateOf(saved?.state)
   if (!read) return { ok: false, problem: "damaged" }
   // No friend could join a game with any other id, so it is better without.
   const game = saved?.game

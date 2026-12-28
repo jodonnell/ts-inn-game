@@ -151,7 +151,7 @@ describe("the complaint at the desk", () => {
   it("makes states that can be saved and sent", () => {
     for (const state of all.filter((_, i) => i % 20 === 0))
       expect(stateOf(state, world)).toBe(state)
-    expect(readSave(writeSave(protest), { world })).toMatchObject({ ok: true })
+    expect(readSave(writeSave(protest))).toMatchObject({ ok: true })
   })
 
   it("is talked down one at a time, from beside them or behind the desk, but not for long", () => {

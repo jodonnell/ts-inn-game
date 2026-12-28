@@ -119,7 +119,9 @@ describe("somebody who phones for a room for tomorrow", () => {
     const kept = answered(start, "keepRoom")
     for (const state of [start, ringing, talks, kept]) {
       expect(stateOf(state, world)).toBe(state)
-      expect(readSave(writeSave(state), { world })).toMatchObject({
+      expect(
+        readSave(writeSave(state), (data) => stateOf(data, world)),
+      ).toMatchObject({
         ok: true,
         state: { bookings: state.bookings, phone: state.phone },
       })

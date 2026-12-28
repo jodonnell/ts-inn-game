@@ -1,5 +1,5 @@
 import type { InputKind, PlayerInput } from "@/src/shared/sim/input"
-import type { AnyState } from "@/src/shared/sim/state"
+import { momentOf, type AnyState, type Moment } from "@/src/shared/sim/state"
 import { changed, type Change } from "./changes"
 import { isToken } from "./rooms"
 
@@ -56,9 +56,6 @@ export type JoinMessage = Readonly<{
 
 /** Whether whoever joined wants the game to start. */
 export type ReadyMessage = Readonly<{ kind: "ready"; isReady: boolean }>
-
-/** How far a game is, which gives the time in the inn too. */
-export type Moment = Pick<AnyState, "step">
 
 /** How it is in the room, for whoever joined, from its host. */
 export type Room = Readonly<{
@@ -170,8 +167,10 @@ export const readyIn = (message: unknown): boolean | null => {
 }
 
 const momentIn = (sent: unknown): Moment | null => {
-  const { step } = (sent ?? {}) as Partial<Moment>
-  return isCount(step) ? { step } : null
+  const { step, begunAnew } = (sent ?? {}) as Partial<Moment>
+  const isFine =
+    isCount(step) && (begunAnew === undefined || isCount(begunAnew))
+  return isFine ? momentOf({ step, begunAnew }) : null
 }
 
 export const roomIn = (message: unknown): Room | null => {

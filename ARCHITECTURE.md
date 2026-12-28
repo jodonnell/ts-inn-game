@@ -43,7 +43,7 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
 - **The street** is the one room outside. The front door opens onto it from the lobby. New guests walk in
   from its end. One who checks out, is turned away, gives up on a room or goes out for a while walks off along it.
 - **New guests** come in from the street during play (`arrivals.ts`), one or so on each day for each
-  room that is free by its evening, spread over the day (`CONFIG.arrivals`). A new game begins with nobody in the inn. The state's
+  room that is free by its evening, spread over the day (`CONFIG.arrivals`). The classic game (`?event=classic`), which most tests begin with, begins with nobody in the inn, and the usual one with its opening: see `docs/town-plan.md`. The state's
   `arrivals` has when each of those still to come does, drawn as each day begins, and how many have. What they are like is
   drawn as they come, each unlike other new ones who are there: they are guests like all others from then on. They ring the bell, and a note tells who can't see them. While two or more
   of them are in the inn with no room promised, they turn on each other and all shout at once (`quarrel.ts`), over whoever of
@@ -69,8 +69,7 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   Each event has a file of its own.
 - **How a day picks** is in `pickEvents.ts`, which knows no event by name. Nothing comes again before all others that
   could come were seen. A day has one of them at most, and some have none: how many do is in `config/troubles.ts`.
-- **To add an event** for later days, add one entry at the end of `LATER_EVENTS` in `laterEvents.ts`, as saves know each by its
-  place in there:
+- **To add an event** for later days, add one entry to `LATER_EVENTS` in `laterEvents.ts`:
 
   ```ts
   {
@@ -92,8 +91,7 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   begins. All else is the event's own: a file with its rules, which `tick.ts` runs, its numbers in `config/`, and what it
   keeps in the state, with its check. It has to end by itself, as `due` only says when it began, and as the next day
   begins nothing here clears up after it.
-  `test/sim/troubles.test.ts` checks every entry by itself. A save has events by their place in the list, so
-  new ones go to its end, or `SAVE_VERSION` rises.
+  `test/sim/troubles.test.ts` checks every entry by itself.
 
 - **To try an event**, `withAsked(state, id, day, config)` in `troubles.ts` gives a state in which that day brings it and
   nothing else, whatever its `fromDay`. `laterDay` in `laterDay.ts` makes a whole game that begins half an hour of the
@@ -410,8 +408,7 @@ Everybody in the lobby gets fed up (`fedUp.ts`), faster on their feet, and says 
 as long as it lasts: any player can hand one to anybody there, asked for or not. Once one has had enough, all who nearly
 have go to the desk with them and shout (`toProtest`, `protest`), with a ring of the bell. Each keeps their seat meanwhile, and
 goes back to it with a coffee, or once a player has talked them down, which doesn't last as long. If nobody listens they give up:
-who stays here is less happy, once a stay (`coopedUp`), and the others go out in the rain. As they are many, a save has a
-short row for each who shelters, without what is the same for all of them (`alikeIn`).
+who stays here is less happy, once a stay (`coopedUp`), and the others go out in the rain. What is the same for all who shelter is in `alikeIn`.
 
 ### Doors left open, and what they say in passing
 
@@ -570,7 +567,7 @@ opens on (`kitchen.ts`). `isClosed` and `isBoardedUp` know of it, so whatever go
 ### The passage and the bar
 
 The lobby's front door leads to a passage (`passage.ts`), with the doors of the kitchen and the bar in it. It is boarded up
-until one of them is open. In a save nothing says so: places are kept by room, so whoever was in the kitchen is in it still.
+until one of them is open.
 
 `bar` in the state is missing until the inn owns it, and has the day it opens on (`bar.ts`), and what isn't as usual in it.
 
@@ -636,27 +633,16 @@ guests find them is worked out from the step in which it happens, and kept with 
 
 - A game saves itself every few seconds in the browser's `localStorage`: one game alone, and one with a
   friend, which both of them keep. A save code moves a game to another computer: it is
-  the text of a save, with one character for each of the pieces that most lengthen it (`pieces.ts`), packed.
-  Which character stands for which piece is frozen in `pieceList.ts`, as players have codes that go by it: nothing is
-  added there, and what is new in the game is packed as it is.
-  A file does so too: it holds the same text, and goes through the same checks (`file.ts`).
+  the text of a save, packed. A file does so too: it holds the same text, and goes through the same checks (`file.ts`).
 - Codes and files can come from anybody. So what is longer than an inn of 1000 rooms could make is refused before it is
   read, and a code is unpacked in small parts, as a short one can unpack to a thousand times its length.
-- A save has a `SAVE_VERSION`, apart from the network's. Raise it when a save of the one before may not fit any
-  more: such a save is refused as older, and not upgraded, as old saves needn't open yet. What can't be read is
-  never overwritten without asking.
-- A save keeps places by room (`byRoom.ts`): the room someone, some mud, or anything on a floor is in,
-  and where in it from the room's top left corner. So a game goes on in the same spot of the same room after
-  rooms have moved, with no upgrade.
-  If a room has changed, whoever can't stand where they were is put on its nearest spot where they can, and mud
-  no longer in its room, or under furniture, is dropped. Nothing else is moved.
-- What is put away is left out of a save, which keeps save codes short: what a save doesn't have is where it belongs.
-  So are bags and towels while there are none about, the laundry while it is as at first, shut doors, empty bins, the big can while it is empty, keys with the guest of their room or on
-  the rack, and what is as usual for guests, mud and fixtures (`USUAL_GUEST` and so on). Guests, mud and payments are
-  rows of values there, without the names of their fields: a guest's (`GUEST_ROW`) has all else and the meters at its
-  end, and one of mud is counted from the one before. Cobwebs and floorboards are a list each, with a value for every
-  one of the inn, in the order of their ids. How long a code gets has no limit to keep to, so nothing new needs
-  packing for it. `test/save/longGames.test.ts` checks that games of ten days come back as they were.
+- **A save is the state as it is** (`format.ts`), with all that is outside, also in the middle of a fight. Whoever adds to the
+  state has nothing to do for it. It is checked by the `stateOf` of the game's rules, as what comes from a friend's window is, so
+  `src/save/` knows nothing of the town. `test/game/save/` has bots play, and compares what comes after a save with the
+  game that went on.
+- A friend keeps the game with the two players the other way round (`swap.ts`), wherever the state has their names.
+- A save has a `SAVE_VERSION`, apart from the network's, by which one that is made in another way is refused. Saves may break with any
+  change, and nothing upgrades them. What can't be read is never overwritten without asking.
 
 ## Drawing and words: `src/render/` and `src/ui/`
 

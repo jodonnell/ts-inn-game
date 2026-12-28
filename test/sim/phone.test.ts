@@ -702,7 +702,7 @@ describe.each([
         const troubles = { ...each.troubles, day }
         const state = { ...each, troubles }
         expect(stateOf(state, world)).toBe(state)
-        const read = readSave(writeSave(state), { world })
+        const read = readSave(writeSave(state))
         if (!read.ok) throw new Error("It can't be read")
         expect(read.state).toEqual(state)
       }
@@ -716,7 +716,7 @@ it("goes on from a save in mid-ring and in mid-call as without it", () => {
   const mid = after(ringing(), 5).at(-1)!
   const talking = after(step(mid, { ann: PRESS }), 5).at(-1)!
   for (const state of [mid, talking]) {
-    const read = readSave(writeSave(state), { world })
+    const read = readSave(writeSave(state))
     if (!read.ok) throw new Error("It can't be read")
     expect(after(read.state, 200).at(-1)).toEqual(after(state, 200).at(-1))
   }

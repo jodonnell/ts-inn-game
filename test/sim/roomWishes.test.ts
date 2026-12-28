@@ -112,7 +112,7 @@ const mayAsk = (start: GameState): ReadonlySet<Want | undefined> =>
   )
 const LATE = stepsIn(CONFIG.phone.lateAfter, CONFIG)
 const saved = (state: GameState) => {
-  const read = readSave(writeSave(state), { world })
+  const read = readSave(writeSave(state))
   if (!read.ok) throw new Error("It can't be read")
   return read.state
 }

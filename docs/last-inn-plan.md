@@ -245,8 +245,8 @@ _Play: is one afraid for the inn while out? Does one leave something behind on p
 - [ ] 5.2 **A bot plays the four days,** with one that is careful and one that is clumsy, for one player and for two. Neither gets
       stuck, and the clumsy one falls behind and gets back up. It counts trips a day, stores each evening and the time with
       nothing to do. The numbers are set by that.
-- [ ] 5.3 **It is saved.** A game with a town can't be, and four days are an hour. No upgrade of older saves.
-- [ ] 5.4 (Built. Left: cutting what only the old beginning, now `?event=classic`, needs.) **It is the usual game.** Who starts the game gets this one, and what only the old beginning needed goes.
+- [x] 5.3 **It is saved,** as it is, whatever is added to the state. No upgrade of older saves.
+- [ ] 5.4 (Built. Left: the old beginning, `?event=classic`, goes once the inn's tests don't begin in it.) **It is the usual game.** Who starts the game gets this one, and what only the old beginning needed goes.
 - [ ] 5.5 **The staff are found outside,** as Basil is: Sally first. Each takes a room for good too, by 3.16 and 3.17. Hiring and wages go in the same step, so that there is never a game
       without a way to get them. Until then they can be hired.
 - [ ] 5.6 **The user plays all four days,** and what comes of it is written here.

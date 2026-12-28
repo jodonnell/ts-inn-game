@@ -191,7 +191,7 @@ const GROWS = [
 ] as const
 
 /** Where the puddles under a leak lie, the first one right under it. */
-export const puddlesUnder = (
+const puddlesUnder = (
   { x, y }: Place,
   { mudPatch: { width, height }, leaks }: Config,
 ): readonly Rect[] =>

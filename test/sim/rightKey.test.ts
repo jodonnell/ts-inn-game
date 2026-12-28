@@ -144,7 +144,7 @@ describe("a key brought to the desk", () => {
       expect(tapOf(before(both, two))).toEqual(talkTo(first.id))
       expect(stateOf(both, world)).toBe(both)
       // A save keeps who that was.
-      const read = readSave(writeSave(both), { world })
+      const read = readSave(writeSave(both), (data) => stateOf(data, world))
       expect(read).toMatchObject({ ok: true, state: { guests: both.guests } })
     }
   })

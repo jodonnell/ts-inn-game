@@ -142,7 +142,8 @@ export const createInnLight = (
     )
     const rain = [falls, flash] as const
     const clock = clockAt(played, config)
-    const isFirstStorm = minutesAt(played, config) < config.storm.over
+    const isFirstStorm =
+      !current.weather && minutesAt(played, config) < config.storm.over
     const weather = isFirstStorm
       ? inStorm(day, ...rain, now.around, clock.night)
       : inRain(day, ...rain, now.around)
@@ -163,7 +164,7 @@ export const createInnLight = (
       { dusk: daylight.lamps, power: now.lamps },
       daylight.sky.color,
     )
-    const wet = wetnessAt(played, config)
+    const wet = wetnessAt(current, played, config)
     // With reduced motion, no drop would come down.
     shine.wet(wet, isCalm ? 0 : wet)
     shine.burn(seconds, isFireLow(current, config))

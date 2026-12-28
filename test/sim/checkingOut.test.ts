@@ -404,7 +404,7 @@ describe("a guest who checks out at the desk", () => {
 
   it("is saved with all of it", () => {
     for (const state of [atDesk, talking, step(talking)]) {
-      const read = readSave(writeSave(state), { world })
+      const read = readSave(writeSave(state))
       if (!read.ok) throw new Error("It can't be read")
       expect(read.state).toEqual(state)
     }
@@ -651,7 +651,7 @@ describe("a whole Saturday morning", () => {
     const middles = states.filter((_, i) => i % 700 === 350)
     expect(middles.length).toBeGreaterThan(2)
     for (const middle of middles) {
-      const read = readSave(writeSave(middle), { world })
+      const read = readSave(writeSave(middle))
       if (!read.ok) throw new Error("It can't be read")
       const again = until(world, read.state, areGone, { inputs: serve })
       expect(again.at(-1)).toEqual(states.at(-1))

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { expect, it } from "vitest"
-import { gameRules, isTriedOut } from "@/src/game/session/rules"
+import { gameRules } from "@/src/game/session/rules"
 import { createToken } from "@/src/shared/net/rooms"
 import { writeSave } from "@/src/save/format"
 import { innWorld } from "@/src/sim/rooms"
@@ -23,17 +23,12 @@ it.each([
 ])(
   "is %s for both if that is tried out, and leaves what each has saved",
   async (_, beginning) => {
-    // Nor is either saved alone.
-    expect(isTriedOut(beginning(innWorld, { seed: 1, players: ["p1"] }))).toBe(
-      true,
-    )
     const state = createGame(innWorld, { seed: 1, players: ["p1", "p2"] })
-    expect(isTriedOut(state)).toBe(false)
     const other = writeSave(state, { game: createToken() })
     localStorage.setItem(KEY, other)
     const begin = (players: readonly string[]) =>
       beginning(innWorld, { seed: 1, players })
-    const game = { rules: gameRules, isTriedOut }
+    const game = { rules: gameRules }
     const host = openMenu("/?new", begin, true, game)
     host.withFriend()
     host.host()

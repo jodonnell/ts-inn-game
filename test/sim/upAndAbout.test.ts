@@ -275,7 +275,7 @@ describe("someone up in their room", () => {
       // The walk-in left mud where no save keeps it.
       const state = { ...each, mud: [] }
       expect(stateOf(state, innWorld)).toBe(state)
-      const read = readSave(writeSave(state), { world: innWorld })
+      const read = readSave(writeSave(state), (data) => stateOf(data, innWorld))
       if (!read.ok) throw new Error("It can't be read")
       expect(read.state).toEqual(state)
     }
