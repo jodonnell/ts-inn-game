@@ -1,0 +1,127 @@
+import { gameRules } from "@/src/game/session/rules"
+import { firstMorning } from "@/src/game/sim/firstMorning"
+import { goOut } from "@/src/game/sim/leaving"
+import { openingInTown } from "@/src/game/sim/opening"
+import type { WholeState } from "@/src/game/sim/state"
+import { readSave, writeSave } from "@/src/save/format"
+import { innWorld } from "@/src/sim/rooms"
+import { expect, type Page } from "@playwright/test"
+import { holdClock } from "../helpers/fastGame"
+import { areTogether, host, press, status, test } from "../helpers/friends"
+import { hasStarted } from "../helpers/newGame"
+
+/* The usual game, as players begin it with nothing in the address, and go on with it. */
+
+const USUAL = "/?new&e2e=town"
+const ALONE = "inn-game/save/alone"
+const TOGETHER = "inn-game/save/together"
+
+const now = (page: Page) =>
+  page.evaluate(() => window.__newGameTestApi!.getState())
+
+const kept = async (page: Page, key: string) => {
+  const text = await page.evaluate((key) => localStorage.getItem(key), key)
+  const read = readSave(text, gameRules.stateOf)
+  if (!read.ok) throw new Error(`The game kept can't be read: ${read.problem}`)
+  return read.state as WholeState
+}
+
+/** What of a state stays as it is in the few steps between two looks at it. */
+const sameIn = ({ seed, players, town, yard }: WholeState) => ({
+  seed,
+  ids: players.map(({ id }) => id),
+  opening: town?.opening && { at: town.opening.at, took: town.opening.took },
+  out: Object.keys(yard?.fighters ?? {}),
+})
+
+const morning = firstMorning(innWorld, { seed: 5, players: ["p1"] })
+const PLACES: [string, WholeState][] = [
+  ["the opening", openingInTown(innWorld, { seed: 5, players: ["p1"] })],
+  ["the inn", morning],
+  ["the street", goOut(morning, morning.town!)],
+]
+
+test("a new game alone begins with the opening, and is kept", async ({
+  openPage,
+}) => {
+  const page = await openPage(USUAL)
+  await press(page, "Play alone")
+  await hasStarted(page)
+  await expect(page.locator(".opening-skip")).toContainText("skip")
+  expect((await now(page)).town!.opening).toBeDefined()
+  await page.reload()
+  await expect(page.getByRole("button", { name: /^Continue/ })).toBeFocused()
+  expect((await kept(page, ALONE)).town!.opening).toBeDefined()
+})
+
+for (const [name, state] of PLACES)
+  test(`goes on in ${name} after a reload`, async ({ openPage }) => {
+    const page = await openPage(USUAL)
+    await page.evaluate(([key, text]) => localStorage.setItem(key, text), [
+      ALONE,
+      writeSave(state),
+    ] as const)
+    await page.reload()
+    await page.getByRole("button", { name: /^Continue/ }).press("Enter")
+    await hasStarted(page)
+    expect(sameIn(await now(page))).toEqual(sameIn(state))
+
+    // And again, from what this game has kept by itself
+    await page.reload()
+    await page.getByRole("button", { name: /^Continue/ }).press("Enter")
+    await hasStarted(page)
+    expect(sameIn(await now(page))).toEqual(sameIn(state))
+  })
+
+test("a new game takes the place of the one kept, once that is confirmed", async ({
+  openPage,
+}) => {
+  const page = await openPage(USUAL)
+  await page.evaluate(([key, text]) => localStorage.setItem(key, text), [
+    ALONE,
+    writeSave(morning),
+  ] as const)
+  await page.reload()
+  await press(page, "Play alone")
+  await press(page, "Start a new game")
+  await hasStarted(page)
+  const { seed, town } = await now(page)
+  expect(town!.opening).toBeDefined()
+  await expect.poll(async () => (await kept(page, ALONE)).seed).toBe(seed)
+})
+
+test("two friends begin with the opening, and go on with it", async ({
+  openPage,
+  openElsewhere,
+}) => {
+  test.setTimeout(120_000)
+  const ana = await openPage(USUAL)
+  const usual = (link: string) => link.replace("e2e=1", "e2e=town")
+  const bo = await openElsewhere(usual(await host(ana)))
+  await bo.getByLabel("Your name").fill("Bo")
+  await press(bo, "Join")
+  await expect(status(bo)).toHaveText(/^Ana is here/)
+  await holdClock([ana, bo], true)
+  for (const page of [bo, ana]) await press(page, "Ready")
+  await areTogether(ana, bo)
+  await holdClock([ana, bo], false)
+  for (const page of [ana, bo]) {
+    expect((await now(page)).town!.opening).toBeDefined()
+    await expect(page.locator(".opening-skip")).toContainText("skip")
+  }
+  await expect
+    .poll(async () => (await kept(bo, TOGETHER)).players.length)
+    .toBe(2)
+
+  await ana.reload()
+  const left = await kept(ana, TOGETHER)
+  await bo.goto(usual(await host(ana)))
+  await bo.reload()
+  await press(bo, "Join")
+  await expect(status(bo)).toHaveText(/^Ana is here/)
+  await holdClock([ana, bo], true)
+  for (const page of [ana, bo]) await press(page, "Ready")
+  await areTogether(ana, bo)
+  for (const page of [ana, bo])
+    expect(sameIn(await now(page))).toEqual(sameIn(left))
+})
