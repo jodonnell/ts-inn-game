@@ -7,6 +7,8 @@ import {
   Scene,
   WebGLRenderer,
   WebGLRenderTarget,
+  type Material,
+  type Object3D,
 } from "three"
 import { STEPS_PER_SECOND } from "@/src/shared/sim/pace"
 import type { FightingInput } from "@/src/outside/combat/sim/yard/input"
@@ -133,6 +135,20 @@ export type Postcard = Readonly<{
   middle: Readonly<{ x: number; z: number }>
   zoom: number
   sign?: SpelledSign
+  /** Somebody looks through a camera: they see who is there, and into the house in its middle. */
+  isCamera?: true
+}>
+
+/** What else stands or lies there, of a game that has more than the town does. */
+export type Extra = Readonly<{
+  group: Object3D
+  /** Before each picture: `isSeen` says whether one sees a place now. */
+  show: (
+    state: StreetState,
+    seconds: number,
+    isSeen: (at: Point) => boolean,
+  ) => void
+  dispose: () => void
 }>
 
 /** A light of its own, such as a fire, by its place in units. */
@@ -163,6 +179,8 @@ type Options = Readonly<{
   hearths?: (state: StreetState) => readonly Hearth[]
   /** Whether one has a flashlight on. */
   hasTorch?: (state: StreetState) => boolean
+  /** Makes what else there is, of the material of the town. */
+  extra?: (material: Material) => Extra
   /** What this player does right now, between two steps. */
   live: () => FightingInput
   aimsBy: () => "mouse" | "stick"
@@ -224,6 +242,7 @@ export const createYardView = ({
   isCalm = () => false,
   hearths,
   hasTorch,
+  extra: makeExtra,
   live,
   aimsBy,
   container,
@@ -338,6 +357,8 @@ export const createYardView = ({
     around &&
     createHomeSign(home, homeMaterial, around.plan.lakeside)
   if (sign) scene.add(sign.group)
+  const extra = makeExtra?.(surfaces.material)
+  if (extra) scene.add(extra.group)
   raid?.cover(scene)
   const camera = createYardCamera()
   const motion = window.matchMedia("(prefers-reduced-motion: reduce)")
@@ -572,7 +593,7 @@ export const createYardView = ({
     const drawnFoes = new Map<string, Point>()
     for (const [id, foe] of Object.entries(yard.foes)) {
       const place = places(id, was.foes[id] ?? foe, foe, ahead, passed)
-      const share = raid?.shown(id, place) ?? 1
+      const share = postcard?.isCamera ? 1 : (raid?.shown(id, place) ?? 1)
       if (share === 0) {
         cast.hide(id)
         continue
@@ -594,6 +615,14 @@ export const createYardView = ({
       if (foe.does === "runs" && Math.random() < seconds * 18)
         effects.dust(spot.x, spot.z)
     }
+    extra?.show(
+      current,
+      seconds,
+      (at) =>
+        (postcard !== undefined && postcard !== null) ||
+        !raid ||
+        raid.isInSight(at),
+    )
     const night = current.town?.night
     const nightBefore = previous.town?.night
     /** Who goes with one, once one has got them out, and whether they are seen. */
@@ -648,6 +677,11 @@ export const createYardView = ({
     flying.showPuddles(yard, now)
     flying.showLanes(known, now, foeAt, night?.first && FIRST_YARD)
     const shaken = effects.show(moving, motion.matches)
+    const { x: midX, z: midZ } = view.middle
+    /** Whose roof is open. */
+    const inside = postcard?.isCamera
+      ? { x: midX * UNITS, y: midZ * UNITS }
+      : own
     if (town) {
       const seen = (id: string) => shown.get(id) ?? []
       const { exposure, day } = town.show({
@@ -660,8 +694,8 @@ export const createYardView = ({
           ...([current.weather, nowOf(current, alpha)] as const),
           ...([motion.matches, strikesOf?.(current)] as const),
         ),
-        own: own && inTiles(own),
-        roof: roofOver(own),
+        own: inside && inTiles(inside),
+        roof: roofOver(inside),
         players: Object.keys(yard.fighters).flatMap(seen),
         // Who only stands somewhere isn't given away by a roof that opens.
         foes: Object.entries(yard.foes).flatMap(([id, { does, x, y }]) => {
@@ -845,6 +879,7 @@ export const createYardView = ({
       drops?.dispose()
       fillers?.dispose()
       sign?.dispose()
+      extra?.dispose()
       homeMaterial?.dispose()
       renderer.dispose()
       renderer.forceContextLoss()

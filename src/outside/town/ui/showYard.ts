@@ -1,6 +1,8 @@
 import { Howler } from "howler"
+import type { Material } from "three"
 import {
   createYardView,
+  type Extra,
   type Hearth,
   type MinuteOf,
   type NowOf,
@@ -52,6 +54,7 @@ type YardOptions = Readonly<{
   isCalm?: (state: StreetState) => boolean
   hearths?: (state: StreetState) => readonly Hearth[]
   hasTorch?: (state: StreetState) => boolean
+  extra?: (material: Material) => Extra
   playerId: string
   /** What the player does in a fight, and their controls for all else. */
   fight: StreetControls
@@ -92,6 +95,7 @@ export const showYard = ({
   isCalm,
   hearths,
   hasTorch,
+  extra,
   forStreet,
   calledFor,
   musicSetting = "on",
@@ -121,6 +125,7 @@ export const showYard = ({
         isCalm,
         hearths,
         hasTorch,
+        extra,
       },
       live: fight.live,
       aimsBy: fight.aimsBy,
