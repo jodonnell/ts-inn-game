@@ -19,8 +19,13 @@ const TOGETHER = "inn-game/save/together"
 const now = (page: Page) =>
   page.evaluate(() => window.__newGameTestApi!.getState())
 
+/** The game kept, once there is one: it is saved a little after it begins. */
 const kept = async (page: Page, key: string) => {
-  const text = await page.evaluate((key) => localStorage.getItem(key), key)
+  const found = await page.waitForFunction(
+    (key) => localStorage.getItem(key),
+    key,
+  )
+  const text = await found.jsonValue()
   const read = readSave(text, gameRules.stateOf)
   if (!read.ok) throw new Error(`The game kept can't be read: ${read.problem}`)
   return read.state as WholeState
@@ -100,7 +105,7 @@ test("two friends begin with the opening, and go on with it", async ({
   test.setTimeout(120_000)
   const ana = await openPage(USUAL)
   const usual = (link: string) => link.replace("e2e=1", "e2e=town")
-  const bo = await openElsewhere(usual(await host(ana)))
+  let bo = await openElsewhere(usual(await host(ana)))
   await bo.getByLabel("Your name").fill("Bo")
   await press(bo, "Join")
   await expect(status(bo)).toHaveText(/^Ana is here/)
@@ -112,14 +117,14 @@ test("two friends begin with the opening, and go on with it", async ({
     expect((await now(page)).town!.opening).toBeDefined()
     await expect(page.locator(".opening-skip")).toContainText("skip")
   }
-  await expect
-    .poll(async () => (await kept(bo, TOGETHER)).players.length)
-    .toBe(2)
+  for (const page of [ana, bo])
+    expect((await kept(page, TOGETHER)).players).toHaveLength(2)
 
   await ana.reload()
   const left = await kept(ana, TOGETHER)
-  await bo.goto(usual(await host(ana)))
-  await bo.reload()
+  // Bo's window is shut, and the link opened in the same browser.
+  await bo.close()
+  bo = await openElsewhere(usual(await host(ana)))
   await press(bo, "Join")
   await expect(status(bo)).toHaveText(/^Ana is here/)
   await holdClock([ana, bo], true)
