@@ -5,7 +5,9 @@ import { TOWN_CONFIG as CONFIG } from "@/src/game/sim/config"
 import { goOut } from "@/src/game/sim/leaving"
 import type { WholeState } from "@/src/game/sim/state"
 import { homeHudOf } from "@/src/game/ui/homeHud"
-import { MENDS } from "@/src/outside/town/sim/gives"
+import { MADE_BY_ARMORER, MENDS, WARES } from "@/src/outside/town/sim/gives"
+import { packOf, whatIn } from "@/src/outside/town/sim/packing"
+import { wayToDesk } from "@/src/sim/beds"
 import { NIGHT } from "@/src/outside/town/sim/numbers"
 import { moneyOf } from "@/src/sim/money"
 import { innWorld } from "@/src/sim/rooms"
@@ -124,6 +126,50 @@ describe.each([[["ann"]], [["ann", "bob"]]])(
       } as const
       const hungry = withBlue(withTown(rich, { residents: { armorer } }), 0)
       expect(actIn(hungry)).toMatchObject({ line: "armorerIsHungry" })
+    })
+
+    describe("and what he makes later on", () => {
+      const [ware] = MADE_BY_ARMORER
+      const { price, needs } = WARES[ware]
+      /** At his work, with what it costs in the chest. */
+      const chest = packOf(Array.from({ length: needs.metal }, () => "metal"))
+      const atWork = until(
+        withTown(withBlue(rich, 1), { chest }),
+        (state) => {
+          const { place } = state.town!.residents.armorer!
+          const desk = wayToDesk(innWorld, Object.keys(state.livedIn!)[0])!.down
+          return place.x === desk.x && place.y === desk.y
+        },
+        {},
+        3000,
+      )
+      const there = besideHim(atWork)
+
+      it("is one more for all who have one, for money and scrap metal", () => {
+        expect(actIn(there)).toEqual({ kind: "buy", ware, can: true })
+        const has = press(there)
+        expect(has.town!.owns).toEqual([ware])
+        expect(has.town!.people.ann.blue).toBe(2)
+        if (players.length > 1)
+          expect(has.town!.people.bob.blue).toBeUndefined()
+        expect(moneyOf(has)).toBe(moneyOf(there) - price)
+        expect(whatIn(has.town!.chest)).toEqual([])
+        expect(sent(has)).toEqual(has)
+        expect(actIn(besideHim(has))?.kind).not.toBe("buy")
+        const out = goOut(has, has.town!)
+        expect(out.yard!.fighters.ann.blue).toEqual({ left: 2, most: 2 })
+        // Both broken, he mends one after the other.
+        const once = press(besideHim(withBlue(has, 0)))
+        expect(once.town!.people.ann.blue).toBe(1)
+        expect(moneyOf(once)).toBe(moneyOf(has) - MENDS)
+      })
+
+      it("isn't made without all of it, nor away from his work", () => {
+        const poor = withTown(there, { chest: [] })
+        expect(actIn(poor)).toMatchObject({ kind: "buy", can: false })
+        expect(press(poor).town!.owns).toEqual([])
+        expect(actIn(withTown(rich, { chest }))?.kind).not.toBe("buy")
+      })
     })
 
     it("is on the screen at the inn too, and he remarks on a broken one", () => {

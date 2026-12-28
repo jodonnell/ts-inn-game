@@ -44,6 +44,7 @@ import {
   residentsIn,
   roomOf,
   servesNow,
+  wareOf,
   sleeps,
   withResident,
   withRoomFor,
@@ -302,7 +303,9 @@ export const actOf = (
       (one, other) =>
         farBetween(one.place, place) - farBetween(other.place, place),
     )[0]?.ware
-  if (ware) return { kind: "buy", ware, can: canBuy(state, ware) }
+  const made = mender && wareOf(world, state, mender, config)
+  const next = ware ?? made
+  if (next) return { kind: "buy", ware: next, can: canBuy(state, next) }
   if (isAtGenerator(world, place, config))
     return { kind: "refuel", lacks: lacksFor(state) }
   const { tap } = interactionsOf(world, state, player, config)
@@ -419,9 +422,20 @@ export const doAct = (
       for (const each of ["wood", "metal"] as const)
         for (let i = 0; i < needs[each]; i += 1)
           left = takenOut(left, each) ?? left
+      const owns = [...town.owns, act.ware]
+      // Another blue heart comes whole.
+      const more = blueWith(owns) - blueWith(town.owns)
+      const people = Object.fromEntries(
+        Object.entries(town.people).map(([id, each]) => [
+          id,
+          more > 0 && each.blue !== undefined
+            ? { ...each, blue: each.blue + more }
+            : each,
+        ]),
+      )
       return {
         ...withCost(state, price),
-        town: { ...left, owns: [...town.owns, act.ware] },
+        town: { ...left, owns, ...(more > 0 && { people }) },
       }
     }
     case "mend": {

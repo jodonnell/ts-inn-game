@@ -452,6 +452,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       magazine: "Larger magazine",
       backpack: "Larger backpack",
       filter: "Filter for the mask, to stay out longer",
+      plate: "Second plate, one more blue heart",
     },
     price: (dollars, needs) =>
       [...(dollars > 0 ? [`$${dollars}`] : []), ...needs].join(" + "),
@@ -879,6 +880,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       magazine: "Cargador más grande",
       backpack: "Mochila más grande",
       filter: "Filtro para la máscara, para aguantar más fuera",
+      plate: "Segunda plancha, un corazón azul más",
     },
     price: (dollars, needs) =>
       [...(dollars > 0 ? [`$${dollars}`] : []), ...needs].join(" + "),

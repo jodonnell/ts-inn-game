@@ -10,6 +10,7 @@ import { AS_GUEST } from "@/src/sim/townSeen"
 import { findRoom, type Place, type World } from "@/src/sim/world"
 import { chance } from "@/src/outside/combat/sim/yard/chance"
 import { DAY } from "@/src/outside/town/sim/hours"
+import { MADE_BY_ARMORER, type WareId } from "@/src/outside/town/sim/gives"
 import type { LineId } from "@/src/outside/town/sim/lines"
 import { RESCUED, type RescuedId } from "@/src/outside/town/sim/place"
 import { TOWN_CONFIG } from "./config"
@@ -61,6 +62,8 @@ export type Who = Readonly<{
     gives: LineId
     /** and one that is broken mended, with these. */
     mends: LineId
+    /** What they make at their work, one after the other. */
+    makes: readonly WareId[]
   }>
   /** That at work goes by what there is for it. */
   saysAtWork?: (town: Town) => LineId
@@ -83,6 +86,7 @@ export const RESIDENTS: Readonly<Record<RescuedId, Who>> = {
     serves: {
       ...{ from: 7 * 60 + 15, until: DAY.evening },
       ...{ gives: "armorerPlate", mends: "armorerMends" },
+      makes: MADE_BY_ARMORER,
     },
     ...{ thanks: "armorerThanks", tells: "armorerTells" },
     says: {
@@ -164,6 +168,33 @@ export const servesNow = (
   return minute >= serves.from && minute < serves.until ? serves : null
 }
 
+/** Whether one of them who can work is where they do. */
+const isAtWork = (
+  world: World,
+  state: WholeState,
+  who: RescuedId,
+  config: Config,
+): boolean => {
+  const { place } = state.town!.residents[who]!
+  const work = RESIDENTS[who].worksAt(world, config, roomOf(state, who)!)
+  return (
+    work !== null && findRoom(world, place) === findRoom(world, work.beside)
+  )
+}
+
+/** What one of them would make next who is at work, if there is anything left to make. */
+export const wareOf = (
+  world: World,
+  state: WholeState,
+  who: RescuedId,
+  config: Config,
+): WareId | undefined =>
+  isAtWork(world, state, who, config)
+    ? servesNow(state, who, config)?.makes.find(
+        (each) => !state.town!.owns.includes(each),
+      )
+    : undefined
+
 /** What one of them says who has nothing new to tell. */
 export const asTheyDo = (
   world: World,
@@ -171,15 +202,11 @@ export const asTheyDo = (
   who: RescuedId,
   config: Config,
 ): LineId => {
-  const { says, saysAtWork, worksAt, canWork } = RESIDENTS[who]
+  const { says, saysAtWork, canWork } = RESIDENTS[who]
   const lack = lackOf(state, who)
   if (lack) return says[lack]
   if (!canWork(state, config)) return says.cannot
-  const { place } = state.town!.residents[who]!
-  const work = worksAt(world, config, roomOf(state, who)!)
-  const isThere =
-    work !== null && findRoom(world, place) === findRoom(world, work.beside)
-  if (!isThere) return says.rest
+  if (!isAtWork(world, state, who, config)) return says.rest
   return saysAtWork?.(state.town!) ?? says.work
 }
 
