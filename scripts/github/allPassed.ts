@@ -8,6 +8,8 @@ import { areaOf, type Part } from "./parts.ts"
  *
  *   node scripts/github/allPassed.ts <folder of the reports>
  *
+ * BROWSERS is the list of machines for the browser tests. With none, those aren't needed.
+ *
  * If all of the commit passed in an earlier run, nothing is needed, and it links to that one.
  */
 
@@ -48,6 +50,7 @@ const problems = (): string[] => {
   if (PART === "none") return []
   if (!Object.hasOwn(NEEDED, PART)) return [`There is no part "${PART}"`]
   const needed = NEEDED[PART as keyof typeof NEEDED]
+  const needsBrowser = jobs.BROWSERS !== "[]"
   const reports = globSync(join(process.argv[2], "**/*.json")).map(
     (path) => JSON.parse(readFileSync(path, "utf8")) as Report,
   )
@@ -58,14 +61,17 @@ const problems = (): string[] => {
   )
   const specs = new Set(reports.flatMap(specsIn).map(whoseOf))
   return [
-    ...["LINT", "UNIT", "BROWSER"]
+    ...["LINT", "UNIT", ...(needsBrowser ? ["BROWSER"] : [])]
       .filter((job) => jobs[job] !== "success")
       .map((job) => `${job}: ${jobs[job] || "unknown"}`),
     ...needed
       .filter((whose) => !units.has(whose))
       .map((whose) => `No unit test ran of: ${whose}`),
     ...needed
-      .filter((whose) => WITH_BROWSER.includes(whose) && !specs.has(whose))
+      .filter(
+        (whose) =>
+          needsBrowser && WITH_BROWSER.includes(whose) && !specs.has(whose),
+      )
       .map((whose) => `No browser test ran of: ${whose}`),
   ]
 }

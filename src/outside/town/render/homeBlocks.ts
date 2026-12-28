@@ -301,7 +301,7 @@ const skylight = (
     [1, 1],
   ]) {
     const [x, z] = [along + dx * 0.29, f * 0.64 + dz * 0.22]
-    m.with({ glow: 0.75 }, () =>
+    m.with({ glow: 1.5 }, () =>
       m.patch(
         [
           on(x - 0.25, z + 0.18, 0.08),
@@ -309,7 +309,7 @@ const skylight = (
           on(x + 0.25, z - 0.18, 0.08),
           on(x - 0.25, z - 0.18, 0.08),
         ],
-        0xe8963e,
+        0xab6d2a,
       ),
     )
   }

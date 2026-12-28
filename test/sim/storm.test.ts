@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { CONFIG, type Config } from "@/src/sim/config"
-import { nearnessOf, stormStrengthAt, strikesOf } from "@/src/sim/storm"
+import { nearnessOf } from "@/src/shared/sim/lightning"
+import { stormStrengthAt, strikesOf } from "@/src/sim/storm"
 
 /** The step of the first day it is so many hours after midnight, or later. */
 const stepAt = (hour: number) =>
@@ -58,7 +59,9 @@ describe("lightning", () => {
       .map(({ step }, i) => (step - strikes[i].step) / stepsPerSecond)
 
   it("is the same every time, and another storm has its own", () => {
-    expect(strikesOf()).toEqual(strikesOf())
+    expect(strikesOf({ ...CONFIG })).toEqual(strikesOf())
+    // And they are worked out once, as they are asked for in every picture.
+    expect(strikesOf()).toBe(strikesOf())
     expect(storms[1]).not.toEqual(storms[2])
   })
 

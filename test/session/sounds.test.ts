@@ -15,7 +15,8 @@ import { CONFIG, type Config } from "@/src/sim/config"
 import { quietInn as innWorld } from "../quietInn"
 import { stepsIn } from "@/src/sim/clock"
 import { type GameState, type Guest, type Mouse } from "@/src/sim/state"
-import { nearnessOf, strikesOf } from "@/src/sim/storm"
+import { nearnessOf } from "@/src/shared/sim/lightning"
+import { strikesOf } from "@/src/sim/storm"
 import type { Place } from "@/src/sim/world"
 import {
   at as inRoomAt,

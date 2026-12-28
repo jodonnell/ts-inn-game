@@ -12,20 +12,18 @@
   `test/outside/`, `test/shared/`, `test/game/`, and else the inn's.
 - To run all of one side, with the tests of the game on top: `npm run test:inn` or `npm run test:outside`, and in the
   browser `npm run test:e2e:inn` or `npm run test:e2e:outside`.
-  Of these only the ones that draw: `npm run test:e2e:inn:draws` or `npm run test:e2e:outside:draws`. Use those before a
-  merge into any branch but `main`, if only one side changed. `npm run test:e2e:draws`, which runs all that draw, is for `main`.
+  Of these only the ones that draw: `npm run test:e2e:inn:draws` or `npm run test:e2e:outside:draws`. `npm run test:e2e:draws`
+  runs all that draw, and is part of a deploy.
 - GitHub does the checking in place of this computer, wherever it can. Here run only the tests that you need while you
-  write, and those that draw, which GitHub can't. Leave lint, type checks and all other tests to it: run
+  write, and those that draw, which GitHub can't. Leave lint, type checks and unit tests to it: run
   `npm run prettier`, commit, push the branch, and have `scripts/github/wait.sh` wait for it in the background while you
   go on. Not whole suites here, unless GitHub can't be reached.
 - How often to push is up to your judgement. The point is that a regression doesn't go unnoticed for long, and is
   easy to trace to the commit that brought it in. Usually that means after each commit. With a row of commits that only
   move code, push a few together. A newer push stops the run before it, so let one end where a change is risky, and say
   in your report what wasn't checked.
-- Before merging into `main`, merge the latest `main` in and have all tests pass on that commit, of every area: see
-  "Tests at GitHub". Not for a deploy or for every commit. Nor if the branch changes no code of the game or
-  its tests: `git diff --stat origin/main...HEAD` shows only docs, `AGENTS.md`, `.claude/`, or scripts and settings
-  that neither of them needs to work. Lint and type checks are enough then, and for docs alone not even those. A spec
+- All tests run only before a deploy, not before a merge: see "Tests at GitHub". So a browser test that your change can break
+  runs only if you run it: before a merge into `main`, run the specs that cover what changed, also those that draw. A spec
   that fails now and then has a race in it to be fixed: don't just rerun it.
 - Tests, lint and type checks wait for their turn over all worktrees, in two lines: one for whole suites
   (`npm run test`, `npm run test:e2e`, and the parts of them such as `test:inn`, `test:e2e:draws` and `:undrawn`), one for the smaller runs, lint and type
@@ -69,25 +67,25 @@ better than a forced one, and nothing is built just for the story.
 
 ## Tests at GitHub
 
-GitHub runs lint, type checks, the unit tests and the browser tests that don't draw, for each push to any branch but
-`deploy` (`.github/workflows/tests.yml`). Its machines have no graphics card, so the browser tests that draw stay here.
+GitHub runs lint, type checks and the unit tests for each push to any branch but `deploy` (`.github/workflows/tests.yml`).
+The browser tests run there only when asked for, and those that draw only here, as its machines have no graphics card.
 
 It runs only the inn's tests if a branch changes only the inn, and only the outside's if it changes only that, both with
-those of the game on top. For all else, and in any doubt, it runs all (`scripts/github/parts.ts`). A branch is compared
-with `main`, or with `combat` if it was made from that. `main` and `combat` themselves always run all. "All passed" fails
-unless all that was chosen ran. A commit that passed all of them in an earlier run isn't tested again when it is pushed
-elsewhere: "All passed" then links to that run (`scripts/github/earlierRun.ts`). One started by hand always runs all.
+those of the game on top. For all else, and in any doubt, it runs all unit tests (`scripts/github/parts.ts`). A branch is
+compared with `main`, or with `combat` if it was made from that. `main` and `combat` themselves always run all of those.
+"All passed" fails unless all that was chosen ran.
 
-- **Before a merge into `main`**, in this order, so that all is tested once:
-  1. Merge the latest `main` in, and push the branch.
-  2. `scripts/github/wait.sh --all` has all tests run for that commit, waits for them and says what failed. It takes some
-     five minutes, so in the background. Meanwhile `npm run test:e2e:draws` runs the rest here. Both have to pass.
-  3. Push that same commit to `main`, with nothing added: a new commit, also of a merge, is tested all over again. If `main`
-     got something else meanwhile, start again at 1.
-
-  During the work run only the tests that a change affects, and no whole suite here just before the one at GitHub.
-  Without `--all`, `wait.sh` waits for what the push ran.
-- **Several branches at once:** merge them into one, and run both once for all of them.
+- **Before a merge into `main`:** merge the latest `main` in, push the branch, and have `scripts/github/wait.sh` say that it
+  passed. Run the browser specs that cover what changed here meanwhile. Then push that same commit to `main`. If `main` got something else meanwhile,
+  start again. A branch that changes only docs needs none of it.
+- **Before a deploy** all tests run: `npm run deploy` does that by itself, with `npm run test:release`, and stops if any fails. The
+  commit has to be pushed first. It takes some ten minutes, so in the background. A commit whose tests at GitHub all passed before isn't
+  tested there again (`scripts/github/earlierRun.ts`). `scripts/github/wait.sh --all` runs only GitHub's part.
+- **If that fails**, find the commit that brought it in with `git bisect` and the one spec, rather than whole suites. Solve it on
+  `main` before anything else is merged.
+- **This is a trial.** The deploy ends with a review of how it goes. Do what its lines "EXPLAIN" and "ASK THE USER" say, by
+  `docs/full-test-runs.md`, which also says what you may decide by yourself.
+- **Several branches at once:** merge them into one, and have that tested once for all of them.
 - **To see more of a failure:** `gh run view <run> --log-failed`, or on a VM
   `gh api repos/{owner}/{repo}/actions/jobs/<job>/logs`. What was on the page of a browser test is in
   `gh run download <run> -p 'failed-*'`. The page of the run lists the slowest test files.

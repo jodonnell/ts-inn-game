@@ -23,15 +23,22 @@ import { frontOf } from "../helpers/newGame"
 import { countPrograms } from "../helpers/programs"
 
 const PLAYERS = ["p1", "p2"] as const
-const evening = (players: readonly string[]): WholeState => {
+const evening = (
+  players: readonly string[],
+  minute: number = DAY.evening,
+): WholeState => {
   const state = afternoonInTown(innWorld, { seed: 5, players })
   const now = minutesIntoDay(timeOf(state, TOWN_CONFIG), TOWN_CONFIG)
-  const step = state.step + Math.round(stepsIn(DAY.evening - now, TOWN_CONFIG))
+  const step = state.step + Math.round(stepsIn(minute - now, TOWN_CONFIG))
   return { ...state, step }
 }
 /** Outside, there, with nobody about. */
-const outAt = (at: Point, more: Partial<Night> = {}): WholeState => {
-  const state = evening(PLAYERS.slice(0, 1))
+const outAt = (
+  at: Point,
+  more: Partial<Night> = {},
+  minute?: number,
+): WholeState => {
+  const state = evening(PLAYERS.slice(0, 1), minute)
   const out = goOut(state, state.town!)
   const yard = out.yard!
   const own = { ...yard.fighters.p1, ...at }
@@ -340,5 +347,25 @@ test("nothing that one does outside makes a shader anew @draws", async ({
   await expect
     .poll(async () => (await stateOf(page)).town!.night!.searches.p1)
     .toBeUndefined()
+  expect(await programs()).toBe(before)
+})
+
+test("the power of the inn goes out while one is out there, and that makes no shader anew @draws", async ({
+  page,
+}) => {
+  const programs = await countPrograms(page)
+  const state = outAt(beforeShelf, {}, DAY.evening - 60)
+  // It is just enough to be out there first.
+  const tank = Math.round(stepsIn(10, TOWN_CONFIG)) * 4
+  await open(page, { ...state, town: { ...state.town!, tank } })
+  await expect(hearts(page)).toBeVisible()
+  await isOpen(page)
+  const before = await programs()
+  expect(before).toBeGreaterThan(0)
+  await expect
+    .poll(async () => (await stateOf(page)).power, { timeout: 20_000 })
+    .toMatchObject({ noFuel: true })
+  await page.waitForTimeout(2000)
+  expect((await stateOf(page)).yard).toBeDefined()
   expect(await programs()).toBe(before)
 })

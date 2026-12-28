@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 import { act, fireEvent, render, screen } from "@testing-library/react"
 import { createControls, type Controls } from "@/src/session/controls"
 import type { Action } from "@/src/shared/session/devices"
+import { asked, firstWeather } from "@/src/shared/sim/weather"
 import { ceremonyOf } from "@/src/sim/ceremony"
 import { MINUTES_PER_DAY, stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
@@ -310,6 +311,15 @@ describe("a word about tomorrow's weather, on the report", () => {
     const { newDay, startMinute } = CONFIG
     const minute = rain * MINUTES_PER_DAY + newDay + 30 - startMinute
     await mount({ ...evening(rain - 1), step: stepsIn(minute, CONFIG) })
+    expect(said()).toBe("Rain tomorrow.")
+  })
+
+  it("goes by the game's own weather, if it has any", async () => {
+    // None on any day until then
+    const weather = firstWeather(1, storm + 1, [])
+    const { show } = await mount({ ...evening(rain - 1), weather })
+    expect(said()).toBeNull()
+    await show({ ...evening(rain - 1), weather: asked(1, "rain", 0) })
     expect(said()).toBe("Rain tomorrow.")
   })
 

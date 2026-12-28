@@ -1,6 +1,13 @@
-import { minutesAt, stepsIn } from "./clock"
+import {
+  spellsOn,
+  STEPS_PER_MINUTE,
+  strikesAbout,
+  weatherAt,
+  type Weather,
+} from "@/src/shared/sim/weather"
+import { dayOf, MINUTES_PER_DAY, minutesAt, stepsIn } from "./clock"
 import { CONFIG, type Config } from "./config"
-import { randomBelow, seedRandom } from "@/src/shared/sim/random"
+import { strikesIn, type Strike } from "@/src/shared/sim/lightning"
 import type { GameState } from "./state"
 
 /*
@@ -9,6 +16,10 @@ import type { GameState } from "./state"
  * follows from the step alone, so it is the same on every
  * screen without anything being sent. Only a storm that is an event of a later day is in
  * the state, so whoever asks how hard it rains asks `rainIn`.
+ *
+ * A game with a town has none of these, but the weather of all around it, which is in its
+ * state: see weather.ts in src/shared. Only `spellsOf`, `rainIn` and `strikesFor` know that
+ * there are two kinds of game. Once the other is gone, they lose what is planned.
  */
 
 /** Some hours of rain on a later day, by minutes after the game's first midnight. */
@@ -60,27 +71,31 @@ export const stormStrengthAt = (
   )
 }
 
-type Stormy = Pick<GameState, "stormIn">
+type Stormy = Pick<GameState, "stormIn" | "weather">
 
 /**
  * Whether it storms on a day on which nobody goes out for that, but to work, at a time in
  * minutes since the game's first midnight: see stormIn.ts.
  */
-export const isStormedIn = ({ stormIn }: Stormy, now: number): boolean =>
-  stormIn !== null && now >= stormIn.from && now < stormIn.until
+export const isStormedIn = (
+  { stormIn }: Pick<GameState, "stormIn">,
+  now: number,
+): boolean => stormIn !== null && now >= stormIn.from && now < stormIn.until
 
 /**
  * How hard it rains in a state after some steps of play, from 0 to 1 as in the storm: also
  * in one that lasts all day, which has no lightning. The step may be between two steps.
  */
 export const rainIn = (
-  { stormIn }: Stormy,
+  { stormIn, weather }: Stormy,
   step: number,
   config: Config = CONFIG,
 ): number => {
-  const planned = stormStrengthAt(step, config)
-  if (!stormIn) return planned
   const now = minutesAt(step, config)
+  const planned = weather
+    ? weatherAt(weather, now).strength
+    : stormStrengthAt(step, config)
+  if (!stormIn) return planned
   const { from, until } = stormIn
   return Math.max(
     planned,
@@ -88,78 +103,20 @@ export const rainIn = (
   )
 }
 
-/** A flash of lightning, and the thunder that follows it. */
-export type Strike = Readonly<{
-  /** Of play */
-  step: number
-  /** How many steps later its thunder is heard: the further off, the more. */
-  thunderAfter: number
-}>
-
-/** How long thunder takes from the nearest and the furthest strikes. */
-const THUNDER_SECONDS = { nearest: 0.6, furthest: 4 }
-/** Between two strikes while the storm is at its worst. */
-const GAP_SECONDS = { least: 12, most: 26 }
-/** This much longer it can be as the storm ends. */
-const CALMER = 2.5
-/** A storm weaker than this has no more lightning. */
-const WEAKEST = 0.1
-
-/** How near a strike is: 1 right outside, and 0 far away. */
-export const nearnessOf = (
-  { thunderAfter }: Strike,
-  { stepsPerSecond }: Config = CONFIG,
-): number => {
-  const { nearest, furthest } = THUNDER_SECONDS
-  const seconds = thunderAfter / stepsPerSecond
-  const far = (seconds - nearest) / (furthest - nearest)
-  return 1 - Math.min(1, Math.max(0, far))
-}
-
-const mix = (from: number, to: number, share: number) =>
-  from + (to - from) * share
-
-/** Every strike of one storm, in order, given how strong it is at each step. */
-const strikesIn = (
-  strengthAt: (step: number) => number,
-  { from, until }: Readonly<{ from: number; until: number }>,
-  { seed }: Readonly<{ seed: number }>,
-  { stepsPerSecond }: Config,
-): readonly Strike[] => {
-  let random = seedRandom(seed)
-  /** Anything from 0 to 1. */
-  const chance = () => {
-    const drawn = randomBelow(random, 1001)
-    random = drawn.random
-    return drawn.value / 1000
-  }
-  const inSteps = (seconds: number) => Math.round(seconds * stepsPerSecond)
-  const nextAfter = (step: number): Strike => {
-    const { least, most } = GAP_SECONDS
-    const calm = 1 - strengthAt(step)
-    const gap = mix(least, most, chance()) * mix(1, CALMER, calm)
-    const { nearest, furthest } = THUNDER_SECONDS
-    // At first from anywhere, and at the end only from the further half.
-    const far = mix(chance(), (1 + chance()) / 2, calm)
-    return {
-      step: step + inSteps(gap),
-      thunderAfter: inSteps(mix(nearest, furthest, far)),
-    }
-  }
-  const strikes: Strike[] = []
-  let next = nextAfter(from)
-  while (next.step < until) {
-    strikes.push(next)
-    next = nextAfter(next.step)
-  }
-  return strikes.filter(({ step }) => strengthAt(step) > WEAKEST)
-}
+/** What was worked out, as it is asked for in every step and picture. */
+const PLANNED = new WeakMap<Config, readonly Strike[]>()
 
 /**
  * Every strike there is, in order: of the storm, and then of later days. The same
  * ones come in every game: the state keeps no seed that stays as it is for a whole game.
  */
 export const strikesOf = (config: Config = CONFIG): readonly Strike[] => {
+  let strikes = PLANNED.get(config)
+  if (!strikes) PLANNED.set(config, (strikes = planStrikes(config)))
+  return strikes
+}
+
+const planStrikes = (config: Config): readonly Strike[] => {
   const { seed, over } = config.storm
   const stepAt = (minute: number) =>
     stepsIn(minute - config.startMinute, config)
@@ -179,3 +136,39 @@ export const strikesOf = (config: Config = CONFIG): readonly Strike[] => {
   )
   return [...ofStorm, ...later]
 }
+
+/** The spells of a day at the inn, which is counted as in `dayOf`. */
+export const spellsOf = (
+  weather: Weather | undefined,
+  day: number,
+  config: Config,
+): readonly Spell[] => {
+  if (!weather)
+    return config.weather.filter(({ from }) => dayOf(from, config) === day)
+  return spellsOn(weather, day).map(({ is, seed, ...spell }): Spell => {
+    if (is !== "thunderstorm") return spell
+    const { after, by } = config.lightningCuts
+    const up = day * MINUTES_PER_DAY + config.bedtime.wakeAt
+    const begins = Math.max(spell.full, up)
+    return {
+      ...{ ...spell, lightning: { seed } },
+      powerOut: { from: begins + after, by: begins + by },
+    }
+  })
+}
+
+/** All lightning that there is about a step of play, in order. */
+export const strikesFor = (
+  { weather }: Pick<GameState, "weather">,
+  step: number,
+  config: Config,
+): readonly Strike[] =>
+  weather
+    ? strikesAbout(weather, minutesAt(step, config)).map((strike) => ({
+        ...strike,
+        step: stepsIn(
+          strike.step / STEPS_PER_MINUTE - config.startMinute,
+          config,
+        ),
+      }))
+    : strikesOf(config)

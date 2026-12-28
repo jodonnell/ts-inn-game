@@ -76,11 +76,11 @@ describe("tick", () => {
 })
 
 it("keeps what a larger game has beside the inn, also by night", () => {
-  const beside = { weather: ["elsewhere"] }
+  const beside = { harbour: ["elsewhere"] }
   const sleepers = fridayNight(innWorld)
   for (const state of [alone, sleepers]) {
     const next = tick(innWorld, { ...state, ...beside }, {})
-    expect(next).toHaveProperty("weather", beside.weather)
+    expect(next).toHaveProperty("harbour", beside.harbour)
     expect({ ...next, ...beside }).toEqual({
       ...tick(innWorld, state, {}),
       ...beside,

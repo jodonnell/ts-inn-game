@@ -9,7 +9,7 @@ import type { WholeState } from "./state"
 import { placeOf, roomAt, type World } from "@/src/sim/world"
 import { spotInBed, bedOf } from "@/src/sim/beds"
 import { chance } from "@/src/outside/combat/sim/yard/chance"
-import { TOWN_CONFIG } from "./config"
+import { FIRST_DAY, TOWN_CONFIG } from "./config"
 import { LOOT } from "@/src/outside/town/sim/gives"
 import { DAY as HOURS } from "@/src/outside/town/sim/hours"
 import { tankAtFirst } from "./generator"
@@ -17,6 +17,7 @@ import { seated, withoutTheirCalls } from "./home"
 import { goOut } from "./leaving"
 import { allAtInn } from "./people"
 import { lobbySeats } from "./places"
+import { weatherFrom } from "./weather"
 import type { Town } from "./state"
 
 /*
@@ -25,8 +26,7 @@ import type { Town } from "./state"
  * heard somebody knock. None of it is ever saved.
  */
 
-/** The day, and when on it it begins. */
-const DAY = 2
+/** When on its day it begins. */
 const BEGINS = 15 * 60 + 30
 
 /** What lasts for some days, for nobody to have to go out for it on the first. */
@@ -50,7 +50,7 @@ const PLANS = [
 const atRest = (guest: Guest): Guest => {
   const rest: Partial<Record<string, unknown>> = { ...guest }
   for (const each of PLANS) delete rest[each]
-  return { ...(rest as Guest), checksOut: DAY + 30 }
+  return { ...(rest as Guest), checksOut: FIRST_DAY + 30 }
 }
 
 /** These on the menu of the kitchen, with all that comes before them. */
@@ -78,8 +78,9 @@ export const afternoonInTown = (
   const prepare = (morning: WholeState): WholeState => ({
     ...withKitchen(world, morning),
     kitchen: { opensOn: 1, menu: menuWith(["soup", "pancakes"]) },
+    weather: weatherFrom(options.seed),
   })
-  const begins = DAY * MINUTES_PER_DAY + BEGINS
+  const begins = FIRST_DAY * MINUTES_PER_DAY + BEGINS
   const state = gameFrom(world, options, begins, prepare, config)
   const now = timeOf(state, config)
   const [hurt, awake] = state.guests.filter(

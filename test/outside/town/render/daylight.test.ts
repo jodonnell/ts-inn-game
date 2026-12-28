@@ -7,9 +7,9 @@ import { townOn } from "@/src/outside/town/sim/map/town"
 /* What changes in the picture of the town with the time of day, and what mustn't. */
 
 const town = createTownScene(townOn(0), "en")
-const showAt = (hour: number) =>
+const showAt = (hour: number, air = { rain: 0, flash: 0 }) =>
   town.show({
-    ...{ time: 1, passed: 0.05, since: 0, night: 1, minute: hour * 60 },
+    ...{ time: 1, passed: 0.05, minute: hour * 60, ...air },
     ...{ middle: { x: 20, z: 60 }, own: null, players: [], foes: [] },
   })
 const lights = () => {
@@ -81,6 +81,16 @@ it("says how long to expose the picture, and how light it is where nobody looks"
   const { exposure, day } = showAt(12)
   expect(exposure).toBeGreaterThan(1)
   expect(day).toBe(1)
+})
+
+it("rains as hard as it is told, and stops as it is told", () => {
+  const rainOf = (rain: number) => {
+    showAt(22, { rain, flash: 0 })
+    const { visible } = town.group.getObjectByName("rain")!
+    return { visible, puddles: town.uniforms.uFlick.value.w }
+  }
+  expect(rainOf(0.4)).toEqual({ visible: true, puddles: 0.4 })
+  expect(rainOf(0)).toEqual({ visible: false, puddles: 0 })
 })
 
 it("needs the same shaders all day long: by them lights are counted, and who makes shadows", () => {

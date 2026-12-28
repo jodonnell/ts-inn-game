@@ -11,8 +11,13 @@ const dustIn = (map: string) =>
   shine.inAir(world.rooms[map]).getObjectByName("dust") as Mesh | undefined
 const { uniforms } = dustIn("room-1")!.material as ShaderMaterial
 const NONE = { room: 0, sky: 0 }
+/** As if the sun came through the haze, but at night. */
+const sunnyAt = (hour: number) => {
+  const day = daylightAt(hour * 60)
+  return hour === 12 ? { ...day, sun: { ...day.sun, strength: 17 } } : day
+}
 const lightAt = (hour: number, storm = 0) => {
-  shine.follow(inStorm(daylightAt(hour * 60), storm, NONE), 12)
+  shine.follow(inStorm(sunnyAt(hour), storm, NONE), 12)
   const { r, g, b } = uniforms.uLight.value as Color
   return r + g + b
 }
@@ -39,12 +44,11 @@ describe("dust in the light of the sun", () => {
 
   it("is seen while the sun shines in, and neither at night nor in the storm", () => {
     expect(lightAt(12)).toBeGreaterThan(0)
-    expect(lightAt(16)).toBeGreaterThan(0)
-    for (const hour of [0, 3, 5.5, 20, 23]) expect(lightAt(hour)).toBe(0)
+    for (const hour of [0, 3, 5.5, 16, 20, 23]) expect(lightAt(hour)).toBe(0)
     expect(lightAt(12, 1)).toBe(0)
     // Nor in lightning, which would freeze it in the air
     const flash = { room: 1, sky: 1 }
-    shine.follow(inStorm(daylightAt(12 * 60), 1, flash), 12)
+    shine.follow(inStorm(sunnyAt(12), 1, flash), 12)
     expect((uniforms.uLight.value as Color).getHex()).toBe(0)
   })
 

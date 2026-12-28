@@ -11,7 +11,7 @@ import { cutPower } from "@/src/sim/power"
 import type { GameState } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import type { World } from "@/src/sim/world"
-import { nearnessOf } from "@/src/sim/storm"
+import { nearnessOf } from "@/src/shared/sim/lightning"
 import { quietInn as world } from "../quietInn"
 import { gameWith, IN_HALLWAY, IN_LOBBY } from "../ui/inn"
 

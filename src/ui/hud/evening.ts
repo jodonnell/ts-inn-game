@@ -124,7 +124,7 @@ export const reportFor = (
     }),
     ...(tips > 0 && { tips }),
     staff: staffFor(state, inBed, config),
-    forecast: forecastFor(inBed + 1, config),
+    forecast: forecastFor(inBed + 1, config, state.weather),
     revealed: ceremonyAt(report.checkedOut, reads, config),
     checkedOut: report.checkedOut.map((each) => ({
       ...{ ...each, room: numberOf(world, each.room) },
