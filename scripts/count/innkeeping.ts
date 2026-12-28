@@ -230,12 +230,9 @@ const roomsFor = (state: WholeState, id: string): Target[] => {
 const workFor = (state: WholeState, id: string): Target[] => {
   const armorer = state.town!.residents.armorer
   if (!armorer || madeNext(state, id) === null) return []
-  return [
-    target(
-      ...(["event", `the armorer ${id}`, id] as const),
-      ...([[around(armorer.place)], (act) => act.kind === "bench"] as const),
-    ),
-  ]
+  const isIt = (act: Act) => act.kind === "bench"
+  const at = [around(armorer.place)]
+  return [target("event", `the armorer ${id}`, id, at, isIt)]
 }
 
 /** Bread to who would like some. */
