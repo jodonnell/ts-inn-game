@@ -1,3 +1,7 @@
+import { nowOf } from "@/src/game/sim/weather"
+import { bringsSurge } from "@/src/shared/sim/surge"
+import { FILTER } from "@/src/game/sim/events/numbers"
+import { AIR } from "@/src/game/sim/air"
 import { atInn } from "@/src/game/sim/people"
 import { describe, expect, it } from "vitest"
 import { innWorld } from "@/src/sim/rooms"
@@ -40,6 +44,45 @@ describe("what is over the inn", () => {
     const told = home(after(beside, 1, { ann: pressing }))
     expect(told.talk).toMatchObject({ who: teller, page: 0, isLast: false })
     expect(told.slip).toEqual([{ id: "baker", isDone: false }])
+  })
+
+  it("tells of the air only once it isn't good, and what it lacks", () => {
+    const withAir = (air: number, more: Partial<WholeState> = {}) =>
+      home({ ...withTown(begun(), { air }), ...more }).air
+    expect(home(begun()).air).toBeNull()
+    expect(withAir(AIR.badBelow)).toBeNull()
+    expect(withAir(AIR.badBelow - 1)).toBe("clears")
+    const power = { out: begun().step, work: 0 }
+    expect(withAir(AIR.badBelow - 1, { power })).toBe("bad")
+    expect(withAir(AIR.badBelow, { power })).toBeNull()
+    expect(withAir(AIR.badBelow / 3, { power })).toBe("worst")
+    const full = { filter: { since: 0, work: 0 } }
+    const clogged = withTown(after(begun(), FILTER.grace), { events: full })
+    expect(home(clogged).air).toBeNull()
+    expect(home(withTown(clogged, { air: 1 })).air).toBe("clogged")
+    // Once there was none left it clears by itself.
+    const airing = withTown(begun(), { air: 1, airing: begun().step + 9 })
+    expect(home({ ...airing, power }).air).toBe("airs")
+  })
+
+  it("tells of a surge as it comes and while it is there, for the tank", () => {
+    const surging = (minutes: number) => {
+      const state = begun()
+      const at = Math.round(nowOf(state)) + minutes
+      return home({ ...state, weather: bringsSurge(state.weather!, at) }).surge
+    }
+    expect(home(begun()).surge).toBeNull()
+    expect(surging(10)).toBe("warns")
+    expect(surging(-10)).toBe("on")
+  })
+
+  it("is paler the worse the air is, up to a limit, and not at all in good air", () => {
+    const pale = (air: number) => home(withTown(begun(), { air })).pale
+    expect(home(begun()).pale).toBe(0)
+    expect(pale(AIR.badBelow)).toBe(0)
+    expect(pale(AIR.badBelow / 2)).toBeGreaterThan(0)
+    expect(pale(1)).toBeGreaterThan(pale(AIR.badBelow / 2))
+    expect(pale(0)).toBe(1)
   })
 
   it("strikes off what is done", () => {

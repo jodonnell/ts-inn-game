@@ -3,7 +3,11 @@ import type { FightingInput } from "@/src/outside/combat/sim/yard/input"
 import { mindAt } from "@/src/outside/combat/sim/raid/minds"
 import type { Carried } from "@/src/outside/combat/sim/raid/noises"
 import { RAID } from "@/src/outside/combat/sim/raid/numbers"
-import { stepRaid } from "@/src/outside/combat/sim/raid/step"
+import {
+  RAID_YARD,
+  stepRaid,
+  withSurge,
+} from "@/src/outside/combat/sim/raid/step"
 import type { Arena } from "@/src/outside/combat/sim/yard/arena"
 import { farBetween, TURN } from "@/src/outside/combat/sim/yard/geometry"
 import type { Foe, Yard } from "@/src/outside/combat/sim/yard/state"
@@ -142,5 +146,52 @@ describe("a step of going out", () => {
     const rolling = doing({ way: NORTH, aim: NORTH, rolls: true })
     expect(hears(noises.roll - TILE / 2, rolling, laden)).toBe(true)
     expect(hears(noises.roll + TILE / 2, rolling, laden)).toBe(false)
+  })
+})
+
+describe("in a surge", () => {
+  const { surge } = RAID
+  /** The same as `played`, with all of them on edge or not. */
+  const steps = (
+    yard: Yard,
+    input: FightingInput,
+    isSurge: boolean,
+    many: number,
+  ) => {
+    let now = yard
+    const all = Array.from({ length: many }, (_, step) => {
+      const numbers = isSurge ? withSurge(RAID_YARD) : RAID_YARD
+      now = stepRaid(EMPTY, now, step, { ann: input }, [], {}, numbers)
+      return now
+    })
+    return all
+  }
+
+  it("has them hear one from further away", () => {
+    const hears = (far: number, isSurge: boolean) =>
+      steps(yardWith(far / TILE), running, isSurge, 2).at(-1)!.foes.foe.mind!
+        .mood !== "dozes"
+    const further = noises.run + 2 * TILE
+    expect(hears(further, false)).toBe(false)
+    expect(hears(further, true)).toBe(true)
+    // Though not from anywhere
+    expect(hears((noises.run * surge.far) / 100 + TILE, true)).toBe(false)
+  })
+
+  it("has them notice sooner whom they see, and see further", () => {
+    const noticedAfter = (tiles: number, isSurge: boolean) => {
+      const yard = yardWith(tiles)
+      const facing = { ...yard.foes.foe, way: TURN / 2 }
+      const at = steps(
+        { ...yard, foes: { foe: facing } },
+        ...([doing({ aim: NORTH }), isSurge, 200] as const),
+      ).findIndex(({ foes }) => foes.foe.mind!.mood === "chases")
+      return at < 0 ? Infinity : at
+    }
+    expect(noticedAfter(6, true)).toBeLessThan(0.7 * noticedAfter(6, false))
+    const { far } = RAID.foes.sight
+    const beyond = far / TILE + 1
+    expect(noticedAfter(beyond, false)).toBe(Infinity)
+    expect(noticedAfter(beyond, true)).toBeLessThan(200)
   })
 })

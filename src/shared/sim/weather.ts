@@ -12,6 +12,7 @@ import {
 import { strikesIn, type Strike } from "./lightning"
 import { MINUTES_PER_DAY, STEPS_PER_DAY } from "./pace"
 import { deal, numberIn, seedOf } from "./random"
+import { isSurges, type Surges } from "./surge"
 
 /*
  * The weather, which is the same for all: for the inn, for whoever is outside, and on every
@@ -50,6 +51,8 @@ export type Weather = Readonly<{
   always?: Readonly<{ what: "dry" | Wet; since: number }>
   /** What something in the game has brought last, in the place of all else on its day. */
   brought?: Spell
+  /** From when on there are surges. It is missing for as long as there are none: see surge.ts. */
+  surges?: Surges
 }>
 
 const HOUR = 60
@@ -279,4 +282,5 @@ export const isWeather: Is<Weather> = recordOf<Weather>({
     }),
   ),
   brought: maybe(isSpell),
+  surges: maybe(isSurges),
 })

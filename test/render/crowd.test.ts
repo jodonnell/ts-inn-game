@@ -109,6 +109,32 @@ describe("how far someone leans into it as they go", () => {
   })
 })
 
+describe("who is dizzy", () => {
+  /** How far they lean over to each side as they stand there for some seconds. */
+  const rollsOf = (guest: Partial<Guest>, isCalm = false) => {
+    const crowd = makeCrowd()
+    const stands = { plan: "comeBack", ...guest } as Guest
+    const at = { ...stands, id: "pat", room: null, place: start }
+    const rolls = Array.from({ length: 200 }, (_, step) => {
+      const state = { ...base, step, players: [], guests: [at] }
+      crowd.show(
+        ...([{ previous: state, current: state, alpha: 1 }, "ann"] as const),
+        ...([["hallway"], isCalm] as const),
+      )
+      const mesh = crowd.group.getObjectByName("pat") as SkinnedMesh
+      return mesh.skeleton.bones[JOINTS.indexOf("body")].rotation.z
+    })
+    crowd.dispose()
+    return Math.max(...rolls) - Math.min(...rolls)
+  }
+
+  it("sways where they stand, but not with reduced motion", () => {
+    expect(rollsOf({ dizzy: true })).toBeGreaterThan(0.1)
+    expect(rollsOf({ dizzy: true })).toBeGreaterThan(3 * rollsOf({}))
+    expect(rollsOf({ dizzy: true }, true)).toBeLessThan(0.03)
+  })
+})
+
 describe("who comes home from a party", () => {
   const { unitsPerTile, singing } = CONFIG
   const lobbyDoor = innWorld.rooms.hallway.markers["lobby-door"]

@@ -101,6 +101,17 @@ export type TwoGroups = Readonly<{
   since: number
 }>
 
+/** The filter of the scrubber is full: see filter.ts. */
+export type Filter = Readonly<{
+  since: number
+  /** For how many steps somebody has been at it. */
+  work: number
+  /** It has been told that the scrubber stands still for it. */
+  isTold?: true
+  /** It is clean again since then, and what came out of it still lies there. */
+  doneAt?: number
+}>
+
 export type EventsNow = Readonly<{
   talks?: Readonly<Record<string, EventTalk>>
   /** What was told last, to everybody. */
@@ -110,6 +121,7 @@ export type EventsNow = Readonly<{
   wentOut?: WentOut
   pantry?: Pantry
   twoGroups?: TwoGroups
+  filter?: Filter
 }>
 
 /** The guests who only do what an event has them do. */

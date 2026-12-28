@@ -125,7 +125,8 @@ describe("a room", () => {
             ]
       // Its leaf, which turns on its own
       expect(own).toContain(seenAt(room, toSpace(face, 1)))
-      expect(seenAt(room, toSpace(aside, 1))).toBe("walls")
+      // The wall beside it, or what stands before that
+      expect(["walls", "furniture"]).toContain(seenAt(room, toSpace(aside, 1)))
     }
   })
 

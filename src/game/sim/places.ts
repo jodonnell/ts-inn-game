@@ -7,6 +7,7 @@ import {
   findRoom,
   placeOf,
   roomAt,
+  type Furniture,
   type Place,
   type World,
 } from "@/src/sim/world"
@@ -43,6 +44,18 @@ export const besideBeds = ({ rooms }: World): readonly Place[] =>
       Object.hasOwn(markers, marker) ? [placeOf(rooms, { room, marker })] : [],
     ),
   )
+
+/** The piece of furniture of this kind, and the room that it is in, if there is one. */
+export const pieceIn = (
+  { rooms }: Pick<World, "rooms">,
+  kind: Furniture["kind"],
+): Readonly<{ room: string; area: Rect }> | null => {
+  for (const [room, { furniture }] of Object.entries(rooms)) {
+    const area = furniture.find((each) => each.kind === kind)
+    if (area) return { room, area }
+  }
+  return null
+}
 
 /** Where the baker stands at work, and where the bread is taken from. */
 export const bakesAt = (world: World, config: Config): Place | null => {

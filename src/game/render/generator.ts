@@ -1,5 +1,6 @@
 import { Group } from "three"
 import { TANK } from "@/src/game/sim/generator"
+import { pieceIn as pieceOf } from "@/src/game/sim/places"
 import type { WholeState } from "@/src/game/sim/state"
 import { areaOf } from "@/src/render/areas"
 import { pilotOf, placesOnPallet, tubeOf } from "@/src/render/generator"
@@ -53,15 +54,13 @@ export const smallCanAt = ({ x, z, width, depth }: Area) =>
     ...{ width: width / SMALL, depth: depth / SMALL },
   }).scale(SMALL, SMALL, SMALL)
 
-const pieceIn = (
+/** Where a piece of furniture of this kind is drawn, if there is one. */
+export const pieceIn = (
   { world, config }: Pick<Stage, "world" | "config">,
-  kind: "fuel" | "generator",
+  kind: "fuel" | "generator" | "scrubber",
 ) => {
-  for (const [room, { furniture }] of Object.entries(world.rooms)) {
-    const piece = furniture.find((each) => each.kind === kind)
-    if (piece) return { room, area: areaOf(piece, config) }
-  }
-  return null
+  const found = pieceOf(world, kind)
+  return found && { room: found.room, area: areaOf(found.area, config) }
 }
 
 export const createGeneratorView = (stage: Stage): MoreView => {

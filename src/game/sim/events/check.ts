@@ -21,10 +21,11 @@ import type { WholeState } from "../state"
 import { TANK } from "../generator"
 import { EVENT_LINES, NOTES } from "./lines"
 import { NEW_EVENTS } from "./list"
-import { HOSE, NO_MASK, PANTRY, TWO_GROUPS } from "./numbers"
+import { FILTER, HOSE, NO_MASK, PANTRY, TWO_GROUPS } from "./numbers"
 import type {
   EventsNow,
   EventTalk,
+  Filter,
   Hose,
   NoMask,
   Group,
@@ -105,6 +106,12 @@ export const areEventsIn = (world: World): Is<EventsNow> => {
         ...{ ...walker, to: isPlace, since: isStep, hasEaten: maybe(isTrue) },
         does: keyOf({ hides: 0, about: 0, flees: 0, curls: 0 }),
         dashes: whole(0, PANTRY.dashes),
+      }),
+    ),
+    filter: maybe(
+      recordOf<Filter>({
+        ...{ since: isStep, work: whole(0, FILTER.takes) },
+        ...{ isTold: maybe(isTrue), doneAt: maybe(isStep) },
       }),
     ),
     twoGroups: maybe(

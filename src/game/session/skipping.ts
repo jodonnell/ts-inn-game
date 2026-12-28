@@ -8,7 +8,7 @@ import type { InputSource } from "@/src/shared/session/devices"
 
 /** No other key of the game, by where it is. */
 const KEY = "KeyX"
-/** Y, which does nothing at the inn, and has nothing to go on to on the first trip. */
+/** Y, which fast-forwards at the inn otherwise, and has nothing to go on to on the first trip. */
 const BUTTON = 3
 
 /** For how many steps it is held, a bit more than a second: nobody does so by accident. */
@@ -34,6 +34,10 @@ export const createSkipping = (
   let isKeyDown = false
   /** For how many steps it has been held. */
   let held = 0
+  /** What skips went down for that, and hasn't been let go of since. */
+  let isForSkipping = false
+  /** It was down in the last step, so that it is known what it is for. */
+  let wasDown = false
 
   const isPressed = () =>
     isKeyDown ||
@@ -59,14 +63,21 @@ export const createSkipping = (
     update: base.update,
     takeInput(told) {
       const input = base.takeInput(told)
-      held = isThere() && isPressed() ? held + 1 : 0
+      const skips = isThere() && isPressed()
+      wasDown = isPressed()
+      isForSkipping = wasDown && (isForSkipping || skips)
+      held = skips ? held + 1 : 0
       return held === HOLDS ? { ...input, choice: SKIP_OPENING } : input
     },
     release() {
       letGo()
       base.release()
     },
-    isFastForward: () => base.isFastForward?.() ?? false,
+    // Or a tap would skip it, and the inn would rush by right after. `isThere` can't be asked
+    // here: it may look at the game, which asks for this.
+    isFastForward: () =>
+      (!isPressed() || (wasDown && !isForSkipping)) &&
+      (base.isFastForward?.() ?? false),
     offer(next) {
       isThere = next
       return () => {
