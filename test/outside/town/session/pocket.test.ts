@@ -391,6 +391,29 @@ describe("at the chest of the inn", () => {
       expect(choices(2 * HELD)).toEqual([])
     })
 
+    it("asks the game for nothing, and tells nobody, as gamepads are looked at", () => {
+      // The game is about to go on then, and asked for how it is it would go on first, without end.
+      let isLooking = false
+      let asked = 0
+      end()
+      end = fight.atHome(() => {
+        if (isLooking) asked += 1
+        return { id: "ann", chest: now }
+      })
+      const stops = fight.pocket.watch(() => (asked += isLooking ? 1 : 0))
+      const lookAt = (down: readonly number[]) => {
+        pads = [padWith(down)]
+        isLooking = true
+        fight.update()
+        isLooking = false
+        fight.takeInput(null)
+      }
+      for (const down of [[6], [6], [], [6], []]) lookAt(down)
+      stops()
+      expect(asked).toBe(0)
+      expect(fight.pocket.throwing()).toBe(0)
+    })
+
     it("is done with a gamepad too", () => {
       const LT = 6
       pads = [padWith([LT])]

@@ -210,6 +210,8 @@ export const createPocket = (
   let turnsHeld: (() => void) | null = null
   /** What is held to throw what is marked away, and for how many steps by now. */
   let throws: Readonly<{ by: "key" | "pad"; steps: number }> | null = null
+  /** It was let go of on the gamepad, which is told in the next step. */
+  let isLetGo = false
   const watchers = new Set<() => void>()
 
   const seen = () => {
@@ -237,9 +239,12 @@ export const createPocket = (
     tell()
   }
   const throwBy = (by: "key" | "pad") => {
-    if (seen()?.store && !turnsHeld) throws = { by, steps: 0 }
+    if (turnsHeld) return
+    throws = { by, steps: 0 }
+    isLetGo = false
   }
   const letGo = () => {
+    isLetGo = false
     if (!throws) return
     throws = null
     tell()
@@ -248,6 +253,10 @@ export const createPocket = (
   const throwOn = (): string | null => {
     const open = seen()
     if (!throws || !mark || !open) return null
+    if (!open.store) {
+      letGo()
+      return null
+    }
     throws = { ...throws, steps: throws.steps + 1 }
     if (throws.steps < THROWS_AFTER) {
       tell()
@@ -383,7 +392,7 @@ export const createPocket = (
       }
       const isDown = down.has(THROWS.button)
       if (isDown && !held.has(THROWS.button) && !isInMenu()) throwBy("pad")
-      if (!isDown && throws?.by === "pad") letGo()
+      if (!isDown && throws?.by === "pad") isLetGo = true
       held = down
     },
     /**
@@ -402,6 +411,7 @@ export const createPocket = (
         return isAsked ? { choice: OWN_PACK, isWay: false } : null
       }
       opens = false
+      if (isLetGo) letGo()
       settle()
       let choice = clicked
       clicked = null
