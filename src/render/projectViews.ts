@@ -1,4 +1,4 @@
-import type { BufferGeometry, Mesh } from "three"
+import type { BufferGeometry } from "three"
 import { randomFrom } from "@/src/shared/sim/random"
 import {
   ball,
@@ -6,7 +6,6 @@ import {
   BRASS,
   cover,
   IRON,
-  join,
   mixed,
   polished,
   rod,
@@ -19,6 +18,7 @@ import type { GameState } from "@/src/sim/state"
 import type { Furniture } from "@/src/sim/world"
 import { areaOf } from "./areas"
 import { BOARDS } from "./barePatches"
+import { changing } from "./changing"
 import { frontsOfDoors } from "./doorBoards"
 import { furnitureShapes, piecesOf } from "./furniture"
 import { cooker, COUNTER, rangeTop, VESSEL_SHAPES } from "./kitchen"
@@ -234,32 +234,6 @@ const leaningOf = (
       0.04 * ((i % 3) - 1),
     ),
   )
-}
-
-/** A mesh whose shape is made anew as this changes, and which is gone while there is none. */
-const changing = (
-  { meshOf, materialOf }: Stage,
-  map: string,
-  name: string,
-  addTo: { add: (mesh: Mesh) => unknown },
-) => {
-  let mesh: Mesh | undefined
-  let was = ""
-  return (is: string, make: () => BufferGeometry[]) => {
-    if (is === was) return
-    was = is
-    const shapes = is === "" ? [] : make()
-    if (mesh) mesh.visible = shapes.length > 0
-    if (shapes.length === 0) return
-    const shape = join(shapes)
-    if (!mesh) {
-      mesh = meshOf(shape, name, materialOf(map))
-      addTo.add(mesh)
-      return
-    }
-    mesh.geometry.dispose()
-    mesh.geometry = shape
-  }
 }
 
 export const createProjectViews = (stage: Stage, map: string) => {

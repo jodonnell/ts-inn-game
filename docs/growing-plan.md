@@ -6,6 +6,9 @@ bigger until there are 1000 rooms." Money may go on getting tighter each day, as
 What runs short is not rooms but the hands of the players: see `docs/money-count.md`. So each step that adds rooms also
 adds somebody to look after them, and what players do changes as the inn grows.
 
+In a game with a town nothing of this is bought. The wing is built by hand there, and the floors are left out for now: see "What is built
+by hand" in `docs/town-plan.md`. All below is the classic game.
+
 ## Step 1: the east wing
 
 - [x] 1.1 **A wing is data.** `WINGS` in `rooms.ts` lists each wing: where it joins the inn, its hallway, and its rooms,

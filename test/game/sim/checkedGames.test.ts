@@ -9,6 +9,7 @@ import { lateFever } from "@/src/game/sim/feverTryOut"
 import { openingInTown } from "@/src/game/sim/opening"
 import type { WholeState } from "@/src/game/sim/state"
 import { RESIDENT_TRIALS } from "@/src/game/sim/tryResidents"
+import { WING_TRIALS } from "@/src/game/sim/tryWing"
 import type { GameOptions } from "@/src/sim/createGame"
 import { innWorld } from "@/src/sim/rooms"
 import { busyBodies } from "./busyBodies"
@@ -44,6 +45,14 @@ const GAMES: Readonly<
   "on the first trip": [(options) => firstTripInTown(innWorld, options), 200],
   "outside at night": [(options) => nightInTown(innWorld, options), 300],
   "with somebody ill in bed": [(options) => lateFever(innWorld, options), 300],
+  "as the way into the wing is cleared": [
+    (options) => WING_TRIALS["town-wing"](innWorld, options),
+    300,
+  ],
+  "with the wing won back, and its rooms to build": [
+    (options) => WING_TRIALS["town-wing-open"](innWorld, options),
+    300,
+  ],
   "with all who can live at the inn": [
     (options) => RESIDENT_TRIALS["town-staff"](innWorld, options),
     300,

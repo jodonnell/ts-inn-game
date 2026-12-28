@@ -255,7 +255,10 @@ export const createYardView = ({
     const { current } = getFrame()
     const parts = isOut
       ? null
-      : town.stand((part) => home.isBuilt(part, current))
+      : town.stand(
+          (part) => home.isBuilt(part, current),
+          (part) => home.isLit(part, current),
+        )
     return town.power(home.isDark(current)) ?? parts
   }
   standAsNow()

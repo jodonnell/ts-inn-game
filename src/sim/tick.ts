@@ -73,7 +73,7 @@ import { stepPressing } from "./pressing"
 import { stepSleepers } from "./waking"
 import { stepWashingUp } from "./washingUp"
 import { stepWeather } from "./weather"
-import { grow } from "./wings"
+import { grow, withWingsBuilt } from "./wings"
 import type { World } from "./world"
 import { hushed } from "./speech"
 import { keptRoomsOf } from "./freeRooms"
@@ -153,7 +153,8 @@ const BEFORE_WALKING: readonly Rule<Pick<Moment, "before" | "worked">>[] = [
   (_, state, config) => stepOutings(state, config),
   stepTroubles,
   // Before the rooms that are done with it open
-  (_, state, config, { worked }) => stepProjects(state, worked, config),
+  (world, state, config, { worked }) =>
+    stepProjects(world, state, worked, config),
   // As the day begins, for those who come to be drawn for its rooms too
   stepReopening,
   noteLast,
@@ -342,7 +343,7 @@ export const tick: Tick = (before, was, inputs, config = CONFIG) => {
   const played = stepPlay(world, state, inputs, config)
   const chased = stepDog(world, state, played, config)
   const next = stepWeather(chased, config)
-  if (!isNight(state)) return withoutShut(next)
+  if (!isNight(state)) return withWingsBuilt(world, withoutShut(next), config)
   let night = { world, state: next }
   for (let i = 1; i < config.bedtime.nightSteps; i += 1) {
     if (!isNight(night.state)) break

@@ -14,11 +14,12 @@ import { CHEST } from "@/src/outside/town/sim/numbers"
 import { packOf } from "@/src/outside/town/sim/packing"
 import { FOUND, WARES } from "@/src/outside/town/sim/gives"
 import { HEARTS } from "@/src/game/sim/people"
+import { WING_TRIALS } from "@/src/game/sim/tryWing"
+import { worldOf } from "@/src/sim/wings"
 import { lobbySeats } from "@/src/game/sim/places"
 import { YARD_WORDS } from "@/src/outside/combat/ui/yard/yardWords"
 import { TOWN } from "@/src/outside/town/sim/theMap"
 import { createPictures } from "@/src/ui/pictures"
-import { worldOf } from "@/src/sim/wings"
 import { grown } from "../sim/grown"
 import { numberOf } from "@/src/ui/hud/places"
 import { TownHud } from "@/src/game/ui/TownHud"
@@ -79,6 +80,19 @@ it("shows a talk part by part, and keeps what was heard", () => {
   show(state)
   expect(screen.getByText(text.lines.tellerTells[1])).toBeDefined()
   expect(screen.getByText(text.tasks.armorer)).toBeDefined()
+})
+
+it("says for whom the key of a room in the wing is, by its number", () => {
+  const state = WING_TRIALS["town-wing-open"](innWorld, {
+    ...{ seed: 5, players: ["ann"] },
+  })
+  const [room] = innWorld.wings!["east-wing"].guestRooms
+  const keys = { ...state.keys, [room]: { kind: "player", id: "ann" } as const }
+  const { place } = state.town!.residents.armorer!
+  mount(withAt({ ...state, keys }, place))
+  const number = numberOf(worldOf(innWorld, state), room)
+  const { name } = text.people.armorer
+  expect(screen.getByText(text.does.giveRoom(name, number))).toBeDefined()
 })
 
 it("counts up what was brought home piece by piece, and is gone after a while", () => {
