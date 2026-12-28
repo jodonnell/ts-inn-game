@@ -14,6 +14,7 @@ import {
 import type { Config } from "@/src/sim/config"
 import type { Guest, Player } from "@/src/sim/state"
 import { distance, findRoom, type World } from "@/src/sim/world"
+import { heldIn } from "./held"
 import type { Town, WholeState } from "./state"
 import { innHas, packAtHome, takenOut } from "./storeroom"
 
@@ -149,12 +150,14 @@ const askingIn = (
   now: number,
   config: Config,
 ): string | undefined => {
-  const { patient, teller, asked = [] } = state.town!
+  const { asked = [] } = state.town!
+  const others = [...heldIn(state.town!), ...asked]
   const canAsk = (guest: Guest) =>
     isThere(guest) &&
     guest.plan !== "checkOut" &&
     !isAsleep(guest) &&
-    ![patient?.id, teller, ...asked].includes(guest.id) &&
+    guest.id !== state.town!.patient?.id &&
+    !others.includes(guest.id) &&
     guest.checksOut * MINUTES_PER_DAY + LEAVES - now >= FAVORS.staysFor
   const able = state.guests.filter(canAsk)
   return state.players

@@ -93,6 +93,15 @@ describe("asking", () => {
     expect(after(near(evening), 1).town!.favor).toBeUndefined()
   })
 
+  it("is for nobody who only does what an event has them do", () => {
+    const { step: since } = morning()
+    const wentOut = {
+      ...({ who: asks, does: "stands", since } as const),
+      at: innWorld.desk,
+    }
+    expect(asked({ events: { wentOut } }).town!.favor).toBeUndefined()
+  })
+
   it("is only for something that one can get to by now", () => {
     const whats = new Set(
       Array.from({ length: 30 }, (_, seed) => favorOf(asked({ seed })).what),
