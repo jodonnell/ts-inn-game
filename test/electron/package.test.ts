@@ -31,9 +31,9 @@ describe("electron package metadata", () => {
   })
 
   it("has the game's name on the packaged app and on the page", () => {
-    expect(packageJson.build?.productName).toBe("Innsane")
+    expect(packageJson.build?.productName).toBe("Vacancy")
     expect(readFileSync("index.html", "utf8")).toContain(
-      "<title>Innsane</title>",
+      "<title>Vacancy</title>",
     )
   })
 

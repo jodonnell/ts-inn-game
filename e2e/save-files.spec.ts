@@ -36,7 +36,7 @@ test("moves a game to another browser as a file, chosen or dropped", async ({
   ).toBeFocused()
   await here.keyboard.press("e")
   const download = await downloading
-  expect(download.suggestedFilename()).toBe("Innsane, Friday, Spring 13.txt")
+  expect(download.suggestedFilename()).toBe("Vacancy, Friday, Spring 13.txt")
   await expect(here.getByText(/^Look for the file/)).toBeVisible()
   // The browser may be on another computer, or in Windows: see docs/windows-browser.md.
   const path = testInfo.outputPath("game.txt")
