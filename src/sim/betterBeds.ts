@@ -1,4 +1,5 @@
 import type { BedId, Config } from "./config"
+import { isLivedIn } from "./openRooms"
 import type { GameState } from "./state"
 import type { World } from "./world"
 
@@ -21,13 +22,16 @@ type Owned = Pick<GameState, "innOwns">
 export const hasBetterBed = ({ innOwns }: Owned, room: string): boolean =>
   innOwns.includes(bedIdOf(room))
 
-/** The next one that can be bought: for a room that isn't boarded up, if any is without. */
+/** The next one that can be bought: for a room that guests can have, if any is without. */
 export const nextBed = (
   { guestRooms }: Pick<World, "guestRooms">,
-  state: Pick<GameState, "innOwns" | "closedRooms">,
+  state: Pick<GameState, "innOwns" | "closedRooms" | "livedIn">,
 ): BedId | null => {
   const room = Object.keys(guestRooms).find(
-    (each) => !state.closedRooms.includes(each) && !hasBetterBed(state, each),
+    (each) =>
+      !state.closedRooms.includes(each) &&
+      !isLivedIn(state, each) &&
+      !hasBetterBed(state, each),
   )
   return room === undefined ? null : bedIdOf(room)
 }

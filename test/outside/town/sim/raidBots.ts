@@ -402,7 +402,7 @@ export const goOut = (
   const town = mapOf(map)
   const arena = arenaOf("street", 0, map)
   let street = beginStreet(town, {
-    ...{ seed, step: 0, places: 12, isBakerHome: true },
+    ...{ seed, step: 0, places: 12 },
     owns: [],
     players: [{ id, meals: [] }],
   })

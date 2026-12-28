@@ -1,6 +1,6 @@
 # The town in the woods: its map
 
-The inn by its lake, a diner and a gas station along a highway, in a timber country of dark firs, by night. It is played instead of the older,
+The inn by its lake, a workshop, a diner and a gas station along a highway, in a timber country of dark firs, by night. It is played instead of the older,
 larger town, which is still there with `&map=old` on `?event=night`, `?event=town` and `?event=stroll` (see
 [town-map.md](town-map.md)). Small and good comes first: another place is added only once these are good to play in.
 
@@ -31,8 +31,8 @@ North is up. `n` is where one gets in.
               :        n                             |  r [ shop | garage ]
    36         :   ( gravel lot ) - - path            |  o    n      n
               :        |                 :           |  a  = CANOPY =
-              :        | drive           :           |  d  = pumps  =
-   52         :        |                 :           |     |        |
+              :        | drive           : [workshop]|  d  = pumps  =
+   52         :        |                 :     n     |     |        |
    53  ======X truck ============ HIGHWAY =======(o)==================| shut
    63   ^ firs ^ |  the inn's lot : cars : lamps  door [sign] | picnic ^
         ^ tent ^ [  rooms                     ]=[ east wing, and on > >
@@ -46,14 +46,14 @@ North is up. `n` is where one gets in.
 
 All is data, in `src/outside/town/sim/map/`:
 
-| File                        | What it has                                                                            |
-| --------------------------- | -------------------------------------------------------------------------------------- |
-| `diner.ts`, `gasStation.ts` | A place each, from a corner of its own: house, things, ground, who is there, what lies |
-| `part.ts`                   | What such a part is, and `partAt(corner, part)`, which puts it into a map              |
-| `forest.ts`                 | Firs, paths, the logging road and what closes it. Trees leave out clearings and ways   |
-| `roadsideTown.ts`           | Where each part is, north of the highway                                               |
-| `lakeside.ts`               | The highway, the inn and the lake: see [town-map.md](town-map.md)                      |
-| `roadside.ts`               | The whole plan: the lakeside right where the forest ends                               |
+| File                                       | What it has                                                                            |
+| ------------------------------------------ | -------------------------------------------------------------------------------------- |
+| `diner.ts`, `gasStation.ts`, `workshop.ts` | A place each, from a corner of its own: house, things, ground, who is there, what lies |
+| `part.ts`                                  | What such a part is, and `partAt(corner, part)`, which puts it into a map              |
+| `forest.ts`                                | Firs, paths, the logging road and what closes it. Trees leave out clearings and ways   |
+| `roadsideTown.ts`                          | Where each part is, north of the highway                                               |
+| `lakeside.ts`                              | The highway, the inn and the lake: see [town-map.md](town-map.md)                      |
+| `roadside.ts`                              | The whole plan: the lakeside right where the forest ends                               |
 
 **To add a place:** write its part, give it a corner and a clearing in `roadsideTown.ts`, and, if it needs one, a way through the
 trees in `forest.ts`. The tests in `test/outside/town/sim/map/roadside.test.ts` say what has to be true of it.
@@ -88,10 +88,12 @@ The gas station is made the same way, in `src/outside/town/render/`:
 | -------------------- | ------ | --------------------------------- | ---------------------------------------------------------- |
 | **The diner**        | 3      | Food, flour, Basil, a trophy      | Booths and stools full, most asleep. The cook at the grill |
 | **The gas station**  | 2      | Fuel, water, medicine, a painting | One in the shop, a mechanic at the bench, some about it    |
+| **The workshop**     | 1      | Ambrose, scrap on his shelves     | One who wanders before it                                  |
 | **The forest**       | 2      | Two ways round the back           | A few who wander                                           |
 | **The camp**         | 2      | What somebody left in a hurry     | One who may have been the camper                           |
 | **The logging road** | 2      | A bus to look through, and cover  | One at the bus, one at the logs                            |
 
+- **The workshop**, where pans were mended, is the first place that one comes to from the inn, within half a minute.
 - **In the diner** all but two are asleep or busy. Who sits looks up far more slowly than who stands. One in a booth and one at
   the counter are awake, and look round now and then: the one at the counter can see into the kitchen through the hatch.
   One gets in by the front door or the kitchen's, and the best is in the cold room at the very back, which has one way out.
@@ -103,13 +105,12 @@ The gas station is made the same way, in `src/outside/town/render/`:
 What the inn lives on is in the supply closet, for all to see how long it lasts: crates of food and water on the larder, and
 cans of fuel beside the door to the lean-to.
 
-- **Food:** the next morning a pot of soup stands on the kitchen's stove, full and done. Nobody is worse off without.
-- **Water** (from the gas station): the guests drink one lot a day. On a day without any, all who have a room mind it from
-  noon on, which costs a star of their stay, once.
+- **Food** and **water** (from the gas station): a box of either has four portions, and each guest and each of those who live there has
+  one of both a day. Whoever has a room and had none by noon minds it, which costs a star of their stay, once.
 - **Fuel** is for the generator in the lean-to (`src/game/sim/generator.ts`). One pours in a can by hand, and a tube at its front
   shows how full it is. It burns by day, and faster the more guests there are: a can lasts three days with three guests, and
   the tank holds two. Once it is dry the lights are out, the sign out front too, so that hardly anybody new comes, until
   somebody pours in a can. The stove in the lobby is fed by hand, as ever.
 
-A game begins with water for three days and fuel for two. The food and the water used on a day are in `Town.supplied`, and
-the rules for them in `src/game/sim/supplies.ts`.
+A new game begins with two boxes of both. Who had food and water on a day is in `Town.supplied`, and
+the rules for them in `src/game/sim/portions.ts` and `supplies.ts`.

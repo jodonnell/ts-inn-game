@@ -7,7 +7,7 @@ import type { Player } from "@/src/sim/state"
 import { isStuck } from "@/src/sim/walking"
 import { findRoom, type Place, type World } from "@/src/sim/world"
 import type { WholeState } from "../state"
-import { PORTIONS, portionsOf, withFewer } from "../portions"
+import { portionsOf, withFewer } from "../portions"
 import { told, walked, withEvents } from "./now"
 import { PANTRY } from "./numbers"
 import type { Pantry } from "./state"
@@ -15,7 +15,7 @@ import type { TownEvent } from "./townEvent"
 
 /*
  * What came home in a box of food wasn't only food. By night it is about where that is kept, is
- * heard there, and eats a box, until somebody picks it up. It runs from who comes near, and once
+ * heard there, and eats a portion, until somebody picks it up. It runs from who comes near, and once
  * that is too much for it, it curls up.
  */
 
@@ -165,7 +165,7 @@ const step: TownEvent["step"] = (world, state, many, config) => {
     next.does !== "curls" && passed(state, many, PANTRY.eats, config) > 0
   const { town: now } = state
   const isLeft = now !== undefined && portionsOf(now) > 0
-  const town = eats && isLeft ? withFewer(now, PORTIONS.box) : null
+  const town = eats && isLeft ? withFewer(now, PANTRY.portions) : null
   const fed = town ? { ...state, town } : state
   const { hasEaten, ...rest } = next
   if ((hasEaten || town) && passed(state, many, PANTRY.told, config) > 0)

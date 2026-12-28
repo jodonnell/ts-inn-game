@@ -28,7 +28,7 @@ export const FIELD: TownMap = {
   spots: [crate("first", 20, "medicine"), crate("second", 24, "flour")],
   dens: [],
   parts: [],
-  people: { baker: at(30, 20) },
+  people: { armorer: at(10, 6), baker: at(30, 20) },
   home: {
     door: { ...at(0, 14), width: 2 * TILE, height: 2 * TILE },
     starts: [at(4, 15), at(4, 17)],
@@ -43,7 +43,7 @@ export const street = (
   owns: readonly WareId[] = [],
 ): Street =>
   beginStreet(map, {
-    ...{ seed, step: 0, places: 8, isBakerHome: false },
+    ...{ seed, step: 0, places: 8, captive: "baker" },
     players: players.map((id) => ({ id, meals: [] })),
     owns,
   })

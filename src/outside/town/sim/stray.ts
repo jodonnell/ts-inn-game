@@ -6,7 +6,7 @@ import { chance } from "@/src/outside/combat/sim/yard/chance"
 import { farBetween } from "@/src/outside/combat/sim/yard/geometry"
 import { YARD } from "@/src/outside/combat/sim/yard/numbers"
 import { middleOf, type Point } from "@/src/shared/sim/places"
-import { canFree, stepBaker } from "./baker"
+import { canFree, stepFreed } from "./freeing"
 import { NIGHT } from "./numbers"
 import { TILE, type TownMap } from "./place"
 import { reachableIn } from "./reachable"
@@ -17,7 +17,7 @@ import { arenasOf } from "./arenas"
 
 /*
  * A guest of the inn who went for a short walk and sits out there now, near it. They are helped
- * up, and then come along as the baker does. Who has them out here, and what comes of it, is up
+ * up, and then come along as whoever is freed does. Who has them out here, and what comes of it, is up
  * to the game at the inn.
  */
 
@@ -29,7 +29,7 @@ export const STRAY = {
   /** They aren't seen to come or go: nobody is as near as this then, in tiles. */
   near: 8,
   /** For so many steps one holds E to help them up. */
-  helped: NIGHT.baker.helped,
+  helped: NIGHT.freed.helped,
 } as const
 
 /** Where somebody sits on a day, by its number. */
@@ -76,18 +76,15 @@ export const withStray = (
       canFree(stray, yard.fighters[id]) &&
       isAtRest(yard.fighters[id], fightingOf(inputs, id)),
   )
-  const next = stepBaker(
+  const next = stepFreed(
     ...([stray, stray.sits, arenasOf(map).ways, yard, holds] as const),
     ...([now, YARD] as const),
   )
-  // It is who they were, with whatever has changed.
-  return next === stray
-    ? street
-    : { yard, night: { ...night, stray: next as Stray } }
+  return next === stray ? street : { yard, night: { ...night, stray: next } }
 }
 
 /** Whoever has been freed out there, or helped up, and goes with one. */
-export const followersIn = ({ baker, stray }: Night) =>
-  [baker, stray].filter(
+export const followersIn = ({ captive, stray }: Night) =>
+  [captive, stray].filter(
     (each) => each?.does === "follows" || each?.does === "ducks",
   )

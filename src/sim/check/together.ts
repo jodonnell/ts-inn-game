@@ -499,17 +499,33 @@ const areTakingsRight: Rule = (_, state, config) => {
 }
 
 /** A key is on the rack, or with a player, or with who has its room. */
-const areKeysRight: Rule = (_, { players, guests, keys }) => {
+const areKeysRight: Rule = (_, { players, guests, keys, livedIn = {} }) => {
   const playerIds = idsOf(players)
   return Object.entries(keys).every(([map, holder]) => {
     if (holder === "rack") return true
     if (holder.kind === "player") return playerIds.has(holder.id)
+    if (Object.hasOwn(livedIn, map)) return livedIn[map] === holder.id
     return guests.some(
       ({ id, room, plan }) =>
         id === holder.id && room === map && plan !== "leave",
     )
   })
 }
+
+/** Who lives in a room for good has no other, and its key, and it is no guest's, nor kept for one or closed. */
+const areTheyAtHome: Rule = (_, state) =>
+  Object.entries(state.livedIn ?? {}).every(([room, who], i, all) => {
+    const holder = state.keys[room]
+    return (
+      holder !== "rack" &&
+      holder.kind === "guest" &&
+      holder.id === who &&
+      all.findIndex(([, other]) => other === who) === i &&
+      !isTaken(state.guests, room) &&
+      !isBooked(state, room) &&
+      !state.closedRooms.includes(room)
+    )
+  })
 
 /** A guest room, and its bathroom if it has one. */
 const suiteOf = ({ guestRooms }: World, room: string): string[] => [
@@ -761,7 +777,7 @@ const RULES: readonly Rule[] = [
     isLaundryRight,
     areHandsRight,
   ],
-  ...[areTakingsRight, areKeysRight, areClosedRoomsRight],
+  ...[areTakingsRight, areKeysRight, areTheyAtHome, areClosedRoomsRight],
   ...[
     areWingsRight,
     ...[areRepairsRight, areProjectsRight],

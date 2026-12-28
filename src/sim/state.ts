@@ -920,6 +920,11 @@ export type GameState = Readonly<{
   /** The guest rooms that are boarded up, by their names: see openRooms.ts. */
   closedRooms: readonly string[]
   /**
+   * Who lives in a guest room for good and is no guest, by its name. Nobody else is given it, and
+   * its key is with them. It is missing while there is nobody: see residents.ts in src/game/sim.
+   */
+  livedIn?: Readonly<Record<string, string>>
+  /**
    * The day as which each guest room is open again whose repair has been paid, by the
    * room's name. It stays here, as each is repaired once: see repairs.ts.
    */

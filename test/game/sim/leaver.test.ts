@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { stateOf } from "@/src/game/sim/check"
 import { firstMorning } from "@/src/game/sim/firstMorning"
-import type { WholeState } from "@/src/game/sim/state"
+import type { Town, WholeState } from "@/src/game/sim/state"
 import { homeHudOf } from "@/src/game/ui/homeHud"
 import { lineOf } from "@/src/outside/town/sim/lines"
 import { mapOf } from "@/src/outside/town/sim/theMap"
@@ -100,6 +100,37 @@ describe("the guest who checks out on the first morning", () => {
     const gone = until(atDesk, ({ payments }) => payments.length > 0, {}, 6000)
     expect(gone.town!.heard).toEqual([])
     expect(gone.town!.talks).toEqual({})
+  })
+})
+
+describe("whoever checks out after them", () => {
+  const { leaver: _, ...later } = beside.town!
+  void _
+  const paid = (more: Partial<Town>) =>
+    pressedUntil(
+      { ...beside, town: { ...later, ...more } },
+      ({ payments }) => payments.length > 0,
+    ).town!
+
+  it("tells of the first who is shut in out there, and stays for it", () => {
+    const { talks, heard } = paid({})
+    expect(talks.ann).toEqual({ who: leaver, line: "tellerTells", page: 0 })
+    expect(heard).toEqual(["armorer"])
+    const next = after(
+      pressedUntil(
+        { ...beside, town: later },
+        ({ payments }) => payments.length > 0,
+      ),
+      200,
+    )
+    expect(next.town!.talks.ann).toBeDefined()
+    expect(stateOf(next, innWorld)).not.toBeNull()
+  })
+
+  it("has nothing to tell of who was heard of, or is home already", () => {
+    expect(paid({ heard: ["armorer"] }).talks).toEqual({})
+    const armorer = { since: 0, place: innWorld.wayOut!, thanked: [] }
+    expect(paid({ residents: { armorer } }).talks).toEqual({})
   })
 })
 

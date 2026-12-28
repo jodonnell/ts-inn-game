@@ -46,9 +46,10 @@ import {
 } from "@/src/game/sim/begin"
 import { AIR_TRIALS, airInTown } from "@/src/game/sim/airTryOut"
 import { eventInTown, TOWN_TRIALS } from "@/src/game/sim/events/tryOut"
+import { RESIDENT_TRIALS } from "@/src/game/sim/tryResidents"
 import { storeOf } from "@/src/game/sim/storeroom"
 import { innOf, streetOf } from "@/src/game/session/apart"
-import { withHousemates } from "@/src/game/sim/home"
+import { withHousemates } from "@/src/game/sim/residents"
 import { isOut } from "@/src/game/sim/people"
 import {
   asOfMorning,
@@ -135,12 +136,21 @@ const isAirTrial = (event: string) => AIR_TRIALS.find((each) => each === event)
 /** And in what is built for players, for them to say how it is. */
 const FOR_PLAYERS = [
   ...["yard", "town", "night", "stroll", "first-trip", "opening"],
-  ...[...Object.keys(TOWN_TRIALS), ...AIR_TRIALS],
+  ...Object.keys({ ...TOWN_TRIALS, ...RESIDENT_TRIALS }),
+  ...AIR_TRIALS,
 ]
+
+const isResidentTrial = (
+  event: string,
+): event is keyof typeof RESIDENT_TRIALS =>
+  Object.hasOwn(RESIDENT_TRIALS, event)
 
 /** And those that go by weather of their own. */
 const WITH_WEATHER = FOR_PLAYERS.filter(
-  (event) => event !== "yard" && !(event in TOWN_TRIALS) && !isAirTrial(event),
+  (event) =>
+    event !== "yard" &&
+    !(event in { ...TOWN_TRIALS, ...RESIDENT_TRIALS }) &&
+    !isAirTrial(event),
 )
 
 /** The game there was before the town, which begins without anything of its own. */
@@ -228,6 +238,9 @@ const stroll = () => {
  * about, and `&night=3` is that one of its nights.
  * `?event=town-cold` is a game in the town that begins shortly before a cold night, and so has
  * each event there an address of its own: see list.ts in src/game/sim/events. All is built in it.
+ * `?event=town-residents` begins at the inn with everybody living there who can be saved, and
+ * `?event=town-armorer` begins out there beside the armorer, just before he is freed: see
+ * tryResidents.ts in src/game/sim.
  * `?event=town-bad-air` begins shortly before the air at the inn gets bad, and `town-no-air`
  * before there is none left. `town-surge` begins shortly before a surge is told of: see airTryOut.ts.
  * With `&hour=10` a night and a stroll begin at that hour of the day, to see what it looks like then.
@@ -243,7 +256,8 @@ const beginLater = () => {
   if (!event) return undefined
   const names = [
     ...[...LATER_EVENTS.map(({ id }) => id), ...MENU_TRIALS],
-    ...[...SET_UP, ...Object.keys(TOWN_TRIALS), ...AIR_TRIALS],
+    ...[...SET_UP, ...Object.keys({ ...TOWN_TRIALS, ...RESIDENT_TRIALS })],
+    ...AIR_TRIALS,
   ]
   if (!names.includes(event)) {
     console.warn(
@@ -282,6 +296,11 @@ const beginLater = () => {
           : eventInTown(innWorld, { ...options, event: TOWN_TRIALS[event] })
       const change = isBrowserTest() ? window.__newGameTestTown : undefined
       return change?.(afternoon) ?? afternoon
+    }
+    if (isResidentTrial(event)) {
+      const trial = RESIDENT_TRIALS[event](innWorld, { ...game, ...askedMap() })
+      const change = isBrowserTest() ? window.__newGameTestTown : undefined
+      return change?.(trial) ?? trial
     }
     if (event === "night")
       return nightInTown(innWorld, {

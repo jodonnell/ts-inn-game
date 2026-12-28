@@ -2,7 +2,7 @@ import { isBooked, roomBookedFor } from "./booked"
 import { todayOf } from "./clock"
 import { CONFIG, type Config } from "./config"
 import { wrongIn } from "./faults"
-import { isClosed, roomsToGiveIn, type Givable } from "./openRooms"
+import { isClosed, isLivedIn, roomsToGiveIn, type Givable } from "./openRooms"
 import type { GameState, Guest } from "./state"
 import { isStayingOn } from "./stays"
 import type { World } from "./world"
@@ -49,6 +49,7 @@ const isFreeIn = (
   room: string,
 ): boolean =>
   !isTaken(state.guests, room) &&
+  !isLivedIn(state, room) &&
   !isClosed(world, state, room) &&
   !isBooked(state, room)
 
@@ -99,6 +100,7 @@ export const canBeKept = (
   room: string,
   config: Config = CONFIG,
 ): boolean =>
+  !isLivedIn(state, room) &&
   !isClosed(world, state, room, config) &&
   !isBooked(state, room) &&
   state.guests.every(

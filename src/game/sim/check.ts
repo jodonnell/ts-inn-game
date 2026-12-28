@@ -20,6 +20,7 @@ import { isFound, isRounds } from "@/src/outside/combat/sim/raid/check"
 import {
   isBags,
   isLeft,
+  isRescued,
   isLoot,
   isNight,
   isPackIn,
@@ -28,6 +29,7 @@ import {
   listed,
 } from "@/src/outside/town/sim/check"
 import {
+  blueWith,
   LOOT,
   MEALS,
   placesIn as placesOfPack,
@@ -51,7 +53,7 @@ import type { Before, Meanwhile } from "./meanwhile"
 import { isOut, type Person } from "./people"
 import { PORTIONS } from "./portions"
 import type {
-  Housemate,
+  Resident,
   Look,
   NightNews,
   Opening,
@@ -68,10 +70,29 @@ const MOST_PLACES = placesOfPack(["backpack"])
 const MOST = 500
 const MOST_HEARTS = 100
 
-const townIn = (world: World): Is<Town> => {
+const isOneOfThem = (world: World): Is<Resident> => {
   const { isPlace, isThrough } = placesIn(world)
+  return recordOf<Resident>({
+    ...{ since: isDay, place: isPlace, through: maybe(isThrough) },
+    seat: maybe(
+      keyOf(Object.fromEntries(world.seats.map(({ id }) => [id, 0]))),
+    ),
+    hungry: maybe(isTrue),
+    thirsty: maybe(isTrue),
+    thanked: setOf(isId),
+  })
+}
+
+const townIn = (world: World): Is<Town> => {
   const isRoom = keyOf(world.guestRooms)
-  const isHeard = keyOf({ medicine: 0, baker: 0, villa: 0, fridge: 0 })
+  const isOne = maybe(isOneOfThem(world))
+  const isHeard = keyOf({
+    medicine: 0,
+    armorer: 0,
+    baker: 0,
+    villa: 0,
+    fridge: 0,
+  })
   return recordOf<Town>({
     ...{ seed: isRandom, nights: isDay, map: maybe(keyOf(MAP_IDS)) },
     today: maybe(
@@ -105,7 +126,9 @@ const townIn = (world: World): Is<Town> => {
         ...{ over: maybe(keyOf({ got: 0, never: 0 })), said: maybe(isStep) },
       }),
     ),
-    ...{ opened: maybe(whole(1, PORTIONS.box - 1)), dishes: maybe(isTrue) },
+    opened: maybe(whole(1, PORTIONS.box - 1)),
+    openedWater: maybe(whole(1, PORTIONS.box - 1)),
+    dishes: maybe(isTrue),
     breakfast: maybe(
       recordOf<Breakfast>({
         ...{ day: isDay, carries: maybe(isId), had: setOf(isId) },
@@ -132,6 +155,7 @@ const townIn = (world: World): Is<Town> => {
     people: listed(
       recordOf<Person>({
         ...{ at: keyOf({ inn: 0, street: 0 }), hearts: whole(0, MOST_HEARTS) },
+        blue: maybe(whole(0, MOST_HEARTS)),
         ...{ arms: setOf(isFound), rounds: isRounds },
       }),
     ),
@@ -145,15 +169,9 @@ const townIn = (world: World): Is<Town> => {
     teller: maybe(isId),
     leaver: maybe(isId),
     unseen: maybe(isTrue),
-    baker: maybe(
-      recordOf<Housemate>({
-        ...{ since: isDay, place: isPlace, through: maybe(isThrough) },
-        seat: maybe(
-          keyOf(Object.fromEntries(world.seats.map(({ id }) => [id, 0]))),
-        ),
-      }),
-    ),
-    thanked: setOf(isId),
+    residents: recordOf<Town["residents"]>({
+      ...{ armorer: isOne, baker: isOne },
+    }),
     bread: maybe(
       recordOf<NonNullable<Town["bread"]>>({
         ...{ day: isDay, loaves: whole(0, 100), coffee: maybe(isTrue) },
@@ -172,7 +190,7 @@ const townIn = (world: World): Is<Town> => {
     hasDined: maybe(isTrue),
     supplied: maybe(
       recordOf<NonNullable<Town["supplied"]>>({
-        ...{ day: isDay, food: maybe(isTrue), water: maybe(isTrue) },
+        ...{ day: isDay, food: maybe(setOf(isId)), water: maybe(setOf(isId)) },
       }),
     ),
     ...{ rests: setOf(isId), night: maybe(isNight) },
@@ -198,7 +216,7 @@ const townIn = (world: World): Is<Town> => {
         recordOf<NightNews>({
           kind: keyOf({ home: 0, dawn: 0, down: 0, noAir: 0 }),
           lost: maybe(isLootList),
-          ...{ at: isStep, brought: isLootList, baker: maybe(isTrue) },
+          ...{ at: isStep, brought: isLootList, rescued: maybe(isRescued) },
           meanwhile: maybe(
             recordOf<Meanwhile>({
               ...{ waits: whole(0, MOST), rings: maybe(isTrue) },
@@ -219,6 +237,14 @@ const isJust = (all: object, ids: readonly string[]) =>
 /** All of these are players, though it needn't be all of them. */
 const isOfThem = (all: object | undefined, ids: readonly string[]) =>
   Object.keys(all ?? {}).every((id) => ids.includes(id))
+
+/** Whoever lives in a room was saved, and nobody has more blue hearts than there are. */
+const areTheirsRight = ({ town, livedIn = {} }: WholeState) =>
+  !town ||
+  (Object.values(livedIn).every((who) => Object.hasOwn(town.residents, who)) &&
+    Object.values(town.people).every(
+      ({ blue = 0 }) => blue <= blueWith(town.owns),
+    ))
 
 /** Who is out in the town fights there, nobody else does, and nobody is out without that. */
 const isTownRight = ({ yard, town, players }: WholeState) => {
@@ -269,5 +295,7 @@ export const stateOf = (
   if (!maybe(townIn(worldOf(world, inn)))(town)) return null
   if (yard && !town && !isFoughtBy(yard, inn.players)) return null
   const state = data as WholeState
-  return isTownRight(state) && isStoreRight(state) ? state : null
+  return isTownRight(state) && isStoreRight(state) && areTheirsRight(state)
+    ? state
+    : null
 }

@@ -17,7 +17,16 @@ import type { Point } from "@/src/shared/sim/places"
 import { ARENA_IDS, MAP_IDS, wavesIn } from "./arena"
 import { TURN } from "./geometry"
 import { YARD } from "./numbers"
-import type { Fighter, Foe, Phase, Puddle, Shot, Spit, Yard } from "./state"
+import type {
+  Blue,
+  Fighter,
+  Foe,
+  Phase,
+  Puddle,
+  Shot,
+  Spit,
+  Yard,
+} from "./state"
 
 /* Whether data from a friend's window is a yard with a fight in it. */
 
@@ -35,6 +44,12 @@ const MOST_ROUNDS = 3 * YARD.pistol.rounds
 
 const PLACE = { x: isFar, y: isFar }
 
+const isPair = recordOf<Blue>({
+  ...{ left: whole(0, MOST_HEARTS), most: whole(1, MOST_HEARTS) },
+})
+export const isBlue = (data: unknown): data is Blue =>
+  isPair(data) && data.left <= data.most
+
 const isFighter = recordOf<Fighter>({
   x: whole(0, FURTHEST),
   y: whole(0, FURTHEST),
@@ -43,6 +58,7 @@ const isFighter = recordOf<Fighter>({
   goes: maybe(isTrue),
   runs: maybe(isTrue),
   hearts: whole(0, MOST_HEARTS),
+  blue: maybe(isBlue),
   rolls: maybe(isStep),
   rested: isStep,
   wants: maybe(isStep),

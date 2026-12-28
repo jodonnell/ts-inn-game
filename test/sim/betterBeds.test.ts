@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { readSave, writeSave } from "@/src/save/format"
-import { bedIdOf, priceOfNight } from "@/src/sim/betterBeds"
+import { bedIdOf, nextBed, priceOfNight } from "@/src/sim/betterBeds"
 import { billOf } from "@/src/sim/checkingOut"
 import { stateOf } from "@/src/sim/check"
 import { CONFIG } from "@/src/sim/config"
@@ -83,6 +83,11 @@ describe("a better bed in the shop", () => {
   it("isn't for a room that is boarded up", () => {
     const closed = shopping(price, { closedRooms: [first] })
     expect(bedsIn(closed)).toEqual([bedIdOf(second)])
+  })
+
+  it("isn't for a room that somebody lives in for good", () => {
+    const lived = shopping(price, { livedIn: { [first]: "armorer" } })
+    expect(nextBed(world, lived)).toBe(bedIdOf(second))
   })
 
   it("isn't sold without the money", () => {

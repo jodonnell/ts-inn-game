@@ -17,7 +17,14 @@ import { upAndAbout, withEvents } from "./events/now"
 import { inBed, lettingGo } from "./leaving"
 import { beforeOf } from "./meanwhile"
 import { isOut } from "./people"
-import { PORTIONS, portionsOf, withFewer } from "./portions"
+import {
+  headsOf,
+  PORTIONS,
+  portionsOf,
+  withFewer,
+  withoutAny,
+  type Used,
+} from "./portions"
 import type { NightNews, Town, WholeState } from "./state"
 
 /*
@@ -36,9 +43,10 @@ const TAKEN = [
   "littleFuel",
 ] as const satisfies readonly LootId[]
 
-/** The stores once they have helped themselves, and a list of what is missing. */
+/** The stores once they have helped themselves, and a list of what is missing, where so many stay. */
 const withLess = (
   town: Town,
+  heads: number,
 ): Readonly<{ town: Town; lost: readonly LootId[] }> => {
   const { stock } = town
   const food = Math.floor(portionsOf(town) / PORTIONS.box / TAKES)
@@ -52,21 +60,28 @@ const withLess = (
   )
   const all = [["food", food] as const, ...taken] as [LootId, number][]
   return {
-    town: withEnough(less),
+    town: withEnough(less, { food: heads, water: heads }),
     lost: all.flatMap(([what, many]) => Array<LootId>(many).fill(what)),
   }
 }
 
-/** With as much as it takes to go on, whatever there was. */
-const withEnough = (town: Town): Town => {
+/** With as much as it takes to go on, whatever there was: so many portions, in whole boxes. */
+const withEnough = (
+  town: Town,
+  heads: Readonly<Record<Used, number>>,
+): Town => {
   const { food, water, fuel, littleFuel } = town.stock
-  const isShort = portionsOf(town) < PORTIONS.proper
+  const missing = (what: Used) =>
+    Math.max(
+      0,
+      Math.ceil((heads[what] - portionsOf(town, what)) / PORTIONS.box),
+    )
   const isEmpty = town.tank === 0 && fuel + littleFuel === 0
   return {
     ...town,
     stock: {
       ...town.stock,
-      ...{ food: isShort ? food + 1 : food, water: Math.max(1, water) },
+      ...{ food: food + missing("food"), water: water + missing("water") },
       littleFuel: isEmpty ? 1 : littleFuel,
     },
   }
@@ -203,10 +218,16 @@ export const stepNoAir = (
   if (airing !== undefined) {
     if (state.step < airing) return state
     // Some of it may have been used up meanwhile. The air is good, however short the night was.
-    return withAir({ ...state, town: withEnough(town) }, AIR.holds)
+    const [food, water] = (["food", "water"] as const).map(
+      (what) => withoutAny(state, what, config).length,
+    )
+    const has = withEnough(town, { food, water })
+    return withAir({ ...state, town: has }, AIR.holds)
   }
   if (airIs(state) !== "none") return state
-  const { town: less, lost } = withLess(state.town)
+  const stay = state.guests.filter((guest) => !goesNow(state, guest))
+  const heads = headsOf({ ...state, guests: stay }).length
+  const { town: less, lost } = withLess(state.town, heads)
   const gone = deserted(world, { ...state, town: less })
   return outCold(world, gone, state, lost, config)
 }

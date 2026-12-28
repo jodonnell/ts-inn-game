@@ -10,6 +10,9 @@ import type { ArenaId, MapId } from "./arena"
  */
 
 /** Somebody who fights: one for each player, by their id. */
+/** How many blue hearts are whole, and how many there are with the broken ones. */
+export type Blue = Readonly<{ left: number; most: number }>
+
 export type Fighter = Point &
   Readonly<{
     /** Where their pistol points. */
@@ -21,6 +24,8 @@ export type Fighter = Point &
     /** They run, where that makes a difference. */
     runs?: true
     hearts: number
+    /** Those worn over them, which go first. It is missing for who has none. */
+    blue?: Blue
     /** Since when they roll, if they do. */
     rolls?: number
     /** From when on they can roll again. */

@@ -132,11 +132,11 @@ const KINDS = [
 
 /** How many stand there: an open one too, but not what somebody has in hand. */
 const boxesOf = (
-  { stock, opened = 0, breakfast }: Town,
+  { stock, opened = 0, openedWater = 0, breakfast }: Town,
   what: "food" | "water",
 ): number =>
   what === "water"
-    ? stock.water
+    ? stock.water + (openedWater > 0 ? 1 : 0)
     : stock.food + (opened > 0 ? 1 : 0) - (breakfast?.carries ? 1 : 0)
 
 export const createLarderView = ({

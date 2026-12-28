@@ -22,15 +22,15 @@ import type { Freed } from "./state"
  * there for another night.
  */
 
-const { baker: OWN } = NIGHT
+const { freed: OWN } = NIGHT
 
 const without = ({ goes: _, ...rest }: Freed): Freed => {
   void _
   return rest
 }
 
-const begin = (baker: Freed, does: Freed["does"], now: number): Freed =>
-  baker.does === does ? without(baker) : { ...without(baker), does, since: now }
+const begin = (freed: Freed, does: Freed["does"], now: number): Freed =>
+  freed.does === does ? without(freed) : { ...without(freed), does, since: now }
 
 /** Whoever is nearest of those who are up. */
 const nearestTo = (from: Point, fighters: readonly Fighter[]) =>
@@ -40,84 +40,93 @@ const nearestTo = (from: Point, fighters: readonly Fighter[]) =>
     null,
   )
 
-const walk = (arena: Arena, baker: Freed, to: Point, speed: number): Freed => {
-  const way = wayRound(arena, baker, to, OWN.radius)
-  const far = Math.min(speed, Math.round(farBetween(baker, to)))
+const walk = (arena: Arena, freed: Freed, to: Point, speed: number): Freed => {
+  const way = wayRound(arena, freed, to, OWN.radius)
+  const far = Math.min(speed, Math.round(farBetween(freed, to)))
   return {
-    ...{ ...baker, way, goes: true },
-    ...slide(arena, baker, along(way, far), OWN.radius),
+    ...{ ...freed, way, goes: true },
+    ...slide(arena, freed, along(way, far), OWN.radius),
   }
 }
 
 /** Whether somebody touches them now, or acid does. */
 const isHurt = (
-  baker: Freed,
+  freed: Freed,
   { foes, spits }: Pick<Yard, "foes" | "spits">,
   now: number,
   numbers: Numbers,
 ) => {
   const { hurtRadius } = numbers.fighter
   // Who ducks is only in the way of who runs.
-  const isLow = baker.does === "ducks"
+  const isLow = freed.does === "ducks"
   return (
     Object.values(foes).some(
       (foe) =>
         (isLow ? foe.does === "runs" : isHarmful(foe)) &&
-        farBetween(foe, baker) <
+        farBetween(foe, freed) <
           numbers.foes[foe.kind].radius * 0.8 + hurtRadius,
     ) ||
     (!isLow &&
       Object.values(spits).some((spit) => {
         const [from, to] = [now - 1, now].map((at) => spitAt(spit, at, numbers))
         const wide = flightOf(spit, numbers).radius + hurtRadius
-        return meetsCircle(from, to, baker, wide) !== null
+        return meetsCircle(from, to, freed, wide) !== null
       }))
   )
 }
 
 /** Whether somebody holds E beside them, to free them. */
 export const canFree = (
-  baker: Freed | undefined,
+  freed: Freed | undefined,
   fighter: Fighter | undefined,
 ): boolean =>
-  baker?.does === "waits" &&
+  freed?.does === "waits" &&
   fighter !== undefined &&
   isUp(fighter) &&
-  farBetween(baker, fighter) <= OWN.reach
+  farBetween(freed, fighter) <= OWN.reach
 
-/** The baker after a step. `holds` are those who hold E, and do nothing else. */
-export const stepBaker = (
-  baker: Freed,
+type Rest = readonly [
+  /** Where they were shut in, or sat down. */
   home: Point,
   arena: Arena,
   yard: Pick<Yard, "foes" | "spits" | "fighters">,
   holds: readonly string[],
   now: number,
   numbers: Numbers,
+]
+
+const stepOne = (
+  freed: Freed,
+  ...[home, arena, yard, holds, now, numbers]: Rest
 ): Freed => {
-  if (baker.does === "hides") return baker
-  if (baker.does === "flees") {
-    if (farBetween(baker, home) < 400) return begin(baker, "hides", now)
-    return walk(arena, baker, home, OWN.flees)
+  if (freed.does === "hides") return freed
+  if (freed.does === "flees") {
+    if (farBetween(freed, home) < 400) return begin(freed, "hides", now)
+    return walk(arena, freed, home, OWN.flees)
   }
-  if (baker.does === "waits") {
-    const isHelped = holds.some((id) => canFree(baker, yard.fighters[id]))
-    const helped = isHelped ? baker.helped + 1 : 0
-    if (helped >= OWN.helped) return { ...begin(baker, "follows", now), helped }
-    return helped === baker.helped ? baker : { ...baker, helped }
+  if (freed.does === "waits") {
+    const isHelped = holds.some((id) => canFree(freed, yard.fighters[id]))
+    const helped = isHelped ? freed.helped + 1 : 0
+    if (helped >= OWN.helped) return { ...begin(freed, "follows", now), helped }
+    return helped === freed.helped ? freed : { ...freed, helped }
   }
-  const isSpared = baker.hurt !== undefined && now - baker.hurt < OWN.spared
-  if (!isSpared && isHurt(baker, yard, now, numbers))
-    return baker.hurt === undefined
-      ? { ...without(baker), hurt: now }
-      : begin(baker, "flees", now)
-  const goal = nearestTo(baker, Object.values(yard.fighters).filter(isUp))
-  if (!goal) return begin(baker, "ducks", now)
+  const isSpared = freed.hurt !== undefined && now - freed.hurt < OWN.spared
+  if (!isSpared && isHurt(freed, yard, now, numbers))
+    return freed.hurt === undefined
+      ? { ...without(freed), hurt: now }
+      : begin(freed, "flees", now)
+  const goal = nearestTo(freed, Object.values(yard.fighters).filter(isUp))
+  if (!goal) return begin(freed, "ducks", now)
   const isDangerous = Object.values(yard.foes).some(
-    (foe) => !isUnaware(foe) && farBetween(foe, baker) < OWN.ducks,
+    (foe) => !isUnaware(foe) && farBetween(foe, freed) < OWN.ducks,
   )
-  const far = farBetween(baker, goal)
-  if (isDangerous && far < OWN.left) return begin(baker, "ducks", now)
-  const follows = begin(baker, "follows", now)
+  const far = farBetween(freed, goal)
+  if (isDangerous && far < OWN.left) return begin(freed, "ducks", now)
+  const follows = begin(freed, "follows", now)
   return far > OWN.near ? walk(arena, follows, goal, OWN.speed) : follows
 }
+
+/** Them after a step. `holds` are those who hold E, and do nothing else. */
+export const stepFreed = <T extends Freed>(freed: T, ...how: Rest): T =>
+  // They are who they were, with whatever has changed.
+  stepOne(freed, ...how) as T

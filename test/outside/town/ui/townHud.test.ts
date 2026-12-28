@@ -36,7 +36,7 @@ describe("the words of the town", () => {
 
   it.each(LOCALES)("tells in %s of the town that is played", (locale) => {
     const [now, old] = [townWordsOf(locale), townWordsOf(locale, "old")]
-    for (const id of ["medicine", "baker", "villa"] as const)
+    for (const id of ["medicine", "armorer", "baker", "villa"] as const)
       expect(now.tasks[id]).not.toBe(old.tasks[id])
     expect(now.lines.tellerTells).not.toEqual(old.lines.tellerTells)
     expect(now.loot).toBe(old.loot)
@@ -46,7 +46,7 @@ describe("the words of the town", () => {
 /** Out in the street, on the first night. */
 const out = () =>
   beginStreet(TOWN, {
-    ...{ seed: 5, step: 0, places: 8, isBakerHome: false, owns: [] },
+    ...{ seed: 5, step: 0, places: 8, captive: "baker", owns: [] },
     players: [{ id: "ann", meals: [] }],
   })
 const standingAt = (street: Street, x: number, y: number) =>
@@ -204,7 +204,7 @@ it("says from when on one can go out", () => {
 
 describe("what is said on the first trip", () => {
   const begun = beginStreet(TOWN, {
-    ...{ seed: 5, step: 0, places: 8, isBakerHome: false, owns: [] },
+    ...{ seed: 5, step: 0, places: 8, captive: "baker", owns: [] },
     players: [{ id: "ann", meals: [] }],
     isFirst: true,
   })
@@ -238,7 +238,7 @@ describe("what is said on the first trip", () => {
 
   it("isn't to come home with what somebody has who is gone", () => {
     const two = beginStreet(TOWN, {
-      ...{ seed: 5, step: 0, places: 8, isBakerHome: false, owns: [] },
+      ...{ seed: 5, step: 0, places: 8, captive: "baker", owns: [] },
       players: ["ann", "bob"].map((id) => ({ id, meals: [] })),
       isFirst: true,
     })

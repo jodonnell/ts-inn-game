@@ -257,6 +257,8 @@ export const WARES = {
   /** For the mask: it is made, not bought. One has so many steps outdoors with it. */
   // Two minutes
   filter: { price: 0, needs: { wood: 0, metal: 2 }, outdoors: 2400 },
+  /** One more blue heart for whoever has one. It is some four good trips, of which most bring a piece of metal. */
+  plate: { price: 120, needs: { wood: 0, metal: 3 }, blue: 1 },
 } as const
 export type WareId = keyof typeof WARES
 
@@ -297,6 +299,21 @@ export const outdoorsFor = (owns: readonly WareId[]): number => {
   const filter = FILTERS.findLast((each) => owns.includes(each))
   return filter ? WARES[filter].outdoors : NIGHT.clock.most
 }
+
+/** What the armorer makes, one after the other. More can be added to it. */
+export const MADE_BY_ARMORER = ["plate"] as const satisfies readonly WareId[]
+
+/** What a blue heart costs that is broken, to have it mended. */
+export const MENDS = 10
+
+/** Which wares give everybody one more. */
+const MORE_BLUE: Readonly<Partial<Record<WareId, number>>> = {
+  plate: WARES.plate.blue,
+}
+
+/** How many blue hearts somebody has who has any, in an inn that owns these. The first is a gift. */
+export const blueWith = (owns: readonly WareId[]): number =>
+  owns.reduce((sum, each) => sum + (MORE_BLUE[each] ?? 0), 1)
 
 /** What the baker makes of one sack of flour, and what a guest pays for a loaf, and with coffee. */
 export const BREAD = { loaves: 4, price: 18, withCoffee: 32 } as const

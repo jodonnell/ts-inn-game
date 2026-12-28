@@ -4,7 +4,8 @@ import { stateOf } from "@/src/game/sim/check"
 import { TOWN_CONFIG as CONFIG } from "@/src/game/sim/config"
 import { burnsInADay, TANK } from "@/src/game/sim/generator"
 import { comeIn } from "@/src/game/sim/leaving"
-import { portionsOf, PORTIONS } from "@/src/game/sim/portions"
+import { headsOf, portionsOf, withoutAny } from "@/src/game/sim/portions"
+import { stepNoAir } from "@/src/game/sim/noAir"
 import { isOut } from "@/src/game/sim/people"
 import type { WholeState } from "@/src/game/sim/state"
 import { goOut } from "@/src/game/sim/leaving"
@@ -15,7 +16,10 @@ import { packOf } from "@/src/outside/town/sim/packing"
 import { isPowerOut } from "@/src/sim/power"
 import { DAY } from "@/src/outside/town/sim/hours"
 import { innWorld } from "@/src/sim/rooms"
-import { after, atTime, begun, beside, hidden, pressing } from "./days"
+import { downAt, isAtIt, lackOf } from "@/src/game/sim/residents"
+import { RESCUED } from "@/src/outside/town/sim/place"
+import { after, atTime, begun, beside, hidden, livingHere } from "./days"
+import { pressing } from "./days"
 import { until, withAt, withTown } from "./days"
 
 /* What becomes of the inn once there is no air left in it. */
@@ -155,9 +159,12 @@ describe("no air at all", () => {
   it("always leaves food and water for that day, and a can to start again", () => {
     const nothing = { food: 0, water: 0, fuel: 0, littleFuel: 0 }
     const poor = until(after(nearly(["ann"], nothing), 4), isUp("ann"))
-    expect(portionsOf(poor.town!)).toBeGreaterThanOrEqual(PORTIONS.proper)
+    expect(portionsOf(poor.town!)).toBeGreaterThanOrEqual(headsOf(poor).length)
     // The box of water for that day may be open by then.
-    expect(poor.town!.supplied?.water || poor.town!.stock.water > 0).toBe(true)
+    expect(
+      [...(poor.town!.supplied?.water ?? [])].length > 0 ||
+        poor.town!.stock.water > 0,
+    ).toBe(true)
     expect(poor.town!.news!.ann.lost).toEqual([])
     const at = withAt(poor, beside("generator"))
     const lit = after(tick(innWorld, at, { ann: pressing }), 2)
@@ -275,4 +282,50 @@ describe("whatever goes on as it happens", () => {
       }
     },
   )
+})
+
+describe("no air where somebody lives for good", () => {
+  const nothing = { food: 0, water: 0, fuel: 0, littleFuel: 0 }
+  const state = nearly(TWO, nothing)
+  const lives = livingHere(state, {
+    armorer: { thanked: TWO },
+    baker: { thanked: TWO },
+  })
+  const both = after(lives, 4)
+
+  it("has them stay, in their beds, and do no work while the inn airs", () => {
+    // One player is out, so that no hours go by at once.
+    const one = after(hidden(goOut(lives, lives.town!, false, ["ben"])), 1500)
+    expect(one.town!.airing).toBeDefined()
+    expect(one.livedIn).toEqual(lives.livedIn)
+    for (const who of RESCUED) {
+      const { doing } = downAt(innWorld, one, who, CONFIG) ?? {}
+      expect(doing, who).toBe("sleeping")
+      expect(isAtIt(one, who, CONFIG), who).toBe(false)
+    }
+    expect(stateOf(one, innWorld)).not.toBeNull()
+  })
+
+  it("leaves food and water for all of them the next morning, however many", () => {
+    // More than are in a box
+    const { guests } = both
+    const hurt = guests.find(({ id }) => id === both.town!.patient!.id)!
+    const more = [1, 2, 3].map((i) => ({ ...hurt, id: `more-${i}` }))
+    const wakes = both.town!.airing!
+    const step = { ...both, step: wakes }
+    const up = stepNoAir(
+      innWorld,
+      { ...step, guests: [...guests, ...more] },
+      CONFIG,
+    )
+    expect(headsOf(up).length).toBeGreaterThan(4)
+    for (const what of ["food", "water"] as const)
+      expect(portionsOf(up.town!, what)).toBeGreaterThanOrEqual(
+        withoutAny(up, what, CONFIG).length,
+      )
+    const morning = until(both, isUp("ann"))
+    const later = after(atTime(morning, (48 + 12.2) * 60), 2)
+    for (const who of RESCUED)
+      expect(["food", "water"]).not.toContain(lackOf(later, who))
+  })
 })

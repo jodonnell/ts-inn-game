@@ -15,7 +15,13 @@ import { payWages, withEarned } from "@/src/sim/money"
 import type { Player } from "@/src/sim/state"
 import { isArm } from "@/src/outside/town/sim/arming"
 import { leftBehind } from "@/src/outside/town/sim/bags"
-import { FOUND, LOOT, placesIn, USED_UP } from "@/src/outside/town/sim/gives"
+import {
+  blueWith,
+  FOUND,
+  LOOT,
+  placesIn,
+  USED_UP,
+} from "@/src/outside/town/sim/gives"
 import { DAY } from "@/src/outside/town/sim/hours"
 import { comesIn } from "@/src/outside/town/sim/leaving"
 import type { LootId } from "@/src/outside/town/sim/place"
@@ -36,6 +42,7 @@ import { chance } from "@/src/outside/combat/sim/yard/chance"
 import { withTips } from "./barter"
 import { hasToUnpack, packAtHome, storeOf } from "./storeroom"
 import { afterTrip } from "./events/seeking"
+import { newResident, nextToFind } from "./residents"
 import type { NightNews, Town, WholeState } from "./state"
 
 /* From the inn into the street, and back home. */
@@ -62,6 +69,12 @@ const tripOf = (state: WholeState, { today, nights }: Town) => {
   }
 }
 
+/** The blue hearts that somebody goes out with, if they have any. */
+const blueOf = ({ people, owns }: Town, id: string) => {
+  const { blue: left } = people[id]
+  return left === undefined ? {} : { blue: { left, most: blueWith(owns) } }
+}
+
 /** The street as they come out into it: on a trip of their own, or that of who is out already. */
 const streetFor = (
   state: WholeState,
@@ -74,6 +87,7 @@ const streetFor = (
   const going = {
     ...{ step, owns: town.owns, places: placesIn(town.owns) },
     players: goers.map((id) => ({
+      ...blueOf(town, id),
       ...{ id, meals: town.meals[id] ?? [], pack: packAtHome(town, id) },
       ...{ hearts: town.people[id].hearts, kept: town.people[id] },
     })),
@@ -86,7 +100,7 @@ const streetFor = (
   return beginStreet(map, {
     ...{ ...going, isFirst, ...(left && { left }) },
     seed: chance(town.seed, which, nights, 2 ** 32),
-    ...{ isBakerHome: town.baker !== undefined, bags: town.bags },
+    ...{ captive: nextToFind(town), bags: town.bags },
     // What the inn uses up is there each night, and so is medicine if it was neither given nor is
     // anywhere. What was lost before it was built in is there again.
     had: town.had.filter(
@@ -277,7 +291,13 @@ export const comeIn = (
   // Whoever didn't come in by themselves has nothing any more.
   const people = ids.map((id) => {
     const { arms, rounds } = rest.people[id]
-    return [id, isIn(id) ? atInn(arms, rounds) : atInn()]
+    const worn = fighters[id].blue
+    // Whatever was made for them meanwhile is whole.
+    const blue = worn && worn.left + blueWith(rest.owns) - worn.most
+    return [
+      id,
+      isIn(id) ? atInn(arms, rounds, blue) : atInn([], undefined, blue),
+    ]
   })
   const now = timeOf(state, config)
   const day = dayOf(now, config)
@@ -303,7 +323,8 @@ export const comeIn = (
   }
   const town = telling(unpacked, ids)
   const map = mapOf(rest.map)
-  const isBakerNew = ids.some(isIn) && comesIn(map, street.night.baker)
+  const found = street.night.captive
+  const rescued = ids.some(isIn) && comesIn(map, found) ? found.who : undefined
   const players = [...paid.players]
   players.forEach((each, i) => {
     if (!comes(each.id)) return
@@ -317,20 +338,20 @@ export const comeIn = (
   // The staff is paid as a day is over, which it is for who lies down until the morning.
   const isDayOver = ids.some((id) => !isUp(id)) && awake >= DAY.midnight
   const { spent } = isDayOver ? payWages(paid, day, config) : paid
-  // The baker comes in with whoever is on their feet.
+  // Whoever is brought home comes in with whoever is on their feet.
   const { place } =
     players.find(({ id }) => isUp(id)) ?? players.find(({ id }) => comes(id))!
   const news = ids.map((id) => [
     id,
     {
       ...{ kind: how, at: state.step, brought: isNew },
-      ...(isBakerNew && isIn(id) && { baker: true as const }),
+      ...(rescued && isIn(id) && { rescued }),
     },
   ])
   const isFetched = ids.some(isIn) && comesIn(map, street.night.stray)
   const { yard, night } = withoutThem(street, ids)
   const isOver = Object.keys(yard.fighters).length === 0
-  const { baker, stray, ...nightOn } = night
+  const { captive, stray, ...nightOn } = night
   const next: WholeState = {
     ...{ ...paid, spent, players, ...(!isOver && { yard }) },
     town: {
@@ -346,14 +367,19 @@ export const comeIn = (
         : {
             night: {
               ...nightOn,
-              ...(!isBakerNew && baker && { baker }),
+              ...(!rescued && captive && { captive }),
               ...(!isFetched && stray && { stray }),
             },
           }),
       // Whatever still lay there as the trip ended is gone for good.
       bags: [...town.bags, ...leftBehind(street.yard, packs, isIn)],
       meals: without(town.meals, ids),
-      ...(isBakerNew && { baker: { since: day + 1, place } }),
+      ...(rescued && {
+        residents: {
+          ...town.residents,
+          [rescued]: newResident(day + 1, place),
+        },
+      }),
       news: {
         ...town.news,
         ...(Object.fromEntries(news) as NonNullable<Town["news"]>),

@@ -128,7 +128,8 @@ export const NIGHT = {
     lets: 70,
   },
 
-  baker: {
+  /** Whoever is brought home: see freeing.ts. */
+  freed: {
     /** How long it takes to free them. */
     helped: 40,
     reach: 1.5 * TILE,

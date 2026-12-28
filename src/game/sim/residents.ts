@@ -1,0 +1,433 @@
+import { airIs } from "./air"
+import { minutesIntoDay, timeOf } from "@/src/sim/clock"
+import { wayToBed, wayToDesk } from "@/src/sim/beds"
+import type { Config } from "@/src/sim/config"
+import { isPowerOut } from "@/src/sim/power"
+import { isKitchenOpen } from "@/src/sim/kitchen"
+import { seatWith, takenSeats, type Seat, type Seated } from "@/src/sim/seats"
+import type { Guest } from "@/src/sim/state"
+import { walkToGoal } from "@/src/sim/strolling"
+import { AS_GUEST } from "@/src/sim/townSeen"
+import { findRoom, type Place, type World } from "@/src/sim/world"
+import { chance } from "@/src/outside/combat/sim/yard/chance"
+import { DAY } from "@/src/outside/town/sim/hours"
+import { MADE_BY_ARMORER, type WareId } from "@/src/outside/town/sim/gives"
+import type { LineId } from "@/src/outside/town/sim/lines"
+import { RESCUED, type RescuedId } from "@/src/outside/town/sim/place"
+import { TOWN_CONFIG } from "./config"
+import { walkersOf } from "./events/people"
+import { heldIn } from "./held"
+import { bakesAt, lobbySeats } from "./places"
+import { innHas } from "./storeroom"
+import type { Resident, Town, WholeState } from "./state"
+
+/*
+ * Those who were brought home, and live at the inn from then on. All rules are for whoever it
+ * is: what is different of each is in `RESIDENTS`, and there only.
+ */
+
+type Whereabouts = "work" | "seat" | "bed"
+type Routine = readonly Readonly<{ from: number; at: Whereabouts }>[]
+
+/** What somebody can't do without who is to work. */
+export type Lack = "room" | "food" | "water" | "light" | "air"
+/** What they are asked about by whoever comes by. */
+type Does = "work" | "rest" | "cannot" | "getsRoom" | Lack
+
+/** Where somebody stands for something, and where they then sit or lie, if they do. */
+type Spot = Readonly<{ beside: Place; down?: Place }>
+
+/** What there is of one of them besides what they look like: see `LOOKS` in ../render. */
+export type Who = Readonly<{
+  /** Which of all looks they have, counted from 1 as all are: see lodgers.ts in src/render. */
+  look: number
+  /**
+   * Where they are from when on, in minutes after midnight. While they can't work they only sit,
+   * and so they do at night without a bed.
+   */
+  routine: Routine
+  /** Where they are at work, or null as long as there is no such place in the inn. */
+  worksAt: (world: World, config: Config, room: string) => Spot | null
+  canWork: (state: WholeState, config: Config) => boolean
+  /** What they say to each player first, once, */
+  thanks: LineId
+  /** then what they know of the town, until somebody has heard it, */
+  tells: LineId
+  /** and then as they do. */
+  says: Readonly<Record<Does, LineId>>
+  /** What they do for each player while they can work, from when until when. */
+  serves?: Readonly<{
+    from: number
+    until: number
+    /** A blue heart for whoever has none yet, with these words, */
+    gives: LineId
+    /** and one that is broken mended, with these. */
+    mends: LineId
+    /** What they make at their work, one after the other. */
+    makes: readonly WareId[]
+  }>
+  /** That at work goes by what there is for it. */
+  saysAtWork?: (town: Town) => LineId
+}>
+
+export const RESIDENTS: Readonly<Record<RescuedId, Who>> = {
+  armorer: {
+    look: 18,
+    routine: [
+      { from: 0, at: "bed" },
+      { from: 7 * 60 + 15, at: "work" },
+      { from: 12 * 60, at: "seat" },
+      { from: 13 * 60, at: "work" },
+      { from: 18 * 60, at: "seat" },
+      { from: 22 * 60, at: "bed" },
+    ],
+    // At the desk of his own room
+    worksAt: (world, _, room) => wayToDesk(world, room),
+    canWork: () => true,
+    serves: {
+      ...{ from: 7 * 60 + 15, until: DAY.evening },
+      ...{ gives: "armorerPlate", mends: "armorerMends" },
+      makes: MADE_BY_ARMORER,
+    },
+    ...{ thanks: "armorerThanks", tells: "armorerTells" },
+    says: {
+      ...{ work: "armorerWorks", rest: "armorerRests" },
+      ...{ cannot: "armorerRests", getsRoom: "armorerGetsRoom" },
+      ...{ room: "armorerHasNoRoom", light: "armorerInDark" },
+      air: "armorerInBadAir",
+      ...{ food: "armorerIsHungry", water: "armorerIsThirsty" },
+    },
+  },
+  baker: {
+    look: 17,
+    routine: [
+      { from: 0, at: "bed" },
+      { from: 4 * 60, at: "work" },
+      { from: 10 * 60 + 30, at: "seat" },
+      { from: 12 * 60, at: "work" },
+      { from: 16 * 60, at: "seat" },
+      { from: 17 * 60 + 45, at: "work" },
+      { from: 19 * 60 + 15, at: "seat" },
+      { from: 21 * 60, at: "bed" },
+    ],
+    worksAt(world, config) {
+      const beside = bakesAt(world, config)
+      return beside && { beside }
+    },
+    canWork: isKitchenOpen,
+    ...{ thanks: "bakerThanks", tells: "bakerTells" },
+    says: {
+      ...{ work: "bakerBakes", rest: "bakerRests" },
+      ...{ cannot: "bakerHasNoOven", getsRoom: "bakerGetsRoom" },
+      ...{ room: "bakerHasNoRoom", light: "bakerInDark" },
+      air: "bakerInBadAir",
+      ...{ food: "bakerIsHungry", water: "bakerIsThirsty" },
+    },
+    saysAtWork: (town) =>
+      (town.bread?.loaves ?? 0) > 0 || innHas(town, "flour") > 0
+        ? "bakerBakes"
+        : "bakerHasNoFlour",
+  },
+}
+
+/** The room that is theirs, by its name. */
+export const roomOf = (
+  { livedIn = {} }: Pick<WholeState, "livedIn">,
+  who: RescuedId,
+): string | undefined =>
+  Object.keys(livedIn).find((room) => livedIn[room] === who)
+
+/** What one of them lacks to work, if anything. */
+export const lackOf = (state: WholeState, who: RescuedId): Lack | null =>
+  roomOf(state, who) === undefined
+    ? "room"
+    : state.town?.residents[who]?.hungry
+      ? "food"
+      : state.town?.residents[who]?.thirsty
+        ? "water"
+        : isPowerOut(state)
+          ? "light"
+          : airIs(state) !== "good"
+            ? "air"
+            : null
+
+/** Whether one of them who lives here is up to their work. */
+export const isAtIt = (
+  state: WholeState,
+  who: RescuedId,
+  config: Config,
+): boolean =>
+  state.town?.residents[who] !== undefined &&
+  // Nobody is up while the inn airs: see noAir.ts.
+  state.town.airing === undefined &&
+  lackOf(state, who) === null &&
+  RESIDENTS[who].canWork(state, config)
+
+/** What one of them does for players now, if anything. */
+export const servesNow = (
+  state: WholeState,
+  who: RescuedId,
+  config: Config,
+): Who["serves"] | null => {
+  const { serves } = RESIDENTS[who]
+  if (!serves || !isAtIt(state, who, config)) return null
+  const minute = minutesIntoDay(timeOf(state, config), config)
+  return minute >= serves.from && minute < serves.until ? serves : null
+}
+
+/** Whether one of them who can work is where they do. */
+const isAtWork = (
+  world: World,
+  state: WholeState,
+  who: RescuedId,
+  config: Config,
+): boolean => {
+  const { place } = state.town!.residents[who]!
+  const work = RESIDENTS[who].worksAt(world, config, roomOf(state, who)!)
+  return (
+    work !== null && findRoom(world, place) === findRoom(world, work.beside)
+  )
+}
+
+/** What one of them would make next who is at work, if there is anything left to make. */
+export const wareOf = (
+  world: World,
+  state: WholeState,
+  who: RescuedId,
+  config: Config,
+): WareId | undefined =>
+  isAtWork(world, state, who, config)
+    ? servesNow(state, who, config)?.makes.find(
+        (each) => !state.town!.owns.includes(each),
+      )
+    : undefined
+
+/** What one of them says who has nothing new to tell. */
+export const asTheyDo = (
+  world: World,
+  state: WholeState,
+  who: RescuedId,
+  config: Config,
+): LineId => {
+  const { says, saysAtWork, canWork } = RESIDENTS[who]
+  const lack = lackOf(state, who)
+  if (lack) return says[lack]
+  if (!canWork(state, config)) return says.cannot
+  if (!isAtWork(world, state, who, config)) return says.rest
+  return saysAtWork?.(state.town!) ?? says.work
+}
+
+/** The state with somebody in the room for good whose key a player has brought them. */
+export const withRoomFor = (
+  state: WholeState,
+  who: RescuedId,
+  room: string,
+): WholeState => ({
+  ...state,
+  livedIn: { ...state.livedIn, [room]: who },
+  keys: { ...state.keys, [room]: { kind: "guest", id: who } },
+})
+
+/** Somebody who has just come home, on that day, as the inn counts them. */
+export const newResident = (since: number, place: Place): Resident => ({
+  ...{ since, place, thanked: [] },
+})
+
+/** Whether somebody of this name is one who lives here, and nobody who only stays. */
+export const isResident = (who: string): who is RescuedId =>
+  Object.hasOwn(RESIDENTS, who)
+
+/** All who live here by now. */
+export const residentsIn = ({
+  residents,
+}: Pick<Town, "residents">): readonly (readonly [RescuedId, Resident])[] =>
+  RESCUED.flatMap((who) => {
+    const one = residents[who]
+    return one ? [[who, one] as const] : []
+  })
+
+/** Who is out there to be found next, if anybody is left. */
+export const nextToFind = ({
+  residents,
+}: Pick<Town, "residents">): RescuedId | undefined =>
+  RESCUED.find((who) => !residents[who])
+
+export const withResident = (
+  town: Town,
+  who: RescuedId,
+  is: Resident,
+): Town => ({ ...town, residents: { ...town.residents, [who]: is } })
+
+/** The seats of those who live here, or are held, as nobody else is to sit down there. */
+export const keptSeatsOf = (
+  town: Town | undefined,
+  guests: WholeState["guests"] = [],
+): Pick<Seated, "keptSeats"> => {
+  if (!town) return {}
+  const held = heldIn(town)
+  const seats = [
+    ...residentsIn(town).map(([, { seat }]) => seat),
+    ...guests.map(({ id, seat }) => (held.includes(id) ? seat : undefined)),
+  ].filter((seat) => seat !== undefined)
+  return seats.length === 0 ? {} : { keptSeats: seats }
+}
+
+/** A free seat in the lobby, by chance. */
+export const freeSeat = (
+  world: World,
+  state: WholeState,
+  what: string,
+): Seat | null => {
+  const taken = takenSeats({ ...state, ...keptSeatsOf(state.town) })
+  const free = lobbySeats(world).filter(({ id }) => !taken.has(id))
+  const day = Math.floor(state.step / 18000)
+  return free.length > 0
+    ? free[chance(state.town?.seed ?? 0, what, day, free.length)]
+    : null
+}
+
+const without = ({ seat: _, ...rest }: Resident): Resident => {
+  void _
+  return rest
+}
+
+const isAt = (one: Place, other: Place) =>
+  one.x === other.x && one.y === other.y
+
+/** Everywhere that one of them sits or lies down, for them to get up from it. */
+const spotsOf = (
+  world: World,
+  state: WholeState,
+  who: RescuedId,
+  config: Config,
+): readonly (Spot & Readonly<{ doing: Guest["doing"] }>)[] => {
+  const { place, seat } = state.town!.residents[who]!
+  const room = roomOf(state, who)
+  const has = seatWith(world, seat)
+  const bed = room && wayToBed(world, state.doors, room, place, config)
+  const desk = room && wayToDesk(world, room)
+  return [
+    ...(has ? [{ ...has, doing: "sitting" as const }] : []),
+    ...(bed ? [{ ...bed, doing: "sleeping" as const }] : []),
+    ...(desk ? [{ ...desk, doing: "working" as const }] : []),
+  ]
+}
+
+/** What one of them is at who isn't on their feet, and where. */
+export const downAt = (
+  world: World,
+  state: WholeState,
+  who: RescuedId,
+  config: Config,
+) => {
+  const { place } = state.town!.residents[who]!
+  return spotsOf(world, state, who, config).find(({ down }) =>
+    isAt(place, down!),
+  )
+}
+
+export const sleeps = (...of: Parameters<typeof downAt>): boolean =>
+  downAt(...of)?.doing === "sleeping"
+
+/** The state with one of them a step further through their day. While hours go by at once they are where they are to be at once. */
+const stepOne = (
+  world: World,
+  state: WholeState,
+  who: RescuedId,
+  isFast: boolean,
+  config: Config,
+): WholeState => {
+  const town = state.town!
+  const one = town.residents[who]!
+  const { routine, worksAt } = RESIDENTS[who]
+  const minute = minutesIntoDay(timeOf(state, config), config) % 1440
+  const room = roomOf(state, who)
+  const due = routine.findLast(({ from }) => minute >= from) ?? routine[0]
+  const at = town.airing === undefined ? due.at : "bed"
+  const next = (more: Resident, doors = state.doors): WholeState => ({
+    ...{ ...state, doors, town: withResident(town, who, more) },
+  })
+  const elsewhere =
+    room === undefined || at === "seat"
+      ? null
+      : at === "bed"
+        ? wayToBed(world, state.doors, room, one.place, config)
+        : isAtIt(state, who, config)
+          ? worksAt(world, config, room)
+          : null
+  const seat = seatWith(world, one.seat)
+  const isOffFeetIn = downAt(world, state, who, config)
+  if (!elsewhere && !seat) {
+    const free = freeSeat(world, state, `${who} ${routine.length} ${minute}`)
+    // There is neither a seat for them nor anything to do.
+    return free ? next({ ...one, seat: free.id }) : state
+  }
+  const goal: Spot = elsewhere ?? seat!
+  const to = goal.down ?? goal.beside
+  const rested = elsewhere && seat ? without(one) : one
+  const { through, ...standing } = rested
+  if (isAt(one.place, to) && !through)
+    return rested === one ? state : next(rested)
+  if (isFast) return next({ ...standing, place: to })
+  if (isOffFeetIn) return next({ ...standing, place: isOffFeetIn.beside })
+  if (isAt(one.place, goal.beside) && !through)
+    return next({ ...standing, place: to })
+  const walked = walkToGoal(
+    ...([world, state, rested, goal.beside, config] as const),
+  )
+  return next(
+    {
+      ...{ ...standing, place: walked.place },
+      ...(walked.through && { through: walked.through }),
+    },
+    walked.doors,
+  )
+}
+
+/** The state with all of them a step further through their days. */
+export const stepResidents = (
+  world: World,
+  state: WholeState,
+  isFast: boolean,
+  config: Config,
+): WholeState => {
+  // Who is talked to stays for it.
+  const talks = Object.values(state.town!.talks).map(({ who }) => who)
+  return residentsIn(state.town!).reduce(
+    (now, [who]) =>
+      talks.includes(who) ? now : stepOne(world, now, who, isFast, config),
+    state,
+  )
+}
+
+/** One of them as a guest, as they are drawn. */
+const asGuest = (world: World, state: WholeState, who: RescuedId): Guest => {
+  const { place, through, seat } = state.town!.residents[who]!
+  const doing = downAt(world, state, who, TOWN_CONFIG)?.doing
+  return {
+    ...{ ...AS_GUEST, id: who, room: roomOf(state, who) ?? null, place },
+    ...{ look: RESIDENTS[who].look, plan: "leave" },
+    tired: { ...AS_GUEST.tired, isFalling: false },
+    ...(through && { through }),
+    ...(doing && { plan: doing === "sitting" ? "sit" : "stay", doing }),
+    ...(doing === "sitting" && { seat }),
+  }
+}
+
+const known = new WeakMap<Town, Readonly<{ of: WholeState; is: WholeState }>>()
+
+/** A state with those who live here among the guests, and whom the day brought, as they are drawn. */
+export const withHousemates = (world: World, state: WholeState): WholeState => {
+  const { town } = state
+  if (!town) return state
+  const more = [
+    ...residentsIn(town).map(([who]) => asGuest(world, state, who)),
+    ...(town.events ? walkersOf(town.events) : []),
+  ].filter(({ id }) => state.guests.every((guest) => guest.id !== id))
+  if (more.length === 0) return state
+  const before = known.get(town)
+  if (before?.of === state) return before.is
+  const is = { ...state, guests: [...state.guests, ...more] }
+  known.set(town, { of: state, is })
+  return is
+}

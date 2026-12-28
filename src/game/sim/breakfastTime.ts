@@ -20,8 +20,8 @@ import {
   type Breakfast,
 } from "./breakfast"
 import { heldIn } from "./held"
-import { keptSeatsOf } from "./home"
-import { isFed, PORTIONS, portionsOf, withEaten } from "./portions"
+import { keptSeatsOf } from "./residents"
+import { hadOf, headsOf, isFed, portionsOf, withEaten } from "./portions"
 import type { WholeState } from "./state"
 
 /* The guests at breakfast: who comes down for it, and what becomes of it. See breakfast.ts. */
@@ -98,6 +98,7 @@ const withOneMore = (
   const { guests, town } = state
   const isTurn = state.step % APART === 0
   const held = heldIn(town!)
+  const fed = hadOf(town!, "food", dayOf(now, config))
   const lobby = roomAt(world, world.desk)
   const free = [
     ...freeSeats(world, { ...state, ...keptSeatsOf(town, guests) }),
@@ -108,6 +109,8 @@ const withOneMore = (
   const next = guests.find(
     (guest) =>
       isUpIn(guest) &&
+      // Who gets none of it doesn't come down for it.
+      fed.includes(guest.id) &&
       // Who has got up for it goes at once, before they lie down again.
       (isTurn || !isOffFeet(guest)) &&
       !had.includes(guest.id) &&
@@ -122,12 +125,16 @@ const withOneMore = (
 }
 
 /** Whether nobody is left who may still come, or is at it. */
-const isAllDone = ({ guests, town }: WholeState, { had }: Breakfast): boolean =>
+const isAllDone = (
+  { guests, town }: WholeState,
+  { day, had }: Breakfast,
+): boolean =>
   guests.every(
     (guest) =>
       guest.room === null ||
       guest.hungover ||
       heldIn(town!).includes(guest.id) ||
+      !hadOf(town!, "food", day).includes(guest.id) ||
       guest.plan === "out" ||
       guest.plan === "leave" ||
       (had.includes(guest.id) && !isDown(guest)),
@@ -225,7 +232,7 @@ export const stepBreakfast = (
   return {
     ...state,
     town: {
-      ...withEaten(town, PORTIONS.box, day),
+      ...withEaten(town, headsOf(state).length, headsOf(state), day),
       breakfast: { ...breakfast, set, isOver: true },
     },
   }

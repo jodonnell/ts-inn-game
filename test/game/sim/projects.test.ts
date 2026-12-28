@@ -18,7 +18,15 @@ import {
 } from "@/src/sim/projects"
 import { innWorld as world } from "@/src/sim/rooms"
 import { findRoom, middleOf, roomAt, type Place } from "@/src/sim/world"
-import { after, atTime, begun, until, withAt, withTown } from "./days"
+import {
+  after,
+  atTime,
+  begun,
+  livingHere,
+  until,
+  withAt,
+  withTown,
+} from "./days"
 
 /*
  * What is built by hand in an inn with a town around it, with what was brought home: see
@@ -152,7 +160,7 @@ describe("what a stage takes", () => {
 describe("the baker in an inn without a kitchen", () => {
   const withBaker = (state: WholeState) =>
     withThings(
-      withTown(state, {
+      livingHere(state, {
         baker: { since: FIRST_DAY, place: { ...state.players[0].place } },
       }),
       ["flour"],
@@ -162,10 +170,10 @@ describe("the baker in an inn without a kitchen", () => {
     const lobby = roomAt(world, world.desk)
     let state = until(
       withBaker(atTime(start(), 8 * 60)),
-      ({ town }) => town!.baker!.seat !== undefined,
+      ({ town }) => town!.residents.baker!.seat !== undefined,
     )
     state = after(atTime(state, 13 * 60), 600)
-    expect(findRoom(world, state.town!.baker!.place)).toBe(lobby)
+    expect(findRoom(world, state.town!.residents.baker!.place)).toBe(lobby)
     expect(state.town!.bread).toBeUndefined()
     expect(innHas(state.town!, "flour")).toBe(1)
   })

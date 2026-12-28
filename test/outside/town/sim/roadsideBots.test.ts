@@ -40,7 +40,8 @@ describe("the gas station", () => {
   })
 
   it("has many come and look", () => {
-    for (const { met } of [...slowly, ...quickly])
-      expect(met).toBeGreaterThan(2)
+    const games = [...slowly, ...quickly]
+    for (const { met } of games) expect(met).toBeGreaterThan(1)
+    expect(mean(games, ({ met }) => met)).toBeGreaterThan(3)
   })
 })

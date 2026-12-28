@@ -4,6 +4,8 @@ import { gameRules } from "@/src/game/session/rules"
 import { airInTown } from "@/src/game/sim/airTryOut"
 import { openingInTown, SKIP_OPENING } from "@/src/game/sim/opening"
 import type { WholeState } from "@/src/game/sim/state"
+import { RESIDENT_TRIALS } from "@/src/game/sim/tryResidents"
+import { RESCUED } from "@/src/outside/town/sim/place"
 import { isSurging } from "@/src/game/sim/surge"
 import { tick } from "@/src/game/sim/tick"
 import { NO_INPUT, type Inputs } from "@/src/shared/sim/input"
@@ -11,7 +13,7 @@ import { isFurther } from "@/src/shared/sim/state"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
 import { CAREFUL, CLUMSY, playTown } from "../sim/bots"
-import { begun, withTown } from "../sim/days"
+import { begun, pressing, withAt, withTown } from "../sim/days"
 import { inputFor } from "../sim/openingPlayer"
 
 /*
@@ -132,6 +134,29 @@ describe.each([[["p1"]], [["p1", "p2"]]])("a game of %j", (ids) => {
       const clears = state.town!.airing!
       while (state.step < clears + 3 * APART) next()
       expect(state.town!.airing).toBeUndefined()
+    },
+    TIMEOUT,
+  )
+
+  it(
+    "goes on from anywhere where somebody lives for good",
+    () => {
+      const begin = RESIDENT_TRIALS["town-residents"]
+      let state = begin(innWorld, { seed: 5, players: ids })
+      const { armorer } = state.town!.residents
+      const [who] = ids
+      state = withAt(state, armorer!.place, who)
+      const { follow } = alongside(state)
+      const lines = new Set<string>()
+      for (let i = 0; i < CONFIG.stepsPerDay / 2; i += 1) {
+        const inputs = i % 20 === 0 ? { [who]: pressing } : {}
+        state = tick(innWorld, state, inputs)
+        follow(state, inputs)
+        const { line } = state.town!.talks[who] ?? {}
+        if (line) lines.add(line)
+      }
+      expect(lines).toContain("armorerMends")
+      expect(Object.values(state.livedIn!).toSorted()).toEqual([...RESCUED])
     },
     TIMEOUT,
   )

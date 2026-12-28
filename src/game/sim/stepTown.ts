@@ -19,9 +19,7 @@ import {
 import { stepBreakfast } from "./breakfastTime"
 import { TOWN_CONFIG } from "./config"
 import {
-  keptSeatsOf,
   released,
-  stepBakersDay,
   stepBread,
   stepLeaver,
   stepLook,
@@ -29,6 +27,7 @@ import {
   withHeld,
   withoutTheirCalls,
 } from "./home"
+import { keptSeatsOf, stepResidents } from "./residents"
 import { stepDinners, withDinnerBrought } from "./dinner"
 import { withoutReports } from "./shopByDay"
 import { DAY } from "@/src/outside/town/sim/hours"
@@ -45,6 +44,7 @@ import { stepGenerator } from "./generator"
 import { building } from "./projects"
 import type { Town } from "./state"
 import { stepChest, putAllAway } from "./storeroom"
+import { stepTeller } from "./teller"
 import { stepSupplies } from "./supplies"
 import { isSurging, withSurges } from "./surge"
 import { withStray } from "@/src/outside/town/sim/stray"
@@ -147,7 +147,7 @@ const goersOf = (
 }
 
 /**
- * The inn a step on, in which nobody takes the seat of the baker, or of who is held, no hours
+ * The inn a step on, in which nobody takes the seat of who lives here, or is held, no hours
  * go by at once while somebody is out, and guests are told how bad the air is.
  */
 const stepInn = (
@@ -195,9 +195,9 @@ const stepInside = (
   const at = stepChest(world, withoutGone(was, inputs), inputs, config)
   const cleaned = stepCleaning(world, at.state, at.inputs, config)
   const acted = stepActs(world, cleaned.state, cleaned.inputs, config)
-  const before = acted.state
+  const before = { ...acted.state, town: stepTeller(acted.state.town!) }
   const wasNight = isNight({ ...before, ...elsewhereOf(before) })
-  const town = before.town!
+  const { town } = before
   const stepped = withoutLuxuries(
     withoutTheirCalls(
       stepInn(building(inn), before, acted.inputs, config),
@@ -234,9 +234,7 @@ const stepInside = (
   )
   const breathed = stepNoAir(world, better, config)
   const eventful = stepEvents(world, was, breathed, config)
-  const about = stepBakersDay(
-    ...([world, eventful, eventful.town!, wasNight, config] as const),
-  )
+  const about = stepResidents(world, eventful, wasNight, config)
   const baked = stepBread(about, stepFavors(world, about, config), config)
   const { errands: _, ...rest } = baked
   void _

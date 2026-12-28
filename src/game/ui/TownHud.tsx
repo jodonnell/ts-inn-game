@@ -6,10 +6,15 @@ import {
   useSyncExternalStore,
   type CSSProperties,
 } from "react"
-import { FOUND, WARES } from "@/src/outside/town/sim/gives"
+import { MENDS, FOUND, WARES } from "@/src/outside/town/sim/gives"
+import { isResident } from "@/src/game/sim/residents"
 import type { WholeState } from "@/src/game/sim/state"
 import type { Meanwhile } from "@/src/game/sim/meanwhile"
 import { numberOf } from "@/src/ui/hud/places"
+import { Hearts } from "@/src/outside/combat/ui/yard/Hearts"
+import { YARD_WORDS } from "@/src/outside/combat/ui/yard/yardWords"
+import { HEARTS } from "@/src/game/sim/people"
+import type { AtBreakfast } from "@/src/game/sim/breakfast"
 import type { Act } from "@/src/game/sim/acts"
 import type { World } from "@/src/sim/world"
 import { Floating, overPerson } from "@/src/ui/Floating"
@@ -43,17 +48,27 @@ const createShown = (world: World, pictures: Pictures, id: string) => {
   }
 }
 
+const breakfastText = (
+  what: AtBreakfast,
+  { isLast, thin, more, left }: HomeHud["breakfast"],
+  does: HomeWords["breakfast"]["does"],
+): string => {
+  if (what === "setOut")
+    return does.setOut(Math.min(thin, left.food), more === 0)
+  if (what === "addRest") return does.addRest(more)
+  return what === "fetch" && isLast ? does.fetchLast : does[what]
+}
+
 const promptText = (
   act: Exclude<Act, { kind: "event" }>,
   text: TownWords,
   own: HomeWords,
   { breakfast }: HomeHud,
+  world: World,
 ): string => {
   switch (act.kind) {
     case "breakfast":
-      return breakfast.isLast && (act.does === "fetch" || act.does === "setOut")
-        ? own.breakfast.last[act.does]
-        : own.breakfast.does[act.does]
+      return breakfastText(act.does, breakfast, own.breakfast.does)
     case "give":
       return own.favor.give(own.favor.things[act.what])
     case "talk":
@@ -73,6 +88,16 @@ const promptText = (
     }
     case "refuel":
       return act.lacks ? text.cannotRefuel[act.lacks] : text.does.refuel
+    case "mend": {
+      const what = text.does.mend(text.people[act.who].name, MENDS)
+      return act.can ? what : `${what}. ${text.does.cannotBuy}`
+    }
+    case "giveRoom": {
+      const room = numberOf(world, act.room)
+      return act.can
+        ? text.does.giveRoom(text.people[act.who].name, room)
+        : text.does.roomNotReady(room)
+    }
     case "eat":
       return text.does.eat(text.meals[act.meal])
     default:
@@ -125,7 +150,7 @@ const News = ({
   text: TownWords
   play?: (piece: "piece" | "all") => void
 }>) => {
-  const { kind, pieces, total, left, hasBaker } = newsOf(news, bags)
+  const { kind, pieces, total, left, rescued } = newsOf(news, bags)
   const [shown, setShown] = useState(0)
   const [isOver, setIsOver] = useState(false)
   const many = pieces.length
@@ -149,7 +174,7 @@ const News = ({
           {meanwhileText(news.meanwhile, world, text)}
         </p>
       )}
-      {hasBaker && <p className="baker">{text.news.baker}</p>}
+      {rescued && <p className="came">{text.people[rescued].came}</p>}
       {news.lost && (
         <p>
           {kind !== "noAir" && `${text.news.noAirLeft} `}
@@ -215,7 +240,7 @@ export const TownHud = ({
   const text = townWordsOf(locale, hud?.map)
   const own = HOME_WORDS[locale]
   if (!hud) return null
-  const { talk, prompt, slip, bags, stock, news } = hud
+  const { talk, prompt, slip, bags, stock, news, hearts, seesBroken } = hud
   const placeText = (place: string | null) =>
     (place && text.places[place]) || text.somewhere
   const says = hud.isResting
@@ -234,6 +259,14 @@ export const TownHud = ({
       )}
       {!hud.isInBed && !hud.isReading && (
         <aside className="town-slip note">
+          {hearts && (
+            <Hearts
+              {...{ left: hearts.left, most: HEARTS, blue: hearts.blue }}
+              label={YARD_WORDS[locale].hearts(
+                ...([hearts.left, HEARTS, hearts.blue] as const),
+              )}
+            />
+          )}
           <h3>{text.heard}</h3>
           <ul>
             {slip.map(({ id, isDone }) => (
@@ -284,7 +317,7 @@ export const TownHud = ({
       {talk && overTalker && (
         <Floating pictures={pictures} by={overTalker} clearOfClock>
           <div className="town-talk note" aria-live="polite">
-            {talk.who === "baker" && <b>{text.bakerName}</b>}
+            {isResident(talk.who) && <b>{text.people[talk.who].name}</b>}
             <p>{text.lines[talk.line][talk.page]}</p>
             <small>
               <kbd>E</kbd> {talk.isLast ? text.does.end : text.does.goOn}
@@ -297,6 +330,11 @@ export const TownHud = ({
           {text.wantsBread}
         </Saying>
       ))}
+      {seesBroken && seesBroken !== who && (
+        <Saying id={seesBroken} pictures={pictures}>
+          {text.broken}
+        </Saying>
+      )}
       {sayingsIn(hud, own)
         .filter(({ id }) => id !== who)
         .map(({ id, line }) => (
@@ -312,7 +350,7 @@ export const TownHud = ({
       <EventsOver {...{ locale, world, playerId, pictures }} />
       {!talk && !hud.isInBed && prompt && prompt.kind !== "event" && (
         <p className="town-prompt" aria-live="polite">
-          <kbd>E</kbd> {promptText(prompt, text, own, hud)}
+          <kbd>E</kbd> {promptText(prompt, text, own, hud, world)}
         </p>
       )}
       {says && <p className="town-door">{says}</p>}
