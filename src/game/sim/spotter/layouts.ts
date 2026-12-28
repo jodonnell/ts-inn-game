@@ -1,4 +1,4 @@
-import type { Piece } from "@/src/outside/town/sim/map/kinds"
+import type { Piece, PlaceId } from "@/src/outside/town/sim/map/kinds"
 import { REFUGE_TOWN } from "@/src/outside/town/sim/map/refuge"
 import { TILE, type TownMap } from "@/src/outside/town/sim/place"
 import { nearestTo } from "@/src/outside/town/sim/reachable"
@@ -51,15 +51,18 @@ const inUnits = ({ x, y, width, depth }: Piece): Rect => ({
 export const rectsIn = (layout: number) => wallsIn(layout).map(inUnits)
 
 /** Where things can lie, */
-const HIDES = ["ambulance", "loggers", "workshop", "camp", "station"]
+export const HIDES: readonly PlaceId[] = [
+  ...(["ambulance", "loggers", "bunkhouse", "workshop"] as const),
+  ...(["camp", "pumps", "gasStation", "scrapyard"] as const),
+]
 /** and where a phone hangs. */
-const PHONES = ["ambulance", "workshop", "station"]
+export const PHONES: readonly PlaceId[] = ["ambulance", "workshop", "pumps"]
 
 export type Phone = Readonly<{ id: string; at: Point }>
 export type Layout = TownMap &
   Readonly<{ hides: readonly Point[]; phones: readonly Phone[] }>
 
-const spotsOf = (ids: readonly string[]) =>
+export const spotsOf = (ids: readonly PlaceId[]) =>
   REFUGE_TOWN.places
     .filter(({ id }) => ids.includes(id))
     .map(({ id, at }) => ({

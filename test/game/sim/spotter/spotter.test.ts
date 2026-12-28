@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest"
 import { beginSpotter } from "@/src/game/sim/spotter/begin"
-import { LAYOUTS, layoutOf } from "@/src/game/sim/spotter/layouts"
+import {
+  HIDES,
+  LAYOUTS,
+  layoutOf,
+  PHONES,
+} from "@/src/game/sim/spotter/layouts"
+import { HUNT } from "@/src/game/sim/spotter/numbers"
 import type { SpotterState } from "@/src/game/sim/spotter/state"
 import { tickSpotter } from "@/src/game/sim/spotter/tick"
 import { farBetween } from "@/src/outside/combat/sim/yard/geometry"
@@ -20,6 +26,8 @@ const step = (
       [WALKER, SPOTTER].map((id) => [id, { ...NO_INPUT, ...inputs[id] }]),
     ),
   )
+/** Later in the round, when somebody hunts them. */
+const hunted = () => step({ ...begin(), step: HUNT.starts })
 /** The walker there, with nobody after them. */
 const at = (state: SpotterState, { x, y }: Point): SpotterState => {
   const { yard } = state
@@ -33,12 +41,25 @@ const doorOf = (state: SpotterState) =>
   middleOf(layoutOf(state.hunt.layout).home.door)
 
 describe("a round for one who walks and one who watches", () => {
-  it("has only the walker out there, one who hunts them, and three things to find", () => {
+  it("gives the walker a while before one comes who hunts them", () => {
+    const foesAfter = (steps: number) =>
+      Object.keys(step({ ...begin(), step: steps }).yard.foes)
+    expect(foesAfter(HUNT.starts - 2)).toEqual([])
+    expect(foesAfter(HUNT.starts)).toHaveLength(1)
+  })
+
+  it("has only the walker out there, and three things to find", () => {
     const { yard, hunt } = begin()
     expect(Object.keys(yard.fighters)).toEqual([WALKER])
-    expect(Object.keys(yard.foes)).toHaveLength(1)
+    expect(yard.foes).toEqual({})
     expect(hunt.loot).toHaveLength(3)
     expect(hunt.phase).toBe("out")
+  })
+
+  it("has nothing else out there that looks worth fetching", () => {
+    const { cars, lies } = begin().town!.night!
+    expect(cars).toBeUndefined()
+    expect(lies).toEqual({})
   })
 
   it("has things lie elsewhere in another round", () => {
@@ -76,7 +97,7 @@ describe("a round for one who walks and one who watches", () => {
   })
 
   it("has who hunts come back, however often they are shot", () => {
-    const state = begin()
+    const state = hunted()
     const without = { ...state, yard: { ...state.yard, foes: {} } }
     const { yard } = step(without)
     const [foe] = Object.values(yard.foes)
@@ -85,7 +106,7 @@ describe("a round for one who walks and one who watches", () => {
   })
 
   it("lets only the spotter ring a phone, which draws who hunts there", () => {
-    const state = begin()
+    const state = hunted()
     const [phone] = layoutOf(state.hunt.layout).phones
     const input = { choice: `ring:${phone.id}` }
     const goesTo = ({ yard }: SpotterState) =>
@@ -96,6 +117,15 @@ describe("a round for one who walks and one who watches", () => {
 })
 
 describe("the ways the world can be", () => {
+  it("have things lie at every place that is named, on both sides of the forest", () => {
+    const { hides, phones, home } = layoutOf(0)
+    expect(hides).toHaveLength(HIDES.length)
+    expect(phones).toHaveLength(PHONES.length)
+    const [start] = home.starts
+    expect(hides.some(({ x }) => x < start.x)).toBe(true)
+    expect(hides.some(({ x }) => x > start.x + 50 * 3200)).toBe(true)
+  })
+
   it("never shuts anybody off from home or from what can lie there", () => {
     LAYOUTS.forEach((_, layout) => {
       const map = layoutOf(layout)

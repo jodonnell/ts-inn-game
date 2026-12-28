@@ -3,7 +3,6 @@ import { placesIn } from "@/src/outside/town/sim/gives"
 import { beginStreet } from "@/src/outside/town/sim/stepStreet"
 import { asked } from "@/src/shared/sim/weather"
 import type { Point } from "@/src/shared/sim/places"
-import { withHunter } from "./hunter"
 import { LAYOUTS, layoutOf } from "./layouts"
 import { HUNT } from "./numbers"
 import type { SpotterState } from "./state"
@@ -28,17 +27,17 @@ export const beginSpotter = ({
     ...{ step: 0, seed, owns: [], places: placesIn([]) },
     players: [{ id: players[0], meals: [] }],
   })
-  const { hunters: _, ...rest } = night
-  void _
+  const { hunters: _, cars: __, ...rest } = night
+  void [_, __]
   return {
     step: 0,
     players: players.map((id) => ({ id })),
     weather: asked(seed, "dry", 0),
-    yard: withHunter({ ...yard, foes: {} }, map, 0),
+    yard: { ...yard, foes: {} },
     town: {
       ...{ nights: 1, map: "refuge" },
-      // It is hurry enough to be hunted.
-      night: { ...rest, lies: {}, outdoors: { [players[0]]: 1e9 } },
+      // It is hurry enough to be hunted: this is more than an hour.
+      night: { ...rest, lies: {}, outdoors: { [players[0]]: 100_000 } },
     },
     hunt: {
       ...{ phase: "out", layout, quietUntil: 0 },

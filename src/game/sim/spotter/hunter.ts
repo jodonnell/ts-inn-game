@@ -12,7 +12,7 @@ const IT = "it"
 
 /** The one who hunts, again if somebody got rid of them: far from the walker. */
 export const withHunter = (yard: Yard, map: Layout, now: number): Yard => {
-  if (yard.foes[IT]) return yard
+  if (yard.foes[IT] || now <= HUNT.starts) return yard
   const [walker] = Object.values(yard.fighters)
   const far = reachableIn(map).filter(
     (each) => farBetween(each, walker) > HUNT.comes,

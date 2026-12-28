@@ -6,6 +6,8 @@ export const HUNT = {
   loot: 3,
   /** So near one takes a thing, by walking over it. */
   takes: 1.2 * TILE,
+  /** Nobody hunts them before that, for both to find their feet. */
+  starts: 400,
   /** So far from the walker who hunts them comes, at least. */
   comes: 22 * TILE,
   /** No tree grows so near to the walker. */
