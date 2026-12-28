@@ -21,7 +21,7 @@ afterEach(cleanup)
 const lives = livingHere(begun(), { armorer: { thanked: ["ann"] } })
 const home = withTown(
   withAt(lives, lives.town!.residents.armorer!.place, "ann"),
-  { heard: ["armorer", "baker", "villa"] },
+  { heard: ["armorer", "baker", "sally", "villa"] },
 )
 const at = (step: number, does: Telling["does"], state = home) =>
   withTown(state, {

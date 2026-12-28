@@ -50,23 +50,23 @@ export const REGULARS: Readonly<
   >
 > = {
   silas: {
-    ...{ look: 19, wants: "light", offers: "money" },
+    ...{ look: 23, wants: "light", offers: "money" },
     ...{ brings: "littleFuel", leaves: "lighthouse" },
   },
   kevin: {
-    ...{ look: 20, wants: "breakfast", offers: "money" },
+    ...{ look: 24, wants: "breakfast", offers: "money" },
     ...{ brings: "coffee", leaves: "clock" },
   },
   judith: {
-    ...{ look: 21, wants: "blanket", offers: "water" },
+    ...{ look: 25, wants: "blanket", offers: "water" },
     ...{ brings: "water", leaves: "cutting" },
   },
   hugo: {
-    ...{ look: 22, wants: "talk", offers: "food" },
+    ...{ look: 26, wants: "talk", offers: "food" },
     ...{ brings: "food", leaves: "nightLight" },
   },
   stanley: {
-    ...{ look: 23, wants: "noWaiting", offers: "tip" },
+    ...{ look: 27, wants: "noWaiting", offers: "tip" },
     ...{ brings: "wine", leaves: "photograph" },
   },
 }

@@ -7,6 +7,7 @@ import type { Call, Hint } from "./townHud"
 import type { Locale } from "@/src/shared/ui/locale"
 import { REGULAR_WORDS, type RegularWords } from "./regularWords"
 import { STORY_WORDS, type StoryWords } from "./storyWords"
+import { STAFF_OF_OLD, STAFF_WORDS } from "./staffWords"
 
 /*
  * All that is said and written about the town, at the inn and in the street. It is kept apart
@@ -201,6 +202,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
     ...{ wishes: STORY_WORDS.en.wishes, isHere: STORY_WORDS.en.isHere },
     ...{ gives: STORY_WORDS.en.gives, errands: STORY_WORDS.en.errands },
     lines: {
+      ...STAFF_WORDS.en.lines,
       tellerTells: [
         "I don't sleep. So I listen. Do you know what one hears at night in this town?",
         "Hammering. From the workshop across the road, in the woods. Somebody mends pans in there. At three in the morning.",
@@ -257,8 +259,8 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       ],
       bakerTells: [
         "One more thing, since you will go out there anyway.",
-        "The mechanic at the gas station won a painting at cards. It has been in the garage ever since, in the locker, for fear of who lost it.",
-        "It's still in there. So is the mechanic, I should think. Eat something first.",
+        "An ambulance went by my wall one night, and on into the woods behind the diner. It never came back. Ever since then I've heard somebody sweeping out there.",
+        "And complaining. The others don't mind a bit of dust. Eat something first.",
       ],
       bakerBakes: ["It rises, or it doesn't. Don't stare at it."],
       bakerHasNoFlour: [
@@ -289,6 +291,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       ],
     },
     people: {
+      ...STAFF_WORDS.en.people,
       armorer: {
         name: "Ambrose",
         came: "Ambrose came home with you.",
@@ -416,6 +419,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
     draws: "They find you sooner with it.",
     heard: "What I've heard",
     tasks: {
+      ...STAFF_WORDS.en.tasks,
       armorer:
         "Somebody hammers at night in the workshop across the road, in the woods.",
       baker: "Somebody knocks at night at the back of the diner.",
@@ -457,6 +461,8 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       ambulance: "at the ambulance in the woods beyond the diner",
       pumps: "at the pumps",
       scrapyard: "behind the gas station",
+      loggers: "in the loggers' yard, past the ambulance",
+      bunkhouse: "in the loggers' house, past the ambulance",
       workshop: "at the workshop in the woods",
       diner: "in the diner",
       dinerKitchen: "in the kitchen of the diner",
@@ -656,6 +662,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
     ...{ wishes: STORY_WORDS.es.wishes, isHere: STORY_WORDS.es.isHere },
     ...{ gives: STORY_WORDS.es.gives, errands: STORY_WORDS.es.errands },
     lines: {
+      ...STAFF_WORDS.es.lines,
       tellerTells: [
         "No duermo. Así que escucho. ¿Sabe lo que se oye de noche en este pueblo?",
         "Martillazos. En el taller de enfrente, en el bosque. Alguien arregla sartenes ahí dentro. A las tres de la mañana.",
@@ -714,8 +721,8 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       ],
       bakerTells: [
         "Otra cosa, ya que va a salir de todos modos.",
-        "Quien llevaba el taller de la gasolinera ganó un cuadro a las cartas. Lo guardó en la taquilla, por miedo a quien lo había perdido.",
-        "Sigue ahí dentro. Y me temo que no está solo. Coma algo antes.",
+        "Una noche pasó una ambulancia junto a mi pared, y siguió hacia el bosque, detrás de la cafetería. No volvió. Desde entonces oigo que alguien barre ahí fuera.",
+        "Y que se queja. A los demás un poco de polvo les da igual. Coma algo antes.",
       ],
       bakerBakes: ["Sube, o no sube. No se le queda mirando."],
       bakerHasNoFlour: [
@@ -746,6 +753,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       ],
     },
     people: {
+      ...STAFF_WORDS.es.people,
       armorer: {
         name: "Ambrosio",
         came: "Ambrosio ha venido contigo.",
@@ -873,6 +881,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
     draws: "Con esto te encuentran antes.",
     heard: "Lo que he oído",
     tasks: {
+      ...STAFF_WORDS.es.tasks,
       armorer:
         "Alguien da martillazos de noche en el taller de enfrente, en el bosque.",
       baker: "Alguien da golpes de noche al fondo de la cafetería.",
@@ -914,6 +923,8 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       ambulance: "en la ambulancia, en el bosque detrás de la cafetería",
       pumps: "junto a los surtidores",
       scrapyard: "detrás de la gasolinera",
+      loggers: "en el patio de los leñadores, pasada la ambulancia",
+      bunkhouse: "en la casa de los leñadores, pasada la ambulancia",
       workshop: "en el taller del bosque",
       diner: "en la cafetería",
       dinerKitchen: "en la cocina de la cafetería",
@@ -1128,6 +1139,7 @@ const OF_OLD: Readonly<
 > = {
   en: {
     lines: {
+      ...STAFF_OF_OLD.en.lines,
       tellerTells: [
         TOWN_WORDS.en.lines.tellerTells[0],
         "Hammering. From the hardware shop near the square. Somebody mends pans in there. At three in the morning.",
@@ -1145,11 +1157,12 @@ const OF_OLD: Readonly<
       ],
       bakerTells: [
         TOWN_WORDS.en.lines.bakerTells[0],
-        "Across the avenue there's the Grand Hotel. They ordered brioche every Sunday and never once looked at the price.",
-        "Whatever they had, it's still in there. So is whoever has never checked out. Eat something first.",
+        "There's the fair that never left. Its lights still go on at night. And ever since they do, I've heard somebody sweeping between the rides.",
+        "And complaining. The others don't mind a bit of dust. Eat something first.",
       ],
     },
     tasks: {
+      ...STAFF_OF_OLD.en.tasks,
       armorer: "Somebody hammers at night in the hardware shop.",
       baker: "Somebody knocks at night in the bakery on the square.",
       villa:
@@ -1162,6 +1175,7 @@ const OF_OLD: Readonly<
   },
   es: {
     lines: {
+      ...STAFF_OF_OLD.es.lines,
       tellerTells: [
         TOWN_WORDS.es.lines.tellerTells[0],
         "Martillazos. En la ferretería, cerca de la plaza. Alguien arregla sartenes ahí dentro. A las tres de la mañana.",
@@ -1179,11 +1193,12 @@ const OF_OLD: Readonly<
       ],
       bakerTells: [
         TOWN_WORDS.es.lines.bakerTells[0],
-        "Al otro lado de la avenida está el Gran Hotel. Pedían brioche todos los domingos y nunca miraron el precio.",
-        "Lo que tenían sigue dentro. Y también quien nunca dejó la habitación. Coma algo antes.",
+        "Está la feria que nunca se fue. Las luces aún se encienden de noche. Y desde entonces oigo que alguien barre entre las atracciones.",
+        "Y que se queja. A los demás un poco de polvo les da igual. Coma algo antes.",
       ],
     },
     tasks: {
+      ...STAFF_OF_OLD.es.tasks,
       armorer: "Alguien da martillazos de noche en la ferretería.",
       baker: "Alguien da golpes de noche en la panadería de la plaza.",
       villa:

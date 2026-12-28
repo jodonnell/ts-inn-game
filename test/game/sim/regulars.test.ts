@@ -32,7 +32,7 @@ import {
 /* Guests who come back: five of them, three times each. */
 
 const HOUR = 60
-const PLAYERS = [["ann"], ["ann", "bob"]] as const
+const PLAYERS = [[["ann"]], [["ann", "bob"]]] as const
 
 /** A day on which all is well, with a room for whoever comes, and nobody but them to come. */
 const calmAt = (
@@ -131,8 +131,8 @@ const gone = (state: WholeState, who: RegularId): WholeState => {
 const isRight = (state: WholeState) =>
   expect(stateOf(structuredClone(state), innWorld)).not.toBeNull()
 
-describe.each(PLAYERS)("somebody who comes back, for %s", (...players) => {
-  const calm = calmAt(5, 11, [...players])
+describe.each(PLAYERS)("somebody who comes back, for %j", (players) => {
+  const calm = calmAt(5, 11, players)
   it.each(REGULAR_IDS)("is %s, for one night, as nobody else looks", (who) => {
     const came = after(only(calm, who), 2)
     const guest = guestOf(came, who)!
@@ -285,7 +285,6 @@ describe("what each wants", () => {
   it("is light for Silas: well if it never went out, also for a moment", () => {
     const stays = after(staying("silas"), 1)
     expect(lastBy(stays, "silas")).toBe("well")
-    const { step } = stays
     const out = { out: stays.step, work: 0, noFuel: true } as const
     const dark = after({ ...withTown(stays, { tank: 0 }), power: out }, 1)
     expect(regularOf(dark, "silas").got).toBe("no")

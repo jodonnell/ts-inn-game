@@ -18,6 +18,7 @@ import { SIDES, signOf } from "@/src/shared/render/stance"
 import { ARMORER } from "./armorer"
 import { BAKER } from "./baker"
 import { COMING_BACK } from "./comingBack"
+import { SALLY, LYLE, AUGUSTE, RAMONA } from "./staff"
 import { TOWN_LODGERS } from "./townLodgers"
 
 /*
@@ -381,6 +382,6 @@ export const LODGERS: readonly Lodger[] = [
     day: plainClothes(0x7a4a68, 0x4a453f, 0xe9d9b4),
   },
   ...TOWN_LODGERS,
-  ...[BAKER, ARMORER],
+  ...[BAKER, ARMORER, SALLY, LYLE, AUGUSTE, RAMONA],
   ...Object.values(COMING_BACK),
 ]

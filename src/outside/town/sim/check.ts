@@ -90,7 +90,14 @@ const LEFT = {
   ),
   cars: maybe(listed(whole(0, NIGHT.siphon.takes))),
 }
-export const isRescued = keyOf<RescuedId>({ armorer: 0, baker: 0 })
+export const isRescued = keyOf<RescuedId>({
+  armorer: 0,
+  baker: 0,
+  sally: 0,
+  lyle: 0,
+  auguste: 0,
+  ramona: 0,
+})
 export const isLeft = recordOf<Left>({
   ...{ ...LEFT, hides: maybe(isRescued) },
 })

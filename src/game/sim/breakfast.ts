@@ -97,6 +97,30 @@ export const isAtLarder = (
   )
 }
 
+/** Whether there is still a breakfast to be made of what is in the larder, that nobody has in hand. */
+export const isToMake = (state: WholeState, config: Config): boolean => {
+  const town = state.town!
+  const now = timeOf(state, config)
+  const { carries, set, day } = todays(town, dayOf(now, config))
+  const minute = minutesIntoDay(now, config)
+  return (
+    carries === undefined &&
+    isForSomebody(state) &&
+    !isFed(town, day) &&
+    !set &&
+    minute >= config.bedtime.wakeAt &&
+    minute < HELP_THEMSELVES &&
+    portionsOf(town) > 0
+  )
+}
+
+/** Whether there are dishes on the table that nobody eats from any more. */
+export const isToClear = (state: WholeState, config: Config): boolean => {
+  const town = state.town!
+  const { set, isOver } = todays(town, dayOf(timeOf(state, config), config))
+  return town.dishes === true && (!set || isOver === true)
+}
+
 /** What E does for a player that has to do with it, if anything. */
 export const breakfastActOf = (
   world: World,
@@ -107,25 +131,16 @@ export const breakfastActOf = (
   const town = state.town!
   const now = timeOf(state, config)
   const breakfast = todays(town, dayOf(now, config))
-  const { carries, set, isOver } = breakfast
+  const { carries, set } = breakfast
   const isAtTable = isAt(world, place, breakfastTable(world), config)
-  if (isAtTable && town.dishes && (!set || isOver)) return "clear"
+  if (isAtTable && isToClear(state, config)) return "clear"
   if (carries === id) {
     if (isAtTable) return set ? "addRest" : "setOut"
     return !set && isAt(world, place, pieceOf(world, "larder"), config)
       ? "putBack"
       : null
   }
-  const minute = minutesIntoDay(now, config)
-  const isToFetch =
-    carries === undefined &&
-    isForSomebody(state) &&
-    !isFed(town, breakfast.day) &&
-    !set &&
-    minute >= config.bedtime.wakeAt &&
-    minute < HELP_THEMSELVES &&
-    portionsOf(town) > 0
-  return isToFetch &&
+  return isToMake(state, config) &&
     isAtLarder(world, place, config) &&
     hasHandsFree(state, id)
     ? "fetch"

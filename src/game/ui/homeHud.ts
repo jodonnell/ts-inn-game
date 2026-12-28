@@ -25,6 +25,7 @@ import { hasNoFood, isDry } from "@/src/game/sim/supplies"
 import { daysLeft } from "@/src/game/sim/generator"
 import { nightMinute } from "@/src/game/sim/stepTown"
 import { mapOf } from "@/src/outside/town/sim/theMap"
+import { worldOf } from "@/src/sim/wings"
 import { findRoom, roomAt, type Place, type World } from "@/src/sim/world"
 import {
   openChestOf,
@@ -191,7 +192,7 @@ const airTold = (state: WholeState): HomeHud["air"] => {
 }
 
 export const homeHudOf = (
-  world: World,
+  inn: World,
   state: WholeState,
   id: string,
   config: Config = TOWN_CONFIG,
@@ -199,6 +200,7 @@ export const homeHudOf = (
   const { town } = state
   const own = state.players.find((each) => each.id === id)
   if (!town || !own || isOut(state, id)) return null
+  const world = worldOf(inn, state)
   const talk = town.talks[id]
   const known = talk && regularOfGuest(state, talk.who)
   const look = town.looks?.[id]

@@ -29,7 +29,7 @@ import {
 
 const HOUR = 60
 const NOON = 12 * HOUR + 30
-const HEARD = ["armorer", "baker", "villa"] as const
+const HEARD = ["armorer", "baker", "sally", "villa"] as const
 const IDS = Object.keys(STORIES) as StoryId[]
 const PLAYERS = [["ann"], ["ann", "bob"]] as const
 

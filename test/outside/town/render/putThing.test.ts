@@ -48,8 +48,14 @@ describe.each([undefined, "old"] as const)("the town (%s)", (map) => {
       expect(Number.isFinite(min.x + max.y + min.z), thing.kind).toBe(true)
       const middle = [(min.x + max.x) / 2, (min.z + max.z) / 2]
       const [x, z] = [thing.x + thing.width / 2, thing.y + thing.depth / 2]
-      expect(Math.abs(middle[0] - x), thing.kind).toBeLessThan(1.6)
-      expect(Math.abs(middle[1] - z), thing.kind).toBeLessThan(1.6)
+      expect(
+        Math.abs(middle[0] - x),
+        `${thing.kind} ${thing.x} ${thing.y}`,
+      ).toBeLessThan(1.6)
+      expect(
+        Math.abs(middle[1] - z),
+        `${thing.kind} ${thing.x} ${thing.y}`,
+      ).toBeLessThan(1.6)
     }
   })
 

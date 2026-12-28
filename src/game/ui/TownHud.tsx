@@ -16,6 +16,7 @@ import { YARD_WORDS } from "@/src/outside/combat/ui/yard/yardWords"
 import { HEARTS } from "@/src/game/sim/people"
 import type { AtBreakfast } from "@/src/game/sim/breakfast"
 import type { Act } from "@/src/game/sim/acts"
+import { growthOf } from "@/src/sim/wings"
 import type { World } from "@/src/sim/world"
 import { Floating, overPerson } from "@/src/ui/Floating"
 import type { Pictures } from "@/src/ui/pictures"
@@ -236,6 +237,8 @@ export const TownHud = ({
     [world, pictures, playerId],
   )
   const hud = useSyncExternalStore(pictures.watch, getShown)
+  // Rooms are named by their numbers, those of a wing too.
+  const whole = useMemo(() => growthOf(world).at(-1)!, [world])
   const who = hud?.talk?.who
   const overTalker = useMemo(
     () => (who === undefined ? null : overPerson({ kind: "guest", id: who })),
@@ -294,7 +297,7 @@ export const TownHud = ({
           {hud.air && <p className="lacks">{text.air[hud.air]}</p>}
           {hud.isDry && <p className="lacks">{text.isDry}</p>}
           {hud.hasNoFood && <p className="lacks">{text.hasNoFood}</p>}
-          <HomeNotes {...{ hud, world }} text={own} town={text} />
+          <HomeNotes {...{ hud, world: whole }} text={own} town={text} />
           <p>{hud.door === "open" ? text.isOpen : text.opensAt}</p>
           {stock.length > 0 && (
             <p className="stock">
@@ -355,7 +358,7 @@ export const TownHud = ({
       <EventsOver {...{ locale, world, playerId, pictures }} />
       {!talk && !hud.isInBed && prompt && prompt.kind !== "event" && (
         <p className="town-prompt" aria-live="polite">
-          <kbd>E</kbd> {promptText(prompt, text, own, hud, world)}
+          <kbd>E</kbd> {promptText(prompt, text, own, hud, whole)}
         </p>
       )}
       {says && <p className="town-door">{says}</p>}
@@ -370,7 +373,10 @@ export const TownHud = ({
         <SearchWindow {...{ open: hud.chest, text, pocket }} />
       )}
       {news && (
-        <News key={news.at} {...{ world, news, bags, text, play: onCount }} />
+        <News
+          key={news.at}
+          {...{ world: whole, news, bags, text, play: onCount }}
+        />
       )}
     </div>
   )

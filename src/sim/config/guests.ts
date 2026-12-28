@@ -297,7 +297,7 @@ export const GUESTS = {
     looks: 8,
     fresh: 4,
     /** The looks of those who come back as themselves, which nobody else ever has. */
-    ofTheirOwn: { from: 19, to: 24 },
+    ofTheirOwn: { from: 23, to: 28 },
   },
   /** When guests come down to sit in the lobby for a while: see sitting.ts. */
   // For 19 to 56 seconds
