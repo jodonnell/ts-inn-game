@@ -170,6 +170,8 @@ export type Count = Readonly<{
   work: number
   /** Somebody counts along. */
   isHelped?: true
+  /** They have been at one of the doors with nobody beside them. */
+  hasKnocked?: true
 }>
 
 /** The filter of the scrubber is full: see filter.ts. */

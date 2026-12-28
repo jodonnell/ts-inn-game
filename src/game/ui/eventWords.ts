@@ -248,7 +248,7 @@ export const EVENT_WORDS: Readonly<Record<Locale, EventWords>> = {
         no: "Or walk off. They'll go alone, and come back very thirsty",
       },
       countAsks: {
-        yes: "Count along. Stay beside them from door to door, and nobody is woken. Two are faster",
+        yes: "Count along. Stay beside them from door to door, and nobody else is woken. Two are faster",
         no: "Or walk off, and send them to bed. They'll mind, and leave tomorrow",
       },
     },
@@ -332,7 +332,7 @@ export const EVENT_WORDS: Readonly<Record<Locale, EventWords>> = {
       countRight: () =>
         "It comes out right. They had counted themselves twice. There's $40 for the trouble.",
       countWrong: () =>
-        "The count is over. It was one too many again, and now they're all awake.",
+        "The count is over. It was one too many again, and not everybody has slept through it.",
       countSent: () =>
         "The count has been called off. It'll have to do as it is.",
     },
@@ -557,7 +557,7 @@ export const EVENT_WORDS: Readonly<Record<Locale, EventWords>> = {
         no: "O alejarse. Irá por su cuenta, y volverá con mucha sed",
       },
       countAsks: {
-        yes: "Contar también. Quédese a su lado de puerta en puerta, y nadie se despierta. Entre dos va más rápido",
+        yes: "Contar también. Quédese a su lado de puerta en puerta, y nadie más se despierta. Entre dos va más rápido",
         no: "O alejarse, y mandarle a la cama. Le molestará, y se marchará mañana",
       },
     },
@@ -646,7 +646,7 @@ export const EVENT_WORDS: Readonly<Record<Locale, EventWords>> = {
       countRight: () =>
         "Ahora sale bien. Se había contado dos veces. Hay 40 dólares por las molestias.",
       countWrong: () =>
-        "El recuento ha terminado. Volvía a sobrar uno, y ahora están todos despiertos.",
+        "El recuento ha terminado. Volvía a sobrar uno, y no todo el mundo ha seguido durmiendo.",
       countSent: () => "El recuento queda suspendido. Tendrá que valer así.",
     },
     missing: (room, place) =>

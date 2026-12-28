@@ -86,6 +86,7 @@ const counted = (
       ...{ does: "goes", since: state.step },
       // Who has left them alone with it is asked again.
       ...(isQuiet && isHelped && { isHelped }),
+      ...(!isQuiet && { hasKnocked: true }),
     },
   })
 }
@@ -118,12 +119,12 @@ const goesOn = (
 
 /** The state once all have been counted, or there is nobody left to do it. */
 const done = (state: WholeState, config: Config): WholeState => {
-  const { who, isHelped } = state.town!.events!.count!
+  const { who, isHelped, hasKnocked } = state.town!.events!.count!
   const over = withEvents(state, { count: undefined })
   if (!state.guests.some(({ id, room }) => id === who && room !== null))
     return over
   const back = sentBack(over, [who])
-  if (!isHelped) return told(back, "countWrong")
+  if (!isHelped || hasKnocked) return told(back, "countWrong")
   const day = todayOf(state, config)
   const earned = withEarned(back, ONE_TOO_MANY.pays, day)
   return told({ ...back, earned }, "countRight")

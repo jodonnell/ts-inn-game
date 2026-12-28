@@ -78,6 +78,17 @@ describe("a guest who counts the others by night", () => {
     expect(moneyOf(state) - moneyOf(helped)).toBe(ONE_TOO_MANY.pays)
   })
 
+  it("gives nothing for it once somebody has been woken", () => {
+    const woken = until(knocks, (state) => countOf(state)?.did === 1)
+    const asked = hearingOut(withAt(woken, counterIn(woken).place, "ann"))
+    expect(countOf(asked)?.isHelped).toBe(true)
+    const { state } = along(asked, "ann")
+    expect(isOver(state)).toBe(true)
+    expect(mindingIn(state)).toEqual(mindingIn(woken))
+    expect(moneyOf(state)).toBe(moneyOf(woken))
+    expect(stateOf(asked, innWorld)).not.toBeNull()
+  })
+
   it("is done sooner if two count along", () => {
     const [one, both] = [["ann"], ["ann", "bob"]].map(
       (ids) => along(helped, ...ids).steps,

@@ -196,7 +196,7 @@ export const areEventsIn = (world: World): Is<EventsNow> => {
         ...{ who: isId, left: listOf(keyOf(world.guestRooms)) },
         ...{ did: whole(0, 100), does: keyOf({ goes: 0, knocks: 0 }) },
         ...{ since: isStep, work: whole(0, ONE_TOO_MANY.quiet) },
-        isHelped: maybe(isTrue),
+        ...{ isHelped: maybe(isTrue), hasKnocked: maybe(isTrue) },
       }),
     ),
     twoGroups: maybe(
