@@ -2,16 +2,23 @@ import type { World } from "@/src/sim/world"
 import { numberOf } from "@/src/ui/hud/places"
 import type { HomeHud } from "./homeHud"
 import type { HomeWords } from "./homeWords"
+import type { TownWords } from "@/src/outside/town/ui/townWords"
 
 /* What the slip says of the day at the inn, and what guests say of it. */
 
 type Shown = Pick<HomeHud, "breakfast" | "favor">
 
 export const HomeNotes = ({
-  hud: { breakfast, favor },
+  hud: { breakfast, favor, tips },
   world,
   text,
-}: Readonly<{ hud: Shown; world: World; text: HomeWords }>) => {
+  town: { loot, places, somewhere },
+}: Readonly<{
+  hud: Shown & Pick<HomeHud, "tips">
+  world: World
+  text: HomeWords
+  town: TownWords
+}>) => {
   const { open } = favor
   const words = text.favor
   return (
@@ -25,6 +32,11 @@ export const HomeNotes = ({
           {open.isHere ? words.isHere : words.until(open.until)}
         </p>
       )}
+      {tips.map(({ what, place }, i) => (
+        <p key={i}>
+          {text.tip(loot[what], (place !== null && places[place]) || somewhere)}
+        </p>
+      ))}
     </>
   )
 }

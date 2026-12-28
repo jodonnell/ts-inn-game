@@ -32,6 +32,8 @@ export type HomeWords = Readonly<{
     isHere: string
     give: (thing: string) => string
   }>
+  /** On the slip: what lies where, by a guest who paid with that. */
+  tip: (thing: string, place: string) => string
 }>
 
 export const HOME_WORDS: Readonly<Record<Locale, HomeWords>> = {
@@ -69,6 +71,7 @@ export const HOME_WORDS: Readonly<Record<Locale, HomeWords>> = {
         ],
       },
     },
+    tip: (thing, place) => `${thing} ${place}. A guest paid with that.`,
     favor: {
       things: {
         ...{ comb: "a comb", soap: "a bar of soap", book: "a book" },
@@ -148,6 +151,7 @@ export const HOME_WORDS: Readonly<Record<Locale, HomeWords>> = {
         ],
       },
     },
+    tip: (thing, place) => `${thing} ${place}. Un huésped pagó con eso.`,
     favor: {
       things: {
         ...{

@@ -222,7 +222,7 @@ export const TownHud = ({
           </p>
           {hud.isDry && <p className="lacks">{text.isDry}</p>}
           {hud.hasNoFood && <p className="lacks">{text.hasNoFood}</p>}
-          <HomeNotes {...{ hud, world }} text={own} />
+          <HomeNotes {...{ hud, world }} text={own} town={text} />
           <p>{hud.door === "open" ? text.isOpen : text.opensAt}</p>
           {stock.length > 0 && (
             <p className="stock">

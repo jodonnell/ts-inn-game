@@ -29,6 +29,7 @@ import {
   type Open,
 } from "@/src/outside/town/ui/townHud"
 import { breakfastHudOf, type BreakfastHud } from "./breakfastHud"
+import { tipsOf, type TipShown } from "./tipsHud"
 import { favorHudOf, type FavorHud } from "./favorHud"
 
 /* What is to be shown over the inn that has to do with the town, worked out from the state. */
@@ -71,6 +72,8 @@ export type HomeHud = Readonly<{
   news: NightNews | null
   breakfast: BreakfastHud
   favor: FavorHud
+  /** Where something lies, by guests who had nothing else for a room. */
+  tips: readonly TipShown[]
   /** The town that all of it is about, if it isn't the usual one. */
   map?: MapId
 }>
@@ -160,6 +163,7 @@ export const homeHudOf = (
     news: town.news ?? null,
     breakfast: breakfastHudOf(state, id, config),
     favor: favorHudOf(world, state, id, config),
+    tips: tipsOf(town),
   }
 }
 
