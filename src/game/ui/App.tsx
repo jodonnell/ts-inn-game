@@ -3,6 +3,7 @@ import type { Seat } from "@/src/shared/session/claimSeat"
 import { GameHud, type Playing } from "@/src/ui/GameHud"
 import { ReportWarmUp } from "@/src/ui/ReportWarmUp"
 import { StartScreen, type Start } from "@/src/ui/StartScreen"
+import { OpeningOver, useOpening, type OpeningShown } from "./OpeningOver"
 import { TownHud } from "./TownHud"
 import {
   StreetYardHud,
@@ -27,6 +28,8 @@ export type AppProps = Readonly<{
   onCount?: (piece: "piece" | "all") => void
   /** What one does at the chest of an inn with a town: see pocket.ts. */
   pocket?: Pocket
+  /** What there is to see of the opening, in a game that may have one. */
+  opening?: OpeningShown
   notice: Notice | null
   /** The menu, while there is no game. */
   start?: Start | null
@@ -55,14 +58,16 @@ export const App = ({
   yard,
   onCount,
   pocket,
+  opening,
   notice,
   start,
   onLeave,
 }: AppProps) => {
   const words = useMemo(() => createWords(locale), [locale])
   const [isMenuOpen, setIsMenuOpen] = useState(false)
+  const opens = useOpening(opening)
   return (
-    <div className="ui" lang={locale}>
+    <div className={opens ? "ui in-opening" : "ui"} lang={locale}>
       {start && <StartScreen words={words} start={start} />}
       {playing && (
         <GameHud
@@ -72,7 +77,7 @@ export const App = ({
           onMenu={setIsMenuOpen}
         />
       )}
-      {playing && (
+      {playing && !opens && (
         <TownHud
           {...{ locale, world: playing.world, playerId: playing.playerId }}
           pictures={playing.pictures}
@@ -87,6 +92,9 @@ export const App = ({
           isLost={notice?.kind === "lost"}
           onMenu={setIsMenuOpen}
         />
+      )}
+      {opening && opens && !isMenuOpen && (
+        <OpeningOver {...{ hud: opens, shown: opening, locale }} />
       )}
       {/* The menu over a game says it itself, and has a way out too. */}
       {notice && !isMenuOpen && (

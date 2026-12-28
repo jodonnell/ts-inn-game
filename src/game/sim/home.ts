@@ -6,9 +6,10 @@ import type { Guest } from "@/src/sim/state"
 import type { WholeState } from "./state"
 import { walkToGoal } from "@/src/sim/strolling"
 import { AS_GUEST } from "@/src/sim/townSeen"
-import type { Place, World } from "@/src/sim/world"
+import { findRoom, type Place, type World } from "@/src/sim/world"
 import { chance } from "@/src/outside/combat/sim/yard/chance"
-import { BAKER } from "./acts"
+import { BAKER, hearing } from "./acts"
+import { lineOf } from "@/src/outside/town/sim/lines"
 import { BREAD, RECOVERY } from "@/src/outside/town/sim/gives"
 import { bakesAt, lobbySeats } from "./places"
 import { innHas, takenOut } from "./storeroom"
@@ -28,10 +29,63 @@ export const BAKER_LOOK = 17
 const LONG = 1200
 
 /** Guests who only do what the town has them do, by their ids. */
-const heldIn = ({ patient, teller }: Town): readonly string[] => [
-  ...(patient.thanked ? [] : [patient.id]),
+const heldIn = ({
+  patient,
+  teller,
+  talks,
+}: Pick<Town, "patient" | "teller" | "talks">): readonly string[] => [
+  ...(!patient || patient.thanked ? [] : [patient.id]),
   ...(teller === undefined ? [] : [teller]),
+  // Who is about to leave hears themselves out first.
+  ...Object.values(talks).flatMap(({ who, line }) =>
+    line === "leaverTells" ? [who] : [],
+  ),
 ]
+
+/**
+ * What the guest of the first morning tells whoever has just checked them out. To nobody else,
+ * nor once they are gone.
+ */
+export const stepLeaver = (
+  before: WholeState,
+  after: WholeState,
+  town: Town,
+): Town => {
+  const { leaver, ...rest } = town
+  if (leaver === undefined) return town
+  const planIn = ({ guests }: WholeState) =>
+    guests.find(({ id }) => id === leaver)?.plan
+  const plan = planIn(after)
+  if (plan === undefined) return rest
+  if (planIn(before) !== "checkOut" || plan !== "leave") return town
+  const by = before.players.find(({ talk }) => talk?.guest === leaver)
+  if (!by) return rest
+  const line = "leaverTells"
+  return {
+    ...hearing(rest, lineOf(line).hears),
+    talks: { ...rest.talks, [by.id]: { who: leaver, line, page: 0 } },
+  }
+}
+
+/** The room with what the inn has of food and water. */
+const larderIn = ({ rooms }: World) =>
+  Object.keys(rooms).find((room) =>
+    rooms[room].furniture.some(({ kind }) => kind === "larder"),
+  )
+
+/** Once somebody has been where the food and the water are, they know. */
+export const stepLook = (
+  world: World,
+  { players }: WholeState,
+  town: Town,
+): Town => {
+  if (!town.unseen) return town
+  const room = larderIn(world)
+  if (!players.some(({ place }) => findRoom(world, place) === room)) return town
+  const { unseen: _, ...rest } = town
+  void _
+  return rest
+}
 
 /** Somebody in a seat of the lobby, who stays there. */
 export const seated = (guest: Guest, seat: Seat, now: number): Guest => ({
@@ -114,7 +168,7 @@ export const stepPatient = (
 ): WholeState => {
   const { patient } = town
   const now = timeOf(state, config)
-  if (patient.since === undefined || patient.isUp) return { ...state, town }
+  if (patient?.since === undefined || patient.isUp) return { ...state, town }
   const days = dayOf(now, config) - patient.since
   const isDay = minutesIntoDay(now, config) >= 7 * 60 + 30
   if (days < 1 || !isDay) return { ...state, town }

@@ -98,7 +98,7 @@ const streetFor = (
         !USED_UP.includes(each) &&
         (each !== "medicine" ||
           town.stock.medicine > 0 ||
-          town.patient.since !== undefined),
+          town.patient?.since !== undefined),
     ),
   })
 }

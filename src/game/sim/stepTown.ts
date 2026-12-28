@@ -14,6 +14,8 @@ import {
   released,
   stepBakersDay,
   stepBread,
+  stepLeaver,
+  stepLook,
   stepPatient,
   withHeld,
   withoutTheirCalls,
@@ -38,6 +40,10 @@ import { mapOf } from "@/src/outside/town/sim/theMap"
 
 /** A step of the inn by all of its rules. */
 type Inn = (state: WholeState, inputs: Inputs, config: Config) => WholeState
+
+/** Whether it is the opening, in which the clock doesn't go: see opening.ts. */
+export const isInOpening = (town: StreetState["town"]): boolean =>
+  town !== undefined && "opening" in town
 
 /**
  * What time it is, in minutes after the midnight before: at night it goes on past the next one.
@@ -188,10 +194,10 @@ const stepInside = (
     town,
   )
   const now = timeOf(stepped, config)
-  const isThanked = town.patient.thanked && !was.town!.patient.thanked
+  const isThanked = town.patient?.thanked && !was.town!.patient?.thanked
   const isTold = was.town!.teller !== undefined && town.teller === undefined
   const free = [
-    ...(isThanked ? [town.patient.id] : []),
+    ...(isThanked ? [town.patient!.id] : []),
     ...(isTold ? [was.town!.teller!] : []),
   ]
   const guests = withHeld(before.guests, stepped.guests, town).map((guest) =>
@@ -219,14 +225,15 @@ const stepInside = (
   const baked = stepBread(about, about.town!, config)
   const { errands: _, ...rest } = baked
   void _
+  const told = stepLook(world, about, stepLeaver(before, about, rest))
   const errands = errandsOf(world, about, baked)
   const goers = goersOf(
     ...([world, about, { ...baked, errands }, inputs, config] as const),
   )
-  const talks = talksOn(world, about, baked.talks, config)
+  const talks = talksOn(world, about, told.talks, config, inputs)
   const rests = restingStill(about, baked, inputs)
   const next: Town = {
-    ...rest,
+    ...told,
     talks,
     rests: rests.length === baked.rests.length ? baked.rests : rests,
     ...(errands.length > 0 && { errands }),

@@ -61,13 +61,17 @@ export type HomeHud = Readonly<{
   /** One of them is at the door for the first trip, which takes both: this one, or the friend. */
   together: "wait" | "come" | null
   news: NightNews | null
+  /** They haven't seen yet what there is in the supply closet. */
+  isToLook: boolean
   /** The town that all of it is about, if it isn't the usual one. */
   map?: MapId
 }>
 
 const isDone = ({ patient, baker, had }: Town, id: HeardId): boolean => {
-  if (id === "medicine") return patient.since !== undefined
+  if (id === "medicine") return patient?.since !== undefined
   if (id === "baker") return baker !== undefined
+  // What lies in it is there only for as long as nobody has brought any: see drawn.ts.
+  if (id === "fridge") return had.includes("food")
   return had.includes("painting")
 }
 
@@ -169,6 +173,7 @@ export const homeHudOf = (
     friend: friendIn(state, id),
     together: togetherOf(world, state, town, id, config),
     news: town.news?.[id] ?? null,
+    isToLook: town.unseen === true,
   }
 }
 

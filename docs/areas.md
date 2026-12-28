@@ -32,7 +32,8 @@ merged here, so its files move only where both sides need them.
 - **The town** is its map, the night in the street with its searching, bags and baker, and the stroll. It also has the
   picture of the outside as a whole, as that is a town with a fight in it.
 - **The game on top** has the whole state (the inn's, with a yard and a town that can be there), its check, its
-  step, going out and coming home, and what the town does in the inn by day. `App` and `newGame.ts` put the rest together.
+  step, going out and coming home, what the town does in the inn by day, and the opening of a new game, which the inn, the
+  street and the town know nothing of. `App` and `newGame.ts` put the rest together.
 
 ## Where it wasn't clear
 

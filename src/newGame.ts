@@ -44,18 +44,29 @@ import {
   firstTripInTown,
   nightInTown,
 } from "@/src/game/sim/begin"
-import { TOWN_CONFIG } from "@/src/game/sim/config"
 import { storeOf } from "@/src/game/sim/storeroom"
 import { innOf, streetOf } from "@/src/game/session/apart"
 import { withHousemates } from "@/src/game/sim/home"
 import { isOut } from "@/src/game/sim/people"
-import { nightMinute } from "@/src/game/sim/stepTown"
+import {
+  asOfMorning,
+  atNight,
+  minuteOutside,
+  openingInTown,
+} from "@/src/game/sim/opening"
 import { nowOf, strikesOut, withWeather } from "@/src/game/sim/weather"
 import { createGeneratorView } from "@/src/game/render/generator"
+import { createLanternView } from "@/src/game/render/lantern"
 import { createLarderView } from "@/src/game/render/larder"
+import { createOpeningThings } from "@/src/game/render/openingThings"
+import { createOpeningLights, lookAtSign } from "@/src/game/render/titlePicture"
 import { createTrophyView } from "@/src/game/render/trophy"
+import { createSkipping, type Skipping } from "@/src/game/session/skipping"
 import { mountUi } from "@/src/game/ui"
+import { createOpeningAudio } from "@/src/game/ui/openingAudio"
+import { openingHudOf, stepsSince } from "@/src/game/ui/openingHud"
 import type { Notice } from "@/src/game/ui/App"
+import { hasOwnWindow } from "@/src/ui/ownWindow"
 import type { GameMenuOptions } from "@/src/shared/ui/GameMenu"
 import { createGameAudio } from "./ui/gameAudio"
 import { createPictures } from "./ui/pictures"
@@ -110,10 +121,13 @@ const SET_UP = [
     "night",
     "stroll",
     "first-trip",
+    "opening",
   ],
 ]
 /** And in what is built for players, for them to say how it is. */
-const FOR_PLAYERS = ["yard", "town", "night", "stroll", "first-trip"]
+const FOR_PLAYERS = [
+  ...["yard", "town", "night", "stroll", "first-trip", "opening"],
+]
 
 /** And those that go by weather of their own. */
 const WITH_WEATHER = FOR_PLAYERS.filter((event) => event !== "yard")
@@ -164,6 +178,8 @@ const stroll = () => {
  * `?event=night` is the same, but begins out there. Those can be played in every build.
  * `?event=first-trip` is the first time out there, on which one learns how it goes, for as
  * long as it takes to come in with some fuel.
+ * `?event=opening` is a game with a town from its very start, which can be skipped: see
+ * opening.ts in src/game/sim.
  * `?event=stroll` is a walk through the town, in the same way. With `&quiet` nobody else is
  * about, and `&night=3` is that one of its nights.
  * With `&hour=10` a night and a stroll begin at that hour of the day, to see what it looks like then.
@@ -213,6 +229,11 @@ const beginLater = () => {
     }
     if (event === "night")
       return nightInTown(innWorld, { ...game, ...askedMap(), ...askedHour() })
+    if (event === "opening") {
+      const opening = openingInTown(innWorld, game)
+      const begin = isBrowserTest() ? window.__newGameTestTown : undefined
+      return begin?.(opening) ?? opening
+    }
     if (event === "first-trip") return firstTripInTown(innWorld, game)
     if (event === "bar") return firstBarNight(innWorld, { ...game, from })
     return laterDay(innWorld, { ...game, event, day: from })
@@ -231,6 +252,8 @@ type ShowGameOptions = Readonly<{
   controls: Controls
   /** The same, and what the player does in a fight: see outside/. */
   fight: StreetControls
+  /** The key that skips the opening. */
+  skipping: Skipping
   gate: Gate
   /** What it is drawn in. */
   container: HTMLElement
@@ -294,8 +317,15 @@ const showFight = ({
   }
 }
 
-const minuteOf = (state: Parameters<typeof nightMinute>[0]) =>
-  nightMinute(state, TOWN_CONFIG)
+const isCalmNow = () =>
+  window.matchMedia("(prefers-reduced-motion: reduce)").matches
+
+/** What is only drawn so, and no rule knows of. */
+const asDrawn = (...[world, state]: Parameters<typeof withHousemates>) =>
+  withHousemates(
+    world,
+    state.town?.opening ? atNight(world, state, isCalmNow()) : state,
+  )
 
 /** Draws a game, lets it be heard, and starts it, unless it can't be drawn. */
 const showGame = ({
@@ -317,8 +347,13 @@ const showGame = ({
     getFrame: game.getFrame,
     stillHere: game.stillHere,
     getZoom: zoom.level,
-    ...{ container, doorCards, isShown, withOthers: withHousemates },
-    more: [createTrophyView, createLarderView, createGeneratorView],
+    ...{ container, doorCards, isShown, withOthers: asDrawn },
+    lookAway: (state, alpha, isCalm) =>
+      lookAtSign(innWorld, state, alpha, isCalm, playerId),
+    more: [
+      ...[createTrophyView, createLarderView, createGeneratorView],
+      ...[createLanternView, createOpeningThings, createOpeningLights],
+    ],
     onDraw: pictures.show,
     isBellRung: (last, state) => isBellRung(last, state, CONFIG),
   })
@@ -392,6 +427,9 @@ const showTown = (
     },
   })
   const asInInn = innOf(playerId)
+  const leaveOpening = options.skipping.offer(
+    () => game.getFrame().current.town?.opening !== undefined,
+  )
   const [innStage, streetStage] = [0, 1].map(() => {
     const stage = document.createElement("div")
     container.append(stage)
@@ -403,7 +441,7 @@ const showTown = (
     ...placed(asInInn),
     watch: (listener) =>
       game.watch((state) => {
-        if (!isOutIn(state)) listener(asInInn(state))
+        if (!isOutIn(state)) listener(asOfMorning(asInInn(state)))
       }),
     start() {
       if (isReady) game.start()
@@ -428,7 +466,9 @@ const showTown = (
       ...{ looks: LOOKS, home: HOME_LOOK },
       ...{ game: placed(streetOf(playerId)), playerId, controls, fight },
       container: streetStage,
-      ...{ locale: localeNow(), minuteOf, nowOf, strikesOf: strikesOut },
+      ...{ locale: localeNow(), minuteOf: minuteOutside },
+      nowOf: (state, alpha) => nowOf(asOfMorning(state), alpha),
+      strikesOf: (state) => strikesOut(asOfMorning(state)),
       calledFor: () => calledFor(game.getFrame().current, playerId),
       forStreet: game.getFrame().current.players.map(({ id }) => id),
     })
@@ -448,6 +488,11 @@ const showTown = (
     if (isNow) inn.quiet?.()
     if (!isFirst) onSwap()
   })
+  const openingAudio =
+    inn.playing && game.getFrame().current.town?.opening
+      ? createOpeningAudio(innWorld, playerId)
+      : null
+  const unwatchOpening = openingAudio && game.watch(openingAudio.follow)
   showForTest(game)
   isReady = true
   if (street) game.start()
@@ -461,6 +506,12 @@ const showTown = (
       return was ? (street?.playing ?? null) : null
     },
     onCount: street?.onCount,
+    opening: {
+      watch: game.watch,
+      now: () => openingHudOf(innWorld, game.getFrame().current, playerId),
+      since: () => stepsSince(game.getFrame().current),
+      held: options.skipping.share,
+    },
     onOpen(isOpen: boolean) {
       inn.onOpen(isOpen)
       if (isOutNow() && isAlone) street?.setQuiet(isOpen)
@@ -471,7 +522,10 @@ const showTown = (
     },
     end() {
       unwatch()
+      unwatchOpening?.()
+      openingAudio?.dispose()
       leaveHome()
+      leaveOpening()
       inn.end()
       street?.dispose()
       innStage.remove()
@@ -490,12 +544,14 @@ export const startGame = (reload = () => window.location.reload()) => {
     createGamepad(),
   ])
   const fight = createStreetControls(controls)
-  const gate = createGate(fight)
+  const skipping = createSkipping(fight)
+  const gate = createGate(skipping)
   const memory = createMemory()
   paintAhead()
   const stage = document.createElement("div")
   const root = document.createElement("div")
   document.body.append(stage, root)
+  const onQuit = hasOwnWindow() ? () => window.close() : null
   const locale = localeNow()
   const words = createWords(locale)
   const doorCards = words.doorCards()
@@ -526,7 +582,7 @@ export const startGame = (reload = () => window.location.reload()) => {
         game &&
         showIt({
           ...{ game, playerId: PLAYERS[seat], controls, fight, gate },
-          ...{ container: stage, doorCards, memory },
+          ...{ skipping, container: stage, doorCards, memory },
           // It may already do so while it begins, and what is shown is read after that.
           onSwap: () => last && last.game === shown?.game && show(last),
         })
@@ -543,6 +599,7 @@ export const startGame = (reload = () => window.location.reload()) => {
       ...{ locale, playing, yard, onLeave },
       onCount: shown && "onCount" in shown ? shown.onCount : undefined,
       pocket: fight.pocket,
+      opening: shown && "opening" in shown ? shown.opening : undefined,
       notice: cannotDraw ? { kind: "needsWebGL" } : notice,
     })
   }
@@ -577,7 +634,7 @@ export const startGame = (reload = () => window.location.reload()) => {
       }
       shown?.end()
       shown = null
-      const start = { view, menu, controls, builtAt: timeOfBuild() }
+      const start = { view, menu, controls, builtAt: timeOfBuild(), onQuit }
       ui.update({ locale, playing: null, yard: null, notice: null, start })
     },
   })
@@ -624,6 +681,7 @@ export const startGame = (reload = () => window.location.reload()) => {
     leaveSeat?.()
     menu.dispose()
     shown?.end()
+    skipping.dispose()
     fight.dispose()
     controls.dispose()
     ui.unmount()

@@ -187,7 +187,9 @@ export const TownHud = ({
       ? text.resting
       : hud.hasBread
         ? text.carriesBread
-        : null
+        : hud.isToLook && !talk && !hud.isInBed
+          ? text.looksForFood
+          : null
   return (
     <div className="hud town-home">
       {!hud.isInBed && (

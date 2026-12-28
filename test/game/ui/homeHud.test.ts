@@ -46,7 +46,7 @@ describe("what is over the inn", () => {
     const { town } = begun()
     const state = withTown(begun(), {
       heard: ["medicine", "baker"],
-      patient: { ...town!.patient, since: 3 },
+      patient: { ...town!.patient!, since: 3 },
     })
     expect(home(state).slip).toEqual([
       { id: "medicine", isDone: true },

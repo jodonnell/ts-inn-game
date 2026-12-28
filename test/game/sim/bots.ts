@@ -404,6 +404,7 @@ const atHome = (state: WholeState, id: string, i: number): FightingInput => {
   if (i === 0) {
     if (teller !== undefined) return talkTo(teller)
     const isWaited =
+      patient &&
       !patient.thanked &&
       (patient.isUp ||
         (patient.since === undefined &&

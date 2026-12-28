@@ -20,6 +20,9 @@ export const DAY = {
   /** From then on one is warned of it. */
   // 35 seconds before
   warns: 26 * 60 + 55,
+  /** In the opening, who is at the front door waits for the other for so many steps. */
+  // 25 seconds
+  waits: 500,
   /** Whoever falls out there by day wakes up so many minutes later. */
   sleeps: 3 * 60,
   /** Who has a rest by day gets up then, */
