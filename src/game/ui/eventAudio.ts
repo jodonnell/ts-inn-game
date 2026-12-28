@@ -1,4 +1,5 @@
 import { Howl } from "howler"
+import cough from "@/assets/sfx/cough.wav"
 import patter from "@/assets/sfx/patter.wav"
 import siphon from "@/assets/sfx/siphon.wav"
 import knock from "@/assets/sfx/yard-knock.wav"
@@ -12,6 +13,8 @@ type Noise = Readonly<{ src: string; volume: number; rate?: number }>
 const NOISES: Readonly<Record<EventNoise, Noise>> = {
   knocks: { src: knock, volume: 0.8 },
   siphons: { src: siphon, volume: 0.7 },
+  // Made by scripts/make-cough.mjs
+  coughs: { src: cough, volume: 0.6 },
   // Many small feet
   patters: { src: patter, volume: 0.7, rate: 1.5 },
 }

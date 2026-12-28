@@ -19,6 +19,12 @@ export const RAID_YARD: Numbers = {
   },
 }
 
+/** The same numbers while there is a surge: see surge.ts in shared/sim. */
+export const withSurge = (numbers: Numbers): Numbers => ({
+  ...numbers,
+  edge: RAID.surge,
+})
+
 /** The same fighter, with since when they stand still. */
 const withStands = (fighter: Fighter, was: Fighter, now: number): Fighter => {
   const isStill =

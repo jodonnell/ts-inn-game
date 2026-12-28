@@ -4,7 +4,8 @@ import type { Stance } from "@/src/shared/render/stance"
 /*
  * How somebody walks who comes home from a party: from side to side of their way,
  * leaning over as they go. As with their steps it goes by how far they have come. It
- * is only how they are drawn: by the rules they walk straight on.
+ * is only how they are drawn: by the rules they walk straight on. In bad air guests sway
+ * where they stand or sit.
  */
 
 /** From side to side and back in so many tiles, and a slower roll on top of it. */
@@ -34,6 +35,22 @@ export const swayAt = (walked: number, toDoor: number): Sway => {
     turn: Math.atan(share * WEAVE.most * round * Math.cos(round * walked)),
     roll: share * ROLL.body * Math.sin(rolls),
     tilt: share * ROLL.head * Math.sin(rolls - 0.9),
+  }
+}
+
+/** Who is dizzy leans to one side and the other in so many seconds, and their head comes after. */
+const DIZZY = { seconds: 3.4, body: 0.11, head: 0.16 }
+
+/** Someone who is dizzy, wherever they stand. No two do it at the same time. */
+export const dizzyAt = (seconds: number, id: string): Sway => {
+  const apart = [...id].reduce((sum, each) => sum + each.charCodeAt(0), 0)
+  const turn = (2 * Math.PI * seconds) / DIZZY.seconds + apart
+  // Now more and now less, as nobody sways like a clock.
+  const more = 0.8 + 0.2 * Math.sin(0.37 * turn)
+  return {
+    ...{ aside: 0, turn: 0 },
+    roll: more * DIZZY.body * Math.sin(turn),
+    tilt: more * DIZZY.head * Math.sin(turn - 0.9),
   }
 }
 

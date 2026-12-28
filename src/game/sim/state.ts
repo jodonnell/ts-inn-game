@@ -33,8 +33,11 @@ export type Housemate = Readonly<{
 
 /** What became of a trip, for who came home from it. */
 export type NightNews = Readonly<{
-  kind: "home" | "dawn" | "down"
+  /** The last is of who wasn't out at all, but at the inn as it had no air left: see noAir.ts. */
+  kind: "home" | "dawn" | "down" | "noAir"
   at: number
+  /** What went missing of the stores then. */
+  lost?: readonly LootId[]
   brought: readonly LootId[]
   /** The baker came home on it. */
   baker?: true
@@ -126,6 +129,10 @@ export type Town = Readonly<{
   unpacks?: Readonly<Record<string, "now" | "known">>
   /** What is left in the generator: see generator.ts. */
   tank: number
+  /** How good the air is, while it isn't as good as it can be: see air.ts. */
+  air?: number
+  /** Until which step it clears by itself, after there was none left: see noAir.ts. */
+  airing?: number
   /** What is true of each player, wherever they are: see people.ts. */
   people: People
   /** What of all that has ever been brought. */

@@ -81,6 +81,8 @@ export const RAID = {
   },
   /** How fast one walks and runs, in percent of how fast one is in the yard. */
   paces: { walks: 78, runs: 115 },
+  /** In a surge they notice one so much sooner, and hear and see so much further, in percent. */
+  surge: { soon: 220, far: 150 },
   foes: {
     /** A hit takes so many times as much from who knows of nobody. */
     surprise: 3,

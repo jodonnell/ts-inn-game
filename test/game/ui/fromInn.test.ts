@@ -1,4 +1,7 @@
 import { describe, expect, it } from "vitest"
+import { AIR } from "@/src/game/sim/air"
+import { nowOf } from "@/src/game/sim/weather"
+import { bringsSurge } from "@/src/shared/sim/surge"
 import { goOut } from "@/src/game/sim/leaving"
 import type { WholeState } from "@/src/game/sim/state"
 import { calledFor } from "@/src/game/ui/fromInn"
@@ -45,8 +48,27 @@ describe.each([
     expect(calledFor(state, out)).toBeNull()
     expect(calledFor(waiting(state), out)).toBe("waits")
     expect(calledFor(cutPower(waiting(state)), out)).toBe("power")
+    // The air goes with the power, so it is what is told of once it is bad.
+    const bad = withTown(waiting(state), { air: AIR.badBelow - 1 })
+    expect(calledFor(bad, out)).toBe("air")
+    expect(calledFor(cutPower(bad), out)).toBe("air")
+    const fine = withTown(waiting(state), { air: AIR.badBelow })
+    expect(calledFor(fine, out)).toBe("waits")
     // What is over the soonest comes first.
     expect(calledFor(ringing(cutPower(waiting(state))), out)).toBe("rings")
+  })
+
+  it("tells who is out of a surge before all else, also if nobody minds the inn", () => {
+    const surging = (from: WholeState, minutes: number) => {
+      const at = Math.round(nowOf(from)) + minutes
+      return { ...from, weather: bringsSurge(from.weather!, at) }
+    }
+    const both = goOut(noon, noon.town!)
+    for (const from of [ringing(state), both]) {
+      expect(calledFor(surging(from, 10), out)).toBe("turns")
+      expect(calledFor(surging(from, -10), out)).toBe("surges")
+    }
+    expect(calledFor(surging(state, 10), home)).toBeNull()
   })
 
   it("calls nobody while the friend who minded it is gone", () => {

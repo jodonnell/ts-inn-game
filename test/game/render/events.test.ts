@@ -1,13 +1,14 @@
 import { Box3, Vector3 } from "three"
 import { afterAll, beforeAll, expect, it } from "vitest"
 import { createEventsView } from "@/src/game/render/events"
-import { besideGenerator } from "@/src/game/sim/places"
+import { besideGenerator, pieceIn } from "@/src/game/sim/places"
 import type { Hose, Pantry } from "@/src/game/sim/events/state"
+import { FILTER } from "@/src/game/sim/events/numbers"
 import type { WholeState } from "@/src/game/sim/state"
 import { createInnScene, type InnScene } from "@/src/render/innScene"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
-import { begun, withAt, withTown } from "../sim/days"
+import { begun, beside, withAt, withTown } from "../sim/days"
 
 /* What is seen of what the day brought, besides people. */
 
@@ -81,4 +82,25 @@ it("has what is in the pantry where it is, on its legs or curled up, but not by 
   const size = ball.getSize(new Vector3())
   expect(size.y / Math.max(size.x, size.z)).toBeGreaterThan(0.8)
   expect(seen(withIt("hides"), "pantry")).toEqual([])
+})
+
+it("has more and more of what comes out of the filter before the scrubber", () => {
+  const { area } = pieceIn(innWorld, "scrubber")!
+  const withWork = (work: number) =>
+    withAt(
+      withTown(begun(), { events: { filter: { since: 1, work } } }),
+      beside("scrubber"),
+    )
+  expect(seen(withWork(0), "out of the filter")).toEqual([])
+  const [some, all] = [FILTER.takes / 4, FILTER.takes].map(
+    (work) => seen(withWork(work), "out of the filter")[0],
+  )
+  const wide = (box: Box3) => box.max.x - box.min.x
+  expect(wide(all)).toBeGreaterThan(wide(some))
+  // On the floor before it
+  const front = (area.y + area.height) / CONFIG.unitsPerTile
+  expect(all.min.y).toBeGreaterThanOrEqual(0)
+  expect(all.max.y).toBeLessThan(0.3)
+  expect(all.max.z).toBeGreaterThan(front)
+  expect(seen(withAt(begun(), beside("scrubber")), "out of")).toEqual([])
 })

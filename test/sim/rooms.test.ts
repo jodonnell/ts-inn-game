@@ -768,6 +768,26 @@ describe("the lean-to", () => {
     expect(isInReach(inFront, leanTo.doors[0], CONFIG)).toBe(false)
   })
 
+  it("has the scrubber in there too, within reach, and there is a way past it", () => {
+    const [scrubber, generator] = ["scrubber", "generator"].map((each) =>
+      leanTo.furniture.find(({ kind }) => kind === each)!,
+    )
+    const beside = {
+      x: scrubber.x + CONFIG.playerHalfSize + 1,
+      y: scrubber.y + scrubber.height + CONFIG.playerHalfSize + 1,
+    }
+    expect(isStuck(beside, leanTo, CONFIG)).toBe(false)
+    expect(isInReach(beside, scrubber, CONFIG)).toBe(true)
+    const past = {
+      x: generator.x + generator.width + CONFIG.playerHalfSize + 1,
+      y: generator.y,
+    }
+    expect(isStuck(past, leanTo, CONFIG)).toBe(false)
+    // Nobody can get behind it, where it would hide them.
+    const { y } = leanTo.floors[0]
+    expect(scrubber.y - y).toBeLessThan(CONFIG.playerHalfSize)
+  })
+
   it("has the fuel for it beside its door in the closet", () => {
     const fuel = closet.furniture.find(({ kind }) => kind === "fuel")!
     const door = closet.doors.find(({ to }) => to.room === "lean-to")!

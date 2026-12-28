@@ -78,6 +78,10 @@ export type TownWords = Readonly<{
   cannotRefuel: Readonly<Record<"fuel" | "room", string>>
   noFuel: string
   fuelFor: (days: number) => string
+  /** The air at the inn, while it isn't good: the scrubber is at it, it clears by itself, has no power, it is nearly gone, or the filter is full. */
+  air: Readonly<Record<"clears" | "airs" | "bad" | "worst" | "clogged", string>>
+  /** At the inn, as a surge comes and while it is there. */
+  surge: Readonly<Record<"warns" | "on", string>>
   isDry: string
   hasNoFood: string
   opensAt: string
@@ -142,6 +146,12 @@ export type TownWords = Readonly<{
     home: string
     dawn: string
     down: string
+    /** After there was no air left at the inn: that the guests are gone, and with what. */
+    noAir: string
+    /** The same for who comes home after it. */
+    noAirLeft: string
+    lost: (things: readonly string[]) => string
+    unpaid: string
     nothing: string
     baker: string
     left: (place: string) => string
@@ -156,6 +166,7 @@ export type TownWords = Readonly<{
     gaveUp: (many: number) => string
     power: string
     fire: string
+    air: string
     nothing: string
   }>
   trophy: string
@@ -410,6 +421,18 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       days < 1
         ? "The generator won't last another day."
         : `The generator has fuel for ${days} ${days === 1 ? "day" : "days"}.`,
+    surge: {
+      warns: "The air is turning. Is there enough in the tank?",
+      on: "Bad air all around. The generator burns twice as much.",
+    },
+    air: {
+      clears: "The air is still bad, but the scrubber is at it.",
+      airs: "The air is still bad, but it is clearing.",
+      bad: "The air is getting bad. The scrubber stands still without power.",
+      clogged: "The air is getting bad. The scrubber has choked.",
+      worst:
+        "There is hardly any good air left. The scrubber needs power, now.",
+    },
     isDry: "There is no water. By noon the guests will mind.",
     hasNoFood: "There is no food. By noon the guests will mind.",
     opensAt: "Out by the front door from 6:00",
@@ -457,6 +480,9 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       rings: "The phone rings at the inn",
       power: "The lights are out at the inn",
       waits: "Somebody waits at the desk",
+      air: "The air is bad at the inn",
+      turns: "The air is turning. Get off the street",
+      surges: "Bad air. They notice you from far off now",
     },
     friendOut: (left) => `Your friend is out: ${left} left`,
     friendDown: "Your friend is down out there",
@@ -487,6 +513,11 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       home: "Home",
       dawn: "It got light",
       down: "You wake up in your own bed. Nobody says how.",
+      noAir: "You wake up in your own bed, and the air is good again.",
+      noAirLeft: "There was no good air left in the inn.",
+      lost: (things) =>
+        `The guests got everybody out, and left without paying. Gone with them: ${listOf("en", things)}.`,
+      unpaid: "The guests got everybody out, and left without paying.",
       nothing: "Empty hands. All of them your own, though.",
       baker: "Basil came home with you.",
       left: (place) =>
@@ -507,6 +538,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
         `${many === 1 ? "Somebody" : many} gave up waiting for a room.`,
       power: "The lights went out.",
       fire: "The fire burned down.",
+      air: "The air is bad.",
       nothing: "Nobody has missed you.",
     },
     trophy: "Did that fish just wink at me?",
@@ -755,6 +787,17 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       days < 1
         ? "Al generador no le queda ni un día."
         : `El generador tiene para ${days} ${days === 1 ? "día" : "días"}.`,
+    surge: {
+      warns: "El aire está cambiando. ¿Queda bastante en el depósito?",
+      on: "Mal aire por todas partes. El generador gasta el doble.",
+    },
+    air: {
+      clears: "El aire aún es malo, pero el depurador está en ello.",
+      airs: "El aire aún es malo, pero se va despejando.",
+      bad: "El aire empeora. Sin luz, el depurador está parado.",
+      clogged: "El aire empeora. El depurador se ha atragantado.",
+      worst: "Casi no queda aire bueno. El depurador necesita luz, ya.",
+    },
     isDry: "No hay agua. A mediodía los huéspedes se quejarán.",
     hasNoFood: "No hay comida. A mediodía los huéspedes se quejarán.",
     opensAt: "Desde las 6:00 se sale por la puerta principal",
@@ -802,6 +845,9 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       rings: "Suena el teléfono del hotel",
       power: "El hotel está sin luz",
       waits: "Alguien espera en recepción",
+      air: "En el hotel hay mal aire",
+      turns: "El aire está cambiando. Sal de la calle",
+      surges: "Mal aire. Ahora te notan desde lejos",
     },
     friendOut: (left) => `Tu amigo está fuera: le quedan ${left}`,
     friendDown: "Tu amigo ha caído ahí fuera",
@@ -832,6 +878,11 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       home: "En casa",
       dawn: "Amaneció",
       down: "Despiertas en tu cama. Nadie dice cómo.",
+      noAir: "Despiertas en tu cama, y el aire vuelve a ser bueno.",
+      noAirLeft: "Ya no quedaba aire bueno en la posada.",
+      lost: (things) =>
+        `Los huéspedes sacaron a todos y se fueron sin pagar. Falta: ${listOf("es", things)}.`,
+      unpaid: "Los huéspedes sacaron a todos y se fueron sin pagar.",
       nothing: "Las manos vacías. Pero las dos son tuyas.",
       baker: "Basilio ha venido contigo.",
       left: (place) =>
@@ -854,6 +905,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
           : `${many} personas se cansaron de esperar una habitación.`,
       power: "Se fue la luz.",
       fire: "El fuego se ha consumido.",
+      air: "El aire es malo.",
       nothing: "Nadie te ha echado de menos.",
     },
     trophy: "¿Ese pez me acaba de guiñar un ojo?",

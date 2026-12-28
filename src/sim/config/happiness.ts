@@ -45,6 +45,8 @@ export const HAPPINESS = {
     sawCobwebs: -1,
     /** The same for broken floorboards, on top of that. */
     sawBrokenFloor: -1,
+    /** The air at the inn got so bad that it made them ill: see badAir.ts. It counts once. */
+    badAir: -2,
     /** There was no water to drink on a day. It counts once. */
     thirsty: -1,
     /** The same for food, but worse: on top of what is small. */

@@ -1,7 +1,9 @@
 import { actOf } from "@/src/game/sim/acts"
+import { isClogged } from "@/src/game/sim/air"
 import { TOWN_CONFIG } from "@/src/game/sim/config"
 import type { EventAct } from "@/src/game/sim/events/acts"
 import { eventLineOf, type NoteId } from "@/src/game/sim/events/lines"
+import { FILTER } from "@/src/game/sim/events/numbers"
 import { namedBy } from "@/src/game/sim/events/noMask"
 import type { EventsNow, EventTalk, NoMask } from "@/src/game/sim/events/state"
 import { isOut } from "@/src/game/sim/people"
@@ -35,6 +37,8 @@ export type EventsHud = Readonly<{
     /** The number of a room. */
     room: string | null
   }> | null
+  /** The filter of the scrubber is full, and how much of it is clean, in percent. */
+  filter: Readonly<{ is: "coughs" | "stands"; clean: number }> | null
   /** Who isn't back from a walk, once it is told: the number of their room, and about where. */
   missing: Readonly<{ room: string; place: string | null }> | null
 }>
@@ -93,6 +97,15 @@ const missingIn = (
   return { room: numberOf(world, room), place }
 }
 
+const filterIn = (state: WholeState): EventsHud["filter"] => {
+  const filter = state.town?.events?.filter
+  if (!filter || filter.doneAt !== undefined) return null
+  return {
+    is: isClogged(state) ? "stands" : "coughs",
+    clean: Math.floor((100 * filter.work) / FILTER.takes),
+  }
+}
+
 export const eventsHudOf = (
   world: World,
   state: WholeState,
@@ -120,5 +133,6 @@ export const eventsHudOf = (
         }
       : null,
     missing: missingIn(world, state),
+    filter: filterIn(state),
   }
 }
