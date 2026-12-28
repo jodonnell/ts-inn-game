@@ -83,14 +83,14 @@ it("marks what is in hand, also when that is empty", () => {
   }
 })
 
-it("tells of the gamepad's button for who aims with one", () => {
+it("tells of the gamepad's buttons for who aims with one", () => {
   const { container } = show(holding("shotgun"))
   const named = (what: string) =>
     [...container.querySelectorAll(`kbd.${what}`)].map(
       ({ textContent }) => textContent,
     )
   expect(named("by-keys")).toEqual(["1", "2", "3"])
-  expect(named("by-pad")).toEqual(["Y"])
+  expect(named("by-pad")).toEqual(["↑", "←", "→"])
 })
 
 it("has a picture of each", () => {

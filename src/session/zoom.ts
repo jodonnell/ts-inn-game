@@ -54,35 +54,40 @@ const pixelsOf = ({ deltaX, deltaY, deltaMode, shiftKey }: WheelEvent) => {
 const isCovered = () =>
   document.querySelector('[aria-modal="true"]:not([inert] *)') !== null
 
-/** Goes by the mouse wheel, the keys and a gamepad, from the usual zoom on. */
-export const createZoom = ({
-  watchPresses,
-}: Pick<Controls, "watchPresses">): Zoom => {
+/**
+ * Goes by the mouse wheel, the keys and a gamepad, from the usual zoom on, but for while the
+ * inn isn't shown: they do other things out in the street.
+ */
+export const createZoom = (
+  { watchPresses }: Pick<Controls, "watchPresses">,
+  isShown: () => boolean = () => true,
+): Zoom => {
   let level = USUAL
   const goCloser = (steps: number) => {
     level = Math.min(CLOSEST, Math.max(FURTHEST, level * STEP ** steps))
   }
+  const isOff = () => !isShown() || isCovered()
   const take = (steps: number | null) => {
     if (steps === null) level = USUAL
     else goCloser(steps)
   }
   const onWheel = (event: WheelEvent) => {
     // With Ctrl, as when pinching a trackpad, it is the browser's own zoom.
-    if (event.ctrlKey || event.metaKey || isCovered()) return
+    if (event.ctrlKey || event.metaKey || isOff()) return
     goCloser(-pixelsOf(event) / NOTCH)
   }
   const onKeyDown = (event: KeyboardEvent) => {
     const steps = KEYS.get(event.code)
     if (steps === undefined) return
     if (event.ctrlKey || event.metaKey || event.altKey) return
-    if (event.target instanceof HTMLInputElement || isCovered()) return
+    if (event.target instanceof HTMLInputElement || isOff()) return
     take(steps)
   }
   window.addEventListener("wheel", onWheel, { passive: true })
   window.addEventListener("keydown", onKeyDown)
   const stop = watchPresses((action) => {
     const steps = ACTIONS.get(action)
-    if (steps !== undefined && !isCovered()) take(steps)
+    if (steps !== undefined && !isOff()) take(steps)
   })
 
   return {

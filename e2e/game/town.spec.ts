@@ -17,6 +17,7 @@ import { unhunted } from "../../test/outside/town/sim/field"
 import type { Night } from "@/src/outside/town/sim/state"
 import { TOWN_CONFIG } from "@/src/game/sim/config"
 import { minutesIntoDay, stepsIn, timeOf } from "@/src/sim/clock"
+import { moneyOf } from "@/src/sim/money"
 import type { Point } from "@/src/sim/world"
 import { test } from "../helpers/drawing"
 import { frontOf } from "../helpers/newGame"
@@ -129,6 +130,73 @@ test("one puts all into the chest at home, and drags a thing to where one wants 
   await expect.poll(async () => (await lies()).chest).toContainEqual(last)
   await page.keyboard.press("q")
   await expect(chest).toBeHidden()
+})
+
+test("one throws a thing away by holding X, and not by pressing it", async ({
+  page,
+}) => {
+  await open(page, byChest())
+  await page.keyboard.press("e")
+  const chest = page.getByRole("dialog", { name: "Chest" })
+  await chest.getByRole("button", { name: /Soap/ }).hover()
+  const kept = async () =>
+    (await stateOf(page)).town!.chest.map(({ what }) => what)
+  await hasSettled(page)
+  await page.keyboard.press("x")
+  // It takes turns with other keys, so what was only pressed is over by then.
+  await page.keyboard.press("r")
+  expect(await kept()).toContain("soap")
+  await page.keyboard.down("x")
+  await expect.poll(kept).toEqual(["blanket"])
+  await page.keyboard.up("x")
+  expect((await stateOf(page)).town!.packs.p1).toHaveLength(2)
+})
+
+/** Nothing is sold or thrown away just as it opens, as one may press twice for that. */
+const hasSettled = (page: Page) =>
+  expect
+    .poll(async () => {
+      const { step, town } = await stateOf(page)
+      return step - (town!.looks?.p1?.since ?? step)
+    })
+    .toBeGreaterThan(NIGHT.settles)
+
+/** Beside a guest who sits in the lobby, with something to sell. */
+const byGuest = (): WholeState => {
+  const state = byChest()
+  const spot = innWorld.seats.find(({ down }) => down !== undefined)!
+  const sits = { plan: "sit" as const, doing: "sitting" as const }
+  const there = { seat: spot.id, place: spot.down!, busyUntil: 100_000 }
+  return {
+    ...state,
+    players: state.players.map((each) => ({ ...each, place: spot.beside })),
+    guests: state.guests.map((each) =>
+      each.room === "room-3" ? { ...each, ...sits, ...there } : each,
+    ),
+  }
+}
+
+test("one sells to a guest, out of the backpack and the chest, by the price on each thing", async ({
+  page,
+}) => {
+  await open(page, byGuest())
+  await expect(page.getByText("Sell them something")).toBeVisible()
+  await page.keyboard.press("e")
+  const sale = page.getByRole("dialog", { name: "To be sold" })
+  const { worth } = FOUND.blanket
+  const blanket = sale.getByRole("button", { name: `blanket, $${worth}` })
+  await hasSettled(page)
+  const before = moneyOf(await stateOf(page))
+  await blanket.hover()
+  await page.keyboard.press("e")
+  await expect
+    .poll(async () => (await stateOf(page)).town!.chest.length)
+    .toBe(1)
+  const after = await stateOf(page)
+  expect(moneyOf(after)).toBe(before + worth)
+  expect(after.town!.packs.p1).toHaveLength(2)
+  await page.keyboard.press("q")
+  await expect(sale).toBeHidden()
 })
 
 test("one comes home with who was shut in, and sees what was brought", async ({

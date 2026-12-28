@@ -65,6 +65,8 @@ export type Open = Readonly<{
   isOwn: boolean
   /** It is the chest at the inn, and how all of that lies. */
   chest?: Pack
+  /** Somebody beside them buys any of it. */
+  sells?: boolean
   there: readonly There[]
   /** How far the next is uncovered, from 0 to 1. */
   share: number
@@ -177,16 +179,16 @@ export const worthOf = (all: readonly LootId[]) =>
   all.reduce((sum, each) => sum + FOUND[each].worth, 0)
 
 /** The chest at the inn, as somebody who has it open sees it. */
-export const openChestOf = (store: Store, id: string): Open => {
+export const openChestOf = (store: Store, id: string, sells = false): Open => {
   const { chest, packs, places } = store
   const pack = packs[id] ?? []
   return {
-    ...{ spot: "chest", isOwn: false, chest, share: 0 },
+    ...{ spot: "chest", isOwn: false, chest, share: 0, sells },
     there: inCells(chest).map((what, cell) =>
       what === null
         ? { what }
         : {
-            ...{ what, fits: fitsInto(store, id, what) },
+            ...{ what, fits: sells || fitsInto(store, id, what) },
             ...(chest[atCell(chest, cell)].isTurned && { isTurned: true }),
           },
     ),

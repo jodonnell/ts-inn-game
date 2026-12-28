@@ -51,8 +51,8 @@ test("the first trip is over once one walks in with the fuel", async ({
     .poll(() =>
       page.evaluate(() => {
         const { yard, town } = window.__newGameTestApi!.getState()
-        return yard ? null : town?.stock.littleFuel
+        return yard ? null : town?.packs.p1?.map(({ what }) => what)
       }),
     )
-    .toBe(1)
+    .toEqual(["littleFuel"])
 })

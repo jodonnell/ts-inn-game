@@ -142,8 +142,13 @@ const townIn = (world: World): Is<Town> => {
       }),
     ),
     looks: maybe(
-      listed(recordOf<Look>({ since: isStep, stands: maybe(isTrue) })),
+      listed(
+        recordOf<Look>({
+          ...{ since: isStep, stands: maybe(isTrue), buyer: maybe(isId) },
+        }),
+      ),
     ),
+    unpacks: maybe(listed(keyOf({ now: 0, known: 0 }))),
     ...{ tank: whole(0, TANK.holds), air: maybe(whole(0, AIR.holds - 1)) },
     airing: maybe(isStep),
     ...{ had: setOf(isLoot), heard: setOf(isHeard), bags: isBags },
@@ -265,6 +270,10 @@ const isStoreRight = ({ yard, town, players }: WholeState) =>
   ) &&
   isOfThem(
     town?.looks,
+    players.map(({ id }) => id),
+  ) &&
+  isOfThem(
+    town?.unpacks,
     players.map(({ id }) => id),
   ) &&
   (yard?.arena === "street") === (town?.night !== undefined) &&

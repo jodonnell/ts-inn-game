@@ -8,7 +8,7 @@ import { tick } from "@/src/game/sim/tick"
 import { outdoorsLeft } from "@/src/outside/town/sim/clock"
 import { DAY } from "@/src/outside/town/sim/hours"
 import { NIGHT } from "@/src/outside/town/sim/numbers"
-import { packOf } from "@/src/outside/town/sim/packing"
+import { packOf, whatIn } from "@/src/outside/town/sim/packing"
 import { TOWN } from "@/src/outside/town/sim/theMap"
 import type { Fighter } from "@/src/outside/combat/sim/yard/state"
 import { NO_INPUT, type Inputs } from "@/src/shared/sim/input"
@@ -200,8 +200,9 @@ describe.each([
       expect(sent(home)).toEqual(home)
     })
 
-    it("has brought what is of use to both at once, and is told of it alone", () => {
-      expect(innHas(home.town!, "wood")).toBe(innHas(gone.town!, "wood") + 1)
+    it("still has what they brought, and is told of it alone", () => {
+      expect(whatIn(home.town!.packs[one])).toEqual(["wood", "tins"])
+      expect(innHas(home.town!, "wood")).toBe(innHas(gone.town!, "wood"))
       expect(home.town!.news![one].brought).toEqual(["wood", "tins"])
       expect(home.town!.news![other]).toBeUndefined()
       expect(after(home, 1).town!.news![one].meanwhile).toBeDefined()
@@ -274,7 +275,8 @@ describe.each([
   it("is brought in with their things if they are gone for good", () => {
     const things = { [one]: packOf(["wood"]) }
     const night = { ...inHouse.town!.night!, packs: things }
-    const left = tick(innWorld, withTown(inHouse, { night }), {
+    // It is put away a step later, for the other to have it.
+    const left = after(withTown(inHouse, { night }), 2, {
       [one]: { ...NO_INPUT, away: "forGood" },
     })
     expect(isOut(left, one)).toBe(false)
@@ -340,8 +342,7 @@ it("lets both go through the door in one step, each with their own things", () =
   }
   const there = withTown(atDoor(atDoor(both, "ann"), "bob"), { night })
   const home = until(there, ({ yard }) => !yard)
-  for (const what of ["wood", "metal"] as const)
-    expect(innHas(home.town!, what)).toBe(innHas(both.town!, what) + 1)
+  expect(home.town!.packs).toEqual(night.packs)
   const [ann, bob] = home.players
   expect(ann.place).not.toEqual(bob.place)
   expect(sent(home)).toEqual(home)

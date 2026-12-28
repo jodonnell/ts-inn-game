@@ -175,15 +175,15 @@ test("a gamepad does all of it too", async ({ page }) => {
       },
       [button, isDown] as const,
     )
-  const [Y, RT] = [3, 7]
+  const [RB, RT] = [5, 7]
   await open(page, outside(["p1"]))
   await isOutside(page)
-  await expect(hands(page).getByText("Y", { exact: true })).toBeVisible()
+  await expect(hands(page).getByText("←", { exact: true })).toBeVisible()
   // Past the knife
   for (const what of ["knife", "shotgun"]) {
-    await press(Y, true)
+    await press(RB, true)
     await expect.poll(async () => (await own(page)).found!.hand).toBe(what)
-    await press(Y, false)
+    await press(RB, false)
   }
   const full = await loaded(page)
   await press(RT, true)

@@ -29,7 +29,7 @@ const createShown = (world: World, pictures: Pictures, id: string) => {
 type Shared = Readonly<{ pictures: Pictures; text: TownWords }>
 
 const Needs = ({
-  shown: { at, needs },
+  shown: { at, needs, isInPack },
   pictures,
   text,
 }: Shared & Readonly<{ shown: ProjectShown }>) => {
@@ -57,7 +57,11 @@ const Needs = ({
             </li>
           ))}
         </ul>
-        {hint && <p>{text.lookFor[hint.what]}</p>}
+        {isInPack ? (
+          <p>{text.isInPack}</p>
+        ) : (
+          hint && <p>{text.lookFor[hint.what]}</p>
+        )}
       </div>
     </Floating>
   )

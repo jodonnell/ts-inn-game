@@ -1190,7 +1190,7 @@ export const es: Language = {
     fullScreen: "Pantalla completa",
     leaveFullScreen: "Salir de pantalla completa",
     gamepad:
-      "Mando: camina con el stick izquierdo y corre con RT. A hace de E, B vuelve atrás, LB y RB cambian el zoom y Start abre el menú.",
+      "Mando: camina con el stick izquierdo y corre con RT o pulsando ese stick. A hace de E, B vuelve atrás, LB y RB cambian el zoom y Start abre el menú.",
     paused:
       "La partida está en pausa. Está guardada: puedes salir y seguir en otro momento.",
     pausedUnsaved:

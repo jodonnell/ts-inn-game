@@ -19,6 +19,8 @@ const BUTTONS = new Map<number, readonly Action[]>([
   [14, ["left"]],
   [15, ["right"]],
 ])
+/** The left stick, pressed: one runs from then on until it is let go. */
+const RUNS = 10
 /** How far the stick must be pushed along an axis, where 1 is all the way. */
 const STICK_THRESHOLD = 0.5
 
@@ -58,9 +60,20 @@ export const createGamepad = ({
   let pressed: Action[] = []
   /** Still down from before everything was let go. */
   let ignored: ReadonlySet<Action> = new Set()
+  let runsByStick = false
 
-  const readDown = () =>
-    new Set(gamepads().flatMap((pad) => (pad ? actionsOf(pad) : [])))
+  const readDown = () => {
+    const pads = gamepads().filter((pad) => pad !== null)
+    const isPressed = pads.some(({ buttons }) => buttons[RUNS]?.pressed)
+    const isPushed = pads.some(({ axes: [x = 0, y = 0] }) =>
+      [x, y].some((along) => Math.abs(along) >= STICK_THRESHOLD),
+    )
+    runsByStick = isPressed || (runsByStick && isPushed)
+    return new Set([
+      ...pads.flatMap(actionsOf),
+      ...(runsByStick ? (["run"] as const) : []),
+    ])
+  }
 
   const release = () => {
     ignored = readDown()

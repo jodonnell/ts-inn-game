@@ -9,6 +9,7 @@ import { RESCUED, type RescuedId } from "@/src/outside/town/sim/place"
 import { farBetween } from "@/src/outside/combat/sim/yard/geometry"
 import { interactionsOf } from "@/src/sim/interaction"
 import { FLOOR } from "../../sim/bots"
+import { isBuyer } from "@/src/game/sim/selling"
 import { isAsleep, isAtDesk } from "@/src/sim/beds"
 import { isReadyToGive } from "@/src/sim/freeRooms"
 import { innWorld } from "@/src/sim/rooms"
@@ -102,6 +103,20 @@ describe("giving somebody a room who was brought home", () => {
   })
 })
 
+it("buys nothing, whoever lives there", () => {
+  const lives = livingHere(begun(), {
+    armorer: { thanked: ["ann"] },
+    baker: { thanked: ["ann"] },
+  })
+  const { guests } = withHousemates(innWorld, lives)
+  const up = guests.filter(({ plan }) => plan === "sit" || plan === "leave")
+  for (const who of RESCUED) {
+    const one = up.find(({ id }) => id === who)!
+    expect(isBuyer(lives.town!, one), who).toBe(false)
+    expect(isBuyer(lives.town!, { ...one, id: "somebody" })).toBe(true)
+  }
+})
+
 describe("who has a room for good", () => {
   const lives = withTown(
     livingHere(begun(["ann", "bob"]), {
@@ -179,7 +194,11 @@ describe("a key in hand beside somebody without a room", () => {
   const around = (state: WholeState) => {
     const { place } = state.town!.residents.armorer!
     return FLOOR.cells
-      .filter(({ at }) => farBetween(at, place) < 2 * CONFIG.unitsPerTile)
+      .filter(
+        ({ at }) =>
+          farBetween(at, place) < 1.8 * CONFIG.unitsPerTile &&
+          findRoom(innWorld, at) === findRoom(innWorld, place),
+      )
       .map(({ at }) => withAt(state, at, "ann"))
   }
   const doorsBy = (state: WholeState) =>
@@ -203,6 +222,23 @@ describe("a key in hand beside somebody without a room", () => {
         around(inSeat(seat)).some((each) => actIn(each)?.kind === "giveRoom"),
         seat.id,
       ).toBe(true)
+  })
+
+  it("goes before a door that would be shut from afar", () => {
+    const far = SEATS.flatMap((seat) => {
+      const state = inSeat(seat)
+      const doors = Object.fromEntries(
+        Object.keys(state.doors).map((id) => [id, true]),
+      )
+      return around({ ...state, doors })
+    }).filter((each) => {
+      const { tap } = interactionsOf(
+        ...([innWorld, each, each.players[0], CONFIG] as const),
+      )
+      return tap?.kind === "door" && tap.isFar === true
+    })
+    expect(far.length).toBeGreaterThan(0)
+    for (const state of far) expect(actIn(state)?.kind).toBe("giveRoom")
   })
 
   it("is the one of a room that is ready, if there are several", () => {

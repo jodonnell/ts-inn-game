@@ -10,13 +10,15 @@ import { innHas, takenOut } from "@/src/game/sim/storeroom"
 import { hasNoFood, isDry } from "@/src/game/sim/supplies"
 import { homeHudOf } from "@/src/game/ui/homeHud"
 import { roundsOf } from "@/src/outside/combat/sim/raid/kit"
-import { BREAD, WARES } from "@/src/outside/town/sim/gives"
+import { BREAD, FOUND, WARES } from "@/src/outside/town/sim/gives"
 import { DAY } from "@/src/outside/town/sim/hours"
 import { CHEST } from "@/src/outside/town/sim/numbers"
 import { packOf, whatIn, type Pack } from "@/src/outside/town/sim/packing"
 import type { LootId } from "@/src/outside/town/sim/place"
 import { TOWN } from "@/src/outside/town/sim/theMap"
 import { dayOf, MINUTES_PER_DAY, stepsIn, timeOf } from "@/src/sim/clock"
+import { NO_INPUT } from "@/src/shared/sim/input"
+import { moneyOf } from "@/src/sim/money"
 import { innWorld } from "@/src/sim/rooms"
 import type { Place } from "@/src/sim/world"
 import { middleOf } from "@/src/shared/sim/places"
@@ -28,6 +30,7 @@ import {
   pressing,
   until,
   withAt,
+  withPutAway,
   withTown,
   livingHere,
 } from "./days"
@@ -36,9 +39,6 @@ import {
 
 const both = ["ann", "bob"]
 const chestOf = (all: readonly LootId[]) => packOf(all, CHEST)
-const soaps = (many: number): readonly LootId[] =>
-  Array.from({ length: many }, () => "soap" as const)
-const CELLS = CHEST.columns * CHEST.rows
 const evening = (more: Partial<Town> = {}) =>
   withTown(atTime(begun(both), DAY.evening + 10), more)
 
@@ -64,57 +64,107 @@ const backWith = (
     ({ yard }) => yard === undefined,
   )
 }
+/** The same, once all of that is put away. */
+const broughtIn = (...from: Parameters<typeof backWith>): WholeState =>
+  withPutAway(backWith(...from))
 const inChest = ({ town }: WholeState) => whatIn(town!.chest).toSorted()
 const isLetIn = (state: WholeState) =>
   stateOf(JSON.parse(JSON.stringify(state)), innWorld) !== null
 
 describe("what comes home", () => {
-  const emptyHanded = backWith(evening(), { ann: [], bob: [] })
-  const home = backWith(evening(), {
-    ann: packOf(["food", "wood", "comb", "money"]),
-    bob: packOf(["medicine", "wine", "shotgun"]),
-  })
+  const packs = {
+    ann: packOf(["food", "wood", "comb", "tins", "money"]),
+    bob: packOf(["medicine", "wine", "silver", "shotgun"]),
+  }
+  const from = evening()
+  const home = backWith(from, packs)
 
-  it("goes into the chest, but for what has a place of its own or is sold", () => {
-    expect(inChest(home)).toEqual(["comb", "wine", "wood"])
-    // The inn has had some of its own meanwhile.
-    const { stock } = emptyHanded.town!
-    expect(home.town!.stock).toEqual({
-      ...{ ...stock, food: stock.food + 1, medicine: stock.medicine + 1 },
-    })
-    expect(whatIn(home.town!.packs.ann)).toEqual([])
-    // Whoever has a weapon keeps it with them.
-    expect(whatIn(home.town!.packs.bob)).toEqual(["shotgun"])
+  it("stays in the backpack of who brings it, where it lay, but for money", () => {
+    const { ann, bob } = home.town!.packs
+    expect(ann).toEqual(packs.ann.filter(({ what }) => what !== "money"))
+    expect(bob).toEqual(packs.bob)
+    expect(inChest(home)).toEqual(inChest(from))
+    const emptyHanded = backWith(from, { ann: [], bob: [] })
+    expect(home.town!.stock).toEqual(emptyHanded.town!.stock)
+    expect(moneyOf(home) - moneyOf(emptyHanded)).toBe(FOUND.money.worth)
+    expect(home.town!.people.bob.arms).toEqual(["shotgun"])
+    expect(home.town!.had).toEqual(
+      expect.arrayContaining(["food", "medicine", "silver"]),
+    )
     expect(isLetIn(home)).toBe(true)
   })
 
-  it("has all that the inn uses up where that is used, cans of both sizes too", () => {
-    const used = ["food", "water", "fuel", "littleFuel"] as const
-    const home = backWith(evening(), {
-      ...{ ann: packOf(used.slice(0, 2)), bob: packOf(used.slice(2)) },
-    })
-    const { stock } = emptyHanded.town!
-    for (const each of used)
-      expect(home.town!.stock[each]).toBe(stock[each] + 1)
-    expect(inChest(home)).toEqual([])
+  it("is said to go out again, once: the first time that one brings something", () => {
+    const says = (state: WholeState, id = "ann") =>
+      homeHudOf(innWorld, state, id)!.isToUnpack
+    expect(says(from)).toBe(false)
+    expect([says(home), says(home, "bob")]).toEqual([true, true])
+    expect(says(withPutAway(home))).toBe(false)
+    expect(isLetIn(home)).toBe(true)
+    // Nor of a weapon, which goes along anyway, nor of nothing
+    const armed = { ann: packOf(["shotgun"]), bob: [] }
+    const back = backWith(from, armed)
+    expect([says(back), says(back, "bob")]).toEqual([false, false])
+    const later = atTime(home, DAY.evening + 60)
+    const again = backWith(later, packs)
+    expect(again.town!.packs.ann).toHaveLength(4)
+    expect(says(again)).toBe(false)
+    expect(isLetIn(again)).toBe(true)
+    const wrong = { unpacks: { ann: "ever" } } as unknown as Partial<Town>
+    expect(isLetIn(withTown(home, wrong))).toBe(false)
   })
 
-  it("stays in the backpack if there is no room, goes out again, and is no news then", () => {
+  it("isn't the inn's until it is put away, all but weapons at once", () => {
+    for (const what of ["food", "wood", "wine", "medicine"] as const) {
+      const before = innHas(home.town!, what)
+      const { town } = withPutAway(home)
+      expect(innHas(town!, what)).toBe(before + 1)
+    }
+    const { town } = withPutAway(home)
+    expect(whatIn(town!.packs.ann)).toEqual([])
+    expect(whatIn(town!.packs.bob)).toEqual(["shotgun"])
+  })
+
+  it("goes out again with who doesn't, takes up room there, and is no news then", () => {
     const pack = packOf(["blanket", "comb"])
-    const full = evening({ chest: chestOf(soaps(CELLS - 1)) })
-    const back = backWith(full, { ann: pack, bob: [] })
-    expect(back.town!.chest).toHaveLength(CELLS)
-    // As it lay in it
-    const left = pack.filter(({ what }) => what === "blanket")
-    expect(back.town!.packs.ann).toEqual(left)
-    expect(isLetIn(back)).toBe(true)
+    const back = backWith(evening(), { ann: pack, bob: [] })
     const next = atTime(back, DAY.evening + 60)
     const out = goOut(next, next.town!)
-    expect(out.town!.night!.packs).toEqual({ ann: left, bob: [] })
-    const more = packOf(["blanket", "tins"])
+    expect(out.town!.night!.packs).toEqual({ ann: pack, bob: [] })
+    const more = packOf(["blanket", "comb", "tins"])
     const again = backWith(next, { ann: more, bob: [] })
     expect(again.town!.news!.ann.brought).toEqual(["tins"])
-    expect(whatIn(again.town!.packs.ann)).toEqual(["blanket"])
+    expect(again.town!.packs.ann).toEqual(more)
+  })
+
+  it("is put away for who leaves the game for good, for nothing to be stuck", () => {
+    const gone = after(home, 1, { bob: { ...NO_INPUT, away: "forGood" } })
+    expect(whatIn(gone.town!.packs.bob)).toEqual(["shotgun"])
+    expect(inChest(gone)).toEqual(["silver", "wine"])
+    expect(gone.town!.packs.ann).toEqual(home.town!.packs.ann)
+    const briefly = after(home, 1, { bob: { ...NO_INPUT, away: "briefly" } })
+    expect(briefly.town!.packs.bob).toEqual(home.town!.packs.bob)
+  })
+
+  it("has medicine lie out there again only once it is neither given nor anywhere", () => {
+    const { patient } = begun(both).town!
+    // Where there is always some. It may lie anywhere else as well.
+    const { id } = TOWN.spots.find(({ always }) => always === "medicine")!
+    const lies = (more: Partial<Town>) => {
+      const had = ["medicine"] as const
+      const { night } = goOut(from, {
+        ...from.town!,
+        patient,
+        had,
+        ...more,
+      }).town!
+      return night!.lies[id]!.includes("medicine")
+    }
+    expect(lies({})).toBe(true)
+    const pack = packOf(["medicine"])
+    expect(lies({ packs: { bob: pack } })).toBe(false)
+    expect(lies({ chest: pack })).toBe(false)
+    expect(lies({ stock: { ...from.town!.stock, medicine: 1 } })).toBe(false)
   })
 
   it("is lost with the backpack by who doesn't come home by themselves", () => {
@@ -249,7 +299,7 @@ describe("by day", () => {
   it("has the baker bake with what is brought at noon, if there was nothing before", () => {
     const morning = after(dayAt(11), 1)
     expect(morning.town!.bread?.loaves ?? 0).toBe(0)
-    const home = backWith(morning, { ann: packOf(["flour"]), bob: [] })
+    const home = broughtIn(morning, { ann: packOf(["flour"]), bob: [] })
     const next = after(home, 1).town!
     expect(next.bread).toMatchObject({ loaves: BREAD.loaves })
     expect(innHas(next, "flour")).toBe(0)
@@ -258,7 +308,7 @@ describe("by day", () => {
   it("has coffee with the bread of that day, and a second sack kept for the next", () => {
     const morning = after(dayAt(11, { chest: chestOf(["flour"]) }), 1)
     expect(morning.town!.bread).toMatchObject({ loaves: BREAD.loaves })
-    const home = backWith(morning, {
+    const home = broughtIn(morning, {
       ann: packOf(["flour", "coffee"]),
       bob: [],
     })
@@ -272,7 +322,7 @@ describe("by day", () => {
   it("has food and water opened as they come, for nobody to mind at noon", () => {
     const morning = after(dayAt(11, { stock: without }), 1)
     expect(hasNoFood(morning, CONFIG) && isDry(morning, CONFIG)).toBe(true)
-    const home = backWith(morning, {
+    const home = broughtIn(morning, {
       ...{ ann: packOf(["food"]), bob: packOf(["water"]) },
     })
     const next = after(home, 1)
@@ -287,7 +337,7 @@ describe("by day", () => {
   it("has the night's wares made of what has just come", () => {
     const { ware, place } = waresAt(innWorld, CONFIG)[0]
     const rich = dayAt(11)
-    const home = backWith(
+    const home = broughtIn(
       { ...rich, takenBefore: rich.takenBefore + 1000 },
       { ann: packOf(["wood", "metal"]), bob: [] },
     )
@@ -316,5 +366,37 @@ describe("by day", () => {
     expect(lodgers.length).toBeGreaterThan(0)
     for (const guest of lodgers)
       expect(guest).toMatchObject({ hungry: true, thirsty: true })
+  })
+})
+
+describe("at the larder", () => {
+  const larder = Object.values(innWorld.rooms)
+    .flatMap(({ furniture }) => furniture)
+    .find(({ kind }) => kind === "larder")!
+  const before = {
+    x: middleOf(larder).x,
+    y: larder.y - CONFIG.playerHalfSize - 1,
+  }
+  const packs = { ann: packOf(["wood", "food", "water"]), bob: [] }
+  const at = withAt(withTown(begun(both), { packs }), before)
+
+  it("has food and water put down that one carries, and nothing else", () => {
+    expect(homeHudOf(innWorld, at, "ann")!.prompt).toEqual({ kind: "putDown" })
+    const { town } = after(at, 1, { ann: pressing })
+    expect(whatIn(town!.packs.ann)).toEqual(["wood"])
+    // The inn has some of its own meanwhile.
+    const { food, water } = after(at, 1).town!.stock
+    expect(town!.stock).toMatchObject({ food: food + 1, water: water + 1 })
+    expect(homeHudOf(innWorld, at, "bob")!.prompt?.kind).not.toBe("putDown")
+  })
+
+  it("comes before a box is fetched for breakfast", () => {
+    const morning = atTime(at, MINUTES_PER_DAY + 8 * 60)
+    expect(homeHudOf(innWorld, morning, "ann")!.prompt).toEqual({
+      kind: "putDown",
+    })
+    expect(homeHudOf(innWorld, morning, "bob")!.prompt).toEqual({
+      ...{ kind: "breakfast", does: "fetch" },
+    })
   })
 })

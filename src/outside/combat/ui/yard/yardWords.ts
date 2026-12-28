@@ -16,7 +16,8 @@ type YardWords = Readonly<{
   won: string
   again: string
   wait: string
-  help: string
+  /** By the key or the button that is held for it. */
+  help: (key: string) => string
   helped: string
   loading: string
   hearts: (left: number, most: number, blue?: Blue) => string
@@ -130,7 +131,7 @@ export const YARD_WORDS: Readonly<Record<Locale, YardWords>> = {
     won: "Everybody has checked out",
     again: "Shoot, or press any key, to start again",
     wait: "Somebody can still help you up",
-    help: "Hold E to help them up",
+    help: (key) => `Hold ${key} to help them up`,
     helped: "Up you get",
     loading: "Reloading",
     hearts: (left, most, blue) =>
@@ -152,7 +153,7 @@ export const YARD_WORDS: Readonly<Record<Locale, YardWords>> = {
     won: "Todos han dejado el hotel",
     again: "Dispara, o pulsa una tecla, para empezar de nuevo",
     wait: "Aún pueden ayudarte a levantarte",
-    help: "Mantén E para levantar a quien ha caído",
+    help: (key) => `Mantén ${key} para levantar a quien ha caído`,
     helped: "¡Arriba!",
     loading: "Recargando",
     hearts: (left, most, blue) =>

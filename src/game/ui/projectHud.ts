@@ -1,6 +1,7 @@
 import { TOWN_CONFIG } from "@/src/game/sim/config"
 import { needsOf, type Need } from "@/src/game/sim/projects"
 import type { WholeState } from "@/src/game/sim/state"
+import { packAtHome } from "@/src/game/sim/storeroom"
 import { isInOpening } from "@/src/game/sim/stepTown"
 import type { Config } from "@/src/sim/config"
 import { placeOfWork, projectsOf, type ProjectId } from "@/src/sim/projects"
@@ -15,6 +16,8 @@ export type ProjectShown = Readonly<{
   at: Rect
   /** What the stage takes, and how much of that there is, up to what it takes. */
   needs: readonly Need[]
+  /** They have some of what is missing with them, which isn't the inn's yet. */
+  isInPack?: true
 }>
 
 /** From how far one sees it in the hallway, in tiles. In the kitchen one does from anywhere. */
@@ -41,6 +44,11 @@ export const projectsShownTo = (
       ...need,
       has: Math.min(need.has, need.takes),
     }))
-    return [{ id, stage, at, needs }]
+    const isInPack = needs.some(
+      ({ what, has, takes }) =>
+        has < takes &&
+        packAtHome(town, playerId).some((each) => each.what === what),
+    )
+    return [{ id, stage, at, needs, ...(isInPack && { isInPack }) }]
   })
 }

@@ -11,6 +11,8 @@ import type { WholeState } from "@/src/game/sim/state"
 import { goOut } from "@/src/game/sim/leaving"
 import { tick } from "@/src/game/sim/tick"
 import { minutesIntoDay, timeOf, todayOf } from "@/src/sim/clock"
+import { CHEST } from "@/src/outside/town/sim/numbers"
+import { packOf } from "@/src/outside/town/sim/packing"
 import { isPowerOut } from "@/src/sim/power"
 import { DAY } from "@/src/outside/town/sim/hours"
 import { innWorld } from "@/src/sim/rooms"
@@ -135,6 +137,23 @@ describe("no air at all", () => {
     expect(portionsOf(has)).toBeGreaterThan(0)
     expect(fell.town!.news!.ann).toMatchObject({ kind: "noAir" })
     expect(fell.town!.news!.ann.lost).toContain("water")
+  })
+
+  it("leaves what is in the chest and in a backpack, and shuts what one had open", () => {
+    const packs = { ann: packOf(["fuel", "food", "silver"]), ben: [] }
+    const chest = packOf(["wood", "book"], CHEST)
+    const looks = { ann: { since: before.step } }
+    const open = withTown(withAt(nearly(TWO), beside("chest")), {
+      ...{ packs, chest, looks },
+    })
+    expect(after(open, 1).town!.looks?.ann).toBeDefined()
+    const { town } = after(open, 4)
+    expect(town!.news!.ann.kind).toBe("noAir")
+    expect(town!.packs).toEqual(packs)
+    expect(town!.chest).toEqual(chest)
+    expect(town!.looks).toBeUndefined()
+    expect(town!.news!.ann.lost).not.toContain("silver")
+    expect(stateOf(after(open, 4), innWorld)).not.toBeNull()
   })
 
   it("always leaves food and water for that day, and a can to start again", () => {

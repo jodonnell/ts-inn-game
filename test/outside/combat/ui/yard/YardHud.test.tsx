@@ -70,6 +70,16 @@ describe("what is over a fight", () => {
     expect(screen.getByText(/^¡/)).toBeDefined()
   })
 
+  it("names the key and the gamepad's button that help up who is down", () => {
+    const both = quietYard(["ann", "ben"])
+    const { x, y } = both.fighters.ann
+    const down = { x, y, hearts: 0, down: { since: 0, helped: 0 } }
+    mount(withFighter(both, down, "ben"))
+    const { help } = YARD_WORDS.en
+    expect(screen.getByText(help("E")).className).toBe("by-keys")
+    expect(screen.getByText(help("A")).className).toBe("by-pad")
+  })
+
   it("asks to start again once all is over", () => {
     const yard: Yard = { ...quietYard(), phase: { kind: "lost", since: 0 } }
     mount(yard, { now: YARD.startsAfter })

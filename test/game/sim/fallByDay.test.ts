@@ -1,12 +1,11 @@
 import { describe, expect, it } from "vitest"
-import { innHas } from "@/src/game/sim/storeroom"
 import { stateOf } from "@/src/game/sim/check"
 import { TOWN_CONFIG } from "@/src/game/sim/config"
 import { goOut } from "@/src/game/sim/leaving"
 import type { WholeState } from "@/src/game/sim/state"
 import { DAY } from "@/src/outside/town/sim/hours"
 import { NIGHT } from "@/src/outside/town/sim/numbers"
-import { packOf } from "@/src/outside/town/sim/packing"
+import { packOf, whatIn } from "@/src/outside/town/sim/packing"
 import { TOWN } from "@/src/outside/town/sim/theMap"
 import { middleOf } from "@/src/shared/sim/places"
 import { besideBeds } from "@/src/game/sim/places"
@@ -125,7 +124,8 @@ describe("one of two who is left down out there", () => {
     expect(ann.inBed).toBeUndefined()
     expect(bob.inBed).toBeDefined()
     // Only what she carried came in.
-    expect(innHas(home.town!, "wood")).toBe(1)
+    const { packs } = home.town!
+    expect([packs.ann, packs.bob].map(whatIn)).toEqual([["wood"], []])
   })
 
   it("wakes up three hours later, at the usual pace of the day, and not by a key", () => {

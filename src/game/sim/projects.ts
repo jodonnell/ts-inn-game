@@ -88,6 +88,11 @@ const withUsed = (
   }, after)
 }
 
+/** Whether there is one of these at the inn or in a backpack. */
+export const isAnywhere = (town: Town, what: LootId): boolean =>
+  innHas(town, what) > 0 ||
+  Object.values(town.packs).some((pack) => whatIn(pack).includes(what))
+
 /**
  * Whether something is still to be built in, and is neither at the inn nor in any backpack or
  * suitcase. What there is only one of then lies out there again.
@@ -103,10 +108,8 @@ export const isLostAndNeeded = (
       .slice(paid ? stage + 1 : stage)
       .some(({ takes }) => Object.hasOwn(takes, what)),
   )
-  const isCarried =
-    Object.values(town.packs).some((pack) => whatIn(pack).includes(what)) ||
-    town.bags.some((bag) => bag.what.includes(what))
-  return isNeeded && !isCarried && innHas(town, what) === 0
+  const isInBag = town.bags.some((bag) => bag.what.includes(what))
+  return isNeeded && !isInBag && !isAnywhere(town, what)
 }
 
 type Inn = (state: WholeState, inputs: Inputs, config: Config) => WholeState
