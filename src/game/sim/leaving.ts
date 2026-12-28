@@ -20,6 +20,7 @@ import {
   FOUND,
   LOOT,
   placesIn,
+  PARTS,
   USED_UP,
 } from "@/src/outside/town/sim/gives"
 import { DAY } from "@/src/outside/town/sim/hours"
@@ -103,7 +104,8 @@ const streetFor = (
     seed: chance(town.seed, which, nights, 2 ** 32),
     ...{ captive: nextToFind(town), bags: town.bags },
     // What the inn uses up is there each night, and what was lost before it was built in is there again.
-    had: town.had.filter(
+    // Parts are there only while they are needed.
+    had: [...new Set([...town.had, ...PARTS])].filter(
       (each) =>
         !USED_UP.includes(each) &&
         !isLostAndNeeded({ ...state, town }, each, TOWN_CONFIG) &&

@@ -389,6 +389,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       tins: "Tinned peaches",
       ...STORY_WORDS.en.loot,
       ...{ burner: "Burner for a stove", pots: "Pots and pans" },
+      ...{ battery: "Car battery", seal: "Rubber seal" },
       bandage: "Bandage",
       cartridges: "Cartridges",
       coffee: "Real coffee",
@@ -421,6 +422,8 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       ...STORY_WORDS.en.uses,
       burner: "for the stove of the kitchen",
       pots: "for the kitchen. Nobody cooks in their hands",
+      battery: "for the scrubber. It has outlived its car",
+      seal: "for the scrubber. It fits nearly everything, but only nearly",
       bandage: "good for a scratch. Nothing out here leaves one",
       cartridges: "for the pistol",
       coffee: "guests pay more for bread with it",
@@ -441,6 +444,8 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
     lookFor: {
       burner: "A van with one on board got as far as the gas station.",
       pots: "Somebody must have cooked at the diner.",
+      battery: "There are cars at the gas station that go nowhere any more.",
+      seal: "Loggers keep spares for everything. Their yard is past the ambulance.",
     },
     draws: "They find you sooner with it.",
     heard: "What I've heard",
@@ -877,6 +882,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       tins: "Melocotón en lata",
       ...STORY_WORDS.es.loot,
       ...{ burner: "Quemador de cocina", pots: "Ollas y sartenes" },
+      ...{ battery: "Batería de coche", seal: "Junta de goma" },
       bandage: "Venda",
       cartridges: "Cartuchos",
       coffee: "Café de verdad",
@@ -909,6 +915,8 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       ...STORY_WORDS.es.uses,
       burner: "para el fogón de la cocina",
       pots: "para la cocina. Nadie guisa en las manos",
+      battery: "para el depurador. Ha durado más que su coche",
+      seal: "para el depurador. Encaja casi en todo, pero solo casi",
       bandage: "para un rasguño. Aquí fuera nada deja solo eso",
       cartridges: "para la pistola",
       coffee: "con él pagan más por el pan",
@@ -929,6 +937,8 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
     lookFor: {
       burner: "Una furgoneta que traía uno llegó hasta la gasolinera.",
       pots: "En la cafetería alguien tuvo que guisar.",
+      battery: "En la gasolinera hay coches que ya no van a ninguna parte.",
+      seal: "Los leñadores guardan recambios de todo. Su patio está más allá de la ambulancia.",
     },
     draws: "Con esto te encuentran antes.",
     heard: "Lo que he oído",
@@ -1228,6 +1238,8 @@ const OF_OLD: Readonly<
     lookFor: {
       burner: "The hardware shop had one in the window for years.",
       pots: "They must have cooked at the Grand Hotel.",
+      battery: "The cars by the cinema go nowhere any more.",
+      seal: "The wash house had seals. So must the fair, for its rides.",
     },
   },
   es: {
@@ -1266,6 +1278,8 @@ const OF_OLD: Readonly<
     lookFor: {
       burner: "La ferretería tuvo uno años en el escaparate.",
       pots: "En el Gran Hotel tuvieron que guisar.",
+      battery: "Los coches junto al cine ya no van a ninguna parte.",
+      seal: "El lavadero tenía juntas. Y la feria, para las atracciones.",
     },
   },
 }

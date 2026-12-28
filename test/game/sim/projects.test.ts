@@ -4,7 +4,7 @@ import { FIRST_DAY, TOWN_CONFIG as config } from "@/src/game/sim/config"
 import { goOut } from "@/src/game/sim/leaving"
 import type { Town, WholeState } from "@/src/game/sim/state"
 import { innHas } from "@/src/game/sim/storeroom"
-import { LOOT } from "@/src/outside/town/sim/gives"
+import { LOOT, PARTS } from "@/src/outside/town/sim/gives"
 import { packOf } from "@/src/outside/town/sim/packing"
 import type { LootId } from "@/src/outside/town/sim/place"
 import { NO_INPUT } from "@/src/shared/sim/input"
@@ -216,6 +216,21 @@ describe("the burner", () => {
     const state = start()
     const projects = { ...state.projects, kitchen: paid }
     expect(isOutThere({ ...state, projects }, {})).toBe(false)
+  })
+})
+
+describe.each(PARTS)("the %s for the scrubber", (part) => {
+  /** On how many of these trips one lies out there. */
+  const timesOutThere = (state: WholeState, more: Partial<Town> = {}) =>
+    Array.from({ length: 12 }, (_, seed) => {
+      const { town } = goOut(state, { ...state.town!, seed, ...more })
+      return Object.values(town!.night!.lies).flat().includes(part)
+    }).filter(Boolean).length
+
+  it("doesn't lie out there once nothing is left to build with it", () => {
+    const done = { ...start(), projects: {} }
+    expect(timesOutThere(done)).toBe(0)
+    expect(timesOutThere(done, { had: [part] })).toBe(0)
   })
 })
 
