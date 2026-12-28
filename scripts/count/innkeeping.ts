@@ -20,7 +20,7 @@ import { minutesIntoDay, timeOf } from "@/src/sim/clock"
 import { isReadyToGive } from "@/src/sim/freeRooms"
 import { keyCarriedBy } from "@/src/sim/keys"
 import { allCarriedBy } from "@/src/sim/litter"
-import { projectJobsIn } from "@/src/sim/projects"
+import { projectJobOf, projectJobsIn, type ProjectId } from "@/src/sim/projects"
 import { innWorld } from "@/src/sim/rooms"
 import type { GameState } from "@/src/sim/state"
 import { keptRoomsOf } from "@/src/sim/freeRooms"
@@ -33,7 +33,7 @@ import {
 } from "@/src/sim/world"
 import type { Does, More, Target } from "./bot"
 import { surplusOf } from "./surplus"
-import { lacksOf } from "./lacks"
+import { lacksOf, toBuildNow, type Minds } from "./lacks"
 import { madeNext } from "./making"
 import { actAt, helpsInTown, innOf, WHOLE } from "./townHelps"
 import type { Spot } from "./ways"
@@ -259,11 +259,14 @@ const unpackingFor = (state: WholeState, id: string): Target[] => {
   return [target("stores", `unpacks ${id}`, id, [chest], isIt)]
 }
 
-const buildingFor = (state: WholeState): Target[] => {
+const buildingFor = (state: WholeState, first?: ProjectId): Target[] => {
+  const jobs = toBuildNow(state, first).map(projectJobOf)
   // Also in the wing, once one can get in
   const inn = innOf(state)
   const spots = Object.keys(inn.rooms).flatMap((room) =>
-    projectJobsIn(inn, state, room, config).map((at) => ({ room, at })),
+    projectJobsIn(inn, state, room, config)
+      .filter(({ id }) => jobs.includes(id))
+      .map((at) => ({ room, at })),
   )
   return spots.length === 0
     ? []
@@ -300,12 +303,11 @@ export const isEmptyHanded = (state: GameState, id: string): boolean =>
   keyCarriedBy(state.keys, id) === undefined
 
 /** How somebody minds when to go out. */
-export type Goes = Readonly<{
-  /** For so many days they would have what the inn uses up. */
-  daysAhead: number
-  /** So many times a day at most, unless something can't wait. */
-  trips: number
-}>
+export type Goes = Minds &
+  Readonly<{
+    /** So many times a day at most, unless something can't wait. */
+    trips: number
+  }>
 
 /** They are back before the evening, and don't leave before breakfast. */
 const HOURS = { from: 8 * 60, to: 20 * 60 + 30 }
@@ -315,13 +317,13 @@ const LATEST = DAY.closes - 100
 export const mayGo = (
   state: WholeState,
   id: string,
-  { daysAhead, trips }: Goes,
+  { trips, ...minds }: Goes,
   wasOut: number,
 ): "now" | "soon" | null => {
   // First they put away what they have brought.
   const isUnpacked = putAllAway(state.town!, id) === state.town
   if (!isEmptyHanded(state, id) || !isUnpacked) return null
-  const { wants, isDire } = lacksOf(state, daysAhead)
+  const { wants, isDire } = lacksOf(state, minds)
   const isOtherOut = state.players.some(
     (each) => each.id !== id && state.town!.people[each.id].at === "street",
   )
@@ -361,13 +363,13 @@ export const innkeeping = (goes: Goes, wasOut: () => number): More => ({
     const isSoon = mayGo(whole, id, goes, wasOut()) === "soon"
     return [
       ...workFor(whole, id),
-      ...buildingFor(whole),
+      ...buildingFor(whole, goes.builds),
       ...sellingFor(whole, id),
       ...(isSoon ? [outFor(false)] : []),
     ]
   },
   prefers(state, { offers }) {
-    const { wants } = lacksOf(state as WholeState, goes.daysAhead)
+    const { wants } = lacksOf(state as WholeState, goes)
     if (offers === "food" || offers === "water")
       return wants.includes(offers) ? 3 : 1
     return offers === "money" ? 2 : 1

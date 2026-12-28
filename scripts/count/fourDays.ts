@@ -10,7 +10,7 @@ import type { LootId } from "@/src/outside/town/sim/place"
 import { dayOf, timeOf } from "@/src/sim/clock"
 import { moneyOf } from "@/src/sim/money"
 import { isPowerOut } from "@/src/sim/power"
-import { projectsOf } from "@/src/sim/projects"
+import { projectsOf, type ProjectId } from "@/src/sim/projects"
 import { innWorld } from "@/src/sim/rooms"
 import type { Does } from "./bot"
 import { CAREFUL, SLOPPY, seatsFor } from "./games"
@@ -41,6 +41,8 @@ export type FourSpec = Readonly<{
   players: 1 | 2
   seed: number
   days: number
+  /** What they would build before all else, if not the kitchen. */
+  builds?: ProjectId
 }>
 
 export type FourDay = Readonly<{
@@ -154,11 +156,12 @@ const sumUp = (day: Writable<FourDay>, state: WholeState) => {
 }
 
 export const playFourDays = (spec: FourSpec): FourDays => {
-  const { kind, players, seed, days: many } = spec
+  const { kind: of, players, seed, days: many, builds } = spec
+  const kind = { ...KINDS[of], goes: { ...KINDS[of].goes, builds } }
   const seats = seatsFor(players)
   const team = new Team()
   const keepers = seats.map(
-    (id, i) => new Keeper(id, i === 0, KINDS[kind], seed + i * 104729, team),
+    (id, i) => new Keeper(id, i === 0, kind, seed + i * 104729, team),
   )
   let state = openingInTown(innWorld, { seed, players: seats })
   const inputs = () =>

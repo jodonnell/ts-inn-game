@@ -2,6 +2,7 @@ import { writeFileSync } from "node:fs"
 import { CONFIG } from "@/src/sim/config"
 import { extrasIn } from "@/src/sim/extras"
 import { LATER_EVENTS } from "@/src/sim/laterEvents"
+import { PROJECT_IDS } from "@/src/sim/projects"
 import { innItemsIn, itemsIn } from "@/src/sim/shop"
 import type { Does } from "./bot"
 import { printChef } from "./chef"
@@ -39,7 +40,8 @@ import { printFourDays } from "./printFourDays"
  *   town [days] [seeds]        how much of a day at the inn is left over in a game with a town
  *   first [days] [seeds]       the first days of a game with a town, from the opening on, by
  *                              bots that do all of it, --player=careful or clumsy,
- *                              --players=1 or 2, and all of those without: see docs/last-inn-numbers.md
+ *                              --players=1 or 2, and all of those without: see docs/last-inn-numbers.md.
+ *                              They build the kitchen first, or --builds=east-wing
  *   saturday [seed]            a save code from Saturday morning, for the menu: see saturday.ts
  *
  * Plans are divided by commas: one of PLANS below, or things by their ids, joined by "+"
@@ -443,6 +445,7 @@ export const count = async (args: readonly string[], playAll: PlayAll) => {
   }
   if (what === "first") {
     const [only] = flag("player")
+    const builds = PROJECT_IDS.find((id) => id === flag("builds")[0])
     for (const kind of Object.keys(KINDS) as KindId[]) {
       if (only !== undefined && only !== kind) continue
       for (const players of [1, 2] as const) {
@@ -450,6 +453,7 @@ export const count = async (args: readonly string[], playAll: PlayAll) => {
           continue
         const specs = all.map((seed) => ({
           ...({ kind, players, seed, days: Number(which ?? 4) } as const),
+          builds,
         }))
         console.log(`\n${kind}, ${players} playing, ${all.length} games`)
         printFourDays(await playAll("first", specs))

@@ -6,7 +6,7 @@ import { roomOf } from "@/src/game/sim/residents"
 import { WING_TRIALS } from "@/src/game/sim/tryWing"
 import type { ProjectId } from "@/src/sim/projects"
 import { goOut } from "@/src/game/sim/leaving"
-import { knowsOfCaptive } from "@/scripts/count/lacks"
+import { knowsOfCaptive, toBuildNow } from "@/scripts/count/lacks"
 import { Standstill } from "@/scripts/count/standstill"
 import type { WholeState } from "@/src/game/sim/state"
 import { tick } from "@/src/game/sim/tick"
@@ -102,6 +102,25 @@ describe("a bot that keeps the inn", () => {
     expect(later.town!.owns).not.toHaveLength(0)
     const closed = kept(later, ({ town }) => town!.looks === undefined)
     expect(closed.town!.looks).toBeUndefined()
+  })
+})
+
+describe("what a bot builds first", () => {
+  const having = (wood: number, first?: ProjectId) => {
+    const inn = begun(["ann"], 5, false)
+    const stock = { ...inn.town!.stock, wood, metal: 0 }
+    return toBuildNow(withTown(inn, { stock }), first)
+  }
+
+  it("is the kitchen, with nothing taken for anything else that it needs", () => {
+    expect(having(1)).toEqual([])
+    expect(having(2)).toEqual(["kitchen"])
+    expect(having(4)).toEqual(["kitchen", "room-4"])
+  })
+
+  it("is the wing, if they are after that", () => {
+    expect(having(2, "east-wing")).toEqual(["east-wing"])
+    expect(having(4, "east-wing")).toEqual(["east-wing", "kitchen"])
   })
 })
 

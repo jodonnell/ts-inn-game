@@ -77,7 +77,7 @@ export class Keeper {
 
   private setsOut(state: WholeState) {
     this.times += 1
-    const { wants, isDire } = lacksOf(state, this.kind.goes.daysAhead)
+    const { wants, isDire } = lacksOf(state, this.kind.goes)
     const minute = minutesIntoDay(timeOf(state, TOWN_CONFIG), TOWN_CONFIG)
     const { stray } = state.town!.night!
     const freesThem =
