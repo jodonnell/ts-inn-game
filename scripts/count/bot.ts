@@ -6,7 +6,7 @@ import { isKitchenOpen } from "@/src/sim/kitchen"
 import { hasSuitcase } from "@/src/sim/luggage"
 import { isBedtime } from "@/src/sim/bedtime"
 import { ordersIn } from "@/src/sim/breakfast"
-import { minutesIntoDay, stepsIn, timeOf, todayOf } from "@/src/sim/clock"
+import { minutesIntoDay, stepsIn, timeOf } from "@/src/sim/clock"
 import { CONFIG, type Config } from "@/src/sim/config"
 import {
   cookedOn,
@@ -48,7 +48,7 @@ import {
 import { hasBasket, hasRoomFor } from "@/src/sim/loose"
 import { isToMakeUp } from "@/src/sim/makingUp"
 import { isLoose } from "@/src/sim/mice"
-import { canBeGiven, isClosed, roomsToGiveIn } from "@/src/sim/openRooms"
+import { isClosed, roomsToGiveIn } from "@/src/sim/openRooms"
 import { isPowerOut } from "@/src/sim/power"
 import { isInReach } from "@/src/sim/reach"
 import { askedOf } from "@/src/sim/report"
@@ -81,7 +81,6 @@ import {
 } from "@/src/sim/world"
 import { drives, DOOR, INSIDE } from "@/test/sim/bots"
 import { isFull, tending } from "./barkeeper"
-import { Digger, DOWN, isDown, isToDig } from "./dig"
 import { rightAnswer } from "./answers"
 import { helpsNow } from "./helps"
 import { Team } from "./team"
@@ -120,17 +119,11 @@ export type Habits = Readonly<{
   knowsGuests: boolean
   /** What they do with nothing else to do. */
   chores: readonly ("web" | "board" | "fire")[]
-  /**
-   * They break up the junk in the cellar: with nothing else to do at all, rather than sweep
-   * and mend where no guest sleeps, or all day, and look after nobody.
-   */
-  digs?: Digs
   /** They tend the bar for as long as it is open, once rooms are ready for who comes. */
   tendsBar?: true
   /** They make breakfast for who has ordered it, before all but guests who wait. */
   cooks?: true
 }>
-export type Digs = "last" | "first" | "only"
 
 /** What they are busy with, for how much of the day goes on what. */
 export type Does =
@@ -138,7 +131,7 @@ export type Does =
   | "thinks"
   | ("idle" | "desk" | "phone" | "towel" | "coffeeUp" | "toilet" | "fuses")
   | ("coffee" | "freeRoom" | "madeUp" | "laundry" | "mud" | "tidy" | "doors")
-  | ("web" | "board" | "fire" | "trouble" | "bags" | "dig")
+  | ("web" | "board" | "fire" | "trouble" | "bags")
   | ("luggage" | "wish" | "breakfast" | "event" | "bar")
 
 type Target = Readonly<{
@@ -264,9 +257,6 @@ export class Bot {
   private lastPlace = ""
   private lastWork = ""
   private isHolding = false
-  /** They are in the cellar, or at its door to go down. */
-  private isDigging = false
-  private readonly digger: Digger
   private readonly seen = new Map<string, number>()
   /** Where nothing went right last, and for how many steps they still walk about for that. */
   private lost?: Player["place"]
@@ -292,7 +282,6 @@ export class Bot {
     private readonly team = new Team(),
   ) {
     this.random = seed * 7919 + 13
-    this.digger = new Digger(config)
   }
 
   private chance(percent: number): boolean {
@@ -373,7 +362,6 @@ export class Bot {
       count(this.target?.does ?? "thinks")
       return NO_INPUT
     }
-    if (this.isDigging || isDown(me)) return this.digOn(state, me, count)
     if (this.strays > 0) {
       const side = () => (this.chance(50) ? 1 : -1)
       if (this.strays % 12 === 0) this.strayWay = [side(), side()]
@@ -409,30 +397,6 @@ export class Bot {
     }
     count(this.target!.does)
     return this.follow(state)
-  }
-
-  /** In the cellar: they go on until there is anything else to do, and then go up again. */
-  private digOn(
-    state: GameState,
-    me: Player,
-    count: (does: Does) => void,
-  ): PlayerInput {
-    count("dig")
-    if (state.step % 10 === 0) {
-      const next = [...this.wishes(state)].find(
-        (each) => (this.given.get(this.keyOf(each)) ?? 0) <= state.step,
-      )
-      // What can wait does so until the piece that they are at is broken.
-      const isAtIt = this.can(state).hold?.type === "junk"
-      this.isDigging =
-        next?.does === "dig" || (this.isDigging && isAtIt && !next?.isUrgent)
-    }
-    if (this.isDigging)
-      return this.digger.dig(state, me.place, (at) => this.can(state, at))
-    this.drop()
-    return isDown(me)
-      ? this.digger.goUp(state, me.place, this.can(state))
-      : NO_INPUT
   }
 
   /** What they are at, for who wonders why nothing goes on. */
@@ -554,7 +518,6 @@ export class Bot {
     }
     if (isThere) {
       if (target.waits) {
-        this.isDigging = target.does === "dig"
         this.drop()
         return NO_INPUT
       }
@@ -721,7 +684,7 @@ export class Bot {
       return null
     }
     const isBusy = (each: Player) =>
-      each.talk !== undefined || each.inBed !== undefined || isDown(each)
+      each.talk !== undefined || each.inBed !== undefined
     if (team.chaser === undefined && !isBusy(this.me(state))) team.chaser = id
     if (team.chaser !== id) return null
     team.tell(id, { does: "trouble" })
@@ -791,7 +754,6 @@ export class Bot {
   }
 
   private *urgentWishes(state: GameState): Generator<Target> {
-    if (this.isOnlyDigging(state)) return
     const me = this.me(state)
     const { phone, guests, keys } = state
     if (hasCart(state, me.id) && me.talk) return
@@ -957,8 +919,7 @@ export class Bot {
       errand?.does === "trouble" ||
       other.talk !== undefined ||
       other.inBed !== undefined ||
-      other.away !== undefined ||
-      isDown(other)
+      other.away !== undefined
     if (isBusy || keyCarriedBy(state.keys, this.id) !== undefined) return false
     const { ways } = grounds
     const far = ways.farFrom(ways.cellNear(middleOf(spot.at)))
@@ -1020,11 +981,6 @@ export class Bot {
     const { config, habits } = this
     const me = this.me(state)
     const minute = minutesIntoDay(timeOf(state, config), config)
-    if (this.isOnlyDigging(state)) {
-      if (isBedtime(state, config) && minute >= LATE) yield grounds.toBed
-      yield* this.digging(state)
-      return
-    }
     yield* this.urgentWishes(state)
     const own = suiteOf(inn, roomAt(inn, me.place))
     if (own === undefined) yield* this.doorsToShut(state, true)
@@ -1127,7 +1083,7 @@ export class Bot {
       (room) =>
         !grounds.public.includes(room) &&
         this.isOpenTo(state, room) &&
-        canBeGiven(inn, state, suiteOf(inn, room)!, config),
+        !isClosed(inn, state, room, config),
     )
     for (const chore of ["board", "web"] as const)
       if (habits.chores.includes(chore))
@@ -1151,12 +1107,10 @@ export class Bot {
       })
     if (isBedtime(state, config)) yield grounds.toBed
     if (isFireLow(state, config)) yield* this.feedsFire()
-    if (habits.digs === "first") yield* this.digging(state)
     for (const chore of ["web", "board"] as const) {
       if (!habits.chores.includes(chore)) continue
       yield* this.repairs(state, grounds.public, chore)
     }
-    if (habits.digs) yield* this.digging(state)
     // Then they wait by the phone.
     const { place } = me
     if (inn.phone && !isInReach(place, inn.phone, config))
@@ -1376,23 +1330,6 @@ export class Bot {
       }
   }
 
-  /** From when the cellar opens. Until then they do as anybody does. */
-  private isOnlyDigging(state: GameState): boolean {
-    const { habits, config } = this
-    return (
-      habits.digs === "only" && todayOf(state, config) >= config.cellar.opensOn
-    )
-  }
-
-  /** To the door of the cellar, from where `digOn` goes on. */
-  private *digging(state: GameState): Generator<Target> {
-    if (isToDig(state, this.config))
-      yield {
-        ...{ does: "dig", spots: [DOWN], waits: true },
-        can: () => true,
-      }
-  }
-
   /** Cobwebs to sweep, or floorboards to repair. */
   private bothersAbout(id: string): boolean {
     let mixed = 7
@@ -1598,7 +1535,7 @@ export class Bot {
         }
     }
     const isFree = (room: string) =>
-      !isTaken(state.guests, room) && canBeGiven(inn, state, room, config)
+      !isTaken(state.guests, room) && !isClosed(inn, state, room, config)
     const wanted = Object.keys(inn.guestRooms)
       .filter((room) => open.includes(room) && this.isToDo(state, room))
       .toSorted((one, other) => Number(isFree(other)) - Number(isFree(one)))

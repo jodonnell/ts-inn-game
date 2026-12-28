@@ -15,10 +15,10 @@ import { tapKey, withoutKeysOf } from "./keys"
 import { withoutLitterOf } from "./litter"
 import { hasSuitcase } from "./luggage"
 import { plead } from "./mice"
-import { payEvening } from "./money"
+import { payWages } from "./money"
 import { chillyFor } from "./cold"
 import { takeCall } from "./phone"
-import { buy, sellForBill } from "./shop"
+import { buy } from "./shop"
 import { askToHush } from "./singing"
 import { hushTown } from "./townspeople"
 import type { GameState } from "./state"
@@ -61,7 +61,6 @@ type Shared = Pick<
   | "rewards"
   | "spent"
   | "power"
-  | "paidUp"
   | "fixtures"
   | "closedRooms"
   | "wings"
@@ -72,8 +71,6 @@ type Shared = Pick<
   | ("cat" | "bookings" | "handyman" | "cleaners" | "chef")
   | "dog"
   | "noVacancy"
-  | "junk"
-  | "junkSpent"
   | "bar"
 >
 
@@ -90,15 +87,14 @@ export const settle = (
 ): Shared => {
   const { step, keys, litter, bins, cans, bags, towels, cups, linen } = state
   const { trays } = state
-  const { doors, guests, maid, phone, payments, spent, paidUp, fixtures } =
-    state
+  const { doors, guests, maid, phone, payments, spent, fixtures } = state
   const kept = keptRoomsOf(world, state)
   const { laundry, closedRooms, reopensOn, wings, innOwns } = state
   const { extras, takenBefore, luggage, cart, earned, cat, bookings } = state
   const { handyman, cleaners, chef, kitchen } = state
   const { power, dumpsters } = state
   const { buckets, leaks } = state
-  const { rewards, noVacancy, junk } = state
+  const { rewards, noVacancy } = state
   const all = stepped.flatMap(({ player, did }) =>
     did.map((each) => ({ player, did: each })),
   )
@@ -247,10 +243,8 @@ export const settle = (
         case "clearGlass":
         case "toBarSink":
           return tapBar(current, did, player.id, state, config)
-        case "payMortgage":
-          return payEvening(current, did.day, config)
-        case "sellForBill":
-          return sellForBill(world, current, did.day, config)
+        case "payWages":
+          return payWages(current, did.day, config)
         case "buy":
           return buy(world, current, player.id, did, config)
         // They hang up their keys, and put down what they carry.
@@ -276,12 +270,10 @@ export const settle = (
         fixtures,
         maid,
         spent,
-        paidUp,
       },
-      ...{ closedRooms, reopensOn, innOwns, extras, takenBefore, junk },
+      ...{ closedRooms, reopensOn, innOwns, extras, takenBefore },
       ...(wings && { wings }),
       ...(state.bar && { bar: state.bar }),
-      ...(state.junkSpent && { junkSpent: state.junkSpent }),
       ...{
         luggage,
         cart,

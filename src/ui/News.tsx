@@ -15,8 +15,6 @@ type NewsProps = Readonly<{
   /** Some complain there of a day indoors. */
   isFedUpAtDesk: boolean
   checkedOut: readonly CheckedOut[]
-  /** The rooms that the storm has just got into. */
-  stormGotInto: readonly string[]
   /** The rooms that are open again since this morning. */
   repaired: readonly string[]
   /** So is the kitchen, for the first time. */
@@ -25,8 +23,6 @@ type NewsProps = Readonly<{
   isBarNew: boolean
   /** Which of these is open since this morning, if any. */
   newWing: "wing" | "floor" | null
-  /** The door of the cellar has come loose. */
-  isCellarNew: boolean
   /** The handyman is late today, or doesn't come. */
   lyle?: LyleNews | null
   /** Somebody has just put wood on the fire. */
@@ -41,7 +37,7 @@ type NewsProps = Readonly<{
 /**
  * Tells the host in a corner that their friend is gone, and with what they or
  * somebody else can come in, and everybody who waits to check out, or has just
- * done so, that the storm has got into a room or one is repaired, what the handyman has to say,
+ * done so, that a room is repaired, what the handyman has to say,
  * that somebody new is at the desk or something fell down in the hallway, what a fire is good for that was just fed, and that they can go to bed. It is there without any news too, or the
  * first wouldn't be read out.
  */
@@ -53,13 +49,11 @@ export const News = ({
   isNewAtDesk,
   isFedUpAtDesk,
   checkedOut,
-  stormGotInto,
   repaired,
   lyle,
   isKitchenNew,
   isBarNew,
   newWing,
-  isCellarNew,
   isFireFed,
   isLate,
   isLastCall,
@@ -91,11 +85,6 @@ export const News = ({
         <p>{words.checkedOut(each)}</p>
       </div>
     ))}
-    {stormGotInto.map((room) => (
-      <div key={`storm: ${room}`} className="note">
-        <p>{words.stormGotInto(room)}</p>
-      </div>
-    ))}
     {repaired.map((room) => (
       <div key={`repaired: ${room}`} className="note">
         <p>{words.repaired(room)}</p>
@@ -119,11 +108,6 @@ export const News = ({
     {isBarNew && (
       <div className="note">
         <p>{words.barNew()}</p>
-      </div>
-    )}
-    {isCellarNew && (
-      <div className="note">
-        <p>{words.cellarNew()}</p>
       </div>
     )}
     {isFireFed && (

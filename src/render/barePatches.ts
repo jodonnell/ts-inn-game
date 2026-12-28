@@ -61,8 +61,6 @@ const spansOn = (
 }
 
 export const barePatchesIn = (room: RoomMap, config: Config): BarePatch[] => {
-  // Its walls are of stone.
-  if (room.floors[0].kind === "cellar") return []
   const random = randomFrom(
     Math.round((room.x * 11 + room.y * 5) / config.unitsPerTile) + 3,
   )

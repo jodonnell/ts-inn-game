@@ -10,8 +10,8 @@ import { createGame, type GameState } from "@/src/sim/state"
 const TILE = CONFIG.unitsPerTile
 /** All that it can ever have */
 const grown = innWith(Object.keys(innWorld.wings!))
-/** Below the ground, or in the open */
-const NOT_SEEN = [grown.cellar ?? "", "street"]
+/** In the open */
+const NOT_SEEN = ["street"]
 const east = grown.wings!["east-wing"]
 const second = grown.wings!["second-floor"]
 /** How far down the map the floor above is drawn, from what it stands over. */

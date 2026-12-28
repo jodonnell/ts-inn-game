@@ -22,10 +22,6 @@ type Thing = GameState["innOwns"][number]
 const SEEN: readonly (readonly [Thing, string, Place])[] = [
   ["tipJar", "tip jar", lobby],
   ["cat", "cat's cushion", lobby],
-  ["karaoke", "karaoke machine", lobby],
-  ["parrot", "parrot", lobby],
-  ["portrait", "portrait of the manager", lobby],
-  ["vendingMachine", "vending machine", hall],
   ...Object.keys(world.guestRooms).map(
     (room) =>
       [

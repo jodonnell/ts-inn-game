@@ -77,7 +77,7 @@ export type Player = Readonly<{
    * for how long they can't close that. It is missing while they read the report, and
    * once all is closed.
    */
-  page?: "mortgage" | "shop"
+  page?: "shop"
   /** What they have bought, in that order: see shop.ts. It is missing until they have. */
   owns?: readonly ItemId[]
   /**
@@ -179,9 +179,6 @@ export type MouseState = "notYet" | Mouse | "gone"
  * gone, with when it can be back, in minutes since the game's first midnight.
  */
 export type WebState = Readonly<{ work: number }> | Readonly<{ backAt: number }>
-
-/** A piece of junk: gone for good, or with work on it, which it keeps. */
-type JunkState = "gone" | Readonly<{ work: number }>
 
 /** A broken floorboard that is being repaired, with how many steps of work it has had. */
 export type BoardState = Readonly<{ work: number }> | "mended"
@@ -518,10 +515,9 @@ export type Bookings = Readonly<{
   /**
    * The room that is kept for somebody who was told yes, and when they come. `guest` is
    * their id from when they have. It is missing if there is none, and again once they
-   * have a room or are gone, whichever it is. They come all the same if the room has
-   * closed meanwhile: only `room` is missing then.
+   * have a room or are gone, whichever it is.
    */
-  kept?: Readonly<{ who: CallerId; room?: string; at: number; guest?: string }>
+  kept?: Readonly<{ who: CallerId; room: string; at: number; guest?: string }>
 }>
 
 /** Sally, who cleans the inn: see maid.ts. */
@@ -863,8 +859,6 @@ export type GameState = Readonly<{
   webs: Readonly<Record<string, WebState>>
   /** The broken floorboards that aren't simply broken any more, by their ids. */
   boards: Readonly<Record<string, BoardState>>
-  /** The junk in the cellar that isn't as it was any more, by its ids: see junk.ts. */
-  junk: Readonly<Record<string, JunkState>>
   /** The only record of who holds a key: it isn't on the player too. */
   keys: Keys
   /** Whether each door is open, by its id. One door is listed in both rooms. */
@@ -907,25 +901,12 @@ export type GameState = Readonly<{
   /** The guest rooms that are boarded up, by their names: see openRooms.ts. */
   closedRooms: readonly string[]
   /**
-   * The step of the first state in which the storm had got into each guest room, by the
-   * room's name. It gets into each once, and there are none at first: see stormDamage.ts.
-   */
-  stormHit: Readonly<Record<string, number>>
-  /**
    * The day as which each guest room is open again whose repair has been paid, by the
    * room's name. It stays here, as each is repaired once: see repairs.ts.
    */
   reopensOn: Readonly<Record<string, number>>
   /** What the inn has bought for all players, in that order: see shop.ts. */
   innOwns: readonly (InnItemId | BedId)[]
-  /**
-   * The parrot in the lobby: the last complaint that it has heard, until it has repeated that,
-   * and what it says since when. It is missing until it has heard any: see parrot.ts.
-   */
-  parrot?: Readonly<{
-    heard?: LineId
-    says?: Omit<NonNullable<Guest["says"]>, "room">
-  }>
   /**
    * The cat: the bed that it sleeps on, by its id, if it does, and until when by the clock,
    * or until when it does something else. It is missing until the inn has one: see cat.ts.
@@ -968,23 +949,15 @@ export type GameState = Readonly<{
   /** Oldest first. It is missing until there is one. */
   rewards?: readonly Tip[]
   /**
-   * What machines have earned besides, such as one for snacks, and tips, in all and
-   * on the last day on which there was any. It is missing until there was: see snacks.ts.
+   * What was earned besides, such as at the bar or outside, in all and on the last day on
+   * which there was any. It is missing until there was: see money.ts.
    */
   earned?: Readonly<{ inAll: number; day: number; onDay: number }>
-  /**
-   * How much of the wood and metal from the cellar has been spent, and what the shop has paid
-   * for some of it, in all. It is missing until any has been: see junk.ts.
-   */
-  junkSpent?: Readonly<{ wood: number; metal: number; paid: number }>
   /** What of all all money has been spent since the game began, and on what: see money.ts. */
   spent: Readonly<{
-    mortgage: number
     shop: number
     wages: number
     /** To buy anew what a thief has left with. It is missing until one has. */
     stolen?: number
   }>
-  /** The last day on whose evening the bank was paid all that it was owed, or -1. */
-  paidUp: number
 }>

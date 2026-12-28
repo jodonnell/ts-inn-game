@@ -23,7 +23,7 @@ const evening = () => {
   return inn
 }
 
-test("a day ends in bed, with its report, the mortgage and the shop, and the next begins at 6 AM", async ({
+test("a day ends in bed, with its report and the shop, and the next begins at 6 AM", async ({
   page,
 }) => {
   await startAt(page, BY_BED, evening())
@@ -42,9 +42,6 @@ test("a day ends in bed, with its report, the mortgage and the shop, and the nex
       })
       .toBe(0)
   await clickAway(close)
-  const mortgage = page.getByRole("dialog", { name: "Expenses" })
-  await expect(mortgage).toContainText("To pay")
-  await clickAway(mortgage.getByRole("button"))
   const shop = page.getByRole("dialog", { name: "The shop" })
   await expect(shop).toContainText("Good broom")
   await clickAway(shop.getByRole("button", { name: "Goodnight" }))

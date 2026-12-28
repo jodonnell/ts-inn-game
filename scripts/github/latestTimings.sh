@@ -7,15 +7,27 @@
 # Only of main and combat, as those run all tests.
 folder=$(mktemp -d) || exit 1
 trap 'rm -rf "$folder"' EXIT
-for branch in main combat; do
-  # Some only changed docs, and have no reports.
-  for run in $(gh run list --workflow tests.yml --branch $branch --status success --limit 5 --json databaseId --jq '.[].databaseId'); do
-    rm -rf "$folder/reports"
-    gh run download "$run" --pattern 'report-unit-*' --dir "$folder/reports" 2>/dev/null || continue
-    node scripts/github/timings.ts "$folder/reports" >"$folder/seconds.json" || continue
+
+# Brings it up to date by one run, if that has reports.
+bring() {
+  rm -rf "$folder/reports"
+  gh run download "$1" --pattern 'report-unit-*' --dir "$folder/reports" 2>/dev/null </dev/null &&
+    node scripts/github/timings.ts "$folder/reports" >"$folder/seconds.json" &&
     cp "$folder/seconds.json" scripts/github/seconds.json
-    echo "Split by how long the tests took in run $run, of $branch"
+}
+
+for branch in main combat; do
+  gh run list --workflow tests.yml --branch $branch --status success --limit 5 --json databaseId,headSha --jq '.[] | "\(.databaseId) \(.headSha)"' >"$folder/runs"
+  while read -r run commit; do
+    # Some only changed docs, and have no reports.
+    if ! bring "$run"; then
+      # Or the commit had passed before, on a branch, and that run has them.
+      earlier=$(node scripts/github/earlierRun.ts "$commit" 2>/dev/null) && [ -n "$earlier" ] || continue
+      run=${earlier##*/}
+      bring "$run" || continue
+    fi
+    echo "Split by how long the tests took in run $run, for $branch"
     exit 0
-  done
+  done <"$folder/runs"
 done
 echo "No run to go by: split by seconds.json as it is"

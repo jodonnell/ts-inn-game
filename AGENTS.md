@@ -14,12 +14,14 @@
   browser `npm run test:e2e:inn` or `npm run test:e2e:outside`.
   Of these only the ones that draw: `npm run test:e2e:inn:draws` or `npm run test:e2e:outside:draws`. Use those before a
   merge into any branch but `main`, if only one side changed. `npm run test:e2e:draws`, which runs all that draw, is for `main`.
-- How often to check is up to your judgement. The point is that a regression doesn't go unnoticed for long, and is
-  easy to trace to the commit that brought it in. Usually that means this before each commit:
-  `npm run prettier; npm run lint; npm run typecheck; npm run test:changed`. Where that costs more than it tells, as
-  with a row of commits that only move code, check a few commits together: `npm run test:changed -- <commit>` runs the
-  tests of all that changed since that one. Check more often where a change is risky, and say in your report what
-  wasn't checked.
+- GitHub does the checking in place of this computer, wherever it can. Here run only the tests that you need while you
+  write, and those that draw, which GitHub can't. Leave lint, type checks and all other tests to it: run
+  `npm run prettier`, commit, push the branch, and have `scripts/github/wait.sh` wait for it in the background while you
+  go on. Not whole suites here, unless GitHub can't be reached.
+- How often to push is up to your judgement. The point is that a regression doesn't go unnoticed for long, and is
+  easy to trace to the commit that brought it in. Usually that means after each commit. With a row of commits that only
+  move code, push a few together. A newer push stops the run before it, so let one end where a change is risky, and say
+  in your report what wasn't checked.
 - Before merging into `main`, merge the latest `main` in and have all tests pass on that commit, of every area: see
   "Tests at GitHub". Not for a deploy or for every commit. Nor if the branch changes no code of the game or
   its tests: `git diff --stat origin/main...HEAD` shows only docs, `AGENTS.md`, `.claude/`, or scripts and settings
@@ -48,7 +50,7 @@
   - For every behavior change or new production code, add a minimal test first.
   - Run tests immediately after adding the test and confirm the failure is expected.
   - Only then add the minimal production code to pass the test.
-  - Re-run the affected tests after each green step, and before committing as said above. All others wait until the merge into `main`.
+  - Re-run the affected tests after each green step. GitHub runs the others once you push.
   - Do not introduce new files or production code without a failing test unless I explicitly approve.
   - If you deviate from strict TDD (write production code before a failing test + test run), stop and ask for approval before continuing.
   - Exception: trivial config-only or script-only changes that do not alter runtime application behavior do not require a failing test first.
@@ -73,11 +75,18 @@ GitHub runs lint, type checks, the unit tests and the browser tests that don't d
 It runs only the inn's tests if a branch changes only the inn, and only the outside's if it changes only that, both with
 those of the game on top. For all else, and in any doubt, it runs all (`scripts/github/parts.ts`). A branch is compared
 with `main`, or with `combat` if it was made from that. `main` and `combat` themselves always run all. "All passed" fails
-unless all that was chosen ran.
+unless all that was chosen ran. A commit that passed all of them in an earlier run isn't tested again when it is pushed
+elsewhere: "All passed" then links to that run (`scripts/github/earlierRun.ts`). One started by hand always runs all.
 
-- **Before a merge into `main`**, with the latest `main` in it: push the branch, and `scripts/github/wait.sh --all` has all
-  tests run for that commit, waits for them and says what failed. Without `--all` it waits for what the push ran. It takes some five minutes, so in the background. Meanwhile
-  `npm run test:e2e:draws` runs the rest here. Both have to pass, on the commit that `main` gets.
+- **Before a merge into `main`**, in this order, so that all is tested once:
+  1. Merge the latest `main` in, and push the branch.
+  2. `scripts/github/wait.sh --all` has all tests run for that commit, waits for them and says what failed. It takes some
+     five minutes, so in the background. Meanwhile `npm run test:e2e:draws` runs the rest here. Both have to pass.
+  3. Push that same commit to `main`, with nothing added: a new commit, also of a merge, is tested all over again. If `main`
+     got something else meanwhile, start again at 1.
+
+  During the work run only the tests that a change affects, and no whole suite here just before the one at GitHub.
+  Without `--all`, `wait.sh` waits for what the push ran.
 - **Several branches at once:** merge them into one, and run both once for all of them.
 - **To see more of a failure:** `gh run view <run> --log-failed`, or on a VM
   `gh api repos/{owner}/{repo}/actions/jobs/<job>/logs`. What was on the page of a browser test is in

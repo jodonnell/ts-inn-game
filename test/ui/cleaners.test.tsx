@@ -69,8 +69,8 @@ describe("Ramona in the shop", () => {
   })
 })
 
-it("has what she costs on a line of its own on the evening's bill", async () => {
-  await mount(evening([DAY_OPENED], { page: "mortgage" }))
+it("has what she costs on a line of its own on the report", async () => {
+  await mount(evening([DAY_OPENED], { page: undefined }))
   const sums = [...document.querySelectorAll(".sum")].map(
     (each) => each.textContent,
   )

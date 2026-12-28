@@ -29,7 +29,6 @@ const makeCrowd = () => {
           plunger: { foot: part(), handle: part() },
           duster: { foot: part(), handle: part() },
           hammer: { foot: part(), handle: part() },
-          sledge: { foot: part(), handle: part() },
           log: { foot: part(), handle: part() },
           poker: { foot: part(), handle: part() },
           knife: { foot: part(), handle: part() },

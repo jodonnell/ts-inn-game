@@ -313,7 +313,7 @@ it("has player 2 close the report once their own window shows it", () => {
   }
   // It can't be closed yet, and then only the other window knows that it can.
   expect(afterRound()).toEqual({ reads: 0 })
-  expect(afterRound().page).toBe("mortgage")
+  expect(afterRound().page).toBe("shop")
   game.stop()
 })
 

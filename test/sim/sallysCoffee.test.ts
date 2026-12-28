@@ -625,10 +625,8 @@ describe("Sally once her coffee has worn off at work", () => {
 
   /** All that can be bought is there. */
   const ALL_OPEN = { ...OPEN, bar: { opensOn: 0 } }
-  /** Only players go down to the cellar. */
-  const ALL = Object.keys(world.rooms).filter((room) => room !== world.cellar)
 
-  it.each(ALL)("mops anywhere in %s", (room) => {
+  it.each(Object.keys(world.rooms))("mops anywhere in %s", (room) => {
     const suite = suiteOf(world, room) ?? ROOMS[0]
     const { hallwayEntrance } = world.guestRooms[suite]
     for (const spot of spotsIn(room, 3)) {
@@ -656,7 +654,7 @@ describe("Sally once her coffee has worn off at work", () => {
   it("never has further to walk to the machine after a step there, from anywhere", () => {
     // As she sets out by how far it is, and must never turn round for it.
     const start = atNoon(beside, ALL_OPEN)
-    for (const room of ALL)
+    for (const room of Object.keys(world.rooms))
       for (const spot of spotsIn(room, 3)) {
         let her: Pick<Here, "place" | "through"> = { place: spot }
         let { doors } = start

@@ -7,7 +7,7 @@ import { CONFIG } from "@/src/sim/config"
 import { quietInn as innWorld } from "../quietInn"
 import type { GameState, Guest } from "@/src/sim/state"
 import { isStuck } from "@/src/sim/walking"
-import type { Point, Rect } from "@/src/sim/world"
+import type { Point } from "@/src/sim/world"
 import {
   createSight,
   isInSight,
@@ -225,15 +225,14 @@ describe("keys", () => {
           }
         }
       }
-      // At least one to each tile of floor, but between junk, where only some are wide enough
-      const tilesOf = (areas: readonly Rect[] = []) =>
-        areas.reduce(
+      // At least one to each tile of floor
+      expect(spots).toBeGreaterThan(
+        room.floors.reduce(
           (sum, { width, height }) =>
             sum + (width * height) / CONFIG.unitsPerTile ** 2,
           0,
-        )
-      const free = tilesOf(room.floors) - tilesOf(room.junk)
-      expect(spots).toBeGreaterThan(room.junk ? free / 2 : free)
+        ),
+      )
     },
   )
 

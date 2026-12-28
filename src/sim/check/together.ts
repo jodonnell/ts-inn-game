@@ -12,13 +12,7 @@ import { bucketIdsOf } from "../buckets"
 import { cupIdsOf, usedCupIdOf } from "../cups"
 import { DIALOGUE } from "../dialogue"
 import { isBarOpen } from "../bar"
-import {
-  barDoorOf,
-  cellarDoorOf,
-  doorOf,
-  kitchenDoorOf,
-  passageDoorOf,
-} from "../doors"
+import { barDoorOf, doorOf, kitchenDoorOf, passageDoorOf } from "../doors"
 import { hasExtraOn } from "../extras"
 import { CHEF, daysOfTell } from "../hiring"
 import { longestAnswer, QUARREL_LINES } from "../feud"
@@ -36,9 +30,7 @@ import { lootOf } from "../loot"
 import { isKeptByMouse, isToCome, isUpForMouse } from "../mice"
 import { isTaken } from "../freeRooms"
 import { isBooked } from "../booked"
-import { stockOf } from "../junk"
 import { amountFor, moneyOf, tipFor } from "../money"
-import { isClosed } from "../openRooms"
 import { canBeOnPhone, isOnPhone } from "../phone"
 import { cupsHeld } from "../pot"
 import { seatWith } from "../seats"
@@ -74,7 +66,7 @@ const sinceOf = (power: Power) => ("out" in power ? power.out : power.back)
 
 /** Nothing has happened later than now. */
 const areEventsInTime: Rule = (_, state, config) => {
-  const { step, power, stormHit } = state
+  const { step, power } = state
   const { stormIn } = state
   const now = timeOf(state, config)
   const today = dayOf(now, config)
@@ -82,17 +74,13 @@ const areEventsInTime: Rule = (_, state, config) => {
     state.fire.fed <= now &&
     (power === null || sinceOf(power) <= step) &&
     (stormIn === null || stormIn.from <= now) &&
-    Object.values(stormHit).every((hit) => hit <= step) &&
     state.phone.day <= today &&
     state.maid.day <= today &&
     // To try out what comes on a day, a game may begin the evening before: see laterDay.ts.
     state.troubles.day <= today + 1 &&
     (state.handyman?.day ?? 0) <= today &&
     (state.rewards ?? []).every(({ paidAt }) => paidAt <= step) &&
-    state.paidUp <= today &&
     (state.earned?.day ?? 0) <= today &&
-    (state.parrot?.says?.since ?? 0) <= step &&
-    state.guests.every(({ snack }) => (snack?.day ?? 0) <= today) &&
     // Sally answers a little after a player has begun to speak, or Lyle, and he her.
     staffIn(state).every(
       ({ says }) =>
@@ -268,7 +256,7 @@ const areBookingsRight: Rule = (_, state, config) => {
     lines.every((line) => DIALOGUE[line].isByPhone) &&
     (!call || dayOf(call.at, config) === day) &&
     (!kept ||
-      ((kept.room === undefined || !closedRooms.includes(kept.room)) &&
+      (!closedRooms.includes(kept.room) &&
         [today, today + 1].includes(dayOf(kept.at, config)) &&
         (kept.guest === undefined || guests.some(isTheirs)))) &&
     guests.every(({ booked, wasHere }) => !booked || !wasHere)
@@ -659,28 +647,6 @@ const isPassageRight: Rule = (world, state, config) => {
 }
 
 /**
- * Only players go down to the cellar, and nobody while it is shut, nor is its door open then.
- * No more wood and metal is spent than the junk there has given.
- */
-const isCellarRight: Rule = (world, state, config) => {
-  const { cellar } = world
-  const { wood, metal } = stockOf(world, state, config)
-  if (wood < 0 || metal < 0) return false
-  if (cellar === undefined) return true
-  const { players, guests, doors } = state
-  const others = [...guests, ...staffIn(state)]
-  const isDown = (each: (typeof others)[number]) =>
-    each && roomAt(world, each.place) === cellar
-  return (
-    !others.some(isDown) &&
-    (!isClosed(world, state, cellar, config) ||
-      (!players.some(({ place }) => roomAt(world, place) === cellar) &&
-        !doors[cellarDoorOf(world)?.id ?? ""] &&
-        Object.keys(state.junk).length === 0))
-  )
-}
-
-/**
  * A wing is open from the day on for which it is bought, and none takes longer to build. A
  * floor is only built onto what there is.
  */
@@ -695,16 +661,16 @@ const areWingsRight: Rule = ({ rooms, wings = {} }, state, config) => {
 }
 
 /**
- * What is repaired has been closed by the storm or came with a wing, and is closed until the day on which it
- * is open again: the next one at the latest.
+ * What is repaired was boarded up at first or came so with a wing, and is closed until the day on
+ * which it is open again: the next one at the latest.
  */
-const areRepairsRight: Rule = ({ wings = {} }, state, config) => {
-  const { reopensOn, closedRooms, stormHit } = state
+const areRepairsRight: Rule = ({ guestRooms, wings = {} }, state, config) => {
+  const { reopensOn, closedRooms } = state
   const ofWings = Object.values(wings).flatMap(({ boardedUp }) => boardedUp)
   const today = dayOf(timeOf(state, config), config)
   return Object.entries(reopensOn).every(
     ([room, day]) =>
-      (Object.hasOwn(stormHit, room) || ofWings.includes(room)) &&
+      (guestRooms[room].isBoardedUp || ofWings.includes(room)) &&
       day <= today + 1 &&
       closedRooms.includes(room) === day > today,
   )
@@ -776,7 +742,6 @@ const RULES: readonly Rule[] = [
     isKitchenRight,
     isBarRight,
     isPassageRight,
-    isCellarRight,
     areOrdersRight,
     areTraysRight,
   ],

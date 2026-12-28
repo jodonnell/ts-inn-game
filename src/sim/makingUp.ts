@@ -4,7 +4,7 @@ import type { Config } from "./config"
 import type { LineId } from "./dialogue"
 import { isFullyClean, wrongIn } from "./faults"
 import { isInSuite } from "./intruding"
-import { canBeGiven, type Givable } from "./openRooms"
+import { isClosed, type Givable } from "./openRooms"
 import { offWork } from "./outings"
 import { isHereToParty } from "./purposes"
 import { numberIn } from "@/src/shared/sim/random"
@@ -82,7 +82,7 @@ export const isToMakeUp = (
     Givable,
   room: string,
 ): boolean => {
-  if (!canBeGiven(world, state, room)) return false
+  if (isClosed(world, state, room)) return false
   const isLeft = state.guests
     .filter((guest) => guest.room === room)
     .every(

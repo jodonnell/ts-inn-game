@@ -116,7 +116,7 @@ describe("hiring Lyle in the shop", () => {
       expect(findButton()).toBeNull()
       turn()
     }
-    await show(shopping([], { page: "mortgage" }))
+    await show(shopping([], { page: undefined }))
     expect(findButton()).toBeNull()
   })
 
@@ -187,9 +187,9 @@ describe("what Lyle says to Sally", () => {
   })
 })
 
-describe("what Lyle costs, on the evening's bill", () => {
+describe("what Lyle costs, on the report", () => {
   const bill = (hired: readonly number[]) =>
-    shopping(hired, { page: "mortgage", inBed: firstDay + 1 })
+    shopping(hired, { page: undefined, inBed: firstDay + 1 })
   const sums = () =>
     [...document.querySelectorAll(".sum")].map((each) => each.textContent)
 

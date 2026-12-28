@@ -27,8 +27,7 @@ import { stepPress } from "./press"
 import { stepReader, type PageDeed } from "./report"
 import { go, rest } from "./running"
 import { saysHush, type HushTap } from "./singing"
-import { descentAt, stairsAt } from "./stairs"
-import { saysItIsStuck } from "./stuckDoor"
+import { stairsAt } from "./stairs"
 import type { GameState, Player } from "./state"
 import {
   outcomeOf,
@@ -64,9 +63,7 @@ const burdenedSpeed = (
   if (!isPushing && !hasSuitcase(state, id)) return null
   const speed = isPushing ? luggage.cart.speed : luggage.suitcaseSpeed
   // All stairs go up to the left.
-  const climbs =
-    moveX < 0 &&
-    (stairsAt(world, place) ?? descentAt(world, place)) !== undefined
+  const climbs = moveX < 0 && stairsAt(world, place) !== undefined
   return climbs ? Math.round((speed * luggage.stairsPercent) / 100) : speed
 }
 
@@ -156,14 +153,11 @@ export const stepPlayer = (
   const playerSpeed = burdenedSpeed(world, state, player, input, config)
   const walked =
     playerSpeed === null
-      ? go(
-          ...([world, state.doors, player] as const),
-          ...([input, config, state.junk] as const),
-        )
-      : go(
-          ...([world, state.doors, player, withoutRunning(input)] as const),
-          ...([{ ...config, playerSpeed }, state.junk] as const),
-        )
+      ? go(world, state.doors, player, input, config)
+      : go(world, state.doors, player, withoutRunning(input), {
+          ...config,
+          playerSpeed,
+        })
   const { talk, workIn } = walked
   const talked = talk
     ? stepTalk(world, state, walked, talk, input, config)
@@ -198,10 +192,6 @@ export const stepPlayer = (
       return { player: pressed, worked: null, did: said }
     const player = greet(state, pressed, tap, config)
     return { player, worked: null, did: [...said, tap] }
-  }
-  if (tap?.kind === "tryStuckDoor") {
-    const player = saysItIsStuck(pressed, state.step)
-    return { player, worked: null, did: said }
   }
   if (tap?.kind === "goToBed") {
     const slept = asleep(state, pressed, config)

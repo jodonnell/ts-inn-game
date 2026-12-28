@@ -67,14 +67,15 @@ const ALL_OF_INN = innItemsIn(CONFIG)
 const ownedIn = ({ players }: GameState) => players.map(({ owns }) => owns)
 
 describe("the shop", () => {
-  it("comes after the mortgage, and holds the night up until they leave", () => {
+  it("comes after the report, and holds the night up until they leave", () => {
     const start = shopping(1000)
-    const players = start.players.map((each): Player => ({
-      ...{ ...each, page: "mortgage" },
-    }))
+    const players = start.players.map(({ page: _, ...each }): Player => {
+      void _
+      return each
+    })
     const came = step(
       { ...start, players },
-      { ann: { ...NO_INPUT, choice: "payMortgage" } },
+      { ann: { ...NO_INPUT, choice: "goOn" } },
     )
     expect(askedIn(came)).toMatchObject({ line: "shop", choices: [] })
     expect(isNight(came)).toBe(false)
@@ -229,7 +230,7 @@ describe("the shelves of the shop", () => {
   const lit = (state: GameState, id = "ann") => {
     const player = state.players.find((each) => each.id === id)!
     const news = leavesIn(state, id).filter(({ wares }) =>
-      wares.some((ware) => isWorthALook(innWorld, state, player, ware, CONFIG)),
+      wares.some((ware) => isWorthALook(state, player, ware, CONFIG)),
     )
     return [...new Set(news.map(({ shelf }) => shelf))]
   }

@@ -4,7 +4,6 @@ import { stepCheckOuts } from "@/src/sim/checkingOut"
 import { CONFIG } from "@/src/sim/config"
 import { stepDog } from "@/src/sim/dog"
 import { stepJobs } from "@/src/sim/jobs"
-import { stepKaraoke } from "@/src/sim/karaoke"
 import { litterIn } from "@/src/sim/litter"
 import { innWorld as world } from "@/src/sim/rooms"
 import { shared, withChanges } from "@/src/sim/shared"
@@ -63,7 +62,6 @@ it.each<[string, (state: GameState) => unknown]>([
   ["litterIn", (state) => litterIn(world, state, "lobby")],
   ["stepCheckOuts", (state) => stepCheckOuts(world, state, CONFIG)],
   ["stepDog", (state) => stepDog(world, state, state, CONFIG)],
-  ["stepKaraoke", (state) => stepKaraoke(world, state, CONFIG)],
   ["stepLuggage", (state) => stepLuggage(world, state, CONFIG)],
   ["stepSitting", (state) => stepSitting(world, state, CONFIG)],
   ["stepThiefWaits", (state) => stepThiefWaits(state, CONFIG)],

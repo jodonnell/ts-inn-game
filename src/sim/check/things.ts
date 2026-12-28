@@ -1,5 +1,4 @@
 import { brokenIn } from "../boards"
-import { junkOf } from "../junk"
 import { CONFIG, type Config } from "../config"
 import { stepsIn } from "../clock"
 import { isAnyOn, isVessel } from "../cooking"
@@ -98,7 +97,6 @@ export const thingsIn = (
   | "laundry"
   | "webs"
   | "boards"
-  | "junk"
   | "keys"
   | "doors"
   | "mud"
@@ -279,16 +277,6 @@ export const thingsIn = (
   const isBoard: Is<BoardState> = (data): data is BoardState =>
     data === "mended" || isBegun(data)
 
-  const junk = junkOf(world)
-  const isJunk: Is<GameState["junk"]> = (data): data is GameState["junk"] =>
-    isRecord(data) &&
-    Object.entries(data).every(([id, each]) => {
-      const piece = junk.get(id)
-      if (!piece || each === "gone") return piece !== undefined
-      const { workSteps } = config.cellar.junk[piece.kind]
-      return recordOf({ work: whole(1, workSteps - 1) })(each)
-    })
-
   const isHolder: Is<KeyHolder> = (data) => data === "rack" || isPerson(data)
 
   return {
@@ -356,7 +344,6 @@ export const thingsIn = (
     laundry: isLaundry,
     webs: areOf(websOfInn, isWeb),
     boards: areOf(brokenIn(world), isBoard),
-    junk: isJunk,
     keys: perId(Object.keys(world.guestRooms).map((room) => [room, isHolder])),
     doors: perId(
       Object.values(world.rooms).flatMap((room) =>

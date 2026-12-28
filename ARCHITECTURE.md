@@ -150,12 +150,8 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   a closed one (`isBoardedUp` in `doors.ts`), and its key stays on its hook. A state in which a guest has one, or it is
   reserved, or in which anybody is shut in one, is refused. Its boards are made at the start, and only shown or hidden
   (`doorBoards.ts` in `src/render/`).
-- **The storm closes some guest rooms** (`stormDamage.ts`), each from the day that the world has for it (`closesOn` in
-  `rooms.ts`). Who settles in there before stays only until that day, and from then on nobody is given it, and Sally
-  doesn't begin on it. It closes as soon as its guest has checked out and nobody is in it, its bathroom or its doorway, or
-  in the morning if nobody slept there. What of other rooms lies in it goes back to its place, sheets and towels to their
-  shelves, and bags and cups are thrown away. `stormHit` in the state has when that was: it happens once to a room, and
-  the news of it goes by that. It doesn't wait for players who are away: they are moved out into the hallway.
+- **Some guest rooms are boarded up from the start** of a new game: those that the world says so of (`isBoardedUp` in
+  `rooms.ts`), as some of a wing are when that opens. No room closes later on.
 - **The shop** (`shop.ts`) has things for one player, once each, and things for the inn, which are bought once for all.
   `waresFor` lists what it has for a player now, each of a `kind`, and each is picked by an id of its own.
   Each kind has a shelf, the cheapest first, and `leavesFor` has the pages of them all, with what is bought at the end of its shelf. Which page
@@ -176,16 +172,15 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   be, and `check/together.ts` only as much as goes with what the inn has.
 - **Each thing that the inn can buy** is an entry in `CONFIG.innShop` with a price and the numbers of its own rule.
   Doors shut themselves (`doorClosers.ts`), who gives the most stars leaves a tip
-  (`tipFor` in `money.ts`), a faster washer and a karaoke machine wake who sleeps near them (`racket.ts`, `karaoke.ts`),
-  a vending machine has wrappers dropped (`snacks.ts`), earplugs let half as much noise through and some alarms go
-  unheard (`earplugs.ts`), a parrot repeats complaints (`parrot.ts`), and a cat lies down on made beds (`cat.ts`).
+  (`tipFor` in `money.ts`), a faster washer wakes who sleeps near it (`racket.ts`), earplugs let half as much noise through and some alarms go
+  unheard (`earplugs.ts`), and a cat lies down on made beds (`cat.ts`).
   Better beds (`betterBeds.ts`) are sold for one room at a time like repairs, and go by the guest: `fineBed`. What such
   machines earn is in `earned`, apart from what guests pay. What the state keeps for any of these is missing until the inn
   has it. Those that stand somewhere are no furniture, as the world never changes: `upgradeSpots.ts` says where they are,
   always where nobody can stand, and `upgrades.ts` in `src/render/` makes them all at the start and shows them later.
 - **A closed room is repaired from the shop** (`repairs.ts`), one at a time in the order of the world. The id of a repair
-  names its room, and in that moment nobody buys the next by mistake. `reopensOn` in the state has the day as which each such room is open again, and stays: the price of the
-  next goes by how many there are, and the note in the morning by the day. It opens as that day begins (`reopening.ts`),
+  names its room, and in that moment nobody buys the next by mistake. `reopensOn` in the state has the day as which each such room is open again, and stays: the note in the morning
+  goes by it. It opens as that day begins (`reopening.ts`),
   before it is drawn who comes on it, or at once if it is paid for after that. It is filthy: the only way mud gets into
   a guest room, but for a hen party. Sally mops it there only while no guest is in.
 - **Things on the floor** of a guest room are carried to where they belong. The state keeps where each one is:
@@ -446,9 +441,9 @@ them come. They are guests like all others then, but for `booked`, which says wh
 until their day is over. What each does besides goes by the rules that there are, with numbers of their own: the hen party
 is here to party, so they go out on the evening they come (`goesOutAtOnce` in `waking.ts`), and sing on their way back. They are louder
 than one alone, and say good night in front of their door, which wakes who sleeps next door too. As they go down to check out, their
-room is left as filthy as one that the storm has been in (`withFilth` in `reopening.ts`). One guest stands for all three.
+room is left as filthy as one that has just been repaired (`withFilth` in `reopening.ts`). One guest stands for all three.
 One minds each thing twice as much as others (`minds` in `stays.ts`), and one fills a thermos with all that is in the coffee machine
-(`coffee.ts`), which leaves none for others. Somebody phones more often while the bank is owed anything.
+(`coffee.ts`), which leaves none for others.
 What they want is a towel (`towels.ts`). Any player takes one from the shelves of the supply closet, and gives it to
 them in their room, or lays it on their bed, also while they sleep or are out. The state keeps the towels that are out
 of the closet, a few at most, in hand or on a floor, as it keeps bags. They are from the same stock as those of the
@@ -474,9 +469,10 @@ the tap or the work of a player, but takes her longer, and what she carries is c
 room until it is done or its guest is back in it, also when it is time to go. After each she smokes out front, and now
 and then before it is done.
 In `src/render/` she is one of the crowd like everybody else, with poses and a cigarette of her own (`cigarette.ts`).
-What she is paid a day, `CONFIG.maid.wage`, is on the page after the report, before the mortgage (`money.ts`).
+What she is paid a day, `CONFIG.maid.wage`, is on the evening's report, and is paid as
+that is closed (`payWages` in `money.ts`). What there isn't enough money for is added to the next day's.
 She can be paid more by the day for what is in `CONFIG.maid.extras`: full days, coffee, and gum (`extras.ts`). `extras` in the
-state has, for each, the days as of which it was agreed on and taken back by turns. The bill for any day and all before it
+state has, for each, the days as of which it was agreed on and taken back by turns. What she is owed for any day and all before it
 follows from that, and only the next day can still change. Her times are drawn as players get up, when nobody
 can be in the shop any more, so her hours and her pay of a day always agree. After a change she has something to say about it once
 (`tells`): as she comes into the lobby with a player in it, or else to the first who speaks to her. Of two changes she
@@ -486,16 +482,11 @@ On days with coffee she stops at the machine in the lobby as she comes in, and w
 guests in the same step. While it lasts (`here.coffee`) she walks and works faster, by whole steps and nothing drawn, and
 is drawn upright rather than bent. With none left she says so, and from then on only goes there once she sees some from
 the lobby. While she is at the machine nobody can speak to her, or she would be in the way of who makes coffee.
-The mortgage climbs from Sunday on (`CONFIG.mortgage`), and that page tells what the next day's will be.
-If there isn't enough for all of it, the bank leaves the inn some of the money (`leaves`), which can be spent in the shop,
-and wood and metal can be sold on that page. That goes to the bank at once (`sellForBill` in `shop.ts`).
-Who can't pay all of it finds a letter from the bank there, ruder on each evening in a row (`eveningsShort`). For that the
-state keeps the last day on which all was paid (`paidUp`), which stays as it is however many players close the bill.
 
 ### Lyle
 
 Lyle, the handyman, is hired and let go in the shop by the day (`hiring.ts`), as Sally's extras are, and what he costs is on
-each evening's bill besides her. There is nothing of him in the state (`handyman`) before that. On a day he is hired for he
+each evening's report besides her. There is nothing of him in the state (`handyman`) before that. On a day he is hired for he
 comes in the morning, and sweeps cobwebs and mends floorboards (`handyman.ts`), twice as fast as a player and nothing else: all
 in one room, and then in the nearest other. He goes into no closed room, nor into that of a guest who is in it. If only such
 work is left he waits out front, and with none he goes home. He has random numbers of his own.

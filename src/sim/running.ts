@@ -46,19 +46,13 @@ export const go = (
   player: Player,
   input: PlayerInput,
   config: Config,
-  /** Which of the junk in the cellar is gone. */
-  junk?: GameState["junk"],
 ): Player => {
   if (player.puffs !== undefined) return rest(player)
   const goAt = (speed: number) =>
-    walk(
-      ...([world, doors, player, input] as const),
-      {
-        ...config,
-        playerSpeed: Math.round(speedInShoes(player, speed, config)),
-      },
-      junk,
-    )
+    walk(world, doors, player, input, {
+      ...config,
+      playerSpeed: Math.round(speedInShoes(player, speed, config)),
+    })
   if (!input.runs) return rest(goAt(config.playerSpeed))
   const ran = goAt(config.running.speed)
   // Pushing against a wall is no running.
