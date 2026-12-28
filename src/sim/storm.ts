@@ -95,7 +95,8 @@ export const rainIn = (
   const planned = weather
     ? weatherAt(weather, now).strength
     : stormStrengthAt(step, config)
-  if (!stormIn) return planned
+  // Where the weather is that of everything around, the storm is in that.
+  if (!stormIn || weather) return planned
   const { from, until } = stormIn
   return Math.max(
     planned,

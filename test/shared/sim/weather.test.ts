@@ -7,6 +7,7 @@ import {
   isWeather,
   spellsOn,
   strikesAbout,
+  withBrought,
   weatherAt,
   type Spell,
   type Weather,
@@ -160,5 +161,35 @@ describe("weather from a friend's window", () => {
       { seed: 1, always: { what: "rain", since: -1 } },
     ])
       expect(isWeather(wrong), JSON.stringify(wrong)).toBe(false)
+  })
+})
+
+describe("weather that something has brought", () => {
+  const day = 5
+  const spell: Spell = {
+    ...{ is: "rain", from: day * MINUTES_PER_DAY + 7 * HOUR },
+    ...{ full: day * MINUTES_PER_DAY + 8 * HOUR, strength: 1, seed: 3 },
+    ...{ clearsFrom: day * MINUTES_PER_DAY + 17 * HOUR },
+    over: day * MINUTES_PER_DAY + 18 * HOUR,
+  }
+
+  it("is that of its day, whatever was drawn or asked for, and of no other", () => {
+    for (const weather of [{ seed: 5 }, asked(5, "dry", 0)]) {
+      const brought = withBrought(weather, spell)
+      expect(spellsOn(brought, day)).toEqual([spell])
+      expect(spellsOn(brought, day + 1)).toEqual(spellsOn(weather, day + 1))
+      expect(isWeather(brought)).toBe(true)
+    }
+  })
+
+  it("makes way for the next that is brought", () => {
+    const later = { ...spell, seed: 4 }
+    const twice = withBrought(withBrought({ seed: 5 }, spell), later)
+    expect(spellsOn(twice, day)).toEqual([later])
+  })
+
+  it("isn't taken from a friend's window if it is wrong", () => {
+    const wrong = { ...spell, over: spell.from }
+    expect(isWeather({ seed: 5, brought: wrong })).toBe(false)
   })
 })
