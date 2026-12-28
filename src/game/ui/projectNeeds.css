@@ -24,8 +24,8 @@
   object-fit: contain;
 }
 .project-needs li[data-is-there="false"] img {
-  opacity: 0.45;
-  filter: grayscale(0.8);
+  opacity: 0.6;
+  filter: grayscale(0.35);
 }
 .project-needs li[data-is-there="true"] b {
   color: #2f6b34;

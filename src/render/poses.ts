@@ -24,6 +24,7 @@ import {
   feedFire,
   fry,
   hammerAt,
+  hammerUpAt,
   knifeAt,
   makeBed,
   mopAt,
@@ -31,6 +32,7 @@ import {
   plungerAt,
   refill,
   repair,
+  build,
   scrub,
   stoop,
   sweep,
@@ -58,6 +60,7 @@ const POSES = {
     feedFire,
     sweep,
     repair,
+    build,
     makeBed,
     refill,
   },
@@ -106,6 +109,7 @@ const TOOLS: Partial<Record<PoseName, (moment: Moment) => Tool>> = {
   feedFire: feedAt,
   sweep: (moment) => ({ kind: "duster", ...dusterAt(moment) }),
   repair: (moment) => ({ kind: "hammer", ...hammerAt(moment) }),
+  build: (moment) => ({ kind: "hammer", ...hammerUpAt(moment) }),
   chop: (moment) => ({ kind: "knife", ...knifeAt(moment) }),
 }
 

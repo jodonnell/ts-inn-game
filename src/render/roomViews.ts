@@ -26,6 +26,7 @@ import { createKitchenView } from "./kitchen"
 import type { createLooseThings } from "./looseThings"
 import { createRoomMouse } from "./mice"
 import { hangNeonSign } from "./neonSign"
+import { createProjectViews } from "./projectViews"
 import type { createProps } from "./props"
 import { createSeeThrough } from "./seeThrough"
 import type { createShine } from "./shine"
@@ -117,6 +118,7 @@ export function* roomViewsOf(
   )
   yield
   const showDoorBoards = createDoorBoardViews(stage, map)
+  const showProjects = createProjectViews(stage, map)
   const showSites = createBuildingSites(stage, map, doorCards.opens)
   const showBoughtMat = createBoughtMatView(stage, map)
   const showUpgrades = createUpgradeViews(stage, map)
@@ -168,6 +170,7 @@ export function* roomViewsOf(
       showCards(current, playerId)
       showDoorBoards(current)
       showSites(current)
+      showProjects(current)
       showBoughtMat?.(current)
       showUpgrades(current)
     },

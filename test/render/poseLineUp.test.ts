@@ -75,7 +75,7 @@ describe("the line-up of every pose", () => {
         if (/^manager .: plunge(Basin)?$/.test(name))
           return [`${name}: plunger`]
         if (/^manager .: sweep$/.test(name)) return [`${name}: duster`]
-        if (/^manager .: repair$/.test(name)) return [`${name}: hammer`]
+        if (/^manager .: (repair|build)$/.test(name)) return [`${name}: hammer`]
         if (/^manager .: feedFire$/.test(name)) return [`${name}: log`]
         return []
       })
