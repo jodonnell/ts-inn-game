@@ -4,6 +4,7 @@ import { farBetween, TURN } from "@/src/outside/combat/sim/yard/geometry"
 import { inCells, partingOf } from "@/src/outside/town/sim/chest"
 import { whatIn } from "@/src/outside/town/sim/packing"
 import { OWN_PACK } from "@/src/outside/town/sim/searching"
+import { offersOf } from "@/src/game/sim/bench"
 import { TOWN_CONFIG } from "@/src/game/sim/config"
 import { SKIP_OPENING } from "@/src/game/sim/opening"
 import { chestIn } from "@/src/game/sim/storeroom"
@@ -190,9 +191,19 @@ export const busyBodies = (
     const config = state.town ? TOWN_CONFIG : CONFIG
     if (state.town?.opening && isIn(200))
       return { ...NO_INPUT, choice: SKIP_OPENING }
-    if (state.town?.looks?.[id])
-      return isIn(12) ? { ...NO_INPUT, choice: choiceAt(state, id) } : NO_INPUT
     const world = worldOf(innWorld, state)
+    const look = state.town?.looks?.[id]
+    if (look?.maker) {
+      const made = offersOf(world, state, id, config, look.maker)
+      return isIn(12)
+        ? {
+            ...NO_INPUT,
+            choice: pick(["leave", ...made.map(({ choice }) => choice)]),
+          }
+        : NO_INPUT
+    }
+    if (look)
+      return isIn(12) ? { ...NO_INPUT, choice: choiceAt(state, id) } : NO_INPUT
     if (player.talk || player.reads !== undefined || player.page) {
       const asked = askedOf(world, state, id, config)
       if (isIn(400)) return { ...NO_INPUT, moveX: 1, moveY: 1 }
