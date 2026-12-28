@@ -77,27 +77,44 @@ export const latestAtDinner = (
   return latestIn(world, guest, seat, now, config, begins)
 }
 
+/**
+ * Somebody who means to go out, but not before dinner is over, or not at all if little would be
+ * left of it then.
+ */
+const goingLater = (
+  guest: Guest,
+  { until }: NonNullable<GameState["dinner"]>,
+  { dinner, outings }: Config,
+): Guest => {
+  const { outing, ...stays } = guest
+  const at = until + dinner.goesAfter
+  if (!outing || outing.at >= at) return guest
+  const lasts = outing.at + outing.lasts - at
+  return lasts < outings.atLeast ? stays : { ...guest, outing: { at, lasts } }
+}
+
 /** Somebody up in their room as they go down for it, if they can. */
 const comeDown = (
   world: World,
   around: Around,
-  guest: Guest,
+  who: Guest,
   now: number,
   config: Config,
 ): Guest => {
-  const { room, plan, doing, dined = -Infinity } = guest
+  const { room, plan, doing, dined = -Infinity } = who
   const isUp = plan === "stay" && (doing === "reading" || doing === "working")
-  if (room === null || !isUp || dined >= around.dinner!.from) return guest
-  if (!canComeDown(around, guest, now, config)) return guest
+  if (room === null || !isUp || dined >= around.dinner!.from) return who
+  const guest = goingLater(who, around.dinner!, config)
+  if (!canComeDown(around, guest, now, config)) return who
   const [seat] = [
     ...freeSeats(world, around),
     ...freeSpots(world, around.guests),
   ]
-  if (!seat) return guest
+  if (!seat) return who
   const pace = paceOf(guest, config)
   const there = minutesToWalk(world, guest.place, seat.beside, config, pace)
   const latest = latestAtDinner(world, around, guest, seat, now, config)
-  if (now + there + config.dinner.atLeast > latest) return guest
+  if (now + there + config.dinner.atLeast > latest) return who
   return { ...headOut(guest, "goSit"), seat: seat.id }
 }
 
@@ -105,12 +122,13 @@ const comeDown = (
 const eat = (
   world: World,
   around: Around,
-  guest: Guest,
+  who: Guest,
   now: number,
   config: Config,
 ): Guest => {
-  const { dined = -Infinity, busyUntil } = guest
-  if (dined >= around.dinner!.from) return guest
+  const { dined = -Infinity, busyUntil } = who
+  if (dined >= around.dinner!.from) return who
+  const guest = goingLater(who, around.dinner!, config)
   const seat = seatWith(world, guest.seat)!
   const latest = Math.floor(
     latestAtDinner(world, around, guest, seat, now, config),

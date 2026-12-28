@@ -312,6 +312,8 @@ export const GUESTS = {
     lasts: 90,
     /** how many are left for who is worth the way down, */
     atLeast: 10,
+    /** how long after it who meant to go out before does so, */
+    goesAfter: 30,
     /** and for how many it lifts the mood of who was there. */
     liftsFor: 24 * 60,
   },

@@ -142,17 +142,13 @@ export const createInnLight = (
     const rain = [falls, flash] as const
     const clock = clockAt(played, config)
     const isFirstStorm = minutesAt(played, config) < config.storm.over
-    const daylight = atDinner(
-      madeOut(
-        isFirstStorm
-          ? inStorm(day, ...rain, now.around, clock.night)
-          : inRain(day, ...rain, now.around),
-        now,
-        isPowerOut(current) ? flash.room : 0,
-      ),
-      current,
-      stage,
-      maps[0],
+    const weather = isFirstStorm
+      ? inStorm(day, ...rain, now.around, clock.night)
+      : inRain(day, ...rain, now.around)
+    const daylight = madeOut(
+      atDinner(weather, current, stage, maps[0]),
+      now,
+      isPowerOut(current) ? flash.room : 0,
     )
     const within = litAround(current.power, now.clunks, at, maps)
     lights.follow(daylight, within)

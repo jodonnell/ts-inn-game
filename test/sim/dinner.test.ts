@@ -94,6 +94,29 @@ describe("dinner", () => {
     expect(hasDined(near.guests[0])).toBe(true)
   })
 
+  it("has who meant to go out go afterwards, or not at all if that is too late", () => {
+    const start = evening()
+    const goingOut = (lasts: number) => {
+      const outing = { at: START + 10, lasts }
+      const guests = start.guests.map((guest) => ({
+        ...guest,
+        ...{ outing, decided: 0 },
+      }))
+      const all = untilSo(
+        serveDinner({ ...start, guests }, config),
+        isOver,
+        config,
+      )
+      const near = all.find((state) => minutesOf(state) >= START + 45)!
+      expect(isAtDinner(world, near, near.guests[0], config)).toBe(true)
+      return near.guests[0].outing
+    }
+    const later = goingOut(5 * HOUR)!
+    expect(later.at).toBeGreaterThan(START + lasts)
+    expect(later.at + later.lasts).toBe(START + 10 + 5 * HOUR)
+    expect(goingOut(HOUR)).toBeUndefined()
+  })
+
   it("wakes nobody", () => {
     const start = evening()
     const guests = start.guests.map((guest) => ({

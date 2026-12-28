@@ -205,6 +205,7 @@ export const atDinner = (
           ...daylight.sky,
           ...warmed(daylight.sky, 1.05),
         },
-        lamps: 1.5 * daylight.lamps,
+        // Also while it is light out
+        lamps: 1.5,
       }
     : daylight
