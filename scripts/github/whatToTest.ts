@@ -3,12 +3,13 @@ import { partOf, type Part } from "./parts.ts"
 
 /*
  * Says which tests a push needs, for .github/workflows/tests.yml, and on how many machines:
- * by the files that are changed since what it builds on.
+ * by the files that are changed since what it builds on. The browser tests, which take most of
+ * the time, only run when somebody asks for a run, as before a deploy: a push has none.
  *
  * A branch is compared with main, and not with its last push: that one's run may have
  * failed, or have been cancelled by this one. Or it is compared with combat, if it was made
  * from that: combat is so far from main that all would run each time. Both of them run
- * everything themselves, so what a branch builds on has had all its tests.
+ * all unit tests themselves, so what a branch builds on has had those.
  */
 
 /** Where finished work comes together, the main one first. */
@@ -66,7 +67,8 @@ const shards = (count: number) =>
 
 const { part, since } = choose()
 const isSmall = part === "outside"
+const isAskedFor = process.env.EVENT === "workflow_dispatch"
 console.log(`part=${part}
 since=${since}
 units=${shards(isSmall ? 2 : 5)}
-browsers=${shards(isSmall ? 1 : 4)}`)
+browsers=${shards(isAskedFor ? 4 : 0)}`)

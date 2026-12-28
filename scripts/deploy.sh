@@ -1,5 +1,5 @@
 #!/bin/sh
-# Builds what is checked out, puts it on the deploy branch, for the live site, and goes
+# Has all tests run, builds what is checked out, puts it on the deploy branch, for the live site, and goes
 # back to the branch it was on. Stops at the first thing that fails.
 set -eu
 cd "$(dirname "$0")/.."
@@ -14,6 +14,7 @@ if [ "$from" = deploy ]; then
   exit 1
 fi
 
+npm run test:release
 npm run build
 
 git checkout -B deploy

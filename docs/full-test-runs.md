@@ -1,0 +1,39 @@
+# Full test runs
+
+All tests run only before a deploy, and a push runs just lint, type checks and unit tests. This was begun on 2026-12-28
+as a trial, to spend less time on tests. The price is that a bug that only a browser test finds is found later, among more
+commits. Here we keep track of whether that is worth it.
+
+Before, on 2026-12-27: 28 full runs in a day, some 7 minutes each, of which 3 failed. Of the 11 failures in 300 runs, 5 were
+one browser test that was too slow, since split. `main` itself never failed.
+
+## How it is kept
+
+`npm run test:release`, and so each deploy, ends with a review (`npm run test:review`). Whoever ran it does what it says:
+
+- **EXPLAIN:** a full run failed. Find out why, and add a line below, in the commit that solves it. A failure of the tests that
+  draw is on no page of GitHub, so add it by yourself, with "here" as its run.
+  - `bug`: the game was broken. `live`: it was, and players got it. `flaky`: a race in the test. `slow`: the test ran out of time.
+  - The hours are what it took from the failure until it was solved, as a number such as 0.5. Say in the last column which commit
+    brought it in, and which test found it.
+- **ASK THE USER:** the numbers are over a limit (`LIMITS` in `scripts/github/review.ts`), or the trial is over. Tell the user in your
+  report: the numbers, what you make of them, and one thing that you would do. Don't change anything about it before they answer.
+
+## Who decides
+
+- **The agent, by itself:** solving a flaky or slow test without checking less, and running a browser spec by hand
+  before a merge when it covers what changed.
+- **The user:** when all tests run, what a push runs, removing tests to save time, deploying without them, and the limits.
+
+After a decision, write it below and set the day from which it counts to that day.
+
+## Decisions
+
+- 2026-12-28: all tests run before a deploy, and no longer before each merge into `main`.
+
+Counting since: 2026-12-28
+
+## Failures
+
+| day | run | cause | hours | what |
+| --- | --- | --- | ---: | --- |

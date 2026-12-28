@@ -151,7 +151,8 @@ const wetNight = (lit: number) => mixClouds(UNLIT_NIGHT, STORMY_NIGHT, lit)
 
 /**
  * The day as it is in rain or a thunderstorm so strong, from 0 to 1, with its lightning: by
- * day it is as hazy as ever, and only darker. `lit` is how far the lamps are on.
+ * day it is only darker than under its clouds, which the day has already. `lit` is how far the
+ * lamps are on.
  */
 export const inRain = (
   day: Daylight,
