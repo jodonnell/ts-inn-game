@@ -122,3 +122,7 @@ export const canSaveOne = (state: WholeState): boolean => {
   const live = residentsIn(town!).length
   return nextToFind(town!) !== undefined && rooms - live > FOR_GUESTS
 }
+
+/** Whether they have been told of who is shut in out there. */
+export const knowsOfCaptive = ({ night, heard }: Town): boolean =>
+  night?.captive !== undefined && heard.includes(night.captive.who)

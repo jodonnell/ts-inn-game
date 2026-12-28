@@ -8,7 +8,7 @@ import { dayOf, minutesIntoDay, timeOf } from "@/src/sim/clock"
 import { inputFor } from "@/test/game/sim/openingPlayer"
 import { Bot, type Habits } from "./bot"
 import { innkeeping, type Goes } from "./innkeeping"
-import { canSaveOne, lacksOf } from "./lacks"
+import { canSaveOne, knowsOfCaptive, lacksOf } from "./lacks"
 import { madeNext } from "./making"
 import { Goer, type Style } from "./street"
 import { surplusOf } from "./surplus"
@@ -79,11 +79,11 @@ export class Keeper {
     this.times += 1
     const { wants, isDire } = lacksOf(state, this.kind.goes.daysAhead)
     const minute = minutesIntoDay(timeOf(state, TOWN_CONFIG), TOWN_CONFIG)
-    const { captive, stray } = state.town!.night!
+    const { stray } = state.town!.night!
     const freesThem =
       stray !== undefined ||
       (!isDire &&
-        captive !== undefined &&
+        knowsOfCaptive(state.town!) &&
         canSaveOne(state) &&
         this.outOn >= 1 &&
         minute > 8 * 60)

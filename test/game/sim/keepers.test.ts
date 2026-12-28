@@ -5,6 +5,8 @@ import { Team } from "@/scripts/count/team"
 import { roomOf } from "@/src/game/sim/residents"
 import { WING_TRIALS } from "@/src/game/sim/tryWing"
 import type { ProjectId } from "@/src/sim/projects"
+import { goOut } from "@/src/game/sim/leaving"
+import { knowsOfCaptive } from "@/scripts/count/lacks"
 import type { WholeState } from "@/src/game/sim/state"
 import { tick } from "@/src/game/sim/tick"
 import { TOWN_CONFIG as CONFIG } from "@/src/game/sim/config"
@@ -99,5 +101,15 @@ describe("a bot that keeps the inn", () => {
     expect(later.town!.owns).not.toHaveLength(0)
     const closed = kept(later, ({ town }) => town!.looks === undefined)
     expect(closed.town!.looks).toBeUndefined()
+  })
+})
+
+describe("a bot that goes out", () => {
+  it("looks for who is shut in out there only once it has heard of them", () => {
+    const inn = withTown(begun(), { heard: [] })
+    const { town } = goOut(inn, inn.town!)
+    const { who } = town!.night!.captive!
+    expect(knowsOfCaptive(town!)).toBe(false)
+    expect(knowsOfCaptive({ ...town!, heard: [who] })).toBe(true)
   })
 })
