@@ -192,7 +192,8 @@ const roomsFor = (state: WholeState, id: string): Target[] => {
       roomOf(state, who) === undefined && one.thanked.includes(id),
   )
   const [first] = without
-  if (!first) return []
+  // With something in their arms, E puts that down, whoever is there.
+  if (!first || allCarriedBy(state, id).length > 0) return []
   const [who, { place }] = first
   const held = keyCarriedBy(state.keys, id)
   const of = `a room for ${who}`
