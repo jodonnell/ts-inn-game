@@ -80,6 +80,7 @@ export const breakfastHudOf = (
   const breakfast = todays(town, dayOf(now, config))
   const { carries, set, day } = breakfast
   const heads = headsOf(state).length
+  const { thin, more } = setOutOf(state, config)
   return {
     carries: carries === id ? (set ? "rest" : "box") : null,
     isDue:
@@ -90,7 +91,7 @@ export const breakfastHudOf = (
       minute >= config.bedtime.wakeAt &&
       minute < HELP_THEMSELVES,
     isToClear: town.dishes === true && (!set || breakfast.isOver === true),
-    ...{ ...setOutOf(state), isLast: portionsOf(town) < heads },
+    ...{ thin, more, isLast: portionsOf(town) < thin + more },
     left: {
       ...{ food: portionsOf(town), water: portionsOf(town, "water"), heads },
     },

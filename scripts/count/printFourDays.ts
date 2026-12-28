@@ -79,6 +79,7 @@ export const printFourDays = (games: readonly FourDays[]) => {
       ["came up", day.map(({ events }) => events)],
       ["live here", day.map(({ residents }) => residents)],
       ["a hot dinner by then", day.map((d) => (d.hasDined ? ["yes"] : []))],
+      ["for dinner", day.map(({ dinner }) => (dinner ? [dinner] : []))],
     ] as const
     for (const [name, all] of lines)
       if (all.flat().length > 0)

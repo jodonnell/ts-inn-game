@@ -21,12 +21,14 @@ In the user's words:
 | The staff, one after another    | Each has a room for good, and does their work by day: Sally, Lyle, Auguste, Ramona        | Each tells of the next, further out   |
 | Medicine                        | A guest with a fever gets better day by day, then pays and thanks                         | Tells where something lies            |
 | Flour                           | More loaves the next morning                                                              |                                       |
-| A box of food                   | Four portions. Everybody who lives there has one a day, or half a one                     | The slip says so as soon as one is up |
+| A box of food                   | Four portions. Everybody who lives there has about one a day, by what is for dinner       | The slip says so as soon as one is up |
 | A box of water                  | Four portions, one a day for each. Whoever has none minds by noon                         | The slip says so as soon as one is up |
 | A trophy                        | Stands in the lobby, and is remarked on                                                   |                                       |
 | Money, wood, metal              | Money at once. Wood and metal are kept for what is made                                   | What is built lacks some              |
 | Tins, silver, paintings         | Sold to guests, by hand                                                                   |                                       |
+| Peaches in tins, wine, coffee   | One of them goes into a feast                                                             | The stove says which it would be      |
 | A burner, and pots              | The kitchen is built with them                                                            | The stove says where one would look   |
+| A battery, and a rubber seal    | The scrubber is made better with them                                                     | The scrubber says where, as the stove |
 | Comb, soap, book, blanket, wine | Kept in the chest. One guest a day at most asks for one of them, pays more and is happier |                                       |
 
 | From the inn      | Outside                                      |
@@ -72,7 +74,7 @@ usual game is the same from its opening on: it is what begins with nothing in th
 | He went out             | `?event=town-went-out`     | A guest sits near the inn. Hold E beside them, and they come along home                                                                                                                                                                              | They are back in the night, stand at the wall, and check out                                       |
 | Something in the pantry | `?event=town-pantry`       | It runs about in the supply closet by night. After a few dashes it curls up                                                                                                                                                                          | It eats a portion of food each night                                                               |
 | Two of the same bed     | `?event=town-two-groups`   | Two want a room, but not with the other here. Each has something for the inn                                                                                                                                                                         | Both go                                                                                            |
-| The filter is full      | `?event=town-filter`       | The scrubber coughs. Hold E at it for 10 seconds. It can be left in between                                                                                                                                                                          | It stands still after an hour, as if there was no power                                            |
+| The filter is full      | `?event=town-filter`       | The scrubber coughs. Hold E at it for 10 seconds. It can be left in between                                                                                                                                                                          | It stands still after an hour, or two with a bigger filter                                         |
 | Mr Halloway             | `?event=town-mr-halloway`  | A guest has a friend in an armchair whom nobody else sees, and who wants a glass of water. He keeps the seat until evening, and leaves money                                                                                                         | He goes after three hours, and his friend minds                                                    |
 | The only one            | `?event=town-only-one`     | Somebody pays $160 at 22:00 if nobody else, resident or guest, has got a room by then. If somebody has, they pay nothing, and mind                                                                                                                   | They go after three hours                                                                          |
 | The receipt             | `?event=town-receipt`      | Somebody who stayed here once wants $45 back. While one hears them out they tell nobody else                                                                                                                                                         | They tell another guest in the lobby why every 40 minutes, for four hours, and each of those minds |
@@ -92,7 +94,7 @@ comes home with whoever found them, also if the other stays out. They don't come
 
 ### What is built by hand
 
-- The kitchen, Rooms 4 and 5 and the east wing are built with what was brought home, not bought. Each is a project: a row of stages, each with
+- The kitchen, Rooms 4 and 5, the east wing and a better scrubber are built with what was brought home, not bought. Each is a project: a row of stages, each with
   what it takes, for how long one holds E, and where. They are data in `src/sim/config/projects.ts`, and one more goes there.
 - Over the thing itself is what its next stage takes, by picture, and how much of that the inn has. Once all of it is there E
   is held: 20 seconds for each stage, and half as long for two. All that the stage takes is used up as work on it
@@ -102,7 +104,9 @@ comes home with whoever found them, also if the other stays out. They don't come
 - One goes into the kitchen while it is being built. Until it is done nothing is cooked there, and the baker sits in the lobby. It
   opens with soup and pancakes. A room is worked on at its door in the hallway, and is open and filthy as soon as it is done.
 - The burner is always in one spot of a map (`always`) until somebody has brought it home. If it is
-  lost again before it is built in, it lies there once more.
+  lost again before it is built in, it lies there once more. The battery and the seal of the scrubber (`PARTS` in `gives.ts`) lie
+  where one would look for them, for as long as the scrubber lacks them and there is none at the inn or in a backpack.
+  One that somebody has seen and left stays there until the next morning.
 - **The east wing** has always stood there, and is won back in stages: the way in is cleared off the lobby, for two pieces of wood,
   and then wires for the lamps of its hallway take one of metal. Until then one works by lantern there. After that each of its five
   rooms is a project of its own, in any order. One takes two pieces of wood and one of metal, which fit into the first backpack, so
@@ -131,16 +135,36 @@ comes home with whoever found them, also if the other stays out. They don't come
 
 ### Dinner
 
-- Once there is a kitchen there is a hot dinner at 18:30, by itself. It uses none of the food if there was a breakfast on that day, thin or
-  not, and a portion for each if there was none. So both together use up no more than that a day. Food that comes home later still makes a dinner until 20:30. A day without food has none.
+- Once there is a kitchen there is a hot dinner at 18:30, by itself. Food that comes home later still makes a dinner until 20:30.
+- **There are three, to pick at the stove** with E, by either player, from getting up until it is served. It can be changed until then.
+  If nobody picks, it is the usual one. A pick holds for that day only.
+
+  | Dinner    | Portions for so many heads | With 6 | What it does                                                            |
+  | --------- | -------------------------- | ------ | ----------------------------------------------------------------------- |
+  | Thin soup | A quarter, rounded down    | 1      | No star, and some say so                                                |
+  | The usual | Half, rounded down         | 3      | A star, for a day                                                       |
+  | A feast   | One each, and a good thing | 6      | Two stars, for two days, and each guest who is there pays $15 (`FEAST`) |
+
+- **Breakfast takes less once there is a kitchen:** half a portion each, rounded up, and a thin one half of that. So a proper breakfast
+  and the usual dinner take one each a day together, as before. With soup it is three quarters, and with a feast one and a half. For a single head
+  soup saves nothing, as the usual one takes nothing either.
+  On the day on which the kitchen gets done breakfast took it all, so the usual dinner takes nothing more. If nobody had breakfast,
+  a dinner takes at least one portion. Days without a kitchen are as they were.
+- **The good thing** is the first there is in the chest of tinned peaches, wine and coffee, by what one would miss least.
+- **Too little for what was picked:** it is the best that there is enough for, and the slip says so, before and after. Soup can always
+  be made of what breakfast left. With no food and no breakfast there is no dinner. While a breakfast is still to come, the stove keeps its food apart.
 - Who meant to go out goes after it, and who ordered supper to their room comes down instead. The first of all waits
   until 20:00 for a player who is home and up. For that one the bell rings three times, and candles stand along the desk.
   From then on guests ring for coffee, towels and the like again. See `luxuries.ts`.
 - While one is out, who is in builds, has dinner and opens the shop as ever. The first dinner doesn't wait for who is out, unless both are.
 - A bell rings, and all guests who are up and in come down to the lobby for 90 minutes, sit there or stand if no seat is left, and are happier by a
-  star for a day. Who is asleep or out isn't fetched, and who is ill or can't sleep has theirs brought up.
-- There is a steaming pot between candles, a hot cup in every hand, warmer light, and they talk.
-- `src/sim/dinner.ts` has what a dinner is, and knows nothing of the town. `src/game/sim/dinner.ts` says whether there is one.
+  star for a day, or by what the table above says. Who is asleep or out isn't fetched, and who is ill or can't sleep has theirs brought up.
+- There is a steaming pot between candles, a hot cup in every hand, warmer light, and they talk. Soup is pale and has no candles on its
+  table, and at a feast there is a roast.
+- `src/sim/dinner.ts` has what a dinner is, and knows nothing of the town. `src/game/sim/dinner.ts` says whether there is one,
+  `tonight.ts` what it takes and which it will be, and `stove.ts` who picks.
+- To try it: `?event=town-dinner` begins at the stove in the afternoon, with enough for any of the three. `?event=town-feast` begins in the
+  lobby shortly before one is served.
 
 ### The shop
 
@@ -255,13 +279,28 @@ A backpack has 8 places, or 12. Things take 1, 2 or 4 of them. "All" takes what 
 - The generator (`src/game/sim/generator.ts`) takes both, the largest first that its tank has room for. A large can lasts for four
   days with three guests, and a small one for a third of that.
 
-- In a surge it burns twice as much: see below.
+- In a surge it burns twice as much, until the scrubber has a seal: see below.
 
 ### The air
 
 - **The scrubber** stands beside the generator, and keeps the air of the inn good for as long as there is power. It costs no fuel of its own. One hears
   its hum up to two doors away, its fan turns, and its lamp is green, or amber while the air isn't good or its filter is full.
-- **The air** is one number of the town (`src/game/sim/air.ts`). Without the scrubber it is good for 4 hours of the clock, bad for 8
+- **It is made better in three steps,** one after another, by hand as all that is built (`src/game/sim/scrubber.ts`). Each is seen on it from
+  then on, and what the next is good for stands over it:
+
+  | Step            | Takes                              | What it does                                                                                                      |
+  | --------------- | ---------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+  | A bigger filter | 2 of metal                         | Without power the air is good for 8 hours rather than 4. Full, it coughs for twice as long before it stands still |
+  | A battery       | 1 of metal and a battery from cars | Without power the scrubber runs on for 6 hours. The generator charges it twice as fast as it runs down            |
+  | A seal          | 3 of metal and a seal              | In a surge the generator burns no more than usual                                                                 |
+
+- **What the battery has left** is said by its four lamps, one for each quarter, the last of them amber. The fan turns more slowly with each, and the hum
+  gets lower (`src/game/sim/scrubberPace.ts`). Whoever comes home to a dark inn is told for how many hours it still runs.
+  A full filter stops the scrubber with the battery too, and a dark inn is as dark as without it.
+- A seal lies mostly where one gets only with a filter for the mask. There are no surges before that either.
+- `?event=town-scrubber` begins beside it, with all that the first step takes at hand and what the others take in the chest. The generator runs dry some
+  minutes later, and there is a can of fuel.
+- **The air** is one number of the town (`src/game/sim/air.ts`). Without the scrubber it is good for 4 hours of the clock (8 with a bigger filter), bad for 8
   more, and then there is none. With it that comes back twice as fast. On the first day it is always good.
 - **Bad air** has three stages. Guests get dizzy and sway, then they accuse each other, which costs stars, and then they want to leave the next day. What they do is in
   `src/sim/badAir.ts`, which is told how bad it is in each step, and knows nothing of why. The picture gets pale at its edges. The slip says so, but only once it isn't good, and so is who is out told.
@@ -277,7 +316,8 @@ A backpack has 8 places, or 12. Things take 1, 2 or 4 of them. "All" takes what 
   pale green in slow waves (evenly with reduced motion), and by a line.
 - It is one for all, as the weather is, and drawn from the same seed (`src/shared/sim/surge.ts`): on one day in three, once, between 10:00 and 22:00. There
   is none before the first filter for the mask is made.
-- In the street all who hunt notice sooner and from further off: see `docs/raid.md`. At the inn the generator burns twice as much.
+- In the street all who hunt notice sooner and from further off: see `docs/raid.md`. At the inn the generator burns twice as much, and one
+  sees and hears the scrubber strain: its fan is faster and its hum higher. With a seal on it neither is so.
 - `?event=town-surge` begins shortly before one is told of.
 
 ### The first trip
@@ -352,7 +392,7 @@ A new game begins with it, and is saved. So does one with `?event=opening`, to t
   that is ready gives it to them. They never pay or leave, and no guest gets that room any more (`livedIn` in the inn's state,
   which knows nothing of who they are). They sleep in its bed, and the armorer works at its desk.
 - **Portions:** a box of food or water has four, and each guest and each of them has one of both a day (`portions.ts`). A thin breakfast is half
-  a one for each. If there are too few, guests go first. Whoever lives there and has had none by noon does no work until they have
+  of a proper one. With a kitchen the food is shared between breakfast and dinner: see "Dinner". If there are too few, guests go first. Whoever lives there and has had none by noon does no work until they have
   had some, and nobody works in the dark or in bad air. They say what they lack. They don't leave, and nobody dies of it. Who checks in after
   noon has had theirs, and so has who is brought home on that day. Once there is no air left they lie in their beds until the inn
   has aired, like the players. The slip says how many there are, and for how many.
@@ -492,5 +532,6 @@ What has to be so, and what `test/outside/town/sim/theMap.test.ts` checks of whi
 - A spot is searched from as far as `NIGHT.reach`, with nothing between that is high, however thin a wall is.
 - All ids are unique, and those of spots stay the same, as the state keeps what was searched by them.
 - Nobody begins inside the area that is home, or the night would be over at once.
-- `baker` is among the people. `trophy`, `flour` and `burner` are each always in some spot, and `medicine` has one for when it is needed.
+- `baker` is among the people. `trophy`, `flour` and `burner` are each always in some spot, and `medicine` has one for when it is needed. A map
+  needs spots of the kinds where `LOOKED_FOR` has the battery and the seal, too.
 - No den is within 10 tiles of the inn's door.

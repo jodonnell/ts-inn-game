@@ -724,6 +724,7 @@ export const en: Language = {
     hungry: "There was nothing to eat.",
     thinBreakfast: "Breakfast was thin.",
     hotDinner: "There was a hot dinner, and everybody came.",
+    feast: "There was a feast, and they had seconds.",
     sawBrokenFloor: "They were around broken floorboards for hours.",
     doorLeftOpen: "The door of their room was left open.",
     foundAsleep: "They found the manager asleep on the floor.",

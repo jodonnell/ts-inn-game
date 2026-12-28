@@ -7,7 +7,7 @@ import type { TownWords } from "@/src/outside/town/ui/townWords"
 import { middleOf, type World } from "@/src/sim/world"
 import { Floating, overPlace } from "@/src/ui/Floating"
 import type { Pictures } from "@/src/ui/pictures"
-import { projectsShownTo, type ProjectShown } from "./projectHud"
+import { heightOver, projectsShownTo, type ProjectShown } from "./projectHud"
 import "./projectNeeds.css"
 
 /** What each thing that is to be built still lacks, over that thing. */
@@ -29,12 +29,12 @@ const createShown = (world: World, pictures: Pictures, id: string) => {
 type Shared = Readonly<{ pictures: Pictures; text: TownWords }>
 
 const Needs = ({
-  shown: { at, needs, isInPack },
+  shown: { id, stage, at, needs, isInPack },
   pictures,
   text,
 }: Shared & Readonly<{ shown: ProjectShown }>) => {
   const { x, y } = middleOf(at)
-  const over = useMemo(() => overPlace({ x, y }), [x, y])
+  const over = useMemo(() => overPlace({ x, y }, heightOver(id)), [x, y, id])
   const hint = needs.find(
     ({ what, has, takes }) => has < takes && text.lookFor[what],
   )
@@ -57,6 +57,7 @@ const Needs = ({
             </li>
           ))}
         </ul>
+        {id === "scrubber" && <p>{text.betterScrubber[stage]}</p>}
         {isInPack ? (
           <p>{text.isInPack}</p>
         ) : (

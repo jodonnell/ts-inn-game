@@ -49,7 +49,9 @@ import { FEVER_LATE, lateFever } from "@/src/game/sim/feverTryOut"
 import { eventInTown, TOWN_TRIALS } from "@/src/game/sim/events/tryOut"
 import { RESIDENT_TRIALS } from "@/src/game/sim/tryResidents"
 import { STORE_TRIALS } from "@/src/game/sim/tryStores"
+import { SCRUBBER_TRIALS } from "@/src/game/sim/tryScrubber"
 import { WING_TRIALS } from "@/src/game/sim/tryWing"
+import { DINNER_TRIALS } from "@/src/game/sim/tryDinner"
 import { storeOf } from "@/src/game/sim/storeroom"
 import { innOf, streetOf } from "@/src/game/session/apart"
 import { withHousemates } from "@/src/game/sim/residents"
@@ -65,6 +67,7 @@ import { createEventsView } from "@/src/game/render/events"
 import { createKeepsakesView } from "@/src/game/render/keepsakes"
 import { createFeverView } from "@/src/game/render/fever"
 import { benchOf } from "@/src/game/ui/benchHud"
+import { stovePanelOf } from "@/src/game/ui/stoveHud"
 import { createEventAudio } from "@/src/game/ui/eventAudio"
 import { createGeneratorView } from "@/src/game/render/generator"
 import { createBreakfastView, withBurdens } from "@/src/game/render/breakfast"
@@ -150,8 +153,14 @@ const SET_UP = [
     "opening",
   ],
 ]
-/** Those that begin next to who lives at the inn, or to its wing. */
-const HOME_TRIALS = { ...RESIDENT_TRIALS, ...WING_TRIALS, ...STORE_TRIALS }
+/** Those that begin next to who lives at the inn, to its wing, to its stores, to its scrubber, or to its dinner. */
+const HOME_TRIALS = {
+  ...RESIDENT_TRIALS,
+  ...WING_TRIALS,
+  ...STORE_TRIALS,
+  ...SCRUBBER_TRIALS,
+  ...DINNER_TRIALS,
+}
 const isAirTrial = (event: string) => AIR_TRIALS.find((each) => each === event)
 /** And in what is built for players, for them to say how it is. */
 const FOR_PLAYERS = [
@@ -255,7 +264,7 @@ const stroll = () => {
  * `?event=stroll` is a walk through the town, in the same way. With `&quiet` nobody else is
  * about, and `&night=3` is that one of its nights.
  * `?event=town-cold` is a game in the town that begins shortly before a cold night, and so has
- * each event there an address of its own: see list.ts in src/game/sim/events. All is built in it.
+ * each event there an address of its own: see list.ts in src/game/sim/events. All rooms are built in it.
  * `?event=town-residents` begins at the inn with the armorer and the baker living there, and
  * `?event=town-armorer` begins out there beside the armorer, just before he is freed, and so does
  * `?event=town-sally` beside Sally. `?event=town-staff` has all whom one can find living at the inn, on a
@@ -266,6 +275,9 @@ const stroll = () => {
  * `?event=town-shelves` begins at the rack in the storeroom, with a full chest and all that its
  * shelves take: see tryStores.ts there. So does `?event=town-barrel` at the tap of the rain barrel in
  * the manager's room, with all that takes, and `?event=town-barrel-full` in the rain once it is built.
+ * `?event=town-scrubber` begins beside the scrubber, with all that makes it better: see tryScrubber.ts there.
+ * `?event=town-dinner` begins at the stove on an afternoon with enough for any dinner, and
+ * `?event=town-feast` in the lobby shortly before a feast: see tryDinner.ts there.
  * `?event=town-bad-air` begins shortly before the air at the inn gets bad, and `town-no-air`
  * before there is none left. `town-surge` begins shortly before a surge is told of: see airTryOut.ts.
  * `town-fever-late` begins some hours before it is too late for a guest who is ill.
@@ -561,7 +573,9 @@ const showTown = (
     const now = game.getFrame().current
     const { town, players } = now
     if (!town || isOutIn(now)) return null
-    const makes = benchOf(innWorld, now, playerId)?.offers
+    const makes =
+      benchOf(innWorld, now, playerId)?.offers ??
+      stovePanelOf(now, playerId)?.offers
     if (makes) return { id: playerId, makes }
     const look = town.looks?.[playerId]
     const all = players.map(({ id }) => id)

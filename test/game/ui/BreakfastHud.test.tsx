@@ -47,7 +47,7 @@ const morning = (minute = 7 * 60, food = 2) => {
   const evening = withTown(begun(), { stock: { ...stock, food, water: 5 } })
   return after(atTime(evening, 24 * 60 + minute), 1)
 }
-const { thin, proper } = forBreakfast(headsOf(morning()).length)
+const { thin, proper } = forBreakfast(headsOf(morning()).length, true)
 const press = (state: WholeState) => after(state, 1, { ann: pressing })
 
 describe("the breakfast on the screen", () => {

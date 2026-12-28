@@ -7,6 +7,7 @@ import { generatorIn } from "@/src/sim/power"
 import { isInReach } from "@/src/sim/reach"
 import type { Player } from "@/src/sim/state"
 import { findRoom, type Place, type World } from "@/src/sim/world"
+import { graceOf } from "../air"
 import { isOut } from "../people"
 import { pieceIn } from "../places"
 import type { WholeState } from "../state"
@@ -15,7 +16,7 @@ import { FILTER } from "./numbers"
 import type { TownEvent } from "./townEvent"
 
 /*
- * The filter of the scrubber is full. It coughs, and stands still within the hour, until
+ * The filter of the scrubber is full. It coughs, and stands still after an hour, or two if it is a bigger one, until
  * somebody has cleaned it by hand. That can be left and gone on with. See air.ts for what
  * becomes of the air meanwhile.
  */
@@ -110,7 +111,7 @@ const step: TownEvent["step"] = (_, state, __, config) => {
     )
     return now > then ? withEvents(state, { filter: undefined }) : state
   }
-  if (isTold || state.step - since < FILTER.grace) return state
+  if (isTold || state.step - since < graceOf(state)) return state
   return told(
     withEvents(state, { filter: { ...filter, isTold: true } }),
     "filterStands",

@@ -2,6 +2,7 @@ import { TOWN_CONFIG } from "@/src/game/sim/config"
 import { isOut } from "@/src/game/sim/people"
 import type { WholeState } from "@/src/game/sim/state"
 import { putAllAway } from "@/src/game/sim/storeroom"
+import { pickedOf } from "@/src/game/sim/tonight"
 import { LOOT } from "@/src/outside/town/sim/gives"
 import type { FightingInput } from "@/src/outside/combat/sim/yard/input"
 import { NO_INPUT } from "@/src/shared/sim/input"
@@ -20,7 +21,7 @@ import { madeNext } from "./making"
 import { Goer, type Style } from "./street"
 import { surplusOf } from "./surplus"
 import type { Team } from "./team"
-import { actAt } from "./townHelps"
+import { actAt, dinnerOf } from "./townHelps"
 
 /* Somebody who plays all of a game with a town: the opening, the days at the inn, and the trips. */
 
@@ -114,7 +115,13 @@ export class Keeper {
     // One press after another
     if (state.step % 5 !== 0) return NO_INPUT
     const town = state.town!
-    const { buyer, maker } = town.looks![this.id]
+    const { buyer, maker, stove } = town.looks![this.id]
+    if (stove) {
+      const dish = dinnerOf(state)
+      return says(
+        dish === pickedOf(state, TOWN_CONFIG) ? "leave" : `dinner ${dish}`,
+      )
+    }
     if (maker !== undefined) return says(madeNext(state, this.id) ?? "leave")
     if (buyer === undefined)
       return putAllAway(town, this.id) === town ? says("leave") : says("all")

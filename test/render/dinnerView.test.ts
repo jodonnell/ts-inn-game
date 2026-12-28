@@ -51,6 +51,19 @@ it("has candles all along the desk for the first of all, and only for that", () 
   expect(seenIn(serveDinner(oneDown, CONFIG))).not.toContain(name)
 })
 
+it("shows which it is: soup by itself, the usual by candlelight, and more beside a feast", () => {
+  const seen = (["soup", "usual", "feast"] as const).map((dish) =>
+    seenIn(serveDinner(oneDown, CONFIG, false, dish)),
+  )
+  for (const each of seen) expect(each).toContain("dinner on the table")
+  const has = (name: string) => seen.map((each) => each.includes(name))
+  expect(has("soup in the pot")).toEqual([true, false, false])
+  expect(has("stew in the pot")).toEqual([false, true, true])
+  expect(has("candles at dinner")).toEqual([false, true, true])
+  expect(has("flames of candles")).toEqual([false, true, true])
+  expect(has("feast on the table")).toEqual([false, false, true])
+})
+
 it("has none of it at any other time", () => {
   const served = serveDinner(oneDown, CONFIG)
   const over = { ...served, dinner: { from: 1, until: 2 } }

@@ -46,11 +46,13 @@ import { worldOf } from "@/src/sim/wings"
 import type { World } from "@/src/sim/world"
 import { MAP_IDS } from "@/src/outside/combat/sim/yard/arena"
 import { isFoughtBy } from "@/src/outside/combat/sim/yard/check"
-import { AIR } from "./air"
+import { AIR, airHeld } from "./air"
+import { BATTERY, hasStep } from "./scrubber"
 import { areEventsIn, withInnsOwn } from "./events/check"
 import { FULL, isBarrelRight } from "./barrel"
 import { TANK } from "./generator"
 import type { Breakfast } from "./breakfast"
+import type { Tonight } from "./tonight"
 import type { Tip } from "./barter"
 import { FAVORS, type Favor } from "./favors"
 import type { Before, Meanwhile } from "./meanwhile"
@@ -69,6 +71,8 @@ import type {
 
 /* Whether data from a friend's window is a whole game. */
 
+/** As much air as there can be, whatever the scrubber is like */
+const MOST_AIR = AIR.holds + AIR.holdsMore
 /** As many as a backpack ever has */
 const MOST_PLACES = placesOfPack(["backpack"])
 /** More guests would only be there to hold a window up. */
@@ -153,6 +157,11 @@ const townIn = (world: World): Is<Town> => {
     ),
     opened: maybe(whole(1, PORTIONS.box - 1)),
     openedWater: maybe(whole(1, PORTIONS.box - 1)),
+    tonight: maybe(
+      recordOf<Tonight>({
+        ...{ day: isDay, dish: keyOf({ soup: 0, usual: 0, feast: 0 }) },
+      }),
+    ),
     dishes: maybe(isTrue),
     breakfast: maybe(
       recordOf<Breakfast>({
@@ -170,12 +179,13 @@ const townIn = (world: World): Is<Town> => {
       listed(
         recordOf<Look>({
           ...{ since: isStep, stands: maybe(isTrue), buyer: maybe(isId) },
-          maker: maybe(isRescued),
+          ...{ maker: maybe(isRescued), stove: maybe(isTrue) },
         }),
       ),
     ),
     unpacks: maybe(listed(keyOf({ now: 0, known: 0 }))),
-    ...{ tank: whole(0, TANK.holds), air: maybe(whole(0, AIR.holds - 1)) },
+    ...{ tank: whole(0, TANK.holds), air: maybe(whole(0, MOST_AIR - 1)) },
+    battery: maybe(whole(0, BATTERY.runs - 1)),
     airing: maybe(isStep),
     // It is never there between two steps.
     outThere: (value): value is undefined => value === undefined,
@@ -253,6 +263,7 @@ const townIn = (world: World): Is<Town> => {
               ...{ waits: whole(0, MOST), rings: maybe(isTrue) },
               ...{ left: listOf(isRoom), gaveUp: whole(0, MOST) },
               out: setOf(keyOf({ power: 0, fire: 0, air: 0 })),
+              battery: maybe(whole(1, 24)),
             }),
           ),
         }),
@@ -293,6 +304,11 @@ const isTownRight = ({ yard, town, players }: WholeState) => {
   )
 }
 
+/** The air is no better than the scrubber can make it, which has a battery if one is charged. */
+const isAirRight = (state: WholeState) =>
+  (state.town?.air ?? 0) < airHeld(state) &&
+  (state.town?.battery === undefined || hasStep(state, "battery"))
+
 const isStoreRight = ({ yard, town, players, projects }: WholeState) =>
   (!projects?.shelves || (town?.shelves ?? 0) === projects.shelves.stage) &&
   (!town || isWellPacked(town.chest, roomOfChest(town.shelves))) &&
@@ -329,6 +345,7 @@ export const stateOf = (data: unknown, world: World): WholeState | null => {
   return isTownRight(state) &&
     isStoreRight(state) &&
     isBarrelRight(state) &&
+    isAirRight(state) &&
     areTheirsRight(state)
     ? state
     : null

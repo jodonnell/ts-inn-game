@@ -62,6 +62,7 @@ import { storyOf } from "./stories/residents"
 import { regularTalkOf } from "./stories/visits"
 import { storyHeard, storyLineOf } from "./stories/step"
 import { opened } from "./looking"
+import { canPick } from "./stove"
 import { canOpenShop, withShopOpen } from "./shopByDay"
 import {
   hasAnyToSell,
@@ -96,6 +97,8 @@ export type Act =
   | Readonly<{ kind: "eat"; meal: MealId }>
   | Readonly<{ kind: "rest" }>
   | Readonly<{ kind: "breakfast"; does: AtBreakfast }>
+  /** What there is for dinner is picked at the stove. */
+  | Readonly<{ kind: "dinner" }>
   | Readonly<{ kind: "openShop" }>
   /** One beside them who lives here mends or makes something for them: see bench.ts. */
   | Readonly<{ kind: "bench"; who: RescuedId }>
@@ -351,6 +354,7 @@ export const actOf = (
     return { kind: "putDown" }
   const does = breakfastActOf(world, state, player, config)
   if (does) return { kind: "breakfast", does }
+  if (canPick(world, state, player, config)) return { kind: "dinner" }
   const bakery = bakesAt(world, config)
   if (
     (town.bread?.loaves ?? 0) > 0 &&
@@ -493,6 +497,8 @@ export const doAct = (
       return takeWater(state)
     case "breakfast":
       return doBreakfast(state, playerId, act.does, config)
+    case "dinner":
+      return opened(state, playerId, { stove: true })
     case "give":
       return giveFavor(state, playerId)
     case "giveStory":

@@ -103,19 +103,22 @@ export const seated = (guest: Guest, seat: Seat, now: number): Guest => ({
 })
 
 /**
- * Somebody as they were, but for a hot dinner that they have forgotten by now, their door once
+ * Somebody as they were, but for a dinner or a feast that they have forgotten by now, their door once
  * it isn't left open any more, what is done about what they called for, and what the air does to
  * them, or has them say.
  */
 const asTheyAre = (was: Guest, now: Guest): Guest => {
   const isFed = was.dined === undefined || now.dined !== undefined
+  const isFull = was.feasted === undefined || now.feasted !== undefined
   const isLeft = was.doorLeft === undefined || now.doorLeft !== undefined
   const isWaiting = was.wants === undefined || was.wants === now.wants
   const isSaid = isOfAir(was) || isOfAir(now)
   const isSame = was.dizzy === now.dizzy && was.badAir === now.badAir
-  if (isFed && isLeft && isWaiting && isSame && !isSaid) return was
+  if (isFed && isFull && isLeft && isWaiting && isSame && !isSaid) return was
   const {
     dined,
+    hadSoup,
+    feasted,
     doorLeft,
     wants,
     dizzy: _,
@@ -131,6 +134,8 @@ const asTheyAre = (was: Guest, now: Guest): Guest => {
     ...(says && { says }),
     ...(still && { wants: still }),
     ...(isFed && dined !== undefined && { dined }),
+    ...(isFed && hadSoup && { hadSoup }),
+    ...(isFull && feasted !== undefined && { feasted }),
     ...(isLeft && doorLeft !== undefined && { doorLeft }),
     ...(now.dizzy && { dizzy: true }),
     ...(now.badAir && { badAir: true }),

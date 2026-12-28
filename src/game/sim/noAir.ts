@@ -11,7 +11,7 @@ import type { Guest } from "@/src/sim/state"
 import type { World } from "@/src/sim/world"
 import { DAY } from "@/src/outside/town/sim/hours"
 import type { LootId } from "@/src/outside/town/sim/place"
-import { AIR, airIs, withAir } from "./air"
+import { airHeld, airIs, withAir } from "./air"
 import { doneHere, withEvents } from "./events/now"
 import { seenOff } from "./events/visit"
 import { inBed, lettingGo } from "./leaving"
@@ -238,7 +238,7 @@ export const stepNoAir = (
       (what) => withoutAny(state, what, config).length,
     )
     const has = withEnough(town, { food, water })
-    return withAir({ ...state, town: has }, AIR.holds)
+    return withAir({ ...state, town: has }, airHeld(state))
   }
   if (airIs(state) !== "none") return state
   const stay = state.guests.filter((guest) => !goesNow(state, guest))

@@ -732,6 +732,7 @@ export const es: Language = {
     hungry: "No había nada para comer.",
     thinBreakfast: "El desayuno fue escaso.",
     hotDinner: "Hubo una cena caliente, y bajó todo el mundo.",
+    feast: "Hubo un banquete, y repitió.",
     sawBrokenFloor: "Pasó horas entre tablas rotas.",
     doorLeftOpen: "Dejaron abierta la puerta de su habitación.",
     foundAsleep: "Se encontró a alguien del hotel durmiendo en el suelo.",

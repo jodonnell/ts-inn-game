@@ -3,7 +3,8 @@ import type { MENU_ITEMS } from "./menu"
 /* What is built by hand in an inn with a town around it: see projects.ts. */
 
 /** What a stage can take. The town has things of the same names: see gives.ts there. */
-export type Material = "wood" | "metal" | "burner" | "pots"
+export type Material =
+  "wood" | "metal" | "burner" | "pots" | ("battery" | "seal")
 
 /** A room of the wing that is won back. */
 type WingRoomId = `room-${6 | 7 | 8 | 9 | 10}`
@@ -14,6 +15,8 @@ export type ProjectId =
   | "shelves"
   // Water of one's own, when it rains
   | "barrel"
+  // Better air
+  | "scrubber"
 
 /** One stage of a project. */
 export type StagePlan = Readonly<{
@@ -24,10 +27,18 @@ export type StagePlan = Readonly<{
   /**
    * Where it is worked on: at the furniture of this kind, at the door of a
    * room that is boarded up, where the way into a wing is, or below the first lamp in the
-   * hallway of that.
+   * hallway of that. Or at the scrubber, wherever that is.
    */
   at:
-    "pass" | "cooker" | "pot" | "shelves" | "barrel" | "door" | "site" | "lamp"
+    | "pass"
+    | "cooker"
+    | "pot"
+    | "shelves"
+    | "barrel"
+    | "scrubber"
+    | "door"
+    | "site"
+    | "lamp"
 }>
 
 /** 20 seconds */
@@ -85,6 +96,14 @@ const ALL: Readonly<
     stages: [
       { takes: { wood: 2, metal: 1 }, workSteps: STAGE, at: "barrel" },
       { takes: { metal: 1, pots: 1 }, workSteps: STAGE, at: "barrel" },
+    ],
+  },
+  scrubber: {
+    stages: [
+      // A bigger filter, a battery, and a seal around all of it: see scrubber.ts in src/game/sim
+      { takes: { metal: 2 }, workSteps: STAGE, at: "scrubber" },
+      { takes: { metal: 1, battery: 1 }, workSteps: STAGE, at: "scrubber" },
+      { takes: { metal: 3, seal: 1 }, workSteps: STAGE, at: "scrubber" },
     ],
   },
 }

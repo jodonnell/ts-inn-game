@@ -94,6 +94,8 @@ export const FILTER = {
   /** For so many steps the scrubber still runs. */
   // An hour of the clock, or 38 seconds
   grace: 750,
+  /** With a bigger filter that is so many times as long. */
+  bigger: 2,
   /** Somebody holds E at it for so many. */
   // 10 seconds
   takes: 200,

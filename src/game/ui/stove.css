@@ -1,0 +1,17 @@
+/* What there is for dinner, on the panel of who makes things: see bench.css. */
+
+.bench.stove {
+  width: min(40rem, 92vw);
+}
+.stove .bench-rows {
+  grid-template-columns: minmax(0, 1fr);
+}
+.stove .bench-row[aria-pressed="true"] {
+  background: radial-gradient(#4a4a1e, #14210f);
+}
+.stove-picked {
+  padding: 0 0.5rem;
+  border-radius: 0.6rem;
+  background: #f2c14e;
+  color: #2a1c08;
+}

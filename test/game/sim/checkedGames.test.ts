@@ -9,6 +9,7 @@ import { lateFever } from "@/src/game/sim/feverTryOut"
 import { openingInTown } from "@/src/game/sim/opening"
 import type { WholeState } from "@/src/game/sim/state"
 import { RESIDENT_TRIALS } from "@/src/game/sim/tryResidents"
+import { SCRUBBER_TRIALS } from "@/src/game/sim/tryScrubber"
 import { WING_TRIALS } from "@/src/game/sim/tryWing"
 import type { GameOptions } from "@/src/sim/createGame"
 import { innWorld } from "@/src/sim/rooms"
@@ -51,6 +52,10 @@ const GAMES: Readonly<
   ],
   "with the wing won back, and its rooms to build": [
     (options) => WING_TRIALS["town-wing-open"](innWorld, options),
+    300,
+  ],
+  "with all that makes the scrubber better": [
+    (options) => SCRUBBER_TRIALS["town-scrubber"](innWorld, options),
     300,
   ],
   "with all who can live at the inn": [

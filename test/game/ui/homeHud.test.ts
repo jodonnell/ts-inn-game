@@ -19,6 +19,7 @@ import { goOut } from "@/src/game/sim/leaving"
 import { placeNameOf, streetHudOf } from "@/src/outside/town/ui/townHud"
 import { homeHudOf, newsOf } from "@/src/game/ui/homeHud"
 import { after, atTime, begun, pressing, withAt, withTown } from "../sim/days"
+import { withSteps } from "../sim/scrubbers"
 
 const bag: Bag = {
   ...{ x: 40 * TILE, y: 12 * TILE, owner: "ann" },
@@ -60,20 +61,29 @@ describe("what is over the inn", () => {
     const clogged = withTown(after(begun(), FILTER.grace), { events: full })
     expect(home(clogged).air).toBeNull()
     expect(home(withTown(clogged, { air: 1 })).air).toBe("clogged")
+    // Also without power, if it would go on by its battery once that is clean.
+    const charged = withSteps(withTown(clogged, { air: 1 }), 2)
+    expect(home({ ...charged, power }).air).toBe("clogged")
+    const empty = withTown(charged, { battery: 0 })
+    expect(home({ ...empty, power }).air).toBe("worst")
     // Once there was none left it clears by itself.
     const airing = withTown(begun(), { air: 1, airing: begun().step + 9 })
     expect(home({ ...airing, power }).air).toBe("airs")
   })
 
   it("tells of a surge as it comes and while it is there, for the tank", () => {
-    const surging = (minutes: number) => {
-      const state = begun()
+    const surging = (minutes: number, steps = 0) => {
+      const state = withSteps(begun(), steps)
       const at = Math.round(nowOf(state)) + minutes
       return home({ ...state, weather: bringsSurge(state.weather!, at) }).surge
     }
     expect(home(begun()).surge).toBeNull()
     expect(surging(10)).toBe("warns")
     expect(surging(-10)).toBe("on")
+    // There is nothing to fear for the tank then.
+    expect(surging(10, 3)).toBe("sealed")
+    expect(surging(-10, 3)).toBe("sealed")
+    expect(surging(-10, 2)).toBe("on")
   })
 
   it("is paler the worse the air is, up to a limit, and not at all in good air", () => {

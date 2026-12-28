@@ -1,6 +1,7 @@
 import { ARM_PICTURES } from "@/src/outside/combat/ui/raid/armPictures"
 import type { LootId } from "@/src/outside/town/sim/place"
 import bandage from "./loot/bandage.svg"
+import battery from "./loot/battery.svg"
 import blanket from "./loot/blanket.svg"
 import book from "./loot/book.svg"
 import breadTin from "./loot/breadTin.svg"
@@ -22,6 +23,7 @@ import nails from "./loot/nails.svg"
 import painting from "./loot/painting.svg"
 import panSign from "./loot/panSign.svg"
 import pots from "./loot/pots.svg"
+import seal from "./loot/seal.svg"
 import shells from "./loot/shells.svg"
 import silver from "./loot/silver.svg"
 import soap from "./loot/soap.svg"
@@ -40,6 +42,7 @@ export const LOOT_PICTURES: Readonly<Record<LootId, string>> = {
   ...{ nailer, nailer1, nailer2, nailer3 },
   ...{ shotgun, shotgun1, shotgun2, shotgun3 },
   bandage,
+  battery,
   blanket,
   book,
   breadTin,
@@ -61,6 +64,7 @@ export const LOOT_PICTURES: Readonly<Record<LootId, string>> = {
   painting,
   panSign,
   pots,
+  seal,
   shells,
   silver,
   soap,

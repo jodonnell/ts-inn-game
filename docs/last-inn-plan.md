@@ -270,8 +270,8 @@ _Not chosen, as it is the user's to say: what one does with a thief who is caugh
 
 From the user's notes too, and agreed with them on 2026-12-28. Each gives one more thing to choose at the inn, or a reason to go out.
 
-- [ ] 7.1 **What there is for dinner.** One picks it each day at the stove: a thin soup that saves food, the usual, or a feast that takes something good and that all are glad of. If nobody picks, it is the usual.
-- [ ] 7.2 **A better scrubber,** by hand and with parts from outside, step by step: it holds out longer without power, and is less strained by a surge.
+- [x] 7.1 **What there is for dinner.** One picks it each day at the stove: a thin soup that saves food, the usual, or a feast that takes something good and that all are glad of. If nobody picks, it is the usual. With a kitchen each portion of a day is shared between breakfast and dinner, so soup takes less and a feast more: see `town-plan.md`, "Dinner".
+- [x] 7.2 **A better scrubber,** by hand in three steps: a bigger filter, a battery that keeps it running without power, and a seal against surges, the last two with a part from outside. The seal saves little fuel so far, as surges are short: to be judged by playing. See `town-plan.md`, "The air".
 - [ ] 7.3 **More shelves in the storeroom,** from wood: the chest has 40 cells, and more with each step.
 - [ ] 7.4 **Water of one's own.** A barrel with a filter is built, and fills on wet days. It helps, but doesn't replace going out. The rain stays as often as it is.
 

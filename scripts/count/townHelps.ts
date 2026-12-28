@@ -1,8 +1,17 @@
-import { breakfastTable, todays } from "@/src/game/sim/breakfast"
+import {
+  breakfastTable,
+  HELP_THEMSELVES,
+  todays,
+} from "@/src/game/sim/breakfast"
 import { actOf, type Act } from "@/src/game/sim/acts"
 import { TOWN_CONFIG } from "@/src/game/sim/config"
 import type { WholeState } from "@/src/game/sim/state"
 import { lacksFor } from "@/src/game/sim/generator"
+import { pieceIn } from "@/src/game/sim/places"
+import { headsOf } from "@/src/game/sim/portions"
+import { isToPick, stoveOf } from "@/src/game/sim/stove"
+import { pickedOf } from "@/src/game/sim/tonight"
+import type { Dish } from "@/src/sim/dinner"
 import { generatorIn } from "@/src/sim/power"
 import { isAsleep } from "@/src/sim/beds"
 import { hasCart } from "@/src/sim/cart"
@@ -96,6 +105,31 @@ const breakfastFor = (state: WholeState, id: string): Target[] => {
   return [at(larder)]
 }
 
+/**
+ * What they would have for dinner: soup if there would be nothing left for the next day, and a
+ * feast if there is still enough for two days after it.
+ */
+export const dinnerOf = (state: WholeState): Dish => {
+  const { food, offers } = stoveOf(state, config)
+  const heads = headsOf(state).length
+  const leaves = (dish: Dish) => {
+    const { portions, lacks } = offers.find((each) => each.dish === dish)!
+    return lacks === null ? food - portions : -1
+  }
+  if (leaves("feast") >= 2 * heads) return "feast"
+  return leaves("usual") >= heads ? "usual" : "soup"
+}
+
+/** They go to the stove once breakfast is over, if it is to be another than was picked. */
+const dinnerFor = (state: WholeState, id: string): Target[] => {
+  const minute = minutesIntoDay(timeOf(state, config), config)
+  const cooker = pieceIn(innOf(state), "cooker")
+  if (!cooker || !isToPick(state, config) || minute < HELP_THEMSELVES) return []
+  if (dinnerOf(state) === pickedOf(state, config)) return []
+  const isIt = (act: Act) => act.kind === "dinner"
+  return [target("event", "dinner", id, cooker.area, isIt)]
+}
+
 /** A can of fuel, as soon as there is room for it. */
 const fuelFor = (state: WholeState, id: string): Target[] => {
   const at = generatorIn(innOf(state))?.area
@@ -129,6 +163,7 @@ export const helpsInTown: More = {
     return [
       ...talkTo(whole, id),
       ...breakfastFor(whole, id),
+      ...dinnerFor(whole, id),
       ...fuelFor(whole, id),
       ...favorFor(whole, id),
     ]

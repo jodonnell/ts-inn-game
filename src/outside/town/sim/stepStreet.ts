@@ -188,7 +188,7 @@ export const beginStreet = (
     night: {
       ...{ seed: seed >>> 0, began: step, hats: about.hats, places },
       ...(left
-        ? foundAgain(left)
+        ? foundAgain(left, had)
         : { lies: drawLies(map, seed, had), uncovered: {} }),
       ...{ bags: lie, leaves: {}, packs: {}, outdoors: {} },
       ...{ searches: {}, spent: {} },

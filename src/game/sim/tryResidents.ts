@@ -31,7 +31,7 @@ type Begin = (
 ) => WholeState
 
 /** The state with these brought home already, who wait in the lobby, and all heard that they tell. */
-const withHome = (
+export const withHome = (
   world: World,
   state: WholeState,
   all: readonly RescuedId[],
