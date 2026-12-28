@@ -260,6 +260,9 @@ const hasMore = (tray: Tray, { what, fillings = [] }: Breakfast): boolean =>
     (course) => tray[course] !== undefined && !coursesOf(what).includes(course),
   ) || (tray.fillings ?? []).some((each) => !fillings.includes(each))
 
+/** For how many steps a bot runs after a mouse, and then lets it be. */
+const MOUSE = { chased: 1200, leftBe: 3000 } as const
+
 export class Bot {
   private target: Target | null = null
   private way: readonly number[] = []
@@ -283,6 +286,8 @@ export class Bot {
   private tries = 0
   /** What they did last to drive something out, and when. */
   private drove?: Readonly<{ step: number; input: PlayerInput }>
+  /** For how many steps they have been after a mouse, and until when they let it be. */
+  private chase = { steps: 0, restsUntil: 0 }
   /** What they couldn't get at, and until when they leave it. */
   private readonly given = new Map<string, number>()
   private random: number
@@ -708,7 +713,8 @@ export class Bot {
           findRoom(innWorld, place) !== undefined && !isInStreet(inn, place),
       )
     const isRunner = this.hasNoticedNow(state, "mouse", runner !== undefined)
-    if (!isRunner) {
+    if (runner === undefined) this.chase = { steps: 0, restsUntil: 0 }
+    if (!isRunner || state.step < this.chase.restsUntil) {
       if (team.chaser === id) team.chaser = undefined
       return null
     }
@@ -722,6 +728,10 @@ export class Bot {
     if (findRoom(innWorld, place) === undefined) return null
     const seen = this.asFirst(state)
     if (!runner) return null
+    this.chase.steps += 1
+    // Nobody is after one all day that sits where they can't get behind it.
+    if (this.chase.steps > MOUSE.chased)
+      this.chase = { steps: 0, restsUntil: state.step + MOUSE.leftBe }
     // It works its way out anew each time, which takes long: every other step will do.
     const { drove } = this
     const drive = (): PlayerInput => {
