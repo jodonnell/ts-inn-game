@@ -52,7 +52,8 @@ usual game is the same from its opening on: it is what begins with nothing in th
 - On the third day somebody who stays at the inn falls ill (`src/game/sim/events/fever.ts`), and lies in bed until the evening
   after that. With medicine they get better. A glass of water buys some hours, once. Too late, a car comes for them, and they
   pay nothing. Later it may come again, but seldom. Medicine lies out there only for as long as somebody needs it and there
-  is none at the inn or in a backpack: `whenNeeded` of a spot.
+  is none at the inn or in a backpack: `whenNeeded` of a spot. `?event=town-fever` begins just before it, and
+  `?event=town-fever-late` a few hours before the car comes.
 - A guest in the lobby tells of somebody who knocks in the
   bakery at night. What was heard is on a slip at the lower right, with what is on the shelf and where a suitcase lies.
 - Few calls, no evening bill: `src/game/sim/config.ts`.
@@ -101,7 +102,7 @@ comes home with whoever found them, also if the other stays out. They don't come
   From then on guests ring for coffee, towels and the like again. See `luxuries.ts`.
 - While one is out, who is in builds, has dinner and opens the shop as ever. The first dinner doesn't wait for who is out, unless both are.
 - A bell rings, and all guests who are up and in come down to the lobby for 90 minutes, sit there or stand if no seat is left, and are happier by a
-  star for a day. Who is asleep or out isn't fetched, and who is hurt or can't sleep has theirs brought up.
+  star for a day. Who is asleep or out isn't fetched, and who is ill or can't sleep has theirs brought up.
 - There is a steaming pot between candles, a hot cup in every hand, warmer light, and they talk.
 - `src/sim/dinner.ts` has what a dinner is, and knows nothing of the town. `src/game/sim/dinner.ts` says whether there is one.
 
