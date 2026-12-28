@@ -148,8 +148,8 @@ opening one gets to it from the lean-to (see below). One learns by it how it goe
   The inn stands still meanwhile: no step of it is taken. `step` goes on, for the fight and the link, and is set back to a step after they
   left as they come home. So nothing at the inn has to know of it, and there is no second clock. The weather seen out there goes on by `step`, and is
   back where it was too. A friend's window takes a state from before its last one as the one to go on from.
-- It is the one trip that takes both. With `town.isFirstNext` the front door leads out to it, and only once both are there: who is alone at it is
-  told to wait, and the friend to come. Nothing in the game sets that yet.
+- It is the one trip that takes both. The opening leads to it: who has all they need and is out in front of the door waits for the friend for
+  25 seconds, as both are told, and then both go. All other trips are for each alone.
 - One of clay comes once 3 seconds of fuel have run, from out of sight over open ground, 9 to 13 tiles off. Its sign takes a
   second and a half, about three times as long as usual, and its run is slower. Nobody comes after it.
 - Whoever falls gets up again right there after 2 seconds with all they had, and is let be for some seconds.

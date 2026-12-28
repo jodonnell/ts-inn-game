@@ -251,12 +251,3 @@ it("says that the friend is out, for how long still, and that they are down", ()
   show({ ...state, yard: { ...state.yard!, fighters } })
   expect(says()).toBe(text.friendDown)
 })
-
-it("says at the door that the first trip takes both", () => {
-  const noon = atTime(begun(["ann", "bob"]), (24 + 12) * 60)
-  const first = withTown(noon, { isFirstNext: true })
-  const show = mount(withAt(first, innWorld.wayOut!, "ann"))
-  expect(screen.getByText(text.together.wait)).toBeDefined()
-  show(withAt(first, innWorld.wayOut!, "bob"))
-  expect(screen.getByText(text.together.come)).toBeDefined()
-})

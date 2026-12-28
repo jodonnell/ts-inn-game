@@ -82,7 +82,6 @@ const townIn = (world: World): Is<Town> => {
       ),
     ),
     errands: maybe(setOf(isId)),
-    isFirstNext: maybe(isTrue),
     stock: recordOf<Town["stock"]>(
       Object.fromEntries(
         LOOT.map((each) => [each, whole(0, 100_000)]),

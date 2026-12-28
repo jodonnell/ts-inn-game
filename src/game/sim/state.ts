@@ -81,11 +81,6 @@ export type Town = Readonly<{
   nights: number
   /** The last of them, how often they went out on it, and what they left as it was. */
   today?: Readonly<{ day: number; trips: number; left?: Left }>
-  /**
-   * The next trip is the first of all, on which all go together: see firstTrip.ts in
-   * src/outside/town/sim. It is missing before any other.
-   */
-  isFirstNext?: true
   /** What was brought home, has a place of its own and isn't used yet. Money is with that of the inn. */
   stock: Readonly<Record<LootId, number>>
   /** The last day on which there was any of these to go round, and which: see supplies.ts. */

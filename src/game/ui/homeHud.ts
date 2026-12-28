@@ -15,7 +15,7 @@ import { isOut } from "@/src/game/sim/people"
 import { innHas, storeOf } from "@/src/game/sim/storeroom"
 import { hasNoFood, isDry } from "@/src/game/sim/supplies"
 import { daysLeft } from "@/src/game/sim/generator"
-import { atDoorOf, nightMinute } from "@/src/game/sim/stepTown"
+import { nightMinute } from "@/src/game/sim/stepTown"
 import { mapOf } from "@/src/outside/town/sim/theMap"
 import { findRoom, roomAt, type Place, type World } from "@/src/sim/world"
 import {
@@ -58,8 +58,6 @@ export type HomeHud = Readonly<{
   remarks: string | null
   /** The friend, if they are out: how much of their time is left, and whether they are down. */
   friend: Readonly<{ seconds: number; isDown: boolean }> | null
-  /** One of them is at the door for the first trip, which takes both: this one, or the friend. */
-  together: "wait" | "come" | null
   news: NightNews | null
   /** They haven't seen yet what there is in the supply closet. */
   isToLook: boolean
@@ -119,19 +117,6 @@ const friendIn = (
   }
 }
 
-const togetherOf = (
-  world: World,
-  state: WholeState,
-  town: Town,
-  id: string,
-  config: Config,
-): HomeHud["together"] => {
-  if (!town.isFirstNext) return null
-  const there = atDoorOf(world, state, town, config)
-  if (there.length === 0 || there.length === state.players.length) return null
-  return there.includes(id) ? "wait" : "come"
-}
-
 export const homeHudOf = (
   world: World,
   state: WholeState,
@@ -171,7 +156,6 @@ export const homeHudOf = (
     wants: wantsIn(world, state, town, own.place),
     remarks: remarksIn(world, state),
     friend: friendIn(state, id),
-    together: togetherOf(world, state, town, id, config),
     news: town.news?.[id] ?? null,
     isToLook: town.unseen === true,
   }

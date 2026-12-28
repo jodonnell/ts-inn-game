@@ -181,15 +181,13 @@ export const TownHud = ({
   const { talk, prompt, slip, bags, stock, news } = hud
   const placeText = (place: string | null) =>
     (place && text.places[place]) || text.somewhere
-  const says = hud.together
-    ? text.together[hud.together]
-    : hud.isResting
-      ? text.resting
-      : hud.hasBread
-        ? text.carriesBread
-        : hud.isToLook && !talk && !hud.isInBed
-          ? text.looksForFood
-          : null
+  const says = hud.isResting
+    ? text.resting
+    : hud.hasBread
+      ? text.carriesBread
+      : hud.isToLook && !talk && !hud.isInBed
+        ? text.looksForFood
+        : null
   return (
     <div className="hud town-home">
       {!hud.isInBed && (

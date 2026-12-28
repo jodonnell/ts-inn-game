@@ -110,8 +110,8 @@ const errandsOf = (
       : [],
   )
 
-/** Who is at the front door and up, to go out, while one can. */
-export const atDoorOf = (
+/** Who goes out now: whoever is at the front door and up. Nobody waits there for anybody. */
+const goersOf = (
   world: World,
   state: WholeState,
   { errands = [] }: Town,
@@ -129,26 +129,6 @@ export const atDoorOf = (
         !errands.includes(id),
     )
     .map(({ id }) => id)
-}
-
-/**
- * Who goes out now. Nobody waits at the door for anybody but on the first trip of all, which
- * takes all or nobody.
- */
-const goersOf = (
-  world: World,
-  state: WholeState,
-  town: Town,
-  inputs: Inputs,
-  config: Config,
-): readonly string[] => {
-  const goers = atDoorOf(world, state, town, config)
-  if (!town.isFirstNext || goers.length === 0) return goers
-  // Who has left for good isn't waited for, but is there too if they come back.
-  const all = state.players.map(({ id }) => id)
-  const isReady = (id: string) =>
-    goers.includes(id) || inputOf(inputs, id).away === "forGood"
-  return all.every(isReady) ? all : []
 }
 
 /**
@@ -227,9 +207,7 @@ const stepInside = (
   void _
   const told = stepLook(world, about, stepLeaver(before, about, rest))
   const errands = errandsOf(world, about, baked)
-  const goers = goersOf(
-    ...([world, about, { ...baked, errands }, inputs, config] as const),
-  )
+  const goers = goersOf(world, about, { ...baked, errands }, config)
   const talks = talksOn(world, about, told.talks, config, inputs)
   const rests = restingStill(about, baked, inputs)
   const next: Town = {
@@ -242,9 +220,7 @@ const stepInside = (
 }
 
 const goingOut = ({ state, goers }: Inside): WholeState =>
-  goers.length > 0
-    ? goOut(state, state.town!, state.town!.isFirstNext === true, goers)
-    : state
+  goers.length > 0 ? goOut(state, state.town!, false, goers) : state
 
 /**
  * Those who are out as away, for the inn to go on without them. If somebody else minds it, what

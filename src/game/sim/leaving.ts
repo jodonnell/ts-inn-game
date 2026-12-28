@@ -118,8 +118,7 @@ export const goOut = (
   const isCalled = state.players.some(
     (each) => isGoing(each) && each.talk?.guest === CALLER,
   )
-  const { bread, news = {}, looks = {}, isFirstNext: _, ...rest } = town
-  void _
+  const { bread, news = {}, looks = {}, ...rest } = town
   const [newsLeft, looksLeft] = [
     without(news, goers),
     without(looks, goers),
