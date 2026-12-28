@@ -51,14 +51,6 @@ describe("startGame", () => {
     warn.mockRestore()
   })
 
-  it("begins as ever in what is built for players, whatever is asked", async () => {
-    vi.stubEnv("MODE", "production")
-    window.history.replaceState(null, "", "/?new&event=mouse")
-    await start()
-    await soon(() => expect(document.querySelector("canvas")).not.toBeNull())
-    expect(screen.getByText(/^Friday, Spring 13/)).toBeDefined()
-  })
-
   it("begins before the garbage truck comes, if asked to", async () => {
     const address = "/?new&e2e=1&event=garbage"
     window.history.replaceState(null, "", address)
@@ -196,6 +188,34 @@ describe("startGame", () => {
     await soon(() =>
       expect(screen.getByText(/^Friday, Spring 13/)).toBeDefined(),
     )
+  })
+
+  it.each(["/", "/?new", "/?new&event=mouse"])(
+    "begins with the opening if nothing is asked for that players can have: %s",
+    async (address) => {
+      vi.stubEnv("MODE", "production")
+      window.history.replaceState(null, "", address)
+      await start()
+      await soon(() => expect(screen.getByText(/to skip/)).toBeDefined(), {
+        timeout: 15_000,
+      })
+    },
+  )
+
+  it("begins without a town if asked for the classic game", async () => {
+    vi.stubEnv("MODE", "production")
+    window.history.replaceState(null, "", "/?new&event=classic")
+    await start()
+    await soon(() =>
+      expect(screen.getByText(/^Friday, Spring 13/)).toBeDefined(),
+    )
+    expect(screen.queryByText(/to skip/)).toBeNull()
+  })
+
+  it("begins without a town in a browser test that asks for nothing", async () => {
+    window.history.replaceState(null, "", "/?new&e2e=1")
+    await start()
+    expect(stateNow()!.town).toBeUndefined()
   })
 
   it("begins as the chef comes in, if asked to", async () => {
