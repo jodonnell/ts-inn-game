@@ -209,6 +209,11 @@ export const createFog = (ground: Ground) => {
       uniforms.uUnseen.value.set(...UNSEEN.night.is).lerp(byDay.is, day)
       uniforms.uTint.value.set(...UNSEEN.night.tint).lerp(byDay.tint, day)
     },
+    /** Has all be as bright as if it were seen, until it is lightened again. */
+    showAll() {
+      uniforms.uUnseen.value.set(1, 1, 1)
+      uniforms.uTint.value.set(1, 1, 1)
+    },
     isInSight: (point: Point) =>
       eyes !== null && isSeen(ground, eyes, eyes.look, point),
     forget: known.forget,

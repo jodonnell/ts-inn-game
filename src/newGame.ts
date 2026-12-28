@@ -63,16 +63,24 @@ import { createEventAudio } from "@/src/game/ui/eventAudio"
 import { createGeneratorView } from "@/src/game/render/generator"
 import { createBreakfastView, withBurdens } from "@/src/game/render/breakfast"
 import { createLanternView } from "@/src/game/render/lantern"
+import { createDoorstep } from "@/src/game/render/doorstep"
+import { createNightLight } from "@/src/game/render/nightLight"
 import { createLarderView } from "@/src/game/render/larder"
+import { createOpeningGuide } from "@/src/game/render/openingGuide"
 import { createOpeningThings } from "@/src/game/render/openingThings"
-import { createOpeningLights, lookAtSign } from "@/src/game/render/titlePicture"
+import {
+  asSeenOutside,
+  createOpeningLights,
+  isSeenOutside,
+  lookAtSign,
+} from "@/src/game/render/titlePicture"
 import { createScrubberView } from "@/src/game/render/scrubber"
 import { createTrophyView } from "@/src/game/render/trophy"
 import { createSkipping, type Skipping } from "@/src/game/session/skipping"
 import { mountUi } from "@/src/game/ui"
 import { createAirAudio } from "@/src/game/ui/airAudio"
 import { createOpeningAudio } from "@/src/game/ui/openingAudio"
-import { openingHudOf, stepsSince } from "@/src/game/ui/openingHud"
+import { openingHudOf } from "@/src/game/ui/openingHud"
 import type { Notice } from "@/src/game/ui/App"
 import { hasOwnWindow } from "@/src/ui/ownWindow"
 import type { GameMenuOptions } from "@/src/shared/ui/GameMenu"
@@ -427,11 +435,10 @@ const showGame = ({
     stillHere: game.stillHere,
     getZoom: zoom.level,
     ...{ container, doorCards, isShown, withOthers: asDrawn },
-    lookAway: (state, alpha, isCalm) =>
-      lookAtSign(innWorld, state, alpha, isCalm, playerId),
     more: [
       ...[createTrophyView, createLarderView, createGeneratorView],
       ...[createLanternView, createOpeningThings, createOpeningLights],
+      ...[createNightLight, createOpeningGuide, createDoorstep],
       ...[createBreakfastView, createEventsView, createScrubberView],
     ],
     onDraw: pictures.show,
@@ -527,7 +534,10 @@ const showTown = (
       if (isReady) game.start()
     },
   }
-  const isShown = () => !isOutNow()
+  /** Whether the outside is drawn, also for the title, for which nobody has to be there. */
+  const isOutDrawn = (state: WholeState) =>
+    isOutIn(state) || isSeenOutside(state)
+  const isShown = () => !isOutDrawn(game.getFrame().current)
   const leaveHome = fight.atHome(() => {
     const now = game.getFrame().current
     const { town, players } = now
@@ -547,15 +557,27 @@ const showTown = (
   const unhear = events ? game.watch(events.follow) : () => {}
   const air = inn.playing && createAirAudio(innWorld, playerId)
   const unhum = air ? game.watch(air.follow) : () => {}
+  const inStreet = streetOf(playerId)
   const street =
     inn.playing &&
     showYard({
       ...{ looks: LOOKS, home: HOME_LOOK },
-      ...{ game: placed(streetOf(playerId)), playerId, controls, fight },
+      ...{
+        game: placed((state) =>
+          state.town?.opening?.at === "title"
+            ? asSeenOutside(state, isCalmNow())
+            : inStreet(state),
+        ),
+        playerId,
+        controls,
+        fight,
+      },
       container: streetStage,
       ...{ locale: localeNow(), minuteOf: minuteOutside },
       nowOf: (state, alpha) => nowOf(asOfMorning(state), alpha),
       strikesOf: (state) => strikesOut(asOfMorning(state)),
+      postcardOf: (_, alpha) =>
+        lookAtSign(game.getFrame().current, alpha, isCalmNow()),
       calledFor: () => calledFor(game.getFrame().current, playerId),
       forStreet: game.getFrame().current.players.map(({ id }) => id),
       musicSetting: options.memory.music(),
@@ -566,12 +588,13 @@ const showTown = (
    */
   let was: boolean | null = null
   const unwatch = game.watch((state) => {
+    const isDrawn = isOutDrawn(state)
+    innStage.hidden = isDrawn
+    streetStage.hidden = !isDrawn
     const isNow = isOutIn(state)
     if (isNow === was) return
     const isFirst = was === null
     was = isNow
-    innStage.hidden = isNow
-    streetStage.hidden = !isNow
     street?.setShown(isNow)
     if (isNow) inn.quiet?.()
     if (!isFirst) onSwap()
@@ -605,7 +628,6 @@ const showTown = (
     opening: {
       watch: game.watch,
       now: () => openingHudOf(innWorld, game.getFrame().current, playerId),
-      since: () => stepsSince(game.getFrame().current),
       held: options.skipping.share,
     },
     onOpen(isOpen: boolean) {

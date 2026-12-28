@@ -23,6 +23,8 @@ export const createRaidView = (arena: Arena) => {
     },
     /** From 0 at night to 1 by day, how light it is where nobody looks. */
     lighten: fog.lighten,
+    /** Until it is lightened again nothing is darker for not being seen. */
+    showAll: fog.showAll,
     isInSight: fog.isInSight,
     /** How much is to be seen of somebody at this place, from 0 to 1. */
     shown: (id: string, place: Point) =>

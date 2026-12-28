@@ -16,7 +16,7 @@ import { carriedBy, type Carried, type Lying } from "@/src/sim/litter"
 import type { LuggageKind } from "@/src/sim/luggage"
 import type { GameState } from "@/src/sim/state"
 import { toDoFor } from "@/src/sim/toDo"
-import { whereItGoes, type Goal } from "@/src/sim/whereTo"
+import { whereItGoes, type Goal, type WhereTo } from "@/src/sim/whereTo"
 import {
   middleOf,
   roomAt,
@@ -302,11 +302,18 @@ export type GoalMarks = Readonly<{
   group: Group
   /** Makes those of a room: see `MarksOfRoom`. */
   ofRoom: (stage: Pick<Stage, "world" | "inn">, map: string) => MarksOfRoom
+  /**
+   * One round something of this shape, where that is, which is hidden until whoever asks for
+   * it shows it. Uses the shape up.
+   */
+  mark: (shape: BufferGeometry, name: string) => Group
   show: (
     frame: Frame,
     playerId: string,
     seconds: number,
     isCalm: boolean,
+    /** Where the player is to go, if that isn't up to what they have in hand. */
+    led?: WhereTo,
   ) => void
   /** Frees all but the shapes, which go with the scene they are in. */
   dispose: () => void
@@ -470,11 +477,12 @@ export const createGoalMarks = (
 
   return {
     ...{ group, ofRoom },
-    show({ previous, current, alpha }, playerId, seconds, isCalm) {
+    mark: (shape, name) => goalMarks.add(pictured(shape), name),
+    show({ previous, current, alpha }, playerId, seconds, isCalm, led) {
       const player = current.players.find(({ id }) => id === playerId)
       const own = player && roomAt(here.world, player.place)
       const { goals, door } = player
-        ? whereItGoes(here.world, current, player, config)
+        ? (led ?? whereItGoes(here.world, current, player, config))
         : { goals: [], door: null }
       const toDo = player
         ? toDoFor(here.world, current, player, config)
