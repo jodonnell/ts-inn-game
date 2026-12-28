@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { stateOf } from "@/src/sim/check"
 import { CONFIG, type Config } from "@/src/sim/config"
+import { workerOf } from "@/src/sim/cleaners"
 import { cleanersIn, CHEF, LYLE } from "@/src/sim/hiring"
 import { SALLY } from "@/src/sim/housework"
 import { carriedBy } from "@/src/sim/litter"
@@ -187,6 +188,15 @@ describe("who cleans a wing, and lives in", () => {
         roomAt(grownInn, hereIn(last)!.place),
     )
     expect(stateOf(last, world)).toBe(last)
+  })
+
+  it("has the rooms of every wing to do that is there, as nobody else lives in", () => {
+    const all = Object.values(world.wings!).filter(({ cleaner }) => cleaner)
+    expect(all.length).toBeGreaterThan(1)
+    const rooms = (inn: typeof CONFIG) =>
+      workerOf(world, HER, inn).wing!.guestRooms
+    expect(rooms(config)).toEqual(all.flatMap(({ guestRooms }) => guestRooms))
+    expect(rooms(CONFIG)).toEqual(wing.guestRooms)
   })
 
   it("has nothing to do before it is open", () => {

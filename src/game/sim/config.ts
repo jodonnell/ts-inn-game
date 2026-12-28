@@ -23,8 +23,8 @@ export const TOWN_CONFIG: Config = {
   },
   // The game on top draws what a day brings: see events/draw.ts.
   troubles: { ...CONFIG.troubles, fromDay: NEVER },
-  // They are found out there, and live at the inn: see residents.ts.
-  residentStaff: ["sally", "lyle", "auguste"],
+  // They are found out there, and live at the inn: see residents.ts. Only Mortimer isn't, as Ramona does his work too.
+  residentStaff: ["sally", "lyle", "auguste", "ramona", "mortimer"],
   phone: { ...CONFIG.phone, callsPerDay: { from: 1, to: 3 } },
   // Nobody orders food to their room.
   breakfast: { ...CONFIG.breakfast, ordersFrom: NEVER },

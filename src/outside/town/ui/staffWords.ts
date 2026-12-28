@@ -7,7 +7,7 @@ import type { Locale } from "@/src/shared/ui/locale"
  * goes into the words of the town: see townWords.ts.
  */
 
-type StaffId = "sally" | "lyle" | "auguste"
+type StaffId = "sally" | "lyle" | "auguste" | "ramona"
 /** Which lines are theirs. */
 type StaffLineId = Extract<LineId, `${StaffId}${string}`>
 
@@ -93,9 +93,9 @@ export const STAFF_WORDS: Readonly<Record<Locale, StaffWords>> = {
         "I've kept one egg warm ever since. I'd like to cook for people who sit still.",
       ],
       augusteTells: [
-        "The mechanic at the gas station won a painting at cards. It's in his locker, in the garage.",
-        "He's afraid of who lost it.",
-        "He still stands there, at his bench. I wouldn't ask him about it.",
+        "There's a woman where I was. She does the bunks, behind the kitchen. She makes the beds, every morning.",
+        "Nobody sleeps in them. So she makes them again.",
+        "She told me my apron was a disgrace. I'd like to hear it once more.",
       ],
       augusteWorks: ["Out of my kitchen! Or at least out of my way."],
       augusteRests: [
@@ -120,6 +120,38 @@ export const STAFF_WORDS: Readonly<Record<Locale, StaffWords>> = {
       ],
       augusteCannot: [
         "You've a larder, and you've a table. In between there should be a kitchen. Build one, and wake me.",
+      ],
+      ramonaThanks: [
+        "Your shoes are muddy. I'll overlook it once.",
+        "I ran cruise ships. Then somebody told me that the woods were quieter.",
+        "Three beds, made every morning, and nobody ever slept in one. I've never had better guests.",
+      ],
+      ramonaTells: [
+        "One cleans round people. They forget that one is there.",
+        "The mechanic at the gas station won a painting at cards. It's in his locker, in the garage.",
+        "He still stands at his bench. He doesn't wish to discuss it.",
+      ],
+      ramonaWorks: ["Stand clear, please."],
+      ramonaRests: ["Nothing left to clean. I ran cruise ships."],
+      ramonaHasNoRoom: [
+        "I can't keep a house in order in which I haven't got a door to shut.",
+      ],
+      ramonaGetsRoom: [
+        "I've made the bed again. It was nearly right.",
+        "I begin at nine, and I'm never late. Please don't be in the way.",
+      ],
+      ramonaIsHungry: [
+        "I don't work on an empty stomach. It makes a noise, and people turn round.",
+      ],
+      ramonaIsThirsty: [
+        "The bucket needs water, and so do I. The bucket can wait.",
+      ],
+      ramonaInDark: [
+        "I can't see whether it's clean. So I must assume that it isn't.",
+      ],
+      ramonaInBadAir: ["I feel faint. I don't approve of it."],
+      ramonaCannot: [
+        "These few rooms are taken care of. Build a wing, and I'll keep it.",
       ],
     },
     people: {
@@ -192,6 +224,28 @@ export const STAFF_WORDS: Readonly<Record<Locale, StaffWords>> = {
           hides: ["The chef is out.", "Not until they've washed their hands."],
         },
       },
+      ramona: {
+        name: "Ramona",
+        came: "Ramona came home with you.",
+        says: {
+          waits: [
+            "Please wipe your shoes.",
+            "Stand clear, please.",
+            "This bed is made. Keep it so.",
+          ],
+          follows: [
+            "I've seen worse decks.",
+            "I'd like to be there by nine.",
+            "Somebody should rake this forest.",
+          ],
+          ducks: ["This ground isn't clean.", "Very well. Briefly."],
+          flees: ["Excuse me. Excuse me!", "None of this is in order!"],
+          hides: [
+            "I'm not to be disturbed.",
+            "They'll have to come back later.",
+          ],
+        },
+      },
     },
     tasks: {
       sally:
@@ -199,6 +253,8 @@ export const STAFF_WORDS: Readonly<Record<Locale, StaffWords>> = {
       lyle: "Somebody tries to start a van every morning, in the loggers' yard past the ambulance.",
       auguste:
         "Somebody shouts at an egg in the loggers' house, past the ambulance.",
+      ramona:
+        "Somebody makes the bunks in the loggers' house, past the ambulance. Nobody sleeps in them.",
     },
   },
   es: {
@@ -267,9 +323,9 @@ export const STAFF_WORDS: Readonly<Record<Locale, StaffWords>> = {
         "Desde entonces tengo un huevo al calor. Me gustaría cocinar para gente que se quede sentada.",
       ],
       augusteTells: [
-        "El mecánico de la gasolinera ganó un cuadro a las cartas. Está en su taquilla, en el taller.",
-        "Tiene miedo de quien lo perdió.",
-        "Sigue ahí, en su banco. Yo no le preguntaría por él.",
+        "Hay una mujer donde yo estaba. Se ocupa de las literas, detrás de la cocina. Hace las camas, cada mañana.",
+        "Nadie duerme en ellas. Así que las vuelve a hacer.",
+        "Me dijo que mi delantal era una vergüenza. Me gustaría oírlo otra vez.",
       ],
       augusteWorks: ["¡Fuera de mi cocina! O al menos, de en medio."],
       augusteRests: ["El próximo desayuno es mañana. Ya lo estoy pensando."],
@@ -294,6 +350,36 @@ export const STAFF_WORDS: Readonly<Record<Locale, StaffWords>> = {
       ],
       augusteCannot: [
         "Tienes una despensa y tienes una mesa. En medio debería haber una cocina. Constrúyela y despiértame.",
+      ],
+      ramonaThanks: [
+        "Trae barro en los zapatos. Se lo paso una vez.",
+        "Yo llevaba cruceros. Luego alguien me dijo que en el bosque había más calma.",
+        "Tres camas, hechas cada mañana, y nadie durmió nunca en ninguna. Jamás he tenido mejores huéspedes.",
+      ],
+      ramonaTells: [
+        "Una limpia alrededor de la gente. Se olvidan de que está.",
+        "El mecánico de la gasolinera ganó un cuadro a las cartas. Está en su taquilla, en el taller.",
+        "Sigue en su banco. No desea hablar de ello.",
+      ],
+      ramonaWorks: ["Apártense, por favor."],
+      ramonaRests: ["No queda nada que limpiar. Yo llevaba cruceros."],
+      ramonaHasNoRoom: [
+        "No puedo llevar una casa en la que no tengo ni una puerta que cerrar.",
+      ],
+      ramonaGetsRoom: [
+        "He vuelto a hacer la cama. Estaba casi bien.",
+        "Empiezo a las nueve, y nunca llego tarde. Por favor, no estorben.",
+      ],
+      ramonaIsHungry: [
+        "Con el estómago vacío no trabajo. Hace ruido, y la gente se da la vuelta.",
+      ],
+      ramonaIsThirsty: [
+        "El cubo necesita agua, y yo también. El cubo puede esperar.",
+      ],
+      ramonaInDark: ["No veo si está limpio. Así que debo suponer que no."],
+      ramonaInBadAir: ["Me siento desfallecer. No lo apruebo."],
+      ramonaCannot: [
+        "De estas pocas habitaciones ya se ocupan. Construya un ala, y yo la llevo.",
       ],
     },
     people: {
@@ -366,6 +452,25 @@ export const STAFF_WORDS: Readonly<Record<Locale, StaffWords>> = {
           hides: ["El chef no está.", "Hasta que no se laven las manos, no."],
         },
       },
+      ramona: {
+        name: "Ramona",
+        came: "Ramona ha venido contigo.",
+        says: {
+          waits: [
+            "Límpiese los zapatos, por favor.",
+            "Apártense, por favor.",
+            "Esta cama está hecha. Que siga así.",
+          ],
+          follows: [
+            "He visto cubiertas peores.",
+            "Me gustaría llegar antes de las nueve.",
+            "Alguien debería rastrillar este bosque.",
+          ],
+          ducks: ["Este suelo no está limpio.", "Está bien. Un momento."],
+          flees: ["Disculpen. ¡Disculpen!", "¡Aquí no hay nada en orden!"],
+          hides: ["No se me puede molestar.", "Tendrán que volver más tarde."],
+        },
+      },
     },
     tasks: {
       sally:
@@ -373,6 +478,8 @@ export const STAFF_WORDS: Readonly<Record<Locale, StaffWords>> = {
       lyle: "Alguien intenta arrancar una furgoneta cada mañana, en el patio de los leñadores, pasada la ambulancia.",
       auguste:
         "Alguien le grita a un huevo en la casa de los leñadores, pasada la ambulancia.",
+      ramona:
+        "Alguien hace las literas en la casa de los leñadores, pasada la ambulancia. Nadie duerme en ellas.",
     },
   },
 }
@@ -415,6 +522,16 @@ export const STAFF_OF_OLD: Readonly<
         "I've kept one egg warm ever since. I'd like to cook for people who sit still.",
       ],
       augusteTells: [
+        "There's a woman in the Grand Hotel. She makes the beds, every morning.",
+        "Nobody sleeps in them. So she makes them again.",
+        "She told me my apron was a disgrace. I'd like to hear it once more.",
+      ],
+      ramonaThanks: [
+        "Your shoes are muddy. I'll overlook it once.",
+        "I ran cruise ships. Then somebody told me that a hotel was quieter.",
+        "Every bed made, every morning, and nobody ever slept in one. I've never had better guests.",
+      ],
+      ramonaTells: [
         "One cleans round people. They forget that one is there.",
         "The best room where I was had brioche every Sunday, and never once looked at the price.",
         "Whatever they had is still in there. So are they. They have never checked out.",
@@ -424,6 +541,8 @@ export const STAFF_OF_OLD: Readonly<
       sally: "Somebody sweeps at night, at the fair.",
       lyle: "One blow with a hammer, and then nothing for an hour. At the school.",
       auguste: "Somebody shouts at an egg at the station.",
+      ramona:
+        "Somebody makes the beds in the Grand Hotel. Nobody sleeps in them.",
     },
   },
   es: {
@@ -454,6 +573,16 @@ export const STAFF_OF_OLD: Readonly<
         "Desde entonces tengo un huevo al calor. Me gustaría cocinar para gente que se quede sentada.",
       ],
       augusteTells: [
+        "Hay una mujer en el Gran Hotel. Hace las camas, cada mañana.",
+        "Nadie duerme en ellas. Así que las vuelve a hacer.",
+        "Me dijo que mi delantal era una vergüenza. Me gustaría oírlo otra vez.",
+      ],
+      ramonaThanks: [
+        "Trae barro en los zapatos. Se lo paso una vez.",
+        "Yo llevaba cruceros. Luego alguien me dijo que en un hotel había más calma.",
+        "Todas las camas hechas, cada mañana, y nadie durmió nunca en ninguna. Jamás he tenido mejores huéspedes.",
+      ],
+      ramonaTells: [
         "Una limpia alrededor de la gente. Se olvidan de que está.",
         "La mejor habitación de donde yo estaba pedía brioche todos los domingos, y nunca miró el precio.",
         "Lo que tenían sigue dentro. Y ellos también. Nunca dejaron la habitación.",
@@ -463,6 +592,7 @@ export const STAFF_OF_OLD: Readonly<
       sally: "Alguien barre de noche en la feria.",
       lyle: "Un martillazo, y luego nada durante una hora. En la escuela.",
       auguste: "Alguien le grita a un huevo en la estación.",
+      ramona: "Alguien hace las camas en el Gran Hotel. Nadie duerme en ellas.",
     },
   },
 }

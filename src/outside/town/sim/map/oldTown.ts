@@ -40,6 +40,8 @@ export const OLD_TOWN: Plan = {
     lyle: { x: 26, y: 52 },
     // At the station
     auguste: { x: 57.6, y: 21 },
+    // In the Grand Hotel
+    ramona: { x: 27.5, y: 21 },
   },
   lakeside: LAKESIDE.lakeside,
   solids: LAKESIDE.solids,

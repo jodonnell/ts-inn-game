@@ -210,6 +210,29 @@ export const RESIDENTS: Readonly<Record<RescuedId, Who>> = {
       ...{ food: "augusteIsHungry", water: "augusteIsThirsty" },
     },
   },
+  ramona: {
+    look: 22,
+    // As she comes and goes where she is hired
+    routine: [
+      { from: 0, at: "bed" },
+      { from: 7 * 60, at: "seat" },
+      { from: 9 * 60, at: "work" },
+      { from: 17 * 60, at: "seat" },
+      { from: 21 * 60 + 45, at: "bed" },
+    ],
+    hereIn: ({ cleaners }) => cleaners?.ramona?.here,
+    // There has to be a wing for her to clean.
+    canWork: ({ wings = {} }) =>
+      Object.values(wings).some(({ isOpen }) => isOpen),
+    ...{ thanks: "ramonaThanks", tells: "ramonaTells" },
+    says: {
+      ...{ work: "ramonaWorks", rest: "ramonaRests" },
+      ...{ cannot: "ramonaCannot", getsRoom: "ramonaGetsRoom" },
+      ...{ room: "ramonaHasNoRoom", light: "ramonaInDark" },
+      air: "ramonaInBadAir",
+      ...{ food: "ramonaIsHungry", water: "ramonaIsThirsty" },
+    },
+  },
 }
 
 /** The room that is theirs, by its name. */

@@ -227,10 +227,10 @@ const stepInside = (
   const isSame =
     guests.length === stepped.guests.length &&
     guests.every((guest, i) => guest === stepped.guests[i])
-  const kept = withoutReports(
-    { ...stepped, guests: isSame ? stepped.guests : guests },
-    config,
-  )
+  const kept = withoutReports({
+    ...stepped,
+    guests: isSame ? stepped.guests : guests,
+  })
   const paid = stepBarter(world, was.guests, kept, config)
   const patient = stepPatient(world, paid, paid.town!, config)
   const supplied = stepSupplies(stepBreakfast(world, patient, config), config)

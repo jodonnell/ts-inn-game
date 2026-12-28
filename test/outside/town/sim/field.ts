@@ -34,6 +34,7 @@ export const FIELD: TownMap = {
     sally: at(40, 8),
     lyle: at(40, 16),
     auguste: at(40, 24),
+    ramona: at(30, 24),
   },
   home: {
     door: { ...at(0, 14), width: 2 * TILE, height: 2 * TILE },

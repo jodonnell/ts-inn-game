@@ -1,13 +1,11 @@
 import { describe, expect, it } from "vitest"
 import { stateOf } from "@/src/game/sim/check"
 import { TOWN_CONFIG as config } from "@/src/game/sim/config"
-import { comeIn, goOut } from "@/src/game/sim/leaving"
 import { behindDesk, withShopOpen } from "@/src/game/sim/shopByDay"
 import type { WholeState } from "@/src/game/sim/state"
 import { homeHudOf } from "@/src/game/ui/homeHud"
 import { NO_INPUT, type Inputs } from "@/src/shared/sim/input"
 import { dayOf, timeOf } from "@/src/sim/clock"
-import { LYLE } from "@/src/sim/hiring"
 import { moneyOf } from "@/src/sim/money"
 import { askedOf, pageOf } from "@/src/sim/report"
 import { innWorld as world } from "@/src/sim/rooms"
@@ -76,9 +74,6 @@ describe.each([{ players: ["ann"] }, { players: ["ann", "bob"] }])(
       expect(next.players[0].owns).toContain("runningShoes")
       expect(moneyOf(next)).toBeLessThan(moneyOf(open))
       expect(shopOf(next)).toBe("shop")
-      // Whoever is hired by day begins on the next.
-      const hired = after(open, 1, says(LYLE))
-      expect(hired.handyman?.hired).toEqual([today(open) + 1])
     })
 
     it("closes with its key, and for who walks off, but not for who turns a page", () => {
@@ -125,35 +120,3 @@ describe.each([{ players: ["ann"] }, { players: ["ann", "bob"] }])(
     })
   },
 )
-
-it("has who is hired there paid as somebody goes to bed, and Sally for nothing", () => {
-  const start = there(["ann"], 22 * 60)
-  const day = today(start)
-  const paid = (state: WholeState) => {
-    const bed = { ...state.players[0], inBed: day, reads: 0 }
-    const next = after({ ...state, players: [bed] }, 1)
-    expect(after(next, 5).spent.wages).toBe(next.spent.wages)
-    return next.spent.wages - state.spent.wages
-  }
-  expect(paid(start)).toBe(0)
-  const { handyman: hired } = after(ready(["ann"]), 1, says(LYLE))
-  const handyman = { ...hired!, hired: [day] }
-  expect(paid({ ...start, handyman })).toBe(config.handyman.perDay)
-})
-
-it("has them paid as well as all come home only at night, or fall", () => {
-  const start = there(["ann"], 11 * 60)
-  const { handyman: hired } = after(ready(["ann"]), 1, says(LYLE))
-  const handyman = { ...hired!, hired: [today(start)] }
-  const wagesAt = (minute: number, how: "home" | "down") => {
-    const at = atTime({ ...start, handyman }, minute)
-    const out = goOut(at, at.town!)
-    const home = comeIn(world, out, ["ann"], how, config)
-    return home.spent.wages - start.spent.wages
-  }
-  expect(wagesAt(24 * 60 + 60, "home")).toBe(config.handyman.perDay)
-  expect(wagesAt(23 * 60, "down")).toBe(config.handyman.perDay)
-  // The day isn't over yet.
-  expect(wagesAt(20 * 60, "home")).toBe(0)
-  expect(wagesAt(12 * 60, "down")).toBe(0)
-})

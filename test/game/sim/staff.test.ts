@@ -6,10 +6,20 @@ import { stateOf } from "@/src/game/sim/check"
 import { TOWN_CONFIG as CONFIG } from "@/src/game/sim/config"
 import { forBreakfast, headsOf, portionsOf } from "@/src/game/sim/portions"
 import { bakesAt, lobbySeats } from "@/src/game/sim/places"
-import { nextToFind, RESIDENTS, withHousemates } from "@/src/game/sim/residents"
+import {
+  asTheyDo,
+  nextToFind,
+  RESIDENTS,
+  withHousemates,
+} from "@/src/game/sim/residents"
 import type { WholeState } from "@/src/game/sim/state"
 import { lineOf } from "@/src/outside/town/sim/lines"
 import { RESCUED, type RescuedId } from "@/src/outside/town/sim/place"
+import { todayOf } from "@/src/sim/clock"
+import { CONFIG as CLASSIC, type Config } from "@/src/sim/config"
+import { CHEF, cleanersIn, LYLE } from "@/src/sim/hiring"
+import { wagesOf } from "@/src/sim/money"
+import { worldOf } from "@/src/sim/wings"
 import { innWorld } from "@/src/sim/rooms"
 import { isLivingIn } from "@/src/sim/livingIn"
 import { isFullyClean } from "@/src/sim/faults"
@@ -41,11 +51,13 @@ const press = { ann: pressing }
 const STAFF = [
   ["sally", ({ maid }: GameState) => maid.here],
   ["lyle", ({ handyman }: GameState) => handyman?.here],
+  ["ramona", ({ cleaners }: GameState) => cleaners?.ramona?.here],
 ] as const
 const HEARD = RESCUED.flatMap((who) => {
   const { hears } = lineOf(RESIDENTS[who].tells)
   return [who, ...(hears ? [hears] : [])]
 })
+const today = (state: WholeState) => todayOf(state, CONFIG)
 /** The day after that on which one of them has got a room, so late, with work to do. */
 const day = (who: RescuedId, minute: number, hasKitchen = true): WholeState => {
   const first = begun(["ann"], undefined, hasKitchen)
@@ -53,8 +65,12 @@ const day = (who: RescuedId, minute: number, hasKitchen = true): WholeState => {
     heard: [...new Set(HEARD)],
   })
   const dirty = withMess(emptied(home, "room-2"), ["room-2"])
-  // With all cobwebs there are
-  return atTime({ ...dirty, webs: {} } as WholeState, 24 * HOUR + minute)
+  // With all cobwebs there are, and a wing that opens on that day for who works only there
+  const [wing] = Object.keys(innWorld.wings!)
+  const wings = { [wing]: { opensOn: today(home) + 1 } }
+  const more = { webs: {}, ...(who === "ramona" && { wings }) }
+  const next = atTime({ ...dirty, ...more } as WholeState, 24 * HOUR + minute)
+  return who === "ramona" ? after(next, 1) : next
 }
 const ofAll = <T>(all: readonly Readonly<{ id: string }>[], is: T) =>
   Object.fromEntries(all.map(({ id }) => [id, is]))
@@ -118,9 +134,8 @@ describe.each(STAFF)("%s", (who, hereIn) => {
       const idle = after(without, 80)
       expect(hereIn(idle)).toBeUndefined()
       expect(stateOf(idle, innWorld)).not.toBeNull()
-      const { place } = idle.town!.residents[who]!
-      const said = after(withAt(idle, place), 1, press)
-      expect(said.town!.talks.ann?.line).toBe(RESIDENTS[who].says[what])
+      const line = asTheyDo(worldOf(innWorld, idle), idle, who, CONFIG)
+      expect(line).toBe(RESIDENTS[who].says[what])
     },
   )
 
@@ -199,6 +214,51 @@ describe("Lyle", () => {
     const start = day("lyle", beginsAt("lyle") + 10)
     const later = after(start, 200)
     expect(later.handyman!.turnsUp).toBeUndefined()
+  })
+})
+
+describe("Ramona", () => {
+  it("misses a wing to clean until there is one, and says so", () => {
+    const small = livingHere(begun(), { ramona: { thanked: ["ann"] } })
+    const start = atTime(
+      withTown(small, { heard: [...new Set(HEARD)] }),
+      24 * HOUR + beginsAt("ramona") + 10,
+    )
+    const idle = after(start, 60)
+    expect(idle.cleaners).toBeUndefined()
+    const said = after(
+      withAt(idle, idle.town!.residents.ramona!.place),
+      ...([1, press] as const),
+    )
+    expect(said.town!.talks.ann?.line).toBe("ramonaCannot")
+  })
+})
+
+/** On an evening on which each of them could be hired elsewhere. */
+describe("the staff of either game", () => {
+  const wings = Object.fromEntries(
+    Object.keys(innWorld.wings!).map((name) => [name, { opensOn: 0 }]),
+  )
+  const state = { ...day("sally", beginsAt("sally")), wings }
+  const [ann] = state.players
+  const handsIn = (config: Config) =>
+    waresFor(innWorld, state, ann, config).flatMap((ware) =>
+      "hand" in ware ? [ware.hand] : [],
+    )
+  const all: readonly string[] = [LYLE, CHEF, ...cleanersIn(CLASSIC)]
+
+  it("is hired and paid in the one without a town", () => {
+    expect(handsIn(CLASSIC).toSorted()).toEqual(all.toSorted())
+    expect(CLASSIC.residentStaff).toEqual([])
+    expect(wagesOf(state, today(state), CLASSIC).due).toBeGreaterThan(0)
+  })
+
+  it("is neither in the one with it, where all but one of two of a kind are found", () => {
+    expect(handsIn(CONFIG)).toEqual([])
+    expect(wagesOf(state, today(state), CONFIG).due).toBe(0)
+    const found: readonly string[] = RESCUED
+    const left = ["sally", ...all].filter((id) => !found.includes(id))
+    expect(left).toEqual(cleanersIn(CONFIG).slice(1))
   })
 })
 

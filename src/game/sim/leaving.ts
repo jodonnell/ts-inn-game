@@ -11,7 +11,7 @@ import { CALLER } from "@/src/sim/booked"
 import { withoutCall } from "@/src/sim/bookings"
 import { isAnywhere, isLostAndNeeded } from "./projects"
 import type { Config } from "@/src/sim/config"
-import { payWages, withEarned } from "@/src/sim/money"
+import { withEarned } from "@/src/sim/money"
 import type { Player } from "@/src/sim/state"
 import { isArm } from "@/src/outside/town/sim/arming"
 import { leftBehind } from "@/src/outside/town/sim/bags"
@@ -335,9 +335,6 @@ export const comeIn = (
           ...(!isIn(each.id) && { sleepsUntil }),
         }
   })
-  // The staff is paid as a day is over, which it is for who lies down until the morning.
-  const isDayOver = ids.some((id) => !isUp(id)) && awake >= DAY.midnight
-  const { spent } = isDayOver ? payWages(paid, day, config) : paid
   // Whoever is brought home comes in with whoever is on their feet.
   const { place } =
     players.find(({ id }) => isUp(id)) ?? players.find(({ id }) => comes(id))!
@@ -353,7 +350,7 @@ export const comeIn = (
   const isOver = Object.keys(yard.fighters).length === 0
   const { captive, stray, ...nightOn } = night
   const next: WholeState = {
-    ...{ ...paid, spent, players, ...(!isOver && { yard }) },
+    ...{ ...paid, players, ...(!isOver && { yard }) },
     town: {
       ...town,
       people: {

@@ -92,6 +92,7 @@ const townIn = (world: World): Is<Town> => {
     sally: 0,
     lyle: 0,
     auguste: 0,
+    ramona: 0,
     villa: 0,
     fridge: 0,
   })
@@ -172,6 +173,7 @@ const townIn = (world: World): Is<Town> => {
         sally: isOne,
         lyle: isOne,
         auguste: isOne,
+        ramona: isOne,
       },
     }),
     bread: maybe(

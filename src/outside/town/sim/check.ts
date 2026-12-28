@@ -96,6 +96,7 @@ export const isRescued = keyOf<RescuedId>({
   sally: 0,
   lyle: 0,
   auguste: 0,
+  ramona: 0,
 })
 export const isLeft = recordOf<Left>({
   ...{ ...LEFT, hides: maybe(isRescued) },

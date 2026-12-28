@@ -227,13 +227,10 @@ describe("no air for two", () => {
     expect(stateOf(now, innWorld)).not.toBeNull()
   })
 
-  /** With ben out there, and staff who are to be paid. */
+  /** With ben out there. */
   const caught = (hour: number) => {
     const inn = nearly(TWO, HAS, hour)
-    const day = todayOf(inn, CONFIG)
-    const handyman = { hired: [day], random: 1, day }
-    const state = { ...inn, takenBefore: 1000, handyman }
-    return hidden(goOut(state, state.town!, false, ["ben"]))
+    return hidden(goOut(inn, inn.town!, false, ["ben"]))
   }
   const minutes = (state: WholeState) => timeOf(state, CONFIG)
 
@@ -254,14 +251,11 @@ describe("no air for two", () => {
     expect(up.town!.news!.ann.lost).toContain("water")
     expect(up.town!.stock.water).toBeLessThan(had)
     expect(stateOf(down, innWorld)).not.toBeNull()
-    // The day isn't over, so nobody is paid for it yet.
-    expect(up.spent).toEqual(out.spent)
   })
 
-  it("lets them sleep until the morning if it is late, and that day is paid", () => {
+  it("lets them sleep until the morning if it is late", () => {
     const out = caught(24.5)
     const down = after(out, 4)
-    expect(down.spent).not.toEqual(out.spent)
     const up = until(down, isUp("ann"), {}, 6000)
     expect(minutesIntoDay(timeOf(up, CONFIG), CONFIG)).toBeCloseTo(
       CONFIG.bedtime.wakeAt,

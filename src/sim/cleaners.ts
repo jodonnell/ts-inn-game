@@ -51,14 +51,26 @@ export const CLEANER_LINES = {
     Readonly<{ done: readonly LineId[] }>
 >
 
+/** The wing that one of them does. Who lives at the inn does the rooms of all that need somebody. */
+const wingFor = (
+  world: World,
+  id: CleanerId,
+  config: Config,
+): Wing | undefined => {
+  const own = wingOf(world, id)
+  if (!own || !isLivingIn(config, id)) return own
+  const all = Object.values(world.wings!).filter(({ cleaner }) => cleaner)
+  return { ...own, guestRooms: all.flatMap(({ guestRooms }) => guestRooms) }
+}
+
 /** One of them as housework.ts knows who works. */
 export const workerOf = (
   world: World,
   id: CleanerId,
-  { cleaners }: Config,
+  config: Config,
 ): Worker => {
-  const { slowness, tapSteps } = cleaners[id]
-  return { id, slowness, tapSteps, wing: wingOf(world, id) }
+  const { slowness, tapSteps } = config.cleaners[id]
+  return { id, slowness, tapSteps, wing: wingFor(world, id, config) }
 }
 
 const withHer = (
