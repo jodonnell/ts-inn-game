@@ -4,6 +4,7 @@ import type { WholeState } from "@/src/game/sim/state"
 import { firstTripInTown } from "@/src/game/sim/begin"
 import { TOWN_CONFIG } from "@/src/game/sim/config"
 import { eventInTown } from "@/src/game/sim/events/tryOut"
+import { WENT_OUT } from "@/src/game/sim/events/numbers"
 import { NEW_EVENTS } from "@/src/game/sim/events/list"
 import { upAndAbout, withEvents } from "@/src/game/sim/events/now"
 import { timeOf, stepsIn, MINUTES_PER_DAY, todayOf } from "@/src/sim/clock"
@@ -11,7 +12,7 @@ import type { Guest } from "@/src/sim/state"
 import { newGuestId } from "@/src/sim/arrivals"
 import { doorOf } from "@/src/sim/doors"
 import { innWorld } from "@/src/sim/rooms"
-import { after, begun, lodgerIn, until, withTown } from "./days"
+import { after, atTime, begun, lodgerIn, until, withTown } from "./days"
 
 /*
  * What the game itself makes has to be let through as it is saved and read again, or sent to a
@@ -104,6 +105,34 @@ describe("a guest who falls ill", () => {
       ({ town }) => town!.events!.fever!.does === "leaves",
     )
     expect(isRight(goes)).toBe(true)
+  })
+})
+
+describe("a guest who came back odd from a walk", () => {
+  it("leaves in the morning, also if their luggage never came up", () => {
+    const before = eventInTown(innWorld, {
+      ...{ seed: 5, players: ["ann"], event: "went-out" },
+    })
+    const goes = until(before, ({ town }) => !!town!.events?.wentOut)
+    const { wentOut } = goes.town!.events!
+    const day = stepsIn(MINUTES_PER_DAY, TOWN_CONFIG)
+    const morning = atTime({ ...goes, step: goes.step + day }, WENT_OUT.leaves)
+    const stands = withEvents(
+      {
+        ...morning,
+        guests: morning.guests.map((each) =>
+          each.id === wentOut!.who
+            ? { ...each, awaitsLuggage: goes.step }
+            : each,
+        ),
+      },
+      { wentOut: { ...wentOut!, does: "stands" } },
+    )
+    const { step } = NEW_EVENTS.find(({ id }) => id === "went-out")!
+    const left = step!(innWorld, stands, 1, TOWN_CONFIG)
+    const odd = left.guests.find(({ id }) => id === wentOut!.who)!
+    expect(odd.plan).toBe("leave")
+    expect(isRight(left)).toBe(true)
   })
 })
 
