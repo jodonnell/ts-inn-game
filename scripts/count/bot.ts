@@ -257,6 +257,8 @@ export class Bot {
   private lastPlace = ""
   private lastWork = ""
   private isHolding = false
+  /** Whether they look round only as there is nothing to do. */
+  private isIdle = false
   private readonly seen = new Map<string, number>()
   /** Where nothing went right last, and for how many steps they still walk about for that. */
   private lost?: Player["place"]
@@ -359,7 +361,7 @@ export class Bot {
     }
     if (this.waits > 0) {
       this.waits -= 1
-      count(this.target?.does ?? "thinks")
+      count(this.target?.does ?? (this.isIdle ? "idle" : "thinks"))
       return NO_INPUT
     }
     if (this.strays > 0) {
@@ -381,6 +383,7 @@ export class Bot {
       else if (!this.isHolding && !this.aim(state, { ...target, spots }))
         this.drop()
     }
+    this.isIdle = false
     if (!this.target) {
       this.tries = 0
       this.team.tell(this.id, null)
@@ -391,6 +394,7 @@ export class Bot {
       if (!this.target) {
         // As if they looked round for something to do
         this.waits = 5
+        this.isIdle = true
         count("idle")
         return NO_INPUT
       }
