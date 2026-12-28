@@ -3,6 +3,7 @@ import { timeOf, minutesIntoDay } from "@/src/sim/clock"
 import type { Config } from "@/src/sim/config"
 import { trayOf } from "@/src/sim/cooking"
 import { interactionsOf } from "@/src/sim/interaction"
+import { isKitchenOpen } from "@/src/sim/kitchen"
 import { moneyOf, withCost, withEarned } from "@/src/sim/money"
 import { dayOf } from "@/src/sim/clock"
 import type { Player } from "@/src/sim/state"
@@ -26,6 +27,7 @@ import { isAtGenerator, lacksFor, refuel } from "./generator"
 import { breakfastActOf, doBreakfast, type AtBreakfast } from "./breakfast"
 import { doEventAct, eventActOf, type EventAct } from "./events/acts"
 import type { Town } from "./state"
+import { canOpenShop, withShopOpen } from "./shopByDay"
 import { innHas, isAtChest, opened, takenOut } from "./storeroom"
 
 /*
@@ -49,6 +51,7 @@ export type Act =
   | Readonly<{ kind: "eat"; meal: MealId }>
   | Readonly<{ kind: "rest" }>
   | Readonly<{ kind: "breakfast"; does: AtBreakfast }>
+  | Readonly<{ kind: "openShop" }>
   /** What has to do with what the day brought: see events/. */
   | Readonly<{ kind: "event"; act: EventAct }>
 
@@ -87,6 +90,8 @@ export const lineFor = (
   who: string,
   playerId: string,
   config: Config,
+  /** Whether there is a kitchen for the baker to work in. */
+  hasKitchen = true,
 ): Readonly<{ line: LineId; isNews: boolean }> | null => {
   const news = (line: LineId) => ({ line, isNews: true })
   const old = (line: LineId) => ({ line, isNews: false })
@@ -106,7 +111,7 @@ export const lineFor = (
   if (!heard.includes("villa")) return news("bakerTells")
   const works = findRoom(world, baker.place) === world.kitchen
   void config
-  if (!works) return old("bakerRests")
+  if (!works) return old(hasKitchen ? "bakerRests" : "bakerHasNoOven")
   const hasBread = (town.bread?.loaves ?? 0) > 0 || innHas(town, "flour") > 0
   return old(hasBread ? "bakerBakes" : "bakerHasNoFlour")
 }
@@ -173,7 +178,13 @@ export const actOf = (
   config: Config,
 ): Act | null => {
   const { town } = state
-  if (!town || town.night || player.inBed !== undefined || player.talk)
+  if (
+    !town ||
+    town.night ||
+    player.inBed !== undefined ||
+    player.talk ||
+    player.page
+  )
     return null
   const { id, place } = player
   if (town.looks?.[id]) return null
@@ -190,7 +201,8 @@ export const actOf = (
     .map((who) => ({ who, at: placeOfTalker(state, who) }))
     .filter(({ at }) => at && isBeside(world, at, place, TALKS, config))
     .flatMap(({ who }) => {
-      const said = lineFor(world, town, who, id, config)
+      const hasKitchen = isKitchenOpen(state, config)
+      const said = lineFor(world, town, who, id, config, hasKitchen)
       return said ? [{ who, ...said }] : []
     })
   const news = near.find(({ isNews }) => isNews)
@@ -232,7 +244,8 @@ export const actOf = (
   if (isAtChest(world, place, config)) return { kind: "openChest" }
   const meal = mealInHand(state, player)
   if (meal) return { kind: "eat", meal }
-  return canRest(world, state, player, config) ? { kind: "rest" } : null
+  if (canRest(world, state, player, config)) return { kind: "rest" }
+  return canOpenShop(world, state, player, config) ? { kind: "openShop" } : null
 }
 
 export const hearing = (town: Town, hears: HeardId | undefined): Town =>
@@ -388,6 +401,8 @@ export const doAct = (
         },
       }
     }
+    case "openShop":
+      return withShopOpen(state, playerId, config)
     case "rest":
       return { ...state, town: { ...town, rests: [...town.rests, playerId] } }
   }

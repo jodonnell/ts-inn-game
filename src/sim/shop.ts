@@ -1,3 +1,5 @@
+import { isProject } from "./projects"
+import { todayOf } from "./clock"
 import { nextBed } from "./betterBeds"
 import type { BedId, Config, ExtraId, InnItemId, ItemId } from "./config"
 import {
@@ -122,6 +124,7 @@ type Shop = Pick<
   | "players"
   | "closedRooms"
   | "reopensOn"
+  | "projects"
   | "wings"
   | "innOwns"
   | "kitchen"
@@ -136,9 +139,11 @@ type Shop = Pick<
 
 /** What there is on its shelves goes by this. */
 type Sold = Pick<
-  Shop,
+  GameState,
+  | "step"
   | "closedRooms"
   | "reopensOn"
+  | "projects"
   | "wings"
   | "innOwns"
   | "kitchen"
@@ -195,6 +200,16 @@ const chefFor = (
   return { kind: "hire", hand: CHEF, id, isAgreed, perDay }
 }
 
+/**
+ * The day on whose evening a player is in the shop: that on which they went to bed, or today
+ * for who is there by day, as they can be in a game with a town.
+ */
+export const shopDayOf = (
+  state: Pick<GameState, "step">,
+  { inBed }: Pick<Player, "inBed">,
+  config: Config,
+): number => inBed ?? todayOf(state, config)
+
 /** Everything that it has now for a player, in the order it is shown. */
 export const waresFor = (
   world: World,
@@ -204,7 +219,7 @@ export const waresFor = (
 ): readonly Ware[] => {
   const repair = nextRepair(world, state, config)
   const bed = nextBed(world, state)
-  const day = player.inBed ?? 0
+  const day = shopDayOf(state, player, config)
   const wing = day >= config.wing.firstEvening ? nextWing(world, state) : null
   const isHired = isHiredOn(state, day + 1)
   return [
@@ -219,6 +234,7 @@ export const waresFor = (
         .filter(
           (id) => (id !== "kitchen" && id !== "bar") || world[id] !== undefined,
         )
+        .filter((id) => !isProject(state, id))
         .map((id) => ({
           ...{ kind: "inn" as const, id, price: config.innShop[id].price },
           isOwned: state.innOwns.includes(id),
@@ -337,19 +353,20 @@ const canPay = (...[state, ware]: Parameters<typeof missingFor>): boolean =>
  * There always is for what is paid by the day, so that is only new on its first evening.
  */
 export const isWorthALook = (
-  state: Shop,
+  state: Shop & Sold,
   player: Player,
   ware: Ware,
   config: Config,
 ): boolean =>
   ware.kind === "extra" || ware.kind === "hire"
-    ? !ware.isAgreed && player.inBed === config.maid.firstDay
+    ? !ware.isAgreed &&
+      shopDayOf(state, player, config) === config.maid.firstDay
     : canPay(state, ware)
 
 /** What of that they can buy now. */
 export const buyableFor = (
   world: World,
-  state: Shop,
+  state: Shop & Sold,
   player: Player,
   config: Config,
 ): readonly Ware[] =>
@@ -475,7 +492,13 @@ export const buy = <T extends Shop>(
   const player = state.players.find((each) => each.id === playerId)
   const ware =
     player &&
-    buyableFor(world, state, player, config).find((each) => each.id === id)
+    buyableFor(
+      world,
+      // It goes by that day alone.
+      { ...state, step: 0 },
+      { ...player, inBed: day },
+      config,
+    ).find((each) => each.id === id)
   if (!ware) return state
   const { spent } = state
   return {

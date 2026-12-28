@@ -29,6 +29,8 @@ export const OLD_TOWN: Plan = {
     "shelf 76.6 42": "trophy",
     // The Grand Hotel's larder
     "cupboard 20 5.4": "painting",
+    // The hardware shop
+    "shelf 41.6 50.4": "burner",
   },
   baker: { x: 59, y: 56 },
   lakeside: LAKESIDE.lakeside,

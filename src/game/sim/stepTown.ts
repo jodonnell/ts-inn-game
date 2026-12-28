@@ -5,7 +5,6 @@ import { inputOf, NO_INPUT, type Inputs } from "@/src/shared/sim/input"
 import { momentOf } from "@/src/shared/sim/state"
 import type { StreetState } from "@/src/outside/town/sim/state"
 import { heldOf } from "@/src/sim/loose"
-import type { Player } from "@/src/sim/state"
 import type { WholeState } from "./state"
 import { isInStreet, type World } from "@/src/sim/world"
 import { actOf, doAct, talksOn } from "./acts"
@@ -23,6 +22,8 @@ import {
   withHeld,
   withoutTheirCalls,
 } from "./home"
+import { stepDinners, withDinnerBrought } from "./dinner"
+import { withoutReports } from "./shopByDay"
 import { DAY } from "@/src/outside/town/sim/hours"
 import { comeHome, goOut } from "./leaving"
 import { withoutLuxuries } from "./luxuries"
@@ -31,6 +32,7 @@ import { stepLeaving } from "@/src/outside/town/sim/leaving"
 import { NIGHT } from "@/src/outside/town/sim/numbers"
 import { stepEvents } from "./events/draw"
 import { stepGenerator } from "./generator"
+import { building } from "./projects"
 import type { Town } from "./state"
 import { stepChest } from "./storeroom"
 import { stepSupplies } from "./supplies"
@@ -62,14 +64,6 @@ export const nightMinute = (
   const { night } = town ?? {}
   const step = night?.first && !isInOpening(town) ? night.began : state.step
   return minutesIntoDay(timeOf({ ...state, step }, config), config)
-}
-
-/** Without the report on the day, and what comes after it: the town has no bills. */
-const withoutPages = (player: Player): Player => {
-  if (player.reads === undefined && player.page === undefined) return player
-  const { reads: _, page: __, ...rest } = player
-  void [_, __]
-  return rest
 }
 
 /** What players do that has to do with the town, and what they do besides. */
@@ -170,7 +164,10 @@ const stepInside = (
   const wasNight = isNight(before)
   const town = before.town!
   const stepped = withoutLuxuries(
-    withoutTheirCalls(stepInn(inn, before, acted.inputs, config), town),
+    withoutTheirCalls(
+      stepInn(building(inn), before, acted.inputs, config),
+      town,
+    ),
     town,
   )
   const now = timeOf(stepped, config)
@@ -186,18 +183,16 @@ const stepInside = (
   const isSame =
     guests.length === stepped.guests.length &&
     guests.every((guest, i) => guest === stepped.guests[i])
-  const players = stepped.players.map(withoutPages)
-  const kept: WholeState = {
-    ...stepped,
-    guests: isSame ? stepped.guests : guests,
-    players: players.every((each, i) => each === stepped.players[i])
-      ? stepped.players
-      : players,
-  }
-  const paid = stepBarter(world, was.guests, { ...kept, town }, config)
+  const kept = withoutReports(
+    { ...stepped, guests: isSame ? stepped.guests : guests },
+    config,
+  )
+  const paid = stepBarter(world, was.guests, kept, config)
   const patient = stepPatient(world, paid, paid.town!, config)
+  const supplied = stepSupplies(stepBreakfast(world, patient, config), config)
+  const served = stepDinners(supplied, inputs, config)
   const better = stepGenerator(
-    stepSupplies(stepBreakfast(world, patient, config), config),
+    withDinnerBrought(served, config),
     config,
     // Many go by at once while everybody sleeps.
     stepped.step - was.step,

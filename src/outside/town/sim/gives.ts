@@ -123,6 +123,16 @@ export const FOUND: Readonly<Record<LootId, Found>> = {
     ...{ rarity: "uncommon", size: 1, worth: 40 },
     lies: { 1: 0, 2: 0, 3: 0, 4: 0 },
   },
+  /** For the stove of the kitchen. There is only one, in a place of its own. */
+  burner: {
+    ...{ rarity: "rare", size: 2, worth: 60 },
+    lies: { 1: 0, 2: 0, 3: 0, 4: 0 },
+  },
+  /** To cook in, once there is a kitchen */
+  pots: {
+    ...{ rarity: "uncommon", size: 2, worth: 25 },
+    lies: { 1: 0, 2: 0, 3: 0, 4: 0 },
+  },
   /** To fight with. Whoever has brought one home takes it along on each night, */
   nailer: {
     ...{ rarity: "uncommon", size: 2, worth: 45 },
@@ -172,6 +182,13 @@ export const LOOKED_FOR: Partial<Record<LootId, LookedFor>> = {
       ...["shelf", "cupboard", "fridge", "crates"],
     ],
     ...{ at: ["diner", "dinerKitchen", "hotel", "church"], often: 16 },
+  },
+  pots: {
+    in: [
+      ...["oven", "fridge", "crates", "cupboard", "shelf"],
+      ...["lunchCounter", "counter", "table"],
+    ],
+    ...{ at: ["diner", "dinerKitchen", "hotel", "bakery"], often: 12 },
   },
 }
 /** Of a hundred things where nobody would look for them, so many are one of these all the same. */

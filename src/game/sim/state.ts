@@ -105,6 +105,8 @@ export type Town = Readonly<{
   tips?: readonly Tip[]
   /** Guests phone for coffee, towels and the like again: see luxuries.ts. */
   luxuries?: true
+  /** There was a hot dinner that a player was there for: see dinner.ts. It is missing until then. */
+  hasDined?: true
   /** The chest in the supply closet, for all that has no place of its own: see storeroom.ts. */
   chest: Pack
   /** What each player has in their backpack by day, and takes along. */

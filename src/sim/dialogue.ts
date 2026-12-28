@@ -400,8 +400,8 @@ export type ChoiceId =
   /** It closes the report, and is no answer to anybody: see report.ts. */
   | PageChoiceId
 
-/** What is done on the pages that come at the end of the day: see report.ts. */
-export type PageChoiceId = "goOn" | "goodNight" | WareId
+/** What is done on the pages that come at the end of the day, or in the shop by day: see report.ts. */
+export type PageChoiceId = "goOn" | "goodNight" | "closeShop" | WareId
 
 /** Something kind that a player says with nothing else to do: see kindWords.ts. */
 export type KindWordId =

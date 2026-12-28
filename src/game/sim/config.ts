@@ -29,6 +29,8 @@ export const TOWN_CONFIG: Config = {
   },
   // The game on top draws what a day brings: see events/draw.ts.
   troubles: { ...CONFIG.troubles, fromDay: NEVER },
+  // Sally asks for nothing but what is agreed on in the shop, as all others there.
+  maid: { ...CONFIG.maid, wage: 0 },
   phone: { ...CONFIG.phone, callsPerDay: { from: 1, to: 3 } },
   // Nobody orders food to their room.
   breakfast: { ...CONFIG.breakfast, ordersFrom: NEVER },

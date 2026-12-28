@@ -17,11 +17,19 @@ export type Repair = Readonly<{ id: RepairId; room: string; price: number }>
 /** The one that can be paid now: of the next closed room that isn't paid for, if any. */
 export const nextRepair = (
   { guestRooms }: Pick<World, "guestRooms">,
-  { closedRooms, reopensOn }: Pick<GameState, "closedRooms" | "reopensOn">,
+  {
+    closedRooms,
+    reopensOn,
+    projects = {},
+  }: Pick<GameState, "closedRooms" | "reopensOn" | "projects">,
   { repair: { price } }: Config,
 ): Repair | null => {
   const room = Object.keys(guestRooms).find(
-    (each) => closedRooms.includes(each) && !Object.hasOwn(reopensOn, each),
+    (each) =>
+      closedRooms.includes(each) &&
+      !Object.hasOwn(reopensOn, each) &&
+      // That is done by hand.
+      !Object.hasOwn(projects, each),
   )
   return room === undefined ? null : { id: repairIdOf(room), room, price }
 }

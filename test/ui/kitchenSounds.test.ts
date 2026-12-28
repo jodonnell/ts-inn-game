@@ -16,8 +16,11 @@ it("has a toaster that pops at once, briefly, and is silent at its end", () => {
     expect(Math.abs(each)).toBeLessThan(0.01)
 })
 
-it("has a knife that comes down on a board again and again, in a loop", () => {
-  const samples = listenTo("chopping")
+it.each([
+  ["a knife that comes down on a board", "chopping"],
+  ["a hammer that drives in nails", "hammer"],
+] as const)("has %s again and again, in a loop", (_, name) => {
+  const samples = listenTo(name)
   expect(peakOf(samples)).toBeGreaterThan(0.3)
   expect(peakOf(samples)).toBeLessThan(0.95)
   const loudness = loudnessOf(samples)

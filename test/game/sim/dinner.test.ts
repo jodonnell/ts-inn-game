@@ -1,0 +1,141 @@
+import { describe, expect, it } from "vitest"
+import { stateOf } from "@/src/game/sim/check"
+import { TOWN_CONFIG as config } from "@/src/game/sim/config"
+import { HELP_THEMSELVES } from "@/src/game/sim/breakfast"
+import { DINNER } from "@/src/game/sim/dinner"
+import { PORTIONS, portionsOf, withEaten } from "@/src/game/sim/portions"
+import type { WholeState } from "@/src/game/sim/state"
+import { NO_INPUT } from "@/src/shared/sim/input"
+import { hasDined, isDinnerOn } from "@/src/sim/dinner"
+import { innWorld as world } from "@/src/sim/rooms"
+import { after, atTime, begun, until, withTown } from "./days"
+
+/* Once a day the food of that day is cooked, if there is a kitchen for it. */
+
+const isOn = (state: WholeState) => isDinnerOn(state, config)
+/** So many minutes before the hour of dinner. */
+const before = (state: WholeState, minutes = 2) =>
+  after(atTime(state, DINNER.at - minutes), 1)
+const pastIt = (state: WholeState) => after(atTime(state, DINNER.at + 1), 2)
+const noFood = (state: WholeState) => {
+  const { supplied: _, ...town } = state.town!
+  void _
+  const stock = { ...town.stock, food: 0 }
+  return { ...state, town: { ...town, stock } }
+}
+
+describe.each([{ players: ["ann"] }, { players: ["ann", "bob"] }])(
+  "the hot dinner of $players",
+  ({ players }) => {
+    it("is at its hour, and there is one a day", () => {
+      const start = before(begun(players))
+      expect(isOn(start)).toBe(false)
+      const first = until(start, isOn)
+      expect(stateOf(first, world)).not.toBeNull()
+      const over = after(atTime(first, DINNER.at + config.dinner.lasts + 5), 5)
+      expect(isOn(over)).toBe(false)
+      // Nobody has had breakfast on that day.
+      expect(over.town!.stock.food).toBe(start.town!.stock.food - 1)
+      const next = until(before(atTime(over, 24 * 60 + 8 * 60)), isOn)
+      expect(next.town!.stock.food).toBe(start.town!.stock.food - 2)
+    })
+
+    it("uses up one box a day together with breakfast, whoever sets that out", () => {
+      const morning = after(
+        atTime(begun(players), 24 * 60 + HELP_THEMSELVES - 1),
+        1,
+      )
+      const had = portionsOf(morning.town!)
+      const alone = until(
+        morning,
+        ({ town }) => town?.breakfast?.set !== undefined,
+      )
+      const evening = (state: WholeState) =>
+        portionsOf(until(before(state), isOn).town!)
+      expect(evening(alone)).toBe(had - PORTIONS.box)
+      // A thin one makes it last for two days, with the dinners of both.
+      const town = withEaten(morning.town!, PORTIONS.thin, 3)
+      expect(evening({ ...morning, town })).toBe(had - PORTIONS.thin)
+    })
+
+    it("has guests ring for small things again, from the first that somebody saw", () => {
+      const first = until(before(begun(players)), isOn)
+      expect(before(begun(players)).town!.luxuries).toBeUndefined()
+      expect(first.town!.luxuries).toBe(true)
+    })
+
+    it("needs a kitchen, and food", () => {
+      expect(isOn(pastIt(begun(players, 5, false)))).toBe(false)
+      expect(isOn(pastIt(noFood(begun(players))))).toBe(false)
+      expect(isOn(pastIt(begun(players)))).toBe(true)
+    })
+
+    it("is there late too, for food that somebody comes home with", () => {
+      const late = after(atTime(noFood(begun(players)), DINNER.latest - 30), 1)
+      expect(isOn(late)).toBe(false)
+      const { stock } = late.town!
+      const home = withTown(late, { stock: { ...stock, food: 1 } })
+      expect(isOn(after(home, 3))).toBe(true)
+      const night = atTime(home, DINNER.latest + 5)
+      expect(isOn(after(night, 3))).toBe(false)
+    })
+
+    it("is the first only once, and only if somebody is there to see it", () => {
+      const all = Object.fromEntries(
+        players.map((id) => [id, { ...NO_INPUT, away: "briefly" as const }]),
+      )
+      const start = before(begun(players))
+      const alone = after(atTime(start, DINNER.at + 5), 3, all)
+      expect(isOn(alone)).toBe(false)
+      const home = after(alone, 2)
+      expect(home.dinner?.isFirst).toBe(true)
+      const missed = after(atTime(start, DINNER.waits + 1), 3, all)
+      expect(isOn(missed)).toBe(true)
+      expect(missed.dinner?.isFirst).toBeUndefined()
+      const second = until(before(atTime(home, 24 * 60 + 8 * 60)), isOn)
+      expect(second.dinner?.isFirst).toBeUndefined()
+      const again = until(before(atTime(missed, 24 * 60 + 8 * 60)), isOn)
+      expect(again.dinner?.isFirst).toBe(true)
+    })
+
+    it("has the first wait for who rests to be up again", () => {
+      const rests = withTown(atTime(begun(players), DINNER.at - 60), {
+        rests: players,
+      })
+      const first = until(rests, isOn)
+      expect(first.town!.rests).toEqual([])
+      expect(first.dinner?.isFirst).toBe(true)
+    })
+
+    it("isn't brought to a guest whom an event has elsewhere", () => {
+      const start = before(begun(players))
+      const { patient, teller, ...town } = start.town!
+      const who = teller!
+      const at = { x: 0, y: 0 }
+      const wentOut = {
+        ...{ who, at },
+        does: "isOut" as const,
+        since: start.step,
+      }
+      const guests = start.guests.map((guest) =>
+        guest.id === who ? { ...guest, plan: "out" as const } : guest,
+      )
+      const state = { ...start, guests, town: { ...town, patient } }
+      const out = withTown(state, { events: { wentOut } })
+      const later = after(until(out, isOn), 100)
+      const fed = later.guests.filter(hasDined).map(({ id }) => id)
+      expect(fed).toContain(patient!.id)
+      expect(fed).not.toContain(who)
+    })
+
+    it("is brought to who is hurt, who stays in bed", () => {
+      const first = until(before(begun(players)), isOn)
+      const { patient } = first.town!
+      const guestAt = (state: WholeState) =>
+        state.guests.find(({ id }) => id === patient!.id)!
+      const later = after(first, 100)
+      expect(guestAt(later).place).toEqual(guestAt(first).place)
+      expect(hasDined(guestAt(later))).toBe(true)
+    })
+  },
+)

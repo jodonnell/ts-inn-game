@@ -1,9 +1,10 @@
 import { minutesIntoDay, stepsIn, timeOf } from "@/src/sim/clock"
 import { MINUTES_PER_DAY } from "@/src/shared/sim/pace"
-import { CONFIG, type Config } from "@/src/sim/config"
+import type { Config } from "@/src/sim/config"
 import { gameFrom, type LaterDayOptions } from "@/src/sim/laterDay"
 import { withKitchen } from "@/src/sim/tryingOut"
-import type { Guest, Kitchen, MenuId } from "@/src/sim/state"
+import { menuWith } from "@/src/sim/menu"
+import type { Guest } from "@/src/sim/state"
 import type { MapId } from "@/src/outside/combat/sim/yard/arena"
 import type { WholeState } from "./state"
 import { placeOf, roomAt, type World } from "@/src/sim/world"
@@ -16,13 +17,14 @@ import { tankAtFirst } from "./generator"
 import { seated, withoutTheirCalls } from "./home"
 import { goOut } from "./leaving"
 import { lobbySeats } from "./places"
+import { withWorkToDo } from "./projects"
 import { weatherFrom } from "./weather"
 import type { Town } from "./state"
 
 /*
  * A game to try out the town in: see laterDay.ts for others of that kind. It begins on an
- * afternoon in an inn with a kitchen and a few guests, one of whom is hurt, and another has
- * heard somebody knock. None of it is ever saved.
+ * afternoon in an inn with a few guests, one of whom is hurt, and another has heard somebody
+ * knock. It has a kitchen if that is asked for. None of it is ever saved.
  */
 
 /** When on its day it begins. */
@@ -55,21 +57,12 @@ const atRest = (guest: Guest): Guest => {
   return { ...awake, tired, checksOut: FIRST_DAY + 30 }
 }
 
-/** These on the menu of the kitchen, with all that comes before them. */
-const menuWith = (all: readonly MenuId[]): Kitchen["menu"] =>
-  Object.fromEntries(
-    all.flatMap((id) => {
-      const chain: MenuId[] = []
-      for (let at: MenuId | null = id; at !== null; at = CONFIG.menu[at].after)
-        chain.push(at)
-      return chain.map((each) => [each, 1])
-    }),
-  )
-
 type Begins = Pick<LaterDayOptions, "seed" | "players"> &
   Readonly<{
     /** Which map one goes out into, if it isn't the usual one. */
     map?: MapId
+    /** The inn has its kitchen already, which is to be built otherwise. */
+    hasKitchen?: boolean
   }>
 
 export const afternoonInTown = (
@@ -82,15 +75,17 @@ export const afternoonInTown = (
     prepare: (morning: WholeState) => WholeState
   }>,
 ): WholeState => {
+  // For something to be tried out, there is nothing left to build.
+  const { hasKitchen = trial !== undefined } = options
   const prepare = (morning: WholeState): WholeState => {
-    const next = {
+    const next: WholeState = {
       ...withKitchen(world, morning),
-      kitchen: { opensOn: 1, menu: menuWith(["soup", "pancakes"]) },
+      kitchen: { opensOn: 1, menu: menuWith(config.builtKitchenCooks, 1) },
       weather: weatherFrom(options.seed),
       // Nothing goes wrong on it.
       troubles: { ...morning.troubles, day: FIRST_DAY },
     }
-    return trial?.prepare(next) ?? next
+    return trial ? trial.prepare(next) : withWorkToDo(world, next, hasKitchen)
   }
   const begins = trial?.begins ?? FIRST_DAY * MINUTES_PER_DAY + BEGINS
   const state = gameFrom(world, options, begins, prepare, config)
@@ -115,7 +110,14 @@ export const afternoonInTown = (
     },
     ...{ chest: [], packs: {} },
     tank: tankAtFirst(state),
-    ...{ had: [], bags: [], kept: {}, heard: [], owns: [], meals: {} },
+    ...{
+      had: hasKitchen ? ["burner"] : [],
+      bags: [],
+      kept: {},
+      heard: [],
+      owns: [],
+      meals: {},
+    },
     patient: hurt ? { id: hurt.id } : { id: "nobody", thanked: true },
     ...(awake && { teller: awake.id }),
     ...{ thanked: [], carries: [], talks: {}, rests: [] },

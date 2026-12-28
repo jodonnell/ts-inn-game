@@ -1,6 +1,6 @@
 import type { Config } from "./config"
 import { isBarOpen } from "./bar"
-import { isKitchenOpen, type WhenBought } from "./kitchen"
+import { canEnterKitchen, type WhenBought } from "./kitchen"
 import { isPassageOpen } from "./passage"
 import { isNear, nearest } from "./reach"
 import { staffIn } from "./staff"
@@ -97,7 +97,7 @@ export const isBoardedUp = (
   config: Config,
 ): boolean =>
   state.closedRooms.some((room) => doorOf(world, room)?.id === door) ||
-  (kitchenDoorOf(world)?.id === door && !isKitchenOpen(state, config)) ||
+  (kitchenDoorOf(world)?.id === door && !canEnterKitchen(state, config)) ||
   (barDoorOf(world)?.id === door && !isBarOpen(state, config)) ||
   (passageDoorOf(world)?.id === door && !isPassageOpen(state, config))
 

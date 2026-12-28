@@ -50,6 +50,7 @@ import { singing, swayAt, swayed, type Sway } from "./swaying"
 import { CHEF, LYLE } from "@/src/sim/hiring"
 import { SALLY } from "@/src/sim/housework"
 import { timeOf } from "@/src/sim/clock"
+import { isAtDinner } from "@/src/sim/dinner"
 import { isPerkedUp } from "@/src/sim/pickMeUp"
 import type { Here } from "./stage"
 
@@ -435,11 +436,14 @@ export const createCrowd = (
     const { phone, cigarette, tools } = figure
     if (phone) phone.visible = isPhoneSeen(offFeet)
     const { isSeated, reads } = offFeet
+    const isEating =
+      guest !== null && isAtDinner(here.world, current, guest, config)
     showCarried(member.carrying, figure, guest, {
-      ...{ ...now, passed, isSeated, mug: deed.cup },
+      ...{ ...now, passed, isSeated, mug: deed.cup, isEating },
     })
     if (lying) layDown(mesh, lying)
-    const hasNothing = !guest || (guest.cup === undefined && !isAtWork(guest))
+    const hasNothing =
+      !guest || (guest.cup === undefined && !isEating && !isAtWork(guest))
     const isLookingRound = isSeated && reads === 0 && hasNothing
     const isAtRest =
       isLookingRound || (pose === "stand" && !isOnFoot && !reach && !lying)

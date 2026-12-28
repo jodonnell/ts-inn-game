@@ -511,6 +511,11 @@ export type Memories = Readonly<{
   /** There was little of it at breakfast. */
   thinBreakfast?: true
   /**
+   * When they last sat down to a hot dinner, in minutes since the game's first midnight. It is
+   * missing until then, and again after a day: see dinner.ts.
+   */
+  dined?: number
+  /**
    * The nights in which they found a player asleep on the floor, by the days that they were
    * the ends of: see onTheFloor.ts. It is missing until then, and stays.
    */

@@ -24,6 +24,8 @@ export type TownWords = Readonly<{
   loot: Readonly<Record<LootId, string>>
   /** What each is good for. */
   uses: Readonly<Record<LootId, string>>
+  /** Where one would look for what the inn needs for something, if it says so. */
+  lookFor: Readonly<Partial<Record<LootId, string>>>
   /** Of what draws those who hunt. Nobody knows why it does. */
   draws: string
   heard: string
@@ -45,6 +47,7 @@ export type TownWords = Readonly<{
     talk: string
     refuel: string
     openChest: string
+    openShop: string
     goOn: string
     end: string
     buy: (ware: string) => string
@@ -179,7 +182,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       bakerThanks: [
         "So it was you. I had made my peace with the rye, you know.",
         "Nine nights in a cold room. One learns a lot about oneself. Mostly that one is out of butter.",
-        "I don't do speeches. I do bread. Go and look in the kitchen.",
+        "I don't do speeches. I do bread, wherever there is a kitchen.",
       ],
       bakerTells: [
         "One more thing, since you will go out there anyway.",
@@ -191,6 +194,9 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
         "No flour. I can bake you a very small amount of nothing.",
       ],
       bakerRests: ["I have been up since four. This is my evening."],
+      bakerHasNoOven: [
+        "Up at four, dressed at five, and nowhere to bake. Find this house a stove, and I'll do the rest.",
+      ],
     },
     baker: {
       waits: [
@@ -240,6 +246,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       ...{ comb: "Comb", soap: "Soap", book: "Book" },
       ...{ blanket: "Blanket", wine: "Bottle of wine" },
       tins: "Tinned peaches",
+      ...{ burner: "Burner for a stove", pots: "Pots and pans" },
       bandage: "Bandage",
       cartridges: "Cartridges",
       coffee: "Real coffee",
@@ -256,8 +263,8 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       water: "a day of it for the guests",
       fuel: "keeps the generator running for days, and the lights on",
       littleFuel: "keeps the generator running for a day",
-      wood: "for a larger backpack",
-      metal: "for a magazine or a mask filter",
+      wood: "to build with, and for a larger backpack",
+      metal: "to build with, for a magazine or a mask filter",
       money: "",
       comb: "all its teeth. Guests like that in a comb",
       soap: "still in its paper",
@@ -265,6 +272,8 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       blanket: "warm, and hardly smells of dog",
       wine: "a good year. Nobody remembers which",
       tins: "for the kitchen",
+      burner: "for the stove of the kitchen",
+      pots: "for the kitchen. Nobody cooks in their hands",
       bandage: "good for a scratch. Nothing out here leaves one",
       cartridges: "for the pistol",
       coffee: "guests pay more for bread with it",
@@ -275,6 +284,10 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       shotgun: "one of these is enough. All of the street hears it.",
       nails: "for the nail gun",
       shells: "for the shotgun",
+    },
+    lookFor: {
+      burner: "A van with one on board got as far as the gas station.",
+      pots: "Somebody must have cooked at the diner.",
     },
     draws: "They find you sooner with it.",
     heard: "What I've heard",
@@ -343,6 +356,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       talk: "Talk",
       refuel: "Pour in a can of fuel",
       openChest: "Open the chest",
+      openShop: "Open the shop",
       goOn: "Go on",
       end: "Right",
       buy: (ware) => `Buy: ${ware}`,
@@ -498,7 +512,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       bakerThanks: [
         "Así que fue usted. Yo ya había hecho las paces con el centeno.",
         "Nueve noches en una cámara fría. Una persona aprende mucho de sí misma. Sobre todo que no queda mantequilla.",
-        "No se me dan los discursos. Se me da el pan. Vaya a mirar en la cocina.",
+        "No se me dan los discursos. Se me da el pan, donde haya cocina.",
       ],
       bakerTells: [
         "Otra cosa, ya que va a salir de todos modos.",
@@ -510,6 +524,9 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
         "No hay harina. Puedo hornearle una cantidad muy pequeña de nada.",
       ],
       bakerRests: ["Llevo en pie desde las cuatro. Esto es mi noche."],
+      bakerHasNoOven: [
+        "En pie a las cuatro, con ropa de faena a las cinco, y ni un horno. Consiga una cocina, y yo hago el resto.",
+      ],
     },
     baker: {
       waits: [
@@ -559,6 +576,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       ...{ comb: "Peine", soap: "Jabón", book: "Libro" },
       ...{ blanket: "Manta", wine: "Botella de vino" },
       tins: "Melocotón en lata",
+      ...{ burner: "Quemador de cocina", pots: "Ollas y sartenes" },
       bandage: "Venda",
       cartridges: "Cartuchos",
       coffee: "Café de verdad",
@@ -575,8 +593,8 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       water: "para que beban los huéspedes un día",
       fuel: "el generador anda varios días, y hay luz",
       littleFuel: "el generador anda un día",
-      wood: "para una mochila más grande",
-      metal: "para un cargador o un filtro de máscara",
+      wood: "para hacer obras, y para una mochila más grande",
+      metal: "para hacer obras, un cargador o un filtro de máscara",
       money: "",
       comb: "no le falta un diente. Eso gusta en un peine",
       soap: "aún en su papel",
@@ -584,6 +602,8 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       blanket: "abriga, y apenas huele a perro",
       wine: "de un buen año. Nadie recuerda cuál",
       tins: "para la cocina",
+      burner: "para el fogón de la cocina",
+      pots: "para la cocina. Nadie guisa en las manos",
       bandage: "para un rasguño. Aquí fuera nada deja solo eso",
       cartridges: "para la pistola",
       coffee: "con él pagan más por el pan",
@@ -594,6 +614,10 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       shotgun: "con uno basta. La oye toda la calle.",
       nails: "para la clavadora",
       shells: "para la escopeta",
+    },
+    lookFor: {
+      burner: "Una furgoneta que traía uno llegó hasta la gasolinera.",
+      pots: "En la cafetería alguien tuvo que guisar.",
     },
     draws: "Con esto te encuentran antes.",
     heard: "Lo que he oído",
@@ -663,6 +687,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       talk: "Hablar",
       refuel: "Echar un bidón",
       openChest: "Abrir el baúl",
+      openShop: "Abrir la tienda",
       goOn: "Seguir",
       end: "Bien",
       buy: (ware) => `Comprar: ${ware}`,
@@ -798,6 +823,7 @@ const OF_OLD: Readonly<
     Locale,
     Readonly<{
       lines: Partial<TownWords["lines"]>
+      lookFor: TownWords["lookFor"]
       tasks: Partial<TownWords["tasks"]>
     }>
   >
@@ -834,6 +860,10 @@ const OF_OLD: Readonly<
       villa:
         "Good things in the Grand Hotel, across the avenue. And somebody in it.",
     },
+    lookFor: {
+      burner: "The hardware shop had one in the window for years.",
+      pots: "They must have cooked at the Grand Hotel.",
+    },
   },
   es: {
     lines: {
@@ -865,14 +895,19 @@ const OF_OLD: Readonly<
       villa:
         "Cosas buenas en el Gran Hotel, al otro lado de la avenida. Y alguien dentro.",
     },
+    lookFor: {
+      burner: "La ferretería tuvo uno años en el escaparate.",
+      pots: "En el Gran Hotel tuvieron que guisar.",
+    },
   },
 }
 
 const wordsOfOld = (locale: Locale): TownWords => {
   const words = TOWN_WORDS[locale]
-  const { lines, tasks } = OF_OLD[locale]
+  const { lines, tasks, lookFor } = OF_OLD[locale]
   return {
     ...words,
+    lookFor,
     tasks: { ...words.tasks, ...tasks },
     lines: { ...words.lines, ...lines },
   }

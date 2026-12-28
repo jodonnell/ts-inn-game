@@ -16,6 +16,7 @@ import { stepCoffee } from "./coffee"
 import { stepCold, stepFire } from "./cold"
 import { stepWebs } from "./cobwebs"
 import { stepDays } from "./days"
+import { stepDinner } from "./dinner"
 import { stepDoorClosers, withoutShut } from "./doorClosers"
 import { stepFeud } from "./feud"
 import { stepDog } from "./dog"
@@ -50,6 +51,7 @@ import { stepPhone } from "./phone"
 import { turnRestless } from "./restless"
 import { stepRacket } from "./racket"
 import { stepRoomWishes } from "./roomWishes"
+import { stepProjects } from "./projects"
 import { stepReopening } from "./reopening"
 import { shared, withChanges } from "./shared"
 import { stepSinging } from "./singing"
@@ -137,6 +139,8 @@ const BEFORE_WALKING: readonly Rule<Pick<Moment, "before" | "worked">>[] = [
     stepSleepers(world, before, state, config),
   // Before anything else that has them leave their room
   stepThief,
+  // Before any would sit down for something else
+  stepDinner,
   stepSitting,
   // Before days.ts has them do something else up there
   stepBar,
@@ -147,6 +151,8 @@ const BEFORE_WALKING: readonly Rule<Pick<Moment, "before" | "worked">>[] = [
   stepCheckOuts,
   (_, state, config) => stepOutings(state, config),
   stepTroubles,
+  // Before the rooms that are done with it open
+  (_, state, config, { worked }) => stepProjects(state, worked, config),
   // As the day begins, for those who come to be drawn for its rooms too
   stepReopening,
   noteLast,

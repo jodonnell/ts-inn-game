@@ -31,6 +31,7 @@ export type Reason =
   | "thirsty"
   | "hungry"
   | "thinBreakfast"
+  | "hotDinner"
   | "doorLeftOpen"
   | "foundAsleep"
   | "mouse"
@@ -126,6 +127,7 @@ const causesOf = (guest: Guest, config: Config) => {
     [guest.thirsty === true && "thirsty", stars.thirsty],
     [guest.hungry === true && "hungry", stars.hungry],
     [guest.thinBreakfast === true && "thinBreakfast", stars.thinBreakfast],
+    [guest.dined !== undefined && "hotDinner", stars.hotDinner],
     [doorLeftOpen === true && "doorLeftOpen", stars.doorLeftOpen],
     [
       foundAsleep.length > 0 && "foundAsleep",

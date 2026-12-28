@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 64">
+<defs><linearGradient id="iron" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8b949b"/><stop offset="0.5" stop-color="#4c555c"/><stop offset="1" stop-color="#23292e"/></linearGradient><linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe39a"/><stop offset="0.5" stop-color="#dba03c"/><stop offset="1" stop-color="#8d5517"/></linearGradient></defs>
+<g stroke="#1c120c" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+<path d="M66 34H104V44H66Z" fill="url(#gold)"/><path d="M100 28H112Q118 28 118 34V44Q118 50 112 50H100Z" fill="url(#gold)"/><path d="M107 28V16M99 14H115" stroke-width="7"/><path d="M107 27V16M100 14H114" stroke="#c62d28" stroke-width="3.500"/>
+<path d="M10 30V42A32 14 0 0 0 74 42V30Z" fill="url(#iron)"/>
+<ellipse cx="42" cy="30" rx="32" ry="14" fill="#6b757c"/><ellipse cx="42" cy="29" rx="22" ry="9" fill="#2a3035"/><ellipse cx="42" cy="27" rx="12" ry="5" fill="#8b949b"/>
+<path d="M16 41v3M25 45v3M36 47v3M48 47v3M59 45v3M68 41v3" stroke="#101417" stroke-width="3.500"/>
+<path d="M42 10V20M12 22L24 26M72 22L60 26M42 38V44" stroke-width="7"/><path d="M42 11V20M13 22L24 26M71 22L60 26M42 38V43" stroke="#9aa4ab" stroke-width="3"/>
+<path d="M16 25Q26 18 38 18M72 36H98" fill="none" stroke="#fff" stroke-opacity="0.5" stroke-width="1.600"/>
+</g>
+</svg>

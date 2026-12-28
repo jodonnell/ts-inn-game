@@ -1,3 +1,4 @@
+import type { BufferGeometry } from "three"
 import {
   barDoorOf,
   doorOf,
@@ -11,6 +12,7 @@ import { roomAt } from "@/src/sim/world"
 import { BOARDS, nailedBoard } from "./barePatches"
 import { join } from "@/src/shared/render/shapes"
 import type { Stage } from "./stage"
+import { boardsLeft } from "./projectParts"
 import { DOOR, doorPlaces } from "./walls"
 
 /*
@@ -50,9 +52,15 @@ const BACK_DOOR = 0.145
 /** How far one in a low wall does, from the middle of its leaf to the front of that. */
 const LOW_DOOR = 0.07
 
-/** Has the doors of closed rooms boarded up, as they are seen from outside. */
-export const createDoorBoardViews = (stage: Stage, map: string) => {
-  const { world, config, roomOf, materialOf, meshOf } = stage
+/** How many corners are drawn of it. */
+const countOf = (shape: BufferGeometry) =>
+  (shape.getIndex() ?? shape.getAttribute("position")).count
+
+/** Each room that can be closed whose door is seen from this one, with where that is. */
+export const frontsOfDoors = (
+  { world, config }: Pick<Stage, "world" | "config">,
+  map: string,
+) => {
   const toBuy = [
     [world.passage, passageDoorOf(world)] as const,
     [world.kitchen, kitchenDoorOf(world)] as const,
@@ -70,31 +78,43 @@ export const createDoorBoardViews = (stage: Stage, map: string) => {
         : [],
     ),
   ]
-  const boards = closable
+  return closable
     .filter((each) => each.map === map)
     .flatMap(({ room, id }) => {
       const door = doorPlaces(world.rooms[map], config).find(
         (each) => each.id === id,
       )
       if (id === undefined || !door) return []
-      const { middle, wall } = door
-      const { standingDoors, sideOf } = roomOf(map)
-      // On the frame of a low one, as one sees through both together
-      const low = standingDoors.find((each) => each.id === id)
-      const front = low ? low.pivot.position.z + LOW_DOOR : wall + BACK_DOOR
-      const mesh = meshOf(
-        ...([
-          boardsShape(middle, front),
-          `planks ${id}`,
-          materialOf(map),
-        ] as const),
-      )
-      mesh.visible = false
-      ;(low?.frame ?? sideOf(id)).add(mesh)
-      return [{ room, mesh }]
+      const { middle, wall, facing } = door
+      return [{ room, id, middle, wall, facing }]
     })
-  return (state: Pick<GameState, "closedRooms"> & WhenBought) => {
-    for (const { room, mesh } of boards)
-      mesh.visible = isClosed(stage.world, state, room, config)
+}
+
+/** Has the doors of closed rooms boarded up, as they are seen from outside. */
+export const createDoorBoardViews = (stage: Stage, map: string) => {
+  const { config, roomOf, materialOf, meshOf } = stage
+  const boards = frontsOfDoors(stage, map).map(({ room, id, middle, wall }) => {
+    const { standingDoors, sideOf } = roomOf(map)
+    // On the frame of a low one, as one sees through both together
+    const low = standingDoors.find((each) => each.id === id)
+    const front = low ? low.pivot.position.z + LOW_DOOR : wall + BACK_DOOR
+    const mesh = meshOf(
+      ...([
+        boardsShape(middle, front),
+        `planks ${id}`,
+        materialOf(map),
+      ] as const),
+    )
+    mesh.visible = false
+    ;(low?.frame ?? sideOf(id)).add(mesh)
+    return { room, mesh, all: countOf(mesh.geometry) }
+  })
+  return (state: Pick<GameState, "closedRooms" | "projects"> & WhenBought) => {
+    for (const { room, mesh, all } of boards) {
+      // While somebody takes them off, those that come last are gone first.
+      const left = boardsLeft(state, room, ACROSS.length, config)
+      mesh.visible = left > 0 && isClosed(stage.world, state, room, config)
+      mesh.geometry.setDrawRange(0, (all * left) / ACROSS.length)
+    }
   }
 }

@@ -120,6 +120,7 @@ export const isReason = keyOf<Reason>({
     thirsty: 0,
     hungry: 0,
     thinBreakfast: 0,
+    hotDinner: 0,
     doorLeftOpen: 0,
     foundAsleep: 0,
     mouse: 0,
@@ -368,6 +369,7 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
     thirsty: maybe(isTrue),
     hungry: maybe(isTrue),
     thinBreakfast: maybe(isTrue),
+    dined: maybe(isWhole),
     doorLeft: maybe(isDoorLeft),
     doorLeftOpen: maybe(isTrue),
     foundAsleep: maybe(

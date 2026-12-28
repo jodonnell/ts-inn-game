@@ -73,6 +73,15 @@ describe("startGame", () => {
     expect(stateNow()!.kitchen!.menu).toHaveProperty("soup")
   })
 
+  it.each([
+    ["town", false],
+    ["town&kitchen", true],
+  ])("begins with %s in an inn with a kitchen: %s", async (event, has) => {
+    window.history.replaceState(null, "", `/?new&e2e=1&event=${event}`)
+    await start()
+    expect(stateNow()!.kitchen !== null).toBe(has)
+  })
+
   it("begins as the bar opens, if asked to", async () => {
     window.history.replaceState(null, "", "/?new&e2e=1&event=bar")
     await start()

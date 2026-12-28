@@ -20,7 +20,7 @@ import { isHangoverTime } from "../hangovers"
 import { SALLY } from "../housework"
 import { staffIn } from "../staff"
 import { isInSuite } from "../intruding"
-import { isKitchenOpen } from "../kitchen"
+import { canEnterKitchen, isKitchenOpen } from "../kitchen"
 import { isPassageOpen } from "../passage"
 import { LATER_EVENTS } from "../laterEvents"
 import { linenIdsOf, strippedIn } from "../linen"
@@ -47,6 +47,7 @@ import type {
 import { isDownstairs, isFetchingCoffee } from "../stays"
 import { OFFERS } from "../talking"
 import { towelIdsOf } from "../towels"
+import { projectsOf, stageOf } from "../projects"
 import { rainOn } from "../weather"
 import { isLate } from "../wishes"
 import { middleOf, roomAt, type World } from "../world"
@@ -298,12 +299,13 @@ const isTalkRight: Rule = (_, state, config) => {
   )
 }
 
-/** Who is in bed does nothing else, and only they read the report. */
+/** Who is in bed does nothing else, and only they read the report. Others can be in the shop. */
 const areInBedRight: Rule = (_, state, config) => {
   const today = dayOf(timeOf(state, config), config)
   return state.players.every(
     ({ inBed, sleepsUntil, talk, workIn, page, reads }) =>
-      (reads === undefined || inBed !== undefined) &&
+      (reads === undefined || inBed !== undefined || page === "shop") &&
+      (page === undefined || (talk === undefined && workIn === undefined)) &&
       (sleepsUntil === undefined || inBed !== undefined) &&
       // What comes after the report is closed as it is.
       (page === undefined || (reads ?? Infinity) <= config.closeSteps) &&
@@ -619,7 +621,7 @@ const isKitchenRight: Rule = (world, state, config) => {
             since === undefined ||
             (since <= step && isKitchenOpen(state, config)),
         ))) &&
-    (isKitchenOpen(state, config) ||
+    (canEnterKitchen(state, config) ||
       (!everybody.some((each) => roomAt(world, each.place) === world.kitchen) &&
         !doors[kitchenDoorOf(world)?.id ?? ""]))
   )
@@ -679,6 +681,23 @@ const areRepairsRight: Rule = ({ guestRooms, wings = {} }, state, config) => {
       closedRooms.includes(room) === day > today,
   )
 }
+
+/**
+ * What is built is at one of its stages, and has had no work before that was paid. It isn't
+ * there yet, nor is it repaired as well.
+ */
+const areProjectsRight: Rule = (_, state, config) =>
+  projectsOf(state).every(([id, { stage, work, ready, paid }]) => {
+    const plan = stageOf(id, stage, config)
+    return (
+      plan !== undefined &&
+      work < plan.workSteps &&
+      (paid ? !ready : work === 0) &&
+      (id === "kitchen"
+        ? state.kitchen === null
+        : state.closedRooms.includes(id) && !Object.hasOwn(state.reopensOn, id))
+    )
+  })
 
 /**
  * What Sally is paid more for, and whether the handyman is hired, changes once a day at
@@ -745,7 +764,7 @@ const RULES: readonly Rule[] = [
   ...[areTakingsRight, areKeysRight, areClosedRoomsRight],
   ...[
     areWingsRight,
-    areRepairsRight,
+    ...[areRepairsRight, areProjectsRight],
     areExtrasRight,
     isCoffeeRight,
     areDoorsAjar,

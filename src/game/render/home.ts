@@ -4,7 +4,7 @@ import type { StreetState } from "@/src/outside/town/sim/state"
 import { signOutFront } from "@/src/render/neonSign"
 import { isBarOpen } from "@/src/sim/bar"
 import type { Config } from "@/src/sim/config"
-import { isKitchenOpen, type WhenBought } from "@/src/sim/kitchen"
+import { canEnterKitchen, type WhenBought } from "@/src/sim/kitchen"
 import { isPassageOpen } from "@/src/sim/passage"
 import { isPowerOut } from "@/src/sim/power"
 import { innWorld, WINGS } from "@/src/sim/rooms"
@@ -19,7 +19,7 @@ const hasWing =
 const IS_OPEN: Readonly<
   Record<PartId, (state: WhenBought & Wings, config: Config) => boolean>
 > = {
-  ...{ passage: isPassageOpen, kitchen: isKitchenOpen, bar: isBarOpen },
+  ...{ passage: isPassageOpen, kitchen: canEnterKitchen, bar: isBarOpen },
   ...{ eastWing: hasWing("east-wing"), secondFloor: hasWing("second-floor") },
 }
 

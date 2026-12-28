@@ -422,6 +422,37 @@ export const repair = (moment: Moment): Stance => {
   }
 }
 
+/** How much higher than on the floor one hammers on what one stands before. */
+const BUILDS_UP = 0.52
+const lifted = ({ x, y, z }: OwnSpot): OwnSpot => ({ x, y: y + BUILDS_UP, z })
+
+export const hammerUpAt = (moment: Moment) => {
+  const { hand, foot, grip } = hammerAt(moment)
+  return { hand: lifted(hand), foot: lifted(foot), grip: lifted(grip) }
+}
+
+/** On their feet at something that is being built, with one hand on it and a hammer in the other. */
+export const build = (moment: Moment): Stance => {
+  const { hand } = hammerUpAt(moment)
+  const raised = raisedAt(moment)
+  const body = {
+    lean: lerp(0.32, 0.18, raised),
+    ...{ twist: -0.14 * raised, roll: 0, rise: -0.03 },
+  }
+  return {
+    ...standing(),
+    arms: bothArms(
+      body,
+      (side) => (side === "right" ? hand : { x: 0.18, y: 0.66, z: 0.4 }),
+      0.7,
+    ),
+    legs: braced(0.1),
+    body,
+    head: { turn: 0, nod: 0.18, tilt: 0.05 },
+    face: { eyes: 0.85, brows: -0.3, worry: -0.4, smile: 0, open: 0 },
+  }
+}
+
 /** Over the bed with both hands on the quilt, which go apart and together. */
 export const makeBed = (moment: Moment): Stance => {
   const wide = sway(moment, 0.85)
