@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest"
 import { readSave, writeSave } from "@/src/save/format"
 import { gameRules } from "@/src/game/session/rules"
+import { airInTown } from "@/src/game/sim/airTryOut"
 import { openingInTown } from "@/src/game/sim/opening"
 import type { WholeState } from "@/src/game/sim/state"
+import { isSurging } from "@/src/game/sim/surge"
 import { tick } from "@/src/game/sim/tick"
 import type { Inputs } from "@/src/shared/sim/input"
+import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
 import { CAREFUL, CLUMSY, playTown } from "../sim/bots"
 import { begun } from "../sim/days"
@@ -80,4 +83,39 @@ describe.each([[["p1"]], [["p1", "p2"]]])("a game of %j", (ids) => {
     },
     TIMEOUT,
   )
+
+  it(
+    "goes on from anywhere while there is no air left, and once it has cleared",
+    () => {
+      const event = "town-no-air"
+      let state = airInTown(innWorld, { seed: 5, players: ids, event })
+      const { follow } = alongside(state)
+      const next = () => {
+        state = tick(innWorld, state, {})
+        follow(state, {})
+      }
+      const from = state.step
+      while (state.town!.airing === undefined) {
+        expect(state.step - from).toBeLessThan(CONFIG.stepsPerDay)
+        next()
+      }
+      const clears = state.town!.airing!
+      while (state.step < clears + 3 * APART) next()
+      expect(state.town!.airing).toBeUndefined()
+    },
+    TIMEOUT,
+  )
+
+  it("goes on from anywhere before a surge and in it", () => {
+    const event = "town-surge"
+    let state = airInTown(innWorld, { seed: 5, players: ids, event })
+    const { follow } = alongside(state)
+    let surging = 0
+    for (let i = 0; i < 1500; i += 1) {
+      state = tick(innWorld, state, {})
+      follow(state, {})
+      if (isSurging(state)) surging += 1
+    }
+    expect(surging).toBeGreaterThan(APART)
+  })
 })
