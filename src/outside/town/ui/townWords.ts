@@ -56,6 +56,9 @@ export type TownWords = Readonly<{
     talk: string
     refuel: string
     openChest: string
+    /** For somebody who was brought home, to live in. */
+    giveRoom: (name: string, room: string) => string
+    roomNotReady: (room: string) => string
     openShop: string
     goOn: string
     end: string
@@ -207,6 +210,10 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       armorerHasNoRoom: [
         "I can't hammer in a lobby. People are reading. Is there a room for me, with a table in it?",
       ],
+      armorerGetsRoom: [
+        "A door of my own. And it shuts. I've had enough of windows for a while.",
+        "The table is a bit low for hammering. You won't hear a thing. Well. You'll hear something.",
+      ],
       bakerThanks: [
         "So it was you. I had made my peace with the rye, you know.",
         "Nine nights in a cold room. One learns a lot about oneself. Mostly that one is out of butter.",
@@ -222,6 +229,13 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
         "No flour. I can bake you a very small amount of nothing.",
       ],
       bakerRests: ["I have been up since four. This is my evening."],
+      bakerHasNoRoom: [
+        "I can't bake after a night on a chair. Is there a bed to be had?",
+      ],
+      bakerGetsRoom: [
+        "A mattress. I had begun to think of sacks of rye as soft.",
+        "Don't wake me before four. After four, I wake you.",
+      ],
       bakerHasNoOven: [
         "Up at four, dressed at five, and nowhere to bake. Find this house a stove, and I'll do the rest.",
       ],
@@ -419,6 +433,8 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       talk: "Talk",
       refuel: "Pour in a can of fuel",
       openChest: "Open the chest",
+      giveRoom: (name, room) => `Give ${name} room ${room}, for good`,
+      roomNotReady: (room) => `Room ${room} isn't ready for anybody`,
       openShop: "Open the shop",
       goOn: "Go on",
       end: "Right",
@@ -592,6 +608,10 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       armorerHasNoRoom: [
         "No puedo dar martillazos en un vestíbulo. Hay gente leyendo. ¿Tiene una habitación para mí, con mesa?",
       ],
+      armorerGetsRoom: [
+        "Una puerta mía. Y cierra. Ya he tenido bastantes ventanas por un tiempo.",
+        "La mesa es algo baja para dar martillazos. No oirá nada. Bueno. Algo oirá.",
+      ],
       bakerThanks: [
         "Así que fue usted. Yo ya había hecho las paces con el centeno.",
         "Nueve noches en una cámara fría. Una persona aprende mucho de sí misma. Sobre todo que no queda mantequilla.",
@@ -607,6 +627,13 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
         "No hay harina. Puedo hornearle una cantidad muy pequeña de nada.",
       ],
       bakerRests: ["Llevo en pie desde las cuatro. Esto es mi noche."],
+      bakerHasNoRoom: [
+        "No puedo hornear tras una noche en una silla. ¿Queda alguna cama?",
+      ],
+      bakerGetsRoom: [
+        "Un colchón. Ya empezaba a parecerme blando un saco de centeno.",
+        "No me despierte antes de las cuatro. Después de las cuatro, despierto yo a los demás.",
+      ],
       bakerHasNoOven: [
         "En pie a las cuatro, con ropa de faena a las cinco, y ni un horno. Consiga una cocina, y yo hago el resto.",
       ],
@@ -805,6 +832,9 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       talk: "Hablar",
       refuel: "Echar un bidón",
       openChest: "Abrir el baúl",
+      giveRoom: (name, room) =>
+        `Dar la habitación ${room} a ${name}, para siempre`,
+      roomNotReady: (room) => `La habitación ${room} no está lista`,
       openShop: "Abrir la tienda",
       goOn: "Seguir",
       end: "Bien",

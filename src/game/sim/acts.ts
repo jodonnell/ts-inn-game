@@ -6,6 +6,10 @@ import { trayOf } from "@/src/sim/cooking"
 import { interactionsOf } from "@/src/sim/interaction"
 import { moneyOf, withCost, withEarned } from "@/src/sim/money"
 import { dayOf } from "@/src/sim/clock"
+import { keyToGive } from "@/src/sim/whoseKey"
+import { isReadyToGive, keptRoomsOf } from "@/src/sim/freeRooms"
+import { keysCarriedBy } from "@/src/sim/keys"
+import type { RescuedId } from "@/src/outside/town/sim/place"
 import type { Player } from "@/src/sim/state"
 import type { WholeState } from "./state"
 import { findRoom, type Place, type World } from "@/src/sim/world"
@@ -31,7 +35,16 @@ import { favorActOf, giveFavor, type SmallThing } from "./favors"
 import { isAtGenerator, lacksFor, refuel } from "./generator"
 import { breakfastActOf, doBreakfast, type AtBreakfast } from "./breakfast"
 import { doEventAct, eventActOf, type EventAct } from "./events/acts"
-import { isResident, RESIDENTS, residentsIn, withResident } from "./residents"
+import {
+  asTheyDo,
+  isResident,
+  RESIDENTS,
+  residentsIn,
+  roomOf,
+  sleeps,
+  withResident,
+  withRoomFor,
+} from "./residents"
 import type { Talk, Town } from "./state"
 import { canOpenShop, withShopOpen } from "./shopByDay"
 import { innHas, isAtChest, opened, takenOut } from "./storeroom"
@@ -56,6 +69,8 @@ export type Act =
   | Readonly<{ kind: "rest" }>
   | Readonly<{ kind: "breakfast"; does: AtBreakfast }>
   | Readonly<{ kind: "openShop" }>
+  /** The room whose key they carry is for somebody who lives here, or isn't ready for that. */
+  | Readonly<{ kind: "giveRoom"; who: RescuedId; room: string; can: boolean }>
   /** What has to do with what the day brought: see events/. */
   | Readonly<{ kind: "event"; act: EventAct }>
 
@@ -110,16 +125,43 @@ export const lineFor = (
       : news("patientAsks")
   }
   const one = isResident(who) ? residents[who] : undefined
-  if (!one || !isResident(who)) return null
-  const { thanks, tells, says, worksAt, canWork } = RESIDENTS[who]
+  if (!one || !isResident(who) || sleeps(world, state, who, config)) return null
+  const { thanks, tells } = RESIDENTS[who]
   if (!one.thanked.includes(playerId)) return news(thanks)
   const { hears } = lineOf(tells)
   if (hears && !heard.includes(hears)) return news(tells)
-  if (!canWork(state, config)) return old(says(town, "cannot"))
-  const work = worksAt(world, config)
-  const isThere =
-    work !== null && findRoom(world, one.place) === findRoom(world, work)
-  return old(says(town, isThere ? "work" : "rest"))
+  return old(asTheyDo(world, state, who, config))
+}
+
+/** Whom of those who live here the key is for that a player has in hand, and whether they can have its room. */
+const roomFor = (
+  world: World,
+  state: WholeState,
+  { id, place }: Player,
+  config: Config,
+): Extract<Act, { kind: "giveRoom" }> | null => {
+  const [room] = keysCarriedBy(state.keys, id)
+  if (room === undefined) return null
+  const near = residentsIn(state.town!).find(
+    ([who, one]) =>
+      roomOf(state, who) === undefined &&
+      one.thanked.includes(id) &&
+      isBeside(world, one.place, place, TALKS, config),
+  )
+  if (!near) return null
+  const [who, one] = near
+  // A guest who waits for it right here goes first, if they are nearer.
+  const { tap } = interactionsOf(
+    ...([world, state, { id, place }, config] as const),
+  )
+  const guest =
+    tap?.kind === "talk" &&
+    keyToGive(state, id, tap.guest, keptRoomsOf(world, state)) !== null &&
+    placeOfTalker(state, tap.guest)
+  if (guest && farBetween(guest, place) < farBetween(one.place, place))
+    return null
+  const can = isReadyToGive(world, state, room)
+  return { kind: "giveRoom", who, room, can }
 }
 
 /** What it costs, and whether that is there. */
@@ -202,6 +244,8 @@ export const actOf = (
   const gives = favorActOf(world, state, player, config)
   if (gives) return { kind: "give", what: gives }
   if (event?.isNews) return { kind: "event", act: event }
+  const room = roomFor(world, state, player, config)
+  if (room) return room
   const near = [
     ...residentsIn(town).map(([id]) => id),
     town.patient?.id,
@@ -210,6 +254,9 @@ export const actOf = (
     .filter((who) => who !== undefined)
     .map((who) => ({ who, at: placeOfTalker(state, who) }))
     .filter(({ at }) => at && isBeside(world, at, place, TALKS, config))
+    .toSorted(
+      (one, other) => farBetween(one.at!, place) - farBetween(other.at!, place),
+    )
     .flatMap(({ who }) => {
       const said = lineFor(world, state, who, id, config)
       return said ? [{ who, ...said }] : []
@@ -412,6 +459,13 @@ export const doAct = (
           meals: { ...town.meals, [playerId]: [...had, act.meal] },
         },
       }
+    }
+    case "giveRoom": {
+      const { who, room, can } = act
+      if (!can) return state
+      const line = RESIDENTS[who].says.getsRoom
+      const talks = { ...town.talks, [playerId]: { who, line, page: 0 } }
+      return withRoomFor({ ...state, town: { ...town, talks } }, who, room)
     }
     case "openShop":
       return withShopOpen(state, playerId, config)

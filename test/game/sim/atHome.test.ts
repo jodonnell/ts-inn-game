@@ -28,6 +28,7 @@ import { findRoom, placeOf, type Place } from "@/src/sim/world"
 import {
   after,
   begun,
+  livingHere,
   minuteOf,
   pressing,
   until,
@@ -56,10 +57,8 @@ const guestOf = (state: WholeState, id: string) =>
 const today = (state: WholeState) => dayOf(timeOf(state, CONFIG), CONFIG)
 
 /** A few days with the baker at home, and the medicine, of which each is only looked at. */
-const withBaker = withTown(first, {
-  residents: {
-    baker: { since: 0, place: bakesAt(innWorld, CONFIG)!, thanked: [] },
-  },
+const bakesHere = { baker: { place: bakesAt(innWorld, CONFIG)! } }
+const withBaker = withTown(livingHere(first, bakesHere), {
   stock: { ...first.town!.stock, medicine: 1, flour: 2 },
 })
 
@@ -224,11 +223,9 @@ describe("the baker at home", () => {
     const said = (state: WholeState) =>
       lineOfAnn(after(besideThem(state, "baker"), 1, press))
     const seat = lobbySeats(innWorld).at(-1)!
-    const baker = {
-      ...{ since: 0, seat: seat.id, place: seat.beside, thanked: ["ann"] },
-    }
+    const baker = { seat: seat.id, place: seat.beside, thanked: ["ann"] }
     const inLobby = (state: WholeState) =>
-      withTown(state, { residents: { baker }, heard: ["villa"] })
+      withTown(livingHere(state, { baker }), { heard: ["villa"] })
     expect(said(inLobby(begun(["ann"], 5, false)))).toBe("bakerHasNoOven")
     expect(said(inLobby(first))).toBe("bakerRests")
   })
@@ -251,7 +248,8 @@ describe("the baker at home", () => {
     const baked = after(withBaker, 1)
     expect(baked.town!.bread!.loaves).toBe(BREAD.loaves)
     const wanted = until(
-      baked,
+      // Who sits in the lobby has told what they had to tell.
+      withTown(baked, { teller: undefined }),
       ({ town }) => town!.bread!.wanted.length > 0,
       {},
       3000,

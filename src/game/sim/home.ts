@@ -1,7 +1,6 @@
 import { isAsleep } from "@/src/sim/beds"
 import { dayOf, minutesIntoDay, timeOf } from "@/src/sim/clock"
 import type { Config } from "@/src/sim/config"
-import { isKitchenOpen } from "@/src/sim/kitchen"
 import type { Seat } from "@/src/sim/seats"
 import type { Guest } from "@/src/sim/state"
 import type { WholeState } from "./state"
@@ -11,7 +10,7 @@ import { hearing } from "./acts"
 import { lineOf, type LineId } from "@/src/outside/town/sim/lines"
 import { RESCUED } from "@/src/outside/town/sim/place"
 import { BREAD, RECOVERY } from "@/src/outside/town/sim/gives"
-import { freeSeat } from "./residents"
+import { freeSeat, isAtIt } from "./residents"
 import { innHas, takenOut } from "./storeroom"
 import { heldIn } from "./held"
 import type { Town } from "./state"
@@ -222,7 +221,7 @@ export const stepBread = (
   config: Config,
 ): Town => {
   const { baker } = town.residents
-  if (!baker || !isKitchenOpen(state, config)) return town
+  if (!baker || !isAtIt(state, "baker", config)) return town
   const now = timeOf(state, config)
   const [day, minute] = [dayOf(now, config), minutesIntoDay(now, config)]
   const { bread } = town

@@ -11,7 +11,12 @@ import { innWorld } from "@/src/sim/rooms"
 import type { WholeState } from "@/src/game/sim/state"
 import { tick } from "@/src/game/sim/tick"
 import { actOf, placeOfTalker, type Act } from "@/src/game/sim/acts"
-import { RESIDENTS, residentsIn } from "@/src/game/sim/residents"
+import {
+  RESIDENTS,
+  residentsIn,
+  roomOf,
+  withRoomFor,
+} from "@/src/game/sim/residents"
 import { lineOf } from "@/src/outside/town/sim/lines"
 import type { RescuedId } from "@/src/outside/town/sim/place"
 import { arenasOf } from "@/src/outside/town/sim/arenas"
@@ -49,7 +54,9 @@ import { canHelp } from "@/src/outside/combat/sim/yard/waves"
 import { interactionsOf } from "@/src/sim/interaction"
 import { moneyOf } from "@/src/sim/money"
 import { spared } from "../../outside/town/sim/raidBots"
-import { minuteOf } from "./days"
+import { heldIn } from "@/src/game/sim/held"
+import type { Guest } from "@/src/sim/state"
+import { emptied, minuteOf } from "./days"
 import { FLOOR, OPEN, stepTo, waysFrom } from "../../sim/bots"
 
 /*
@@ -481,6 +488,22 @@ export type Log = Readonly<{
   untilOut: number | null
 }>
 
+/** With a room for whoever has none, as these do nothing for the inn that makes one ready. */
+const housed = (state: WholeState): WholeState => {
+  if (state.yard) return state
+  return residentsIn(state.town!).reduce((now, [who]) => {
+    if (roomOf(now, who) !== undefined) return now
+    const isHeld = ({ id }: Guest) => heldIn(now.town!).includes(id)
+    const room = Object.keys(innWorld.guestRooms).find(
+      (each) =>
+        !now.closedRooms.includes(each) &&
+        !now.livedIn?.[each] &&
+        !now.guests.some((guest) => guest.room === each && isHeld(guest)),
+    )
+    return room ? withRoomFor(emptied(now, room), who, room) : now
+  }, state)
+}
+
 /** Plays on until so many nights have gone by, and the day after the last. */
 export const playTown = (
   first: WholeState,
@@ -528,7 +551,7 @@ export const playTown = (
         return [id, input]
       }),
     )
-    const then = tick(innWorld, state, inputs)
+    const then = tick(innWorld, housed(state), inputs)
     const next = !isOut && then.yard ? withPlenty(then, isQuiet) : then
     onStep?.(next)
     if (!isOut && next.yard) {

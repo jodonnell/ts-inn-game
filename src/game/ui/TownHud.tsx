@@ -48,6 +48,7 @@ const promptText = (
   text: TownWords,
   own: HomeWords,
   { breakfast }: HomeHud,
+  world: World,
 ): string => {
   switch (act.kind) {
     case "breakfast":
@@ -73,6 +74,12 @@ const promptText = (
     }
     case "refuel":
       return act.lacks ? text.cannotRefuel[act.lacks] : text.does.refuel
+    case "giveRoom": {
+      const room = numberOf(world, act.room)
+      return act.can
+        ? text.does.giveRoom(text.people[act.who].name, room)
+        : text.does.roomNotReady(room)
+    }
     case "eat":
       return text.does.eat(text.meals[act.meal])
     default:
@@ -286,7 +293,7 @@ export const TownHud = ({
       <EventsOver {...{ locale, world, playerId, pictures }} />
       {!talk && !hud.isInBed && prompt && prompt.kind !== "event" && (
         <p className="town-prompt" aria-live="polite">
-          <kbd>E</kbd> {promptText(prompt, text, own, hud)}
+          <kbd>E</kbd> {promptText(prompt, text, own, hud, world)}
         </p>
       )}
       {says && <p className="town-door">{says}</p>}

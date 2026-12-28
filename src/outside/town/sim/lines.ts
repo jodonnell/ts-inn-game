@@ -31,6 +31,8 @@ export const LINES = {
   armorerRests: { pages: 1 },
   /** and while he has none, or nothing to live on */
   armorerHasNoRoom: { pages: 1 },
+  /** and as he gets one */
+  armorerGetsRoom: { pages: 2 },
   /** The baker, once to each who was out there, then with news, and then as they do */
   bakerThanks: { pages: 3 },
   bakerTells: { pages: 3, hears: "villa" },
@@ -39,6 +41,9 @@ export const LINES = {
   bakerRests: { pages: 1 },
   /** and while the inn has no kitchen */
   bakerHasNoOven: { pages: 1 },
+  /** or they no room, and as they get one */
+  bakerHasNoRoom: { pages: 1 },
+  bakerGetsRoom: { pages: 2 },
 } as const satisfies Readonly<Record<string, Line>>
 export type LineId = keyof typeof LINES
 /** What is told at the desk by who is about to leave, and stays for it. */
