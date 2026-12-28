@@ -265,7 +265,8 @@ test("walking about with a cone of sight makes no shader anew @draws", async ({
   const programs = await countPrograms(page)
   // With both kinds of those who are about, as they are drawn too.
   const { step, ...state } = outside(["p1"])
-  const { yard } = goOut({ ...state, step }, state.town!)
+  const evening = afternoonInTown(innWorld, { seed: 5, players: ["p1"] })
+  const { yard } = goOut(evening, evening.town!)
   const [one, two] = Object.values(yard!.foes)
   const foes = {
     one: hunterOf("clay", one, one.way, step),
