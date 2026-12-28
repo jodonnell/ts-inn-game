@@ -21,7 +21,7 @@ now and then an **incident** that comes before both (a fever).
   sound or words reads it first, leaves one clue at most, and writes that into its table. Nothing is built for its sake.
 - **It is built on what is left.** Most of the old inn is being cut on the branch `combat-remove`: see `removal-plan.md`. What is on
   its list isn't used, mended or brought back. Merge that branch in often, then run `npm ci` and `npm run typecheck`.
-- It is built into `?event=town`, which becomes the usual game in 5.4.
+- It is built into `?event=town`. A new game begins with its opening (5.4).
 - What is the inn's stays in `src/sim`, what is outside in `src/outside`, and what joins them in `src/game`. See `areas.md`.
 - Every number goes in the config of its area, and all words are in English and Spanish.
 - Each rule holds for one player and for two. Either goes out alone, or both together. Only the first trip takes both.
@@ -164,7 +164,7 @@ _Play: is it exciting to leave the inn alone? Does a trip cost too much of the d
 - [x] 2.7 **The first morning.** One is sent to the supply closet, which shows two days of food and two of water. The one
       guest checks out, pays, and mentions a place that nobody has emptied yet.
 - [x] 2.8 **It can be skipped,** and tests and later days begin without it.
-      All of stage 2 is at `?event=opening`. It takes the place of the usual beginning with 5.3.
+      All of stage 2 is at `?event=opening`. A new game begins with it.
 
 _Play: does one know what to do without being told? How long is it until the title? Under four minutes is the aim._
 
@@ -246,7 +246,7 @@ _Play: is one afraid for the inn while out? Does one leave something behind on p
       stuck, and the clumsy one falls behind and gets back up. It counts trips a day, stores each evening and the time with
       nothing to do. The numbers are set by that.
 - [ ] 5.3 **It is saved.** A game with a town can't be, and four days are an hour. No upgrade of older saves.
-- [ ] 5.4 **It is the usual game.** Who starts the game gets this one, and what only the old beginning needed goes.
+- [ ] 5.4 (Built. Left: cutting what only the old beginning, now `?event=classic`, needs.) **It is the usual game.** Who starts the game gets this one, and what only the old beginning needed goes.
 - [ ] 5.5 **The staff are found outside,** as Basil is: Sally first. Each takes a room for good too, by 3.16 and 3.17. Hiring and wages go in the same step, so that there is never a game
       without a way to get them. Until then they can be hired.
 - [ ] 5.6 **The user plays all four days,** and what comes of it is written here.
