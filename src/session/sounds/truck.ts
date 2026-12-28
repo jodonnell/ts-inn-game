@@ -15,7 +15,7 @@ export const isTruckHeard = (
   const truckAt = truckOn(todayOf(state, config), config)
   if (truckAt === undefined) return false
   const ahead = TRUCK_EMPTIES_AFTER * config.stepsPerSecond
-  const isDue = ({ step, playFrom }: GameState) =>
-    timeOf({ step: step + ahead, playFrom }, config) >= truckAt
+  const isDue = ({ step }: GameState) =>
+    timeOf({ step: step + ahead }, config) >= truckAt
   return isDue(state) && !isDue(last)
 }

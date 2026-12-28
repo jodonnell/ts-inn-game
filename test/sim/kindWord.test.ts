@@ -6,7 +6,7 @@ import { CONFIG } from "@/src/sim/config"
 import { NO_INPUT, type Inputs } from "@/src/shared/sim/input"
 import { doorOf } from "@/src/sim/doors"
 import { innWorld as world } from "@/src/sim/rooms"
-import { createGame, type GameState, type Guest } from "@/src/sim/state"
+import { type GameState, type Guest } from "@/src/sim/state"
 import { middleOf, type Place } from "@/src/sim/world"
 import { frozenTick } from "./frozen"
 import { at, DAY, HOUR, UP_ALL_NIGHT } from "./saturday"
@@ -14,6 +14,7 @@ import { towelsOf } from "./towelsOf"
 import { awakeSince, outOfBed } from "./tired"
 import { dusted } from "../dusted"
 import { HOLD, PRESS, guestOf, playerOf } from "./states"
+import { busyMorning } from "./busyMorning"
 
 const ROOM = "room-3"
 const ID = "pat"
@@ -25,7 +26,7 @@ const gameWith = (
   change: Partial<Guest>,
   minutes = 9 * HOUR,
 ): GameState => {
-  const game = createGame(world, { seed: 1, players: ["ann"] })
+  const game = busyMorning(world, { seed: 1, players: ["ann"] })
   const { doing: _, ...sleeper } = game.guests.find(
     ({ room }) => room === ROOM,
   )!
@@ -320,7 +321,9 @@ const wordsSaid = (start: GameState, times = 12) => {
     const next = press(state)
     words.push(saidBy(next)!.choice)
     const { guests, doors } = start
-    state = { ...next, guests, doors, step: next.step + CONFIG.answerSteps }
+    // As if nobody pressed at a set step
+    const later = next.step + CONFIG.answerSteps + i
+    state = { ...next, guests, doors, step: later }
   }
   return words
 }
@@ -338,7 +341,7 @@ describe("what is said", () => {
     ["evening", eveningFrom + 1, EVENING],
   ])("fits the %s, and them", (_, minutes, words) => {
     const said = (change: Partial<Guest>) =>
-      new Set(wordsSaid(gameWith({ ann: HERE }, change, minutes), 6))
+      new Set(wordsSaid(gameWith({ ann: HERE }, change, minutes)))
     expect(said({})).toEqual(new Set([...words, "enjoyYourStay"]))
     for (const plan of ["bringKey", "leave"] as const)
       expect(said({ plan })).toEqual(new Set([...words, "safeTravels"]))
@@ -347,12 +350,9 @@ describe("what is said", () => {
   it("fits who is up after midnight, and wishes nobody who leaves a good sleep", () => {
     const said = (change: Partial<Guest>) =>
       new Set(
-        wordsSaid(
-          {
-            ...gameWith({ ann: HERE }, change, DAY + HOUR),
-          },
-          6,
-        ),
+        wordsSaid({
+          ...gameWith({ ann: HERE }, change, DAY + HOUR),
+        }),
       )
     expect(said({})).toEqual(new Set([...NIGHT, "enjoyYourStay"]))
     for (const plan of ["bringKey", "leave"] as const)
@@ -368,17 +368,16 @@ describe("what is said", () => {
     const start = {
       ...gameWith({ ann: HERE }, {}, minutes),
     }
-    /** All they could say at a time so many steps later. */
-    const wordsAt = (later: number) =>
+    /** All they could say in these steps, as many as there are words for a time. */
+    const wordsIn = (...steps: readonly number[]) =>
       new Set(
-        // The same time in games whose steps differ, by which it is picked
-        [0, 1, 2].map((more) => {
-          const step = start.step + later + more
-          return saidBy(press({ ...start, step, playFrom: more }))!.choice
+        steps.map((later) => {
+          const step = start.step + later
+          return saidBy(press({ ...start, step }))!.choice
         }),
       )
-    expect(wordsAt(-1)).toEqual(new Set([...before, "enjoyYourStay"]))
-    expect(wordsAt(0)).toEqual(new Set([...after, "enjoyYourStay"]))
+    expect(wordsIn(-3, -2, -1)).toEqual(new Set([...before, "enjoyYourStay"]))
+    expect(wordsIn(0, 1, 2)).toEqual(new Set([...after, "enjoyYourStay"]))
   })
 
   it("is never the same twice in a row for a player", () => {

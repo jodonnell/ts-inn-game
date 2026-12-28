@@ -38,7 +38,7 @@ const withEveryRoomTaken = (
     const bed = bedOf(world, room)
     if (!bed || there.some((guest) => guest.room === room)) return []
     const like = there[i % there.length]
-    const look = 1 + ((like.look + 2 * i) % (config.arrivals.looks - 1))
+    const look = 1 + ((like.look + 2 * i) % config.arrivals.looks)
     const place = spotInBed(bed, 0)
     return [{ ...like, id: `sleeper-${room}-1`, look, room, place }]
   })

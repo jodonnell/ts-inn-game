@@ -2,17 +2,10 @@ import { farApart } from "./stairs"
 import { bedOf, isAsleep, wayToBed, withBedUnmade } from "./beds"
 import { isNight } from "./bedtime"
 import { isCatOn } from "./cat"
-import {
-  MINUTES_PER_DAY,
-  minutesIntoDay,
-  playStepAt,
-  timeOf,
-  todayOf,
-} from "./clock"
+import { MINUTES_PER_DAY, minutesIntoDay, timeOf, todayOf } from "./clock"
 import type { Config } from "./config"
-import { doorOf, isTouching, shutDoorsBetween } from "./doors"
+import { doorOf, isBoardedUp, isTouching, shutDoorsBetween } from "./doors"
 import type { LineId } from "./dialogue"
-import { allOpen, upToDoor, waysFrom } from "./goose"
 import { isInSuite } from "./intruding"
 import { withBedSoiled } from "./linen"
 import { turnMeters } from "./meters"
@@ -24,6 +17,8 @@ import {
   floorOf,
   goAlong,
   isShut,
+  upToDoor,
+  waysFrom,
   wayTo,
   type Floor,
   type Reached,
@@ -56,10 +51,23 @@ import {
  * His owner knows him, and leaves doors open behind them. With them he leaves the
  * inn, or after them by himself.
  *
- * He goes about on the floor of the mouse and the goose: see scurrying.ts.
+ * He goes about on the floor of the mouse: see scurrying.ts.
  */
 
 const DOG = { id: "dog" }
+
+/** All doors open that he can open: all but those that are boarded up. */
+const allOpen = (
+  world: World,
+  state: GameState,
+  config: Config,
+): GameState["doors"] =>
+  Object.fromEntries(
+    Object.keys(state.doors).map((id) => [
+      id,
+      !isBoardedUp(world, state, id, config),
+    ]),
+  )
 
 /** How many steps ago he has barked, if that is still seen and heard, or null. */
 export const sinceBark = (
@@ -109,7 +117,7 @@ export const saysCome = (player: Player, step: number): Player => ({
 
 /** The state once a player has called him. The last of two who do has him. */
 export const callDog = <T extends Pick<GameState, "dog">>(
-  when: Pick<GameState, "step" | "playFrom">,
+  when: Pick<GameState, "step">,
   state: T,
   leader: string,
   config: Config,
@@ -179,7 +187,7 @@ const stepArrival = (
   // Who came in the step in which it began was too early for him.
   const isNew = state.arrivals.came > before.arrivals.came
   if (!isNew || before.dogComesOn === undefined) return state
-  const owner = state.guests.findLast(({ cameLater }) => cameLater)
+  const owner = state.guests.findLast(({ wasHere }) => !wasHere)
   return owner ? bringDog(state, owner.id) : state
 }
 
@@ -541,7 +549,7 @@ const leaveMud = (
   const { paws, pawsEvery } = config.dog
   if (isInStreet(world, dog.place)) return { mud, dog }
   if (isInStreet(world, from)) {
-    const isWet = rainIn(state, playStepAt(state), config) > 0
+    const isWet = rainIn(state, state.step, config) > 0
     return { mud, dog: { ...dog, paws: isWet ? paws.wet : paws.dry } }
   }
   const { paws: left, ...clean } = dog
@@ -613,7 +621,7 @@ export const readyForDog = (
 ): GameState => {
   const today = todayOf(state, config)
   const midnight = today * MINUTES_PER_DAY
-  const { comes, apart } = config.arrivals.later
+  const { comes, apart } = config.arrivals
   const at = state.troubles.due[0]?.at ?? midnight
   const first = Math.max(at, midnight + comes.from) + 3
   const rack = Object.keys(state.keys).map((id) => [id, "rack"] as const)

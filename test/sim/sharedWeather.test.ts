@@ -2,13 +2,7 @@ import { describe, expect, it } from "vitest"
 import { asked, firstWeather, type Spell } from "@/src/shared/sim/weather"
 import { readSave, writeSave } from "@/src/save/format"
 import { stateOf } from "@/src/sim/check"
-import {
-  dayOf,
-  MINUTES_PER_DAY,
-  minutesAt,
-  playStepAt,
-  stepsIn,
-} from "@/src/sim/clock"
+import { dayOf, MINUTES_PER_DAY, minutesAt, stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { pickEvents, type LaterEvent } from "@/src/sim/pickEvents"
 import { isPowerOut } from "@/src/sim/power"
@@ -171,6 +165,6 @@ describe("a state with weather from a friend's window", () => {
     expect(checked({ troubles, weather: with_(RAIN) })).not.toBeNull()
     expect(checked({ troubles, weather: with_() })).toBeNull()
     expect(checked({ troubles })).toBeNull()
-    expect(playStepAt(at(NOON))).toBe(stepAt(NOON))
+    expect(at(NOON).step).toBe(stepAt(NOON))
   })
 })

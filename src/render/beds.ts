@@ -439,23 +439,20 @@ export const stripBed = (
   )
 }
 
-/** The manager's, for one. Its quilt is apart, as they sleep under it. */
-export const ownBed = (area: Area) =>
-  join([
-    ...frame(area, OLIVE.padding),
-    pillow(area.x + area.width / 2, area.z + 0.37, {
-      size: [0.62, 0.42, 0.19],
-    }),
-  ])
-
-/** The quilt of the manager's bed, in colours that no guest's has. */
-export const ownQuilt = (area: Area, lie: Lay) => {
+/** The manager's, for one. */
+export const ownBed = (area: Area) => {
   const { quilt } = OLIVE
   const look: Cover = {
     ...{ patches: [5, 4], blanket: 0xb98838, hem: 0x4b5428, isSoft: true },
     patch: (column, row) => quilt[(column + row * 2) % quilt.length],
   }
-  return join(quiltShapes(area, look, lie))
+  return join([
+    ...frame(area, OLIVE.padding),
+    pillow(area.x + area.width / 2, area.z + 0.37, {
+      size: [0.62, 0.42, 0.19],
+    }),
+    ...quiltShapes(area, look, smoothOn(area)),
+  ])
 }
 
 /**

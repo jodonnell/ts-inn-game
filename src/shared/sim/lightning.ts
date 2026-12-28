@@ -8,7 +8,7 @@ const PACE: Pace = { stepsPerSecond: STEPS_PER_SECOND }
 
 /** A flash of lightning, and the thunder that follows it. */
 export type Strike = Readonly<{
-  /** Of play, or of whatever else is counted where it strikes. */
+  /** Of play, or of whatever is counted where it strikes. */
   step: number
   /** How many steps later its thunder is heard: the further off, the more. */
   thunderAfter: number
@@ -41,7 +41,7 @@ const mix = (from: number, to: number, share: number) =>
 export const strikesIn = (
   strengthAt: (step: number) => number,
   { from, until }: Readonly<{ from: number; until: number }>,
-  { first, seed }: Readonly<{ first: readonly Strike[]; seed: number }>,
+  { seed }: Readonly<{ seed: number }>,
   { stepsPerSecond }: Pace = PACE,
 ): readonly Strike[] => {
   let random = seedRandom(seed)
@@ -64,8 +64,8 @@ export const strikesIn = (
       thunderAfter: inSteps(mix(nearest, furthest, far)),
     }
   }
-  const strikes = [...first]
-  let next = nextAfter(first.at(-1)?.step ?? from)
+  const strikes: Strike[] = []
+  let next = nextAfter(from)
   while (next.step < until) {
     strikes.push(next)
     next = nextAfter(next.step)

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { stateOf } from "@/src/sim/check"
 import { CONFIG } from "@/src/sim/config"
-import { cutPower } from "@/src/sim/power"
+import { runDry } from "@/src/sim/power"
 import { innWorld as world } from "@/src/sim/rooms"
 import type { GameState, Townsperson } from "@/src/sim/state"
 import { startStormIn } from "@/src/sim/stormIn"
@@ -24,7 +24,7 @@ import {
 
 const many = townRules({ come: only(8) })
 const start = emptyEvening()
-const cut = (state: GameState) => cutPower(state, true)
+const cut = (state: GameState) => runDry(state)
 const storm = (state: GameState) => startStormIn(world, state, CONFIG)
 
 /** One sits there, with a drink that lasts for a while yet, and another is on the way. */

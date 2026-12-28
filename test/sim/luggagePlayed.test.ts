@@ -94,7 +94,7 @@ it("luggage is never lost, stranded or doubled", () => {
   }
   const night = fridayNight(world, { seed: SEED, players: PLAYERS })
   let state: GameState = {
-    ...{ ...night, arrivals: { day: 0, came: 0, due: [] }, stormHit: {} },
+    ...{ ...night, arrivals: { day: 0, came: 1, due: [] }, stormHit: {} },
     ...NO_TROUBLE,
   }
   const from = minutesOf(state)

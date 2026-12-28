@@ -1,8 +1,9 @@
 import { innWorld as world } from "@/src/sim/rooms"
-import { createGame, type GameState, type Guest } from "@/src/sim/state"
+import { type GameState, type Guest } from "@/src/sim/state"
 import { emptyInn } from "./sallysDay"
 import { DAY as LONG, HOUR } from "./saturday"
 import { atEase, awakeSince, onlyResting, outOfBed } from "./tired"
+import { busyMorning } from "./busyMorning"
 
 /*
  * One guest on their way through the lobby on a quiet day, for tests of what they come by.
@@ -23,7 +24,7 @@ export const passing = (
     doing: _,
     craving: __,
     ...sleeper
-  } = createGame(world, {
+  } = busyMorning(world, {
     ...{ seed: 1, players: [] },
   }).guests.find(({ wasHere }) => wasHere)!
   void [_, __]

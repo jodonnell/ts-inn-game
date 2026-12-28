@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-import { OVER, SERVED, startOf } from "../ending"
 import {
   afterAll,
   afterEach,
@@ -26,11 +25,12 @@ import { toSpace } from "@/src/shared/render/space"
 import { viewFrom } from "@/src/render/view"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
-import { createGame } from "@/src/sim/state"
+
 import { createWords } from "@/src/ui/words"
 import { FakeRenderer } from "../shared/render/fakeRenderer"
 import "../shared/render/ownArrays"
 import { still } from "./still"
+import { busyMorning } from "../sim/busyMorning"
 
 vi.mock("three", async (original) => ({
   ...(await original<typeof import("three")>()),
@@ -59,7 +59,7 @@ describe("how sharp the picture is", () => {
 })
 
 describe("the view of the game", () => {
-  const state = createGame(innWorld, { seed: 1, players: ["ann", "bob"] })
+  const state = busyMorning(innWorld, { seed: 1, players: ["ann", "bob"] })
   let frame: Frame
   let frames: FrameRequestCallback[]
   let reducedMotion: boolean
@@ -131,7 +131,7 @@ describe("the view of the game", () => {
     expect(drawings[2]).not.toContain("spare")
     for (const drawing of drawings.slice(0, 2)) {
       expect(drawing).toEqual(
-        expect.arrayContaining(["spare", "bed-1: unmade", "tray-1"]),
+        expect.arrayContaining(["spare", "bed-1: unmade", "room-1-tray"]),
       )
     }
     expect(drawings[0]).not.toContain("beams")
@@ -213,48 +213,6 @@ describe("the view of the game", () => {
     expect(drawings).toHaveLength(5)
     expect(drawings.at(-1)).toContain("bed-3: made")
     expect(drawings.at(-1)).not.toContain("bob")
-  })
-
-  it("is black from the first picture on while the opening scene is", () => {
-    const at = (step: number, playFrom: number | null): Frame => {
-      const current = { ...state, step, playFrom }
-      return still(current)
-    }
-    frame = at(30, null)
-    create()
-    const { style } = FakeRenderer.last.canvas
-    expect(style.filter).toBe("brightness(0)")
-    resize(700, 900)
-    drawFrame()
-    expect(style.filter).toBe("brightness(0)")
-    frame = at(130, null)
-    drawFrame()
-    expect(style.filter).toBe("brightness(0.5)")
-    for (const shown of [at(150, null), at(410, 410)]) {
-      frame = shown
-      drawFrame()
-      expect(style.filter).toBe("")
-    }
-  })
-
-  it("is black at once as the title of the ending comes", () => {
-    const at = (step: number): Frame => {
-      const current = { ...state, ...SERVED, step }
-      return still(current)
-    }
-    const black = startOf("black")
-    frame = at(black - 1)
-    create()
-    const { style } = FakeRenderer.last.canvas
-    expect(style.filter).toBe("")
-    for (const step of [black, OVER - 1]) {
-      frame = at(step)
-      drawFrame()
-      expect(style.filter).toBe("brightness(0)")
-    }
-    frame = at(OVER)
-    drawFrame()
-    expect(style.filter).toBe("")
   })
 
   describe("taking turns with shadows and the glow", () => {

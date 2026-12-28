@@ -39,16 +39,18 @@ What hangs on something else goes before it. Events and stories use pieces of th
       `surprise-party`, `wedding`, `valuer`, `inspector`, `fake-plumber`, `bees`, `hen`, `raccoon`, `skunk`,
       `bat`, `mouse-rubbish`, `goose-returns`.
 - [x] 2 **Stories:** all of `src/sim/stories/`, their words, the board behind the desk, and calls that are only theirs.
-- [ ] 3 **The first day:** the opening scene and texts, the wind, the set crowd, the goose, the pile-up, the ending with its
-      visitor and children, the morning after, the frenzy of the music, and `secondDay.ts`. Before that, a plain inn to begin
-      from, as `laterDay.ts` and the town's `begin.ts` both start from Friday morning and then undo it.
+- [x] 3 **The first day:** the opening scene and texts, the wind, the set crowd, the goose, the pile-up, the ending with its
+      visitor and children, the morning after, the frenzy of the music, and `secondDay.ts`. In its place, until step 9, a plain
+      inn to begin from: empty, all rooms ready, at 6 AM on Friday. `laterDay.ts` and the town's `begin.ts` start from it too,
+      with guests who sleep there from the start (`sleepers.ts`). See "An inn to begin from" in `open-questions.md`.
+      What is left of the storm of that day is weather, as Rooms 4 and 5 close by it until step 5.
 - [ ] 4 **The mortgage:** the bill, its page, the bank's letters, `paidUp`. The report leads straight to the shop until
       the shop is open by day.
 - [ ] 5 **The junk cellar:** its room, stairs, door, junk, and selling it. Rooms 4 and 5 are boarded up from the start, not by a
       storm on Saturday. Until wood and metal from outside pay for them (step 8), they cost money alone.
 - [ ] 6 **Things to buy that are only a joke:** karaoke, the parrot, the portrait, the vending machine.
-- [ ] 7 **Look again.** Unused code, docs, `tech-debt.org`, and machinery that is too large for what is left: picking two
-      events a day out of six needs less than `pickEvents.ts` does.
+- [ ] 7 **Look again.** Unused code, docs, `tech-debt.org`, and machinery that is too large for what is left: picking one
+      event a day at most out of six needs less than `pickEvents.ts` does.
 
 Then what is built instead, test first, each a piece of its own:
 
@@ -80,8 +82,6 @@ Chores are only thinned out (cobwebs, floorboards, toilets) if days still drag o
 ## Looks like it goes, but stays
 
 - `power.ts`, `outage.ts` and the fuse box: the storm uses them, and so will the new first day.
-- `visitor.ts`: written for the ending, but what stays asks it who is a guest. It gets a name and a size that fit.
-- `bringMouse` in `pileUp.ts`: the event `mouse` begins with it. It moves to where the mouse is.
 - Buckets, for the roof. The fire, for the cold. The vacancy sign, for the first day.
 
 ## Beside other work
@@ -98,7 +98,7 @@ Chores are only thinned out (cobwebs, floorboards, toilets) if days still drag o
 
 1. **Dark.** Dusk, no power, no guests, the sign out. The generator is empty, and says so. There is nothing else to do.
 2. **Out.** The front door opens at once, not at 20:00. Up the highway the light of the gas station shows through the trees.
-3. **The pump.** It fills the can by itself, and is loud. That is the scare. This is built already, on `combat-feedback2`.
+3. **The pump.** It fills the can by itself, and is loud. That is the scare. This is built already.
 4. **Home.** Pour it in: the generator coughs, and the lights come on room by room.
 5. **The sign.** Somebody has to switch it on. It buzzes, and VACANCY is the first color in the picture.
 6. **They come.** Headlights, then the first guest. The sign already decides who comes in from the street (`vacancy.ts`).
@@ -116,12 +116,11 @@ So it teaches the whole loop in some five minutes: go out, bring something home,
 
 Decided on 2026-12-27, in the place of the mortgage: the inn runs out of things, and they are only to be had outside.
 
-| What      | Without it                                                            | How far it is                                                             |
-| --------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| **Gas**   | The generator stops: no lights, the sign is out, and nobody new comes | The pump and the can are on `combat-feedback2`, the generator isn't built |
-| **Food**  | The kitchen has nothing to cook                                       | Food is found on `combat-feedback2`, and is only a bonus so far           |
-| **Water** | To be decided. Proposed: no showers, laundry or coffee                | Not built                                                                 |
+| What      | Without it                                                            | How far it is, in a game with a town                                                                         |
+| --------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| **Gas**   | The generator stops: no lights, the sign is out, and nobody new comes | Built: the pump, the can, and the generator, which burns by day, and more with more guests                   |
+| **Food**  | The kitchen has nothing to cook                                       | Found and used up, but only a bonus so far: soup on the next morning                                         |
+| **Water** | To be decided. Proposed: no showers, laundry or coffee                | Found and used up a day at a time. On a day without any, guests mind it from noon on, and that is all so far |
 
 - A can of gas lasts some days. None of the three ever ends the game: it gets worse at the inn until somebody goes out.
 - They shouldn't all run out on the same day, and one sees ahead of time what is low.
-- Fuel feeds the stove on `combat-feedback2` now: the generator gets it instead.

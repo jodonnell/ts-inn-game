@@ -1,18 +1,10 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from "vitest"
-import {
-  expectMouseOn,
-  soon,
-  inCleanPage,
-  start,
-  stateNow,
-  skipScene,
-} from "./game/page"
+import { expectMouseOn, soon, inCleanPage, start, stateNow } from "./game/page"
 import { fireEvent, screen } from "@testing-library/react"
-import { clockAt, playStepAt, todayOf } from "@/src/sim/clock"
+import { clockAt } from "@/src/sim/clock"
 import { TOWN_WORDS } from "@/src/outside/town/ui/townWords"
 import { CONFIG } from "@/src/sim/config"
-import { pageOf } from "@/src/sim/report"
 import { LATER_EVENTS } from "@/src/sim/laterEvents"
 import { firstDayOf, needsRainOn } from "@/src/sim/pickEvents"
 import { nowOf } from "@/src/game/sim/weather"
@@ -43,22 +35,6 @@ describe("startGame", () => {
     },
   )
 
-  it("begins on the evening before the second day, if asked for that day", async () => {
-    window.history.replaceState(null, "", "/?new&e2e=1&day=1")
-    await start()
-    expect(todayOf(stateNow()!, CONFIG)).toBe(0)
-    expect(stateNow()!.players.map(pageOf)).toEqual(["report"])
-  })
-
-  it("says so if a game can't begin on the day asked for", async () => {
-    const warn = vi.spyOn(console, "warn").mockReturnValue()
-    window.history.replaceState(null, "", "/?new&e2e=1&day=4")
-    await start()
-    expect(stateNow()!.payments).toEqual([])
-    expect(warn).toHaveBeenCalledWith(expect.stringContaining("day 4"))
-    warn.mockRestore()
-  })
-
   it("begins on a day with rain, for what only comes in that", async () => {
     const warn = vi.spyOn(console, "warn").mockReturnValue()
     const first = firstDayOf(LATER_EVENTS, "roof-leaks", CONFIG)
@@ -79,7 +55,6 @@ describe("startGame", () => {
     window.history.replaceState(null, "", "/?new&event=mouse")
     await start()
     await soon(() => expect(document.querySelector("canvas")).not.toBeNull())
-    await skipScene()
     expect(screen.getByText(/^Friday, Spring 13/)).toBeDefined()
   })
 
@@ -136,7 +111,7 @@ describe("startGame", () => {
   it("begins out in the town at an hour of the day, if asked for one", async () => {
     window.history.replaceState(null, "", "/?new&e2e=1&event=night&hour=10")
     await start()
-    expect(clockAt(playStepAt(stateNow()!)).hour).toBe(10)
+    expect(clockAt(stateNow()!.step).hour).toBe(10)
     await stop()
     window.history.replaceState(null, "", "/?new&e2e=1&event=stroll&hour=6.5")
     await start()

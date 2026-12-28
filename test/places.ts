@@ -18,6 +18,12 @@ export const inRoom = (
   world: World = innWorld,
 ): Place => ({ x: world.rooms[room].x + x, y: world.rooms[room].y + y })
 
+/** The place this share of the way from one to another. */
+export const partWay = (from: Point, to: Point, share: number): Place => ({
+  x: from.x + (to.x - from.x) * share,
+  y: from.y + (to.y - from.y) * share,
+})
+
 /** Straight in front of a door, in its room, so far from the door's edge. */
 export const inFrontOf = (door: Door, distance: number): Place => {
   const { x, y } = middleOf(door)

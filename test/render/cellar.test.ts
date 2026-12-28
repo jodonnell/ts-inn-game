@@ -66,7 +66,7 @@ describe("the room", () => {
 describe("the light down there", () => {
   const inside = at("cellar", 7, 5)
   const lightAt = (hour: number, changes = {}) => {
-    const start = game({ ann: inside }, { playFrom: 0, ...changes })
+    const start = game({ ann: inside }, { ...changes })
     const inn = sceneOf(clockTo(start, DAY + hour * HOUR))
     const lights: Light[] = []
     inn.scene.traverse((each) => {
@@ -90,7 +90,7 @@ describe("the light down there", () => {
   })
 
   it("is none of its own while the power is out", () => {
-    const noon = clockTo(game({}, { playFrom: 0 }), DAY + 12.5 * HOUR)
+    const noon = clockTo(game({}), DAY + 12.5 * HOUR)
     const out = noon.step - 20 * CONFIG.stepsPerSecond
     expect(lightAt(12.5, { power: { out, work: 0 } }).lamp).toBe(0)
   })

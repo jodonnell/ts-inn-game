@@ -85,13 +85,11 @@ export const wantsCoffee = (
   now: number,
   config: Config,
 ): boolean => {
-  const { firstFrom, from, until, fetchFrom } = config.coffee
-  const today = dayOf(now, config)
+  const { from, until, fetchFrom } = config.coffee
   const minute = minutesIntoDay(now, config)
-  const opens = today > 0 ? from : firstFrom
   return (
     world.coffee !== undefined &&
-    minute >= opens &&
+    minute >= from &&
     minute < until &&
     cravingAt(guest, now, config) >= fetchFrom
   )
@@ -142,10 +140,7 @@ export const withoutCup = (guest: Guest): Guest => {
   return others
 }
 
-type Around = Pick<
-  GameState,
-  "step" | "playFrom" | "guests" | "fixtures" | "random"
->
+type Around = Pick<GameState, "step" | "guests" | "fixtures" | "random">
 type Served = Readonly<{ guest: Guest; random: number }>
 
 /** Somebody at the machine who fills a cup. */

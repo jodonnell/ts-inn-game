@@ -46,7 +46,7 @@ export const snowIn =
     return share * share * (3 - 2 * share)
   }
 
-type Freezing = Pick<GameState, "step" | "playFrom" | "troubles">
+type Freezing = Pick<GameState, "step" | "troubles">
 
 /** Whether it freezes now. */
 export const isCold = (state: Freezing, config: Config): boolean => {

@@ -7,6 +7,7 @@ import {
   middleOf,
   placeOf,
   roomAt,
+  type InnDoor,
   type Place,
   type Rect,
   type RoomMap,
@@ -179,4 +180,11 @@ export const roundThings = (
     }
   }
   return to
+}
+
+/** The front door, in the room of the desk, if there is one. */
+export const frontDoorOf = (world: World): InnDoor | undefined => {
+  const { rooms, desk, wayOut } = world
+  const street = wayOut && roomAt(world, wayOut)
+  return rooms[roomAt(world, desk)].doors.find(({ to }) => to.room === street)
 }

@@ -229,7 +229,7 @@ const strikesOf = (spell: Spell): readonly Strike[] => {
         from: Math.round(spell.from * STEPS_PER_MINUTE),
         until: Math.round(spell.over * STEPS_PER_MINUTE),
       },
-      { first: [], seed: spell.seed },
+      { seed: spell.seed },
     )
     STRIKES.set(spell, strikes)
   }

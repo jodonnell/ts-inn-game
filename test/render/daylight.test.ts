@@ -4,8 +4,8 @@ import { daylightAt } from "@/src/render/daylight"
 import { HOURS } from "@/src/shared/sim/hours"
 
 const HOUR = 60
-/** 5:32 AM, when the game starts. */
-const START = 5 * HOUR + 32
+/** 5:32 AM, before the sun is up */
+const DAWN = 5 * HOUR + 32
 const NOON = 12.5 * HOUR
 const NIGHT = 23.5 * HOUR
 
@@ -85,7 +85,7 @@ describe("the light of the day", () => {
       const { outside } = daylightAt(minute)
       expect(brightness(outside), `${minute}`).toBeLessThan(0.16)
     }
-    const [dawn, noon, night] = [START, NOON, NIGHT].map(
+    const [dawn, noon, night] = [DAWN, NOON, NIGHT].map(
       (minute) => daylightAt(minute).outside,
     )
     expect(brightness(noon)).toBeGreaterThan(brightness(night) * 2)

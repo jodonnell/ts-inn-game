@@ -145,12 +145,6 @@ export const GUESTS = {
    */
   // 4 seconds
   callEvery: 80,
-  /**
-   * How the first guest rings the bell while nobody comes, once they are impatient:
-   * twice, `apart` steps from each other, and again after `every` steps.
-   */
-  // 6 seconds, so first 12 seconds into play, and 0.7
-  impatientBell: { every: 120, dings: 2, apart: 14 },
   /** How near somebody must be for a guest to call out to them, in tiles. */
   // Further than they start talking from, and near enough to be made out
   callTiles: 6,
@@ -272,26 +266,17 @@ export const GUESTS = {
   /** New guests who come in from the street, to ask for a room: see arrivals.ts. */
   // Up since 7 AM to 9 or so. 45 minutes are 28 seconds.
   arrivals: {
-    /** How many do on the first day. */
-    // All three at once, just over a second apart
-    onFirst: 3,
-    /** Between which times of it, in minutes after midnight, */
-    comes: { from: 13 * 60 + 30, to: 13 * 60 + 38 },
-    /** and at least so many minutes from one to the next. */
-    apart: 2,
-    /** For how many nights they stay: any of these. */
-    nights: { from: 1, to: 4 },
-    /** The same for every day after it, on which they come one at a time. */
+    /** How many come besides one for each room that nobody has that night. */
+    extra: { from: 0, to: 2 },
+    /** Between which times of the day, in minutes after midnight, */
     // From 10:30 AM, as the first rooms are free again, to 6:30 PM, before players can
     // go to bed. A full inn has three or four new guests a day.
-    later: {
-      /** How many come besides one for each room that nobody has that night. */
-      extra: { from: 0, to: 2 },
-      comes: { from: 10 * 60 + 30, to: 18 * 60 + 30 },
-      apart: 45,
-      // Short, for rooms to be free again soon
-      nights: { from: 1, to: 3 },
-    },
+    comes: { from: 10 * 60 + 30, to: 18 * 60 + 30 },
+    /** and at least so many minutes from one to the next. */
+    apart: 45,
+    /** For how many nights they stay: any of these. */
+    // Short, for rooms to be free again soon
+    nights: { from: 1, to: 3 },
     /**
      * How many guests leave each day, as far as those who move in can see to it, and on a
      * Sunday with so many rooms taken: see leavingDay.ts.
@@ -306,10 +291,10 @@ export const GUESTS = {
     /** How tired they are then, as counted in `tiredness`: they have slept well. */
     tired: { from: 32_000, to: 50_000 },
     /**
-     * How many looks there are for guests: see people.ts in src/render. The last few
+     * How many looks there are for guests: see lodgers.ts in src/render. The last few
      * are `fresh`: nobody has them as the game starts.
      */
-    looks: 9,
+    looks: 8,
     fresh: 4,
   },
   /** When guests come down to sit in the lobby for a while: see sitting.ts. */
@@ -343,7 +328,6 @@ export const GUESTS = {
   // 2.5 minutes: a bit over twice the 70 seconds below
   keptWaitingMinutes: 240,
   /** How many steps at the desk, in all, are a long wait for a guest. */
-  // 2 minutes. Chasing the mouse and making up Room 5 first takes 70 seconds without
-  // a pause, and 100 for someone new who stops to think all the time.
+  // 2 minutes
   longWaitSteps: 2400,
 }

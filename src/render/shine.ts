@@ -584,9 +584,8 @@ export const createShine = () => {
   /** Of a lamp that is off, in a dark room. */
   const unlit = createBulb(true)
   unlit.uniforms.uLight.value.set(0)
-  /** Of a phone. It has the shader of bulbs, so it needs none of its own. */
-  const screen = createBulb()
-  /** Of a phone in someone's hands or a laptop, on as long as it is seen. */
+  /** Of a phone in someone's hands or a laptop, on as long as it is
+   * seen. It has the shader of bulbs, so it needs none of its own. */
   const handScreen = createBulb()
   /** The lamp of the fuse box. */
   const fuseLamp = createBulb()
@@ -604,7 +603,6 @@ export const createShine = () => {
     pane,
     shade,
     unlit,
-    screen,
     handScreen,
     fuseLamp,
     neon,
@@ -689,16 +687,11 @@ export const createShine = () => {
     lightFuses(color: number, level: number) {
       fuseLamp.uniforms.uLight.value.set(color).multiplyScalar(level)
     },
-    /** How far the screens of phones are on, from 0 to 1. */
-    lightScreens(level: number) {
-      screen.uniforms.uLight.value.copy(screenLight).multiplyScalar(level)
-    },
     dispose() {
       const all = [
         pane,
         shade,
         unlit,
-        screen,
         handScreen,
         fuseLamp,
         ...Object.values(neon),

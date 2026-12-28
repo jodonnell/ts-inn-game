@@ -12,20 +12,19 @@ import {
   stateNow,
   send,
   heardBesidesRain,
-  skipScene,
   leaveBedroom,
 } from "./game/page"
-import { act, fireEvent, screen } from "@testing-library/react"
+import { act, screen } from "@testing-library/react"
 import type { Mesh, OrthographicCamera, Scene } from "three"
 import { CONFIG } from "@/src/sim/config"
 import { createWords } from "@/src/ui/words"
 import { LOCALES } from "@/src/shared/ui/locale"
 import { writeSave } from "@/src/save/format"
 import { innWorld } from "@/src/sim/rooms"
-import { createGame } from "@/src/sim/state"
 import type { WholeState } from "@/src/game/sim/state"
 import { tick } from "@/src/game/sim/tick"
 import { middleOf } from "@/src/shared/sim/places"
+import { busyMorning } from "./sim/busyMorning"
 import { FakeRenderer } from "./shared/render/fakeRenderer"
 import { Howl, Howler } from "./shared/ui/fakeHowler"
 
@@ -36,18 +35,6 @@ describe("startGame", () => {
     vi.stubEnv("VITE_BUILT_AT", "2026-12-03T12:00:00.000Z")
     await open()
     expect(screen.getByText(/^Updated .*2026/)).toBeDefined()
-  })
-
-  it("skips the scene with a click on what comes up for it", async () => {
-    window.history.replaceState(null, "", "/?new&e2e=1")
-    await start()
-    expect(screen.queryByRole("button")).toBeNull()
-    expect(document.querySelector(".clock")).toBeNull()
-    await act(async () => send("keydown", "KeyX"))
-    fireEvent.click(screen.getByRole("button", { name: "Skip" }))
-    await soon(() => expect(stateNow()!.playFrom).not.toBeNull())
-    await soon(() => expect(document.querySelector(".clock")).not.toBeNull())
-    expect(screen.queryByRole("button", { name: "Skip" })).toBeNull()
   })
 
   it("has the floors and walls painted on the first screen already", async () => {
@@ -63,12 +50,14 @@ describe("startGame", () => {
       ({ kind }) => kind === "towels",
     )!
     const place = middleOf(towels)
-    const begun = createGame(innWorld, { seed: 1, players: ["p1"] })
+    const begun = busyMorning(innWorld, { seed: 1, players: ["p1"] })
     const saved: WholeState = {
       ...begun,
+      // With nobody at the desk to hear of
+      guests: begun.guests.filter(({ wasHere }) => wasHere),
       players: [{ id: "p1", place }],
-      // Some time after the scene, between two strikes of lightning
-      ...{ step: 2000, playFrom: 390 },
+      // Between two strikes of lightning
+      step: 1610,
       fixtures: { ...begun.fixtures, "bed-5": { done: true, work: 0 } },
       keys: { ...begun.keys, "room-5": { kind: "player", id: "p1" } },
     }
@@ -100,7 +89,6 @@ describe("startGame", () => {
     document.body.innerHTML = "<p>Already here</p>"
 
     await start()
-    await skipScene()
 
     expect(screen.getByText(/^Friday, Spring 13/)).toBeDefined()
     expect(document.querySelector(".hint")).not.toBeNull()
@@ -116,23 +104,28 @@ describe("startGame", () => {
     window.history.replaceState(null, "", url)
     vi.spyOn(navigator, "language", "get").mockReturnValue(browser)
     await start()
-    await skipScene()
     const clock = screen.getByText(new RegExp(`^${date}`))
     const language = date.startsWith("Friday") ? "en" : "es"
     expect(clock.closest("[lang]")?.getAttribute("lang")).toBe(language)
   })
 
   it("shows over the game what changes in it", async () => {
+    window.history.replaceState(null, "", "/?new&e2e=1")
     await start()
     expect(screen.queryByText(/^E /)).toBeNull()
-    await skipScene()
     await leaveBedroom()
   })
 
   it("lets a guest be heard as their words type out", async () => {
-    await start()
-    await skipScene()
-    await leaveBedroom()
+    const game = busyMorning(innWorld, { seed: 1, players: ["p1"] })
+    const place = game.guests[0].place
+    const players = [{ id: "p1", place }]
+    localStorage.setItem("inn-game/save/alone", writeSave({ ...game, players }))
+    await open()
+    await act(async () =>
+      screen.getByRole("button", { name: /^Continue/ }).click(),
+    )
+    await soon(() => expect(screen.getByText("E Talk")).toBeDefined())
     expect(Howl.started).not.toContain("voice")
     send("keydown", "KeyE")
     send("keyup", "KeyE")
@@ -144,7 +137,6 @@ describe("startGame", () => {
   it("runs a game with one player, who walks with the keys", async () => {
     window.history.replaceState(null, "", "/?new&e2e=1")
     await start()
-    await skipScene()
     const before = stateNow()?.players ?? []
     expect(before).toHaveLength(1)
 
@@ -159,7 +151,6 @@ describe("startGame", () => {
   it("runs with the mouse button held while walking", async () => {
     window.history.replaceState(null, "", "/?new&e2e=1")
     await start()
-    await skipScene()
     send("keydown", "ArrowUp")
     document.body.dispatchEvent(
       new MouseEvent("mousedown", { button: 0, bubbles: true }),
@@ -172,22 +163,8 @@ describe("startGame", () => {
     )
   })
 
-  it("starts with the opening scene, where the keys do nothing but skip it", async () => {
-    window.history.replaceState(null, "", "/?new&e2e=1")
-    await start()
-    const before = stateNow()!
-    expect(before.playFrom).toBeNull()
-    send("keydown", "ArrowUp")
-    await soon(() => expect(stateNow()!.step).toBeGreaterThan(5))
-    expect(stateNow()).toMatchObject({ playFrom: null })
-    expect(stateNow()!.players).toEqual(before.players)
-    expect(Howl.of("bell").playing()).toBe(true)
-
-    await skipScene()
-    await soon(() => expect(Howl.of("bell").playing()).toBe(false))
-  })
-
   it("draws the player's room as the game goes on", async () => {
+    window.history.replaceState(null, "", "/?new&e2e=1")
     await start()
     expect(document.querySelectorAll("canvas")).toHaveLength(1)
     const { drawings } = FakeRenderer.last
@@ -196,12 +173,11 @@ describe("startGame", () => {
         expect.arrayContaining(["p1", "furniture"]),
       ),
     )
-    expect(drawings.at(-1)).not.toContain("soaked-guest")
-    await skipScene()
+    expect(drawings.at(-1)).not.toContain("key rack")
     await leaveBedroom()
     await soon(() =>
       expect(drawings.at(-1)).toEqual(
-        expect.arrayContaining(["p1", "soaked-guest", "key rack"]),
+        expect.arrayContaining(["p1", "key rack"]),
       ),
     )
   })
@@ -279,11 +255,11 @@ describe("startGame", () => {
     expect(document.body.childElementCount).toBe(0)
   })
 
-  it("rings the bell once as the game starts, and unloads it at the end", async () => {
+  it("unloads every sound at the end", async () => {
     window.history.replaceState(null, "", "/?new&e2e=1")
     await start()
     await soon(() => expect(stateNow()?.step).toBeGreaterThan(4))
-    expect(heardBesidesRain()).toEqual(["bell"])
+    expect(Howl.all).not.toEqual([])
 
     await stop()
     expect(Howl.all.every(({ isUnloaded }) => isUnloaded)).toBe(true)
@@ -295,7 +271,6 @@ describe("startGame", () => {
     let pads: object[] = []
     vi.stubGlobal("navigator", { getGamepads: () => pads })
     await start()
-    await skipScene()
     const before = stateNow()?.players ?? []
 
     pads = [pad]

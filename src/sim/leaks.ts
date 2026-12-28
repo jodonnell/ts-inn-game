@@ -121,10 +121,7 @@ const spotWith = (world: World, id: string, config: Config) =>
 /** Those that drip now, and can be got at. */
 export const drippingIn = (
   world: World,
-  state: Pick<
-    GameState,
-    "leaks" | "closedRooms" | "kitchen" | "step" | "playFrom"
-  >,
+  state: Pick<GameState, "leaks" | "closedRooms" | "kitchen" | "step">,
   config: Config,
 ): readonly LeakSpot[] =>
   Object.entries(state.leaks).flatMap(([id, wait]) => {

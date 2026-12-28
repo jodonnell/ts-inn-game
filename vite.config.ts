@@ -3,6 +3,7 @@ import react from "@vitejs/plugin-react"
 import { defineConfig } from "vite"
 import { fileURLToPath, URL } from "node:url"
 import { directImports } from "./directImports"
+import { lockedRules } from "./locked"
 import { rulesVersion } from "./rulesVersion"
 import { ownTests, sharedTests } from "./sharedTests"
 
@@ -28,7 +29,7 @@ const testProjects = () => [
 ]
 
 export default defineConfig(({ command }) => ({
-  plugins: [react(), directImports()],
+  plugins: [react(), directImports(), lockedRules()],
   base: "./",
   define: {
     "import.meta.env.VITE_RULES_VERSION": JSON.stringify(rulesVersion()),

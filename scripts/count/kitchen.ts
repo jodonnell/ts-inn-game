@@ -110,7 +110,7 @@ export const playKitchen = (
             (bot.spent.fire ?? 0)) /
           CONFIG.stepsPerSecond,
       })
-    state = morningAfter(day, seed)
+    state = morningAfter(day)
   }
   return days
 }

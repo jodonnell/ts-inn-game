@@ -87,11 +87,6 @@ export class FakeAudio {
   }
 }
 
-/** All that a sound goes through before it is heard. */
-export const wayOf = (node: FakeNode): readonly FakeNode[] => [
-  ...new Set(node.outputs.flatMap((next) => [next, ...wayOf(next)])),
-]
-
 /** How loud something is by the time it is heard, by what all on its way is told. */
 export const loudnessAt = (node: FakeNode, end: FakeNode): number =>
   node === end

@@ -16,11 +16,12 @@ import { asSeenOnStairs, groundAt, shiftOnStairs } from "@/src/render/stairs"
 import { createGlide, viewFrom, WALL_HEIGHT } from "@/src/render/view"
 import { CONFIG } from "@/src/sim/config"
 import { roomsInView } from "@/src/sim/doors"
-import { createGame, type GameState } from "@/src/sim/state"
+import { type GameState } from "@/src/sim/state"
 import { middleOf, roomAt, type Place, type Stairs } from "@/src/sim/world"
 import { WING } from "../sim/grownInn"
 import { floor, stairsUpIn, tallInn, tallState } from "../sim/tallInn"
 import { still } from "./still"
+import { busyMorning } from "../sim/busyMorning"
 
 /* The inn with a floor above, as it is drawn: see src/render/stairs.ts. */
 
@@ -270,7 +271,7 @@ describe("the stairs as they are built", () => {
   it("have the drops off a wet coat fall no further than onto the step", () => {
     const place = partUp(up, 0.45)
     const { entrance } = tallInn.rooms[lower].markers
-    const [gus] = createGame(tallInn, { seed: 1, players: ["ann"] }).guests
+    const [gus] = busyMorning(tallInn, { seed: 1, players: ["ann"] }).guests
     const ground = groundAt(tallInn, place)
     const heights = Array.from({ length: 80 }, (_, i) => {
       const state: GameState = {

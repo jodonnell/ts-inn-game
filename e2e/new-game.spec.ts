@@ -1,8 +1,7 @@
 import { CONFIG } from "@/src/sim/config"
-import { FIRST_GUEST } from "@/src/sim/firstGuest"
 import type { LineId } from "@/src/sim/dialogue"
 import { innWorld } from "@/src/sim/rooms"
-import { createGame } from "@/src/sim/state"
+
 import type { Place } from "@/src/sim/world"
 import { createWords, type AboutGuest } from "@/src/ui/words"
 import { expect, type Locator, type Page } from "@playwright/test"
@@ -19,19 +18,16 @@ import {
   goIntoRoom,
   goPastGuest,
   goThrough,
-  goToHallway,
-  goToLobby,
-  hasStarted,
   hookOf,
   pickUp,
   roomOf,
-  skipScene,
   startAt,
   startNewGame,
   twoPictures,
   walkTo,
   walkUpTo,
 } from "./helpers/newGame"
+import { busyMorning, WALK_IN } from "../test/sim/busyMorning"
 
 /** The answer that there is a room. */
 const YES = createWords("en").choice("weHaveRoom", null)
@@ -156,34 +152,22 @@ test("shows no words for what E does, only a light, and tells screen readers @dr
 
   // Nor is there any on the answers of a conversation, and nothing ends it.
   await page.keyboard.press("e")
-  // There is one thing to say to the first guest.
-  const answer = "Yes, I just need to go clean the room real quick."
-  await expect(marked(page)).toHaveAccessibleName(answer, {
+  await expect(marked(page)).toHaveAccessibleName(YES, {
     timeout: ASKED_MS,
   })
   await expect(saysOnlyE).toHaveCount(0)
-  await answersWithE(page, answer)
+  await answersWithE(page, YES)
   await expect(page.getByRole("button")).toHaveCount(0)
   await expect(saysOnlyE).toHaveCount(0)
 })
 
-/** Any guest who asks for a room: the first one never leaves, or has a choice. */
-const GUS = "gus"
-
-/** Behind the front desk, greets a guest across it, who isn't the first. */
+/**
+ * Behind the front desk, greets the guest across it. They begin there, as the guest leaves if
+ * it takes them long to come.
+ */
 const greetGuest = async (page: Page) => {
-  await startWithGuest(page, frontOf("manager-room", "lobby"))
-  await goToLobby(page)
+  await startAt(page, frontOf("lobby", "manager-room"))
   await askGuest(page)
-}
-
-const startWithGuest = (page: Page, place: Place) => {
-  const { guests } = createGame(innWorld, { seed: 1, players: ["p1"] })
-  return startAt(page, place, {
-    guests: guests.map((guest) =>
-      guest.id === FIRST_GUEST ? { ...guest, id: GUS } : guest,
-    ),
-  })
 }
 
 /** Talks to the guest beside the player, until there are answers to pick. */
@@ -320,7 +304,7 @@ test("greets the guest and gives them a key, by keyboard @draws", async ({
   await page.keyboard.press("e")
   await says(page, "assigned")
   const { keys } = await getState(page)
-  expect(keys["room-5"]).toEqual({ kind: "guest", id: GUS })
+  expect(keys["room-5"]).toEqual({ kind: "guest", id: WALK_IN })
   await hearOut(page)
 })
 
@@ -347,7 +331,7 @@ test("turns the guest away with the mouse, leaving nothing in focus", async ({
   const middle = { x: x + width / 2, y: y + height / 2 }
   // Asked again from the same spot, they come up in the same place.
   const { place } = (await getState(page)).players[0]
-  await startWithGuest(page, place)
+  await startAt(page, place)
   // A mouse that happens to lie where the choices come up picks none.
   await page.mouse.move(middle.x, middle.y)
   await askGuest(page)
@@ -433,9 +417,7 @@ const listenToPage = (page: Page) =>
     }
   })
 
-const BELL = 2.7
 const RUSTLE = 0.3
-const BUZZ = 0.7
 const UNLATCH = 0.6
 const VOICE = 0.9
 const THUNDER = [6, 7.5]
@@ -509,7 +491,7 @@ test("carries a bag out of the front door, and throws it in the big bin in the s
 }) => {
   await page.setViewportSize({ width: 640, height: 360 })
   // The guest has been told to wait, and so doesn't stop them on the way.
-  const { guests } = createGame(innWorld, { seed: 1, players: ["p1"] })
+  const { guests } = busyMorning(innWorld, { seed: 1, players: ["p1"] })
   await startAt(page, frontOf("room-5", "hallway"), {
     guests: guests.map((guest) =>
       guest.plan === "wait" ? { ...guest, waited: 0, answer: "told" } : guest,
@@ -544,78 +526,4 @@ test("carries a bag out of the front door, and throws it in the big bin in the s
   await page.keyboard.press("e")
   await expect.poll(bags).toEqual([])
   expect(await getRoom(page)).toBe("street")
-})
-
-test("the opening scene locks the controls, and E skips it", async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 640, height: 360 })
-  await startNewGame(page)
-  const start = await getState(page)
-  expect(start.playFrom).toBeNull()
-  await page.keyboard.down("ArrowRight")
-  await expect
-    .poll(async () => (await getState(page)).step)
-    .toBeGreaterThan(start.step + 20)
-  const { playFrom, players } = await getState(page)
-  expect(playFrom).toBeNull()
-  expect(players).toEqual(start.players)
-
-  await skipScene(page)
-  await expect
-    .poll(async () => (await getPlace(page))!.x)
-    .toBeGreaterThan(start.players[0].place.x)
-  await page.keyboard.up("ArrowRight")
-})
-
-test.describe("on a clock of its own", () => {
-  test.use({ isFast: false })
-  test("the opening scene is heard, and ends by itself", async ({ page }) => {
-    await page.setViewportSize({ width: 640, height: 360 })
-    await listenToPage(page)
-    // Stopped, and run on by the test: the scene would take 20 seconds.
-    await page.clock.install({ time: 0 })
-    await page.goto("/?new&e2e=1")
-    // Before the game starts, as it gives up on a sound that loads too late
-    await page.clock.pauseAt(60_000)
-    await page.getByRole("button", { name: "Play alone" }).press("Enter")
-    await hasStarted(page)
-    const sceneSteps = Object.values(CONFIG.scene.steps).reduce((a, b) => a + b)
-    /** Runs the game on, a few steps at a time, up to this step. */
-    const runTo = async (step: number) => {
-      for (;;) {
-        const now = (await getState(page)).step
-        if (now >= step) return
-        const ms = (1000 / CONFIG.stepsPerSecond) * Math.min(4, step - now)
-        await page.clock.fastForward(ms)
-      }
-    }
-    await runTo(1)
-    // It rains from the start, and once is enough.
-    const all = async () => (await allSoundsStarted(page)).toSorted()
-    await expect
-      .poll(async () => {
-        // Howler tells of a file that has loaded by a timer: stopped, none fires.
-        await page.clock.fastForward(1)
-        return all()
-      })
-      .toEqual([BELL, RAIN].toSorted())
-    await page.waitForLoadState("networkidle")
-    await runTo(sceneSteps - 1)
-    const [near] = THUNDER
-    await expect
-      .poll(async () =>
-        (await allSoundsStarted(page)).filter((each) => each !== RAIN),
-      )
-      .toEqual([BELL, near, BELL, BELL, near, BUZZ])
-    expect((await all()).filter((each) => each === RAIN)).toHaveLength(1)
-    expect(await getState(page)).toMatchObject({ playFrom: null })
-    await expect(page.locator(".clock")).toHaveCount(0)
-
-    await runTo(sceneSteps)
-    expect((await getState(page)).playFrom).toBe(sceneSteps)
-    await page.clock.resume()
-    await expect(page.locator(".clock")).toContainText("5:3")
-    await goToHallway(page)
-  })
 })

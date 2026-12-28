@@ -3,7 +3,7 @@ import { CONFIG } from "@/src/sim/config"
 import { bigBagIdOf, litterIn } from "@/src/sim/litter"
 import { MINDS } from "@/src/sim/minding"
 import { innWorld as world } from "@/src/sim/rooms"
-import { createGame, type GameState, type Guest } from "@/src/sim/state"
+import { type GameState, type Guest } from "@/src/sim/state"
 import { happinessOf, stayOf } from "@/src/sim/stays"
 import { middleOf, roomAt, type Place } from "@/src/sim/world"
 import { frozenTick } from "./frozen"
@@ -12,6 +12,7 @@ import { aTowel, towelsOf } from "./towelsOf"
 import { asleepSince, awakeSince, outOfBed } from "./tired"
 import { lineSteps } from "@/src/sim/speech"
 import { guestOf } from "./states"
+import { busyMorning } from "./busyMorning"
 
 const { steps, tiles } = CONFIG.minds
 const { unitsPerTile: TILE } = CONFIG
@@ -20,7 +21,7 @@ const STAYS = "sleeper-room-3-1"
 const WAITS = "waits"
 const HERE = world.guestRooms[ROOM].guestDestination
 
-const game = createGame(world, { seed: 1, players: ["ann", "bob"] })
+const game = busyMorning(world, { seed: 1, players: ["ann", "bob"] })
 const sleeper = game.guests.find(({ id }) => id === STAYS)!
 const walkIn = game.guests.find(({ wasHere }) => !wasHere)!
 /** One reads in bed all day, and another has been told to wait at the desk. */
@@ -81,7 +82,7 @@ describe("a guest who sees something lying on the floor", () => {
     ["a big bag", { bags: { [BIG_BAG]: lyingAt(IN_LOBBY) } }],
     [
       "a thing of some room",
-      { litter: { ...quiet([]).litter, "tray-1": lyingAt(IN_LOBBY) } },
+      { litter: { ...quiet([]).litter, "room-1-tray": lyingAt(IN_LOBBY) } },
     ],
   ])("is less happy, once, for %s", (_, change) => {
     const start = quiet([waits], change)

@@ -34,7 +34,7 @@ export type Controls = InputSource &
     confirm: () => void
     /** Moves the cursor to a choice and picks it, as a click does. */
     choose: (choice: ChoiceId) => void
-    /** Asks to skip the opening scene or the reveal of the report, as interact does. */
+    /** Asks to skip the reveal of the report, as interact does. */
     skip: () => void
     /** Stops listening. */
     dispose: () => void

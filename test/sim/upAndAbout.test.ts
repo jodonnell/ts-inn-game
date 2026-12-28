@@ -2,14 +2,14 @@ import { describe, expect, it } from "vitest"
 import { readSave, writeSave } from "@/src/save/format"
 import { isAsleep, isAtDesk, isInBed, isOffFeet } from "@/src/sim/beds"
 import { stateOf } from "@/src/sim/check"
-import { minutesAt, playStepAt, stepsIn } from "@/src/sim/clock"
+import { minutesAt, stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { NO_INPUT } from "@/src/shared/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
 import { bedtimeOf } from "@/src/sim/meters"
 import { isWithin } from "@/src/sim/reach"
 import { innPlan } from "@/src/sim/rooms"
-import { createGame, type GameState, type Guest } from "@/src/sim/state"
+import { type GameState, type Guest } from "@/src/sim/state"
 import { happinessOf } from "@/src/sim/stays"
 import { tick } from "@/src/sim/tick"
 import { isStuckIn } from "@/src/sim/walking"
@@ -18,6 +18,7 @@ import { calmInn } from "../calmInn"
 import { isInBedOf } from "../places"
 import { asleepUntil } from "./tired"
 import { buildWorld } from "@/src/sim/buildWorld"
+import { busyMorning } from "./busyMorning"
 
 /** Without seats in the lobby, so that everybody spends the day in their room. */
 const innWorld: World = { ...calmInn, seats: [] }
@@ -27,12 +28,12 @@ const ROOMS = Object.keys(innWorld.guestRooms)
 const ROOM = "room-3"
 
 const newGame = (world: World, seed = 1): GameState => ({
-  ...createGame(world, { seed, players: ["ann", "bob"] }),
+  ...busyMorning(world, { seed, players: ["ann", "bob"] }),
 })
-const minutesOf = (state: GameState) => minutesAt(playStepAt(state), CONFIG)
+const minutesOf = (state: GameState) => minutesAt(state.step, CONFIG)
 const at = (state: GameState, minutes: number): GameState => ({
   ...state,
-  step: state.playFrom! + stepsIn(minutes - CONFIG.startMinute, CONFIG),
+  step: stepsIn(minutes - CONFIG.startMinute, CONFIG),
 })
 const guestsIn = ({ guests }: GameState, room: string) =>
   guests.filter((guest) => guest.room === room)

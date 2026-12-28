@@ -24,7 +24,7 @@ const inn = builtOnce(undefined, world)
 const { stepsPerSecond, unitsPerTile } = CONFIG
 
 const cellarWith = (junk: GameState["junk"], place: Place = entrance) =>
-  clockTo(game({ ann: place }, { playFrom: 0, junk }), DAY + 12 * HOUR)
+  clockTo(game({ ann: place }, { junk }), DAY + 12 * HOUR)
 const after = (state: GameState, steps: number, junk = state.junk) => ({
   ...state,
   step: state.step + steps,

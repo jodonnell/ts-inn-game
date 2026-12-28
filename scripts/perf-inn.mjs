@@ -14,8 +14,8 @@
  *
  * It first prints the name of the graphics card, and stops if that is only a
  * program. It draws 1440x900 at twice the pixels, in the lobby, the hallway
- * and room 1 at 5:32 AM and midday, and then two pages of 720x900 at once, which
- * play together. It leaves out the opening scene, and its player walks to and fro
+ * and room 1 at 6 AM and midday, and then two pages of 720x900 at once, which
+ * play together. Its player walks to and fro
  * all the while. For each it prints:
  *
  * - `work`: how long one frame takes from start to finish, graphics card and
@@ -86,8 +86,7 @@ const takeOver = () => {
 }
 
 /**
- * Has the game start at play, without the opening scene, and in another room or at
- * another hour, by changing its code.
+ * Has the game start in another room or at another hour, by changing its code.
  */
 const startAt = async (page, { hour, map, marker, second }) => {
   const change = (file, from, to) =>
@@ -98,8 +97,6 @@ const startAt = async (page, { hour, map, marker, second }) => {
       await route.fulfill({ response, body: code.replace(from, to) })
     })
   // With a seat, and alone
-  await change("newGame.ts", /scene: true/g, "scene: false")
-  await change("session/menu.ts", /scene: true/g, "scene: false")
   await change(
     "sim/config/clock.ts",
     /startMinute: [^,]+,/,

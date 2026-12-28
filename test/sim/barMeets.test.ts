@@ -7,7 +7,7 @@ import { stateOf } from "@/src/sim/check"
 import { CONFIG } from "@/src/sim/config"
 import { NO_INPUT } from "@/src/shared/sim/input"
 import { LATER_EVENTS } from "@/src/sim/laterEvents"
-import { cutPower, isPowerOut } from "@/src/sim/power"
+import { runDry, isPowerOut } from "@/src/sim/power"
 import { innWorld as world } from "@/src/sim/rooms"
 import type { GameState } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
@@ -28,7 +28,7 @@ const busy = (() => {
 })()
 
 /** By hand, or it would be back as soon as there is no storm. */
-const outage = (state: GameState): GameState => cutPower(state, true)
+const outage = (state: GameState): GameState => runDry(state)
 
 const begun = (id: string): GameState =>
   LATER_EVENTS.find((each) => each.id === id)!.start(world, busy, CONFIG)

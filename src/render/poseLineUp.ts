@@ -117,9 +117,9 @@ export const createPoseScene = (world: World, page: number): InnScene => {
     everyone,
   )
 
-  const { managers, guest } = makePeopleShapes()
+  const { managers, dressed } = makePeopleShapes()
   const brass = keyShape(KEY_COLORS[0], "1")
-  const shapes = [...managers, guest.wet]
+  const shapes = [...managers, dressed[0]]
   const shapesOfTools = toolShapes()
   const makeTools = () =>
     toolMeshes(shapesOfTools, (shape) => new Mesh(shape, material))

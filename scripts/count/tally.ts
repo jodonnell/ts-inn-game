@@ -3,7 +3,6 @@ import { minutesIntoDay, timeOf } from "@/src/sim/clock"
 import type { Config } from "@/src/sim/config"
 import { wrongIn } from "@/src/sim/faults"
 import { isTaken } from "@/src/sim/freeRooms"
-import { isLooseGoose } from "@/src/sim/goose"
 import { jobsIn } from "@/src/sim/jobs"
 import { isToMakeUp } from "@/src/sim/makingUp"
 import { isLoose } from "@/src/sim/mice"
@@ -61,7 +60,7 @@ export const pressingIn = (
   state: GameState,
   config: Config,
 ): number => {
-  const { phone, guests, players, mice, goose } = state
+  const { phone, guests, players, mice } = state
   const rooms = Object.keys(world.rooms)
   const jobs = rooms.flatMap((room) =>
     jobsIn(world, state, room, config)
@@ -79,10 +78,6 @@ export const pressingIn = (
       guest.plan !== "checkOut" &&
       !isInTalk(players, guest.id),
   )
-  const loose = [
-    isLooseGoose(goose) && goose.does !== "leaves",
-    Object.values(mice).some(isLoose),
-  ].filter(Boolean)
   const helps = helpsNow(world, state, players[0], config)
   return (
     Number(phone.rings !== undefined) +
@@ -90,7 +85,7 @@ export const pressingIn = (
     guests.filter(({ wants }) => wants && wants.what !== "toilet").length +
     new Set(jobs).size +
     new Set(owners).size +
-    loose.length +
+    Number(Object.values(mice).some(isLoose)) +
     helps.length
   )
 }

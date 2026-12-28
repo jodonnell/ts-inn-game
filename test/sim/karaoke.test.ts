@@ -13,7 +13,7 @@ import { middleOf } from "@/src/sim/world"
 import { frozenTick } from "./frozen"
 import { asleepWith, roomsBy } from "./racket"
 import { at, DAY, HOUR } from "./saturday"
-import { asleepSince } from "./tired"
+import { asleepSince, onlyResting } from "./tired"
 
 /*
  * The karaoke machine in the lobby: see karaoke.ts and racket.ts.
@@ -36,10 +36,10 @@ const sleeping = (
   const night = asleepWith(innOwns)
   const day = Math.floor(minutes / DAY)
   const guests = night.guests.map((guest): Guest => {
-    const { hungover: _, alarm: __, ...rested } = guest
-    void [_, __]
+    const { alarm: _, ...rested } = onlyResting(guest)
+    void _
     return {
-      ...{ ...rested, checksOut: day + 3, decided: day, purpose: "rest" },
+      ...{ ...rested, checksOut: day + 3, decided: day },
       ...asleepSince(minutes - HOUR),
     }
   })
@@ -93,12 +93,6 @@ describe("the karaoke machine", () => {
   it("lets them sleep once it is over", () => {
     const night = play(sleeping(DAY + until + 1), 2 * loud.every)
     expect(wokenIn(night)).toEqual([])
-  })
-
-  it("is silent on the evening of the first day, on which it is bought at the earliest", () => {
-    const first = play(sleeping(from - 1), loud.every + HOUR)
-    expect(wokenIn(first)).toEqual([])
-    expect(moneyOf(first)).toBe(0)
   })
 
   it("does neither in an inn without it, nor in an empty one", () => {

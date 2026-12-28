@@ -1,31 +1,27 @@
 import { describe, expect, it } from "vitest"
 import { carryingSide, deedOf } from "@/src/render/doing"
 import { CONFIG } from "@/src/sim/config"
-import { SERVED, startOf } from "../ending"
 import { cutPower } from "@/src/sim/power"
 import { stoveIn } from "@/src/sim/fire"
 import { NO_INPUT } from "@/src/shared/sim/input"
 import { toiletOf } from "@/src/sim/jobs"
 import { patienceOf } from "@/src/sim/personalities"
 import { seatsIn } from "@/src/sim/seats"
-import { insideFrontDoor } from "@/src/sim/ways"
 import { quietInn as innWorld } from "../quietInn"
-import { createGame, type GameState, type Guest } from "@/src/sim/state"
+import { type GameState, type Guest } from "@/src/sim/state"
 import type { LineId } from "@/src/sim/dialogue"
 import { tick } from "@/src/sim/tick"
 import { roomAt, type Place, type Point, type Rect } from "@/src/sim/world"
 import { inRoom } from "../places"
-import { leavingOf } from "@/src/sim/morningAfter"
-import { bookedInn } from "../bookedInn"
-import { at as atMinutes, DAY, fridayNight } from "../sim/saturday"
 import { lyingOnly } from "../sim/lying"
 import { towelsOf } from "../sim/towelsOf"
 import { lineSteps } from "@/src/sim/speech"
+import { busyMorning } from "../sim/busyMorning"
 
 const tile = CONFIG.unitsPerTile
 const at = (room: string, x: number, y: number): Place =>
   inRoom(room, { x: x * tile, y: y * tile })
-const started = createGame(innWorld, { seed: 1, players: ["ann", "bob"] })
+const started = busyMorning(innWorld, { seed: 1, players: ["ann", "bob"] })
 const [guest] = started.guests
 
 /** A game in which these two stand at these places. */
@@ -61,23 +57,6 @@ describe("what someone is seen doing", () => {
     const puffing = { ...state, players: [{ ...ann, talk }, bob] }
     expect(deed(puffing, "player", "ann").pose).toBe("talk")
     expect(deed(puffing, "player", "bob").pose).toBe("puff")
-  })
-
-  it("is throwing their hands up at the children, looking at them", () => {
-    const step = startOf("children") + 2 * CONFIG.stepsPerSecond
-    const beside = at("lobby", 9, 11)
-    const [one] = started.guests
-    const state = {
-      ...withPlayers(at("lobby", 5, 6.5), beside),
-      ...SERVED,
-      step,
-    }
-    const now = { ...state, guests: [{ ...one, place: beside }] }
-    for (const seen of [deed(now, "player", "ann"), deed(now, "guest", one.id)])
-      expect(seen).toMatchObject({
-        ...{ pose: "aghast", job: null },
-        towards: { x: expect.any(Number) },
-      })
   })
 
   it("is talking to each other, for both of the two who talk", () => {
@@ -204,45 +183,26 @@ describe("what someone is seen doing", () => {
     expect(poseAfter(2, { ...started, players })).toBe("stand")
   })
 
-  it("jumps as the wind throws the front door open, in the lobby alone", () => {
-    const poseIn = (room: string, after: number) => {
-      const place = at(room, 10, 8)
-      const { step } = started
-      const wind = { blows: step - after }
-      const players = [{ id: "ann", place }]
-      return deed({ ...started, players, wind }, "player", "ann").pose
-    }
-    expect(poseIn("lobby", 2)).toBe("jolt")
-    expect(poseIn("lobby", CONFIG.stepsPerSecond)).toBe("stand")
-    expect(poseIn("hallway", 2)).toBe("stand")
-  })
-
-  describe("a guest in the lobby as the wind throws the front door open", () => {
+  it("gapes at who screams of a mouse, once they have jumped, unless they sit", () => {
     const place = at("lobby", 10, 8)
     const poseOf = (change: Partial<Guest>, seconds: number) => {
       const guest: Guest = {
         ...{ ...started.guests[0], id: "gus", plan: "wait", place },
         ...{ room: null, unanswered: 1_000_000, ...change },
       }
-      const wind = { blows: started.step - seconds * CONFIG.stepsPerSecond }
-      const state = { ...started, players: [], guests: [guest], wind }
+      const since = started.step - seconds * CONFIG.stepsPerSecond
+      const says = { line: "mouse", since } as const
+      const screams = { ...guest, id: "sue", plan: "wait", says } as Guest
+      const state = { ...started, players: [], guests: [guest, screams] }
       return deed(state, "guest", "gus")
     }
-
-    it("jumps, gapes at it, and gets over it, also if they were cross", () => {
-      expect(poseOf({}, 0.3).pose).toBe("jolt")
-      const { pose, towards } = poseOf({}, 1.2)
-      expect(pose).toBe("aghast")
-      expect(towards).toEqual(insideFrontDoor(innWorld))
-      expect(poseOf({}, 10).pose).toBe("cross")
-    })
-
-    it("throws up their hands at once if they sit", () => {
-      const [{ id: seat }] = seatsIn(innWorld.rooms.lobby, CONFIG)
-      const sits = { plan: "sit", doing: "sitting", seat } as const
-      expect(poseOf(sits, 0.3).pose).toBe("aghast")
-      expect(poseOf(sits, 10).pose).toBe("stand")
-    })
+    expect(poseOf({}, 0.3).pose).toBe("jolt")
+    expect(poseOf({}, 1.2)).toMatchObject({ pose: "aghast", towards: place })
+    expect(poseOf({}, 10).pose).toBe("cross")
+    const [{ id: seat }] = seatsIn(innWorld.rooms.lobby, CONFIG)
+    const sits = { plan: "sit", doing: "sitting", seat } as const
+    expect(poseOf(sits, 0.3).pose).toBe("aghast")
+    expect(poseOf(sits, 10).pose).toBe("stand")
   })
 
   it("complains at the desk of a day indoors, out loud and in between", () => {
@@ -358,7 +318,7 @@ describe("what someone is seen doing", () => {
       const says = { line: "wasHereFirst", since: 0 } as const
       const other = { ...guest, id: "pat", place: { x: x + tile, y } }
       const guests = [guest, other].map((each): Guest => ({
-        ...{ ...each, plan: "wait", cameLater: true, wet: true, says },
+        ...{ ...each, plan: "wait", wet: true, says },
       }))
       const at = (step: number, those = guests) =>
         deed({ ...started, step, guests: those }, "guest", guest.id)
@@ -486,8 +446,6 @@ describe("what someone is seen doing", () => {
       expect(told("willLookAgain", "complain").pose).toBe("talk")
       expect(told("isBetter", "stay").pose).toBe("relief")
       expect(told("settledIn", "stay").pose).toBe("relief")
-      expect(told("isBetterToday", "stay").pose).toBe("relief")
-      expect(told("settledInToday", "stay").pose).toBe("relief")
     })
 
     it.each([
@@ -496,10 +454,7 @@ describe("what someone is seen doing", () => {
       ["turnedAway", "slump"],
       ["assigned", "relief"],
       ["reassigned", "relief"],
-      ["turnedAwayToday", "slump"],
       ["turnedAwayFull", "slump"],
-      ["assignedToday", "relief"],
-      ["reassignedToday", "relief"],
     ] as const)("takes %s with %s, facing who says it", (line, pose) => {
       expect(told(line)).toMatchObject({
         ...{ pose, towards: started.players[0].place },
@@ -524,7 +479,10 @@ describe("what someone is seen doing", () => {
     const state: GameState = {
       ...withPlayers(apart, apart),
       keys: { "room-3": "rack", "room-1": { kind: "player", id: "bob" } },
-      litter: { ...started.litter, "pillow-1": { kind: "carried", by: "bob" } },
+      litter: {
+        ...started.litter,
+        "room-1-pillow": { kind: "carried", by: "bob" },
+      },
     }
     expect(deed(state, "player", "ann").holds).toBeNull()
     expect(deed(state, "player", "bob")).toMatchObject({
@@ -585,34 +543,6 @@ describe("someone with a mouse in their room", () => {
   })
 })
 
-it("has guests who wait tremble at a goose that is near, and only then", () => {
-  const near = { ...guest.place, x: guest.place.x + tile }
-  const withGoose = (goose: GameState["goose"]): GameState => ({
-    ...{ ...started, guests: [{ ...guest, wet: false }], goose },
-  })
-  const goose = { place: near, does: "stalks", since: 0 } as const
-  expect(deed(withGoose(goose), "guest", guest.id)).toMatchObject({
-    ...{ pose: "shiver", towards: near },
-  })
-  const calm = deed(withGoose("notYet"), "guest", guest.id)
-  const far = { ...goose, place: at("hallway", 10, 8) }
-  expect(calm.pose).not.toBe("shiver")
-  expect(deed(withGoose(far), "guest", guest.id)).toEqual(calm)
-})
-
-it("has whom the goose has bitten hold their bum, whatever else they do", () => {
-  const place = innWorld.desk
-  const talk = { guest: guest.id, line: "needsRoom", since: 0 } as const
-  const bitten = { left: 5, moveX: 0, moveY: 0 } as const
-  const state = {
-    ...started,
-    guests: [{ ...guest, bitten: { steps: 0 }, gooseBit: "first" as const }],
-    players: [{ id: "ann", place, talk, bitten }],
-  }
-  expect(deed(state, "player", "ann").pose).toBe("yowch")
-  expect(deed(state, "guest", guest.id).pose).toBe("yowch")
-})
-
 it("has a player sweep a cobweb, up close if there is room", () => {
   const [web] = innWorld.rooms.lobby.webs!
   const place = { x: web.x + web.width, y: web.y + web.height }
@@ -625,27 +555,4 @@ it("has a player sweep a cobweb, up close if there is room", () => {
   expect(job?.up).toBeGreaterThan(1)
   const offOf = ({ x, y }: Point) => Math.hypot(x - web.on.x, y - web.on.y)
   expect(offOf(from!)).toBeLessThanOrEqual(offOf(place))
-})
-
-it("has players breathe in deep and let it all go once the children have left", () => {
-  const morning = atMinutes(
-    { ...fridayNight(bookedInn), visit: { served: SERVED.visit.served } },
-    DAY + CONFIG.bedtime.wakeAt,
-  )
-  const { left } = leavingOf(bookedInn, { ...morning, players: [] }, CONFIG)!
-  const player = { id: "ann", place: bookedInn.desk }
-  const poseAfter = (seconds: number) =>
-    deedOf(
-      bookedInn,
-      {
-        ...{ ...morning, players: [player] },
-        step:
-          morning.step + Math.ceil((left + seconds) * CONFIG.stepsPerSecond),
-      },
-      { kind: "player", id: "ann" },
-      CONFIG,
-    ).pose
-  expect(poseAfter(0)).toBe("stand")
-  const poses = [1, 2.6, 8].map(poseAfter)
-  expect(poses).toEqual(["breatheIn", "letGo", "stand"])
 })

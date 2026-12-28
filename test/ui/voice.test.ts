@@ -2,8 +2,7 @@ import { describe, expect, it } from "vitest"
 import { PLAYERS } from "@/src/shared/session/seat"
 import { LYLE } from "@/src/sim/hiring"
 import { SALLY } from "@/src/sim/housework"
-import { openingOf } from "@/src/sim/opening"
-import { innWorld } from "@/src/sim/rooms"
+import { newGuestId } from "@/src/sim/arrivals"
 import {
   BABBLE,
   BLIP_EVERY,
@@ -20,10 +19,8 @@ const pitchesOf = (kind: "guest" | "player", ids: readonly string[]) =>
 
 describe("each person's pitch", () => {
   it("is the same each time, from their id", () => {
-    const [first] = openingOf(innWorld, 1).guests
-    expect(pitchOf({ kind: "guest", id: first.id })).toBe(
-      pitchOf({ kind: "guest", id: first.id }),
-    )
+    const id = newGuestId(1)
+    expect(pitchOf({ kind: "guest", id })).toBe(pitchOf({ kind: "guest", id }))
   })
 
   it("spreads guests over a range, around their own voice", () => {
@@ -66,13 +63,6 @@ it("gives Lyle a voice of his own, between hers and those of players", () => {
   expect(his).toBeGreaterThan(pitchOf({ kind: "maid", id: SALLY }))
   expect(his).toBeLessThan(
     Math.min(...pitchesOf("player", Object.values(PLAYERS))),
-  )
-})
-
-it("gives the one who has reserved a room a voice among those of guests", () => {
-  const theirs = pitchOf({ kind: "visitor", id: "visitor" })
-  expect(theirs).toBeGreaterThan(
-    Math.max(...pitchesOf("player", Object.values(PLAYERS))),
   )
 })
 

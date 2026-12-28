@@ -23,13 +23,10 @@ export const WISHES = {
     /** and what is left of it once they have found the machine empty. */
     afterNone: 70_000,
     /**
-     * Nobody goes for one before `firstFrom` on the first day, or `from` on others, for
-     * players to have had the time to make it, nor on any day from `until` on. In
-     * minutes after midnight.
+     * Nobody goes for one before `from`, for players to have had the time to make it, nor
+     * from `until` on. In minutes after midnight.
      */
-    // 10 AM. Players get up at 6.
-    firstFrom: 10 * 60,
-    // 7:30 AM
+    // 7:30 AM. Players get up at 6.
     from: 7 * 60 + 30,
     // 5 PM
     until: 17 * 60,
@@ -50,9 +47,6 @@ export const WISHES = {
   // rings for 28 seconds, for who is in the furthest room to walk to it, and again
   // 19 to 38 later.
   phone: {
-    /** Nobody calls before this day, counted from the first, which is 0. */
-    // Enough goes wrong on the first
-    fromDay: 1,
     /** How many guests call on a day: any of these, as likely as another. */
     callsPerDay: { from: 7, to: 10 },
     /** Between which times they first do, spread over it, in minutes after midnight. */
@@ -85,8 +79,6 @@ export const WISHES = {
   },
   /** How far apart calls and those who come in are from all else that is new: see pace.ts. */
   pace: {
-    /** From this day on, counted from the first, which is 0. */
-    fromDay: 1,
     /** At most so many new things are to come within so many minutes. */
     // Two in 30 seconds
     ...{ most: 2, within: 48 },

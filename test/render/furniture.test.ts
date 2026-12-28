@@ -43,9 +43,10 @@ describe("furniture", () => {
     expect(box.max.x).toBeLessThanOrEqual(area.x + area.width)
     expect(box.min.z).toBeGreaterThanOrEqual(area.z)
     expect(box.max.z).toBeLessThanOrEqual(area.z + area.depth)
-    // As many as a guest's bed may have, or a lot fewer. The bar has all its bottles in one.
+    // As many as a guest's bed may have, or a lot fewer. The bar has all its bottles in one, and
+    // the daybed its blanket.
     const most =
-      { bed: 6000, daybed: 3000, stored: 3000, bottles: 7000 }[
+      { bed: 6000, daybed: 4000, stored: 3000, bottles: 7000 }[
         piece as string
       ] ?? 2200
     expect(corners.length / 3).toBeLessThan(most)

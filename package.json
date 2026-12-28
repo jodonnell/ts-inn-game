@@ -24,6 +24,7 @@
     "lint": "scripts/in-turn.sh --quick eslint \"src/**/*.{ts,tsx}\" \"test/**/*.{ts,tsx}\" \"e2e/**/*.ts\" \"electron/**/*.js\" \"scripts/**/*.{mjs,ts}\" \"*.{ts,js}\"",
     "typecheck": "scripts/in-turn.sh --quick sh -c \"tsc -p tsconfig.src.json && tsc -p tsconfig.sim.json && tsc -p tsconfig.test.json\"",
     "dev": "vite",
+    "dev:mac": "vite --host $(tailscale ip -4)",
     "build": "scripts/in-turn.sh --quick vite build",
     "prepare:electron-assets": "mkdir -p dist/assets && cp -R assets/* dist/assets/",
     "build:electron": "npm run build && npm run prepare:electron-assets && electron-builder",

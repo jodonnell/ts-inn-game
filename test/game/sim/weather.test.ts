@@ -15,7 +15,7 @@ import { DAY } from "@/src/outside/town/sim/hours"
 import { TOWN } from "@/src/outside/town/sim/theMap"
 import { middleOf } from "@/src/shared/sim/places"
 import { spellsOn, weatherAt, type Spell } from "@/src/shared/sim/weather"
-import { MINUTES_PER_DAY, playStepAt, todayOf } from "@/src/sim/clock"
+import { MINUTES_PER_DAY, todayOf } from "@/src/sim/clock"
 import { innWorld } from "@/src/sim/rooms"
 import { rainIn, stormStrengthAt } from "@/src/sim/storm"
 import { after, begun, hidden, until, withTown } from "./days"
@@ -26,7 +26,7 @@ const options = { seed: 5, players: ["ann"] }
 /** How hard it rains by what those outside go by, and by the rules of the inn. */
 const outside = (state: WholeState) =>
   weatherAt(state.weather!, nowOf(state)).strength
-const atInn = (state: WholeState) => rainIn(state, playStepAt(state), CONFIG)
+const atInn = (state: WholeState) => rainIn(state, state.step, CONFIG)
 
 describe.each([[["ann"]], [["ann", "bob"]]])(
   "the weather of a game in the town of %j",
@@ -36,9 +36,7 @@ describe.each([[["ann"]], [["ann", "bob"]]])(
 
     it("begins as wet as that day has always been", () => {
       expect(atInn(first)).toBeGreaterThan(0)
-      expect(atInn(first)).toBeCloseTo(
-        stormStrengthAt(playStepAt(first), CONFIG),
-      )
+      expect(atInn(first)).toBeCloseTo(stormStrengthAt(first.step, CONFIG))
       expect(stateOf(first, innWorld)).not.toBeNull()
     })
 

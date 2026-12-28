@@ -53,7 +53,7 @@ const prowling = (random: number, now: number, config: Config): Cat => {
 export const shooCat = <T extends Pick<GameState, "cat">>(
   state: T,
   { bed }: ShooTap,
-  before: Pick<GameState, "step" | "playFrom">,
+  before: Pick<GameState, "step">,
   config: Config,
 ): T =>
   state.cat && isCatOn(state, bed)

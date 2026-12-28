@@ -10,12 +10,10 @@ import {
   stop,
   stateNow,
   send,
-  heardBesidesRain,
 } from "./game/page"
 import { act, screen } from "@testing-library/react"
 import { NO_INPUT } from "@/src/shared/sim/input"
 import { CONFIG } from "@/src/sim/config"
-import { pageOf } from "@/src/sim/report"
 import { LATER_EVENTS } from "@/src/sim/laterEvents"
 import { firstDayOf } from "@/src/sim/pickEvents"
 import { createWindowTransport } from "@/src/shared/net/windows"
@@ -59,7 +57,6 @@ describe("startGame", () => {
         rules: gameRules,
         seat,
         seed: () => 1,
-        scene: true,
         controls: {
           ...{ update() {}, release() {} },
           takeInput: () => ({ ...NO_INPUT, interactPressed: true }),
@@ -91,26 +88,12 @@ describe("startGame", () => {
         )
         expect(document.querySelector("canvas")).toBeNull()
         expect(stateNow()).toBeUndefined()
-        // Once they are there, the bell rings within a moment.
-        expect(heardBesidesRain()).toEqual([])
 
         await openOther(other)
         expect(screen.queryByRole("status")).toBeNull()
         expect(document.querySelectorAll("canvas")).toHaveLength(1)
         expect(stateNow()?.players.map(({ id }) => id)).toEqual(["p1", "p2"])
         const before = stateNow()!
-        expect(before.playFrom).toBeNull()
-        await soon(() => {
-          channels.deliver()
-          expect(heardBesidesRain()).toEqual(["bell"])
-        })
-
-        // The other has asked to skip the scene, and waits for this one.
-        send("keydown", "KeyE")
-        await soon(() => {
-          channels.deliver()
-          expect(stateNow()!.playFrom).not.toBeNull()
-        })
         window.dispatchEvent(new KeyboardEvent("keydown", { code: "ArrowUp" }))
         await soon(() => {
           channels.deliver()
@@ -119,7 +102,6 @@ describe("startGame", () => {
           )
           expect(walked).toEqual([seat === 1, seat === 2])
         })
-        expect(heardBesidesRain()).toEqual(["bell"])
       },
     )
 
@@ -223,14 +205,6 @@ describe("startGame", () => {
       await soon(() => expect(stateNow()).toBeDefined())
       expectMouseOn(firstDayOf(LATER_EVENTS, "mouse", CONFIG), stateNow()!)
       expect(stateNow()!.players).toHaveLength(2)
-    })
-
-    it("begins on the evening before the second day for both, if asked to", async () => {
-      window.history.replaceState(null, "", "/?new&e2e=1&seat=1&day=1")
-      await start()
-      await openOther(2)
-      await soon(() => expect(stateNow()).toBeDefined())
-      expect(stateNow()!.players.map(pageOf)).toEqual(["report", "report"])
     })
 
     it("begins before the garbage truck comes for both, if asked to", async () => {

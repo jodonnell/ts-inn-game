@@ -300,7 +300,7 @@ const isSoSinceNow = (
   isSo: (state: GameState) => boolean,
 ) => {
   const before = { ...state, step: state.step - stepsIn(TELLS_BEDTIME, config) }
-  return state.playFrom !== null && isSo(state) && !isSo(before)
+  return isSo(state) && !isSo(before)
 }
 
 /** Whether one could go to bed since just now. */

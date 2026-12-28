@@ -4,7 +4,7 @@ import {
   type Weather,
   type Wet,
 } from "@/src/shared/sim/weather"
-import { minutesAt, playStepAt } from "@/src/sim/clock"
+import { minutesAt } from "@/src/sim/clock"
 import type { Config } from "@/src/sim/config"
 import { FIRST_WEATHER, TOWN_CONFIG } from "./config"
 import type { WholeState } from "./state"
@@ -20,11 +20,10 @@ import type { WholeState } from "./state"
  * on the first trip and on a stroll, on which nothing else at the inn does.
  */
 export const nowOf = (
-  { step, playFrom }: Pick<WholeState, "step" | "playFrom">,
+  { step }: Pick<WholeState, "step">,
   ahead = 0,
   config: Config = TOWN_CONFIG,
-): number =>
-  minutesAt(playStepAt({ step, playFrom: playFrom ?? 0 }, ahead), config)
+): number => minutesAt(step + ahead, config)
 
 /** That of a new game: first as it has always been, and then its own. */
 export const weatherFrom = (seed: number): Weather =>

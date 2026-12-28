@@ -4,12 +4,7 @@ import { NO_INPUT, type PlayerInput } from "@/src/shared/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
 import { askedOf } from "@/src/sim/report"
 import { quietInn as innWorld } from "../quietInn"
-import {
-  createGame,
-  type GameState,
-  type Guest,
-  type Keys,
-} from "@/src/sim/state"
+import { type GameState, type Guest, type Keys } from "@/src/sim/state"
 import { canPutOff, keyToGive, toldTo } from "@/src/sim/talking"
 import { walk } from "@/src/sim/walking"
 import {
@@ -55,6 +50,7 @@ import {
   atDesk,
 } from "./talkingWithGus"
 import { HOLD } from "./states"
+import { busyMorning } from "./busyMorning"
 
 const atAll = inHall(28500, 23000)
 
@@ -691,8 +687,8 @@ const bobHas = { kind: "player", id: "bob" } as const
 const gusHas = { kind: "guest", id: "gus" } as const
 
 it("knows what each player is being told", () => {
-  const talk = { guest: "soaked-guest", line: "needsRoom", since: 0 } as const
-  const game = createGame(innWorld, { seed: 1, players: ["ann", "bob"] })
+  const talk = { guest: "guest-1", line: "needsRoom", since: 0 } as const
+  const game = busyMorning(innWorld, { seed: 1, players: ["ann", "bob"] })
   const { players } = game
   const state = {
     ...game,
@@ -701,7 +697,7 @@ it("knows what each player is being told", () => {
   }
   expect(toldTo(innWorld, state, "ann")).toEqual({
     line: "needsRoom",
-    choices: ["cleanFirst"],
+    choices: ["weHaveRoom", "noRoomTonight"],
   })
   expect(toldTo(innWorld, state, "bob")).toBeNull()
   expect(toldTo(innWorld, state, "cid")).toBeNull()
@@ -1191,7 +1187,7 @@ describe("a tap at a guest while carrying a key", () => {
 /** With the guest waiting, and every key on the rack. */
 it("talks from all around a guest in the hallway, past keys and doors", () => {
   const game = {
-    ...createGame(innBefore, { seed: 1, players: ["ann"] }),
+    ...busyMorning(innBefore, { seed: 1, players: ["ann"] }),
     guests: [{ ...gus, place: atDesk }],
   }
   const taps = areasOf(innBefore.rooms.hallway, (x, y) => {

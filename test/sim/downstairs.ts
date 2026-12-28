@@ -1,11 +1,12 @@
 import { CONFIG, type Config } from "@/src/sim/config"
 import { innWorld as world } from "@/src/sim/rooms"
-import { createGame, type GameState, type Guest } from "@/src/sim/state"
+import { type GameState, type Guest } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import type { Place, World } from "@/src/sim/world"
 import { dusted } from "../dusted"
 import { at, HOUR, minutesOf } from "./saturday"
 import { atEase, awakeSince, onlyResting, outOfBed } from "./tired"
+import { busyMorning } from "./busyMorning"
 
 /*
  * Guests who are up on a quiet day, and may come down to sit in the lobby.
@@ -13,22 +14,14 @@ import { atEase, awakeSince, onlyResting, outOfBed } from "./tired"
 
 export const ROOM = "room-4"
 const { restless } = CONFIG
-/** Nothing goes wrong, as it does on the first day: see firstDay.ts. */
-const QUIET: Config = {
-  ...CONFIG,
-  firstDay: {
-    ...{ ...CONFIG.firstDay, wind: 0, windOver: 0, crowdBy: 0 },
-    ...{ powerOut: 0, powerBy: 0, pileUp: 0, pileUpBy: 0, quiet: 0 },
-  },
-}
 /** Everyone who can goes down as soon as they have read for long enough. */
 export const EAGER: Config = {
-  ...QUIET,
+  ...CONFIG,
   restless: { ...restless, goFrom: 0 },
 }
 /** Nobody ever wants to get out of their room. */
 export const NEVER: Config = {
-  ...QUIET,
+  ...CONFIG,
   restless: { ...restless, goFrom: restless.full + 1 },
 }
 
@@ -52,7 +45,7 @@ export const morning = ({
   seed = 1,
 }: Start = {}): GameState => {
   const ids = Object.keys(players ?? { ann: 0, bob: 0 })
-  const game = createGame(world, { seed, players: ids })
+  const game = busyMorning(world, { seed, players: ids })
   const guests = game.guests
     .filter(({ room }) => room !== null && rooms.includes(room))
     .map((guest): Guest => {

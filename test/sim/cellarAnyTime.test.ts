@@ -68,7 +68,7 @@ const goneIn = ({ junk }: GameState) =>
 describe("digging", () => {
   it("goes on in a power cut, and with the sign out front off", () => {
     const { step } = inn()
-    const power = { out: step, work: 0, byHand: true } as const
+    const power = { out: step, work: 0, noFuel: true } as const
     const start = inn({ power, noVacancy: true })
     const dark = digs(start, LONG)
     expect(isPowerOut(dark)).toBe(true)

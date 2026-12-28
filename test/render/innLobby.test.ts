@@ -81,13 +81,10 @@ describe("the clock in the lobby", () => {
   const pointsTo = (
     name: string,
     step: number,
-    {
-      alpha = 0,
-      playFrom = 0,
-    }: { alpha?: number; playFrom?: number | null } = {},
+    { alpha = 0 }: { alpha?: number } = {},
   ) => {
     const { scene, show } = builtInn()
-    const state = game({ ann: lobby }, { step, playFrom })
+    const state = game({ ann: lobby }, { step })
     show({ ...still(state), alpha }, "ann")
     scene.updateMatrixWorld()
     const hand = find(scene, name) as Mesh
@@ -126,16 +123,6 @@ describe("the clock in the lobby", () => {
     ]
     expect(to).toBeGreaterThan(from)
     expect(half).toBeCloseTo((from + to) / 2, 6)
-  })
-
-  it("stands still in the opening scene, and starts as play does", () => {
-    const atStart = pointsTo("minute hand", 0)
-    const scene = { playFrom: null, alpha: 0.5 }
-    for (const step of [0, 100, 250]) {
-      expect(pointsTo("minute hand", step, scene)).toBeCloseTo(atStart, 6)
-    }
-    const started = pointsTo("minute hand", 300, { playFrom: 300 })
-    expect(started).toBeCloseTo(atStart, 6)
   })
 
   it("is there for all to see, with a shorter hand for the hours", () => {
@@ -177,7 +164,7 @@ describe("what players judge a room by", () => {
       const bed = { done: false, work: 0, linen }
       const litter = {
         ...state.litter,
-        "pillow-1": { kind: "putAway" } as const,
+        "room-1-pillow": { kind: "putAway" } as const,
       }
       return { ...state, litter, fixtures: { ...state.fixtures, "bed-1": bed } }
     }
@@ -426,7 +413,7 @@ describe("what players judge a room by", () => {
     // On top of any rug, as all that lies there
     expect(box.min.y).toBeGreaterThan(0)
     // Unlike the used ones of a room
-    expect(meshOf(one).geometry).not.toBe(meshOf("towels-1").geometry)
+    expect(meshOf(one).geometry).not.toBe(meshOf("room-1-towels").geometry)
 
     // Out of sight in another room
     show(still(withTowels(both, { ann: room3, bob: room1 })), "ann")
@@ -810,10 +797,10 @@ describe("what players judge a room by", () => {
     }
   })
 
-  it("has rain fall through the opening scene too", () => {
+  it("has rain fall as the game goes on", () => {
     const { scene, show } = builtInn()
     const rainedAt = (step: number) => {
-      const state = game({ ann: room1 }, { step, playFrom: null })
+      const state = game({ ann: room1 }, { step })
       show(still(state), "ann")
       const rained = new Set<unknown>()
       scene.traverse((object) => {

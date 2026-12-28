@@ -20,8 +20,9 @@ const heardOf = (states: readonly GameState[]) => {
   for (const state of states) ears(state)
   return { played, loops }
 }
-// No record plays in the inn then.
-const start = evening({ minutes: 20 * 60 })
+/** Between the record of the evening and that of the night */
+const QUIET = 22.5 * 60
+const start = evening({ minutes: QUIET })
 const withBar = (state: GameState, bar: Partial<Bar>): GameState => ({
   ...state,
   bar: { ...state.bar!, ...bar },
@@ -62,9 +63,10 @@ describe("the bar", () => {
     expect(heardOf([out]).loops.tune).toBe(0)
     expect(heardOf([{ ...start, bar: undefined }]).loops.tune).toBe(0)
     expect(heardOf([evening({ minutes: 12 * 60 })]).loops.tune).toBe(0)
-    const away = evening({ minutes: 20 * 60, players: { ann: world.desk } })
+    const away = evening({ minutes: QUIET, players: { ann: world.desk } })
     expect(heardOf([away]).loops.tune).toBe(0)
-    expect(heardOf([waiting(away)]).loops.tune).toBeLessThan(tune!)
+    const { tune: afar } = heardOf([waiting(away)]).loops
+    expect(afar).toBeLessThan(tune!)
   })
 
   it.each([

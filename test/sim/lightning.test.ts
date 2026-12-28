@@ -11,15 +11,13 @@ import { strikesOf } from "@/src/sim/storm"
 const SECOND = CONFIG.stepsPerSecond
 const STORM = strikesOf()
 const OUT = STORM[5].step + 2 * SECOND
-const PLAY_FROM = 300
 /** Every strike there is after this many seconds without power. */
 const after = (seconds: number, out = OUT, storm = STORM) =>
   strikesWith(
     storm,
     {
-      power: { out: out + PLAY_FROM, work: 0 },
-      playFrom: PLAY_FROM,
-      step: out + PLAY_FROM + seconds * SECOND,
+      power: { out: out, work: 0 },
+      step: out + seconds * SECOND,
     },
     CONFIG,
   )
@@ -30,7 +28,7 @@ const during = (seconds: number, out = OUT) =>
 
 describe("the lightning", () => {
   it("is that of the storm while the power is on", () => {
-    const now = { power: null, playFrom: 0, step: OUT }
+    const now = { power: null, step: OUT }
     expect(strikesWith(STORM, now, CONFIG)).toBe(STORM)
   })
 
@@ -75,7 +73,7 @@ describe("the lightning", () => {
 
   it("is the storm's again once the power has been back for a moment", () => {
     const back = STORM[8].step - 2
-    const now = { playFrom: 0, step: back + 1, power: { back } }
+    const now = { step: back + 1, power: { back } }
     expect(strikesWith(STORM, now, CONFIG)).toEqual(STORM.slice(9))
   })
 })

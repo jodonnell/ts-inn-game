@@ -14,7 +14,7 @@ import { SIDES, signOf, type Side } from "@/src/shared/render/stance"
 
 /*
  * An enormous dog, of the kind that comes with a barrel: brown and white, all fur and
- * tongue, and as tall as a person's chest. Like the goose he is a single mesh with joints.
+ * tongue, and as tall as a person's chest. He is a single mesh with joints.
  */
 
 const WHITE = 0xf4ead8

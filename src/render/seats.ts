@@ -379,9 +379,35 @@ const daybedOn = ({ x, z, width, depth }: Area) => ({
   ...{ arm: ARM, armTop: 0.58 },
 })
 
+/** Over the south arm near its front, and down both sides of it. */
+const blanketOver = (area: Area) => {
+  const { front, south, arm: wide, armTop: top } = daybedOn(area)
+  const from = south - wide
+  const [inner, outer] = [0.12, 0.3]
+  const length = inner + wide + outer
+  return surface(
+    16,
+    24,
+    (u, v) => {
+      // From outside, up, over and down to the seat
+      const gone = v * length
+      const over = Math.min(wide, Math.max(0, gone - outer))
+      const down = Math.max(0, outer - gone) + Math.max(0, gone - outer - wide)
+      const bend = 0.035 * Math.sin((Math.PI * over) / wide)
+      const out = gone < outer ? 0.012 : gone > outer + wide ? -0.012 : 0
+      return [
+        front - 0.42 + u * 0.34 + 0.006 * Math.sin(v * 9),
+        top + 0.006 - down + bend,
+        from + wide - over + out,
+      ]
+    },
+    (u) => ([1, 3, 6].includes(Math.floor(u * 8)) ? CREAM : RUST),
+  )
+}
+
 /**
  * A small sofa with its back to the west, as long as someone who lies on it. It
- * has cushions, the first of them to lay one's head on. See `daybedBlanket`.
+ * has cushions, the first of them to lay one's head on, and a blanket.
  */
 export const daybed = (area: Area): BufferGeometry[] => {
   const { x } = area
@@ -400,37 +426,8 @@ export const daybed = (area: Area): BufferGeometry[] => {
       ...{ bottom: SEAT.top + 0.02, turn: 1.9, tip: 0.95 },
       ...{ size: [0.36, 0.32, 0.13], color: CREAM },
     }),
+    blanketOver(area),
   ]
-}
-
-/** Where a spot of a blanket is, from 0 to 1 to the right and up. */
-export type LayFlat = (u: number, v: number) => Corner3
-
-/** The blanket that lies on a daybed. */
-export const daybedBlanket = (lie: LayFlat) =>
-  surface(16, 24, lie, (u) =>
-    [1, 3, 6].includes(Math.floor(u * 8)) ? CREAM : RUST,
-  )
-
-/** Over the south arm near its front, and down both sides of it. */
-export const overArm = (area: Area): LayFlat => {
-  const { front, south, arm: wide, armTop: top } = daybedOn(area)
-  const from = south - wide
-  const [inner, outer] = [0.12, 0.3]
-  const length = inner + wide + outer
-  return (u, v) => {
-    // From outside, up, over and down to the seat
-    const gone = v * length
-    const over = Math.min(wide, Math.max(0, gone - outer))
-    const down = Math.max(0, outer - gone) + Math.max(0, gone - outer - wide)
-    const bend = 0.035 * Math.sin((Math.PI * over) / wide)
-    const out = gone < outer ? 0.012 : gone > outer + wide ? -0.012 : 0
-    return [
-      front - 0.42 + u * 0.34 + 0.006 * Math.sin(v * 9),
-      top + 0.006 - down + bend,
-      from + wide - over + out,
-    ]
-  }
 }
 
 /** A wooden chair with a cushion, which looks north from the middle of its seat. */

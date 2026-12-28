@@ -427,23 +427,6 @@ describe("a guest's feelings", () => {
     expect(of("panic").face.open).toBeGreaterThan(0.8)
   })
 
-  it("has both hands behind on their bum after a bite, and hops for it", () => {
-    const heights = Array.from({ length: 20 }, (_, i) => {
-      const stance = poseAt("yowch", { seconds: i / 20, isCalm: false })
-      for (const side of SIDES) {
-        expect(handOf(stance, side).z).toBeLessThan(-0.1)
-        const above = handOf(stance, side).y - stance.legs.left.up
-        expect(above).toBeLessThan(0.65)
-      }
-      expect(stance.face.open).toBeGreaterThan(0.7)
-      return stance.legs.left.up
-    })
-    expect(Math.max(...heights)).toBeGreaterThan(0.1)
-    expect(Math.min(...heights)).toBe(0)
-    const { legs } = poseAt("yowch", { seconds: 0.1, isCalm: true })
-    expect(legs.left.up).toBe(0)
-  })
-
   it("has one hand at the ear on the phone, whether they talk or listen", () => {
     for (let seconds = 0; seconds < 5; seconds += 0.1) {
       const stance = poseAt("onPhone", { seconds, isCalm: false })
@@ -491,32 +474,18 @@ describe("someone in bed", () => {
       isCalm: false,
       share,
     })
-  /** How far up from the bed the chest is bent. */
-  const leanOf = (pose: PoseName) => of(pose).body.lean
-
-  it("sleeps with eyes shut and slow breaths until they wake", () => {
+  it("sleeps with eyes shut and slow breaths", () => {
     const chests = Array.from(
       { length: 40 },
-      (_, i) => of("wake", 0, i / 4).body.lean,
+      (_, i) => of("asleep", 0, i / 4).body.lean,
     )
     expect(Math.max(...chests) - Math.min(...chests)).toBeGreaterThan(0.01)
-    expect(of("wake", 0).face.eyes).toBe(0)
-    expect(of("wake", 1).face.eyes).toBeGreaterThan(0.6)
+    expect(of("asleep").face.eyes).toBe(0)
     // On a pillow
-    expect(of("wake", 0).head.nod).toBeGreaterThan(0.2)
+    expect(of("asleep").head.nod).toBeGreaterThan(0.2)
   })
 
-  it("starts with wide eyes, and calls out with an open mouth", () => {
-    expect(of("startle").face.eyes).toBeGreaterThan(1.1)
-    expect(of("startle").body.lean).toBeGreaterThan(leanOf("wake"))
-    expect(of("callOut").face.open).toBeGreaterThan(0.4)
-  })
-
-  it("comes up bit by bit: to call, on a hand, and to the edge of the bed", () => {
-    expect(leanOf("callOut")).toBeGreaterThan(leanOf("wake") + 0.1)
-    expect(leanOf("propUp")).toBeGreaterThan(leanOf("callOut") + 0.2)
-    // They look to their left, where the nightstand is.
-    expect(of("propUp").head.turn).toBeGreaterThan(0.5)
+  it("sits on the edge of the bed with the feet before it", () => {
     const { body, legs } = of("perch")
     expect(body.rise).toBeLessThan(-0.05)
     for (const side of SIDES) expect(legs[side].ahead).toBeGreaterThan(0.1)
@@ -645,7 +614,7 @@ describe("someone who walks", () => {
   })
 
   const DROPPED = POSE_NAMES.filter(
-    (pose) => !["panic", "yowch", "aghast"].includes(pose),
+    (pose) => !["panic", "aghast"].includes(pose),
   )
   it.each(DROPPED)("drops the pose %s at once", (pose) => {
     const [posed, stood] = [createActor(), createActor()]
@@ -671,15 +640,6 @@ describe("someone who walks", () => {
     expect(panics.face.open).toBeGreaterThan(0.8)
     for (const side of SIDES)
       expect(handOf(panics, side).y).toBeGreaterThan(BODY.shoulder.y)
-  })
-
-  it("runs on with both hands on their bum after a bite", () => {
-    const { act } = createActor()
-    const runs = { ...IDLE, isWalking: true, pace: 5, pose: "yowch" } as const
-    const last = Array.from({ length: 30 }, (_, i) =>
-      act({ ...runs, walked: i / 12 }, i / 60, false),
-    ).at(-1)!
-    for (const side of SIDES) expect(handOf(last, side).z).toBeLessThan(-0.1)
   })
 
   it("comes to rest soon after they stop", () => {

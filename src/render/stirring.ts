@@ -3,18 +3,15 @@ import {
   type BufferGeometry,
   type Material,
 } from "three"
-import { playStepAt } from "@/src/sim/clock"
 import type { Config } from "@/src/sim/config"
 import { rainIn } from "@/src/sim/storm"
 import type { OnWall } from "@/src/sim/world"
-import { lerp, smooth } from "@/src/shared/render/easing"
+import { lerp } from "@/src/shared/render/easing"
 import { secondsOf, type Frame } from "./frame"
-import { gustsOf } from "./leaves"
 import { changeShader, replaceIn } from "@/src/shared/render/shaders"
 
 /*
- * The draught of an old house, in which curtains stir a little: more in a storm, and most
- * in the lobby as the wind throws the front door open. They hang from their rods, so the
+ * The draught of an old house, in which curtains stir a little: more in a storm. They hang from their rods, so the
  * shader moves each corner by how low it is.
  */
 
@@ -54,29 +51,17 @@ export const stirring = (
 }
 
 /** How far the hem of a curtain goes, in tiles. */
-const DRAUGHT = { fine: 0.035, storm: 0.09, gust: 0.2 }
+const DRAUGHT = { fine: 0.035, storm: 0.09 }
 /** It comes and goes, over so many seconds and by such a share. */
 const COMES = { seconds: 11, by: 0.35 }
-/** How long a gust takes to rise, and to be gone again. */
-const GUST = { rises: 0.3, falls: 3.6 }
 
-/** How far curtains stir at a moment, in tiles: by the front door, and everywhere else. */
-export const drawsAt = (frame: Frame, config: Config) => {
+/** How far curtains stir at a moment, in tiles. */
+export const draughtAt = (frame: Frame, config: Config) => {
   const { current, alpha } = frame
-  const storm = rainIn(current, playStepAt(current, alpha), config)
+  const storm = rainIn(current, current.step + alpha, config)
   const turn = (2 * Math.PI * secondsOf(frame, config)) / COMES.seconds
   const wave = 0.6 * Math.sin(turn) + 0.4 * Math.sin(2.7 * turn + 1)
-  const everywhere =
-    lerp(DRAUGHT.fine, DRAUGHT.storm, storm) * (1 + COMES.by * wave)
-  const gusts = gustsOf(current, config).map(({ at }) => {
-    const since = (current.step + alpha - at) / config.stepsPerSecond
-    return (
-      smooth(since / GUST.rises) *
-      (1 - smooth((since - GUST.rises) / GUST.falls))
-    )
-  })
-  const gust = Math.max(0, ...gusts)
-  return { everywhere, byFrontDoor: lerp(everywhere, DRAUGHT.gust, gust) }
+  return lerp(DRAUGHT.fine, DRAUGHT.storm, storm) * (1 + COMES.by * wave)
 }
 
 /** Only ever away from the wall, and half as far along it, each fold after the other. */
@@ -90,16 +75,14 @@ const STIR = /* glsl */ `
 
 export const createStirring = (config: Config) => {
   const uSeconds = { value: 0 }
-  const everywhere = { value: 0 }
-  const byFrontDoor = { value: 0 }
+  const uDraught = { value: 0 }
   return {
-    /** Has what is of this material stir, in the draught of its room. */
-    stir(material: Material, isByFrontDoor: boolean) {
+    /** Has what is of this material stir, in the draught. */
+    stir(material: Material) {
       changeShader(
         material,
         (before) => `${before} stir`,
         (shader) => {
-          const uDraught = isByFrontDoor ? byFrontDoor : everywhere
           Object.assign(shader.uniforms, { uSeconds, uDraught })
           shader.vertexShader = replaceIn(
             `attribute vec2 stir;\nuniform float uSeconds;\nuniform float uDraught;\n${shader.vertexShader}`,
@@ -111,10 +94,8 @@ export const createStirring = (config: Config) => {
     },
     /** Nothing stirs with reduced motion. */
     follow(frame: Frame, isCalm: boolean) {
-      const now = drawsAt(frame, config)
       uSeconds.value = secondsOf(frame, config)
-      everywhere.value = isCalm ? 0 : now.everywhere
-      byFrontDoor.value = isCalm ? 0 : now.byFrontDoor
+      uDraught.value = isCalm ? 0 : draughtAt(frame, config)
     },
   }
 }

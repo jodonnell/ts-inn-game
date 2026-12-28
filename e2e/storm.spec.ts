@@ -50,8 +50,10 @@ const changeBetween = (one: readonly number[], other: readonly number[]) =>
   meanOf(one.map((each, i) => Math.abs(each - other[i])))
 
 const NEXT_DAY = CONFIG.stepsPerDay
-/** Monday at the hour the game starts: windows drip through the morning after the storm. */
-const ONCE_DRY = 3 * CONFIG.stepsPerDay
+/** Friday in full daylight */
+const IN_RAIN = stepAt(MIDDAY) - NEXT_DAY
+/** Monday at the same hour: windows drip through the morning after the storm. */
+const ONCE_DRY = IN_RAIN + 3 * CONFIG.stepsPerDay
 
 test("rain runs past the windows under a dark sky, until it clears @draws", async ({
   page,
@@ -61,14 +63,14 @@ test("rain runs past the windows under a dark sky, until it clears @draws", asyn
     await showInn(page, momentAt(0, BY_HALLWAY_WINDOW, { step }))
     return lookAround(page, BY_HALLWAY_WINDOW)
   }
-  const now = await look(0)
+  const now = await look(IN_RAIN)
   const calm = await look(ONCE_DRY)
   // Over a stretch of it, as a drop of rain can be anywhere
   const skyIn = (look: Look) =>
     meanOf(look.along(inGlass(0.06, 0.85), inGlass(0.44, 0.85)))
   expect(skyIn(now)).toBeLessThan(0.75 * skyIn(calm))
 
-  const soon = await look(3)
+  const soon = await look(IN_RAIN + 3)
   expect(changeBetween(glassIn(now), glassIn(soon))).toBeGreaterThan(2)
   const calmSoon = await look(ONCE_DRY + 3)
   expect(changeBetween(glassIn(calm), glassIn(calmSoon))).toBeLessThan(0.5)
@@ -93,8 +95,8 @@ test("rain runs past the windows under a dark sky, until it clears @draws", asyn
 
   // Still there, but it doesn't move.
   await page.emulateMedia({ reducedMotion: "reduce" })
-  const still = await look(0)
-  const later = await look(3)
+  const still = await look(IN_RAIN)
+  const later = await look(IN_RAIN + 3)
   expect(changeBetween(glassIn(still), glassIn(later))).toBeLessThan(0.5)
   expect(changeBetween(glassIn(still), glassIn(calm))).toBeGreaterThan(10)
 })

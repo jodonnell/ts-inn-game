@@ -173,9 +173,8 @@ export const inRain = (
   )
 
 /**
- * The day as it is in the storm that the inn opens in, so strong, from 0 to 1, with its
- * lightning. `lit`
- * is how far the lamps are on, which they always are but in the opening scene,
+ * The day as it is in the storm of the first day, so strong, from 0 to 1, with its lightning.
+ * `lit` is how far the lamps are on, which they always are but while the power is out,
  * and `night` how dark the hour is, from 0 to 1.
  */
 export const inStorm = (

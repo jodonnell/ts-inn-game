@@ -4,19 +4,20 @@ import { stateOf } from "@/src/sim/check"
 import { minutesAt } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { stepShabbiness } from "@/src/sim/shabbiness"
-import { createGame, type GameState, type Guest } from "@/src/sim/state"
+import { type GameState, type Guest } from "@/src/sim/state"
 import { happinessOf, stayOf } from "@/src/sim/stays"
 import { dusted } from "../dusted"
 import { innWorld as world } from "@/src/sim/rooms"
 import { frozenTick } from "./frozen"
 import { at, DAY, HOUR } from "./saturday"
 import { asleepSince, awakeSince, outOfBed } from "./tired"
+import { busyMorning } from "./busyMorning"
 
 const { every, looks } = CONFIG.shabby
 const ROOM = "room-3"
 const ID = "sleeper-room-3-1"
 const HERE = world.guestRooms[ROOM].guestDestination
-const game = createGame(world, { seed: 1, players: ["ann"] })
+const game = busyMorning(world, { seed: 1, players: ["ann"] })
 const sleeper = game.guests.find(({ id }) => id === ID)!
 /** One who reads in bed all day. */
 const reads: Guest = {
@@ -104,11 +105,6 @@ describe("a guest around cobwebs and broken floorboards", () => {
       { ...reads, tipsy: {} },
     ]
     for (const guest of others) expect(after(looks, inn(guest))).toEqual(guest)
-  })
-
-  it("minds nothing during the opening scene", () => {
-    const start = inn(reads, { playFrom: null })
-    expect(after(3 * looks, start)).toEqual(reads)
   })
 
   it("takes hours, so that there is time to see to it", () => {

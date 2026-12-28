@@ -3,23 +3,15 @@ import { isNight } from "@/src/sim/bedtime"
 import { ceremonyOf, paidOn } from "@/src/sim/ceremony"
 import { snowIn } from "@/src/sim/cold"
 import { CONFIG, type Config } from "@/src/sim/config"
-import { playStepAt } from "@/src/sim/clock"
-import { isCutToBlack } from "@/src/sim/ending"
-import { watchedAt } from "@/src/sim/lookingOut"
-import { childrenLeftAt, leavingOf, sighOf } from "@/src/sim/morningAfter"
-import { asSeen, type WithOthers } from "@/src/sim/uproar"
 import { doorOf, roomsInView } from "@/src/sim/doors"
 import { jobsIn, workOn, type Job } from "@/src/sim/jobs"
 import { litterIn, luggageIn } from "@/src/sim/litter"
 import { isFleeing } from "@/src/sim/mice"
-import { frontDoorOf } from "@/src/sim/visitor"
-import { hearsBell } from "@/src/sim/opening"
 import { ringHeardAt } from "@/src/sim/phone"
-import { gustSince } from "@/src/sim/wind"
 import type { GameState } from "@/src/sim/state"
 import { rainIn } from "@/src/sim/storm"
 import { worldOf } from "@/src/sim/wings"
-import { roomAt, type Place, type World } from "@/src/sim/world"
+import { type Place, type World } from "@/src/sim/world"
 import { blackoutOf } from "@/src/sim/blackout"
 import { isPowerOut } from "@/src/sim/power"
 import { birdBetween, outdoorsAt } from "./outdoors"
@@ -28,12 +20,11 @@ import { createAnimalEars } from "./sounds/animals"
 import { createBarEars } from "./sounds/bar"
 import { createCues } from "./sounds/cues"
 import { createJunkEars } from "./sounds/junk"
-import { createListener, type Heard } from "./sounds/listener"
+import { createListener } from "./sounds/listener"
 import { createKitchenEars } from "./sounds/kitchen"
 import { createSignEars } from "./sounds/sign"
 import { isTruckHeard } from "./sounds/truck"
 import { createWaterEars } from "./sounds/water"
-import { SNORES_EVERY } from "@/src/sim/morningPlan"
 
 /**
  * What can be heard in the inn. A voice is said a syllable at a time, and a tune
@@ -43,17 +34,13 @@ export type Sound =
   | "bell"
   | "thunderclap"
   | "rumble"
-  | "buzz"
   | "rustle"
   | "unlatch"
   | "latch"
   | "slam"
   | "squeak"
   | "patter"
-  | "goose"
-  | "chomp"
   | "bark"
-  | "yelp"
   | "splat"
   /** It throws up its toast. */
   | "toaster"
@@ -67,22 +54,13 @@ export type Sound =
   | "hum"
   | "song"
   | "register"
-  | "gust"
   | "powerOut"
   | "lastLamp"
   | "powerOn"
-  | "bus"
   | "truck"
-  | "drain"
   | "drip"
-  | "childrenBurst"
-  | "children"
-  | "snore"
-  | "sigh"
   /** A glass that is put down or taken up */
   | "clink"
-  | "titleRise"
-  | "title"
 
 /** What goes on by itself, as loud as was last said. */
 export type Loop =
@@ -94,7 +72,6 @@ export type Loop =
   /** The fuse box, while somebody in the room is at it. */
   | "spark"
   /** The water of a toilet that has run over, until it is dry. */
-  | "flood"
   /** Raw eggs in the pan, */
   | "frying"
   /** and what they sound like from when they are ready. */
@@ -128,8 +105,6 @@ export type Play = (sound: Sound, how?: HowHeard) => void
 const HEARS_DOORS_WITHIN = 4
 /** How loud the weather is inside, as a share of how loud it is in the street. */
 const WEATHER_INSIDE = 0.45
-/** How near who sleeps is heard, as for a mouse. */
-const HEARS_SNORES: Heard = { loud: 2, silent: 9 }
 /** What is mopped up. */
 const MOPPED: readonly Job["type"][] = ["mud", "puddle"]
 /** What gives off sparks as it is worked on. */
@@ -147,14 +122,9 @@ type EarsOptions = Readonly<{
   loop: (name: Loop, loudness: number) => void
   /**
    * Ends every sound but the rain, also those still waiting to start. It is
-   * called as play begins, for nothing of a skipped scene to be heard in it, as the
-   * first day is cut to black, and as the last lamp goes out when the power does.
+   * called as the last lamp goes out when the power does.
    */
   hush: () => void
-  /** Whether the music has snores of its own, so that no other child is to be heard. */
-  isMusicSnoring?: () => boolean
-  /** Who else is in the inn: see `asSeen`. */
-  withOthers?: WithOthers
   config?: Config
 }>
 
@@ -170,17 +140,15 @@ const createEarsIn = ({
   play,
   loop,
   hush,
-  isMusicSnoring = () => false,
   config = CONFIG,
-  withOthers,
 }: EarsOptions) => {
   let before: GameState | undefined
 
   const listener = createListener(world, playerId, config)
-  const { placeIn, roomIn, loudnessAt } = listener
+  const { placeIn, roomIn } = listener
   const animals = createAnimalEars({ listener, play, config })
-  const { hearMice, hearGoose, hearBites, hearDog } = animals
-  const { floodHeard, hearDrain, hearDrips } = createWaterEars({
+  const { hearMice, hearDog } = animals
+  const { hearDrips } = createWaterEars({
     ...{ world, listener, play, config },
   })
 
@@ -231,46 +199,12 @@ const createEarsIn = ({
     return isOutside ? 1 : WEATHER_INSIDE
   }
 
-  /** Whether the goose has just thrown open a door as it came. */
-  const isThrownOpen = (last: GameState, state: GameState, door: string) =>
-    last.goose === "notYet" &&
-    state.goose !== "notYet" &&
-    frontDoorOf(world)?.id === door
-
   /** Whether a door is slammed: by a guest who has run home through it from a mouse. */
   const isSlammed = (last: GameState, door: string) =>
     last.guests.some(({ room, doing }) => {
       if (room === null || !isFleeing(doing)) return false
       return doorOf(world, room)?.id === door
     })
-
-  /** Whether the front door has just shut behind the last of the children. */
-  const areOut = (last: GameState, state: GameState) => {
-    const [before, now] = [last, state].map((each) =>
-      leavingOf(world, each, config),
-    )
-    const door = frontDoorOf(world)?.id
-    if (!before || now || door === undefined) return false
-    return last.doors[door] && !state.doors[door]
-  }
-
-  /** One of the children who sleep in the inn that morning, now and then. */
-  const hearSnores = (last: GameState, state: GameState) => {
-    const [then, now] = [last, state].map(({ step }) =>
-      Math.floor(step / SNORES_EVERY),
-    )
-    const isUp = state.players.some(
-      ({ id, inBed }) => id === playerId && inBed === undefined,
-    )
-    if (now === then || !isUp || roomIn(state) === undefined) return
-    const loudness = Math.max(
-      0,
-      ...childrenLeftAt(world, state, 0, config)
-        .filter(({ up }) => up === 0)
-        .map(({ place }) => loudnessAt(state, place, HEARS_SNORES)),
-    )
-    if (loudness > 0 && !isMusicSnoring()) play("snore", { loudness })
-  }
 
   const ringIn = (state: GameState) => {
     const place = placeIn(state)
@@ -313,44 +247,31 @@ const createEarsIn = ({
   }
 
   const cues = createCues(config)
-  const playEnding = (last: GameState, state: GameState) => {
-    const due = cues.endingDueIn(last, state)
-    if (due) play(due)
-  }
 
   return (state: GameState) => {
     const last = before
     before = state
-    const isBlack = isCutToBlack(state, config)
     const isDark = blackoutOf(state, config) === "black"
-    const isSilent = isBlack || isDark
-    const weather = isSilent ? 0 : weatherIn(state)
-    const played = playStepAt(state)
+    const weather = isDark ? 0 : weatherIn(state)
+    const played = state.step
     const snow = snowIn(state, config)(played)
     const outdoors = outdoorsAt(state, played, config, snow)
     loop("rain", weather * rainIn(state, played, config))
     loop("air", weather * outdoors.air)
     loop("crickets", weather * outdoors.crickets)
-    loop("ring", isSilent ? 0 : ringIn(state))
-    const worked = isSilent || !last ? [] : workedOn(last, state)
+    loop("ring", isDark ? 0 : ringIn(state))
+    const worked = isDark || !last ? [] : workedOn(last, state)
     const isWorking = (jobs: typeof MOPPED) =>
       worked.some(({ type }) => jobs.includes(type))
     loop("mop", isWorking(MOPPED) ? 1 : 0)
     loop("spark", isWorking(SPARKING) ? 1 : 0)
-    loop("flood", isSilent ? 0 : floodHeard(state))
-    const pan = isSilent || isNight(state) ? null : panHeard(state)
+    const pan = isDark || isNight(state) ? null : panHeard(state)
     loop("frying", pan?.frying ?? 0)
     loop("sizzle", pan?.sizzle ?? 0)
     loop("chopping", pan ? choppingHeard(state) : 0)
     const inBar = barHeard(state)
     for (const name of ["murmur", "tune", "pour", "shaker"] as const)
-      loop(name, isSilent ? 0 : inBar[name])
-    // Not a sound at the cut to black, nor under the title until its last word
-    if (isBlack) {
-      if (last && !isCutToBlack(last, config)) hush()
-      if (last) playEnding(last, state)
-      return
-    }
+      loop(name, isDark ? 0 : inBar[name])
     // The last lamp is all there is to hear of the dark at first.
     if (isDark) {
       if (last && blackoutOf(last, config) !== "black") {
@@ -361,8 +282,6 @@ const createEarsIn = ({
     }
     // They sleep through it, and it goes by too fast to be heard.
     if (!last || isNight(state)) return
-    const isScene = state.playFrom === null
-    if (!isScene && last.playFrom === null) hush()
     const room = roomIn(state)
     if (room === undefined) return
     const reveal = revealed(last, state)
@@ -370,61 +289,41 @@ const createEarsIn = ({
     const lying = (then: GameState) =>
       [litterIn, luggageIn].flatMap((lies) => lies(world, then, room)).length
     if (lying(state) < lying(last)) play("rustle")
-    // With those of guests who look out at the children, once one sees that
-    const [was, now] = [last, state].map((each) =>
-      asSeen(world, each, config, withOthers),
-    )
-    const watched = watchedAt(world, state, 0, false, config)
-    const seenFrom = watched ? roomAt(world, watched) : room
-    // The whole inn hears that they are gone.
-    const slamsBehind = areOut(last, state) && frontDoorOf(world)?.id
-    if (slamsBehind) play("slam")
-    for (const door of doorsHeard(was, now, seenFrom)) {
-      if (door === slamsBehind) continue
+    for (const door of doorsHeard(last, state, room)) {
       const shuts = isSlammed(last, door) ? "slam" : "latch"
-      const opens = isThrownOpen(last, state, door) ? "slam" : "unlatch"
-      play(now.doors[door] ? opens : shuts)
+      play(state.doors[door] ? "unlatch" : shuts)
     }
     hearMice(last, state)
-    hearSnores(last, state)
-    if (sighOf(world, state, config) && !sighOf(world, last, config))
-      play("sigh")
-    hearGoose(last, state)
     hearDog(last, state)
-    hearDrain(last, state)
     hearKitchen(last, state)
     hearSign(last, state)
     hearJunk(last, state)
     hearBar(last, state)
     if (isTruckHeard(last, state, config)) play("truck", { loudness: weather })
     hearDrips(last, state)
-    hearBites(last, state)
     if (isBellRung(last, state, config)) {
       // The phone stands beside it.
       const place = placeIn(state)!
       const loudness = ringHeardAt(world, state.doors, place, config)
       play("bell", { loudness })
     }
-    const late = playStepAt(state) - cues.mostLate
+    const late = state.step - cues.mostLate
     const bird = birdBetween(
       state,
-      Math.max(playStepAt(last), late),
-      playStepAt(state),
+      Math.max(last.step, late),
+      state.step,
       config,
     )
     if (bird) {
       const { syllable, pitch, loudness } = bird
       play("birds", { syllable, pitch, loudness: weather * loudness })
     }
-    const gust = gustSince(state, config)
-    if (gust !== null && gust !== gustSince(last, config)) play("gust")
     if (isPowerOut(last) !== isPowerOut(state)) {
       play(isPowerOut(state) ? "powerOut" : "powerOn")
     }
-    playEnding(last, state)
     const due = cues.dueIn(last, state)
-    // The whole inn hears thunder, and everyone in the scene the phone.
-    if (due && (due !== "bell" || hearsBell(world, room))) play(due)
+    // The whole inn hears thunder.
+    if (due) play(due)
   }
 }
 

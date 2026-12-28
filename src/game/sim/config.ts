@@ -31,7 +31,7 @@ export const TOWN_CONFIG: Config = {
   phone: { ...CONFIG.phone, callsPerDay: { from: 1, to: 3 } },
   arrivals: {
     ...CONFIG.arrivals,
-    later: { ...CONFIG.arrivals.later, extra: { from: 0, to: 1 } },
+    extra: { from: 0, to: 1 },
   },
 }
 

@@ -6,13 +6,21 @@ import { NO_INPUT, type Inputs } from "@/src/shared/sim/input"
 import { isQuarrel } from "@/src/sim/quarrel"
 import { createGame, type GameState } from "@/src/sim/state"
 import { askedOf } from "@/src/sim/report"
-import { isInStreet } from "@/src/sim/world"
+import { isInStreet, type World } from "@/src/sim/world"
 import { quietInn as world } from "../quietInn"
 import { BEHIND_DESK, IN_ROOM_1 } from "../ui/inn"
-import { at, until } from "./saturday"
+import { at, QUIET_DAYS, until as untilOn } from "./saturday"
 import { isSaidBy } from "@/src/sim/speech"
 
 const { comes } = CONFIG.arrivals
+/** More than two may come within a few minutes, as with one who has booked. */
+const config = { ...QUIET_DAYS, pace: { ...CONFIG.pace, most: 3 } }
+const until = (
+  inn: World,
+  start: GameState,
+  isSo: (state: GameState) => boolean,
+  inputs?: (state: GameState) => Inputs,
+) => untilOn(inn, start, isSo, { inputs, config })
 
 /** Friday, just before so many come in at once, with nobody else in the inn. */
 const before = (count: number, place = IN_ROOM_1): GameState => {
@@ -20,7 +28,11 @@ const before = (count: number, place = IN_ROOM_1): GameState => {
   const [ann] = game.players
   return {
     ...{ ...game, guests: [], mud: [], players: [{ ...ann, place }] },
-    arrivals: { day: 0, came: 0, due: game.arrivals.due.slice(0, count) },
+    arrivals: {
+      day: 0,
+      came: 0,
+      due: [0, 2, 4].slice(0, count).map((later) => comes.from + later),
+    },
   }
 }
 
@@ -76,7 +88,10 @@ describe("newcomers who all want a room", () => {
       all.some((state) =>
         quarrelling(state).some(({ line }) => line === "isWettest"),
       )
-    const dry = there[0].guests.map((guest) => ({ ...guest, wet: false }))
+    const dry = there[0].guests.map(({ says: _, ...guest }) => {
+      void _
+      return { ...guest, wet: false }
+    })
     expect(saysSo(there)).toBe(true)
     expect(saysSo(until(world, { ...there[0], guests: dry }, isGone))).toBe(
       false,
@@ -90,7 +105,7 @@ describe("newcomers who all want a room", () => {
 
   it("are as a saved game can have them", () => {
     const state = there.find((each) => count(each) === 3)!
-    expect(stateOf(state, world)).toBe(state)
+    expect(stateOf(state, world, config)).toBe(state)
   })
 
   it("have nobody to quarrel with once the others are gone, or if they come alone", () => {
@@ -136,7 +151,7 @@ describe("with a player at the desk", () => {
       world,
       start,
       ({ guests }) => guests.some(({ answer }) => answer === "given"),
-      { inputs },
+      inputs,
     )
     const answered = states.at(-1)!
     const { id } = answered.guests.find(({ answer }) => answer === "given")!

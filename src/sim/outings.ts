@@ -1,10 +1,4 @@
-import {
-  MINUTES_PER_DAY,
-  minutesIntoDay,
-  dayOf,
-  minutesAt,
-  playStepAt,
-} from "./clock"
+import { MINUTES_PER_DAY, minutesIntoDay, dayOf, minutesAt } from "./clock"
 import type { Config } from "./config"
 import { headOut } from "./days"
 import { afterParty } from "./hangovers"
@@ -229,14 +223,7 @@ export const goForWalk = (
 
 type Around = Pick<
   GameState,
-  | "step"
-  | "playFrom"
-  | "guests"
-  | "mice"
-  | "innOwns"
-  | "random"
-  | "stormIn"
-  | "weather"
+  ("step" | "guests" | "mice" | "innOwns" | "random") | ("stormIn" | "weather")
 >
 
 /** One who stays in, once it is time for them to go, if they still can. */
@@ -298,8 +285,8 @@ export const stepOutings = (
   around: Around,
   config: Config,
 ): Pick<GameState, "guests" | "random"> => {
-  const { step: before, playFrom, guests } = around
-  const step = playStepAt({ step: before + 1, playFrom })
+  const { step: before, guests } = around
+  const step = before + 1
   const now = minutesAt(step, config)
   let { random } = around
   const next = guests.map((guest) => {

@@ -1,12 +1,11 @@
 /*
- * Makes the sigh of the players once the children have left:
+ * Makes a sigh, which those outside gasp with, faster:
  *
  *   node scripts/make-sigh.mjs
  *
  * It writes assets/sfx/sigh.wav, the same every time: a long breath in through the nose,
  * a moment of nothing, and then all of it out again with a voice that gives up on the way.
- * They are seen to let go at `SIGH.lets` in src/sim/morningAfter.ts, and
- * test/ui/sigh.test.ts checks that it is then heard.
+ * test/outside/combat/ui/raid/sigh.test.ts checks when each is heard.
  */
 import { lineOf, speak } from "./throat.mjs"
 import { loudest } from "./things.mjs"

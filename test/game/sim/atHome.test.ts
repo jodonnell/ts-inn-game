@@ -268,7 +268,10 @@ describe("getting ready", () => {
   it("leaves E as it was for who sits in the lobby, where the filter is made", () => {
     const tapOf = (guest: Guest, place: Place, down: Place) => {
       const guests = [{ ...guest, place: down }]
-      const there = { ...withAt(first, place), guests }
+      // Without Sally, who may be about in the lobby
+      const { here: _, ...maid } = first.maid
+      void _
+      const there = { ...withAt(first, place), guests, maid }
       return interactionsOf(innWorld, there, there.players[0], CONFIG).tap
     }
     const [{ beside, down }] = lobbySeats(innWorld)

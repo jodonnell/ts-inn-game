@@ -1,18 +1,19 @@
 import { writeSave } from "@/src/save/format"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
-import { createGame } from "@/src/sim/state"
+
 import { expect } from "@playwright/test"
 import { readFile } from "node:fs/promises"
 import { press, test } from "./helpers/friends"
 import { getState, hasStarted } from "./helpers/newGame"
+import { busyMorning } from "../test/sim/busyMorning"
 
 const ALONE = "inn-game/save/alone"
 const BRING = "Bring in a game from another computer"
 
-/** Two hours into play, without its scene. */
+/** Two hours into play. */
 const saved = {
-  ...createGame(innWorld, { seed: 1, players: ["p1"] }),
+  ...busyMorning(innWorld, { seed: 1, players: ["p1"] }),
   step: CONFIG.stepsPerDay / 12,
 }
 
@@ -61,7 +62,7 @@ test("moves a game to another browser as a file, chosen or dropped", async ({
   await expect(there.getByRole("alert")).toContainText("no file of a saved")
   await chooser.setFiles(path)
   await expect(
-    there.getByRole("button", { name: "Continue Friday, Spring 13 07:32" }),
+    there.getByRole("button", { name: "Continue Friday, Spring 13 08:00" }),
   ).toBeFocused()
 
   // Dropped beside everything, now that a game is saved there
@@ -74,7 +75,7 @@ test("moves a game to another browser as a file, chosen or dropped", async ({
   }, text)
   await there.dispatchEvent("body", "dragover", { dataTransfer: files })
   await there.dispatchEvent("body", "drop", { dataTransfer: files })
-  await expect(there.getByText(/^In the file: .* 07:32$/)).toBeVisible()
+  await expect(there.getByText(/^In the file: .* 08:00$/)).toBeVisible()
   await press(there, "Bring it in")
   await there.keyboard.press("e")
   await hasStarted(there)

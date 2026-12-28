@@ -72,11 +72,10 @@ export const stepRacket = (
   config: Config,
 ): Pick<GameState, "guests" | "random"> => {
   let { guests, random } = state
-  const { step, playFrom, players } = state
-  const now = step - (playFrom ?? step)
+  const { step, players } = state
   const minutes = timeOf(state, config)
   for (const { at, heard, how } of loudIn(world, state, config)) {
-    if (now % stepsIn(how.every, config) !== 0) continue
+    if (step % stepsIn(how.every, config) !== 0) continue
     const percent = hearsAtNight(state, how.percent, minutes, config)
     const within = (how.withinTiles * config.unitsPerTile) ** 2
     guests = guests.map((guest) => {

@@ -49,7 +49,7 @@ export type Floor = Readonly<{
 const STRAIGHT = 10
 const ACROSS = 14
 const CELLS_PER_TILE = 2
-export const FAR_PER_TILE = CELLS_PER_TILE * STRAIGHT
+const FAR_PER_TILE = CELLS_PER_TILE * STRAIGHT
 /** How near to anything the middle of a mouse gets, in cells. */
 const HALF_MOUSE = 0.3
 /** How much further a way seems for each cell in the open, and by a player. */
@@ -262,6 +262,28 @@ export const wayTo = ({ cells }: Floor, end: Reached): Place[] => {
       at.y - before.y === after.y - at.y
     )
   })
+}
+
+/** All that it can get to, straight across the open floor too. */
+export const waysFrom = (
+  floor: Floor,
+  doors: GameState["doors"],
+  place: Place,
+) => reachedFrom(floor, doors, floor.cellAt(place), [], 0, Infinity, 0)
+
+/** The way up to the first shut door on it, and which that is. */
+export const upToDoor = (
+  floor: Floor,
+  doors: GameState["doors"],
+  end: Reached,
+): Readonly<{ way: Reached; door?: string }> => {
+  let [way, door]: [Reached, string | undefined] = [end, undefined]
+  for (let at: Reached | undefined = end; at; at = at.from) {
+    const { door: through } = floor.cells[at.cell]
+    if (through !== undefined && !doors[through] && at.from)
+      [way, door] = [at.from, through]
+  }
+  return { way, ...(door !== undefined && { door }) }
 }
 
 /** Whether a player is up in the inn, for a mouse to see. */

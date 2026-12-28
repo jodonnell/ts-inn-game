@@ -1,12 +1,7 @@
 import { CONFIG } from "@/src/sim/config"
 import { DIALOGUE } from "@/src/sim/dialogue"
 import { NO_INPUT, type Inputs, type PlayerInput } from "@/src/shared/sim/input"
-import {
-  createGame,
-  type GameState,
-  type Guest,
-  type Player,
-} from "@/src/sim/state"
+import { type GameState, type Guest, type Player } from "@/src/sim/state"
 import {
   box,
   type GuestRoom,
@@ -20,6 +15,7 @@ import { innBefore } from "./oldHallway"
 import { withLowFire } from "./states"
 import { atEase, wornOut } from "./tired"
 import { EMPTY_ROOM } from "./emptyRoom"
+import { busyMorning } from "./busyMorning"
 
 /*
  * A small inn with a guest to talk to, for tests of conversations.
@@ -90,7 +86,7 @@ export const world: World = {
  */
 export const gus: Guest = {
   id: "gus",
-  look: 0,
+  look: 1,
   personality: "ordinary",
   cameOn: 0,
   checksOut: 1,
@@ -124,11 +120,11 @@ export const below = inHall(31000, 30000)
 export type Change = Partial<GameState>
 
 /** The step a new game starts on. */
-export const START = createGame(world, { seed: 1, players: [] }).step
+export const START = busyMorning(world, { seed: 1, players: [] }).step
 
 export const gameOf = (places: Record<string, Place>, change: Change = {}) =>
   withLowFire({
-    ...createGame(world, { seed: 1, players: [] }),
+    ...busyMorning(world, { seed: 1, players: [] }),
     players: Object.entries(places).map(([id, place]): Player => ({
       id,
       place,
@@ -147,7 +143,12 @@ export const pick = (choice: string): PlayerInput => ({ ...NO_INPUT, choice })
 
 const roomPrices = { den: 50, loft: 90 }
 
-export const config = { ...CONFIG, roomPrices }
+/** With guests who wait as long for two players as for one */
+export const config = {
+  ...CONFIG,
+  roomPrices,
+  forTwo: { ...CONFIG.forTwo, waitsFaster: 0 },
+}
 
 export const run = (state: GameState, ...steps: Inputs[]) =>
   steps.reduce(

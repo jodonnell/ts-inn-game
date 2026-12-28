@@ -1,13 +1,13 @@
 import type { Config } from "./config"
 import { nearestSays } from "./mouseOut"
-import { cutSince, generatorIn, isOutOfFuel, isPulled } from "./power"
+import { cutSince, generatorIn, isOutOfFuel } from "./power"
 import type { GameState } from "./state"
 import { middleOf, type World } from "./world"
 
 /*
  * The moment the power goes out: a short scene that nobody can miss. Lightning strikes
  * right outside, the lamps fail one after the other, and then all is black and silent for
- * a moment, until the first guest shouts. It follows from the state's step alone, so it is
+ * a moment, until the first shout. It follows from the state's step alone, so it is
  * the same for every player.
  */
 
@@ -53,8 +53,7 @@ export const stepBlackout = (
 ): GameState["players"] => {
   const out = cutSince(power)
   const { fuseBox } = world
-  // Who pulled the fuses knows what is to be done about it.
-  if (out === undefined || isPulled({ power }) || !fuseBox) return players
+  if (out === undefined || !fuseBox) return players
   if (step !== out + BLACKOUT.says * stepsPerSecond) return players
   const generator = isOutOfFuel({ power }) ? generatorIn(world) : null
   if (generator) {

@@ -509,11 +509,3 @@ export const openLaptop = () => {
     ),
   }
 }
-
-/** The screens of phones, for when they are on: just over their dark glass. */
-export const screenShapes = (room: RoomMap): BufferGeometry[] =>
-  room.scenery.onTop
-    .filter(({ kind }) => kind === "phone")
-    .map((piece) =>
-      put(glass(0.016, PHONE.height + 0.001, 0.003, 0xffffff), room, piece),
-    )
