@@ -2,6 +2,7 @@ import { LATER_EVENTS } from "@/src/sim/laterEvents"
 import { hose } from "./hose"
 import { noMask } from "./noMask"
 import type { TownEvent } from "./townEvent"
+import { wentOut } from "./wentOut"
 
 /*
  * All that a day may bring in a game with a town: what there is in the usual game, and what
@@ -10,7 +11,7 @@ import type { TownEvent } from "./townEvent"
  */
 
 /** Those that only a game with a town has. */
-export const NEW_EVENTS: readonly TownEvent[] = [noMask, hose]
+export const NEW_EVENTS: readonly TownEvent[] = [noMask, hose, wentOut]
 
 export const TOWN_EVENTS: readonly TownEvent[] = [
   ...LATER_EVENTS,

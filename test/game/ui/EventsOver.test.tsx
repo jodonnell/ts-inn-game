@@ -98,3 +98,23 @@ it("has all words in both languages, with as many parts as each line has", () =>
     expect(Object.keys(words.notes)).toEqual(Object.keys(NOTES))
   }
 })
+
+it("says on the slip that somebody isn't back, once it is told, and about where they went", () => {
+  const out = until(
+    eventInTown(innWorld, { seed: 5, players: ["ann"], event: "went-out" }),
+    ({ town }) => town?.events?.wentOut?.does === "isOut",
+  )
+  const { who } = out.town!.events!.wentOut!
+  const { room } = out.guests.find(({ id }) => id === who)!
+  const number = innWorld.guestRooms[room!].keySlot.label
+  const show = mount(out)
+  const isTold = () =>
+    screen.queryByText((each) =>
+      each.startsWith(text.missing(number, null).slice(0, -1)),
+    )
+  expect(isTold()).toBeNull()
+  const told = until(out, ({ town }) => town!.events!.wentOut!.isTold === true)
+  show(told)
+  expect(isTold()).not.toBeNull()
+  expect(screen.getByText(text.notes.wentOutMissing(number))).toBeDefined()
+})

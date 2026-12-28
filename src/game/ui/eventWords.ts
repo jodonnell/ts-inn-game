@@ -17,8 +17,10 @@ export type EventWords = Readonly<{
   /** Each line in its parts: see lines.ts in src/game/sim/events. */
   lines: Readonly<Record<EventLineId, readonly string[]>>
   offers: Partial<Readonly<Record<EventLineId, Offer>>>
-  /** What is told to everybody, about something or nothing. */
+  /** What is told to everybody, about a thing, a room by its number, or nothing. */
   notes: Readonly<Record<NoteId, (what: string | null) => string>>
+  /** On the slip, of who isn't back: which room, and where they were going, if that has a name. */
+  missing: (room: string, place: string | null) => string
   does: Readonly<{ talk: string; goOn: string; end: string }>
   knocks: string
   counts: (number: number) => string
@@ -61,6 +63,11 @@ export const EVENT_WORDS: Readonly<Record<Locale, EventWords>> = {
         "Drops? In front of my door? How strange. I sleep very deeply.",
         "All right. It was me. I have money. Please don't tell the others.",
       ],
+      wentOutThanks: [
+        "I only sat down for a minute. Then I couldn't think what comes after sitting.",
+        "You came out for me. Nobody has ever come out for me. Please take this.",
+      ],
+      wentOutIsOdd: ["…"],
     },
     offers: {
       noMaskAsks: {
@@ -80,7 +87,14 @@ export const EVENT_WORDS: Readonly<Record<Locale, EventWords>> = {
       hoseHeard: () => "Something gurgles, out by the generator.",
       hoseLess: () =>
         "There is less in the generator than last night. And something has dripped.",
+      wentOutGoes: (room) => `Room ${room} is going out for a short walk.`,
+      wentOutMissing: (room) =>
+        `Room ${room} went out for a short walk, and isn't back.`,
+      wentOutBack: (room) =>
+        `Room ${room} has checked out. They didn't say a word.`,
     },
+    missing: (room, place) =>
+      `Room ${room} isn't back from a short walk${place ? `, ${place}` : ""}.`,
     does: { talk: "Talk", goOn: "Go on", end: "Right" },
     knocks: "Knock, knock.",
     counts: (number) => `… ${number} …`,
@@ -109,6 +123,11 @@ export const EVENT_WORDS: Readonly<Record<Locale, EventWords>> = {
         "¿Gotas? ¿Delante de mi puerta? Qué raro. Yo duermo como un tronco.",
         "Está bien. Fui yo. Tengo dinero. No se lo diga a los demás, por favor.",
       ],
+      wentOutThanks: [
+        "Solo me senté un minuto. Y luego no se me ocurría qué viene después de sentarse.",
+        "Ha salido a buscarme. A mí nunca me había buscado nadie. Tenga, por favor.",
+      ],
+      wentOutIsOdd: ["…"],
     },
     offers: {
       noMaskAsks: {
@@ -131,7 +150,14 @@ export const EVENT_WORDS: Readonly<Record<Locale, EventWords>> = {
       hoseHeard: () => "Algo gorgotea, por donde el generador.",
       hoseLess: () =>
         "En el generador hay menos que anoche. Y algo ha goteado.",
+      wentOutGoes: (room) => `Habitación ${room}: sale a dar un paseo corto.`,
+      wentOutMissing: (room) =>
+        `Habitación ${room}: salió a dar un paseo corto, y no ha vuelto.`,
+      wentOutBack: (room) =>
+        `Habitación ${room}: se ha marchado. No ha dicho ni una palabra.`,
     },
+    missing: (room, place) =>
+      `Habitación ${room}: no ha vuelto de un paseo corto${place ? `, ${place}` : ""}.`,
     does: { talk: "Hablar", goOn: "Seguir", end: "Bien" },
     knocks: "Toc, toc.",
     counts: (number) => `… ${number} …`,

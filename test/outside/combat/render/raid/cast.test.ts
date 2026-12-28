@@ -117,3 +117,36 @@ it("draws nobody who isn't there, once all has been shown to the graphics card",
   // Only the player
   expect(bodies()).toBe(1)
 })
+
+it("draws whoever of the inn sits out there as they look at the inn", () => {
+  const makeMaterial = () => new MeshLambertMaterial({ vertexColors: true })
+  const cast = createCast(
+    { makeMaterial, material: makeMaterial() },
+    ...([TOY_LOOKS, ["ann"], true] as const),
+  )
+  const stray = {
+    ...{ id: "guest-1", x: 3200, y: 3200, sits: { x: 3200, y: 3200 } },
+    ...{ way: 0, does: "waits", since: 0, helped: 0 },
+  } as const
+  const shapeOf = (look: number) => {
+    cast.showStray({ ...stray, look }, { x: 1, y: 0, z: 1 }, 1, 0.016)
+    let shape: unknown = null
+    cast.group.traverse((each) => {
+      if (each instanceof Mesh && each.name === "somebody" && isDrawn(each))
+        shape = each.geometry
+    })
+    return shape
+  }
+  const one = shapeOf(1)
+  expect(one).not.toBeNull()
+  expect(shapeOf(1)).toBe(one)
+  expect(shapeOf(2)).not.toBe(one)
+  cast.showStray(undefined, { x: 1, y: 0, z: 1 }, 1, 0.016)
+  let many = 0
+  cast.group.traverse((each) => {
+    if (each instanceof Mesh && each.name === "somebody" && isDrawn(each))
+      many += 1
+  })
+  expect(many).toBe(0)
+  cast.dispose()
+})

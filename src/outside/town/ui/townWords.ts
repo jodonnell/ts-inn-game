@@ -18,6 +18,8 @@ export type TownWords = Readonly<{
   lines: Readonly<Record<LineId, readonly string[]>>
   /** What the baker says out there, by what they are doing. */
   baker: Readonly<Record<Doing, readonly string[]>>
+  /** The same of a guest of the inn who sat down out there. */
+  stray: Readonly<Record<Doing, readonly string[]>>
   bakerName: string
   loot: Readonly<Record<LootId, string>>
   /** What each is good for. */
@@ -55,6 +57,7 @@ export type TownWords = Readonly<{
     search: string
     fetchBag: string
     free: string
+    helpUp: string
     pump: string
     pumping: string
     takeCan: string
@@ -202,6 +205,21 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       flees: ["No. No, thank you!", "I'm better off with the rye!"],
       hides: ["Tomorrow. Come back tomorrow.", "I'm not here."],
     },
+    stray: {
+      waits: [
+        "It's a lovely evening. Is it evening?",
+        "I'm nearly rested.",
+        "I had a room number. It was a good one.",
+      ],
+      follows: [
+        "Oh, it's you. From the desk.",
+        "Is there still breakfast?",
+        "Left foot. And then the other one.",
+      ],
+      ducks: ["I'll sit this one out.", "Is that a guest of yours?"],
+      flees: ["I'd rather sit!", "No, I had a place!"],
+      hides: ["I'm staying here. It's nice here."],
+    },
     bakerName: "Basil",
     loot: {
       medicine: "Medicine",
@@ -329,6 +347,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       search: "Search",
       fetchBag: "Take it all back",
       free: "Hold to get them out",
+      helpUp: "Hold to help them up",
       pump: "Start the pump. It is loud",
       pumping: "Hold to fill it faster",
       takeCan: "Take the can of fuel",
@@ -498,6 +517,21 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       flees: ["No. ¡No, gracias!", "¡Estaba mejor con el centeno!"],
       hides: ["Mañana. Vuelva mañana.", "No hay nadie."],
     },
+    stray: {
+      waits: [
+        "Qué tarde más bonita. ¿Es por la tarde?",
+        "Ya casi he descansado.",
+        "Yo tenía un número de habitación. Era de los buenos.",
+      ],
+      follows: [
+        "Ah, es usted. De la recepción.",
+        "¿Todavía hay desayuno?",
+        "El pie izquierdo. Y luego el otro.",
+      ],
+      ducks: ["Yo esta me la salto.", "¿Es cliente suyo?"],
+      flees: ["¡Prefiero sentarme!", "¡No, yo tenía un sitio!"],
+      hides: ["Me quedo aquí. Se está bien aquí."],
+    },
     bakerName: "Basilio",
     loot: {
       medicine: "Medicina",
@@ -626,6 +660,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       search: "Registrar",
       fetchBag: "Recuperarlo todo",
       free: "Mantener para sacar a quien está dentro",
+      helpUp: "Mantener para ayudar a levantarse",
       pump: "Encender el surtidor. Hace ruido",
       pumping: "Mantener para llenarlo antes",
       takeCan: "Coger el bidón",

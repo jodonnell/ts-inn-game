@@ -1,5 +1,6 @@
 import type { LootId } from "@/src/outside/town/sim/place"
 import type { Guest } from "@/src/sim/state"
+import type { Point } from "@/src/shared/sim/places"
 import type { Place } from "@/src/sim/world"
 import type { EventLineId, NoteId } from "./lines"
 
@@ -55,14 +56,35 @@ export type Hose = Readonly<{
   isTold?: true
 }>
 
+/** A guest who went for a short walk: see wentOut.ts. */
+export type WentOut = Readonly<{
+  who: string
+  /**
+   * They go, are out, are looked for on a trip, have been fetched, or have come back by
+   * themselves and stand there.
+   */
+  does: "goes" | "isOut" | "sought" | "thanks" | "stands"
+  since: number
+  /** Where they sit out there. */
+  at: Point
+  /** It has been told that they aren't back. */
+  isTold?: true
+}>
+
 export type EventsNow = Readonly<{
   talks?: Readonly<Record<string, EventTalk>>
   /** What was told last, to everybody. */
-  note?: Readonly<{ id: NoteId; since: number; what?: LootId }>
+  note?: Readonly<{ id: NoteId; since: number; what?: LootId; room?: string }>
   noMask?: NoMask
   hose?: Hose
+  wentOut?: WentOut
 }>
 
 /** The guests who only do what an event has them do. */
-export const heldByEvents = ({ hose }: EventsNow = {}): readonly string[] =>
-  hose && hose.does !== "hides" ? [hose.who] : []
+export const heldByEvents = ({
+  hose,
+  wentOut,
+}: EventsNow = {}): readonly string[] => [
+  ...(hose && hose.does !== "hides" ? [hose.who] : []),
+  ...(wentOut && wentOut.does !== "thanks" ? [wentOut.who] : []),
+]

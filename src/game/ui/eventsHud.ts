@@ -6,6 +6,9 @@ import { namedBy } from "@/src/game/sim/events/noMask"
 import type { EventTalk, NoMask } from "@/src/game/sim/events/state"
 import type { WholeState } from "@/src/game/sim/state"
 import type { LootId } from "@/src/outside/town/sim/place"
+import { mapOf } from "@/src/outside/town/sim/theMap"
+import { placeNameOf } from "@/src/outside/town/ui/townHud"
+import { numberOf } from "@/src/ui/hud/places"
 import type { World } from "@/src/sim/world"
 
 /* What is to be shown over the inn of what the day brought, worked out from the state. */
@@ -23,7 +26,14 @@ export type EventsHud = Readonly<{
   talk: (EventTalk & Readonly<{ isLast: boolean }>) | null
   act: EventAct | null
   sayings: readonly Saying[]
-  note: Readonly<{ id: NoteId; what: LootId | null }> | null
+  note: Readonly<{
+    id: NoteId
+    what: LootId | null
+    /** The number of a room. */
+    room: string | null
+  }> | null
+  /** Who isn't back from a walk, once it is told: the number of their room, and about where. */
+  missing: Readonly<{ room: string; place: string | null }> | null
 }>
 
 /** A number for each step so long, in steps, and of so many how long it is heard. */
@@ -61,6 +71,18 @@ const saidBy = (
     : []
 }
 
+const missingIn = (
+  world: World,
+  { town, guests }: WholeState,
+): EventsHud["missing"] => {
+  const wentOut = town?.events?.wentOut
+  const room = guests.find(({ id }) => id === wentOut?.who)?.room
+  if (!town || !room || wentOut?.does !== "isOut" || !wentOut.isTold)
+    return null
+  const place = placeNameOf(mapOf(town.map), wentOut.at)
+  return { room: numberOf(world, room), place }
+}
+
 export const eventsHudOf = (
   world: World,
   state: WholeState,
@@ -78,6 +100,12 @@ export const eventsHudOf = (
       : null,
     act: act?.kind === "event" && own.inBed === undefined ? act.act : null,
     sayings: noMask ? saidBy(world, state, noMask) : [],
-    note: note ? { id: note.id, what: note.what ?? null } : null,
+    note: note
+      ? {
+          ...{ id: note.id, what: note.what ?? null },
+          room: note.room ? numberOf(world, note.room) : null,
+        }
+      : null,
+    missing: missingIn(world, state),
   }
 }

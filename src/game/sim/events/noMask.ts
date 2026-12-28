@@ -1,11 +1,9 @@
 import { chance } from "@/src/outside/combat/sim/yard/chance"
 import { farBetween } from "@/src/outside/combat/sim/yard/geometry"
 import type { LootId } from "@/src/outside/town/sim/place"
-import { middleOf } from "@/src/shared/sim/places"
 import { dayOf, minutesIntoDay, timeOf } from "@/src/sim/clock"
 import type { Config } from "@/src/sim/config"
 import type { Guest } from "@/src/sim/state"
-import { isStuck } from "@/src/sim/walking"
 import { insideFrontDoor } from "@/src/sim/ways"
 import {
   findRoom,
@@ -20,6 +18,7 @@ import type { WholeState } from "../state"
 import { takenOut } from "../storeroom"
 import { told, walked, withEvents } from "./now"
 import { NO_MASK } from "./numbers"
+import { towardsWall } from "./wall"
 import { ODD, type NoMask } from "./state"
 import type { TownEvent } from "./townEvent"
 
@@ -37,34 +36,6 @@ const outsideDoor = (world: World): Place | null => {
     ({ to }) => to.room === street,
   )
   return door ? placeOf(world.rooms, door.to) : null
-}
-
-const walls = new WeakMap<World, readonly Place[]>()
-
-/** Where one can stand in the lobby with one's face to the back wall, away from its doors. */
-const atBackWall = (world: World, config: Config): readonly Place[] => {
-  const before = walls.get(world)
-  if (before) return before
-  const lobby = world.rooms[roomAt(world, world.desk)]
-  const { unitsPerTile: tile, playerHalfSize: half } = config
-  const isFree = (place: Place) =>
-    findRoom(world, place) === roomAt(world, world.desk) &&
-    !isStuck(place, lobby, config)
-  const all = lobby.walls.flatMap((wall) =>
-    Array.from({ length: Math.ceil(wall.width / tile) }, (_, i) => ({
-      x: Math.round(wall.x + (i + 0.5) * tile),
-      y: Math.round(wall.y + wall.height + half + 1),
-    })).filter(
-      (place) =>
-        isFree(place) &&
-        isFree({ ...place, y: place.y + tile }) &&
-        lobby.doors.every(
-          (door) => farBetween(middleOf(door), place) > NO_MASK.clear * tile,
-        ),
-    ),
-  )
-  walls.set(world, all)
-  return all
 }
 
 /** The guest in the lobby whom they call by name, if there is one. */
@@ -88,27 +59,22 @@ const goalFor = (
   { guests, town }: WholeState,
   who: NoMask,
   config: Config,
-): Place => {
+): ReturnType<typeof towardsWall> => {
   const seats = lobbySeats(world)
   switch (who.odd) {
-    case "wall": {
-      const all = atBackWall(world, config)
-      const at = all[chance(town!.seed, "wall", who.since, all.length || 1)]
-      if (!at) break
-      // They come up to it from in front, and so have their face to it.
-      const { x, y } = who.place
-      const isUpTo = x === at.x && y >= at.y && y - at.y <= config.unitsPerTile
-      return isUpTo ? at : { x: at.x, y: at.y + config.unitsPerTile }
-    }
+    case "wall":
+      return towardsWall(
+        ...([world, who.place, [town!.seed, who.since], config] as const),
+      )
     case "names": {
       const named = namedBy(world, guests, who)
       const seat = seats.find(({ id }) => id === named?.seat)
-      if (seat) return seat.beside
+      if (seat) return { goal: seat.beside, isLast: true }
       break
     }
     default:
   }
-  return seats[0]?.beside ?? world.desk
+  return { goal: seats[0]?.beside ?? world.desk, isLast: true }
 }
 
 const start: TownEvent["start"] = (world, state) => {
@@ -184,12 +150,11 @@ const step: TownEvent["step"] = (world, state, many, config) => {
       const turn = Math.floor((state.step - who.since) / NO_MASK.lasts)
       const odd = ODD[turn % ODD.length]
       const does = { ...rest, odd }
-      const goal = goalFor(world, state, does, config)
+      const { goal, isLast } = goalFor(world, state, does, config)
       const { who: next, doors, isThere } = goTo(does, goal)
-      const isAtIt = isThere && goalFor(world, state, next, config) === goal
       return withEvents(
         { ...state, doors },
-        { noMask: { ...next, ...((isAtIt || isThere) && { isThere }) } },
+        { noMask: { ...next, ...(isThere && isLast && { isThere }) } },
       )
     }
   }

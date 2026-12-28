@@ -1,5 +1,6 @@
 import type { Config } from "@/src/sim/config"
 import { walkToGoal } from "@/src/sim/strolling"
+import type { Guest } from "@/src/sim/state"
 import type { World } from "@/src/sim/world"
 import type { WholeState } from "../state"
 import type { NoteId } from "./lines"
@@ -49,3 +50,18 @@ export const walked = <T extends Walker>(
   const next = { ...rest, place, ...(through && { through }) } as T
   return { who: next, doors, isThere: isAt(place, goal) && !through }
 }
+
+/** Somebody on their feet who has nothing else to do. */
+export const upAndAbout = (guest: Guest): Guest => {
+  const { doing: _, abed: __, seat: ___, says: ____, ...rest } = guest
+  void [_, __, ___, ____]
+  // Nobody rests on their feet.
+  const tired = { ...guest.tired, isFalling: false }
+  return { ...rest, plan: "stay", tired }
+}
+
+/** The state with a guest who is so now. */
+export const withGuest = (state: WholeState, guest: Guest): WholeState => ({
+  ...state,
+  guests: state.guests.map((each) => (each.id === guest.id ? guest : each)),
+})

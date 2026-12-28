@@ -57,22 +57,38 @@ const Over = ({
   )
 }
 
-export const EventsOver = ({
-  locale,
-  world,
-  playerId,
-  pictures,
-}: Readonly<{
+type Shown = Readonly<{
   locale: Locale
   world: World
   playerId: string
   pictures: Pictures
-}>) => {
+}>
+
+const useHud = ({ world, playerId, pictures }: Shown) => {
   const getShown = useMemo(
     () => createShown(world, pictures, playerId),
     [world, pictures, playerId],
   )
-  const hud = useSyncExternalStore(pictures.watch, getShown)
+  return useSyncExternalStore(pictures.watch, getShown)
+}
+
+/** What is on the slip of what the day brought. */
+export const EventsOnSlip = (shown: Shown) => {
+  const missing = useHud(shown)?.missing
+  if (!missing) return null
+  const { locale } = shown
+  const { room, place } = missing
+  const { places } = townWordsOf(locale)
+  return (
+    <p className="lacks">
+      {EVENT_WORDS[locale].missing(room, (place && places[place]) || null)}
+    </p>
+  )
+}
+
+export const EventsOver = (shown: Shown) => {
+  const { locale, pictures } = shown
+  const hud = useHud(shown)
   if (!hud) return null
   const words = EVENT_WORDS[locale]
   const { talk, act, sayings, note } = hud
@@ -115,7 +131,7 @@ export const EventsOver = ({
       {note && (
         <div className="event-note note" role="status">
           {words.notes[note.id](
-            note.what && townWordsOf(locale).loot[note.what],
+            note.room ?? (note.what && townWordsOf(locale).loot[note.what]),
           )}
         </div>
       )}

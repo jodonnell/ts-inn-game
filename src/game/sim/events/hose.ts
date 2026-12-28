@@ -10,7 +10,7 @@ import { burnsInADay, TANK } from "../generator"
 import { heldIn } from "../held"
 import { besideGenerator } from "../places"
 import type { WholeState } from "../state"
-import { told, walked, withEvents } from "./now"
+import { told, upAndAbout, walked, withEvents, withGuest } from "./now"
 import { HOSE } from "./numbers"
 import type { Hose } from "./state"
 import type { TownEvent } from "./townEvent"
@@ -27,20 +27,6 @@ const mostOf = (state: WholeState) =>
 /** There has to be some left for the inn. */
 const isWorthIt = (state: WholeState) =>
   (state.town?.tank ?? 0) > 2 * mostOf(state)
-
-/** Somebody on their feet who has nothing else to do. */
-const upAndAbout = (guest: Guest): Guest => {
-  const { doing: _, abed: __, seat: ___, says: ____, ...rest } = guest
-  void [_, __, ___, ____]
-  // Nobody rests on their feet.
-  const tired = { ...guest.tired, isFalling: false }
-  return { ...rest, plan: "stay", tired }
-}
-
-const withGuest = (state: WholeState, guest: Guest): WholeState => ({
-  ...state,
-  guests: state.guests.map((each) => (each.id === guest.id ? guest : each)),
-})
 
 const start: TownEvent["start"] = (world, state, config) => {
   const town = state.town!

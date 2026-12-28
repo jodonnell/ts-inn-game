@@ -3,6 +3,7 @@ import {
   isId,
   isStep,
   isTrue,
+  isWhole,
   keyOf,
   listOf,
   maybe,
@@ -18,7 +19,7 @@ import { TANK } from "../generator"
 import { EVENT_LINES, NOTES } from "./lines"
 import { NEW_EVENTS } from "./list"
 import { HOSE, NO_MASK } from "./numbers"
-import type { EventsNow, EventTalk, Hose, NoMask } from "./state"
+import type { EventsNow, EventTalk, Hose, NoMask, WentOut } from "./state"
 
 /* Whether data from a friend's window is right in what the events of a town have to do with. */
 
@@ -54,6 +55,7 @@ export const areEventsIn = (world: World): Is<EventsNow> => {
     note: maybe(
       recordOf<NonNullable<EventsNow["note"]>>({
         ...{ id: keyOf(NOTES), since: isStep, what: maybe(isLoot) },
+        room: maybe(keyOf(world.guestRooms)),
       }),
     ),
     hose: maybe(
@@ -66,6 +68,13 @@ export const areEventsIn = (world: World): Is<EventsNow> => {
         does: keyOf({ goes: 0, siphons: 0, back: 0, hides: 0 }),
         ...{ took: whole(0, TANK.holds), most: whole(0, TANK.holds) },
         ...{ isCaught: maybe(isTrue), isTold: maybe(isTrue) },
+      }),
+    ),
+    wentOut: maybe(
+      recordOf<WentOut>({
+        ...{ who: isId, since: isStep, isTold: maybe(isTrue) },
+        does: keyOf({ goes: 0, isOut: 0, sought: 0, thanks: 0, stands: 0 }),
+        at: recordOf<WentOut["at"]>({ x: isWhole, y: isWhole }),
       }),
     ),
     noMask: maybe(

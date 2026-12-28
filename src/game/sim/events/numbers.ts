@@ -24,8 +24,6 @@ export const NO_MASK = {
   /** For so many steps they do each odd thing. */
   // 40 seconds
   lasts: 800,
-  /** They face the wall so many tiles away from a door. */
-  clear: 1.6,
   /** They look like one of so many. */
   looks: 8,
   gifts: ["littleFuel", "coffee", "flour"],
@@ -47,4 +45,17 @@ export const HOSE = {
   dry: 12 * 60,
   /** What they pay for it. */
   pays: 30,
+} as const
+
+/** Who doesn't come back from a short walk: see wentOut.ts. Times are in minutes after midnight. */
+export const WENT_OUT = {
+  comes: { from: 12 * 60, to: 13 * 60 + 30 },
+  /** From when on it is told, */
+  missed: 15 * 60 + 30,
+  /** and when they come back by themselves, on the day that went before. */
+  back: 27 * 60,
+  /** They stand there until then, and leave. */
+  leaves: 7 * 60 + 40,
+  /** What they give for being fetched, and for how many minutes they would. */
+  ...{ pays: 45, thanksFor: 6 * 60 },
 } as const
