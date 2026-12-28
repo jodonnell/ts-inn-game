@@ -38,11 +38,11 @@ export const overPerson =
     return toScreen(view, toSpace(drawn, height + groundAt(drawn)))
   }
 
-/** Over the head of who stands in a place. */
+/** Over the head of who stands in a place, or as high over it as this. */
 export const overPlace =
-  (place: Place): Anchor =>
+  (place: Place, height = HEAD_HEIGHT): Anchor =>
   ({ view, groundAt = FLAT }) =>
-    toScreen(view, toSpace(place, HEAD_HEIGHT + groundAt(place)))
+    toScreen(view, toSpace(place, height + groundAt(place)))
 
 /**
  * Under a job, as the camera sees it: by the corner of its floor that is nearest

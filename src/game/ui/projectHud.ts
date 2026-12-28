@@ -8,6 +8,7 @@ import { placeOfWork, projectsOf, type ProjectId } from "@/src/sim/projects"
 import { isNear } from "@/src/sim/reach"
 import { worldOf } from "@/src/sim/wings"
 import { findRoom, middleOf, type Rect, type World } from "@/src/sim/world"
+import { HEAD_HEIGHT } from "@/src/ui/Floating"
 
 /* What is shown of something that is to be built, at the thing itself. */
 
@@ -20,6 +21,10 @@ export type ProjectShown = Readonly<{
   /** They have some of what is missing with them, which isn't the inn's yet. */
   isInPack?: true
 }>
+
+/** How far up over it that is: the scrubber gets higher with what is built on top of it. */
+export const heightOver = (id: ProjectId): number =>
+  id === "scrubber" ? 2.4 : HEAD_HEIGHT
 
 /** From how far one sees it in the hallway, in tiles. In the kitchen one does from anywhere. */
 const SEES = 2.5

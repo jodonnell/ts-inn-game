@@ -3,7 +3,8 @@ import { TOWN_CONFIG as config } from "@/src/game/sim/config"
 import type { WholeState } from "@/src/game/sim/state"
 import { openingInTown } from "@/src/game/sim/opening"
 import { WING_TRIALS } from "@/src/game/sim/tryWing"
-import { projectsShownTo } from "@/src/game/ui/projectHud"
+import { SCRUBBER_STEPS } from "@/src/game/render/scrubberSteps"
+import { heightOver, projectsShownTo } from "@/src/game/ui/projectHud"
 import {
   placeOfWork,
   projectsAtFirst,
@@ -13,6 +14,7 @@ import { innWorld as world } from "@/src/sim/rooms"
 import { worldOf } from "@/src/sim/wings"
 import type { Project } from "@/src/sim/state"
 import { middleOf, type Place } from "@/src/sim/world"
+import { HEAD_HEIGHT } from "@/src/ui/Floating"
 import { begun, withAt, withTown } from "../sim/days"
 
 /* What is still missing for something that is to be built, shown at the thing itself. */
@@ -85,4 +87,15 @@ it("shows nothing in the dark of the opening, when nobody can build", () => {
   const opening = openingInTown(world, { seed: 5, players: ["ann"] })
   const projects = first.projects
   expect(shown(withAt({ ...opening, projects }, by("kitchen")))).toEqual([])
+})
+
+it("is over all that the scrubber has on top of it, and else over one's head", () => {
+  const area = { x: 0, z: 0, width: 1, depth: 1 }
+  const tops = SCRUBBER_STEPS.map(([, shapeOf]) => {
+    const shape = shapeOf(area)
+    shape.computeBoundingBox()
+    return shape.boundingBox!.max.y
+  })
+  expect(heightOver("scrubber")).toBeGreaterThan(Math.max(...tops))
+  expect(heightOver("kitchen")).toBe(HEAD_HEIGHT)
 })
