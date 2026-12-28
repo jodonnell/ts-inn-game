@@ -39,6 +39,7 @@ import { stepLeaving } from "@/src/outside/town/sim/leaving"
 import { NIGHT } from "@/src/outside/town/sim/numbers"
 import { stepNoAir } from "./noAir"
 import { stepEvents } from "./events/draw"
+import { stepCleaning } from "./events/filter"
 import { withSought } from "./events/seeking"
 import { stepGenerator } from "./generator"
 import { building } from "./projects"
@@ -179,7 +180,8 @@ const stepInside = (
   config: Config,
 ): Inside => {
   const at = stepChest(world, was, inputs, config)
-  const acted = stepActs(world, at.state, at.inputs, config)
+  const cleaned = stepCleaning(world, at.state, at.inputs, config)
+  const acted = stepActs(world, cleaned.state, cleaned.inputs, config)
   const before = acted.state
   const wasNight = isNight({ ...before, ...elsewhereOf(before) })
   const town = before.town!

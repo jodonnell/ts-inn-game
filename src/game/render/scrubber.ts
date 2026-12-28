@@ -6,7 +6,8 @@ import type { Moment, MoreView, Stage } from "@/src/render/stage"
 import { ball, block, glazed, join, polished } from "@/src/shared/render/shapes"
 import { pieceIn } from "./generator"
 
-/* What the scrubber in the lean-to shows: its fan turns while it runs, and a lamp says what the air is like. */
+/* What the scrubber in the lean-to shows: its fan turns while it runs, and a lamp says what the air is
+ * like, and that its filter is full. */
 
 const [STEEL, GREEN, AMBER] = [0xb4bcc0, 0x7dff9a, 0xff9a2e]
 const BLADES = 4
@@ -56,7 +57,9 @@ export const createScrubberView = (stage: Stage): MoreView => {
       group.visible = state.town !== undefined && shown.includes(found.room)
       if (!group.visible) return
       const isOn = isScrubbing(state)
-      const isGood = airIs(state) === "good"
+      const { filter } = state.town?.events ?? {}
+      const isFull = filter !== undefined && filter.doneAt === undefined
+      const isGood = airIs(state) === "good" && !isFull
       good.visible = isOn && isGood
       bad.visible = isOn && !isGood
       if (isOn && !moment.isCalm)

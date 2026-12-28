@@ -1,5 +1,6 @@
 import { nowOf } from "@/src/game/sim/weather"
 import { bringsSurge } from "@/src/shared/sim/surge"
+import { FILTER } from "@/src/game/sim/events/numbers"
 import { AIR } from "@/src/game/sim/air"
 import { atInn } from "@/src/game/sim/people"
 import { describe, expect, it } from "vitest"
@@ -55,6 +56,10 @@ describe("what is over the inn", () => {
     expect(withAir(AIR.badBelow - 1, { power })).toBe("bad")
     expect(withAir(AIR.badBelow, { power })).toBeNull()
     expect(withAir(AIR.badBelow / 3, { power })).toBe("worst")
+    const full = { filter: { since: 0, work: 0 } }
+    const clogged = withTown(after(begun(), FILTER.grace), { events: full })
+    expect(home(clogged).air).toBeNull()
+    expect(home(withTown(clogged, { air: 1 })).air).toBe("clogged")
   })
 
   it("tells of a surge as it comes and while it is there, for the tank", () => {

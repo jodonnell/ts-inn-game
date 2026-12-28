@@ -2,12 +2,13 @@ import { dayOf, timeOf } from "@/src/sim/clock"
 import { CONFIG, type Config } from "@/src/sim/config"
 import type { BadAir } from "@/src/sim/badAir"
 import { isPowerOut } from "@/src/sim/power"
+import { FILTER } from "./events/numbers"
 import { OPENS_ON } from "./firstMorning"
 import type { WholeState } from "./state"
 
 /*
  * The air at the inn. The scrubber beside the generator keeps it good, for as long as there is
- * power. It takes no fuel of its own. Without it the air gets worse, for hours before anybody
+ * power and its filter isn't full. It takes no fuel of its own. Without it the air gets worse, for hours before anybody
  * is in danger.
  */
 
@@ -41,8 +42,22 @@ export const badAirOf = (state: Pick<WholeState, "town">): BadAir => {
   return { badAir: share > 2 / 3 ? 1 : share > 1 / 3 ? 2 : 3 }
 }
 
+/** Whether the filter of the scrubber has been full for too long: see events/filter.ts. */
+export const isClogged = ({
+  step,
+  town,
+}: Pick<WholeState, "step" | "town">): boolean => {
+  const filter = town?.events?.filter
+  return (
+    filter !== undefined &&
+    filter.doneAt === undefined &&
+    step - filter.since >= FILTER.grace
+  )
+}
+
 /** Whether the scrubber runs. */
-export const isScrubbing = (state: WholeState): boolean => !isPowerOut(state)
+export const isScrubbing = (state: WholeState): boolean =>
+  !isPowerOut(state) && !isClogged(state)
 
 /** The state with so much of it. */
 export const withAir = (state: WholeState, air: number): WholeState => {

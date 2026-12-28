@@ -13,6 +13,7 @@ import type { MapId } from "@/src/outside/combat/sim/yard/arena"
 import type { LootId } from "@/src/outside/town/sim/place"
 import type { Bag } from "@/src/outside/town/sim/state"
 import { surgeNow } from "@/src/game/sim/surge"
+import { isPowerOut } from "@/src/sim/power"
 import { isOut } from "@/src/game/sim/people"
 import { innHas, storeOf } from "@/src/game/sim/storeroom"
 import { hasNoFood, isDry } from "@/src/game/sim/supplies"
@@ -50,7 +51,7 @@ export type HomeHud = Readonly<{
   /** For how many whole days the generator has fuel, or that the lights are out for want of it. */
   fuel: Readonly<{ isOut: boolean; days: number }>
   /** What is told of the air, once it isn't good. */
-  air: "clears" | "bad" | "worst" | null
+  air: "clears" | "bad" | "worst" | "clogged" | null
   /** A surge comes, or is there, in which the generator burns more. */
   surge: "warns" | "on" | null
   /** How pale the picture is at its edges for it, from 0 to 1. */
@@ -137,6 +138,8 @@ const friendIn = (
 const airTold = (state: WholeState): HomeHud["air"] => {
   if (airIs(state) === "good") return null
   if (isScrubbing(state)) return "clears"
+  // There is power, so it is the filter: see events/filter.ts in sim.
+  if (!isPowerOut(state)) return "clogged"
   return badAirOf(state).badAir === 3 ? "worst" : "bad"
 }
 
