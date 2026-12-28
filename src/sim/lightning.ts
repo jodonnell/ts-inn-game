@@ -2,7 +2,7 @@ import type { Config } from "./config"
 import { cutSince, isOutOfFuel } from "./power"
 import { numberIn, seedRandom } from "@/src/shared/sim/random"
 import type { GameState } from "./state"
-import type { Strike } from "./storm"
+import type { Strike } from "@/src/shared/sim/lightning"
 
 /*
  * The lightning of play. While the power is out it isn't the storm's own, which can be long

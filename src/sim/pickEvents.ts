@@ -3,6 +3,7 @@ import type { Config } from "./config"
 import type { TimeRange } from "./config/ranges"
 import { numberIn, randomBelow } from "@/src/shared/sim/random"
 import type { GameState, Troubles } from "./state"
+import type { Weather } from "@/src/shared/sim/weather"
 import { forecastFor, rainOn } from "./weather"
 import type { World } from "./world"
 
@@ -59,8 +60,9 @@ const suits = (
   { dry, comes }: LaterEvent,
   day: number,
   config: Config,
+  weather?: Weather,
 ): boolean => {
-  const isDry = forecastFor(day, config) === null
+  const isDry = forecastFor(day, config, weather) === null
   if ("inRain" in comes) return !isDry
   return timesOn(comes, day, config) !== null && (isDry || !dry)
 }
@@ -107,6 +109,7 @@ const timesOf = (
   { id, comes }: LaterEvent,
   day: number,
   config: Config,
+  weather?: Weather,
 ): Readonly<{ from: number; comes: TimeRange }> => {
   if (!("inRain" in comes))
     return {
@@ -114,7 +117,7 @@ const timesOf = (
       // One that was asked for may have none of its times on that day.
       comes: timesOn(comes, day, config) ?? comes,
     }
-  const rain = rainOn(day, config)
+  const rain = rainOn(day, config, weather)
   if (!rain)
     throw new RangeError(`No rain is planned for day ${day}, for ${id}`)
   return { from: rain.from, comes: comes.inRain }
@@ -126,9 +129,10 @@ const withEvent = (
   event: LaterEvent,
   day: number,
   config: Config,
+  weather?: Weather,
 ): Drawn => {
   const { id } = event
-  const { from: begins, comes } = timesOf(event, day, config)
+  const { from: begins, comes } = timesOf(event, day, config, weather)
   const drawn = numberIn(comes, random)
   return {
     random: drawn.random,
@@ -143,13 +147,14 @@ export const pickEvents = (
   day: number,
   { random, seen }: Drawn,
   config: Config,
+  weather?: Weather,
 ): Drawn => {
   const chance = randomBelow(random, 100)
   const quiet = { random: chance.random, seen, due: [] }
   if (chance.value >= config.troubles.some) return quiet
 
   const known = events.filter((event) => day >= event.fromDay)
-  const may = known.filter((event) => suits(event, day, config))
+  const may = known.filter((event) => suits(event, day, config, weather))
   const isLeft = ({ id }: LaterEvent) => !seen.includes(id)
   const left = may.filter(isLeft)
   // What is left has to wait for a better day, and all the rest for that. Nothing waits
@@ -170,6 +175,7 @@ export const pickEvents = (
     first.event,
     day,
     config,
+    weather,
   )
 }
 
@@ -183,11 +189,12 @@ export const pickAsked = (
   day: number,
   drawn: Drawn,
   config: Config,
+  weather?: Weather,
 ): Drawn => {
   const event = events.find((each) => each.id === id)
   if (!event) {
     const ids = events.map((each) => each.id).join(", ")
     throw new Error(`There is no event ${id}, but there are: ${ids}`)
   }
-  return withEvent({ ...drawn, due: [] }, event, day, config)
+  return withEvent({ ...drawn, due: [] }, event, day, config, weather)
 }

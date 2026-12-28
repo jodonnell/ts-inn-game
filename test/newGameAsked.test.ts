@@ -7,6 +7,8 @@ import { TOWN_WORDS } from "@/src/outside/town/ui/townWords"
 import { CONFIG } from "@/src/sim/config"
 import { LATER_EVENTS } from "@/src/sim/laterEvents"
 import { firstDayOf, needsRainOn } from "@/src/sim/pickEvents"
+import { nowOf } from "@/src/game/sim/weather"
+import { weatherAt } from "@/src/shared/sim/weather"
 import { isBarOpen } from "@/src/sim/bar"
 import { isTruckToCome } from "@/src/sim/garbage"
 
@@ -125,6 +127,34 @@ describe("startGame", () => {
       await start()
       expect(stateNow()!.yard!.stroll).not.toHaveProperty("minute")
       expect(warn).toHaveBeenCalledWith(expect.stringContaining("hour"))
+      warn.mockRestore()
+    },
+  )
+
+  it.each([
+    ["town", "storm", "thunderstorm"],
+    ["night", "rain", "rain"],
+    ["first-trip", "dry", "dry"],
+    ["stroll&night=2", "dry", "dry"],
+  ])(
+    "begins with %s in the weather asked for: %s",
+    async (event, asked, is) => {
+      const address = `/?new&e2e=1&event=${event}&weather=${asked}`
+      window.history.replaceState(null, "", address)
+      await start()
+      const { weather, ...state } = stateNow()!
+      expect(weatherAt(weather!, nowOf(state)).is).toBe(is)
+    },
+  )
+
+  it.each(["town&weather=snow", "yard&weather=rain", "mouse&weather=rain"])(
+    "says so if there is no such weather, and begins as ever: %s",
+    async (asked) => {
+      const warn = vi.spyOn(console, "warn").mockReturnValue()
+      window.history.replaceState(null, "", `/?new&e2e=1&event=${asked}`)
+      await start()
+      expect(stateNow()!.weather ?? {}).not.toHaveProperty("always")
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining("weather"))
       warn.mockRestore()
     },
   )

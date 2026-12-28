@@ -134,14 +134,14 @@ are merged, before more is built on that both go together.
 
 _Play, for two: is it fun on both sides, and does who stays in have enough to do?_
 
-- [ ] 1.14 **One weather for all.** What it does belongs neither to the inn nor to the outside. It is a part of the state of its own in
+- [x] 1.14 **One weather for all.** What it does belongs neither to the inn nor to the outside. It is a part of the state of its own in
       `src/shared`: whether it rains or storms, how hard, and since when, by the clock. The rules of both only read it, and so do
       their pictures and sounds. If it pours at the windows, it pours in the street, and a storm that begins while one is out is
       there on the way home. Today there are two: the inn has the spells planned in `config.weather`, and the outside has rain by how
       many days one has been out (`RAINS` in `sky.ts`).
-- [ ] 1.15 **One daylight for all.** The hours at which it gets light and dark are said once too, for the windows of the inn and the street.
+- [x] 1.15 **One daylight for all.** The hours at which it gets light and dark are said once too, for the windows of the inn and the street.
       Today a window can be dark at 15:57 while it is light outside. It is murky by day at the inn's windows too.
-- [ ] 1.16 **The inn is dark from outside while its power is out:** its sign, windows and lamps. Today they burn on with an empty generator. The word
+- [x] 1.16 **The inn is dark from outside while its power is out:** its sign, windows and lamps. Today they burn on with an empty generator. The word
       that leads home stays, and so do the lamps of the street.
 
 _Play: is it exciting to leave the inn alone? Does a trip cost too much of the day?_

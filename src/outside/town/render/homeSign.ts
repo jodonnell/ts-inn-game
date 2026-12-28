@@ -40,9 +40,10 @@ export const createHomeSign = (
   const red = new Color(NEON)
   return {
     group,
-    /** Which word is lit, and how bright neon is just now. */
-    show(isFull: boolean, flick: number) {
-      const lit = (is: boolean) => (is ? BRIGHT.on * flick : BRIGHT.off)
+    /** Which word is lit, if it has power, and how bright neon is just now. */
+    show(isFull: boolean, flick: number, isDark = false) {
+      const lit = (is: boolean) =>
+        is && !isDark ? BRIGHT.on * flick : BRIGHT.off
       tubes.no.color.copy(red).multiplyScalar(lit(isFull))
       tubes.vacancy.color.copy(red).multiplyScalar(lit(!isFull))
     },

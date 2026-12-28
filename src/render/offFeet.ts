@@ -327,7 +327,7 @@ export const createRest = (here: Here, config: Config) => {
       frame: Frame
       /** How they would be on their feet. */
       stand: Lying
-      /** Children run past them. */
+      /** Something has surprised them. */
       isAppalled: boolean
       /** How many seconds have passed since the picture before. */
       passed: number

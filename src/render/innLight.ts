@@ -1,13 +1,13 @@
 import { Color, Mesh } from "three"
 import { isAsleep } from "@/src/sim/beds"
 import { BLACKOUT, blackoutOf } from "@/src/sim/blackout"
-import { clockAt, minuteOfDayAt } from "@/src/sim/clock"
+import { clockAt, minuteOfDayAt, minutesAt } from "@/src/sim/clock"
 import { isFireLow } from "@/src/sim/fire"
 import { strikesWith } from "@/src/sim/lightning"
 import { cutSince, isOutOfFuel, isPowerOut } from "@/src/sim/power"
 import type { GameState } from "@/src/sim/state"
 import { snowIn } from "@/src/sim/cold"
-import { rainIn, strikesOf } from "@/src/sim/storm"
+import { rainIn, strikesFor } from "@/src/sim/storm"
 import { roomAt, type World } from "@/src/sim/world"
 import type { Config } from "@/src/sim/config"
 import { areaOf } from "./areas"
@@ -33,7 +33,8 @@ import {
 import { EVERYWHERE, fireAt, type createShine } from "./shine"
 import { toSpace, type SpacePoint } from "@/src/shared/render/space"
 import { workedOut, type MoreGlow, type Stage } from "./stage"
-import { flashAt, inStorm, litBy } from "./storm"
+import { inRain, inStorm, litBy } from "./storm"
+import { flashAt } from "@/src/shared/render/lightning"
 import { stoveDoorOf } from "./stove"
 import type { createSurroundings } from "./surroundings"
 import { lampSpots } from "./windowsAndLamps"
@@ -81,13 +82,15 @@ export const createInnLight = (
 ) => {
   const { config, roomOf } = stage
   const showSign = createNeonLight(stage, { shine, lights })
-  const strikes = strikesOf(config)
   /** The lightning. */
   const flashIn = ({ current, alpha }: Frame, isCalm: boolean) => {
     const out = cutSince(current.power)
     return flashAt(
       // The one that puts the power out is part of that moment: see `lightsAt`.
-      strikesWith(strikes, current, config).filter(({ step }) => step !== out),
+      strikesWith(
+        strikesFor(current, current.step, config),
+        ...([current, config] as const),
+      ).filter(({ step }) => step !== out),
       ...([current.step + alpha, isCalm, config] as const),
       out,
     )
@@ -129,14 +132,14 @@ export const createInnLight = (
       room: Math.max(struck.room, now.flash),
       sky: Math.max(struck.sky, now.flash),
     }
+    const day = litBy(daylightAt(minuteOfDayAt(played, config)), now.around)
+    const rain = [rainIn(current, played, config), flash] as const
+    const clock = clockAt(played, config)
+    const isFirstStorm = minutesAt(played, config) < config.storm.over
     const daylight = madeOut(
-      inStorm(
-        litBy(daylightAt(minuteOfDayAt(played, config)), now.around),
-        rainIn(current, played, config),
-        flash,
-        now.around,
-        clockAt(played, config).night,
-      ),
+      isFirstStorm
+        ? inStorm(day, ...rain, now.around, clock.night)
+        : inRain(day, ...rain, now.around),
       now,
       isPowerOut(current) ? flash.room : 0,
     )

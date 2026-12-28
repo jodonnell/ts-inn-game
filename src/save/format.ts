@@ -12,7 +12,7 @@ import { placedByRoom, placedInInn } from "./byRoom"
  * saves needn't open yet. It is apart from VERSION in src/shared/net/hello.ts, which
  * rises with any change of the rules: saves go on through most of those.
  */
-export const SAVE_VERSION = 97
+export const SAVE_VERSION = 98
 
 /**
  * In characters. A game takes some 800 for each room of the inn when it is full, so one with

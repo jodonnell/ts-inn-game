@@ -1,4 +1,6 @@
 import { DAY } from "@/src/outside/town/sim/hours"
+import { MINUTES_PER_DAY } from "@/src/shared/sim/pace"
+import type { Spell } from "@/src/shared/sim/weather"
 import { CONFIG, type Config } from "@/src/sim/config"
 
 /** A day so far off that nobody gets to it. */
@@ -59,3 +61,29 @@ export const OPENING = {
     holds: 12,
   },
 } as const
+
+const HOUR = 60
+/** The day that a game in the town begins on. */
+export const FIRST_DAY = 2
+const NOON = FIRST_DAY * MINUTES_PER_DAY + 12 * HOUR
+
+/**
+ * The weather up to and with the first day, for everybody to learn the same: rain from noon on,
+ * and a dry evening to go out in.
+ */
+export const FIRST_WEATHER: Readonly<{
+  day: number
+  spells: readonly Spell[]
+}> = {
+  day: FIRST_DAY,
+  spells: [
+    {
+      ...{ is: "rain", from: NOON, full: NOON + HOUR },
+      ...{ clearsFrom: NOON + 6 * HOUR, over: NOON + 7.5 * HOUR },
+      ...{ strength: 0.85, seed: 1 },
+    },
+  ],
+}
+
+/** On these nights of a stroll it rains, all night long. */
+export const WET_STROLLS: ReadonlySet<number> = new Set([2, 5, 7])
