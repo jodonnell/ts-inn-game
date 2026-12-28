@@ -1,18 +1,12 @@
 import { chance } from "@/src/outside/combat/sim/yard/chance"
-import { farBetween } from "@/src/outside/combat/sim/yard/geometry"
-import { welcomeFromTown } from "@/src/sim/arrivals"
-import { putInLobby } from "@/src/sim/bringing"
 import { MINUTES_PER_DAY } from "@/src/sim/clock"
 import type { Config } from "@/src/sim/config"
-import { middleOf } from "@/src/shared/sim/places"
-import { isFull, isReadyToGive } from "@/src/sim/freeRooms"
-import { setOff } from "@/src/sim/talking"
-import { isStuck } from "@/src/sim/walking"
+import { isFull } from "@/src/sim/freeRooms"
 import { insideFrontDoor } from "@/src/sim/ways"
-import { findRoom, roomAt, type Place, type World } from "@/src/sim/world"
+import type { World } from "@/src/sim/world"
 import type { WholeState } from "../state"
 import type { EventLineId } from "./lines"
-import { offering } from "../barter"
+import { movedIn, roomFor, standsIn } from "./housing"
 import { gained, told, walked, withEvents } from "./now"
 import { TWO_GROUPS } from "./numbers"
 import type { Group, TwoGroups } from "./state"
@@ -32,54 +26,6 @@ const ASKS: Readonly<Record<(typeof TWO_GROUPS.offers)[number], EventLineId>> =
     medicine: "bedForMedicine",
     metal: "bedForMetal",
   }
-
-const known = new WeakMap<World, readonly Place[]>()
-
-/** Where the two stand in the lobby: out of the way of who queues, and apart. */
-const standsIn = (world: World, config: Config): readonly Place[] => {
-  const before = known.get(world)
-  if (before) return before
-  const { unitsPerTile: tile } = config
-  const { desk } = world
-  const lobby = world.rooms[roomAt(world, desk)]
-  const across = Math.floor(lobby.width / tile)
-  const all = Array.from(
-    { length: across * Math.floor(lobby.height / tile) },
-    (_, i) => ({
-      x: Math.round(lobby.x + ((i % across) + 0.5) * tile),
-      y: Math.round(lobby.y + (Math.floor(i / across) + 0.5) * tile),
-    }),
-  )
-    .filter(
-      (place) =>
-        world.rooms[findRoom(world, place) ?? ""] === lobby &&
-        !isStuck(place, lobby, config) &&
-        place.y >= desk.y - TWO_GROUPS.fromDesk * tile &&
-        farBetween(place, desk) >= TWO_GROUPS.fromDesk * tile &&
-        lobby.doors.every(
-          (door) =>
-            farBetween(middleOf(door), place) >= TWO_GROUPS.fromDoor * tile,
-        ),
-    )
-    .toSorted((one, other) => farBetween(one, desk) - farBetween(other, desk))
-  const [first] = all
-  // Near enough to be cross with each other
-  const second = all
-    .filter((place) => farBetween(place, first) >= TWO_GROUPS.apart * tile)
-    .toSorted((one, other) => farBetween(one, first) - farBetween(other, first))
-    .at(0)
-  const both = second ? [first, second] : []
-  known.set(world, both)
-  return both
-}
-
-const roomFor = (world: World, state: WholeState): string | undefined =>
-  Object.keys(world.guestRooms).find((room) => {
-    const key = state.keys[room]
-    const isAtHand =
-      key === "rack" || (typeof key === "object" && key.kind === "player")
-    return isAtHand && isReadyToGive(world, state, room)
-  })
 
 const start: TownEvent["start"] = (world, state, config) => {
   if (
@@ -177,34 +123,6 @@ const talkers: TownEvent["talkers"] = (world, state) => {
     ...{ who, place, isNews: true },
     line: isReady ? ASKS[offers] : "bedNotReady",
   }))
-}
-
-/** The state with one of them as a guest of the inn, who has the key to a room and goes there. */
-const movedIn = (
-  world: World,
-  state: WholeState,
-  { look, place }: Group,
-  room: string,
-  config: Config,
-): WholeState => {
-  const came = { ...state, ...welcomeFromTown(world, state, look, config) }
-  const guest = came.guests.at(-1)!
-  // What they have with them stays in the lobby until it is brought up, as everybody's does.
-  const luggage = Object.entries(came.luggage).reduce(
-    (all, [id, at]) =>
-      at.kind === "carried" && at.by === guest.id
-        ? putInLobby(world, all, id, config)
-        : all,
-    came.luggage,
-  )
-  // What they gave is for the room, as with anybody at the desk: see barter.ts.
-  const paid = offering(setOff(guest), "given")
-  const settled = { ...paid, place, room, moved: false, waited: 0 }
-  return {
-    ...{ ...came, luggage },
-    guests: [...came.guests.slice(0, -1), settled],
-    keys: { ...came.keys, [room]: { kind: "guest", id: guest.id } },
-  }
 }
 
 const heardOut: TownEvent["heardOut"] = (world, state, talk, _, config) => {
