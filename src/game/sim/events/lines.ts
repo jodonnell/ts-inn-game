@@ -37,6 +37,27 @@ export const EVENT_LINES = {
   feverUp: { pages: 3 },
   /** or on their way to the car */
   feverGoes: { pages: 1 },
+  /** Whose friend nobody else can see, with water at hand and without */
+  hallowayAsks: { pages: 3, offers: true },
+  hallowayWaits: { pages: 1 },
+  /** Who wants to be the only one, and while no room is ready */
+  onlyOneAsks: { pages: 3, offers: true },
+  onlyOneWaits: { pages: 1 },
+  /** Who wants their money back, and while there is too little of it */
+  receiptAsks: { pages: 3, offers: true },
+  receiptWaits: { pages: 1 },
+  /** Who take the inn for a diner, and while there is too little for them */
+  noDinerAsks: { pages: 3, offers: true },
+  noDinerWaits: { pages: 1 },
+  /** Who has built a machine for air of their own */
+  ownAirAsks: { pages: 3, offers: true },
+  /** Who speaks for all, who would rather not be left alone */
+  voteAsks: { pages: 3, offers: true },
+  /** Who wants to be walked to the pumps, and waits for somebody to go */
+  walkAsks: { pages: 3, offers: true },
+  walkWaits: { pages: 1 },
+  /** Who counts all others, door by door */
+  countAsks: { pages: 3, offers: true },
 } as const satisfies Readonly<Record<string, Line>>
 export type EventLineId = keyof typeof EVENT_LINES
 
@@ -62,5 +83,35 @@ export const NOTES = {
   filterClean: 0,
   feverComes: 0,
   feverTaken: 0,
+  hallowayCame: 0,
+  hallowayPaid: 0,
+  hallowayHurt: 0,
+  hallowayTired: 0,
+  onlyOneCame: 0,
+  onlyOneBroken: 0,
+  onlyOneKept: 0,
+  receiptCame: 0,
+  receiptHeard: 0,
+  receiptPaid: 0,
+  noDinerCame: 0,
+  noDinerFed: 0,
+  noDinerAte: 0,
+  noDinerLeft: 0,
+  ownAirRuns: 0,
+  ownAirPulled: 0,
+  ownAirOver: 0,
+  voteHeld: 0,
+  voteLost: 0,
+  voteBroken: 0,
+  voteKept: 0,
+  walkCoat: 0,
+  walkAlone: 0,
+  walkPaid: 0,
+  walkLost: 0,
+  walkThirsty: 0,
+  countBegins: 0,
+  countRight: 0,
+  countWrong: 0,
+  countSent: 0,
 } as const
 export type NoteId = keyof typeof NOTES

@@ -5,6 +5,7 @@ import type { Troubles } from "@/src/sim/state"
 import type { World } from "@/src/sim/world"
 import type { WholeState } from "../state"
 import { eventTalksOn } from "./acts"
+import { stepHomeward } from "./guests"
 import { NEW_EVENTS, TOWN_EVENTS } from "./list"
 import { withEvents } from "./now"
 import { EVENTS, NOTE_LASTS } from "./numbers"
@@ -84,7 +85,7 @@ export const stepEvents = (
   const many = begun.step - was.step
   const next = NEW_EVENTS.reduce(
     (now, { step }) => step?.(world, now, many, config) ?? now,
-    begun,
+    stepHomeward(world, begun, many, config),
   )
   const { note } = next.town?.events ?? {}
   const isOld = note && next.step - note.since >= NOTE_LASTS

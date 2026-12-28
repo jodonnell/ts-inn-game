@@ -3,6 +3,7 @@ import car from "@/assets/sfx/car.wav"
 import cough from "@/assets/sfx/cough.wav"
 import ill from "@/assets/sfx/ill.wav"
 import patter from "@/assets/sfx/patter.wav"
+import scrubber from "@/assets/sfx/scrubber.wav"
 import siphon from "@/assets/sfx/siphon.wav"
 import knock from "@/assets/sfx/yard-knock.wav"
 import type { World } from "@/src/sim/world"
@@ -20,6 +21,8 @@ const NOISES: Readonly<Record<EventNoise, Noise>> = {
   // Both made by scripts/make-ill.mjs
   coughsInBed: { src: ill, volume: 0.7 },
   car: { src: car, volume: 0.6 },
+  // A fan, and a colander
+  whirs: { src: scrubber, volume: 0.6, rate: 1.7 },
   // Many small feet
   patters: { src: patter, volume: 0.7, rate: 1.5 },
 }

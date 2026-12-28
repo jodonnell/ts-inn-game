@@ -31,6 +31,8 @@ export type TownWords = Readonly<{
   >
   /** The same of a guest of the inn who sat down out there. */
   stray: Readonly<Record<Doing, readonly string[]>>
+  /** The same of one who is walked somewhere, on the way and once they are there. */
+  walked: Readonly<Record<"along" | "there", readonly string[]>>
   loot: Readonly<Record<LootId, string>>
   /** What each is good for. */
   uses: Readonly<Record<LootId, string>>
@@ -348,6 +350,19 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       ducks: ["I'll sit this one out.", "Is that a guest of yours?"],
       flees: ["I'd rather sit!", "No, I had a place!"],
       hides: ["I'm staying here. It's nice here."],
+    },
+    walked: {
+      along: [
+        "To the pumps, please. As we said.",
+        "Ten past two. They were very clear about that.",
+        "Not so fast. People will think that I'm keen.",
+        "Do nod to them. It costs nothing.",
+      ],
+      there: [
+        "This is it. You needn't wait.",
+        "They'll be here any minute now. It was arranged.",
+        "Do I look like somebody who is collected?",
+      ],
     },
     loot: {
       medicine: "Medicine",
@@ -815,6 +830,19 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       ducks: ["Yo esta me la salto.", "¿Es cliente suyo?"],
       flees: ["¡Prefiero sentarme!", "¡No, yo tenía un sitio!"],
       hides: ["Me quedo aquí. Se está bien aquí."],
+    },
+    walked: {
+      along: [
+        "A los surtidores, por favor. Como quedamos.",
+        "A las dos y diez. Lo dejaron muy claro.",
+        "No tan deprisa. Van a pensar que tengo ganas.",
+        "Salúdelos con la cabeza. No cuesta nada.",
+      ],
+      there: [
+        "Es aquí. No hace falta que espere.",
+        "Llegarán en cualquier momento. Está acordado.",
+        "¿Tengo cara de que vengan a recogerme?",
+      ],
     },
     loot: {
       medicine: "Medicina",

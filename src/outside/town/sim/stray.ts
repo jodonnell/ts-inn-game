@@ -18,7 +18,8 @@ import { arenasOf } from "./arenas"
 /*
  * A guest of the inn who went for a short walk and sits out there now, near it. They are helped
  * up, and then come along as whoever is freed does. Who has them out here, and what comes of it, is up
- * to the game at the inn.
+ * to the game at the inn. Another comes along from the inn's door to somewhere out there, and
+ * stays there.
  */
 
 export const STRAY = {
@@ -28,6 +29,8 @@ export const STRAY = {
   clear: 2.5,
   /** They aren't seen to come or go: nobody is as near as this then, in tiles. */
   near: 8,
+  /** Who is walked somewhere has got there as near as this to it, in tiles. */
+  arrives: 3,
   /** For so many steps one holds E to help them up. */
   helped: NIGHT.freed.helped,
 } as const
@@ -61,6 +64,24 @@ export const strayAt = (
   ...{ way: 0, does: "waits", since: step, helped: 0 },
 })
 
+/** Somebody who comes along at once, from here to there. */
+export const ledTo = (
+  from: Point,
+  who: Pick<Stray, "id" | "look">,
+  step: number,
+  to: Point,
+): Stray => ({ ...strayAt(from, who, step), does: "follows", to })
+
+/** Them as they stop where they were walked to, or as they were. */
+const arrived = (stray: Stray, now: number): Stray => {
+  const { to, does } = stray
+  if (!to || (does !== "follows" && does !== "ducks")) return stray
+  if (farBetween(stray, to) > STRAY.arrives * TILE) return stray
+  const { goes: _, ...rest } = stray
+  void _
+  return { ...rest, does: "follows", since: now, isThere: true }
+}
+
 /** The street after a step, with who sits there. */
 export const withStray = (
   map: TownMap,
@@ -70,21 +91,24 @@ export const withStray = (
 ): Street => {
   const { yard, night } = street
   const { stray } = night
-  if (!stray || yard.phase.kind === "lost") return street
+  if (!stray || stray.isThere || yard.phase.kind === "lost") return street
   const holds = Object.keys(yard.fighters).filter(
     (id) =>
       canFree(stray, yard.fighters[id]) &&
       isAtRest(yard.fighters[id], fightingOf(inputs, id)),
   )
-  const next = stepFreed(
-    ...([stray, stray.sits, arenasOf(map).ways, yard, holds] as const),
-    ...([now, YARD] as const),
+  const next = arrived(
+    stepFreed(
+      ...([stray, stray.sits, arenasOf(map).ways, yard, holds] as const),
+      ...([now, YARD] as const),
+    ),
+    now,
   )
   return next === stray ? street : { yard, night: { ...night, stray: next } }
 }
 
 /** Whoever has been freed out there, or helped up, and goes with one. */
 export const followersIn = ({ captive, stray }: Night) =>
-  [captive, stray].filter(
+  [captive, stray?.isThere ? undefined : stray].filter(
     (each) => each?.does === "follows" || each?.does === "ducks",
   )
