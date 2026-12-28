@@ -7,7 +7,7 @@ import { worthOf } from "./townHud"
 
 /* How much somebody out there has to lose, and what of the music is heard for it. */
 
-/** The stems of each piece that is heard outside, by erlking.mjs and lacrimosa.mjs in scripts/riffs. */
+/** The stems of each piece that is heard outside, by scripts/make-riffs.mjs. */
 export const STEMS = ["dread", "pulse", "break", "chase", "lure"] as const
 export type Stem = (typeof STEMS)[number]
 

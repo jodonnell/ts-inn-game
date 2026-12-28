@@ -127,7 +127,7 @@ Three to five who hunt, or up to seven for two, at every moment of a night, and 
 ## The music
 
 One piece plays for as long as one is out there, and another on the next trip, in turns: Schubert's Erlking at half its speed
-over a slow break, and Mozart's Lacrimosa over one that limps, with the Dies irae. Each is in five stems that go round
+over a slow break, and Mozart's Lacrimosa over one that limps, with the Dies irae, and Schubert's Doppelganger, which is one key of a piano with long silences. Each is in five stems that go round
 together, and what one has to lose says how loud each is.
 
 | Stem  | What it is                                           | Heard                                                                                |
@@ -143,7 +143,7 @@ together, and what one has to lose says how loud each is.
 - It says nothing about who is near: nobody is given away by it.
 - It is softer than the inn's music, for steps to be heard over it. The menu's choice for music counts for both.
 - The rule is in `src/outside/town/ui/stakes.ts`, how loud each stem is in `streetMusic.ts` beside it, and the pieces
-  `erlking.mjs` and `lacrimosa.mjs` in `scripts/riffs/`. `node scripts/make-riffs.mjs --street` makes the files.
+  `erlking.mjs`, `lacrimosa.mjs` and `doppelganger.mjs` in `scripts/riffs/`. `node scripts/make-riffs.mjs --street` makes the files.
 
 ## What one fights with
 

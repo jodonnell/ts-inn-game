@@ -96,7 +96,7 @@ if (folder === "--game") {
   process.exit(0)
 }
 /** What is heard outside, in turns */
-const STREET = ["erlking", "lacrimosa"]
+const STREET = ["erlking", "lacrimosa", "doppelganger"]
 /** Each stem is as loud as the others: src/outside/town/ui/streetMusic.ts mixes them. */
 const makeStreet = async (name) => {
   const { default: piece } = await import(`./riffs/${name}.mjs`)

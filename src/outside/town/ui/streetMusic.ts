@@ -1,3 +1,8 @@
+import doppelgangerBreak from "@/assets/music/street/doppelganger/break.mp3"
+import doppelgangerChase from "@/assets/music/street/doppelganger/chase.mp3"
+import doppelgangerDread from "@/assets/music/street/doppelganger/dread.mp3"
+import doppelgangerLure from "@/assets/music/street/doppelganger/lure.mp3"
+import doppelgangerPulse from "@/assets/music/street/doppelganger/pulse.mp3"
 import erlkingBreak from "@/assets/music/street/erlking/break.mp3"
 import erlkingChase from "@/assets/music/street/erlking/chase.mp3"
 import erlkingDread from "@/assets/music/street/erlking/dread.mp3"
@@ -26,6 +31,14 @@ const FILES = {
   lacrimosa: {
     ...{ dread: lacrimosaDread, pulse: lacrimosaPulse, break: lacrimosaBreak },
     ...{ chase: lacrimosaChase, lure: lacrimosaLure },
+  },
+  doppelganger: {
+    ...{
+      dread: doppelgangerDread,
+      pulse: doppelgangerPulse,
+      break: doppelgangerBreak,
+    },
+    ...{ chase: doppelgangerChase, lure: doppelgangerLure },
   },
 } as const satisfies Record<keyof typeof lengths, Record<Stem, string>>
 export type Piece = keyof typeof FILES
