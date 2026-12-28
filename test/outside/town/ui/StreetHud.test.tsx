@@ -244,7 +244,7 @@ it("names the key or the gamepad's button that does what one stands at", () => {
   const state = out()
   const { ann, ...others } = state.yard!.fighters
   const { x, y, width, height } = TOWN.spots.find(
-    ({ always }) => always === "medicine",
+    ({ always }) => always === "water",
   )!
   const beside = { ...ann, x: x + width / 2, y: y + height + TILE / 2 }
   const fighters = { ...others, ann: beside }
