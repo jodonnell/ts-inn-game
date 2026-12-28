@@ -44,6 +44,7 @@ import {
   firstTripInTown,
   nightInTown,
 } from "@/src/game/sim/begin"
+import { AIR_TRIALS, airInTown } from "@/src/game/sim/airTryOut"
 import { eventInTown, TOWN_TRIALS } from "@/src/game/sim/events/tryOut"
 import { storeOf } from "@/src/game/sim/storeroom"
 import { innOf, streetOf } from "@/src/game/session/apart"
@@ -130,15 +131,16 @@ const SET_UP = [
     "opening",
   ],
 ]
+const isAirTrial = (event: string) => AIR_TRIALS.find((each) => each === event)
 /** And in what is built for players, for them to say how it is. */
 const FOR_PLAYERS = [
   ...["yard", "town", "night", "stroll", "first-trip", "opening"],
-  ...Object.keys(TOWN_TRIALS),
+  ...[...Object.keys(TOWN_TRIALS), ...AIR_TRIALS],
 ]
 
 /** And those that go by weather of their own. */
 const WITH_WEATHER = FOR_PLAYERS.filter(
-  (event) => event !== "yard" && !(event in TOWN_TRIALS),
+  (event) => event !== "yard" && !(event in TOWN_TRIALS) && !isAirTrial(event),
 )
 
 /** What of the town was asked for besides. */
@@ -194,6 +196,8 @@ const stroll = () => {
  * about, and `&night=3` is that one of its nights.
  * `?event=town-cold` is a game in the town that begins shortly before a cold night, and so has
  * each event there an address of its own: see list.ts in src/game/sim/events. All is built in it.
+ * `?event=town-bad-air` begins shortly before the air at the inn gets bad, and `town-no-air`
+ * before there is none left: see airTryOut.ts.
  * With `&hour=10` a night and a stroll begin at that hour of the day, to see what it looks like then.
  * With `&weather=rain`, `storm` or `dry` the town, a night, a first trip and a stroll have that
  * from the start, and for good. Without it a game in the town has its own, and a stroll has rain on
@@ -209,7 +213,7 @@ const beginLater = () => {
   if (!event) return undefined
   const names = [
     ...[...LATER_EVENTS.map(({ id }) => id), ...MENU_TRIALS],
-    ...[...SET_UP, ...Object.keys(TOWN_TRIALS)],
+    ...[...SET_UP, ...Object.keys(TOWN_TRIALS), ...AIR_TRIALS],
   ]
   if (!names.includes(event)) {
     console.warn(
@@ -238,10 +242,12 @@ const beginLater = () => {
     if (event === "yard") return nightInYard(innWorld, game)
     if (event === "stroll")
       return strollInTown(innWorld, { ...game, ...stroll() })
-    if (event === "town" || Object.hasOwn(TOWN_TRIALS, event)) {
+    const airTrial = isAirTrial(event)
+    if (event === "town" || airTrial || Object.hasOwn(TOWN_TRIALS, event)) {
       const options = { ...game, ...askedMap() }
-      const afternoon =
-        event === "town"
+      const afternoon = airTrial
+        ? airInTown(innWorld, { ...options, event: airTrial })
+        : event === "town"
           ? afternoonInTown(innWorld, { ...options, ...askedKitchen() })
           : eventInTown(innWorld, { ...options, event: TOWN_TRIALS[event] })
       const change = isBrowserTest() ? window.__newGameTestTown : undefined
