@@ -147,10 +147,22 @@ export const breakfastActOf = (
     : null
 }
 
+/**
+ * Whether dinner takes food of its own, so that breakfast takes less. On the day on which the kitchen
+ * gets done it is all still taken for breakfast.
+ */
+export const isDinnerApart = (
+  state: Pick<WholeState, "kitchen" | "step">,
+  config: Config,
+): boolean =>
+  state.kitchen !== null &&
+  dayOf(timeOf(state, config), config) > state.kitchen.opensOn
+
 /** How many portions go on the table at first, and how many more make it a proper breakfast. */
-export const setOutOf = (state: WholeState) => {
-  const { thin, proper } = forBreakfast(headsOf(state).length)
-  return { thin, more: proper - thin }
+export const setOutOf = (state: WholeState, config: Config) => {
+  const hasDinner = isDinnerApart(state, config)
+  const { thin, proper } = forBreakfast(headsOf(state).length, hasDinner)
+  return { thin, more: proper - thin, doesFor: hasDinner ? 4 : 2 }
 }
 
 /** The state once a player has pressed E for this. */
@@ -170,8 +182,8 @@ export const doBreakfast = (
     case "putBack":
       return next({ ...town, breakfast: without(breakfast) })
     case "setOut": {
-      const { thin, more } = setOutOf(state)
-      const eaten = withEaten(town, thin, headsOf(state), day)
+      const { thin, more, doesFor } = setOutOf(state, config)
+      const eaten = withEaten(town, thin, headsOf(state), day, doesFor)
       const isMore = more > 0 && portionsOf(eaten) >= more
       const how = more > 0 ? "thin" : "proper"
       const set = { since: state.step, how } as const
@@ -180,8 +192,9 @@ export const doBreakfast = (
     }
     case "addRest": {
       const { set, ...rest } = without(breakfast)
+      const { more, doesFor } = setOutOf(state, config)
       return next({
-        ...withEaten(town, setOutOf(state).more, headsOf(state), day),
+        ...withEaten(town, more, headsOf(state), day, doesFor),
         breakfast: { ...rest, set: { since: set!.since, how: "proper" } },
       })
     }

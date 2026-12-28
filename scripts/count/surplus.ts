@@ -7,11 +7,11 @@ import { toBuildWith } from "./lacks"
 
 /* What somebody would sell, as the inn has no use for it. */
 
-/** What one keeps so many of, for guests to ask for. All else but what is to be built with is sold. */
+/** What one keeps so many of, for guests to ask for, or for a feast. All else but what is to be built with is sold. */
 const KEEPS: Readonly<Partial<Record<LootId, number>>> = {
   ...{ comb: 1, soap: 1, book: 1, blanket: 1, wine: 1 },
   ...{ food: 9, water: 9, fuel: 9, littleFuel: 9 },
-  ...{ medicine: 1, flour: 1, coffee: 1, trophy: 1 },
+  ...{ medicine: 1, flour: 1, coffee: 1, tins: 1, trophy: 1 },
 }
 /** For what the armorer makes, once he is there. */
 const FOR_WARES: Readonly<Partial<Record<LootId, number>>> = {

@@ -6,9 +6,11 @@ import type { WholeState } from "@/src/game/sim/state"
 import { burnsInADay, TANK } from "@/src/game/sim/generator"
 import { innHas } from "@/src/game/sim/storeroom"
 import { REGULAR_IDS, regularIn } from "@/src/game/sim/stories/regulars"
+import { servedToday } from "@/src/game/sim/tonight"
 import { tick } from "@/src/game/sim/tick"
 import type { LootId } from "@/src/outside/town/sim/place"
 import { dayOf, timeOf } from "@/src/sim/clock"
+import type { Dish } from "@/src/sim/dinner"
 import { moneyOf } from "@/src/sim/money"
 import { isPowerOut } from "@/src/sim/power"
 import { projectsOf, type ProjectId } from "@/src/sim/projects"
@@ -76,6 +78,8 @@ export type FourDay = Readonly<{
   events: readonly string[]
   residents: readonly string[]
   hasDined: boolean
+  /** What there was for dinner, if there was any. */
+  dinner: Dish | null
   /** Steps by what they went on, for each player. Those outside are "out", and asleep "asleep". */
   spent: readonly Readonly<Partial<Record<Does | "out" | "asleep", number>>>[]
 }>
@@ -99,7 +103,7 @@ const blank = (day: number, players: number): Writable<FourDay> => ({
     built: [],
     events: [],
     residents: [],
-    hasDined: false,
+    ...{ hasDined: false, dinner: null },
   },
   spent: Array.from({ length: players }, () => ({})),
 })
@@ -174,6 +178,7 @@ const sumUp = (day: Writable<FourDay>, state: WholeState) => {
     state.closedRooms.length
   day.residents = Object.keys(town.residents)
   day.hasDined = town.hasDined === true
+  day.dinner = servedToday(state, TOWN_CONFIG)
 }
 
 export const playFourDays = (spec: FourSpec): FourDays => {

@@ -161,6 +161,24 @@ Nobody got stuck. As the bots build it last, it changes next to nothing for them
 the bigger filter and then the battery within the first days in most games, but has nearly no kitchen and fewer rooms by then, and alone is poorer and
 often in the dark. None of them had the seal within the week.
 
+## What there is for dinner
+
+Careful ones, 12 games of a week each, with the script's day 6 at the end: before there were three dinners, with them but nobody who
+picks, and with bots that do. They pick soup if nothing would be left for the next day, and a feast if there is enough for two more.
+
+|                         | Money on day 7 | Food, in days | Guests in the morning | A hot dinner by then |
+| ----------------------- | -------------- | ------------- | --------------------- | -------------------- |
+| One alone, before       | 801            | 4.8           | 2.0                   | 7 games              |
+| One alone, nobody picks | 795            | 4.9           | 1.9                   | 7                    |
+| One alone, picking      | 801            | 4.6           | 2.2                   | 9                    |
+| Two, before             | 797            | 7.3           | 2.7                   | 12                   |
+| Two, nobody picks       | 803            | 7.3           | 2.6                   | 12                   |
+| Two, picking            | 828            | 7.9           | 2.2                   | 12                   |
+
+So they are neither richer nor poorer for it by more than chance makes, and nobody got stuck in the 48 games with it. In this week one alone
+hardly has anything to pick: the kitchen comes late, and of its dinners nearly all were the usual one. Two had some soup and a few
+feasts. What a feast is worth later, with more guests, can't be told from this.
+
 ## What each number does
 
 Those that were changed come first. Each stands in the code with a line that says what it is.

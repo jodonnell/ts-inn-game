@@ -1,4 +1,5 @@
 import { HOME_WORDS } from "@/src/game/ui/homeWords"
+import { STOVE_WORDS } from "@/src/game/ui/stoveWords"
 import { expect, type Page } from "@playwright/test"
 import { afternoonInTown } from "@/src/game/sim/begin"
 import { FIRST_DAY, TOWN_CONFIG } from "@/src/game/sim/config"
@@ -60,6 +61,28 @@ test("one takes food out of the larder with E", async ({ page }) => {
   await expect
     .poll(async () => (await townOf(page)).breakfast?.carries)
     .toBe("p1")
+})
+
+test("one picks a feast at the stove with the keys, and goes on", async ({
+  page,
+}) => {
+  await page.goto("/?new&e2e=1&event=town-dinner")
+  await page.getByRole("button", { name: "Play alone" }).click()
+  await page.waitForFunction(() => window.__newGameTestApi)
+  // Not over a row as the panel opens, which would mark that one
+  await page.mouse.move(0, 0)
+  const title = page.getByText(STOVE_WORDS.en.title)
+  await page.keyboard.press("e")
+  await expect(title).toBeVisible()
+  await page.keyboard.press("ArrowDown")
+  await page.keyboard.press("ArrowDown")
+  // What is pressed as soon as it opens doesn't count yet.
+  await expect(async () => {
+    await page.keyboard.press("e")
+    expect((await townOf(page)).tonight?.dish).toBe("feast")
+  }).toPass()
+  await page.keyboard.press("Tab")
+  await expect(title).toHaveCount(0)
 })
 
 test("one gives a guest with E what they have asked for", async ({ page }) => {

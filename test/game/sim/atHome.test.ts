@@ -372,3 +372,22 @@ it("has a hot dinner lift those who are held for a day too, and no longer", () =
   expect(guestOf(after(ate(60), 2), teller)!.dined).toBe(now - 60)
   expect(guestOf(after(ate(liftsFor + 60), 2), teller)!.dined).toBeUndefined()
 })
+
+it("has them think of a feast for longer, and of soup no longer than that", () => {
+  const now = Math.floor(timeOf(first, CONFIG))
+  const { liftsFor, feastLiftsFor } = CONFIG.dinner
+  const later = (ago: number, ate: object): Guest => {
+    const guests = first.guests.map((guest) => ({
+      ...guest,
+      ...{ dined: now - ago, ...ate },
+    }))
+    const dinner = { from: now - ago, until: now - ago + 1 }
+    return guestOf(after({ ...first, dinner, guests }, 2), teller)!
+  }
+  const feast = (ago: number) => later(ago, { feasted: now - ago })
+  expect(feast(liftsFor + 60).feasted).toBeDefined()
+  expect(feast(liftsFor + 60).dined).toBeUndefined()
+  expect(feast(feastLiftsFor + 60).feasted).toBeUndefined()
+  expect(later(60, { hadSoup: true }).hadSoup).toBe(true)
+  expect(later(liftsFor + 60, { hadSoup: true }).hadSoup).toBeUndefined()
+})

@@ -166,3 +166,66 @@ describe("dinner", () => {
     for (const guest of next.guests) expect(guest.plan).toBe("stay")
   })
 })
+
+describe("what there is for dinner", () => {
+  const next = (state: GameState, what?: "soup" | "feast") =>
+    untilSo(
+      serveDinner(state, config, false, what),
+      (now) => (now.dinner?.until ?? 0) + 1 <= minutesOf(now),
+      config,
+    ).at(-1)!
+  const [none, soup, usual, feast] = [
+    evening(),
+    next(evening(), "soup"),
+    next(evening()),
+    next(evening(), "feast"),
+  ]
+  const reasonsOf = (state: GameState) => stayOf(guestIn(state))?.reasons ?? []
+  const happiness = (state: GameState) => happinessOf(guestIn(state))
+  const after = (state: GameState, minutes: number) =>
+    tick(world, at(state, START + minutes), {}, config)
+
+  it("is a let-down if it is soup, but bothers nobody", () => {
+    expect(hasDined(guestIn(soup))).toBe(true)
+    expect(happiness(soup)).toBe(happiness(none))
+    expect(reasonsOf(soup)).not.toContain("hotDinner")
+  })
+
+  it("makes them happier than ever if it is a feast", () => {
+    expect(reasonsOf(feast)).toContain("feast")
+    expect(reasonsOf(feast)).not.toContain("hotDinner")
+    expect(happiness(feast)).toBeGreaterThan(happiness(usual))
+  })
+
+  it("has them think of a feast for longer, whatever there is on the next day", () => {
+    const start = evening()
+    const feasted = START - 24 * HOUR + 10
+    const guests = start.guests.map((guest) => ({
+      ...guest,
+      ...{ dined: feasted, feasted },
+    }))
+    expect(reasonsOf(after(usual, liftsFor + lasts))).not.toContain("hotDinner")
+    expect(reasonsOf(after(feast, liftsFor + lasts))).toContain("feast")
+    expect(reasonsOf(next({ ...start, guests }, "soup"))).toContain("feast")
+    const later = after(feast, CONFIG.dinner.feastLiftsFor + lasts)
+    expect(reasonsOf(later)).not.toContain("feast")
+    expect(hasDined(guestIn(later))).toBe(false)
+  })
+
+  it("has them forget the soup once there is something better", () => {
+    const yesterday = START - 24 * HOUR + 10
+    const start = evening()
+    const guests = start.guests.map((guest) => ({
+      ...guest,
+      ...{ dined: yesterday, hadSoup: true as const },
+    }))
+    expect(reasonsOf(next({ ...start, guests }))).toContain("hotDinner")
+  })
+
+  it("is all right in a saved game", () => {
+    for (const state of [soup, usual, feast])
+      expect(stateOf(JSON.parse(JSON.stringify(state)), world)).not.toBeNull()
+    const odd = { ...soup, dinner: { ...soup.dinner!, what: "cake" } }
+    expect(stateOf(JSON.parse(JSON.stringify(odd)), world)).toBeNull()
+  })
+})

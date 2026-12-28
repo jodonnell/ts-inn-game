@@ -5,13 +5,16 @@ import { HELP_THEMSELVES } from "@/src/game/sim/breakfast"
 import { DINNER } from "@/src/game/sim/dinner"
 import {
   forBreakfast,
+  forDinner,
   headsOf,
   portionsOf,
   withEaten,
+  withHad,
 } from "@/src/game/sim/portions"
 import type { WholeState } from "@/src/game/sim/state"
 import { NO_INPUT } from "@/src/shared/sim/input"
-import { hasDined, isDinnerOn } from "@/src/sim/dinner"
+import { dayOf, timeOf } from "@/src/sim/clock"
+import { dishOf, hasDined, isDinnerOn } from "@/src/sim/dinner"
 import { innWorld as world } from "@/src/sim/rooms"
 import {
   after,
@@ -30,6 +33,8 @@ const isOn = (state: WholeState) => isDinnerOn(state, config)
 const before = (state: WholeState, minutes = 2) =>
   after(atTime(state, DINNER.at - minutes), 1)
 const pastIt = (state: WholeState) => after(atTime(state, DINNER.at + 1), 2)
+/** What a dinner takes for all who are there. */
+const takes = (state: WholeState) => forDinner(headsOf(state).length)
 const noFood = (state: WholeState) => {
   const { supplied: _, ...town } = state.town!
   void _
@@ -48,7 +53,7 @@ describe.each([{ players: ["ann"] }, { players: ["ann", "bob"] }])(
       const over = after(atTime(first, DINNER.at + config.dinner.lasts + 5), 5)
       expect(isOn(over)).toBe(false)
       // Nobody has had breakfast on that day.
-      const left = portionsOf(start.town!) - headsOf(start).length
+      const left = portionsOf(start.town!) - takes(start).usual
       expect(portionsOf(over.town!)).toBe(left)
       const next = until(before(atTime(over, 24 * 60 + 8 * 60)), isOn)
       expect(portionsOf(next.town!)).toBeLessThan(left)
@@ -60,7 +65,7 @@ describe.each([{ players: ["ann"] }, { players: ["ann", "bob"] }])(
         1,
       )
       const had = portionsOf(morning.town!)
-      const { thin } = forBreakfast(headsOf(morning).length)
+      const { thin } = forBreakfast(headsOf(morning).length, true)
       const alone = until(
         morning,
         ({ town }) => town?.breakfast?.set !== undefined,
@@ -68,9 +73,53 @@ describe.each([{ players: ["ann"] }, { players: ["ann", "bob"] }])(
       const evening = (state: WholeState) =>
         portionsOf(until(before(state), isOn).town!)
       expect(evening(alone)).toBe(had - headsOf(morning).length)
-      // A thin one makes it last for two days, with the dinners of both.
+      // With a thin one it is only dinner that takes as much as ever.
       const town = withEaten(morning.town!, thin, headsOf(morning), 3)
-      expect(evening({ ...morning, town })).toBe(had - thin)
+      const { usual } = takes(morning)
+      expect(evening({ ...morning, town })).toBe(had - thin - usual)
+    })
+
+    it("takes no more than before on the day on which the kitchen gets done", () => {
+      const start = begun(players)
+      const evening = withTown(start, {
+        stock: { ...start.town!.stock, food: 9 },
+      })
+      const day = 24 * 60 + HELP_THEMSELVES - 1
+      const morning = {
+        ...after(atTime({ ...evening, kitchen: null }, day), 1),
+      }
+      const fed = until(
+        morning,
+        ({ town }) => town?.breakfast?.set !== undefined,
+      )
+      const { kitchen } = start
+      const opensOn = dayOf(timeOf(fed, config), config)
+      const done = { ...fed, kitchen: { ...kitchen!, opensOn } }
+      const heads = headsOf(done).length
+      expect(portionsOf(done.town!)).toBe(portionsOf(morning.town!) - heads)
+      const first = until(before(done), isOn)
+      expect(portionsOf(first.town!)).toBe(portionsOf(done.town!))
+    })
+
+    it("is soup if there is too little left for the usual one", () => {
+      const start = before(begun(players))
+      const heads = headsOf(start)
+      const { soup, usual } = takes(start)
+      const dinnerWith = (left: number) => {
+        const { town } = withTown(noFood(start), { opened: left })
+        const day = dayOf(timeOf(start, config), config)
+        return until(
+          { ...start, town: withHad(town!, "food", 0, heads, day) },
+          isOn,
+        )
+      }
+      const enough = dinnerWith(usual)
+      expect(dishOf(enough.dinner!)).toBe("usual")
+      expect(portionsOf(enough.town!)).toBe(0)
+      const few = dinnerWith(usual - 1)
+      expect(dishOf(few.dinner!)).toBe("soup")
+      expect(portionsOf(few.town!)).toBe(usual - 1 - soup)
+      expect(dishOf(dinnerWith(0).dinner!)).toBe("soup")
     })
 
     it("has guests ring for small things again, from the first that somebody saw", () => {
@@ -157,3 +206,32 @@ describe.each([{ players: ["ann"] }, { players: ["ann", "bob"] }])(
     })
   },
 )
+
+describe("what a day takes of the food, for each number of people", () => {
+  const all = Array.from({ length: 12 }, (_, i) => i + 1)
+  const day = (heads: number) => {
+    const { proper, thin } = forBreakfast(heads, true)
+    const { soup, usual, feast } = forDinner(heads)
+    return {
+      least: thin + soup,
+      ...{ soup: proper + soup, usual: proper + usual, feast: proper + feast },
+    }
+  }
+
+  it("is what it is without a kitchen, if dinner is the usual one", () => {
+    for (const heads of all)
+      expect(day(heads).usual).toBe(forBreakfast(heads, false).proper)
+  })
+
+  it("is less with soup, and more with a feast", () => {
+    for (const heads of all.filter((each) => each > 1)) {
+      const { least, soup, usual, feast } = day(heads)
+      expect(soup).toBeLessThan(usual)
+      expect(usual - soup).toBeGreaterThanOrEqual(Math.floor(usual / 4))
+      expect(feast - usual).toBeGreaterThanOrEqual(Math.floor(usual / 2))
+      expect(feast).toBeGreaterThan(usual)
+      expect(least).toBeLessThanOrEqual(soup)
+      expect(least).toBeGreaterThan(0)
+    }
+  })
+})

@@ -3,7 +3,7 @@ import { stateOf } from "@/src/game/sim/check"
 import { TOWN_CONFIG as CONFIG } from "@/src/game/sim/config"
 import type { WholeState } from "@/src/game/sim/state"
 import { homeHudOf } from "@/src/game/ui/homeHud"
-import { headsOf, portionsOf } from "@/src/game/sim/portions"
+import { forBreakfast, headsOf, portionsOf } from "@/src/game/sim/portions"
 import { HELP_THEMSELVES } from "@/src/game/sim/breakfast"
 import { cookedOn } from "@/src/sim/cooking"
 import { innWorld } from "@/src/sim/rooms"
@@ -38,8 +38,11 @@ describe.each([
   it("is used up, a portion a day for each, and then nobody has a word to say", () => {
     const start = having(2)
     const next = after(start, 5)
+    const heads = headsOf(start).length
+    // Dinner takes the rest of the food.
+    const takes = what === "food" ? forBreakfast(heads, true).proper : heads
     expect(portionsOf(next.town!, what)).toBe(
-      portionsOf(start.town!, what) - headsOf(start).length,
+      portionsOf(start.town!, what) - takes,
     )
     const noon = noonOn(having(1))
     expect(noon.town!.stock[what]).toBe(0)

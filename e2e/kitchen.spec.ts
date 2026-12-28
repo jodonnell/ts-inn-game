@@ -1,5 +1,6 @@
 import { stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
+import { serveDinner } from "@/src/sim/dinner"
 import { lyingAt } from "@/src/sim/loose"
 import { MENU } from "@/src/sim/menu"
 import { FILLINGS } from "@/src/sim/recipes"
@@ -144,6 +145,26 @@ test("the chef, with his knife, his coffee and a tray that is ready, makes none 
   ]
   for (const moment of moments) {
     await showInn(page, { ...calm, ...moment })
+    expect(await programs()).toBe(before)
+  }
+})
+
+test("no dinner, from thin soup to a feast, makes a shader anew @draws", async ({
+  page,
+}) => {
+  const programs = await countPrograms(page)
+  await openEmptyPage(page)
+  const evening: GameState = {
+    ...momentAt(24 + 19, spotIn("lobby", 6, 6)),
+    ...{ innOwns: ["kitchen"], kitchen: { opensOn: 0 } },
+  }
+  await showInn(page, evening)
+  const before = await programs()
+  expect(before).toBeGreaterThan(0)
+  const calm = await page.screenshot()
+  for (const what of ["soup", "usual", "feast"] as const) {
+    await showInn(page, serveDinner(evening, CONFIG, false, what))
+    expect((await page.screenshot()).equals(calm)).toBe(false)
     expect(await programs()).toBe(before)
   }
 })

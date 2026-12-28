@@ -5,7 +5,7 @@ import { stateOf } from "@/src/game/sim/check"
 import { noDiner } from "@/src/game/sim/events/noDiner"
 import { NO_DINER } from "@/src/game/sim/events/numbers"
 import { eventInTown } from "@/src/game/sim/events/tryOut"
-import { headsOf, portionsOf } from "@/src/game/sim/portions"
+import { forBreakfast, headsOf, portionsOf } from "@/src/game/sim/portions"
 import type { WholeState } from "@/src/game/sim/state"
 import { innWorld } from "@/src/sim/rooms"
 import { findRoom, roomAt } from "@/src/sim/world"
@@ -74,7 +74,9 @@ describe("some who take the inn for a diner", () => {
     const set = after(press(atTable), 1)
     expect(set.town!.breakfast?.set?.how).toBe("thin")
     expect(set.town!.breakfast?.carries).toBeUndefined()
-    expect(left(atTable) - left(set)).toBe(headsOf(asks).length)
+    expect(left(atTable) - left(set)).toBe(
+      forBreakfast(headsOf(asks).length, true).proper,
+    )
     expect(visitOf(set)?.does).toBe("goes")
     expect(set.town!.tips).toBeUndefined()
     expect(stateOf(set, innWorld)).not.toBeNull()

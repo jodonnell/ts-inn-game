@@ -8,6 +8,7 @@ import type { FoundId } from "@/src/outside/combat/sim/raid/kit"
 import type { Bag, Night } from "@/src/outside/town/sim/state"
 import type { Left } from "@/src/outside/town/sim/trips"
 import type { Breakfast } from "./breakfast"
+import type { Tonight } from "./tonight"
 import type { Favor } from "./favors"
 import type { EventsNow } from "./events/state"
 import type { Before, Meanwhile } from "./meanwhile"
@@ -68,6 +69,8 @@ export type Look = Readonly<{
   buyer?: string
   /** Who makes things for them. Then it is what those can make, and no chest: see bench.ts. */
   maker?: RescuedId
+  /** They pick what there is for dinner, and it is no chest either: see stove.ts. */
+  stove?: true
 }>
 
 /** Where the players are in what the game opens with: see opening.ts. */
@@ -115,6 +118,8 @@ export type Town = Readonly<{
   openedWater?: number
   /** The breakfast of the last day that had one: see breakfast.ts. */
   breakfast?: Breakfast
+  /** What was last picked for dinner, and for which day: see tonight.ts. */
+  tonight?: Tonight
   /** Dishes of one stand on the table in the lobby. */
   dishes?: true
   /** What a guest would like to have, or was the last to, and who has asked: see favors.ts. */

@@ -527,6 +527,10 @@ export type Memories = Readonly<{
    * missing until then, and again after a day: see dinner.ts.
    */
   dined?: number
+  /** That was only soup, which makes nobody happier. */
+  hadSoup?: true
+  /** The same for a feast, whatever they had after it. It is missing again once it is too long ago. */
+  feasted?: number
   /**
    * The nights in which they found a player asleep on the floor, by the days that they were
    * the ends of: see onTheFloor.ts. It is missing until then, and stays.
