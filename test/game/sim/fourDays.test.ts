@@ -29,6 +29,10 @@ describe.each([
     expect(sum(game, ({ taken }) => taken)).toBeGreaterThan(0)
   })
 
+  it("have something built of what was brought", () => {
+    expect(sum(game, ({ built }) => built.length)).toBeGreaterThan(0)
+  })
+
   it("have a guest fall ill, as every game is to", () => {
     expect(game.days.flatMap(({ events }) => events)).toContain("fever")
   })
