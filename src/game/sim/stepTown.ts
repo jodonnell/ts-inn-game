@@ -37,6 +37,7 @@ import { withoutLuxuries } from "./luxuries"
 import { stepFavors } from "./favors"
 import { stepLeaving } from "@/src/outside/town/sim/leaving"
 import { NIGHT } from "@/src/outside/town/sim/numbers"
+import { stepNoAir } from "./noAir"
 import { stepEvents } from "./events/draw"
 import { withSought } from "./events/seeking"
 import { stepGenerator } from "./generator"
@@ -215,7 +216,8 @@ const stepInside = (
     stepGenerator(withDinnerBrought(served, config), config, many),
     ...([config, many] as const),
   )
-  const eventful = stepEvents(world, was, better, config)
+  const breathed = stepNoAir(world, better, config)
+  const eventful = stepEvents(world, was, breathed, config)
   const about = stepBakersDay(
     ...([world, eventful, eventful.town!, wasNight, config] as const),
   )

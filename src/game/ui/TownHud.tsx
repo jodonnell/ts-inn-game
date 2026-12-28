@@ -1,3 +1,4 @@
+import type { LootId } from "@/src/outside/town/sim/place"
 import {
   useEffect,
   useMemo,
@@ -96,6 +97,16 @@ const meanwhileText = (
   return all.length > 0 ? all.join(" ") : text.nothing
 }
 
+/** Each of these once, and how many of it, if it is more than one. */
+const countedIn = (
+  all: readonly LootId[],
+  { loot }: TownWords,
+): readonly string[] =>
+  [...new Set(all)].map((what) => {
+    const many = all.filter((each) => each === what).length
+    return many > 1 ? `${many} × ${loot[what]}` : loot[what]
+  })
+
 /** So long until each piece that was brought home is counted up, in ms. */
 const PIECE = 420
 /** And for so long all of it is there after that. */
@@ -139,7 +150,16 @@ const News = ({
         </p>
       )}
       {hasBaker && <p className="baker">{text.news.baker}</p>}
-      {many === 0 && left.length === 0 && <p>{text.news.nothing}</p>}
+      {news.lost && (
+        <p>
+          {news.lost.length > 0
+            ? text.news.lost(countedIn(news.lost, text))
+            : text.news.unpaid}
+        </p>
+      )}
+      {!news.lost && many === 0 && left.length === 0 && (
+        <p>{text.news.nothing}</p>
+      )}
       <ul>
         {pieces.slice(0, shown).map(({ what, worth, rarity }, i) => (
           <li

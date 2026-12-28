@@ -58,7 +58,8 @@ export const stepAir = (
   steps = 1,
 ): WholeState => {
   if (!state.town) return state
-  const isOn = isScrubbing(state)
+  const { airing = 0 } = state.town
+  const isOn = isScrubbing(state) || state.step < airing
   if (isOn && state.town.air === undefined) return state
   // On the first day nobody knows of any of this yet.
   if (dayOf(timeOf(state, config), config) <= OPENS_ON) return state

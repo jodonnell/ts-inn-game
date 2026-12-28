@@ -122,6 +122,7 @@ const townIn = (world: World): Is<Town> => {
       listed(recordOf<Look>({ since: isStep, stands: maybe(isTrue) })),
     ),
     ...{ tank: whole(0, TANK.holds), air: maybe(whole(0, AIR.holds - 1)) },
+    airing: maybe(isStep),
     ...{ had: setOf(isLoot), heard: setOf(isHeard), bags: isBags },
     people: listed(
       recordOf<Person>({
@@ -190,7 +191,8 @@ const townIn = (world: World): Is<Town> => {
     news: maybe(
       listed(
         recordOf<NightNews>({
-          kind: keyOf({ home: 0, dawn: 0, down: 0 }),
+          kind: keyOf({ home: 0, dawn: 0, down: 0, noAir: 0 }),
+          lost: maybe(isLootList),
           ...{ at: isStep, brought: isLootList, baker: maybe(isTrue) },
           meanwhile: maybe(
             recordOf<Meanwhile>({

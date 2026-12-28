@@ -134,6 +134,10 @@ export type TownWords = Readonly<{
     home: string
     dawn: string
     down: string
+    /** After there was no air left at the inn: that the guests are gone, and with what. */
+    noAir: string
+    lost: (things: readonly string[]) => string
+    unpaid: string
     nothing: string
     baker: string
     left: (place: string) => string
@@ -479,6 +483,10 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       home: "Home",
       dawn: "It got light",
       down: "You wake up in your own bed. Nobody says how.",
+      noAir: "You wake up in your own bed, and the air is good again.",
+      lost: (things) =>
+        `The guests got everybody out, and left without paying. Gone with them: ${listOf("en", things)}.`,
+      unpaid: "The guests got everybody out, and left without paying.",
       nothing: "Empty hands. All of them your own, though.",
       baker: "Basil came home with you.",
       left: (place) =>
@@ -823,6 +831,10 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       home: "En casa",
       dawn: "Amaneció",
       down: "Despiertas en tu cama. Nadie dice cómo.",
+      noAir: "Despiertas en tu cama, y el aire vuelve a ser bueno.",
+      lost: (things) =>
+        `Los huéspedes sacaron a todos y se fueron sin pagar. Falta: ${listOf("es", things)}.`,
+      unpaid: "Los huéspedes sacaron a todos y se fueron sin pagar.",
       nothing: "Las manos vacías. Pero las dos son tuyas.",
       baker: "Basilio ha venido contigo.",
       left: (place) =>
