@@ -63,8 +63,6 @@ export type InnScene = Readonly<{
     frame: Frame,
     playerId: string,
     reducedMotion?: boolean,
-    /** Shows the rooms that would be seen from here instead. */
-    from?: Place,
   ) => Place | undefined
   /**
    * Builds a bit of the inn that this one is about to become, or has the graphics card take in
@@ -157,12 +155,19 @@ export const createInnScene = (
       shadeWindowLight(mesh)
       return mesh
     },
+    markOf: (shape, name) => goalMarks.mark(shape, name),
     shared<T>(name: string, make: () => T) {
       if (!shared.has(name)) shared.set(name, make())
       return shared.get(name) as T
     },
   }
   const { meshOf } = stage
+
+  /** On where what this player has in hand goes. */
+  const goalMarks = createGoalMarks(stage, config, () =>
+    ofRooms(({ marks }) => marks),
+  )
+  inn.add(goalMarks.group)
 
   const props = createProps(stage, shine)
   /** Makes one for a person: see `makeMaterial`. */
@@ -209,12 +214,6 @@ export const createInnScene = (
 
   // So that its shader is there before the stairs that need it are
   crowd.spares.add(readyMesh(new PlaneGeometry(), surfaces.mask, "spare"))
-
-  /** On where what this player has in hand goes. */
-  const goalMarks = createGoalMarks(stage, config, () =>
-    ofRooms(({ marks }) => marks),
-  )
-  inn.add(goalMarks.group)
 
   const buildRoom = createRoomBuilder(config, conditionIn, {
     ...{ surfaces, lights, shine },
@@ -275,19 +274,25 @@ export const createInnScene = (
 
   return {
     scene,
-    show(frame, playerId, reducedMotion = false, from) {
+    show(frame, playerId, reducedMotion = false) {
       const { previous, current, alpha, ownAlpha = alpha } = frame
       const viewer = current.players.find(({ id }) => id === playerId)
-      const map = viewer && roomAt(stage.world, from ?? viewer.place)
+      const map = viewer && roomAt(stage.world, viewer.place)
       const shown =
         map === undefined ? [] : roomsInView(stage.world, current.doors, map)
+      const unseen = others.flatMap(
+        (each) => each.unseen?.(current, shown) ?? [],
+      )
+      const drawn = shown.filter((name) => !unseen.includes(name))
       // Only when they change, as that takes a while
-      const lit = shown.join()
-      if (map !== undefined && lit !== litRooms) {
+      const lit = drawn.join()
+      if (drawn.length > 0 && lit !== litRooms) {
         litRooms = lit
-        lights.moveTo(shown.map((name) => roomOf(name).room))
-        surroundings.moveTo(shown.map((name) => roomOf(name).room))
-        units.forEach(({ room }, name) => castShadows(room.group, name === map))
+        lights.moveTo(drawn.map((name) => roomOf(name).room))
+        surroundings.moveTo(drawn.map((name) => roomOf(name).room))
+        units.forEach(({ room }, name) =>
+          castShadows(room.group, name === drawn[0]),
+        )
       }
       // Before the lights, which are off there
       const dark = others.flatMap(
@@ -299,7 +304,7 @@ export const createInnScene = (
       inn.visible = viewer !== undefined
       if (!viewer || map === undefined) return undefined
       units.forEach(({ room }, name) => {
-        room.group.visible = shown.includes(name)
+        room.group.visible = drawn.includes(name)
       })
       const ownDoors = stage.world.rooms[map].doors.map(({ id }) => id)
       const seconds = secondsOf(frame, config)
@@ -341,7 +346,10 @@ export const createInnScene = (
       steam.show(frame, reducedMotion)
       const more = others.flatMap(({ glows }) => glows?.() ?? [])
       light.showGlows(frame, shown, reducedMotion, now, more)
-      goalMarks.show(frame, playerId, seconds, reducedMotion)
+      const [led] = others.flatMap(
+        ({ leads }) => leads?.(current, playerId) ?? [],
+      )
+      goalMarks.show(frame, playerId, seconds, reducedMotion, led)
       const before = previous.players.find(({ id }) => id === playerId)
       return placeBetween(before?.place, viewer.place, ownAlpha)
     },

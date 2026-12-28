@@ -1,6 +1,7 @@
 import { DAY } from "@/src/outside/town/sim/hours"
 import { MINUTES_PER_DAY } from "@/src/shared/sim/pace"
 import type { Spell } from "@/src/shared/sim/weather"
+import { BLACKOUT } from "@/src/sim/blackout"
 import { CONFIG, type Config } from "@/src/sim/config"
 
 /** A day so far off that nobody gets to it. */
@@ -36,15 +37,21 @@ export const TOWN_CONFIG: Config = {
   },
 }
 
+const stepsOf = (seconds: number) =>
+  Math.round(seconds * TOWN_CONFIG.stepsPerSecond)
+const ASLEEP = stepsOf(3.5)
+
 /** What a game may open with, before the first morning: see opening.ts. */
 export const OPENING = {
   /** What time it looks like, in minutes after midnight, and for how long that goes on. */
   ...{ evening: 22 * 60, goesOn: 5 * 60 },
-  /** For how many steps all lie there while their eyes open. */
-  // 6 seconds
-  wakes: 120,
-  /** Until so many of them they are still drawn in bed. Their eyes are shut as they get up. */
-  lies: 66,
+  /** After so many steps in which they are seen asleep the power fails. */
+  // 3.5 seconds
+  fails: ASLEEP,
+  /** From then on it is black, and they get up while nobody sees it. */
+  black: ASLEEP + stepsOf(BLACKOUT.clunks.at(-1)!),
+  /** After so many all is seen again as far as it can be, and they are awake. */
+  wakes: ASLEEP + stepsOf(BLACKOUT.over + 1.1),
   /** How near one has to be to what lies in the lean-to, in tiles. */
   reach: 1.2,
   /** Who comes no nearer to where they are to go for so many steps is told where that is. */
@@ -53,11 +60,13 @@ export const OPENING = {
   /** The light of the next room comes on so long after that of the one before, for who sees it from afar. */
   spreads: 8,
   /**
-   * What is seen once the sign is switched on, in steps from then: the picture is on its way out to
-   * it until `arrives`, it lights up, the name comes at `named` and all is black from `fades` on.
+   * What is seen once the sign is switched on, in steps from then: the picture goes black from
+   * `leaves` on, and is outside from `cuts` on. It is on its way to the sign until `arrives`, that
+   * lights up, the name comes at `named` and all is black from `fades` on.
    */
   title: {
-    ...{ arrives: 90, lights: 100, named: 124, fades: 214, lasts: 236 },
+    ...{ leaves: 20, cuts: 32, arrives: 104 },
+    ...{ lights: 112, named: 136, fades: 226, lasts: 248 },
     /** A press before that is still the one at the switch. */
     holds: 12,
   },

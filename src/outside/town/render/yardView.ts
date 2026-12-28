@@ -115,6 +115,12 @@ export type NowOf = (state: StreetState, ahead: number) => number
 /** The lightning there is about now, in steps as in weather.ts, if it isn't only the storm's. */
 export type StrikesOf = (state: StreetState) => readonly Strike[]
 
+/** A place that is looked at, in tiles, while nobody is out there, and how much larger than usual. */
+export type Postcard = Readonly<{
+  middle: Readonly<{ x: number; z: number }>
+  zoom: number
+}>
+
 type Options = Readonly<{
   looks: Looks
   /** What there is of the inn in the town. Without it, its sign is missing. */
@@ -129,6 +135,8 @@ type Options = Readonly<{
   minuteOf?: MinuteOf
   nowOf?: NowOf
   strikesOf?: StrikesOf
+  /** What is to be seen all of, in place of what this player sees, if anything. */
+  postcardOf?: (state: StreetState, alpha: number) => Postcard | null
   /** What this player does right now, between two steps. */
   live: () => FightingInput
   aimsBy: () => "mouse" | "stick"
@@ -185,6 +193,7 @@ export const createYardView = ({
   minuteOf = () => 0,
   nowOf = () => 0,
   strikesOf,
+  postcardOf,
   live,
   aimsBy,
   container,
@@ -483,6 +492,13 @@ export const createYardView = ({
           light.intensity - (MUZZLE.bright * seconds) / MUZZLE.fades,
         )
     }
+    const postcard = postcardOf?.(current, alpha)
+    if (postcard) {
+      const { width, height } = size
+      const pixelsPerTile = (Math.sqrt(width * height) / TILES) * postcard.zoom
+      view = { width, height, pixelsPerTile, middle: postcard.middle }
+      own = middle = null
+    }
     if (viewer) raid?.look(viewer, now, seconds)
     raid?.keep({ ...yard.foes, captive: true, stray: true })
     const drawnFoes = new Map<string, Point>()
@@ -574,7 +590,8 @@ export const createYardView = ({
         }),
       })
       renderer.toneMappingExposure = EXPOSURE * exposure
-      raid?.lighten(day)
+      if (postcard) raid?.showAll()
+      else raid?.lighten(day)
       const { uFlick, uLit } = town.uniforms
       sign?.show(
         home!.isFull(current),
@@ -582,7 +599,9 @@ export const createYardView = ({
         town.isDark(),
       )
       town.fetch(home?.fetches(current, alpha) ?? null)
-      if (doorAt) curtain?.showHome(yardToScreen(view, doorAt), size)
+      // Nobody has to find home on a postcard.
+      const glowsAt = postcard ? { ...postcard.middle, y: 0 } : doorAt
+      if (glowsAt) curtain?.showHome(yardToScreen(view, glowsAt), size)
     }
     // Both go across the screen, so that it shakes the same each way.
     aimYardCamera(camera, {
@@ -691,7 +710,8 @@ export const createYardView = ({
     nextFrame = requestAnimationFrame(onFrame)
     const isOut = getFrame().current.yard !== undefined
     // Not in the middle of the hosting, as it takes long: once they are out there.
-    if (!isReady && isOut) curtain?.drop()
+    const { current, alpha } = getFrame()
+    if (!isReady && isOut && !postcardOf?.(current, alpha)) curtain?.drop()
     if (!isOut) {
       isNew = false
       // All that goes on without them is no news, and nobody walks there from where they were.

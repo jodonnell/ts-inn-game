@@ -11,12 +11,10 @@ import { isInStreet, type World } from "@/src/sim/world"
 /* What is to be shown over the opening, worked out from the state: see opening.ts in sim. */
 
 export type OpeningHud = Readonly<{
-  /** They wake up, and see through their eyes as these open. */
-  areEyesOpening: boolean
   /** How it is skipped, or that the other one still has to ask for it, or has done so. */
   skip: "how" | "waits" | "friendAsks" | null
-  /** The picture is on its way out to the sign, and the name of the game comes. */
-  title: "comes" | "named" | "fades" | null
+  /** The picture leaves the inn and comes out to the sign, and then the name of the game does. */
+  title: "begins" | "leaves" | "comes" | "named" | "fades" | null
   /** One of two is out in the street and waits, and in how many seconds both go. */
   waits: Readonly<{ isOwn: boolean; seconds: number }> | null
   /** What E does. */
@@ -24,10 +22,6 @@ export type OpeningHud = Readonly<{
   /** Where they are to go, for who has been astray for a while. */
   astray: NonNullable<ReturnType<typeof aimOf>>["is"] | "here" | null
 }>
-
-/** For how many steps they have been at the part of the opening where they are. */
-export const stepsSince = (state: WholeState): number =>
-  state.step - (state.town?.opening?.since ?? state.step)
 
 /** Who of the two waits for the other, if either does. */
 const waitsIn = (
@@ -45,8 +39,10 @@ const waitsIn = (
 }
 
 const titleAt = (steps: number): NonNullable<OpeningHud["title"]> => {
-  if (steps < OPENING.title.named) return "comes"
-  return steps < OPENING.title.fades ? "named" : "fades"
+  const { leaves, cuts, named, fades } = OPENING.title
+  if (steps < cuts) return steps < leaves ? "begins" : "leaves"
+  if (steps < named) return "comes"
+  return steps < fades ? "named" : "fades"
 }
 
 export const openingHudOf = (
@@ -65,7 +61,6 @@ export const openingHudOf = (
   const isThere = aim === "things" && nearest?.doors === 0
   const isAsked = skips.includes(playerId)
   return {
-    areEyesOpening: at === "wakes",
     // The title is over by any press, and soon by itself.
     skip: isAsked
       ? "waits"

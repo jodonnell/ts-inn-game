@@ -35,14 +35,6 @@ describe("what is said of skipping the opening", () => {
   })
 })
 
-it("has their eyes open only until they are awake", () => {
-  expect(openingHudOf(innWorld, begun(["ann"]), "ann")!.areEyesOpening).toBe(
-    true,
-  )
-  const awake = begun(["ann"], { at: "seeks" })
-  expect(openingHudOf(innWorld, awake, "ann")!.areEyesOpening).toBe(false)
-})
-
 describe("the title", () => {
   const title = (more: Partial<Opening> = {}) =>
     openingHudOf(
@@ -52,12 +44,13 @@ describe("the title", () => {
     )!
 
   it("comes once the picture is at the sign, and then goes black", () => {
-    const { named, fades } = OPENING.title
+    const { cuts, named, fades } = OPENING.title
     const at = (steps: number) => {
       const state = begun(["ann"], { at: "title", since: 0 })
       return openingHudOf(innWorld, { ...state, step: steps }, "ann")!.title
     }
-    expect([0, named - 1].map(at)).toEqual(["comes", "comes"])
+    expect([0, cuts - 1].map(at)).toEqual(["begins", "leaves"])
+    expect([cuts, named - 1].map(at)).toEqual(["comes", "comes"])
     expect([named, fades - 1].map(at)).toEqual(["named", "named"])
     expect(at(fades)).toBe("fades")
     const before = begun(["ann"], { at: "lights" })

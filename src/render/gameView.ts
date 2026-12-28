@@ -3,7 +3,7 @@ import { CONFIG } from "@/src/sim/config"
 import { cutSince } from "@/src/sim/power"
 import { roomsInView } from "@/src/sim/doors"
 import type { GameState } from "@/src/sim/state"
-import { roomAt, type Place, type Point, type World } from "@/src/sim/world"
+import { roomAt, type Point, type World } from "@/src/sim/world"
 import { withTown } from "@/src/sim/townSeen"
 import { comingInn, inOneWorld, worldOf } from "@/src/sim/wings"
 import { aimCamera, createCamera, type View } from "@/src/shared/render/camera"
@@ -37,9 +37,6 @@ export type Picture = Readonly<{
   groundAt?: (place: Point) => number
 }>
 
-/** Somewhere else to look than where the player is: the rooms seen from there, in this view. */
-export type LookAway = Readonly<{ from: Place; view: (view: View) => View }>
-
 type Options = Readonly<{
   world: World
   /** Whose room is shown. */
@@ -71,12 +68,6 @@ type Options = Readonly<{
   isShown?: () => boolean
   /** Who and what else is in the inn, if there is more to the game than that. */
   withOthers?: (world: World, state: GameState) => GameState
-  lookAway?: (
-    state: GameState,
-    /** How far it is on from there to the next step. */
-    alpha: number,
-    isCalm: boolean,
-  ) => LookAway | null
   more?: readonly ((stage: Stage) => MoreView)[]
   /** What to draw, if it isn't the game: see `poseLineUp.ts`. */
   createScene?: (world: World) => InnScene
@@ -131,7 +122,6 @@ export const createGameView = ({
   stillHere = () => {},
   isShown = () => true,
   withOthers = (_, state) => state,
-  lookAway,
   more,
   createScene = (inn) =>
     createInnScene(
@@ -224,7 +214,6 @@ export const createGameView = ({
     anew = false
   }
   let room: string | undefined
-  let wasAway: Place | undefined
   /** Where the player and the middle of the last picture were, and its zoom. */
   let before: readonly number[] = []
   const glide = createGlide((from, to) => shiftOnStairs(world, from, to))
@@ -250,13 +239,9 @@ export const createGameView = ({
     const now = own && roomAt(world, own)
     if (now !== room) anew = true
     room = now
-    const away = lookAway?.(frame.current, frame.alpha, motion.matches)
-    // The shadows and the glow are those of another room then.
-    if (away?.from !== wasAway) anew = true
-    wasAway = away?.from
-    const place = inn.show(frame, playerId, motion.matches, away?.from)
+    const place = inn.show(frame, playerId, motion.matches)
     const zoom = easeZoom(getZoom(), at / 1000, motion.matches)
-    const atPlayer =
+    const view =
       place &&
       closeUp(
         glide(
@@ -266,7 +251,6 @@ export const createGameView = ({
         ...([talkIn(world, frame, playerId), at / 1000] as const),
         motion.matches,
       )
-    const view = atPlayer && away ? away.view(atPlayer) : atPlayer
     const { x, y } = motion.matches ? NO_SHAKE : shakeIn(frame)
     if (view)
       aimCamera(camera, {
