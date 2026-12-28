@@ -45,6 +45,7 @@ import {
   nightInTown,
 } from "@/src/game/sim/begin"
 import { eventInTown, TOWN_TRIALS } from "@/src/game/sim/events/tryOut"
+import { RESIDENT_TRIALS } from "@/src/game/sim/tryResidents"
 import { storeOf } from "@/src/game/sim/storeroom"
 import { innOf, streetOf } from "@/src/game/session/apart"
 import { withHousemates } from "@/src/game/sim/residents"
@@ -131,12 +132,18 @@ const SET_UP = [
 /** And in what is built for players, for them to say how it is. */
 const FOR_PLAYERS = [
   ...["yard", "town", "night", "stroll", "first-trip", "opening"],
-  ...Object.keys(TOWN_TRIALS),
+  ...Object.keys({ ...TOWN_TRIALS, ...RESIDENT_TRIALS }),
 ]
+
+const isResidentTrial = (
+  event: string,
+): event is keyof typeof RESIDENT_TRIALS =>
+  Object.hasOwn(RESIDENT_TRIALS, event)
 
 /** And those that go by weather of their own. */
 const WITH_WEATHER = FOR_PLAYERS.filter(
-  (event) => event !== "yard" && !(event in TOWN_TRIALS),
+  (event) =>
+    event !== "yard" && !(event in { ...TOWN_TRIALS, ...RESIDENT_TRIALS }),
 )
 
 /** What of the town was asked for besides. */
@@ -192,6 +199,8 @@ const stroll = () => {
  * about, and `&night=3` is that one of its nights.
  * `?event=town-cold` is a game in the town that begins shortly before a cold night, and so has
  * each event there an address of its own: see list.ts in src/game/sim/events. All is built in it.
+ * `?event=town-armorer` begins out there beside the armorer, just before he is freed: see
+ * tryResidents.ts in src/game/sim.
  * With `&hour=10` a night and a stroll begin at that hour of the day, to see what it looks like then.
  * With `&weather=rain`, `storm` or `dry` the town, a night, a first trip and a stroll have that
  * from the start, and for good. Without it a game in the town has its own, and a stroll has rain on
@@ -207,7 +216,7 @@ const beginLater = () => {
   if (!event) return undefined
   const names = [
     ...[...LATER_EVENTS.map(({ id }) => id), ...MENU_TRIALS],
-    ...[...SET_UP, ...Object.keys(TOWN_TRIALS)],
+    ...[...SET_UP, ...Object.keys({ ...TOWN_TRIALS, ...RESIDENT_TRIALS })],
   ]
   if (!names.includes(event)) {
     console.warn(
@@ -244,6 +253,11 @@ const beginLater = () => {
           : eventInTown(innWorld, { ...options, event: TOWN_TRIALS[event] })
       const change = isBrowserTest() ? window.__newGameTestTown : undefined
       return change?.(afternoon) ?? afternoon
+    }
+    if (isResidentTrial(event)) {
+      const trial = RESIDENT_TRIALS[event](innWorld, { ...game, ...askedMap() })
+      const change = isBrowserTest() ? window.__newGameTestTown : undefined
+      return change?.(trial) ?? trial
     }
     if (event === "night")
       return nightInTown(innWorld, {
