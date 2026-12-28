@@ -3,7 +3,7 @@ import { stateOf } from "@/src/sim/check"
 import { CONFIG, type Config } from "@/src/sim/config"
 import { workerOf } from "@/src/sim/cleaners"
 import { cleanersIn, CHEF, LYLE } from "@/src/sim/hiring"
-import { SALLY } from "@/src/sim/housework"
+import { taskOf, SALLY } from "@/src/sim/housework"
 import { carriedBy } from "@/src/sim/litter"
 import type { AtInn, LivingIn } from "@/src/sim/livingIn"
 import { isChore, jobsIn } from "@/src/sim/jobs"
@@ -14,7 +14,8 @@ import { seatWith } from "@/src/sim/seats"
 import { waresFor } from "@/src/sim/shop"
 import type { GameState } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
-import { isInStreet, roomAt, suiteOf } from "@/src/sim/world"
+import { grow, worldOf } from "@/src/sim/wings"
+import { middleOf, isInStreet, roomAt, suiteOf } from "@/src/sim/world"
 import { isFullyClean } from "@/src/sim/faults"
 import { at, DAY, HOUR, minutesOf, QUIET_DAYS } from "./saturday"
 import { DAY_OPENED, grownInn, innWithWing, wing } from "./grownInn"
@@ -197,6 +198,32 @@ describe("who cleans a wing, and lives in", () => {
       workerOf(world, HER, inn).wing!.guestRooms
     expect(rooms(config)).toEqual(all.flatMap(({ guestRooms }) => guestRooms))
     expect(rooms(CONFIG)).toEqual(wing.guestRooms)
+  })
+
+  it("mops the hallway of each of them", () => {
+    const hallways = Object.values(world.wings!).map(({ hallway }) => hallway)
+    const all = Object.keys(world.wings!)
+    const wings = Object.fromEntries(
+      all.map((name) => [name, { opensOn: DAY_OPENED }]),
+    )
+    const { state, world: inn } = grow(world, { ...morning, wings }, config)
+    const mud = hallways.map((hallway, i) => {
+      const { x, y } = middleOf(inn.rooms[hallway].floors[0])
+      return { id: `mud-${i}`, x, y, width: 1600, height: 1600, work: 0 }
+    })
+    const task = (patch: (typeof mud)[number], inn: typeof config) =>
+      taskOf(
+        ...([worldOf(world, state), { ...state, mud: [patch] }] as const),
+        ...([undefined, workerOf(world, HER, inn), inn] as const),
+      )?.kind
+    expect(mud.length).toBeGreaterThan(1)
+    expect(mud.map((patch) => task(patch, config))).toEqual(
+      mud.map(() => "mop"),
+    )
+    // Who is hired does only her own.
+    expect(mud.map((patch) => task(patch, CONFIG) === "mop")).toEqual(
+      hallways.map((hallway) => hallway === wing.hallway),
+    )
   })
 
   it("has nothing to do before it is open", () => {
