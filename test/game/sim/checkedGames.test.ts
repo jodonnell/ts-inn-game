@@ -48,6 +48,14 @@ const GAMES: Readonly<
     (options) => RESIDENT_TRIALS["town-staff"](innWorld, options),
     300,
   ],
+  "with somebody who comes back": [
+    (options) => RESIDENT_TRIALS["town-judith-2"](innWorld, options),
+    300,
+  ],
+  "with a wish of somebody who lives there": [
+    (options) => RESIDENT_TRIALS["town-basil-2"](innWorld, options),
+    300,
+  ],
 }
 
 const isRight = (state: WholeState) =>
