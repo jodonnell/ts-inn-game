@@ -6,6 +6,9 @@ import { bakesAt, lobbySeats } from "@/src/game/sim/places"
 import { withHousemates } from "@/src/game/sim/residents"
 import type { WholeState } from "@/src/game/sim/state"
 import { RESCUED, type RescuedId } from "@/src/outside/town/sim/place"
+import { farBetween } from "@/src/outside/combat/sim/yard/geometry"
+import { interactionsOf } from "@/src/sim/interaction"
+import { FLOOR } from "../../sim/bots"
 import { isAsleep, isAtDesk } from "@/src/sim/beds"
 import { isReadyToGive } from "@/src/sim/freeRooms"
 import { innWorld } from "@/src/sim/rooms"
@@ -25,6 +28,7 @@ import {
 /* The rooms of those who were brought home: how they get one, and that they live there. */
 
 const HOUR = 60
+const SEATS = lobbySeats(innWorld)
 const press = { ann: pressing }
 const HEARD = ["armorer", "baker", "villa"] as const
 /** Both at home without a room, whom ann has heard out, and she stands beside one of them. */
@@ -159,5 +163,53 @@ describe("who has none yet", () => {
       expect(said.town!.talks.ann?.line).toBe(`${who}HasNoRoom`)
     }
     expect(later.town!.bread).toBeUndefined()
+  })
+})
+
+describe("a key in hand beside somebody without a room", () => {
+  const { residents } = home.town!
+  /** The armorer in one of the seats, and ann somewhere in reach of him with the key. */
+  const inSeat = (seat: (typeof SEATS)[number], room = ready) =>
+    withKey(
+      withTown(home, {
+        residents: { armorer: { ...residents.armorer!, place: seat.beside } },
+      }),
+      room,
+    )
+  const around = (state: WholeState) => {
+    const { place } = state.town!.residents.armorer!
+    return FLOOR.cells
+      .filter(({ at }) => farBetween(at, place) < 2 * CONFIG.unitsPerTile)
+      .map(({ at }) => withAt(state, at, "ann"))
+  }
+  const doorsBy = (state: WholeState) =>
+    around(state).filter(
+      (each) =>
+        interactionsOf(innWorld, each, each.players[0], CONFIG).tap?.kind ===
+        "door",
+    )
+
+  it("opens a door that is in reach, and never gives the room there", () => {
+    const [byDoors] = SEATS.map((seat) => doorsBy(inSeat(seat))).filter(
+      (all) => all.length > 0,
+    )
+    expect(byDoors.length).toBeGreaterThan(0)
+    for (const state of byDoors) expect(actIn(state)).toBeNull()
+  })
+
+  it("can be given from somewhere at any of their seats", () => {
+    for (const seat of SEATS)
+      expect(
+        around(inSeat(seat)).some((each) => actIn(each)?.kind === "giveRoom"),
+        seat.id,
+      ).toBe(true)
+  })
+
+  it("is the one of a room that is ready, if there are several", () => {
+    const taken = home.guests.find(({ room }) => room !== null)!.room!
+    const both = withKey(withKey(home, taken), ready)
+    expect(actIn(besideThem(both, "armorer"))).toMatchObject({
+      ...{ kind: "giveRoom", room: ready, can: true },
+    })
   })
 })

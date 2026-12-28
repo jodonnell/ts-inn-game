@@ -3,12 +3,16 @@ import { actOf } from "@/src/game/sim/acts"
 import { stateOf } from "@/src/game/sim/check"
 import { TOWN_CONFIG as CONFIG } from "@/src/game/sim/config"
 import { goOut } from "@/src/game/sim/leaving"
+import { lobbySeats } from "@/src/game/sim/places"
 import type { WholeState } from "@/src/game/sim/state"
 import { homeHudOf } from "@/src/game/ui/homeHud"
 import { MADE_BY_ARMORER, MENDS, WARES } from "@/src/outside/town/sim/gives"
 import { packOf, whatIn } from "@/src/outside/town/sim/packing"
 import { wayToDesk } from "@/src/sim/beds"
 import { NIGHT } from "@/src/outside/town/sim/numbers"
+import { farBetween } from "@/src/outside/combat/sim/yard/geometry"
+import { interactionsOf } from "@/src/sim/interaction"
+import { FLOOR } from "../../sim/bots"
 import { moneyOf } from "@/src/sim/money"
 import { innWorld } from "@/src/sim/rooms"
 import {
@@ -186,3 +190,76 @@ describe.each([[["ann"]], [["ann", "bob"]]])(
     })
   },
 )
+
+describe("a broken one, beside the armorer", () => {
+  const lives = withTown(
+    livingHere(atTime(begun(), 14 * HOUR), { armorer: { thanked: ["ann"] } }),
+    { heard: HEARD },
+  )
+  const { armorer } = lives.town!.residents
+  const at = (seat: (typeof SEATS)[number], takenBefore: number) =>
+    withBlue(
+      withTown(
+        { ...lives, takenBefore },
+        { residents: { armorer: { ...armorer!, place: seat.beside } } },
+      ),
+      0,
+    )
+  const SEATS = lobbySeats(innWorld)
+  const around = (state: WholeState) => {
+    const { place } = state.town!.residents.armorer!
+    return FLOOR.cells
+      .filter(({ at }) => farBetween(at, place) < 2 * CONFIG.unitsPerTile)
+      .map(({ at }) => withAt(state, at, "ann"))
+  }
+
+  it("keeps E from nothing that is in reach there, with money or without", () => {
+    for (const money of [0, 1000]) {
+      const used = SEATS.flatMap((seat) => around(at(seat, money))).filter(
+        (each) => {
+          const { tap } = interactionsOf(
+            ...([innWorld, each, each.players[0], CONFIG] as const),
+          )
+          return tap !== null && tap.kind !== "greet" && tap.kind !== "talk"
+        },
+      )
+      expect(used.length).toBeGreaterThan(0)
+      for (const each of used) expect(actIn(each)?.kind).not.toBe("mend")
+    }
+  })
+
+  it("can be mended from somewhere at any of his seats", () => {
+    for (const seat of SEATS)
+      expect(
+        around(at(seat, 1000)).some((each) => actIn(each)?.kind === "mend"),
+        seat.id,
+      ).toBe(true)
+  })
+
+  it("lets a guest be answered first who is nearer", () => {
+    const state = at(SEATS[0], 1000)
+    const { place } = state.town!.residents.armorer!
+    const near = around(state).find(
+      (each) =>
+        actIn(each)?.kind === "mend" &&
+        farBetween(each.players[0].place, place) > CONFIG.unitsPerTile,
+    )!
+    const [guest] = near.guests
+    const waits: WholeState = {
+      ...near,
+      guests: [
+        ...near.guests,
+        {
+          ...guest,
+          ...{ id: "waits", room: null, plan: "wait", doing: undefined },
+          place: near.players[0].place,
+        },
+      ],
+    }
+    const { tap } = interactionsOf(
+      ...([innWorld, waits, waits.players[0], CONFIG] as const),
+    )
+    expect(tap?.kind).toBe("talk")
+    expect(actIn(waits)?.kind).not.toBe("mend")
+  })
+})

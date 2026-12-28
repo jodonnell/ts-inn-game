@@ -299,10 +299,13 @@ it("shows at the thing itself what is missing to build it, by its picture and ho
 
 it("says whose room it will be, for good, or that it isn't ready", () => {
   const seat = lobbySeats(innWorld)[0].beside
-  const waits = livingHere(
-    emptied(begun(), "room-3"),
-    { armorer: { thanked: ["ann"], place: seat } },
-    false,
+  const waits = withTown(
+    livingHere(
+      emptied(begun(), "room-3"),
+      { armorer: { thanked: ["ann"], place: seat } },
+      false,
+    ),
+    { heard: ["armorer", "baker"] },
   )
   const holding = (room: string) =>
     withAt(
