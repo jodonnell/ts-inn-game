@@ -16,6 +16,7 @@ import { insideFrontDoor } from "@/src/sim/ways"
 import type { World } from "@/src/sim/world"
 import { heldIn } from "../held"
 import type { WholeState } from "../state"
+import { regularOfGuest } from "../stories/regulars"
 import { told, upAndAbout, walked, withEvents, withGuest } from "./now"
 import { WENT_OUT } from "./numbers"
 import type { WentOut } from "./state"
@@ -43,7 +44,10 @@ const start: TownEvent["start"] = (world, state, config) => {
   const held = heldIn(town)
   const today = todayOf(state, config)
   const all = state.guests.filter(
-    (guest) => !held.includes(guest.id) && canGo(guest, today),
+    (guest) =>
+      !held.includes(guest.id) &&
+      !regularOfGuest(state, guest.id) &&
+      canGo(guest, today),
   )
   if (all.length === 0 || !world.wayOut) return state
   const { seed } = town

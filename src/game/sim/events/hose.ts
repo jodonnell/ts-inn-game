@@ -10,6 +10,7 @@ import { burnsInADay, TANK } from "../generator"
 import { heldIn } from "../held"
 import { besideGenerator } from "../places"
 import type { WholeState } from "../state"
+import { regularOfGuest } from "../stories/regulars"
 import { told, upAndAbout, walked, withEvents, withGuest } from "./now"
 import { HOSE } from "./numbers"
 import type { Hose } from "./state"
@@ -33,7 +34,10 @@ const start: TownEvent["start"] = (world, state, config) => {
   const held = heldIn(town)
   const all = state.guests.filter(
     ({ id, room, plan }) =>
-      room !== null && plan === "stay" && !held.includes(id),
+      room !== null &&
+      plan === "stay" &&
+      !held.includes(id) &&
+      !regularOfGuest(state, id),
   )
   if (all.length === 0 || !isWorthIt(state) || !besideGenerator(world, config))
     return state

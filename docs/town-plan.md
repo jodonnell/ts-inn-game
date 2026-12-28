@@ -376,6 +376,7 @@ them do.
 - **What they want:** Silas, that the power never goes out while he has a room. Kevin, a proper breakfast. Judith, a blanket from the inn, given with E. Hugo, to be
   talked to in the evening. Stanley, his key within 45 minutes. It is on the slip from when they said so at the desk, and for Silas once he has his room.
   Kevin stays until 10:15 at least, so that a breakfast set out in time is always in time for him.
+- None of them is ever the guest whom an event picks: with the hose, on the short walk, or with the fever.
 - **If they got it,** they add $15 to their bill, and bring something the next time as they get their key: a little fuel, coffee, water, food, wine. What they say goes by it too.
   Whoever never got a room comes back all the same, says so, and that visit doesn't count.
 - From 18:00 they sit in the lobby for a while, and each has something to tell once on every visit. After the third they leave something on the shelf, however it went.

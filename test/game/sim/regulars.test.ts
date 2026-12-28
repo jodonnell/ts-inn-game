@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest"
 import { stateOf } from "@/src/game/sim/check"
 import { HELP_THEMSELVES } from "@/src/game/sim/breakfast"
-import { FIRST_DAY } from "@/src/game/sim/config"
+import { FIRST_DAY, TOWN_CONFIG } from "@/src/game/sim/config"
+import { fever } from "@/src/game/sim/events/fever"
+import { hose } from "@/src/game/sim/events/hose"
+import { wentOut } from "@/src/game/sim/events/wentOut"
 import type { WholeState } from "@/src/game/sim/state"
 import { innHas } from "@/src/game/sim/storeroom"
 import {
@@ -435,6 +438,30 @@ describe("in the evening", () => {
     })
     isRight(down)
     expect(guestOf(after(down, 100), "hugo")!.plan).toBe("sit")
+  })
+})
+
+describe("what happens at the inn", () => {
+  const BY_ID = { hose, wentOut, fever }
+  it.each(["hose", "wentOut", "fever"] as const)("isn't theirs: %s", (id) => {
+    const state = staying("silas", {}, id === "hose" ? 23 : 15)
+    const who = regularOf(state, "silas").guest
+    const day = todayOf(state, CONFIG)
+    const alone = {
+      ...state,
+      guests: state.guests
+        .filter((guest) => guest.id === who)
+        .map((guest) => ({
+          ...guest,
+          plan: "stay" as const,
+          checksOut: day + 2,
+          place: innWorld.guestRooms[guest.room!].guestDestination,
+        })),
+    }
+    const starts = (now: WholeState) =>
+      BY_ID[id].start(innWorld, now, TOWN_CONFIG).town!.events?.[id]
+    expect(starts(withTown(alone, { stories: undefined }))).toBeDefined()
+    expect(starts(alone)).toBeUndefined()
   })
 })
 

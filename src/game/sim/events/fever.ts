@@ -13,6 +13,7 @@ import { heldIn } from "../held"
 import { portionsOf, withFewer } from "../portions"
 import { isAnywhere } from "../projects"
 import type { Town, WholeState } from "../state"
+import { regularOfGuest } from "../stories/regulars"
 import { handedOver, hasAtHand } from "../storeroom"
 import type { EventLineId } from "./lines"
 import { told, upAndAbout, walked, withEvents, withGuest } from "./now"
@@ -46,6 +47,7 @@ const start: TownEvent["start"] = (world, state, config) => {
   const all = state.guests.filter(
     (guest) =>
       !held.includes(guest.id) &&
+      !regularOfGuest(state, guest.id) &&
       canFallIll(guest, today) &&
       bedOf(world, guest.room!),
   )
