@@ -8,7 +8,7 @@ import type { InputSource } from "@/src/shared/session/devices"
 
 /** No other key of the game, by where it is. */
 const KEY = "KeyX"
-/** Y, which does nothing at the inn, and has nothing to go on to on the first trip. */
+/** Y, which fast-forwards at the inn otherwise, and has nothing to go on to on the first trip. */
 const BUTTON = 3
 
 /** For how many steps it is held, a bit more than a second: nobody does so by accident. */
@@ -34,11 +34,17 @@ export const createSkipping = (
   let isKeyDown = false
   /** For how many steps it has been held. */
   let held = 0
+  /** What skips went down for that, and hasn't been let go of since. */
+  let isForSkipping = false
 
   const isPressed = () =>
     isKeyDown ||
     (document.hasFocus() &&
       gamepads().some((pad) => pad?.buttons[BUTTON]?.pressed))
+
+  const look = () => {
+    isForSkipping = isPressed() && (isForSkipping || isThere())
+  }
 
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.ctrlKey || event.metaKey || event.altKey) return
@@ -58,6 +64,7 @@ export const createSkipping = (
   return {
     update: base.update,
     takeInput(told) {
+      look()
       const input = base.takeInput(told)
       held = isThere() && isPressed() ? held + 1 : 0
       return held === HOLDS ? { ...input, choice: SKIP_OPENING } : input
@@ -66,7 +73,11 @@ export const createSkipping = (
       letGo()
       base.release()
     },
-    isFastForward: () => base.isFastForward?.() ?? false,
+    // Or a tap would skip it, and the inn would rush by right after.
+    isFastForward() {
+      look()
+      return !isForSkipping && (base.isFastForward?.() ?? false)
+    },
     offer(next) {
       isThere = next
       return () => {

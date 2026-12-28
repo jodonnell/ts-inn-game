@@ -13,6 +13,7 @@ const base = {
   update: () => {},
   takeInput: () => given,
   release: () => {},
+  isFastForward: () => true,
 }
 
 describe("holding a key to skip the opening", () => {
@@ -76,6 +77,24 @@ describe("holding a key to skip the opening", () => {
     expect(steps(2 * HOLDS)).toBe(0)
     end()
     expect(skipping.share()).toBe(0)
+  })
+
+  it("doesn't fast-forward by what skips, until that was let go of", () => {
+    const { skipping, pad, steps } = start()
+    let isThere = true
+    skipping.offer(() => isThere)
+    expect(skipping.isFastForward?.()).toBe(true)
+    pad.buttons[3] = true
+    expect(skipping.isFastForward?.()).toBe(false)
+    expect(steps(HOLDS)).toBe(1)
+    isThere = false
+    steps(1)
+    expect(skipping.isFastForward?.()).toBe(false)
+    pad.buttons[3] = false
+    steps(1)
+    pad.buttons[3] = true
+    steps(1)
+    expect(skipping.isFastForward?.()).toBe(true)
   })
 
   it("leaves all else as it is", () => {
