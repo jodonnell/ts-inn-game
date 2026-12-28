@@ -37,8 +37,12 @@ export type LootId =
   /** The odd one, of which there is only one. */
   | "trophy"
 
-/** Whom one can bring home. */
-export type RescuedId = "baker"
+/**
+ * Whom one can bring home, in this order: whoever is the first of them who isn't there yet is
+ * the only one who waits out there.
+ */
+export const RESCUED = ["baker"] as const
+export type RescuedId = (typeof RESCUED)[number]
 
 /** How dangerous it is, from what is next to the inn to what is furthest from it. */
 export type Danger = 1 | 2 | 3 | 4

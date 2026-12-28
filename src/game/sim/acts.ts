@@ -4,7 +4,6 @@ import { isOut } from "./people"
 import type { Config } from "@/src/sim/config"
 import { trayOf } from "@/src/sim/cooking"
 import { interactionsOf } from "@/src/sim/interaction"
-import { isKitchenOpen } from "@/src/sim/kitchen"
 import { moneyOf, withCost, withEarned } from "@/src/sim/money"
 import { dayOf } from "@/src/sim/clock"
 import type { Player } from "@/src/sim/state"
@@ -27,7 +26,8 @@ import { favorActOf, giveFavor, type SmallThing } from "./favors"
 import { isAtGenerator, lacksFor, refuel } from "./generator"
 import { breakfastActOf, doBreakfast, type AtBreakfast } from "./breakfast"
 import { doEventAct, eventActOf, type EventAct } from "./events/acts"
-import type { Town } from "./state"
+import { isResident, RESIDENTS, residentsIn, withResident } from "./residents"
+import type { Talk, Town } from "./state"
 import { canOpenShop, withShopOpen } from "./shopByDay"
 import { innHas, isAtChest, opened, takenOut } from "./storeroom"
 
@@ -35,8 +35,6 @@ import { innHas, isAtChest, opened, takenOut } from "./storeroom"
  * What E does at the inn that has to do with the town. It goes before what E does in the usual
  * game where somebody has news or a deal to offer, and after it for all else.
  */
-
-export const BAKER = "baker"
 
 export type Act =
   | Readonly<{ kind: "talk"; who: string; line: LineId }>
@@ -80,23 +78,22 @@ export const placeOfTalker = (
   { guests, town }: Pick<WholeState, "guests" | "town">,
   who: string,
 ): Place | null =>
-  who === BAKER
-    ? (town?.baker?.place ?? null)
+  isResident(who)
+    ? (town?.residents[who]?.place ?? null)
     : (guests.find(({ id }) => id === who)?.place ?? null)
 
 /** What somebody would say to this player now, and whether it is news to them. */
 export const lineFor = (
   world: World,
-  town: Town,
+  state: WholeState,
   who: string,
   playerId: string,
   config: Config,
-  /** Whether there is a kitchen for the baker to work in. */
-  hasKitchen = true,
 ): Readonly<{ line: LineId; isNews: boolean }> | null => {
   const news = (line: LineId) => ({ line, isNews: true })
   const old = (line: LineId) => ({ line, isNews: false })
-  const { patient, teller, baker, heard, stock } = town
+  const town = state.town!
+  const { patient, teller, residents, heard, stock } = town
   if (who === teller) return news("tellerTells")
   if (who === patient?.id) {
     if (patient.thanked) return null
@@ -107,14 +104,17 @@ export const lineFor = (
       ? old("patientWaits")
       : news("patientAsks")
   }
-  if (who !== BAKER || !baker) return null
-  if (!town.thanked.includes(playerId)) return news("bakerThanks")
-  if (!heard.includes("villa")) return news("bakerTells")
-  const works = findRoom(world, baker.place) === world.kitchen
-  void config
-  if (!works) return old(hasKitchen ? "bakerRests" : "bakerHasNoOven")
-  const hasBread = (town.bread?.loaves ?? 0) > 0 || innHas(town, "flour") > 0
-  return old(hasBread ? "bakerBakes" : "bakerHasNoFlour")
+  const one = isResident(who) ? residents[who] : undefined
+  if (!one || !isResident(who)) return null
+  const { thanks, tells, says, worksAt, canWork } = RESIDENTS[who]
+  if (!one.thanked.includes(playerId)) return news(thanks)
+  const { hears } = lineOf(tells)
+  if (hears && !heard.includes(hears)) return news(tells)
+  if (!canWork(state, config)) return old(says(town, "cannot"))
+  const work = worksAt(world, config)
+  const isThere =
+    work !== null && findRoom(world, one.place) === findRoom(world, work)
+  return old(says(town, isThere ? "work" : "rest"))
 }
 
 /** What it costs, and whether that is there. */
@@ -197,13 +197,16 @@ export const actOf = (
   const gives = favorActOf(world, state, player, config)
   if (gives) return { kind: "give", what: gives }
   if (event?.isNews) return { kind: "event", act: event }
-  const near = [BAKER, town.patient?.id, town.teller]
+  const near = [
+    ...residentsIn(town).map(([id]) => id),
+    town.patient?.id,
+    town.teller,
+  ]
     .filter((who) => who !== undefined)
     .map((who) => ({ who, at: placeOfTalker(state, who) }))
     .filter(({ at }) => at && isBeside(world, at, place, TALKS, config))
     .flatMap(({ who }) => {
-      const hasKitchen = isKitchenOpen(state, config)
-      const said = lineFor(world, town, who, id, config, hasKitchen)
+      const said = lineFor(world, state, who, id, config)
       return said ? [{ who, ...said }] : []
     })
   const news = near.find(({ isNews }) => isNews)
@@ -258,11 +261,19 @@ export const hearing = (town: Town, hears: HeardId | undefined): Town =>
 const saying = (
   state: WholeState,
   town: Town,
-  line: LineId,
+  { who, line }: Pick<Talk, "who" | "line">,
   playerId: string,
   config: Config,
 ): WholeState => {
   const next = hearing(town, lineOf(line).hears)
+  const one = isResident(who) ? next.residents[who] : undefined
+  if (one && isResident(who) && line === RESIDENTS[who].thanks)
+    return {
+      ...state,
+      town: withResident(next, who, {
+        ...{ ...one, thanked: [...one.thanked, playerId] },
+      }),
+    }
   const day = dayOf(timeOf(state, config), config)
   switch (line) {
     case "patientGets":
@@ -285,11 +296,6 @@ const saying = (
       void _
       return { ...state, town: rest }
     }
-    case "bakerThanks":
-      return {
-        ...state,
-        town: { ...next, thanked: [...next.thanked, playerId] },
-      }
     default:
       return { ...state, town: next }
   }
@@ -315,7 +321,7 @@ export const doAct = (
   switch (act.kind) {
     case "talk": {
       const { who, line } = act
-      const said = saying(state, town, line, playerId, config)
+      const said = saying(state, town, act, playerId, config)
       const talks = {
         ...said.town!.talks,
         [playerId]: { who, line, page: 0 },

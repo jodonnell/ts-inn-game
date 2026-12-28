@@ -153,7 +153,13 @@ describe("the baker in an inn without a kitchen", () => {
   const withBaker = (state: WholeState) =>
     withThings(
       withTown(state, {
-        baker: { since: FIRST_DAY, place: { ...state.players[0].place } },
+        residents: {
+          baker: {
+            since: FIRST_DAY,
+            place: { ...state.players[0].place },
+            thanked: [],
+          },
+        },
       }),
       ["flour"],
     )
@@ -162,10 +168,10 @@ describe("the baker in an inn without a kitchen", () => {
     const lobby = roomAt(world, world.desk)
     let state = until(
       withBaker(atTime(start(), 8 * 60)),
-      ({ town }) => town!.baker!.seat !== undefined,
+      ({ town }) => town!.residents.baker!.seat !== undefined,
     )
     state = after(atTime(state, 13 * 60), 600)
-    expect(findRoom(world, state.town!.baker!.place)).toBe(lobby)
+    expect(findRoom(world, state.town!.residents.baker!.place)).toBe(lobby)
     expect(state.town!.bread).toBeUndefined()
     expect(innHas(state.town!, "flour")).toBe(1)
   })

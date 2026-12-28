@@ -12,6 +12,7 @@ import type { MapId } from "@/src/outside/combat/sim/yard/arena"
 import type { LootId } from "@/src/outside/town/sim/place"
 import type { Bag } from "@/src/outside/town/sim/state"
 import { isOut } from "@/src/game/sim/people"
+import { isResident } from "@/src/game/sim/residents"
 import { innHas, storeOf } from "@/src/game/sim/storeroom"
 import { hasNoFood, isDry } from "@/src/game/sim/supplies"
 import { daysLeft } from "@/src/game/sim/generator"
@@ -74,9 +75,9 @@ export type HomeHud = Readonly<{
   map?: MapId
 }>
 
-const isDone = ({ patient, baker, had }: Town, id: HeardId): boolean => {
+const isDone = ({ patient, residents, had }: Town, id: HeardId): boolean => {
   if (id === "medicine") return patient?.since !== undefined
-  if (id === "baker") return baker !== undefined
+  if (isResident(id)) return residents[id] !== undefined
   // What lies in it is there only for as long as nobody has brought any: see drawn.ts.
   if (id === "fridge") return had.includes("food")
   return had.includes("painting")
@@ -176,10 +177,10 @@ export const homeHudOf = (
 
 /** What was brought home, for it to be counted up piece by piece, the best at the end. */
 export const newsOf = (
-  { kind, brought, baker, at }: NightNews,
+  { kind, brought, rescued, at }: NightNews,
   bags: HomeHud["bags"],
 ) => ({
-  ...{ kind, at, hasBaker: baker === true },
+  ...{ kind, at, rescued },
   pieces: brought
     .toSorted((one, other) => FOUND[one].worth - FOUND[other].worth)
     .map((what) => ({ what, ...FOUND[what] })),

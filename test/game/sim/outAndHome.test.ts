@@ -248,14 +248,14 @@ describe("coming home", () => {
           captive: { ...night.captive!, ...place, does: "follows" },
         },
       })
-    expect(home.town!.baker).toBeUndefined()
+    expect(home.town!.residents.baker).toBeUndefined()
     const both = until(following(near), isHome)
-    expect(both.town!.baker).toBeDefined()
+    expect(both.town!.residents.baker).toBeDefined()
     // They come in from anywhere if one waits in the door for them.
     // At the other end of the lot, clear of the wing
     const away = { x: near.x + 9 * 3200, y: near.y - 6 * 3200 }
     const far = until(following(away), isHome)
-    expect(far.town!.baker).toBeDefined()
+    expect(far.town!.residents.baker).toBeDefined()
   })
 })
 

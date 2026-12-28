@@ -10,7 +10,10 @@ import type {
 import { innWorld } from "@/src/sim/rooms"
 import type { WholeState } from "@/src/game/sim/state"
 import { tick } from "@/src/game/sim/tick"
-import { actOf, BAKER, placeOfTalker, type Act } from "@/src/game/sim/acts"
+import { actOf, placeOfTalker, type Act } from "@/src/game/sim/acts"
+import { RESIDENTS, residentsIn } from "@/src/game/sim/residents"
+import { lineOf } from "@/src/outside/town/sim/lines"
+import type { RescuedId } from "@/src/outside/town/sim/place"
 import { arenasOf } from "@/src/outside/town/sim/arenas"
 import { bagBeside } from "@/src/outside/town/sim/bags"
 import { CONFIG } from "@/src/sim/config"
@@ -52,7 +55,7 @@ import { FLOOR, OPEN, stepTo, waysFrom } from "../../sim/bots"
 /*
  * Bots that play the town as people might: by day they listen, look after who is hurt, serve
  * the bread and lie down until the evening. At night they look into some things on the way,
- * free the baker and see that they get home. They see who is near with nothing between, a
+ * free whoever is shut in out there and see that they get home. They see who is near with nothing between, a
  * fifth of a second late, and don't aim quite right.
  */
 
@@ -70,7 +73,7 @@ export type Style = Readonly<{
   careful: number
   /** Whether they roll out of the way at all. */
   canRoll: boolean
-  /** So many things they look into on the way, before the baker and after. */
+  /** So many things they look into on the way, before they free somebody and after. */
   looks: number
 }>
 export const CAREFUL: Style = {
@@ -214,12 +217,11 @@ const walking = (own: Fighter, to: Point, more: Partial<FightInput> = {}) => {
   return { ...NO_INPUT, fight: { aim: way, way, ...more } }
 }
 
-/** What they look into on this trip: what is on the way, and for the baker's sake not too much. */
+/** What they look into on this trip: what is on the way, and for the sake of who waits there not too much. */
 const plannedIn = (night: Night, style: Style): readonly Spot[] => {
-  const isBakerHome = night.captive === undefined
-  const far = isBakerHome
-    ? 60 * TILE
-    : farBetween(DOOR, TOWN.people.baker) + 6 * TILE
+  const far = night.captive
+    ? farBetween(DOOR, TOWN.people[night.captive.who]) + 6 * TILE
+    : 60 * TILE
   const near = TOWN.spots
     .map((spot) => ({ spot, off: farBetween(DOOR, middleOf(spot)) }))
     .filter(({ spot, off }) => off < far && !isEmptied(night, spot.id))
@@ -278,10 +280,11 @@ const outThere = (
   const foes = seenBy(yard, own)
   const nears = foes.filter((foe) => farBetween(foe, own) < 7.5 * TILE)
   const minute = nightMinute(state, TOWN_CONFIG)
-  const { captive: baker } = night
+  const { captive } = night
+  const waitsAt = captive && TOWN.people[captive.who]
   const isTime = minute >= DAY.warns - 30
   const isHurt = own.hearts <= style.careful
-  const follows = baker?.does === "follows" || baker?.does === "ducks"
+  const follows = captive?.does === "follows" || captive?.does === "ducks"
   const isFull = takenUp(whatIn(night.packs[id])) >= night.places - 1
   const spots = plannedIn(night, style).filter((spot) => !left.has(spot.id))
   const own_ = night.bags.find(({ owner }) => owner === id) ?? night.bags[0]
@@ -292,8 +295,8 @@ const outThere = (
       ? DOOR
       : own_ && !isFull
         ? own_
-        : baker?.does === "waits" && (spots.length === 0 || isFull)
-          ? TOWN.people.baker
+        : captive?.does === "waits" && (spots.length === 0 || isFull)
+          ? waitsAt!
           : spots.length > 0 && !isFull
             ? besideSpot(spots[0])
             : DOOR)
@@ -308,7 +311,7 @@ const outThere = (
     return walking(own, goal, { reloads: true })
   const pressing = { ...NO_INPUT, interactPressed: true, interactHeld: true }
   if (goal === own_ && bagBeside(night, own) !== null) return pressing
-  if (goal === TOWN.people.baker && farBetween(own, goal) < 1.2 * TILE)
+  if (goal === waitsAt && farBetween(own, goal) < 1.2 * TILE)
     return { ...NO_INPUT, interactHeld: true }
   if (goal !== DOOR && spots[0]) {
     if (spotBeside(TOWN, night, own)?.id === spots[0].id) return pressing
@@ -316,10 +319,11 @@ const outThere = (
     if (farBetween(own, besideSpot(spots[0])) < 0.3 * TILE)
       left.add(spots[0].id)
   }
-  // Who the baker is with waits for them to come after, and for the other in the door.
-  const isWithBaker =
-    baker !== undefined && nearest(baker, Object.values(yard.fighters)) === own
-  const isAhead = isWithBaker && farBetween(baker, own) > 4 * TILE
+  // Who they are with waits for them to come after, and for the other in the door.
+  const isWith =
+    captive !== undefined &&
+    nearest(captive, Object.values(yard.fighters)) === own
+  const isAhead = isWith && farBetween(captive, own) > 4 * TILE
   if (follows && isAhead && goal === DOOR) return NO_INPUT
   if (goal === DOOR && farBetween(own, DOOR) < 0.5 * TILE) return NO_INPUT
   return walking(own, goal)
@@ -411,9 +415,13 @@ const atHome = (state: WholeState, id: string, i: number): FightingInput => {
           (stock.medicine > 0 || !heard.includes("medicine"))))
     if (isWaited) return talkTo(patient.id)
   }
-  if (town.baker && minute > 6 * 60 && !town.thanked.includes(id))
-    return talkTo(BAKER)
-  if (town.baker && !heard.includes("villa") && i === 0) return talkTo(BAKER)
+  const lives = residentsIn(town)
+  const talker = lives.find(([who, { thanked }]) => {
+    const { hears } = lineOf(RESIDENTS[who].tells)
+    const isTold = hears !== undefined && heard.includes(hears)
+    return minute > 6 * 60 && (!thanked.includes(id) || (i === 0 && !isTold))
+  })
+  if (talker) return talkTo(talker[0])
   if (bread && bread.wanted.length > 0 && i === 0) {
     if (town.carries.includes(id))
       return (
@@ -427,7 +435,7 @@ const atHome = (state: WholeState, id: string, i: number): FightingInput => {
       )
   }
   if (town.rests.includes(id)) return NO_INPUT
-  if (minute < DAY.rests && minute > (town.baker ? 13 * 60 : 6 * 60 + 30))
+  if (minute < DAY.rests && minute > (lives.length > 0 ? 13 * 60 : 6 * 60 + 30))
     return (
       pressesFor(state, id, ({ kind }) => kind === "rest") ??
       goesTo(state, id, besideBeds(innWorld)[i])
@@ -464,8 +472,8 @@ export type NightLog = Readonly<{
 export type Log = Readonly<{
   state: WholeState
   nights: readonly NightLog[]
-  /** Which night the baker came home on, counted from 1. */
-  bakerOn: number | null
+  /** Which night each came home on who lives there now, counted from 1. */
+  foundOn: Readonly<Partial<Record<RescuedId, number>>>
   money: number
   /** How long until they were out for the first time, in seconds. */
   untilOut: number | null
@@ -495,7 +503,7 @@ export const playTown = (
   const seen: WholeState[] = []
   const logs: NightLog[] = []
   const left = new Map(ids.map((id) => [id, new Set<string>()]))
-  let bakerOn: number | null = null
+  const foundOn: Partial<Record<RescuedId, number>> = {}
   let untilOut: number | null = null
   let began = first.step
   let hurt = 0
@@ -542,7 +550,7 @@ export const playTown = (
       for (const each of next.town!.news![id].brought)
         brought += FOUND[each].worth / back.length
     if (isOut && !next.yard) {
-      const { news, baker } = next.town!
+      const { news } = next.town!
       const bags = state.town!.night!.bags.length
       logs.push({
         ...{
@@ -554,7 +562,7 @@ export const playTown = (
         brought,
         fetched: hadBag && bags === 0,
       })
-      if (baker && bakerOn === null) bakerOn = logs.length
+      for (const [who] of residentsIn(next.town!)) foundOn[who] ??= logs.length
     }
     state = next
     const minute = minuteOf(state)
@@ -562,7 +570,7 @@ export const playTown = (
     if (logs.length >= nights && (isNightOnly || isOver)) break
   }
   return {
-    ...{ state, nights: logs, bakerOn, untilOut },
+    ...{ state, nights: logs, foundOn, untilOut },
     money: moneyOf(state),
   }
 }

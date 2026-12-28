@@ -47,7 +47,7 @@ import {
 import { eventInTown, TOWN_TRIALS } from "@/src/game/sim/events/tryOut"
 import { storeOf } from "@/src/game/sim/storeroom"
 import { innOf, streetOf } from "@/src/game/session/apart"
-import { withHousemates } from "@/src/game/sim/home"
+import { withHousemates } from "@/src/game/sim/residents"
 import { isOut } from "@/src/game/sim/people"
 import {
   asOfMorning,

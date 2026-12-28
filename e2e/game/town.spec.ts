@@ -159,7 +159,7 @@ test("one comes home with the baker, and sees what was brought", async ({
   await expect(news.locator(".meanwhile")).not.toBeEmpty()
   const { yard, town, players } = await stateOf(page)
   expect(yard).toBeUndefined()
-  expect(town!.baker).toBeDefined()
+  expect(town!.residents.baker).toBeDefined()
   // It isn't midnight yet, so they are up, and the clock is seen.
   expect(players[0].inBed).toBeUndefined()
   await expect(page.locator(".clock")).toBeVisible()

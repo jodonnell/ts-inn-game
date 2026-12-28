@@ -20,6 +20,7 @@ import { isFound, isRounds } from "@/src/outside/combat/sim/raid/check"
 import {
   isBags,
   isLeft,
+  isRescued,
   isLoot,
   isNight,
   isPackIn,
@@ -50,7 +51,7 @@ import type { Before, Meanwhile } from "./meanwhile"
 import { isOut, type Person } from "./people"
 import { PORTIONS } from "./portions"
 import type {
-  Housemate,
+  Resident,
   Look,
   NightNews,
   Opening,
@@ -67,8 +68,18 @@ const MOST_PLACES = placesOfPack(["backpack"])
 const MOST = 500
 const MOST_HEARTS = 100
 
-const townIn = (world: World): Is<Town> => {
+const isOneOfThem = (world: World): Is<Resident> => {
   const { isPlace, isThrough } = placesIn(world)
+  return recordOf<Resident>({
+    ...{ since: isDay, place: isPlace, through: maybe(isThrough) },
+    seat: maybe(
+      keyOf(Object.fromEntries(world.seats.map(({ id }) => [id, 0]))),
+    ),
+    thanked: setOf(isId),
+  })
+}
+
+const townIn = (world: World): Is<Town> => {
   const isRoom = keyOf(world.guestRooms)
   const isHeard = keyOf({ medicine: 0, baker: 0, villa: 0, fridge: 0 })
   return recordOf<Town>({
@@ -137,15 +148,9 @@ const townIn = (world: World): Is<Town> => {
     teller: maybe(isId),
     leaver: maybe(isId),
     unseen: maybe(isTrue),
-    baker: maybe(
-      recordOf<Housemate>({
-        ...{ since: isDay, place: isPlace, through: maybe(isThrough) },
-        seat: maybe(
-          keyOf(Object.fromEntries(world.seats.map(({ id }) => [id, 0]))),
-        ),
-      }),
-    ),
-    thanked: setOf(isId),
+    residents: recordOf<Town["residents"]>({
+      baker: maybe(isOneOfThem(world)),
+    }),
     bread: maybe(
       recordOf<NonNullable<Town["bread"]>>({
         ...{ day: isDay, loaves: whole(0, 100), coffee: maybe(isTrue) },
@@ -189,7 +194,7 @@ const townIn = (world: World): Is<Town> => {
       listed(
         recordOf<NightNews>({
           kind: keyOf({ home: 0, dawn: 0, down: 0 }),
-          ...{ at: isStep, brought: isLootList, baker: maybe(isTrue) },
+          ...{ at: isStep, brought: isLootList, rescued: maybe(isRescued) },
           meanwhile: maybe(
             recordOf<Meanwhile>({
               ...{ waits: whole(0, MOST), rings: maybe(isTrue) },

@@ -3,7 +3,7 @@ import type { GameState } from "@/src/sim/state"
 import type { MealId, WareId } from "@/src/outside/town/sim/gives"
 import type { HeardId, LineId } from "@/src/outside/town/sim/lines"
 import type { Pack } from "@/src/outside/town/sim/packing"
-import type { LootId } from "@/src/outside/town/sim/place"
+import type { LootId, RescuedId } from "@/src/outside/town/sim/place"
 import type { Bag, Night } from "@/src/outside/town/sim/state"
 import type { Left } from "@/src/outside/town/sim/trips"
 import type { Breakfast } from "./breakfast"
@@ -20,8 +20,8 @@ import type { Yard } from "@/src/outside/combat/sim/yard/state"
  * nights out there at the inn. Plain data, as all of the game's state.
  */
 
-/** Somebody brought home, who lives in the inn from then on. They are drawn like a guest. */
-export type Housemate = Readonly<{
+/** Somebody brought home, who lives in the inn from then on: see residents.ts. They are drawn like a guest. */
+export type Resident = Readonly<{
   /** The day they came, as the inn counts them. */
   since: number
   place: Place
@@ -29,6 +29,8 @@ export type Housemate = Readonly<{
   through?: Readonly<{ from: string; to: string; shut: boolean }>
   /** The seat they have, from when they are on the way to it. */
   seat?: string
+  /** Which players they have thanked for it. */
+  thanked: readonly string[]
 }>
 
 /** What became of a trip, for who came home from it. */
@@ -36,14 +38,14 @@ export type NightNews = Readonly<{
   kind: "home" | "dawn" | "down"
   at: number
   brought: readonly LootId[]
-  /** The baker came home on it. */
-  baker?: true
+  /** Who was brought home on it. */
+  rescued?: RescuedId
   /** What went on at the inn. It is missing while nobody is up who could be told. */
   meanwhile?: Meanwhile
 }>
 
 export type Talk = Readonly<{
-  /** The id of a guest, or "baker". */
+  /** The id of a guest, or of who lives here. */
   who: string
   line: LineId
   /** Which part of it, counted from 0. */
@@ -143,9 +145,8 @@ export type Town = Readonly<{
   leaver?: string
   /** Nobody has had a look into the supply closet yet, on the first morning. */
   unseen?: true
-  baker?: Housemate
-  /** Whom the baker has thanked for it. */
-  thanked: readonly string[]
+  /** Who has been brought home. Whoever isn't in it is still out there. */
+  residents: Readonly<Partial<Record<RescuedId, Resident>>>
   /** What was baked on a day: how much of it is left, and who would like some, since when. */
   bread?: Readonly<{
     day: number

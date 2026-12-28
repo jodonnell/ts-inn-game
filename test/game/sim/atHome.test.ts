@@ -6,8 +6,8 @@ import { moneyOf } from "@/src/sim/money"
 import { innWorld } from "@/src/sim/rooms"
 import type { WholeState } from "@/src/game/sim/state"
 import type { Guest } from "@/src/sim/state"
-import { actOf, BAKER, placeOfTalker, waresAt } from "@/src/game/sim/acts"
-import { withHousemates } from "@/src/game/sim/home"
+import { actOf, placeOfTalker, waresAt } from "@/src/game/sim/acts"
+import { withHousemates } from "@/src/game/sim/residents"
 import {
   BREAD,
   RECOVERY,
@@ -57,7 +57,9 @@ const today = (state: WholeState) => dayOf(timeOf(state, CONFIG), CONFIG)
 
 /** A few days with the baker at home, and the medicine, of which each is only looked at. */
 const withBaker = withTown(first, {
-  baker: { since: 0, place: bakesAt(innWorld, CONFIG)! },
+  residents: {
+    baker: { since: 0, place: bakesAt(innWorld, CONFIG)!, thanked: [] },
+  },
   stock: { ...first.town!.stock, medicine: 1, flour: 2 },
 })
 
@@ -152,23 +154,25 @@ describe("who was hurt", () => {
 describe("the baker at home", () => {
   it("is seen among the guests, and thanks who freed them, and then has news", () => {
     const seen = withHousemates(innWorld, withBaker)
-    expect(seen.guests.map(({ id }) => id)).toContain(BAKER)
+    expect(seen.guests.map(({ id }) => id)).toContain("baker")
     expect(withHousemates(innWorld, first)).toBe(first)
-    const thanked = heardOut(withBaker, BAKER)
-    expect(thanked.town!.thanked).toEqual(["ann"])
-    expect(lineOfAnn(after(besideThem(thanked, BAKER), 1, press))).toBe(
+    const thanked = heardOut(withBaker, "baker")
+    expect(thanked.town!.residents.baker!.thanked).toEqual(["ann"])
+    expect(lineOfAnn(after(besideThem(thanked, "baker"), 1, press))).toBe(
       "bakerTells",
     )
-    expect(heardOut(thanked, BAKER).town!.heard).toContain("villa")
+    expect(heardOut(thanked, "baker").town!.heard).toContain("villa")
   })
 
   it("says that there is nothing to bake in, as long as there isn't", () => {
-    const thanked = { thanked: ["ann"], heard: ["villa"] as const }
     const said = (state: WholeState) =>
-      lineOfAnn(after(besideThem(withTown(state, thanked), BAKER), 1, press))
+      lineOfAnn(after(besideThem(state, "baker"), 1, press))
     const seat = lobbySeats(innWorld).at(-1)!
-    const baker = { since: 0, seat: seat.id, place: seat.beside }
-    const inLobby = (state: WholeState) => withTown(state, { baker })
+    const baker = {
+      ...{ since: 0, seat: seat.id, place: seat.beside, thanked: ["ann"] },
+    }
+    const inLobby = (state: WholeState) =>
+      withTown(state, { residents: { baker }, heard: ["villa"] })
     expect(said(inLobby(begun(["ann"], 5, false)))).toBe("bakerHasNoOven")
     expect(said(inLobby(first))).toBe("bakerRests")
   })
@@ -179,7 +183,7 @@ describe("the baker at home", () => {
     const rooms = new Set<string>()
     for (let i = 0; i < 40; i += 1) {
       now = after(now, 100)
-      rooms.add(findRoom(innWorld, now.town!.baker!.place)!)
+      rooms.add(findRoom(innWorld, now.town!.residents.baker!.place)!)
       expect(stateOf(now, innWorld)).not.toBeNull()
     }
     expect(rooms).toContain(findRoom(innWorld, works))
@@ -197,7 +201,12 @@ describe("the baker at home", () => {
       3000,
     )
     const [{ guest }] = wanted.town!.bread!.wanted
-    const thanked = withTown(wanted, { thanked: ["ann"], heard: ["villa"] })
+    const thanked = withTown(wanted, {
+      residents: {
+        baker: { ...wanted.town!.residents.baker!, thanked: ["ann"] },
+      },
+      heard: ["villa"],
+    })
     const has = after(withAt(thanked, bakesAt(innWorld, CONFIG)!), 1, press)
     expect(has.town!.carries).toEqual(["ann"])
     expect(has.town!.bread!.loaves).toBe(BREAD.loaves - 1)

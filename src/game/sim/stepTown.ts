@@ -17,9 +17,7 @@ import {
 import { stepBreakfast } from "./breakfastTime"
 import { TOWN_CONFIG } from "./config"
 import {
-  keptSeatsOf,
   released,
-  stepBakersDay,
   stepBread,
   stepLeaver,
   stepLook,
@@ -27,6 +25,7 @@ import {
   withHeld,
   withoutTheirCalls,
 } from "./home"
+import { keptSeatsOf, stepResidents } from "./residents"
 import { stepDinners, withDinnerBrought } from "./dinner"
 import { withoutReports } from "./shopByDay"
 import { DAY } from "@/src/outside/town/sim/hours"
@@ -139,7 +138,7 @@ const goersOf = (
 }
 
 /**
- * The inn a step on, in which nobody takes the seat of the baker, or of who is held, and no hours
+ * The inn a step on, in which nobody takes the seat of who lives here, or is held, and no hours
  * go by at once while somebody is out.
  */
 const stepInn = (
@@ -211,9 +210,7 @@ const stepInside = (
     stepped.step - was.step,
   )
   const eventful = stepEvents(world, was, better, config)
-  const about = stepBakersDay(
-    ...([world, eventful, eventful.town!, wasNight, config] as const),
-  )
+  const about = stepResidents(world, eventful, wasNight, config)
   const baked = stepBread(about, stepFavors(world, about, config), config)
   const { errands: _, ...rest } = baked
   void _

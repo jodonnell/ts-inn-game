@@ -70,7 +70,7 @@ export const firstMorning = (
     tank: TANK.small,
     ...{ chest: [], packs: {}, owns: [], meals: {} },
     ...{ had: [], bags: [], heard: [] },
-    ...{ thanked: [], carries: [], talks: {}, rests: [] },
+    ...{ residents: {}, carries: [], talks: {}, rests: [] },
     unseen: true,
   }
   const leaver = state.guests[0]?.id

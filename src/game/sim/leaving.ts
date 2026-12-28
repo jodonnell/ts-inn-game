@@ -44,6 +44,7 @@ import { chance } from "@/src/outside/combat/sim/yard/chance"
 import { withTips } from "./barter"
 import { packAtHome, storeOf } from "./storeroom"
 import { afterTrip } from "./events/seeking"
+import { newResident, nextToFind } from "./residents"
 import type { NightNews, Town, WholeState } from "./state"
 
 /* From the inn into the street, and back home. */
@@ -94,7 +95,7 @@ const streetFor = (
   return beginStreet(map, {
     ...{ ...going, isFirst, ...(left && { left }) },
     seed: chance(town.seed, which, nights, 2 ** 32),
-    ...(!town.baker && { captive: "baker" as const }),
+    captive: nextToFind(town),
     bags: town.bags,
     // What the inn uses up is there each night, and so is medicine until it is given. What was
     // lost before it was built in is there again.
@@ -310,7 +311,8 @@ export const comeIn = (
   )
   const town = withStored(supplied, packs, isIn)
   const map = mapOf(rest.map)
-  const isBakerNew = ids.some(isIn) && comesIn(map, street.night.captive)
+  const found = street.night.captive
+  const rescued = ids.some(isIn) && comesIn(map, found) ? found.who : undefined
   const players = [...paid.players]
   players.forEach((each, i) => {
     if (!comes(each.id)) return
@@ -324,14 +326,14 @@ export const comeIn = (
   // The staff is paid as a day is over, which it is for who lies down until the morning.
   const isDayOver = ids.some((id) => !isUp(id)) && awake >= DAY.midnight
   const { spent } = isDayOver ? payWages(paid, day, config) : paid
-  // The baker comes in with whoever is on their feet.
+  // Whoever is brought home comes in with whoever is on their feet.
   const { place } =
     players.find(({ id }) => isUp(id)) ?? players.find(({ id }) => comes(id))!
   const news = ids.map((id) => [
     id,
     {
       ...{ kind: how, at: state.step, brought: isNew },
-      ...(isBakerNew && isIn(id) && { baker: true as const }),
+      ...(rescued && isIn(id) && { rescued }),
     },
   ])
   const isFetched = ids.some(isIn) && comesIn(map, street.night.stray)
@@ -353,14 +355,19 @@ export const comeIn = (
         : {
             night: {
               ...nightOn,
-              ...(!isBakerNew && captive && { captive }),
+              ...(!rescued && captive && { captive }),
               ...(!isFetched && stray && { stray }),
             },
           }),
       // Whatever still lay there as the trip ended is gone for good.
       bags: [...town.bags, ...leftBehind(street.yard, packs, isIn)],
       meals: without(town.meals, ids),
-      ...(isBakerNew && { baker: { since: day + 1, place } }),
+      ...(rescued && {
+        residents: {
+          ...town.residents,
+          [rescued]: newResident(day + 1, place),
+        },
+      }),
       news: {
         ...town.news,
         ...(Object.fromEntries(news) as NonNullable<Town["news"]>),

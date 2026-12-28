@@ -6,6 +6,7 @@ import {
   type CSSProperties,
 } from "react"
 import { FOUND, WARES } from "@/src/outside/town/sim/gives"
+import { isResident } from "@/src/game/sim/residents"
 import type { WholeState } from "@/src/game/sim/state"
 import type { Meanwhile } from "@/src/game/sim/meanwhile"
 import { numberOf } from "@/src/ui/hud/places"
@@ -114,7 +115,7 @@ const News = ({
   text: TownWords
   play?: (piece: "piece" | "all") => void
 }>) => {
-  const { kind, pieces, total, left, hasBaker } = newsOf(news, bags)
+  const { kind, pieces, total, left, rescued } = newsOf(news, bags)
   const [shown, setShown] = useState(0)
   const [isOver, setIsOver] = useState(false)
   const many = pieces.length
@@ -138,7 +139,7 @@ const News = ({
           {meanwhileText(news.meanwhile, world, text)}
         </p>
       )}
-      {hasBaker && <p className="baker">{text.people.baker.came}</p>}
+      {rescued && <p className="came">{text.people[rescued].came}</p>}
       {many === 0 && left.length === 0 && <p>{text.news.nothing}</p>}
       <ul>
         {pieces.slice(0, shown).map(({ what, worth, rarity }, i) => (
@@ -257,7 +258,7 @@ export const TownHud = ({
       {talk && overTalker && (
         <Floating pictures={pictures} by={overTalker} clearOfClock>
           <div className="town-talk note" aria-live="polite">
-            {talk.who === "baker" && <b>{text.people.baker.name}</b>}
+            {isResident(talk.who) && <b>{text.people[talk.who].name}</b>}
             <p>{text.lines[talk.line][talk.page]}</p>
             <small>
               <kbd>E</kbd> {talk.isLast ? text.does.end : text.does.goOn}

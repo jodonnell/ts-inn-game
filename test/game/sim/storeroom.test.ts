@@ -168,7 +168,9 @@ it("has the baker take flour and coffee out of the chest", () => {
   const state = begun()
   const day = dayOf(timeOf(state, CONFIG), CONFIG)
   const baking = withTown(state, {
-    baker: { since: 0, place: bakesAt(innWorld, CONFIG)! },
+    residents: {
+      baker: { since: 0, place: bakesAt(innWorld, CONFIG)!, thanked: [] },
+    },
     bread: { day: day - 1, loaves: 0, wanted: [], had: [] },
     chest: chestOf(["flour", "flour", "coffee"]),
   })
@@ -238,7 +240,9 @@ describe("by day", () => {
     const state = atTime(begun(both), MINUTES_PER_DAY + hour * 60)
     const day = dayOf(timeOf(state, CONFIG), CONFIG)
     return withTown(state, {
-      baker: { since: 0, place: bakesAt(innWorld, CONFIG)! },
+      residents: {
+        baker: { since: 0, place: bakesAt(innWorld, CONFIG)!, thanked: [] },
+      },
       bread: { day: day - 1, loaves: 0, wanted: [], had: [] },
       ...more,
     })
