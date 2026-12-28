@@ -1,7 +1,7 @@
 import { dayOf, timeAfter, timeOf } from "./clock"
 import type { Config } from "./config"
 import { untouchedDoors } from "./doors"
-import { isProject } from "./projects"
+import { isProject, projectsOf } from "./projects"
 import { withFilth } from "./reopening"
 import { innWith } from "./rooms"
 import type { GameState } from "./state"
@@ -55,11 +55,20 @@ export const growthOf = (world: World): readonly World[] => {
   ]
 }
 
-/** The inn that a state's will be once the next wing opens that has been bought, if any has. */
+/**
+ * The inn that a state's will be once the next wing opens that has been bought, or whose way in
+ * is being cleared, if there is any.
+ */
 export const comingInn = (
   world: World,
-  { wings }: Wings,
+  state: Wings & Pick<GameState, "projects">,
 ): World | undefined => {
+  const { wings } = state
+  const cleared = projectsOf(state).find(
+    ([id, { stage, paid }]) =>
+      stage === 0 && paid && Object.hasOwn(world.wings ?? {}, id),
+  )
+  if (cleared) return innWith([...Object.keys(wings ?? {}), cleared[0]])
   const bought = Object.entries(wings ?? {}).filter(
     ([name]) => world.wings && Object.hasOwn(world.wings, name),
   )

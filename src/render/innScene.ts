@@ -22,6 +22,7 @@ import { createLooseThings, spotOn } from "./looseThings"
 import { createMudView } from "./mudView"
 import { createProps } from "./props"
 import { roomsInView } from "@/src/sim/doors"
+import { isUnlit } from "@/src/sim/projects"
 import { growthOf } from "@/src/sim/wings"
 import { setsInView } from "./inView"
 import type { IsRung } from "./deskBell"
@@ -295,9 +296,12 @@ export const createInnScene = (
         )
       }
       // Before the lights, which are off there
-      const dark = others.flatMap(
-        (each) => each.dark?.(current, shown, reducedMotion) ?? [],
-      )
+      const dark = [
+        ...others.flatMap(
+          (each) => each.dark?.(current, shown, reducedMotion) ?? [],
+        ),
+        ...shown.filter((name) => isUnlit(stage.world, current, name)),
+      ]
       light.showDark(current, shown, dark)
       const spot = viewer ? toSpace(viewer.place, 0, config) : null
       const now = light.showLight(frame, reducedMotion, spot, shown)

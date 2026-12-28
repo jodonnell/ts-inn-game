@@ -1,6 +1,8 @@
 import { Group } from "three"
 import { weekdayOf, type Weekday } from "@/src/sim/clock"
+import type { Config } from "@/src/sim/config"
 import type { GameState } from "@/src/sim/state"
+import type { Wing } from "@/src/sim/world"
 import { nailedBoard } from "./barePatches"
 import { join, block, cover } from "@/src/shared/render/shapes"
 import { nameSign } from "./signs"
@@ -11,6 +13,8 @@ import { DOOR, placeOfDoor } from "./walls"
  * Where a wing is being built: its doorway in the wall of a room that there is, with a dust
  * sheet over it, boards across, and a note of the day on which it opens. It is seen from
  * when the wing is bought until that is open. All of it is made at the start.
+ *
+ * One that is won back by hand has none of the note: see wingWorks.ts.
  */
 
 /** What the note says, for each day of the week. */
@@ -25,10 +29,10 @@ const FOLDS = 9
 const TALL = 1.3
 const WIDE = DOOR.width + 2 * DOOR.frame
 /** How far its timber goes to both sides of the middle of the wall */
-const DEEP = 0.2
+export const DEEP = 0.2
 
-/** All but the note, around the middle of the doorway, facing the south. */
-const siteShape = () => {
+/** All but the note, around the middle of the doorway, facing the south, with so many boards. */
+export const siteShape = (boards = 2) => {
   const post = (x: number, width: number, bottom: number, height: number) =>
     cover(
       block(
@@ -55,11 +59,13 @@ const siteShape = () => {
         ...(["plain", 0.95] as const),
       )
     }),
-    ...[0.09, -0.12].flatMap((tilt, i) =>
-      nailedBoard(WIDE, DEEP + 0.06 + 0.024 * i, PLANKS[i], 0.16).map((shape) =>
-        shape.rotateZ(tilt).translate(0, [0.24, 0.42][i], 0),
+    ...[0.09, -0.12]
+      .slice(0, boards)
+      .flatMap((tilt, i) =>
+        nailedBoard(WIDE, DEEP + 0.06 + 0.024 * i, PLANKS[i], 0.16).map(
+          (shape) => shape.rotateZ(tilt).translate(0, [0.24, 0.42][i], 0),
+        ),
       ),
-    ),
   ])
 }
 
@@ -70,6 +76,17 @@ const noteShape = (words: string) =>
     }),
   )
 
+/** Where a doorway is to be, for what is made around the middle of one that faces the south. */
+export const groupAt = (site: NonNullable<Wing["site"]>, config: Config) => {
+  const { facing, wall, middle } = placeOfDoor(site, false, config)
+  const isAlongX = facing === "south" || facing === "north"
+  const group = new Group()
+  group.position.set(isAlongX ? middle : wall, 0, isAlongX ? wall : middle)
+  // The note is on the side that one sees, which of a low wall is the back.
+  group.rotation.y = isAlongX ? 0 : Math.PI / 2
+  return group
+}
+
 export const createBuildingSites = (
   { world, config, roomOf, materialOf, meshOf }: Stage,
   map: string,
@@ -79,12 +96,7 @@ export const createBuildingSites = (
   const sites = Object.entries(world.wings ?? {}).flatMap(
     ([wing, { hallway, site }]) => {
       if (site?.room !== map || Object.hasOwn(world.rooms, hallway)) return []
-      const { facing, wall, middle } = placeOfDoor(site, false, config)
-      const isAlongX = facing === "south" || facing === "north"
-      const group = new Group()
-      group.position.set(isAlongX ? middle : wall, 0, isAlongX ? wall : middle)
-      // The note is on the side that one sees, which of a low wall is the back.
-      group.rotation.y = isAlongX ? 0 : Math.PI / 2
+      const group = groupAt(site, config)
       group.visible = false
       const add = (
         ...[shape, name]: [ReturnType<typeof siteShape>, string]

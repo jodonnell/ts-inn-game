@@ -5,97 +5,32 @@ import { doorTowards } from "@/src/sim/doors"
 import { interactionsOf } from "@/src/sim/interaction"
 import { litterIn } from "@/src/sim/litter"
 import { roomsToGiveIn } from "@/src/sim/openRooms"
-import {
-  isUnlit,
-  placeOfWork,
-  projectsAtFirst,
-  stageOf,
-  withProjects,
-  type ProjectId,
-} from "@/src/sim/projects"
+import { isUnlit, type ProjectId } from "@/src/sim/projects"
 import { nextRepair } from "@/src/sim/repairs"
 import { innWorld as world } from "@/src/sim/rooms"
 import { nextWing, waresFor } from "@/src/sim/shop"
 import type { GameState, Project } from "@/src/sim/state"
-import { worldOf } from "@/src/sim/wings"
-import { isStuck } from "@/src/sim/walking"
-import { findRoom, middleOf, roomAt, type Place } from "@/src/sim/world"
-import { frozenTick } from "./frozen"
-import { emptyInn } from "./sallysDay"
-import { HOUR } from "./saturday"
+import { comingInn, worldOf } from "@/src/sim/wings"
+import { findRoom } from "@/src/sim/world"
+import {
+  at,
+  beside,
+  built,
+  cleared,
+  lit,
+  LOBBY,
+  staged,
+  start,
+  step,
+  WING,
+  wing,
+} from "./handWing"
 import { HOLD, PRESS } from "./states"
 
 /*
  * A wing that is won back by hand rather than bought, in an inn with a town around it: its way
  * in, the light in its hallway, and then room after room. See projects.ts and wings.ts.
  */
-
-const TODAY = 2
-const WING = "east-wing"
-const wing = world.wings![WING]
-const LOBBY = roomAt(world, world.desk)
-
-const step = (state: GameState, inputs = {}): GameState => {
-  const next = frozenTick(world, state, inputs)
-  expect(stateOf(next, world)).toBe(next)
-  return next
-}
-
-/** Where somebody can stand to work on something, in the room that it is worked on from. */
-const beside = (state: GameState, id: ProjectId): Place => {
-  const inn = worldOf(world, state)
-  const { stage } = state.projects![id]
-  const place = placeOfWork(inn, id, stage, CONFIG)!
-  const { x, y } = middleOf(place)
-  const off = CONFIG.playerHalfSize + 1
-  const all = [
-    { x, y: place.y + place.height + off },
-    { x, y: place.y - off },
-    { x: place.x - off, y },
-  ].map((each) => ({ x: Math.round(each.x), y: Math.round(each.y) }))
-  return all.find((each) => {
-    const room = findRoom(inn, each)
-    const isIn = room === LOBBY || room === wing.hallway
-    return isIn && !isStuck(each, inn.rooms[room], CONFIG)
-  })!
-}
-
-const start = (players: readonly string[] = ["ann"]): GameState => {
-  const state = withProjects(
-    world,
-    emptyInn(TODAY, 12 * HOUR),
-    projectsAtFirst(world),
-  )
-  const place = beside(state, WING)
-  return { ...state, players: players.map((id) => ({ id, place })) }
-}
-
-/** With this at one of its stages, and everybody beside it. */
-const at = (state: GameState, id: ProjectId, project: Project): GameState => {
-  const next = { ...state, projects: { ...state.projects, [id]: project } }
-  const place = beside(next, id)
-  return { ...next, players: next.players.map((each) => ({ ...each, place })) }
-}
-
-/** Once the stage that this is at is done, but for a moment's work. */
-const staged = (state: GameState, id: ProjectId): GameState => {
-  const { stage } = state.projects![id]
-  const { workSteps } = stageOf(id, stage, CONFIG)!
-  let now = at(state, id, { stage, work: workSteps - 1, paid: true })
-  const isAtIt = () => now.projects![id]?.stage === stage
-  for (let i = 0; i < 20 && isAtIt(); i += 1)
-    now = step(now, { ann: i === 0 ? PRESS : HOLD })
-  expect(isAtIt()).toBe(false)
-  return now
-}
-const built = (state: GameState, id: ProjectId): GameState => {
-  let now = state
-  while (now.projects![id]) now = staged(now, id)
-  return now
-}
-
-const cleared = staged(start(), WING)
-const lit = built(cleared, WING)
 
 describe("a wing that is still to be won back", () => {
   it("is boarded up off the lobby from the first, and can be worked on there", () => {
@@ -105,6 +40,13 @@ describe("a wing that is still to be won back", () => {
     const { hold } = interactionsOf(world, state, state.players[0], CONFIG)
     expect(hold?.type).toBe("project")
     expect(findRoom(world, state.players[0].place)).toBe(LOBBY)
+  })
+
+  it("is got ready to be drawn once somebody has begun to clear its way in", () => {
+    const begun = at(start(), WING, { stage: 0, work: 1, paid: true })
+    expect(comingInn(world, start())).toBeUndefined()
+    expect(comingInn(world, begun)).toBe(worldOf(world, cleared))
+    expect(comingInn(world, cleared)).toBeUndefined()
   })
 
   it("isn't sold, nor is any floor above it, whatever the day", () => {
