@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest"
+import { WALK_ALONG } from "@/src/game/sim/events/numbers"
+import { eventInTown } from "@/src/game/sim/events/tryOut"
 import { AIR, airIs, airOf } from "@/src/game/sim/air"
 import { stateOf } from "@/src/game/sim/check"
 import { TOWN_CONFIG as CONFIG } from "@/src/game/sim/config"
@@ -334,5 +336,49 @@ describe("no air where somebody lives for good", () => {
     const later = after(atTime(morning, (48 + 12.2) * 60), 2)
     for (const who of BOTH)
       expect(["food", "water"]).not.toContain(lackOf(later, who))
+  })
+})
+
+describe("no air at all while something goes on", () => {
+  const began = (event: string, isSo: (state: WholeState) => boolean) =>
+    until(eventInTown(innWorld, { seed: 5, players: ["ann"], event }), isSo)
+  const eventsIn = (state: WholeState) => state.town!.events ?? {}
+  const airless = (state: WholeState) =>
+    after(withTown(state, { tank: 0, air: 2 }), 6)
+
+  it.each([
+    ["mr-halloway", "halloway"],
+    ["own-air", "ownAir"],
+    ["vote", "vote"],
+    ["walk-along", "walkAlong"],
+    ["one-too-many", "count"],
+  ] as const)("is the end of %s, as whoever it is about leaves", (id, key) => {
+    const during = began(id, (now) => eventsIn(now)[key] !== undefined)
+    const isIn = ({ id: who }: Readonly<{ id: string }>) =>
+      during.guests.some((each) => each.id === who && each.plan !== "out")
+    const state = airless(during)
+    expect(state.players[0].inBed).toBeDefined()
+    expect(eventsIn(state)).not.toHaveProperty(key)
+    expect(eventsIn(state)).not.toHaveProperty("homeward")
+    expect(stateOf(state, innWorld)).not.toBeNull()
+    const later = after(state, CONFIG.stepsPerDay / 8)
+    expect(lodgers(later).filter(isIn)).toEqual([])
+  })
+
+  it.each(["only-one", "receipt"])("has the visitor of %s go too", (id) => {
+    const asks = began(id, (now) => eventsIn(now).visit?.does === "asks")
+    const { visit } = eventsIn(airless(asks))
+    // While everybody sleeps they may have gone already.
+    expect(visit?.does ?? "goes").toBe("goes")
+  })
+
+  it("lets who is out for a walk come back from it as ever", () => {
+    const asks = began("walk-along", (now) => !!eventsIn(now).walkAlong)
+    const { who } = eventsIn(asks).walkAlong!
+    const alone = atTime(asks, WALK_ALONG.until)
+    const out = until(alone, ({ guests }) =>
+      guests.some(({ id, plan }) => id === who && plan === "out"),
+    )
+    expect(eventsIn(airless(out)).walkAlong?.does).toBe("alone")
   })
 })
