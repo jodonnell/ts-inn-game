@@ -17,6 +17,7 @@ import {
   type Room,
 } from "@/src/outside/town/sim/packing"
 import { atCell } from "@/src/outside/town/sim/chest"
+import { OWN_PLACES } from "@/src/outside/town/sim/gives"
 import { CHEST } from "@/src/outside/town/sim/numbers"
 import type { LootId } from "@/src/outside/town/sim/place"
 
@@ -37,7 +38,7 @@ export type Dragged = Mark &
     cell: number
     /**
      * What it is over: the cells that it would take of the backpack or the chest, or the other
-     * side, where no cell is any different.
+     * side, where no cell is any different: what lies there has no order, or this goes elsewhere.
      */
     over: (Packed & Readonly<{ fits: boolean; side: Side }>) | "there" | null
   }>
@@ -87,6 +88,8 @@ type Seen = Readonly<{
   most: number
   /** What is on the other side has places of its own there. */
   chest?: Pack
+  /** Nothing goes from one side to the other. */
+  sells?: boolean
 }>
 
 export const useDragging = (
@@ -142,12 +145,13 @@ export const useDragging = (
       const show = (next: Partial<Dragged>) => {
         const held = { ...now, ...next }
         const [pack, there] = [boxOf("pack"), boxOf("there")]
-        const { pack: lies, most, chest } = seenRef.current
+        const { pack: lies, most, chest, sells } = seenRef.current
         const isOther =
-          !chest &&
+          (!chest || OWN_PLACES.includes(what)) &&
           side === "pack" &&
           there !== undefined &&
           isIn(held.mouse, there)
+        const isTo = (other: Side) => !sells || other === side
         const own = windowRef.current
         const box = own?.getBoundingClientRect()
         now = {
@@ -164,10 +168,13 @@ export const useDragging = (
               (box?.top ?? 0) -
               (own?.clientTop ?? 0),
           },
-          over: isOther
-            ? "there"
-            : (targetOf(held, "pack", pack, lies, most) ??
-              (chest ? targetOf(held, "there", there, chest, CHEST) : null)),
+          over:
+            isOther && !sells
+              ? "there"
+              : (isTo("pack") && targetOf(held, "pack", pack, lies, most)) ||
+                (chest && isTo("there")
+                  ? targetOf(held, "there", there, chest, CHEST)
+                  : null),
         }
         setDragged(now)
       }

@@ -16,7 +16,7 @@ import type { Guest, Player } from "@/src/sim/state"
 import { distance, findRoom, type World } from "@/src/sim/world"
 import { heldIn } from "./held"
 import type { Town, WholeState } from "./state"
-import { innHas, packAtHome, takenOut } from "./storeroom"
+import { handedOver, hasAtHand } from "./storeroom"
 
 /*
  * A guest who stays for a while asks for a small thing, such as a comb, as somebody comes near.
@@ -95,19 +95,7 @@ export const favorActOf = (
   const guest = guestIn(state, favor.guest)
   if (!guest || !isThere(guest) || !isNear(world, player, guest, config))
     return null
-  return innHas(state.town!, what) > 0 ||
-    packAtHome(state.town!, player.id).some((each) => each.what === what)
-    ? what
-    : null
-}
-
-/** The town without one of these: the inn's, or else that in the backpack of this player. */
-const without = (town: Town, what: LootId, id: string): Town => {
-  const taken = takenOut(town, what)
-  if (taken) return taken
-  const pack = packAtHome(town, id)
-  const at = pack.findIndex((each) => each.what === what)
-  return { ...town, packs: { ...town.packs, [id]: pack.toSpliced(at, 1) } }
+  return hasAtHand(state.town!, player.id, what) ? what : null
 }
 
 /** The state once a player has handed it over. */
@@ -116,6 +104,8 @@ export const giveFavor = (state: WholeState, id: string): WholeState => {
   const { favor } = town
   if (!favor) return state
   const { what, guest: whose } = favor
+  const left = handedOver(town, id, what)
+  if (!left) return state
   return {
     ...state,
     guests: state.guests.map((each) =>
@@ -124,7 +114,7 @@ export const giveFavor = (state: WholeState, id: string): WholeState => {
         : each,
     ),
     town: {
-      ...without(town, what, id),
+      ...left,
       favor: { ...favor, over: "got", said: state.step },
     },
   }

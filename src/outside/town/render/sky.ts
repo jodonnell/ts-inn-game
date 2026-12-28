@@ -19,6 +19,12 @@ const HARD = 0.85
 /** What lightning adds: so much light, and this colour, by so much, to all that is far. */
 const LIGHTNING = { light: 1.7, haze: new Color(0x9db0e0), share: 0.45 }
 
+/** What a surge does: all that is far, and what comes from the sky, turns a pale green. */
+const SURGING = {
+  ...{ haze: new Color(0x9fd0a4), sky: new Color(0xa8f0b4) },
+  ...{ far: 0.7, near: 0.6, light: 0.5, mist: 0.6, lamps: 0.45 },
+}
+
 /** What is as far between two times as their share says. */
 type Mixed = Readonly<{
   sky: Color
@@ -179,7 +185,7 @@ const hourOf = (skies: Skies, now: number): Hour => {
 /** `minute` is what time it is, after any midnight. */
 export const skyAt = (
   minute: number,
-  { rain, flash }: Air = { rain: 0, flash: 0 },
+  { rain, flash, surge = 0 }: Air = { rain: 0, flash: 0 },
 ): Sky => {
   const first = HOURS.lightens
   const now = first + ((minute - first + MINUTES_PER_DAY) % MINUTES_PER_DAY)
@@ -190,13 +196,19 @@ export const skyAt = (
   )
   const wet = rain / HARD
   const far = (color: Color) =>
-    color.clone().lerp(LIGHTNING.haze, flash * LIGHTNING.share)
+    color
+      .clone()
+      .lerp(LIGHTNING.haze, flash * LIGHTNING.share)
+      .lerp(SURGING.haze, surge * SURGING.far)
   return {
     ...is,
     ...{ haze: far(is.haze), mirrored: far(is.mirrored) },
-    light: is.light - 0.12 * wet + flash * LIGHTNING.light,
+    sky: is.sky.clone().lerp(SURGING.sky, surge * SURGING.near),
+    lamps: is.lamps * (1 - SURGING.lamps * surge),
+    light:
+      is.light - 0.12 * wet + flash * LIGHTNING.light + surge * SURGING.light,
     moonlight: is.moonlight - clouded * wet,
-    mist: is.mist * (1 - 0.3 * wet),
+    mist: is.mist * (1 - 0.3 * wet) + SURGING.mist * surge,
     rain,
   }
 }

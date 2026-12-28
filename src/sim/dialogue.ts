@@ -80,6 +80,11 @@ export type LineId =
   | "canFeelMyToes"
   | "dontLetItGoOut"
   | "notMovingTillSpring"
+  /** By guests in bad air: how they feel, what they shout at each other, and that they leave: see badAir.ts. */
+  | ("feelsFloorMove" | "airIsLikeSoup" | "betterSitDown")
+  | ("usesUpTheAir" | "breathesLouder" | "whyDoYouStare")
+  | ("youAreTheOne" | "itWasYou" | "whoSentYou")
+  | ("leavesTomorrow" | "packsAlready")
   /** Shouted by guests while the power is out: see outage.ts. */
   | "whoTurnedOffTheLights"
   | "cannotSeeMyHand"
@@ -604,6 +609,17 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   getOutNow: shouted(11),
   whyStillHere: shouted(25),
   leaveMeAlone: shouted(19),
+  feelsFloorMove: plain(33),
+  airIsLikeSoup: plain(33),
+  betterSitDown: plain(33),
+  usesUpTheAir: shouted(28),
+  breathesLouder: shouted(33),
+  whyDoYouStare: shouted(37),
+  youAreTheOne: shouted(22),
+  itWasYou: shouted(18),
+  whoSentYou: shouted(29),
+  leavesTomorrow: plain(31),
+  packsAlready: plain(35),
   whoTurnedOffTheLights: shouted(27),
   cannotSeeMyHand: shouted(24),
   isTheDarkExtra: shouted(31),

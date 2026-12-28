@@ -7,6 +7,7 @@ import {
   strikesAbout,
   weatherAt,
 } from "@/src/shared/sim/weather"
+import { bringsSurge } from "@/src/shared/sim/surge"
 import { STEPS_PER_SECOND } from "@/src/shared/sim/pace"
 
 /* What of the weather is seen and heard in the street. */
@@ -23,6 +24,16 @@ it("rains in the street as hard as it does anywhere", () => {
     expect(airAt(storm, now, false).rain).toBe(weatherAt(storm, now).strength)
   }
   expect(airAt(asked(5, "dry", 0), 700, false)).toEqual({ rain: 0, flash: 0 })
+})
+
+it("shows a surge in any weather", () => {
+  for (const what of ["dry", "rain"] as const) {
+    const weather = bringsSurge(asked(5, what, 600), 700)
+    const surgeAt = (now: number) => airAt(weather, now, true).surge ?? 0
+    expect(surgeAt(700 + 10)).toBeGreaterThan(surgeAt(700 - 10))
+    expect(surgeAt(700 - 10)).toBeGreaterThan(0)
+    expect(surgeAt(900)).toBe(0)
+  }
 })
 
 it("is dry where a game has no weather", () => {

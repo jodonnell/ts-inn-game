@@ -7,6 +7,8 @@ import { roomAt, type Place, type World } from "@/src/sim/world"
 import { middleOf } from "@/src/shared/sim/places"
 import { DAY } from "@/src/outside/town/sim/hours"
 import type { Town, WholeState } from "./state"
+import { handedOver, hasAtHand, packAtHome } from "./storeroom"
+import { burntIn } from "./surge"
 
 /*
  * The generator in the lean-to, which the power of the inn comes from. It burns by day, and
@@ -62,33 +64,37 @@ export const isAtGenerator = (
   )
 }
 
-/** Why no can can be poured in now, or null if one can. */
-export const lacksFor = ({
-  town,
-}: Pick<WholeState, "town">): "fuel" | "room" | null => {
-  const left = town ? TANK.holds - town.tank : 0
-  if (town && canFor(town)) return null
-  const isAny = CANS.some(({ what }) => (town?.stock[what] ?? 0) > 0)
-  return isAny || left < TANK.can ? "room" : "fuel"
+/** Why this player can pour in no can now, or null if they can. */
+export const lacksFor = (town: Town, id: string): "fuel" | "room" | null => {
+  if (canFor(town, id)) return null
+  const isAny = CANS.some(({ what }) => hasAtHand(town, id, what))
+  return isAny || TANK.holds - town.tank < TANK.can ? "room" : "fuel"
 }
 
-/** The largest of the cans there are that the tank has room for. */
-const canFor = ({ tank, stock }: Town) =>
-  CANS.find(({ what, has }) => stock[what] > 0 && tank + has <= TANK.holds)
+/** The largest can that the tank has room for: of those they carry, or else of all at hand. */
+const canFor = (town: Town, id: string) => {
+  const fit = CANS.filter(
+    ({ what, has }) =>
+      hasAtHand(town, id, what) && town.tank + has <= TANK.holds,
+  )
+  const own = packAtHome(town, id).map(({ what }) => what)
+  return fit.find(({ what }) => own.includes(what)) ?? fit[0]
+}
 
 /** The state once somebody has poured in a can, with the lights on again if they were out. */
-export const refuel = (state: WholeState, config: Config): WholeState => {
+export const refuel = (
+  state: WholeState,
+  id: string,
+  config: Config,
+): WholeState => {
   const { town } = state
-  const can = town && canFor(town)
-  if (!can) return state
+  const can = town && canFor(town, id)
+  const left = can && handedOver(town, id, can.what)
+  if (!left) return state
   return {
     ...state,
     ...(isOutOfFuel(state) && powerBack(state, config)),
-    town: {
-      ...town,
-      tank: town.tank + can.has,
-      stock: { ...town.stock, [can.what]: town.stock[can.what] - 1 },
-    },
+    town: { ...left, tank: left.tank + can.has },
   }
 }
 
@@ -104,7 +110,10 @@ export const stepGenerator = (
   const minute = minutesIntoDay(timeOf(state, config), config)
   const isDay = minute >= config.bedtime.wakeAt && minute < DAY.evening
   if (!isDay || isPowerOut(state)) return state
-  const tank = Math.max(0, town.tank - steps * burnsPerStep(state))
+  const tank = Math.max(
+    0,
+    town.tank - burntIn(state, steps) * burnsPerStep(state),
+  )
   const next = { ...state, town: { ...town, tank } }
   return tank === 0 ? runDry(next) : next
 }

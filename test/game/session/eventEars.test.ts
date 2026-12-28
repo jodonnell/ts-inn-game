@@ -1,10 +1,11 @@
 import { expect, it } from "vitest"
 import { eventInTown } from "@/src/game/sim/events/tryOut"
+import { FILTER } from "@/src/game/sim/events/numbers"
 import type { WholeState } from "@/src/game/sim/state"
 import { heardOfEvents } from "@/src/game/session/eventEars"
 import { innWorld } from "@/src/sim/rooms"
 import { insideFrontDoor } from "@/src/sim/ways"
-import { after, until, withAt, withTown } from "../sim/days"
+import { after, beside, until, withAt, withTown } from "../sim/days"
 
 /* What is heard of what the day brought. */
 
@@ -63,4 +64,19 @@ it("patters while something runs about in the pantry, and not once it curls up",
   const pantry = { ...came.town!.events!.pantry!, does: "curls" } as const
   const still = withTown(came, { events: { pantry } })
   expect(heardIn(still, 100)).toEqual([])
+})
+
+it("coughs beside the generator until the scrubber stands still or is clean", () => {
+  const coughs = until(
+    eventInTown(innWorld, { ...options, event: "filter" }),
+    ({ town }) => town?.events?.filter !== undefined,
+  )
+  const near = withAt(coughs, beside("scrubber"))
+  const heard = heardIn(near, 300)
+  expect(new Set(heard.map(({ name }) => name))).toEqual(new Set(["coughs"]))
+  const [far] = heardIn(withAt(coughs, innWorld.desk), 300)
+  expect(far.loudness).toBeLessThan(heard[0].loudness)
+  expect(heardIn(after(near, FILTER.grace), 200)).toEqual([])
+  const filter = { ...coughs.town!.events!.filter!, doneAt: coughs.step }
+  expect(heardIn(withTown(near, { events: { filter } }), 200)).toEqual([])
 })

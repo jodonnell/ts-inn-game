@@ -192,7 +192,7 @@ _Play: does one know what to do without being told? How long is it until the tit
 - [ ] 3.10 **The fever.** The hurt guest of today, as an incident: it begins on day 3, one has until the next evening, and the
       medicine lies a little further than is comfortable. Too late, and they are taken away. Nobody dies at the inn for now.
 - [x] 3.11 **The six old events** come into this game: a cold night, a storm that gets in, a leaking roof, the mouse, the dog and the thief.
-- [ ] 3.12 (Built, but for the full filter, which waits for 4.1.) **Six new events,** made for this world, each a commit of its own: see the list below. The notes count on events to keep the
+- [x] 3.12 **Six new events,** made for this world, each a commit of its own: see the list below. The notes count on events to keep the
       days fresh, and with six there would be the same ones again within a week.
 - [x] 3.13 **Rooms 4 and 5 are won back** with wood and metal from outside, by the work of 3.7.
 - [x] 3.14 **The shop is open by day,** as one is out at any time.
@@ -212,7 +212,7 @@ _Play: does one know what to do without being told? How long is it until the tit
       there or at home brings it back, neither a bandage, a friend, a night's sleep nor the next trip. Only he mends it, for $10. For two
       players each has their own. It shows beside the red ones, whole or broken, and he says so if it is broken.
 - [ ] 3.19 **He has more later on,** for money and scrap metal: a second blue heart first. It is a list in the config, for more to be added.
-- [ ] 3.20 **What one brings home is put away or sold by hand.** Nothing goes into the chest or turns into money by itself any more: it all stays in
+- [x] 3.20 **What one brings home is put away or sold by hand.** Nothing goes into the chest or turns into money by itself any more: it all stays in
       the backpack. At the chest one puts it away, and F does so with all of it at once: food, water, fuel and medicine go to their own places. Or one
       sells it to a guest who is up and near, with E: the backpack and the chest are both open then, side by side, so that something old
       can be sold out of the chest to make room for what is new. Tins, silver and paintings are no
@@ -225,13 +225,13 @@ _Play with two or three who live there: are enough rooms left to earn with? If n
 
 ### 4 The air
 
-- [ ] 4.1 **The scrubber and the air.** It runs on the generator, with no fuel of its own. Without power the air gets worse, from good to
+- [x] 4.1 **The scrubber and the air.** It runs on the generator, with no fuel of its own. Without power the air gets worse, from good to
       nothing in half a day. With power it recovers in a quarter. It shows in the corner, but only once it isn't good.
-- [ ] 4.2 **Bad air is felt** before it is dangerous: guests are dizzy, quarrel, and want to leave.
-- [ ] 4.3 **No air at all** is a setback and not the end. The guests who are left drag everybody out until it has cleared. One wakes up a day
+- [x] 4.2 **Bad air is felt** before it is dangerous: guests are dizzy, quarrel, and want to leave.
+- [x] 4.3 **No air at all** is a setback and not the end. The guests who are left drag everybody out until it has cleared. One wakes up a day
       later. They have left without paying, and some of the stores are gone. A can that is enough to start again is always there.
 - [x] 4.4 **A filter for the mask.** The first thing to make from scrap: two minutes outside, not one. Two more steps later on.
-- [ ] 4.5 **A surge.** Told of 30 seconds before by a sound and the light. Then for 40 seconds all who hunt are faster to
+- [x] 4.5 **A surge.** Told of 30 seconds before by a sound and the light. Then for 40 seconds all who hunt are faster to
       notice and come from further away. At home the scrubber needs twice the fuel. **None before the first filter is made,** as 30 seconds are
       half of a trip without one.
 - [x] 4.6 **What one carries is heard.** The fuller the backpack, the further one is heard. It shows beside it.

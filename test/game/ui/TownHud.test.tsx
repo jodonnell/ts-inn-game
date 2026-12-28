@@ -10,7 +10,7 @@ import { placeOfTalker, waresAt } from "@/src/game/sim/acts"
 import { CONFIG } from "@/src/sim/config"
 import type { Pocket } from "@/src/outside/town/session/pocket"
 import { packOf } from "@/src/outside/town/sim/packing"
-import { WARES } from "@/src/outside/town/sim/gives"
+import { FOUND, WARES } from "@/src/outside/town/sim/gives"
 import { TOWN } from "@/src/outside/town/sim/theMap"
 import { createPictures } from "@/src/ui/pictures"
 import { numberOf } from "@/src/ui/hud/places"
@@ -121,6 +121,31 @@ it("says nothing of it before anybody is up", () => {
   expect(document.querySelector(".town-news .meanwhile")).toBeNull()
 })
 
+it("says what is missing for who wakes up after there was no air left", () => {
+  const shows = (lost: readonly ("food" | "water")[]) => {
+    const news = { kind: "noAir", brought: [], at: 1, lost } as const
+    mount(withTown(begun(), { news: { ann: news } }))
+    const shown = document.querySelector(".town-news")!.textContent
+    cleanup()
+    return shown
+  }
+  const { food, water } = text.loot
+  const some = shows(["food", "food", "water"])
+  expect(some).toContain(text.news.noAir)
+  expect(some).toContain(text.news.lost([`2 × ${food}`, water]))
+  // They haven't been anywhere.
+  expect(some).not.toContain(text.news.nothing)
+  expect(shows([])).toContain(text.news.unpaid)
+})
+
+it("says that there was no air left to who comes home after it", () => {
+  const news = { kind: "home", brought: [], at: 1, lost: ["water"] } as const
+  mount(withTown(begun(), { news: { ann: news } }))
+  const shown = document.querySelector(".town-news")!.textContent
+  expect(shown).toContain(text.news.noAirLeft)
+  expect(shown).toContain(text.news.lost([text.loot.water]))
+})
+
 it.each([
   ["water", text.isDry],
   ["food", text.hasNoFood],
@@ -131,6 +156,14 @@ it.each([
   cleanup()
   mount(withTown(begun(), { stock: { ...stock, [what]: 0 } }))
   expect(screen.getByText(line)).toBeDefined()
+})
+
+it("says so once the air is bad, and nothing of it before", () => {
+  mount(begun())
+  expect(screen.queryByText(text.air.clears)).toBeNull()
+  cleanup()
+  mount(withTown(begun(), { air: 1 }))
+  expect(screen.getByText(text.air.clears)).toBeDefined()
 })
 
 it("says how long the generator lasts, and what to do once it is dry", () => {
@@ -145,6 +178,7 @@ describe("the chest", () => {
   const pocket: Pocket = {
     ...{ mark: () => null, watch: () => () => {}, pointAt() {} },
     ...{ places: () => null, choose: vi.fn(), hold: () => () => {} },
+    throwing: vi.fn(() => 0),
   }
   const chest = [
     { what: "blanket", x: 7, y: 1, isTurned: true },
@@ -154,7 +188,7 @@ describe("the chest", () => {
     ...{ chest, packs: { ann: packOf(["wine"]) } },
     looks: { ann: { since: 0 } },
   })
-  const thing = (what: "blanket" | "soap" | "wine") =>
+  const thing = (what: "blanket" | "soap" | "wine" | "food") =>
     screen.getByRole("button", { name: new RegExp(text.loot[what]) })
 
   it("shows all in it where it lies, beside the backpack", () => {
@@ -174,6 +208,39 @@ describe("the chest", () => {
   it("is shown to nobody who hasn't opened it", () => {
     mount(withTown(at, { looks: { bob: { since: 0 } } }), pocket)
     expect(screen.queryByRole("dialog")).toBeNull()
+  })
+
+  it("says that what is thrown away is gone for good, and how far that is", () => {
+    const wine = { side: "pack", i: 0 } as const
+    const marked = { ...pocket, mark: () => wine }
+    vi.mocked(pocket.throwing).mockReturnValue(0.5)
+    mount(at, marked)
+    expect(screen.getByText(text.trash)).toBeDefined()
+    expect(text.trash).toContain("for good")
+    expect(thing("wine").style.getPropertyValue("--gone")).toBe("0.5")
+    expect(thing("soap").style.getPropertyValue("--gone")).toBe("")
+    vi.mocked(pocket.throwing).mockReturnValue(0)
+  })
+
+  it("has a price on each thing beside who buys it, which a click sells", () => {
+    const [{ id: buyer }] = at.guests
+    const pack = packOf(["wine"])
+    mount(
+      withTown(at, {
+        packs: { ann: pack },
+        looks: { ann: { since: 0, buyer } },
+      }),
+      pocket,
+    )
+    expect(screen.getByRole("dialog", { name: text.sells })).toBeDefined()
+    for (const what of ["wine", "soap"] as const)
+      expect(thing(what).textContent).toBe(text.worth(FOUND[what].worth))
+    fireEvent.click(thing("wine"))
+    expect(pocket.choose).toHaveBeenLastCalledWith("sell 0 wine")
+    fireEvent.click(thing("soap"))
+    expect(pocket.choose).toHaveBeenLastCalledWith("sell 26 soap there")
+    expect(screen.getByText(text.sell)).toBeDefined()
+    expect(screen.queryByText(text.putAway)).toBeNull()
   })
 
   it("has things dragged to a cell of either side", () => {
@@ -211,8 +278,36 @@ describe("the chest", () => {
     expect(choose.mock.calls.flat()).toEqual([
       ...["drop 0 5 4", "move 0 2 1", "take 26 3 0", "move 26 0 0 there"],
     ])
+    cleanup()
+    choose.mockClear()
+    // Food goes to the larder, so no cell of the chest is its own, not even a full one.
+    mount(withTown(at, { packs: { ann: packOf(["food"]) } }), pocket)
+    fireEvent.pointerDown(thing("food"), { button: 0, ...cell("pack", 0, 0) })
+    fireEvent.pointerMove(window, cell("there", 7, 2))
+    expect(document.querySelector(".town-target")).toBeNull()
+    fireEvent.pointerUp(window, cell("there", 7, 2))
+    expect(choose.mock.calls.flat()).toEqual(["drop 0"])
+    cleanup()
+    choose.mockClear()
+    // Nothing goes from one side to the other where somebody buys it.
+    const [{ id: buyer }] = at.guests
+    mount(withTown(at, { looks: { ann: { since: 0, buyer } } }), pocket)
+    drag("wine", cell("pack", 0, 0), cell("there", 5, 4))
+    drag("soap", cell("there", 2, 3), cell("pack", 3, 0))
+    drag("wine", cell("pack", 0, 0), cell("pack", 2, 1))
+    expect(choose.mock.calls.flat()).toEqual(["move 0 2 1"])
     vi.restoreAllMocks()
   })
+})
+
+it("says on the slip that what one carries goes out again, until it is put away", () => {
+  const home = withTown(begun(), {
+    ...{ packs: { ann: packOf(["wine"]) }, unpacks: { ann: "now" as const } },
+  })
+  const show = mount(home)
+  expect(screen.getByText(text.isToUnpack)).toBeDefined()
+  show(withTown(home, { packs: { ann: [] } }))
+  expect(screen.queryByText(text.isToUnpack)).toBeNull()
 })
 
 it("asks for scrap metal alone for the filter, and says how much of it", () => {

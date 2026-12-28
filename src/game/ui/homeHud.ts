@@ -1,5 +1,6 @@
 import type { NightNews, Town, WholeState } from "@/src/game/sim/state"
 import type { Config } from "@/src/sim/config"
+import { AIR, airIs, airOf, badAirOf, isScrubbing } from "@/src/game/sim/air"
 import { actOf, type Act } from "@/src/game/sim/acts"
 import { isArm } from "@/src/outside/town/sim/arming"
 import { TOWN_CONFIG } from "@/src/game/sim/config"
@@ -11,8 +12,10 @@ import { lineOf, type HeardId, type LineId } from "@/src/outside/town/sim/lines"
 import type { MapId } from "@/src/outside/combat/sim/yard/arena"
 import type { LootId } from "@/src/outside/town/sim/place"
 import type { Bag } from "@/src/outside/town/sim/state"
+import { surgeNow } from "@/src/game/sim/surge"
+import { isPowerOut } from "@/src/sim/power"
 import { isOut } from "@/src/game/sim/people"
-import { innHas, storeOf } from "@/src/game/sim/storeroom"
+import { hasToUnpack, innHas, storeOf } from "@/src/game/sim/storeroom"
 import { hasNoFood, isDry } from "@/src/game/sim/supplies"
 import { daysLeft } from "@/src/game/sim/generator"
 import { nightMinute } from "@/src/game/sim/stepTown"
@@ -47,6 +50,12 @@ export type HomeHud = Readonly<{
   stock: readonly (readonly [LootId, number])[]
   /** For how many whole days the generator has fuel, or that the lights are out for want of it. */
   fuel: Readonly<{ isOut: boolean; days: number }>
+  /** What is told of the air, once it isn't good. */
+  air: "clears" | "airs" | "bad" | "worst" | "clogged" | null
+  /** A surge comes, or is there, in which the generator burns more. */
+  surge: "warns" | "on" | null
+  /** How pale the picture is at its edges for it, from 0 to 1. */
+  pale: number
   /** There is no water, which guests mind. */
   isDry: boolean
   /** Nor any food. */
@@ -68,6 +77,8 @@ export type HomeHud = Readonly<{
   favor: FavorHud
   /** Where something lies, by guests who had nothing else for a room. */
   tips: readonly TipShown[]
+  /** They are told that what they carry goes out again if they don't put it away. */
+  isToUnpack: boolean
   /** They haven't seen yet what there is in the supply closet. */
   isToLook: boolean
   /** The town that all of it is about, if it isn't the usual one. */
@@ -126,6 +137,16 @@ const friendIn = (
   }
 }
 
+const airTold = (state: WholeState): HomeHud["air"] => {
+  if (airIs(state) === "good") return null
+  if (isScrubbing(state)) return "clears"
+  // There was none left, and it gets better whatever they do: see noAir.ts in sim.
+  if (state.town?.airing !== undefined) return "airs"
+  // There is power, so it is the filter: see events/filter.ts in sim.
+  if (!isPowerOut(state)) return "clogged"
+  return badAirOf(state).badAir === 3 ? "worst" : "bad"
+}
+
 export const homeHudOf = (
   world: World,
   state: WholeState,
@@ -136,14 +157,18 @@ export const homeHudOf = (
   const own = state.players.find((each) => each.id === id)
   if (!town || !own || isOut(state, id)) return null
   const talk = town.talks[id]
+  const look = town.looks?.[id]
   const minute = nightMinute(state, config)
+  const { is } = surgeNow(state)
   const isOpen = minute >= DAY.opens && minute < DAY.closes
   return {
     ...(town.map && { map: town.map }),
     talk: talk
       ? { ...talk, isLast: talk.page + 1 >= lineOf(talk.line).pages }
       : null,
-    chest: town.looks?.[id] ? openChestOf(storeOf(town, [id]), id) : null,
+    chest: look
+      ? openChestOf(storeOf(town, [id]), id, look.buyer !== undefined)
+      : null,
     prompt: actOf(world, state, own, config),
     slip: town.heard.map((id) => ({ id, isDone: isDone(town, id) })),
     bags: town.bags.map((bag: Bag) => ({
@@ -156,6 +181,9 @@ export const homeHudOf = (
       return many > 0 && each !== "trophy" ? [[each, many] as const] : []
     }),
     fuel: { isOut: town.tank === 0, days: Math.floor(daysLeft(state)) },
+    air: airTold(state),
+    surge: is === "none" ? null : is,
+    pale: Math.max(0, Math.round(20 * (1 - airOf(state) / AIR.badBelow)) / 20),
     isDry: isDry(state, config),
     hasNoFood: hasNoFood(state, config),
     door: isOpen ? "open" : "closed",
@@ -170,6 +198,7 @@ export const homeHudOf = (
     breakfast: breakfastHudOf(world, state, id, config),
     favor: favorHudOf(world, state, id, config),
     tips: tipsOf(town),
+    isToUnpack: town.unpacks?.[id] === "now" && hasToUnpack(town, id),
     isToLook: town.unseen === true,
   }
 }

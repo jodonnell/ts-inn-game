@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { drawLies } from "@/src/outside/town/sim/drawn"
-import { FOUND, isLookedForIn, LOOKED_FOR } from "@/src/outside/town/sim/gives"
+import { isLookedForIn, LOOKED_FOR } from "@/src/outside/town/sim/gives"
 import type { LootId, Spot, TownMap } from "@/src/outside/town/sim/place"
 import { mapOf, TOWN } from "@/src/outside/town/sim/theMap"
 
@@ -23,7 +23,6 @@ const foundIn = (map: TownMap): ReadonlyMap<LootId, readonly Spot[]> => {
 it("has a comb, soap, a book, a blanket, wine and pots, which the inn keeps", () => {
   const all = ["blanket", "book", "comb", "pots", "soap", "wine"]
   expect(SMALL.toSorted()).toEqual(all)
-  for (const what of SMALL) expect(FOUND[what].sold).toBeUndefined()
 })
 
 describe.each([

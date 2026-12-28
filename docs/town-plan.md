@@ -23,6 +23,7 @@ In the user's words:
 | A box of water                  | A day of it for everybody. Without, guests mind by noon                                   | The slip says so as soon as one is up |
 | A trophy                        | Stands in the lobby, and is remarked on                                                   |                                       |
 | Money, wood, metal              | Money at once. Wood and metal are kept for what is made                                   | What is built lacks some              |
+| Tins, silver, paintings         | Sold to guests, by hand                                                                   |                                       |
 | A burner, and pots              | The kitchen is built with them                                                            | The stove says where one would look   |
 | Comb, soap, book, blanket, wine | Kept in the chest. One guest a day at most asks for one of them, pays more and is happier |                                       |
 
@@ -63,6 +64,7 @@ usual game has nothing of it.
 | He went out             | `?event=town-went-out`   | A guest sits near the inn. Hold E beside them, and they come along home      | They are back in the night, stand at the wall, and check out  |
 | Something in the pantry | `?event=town-pantry`     | It runs about in the supply closet by night. After a few dashes it curls up  | It eats a box of food each night                              |
 | Two of the same bed     | `?event=town-two-groups` | Two want a room, but not with the other here. Each has something for the inn | Both go                                                       |
+| The filter is full      | `?event=town-filter`     | The scrubber coughs. Hold E at it for 10 seconds. It can be left in between  | It stands still after an hour, as if there was no power       |
 
 They go on at the inn while one is out. A guest who goes for a walk then sits down out there on the same trip, where nobody sees them come, and
 comes home with whoever found them, also if the other stays out. They don't come back by themselves from beside somebody.
@@ -112,11 +114,25 @@ comes home with whoever found them, also if the other stays out. They don't come
 - It stands in the supply closet beside the larder, has 40 cells (8 by 5, `CHEST` in `numbers.ts`) and is packed by the rules
   of the backpack. All players share it. The rules are in `src/outside/town/sim/chest.ts`, and those of the inn around it in
   `src/game/sim/storeroom.ts`.
-- What comes home goes into it by itself, but for what has a place of its own (food, water, cans of fuel, medicine, the trophy), what
-  is sold at once, and weapons, which stay in the backpack. What finds no room stays in the backpack too, and goes out again.
-  Nothing in a backpack is the inn's: neither the baker nor what is made for the night takes from there.
+- Whoever comes home still has all of it in their backpack. Only money is the inn's at once. What nobody puts away goes out
+  again, and takes up room there. What food and water there is can be put down at the larder too, with E. The first trip of a
+  game puts its fuel down by itself, for either player to pour it, and who leaves the game for good has all put away but weapons.
+  Nothing in a backpack is the inn's: neither the baker nor what is made for the night takes from there. Only what is handed
+  over by whoever carries it comes out of there too, before the inn's own: a can for the generator, medicine for the guest who
+  is hurt, and the small thing that a guest asks for (`handedOver`).
+- The slip says so the first time that one comes home with something, until it is put away or taken out again
+  (`Town.unpacks`). What is to be built says so as well to who has some of what it lacks in their backpack.
 - E opens it, with the backpack beside it. The keys, the mouse and the gamepad are those of a search outside, but things in
   the chest can be moved, turned and shoved as well, and F puts all away but weapons. It closes with Q, or by walking off.
+- Food, water, fuel and medicine go from there to the places that the inn uses them from, and take no room in the chest.
+- **Selling.** E at a guest opens the same two sides wherever that is, once E has nothing else to do there, with the price
+  on each thing: what `FOUND` says that it is worth. Any guest buys anything, weapons too, but for who sleeps, is in bed or
+  upset, and who only does what the town has them do (`isBuyer` in `src/game/sim/selling.ts`). The player also says the kind
+  word that E would have said. Nothing goes from one side to the other there. It closes when either walks off. What is on the
+  shelves, such as food, isn't sold any more.
+- **Throwing away.** X, or the left trigger, held for 0.6 seconds (`THROWS_AFTER`) throws away what is marked, at the chest and
+  beside a guest. It gives nothing and is for good, so the choice names the thing, as selling does. What there is only one of
+  and is still to be built in lies out there again (`isLostAndNeeded`).
 - Two can have it open at once. What one does goes by the cell that a thing lies in, and one after the other. Whoever is
   too late for something gets nothing.
 - A weapon in the chest is anybody's. Whoever takes it out has it on them the next time they go out. Rounds stay with their player.
@@ -196,6 +212,31 @@ A backpack has 8 places, or 12. Things take 1, 2 or 4 of them. "All" takes what 
   At its filler E gets the fuel out, unless one of the pumps is nearer, and anywhere else beside a car it searches it as before.
 - The generator (`src/game/sim/generator.ts`) takes both, the largest first that its tank has room for. A large can lasts for three
   days with three guests, and a small one for one.
+
+- In a surge it burns twice as much: see below.
+
+### The air
+
+- **The scrubber** stands beside the generator, and keeps the air of the inn good for as long as there is power. It costs no fuel of its own. One hears
+  its hum up to two doors away, its fan turns, and its lamp is green, or amber while the air isn't good or its filter is full.
+- **The air** is one number of the town (`src/game/sim/air.ts`). Without the scrubber it is good for 4 hours of the clock, bad for 8
+  more, and then there is none. With it that comes back twice as fast. On the first day it is always good.
+- **Bad air** has three stages. Guests get dizzy and sway, then they accuse each other, which costs stars, and then they want to leave the next day. What they do is in
+  `src/sim/badAir.ts`, which is told how bad it is in each step, and knows nothing of why. The picture gets pale at its edges. The slip says so, but only once it isn't good, and so is who is out told.
+- **No air** is a setback, and nobody dies (`src/game/sim/noAir.ts`). The guests help each other out and leave without paying, with half
+  of the food, water and fuel. Whoever was at the inn wakes up in bed the next morning, and the air is good again. If a friend is out just then they sleep
+  for 3 hours only (`DAY.sleeps`), and the day goes on, but from 23:00 on it is until the morning too. There is always a can left if the tank is empty, and
+  food and water for that day. Who is out just then stays out there, and is told at home what is gone.
+- `?event=town-bad-air` and `?event=town-no-air` begin shortly before each.
+
+### A surge
+
+- Now and then the air gets bad everywhere at once, for 40 seconds. It is told of 30 seconds before by a sound, by the light, which turns a
+  pale green in slow waves (evenly with reduced motion), and by a line.
+- It is one for all, as the weather is, and drawn from the same seed (`src/shared/sim/surge.ts`): on one day in three, once, between 10:00 and 22:00. There
+  is none before the first filter for the mask is made.
+- In the street all who hunt notice sooner and from further off: see `docs/raid.md`. At the inn the generator burns twice as much.
+- `?event=town-surge` begins shortly before one is told of.
 
 ### The first trip
 

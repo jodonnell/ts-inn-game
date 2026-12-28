@@ -504,6 +504,10 @@ export type Memories = Readonly<{
    */
   sawCobwebs?: true
   sawBrokenFloor?: true
+  /** The air around them is bad. It is missing once it isn't any more: see badAir.ts. */
+  dizzy?: true
+  /** It was so bad that it made them ill. It is missing until then, and stays. */
+  badAir?: true
   /** There was a day without water to drink. It is missing until then, and stays. */
   thirsty?: true
   /** The same without food. */

@@ -144,4 +144,9 @@ export type Numbers = typeof YARD &
      * more than one has.
      */
     outside?: Readonly<{ wanted: number; holds: number }>
+    /**
+     * All of them are on edge: how soon they notice somebody, and from how far off, in percent of
+     * what they do otherwise. See `surge` in raid/numbers.ts.
+     */
+    edge?: Readonly<{ soon: number; far: number }>
   }>

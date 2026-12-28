@@ -46,7 +46,7 @@ import {
   type Side,
   type Stance,
 } from "@/src/shared/render/stance"
-import { singing, swayAt, swayed, type Sway } from "./swaying"
+import { dizzyAt, singing, swayAt, swayed, type Sway } from "./swaying"
 import { CHEF, LYLE } from "@/src/sim/hiring"
 import { SALLY } from "@/src/sim/housework"
 import { timeOf } from "@/src/sim/clock"
@@ -371,8 +371,15 @@ export const createCrowd = (
     const { mesh } = figure
     const walked = way.walked - (1 - along) * step
     const isDrunk = "tipsy" in person && person.tipsy !== undefined
-    const sway =
-      isDrunk && !isCalm ? swayAt(walked, moving.toDoor(inRoom, at)) : null
+    const isDizzy =
+      "dizzy" in person && person.dizzy === true && !offFeet.isLying
+    const sway = isCalm
+      ? null
+      : isDrunk
+        ? swayAt(walked, moving.toDoor(inRoom, at))
+        : isDizzy
+          ? dizzyAt(seconds, who.id)
+          : null
     const { x, z } = toSpace(at, 0, config)
     const [sin, cos] = [Math.sin(heading), Math.cos(heading)]
     // To their left, by which way they face

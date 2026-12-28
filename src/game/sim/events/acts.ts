@@ -3,6 +3,7 @@ import type { Config } from "@/src/sim/config"
 import type { Player } from "@/src/sim/state"
 import { findRoom, type World } from "@/src/sim/world"
 import type { WholeState } from "../state"
+import { canClean } from "./filter"
 import { eventLineOf, type EventLineId } from "./lines"
 import { NEW_EVENTS } from "./list"
 import { withEvents } from "./now"
@@ -17,6 +18,8 @@ export type EventAct =
   /** The next part of what they hear, or what they agree to after the last. */
   | Readonly<{ does: "goOn"; line: EventLineId; isLast: boolean; isNews: true }>
   | Readonly<{ does: "pickUp"; isNews: true }>
+  /** For as long as E is held: see filter.ts. */
+  | Readonly<{ does: "clean"; isNews: true }>
 
 const pickedUp = (
   world: World,
@@ -66,6 +69,8 @@ export const eventActOf = (
   }
   if (pickedUp(world, state, player, config))
     return { does: "pickUp", isNews: true }
+  if (canClean(world, state, player, config))
+    return { does: "clean", isNews: true }
   const near = talkersBy(world, state, player, HEARS.from, config)
   const first = near.find(({ isNews }) => isNews) ?? near[0]
   if (!first) return null
@@ -94,6 +99,8 @@ export const doEventAct = (
   act: EventAct,
   config: Config,
 ): WholeState => {
+  // What is held is seen to in each step.
+  if (act.does === "clean") return state
   if (act.does === "talk") {
     const { who, line } = act
     return withTalk(state, playerId, { who, line, page: 0 })

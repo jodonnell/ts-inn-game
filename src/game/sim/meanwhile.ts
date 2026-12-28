@@ -4,6 +4,8 @@ import { isFireLow } from "@/src/sim/fire"
 import { isPowerOut } from "@/src/sim/power"
 import { isAtFrontDesk } from "@/src/sim/standing"
 import type { Guest } from "@/src/sim/state"
+import type { LootId } from "@/src/outside/town/sim/place"
+import { airIs } from "./air"
 import { isOut } from "./people"
 import type { WholeState } from "./state"
 
@@ -20,6 +22,9 @@ export type Before = Readonly<{
   guests: Readonly<Record<string, string | null>>
   isDark?: true
   isFireLow?: true
+  isAirBad?: true
+  /** What the guests have taken along since, if there was no air left: see noAir.ts. */
+  lost?: readonly LootId[]
 }>
 export type Meanwhile = Readonly<{
   /** How many stand at the desk now. */
@@ -30,7 +35,7 @@ export type Meanwhile = Readonly<{
   left: readonly string[]
   /** and how many are who waited for one in vain. */
   gaveUp: number
-  out: readonly ("power" | "fire")[]
+  out: readonly ("power" | "fire" | "air")[]
 }>
 
 /** Who has a room and doesn't leave it already, or waits for one. */
@@ -44,6 +49,7 @@ export const beforeOf = (state: WholeState, config: Config): Before => ({
   ),
   ...(isPowerOut(state) && { isDark: true }),
   ...(isFireLow(state, config) && { isFireLow: true }),
+  ...(airIs(state) !== "good" && { isAirBad: true }),
 })
 
 /** The state with whoever has come since in what is known of it. */
@@ -64,7 +70,7 @@ export const watched = (state: WholeState): WholeState => {
 
 export const meanwhileIn = (
   state: WholeState,
-  { guests, isDark, isFireLow: wasLow }: Before,
+  { guests, isDark, isFireLow: wasLow, isAirBad }: Before,
   config: Config,
 ): Meanwhile => {
   const isThere = (id: string) =>
@@ -78,6 +84,7 @@ export const meanwhileIn = (
     out: [
       ...(isPowerOut(state) && !isDark ? (["power"] as const) : []),
       ...(isFireLow(state, config) && !wasLow ? (["fire"] as const) : []),
+      ...(airIs(state) !== "good" && !isAirBad ? (["air"] as const) : []),
     ],
   }
 }
@@ -101,7 +108,10 @@ export const withMeanwhile = (
   const news = told.flatMap(([id, before]) => {
     const own = town.news?.[id]
     const meanwhile = meanwhileIn(state, before, config)
-    return own ? [[id, { ...own, meanwhile, at: state.step }] as const] : []
+    if (!own) return []
+    const { lost } = before
+    const now = { ...own, meanwhile, at: state.step, ...(lost && { lost }) }
+    return [[id, now] as const]
   })
   const { before: _, ...rest } = town
   void _

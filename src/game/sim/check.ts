@@ -41,6 +41,7 @@ import { worldOf } from "@/src/sim/wings"
 import type { World } from "@/src/sim/world"
 import { MAP_IDS } from "@/src/outside/combat/sim/yard/arena"
 import { isFoughtBy } from "@/src/outside/combat/sim/yard/check"
+import { AIR } from "./air"
 import { areEventsIn, withInnsOwn } from "./events/check"
 import { TANK } from "./generator"
 import type { Breakfast } from "./breakfast"
@@ -83,6 +84,7 @@ const townIn = (world: World): Is<Town> => {
         recordOf<Before>({
           guests: listed(orNull(isId)),
           ...{ isDark: maybe(isTrue), isFireLow: maybe(isTrue) },
+          ...{ isAirBad: maybe(isTrue), lost: maybe(isLootList) },
         }),
       ),
     ),
@@ -117,9 +119,15 @@ const townIn = (world: World): Is<Town> => {
       }),
     ),
     looks: maybe(
-      listed(recordOf<Look>({ since: isStep, stands: maybe(isTrue) })),
+      listed(
+        recordOf<Look>({
+          ...{ since: isStep, stands: maybe(isTrue), buyer: maybe(isId) },
+        }),
+      ),
     ),
-    tank: whole(0, TANK.holds),
+    unpacks: maybe(listed(keyOf({ now: 0, known: 0 }))),
+    ...{ tank: whole(0, TANK.holds), air: maybe(whole(0, AIR.holds - 1)) },
+    airing: maybe(isStep),
     ...{ had: setOf(isLoot), heard: setOf(isHeard), bags: isBags },
     people: listed(
       recordOf<Person>({
@@ -188,13 +196,14 @@ const townIn = (world: World): Is<Town> => {
     news: maybe(
       listed(
         recordOf<NightNews>({
-          kind: keyOf({ home: 0, dawn: 0, down: 0 }),
+          kind: keyOf({ home: 0, dawn: 0, down: 0, noAir: 0 }),
+          lost: maybe(isLootList),
           ...{ at: isStep, brought: isLootList, baker: maybe(isTrue) },
           meanwhile: maybe(
             recordOf<Meanwhile>({
               ...{ waits: whole(0, MOST), rings: maybe(isTrue) },
               ...{ left: listOf(isRoom), gaveUp: whole(0, MOST) },
-              out: setOf(keyOf({ power: 0, fire: 0 })),
+              out: setOf(keyOf({ power: 0, fire: 0, air: 0 })),
             }),
           ),
         }),
@@ -235,6 +244,10 @@ const isStoreRight = ({ yard, town, players }: WholeState) =>
   ) &&
   isOfThem(
     town?.looks,
+    players.map(({ id }) => id),
+  ) &&
+  isOfThem(
+    town?.unpacks,
     players.map(({ id }) => id),
   ) &&
   (yard?.arena === "street") === (town?.night !== undefined) &&

@@ -91,8 +91,9 @@ And too loud: a note that says "The machine is changing the air!", or a guest wh
 Add a line in the same commit as the clue. Look here first: the same one twice is no clue, it is a decoration. What players see
 twice on purpose is said here too.
 
-| Clue                                                                | Layer | Where, and in which file                                       | Hints at                                     |
-| ------------------------------------------------------------------- | ----- | -------------------------------------------------------------- | -------------------------------------------- |
-| "It smells so clean out here. I've been having ever so much of it." | 1     | Who knocks without a mask, `src/game/ui/eventWords.ts`         | 5: they are odd by then                      |
-| "It's a lovely evening. Is it evening?"                             | 2     | The guest who sits outside, `src/outside/town/ui/townWords.ts` | 5: the air confuses them                     |
-| Something like a pearly woodlouse, as large as a loaf               | 1     | By the larder, `src/game/render/pantry.ts`                     | Insects are getting large, which is proposed |
+| Clue                                                                               | Layer | Where, and in which file                                                                        | Hints at                                     |
+| ---------------------------------------------------------------------------------- | ----- | ----------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| "It smells so clean out here. I've been having ever so much of it."                | 1     | Who knocks without a mask, `src/game/ui/eventWords.ts`                                          | 5: they are odd by then                      |
+| "It's a lovely evening. Is it evening?"                                            | 2     | The guest who sits outside, `src/outside/town/ui/townWords.ts`                                  | 5: the air confuses them                     |
+| Something like a pearly woodlouse, as large as a loaf                              | 1     | By the larder, `src/game/render/pantry.ts`                                                      | Insects are getting large, which is proposed |
+| Orange powder comes out of the scrubber's filter. "All that orange came out of it" | 1     | Before the scrubber in the lean-to, `src/game/render/events.ts` and `src/game/ui/eventWords.ts` | The scrubber eats iron, which is proposed    |
