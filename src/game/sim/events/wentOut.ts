@@ -16,7 +16,14 @@ import { insideFrontDoor } from "@/src/sim/ways"
 import type { World } from "@/src/sim/world"
 import { heldIn } from "../held"
 import type { WholeState } from "../state"
-import { told, upAndAbout, walked, withEvents, withGuest } from "./now"
+import {
+  doneHere,
+  told,
+  upAndAbout,
+  walked,
+  withEvents,
+  withGuest,
+} from "./now"
 import { WENT_OUT } from "./numbers"
 import type { WentOut } from "./state"
 import type { TownEvent } from "./townEvent"
@@ -94,7 +101,7 @@ const leaving = (
 ): WholeState => {
   const room = guest.room!
   const goes = withGuest(state, {
-    ...{ ...guest, plan: "checkOut", unanswered: 0 },
+    ...{ ...doneHere(guest), plan: "checkOut", unanswered: 0 },
     checksOut: Math.min(guest.checksOut, todayOf(state, config)),
   })
   const left = withLinenUsed(world, goes, room)

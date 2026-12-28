@@ -16,7 +16,7 @@ import {
   type Is,
 } from "@/src/shared/sim/is"
 import { placesIn } from "@/src/sim/check/places"
-import type { Config } from "@/src/sim/config"
+import { configOf } from "./config"
 import { GUN_STEPS } from "@/src/outside/combat/sim/raid/betters"
 import { isGunId, isRounds } from "@/src/outside/combat/sim/raid/check"
 import {
@@ -49,7 +49,6 @@ import { AIR } from "./air"
 import { areEventsIn, withInnsOwn } from "./events/check"
 import { TANK } from "./generator"
 import type { Breakfast } from "./breakfast"
-import { configOf } from "./config"
 import type { Tip } from "./barter"
 import { FAVORS, type Favor } from "./favors"
 import type { Before, Meanwhile } from "./meanwhile"
@@ -300,17 +299,13 @@ const isStoreRight = ({ yard, town, players }: WholeState) =>
 
 /**
  * The state in this data, or null if any of it is wrong: of the inn, which is checked as it
- * is without anything outside, and of what there is outside.
+ * is without anything outside, and of what there is outside. With a town it goes by the numbers
+ * of one, as the game does.
  */
-export const stateOf = (
-  data: unknown,
-  world: World,
-  /** By which it goes, if not the one of such a game. */
-  by?: Config,
-): WholeState | null => {
+export const stateOf = (data: unknown, world: World): WholeState | null => {
   if (typeof data !== "object" || data === null) return null
-  const config = by ?? configOf(data)
   const { yard, town, ...rest } = data as Partial<WholeState>
+  const config = configOf(data)
   const inn = innOf(town ? withInnsOwn(rest, config) : rest, world, config)
   if (!inn || !maybe(isYardOfTown)(yard)) return null
   if (!maybe(townIn(worldOf(world, inn)))(town)) return null

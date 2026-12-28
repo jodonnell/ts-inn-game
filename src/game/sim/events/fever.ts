@@ -15,7 +15,14 @@ import { isAnywhere } from "../projects"
 import type { Town, WholeState } from "../state"
 import { handedOver, hasAtHand } from "../storeroom"
 import type { EventLineId } from "./lines"
-import { told, upAndAbout, walked, withEvents, withGuest } from "./now"
+import {
+  told,
+  doneHere,
+  upAndAbout,
+  walked,
+  withEvents,
+  withGuest,
+} from "./now"
 import { FEVER } from "./numbers"
 import type { Fever } from "./state"
 import type { TownEvent } from "./townEvent"
@@ -101,7 +108,7 @@ const fetched = (
   const guest = state.guests.find(({ id }) => id === fever.who)!
   const room = guest.room!
   const goes = withGuest(state, {
-    ...{ ...upAndAbout(guest), plan: "checkOut", takenIll: true },
+    ...{ ...doneHere(guest), plan: "checkOut", takenIll: true },
     place: world.guestRooms[room].guestDestination,
     unanswered: 0,
     checksOut: Math.min(guest.checksOut, todayOf(state, config)),
