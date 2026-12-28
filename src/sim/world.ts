@@ -90,6 +90,8 @@ export type Furniture = Rect &
       | "chest"
       // An old rack there without its boards, for more of that: see projects.ts
       | "shelves"
+      // The tap of the rain barrel, in the manager's room
+      | "barrel"
       // Beside them, for used linen
       | "washer"
       | "dryer"

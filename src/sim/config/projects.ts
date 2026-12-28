@@ -12,6 +12,8 @@ export type ProjectId =
   | ("kitchen" | ("room-4" | "room-5") | ("east-wing" | WingRoomId))
   // More room for what is brought home
   | "shelves"
+  // Water of one's own, when it rains
+  | "barrel"
 
 /** One stage of a project. */
 export type StagePlan = Readonly<{
@@ -24,7 +26,8 @@ export type StagePlan = Readonly<{
    * room that is boarded up, where the way into a wing is, or below the first lamp in the
    * hallway of that.
    */
-  at: "pass" | "cooker" | "pot" | "shelves" | "door" | "site" | "lamp"
+  at:
+    "pass" | "cooker" | "pot" | "shelves" | "barrel" | "door" | "site" | "lamp"
 }>
 
 /** 20 seconds */
@@ -75,6 +78,13 @@ const ALL: Readonly<
     stages: [
       { takes: { wood: 2 }, workSteps: STAGE, at: "shelves" },
       { takes: { wood: 2, metal: 1 }, workSteps: STAGE, at: "shelves" },
+    ],
+  },
+  // Staves and hoops, and then a pot of sand and coal to run through
+  barrel: {
+    stages: [
+      { takes: { wood: 2, metal: 1 }, workSteps: STAGE, at: "barrel" },
+      { takes: { metal: 1, pots: 1 }, workSteps: STAGE, at: "barrel" },
     ],
   },
 }

@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest"
 import { stateOf } from "@/src/game/sim/check"
 import { FIRST_DAY, TOWN_CONFIG as config } from "@/src/game/sim/config"
+import { waterIn } from "@/src/game/sim/barrel"
+import { building } from "@/src/game/sim/projects"
+import { withWeather } from "@/src/game/sim/weather"
+import { stepsIn } from "@/src/sim/clock"
 import { goOut } from "@/src/game/sim/leaving"
 import type { Town, WholeState } from "@/src/game/sim/state"
 import { innHas } from "@/src/game/sim/storeroom"
@@ -167,6 +171,52 @@ describe("what a stage takes", () => {
     for (const id of ALL)
       for (const { takes } of config.projects[id].stages)
         for (const what of Object.keys(takes)) expect(LOOT).toContain(what)
+  })
+})
+
+describe("the barrel by the front door", () => {
+  const { stages } = config.projects.barrel
+  const last = stages.length - 1
+  const almost = (stage: number) => {
+    const state = withThings(start(["ann", "bob"]), takenFor("barrel", stage))
+    const { workSteps } = stages[stage]
+    const barrel = { stage, work: workSteps - 2, paid: true as const }
+    return withAt(
+      { ...state, projects: { ...state.projects, barrel } },
+      beside("barrel"),
+    )
+  }
+
+  it("is there, still empty, once its last stage is done, whoever does it", () => {
+    for (const id of ["ann", "bob"]) {
+      const before = almost(last)
+      expect(stateOf(before, world)).toBe(before)
+      const done = works(before, 5, [id])
+      expect(done.projects!.barrel).toBeUndefined()
+      const { since, left } = done.town!.barrel!
+      expect(left).toBe(0)
+      expect(since).toBeGreaterThan(before.step)
+      expect(since).toBeLessThanOrEqual(done.step)
+      expect(stateOf(done, world)).toBe(done)
+    }
+    expect(works(almost(0), 5).projects!.barrel.stage).toBe(1)
+    expect(works(almost(0), 5).town!.barrel).toBeUndefined()
+  })
+
+  it("keeps what has fallen into it when other weather comes", () => {
+    const { barrel: _, ...projects } = start().projects!
+    void _
+    const state = { ...withWeather(atTime(start(), 36 * 60), "rain"), projects }
+    const built = withTown(state, { barrel: { since: state.step, left: 0 } })
+    const wet = { ...built, step: built.step + stepsIn(120, config) }
+    expect(waterIn(wet)).toBeGreaterThan(0)
+    const dries = building((inn) => ({
+      ...inn,
+      step: inn.step + 1,
+      weather: withWeather(inn, "dry").weather,
+    }))(wet, {}, config)
+    expect(Math.abs(waterIn(dries) - waterIn(wet))).toBeLessThan(1)
+    expect(stateOf(dries, world)).toBe(dries)
   })
 })
 

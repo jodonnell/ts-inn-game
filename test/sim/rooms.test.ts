@@ -183,6 +183,24 @@ describe("the manager's room", () => {
         expect(isInReach(start, door, CONFIG)).toBe(false)
   })
 
+  it("has the barrel's tap at the wall to the street, near nobody's start", () => {
+    const tap = room.furniture.find(({ kind }) => kind === "barrel")!
+    const [floor] = room.floors
+    expect(tap.x + tap.width).toBe(floor.x + floor.width)
+    const { floors } = innWorld.rooms.street
+    expect(floors[0].x).toBeGreaterThan(tap.x)
+    // Neither would a press there do anything else.
+    for (const start of innWorld.playerStarts)
+      expect(isInReach(start, tap, CONFIG)).toBe(false)
+    const beside = {
+      x: tap.x - CONFIG.playerHalfSize - 1,
+      y: tap.y + tap.height / 2,
+    }
+    expect(isStuck(beside, room, CONFIG)).toBe(false)
+    for (const door of room.doors)
+      expect(isInReach(beside, door, CONFIG)).toBe(false)
+  })
+
   it("is no guest room, and has no key and no work in it", () => {
     expect(Object.keys(innWorld.guestRooms)).toEqual([
       ...["room-1", "room-2", "room-3", "room-4", "room-5"],

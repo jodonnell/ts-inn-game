@@ -204,6 +204,20 @@ describe("shelves for the storeroom as a project", () => {
   })
 })
 
+describe("the barrel as a project", () => {
+  it("is worked on where its tap is, and changes nothing else of the inn", () => {
+    const before = inn("barrel", READY)
+    for (const stage of CONFIG.projects.barrel.stages.keys())
+      expect(placeOfWork(world, "barrel", stage, CONFIG)).toMatchObject({
+        kind: "barrel",
+      })
+    const done = finished("barrel")
+    for (const each of ["closedRooms", "reopensOn", "innOwns"] as const)
+      expect(done[each]).toEqual(before[each])
+    expect(done.projects!.barrel).toBeUndefined()
+  })
+})
+
 describe("the shop", () => {
   const evening = (state: GameState) => {
     const [ann] = state.players

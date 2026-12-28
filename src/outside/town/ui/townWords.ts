@@ -60,6 +60,8 @@ export type TownWords = Readonly<{
   does: Readonly<{
     talk: string
     refuel: string
+    /** So many portions out of the rain barrel, or none while there is no whole one. */
+    takeWater: (portions: number) => string
     openChest: string
     /** For somebody who was brought home, to live in. */
     giveRoom: (name: string, room: string) => string
@@ -517,6 +519,12 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
     does: {
       talk: "Talk",
       refuel: "Pour in a can of fuel",
+      takeWater: (portions) =>
+        portions === 0
+          ? "Not enough in the barrel yet. It fills when it rains"
+          : portions === 1
+            ? "Take the water: 1 portion"
+            : `Take the water: ${portions} portions`,
       openChest: "Open the chest",
       giveRoom: (name, room) => `Give ${name} room ${room}, for good`,
       roomNotReady: (room) => `Room ${room} isn't ready for anybody`,
@@ -1006,6 +1014,12 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
     does: {
       talk: "Hablar",
       refuel: "Echar un bidón",
+      takeWater: (portions) =>
+        portions === 0
+          ? "Aún hay poca agua en el barril. Se llena cuando llueve"
+          : portions === 1
+            ? "Coger el agua: 1 ración"
+            : `Coger el agua: ${portions} raciones`,
       openChest: "Abrir el baúl",
       giveRoom: (name, room) =>
         `Dar la habitación ${room} a ${name}, para siempre`,

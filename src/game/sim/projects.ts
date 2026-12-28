@@ -12,13 +12,14 @@ import {
 } from "@/src/sim/projects"
 import type { World } from "@/src/sim/world"
 import type { Project } from "@/src/sim/state"
+import { withBarrel } from "./barrel"
 import type { Town, WholeState } from "./state"
 import { innHas, takenOut } from "./storeroom"
 
 /*
  * What is built at the inn with what was brought home. How it is worked on is a matter of the
  * inn: see projects.ts in src/sim. Here it is told whether all that a stage takes is there,
- * and what it has used is taken out of the storeroom, which has the shelves as they are done.
+ * and what it has used is taken out of the storeroom, which has the shelves as they are done, as the inn has the barrel: see barrel.ts.
  */
 
 /** What of a material a stage takes, and how much of that there is. */
@@ -128,7 +129,7 @@ export const building =
   (state, inputs, config) => {
     const before = withReady(state, config)
     const after = withUsed(before, inn(before, inputs, config), config)
-    return withShelves(before, after)
+    return withBarrel(before, withShelves(before, after))
   }
 
 /**

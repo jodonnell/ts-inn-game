@@ -800,6 +800,8 @@ const managerRoom: RoomPlan = {
     { ...box(1, 6, 1, 2), kind: "daybed" },
     { ...box(7, 4, 2, 1), kind: "bureau" },
     { ...box(7, 5, 1, 1), kind: "chair" },
+    // At the wall to the street, where the barrel itself stands
+    { ...box(8.1, 6.6, 0.9, 0.9), kind: "barrel" },
     { ...box(8, 8, 1, 1), kind: "plant" },
   ],
   floors: [{ ...box(1, 4, 8, 5), kind: "manager" }],

@@ -95,6 +95,8 @@ const promptText = (
     }
     case "refuel":
       return act.lacks ? text.cannotRefuel[act.lacks] : text.does.refuel
+    case "takeWater":
+      return text.does.takeWater(act.portions)
     case "bench":
       return text.does.bench(text.people[act.who].name)
     case "giveRoom": {

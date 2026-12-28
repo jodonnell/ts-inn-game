@@ -48,6 +48,7 @@ import { MAP_IDS } from "@/src/outside/combat/sim/yard/arena"
 import { isFoughtBy } from "@/src/outside/combat/sim/yard/check"
 import { AIR } from "./air"
 import { areEventsIn, withInnsOwn } from "./events/check"
+import { FULL, isBarrelRight } from "./barrel"
 import { TANK } from "./generator"
 import type { Breakfast } from "./breakfast"
 import type { Tip } from "./barter"
@@ -136,6 +137,11 @@ const townIn = (world: World): Is<Town> => {
       packs: listed(isPackIn(MOST_PLACES)),
     },
     shelves: maybe(whole(1, SHELVES.most)),
+    barrel: maybe(
+      recordOf<NonNullable<Town["barrel"]>>({
+        ...{ since: isStep, left: whole(0, FULL) },
+      }),
+    ),
     ...{ luxuries: maybe(isTrue), fevered: maybe(isDay) },
     asked: maybe(setOf(isId)),
     tips: maybe(listOf(recordOf<Tip>({ spot: isId, what: isLoot }))),
@@ -320,7 +326,10 @@ export const stateOf = (data: unknown, world: World): WholeState | null => {
   if (!maybe(townIn(worldOf(world, inn)))(town)) return null
   if (yard && !town && !isFoughtBy(yard, inn.players)) return null
   const state = data as WholeState
-  return isTownRight(state) && isStoreRight(state) && areTheirsRight(state)
+  return isTownRight(state) &&
+    isStoreRight(state) &&
+    isBarrelRight(state) &&
+    areTheirsRight(state)
     ? state
     : null
 }

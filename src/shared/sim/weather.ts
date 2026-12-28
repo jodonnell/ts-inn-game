@@ -244,15 +244,17 @@ const fallenBy = (
 
 /**
  * How much rain falls from one time to another: a minute of the hardest there is counts as 1. It is
- * worked out from the spells, and not minute by minute.
+ * worked out from the spells, and not minute by minute. Past what is enough nobody asks how much.
  */
 export const rainBetween = (
   weather: Weather,
   from: number,
   to: number,
+  enough = Infinity,
 ): number => {
   let sum = 0
-  for (let day = dayAt(from); from < to && day <= dayAt(to); day += 1)
+  const last = from < to ? dayAt(to) : -Infinity
+  for (let day = dayAt(from); day <= last && sum < enough; day += 1)
     for (const spell of spellsOn(weather, day))
       sum += fallenBy(spell, to) - fallenBy(spell, from)
   return sum

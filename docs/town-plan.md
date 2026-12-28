@@ -121,6 +121,13 @@ comes home with whoever found them, also if the other stays out. They don't come
 - **Shelves for the chest** (`shelves`) are put up at the old rack on the left wall of the supply closet, in two stages: two pieces of wood,
   and then two more and one of metal for brackets. Each adds 16 cells to the chest: see there. To try them:
   `?event=town-shelves` begins at the rack, with a full chest and all that both take.
+- **The rain barrel** (`barrel`) stands under the gutter beside the front door, and its tap is at the old cask in the manager's room, on
+  the other side of that wall, where both of its stages are built: two pieces of wood and one of metal for the cask and the pipe, then one
+  of metal and pots for the filter. From then on it fills while it rains, by how hard, and holds 6 portions of water (`BARREL` in
+  `src/game/sim/barrel.ts`). E takes all whole ones, which go to the water of the inn. What is in it is worked out from the weather since
+  it was last emptied (`Town.barrel`), so nothing is stepped. One sees it in a tube of glass at the tap and in the barrel out there, and hears it drip
+  in at the tap and through one door. Over a week it gives some 29% of what four people drink, and it varies a lot: see
+  `docs/last-inn-numbers.md`. To try it: `?event=town-barrel` has all that it takes, `?event=town-barrel-full` has it built, full, in the rain.
 
 ### Dinner
 

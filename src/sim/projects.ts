@@ -10,7 +10,7 @@ import { middleOf, roomAt, type Rect, type RoomMap, type World } from "./world"
 
 /*
  * What is built by hand, stage after stage, in place of being bought: the kitchen, the
- * rooms that are boarded up, a wing, and shelves for the storeroom, which are at a piece of furniture. Only an inn with a town around it has any. Once the
+ * rooms that are boarded up, a wing, and shelves for the storeroom and a rain barrel, which are at a piece of furniture. Only an inn with a town around it has any. Once the
  * way into the wing is cleared the inn has it, see wings.ts, and once there is light in its
  * hallway each of its rooms is there to be built. What a stage takes
  * comes from there, so the inn is told whether it is at hand, by `ready`, and says that it is
@@ -22,7 +22,7 @@ export type { Material, ProjectId }
 export const PROJECT_IDS = Object.keys(CONFIG.projects) as readonly ProjectId[]
 
 /** Those that are at a piece of furniture of this name, wherever that stands, and open nothing. */
-const FITTINGS = ["shelves"] as const satisfies readonly ProjectId[]
+const FITTINGS = ["shelves", "barrel"] as const satisfies readonly ProjectId[]
 
 export const isFitting = (id: ProjectId): boolean =>
   FITTINGS.some((each) => each === id)

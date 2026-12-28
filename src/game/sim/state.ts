@@ -130,6 +130,8 @@ export type Town = Readonly<{
   chest: Pack
   /** How many shelves were built for it. It is missing before the first. */
   shelves?: number
+  /** The rain barrel, once it is built: what was left in it at a step, in minutes of the hardest rain. See barrel.ts. */
+  barrel?: Readonly<{ since: number; left: number }>
   /** What each player has in their backpack by day, and takes along. */
   packs: Readonly<Record<string, Pack>>
   /** Who has the chest open, or sells what is in it. It is missing while nobody does. */

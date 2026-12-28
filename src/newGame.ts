@@ -82,11 +82,13 @@ import {
   lookAtSign,
 } from "@/src/game/render/titlePicture"
 import { createScrubberView } from "@/src/game/render/scrubber"
+import { createBarrelView } from "@/src/game/render/barrel"
 import { createStoreShelvesView } from "@/src/game/render/storeShelves"
 import { createTrophyView } from "@/src/game/render/trophy"
 import { createSkipping, type Skipping } from "@/src/game/session/skipping"
 import { mountUi } from "@/src/game/ui"
 import { createAirAudio } from "@/src/game/ui/airAudio"
+import { createBarrelAudio } from "@/src/game/ui/barrelAudio"
 import { createOpeningAudio } from "@/src/game/ui/openingAudio"
 import { openingHudOf } from "@/src/game/ui/openingHud"
 import type { Notice } from "@/src/game/ui/App"
@@ -262,7 +264,8 @@ const stroll = () => {
  * `?event=town-wing` begins at the way into the wing, half cleared, and `?event=town-wing-open` in
  * its hallway, with some of its rooms open: see tryWing.ts there.
  * `?event=town-shelves` begins at the rack in the storeroom, with a full chest and all that its
- * shelves take: see tryStores.ts there.
+ * shelves take: see tryStores.ts there. So does `?event=town-barrel` at the tap of the rain barrel in
+ * the manager's room, with all that takes, and `?event=town-barrel-full` in the rain once it is built.
  * `?event=town-bad-air` begins shortly before the air at the inn gets bad, and `town-no-air`
  * before there is none left. `town-surge` begins shortly before a surge is told of: see airTryOut.ts.
  * `town-fever-late` begins some hours before it is too late for a guest who is ill.
@@ -451,7 +454,7 @@ const showGame = ({
     ...{ container, doorCards, isShown, withOthers: asDrawn },
     more: [
       ...[createTrophyView, createLarderView, createGeneratorView],
-      createStoreShelvesView,
+      ...[createStoreShelvesView, createBarrelView],
       ...[createLanternView, createOpeningThings, createOpeningLights],
       ...[createNightLight, createOpeningGuide, createKeyGuide, createDoorstep],
       ...[createBreakfastView, createEventsView, createScrubberView],
@@ -575,6 +578,8 @@ const showTown = (
   const unhear = events ? game.watch(events.follow) : () => {}
   const air = inn.playing && createAirAudio(innWorld, playerId)
   const unhum = air ? game.watch(air.follow) : () => {}
+  const drops = inn.playing && createBarrelAudio(innWorld, playerId)
+  const undrip = drops ? game.watch(drops.follow) : () => {}
   const inStreet = streetOf(playerId)
   const street =
     inn.playing &&
@@ -664,6 +669,8 @@ const showTown = (
       events?.dispose()
       unhum()
       air?.dispose()
+      undrip()
+      drops?.dispose()
       unwatchOpening?.()
       openingAudio?.dispose()
       leaveHome()

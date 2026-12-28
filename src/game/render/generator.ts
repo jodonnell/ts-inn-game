@@ -57,7 +57,7 @@ export const smallCanAt = ({ x, z, width, depth }: Area) =>
 /** Where a piece of furniture of this kind is drawn, if there is one. */
 export const pieceIn = (
   { world, config }: Pick<Stage, "world" | "config">,
-  kind: "fuel" | "generator" | "scrubber" | "shelves",
+  kind: "fuel" | "generator" | "scrubber" | "shelves" | "barrel",
 ) => {
   const found = pieceOf(world, kind)
   return found && { room: found.room, area: areaOf(found.area, config) }

@@ -1,4 +1,9 @@
 import { describe, expect, it } from "vitest"
+import { BARREL, levelOf } from "@/src/game/sim/barrel"
+import { portionsOf } from "@/src/game/sim/portions"
+import type { WholeState } from "@/src/game/sim/state"
+import { nowOf } from "@/src/game/sim/weather"
+import { weatherAt } from "@/src/shared/sim/weather"
 import { stateOf } from "@/src/game/sim/check"
 import { TOWN_CONFIG as config } from "@/src/game/sim/config"
 import { hasToUnpack, putAllAway } from "@/src/game/sim/storeroom"
@@ -40,5 +45,39 @@ describe.each([[["ann"]], [["ann", "bob"]]])("for %j", (players) => {
     expect(state.town!.shelves).toBe(SHELVES.most)
     const town = players.reduce(putAllAway, state.town!)
     for (const id of players) expect(hasToUnpack(town, id)).toBe(false)
+  })
+
+  it("has all that the barrel takes, by its tap", () => {
+    let state: WholeState = STORE_TRIALS["town-barrel"](innWorld, options)
+    expect(stateOf(state, innWorld)).not.toBeNull()
+    for (const { workSteps } of config.projects.barrel.stages) {
+      const { stage } = state.projects!.barrel
+      state = until(
+        after(state, 1, all(press)),
+        ({ projects }) => projects!.barrel?.stage !== stage,
+        all(holds),
+        workSteps,
+      )
+      state = after(state, 2)
+    }
+    expect(state.town!.barrel).toBeDefined()
+    expect(stateOf(state, innWorld)).toBe(state)
+  })
+
+  it("has it full in the rain, to be taken with a press", () => {
+    const begins: WholeState = STORE_TRIALS["town-barrel-full"](
+      innWorld,
+      options,
+    )
+    expect(stateOf(begins, innWorld)).not.toBeNull()
+    expect(levelOf(begins)).toBe(1)
+    expect(weatherAt(begins.weather!, nowOf(begins)).strength).toBeGreaterThan(
+      0,
+    )
+    // They also have a drink of what there is meanwhile.
+    const before = portionsOf(after(begins, 1).town!, "water")
+    const [id] = players
+    const { town } = after(begins, 1, { [id]: press })
+    expect(portionsOf(town!, "water")).toBe(before + BARREL.holds)
   })
 })
