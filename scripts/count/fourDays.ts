@@ -197,7 +197,13 @@ export const playFourDays = (spec: FourSpec): FourDays => {
   const days: FourDay[] = []
   let day = blank(first, players)
   let stuck: string | null = null
-  const still = seats.map(() => new Standstill(FOR_GOOD))
+  // Who has nothing to do may stand about for longer, but not all day.
+  const still = seats.map(() => ({
+    busy: new Standstill(FOR_GOOD),
+    idle: new Standstill(2 * FOR_GOOD),
+  }))
+  // Steps that were played: whoever falls asleep on their feet is there for a whole night at once.
+  let played = 0
   while (days.length < many && stuck === null) {
     if (day.steps === 0) {
       day.guests = state.guests.filter(({ room }) => room !== null).length
@@ -206,6 +212,7 @@ export const playFourDays = (spec: FourSpec): FourDays => {
     const was = state
     state = tick(innWorld, state, inputs())
     const steps = state.step - was.step
+    played += 1
     keepers.forEach((keeper, i) => {
       const { id } = keeper
       const me = state.players.find((each) => each.id === id)!
@@ -216,7 +223,13 @@ export const playFourDays = (spec: FourSpec): FourDays => {
         spent.asleep = (spent.asleep ?? 0) + steps
       const own = isAway ? state.yard!.fighters[id] : me.place
       const place = me.inBed === undefined ? own : null
-      if (still[i].sees(place, state.step)) stuck ??= keeper.describe(state)
+      const { busy, idle } = still[i]
+      const isBusy = isAway || !keeper.isIdle
+      const isStuck = [
+        busy.sees(isBusy ? place : null, played),
+        idle.sees(place, played),
+      ].includes(true)
+      if (isStuck) stuck ??= keeper.describe(state)
     })
     see(day, was, state)
     if (today(state) === day.day) continue

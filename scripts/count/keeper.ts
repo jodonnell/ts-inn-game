@@ -58,6 +58,9 @@ export class Keeper {
   get failed() {
     return this.bot.failed
   }
+  get isIdle() {
+    return this.bot.isIdle
+  }
   describe(state: WholeState): string {
     return this.bot.describe(state)
   }

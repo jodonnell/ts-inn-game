@@ -272,7 +272,8 @@ export class Bot {
   private lastWork = ""
   private isHolding = false
   /** Whether they look round only as there is nothing to do. */
-  private isIdle = false
+  /** They have found nothing to do. */
+  isIdle = false
   private readonly seen = new Map<string, number>()
   /** Where nothing went right last, and for how many steps they still walk about for that. */
   private lost?: Player["place"]
