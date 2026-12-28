@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest"
 import { stateOf } from "@/src/game/sim/check"
 import { TOWN_CONFIG as config } from "@/src/game/sim/config"
+import { HELP_THEMSELVES } from "@/src/game/sim/breakfast"
 import { DINNER } from "@/src/game/sim/dinner"
+import { PORTIONS, portionsOf, withEaten } from "@/src/game/sim/portions"
 import type { WholeState } from "@/src/game/sim/state"
 import { NO_INPUT } from "@/src/shared/sim/input"
 import { hasDined, isDinnerOn } from "@/src/sim/dinner"
@@ -32,9 +34,34 @@ describe.each([{ players: ["ann"] }, { players: ["ann", "bob"] }])(
       expect(stateOf(first, world)).not.toBeNull()
       const over = after(atTime(first, DINNER.at + config.dinner.lasts + 5), 5)
       expect(isOn(over)).toBe(false)
-      expect(over.town!.stock.food).toBe(start.town!.stock.food)
+      // Nobody has had breakfast on that day.
+      expect(over.town!.stock.food).toBe(start.town!.stock.food - 1)
       const next = until(before(atTime(over, 24 * 60 + 8 * 60)), isOn)
-      expect(next.town!.stock.food).toBe(start.town!.stock.food - 1)
+      expect(next.town!.stock.food).toBe(start.town!.stock.food - 2)
+    })
+
+    it("uses up one box a day together with breakfast, whoever sets that out", () => {
+      const morning = after(
+        atTime(begun(players), 24 * 60 + HELP_THEMSELVES - 1),
+        1,
+      )
+      const had = portionsOf(morning.town!)
+      const alone = until(
+        morning,
+        ({ town }) => town?.breakfast?.set !== undefined,
+      )
+      const evening = (state: WholeState) =>
+        portionsOf(until(before(state), isOn).town!)
+      expect(evening(alone)).toBe(had - PORTIONS.box)
+      // A thin one makes it last for two days, with the dinners of both.
+      const town = withEaten(morning.town!, PORTIONS.thin, 3)
+      expect(evening({ ...morning, town })).toBe(had - PORTIONS.thin)
+    })
+
+    it("has guests ring for small things again, from the first that somebody saw", () => {
+      const first = until(before(begun(players)), isOn)
+      expect(before(begun(players)).town!.luxuries).toBeUndefined()
+      expect(first.town!.luxuries).toBe(true)
     })
 
     it("needs a kitchen, and food", () => {

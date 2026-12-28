@@ -1,11 +1,12 @@
 import { dayOf, minutesIntoDay, timeOf } from "@/src/sim/clock"
 import type { Config } from "@/src/sim/config"
-import type { Town, WholeState } from "./state"
+import { portionsOf } from "./portions"
+import type { WholeState } from "./state"
 
 /*
- * What the inn has of the food and the water that somebody brought home. A box of either is a
- * day for everybody: it is used up in the morning, and whoever is there on a day without any
- * minds it.
+ * What the inn has of the food and the water that somebody brought home. A box of water is a
+ * day for everybody, and used up in the morning. Food is set out: see breakfast.ts. Whoever is
+ * there on a day without either minds it.
  */
 
 /** When on a day without they have had enough, in minutes after midnight. */
@@ -38,7 +39,8 @@ export const isSupplied = (
 /** Whether somebody is up on a day for which there is none of it. */
 const isWithout = (state: WholeState, what: Used, config: Config): boolean =>
   isUp(state, config) &&
-  state.town?.stock[what] === 0 &&
+  state.town !== undefined &&
+  (what === "food" ? portionsOf(state.town) : state.town.stock[what]) === 0 &&
   !isSupplied(state, what, config)
 
 export const hasNoFood = (state: WholeState, config: Config): boolean =>
@@ -64,30 +66,25 @@ const withMinding = (state: WholeState, config: Config): WholeState => {
   }, state)
 }
 
-const using = (
-  town: Town,
-  what: Used,
-  day: number,
-): Pick<Town, "stock" | "supplied"> => ({
-  stock: { ...town.stock, [what]: town.stock[what] - 1 },
-  supplied: {
-    ...(town.supplied?.day === day && town.supplied),
-    ...{ day, [what]: true },
-  },
-})
-
-/** The inn once a box of each has been opened for today. */
-const withUsed = (state: WholeState, config: Config): WholeState => {
-  if (!state.town || !isUp(state, config)) return state
+/** The inn once a box of water has been opened for today. */
+const withWater = (state: WholeState, config: Config): WholeState => {
+  const { town } = state
+  if (!town || !isUp(state, config)) return state
+  if (town.stock.water === 0 || isSupplied(state, "water", config)) return state
   const day = dayOf(timeOf(state, config), config)
-  return MINDS.reduce<WholeState>((now, [what]) => {
-    const { town } = now
-    if (!town || town.stock[what] === 0 || isSupplied(now, what, config))
-      return now
-    return { ...now, town: { ...town, ...using(town, what, day) } }
-  }, state)
+  return {
+    ...state,
+    town: {
+      ...town,
+      stock: { ...town.stock, water: town.stock.water - 1 },
+      supplied: {
+        ...(town.supplied?.day === day && town.supplied),
+        ...{ day, water: true },
+      },
+    },
+  }
 }
 
 /** The inn after a step of living on what was brought home. */
 export const stepSupplies = (state: WholeState, config: Config): WholeState =>
-  withMinding(withUsed(state, config), config)
+  withMinding(withWater(state, config), config)

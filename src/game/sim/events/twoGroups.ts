@@ -12,6 +12,7 @@ import { insideFrontDoor } from "@/src/sim/ways"
 import { findRoom, roomAt, type Place, type World } from "@/src/sim/world"
 import type { WholeState } from "../state"
 import type { EventLineId } from "./lines"
+import { offering } from "../barter"
 import { gained, told, walked, withEvents } from "./now"
 import { TWO_GROUPS } from "./numbers"
 import type { Group, TwoGroups } from "./state"
@@ -196,7 +197,9 @@ const movedIn = (
         : all,
     came.luggage,
   )
-  const settled = { ...setOff(guest), place, room, moved: false, waited: 0 }
+  // What they gave is for the room, as with anybody at the desk: see barter.ts.
+  const paid = offering(setOff(guest), "given")
+  const settled = { ...paid, place, room, moved: false, waited: 0 }
   return {
     ...{ ...came, luggage },
     guests: [...came.guests.slice(0, -1), settled],

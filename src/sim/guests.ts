@@ -241,7 +241,8 @@ const stepGuest = (
   }
   if (isRising(guest.doing))
     return changeTo(rise(world, state, guest, guest.doing, config))
-  if (!isWalking(guest, state)) return state
+  // Who makes up rooms goes where that is: see guestWork.ts.
+  if (guest.works || !isWalking(guest, state)) return state
   // They have run already: see panic.ts.
   if (isInScene(guest.doing)) return state
 

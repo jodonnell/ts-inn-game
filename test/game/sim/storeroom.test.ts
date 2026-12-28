@@ -300,7 +300,7 @@ describe("by day", () => {
     const out = hidden(withTown(early, { stock }))
     const later = after(out, stepsIn(30, CONFIG))
     expect(later.yard).toBeDefined()
-    expect(later.town!.stock).toMatchObject({ food: 1, water: 1 })
+    expect(later.town!.stock).toMatchObject({ food: 2, water: 1 })
     expect(whatIn(later.town!.chest)).toEqual(["flour"])
     expect(later.town!.bread!.loaves).toBe(BREAD.loaves)
   })

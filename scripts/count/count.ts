@@ -19,6 +19,7 @@ import { printDays } from "./days"
 import { playEvent, printEvents, type EventSpec } from "./events"
 import { menuOf, playKitchen, type KitchenDay } from "./kitchen"
 import { printSaturday } from "./saturday"
+import { playTown, printTown } from "./townDays"
 
 /*
  * What can be asked of the count, with the seeds of the games as "1-8":
@@ -33,6 +34,7 @@ import { printSaturday } from "./saturday"
  *                              or none, with --rooms=5,10. More than 5 need --wings=1 or 2
  *   chef [orders] [seeds]      what the chef brings in on a day, by how many breakfasts are
  *                              ordered, as "2-6", with --menu=juice+trays: see chef.ts
+ *   town [days] [seeds]        how much of a day at the inn is left over in a game with a town
  *   saturday [seed]            a save code from Saturday morning, for the menu: see saturday.ts
  *
  * Plans are divided by commas: one of PLANS below, or things by their ids, joined by "+"
@@ -375,7 +377,9 @@ const perDay = ({ evenings }: Game, thing: string) => {
 }
 
 /** All that can be played in a process of its own. */
-export const PLAYS = { game: playGame, event: playEvent } as const
+export const PLAYS = {
+  ...{ game: playGame, event: playEvent, town: playTown },
+} as const
 type Plays = typeof PLAYS
 
 /** Plays them in whatever order, and gives them back in this one. */
@@ -434,6 +438,17 @@ export const count = async (args: readonly string[], playAll: PlayAll) => {
   const kinds = (Object.keys(PLAYERS) as PlayerKind[]).filter(
     (each) => flag("player").length === 0 || flag("player").includes(each),
   )
+  if (what === "town") {
+    const players = flag("players")[0] === "2" ? 2 : 1
+    for (const kind of kinds) {
+      const specs = all.map((seed) => ({
+        ...({ kind, players, seed, days: Number(which ?? 2) } as const),
+      }))
+      console.log(`\n${players} ${kind}, so much of a day for each`)
+      printTown(await playAll("town", specs))
+    }
+    return
+  }
   if (what === "chef") {
     const [least, most] = (which ?? "1-6").split("-").map(Number)
     const counts = Array.from(

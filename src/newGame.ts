@@ -59,6 +59,7 @@ import { nowOf, strikesOut, withWeather } from "@/src/game/sim/weather"
 import { createEventsView } from "@/src/game/render/events"
 import { createEventAudio } from "@/src/game/ui/eventAudio"
 import { createGeneratorView } from "@/src/game/render/generator"
+import { createBreakfastView, withBurdens } from "@/src/game/render/breakfast"
 import { createLanternView } from "@/src/game/render/lantern"
 import { createLarderView } from "@/src/game/render/larder"
 import { createOpeningThings } from "@/src/game/render/openingThings"
@@ -341,9 +342,11 @@ const isCalmNow = () =>
 
 /** What is only drawn so, and no rule knows of. */
 const asDrawn = (...[world, state]: Parameters<typeof withHousemates>) =>
-  withHousemates(
-    world,
-    state.town?.opening ? atNight(world, state, isCalmNow()) : state,
+  withBurdens(
+    withHousemates(
+      world,
+      state.town?.opening ? atNight(world, state, isCalmNow()) : state,
+    ),
   )
 
 /** Draws a game, lets it be heard, and starts it, unless it can't be drawn. */
@@ -372,7 +375,7 @@ const showGame = ({
     more: [
       ...[createTrophyView, createLarderView, createGeneratorView],
       ...[createLanternView, createOpeningThings, createOpeningLights],
-      createEventsView,
+      ...[createBreakfastView, createEventsView],
     ],
     onDraw: pictures.show,
     isBellRung: (last, state) => isBellRung(last, state, CONFIG),

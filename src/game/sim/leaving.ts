@@ -41,6 +41,7 @@ import { leftOf } from "@/src/outside/town/sim/trips"
 import { mapOf } from "@/src/outside/town/sim/theMap"
 import type { Place, World } from "@/src/sim/world"
 import { chance } from "@/src/outside/combat/sim/yard/chance"
+import { withTips } from "./barter"
 import { packAtHome, storeOf } from "./storeroom"
 import { afterTrip } from "./events/seeking"
 import type { NightNews, Town, WholeState } from "./state"
@@ -153,7 +154,8 @@ export const goOut = (
       people: asInStreet(town.people, { yard, night }),
       // What they had as they went out, for what is new to be known once they are back
       packs: storeOf(town, Object.keys(town.people)).packs,
-      night,
+      // On a trip that goes on, what guests told of is there already, or was found.
+      night: town.night ? night : withTips(night, town.tips),
       talks: without(town.talks, goers),
       rests: town.rests.filter(stays),
       carries,

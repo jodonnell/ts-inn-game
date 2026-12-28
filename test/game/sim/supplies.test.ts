@@ -3,6 +3,7 @@ import { stateOf } from "@/src/game/sim/check"
 import { TOWN_CONFIG as CONFIG } from "@/src/game/sim/config"
 import type { WholeState } from "@/src/game/sim/state"
 import { homeHudOf } from "@/src/game/ui/homeHud"
+import { HELP_THEMSELVES } from "@/src/game/sim/breakfast"
 import { cookedOn } from "@/src/sim/cooking"
 import { innWorld } from "@/src/sim/rooms"
 import { stayOf } from "@/src/sim/stays"
@@ -10,7 +11,8 @@ import { after, atTime, begun, withTown } from "./days"
 
 /* What the inn has of the food and the water that somebody brought home. */
 
-const HOURS = { morning: 7 * 60, noon: 12 * 60 }
+// By then guests have helped themselves, if nobody has set breakfast out.
+const HOURS = { morning: HELP_THEMSELVES + 1, noon: 12 * 60 }
 const morningWith = (more: Readonly<{ food?: number; water?: number }>) => {
   const { town } = begun()
   const evening = withTown(begun(), { stock: { ...town!.stock, ...more } })

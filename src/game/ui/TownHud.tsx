@@ -17,6 +17,8 @@ import type { Locale } from "@/src/shared/ui/locale"
 import type { Pocket } from "@/src/outside/town/session/pocket"
 import { SearchWindow } from "@/src/outside/town/ui/SearchWindow"
 import { RARITY_COLORS } from "@/src/outside/town/ui/rarity"
+import { HomeNotes, sayingsIn } from "./HomeNotes"
+import { HOME_WORDS, type HomeWords } from "./homeWords"
 import { clockText } from "@/src/outside/town/ui/townHud"
 import { ProjectNeeds } from "./ProjectNeeds"
 import { EventsOnSlip, EventsOver } from "./EventsOver"
@@ -43,8 +45,16 @@ const createShown = (world: World, pictures: Pictures, id: string) => {
 const promptText = (
   act: Exclude<Act, { kind: "event" }>,
   text: TownWords,
+  own: HomeWords,
+  { breakfast }: HomeHud,
 ): string => {
   switch (act.kind) {
+    case "breakfast":
+      return breakfast.isLast && (act.does === "fetch" || act.does === "setOut")
+        ? own.breakfast.last[act.does]
+        : own.breakfast.does[act.does]
+    case "give":
+      return own.favor.give(own.favor.things[act.what])
     case "talk":
       return text.does.talk
     case "goOn":
@@ -182,6 +192,7 @@ export const TownHud = ({
     [who],
   )
   const text = townWordsOf(locale, hud?.map)
+  const own = HOME_WORDS[locale]
   if (!hud) return null
   const { talk, prompt, slip, bags, stock, news } = hud
   const placeText = (place: string | null) =>
@@ -190,9 +201,11 @@ export const TownHud = ({
     ? text.resting
     : hud.hasBread
       ? text.carriesBread
-      : hud.isToLook && !talk && !hud.isInBed
-        ? text.looksForFood
-        : null
+      : hud.breakfast.carries
+        ? own.breakfast.carries[hud.breakfast.carries]
+        : hud.isToLook && !talk && !hud.isInBed
+          ? text.looksForFood
+          : null
   return (
     <div className="hud town-home">
       {!hud.isInBed && !hud.isReading && (
@@ -217,6 +230,7 @@ export const TownHud = ({
           <EventsOnSlip {...{ locale, world, playerId, pictures }} />
           {hud.isDry && <p className="lacks">{text.isDry}</p>}
           {hud.hasNoFood && <p className="lacks">{text.hasNoFood}</p>}
+          <HomeNotes {...{ hud, world }} text={own} town={text} />
           <p>{hud.door === "open" ? text.isOpen : text.opensAt}</p>
           {stock.length > 0 && (
             <p className="stock">
@@ -256,6 +270,13 @@ export const TownHud = ({
           {text.wantsBread}
         </Saying>
       ))}
+      {sayingsIn(hud, own)
+        .filter(({ id }) => id !== who)
+        .map(({ id, line }) => (
+          <Saying key={`now ${id}`} {...{ id, pictures }}>
+            {line}
+          </Saying>
+        ))}
       {hud.remarks && hud.remarks !== who && (
         <Saying key={hud.remarks} {...{ id: hud.remarks, pictures }}>
           {text.trophy}
@@ -264,7 +285,7 @@ export const TownHud = ({
       <EventsOver {...{ locale, world, playerId, pictures }} />
       {!talk && !hud.isInBed && prompt && prompt.kind !== "event" && (
         <p className="town-prompt" aria-live="polite">
-          <kbd>E</kbd> {promptText(prompt, text)}
+          <kbd>E</kbd> {promptText(prompt, text, own, hud)}
         </p>
       )}
       {says && <p className="town-door">{says}</p>}
