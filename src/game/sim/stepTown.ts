@@ -88,6 +88,9 @@ const stepActs = (
     const player = now.players.find((each) => each.id === id)!
     const act = actOf(world, now, player, config)
     if (!act) continue
+    // In passing they are only greeted, and E that is held goes on to work.
+    if (act.kind === "sell" && (input.moveX !== 0 || input.moveY !== 0))
+      continue
     now = doAct(world, now, id, act, config)
     others[id] = { ...input, interactPressed: false, interactHeld: false }
   }

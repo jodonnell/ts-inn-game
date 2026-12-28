@@ -8,6 +8,7 @@ import { withEarned } from "@/src/sim/money"
 import { isOut } from "@/src/sim/outings"
 import { isInTalk } from "@/src/sim/standing"
 import type { Guest, Player } from "@/src/sim/state"
+import { canTalk } from "@/src/sim/talking"
 import { distance, findRoom, type World } from "@/src/sim/world"
 import { heldIn } from "./held"
 import type { Town, WholeState } from "./state"
@@ -51,6 +52,8 @@ export const buyerFor = (
       (guest) =>
         isWithin(world, player, guest, NEAR.begins, config) &&
         isBuyer(town, guest) &&
+        // That comes first, from where they can be talked to.
+        !canTalk(guest) &&
         !isInTalk(players, guest.id),
     )
     .toSorted(

@@ -5,6 +5,7 @@ import { stateOf } from "@/src/game/sim/check"
 import { TOWN_CONFIG as CONFIG } from "@/src/game/sim/config"
 import { goOut } from "@/src/game/sim/leaving"
 import { lobbySeats } from "@/src/game/sim/places"
+import { buyerFor } from "@/src/game/sim/selling"
 import type { Look, Town, WholeState } from "@/src/game/sim/state"
 import { inCells } from "@/src/outside/town/sim/chest"
 import { FOUND } from "@/src/outside/town/sim/gives"
@@ -12,6 +13,7 @@ import { CHEST, NIGHT } from "@/src/outside/town/sim/numbers"
 import { packOf, whatIn } from "@/src/outside/town/sim/packing"
 import type { LootId } from "@/src/outside/town/sim/place"
 import { NO_INPUT } from "@/src/shared/sim/input"
+import { interactionsOf } from "@/src/sim/interaction"
 import { moneyOf } from "@/src/sim/money"
 import { innWorld } from "@/src/sim/rooms"
 import type { Guest } from "@/src/sim/state"
@@ -56,6 +58,45 @@ describe("selling to a guest", () => {
     expect(actAt(there)).toEqual({ kind: "sell", guest })
     expect(opened.town!.looks!.ann).toMatchObject({ buyer: guest })
     expect(opened.players[0].said).toBeDefined()
+  })
+
+  it("is left for later by who walks by, and holds E to work on something further on", () => {
+    const passing = { ...pressing, interactHeld: true, moveX: 1 as const }
+    const by = after(there, 1, { ann: passing })
+    expect(isOpen(by)).toBe(false)
+    expect(by.players[0].said).toBeDefined()
+    expect(by.players[0].workIn).toBeDefined()
+  })
+
+  it("comes after a far door that E would shut", () => {
+    const { x, y } = lobby.players[0].place
+    const doors = innWorld.rooms.lobby.doors.filter(({ isArch }) => !isArch)
+    const [door] = doors.toSorted(
+      (one, other) =>
+        Math.hypot(one.x - x, one.y - y) - Math.hypot(other.x - x, other.y - y),
+    )
+    const wide = { ...CONFIG, closeReach: 100 * CONFIG.unitsPerTile }
+    // They have been greeted by now.
+    const greeted = after(open, 1, { ann: says("leave") })
+    const left = { ...greeted, doors: { ...greeted.doors, [door.id]: true } }
+    const { tap } = interactionsOf(innWorld, left, left.players[0], wide)
+    expect(tap).toMatchObject({ kind: "door", isFar: true })
+    expect(actOf(innWorld, left, left.players[0], wide)).toBeNull()
+    expect(actOf(innWorld, greeted, greeted.players[0], wide)?.kind).toBe(
+      "sell",
+    )
+  })
+
+  it("isn't done with who waits to be talked to, from a step too far away for that", () => {
+    const waits = there.guests.map(({ doing: _, ...each }): Guest => {
+      void _
+      return { ...each, plan: "wait" }
+    })
+    const player = there.players[0]
+    expect(buyerFor(innWorld, there, player, CONFIG)).toBe(guest)
+    expect(
+      buyerFor(innWorld, { ...there, guests: waits }, player, CONFIG),
+    ).toBeNull()
   })
 
   it("is told to a friend's window, with who buys", () => {

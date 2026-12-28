@@ -268,7 +268,7 @@ export const actOf = (
   // It would shut the door that they came in by, from afar: only with nothing else to do.
   const isShutting = tap?.kind === "door" && tap.isFar === true
   // Whatever else there is to do comes first, but for a good day that is wished to somebody.
-  const isBusy = hold || (tap && tap.kind !== "greet" && !isShutting)
+  const isBusy = hold || (tap && tap.kind !== "greet")
   const buyer =
     isBusy || !hasAnyToSell(town, id)
       ? null
