@@ -922,8 +922,8 @@ const supplyCloset: RoomPlan = {
 }
 
 /**
- * What was built on behind the supply closet for the generator, as nobody wants the fumes of it
- * inside. One gets in from the closet only.
+ * What was built on behind the supply closet for the generator and the scrubber, as nobody wants
+ * the fumes inside. One gets in from the closet only.
  */
 const leanTo: RoomPlan = {
   // No further to the left, as Room 2 may grow as far as that
@@ -936,8 +936,11 @@ const leanTo: RoomPlan = {
     box(4, 0, 1, 8), // right wall
     box(1, 7, 3, 1), // front wall
   ],
-  // Along the left wall, past the door
-  furniture: [{ ...box(1, 4.2, 1.5, 0.9), kind: "generator" }],
+  // Along the left wall: one in the corner, where nobody is hidden behind it, and one past the door
+  furniture: [
+    { ...box(1, 1, 1, 0.9), kind: "scrubber" },
+    { ...box(1, 4.2, 1.5, 0.9), kind: "generator" },
+  ],
   floors: [{ ...box(1, 1, 3, 6), kind: "passage" }],
   windows: [],
   lamps: [{ x: 1, y: 5.8, facing: "east", kind: "wall" }],
@@ -945,7 +948,7 @@ const leanTo: RoomPlan = {
     // Where one stands to fill it
     rugs: [{ ...box(1.2, 5.3, 1.2, 0.8), kind: "mat" }],
     standing: [],
-    hanging: [{ x: 1, y: 2, facing: "east", width: 1, kind: "shelf" }],
+    hanging: [{ x: 1, y: 3, facing: "east", width: 1, kind: "shelf" }],
     onTop: [],
   },
   markers: { entrance: { x: 3, y: 2 } },

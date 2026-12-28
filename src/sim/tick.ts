@@ -1,3 +1,4 @@
+import { stepBadAir } from "./badAir"
 import { stepBar } from "./barVisits"
 import { stepBarWork } from "./barWork"
 import { stepArrivals, stepBooked } from "./arrivals"
@@ -216,6 +217,7 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
   }),
   (world, state, config) => ({ guests: stepShabbiness(world, state, config) }),
   (world, state, config) => ({ guests: stepShouts(world, state, config) }),
+  stepBadAir,
   (world, state, config) => ({ guests: stepCold(world, state, config) }),
   (world, state, config) => ({ guests: stepSurprise(world, state, config) }),
   (world, state, config) => ({ guests: stepQuarrel(world, state, config) }),

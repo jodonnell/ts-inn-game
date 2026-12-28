@@ -118,6 +118,37 @@ const streetFor = (
   })
 }
 
+/** The inn once these players have left whatever they were at, and what they had in hand. */
+export const lettingGo = (
+  state: WholeState,
+  town: Town,
+  ids: readonly string[],
+): Readonly<{ state: WholeState; town: Town }> => {
+  const { bread, looks = {}, ...rest } = town
+  const stays = (id: string) => !ids.includes(id)
+  const looksLeft = without(looks, ids)
+  const carries = town.carries.filter(stays)
+  const loaves = (bread?.loaves ?? 0) + town.carries.length - carries.length
+  const isCalled = state.players.some(
+    ({ id, talk }) => !stays(id) && talk?.guest === CALLER,
+  )
+  return {
+    state: {
+      ...state,
+      ...(isCalled && { bookings: withoutCall(state.bookings) }),
+    },
+    town: {
+      ...rest,
+      // What they had in hand is there for others.
+      ...(bread && { bread: { ...bread, loaves } }),
+      ...(Object.keys(looksLeft).length > 0 && { looks: looksLeft }),
+      talks: without(town.talks, ids),
+      rests: town.rests.filter(stays),
+      carries,
+    },
+  }
+}
+
 /**
  * The state with these players out in the street, on the first trip of all if so. If somebody
  * is out already, they are on the same trip from then on.
@@ -130,31 +161,19 @@ export const goOut = (
 ): WholeState => {
   const { yard, night } = streetFor(state, town, goers, isFirst)
   const isGoing = ({ id }: Player) => goers.includes(id)
-  const isCalled = state.players.some(
-    (each) => isGoing(each) && each.talk?.guest === CALLER,
-  )
-  const { bread, news = {}, looks = {}, ...rest } = town
-  const [newsLeft, looksLeft] = [
-    without(news, goers),
-    without(looks, goers),
-  ] as const
-  const stays = (id: string) => !goers.includes(id)
-  const carries = town.carries.filter(stays)
-  const loaves = (bread?.loaves ?? 0) + town.carries.length - carries.length
+  const left = lettingGo(state, town, goers)
+  const { news = {}, ...rest } = left.town
+  const newsLeft = without(news, goers)
   const { nights, trips, day } = tripOf(state, town)
   return {
-    ...{ ...state, yard },
+    ...{ ...left.state, yard },
     players: state.players.map((each) =>
       isGoing(each) ? upAndAbout(each) : each,
     ),
-    ...(isCalled && { bookings: withoutCall(state.bookings) }),
     town: {
       ...rest,
       ...(!town.night && { nights, today: { day, trips }, bags: [] }),
-      // What they had in hand is there for others.
-      ...(bread && { bread: { ...bread, loaves } }),
       ...(Object.keys(newsLeft).length > 0 && { news: newsLeft }),
-      ...(Object.keys(looksLeft).length > 0 && { looks: looksLeft }),
       before: {
         ...town.before,
         ...Object.fromEntries(
@@ -166,9 +185,6 @@ export const goOut = (
       packs: storeOf(town, Object.keys(town.people)).packs,
       // On a trip that goes on, what guests told of is there already, or was found.
       night: town.night ? night : withTips(night, town.tips),
-      talks: without(town.talks, goers),
-      rests: town.rests.filter(stays),
-      carries,
     },
   }
 }
@@ -241,7 +257,7 @@ const newIn = (all: readonly LootId[], before: readonly LootId[]) => {
 }
 
 /** In a bed that nobody has, for the night to go by, or some hours. */
-const inBed = (
+export const inBed = (
   world: World,
   player: Player,
   others: readonly Player[],

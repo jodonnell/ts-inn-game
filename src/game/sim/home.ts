@@ -1,3 +1,4 @@
+import { isOfAir } from "@/src/sim/badAir"
 import { isAsleep } from "@/src/sim/beds"
 import { dayOf, minutesIntoDay, timeOf } from "@/src/sim/clock"
 import type { Config } from "@/src/sim/config"
@@ -97,12 +98,25 @@ export const seated = (guest: Guest, seat: Seat, now: number): Guest => ({
   ...{ place: seat.down, busyUntil: Math.floor(now) + LONG },
 })
 
-/** Somebody as they were, but for a hot dinner that they have forgotten by now. */
-const asLongFed = (was: Guest, now: Guest): Guest => {
-  if (was.dined === undefined || now.dined !== undefined) return was
-  const { dined: _, ...rest } = was
-  void _
-  return rest
+/**
+ * Somebody as they were, but for a hot dinner that they have forgotten by now, and what the
+ * air does to them, or has them say.
+ */
+const asTheyAre = (was: Guest, now: Guest): Guest => {
+  const isFed = was.dined === undefined || now.dined !== undefined
+  const isSaid = isOfAir(was) || isOfAir(now)
+  const isSame = was.dizzy === now.dizzy && was.badAir === now.badAir
+  if (isFed && isSame && !isSaid) return was
+  const { dined, dizzy: _, badAir: __, says: before, ...rest } = was
+  void [_, __]
+  const says = isSaid ? now.says : before
+  return {
+    ...rest,
+    ...(says && { says }),
+    ...(isFed && dined !== undefined && { dined }),
+    ...(now.dizzy && { dizzy: true }),
+    ...(now.badAir && { badAir: true }),
+  }
 }
 
 /** The guests with those as they were who are held, whatever the rules had them do. */
@@ -122,7 +136,7 @@ export const withHeld = (
   return [
     ...guests.map((guest) => {
       const was = pinned.find(({ id }) => id === guest.id)
-      return was ? asLongFed(was, guest) : guest
+      return was ? asTheyAre(was, guest) : guest
     }),
     ...missing,
   ]

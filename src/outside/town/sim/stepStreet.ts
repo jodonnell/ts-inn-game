@@ -5,7 +5,11 @@ import {
 } from "@/src/outside/combat/sim/yard/input"
 import { NO_ROUNDS, type Rounds } from "@/src/outside/combat/sim/raid/kit"
 import { RAID } from "@/src/outside/combat/sim/raid/numbers"
-import { stepRaid } from "@/src/outside/combat/sim/raid/step"
+import {
+  RAID_YARD,
+  stepRaid,
+  withSurge,
+} from "@/src/outside/combat/sim/raid/step"
 import { freshFighter } from "@/src/outside/combat/sim/yard/create"
 import { isUp } from "@/src/outside/combat/sim/yard/fighters"
 import { farBetween } from "@/src/outside/combat/sim/yard/geometry"
@@ -209,6 +213,8 @@ export const stepStreet = (
   { yard, night: before }: Street,
   step: number,
   inputs: FightingInputs,
+  /** Whether there is a surge, in which all of them are on edge. */
+  isSurge = false,
 ): Street => {
   if (yard.phase.kind === "lost") return { yard, night: before }
   const now = step + 1
@@ -227,6 +233,7 @@ export const stepStreet = (
       !canHelp(yard, id, YARD) &&
       !canFree(night.captive, yard.fighters[id]),
   )
+  const numbers = night.first ? FIRST_YARD : RAID_YARD
   const fought = stepRaid(
     ways,
     yard,
@@ -237,7 +244,7 @@ export const stepStreet = (
       ...siphonNoise(map, night, yard.fighters, siphons),
     ],
     carriedBy(night),
-    night.first && FIRST_YARD,
+    isSurge ? withSurge(numbers) : numbers,
   )
   // Who helps somebody up does nothing else.
   const helps = all.filter((id) => canHelp(fought, id, YARD))

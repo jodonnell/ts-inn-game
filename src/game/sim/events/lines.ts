@@ -47,5 +47,8 @@ export const NOTES = {
   pantryHeard: 0,
   pantryLess: 0,
   pantryCaught: 0,
+  filterCoughs: 0,
+  filterStands: 0,
+  filterClean: 0,
 } as const
 export type NoteId = keyof typeof NOTES

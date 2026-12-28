@@ -88,6 +88,17 @@ export const PANTRY = {
   reach: 1.7,
 } as const
 
+/** The filter of the scrubber is full: see filter.ts. Times are in minutes after midnight. */
+export const FILTER = {
+  comes: { from: 10 * 60, to: 17 * 60 },
+  /** For so many steps the scrubber still runs. */
+  // An hour of the clock, or 38 seconds
+  grace: 750,
+  /** Somebody holds E at it for so many. */
+  // 10 seconds
+  takes: 200,
+} as const
+
 /** Two who both want a room: see twoGroups.ts. Times are in minutes after midnight. */
 export const TWO_GROUPS = {
   comes: { from: 15 * 60 + 30, to: 18 * 60 },

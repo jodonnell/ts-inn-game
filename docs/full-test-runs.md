@@ -35,6 +35,8 @@ Counting since: 2026-12-28
 
 ## Failures
 
-| day | run | cause | hours | what |
-| --- | --- | --- | ---: | --- |
-| 2026-12-28 | here | flaky | 0.7 | "what isn't in sight is darker by day too": it was at the very limit of the test in dry weather (6f9fc400), and the picture could still be coming up from black. Found by the test itself; the game was fine. |
+| day        | run         | cause | hours | what                                                                                                                                                                                                                |
+| ---------- | ----------- | ----- | ----: | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-28 | here        | flaky |   0.7 | "what isn't in sight is darker by day too": it was at the very limit of the test in dry weather (6f9fc400), and the picture could still be coming up from black. Found by the test itself; the game was fine.       |
+| 2026-12-28 | 52200572155 | bug   |   0.1 | Only the test was out of date, on a branch and not in `main`: `cast.test.ts` asked for a cross that `whole-new-ideas` had taken out. Brought in by the merge 1021ab4c, solved by c481a8e6.                          |
+| 2026-12-28 | 52210016502 | bug   |   0.2 | Only the test was out of date, on a branch and not in `main`: `town.spec.ts` looked for a guest without a room, and there is none since Room 5 is boarded up. Brought in by the merge af0a9cd9, solved by 20c7944d. |

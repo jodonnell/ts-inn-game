@@ -153,6 +153,8 @@ export const isAtIt = (
   config: Config,
 ): boolean =>
   state.town?.residents[who] !== undefined &&
+  // Nobody is up while the inn airs: see noAir.ts.
+  state.town.airing === undefined &&
   lackOf(state, who) === null &&
   RESIDENTS[who].canWork(state, config)
 
@@ -307,7 +309,7 @@ const spotsOf = (
 }
 
 /** What one of them is at who isn't on their feet, and where. */
-const downAt = (
+export const downAt = (
   world: World,
   state: WholeState,
   who: RescuedId,
@@ -335,7 +337,8 @@ const stepOne = (
   const { routine, worksAt } = RESIDENTS[who]
   const minute = minutesIntoDay(timeOf(state, config), config) % 1440
   const room = roomOf(state, who)
-  const { at } = routine.findLast(({ from }) => minute >= from) ?? routine[0]
+  const due = routine.findLast(({ from }) => minute >= from) ?? routine[0]
+  const at = town.airing === undefined ? due.at : "bed"
   const next = (more: Resident, doors = state.doors): WholeState => ({
     ...{ ...state, doors, town: withResident(town, who, more) },
   })

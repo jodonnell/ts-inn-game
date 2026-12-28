@@ -239,6 +239,12 @@ describe("startGame", () => {
     expect(stateNow()!.town!.night!.captive).toMatchObject({ who: "armorer" })
   })
 
+  it("begins in bad air in a game with a town, if asked to", async () => {
+    window.history.replaceState(null, "", "/?new&e2e=1&event=town-bad-air")
+    await start()
+    expect(stateNow()!.town!.air).toBeDefined()
+  })
+
   it("does so in what is built for players too", async () => {
     vi.stubEnv("MODE", "production")
     window.history.replaceState(null, "", "/?new&event=town-cold")

@@ -80,6 +80,8 @@ export const beside = (kind: Furniture["kind"]): Place => {
     const [middleX, middleY] = [x + width / 2, y + height / 2]
     const place = [
       { x: middleX, y: y + height + off },
+      // Something as narrow as a player may stand in a corner.
+      { x: middleX + 1, y: y + height + off },
       { x: x + width + off, y: middleY },
       { x: x - off, y: middleY },
     ]

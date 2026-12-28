@@ -64,6 +64,7 @@ usual game has nothing of it.
 | He went out             | `?event=town-went-out`   | A guest sits near the inn. Hold E beside them, and they come along home      | They are back in the night, stand at the wall, and check out  |
 | Something in the pantry | `?event=town-pantry`     | It runs about in the supply closet by night. After a few dashes it curls up  | It eats a portion of food each night                          |
 | Two of the same bed     | `?event=town-two-groups` | Two want a room, but not with the other here. Each has something for the inn | Both go                                                       |
+| The filter is full      | `?event=town-filter`     | The scrubber coughs. Hold E at it for 10 seconds. It can be left in between  | It stands still after an hour, as if there was no power       |
 
 They go on at the inn while one is out. A guest who goes for a walk then sits down out there on the same trip, where nobody sees them come, and
 comes home with whoever found them, also if the other stays out. They don't come back by themselves from beside somebody.
@@ -198,6 +199,30 @@ A backpack has 8 places, or 12. Things take 1, 2 or 4 of them. "All" takes what 
 - The generator (`src/game/sim/generator.ts`) takes both, the largest first that its tank has room for. A large can lasts for three
   days with three guests, and a small one for one.
 
+- In a surge it burns twice as much: see below.
+
+### The air
+
+- **The scrubber** stands beside the generator, and keeps the air of the inn good for as long as there is power. It costs no fuel of its own. One hears
+  its hum up to two doors away, its fan turns, and its lamp is green, or amber while the air isn't good or its filter is full.
+- **The air** is one number of the town (`src/game/sim/air.ts`). Without the scrubber it is good for 4 hours of the clock, bad for 8
+  more, and then there is none. With it that comes back twice as fast. On the first day it is always good.
+- **Bad air** has three stages. Guests get dizzy and sway, then they accuse each other, which costs stars, and then they want to leave the next day. What they do is in
+  `src/sim/badAir.ts`, which is told how bad it is in each step, and knows nothing of why. The picture gets pale at its edges. The slip says so, but only once it isn't good, and so is who is out told.
+- **No air** is a setback, and nobody dies (`src/game/sim/noAir.ts`). The guests help each other out and leave without paying, with half
+  of the food, water and fuel. Whoever was at the inn wakes up in bed the next morning, and the air is good again. There is always a can left if the tank is empty, and
+  food and water for that day. Who is out just then stays out there, and is told at home what is gone.
+- `?event=town-bad-air` and `?event=town-no-air` begin shortly before each.
+
+### A surge
+
+- Now and then the air gets bad everywhere at once, for 40 seconds. It is told of 30 seconds before by a sound, by the light, which turns a
+  pale green in slow waves (evenly with reduced motion), and by a line.
+- It is one for all, as the weather is, and drawn from the same seed (`src/shared/sim/surge.ts`): on one day in three, once, between 10:00 and 22:00. There
+  is none before the first filter for the mask is made.
+- In the street all who hunt notice sooner and from further off: see `docs/raid.md`. At the inn the generator burns twice as much.
+- `?event=town-surge` begins shortly before one is told of.
+
 ### The first trip
 
 `?event=first-trip` begins it, in every build, alone or for two (`sim/firstTrip.ts`, `NIGHT.first`). In the
@@ -259,7 +284,8 @@ opening one gets to it from the lean-to (see below). One learns by it how it goe
 - **Portions:** a box of food or water has four, and each guest and each of them has one of both a day (`portions.ts`). A thin breakfast is half
   a one for each. If there are too few, guests go first. Whoever lives there and has had none by noon does no work until they have
   had some, and nobody works in the dark. They say what they lack. They don't leave, and nobody dies of it. Who checks in after
-  noon has had theirs. The slip says how many there are, and for how many.
+  noon has had theirs, and so has who is brought home on that day. Once there is no air left they lie in their beds until the inn
+  has aired, like the players. The slip says how many there are, and for how many.
 - **The blue heart:** once he has a room, Ambrose gives each player one, by day. A hit takes it before the red one. It stays broken, also
   after a night's sleep, until he mends it for $10 (`MENDS`). It is on the slip, and beside the red one in the street.
 - **What he makes** is a list, `MADE_BY_ARMORER` in `gives.ts`: a second blue heart for everybody who has one, for $120 and three pieces of

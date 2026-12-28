@@ -42,29 +42,36 @@ const isAsleep = ({ mind }: Known) =>
 const seenBy = (
   foe: Known,
   fighters: Yard["fighters"],
-  { arena }: Around,
+  { arena, numbers: { edge } }: Around,
 ): Fighter | null => {
   if (isAsleep(foe)) return null
   let best: Fighter | null = null
   let least = Infinity
   const isChasing = foe.mind.mood === "chases"
+  const sight = edge
+    ? { ...FEEL.sight, far: (FEEL.sight.far * edge.far) / 100 }
+    : FEEL.sight
   const eyes = { x: foe.x, y: foe.y, aim: foe.way }
   for (const id in fighters) {
     const fighter = fighters[id]
     if (!isUp(fighter)) continue
     const far = farBetween(foe, fighter)
     if (far >= least || far > FEEL.loses) continue
-    if (!isChasing && !isBefore(eyes, FEEL.sight, fighter)) continue
+    if (!isChasing && !isBefore(eyes, sight, fighter)) continue
     if (isOpen(arena, foe, fighter)) [best, least] = [fighter, far]
   }
   return best
 }
 
 /** The noise that they hear best, if any. */
-const heardBy = (foe: Known, { arena, noises }: Around): Noise | null => {
+const heardBy = (
+  foe: Known,
+  { arena, noises, numbers: { edge } }: Around,
+): Noise | null => {
   let best: Noise | null = null
   let most = 0
-  const share = isAsleep(foe) ? FEEL.asleep : 100
+  const share =
+    ((isAsleep(foe) ? FEEL.asleep : 100) * (edge ? edge.far : 100)) / 100
   for (const noise of noises) {
     const loud = (noise.far * share) / 100
     const far = farBetween(foe, noise)
@@ -78,7 +85,11 @@ const heardBy = (foe: Known, { arena, noises }: Around): Noise | null => {
 }
 
 /** How sure they are after a step in which they saw somebody, or nobody. */
-const sureOf = (foe: Known, seen: Fighter | null): number => {
+const sureOf = (
+  foe: Known,
+  seen: Fighter | null,
+  { numbers: { edge } }: Around,
+): number => {
   const { sure = 0, mood, sits } = foe.mind
   if (!seen) return Math.max(0, sure - FEEL.forgets)
   const { near, far } = FEEL.sight
@@ -93,7 +104,9 @@ const sureOf = (foe: Known, seen: Fighter | null): number => {
       : mood === "looks" || mood === "seeks"
         ? FEEL.looking
         : 100
-  return Math.min(100, sure + Math.max(1, Math.round((gets * by) / 100)))
+  const soon = edge ? edge.soon / 100 : 1
+  const more = Math.round((gets * by * soon) / 100)
+  return Math.min(100, sure + Math.max(1, more))
 }
 
 const withSure = (mind: Mind, sure: number): Mind => {
@@ -115,7 +128,7 @@ export const minding = (
 ): Mind => {
   const { now } = around
   const seen = seenBy(foe, fighters, around)
-  const mind = withSure(foe.mind, sureOf(foe, seen))
+  const mind = withSure(foe.mind, sureOf(foe, seen, around))
   const { mood } = mind
   if (seen && (mood === "chases" || mind.sure === 100)) {
     const { x, y } = seen

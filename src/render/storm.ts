@@ -146,6 +146,33 @@ export const litBy = (day: Daylight, lit: number): Daylight => {
   }
 }
 
+/** What a surge does to the light: what is outside turns a pale green, and the lamps sink. */
+const SURGING = {
+  ...{ outside: new Color(0x70897a), pane: new Color(0xb2dcb8) },
+  ...{ sky: new Color(0xa8f0b4), far: 0.65, near: 0.4, lamps: 0.4 },
+}
+
+/** The same light in a surge that is so strong, from 0 to 1: see surge.ts in shared. */
+export const inSurge = (day: Daylight, swell: number): Daylight => {
+  if (swell === 0) return day
+  const far = (color: Color, to: Color) =>
+    mixColors(color, to, SURGING.far * swell)
+  const near = (light: Shine) => ({
+    ...light,
+    color: mixColors(light.color, SURGING.sky, SURGING.near * swell),
+  })
+  return {
+    ...day,
+    outside: far(day.outside, SURGING.outside),
+    pane: {
+      high: far(day.pane.high, SURGING.pane),
+      low: far(day.pane.low, SURGING.pane),
+    },
+    ...{ sky: { ...day.sky, ...near(day.sky) }, glow: near(day.glow) },
+    lamps: day.lamps * (1 - SURGING.lamps * swell),
+  }
+}
+
 /** How it is by night in rain or a storm, with the lamps on for so much. */
 const wetNight = (lit: number) => mixClouds(UNLIT_NIGHT, STORMY_NIGHT, lit)
 

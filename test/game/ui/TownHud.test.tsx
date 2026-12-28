@@ -133,6 +133,31 @@ it("says nothing of it before anybody is up", () => {
   expect(document.querySelector(".town-news .meanwhile")).toBeNull()
 })
 
+it("says what is missing for who wakes up after there was no air left", () => {
+  const shows = (lost: readonly ("food" | "water")[]) => {
+    const news = { kind: "noAir", brought: [], at: 1, lost } as const
+    mount(withTown(begun(), { news: { ann: news } }))
+    const shown = document.querySelector(".town-news")!.textContent
+    cleanup()
+    return shown
+  }
+  const { food, water } = text.loot
+  const some = shows(["food", "food", "water"])
+  expect(some).toContain(text.news.noAir)
+  expect(some).toContain(text.news.lost([`2 × ${food}`, water]))
+  // They haven't been anywhere.
+  expect(some).not.toContain(text.news.nothing)
+  expect(shows([])).toContain(text.news.unpaid)
+})
+
+it("says that there was no air left to who comes home after it", () => {
+  const news = { kind: "home", brought: [], at: 1, lost: ["water"] } as const
+  mount(withTown(begun(), { news: { ann: news } }))
+  const shown = document.querySelector(".town-news")!.textContent
+  expect(shown).toContain(text.news.noAirLeft)
+  expect(shown).toContain(text.news.lost([text.loot.water]))
+})
+
 it.each([
   ["water", text.isDry],
   ["food", text.hasNoFood],
@@ -143,6 +168,14 @@ it.each([
   cleanup()
   mount(withTown(begun(), { stock: { ...stock, [what]: 0 } }))
   expect(screen.getByText(line)).toBeDefined()
+})
+
+it("says so once the air is bad, and nothing of it before", () => {
+  mount(begun())
+  expect(screen.queryByText(text.air.clears)).toBeNull()
+  cleanup()
+  mount(withTown(begun(), { air: 1 }))
+  expect(screen.getByText(text.air.clears)).toBeDefined()
 })
 
 it("says how long the generator lasts, and what to do once it is dry", () => {
