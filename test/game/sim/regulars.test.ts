@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { stateOf } from "@/src/game/sim/check"
+import { HELP_THEMSELVES } from "@/src/game/sim/breakfast"
 import { FIRST_DAY } from "@/src/game/sim/config"
 import type { WholeState } from "@/src/game/sim/state"
 import { innHas } from "@/src/game/sim/storeroom"
@@ -171,6 +172,13 @@ describe("when they come", () => {
     expect(comes(left(REGULAR.apart))).toBe(true)
   })
 
+  it("isn't while the sign says that there is no room, or is dark", () => {
+    const sign = only(calm, first)
+    expect(comes({ ...sign, noVacancy: true })).toBe(false)
+    const out = { out: calm.step, work: 0, noFuel: true } as const
+    expect(comes({ ...withTown(sign, { tank: 0 }), power: out })).toBe(false)
+  })
+
   it("isn't after three visits", () => {
     expect(comes(only(calm, first, DONE))).toBe(false)
   })
@@ -247,9 +255,9 @@ describe("what they say at the desk", () => {
 })
 
 describe("what they bring", () => {
-  const given = (who: RegularId, last?: Regular["last"]) => {
+  const given = (who: RegularId, last?: Regular["last"], wasFull?: true) => {
     const visits = last ? 1 : 0
-    const more = { visits, hasRoom: undefined, ...(last && { last }) }
+    const more = { visits, hasRoom: undefined, ...(last && { last }), wasFull }
     const state = staying(who, more)
     const id = regularOf(state, who).guest!
     const without = {
@@ -274,6 +282,8 @@ describe("what they bring", () => {
     expect(given(who, "well")).toBe(1)
     expect(given(who, "badly")).toBe(0)
     expect(given(who)).toBe(0)
+    // They say nothing of it after there was no room for them.
+    expect(given(who, "well", true)).toBe(0)
   })
 })
 
@@ -306,6 +316,28 @@ describe("what each wants", () => {
     expect(gotBy(having("proper", [guest!]), "kevin")).toBe("yes")
     expect(gotBy(having("thin", [guest!]), "kevin")).toBeUndefined()
     expect(lastBy(having("thin", [guest!]), "kevin")).toBe("badly")
+    // It was there for them, also if they only come by as they leave.
+    expect(gotBy(having("proper", []), "kevin")).toBe("yes")
+  })
+
+  it("has Kevin stay until there could be no breakfast any more", () => {
+    const morning = staying("kevin", {}, 8)
+    const { guest } = regularOf(morning, "kevin")
+    const day = todayOf(morning, CONFIG)
+    const goesAt = (minutes: number, who: RegularId = "kevin") => {
+      const at = day * 24 * HOUR + minutes
+      const guests = morning.guests.map((each) =>
+        each.id === guest ? { ...each, checksOut: day, checkOutAt: at } : each,
+      )
+      const more = { does: "here", day, guest, hasRoom: true } as const
+      const next = after(only({ ...morning, guests }, who, more), 1)
+      return guestOf(next, who)!.checkOutAt! - day * 24 * HOUR
+    }
+    const early = CONFIG.checkOut.from + 20
+    expect(goesAt(early)).toBeGreaterThanOrEqual(HELP_THEMSELVES + 30)
+    expect(goesAt(early)).toBeLessThanOrEqual(CONFIG.checkOut.to)
+    expect(goesAt(CONFIG.checkOut.to)).toBe(CONFIG.checkOut.to)
+    expect(goesAt(early, "hugo")).toBe(early)
   })
 
   it("is a blanket for Judith, whom one gives it with E", () => {

@@ -13,7 +13,7 @@ import type { Config } from "@/src/sim/config"
 import { headOut } from "@/src/sim/days"
 import { isReadyToGive } from "@/src/sim/freeRooms"
 import { stayingIn } from "@/src/sim/outings"
-import { isPowerOut } from "@/src/sim/power"
+import { isOutOfFuel, isPowerOut } from "@/src/sim/power"
 import { freeSeats } from "@/src/sim/routine"
 import { isInTalkingReach } from "@/src/sim/standing"
 import type { Guest, Player } from "@/src/sim/state"
@@ -77,6 +77,8 @@ export const canCome = (
   const { from, to } = REGULAR.comes
   if (!world.wayOut || minute < from || minute >= to) return false
   if (state.town!.airing !== undefined) return false
+  // They see by the sign whether there is a room, as anybody does.
+  if (state.noVacancy || isOutOfFuel(state)) return false
   if (!state.players.some(({ id, away }) => !away && !isOut(state, id)))
     return false
   const ready = Object.keys(world.guestRooms).filter((room) => {
@@ -177,7 +179,7 @@ const gotNow = (
   state: WholeState,
   id: RegularId,
   regular: Regular,
-  { id: who, room }: Guest,
+  { room }: Guest,
   config: Config,
 ): Regular["got"] => {
   const { got, hasRoom, waits } = regular
@@ -191,12 +193,13 @@ const gotNow = (
       config.stepsPerDay
     return minutes <= REGULAR.waits ? "yes" : "no"
   }
+  // It is there for them, also if they only have some of it on their way out.
   const { breakfast } = state.town!
   const isServed =
     wants === "breakfast" &&
     breakfast?.set?.how === "proper" &&
     breakfast.day === todayOf(state, config) &&
-    breakfast.had.includes(who)
+    room !== null
   return isServed ? "yes" : undefined
 }
 
@@ -225,6 +228,16 @@ const inLobby = (
   if (!seat) return guest
   const going = headOut(guest, "goSit")
   return going.plan === "goSit" ? { ...going, seat: seat.id } : going
+}
+
+/** Whoever hopes for a breakfast, not leaving before there could be none any more. */
+const stayingToEat = (id: RegularId, guest: Guest): Guest => {
+  const { checkOutAt, plan } = guest
+  if (REGULARS[id].wants !== "breakfast" || plan !== "stay") return guest
+  if (checkOutAt === undefined) return guest
+  const { eatsUntil } = REGULAR
+  const at = checkOutAt - (checkOutAt % MINUTES_PER_DAY) + eatsUntil
+  return checkOutAt < at ? { ...guest, checkOutAt: at } : guest
 }
 
 /** The town once one of them has gone, and what they remember of it. */
@@ -295,7 +308,7 @@ export const stepVisits = (
       next = { ...next, town: afterVisit(next.town!, id, regular, day) }
       continue
     }
-    const { waits, hasRoom, last } = regular
+    const { waits, hasRoom, last, wasFull } = regular
     const got = gotNow(next, id, regular, guest, config)
     const isWaiting = waits === undefined && guest.plan === "wait"
     const isNew = guest.room !== null && !hasRoom
@@ -306,13 +319,14 @@ export const stepVisits = (
         ...(isNew && { hasRoom: true }),
       })
       const { brings } = REGULARS[id]
-      const isGiving = isNew && last === "well"
+      // What they say first after there was no room for them tells of none.
+      const isGiving = isNew && last === "well" && !wasFull
       next = { ...next, town: isGiving ? gained(town, brings) : town }
     }
     const isPleased = guest.plan === "checkOut" && got === "yes" && !guest.favor
     const now: Guest = isPleased
       ? { ...guest, favor: true, adds: (guest.adds ?? 0) + REGULAR.adds }
-      : inLobby(world, next, guest, config)
+      : inLobby(world, next, stayingToEat(id, guest), config)
     if (now !== guest) next = withGuest(next, now)
     next = speakingUp(next, id, regular, now, config)
   }

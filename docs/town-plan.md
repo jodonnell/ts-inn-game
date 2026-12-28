@@ -370,11 +370,12 @@ them do.
 ### Guests who come back
 
 - Silas, Kevin, Judith, Hugo and Stanley (`REGULARS` in `src/game/sim/stories/regulars.ts`, the rules in `visits.ts` beside it) each come for a night, three times, at least three days
-  apart. The first can come on the fifth day, and each other two days later than the one before. They have names and looks of their own.
-- **When:** between 10:00 and 17:00, only if a room is ready with its key at hand, and in place of the next guest who would have come. They share the one beginning a day
+  apart. The first can come on the sixth day, and each other two days later than the one before. They have names and looks of their own.
+- **When:** between 10:00 and 17:00, only if a room is ready with its key at hand and the sign outside says so, and in place of the next guest who would have come. They share the one beginning a day
   with what Ambrose and Basil want, never come on the day of a fever, and until 14:00 only the one who has waited longest may.
 - **What they want:** Silas, that the power never goes out while he has a room. Kevin, a proper breakfast. Judith, a blanket from the inn, given with E. Hugo, to be
-  talked to in the evening. Stanley, his key within 45 minutes. It is on the slip from when they said so at the desk.
+  talked to in the evening. Stanley, his key within 45 minutes. It is on the slip from when they said so at the desk, and for Silas once he has his room.
+  Kevin stays until 10:15 at least, so that a breakfast set out in time is always in time for him.
 - **If they got it,** they add $15 to their bill, and bring something the next time as they get their key: a little fuel, coffee, water, food, wine. What they say goes by it too.
   Whoever never got a room comes back all the same, says so, and that visit doesn't count.
 - From 18:00 they sit in the lobby for a while, and each has something to tell once on every visit. After the third they leave something on the shelf, however it went.
