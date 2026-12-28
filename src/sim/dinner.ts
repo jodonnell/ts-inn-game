@@ -19,9 +19,8 @@ import type { World } from "./world"
 /** What a dinner can be. */
 export type Dish = "soup" | "usual" | "feast"
 /** What a dinner is, whether it is on or over. */
-export const dishOf = ({
-  what = "usual",
-}: NonNullable<GameState["dinner"]>): Dish => what
+export const dishOf = ({ what }: NonNullable<GameState["dinner"]>): Dish =>
+  what ?? "usual"
 
 type Served = Pick<GameState, "step" | "dinner">
 type Around = Parameters<typeof canComeDown>[0] & Served & Seated
