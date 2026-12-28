@@ -187,10 +187,9 @@ describe("what hangs on the walls", () => {
     for (const mesh of things.children) {
       expect(new Box3().setFromObject(mesh).max.y).toBeLessThan(WALL_HEIGHT)
     }
-    // So nobody walks through one, as they are a body's half from any wall. The bare bulb of
-    // the cellar hangs over people's heads, and the candles of the bar are on its tables.
-    if (room.lamps.some(({ kind }) => kind === "bare" || kind === "candle"))
-      return
+    // So nobody walks through one, as they are a body's half from any wall. The candles of the
+    // bar are on its tables.
+    if (room.lamps.some(({ kind }) => kind === "candle")) return
     for (const { x, z } of lampSpots(room)) {
       const distance = Math.min(
         ...room.walls.map((wall) => {

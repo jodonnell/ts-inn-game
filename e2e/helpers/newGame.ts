@@ -396,9 +396,9 @@ export const doorOf = (room: string): Place => frontOf("hallway", room)
 
 /** The one that is to be cleaned as a game starts. */
 const { fixtures: ROOM_5, litter: LITTER } = innWorld.rooms["room-5"]
-export const BED = ROOM_5.find(({ type }) => type === "bed")!
+const BED = ROOM_5.find(({ type }) => type === "bed")!
 /** On the floor at the foot of the bed. */
-export const BY_BED = {
+const BY_BED = {
   x: BED.x + BED.width / 2,
   y: BED.y + BED.height + 0.5 * CONFIG.unitsPerTile,
 }

@@ -94,7 +94,6 @@ describe("the roof that leaks", () => {
     const [open, ...closedRooms] = Object.keys(world.guestRooms)
     const start: GameState = {
       ...{ ...leakyDay(-1), closedRooms },
-      stormHit: Object.fromEntries(closedRooms.map((room) => [room, 1])),
     }
     const beds = Object.keys(after(start, steps(2)).leaks)
       .map(spotOf)

@@ -65,11 +65,5 @@ export const stagedEvening = (
         id === world.coffee?.machine ? fixture : { done: true, work: 0 },
       ]),
     ),
-    // The storm got into no room, and won't.
-    stormHit: Object.fromEntries(
-      Object.entries(world.guestRooms).flatMap(([room, { closesOn }]) =>
-        closesOn === undefined ? [] : [[room, 0]],
-      ),
-    ),
   }
 }

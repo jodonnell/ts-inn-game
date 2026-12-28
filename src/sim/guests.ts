@@ -30,7 +30,6 @@ import { isTalkedTo } from "./standing"
 export type Around = Pick<
   GameState,
   | "step"
-  | "stormHit"
   | "players"
   | "fixtures"
   | "litter"
@@ -108,13 +107,11 @@ const spotAtDesk = (
 
 /**
  * The guest after a step of inspecting their room. Their nights in it count from
- * the day they settle in, may be others for somebody to leave each day, and are over once the storm gets into it, but for the first.
- * It gets into a room only once: one that is repaired is theirs for as long as they like.
+ * the day they settle in, and may be others for somebody to leave each day.
  */
 const inspect = (
-  { guestRooms }: World,
-  { stormHit, guests }: Pick<GameState, "stormHit" | "guests">,
-  guest: Guest & Readonly<{ room: string }>,
+  guests: GameState["guests"],
+  guest: Guest,
   wrong: Guest["wrong"],
   today: number,
   config: Config,
@@ -122,14 +119,8 @@ const inspect = (
   if (wrong === null) {
     const { alarm, checksOut: planned } = guest
     const cameOn = Math.max(guest.cameOn, today)
-    const closesOn = Object.hasOwn(stormHit, guest.room)
-      ? Infinity
-      : (guestRooms[guest.room].closesOn ?? Infinity)
     const drawn = planned + cameOn - guest.cameOn
-    const checksOut = Math.min(
-      leavingDayOf(guests, guest, drawn, cameOn, config),
-      Math.max(closesOn, cameOn + 1),
-    )
+    const checksOut = leavingDayOf(guests, guest, drawn, cameOn, config)
     const later = (checksOut - planned) * MINUTES_PER_DAY
     return {
       ...{ ...guest, plan: "stay", looked: 0, cameOn, checksOut },
@@ -245,7 +236,7 @@ const stepGuest = (
     const wrong = wrongIn(world, state, room)
     const today = dayOf(now, config)
     return changeTo(
-      inspect(world, state, { ...guest, room }, wrong, today, config),
+      inspect(state.guests, { ...guest, room }, wrong, today, config),
     )
   }
   if (isRising(guest.doing))

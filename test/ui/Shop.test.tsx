@@ -1,13 +1,12 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
+import { act, fireEvent, render, screen } from "@testing-library/react"
 import { createControls, type Controls } from "@/src/session/controls"
 import type { Action } from "@/src/shared/session/devices"
 import { CONFIG, type InnItemId, type ItemId } from "@/src/sim/config"
-import { payEvening } from "@/src/sim/money"
+import { payWages } from "@/src/sim/money"
 import { extrasIn, NO_EXTRAS } from "@/src/sim/extras"
 import { askedOf } from "@/src/sim/report"
-import { stockOf, type Stock } from "@/src/sim/junk"
 import { innWorld } from "@/src/sim/rooms"
 import { leavesFor } from "@/src/sim/shop"
 import type { GameState, Player } from "@/src/sim/state"
@@ -18,9 +17,6 @@ import { Shop } from "@/src/ui/Shop"
 import { WARE_PICTURES } from "@/src/ui/shopPictures"
 import { createWords } from "@/src/ui/words"
 import type { Locale } from "@/src/shared/ui/locale"
-import { DUG } from "../sim/dug"
-import { grownInn as GROWN, WING } from "../sim/grownInn"
-import { at, DAY, HOUR } from "../sim/saturday"
 import { gameWith, IN_HALLWAY, pictureOf } from "./inn"
 
 const { price } = CONFIG.shop.runningShoes
@@ -40,9 +36,8 @@ beforeEach(() => {
   ])
 })
 
-const { perDay, leaves } = CONFIG.mortgage
-/** Ann is in the shop, with so much money, and all still to pay. */
-const unpaid = (money: number, change: Partial<Player> = {}): GameState => ({
+/** Ann is in the shop, with so much money. */
+const game = (money: number, change: Partial<Player> = {}): GameState => ({
   ...gameWith({
     ann: { place: IN_HALLWAY, inBed: 0, page: "shop", reads: 0, ...change },
   }),
@@ -53,12 +48,6 @@ const unpaid = (money: number, change: Partial<Player> = {}): GameState => ({
       ...{ reasons: [], paidAt: 0 },
     },
   ],
-})
-/** Ann is in the shop, with so much money, and has paid the bill of that evening. */
-const game = (money: number, change: Partial<Player> = {}): GameState => ({
-  ...unpaid(money, change),
-  takenBefore: perDay,
-  spent: { mortgage: perDay, shop: 0, wages: 0 },
 })
 
 const mount = async (state: GameState, locale: Locale = "en") => {
@@ -106,21 +95,27 @@ const goUpTo = async (button: HTMLElement, show: () => Promise<unknown>) => {
 const key = (name: string) => () => fireEvent.keyDown(window, { key: name })
 
 describe("the shop in debt", () => {
-  const inDebt = payEvening(unpaid(leaves + 5), 0, CONFIG)
+  const { wage, firstDay } = CONFIG.maid
+  const { price: repairs } = CONFIG.repair
+  /** On the first evening on which Sally is paid, with so much less than her wage. */
+  const short = (by: number) =>
+    payWages(game(wage - by, { inBed: firstDay }), firstDay, CONFIG)
+  /** The same with money that came in after that. */
+  const inDebt = { ...short(5), takenBefore: repairs }
 
   it.each([
-    ["en" as const, `You owe $${perDay - 5}. Yours to spend`],
-    ["es" as const, `Debes $${perDay - 5}. Puedes gastar`],
+    ["en" as const, `You owe $5. Yours to spend`],
+    ["es" as const, `Debes $5. Puedes gastar`],
   ])("says so, and that the money can be spent: %s", async (locale, says) => {
     const { show } = await mount(inDebt, locale)
     expect(dialog().textContent).toContain(says)
-    expect(dialog().textContent).toContain(`$${leaves}`)
-    await show(payEvening(unpaid(perDay + 20), 0, CONFIG))
+    expect(dialog().textContent).toContain(`$${repairs}`)
+    await show(short(-20))
     expect(dialog().textContent).not.toContain(says.split(".")[1])
   })
 
   it("sells the repair of a room", async () => {
-    await mount({ ...inDebt, junk: DUG, closedRooms: ["room-4"] })
+    await mount({ ...inDebt, closedRooms: ["room-4"] })
     open("Repairs")
     expect(buttonOf("Repair").getAttribute("aria-disabled")).toBe("false")
   })
@@ -183,7 +178,7 @@ describe("the shop over the game", () => {
     const owns = ["runningShoes"] as const
     await show({
       ...game(2 * price, { owns }),
-      spent: { mortgage: perDay, shop: price, wages: 0 },
+      spent: { shop: price, wages: 0 },
     })
     expect(shoes().textContent).toBe("Yours")
     expect(shoes().getAttribute("aria-disabled")).toBe("true")
@@ -226,7 +221,6 @@ describe("the shop over the game", () => {
     /** With something on each shelf. */
     const all = (money: number): GameState => ({
       ...{ ...game(money, { inBed: firstDay }), closedRooms: [room] },
-      junk: DUG,
     })
     const tabs = () => screen.getAllByRole("tab")
     const opened = () =>
@@ -619,143 +613,35 @@ describe("the shop over the game", () => {
     })
   })
 
-  describe("with wood and metal that no repair needs", () => {
-    const { opensOn } = CONFIG.cellar
-    const on = (day: number, state: GameState) =>
-      at(state, day * DAY + 22 * HOUR)
-    const dug = (left: Stock): GameState => {
-      const start = { ...game(0), junk: DUG }
-      const all = stockOf(innWorld, start, CONFIG)
-      const [wood, metal] = [all.wood - left.wood, all.metal - left.metal]
-      return on(opensOn, { ...start, junkSpent: { wood, metal, paid: 0 } })
-    }
-    const needed = CONFIG.cellar.repairs.reduce((sum, { wood, metal }) => ({
-      ...{ wood: sum.wood + wood, metal: sum.metal + metal },
-    }))
-    const { woodFor1, metalPays } = CONFIG.cellar.sells
-    const some = {
-      wood: needed.wood + 3 * woodFor1,
-      metal: needed.metal + 4,
-    }
-    const pays = 3 + 4 * metalPays
-    const sale = () => screen.queryByRole("button", { name: /^Sell/ })
-
-    it("takes all of it for so much, first on the shelf of the inn", async () => {
-      const { show } = await mount(dug(some))
-      open("For the inn")
-      expect(document.querySelector(".item")!.contains(sale())).toBe(true)
-      expect(sale()!.textContent).toBe(`+$${pays}`)
-      expect(sale()!.closest(".item")!.textContent).toContain(
-        `${3 * woodFor1} wood and 4 metal to spare.`,
-      )
-      fireEvent.click(sale()!)
-      expect(await show(dug(some))).toBe("sellJunk")
-    })
-
-    it.each([
-      ["en", `From the cellar${some.wood} wood and ${some.metal} metal`],
-      ["es", `Del sótano${some.wood} de madera y ${some.metal} de metal`],
-    ] as const)("is counted under the money: %s", async (locale, text) => {
-      await mount(dug(some), locale)
-      const takings = document.querySelector(".takings")!
-      expect(takings.textContent).toContain(text)
-      // On screen in pictures and numbers
-      const drawn = takings.querySelector(".in-all [aria-hidden]")!
-      expect(drawn.textContent).toBe(`${some.wood}${some.metal}`)
-      expect(drawn.querySelectorAll("svg")).toHaveLength(2)
-    })
-
-    it("isn't counted while the cellar is shut, nor once there is no more", () => {
-      const seen = (state: GameState) =>
-        shopFor(innWorld, state, state.players[0], CONFIG)!.stock
-      expect(seen(on(opensOn - 1, game(0)))).toBeNull()
-      expect(seen(on(opensOn, game(0)))).toEqual({ wood: 0, metal: 0 })
-      expect(seen(dug({ wood: 0, metal: 0 }))).toBeNull()
-    })
-
-    it("isn't there with nothing to sell, and is no news of something to buy", async () => {
-      const { show } = await mount(dug(some))
-      expect(shelf("For the inn").ariaLabel).toBe("For the inn")
-      open("For the inn")
-      await show(dug(needed))
-      expect(sale()).toBeNull()
-    })
-
-    it("is in Spanish too", async () => {
-      await mount(dug(some), "es")
-      open("Para la posada")
-      expect(dialog().textContent).toContain("Vender madera y metal")
-      expect(dialog().textContent).toContain(
-        `Sobran ${3 * woodFor1} de madera y 4 de metal.`,
-      )
-    })
-  })
-
   describe("with closed rooms", () => {
     const [first, second] = ["room-4", "room-5"]
-    const [cheap, dear] = CONFIG.repair.prices
+    const { price } = CONFIG.repair
     const closed = (
       money: number,
       reopensOn: GameState["reopensOn"] = {},
       change: Partial<Player> = {},
     ): GameState => ({
       ...{ ...game(money, change), closedRooms: [first, second], reopensOn },
-      junk: DUG,
       spent: {
-        ...{ mortgage: perDay, wages: 0 },
-        shop: Object.hasOwn(reopensOn, first) ? cheap : 0,
+        wages: 0,
+        shop: Object.hasOwn(reopensOn, first) ? price : 0,
       },
     })
     const repair = () => screen.getByRole("button", { name: /^Repair/ })
-    const [needs] = CONFIG.cellar.repairs
-    /** The same, with this much less wood and metal than the first repair takes. */
-    const lacking = (money: number, wood: number, metal: number): GameState => {
-      const start = closed(money)
-      const all = stockOf(innWorld, start, CONFIG)
-      return {
-        ...start,
-        junkSpent: {
-          wood: all.wood - needs.wood + wood,
-          metal: all.metal - needs.metal + metal,
-          paid: 0,
-        },
-      }
-    }
-
     it("sells the repair of the first of them, and says what comes of it", async () => {
-      const { show } = await mount(closed(cheap))
+      const { show } = await mount(closed(price))
       open("Repairs")
       expect(dialog().textContent).toContain("Repair Room 4")
       expect(dialog().textContent).toContain(
         "It opens tomorrow morning, filthy.",
       )
-      expect(repair().textContent).toBe(`$${cheap}`)
+      expect(repair().textContent).toBe(`$${price}`)
       fireEvent.click(repair())
-      expect(await show(closed(cheap))).toBe("repair:room-4")
+      expect(await show(closed(price))).toBe("repair:room-4")
     })
 
-    it.each([
-      ["en", "Repairs", `${needs.wood} wood and ${needs.metal} metal`],
-      [
-        "es",
-        "Reparaciones",
-        `${needs.wood} de madera y ${needs.metal} de metal`,
-      ],
-    ] as const)(
-      "has the wood and metal it takes under its price, in pictures: %s",
-      async (locale, shelf, text) => {
-        await mount(closed(cheap), locale)
-        open(shelf)
-        const price = document.querySelector(".item .price")!
-        const drawn = price.querySelector("[aria-hidden]")!
-        expect(drawn.textContent).toBe(`${needs.wood}${needs.metal}`)
-        expect(drawn.querySelectorAll("svg")).toHaveLength(2)
-        expect(price.textContent).toBe(`$${cheap}${text}${drawn.textContent}`)
-      },
-    )
-
     it("then offers the next, but not to a press meant for the first", async () => {
-      const money = cheap + dear
+      const money = 2 * price
       const { show } = await mount(closed(money))
       open("Repairs")
       fireEvent.click(repair())
@@ -763,7 +649,7 @@ describe("the shop over the game", () => {
       const paid = { [first]: 1 }
       await show(closed(money, paid, { reads: CONFIG.closeSteps }))
       expect(repair().getAttribute("aria-label")).toBe(
-        `Repair Room 5, $${dear}`,
+        `Repair Room 5, $${price}`,
       )
       expect(repair().getAttribute("aria-disabled")).toBe("true")
       fireEvent.click(repair())
@@ -775,57 +661,16 @@ describe("the shop over the game", () => {
     })
 
     it("says how much is missing for it", async () => {
-      await mount(closed(cheap - 40))
+      await mount(closed(price - 40))
       open("Repairs")
       expect(dialog().textContent).toContain("You need $40 more.")
       expect(repair().getAttribute("aria-disabled")).toBe("true")
     })
 
-    it.each([
-      [5, 3, 1, "You need $5, 3 wood and 1 metal more."],
-      [5, 0, 1, "You need $5 and 1 metal more."],
-      [0, 3, 0, "You need 3 wood more."],
-    ])(
-      "says which of money, wood and metal is missing: %i, %i, %i",
-      async (money, wood, metal, text) => {
-        await mount(lacking(cheap - money, wood, metal))
-        open("Repairs")
-        expect(dialog().textContent).toContain(text)
-        expect(repair().getAttribute("aria-disabled")).toBe("true")
-      },
-    )
-
-    it("says so in place of what comes of it, as its whole price stays", async () => {
-      const { show } = await mount(lacking(cheap, 3, 1))
-      open("Repairs")
-      const [about, price] = [".about", ".price"].map(
-        (part) => () => document.querySelector(`.item ${part}`)!.textContent,
-      )
-      const whole = price()
-      expect(about()).toBe("You need 3 wood and 1 metal more.")
-      expect(whole).toContain(`$${cheap}${needs.wood} wood`)
-      await show(lacking(cheap - 5, 0, 0))
-      expect(about()).toBe("You need $5 more.")
-      expect(price()).toBe(whole)
-    })
-
-    it("says nothing of wood and metal for a room that takes none", () => {
-      const [boarded] = GROWN.wings![WING].boardedUp
-      const state = { ...game(1000), closedRooms: [boarded] }
-      const shop = shopFor(GROWN, state, state.players[0], CONFIG)!
-      controls.takeInput(askedOf(GROWN, state, "ann", CONFIG))
-      render(<Shop {...{ shop, controls }} words={createWords("en")} />)
-      open("Repairs")
-      expect(dialog().textContent).toContain(
-        "It opens tomorrow morning, filthy.",
-      )
-      expect(dialog().textContent).not.toMatch(/wood|metal/)
-    })
-
     it("sells no repair once all are paid for, or none is closed", async () => {
       const { show } = await mount(game(1000))
       expect(screen.queryByRole("tab", { name: /^Repairs/ })).toBeNull()
-      await show(closed(cheap + dear))
+      await show(closed(2 * price))
       open("Repairs")
       expect(repair()).not.toBeNull()
       await show(closed(1000, { [first]: 1, [second]: 1 }))
@@ -835,17 +680,11 @@ describe("the shop over the game", () => {
     })
 
     it("is in Spanish too", async () => {
-      await mount(closed(cheap), "es")
+      await mount(closed(price), "es")
       open("Reparaciones")
       expect(dialog().textContent).toContain("Reparar la habitación 4")
       expect(dialog().textContent).toContain(
         "Abre mañana por la mañana, sucia.",
-      )
-      cleanup()
-      await mount(lacking(cheap - 5, 3, 1), "es")
-      open("Reparaciones")
-      expect(dialog().textContent).toContain(
-        "Te faltan $5, 3 de madera y 1 de metal.",
       )
     })
   })

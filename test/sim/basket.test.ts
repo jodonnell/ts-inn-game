@@ -15,7 +15,6 @@ import { randomBelow, seedRandom } from "@/src/shared/sim/random"
 import { isInReach } from "@/src/sim/reach"
 import { innWorld as world } from "@/src/sim/rooms"
 import { type GameState, type Linen, type Player } from "@/src/sim/state"
-import { stepStormDamage } from "@/src/sim/stormDamage"
 import { whereItGoes } from "@/src/sim/whereTo"
 import { isStuck } from "@/src/sim/walking"
 import { findRoom, middleOf, type Place } from "@/src/sim/world"
@@ -780,26 +779,6 @@ describe("all that is in a basket", () => {
     expect(heldIn(gone, "bob")).toEqual([THEIRS])
     expect(litterIn(world, gone, "hallway").length).toBe(holds)
     expect(stock(gone)).toEqual(stock(start))
-  })
-
-  it("stays so while the storm closes a room, but for what belongs in there", () => {
-    const [room] = Object.keys(world.guestRooms).filter(
-      (each) => world.guestRooms[each].closesOn !== undefined,
-    )
-    const [bottle] = rubbishOf(room)
-    const [forgotten] = ofRoom(room, "shoe", "sock", "book", "cards")
-    const start = {
-      ...basketAt({
-        litter: all([bottle, forgotten], carried("ann")),
-        linen: linen("used", 1),
-      }),
-      ...{ stormHit: {}, closedRooms: [], reopensOn: {} },
-    }
-    const closed = stepStormDamage(world, start, CONFIG)
-    expect(closed.closedRooms).toContain(room)
-    expect(stateOf(closed, world)).toBe(closed)
-    expect(heldIn(closed).toSorted()).toEqual([bottle, "linen-1"].toSorted())
-    expect(closed.litter[forgotten].kind).toBe("putAway")
   })
 
   it("is shown where it goes, each to its place", () => {

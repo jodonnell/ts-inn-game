@@ -30,7 +30,11 @@ const bedIn = (room: string) =>
   world.rooms[room].fixtures.find(({ type }) => type === "bed")!
 const inMiddleOf = (room: string) => middleOf(world.rooms[room].floors[0])
 
-const begun = createGame(world, { seed: 1, players: [] })
+/** With no room boarded up */
+const begun = {
+  ...createGame(world, { seed: 1, players: [] }),
+  closedRooms: [],
+}
 /** A calm moment with ann here, and bob somewhere else if it is said where. */
 const gameOf = (
   ann: Place,

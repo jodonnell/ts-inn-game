@@ -1,7 +1,6 @@
 import {
   Box3,
   type BufferGeometry,
-  InstancedMesh,
   type Material,
   type Mesh,
   Raycaster,
@@ -229,7 +228,7 @@ describe("the stairs as they are built", () => {
     }
   })
 
-  it("are freed at the end, with all that the cellar has made for them", () => {
+  it("are freed at the end, with all that was made for them", () => {
     const own = createInnScene(tallInn)
     const freed: string[] = []
     let made = 0
@@ -239,13 +238,9 @@ describe("the stairs as they are built", () => {
         made += 1
         material.addEventListener("dispose", () => freed.push(each.name))
       }
-      if (each instanceof InstancedMesh) {
-        made += 1
-        each.addEventListener("dispose", () => freed.push(each.name))
-      }
     })
     own.dispose()
-    expect(made).toBeGreaterThan(1)
+    expect(made).toBeGreaterThan(0)
     expect(freed).toHaveLength(made)
   })
 

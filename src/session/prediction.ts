@@ -159,7 +159,7 @@ export const createPrediction = (
       ...{ ...place, x: place.x + way.x, y: place.y + way.y },
     })
     const isFree = (way: Point) =>
-      !isStuckIn(world, predicted.doors, at(way), CONFIG, predicted.junk)
+      !isStuckIn(world, predicted.doors, at(way), CONFIG)
     off = [off, { x, y: 0 }, { x: 0, y }].find(isFree) ?? NONE
     return at(off)
   }

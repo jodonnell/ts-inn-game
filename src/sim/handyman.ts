@@ -5,7 +5,7 @@ import { isQuarrelling } from "./feud"
 import { isAtTask, isGuestIn, spotFor } from "./housework"
 import { isHiredOn } from "./hiring"
 import { isChore, jobsIn } from "./jobs"
-import { canBeGiven, isClosed } from "./openRooms"
+import { isClosed } from "./openRooms"
 import { numberIn, randomBelow } from "@/src/shared/sim/random"
 import type { GameState, Handyman } from "./state"
 import { lengthOfWay, walkToGoal } from "./strolling"
@@ -58,18 +58,15 @@ const choresIn = (
       isBegun: work > 0,
     }))
 
-/** The rooms he works in at all: none that is closed, or about to be, nor a kitchen that is shut. */
+/** The rooms he works in at all: none that is closed, nor a kitchen that is shut. */
 const roomsIn = (
   world: World,
   state: GameState,
   config: Config,
 ): readonly string[] =>
-  Object.keys(world.rooms).filter((room) => {
-    const suite = suiteOf(world, room)
-    return suite === undefined
-      ? !isClosed(world, state, room, config)
-      : canBeGiven(world, state, suite, config)
-  })
+  Object.keys(world.rooms).filter(
+    (room) => !isClosed(world, state, room, config),
+  )
 
 /** Whether Sally or another who cleans is at work in a room, or makes up the guest room that it belongs to. */
 const isCleanedNow = (

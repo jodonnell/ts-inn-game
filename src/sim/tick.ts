@@ -11,7 +11,6 @@ import { stepCheckOuts } from "./checkingOut"
 import { turnCart } from "./cart"
 import { timeAfter } from "./clock"
 import { stepBoards } from "./boards"
-import { stepJunk } from "./junk"
 import { stepBreakfast } from "./breakfast"
 import { stepCoffee } from "./coffee"
 import { stepCold, stepFire } from "./cold"
@@ -31,7 +30,6 @@ import { stepFedUp } from "./fedUp"
 import { stepChef } from "./chef"
 import { stepCleaners } from "./cleaners"
 import { stepHandyman } from "./handyman"
-import { stepKaraoke } from "./karaoke"
 import { stepLeftOpen } from "./leftOpen"
 import { stepLeaks } from "./leaks"
 import { stepMaid } from "./maid"
@@ -46,7 +44,6 @@ import { stepOutings } from "./outings"
 import { seeOff } from "./mouseOut"
 import { stepMouseSeen } from "./mouseSeen"
 import { stepMice } from "./panic"
-import { stepParrot } from "./parrot"
 import { endWalks, stepPassing } from "./passingBy"
 import { noteGuests, noteLast } from "./pace"
 import { stepPhone } from "./phone"
@@ -66,9 +63,7 @@ import { stepTown } from "./townspeople"
 import { stepToilets } from "./toilets"
 import { stepTrouble, stepTroubles } from "./troubles"
 import { stepWishes } from "./wishes"
-import { stepSnacks } from "./snacks"
 import { stepStormIn } from "./stormIn"
-import { stepStormDamage } from "./stormDamage"
 import { stepSitting } from "./sitting"
 import { stepSurprise } from "./surprise"
 import { stepPressing } from "./pressing"
@@ -175,10 +170,8 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
   (world, state, config, { before }) =>
     stepSinging(world, before.guests, state, config),
   stepRacket,
-  stepKaraoke,
   // Before their meters turn, as it may wake some
   (world, state, config) => ({ guests: stepMouseSeen(world, state, config) }),
-  stepSnacks,
   (world, state, config) => ({ guests: stepMinding(world, state, config) }),
   stepDoorClosers,
   (world, state, config, { before, pressed }) => ({
@@ -206,9 +199,6 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
   (world, state, config, { worked }) => ({
     boards: stepBoards(world, state, worked, config),
   }),
-  (world, state, config, { worked }) => ({
-    junk: stepJunk(world, state, worked, config),
-  }),
   (_, state, config, { worked }) => stepPower(state, worked, config),
   (world, state, config, { worked }) =>
     stepWashingUp(world, state, worked, config),
@@ -225,8 +215,6 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
   (world, state, config) => ({ guests: stepQuarrel(world, state, config) }),
   (world, state, config) => ({ guests: stepFedUp(world, state, config) }),
   (world, state, config) => ({ players: stepBlackout(world, state, config) }),
-  (world, state, config, { before }) =>
-    stepParrot(world, before, state, config),
   stepCat,
   stepMaid,
   stepCleaners,
@@ -235,7 +223,6 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
   (world, state, config, { before }) => stepFeud(world, before, state, config),
   (_, state, config) => wakeUp(state, config),
   (_, state, config) => sumUpTakings(state, config),
-  stepStormDamage,
   stepTruck,
   stepTrouble,
   stepLeaks,

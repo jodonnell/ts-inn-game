@@ -6,7 +6,7 @@ import { stormStrengthAt, strikesOf } from "@/src/sim/storm"
 import { tick } from "@/src/sim/tick"
 import { quietInn as innWorld } from "../quietInn"
 import { gameWith, IN_HALLWAY, IN_LOBBY } from "../ui/inn"
-import { ALL_REPAIRED, minutesOf, NOBODY_COMES } from "./saturday"
+import { minutesOf } from "./saturday"
 
 /*
  * The weather of the days after the first: see storm.ts.
@@ -94,7 +94,7 @@ describe("the inn while it rains on a later day", () => {
   const twoComeAt = (minute: number, innOwns: GameState["innOwns"] = []) => {
     const step = stepAt(minute)
     const [day, now] = [Math.floor(minute / MINUTES_PER_DAY), minute + 1]
-    const game = gameWith(players, { step, innOwns, ...ALL_REPAIRED })
+    const game = gameWith(players, { step, innOwns })
     const [guest] = game.guests
     const out: Guest = {
       ...{ ...guest, plan: "out", place: innWorld.wayOut!, busyUntil: now },
@@ -130,17 +130,5 @@ describe("the inn while it rains on a later day", () => {
     const { guests, mud } = twoComeAt(from + MINUTES_PER_DAY)
     expect(guests.map(({ wet }) => wet)).toEqual([false, false])
     expect(mud).toEqual([])
-  })
-
-  it("loses no room to it, as only the first storm gets into any", () => {
-    for (const { from, over } of CONFIG.weather) {
-      const start = gameWith(players, {
-        ...{ step: stepAt(from), ...ALL_REPAIRED, ...NOBODY_COMES },
-        guests: [],
-      })
-      const { closedRooms, stormHit } = runFor(start, over - from)
-      expect(closedRooms).toEqual([])
-      expect(stormHit).toEqual(ALL_REPAIRED.stormHit)
-    }
   })
 })

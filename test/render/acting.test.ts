@@ -328,7 +328,6 @@ describe("the tools of a job", () => {
       ["feedFire", "log"],
       ["sweep", "duster"],
       ["repair", "hammer"],
-      ["smash", "sledge"],
       ["chop", "knife"],
     ])
   })

@@ -19,7 +19,7 @@ export const withRoomsLet = (
   const guest = state.guests.find(({ plan }) => plan === "wait")
   const room = rooms.find(
     (each) =>
-      // Nobody gets one that the storm got into.
+      // Nobody gets one that is boarded up.
       !state.closedRooms.includes(each) &&
       !state.guests.some(({ room, plan }) => room === each && plan !== "leave"),
   )

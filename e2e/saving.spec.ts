@@ -56,7 +56,7 @@ test("goes on where it was after a reload, and after the menu", async ({
   await page.setViewportSize({ width: 640, height: 360 })
   await startNewGame(page)
   await goToLobby(page)
-  await takeKey(page, "room-5")
+  await takeKey(page, "room-3")
   const before = await getState(page)
 
   await page.reload()

@@ -94,13 +94,13 @@ it("luggage is never lost, stranded or doubled", () => {
   }
   const night = fridayNight(world, { seed: SEED, players: PLAYERS })
   let state: GameState = {
-    ...{ ...night, arrivals: { day: 0, came: 1, due: [] }, stormHit: {} },
+    ...{ ...night, arrivals: { day: 0, came: 1, due: [] } },
     ...NO_TROUBLE,
   }
   const from = minutesOf(state)
   /** All pieces that each guest came with. */
   const brought = new Map<string, readonly string[]>()
-  const seen = { delivered: 0, left: 0, held: 0, onCart: 0, closed: 0 }
+  const seen = { delivered: 0, left: 0, held: 0, onCart: 0 }
   for (let i = 0; minutesOf(state) < from + 2.5 * DAY; i += 1) {
     const inputs: Record<string, Inputs[string]> = {}
     if (i % 50 === 0) {
@@ -172,7 +172,6 @@ it("luggage is never lost, stranded or doubled", () => {
     const each = { ...state, troubles: { ...state.troubles, day } }
     if (i % 40 === 0) {
       expect(stateOf(each, world)).toBe(each)
-      seen.closed = Math.max(seen.closed, state.closedRooms.length)
       for (const { luggageCame } of state.guests) {
         if (luggageCame === "soon" || luggageCame === "inTime")
           seen.delivered += 1

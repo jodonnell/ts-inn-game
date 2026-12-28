@@ -8,7 +8,7 @@ import type { GameState, Guest } from "@/src/sim/state"
 import type { Place } from "@/src/sim/world"
 import { NEVER, morning } from "./downstairs"
 import { frozenTick } from "./frozen"
-import { ALL_REPAIRED, DAY, HOUR, NOBODY_COMES, QUIET_DAYS } from "./saturday"
+import { DAY, HOUR, NOBODY_COMES, QUIET_DAYS } from "./saturday"
 import { guestOf, withGuest } from "./states"
 
 /*
@@ -44,7 +44,7 @@ export const inn = (
     ...{ rooms: ROOMS, ...players, minutes },
     change: { decided: Math.floor(minutes / DAY), ...change },
   }),
-  ...{ ...NOBODY_COMES, ...ALL_REPAIRED, ...OPEN },
+  ...{ ...NOBODY_COMES, ...OPEN },
 })
 
 /** So tired that they go to sleep in the next step. */

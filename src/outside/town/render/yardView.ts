@@ -463,18 +463,7 @@ export const createYardView = ({
       if (isOwn) viewer = { ...place, aim, stands: fighter.stands ?? null }
       cast.showFighter(id, seen, spot, aim, now, moving)
       marks.showRing(id, spot.x, spot.z, !fighter.away)
-      if (isOwn) {
-        follow(place, aim, seconds)
-        const angle = (aim / TURN) * 2 * Math.PI
-        marks.showCross(
-          aimsBy() === "stick" && !fighter.down
-            ? {
-                x: spot.x + Math.cos(angle) * 5,
-                z: spot.z + Math.sin(angle) * 5,
-              }
-            : null,
-        )
-      }
+      if (isOwn) follow(place, aim, seconds)
       const light = muzzles.get(id)
       if (light && light.intensity > 0)
         light.intensity = Math.max(

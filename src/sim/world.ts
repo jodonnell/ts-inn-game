@@ -27,9 +27,6 @@ export type MarkerRef = Readonly<{ room: string; marker: string }>
  * the back wall if missing, east from the left one, west from the right one or
  * north from the front one. An arch has no leaf, so it stands open for good.
  */
-/** A door that nobody can open, and the floor in front of it. */
-type StuckDoor = Rect & Pick<Door, "facing">
-
 export type Door = Rect &
   Readonly<{
     to: MarkerRef
@@ -135,7 +132,7 @@ export type Floor = Rect &
   Readonly<{
     kind:
       | ("hallway" | "bedroom" | "bathroom" | "manager" | "lobby" | "street")
-      | ("kitchen" | "cellar" | "passage" | "bar")
+      | ("kitchen" | "passage" | "bar")
   }>
 
 /**
@@ -153,7 +150,7 @@ export type Window = OnWall & Readonly<{ width: number; sill: number }>
  */
 export type Lamp = OnWall &
   Readonly<{
-    kind: "wall" | "bedside" | "lantern" | "street" | "bare" | "candle"
+    kind: "wall" | "bedside" | "lantern" | "street" | "candle"
   }>
 
 /**
@@ -300,17 +297,6 @@ export type Counter = Readonly<{ room: string; behind: Rect; front: Rect }>
 /** `seconds` is how long one person takes to finish it. */
 export type FixturePlan = StartingFixture & Readonly<{ seconds: number }>
 
-/** Something old in the way, for players to break up: see junk.ts. */
-export type Junk = Rect &
-  Readonly<{ id: string; kind: "chair" | "wardrobe" | "bedframe" }>
-
-/**
- * Steps down in a room whose floor is `rise` lower than its door: from a landing before the
- * door, along the back wall, down to the right. They are in one room, so they are no way
- * between two, as `Stairs` are.
- */
-export type Descent = Readonly<{ landing: Rect; steps: Rect; rise: number }>
-
 export type RoomPlan = Readonly<{
   /** Where its top left corner is in the inn. */
   at: Point
@@ -318,8 +304,6 @@ export type RoomPlan = Readonly<{
   height: number
   walls: readonly Rect[]
   furniture: readonly Furniture[]
-  /** It blocks walking too, until it is gone. */
-  junk?: readonly Junk[]
   floors: readonly Floor[]
   windows: readonly Window[]
   lamps: readonly Lamp[]
@@ -332,9 +316,6 @@ export type RoomPlan = Readonly<{
    * street, if it is one of this room's doors. It only matters to how it looks.
    */
   frontDoor?: Rect
-  /** A door that leads nowhere yet: see stuckDoor.ts. */
-  stuckDoor?: StuckDoor
-  descent?: Descent
   fixtures: readonly FixturePlan[]
   litter?: readonly Litter[]
   bin?: Bin
@@ -353,8 +334,6 @@ export type RoomPlan = Readonly<{
    * whose bathroom this is. It is listed among the furniture too.
    */
   rail?: Rect
-  /** The room as it was before it was rebuilt, if its cobwebs and broken boards are still those. */
-  ranDownAs?: RoomPlan
 }>
 
 /** Someone who already stays here as a game starts. */
@@ -392,8 +371,8 @@ type GuestRoomPlan = Readonly<{
   /** Who is asleep in its bed as a game starts: up to 2 people. */
   sleepers?: readonly Sleeper[]
   mouse?: MousePlan
-  /** The day on which the storm gets into it, from 0: see stormDamage.ts. */
-  closesOn?: number
+  /** It is boarded up as a game starts, until it is repaired: see repairs.ts. */
+  isBoardedUp?: true
 }>
 
 /** A part of the inn that isn't there until it is bought and built: see wings.ts. */
@@ -456,8 +435,6 @@ export type InnPlan = Readonly<{
   bar?: string
   /** The room that leads from that of the desk to it, if there is one: see passage.ts. */
   passage?: string
-  /** The room that is the junk cellar, by its name, if there is one: see cellar.ts. */
-  cellar?: string
   /** The rooms guests can be given, by their names. */
   guestRooms: ByName<GuestRoomPlan>
 }>
@@ -506,8 +483,6 @@ export type RoomMap = Rect &
     doors: readonly InnDoor[]
     stairs?: readonly Stairs[]
     frontDoor?: Rect
-    stuckDoor?: StuckDoor
-    descent?: Descent
     fixtures: readonly Fixture[]
     litter: readonly Litter[]
     bin?: Bin
@@ -517,7 +492,6 @@ export type RoomMap = Rect &
     /** Where cobwebs hang in it, and which of its boards are broken, if any: see disrepair.ts. */
     webs?: readonly Web[]
     boards?: readonly LooseBoard[]
-    junk?: readonly Junk[]
   }>
 
 export type GuestRoom = Readonly<{
@@ -529,7 +503,7 @@ export type GuestRoom = Readonly<{
   bathroom?: string
   sleepers?: readonly Sleeper[]
   mouse?: MousePlan
-  closesOn?: number
+  isBoardedUp?: true
 }>
 
 export type World = Readonly<{
@@ -557,8 +531,6 @@ export type World = Readonly<{
   bar?: string
   /** The room that leads there, by its name. */
   passage?: string
-  /** The room that is the junk cellar, by its name. */
-  cellar?: string
   /** Where guests can sit in the room of the desk: see seats.ts. */
   seats: readonly Seat[]
   /** Where people stand about there who find none free, if anywhere: see stormIn.ts. */

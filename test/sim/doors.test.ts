@@ -233,11 +233,10 @@ const spotsBy = (room: string, door: InnDoor, doors: GameState["doors"]) => {
 
 describe("closing each door of the inn", () => {
   it.each(DOOR_SIDES)("is easy to aim: $name", ({ room, door }) => {
-    const { opensOn } = CONFIG.cellar
     const state = {
-      ...at(gameOf(innWorld, {}), opensOn * DAY + 12 * HOUR),
+      ...at(gameOf(innWorld, {}), DAY + 12 * HOUR),
       ...dusted(innWorld),
-      // Its door is boarded up before, and that of the cellar stuck.
+      // Their doors are boarded up before.
       kitchen: { opensOn: 0 },
       bar: { opensOn: 0 },
     }
@@ -282,11 +281,7 @@ describe("closing each door of the inn", () => {
     // is only for guests and the phone.
     const isMostlyCounter =
       counter?.room === room && door.to.room === "manager-room"
-    // And E is for the junk that is in reach on the floor down in the cellar.
-    const isMostlyJunk = room === innWorld.cellar
-    expect(now).toBeGreaterThan(
-      isMostlyCounter || isMostlyJunk ? before : 1.25 * before,
-    )
+    expect(now).toBeGreaterThan(isMostlyCounter ? before : 1.25 * before)
   })
 
   it("is nothing for who stands behind the counter, as all but guests", () => {

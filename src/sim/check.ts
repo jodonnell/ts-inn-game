@@ -5,7 +5,6 @@ import { eventsIn } from "./check/events"
 import { guestIn, isReason } from "./check/guests"
 import {
   type Is,
-  MOST_DAYS,
   MOST_MONEY,
   recordOf,
   areOf,
@@ -32,8 +31,6 @@ import { allTrayIds } from "./cooking"
 import { MENU } from "./menu"
 import { perCourse } from "./recipes"
 import { stepsToPress } from "./kitchen"
-import type { LineId } from "./dialogue"
-import { REPEATS } from "./parrot"
 import type { Fire, GameState, Kitchen, Payment, Tip } from "./state"
 import { worldOf } from "./wings"
 import type { World } from "./world"
@@ -67,10 +64,6 @@ const bedsOf = (world: World) =>
     }),
   )
 
-/** Whether it is something that the parrot repeats. */
-const isRepeated: Is<LineId> = (data): data is LineId =>
-  REPEATS.some((line) => line === data)
-
 /** Whether each part of a state is right by itself. */
 const stateIn = (world: World, config: Config): Is<GameState> => {
   const known = CHECKS.get(world)?.get(config)
@@ -97,18 +90,10 @@ const stateIn = (world: World, config: Config): Is<GameState> => {
       }),
     ),
     takenBefore: whole(0, MOST_MONEY),
-    junkSpent: maybe(
-      recordOf({
-        wood: whole(0, MOST_MONEY),
-        metal: whole(0, MOST_MONEY),
-        paid: whole(0, MOST_MONEY),
-      }),
-    ),
     rewards: maybe(
       listOf(recordOf<Tip>({ amount: whole(0, MOST_MONEY), paidAt: isStep })),
     ),
     spent: recordOf<GameState["spent"]>({
-      mortgage: whole(0, MOST_MONEY),
       shop: whole(0, MOST_MONEY),
       wages: whole(0, MOST_MONEY),
       stolen: maybe(whole(1, MOST_MONEY)),
@@ -123,7 +108,6 @@ const stateIn = (world: World, config: Config): Is<GameState> => {
         ({ inAll, onDay }) => onDay <= inAll,
       ),
     ),
-    paidUp: whole(-1, MOST_DAYS),
     wings: maybe(
       areOf(
         new Set(Object.keys(world.wings ?? {})),
@@ -134,24 +118,12 @@ const stateIn = (world: World, config: Config): Is<GameState> => {
     ),
     noVacancy: maybe(isTrue),
     closedRooms: setOf(isGuestRoom),
-    stormHit: areOf(new Set(Object.keys(world.guestRooms)), isStep),
     reopensOn: areOf(new Set(Object.keys(world.guestRooms)), isDay),
     innOwns: setOf(
       keyOf<GameState["innOwns"][number]>({
         ...config.innShop,
         ...Object.fromEntries(
           Object.keys(world.guestRooms).map((room) => [bedIdOf(room), 0]),
-        ),
-      }),
-    ),
-    parrot: maybe(
-      recordOf<NonNullable<GameState["parrot"]>>({
-        heard: maybe(isRepeated),
-        says: maybe(
-          recordOf<NonNullable<NonNullable<GameState["parrot"]>["says"]>>({
-            line: isRepeated,
-            since: isStep,
-          }),
         ),
       }),
     ),

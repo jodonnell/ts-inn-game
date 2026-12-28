@@ -33,21 +33,8 @@ export const checkedOutFor = (
       ...{ room: numberOf(world, room), amount, stars },
     }))
 
-/**
- * How long the news stays that the storm has got into a room or that one is repaired, as
- * it is a lot to take in.
- */
+/** How long the news stays that a room is repaired, as it is a lot to take in. */
 const ROOM_SECONDS = 12
-
-/** The rooms that the storm has just got into. */
-export const stormGotIntoFor = (
-  world: World,
-  { stormHit, step }: GameState,
-  { stepsPerSecond }: Config,
-): string[] =>
-  Object.entries(stormHit)
-    .filter(([, hit]) => step < hit + ROOM_SECONDS * stepsPerSecond)
-    .map(([room]) => numberOf(world, room))
 
 /** Whether all have just got up on this day. */
 const isMorningOf = (day: number, state: GameState, config: Config) => {
@@ -90,14 +77,6 @@ export const isKitchenNew = (state: GameState, config: Config): boolean =>
 /** And the bar. */
 export const isBarNew = (state: GameState, config: Config): boolean =>
   state.bar !== undefined && isMorningOf(state.bar.opensOn, state, config)
-
-/** Whether the door of the cellar has come loose since that morning. */
-export const isCellarNew = (
-  { cellar }: World,
-  state: GameState,
-  config: Config,
-): boolean =>
-  cellar !== undefined && isMorningOf(config.cellar.opensOn, state, config)
 
 /** Whether a wing or a floor is open since that morning, and which of the two. */
 export const wingNewsFor = (

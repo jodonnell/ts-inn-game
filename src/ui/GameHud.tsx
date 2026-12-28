@@ -73,7 +73,7 @@ export const GameHud = ({
   const hud = useSyncExternalStore(pictures.watch, getHud)
   // A conversation ends with its last line, and what comes at the end of the day
   // with Escape too.
-  const isReading = Boolean(hud?.report ?? hud?.mortgage ?? hud?.shop)
+  const isReading = Boolean(hud?.report ?? hud?.shop)
   const canOpen = Boolean(menu && hud && !hud.told && !isReading)
   const { isOpen, open, close } = useGameMenu(menu, controls, canOpen)
   useLayoutEffect(() => {
@@ -106,7 +106,6 @@ export const GameHud = ({
         <Plaque
           clock={hud.clock}
           money={hud.money}
-          stock={hud.stock}
           isBellShaking={hud.isBellShaking}
           words={words}
         />
@@ -131,13 +130,11 @@ export const GameHud = ({
         isFedUpAtDesk={hud.isFedUpAtDesk}
         isNewAtDesk={hud.isNewAtDesk}
         checkedOut={hud.checkedOut}
-        stormGotInto={hud.stormGotInto}
         repaired={hud.repaired}
         lyle={hud.lyle}
         isKitchenNew={hud.isKitchenNew}
         isBarNew={hud.isBarNew}
         newWing={hud.newWing}
-        isCellarNew={hud.isCellarNew}
         isFireFed={hud.isFireFed}
         isLate={hud.isLate}
         isLastCall={hud.isLastCall}
@@ -168,7 +165,7 @@ export const GameHud = ({
       {isReading && !isOpen && (
         <Evening hud={hud} words={words} controls={controls} friend={friend} />
       )}
-      {hud.inBed && !hud.mortgage && !hud.shop && !isOpen && (
+      {hud.inBed && !hud.shop && !isOpen && (
         <Cheated controls={controls} words={words} />
       )}
       {menu && isOpen && (

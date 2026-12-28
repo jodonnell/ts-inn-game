@@ -55,15 +55,6 @@ const INN_SHOP = {
     loud: { withinTiles: 16, every: 10, percent: 10 },
   },
   /**
-   * What a snack out of it costs, how likely each guest is to want one who comes so near on a
-   * day, in percent, and after how many steps they drop the wrapper: see snacks.ts.
-   */
-  // 2 to 5 seconds
-  vendingMachine: {
-    ...{ price: 100, sells: 8, percent: 80, withinTiles: 5 },
-    eats: { from: 40, to: 101 },
-  },
-  /**
    * How likely noise at night is to wake guests, in percent of what it was, between which
    * times that is, in minutes after midnight, and how likely one is to miss their alarm, in
    * percent: see earplugs.ts.
@@ -73,25 +64,12 @@ const INN_SHOP = {
     ...{ price: 60, percent: 50, missesAlarm: 40 },
     night: { from: 21 * 60, until: 9 * 60 },
   },
-  /** It hangs in the lobby, and does nothing at all. */
-  portrait: { price: 500 },
-  /** From how many tiles it hears what guests complain of: see parrot.ts */
-  parrot: { price: 80, hearsWithin: 8 },
   /** For how many minutes it sleeps on a bed, and is up in between: see cat.ts */
   // A minute and a half to three, and one to two
   cat: {
     price: 90,
     naps: { from: 150, to: 300 },
     prowls: { from: 100, to: 200 },
-  },
-  /**
-   * Between which times it is on each evening, in minutes after midnight, and what it takes in
-   * for each hour of that: see karaoke.ts. And whom it wakes, as for the washer.
-   */
-  // From 8 to 11 PM. Rooms 1 and 2 are near it, and nobody there sleeps through it.
-  karaoke: {
-    ...{ price: 150, from: 20 * 60, until: 23 * 60, takes: 15 },
-    loud: { withinTiles: 28, every: 30, percent: 100 },
   },
   /** From the next day on guests order breakfast: see kitchen.ts */
   kitchen: { price: 400 },
@@ -139,15 +117,6 @@ export const MONEY = {
    */
   // 0.7 seconds
   closeSteps: 14,
-  /**
-   * What there is to pay for the inn on a day at first, and by how much more that is
-   * on each day from one of them on, counted from 0: see money.ts. If there isn't enough
-   * for all of it, the bank `leaves` the inn so much, as far as it has that.
-   */
-  // From Sunday
-  // Enough for either repair, for who is in debt to get out of it. An inn that grows can keep up
-  // with this climb: see docs/playtest-numbers.md.
-  mortgage: { perDay: 90, climbs: 10, climbsFrom: 2, leaves: 70 },
   /** What each thing costs that the shop sells to a player, and does. */
   shop: {
     /** How much work one does with it in a step, instead of 1: at cobwebs, see tools.ts, */
@@ -172,15 +141,12 @@ export const MONEY = {
    */
   betterBed: { price: 70, perNight: 15 },
   /**
-   * What it costs to repair the first room that the storm has closed, and the second,
-   * whichever they are, besides wood and metal: see cellar.ts here. A room that is boarded
-   * up in a wing costs money alone: see repairs.ts. And how many things and patches of mud lie on
-   * the floor of each as it is open again: any of these.
+   * What it costs to repair a room that is boarded up: see repairs.ts. And how many things
+   * and patches of mud lie on the floor of it as it is open again: any of these.
    */
   // More than any guest leaves
   repair: {
-    prices: [40, 70],
-    boardedUp: 100,
+    price: 100,
     strewn: { from: 4, to: 6 },
     mud: { from: 2, to: 4 },
   },

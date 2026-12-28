@@ -22,15 +22,8 @@ import {
   type HireId,
 } from "./hiring"
 import { hasOnMenu, MENU } from "./menu"
-import { spend, stockOf, type Stock } from "./junk"
-import { eveningBill, moneyOf, mortgageOf } from "./money"
-import {
-  nextRepair,
-  saleOf,
-  type Repair,
-  type RepairId,
-  type Sale,
-} from "./repairs"
+import { moneyOf } from "./money"
+import { nextRepair, type Repair, type RepairId } from "./repairs"
 import type { GameState, Kitchen, MenuId, Player } from "./state"
 import type { World } from "./world"
 
@@ -38,10 +31,9 @@ import type { World } from "./world"
  * The shop, which players can buy from before they go to sleep, all with the money of the
  * inn. Some of it is for whoever buys it, once and for good. The rest is for the inn, and
  * is bought once for all players: things that it has for good, repairs, and wings. What Sally
- * is paid more for costs nothing there, but goes on each evening's bill from the next one
+ * is paid more for costs nothing there, but is paid each evening from the next one
  * on, until it is taken back in the same place: see extras.ts. So it is with the handyman,
- * who is hired and let go there: see hiring.ts. The shop also buys what the junk in the
- * cellar gave, but for what repairs still need.
+ * who is hired and let go there: see hiring.ts.
  * What the kitchen can make is there too, once the inn has one, each thing after another:
  * see menu.ts. All of it is on shelves, with some pages each. Which one somebody looks at is up to
  * their own window: see controls.ts in src/session.
@@ -55,9 +47,6 @@ export const wingIdOf = (wing: string): WingId => `wing:${wing}`
 export type MenuWareId = `menu:${MenuId}`
 export const menuWareOf = (id: MenuId): MenuWareId => `menu:${id}`
 
-/** What all wood and metal is sold by that can be. */
-export const SELL_JUNK = "sellJunk" as const
-
 /** Whatever is bought there, by the id that it is picked by. */
 export type WareId =
   | ItemId
@@ -69,7 +58,6 @@ export type WareId =
   | ExtraId
   | EndId
   | HireId
-  | typeof SELL_JUNK
 
 /** Something that the shop has, and whom it is for. */
 export type Ware =
@@ -88,7 +76,6 @@ export type Ware =
       isOwned: boolean
     }>
   | (Readonly<{ kind: "repair" }> & Repair)
-  | (Readonly<{ kind: "sell"; id: typeof SELL_JUNK }> & Sale)
   | Readonly<{ kind: "wing"; id: WingId; wing: string; price: number }>
   | Readonly<{
       kind: "menu"
@@ -119,7 +106,7 @@ export type Ware =
     }>
 
 /** Each kind of thing has a shelf of its own. */
-export type ShelfId = Exclude<Ware["kind"], "hire" | "wing" | "sell">
+export type ShelfId = Exclude<Ware["kind"], "hire" | "wing">
 const SHELVES: readonly ShelfId[] = ["own", "inn", "menu", "extra", "repair"]
 
 /** One page of a shelf, as somebody sees it at once. */
@@ -145,12 +132,7 @@ type Shop = Pick<
   | "cleaners"
   | "chef"
   | "maid"
-  | "junk"
-  | "junkSpent"
 >
-
-/** What the bill of an evening goes by, and what there is to sell for it. */
-type Bills = Parameters<typeof eveningBill>[0] & Parameters<typeof saleOf>[1]
 
 /** What there is on its shelves goes by this. */
 type Sold = Pick<
@@ -165,8 +147,6 @@ type Sold = Pick<
   | "cleaners"
   | "chef"
   | "kitchen"
-  | "junk"
-  | "junkSpent"
 >
 
 /**
@@ -227,7 +207,6 @@ export const waresFor = (
   const day = player.inBed ?? 0
   const wing = day >= config.wing.firstEvening ? nextWing(world, state) : null
   const isHired = isHiredOn(state, day + 1)
-  const sale = saleOf(world, state, config)
   return [
     ...byPrice(
       itemsIn(config).map((id) => ({
@@ -235,9 +214,6 @@ export const waresFor = (
         isOwned: hasItem(player, id),
       })),
     ),
-    ...(sale.pays > 0
-      ? [{ kind: "sell" as const, id: SELL_JUNK, ...sale }]
-      : []),
     ...byPrice([
       ...innItemsIn(config)
         .filter(
@@ -304,12 +280,11 @@ export const isBought = (ware: Ware): boolean =>
 
 /**
  * The shelf that something is on: whoever is for hire is on that of the staff, as Sally is,
- * what is built is with the repairs, and what the inn sells with what it buys.
+ * and what is built is with the repairs.
  */
 const shelfOf = ({ kind }: Ware): ShelfId => {
   if (kind === "hire") return "extra"
-  if (kind === "wing") return "repair"
-  return kind === "sell" ? "inn" : kind
+  return kind === "wing" ? "repair" : kind
 }
 
 /**
@@ -342,44 +317,26 @@ export const leavesFor = (
   })
 }
 
-/**
- * What it costs as it is picked. What the staff is paid is only on the evening's bill, and
- * what is sold costs nothing.
- */
+/** What it costs as it is picked. What the staff is paid is only due each evening. */
 const priceOf = (ware: Ware): number => ("price" in ware ? ware.price : 0)
 
-/** What there is too little of for something. */
-export type Missing = Stock & Readonly<{ money: number }>
-
-/** How much more money it takes than there is, and wood and metal: none once it is bought. */
+/** How much more money it takes than there is: none once it is bought. */
 export const missingFor = (
-  world: World,
-  state: Shop,
+  state: Parameters<typeof moneyOf>[0],
   ware: Ware,
-  config: Config,
-): Missing => {
-  const { wood, metal } = stockOf(world, state, config)
-  const needs = ware.kind === "repair" ? ware.needs : { wood: 0, metal: 0 }
-  return {
-    money: isBought(ware) ? 0 : Math.max(0, priceOf(ware) - moneyOf(state)),
-    wood: Math.max(0, needs.wood - wood),
-    metal: Math.max(0, needs.metal - metal),
-  }
-}
+): number => (isBought(ware) ? 0 : Math.max(0, priceOf(ware) - moneyOf(state)))
 
-/** Whether it isn't bought yet, and there is all that it takes. */
-const canPay = (...of: Parameters<typeof missingFor>): boolean =>
-  !isBought(of[2]) &&
-  !(of[2].kind === "menu" && !of[2].isOpen) &&
-  Object.values(missingFor(...of)).every((n) => n === 0)
+/** Whether it isn't bought yet, and there is the money for it. */
+const canPay = (...[state, ware]: Parameters<typeof missingFor>): boolean =>
+  !isBought(ware) &&
+  !(ware.kind === "menu" && !ware.isOpen) &&
+  missingFor(state, ware) === 0
 
 /**
  * Whether its shelf says that there is something for them: there is the money for it now.
  * There always is for what is paid by the day, so that is only new on its first evening.
- * What they can sell is nothing to pay for.
  */
 export const isWorthALook = (
-  world: World,
   state: Shop,
   player: Player,
   ware: Ware,
@@ -387,7 +344,7 @@ export const isWorthALook = (
 ): boolean =>
   ware.kind === "extra" || ware.kind === "hire"
     ? !ware.isAgreed && player.inBed === config.maid.firstDay
-    : ware.kind !== "sell" && canPay(world, state, ware, config)
+    : canPay(state, ware)
 
 /** What of that they can buy now. */
 export const buyableFor = (
@@ -396,22 +353,18 @@ export const buyableFor = (
   player: Player,
   config: Config,
 ): readonly Ware[] =>
-  waresFor(world, state, player, config).filter((ware) =>
-    canPay(world, state, ware, config),
-  )
+  waresFor(world, state, player, config).filter((ware) => canPay(state, ware))
 
 /**
  * The players once something is bought. What another in the shop is about to press may be
- * gone, something else, or too dear by now, so nobody there can press for a moment. So it is
- * with the bill once something is sold for it.
+ * gone, something else, or too dear by now, so nobody there can press for a moment.
  */
 const heldBack = (
   players: readonly Player[],
   { closeSteps }: Config,
-  page: Player["page"] = "shop",
 ): readonly Player[] =>
   players.map((each) =>
-    each.page === page ? { ...each, reads: closeSteps } : each,
+    each.page === "shop" ? { ...each, reads: closeSteps } : each,
   )
 
 /** The laundry once there are more spare sheets and towels, which come to their shelves. */
@@ -484,13 +437,6 @@ const withWare = <T extends Shop>(
       return {
         ...state,
         reopensOn: { ...state.reopensOn, [ware.room]: day + 1 },
-        ...spend(state, ware.needs),
-        players: heldBack(state.players, config),
-      }
-    case "sell":
-      return {
-        ...state,
-        ...spend(state, ware.sells, ware.pays),
         players: heldBack(state.players, config),
       }
     case "wing":
@@ -535,44 +481,6 @@ export const buy = <T extends Shop>(
   return {
     ...withWare(state, playerId, ware, day, config),
     spent: { ...spent, shop: spent.shop + priceOf(ware) },
-  }
-}
-
-/**
- * What wood and metal can be sold for on the page of the bill, if there isn't enough money
- * for all of it, or null.
- */
-export const saleForBill = (
-  world: World,
-  state: Bills,
-  day: number,
-  config: Config,
-): Sale | null => {
-  const sale = saleOf(world, state, config)
-  const isShort = eveningBill(state, day, config).left > 0
-  return isShort && sale.pays > 0 ? sale : null
-}
-
-/**
- * The same once that is sold, unless another has just done so. It goes to the bank at once,
- * so that the bill is that much less, whatever the bank would leave the inn. Only what is
- * over then is money.
- */
-export const sellForBill = <T extends Shop & Bills>(
-  world: World,
-  state: T,
-  day: number,
-  config: Config,
-): T => {
-  const sale = saleForBill(world, state, day, config)
-  if (!sale) return state
-  const { spent } = state
-  const { due } = mortgageOf(state, day, config)
-  const mortgage = spent.mortgage + Math.min(sale.pays, due)
-  return {
-    ...{ ...state, ...spend(state, sale.sells, sale.pays) },
-    spent: { ...spent, mortgage },
-    players: heldBack(state.players, config, "mortgage"),
   }
 }
 

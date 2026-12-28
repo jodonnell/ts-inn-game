@@ -878,21 +878,20 @@ describe("the report at the end of the day", () => {
     expect(heardBy("ann", skipped)).toEqual([[], ["register"], []])
   })
 
-  it("rings up the mortgage for who pays it, and rings no bell on its page", () => {
-    const on = (reads: number, mortgage = 0) => {
+  it("rings up the wages for who closes it, and rings no bell in the shop", () => {
+    const inShop = (reads: number, wages = CONFIG.maid.wage) => {
       const state = reading(steps)
       const [ann, bob] = state.players
-      const page = { page: "mortgage", reads } as const
       return {
-        ...{ ...state, spent: { mortgage, shop: 0, wages: 0 } },
-        players: [{ ...ann, ...page }, bob],
+        ...{ ...state, spent: { shop: 0, wages } },
+        players: [{ ...ann, page: "shop" as const, reads }, bob],
       }
     }
-    const { players: up } = reading(null)
-    const paid = { ...on(0, 100), players: up }
-    const all = [reading(steps), on(2), on(1), on(0), paid, paid]
+    const all = [reading(steps), inShop(2), inShop(1), inShop(0)]
     expect(heardBy("ann", all).flat()).toEqual(["register"])
     expect(heardBy("bob", all).flat()).toEqual([])
+    const unpaid = [reading(steps), inShop(2, 0), inShop(1, 0), inShop(0, 0)]
+    expect(heardBy("ann", unpaid).flat()).toEqual([])
   })
 })
 
