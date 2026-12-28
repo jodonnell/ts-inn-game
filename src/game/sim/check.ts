@@ -15,8 +15,7 @@ import {
   type Is,
 } from "@/src/shared/sim/is"
 import { placesIn } from "@/src/sim/check/places"
-import { CONFIG } from "@/src/sim/config"
-import { TOWN_CONFIG } from "./config"
+import { configOf } from "./config"
 import { isFound, isRounds } from "@/src/outside/combat/sim/raid/check"
 import {
   isBags,
@@ -292,7 +291,7 @@ const isStoreRight = ({ yard, town, players }: WholeState) =>
 export const stateOf = (data: unknown, world: World): WholeState | null => {
   if (typeof data !== "object" || data === null) return null
   const { yard, town, ...rest } = data as Partial<WholeState>
-  const config = town ? TOWN_CONFIG : CONFIG
+  const config = configOf(data)
   const inn = innOf(town ? withInnsOwn(rest, config) : rest, world, config)
   if (!inn || !maybe(isYardOfTown)(yard)) return null
   if (!maybe(townIn(worldOf(world, inn)))(town)) return null
