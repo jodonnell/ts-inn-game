@@ -48,6 +48,7 @@ import { AIR_TRIALS, airInTown } from "@/src/game/sim/airTryOut"
 import { FEVER_LATE, lateFever } from "@/src/game/sim/feverTryOut"
 import { eventInTown, TOWN_TRIALS } from "@/src/game/sim/events/tryOut"
 import { RESIDENT_TRIALS } from "@/src/game/sim/tryResidents"
+import { WING_TRIALS } from "@/src/game/sim/tryWing"
 import { storeOf } from "@/src/game/sim/storeroom"
 import { innOf, streetOf } from "@/src/game/session/apart"
 import { withHousemates } from "@/src/game/sim/residents"
@@ -142,24 +143,24 @@ const SET_UP = [
     "opening",
   ],
 ]
+/** Those that begin next to who lives at the inn, or to its wing. */
+const HOME_TRIALS = { ...RESIDENT_TRIALS, ...WING_TRIALS }
 const isAirTrial = (event: string) => AIR_TRIALS.find((each) => each === event)
 /** And in what is built for players, for them to say how it is. */
 const FOR_PLAYERS = [
   ...["yard", "town", "night", "stroll", "first-trip", "opening"],
-  ...Object.keys({ ...TOWN_TRIALS, ...RESIDENT_TRIALS }),
+  ...Object.keys({ ...TOWN_TRIALS, ...HOME_TRIALS }),
   ...[...AIR_TRIALS, FEVER_LATE],
 ]
 
-const isResidentTrial = (
-  event: string,
-): event is keyof typeof RESIDENT_TRIALS =>
-  Object.hasOwn(RESIDENT_TRIALS, event)
+const isHomeTrial = (event: string): event is keyof typeof HOME_TRIALS =>
+  Object.hasOwn(HOME_TRIALS, event)
 
 /** And those that go by weather of their own. */
 const WITH_WEATHER = FOR_PLAYERS.filter(
   (event) =>
     !["yard", FEVER_LATE].includes(event) &&
-    !(event in { ...TOWN_TRIALS, ...RESIDENT_TRIALS }) &&
+    !(event in { ...TOWN_TRIALS, ...HOME_TRIALS }) &&
     !isAirTrial(event),
 )
 
@@ -251,6 +252,8 @@ const stroll = () => {
  * `?event=town-residents` begins at the inn with everybody living there who can be saved, and
  * `?event=town-armorer` begins out there beside the armorer, just before he is freed: see
  * tryResidents.ts in src/game/sim.
+ * `?event=town-wing` begins at the way into the wing, half cleared, and `?event=town-wing-open` in
+ * its hallway, with some of its rooms open: see tryWing.ts there.
  * `?event=town-bad-air` begins shortly before the air at the inn gets bad, and `town-no-air`
  * before there is none left. `town-surge` begins shortly before a surge is told of: see airTryOut.ts.
  * `town-fever-late` begins some hours before it is too late for a guest who is ill.
@@ -267,7 +270,7 @@ const beginLater = () => {
   if (!event) return undefined
   const names = [
     ...[...LATER_EVENTS.map(({ id }) => id), ...MENU_TRIALS],
-    ...[...SET_UP, ...Object.keys({ ...TOWN_TRIALS, ...RESIDENT_TRIALS })],
+    ...[...SET_UP, ...Object.keys({ ...TOWN_TRIALS, ...HOME_TRIALS })],
     ...[...AIR_TRIALS, FEVER_LATE],
   ]
   if (!names.includes(event)) {
@@ -310,8 +313,8 @@ const beginLater = () => {
       const change = isBrowserTest() ? window.__newGameTestTown : undefined
       return change?.(afternoon) ?? afternoon
     }
-    if (isResidentTrial(event)) {
-      const trial = RESIDENT_TRIALS[event](innWorld, { ...game, ...askedMap() })
+    if (isHomeTrial(event)) {
+      const trial = HOME_TRIALS[event](innWorld, { ...game, ...askedMap() })
       const change = isBrowserTest() ? window.__newGameTestTown : undefined
       return change?.(trial) ?? trial
     }
