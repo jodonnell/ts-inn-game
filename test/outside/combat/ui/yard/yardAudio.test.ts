@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import type { Happening } from "@/src/outside/combat/sim/yard/happenings"
 import { createYardAudio } from "@/src/outside/combat/ui/yard/yardAudio"
 import { Howl, resetHowler } from "../../../../shared/ui/fakeHowler"
@@ -43,6 +43,13 @@ it("is quiet once it is over", () => {
 })
 
 describe("a gun that was bettered", () => {
+  // Each sound is a little higher or lower by chance, which could hide what is asked for here.
+  beforeEach(() => {
+    vi.spyOn(Math, "random").mockReturnValue(0.5)
+  })
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
   const at = { ...HERE, by: "ann", way: 0 }
   const heard = (what: Happening) => {
     resetHowler()
