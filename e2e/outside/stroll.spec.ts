@@ -77,7 +77,7 @@ test("it is lighter by day than at night, and no hour of it makes a shader anew 
   // Small, as many pictures are looked at whole.
   await page.setViewportSize({ width: 640, height: 400 })
   const programs = await countPrograms(page)
-  await startNewGame(page, "&event=stroll&quiet&night=1&hour=22")
+  await startNewGame(page, "&event=stroll&quiet&night=1&hour=22&weather=dry")
   await isOpen(page)
   const first = await programs()
   /** How bright the picture is on average, of 255, at this hour. */
@@ -93,12 +93,21 @@ test("it is lighter by day than at night, and no hour of it makes a shader anew 
       pixels.reduce((sum, each) => sum + ((each >> 8) & 255), 0) / pixels.length
     )
   }
-  const night = await brightAt(22)
+  // Not while it still comes up from black, which is 16 and stays so for a second: any hour is lighter than that.
+  let night = 0
+  await expect
+    .poll(async () => {
+      const before = night
+      night = await brightAt(22)
+      return night > 30 && Math.abs(night / before - 1) < 0.01
+    })
+    .toBe(true)
   for (const [hour, times] of [
     [6, 1.1],
     // As its light alone wouldn't be, without a longer exposure
     [12, 1.7],
-    [19, 1.1],
+    // Lamps that flicker make it 1.07 to 1.1.
+    [19, 1.05],
   ])
     expect(await brightAt(hour), `at ${hour}`).toBeGreaterThan(times * night)
   expect(await programs()).toBe(first)
