@@ -7,7 +7,7 @@ import { roomAt, type Place, type World } from "@/src/sim/world"
 import { middleOf } from "@/src/shared/sim/places"
 import { DAY } from "@/src/outside/town/sim/hours"
 import type { Town, WholeState } from "./state"
-import { handedOver, hasAtHand } from "./storeroom"
+import { handedOver, hasAtHand, packAtHome } from "./storeroom"
 
 /*
  * The generator in the lean-to, which the power of the inn comes from. It burns by day, and
@@ -70,12 +70,15 @@ export const lacksFor = (town: Town, id: string): "fuel" | "room" | null => {
   return isAny || TANK.holds - town.tank < TANK.can ? "room" : "fuel"
 }
 
-/** The largest of the cans on the shelf and in their backpack that the tank has room for. */
-const canFor = (town: Town, id: string) =>
-  CANS.find(
+/** The largest can that the tank has room for: of those they carry, or else of all at hand. */
+const canFor = (town: Town, id: string) => {
+  const fit = CANS.filter(
     ({ what, has }) =>
       hasAtHand(town, id, what) && town.tank + has <= TANK.holds,
   )
+  const own = packAtHome(town, id).map(({ what }) => what)
+  return fit.find(({ what }) => own.includes(what)) ?? fit[0]
+}
 
 /** The state once somebody has poured in a can, with the lights on again if they were out. */
 export const refuel = (

@@ -154,8 +154,9 @@ describe("filling it", () => {
     const low = inn(0.5 * TANK.can)
     expect(pour(low, ["fuel", "wood"])).toEqual([["wood"], 0, 0])
     expect(pour(inn(1, 1), ["fuel"])).toEqual([[], 1, 0])
-    // The largest that fits all the same
-    expect(pour(inn(1, 1), ["littleFuel"])).toEqual([["littleFuel"], 0, 0])
+    // Also a small one before a large one there, but only if it fits
+    expect(pour(inn(1, 1), ["littleFuel"])).toEqual([[], 1, 0])
+    expect(pour(inn(1), ["littleFuel", "fuel"])).toEqual([["littleFuel"], 0, 0])
     const full = inn(TANK.holds - TANK.small)
     expect(pour(withSmall(full, 1), ["fuel"])).toEqual([["fuel"], 0, 0])
   })
