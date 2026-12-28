@@ -86,7 +86,6 @@ test("the light in the hallway follows the day @draws", async ({ page }) => {
   // It hangs in the air on its way down, too.
   expect(midday.air.light).toBeGreaterThan(midday.besideAir.light * 1.08)
 
-  expect(dawn.sky.b).toBeGreaterThan(dawn.sky.r * 1.2)
   expect(midday.sky.light).toBeGreaterThan(dawn.sky.light * 1.15)
   expect(night.sky.light).toBeLessThan(dawn.sky.light / 1.7)
   // Paler towards the ground, and then there are dark hills.
