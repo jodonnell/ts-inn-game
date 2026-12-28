@@ -40,9 +40,11 @@ test("opens the game with nothing wrong", async ({ page }) => {
   })
   await page.goto("/")
   await page.getByRole("button", { name: "Play alone" }).click()
-  await expect(page.locator("canvas")).toHaveCount(1)
-  await page.keyboard.press("e")
+  // It begins with the opening, in the dark, until that is skipped.
+  await expect(page.locator(".opening-skip")).toContainText("skip")
+  await page.keyboard.down("x")
   await expect(page.getByText("Friday, Spring 13")).toBeVisible()
+  await page.keyboard.up("x")
   expect(errors).toEqual([])
 })
 

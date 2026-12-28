@@ -250,15 +250,16 @@ describe("startGame", () => {
       ["&seat=2", true, 1],
       ["&seat=2", false, 0],
       // Another page may have gone on with it since, and it would save over that.
-      ["", true, 1],
-      ["", false, 0],
+      ["&event=classic", true, 1],
+      ["&event=classic", false, 0],
     ])(
       "with %j, when the page is shown again and was kept: %s, reloads %i times",
-      async (seat, persisted, times) => {
-        window.history.replaceState(null, "", `/?new${seat}`)
+      async (asked, persisted, times) => {
+        window.history.replaceState(null, "", `/?new${asked}`)
         await start()
         // A game alone is saved in its first step.
-        if (!seat) await soon(() => expect(localStorage).toHaveLength(1))
+        if (!asked.includes("seat"))
+          await soon(() => expect(localStorage).toHaveLength(1))
         const shown = () =>
           window.dispatchEvent(
             Object.assign(new Event("pageshow"), { persisted }),
