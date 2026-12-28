@@ -1,8 +1,7 @@
 import { dayOf, minutesIntoDay, timeOf, todayOf } from "@/src/sim/clock"
 import type { Config } from "@/src/sim/config"
 import { isFull } from "@/src/sim/freeRooms"
-import { withCost, withEarned } from "@/src/sim/money"
-import type { Guest } from "@/src/sim/state"
+import { withEarned } from "@/src/sim/money"
 import type { WholeState } from "../state"
 import { minding } from "./guests"
 import { movedIn, roomFor, standsIn } from "./housing"
@@ -12,14 +11,20 @@ import type { TownEvent } from "./townEvent"
 import { arriving, stepVisit, visitOf } from "./visit"
 
 /*
- * Somebody can't stand others. They pay a lot, at once, if nobody else gets a room that day. If
- * somebody does, they have it back.
+ * Somebody can't stand others. They pay a lot, late in the evening, if nobody else has got a
+ * room by then.
  */
 
-const housed = (guests: readonly Guest[]): readonly string[] =>
-  guests
+/** All who have a room, also those who have come to live here. */
+const housed = ({
+  guests,
+  livedIn = {},
+}: Pick<WholeState, "guests" | "livedIn">): readonly string[] => [
+  ...guests
     .filter(({ room, plan }) => room !== null && plan !== "leave")
-    .map(({ id }) => id)
+    .map(({ id }) => id),
+  ...Object.values(livedIn),
+]
 
 const start: TownEvent["start"] = (world, state, config) => {
   if (
@@ -38,15 +43,18 @@ const stepPromise = (state: WholeState, config: Config): WholeState => {
   const { guest, since, others } = promise
   const now = timeOf(state, config)
   const over = withEvents(state, { onlyOne: undefined })
-  const there = housed(state.guests)
+  const there = housed(state)
   if (!there.includes(guest)) return over
   const isKept =
     minutesIntoDay(now, config) >= ONLY_ONE.until ||
     dayOf(now, config) > todayOf({ step: since }, config)
-  if (isKept) return told(over, "onlyOneKept")
+  if (isKept) {
+    const earned = withEarned(over, ONLY_ONE.pays, todayOf(state, config))
+    return told({ ...over, earned }, "onlyOneKept")
+  }
   if (there.every((id) => id === guest || others.includes(id))) return state
   return told(
-    minding(withCost(over, ONLY_ONE.pays), ({ id }) => id === guest),
+    minding(over, ({ id }) => id === guest),
     "onlyOneBroken",
   )
 }
@@ -75,16 +83,12 @@ const heardOut: TownEvent["heardOut"] = (world, state, { line }, _, config) => {
   const visit = visitOf(state, "onlyOne")
   const room = roomFor(world, state)
   if (line !== "onlyOneAsks" || visit?.does !== "asks" || !room) return state
-  const others = housed(state.guests)
+  const others = housed(state)
   const next = movedIn(world, state, visit.ones[0], room, config)
-  const day = todayOf(state, config)
-  return withEvents(
-    { ...next, earned: withEarned(next, ONLY_ONE.pays, day) },
-    {
-      visit: undefined,
-      onlyOne: { guest: next.guests.at(-1)!.id, since: state.step, others },
-    },
-  )
+  return withEvents(next, {
+    visit: undefined,
+    onlyOne: { guest: next.guests.at(-1)!.id, since: state.step, others },
+  })
 }
 
 export const onlyOne: TownEvent = {

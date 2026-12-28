@@ -176,7 +176,8 @@ export const areEventsIn = (world: World): Is<EventsNow> => {
     ),
     vote: maybe(
       recordOf<Vote>({
-        ...{ who: isId, since: isStep, paid: maybe(listOf(isId)) },
+        ...{ who: isId, since: isStep, voters: maybe(listOf(isId)) },
+        aloneSince: maybe(isStep),
         does: keyOf({ comes: 0, asks: 0, trusts: 0 }),
       }),
     ),

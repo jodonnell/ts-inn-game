@@ -252,7 +252,7 @@ it("has on the slip what a guest was promised for the day, for as long as it hol
     events: { onlyOne: { guest, since: knocks.step, others: [] } },
   })
   const show = mount(promised)
-  const slip = () => screen.queryByText(/has paid to be the last/)
+  const slip = () => screen.queryByText(/pays to be the last/)
   expect(slip()).not.toBeNull()
   show(withTown(knocks, { events: {} }))
   expect(slip()).toBeNull()
@@ -282,7 +282,7 @@ it("has on the slip that somebody is to stay in, once that is promised", () => {
   const show = mount(withTown(knocks, { events: { vote: asked } }))
   const slip = () => screen.queryByText(/has to stay in until/)
   expect(slip()).toBeNull()
-  const vote = { ...asked, does: "trusts", paid: [who] } as const
+  const vote = { ...asked, does: "trusts", voters: [who] } as const
   show(withTown(knocks, { events: { vote } }))
   expect(slip()).not.toBeNull()
 })

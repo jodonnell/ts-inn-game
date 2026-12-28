@@ -138,8 +138,10 @@ export type Vote = Readonly<{
   /** They come down, stand near the door, or have been promised it. */
   does: "comes" | "asks" | "trusts"
   since: number
-  /** Who has paid for that. */
-  paid?: readonly string[]
+  /** Who pays for that, once it has been kept. */
+  voters?: readonly string[]
+  /** Since when nobody has been in, while whoever has lost the link may still come back. */
+  aloneSince?: number
 }>
 
 /** A guest who is to be walked somewhere out there: see walkAlong.ts. */

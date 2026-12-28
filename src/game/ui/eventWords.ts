@@ -158,7 +158,7 @@ export const EVENT_WORDS: Readonly<Record<Locale, EventWords>> = {
       onlyOneAsks: [
         "A room. And then nobody. I can't sleep with people about, they breathe.",
         "Those who are here already I'll put up with. I've listened at their doors.",
-        "$160, now, if nobody else gets a room until ten tonight. I'll hear it if they do.",
+        "$160, at ten tonight, if nobody else gets a room until then. I'll hear it if they do.",
       ],
       onlyOneWaits: [
         "I'll take a room as soon as one is made up. Don't hurry. Do it quietly.",
@@ -186,8 +186,8 @@ export const EVENT_WORDS: Readonly<Record<Locale, EventWords>> = {
       ],
       voteAsks: [
         "We had a vote. You weren't there. It was about you.",
-        "Somebody is to stay in until five. Whenever you all go out, we sit and look at the door, and then somebody starts to hum. It was unanimous. One of us put up both hands.",
-        "We've passed a hat round. $20 a head, for your word. If you leave us alone, we want it back.",
+        "Somebody is to stay in until five. Whenever you all go out, we sit and look at the door, and then somebody starts to sing. It was unanimous. One of us put up both hands.",
+        "We've passed a hat round. $20 a head, at five, if you give us your word and keep it. The hat stays with us until then.",
       ],
       walkAsks: [
         "I'm being collected. From the pumps, at ten past two. It was arranged.",
@@ -224,7 +224,7 @@ export const EVENT_WORDS: Readonly<Record<Locale, EventWords>> = {
         no: "Or walk off: nobody is sitting there",
       },
       onlyOneAsks: {
-        yes: "Take the $160. If anybody else gets a room before 22:00, it goes back",
+        yes: "Agree. The $160 comes at 22:00, unless anybody else has got a room by then",
         no: "Or walk off, and keep the rooms for whoever comes",
       },
       receiptAsks: {
@@ -240,7 +240,7 @@ export const EVENT_WORDS: Readonly<Record<Locale, EventWords>> = {
         no: "Or walk off, and pull its plug. They'll mind, and leave tomorrow",
       },
       voteAsks: {
-        yes: "Give them your word, and take the money. Somebody has to stay in until 17:00",
+        yes: "Give them your word. Somebody has to stay in until 17:00, and then they pay",
         no: "Or walk off. Whoever had to ask will mind",
       },
       walkAsks: {
@@ -290,7 +290,7 @@ export const EVENT_WORDS: Readonly<Record<Locale, EventWords>> = {
       onlyOneCame: () =>
         "Somebody has come in, and has asked everybody in the lobby to be further away.",
       onlyOneBroken: () =>
-        "Somebody else has a room now. The $160 has gone back upstairs.",
+        "Somebody else has a room now. There won't be any $160.",
       onlyOneKept: () => "It's late, and nobody else came. The $160 is yours.",
       receiptCame: () =>
         "Somebody has come in with a receipt, and a very small envelope.",
@@ -315,9 +315,9 @@ export const EVENT_WORDS: Readonly<Record<Locale, EventWords>> = {
       voteLost: () =>
         "The guests have been told that nobody promised anything. It's in the minutes.",
       voteBroken: () =>
-        "Nobody was in. The guests have taken their money back, and held a second vote.",
+        "Nobody was in. The guests have kept their money, and held a second vote.",
       voteKept: () =>
-        "It's five. The guests have voted to thank you. It was close.",
+        "It's five. The guests have voted to pay up. It was close.",
       walkCoat: () =>
         "One of the guests has put a coat on, and is going to the front door.",
       walkAlone: (room) => `Room ${room} has set out for the pumps, alone.`,
@@ -340,13 +340,13 @@ export const EVENT_WORDS: Readonly<Record<Locale, EventWords>> = {
       `Room ${room} isn't back from a short walk${place ? `, ${place}` : ""}.`,
     reminders: {
       onlyOne: (room) =>
-        `Room ${room} has paid to be the last: no room for anybody else until 22:00.`,
+        `Room ${room} pays to be the last: no room for anybody else until 22:00.`,
       noDiner: () =>
         "Three are waiting to be served. They'll sit down to whatever is set out.",
       ownAir: () =>
         "The generator burns three times as much. Something is plugged in, in one of the rooms.",
       vote: () =>
-        "Somebody has to stay in until 17:00. The guests have paid for that.",
+        "Somebody has to stay in until 17:00. The guests pay for that.",
       walkAlong: (room) =>
         `Room ${room} is coming along to the pumps, with whoever goes out next.`,
     },
@@ -464,7 +464,7 @@ export const EVENT_WORDS: Readonly<Record<Locale, EventWords>> = {
       onlyOneAsks: [
         "Una habitación. Y después, nadie. No puedo dormir con gente alrededor: respiran.",
         "A quienes ya están aquí, los aguantaré. He escuchado detrás de sus puertas.",
-        "160 dólares, ahora, si nadie más recibe habitación hasta las diez de la noche. Si pasa, lo oiré.",
+        "160 dólares, esta noche a las diez, si hasta entonces nadie más recibe habitación. Si pasa, lo oiré.",
       ],
       onlyOneWaits: [
         "Me quedo con una habitación en cuanto esté lista. Sin prisa. Y sin ruido.",
@@ -492,8 +492,8 @@ export const EVENT_WORDS: Readonly<Record<Locale, EventWords>> = {
       ],
       voteAsks: [
         "Hemos votado. Usted no estaba. Era sobre usted.",
-        "Alguien tiene que quedarse hasta las cinco. Cuando salen todos, nos sentamos a mirar la puerta, y entonces alguien empieza a tararear. Fue por unanimidad. Uno levantó las dos manos.",
-        "Hemos pasado el sombrero. 20 dólares por cabeza, a cambio de su palabra. Si nos dejan a solas, los queremos de vuelta.",
+        "Alguien tiene que quedarse hasta las cinco. Cuando salen todos, nos sentamos a mirar la puerta, y entonces alguien empieza a cantar. Fue por unanimidad. Uno levantó las dos manos.",
+        "Hemos pasado el sombrero. 20 dólares por cabeza, a las cinco, si nos da su palabra y la cumple. Hasta entonces, el sombrero se queda con nosotros.",
       ],
       walkAsks: [
         "Vienen a recogerme. En los surtidores, a las dos y diez. Está acordado.",
@@ -533,7 +533,7 @@ export const EVENT_WORDS: Readonly<Record<Locale, EventWords>> = {
         no: "O alejarse: ahí no hay nadie sentado",
       },
       onlyOneAsks: {
-        yes: "Aceptar los 160 dólares. Si alguien más recibe habitación antes de las 22:00, hay que devolverlos",
+        yes: "Aceptar. Los 160 dólares llegan a las 22:00, salvo que alguien más haya recibido habitación",
         no: "O alejarse, y guardar las habitaciones para quien venga",
       },
       receiptAsks: {
@@ -549,7 +549,7 @@ export const EVENT_WORDS: Readonly<Record<Locale, EventWords>> = {
         no: "O alejarse, y desenchufarlo. Le molestará, y se marchará mañana",
       },
       voteAsks: {
-        yes: "Darles su palabra, y aceptar el dinero. Alguien tiene que quedarse hasta las 17:00",
+        yes: "Darles su palabra. Alguien tiene que quedarse hasta las 17:00, y entonces pagan",
         no: "O alejarse. Le molestará a quien le ha tocado pedirlo",
       },
       walkAsks: {
@@ -601,7 +601,7 @@ export const EVENT_WORDS: Readonly<Record<Locale, EventWords>> = {
       onlyOneCame: () =>
         "Ha entrado alguien, y ha pedido a todo el vestíbulo que se aleje un poco.",
       onlyOneBroken: () =>
-        "Alguien más tiene habitación. Los 160 dólares han vuelto arriba.",
+        "Alguien más tiene habitación. No habrá 160 dólares.",
       onlyOneKept: () =>
         "Es tarde, y no ha venido nadie más. Los 160 dólares son suyos.",
       receiptCame: () =>
@@ -628,9 +628,9 @@ export const EVENT_WORDS: Readonly<Record<Locale, EventWords>> = {
       voteLost: () =>
         "Los huéspedes ya saben que nadie ha prometido nada. Consta en acta.",
       voteBroken: () =>
-        "No había nadie. Los huéspedes han recuperado su dinero, y han vuelto a votar.",
+        "No había nadie. Los huéspedes se han quedado con su dinero, y han vuelto a votar.",
       voteKept: () =>
-        "Son las cinco. Los huéspedes han votado darle las gracias. Por poco.",
+        "Son las cinco. Los huéspedes han votado pagar. Por poco.",
       walkCoat: () =>
         "Un huésped se ha puesto el abrigo, y va hacia la puerta de la calle.",
       walkAlone: (room) =>
@@ -653,13 +653,13 @@ export const EVENT_WORDS: Readonly<Record<Locale, EventWords>> = {
       `Habitación ${room}: no ha vuelto de un paseo corto${place ? `, ${place}` : ""}.`,
     reminders: {
       onlyOne: (room) =>
-        `La habitación ${room} ha pagado para ser la última: ninguna para nadie más hasta las 22:00.`,
+        `La habitación ${room} paga por ser la última: ninguna para nadie más hasta las 22:00.`,
       noDiner: () =>
         "Tres personas esperan que les sirvan. Comerán de lo que haya en la mesa.",
       ownAir: () =>
         "El generador gasta el triple. Hay algo enchufado en una de las habitaciones.",
       vote: () =>
-        "Alguien tiene que quedarse hasta las 17:00. Los huéspedes han pagado por ello.",
+        "Alguien tiene que quedarse hasta las 17:00. Los huéspedes pagan por ello.",
       walkAlong: (room) =>
         `La habitación ${room} irá a los surtidores con quien salga ahora.`,
     },

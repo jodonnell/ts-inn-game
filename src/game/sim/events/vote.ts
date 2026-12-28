@@ -1,17 +1,20 @@
 import { dayOf, minutesIntoDay, timeOf, todayOf } from "@/src/sim/clock"
-import { withCost, withEarned } from "@/src/sim/money"
+import type { Config } from "@/src/sim/config"
+import { withEarned } from "@/src/sim/money"
+import type { World } from "@/src/sim/world"
 import { isOut } from "../people"
 import type { WholeState } from "../state"
 import { calledUp, freeGuests, minding, oneOf, sentBack } from "./guests"
 import { nearFrontDoor } from "./housing"
 import { told, walked, withEvents, withGuest } from "./now"
 import { VOTE } from "./numbers"
+import type { Vote } from "./state"
 import type { TownEvent } from "./townEvent"
 
 /*
  * The guests don't like to be alone at the inn, and have voted that somebody always stays in. One
- * of them stands near the front door to say so. They pay for a promise, and have it back if all
- * who play are out before the late afternoon.
+ * of them stands near the front door to say so. They pay for a promise in the late afternoon,
+ * unless all who play have been out before that.
  */
 
 const housed = ({ guests }: WholeState): readonly string[] =>
@@ -19,10 +22,24 @@ const housed = ({ guests }: WholeState): readonly string[] =>
     .filter(({ room, plan }) => room !== null && plan !== "leave")
     .map(({ id }) => id)
 
-/** Whether somebody plays, and none of them is in. Whoever is away minds no inn. */
-const isLeftAlone = (state: WholeState): boolean =>
-  state.players.some(({ id }) => isOut(state, id)) &&
-  state.players.every(({ id, away }) => away || isOut(state, id))
+/** Whether somebody is in, and there to mind the inn. */
+const isMinded = (state: WholeState): boolean =>
+  state.players.some(({ id, away }) => !away && !isOut(state, id))
+
+/**
+ * Since when nobody has been in, of whom some are out: as soon as all are, or once whoever has
+ * lost the link hasn't come back for a while. It is null as long as somebody is.
+ */
+const aloneFor = (
+  state: WholeState,
+  { aloneSince = state.step }: Vote,
+): Readonly<{ since: number; isLeft: boolean }> | null => {
+  const out = state.players.filter(({ id }) => isOut(state, id)).length
+  if (out === 0 || isMinded(state)) return null
+  const isLeft =
+    out === state.players.length || state.step - aloneSince >= VOTE.bears
+  return { since: aloneSince, isLeft }
+}
 
 const start: TownEvent["start"] = (world, state, config) => {
   const today = todayOf(state, config)
@@ -55,41 +72,59 @@ const refused = (state: WholeState, who: string): WholeState =>
     "voteLost",
   )
 
+/** The state with whoever asks a step nearer to the front door, or many. They ask once somebody is in. */
+const comingDown = (
+  world: World,
+  state: WholeState,
+  vote: Vote,
+  many: number,
+  config: Config,
+): WholeState => {
+  const goal = nearFrontDoor(world, config)
+  if (!goal) return state
+  let next = state
+  for (let i = 0; i < many; i += 1) {
+    const at = next.guests.find(({ id }) => id === vote.who)!
+    const { who, doors, isThere } = walked(world, next, at, goal, config)
+    next = { ...withGuest(next, who), doors }
+    if (!isThere) continue
+    const asks = { ...vote, does: "asks", since: state.step } as const
+    return isMinded(state) ? withEvents(next, { vote: asks }) : next
+  }
+  return next
+}
+
 const step: TownEvent["step"] = (world, state, many, config) => {
   const vote = state.town?.events?.vote
   if (!vote) return state
-  const { who, does, since, paid } = vote
+  const { who, does, since, voters } = vote
   const over = withEvents(state, { vote: undefined })
   const now = timeOf(state, config)
   const isLate =
     minutesIntoDay(now, config) >= VOTE.until ||
     dayOf(now, config) > todayOf({ step: since }, config)
-  if (paid) {
-    if (isLate) return told(over, "voteKept")
-    if (!isLeftAlone(state)) return state
-    const back = withCost(over, VOTE.pays * paid.length)
-    return told(
-      minding(back, ({ id }) => paid.includes(id)),
-      "voteBroken",
-    )
+  if (!voters && !state.guests.some(({ id }) => id === who)) return over
+  if (isLate && voters) {
+    const day = todayOf(state, config)
+    const earned = withEarned(over, VOTE.pays * voters.length, day)
+    return told({ ...over, earned }, "voteKept")
   }
-  const guest = state.guests.find(({ id }) => id === who)
-  if (!guest) return over
   if (isLate) return sentBack(over, [who])
-  if (isLeftAlone(state)) return refused(state, who)
-  const goal = nearFrontDoor(world, config)
-  if (does === "asks" || !goal) return state
-  let next = state
-  for (let i = 0; i < many; i += 1) {
-    const at = next.guests.find(({ id }) => id === who)!
-    const { who: one, doors, isThere } = walked(world, next, at, goal, config)
-    next = { ...withGuest(next, one), doors }
-    if (isThere)
-      return withEvents(next, {
-        vote: { who, does: "asks", since: state.step },
-      })
-  }
-  return next
+  if (does === "comes") return comingDown(world, state, vote, many, config)
+  const alone = aloneFor(state, vote)
+  if (alone?.isLeft)
+    return voters
+      ? told(
+          minding(over, ({ id }) => voters.includes(id)),
+          "voteBroken",
+        )
+      : refused(state, who)
+  if (alone?.since === vote.aloneSince) return state
+  const { aloneSince: _, ...minded } = vote
+  void _
+  return withEvents(state, {
+    vote: { ...minded, ...(alone && { aloneSince: alone.since }) },
+  })
 }
 
 const talkers: TownEvent["talkers"] = (_, { town, guests }) => {
@@ -100,14 +135,12 @@ const talkers: TownEvent["talkers"] = (_, { town, guests }) => {
   return [{ who, place, line: "voteAsks", isNews: true }]
 }
 
-const heardOut: TownEvent["heardOut"] = (_, state, { line }, __, config) => {
+const heardOut: TownEvent["heardOut"] = (_, state, { line }) => {
   const vote = state.town?.events?.vote
   if (line !== "voteAsks" || vote?.does !== "asks") return state
-  const paid = housed(state)
-  const day = todayOf(state, config)
-  const earned = withEarned(state, VOTE.pays * paid.length, day)
-  return withEvents(sentBack({ ...state, earned }, [vote.who]), {
-    vote: { who: vote.who, does: "trusts", since: state.step, paid },
+  const { who } = vote
+  return withEvents(sentBack(state, [who]), {
+    vote: { who, does: "trusts", since: state.step, voters: housed(state) },
   })
 }
 

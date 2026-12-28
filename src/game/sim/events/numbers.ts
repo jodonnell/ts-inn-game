@@ -153,9 +153,9 @@ export const ONLY_ONE = {
   comes: { from: 11 * 60, to: 12 * 60 + 30 },
   /** They wait for so many minutes, */
   waits: 3 * 60,
-  /** pay so much at once, */
+  /** and pay so much once it is late, */
   pays: 160,
-  /** and nobody else is to get a room until then. */
+  /** if nobody else has got a room until then. */
   until: 22 * 60,
 } as const
 
@@ -201,8 +201,11 @@ export const VOTE = {
   comes: { from: 9 * 60 + 30, to: 11 * 60 },
   /** Somebody is to be in until then. */
   until: 17 * 60,
-  /** What each of them pays for that. */
+  /** What each of them pays for that, by then. */
   pays: 20,
+  /** Whoever has lost the link while all others are out has so many steps to come back. */
+  // A minute, for as long as their place is kept
+  bears: 1200,
 } as const
 
 /** Who is to be walked to the pumps: see walkAlong.ts. Times are in minutes after midnight. */

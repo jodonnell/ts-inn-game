@@ -3,13 +3,21 @@ import { stateOf } from "@/src/game/sim/check"
 import { TOWN_CONFIG as CONFIG } from "@/src/game/sim/config"
 import { ONLY_ONE } from "@/src/game/sim/events/numbers"
 import { eventInTown } from "@/src/game/sim/events/tryOut"
-import { withHousemates } from "@/src/game/sim/residents"
+import { withHousemates, withRoomFor } from "@/src/game/sim/residents"
 import type { WholeState } from "@/src/game/sim/state"
 import { MINUTES_PER_DAY } from "@/src/shared/sim/pace"
 import { moneyOf } from "@/src/sim/money"
 import { innWorld } from "@/src/sim/rooms"
 import { findRoom, roomAt } from "@/src/sim/world"
-import { after, atTime, hearingOut, until, withAt } from "./days"
+import {
+  after,
+  atTime,
+  emptied,
+  hearingOut,
+  until,
+  withAt,
+  withTown,
+} from "./days"
 
 /* Somebody pays a lot for nobody else to get a room that day. */
 
@@ -32,10 +40,10 @@ describe("who can't stand others", () => {
     expect(stateOf(asks, innWorld)).not.toBeNull()
   })
 
-  it("moves in and pays at once if one agrees", () => {
+  it("moves in if one agrees, and pays nothing yet", () => {
     expect(visitOf(given)).toBeUndefined()
     expect(guestOf(given)?.room).toBeTruthy()
-    expect(moneyOf(given) - moneyOf(asks)).toBe(ONLY_ONE.pays)
+    expect(moneyOf(given)).toBe(moneyOf(asks))
     expect(stateOf(given, innWorld)).not.toBeNull()
   })
 
@@ -48,7 +56,7 @@ describe("who can't stand others", () => {
     expect(moneyOf(gone)).toBe(moneyOf(asks))
   })
 
-  it("takes the money back and minds as soon as somebody else gets a room", () => {
+  it("minds, and pays nothing, as soon as somebody else gets a room", () => {
     const [first] = given.guests
     const more = { ...first, id: "somebody-else" }
     const broken = after({ ...given, guests: [...given.guests, more] }, 1)
@@ -60,22 +68,22 @@ describe("who can't stand others", () => {
     ).not.toBeNull()
   })
 
-  it("takes back no more than there is", () => {
-    const [first] = given.guests
-    const poor = {
-      ...given,
-      earned: { ...given.earned!, inAll: given.earned!.inAll - moneyOf(given) },
-      guests: [...given.guests, { ...first, id: "somebody-else" }],
-    }
-    expect(moneyOf(poor)).toBe(0)
-    expect(moneyOf(after(poor, 1))).toBe(0)
+  it("minds just as much if it is somebody who has come to live here", () => {
+    const { room } = given.guests.find(
+      ({ id, room: theirs }) => theirs !== null && id !== guestOf(given)!.id,
+    )!
+    const baker = { since: 0, place: innWorld.desk, thanked: [] }
+    const home = withTown(emptied(given, room!), { residents: { baker } })
+    const more = after(withRoomFor(home, "baker", room!), 1)
+    expect(promiseOf(more)).toBeUndefined()
+    expect(guestOf(more)?.unsettled).toBe(true)
   })
 
-  it("doesn't mind who had a room before, nor who gets one once it is late", () => {
+  it("pays once it is late, and doesn't mind who had a room before", () => {
     const evening = atTime(given, ONLY_ONE.until - 1)
     expect(promiseOf(after(evening, 1))).toBeDefined()
     const late = until(evening, (state) => !promiseOf(state))
-    expect(moneyOf(late)).toBeGreaterThanOrEqual(moneyOf(given))
+    expect(moneyOf(late) - moneyOf(evening)).toBe(ONLY_ONE.pays)
     expect(guestOf(late)?.unsettled).toBeUndefined()
   })
 })

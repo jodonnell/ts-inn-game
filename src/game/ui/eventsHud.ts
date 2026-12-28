@@ -130,7 +130,7 @@ const remindersIn = (
       ? [{ id: "noDiner" as const, room: null }]
       : []),
     ...(ownAir ? [{ id: "ownAir" as const, room: null }] : []),
-    ...(vote?.paid ? [{ id: "vote" as const, room: null }] : []),
+    ...(vote?.voters ? [{ id: "vote" as const, room: null }] : []),
     ...(walks
       ? [{ id: "walkAlong" as const, room: numberOf(world, walks) }]
       : []),
