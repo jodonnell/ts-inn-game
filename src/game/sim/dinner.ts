@@ -2,7 +2,7 @@ import { inputOf, type Inputs } from "@/src/shared/sim/input"
 import { isAsleep } from "@/src/sim/beds"
 import { dayOf, minutesIntoDay, timeOf } from "@/src/sim/clock"
 import type { Config } from "@/src/sim/config"
-import { isDinnerOn, serveDinner } from "@/src/sim/dinner"
+import { isDinnerOn, serveDinner, withDined } from "@/src/sim/dinner"
 import { isKitchenOpen } from "@/src/sim/kitchen"
 import { heldByEvents } from "./events/state"
 import { heldIn } from "./held"
@@ -99,11 +99,11 @@ export const withDinnerBrought = (
     !isAsleep(guest) &&
     (guest.dined ?? -Infinity) < dinner.from
   if (!state.guests.some(isToHave)) return state
-  const dined = Math.floor(timeOf(state, config))
+  const now = timeOf(state, config)
   return {
     ...state,
     guests: state.guests.map((guest) =>
-      isToHave(guest) ? { ...guest, dined } : guest,
+      isToHave(guest) ? withDined(guest, dinner, now) : guest,
     ),
   }
 }

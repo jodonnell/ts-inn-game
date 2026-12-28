@@ -16,6 +16,13 @@ import type { World } from "./world"
  * src/game/sim.
  */
 
+/** What a dinner can be. */
+export type Dish = "soup" | "usual" | "feast"
+/** What a dinner is, whether it is on or over. */
+export const dishOf = ({
+  what = "usual",
+}: NonNullable<GameState["dinner"]>): Dish => what
+
 type Served = Pick<GameState, "step" | "dinner">
 type Around = Parameters<typeof canComeDown>[0] & Served & Seated
 
@@ -30,18 +37,26 @@ export const serveDinner = <T extends GameState>(
   state: T,
   config: Config,
   isFirst = false,
+  what: Dish = "usual",
 ): T => {
   const from = Math.floor(timeOf(state, config))
   const until = from + config.dinner.lasts
   return {
     ...state,
-    dinner: { from, until, ...(isFirst && { isFirst: true as const }) },
+    dinner: {
+      ...{ from, until },
+      ...(isFirst && { isFirst: true as const }),
+      ...(what !== "usual" && { what }),
+    },
   }
 }
 
-/** Whether they are still happier for the last one that they had. */
-export const hasDined = ({ dined }: Pick<Guest, "dined">): boolean =>
-  dined !== undefined
+/** Whether they still think of the last one that they had, or of a feast. */
+export const hasDined = ({
+  dined,
+  feasted,
+}: Pick<Guest, "dined" | "feasted">): boolean =>
+  dined !== undefined || feasted !== undefined
 
 /** Whether somebody has a place in the lobby, and is there. */
 const isDown = (world: World, { plan, seat }: Guest): boolean =>
@@ -152,14 +167,43 @@ const eat = (
     latestAtDinner(world, around, guest, seat, now, config),
   )
   return {
-    ...{ ...guest, dined: Math.floor(now) },
+    ...withDined(guest, around.dinner!, now),
     ...(busyUntil !== undefined && { busyUntil: Math.max(busyUntil, latest) }),
   }
 }
 
-const withoutDined = ({ dined: _, ...guest }: Guest): Guest => {
+/** Somebody who sits down to a dinner now, or has it brought to them. */
+export const withDined = (
+  guest: Guest,
+  dinner: NonNullable<GameState["dinner"]>,
+  now: number,
+): Guest => {
+  const { hadSoup: _, ...rest } = guest
   void _
-  return guest
+  const dined = Math.floor(now)
+  const dish = dishOf(dinner)
+  return {
+    ...{ ...rest, dined },
+    ...(dish === "soup" && { hadSoup: true as const }),
+    ...(dish === "feast" && { feasted: dined }),
+  }
+}
+
+/** Somebody who has forgotten what is too long ago. */
+const withForgotten = (guest: Guest, now: number, config: Config): Guest => {
+  const { dined = Infinity, feasted = Infinity } = guest
+  const { liftsFor, feastLiftsFor } = config.dinner
+  const isLongAgo = now >= dined + liftsFor
+  const isFeastOver = now >= feasted + feastLiftsFor
+  if (!isLongAgo && !isFeastOver) return guest
+  const { dined: _, hadSoup, feasted: __, ...rest } = guest
+  void [_, __]
+  return {
+    ...rest,
+    ...(!isLongAgo && dined < Infinity && { dined }),
+    ...(!isLongAgo && hadSoup && { hadSoup }),
+    ...(!isFeastOver && feasted < Infinity && { feasted }),
+  }
 }
 
 /** The guests as they begin a step, some of them on their way down for dinner. */
@@ -171,13 +215,11 @@ export const stepDinner = (
   const { guests, dinner } = state
   if (!dinner) return { guests }
   const now = timeAfter(state, config)
-  const { liftsFor } = config.dinner
   const isOn = isOnAt(state, now)
   if (!isOn && !guests.some(hasDined)) return { guests }
   const stepOne = (around: Around, guest: Guest): Guest => {
-    const { dined } = guest
-    if (dined !== undefined && now >= dined + liftsFor)
-      return withoutDined(guest)
+    const forgotten = withForgotten(guest, now, config)
+    if (forgotten !== guest) return forgotten
     if (!isOn) return guest
     return isDown(world, guest) && guest.room !== null
       ? eat(world, around, guest, now, config)
