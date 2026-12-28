@@ -7,6 +7,7 @@ import { heldOf } from "@/src/sim/loose"
 import type { WholeState } from "./state"
 import { isInStreet, type World } from "@/src/sim/world"
 import { actOf, doAct, talksOn } from "./acts"
+import { stepAir } from "./air"
 import { TOWN_CONFIG } from "./config"
 import {
   keptSeatsOf,
@@ -190,11 +191,11 @@ const stepInside = (
   const patient = stepPatient(world, kept, kept.town!, config)
   const supplied = stepSupplies(patient, config)
   const served = stepDinners(supplied, inputs, config)
-  const better = stepGenerator(
-    withDinnerBrought(served, config),
-    config,
-    // Many go by at once while everybody sleeps.
-    stepped.step - was.step,
+  // Many go by at once while everybody sleeps.
+  const many = stepped.step - was.step
+  const better = stepAir(
+    stepGenerator(withDinnerBrought(served, config), config, many),
+    ...([config, many] as const),
   )
   const eventful = stepEvents(world, was, better, config)
   const about = stepBakersDay(

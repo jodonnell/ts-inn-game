@@ -100,6 +100,8 @@ export type Town = Readonly<{
   looks?: Readonly<Record<string, Look>>
   /** What is left in the generator: see generator.ts. */
   tank: number
+  /** How good the air is, while it isn't as good as it can be: see air.ts. */
+  air?: number
   /** What is true of each player, wherever they are: see people.ts. */
   people: People
   /** What of all that has ever been brought. */

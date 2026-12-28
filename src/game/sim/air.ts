@@ -1,0 +1,60 @@
+import { dayOf, timeOf } from "@/src/sim/clock"
+import { CONFIG, type Config } from "@/src/sim/config"
+import { isPowerOut } from "@/src/sim/power"
+import { OPENS_ON } from "./firstMorning"
+import type { WholeState } from "./state"
+
+/*
+ * The air at the inn. The scrubber beside the generator keeps it good, for as long as there is
+ * power. It takes no fuel of its own. Without it the air gets worse, for hours before anybody
+ * is in danger.
+ */
+
+/**
+ * The air is counted in steps: so many without the scrubber are left in good air. That is half
+ * a day. With the scrubber it clears so many times as fast.
+ */
+export const AIR = {
+  holds: CONFIG.stepsPerDay / 2,
+  clears: 2,
+  /** Below this it is bad: after four hours of the clock. */
+  badBelow: CONFIG.stepsPerDay / 3,
+} as const
+
+export type AirIs = "good" | "bad" | "none"
+
+/** How much of it there is. The town keeps it only while it isn't as good as it can be. */
+export const airOf = ({ town }: Pick<WholeState, "town">): number =>
+  town?.air ?? AIR.holds
+
+export const airIs = (state: Pick<WholeState, "town">): AirIs => {
+  const air = airOf(state)
+  if (air === 0) return "none"
+  return air < AIR.badBelow ? "bad" : "good"
+}
+
+/** Whether the scrubber runs. */
+export const isScrubbing = (state: WholeState): boolean => !isPowerOut(state)
+
+/** The state with so much of it. */
+export const withAir = (state: WholeState, air: number): WholeState => {
+  const { air: before, ...town } = state.town!
+  if (air === (before ?? AIR.holds)) return state
+  return { ...state, town: { ...town, ...(air < AIR.holds && { air }) } }
+}
+
+/** The state after so many steps of the scrubber, or without it. */
+export const stepAir = (
+  state: WholeState,
+  config: Config,
+  steps = 1,
+): WholeState => {
+  if (!state.town) return state
+  const isOn = isScrubbing(state)
+  if (isOn && state.town.air === undefined) return state
+  // On the first day nobody knows of any of this yet.
+  if (dayOf(timeOf(state, config), config) <= OPENS_ON) return state
+  const change = isOn ? AIR.clears * steps : -steps
+  const air = Math.min(AIR.holds, Math.max(0, airOf(state) + change))
+  return withAir(state, air)
+}

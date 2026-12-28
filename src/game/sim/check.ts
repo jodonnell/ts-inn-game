@@ -41,6 +41,7 @@ import { worldOf } from "@/src/sim/wings"
 import type { World } from "@/src/sim/world"
 import { MAP_IDS } from "@/src/outside/combat/sim/yard/arena"
 import { isFoughtBy } from "@/src/outside/combat/sim/yard/check"
+import { AIR } from "./air"
 import { areEventsIn, withInnsOwn } from "./events/check"
 import { TANK } from "./generator"
 import type { Before, Meanwhile } from "./meanwhile"
@@ -93,7 +94,7 @@ const townIn = (world: World): Is<Town> => {
     looks: maybe(
       listed(recordOf<Look>({ since: isStep, stands: maybe(isTrue) })),
     ),
-    tank: whole(0, TANK.holds),
+    ...{ tank: whole(0, TANK.holds), air: maybe(whole(0, AIR.holds - 1)) },
     ...{ had: setOf(isLoot), heard: setOf(isHeard), bags: isBags },
     people: listed(
       recordOf<Person>({
