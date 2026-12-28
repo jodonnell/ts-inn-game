@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 import { stateOf } from "@/src/sim/check"
 import { CONFIG } from "@/src/sim/config"
 import { hasDined, isAtDinner, serveDinner } from "@/src/sim/dinner"
+import { menuWith } from "@/src/sim/menu"
 import { innWorld as world } from "@/src/sim/rooms"
 import { seatWith } from "@/src/sim/seats"
 import { happinessOf, stayOf } from "@/src/sim/stays"
@@ -115,6 +116,24 @@ describe("dinner", () => {
     expect(later.at).toBeGreaterThan(START + lasts)
     expect(later.at + later.lasts).toBe(START + 10 + 5 * HOUR)
     expect(goingOut(HOUR)).toBeUndefined()
+  })
+
+  it("has who ordered supper to their room come down and eat with the others", () => {
+    const start = evening()
+    const kitchen = { opensOn: 0, menu: menuWith(["soup"], 0) }
+    const breakfast = { what: ["soup" as const], by: START + 90 }
+    const guests = start.guests.map((guest) => ({ ...guest, breakfast }))
+    const all = untilSo(
+      serveDinner({ ...start, kitchen, guests }, config),
+      isOver,
+      config,
+    )
+    const near = all.find((state) => minutesOf(state) >= START + 45)!
+    for (const guest of near.guests) {
+      expect(isAtDinner(world, near, guest, config)).toBe(true)
+      expect(guest.breakfast).toBeUndefined()
+      expect(stayOf(guest)?.reasons ?? []).not.toContain("breakfastNever")
+    }
   })
 
   it("wakes nobody", () => {

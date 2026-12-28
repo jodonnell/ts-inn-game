@@ -1,4 +1,4 @@
-import { timeAfter, timeOf } from "./clock"
+import { MINUTES_PER_DAY, timeAfter, timeOf } from "./clock"
 import type { Config } from "./config"
 import { headOut } from "./days"
 import { paceOf } from "./hangovers"
@@ -93,6 +93,19 @@ const goingLater = (
   return lasts < outings.atLeast ? stays : { ...guest, outing: { at, lasts } }
 }
 
+/** Somebody who has ordered supper up to their room, and eats with the others instead. */
+const withoutSupper = (
+  guest: Guest,
+  { until }: NonNullable<GameState["dinner"]>,
+): Guest => {
+  const { breakfast, ...others } = guest
+  const isForThen =
+    breakfast !== undefined &&
+    Math.floor(breakfast.by / MINUTES_PER_DAY) ===
+      Math.floor(until / MINUTES_PER_DAY)
+  return isForThen ? others : guest
+}
+
 /** Somebody up in their room as they go down for it, if they can. */
 const comeDown = (
   world: World,
@@ -104,7 +117,10 @@ const comeDown = (
   const { room, plan, doing, dined = -Infinity } = who
   const isUp = plan === "stay" && (doing === "reading" || doing === "working")
   if (room === null || !isUp || dined >= around.dinner!.from) return who
-  const guest = goingLater(who, around.dinner!, config)
+  const guest = withoutSupper(
+    goingLater(who, around.dinner!, config),
+    around.dinner!,
+  )
   if (!canComeDown(around, guest, now, config)) return who
   const [seat] = [
     ...freeSeats(world, around),
