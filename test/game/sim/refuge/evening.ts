@@ -80,7 +80,8 @@ export const press = (state: RefugeState, steps: number) =>
   step(
     Array.from({ length: steps }).reduce<RefugeState>(
       (now) => step(now, { interactHeld: true }),
-      state,
+      // It was let go since the last time.
+      step(state),
     ),
   )
 

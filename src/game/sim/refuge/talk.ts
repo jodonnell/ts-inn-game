@@ -34,6 +34,9 @@ const TOPICS: Readonly<Record<PersonId, readonly Topic[]>> = {
   cook: ["way", "self", "others"],
 }
 
+/** One chats only while there are fewer answers than so many to pick from. */
+const FEW = 4
+
 /** What of one's things somebody would take now. */
 const takes = (refuge: Refuge, who: PersonId): readonly Thing[] => {
   const { bag, people, dosed, warm, hand, machine } = refuge
@@ -127,15 +130,18 @@ const answers = (refuge: Refuge, talk: Talk): readonly string[] => {
   const isAsked =
     who === "mother" && people.son.alive && given.includes("medicine") && !lied
   const isPromise = who === "mother" && people.son.alive && !isBack && !promised
-  return [
-    ...given.map((each) => `give:${each}`),
+  const [first, ...others] = given.map((each) => `give:${each}`)
+  const acts = [
+    ...(first ? [first] : []),
     ...(isAsked ? ["lie"] : []),
+    ...others,
     ...(isPot ? ["pot"] : []),
     ...(isPromise ? ["promise"] : []),
-    ...TOPICS[who]
-      .filter((topic) => !people[who].asked.includes(topic))
-      .map((topic) => `ask:${topic}`),
   ]
+  const topics = (who === "mother" && !people.son.alive ? [] : TOPICS[who])
+    .filter((topic) => !people[who].asked.includes(topic))
+    .map((topic) => `ask:${topic}`)
+  return [...acts, ...topics.slice(0, Math.max(0, FEW - acts.length))]
 }
 
 /** What is said now, and all that can be answered, or null while nobody talks. */
@@ -217,7 +223,8 @@ const giving = (refuge: Refuge, who: PersonId, what: Thing): Refuge => {
     const seen = refuge.people.son.alive ? liked(well, "mother", -3) : well
     return says(seen, "mechanic.hand")
   }
-  if (what === "medicine") return { ...refuge, shot: { held: 0, misses: 0 } }
+  if (what === "medicine")
+    return { ...refuge, shot: { held: 0, misses: 0, waits: true } }
   if (who === "mother")
     return says(
       liked(
@@ -259,7 +266,9 @@ export const answered = (refuge: Refuge, choice: string): Refuge => {
   if (does === "ask") {
     const asked = [...refuge.people[who].asked, what as Topic]
     const next = withPerson(refuge, who, { asked })
-    const line = `${who}.${what}`
+    // Without the boy they speak of other things.
+    const isAfter = what === "others" && !refuge.people.son.alive
+    const line = `${who}.${what}${isAfter ? "After" : refuge.day}`
     const isWay = who === "mother" && what === "way"
     return says(isWay ? { ...next, knowsWay: true } : next, line)
   }
@@ -285,7 +294,8 @@ export const stepShot = (
   isHeld: boolean,
   { from, to, lasts }: Readonly<{ from: number; to: number; lasts: number }>,
 ): Refuge => {
-  const { held, misses } = refuge.shot!
+  const { held, misses, waits } = refuge.shot!
+  if (waits) return isHeld ? refuge : { ...refuge, shot: { held, misses } }
   // Whoever still holds it after it went too deep has to let go first.
   if (isHeld)
     return { ...refuge, shot: { held: Math.min(held + 1, lasts + 1), misses } }

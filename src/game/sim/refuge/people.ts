@@ -12,7 +12,7 @@ const here = (x: number, y: number): Point => ({
   x: Math.round((DINER_AT.x + x) * TILE),
   y: Math.round((DINER_AT.y + y) * TILE),
 })
-const [EAST, NORTH] = [0, (3 * TURN) / 4]
+const [EAST, SOUTH, NORTH] = [0, TURN / 4, (3 * TURN) / 4]
 
 type Post = Readonly<{
   /** What they are at, and which way they look there. */
@@ -27,7 +27,7 @@ export const POSTS: Readonly<Record<PersonId, Post>> = {
     ...{ at: here(22.85, 24.4), faces: EAST },
     meets: [here(22.3, 23.3), here(17.4, 24.3)],
   },
-  son: { at: here(24.1, 24.7), faces: NORTH },
+  son: { at: here(24.1, 24.7), faces: SOUTH },
   mechanic: {
     ...{ at: here(23.2, 21.5), faces: NORTH },
     meets: [here(21.6, 22.9), here(17.9, 23.2)],

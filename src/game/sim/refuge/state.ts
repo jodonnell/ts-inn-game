@@ -80,7 +80,12 @@ export type Refuge = Readonly<{
   fell?: true
   talk?: Talk
   /** The needle: for how many steps E has been held, and how often it went wrong. */
-  shot?: Readonly<{ held: number; misses: number }>
+  shot?: Readonly<{
+    held: number
+    misses: number
+    /** E is still down from before it. */
+    waits?: true
+  }>
   /** What there is to tell of the last night. */
   report: readonly string[]
   /** What stays with the player from trip to trip. */

@@ -4,7 +4,7 @@ import { stepFighter } from "@/src/outside/combat/sim/yard/fighters"
 import { fightingOf } from "@/src/outside/combat/sim/yard/input"
 import { RAID_YARD } from "@/src/outside/combat/sim/raid/step"
 import { arenasOf } from "@/src/outside/town/sim/arenas"
-import { stepLeaving } from "@/src/outside/town/sim/leaving"
+import { isInDoor, stepLeaving } from "@/src/outside/town/sim/leaving"
 import { NIGHT } from "@/src/outside/town/sim/numbers"
 import { stepStreet } from "@/src/outside/town/sim/stepStreet"
 import { mapOf } from "@/src/outside/town/sim/theMap"
@@ -44,7 +44,11 @@ const stepOut = (state: RefugeState, inputs: Inputs): RefugeState => {
   }
   if (yard.phase.kind === "lost")
     return now - yard.phase.since >= NIGHT.lost ? homeFrom(next, "fell") : next
-  return leaving.goIn.length > 0 ? homeFrom(next, "home") : next
+  // Whoever runs is through the door before they count as in it.
+  const [{ id }] = state.players
+  const { area } = map.buildings.find((each) => each.id === "diner")!
+  const isIn = isInDoor({ ...map.home, door: area }, yard.fighters[id])
+  return leaving.goIn.length > 0 || isIn ? homeFrom(next, "home") : next
 }
 
 /** The player walks about in there, and looks where they go. */

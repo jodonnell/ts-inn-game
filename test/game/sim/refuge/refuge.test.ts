@@ -61,7 +61,7 @@ describe("before one goes out", () => {
     const talking = talkTo(begin(), "mother")
     expect(choicesOf(talking)).toContain("ask:way")
     const told = choose(talking, "ask:way")
-    expect(lineOf(told)).toBe("mother.way")
+    expect(lineOf(told)).toBe("mother.way1")
     expect(choicesOf(told)).not.toContain("ask:way")
     expect(told.refuge.knowsWay).toBe(true)
   })
@@ -214,6 +214,14 @@ describe("the needle", () => {
     expect(inject(missed).refuge.dosed).toBe(true)
   })
 
+  it("doesn't go in by the press that one has chosen it with", () => {
+    let state = ready()
+    for (let i = 0; i < SHOT.from; i += 1)
+      state = step(state, { interactHeld: true })
+    state = step(state)
+    expect(state.refuge.shot).toEqual({ held: 0, misses: 0 })
+  })
+
   it("isn't for him any more once the mechanic has it, and his mother sees that", () => {
     const before = homeWith(begin(), ["medicine"])
     const { refuge } = tell(before, "mechanic", "give:medicine")
@@ -336,4 +344,49 @@ it("says who is near enough to be talked to, but nobody who is dead", () => {
   expect(nearSon(begin())).toBe("son")
   const dead = wake(sleep(homeWith(begin(), [])))
   expect(nearSon(dead)).not.toBe("son")
+})
+
+describe("what one can answer", () => {
+  const all = (state: RefugeState, who: "mother" | "mechanic") =>
+    talkOf(talkTo(state, who).refuge)!.choices
+
+  it("is little: nobody chats with who has much to give", () => {
+    const loaded = homeWith(begin(), ["medicine", "battery", "food"])
+    expect(all(loaded, "mother")).toEqual([
+      ...["give:medicine", "lie", "give:battery", "give:food", "bye"],
+    ])
+    for (const who of ["mother", "mechanic"] as const) {
+      const empty = all(homeWith(begin(), []), who)
+      expect(empty.filter((each) => each.startsWith("ask:"))).toHaveLength(3)
+    }
+  })
+
+  it("has all that somebody would take, however much that is", () => {
+    const loaded = homeWith(begin(), [
+      ...(["medicine", "metal", "metal", "battery", "littleFuel"] as const),
+      "food",
+    ])
+    const gives = all(loaded, "mechanic").filter((each) =>
+      each.startsWith("give:"),
+    )
+    expect(gives).toHaveLength(5)
+  })
+})
+
+it("has one at home who runs in, and doesn't stop in the door", () => {
+  let state = goOut(begin())
+  const [start] = mapOf("refuge").home.starts
+  const { door } = mapOf("refuge").home
+  const { [ID]: own } = state.yard.fighters
+  const x = Math.round(door.x + door.width / 2)
+  const fighters = { [ID]: { ...own, x, y: start.y } }
+  const { night } = state.town!
+  state = {
+    ...{ ...state, yard: { ...state.yard, fighters } },
+    town: { ...state.town!, night: { ...night!, leaves: { [ID]: 0 } } },
+  }
+  for (let i = 0; i < 60 && state.refuge.phase === "out"; i += 1)
+    state = step(state, { moveY: -1 })
+  expect(state.refuge).toMatchObject({ phase: "evening" })
+  expect(state.refuge.fell).toBeUndefined()
 })
