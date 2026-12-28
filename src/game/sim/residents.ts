@@ -281,7 +281,7 @@ export const servesNow = (
 }
 
 /** Whether one of them who can work is where they do. */
-const isAtWork = (
+export const isAtWork = (
   world: World,
   state: WholeState,
   who: RescuedId,
@@ -297,19 +297,6 @@ const isAtWork = (
     work !== null && findRoom(world, place) === findRoom(world, work.beside)
   )
 }
-
-/** What one of them would make next who is at work, if there is anything left to make. */
-export const wareOf = (
-  world: World,
-  state: WholeState,
-  who: RescuedId,
-  config: Config,
-): WareId | undefined =>
-  isAtWork(world, state, who, config)
-    ? servesNow(state, who, config)?.makes.find(
-        (each) => !state.town!.owns.includes(each),
-      )
-    : undefined
 
 /** What one of them says who has nothing new to tell. */
 export const asTheyDo = (

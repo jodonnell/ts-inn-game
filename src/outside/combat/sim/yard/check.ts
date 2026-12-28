@@ -11,6 +11,7 @@ import {
   whole,
   type Is,
 } from "@/src/shared/sim/is"
+import { GUN_STEPS, KNIFE_STEPS } from "../raid/betters"
 import { isGear, isMind } from "../raid/check"
 import { MINUTES_PER_DAY } from "@/src/shared/sim/pace"
 import type { Point } from "@/src/shared/sim/places"
@@ -81,6 +82,8 @@ const isFighter = recordOf<Fighter>({
       hearts: whole(1, MOST_HEARTS),
       speed: whole(1, 2 * YARD.fighter.speed),
       rounds: whole(1, MOST_ROUNDS),
+      pistol: maybe(whole(1, GUN_STEPS)),
+      knife: maybe(whole(1, KNIFE_STEPS)),
     }),
   ),
   away: maybe(isTrue),
@@ -124,6 +127,8 @@ const isShot = recordOf<Shot>({
   by: isId,
   way: isWay,
   arm: maybe(keyOf({ shotgun: 0, nailer: 0 })),
+  steps: maybe(whole(1, GUN_STEPS)),
+  through: maybe(isId),
   since: isStep,
   over: maybe(
     recordOf<NonNullable<Shot["over"]>>({

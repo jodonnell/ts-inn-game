@@ -7,8 +7,10 @@ import { spotIn } from "@/src/game/sim/stories/places"
 import { STORIES, STORY } from "@/src/game/sim/stories/residents"
 import type { Stories, StoryId, Telling } from "@/src/game/sim/stories/state"
 import { lineOf, type LineId } from "@/src/outside/town/sim/lines"
+import { NIGHT } from "@/src/outside/town/sim/numbers"
 import { packOf, whatIn } from "@/src/outside/town/sim/packing"
 import { mapOf } from "@/src/outside/town/sim/theMap"
+import { NO_INPUT } from "@/src/shared/sim/input"
 import { todayOf } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { moneyOf } from "@/src/sim/money"
@@ -381,7 +383,9 @@ describe("what stays", () => {
       takenBefore: state.takenBefore - moneyOf(state),
     })
     const [owes, free] = [made(), made("ticket")].map((state) =>
-      press(broken(poor(state))),
+      after(after(press(broken(poor(state))), NIGHT.settles + 1), 1, {
+        ann: { ...NO_INPUT, choice: "make mend" },
+      }),
     )
     expect(owes.town!.people.ann.blue).toBe(0)
     expect(free.town!.people.ann.blue).toBe(1)

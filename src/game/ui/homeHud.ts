@@ -33,8 +33,8 @@ import {
   worthOf,
   type Open,
 } from "@/src/outside/town/ui/townHud"
+import { benchOf, type BenchHud } from "./benchHud"
 import { breakfastHudOf, type BreakfastHud } from "./breakfastHud"
-import { mendsFor } from "@/src/game/sim/stories/keepsakes"
 import { regularOfGuest } from "@/src/game/sim/stories/regulars"
 import type { RegularId } from "@/src/game/sim/stories/state"
 import { wantingOf, wishesOf, type WishShown } from "./storiesHud"
@@ -54,6 +54,8 @@ export type HomeHud = Readonly<{
   }> | null
   /** The chest, if they have it open. */
   chest: Open | null
+  /** What somebody makes for them, if they have that open. */
+  bench: BenchHud | null
   /** What E does that has to do with the town. */
   prompt: Act | null
   slip: readonly Readonly<{ id: HeardId; isDone: boolean }>[]
@@ -97,8 +99,6 @@ export type HomeHud = Readonly<{
   wishes: readonly WishShown[]
   /** The guests who come back who are there, and still wait for what they want. */
   wanting: readonly RegularId[]
-  /** What a broken blue heart costs. */
-  mends: number
   /** They are told that what they carry goes out again if they don't put it away. */
   isToUnpack: boolean
   /** They haven't seen yet what there is in the supply closet. */
@@ -215,9 +215,11 @@ export const homeHudOf = (
           isLast: talk.page + 1 >= lineOf(talk.line).pages,
         }
       : null,
-    chest: look
-      ? openChestOf(storeOf(town, [id]), id, look.buyer !== undefined)
-      : null,
+    chest:
+      look && !look.maker
+        ? openChestOf(storeOf(town, [id]), id, look.buyer !== undefined)
+        : null,
+    bench: benchOf(world, state, id, config),
     prompt: actOf(world, state, own, config),
     slip: town.heard.map((id) => ({ id, isDone: isDone(town, id) })),
     bags: town.bags.map((bag: Bag) => ({
@@ -248,7 +250,7 @@ export const homeHudOf = (
     breakfast: breakfastHudOf(world, state, id, config),
     favor: favorHudOf(world, state, id, config),
     tips: tipsOf(town),
-    ...{ wishes: wishesOf(town), mends: mendsFor(town) },
+    wishes: wishesOf(town),
     wanting: wantingOf(town),
     isToUnpack: town.unpacks?.[id] === "now" && hasToUnpack(town, id),
     isToLook: town.unseen === true,

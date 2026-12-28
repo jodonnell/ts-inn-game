@@ -61,8 +61,8 @@ export type TownWords = Readonly<{
     openChest: string
     /** For somebody who was brought home, to live in. */
     giveRoom: (name: string, room: string) => string
-    /** By whom, and for how much. */
-    mend: (name: string, dollars: number) => string
+    /** All that who lives here makes at their work. */
+    bench: (name: string) => string
     roomNotReady: (room: string) => string
     putDown: string
     sell: string
@@ -380,6 +380,10 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       painting: "Painting",
       trophy: "Stuffed trout",
       ...{ nailer: "Nail gun", shotgun: "Shotgun" },
+      ...{ nailer1: "Better nail gun", nailer2: "Much better nail gun" },
+      nailer3: "Ambrose's best nail gun",
+      ...{ shotgun1: "Better shotgun", shotgun2: "Much better shotgun" },
+      shotgun3: "Ambrose's best shotgun",
       ...{ nails: "Nails", shells: "Shells" },
     },
     uses: {
@@ -409,6 +413,12 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       trophy: "for the lobby. It looks at you.",
       nailer: "quiet, and good at a distance",
       shotgun: "one of these is enough. All of the street hears it.",
+      nailer1: "holds more nails",
+      nailer2: "holds more nails, and takes them quickly",
+      nailer3: "one nail for two of them",
+      shotgun1: "holds more shells",
+      shotgun2: "holds more shells, and takes them quickly",
+      shotgun3: "reaches further. All of the street still hears it.",
       nails: "for the nail gun",
       shells: "for the shotgun",
     },
@@ -477,6 +487,9 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
     stock: "On the shelf",
     wares: {
       magazine: "Larger magazine",
+      pistolReload: "Pistol that is loaded quickly",
+      pistolQuiet: "Silencer for the pistol",
+      knifeQuick: "Lighter knife",
       backpack: "Larger backpack",
       filter: "Filter for the mask, to stay out longer",
       plate: "Second plate, one more blue heart",
@@ -491,8 +504,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       openChest: "Open the chest",
       giveRoom: (name, room) => `Give ${name} room ${room}, for good`,
       roomNotReady: (room) => `Room ${room} isn't ready for anybody`,
-      mend: (name, dollars) =>
-        `Have ${name} mend your blue heart, ${dollars > 0 ? `$${dollars}` : "for nothing"}`,
+      bench: (name) => `See what ${name} can make`,
       putDown: "Put down what you brought to eat and drink",
       sell: "Sell them something",
       openShop: "Open the shop",
@@ -842,6 +854,10 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       painting: "Cuadro",
       trophy: "Trucha disecada",
       ...{ nailer: "Clavadora", shotgun: "Escopeta" },
+      ...{ nailer1: "Clavadora mejor", nailer2: "Clavadora mucho mejor" },
+      nailer3: "La mejor clavadora de Ambrosio",
+      ...{ shotgun1: "Escopeta mejor", shotgun2: "Escopeta mucho mejor" },
+      shotgun3: "La mejor escopeta de Ambrosio",
       ...{ nails: "Clavos", shells: "Cartuchos de escopeta" },
     },
     uses: {
@@ -871,6 +887,12 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       trophy: "para el vestíbulo. Te mira.",
       nailer: "silenciosa, y buena de lejos",
       shotgun: "con uno basta. La oye toda la calle.",
+      nailer1: "le caben más clavos",
+      nailer2: "le caben más clavos, y se carga pronto",
+      nailer3: "un clavo para dos",
+      shotgun1: "le caben más cartuchos",
+      shotgun2: "le caben más cartuchos, y se carga pronto",
+      shotgun3: "llega más lejos. La sigue oyendo toda la calle.",
       nails: "para la clavadora",
       shells: "para la escopeta",
     },
@@ -940,6 +962,9 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
     stock: "En la despensa",
     wares: {
       magazine: "Cargador más grande",
+      pistolReload: "Pistola que se carga pronto",
+      pistolQuiet: "Silenciador para la pistola",
+      knifeQuick: "Cuchillo más ligero",
       backpack: "Mochila más grande",
       filter: "Filtro para la máscara, para aguantar más fuera",
       plate: "Segunda plancha, un corazón azul más",
@@ -955,8 +980,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       giveRoom: (name, room) =>
         `Dar la habitación ${room} a ${name}, para siempre`,
       roomNotReady: (room) => `La habitación ${room} no está lista`,
-      mend: (name, dollars) =>
-        `Que ${name} te arregle el corazón azul, $${dollars}`,
+      bench: (name) => `Ver qué puede hacer ${name}`,
       putDown: "Dejar la comida y el agua que traes",
       sell: "Venderle algo",
       openShop: "Abrir la tienda",

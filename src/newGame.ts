@@ -62,6 +62,7 @@ import { nowOf, strikesOut, withWeather } from "@/src/game/sim/weather"
 import { createEventsView } from "@/src/game/render/events"
 import { createKeepsakesView } from "@/src/game/render/keepsakes"
 import { createFeverView } from "@/src/game/render/fever"
+import { benchOf } from "@/src/game/ui/benchHud"
 import { createEventAudio } from "@/src/game/ui/eventAudio"
 import { createGeneratorView } from "@/src/game/render/generator"
 import { createBreakfastView, withBurdens } from "@/src/game/render/breakfast"
@@ -252,7 +253,8 @@ const stroll = () => {
  * `?event=town-residents` begins at the inn with the armorer and the baker living there, and
  * `?event=town-armorer` begins out there beside the armorer, just before he is freed, and so does
  * `?event=town-sally` beside Sally. `?event=town-staff` has all whom one can find living at the inn, on a
- * morning with work for each: see tryResidents.ts in src/game/sim.
+ * morning with work for each. `?event=town-guns` begins beside the armorer at his desk, with all that he
+ * makes to be paid for: see tryResidents.ts in src/game/sim.
  * `?event=town-bad-air` begins shortly before the air at the inn gets bad, and `town-no-air`
  * before there is none left. `town-surge` begins shortly before a surge is told of: see airTryOut.ts.
  * `town-fever-late` begins some hours before it is too late for a guest who is ill.
@@ -547,6 +549,8 @@ const showTown = (
     const now = game.getFrame().current
     const { town, players } = now
     if (!town || isOutIn(now)) return null
+    const makes = benchOf(innWorld, now, playerId)?.offers
+    if (makes) return { id: playerId, makes }
     const look = town.looks?.[playerId]
     const all = players.map(({ id }) => id)
     return {

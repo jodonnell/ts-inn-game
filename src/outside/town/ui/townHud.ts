@@ -7,7 +7,7 @@ import {
 import { whatIn, type Pack } from "@/src/outside/town/sim/packing"
 import { errandBeside } from "@/src/outside/town/sim/errands"
 import { CARRIED, type CarriedThing } from "@/src/outside/town/sim/storyThings"
-import { bagBeside } from "@/src/outside/town/sim/bags"
+import { bagBeside, takingUp } from "@/src/outside/town/sim/bags"
 import { loudnessOf, type Loudness } from "@/src/outside/town/sim/carrying"
 import { clockOf } from "@/src/outside/town/sim/clock"
 import { canFree } from "@/src/outside/town/sim/freeing"
@@ -253,10 +253,7 @@ const promptOf = (
   if (canFree(night.stray, own)) return "helpUp"
   const bag = bagBeside(night, own)
   if (bag !== null)
-    return night.bags[bag].rounds ||
-      night.bags[bag].what.some((each) => hasRoomFor(night, id, each))
-      ? "fetchBag"
-      : "bagIsFull"
+    return takingUp(night, id, bag).night === night ? "bagIsFull" : "fetchBag"
   const drop = dropBeside(night, own)
   const isTaken =
     drop !== null && hasRoomFor(night, id, night.drops![drop].what)

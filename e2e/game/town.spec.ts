@@ -8,6 +8,7 @@ import type { WholeState } from "@/src/game/sim/state"
 import { afternoonInTown } from "@/src/game/sim/begin"
 import { FOUND, LOOT } from "@/src/outside/town/sim/gives"
 import { DAY } from "@/src/outside/town/sim/hours"
+import { RESIDENT_TRIALS } from "@/src/game/sim/tryResidents"
 import { goOut } from "@/src/game/sim/leaving"
 import { chestIn } from "@/src/game/sim/storeroom"
 import { CHEST, NIGHT } from "@/src/outside/town/sim/numbers"
@@ -478,4 +479,31 @@ test("the power of the inn goes out while one is out there, and that makes no sh
   await page.waitForTimeout(2000)
   expect((await stateOf(page)).yard).toBeDefined()
   expect(await programs()).toBe(before)
+})
+
+test("the armorer makes what one picks by the keys, and by a click", async ({
+  page,
+}) => {
+  const trial = RESIDENT_TRIALS["town-guns"]
+  await open(page, trial(innWorld, { seed: 5, players: ["p1"] }))
+  await page.keyboard.press("KeyE")
+  const panel = page.getByRole("dialog", { name: /Ambrose/ })
+  await expect(panel).toBeVisible()
+  const owns = () =>
+    page.evaluate(() => {
+      const state = window.__newGameTestApi!.getState() as WholeState
+      return state.town!.owns
+    })
+  // Whoever presses twice to open it has nothing made by that.
+  await page.waitForFunction((settles) => {
+    const state = window.__newGameTestApi!.getState() as WholeState
+    return state.step - state.town!.looks!.p1.since > settles
+  }, NIGHT.settles)
+  await page.keyboard.press("ArrowRight")
+  await page.keyboard.press("KeyE")
+  await expect.poll(owns).toEqual(["magazine"])
+  await panel.getByRole("button", { name: /Second plate/ }).click()
+  await expect.poll(owns).toEqual(["magazine", "plate"])
+  await page.keyboard.press("Escape")
+  await expect(panel).toBeHidden()
 })

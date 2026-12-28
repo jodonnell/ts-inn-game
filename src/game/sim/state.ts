@@ -4,6 +4,7 @@ import type { MealId, WareId } from "@/src/outside/town/sim/gives"
 import type { HeardId, LineId } from "@/src/outside/town/sim/lines"
 import type { Pack } from "@/src/outside/town/sim/packing"
 import type { LootId, RescuedId } from "@/src/outside/town/sim/place"
+import type { FoundId } from "@/src/outside/combat/sim/raid/kit"
 import type { Bag, Night } from "@/src/outside/town/sim/state"
 import type { Left } from "@/src/outside/town/sim/trips"
 import type { Breakfast } from "./breakfast"
@@ -59,12 +60,14 @@ export type Talk = Readonly<{
   page: number
 }>
 
-/** Since when somebody looks into the chest, and whether they have stood still since. */
+/** Since when somebody looks into the chest or at what is made, and whether they have stood still since. */
 export type Look = Readonly<{
   since: number
   stands?: true
   /** The guest who buys things. The chest may be anywhere then. */
   buyer?: string
+  /** Who makes things for them. Then it is what those can make, and no chest: see bench.ts. */
+  maker?: RescuedId
 }>
 
 /** Where the players are in what the game opens with: see opening.ts. */
@@ -149,6 +152,10 @@ export type Town = Readonly<{
   /** What was heard, in order. It says where to go. */
   heard: readonly HeardId[]
   owns: readonly WareId[]
+  /** How often each step was made of a kind of gun, but not for one that was gone for good. */
+  made?: Readonly<Partial<Record<FoundId, readonly number[]>>>
+  /** All that is out there or with who is out, just for a step of the inn meanwhile: see barter.ts. */
+  outThere?: readonly LootId[]
   /** What each player has eaten for the night to come. */
   meals: Readonly<Record<string, readonly MealId[]>>
   /** The guest in the lobby who still has something to tell. */

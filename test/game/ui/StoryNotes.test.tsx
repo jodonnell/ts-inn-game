@@ -122,15 +122,3 @@ it("says what E gives to whoever waits for it", () => {
   mount(at(0, "waits", withTown(home, { chest: packOf(["panSign"], 40) })))
   expect(screen.getByText(text.gives.panSign)).toBeDefined()
 })
-
-it("says that a blue heart is mended for nothing, once it is", () => {
-  const { people } = home.town!
-  const broken = withTown(home, {
-    people: { ann: { ...people.ann, blue: 0 } },
-    stories: { residents: {}, made: ["ticket"] },
-  })
-  mount(broken)
-  const { name } = text.people.armorer
-  expect(screen.getByText(text.does.mend(name, 0))).toBeDefined()
-  expect(text.does.mend(name, 0)).not.toContain("$")
-})
