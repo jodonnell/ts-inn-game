@@ -122,6 +122,16 @@ comes home with whoever found them, also if the other stays out. They don't come
   elsewhere stays there.
 - To try it: `?event=town-wing` begins at the way in, half cleared, with enough for the light and a room. `?event=town-wing-open`
   begins in the hallway once that is lit, with a room made up, one as it was found, and Ambrose without a room.
+- **Shelves for the chest** (`shelves`) are put up at the old rack on the left wall of the supply closet, in two stages: two pieces of wood,
+  and then two more and one of metal for brackets. Each adds 16 cells to the chest: see there. To try them:
+  `?event=town-shelves` begins at the rack, with a full chest and all that both take.
+- **The rain barrel** (`barrel`) stands under the gutter beside the front door, and its tap is at the old cask in the manager's room, on
+  the other side of that wall, where both of its stages are built: two pieces of wood and one of metal for the cask and the pipe, then one
+  of metal and pots for the filter. From then on it fills while it rains, by how hard, and holds 6 portions of water (`BARREL` in
+  `src/game/sim/barrel.ts`). E takes all whole ones, which go to the water of the inn. What is in it is worked out from the weather since
+  it was last emptied (`Town.barrel`), so nothing is stepped. One sees it in a tube of glass at the tap and in the barrel out there, and hears it drip
+  in at the tap and through one door. Over a week it gives some 29% of what four people drink, if it is emptied each day, and it varies a lot: see
+  `docs/last-inn-numbers.md`. To try it: `?event=town-barrel` has all that it takes, `?event=town-barrel-full` has it built, full, in the rain.
 
 ### Dinner
 
@@ -167,6 +177,9 @@ comes home with whoever found them, also if the other stays out. They don't come
 - It stands in the supply closet beside the larder, has 40 cells (8 by 5, `CHEST` in `numbers.ts`) and is packed by the rules
   of the backpack. All players share it. The rules are in `src/outside/town/sim/chest.ts`, and those of the inn around it in
   `src/game/sim/storeroom.ts`.
+- Each of the two shelves that can be built for it adds two whole rows below the others (`SHELVES`, `Town.shelves`), so it has 56 and then 72
+  cells, and all in it stays where it lay. The rack in the closet has a board for each of those rows, and on it more or less by how full that
+  row is. The cells in the window get smaller where the screen is too low for all rows.
 - Whoever comes home still has all of it in their backpack. Only money is the inn's at once. What nobody puts away goes out
   again, and takes up room there. What food and water there is can be put down at the larder too, with E. The first trip of a
   game puts its fuel down by itself, for either player to pour it, and who leaves the game for good has all put away but weapons.

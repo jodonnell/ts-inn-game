@@ -38,7 +38,8 @@ import {
   WARES,
 } from "@/src/outside/town/sim/gives"
 import { LINES } from "@/src/outside/town/sim/lines"
-import { CHEST } from "@/src/outside/town/sim/numbers"
+import { roomOfChest } from "@/src/outside/town/sim/chest"
+import { SHELVES } from "@/src/outside/town/sim/numbers"
 import { hasSuch, isWellPacked } from "@/src/outside/town/sim/packing"
 import type { LootId } from "@/src/outside/town/sim/place"
 import { worldOf } from "@/src/sim/wings"
@@ -48,6 +49,7 @@ import { isFoughtBy } from "@/src/outside/combat/sim/yard/check"
 import { AIR, airHeld } from "./air"
 import { BATTERY, hasStep } from "./scrubber"
 import { areEventsIn, withInnsOwn } from "./events/check"
+import { FULL, isBarrelRight } from "./barrel"
 import { TANK } from "./generator"
 import type { Breakfast } from "./breakfast"
 import type { Tonight } from "./tonight"
@@ -134,7 +136,16 @@ const townIn = (world: World): Is<Town> => {
       ) as Readonly<Record<LootId, Is<number>>>,
     ),
     // In the largest one here, and by what they own below
-    ...{ chest: isPackIn(CHEST), packs: listed(isPackIn(MOST_PLACES)) },
+    ...{
+      chest: isPackIn(roomOfChest(SHELVES.most)),
+      packs: listed(isPackIn(MOST_PLACES)),
+    },
+    shelves: maybe(whole(1, SHELVES.most)),
+    barrel: maybe(
+      recordOf<NonNullable<Town["barrel"]>>({
+        ...{ since: isStep, left: whole(0, FULL) },
+      }),
+    ),
     ...{ luxuries: maybe(isTrue), fevered: maybe(isDay) },
     asked: maybe(setOf(isId)),
     tips: maybe(listOf(recordOf<Tip>({ spot: isId, what: isLoot }))),
@@ -298,7 +309,9 @@ const isAirRight = (state: WholeState) =>
   (state.town?.air ?? 0) < airHeld(state) &&
   (state.town?.battery === undefined || hasStep(state, "battery"))
 
-const isStoreRight = ({ yard, town, players }: WholeState) =>
+const isStoreRight = ({ yard, town, players, projects }: WholeState) =>
+  (!projects?.shelves || (town?.shelves ?? 0) === projects.shelves.stage) &&
+  (!town || isWellPacked(town.chest, roomOfChest(town.shelves))) &&
   Object.values(town?.packs ?? {}).every(
     (pack) =>
       isWellPacked(pack, placesOfPack(town!.owns)) &&
@@ -331,6 +344,7 @@ export const stateOf = (data: unknown, world: World): WholeState | null => {
   const state = data as WholeState
   return isTownRight(state) &&
     isStoreRight(state) &&
+    isBarrelRight(state) &&
     isAirRight(state) &&
     areTheirsRight(state)
     ? state

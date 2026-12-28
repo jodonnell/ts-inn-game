@@ -47,7 +47,7 @@ import type {
 import { isDownstairs, isFetchingCoffee } from "../stays"
 import { OFFERS } from "../talking"
 import { towelIdsOf } from "../towels"
-import { isProject, projectsOf, stageOf } from "../projects"
+import { isFitting, isProject, projectsOf, stageOf } from "../projects"
 import { rainOn } from "../weather"
 import { isLate } from "../wishes"
 import { middleOf, roomAt, type World } from "../world"
@@ -719,16 +719,16 @@ const areProjectsRight: Rule = ({ wings = {} }, state, config) =>
       plan !== undefined &&
       work < plan.workSteps &&
       (paid ? !ready : work === 0) &&
-      (id === "scrubber" ||
-        (id === "kitchen"
-          ? state.kitchen === null
-          : isWing
-            ? Object.hasOwn(state.wings ?? {}, id) === stage > 0 &&
-              (stage === 0 ||
-                wings[id].guestRooms.every((room) =>
-                  state.closedRooms.includes(room),
-                ))
-            : state.closedRooms.includes(id) &&
+      (id === "kitchen"
+        ? state.kitchen === null
+        : isWing
+          ? Object.hasOwn(state.wings ?? {}, id) === stage > 0 &&
+            (stage === 0 ||
+              wings[id].guestRooms.every((room) =>
+                state.closedRooms.includes(room),
+              ))
+          : isFitting(id) ||
+            (state.closedRooms.includes(id) &&
               !Object.hasOwn(state.reopensOn, id)))
     )
   })

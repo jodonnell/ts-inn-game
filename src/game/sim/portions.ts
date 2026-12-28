@@ -93,10 +93,16 @@ export const withFewer = (
   town: Town,
   portions: number,
   what: Used = "food",
-): Town => {
+): Town => withLeft(town, Math.max(0, portionsOf(town, what) - portions), what)
+
+/** The town with so many more. */
+export const withMore = (town: Town, portions: number, what: Used): Town =>
+  withLeft(town, portionsOf(town, what) + portions, what)
+
+/** The town with just so many, in as many whole boxes as they fill. */
+const withLeft = (town: Town, left: number, what: Used): Town => {
   const { [OPENED[what]]: _, ...rest } = town
   void _
-  const left = Math.max(0, portionsOf(town, what) - portions)
   const opened = left % PORTIONS.box
   return {
     ...(rest as Town),

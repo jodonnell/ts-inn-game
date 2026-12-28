@@ -28,9 +28,9 @@ it("gives a thing that both reach for to one of them, and loses none", async () 
   for (const window of [one, two])
     window.do({ ...NO_INPUT, interactPressed: true })
   await pass(1500)
-  const { looks, chest } = townOf(two.state())
+  const { looks, ...town } = townOf(two.state())
   expect(Object.keys(looks!)).toHaveLength(2)
-  const choice = `take ${inCells(chest).indexOf("soap")}`
+  const choice = `take ${inCells(town).indexOf("soap")}`
   for (const window of [one, two]) window.do({ ...NO_INPUT, choice })
   await pass(1500)
   two.do({ ...NO_INPUT, choice: "all" })

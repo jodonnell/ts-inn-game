@@ -48,6 +48,7 @@ import { AIR_TRIALS, airInTown } from "@/src/game/sim/airTryOut"
 import { FEVER_LATE, lateFever } from "@/src/game/sim/feverTryOut"
 import { eventInTown, TOWN_TRIALS } from "@/src/game/sim/events/tryOut"
 import { RESIDENT_TRIALS } from "@/src/game/sim/tryResidents"
+import { STORE_TRIALS } from "@/src/game/sim/tryStores"
 import { SCRUBBER_TRIALS } from "@/src/game/sim/tryScrubber"
 import { WING_TRIALS } from "@/src/game/sim/tryWing"
 import { DINNER_TRIALS } from "@/src/game/sim/tryDinner"
@@ -84,10 +85,13 @@ import {
   lookAtSign,
 } from "@/src/game/render/titlePicture"
 import { createScrubberView } from "@/src/game/render/scrubber"
+import { createBarrelView } from "@/src/game/render/barrel"
+import { createStoreShelvesView } from "@/src/game/render/storeShelves"
 import { createTrophyView } from "@/src/game/render/trophy"
 import { createSkipping, type Skipping } from "@/src/game/session/skipping"
 import { mountUi } from "@/src/game/ui"
 import { createAirAudio } from "@/src/game/ui/airAudio"
+import { createBarrelAudio } from "@/src/game/ui/barrelAudio"
 import { createOpeningAudio } from "@/src/game/ui/openingAudio"
 import { openingHudOf } from "@/src/game/ui/openingHud"
 import type { Notice } from "@/src/game/ui/App"
@@ -149,10 +153,11 @@ const SET_UP = [
     "opening",
   ],
 ]
-/** Those that begin next to who lives at the inn, to its wing, to its scrubber, or to its dinner. */
+/** Those that begin next to who lives at the inn, to its wing, to its stores, to its scrubber, or to its dinner. */
 const HOME_TRIALS = {
   ...RESIDENT_TRIALS,
   ...WING_TRIALS,
+  ...STORE_TRIALS,
   ...SCRUBBER_TRIALS,
   ...DINNER_TRIALS,
 }
@@ -259,7 +264,7 @@ const stroll = () => {
  * `?event=stroll` is a walk through the town, in the same way. With `&quiet` nobody else is
  * about, and `&night=3` is that one of its nights.
  * `?event=town-cold` is a game in the town that begins shortly before a cold night, and so has
- * each event there an address of its own: see list.ts in src/game/sim/events. All is built in it.
+ * each event there an address of its own: see list.ts in src/game/sim/events. All rooms are built in it.
  * `?event=town-residents` begins at the inn with the armorer and the baker living there, and
  * `?event=town-armorer` begins out there beside the armorer, just before he is freed, and so does
  * `?event=town-sally` beside Sally. `?event=town-staff` has all whom one can find living at the inn, on a
@@ -267,6 +272,9 @@ const stroll = () => {
  * makes to be paid for: see tryResidents.ts in src/game/sim.
  * `?event=town-wing` begins at the way into the wing, half cleared, and `?event=town-wing-open` in
  * its hallway, with some of its rooms open: see tryWing.ts there.
+ * `?event=town-shelves` begins at the rack in the storeroom, with a full chest and all that its
+ * shelves take: see tryStores.ts there. So does `?event=town-barrel` at the tap of the rain barrel in
+ * the manager's room, with all that takes, and `?event=town-barrel-full` in the rain once it is built.
  * `?event=town-scrubber` begins beside the scrubber, with all that makes it better: see tryScrubber.ts there.
  * `?event=town-dinner` begins at the stove on an afternoon with enough for any dinner, and
  * `?event=town-feast` in the lobby shortly before a feast: see tryDinner.ts there.
@@ -458,6 +466,7 @@ const showGame = ({
     ...{ container, doorCards, isShown, withOthers: asDrawn },
     more: [
       ...[createTrophyView, createLarderView, createGeneratorView],
+      ...[createStoreShelvesView, createBarrelView],
       ...[createLanternView, createOpeningThings, createOpeningLights],
       ...[createNightLight, createOpeningGuide, createKeyGuide, createDoorstep],
       ...[createBreakfastView, createEventsView, createScrubberView],
@@ -583,6 +592,8 @@ const showTown = (
   const unhear = events ? game.watch(events.follow) : () => {}
   const air = inn.playing && createAirAudio(innWorld, playerId)
   const unhum = air ? game.watch(air.follow) : () => {}
+  const drops = inn.playing && createBarrelAudio(innWorld, playerId)
+  const undrip = drops ? game.watch(drops.follow) : () => {}
   const inStreet = streetOf(playerId)
   const street =
     inn.playing &&
@@ -672,6 +683,8 @@ const showTown = (
       events?.dispose()
       unhum()
       air?.dispose()
+      undrip()
+      drops?.dispose()
       unwatchOpening?.()
       openingAudio?.dispose()
       leaveHome()

@@ -61,8 +61,9 @@ const atRest = (guest: Guest): Guest => {
   return { ...awake, tired, checksOut: FIRST_DAY + 30 }
 }
 
-/** For something to be tried out all is built, but the scrubber is as it was found. */
-const AS_FOUND = { scrubber: { stage: 0, work: 0 } } as const
+/** For something to be tried out all is built, but what these make better is as it was found. */
+const FOUND = { stage: 0, work: 0 } as const
+const AS_FOUND = { shelves: FOUND, barrel: FOUND, scrubber: FOUND } as const
 
 type Begins = Pick<LaterDayOptions, "seed" | "players"> &
   Readonly<{

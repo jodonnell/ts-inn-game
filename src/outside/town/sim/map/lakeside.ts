@@ -352,6 +352,8 @@ const ROWS: readonly Row[] = [
   lamp(97.4, 22),
   ["neonSign", SIGN.x, SIGN.y, SIGN.width, SIGN.depth],
   ["machine", 86.6, 18.2, 0.8, 1, "east"],
+  // Under the gutter of the manager's room, between its window and the front door
+  ["rainBarrel", 86.6, 20.85, 0.75, 0.75, "east"],
   ["trolley", 83, 16.2, 1.4, 0.8],
   ["bench", 91.8, 22.7, 1.8, 0.6, "north"],
   ["bin", 98.6, 16, 0.8, 0.8],

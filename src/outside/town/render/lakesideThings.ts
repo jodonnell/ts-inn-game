@@ -1,4 +1,5 @@
 import type { ThingKind } from "@/src/outside/town/sim/map/kinds"
+import { rainBarrel } from "./homeBarrel"
 import { mixed } from "@/src/shared/render/shapes"
 import { AMBER, mess, PAINT, WARM } from "./building"
 import { sawnStump } from "./lotThings"
@@ -69,6 +70,7 @@ const campTent: Make = ({ m, shine }, w, d) => {
 export const LAKESIDE_MAKES: Readonly<Partial<Record<ThingKind, Make>>> = {
   pine: ({ m }, _w, _d, seed) => growTree(m, pineOf(seed)),
   campTent,
+  rainBarrel,
   stump: sawnStump,
   log({ m }, w, _d, seed) {
     m.with({ layer: "planks" }, () =>

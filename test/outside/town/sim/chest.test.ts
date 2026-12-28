@@ -4,10 +4,11 @@ import {
   inCells,
   isChestChoice,
   putAway,
+  roomOfChest,
   type Store,
 } from "@/src/outside/town/sim/chest"
 import { FOUND, LOOT, OWN_PLACES } from "@/src/outside/town/sim/gives"
-import { CHEST } from "@/src/outside/town/sim/numbers"
+import { CHEST, SHELVES } from "@/src/outside/town/sim/numbers"
 import {
   isWellPacked,
   packOf,
@@ -30,7 +31,7 @@ const store = (
   packs: { ann: packOf(ann), bob: packOf(bob) },
 })
 /** The cell that the first of these lies at. */
-const cellOf = ({ chest }: Store, what: LootId) => inCells(chest).indexOf(what)
+const cellOf = (store: Store, what: LootId) => inCells(store).indexOf(what)
 /** All that there is, wherever it is. */
 const allOf = ({ chest, packs }: Store) =>
   [chest, ...Object.values(packs)].flatMap(whatIn).toSorted()
@@ -56,6 +57,59 @@ describe("the chest", () => {
     expect(whatIn(two.chest)).toEqual(["shotgun", "shotgun"])
     const refused = chestDoes(one, "ann", `take ${cellOf(one, "shotgun")}`)
     expect(refused).toBe(one)
+  })
+})
+
+describe("shelves over it", () => {
+  const soaps = (many: number) =>
+    Array.from({ length: many }, () => "soap" as const)
+  /** Full but for its shelves, of which there are so many. */
+  const full = (shelves: number, ann: readonly LootId[] = []): Store => ({
+    ...{ ...store(soaps(CELLS), ann), shelves },
+  })
+
+  it("add whole rows, as many each, and all that lies there stays where it is", () => {
+    for (let shelves = 0; shelves <= SHELVES.most; shelves += 1) {
+      const { columns, rows } = roomOfChest(shelves)
+      expect(columns).toBe(CHEST.columns)
+      expect(rows).toBe(CHEST.rows + shelves * SHELVES.rows)
+      const cells = inCells(full(shelves))
+      expect(cells).toHaveLength(columns * rows)
+      expect(cells.slice(0, CELLS)).toEqual(inCells(full(0)))
+    }
+    expect(roomOfChest()).toEqual(CHEST)
+  })
+
+  it("take what the chest has no room for: at once, one by one, or at a cell of one's choice", () => {
+    const last = roomOfChest(1).rows - 1
+    for (const deed of ["all", "drop 0", `drop 0 1 ${last}`]) {
+      const no = full(0, ["comb"])
+      expect(chestDoes(no, "ann", deed)).toBe(no)
+      const next = chestDoes(full(1, ["comb"]), "ann", deed)
+      expect(whatIn(next.packs.ann)).toEqual([])
+      expect(cellOf(next, "comb")).toBeGreaterThanOrEqual(CELLS)
+      expect(isWellPacked(next.chest, roomOfChest(1))).toBe(true)
+      expect(allOf(next)).toEqual(allOf(no))
+    }
+  })
+
+  it("have their things moved and taken out from the very last cell too", () => {
+    const { columns, rows } = roomOfChest(SHELVES.most)
+    const before = full(SHELVES.most, ["comb"])
+    const put = chestDoes(before, "ann", "drop 0")
+    const to = `${columns - 1} ${rows - 1}`
+    const moved = chestDoes(
+      put,
+      "ann",
+      `move ${cellOf(put, "comb")} ${to} there`,
+    )
+    const cell = columns * rows - 1
+    expect(cellOf(moved, "comb")).toBe(cell)
+    expect(isChestChoice(`take ${cell}`)).toBe(true)
+    const taken = chestDoes(moved, "ann", `take ${cell}`)
+    expect(whatIn(taken.packs.ann)).toEqual(["comb"])
+    const below = chestDoes(moved, "ann", `shove ${cell} down there`)
+    expect(below).toBe(moved)
   })
 })
 
@@ -179,10 +233,12 @@ it("doubles and loses nothing, whatever two do with it", () => {
 it("takes in all that has room, and leaves the rest in the backpack where it lay", () => {
   const soaps = Array.from({ length: CELLS - 1 }, () => "soap" as const)
   const pack = packOf(["blanket", "comb"])
-  const next = putAway(chestOf(soaps), pack, () => true)
+  const next = putAway({ chest: chestOf(soaps) }, pack, () => true)
   expect(whatIn(next.chest)).toHaveLength(CELLS)
   expect(next.pack).toEqual(pack.filter(({ what }) => what === "blanket"))
-  expect(putAway([], pack, (what) => what === "comb").pack).toEqual(next.pack)
+  expect(putAway({ chest: [] }, pack, (what) => what === "comb").pack).toEqual(
+    next.pack,
+  )
 })
 
 it("knows what can be done there from anything else", () => {

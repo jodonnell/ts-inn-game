@@ -10,7 +10,13 @@ export type Material =
 type WingRoomId = `room-${6 | 7 | 8 | 9 | 10}`
 
 export type ProjectId =
-  "kitchen" | ("room-4" | "room-5") | ("east-wing" | WingRoomId) | "scrubber"
+  | ("kitchen" | ("room-4" | "room-5") | ("east-wing" | WingRoomId))
+  // More room for what is brought home
+  | "shelves"
+  // Water of one's own, when it rains
+  | "barrel"
+  // Better air
+  | "scrubber"
 
 /** One stage of a project. */
 export type StagePlan = Readonly<{
@@ -19,11 +25,20 @@ export type StagePlan = Readonly<{
   /** How many steps one person takes for it. */
   workSteps: number
   /**
-   * Where it is worked on: at the furniture of this kind in the kitchen, at the door of a
+   * Where it is worked on: at the furniture of this kind, at the door of a
    * room that is boarded up, where the way into a wing is, or below the first lamp in the
    * hallway of that. Or at the scrubber, wherever that is.
    */
-  at: "pass" | "cooker" | "pot" | "door" | "site" | "lamp" | "scrubber"
+  at:
+    | "pass"
+    | "cooker"
+    | "pot"
+    | "shelves"
+    | "barrel"
+    | "scrubber"
+    | "door"
+    | "site"
+    | "lamp"
 }>
 
 /** 20 seconds */
@@ -69,6 +84,20 @@ const ALL: Readonly<
   "room-8": { stages: WING_ROOM },
   "room-9": { stages: WING_ROOM },
   "room-10": { stages: WING_ROOM },
+  // Two boards of a rack each, and the upper ones hang on brackets
+  shelves: {
+    stages: [
+      { takes: { wood: 2 }, workSteps: STAGE, at: "shelves" },
+      { takes: { wood: 2, metal: 1 }, workSteps: STAGE, at: "shelves" },
+    ],
+  },
+  // Staves and hoops, and then a pot of sand and coal to run through
+  barrel: {
+    stages: [
+      { takes: { wood: 2, metal: 1 }, workSteps: STAGE, at: "barrel" },
+      { takes: { metal: 1, pots: 1 }, workSteps: STAGE, at: "barrel" },
+    ],
+  },
   scrubber: {
     stages: [
       // A bigger filter, a battery, and a seal around all of it: see scrubber.ts in src/game/sim

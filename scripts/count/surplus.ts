@@ -28,7 +28,7 @@ export const surplusOf = (state: WholeState, id: string): readonly string[] => {
     for (const [what, many] of Object.entries(each) as [LootId, number][])
       left[what] = (left[what] ?? 0) + many
   const all = [
-    ...inCells(town.chest).map((what, at) => ({ what, at, isThere: true })),
+    ...inCells(town).map((what, at) => ({ what, at, isThere: true })),
     ...packAtHome(town, id).map(({ what }, at) => ({
       what,
       at,

@@ -221,6 +221,45 @@ export const weatherAt = (weather: Weather, now: number): WeatherNow => {
   return { is: "dry", strength: 0 }
 }
 
+/** What `eased` comes to from its start on, in minutes at full strength. */
+const easedUntil = (gone: number, takes: number) => {
+  if (takes <= 0) return 0
+  const share = Math.min(1, Math.max(0, gone / takes))
+  return takes * share * share * share * (1 - share / 2)
+}
+
+/** How much of a spell has fallen by then. It has no pow or the like in it, to be the same everywhere. */
+const fallenBy = (
+  { from, full, clearsFrom, over, strength }: Spell,
+  now: number,
+): number => {
+  const clears = over - clearsFrom
+  return (
+    strength *
+    (easedUntil(now - from, full - from) +
+      Math.max(0, Math.min(now, clearsFrom) - full) +
+      (clears / 2 - easedUntil(over - now, clears)))
+  )
+}
+
+/**
+ * How much rain falls from one time to another: a minute of the hardest there is counts as 1. It is
+ * worked out from the spells, and not minute by minute. Past what is enough nobody asks how much.
+ */
+export const rainBetween = (
+  weather: Weather,
+  from: number,
+  to: number,
+  enough = Infinity,
+): number => {
+  let sum = 0
+  const last = from < to ? dayAt(to) : -Infinity
+  for (let day = dayAt(from); day <= last && sum < enough; day += 1)
+    for (const spell of spellsOn(weather, day))
+      sum += fallenBy(spell, to) - fallenBy(spell, from)
+  return sum
+}
+
 /** Strikes are counted in steps since the first midnight. */
 export const STEPS_PER_MINUTE = STEPS_PER_DAY / MINUTES_PER_DAY
 

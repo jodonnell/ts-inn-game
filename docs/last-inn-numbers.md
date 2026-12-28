@@ -215,3 +215,24 @@ These weren't changed, but turn the same days:
   a third room sooner, by more wood. It has three rooms at first, one of which goes to the armorer.
 - **Alone there is no time to breathe:** fewer calls (`phone.callsPerDay`), or fewer who ask (`arrivals.extra`).
 - **Two have too little to do:** `forTwo` up, the calls first.
+
+## Shelves and a rain barrel
+
+**The barrel** holds 6 portions, and 90 minutes of the hardest rain there is fill one (`BARREL` in `src/game/sim/barrel.ts`). Over 1000 seeds
+and the four weeks after the first, emptied each morning, it gives 8.1 portions a week: 29% of the 28 that an inn with four people drinks. In
+one week of ten it is 4 or fewer, in one of ten 13 or more, the most was 22, and in one of 140 there was none. So it spares two boxes of water a
+week and never makes one safe. The first week with it, from empty, gives
+27%, and who empties it only every second day gets 22%, as it is full by then. Fewer minutes for a portion give more: 80 gives 33%, 100 gives 26%.
+
+**The first seven days**, by the careful bots of above, on day 7:
+
+|                                           | Games | Money     | Water      | Dark % | Stuck |
+| ----------------------------------------- | ----- | --------- | ---------- | ------ | ----- |
+| One alone, before → with both to be built | 24    | 649 → 654 | 5.3 → 5.4  | 3 → 5  | none  |
+| Two, before → with both to be built       | 12    | 797 → 765 | 7.2 → 7.3  | 11 → 9 | none  |
+| One alone that builds the barrel first    | 12    | 801 → 759 | 7.1 → 8.3  | 1 → 7  | none  |
+| Two that build the barrel first           | 12    | 797 → 886 | 7.2 → 10.3 | 11 → 0 | none  |
+
+So neither makes anybody richer or poorer by being there. Bots build in the order of the list, in which these two are last, so in a week
+one alone never came to them and two of them hardly did. Built first, the barrel gives one alone some water and costs them the kitchen for days,
+and is worth it for two. In another 12 games of one alone the money was 801 → 686, though neither was built in any of them: so much is chance.

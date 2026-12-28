@@ -21,6 +21,8 @@ export type HomeLook = Readonly<{
    * none. `alpha` is how far the picture is from this state to the next.
    */
   fetches: (state: StreetState, alpha: number) => number | null
+  /** How full the rain barrel beside the front door is, from 0 to 1, or null before it is built. */
+  barrel: (state: StreetState) => number | null
   /** Whether it has a part by now that can be bought, or is won back. */
   isBuilt: (part: PartId, state: StreetState) => boolean
   /** Whether there is light in one of those that it has. */

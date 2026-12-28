@@ -783,7 +783,7 @@ const bathroomInFront = (
   options: { hasWindow: boolean },
 ) => bathroomOf(room, { x, y: y - 5 }, options)
 
-/** Where the manager lives. No guest comes here, and nothing in it is a job. */
+/** Where the manager lives. No guest comes here, and nothing in it is a job but the rain barrel. */
 const managerRoom: RoomPlan = {
   at: { x: 51, y: 3 },
   width: 10,
@@ -800,6 +800,8 @@ const managerRoom: RoomPlan = {
     { ...box(1, 6, 1, 2), kind: "daybed" },
     { ...box(7, 4, 2, 1), kind: "bureau" },
     { ...box(7, 5, 1, 1), kind: "chair" },
+    // At the wall to the street, where the barrel itself stands
+    { ...box(8.1, 6.6, 0.9, 0.9), kind: "barrel" },
     { ...box(8, 8, 1, 1), kind: "plant" },
   ],
   floors: [{ ...box(1, 4, 8, 5), kind: "manager" }],
@@ -875,7 +877,9 @@ const supplyCloset: RoomPlan = {
     { ...box(7, 5, 3, 0.5), kind: "larder" },
     // Beside it, where one gets to it from the hallway's door
     { ...box(5.6, 4.4, 1.35, 0.6), kind: "chest" },
-    // Against the left wall, on the way to the lean-to
+    // Against the left wall, across from the chest: far enough from the linens to be alone in reach
+    { ...box(1, 3.05, 0.5, 2), kind: "shelves" },
+    // On the way to the lean-to
     { ...box(1, 5.1, 0.7, 1.7), kind: "fuel" },
   ],
   // In the front corner, on the side of the dryer. Nowhere is it in reach together with that,
@@ -896,7 +900,7 @@ const supplyCloset: RoomPlan = {
     rugs: [{ ...box(1.6, 2.3, 7.1, 0.9), kind: "runner" }],
     standing: [],
     hanging: [
-      { x: 1, y: 3, facing: "east", width: 1.4, kind: "shelf" },
+      { x: 1, y: 5.65, facing: "east", width: 0.9, kind: "shelf" },
       // What it should hold, by the door
       { x: 7.5, y: 1, facing: "south", width: 0.8, kind: "notes" },
       { x: 8.7, y: 1, facing: "south", width: 1.5, kind: "toiletries" },

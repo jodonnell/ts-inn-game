@@ -1,10 +1,15 @@
 import { describe, expect, it } from "vitest"
 import { stateOf } from "@/src/game/sim/check"
 import { FIRST_DAY, TOWN_CONFIG as config } from "@/src/game/sim/config"
+import { waterIn } from "@/src/game/sim/barrel"
+import { building } from "@/src/game/sim/projects"
+import { withWeather } from "@/src/game/sim/weather"
+import { stepsIn } from "@/src/sim/clock"
 import { goOut } from "@/src/game/sim/leaving"
 import type { Town, WholeState } from "@/src/game/sim/state"
 import { innHas } from "@/src/game/sim/storeroom"
 import { LOOT, PARTS } from "@/src/outside/town/sim/gives"
+import { SHELVES } from "@/src/outside/town/sim/numbers"
 import { packOf } from "@/src/outside/town/sim/packing"
 import type { LootId } from "@/src/outside/town/sim/place"
 import { NO_INPUT } from "@/src/shared/sim/input"
@@ -18,6 +23,7 @@ import {
   type ProjectId,
 } from "@/src/sim/projects"
 import { innWorld as world } from "@/src/sim/rooms"
+import { isStuck } from "@/src/sim/walking"
 import type { Project } from "@/src/sim/state"
 import { findRoom, middleOf, roomAt, type Place } from "@/src/sim/world"
 import {
@@ -61,11 +67,17 @@ const withThings = (state: WholeState, things: readonly LootId[]) => {
 const beside = (id: ProjectId, stage = 0): Place => {
   const place = placeOfWork(world, id, stage, config)!
   const { x, y } = middleOf(place)
-  const [floor] = world.rooms[roomAt(world, middleOf(place))].floors
+  const room = world.rooms[roomAt(world, middleOf(place))]
   const off = config.playerHalfSize + 1
-  return y < floor.y + floor.height / 2
-    ? { x, y: place.y + place.height + off }
-    : { x, y: place.y - off }
+  const [floor] = room.floors
+  const at =
+    y < floor.y + floor.height / 2
+      ? { x, y: place.y + place.height + off }
+      : { x, y: place.y - off }
+  // What stands against a wall at the side is worked on from beside it.
+  return isStuck(at, room, config) && place.x === floor.x
+    ? { x: place.x + place.width + off, y }
+    : at
 }
 
 const works = (state: WholeState, steps: number, ids = ["ann"]) => {
@@ -160,6 +172,101 @@ describe("what a stage takes", () => {
     for (const id of ALL)
       for (const { takes } of config.projects[id].stages)
         for (const what of Object.keys(takes)) expect(LOOT).toContain(what)
+  })
+})
+
+describe("the barrel by the front door", () => {
+  const { stages } = config.projects.barrel
+  const last = stages.length - 1
+  const almost = (stage: number) => {
+    const state = withThings(start(["ann", "bob"]), takenFor("barrel", stage))
+    const { workSteps } = stages[stage]
+    const barrel = { stage, work: workSteps - 2, paid: true as const }
+    return withAt(
+      { ...state, projects: { ...state.projects, barrel } },
+      beside("barrel"),
+    )
+  }
+
+  it("is there, still empty, once its last stage is done, whoever does it", () => {
+    for (const id of ["ann", "bob"]) {
+      const before = almost(last)
+      expect(stateOf(before, world)).toBe(before)
+      const done = works(before, 5, [id])
+      expect(done.projects!.barrel).toBeUndefined()
+      const { since, left } = done.town!.barrel!
+      expect(left).toBe(0)
+      expect(since).toBeGreaterThan(before.step)
+      expect(since).toBeLessThanOrEqual(done.step)
+      expect(stateOf(done, world)).toBe(done)
+    }
+    expect(works(almost(0), 5).projects!.barrel.stage).toBe(1)
+    expect(works(almost(0), 5).town!.barrel).toBeUndefined()
+  })
+
+  it("keeps what has fallen into it when other weather comes", () => {
+    const { barrel: _, ...projects } = start().projects!
+    void _
+    const state = { ...withWeather(atTime(start(), 36 * 60), "rain"), projects }
+    const built = withTown(state, { barrel: { since: state.step, left: 0 } })
+    const wet = { ...built, step: built.step + stepsIn(120, config) }
+    expect(waterIn(wet)).toBeGreaterThan(0)
+    const dries = building((inn) => ({
+      ...inn,
+      step: inn.step + 1,
+      weather: withWeather(inn, "dry").weather,
+    }))(wet, {}, config)
+    expect(Math.abs(waterIn(dries) - waterIn(wet))).toBeLessThan(1)
+    expect(stateOf(dries, world)).toBe(dries)
+  })
+})
+
+describe("the shelves for the chest", () => {
+  /** With all that both of them take, but for the last few steps of work on this one. */
+  const almost = (stage: number, players: readonly string[] = ["ann"]) => {
+    const state = withThings(start(players), [
+      ...takenFor("shelves"),
+      ...takenFor("shelves", 1),
+    ])
+    const { workSteps } = stageOf("shelves", stage, config)!
+    const shelves = { stage, work: workSteps - 2, paid: true as const }
+    return withAt(
+      withTown(
+        { ...state, projects: { ...state.projects, shelves } },
+        stage > 0 ? { shelves: stage } : {},
+      ),
+      beside("shelves"),
+    )
+  }
+
+  it("are the chest's as soon as each is up, whoever puts it up", () => {
+    const { stages } = config.projects.shelves
+    expect(stages).toHaveLength(SHELVES.most)
+    for (const id of ["ann", "bob"])
+      for (const stage of stages.keys()) {
+        const before = almost(stage, ["ann", "bob"])
+        expect(stateOf(before, world)).toBe(before)
+        const done = works(before, 5, [id])
+        expect(done.town!.shelves).toBe(stage + 1)
+        expect(done.town!.chest).toEqual(before.town!.chest)
+        const next = stage + 1 < stages.length
+        expect(done.projects!.shelves !== undefined).toBe(next)
+        expect(stateOf(done, world)).toBe(done)
+      }
+  })
+
+  it("aren't there before, nor in a state that has other ones than were built", () => {
+    const at = almost(0)
+    expect(after(at, 5).town!.shelves).toBeUndefined()
+    for (const [stage, shelves] of [
+      [0, 1],
+      [1, 2],
+    ] as const)
+      expect(stateOf(withTown(almost(stage), { shelves }), world)).toBeNull()
+    const none = withTown(almost(1), {})
+    const { shelves: _, ...town } = none.town!
+    void _
+    expect(stateOf({ ...none, town }, world)).toBeNull()
   })
 })
 

@@ -12,13 +12,14 @@ import {
 } from "@/src/sim/projects"
 import type { World } from "@/src/sim/world"
 import type { Project } from "@/src/sim/state"
+import { withBarrel } from "./barrel"
 import type { Town, WholeState } from "./state"
 import { innHas, takenOut } from "./storeroom"
 
 /*
  * What is built at the inn with what was brought home. How it is worked on is a matter of the
  * inn: see projects.ts in src/sim. Here it is told whether all that a stage takes is there,
- * and what it has used is taken out of the storeroom.
+ * and what it has used is taken out of the storeroom, which has the shelves as they are done, as the inn has the barrel: see barrel.ts.
  */
 
 /** What of a material a stage takes, and how much of that there is. */
@@ -88,6 +89,14 @@ const withUsed = (
   }, after)
 }
 
+/** The state in which the chest has all shelves that were put up in a step. */
+const withShelves = (before: WholeState, after: WholeState): WholeState => {
+  const was = before.projects?.shelves
+  const now = after.projects?.shelves
+  if (!after.town || !was || now?.stage === was.stage) return after
+  return { ...after, town: { ...after.town, shelves: was.stage + 1 } }
+}
+
 /** Whether there is one of these at the inn or in a backpack. */
 export const isAnywhere = (town: Town, what: LootId): boolean =>
   innHas(town, what) > 0 ||
@@ -119,7 +128,8 @@ export const building =
   (inn: Inn): Inn =>
   (state, inputs, config) => {
     const before = withReady(state, config)
-    return withUsed(before, inn(before, inputs, config), config)
+    const after = withUsed(before, inn(before, inputs, config), config)
+    return withBarrel(before, withShelves(before, after))
   }
 
 /**

@@ -16,9 +16,8 @@ import {
   type Packed,
   type Room,
 } from "@/src/outside/town/sim/packing"
-import { atCell } from "@/src/outside/town/sim/chest"
+import { atCell, roomOfChest } from "@/src/outside/town/sim/chest"
 import { OWN_PLACES } from "@/src/outside/town/sim/gives"
-import { CHEST } from "@/src/outside/town/sim/numbers"
 import type { LootId } from "@/src/outside/town/sim/place"
 
 /* Has the mouse carry something from cell to cell, and R turn it on the way. */
@@ -88,6 +87,8 @@ type Seen = Readonly<{
   most: number
   /** What is on the other side has places of its own there. */
   chest?: Pack
+  /** How many shelves were built for that. */
+  shelves?: number
   /** Nothing goes from one side to the other. */
   sells?: boolean
 }>
@@ -145,7 +146,7 @@ export const useDragging = (
       const show = (next: Partial<Dragged>) => {
         const held = { ...now, ...next }
         const [pack, there] = [boxOf("pack"), boxOf("there")]
-        const { pack: lies, most, chest, sells } = seenRef.current
+        const { pack: lies, most, chest, shelves, sells } = seenRef.current
         const isOther =
           (!chest || OWN_PLACES.includes(what)) &&
           side === "pack" &&
@@ -173,7 +174,7 @@ export const useDragging = (
               ? "there"
               : (isTo("pack") && targetOf(held, "pack", pack, lies, most)) ||
                 (chest && isTo("there")
-                  ? targetOf(held, "there", there, chest, CHEST)
+                  ? targetOf(held, "there", there, chest, roomOfChest(shelves))
                   : null),
         }
         setDragged(now)

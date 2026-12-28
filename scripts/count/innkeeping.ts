@@ -1,6 +1,7 @@
 import { UNITS_PER_TILE } from "@/src/shared/sim/pace"
 import type { Act } from "@/src/game/sim/acts"
 import { TOWN_CONFIG } from "@/src/game/sim/config"
+import { isInBarrel } from "@/src/game/sim/barrel"
 import type { EventLineId } from "@/src/game/sim/events/lines"
 import { NEW_EVENTS } from "@/src/game/sim/events/list"
 import { DAY } from "@/src/outside/town/sim/hours"
@@ -259,6 +260,16 @@ const unpackingFor = (state: WholeState, id: string): Target[] => {
   return [target("stores", `unpacks ${id}`, id, [chest], isIt)]
 }
 
+/** Fewer portions than this are left in the barrel for later. */
+const WORTH_IT = 2
+/** To the tap of the rain barrel, once there is something in it. */
+const waterFor = (state: WholeState, id: string): Target[] => {
+  const tap = pieceIn(innOf(state), "barrel")
+  if (!tap || isInBarrel(state) < WORTH_IT) return []
+  const isIt = (act: Act) => act.kind === "takeWater"
+  return [target("stores", `water ${id}`, id, [tap.area], isIt)]
+}
+
 const buildingFor = (state: WholeState, first?: ProjectId): Target[] => {
   const jobs = toBuildNow(state, first).map(projectJobOf)
   // Also in the wing, once one can get in
@@ -363,6 +374,7 @@ export const innkeeping = (goes: Goes, wasOut: () => number): More => ({
     const isSoon = mayGo(whole, id, goes, wasOut()) === "soon"
     return [
       ...workFor(whole, id),
+      ...waterFor(whole, id),
       ...buildingFor(whole, goes.builds),
       ...sellingFor(whole, id),
       ...(isSoon ? [outFor(false)] : []),

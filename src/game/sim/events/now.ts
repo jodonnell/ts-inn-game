@@ -94,7 +94,7 @@ export const withGuest = (state: WholeState, guest: Guest): WholeState => ({
 export const gained = (town: Town, what: LootId): Town => {
   const put = OWN_PLACES.includes(what)
     ? null
-    : putAway(town.chest, packOf([what]), () => true)
+    : putAway(town, packOf([what]), () => true)
   if (put && put.pack.length === 0) return { ...town, chest: put.chest }
   const { stock } = town
   return { ...town, stock: { ...stock, [what]: stock[what] + 1 } }

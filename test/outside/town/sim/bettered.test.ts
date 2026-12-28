@@ -109,7 +109,7 @@ describe("a bettered weapon", () => {
     }
     const put = chestDoes(store, "ann", "drop 0")
     expect(whatIn(put.chest)).toEqual([BEST])
-    const cell = inCells(put.chest).indexOf(BEST)
+    const cell = inCells(put).indexOf(BEST)
     expect(cell).toBeLessThan(CHEST.columns * CHEST.rows)
     const sells = partingOf("sell", BEST, cell, true)
     expect(isChestChoice(sells)).toBe(true)

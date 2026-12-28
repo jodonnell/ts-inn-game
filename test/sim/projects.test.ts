@@ -19,6 +19,7 @@ import { innWorld as world } from "@/src/sim/rooms"
 import { waresFor } from "@/src/sim/shop"
 import type { GameState, Project } from "@/src/sim/state"
 import { middleOf, roomAt, type Place } from "@/src/sim/world"
+import { isStuck } from "@/src/sim/walking"
 import { frozenTick } from "./frozen"
 import { emptyInn } from "./sallysDay"
 import { HOUR } from "./saturday"
@@ -38,12 +39,17 @@ const beside = (id: ProjectId, stage = 0): Place => {
   const place = placeOfWork(world, id, stage, CONFIG)!
   const { x, y } = middleOf(place)
   const off = CONFIG.playerHalfSize + 1
-  const { floors } = world.rooms[roomAt(world, middleOf(place))]
-  const [floor] = floors
+  const room = world.rooms[roomAt(world, middleOf(place))]
+  const [floor] = room.floors
   if (place.x >= floor.x + floor.width) return { x: place.x - off, y }
-  return y < floor.y + floor.height / 2
-    ? { x, y: place.y + place.height + off }
-    : { x, y: place.y - off }
+  const at =
+    y < floor.y + floor.height / 2
+      ? { x, y: place.y + place.height + off }
+      : { x, y: place.y - off }
+  // What stands against a wall at the side is worked on from beside it.
+  return isStuck(at, room, CONFIG) && place.x === floor.x
+    ? { x: place.x + place.width + off, y }
+    : at
 }
 
 const inn = (
@@ -178,6 +184,37 @@ describe("a boarded room as a project", () => {
       expect(isClosed(world, done, id, CONFIG)).toBe(false)
       expect(litterIn(world, done, id).length).toBeGreaterThan(0)
     }
+  })
+})
+
+describe("shelves for the storeroom as a project", () => {
+  it("are put up at the rack for them, and change nothing else of the inn", () => {
+    const before = inn("shelves", READY)
+    const { stages } = CONFIG.projects.shelves
+    for (const stage of stages.keys()) {
+      const at = placeOfWork(world, "shelves", stage, CONFIG)
+      expect(at).toMatchObject({ kind: "shelves" })
+    }
+    const done = finished("shelves")
+    for (const each of ["closedRooms", "reopensOn", "innOwns"] as const)
+      expect(done[each]).toEqual(before[each])
+    const { shelves: _, ...others } = before.projects!
+    void _
+    expect(done.projects).toEqual(others)
+  })
+})
+
+describe("the barrel as a project", () => {
+  it("is worked on where its tap is, and changes nothing else of the inn", () => {
+    const before = inn("barrel", READY)
+    for (const stage of CONFIG.projects.barrel.stages.keys())
+      expect(placeOfWork(world, "barrel", stage, CONFIG)).toMatchObject({
+        kind: "barrel",
+      })
+    const done = finished("barrel")
+    for (const each of ["closedRooms", "reopensOn", "innOwns"] as const)
+      expect(done[each]).toEqual(before[each])
+    expect(done.projects!.barrel).toBeUndefined()
   })
 })
 

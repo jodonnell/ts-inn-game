@@ -4,7 +4,12 @@ import { ARENAS } from "@/src/outside/combat/sim/yard/arena"
 import { createGamepad } from "@/src/shared/session/gamepad"
 import { createKeyboard } from "@/src/shared/session/keyboard"
 import { createStreetControls } from "@/src/outside/town/session/streetControls"
-import { chestDoes, inCells, type Store } from "@/src/outside/town/sim/chest"
+import {
+  chestDoes,
+  inCells,
+  roomOfChest,
+  type Store,
+} from "@/src/outside/town/sim/chest"
 import { LOOT } from "@/src/outside/town/sim/gives"
 import { CHEST, THROWS_AFTER } from "@/src/outside/town/sim/numbers"
 import { packOf } from "@/src/outside/town/sim/packing"
@@ -289,7 +294,7 @@ it("leaves all keys as they are while nothing is open", () => {
 describe("at the chest of the inn", () => {
   const chest = packOf(["wood", "soap", "comb"], CHEST)
   const cellOf = (what: string) =>
-    inCells(chest).findIndex((each) => each === what)
+    inCells({ chest }).findIndex((each) => each === what)
   const store = (more: Partial<Store> = {}): Store => ({
     ...{ chest, packs: { ann: packOf(["wine", "book"]) }, places: 8 },
     stock: Object.fromEntries(LOOT.map((each) => [each, 0])) as Store["stock"],
@@ -526,6 +531,22 @@ describe("at the chest of the inn", () => {
     expect(there).toHaveLength(CHEST.columns * CHEST.rows)
     for (const { what, x, y } of chest)
       expect(there[cellOf(what)]).toMatchObject({ x, y })
+  })
+
+  it("has the shelves over it as more rows, which the keys go on to", () => {
+    const { rows, columns } = roomOfChest(1)
+    const last = { what: "comb", x: 0, y: rows - 1 } as const
+    now = store({
+      ...{ chest: [{ what: "soap", x: 0, y: 0 }, last], shelves: 1 },
+    })
+    expect(fight.pocket.places()!.there).toHaveLength(columns * rows)
+    fight.pocket.pointAt({ side: "there", i: 0 })
+    key("ArrowDown")
+    take()
+    const cell = (rows - 1) * columns
+    expect(fight.pocket.mark()).toEqual({ side: "there", i: cell })
+    key("KeyE")
+    expect(take().choice).toBe(`take ${cell}`)
   })
 
   it("leaves all keys to the inn while it is shut, or once one is out", () => {

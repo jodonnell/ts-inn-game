@@ -1,7 +1,11 @@
 /* What one looks into: at the side, for the street to be seen. */
 
 .town-search {
-  --cell: clamp(2.7rem, 4.1vw, 4.7rem);
+  /* As large as the screen is wide, but no larger than all rows fit into its height */
+  --cell: min(
+    clamp(2.7rem, 4.1vw, 4.7rem),
+    calc((97vh - 17.5rem) / var(--rows, 5))
+  );
   position: absolute;
   top: 52%;
   right: 2vw;
@@ -104,6 +108,17 @@
   margin: 0;
   font-style: italic;
   opacity: 0.8;
+}
+
+/* The board that a shelf of the chest begins on */
+.town-board {
+  grid-column: 1 / -1;
+  align-self: start;
+  height: 7px;
+  margin: -4px -1px 0;
+  border-radius: 2px;
+  background: linear-gradient(#b98246, #6b4322);
+  box-shadow: 0 2px 3px #0009;
 }
 
 .town-thing {
