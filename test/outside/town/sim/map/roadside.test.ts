@@ -182,7 +182,7 @@ describe("the roadside town", () => {
   })
 
   it("lets one straight through every door", () => {
-    for (const id of ["diner", "gasStation"])
+    for (const id of ["diner", "gasStation", "workshop"])
       for (const door of doorsOf(id)) {
         const [out, into] = [0.7, -1].map((by) => before(houseOf(id), door, by))
         const name = `${id} ${door.side}`
@@ -230,6 +230,20 @@ describe("the roadside town", () => {
       }
   })
 
+  it("has a workshop on the way to the diner, soon reached, but not seen from the inn", () => {
+    const [toWorkshop, toDiner] = ["workshop", "diner"].map((id) => {
+      const house = houseOf(id)
+      const all = doorsOf(id).map((door) =>
+        reach.farTo(before(house, door, -1)),
+      )
+      return Math.min(...all)
+    })
+    expect(toWorkshop / tilesPerSecond).toBeLessThan(40)
+    expect(toWorkshop).toBeLessThan(toDiner / 1.5)
+    const { x, y } = middleOf(houseOf("workshop"))
+    expect(Math.hypot(x - start.x, y - start.y)).toBeGreaterThan(RAID.sight.far)
+  })
+
   it("is full of who sits in the diner, whom one can see through its windows", () => {
     const { x, y, width, depth } = houseOf("diner")
     const sitting = TOWN.dens.filter(({ sits }) => sits && sits.does !== "busy")
@@ -262,9 +276,14 @@ describe("the roadside town", () => {
     }
   })
 
+  it("has the armorer shut in the workshop", () => {
+    const { armorer } = ROADSIDE.people
+    expect(isInPiece(houseOf("workshop"), armorer)).toBe(true)
+  })
+
   it("keeps the baker, flour and the most food in the diner, at the back", () => {
     const diner = houseOf("diner")
-    const { baker } = ROADSIDE
+    const { baker } = ROADSIDE.people
     expect(isInPiece(diner, baker)).toBe(true)
     const inDiner = (what: string) =>
       TOWN.spots.filter(

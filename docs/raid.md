@@ -108,8 +108,11 @@ Three to five who hunt, or up to seven for two, at every moment of a night, and 
 
 ## One hit, and one minute
 
-- One hit and one is down. A partner gets one up by E, again for one hit. How many one takes is `gear.hearts`, which upgrades
-  are to raise later. Soup and bandages give nothing for now.
+- One hit and one is down. A partner gets one up by E, again for one hit. How many one takes is `gear.hearts`.
+  Soup and bandages give nothing for now.
+- **A blue heart** is worn over that one, and a hit takes it first (`Fighter.blue`, how many are whole and how many there are). It
+  spares one for a moment, as any hit does. Neither a partner, a bandage nor the way home mends it, only the armorer at the inn: see
+  `docs/town-plan.md`.
 - **A minute outdoors for each trip**, for each player (`src/outside/town/sim/clock.ts`). It is full again the next time. How long it
   is can go by what one has (`outdoorsFor` in `gives.ts`). It stands still in any house, in the inn's
   door and while one is down, and doesn't come back. A roof without walls, as over the pumps, is no house.

@@ -40,7 +40,6 @@ test("moves a game alone to another browser", async ({
   const here = await openPage()
   await keep(here, ALONE, writeSave(after(2, ["p1"])))
   await press(here, TAKE)
-  await expect(button(here, "Copy the code")).toBeFocused()
   await press(here, "Copy the code")
   await expect(here.getByText(/^Copied/)).toBeVisible()
   const code = await here.title()

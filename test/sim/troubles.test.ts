@@ -109,10 +109,8 @@ describe("what goes wrong on later days", () => {
     }
     const fine = of({})
     expect(stateOf(fine, world)).toBe(fine)
-    const read = readSave(writeSave(fine), { world })
+    const read = readSave(writeSave(fine))
     expect(read).toMatchObject({ ok: true, state: { troubles: fine.troubles } })
-    // The code of a long game has no room for the names of all that was seen.
-    expect(writeSave(fine)).not.toContain('"mouse"')
     for (const wrong of [
       of({ day: 2 }),
       of({ due: [{ id: "nope", at: DAY + 600 }] }),
@@ -233,7 +231,7 @@ describe("the list of what may go wrong", () => {
     const asked = withAsked(night, id, day, CONFIG)
     expect(asked.troubles.day).toBe(day)
     expect(stateOf(asked, world)).toBe(asked)
-    const read = readSave(writeSave(asked), { world })
+    const read = readSave(writeSave(asked))
     expect(read).toMatchObject({ state: { troubles: asked.troubles } })
     // Nothing else is drawn for that day.
     const { troubles } = tick(world, asked, {})

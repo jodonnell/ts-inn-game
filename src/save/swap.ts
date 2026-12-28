@@ -1,51 +1,28 @@
-import type { GameState, KeyHolder, Whereabouts } from "@/src/sim/state"
+import type { GameState } from "@/src/sim/state"
+
+/** The same data with each name in it changed, whatever has it, or goes by it. */
+const renamed = (data: unknown, nameOf: (name: string) => string): unknown => {
+  if (typeof data === "string") return nameOf(data)
+  if (typeof data !== "object" || data === null) return data
+  if (Array.isArray(data)) return data.map((each) => renamed(each, nameOf))
+  return Object.fromEntries(
+    Object.entries(data).map(([field, each]) => [
+      nameOf(field),
+      renamed(each, nameOf),
+    ]),
+  )
+}
 
 /**
  * The same game with its two players the other way round: each has the other's
  * id and turn, and is where they were, with what they had. So whoever keeps it
- * is its first player.
+ * is its first player. It goes by their names alone, wherever they stand, so nobody who adds to
+ * the state has anything to do here.
  */
 export const swapPlayers = (state: GameState): GameState => {
-  const [one, two] = state.players
-  /** Sally keeps what she has. */
-  const other = (id: string) =>
-    id === one.id ? two.id : id === two.id ? one.id : id
-  const carriedBy = <T extends Whereabouts>(at: T): T =>
-    at.kind === "carried" ? { ...at, by: other(at.by) } : at
-  const swappedAll = <T extends Whereabouts>(
-    things: Readonly<Record<string, T>>,
-  ): Readonly<Record<string, T>> =>
-    Object.fromEntries(
-      Object.entries(things).map(([id, at]) => [id, carriedBy(at)]),
-    )
-  const swapped = (holder: KeyHolder): KeyHolder =>
-    holder === "rack" || holder.kind === "guest"
-      ? holder
-      : { ...holder, id: other(holder.id) }
-  const { dog } = state
-  return {
-    ...state,
-    ...(dog?.leader !== undefined && {
-      dog: { ...dog, leader: other(dog.leader) },
-    }),
-    keys: Object.fromEntries(
-      Object.entries(state.keys).map(([room, holder]) => [
-        room,
-        swapped(holder),
-      ]),
-    ),
-    litter: swappedAll(state.litter),
-    bags: swappedAll(state.bags),
-    towels: swappedAll(state.towels),
-    cups: swappedAll(state.cups),
-    trays: swappedAll(state.trays),
-    buckets: swappedAll(state.buckets),
-    linen: swappedAll(state.linen),
-    luggage: swappedAll(state.luggage),
-    cart: state.cart && carriedBy(state.cart),
-    players: [
-      { ...two, id: one.id },
-      { ...one, id: two.id },
-    ],
-  }
+  const [one, two] = state.players.map(({ id }) => id)
+  const swapped = renamed(state, (name) =>
+    name === one ? two : name === two ? one : name,
+  ) as GameState
+  return { ...swapped, players: swapped.players.toReversed() }
 }

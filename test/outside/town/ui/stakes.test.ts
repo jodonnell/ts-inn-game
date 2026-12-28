@@ -97,14 +97,14 @@ it("has it heard with the fuel of the first trip, and with none after that", () 
 })
 
 it("has it heard while somebody is brought home", () => {
-  const baker = (does: Freed["does"]): Night => ({
+  const captive = (does: Freed["does"]): Night => ({
     ...carrying(),
-    baker: { ...night.baker!, does },
+    captive: { ...night.captive!, does },
   })
-  expect(heardIn(baker("waits"))).not.toContain("lure")
-  expect(heardIn(baker("follows"))).toContain("lure")
-  expect(heardIn(baker("ducks"))).toContain("lure")
-  expect(heardIn(baker("hides"))).not.toContain("lure")
+  expect(heardIn(captive("waits"))).not.toContain("lure")
+  expect(heardIn(captive("follows"))).toContain("lure")
+  expect(heardIn(captive("ducks"))).toContain("lure")
+  expect(heardIn(captive("hides"))).not.toContain("lure")
 })
 
 const { ways } = arenasOf(FIELD)

@@ -4,7 +4,12 @@ import { putAllAway } from "@/src/game/sim/storeroom"
 import type { WholeState } from "@/src/game/sim/state"
 import { tick } from "@/src/game/sim/tick"
 import { afternoonInTown } from "@/src/game/sim/begin"
-import type { Town } from "@/src/game/sim/state"
+import { lobbySeats } from "@/src/game/sim/places"
+import type { Resident, Town } from "@/src/game/sim/state"
+import type { RescuedId } from "@/src/outside/town/sim/place"
+import { withRoomFor } from "@/src/game/sim/residents"
+import { allDone } from "../../sim/allDone"
+import { dusted } from "../../dusted"
 import type { Furniture, Place } from "@/src/sim/world"
 import { isStuck } from "@/src/sim/walking"
 import { MINUTES_PER_DAY, stepsIn, timeOf } from "@/src/sim/clock"
@@ -138,4 +143,51 @@ export const hidden = (state: WholeState): WholeState => {
     ...withTown(out, { night: unhunted(out.town!.night!) }),
     yard: { ...yard, foes: {}, fighters },
   }
+}
+
+/** With nobody in this room, and all of it made up. */
+export const emptied = (state: WholeState, room: string): WholeState => ({
+  ...{ ...state, ...dusted(innWorld), mud: [] },
+  guests: state.guests.filter((guest) => guest.room !== room),
+  keys: { ...state.keys, [room]: "rack" },
+  fixtures: allDone(state.fixtures),
+  litter: Object.fromEntries(
+    Object.keys(state.litter).map((id) => [id, { kind: "putAway" }]),
+  ),
+})
+
+/** With these living at the inn, each in a room that a guest had, unless they are to have none yet. */
+export const livingHere = (
+  state: WholeState,
+  all: Readonly<Partial<Record<RescuedId, Partial<Resident>>>>,
+  hasRooms = true,
+): WholeState => {
+  const seats = lobbySeats(innWorld)
+  const residents = Object.fromEntries(
+    Object.entries(all).map(([who, more], i) => [
+      who,
+      { since: 0, place: seats[i].beside, thanked: [], ...more },
+    ]),
+  )
+  const home = withTown(state, { residents })
+  if (!hasRooms) return home
+  return Object.keys(all).reduce<WholeState>((now, who) => {
+    // Who is hurt keeps their bed.
+    const hurt = now.guests.find(({ id }) => id === now.town!.patient?.id)
+    const room = Object.keys(innWorld.guestRooms).findLast(
+      (each) =>
+        !now.closedRooms.includes(each) &&
+        !now.livedIn?.[each] &&
+        each !== hurt?.room,
+    )!
+    const { teller, ...town } = now.town!
+    const isTeller = now.guests.some(
+      (guest) => guest.room === room && guest.id === teller,
+    )
+    return withRoomFor(
+      { ...emptied(now, room), ...(isTeller && { town }) },
+      who as RescuedId,
+      room,
+    )
+  }, home)
 }

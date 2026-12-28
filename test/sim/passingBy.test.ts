@@ -430,7 +430,7 @@ describe("a guest who passes by a player", () => {
     const states = walkFrom(start)
     const first = states.findIndex((state) => guestOf(state)?.says)
     const midway = states[first + 5]
-    const read = readSave(writeSave(midway), { world })
+    const read = readSave(writeSave(midway))
     if (!read.ok) throw new Error("It can't be read")
     expect(read.state).toEqual(midway)
     expect(walkFrom(read.state)).toEqual(states.slice(first + 5))

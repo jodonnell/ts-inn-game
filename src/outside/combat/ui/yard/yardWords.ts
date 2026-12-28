@@ -1,3 +1,4 @@
+import type { Blue } from "@/src/outside/combat/sim/yard/state"
 import type { Locale } from "@/src/shared/ui/locale"
 
 /* All that is said and written in the yard. It is kept apart from the words of the inn. */
@@ -19,7 +20,7 @@ type YardWords = Readonly<{
   help: (key: string) => string
   helped: string
   loading: string
-  hearts: (left: number, most: number) => string
+  hearts: (left: number, most: number, blue?: Blue) => string
   rounds: (left: number, most: number) => string
   friend: string
   keys: readonly (readonly [string, string])[]
@@ -133,7 +134,8 @@ export const YARD_WORDS: Readonly<Record<Locale, YardWords>> = {
     help: (key) => `Hold ${key} to help them up`,
     helped: "Up you get",
     loading: "Reloading",
-    hearts: (left, most) => `${left} of ${most} hearts`,
+    hearts: (left, most, blue) =>
+      `${left} of ${most} hearts${blue ? `, ${blue.left} of ${blue.most} blue` : ""}`,
     rounds: (left, most) => `${left} of ${most} rounds`,
     friend: "The other",
     keys: [
@@ -154,7 +156,8 @@ export const YARD_WORDS: Readonly<Record<Locale, YardWords>> = {
     help: (key) => `Mantén ${key} para levantar a quien ha caído`,
     helped: "¡Arriba!",
     loading: "Recargando",
-    hearts: (left, most) => `${left} de ${most} corazones`,
+    hearts: (left, most, blue) =>
+      `${left} de ${most} corazones${blue ? `, ${blue.left} de ${blue.most} azules` : ""}`,
     rounds: (left, most) => `${left} de ${most} balas`,
     friend: "Tu pareja",
     keys: [

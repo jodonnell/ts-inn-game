@@ -8,7 +8,7 @@ import { twoGroups } from "./twoGroups"
 import { wentOut } from "./wentOut"
 
 /*
- * All that a day may bring in a game with a town: what there is in the usual game, and what
+ * All that a day may bring in a game with a town: what the inn has by itself, and what
  * needs the world around the inn. To add one, add it here, with what it does in a file of its
  * own and its numbers in numbers.ts.
  */

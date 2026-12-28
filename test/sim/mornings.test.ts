@@ -278,7 +278,7 @@ describe("a guest who is awake in bed", () => {
 
   it("makes a state that others take, and that is saved as it is", () => {
     expect(stateOf(awake, world)).toBe(awake)
-    const read = readSave(writeSave(awake), { world })
+    const read = readSave(writeSave(awake), (data) => stateOf(data, world))
     if (!read.ok) throw new Error("It can't be read")
     expect(read.state).toEqual(awake)
     // So the rest of it is the same as well.

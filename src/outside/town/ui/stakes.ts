@@ -40,7 +40,7 @@ export const stakesOf = (night: Night, id: string): Stakes => {
   const isDear =
     found.some((each) => DEAR.includes(each)) ||
     (night.first !== undefined && hasFuel(night, id)) ||
-    isBrought(night.baker) ||
+    isBrought(night.captive) ||
     isBrought(night.stray)
   const worth = Math.min(1, worthOf(found) / MOST)
   return { much: isDear ? Math.max(DEAR_COUNTS, worth) : worth, isDear }

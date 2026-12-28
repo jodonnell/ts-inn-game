@@ -1,3 +1,4 @@
+import { Hearts } from "./Hearts"
 import {
   useEffect,
   useLayoutEffect,
@@ -80,21 +81,6 @@ const SHOUTED: Partial<Record<LineKind, string>> = {
   calls: "yard-line shout calls",
 }
 
-const Hearts = ({
-  left,
-  most,
-  label,
-}: Readonly<{ left: number; most: number; label: string }>) => (
-  <span className="yard-hearts" role="img" aria-label={label}>
-    {Array.from({ length: most }, (_, i) => (
-      <svg key={i} viewBox="0 0 24 22" className={i < left ? "full" : "gone"}>
-        <path d="M12 21 2.6 11.4A5.8 5.8 0 0 1 12 4.6a5.8 5.8 0 0 1 9.4 6.8Z" />
-        {i < left && <path className="shine" d="M4.6 8.6Q5 6 7.4 5.6" />}
-      </svg>
-    ))}
-  </span>
-)
-
 type YardHudProps = Readonly<{
   locale: Locale
   words: MenuWords
@@ -137,7 +123,7 @@ export const YardHud = ({
   }, [isOpen, onMenu])
   const hurtRef = useRef<HTMLDivElement>(null)
   const before = useRef<number | null>(null)
-  const hearts = hud?.hearts ?? null
+  const hearts = hud ? hud.hearts + (hud.blue?.left ?? 0) : null
   useEffect(() => {
     const was = before.current
     before.current = hearts
@@ -169,8 +155,8 @@ export const YardHud = ({
         <div className="yard-own">
           <div className="yard-health framed-sign">
             <Hearts
-              {...{ left: hud.hearts, most: hud.most }}
-              label={text.hearts(hud.hearts, hud.most)}
+              {...{ left: hud.hearts, most: hud.most, blue: hud.blue }}
+              label={text.hearts(hud.hearts, hud.most, hud.blue)}
             />
             {!hands && rounds}
           </div>
@@ -180,7 +166,14 @@ export const YardHud = ({
               {friend || text.friend}{" "}
               <Hearts
                 {...{ left: hud.friend.hearts, most: hud.friend.most }}
-                label={text.hearts(hud.friend.hearts, hud.friend.most)}
+                blue={hud.friend.blue}
+                label={text.hearts(
+                  ...([
+                    hud.friend.hearts,
+                    hud.friend.most,
+                    hud.friend.blue,
+                  ] as const),
+                )}
               />
             </span>
           )}

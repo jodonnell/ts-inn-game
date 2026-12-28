@@ -45,7 +45,7 @@ export const openMenu = (
   begin?: Parameters<typeof createMenu>[0]["begin"],
   isForTwo?: true,
   /** Another game than the inn. */
-  game?: Pick<Parameters<typeof createMenu>[0], "rules" | "isTriedOut">,
+  game?: Pick<Parameters<typeof createMenu>[0], "rules">,
 ) => {
   window.history.replaceState(null, "", address)
   const views: MenuView[] = []

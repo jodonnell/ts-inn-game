@@ -1,5 +1,5 @@
 import type { MapId } from "@/src/outside/combat/sim/yard/arena"
-import type { LootId } from "@/src/outside/town/sim/place"
+import type { LootId, RescuedId } from "@/src/outside/town/sim/place"
 import type { MealId, WareId } from "@/src/outside/town/sim/gives"
 import type { HeardId, LineId } from "@/src/outside/town/sim/lines"
 import type { Freed } from "@/src/outside/town/sim/state"
@@ -16,11 +16,20 @@ type Doing = Freed["does"]
 export type TownWords = Readonly<{
   /** Each line in its parts: see lines.ts in sim/town. */
   lines: Readonly<Record<LineId, readonly string[]>>
-  /** What the baker says out there, by what they are doing. */
-  baker: Readonly<Record<Doing, readonly string[]>>
+  /** Whom one can bring home: their name, and what they say out there, by what they are doing. */
+  people: Readonly<
+    Record<
+      RescuedId,
+      Readonly<{
+        name: string
+        says: Readonly<Record<Doing, readonly string[]>>
+        /** On the note of who came home with them */
+        came: string
+      }>
+    >
+  >
   /** The same of a guest of the inn who sat down out there. */
   stray: Readonly<Record<Doing, readonly string[]>>
-  bakerName: string
   loot: Readonly<Record<LootId, string>>
   /** What each is good for. */
   uses: Readonly<Record<LootId, string>>
@@ -47,6 +56,11 @@ export type TownWords = Readonly<{
     talk: string
     refuel: string
     openChest: string
+    /** For somebody who was brought home, to live in. */
+    giveRoom: (name: string, room: string) => string
+    /** By whom, and for how much. */
+    mend: (name: string, dollars: number) => string
+    roomNotReady: (room: string) => string
     putDown: string
     sell: string
     openShop: string
@@ -90,6 +104,8 @@ export type TownWords = Readonly<{
   carriesBread: string
   /** What they say to themselves on the first morning. */
   looksForFood: string
+  /** By who mends it, of a blue heart. */
+  broken: string
   wantsBread: string
   found: string
   /** The chest at the inn, and what F does there */
@@ -153,7 +169,6 @@ export type TownWords = Readonly<{
     lost: (things: readonly string[]) => string
     unpaid: string
     nothing: string
-    baker: string
     left: (place: string) => string
     total: (dollars: number) => string
   }>
@@ -197,13 +212,50 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       ],
       tellerTells: [
         "I don't sleep. So I listen. Do you know what one hears at night in this town?",
-        "Knocking. From the diner up the road, right at the back. Three times, a pause, three times. The others don't knock. They just sit there.",
-        "Somebody is shut in there. I'd have gone, but I'm on holiday.",
+        "Hammering. From the workshop across the road, in the woods. Somebody mends pans in there. At three in the morning.",
+        "He hasn't come out for days. Others go in circles round it. I'd have gone, but I'm on holiday.",
       ],
       leaverTells: [
         "Lovely stay. Quiet. I slept right through whatever that was last night.",
         "You know the diner up the road? I passed it on my way here. The fridge in its kitchen hums, and I saw it through the hatch: full. Nobody has touched it.",
         "I would have had a sandwich. But every table was taken, and not one of them looked up.",
+      ],
+      armorerThanks: [
+        "Four dents in this pot. Three of them are new.",
+        "It was only the one pan too many. I said I'd have it done by Tuesday, and then there they all were, at the window. In bathrobes.",
+        "I pay what I owe. Give me a table and a door that shuts, and I'll show you what I can do with a pan.",
+      ],
+      armorerTells: [
+        "Hold a good pan to a wall, and you hear all sorts.",
+        "There was knocking, up at the diner. Right at the back. Three times, a pause, three times.",
+        "The others don't knock. They just sit there. So that's somebody with manners.",
+      ],
+      armorerWorks: ["Quiet, please. I'm listening to the metal."],
+      armorerRests: ["I'm not idle. I'm letting something cool."],
+      armorerHasNoRoom: [
+        "I can't hammer in a lobby. People are reading. Is there a room for me, with a table in it?",
+      ],
+      armorerPlate: [
+        "Here. For the room. I beat my second-best pan flat for it.",
+        "You wear it under the coat, on the left. No. Your left.",
+        "It stops one of anything. Then it's a pan with a hole, and you bring it to me. Ten dollars. The hole you can keep.",
+      ],
+      armorerMends: [
+        "There. Flatter than before. Do mind the next one, it was a good pan.",
+      ],
+      armorerIsHungry: [
+        "I don't hammer on an empty stomach. I miss, and then it's my thumb.",
+      ],
+      armorerIsThirsty: ["Not a drop today. My mouth is as dry as a skillet."],
+      armorerInDark: [
+        "Who hammers in the dark is soon called Lefty. Bring me light first.",
+      ],
+      armorerInBadAir: [
+        "I see two nails and one thumb. In this air I put the hammer down.",
+      ],
+      armorerGetsRoom: [
+        "A door of my own. And it shuts. I've had enough of windows for a while.",
+        "The table is a bit low for hammering. You won't hear a thing. Well. You'll hear something.",
       ],
       bakerThanks: [
         "So it was you. I had made my peace with the rye, you know.",
@@ -220,29 +272,81 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
         "No flour. I can bake you a very small amount of nothing.",
       ],
       bakerRests: ["I have been up since four. This is my evening."],
+      bakerHasNoRoom: [
+        "I can't bake after a night on a chair. Is there a bed to be had?",
+      ],
+      bakerIsHungry: [
+        "A baker with nothing to eat. People would laugh, if they had anything to eat.",
+      ],
+      bakerIsThirsty: [
+        "Dough is flour and water. So am I, it turns out. We're out of water.",
+      ],
+      bakerInDark: [
+        "In this dark I'd bake the salt and season with the flour.",
+      ],
+      bakerInBadAir: [
+        "In this air not even the dough gets up. Nor do I, for long.",
+      ],
+      bakerGetsRoom: [
+        "A mattress. I had begun to think of sacks of rye as soft.",
+        "Don't wake me before four. After four, I wake you.",
+      ],
       bakerHasNoOven: [
         "Up at four, dressed at five, and nowhere to bake. Find this house a stove, and I'll do the rest.",
       ],
     },
-    baker: {
-      waits: [
-        "Three knocks. That's me. The rest is them.",
-        "We're closed!",
-        "Is there anybody out there who chews with their mouth shut?",
-      ],
-      follows: [
-        "After you.",
-        "I've left the oven on. In March.",
-        "Is it far? It never used to be far.",
-        "Walk like a customer.",
-      ],
-      ducks: [
-        "I'm a sack of flour. I'm a sack of flour.",
-        "Not the hands! I need the hands!",
-        "Tell me when it's over.",
-      ],
-      flees: ["No. No, thank you!", "I'm better off with the rye!"],
-      hides: ["Tomorrow. Come back tomorrow.", "I'm not here."],
+    people: {
+      armorer: {
+        name: "Ambrose",
+        came: "Ambrose came home with you.",
+        says: {
+          waits: [
+            "We're closed! Your pan is ready on Tuesday!",
+            "That's copper. Don't lick the copper!",
+            "One at a time, please. And wipe your feet.",
+          ],
+          follows: [
+            "Mind the pot. It's my best one.",
+            "If I clank, say so.",
+            "Eighty-one steps. I counted them, once.",
+            "Who left that road out in the rain?",
+          ],
+          ducks: [
+            "I'm a lid. I'm only a lid.",
+            "Not the pot!",
+            "That will leave a mark.",
+          ],
+          flees: [
+            "I've left something on the stove!",
+            "Tuesday! I said Tuesday!",
+          ],
+          hides: ["There's nobody here but pans.", "Come back tomorrow."],
+        },
+      },
+      baker: {
+        name: "Basil",
+        came: "Basil came home with you.",
+        says: {
+          waits: [
+            "Three knocks. That's me. The rest is them.",
+            "We're closed!",
+            "Is there anybody out there who chews with their mouth shut?",
+          ],
+          follows: [
+            "After you.",
+            "I've left the oven on. In March.",
+            "Is it far? It never used to be far.",
+            "Walk like a customer.",
+          ],
+          ducks: [
+            "I'm a sack of flour. I'm a sack of flour.",
+            "Not the hands! I need the hands!",
+            "Tell me when it's over.",
+          ],
+          flees: ["No. No, thank you!", "I'm better off with the rye!"],
+          hides: ["Tomorrow. Come back tomorrow.", "I'm not here."],
+        },
+      },
     },
     stray: {
       waits: [
@@ -259,7 +363,6 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       flees: ["I'd rather sit!", "No, I had a place!"],
       hides: ["I'm staying here. It's nice here."],
     },
-    bakerName: "Basil",
     loot: {
       medicine: "Medicine",
       flour: "Sack of flour",
@@ -285,8 +388,8 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
     uses: {
       medicine: "for whoever is hurt",
       flour: "a day of bread",
-      food: "a day of it for the guests",
-      water: "a day of it for the guests",
+      food: "four portions, one a day for each",
+      water: "four portions, one a day for each",
       fuel: "keeps the generator running for days, and the lights on",
       littleFuel: "keeps the generator running for a day",
       wood: "to build with, and for a larger backpack",
@@ -320,6 +423,8 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
     tasks: {
       medicine:
         "Medicine for a guest who is hurt. The shop at the gas station has it.",
+      armorer:
+        "Somebody hammers at night in the workshop across the road, in the woods.",
       baker: "Somebody knocks at night at the back of the diner.",
       fridge: "A full fridge in the kitchen of the diner.",
       villa:
@@ -358,6 +463,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       camp: "at the camp in the forest",
       pumps: "at the pumps",
       scrapyard: "behind the gas station",
+      workshop: "at the workshop in the woods",
       diner: "in the diner",
       dinerKitchen: "in the kitchen of the diner",
       dinerAlley: "behind the diner",
@@ -373,6 +479,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       magazine: "Larger magazine",
       backpack: "Larger backpack",
       filter: "Filter for the mask, to stay out longer",
+      plate: "Second plate, one more blue heart",
     },
     price: (dollars, needs) =>
       [...(dollars > 0 ? [`$${dollars}`] : []), ...needs].join(" + "),
@@ -382,6 +489,9 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       talk: "Talk",
       refuel: "Pour in a can of fuel",
       openChest: "Open the chest",
+      giveRoom: (name, room) => `Give ${name} room ${room}, for good`,
+      roomNotReady: (room) => `Room ${room} isn't ready for anybody`,
+      mend: (name, dollars) => `Have ${name} mend your blue heart, $${dollars}`,
       putDown: "Put down what you brought to eat and drink",
       sell: "Sell them something",
       openShop: "Open the shop",
@@ -433,13 +543,14 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       worst:
         "There is hardly any good air left. The scrubber needs power, now.",
     },
-    isDry: "There is no water. By noon the guests will mind.",
-    hasNoFood: "There is no food. By noon the guests will mind.",
+    isDry: "There isn't enough water. By noon somebody will mind.",
+    hasNoFood: "There isn't enough food. By noon somebody will mind.",
     opensAt: "Out by the front door from 6:00",
     isOpen: "Out by the front door, whenever you like.",
     resting: "Resting. Any step gets you up.",
     carriesBread: "A loaf in hand, for whoever asks for it",
     looksForFood: "I should see what is left in the supply closet.",
+    broken: "There's a hole in my pan. I can see it from here.",
     wantsBread: "Is that bread I smell?",
     found: "Found",
     chest: "Chest",
@@ -519,7 +630,6 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
         `The guests got everybody out, and left without paying. Gone with them: ${listOf("en", things)}.`,
       unpaid: "The guests got everybody out, and left without paying.",
       nothing: "Empty hands. All of them your own, though.",
-      baker: "Basil came home with you.",
       left: (place) =>
         `Your suitcase lies ${place}, with all in it. You have one chance to get it back: the next time out.`,
       total: (dollars) => `Worth $${dollars} in all`,
@@ -562,13 +672,52 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       ],
       tellerTells: [
         "No duermo. Así que escucho. ¿Sabe lo que se oye de noche en este pueblo?",
-        "Golpes. En la cafetería de ahí arriba, al fondo del todo. Tres, una pausa, tres. Los otros no llaman. Solo están sentados.",
-        "Hay alguien encerrado allí. Habría ido, pero estoy de vacaciones.",
+        "Martillazos. En el taller de enfrente, en el bosque. Alguien arregla sartenes ahí dentro. A las tres de la mañana.",
+        "Hace días que no sale. Otros le dan vueltas a la casa. Habría ido, pero estoy de vacaciones.",
       ],
       leaverTells: [
         "Una estancia preciosa. Tranquila. Dormí de un tirón, pasara lo que pasara anoche.",
         "¿Conoce la cafetería de ahí arriba? Pasé por delante al venir. La nevera de la cocina zumba, y la vi por la ventanilla: llena. Nadie la ha tocado.",
         "Me habría tomado un bocadillo. Pero todas las mesas estaban ocupadas, y nadie levantó la vista.",
+      ],
+      armorerThanks: [
+        "Cuatro abolladuras en esta olla. Tres son nuevas.",
+        "Fue solo una sartén de más. Dije que estaría para el martes, y de pronto los tenía a todos en la ventana. En albornoz.",
+        "Yo pago lo que debo. Deme una mesa y una puerta que cierre, y le enseño lo que hago con una sartén.",
+      ],
+      armorerTells: [
+        "Con una buena sartén pegada a la pared se oye de todo.",
+        "Había golpes, en la cafetería de ahí arriba. Al fondo del todo. Tres, una pausa, tres.",
+        "Los otros no llaman. Solo están sentados. Así que es alguien con educación.",
+      ],
+      armorerWorks: ["Silencio, por favor. Estoy escuchando el metal."],
+      armorerRests: ["No estoy ocioso. Estoy dejando que algo se enfríe."],
+      armorerHasNoRoom: [
+        "No puedo dar martillazos en un vestíbulo. Hay gente leyendo. ¿Tiene una habitación para mí, con mesa?",
+      ],
+      armorerPlate: [
+        "Tenga. Por la habitación. He aplanado mi segunda mejor sartén.",
+        "Se lleva debajo del abrigo, a la izquierda. No. A su izquierda.",
+        "Para un golpe de lo que sea. Después es una sartén con agujero, y me la trae. Diez dólares. El agujero se lo puede quedar.",
+      ],
+      armorerMends: [
+        "Ya está. Más plana que antes. Cuidado con la próxima, que era buena sartén.",
+      ],
+      armorerIsHungry: [
+        "Con el estómago vacío no martilleo. Fallo, y entonces es mi pulgar.",
+      ],
+      armorerIsThirsty: [
+        "Hoy ni una gota. Tengo la boca más seca que una sartén.",
+      ],
+      armorerInDark: [
+        "A quien martillea a oscuras pronto lo llaman el Zurdo. Primero traiga luz.",
+      ],
+      armorerInBadAir: [
+        "Veo dos clavos y un solo pulgar. Con este aire suelto el martillo.",
+      ],
+      armorerGetsRoom: [
+        "Una puerta mía. Y cierra. Ya he tenido bastantes ventanas por un tiempo.",
+        "La mesa es algo baja para dar martillazos. No oirá nada. Bueno. Algo oirá.",
       ],
       bakerThanks: [
         "Así que fue usted. Yo ya había hecho las paces con el centeno.",
@@ -585,29 +734,81 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
         "No hay harina. Puedo hornearle una cantidad muy pequeña de nada.",
       ],
       bakerRests: ["Llevo en pie desde las cuatro. Esto es mi noche."],
+      bakerHasNoRoom: [
+        "No puedo hornear tras una noche en una silla. ¿Queda alguna cama?",
+      ],
+      bakerIsHungry: [
+        "Un panadero sin nada que comer. La gente se reiría, si tuviera qué comer.",
+      ],
+      bakerIsThirsty: [
+        "La masa es harina y agua. Yo también, por lo visto. Y no queda agua.",
+      ],
+      bakerInDark: [
+        "Con esta oscuridad hornearía la sal y echaría una pizca de harina.",
+      ],
+      bakerInBadAir: [
+        "Con este aire no sube ni la masa. Y yo, tampoco mucho rato.",
+      ],
+      bakerGetsRoom: [
+        "Un colchón. Ya empezaba a parecerme blando un saco de centeno.",
+        "No me despierte antes de las cuatro. Después de las cuatro, despierto yo a los demás.",
+      ],
       bakerHasNoOven: [
         "En pie a las cuatro, con ropa de faena a las cinco, y ni un horno. Consiga una cocina, y yo hago el resto.",
       ],
     },
-    baker: {
-      waits: [
-        "Tres golpes. Ese ruido es mío. El resto es de ellos.",
-        "¡Está cerrado!",
-        "¿Hay alguien ahí fuera que mastique con la boca cerrada?",
-      ],
-      follows: [
-        "Usted primero.",
-        "Me dejé el horno encendido. En marzo.",
-        "¿Está lejos? Antes no estaba lejos.",
-        "Ande como si fuera a comprar.",
-      ],
-      ducks: [
-        "Soy un saco de harina. Soy un saco de harina.",
-        "¡Las manos no! ¡Necesito las manos!",
-        "Avíseme cuando acabe.",
-      ],
-      flees: ["No. ¡No, gracias!", "¡Estaba mejor con el centeno!"],
-      hides: ["Mañana. Vuelva mañana.", "No hay nadie."],
+    people: {
+      armorer: {
+        name: "Ambrosio",
+        came: "Ambrosio ha venido contigo.",
+        says: {
+          waits: [
+            "¡Está cerrado! ¡Su sartén estará el martes!",
+            "Eso es cobre. ¡El cobre no se lame!",
+            "De uno en uno, por favor. Y límpiense los pies.",
+          ],
+          follows: [
+            "Cuidado con la olla. Es la mejor que tengo.",
+            "Si hago ruido de lata, dígamelo.",
+            "Ochenta y un pasos. Los conté una vez.",
+            "¿Quién dejó esta carretera bajo la lluvia?",
+          ],
+          ducks: [
+            "Soy una tapa. Solo soy una tapa.",
+            "¡La olla no!",
+            "Eso va a dejar marca.",
+          ],
+          flees: [
+            "¡Me he dejado algo al fuego!",
+            "¡El martes! ¡Dije el martes!",
+          ],
+          hides: ["Aquí solo hay sartenes.", "Vuelva mañana."],
+        },
+      },
+      baker: {
+        name: "Basilio",
+        came: "Basilio ha venido contigo.",
+        says: {
+          waits: [
+            "Tres golpes. Ese ruido es mío. El resto es de ellos.",
+            "¡Está cerrado!",
+            "¿Hay alguien ahí fuera que mastique con la boca cerrada?",
+          ],
+          follows: [
+            "Usted primero.",
+            "Me dejé el horno encendido. En marzo.",
+            "¿Está lejos? Antes no estaba lejos.",
+            "Ande como si fuera a comprar.",
+          ],
+          ducks: [
+            "Soy un saco de harina. Soy un saco de harina.",
+            "¡Las manos no! ¡Necesito las manos!",
+            "Avíseme cuando acabe.",
+          ],
+          flees: ["No. ¡No, gracias!", "¡Estaba mejor con el centeno!"],
+          hides: ["Mañana. Vuelva mañana.", "No hay nadie."],
+        },
+      },
     },
     stray: {
       waits: [
@@ -624,7 +825,6 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       flees: ["¡Prefiero sentarme!", "¡No, yo tenía un sitio!"],
       hides: ["Me quedo aquí. Se está bien aquí."],
     },
-    bakerName: "Basilio",
     loot: {
       medicine: "Medicina",
       flour: "Saco de harina",
@@ -650,8 +850,8 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
     uses: {
       medicine: "para quien está herido",
       flour: "pan para un día",
-      food: "para que coman los huéspedes un día",
-      water: "para que beban los huéspedes un día",
+      food: "cuatro raciones, una al día por cabeza",
+      water: "cuatro raciones, una al día por cabeza",
       fuel: "el generador anda varios días, y hay luz",
       littleFuel: "el generador anda un día",
       wood: "para hacer obras, y para una mochila más grande",
@@ -685,6 +885,8 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
     tasks: {
       medicine:
         "Medicina para quien está herido. La hay en la tienda de la gasolinera.",
+      armorer:
+        "Alguien da martillazos de noche en el taller de enfrente, en el bosque.",
       baker: "Alguien da golpes de noche al fondo de la cafetería.",
       fridge: "Una nevera llena en la cocina de la cafetería.",
       villa:
@@ -723,6 +925,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       camp: "en el campamento del bosque",
       pumps: "junto a los surtidores",
       scrapyard: "detrás de la gasolinera",
+      workshop: "en el taller del bosque",
       diner: "en la cafetería",
       dinerKitchen: "en la cocina de la cafetería",
       dinerAlley: "detrás de la cafetería",
@@ -739,6 +942,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       magazine: "Cargador más grande",
       backpack: "Mochila más grande",
       filter: "Filtro para la máscara, para aguantar más fuera",
+      plate: "Segunda plancha, un corazón azul más",
     },
     price: (dollars, needs) =>
       [...(dollars > 0 ? [`$${dollars}`] : []), ...needs].join(" + "),
@@ -748,6 +952,11 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       talk: "Hablar",
       refuel: "Echar un bidón",
       openChest: "Abrir el baúl",
+      giveRoom: (name, room) =>
+        `Dar la habitación ${room} a ${name}, para siempre`,
+      roomNotReady: (room) => `La habitación ${room} no está lista`,
+      mend: (name, dollars) =>
+        `Que ${name} te arregle el corazón azul, $${dollars}`,
       putDown: "Dejar la comida y el agua que traes",
       sell: "Venderle algo",
       openShop: "Abrir la tienda",
@@ -798,13 +1007,14 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       clogged: "El aire empeora. El depurador se ha atragantado.",
       worst: "Casi no queda aire bueno. El depurador necesita luz, ya.",
     },
-    isDry: "No hay agua. A mediodía los huéspedes se quejarán.",
-    hasNoFood: "No hay comida. A mediodía los huéspedes se quejarán.",
+    isDry: "No hay agua para todos. A mediodía alguien se quejará.",
+    hasNoFood: "No hay comida para todos. A mediodía alguien se quejará.",
     opensAt: "Desde las 6:00 se sale por la puerta principal",
     isOpen: "Sal por la puerta principal cuando quieras.",
     resting: "Descansando. Un paso y te levantas.",
     carriesBread: "Un pan en la mano, para quien lo pida",
     looksForFood: "Debería mirar qué queda en el cuarto de suministros.",
+    broken: "Mi sartén tiene un agujero. Lo veo desde aquí.",
     wantsBread: "¿Huele a pan?",
     found: "Encontrado",
     chest: "Baúl",
@@ -884,7 +1094,6 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
         `Los huéspedes sacaron a todos y se fueron sin pagar. Falta: ${listOf("es", things)}.`,
       unpaid: "Los huéspedes sacaron a todos y se fueron sin pagar.",
       nothing: "Las manos vacías. Pero las dos son tuyas.",
-      baker: "Basilio ha venido contigo.",
       left: (place) =>
         `Tu maleta está ${place}, con todo dentro. Hay una sola ocasión de recuperarla: la próxima vez que salgas.`,
       total: (dollars) => `Todo junto vale $${dollars}`,
@@ -934,8 +1143,13 @@ const OF_OLD: Readonly<
       ],
       tellerTells: [
         TOWN_WORDS.en.lines.tellerTells[0],
-        "Knocking. From the bakery on the square. Three times, a pause, three times. The others don't knock. They just lean.",
+        "Hammering. From the hardware shop near the square. Somebody mends pans in there. At three in the morning.",
         TOWN_WORDS.en.lines.tellerTells[2],
+      ],
+      armorerTells: [
+        TOWN_WORDS.en.lines.armorerTells[0],
+        "There was knocking, from the bakery on the square. Three times, a pause, three times.",
+        "The others don't knock. They just lean. So that's somebody with manners.",
       ],
       bakerThanks: [
         TOWN_WORDS.en.lines.bakerThanks[0],
@@ -951,6 +1165,7 @@ const OF_OLD: Readonly<
     tasks: {
       medicine:
         "Medicine for a guest who is hurt. The chemist down the street has it.",
+      armorer: "Somebody hammers at night in the hardware shop.",
       baker: "Somebody knocks at night in the bakery on the square.",
       villa:
         "Good things in the Grand Hotel, across the avenue. And somebody in it.",
@@ -969,8 +1184,13 @@ const OF_OLD: Readonly<
       patientWaits: ["La farmacia, calle abajo. Iría yo, pero míreme."],
       tellerTells: [
         TOWN_WORDS.es.lines.tellerTells[0],
-        "Golpes. En la panadería de la plaza. Tres, una pausa, tres. Los otros no llaman. Solo se apoyan.",
+        "Martillazos. En la ferretería, cerca de la plaza. Alguien arregla sartenes ahí dentro. A las tres de la mañana.",
         TOWN_WORDS.es.lines.tellerTells[2],
+      ],
+      armorerTells: [
+        TOWN_WORDS.es.lines.armorerTells[0],
+        "Había golpes, en la panadería de la plaza. Tres, una pausa, tres.",
+        "Los otros no llaman. Solo se apoyan. Así que es alguien con educación.",
       ],
       bakerThanks: [
         TOWN_WORDS.es.lines.bakerThanks[0],
@@ -986,6 +1206,7 @@ const OF_OLD: Readonly<
     tasks: {
       medicine:
         "Medicina para quien está herido. La hay en la farmacia, calle abajo.",
+      armorer: "Alguien da martillazos de noche en la ferretería.",
       baker: "Alguien da golpes de noche en la panadería de la plaza.",
       villa:
         "Cosas buenas en el Gran Hotel, al otro lado de la avenida. Y alguien dentro.",

@@ -228,6 +228,13 @@ export const HOUSE_LOOKS: Readonly<Record<HouseId, HouseLook>> = {
       { at: [13, 5.4], color: 0xffe0b0, power: 1.5, channel: "dying" },
     ],
   },
+  workshop: {
+    ...{ wall: 0x8a6a48, layer: "planks", trim: 0xd9c39a, base: 0x54483f },
+    ...{ floors: [2.5], roof: "east", roofColor: 0x6a4238, rises: 1.7 },
+    ...{ door: 0x3f6f72, lit: 0, glass: 0xffb868 },
+    ...{ inside: [0x6e5138, 0xb8935f], insideLayer: "planks" },
+    lamps: lampsAt(0xffab58, 1.8, [4.6, 2.4], [1.8, 3.6]),
+  },
   canopy: {
     ...{ wall: 0xf0f2f4, layer: "plain", trim: 0x2f6fae, base: 0x4a5870 },
     ...{ floors: [3.6], roof: "flat", roofColor: 0x7a8090, rises: 0.5 },

@@ -467,6 +467,26 @@ describe("a game with a friend", () => {
       expect(menu.view()).toEqual({ kind: "replace", save, theirs })
     })
 
+    it("asks too if theirs has fewer steps, but as those have begun again", async () => {
+      await openRoom("ABC234", older)
+      const anew = writeSave({ ...begun, step: 30, begunAnew: 1 }, { game })
+      localStorage.setItem(KEY, anew)
+      const menu = openMenu("/?new#room=ABC234")
+      menu.join("ABC234")
+      await pass()
+      expect(menu.view()).toMatchObject({ kind: "replace", theirs })
+      expect(localStorage.getItem(KEY)).toBe(anew)
+    })
+
+    it("isn't asked if theirs is further on since the steps have begun again", async () => {
+      const state = { ...begun, step: 30, begunAnew: 1 }
+      await openRoom("ABC234", { state, game })
+      const menu = await join()
+      expect(roomIn(menu.view())).toMatchObject({
+        ...{ kind: "lobby", at: { step: 30, begunAnew: 1 } },
+      })
+    })
+
     it("is replaced once they say so, and saved as theirs goes on", async () => {
       const host = await openRoom("ABC234", older)
       const menu = await join()

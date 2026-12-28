@@ -29,7 +29,7 @@ describe("what is over the inn", () => {
   const home = (state: WholeState) =>
     homeHudOf(innWorld, state, "ann", TOWN_CONFIG)!
 
-  it("is nothing in the usual game", () => {
+  it("is nothing in the classic game", () => {
     const { town: _, ...usual } = begun()
     void _
     expect(homeHudOf(innWorld, usual, "ann", TOWN_CONFIG)).toBeNull()
@@ -43,7 +43,7 @@ describe("what is over the inn", () => {
     expect(home(beside).prompt).toMatchObject({ kind: "talk" })
     const told = home(after(beside, 1, { ann: pressing }))
     expect(told.talk).toMatchObject({ who: teller, page: 0, isLast: false })
-    expect(told.slip).toEqual([{ id: "baker", isDone: false }])
+    expect(told.slip).toEqual([{ id: "armorer", isDone: false }])
   })
 
   it("tells of the air only once it isn't good, and what it lacks", () => {

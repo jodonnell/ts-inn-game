@@ -2,6 +2,7 @@ import type { HouseId, ThingKind } from "@/src/outside/town/sim/map/kinds"
 import { mixed } from "@/src/shared/render/shapes"
 import { COLORFUL, mess, PAINT, pick, WARM, type Tools } from "./building"
 import type { Vec } from "./mason"
+import { pan } from "./pans"
 import {
   bottle,
   chair,
@@ -41,6 +42,8 @@ const goods = (tools: Tools, at: Vec, seed: number, house?: HouseId) => {
         pick([P.white, 0xbfe0cc, 0xe8b8b0], seed),
         { soft: 0 },
       )
+    case "workshop":
+      return mess(seed) > 0.25 ? pan(tools, at, seed) : undefined
     case "hardware":
       if (mess(seed) > 0.6) {
         m.lathe(

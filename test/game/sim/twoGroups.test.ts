@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { stateOf } from "@/src/game/sim/check"
 import { eventInTown } from "@/src/game/sim/events/tryOut"
-import { withHousemates } from "@/src/game/sim/home"
+import { withHousemates } from "@/src/game/sim/residents"
 import type { WholeState } from "@/src/game/sim/state"
 import { innHas } from "@/src/game/sim/storeroom"
 import { TOWN_CONFIG } from "@/src/game/sim/config"

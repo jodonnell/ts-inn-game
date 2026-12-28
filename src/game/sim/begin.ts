@@ -115,7 +115,7 @@ export const afternoonInTown = (
     ...{ owns: [], meals: {}, people: allAtInn(options.players) },
     patient: hurt ? { id: hurt.id } : { id: "nobody", thanked: true },
     ...(awake && { teller: awake.id }),
-    ...{ thanked: [], carries: [], talks: {}, rests: [] },
+    ...{ residents: {}, carries: [], talks: {}, rests: [] },
   }
   return {
     ...withoutTheirCalls({ ...state, town }, town),

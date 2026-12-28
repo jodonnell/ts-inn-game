@@ -45,7 +45,7 @@ it("stands on the front desk once it was brought home, and not before", () => {
   expect(min.y).toBeCloseTo(TOPS.desk, 1)
 })
 
-it("isn't there in the usual game", () => {
+it("isn't there in the classic game", () => {
   const { town: _, ...usual } = withTrophy()
   void _
   expect(shown(usual).isSeen).toBe(false)

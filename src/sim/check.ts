@@ -72,7 +72,7 @@ const stateIn = (world: World, config: Config): Is<GameState> => {
   if (known) return known
   const { isGuestRoom } = placesIn(world)
   const isState = recordOf<GameState>({
-    step: isStep,
+    ...{ step: isStep, begunAnew: maybe(isStep) },
     random: isRandom,
     players: listOf(playerIn(world, config)),
     guests: listOf(guestIn(world, config)),
@@ -121,6 +121,7 @@ const stateIn = (world: World, config: Config): Is<GameState> => {
     noVacancy: maybe(isTrue),
     weather: maybe(isWeather),
     closedRooms: setOf(isGuestRoom),
+    livedIn: maybe(areOf(new Set(Object.keys(world.guestRooms)), isId)),
     reopensOn: areOf(new Set(Object.keys(world.guestRooms)), isDay),
     projects: maybe(
       areOf(
@@ -211,5 +212,3 @@ export const stateOf = (
     ? data
     : null
 }
-
-export { isMudPatch } from "./check/things"

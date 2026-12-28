@@ -800,6 +800,8 @@ export type GameState = Readonly<{
    * the storm go by it too.
    */
   step: number
+  /** How often the steps have begun at 0 again: see `isFurther` in src/shared. */
+  begunAnew?: number
   /** The random number generator: see random.ts. */
   random: number
   players: readonly Player[]
@@ -918,13 +920,18 @@ export type GameState = Readonly<{
   /** The guest rooms that are boarded up, by their names: see openRooms.ts. */
   closedRooms: readonly string[]
   /**
+   * Who lives in a guest room for good and is no guest, by its name. Nobody else is given it, and
+   * its key is with them. It is missing while there is nobody: see residents.ts in src/game/sim.
+   */
+  livedIn?: Readonly<Record<string, string>>
+  /**
    * The day as which each guest room is open again whose repair has been paid, by the
    * room's name. It stays here, as each is repaired once: see repairs.ts.
    */
   reopensOn: Readonly<Record<string, number>>
   /**
    * What is still to be built by hand, by its id. It is missing in an inn where all of that is
-   * bought, as it is in the usual game: see projects.ts.
+   * bought, as it is in the classic game: see projects.ts.
    */
   projects?: Readonly<Record<string, Project>>
   /**

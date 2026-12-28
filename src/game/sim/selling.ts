@@ -21,12 +21,13 @@ import type { Town, WholeState } from "./state"
 /** How near one has to be to begin, and how far off either can be until it is over, in tiles. */
 const NEAR = { begins: 1.9, ends: 3.2 }
 
-/** Whether a guest is somebody to sell to: not who only does what the town has them do. */
+/** Whether a guest is somebody to sell to: not who lives here, nor who only does what the town has them do. */
 export const isBuyer = (town: Town, guest: Guest): boolean =>
   !isOut(guest) &&
   !isAsleep(guest) &&
   !isInBed(guest) &&
   !isBothered(guest.doing) &&
+  !Object.hasOwn(town.residents, guest.id) &&
   !heldIn(town).includes(guest.id)
 
 const isWithin = (

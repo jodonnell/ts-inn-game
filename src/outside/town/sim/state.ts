@@ -5,7 +5,7 @@ import type { Point } from "@/src/shared/sim/places"
 import type { FoeKind, Yard } from "@/src/outside/combat/sim/yard/state"
 import type { Drop } from "./drops"
 import type { Pack } from "./packing"
-import type { LootId } from "./place"
+import type { LootId, RescuedId } from "./place"
 
 /*
  * What there is of the town: what goes on in the street at night besides the fight, which is
@@ -35,6 +35,9 @@ export type Stray = Freed &
     /** Where they sat down. */
     sits: Point
   }>
+
+/** Whoever is shut in out there, or has been let out and is brought home. */
+export type Captive = Freed & Readonly<{ who: RescuedId }>
 
 export type Freed = Point &
   Readonly<{
@@ -96,8 +99,8 @@ export type Night = Readonly<{
   hunters?: Readonly<{ came: number; since?: number }>
   /** It is the first trip of all, and since when its one enemy is there: see firstTrip.ts. */
   first?: Readonly<{ came?: number }>
-  /** It is missing once they live in the inn. */
-  baker?: Freed
+  /** It is missing once all of them live in the inn. */
+  captive?: Captive
   /** It is missing unless somebody of the inn hasn't come back to it. */
   stray?: Stray
   /** For how many steps each can be outdoors on this trip, which goes by what they have, */

@@ -66,7 +66,3 @@ export const gameRules: Rules<WholeState> = {
     }
   },
 }
-
-/** A fight and the town are only tried out, and are nobody's game to go on with. */
-export const isTriedOut = ({ yard, town }: WholeState): boolean =>
-  yard !== undefined || town !== undefined

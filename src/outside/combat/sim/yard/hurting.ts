@@ -8,10 +8,12 @@ import type { Fighter, Yard } from "./state"
 
 /** Somebody who has no heart left from now on, and lies there. */
 export const laidLow = (fighter: Fighter, now: number): Fighter => {
-  const { x, y, aim, way, rested, rounds, ready, fired, gear, found } = fighter
+  const { x, y, aim, way, rested, rounds, ready, fired } = fighter
+  const { blue, gear, found } = fighter
   return {
     ...{ x, y, aim, way, rested, rounds, ready, fired },
     ...{ hearts: 0, hurt: now, down: { since: now, helped: 0 } },
+    ...(blue && { blue }),
     ...(gear && { gear }),
     ...(found && { found }),
   }
@@ -19,6 +21,9 @@ export const laidLow = (fighter: Fighter, now: number): Fighter => {
 
 /** Somebody who is hurt now. */
 const hurtNow = (fighter: Fighter, now: number): Fighter => {
+  const { blue } = fighter
+  if (blue && blue.left > 0)
+    return { ...fighter, blue: { ...blue, left: blue.left - 1 }, hurt: now }
   const hearts = fighter.hearts - 1
   return hearts > 0 ? { ...fighter, hearts, hurt: now } : laidLow(fighter, now)
 }

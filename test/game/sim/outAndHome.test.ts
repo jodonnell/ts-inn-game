@@ -238,24 +238,25 @@ describe("coming home", () => {
     expect(back.players[0].inBed).toBeDefined()
   })
 
-  it("brings in the baker, if they follow and aren't far", () => {
+  it("brings in who was shut in there, if they follow and aren't far", () => {
     const night = loaded.town!.night!
     const [near] = TOWN.home.starts
     const following = (place: typeof near) =>
       withTown(loaded, {
         night: {
           ...night,
-          baker: { ...night.baker!, ...place, does: "follows" },
+          captive: { ...night.captive!, ...place, does: "follows" },
         },
       })
-    expect(home.town!.baker).toBeUndefined()
+    const { who } = night.captive!
+    expect(home.town!.residents).toEqual({})
     const both = until(following(near), isHome)
-    expect(both.town!.baker).toBeDefined()
+    expect(both.town!.residents[who]).toBeDefined()
     // They come in from anywhere if one waits in the door for them.
     // At the other end of the lot, clear of the wing
     const away = { x: near.x + 9 * 3200, y: near.y - 6 * 3200 }
     const far = until(following(away), isHome)
-    expect(far.town!.baker).toBeDefined()
+    expect(far.town!.residents[who]).toBeDefined()
   })
 })
 

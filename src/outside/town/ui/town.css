@@ -281,6 +281,9 @@
 .town-slip ul {
   padding-left: 1.1em;
 }
+.town-slip .yard-hearts svg {
+  width: 1.3rem;
+}
 .town-slip [data-is-done="true"] {
   opacity: 0.55;
   text-decoration: line-through;
@@ -367,7 +370,7 @@
   }
 }
 .town-news .total,
-.town-news .baker,
+.town-news .came,
 .town-news .left {
   font-weight: 700;
 }

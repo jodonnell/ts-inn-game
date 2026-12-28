@@ -169,6 +169,8 @@ type Actor = {
 }
 
 /** A guest of the inn out there, and which look they have. */
+/** Who of those whom one can free. */
+type Captive = Freed & Readonly<{ who: string }>
 type Stray = Freed & Readonly<{ look: number }>
 
 /** Somebody whom one can free: they wait, follow, or make themselves small. */
@@ -424,7 +426,14 @@ export const createCast = (
       return [id, { actor, kick: 0, guns }]
     }),
   )
-  const freed = isOut ? makeActor(freedShape(looks.freed)) : null
+  const freed = new Map(
+    isOut
+      ? Object.entries(looks.freed).map(([who, look]) => [
+          who,
+          makeActor(freedShape(look)),
+        ])
+      : [],
+  )
   /** Built once one of them is out there, as they may be anybody. */
   const strays = new Map<number, Actor>()
   const foes = Array.from({ length: MOST_FOES }, () =>
@@ -610,27 +619,27 @@ export const createCast = (
 
   /** Somebody who goes with one, as they wait, walk, or make themselves small. */
   const holdFreed = (
-    freed: Actor,
-    baker: Freed,
+    actor: Actor,
+    freed: Freed,
     at: Seen,
     now: number,
     passed: number,
     /** They sit on the ground as they wait. */
     sits = false,
   ) => {
-    const { figure, tumble } = freed
+    const { figure, tumble } = actor
     tumble.visible = true
-    const pace = goTo(freed, at, passed)
-    freed.turned +=
-      nearTurn(freed.turned, turnOf(baker.way)) * (1 - Math.exp(-9 * passed))
+    const pace = goTo(actor, at, passed)
+    actor.turned +=
+      nearTurn(actor.turned, turnOf(freed.way)) * (1 - Math.exp(-9 * passed))
     const base =
-      pace > 0.15 ? walkAt(freed.strides, Math.min(pace, 5)) : standing()
+      pace > 0.15 ? walkAt(actor.strides, Math.min(pace, 5)) : standing()
     const shakes = Math.sin(now * 1.7) * 0.03
-    const isSmall = baker.does === "ducks" || baker.does === "hides"
-    const isAfraid = isSmall || baker.does === "flees"
+    const isSmall = freed.does === "ducks" || freed.does === "hides"
+    const isAfraid = isSmall || freed.does === "flees"
     const over: Arm = { forward: 2.5, out: -0.1, reach: 0.7, elbow: 0.7 }
     const hug: Arm = { forward: 0.9, out: -0.3, reach: 0.65, elbow: 0.7 }
-    const waits = baker.does === "waits"
+    const waits = freed.does === "waits"
     figure.hold({
       ...base,
       ...(isSmall && { arms: { left: over, right: over } }),
@@ -648,15 +657,16 @@ export const createCast = (
       },
     })
     tumble.position.set(at.x, at.y, at.z)
-    tumble.rotation.set(0, freed.turned, 0)
+    tumble.rotation.set(0, actor.turned, 0)
   }
 
   const showFreed = (
-    baker: Freed | undefined,
+    captive: Captive | undefined,
     ...how: [at: Seen, now: number, passed: number]
   ) => {
-    if (freed && baker) holdFreed(freed, baker, ...how)
-    else if (freed) freed.tumble.visible = false
+    for (const { tumble } of freed.values()) tumble.visible = false
+    const actor = captive && freed.get(captive.who)
+    if (actor) holdFreed(actor, captive, ...how)
   }
 
   const showStray = (
@@ -982,7 +992,7 @@ export const createCast = (
       for (const { tumble } of [
         ...foes,
         ...[...own.values()].map((each) => each.actor),
-        ...(freed ? [freed] : []),
+        ...freed.values(),
       ])
         tumble.visible = true
       for (const { guns } of own.values())
@@ -997,10 +1007,10 @@ export const createCast = (
       for (const { figure } of [
         ...foes,
         ...[...own.values()].map((each) => each.actor),
-        ...(freed ? [freed] : []),
+        ...freed.values(),
       ])
         figure.dispose()
-      freed?.figure.mesh.geometry.dispose()
+      for (const { figure } of freed.values()) figure.mesh.geometry.dispose()
       for (const { figure } of strays.values()) {
         figure.dispose()
         figure.mesh.geometry.dispose()

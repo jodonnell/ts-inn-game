@@ -2,7 +2,6 @@ import { randomBytes } from "node:crypto"
 import { expect, it, vi } from "vitest"
 import { LONGEST_CODE, readSaveCode, writeSaveCode } from "@/src/save/code"
 import { LONGEST_SAVE, SAVE_VERSION, writeSave } from "@/src/save/format"
-import type { LineId } from "@/src/sim/dialogue"
 import { innWorld } from "@/src/sim/rooms"
 
 import { en } from "@/src/ui/words/en"
@@ -23,7 +22,7 @@ it("gives back the game that a code was made of", async () => {
 })
 
 it("is made of nothing that a chat app or an address would change", async () => {
-  expect(await writeCode(game)).toMatch(/^INN4-[\w-]+$/)
+  expect(await writeCode(game)).toMatch(/^INN5-[\w-]+$/)
 })
 
 it("says which game it is", async () => {
@@ -77,21 +76,15 @@ it("says that a code is damaged when some of it is missing or wrong", async () =
     })
 })
 
-it("opens a code of INN3 too, which had fewer short words, but the same ones", async () => {
-  // It has none of those that came since.
-  const packed = (await codeOf(writeSave(game))).replace("INN4-", "INN3-")
-  expect(await readSaveCode(packed)).toEqual({ ok: true, state: game })
-})
-
 it("tells a code that an older version of the game made in another way", async () => {
-  for (const typed of ["INN1-abc", "INN2-abc"])
+  for (const typed of ["INN1-abc", "INN4-abc"])
     expect(await readSaveCode(typed)).toEqual({
       ...{ ok: false, problem: "older" },
     })
 })
 
 it("tells a code that a newer version of the game made in another way", async () => {
-  for (const typed of ["INN5-abc", "INN12-?", "INN6-"])
+  for (const typed of ["INN6-abc", "INN12-?", "INN7-"])
     expect(await readSaveCode(typed)).toEqual({
       ...{ ok: false, problem: "newer" },
     })
@@ -104,19 +97,10 @@ const codeOf = async (text: string) => {
     .stream()
     .pipeThrough(new CompressionStream("deflate"))
   const bytes = await new Response(packed).arrayBuffer()
-  return `INN4-${Buffer.from(bytes).toString("base64url")}`
+  return `INN5-${Buffer.from(bytes).toString("base64url")}`
 }
 
-it("is shorter than the save alone would make it, and has the same in it", async () => {
-  const [state] = playTogether().history.slice(-1)
-  const code = await writeCode(state)
-  const plain = await codeOf(writeSave(state))
-  expect(code.length).toBeLessThan(0.9 * plain.length)
-  for (const each of [code, plain])
-    expect(await readSaveCode(each)).toEqual({ ok: true, state })
-})
-
-it("takes whatever a player is called, also what it has a short word for", async () => {
+it("takes whatever a player is called", async () => {
   const ids = [
     ...['"alarm":', '"lobby"', '"since":', "\0\x01\x1f", "\x1f#"],
     ...["\n\t", "lobby", "Zo\u00eb \u0080\u07ff"],
@@ -125,16 +109,6 @@ it("takes whatever a player is called, also what it has a short word for", async
   expect(await readSaveCode(await writeCode(state))).toEqual({
     ...{ ok: true, state },
   })
-})
-
-it("has as few characters for a long line that is said as for a short one", async () => {
-  const [guest, ...others] = game.guests
-  const saying = async (line: LineId) => {
-    const guests = [{ ...guest, says: { line, since: 1 } }, ...others]
-    return (await writeCode({ ...game, guests })).length
-  }
-  const short = await saying("getOut")
-  expect(await saying("needsRoomImpatient")).toBeLessThan(short + 5)
 })
 
 it("starts as the menu says it does", async () => {
@@ -196,7 +170,7 @@ it("unpacks a long code bit by bit, so that one to choke on stops soon", async (
     }
   }
   vi.stubGlobal("DecompressionStream", Bomb)
-  const read = await readSaveCode(`INN4-${"A".repeat(2 ** 16 - 5)}`)
+  const read = await readSaveCode(`INN5-${"A".repeat(2 ** 16 - 5)}`)
   vi.unstubAllGlobals()
   expect(read).toEqual({ ok: false, problem: "damaged" })
   const all = given.reduce((sum, each) => sum + each, 0)
@@ -258,5 +232,5 @@ it("leaves out what only fills up the end, whatever its length", async () => {
   // Of bytes that don't come out even in threes, two lengths need filling up.
   const rests = new Set(codes.map((code) => (code.length - 5) % 4))
   expect(rests).toEqual(new Set([0, 2, 3]))
-  for (const code of codes) expect(code).toMatch(/^INN4-[\w-]+$/)
+  for (const code of codes) expect(code).toMatch(/^INN5-[\w-]+$/)
 })

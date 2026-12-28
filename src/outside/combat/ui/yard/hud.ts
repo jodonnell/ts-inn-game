@@ -4,7 +4,7 @@ import { YARD } from "@/src/outside/combat/sim/yard/numbers"
 import { farBetween } from "@/src/outside/combat/sim/yard/geometry"
 import type { Point } from "@/src/shared/sim/places"
 import { isHunter, isUnaware } from "@/src/outside/combat/sim/raid/moods"
-import type { Yard } from "@/src/outside/combat/sim/yard/state"
+import type { Blue, Yard } from "@/src/outside/combat/sim/yard/state"
 import { canHelp } from "@/src/outside/combat/sim/yard/waves"
 import { LINES, type LineKind } from "./yardWords"
 
@@ -13,13 +13,20 @@ import { LINES, type LineKind } from "./yardWords"
 export type YardHudState = Readonly<{
   hearts: number
   most: number
+  /** Those that go first, for who has any. */
+  blue?: Blue
   rounds: number
   mostRounds: number
   isLoading: boolean
   /** They lie there, and somebody can get them up again. */
   canGetUp: boolean
   /** The other player, for as long as they are there. */
-  friend: Readonly<{ hearts: number; most: number; isDown: boolean }> | null
+  friend: Readonly<{
+    hearts: number
+    most: number
+    blue?: Blue
+    isDown: boolean
+  }> | null
   /** Which wave comes in the breath before it, counted from 1. */
   coming: number | "last" | null
   over: "lost" | "won" | null
@@ -65,6 +72,7 @@ export const yardHudOf = (
   return {
     ...{ hearts: own.hearts, rounds: own.rounds },
     most: own.gear?.hearts ?? YARD.fighter.hearts,
+    ...(own.blue && { blue: own.blue }),
     mostRounds: own.gear?.rounds ?? YARD.pistol.rounds,
     isLoading: own.loads !== undefined,
     canGetUp: own.down !== undefined && !own.down.isForGood,
@@ -72,6 +80,7 @@ export const yardHudOf = (
       ? {
           hearts: other.hearts,
           most: other.gear?.hearts ?? YARD.fighter.hearts,
+          ...(other.blue && { blue: other.blue }),
           isDown: Boolean(other.down),
         }
       : null,

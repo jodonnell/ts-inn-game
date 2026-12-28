@@ -52,7 +52,7 @@ it("tells who has some of what is missing in their own backpack that it is there
   expect(shown(other)[0].isInPack).toBeUndefined()
 })
 
-it("shows nothing from far off, from another room, once it is paid, or in the usual game", () => {
+it("shows nothing from far off, from another room, once it is paid, or in the classic game", () => {
   expect(shown(withAt(first, world.desk))).toEqual([])
   const paid = withStage("kitchen", { stage: 0, work: 5, paid: true })
   expect(shown(withAt(paid, by("kitchen")))).toEqual([])

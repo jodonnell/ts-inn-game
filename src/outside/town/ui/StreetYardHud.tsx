@@ -62,7 +62,10 @@ const createShown = (
   }
 }
 
-const SHARES = { baker: freedShare("baker"), stray: freedShare("stray") }
+const SHARES = {
+  captive: freedShare("captive"),
+  stray: freedShare("stray"),
+}
 
 /** Over the head of who goes with one: what they say, and how far they are freed. */
 const FreedSays = ({
@@ -71,16 +74,18 @@ const FreedSays = ({
   pictures,
   says,
 }: Readonly<{
-  who: "baker" | "stray"
+  who: keyof typeof SHARES
   locale: Locale
   pictures: PicturesSeen<StreetPicture>
-  says: StreetHudState["baker"]
+  says: StreetHudState["captive"] | StreetHudState["stray"]
 }>) => {
-  const lines = says && TOWN_WORDS[locale][who][says.does]
+  const { stray, people } = TOWN_WORDS[locale]
+  const lines =
+    says && ("who" in says ? people[says.who].says : stray)[says.does]
   return (
     <Over {...{ pictures, id: who }} up={1.85}>
       {says && lines && (
-        <p className="yard-line baker">{lines[says.line % lines.length]}</p>
+        <p className="yard-line">{lines[says.line % lines.length]}</p>
       )}
       <Bar {...{ pictures, kind: "helps", share: SHARES[who] }} />
     </Over>
@@ -128,7 +133,7 @@ export const StreetYardHud = ({
               <Bar {...{ pictures, kind: "helps", share: pumped }} />
               <Bar {...{ pictures, kind: "helps", share: siphoned }} />
             </Over>
-            {(["baker", "stray"] as const).map((who) => (
+            {(["captive", "stray"] as const).map((who) => (
               <FreedSays
                 key={who}
                 {...{ who, locale, pictures }}

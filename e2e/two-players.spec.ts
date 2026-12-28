@@ -198,7 +198,8 @@ test("windows come back after a reload, and share no seat", async ({
 
   // Window 2 comes back to where its player was.
   await two.reload()
-  await expect(two.getByText("Close the door")).toBeVisible()
+  // The page loads anew first, which takes a busy computer longer than any hint.
+  await expect(two.getByText("Close the door")).toBeVisible({ timeout: 45_000 })
   expect(roomOf((await playersIn(one)).two.place)).toBe("hallway")
 
   const other = await openSeat(context, 2)

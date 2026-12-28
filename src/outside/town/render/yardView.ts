@@ -484,7 +484,7 @@ export const createYardView = ({
         )
     }
     if (viewer) raid?.look(viewer, now, seconds)
-    raid?.keep({ ...yard.foes, baker: true, stray: true })
+    raid?.keep({ ...yard.foes, captive: true, stray: true })
     const drawnFoes = new Map<string, Point>()
     for (const [id, foe] of Object.entries(yard.foes)) {
       const place = places(id, was.foes[id] ?? foe, foe, ahead, passed)
@@ -513,18 +513,18 @@ export const createYardView = ({
     const night = current.town?.night
     const nightBefore = previous.town?.night
     /** Who goes with one, once one has got them out, and whether they are seen. */
-    const placed = (id: "baker" | "stray") => {
+    const placed = (id: "captive" | "stray") => {
       const each = night?.[id]
       if (!each) return
       const old = nightBefore?.[id] ?? each
       const place = places(id, old, each, ahead, passed)
       if (raid?.shown(id, place) !== 0) shown.set(id, inTiles(place))
     }
-    placed("baker")
+    placed("captive")
     placed("stray")
     cast.showFreed(
-      shown.has("baker") ? night?.baker : undefined,
-      ...([shown.get("baker") ?? NOWHERE, now, moving] as const),
+      shown.has("captive") ? night?.captive : undefined,
+      ...([shown.get("captive") ?? NOWHERE, now, moving] as const),
     )
     cast.showStray(
       shown.has("stray") ? night?.stray : undefined,

@@ -10,6 +10,7 @@ import { TOWN_CONFIG } from "./config"
 import { TANK } from "./generator"
 import { allAtInn } from "./people"
 import { withWorkToDo } from "./projects"
+import { headsOf } from "./portions"
 import type { Town, WholeState } from "./state"
 
 /*
@@ -20,6 +21,12 @@ import type { Town, WholeState } from "./state"
 
 /** The day. It is the first of the game, and begins with its first step. */
 export const OPENS_ON = 0
+
+/**
+ * How often the steps have begun at 0 again by then: as they went out in the opening, as they came
+ * home, and now. It is the same for who has skipped that, and so is further than any of it.
+ */
+const BEGUN_ANEW = 3
 
 /** For how many days there is food and water, with that day. */
 const LASTS = 2
@@ -58,6 +65,7 @@ export const firstMorning = (
     (morning) => withOneGuest(world, morning, createGame(world, options)),
     TOWN_CONFIG,
   )
+  const heads = headsOf(state)
   const town: Town = {
     ...{ seed: options.seed >>> 0, nights: 0 },
     people: allAtInn(options.players),
@@ -65,17 +73,18 @@ export const firstMorning = (
       ...(Object.fromEntries(LOOT.map((each) => [each, 0])) as Town["stock"]),
       ...{ food: LASTS, water: LASTS },
     },
-    // Those of that day are out of their boxes already.
-    supplied: { day: OPENS_ON, food: true, water: true },
+    // Whoever is there has had theirs of that day already.
+    supplied: { day: OPENS_ON, food: heads, water: heads },
     tank: TANK.small,
     ...{ chest: [], packs: {}, owns: [], meals: {} },
     ...{ had: [], bags: [], heard: [] },
-    ...{ thanked: [], carries: [], talks: {}, rests: [] },
+    ...{ residents: {}, carries: [], talks: {}, rests: [] },
     unseen: true,
   }
   const leaver = state.guests[0]?.id
   return {
     ...withWorkToDo(world, state, false),
+    begunAnew: BEGUN_ANEW,
     town: { ...town, ...(leaver && { leaver }) },
     weather: firstWeather(town.seed, OPENS_ON, []),
   }

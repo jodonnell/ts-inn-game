@@ -4,7 +4,12 @@ import { actOf } from "@/src/game/sim/acts"
 import { stateOf } from "@/src/game/sim/check"
 import { TOWN_CONFIG as CONFIG } from "@/src/game/sim/config"
 import { breakfastHudOf } from "@/src/game/ui/breakfastHud"
-import { portionsOf, PORTIONS } from "@/src/game/sim/portions"
+import {
+  forBreakfast,
+  headsOf,
+  portionsOf,
+  PORTIONS,
+} from "@/src/game/sim/portions"
 import { chestIn } from "@/src/game/sim/storeroom"
 import { hasNoFood } from "@/src/game/sim/supplies"
 import type { WholeState } from "@/src/game/sim/state"
@@ -82,6 +87,8 @@ const withFree = (state: WholeState): WholeState => {
 }
 const guestIn = (state: WholeState) =>
   state.guests.find(({ id }) => id === freeGuest)!
+/** What a breakfast takes for all who are there. */
+const takes = forBreakfast(headsOf(morning()).length)
 const isLetIn = (state: WholeState) =>
   stateOf(JSON.parse(JSON.stringify(state)), innWorld) !== null
 
@@ -96,24 +103,24 @@ describe("a box of food in the morning", () => {
     expect(isLetIn(state)).toBe(true)
   })
 
-  it("makes half of it a thin breakfast, so that it lasts for two", () => {
+  it("makes a thin breakfast with half a portion for each", () => {
     const state = thin(morning(1))
-    expect(portionsOf(state.town!)).toBe(PORTIONS.box - PORTIONS.thin)
-    expect(PORTIONS.box).toBe(2 * PORTIONS.thin)
+    expect(portionsOf(state.town!)).toBe(PORTIONS.box - takes.thin)
+    expect(takes.thin).toBeLessThan(takes.proper)
     expect(hasNoFood(state, CONFIG)).toBe(false)
     expect(isLetIn(state)).toBe(true)
   })
 
-  it("makes a proper one with all of it", () => {
+  it("makes a proper one with a whole one for each", () => {
     const state = proper(morning(1))
-    expect(portionsOf(state.town!)).toBe(PORTIONS.box - PORTIONS.proper)
+    expect(portionsOf(state.town!)).toBe(PORTIONS.box - takes.proper)
     expect(state.town!.breakfast).toMatchObject({ set: { how: "proper" } })
     expect(state.town!.breakfast?.carries).toBeUndefined()
     expect(does(state)).toBeNull()
   })
 
-  it("is thin with no more than half a box left, of which nobody has the rest", () => {
-    const half = withTown(morning(0), { opened: PORTIONS.thin })
+  it("is thin with no more than that left, of which nobody has the rest", () => {
+    const half = withTown(morning(0), { opened: takes.thin })
     expect(hasNoFood(half, CONFIG)).toBe(false)
     const state = thin(half)
     expect(portionsOf(state.town!)).toBe(0)
@@ -226,6 +233,15 @@ it("isn't fetched by who is nearer to the chest", () => {
     )
 })
 
+it("is a proper one at once for only one", () => {
+  const state = morning()
+  const alone = { ...state, guests: state.guests.slice(0, 1) }
+  const set = thin(alone)
+  expect(set.town!.breakfast).toMatchObject({ set: { how: "proper" } })
+  expect(portionsOf(set.town!)).toBe(portionsOf(alone.town!) - 1)
+  expect(set.town!.breakfast?.carries).toBeUndefined()
+})
+
 describe("a morning on which nobody has a room", () => {
   const empty = (hour: number) => ({ ...morning(2, hour), guests: [] })
 
@@ -246,9 +262,9 @@ describe("guests for whom nobody sets anything out", () => {
   const before = morning(2, 9.4)
   const helped = after(before, 200)
 
-  it("help themselves to a whole box, and leave no dishes", () => {
+  it("help themselves to a portion each, and leave no dishes", () => {
     expect(portionsOf(before.town!)).toBe(2 * PORTIONS.box)
-    expect(portionsOf(helped.town!)).toBe(PORTIONS.box)
+    expect(portionsOf(helped.town!)).toBe(2 * PORTIONS.box - takes.proper)
     expect(helped.town!.breakfast?.set?.how).toBe("alone")
     expect(helped.town!.dishes).toBeUndefined()
     expect(does(withAt(helped, larder))).toBeNull()
@@ -256,13 +272,13 @@ describe("guests for whom nobody sets anything out", () => {
   })
 
   it("take what there is, if that is less", () => {
-    const half = withTown(morning(0, 9.4), { opened: PORTIONS.thin })
+    const half = withTown(morning(0, 9.4), { opened: takes.thin })
     expect(portionsOf(after(half, 200).town!)).toBe(0)
   })
 
   it("don't mind it, nor that everybody is out", () => {
     const out = after(hidden(before), 200)
-    expect(portionsOf(out.town!)).toBe(PORTIONS.box)
+    expect(portionsOf(out.town!)).toBe(2 * PORTIONS.box - takes.proper)
     for (const state of [helped, out]) {
       const noon = after(atTime(state, 12.2 * HOUR), 1)
       expect(

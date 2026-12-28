@@ -30,7 +30,7 @@ merged here, so its files move only where both sides need them.
   dusk and night are said here too (`src/shared/sim/hours.ts`): what they look like is up to each side.
 - **The combat** is the yard and what is seen, heard and carried where one goes out (`docs/raid.md`). It is given the
   arena that it goes on in, and what people look like, and knows neither the town's map nor the inn's guests.
-- **The town** is its map, the night in the street with its searching, bags and baker, and the stroll. It also has the
+- **The town** is its map, the night in the street with its searching, bags and whoever is shut in there, and the stroll. It also has the
   picture of the outside as a whole, as that is a town with a fight in it.
 - **The game on top** has the whole state (the inn's, with a yard and a town that can be there), its check, its
   step, going out and coming home, what the town does in the inn by day, and the opening of a new game, which the inn, the
@@ -43,7 +43,8 @@ merged here, so its files move only where both sides need them.
 - **`front`, `street` and `stroll`** are names that the combat knows, as one sees and sneaks only in the street. What an
   arena of that name looks like is the town's.
 - **The weather** goes by the clock of the inn, which goes on while people are out. The street is told the time by the game
-  on top (`nowOf`). At the inn only `src/sim/storm.ts` knows that the usual game still has planned spells of its own instead.
+  on top (`nowOf`). At the inn only `src/sim/storm.ts`, and what is wet or lit in `src/render`, know that the classic game still has planned
+  spells of its own instead.
 - **The air of the inn** is the game's on top (`src/game/sim/air.ts`), with the scrubber and the filter. What guests do in bad air is the
   inn's (`src/sim/badAir.ts`), which is told how bad it is for one step at a time.
 - **A surge** makes who hunts notice sooner. The combat only gets other numbers for a step (`withSurge`), the town is told that
@@ -54,7 +55,8 @@ merged here, so its files move only where both sides need them.
   have nothing to do with the town outside.
 - **What is found, and what it is good for** (`gives.ts`), and the words of the town are the town's, also those that are
   said at the inn, as both sides need them and the top may import them.
-- **The menu before a game** with its saved games is the inn's: no other game is saved.
+- **The menu before a game** with its saved games is the inn's. A save is the whole state as it is, and the check of it is that of the
+  rules that the menu is given. So the town is saved too, and `src/save/` knows nothing of it.
 - **`src/newGame.ts` stays where it is**, though it is of the game on top: `main` goes on changing it. All in `src/` itself
   counts as that.
 - **The menu over a game** is shared with its explanation of the keys, which has a word on cleaning rooms: the outside has

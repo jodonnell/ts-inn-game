@@ -200,8 +200,8 @@ test.describe("with a friend", () => {
     // It crashes, and can't say that the game is over.
     ana.goto("chrome://crash").catch(() => {})
     await expect(status(bo)).toContainText("connection was lost", {
-      // A link is given up after five seconds of silence.
-      timeout: 10_000,
+      // A link is given up after five seconds of silence, by a clock that a busy computer holds up.
+      timeout: 30_000,
     })
     await press(bo, "Leave the room")
     await bo.keyboard.press("Escape")

@@ -25,7 +25,7 @@ export const HomeNotes = ({
     <>
       {breakfast.isDue && <p>{text.breakfast.isDue}</p>}
       {breakfast.isToClear && <p>{text.breakfast.isToClear}</p>}
-      {breakfast.hasHalf && <p>{text.breakfast.hasHalf}</p>}
+      {breakfast.left.heads > 0 && <p>{text.breakfast.left(breakfast.left)}</p>}
       {open && (
         <p>
           {words.onSlip(numberOf(world, open.room), words.things[open.what])}{" "}

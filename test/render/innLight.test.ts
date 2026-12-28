@@ -18,7 +18,8 @@ import {
 import { PLAINEST, QUALITY_STEPS } from "@/src/shared/render/quality"
 import { toSpace } from "@/src/shared/render/space"
 import { openingOf, lampSpots } from "@/src/render/windowsAndLamps"
-import { stepsIn } from "@/src/sim/clock"
+import { asked } from "@/src/shared/sim/weather"
+import { minutesAt, stepsIn } from "@/src/sim/clock"
 import { COLD } from "@/src/sim/cold"
 import { CONFIG } from "@/src/sim/config"
 import { roomsInView } from "@/src/sim/doors"
@@ -283,6 +284,19 @@ describe("the light", () => {
     expect(brightest()).toBeLessThan(early / 2)
     show(still(game({ ann: hall }, { step: NIGHT })), "ann")
     expect(brightest()).toBeCloseTo(early)
+  })
+
+  it("is the same in the rain of a game with its own weather on the first day as later", () => {
+    const [first, later] = [7, 24 + 7].map((hours) => {
+      const step = hoursIn(hours)
+      const weather = asked(1, "rain", minutesAt(step, CONFIG))
+      const { scene } = sceneOf(game({ ann: ownRoom }, { step, weather }))
+      return lightsIn(scene).map(({ intensity, color }) => [
+        intensity,
+        color.getHex(),
+      ])
+    })
+    expect(first).toEqual(later)
   })
 
   it("goes on between the steps of the game", () => {

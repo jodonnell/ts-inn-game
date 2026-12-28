@@ -42,7 +42,9 @@ export const openingInTown = (
   world: World,
   options: GameOptions,
 ): WholeState => {
-  const morning = firstMorning(world, options)
+  // This comes before it, with steps that haven't begun anew yet.
+  const { begunAnew: _, ...morning } = firstMorning(world, options)
+  void _
   return {
     ...{ ...morning, power: runDry({ step: morning.step, power: null }).power },
     doors: { ...morning.doors, ...Object.fromEntries(openFor(world, morning)) },
