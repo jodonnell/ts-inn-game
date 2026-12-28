@@ -49,6 +49,7 @@ import { FEVER_LATE, lateFever } from "@/src/game/sim/feverTryOut"
 import { eventInTown, TOWN_TRIALS } from "@/src/game/sim/events/tryOut"
 import { RESIDENT_TRIALS } from "@/src/game/sim/tryResidents"
 import { WING_TRIALS } from "@/src/game/sim/tryWing"
+import { DINNER_TRIALS } from "@/src/game/sim/tryDinner"
 import { storeOf } from "@/src/game/sim/storeroom"
 import { innOf, streetOf } from "@/src/game/session/apart"
 import { withHousemates } from "@/src/game/sim/residents"
@@ -147,8 +148,8 @@ const SET_UP = [
     "opening",
   ],
 ]
-/** Those that begin next to who lives at the inn, or to its wing. */
-const HOME_TRIALS = { ...RESIDENT_TRIALS, ...WING_TRIALS }
+/** Those that begin next to who lives at the inn, to its wing, or to its dinner. */
+const HOME_TRIALS = { ...RESIDENT_TRIALS, ...WING_TRIALS, ...DINNER_TRIALS }
 const isAirTrial = (event: string) => AIR_TRIALS.find((each) => each === event)
 /** And in what is built for players, for them to say how it is. */
 const FOR_PLAYERS = [
@@ -260,6 +261,8 @@ const stroll = () => {
  * makes to be paid for: see tryResidents.ts in src/game/sim.
  * `?event=town-wing` begins at the way into the wing, half cleared, and `?event=town-wing-open` in
  * its hallway, with some of its rooms open: see tryWing.ts there.
+ * `?event=town-dinner` begins at the stove on an afternoon with enough for any dinner, and
+ * `?event=town-feast` in the lobby shortly before a feast: see tryDinner.ts there.
  * `?event=town-bad-air` begins shortly before the air at the inn gets bad, and `town-no-air`
  * before there is none left. `town-surge` begins shortly before a surge is told of: see airTryOut.ts.
  * `town-fever-late` begins some hours before it is too late for a guest who is ill.
