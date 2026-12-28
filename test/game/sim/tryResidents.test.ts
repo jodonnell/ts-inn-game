@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest"
 import { stateOf } from "@/src/game/sim/check"
 import { RESIDENT_TRIALS } from "@/src/game/sim/tryResidents"
+import { REGULAR_IDS } from "@/src/game/sim/stories/regulars"
+import { STORIES } from "@/src/game/sim/stories/residents"
 import { NO_INPUT } from "@/src/shared/sim/input"
+import { isAnyReady } from "@/src/sim/freeRooms"
 import { innWorld } from "@/src/sim/rooms"
 import { offersOf } from "@/src/game/sim/bench"
 import { actOf, canBuy } from "@/src/game/sim/acts"
@@ -86,6 +89,46 @@ describe.each([[["ann"]], [["ann", "bob"]]])("for %j", (players) => {
     const later = after(begins, 200)
     expect(stateOf(later, innWorld)).not.toBeNull()
     expect(later.town!.bread?.loaves).toBeGreaterThan(0)
+  })
+
+  it.each([
+    ["town-ambrose-2", "ambrose"],
+    ["town-basil-2", "basil"],
+  ] as const)(
+    "has %s want the second thing, with the first done",
+    (event, who) => {
+      const begins = RESIDENT_TRIALS[event](innWorld, {
+        ...{ seed: 5, players },
+      })
+      expect(stateOf(begins, innWorld)).not.toBeNull()
+      const { step, does } = begins.town!.stories!.residents[who]!
+      expect([step, does]).toEqual([1, "asks"])
+      const { leaves } = STORIES[who].steps[0]
+      expect(begins.town!.stories!.made).toEqual([leaves])
+      // Each stands beside them, and hears it at once.
+      for (const id of players) {
+        const { talks } = after(begins, 1, { [id]: holds }).town!
+        expect(talks[id].line).toBe(STORIES[who].steps[1].asks)
+      }
+    },
+  )
+
+  it.each(REGULAR_IDS)("has %s come back for the second time", (who) => {
+    const begins = RESIDENT_TRIALS[`town-${who}-2`](innWorld, {
+      ...{ seed: 5, players },
+    })
+    expect(stateOf(begins, innWorld)).not.toBeNull()
+    const regular = begins.town!.stories!.regulars![who]!
+    expect(isAnyReady(innWorld, begins)).toBe(true)
+    expect(regular).toMatchObject({ visits: 1, last: "well", does: "here" })
+    // Everybody is behind the desk, and one of them hears what they remember.
+    const talks = until(
+      begins,
+      ({ town }) => Object.keys(town!.talks).length > 0,
+    ).town!.talks
+    expect(Object.values(talks)[0]).toMatchObject({
+      ...{ who: regular.guest, line: `${who}2Well` },
+    })
   })
 
   it("has the armorer make all kinds of things for whoever begins there", () => {

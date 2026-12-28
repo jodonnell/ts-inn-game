@@ -110,7 +110,7 @@ const Row = ({
       </span>
       {lacks !== "nothing" && (
         <span className="bench-costs">
-          <b>{text.price(price, needs)}</b>
+          <b>{text.price(price, needs) || own.free}</b>
           {offer.isAgain && <small>{own.again}</small>}
           {lacks && <small className="lacks">{own.lacks[lacks]}</small>}
         </span>

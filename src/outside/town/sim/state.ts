@@ -62,6 +62,15 @@ export type Freed = Point &
     hurt?: number
   }>
 
+/** Something that somebody of the inn would like to have taken to a place out there: see errands.ts. */
+export type Errand = Readonly<{
+  what: LootId
+  /** Where it is to be left, by the id of the spot. */
+  spot: string
+  /** Since which step it stands there. It is missing until then. */
+  leftAt?: number
+}>
+
 export type Night = Readonly<{
   /** What lies where goes by it, and who is about. */
   seed: number
@@ -107,6 +116,8 @@ export type Night = Readonly<{
   captive?: Captive
   /** It is missing unless somebody of the inn hasn't come back to it. */
   stray?: Stray
+  /** It is missing unless something is to be left somewhere. */
+  errands?: readonly Errand[]
   /** For how many steps each can be outdoors on this trip, which goes by what they have, */
   outdoors: Readonly<Record<string, number>>
   /** and for how many they have been: see clock.ts. */

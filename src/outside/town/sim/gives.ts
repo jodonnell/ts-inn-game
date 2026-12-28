@@ -139,6 +139,34 @@ const PLAIN: Readonly<Record<Exclude<LootId, `${string}${1 | 2 | 3}`>, Found>> =
       ...{ rarity: "uncommon", size: 2, worth: 25 },
       lies: { 1: 0, 2: 0, 3: 0, 4: 0 },
     },
+    /**
+     * What somebody at the inn has asked for, or wants taken somewhere. It lies only where that says,
+     * and nobody pays for it.
+     */
+    panSign: {
+      ...{ rarity: "odd", size: 2, worth: 0 },
+      lies: { 1: 0, 2: 0, 3: 0, 4: 0 },
+    },
+    kettle: {
+      ...{ rarity: "odd", size: 1, worth: 0 },
+      lies: { 1: 0, 2: 0, 3: 0, 4: 0 },
+    },
+    jamPan: {
+      ...{ rarity: "odd", size: 2, worth: 0 },
+      lies: { 1: 0, 2: 0, 3: 0, 4: 0 },
+    },
+    starter: {
+      ...{ rarity: "odd", size: 1, worth: 0 },
+      lies: { 1: 0, 2: 0, 3: 0, 4: 0 },
+    },
+    butter: {
+      ...{ rarity: "odd", size: 1, worth: 0 },
+      lies: { 1: 0, 2: 0, 3: 0, 4: 0 },
+    },
+    breadTin: {
+      ...{ rarity: "odd", size: 2, worth: 0 },
+      lies: { 1: 0, 2: 0, 3: 0, 4: 0 },
+    },
     /** To fight with. Whoever has brought one home takes it along on each night, */
     nailer: {
       ...{ rarity: "uncommon", size: 2, worth: 45 },
@@ -257,12 +285,17 @@ export const LOOT = Object.keys(FOUND) as readonly LootId[]
 export const takenUp = (all: readonly LootId[]): number =>
   all.reduce((sum, each) => sum + FOUND[each].size, 0)
 
+/** Whether anybody pays for it: not for what a story asks for. */
+export const isPaidFor = (what: LootId): boolean => FOUND[what].worth > 0
+
 /** What is worth most for the place it takes up is first. */
 export const byWorth = (one: LootId, other: LootId): number =>
   worthByPlace(other) - worthByPlace(one)
 const worthByPlace = (each: LootId) =>
-  // What takes up no place comes first.
-  FOUND[each].size === 0 ? 1000 : FOUND[each].worth / FOUND[each].size
+  // What takes up no place comes first, and what can't be bought back.
+  FOUND[each].size === 0 || !isPaidFor(each)
+    ? 1000
+    : FOUND[each].worth / FOUND[each].size
 
 /** What the kitchen makes for whoever goes out. It lasts for one night. */
 export const MEALS = {

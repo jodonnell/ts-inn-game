@@ -74,6 +74,10 @@ const promptText = (
       return breakfastText(act.does, breakfast, own.breakfast.does)
     case "give":
       return own.favor.give(own.favor.things[act.what])
+    case "giveStory":
+      return act.gift.what === "blanket"
+        ? text.regulars.giveBlanket
+        : text.gives[act.gift.what]
     case "talk":
       return text.does.talk
     case "goOn":
@@ -194,7 +198,7 @@ const News = ({
             style={{ "--rarity": RARITY_COLORS[rarity] } as CSSProperties}
           >
             <b>{text.loot[what]}</b> <small>{text.uses[what]}</small>{" "}
-            <span>{text.worth(worth)}</span>
+            {worth > 0 && <span>{text.worth(worth)}</span>}
           </li>
         ))}
       </ul>
@@ -321,6 +325,7 @@ export const TownHud = ({
         <Floating pictures={pictures} by={overTalker} clearOfClock>
           <div className="town-talk note" aria-live="polite">
             {isResident(talk.who) && <b>{text.people[talk.who].name}</b>}
+            {talk.known && <b>{text.regulars.names[talk.known]}</b>}
             <p>{text.lines[talk.line][talk.page]}</p>
             <small>
               <kbd>E</kbd> {talk.isLast ? text.does.end : text.does.goOn}

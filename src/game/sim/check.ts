@@ -54,6 +54,7 @@ import { FAVORS, type Favor } from "./favors"
 import type { Before, Meanwhile } from "./meanwhile"
 import { isOut, type Person } from "./people"
 import { PORTIONS } from "./portions"
+import { areStories } from "./stories/check"
 import type {
   Resident,
   Look,
@@ -213,6 +214,7 @@ const townIn = (world: World): Is<Town> => {
     ),
     ...{ rests: setOf(isId), night: maybe(isNight) },
     events: maybe(areEventsIn(world)),
+    stories: maybe(areStories),
     opening: maybe(
       recordOf<Opening>({
         ...{

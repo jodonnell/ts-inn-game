@@ -5,12 +5,14 @@ import {
   type Store,
 } from "@/src/outside/town/sim/chest"
 import { whatIn, type Pack } from "@/src/outside/town/sim/packing"
+import { errandBeside } from "@/src/outside/town/sim/errands"
+import { CARRIED, type CarriedThing } from "@/src/outside/town/sim/storyThings"
 import { bagBeside, takingUp } from "@/src/outside/town/sim/bags"
 import { loudnessOf, type Loudness } from "@/src/outside/town/sim/carrying"
 import { clockOf } from "@/src/outside/town/sim/clock"
 import { canFree } from "@/src/outside/town/sim/freeing"
 import { dropBeside } from "@/src/outside/town/sim/drops"
-import { FOUND, takenUp } from "@/src/outside/town/sim/gives"
+import { FOUND, isPaidFor, takenUp } from "@/src/outside/town/sim/gives"
 import { DAY } from "@/src/outside/town/sim/hours"
 import { NIGHT } from "@/src/outside/town/sim/numbers"
 import { doesAtPump, type PumpDoes } from "@/src/outside/town/sim/pumping"
@@ -89,6 +91,7 @@ export type StreetPrompt =
       | "dropIsTooBig"
       | "free"
       | "helpUp"
+      | "leave"
     )
   | PumpDoes
   | SiphonDoes
@@ -163,6 +166,10 @@ export type StreetHud = Readonly<{
   clock: Clock | null
   open: Open | null
   prompt: StreetPrompt | null
+  /** What E leaves there, if it does that, */
+  errand: CarriedThing | null
+  /** and what somebody has just left somewhere. */
+  left: CarriedThing | null
   /** What the player carries, while no window shows it. */
   pack: Pack
   used: number
@@ -205,7 +212,10 @@ export const openChestOf = (store: Store, id: string, sells = false): Open => {
       what === null
         ? { what }
         : {
-            ...{ what, fits: sells || fitsInto(store, id, what) },
+            ...{
+              what,
+              fits: sells ? isPaidFor(what) : fitsInto(store, id, what),
+            },
             ...(chest[atCell(chest, cell)].isTurned && { isTurned: true }),
           },
     ),
@@ -246,6 +256,7 @@ const promptOf = (
   const own = yard.fighters[id]
   if (!own || own.down || night.searches[id] || canHelp(yard, id, YARD))
     return null
+  if (errandBeside(map, { yard, night }, id)) return "leave"
   if (canFree(night.captive, own)) return "free"
   if (canFree(night.stray, own)) return "helpUp"
   const bag = bagBeside(night, own)
@@ -282,6 +293,12 @@ const saysOf = (
   }
 }
 
+/** For so long it is told what came of something left somewhere, in steps. */
+const TOLD = 160
+
+const carried = (what: LootId | undefined): CarriedThing | null =>
+  CARRIED.find((each) => each === what) ?? null
+
 /** Whether whoever comes along is walked somewhere, and nothing has come between. */
 const walkedIn = ({
   stray,
@@ -307,12 +324,17 @@ export const streetHudOf = (
   const pack = night.packs[id] ?? []
   const own = yard.fighters[id]
   const captiveSays = saysOf(night, "captive", step, MANY)
+  const errand = errandBeside(map, { yard, night }, id)
+  const left = night.errands?.find(
+    ({ leftAt }) => leftAt !== undefined && step - leftAt < TOLD,
+  )
   const straySays = saysOf(night, "stray", step, MANY)
   const isInDoor = own && !own.down && isIn(own, map.home.door)
   return {
     clock: clockIn(map, yard, night, id),
     open: openOf(night, id),
     prompt: promptOf(map, yard, night, id),
+    ...{ errand: carried(errand?.what), left: carried(left?.what) },
     ...{
       pack,
       used: takenUp(whatIn(pack)),

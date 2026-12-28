@@ -12,9 +12,9 @@ import { chance } from "@/src/outside/combat/sim/yard/chance"
 import { hearing } from "./acts"
 import { lineOf, type LineId } from "@/src/outside/town/sim/lines"
 import { RESCUED } from "@/src/outside/town/sim/place"
-import { BREAD } from "@/src/outside/town/sim/gives"
 import { freeSeat, isAtIt } from "./residents"
 import { innHas, takenOut } from "./storeroom"
+import { loavesFor } from "./stories/keepsakes"
 import { heldIn } from "./held"
 import { withEvents } from "./events/now"
 import { FEVER } from "./events/numbers"
@@ -287,7 +287,7 @@ export const stepBread = (
     return {
       ...used,
       bread: {
-        ...{ day, loaves: canBake ? BREAD.loaves : 0, wanted: [], had: [] },
+        ...{ day, loaves: canBake ? loavesFor(town) : 0, wanted: [], had: [] },
         ...(hasCoffee && { coffee: true as const }),
       },
     }

@@ -9,7 +9,7 @@ import type { Guest } from "@/src/sim/state"
 import type { World } from "@/src/sim/world"
 import { mapOf } from "@/src/outside/town/sim/theMap"
 import { withTip, type Tip } from "../barter"
-import { heldIn } from "../held"
+import { sparedIn } from "../held"
 import { portionsOf, withFewer } from "../portions"
 import { isAnywhere } from "../projects"
 import type { Town, WholeState } from "../state"
@@ -48,11 +48,11 @@ const canFallIll = (
 
 const start: TownEvent["start"] = (world, state, config) => {
   const town = state.town!
-  const held = heldIn(town)
+  const spared = sparedIn(town)
   const today = todayOf(state, config)
   const all = state.guests.filter(
     (guest) =>
-      !held.includes(guest.id) &&
+      !spared.includes(guest.id) &&
       canFallIll(guest, today) &&
       bedOf(world, guest.room!),
   )

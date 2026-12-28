@@ -90,3 +90,9 @@ export const outingOn = (
   if (own.onWeekdays && !isWorkday(guest, day, config)) return purposes.rest
   return guest.worksHere ? worksHere.hours : own
 }
+
+/** Whether that is the look of somebody who comes back as themselves, and of nobody else. */
+export const comesBack = (
+  { look }: Pick<Guest, "look">,
+  { arrivals }: Config,
+): boolean => look >= arrivals.ofTheirOwn.from && look < arrivals.ofTheirOwn.to

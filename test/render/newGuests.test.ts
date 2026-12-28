@@ -77,6 +77,7 @@ it("has as many looks as the rules say, awake and in bed", () => {
   const { sleepers, dressed } = makePeopleShapes()
   // Last come people from the town, who may stay as guests too.
   const { looks: town, regulars } = CONFIG.bar.town
+  const { ofTheirOwn: known } = CONFIG.arrivals
   const ofTown = [
     ...Array.from({ length: town.to - town.from }, (_, i) => town.from + i),
     ...Object.values(regulars).map(({ look }) => look),
@@ -87,6 +88,8 @@ it("has as many looks as the rules say, awake and in bed", () => {
     ...[BAKER, ARMORER, SALLY, LYLE, AUGUSTE, RAMONA].map(
       (each) => LODGERS.indexOf(each) + 1,
     ),
+    // And who comes back as themselves
+    ...Array.from({ length: known.to - known.from }, (_, i) => known.from + i),
   ]
   const count = looks + own.length
   expect(sleepers).toHaveLength(count)

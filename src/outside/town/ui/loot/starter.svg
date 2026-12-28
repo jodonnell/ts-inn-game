@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+<defs><linearGradient id="glass"><stop offset="0" stop-color="#9fb9b6"/><stop offset="0.3" stop-color="#eef6f2"/><stop offset="1" stop-color="#86a19e"/></linearGradient><linearGradient id="dough" x2="0" y2="1"><stop offset="0" stop-color="#fbf0d4"/><stop offset="1" stop-color="#d9b983"/></linearGradient></defs>
+<g stroke="#1c120c" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+<path d="M14 20H50Q54 24 54 30V52Q54 59 46 59H18Q10 59 10 52V30Q10 24 14 20Z" fill="url(#glass)"/>
+<path d="M13 34Q20 28 27 32Q34 27 40 32Q47 29 51 34V51Q51 56 45 56H19Q13 56 13 51Z" fill="url(#dough)" stroke-width="1.200"/>
+<circle cx="22" cy="41" r="2.500" fill="#c9a56a" stroke-width="1"/><circle cx="35" cy="46" r="3.500" fill="#c9a56a" stroke-width="1"/><circle cx="43" cy="39" r="2" fill="#c9a56a" stroke-width="1"/><circle cx="26" cy="50" r="1.500" fill="#c9a56a" stroke-width="1"/>
+<path d="M8 20Q6 27 12 26Q17 29 22 25Q27 29 32 25Q38 29 43 25Q48 29 53 26Q59 26 56 20L50 9Q32 3 14 9Z" fill="#c5483a"/><path d="M12 17H52" fill="none" stroke="#f1e2c4" stroke-width="3"/>
+</g>
+</svg>

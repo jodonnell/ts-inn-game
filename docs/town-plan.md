@@ -386,6 +386,36 @@ sold, bread included. The bot isn't the same one, so compare within this table o
 One game differs from the next by up to half of that either way. All six leave two rooms for guests only with a wing. Without one, three of
 them do.
 
+### What they want
+
+- Ambrose and Basil each want three things, one after another, once they have a room (`STORIES` in `src/game/sim/stories/residents.ts`). It
+  is data with two kinds of steps: something to be fetched from a place, or to be taken to one and left there with E. All of
+  the places are within a minute of the inn. On a map that has no such place it is one like it.
+- Each says so when one talks to them, before all that they say otherwise. Once somebody has heard it out, it is on the slip in a few words, and
+  the thing lies out there. It is never drawn otherwise. What is to be taken somewhere is handed over right then: into the backpack, else into the chest, and
+  if that is full too, they keep it until there is room. Nobody pays for any of it. Both players share it.
+- **When:** two days after they got their room, or got over the last. Something begins on one day at most over all stories, from 8:00 on,
+  never on the day of a fever, and whoever has waited longest is first. After four days without anything they see to it themselves, and say so. The
+  next comes all the same.
+- **What stays** is on a shelf in the lobby behind the desk, and on the wall over it (`src/game/render/keepsakes.ts`): a sign, the lid of a kettle, a
+  receipt, a jar of sourdough, a dish of butter, a note. With the sourdough there is a loaf more a day. Once he owes nobody
+  anything, Ambrose mends blue hearts for nothing.
+- To try it: `?event=town-ambrose-2` and `?event=town-basil-2` begin beside them, with the first done and the second to be told.
+
+### Guests who come back
+
+- Silas, Kevin, Judith, Hugo and Stanley (`REGULARS` in `src/game/sim/stories/regulars.ts`, the rules in `visits.ts` beside it) each come for a night, three times, at least three days
+  apart. The first can come on the fifth day, and each other two days later than the one before. They have names and looks of their own.
+- **When:** between 10:00 and 17:00, only if a room is ready with its key at hand and the sign is lit and says so, and in place of the next guest who would have come. They share the one beginning a day
+  with what Ambrose and Basil want, never come on the day of a fever, and until 14:00 only the one who has waited longest may.
+- **What they want:** Silas, that the power never goes out while he has a room. Kevin, a proper breakfast, for which he stays until 10:00 at least. Judith, a blanket from the inn, given with E. Hugo, to be
+  talked to in the evening. Stanley, his key within 45 minutes. It is on the slip from when they said so at the desk.
+- **If they got it,** they add $15 to their bill, and bring something the next time as they get their key: a little fuel, coffee, water, food, wine. What they say goes by it too.
+  Whoever never got a room comes back all the same, says so, and that visit doesn't count.
+- No event ever picks one of them, and none of them is ever a thief. They only mind what everybody in the house does.
+- From 18:00 they sit in the lobby for a while, and each has something to tell once on every visit. After the third they leave something on the shelf, however it went.
+- To try it: `?event=town-silas-2`, `town-kevin-2`, `town-judith-2`, `town-hugo-2` and `town-stanley-2` begin as they come in for the second time.
+
 ### The rest of the loop
 
 - The guest who got medicine is better from day to day, up again after two, and pays and thanks.

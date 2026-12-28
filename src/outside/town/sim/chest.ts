@@ -1,5 +1,5 @@
 import { isArm } from "./arming"
-import { byWorth, LOOT, OWN_PLACES } from "./gives"
+import { byWorth, isPaidFor, LOOT, OWN_PLACES } from "./gives"
 import { CHEST } from "./numbers"
 import {
   fitsAt,
@@ -180,7 +180,10 @@ const sorted = (
   return next === pack ? store : { ...store, packs: { ...packs, [id]: next } }
 }
 
-/** What somebody parts with by this choice, and all that is left, or null if it isn't there. */
+/**
+ * What somebody parts with by this choice, and all that is left, or null if it isn't there, or
+ * nobody pays for it.
+ */
 export const partedWith = (
   store: Store,
   id: string,
@@ -189,6 +192,7 @@ export const partedWith = (
   const parts = partOf(choice)
   if (!parts) return null
   const { how, at, what, isThere } = parts
+  if (how === "sell" && !isPaidFor(what)) return null
   const { chest, packs } = store
   const pack = isThere ? chest : (packs[id] ?? [])
   const i = isThere ? atCell(chest, at) : at

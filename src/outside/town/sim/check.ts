@@ -18,7 +18,7 @@ import type { Drop } from "./drops"
 import { FOUND } from "./gives"
 import { isWellPacked, type Pack, type Packed, type Room } from "./packing"
 import type { LootId, RescuedId } from "./place"
-import type { Bag, Captive, Freed, Stray, Night } from "./state"
+import type { Bag, Captive, Errand, Freed, Stray, Night } from "./state"
 import type { Left } from "./trips"
 import { NIGHT } from "./numbers"
 import { isYard } from "@/src/outside/combat/sim/yard/check"
@@ -134,6 +134,13 @@ const isAnyNight = recordOf<Night>({
       sits: recordOf<Stray["sits"]>(PLACE),
       ...{ to: maybe(recordOf<Stray["sits"]>(PLACE)), isThere: maybe(isTrue) },
     }),
+  ),
+  errands: maybe(
+    listOf(
+      recordOf<Errand>({
+        ...{ what: isLoot, spot: isId, leftAt: maybe(isStep) },
+      }),
+    ),
   ),
   ...{ outdoors: listed(whole(1, 100_000)), spent: listed(whole(0, 100_000)) },
   leaves: listed(whole(0, NIGHT.leaves)),

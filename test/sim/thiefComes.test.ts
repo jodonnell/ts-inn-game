@@ -76,6 +76,18 @@ describe("a day with a thief", () => {
       ).toBe(false)
   })
 
+  it("never has somebody be it who comes back as themselves", () => {
+    const state = before()
+    const { from } = CONFIG.arrivals.ofTheirOwn
+    const guests = state.guests.map((guest, n) => ({
+      ...guest,
+      look: from + n,
+    }))
+    const waits = startThief(world, { ...state, guests }, CONFIG)
+    expect(thievesIn(waits)).toEqual([])
+    expect(thievesIn(startThief(world, state, CONFIG))).toHaveLength(1)
+  })
+
   it("waits until somebody can be one, for the rest of that day", () => {
     const state = before()
     const { guests } = state

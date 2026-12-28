@@ -28,6 +28,8 @@ export type BenchWords = Readonly<{
   youHave: (many: number) => string
   /** To pay with. */
   has: (money: number, metal: number) => string
+  /** What it costs, if that is nothing. */
+  free: string
   make: string
 }>
 
@@ -60,6 +62,7 @@ export const BENCH_WORDS: Readonly<Record<Locale, BenchWords>> = {
     },
     youHave: (many) => `You have ${many}`,
     has: (money, metal) => `You have $${money} and ${metal} × scrap metal`,
+    free: "For nothing",
     make: "have it made",
   },
   es: {
@@ -90,6 +93,7 @@ export const BENCH_WORDS: Readonly<Record<Locale, BenchWords>> = {
     },
     youHave: (many) => `Tienes ${many}`,
     has: (money, metal) => `Tienes $${money} y ${metal} × chatarra`,
+    free: "Gratis",
     make: "encargarlo",
   },
 }

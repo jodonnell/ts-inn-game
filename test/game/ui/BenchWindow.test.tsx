@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import type { WholeState } from "@/src/game/sim/state"
+import { STORIES } from "@/src/game/sim/stories/residents"
 import { benchOf } from "@/src/game/ui/benchHud"
 import { BENCH_WORDS } from "@/src/game/ui/benchWords"
 import { BenchWindow } from "@/src/game/ui/BenchWindow"
@@ -124,5 +125,32 @@ describe("the panel of what he makes", () => {
     })
     mount(again)
     expect(screen.getByText(own.again)).toBeDefined()
+  })
+
+  it("says that a blue heart is mended for nothing, once it is", () => {
+    const { people } = open.town!
+    mount(
+      withTown(open, {
+        people: { ann: { ...people.ann, blue: 0 } },
+        stories: { residents: {}, made: ["ticket"] },
+      }),
+    )
+    expect(rows()[0].textContent).toContain(own.mend)
+    expect(rows()[0].textContent).toContain(own.free)
+  })
+
+  it("has him say what he waits for, if he wants something", () => {
+    const { waits } = STORIES.ambrose.steps[0]
+    const ambrose = { step: 0, does: "waits", since: 0 } as const
+    mount(withTown(open, { stories: { residents: { ambrose }, made: [] } }))
+    expect(screen.getByText(text.lines[waits][0])).toBeDefined()
+    cleanup()
+    // What he only has to say to who talks to him isn't cut short there.
+    const asks = { step: 0, does: "asks", since: 0 } as const
+    mount(
+      withTown(open, { stories: { residents: { ambrose: asks }, made: [] } }),
+    )
+    const [first] = text.lines[STORIES.ambrose.steps[0].asks]
+    expect(screen.queryByText(first)).toBeNull()
   })
 })
