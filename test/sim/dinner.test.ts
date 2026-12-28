@@ -78,7 +78,7 @@ describe("dinner", () => {
       config,
     )
     const at = (state: GameState) => guestIn(state, first.room!)
-    let state = served
+    let state: GameState = served
     for (let i = 0; i < 100; i += 1) state = tick(world, state, {}, config)
     expect(at(state).wants).toBeDefined()
     expect(at(state).plan).toBe("stay")
