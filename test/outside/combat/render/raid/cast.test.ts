@@ -144,7 +144,6 @@ it("shows only the players who are in the fight, with their rings, and them agai
       cast.showFighter(id, ann, { x: 1, y: 0, z: 1 }, 0, 1, 0.016)
       marks.showRing(id, 1, 1, true)
     }
-    marks.showCross(null)
     cast.end()
     return { bodies: drawnIn(cast.group), rings: drawnIn(marks.group) }
   }
