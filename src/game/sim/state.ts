@@ -48,6 +48,12 @@ export type Talk = Readonly<{
 /** Since when somebody looks into the chest, and whether they have stood still since. */
 export type Look = Readonly<{ since: number; stands?: true }>
 
+/** Where the players are in what the game opens with: see opening.ts. */
+export type Opening = Readonly<{
+  /** Who wants to skip it. */
+  skips: readonly string[]
+}>
+
 export type Town = Readonly<{
   seed: number
   /** Which map one goes out into, if it isn't the usual one. */
@@ -127,6 +133,8 @@ export type Town = Readonly<{
   /** Who has lain down by day, for the time to go by. */
   rests: readonly string[]
   night?: Night
+  /** It is missing once that is over, and in all games that begin without it. */
+  opening?: Opening
   news?: NightNews
 }>
 

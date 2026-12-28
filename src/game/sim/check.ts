@@ -45,7 +45,7 @@ import { MAP_IDS } from "@/src/outside/combat/sim/yard/arena"
 import { isFoughtBy } from "@/src/outside/combat/sim/yard/check"
 import { TANK } from "./generator"
 import type { Before, Meanwhile } from "./meanwhile"
-import type { Housemate, Look, Talk, Town, WholeState } from "./state"
+import type { Housemate, Look, Opening, Talk, Town, WholeState } from "./state"
 
 /* Whether data from a friend's window is a whole game. */
 
@@ -123,6 +123,7 @@ const townIn = (world: World): Is<Town> => {
       }),
     ),
     ...{ waits: maybe(isStep), rests: setOf(isId), night: maybe(isNight) },
+    opening: maybe(recordOf<Opening>({ skips: setOf(isId) })),
     news: maybe(
       recordOf<NonNullable<Town["news"]>>({
         kind: keyOf({ home: 0, dawn: 0, down: 0 }),

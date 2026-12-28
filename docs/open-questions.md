@@ -423,8 +423,13 @@ The plan is `docs/done/more-rooms-plan.md`.
 
 ## An inn to begin from
 
-Since 2026-12-27 the old first day is gone (`docs/removal-plan.md`, step 3). Until the new one is built, a new game begins in
+Since 2026-12-27 the old first day is gone (`docs/removal-plan.md`, step 3). Until 5.3 of `docs/last-inn-plan.md`, a new game begins in
 an empty inn with all its rooms ready, at 6 AM on Friday, with the players up. All of this is a default.
+
+The new beginning is there to be tried, also in what is built for players: `?event=opening` is a game with a town that opens on Friday
+evening, in the dark. It leads to the first morning, on Saturday at 6 AM: one guest who checks out that day, two days each of food and
+water, and a small can of fuel in the generator. Holding X, or Y on a gamepad, skips it, and leads to the very same morning: of two
+players both have to. No other way to begin has it.
 
 - Guests come and phone on Friday as on any other day, as many as there are free rooms at least. So the first one is there
   at 10:30 AM at the earliest, some three minutes in. Until then there is only coffee to make. Default: so, as the new first day

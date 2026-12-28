@@ -1,0 +1,51 @@
+/* What is over the opening: see opening.ts in src/game/sim. */
+
+.opening-over {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  color: #fdf3df;
+}
+/* Nothing of the inn's day is told on that evening. */
+.ui.in-opening .plaque,
+.ui.in-opening .news {
+  visibility: hidden;
+}
+
+.opening-over kbd {
+  display: inline-block;
+  min-width: 1.35em;
+  padding: 0 0.3em;
+  border-radius: 0.3em;
+  box-shadow: 0 2px 0 #b99a68;
+  background: #fdf3df;
+  color: #2b2118;
+  font: inherit;
+  font-size: 0.85em;
+  font-weight: 700;
+  text-align: center;
+}
+
+.opening-skip {
+  position: absolute;
+  right: 1.2rem;
+  bottom: 1rem;
+  margin: 0;
+  padding: 0.3em 0.9em;
+  overflow: hidden;
+  border-radius: 1.2em;
+  background: #0b0f1a90;
+  font-size: 0.85em;
+  opacity: 0.75;
+}
+/* It fills up while the key is held. */
+.opening-skip::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  transform: scaleX(var(--held));
+  transform-origin: left;
+  background: #b5552f;
+}

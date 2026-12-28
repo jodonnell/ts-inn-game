@@ -45,13 +45,16 @@ import {
   nightInTown,
 } from "@/src/game/sim/begin"
 import { TOWN_CONFIG } from "@/src/game/sim/config"
+import { openingInTown } from "@/src/game/sim/opening"
 import { storeOf } from "@/src/game/sim/storeroom"
 import { withHousemates } from "@/src/game/sim/home"
 import { nightMinute } from "@/src/game/sim/stepTown"
 import { createGeneratorView } from "@/src/game/render/generator"
 import { createLarderView } from "@/src/game/render/larder"
 import { createTrophyView } from "@/src/game/render/trophy"
+import { createSkipping, type Skipping } from "@/src/game/session/skipping"
 import { mountUi } from "@/src/game/ui"
+import { openingHudOf } from "@/src/game/ui/openingHud"
 import type { Notice } from "@/src/game/ui/App"
 import type { GameMenuOptions } from "@/src/shared/ui/GameMenu"
 import { createGameAudio } from "./ui/gameAudio"
@@ -106,10 +109,13 @@ const SET_UP = [
     "night",
     "stroll",
     "first-trip",
+    "opening",
   ],
 ]
 /** And in what is built for players, for them to say how it is. */
-const FOR_PLAYERS = ["yard", "town", "night", "stroll", "first-trip"]
+const FOR_PLAYERS = [
+  ...["yard", "town", "night", "stroll", "first-trip", "opening"],
+]
 
 /** What of the town was asked for besides. */
 const askedMap = () =>
@@ -142,6 +148,8 @@ const stroll = () => {
  * `?event=night` is the same, but begins out there. Those can be played in every build.
  * `?event=first-trip` is the first time out there, on which one learns how it goes, for as
  * long as it takes to come in with some fuel.
+ * `?event=opening` is a game with a town from its very start, which can be skipped: see
+ * opening.ts in src/game/sim.
  * `?event=stroll` is a walk through the town, in the same way. With `&quiet` nobody else is
  * about, and `&night=3` is that one of its nights.
  * With `&hour=10` a night and a stroll begin at that hour of the day, to see what it looks like then.
@@ -187,6 +195,11 @@ const beginLater = () => {
     }
     if (event === "night")
       return nightInTown(innWorld, { ...game, ...askedMap(), ...askedHour() })
+    if (event === "opening") {
+      const opening = openingInTown(innWorld, game)
+      const begin = isBrowserTest() ? window.__newGameTestTown : undefined
+      return begin?.(opening) ?? opening
+    }
     if (event === "first-trip") return firstTripInTown(innWorld, game)
     if (event === "bar") return firstBarNight(innWorld, { ...game, from })
     return laterDay(innWorld, { ...game, event, day: from })
@@ -201,6 +214,8 @@ type ShowGameOptions = Readonly<{
   controls: Controls
   /** The same, and what the player does in a fight: see outside/. */
   fight: StreetControls
+  /** The key that skips the opening. */
+  skipping: Skipping
   gate: Gate
   /** What it is drawn in. */
   container: HTMLElement
@@ -350,6 +365,9 @@ const showTown = (
   options: ShowGameOptions & Readonly<{ onSwap: () => void }>,
 ) => {
   const { game, playerId, controls, fight, container, onSwap } = options
+  const leaveOpening = options.skipping.offer(
+    () => game.getFrame().current.town?.opening !== undefined,
+  )
   const isOut = () => game.getFrame().current.yard !== undefined
   const [innStage, streetStage] = [0, 1].map(() => {
     const stage = document.createElement("div")
@@ -416,6 +434,11 @@ const showTown = (
       return was ? (street?.playing ?? null) : null
     },
     onCount: street?.onCount,
+    opening: {
+      watch: game.watch,
+      now: () => openingHudOf(game.getFrame().current, playerId),
+      held: options.skipping.share,
+    },
     onOpen(isOpen: boolean) {
       inn.onOpen(isOpen)
       if (isOut() && game.getFrame().current.players.length === 1)
@@ -428,6 +451,7 @@ const showTown = (
     end() {
       unwatch()
       leaveHome()
+      leaveOpening()
       inn.end()
       street?.dispose()
       innStage.remove()
@@ -446,7 +470,8 @@ export const startGame = (reload = () => window.location.reload()) => {
     createGamepad(),
   ])
   const fight = createStreetControls(controls)
-  const gate = createGate(fight)
+  const skipping = createSkipping(fight)
+  const gate = createGate(skipping)
   const memory = createMemory()
   paintAhead()
   const stage = document.createElement("div")
@@ -482,7 +507,7 @@ export const startGame = (reload = () => window.location.reload()) => {
         game &&
         showIt({
           ...{ game, playerId: PLAYERS[seat], controls, fight, gate },
-          ...{ container: stage, doorCards, memory },
+          ...{ skipping, container: stage, doorCards, memory },
           // It may already do so while it begins, and what is shown is read after that.
           onSwap: () => last && last.game === shown?.game && show(last),
         })
@@ -499,6 +524,7 @@ export const startGame = (reload = () => window.location.reload()) => {
       ...{ locale, playing, yard, onLeave },
       onCount: shown && "onCount" in shown ? shown.onCount : undefined,
       pocket: fight.pocket,
+      opening: shown && "opening" in shown ? shown.opening : undefined,
       notice: cannotDraw ? { kind: "needsWebGL" } : notice,
     })
   }
@@ -580,6 +606,7 @@ export const startGame = (reload = () => window.location.reload()) => {
     leaveSeat?.()
     menu.dispose()
     shown?.end()
+    skipping.dispose()
     fight.dispose()
     controls.dispose()
     ui.unmount()
