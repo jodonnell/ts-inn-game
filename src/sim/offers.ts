@@ -21,10 +21,14 @@ const SAYS = {
   tip: { asks: "offersTip", gives: "givesTip" },
 } as const satisfies Record<string, Says>
 
-type Offering = Readonly<{ offers?: OfferId }>
-
+/** What they may say at the desk. */
 export type OfferId = keyof typeof SAYS
 export const OFFERED = Object.keys(SAYS) as readonly OfferId[]
+
+/** What they have for it, or that it was `given` before they ever came to the desk. */
+export type PaidWith = OfferId | "given"
+
+type Offering = Readonly<{ offers?: PaidWith }>
 
 /** Whether their nights cost them nothing in money. */
 export const paysInKind = ({ offers }: Offering): boolean =>
@@ -42,8 +46,10 @@ export const saidInKind = (
   bill: number,
 ): LineId | undefined => {
   if (offers === undefined) return undefined
-  if (ASKS.includes(line)) return SAYS[offers].asks
-  if (line === "assigned") return SAYS[offers].gives
+  if (offers !== "given") {
+    if (ASKS.includes(line)) return SAYS[offers].asks
+    if (line === "assigned") return SAYS[offers].gives
+  }
   if (bill > 0) return undefined
   return line === "checksOut" || line === "checksOutAgain"
     ? "checksOutEven"

@@ -36,7 +36,7 @@ import type {
   Wish,
   Wrong,
 } from "../state"
-import type { OfferId } from "../offers"
+import type { PaidWith } from "../offers"
 import { isDownstairs, type Reason } from "../stays"
 import { findRoom, roomAt, type Place, type World } from "../world"
 import { tipsyIn, visitIn } from "./bar"
@@ -298,7 +298,14 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
     leavesMess: maybe(isTrue),
     desperate: maybe(isTrue),
     offers: maybe(
-      keyOf<OfferId>({ money: 0, food: 0, water: 0, work: 0, tip: 0 }),
+      keyOf<PaidWith>({
+        money: 0,
+        food: 0,
+        water: 0,
+        work: 0,
+        tip: 0,
+        given: 0,
+      }),
     ),
     works: maybe(
       recordOf<NonNullable<Guest["works"]>>({

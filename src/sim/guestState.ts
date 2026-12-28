@@ -1,4 +1,4 @@
-import type { OfferId } from "./offers"
+import type { PaidWith } from "./offers"
 import type { CallerId, PersonalityId, PurposeId, TraitId } from "./config"
 import type { LineId } from "./dialogue"
 import type { Outburst } from "./intruding"
@@ -522,7 +522,7 @@ export type Memories = Readonly<{
   /** They came in to ask for a room though the sign out front was off: see vacancy.ts. */
   desperate?: true
   /** What they have for a room, if they say so: see offers.ts. */
-  offers?: OfferId
+  offers?: PaidWith
   /** They make up rooms now: which, and what they are busy with: see guestWork.ts. */
   works?: Readonly<{
     room?: string

@@ -9,10 +9,11 @@ import { dayOf, MINUTES_PER_DAY, minutesIntoDay, timeOf } from "@/src/sim/clock"
 import type { Config } from "@/src/sim/config"
 import { headOut } from "@/src/sim/days"
 import { beginningWork, stepGuestAtWork } from "@/src/sim/guestWork"
-import type { OfferId } from "@/src/sim/offers"
+import type { OfferId, PaidWith } from "@/src/sim/offers"
 import { stayingIn } from "@/src/sim/outings"
 import type { Guest } from "@/src/sim/state"
 import type { World } from "@/src/sim/world"
+import { heldIn } from "./held"
 import type { Town, WholeState } from "./state"
 
 /*
@@ -65,7 +66,7 @@ const offerOf = (
 }
 
 /** Somebody new with what they offer, who stays for as long as that is worth. */
-const offering = (guest: Guest, offers: OfferId): Guest => {
+export const offering = (guest: Guest, offers: PaidWith): Guest => {
   if (offers === "money") return { ...guest, offers }
   const checksOut = guest.cameOn + (offers === "work" ? 2 : 1)
   const later = (checksOut - guest.checksOut) * MINUTES_PER_DAY
@@ -170,6 +171,8 @@ const stepWork = (
   const now = timeOf(state, config)
   const today = dayOf(now, config)
   const minute = minutesIntoDay(now, config)
+  // An event may have them do something else.
+  if (heldIn(state.town!).includes(guest.id)) return state
   if (guest.works) {
     const { to, windsDown } = BARTER.works
     const mayBegin = guest.checksOut - 1 === today && minute < to - windsDown

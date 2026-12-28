@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { mapOf } from "@/src/outside/town/sim/theMap"
 import { BARTER, tipIn } from "@/src/game/sim/barter"
+import { wentOut } from "@/src/game/sim/events/wentOut"
 import { stateOf } from "@/src/game/sim/check"
 import { TOWN_CONFIG as CONFIG } from "@/src/game/sim/config"
 import { comeHome, goOut } from "@/src/game/sim/leaving"
@@ -271,6 +272,21 @@ describe("a day's work", () => {
     expect(isAtIt(after(state, 100))).toBe(false)
     const begun = until(state, isAtIt)
     expect(guestAt(begun).cup).toBeUndefined()
+  })
+
+  it("isn't begun by who only does what an event has them do", () => {
+    const state = dayOfWork()
+    const hose = {
+      ...({ who: worker.id, does: "goes", since: state.step } as const),
+      ...{ took: 0, most: 0, drops: [] },
+    }
+    expect(isAtIt(after(withTown(state, { events: { hose } }), 5))).toBe(false)
+  })
+
+  it("isn't left for a short walk", () => {
+    const working = until(dayOfWork(), isAtIt)
+    const next = wentOut.start(innWorld, working, CONFIG)
+    expect(next.town!.events?.wentOut).toBeUndefined()
   })
 
   it("waits for them while they are out", () => {
