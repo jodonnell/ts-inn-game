@@ -193,6 +193,16 @@ describe("when they come", () => {
     expect(comes(only(calmAt(5, 20), first))).toBe(false)
   })
 
+  it("isn't while the sign says that there is no room, or is dark for want of fuel", () => {
+    const ready = only(calm, first)
+    expect(comes({ ...ready, noVacancy: true })).toBe(false)
+    const empty = { out: ready.step, work: 0, noFuel: true } as const
+    const dark = withTown(ready, {
+      ...{ tank: 0, stock: { ...ready.town!.stock, fuel: 0, littleFuel: 0 } },
+    })
+    expect(comes({ ...dark, power: empty })).toBe(false)
+  })
+
   it("is in the turn of who has waited longest", () => {
     const both = withRegulars(calm, {
       [first]: { visits: 1, does: "away", day: day - 5, last: "well" },

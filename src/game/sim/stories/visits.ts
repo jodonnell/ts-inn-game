@@ -17,6 +17,7 @@ import { isPowerOut } from "@/src/sim/power"
 import { freeSeats } from "@/src/sim/routine"
 import { isInTalkingReach } from "@/src/sim/standing"
 import type { Guest, Player } from "@/src/sim/state"
+import { saysVacancy } from "@/src/sim/vacancy"
 import { findRoom, roomAt, type World } from "@/src/sim/world"
 import { gained, withGuest } from "../events/now"
 import { FAVORS } from "../favors"
@@ -76,7 +77,8 @@ export const canCome = (
   const minute = minutesIntoDay(timeOf(state, config), config)
   const { from, to } = REGULAR.comes
   if (!world.wayOut || minute < from || minute >= to) return false
-  if (state.town!.airing !== undefined) return false
+  // Nobody comes in who can't see that there are rooms.
+  if (state.town!.airing !== undefined || !saysVacancy(state)) return false
   if (!state.players.some(({ id, away }) => !away && !isOut(state, id)))
     return false
   const ready = Object.keys(world.guestRooms).filter((room) => {
