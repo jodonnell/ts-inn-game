@@ -97,6 +97,15 @@ describe("holding a key to skip the opening", () => {
     expect(skipping.isFastForward?.()).toBe(true)
   })
 
+  it("can be asked how fast to go while it is asked what there is to skip", () => {
+    const { skipping, pad, steps } = start()
+    // As the frame of a game is, which asks for its speed.
+    skipping.offer(() => skipping.isFastForward?.() !== undefined)
+    pad.buttons[3] = true
+    expect(skipping.isFastForward?.()).toBe(false)
+    expect(steps(HOLDS)).toBe(1)
+  })
+
   it("leaves all else as it is", () => {
     const { skipping } = start()
     skipping.offer(() => true)

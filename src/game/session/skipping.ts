@@ -36,15 +36,13 @@ export const createSkipping = (
   let held = 0
   /** What skips went down for that, and hasn't been let go of since. */
   let isForSkipping = false
+  /** It was down in the last step, so that it is known what it is for. */
+  let wasDown = false
 
   const isPressed = () =>
     isKeyDown ||
     (document.hasFocus() &&
       gamepads().some((pad) => pad?.buttons[BUTTON]?.pressed))
-
-  const look = () => {
-    isForSkipping = isPressed() && (isForSkipping || isThere())
-  }
 
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.ctrlKey || event.metaKey || event.altKey) return
@@ -64,20 +62,22 @@ export const createSkipping = (
   return {
     update: base.update,
     takeInput(told) {
-      look()
       const input = base.takeInput(told)
-      held = isThere() && isPressed() ? held + 1 : 0
+      const skips = isThere() && isPressed()
+      wasDown = isPressed()
+      isForSkipping = wasDown && (isForSkipping || skips)
+      held = skips ? held + 1 : 0
       return held === HOLDS ? { ...input, choice: SKIP_OPENING } : input
     },
     release() {
       letGo()
       base.release()
     },
-    // Or a tap would skip it, and the inn would rush by right after.
-    isFastForward() {
-      look()
-      return !isForSkipping && (base.isFastForward?.() ?? false)
-    },
+    // Or a tap would skip it, and the inn would rush by right after. `isThere` can't be asked
+    // here: it may look at the game, which asks for this.
+    isFastForward: () =>
+      (!isPressed() || (wasDown && !isForSkipping)) &&
+      (base.isFastForward?.() ?? false),
     offer(next) {
       isThere = next
       return () => {
