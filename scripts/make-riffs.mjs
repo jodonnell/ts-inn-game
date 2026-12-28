@@ -7,9 +7,11 @@
  *   node scripts/make-riffs.mjs folder canon flute only this layer of it
  *   node scripts/make-riffs.mjs --game             those that the game plays
  *   node scripts/make-riffs.mjs --game cellar lake only these of them
+ *   node scripts/make-riffs.mjs --street           what is heard outside
  *
  * The game's go to assets/music, and end instead of going round. How long they are, in
- * seconds, goes to records.json there. The others are written only where that is asked for. Each
+ * seconds, goes to records.json there. What is heard outside is one piece in stems, a loop each,
+ * which go to assets/music/street with their length in stems.json. The others are written only where that is asked for. Each
  * is a loop, the same every time: an MP3, which goes on into its start again for a moment, and a JSON file that says which layers are heard
  * when. It needs ffmpeg with LAME: FFMPEG says where it is, if it isn't in the PATH.
  */
@@ -91,6 +93,29 @@ if (folder === "--record") {
 }
 if (folder === "--game") {
   await makeRecords(wanted ? [wanted, ...only] : RECORDS)
+  process.exit(0)
+}
+/** Each of its stems is as loud as the others: src/outside/town/ui/streetMusic.ts mixes them. */
+const makeStreet = async () => {
+  const { default: piece } = await import("./riffs/erlking.mjs")
+  const known = new Set(Object.values(piece.stems).flat())
+  let length = 0
+  for (const [stem, layers] of Object.entries(piece.stems)) {
+    const { mix, score, seconds } = perform(piece, layers)
+    if (score.length !== layers.length)
+      throw new Error(`No such layer: ${stem}`)
+    score.forEach(({ name }) => known.delete(name))
+    write(fileURLToPath(new URL(`street/${stem}.mp3`, MUSIC)), mix)
+    length = seconds
+    console.log(`${stem}: ${loudnessOf(mix).toFixed(1)} LUFS`)
+  }
+  if (known.size > 0) throw new Error(`Nobody plays ${[...known]}`)
+  const file = new URL("street/stems.json", MUSIC)
+  writeFileSync(file, `${JSON.stringify({ seconds: length })}\n`)
+}
+if (folder === "--street") {
+  mkdirSync(new URL("street/", MUSIC), { recursive: true })
+  await makeStreet()
   process.exit(0)
 }
 mkdirSync(folder, { recursive: true })

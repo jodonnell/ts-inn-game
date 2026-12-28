@@ -1,5 +1,7 @@
 import { expect } from "@playwright/test"
 import { eventInTown } from "@/src/game/sim/events/tryOut"
+import { TOWN_CONFIG } from "@/src/game/sim/config"
+import { pieceIn } from "@/src/game/sim/places"
 import type { WholeState } from "@/src/game/sim/state"
 import { tick } from "@/src/game/sim/tick"
 import { innWorld } from "@/src/sim/rooms"
@@ -48,4 +50,30 @@ test("an address of its own begins a game shortly before an event", async ({
   await expect(page.getByText(/pattering about/)).toBeVisible({
     timeout: 30_000,
   })
+})
+
+test("one holds E at the scrubber until its filter is clean", async ({
+  page,
+}) => {
+  let state: WholeState = eventInTown(innWorld, {
+    ...{ seed: 5, players: ["p1"], event: "filter" },
+  })
+  while (!state.town!.events?.filter) state = tick(innWorld, state, {})
+  const { area } = pieceIn(innWorld, "scrubber")!
+  const off = TOWN_CONFIG.playerHalfSize + 1
+  const place = { x: area.x + off, y: area.y + area.height + off }
+  const players = state.players.map((each) => ({ ...each, place }))
+  await page.addInitScript(
+    (state) => {
+      window.__newGameTestTown = () => state
+    },
+    { ...state, players },
+  )
+  await page.goto("/?new&e2e=1&event=town")
+  await page.getByRole("button", { name: "Play alone" }).click()
+  await expect(page.getByText(/^Hold to clean/)).toBeVisible()
+  await page.keyboard.down("e")
+  await expect(page.getByText(/breathes again/)).toBeVisible()
+  await page.keyboard.up("e")
+  await expect(page.getByText(/^Hold to clean/)).toBeHidden()
 })

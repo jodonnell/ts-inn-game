@@ -76,15 +76,20 @@ const useHud = ({ world, playerId, pictures }: Shown) => {
 
 /** What is on the slip of what the day brought. */
 export const EventsOnSlip = (shown: Shown) => {
-  const missing = useHud(shown)?.missing
-  if (!missing) return null
+  const { missing, filter } = useHud(shown) ?? {}
   const { locale } = shown
-  const { room, place } = missing
+  const words = EVENT_WORDS[locale]
   const { places } = townWordsOf(locale)
+  const { room, place } = missing ?? {}
   return (
-    <p className="lacks">
-      {EVENT_WORDS[locale].missing(room, (place && places[place]) || null)}
-    </p>
+    <>
+      {room && (
+        <p className="lacks">
+          {words.missing(room, (place && places[place]) || null)}
+        </p>
+      )}
+      {filter && <p className="lacks">{words.filter[filter.is]}</p>}
+    </>
   )
 }
 
@@ -127,7 +132,12 @@ export const EventsOver = (shown: Shown) => {
         ))}
       {!talk && act && act.does !== "goOn" && (
         <p className="town-prompt" aria-live="polite">
-          <kbd>E</kbd> <span>{words.does[act.does]}</span>
+          <kbd>E</kbd>{" "}
+          <span>
+            {act.does === "clean"
+              ? words.does.clean(hud.filter?.clean ?? 0)
+              : words.does[act.does]}
+          </span>
         </p>
       )}
       {note && (

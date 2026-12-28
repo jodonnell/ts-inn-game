@@ -1,5 +1,5 @@
 import { Howler } from "howler"
-import type { MusicSetting } from "@/src/shared/session/memory"
+import { MUSIC_VOLUMES, type MusicSetting } from "@/src/shared/session/memory"
 import { STEPS_PER_SECOND } from "@/src/shared/sim/pace"
 import { recordAt } from "@/src/session/records"
 import { createEars } from "@/src/session/sounds"
@@ -7,11 +7,6 @@ import type { Game } from "@/src/session/game"
 import type { World } from "@/src/sim/world"
 import { createJukebox } from "./jukebox"
 import { createSounds } from "./sounds"
-
-/** As shares of its usual loudness */
-const MUSIC_VOLUMES = {
-  ...{ on: 1, quiet: 0.4, off: 0 },
-} as const satisfies Record<MusicSetting, number>
 
 type GameAudioOptions = Readonly<{
   world: World
