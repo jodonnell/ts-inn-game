@@ -5,7 +5,7 @@ import { packOf } from "@/src/outside/town/sim/packing"
 import { afternoonInTown } from "./begin"
 import { FIRST_DAY, TOWN_CONFIG } from "./config"
 import { DINNER } from "./dinner"
-import { cooksAt, setsOutAt } from "./places"
+import { cooksAt } from "./places"
 import { headsOf, withHad } from "./portions"
 import type { WholeState } from "./state"
 import { withHome } from "./tryResidents"
@@ -58,10 +58,8 @@ const beforeFeast = (world: World, options: Options): WholeState => {
   })
   const state = withEnough(world, evening)
   const day = todayOf(state, TOWN_CONFIG)
-  return withAllAt(
-    { ...state, town: { ...state.town!, tonight: { day, dish: "feast" } } },
-    setsOutAt(world, TOWN_CONFIG),
-  )
+  const tonight = { day, dish: "feast" } as const
+  return { ...state, town: { ...state.town!, tonight } }
 }
 
 /** By what they are asked for in the address: see newGame.ts. */
