@@ -339,6 +339,19 @@ water and fuel as it takes. Eight games of each, from the opening on, with three
 | Both                                           | $56   | 52%            |
 | Both, with a kitchen and a sack of flour a day | $97   | 90%            |
 
+The same again for all six, by how many rooms the inn has without what is boarded up. The work that they save isn't counted, nor what is
+sold, bread included. The bot isn't the same one, so compare within this table only. In brackets is how many rooms are left for guests:
+
+| Who lives there | 3 rooms | 5 rooms, all mended | 8 rooms, with a wing | 10 rooms, with a wing all mended |
+| --------------- | ------- | ------------------- | -------------------- | -------------------------------- |
+| Nobody          | $82 (3) | $192 (5)            | $447 (8)             | $632 (10)                        |
+| Two             | $49 (1) | $93 (3)             | $293 (6)             | $402 (8)                         |
+| Four            | no room | $53 (1)             | $147 (4)             | $273 (6)                         |
+| All six         | no room | no room             | $90 (2)              | $136 (4)                         |
+
+One game differs from the next by up to half of that either way. All six leave two rooms for guests only with a wing. Without one, three of
+them do.
+
 ### The rest of the loop
 
 - The guest who got medicine is better from day to day, up again after two, and pays and thanks.
