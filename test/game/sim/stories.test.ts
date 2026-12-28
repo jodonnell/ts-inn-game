@@ -6,9 +6,11 @@ import { innHas } from "@/src/game/sim/storeroom"
 import { spotIn } from "@/src/game/sim/stories/places"
 import { STORIES, STORY } from "@/src/game/sim/stories/residents"
 import type { Stories, StoryId, Telling } from "@/src/game/sim/stories/state"
+import { goOut } from "@/src/game/sim/leaving"
+import { placesIn } from "@/src/outside/town/sim/gives"
 import { lineOf, type LineId } from "@/src/outside/town/sim/lines"
-import { NIGHT } from "@/src/outside/town/sim/numbers"
-import { packOf, whatIn } from "@/src/outside/town/sim/packing"
+import { CHEST, NIGHT } from "@/src/outside/town/sim/numbers"
+import { packOf, whatIn, type Pack } from "@/src/outside/town/sim/packing"
 import { mapOf } from "@/src/outside/town/sim/theMap"
 import { NO_INPUT } from "@/src/shared/sim/input"
 import { todayOf } from "@/src/sim/clock"
@@ -288,6 +290,68 @@ describe("what is to be taken somewhere", () => {
       isRight(heard.state)
     },
   )
+
+  /** Nothing goes into that any more: it is one of these after another. */
+  const FULL = packOf(Array(placesIn([])).fill("tins"))
+  const FULL_CHEST = packOf(Array(40).fill("tins"), CHEST)
+  const withPack = (state: WholeState, pack: Pack) =>
+    withTown(state, { packs: { ...state.town!.packs, ann: pack } })
+
+  it.each(steps)(
+    "goes into the chest if $who has no hand free for it",
+    (one) => {
+      const { who, i, what } = one
+      const { state } = hearing(withPack(at(who, i, "asks"), FULL), who)
+      const { packs, chest, stock } = state.town!
+      expect(whatIn(packs.ann)).not.toContain(what)
+      expect(whatIn(chest)).toContain(what)
+      expect(stock[what]).toBe(0)
+    },
+  )
+
+  it.each(steps)("stays with $who until there is room for it", (one) => {
+    const { who, i, what } = one
+    const full = withTown(withPack(at(who, i, "asks"), FULL), {
+      chest: FULL_CHEST,
+    })
+    const { state } = hearing(full, who)
+    const isThere = ({ town }: WholeState) =>
+      innHas(town!, what) > 0 || whatIn(town!.packs.ann).includes(what)
+    expect(isThere(after(state, 5))).toBe(false)
+    expect(storiesOf(state).residents[who]).toMatchObject({
+      ...{ does: "waits", keeps: true },
+    })
+    isRight(state)
+    // It makes no difference that a friend is out.
+    const both = hearing(
+      withTown(withPack(at(who, i, "asks", homes[2]), FULL), {
+        chest: FULL_CHEST,
+      }),
+      who,
+    ).state
+    const out = goOut(both, both.town!, false, ["bob"])
+    expect(isThere(step(withTown(out, { chest: [] })))).toBe(true)
+    // Nor is it lost on the days after that.
+    const later = step(daysOn(state, 1))
+    expect(isThere(later)).toBe(false)
+    const has = step(withTown(later, { chest: [] }))
+    expect(whatIn(has.town!.chest)).toEqual([what])
+    expect(has.town!.stock[what]).toBe(0)
+    expect(storiesOf(has).residents[who]).not.toHaveProperty("keeps")
+  })
+
+  it.each(steps)("is in no lost suitcase once it is too late: $what", (one) => {
+    const { who, i, what } = one
+    const bag = { x: 0, y: 0, owner: "ann", foes: [] }
+    const old = withTown(at(who, i, "waits", homes[1], STORY.waits), {
+      bags: [
+        { ...bag, what: ["comb", what] },
+        { ...bag, what: [what] },
+      ],
+    })
+    const { bags } = step(old).town!
+    expect(bags.map((each) => each.what)).toEqual([["comb"]])
+  })
 
   it.each(steps)("is made again if it is lost ($what)", (one) => {
     const { who, i, what } = one

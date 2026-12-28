@@ -12,7 +12,7 @@ export const HomeNotes = ({
   hud: { breakfast, favor, tips, wishes, wanting },
   world,
   text,
-  town: { loot, places, somewhere, wishes: wants, isHere, regulars },
+  town: { loot, places, somewhere, wishes: wants, isHere, isKept, regulars },
 }: Readonly<{
   hud: Shown & Pick<HomeHud, "tips" | "wishes" | "wanting">
   world: World
@@ -36,6 +36,7 @@ export const HomeNotes = ({
         <p key={what}>
           {wants[what]((place !== null && places[place]) || somewhere)}
           {each.isHere && ` ${isHere}`}
+          {each.isKept && ` ${isKept}`}
         </p>
       ))}
       {wanting.map((id) => (

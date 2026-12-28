@@ -64,6 +64,15 @@ describe("a wish on the slip", () => {
   })
 })
 
+it("says of what is to be taken somewhere that it waits for room in the chest", () => {
+  mount(at(2, "waits"))
+  expect(slip()).not.toContain(text.isKept)
+  cleanup()
+  const ambrose = { step: 2, does: "waits", since: 0, keeps: true } as const
+  mount(withTown(home, { stories: { residents: { ambrose }, made: [] } }))
+  expect(slip()).toContain(text.isKept)
+})
+
 describe("a guest who comes back", () => {
   /** One of the guests of the start is them. */
   const { id: guest, place } = begun().guests.find(({ room }) => room !== null)!

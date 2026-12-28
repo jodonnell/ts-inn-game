@@ -1,4 +1,6 @@
-import { gapFor, whatIn } from "@/src/outside/town/sim/packing"
+import { putAway } from "@/src/outside/town/sim/chest"
+import { CHEST } from "@/src/outside/town/sim/numbers"
+import { gapFor, packOf, whatIn } from "@/src/outside/town/sim/packing"
 import { placesIn } from "@/src/outside/town/sim/gives"
 import type { LootId } from "@/src/outside/town/sim/place"
 import { minutesIntoDay, timeOf, todayOf } from "@/src/sim/clock"
@@ -6,7 +8,6 @@ import type { Config } from "@/src/sim/config"
 import type { FetchedThing } from "@/src/outside/town/sim/storyThings"
 import type { StoryLineId } from "@/src/outside/town/sim/storyLines"
 import type { World } from "@/src/sim/world"
-import { gained } from "../events/now"
 import { isOut } from "../people"
 import { isAnywhere } from "../projects"
 import { roomOf } from "../residents"
@@ -57,10 +58,16 @@ const overIt = (
 const isAround = (town: Town, what: LootId): boolean =>
   isAnywhere(town, what) || town.bags.some((bag) => bag.what.includes(what))
 
-/** The town without any of these at the inn. */
-const without = (town: Town, what: LootId): Town => {
-  const left = takenOut(town, what)
+/** The town without any of these at the inn, or in a bag out there. */
+const without = (was: Town, what: LootId): Town => {
+  const left = takenOut(was, what)
   if (left) return without(left, what)
+  const bags = was.bags.flatMap((bag) => {
+    if (!bag.what.includes(what)) return [bag]
+    const rest = bag.what.filter((each) => each !== what)
+    return rest.length > 0 || bag.rounds ? [{ ...bag, what: rest }] : []
+  })
+  const town = { ...was, bags }
   const has = Object.entries(town.packs)
   if (!has.some(([, pack]) => whatIn(pack).includes(what))) return town
   const packs = has.map(([id, pack]) => [
@@ -70,12 +77,30 @@ const without = (town: Town, what: LootId): Town => {
   return { ...town, packs: Object.fromEntries(packs) as Town["packs"] }
 }
 
-/** With one of these for a player: in their backpack, or else where the inn has such things. */
-const handedTo = (town: Town, playerId: string, what: LootId): Town => {
+/** With what one of them wants taken somewhere in the chest, or still with them if that is full. */
+const inChest = (
+  town: Town,
+  id: StoryId,
+  { step, does, since }: Telling,
+  what: LootId,
+): Town => {
+  const { chest, pack } = putAway(town.chest, packOf([what]), () => true)
+  const keeps = pack.length > 0 && ({ keeps: true } as const)
+  return { ...withTelling(town, id, { step, does, since, ...keeps }), chest }
+}
+
+/** With it for a player: in their backpack, or else in the chest. */
+const handedTo = (
+  town: Town,
+  playerId: string,
+  id: StoryId,
+  what: LootId,
+): Town => {
   const pack = packAtHome(town, playerId)
   const gap = gapFor(pack, placesIn(town.owns), what)
-  if (!gap) return gained(town, what)
-  return { ...town, packs: { ...town.packs, [playerId]: [...pack, gap] } }
+  return gap
+    ? { ...town, packs: { ...town.packs, [playerId]: [...pack, gap] } }
+    : inChest(town, id, town.stories!.residents[id]!, what)
 }
 
 /** One of them on a day, while nobody is out who could just be at it. */
@@ -103,9 +128,10 @@ const goingOn = (
     return withTelling(is.does === "carry" ? without(town, what) : town, id, {
       ...{ step, does: "late", since: day },
     })
-  const isLost =
-    is.does === "carry" && does === "waits" && ago > 0 && !isAround(town, what)
-  return isLost ? gained(town, what) : town
+  if (is.does !== "carry" || does !== "waits") return town
+  if (telling.keeps && !gapFor(town.chest, CHEST, what)) return town
+  const isLost = ago > 0 && !isAround(town, what)
+  return telling.keeps || isLost ? inChest(town, id, telling, what) : town
 }
 
 /** Whether somebody is ill on a day, or will be. */
@@ -166,7 +192,7 @@ const stepWishes = (state: WholeState, day: number): Town => {
   for (const id of STORY_IDS) {
     const telling = town.stories?.residents[id]
     if (telling) {
-      if (!isAnyOut || telling.does === "left")
+      if (!isAnyOut || telling.does === "left" || telling.keeps)
         town = goingOn(town, id, telling, day)
     } else if (roomOf(state, STORIES[id].who) !== undefined)
       town = withTelling(town, id, { step: 0, does: "rests", since: day })
@@ -211,7 +237,7 @@ export const storyHeard = (
     if (step === undefined || !is) continue
     if (does === "asks" && line === is.asks) {
       const told = withTelling(town, id, { step, does: "waits", since: day })
-      return is.does === "carry" ? handedTo(told, playerId, is.what) : told
+      return is.does === "carry" ? handedTo(told, playerId, id, is.what) : told
     }
     if (does === "answers" && line === is.gets)
       return overIt(town, id, day, is.leaves)

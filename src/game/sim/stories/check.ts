@@ -23,6 +23,7 @@ const isTelling = recordOf<Telling>({
     ...{ rests: 0, asks: 0, waits: 0, left: 0, answers: 0, late: 0 },
   }),
   since: isDay,
+  keeps: maybe(isTrue),
 })
 
 const isRegular = where(

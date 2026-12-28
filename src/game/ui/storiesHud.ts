@@ -16,6 +16,8 @@ export type WishShown = Readonly<{
   place: string | null
   /** It has been fetched, and only has to be given to them. */
   isHere: boolean
+  /** It is still with them, as there is no room for it. */
+  isKept: boolean
 }>
 
 /** Which guests who come back wait for what they want, once somebody has heard them out. */
@@ -30,7 +32,7 @@ export const wantingOf = ({ stories }: Town): readonly RegularId[] =>
 
 export const wishesOf = (town: Town): readonly WishShown[] =>
   STORY_IDS.flatMap((id) => {
-    const { step, does } = town.stories?.residents[id] ?? {}
+    const { step, does, keeps } = town.stories?.residents[id] ?? {}
     const is = does === "waits" ? stepOf(id, step!) : undefined
     if (!is) return []
     const map = mapOf(town.map)
@@ -39,5 +41,6 @@ export const wishesOf = (town: Town): readonly WishShown[] =>
       what: is.what,
       place: spot ? placeNameOf(map, spot) : null,
       isHere: is.does === "fetch" && isAnywhere(town, is.what),
+      isKept: keeps === true,
     }
   })

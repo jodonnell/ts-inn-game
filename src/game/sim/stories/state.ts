@@ -25,6 +25,8 @@ export type Telling = Readonly<{
   does: "rests" | "asks" | "waits" | "left" | "answers" | "late"
   /** The day since which they do that. */
   since: number
+  /** What they want taken somewhere is still with them, as there was no room for it. */
+  keeps?: true
 }>
 
 export type RegularId = "silas" | "kevin" | "judith" | "hugo" | "stanley"

@@ -191,7 +191,7 @@ export type TownWords = Readonly<{
   /** Those who come back. */
   regulars: Omit<RegularWords, "lines">
 }> &
-  Pick<StoryWords, "wishes" | "isHere" | "gives" | "errands">
+  Pick<StoryWords, "wishes" | "isHere" | "isKept" | "gives" | "errands">
 
 const listOf = (locale: Locale, all: readonly string[]) =>
   new Intl.ListFormat(locale).format(all)
@@ -200,6 +200,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
   en: {
     regulars: REGULAR_WORDS.en,
     ...{ wishes: STORY_WORDS.en.wishes, isHere: STORY_WORDS.en.isHere },
+    isKept: STORY_WORDS.en.isKept,
     ...{ gives: STORY_WORDS.en.gives, errands: STORY_WORDS.en.errands },
     lines: {
       ...STAFF_WORDS.en.lines,
@@ -672,6 +673,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
   es: {
     regulars: REGULAR_WORDS.es,
     ...{ wishes: STORY_WORDS.es.wishes, isHere: STORY_WORDS.es.isHere },
+    isKept: STORY_WORDS.es.isKept,
     ...{ gives: STORY_WORDS.es.gives, errands: STORY_WORDS.es.errands },
     lines: {
       ...STAFF_WORDS.es.lines,

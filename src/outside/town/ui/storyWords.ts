@@ -19,6 +19,8 @@ export type StoryWords = Readonly<{
   wishes: Readonly<Record<StoryThing, (place: string) => string>>
   /** What was asked for has been brought. */
   isHere: string
+  /** It is still with whoever wants it taken somewhere, as the chest is full. */
+  isKept: string
   /** What E does with it at the inn, */
   gives: Readonly<Record<FetchedThing, string>>
   /** or out there where it is to be left, and what one notices afterwards. */
@@ -161,6 +163,7 @@ export const STORY_WORDS: Readonly<Record<Locale, StoryWords>> = {
       breadTin: (place) => `A loaf for Olive. Her bus is ${place}.`,
     },
     isHere: "It's here. Now for whoever wants it.",
+    isKept: "It has to wait until there's room in the chest.",
     gives: {
       panSign: "Give Ambrose his sign",
       kettle: "Give Ambrose the kettle",
@@ -310,6 +313,7 @@ export const STORY_WORDS: Readonly<Record<Locale, StoryWords>> = {
       breadTin: (place) => `Una trenza para Oliva. Su autobús está ${place}.`,
     },
     isHere: "Ya está aquí. Falta dárselo.",
+    isKept: "Tiene que esperar a que haya sitio en el baúl.",
     gives: {
       panSign: "Darle a Ambrosio su letrero",
       kettle: "Darle a Ambrosio la tetera",
