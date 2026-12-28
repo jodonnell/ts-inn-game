@@ -16,7 +16,7 @@ import { lineOf, type HeardId, type LineId } from "@/src/outside/town/sim/lines"
 import type { MapId } from "@/src/outside/combat/sim/yard/arena"
 import type { LootId } from "@/src/outside/town/sim/place"
 import type { Bag } from "@/src/outside/town/sim/state"
-import { hasStep } from "@/src/game/sim/scrubber"
+import { batteryOf, hasStep } from "@/src/game/sim/scrubber"
 import { surgeNow } from "@/src/game/sim/surge"
 import { isPowerOut } from "@/src/sim/power"
 import { isOut } from "@/src/game/sim/people"
@@ -187,8 +187,8 @@ const airTold = (state: WholeState): HomeHud["air"] => {
   if (isScrubbing(state)) return "clears"
   // There was none left, and it gets better whatever they do: see noAir.ts in sim.
   if (state.town?.airing !== undefined) return "airs"
-  // There is power, so it is the filter: see events/filter.ts in sim.
-  if (!isPowerOut(state)) return "clogged"
+  // There is power, or its battery has some left, so it is the filter: see events/filter.ts in sim.
+  if (!isPowerOut(state) || batteryOf(state) > 0) return "clogged"
   return badAirOf(state).badAir === 3 ? "worst" : "bad"
 }
 

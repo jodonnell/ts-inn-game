@@ -2,6 +2,8 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import type { Picture } from "@/src/render/gameView"
+import { nowOf } from "@/src/game/sim/weather"
+import { bringsSurge } from "@/src/shared/sim/surge"
 import { innWorld } from "@/src/sim/rooms"
 import { goOut } from "@/src/game/sim/leaving"
 import { middleOf } from "@/src/sim/world"
@@ -151,6 +153,18 @@ it("says in one line at the door what went on meanwhile", () => {
   expect(says({ battery: 1 })).toBe(
     "The scrubber runs on its battery, for one more hour.",
   )
+})
+
+it("tells of a surge as of something to see to, until the scrubber is sealed", () => {
+  const surging = (many: number) => {
+    const state = withSteps(begun(), many)
+    const at = Math.round(nowOf(state)) - 10
+    return { ...state, weather: bringsSurge(state.weather!, at) }
+  }
+  const show = mount(surging(2))
+  expect(screen.getByText(text.surge.on).className).toBe("lacks")
+  show(surging(3))
+  expect(screen.getByText(text.surge.sealed).className).toBe("")
 })
 
 it("says nothing of it before anybody is up", () => {

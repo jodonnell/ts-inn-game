@@ -572,7 +572,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       warns: "The air is turning. Is there enough in the tank?",
       on: "Bad air all around. The generator burns twice as much.",
       sealed:
-        "There's bad air about. The scrubber is sealed, and doesn't mind.",
+        "There's bad air about. With its seal on, the scrubber takes no more power for that.",
     },
     air: {
       clears: "The air is still bad, but the scrubber is at it.",
@@ -1075,7 +1075,8 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
     surge: {
       warns: "El aire está cambiando. ¿Queda bastante en el depósito?",
       on: "Mal aire por todas partes. El generador gasta el doble.",
-      sealed: "Ronda el mal aire. El depurador tiene su junta, y ni se inmuta.",
+      sealed:
+        "Ronda el mal aire. Con su junta, el depurador no gasta más por eso.",
     },
     air: {
       clears: "El aire aún es malo, pero el depurador está en ello.",
@@ -1100,8 +1101,8 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       "Lo que has traído sigue en tu mochila, y volverá a salir contigo. Guárdalo en el baúl del cuarto de suministros, o véndeselo a un huésped.",
     isInPack: "Algo de eso está en tu mochila. Guárdalo antes en el baúl.",
     betterScrubber: [
-      "Un filtro más grande: sin luz, el aire aguanta bueno más tiempo.",
-      "Una batería: sin luz, el depurador sigue solo unas horas.",
+      "Un filtro más grande: sin luz, el aire sigue siendo bueno más tiempo.",
+      "Una batería: sin luz, el depurador sigue funcionando por sí solo unas horas.",
       "Una junta alrededor: el generador no gastará más cuando el aire empeore de golpe.",
     ],
     sells: "En venta",
@@ -1203,7 +1204,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       fire: "El fuego se ha consumido.",
       air: "El aire es malo.",
       battery: (hours) =>
-        `El depurador va con la batería, para ${hours === 1 ? "una hora más" : `${hours} horas más`}.`,
+        `El depurador funciona con la batería: ${hours === 1 ? "le queda una hora" : `le quedan ${hours} horas`}.`,
       nothing: "Nadie te ha echado de menos.",
     },
     trophy: "¿Ese pez me acaba de guiñar un ojo?",

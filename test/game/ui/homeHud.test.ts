@@ -61,6 +61,11 @@ describe("what is over the inn", () => {
     const clogged = withTown(after(begun(), FILTER.grace), { events: full })
     expect(home(clogged).air).toBeNull()
     expect(home(withTown(clogged, { air: 1 })).air).toBe("clogged")
+    // Also without power, if it would go on by its battery once that is clean.
+    const charged = withSteps(withTown(clogged, { air: 1 }), 2)
+    expect(home({ ...charged, power }).air).toBe("clogged")
+    const empty = withTown(charged, { battery: 0 })
+    expect(home({ ...empty, power }).air).toBe("worst")
     // Once there was none left it clears by itself.
     const airing = withTown(begun(), { air: 1, airing: begun().step + 9 })
     expect(home({ ...airing, power }).air).toBe("airs")
