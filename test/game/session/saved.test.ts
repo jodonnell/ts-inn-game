@@ -5,6 +5,7 @@ import { firstMorning } from "@/src/game/sim/firstMorning"
 import { goOut } from "@/src/game/sim/leaving"
 import { openingInTown } from "@/src/game/sim/opening"
 import type { WholeState } from "@/src/game/sim/state"
+import { createSaves } from "@/src/save/storage"
 import { swapPlayers } from "@/src/save/swap"
 import { innWorld } from "@/src/sim/rooms"
 import { openMenu, pass, roomIn, stops } from "../../session/openedMenu"
@@ -61,7 +62,6 @@ it.each(BEGINNINGS)("goes on with a friend from %s", async (_, begin) => {
   await pass()
   const room = roomIn(host.view())
   if (room?.kind !== "lobby") throw new Error("There is no lobby")
-  // On another computer, which keeps its own
   const guest = open(begin, `/?new#room=${room.code}`)
   guest.join(room.code)
   await pass()
@@ -75,10 +75,30 @@ it.each(BEGINNINGS)("goes on with a friend from %s", async (_, begin) => {
   guest.close()
   host.close()
 
-  const again = open(begin)
-  again.withFriend()
-  const { save } = again.view() as { save?: { state?: WholeState } }
-  expect(save?.state).toStrictEqual(left)
-  // Whoever joined could go on with it as the first player.
-  expect(gameRules.stateOf(swapPlayers(left))).not.toBeNull()
+  const goOn = async () => {
+    const again = open(begin)
+    again.withFriend()
+    again.continueGame()
+    await pass()
+    const room = roomIn(again.view())
+    if (room?.kind !== "lobby") throw new Error("There is no lobby")
+    const friend = open(begin, `/?new#room=${room.code}`)
+    friend.join(room.code)
+    await pass()
+    friend.setReady(true)
+    again.setReady(true)
+    await pass()
+    const states = [stateIn(again), stateIn(friend)]
+    friend.close()
+    again.close()
+    return states
+  }
+  expect(await goOn()).toStrictEqual([left, left])
+
+  // As on the computer of the friend, who is the first player there
+  localStorage.clear()
+  const swapped = swapPlayers(left)
+  const saves = createSaves("together", ["p1", "p2"], gameRules.stateOf)
+  expect(saves.keep(swapped, "G".repeat(24))).toBe(true)
+  expect(await goOn()).toStrictEqual([swapped, swapped])
 })

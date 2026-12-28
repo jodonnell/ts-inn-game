@@ -7,10 +7,11 @@ import type { WholeState } from "@/src/game/sim/state"
 import { isSurging } from "@/src/game/sim/surge"
 import { tick } from "@/src/game/sim/tick"
 import type { Inputs } from "@/src/shared/sim/input"
+import { isFurther } from "@/src/shared/sim/state"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
 import { CAREFUL, CLUMSY, playTown } from "../sim/bots"
-import { begun } from "../sim/days"
+import { begun, withTown } from "../sim/days"
 import { inputFor } from "../sim/openingPlayer"
 
 /*
@@ -34,18 +35,27 @@ const APART = 97
 const alongside = (first: WholeState) => {
   let other = reloaded(first)
   let steps = 0
-  const seen = { out: 0, inn: 0, apart: 0 }
+  let wasOpen = false
+  const seen = { out: 0, inn: 0, apart: 0, carries: 0, opens: 0 }
   return {
     seen,
     follow(state: WholeState, inputs: Inputs) {
       other = tick(innWorld, other, inputs)
       steps += 1
-      if (steps % APART > 0) return
+      const isOpen = Object.keys(state.town?.looks ?? {}).length > 0
+      const opens = isOpen && !wasOpen
+      wasOpen = isOpen
+      // Selling and unpacking take the bots only a moment
+      if (steps % APART > 0 && !opens) return
       expect(other).toStrictEqual(state)
       // Also what is only in another order, as rules go through things in turn
       expect(JSON.stringify(other)).toBe(JSON.stringify(state))
       other = reloaded(other)
       const { fighters = {} } = state.yard ?? {}
+      const { packs = {} } = state.town ?? {}
+      if (Object.values(packs).some((pack) => pack.length > 0))
+        seen.carries += 1
+      if (opens) seen.opens += 1
       const out = Object.keys(fighters).length
       if (out === 0) seen.inn += 1
       else if (out === state.players.length) seen.out += 1
@@ -64,9 +74,13 @@ describe.each([[["p1"]], [["p1", "p2"]]])("a game of %j", (ids) => {
       const inputs = Object.fromEntries(
         ids.map((id, each) => [id, inputFor(state, id, each === 0)]),
       )
-      state = tick(innWorld, state, inputs)
+      const next = tick(innWorld, state, inputs)
+      // Also as its steps begin at 0 again, or an older copy would take the place of this
+      expect(isFurther(next, state)).toBe(true)
+      state = next
       follow(state, inputs)
     }
+    expect(state.town!.opening).toBeUndefined()
     expect(seen.out).toBeGreaterThan(0)
     expect(seen.inn).toBeGreaterThan(0)
   })
@@ -74,12 +88,19 @@ describe.each([[["p1"]], [["p1", "p2"]]])("a game of %j", (ids) => {
   it(
     "goes on from anywhere in some days and trips",
     () => {
-      const first = begun(ids)
+      // Their backpacks have something to sell, and to put into the chest.
+      const pack = (["wood", "tins"] as const).map((what, x) => ({
+        ...{ what, x: 2 * x, y: 0 },
+      }))
+      const packs = Object.fromEntries(ids.map((id) => [id, pack]))
+      const first = withTown(begun(ids), { packs })
       const { follow, seen } = alongside(first)
       const styles = [CAREFUL, CLUMSY].slice(0, ids.length)
       playTown(first, styles, 2, { onStep: follow, isPlain: true })
       expect(seen.out).toBeGreaterThan(0)
       expect(seen.inn).toBeGreaterThan(0)
+      expect(seen.carries).toBeGreaterThan(0)
+      expect(seen.opens).toBeGreaterThan(0)
     },
     TIMEOUT,
   )
