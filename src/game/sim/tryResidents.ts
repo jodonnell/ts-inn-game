@@ -224,6 +224,7 @@ const backAgain =
     const state = { ...afternoon, players, guests, luggage, town }
     return comingBack(world, state, id, TOWN_CONFIG)
   }
+
 /** What there is of money, and of metal, for a step of each gun and more. */
 const FOR_GUNS = { money: 1500, metal: 18 } as const
 

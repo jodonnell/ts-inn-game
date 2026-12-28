@@ -36,8 +36,10 @@ export const benchOf = (
   const rows = [0, 0]
   const story = storyOf(who)
   const said = story && storyLineOf(town, story)
+  // What is new they only say to who talks to them.
+  const waits = said && !said.isNews ? said.line : undefined
   return {
-    ...{ who, says: said?.line ?? asTheyDo(world, state, who, config) },
+    ...{ who, says: waits ?? asTheyDo(world, state, who, config) },
     ...{ money: moneyOf(state), metal: metalFor(town, id) },
     offers: offersOf(world, state, id, config, who).map((offer) => {
       const x = offer.kind === "step" ? 1 : 0

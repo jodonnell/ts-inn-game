@@ -307,7 +307,8 @@ export const STORY_WORDS: Readonly<Record<Locale, StoryWords>> = {
       panSign: (place) => `Ambrosio echa de menos su letrero. Está ${place}.`,
       kettle: (place) =>
         `Ambrosio quiere una tetera con un agujero. ${cap(place)}.`,
-      jamPan: (place) => `Una olla para la señora Tachuela. La espera ${place}.`,
+      jamPan: (place) =>
+        `Una olla para la señora Tachuela. La espera ${place}.`,
       starter: (place) => `Gerardo sigue ${place}. A Basilio le da vergüenza.`,
       butter: (place) => `Mantequilla para Basilio, ${place}. Margarina no.`,
       breadTin: (place) => `Una trenza para Oliva. Su autobús está ${place}.`,

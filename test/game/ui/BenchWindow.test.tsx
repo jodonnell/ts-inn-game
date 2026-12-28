@@ -144,5 +144,13 @@ describe("the panel of what he makes", () => {
     const ambrose = { step: 0, does: "waits", since: 0 } as const
     mount(withTown(open, { stories: { residents: { ambrose }, made: [] } }))
     expect(screen.getByText(text.lines[waits][0])).toBeDefined()
+    cleanup()
+    // What he only has to say to who talks to him isn't cut short there.
+    const asks = { step: 0, does: "asks", since: 0 } as const
+    mount(
+      withTown(open, { stories: { residents: { ambrose: asks }, made: [] } }),
+    )
+    const [first] = text.lines[STORIES.ambrose.steps[0].asks]
+    expect(screen.queryByText(first)).toBeNull()
   })
 })

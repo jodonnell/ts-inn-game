@@ -540,7 +540,8 @@ export const REGULAR_WORDS: Readonly<Record<Locale, RegularWords>> = {
       kevin: "Kevin Cuerda quisiera mañana un desayuno como es debido.",
       judith: "Judit Gorrión necesita una manta. Es para Leonardo.",
       hugo: "Hugo Cordero estará al anochecer en el vestíbulo. Por si alguien le da las buenas noches.",
-      stanley: "Estanislao Ochoa no espera a que le den la llave. Conoce al dueño.",
+      stanley:
+        "Estanislao Ochoa no espera a que le den la llave. Conoce al dueño.",
     },
     giveBlanket: "Darle la manta a Leonardo",
   },

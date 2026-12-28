@@ -255,9 +255,9 @@ const stepInside = (
     ...([config, many] as const),
   )
   const breathed = stepNoAir(world, better, config)
-    const eventful = hungUp(stepEvents(world, was, breathed, config))
-    const storied = stepStories(world, eventful, config)
-    const moved = stepResidents(world, storied, wasNight, config)
+  const eventful = hungUp(stepEvents(world, was, breathed, config))
+  const storied = stepStories(world, eventful, config)
+  const moved = stepResidents(world, storied, wasNight, config)
   const cooks = isAtIt(moved, "auguste", config)
   const about = stepChefsBreakfast(world, moved, cooks, config)
   const baked = stepBread(about, stepFavors(world, about, config), config)
