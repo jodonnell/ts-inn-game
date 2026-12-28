@@ -75,6 +75,8 @@ const isOneOfThem = (world: World): Is<Resident> => {
     seat: maybe(
       keyOf(Object.fromEntries(world.seats.map(({ id }) => [id, 0]))),
     ),
+    hungry: maybe(isTrue),
+    thirsty: maybe(isTrue),
     thanked: setOf(isId),
   })
 }
@@ -121,7 +123,9 @@ const townIn = (world: World): Is<Town> => {
         ...{ over: maybe(keyOf({ got: 0, never: 0 })), said: maybe(isStep) },
       }),
     ),
-    ...{ opened: maybe(whole(1, PORTIONS.box - 1)), dishes: maybe(isTrue) },
+    opened: maybe(whole(1, PORTIONS.box - 1)),
+    openedWater: maybe(whole(1, PORTIONS.box - 1)),
+    dishes: maybe(isTrue),
     breakfast: maybe(
       recordOf<Breakfast>({
         ...{ day: isDay, carries: maybe(isId), had: setOf(isId) },
@@ -176,7 +180,7 @@ const townIn = (world: World): Is<Town> => {
     hasDined: maybe(isTrue),
     supplied: maybe(
       recordOf<NonNullable<Town["supplied"]>>({
-        ...{ day: isDay, food: maybe(isTrue), water: maybe(isTrue) },
+        ...{ day: isDay, food: maybe(setOf(isId)), water: maybe(setOf(isId)) },
       }),
     ),
     ...{ rests: setOf(isId), night: maybe(isNight) },

@@ -13,15 +13,15 @@ import {
   type World,
 } from "@/src/sim/world"
 import { middleOf, type Rect } from "@/src/shared/sim/places"
-import { isFed, PORTIONS, portionsOf, withEaten } from "./portions"
+import { forBreakfast, headsOf, isFed, portionsOf, withEaten } from "./portions"
 import type { Town, WholeState } from "./state"
 import { chestIn } from "./storeroom"
 
 /*
  * One breakfast for everybody. Somebody fetches a box of food from the larder in the morning and
- * sets it out on the table in the lobby: half of it, which is a thin one, or all of it. Whoever is up
+ * sets it out on the table in the lobby: half a portion for each, which is a thin one, or a whole one. Whoever is up
  * comes down for it, and the dishes are cleared away after that. If nobody does it, guests help
- * themselves to a whole box, and that is all that comes of it.
+ * themselves to a whole portion each, and that is all that comes of it.
  */
 
 /** Until when it can be fetched, in minutes after midnight, and guests help themselves. */
@@ -31,7 +31,7 @@ export const TOO_LATE = 12 * 60
 
 export type Breakfast = Readonly<{
   day: number
-  /** Who has the box in hand, or what is left in it once half of it is set out. */
+  /** Who has it in hand, or what makes it a proper one once a thin one is set out. */
   carries?: string
   /** Since which step it stands there. `alone` is how guests take it by themselves. */
   set?: Readonly<{ since: number; how: "thin" | "proper" | "alone" }>
@@ -128,6 +128,12 @@ export const breakfastActOf = (
     : null
 }
 
+/** How many portions go on the table at first, and how many more make it a proper breakfast. */
+export const setOutOf = (state: WholeState) => {
+  const { thin, proper } = forBreakfast(headsOf(state).length)
+  return { thin, more: proper - thin }
+}
+
 /** The state once a player has pressed E for this. */
 export const doBreakfast = (
   state: WholeState,
@@ -145,16 +151,18 @@ export const doBreakfast = (
     case "putBack":
       return next({ ...town, breakfast: without(breakfast) })
     case "setOut": {
-      const eaten = withEaten(town, PORTIONS.thin, day)
-      const isMore = portionsOf(eaten) >= PORTIONS.proper - PORTIONS.thin
-      const set = { since: state.step, how: "thin" } as const
+      const { thin, more } = setOutOf(state)
+      const eaten = withEaten(town, thin, headsOf(state), day)
+      const isMore = more > 0 && portionsOf(eaten) >= more
+      const how = more > 0 ? "thin" : "proper"
+      const set = { since: state.step, how } as const
       const rest = isMore ? breakfast : without(breakfast)
       return next({ ...eaten, breakfast: { ...rest, set } })
     }
     case "addRest": {
       const { set, ...rest } = without(breakfast)
       return next({
-        ...withEaten(town, PORTIONS.proper - PORTIONS.thin, day),
+        ...withEaten(town, setOutOf(state).more, headsOf(state), day),
         breakfast: { ...rest, set: { since: set!.since, how: "proper" } },
       })
     }

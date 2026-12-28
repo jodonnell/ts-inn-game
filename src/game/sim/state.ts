@@ -31,6 +31,9 @@ export type Resident = Readonly<{
   seat?: string
   /** Which players they have thanked for it. */
   thanked: readonly string[]
+  /** They went without food or water on a day, and have had none since. */
+  hungry?: true
+  thirsty?: true
 }>
 
 /** What became of a trip, for who came home from it. */
@@ -89,14 +92,15 @@ export type Town = Readonly<{
   today?: Readonly<{ day: number; trips: number; left?: Left }>
   /** What was brought home, has a place of its own and isn't used yet. Money is with that of the inn. */
   stock: Readonly<Record<LootId, number>>
-  /** The last day on which there was any of these to go round, and which: see supplies.ts. */
+  /** The last day on which anybody had any of these, and who, by their ids: see portions.ts. */
   supplied?: Readonly<{
     day: number
-    food?: true
-    water?: true
+    food?: readonly string[]
+    water?: readonly string[]
   }>
-  /** How many portions are left in a box of food that is open: see portions.ts. */
+  /** How many portions are left in a box of food that is open, and in one of water. */
   opened?: number
+  openedWater?: number
   /** The breakfast of the last day that had one: see breakfast.ts. */
   breakfast?: Breakfast
   /** Dishes of one stand on the table in the lobby. */

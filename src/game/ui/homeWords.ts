@@ -11,14 +11,23 @@ type How = NonNullable<Breakfast["set"]>["how"]
 
 export type HomeWords = Readonly<{
   breakfast: Readonly<{
-    does: Readonly<Record<AtBreakfast, string>>
-    /** The same with only an open box left. */
-    last: Readonly<Record<"fetch" | "setOut", string>>
+    does: Readonly<
+      Record<Exclude<AtBreakfast, "setOut" | "addRest">, string> & {
+        /** So many portions of food, which may be a proper breakfast at once. */
+        setOut: (portions: number, isProper: boolean) => string
+        addRest: (portions: number) => string
+        /** With less left than one for each. */
+        fetchLast: string
+      }
+    >
     carries: Readonly<{ box: string; rest: string }>
     /** On the slip */
     isDue: string
     isToClear: string
-    hasHalf: string
+    /** How many portions there are of both, and for how many heads. */
+    left: (
+      left: Readonly<{ food: number; water: number; heads: number }>,
+    ) => string
     /** What guests say at it, or as there was none. */
     says: Readonly<Record<How, readonly string[]>>
   }>
@@ -42,23 +51,22 @@ export const HOME_WORDS: Readonly<Record<Locale, HomeWords>> = {
   en: {
     breakfast: {
       does: {
-        fetch: "Take a box of food for breakfast",
-        putBack: "Put the box back",
-        setOut: "Set out half the box: a thin breakfast",
-        addRest: "Set out the other half too: a proper breakfast",
+        fetch: "Take food for breakfast",
+        fetchLast: "Take what food is left for breakfast",
+        putBack: "Put it back",
+        setOut: (portions, isProper) =>
+          `Set out ${portions}: a ${isProper ? "proper" : "thin"} breakfast`,
+        addRest: (portions) => `Set out ${portions} more: a proper breakfast`,
         clear: "Clear the table",
-      },
-      last: {
-        fetch: "Take what is left in the open box for breakfast",
-        setOut: "Set out what is left: a thin breakfast",
       },
       carries: {
         box: "You carry breakfast. It goes on the table in the lobby",
-        rest: "Half the box is left in your hands. Walk off, and it keeps for tomorrow",
+        rest: "The rest is still in your hands. Walk off, and it keeps for tomorrow",
       },
       isDue: "Breakfast isn't out yet. At 9:30 they help themselves.",
       isToClear: "The dishes are still on the table in the lobby.",
-      hasHalf: "Half a box of food is open.",
+      left: ({ food, water, heads }) =>
+        `${heads} to feed. Portions left: ${food} of food, ${water} of water.`,
       says: {
         thin: [
           "Is this breakfast, or a picture of it?",
@@ -127,22 +135,22 @@ export const HOME_WORDS: Readonly<Record<Locale, HomeWords>> = {
     breakfast: {
       does: {
         fetch: "Coger una caja de comida para el desayuno",
-        putBack: "Devolver la caja",
-        setOut: "Servir media caja: un desayuno escaso",
-        addRest: "Servir la otra mitad: un desayuno en condiciones",
+        fetchLast: "Coger la comida que queda para el desayuno",
+        putBack: "Devolverla",
+        setOut: (portions, isProper) =>
+          `Servir ${portions}: un desayuno ${isProper ? "en condiciones" : "escaso"}`,
+        addRest: (portions) =>
+          `Servir ${portions} más: un desayuno en condiciones`,
         clear: "Recoger la mesa",
-      },
-      last: {
-        fetch: "Coger lo que queda en la caja abierta para el desayuno",
-        setOut: "Servir lo que queda: un desayuno escaso",
       },
       carries: {
         box: "Llevas el desayuno. Va en la mesa del vestíbulo",
-        rest: "Te queda media caja en las manos. Si te vas, se guarda para mañana",
+        rest: "Te queda el resto en las manos. Si te vas, se guarda para mañana",
       },
       isDue: "El desayuno aún no está servido. A las 9:30 se sirven solos.",
       isToClear: "Los platos siguen en la mesa del vestíbulo.",
-      hasHalf: "Hay media caja de comida abierta.",
+      left: ({ food, water, heads }) =>
+        `${heads} bocas. Raciones: ${food} de comida, ${water} de agua.`,
       says: {
         thin: [
           "¿Esto es el desayuno o una foto?",

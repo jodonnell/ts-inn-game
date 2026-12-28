@@ -3,7 +3,12 @@ import { stateOf } from "@/src/game/sim/check"
 import { TOWN_CONFIG as config } from "@/src/game/sim/config"
 import { HELP_THEMSELVES } from "@/src/game/sim/breakfast"
 import { DINNER } from "@/src/game/sim/dinner"
-import { PORTIONS, portionsOf, withEaten } from "@/src/game/sim/portions"
+import {
+  forBreakfast,
+  headsOf,
+  portionsOf,
+  withEaten,
+} from "@/src/game/sim/portions"
 import type { WholeState } from "@/src/game/sim/state"
 import { NO_INPUT } from "@/src/shared/sim/input"
 import { hasDined, isDinnerOn } from "@/src/sim/dinner"
@@ -35,27 +40,29 @@ describe.each([{ players: ["ann"] }, { players: ["ann", "bob"] }])(
       const over = after(atTime(first, DINNER.at + config.dinner.lasts + 5), 5)
       expect(isOn(over)).toBe(false)
       // Nobody has had breakfast on that day.
-      expect(over.town!.stock.food).toBe(start.town!.stock.food - 1)
+      const left = portionsOf(start.town!) - headsOf(start).length
+      expect(portionsOf(over.town!)).toBe(left)
       const next = until(before(atTime(over, 24 * 60 + 8 * 60)), isOn)
-      expect(next.town!.stock.food).toBe(start.town!.stock.food - 2)
+      expect(portionsOf(next.town!)).toBeLessThan(left)
     })
 
-    it("uses up one box a day together with breakfast, whoever sets that out", () => {
+    it("uses up one portion a day for each, together with breakfast, whoever sets that out", () => {
       const morning = after(
         atTime(begun(players), 24 * 60 + HELP_THEMSELVES - 1),
         1,
       )
       const had = portionsOf(morning.town!)
+      const { thin } = forBreakfast(headsOf(morning).length)
       const alone = until(
         morning,
         ({ town }) => town?.breakfast?.set !== undefined,
       )
       const evening = (state: WholeState) =>
         portionsOf(until(before(state), isOn).town!)
-      expect(evening(alone)).toBe(had - PORTIONS.box)
+      expect(evening(alone)).toBe(had - headsOf(morning).length)
       // A thin one makes it last for two days, with the dinners of both.
-      const town = withEaten(morning.town!, PORTIONS.thin, 3)
-      expect(evening({ ...morning, town })).toBe(had - PORTIONS.thin)
+      const town = withEaten(morning.town!, thin, headsOf(morning), 3)
+      expect(evening({ ...morning, town })).toBe(had - thin)
     })
 
     it("has guests ring for small things again, from the first that somebody saw", () => {

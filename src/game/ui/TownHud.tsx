@@ -10,6 +10,7 @@ import { isResident } from "@/src/game/sim/residents"
 import type { WholeState } from "@/src/game/sim/state"
 import type { Meanwhile } from "@/src/game/sim/meanwhile"
 import { numberOf } from "@/src/ui/hud/places"
+import type { AtBreakfast } from "@/src/game/sim/breakfast"
 import type { Act } from "@/src/game/sim/acts"
 import type { World } from "@/src/sim/world"
 import { Floating, overPerson } from "@/src/ui/Floating"
@@ -43,6 +44,17 @@ const createShown = (world: World, pictures: Pictures, id: string) => {
   }
 }
 
+const breakfastText = (
+  what: AtBreakfast,
+  { isLast, thin, more, left }: HomeHud["breakfast"],
+  does: HomeWords["breakfast"]["does"],
+): string => {
+  if (what === "setOut")
+    return does.setOut(Math.min(thin, left.food), more === 0)
+  if (what === "addRest") return does.addRest(more)
+  return what === "fetch" && isLast ? does.fetchLast : does[what]
+}
+
 const promptText = (
   act: Exclude<Act, { kind: "event" }>,
   text: TownWords,
@@ -52,9 +64,7 @@ const promptText = (
 ): string => {
   switch (act.kind) {
     case "breakfast":
-      return breakfast.isLast && (act.does === "fetch" || act.does === "setOut")
-        ? own.breakfast.last[act.does]
-        : own.breakfast.does[act.does]
+      return breakfastText(act.does, breakfast, own.breakfast.does)
     case "give":
       return own.favor.give(own.favor.things[act.what])
     case "talk":

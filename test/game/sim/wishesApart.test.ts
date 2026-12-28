@@ -5,7 +5,7 @@ import { stateOf } from "@/src/game/sim/check"
 import { TOWN_CONFIG as config } from "@/src/game/sim/config"
 import { comeIn, goOut } from "@/src/game/sim/leaving"
 import { isOut } from "@/src/game/sim/people"
-import { portionsOf, PORTIONS } from "@/src/game/sim/portions"
+import { portionsOf } from "@/src/game/sim/portions"
 import type { WholeState } from "@/src/game/sim/state"
 import { homeHudOf } from "@/src/game/ui/homeHud"
 import { packOf } from "@/src/outside/town/sim/packing"
@@ -96,7 +96,7 @@ describe.each([
     it("doesn't wait for who is out", () => {
       const late = after(withOneOut(morning(HELP_THEMSELVES - 1)), 50)
       expect(late.town!.breakfast?.set?.how).toBe("alone")
-      expect(portionsOf(late.town!)).toBe(PORTIONS.box)
+      expect(portionsOf(late.town!)).toBeLessThan(portionsOf(early.town!))
     })
   })
 

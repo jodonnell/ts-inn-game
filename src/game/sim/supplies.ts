@@ -1,20 +1,22 @@
 import { dayOf, minutesIntoDay, timeOf } from "@/src/sim/clock"
 import type { Config } from "@/src/sim/config"
-import { portionsOf } from "./portions"
+import {
+  ENOUGH_AT,
+  portionsOf,
+  withHad,
+  withoutAny,
+  type Used,
+} from "./portions"
+import { isResident, withResident } from "./residents"
 import type { WholeState } from "./state"
 
 /*
- * What the inn has of the food and the water that somebody brought home. A box of water is a
- * day for everybody, and used up in the morning. Food is set out: see breakfast.ts. Whoever is
- * there on a day without either minds it.
+ * What the inn has of the food and the water that somebody brought home. Water is handed out in
+ * the morning, a portion for each. Food is set out: see breakfast.ts, and who lives here takes what
+ * they didn't get of it as soon as there is some. Whoever has had none by noon minds it.
  */
 
-/** When on a day without they have had enough, in minutes after midnight. */
-const ENOUGH_AT = 12 * 60
-
-type Used = "food" | "water"
-
-/** What it does to a guest if there was none of it on a day. */
+/** What it does to somebody if there was none of it for them. */
 const MINDS = [
   ["food", "hungry"],
   ["water", "thirsty"],
@@ -22,26 +24,15 @@ const MINDS = [
 
 const isUp = (state: WholeState, config: Config): boolean =>
   minutesIntoDay(timeOf(state, config), config) >= config.bedtime.wakeAt
+const isNoon = (state: WholeState, config: Config): boolean =>
+  minutesIntoDay(timeOf(state, config), config) >= ENOUGH_AT
 
-/** Whether a box of it was opened today. */
-export const isSupplied = (
-  state: WholeState,
-  what: Used,
-  config: Config,
-): boolean => {
-  const { supplied } = state.town ?? {}
-  return (
-    supplied?.day === dayOf(timeOf(state, config), config) &&
-    supplied[what] === true
-  )
-}
-
-/** Whether somebody is up on a day for which there is none of it. */
+/** Whether somebody is up who has had none of it today, and there is none for them. */
 const isWithout = (state: WholeState, what: Used, config: Config): boolean =>
   isUp(state, config) &&
   state.town !== undefined &&
-  (what === "food" ? portionsOf(state.town) : state.town.stock[what]) === 0 &&
-  !isSupplied(state, what, config)
+  portionsOf(state.town, what) === 0 &&
+  withoutAny(state, what, config).length > 0
 
 export const hasNoFood = (state: WholeState, config: Config): boolean =>
   isWithout(state, "food", config)
@@ -49,42 +40,58 @@ export const hasNoFood = (state: WholeState, config: Config): boolean =>
 export const isDry = (state: WholeState, config: Config): boolean =>
   isWithout(state, "water", config)
 
-/** The guests who live here, once a morning has gone by without any food or water. */
+/** All who live here, once a morning has gone by without any food or water for them. */
 const withMinding = (state: WholeState, config: Config): WholeState => {
-  if (minutesIntoDay(timeOf(state, config), config) < ENOUGH_AT) return state
+  if (!isNoon(state, config)) return state
   return MINDS.reduce((now, [what, is]) => {
     if (!isWithout(now, what, config)) return now
+    const without = withoutAny(now, what, config)
     const minds = (guest: WholeState["guests"][number]) =>
-      guest.room !== null && guest.plan !== "out" && !guest[is]
-    if (!now.guests.some(minds)) return now
-    return {
-      ...now,
-      guests: now.guests.map((guest) =>
-        minds(guest) ? { ...guest, [is]: true } : guest,
-      ),
-    }
+      without.includes(guest.id) && guest.plan !== "out" && !guest[is]
+    const guests = now.guests.some(minds)
+      ? now.guests.map((guest) =>
+          minds(guest) ? { ...guest, [is]: true as const } : guest,
+        )
+      : now.guests
+    const town = without.filter(isResident).reduce((all, who) => {
+      const one = all.residents[who]!
+      return one[is] ? all : withResident(all, who, { ...one, [is]: true })
+    }, now.town!)
+    return guests === now.guests && town === now.town
+      ? now
+      : { ...now, guests, town }
   }, state)
 }
 
-/** The inn once a box of water has been opened for today. */
-const withWater = (state: WholeState, config: Config): WholeState => {
-  const { town } = state
-  if (!town || !isUp(state, config)) return state
-  if (town.stock.water === 0 || isSupplied(state, "water", config)) return state
+/** The inn once these have had a portion each, as far as there are any. */
+const withPortions = (
+  state: WholeState,
+  [what, is]: (typeof MINDS)[number],
+  who: readonly string[],
+  config: Config,
+): WholeState => {
+  const had = who.slice(0, portionsOf(state.town!, what))
+  if (had.length === 0) return state
   const day = dayOf(timeOf(state, config), config)
-  return {
-    ...state,
-    town: {
-      ...town,
-      stock: { ...town.stock, water: town.stock.water - 1 },
-      supplied: {
-        ...(town.supplied?.day === day && town.supplied),
-        ...{ day, water: true },
-      },
+  const town = had.filter(isResident).reduce(
+    (all, each) => {
+      const { [is]: before, ...one } = all.residents[each]!
+      return before ? withResident(all, each, one) : all
     },
-  }
+    withHad(state.town!, what, had.length, had, day),
+  )
+  return { ...state, town }
 }
 
 /** The inn after a step of living on what was brought home. */
-export const stepSupplies = (state: WholeState, config: Config): WholeState =>
-  withMinding(withWater(state, config), config)
+export const stepSupplies = (state: WholeState, config: Config): WholeState => {
+  if (!state.town || !isUp(state, config)) return state
+  const [food, water] = MINDS
+  const drunk = withPortions(
+    ...([state, water, withoutAny(state, "water", config), config] as const),
+  )
+  const hungry = isNoon(drunk, config)
+    ? withoutAny(drunk, "food", config).filter(isResident)
+    : []
+  return withMinding(withPortions(drunk, food, hungry, config), config)
+}

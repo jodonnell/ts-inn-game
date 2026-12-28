@@ -210,6 +210,13 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       armorerHasNoRoom: [
         "I can't hammer in a lobby. People are reading. Is there a room for me, with a table in it?",
       ],
+      armorerIsHungry: [
+        "I don't hammer on an empty stomach. I miss, and then it's my thumb.",
+      ],
+      armorerIsThirsty: ["Not a drop today. My mouth is as dry as a skillet."],
+      armorerInDark: [
+        "Who hammers in the dark is soon called Lefty. Bring me light first.",
+      ],
       armorerGetsRoom: [
         "A door of my own. And it shuts. I've had enough of windows for a while.",
         "The table is a bit low for hammering. You won't hear a thing. Well. You'll hear something.",
@@ -231,6 +238,15 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       bakerRests: ["I have been up since four. This is my evening."],
       bakerHasNoRoom: [
         "I can't bake after a night on a chair. Is there a bed to be had?",
+      ],
+      bakerIsHungry: [
+        "A baker with nothing to eat. People would laugh, if they had anything to eat.",
+      ],
+      bakerIsThirsty: [
+        "Dough is flour and water. So am I, it turns out. We're out of water.",
+      ],
+      bakerInDark: [
+        "In this dark I'd bake the salt and season with the flour.",
       ],
       bakerGetsRoom: [
         "A mattress. I had begun to think of sacks of rye as soft.",
@@ -333,8 +349,8 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
     uses: {
       medicine: "for whoever is hurt",
       flour: "a day of bread",
-      food: "a day of it for the guests",
-      water: "a day of it for the guests",
+      food: "four portions, one a day for each",
+      water: "four portions, one a day for each",
       fuel: "keeps the generator running for days, and the lights on",
       littleFuel: "keeps the generator running for a day",
       wood: "to build with, and for a larger backpack",
@@ -472,8 +488,8 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       days < 1
         ? "The generator won't last another day."
         : `The generator has fuel for ${days} ${days === 1 ? "day" : "days"}.`,
-    isDry: "There is no water. By noon the guests will mind.",
-    hasNoFood: "There is no food. By noon the guests will mind.",
+    isDry: "There isn't enough water. By noon somebody will mind.",
+    hasNoFood: "There isn't enough food. By noon somebody will mind.",
     opensAt: "Out by the front door from 6:00",
     isOpen: "Out by the front door, whenever you like.",
     resting: "Resting. Any step gets you up.",
@@ -608,6 +624,15 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       armorerHasNoRoom: [
         "No puedo dar martillazos en un vestíbulo. Hay gente leyendo. ¿Tiene una habitación para mí, con mesa?",
       ],
+      armorerIsHungry: [
+        "Con el estómago vacío no martilleo. Fallo, y entonces es mi pulgar.",
+      ],
+      armorerIsThirsty: [
+        "Hoy ni una gota. Tengo la boca más seca que una sartén.",
+      ],
+      armorerInDark: [
+        "A quien martillea a oscuras pronto lo llaman el Zurdo. Primero traiga luz.",
+      ],
       armorerGetsRoom: [
         "Una puerta mía. Y cierra. Ya he tenido bastantes ventanas por un tiempo.",
         "La mesa es algo baja para dar martillazos. No oirá nada. Bueno. Algo oirá.",
@@ -629,6 +654,15 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       bakerRests: ["Llevo en pie desde las cuatro. Esto es mi noche."],
       bakerHasNoRoom: [
         "No puedo hornear tras una noche en una silla. ¿Queda alguna cama?",
+      ],
+      bakerIsHungry: [
+        "Un panadero sin nada que comer. La gente se reiría, si tuviera qué comer.",
+      ],
+      bakerIsThirsty: [
+        "La masa es harina y agua. Yo también, por lo visto. Y no queda agua.",
+      ],
+      bakerInDark: [
+        "Con esta oscuridad hornearía la sal y echaría una pizca de harina.",
       ],
       bakerGetsRoom: [
         "Un colchón. Ya empezaba a parecerme blando un saco de centeno.",
@@ -731,8 +765,8 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
     uses: {
       medicine: "para quien está herido",
       flour: "pan para un día",
-      food: "para que coman los huéspedes un día",
-      water: "para que beban los huéspedes un día",
+      food: "cuatro raciones, una al día por cabeza",
+      water: "cuatro raciones, una al día por cabeza",
       fuel: "el generador anda varios días, y hay luz",
       littleFuel: "el generador anda un día",
       wood: "para hacer obras, y para una mochila más grande",
@@ -872,8 +906,8 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       days < 1
         ? "Al generador no le queda ni un día."
         : `El generador tiene para ${days} ${days === 1 ? "día" : "días"}.`,
-    isDry: "No hay agua. A mediodía los huéspedes se quejarán.",
-    hasNoFood: "No hay comida. A mediodía los huéspedes se quejarán.",
+    isDry: "No hay agua para todos. A mediodía alguien se quejará.",
+    hasNoFood: "No hay comida para todos. A mediodía alguien se quejará.",
     opensAt: "Desde las 6:00 se sale por la puerta principal",
     isOpen: "Sal por la puerta principal cuando quieras.",
     resting: "Descansando. Un paso y te levantas.",

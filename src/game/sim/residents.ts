@@ -1,6 +1,7 @@
 import { minutesIntoDay, timeOf } from "@/src/sim/clock"
 import { wayToBed, wayToDesk } from "@/src/sim/beds"
 import type { Config } from "@/src/sim/config"
+import { isPowerOut } from "@/src/sim/power"
 import { isKitchenOpen } from "@/src/sim/kitchen"
 import { seatWith, takenSeats, type Seat, type Seated } from "@/src/sim/seats"
 import type { Guest } from "@/src/sim/state"
@@ -26,7 +27,7 @@ type Whereabouts = "work" | "seat" | "bed"
 type Routine = readonly Readonly<{ from: number; at: Whereabouts }>[]
 
 /** What somebody can't do without who is to work. */
-export type Lack = "room"
+export type Lack = "room" | "food" | "water" | "light"
 /** What they are asked about by whoever comes by. */
 type Does = "work" | "rest" | "cannot" | "getsRoom" | Lack
 
@@ -73,7 +74,8 @@ export const RESIDENTS: Readonly<Record<RescuedId, Who>> = {
     says: {
       ...{ work: "armorerWorks", rest: "armorerRests" },
       ...{ cannot: "armorerRests", getsRoom: "armorerGetsRoom" },
-      room: "armorerHasNoRoom",
+      ...{ room: "armorerHasNoRoom", light: "armorerInDark" },
+      ...{ food: "armorerIsHungry", water: "armorerIsThirsty" },
     },
   },
   baker: {
@@ -97,7 +99,8 @@ export const RESIDENTS: Readonly<Record<RescuedId, Who>> = {
     says: {
       ...{ work: "bakerBakes", rest: "bakerRests" },
       ...{ cannot: "bakerHasNoOven", getsRoom: "bakerGetsRoom" },
-      room: "bakerHasNoRoom",
+      ...{ room: "bakerHasNoRoom", light: "bakerInDark" },
+      ...{ food: "bakerIsHungry", water: "bakerIsThirsty" },
     },
     saysAtWork: (town) =>
       (town.bread?.loaves ?? 0) > 0 || innHas(town, "flour") > 0
@@ -115,7 +118,15 @@ export const roomOf = (
 
 /** What one of them lacks to work, if anything. */
 export const lackOf = (state: WholeState, who: RescuedId): Lack | null =>
-  roomOf(state, who) === undefined ? "room" : null
+  roomOf(state, who) === undefined
+    ? "room"
+    : state.town?.residents[who]?.hungry
+      ? "food"
+      : state.town?.residents[who]?.thirsty
+        ? "water"
+        : isPowerOut(state)
+          ? "light"
+          : null
 
 /** Whether one of them who lives here is up to their work. */
 export const isAtIt = (

@@ -69,6 +69,8 @@ export const PANTRY = {
   about: { from: 20 * 60, until: 5 * 60 + 30 },
   /** eats then, */
   eats: 3 * 60,
+  /** so many, */
+  portions: 1,
   /** and that is told then. */
   told: 6 * 60 + 30,
   /** For so many steps it stays where it is before it goes on, */

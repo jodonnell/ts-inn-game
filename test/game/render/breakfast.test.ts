@@ -81,5 +81,5 @@ it("is no longer in the larder meanwhile, where an open box stands too", () => {
     ).length
   expect(boxes({})).toBe(2)
   expect(boxes(day({ carries: "ann" }))).toBe(1)
-  expect(boxes({ opened: PORTIONS.thin })).toBe(3)
+  expect(boxes({ opened: PORTIONS.box - 1 })).toBe(3)
 })
