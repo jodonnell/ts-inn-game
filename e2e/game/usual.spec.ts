@@ -6,7 +6,7 @@ import type { WholeState } from "@/src/game/sim/state"
 import { readSave, writeSave } from "@/src/save/format"
 import { innWorld } from "@/src/sim/rooms"
 import { expect, type Page } from "@playwright/test"
-import { holdClock } from "../helpers/fastGame"
+import { holdClock, letRun } from "../helpers/fastGame"
 import { areTogether, host, press, status, test } from "../helpers/friends"
 import { hasStarted } from "../helpers/newGame"
 
@@ -66,12 +66,17 @@ for (const [name, state] of PLACES)
       ALONE,
       writeSave(state),
     ] as const)
+    // It stands still as it is looked at: on a busy computer a fast game is soon past the
+    // time that one has in the street.
+    await page.addInitScript(() => (window.isClockHeld = true))
     await page.reload()
     await page.getByRole("button", { name: /^Continue/ }).press("Enter")
     await hasStarted(page)
     expect(sameIn(await now(page))).toEqual(sameIn(state))
 
     // And again, from what this game has kept by itself
+    await letRun([page], 10)
+    expect((await now(page)).step).toBeGreaterThan(state.step)
     await page.reload()
     await page.getByRole("button", { name: /^Continue/ }).press("Enter")
     await hasStarted(page)
