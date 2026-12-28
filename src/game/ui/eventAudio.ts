@@ -1,5 +1,7 @@
 import { Howl } from "howler"
+import car from "@/assets/sfx/car.wav"
 import cough from "@/assets/sfx/cough.wav"
+import ill from "@/assets/sfx/ill.wav"
 import patter from "@/assets/sfx/patter.wav"
 import siphon from "@/assets/sfx/siphon.wav"
 import knock from "@/assets/sfx/yard-knock.wav"
@@ -15,6 +17,9 @@ const NOISES: Readonly<Record<EventNoise, Noise>> = {
   siphons: { src: siphon, volume: 0.7 },
   // Made by scripts/make-cough.mjs
   coughs: { src: cough, volume: 0.6 },
+  // Both made by scripts/make-ill.mjs
+  coughsInBed: { src: ill, volume: 0.7 },
+  car: { src: car, volume: 0.6 },
   // Many small feet
   patters: { src: patter, volume: 0.7, rate: 1.5 },
 }
