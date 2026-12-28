@@ -60,11 +60,13 @@ export const OPENING = {
   /** The light of the next room comes on so long after that of the one before, for who sees it from afar. */
   spreads: 8,
   /**
-   * What is seen once the sign is switched on, in steps from then: the picture is on its way out to
-   * it until `arrives`, it lights up, the name comes at `named` and all is black from `fades` on.
+   * What is seen once the sign is switched on, in steps from then: the picture goes black from
+   * `leaves` on, and is outside from `cuts` on. It is on its way to the sign until `arrives`, that
+   * lights up, the name comes at `named` and all is black from `fades` on.
    */
   title: {
-    ...{ arrives: 90, lights: 100, named: 124, fades: 214, lasts: 236 },
+    ...{ leaves: 20, cuts: 32, arrives: 104 },
+    ...{ lights: 112, named: 136, fades: 226, lasts: 248 },
     /** A press before that is still the one at the switch. */
     holds: 12,
   },

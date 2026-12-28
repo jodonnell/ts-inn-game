@@ -59,13 +59,15 @@ const Skip = ({
   )
 }
 
-/** The name of the game over the sign, and the black after it. */
+/** The name of the game over the sign, and the black before and after it. */
 const Title = ({
   title,
 }: Readonly<{ title: NonNullable<OpeningHud["title"]> }>) => (
   <div className="opening-title">
-    {title !== "comes" && <h1>{GAME_NAME}</h1>}
-    {title === "fades" && <i aria-hidden />}
+    {(title === "named" || title === "fades") && <h1>{GAME_NAME}</h1>}
+    {(title === "leaves" || title === "comes" || title === "fades") && (
+      <i key={title} className={title} aria-hidden />
+    )}
   </div>
 )
 

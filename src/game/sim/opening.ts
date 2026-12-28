@@ -108,20 +108,11 @@ const FLICKERS = [
   { from: 10, until: 14 },
 ] as const
 
-/** What is drawn for the title: open doors all the way out, and the sign that lights up there. */
-const forTitle = (
-  { rooms, desk }: World,
-  { doors }: WholeState,
-  steps: number,
-  isCalm: boolean,
-): Partial<WholeState> => {
+/** Whether the sign is dark so many steps into the title: it is lit once the picture is there. */
+export const isSignOut = (steps: number, isCalm: boolean): boolean => {
   const on = steps - OPENING.title.lights
   const isOut = FLICKERS.some(({ from, until }) => on >= from && on < until)
-  const all = rooms[roomAt({ rooms }, desk)].doors
-  return {
-    doors: { ...doors, ...Object.fromEntries(all.map(({ id }) => [id, true])) },
-    ...((on < 0 || (isOut && !isCalm)) && { noVacancy: true }),
-  }
+  return on < 0 || (isOut && !isCalm)
 }
 
 /**
@@ -151,7 +142,9 @@ export const atNight = (
       slept >= OPENING.black && {
         power: { ...state.power!, out: step - slept + OPENING.fails },
       }),
-    ...(at === "title" && forTitle(world, state, now - since, isCalm)),
+    // Its light would come in by the window.
+    ...(at === "title" &&
+      isSignOut(now - since, isCalm) && { noVacancy: true }),
   }
 }
 

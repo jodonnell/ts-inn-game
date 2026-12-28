@@ -74,7 +74,7 @@
   font-style: italic;
 }
 
-/* The name of the game over the sign, and the black after it. */
+/* The name of the game over the sign, and the black before and after it. */
 .opening-title {
   position: fixed;
   inset: 0;
@@ -99,6 +99,18 @@
   inset: 0;
   background: #020308;
   animation: opening-comes 1s ease-in both;
+}
+.opening-title i.leaves {
+  animation-duration: 0.45s;
+}
+/* It is outside by now. */
+.opening-title i.comes {
+  animation: opening-goes 1s 0.15s ease-out both;
+}
+@keyframes opening-goes {
+  to {
+    opacity: 0;
+  }
 }
 @keyframes opening-comes {
   from {
