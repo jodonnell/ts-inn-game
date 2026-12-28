@@ -104,8 +104,8 @@ comes home with whoever found them, also if the other stays out. They don't come
 - Nobody sells a wing, a floor or a repair in a game with a town. The floors above aren't in it for now.
 - **Its rooms are for who lives here first** (`src/game/sim/wingRooms.ts`). One can be given to them just as it was found, while guests
   are given only one that is made up. Whoever has its key in hand sees a line round who has no room yet, or round the door
-  towards them. Who lives in one puts it in order by themselves by day, one thing after another, before their work.
-  Towels that were taken off the rail are hung up again once the inn has clean ones. Who has a room
+  towards them. Who lives in one puts it in order by themselves by day, one thing after another. Who is needed at work elsewhere in the inn, as in the
+  kitchen, does that first. Towels that were taken off the rail are hung up again once the inn has clean ones. Who has a room
   elsewhere stays there.
 - To try it: `?event=town-wing` begins at the way in, half cleared, with enough for the light and a room. `?event=town-wing-open`
   begins in the hallway once that is lit, with a room made up, one as it was found, and Ambrose without a room.

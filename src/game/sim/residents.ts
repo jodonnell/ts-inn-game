@@ -504,8 +504,17 @@ const stepOne = (
     const { place, through } = here
     return next({ ...rest, place, ...(through && { through }) })
   }
+  const work =
+    room !== undefined && at === "work" && isAtIt(state, who, config)
+      ? (worksAt?.(world, config, room, state) ?? null)
+      : null
+  // What others wait for comes first, but at work in their own room they can as well put that in order.
+  const isNeeded = work !== null && findRoom(world, work.beside) !== room
   const chore =
-    room !== undefined && at !== "bed" && lackOf(state, who) === null
+    room !== undefined &&
+    at !== "bed" &&
+    !isNeeded &&
+    lackOf(state, who) === null
       ? choreIn(world, state, room, config)
       : undefined
   const elsewhere = chore
@@ -514,9 +523,7 @@ const stepOne = (
       ? null
       : at === "bed"
         ? wayToBed(world, state.doors, room, one.place, config)
-        : isAtIt(state, who, config)
-          ? (worksAt?.(world, config, room, state) ?? null)
-          : null
+        : work
   const seat = seatWith(world, one.seat)
   const isOffFeetIn = downAt(world, state, who, config)
   if (!elsewhere && !seat) {

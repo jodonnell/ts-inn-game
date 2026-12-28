@@ -20,7 +20,7 @@ import type { WholeState } from "./state"
 /*
  * The rooms of the wing are the first that those who live here are offered, and are less work than
  * others: one is given to them as it was found, and whoever has it puts it in order by themselves, with what
- * they have. They do so by day, before anything else, one thing after another. A guest is only given one that is made up,
+ * they have. They do so by day, one thing after another, once they aren't needed at work elsewhere. A guest is only given one that is made up,
  * as any other room.
  */
 

@@ -5,7 +5,7 @@ import { TOWN_CONFIG as config } from "@/src/game/sim/config"
 import type { WholeState } from "@/src/game/sim/state"
 import { AIR, withAir } from "@/src/game/sim/air"
 import { burnsInADay, TANK } from "@/src/game/sim/generator"
-import { isAtIt, withRoomFor } from "@/src/game/sim/residents"
+import { isAtIt, isAtWork, withRoomFor } from "@/src/game/sim/residents"
 import { cutPower } from "@/src/sim/power"
 import { WING_TRIALS } from "@/src/game/sim/tryWing"
 import { choreIn, keyLeadsTo } from "@/src/game/sim/wingRooms"
@@ -143,6 +143,21 @@ describe("who lives in a room of the wing", () => {
     expect(stateOf(hung, innWorld)).toBe(hung)
     const none = { ...bare, laundry: { ...bare.laundry, towels: 0 } }
     expect(choreIn(inn, none, room, config)).toBeUndefined()
+  })
+
+  it("does their work first where that is elsewhere, and the room after it", () => {
+    const { [WHO]: one } = alone.town!.residents
+    const cook: WholeState = {
+      ...withTown(alone, { residents: { baker: one } }),
+      ...{ kitchen: { opensOn: 0 }, livedIn: { [room]: "baker" } },
+    }
+    const baking = after(atTime(cook, 13 * HOUR), 1500)
+    expect(isAtWork(inn, baking, "baker", config)).toBe(true)
+    expect(isInOrder(baking)).toBe(false)
+    const rests = until(
+      ...([atTime(baking, 16 * HOUR + 1), isInOrder, {}, 12000] as const),
+    )
+    expect(rests.town!.residents.baker).toBeDefined()
   })
 
   it("goes to work once it is done", () => {
