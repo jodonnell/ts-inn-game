@@ -1,12 +1,13 @@
 import {
   createYardView,
   type MinuteOf,
+  type NowOf,
+  type StrikesOf,
   type StreetPicture,
   type YardScreen,
 } from "@/src/outside/town/render/yardView"
 import type { HomeLook } from "@/src/outside/town/render/homeLook"
 import type { Looks } from "@/src/outside/combat/render/yard/looks"
-import { rainOn } from "@/src/outside/town/render/sky"
 import type { MenuControls } from "@/src/shared/session/devices"
 import type { Game } from "@/src/shared/session/localGame"
 import type { StreetState } from "@/src/outside/town/sim/state"
@@ -32,6 +33,8 @@ type YardOptions = Readonly<{
   game: Game<StreetState>
   /** What time it is in the town: see yardView.ts. */
   minuteOf?: MinuteOf
+  nowOf?: NowOf
+  strikesOf?: StrikesOf
   playerId: string
   /** What the player does in a fight, and their controls for all else. */
   fight: StreetControls
@@ -61,6 +64,8 @@ export const showYard = ({
   container,
   locale,
   minuteOf,
+  nowOf,
+  strikesOf,
   forStreet,
 }: YardOptions) => {
   const pictures = createPictures<StreetPicture>()
@@ -76,7 +81,7 @@ export const showYard = ({
     ...{ looks, home },
     ...{ playerId, container, locale, getFrame: game.getFrame },
     ...{
-      minuteOf,
+      ...{ minuteOf, nowOf, strikesOf },
       live: fight.live,
       aimsBy: fight.aimsBy,
       stillHere: game.stillHere,
@@ -91,6 +96,11 @@ export const showYard = ({
       townAudio?.follow(
         picture?.town?.night,
         ear && { map: mapOf(picture.yard.map), at: ear },
+      )
+      const { current } = game.getFrame()
+      placeAudio?.follow(
+        ...([current.weather, picture.weatherTime] as const),
+        strikesOf?.(current),
       )
       if (ear && placeAudio)
         placeAudio.stay(hummingIn(picture.yard.map, picture.town?.night), ear)
@@ -124,10 +134,7 @@ export const showYard = ({
     placeAudio?.dispose()
     const { yard, town } = game.getFrame().current
     const night = yard?.stroll?.night ?? town?.nights
-    placeAudio =
-      isShown && night !== undefined
-        ? createPlaceAudio({ rain: rainOn(night) })
-        : null
+    placeAudio = isShown && night !== undefined ? createPlaceAudio() : null
     stop = isShown
       ? fight.begin({
           aimAt: view.aimAt,

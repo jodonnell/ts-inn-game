@@ -22,7 +22,6 @@ import type {
   Troubles,
 } from "../state"
 import { frontDoorOf } from "../ways"
-import { rainOn } from "../weather"
 import { type World } from "../world"
 import {
   type Is,
@@ -164,7 +163,7 @@ export const eventsIn = (
   const isEvent = keyOf(
     Object.fromEntries(LATER_EVENTS.map(({ id }) => [id, true])),
   )
-  /** All that is drawn for a day is on it, and what comes in rain is in that. */
+  /** All that is drawn for a day is on it. */
   const isTroubles = where(
     recordOf<Troubles>({
       random: isRandom,
@@ -179,12 +178,6 @@ export const eventsIn = (
     }),
     ({ day, due }) =>
       idsOf(due).size === due.length &&
-      due.every(({ id, at }) => {
-        const comes = LATER_EVENTS.find((each) => each.id === id)?.comes
-        if (!comes || !("inRain" in comes)) return true
-        const rain = rainOn(day, config)
-        return rain !== undefined && at >= rain.from && at < rain.over
-      }) &&
       due.every(({ at }) => dayOf(at, config) === day),
   )
   const isCaller = keyOf(config.bookings.callers)

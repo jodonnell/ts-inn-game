@@ -53,7 +53,7 @@ const breezeAt = (step: number, { stepsPerSecond }: Config) => {
   return LULL + ((1 - LULL) * (1 + sum / BREEZE_SECONDS.length)) / 2
 }
 
-type Stormy = Pick<GameState, "stormIn">
+type Stormy = Pick<GameState, "stormIn" | "weather">
 
 /** How loud what goes on by itself is, after some steps of play, if it snows so hard. */
 export const outdoorsAt = (

@@ -41,7 +41,7 @@ const map = createLampMap(
 for (const step of map.light(lamps)) void step
 
 /** At night, and from when a day begins at each time that looks different */
-const SKIES = [0, 6, 7, 8, 12, 18, 19].map((hour) => skyAt(0, 0, hour * 60))
+const SKIES = [0, 6, 7, 8, 12, 18, 19].map((hour) => skyAt(hour * 60))
 const [BY_NIGHT] = SKIES
 /** Red, green and blue of what is painted there in this colour. */
 const seenOf = (

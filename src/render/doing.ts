@@ -18,7 +18,7 @@ import { moodOf } from "@/src/sim/personalities"
 import { isOnPhone } from "@/src/sim/phone"
 import { isShoutingAtOthers, rivalsOf } from "@/src/sim/quarrel"
 import type { GameState, Guest, Player } from "@/src/sim/state"
-import { nearnessOf } from "@/src/sim/storm"
+import { nearnessOf } from "@/src/shared/sim/lightning"
 import { surpriseOf } from "@/src/sim/surprise"
 import { isAtCoffee } from "@/src/sim/pot"
 import {

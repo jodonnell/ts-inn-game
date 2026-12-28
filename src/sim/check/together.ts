@@ -22,6 +22,7 @@ import { staffIn } from "../staff"
 import { isInSuite } from "../intruding"
 import { isKitchenOpen } from "../kitchen"
 import { isPassageOpen } from "../passage"
+import { LATER_EVENTS } from "../laterEvents"
 import { linenIdsOf, strippedIn } from "../linen"
 import { bagIdOf, bigBagIdOf, binHoldsOf, luggageIn } from "../litter"
 import { canHold, kindsHeldBy, type Carrier, type LooseKind } from "../loose"
@@ -46,6 +47,7 @@ import type {
 import { isDownstairs, isFetchingCoffee } from "../stays"
 import { OFFERS } from "../talking"
 import { towelIdsOf } from "../towels"
+import { rainOn } from "../weather"
 import { isLate } from "../wishes"
 import { middleOf, roomAt, type World } from "../world"
 import { idsOf } from "@/src/shared/sim/is"
@@ -712,6 +714,15 @@ const isCoffeeRight: Rule = ({ coffee }, state, config) =>
   coffee === undefined ||
   (state.fixtures[coffee.machine].cups ?? 0) <= cupsHeld(state, config)
 
+/** What comes only in rain is drawn for when it rains. */
+const areEventsInRain: Rule = (_, { troubles, weather }, config) =>
+  troubles.due.every(({ id, at }) => {
+    const comes = LATER_EVENTS.find((each) => each.id === id)?.comes
+    if (!comes || !("inRain" in comes)) return true
+    const rain = rainOn(troubles.day, config, weather)
+    return rain !== undefined && at >= rain.from && at < rain.over
+  })
+
 /** The roof leaks, and there are buckets, only on a day on which it does. */
 const areLeaksRight: Rule = (_, { troubles, leaks, buckets }) =>
   troubles.due.some(({ id }) => id === "roof-leaks") ||
@@ -746,7 +757,7 @@ const RULES: readonly Rule[] = [
     areTraysRight,
   ],
   ...[isDogRight],
-  ...[areLeaksRight],
+  ...[areEventsInRain, areLeaksRight],
 ]
 
 /** Whether all in a state goes together, whose parts are each right by themselves. */

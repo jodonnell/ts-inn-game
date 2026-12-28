@@ -6,10 +6,15 @@ import patter from "@/assets/sfx/patter.wav"
 import pump from "@/assets/sfx/pump.wav"
 import ring from "@/assets/sfx/ring.wav"
 import slam from "@/assets/sfx/slam.wav"
+import rumble from "@/assets/sfx/rumble.wav"
+import thunderclap from "@/assets/sfx/thunderclap.wav"
 import tubes from "@/assets/sfx/tubes.wav"
+import { airAt, thunderBetween } from "@/src/outside/town/render/air"
 import type { Heard } from "@/src/outside/town/render/life"
 import type { Hum } from "./humming"
 import type { Point } from "@/src/shared/sim/places"
+import type { Strike } from "@/src/shared/sim/lightning"
+import type { Weather } from "@/src/shared/sim/weather"
 
 /* What the town itself is heard by, besides a fight and what players do in it: see yardAudio.ts and townAudio.ts. */
 
@@ -43,20 +48,50 @@ const loudAt = (what: Hum["what"], far: number) => {
   return ((volume * half) / (half + far)) * Math.max(0, 1 - far / most)
 }
 
-export const createPlaceAudio = ({ rain }: Readonly<{ rain: number }>) => {
+/** How loud rain is that is as hard as it gets. */
+const RAIN = 0.3
+/** From strikes at least this near, thunder cracks before it rolls. */
+const CRACKS = 0.5
+
+export const createPlaceAudio = () => {
   const howls = Object.fromEntries(
     Object.entries(NOISES).map(([what, { src, volume }]) => [
       what,
       new Howl({ src: [src], volume }),
     ]),
   ) as Record<Heard["what"], Howl>
-  const falls =
-    rain > 0
-      ? new Howl({ src: [patter], volume: 0.3 * rain, loop: true })
-      : null
-  falls?.play()
+  const thunder = {
+    near: new Howl({ src: [thunderclap], volume: 0.6 }),
+    far: new Howl({ src: [rumble], volume: 0.45 }),
+  }
+  /** The rain, once there has been any, and how loud it is. */
+  let falls: Readonly<{ howl: Howl; id: number }> | null = null
+  /** Up to when thunder was heard. */
+  let heardBy: number | null = null
   const hums = new Map<Hum["what"], Readonly<{ howl: Howl; id: number }>>()
   return {
+    /** To be told in every picture what weather it is, and at what time: see air.ts. */
+    follow(
+      weather: Weather | undefined,
+      now: number,
+      strikes?: readonly Strike[],
+    ) {
+      const { rain } = airAt(weather, now, true)
+      if (rain > 0 && !falls) {
+        const howl = new Howl({ src: [patter], volume: 0, loop: true })
+        falls = { howl, id: howl.play() }
+      }
+      if (rain > 0) falls!.howl.volume(RAIN * rain, falls!.id)
+      else if (falls) {
+        falls.howl.unload()
+        falls = null
+      }
+      for (const near of thunderBetween(
+        ...([weather, heardBy ?? now, now, strikes] as const),
+      ))
+        thunder[near >= CRACKS ? "near" : "far"].play()
+      heardBy = now
+    },
     /** Plays it as heard from where this player is. */
     hear({ what, x, z }: Heard, from: Point) {
       const far = Math.hypot(x - from.x / TILE, z - from.y / TILE)
@@ -91,8 +126,8 @@ export const createPlaceAudio = ({ rain }: Readonly<{ rain: number }>) => {
     },
     dispose() {
       const going = [...hums.values()].map(({ howl }) => howl)
-      for (const howl of [...Object.values(howls), falls, ...going])
-        howl?.unload()
+      const all = [...Object.values(howls), ...Object.values(thunder)]
+      for (const howl of [...all, falls?.howl, ...going]) howl?.unload()
     },
   }
 }

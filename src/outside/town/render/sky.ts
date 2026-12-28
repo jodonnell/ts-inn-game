@@ -1,19 +1,22 @@
 import { Color } from "three"
 import { MINUTES_PER_DAY } from "@/src/shared/sim/pace"
+import { HOURS } from "@/src/shared/sim/hours"
 import { DAY, MINUTES_PER_SECOND } from "@/src/outside/town/sim/hours"
+import type { Air } from "./air"
 
 /*
  * The sky at each time of the day, by the clock of the inn. By day it is hazy, with light from
- * all over and hardly a shadow, and never sunny. It rains on some of the days on
- * which one goes out, whatever the hour.
+ * all over and hardly a shadow, and never sunny. How hard it rains, and lightning, are up to
+ * the weather: see air.ts.
  */
 
-const RAINS: ReadonlySet<number> = new Set([2, 5, 7])
 /** On a stroll without any hour it dawns from then on, and is as good as day then, in seconds. */
 const STROLL = { from: 9 * 60, to: 14 * 60 }
 
-/** How hard it rains on a night, from 0 to 1. */
-export const rainOn = (night: number) => (RAINS.has(night % 8) ? 0.8 : 0)
+/** Rain as hard as this takes as much of the light as is said below. */
+const HARD = 0.85
+/** What lightning adds: so much light, and this colour, by so much, to all that is far. */
+const LIGHTNING = { light: 1.7, haze: new Color(0x9db0e0), share: 0.45 }
 
 /** What is as far between two times as their share says. */
 type Mixed = Readonly<{
@@ -89,15 +92,15 @@ const DUSK: Hour = {
 }
 
 /** What it is like at these minutes after midnight. In between it goes over from one to the next. */
-const HOURS: readonly (readonly [minute: number, is: Hour])[] = [
-  [DAY.closes - MINUTES_PER_DAY, NIGHT],
-  [DAY.dawn - MINUTES_PER_DAY, DAWN],
-  [6 * 60, MORNING],
-  [8 * 60, MURKY],
-  [17 * 60, MURKY],
-  [18 * 60 + 50, DUSK],
-  [DAY.evening, NIGHT],
-  [DAY.closes, NIGHT],
+const SKIES: readonly (readonly [minute: number, is: Hour])[] = [
+  [HOURS.lightens, NIGHT],
+  [HOURS.dawn, DAWN],
+  [HOURS.morning, MORNING],
+  [HOURS.day, MURKY],
+  [HOURS.dims, MURKY],
+  [HOURS.dusk, DUSK],
+  [HOURS.night, NIGHT],
+  [HOURS.lightens + MINUTES_PER_DAY, NIGHT],
 ]
 
 const shareOf = (now: number, from: number, to: number) => {
@@ -116,29 +119,30 @@ export const minuteAfter = (
   return DAY.closes + share * (DAY.dawn - DAY.closes)
 }
 
-/**
- * `since` is for how many seconds somebody has been out, and `minute` what time it is, after
- * any midnight.
- */
-export const skyAt = (night: number, since: number, minute: number): Sky => {
-  const isWet = RAINS.has(night % 8)
-  const [[first]] = HOURS
+/** `minute` is what time it is, after any midnight. */
+export const skyAt = (
+  minute: number,
+  { rain, flash }: Air = { rain: 0, flash: 0 },
+): Sky => {
+  const clouds = rain / HARD
+  const [[first]] = SKIES
   const now = first + ((minute - first + MINUTES_PER_DAY) % MINUTES_PER_DAY)
-  const next = HOURS.findIndex(([at]) => at > now)
-  const [[from, one], [to, other]] = [HOURS[next - 1], HOURS[next]]
+  const next = SKIES.findIndex(([at]) => at > now)
+  const [[from, one], [to, other]] = [SKIES[next - 1], SKIES[next]]
   const share = shareOf(now, from, to)
   const color = (of: Colors) => one[of].clone().lerp(other[of], share)
   const mix = (of: Exclude<keyof Hour, Colors>) =>
     one[of] + (other[of] - one[of]) * share
+  const far = (of: "haze" | "mirrored") =>
+    color(of).lerp(LIGHTNING.haze, flash * LIGHTNING.share)
   return {
     ...{ sky: color("sky"), earth: color("earth"), moon: color("moon") },
-    ...{ haze: color("haze"), mirrored: color("mirrored"), gap: color("gap") },
-    light: mix("light") - (isWet ? 0.12 : 0),
-    moonlight: mix("moonlight") - (isWet ? mix("clouded") : 0),
-    mist: mix("mist") * (isWet ? 0.7 : 1),
+    ...{ haze: far("haze"), mirrored: far("mirrored"), gap: color("gap") },
+    light: mix("light") - 0.12 * clouds + flash * LIGHTNING.light,
+    moonlight: mix("moonlight") - mix("clouded") * clouds,
+    mist: mix("mist") * (1 - 0.3 * clouds),
     ...{ shadows: mix("shadows"), lamps: mix("lamps"), glow: mix("glow") },
     ...{ exposure: mix("exposure"), day: mix("day") },
-    // Showers come and go.
-    rain: isWet ? 0.55 + 0.45 * Math.sin(since * 0.02 + night) : 0,
+    rain,
   }
 }

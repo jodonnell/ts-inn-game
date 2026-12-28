@@ -291,7 +291,8 @@ describe("the light", () => {
       show({ ...still(game({ ann: hall }, { step })), alpha }, "ann")
       return lampsIn(scene)[0].intensity
     }
-    const step = hoursIn(24 + 2)
+    // While it still gets lighter in the morning
+    const step = hoursIn(24 + 1)
     expect(levelAt(step, 0.5)).toBeLessThan(levelAt(step, 0))
     expect(levelAt(step, 0.5)).toBeGreaterThan(levelAt(step + 1, 0))
   })

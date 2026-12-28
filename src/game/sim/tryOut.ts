@@ -5,7 +5,9 @@ import type { MapId } from "@/src/outside/combat/sim/yard/arena"
 import type { World } from "@/src/sim/world"
 import { chance } from "@/src/outside/combat/sim/yard/chance"
 import { firstYard } from "@/src/outside/combat/sim/yard/create"
+import { WET_STROLLS } from "./config"
 import type { WholeState } from "./state"
+import { weatherFrom, withWeather } from "./weather"
 
 /*
  * Games that are a fight from the start, to try that out: see barTryOut.ts for another such
@@ -42,11 +44,15 @@ export const strollInTown = (
   }>,
 ): WholeState => {
   const game = createGame(world, options)
-  const which = night ?? chance(options.seed, "night", 0, NIGHTS)
+  const which = (night ?? chance(options.seed, "night", 0, NIGHTS)) % NIGHTS
   const stroll = {
-    night: which % NIGHTS,
+    night: which,
     ...(isQuiet && { quiet: true as const }),
     ...(hour !== undefined && { minute: Math.floor(hour * 60) }),
   }
-  return { ...game, yard: firstStroll(stroll, { ...options, step: game.step }) }
+  const yard = firstStroll(stroll, { ...options, step: game.step })
+  return withWeather(
+    { ...game, weather: weatherFrom(options.seed), yard },
+    WET_STROLLS.has(which) ? "rain" : "dry",
+  )
 }

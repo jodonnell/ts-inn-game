@@ -44,6 +44,9 @@ import {
 } from "@/src/outside/combat/render/raid/raidView"
 import type { SpacePoint } from "@/src/shared/render/space"
 import { createSurfaces } from "@/src/shared/render/surfaces"
+import { buildTime } from "./buildTime"
+import type { Strike } from "@/src/shared/sim/lightning"
+import { airAt } from "./air"
 import { createCurtain } from "./curtain"
 import type { Heard } from "./life"
 import { lightInTown } from "./material"
@@ -96,21 +99,22 @@ const APART = 170
 const MUZZLE = { bright: 15, fades: 0.06 }
 
 const STEPS = STEPS_PER_SECOND
-/** The inn's door in the town. */
-/** So long a town may be built in each picture, in ms. */
-const BUILDS = 12
-/** and so long while something else is seen: people are still at the inn. */
-const BUILDS_ASIDE = 3
-
 /** A picture of the street, or of any other fight, that was drawn. */
 export type StreetPicture = YardPicture &
   Readonly<{
     /** What else there is of a night in the town, and how late it is: see `minuteOf`. */
     town?: StreetState["town"]
     minute: number
+    /** The same by the clock that the weather goes by: see `NowOf`. */
+    weatherTime: number
   }>
 
 export type MinuteOf = (state: StreetState) => number
+/** What time it is by the clock that the weather goes by, a part of a step later. */
+export type NowOf = (state: StreetState, ahead: number) => number
+
+/** The lightning there is about now, in steps as in weather.ts, if it isn't only the storm's. */
+export type StrikesOf = (state: StreetState) => readonly Strike[]
 
 type Options = Readonly<{
   looks: Looks
@@ -124,6 +128,8 @@ type Options = Readonly<{
   }>
   /** What time it is, in minutes after midnight, or on past that until the morning. */
   minuteOf?: MinuteOf
+  nowOf?: NowOf
+  strikesOf?: StrikesOf
   /** What this player does right now, between two steps. */
   live: () => FightingInput
   aimsBy: () => "mouse" | "stick"
@@ -157,17 +163,13 @@ const isWithoutCard = (renderer: WebGLRenderer) => {
   return isDrawnBySoftware(String(name))
 }
 
-/** How late it is in the town, by its nights or by how long a stroll has gone on. */
+/** How late it is in the town, by the clock or by how many seconds a stroll has gone on. */
 const skyTimeOf = (
   state: StreetState,
-  yard: Yard,
+  { stroll }: Yard,
   since: number,
   minuteOf: MinuteOf,
-) => ({
-  since,
-  night: yard.stroll?.night ?? state.town?.nights ?? 0,
-  minute: yard.stroll ? minuteAfter(yard.stroll, since) : minuteOf(state),
-})
+) => (stroll ? minuteAfter(stroll, since) : minuteOf(state))
 
 /** All that is made for a town before it is seen, bit by bit. */
 const buildTown = function* (town: TownScene) {
@@ -182,6 +184,8 @@ export const createYardView = ({
   playerId,
   getFrame,
   minuteOf = () => 0,
+  nowOf = () => 0,
+  strikesOf,
   live,
   aimsBy,
   container,
@@ -227,10 +231,18 @@ export const createYardView = ({
     ...{ x: door.x + door.width / 2, y: 1, z: door.y + door.depth / 2 },
   }
   const curtain = town && createCurtain(container, locale)
-  /** Has the inn out there be as large as it is by now. */
-  const standAsNow = () =>
-    (home && town?.stand((part) => home.isBuilt(part, getFrame().current))) ??
-    null
+  /**
+   * Has the inn out there be as large and as lit as it is by now. What was bought opens in a
+   * morning, long before anybody goes out, but its power can go at any time.
+   */
+  const standAsNow = (isOut = false) => {
+    if (!home || !town) return null
+    const { current } = getFrame()
+    const parts = isOut
+      ? null
+      : town.stand((part) => home.isBuilt(part, current))
+    return town.power(home.isDark(current)) ?? parts
+  }
   standAsNow()
   /** A town is built from picture to picture, and drawn when that is done. */
   let building: Generator<void, void> | null = town ? buildTown(town) : null
@@ -535,7 +547,14 @@ export const createYardView = ({
       const seen = (id: string) => shown.get(id) ?? []
       const { exposure, day } = town.show({
         ...{ time: now / STEPS, passed: seconds, middle: view.middle },
-        ...skyTimeOf(current, yard, (now - yard.phase.since) / STEPS, minuteOf),
+        minute: skyTimeOf(
+          ...([current, yard, (now - yard.phase.since) / STEPS] as const),
+          minuteOf,
+        ),
+        ...airAt(
+          ...([current.weather, nowOf(current, alpha)] as const),
+          ...([motion.matches, strikesOf?.(current)] as const),
+        ),
         own: own && inTiles(own),
         players: Object.keys(yard.fighters).flatMap(seen),
         // Who only stands somewhere isn't given away by a roof that opens.
@@ -548,7 +567,11 @@ export const createYardView = ({
       renderer.toneMappingExposure = EXPOSURE * exposure
       raid?.lighten(day)
       const { uFlick, uLit } = town.uniforms
-      sign?.show(home!.isFull(current), uFlick.value.x * uLit.value.y)
+      sign?.show(
+        home!.isFull(current),
+        uFlick.value.x * uLit.value.y,
+        town.isDark(),
+      )
       if (doorAt) curtain?.showHome(yardToScreen(view, doorAt), size)
     }
     // Both go across the screen, so that it shakes the same each way.
@@ -562,6 +585,7 @@ export const createYardView = ({
     drawScene()
     onDraw?.({
       minute: minuteOf(current),
+      weatherTime: nowOf(current, alpha),
       ...{
         arena,
         yard,
@@ -618,12 +642,26 @@ export const createYardView = ({
     await compiled
     target?.dispose()
   }
+  /** Goes on with what is built for so many ms, and says whether that is done. */
+  const goOn = (ms: number): boolean => {
+    if (!building) return true
+    const until = performance.now() + ms
+    while (performance.now() < until)
+      if (building.next().done) {
+        building = null
+        raid?.cover(scene)
+        return true
+      }
+    return false
+  }
   const getReady = () => {
     if (isGettingReady) return
     isGettingReady = true
     const show = () => {
       if (isGone) return
       isReady = true
+      // The power of the inn may have gone out meanwhile.
+      goOn(Infinity)
       takeIn()
       curtain?.lift()
     }
@@ -637,20 +675,19 @@ export const createYardView = ({
   canvas.addEventListener("webglcontextrestored", onRestored)
 
   let nextFrame = 0
+  /** Whether what is built has begun while one is out there, and sees it as it was until then. */
+  let isNew = false
   const onFrame = (at: number) => {
     nextFrame = requestAnimationFrame(onFrame)
     const isOut = getFrame().current.yard !== undefined
     // Not in the middle of the hosting, as it takes long: once they are out there.
     if (!isReady && isOut) curtain?.drop()
-    // What was bought opens in a morning, so it is lit long before anybody goes out.
-    if (!building && !isOut) building = standAsNow()?.() ?? null
-    if (building) {
-      const until = performance.now() + (isOut ? BUILDS : BUILDS_ASIDE)
-      while (performance.now() < until && !building.next().done);
-      if (performance.now() >= until) return
-      building = null
-      raid?.cover(scene)
+    if (!isOut) isNew = false
+    if (!building) {
+      building = standAsNow(isOut)?.() ?? null
+      isNew = building !== null && isOut && isReady
     }
+    if (!goOn(buildTime({ isOut, isReady, isNew })) && !isNew) return
     if (!isOut) return
     if (!isReady) return getReady()
     if (onlyStep === undefined)

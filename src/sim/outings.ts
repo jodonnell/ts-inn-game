@@ -223,7 +223,7 @@ export const goForWalk = (
 
 type Around = Pick<
   GameState,
-  "step" | "guests" | "mice" | "innOwns" | "random" | "stormIn"
+  ("step" | "guests" | "mice" | "innOwns" | "random") | ("stormIn" | "weather")
 >
 
 /** One who stays in, once it is time for them to go, if they still can. */
@@ -252,7 +252,7 @@ const setOut = (
 
 /** One who is out. In the rain they get wet, and leave a little mud as they come in. */
 const comeHome = (
-  inn: Pick<GameState, "innOwns" | "stormIn">,
+  inn: Pick<GameState, "innOwns" | "stormIn" | "weather">,
   guest: Guest,
   step: number,
   now: number,

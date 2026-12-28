@@ -14,6 +14,8 @@ export type HomeLook = Readonly<{
   >
   /** Whether that says NO VACANCY. */
   isFull: (state: StreetState) => boolean
+  /** Whether nothing of it shines, as it has no power. */
+  isDark: (state: StreetState) => boolean
   /** Whether it has a part by now that can be bought. */
   isBuilt: (part: PartId, state: StreetState) => boolean
 }>

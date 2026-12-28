@@ -1,3 +1,4 @@
+import type { Weather } from "@/src/shared/sim/weather"
 import type { RegularId } from "./config/bar"
 import type {
   Nature,
@@ -883,6 +884,11 @@ export type GameState = Readonly<{
   buckets: Readonly<Record<string, Bucket>>
   /** It is null on all days on which it doesn't storm so, and once it is over. */
   stormIn: StormIn | null
+  /**
+   * What the weather is, for the inn and all around it. In a game without it the inn has what
+   * is planned in its config: see storm.ts.
+   */
+  weather?: Weather
   /**
    * Until when one of the guests is to be a thief as soon as one can be, in minutes since
    * the game's first midnight. It is missing but on such a day: see thief.ts.

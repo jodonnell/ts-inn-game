@@ -1,11 +1,12 @@
 import { expect, it } from "vitest"
 import { DAY } from "@/src/outside/town/sim/hours"
-import { minuteAfter, rainOn, skyAt } from "@/src/outside/town/render/sky"
+import { minuteAfter, skyAt } from "@/src/outside/town/render/sky"
+import { HOURS } from "@/src/shared/sim/hours"
 import { MINUTES_PER_DAY } from "@/src/shared/sim/pace"
 
 const HOUR = 60
-const at = (hour: number) => skyAt(0, 0, hour * HOUR)
-const nightOut = skyAt(0, 0, DAY.evening)
+const at = (hour: number) => skyAt(hour * HOUR)
+const nightOut = skyAt(DAY.evening)
 /** What the sky and the sun or moon give together. */
 const allLight = ({ light, moonlight }: ReturnType<typeof skyAt>) =>
   light + moonlight
@@ -15,7 +16,7 @@ const brightOf = ({ r, g, b }: Readonly<{ r: number; g: number; b: number }>) =>
 
 it("is the same night from when it is dark until it dawns", () => {
   for (const hour of [21, 23.5, 24, 25.9])
-    expect(skyAt(0, 0, hour * HOUR)).toEqual(nightOut)
+    expect(skyAt(hour * HOUR)).toEqual(nightOut)
   // Whether past midnight one counts on or anew
   expect(at(1)).toEqual(at(25))
   // As it has always been
@@ -25,8 +26,7 @@ it("is the same night from when it is dark until it dawns", () => {
 })
 
 it("dawns a little before one is warned of it, and more from then on", () => {
-  const lighterAt = (minute: number) =>
-    skyAt(0, 0, minute).light - nightOut.light
+  const lighterAt = (minute: number) => skyAt(minute).light - nightOut.light
   const warned = lighterAt(DAY.warns)
   expect(warned).toBeGreaterThan(0)
   expect(warned).toBeLessThan(lighterAt((DAY.warns + DAY.dawn) / 2))
@@ -84,7 +84,7 @@ it("has water that is no lamp by day: darker than the haze over it", () => {
 it("gets lighter from six on and darker all evening, with no leaps in between", () => {
   const every = 5
   const all = Array.from({ length: MINUTES_PER_DAY / every + 1 }, (_, i) =>
-    skyAt(0, 0, i * every),
+    skyAt(i * every),
   )
   all.slice(1).forEach((next, i) => {
     const last = all[i]
@@ -107,6 +107,16 @@ it("gets lighter from six on and darker all evening, with no leaps in between", 
     expect(brightOf(at(to).haze)).toBeLessThan(brightOf(at(from).haze))
 })
 
+it("is night and day at the hours that all go by", () => {
+  const { lightens, day, dims, night } = HOURS
+  expect(skyAt(lightens)).toEqual(skyAt(night))
+  expect(skyAt(lightens + 30)).not.toEqual(skyAt(night))
+  expect(skyAt(dims)).toEqual(skyAt(day))
+  expect(skyAt(dims + 30)).not.toEqual(skyAt(day))
+  // One goes out and comes home by them too.
+  expect([DAY.evening, DAY.dawn]).toEqual([night, HOURS.dawn + MINUTES_PER_DAY])
+})
+
 it("dawns on a stroll too, for who stays out long, and then goes no further", () => {
   expect(minuteAfter({}, 0)).toBe(DAY.closes)
   expect(minuteAfter({}, 60 * 60)).toBe(DAY.dawn)
@@ -121,11 +131,26 @@ it("goes by the clock of the inn on a stroll that begins at some hour", () => {
   )
 })
 
-it("is dry on the first night out, and by day it rains less brightly than it is", () => {
-  expect(rainOn(1)).toBe(0)
-  expect(skyAt(1, 0, 0).rain).toBe(0)
-  const wet = skyAt(2, 0, 12 * HOUR)
-  expect(wet.rain).toBeGreaterThan(0)
-  expect(allLight(wet)).toBeLessThan(allLight(skyAt(1, 0, 12 * HOUR)))
-  expect(wet.moonlight).toBeGreaterThan(0)
+it("rains as hard as it is told, and is the darker for it, but never dark", () => {
+  for (const hour of [2, 7, 12, 19]) {
+    const [dry, light, hard] = [0, 0.3, 1].map((rain) =>
+      skyAt(hour * HOUR, { rain, flash: 0 }),
+    )
+    expect([dry, light, hard].map(({ rain }) => rain)).toEqual([0, 0.3, 1])
+    expect(allLight(light)).toBeLessThan(allLight(dry))
+    expect(allLight(hard)).toBeLessThan(allLight(light))
+    expect(hard.moonlight).toBeGreaterThan(0)
+    expect(allLight(hard)).toBeGreaterThan(allLight(dry) / 2)
+  }
+})
+
+it("gets lighter with lightning, most of all at night", () => {
+  const moreAt = (hour: number) => {
+    const [dark, lit] = [0, 1].map((flash) =>
+      skyAt(hour * HOUR, { rain: 1, flash }),
+    )
+    return allLight(lit) / allLight(dark)
+  }
+  expect(moreAt(12)).toBeGreaterThan(1)
+  expect(moreAt(23)).toBeGreaterThan(moreAt(12))
 })
