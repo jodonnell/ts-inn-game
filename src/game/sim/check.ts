@@ -84,7 +84,7 @@ const townIn = (world: World): Is<Town> => {
         recordOf<Before>({
           guests: listed(orNull(isId)),
           ...{ isDark: maybe(isTrue), isFireLow: maybe(isTrue) },
-          isAirBad: maybe(isTrue),
+          ...{ isAirBad: maybe(isTrue), lost: maybe(isLootList) },
         }),
       ),
     ),

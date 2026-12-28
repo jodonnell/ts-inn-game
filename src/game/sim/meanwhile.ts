@@ -4,6 +4,7 @@ import { isFireLow } from "@/src/sim/fire"
 import { isPowerOut } from "@/src/sim/power"
 import { isAtFrontDesk } from "@/src/sim/standing"
 import type { Guest } from "@/src/sim/state"
+import type { LootId } from "@/src/outside/town/sim/place"
 import { airIs } from "./air"
 import { isOut } from "./people"
 import type { WholeState } from "./state"
@@ -22,6 +23,8 @@ export type Before = Readonly<{
   isDark?: true
   isFireLow?: true
   isAirBad?: true
+  /** What the guests have taken along since, if there was no air left: see noAir.ts. */
+  lost?: readonly LootId[]
 }>
 export type Meanwhile = Readonly<{
   /** How many stand at the desk now. */
@@ -105,7 +108,9 @@ export const withMeanwhile = (
   const news = told.flatMap(([id, before]) => {
     const own = town.news?.[id]
     const meanwhile = meanwhileIn(state, before, config)
-    return own ? [[id, { ...own, meanwhile, at: state.step }] as const] : []
+    const { lost } = before
+    const now = { ...own, meanwhile, at: state.step, ...(lost && { lost }) }
+    return own ? [[id, now] as const] : []
   })
   const { before: _, ...rest } = town
   void _

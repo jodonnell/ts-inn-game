@@ -210,7 +210,7 @@ A backpack has 8 places, or 12. Things take 1, 2 or 4 of them. "All" takes what 
   `src/sim/badAir.ts`, which is told how bad it is in each step, and knows nothing of why. The picture gets pale at its edges. The slip says so, but only once it isn't good, and so is who is out told.
 - **No air** is a setback, and nobody dies (`src/game/sim/noAir.ts`). The guests help each other out and leave without paying, with half
   of the food, water and fuel. Whoever was at the inn wakes up in bed the next morning, and the air is good again. There is always a can left if the tank is empty, and
-  food and water for that day. Who is out just then stays out there, and hears of it at home.
+  food and water for that day. Who is out just then stays out there, and is told at home what is gone.
 - `?event=town-bad-air` and `?event=town-no-air` begin shortly before each.
 
 ### A surge

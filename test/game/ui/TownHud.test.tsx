@@ -138,6 +138,14 @@ it("says what is missing for who wakes up after there was no air left", () => {
   expect(shows([])).toContain(text.news.unpaid)
 })
 
+it("says that there was no air left to who comes home after it", () => {
+  const news = { kind: "home", brought: [], at: 1, lost: ["water"] } as const
+  mount(withTown(begun(), { news: { ann: news } }))
+  const shown = document.querySelector(".town-news")!.textContent
+  expect(shown).toContain(text.news.noAirLeft)
+  expect(shown).toContain(text.news.lost([text.loot.water]))
+})
+
 it.each([
   ["water", text.isDry],
   ["food", text.hasNoFood],

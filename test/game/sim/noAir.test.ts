@@ -180,9 +180,11 @@ describe("no air for two", () => {
     expect(now.players[0].inBed).toBeDefined()
     const home = after(comeIn(innWorld, now, ["ben"], "home", CONFIG), 1)
     expect(isUp("ben")(home)).toBe(true)
-    const { kind, meanwhile } = home.town!.news!.ben
+    const { kind, meanwhile, lost } = home.town!.news!.ben
     expect(kind).toBe("home")
     expect(meanwhile!.left.length).toBeGreaterThan(0)
+    expect(lost).toEqual(now.town!.news!.ann.lost)
+    expect(stateOf(now, innWorld)).not.toBeNull()
   })
 
   it("happens with both out as well, and neither falls", () => {
@@ -194,6 +196,8 @@ describe("no air for two", () => {
     expect(now.town!.stock.water).toBeLessThan(HAS.water)
     expect(lodgers(now).every(({ plan }) => plan === "leave")).toBe(true)
     expect(airOf(after(now, 20))).toBeGreaterThan(airOf(now))
+    const home = after(comeIn(innWorld, now, ["ben"], "home", CONFIG), 1)
+    expect(home.town!.news!.ben.lost).toContain("water")
   })
 })
 

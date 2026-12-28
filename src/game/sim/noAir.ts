@@ -113,7 +113,23 @@ const deserted = (world: World, state: WholeState): WholeState => {
   )
 }
 
-/** The state with whoever is at the inn in bed until the next morning, and told of it there. */
+/** What was before whoever is out left, with what has gone missing since. */
+const withLost = (
+  before: Town["before"],
+  lost: readonly LootId[],
+): Town["before"] =>
+  before &&
+  Object.fromEntries(
+    Object.entries(before).map(([id, each]) => [
+      id,
+      { ...each, lost: [...(each.lost ?? []), ...lost] },
+    ]),
+  )
+
+/**
+ * The state with whoever is at the inn in bed until the next morning. They are told of it
+ * there, and who is out once they are home.
+ */
 const outCold = (
   world: World,
   state: WholeState,
@@ -128,7 +144,12 @@ const outCold = (
   const day = dayOf(now, config)
   const wakesAt = (day + 1) * MINUTES_PER_DAY + config.bedtime.wakeAt
   const sleepsUntil = state.step + Math.ceil(stepsIn(wakesAt - now, config))
-  const airing = { ...state.town!, airing: sleepsUntil }
+  const { before: missed, ...rest } = state.town!
+  const outside = withLost(missed, lost)
+  const airing = {
+    ...{ ...rest, airing: sleepsUntil },
+    ...(outside && { before: outside }),
+  }
   if (ids.length === 0) return { ...state, town: airing }
   const { state: left, town } = lettingGo(state, airing, ids)
   const players = [...left.players]

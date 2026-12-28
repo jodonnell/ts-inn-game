@@ -152,6 +152,7 @@ const News = ({
       {hasBaker && <p className="baker">{text.news.baker}</p>}
       {news.lost && (
         <p>
+          {kind !== "noAir" && `${text.news.noAirLeft} `}
           {news.lost.length > 0
             ? text.news.lost(countedIn(news.lost, text))
             : text.news.unpaid}

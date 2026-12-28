@@ -76,8 +76,8 @@ export type TownWords = Readonly<{
   cannotRefuel: Readonly<Record<"fuel" | "room", string>>
   noFuel: string
   fuelFor: (days: number) => string
-  /** The air at the inn, while it isn't good: the scrubber is at it, has no power, it is nearly gone, or the filter is full. */
-  air: Readonly<Record<"clears" | "bad" | "worst" | "clogged", string>>
+  /** The air at the inn, while it isn't good: the scrubber is at it, it clears by itself, has no power, it is nearly gone, or the filter is full. */
+  air: Readonly<Record<"clears" | "airs" | "bad" | "worst" | "clogged", string>>
   /** At the inn, as a surge comes and while it is there. */
   surge: Readonly<Record<"warns" | "on", string>>
   isDry: string
@@ -138,6 +138,8 @@ export type TownWords = Readonly<{
     down: string
     /** After there was no air left at the inn: that the guests are gone, and with what. */
     noAir: string
+    /** The same for who comes home after it. */
+    noAirLeft: string
     lost: (things: readonly string[]) => string
     unpaid: string
     nothing: string
@@ -413,6 +415,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
     },
     air: {
       clears: "The air is still bad, but the scrubber is at it.",
+      airs: "The air is still bad, but it is clearing.",
       bad: "The air is getting bad. The scrubber stands still without power.",
       clogged: "The air is getting bad. The scrubber has choked.",
       worst:
@@ -493,6 +496,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       dawn: "It got light",
       down: "You wake up in your own bed. Nobody says how.",
       noAir: "You wake up in your own bed, and the air is good again.",
+      noAirLeft: "There was no good air left in the inn.",
       lost: (things) =>
         `The guests got everybody out, and left without paying. Gone with them: ${listOf("en", things)}.`,
       unpaid: "The guests got everybody out, and left without paying.",
@@ -769,6 +773,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
     },
     air: {
       clears: "El aire aún es malo, pero el depurador está en ello.",
+      airs: "El aire aún es malo, pero se va despejando.",
       bad: "El aire empeora. Sin luz, el depurador está parado.",
       clogged: "El aire empeora. El depurador se ha atragantado.",
       worst: "Casi no queda aire bueno. El depurador necesita luz, ya.",
@@ -848,6 +853,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       dawn: "Amaneció",
       down: "Despiertas en tu cama. Nadie dice cómo.",
       noAir: "Despiertas en tu cama, y el aire vuelve a ser bueno.",
+      noAirLeft: "Ya no quedaba aire bueno en la posada.",
       lost: (things) =>
         `Los huéspedes sacaron a todos y se fueron sin pagar. Falta: ${listOf("es", things)}.`,
       unpaid: "Los huéspedes sacaron a todos y se fueron sin pagar.",

@@ -60,6 +60,9 @@ describe("what is over the inn", () => {
     const clogged = withTown(after(begun(), FILTER.grace), { events: full })
     expect(home(clogged).air).toBeNull()
     expect(home(withTown(clogged, { air: 1 })).air).toBe("clogged")
+    // Once there was none left it clears by itself.
+    const airing = withTown(begun(), { air: 1, airing: begun().step + 9 })
+    expect(home({ ...airing, power }).air).toBe("airs")
   })
 
   it("tells of a surge as it comes and while it is there, for the tank", () => {
