@@ -144,6 +144,8 @@ export const LOW = [
   ...(["lunchCounter", "pies", "hatch", "prep", "boothTable"] as const),
   ...(["shopCounter", "lift", "iceBox", "barrier"] as const),
   ...(["campfire", "stretcher", "rainBarrel"] as const),
+  // Of those who hold out in the diner
+  ...(["fireBarrel", "bedroll", "crateSeat"] as const),
 ] as const
 export const TALL = [
   ...(["lamp", "tree", "postbox", "booth", "kiosk", "car", "van"] as const),
@@ -186,6 +188,8 @@ export const TALL = [
   ...(["billboard", "streetlight", "ambulance"] as const),
   ...(["trailer", "truckCab", "patrolCar"] as const),
   ...(["logPile", "logTrailer", "carvedSign", "arrowSign"] as const),
+  // Of those who hold out in the diner
+  "airMachine",
 ] as const
 export type ThingKind = (typeof LOW)[number] | (typeof TALL)[number]
 

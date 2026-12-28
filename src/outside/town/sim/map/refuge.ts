@@ -24,16 +24,26 @@ const AROUND: Piece = {
   depth: depth + 11,
 }
 
-/** Where the booths of its east end were. */
-const CLEARED = here({ x: 17.7, y: 24.8, width: 7, depth: 2 })
+/** Where booths were: all of its east end, and one in the west. */
+const CLEARED = [
+  here({ x: 17.7, y: 24.8, width: 7, depth: 2 }),
+  here({ x: 11.4, y: 24.8, width: 2.4, depth: 2 }),
+]
 
 const ROWS: readonly Row[] = [
-  ["campfire", 15.4, 22.9, 1.1, 1.1],
-  ["cot", 18.4, 24.4, 1, 2.2, "s"],
-  ["cot", 20.4, 24.4, 1, 2.2, "s"],
-  ["cot", 23.6, 23.6, 1, 2.2, "s"],
+  ["fireBarrel", 15.4, 22.9, 1.1, 1.1],
+  ["crateSeat", 14.3, 23.15, 0.6, 0.6, "e"],
+  ["crateSeat", 17.1, 23.6, 0.6, 0.6, "w"],
+  // Beds in the booths, whose backs are left between them
+  ["bedroll", 11.5, 24.6, 1, 2.2, "s"],
+  ["bedroll", 12.8, 24.6, 1, 2.2, "s"],
+  ["boothBack", 17.88, 25, 0.24, 1.8],
+  ["bedroll", 18.4, 24.4, 1, 2.2, "s"],
+  ["bedroll", 19.7, 24.6, 1, 2.2, "s"],
+  ["boothBack", 20.88, 25, 0.24, 1.8],
+  ["bedroll", 23.6, 23.6, 1, 2.2, "s"],
   // What cleans their air
-  ["generator", 22.9, 19.4, 1.8, 1.4],
+  ["airMachine", 22.9, 19.4, 1.8, 1.4],
 ]
 
 /** Where everything is that somebody does something at, in tiles. */
@@ -50,7 +60,8 @@ export const REFUGE = {
   beside: here({ x: 18.6, y: 23.8 }),
 } as const
 
-const isCleared = (thing: TownThing) => isInPiece(CLEARED, thing)
+const isCleared = (thing: TownThing) =>
+  CLEARED.some((each) => isInPiece(each, thing))
 const ambulance = ROADSIDE.things.find(({ kind }) => kind === "ambulance")!
 
 export const REFUGE_TOWN: Plan = {

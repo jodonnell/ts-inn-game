@@ -1,3 +1,4 @@
+import { dressRefuge } from "./refugeThings"
 import { STOOLS } from "@/src/outside/town/sim/map/diner"
 import { MILL_ROAD } from "@/src/outside/town/sim/map/forest"
 import { moved } from "@/src/outside/town/sim/map/part"
@@ -236,4 +237,16 @@ export const ROADSIDE_SCENERY: Scenery = {
     "arrowSign",
   ] as const),
   createGlow: createRoadsideGlow,
+}
+
+/** The same, with what those who hold out in the diner have made of it. */
+export const REFUGE_SCENERY: Scenery = {
+  ...ROADSIDE_SCENERY,
+  dressing: [
+    ...dressing,
+    {
+      ...{ x: DINER.x + DINER.width / 2, z: DINER.y + DINER.depth / 2 },
+      make: (tools) => dressRefuge(tools, DINER, farOf("diner")),
+    },
+  ],
 }

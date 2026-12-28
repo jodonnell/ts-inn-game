@@ -9,6 +9,7 @@ import { BIG_THINGS } from "./bigThings"
 import { TURNS, type Tools } from "./building"
 import { lampPost } from "./dressing"
 import { HOUSE_THINGS } from "./houseThings"
+import { REFUGE_THINGS } from "./refugeThings"
 import { ROADSIDE_THINGS } from "./roadsideThings"
 import { LAKESIDE_MAKES } from "./lakesideThings"
 import { IN_YARD } from "./scrapyard"
@@ -28,7 +29,8 @@ export const makerOf = (
   LAKESIDE_MAKES[kind] ??
   BIG_THINGS[kind] ??
   HOUSE_THINGS[kind] ??
-  ROADSIDE_THINGS[kind]
+  ROADSIDE_THINGS[kind] ??
+  REFUGE_THINGS[kind]
 
 type Makes = Partial<Record<ThingKind, Make>>
 const [YARD, FRONT]: readonly Makes[] = [IN_YARD, BEFORE_WALLS]

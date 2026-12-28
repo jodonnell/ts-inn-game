@@ -10,7 +10,7 @@ import { DRESSING, dressHouses } from "./dressing"
 import { paintStreets } from "./ground"
 import { createLife, type Heard, type Life } from "./life"
 import type { Mason } from "./mason"
-import { ROADSIDE_SCENERY } from "./roadsideScenery"
+import { REFUGE_SCENERY, ROADSIDE_SCENERY } from "./roadsideScenery"
 
 /** What a town looks like besides its houses and what stands there. */
 export type Scenery = Readonly<{
@@ -52,4 +52,8 @@ const OLD_SCENERY: Scenery = {
 }
 
 export const sceneryOf = ({ id }: Plan): Scenery =>
-  id === "old" ? OLD_SCENERY : ROADSIDE_SCENERY
+  id === "old"
+    ? OLD_SCENERY
+    : id === "refuge"
+      ? REFUGE_SCENERY
+      : ROADSIDE_SCENERY
