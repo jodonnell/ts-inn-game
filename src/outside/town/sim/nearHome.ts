@@ -1,7 +1,7 @@
 import { YARD } from "@/src/outside/combat/sim/yard/numbers"
 import type { Point, Rect } from "@/src/shared/sim/places"
 import { isLookedForIn, LOOKED_FOR } from "./gives"
-import type { LootId, TownMap } from "./place"
+import type { LootId, Spot, TownMap } from "./place"
 import { reachableIn, SQUARE } from "./reachable"
 
 /* How far it is to things, by the way that one has to go. */
@@ -52,15 +52,18 @@ const isBeside = ({ x, y }: Point, spot: Rect) =>
   ) <
   REACH * SQUARE
 
-/** What of the small things lies where one gets to and back in so many steps outdoors. */
+/** Where something can lie that one gets to and back from in so many steps outdoors. */
+export const spotsWithin = (map: TownMap, steps: number): readonly Spot[] => {
+  const near = waysIn(map).filter(([, far]) => 2 * far < steps)
+  return map.spots.filter((spot) => near.some(([at]) => isBeside(at, spot)))
+}
+
+/** What of the small things lies there. */
 export const smallThingsWithin = (
   map: TownMap,
   steps: number,
 ): readonly LootId[] => {
-  const near = waysIn(map).filter(([, far]) => 2 * far < steps)
-  const spots = map.spots.filter((spot) =>
-    near.some(([at]) => isBeside(at, spot)),
-  )
+  const spots = spotsWithin(map, steps)
   return (Object.keys(LOOKED_FOR) as LootId[]).filter((what) =>
     spots.some((spot) => isLookedForIn(map, spot, what)),
   )

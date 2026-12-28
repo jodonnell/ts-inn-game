@@ -300,6 +300,12 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
     offers: maybe(
       keyOf<OfferId>({ money: 0, food: 0, water: 0, work: 0, tip: 0 }),
     ),
+    works: maybe(
+      recordOf<NonNullable<Guest["works"]>>({
+        room: maybe(isGuestRoom),
+        busy: maybe(recordOf({ id: isId, steps: whole(1, MOST_STEPS) })),
+      }),
+    ),
     calledAt: maybe(isMinute),
     awaitsLuggage: maybe(isStep),
     asksDown: maybe(isStep),

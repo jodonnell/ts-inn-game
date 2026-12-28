@@ -523,4 +523,9 @@ export type Memories = Readonly<{
   desperate?: true
   /** What they have for a room, if they say so: see offers.ts. */
   offers?: OfferId
+  /** They make up rooms now: which, and what they are busy with: see guestWork.ts. */
+  works?: Readonly<{
+    room?: string
+    busy?: Readonly<{ id: string; steps: number }>
+  }>
 }>

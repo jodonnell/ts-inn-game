@@ -32,6 +32,11 @@ In the user's words:
 | Money from guests | More rounds in the pistol, a larger backpack |
 | Scrap metal       | A filter for the mask: longer outdoors       |
 | What guests tell  | Where to go, and what for                    |
+| A bed             | Where something lies, by who has no money    |
+
+Whoever comes in to ask for a room says what they have for it: money, a box of food or water, a day of making up rooms, or
+a tip about where something lies, which is on the slip until somebody has fetched it. One or two more ask in a day than there
+are rooms. A no costs nothing. See `barter.ts`.
 
 ## This slice
 

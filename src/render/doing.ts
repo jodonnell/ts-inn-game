@@ -7,6 +7,7 @@ import { isQuarrelling } from "@/src/sim/feud"
 import { faultsIn } from "@/src/sim/faults"
 import { chefTaskOf } from "@/src/sim/chefsWork"
 import { workerOf } from "@/src/sim/cleaners"
+import { taskOfGuest } from "@/src/sim/guestWork"
 import { CHEF } from "@/src/sim/hiring"
 import { COUNTER } from "./kitchen"
 import { SALLY, sallyBy, taskOf, type Task } from "@/src/sim/housework"
@@ -307,6 +308,8 @@ const doneByGuest = (
     const pose = TAKEN[host.talk.line] ?? "talk"
     return { ...STANDING, pose, towards: host.place }
   }
+  const task = taskOfGuest(world, state, guest, config)
+  if (task) return atTask(task, place)
   const outrage = outrageOf(world, state, guest, config)
   if (outrage) {
     const { since, isStart, towards } = outrage
@@ -414,12 +417,14 @@ const doneByMaid = (world: World, state: GameState, config: Config): Doing => {
   const task =
     here?.busy && taskOf(world, state, here.room, sallyBy(config), config)
   if (!task) return STANDING
-  const pose = POSE_FOR[task.kind]
-  return {
-    ...{ pose, job: middleOf(task.at) },
-    towards: edgeOf(task.at, here.place),
-  }
+  return atTask(task, here.place)
 }
+
+/** At what somebody does who makes up rooms. */
+const atTask = ({ kind, at }: Task, place: Place): Doing => ({
+  ...{ pose: POSE_FOR[kind], job: middleOf(at) },
+  towards: edgeOf(at, place),
+})
 
 /** Who cleans a wing, at what they do in it. */
 const doneByCleaner = (
@@ -432,12 +437,7 @@ const doneByCleaner = (
   if (!here?.busy) return STANDING
   const who = workerOf(world, id, config)
   const task = taskOf(world, state, here.room, who, config)
-  return task
-    ? {
-        ...{ pose: POSE_FOR[task.kind], job: middleOf(task.at) },
-        towards: edgeOf(task.at, here.place),
-      }
-    : STANDING
+  return task ? atTask(task, here.place) : STANDING
 }
 
 /** How the chef does each thing, by how its id begins: anything else he does as he stands. */

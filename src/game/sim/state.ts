@@ -1,3 +1,4 @@
+import type { Tip } from "./barter"
 import type { GameState } from "@/src/sim/state"
 import type { MealId, WareId } from "@/src/outside/town/sim/gives"
 import type { HeardId, LineId } from "@/src/outside/town/sim/lines"
@@ -75,6 +76,8 @@ export type Town = Readonly<{
   /** What a guest would like to have, or was the last to, and who has asked: see favors.ts. */
   favor?: Favor
   asked?: readonly string[]
+  /** Where something lies, by who had nothing else for a room: see barter.ts. */
+  tips?: readonly Tip[]
   /** Guests phone for coffee, towels and the like again: see luxuries.ts. */
   luxuries?: true
   /** The chest in the supply closet, for all that has no place of its own: see storeroom.ts. */

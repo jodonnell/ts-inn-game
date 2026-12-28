@@ -34,7 +34,8 @@ export const TOWN_CONFIG: Config = {
   supper: { ...CONFIG.supper, orders: { from: NEVER, to: NEVER + 1 } },
   arrivals: {
     ...CONFIG.arrivals,
-    extra: { from: 0, to: 1 },
+    // One or two more than there are rooms, for one to choose by what they offer: see barter.ts.
+    extra: { from: 1, to: 3 },
   },
 }
 

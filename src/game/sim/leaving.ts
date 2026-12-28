@@ -40,6 +40,7 @@ import { leftOf } from "@/src/outside/town/sim/trips"
 import { mapOf } from "@/src/outside/town/sim/theMap"
 import type { World } from "@/src/sim/world"
 import { chance } from "@/src/outside/combat/sim/yard/chance"
+import { withTips } from "./barter"
 import { packAtHome } from "./storeroom"
 import type { NightNews, Town, WholeState } from "./state"
 
@@ -105,7 +106,7 @@ export const goOut = (
       nights,
       today: { day, trips },
       before: beforeOf(state, TOWN_CONFIG),
-      night,
+      night: withTips(night, town.tips),
       talks: {},
       rests: [],
       carries: [],

@@ -476,14 +476,15 @@ export const canGoOnIn = (
 
 /** Whether a room is hers to do, which nobody else makes up now. */
 const isHers = (
-  { maid, cleaners = {} }: GameState,
+  { maid, cleaners = {}, guests }: GameState,
   room: string,
   { id, wing }: Worker,
 ): boolean =>
   (wing?.guestRooms.includes(room) ?? true) &&
   !Object.entries({ ...cleaners, [SALLY]: maid }).some(
     ([other, { here }]) => other !== id && here?.room === room,
-  )
+  ) &&
+  !guests.some((guest) => guest.id !== id && guest.works?.room === room)
 
 /** The first guest room with anything for her to do in it. */
 export const nextRoom = (

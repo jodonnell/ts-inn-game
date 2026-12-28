@@ -9,6 +9,7 @@ import type { Player } from "@/src/sim/state"
 import type { WholeState } from "./state"
 import { isInStreet, type World } from "@/src/sim/world"
 import { actOf, doAct, talksOn } from "./acts"
+import { stepBarter } from "./barter"
 import { stepBreakfast } from "./breakfastTime"
 import { INN_ALONE, TOWN_CONFIG } from "./config"
 import {
@@ -185,7 +186,8 @@ const stepInside = (
       ? stepped.players
       : players,
   }
-  const patient = stepPatient(world, kept, town, config)
+  const paid = stepBarter(world, was.guests, { ...kept, town }, config)
+  const patient = stepPatient(world, paid, paid.town!, config)
   const better = stepGenerator(
     stepSupplies(stepBreakfast(world, patient, config), config),
     config,
