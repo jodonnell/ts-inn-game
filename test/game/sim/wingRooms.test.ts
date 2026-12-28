@@ -3,6 +3,10 @@ import { actOf } from "@/src/game/sim/acts"
 import { stateOf } from "@/src/game/sim/check"
 import { TOWN_CONFIG as config } from "@/src/game/sim/config"
 import type { WholeState } from "@/src/game/sim/state"
+import { AIR, withAir } from "@/src/game/sim/air"
+import { burnsInADay, TANK } from "@/src/game/sim/generator"
+import { isAtIt, withRoomFor } from "@/src/game/sim/residents"
+import { cutPower } from "@/src/sim/power"
 import { WING_TRIALS } from "@/src/game/sim/tryWing"
 import { keyLeadsTo } from "@/src/game/sim/wingRooms"
 import { doorTowards } from "@/src/sim/doors"
@@ -15,6 +19,7 @@ import { findRoom, middleOf, placeOf, roomAt, suiteOf } from "@/src/sim/world"
 import {
   after,
   atTime,
+  begun,
   emptied,
   pressing,
   until,
@@ -166,5 +171,27 @@ describe("the key of a room of the wing in somebody's pocket", () => {
     expect(from(lives, inHallway)).toBeUndefined()
     const old = Object.keys(innWorld.guestRooms)[0]
     expect(from(withKey(found, old), inHallway)).toBeUndefined()
+  })
+})
+
+describe("the power and the air of the inn", () => {
+  const boarded: WholeState = {
+    ...begun(PLAYERS, 5, false),
+    ...{ guests: open.guests, step: open.step },
+  }
+  const later = (state: WholeState, power: WholeState["power"] = null) =>
+    after({ ...withTown(state, { tank: TANK.can }), power }, 200).town!
+
+  it("take no more fuel or filter for the wing", () => {
+    expect(burnsInADay(open)).toBe(burnsInADay(boarded))
+    expect(later(open).tank).toBe(later(boarded).tank)
+  })
+
+  it("hold in it as well: nobody who has a room there works in the dark, or in bad air", () => {
+    const lives: WholeState = withRoomFor(open, WHO, guestRooms[1])
+    const day = atTime(lives, 15 * HOUR)
+    expect(isAtIt(day, WHO, config)).toBe(true)
+    expect(isAtIt(cutPower(day), WHO, config)).toBe(false)
+    expect(isAtIt(withAir(day, AIR.badBelow - 1), WHO, config)).toBe(false)
   })
 })

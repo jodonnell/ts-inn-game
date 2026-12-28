@@ -5,6 +5,7 @@ import { goOut } from "@/src/game/sim/leaving"
 import type { Town, WholeState } from "@/src/game/sim/state"
 import { innHas } from "@/src/game/sim/storeroom"
 import { LOOT } from "@/src/outside/town/sim/gives"
+import { packOf } from "@/src/outside/town/sim/packing"
 import type { LootId } from "@/src/outside/town/sim/place"
 import { NO_INPUT } from "@/src/shared/sim/input"
 import { isKitchenOpen } from "@/src/sim/kitchen"
@@ -216,4 +217,14 @@ describe("the burner", () => {
     const projects = { ...state.projects, kitchen: paid }
     expect(isOutThere({ ...state, projects }, {})).toBe(false)
   })
+})
+
+it("takes no more for a room of the wing than fits in the first backpack", () => {
+  for (const room of world.wings!["east-wing"].guestRooms) {
+    const id = room as ProjectId
+    const { length } = config.projects[id].stages
+    const all = Array.from({ length }, (_, stage) => takenFor(id, stage)).flat()
+    expect(all.length).toBeGreaterThan(0)
+    expect(packOf(all)).toHaveLength(all.length)
+  }
 })
