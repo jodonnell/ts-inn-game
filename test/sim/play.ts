@@ -19,7 +19,7 @@ import { hasSheets } from "@/src/sim/linen"
 import { hasTowel } from "@/src/sim/towels"
 import { carriedBy, isRubbish, outOfPlaceIn, thingOf } from "@/src/sim/litter"
 import { askedOf } from "@/src/sim/report"
-import { createGame, type GameState, type Player } from "@/src/sim/state"
+import { type GameState, type Player } from "@/src/sim/state"
 import { toldTo } from "@/src/sim/talking"
 import { tick } from "@/src/sim/tick"
 import { walk } from "@/src/sim/walking"
@@ -28,6 +28,7 @@ import { wellKept } from "../dusted"
 import { quietInn } from "../quietInn"
 import { frozenTick } from "./frozen"
 import { doorIdOf } from "@/src/sim/buildWorld"
+import { busyMorning } from "./busyMorning"
 
 /*
  * Plays the inn as people would: only by sending inputs to `tick`, from a
@@ -727,7 +728,7 @@ export class Story {
     readonly world: World = WELL_KEPT,
     private readonly config: Config = CONFIG,
   ) {
-    this.state = createGame(world, { seed: 1, players })
+    this.state = busyMorning(world, { seed: 1, players })
     this.history = [this.state]
   }
 

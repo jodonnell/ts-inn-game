@@ -9,17 +9,18 @@ import { allHeldOf, hasRoomFor } from "@/src/sim/loose"
 import { stockIn } from "@/src/sim/laundry"
 import { stepMice } from "@/src/sim/panic"
 import { innWorld as world } from "@/src/sim/rooms"
-import { createGame, type GameState } from "@/src/sim/state"
+import { type GameState } from "@/src/sim/state"
 import { stepDoorClosers } from "@/src/sim/doorClosers"
 import { middleOf, roomAt, suiteOf } from "@/src/sim/world"
 import { lyingAt, OWNER, SUITCASE } from "./withLuggage"
+import { busyMorning } from "./busyMorning"
 
 /*
  * What there is more of in a bigger inn is gone through once, and not again while it is as it
  * was: rules ask for it many times in each step.
  */
 
-const game = createGame(world, { seed: 1, players: ["ann"] })
+const game = busyMorning(world, { seed: 1, players: ["ann"] })
 const ANN = { id: "ann" }
 
 /** The same things, with a count of how often anybody looks at one, or goes through all. */

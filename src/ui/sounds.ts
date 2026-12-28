@@ -2,24 +2,14 @@ import { Howl, Howler } from "howler"
 import air from "@/assets/sfx/air.wav"
 import bell from "@/assets/sfx/bell.mp3"
 import birds from "@/assets/sfx/birds.wav"
-import bus from "@/assets/sfx/bus.wav"
-import buzz from "@/assets/sfx/buzz.wav"
-import snore from "@/assets/sfx/snore.wav"
-import childrenBurst from "@/assets/sfx/children-burst.wav"
-import children from "@/assets/sfx/children.wav"
 import crickets from "@/assets/sfx/crickets.wav"
 import bark from "@/assets/sfx/bark.wav"
-import chomp from "@/assets/sfx/chomp.wav"
 import chop from "@/assets/sfx/chop.wav"
 import chopping from "@/assets/sfx/chopping.wav"
 import clang from "@/assets/sfx/clang.wav"
 import crash from "@/assets/sfx/crash.wav"
 import frying from "@/assets/sfx/frying.wav"
-import goose from "@/assets/sfx/goose.wav"
-import drain from "@/assets/sfx/drain.wav"
 import drip from "@/assets/sfx/drip.wav"
-import flood from "@/assets/sfx/flood.wav"
-import gust from "@/assets/sfx/gust.wav"
 import hum from "@/assets/sfx/hum.wav"
 import lastLamp from "@/assets/sfx/last-lamp.wav"
 import latch from "@/assets/sfx/latch.wav"
@@ -32,21 +22,17 @@ import patter from "@/assets/sfx/patter.wav"
 import ring from "@/assets/sfx/ring.wav"
 import rumble from "@/assets/sfx/rumble.wav"
 import rustle from "@/assets/sfx/rustle.wav"
-import sigh from "@/assets/sfx/sigh.wav"
 import sizzle from "@/assets/sfx/sizzle.wav"
 import slam from "@/assets/sfx/slam.wav"
 import song from "@/assets/sfx/song.wav"
 import sparks from "@/assets/sfx/sparks.wav"
 import squeak from "@/assets/sfx/squeak.wav"
 import thunderclap from "@/assets/sfx/thunderclap.wav"
-import title from "@/assets/sfx/title.wav"
-import titleRise from "@/assets/sfx/title-rise.wav"
 import toaster from "@/assets/sfx/toaster.wav"
 import truck from "@/assets/sfx/truck.wav"
 import unlatch from "@/assets/sfx/unlatch.wav"
 import voice from "@/assets/sfx/voice.wav"
 import splat from "@/assets/sfx/splat.wav"
-import yelp from "@/assets/sfx/yelp.wav"
 import clink from "@/assets/sfx/clink.wav"
 import murmur from "@/assets/sfx/murmur.wav"
 import pour from "@/assets/sfx/pour.wav"
@@ -54,7 +40,6 @@ import shaker from "@/assets/sfx/shaker.wav"
 import tune from "@/assets/sfx/tune.wav"
 import { CALLS } from "@/src/session/outdoors"
 import type { Loop, Sound } from "@/src/session/sounds"
-import { GOOSE_CALLS } from "@/src/session/sounds/animals"
 import { MELODY, PHRASE_MS, SYLLABLES, TUNE } from "./voice"
 
 type Part = Readonly<{ at: number; length: number }>
@@ -96,15 +81,11 @@ const SOUNDS: Readonly<Record<Sound, OneShot>> = {
   // Both thunders are made by scripts/make-thunder.mjs.
   thunderclap: { src: thunderclap, volume: 0.7, patience: 500 },
   rumble: { src: rumble, volume: 0.45, patience: 500 },
-  // A phone's, made by scripts/make-buzz.mjs
-  buzz: { src: buzz, volume: 0.4, patience: 500 },
   // Something picked up, made by scripts/make-rustle.mjs
   rustle: { src: rustle, volume: 0.4, patience: 250 },
   // A door that swings open and shut, made by scripts/make-door.mjs
   unlatch: { src: unlatch, volume: 0.6, patience: 250 },
   latch: { src: latch, volume: 0.6, patience: 250 },
-  // As the last of the children are out, made by scripts/make-sigh.mjs
-  sigh: { src: sigh, volume: 0.8, patience: 300 },
   // The same door, slammed
   slam: { src: slam, volume: 0.9, patience: 250 },
   // A glass in the bar, made by scripts/make-bar.mjs, as all that is heard of it
@@ -112,15 +93,6 @@ const SOUNDS: Readonly<Record<Sound, OneShot>> = {
   // A mouse, made by scripts/make-mouse.mjs, with feet that come often, so softly
   squeak: { src: squeak, volume: 0.45, patience: 150 },
   patter: { src: patter, volume: 0.3, patience: 100 },
-  // A goose, made by scripts/make-goose.mjs, its bite, and who is bitten, by make-bite.mjs
-  goose: {
-    src: goose,
-    volume: 0.6,
-    patience: 200,
-    sprite: spriteOf(GOOSE_CALLS),
-  },
-  chomp: { src: chomp, volume: 0.9, patience: 150 },
-  yelp: { src: yelp, volume: 0.6, patience: 200 },
   // What is tipped in the trash, made by scripts/make-splat.mjs
   splat: { src: splat, volume: 0.7, patience: 150 },
   // Toast that is done, made by scripts/make-kitchen.mjs: one waits for it
@@ -154,29 +126,15 @@ const SOUNDS: Readonly<Record<Sound, OneShot>> = {
   },
   // A payment in the report on a day, made by scripts/make-register.mjs
   register: { src: register, volume: 0.45, patience: 250 },
-  // The wind, which bangs the front door open: made by scripts/make-gust.mjs
-  gust: { src: gust, volume: 0.8, patience: 250 },
   // All that hums runs down, and starts again: made by scripts/make-power.mjs
   powerOut: { src: powerOut, volume: 0.8, patience: 250 },
   powerOn: { src: powerOn, volume: 0.8, patience: 250 },
   lastLamp: { src: lastLamp, volume: 0.9, patience: 250 },
-  // The last water of a flood, made by scripts/make-flood.mjs
-  drain: { src: drain, volume: 0.6, patience: 250 },
   // A drop through the roof, made by scripts/make-drip.mjs: often, so softly
   drip: { src: drip, volume: 0.22, patience: 100 },
-  // The end of the first day: an old coach pulls up, made by scripts/make-bus.mjs,
-  bus: { src: bus, volume: 0.5, patience: 500 },
   // The garbage truck out in the street, made by scripts/make-truck.mjs. It is to be
   // heard all over the inn.
   truck: { src: truck, volume: 0.85, patience: 500 },
-  // children burst in, made by scripts/make-children.mjs,
-  childrenBurst: { src: childrenBurst, volume: 0.7, patience: 250 },
-  children: { src: children, volume: 0.6, patience: 500 },
-  // They sleep it off all over the inn, made by scripts/make-snore.mjs: softly
-  snore: { src: snore, volume: 0.3, patience: 250 },
-  // and the music ends with a blow for each word, made by scripts/make-title.mjs.
-  titleRise: { src: titleRise, volume: 0.8, patience: 100 },
-  title: { src: title, volume: 1, patience: 100 },
 }
 
 /**
@@ -212,13 +170,7 @@ const variedFrom = (how: HowPlayed, count: number): HowPlayed => ({
   loudness: (how.loudness ?? 1) * (1 - 0.2 * ((count * 0.755) % 1)),
 })
 
-/**
- * A press that lets the browser play sound may also skip the opening scene. So
- * what has waited for one waits this many milliseconds more, to be hushed first.
- */
-const AFTER_PRESS = 150
-
-/** As long as the picture takes when the opening scene is skipped. */
+/** How long all takes to fall silent as the last lamp goes out. */
 const HUSH_MS = 330
 /** For who falls silent: not at once, which would click. */
 const CUT_MS = 50
@@ -238,8 +190,6 @@ const LOOPS: Readonly<Record<Loop, LoopSound>> = {
   mop: { src: mopping, volume: 0.25, fadeMs: 100 },
   // The old fuse box, made by scripts/make-sparks.mjs: it stops with who works on it.
   spark: { src: sparks, volume: 0.2, fadeMs: 60 },
-  // A toilet that runs over, made by scripts/make-flood.mjs: it is heard as one comes near.
-  flood: { src: flood, volume: 0.25, fadeMs: 250 },
   // Eggs in the pan, raw and then ready, made by scripts/make-kitchen.mjs
   frying: { src: frying, volume: 0.3, fadeMs: 200 },
   sizzle: { src: sizzle, volume: 0.3, fadeMs: 200 },
@@ -359,7 +309,6 @@ export const createSounds = (): Sounds => {
         // Howler fades by hundredths. It also goes silent sooner for it.
         volume = Math.round(100 * full * loudness) / 100
         if (isRight()) return
-        // Not the others: one that waits for a press may still be hushed by it.
         if (!isAllowed()) startWhenAllowed()
         else if (!isHidden()) follow()
       },
@@ -408,15 +357,12 @@ export const createSounds = (): Sounds => {
     )
       return
     isWaking = true
-    const before = performance.now()
     const stopWaiting = () => {
       isWaking = false
     }
     Howler.ctx.resume().then(() => {
       stopWaiting()
-      const wasBlocked = performance.now() - before > AFTER_PRESS
-      if (wasBlocked) setTimeout(start, AFTER_PRESS)
-      else start()
+      start()
     }, stopWaiting)
   }
 

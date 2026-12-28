@@ -7,10 +7,11 @@ import { JOINTS, LID } from "@/src/shared/render/figures"
 import { createPoseScene, PAGES, planPoses } from "@/src/render/poseLineUp"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
-import { createGame } from "@/src/sim/state"
+
 import { isStuck } from "@/src/sim/walking"
 import { findRoom } from "@/src/sim/world"
 import { still } from "./still"
+import { busyMorning } from "../sim/busyMorning"
 
 const pages = Array.from({ length: PAGES }, (_, page) =>
   planPoses(innWorld, page + 1),
@@ -44,7 +45,7 @@ describe("the line-up of every pose", () => {
     "has managers with their tools, and all of them alive, on page $page",
     ({ page, posers }) => {
       const { scene, show } = createPoseScene(innWorld, page)
-      const state = createGame(innWorld, { seed: 1, players: ["p1"] })
+      const state = busyMorning(innWorld, { seed: 1, players: ["p1"] })
       const open = new Map<string, number>()
       const blinked = new Set<string>()
       for (let step = 0; step < 130; step += 1) {
@@ -59,7 +60,10 @@ describe("the line-up of every pose", () => {
           if (eyes < widest / 2) blinked.add(name)
         }
       }
-      expect(blinked.size).toBe(new Set(posers.map(({ name }) => name)).size)
+      const names = posers.map(({ name }) => name)
+      // Who is asleep has their eyes shut.
+      const awake = names.filter((name) => !name.endsWith(": asleep"))
+      expect(blinked).toEqual(new Set(awake))
 
       const tools = new Set<string>()
       scene.traverseVisible(({ name }) => {
@@ -88,7 +92,7 @@ describe("the line-up of every pose", () => {
         posers.some((poser) => poser.name === shown),
       )
       const { scene, show } = createPoseScene(innWorld, page + 1)
-      const state = createGame(innWorld, { seed: 1, players: ["p1"] })
+      const state = busyMorning(innWorld, { seed: 1, players: ["p1"] })
       const aheads = Array.from({ length: 40 }, (_, step) => {
         const now = { ...state, step }
         show(still(now), "p1")
@@ -125,7 +129,7 @@ describe("the line-up of every pose", () => {
 
   it("is seen from the hallway, wherever the player is", () => {
     const { show } = createPoseScene(innWorld, 1)
-    const state = createGame(innWorld, { seed: 1, players: ["p1"] })
+    const state = busyMorning(innWorld, { seed: 1, players: ["p1"] })
     const place = show(still(state), "p1")
     expect(findRoom(innWorld, place!)).toBe("hallway")
   })
@@ -146,7 +150,7 @@ describe("the line-up of every pose", () => {
       innWorld,
       1,
     )
-    const state = createGame(innWorld, { seed: 1, players: ["p1"] })
+    const state = busyMorning(innWorld, { seed: 1, players: ["p1"] })
     const shapeAt = (step: number) => {
       const now = { ...state, step }
       show(still(now), "p1")

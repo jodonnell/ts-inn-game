@@ -5,13 +5,13 @@ import { clockAt, weekdayOf } from "@/src/sim/clock"
 import { CONFIG, type PurposeId, type TraitId } from "@/src/sim/config"
 import { purposesFor } from "@/src/sim/purposes"
 import { innWorld as world } from "@/src/sim/rooms"
-import { createGame } from "@/src/sim/state"
+import { busyMorning } from "./busyMorning"
 
 const PURPOSES = Object.keys(CONFIG.purposes) as PurposeId[]
 const TRAITS = Object.keys(CONFIG.traits) as TraitId[]
 const LATE: readonly TraitId[] = ["nightOwl", "partyAnimal"]
 const games = Array.from({ length: 60 }, (_, seed) =>
-  createGame(world, { seed, players: ["ann"] }),
+  busyMorning(world, { seed, players: ["ann"] }),
 )
 const staying = games.map(({ guests }) =>
   guests.filter(({ wasHere }) => wasHere),

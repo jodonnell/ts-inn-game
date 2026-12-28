@@ -3,14 +3,15 @@ import { quietInn as innWorld } from "../test/quietInn"
 import { CONFIG } from "@/src/sim/config"
 import { junkOf } from "@/src/sim/junk"
 import { amountFor } from "@/src/sim/money"
-import { createGame, type GameState } from "@/src/sim/state"
+import { type GameState } from "@/src/sim/state"
 import { createWords } from "@/src/ui/words"
 import { expect, type Page } from "@playwright/test"
 import { test } from "./helpers/fastGame"
 import { stepAt } from "./helpers/innView"
 import { getState, hasStarted } from "./helpers/newGame"
+import { busyMorning } from "../test/sim/busyMorning"
 
-const game = createGame(innWorld, { seed: 1, players: ["p1"] })
+const game = busyMorning(innWorld, { seed: 1, players: ["p1"] })
 /**
  * On a busy day two have checked out, one of them with much to say of it. Nobody
  * has made up the master bedroom, or emptied the bin of room 3. There is seldom

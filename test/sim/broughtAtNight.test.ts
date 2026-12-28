@@ -80,8 +80,8 @@ const BROUGHT = {
       {
         awaitsLuggage: night.step,
         ...{
-          cameOn: CONFIG.luggage.fromDay,
-          checksOut: CONFIG.luggage.fromDay + 2,
+          cameOn: 1,
+          checksOut: 3,
         },
       },
       { luggage: { [HOLDALL]: { kind: "carried", by: "ann" } } },

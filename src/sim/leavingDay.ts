@@ -12,7 +12,7 @@ import { isStayingOn } from "./stays"
 
 /** Whether somebody stays for as long as they said, or as something that happens needs. */
 const isBound = (guest: Guest): boolean =>
-  !guest.cameLater || guest.booked !== undefined
+  guest.wasHere || guest.booked !== undefined
 
 const isSunday = (day: number) => weekdayOf(day) === "sunday"
 
@@ -35,7 +35,7 @@ export const leavingDayOf = (
     others.filter(({ checksOut }) => checksOut === day).length <
     (isFull && isSunday(day) ? ofFull : atLeast)
 
-  const { nights } = today > 0 ? arrivals.later : arrivals
+  const { nights } = arrivals
   const could = Array.from(
     { length: nights.to - nights.from },
     (_, i) => today + nights.from + i,

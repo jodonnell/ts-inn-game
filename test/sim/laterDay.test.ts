@@ -58,7 +58,6 @@ describe("a game that begins on a later day", () => {
 
   it("has nothing left of the first day", () => {
     expect(Object.values(begun.mice).some(isLoose)).toBe(false)
-    expect(begun.goose).toBe("gone")
     expect(begun.closedRooms).toEqual([])
   })
 

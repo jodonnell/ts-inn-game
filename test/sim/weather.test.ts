@@ -104,7 +104,7 @@ describe("the inn while it rains on a later day", () => {
       {
         ...{ ...game, guests: [out], power: { back: 0 } },
         keys: { ...game.keys, "room-1": { kind: "guest", id: guest.id } },
-        arrivals: { day, came: 0, due: [now] },
+        arrivals: { day, came: 1, due: [now] },
       },
       45,
     )

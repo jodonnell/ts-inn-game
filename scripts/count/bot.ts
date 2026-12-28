@@ -22,12 +22,10 @@ import { COURSES } from "@/src/sim/recipes"
 import { hasCup } from "@/src/sim/cups"
 import { DIALOGUE } from "@/src/sim/dialogue"
 import { doorOf } from "@/src/sim/doors"
-import { VISITOR } from "@/src/sim/ending"
 import { wrongIn } from "@/src/sim/faults"
 import { isCold } from "@/src/sim/cold"
 import { FIRE, isFireLow, stoveIn } from "@/src/sim/fire"
 import { isTaken, keptRoomsOf } from "@/src/sim/freeRooms"
-import { isLooseGoose } from "@/src/sim/goose"
 import { isGuestIn } from "@/src/sim/housework"
 import { NO_INPUT, type PlayerInput } from "@/src/shared/sim/input"
 import { interactionsOf, type Interactions } from "@/src/sim/interaction"
@@ -51,11 +49,9 @@ import { hasBasket, hasRoomFor } from "@/src/sim/loose"
 import { isToMakeUp } from "@/src/sim/makingUp"
 import { isLoose } from "@/src/sim/mice"
 import { canBeGiven, isClosed, roomsToGiveIn } from "@/src/sim/openRooms"
-import { isMorningAfter } from "@/src/sim/morningAfter"
 import { isPowerOut } from "@/src/sim/power"
 import { isInReach } from "@/src/sim/reach"
 import { askedOf } from "@/src/sim/report"
-import { isReserved } from "@/src/sim/reserved"
 import { innWorld } from "@/src/sim/rooms"
 import { isOrderOn } from "@/src/sim/serving"
 import { bodyOf, isAtFrontDesk, isInTalk } from "@/src/sim/standing"
@@ -69,7 +65,6 @@ import type {
 } from "@/src/sim/state"
 import { seenFrom } from "@/src/sim/stairs"
 import { isRailBare, usedOnRailIn } from "@/src/sim/towels"
-import { waitsAt } from "@/src/sim/visit"
 import { worldOf } from "@/src/sim/wings"
 import { wantingIn } from "@/src/sim/wishes"
 import {
@@ -84,7 +79,7 @@ import {
   type Rect,
   type World,
 } from "@/src/sim/world"
-import { copes, drives, DOOR, INSIDE } from "@/test/sim/bots"
+import { drives, DOOR, INSIDE } from "@/test/sim/bots"
 import { isFull, tending } from "./barkeeper"
 import { Digger, DOWN, isDown, isToDig } from "./dig"
 import { rightAnswer } from "./answers"
@@ -93,7 +88,7 @@ import { Team } from "./team"
 import { NOWHERE, waysOf, type Spot } from "./ways"
 
 /*
- * Built on the bots of the tests, which see to the mouse, the goose and the way about.
+ * Built on the bots of the tests, which see to the mouse and the way about.
  * Somebody who plays the inn as a person does: only by walking and pressing E, one thing
  * after another. They know the rules and where all is, but see and hear as if they were
  * everywhere: what is new they only notice after a while (`notices`).
@@ -340,7 +335,6 @@ export class Bot {
   /** Their input for the next step. `buys` picks what to buy in the shop. */
   play(
     state: GameState,
-    seed: number,
     buys: (state: GameState, choices: readonly string[]) => string | null,
   ): PlayerInput {
     lookAt(state)
@@ -353,17 +347,17 @@ export class Bot {
       const ware = line === "shop" ? buys(state, choices.slice(1)) : null
       return { ...NO_INPUT, choice: ware ?? choices[0] }
     }
-    if (me.inBed !== undefined || state.playFrom === null) return NO_INPUT
+    if (me.inBed !== undefined) return NO_INPUT
     const count = (does: Does) => {
       this.spent[does] = (this.spent[does] ?? 0) + 1
     }
-    const trouble = this.trouble(state, seed)
+    const trouble = this.trouble(state)
     if (trouble) {
       this.drop()
       count("trouble")
       return trouble
     }
-    if (me.puffs !== undefined || me.bitten) {
+    if (me.puffs !== undefined) {
       count(this.target?.does ?? "idle")
       return NO_INPUT
     }
@@ -711,11 +705,10 @@ export class Bot {
     return null
   }
 
-  /** What goes wrong on the first day is seen to by the bots of its tests, as is what is like it. */
-  private trouble(state: GameState, seed: number): PlayerInput | null {
-    const { goose, mice } = state
+  /** Chases a mouse that is loose, one player at a time. */
+  private trouble(state: GameState): PlayerInput | null {
+    const { mice } = state
     const { team, id } = this
-    const isGoose = isLooseGoose(goose) && goose.does !== "leaves"
     const runner = Object.values(mice)
       .filter(isLoose)
       .find(
@@ -723,7 +716,7 @@ export class Bot {
           findRoom(innWorld, place) !== undefined && !isInStreet(inn, place),
       )
     const isRunner = this.hasNoticedNow(state, "mouse", runner !== undefined)
-    if (!isGoose && !isRunner) {
+    if (!isRunner) {
       if (team.chaser === id) team.chaser = undefined
       return null
     }
@@ -736,7 +729,6 @@ export class Bot {
     // Those bots know nothing of a wing, but how to go on from the lobby.
     if (findRoom(innWorld, place) === undefined) return null
     const seen = this.asFirst(state)
-    if (isGoose) return copes(seen, seed)
     if (!runner) return null
     // It works its way out anew each time, which takes long: every other step will do.
     const { drove } = this
@@ -799,7 +791,6 @@ export class Bot {
   }
 
   private *urgentWishes(state: GameState): Generator<Target> {
-    const { config } = this
     if (this.isOnlyDigging(state)) return
     const me = this.me(state)
     const { phone, guests, keys } = state
@@ -848,9 +839,6 @@ export class Bot {
                 spots: [hook(room)],
                 can: ({ tap }) => tap?.kind === "takeKey" && tap.room === room,
               }
-    const visitor = waitsAt(inn, state, config)
-    if (this.hasNoticedNow(state, "visitor", !!visitor) && visitor)
-      yield bring("room-1", VISITOR, { place: visitor })
     for (const guest of guests.toSorted(
       (one, other) => other.unanswered - one.unanswered,
     )) {
@@ -1044,13 +1032,6 @@ export class Bot {
       yield* this.pushing(state)
       return
     }
-    // On the first day the wind blows it open.
-    if (state.doors[DOOR.id] && state.wind && !state.wind.over)
-      yield {
-        ...{ does: "doors", spots: [{ room: "lobby", at: DOOR }] },
-        can: ({ tap }) =>
-          tap?.kind === "door" && tap.door === DOOR.id && !tap.opens,
-      }
     const toilets = this.jobs(
       state,
       Object.keys(inn.rooms),
@@ -1620,10 +1601,6 @@ export class Bot {
       !isTaken(state.guests, room) && canBeGiven(inn, state, room, config)
     const wanted = Object.keys(inn.guestRooms)
       .filter((room) => open.includes(room) && this.isToDo(state, room))
-      .filter(
-        (room) =>
-          !isMorningAfter(inn, state, config) || !isReserved(inn, state, room),
-      )
       .toSorted((one, other) => Number(isFree(other)) - Number(isFree(one)))
     const own = wanted.filter(
       (room) => !this.team.isTaken(this.id, `room ${room}`),
@@ -1898,8 +1875,6 @@ export class Bot {
     const { config } = this
     const me = this.me(state)
     const { laundry } = state
-    if (isMorningAfter(inn, state, config) && isReserved(inn, state, room))
-      return
     const bathroom = inn.guestRooms[room].bathroom!
     const beds = toStripIn(inn, state, room).map((at) => ({ room, at }))
     const used = usedOnRailIn(inn, state, bathroom)

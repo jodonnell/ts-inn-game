@@ -56,10 +56,10 @@ export const restlessnessAt = (
  */
 export const turnRestless = (
   before: readonly Guest[],
-  { step, playFrom, guests }: Pick<GameState, "step" | "playFrom" | "guests">,
+  { step, guests }: Pick<GameState, "step" | "guests">,
   config: Config,
 ): GameState["guests"] => {
-  const now = timeOf({ step, playFrom }, config)
+  const now = timeOf({ step }, config)
   return shared(
     guests,
     guests.map((guest) => {

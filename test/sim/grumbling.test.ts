@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { stateOf } from "@/src/sim/check"
-import { minutesAt, playStepAt, timeOf, weekdayOf } from "@/src/sim/clock"
+import { minutesAt, timeOf, weekdayOf } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { GRUMBLES } from "@/src/sim/grumbling"
 import { type Inputs } from "@/src/shared/sim/input"
@@ -39,7 +39,7 @@ const whenShe = (isSo: When): GameState => {
   const found = day.find((state) => {
     const { here, shift } = state.maid
     if (!here || here.through || !shift) return false
-    const isLate = minutesAt(playStepAt(state), CONFIG) >= shift.until
+    const isLate = minutesAt(state.step, CONFIG) >= shift.until
     return isSo(here, isLate) && tapOf(beside(state))?.kind === "chat"
   })
   return beside(found!)

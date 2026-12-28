@@ -37,11 +37,9 @@ export const soberedUp = (guest: Guest, now: number, config: Config): Guest => {
  * them forget it, and run.
  */
 export const paceOf = (
-  { hungover, tipsy, doing, bitten }: Guest,
+  { hungover, tipsy, doing }: Guest,
   { guestSpeed, hangover, panic, singing }: Config,
 ): number => {
-  // From the goose they run too.
-  if (bitten) return panic.speed
   if (tipsy) return singing.speed
   if (isUpForMouse(doing)) return panic.speed
   return hungover ? hangover.speed : guestSpeed

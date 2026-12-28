@@ -1,9 +1,8 @@
-import { roomBookedFor } from "./booked"
+import { isBooked, roomBookedFor } from "./booked"
 import { todayOf } from "./clock"
 import { CONFIG, type Config } from "./config"
 import { wrongIn } from "./faults"
 import { canBeGiven, isClosing, roomsToGiveIn, type Givable } from "./openRooms"
-import { isReserved, type When } from "./reserved"
 import type { GameState, Guest } from "./state"
 import { isStayingOn } from "./stays"
 import type { World } from "./world"
@@ -27,7 +26,7 @@ export const isTaken = (
   )
 
 /** What tells which rooms are kept, and which are closed or about to be. */
-export type WhenOpen = When & Givable
+export type WhenOpen = Pick<GameState, "bookings"> & Givable
 
 /** What tells which rooms are free, and which of them are ready. */
 type Rooms = WhenOpen &
@@ -51,7 +50,7 @@ const isFreeIn = (
 ): boolean =>
   !isTaken(state.guests, room) &&
   canBeGiven(world, state, room) &&
-  !isReserved(world, state, room)
+  !isBooked(state, room)
 
 /** Whether a room could be given to anybody at once, with nothing left to do in it. */
 export const isReadyToGive = (
@@ -75,7 +74,7 @@ export const isFull = (
   roomsToGiveIn(world, when).every(
     (room) =>
       isTaken(guests, room) ||
-      (isReserved(world, when, room) && roomBookedFor(when, guestId) !== room),
+      (isBooked(when, room) && roomBookedFor(when, guestId) !== room),
   )
 
 /**
@@ -84,7 +83,7 @@ export const isFull = (
  */
 export const keptRoomsOf = (world: World, when: WhenOpen): readonly string[] =>
   Object.keys(world.guestRooms).filter(
-    (room) => isReserved(world, when, room) || isClosing(world, when, room),
+    (room) => isBooked(when, room) || isClosing(world, when, room),
   )
 
 /** Whether somebody has moved into their room, and is out of it for good by a day. */
@@ -103,7 +102,7 @@ export const canBeKept = (
   config: Config = CONFIG,
 ): boolean =>
   canBeGiven(world, state, room, config) &&
-  !isReserved(world, state, room, config) &&
+  !isBooked(state, room) &&
   state.guests.every(
     (guest) =>
       guest.room !== room ||

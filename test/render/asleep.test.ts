@@ -23,7 +23,7 @@ import { isAsleep, spotInBed } from "@/src/sim/beds"
 import { CONFIG } from "@/src/sim/config"
 import type { LineId } from "@/src/sim/dialogue"
 import { innPlan } from "@/src/sim/rooms"
-import { createGame, type GameState, type Guest } from "@/src/sim/state"
+import { type GameState, type Guest } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import type { Place, Sleeper } from "@/src/sim/world"
 import { finderIn } from "./finding"
@@ -31,6 +31,7 @@ import { shownIn } from "../shared/render/looking"
 import { awakeSince } from "../sim/tired"
 import { buildWorld } from "@/src/sim/buildWorld"
 import { still, newShapesIn } from "./still"
+import { busyMorning } from "../sim/busyMorning"
 
 const [ONE, TWO, EMPTY] = ["room-1", "room-3", "room-5"]
 const someone: Sleeper = { personality: "ordinary", cameOn: -1, checksOut: 1 }
@@ -47,7 +48,7 @@ const world = buildWorld({
     ]),
   ),
 })
-const game = createGame(world, { seed: 1, players: ["ann"] })
+const game = busyMorning(world, { seed: 1, players: ["ann"] })
 const sleepersIn = (room: string) =>
   game.guests.filter((guest) => isAsleep(guest) && guest.room === room)
 

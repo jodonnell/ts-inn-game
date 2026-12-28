@@ -1,6 +1,6 @@
 import { CONFIG } from "@/src/sim/config"
 import { type Inputs } from "@/src/shared/sim/input"
-import { createGame, type GameState, type Guest } from "@/src/sim/state"
+import { type GameState, type Guest } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import { middleOf, type Place } from "@/src/sim/world"
 import { dusted } from "../dusted"
@@ -9,6 +9,7 @@ import { allDone } from "./allDone"
 import { frozenTick } from "./frozen"
 import { ALL_REPAIRED, at, DAY, minutesOf, NOBODY_COMES } from "./saturday"
 import { awakeSince, onlyResting, outOfBed } from "./tired"
+import { busyMorning } from "./busyMorning"
 
 /*
  * A later day on which nobody comes and nothing else is going on.
@@ -26,7 +27,7 @@ export const BY_DESK: Place = {
 
 /** Somebody who has a room, reads there and stays for days yet. */
 const lodger = (room: string, day = DAY_OF_IT): Guest => {
-  const [guest] = createGame(world, { seed: 1, players: ["ann"] }).guests
+  const [guest] = busyMorning(world, { seed: 1, players: ["ann"] }).guests
   const { wasHere: _, ...rest } = onlyResting(outOfBed(guest))
   void _
   return {
@@ -53,11 +54,11 @@ export const quietDay = ({
   taken = [],
   players = ["ann"],
 }: Options = {}): GameState => {
-  const game = createGame(world, { seed: 1, players })
+  const game = busyMorning(world, { seed: 1, players })
   const guests = taken.map((room) => lodger(room))
   const state: GameState = {
     ...{ ...game, ...NOBODY_COMES, ...ALL_REPAIRED, ...dusted(world) },
-    ...{ guests, mud: [], fixtures: allDone(game.fixtures), pileUp: 0 },
+    ...{ guests, mud: [], fixtures: allDone(game.fixtures) },
     mice: Object.fromEntries(
       Object.keys(game.mice).map((room) => [room, "gone"]),
     ),

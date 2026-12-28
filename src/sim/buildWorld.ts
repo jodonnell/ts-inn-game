@@ -269,7 +269,6 @@ const buildRoom = (plan: RoomPlan, config: Config): RoomMap => {
       move(buildFixture(fixture, config)),
     ),
     litter: (plan.litter ?? []).map(lying),
-    ...(plan.strewn && { strewn: plan.strewn }),
     ...(bin && { bin }),
     ...(dumpster && { dumpster }),
     ...(can && { can }),
@@ -656,7 +655,6 @@ export const buildWorld = (
       ...(room.bathroom !== undefined && { bathroom: room.bathroom }),
       ...(room.sleepers && { sleepers: room.sleepers }),
       ...(room.mouse && { mouse: room.mouse }),
-      ...(room.reservedOn !== undefined && { reservedOn: room.reservedOn }),
       ...(room.closesOn !== undefined && { closesOn: room.closesOn }),
     })),
   }

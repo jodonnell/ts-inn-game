@@ -4,15 +4,16 @@ import { LONGEST_CODE, readSaveCode, writeSaveCode } from "@/src/save/code"
 import { LONGEST_SAVE, SAVE_VERSION, writeSave } from "@/src/save/format"
 import type { LineId } from "@/src/sim/dialogue"
 import { innWorld } from "@/src/sim/rooms"
-import { createGame } from "@/src/sim/state"
+
 import { en } from "@/src/ui/words/en"
 import { es } from "@/src/ui/words/es"
 import { playAlone, playTogether } from "./stories"
+import { busyMorning } from "../sim/busyMorning"
 
 /** An id of a game, as it is made up for one. */
 const G1 = "G".repeat(24)
 
-const game = createGame(innWorld, { seed: 1, players: ["p1", "p2"] })
+const game = busyMorning(innWorld, { seed: 1, players: ["p1", "p2"] })
 const writeCode = async (...save: Parameters<typeof writeSaveCode>) =>
   (await writeSaveCode(...save))!
 
@@ -120,7 +121,7 @@ it("takes whatever a player is called, also what it has a short word for", async
     ...['"alarm":', '"lobby"', '"since":', "\0\x01\x1f", "\x1f#"],
     ...["\n\t", "lobby", "Zo\u00eb \u0080\u07ff"],
   ]
-  const state = createGame(innWorld, { seed: 1, players: ids })
+  const state = busyMorning(innWorld, { seed: 1, players: ids })
   expect(await readSaveCode(await writeCode(state))).toEqual({
     ...{ ok: true, state },
   })

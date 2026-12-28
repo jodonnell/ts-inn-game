@@ -1,10 +1,9 @@
-import { Euler, Vector3, type Object3D } from "three"
+import { type Object3D } from "three"
 import { mix } from "./acting"
 import { lerp, lerpSpot } from "@/src/shared/render/easing"
 import { turnBetween } from "./smoothing"
 import {
   BODY,
-  HEAD,
   type Leg,
   type OwnSpot,
   type Stance,
@@ -34,8 +33,6 @@ export type Cover = Readonly<{
   hip: OwnSpot
   /** How far the chest is bent up. */
   lean: number
-  /** How far it is put away to where it lies in play, from 0 to 1. */
-  away: number
 }>
 
 export const mixLying = (from: Lying, to: Lying, share: number): Lying => ({
@@ -77,16 +74,4 @@ export const layDown = (
     .set(0, -(BODY.hip.y + stance.body.rise), 0)
     .applyEuler(object.rotation)
     .add(hip)
-}
-
-/** Where the middle of their head is, in the room. */
-export const headOf = ({ hip, turn, tip, stance }: Lying): OwnSpot => {
-  const { body, head } = stance
-  const { x, y, z } = new Vector3(0, HEAD.y - BODY.neck, 0)
-    .applyEuler(new Euler(head.nod, head.turn, head.tilt, "YXZ"))
-    .add({ x: 0, y: BODY.neck - BODY.hip.y, z: 0 })
-    .applyEuler(new Euler(body.lean, body.twist, body.roll, "YXZ"))
-    .applyEuler(new Euler(tip, turn, 0, "YXZ"))
-    .add(hip)
-  return { x, y, z }
 }

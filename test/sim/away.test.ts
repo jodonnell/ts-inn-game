@@ -2,7 +2,7 @@ import { expect, it } from "vitest"
 import { CONFIG } from "@/src/sim/config"
 import { NO_INPUT, type PlayerInput } from "@/src/shared/sim/input"
 import { quietInn as innWorld } from "../quietInn"
-import { createGame, type GameState, type Player } from "@/src/sim/state"
+import { type GameState, type Player } from "@/src/sim/state"
 import { doorOf } from "@/src/sim/doors"
 import { innWorld as wholeInn } from "@/src/sim/rooms"
 import { tick } from "@/src/sim/tick"
@@ -11,12 +11,13 @@ import { frozenTick } from "./frozen"
 import { emptyInn } from "./sallysDay"
 import { DAY, fridayNight, HOUR, minutesOf } from "./saturday"
 import { withLowFire } from "./states"
+import { busyMorning } from "./busyMorning"
 
 const BRIEFLY: PlayerInput = { ...NO_INPUT, away: "briefly" }
-const GUEST = "soaked-guest"
+const GUEST = "guest-1"
 
 const game = withLowFire(
-  createGame(innWorld, { seed: 1, players: ["ann", "bob"] }),
+  busyMorning(innWorld, { seed: 1, players: ["ann", "bob"] }),
 )
 /** A game in which Bob is like this. */
 const withBob = (bob: Partial<Player>, change: Partial<GameState> = {}) => ({
@@ -120,21 +121,3 @@ it.each(["briefly", "forGood"] as const)(
     expect(state.payments).toHaveLength(1)
   },
 )
-
-it("skips the opening scene without those who are away", () => {
-  const scene = createGame(innWorld, {
-    ...{ seed: 1, players: ["ann", "bob"], scene: true },
-  })
-  const skip = { ...NO_INPUT, interactPressed: true }
-  const asked = step(scene, skip)
-  const away = step(asked, BRIEFLY)
-  expect(away.playFrom).toBeNull()
-  expect(bobIn(away)).toEqual({ ...bobIn(scene), away: true })
-  // Once they are back, they are asked again.
-  expect(step(away, NO_INPUT, skip).playFrom).toBeNull()
-  expect(step(away, NO_INPUT).players).toEqual(scene.players)
-
-  const play = step(away, BRIEFLY, skip)
-  expect(play.playFrom).toBe(play.step)
-  expect(bobIn(play)).toEqual({ ...bobIn(scene), away: true })
-})

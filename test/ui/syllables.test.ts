@@ -56,7 +56,7 @@ describe("the syllables of a voice", () => {
     expect(peak).toBeGreaterThan(0.3)
     expect(peak).toBeLessThan(0.8)
     expect(Math.max(...loudnessOf(samples))).toBeLessThan(
-      Math.max(...loudnessOf(listenTo("buzz"))),
+      Math.max(...loudnessOf(listenTo("thunderclap"))),
     )
     expect(sharpnessOf(samples)).toBeLessThan(
       0.5 * sharpnessOf(listenTo("thunderclap")),

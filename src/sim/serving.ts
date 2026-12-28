@@ -21,7 +21,7 @@ import { roomAt, type Place, type Rect, type World } from "./world"
  * is in washingUp.ts.
  */
 
-type Around = Pick<GameState, "guests" | "trays" | "step" | "playFrom">
+type Around = Pick<GameState, "guests" | "trays" | "step">
 
 /** What they say of it. */
 const SAYS = {
@@ -102,7 +102,7 @@ export const serveBreakfastTapOf = (
 const mealOn = (
   tray: Tray,
   { what, by }: Breakfast,
-  state: Pick<GameState, "step" | "playFrom">,
+  state: Pick<GameState, "step">,
   config: Config,
 ): Exclude<Meal, "none"> => {
   if (coursesOf(what).some((course) => tray[course] === "burnt")) return "burnt"
@@ -137,7 +137,7 @@ export const serveBreakfast = <
   state: T,
   tap: ServeTap,
   playerId: string,
-  before: Pick<GameState, "step" | "playFrom">,
+  before: Pick<GameState, "step">,
   config: Config,
 ): T => {
   const { guests, trays, kitchen } = state

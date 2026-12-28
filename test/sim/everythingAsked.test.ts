@@ -107,8 +107,8 @@ const withWeb = ({ webs }: GameState) => {
   return { webs: others }
 }
 const LATER = {
-  cameOn: CONFIG.luggage.fromDay,
-  checksOut: CONFIG.luggage.fromDay + 2,
+  cameOn: 1,
+  checksOut: 3,
 }
 /** Only who drinks coffee asks for one. */
 const { craving: CRAVING } = night.guests.find(({ craving }) => craving)!

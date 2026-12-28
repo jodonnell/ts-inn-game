@@ -2,17 +2,18 @@ import { describe, expect, it } from "vitest"
 import { stateOf } from "@/src/sim/check"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld as world } from "@/src/sim/rooms"
-import { createGame, type GameState, type Guest } from "@/src/sim/state"
+import { type GameState, type Guest } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import { isStuckIn } from "@/src/sim/walking"
 import { roundThings, turnAtDesk } from "@/src/sim/ways"
 import { middleOf, roomAt, type Place } from "@/src/sim/world"
 import { walkTowards } from "@/src/sim/strolling"
 import { lineSteps } from "@/src/sim/speech"
+import { busyMorning } from "./busyMorning"
 
 const { desk, wayOut, rooms } = world
 const LOBBY = roomAt(world, desk)
-const game = createGame(world, { seed: 1, players: ["ann"] })
+const game = busyMorning(world, { seed: 1, players: ["ann"] })
 const [walkIn] = game.guests
 const isSame = (one: Place, other: Place) =>
   one.x === other.x && one.y === other.y
@@ -110,7 +111,7 @@ describe("a guest who goes out into the street", () => {
     const since = game.step - lineSteps("turnedAway", CONFIG) + 1
     const talk = { guest: walkIn.id, line: "turnedAway", since } as const
     return {
-      ...{ ...leaving(spot), playFrom: game.step },
+      ...leaving(spot),
       guests: [{ ...walkIn, waited: 0, answer: "given" }],
       players: Object.entries(places).map(([id, place]) => ({
         ...{ id, place },

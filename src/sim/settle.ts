@@ -22,29 +22,15 @@ import { buy, sellForBill } from "./shop"
 import { askToHush } from "./singing"
 import { hushTown } from "./townspeople"
 import type { GameState } from "./state"
-import type { Stepped, Did } from "./stepPlayer"
-import {
-  answer,
-  ignore,
-  sendBack,
-  startTalk,
-  turnAway,
-  type Outcome,
-  type TalkTap,
-} from "./talking"
+import type { Stepped } from "./stepPlayer"
+import { answer, ignore, sendBack, startTalk, turnAway } from "./talking"
 import { flipSign } from "./vacancy"
-import { serve } from "./visit"
-import { VISITOR } from "./ending"
 import type { World } from "./world"
 import { promiseKey } from "./whoseKey"
 
 /*
  * What comes of all that the players of a step did to what others can use too.
  */
-
-/** What was done to who has reserved a room, or null if it was to anybody or anything else. */
-const doneToVisitor = (did: Did): TalkTap | Outcome | null =>
-  "guest" in did && did.guest === VISITOR ? (did as TalkTap | Outcome) : null
 
 /** What several players can act on in the same step. */
 type Shared = Pick<
@@ -77,7 +63,6 @@ type Shared = Pick<
   | "power"
   | "paidUp"
   | "fixtures"
-  | "visit"
   | "closedRooms"
   | "wings"
   | "reopensOn"
@@ -108,7 +93,7 @@ export const settle = (
   const { doors, guests, maid, phone, payments, spent, paidUp, fixtures } =
     state
   const kept = keptRoomsOf(world, state)
-  const { laundry, visit, closedRooms, reopensOn, wings, innOwns } = state
+  const { laundry, closedRooms, reopensOn, wings, innOwns } = state
   const { extras, takenBefore, luggage, cart, earned, cat, bookings } = state
   const { handyman, cleaners, chef, kitchen } = state
   const { power, dumpsters } = state
@@ -119,8 +104,6 @@ export const settle = (
   )
   return all.reduce<Shared>(
     (current, { player, did }) => {
-      const served = doneToVisitor(did)
-      if (served) return serve(current, served, player.id, step + 1)
       switch (did.kind) {
         case "talk":
           return startTalk(
@@ -294,7 +277,6 @@ export const settle = (
         maid,
         spent,
         paidUp,
-        visit,
       },
       ...{ closedRooms, reopensOn, innOwns, extras, takenBefore, junk },
       ...(wings && { wings }),

@@ -3,11 +3,12 @@ import { isAsleep, wayToDesk } from "@/src/sim/beds"
 import { readSave, writeSave } from "@/src/save/format"
 import { CONFIG } from "@/src/sim/config"
 import { innPlan, innWorld } from "@/src/sim/rooms"
-import { createGame, type GameState, type Mud } from "@/src/sim/state"
+import { type GameState, type Mud } from "@/src/sim/state"
 import { isStuck } from "@/src/sim/walking"
 import { box, findRoom, roomAt, type Place, type World } from "@/src/sim/world"
 import { fitting } from "../sim/tired"
 import { buildWorld } from "@/src/sim/buildWorld"
+import { busyMorning } from "../sim/busyMorning"
 
 /*
  * A save keeps places by room, and the room may have changed by the time it is
@@ -17,7 +18,7 @@ import { buildWorld } from "@/src/sim/buildWorld"
 
 const TILE = CONFIG.unitsPerTile
 
-const game = createGame(innWorld, { seed: 1, players: ["ann", "bob"] })
+const game = busyMorning(innWorld, { seed: 1, players: ["ann", "bob"] })
 
 const open = (text: string, world: World = innWorld) => {
   const read = readSave(text, { world })
@@ -95,7 +96,7 @@ const canStand = (world: World, room: string, place: Place) =>
 
 describe("a game read into an inn with a new table where somebody stood", () => {
   it("has whoever was alone put just clear of it, in the same room, and all else as it was", () => {
-    const alone = createGame(innWorld, { seed: 1, players: ["ann"] })
+    const alone = busyMorning(innWorld, { seed: 1, players: ["ann"] })
     const state = { ...alone, players: [{ id: "ann", place: lobby }] }
     const world = innWithTablesOn(lobby)
     expect(isStuck(lobby, world.rooms.lobby, CONFIG)).toBe(true)

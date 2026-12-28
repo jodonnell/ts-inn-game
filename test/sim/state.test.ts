@@ -1,12 +1,10 @@
 import { describe, expect, it } from "vitest"
 import { cartAtHome } from "@/src/sim/cart"
 import { CONFIG } from "@/src/sim/config"
-import { openingOf } from "@/src/sim/opening"
 import { seedRandom } from "@/src/shared/sim/random"
 import { createGame, firstLaundry } from "@/src/sim/state"
 import { isStuck } from "@/src/sim/walking"
 import { box, roomAt, type Point } from "@/src/sim/world"
-import { inRoom } from "../places"
 import { quietInn as innWorld } from "../quietInn"
 
 const starts = innWorld.playerStarts
@@ -23,12 +21,10 @@ describe("createGame", () => {
     }
   })
 
-  it("starts at step 0, with one player in the manager's room, every key on the rack, every door closed, a guest at the desk with their mud on the floor, and no payments", () => {
+  it("starts at step 0, with one player in the manager's room, every key on the rack, every door closed, no guests, clean floors, and no payments", () => {
     const begun = {
       step: 0,
-      playFrom: 0,
-      // After all that is drawn for the guests and their mud
-      random: openingOf(innWorld, seedRandom(7)).random,
+      random: seedRandom(7),
       players: [{ id: "ann", place: starts[0] }],
       fixtures: {
         "bed-3": { done: true, work: 0 },
@@ -39,7 +35,6 @@ describe("createGame", () => {
         "coffee-machine": { done: false, work: 0 },
       },
       mice: { "room-3": "notYet" },
-      goose: "notYet",
       litter: Object.fromEntries(
         // Only room 1 is to be made up.
         Object.entries(innWorld.rooms).flatMap(([room, { litter }]) =>
@@ -72,8 +67,6 @@ describe("createGame", () => {
       fire: { fed: CONFIG.startMinute, work: 0 },
       power: null,
       stormIn: null,
-      wind: null,
-      visit: null,
       webs: {},
       boards: {},
       junk: {},
@@ -87,46 +80,9 @@ describe("createGame", () => {
           doors.map(({ id }) => [id, false]),
         ),
       ),
-      // Where it lies is tested in busyStart.test.ts.
-      mud: expect.any(Array) as unknown,
-      guests: [
-        {
-          ...{ id: "soaked-guest", look: 0 },
-          personality: "ordinary",
-          ...{ cameOn: 0, checksOut: 1 },
-          trait: expect.any(String) as unknown,
-          purpose: expect.any(String) as unknown,
-          worksHere: openingOf(innWorld, seedRandom(7)).guests[0].worksHere,
-          craving: openingOf(innWorld, seedRandom(7)).guests[0].craving,
-          // After a night without any sleep
-          tired: {
-            ...{ level: CONFIG.tiredness.full, at: CONFIG.startMinute },
-            ...{ rises: expect.any(Number) as unknown, isFalling: false },
-            falls: expect.any(Number) as unknown,
-          },
-          restless: {
-            ...{ level: 0, at: CONFIG.startMinute },
-            rises: expect.any(Number) as unknown,
-          },
-          alarm: expect.any(Number) as unknown,
-          place: inRoom("lobby", { x: 16000, y: 27520 }),
-          plan: "wait",
-          room: null,
-
-          moved: false,
-          wrong: null,
-          looked: 0,
-          wet: true,
-          sinceMud: expect.any(Number) as unknown,
-          waited: null,
-          unanswered: 0,
-        },
-      ],
-      // When is tested in arrivals.test.ts.
-      arrivals: {
-        ...{ day: 0, came: 0 },
-        due: Array.from({ length: 3 }, () => expect.any(Number) as unknown),
-      },
+      mud: [],
+      guests: [],
+      arrivals: { day: -1, came: 0, due: [] },
       phone: { random: seedRandom(~7), day: -1, calls: [] },
       bookings: { random: seedRandom(~7 - 3), day: -1 },
       maid: { random: seedRandom(~7 - 1), day: -1 },
@@ -174,14 +130,6 @@ describe("createGame", () => {
     expect(litter).toEqual({
       cup: lyingAt(lobby.litter[0]),
       mug: lyingAt(hallway.litter[0]),
-    })
-  })
-
-  it("starts with the opening scene if asked to, and is otherwise the same", () => {
-    const options = { seed: 7, players: ["ann", "bob"] }
-    expect(createGame(innWorld, { ...options, scene: true })).toEqual({
-      ...createGame(innWorld, options),
-      playFrom: null,
     })
   })
 

@@ -3,14 +3,11 @@ import { cartAtHome, cartOnFloor } from "./cart"
 import type { Config } from "./config"
 import { doorOf, isInDoorway, isTouching } from "./doors"
 import { isTaken } from "./freeRooms"
-import { isLooseGoose } from "./goose"
 import { isInSuite } from "./intruding"
 import { isRubbish, litterIn, luggageIn, thingOf } from "./litter"
 import { isLoose } from "./mice"
-import { isMorningAfter } from "./morningAfter"
 import { isClosing } from "./openRooms"
 import { withoutRoom } from "./booked"
-import { isReservedByWorld } from "./reserved"
 import { staffIn } from "./staff"
 import type { GameState } from "./state"
 import { isOn, middleOf, type Place, type World } from "./world"
@@ -31,14 +28,10 @@ const placesOf = ({
   handyman,
   cleaners,
   chef,
-  goose,
 }: GameState): Place[] =>
-  [
-    ...players,
-    ...guests,
-    ...staffIn({ maid, handyman, cleaners, chef }),
-    ...(isLooseGoose(goose) ? [goose] : []),
-  ].map(({ place }) => place)
+  [...players, ...guests, ...staffIn({ maid, handyman, cleaners, chef })].map(
+    ({ place }) => place,
+  )
 
 /** Whether a place is in a room, its bathroom or its doorway. */
 const isBehind = (world: World, room: string, place: Place): boolean => {
@@ -56,7 +49,7 @@ const isAnybodyThere = (
   room: string,
   config: Config,
 ): boolean => {
-  const { guests, maid, cleaners = {}, goose } = state
+  const { guests, maid, cleaners = {} } = state
   const here = {
     ...state,
     players: state.players.filter(({ away }) => !away),
@@ -65,9 +58,7 @@ const isAnybodyThere = (
   const walkers = [...guests, ...staffIn(state)]
   return (
     placesOf(here).some((place) => isBehind(world, room, place)) ||
-    (door !== undefined &&
-      (isInDoorway(door, here, config) ||
-        (isLooseGoose(goose) && goose.door === door.id))) ||
+    (door !== undefined && isInDoorway(door, here, config)) ||
     walkers.some((each) => each?.through?.to === room) ||
     [maid, ...Object.values(cleaners)].some(({ here }) => here?.room === room)
   )
@@ -81,8 +72,6 @@ const canClose = (
   config: Config,
 ): boolean =>
   !isTaken(state.guests, room) &&
-  !isReservedByWorld(world, state, room, config) &&
-  !isMorningAfter(world, state, config) &&
   state.players.every(({ inBed, away }) => away || inBed === undefined) &&
   !isAnybodyThere(world, state, room, config)
 

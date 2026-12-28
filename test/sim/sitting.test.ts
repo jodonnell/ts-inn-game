@@ -9,13 +9,13 @@ import { isToMakeUp } from "@/src/sim/makingUp"
 import { MINDS } from "@/src/sim/minding"
 import { isRemark } from "@/src/sim/passingBy"
 import { innWorld as world } from "@/src/sim/rooms"
-import { createGame, type GameState, type Guest } from "@/src/sim/state"
+import { type GameState, type Guest } from "@/src/sim/state"
 import { happinessOf } from "@/src/sim/stays"
 import { tick } from "@/src/sim/tick"
 import { isStuckIn } from "@/src/sim/walking"
 import { middleOf, roomAt, type Place, type World } from "@/src/sim/world"
 import { at, DAY, HOUR, minutesOf, until } from "./saturday"
-import { awakeSince, outOfBed } from "./tired"
+import { awakeSince } from "./tired"
 import { EAGER, guestIn, morning, NEVER, ROOM, untilSo } from "./downstairs"
 
 /*
@@ -315,7 +315,7 @@ it("doesn't call from their room while they are down", () => {
   const [before, last] = states.slice(-2)
   expect(guestIn(last).plan).toBe("stay")
   expect(plansOf(states)).toEqual(["sit", "goUp", "stay"])
-  expect(before.phone.calls).toHaveLength(1)
+  expect(before.phone.calls).toContainEqual({ at: now })
 })
 
 describe("with players about", () => {
@@ -534,33 +534,6 @@ it("happens a few times on a day in, between getting up and the evening", () => 
   }
   expect(trips / days).toBeGreaterThanOrEqual(2)
   expect(trips / days).toBeLessThanOrEqual(5)
-})
-
-it("comes down only once the opening scene is over", () => {
-  const ids = { seed: 1, players: ["ann", "bob"] }
-  let state = createGame(world, { ...ids, scene: true })
-  // As eager as can be, and long done with what they did
-  const guests = state.guests.map((guest): Guest => {
-    if (!guest.wasHere) return guest
-    const { hungover: _, abed: __, ...up } = outOfBed(guest)
-    void [_, __]
-    const { startMinute } = CONFIG
-    return {
-      ...{ ...up, doing: "reading", busyUntil: 0, decided: 0, checksOut: 9 },
-      ...{ trait: "ordinary", ...awakeSince(startMinute) },
-    }
-  })
-  const mice = { "room-3": "gone" } as const
-  state = { ...state, guests, mice }
-  while (state.playFrom === null) {
-    for (const { seat, plan } of state.guests)
-      expect([seat, plan === "goSit"]).toEqual([undefined, false])
-    state = tick(world, state, {}, EAGER)
-  }
-  const later = untilSo(state, (each) =>
-    each.guests.some(({ plan }) => plan === "goSit"),
-  )
-  expect(later.length).toBeGreaterThan(1)
 })
 
 it("sits out of the way of who waits at the desk", () => {

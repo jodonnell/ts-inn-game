@@ -40,8 +40,8 @@ export const CLOCK = {
   stepsPerDay: 18000,
   daysPerSeason: 31,
   /** When the game starts, in minutes after midnight. */
-  // 5:32 AM on Spring 13, a Friday
-  startMinute: 5 * 60 + 32,
+  // 6 AM on Spring 13, a Friday, as players get up on any other day
+  startMinute: 6 * 60,
   /** The day of the first season that the game starts on, from 1. */
   startDay: 13,
   /** When it starts to get dark and is light again, in minutes after midnight. */

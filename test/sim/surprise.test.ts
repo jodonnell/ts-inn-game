@@ -1,24 +1,19 @@
 import { describe, expect, it } from "vitest"
 import { CONFIG } from "@/src/sim/config"
-import { sendGoose } from "@/src/sim/goose"
 import { cutPower } from "@/src/sim/power"
-import { createGame, type GameState, type Guest } from "@/src/sim/state"
+import { type GameState, type Guest } from "@/src/sim/state"
 import { SURPRISED, surpriseOf } from "@/src/sim/surprise"
 import { tick } from "@/src/sim/tick"
-import { frontDoorOf } from "@/src/sim/visitor"
-import { insideFrontDoor } from "@/src/sim/ways"
-import { type Place, distance } from "@/src/sim/world"
 import { quietInn as inn } from "../quietInn"
 import { at, HOUR, NOBODY_COMES } from "./saturday"
 import { awakeSince, outOfBed } from "./tired"
+import { busyMorning } from "./busyMorning"
 
-const INSIDE = insideFrontDoor(inn)!
-const FRONT_DOOR = frontDoorOf(inn)!.id
 const [ROOM, OTHER] = Object.keys(inn.guestRooms)
 const HALLWAY = inn.guestRooms[ROOM].hallwayEntrance
 const SECOND = CONFIG.stepsPerSecond
 
-const game = createGame(inn, { seed: 1, players: ["ann"] })
+const game = busyMorning(inn, { seed: 1, players: ["ann"] })
 const { doing: _, ...up } = outOfBed(game.guests[0])
 void _
 const guest = (id: string, change: Partial<Guest>): Guest => ({
@@ -28,8 +23,6 @@ const guest = (id: string, change: Partial<Guest>): Guest => ({
   ...change,
 })
 const waits = guest("waits", { room: null })
-/** On the way from the front door up to their room. */
-const comes = guest("comes", { plan: "comeBack", place: inn.desk })
 const upstairs = guest("upstairs", { room: OTHER, place: HALLWAY })
 
 const innWith = (
@@ -46,14 +39,10 @@ const innWith = (
     15 * HOUR,
   )
 
-/** The states from the one in which the wind throws the front door open. */
-const blownOpen = (guests: readonly Guest[], again = false) => {
-  const calm = innWith(guests)
-  const blows = again ? calm.step - 1000 : calm.step
-  return {
-    ...{ ...calm, doors: { ...calm.doors, [FRONT_DOOR]: true } },
-    wind: { blows, ...(again && { again: calm.step }) },
-  } satisfies GameState
+/** The power has just come back. */
+const litAgain = (guests: readonly Guest[]) => {
+  const out = cutPower(innWith(guests))
+  return { ...out, power: { back: out.step } } satisfies GameState
 }
 const play = (start: GameState, steps: number) => {
   const states = [start]
@@ -72,85 +61,37 @@ const surprises = (state: GameState, who: Guest) =>
   surpriseOf(inn, state, who, CONFIG)
 
 describe("a surprise", () => {
-  it("is seen by who is in the lobby as the door flies open, for a moment", () => {
-    const state = blownOpen([waits, upstairs])
-    expect(surprises(state, waits)).toMatchObject({ kind: "door", at: INSIDE })
-    expect(surprises(state, upstairs)).toBeNull()
+  it("lasts for a moment", () => {
+    const state = litAgain([waits])
+    expect(surprises(state, waits)).toMatchObject({ kind: "light" })
     const later = { ...state, step: state.step + SURPRISED * SECOND }
     expect(surprises(later, waits)).toBeNull()
   })
 
   it("isn't noticed by who is asleep, out in the street or upset already", () => {
-    const state = blownOpen([])
+    const state = litAgain([])
     const street = inn.wayOut!
     expect(surprises(state, { ...waits, place: street })).toBeNull()
     expect(surprises(state, { ...waits, doing: "sleeping" })).toBeNull()
     expect(surprises(state, { ...waits, doing: "panics" })).toBeNull()
   })
 
-  it("has who walks through the lobby stop, and then go on", () => {
-    const states = play(blownOpen([comes]), (SURPRISED + 1) * SECOND)
-    const places = states.map(({ guests }) => guests[0].place)
-    const far = (place: Place) => distance(place, comes.place)
-    expect(far(places[SECOND])).toBe(0)
-    expect(far(places.at(-1)!)).toBeGreaterThan(0)
-  })
-
-  it("has guests shout about the door, one after the other", () => {
-    const states = play(blownOpen([waits, comes]), 6 * SECOND)
-    expect(linesIn(states).slice(0, 2)).toEqual([
-      "whatWasThat",
-      "leafInMyMouth",
-    ])
-    const [first, second] = ["whatWasThat", "leafInMyMouth"].map((line) =>
-      states
-        .flatMap(({ guests }) => guests)
-        .find(({ says }) => says?.line === line),
-    )
-    expect(first!.id).not.toBe(second!.id)
-  })
-
   it("cuts short whatever else they are saying, but for a scream", () => {
-    const start = blownOpen([])
-    const saying = (line: "callsOut" | "gooseBitMe") => {
-      const says = { line, since: start.step + 5 }
-      const guests = [{ ...waits, says, gooseBit: "first" as const }]
-      const states = play({ ...start, step: start.step + 5, guests }, SECOND)
+    const start = litAgain([])
+    const saying = (line: "callsOut" | "sawMouse") => {
+      const says = { line, since: start.step }
+      const guests = [{ ...waits, says }]
+      const states = play({ ...start, guests }, SECOND)
       return linesIn(states)
     }
-    expect(saying("callsOut")).toContain("whatWasThat")
-    expect(saying("gooseBitMe")).not.toContain("whatWasThat")
-  })
-
-  it("has them shout something else as it flies open again", () => {
-    const lines = linesIn(play(blownOpen([waits], true), 3 * SECOND))
-    expect(lines).toContain("doorAgain")
-    expect(lines).not.toContain("whatWasThat")
+    expect(saying("callsOut")).toContain("lightAgain")
+    expect(saying("sawMouse")).not.toContain("lightAgain")
   })
 
   it("stops being said once it has been", () => {
-    const states = play(blownOpen([waits]), 20 * SECOND)
-    expect(linesIn(states)).toContain("leafInMyMouth")
-    expect(linesIn(states.slice(-SECOND))).not.toContain("leafInMyMouth")
-  })
-
-  it("is the goose, as it storms in", () => {
-    const start = sendGoose(inn, innWith([waits]))
-    expect(surprises(start, waits)?.kind).toBe("goose")
-    expect(linesIn(play(start, SECOND))).toContain("isThatAGoose")
-  })
-
-  it("is its bite, to all who see it but the one it has bitten", () => {
-    const calm = innWith([waits, comes])
-    const state: GameState = {
-      ...calm,
-      goose: {
-        ...{ place: inn.desk, does: "gloats", since: calm.step },
-        ...{ last: { kind: "guest", id: "comes" }, way: [INSIDE] },
-      },
-    }
-    expect(surprises(state, waits)?.kind).toBe("bite")
-    expect(surprises(state, comes)).toBeNull()
+    const states = play(litAgain([waits]), 20 * SECOND)
+    expect(linesIn(states)).toContain("lightAgain")
+    expect(linesIn(states.slice(-SECOND))).not.toContain("lightAgain")
   })
 
   it("is somebody who bursts out screaming, to who is near", () => {
@@ -165,8 +106,8 @@ describe("a surprise", () => {
   })
 
   it("is light again all over the inn, once the power is back", () => {
+    const state = litAgain([waits, upstairs])
     const out = cutPower(innWith([waits, upstairs]))
-    const state: GameState = { ...out, power: { back: out.step } }
     expect(surprises(state, waits)?.kind).toBe("light")
     expect(surprises(state, upstairs)?.kind).toBe("light")
     expect(surprises(out, waits)).toBeNull()
@@ -174,10 +115,10 @@ describe("a surprise", () => {
   })
 
   it("isn't shouted about by who is being talked to", () => {
-    const state = blownOpen([waits])
+    const state = litAgain([waits])
     const talk = { guest: "waits", line: "needsRoom", since: state.step }
     const players = [{ id: "ann", place: inn.desk, talk }] as never
     const lines = linesIn(play({ ...state, players }, SECOND))
-    expect(lines).not.toContain("whatWasThat")
+    expect(lines).not.toContain("lightAgain")
   })
 })

@@ -1,16 +1,16 @@
 import type {} from "@/src/newGame"
 import { writeSave } from "@/src/save/format"
-import { playStepAt } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { MASTER_BEDROOM } from "@/src/sim/dialogue"
 import { innWorld } from "@/src/sim/rooms"
-import { createGame, type GameState } from "@/src/sim/state"
+import { type GameState } from "@/src/sim/state"
 import { strikesOf } from "@/src/sim/storm"
 import { tick } from "@/src/sim/tick"
 import { findRoom, middleOf, type Place } from "@/src/sim/world"
 import { createWords } from "@/src/ui/words"
 import { expect, type Page } from "@playwright/test"
 import { mustBeDrawn } from "./drawing"
+import { busyMorning } from "../../test/sim/busyMorning"
 
 export const getPlace = (page: Page, playerId = "p1") =>
   page.evaluate(
@@ -122,7 +122,7 @@ export const startAt = async (
   place: Place,
   changes: Partial<GameState> = {},
 ) => {
-  const game = createGame(innWorld, { seed: 1, players: ["p1"] })
+  const game = busyMorning(innWorld, { seed: 1, players: ["p1"] })
   const players = game.players.map((player) => ({ ...player, place }))
   await page.goto("/?new&e2e=1")
   await page.evaluate(
@@ -145,25 +145,6 @@ export const hasStarted = (page: Page) =>
     })
     .toBe(true)
 
-/** How long the picture goes on changing after the scene, with room to spare. */
-const SETTLED_STEPS = 0.5 * CONFIG.stepsPerSecond
-
-/**
- * Waits for a new game and skips its opening scene, as players do: each of them
- * presses E, in a page of their own. Then it waits for the room to have come up.
- */
-export const skipScene = async (...pages: Page[]) => {
-  for (const page of pages) {
-    await hasStarted(page)
-    await page.keyboard.press("e")
-  }
-  for (const page of pages) {
-    await expect
-      .poll(async () => playStepAt(await getState(page)))
-      .toBeGreaterThan(SETTLED_STEPS)
-  }
-}
-
 /**
  * Waits until no lightning of play is seen, or about to be. It changes the whole
  * picture, for tests that compare two of them.
@@ -172,7 +153,7 @@ export const betweenFlashes = (page: Page) =>
   expect
     .poll(
       async () => {
-        const step = playStepAt(await getState(page))
+        const step = (await getState(page)).step
         return isFlashBetween(step, step)
       },
       { timeout: 10_000 },
@@ -197,9 +178,9 @@ export const isFlashBetween = (from: number, to: number) => {
 export const twoPictures = async (page: Page) => {
   for (;;) {
     await betweenFlashes(page)
-    const from = playStepAt(await getState(page))
+    const from = (await getState(page)).step
     const pictures = [await getPicture(page), await getPicture(page)] as const
-    if (!isFlashBetween(from, playStepAt(await getState(page)))) return pictures
+    if (!isFlashBetween(from, (await getState(page)).step)) return pictures
   }
 }
 
@@ -503,8 +484,7 @@ export const goToLobby = (page: Page, playerId = "p1") =>
 /**
  * A guest at the desk asks whoever comes by first, for a room or to check out, and
  * a door can't be opened while they do. So if they ask this player, they get the first
- * answer once they have asked: that there is a room, or for the first guest, that it is
- * to be cleaned. Then they wait for a key. One who checks out is thanked by itself. Then
+ * answer once they have asked: that there is a room. Then they wait for a key. One who checks out is thanked by itself. Then
  * the next one at the desk may ask.
  */
 const answerIfAsked = async (page: Page, playerId: string) => {

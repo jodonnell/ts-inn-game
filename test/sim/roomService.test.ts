@@ -8,7 +8,7 @@ import { cupIdsOf } from "@/src/sim/cups"
 import { type Inputs } from "@/src/shared/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
 import { innWorld as world } from "@/src/sim/rooms"
-import { createGame, type GameState, type Guest } from "@/src/sim/state"
+import { type GameState, type Guest } from "@/src/sim/state"
 import { whereItGoes } from "@/src/sim/whereTo"
 import type { Place } from "@/src/sim/world"
 import { cupsIn, dyingForOne, isMade, withCoffee, withCups } from "./coffeeTime"
@@ -17,6 +17,7 @@ import { at, DAY, HOUR, minutesOf, until } from "./saturday"
 import { asleepSince, awakeSince, onlyResting, outOfBed } from "./tired"
 import { towelsOf } from "./towelsOf"
 import { PRESS, guestOf } from "./states"
+import { busyMorning } from "./busyMorning"
 
 const ROOM = "room-3"
 const CALLER = "sleeper-room-3-1"
@@ -41,7 +42,7 @@ const inn = (
   places: Readonly<Record<string, Place>>,
   change: Partial<Guest> = {},
 ): GameState => {
-  const game = createGame(world, { seed: 1, players: ["ann"] })
+  const game = busyMorning(world, { seed: 1, players: ["ann"] })
   const state = at(
     {
       ...{ ...game, mud: [], mice: { [ROOM]: "gone" } },

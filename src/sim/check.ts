@@ -14,7 +14,6 @@ import {
   maybe,
   orNull,
   where,
-  isWhole,
   whole,
   keyOf,
   isId,
@@ -79,11 +78,9 @@ const stateIn = (world: World, config: Config): Is<GameState> => {
   const { isGuestRoom } = placesIn(world)
   const isState = recordOf<GameState>({
     step: isStep,
-    playFrom: orNull(isStep),
     random: isRandom,
     players: listOf(playerIn(world, config)),
     guests: listOf(guestIn(world, config)),
-    pileUp: maybe(isWhole),
     fire: recordOf<Fire>({
       fed: isMinute,
       work: whole(0, config.fire.workSteps - 1),

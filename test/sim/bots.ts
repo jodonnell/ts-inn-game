@@ -1,37 +1,21 @@
 import { CONFIG } from "@/src/sim/config"
-import { isLooseGoose } from "@/src/sim/goose"
 import { NO_INPUT, type PlayerInput } from "@/src/shared/sim/input"
-import { jobsIn } from "@/src/sim/jobs"
-import { isLoose } from "@/src/sim/mice"
 import { isInReach } from "@/src/sim/reach"
 import { innWorld as inn } from "@/src/sim/rooms"
 import { floorOf } from "@/src/sim/scurrying"
-import type { GameState, Goose } from "@/src/sim/state"
-import { frontDoorOf } from "@/src/sim/visitor"
+import type { GameState } from "@/src/sim/state"
+import { frontDoorOf } from "@/src/sim/ways"
 import { isStuckIn } from "@/src/sim/walking"
 import { insideFrontDoor } from "@/src/sim/ways"
-import {
-  isInStreet,
-  middleOf,
-  roomAt,
-  type Place,
-  distance,
-} from "@/src/sim/world"
+import { roomAt, type Place, distance } from "@/src/sim/world"
 
-/*
- * How some kinds of players play against the goose, and against all that comes with it,
- * each alone and in the inn as it is.
- */
+/* How a player walks about the inn as it is, and drives a mouse out of it. */
 
 export const { stepsPerSecond: SECOND, unitsPerTile: TILE } = CONFIG
 export const FLOOR = floorOf(inn, CONFIG)
 export const DOOR = frontDoorOf(inn)!
-const STREET = inn.rooms[DOOR.to.room]
-/** A step to the side of it, in reach of the door from outside. */
-const OUTSIDE = STREET.markers[DOOR.to.marker]
 export const INSIDE = insideFrontDoor(inn)!
 
-export type Bot = (state: GameState, seed: number) => PlayerInput
 /** How far off a spot they are still on it. */
 const NEAR_ENOUGH = TILE / 5
 const sideOf = (from: number, to: number, nearEnough: number) =>
@@ -45,15 +29,13 @@ const straight = (
   moveX: sideOf(from.x, to.x, nearEnough),
   moveY: sideOf(from.y, to.y, nearEnough),
 })
-/** Where a person fits, who is wider than a goose: by the number of each cell. */
+/** Where a person fits, who is wider than a mouse: by the number of each cell. */
 export const OPEN = Object.fromEntries(
   Object.values(inn.rooms).flatMap(({ doors }) =>
     doors.map(({ id }) => [id, true] as const),
   ),
 )
-export const FITS = FLOOR.cells.map(
-  ({ at }) => !isStuckIn(inn, OPEN, at, CONFIG),
-)
+const FITS = FLOOR.cells.map(({ at }) => !isStuckIn(inn, OPEN, at, CONFIG))
 /** How many cells every other is from a place, and where one comes from to it. */
 export const waysFrom = (
   doors: GameState["doors"],
@@ -95,102 +77,6 @@ export const stepTo = (
     ? NO_INPUT
     : straight(place, FLOOR.cells[next].at, nearEnough)
 }
-/** The same to a place, through open doors only. */
-const goTo = (state: GameState, to: Place): PlayerInput => {
-  const { place } = state.players[0]
-  return stepTo(place, waysFrom(state.doors, place), FLOOR.cellAt(to))
-}
-/** To wherever is far from it, of what one sees at a glance, and not past it. */
-const away = (state: GameState): PlayerInput => {
-  const { goose, players } = state
-  const { place } = players[0]
-  if (!isLooseGoose(goose)) return NO_INPUT
-  const ways = waysFrom(state.doors, place)
-  const its = waysFrom(state.doors, goose.place)
-  const worth = (cell: number) =>
-    (its.far.get(cell) ?? 99) - ways.far.get(cell)!
-  const [best] = ways.cells
-    .filter((cell) => ways.far.get(cell)! <= 24)
-    .toSorted(
-      (one, other) =>
-        worth(other) - worth(one) || ways.far.get(other)! - ways.far.get(one)!,
-    )
-  // Of those that it gets to later than they do, the one furthest from it
-  const safe = ways.cells
-    .filter(
-      (cell) => ways.far.get(cell)! <= 24 && worth(cell) >= worth(best) - 3,
-    )
-    .toSorted(
-      (one, other) => (its.far.get(other) ?? 99) - (its.far.get(one) ?? 99),
-    )
-  return stepTo(place, ways, safe[0])
-}
-const isNear = ({ goose, players }: GameState, tiles: number) =>
-  isLooseGoose(goose) && distance(goose.place, players[0].place) < tiles * TILE
-
-export const stands: Bot = () => NO_INPUT
-export const walks: Bot = (state) => (isNear(state, 7) ? away(state) : NO_INPUT)
-/** Out of the way of a goose that is about to charge along it, or on from it. */
-const aside = (state: GameState, goose: Goose): PlayerInput => {
-  const { place } = state.players[0]
-  const ways = waysFrom(state.doors, place)
-  const to = goose.to ?? place
-  const [x, y] = [to.x - goose.place.x, to.y - goose.place.y]
-  const long = Math.max(1, Math.sqrt(x * x + y * y))
-  const worth = (cell: number) => {
-    const { at } = FLOOR.cells[cell]
-    const across = (at.x - goose.place.x) * y - (at.y - goose.place.y) * x
-    return Math.abs(across / long) + 0.5 * distance(at, goose.place)
-  }
-  const [best] = ways.cells
-    .filter((cell) => ways.far.get(cell)! <= 8)
-    .toSorted((one, other) => worth(other) - worth(one))
-  return { ...stepTo(place, ways, best), runs: true }
-}
-/** They walk too, and run for it as soon as it hisses, as who has been bitten does. */
-export const runs: Bot = (state) => {
-  if (!isNear(state, 7)) return NO_INPUT
-  const { goose } = state
-  const isWarned =
-    isLooseGoose(goose) && ["hisses", "charges"].includes(goose.does)
-  return isWarned ? aside(state, goose as Goose) : away(state)
-}
-/**
- * Somebody new, who takes a few seconds to understand, then goes out by the front door
- * with it behind them, and shuts that from the street once it is out too, or runs on
- * down the street.
- */
-export const luresFrom =
-  (begins: number): Bot =>
-  (state, seed) => {
-    const { goose, players, step, doors } = state
-    const [{ place }] = players
-    if (!isLooseGoose(goose)) return NO_INPUT
-    const thinks = (6 + (seed % 5)) * SECOND
-    if (step < begins + thinks) return runs(state, seed)
-    const isOut = isInStreet(inn, place)
-    if (!isOut) {
-      if (!doors[DOOR.id]) {
-        const to = goTo(state, INSIDE)
-        return distance(place, INSIDE) < TILE
-          ? { ...to, interactPressed: step % 10 === 0 }
-          : to
-      }
-      // It has to come along.
-      if (!isNear(state, 9)) return NO_INPUT
-      return {
-        ...goTo(state, OUTSIDE),
-        ...(isNear(state, 4.5) && { runs: true }),
-      }
-    }
-    if (
-      isInStreet(inn, goose.place) &&
-      distance(place, middleOf(DOOR.doorway!)) < 1.6 * TILE
-    )
-      return { ...NO_INPUT, interactPressed: step % 4 === 0 }
-    return { ...goTo(state, inn.wayOut!), runs: true }
-  }
-
 /** The cell nearest to a place, of those one gets to. */
 const cellBy = (ways: ReturnType<typeof waysFrom>, to: Place): number =>
   ways.cells.reduce((best, cell) =>
@@ -233,12 +119,6 @@ const isOnWay = (
   return false
 }
 
-/** The toilets that are left to see to. */
-const wetJobs = (state: GameState) =>
-  Object.keys(inn.rooms)
-    .flatMap((room) => jobsIn(inn, state, room, CONFIG))
-    .filter(({ type }) => type === "toilet")
-
 /** Round the mouse to its far side from the way out, and then at it. */
 export const drives = (state: GameState, mouse: Place): PlayerInput => {
   const [{ place }] = state.players
@@ -262,30 +142,4 @@ export const drives = (state: GameState, mouse: Place): PlayerInput => {
   return input.moveX === 0 && input.moveY === 0 && !input.interactPressed
     ? goInto(state, mouse)
     : input
-}
-
-/** Somebody quick, who gets the goose out, then sees to the toilet, and then the mouse. */
-export const copes: Bot = (state, seed) => {
-  const { goose, players, mice, pileUp } = state
-  const [{ place }] = players
-  if (pileUp === undefined) return NO_INPUT
-  if (isLooseGoose(goose) && goose.does !== "leaves")
-    return luresFrom(pileUp)(state, seed)
-  const [job] = wetJobs(state)
-  if (job) {
-    const isThere =
-      isInReach(place, job, CONFIG) &&
-      jobsIn(inn, state, roomAt(inn, place), CONFIG).some(
-        ({ id }) => id === job.id,
-      )
-    return isThere
-      ? {
-          ...NO_INPUT,
-          interactPressed: players[0].workIn === undefined,
-          interactHeld: true,
-        }
-      : goInto(state, middleOf(job))
-  }
-  const mouse = Object.values(mice).find(isLoose)
-  return mouse ? drives(state, mouse.place) : NO_INPUT
 }

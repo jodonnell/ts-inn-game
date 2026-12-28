@@ -1,6 +1,6 @@
 import { useCallback, useId, useRef, useState } from "react"
 import type { MenuView } from "@/src/session/menu"
-import { clockAt, playStepAt } from "@/src/sim/clock"
+import { clockAt } from "@/src/sim/clock"
 import { download } from "./download"
 import { BackButton, Sheet, type ScreenProps } from "./FriendScreens"
 import { useDroppedFile } from "./dropped"
@@ -31,7 +31,7 @@ const FileButton = ({
   const [isSaved, setIsSaved] = useState(false)
   const save = () => {
     // Any phone or computer knows what a file with this ending is.
-    const day = words.date(clockAt(playStepAt(at)))
+    const day = words.date(clockAt(at.step))
     download(`${GAME_NAME}, ${day}.txt`, code)
     setIsSaved(true)
   }

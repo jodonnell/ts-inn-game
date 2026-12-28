@@ -1,7 +1,7 @@
 import { Group, type BufferGeometry, type Mesh, type Object3D } from "three"
 import { isReadyToGive } from "@/src/sim/freeRooms"
 import { isClosed } from "@/src/sim/openRooms"
-import { isReserved } from "@/src/sim/reserved"
+import { isBooked } from "@/src/sim/booked"
 import type { GameState, KeyHolder } from "@/src/sim/state"
 import { hasUpgrade } from "@/src/sim/upgrades"
 import type { Crowd } from "./crowd"
@@ -140,7 +140,7 @@ export function* createKeyRacks(
     /** Shows which rooms are kept for somebody, which are closed, and which are ready. */
     showSigns(state: GameState) {
       for (const { room, mesh } of reservedSigns)
-        mesh.visible = isReserved(stage.world, state, room, config)
+        mesh.visible = isBooked(state, room)
       for (const { room, mesh } of planks)
         mesh.visible = isClosed(stage.world, state, room, config)
       const hasLamps = hasUpgrade(state, "readyLights")

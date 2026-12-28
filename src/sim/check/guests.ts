@@ -125,7 +125,6 @@ export const isReason = keyOf<Reason>({
     mouseGoneAtOnce: 0,
     sawMouse: 0,
     wetBed: 0,
-    gooseBit: 0,
     heardDog: 0,
     dogWalked: 0,
     accused: 0,
@@ -207,7 +206,7 @@ const isThief = ({ thief }: Config) =>
 
 /** Whether data is the fields of a guest, whatever they say together. */
 const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
-  const { isPlace, isWay, isThrough, isGuestRoom } = placesIn(world)
+  const { isPlace, isThrough, isGuestRoom } = placesIn(world)
   const { isDoing, isTipsy, isDoorLeft, isExpected } = doingBy(config)
   return recordOf<Guest>({
     id: isId,
@@ -302,7 +301,6 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
     luggageCame: maybe(keyOf({ soon: 0, inTime: 0, late: 0 })),
     woken: maybe(whole(1, MOST_STEPS)),
     wasHere: maybe(isTrue),
-    cameLater: maybe(isTrue),
     booked: maybe(keyOf(config.bookings.callers)),
     shelters: maybe(isTrue),
     room: orNull(isGuestRoom),
@@ -354,15 +352,6 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
     bar: maybe(visitIn(config)),
     drank: maybe(isTrue),
     accused: maybe(isTrue),
-    gooseBit: maybe(keyOf({ first: 0, later: 0 })),
-    bitten: maybe(
-      recordOf<NonNullable<Guest["bitten"]>>({
-        steps: isStep,
-        back: maybe(isPlace),
-        way: maybe(isWay),
-        returns: maybe(isTrue),
-      }),
-    ),
     nearWebs: maybe(whole(1, config.shabby.looks - 1)),
     nearBoards: maybe(whole(1, config.shabby.looks - 1)),
     sawCobwebs: maybe(isTrue),
@@ -449,7 +438,7 @@ const isLikelyIn = (world: World, config: Config) => {
     const { looks } = config.bar.town
     const isOfTown = look >= looks.from && look < looks.to
     if (isOfTown) return true
-    return look < config.arrivals.looks
+    return look >= 1 && look <= config.arrivals.looks
   }
   /** They get less tired as they sleep, and only then. */
   const restsAsleep = (guest: Guest) =>

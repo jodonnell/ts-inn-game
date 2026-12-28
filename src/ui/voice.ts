@@ -84,15 +84,7 @@ export const noteHeard = (
 
 /** Someone who can speak. */
 type Speaker = Readonly<{
-  kind:
-    | "guest"
-    | "player"
-    | "maid"
-    | "handyman"
-    | "cleaner"
-    | "chef"
-    | "visitor"
-    | "parrot"
+  kind: "guest" | "player" | "maid" | "handyman" | "cleaner" | "chef" | "parrot"
   id: string
 }>
 
@@ -112,7 +104,6 @@ const PITCHES = {
   // From deep in his chest
   chef: [0.8, 0.8],
   // Bright and polite
-  visitor: [1.3, 1.3],
   // Shrill
   parrot: [1.8, 1.8],
 } as const

@@ -1,12 +1,10 @@
 import { Color, Mesh } from "three"
 import { isAsleep } from "@/src/sim/beds"
 import { BLACKOUT, blackoutOf } from "@/src/sim/blackout"
-import { clockAt, minuteOfDayAt, playStepAt } from "@/src/sim/clock"
-import { endingAt } from "@/src/sim/ending"
+import { clockAt, minuteOfDayAt } from "@/src/sim/clock"
 import { isFireLow } from "@/src/sim/fire"
 import { strikesWith } from "@/src/sim/lightning"
 import { cutSince, isOutOfFuel, isPowerOut } from "@/src/sim/power"
-import { sceneStrikes } from "@/src/sim/scene"
 import type { GameState } from "@/src/sim/state"
 import { snowIn } from "@/src/sim/cold"
 import { rainIn, strikesOf } from "@/src/sim/storm"
@@ -16,11 +14,8 @@ import { areaOf } from "./areas"
 import { daylightAt } from "./daylight"
 import { wetnessAt } from "./drying"
 import { secondsOf, type Frame } from "./frame"
-import { withHeadlights } from "./headlights"
-import type { InnRoom } from "./innRooms"
 import type { createLights } from "./lights"
 import { createNeonLight } from "./neonSign"
-import { openingAt } from "./opening"
 import { smallLampSpots } from "./ornaments"
 import {
   ALARM,
@@ -45,8 +40,8 @@ import type { createSurroundings } from "./surroundings"
 import { lampSpots } from "./windowsAndLamps"
 
 /*
- * How light it is in the inn and around it: by the hour, the weather, the opening scene and
- * the end, by who sleeps, and by the power, while that is out.
+ * How light it is in the inn and around it: by the hour and the weather,
+ * by who sleeps, and by the power, while that is out.
  */
 
 /** Where the fuse box hangs, if the inn has one. */
@@ -71,7 +66,6 @@ export const hangFuseBox = (
   group.add(meshOf(fuseBox(box.spot), "fuse box", materialOf(map)), lamp)
 }
 
-/** Goes by the rooms that there are when it is shown. */
 export const createInnLight = (
   stage: Stage,
   {
@@ -85,37 +79,19 @@ export const createInnLight = (
     surroundings: ReturnType<typeof createSurroundings>
     outside: Color
   }>,
-  /** All that there are now */
-  rooms: () => readonly InnRoom[],
 ) => {
   const { config, roomOf } = stage
   const showSign = createNeonLight(stage, { shine, lights })
-  const strikes = { scene: sceneStrikes(config), play: strikesOf(config) }
-  /** The lightning of play, with what is left of the opening scene's. */
-  const flashIn = (
-    { current, alpha }: Frame,
-    left: number,
-    isCalm: boolean,
-  ) => {
-    const played = playStepAt(current, alpha)
+  const strikes = strikesOf(config)
+  /** The lightning. */
+  const flashIn = ({ current, alpha }: Frame, isCalm: boolean) => {
     const out = cutSince(current.power)
-    const cut = out === undefined ? undefined : out - (current.playFrom ?? 0)
-    const own = flashAt(
+    return flashAt(
       // The one that puts the power out is part of that moment: see `lightsAt`.
-      strikesWith(strikes.play, current, config).filter(
-        ({ step }) => step !== cut,
-      ),
-      ...([played, isCalm, config] as const),
-      cut,
+      strikesWith(strikes, current, config).filter(({ step }) => step !== out),
+      ...([current.step + alpha, isCalm, config] as const),
+      out,
     )
-    if (left === 0) return own
-    // Where the scene was cut, it strikes no more.
-    const step = current.playFrom ?? current.step + alpha
-    const scenes = flashAt(strikes.scene, step, isCalm, config)
-    return {
-      room: Math.max(own.room, scenes.room * left),
-      sky: Math.max(own.sky, scenes.sky * left),
-    }
   }
   /** Whether the one who looks on is down in the cellar, where it is as at night. */
   const goesDown = createSwings()
@@ -148,11 +124,10 @@ export const createInnLight = (
     maps: readonly string[],
   ) => {
     const { current, alpha } = frame
-    const { lit, left, phone } = openingAt(current, alpha, config)
     const step = current.step + alpha
-    const played = playStepAt(current, alpha)
+    const played = current.step + alpha
     const now = lightsAt(current.power, step, isCalm, config)
-    const struck = flashIn(frame, left, isCalm)
+    const struck = flashIn(frame, isCalm)
     const isDown = maps[0] !== undefined && maps[0] === stage.world.cellar
     const seen = { isDown }
     const down = goesDown.at(
@@ -165,7 +140,7 @@ export const createInnLight = (
       room: Math.max(struck.room * up, now.flash),
       sky: Math.max(struck.sky, now.flash),
     }
-    const stormy = madeOut(
+    const daylight = madeOut(
       inStorm(
         litBy(
           underground(daylightAt(minuteOfDayAt(played, config)), down),
@@ -173,14 +148,12 @@ export const createInnLight = (
         ),
         rainIn(current, played, config) * up,
         flash,
-        lit * now.around,
+        now.around,
         clockAt(played, config).night,
       ),
       now,
       isPowerOut(current) ? flash.room : 0,
     )
-    const ending = endingAt(current, alpha, config)
-    const daylight = withHeadlights(stormy, ending, isCalm)
     const within = litAround(current.power, now.clunks, at, maps)
     lights.follow(daylight, within, up)
     outside.copy(daylight.outside)
@@ -197,9 +170,6 @@ export const createInnLight = (
     shine.wet(wet, isCalm ? 0 : wet)
     shine.burn(seconds, isFireLow(current, config))
     surroundings.follow(daylight, seconds, snow)
-    shine.lightScreens(phone)
-    for (const { screens } of rooms())
-      for (const screen of screens) screen.visible = phone > 0
     return now
   }
 

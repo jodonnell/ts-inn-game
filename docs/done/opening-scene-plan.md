@@ -1,6 +1,6 @@
 # Opening scene plan
 
-Build the opening described in `day-1-vertical-slice.md`, on top of the new 3D game from the `upgrade-graphics`
+Build the opening described in `day-1-vertical-slice.md` (deleted since), on top of the new 3D game from the `upgrade-graphics`
 branch. Work through the items in order. Each item is one PR.
 
 - [x] 1 **The storm.** Lightning and thunder, with rain and a dark, stormy sky outside every window. It's still
@@ -29,18 +29,18 @@ branch. Work through the items in order. Each item is one PR.
   it is into that part, or null once play has begun. It needs only the state. `SCENE_PARTS` lists the parts in
   order, and `scene` in `src/sim/config.ts` how long each takes.
 
-  | Part            | From   | What to draw                                      |
-  | --------------- | ------ | ------------------------------------------------- |
-  | `bell`          | 0 s    | Black. The bell rings once                        |
-  | `thunder`       | 2 s    | Black. Thunder, as it starts                      |
-  | `moreBells`     | 4.5 s  | Black. The bell rings as it starts, and 0.7 s on  |
-  | `dark`          | 6 s    | The picture appears, with the manager in bed      |
-  | `lightning`     | 7.5 s  | Lightning, as it starts                           |
-  | `secondThunder` | 8.5 s  | Its thunder, as it starts                         |
-  | `shout`         | 10 s   | "One minute!"                                     |
-  | `texts`         | 11.5 s | Still in bed: the text, at once                   |
-  | `getUp`         | 19 s   | They get up                                       |
-  | Play            | 20.5 s | `sceneAt` is null                                 |
+  | Part            | From   | What to draw                                     |
+  | --------------- | ------ | ------------------------------------------------ |
+  | `bell`          | 0 s    | Black. The bell rings once                       |
+  | `thunder`       | 2 s    | Black. Thunder, as it starts                     |
+  | `moreBells`     | 4.5 s  | Black. The bell rings as it starts, and 0.7 s on |
+  | `dark`          | 6 s    | The picture appears, with the manager in bed     |
+  | `lightning`     | 7.5 s  | Lightning, as it starts                          |
+  | `secondThunder` | 8.5 s  | Its thunder, as it starts                        |
+  | `shout`         | 10 s   | "One minute!"                                    |
+  | `texts`         | 11.5 s | Still in bed: the text, at once                  |
+  | `getUp`         | 19 s   | They get up                                      |
+  | Play            | 20.5 s | `sceneAt` is null                                |
 
 - The sounds and the light of the flash are there already: see `sceneRings` and `sceneStrikes`. The first
   thunder's lightning is 0.6 s before it, behind the black screen.

@@ -17,7 +17,6 @@ import { isOverlapping, middleOf, type Rect, type World } from "./world"
 type Rooms = Pick<
   GameState,
   | "step"
-  | "playFrom"
   | "random"
   | "closedRooms"
   | "reopensOn"

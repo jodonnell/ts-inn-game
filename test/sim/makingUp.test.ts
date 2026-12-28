@@ -11,7 +11,7 @@ import { jobsIn } from "@/src/sim/jobs"
 import { carriedBy, litterIn } from "@/src/sim/litter"
 import { dayReportOf } from "@/src/sim/report"
 import { innWorld as world } from "@/src/sim/rooms"
-import { createGame, type GameState, type Guest } from "@/src/sim/state"
+import { type GameState, type Guest } from "@/src/sim/state"
 import { happinessOf, isDownstairs, stayOf } from "@/src/sim/stays"
 import { tick } from "@/src/sim/tick"
 import { middleOf, roomAt, type Place } from "@/src/sim/world"
@@ -35,6 +35,7 @@ import { atEase, awakeSince, onlyResting, outOfBed } from "./tired"
 import { dusted } from "../dusted"
 import { disturbGuests } from "@/src/sim/intruding"
 import { lineSteps } from "@/src/sim/speech"
+import { busyMorning } from "./busyMorning"
 
 /** A room with its door in the front, and one with it in the back. */
 const FRONT = "room-3"
@@ -73,7 +74,7 @@ const beforeOuting = ({
   lasts = 2 * HOUR,
   day = 0,
 }: Options = {}): GameState => {
-  const game = createGame(world, { seed, players })
+  const game = busyMorning(world, { seed, players })
   const midnight = day * DAY
   const guests = game.guests
     .filter(({ room }) => room !== null && rooms.includes(room))
@@ -197,8 +198,8 @@ describe("what a guest who goes out leaves on the floor", () => {
     expect(all).toEqual(new Set(places))
   })
 
-  it("is more from the second day on, as there is more time for it", () => {
-    const { firstDay, later } = CONFIG.makingUp.othersLeft
+  it("is as many things on any day, besides the towels", () => {
+    const { from, to } = CONFIG.makingUp.othersLeft
     // Nobody goes out in a storm: see stormIn.ts.
     const countsOn = (day: number) =>
       Array.from({ length: 20 }, (_, seed) => {
@@ -208,15 +209,10 @@ describe("what a guest who goes out leaves on the floor", () => {
         // Besides the towels
         return kindsOut(left, FRONT).length - 1
       })
-    for (const [day, { from, to }] of [
-      [0, firstDay],
-      [1, later],
-      [2, later],
-    ] as const)
+    for (const day of [0, 1, 2])
       expect(new Set(countsOn(day)), `day ${day}`).toEqual(
         new Set(Array.from({ length: to - from }, (_, i) => from + i)),
       )
-    expect(later.from).toBeGreaterThan(firstDay.from)
   })
 
   it("lies apart, however much of it there is", () => {
@@ -337,7 +333,7 @@ describe("the card on the door of a room that nobody has", () => {
   })
 
   it("asks for the one that a game starts with", () => {
-    const game = createGame(world, { seed: 1, players: ["ann"] })
+    const game = busyMorning(world, { seed: 1, players: ["ann"] })
     const carded = Object.keys(world.guestRooms).filter(
       (room) => doorCardOf(world, game, room) === "make up room",
     )
@@ -927,7 +923,7 @@ describe.each([1, 2, 3])(
   "days on which nobody makes up a room, seed %i",
   (seed) => {
     const alone = withoutSally(world)
-    const game = createGame(world, { seed, players: ["ann"] })
+    const game = busyMorning(world, { seed, players: ["ann"] })
     const start: GameState = {
       ...{ ...game, ...NO_TROUBLE, mud: [], mice: { "room-3": "gone" } },
       // No roof leaks on their beds.

@@ -1,5 +1,4 @@
 import type { Config } from "./config"
-import { isFlooded, stepsToUnblock } from "./flood"
 import { toiletIdOf, workAfter, type Work } from "./jobs"
 import { shared } from "./shared"
 import type { GameState, Guest } from "./state"
@@ -9,14 +8,13 @@ import type { World } from "./world"
 /*
  * A toilet that a guest has called about, as it is blocked. It is a job in their
  * bathroom like others: see jobs.ts. How far it is stays with what they want, so it
- * is over as they go down to check out. One that has run over is of the same kind, but
- * its water never rises again: see flood.ts.
+ * is over as they go down to check out.
  */
 
 /** The guests after a step, given what each person worked on. */
 export const stepToilets = (
   world: World,
-  state: Pick<GameState, "step" | "playFrom" | "guests">,
+  state: Pick<GameState, "step" | "guests">,
   worked: readonly Work[],
   config: Config,
 ): GameState["guests"] => {
@@ -27,12 +25,9 @@ export const stepToilets = (
       const { wants, room } = guest
       if (wants?.what !== "toilet" || room === null) return guest
       const { work: before = 0, ...wish } = wants
-      const after = workAfter(worked, toiletIdOf(room), before)
-      const work = isFlooded(state, guest, config)
-        ? Math.max(before, after)
-        : after
+      const work = workAfter(worked, toiletIdOf(room), before)
       if (work === before) return guest
-      if (work >= stepsToUnblock(state, guest, config))
+      if (work >= config.toilet.workSteps)
         return withWishGranted(world, guest, step, config)
       return { ...guest, wants: work > 0 ? { ...wish, work } : wish }
     }),

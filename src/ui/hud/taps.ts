@@ -5,7 +5,6 @@ import { freeBedIn } from "@/src/sim/bedtime"
 import { cartOnFloor } from "@/src/sim/cart"
 import type { Config } from "@/src/sim/config"
 import { placeOfTap, type KitchenPiece } from "@/src/sim/cooking"
-import { MASTER_BEDROOM } from "@/src/sim/dialogue"
 import { canChat } from "@/src/sim/grumbling"
 import type { TapTarget } from "@/src/sim/interaction"
 import type { Job } from "@/src/sim/jobs"
@@ -19,12 +18,9 @@ import {
 } from "@/src/sim/litter"
 import type { GameState, Player } from "@/src/sim/state"
 import { keyToGive } from "@/src/sim/talking"
-import { hasTheirKey } from "@/src/sim/visit"
-import { visitorAt } from "@/src/sim/visitor"
-import { VISITOR } from "@/src/sim/ending"
 import { roomAt, type Place, type Rect, type World } from "@/src/sim/world"
 import type { TapHint } from "../words"
-import { nameOf, SALLY_THERE, VISITOR_THERE, areaOf } from "./places"
+import { nameOf, SALLY_THERE, areaOf } from "./places"
 import { keptRoomsOf } from "@/src/sim/freeRooms"
 
 /** Something that E would act on, which is marked where it is. */
@@ -34,7 +30,6 @@ export type Mark =
       id: string
     }>
   /** Who has reserved a room, and where they stand. */
-  | Readonly<{ kind: "visitor"; id: string; at: Place }>
   /** The dog, who comes along if he is called. */
   | Readonly<{ kind: "dog"; id: string; at: Place }>
   | Readonly<{
@@ -152,11 +147,8 @@ export const tapMarkOf = (
     // The light would shine through what is said.
     case "chat":
       return canChat(state, player, config) ? SALLY_THERE : null
-    case "talk": {
-      const at = visitorAt(world, state, config)?.place
-      if (tap.guest === VISITOR) return at ? { ...VISITOR_THERE, at } : null
+    case "talk":
       return { kind: "guest", id: tap.guest }
-    }
     case "hush":
     case "soothe":
     case "giveTowel":
@@ -266,12 +258,8 @@ export const hintFor = (
 ): TapHint => {
   switch (tap.kind) {
     case "talk": {
-      const isTheirs =
-        tap.guest === VISITOR && hasTheirKey(state.keys, player.id)
       const kept = keptRoomsOf(world, state)
-      const room = isTheirs
-        ? MASTER_BEDROOM
-        : keyToGive(state, player.id, tap.guest, kept)
+      const room = keyToGive(state, player.id, tap.guest, kept)
       return room === null
         ? { kind: "talk" }
         : { kind: "giveKey", ...nameOf(world, room) }

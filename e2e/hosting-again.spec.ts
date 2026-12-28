@@ -3,7 +3,7 @@ import { swapPlayers } from "@/src/save/swap"
 import { clockAt } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
-import { createGame, type GameState } from "@/src/sim/state"
+import { type GameState } from "@/src/sim/state"
 import { expect, type Page } from "@playwright/test"
 import { holdClock } from "./helpers/fastGame"
 import { areTogether, host, press, status, test } from "./helpers/friends"
@@ -13,10 +13,10 @@ import {
   getState,
   goToLobby,
   playedOnTo,
-  skipScene,
   takeKey,
   withoutPatience,
 } from "./helpers/newGame"
+import { busyMorning } from "../test/sim/busyMorning"
 
 // Two pages draw at once.
 test.describe.configure({ timeout: 120_000 })
@@ -43,7 +43,6 @@ test("the friend hosts the game again, and each is who they were", async ({
   for (const page of [bo, ana]) await press(page, "Ready")
   await areTogether(ana, bo)
   await holdClock([ana, bo], false)
-  await skipScene(ana, bo)
   await goToLobby(bo, "p2")
   await takeKey(bo, "room-5", "p2")
   await ana.keyboard.press("Escape")
@@ -90,7 +89,7 @@ test("the friend hosts the game again, and each is who they were", async ({
 
 test.describe("a friend whose copy of the game is further on", () => {
   const players = ["p1", "p2"]
-  const begun = { ...createGame(innWorld, { seed: 1, players }), playFrom: 0 }
+  const begun = { ...busyMorning(innWorld, { seed: 1, players }) }
   // Played up to there, as guests aren't the same at another time of day.
   const older = playedOnTo(8500, begun)
   const later = playedOnTo(12_000, older)

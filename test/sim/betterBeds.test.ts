@@ -9,12 +9,13 @@ import { moneyOf } from "@/src/sim/money"
 import { askedOf, isPageChoice } from "@/src/sim/report"
 import { innWorld as world } from "@/src/sim/rooms"
 import { innItemsIn } from "@/src/sim/shop"
-import { createGame, type GameState, type Guest } from "@/src/sim/state"
+import { type GameState, type Guest } from "@/src/sim/state"
 import { happinessOf, stayOf } from "@/src/sim/stays"
 import { startTalk } from "@/src/sim/talking"
 import { frozenTick } from "./frozen"
 import { emptyInn } from "./sallysDay"
 import { HOUR } from "./saturday"
+import { busyMorning } from "./busyMorning"
 
 /*
  * Better beds, which the shop sells room by room: see betterBeds.ts.
@@ -103,7 +104,7 @@ describe("a better bed in the shop", () => {
 })
 
 describe("a guest in a better bed", () => {
-  const [newcomer] = createGame(world, { seed: 1, players: [] }).guests.filter(
+  const [newcomer] = busyMorning(world, { seed: 1, players: [] }).guests.filter(
     ({ wasHere }) => !wasHere,
   )
   const nights = newcomer.checksOut - newcomer.cameOn

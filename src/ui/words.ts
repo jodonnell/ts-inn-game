@@ -41,7 +41,6 @@ import {
   type LyleId,
   type LyleNews,
   type ShopId,
-  type TextId,
   type MenuId,
   type FriendId,
   type Sentences,
@@ -66,7 +65,6 @@ export type {
   RoomName,
   Undone,
   Leaving,
-  TextId,
   MenuId,
 } from "./words/language"
 
@@ -302,8 +300,6 @@ export const createWords = (locale: Locale) => {
     /** A job with some work done that nobody is working on. */
     unfinished: () => i18n.t("unfinished"),
     talking: () => i18n.t("talking"),
-    chomp: () => i18n.t("chomp"),
-    bang: () => i18n.t("bang"),
     woof: () => i18n.t("woof"),
     /** Over a player whose window is gone. */
     away: () => i18n.t("away"),
@@ -361,17 +357,8 @@ export const createWords = (locale: Locale) => {
           name ||
           i18n.t(id === "waitingFor" ? "menu.yourFriend" : "menu.someone"),
       }),
-    /** Skips the opening scene. */
+    /** Skips the reveal of the report. */
     skip: () => i18n.t("skip"),
-    /** What the manager shouts at the bell, from bed. */
-    shout: () => i18n.t("shout"),
-    /** What one of the staff texts them then. */
-    text: (id: TextId) => i18n.t(`text.${id}`),
-    /** Another player hasn't asked to skip it yet, or has when this one hasn't. */
-    skipWaiting: (name: string) =>
-      i18n.t(name ? "skipWaitingFor" : "skipWaiting", { name }),
-    skipWaitedFor: (name: string) =>
-      i18n.t(name ? "skipWaitedForBy" : "skipWaitedFor", { name }),
   }
 }
 

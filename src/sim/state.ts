@@ -68,15 +68,6 @@ export type Player = Readonly<{
    */
   lastKindWord?: KindWordId
   /**
-   * The goose has just bitten them: for how many steps they can do nothing yet, and
-   * which way they are pushed: see bitten.ts. It is missing otherwise.
-   */
-  bitten?: Readonly<{
-    left: number
-    moveX: -1 | 0 | 1
-    moveY: -1 | 0 | 1
-  }>
-  /**
    * They are in bed with the report on their day open, and how many steps they can't
    * close it for yet. It is missing once they have closed it: see report.ts.
    */
@@ -94,8 +85,6 @@ export type Player = Readonly<{
    * floor where they are: see bedtime.ts. It is missing while they are up.
    */
   inBed?: number
-  /** They have asked to skip the opening scene. It is missing once it is over. */
-  skips?: true
   /** Their window is gone: see away.ts. It is missing while they are there. */
   away?: true
 }>
@@ -144,39 +133,6 @@ export type Mouse = Readonly<{
 /** Somebody in the inn, by their id. */
 export type Person = Readonly<{ kind: "player" | "guest"; id: string }>
 
-/** The goose that is after everybody: see goose.ts. */
-export type Goose = Readonly<{
-  place: Place
-  /**
-   * It storms in, and honks. Then it goes after somebody, warns them, and charges, or
-   * bangs at a shut door that is in its way. Who gets away has it stand there for a
-   * moment, and from who doesn't it backs off, to honk again. At last it struts out by
-   * itself, or it is shut out, and leaves.
-   */
-  does:
-    | "storms"
-    | "honks"
-    | "stalks"
-    | "hisses"
-    | "charges"
-    | "skids"
-    | "gloats"
-    | "bangs"
-    | "struts"
-    | "leaves"
-  /** The step of the first state in which it does. */
-  since: number
-  /** Whom it is after, and whom it has bitten last. Each is missing if there is nobody. */
-  after?: Person
-  last?: Person
-  /** Where it charges to, straight ahead. It is missing if it doesn't. */
-  to?: Place
-  /** The corners of its way, the next one first. It is missing while it has none. */
-  way?: readonly Place[]
-  /** The door that it bangs at. It is missing if it doesn't. */
-  door?: string
-}>
-
 /** The enormous dog of a guest: see dog.ts. */
 export type Dog = Readonly<{
   place: Place
@@ -213,9 +169,6 @@ export type Dog = Readonly<{
   sinceMud: number
 }>
 
-/** The goose, once it has come: before that, and once it is gone for good, only so much. */
-export type GooseState = "notYet" | Goose | "gone"
-
 /** The mouse of a guest room: still to come, somewhere in the inn, or gone for good. */
 export type MouseState = "notYet" | Mouse | "gone"
 
@@ -230,13 +183,6 @@ type JunkState = "gone" | Readonly<{ work: number }>
 
 /** A broken floorboard that is being repaired, with how many steps of work it has had. */
 export type BoardState = Readonly<{ work: number }> | "mended"
-
-/**
- * Since which step whoever has reserved a room has been told that somebody sees to it, or
- * has had the key, and whether they helped themselves to that.
- */
-export type Visit =
-  Readonly<{ told: number }> | Readonly<{ served: number; alone?: true }>
 
 /** Who has the key of each guest room, by the room's name. */
 export type Keys = Readonly<Record<string, KeyHolder>>
@@ -390,18 +336,12 @@ export type Shift = Readonly<{ from: number; until: number }>
 export type Fire = Readonly<{ fed: number; work: number }>
 
 /**
- * The steps at which the wind blows the front door open, or did, once and `again`, after
- * somebody has shut it. It is `over` since that one, once it is shut for good.
- */
-export type Wind = Readonly<{ blows: number; again?: number; over?: number }>
-
-/**
  * The electricity: since which step's state it is out, and how many steps of work the fuse
- * box has had, or since which it is back. It is out `byHand` if somebody has pulled the
- * fuses, and no lightning did it. With `noFuel` there is nothing to make it from.
+ * box has had, or since which it is back. With `noFuel` there is
+ * nothing to make it from, and else lightning did it.
  */
 export type Power =
-  | Readonly<{ out: number; work: number; byHand?: true; noFuel?: true }>
+  | Readonly<{ out: number; work: number; noFuel?: true }>
   | Readonly<{ back: number }>
 
 /**
@@ -845,14 +785,11 @@ export type Arrivals = Readonly<{
  * sent, saved and compared, and read-only: `tick` makes the next one.
  */
 export type GameState = Readonly<{
-  /** How many steps have run. States are ordered by it, so it never stops. */
-  step: number
   /**
-   * The step at which play began, or null during the opening scene: see
-   * scene.ts. The inn's clock and its storm go by the steps since then, which
-   * `playStepAt` counts.
+   * How many steps have run. States are ordered by it, so it never stops. The clock and
+   * the storm go by it too.
    */
-  playFrom: number | null
+  step: number
   /** The random number generator: see random.ts. */
   random: number
   players: readonly Player[]
@@ -863,7 +800,6 @@ export type GameState = Readonly<{
    * by whose name one of a later day came: see `bringMouse`.
    */
   mice: Readonly<Record<string, MouseState>>
-  goose: GooseState
   /** It is missing while no guest has one with them. */
   dog?: Dog
   /** Where each thing is that lay on a floor at first, by its id. */
@@ -918,18 +854,6 @@ export type GameState = Readonly<{
   fire: Fire
   /** It is null until it goes out for the first time: see power.ts. */
   power: Power | null
-  /** The wind of the first day. It is null until it rises: see wind.ts. */
-  wind: Wind | null
-  /**
-   * How far whoever has reserved a room has been served in the ending of the first day:
-   * see visit.ts. It is null until somebody has answered them.
-   */
-  visit: Visit | null
-  /**
-   * The step in which all goes wrong at once on the first day. It is missing until then:
-   * see pileUp.ts.
-   */
-  pileUp?: number
   /**
    * The cobwebs that don't simply hang there, by their ids: see cobwebs.ts. There are none
    * at first.

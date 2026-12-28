@@ -205,7 +205,7 @@ export const underground = (day: Daylight, share: number): Daylight =>
 
 /**
  * The day as it is in a storm so strong, from 0 to 1, with its lightning. `lit`
- * is how far the lamps are on, which they always are but in the opening scene,
+ * is how far the lamps are on, which they always are but while the power is out,
  * and `night` how dark the hour is, from 0 to 1.
  */
 export const inStorm = (

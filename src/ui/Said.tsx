@@ -99,7 +99,7 @@ export const Said = ({
   const sentences = sentencesOf(said, words)
   const lengths = sentences.map(({ length }) => length)
   const { kind, id } = speaker
-  const { door, phone, at, isLoud } = said
+  const { door, phone, at } = said
   const by = useMemo(
     () =>
       door
@@ -123,9 +123,8 @@ export const Said = ({
     const mouth = phone
       ? middleOf(phone)
       : (at ?? drawnAt(frame, speaker as Person))
-    const heard = isLoud
-      ? 1
-      : ears && mouth
+    const heard =
+      ears && mouth
         ? heardAt(
             worldOf(world, frame.current),
             ...([frame.current.doors, ears, mouth, CONFIG, line] as const),

@@ -5,7 +5,7 @@ import { NO_INPUT, type Inputs } from "@/src/shared/sim/input"
 import { isInDoorway } from "@/src/sim/doors"
 import { isNear, isWithin } from "@/src/sim/reach"
 import { innWorld } from "@/src/sim/rooms"
-import { createGame, type GameState } from "@/src/sim/state"
+import { type GameState } from "@/src/sim/state"
 import { interactionsOf } from "@/src/sim/interaction"
 import {
   box,
@@ -25,9 +25,10 @@ import { dusted } from "../dusted"
 import { doorIdOf } from "@/src/sim/buildWorld"
 import { PRESS } from "./states"
 import { EMPTY_ROOM } from "./emptyRoom"
+import { busyMorning } from "./busyMorning"
 
 const gameOf = (world: World, places: Record<string, Place>): GameState => ({
-  ...createGame(world, { seed: 1, players: [] }),
+  ...busyMorning(world, { seed: 1, players: [] }),
   players: Object.entries(places).map(([id, place]) => ({ id, place })),
   guests: [],
   mud: [],
@@ -478,7 +479,7 @@ describe("a door that someone stands in", () => {
 
   it("can't be closed on a guest either", () => {
     const state = open(gameOf(innWorld, { ann: atDoor }))
-    const [guest] = createGame(innWorld, { seed: 1, players: [] }).guests
+    const [guest] = busyMorning(innWorld, { seed: 1, players: [] }).guests
     const waiting = {
       ...guest,
       place: below(half - 1),

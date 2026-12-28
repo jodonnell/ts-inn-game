@@ -31,7 +31,9 @@ const { "room-3": one, "room-1": two } = guestRooms
 /** On the way from the desk to room 3, which is made up. */
 const gus: Guest = {
   id: "gus",
-  look: 0,
+  // So it is known already when they leave
+  wasHere: true,
+  look: 1,
   personality: "ordinary",
   cameOn: 0,
   checksOut: 1,
@@ -242,18 +244,19 @@ describe("a guest inspecting their room", () => {
       plan: "complain",
       wrong: "both",
     })
-    // They keep the room and its key until they are given another.
+    // They keep the room and its key until they are given another. Two players are there.
+    const impatiently = Math.ceil(216 * (1 + CONFIG.forTwo.waitsFaster / 100))
     expect(after(400, start).guests[0]).toStrictEqual({
       ...gusInTwo,
       plan: "complain",
       wrong: "both",
-      ...{ waited: 216, kept: 216 },
+      ...{ waited: impatiently, kept: impatiently },
     })
   })
 
   it.each<[string, Parameters<typeof madeUp>[0]]>([
     ["an unmade bed", { undone: ["bed-1"] }],
-    ["something on its floor", { lying: ["tray-1"] }],
+    ["something on its floor", { lying: ["room-1-tray"] }],
   ])("goes back to the desk from %s just like that", (_, wrong) => {
     const start = gameOf([gusInTwo], madeUp(wrong))
     expect(plansOver(400, start)).toEqual([
@@ -297,8 +300,8 @@ describe("a guest inspecting their room", () => {
 
   it.each<[Parameters<typeof madeUp>[0], Guest["wrong"]]>([
     [{ undone: ["bed-1"] }, "bed"],
-    [{ lying: ["tray-1"] }, "floor"],
-    [{ undone: ["bed-1"], lying: ["tray-1"] }, "both"],
+    [{ lying: ["room-1-tray"] }, "floor"],
+    [{ undone: ["bed-1"], lying: ["room-1-tray"] }, "both"],
   ])(
     "keeps in mind what was wrong as they gave up, whatever is done then: %#",
     (wrong, seen) => {
@@ -659,8 +662,10 @@ describe("two guests at once", () => {
 
   it("can be helped by two players at once, one complaining and one new", () => {
     const beside = { ...desk, x: desk.x + CONFIG.guestSize }
+    const { wasHere: _, ...another } = gus
+    void _
     const pat: Guest = {
-      ...gus,
+      ...another,
       id: "pat",
       plan: "wait",
       room: null,
@@ -684,7 +689,7 @@ describe("two guests at once", () => {
     })
     const next = step(start, { ann: TAP, bob: TAP })
     expect(next.players.map(({ talk }) => talk)).toEqual([
-      { guest: "pat", line: "needsRoom", since: next.step },
+      { guest: "pat", line: "needsRoomByDay", since: next.step },
       { guest: "gus", line: "reassigned", since: next.step },
     ])
     const ended = heardOut(innWorld, next, "bob")

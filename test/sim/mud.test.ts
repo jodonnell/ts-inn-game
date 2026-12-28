@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest"
 import { CONFIG } from "@/src/sim/config"
 import { isInReach } from "@/src/sim/reach"
-import { openingOf } from "@/src/sim/opening"
 import { innWorld as world } from "@/src/sim/rooms"
-import { createGame, type GameState, type Guest } from "@/src/sim/state"
+import { type GameState, type Guest } from "@/src/sim/state"
 import { isStuckIn } from "@/src/sim/walking"
 import { middleOf, roomAt, type Rect } from "@/src/sim/world"
 import { until } from "./saturday"
+import { busyMorning } from "./busyMorning"
 
 const { mudPatches, hallMud } = CONFIG
 const LOBBY = roomAt(world, world.desk)
@@ -24,7 +24,7 @@ const isOverlapping = (one: Rect, other: Rect) =>
 
 /** A new game with only the walk-in in it, and their mud cleaned up. */
 const cleaned = (change: Partial<Guest>): GameState => {
-  const game = createGame(world, { seed: 1, players: ["ann", "bob"] })
+  const game = busyMorning(world, { seed: 1, players: ["ann", "bob"] })
   const mice = Object.fromEntries(
     Object.keys(game.mice).map((room) => [room, "gone" as const]),
   )
@@ -50,7 +50,7 @@ const comesBackTo = (room: string, change: Partial<Guest>) =>
 describe("who comes in from the rain", () => {
   const games = Array.from(
     { length: 800 },
-    (_, seed) => createGame(world, { seed, players: ["ann"] }).guests[0],
+    (_, seed) => busyMorning(world, { seed, players: ["ann"] }).guests[0],
   )
   const inHall = games.flatMap(({ hallMud }) => hallMud ?? [])
 
@@ -198,8 +198,9 @@ describe("mud on a floor that is muddy already", () => {
     expect(other.hallMud).toBe(first.hallMud)
   })
 
-  it("isn't left over their own either, also before the game starts", () => {
-    const mudOf = (config = CONFIG) => openingOf(world, 1, config)
+  it("isn't left over their own either", () => {
+    const mudOf = (config = CONFIG) =>
+      until(world, back, isThere, { config }).at(-1)!
     expect(isAnyOnAnother(mudOf())).toBe(false)
     // So close that each would lie on the one before
     const mudEvery = Math.max(CONFIG.guestSpeed, CONFIG.mudPatch.height / 2)

@@ -57,7 +57,7 @@ const out = (
     players: [{ id: "ann", meals: [] }],
   })
   return {
-    ...{ step: 0, playFrom: 0, players: [{ id: "ann" }], yard },
+    ...{ step: 0, players: [{ id: "ann" }], yard },
     town: { nights: 0, night: { ...night, ...more } },
   }
 }

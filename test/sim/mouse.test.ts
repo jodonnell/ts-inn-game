@@ -2,33 +2,24 @@ import { describe, expect, it } from "vitest"
 import { readSave, writeSave } from "@/src/save/format"
 import { isAsleep, isInBed, isRising } from "@/src/sim/beds"
 import { stateOf } from "@/src/sim/check"
-import {
-  minutesAt,
-  MINUTES_PER_DAY,
-  playStepAt,
-  stepsIn,
-} from "@/src/sim/clock"
+import { minutesAt, MINUTES_PER_DAY, stepsIn } from "@/src/sim/clock"
 import { CONFIG, type TraitId } from "@/src/sim/config"
 import { NO_INPUT, type Inputs, type PlayerInput } from "@/src/shared/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
 import { MOUSE_SCREAMS } from "@/src/sim/mice"
 import { seeOff } from "@/src/sim/mouseOut"
 import { innPlan, innWorld } from "@/src/sim/rooms"
-import {
-  createGame,
-  type GameState,
-  type Guest,
-  type Mouse,
-} from "@/src/sim/state"
+import { type GameState, type Guest, type Mouse } from "@/src/sim/state"
 import { happinessOf, stayOf } from "@/src/sim/stays"
 import { tick } from "@/src/sim/tick"
 import { findRoom, roomAt, type Place } from "@/src/sim/world"
 import { dusted } from "../dusted"
 import { lyingOnly } from "./lying"
-import { awakeSince, outOfBed } from "./tired"
+import { awakeSince, onlyResting, outOfBed } from "./tired"
 import { isSaidBy } from "@/src/sim/speech"
 import { heardAt } from "@/src/sim/hearing"
 import { buildWorld } from "@/src/sim/buildWorld"
+import { busyMorning } from "./busyMorning"
 
 const { guestRooms, rooms } = innWorld
 /** The room with the mouse, and the one that is to be made up as it comes. */
@@ -43,9 +34,18 @@ const SECOND = CONFIG.stepsPerSecond
 const { passTiles, lasts, dashSteps } = CONFIG.panic
 const { ready, mouse: COSTS, mouseGoneAtOnce } = CONFIG.stars
 
+const morning = busyMorning(innWorld, { seed: 1, players: ["ann", "bob"] })
+/** With nothing planned and hours of sleep to come for each, and nobody at the desk, who would give up and go. */
 const game: GameState = {
-  ...createGame(innWorld, { seed: 1, players: ["ann", "bob"] }),
-  ...dusted(innWorld),
+  ...{ ...morning, ...dusted(innWorld) },
+  guests: morning.guests
+    .filter(({ wasHere }) => wasHere)
+    .map((guest) => ({
+      ...onlyResting(guest),
+      // Not one who is rested before the night ends
+      trait: "ordinary",
+      tired: { ...guest.tired, level: Math.max(guest.tired.level, 50_000) },
+    })),
 }
 const FAR = game.players[1].place
 const guestIn = ({ guests }: GameState, room = ROOM) =>
@@ -206,7 +206,7 @@ describe("a mouse in a guest's room", () => {
       ...innPlan,
       guestRooms: { ...innPlan.guestRooms, [ROOM]: quiet },
     })
-    const start = createGame(world, { seed: 1, players: ["ann", "bob"] })
+    const start = busyMorning(world, { seed: 1, players: ["ann", "bob"] })
     expect(start.mice).toEqual({})
     let state = withPlayers(start, FRONT)
     for (let i = 0; i < 5 * SECOND; i += 1) state = tick(world, state, {})
@@ -455,9 +455,9 @@ describe("how the mouse goes", () => {
     while (isLoose(state)) {
       state = step(state)
       if (isHomeBy === null && roomOf(guestIn(state)) === ROOM)
-        isHomeBy = minutesAt(playStepAt(state), CONFIG)
+        isHomeBy = minutesAt(state.step, CONFIG)
     }
-    expect(playStepAt(state)).toBeLessThanOrEqual(nextDay + 1)
+    expect(state.step).toBeLessThanOrEqual(nextDay + 1)
     // They have gone in by themselves, long before that.
     expect(isHomeBy).toBeLessThan(Math.max(...late) + 10)
     expect(isAsleep(guestIn(state))).toBe(true)
@@ -525,11 +525,11 @@ describe.each(Object.keys(CONFIG.traits) as TraitId[])(
   (trait) => {
     const seed = Array.from({ length: 200 }, (_, each) => each).find(
       (each) =>
-        guestIn(createGame(innWorld, { seed: each, players: ["ann"] }))
+        guestIn(busyMorning(innWorld, { seed: each, players: ["ann"] }))
           .trait === trait,
     )!
     const start: GameState = {
-      ...createGame(innWorld, { seed, players: ["ann", "bob"] }),
+      ...busyMorning(innWorld, { seed, players: ["ann", "bob"] }),
       ...dusted(innWorld),
     }
 

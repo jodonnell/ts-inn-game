@@ -3,9 +3,6 @@
 export const LUGGAGE = {
   /** The luggage that players bring up to the rooms: see luggage.ts and bringing.ts. */
   luggage: {
-    /** Nobody who comes before this day has any, counted from the first, which is 0. */
-    // Enough goes wrong on the first
-    fromDay: 1,
     /** How many pieces a guest has: any of these, as likely as another. */
     pieces: { from: 1, to: 4 },
     /** How likely it is for each of them that it is a big one, in percent. */

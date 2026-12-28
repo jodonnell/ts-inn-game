@@ -11,7 +11,6 @@ import {
 } from "./dialogue"
 import { canBeAsked } from "./confronting"
 import { wrongIn } from "./faults"
-import { isFirstWaiting } from "./firstGuest"
 import type { PlayerInput } from "@/src/shared/sim/input"
 import { hasLoot } from "./loot"
 import { moodOf, patienceOf, snubOf, type Mood } from "./personalities"
@@ -20,7 +19,6 @@ import { withoutAnswer } from "./setOff"
 import { shared, replaced, withChanged, withChanges } from "./shared"
 import type { GameState, Guest, KeyHolder, Player } from "./state"
 import { feelingOf } from "./stays"
-import { visitorAt } from "./visitor"
 import { middleOf, roomAt, type Place, type Rect, type World } from "./world"
 import { sentenceSteps, isSaidBy } from "./speech"
 import { isWithinTiles, heardAt } from "./hearing"
@@ -74,17 +72,10 @@ const isSo = (
     const room = roomAskedFor(state)
     return room !== null && canBeKept(world, state, room)
   }
-  // The first guest waits for whichever room is made ready, while there is any.
-  const mustStay =
-    state.guests.some((each) => each.id === guestId && isFirstWaiting(each)) &&
-    !isFull(world, state.guests, state)
   // Who has booked a room is told of that one, and no other while nobody has it.
   const booked = roomBookedFor(state, guestId)
   const hasTheirs = booked !== null && !isTaken(state.guests, booked, guestId)
   if (condition === "hasBooked") return hasTheirs
-  if (condition === "mustStay") return mustStay
-  if (condition === "mayLeave") return !mustStay
-  if (mustStay) return false
   if (condition === "hasRoom")
     return !hasTheirs && !isFull(world, state.guests, state, guestId)
   const guest = state.guests.find(({ id }) => id === guestId)
@@ -131,14 +122,12 @@ export const toldTo = (
 }
 
 /** What is said to who asks for a room, which none but they are told. */
-const ROOM_ANSWERS: readonly ChoiceId[] = [
-  ...(["cleanFirst", "weHaveRoom", "noRoomTonight"] as const),
-]
+const ROOM_ANSWERS: readonly ChoiceId[] = ["weHaveRoom", "noRoomTonight"]
 
 /**
  * Whether "I'll be right with you" can be said to a line, with the answers that
  * there are to it: not on the phone or as they check out. Nor to who asks for a room, as
- * a yes says as much, and the first guest is only told that theirs is to be cleaned.
+ * a yes says as much.
  */
 export const canPutOff = ({ line, choices }: Told) => {
   const { isByPhone, isStopped, answersItself } = DIALOGUE[line]
@@ -170,11 +159,11 @@ const TALKS: readonly Guest["plan"][] = [
 /**
  * Whether there is anything to talk about with a guest: not once they are leaving,
  * on their way down to do so, or out of their room for a while. Once they have been to bed, they
- * have nothing more to say, nor has who runs from the goose.
+ * have nothing more to say.
  */
 export const canTalk = (guest: Guest) => {
-  const { plan, doing, bitten } = guest
-  return doing === undefined && !bitten && TALKS.includes(plan)
+  const { plan, doing } = guest
+  return doing === undefined && TALKS.includes(plan)
 }
 
 /**
@@ -195,31 +184,22 @@ export const talkTapsFrom = (
       : []
   })
 
-/**
- * What a guest who comes in by day says in place of what tells of a night in the
- * storm, or of sleep.
- */
-const TODAY: Partial<Record<LineId, LineId>> = {
-  ...{ needsRoom: "needsRoomToday", turnedAway: "turnedAwayToday" },
-  ...{ assigned: "assignedToday", reassigned: "reassignedToday" },
-  ...{ isBetter: "isBetterToday", settledIn: "settledInToday" },
-}
-/** The same by one of them who has phoned the day before. */
+/** What one who has phoned the day before says in place of a line. */
 const saidByBooked = (who: CallerId, line: LineId): LineId | undefined => {
   if (line === "needsRoom") return COMES_FOR_ROOM[who]
   return line === "turnedAway" ? "turnedAwayBooked" : undefined
 }
 const asSaidBy = (guest: Guest, line: LineId): LineId => {
-  const { cameLater, wet, booked, desperate } = guest
+  const { wet, booked, desperate } = guest
   const own = booked && saidByBooked(booked, line)
-  if (own || !cameLater) return own ?? line
+  if (own) return own
   if (line === "needsRoom" && desperate) return "begsForRoom"
   // The road is under water only for who has just come in from the rain.
   if (line === "needsRoom" && !wet) return "needsRoomByDay"
-  return TODAY[line] ?? line
+  return line
 }
 
-/** What a guest from the storm would say first: see `greetingOf`. */
+/** What a guest would say first, however they came: see `greetingOf`. */
 const firstOf = (guest: Guest, config: Config): LineId => {
   const { plan, moved, wrong, answer } = guest
   if (canBeAsked(guest)) return "whatIsIt"
@@ -330,8 +310,8 @@ const hasSomethingToSay = (guest: Guest) =>
   isAtFrontDesk(guest) && guest.answer !== "given" && guest.answer !== "told"
 
 /** Whether a player could be talked to now: they aren't busy otherwise. */
-const isFree = ({ talk, reads, away, bitten, inBed }: Player) =>
-  !talk && reads === undefined && inBed === undefined && !away && !bitten
+const isFree = ({ talk, reads, away, inBed }: Player) =>
+  !talk && reads === undefined && inBed === undefined && !away
 
 /**
  * The state after each guest with something to say has started on it with the
@@ -564,8 +544,8 @@ const GOODBYES = {
 } as const satisfies Record<ReturnType<typeof feelingOf>, LineId>
 
 /**
- * What a guest says to an answer that leads to a line. Who comes in by day and is
- * turned away from a full inn doesn't blame anybody.
+ * What a guest says to an answer that leads to a line. Who is turned away from a full
+ * inn doesn't blame anybody.
  */
 const replyOf = (
   world: World,
@@ -577,7 +557,6 @@ const replyOf = (
   if (!guest) return next
   if (
     next === "turnedAway" &&
-    guest.cameLater &&
     !guest.booked &&
     isFull(world, state.guests, state)
   )
@@ -664,7 +643,7 @@ export const stepTalk = (
     const told = { kind: "told", guest: talk.guest } as const
     return { player: { ...withoutTalk(player), said }, outcome: told }
   }
-  const their = guest?.place ?? visitorAt(world, state, config)?.place
+  const their = guest?.place
   const isGone =
     !isByPhone &&
     their !== undefined &&

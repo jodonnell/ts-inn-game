@@ -1,14 +1,15 @@
 import { wayToBed } from "@/src/sim/beds"
-import { dayOf, minutesAt, playStepAt, stepsIn } from "@/src/sim/clock"
+import { dayOf, minutesAt, stepsIn } from "@/src/sim/clock"
 import { CONFIG, type Config } from "@/src/sim/config"
 import type { Inputs } from "@/src/shared/sim/input"
 import { innWorld } from "@/src/sim/rooms"
-import { createGame, type GameState, type Guest } from "@/src/sim/state"
+import { type GameState, type Guest } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import type { World } from "@/src/sim/world"
 import { asleepSince } from "./tired"
 import { dusted } from "../dusted"
 import { allDone } from "./allDone"
+import { busyMorning } from "./busyMorning"
 
 /*
  * The inn on Saturday, a morning on which nearly everybody checks out, without
@@ -21,18 +22,18 @@ export const DAY = 24 * HOUR
 export const FREE = "room-5"
 
 /** So many minutes since the game's first midnight. */
-export const minutesOf = (state: GameState) =>
-  minutesAt(playStepAt(state), CONFIG)
+export const minutesOf = (state: GameState) => minutesAt(state.step, CONFIG)
 /** The state as it would be at so many minutes since then. */
 export const at = (state: GameState, minutes: number): GameState => ({
   ...state,
-  step: state.playFrom! + stepsIn(minutes - CONFIG.startMinute, CONFIG),
+  step: stepsIn(minutes - CONFIG.startMinute, CONFIG),
 })
 
 /** Nobody new comes in on any day, or phones to: for tests of those who are there. */
 export const NOBODY_COMES = {
-  // As if it had been drawn already who does, for longer than any test goes on
-  arrivals: { day: 1000, came: 0, due: [] },
+  // As if it had been drawn already who does, for longer than any test goes on, with the
+  // walk-in of busyMorning.ts as the only one so far
+  arrivals: { day: 1000, came: 1, due: [] },
   bookings: { random: 1, day: 1000 },
 } as const satisfies Partial<GameState>
 
@@ -70,11 +71,6 @@ export const QUIET_DAYS: Config = {
   troubles: { ...CONFIG.troubles, some: 0 },
 }
 
-/** All that goes wrong late on the first day is long over: see pileUp.ts. */
-export const PILE_UP_OVER = {
-  pileUp: -DAY * CONFIG.stepsPerSecond,
-} as const satisfies Partial<GameState>
-
 /** The storm has been in all rooms that it gets into, and each has been repaired since. */
 export const ALL_REPAIRED = {
   stormHit: Object.fromEntries(
@@ -102,7 +98,7 @@ export const fridayNight = (
   world: World,
   { seed = 1, players = ["ann"] }: Options = {},
 ): GameState => {
-  const game = createGame(world, { seed, players })
+  const game = busyMorning(world, { seed, players })
   const settle = (each: Guest): Guest => {
     const guest = { ...stayingFriday(each), ...asleepSince(DAY) }
     if (guest.wasHere) return guest

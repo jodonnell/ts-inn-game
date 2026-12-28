@@ -8,13 +8,12 @@ import { isAnyReady, isFull } from "@/src/sim/freeRooms"
 import { interactionsOf } from "@/src/sim/interaction"
 import { isToMakeUp } from "@/src/sim/makingUp"
 import { isUpForMouse } from "@/src/sim/mice"
-import { stepGoose } from "@/src/sim/goose"
 import { dayReportOf } from "@/src/sim/report"
 import { innWorld } from "@/src/sim/rooms"
 import { tick } from "@/src/sim/tick"
 import { toDoFor } from "@/src/sim/toDo"
 import { whereItGoes } from "@/src/sim/whereTo"
-import { createGame, type GameState, type Guest } from "@/src/sim/state"
+import { type GameState, type Guest } from "@/src/sim/state"
 import { walkToGoal } from "@/src/sim/strolling"
 import { keepPromises, keyToGive, toldTo } from "@/src/sim/talking"
 import { roomAt, type Place } from "@/src/sim/world"
@@ -24,14 +23,14 @@ import { isFullyClean } from "@/src/sim/faults"
 import { emptyInn, playUntil, withMess } from "./sallysDay"
 import { at, DAY, fridayNight, HOUR, minutesOf, NO_TROUBLE } from "./saturday"
 import { allDone } from "./allDone"
+import { busyMorning } from "./busyMorning"
 
 const ROOMS = Object.keys(world.guestRooms)
 const without = (...rooms: readonly string[]) =>
   ROOMS.filter((room) => !rooms.includes(room))
 
-const game = createGame(world, { seed: 1, players: ["ann", "bob"] })
+const game = busyMorning(world, { seed: 1, players: ["ann", "bob"] })
 const [ann, bob] = game.players
-/** Not the first guest, who can only be told that their room is to be cleaned. */
 const walkIn: Guest = {
   ...game.guests.find(({ plan }) => plan === "wait")!,
   id: "walk-in",
@@ -336,33 +335,12 @@ describe("where things go", () => {
 })
 
 describe("animals", () => {
-  it("has the goose leave a closed door alone, whoever is behind it", () => {
-    const [room] = ROOMS
-    const { id } = doorOf(world, room)!
-    const { hallwayEntrance, guestDestination } = world.guestRooms[room]
-    const isBangedOpen = (closed: readonly string[]) => {
-      const state = empty(closed)
-      let now: GameState = {
-        ...state,
-        players: [{ ...ann, place: guestDestination }],
-        goose: { place: hallwayEntrance, does: "stalks", since: state.step },
-      }
-      for (let i = 0; i < 20 * CONFIG.stepsPerSecond; i += 1) {
-        now = { ...stepGoose(world, now, CONFIG), step: now.step + 1 }
-        if (now.doors[id]) return true
-      }
-      return false
-    }
-    expect(isBangedOpen([])).toBe(true)
-    expect(isBangedOpen([room])).toBe(false)
-  })
-
   it("has the mouse come though the room that brings it is closed and clean", () => {
     const [room, { mouse }] = Object.entries(innWorld.guestRooms).find(
       ([, each]) => each.mouse,
     )!
     const { before } = mouse!
-    const start = createGame(innWorld, { seed: 1, players: ["ann", "bob"] })
+    const start = busyMorning(innWorld, { seed: 1, players: ["ann", "bob"] })
     // Upstairs, and awaited there
     const place = innWorld.guestRooms[before].hallwayEntrance
     const players = [{ ...start.players[0], place }, start.players[1]]
@@ -451,7 +429,7 @@ it.each([
   const start: GameState = {
     ...night,
     // Drawn anew who comes on Saturday
-    arrivals: { day: 0, came: 0, due: [] },
+    arrivals: { day: 0, came: 1, due: [] },
     troubles: { ...NO_TROUBLE.troubles, day: 1 },
     guests: night.guests.filter((guest) => !isTheirs(guest)),
     ...{ closedRooms: closed, keys: { ...night.keys, ...keys } },

@@ -2,7 +2,7 @@
 
 Asked for on 2026-12-19, after playing: the first choice felt thin, as you hand out a key without knowing anything
 about the rooms. Approved the same day, with the report and the guest's pick below. It comes after saving (core plan 4.2 and 4.3). It
-replaces the leak of `mvp.org` and `day-1-vertical-slice.md`.
+replaces the leak of `mvp.org` and `day-1-vertical-slice.md` (deleted since).
 
 ## What it teaches
 

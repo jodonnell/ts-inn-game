@@ -6,21 +6,22 @@ import { createInnScene } from "@/src/render/innScene"
 import { toSpace } from "@/src/shared/render/space"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
-import { createGame, type GameState } from "@/src/sim/state"
+import { type GameState } from "@/src/sim/state"
 import { middleOf } from "@/src/sim/world"
 import { isInSight, shownIn } from "../shared/render/looking"
+import { busyMorning } from "../sim/busyMorning"
 
 const inn = createInnScene(innWorld)
 afterAll(() => inn.dispose())
 const phone = innWorld.phone!
 const middle = middleOf(phone)
 const at = { x: middle.x, y: phone.y - CONFIG.playerHalfSize - 1 }
-const [caller] = createGame(innWorld, {
+const [caller] = busyMorning(innWorld, {
   seed: 1,
   players: ["ann"],
 }).guests.filter(({ wasHere }) => wasHere)
 const game: GameState = {
-  ...createGame(innWorld, { seed: 1, players: ["ann"] }),
+  ...busyMorning(innWorld, { seed: 1, players: ["ann"] }),
   ...{ step: 100, players: [{ id: "ann", place: at }] },
 }
 const ringing = {
