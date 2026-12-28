@@ -37,3 +37,4 @@ Counting since: 2026-12-28
 
 | day | run | cause | hours | what |
 | --- | --- | --- | ---: | --- |
+| 2026-12-28 | here | flaky | 0.7 | "what isn't in sight is darker by day too": it was at the very limit of the test in dry weather (6f9fc400), and the picture could still be coming up from black. Found by the test itself; the game was fine. |
