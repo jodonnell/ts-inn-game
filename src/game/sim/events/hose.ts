@@ -7,7 +7,7 @@ import { withEarned } from "@/src/sim/money"
 import type { Guest } from "@/src/sim/state"
 import type { World } from "@/src/sim/world"
 import { burnsInADay, TANK } from "../generator"
-import { heldIn } from "../held"
+import { sparedIn } from "../held"
 import { besideGenerator } from "../places"
 import type { WholeState } from "../state"
 import { told, upAndAbout, walked, withEvents, withGuest } from "./now"
@@ -30,10 +30,10 @@ const isWorthIt = (state: WholeState) =>
 
 const start: TownEvent["start"] = (world, state, config) => {
   const town = state.town!
-  const held = heldIn(town)
+  const spared = sparedIn(town)
   const all = state.guests.filter(
     ({ id, room, plan }) =>
-      room !== null && plan === "stay" && !held.includes(id),
+      room !== null && plan === "stay" && !spared.includes(id),
   )
   if (all.length === 0 || !isWorthIt(state) || !besideGenerator(world, config))
     return state

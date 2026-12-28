@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { doBreakfast, HELP_THEMSELVES } from "@/src/game/sim/breakfast"
+import { NEW_EVENTS } from "@/src/game/sim/events/list"
 import { stateOf } from "@/src/game/sim/check"
 import { FIRST_DAY } from "@/src/game/sim/config"
 import type { WholeState } from "@/src/game/sim/state"
@@ -511,4 +512,33 @@ describe("as they leave", () => {
       }
     },
   )
+})
+
+describe("an event that somebody of the guests is needed for", () => {
+  /** With nobody but them who has a room, and so much fuel that some can be taken. */
+  const alone = (who: RegularId) => {
+    const stays = staying(who, {}, 14)
+    const { guest: whose } = regularOf(stays, who)
+    const day = todayOf(stays, CONFIG)
+    const guests = stays.guests.flatMap((guest) => {
+      if (guest.id !== whose) return []
+      const { seat: _, busyUntil: __, ...rest } = guest
+      void [_, __]
+      const place = innWorld.guestRooms[guest.room!].guestDestination
+      const room = { ...rest, place, plan: "stay", doing: "reading" } as const
+      return [{ ...room, checksOut: day + 2 }]
+    })
+    return withTown({ ...stays, guests }, { tank: 10_000_000 })
+  }
+
+  it.each(["hose", "went-out", "fever"])("isn't %s for them", (event) => {
+    const { start } = NEW_EVENTS.find(({ id }) => id === event)!
+    const theirs = alone("judith")
+    expect(start(innWorld, theirs, CONFIG)).toBe(theirs)
+    // Anybody else would do.
+    const { stories: _, ...town } = theirs.town!
+    void _
+    const others = { ...theirs, town }
+    expect(start(innWorld, others, CONFIG)).not.toBe(others)
+  })
 })
