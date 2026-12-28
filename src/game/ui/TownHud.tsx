@@ -17,6 +17,7 @@ import type { Locale } from "@/src/shared/ui/locale"
 import type { Pocket } from "@/src/outside/town/session/pocket"
 import { SearchWindow } from "@/src/outside/town/ui/SearchWindow"
 import { RARITY_COLORS } from "@/src/outside/town/ui/rarity"
+import { EventsOnSlip, EventsOver } from "./EventsOver"
 import { homeHudOf, newsOf, type HomeHud } from "./homeHud"
 import { townWordsOf, type TownWords } from "@/src/outside/town/ui/townWords"
 import "@/src/outside/town/ui/town.css"
@@ -37,7 +38,10 @@ const createShown = (world: World, pictures: Pictures, id: string) => {
   }
 }
 
-const promptText = (act: Act, text: TownWords): string => {
+const promptText = (
+  act: Exclude<Act, { kind: "event" }>,
+  text: TownWords,
+): string => {
   switch (act.kind) {
     case "talk":
       return text.does.talk
@@ -213,6 +217,7 @@ export const TownHud = ({
           <p className={hud.fuel.days < 1 ? "lacks" : undefined}>
             {hud.fuel.isOut ? text.noFuel : text.fuelFor(hud.fuel.days)}
           </p>
+          <EventsOnSlip {...{ locale, world, playerId, pictures }} />
           {hud.isDry && <p className="lacks">{text.isDry}</p>}
           {hud.hasNoFood && <p className="lacks">{text.hasNoFood}</p>}
           <p>{hud.door === "open" ? text.isOpen : text.opensAt}</p>
@@ -258,7 +263,8 @@ export const TownHud = ({
           {text.trophy}
         </Saying>
       )}
-      {!talk && !hud.isInBed && prompt && (
+      <EventsOver {...{ locale, world, playerId, pictures }} />
+      {!talk && !hud.isInBed && prompt && prompt.kind !== "event" && (
         <p className="town-prompt" aria-live="polite">
           <kbd>E</kbd> {promptText(prompt, text)}
         </p>

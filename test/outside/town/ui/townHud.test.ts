@@ -1,3 +1,4 @@
+import { strayAt } from "@/src/outside/town/sim/stray"
 import { packOf } from "@/src/outside/town/sim/packing"
 import { describe, expect, it } from "vitest"
 import { FOUND } from "@/src/outside/town/sim/gives"
@@ -68,6 +69,22 @@ describe("what is over the street", () => {
     expect(seen(beside(out())).prompt).toBe("search")
     const { baker } = TOWN.people
     expect(seen(standingAt(out(), baker.x, baker.y + TILE)).prompt).toBe("free")
+  })
+
+  it("says what E does beside a guest of the inn who sits there, and what they say", () => {
+    const at = { x: TOWN.home.starts[0].x + 4 * TILE, y: TOWN.home.starts[0].y }
+    const stray = strayAt(at, { id: "guest-1", look: 1 }, 0)
+    const state = withNight(standingAt(out(), at.x, at.y + TILE), { stray })
+    expect(seen(state).prompt).toBe("helpUp")
+    expect(seen(standingAt(state, at.x, at.y + 9 * TILE)).prompt).not.toBe(
+      "helpUp",
+    )
+    const said = Array.from(
+      { length: 40 },
+      (_, i) => seen(withNight(state, { seed: i })).stray,
+    )
+    expect(said.some((each) => each?.does === "waits")).toBe(true)
+    expect(seen(out()).stray).toBeNull()
   })
 
   it("tells of a bag beside one, and of a backpack that nothing fits into", () => {

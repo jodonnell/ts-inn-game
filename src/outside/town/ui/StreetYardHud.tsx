@@ -47,23 +47,27 @@ const createShown = (pictures: PicturesSeen<StreetPicture>, id: string) => {
   }
 }
 
-/** Over the head of the baker: what they say, and how far they are freed. */
-const BakerSays = ({
+const SHARES = { baker: freedShare("baker"), stray: freedShare("stray") }
+
+/** Over the head of who goes with one: what they say, and how far they are freed. */
+const FreedSays = ({
+  who,
   locale,
   pictures,
   says,
 }: Readonly<{
+  who: "baker" | "stray"
   locale: Locale
   pictures: PicturesSeen<StreetPicture>
   says: StreetHudState["baker"]
 }>) => {
-  const lines = says && TOWN_WORDS[locale].baker[says.does]
+  const lines = says && TOWN_WORDS[locale][who][says.does]
   return (
-    <Over {...{ pictures, id: "baker" }} up={1.85}>
+    <Over {...{ pictures, id: who }} up={1.85}>
       {says && lines && (
         <p className="yard-line baker">{lines[says.line % lines.length]}</p>
       )}
-      <Bar {...{ pictures, kind: "helps", share: freedShare }} />
+      <Bar {...{ pictures, kind: "helps", share: SHARES[who] }} />
     </Over>
   )
 }
@@ -98,7 +102,13 @@ export const StreetYardHud = ({
               <Bar {...{ pictures, kind: "helps", share: pumped }} />
               <Bar {...{ pictures, kind: "helps", share: siphoned }} />
             </Over>
-            <BakerSays {...{ locale, pictures }} says={shown.hud.baker} />
+            {(["baker", "stray"] as const).map((who) => (
+              <FreedSays
+                key={who}
+                {...{ who, locale, pictures }}
+                says={shown.hud[who]}
+              />
+            ))}
           </>
         ))
       }

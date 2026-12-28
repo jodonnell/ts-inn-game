@@ -22,5 +22,6 @@ const dressed = () =>
 export const TOY_LOOKS: Looks = {
   managers: () => [dressed(), dressed()],
   ...{ guests: [SOMEBODY], freed: SOMEBODY },
+  strays: [SOMEBODY, SOMEBODY],
   luggage: (_, { width, depth }) => new BoxGeometry(width, 0.5, depth),
 }

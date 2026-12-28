@@ -5,7 +5,8 @@ import { numberIn, randomBelow } from "@/src/shared/sim/random"
 import { freeSeats, freeSpots } from "./routine"
 import type { Seated } from "./seats"
 import { shared } from "./shared"
-import type { GameState, Guest } from "./state"
+import { withBrought, type Weather } from "@/src/shared/sim/weather"
+import type { GameState, Guest, StormIn } from "./state"
 import type { World } from "./world"
 import { isStormedIn } from "./storm"
 
@@ -32,6 +33,17 @@ type Around = Pick<
   Seated &
   Parameters<typeof newcomer>[1]
 
+/** The weather with that storm in it, for it to be the same everywhere. */
+const stormyIn = (
+  weather: Weather,
+  { random, from, until }: StormIn,
+  { stormIn: { fades } }: Config,
+): Weather =>
+  withBrought(weather, {
+    ...{ is: "rain", strength: 1, seed: random },
+    ...{ from, full: from + fades, clearsFrom: until - fades, over: until },
+  })
+
 /** The state with such a storm from now on, and with when each comes in for shelter. */
 export const startStormIn = (
   _: World,
@@ -46,15 +58,17 @@ export const startStormIn = (
   const { due, random } = drawTimes(
     ...([day, count.value, { comes, apart }, count.random] as const),
   )
+  const stormIn: StormIn = {
+    // As good as by chance
+    random: randomBelow(state.step, 2 ** 31).random,
+    from: Math.floor(now),
+    until: day * MINUTES_PER_DAY + until.value,
+    due,
+  }
+  const { weather } = state
   return {
-    ...{ ...state, random },
-    stormIn: {
-      // As good as by chance
-      random: randomBelow(state.step, 2 ** 31).random,
-      from: Math.floor(now),
-      until: day * MINUTES_PER_DAY + until.value,
-      due,
-    },
+    ...{ ...state, random, stormIn },
+    ...(weather && { weather: stormyIn(weather, stormIn, config) }),
   }
 }
 

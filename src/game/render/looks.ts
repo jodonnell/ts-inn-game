@@ -10,5 +10,6 @@ export const LOOKS: Looks = {
   // The baker is none of those who are out there.
   guests: LODGERS.filter((each) => each !== BAKER),
   freed: BAKER,
+  strays: LODGERS,
   luggage: (kind, area) => luggageShape(kind, area, null),
 }

@@ -1,4 +1,5 @@
 import type { Config } from "@/src/sim/config"
+import { generatorIn } from "@/src/sim/power"
 import type { Seat } from "@/src/sim/seats"
 import { isStuck } from "@/src/sim/walking"
 import { insideFrontDoor } from "@/src/sim/ways"
@@ -49,6 +50,12 @@ export const bakesAt = (world: World, config: Config): Place | null => {
   if (room === undefined) return null
   const board = world.rooms[room].furniture.find(({ kind }) => kind === "board")
   return board ? besideOf(world, room, board, config) : null
+}
+
+/** Where one stands who gets something out of the generator, or null in an inn without one. */
+export const besideGenerator = (world: World, config: Config): Place | null => {
+  const found = generatorIn(world)
+  return found && besideOf(world, found.room, found.area, config)
 }
 
 /** The seats of the lobby that one sits on. */

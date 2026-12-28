@@ -27,7 +27,7 @@ const HIGH = 0.4
 const SMALL = 0.62
 
 /** A jerrycan, whose narrow side is to the front. */
-const can = ({ x, z, width, depth }: Area) => {
+export const can = ({ x, z, width, depth }: Area) => {
   const middle = z + depth / 2
   const [left, right] = [x + 0.3 * width, x + 0.8 * width]
   return join([
