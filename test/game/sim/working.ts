@@ -6,12 +6,12 @@ import { SALLY } from "@/src/sim/housework"
 import { dayOf, timeOf } from "@/src/sim/clock"
 import { innWorld } from "@/src/sim/rooms"
 import type { GameState, Guest } from "@/src/sim/state"
-import { atTime, begun, beside, withAt, withTown } from "./days"
+import { atTime, begun, beside, withAt, withoutAskers, withTown } from "./days"
 
 /* A guest who makes up rooms for their bed. */
 
 const HOUR = 60
-const morningAfter = atTime(begun(), (24 + 9) * HOUR)
+const morningAfter = atTime(withoutAskers(begun()), (24 + 9) * HOUR)
 const todayOf = (state: WholeState) => dayOf(timeOf(state, CONFIG), CONFIG)
 
 export const worker = morningAfter.guests.find(

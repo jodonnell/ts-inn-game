@@ -40,7 +40,8 @@ In the user's words:
 
 Whoever comes in to ask for a room says what they have for it: money, a box of food or water, a day of making up rooms, or
 a tip about where something lies, which is on the slip until somebody has fetched it. One or two more ask in a day than there
-are rooms. A no costs nothing. While one is out, what is told of at the desk lies out there at once, and is off the slip as
+are rooms, and stays for two or three nights if they pay. They wait for a while: an ordinary guest for about as long as a trip of a minute and a half
+takes. A no costs nothing. While one is out, what is told of at the desk lies out there at once, and is off the slip as
 soon as somebody has it. See `barter.ts`.
 
 ## This slice
@@ -103,9 +104,9 @@ comes home with whoever found them, also if the other stays out. They don't come
 - The burner is always in one spot of a map (`always`) until somebody has brought it home. If it is
   lost again before it is built in, it lies there once more.
 - **The east wing** has always stood there, and is won back in stages: the way in is cleared off the lobby, for two pieces of wood,
-  and then wires for the lamps of its hallway take two of metal. Until then one works by lantern there. After that each of its five
-  rooms is a project of its own, in any order. One takes three pieces of wood and one of metal, which fit into the first backpack, so
-  it is about one good trip. It is cheaper than Rooms 4 and 5, which take about two.
+  and then wires for the lamps of its hallway take one of metal. Until then one works by lantern there. After that each of its five
+  rooms is a project of its own, in any order. One takes two pieces of wood and one of metal, which fit into the first backpack, so
+  it is about one good trip. The way in, the light and the first room together take less than Room 4 or 5 does.
 - The way in is a part of the inn's world only once it is clear: `withWingsBuilt` in `src/sim/wings.ts`. Its rooms are boarded up until each is
   built, and filthy then. From the street the wing is seen from the first, dark until its hallway has light. The scrubber and the
   generator serve it without using more. The dark and bad air hold there too.
@@ -238,8 +239,8 @@ A backpack has 8 places, or 12. Things take 1, 2 or 4 of them. "All" takes what 
   the backpack, and is never lost. E is held at the filler for 9 seconds, which needn't be at one go. The hose is then seen
   to lead from the car into a small can, and the strokes of the pump are heard for 5 tiles. That gives a small can, which is two places and a third of a large one. Who has no room for that can't begin.
   At its filler E gets the fuel out, unless one of the pumps is nearer, and anywhere else beside a car it searches it as before.
-- The generator (`src/game/sim/generator.ts`) takes both, the largest first that its tank has room for. A large can lasts for three
-  days with three guests, and a small one for one.
+- The generator (`src/game/sim/generator.ts`) takes both, the largest first that its tank has room for. A large can lasts for four
+  days with three guests, and a small one for a third of that.
 
 - In a surge it burns twice as much: see below.
 
@@ -434,6 +435,9 @@ them do.
 home on about nine of ten, and a clumsy one on half. That was before anybody saw by a cone and heard, and hasn't been
 counted again. They know the way and aim better than people do, and are out for only one
 minute: so how tense three minutes are for a person is still to be played.
+
+The bots in `scripts/count/` play the first days from the opening on and do all that a player does, at the inn and outside. What
+came of it, and what each number of these days does, is in [last-inn-numbers.md](last-inn-numbers.md).
 
 ## Seeing, hearing and weapons
 

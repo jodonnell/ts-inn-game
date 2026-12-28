@@ -7,20 +7,27 @@ import { packOf } from "@/src/outside/town/sim/packing"
 import { newGuestId, newcomer } from "@/src/sim/arrivals"
 import { minutesIntoDay, stepsIn, timeOf } from "@/src/sim/clock"
 import { innWorld } from "@/src/sim/rooms"
-import { beside } from "../../test/game/sim/days"
+import { beside, withoutAskers } from "../../test/game/sim/days"
 import { test } from "../helpers/drawing"
 
 /* A day at the inn that lives on what is brought home, by the keys. */
 
 const HOUR = 60
-/** Alone there at some hour, on the next day if it was later than that. */
+/** Alone there at some hour, with nobody at the desk, on the next day if it was later than that. */
 const at = (
   hour: number,
   place: Readonly<{ x: number; y: number }>,
   trial?: Parameters<typeof afternoonInTown>[3],
 ): WholeState => {
-  const state = afternoonInTown(
-    ...([innWorld, { seed: 5, players: ["p1"] }, TOWN_CONFIG, trial] as const),
+  const state = withoutAskers(
+    afternoonInTown(
+      ...([
+        innWorld,
+        { seed: 5, players: ["p1"] },
+        TOWN_CONFIG,
+        trial,
+      ] as const),
+    ),
   )
   const now = minutesIntoDay(timeOf(state, TOWN_CONFIG), TOWN_CONFIG)
   const later = (hour * HOUR - now + 24 * HOUR) % (24 * HOUR)

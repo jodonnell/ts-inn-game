@@ -8,12 +8,20 @@ import type { NightNews } from "@/src/game/sim/state"
 import { cutPower } from "@/src/sim/power"
 import { innWorld } from "@/src/sim/rooms"
 import type { Guest } from "@/src/sim/state"
-import { after, atTime, begun, hidden, until, withTown } from "./days"
+import {
+  after,
+  atTime,
+  begun,
+  hidden,
+  until,
+  withTown,
+  withoutAskers,
+} from "./days"
 
 /* What went on at the inn while everybody was out, for one line about it at the door. */
 
 const NOON = (24 + 12) * 60
-const state = atTime(begun(), NOON)
+const state = atTime(withoutAskers(begun()), NOON)
 const out = goOut(state, state.town!)
 /** What is to be told to who is out since then. */
 const toldOf = (now: WholeState) =>

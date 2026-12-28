@@ -39,7 +39,7 @@ const ROOM: readonly StagePlan[] = [
 // Smaller work: the bags of one good trip are enough for one of these.
 const WING_ROOM: readonly StagePlan[] = [
   // The boards and the door, and then the pipes
-  { takes: { wood: 2 }, workSteps: STAGE, at: "door" },
+  { takes: { wood: 1 }, workSteps: STAGE, at: "door" },
   { takes: { wood: 1, metal: 1 }, workSteps: STAGE, at: "door" },
 ]
 
@@ -60,7 +60,7 @@ const ALL: Readonly<
     stages: [
       // The way in is cleared and propped up, and then there are wires for the lamps.
       { takes: { wood: 2 }, workSteps: STAGE, at: "site" },
-      { takes: { metal: 2 }, workSteps: STAGE, at: "lamp" },
+      { takes: { metal: 1 }, workSteps: STAGE, at: "lamp" },
     ],
   },
   "room-6": { stages: WING_ROOM },

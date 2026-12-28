@@ -85,11 +85,11 @@ const PLAIN: Readonly<Record<Exclude<LootId, `${string}${1 | 2 | 3}`>, Found>> =
     /** Both are used up by what is made for the night: see WARES. */
     metal: {
       ...{ rarity: "uncommon", size: 2, worth: 30, draws: true },
-      lies: { 1: 2, 2: 4, 3: 4, 4: 3 },
+      lies: { 1: 6, 2: 9, 3: 9, 4: 6 },
     },
     wood: {
       ...{ rarity: "common", size: 2, worth: 20 },
-      lies: { 1: 5, 2: 5, 3: 3, 4: 1 },
+      lies: { 1: 9, 2: 9, 3: 5, 4: 2 },
     },
     /** It is the inn's as soon as one is home. Guests buy all else: see selling.ts in src/game/sim. */
     money: {
@@ -236,7 +236,7 @@ export const LOOKED_FOR: Partial<Record<LootId, LookedFor>> = {
       ...["oven", "fridge", "crates", "cupboard", "shelf"],
       ...["lunchCounter", "counter", "table"],
     ],
-    ...{ at: ["diner", "dinerKitchen", "hotel", "bakery"], often: 12 },
+    ...{ at: ["diner", "dinerKitchen", "hotel", "bakery"], often: 25 },
   },
 }
 /** Of a hundred things where nobody would look for them, so many are one of these all the same. */

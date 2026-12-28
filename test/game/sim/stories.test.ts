@@ -26,6 +26,7 @@ import {
   livingHere,
   pressing,
   withAt,
+  withoutAskers,
   withTown,
 } from "./days"
 
@@ -41,7 +42,7 @@ const homes = Object.fromEntries(
   PLAYERS.map((players) => [
     players.length,
     withTown(
-      livingHere(begun(players), {
+      livingHere(withoutAskers(begun(players)), {
         armorer: { thanked: [...players] },
         baker: { thanked: [...players] },
       }),

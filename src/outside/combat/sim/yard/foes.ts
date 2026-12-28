@@ -157,7 +157,9 @@ const isReady = (
   const from =
     "runsFrom" in kind ? kind.runsFrom : numbers.foes.spitter.far * 1.2
   const { radius } = foe.kind === "spitter" ? numbers.spit : numbers.foes.runner
-  return farBetween(foe, goal) <= from && isClear(arena, foe, goal, radius)
+  // Who is slimmer than a runner gets to somebody in a corner, and strikes there too.
+  const wide = foe.kind === "spitter" ? radius : Math.min(radius, kind.radius)
+  return farBetween(foe, goal) <= from && isClear(arena, foe, goal, wide)
 }
 
 export type Acted = Readonly<{ foe: Foe; spits?: Yard["spits"] }>

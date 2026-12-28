@@ -23,7 +23,7 @@ const BURNS = { inn: 4, guest: 1 }
 /** The steps of a day in which it does. */
 const DAYTIME = Math.round(stepsIn(DAY.evening - CONFIG.bedtime.wakeAt, CONFIG))
 /** How many days a can lasts with so many guests. */
-const LASTS = { days: 3, guests: 3 }
+const LASTS = { days: 4, guests: 3 }
 const CAN = LASTS.days * DAYTIME * (BURNS.inn + LASTS.guests * BURNS.guest)
 
 /** How much is in a can, and in the tank at most. */

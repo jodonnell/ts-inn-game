@@ -26,9 +26,9 @@ import type { Town, WholeState } from "./state"
 
 export const BARTER = {
   /** How often each is offered, out of all of these together. */
-  often: { money: 52, food: 11, water: 11, tip: 14, work: 12 },
+  often: { money: 40, food: 16, water: 16, tip: 18, work: 10 },
   /**
-   * For a day's work they stay a night more than for anything else, and make up rooms on the day
+   * For a day's work they stay a night more than for a thing or a tip, and make up rooms on the day
    * between: after breakfast, in minutes after midnight.
    */
   works: {
