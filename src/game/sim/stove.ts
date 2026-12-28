@@ -4,10 +4,12 @@ import type { Dish } from "@/src/sim/dinner"
 import { isKitchenOpen } from "@/src/sim/kitchen"
 import { COURSES } from "@/src/sim/recipes"
 import type { Player } from "@/src/sim/state"
+import { nearest } from "@/src/sim/reach"
 import type { World } from "@/src/sim/world"
 import { hasHandsFree, isAt, isForSomebody } from "./breakfast"
 import { DINNER } from "./dinner"
 import { pieceIn } from "./places"
+import { isFed } from "./portions"
 import type { WholeState } from "./state"
 import {
   DISHES,
@@ -30,25 +32,33 @@ export const isStoveChoice = (choice: string): boolean =>
 
 /** Whether there is a dinner to come today that can still be picked. */
 export const isToPick = (state: WholeState, config: Config): boolean => {
-  const minute = minutesIntoDay(timeOf(state, config), config)
+  const now = timeOf(state, config)
+  const minute = minutesIntoDay(now, config)
   return (
     isKitchenOpen(state, config) &&
-    isForSomebody(state) &&
+    // Once there was a breakfast there is a dinner, whoever has left since.
+    (isForSomebody(state) || isFed(state.town!, dayOf(now, config))) &&
     minute >= config.bedtime.wakeAt &&
     minute < DINNER.latest &&
     servedToday(state, config) === null
   )
 }
 
-/** Whether a player stands at the stove, and there is still something to pick. */
+/** Whether a player stands at the stove, and not at the sink beside it, and there is still something to pick. */
 export const isAtStove = (
   world: World,
   state: WholeState,
   { place }: Pick<Player, "place">,
   config: Config,
-): boolean =>
-  isToPick(state, config) &&
-  isAt(world, place, pieceIn(world, "cooker")?.area, config)
+): boolean => {
+  const stove = pieceIn(world, "cooker")
+  return (
+    stove !== null &&
+    isToPick(state, config) &&
+    isAt(world, place, stove.area, config) &&
+    nearest(place, world.rooms[stove.room].furniture) === stove.area
+  )
+}
 
 /** Whether E is for that: with free hands, and nothing on the stove that wants to be seen to. */
 export const canPick = (

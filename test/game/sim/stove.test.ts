@@ -11,6 +11,7 @@ import { innHas } from "@/src/game/sim/storeroom"
 import { NIGHT } from "@/src/outside/town/sim/numbers"
 import { packOf } from "@/src/outside/town/sim/packing"
 import { NO_INPUT } from "@/src/shared/sim/input"
+import { dayOf, timeOf } from "@/src/sim/clock"
 import { dishOf, isDinnerOn, type Dish } from "@/src/sim/dinner"
 import { innWorld as world } from "@/src/sim/rooms"
 import {
@@ -98,6 +99,36 @@ describe.each([{ players: ["ann"] }, { players: ["ann", "bob"] }])(
       expect(dishOf(evening(start).dinner!)).toBe("usual")
       expect(dishOf(evening(soup).dinner!)).toBe("soup")
       expect(dishOf(evening(feast).dinner!)).toBe("feast")
+    })
+
+    it("leaves E to the sink for who stands there", () => {
+      const holding = { ...NO_INPUT, interactHeld: true }
+      const washes = (state: WholeState) => {
+        const at = withAt(state, beside("sink"))
+        const pressed = after(at, 1, {
+          ann: { ...holding, interactPressed: true },
+        })
+        return after(pressed, 10, { ann: holding })
+      }
+      const dirty = {
+        ...start,
+        kitchen: { ...start.kitchen!, sink: 2 },
+      }
+      expect(doesAt(withAt(dirty, beside("sink")), "ann")).not.toBe("dinner")
+      const now = washes(dirty)
+      expect(now.town!.looks?.ann).toBeUndefined()
+      expect(now.kitchen!.work ?? 0).toBeGreaterThan(0)
+    })
+
+    it("can be changed as long as one is to be cooked, also once all guests have left", () => {
+      const day = dayOf(timeOf(start, config), config)
+      const food = start.guests.map(({ id }) => id)
+      const ate = withTown(start, { supplied: { day, food } })
+      const feast = pick(ate, "feast")
+      const empty = withTown({ ...feast, guests: [] }, { looks: undefined })
+      expect(doesAt(empty, last)).toBe("dinner")
+      const soup = pick(empty, "soup")
+      expect(picked(soup)).toBe("soup")
     })
 
     it("counts for that day only", () => {
