@@ -169,6 +169,11 @@ describe("the key of a room of the wing in somebody's pocket", () => {
     expect(keyLeadsTo(inn, has, "bob", config)).toBeUndefined()
     const lives: WholeState = { ...has, livedIn: { [guestRooms[1]]: WHO } }
     expect(from(lives, inHallway)).toBeUndefined()
+    const inBed = {
+      ...has,
+      players: has.players.map((one) => ({ ...one, inBed: "bed" }) as never),
+    }
+    expect(from(inBed, inHallway)).toBeUndefined()
     const old = Object.keys(innWorld.guestRooms)[0]
     expect(from(withKey(found, old), inHallway)).toBeUndefined()
   })

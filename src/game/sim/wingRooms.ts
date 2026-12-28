@@ -2,6 +2,7 @@ import type { Config } from "@/src/sim/config"
 import { doorTowards } from "@/src/sim/doors"
 import { isFreeIn, isReadyToGive } from "@/src/sim/freeRooms"
 import { spotFor } from "@/src/sim/housework"
+import { canAct } from "@/src/sim/interaction"
 import { keysCarriedBy } from "@/src/sim/keys"
 import { allCarriedBy, litterIn } from "@/src/sim/litter"
 import { whereItGoes, type WhereTo } from "@/src/sim/whereTo"
@@ -140,7 +141,7 @@ export const keyLeadsTo = (
     ([who]) => !Object.values(livedIn).includes(who),
   )
   const player = state.players.find(({ id }) => id === playerId)
-  if (homeless.length === 0 || !player) return undefined
+  if (homeless.length === 0 || !player || !canAct(player)) return undefined
   const { goals, door } = whereItGoes(world, state, player, config)
   if (goals.length > 0 || door !== null) return undefined
   const here = roomAt(world, player.place)
