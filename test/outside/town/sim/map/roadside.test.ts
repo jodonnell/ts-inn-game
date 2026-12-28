@@ -154,6 +154,30 @@ describe("the roadside town", () => {
     ).toBeGreaterThan(0)
   })
 
+  it("has loggers' houses further on, for who has a filter, and nobody else", () => {
+    const [ambulance, yard] = (["ambulance", "loggers"] as const).map((id) => {
+      const { at } = ROADSIDE.places.find((place) => place.id === id)!
+      return reach.farTo(units(at))
+    })
+    const [door] = doorsOf("bunkhouse")
+    const inside = reach.farTo(before(houseOf("bunkhouse"), door, -1))
+    expect(yard).toBeGreaterThan(ambulance)
+    expect(inside).toBeGreaterThan(yard)
+    // To and fro, by who takes care not to be heard
+    const takes = ((2 * inside) / tilesPerSecond) * 20
+    expect(takes).toBeGreaterThan(NIGHT.clock.most)
+    expect(takes).toBeLessThan(0.9 * WARES.filter.outdoors)
+    // Some of them are still about.
+    const { x, y, width, depth } = houseOf("bunkhouse")
+    const near = TOWN.dens.filter((den) =>
+      isInPiece(
+        { x: x - 9, y: y - 3, width: width + 9, depth: depth + 16 },
+        { x: den.x / TILE, y: den.y / TILE },
+      ),
+    )
+    expect(near.length).toBeGreaterThan(1)
+  })
+
   it("has medicine there for who comes with a first filter, or runs", () => {
     const isIn = (steps: number, pace: "walks" | "runs") =>
       spotsWithin(TOWN, (steps * RAID.paces[pace]) / 100).some(
@@ -213,7 +237,7 @@ describe("the roadside town", () => {
   })
 
   it("lets one straight through every door", () => {
-    for (const id of ["diner", "gasStation", "workshop"])
+    for (const id of ["diner", "gasStation", "workshop", "bunkhouse"])
       for (const door of doorsOf(id)) {
         const [out, into] = [0.7, -1].map((by) => before(houseOf(id), door, by))
         const name = `${id} ${door.side}`

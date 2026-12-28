@@ -25,11 +25,11 @@ North is up. `n` is where one gets in.
     0  . . . . . forest that goes on . . . . . | log | . . . . . . .
   ( ambu-     :     ( behind the diner )       | truck and its logs
    14 lance ) - - - n                          |  l  |
-              :   [ D I N E R  kitchen ]- - path - - |      ( scrap )
-              :   [    counter         ]   :camp:    |- path -  n
-   27         :   [    booths          ]   (tent)    |bus [ S T A T I O N ]
-              :        n                             |  r [ shop | garage ]
-   36         :   ( gravel lot ) - - path            |  o    n      n
+     :        :   [ D I N E R  kitchen ]- - path - - |      ( scrap )
+     :        :   [    counter         ]   :camp:    |- path -  n
+   27(logg-   :   [    booths          ]   (tent)    |bus [ S T A T I O N ]
+     ers )    :        n                             |  r [ shop | garage ]
+   36(yard)   :   ( gravel lot ) - - path            |  o    n      n
               :        |                 :           |  a  = CANOPY =
               :        | drive           : [workshop]|  d  = pumps  =
    52         :        |                 :     n     |     |        |
@@ -46,14 +46,14 @@ North is up. `n` is where one gets in.
 
 All is data, in `src/outside/town/sim/map/`:
 
-| File                                                       | What it has                                                                            |
-| ---------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| `diner.ts`, `gasStation.ts`, `workshop.ts`, `ambulance.ts` | A place each, from a corner of its own: house, things, ground, who is there, what lies |
-| `part.ts`                                                  | What such a part is, and `partAt(corner, part)`, which puts it into a map              |
-| `forest.ts`                                                | Firs, paths, the logging road and what closes it. Trees leave out clearings and ways   |
-| `roadsideTown.ts`                                          | Where each part is, north of the highway                                               |
-| `lakeside.ts`                                              | The highway, the inn and the lake: see [town-map.md](town-map.md)                      |
-| `roadside.ts`                                              | The whole plan: the lakeside right where the forest ends                               |
+| File                                                                     | What it has                                                                            |
+| ------------------------------------------------------------------------ | -------------------------------------------------------------------------------------- |
+| `diner.ts`, `gasStation.ts`, `workshop.ts`, `ambulance.ts`, `loggers.ts` | A place each, from a corner of its own: house, things, ground, who is there, what lies |
+| `part.ts`                                                                | What such a part is, and `partAt(corner, part)`, which puts it into a map              |
+| `forest.ts`                                                              | Firs, paths, the logging road and what closes it. Trees leave out clearings and ways   |
+| `roadsideTown.ts`                                                        | Where each part is, north of the highway                                               |
+| `lakeside.ts`                                                            | The highway, the inn and the lake: see [town-map.md](town-map.md)                      |
+| `roadside.ts`                                                            | The whole plan: the lakeside right where the forest ends                               |
 
 **To add a place:** write its part, give it a corner and a clearing in `roadsideTown.ts`, and, if it needs one, a way through the
 trees in `forest.ts`. The tests in `test/outside/town/sim/map/roadside.test.ts` say what has to be true of it.
@@ -84,15 +84,17 @@ The gas station is made the same way, in `src/outside/town/render/`:
 
 ## The places
 
-| Place                | Danger | Why go there                                                | Who is there                                               |
-| -------------------- | ------ | ----------------------------------------------------------- | ---------------------------------------------------------- |
-| **The diner**        | 3      | Food, flour, Basil, a trophy                                | Booths and stools full, most asleep. The cook at the grill |
-| **The gas station**  | 2      | Fuel, water, a painting                                     | One in the shop, a mechanic at the bench, some about it    |
-| **The workshop**     | 1      | Ambrose, scrap on his shelves                               | One who wanders before it                                  |
-| **The ambulance**    | 2      | Medicine, while somebody at the inn needs it (`whenNeeded`) | Nobody but Sally, who sweeps it                            |
-| **The forest**       | 2      | Two ways round the back                                     | A few who wander                                           |
-| **The camp**         | 2      | What somebody left in a hurry                               | One who may have been the camper                           |
-| **The logging road** | 2      | A bus to look through, and cover                            | One at the bus, one at the logs                            |
+| Place                  | Danger | Why go there                                                | Who is there                                                                       |
+| ---------------------- | ------ | ----------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| **The diner**          | 3      | Food, flour, Basil, a trophy                                | Booths and stools full, most asleep. The cook at the grill                         |
+| **The gas station**    | 2      | Fuel, water, a painting                                     | One in the shop, a mechanic at the bench, some about it                            |
+| **The workshop**       | 1      | Ambrose, scrap on his shelves                               | One who wanders before it                                                          |
+| **The ambulance**      | 2      | Medicine, while somebody at the inn needs it (`whenNeeded`) | Nobody but Sally, who sweeps it                                                    |
+| **The loggers' yard**  | 2      | -                                                           | Two who are up. By one path only, past the ambulance, and too far without a filter |
+| **The loggers' house** | 3      | -                                                           | One at the stove. A kitchen for twelve, and the bunks behind it                    |
+| **The forest**         | 2      | Two ways round the back                                     | A few who wander                                                                   |
+| **The camp**           | 2      | What somebody left in a hurry                               | One who may have been the camper                                                   |
+| **The logging road**   | 2      | A bus to look through, and cover                            | One at the bus, one at the logs                                                    |
 
 - **The workshop**, where pans were mended, is the first place that one comes to from the inn, within half a minute.
 - **In the diner** all but two are asleep or busy. Who sits looks up far more slowly than who stands. One in a booth and one at
