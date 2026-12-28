@@ -15,6 +15,7 @@ import { PLAYERS } from "./config/players"
 import { PROJECTS } from "./config/projects"
 import { MENU_ITEMS } from "./config/menu"
 import { RECIPES } from "./config/recipes"
+import { STAFF } from "./config/staff"
 import { STORY } from "./config/story"
 import { TALK } from "./config/talk"
 import { TROUBLES } from "./config/troubles"
@@ -48,6 +49,7 @@ const NUMBERS = {
   ...HANDYMAN,
   ...CLEANERS,
   ...CHEF,
+  ...STAFF,
   ...WISHES,
   ...RECIPES,
   ...MENU_ITEMS,

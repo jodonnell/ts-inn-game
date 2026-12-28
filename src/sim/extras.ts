@@ -1,4 +1,5 @@
 import type { Config, ExtraId } from "./config"
+import { isLivingIn } from "./livingIn"
 import type { GameState } from "./state"
 
 /*
@@ -68,6 +69,7 @@ export const changeExtra = (
 
 /** What she is paid for a day. */
 export const wageOn = (state: Extras, day: number, config: Config): number => {
+  if (isLivingIn(config, "sally")) return 0
   const { wage, extras } = config.maid
   return extrasIn(config)
     .filter((id) => hasExtraOn(state, id, day))
@@ -80,6 +82,7 @@ export const wagesUntil = (
   day: number,
   config: Config,
 ): number => {
+  if (isLivingIn(config, "sally")) return 0
   const { wage, firstDay, extras } = config.maid
   return extrasIn(config).reduce(
     (sum, id) =>

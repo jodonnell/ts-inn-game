@@ -4,7 +4,15 @@
  */
 
 /** What players can have heard, and what is to be done about it. */
-export type HeardId = "armorer" | "baker" | "villa" | "fridge"
+export type HeardId =
+  | "armorer"
+  | "baker"
+  | "sally"
+  | "lyle"
+  | "auguste"
+  | "ramona"
+  | "villa"
+  | "fridge"
 
 type Line = Readonly<{
   /** Of how many parts it is, one after another. */
@@ -37,7 +45,7 @@ export const LINES = {
   armorerInBadAir: { pages: 1 },
   /** The baker, once to each who was out there, then with news, and then as they do */
   bakerThanks: { pages: 3 },
-  bakerTells: { pages: 3, hears: "villa" },
+  bakerTells: { pages: 3, hears: "sally" },
   bakerBakes: { pages: 1 },
   bakerHasNoFlour: { pages: 1 },
   bakerRests: { pages: 1 },
@@ -51,6 +59,54 @@ export const LINES = {
   bakerIsThirsty: { pages: 1 },
   bakerInDark: { pages: 1 },
   bakerInBadAir: { pages: 1 },
+  /** Sally in the same way: what else she says goes by the rules of the inn. */
+  sallyThanks: { pages: 3 },
+  sallyTells: { pages: 3, hears: "lyle" },
+  sallyWorks: { pages: 1 },
+  sallyRests: { pages: 1 },
+  sallyHasNoRoom: { pages: 1 },
+  sallyGetsRoom: { pages: 2 },
+  sallyIsHungry: { pages: 1 },
+  sallyIsThirsty: { pages: 1 },
+  sallyInDark: { pages: 1 },
+  sallyInBadAir: { pages: 1 },
+  /** Lyle in the same way. */
+  lyleThanks: { pages: 3 },
+  lyleTells: { pages: 3, hears: "auguste" },
+  lyleWorks: { pages: 1 },
+  lyleRests: { pages: 1 },
+  lyleHasNoRoom: { pages: 1 },
+  lyleGetsRoom: { pages: 2 },
+  lyleIsHungry: { pages: 1 },
+  lyleIsThirsty: { pages: 1 },
+  lyleInDark: { pages: 1 },
+  lyleInBadAir: { pages: 1 },
+  /** Auguste in the same way. */
+  augusteThanks: { pages: 3 },
+  augusteTells: { pages: 3, hears: "ramona" },
+  augusteWorks: { pages: 1 },
+  augusteRests: { pages: 1 },
+  /** and while the inn lacks what is to be worked in */
+  augusteCannot: { pages: 1 },
+  augusteHasNoRoom: { pages: 1 },
+  augusteGetsRoom: { pages: 2 },
+  augusteIsHungry: { pages: 1 },
+  augusteIsThirsty: { pages: 1 },
+  augusteInDark: { pages: 1 },
+  augusteInBadAir: { pages: 1 },
+  /** Ramona in the same way. */
+  ramonaThanks: { pages: 3 },
+  ramonaTells: { pages: 3, hears: "villa" },
+  ramonaWorks: { pages: 1 },
+  ramonaRests: { pages: 1 },
+  /** and while the inn lacks what is to be worked in */
+  ramonaCannot: { pages: 1 },
+  ramonaHasNoRoom: { pages: 1 },
+  ramonaGetsRoom: { pages: 2 },
+  ramonaIsHungry: { pages: 1 },
+  ramonaIsThirsty: { pages: 1 },
+  ramonaInDark: { pages: 1 },
+  ramonaInBadAir: { pages: 1 },
 } as const satisfies Readonly<Record<string, Line>>
 export type LineId = keyof typeof LINES
 /** What is told at the desk by who is about to leave, and stays for it. */

@@ -5,7 +5,7 @@ import { TOWN_CONFIG as CONFIG } from "@/src/game/sim/config"
 import { bakesAt, lobbySeats } from "@/src/game/sim/places"
 import { withHousemates } from "@/src/game/sim/residents"
 import type { WholeState } from "@/src/game/sim/state"
-import { RESCUED, type RescuedId } from "@/src/outside/town/sim/place"
+import type { RescuedId } from "@/src/outside/town/sim/place"
 import { farBetween } from "@/src/outside/combat/sim/yard/geometry"
 import { interactionsOf } from "@/src/sim/interaction"
 import { FLOOR } from "../../sim/bots"
@@ -18,6 +18,7 @@ import {
   after,
   atTime,
   begun,
+  BOTH,
   emptied,
   livingHere,
   pressing,
@@ -31,7 +32,7 @@ import {
 const HOUR = 60
 const SEATS = lobbySeats(innWorld)
 const press = { ann: pressing }
-const HEARD = ["armorer", "baker", "villa"] as const
+const HEARD = ["armorer", "baker", "sally"] as const
 /** Both at home without a room, whom ann has heard out, and she stands beside one of them. */
 const home = withTown(
   livingHere(
@@ -63,8 +64,8 @@ const whereIs = (state: WholeState, who: RescuedId) =>
   findRoom(innWorld, state.town!.residents[who]!.place)
 
 describe("giving somebody a room who was brought home", () => {
-  it.each(RESCUED)("is done with its key, by E at the %s", (who) => {
-    const others = RESCUED.filter((each) => each !== who)
+  it.each(BOTH)("is done with its key, by E at the %s", (who) => {
+    const others = BOTH.filter((each) => each !== who)
     const { residents } = home.town!
     const alone = withTown(home, {
       residents: { ...residents, [others[0]]: undefined },
@@ -110,7 +111,7 @@ it("buys nothing, whoever lives there", () => {
   })
   const { guests } = withHousemates(innWorld, lives)
   const up = guests.filter(({ plan }) => plan === "sit" || plan === "leave")
-  for (const who of RESCUED) {
+  for (const who of BOTH) {
     const one = up.find(({ id }) => id === who)!
     expect(isBuyer(lives.town!, one), who).toBe(false)
     expect(isBuyer(lives.town!, { ...one, id: "somebody" })).toBe(true)
@@ -125,14 +126,14 @@ describe("who has a room for good", () => {
     }),
     { heard: HEARD },
   )
-  const [armorers, bakers] = RESCUED.map((who) => roomOf(lives, who)!)
+  const [armorers, bakers] = BOTH.map((who) => roomOf(lives, who)!)
   /** The day after, from its small hours on, while nobody of the players sleeps. */
   const night = until(atTime(lives, (24 + 1) * HOUR), (state) =>
-    RESCUED.every((who) => isAsleep({ doing: drawn(state, who).doing })),
+    BOTH.every((who) => isAsleep({ doing: drawn(state, who).doing })),
   )
 
   it("sleeps in the bed of it, and keeps it", () => {
-    for (const who of RESCUED) {
+    for (const who of BOTH) {
       const { doing, room } = drawn(night, who)
       expect(isAsleep({ doing }), who).toBe(true)
       expect(room).toBe(roomOf(lives, who))
@@ -143,7 +144,7 @@ describe("who has a room for good", () => {
   })
 
   it("says nothing asleep", () => {
-    for (const who of RESCUED)
+    for (const who of BOTH)
       expect(actIn(besideThem(night, who))?.kind).not.toBe("talk")
   })
 
@@ -164,7 +165,7 @@ describe("who has a room for good", () => {
   it("sits in the lobby after work", () => {
     const lobby = findRoom(innWorld, lobbySeats(innWorld)[0].beside)
     const evening = after(atTime(lives, 18.5 * HOUR), 1500)
-    for (const who of RESCUED) expect(whereIs(evening, who)).toBe(lobby)
+    for (const who of BOTH) expect(whereIs(evening, who)).toBe(lobby)
   })
 })
 
@@ -172,7 +173,7 @@ describe("who has none yet", () => {
   it("doesn't work, and says so", () => {
     const later = after(atTime(home, (24 + 9) * HOUR), 1500)
     const lobby = findRoom(innWorld, lobbySeats(innWorld)[0].beside)
-    for (const who of RESCUED) {
+    for (const who of BOTH) {
       expect(whereIs(later, who)).toBe(lobby)
       const said = after(besideThem(later, who), 1, press)
       expect(said.town!.talks.ann?.line).toBe(`${who}HasNoRoom`)
