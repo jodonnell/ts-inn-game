@@ -1,7 +1,7 @@
 import { dayOf, minutesIntoDay, timeOf, todayOf } from "@/src/sim/clock"
 import type { Config } from "@/src/sim/config"
 import { isFull } from "@/src/sim/freeRooms"
-import { moneyOf, withEarned } from "@/src/sim/money"
+import { withCost, withEarned } from "@/src/sim/money"
 import type { Guest } from "@/src/sim/state"
 import type { WholeState } from "../state"
 import { minding } from "./guests"
@@ -40,16 +40,13 @@ const stepPromise = (state: WholeState, config: Config): WholeState => {
   const over = withEvents(state, { onlyOne: undefined })
   const there = housed(state.guests)
   if (!there.includes(guest)) return over
-  const day = todayOf(state, config)
   const isKept =
     minutesIntoDay(now, config) >= ONLY_ONE.until ||
     dayOf(now, config) > todayOf({ step: since }, config)
   if (isKept) return told(over, "onlyOneKept")
   if (there.every((id) => id === guest || others.includes(id))) return state
-  const back = Math.min(ONLY_ONE.pays, Math.max(0, moneyOf(state)))
-  const poorer = { ...over, earned: withEarned(state, -back, day) }
   return told(
-    minding(poorer, ({ id }) => id === guest),
+    minding(withCost(over, ONLY_ONE.pays), ({ id }) => id === guest),
     "onlyOneBroken",
   )
 }

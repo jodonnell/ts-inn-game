@@ -158,3 +158,14 @@ export const ONLY_ONE = {
   /** and nobody else is to get a room until then. */
   until: 22 * 60,
 } as const
+
+/** Who wants their money back: see receipt.ts. Times are in minutes after midnight. */
+export const RECEIPT = {
+  comes: { from: 15 * 60, to: 16 * 60 + 30 },
+  /** They stand there for so many minutes, */
+  waits: 4 * 60,
+  /** and tell another guest of it every so many. */
+  // 24 seconds
+  tells: 40,
+  wants: 45,
+} as const

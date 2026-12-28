@@ -163,6 +163,14 @@ export const EVENT_WORDS: Readonly<Record<Locale, EventWords>> = {
       onlyOneWaits: [
         "I'll take a room as soon as one is made up. Don't hurry. Do it quietly.",
       ],
+      receiptAsks: [
+        "I stayed here in the spring. I'd like my money back, please.",
+        "There was a hair on the pillow. It wasn't one of mine. I've brought it.",
+        "It's $45. Or I stand here and tell people about it. I have a clear voice.",
+      ],
+      receiptWaits: [
+        "You haven't got $45? I can wait. I've waited since the spring.",
+      ],
     },
     offers: {
       feverThirsts: {
@@ -189,6 +197,10 @@ export const EVENT_WORDS: Readonly<Record<Locale, EventWords>> = {
       onlyOneAsks: {
         yes: "Take the $160. If anybody else gets a room before 22:00, it goes back",
         no: "Or walk off, and keep the rooms for whoever comes",
+      },
+      receiptAsks: {
+        yes: "Give them their $45",
+        no: "Or walk off, and let them tell everybody in the lobby",
       },
     },
     notes: {
@@ -231,6 +243,11 @@ export const EVENT_WORDS: Readonly<Record<Locale, EventWords>> = {
       onlyOneBroken: () =>
         "Somebody else has a room now. The $160 has gone back upstairs.",
       onlyOneKept: () => "It's late, and nobody else came. The $160 is yours.",
+      receiptCame: () =>
+        "Somebody has come in with a receipt, and a very small envelope.",
+      receiptHeard: () => "Another guest has been shown the hair.",
+      receiptPaid: () =>
+        "They've gone, with their $45. The envelope is on the desk. It's yours now.",
     },
     missing: (room, place) =>
       `Room ${room} isn't back from a short walk${place ? `, ${place}` : ""}.`,
@@ -357,6 +374,14 @@ export const EVENT_WORDS: Readonly<Record<Locale, EventWords>> = {
       onlyOneWaits: [
         "Me quedo con una habitación en cuanto esté lista. Sin prisa. Y sin ruido.",
       ],
+      receiptAsks: [
+        "Me alojé aquí en primavera. Quisiera que me devolvieran el dinero, por favor.",
+        "Había un pelo en la almohada. No era mío. Lo he traído.",
+        "Son 45 dólares. O me quedo aquí y se lo cuento a la gente. Tengo la voz muy clara.",
+      ],
+      receiptWaits: [
+        "¿No tiene 45 dólares? Puedo esperar. Llevo esperando desde la primavera.",
+      ],
     },
     offers: {
       feverThirsts: {
@@ -386,6 +411,10 @@ export const EVENT_WORDS: Readonly<Record<Locale, EventWords>> = {
       onlyOneAsks: {
         yes: "Aceptar los 160 dólares. Si alguien más recibe habitación antes de las 22:00, hay que devolverlos",
         no: "O alejarse, y guardar las habitaciones para quien venga",
+      },
+      receiptAsks: {
+        yes: "Devolverle sus 45 dólares",
+        no: "O alejarse, y dejar que se lo cuente a todo el vestíbulo",
       },
     },
     notes: {
@@ -431,6 +460,11 @@ export const EVENT_WORDS: Readonly<Record<Locale, EventWords>> = {
         "Alguien más tiene habitación. Los 160 dólares han vuelto arriba.",
       onlyOneKept: () =>
         "Es tarde, y no ha venido nadie más. Los 160 dólares son suyos.",
+      receiptCame: () =>
+        "Ha entrado alguien con un recibo, y con un sobre muy pequeño.",
+      receiptHeard: () => "Alguien más ha tenido que ver el pelo.",
+      receiptPaid: () =>
+        "Se ha marchado, con sus 45 dólares. El sobre está en el mostrador. Ahora es suyo.",
     },
     missing: (room, place) =>
       `Habitación ${room}: no ha vuelto de un paseo corto${place ? `, ${place}` : ""}.`,

@@ -22,7 +22,9 @@ import { TANK } from "../generator"
 import { EVENT_LINES, NOTES } from "./lines"
 import { NEW_EVENTS } from "./list"
 import { FILTER, HOSE, NO_MASK, PANTRY, TWO_GROUPS, VISIT } from "./numbers"
+import { ASKING } from "./state"
 import type {
+  Asking,
   EventsNow,
   EventTalk,
   Fever,
@@ -145,7 +147,10 @@ export const areEventsIn = (world: World): Is<EventsNow> => {
           ),
           ({ length }) => length > 0 && length <= VISIT.looks,
         ),
-        ...{ of: keyOf({ onlyOne: 0 }), since: isStep },
+        ...{
+          of: (id): id is Asking => ASKING.includes(id as Asking),
+          since: isStep,
+        },
         does: keyOf({ comes: 0, asks: 0, goes: 0 }),
       }),
     ),
