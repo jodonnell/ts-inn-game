@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest"
+import { interactionsOf } from "@/src/sim/interaction"
+import { isStuck } from "@/src/sim/walking"
 import { actOf } from "@/src/game/sim/acts"
-import { BARREL, isInBarrel, levelOf, waterIn } from "@/src/game/sim/barrel"
+import {
+  BARREL,
+  isAtBarrel,
+  isInBarrel,
+  levelOf,
+  waterIn,
+} from "@/src/game/sim/barrel"
 import { stateOf } from "@/src/game/sim/check"
 import { TOWN_CONFIG as CONFIG } from "@/src/game/sim/config"
 import { portionsOf } from "@/src/game/sim/portions"
@@ -9,7 +17,7 @@ import { nowOf, withWeather } from "@/src/game/sim/weather"
 import { MINUTES_PER_DAY, stepsIn } from "@/src/sim/clock"
 import { placeOfWork } from "@/src/sim/projects"
 import { innWorld } from "@/src/sim/rooms"
-import { middleOf, type Place } from "@/src/sim/world"
+import { findRoom, middleOf, roomAt, type Place } from "@/src/sim/world"
 import { rainBetween, type Weather } from "@/src/shared/sim/weather"
 import { after, atTime, begun, pressing, withAt, withTown } from "./days"
 
@@ -20,6 +28,14 @@ const BESIDE: Place = {
   x: at.x - CONFIG.playerHalfSize - 1,
   y: Math.round(middleOf(at).y),
 }
+/** With no cobweb left near the tap, which would be swept instead */
+const SWEPT = Object.fromEntries(
+  (innWorld.rooms["manager-room"].webs ?? []).map(({ id }) => [
+    id,
+    { backAt: Infinity },
+  ]),
+)
+
 /** On the next day, once all have had something to drink */
 const NOON = (24 + 12) * 60 + 30
 
@@ -115,7 +131,7 @@ describe("its water", () => {
   })
 
   it("is none while there is less than a portion, which one is told", () => {
-    const state = inn(0.9)
+    const state = { ...inn(0.9), webs: SWEPT }
     expect(actAt(state)).toEqual({ kind: "takeWater", portions: 0 })
     const pressed = after(state, 1, { ann: pressing })
     expect(water(pressed)).toBe(water(state))
@@ -133,6 +149,35 @@ describe("its water", () => {
     // Only what is less than a minute's rain is spilt.
     const kept = all - got * BARREL.portion
     expect(Math.abs(waterIn(now) - kept - more)).toBeLessThan(1)
+  })
+})
+
+it("lets one sweep a cobweb beside its tap while there is nothing to take", () => {
+  const state = inn(0)
+  const tile = CONFIG.playerHalfSize
+  const steps = [-6, -5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6]
+  const places = steps
+    .flatMap((x) =>
+      steps.map((y) => ({ x: BESIDE.x + x * tile, y: BESIDE.y + y * tile })),
+    )
+    .filter(
+      (place) =>
+        findRoom(innWorld, place) !== undefined &&
+        isAtBarrel(innWorld, place, CONFIG) &&
+        !isStuck(place, innWorld.rooms[roomAt(innWorld, place)], CONFIG),
+    )
+    .filter((place) => {
+      const there = withAt(state, place)
+      return (
+        interactionsOf(innWorld, there, there.players[0], CONFIG).hold !== null
+      )
+    })
+  expect(places.length).toBeGreaterThan(0)
+  for (const place of places) expect(actAt(withAt(state, place))).toBeNull()
+  // And once that is done it says that there is nothing
+  expect(actAt({ ...state, webs: SWEPT })).toEqual({
+    kind: "takeWater",
+    portions: 0,
   })
 })
 

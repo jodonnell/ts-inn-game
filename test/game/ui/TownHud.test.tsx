@@ -111,7 +111,11 @@ it("says at the tap of the rain barrel how much can be taken, or that it has to 
   expect(screen.getByText(text.does.takeWater(BARREL.holds))).toBeDefined()
   cleanup()
   const barrel = { since: full.step, left: 0 }
-  mount(withTown(full, { barrel }))
+  // With no cobweb left near it, which would be swept instead
+  const { webs = [] } = innWorld.rooms["manager-room"]
+  const gone = webs.map(({ id }) => [id, { backAt: Infinity }] as const)
+  const swept = { ...full, webs: Object.fromEntries(gone) }
+  mount(withTown(swept, { barrel }))
   expect(screen.getByText(text.does.takeWater(0))).toBeDefined()
 })
 

@@ -783,7 +783,7 @@ const bathroomInFront = (
   options: { hasWindow: boolean },
 ) => bathroomOf(room, { x, y: y - 5 }, options)
 
-/** Where the manager lives. No guest comes here, and nothing in it is a job. */
+/** Where the manager lives. No guest comes here, and nothing in it is a job but the rain barrel. */
 const managerRoom: RoomPlan = {
   at: { x: 51, y: 3 },
   width: 10,

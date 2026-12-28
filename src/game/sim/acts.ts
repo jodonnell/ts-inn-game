@@ -372,8 +372,9 @@ export const actOf = (
   if (ware) return { kind: "buy", ware, can: canBuy(state, ware) }
   if (isAtGenerator(world, place, config))
     return { kind: "refuel", lacks: lacksFor(town, id) }
-  if (town.barrel && isAtBarrel(world, place, config))
-    return { kind: "takeWater", portions: isInBarrel(state) }
+  const water =
+    town.barrel && isAtBarrel(world, place, config) ? isInBarrel(state) : null
+  if (water) return { kind: "takeWater", portions: water }
   if (room) return room
   const work = workFor(world, state, player, config)
   if (work) return work
@@ -401,9 +402,10 @@ export const actOf = (
   const meal = mealInHand(state, player)
   if (meal) return { kind: "eat", meal }
   if (canRest(world, state, player, config)) return { kind: "rest" }
-  return canOpenShop(world, state, player, config)
-    ? { kind: "openShop" }
-    : sells
+  if (canOpenShop(world, state, player, config)) return { kind: "openShop" }
+  // That there is none, only where nothing else can be done: a cobweb hangs near the tap.
+  if (water === 0 && !hold) return { kind: "takeWater", portions: water }
+  return sells
 }
 
 export const hearing = (town: Town, hears: HeardId | undefined): Town =>
