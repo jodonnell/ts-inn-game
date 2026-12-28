@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+import { AIR } from "@/src/game/sim/air"
 import { goOut } from "@/src/game/sim/leaving"
 import type { WholeState } from "@/src/game/sim/state"
 import { calledFor } from "@/src/game/ui/fromInn"
@@ -45,6 +46,12 @@ describe.each([
     expect(calledFor(state, out)).toBeNull()
     expect(calledFor(waiting(state), out)).toBe("waits")
     expect(calledFor(cutPower(waiting(state)), out)).toBe("power")
+    // The air goes with the power, so it is what is told of once it is bad.
+    const bad = withTown(waiting(state), { air: AIR.badBelow - 1 })
+    expect(calledFor(bad, out)).toBe("air")
+    expect(calledFor(cutPower(bad), out)).toBe("air")
+    const fine = withTown(waiting(state), { air: AIR.badBelow })
+    expect(calledFor(fine, out)).toBe("waits")
     // What is over the soonest comes first.
     expect(calledFor(ringing(cutPower(waiting(state))), out)).toBe("rings")
   })

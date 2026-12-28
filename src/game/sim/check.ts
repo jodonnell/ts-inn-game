@@ -80,6 +80,7 @@ const townIn = (world: World): Is<Town> => {
         recordOf<Before>({
           guests: listed(orNull(isId)),
           ...{ isDark: maybe(isTrue), isFireLow: maybe(isTrue) },
+          isAirBad: maybe(isTrue),
         }),
       ),
     ),
@@ -169,7 +170,7 @@ const townIn = (world: World): Is<Town> => {
             recordOf<Meanwhile>({
               ...{ waits: whole(0, MOST), rings: maybe(isTrue) },
               ...{ left: listOf(isRoom), gaveUp: whole(0, MOST) },
-              out: setOf(keyOf({ power: 0, fire: 0 })),
+              out: setOf(keyOf({ power: 0, fire: 0, air: 0 })),
             }),
           ),
         }),

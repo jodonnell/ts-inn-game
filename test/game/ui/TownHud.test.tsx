@@ -133,6 +133,14 @@ it.each([
   expect(screen.getByText(line)).toBeDefined()
 })
 
+it("says so once the air is bad, and nothing of it before", () => {
+  mount(begun())
+  expect(screen.queryByText(text.air.clears)).toBeNull()
+  cleanup()
+  mount(withTown(begun(), { air: 1 }))
+  expect(screen.getByText(text.air.clears)).toBeDefined()
+})
+
 it("says how long the generator lasts, and what to do once it is dry", () => {
   mount(begun())
   expect(screen.getByText(text.fuelFor(2))).toBeDefined()

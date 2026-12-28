@@ -1,5 +1,6 @@
 import type { NightNews, Town, WholeState } from "@/src/game/sim/state"
 import type { Config } from "@/src/sim/config"
+import { AIR, airIs, airOf, isScrubbing } from "@/src/game/sim/air"
 import { actOf, type Act } from "@/src/game/sim/acts"
 import { isArm } from "@/src/outside/town/sim/arming"
 import { TOWN_CONFIG } from "@/src/game/sim/config"
@@ -44,6 +45,8 @@ export type HomeHud = Readonly<{
   stock: readonly (readonly [LootId, number])[]
   /** For how many whole days the generator has fuel, or that the lights are out for want of it. */
   fuel: Readonly<{ isOut: boolean; days: number }>
+  /** What is told of the air, once it isn't good. */
+  air: "clears" | "bad" | "worst" | null
   /** There is no water, which guests mind. */
   isDry: boolean
   /** Nor any food. */
@@ -119,6 +122,15 @@ const friendIn = (
   }
 }
 
+/** With less than this of the air that is bad, there is hardly any left. */
+const WORST = AIR.badBelow / 3
+
+const airTold = (state: WholeState): HomeHud["air"] => {
+  if (airIs(state) === "good") return null
+  if (isScrubbing(state)) return "clears"
+  return airOf(state) <= WORST ? "worst" : "bad"
+}
+
 export const homeHudOf = (
   world: World,
   state: WholeState,
@@ -149,6 +161,7 @@ export const homeHudOf = (
       return many > 0 && each !== "trophy" ? [[each, many] as const] : []
     }),
     fuel: { isOut: town.tank === 0, days: Math.floor(daysLeft(state)) },
+    air: airTold(state),
     isDry: isDry(state, config),
     hasNoFood: hasNoFood(state, config),
     door: isOpen ? "open" : "closed",

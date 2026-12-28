@@ -1,3 +1,4 @@
+import { AIR } from "@/src/game/sim/air"
 import { atInn } from "@/src/game/sim/people"
 import { describe, expect, it } from "vitest"
 import { innWorld } from "@/src/sim/rooms"
@@ -40,6 +41,18 @@ describe("what is over the inn", () => {
     const told = home(after(beside, 1, { ann: pressing }))
     expect(told.talk).toMatchObject({ who: teller, page: 0, isLast: false })
     expect(told.slip).toEqual([{ id: "baker", isDone: false }])
+  })
+
+  it("tells of the air only once it isn't good, and what it lacks", () => {
+    const withAir = (air: number, more: Partial<WholeState> = {}) =>
+      home({ ...withTown(begun(), { air }), ...more }).air
+    expect(home(begun()).air).toBeNull()
+    expect(withAir(AIR.badBelow)).toBeNull()
+    expect(withAir(AIR.badBelow - 1)).toBe("clears")
+    const power = { out: begun().step, work: 0 }
+    expect(withAir(AIR.badBelow - 1, { power })).toBe("bad")
+    expect(withAir(AIR.badBelow, { power })).toBeNull()
+    expect(withAir(AIR.badBelow / 3, { power })).toBe("worst")
   })
 
   it("strikes off what is done", () => {

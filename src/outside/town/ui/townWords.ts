@@ -76,6 +76,8 @@ export type TownWords = Readonly<{
   cannotRefuel: Readonly<Record<"fuel" | "room", string>>
   noFuel: string
   fuelFor: (days: number) => string
+  /** The air at the inn, while it isn't good: the scrubber is at it, has no power, or it is nearly gone. */
+  air: Readonly<Record<"clears" | "bad" | "worst", string>>
   isDry: string
   hasNoFood: string
   opensAt: string
@@ -146,6 +148,7 @@ export type TownWords = Readonly<{
     gaveUp: (many: number) => string
     power: string
     fire: string
+    air: string
     nothing: string
   }>
   trophy: string
@@ -398,6 +401,12 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       days < 1
         ? "The generator won't last another day."
         : `The generator has fuel for ${days} ${days === 1 ? "day" : "days"}.`,
+    air: {
+      clears: "The air is still bad, but the scrubber is at it.",
+      bad: "The air is getting bad. The scrubber stands still without power.",
+      worst:
+        "There is hardly any good air left. The scrubber needs power, now.",
+    },
     isDry: "There is no water. By noon the guests will mind.",
     hasNoFood: "There is no food. By noon the guests will mind.",
     opensAt: "Out by the front door from 6:00",
@@ -439,6 +448,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       rings: "The phone rings at the inn",
       power: "The lights are out at the inn",
       waits: "Somebody waits at the desk",
+      air: "The air is bad at the inn",
     },
     friendOut: (left) => `Your friend is out: ${left} left`,
     friendDown: "Your friend is down out there",
@@ -489,6 +499,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
         `${many === 1 ? "Somebody" : many} gave up waiting for a room.`,
       power: "The lights went out.",
       fire: "The fire burned down.",
+      air: "The air is bad.",
       nothing: "Nobody has missed you.",
     },
     trophy: "Did that fish just wink at me?",
@@ -735,6 +746,11 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       days < 1
         ? "Al generador no le queda ni un día."
         : `El generador tiene para ${days} ${days === 1 ? "día" : "días"}.`,
+    air: {
+      clears: "El aire aún es malo, pero el depurador está en ello.",
+      bad: "El aire empeora. Sin luz, el depurador está parado.",
+      worst: "Casi no queda aire bueno. El depurador necesita luz, ya.",
+    },
     isDry: "No hay agua. A mediodía los huéspedes se quejarán.",
     hasNoFood: "No hay comida. A mediodía los huéspedes se quejarán.",
     opensAt: "Desde las 6:00 se sale por la puerta principal",
@@ -776,6 +792,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       rings: "Suena el teléfono del hotel",
       power: "El hotel está sin luz",
       waits: "Alguien espera en recepción",
+      air: "En el hotel hay mal aire",
     },
     friendOut: (left) => `Tu amigo está fuera: le quedan ${left}`,
     friendDown: "Tu amigo ha caído ahí fuera",
@@ -828,6 +845,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
           : `${many} personas se cansaron de esperar una habitación.`,
       power: "Se fue la luz.",
       fire: "El fuego se ha consumido.",
+      air: "El aire es malo.",
       nothing: "Nadie te ha echado de menos.",
     },
     trophy: "¿Ese pez me acaba de guiñar un ojo?",

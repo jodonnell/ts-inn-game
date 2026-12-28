@@ -1,3 +1,4 @@
+import { airIs } from "@/src/game/sim/air"
 import { isOut } from "@/src/game/sim/people"
 import type { WholeState } from "@/src/game/sim/state"
 import type { Call } from "@/src/outside/town/ui/townHud"
@@ -15,6 +16,8 @@ export const calledFor = (state: WholeState, id: string): Call | null => {
   )
   if (!isMinded) return null
   if (state.phone.rings) return "rings"
+  // It is bad only if the power has been out for long.
+  if (airIs(state) !== "good") return "air"
   if (isPowerOut(state)) return "power"
   return state.guests.some(isAtFrontDesk) ? "waits" : null
 }

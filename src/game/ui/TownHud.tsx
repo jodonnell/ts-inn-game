@@ -215,6 +215,7 @@ export const TownHud = ({
             {hud.fuel.isOut ? text.noFuel : text.fuelFor(hud.fuel.days)}
           </p>
           <EventsOnSlip {...{ locale, world, playerId, pictures }} />
+          {hud.air && <p className="lacks">{text.air[hud.air]}</p>}
           {hud.isDry && <p className="lacks">{text.isDry}</p>}
           {hud.hasNoFood && <p className="lacks">{text.hasNoFood}</p>}
           <p>{hud.door === "open" ? text.isOpen : text.opensAt}</p>

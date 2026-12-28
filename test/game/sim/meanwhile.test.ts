@@ -66,6 +66,10 @@ describe("what went on meanwhile", () => {
     const dark = cutPower(state)
     const later = goOut(dark, dark.town!)
     expect(toldOf(later).out).not.toContain("power")
+    const bad = (now: WholeState) => withTown(now, { air: 1 })
+    expect(toldOf(bad(out)).out).toContain("air")
+    const was = bad(state)
+    expect(toldOf(goOut(was, was.town!)).out).not.toContain("air")
   })
 })
 

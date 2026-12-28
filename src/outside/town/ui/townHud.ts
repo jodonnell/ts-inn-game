@@ -116,7 +116,7 @@ const clockIn = (
 }
 
 /** What is to be seen to at the inn while one is out. */
-export type Call = "rings" | "power" | "waits"
+export type Call = "rings" | "air" | "power" | "waits"
 
 export type Hint = "fuel" | "shoot" | "roll" | "home" | "down"
 
