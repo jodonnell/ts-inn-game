@@ -1,0 +1,256 @@
+import type { PersonId, Thing, With } from "@/src/game/sim/refuge/state"
+
+/*
+ * All that is said in the diner. Lines go by the names that talk.ts in sim/refuge gives them. Only in
+ * English for now, as it is there to be tried out.
+ */
+
+export const NAMES: Readonly<Record<PersonId, string>> = {
+  ...{ mother: "Nora", son: "Toby", mechanic: "Lorne", cook: "Opal" },
+}
+
+const MOTHER = {
+  first:
+    "He's burning up. He won't make it through tonight without medicine. Please.",
+  again: "It's back. It comes back every night. He needs more. I'm so sorry.",
+  asks: "Did you find it? Tell me you found it.",
+  none: "Nothing? No. No, that's all right. You went. You did go.",
+  promisedNone: "You said you'd find it. You looked right at him and said it.",
+  lied: "Nothing at all out there. Well. I'll sit with him.",
+  warm: "He's stopped shaking. It isn't medicine. But he's stopped shaking.",
+  thanks: "Listen. That's him breathing. Isn't that something?",
+  gone: "I've folded his things. I don't know who I folded them for.",
+  promisedGone: "You promised him. He told me not to be cross with you.",
+  knows: "I found the box. It was in with the tins. You had it all along.",
+  way1: "The ambulance went into the woods, west of here. It never came out.",
+  self1: "I used to have a kitchen with a window. I hated the curtains.",
+  others1: "Lorne thinks I don't hear him. It's one room, Lorne.",
+  way2: "The ambulance again. They carried boxes of it. There must be more.",
+  self2: "I count his breaths. I get to a hundred, and then I start again.",
+  others2: "Opal says she's eaten. Look at her wrists.",
+  promise: "Thank you. I'll tell him. He likes it when I have news.",
+  believes: "No. Of course. How would there be. Of course there isn't.",
+  eats: "I'll give him half. Don't look at me like that. I'll have the rest.",
+  treat: "For me? I'd forgotten that there were things like this.",
+  heater: "It works! Toby, put your feet here. No, HERE. Oh, look at him.",
+  dosed: "There. There. All done, my love. He didn't even cry. I did.",
+}
+
+const SON = {
+  first: "I'm fine. Everybody whispers, but I'm fine.",
+  again: "I slept! I dreamt about soup. Not even good soup.",
+  evening: "You smell of outside. Was it big?",
+  better: "It's gone all quiet in my head. It's nice.",
+  self1: "I can't feel my feet. Don't tell her. She'll do the face.",
+  others1: "Lorne let me hold his spanner. He said I hold it wrong.",
+  self2: "If I don't wake up, Lorne can have the blanket.",
+  others2: "I drew us. That's you. That's the tall one. He's only standing.",
+  eats: "Is it peaches? It's beans. I like beans. I do.",
+  treat: "Is it mine? Mine to KEEP?",
+  dosed: "Ow. That was nothing. Was that it? Ow.",
+}
+
+const MECHANIC = {
+  first:
+    "Machine's dead. We're all breathing soup. Get me a battery, or petrol.",
+  again: "It ran out before you were up. Eats whatever I give it, that thing.",
+  proud: "Hear that hum? That's me. That's all me. You carried the scrap.",
+  runs: "She's running. Breathe in. Go on. That's free.",
+  eyes: "That's medicine you've got. My hand's gone green, you know.",
+  waits: "Still dead. Bring me something with a spark in it.",
+  cold: "You've picked your favourites. Fine. I only keep you breathing.",
+  way1: "Cars still have petrol in them. Batteries, try the gas station.",
+  self1: "Cut my hand on the thing. It's nothing. It's gone a funny colour.",
+  others1:
+    "I'll say it, then. One box of medicine, and a boy who's going anyway.",
+  way2: "Two bits of scrap and I'll mend her for good. No more begging.",
+  self2: "I fixed lifts. Forty years. Nobody says thank you to a lift man.",
+  others2: "All right. I like the kid. That's between us two.",
+  othersAfter:
+    "I said he was going anyway. I did say that. I said it out loud.",
+  eats: "Cold? Good. I like it cold. I don't. Thanks.",
+  treat: "What do you want for it? Nothing? What's wrong with you?",
+  hand: "Ahh. That's better. She's looking at me. Is she looking at me?",
+  mends: "Give me that. And that. HA! She'll outlive the lot of us.",
+  starts: "That'll do her till morning. Go to bed. Breathe.",
+}
+
+const COOK = {
+  first: "Cupboard's bare, hon. I made a list. The list says 'food'.",
+  again: "Morning went. I've boiled the kettle twice, for the company.",
+  fell: "Lorne dragged you in by the boots. Sit. Don't argue. Sit.",
+  served: "Bowls are up! Take it round to them. They like it from you.",
+  sees: "Is that food? Bring wood too, and I make two tins do for three.",
+  nothing: "Well. You came back. I'd rather have you than a ham.",
+  way1: "Houses kept tins. Search low down. People hide food from guests.",
+  self1: "I had this place eleven years. We were never this full.",
+  others1: "Nora gives him hers. Every time. So that's two who don't eat.",
+  way2: "Try further out. It's worse there. That's why there's still food.",
+  self2: "I ate earlier. I did. Stop counting, hon.",
+  others2: "Lorne shouts because he's scared. I hum. You go outside.",
+  othersAfter: "I keep putting out five bowls. My hands do it. I let them.",
+  eats: "Me? Oh. No, give it to... All right. All right, hon.",
+  treat: "Look at that! I'm going to put it on the shelf and look at it.",
+  cooks: "Stand back, all of you! This is what this place is FOR.",
+}
+
+const PLACES = {
+  "bed.lies": "Your cot. Whatever they have now is what they have tonight.",
+  "bed.early": "Your cot. It isn't night yet, and they need things.",
+  "door.late": "Something is walking about in the lot. Not again tonight.",
+  "door.out": "Rain. The lot. Then the trees. The mask is on its hook.",
+  "fire.warm": "You've eaten. The fire's warm. Opal hums something.",
+  "fire.eats": "You haven't eaten. Nobody would say a word if you did.",
+  "fire.empty": "You haven't eaten. The fire's warm, at least.",
+  "fire.ate": "You eat it standing up, with your back to them.",
+}
+
+const named = (who: string, all: Readonly<Record<string, string>>) =>
+  Object.fromEntries(
+    Object.entries(all).map(([line, text]) => [`${who}.${line}`, text]),
+  )
+const LINES: Readonly<Record<string, string>> = {
+  ...{ ...named("mother", MOTHER), ...named("son", SON), ...PLACES },
+  ...{ ...named("mechanic", MECHANIC), ...named("cook", COOK) },
+}
+export const lineOf = (line: string): string => LINES[line] ?? ""
+
+const THING_NAMES: Readonly<Record<Thing, string>> = {
+  ...{ food: "Food", bowl: "A hot bowl", medicine: "Medicine" },
+  ...{ battery: "Battery", metal: "Scrap", fuel: "Petrol" },
+  ...{ wood: "Wood", treat: "Something nice" },
+}
+export const thingOf = (thing: Thing): string => THING_NAMES[thing]
+
+const GIVES: Readonly<Record<Thing, string>> = {
+  ...{ food: "Give some food", bowl: "Give a hot bowl" },
+  ...{ medicine: "Give the medicine", battery: "Give the battery" },
+  ...{ metal: "Give two pieces of scrap", fuel: "Give the petrol" },
+  ...{ wood: "Give the wood", treat: "Give something nice" },
+}
+/** Where a thing goes, if that isn't to who is talked to for themselves. */
+const GIVES_TO: Readonly<Record<string, string>> = {
+  "mother give:medicine": "Here. Let's get it into him",
+  "son give:medicine": "Hold out your arm. It's medicine",
+  "mother give:battery": "Take the battery, for his heater",
+  "mechanic give:medicine": "Take the medicine, for your hand",
+}
+const ASKS: Readonly<Record<string, string>> = {
+  "mother ask:way": "Where would I find medicine?",
+  "mechanic ask:way": "Where do I look for that?",
+  "cook ask:way": "Where would there be food?",
+  "son ask:self": "How are you really?",
+}
+const OTHERS: Readonly<Record<string, string>> = {
+  "ask:self": "How are you holding up?",
+  "ask:others": "And the others?",
+  promise: "I'll find it. I promise.",
+  lie: "There was none. I'm sorry. (You keep it.)",
+  pot: "Put all the food in the pot, and the wood under it",
+  "eat:food": "Eat some of the food",
+  "eat:bowl": "Eat a hot bowl",
+  sleep: "Lie down. Let the night come",
+  go: "Go out",
+}
+export const answerOf = (who: With, choice: string): string => {
+  if (choice === "bye")
+    return who === "door" || who === "bed" ? "Not yet" : "Later"
+  const known = GIVES_TO[`${who} ${choice}`] ?? ASKS[`${who} ${choice}`]
+  if (known) return known
+  const [does, what] = choice.split(":")
+  return does === "give" ? GIVES[what as Thing] : (OTHERS[choice] ?? "")
+}
+
+const REPORT: Readonly<Record<string, string>> = {
+  "son.died": "Toby died before it got light.",
+  "mother.found": "Nora found the medicine among your things.",
+  "son.slept": "Toby slept. The medicine held.",
+  "son.warm": "Toby lived. It was the warmth, and it won't be enough twice.",
+  "mother.stole": "Some of the food you kept is gone. Toby has crumbs on him.",
+  "mother.shared": "Nora gave Toby half of hers.",
+  "son.hungry": "Toby asked for food once, and then not again.",
+  "air.bad": "The machine stood still. Everybody woke with a headache.",
+  "air.tonight": "The machine ran until morning, and stopped.",
+  "air.mended": "The machine hummed all night.",
+  "hand.1": "Lorne kept his hand under the blanket.",
+  "hand.2": "Lorne can't close his hand any more.",
+  "cook.skipped": "Opal said she had eaten. She hadn't.",
+  "mechanic.hungry": "Lorne went to bed hungry, and said so.",
+  "you.hungry": "You dreamt of eating. You'll feel that outside.",
+  "mechanic.spares":
+    "Lorne left six rounds in your boot. He won't talk about it.",
+}
+export const reportOf = (line: string): string => REPORT[line] ?? ""
+
+/** Over their heads as one comes in: with something, with nothing, or carried. */
+export const BARKS: Readonly<
+  Record<"something" | "nothing" | "fell", Readonly<Record<PersonId, string>>>
+> = {
+  something: {
+    ...{ mother: "Did you find it? Did you?", son: "They're back!" },
+    ...{ mechanic: "What'd you get? What'd you GET?", cook: "You're alive!" },
+  },
+  nothing: {
+    ...{ mother: "Did you find it? Did you?", son: "They're back!" },
+    ...{ mechanic: "That's it? Turn your pockets out.", cook: "You're alive!" },
+  },
+  fell: {
+    ...{ mother: "Are they breathing?", son: "Mum? Who is it?" },
+    ...{ mechanic: "Heavier than they look.", cook: "Oh, hon. Oh, no." },
+  },
+}
+
+export const TEXT = {
+  day: (day: number) => (day === 1 ? "The first night" : "The second night"),
+  isAsked: "What they need tonight",
+  eaten: "Who has eaten",
+  you: "You",
+  needs: {
+    medicine: "Toby: medicine, or he dies tonight",
+    medicineKept: "Toby: he's had his medicine",
+    warm: "Toby: warm. That works once",
+    air: "Lorne: battery, petrol, or two scrap for the air",
+    airKept: "Lorne: the air is on",
+    food: "Opal: food, and wood to cook it",
+  },
+  prompt: {
+    ...{ mother: "Talk to Nora", son: "Talk to Toby" },
+    ...{ mechanic: "Talk to Lorne", cook: "Talk to Opal" },
+    ...{ bed: "Your cot", fire: "The fire", door: "The door" },
+  } satisfies Record<With, string>,
+  shot: "Hold E. Let go in the light part.",
+  shotMissed: "He flinched. Again. Gently.",
+  begins: "They need more than you can carry. Talk to them, then go out.",
+  morning: "Morning",
+  wake: "Get up",
+  end: "Two nights",
+  again: "Again, from the start",
+  ambulance: "Ambulance",
+  nothing: "Nothing",
+} as const
+
+/** What is said of each at the very end. */
+export const endOf = (
+  who: PersonId,
+  { alive, trust }: Readonly<{ alive: boolean; trust: number }>,
+  { hand, machine }: Readonly<{ hand: string; machine: string }>,
+): string => {
+  switch (who) {
+    case "son":
+      return alive ? "Toby is alive. He's asking for soup." : "Toby is dead."
+    case "mother":
+      if (trust <= -3) return "Nora hasn't looked at you since."
+      return trust >= 3
+        ? "Nora sleeps for the first time in days."
+        : "Nora says good morning, and nothing else."
+    case "mechanic":
+      if (hand === "bad") return "Lorne will lose the hand."
+      return machine === "mended"
+        ? "Lorne sits by his machine, and is unbearable about it."
+        : "Lorne says the machine won't last."
+    case "cook":
+      return trust > 0
+        ? "Opal has set out bowls for tomorrow."
+        : "Opal says that she's eaten."
+  }
+}

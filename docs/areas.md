@@ -53,6 +53,8 @@ merged here, so its files move only where both sides need them.
   draws the same people, so the game on top hands them over: see `Looks`.
 - **Guests from the town** at the inn's bar (`townspeople.ts`, `townRegulars.ts`, `townLodgers.ts`) are the inn's. They
   have nothing to do with the town outside.
+- **The diner** (`src/refugeGame.ts`, `src/game/*/refuge/`) is a game of its own on top, beside the inn: see `docs/refuge.md`.
+  It uses the town with another map, and of the inn only what people look like, its styles, the menu and the reading of the controls.
 - **What is found, and what it is good for** (`gives.ts`), and the words of the town are the town's, also those that are
   said at the inn, as both sides need them and the top may import them.
 - **The menu before a game** with its saved games is the inn's. A save is the whole state as it is, and the check of it is that of the

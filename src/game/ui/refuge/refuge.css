@@ -1,0 +1,199 @@
+/* The diner at night: pencil on a torn page, and what is said across the bottom. */
+
+.refuge.at-home .yard-hud:not(.refuge-over) > :not(.open-menu) {
+  display: none;
+}
+.refuge-over {
+  font-size: 1em;
+}
+.refuge-needs {
+  position: absolute;
+  top: 0.8rem;
+  left: 0.8rem;
+  width: min(19em, 60vw);
+  transform: rotate(-0.7deg);
+}
+.refuge-needs h2 {
+  font-size: 1.15em;
+}
+.refuge-needs h3 {
+  margin: 0.5em 0 0.1em;
+  font-size: 0.95em;
+}
+.refuge-needs ul {
+  list-style: none;
+}
+.refuge-needs li {
+  margin-top: 0.2em;
+  font-size: 0.92em;
+}
+.refuge-needs [data-is-met="true"] {
+  color: #7a5a47;
+  text-decoration: line-through;
+}
+.refuge-needs .eaten {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.7em;
+  font-size: 0.92em;
+}
+
+.refuge-bag {
+  position: absolute;
+  bottom: 1rem;
+  left: 0.8rem;
+  display: grid;
+  gap: 0.25em;
+  list-style: none;
+  font-size: 0.95em;
+}
+.refuge-bag li {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+}
+.refuge-bag img {
+  width: 2em;
+  height: 2em;
+  object-fit: contain;
+}
+.refuge-bag .none {
+  opacity: 0.7;
+}
+
+.refuge-talk {
+  position: absolute;
+  bottom: 1.4rem;
+  left: 50%;
+  box-sizing: border-box;
+  width: min(38rem, 94vw);
+  padding: 1em 1.3em 0.9em;
+  transform: translateX(-50%);
+  border: 1px solid #6d4a33;
+  border-radius: 3px;
+  background: #140d0bea;
+  box-shadow: 0 6px 30px #000a;
+  pointer-events: auto;
+}
+.refuge-talk h2 {
+  color: #e6a35c;
+  font-size: 0.95em;
+  letter-spacing: 0.06em;
+}
+.refuge-talk .says {
+  min-height: 2.7em;
+  font-size: 1.2em;
+  animation: refuge-comes 0.25s both;
+}
+.refuge-talk ol {
+  margin: 0.5em 0 0;
+  padding: 0;
+  list-style: none;
+}
+.refuge-talk button {
+  display: block;
+  width: 100%;
+  padding: 0.25em 0.5em;
+  border: 0;
+  border-radius: 2px;
+  background: none;
+  color: #d9c7ab;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.refuge-talk button[data-is-marked="true"] {
+  background: #e6a35c2b;
+  color: #fff6e3;
+}
+.refuge-over kbd {
+  display: inline-block;
+  min-width: 1.1em;
+  margin-right: 0.25em;
+  opacity: 0.7;
+  font: inherit;
+  text-align: center;
+}
+
+.refuge-begins {
+  position: absolute;
+  bottom: 2rem;
+  left: 50%;
+  width: min(30rem, 80vw);
+  transform: translateX(-50%);
+  text-align: center;
+}
+
+.refuge-needle {
+  position: absolute;
+  bottom: 18%;
+  left: 50%;
+  width: min(22rem, 80vw);
+  transform: translateX(-50%);
+  text-align: center;
+}
+.refuge-needle div {
+  position: relative;
+  height: 1.1em;
+  margin-top: 0.4em;
+  border: 1px solid #fdf3df80;
+  background: #0009;
+}
+.refuge-needle i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+.refuge-needle .right {
+  background: #f1dfa3;
+}
+.refuge-needle .in {
+  left: 0;
+  border-right: 3px solid #fff;
+  background: #b8453088;
+}
+
+.refuge-black {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 0.7em;
+  background: #070505;
+  pointer-events: auto;
+  cursor: default;
+  text-align: center;
+  animation: refuge-comes 0.8s both;
+}
+.refuge-black h1 {
+  margin: 0 0 0.6em;
+  color: #e6a35c;
+  font-size: 1.5em;
+}
+.refuge-black p {
+  max-width: 34em;
+  font-size: 1.15em;
+  animation: refuge-comes 0.9s both;
+}
+.refuge-black button {
+  margin-top: 1.6em;
+  padding: 0.4em 1.2em;
+  border: 1px solid #6d4a33;
+  background: none;
+  color: #fdf3df;
+  font: inherit;
+  cursor: pointer;
+}
+@keyframes refuge-comes {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .refuge-black,
+  .refuge-black p,
+  .refuge-talk .says {
+    animation: none;
+  }
+}
