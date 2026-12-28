@@ -3,6 +3,7 @@ import { timeOf } from "./clock"
 import type { Config } from "./config"
 import { roomsInView } from "./doors"
 import { isInSuite } from "./intruding"
+import { isLivedIn } from "./openRooms"
 import { numberIn, randomBelow, seedRandom } from "@/src/shared/sim/random"
 import { staffIn } from "./staff"
 import type { GameState } from "./state"
@@ -76,6 +77,7 @@ const bedsForIt = (world: World, state: GameState): readonly string[] => {
       bed !== undefined &&
       fixtures[bed.id].done &&
       !closedRooms.includes(room) &&
+      !isLivedIn(state, room) &&
       !seen.includes(room) &&
       !everybody.some((each) => each && isInSuite(world, room, each.place))
     return isFree ? [bed.id] : []
@@ -83,11 +85,8 @@ const bedsForIt = (world: World, state: GameState): readonly string[] => {
 }
 
 /** Whether it can stay on the bed that it is on. */
-const canStay = (
-  world: World,
-  { fixtures, guests, closedRooms }: GameState,
-  on: string,
-): boolean => {
+const canStay = (world: World, state: GameState, on: string): boolean => {
+  const { fixtures, guests, closedRooms } = state
   const room = Object.keys(world.guestRooms).find(
     (each) => bedOf(world, each)?.id === on,
   )
@@ -95,6 +94,7 @@ const canStay = (
     room !== undefined &&
     fixtures[on].done &&
     !closedRooms.includes(room) &&
+    !isLivedIn(state, room) &&
     !guests.some((guest) => guest.room === room && isInBed(guest))
   )
 }
