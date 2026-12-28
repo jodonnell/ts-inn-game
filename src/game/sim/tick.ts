@@ -7,6 +7,7 @@ import { stepOpening } from "./opening"
 import { isOut } from "./people"
 import { stepInnAlone, stepStreetAlone, stepTown } from "./stepTown"
 import { stepYard } from "@/src/outside/town/sim/stepYard"
+import { worldOf } from "@/src/sim/wings"
 import type { World } from "@/src/sim/world"
 import type { WholeState } from "./state"
 
@@ -30,11 +31,12 @@ const stepInside = (
  * are in goes on, as nothing of the other is seen there.
  */
 export const foresee = (
-  before: World,
+  inn: World,
   was: WholeState,
   inputs: Inputs,
   id: string,
 ): WholeState => {
+  const before = worldOf(inn, was)
   const { night, opening } = was.town ?? {}
   // In the opening all are always in the same place.
   if (!night || opening) return tick(before, was, inputs)
@@ -66,10 +68,14 @@ const stepOf = (
   })
 }
 
-/** One step of the whole game: see `tick` of the inn, which keeps what it doesn't know of. */
+/**
+ * One step of the whole game: see `tick` of the inn, which keeps what it doesn't know of. All of it goes
+ * on in the inn with the wings that are open.
+ */
 export const tick = (
   before: World,
   was: WholeState,
   inputs: Inputs,
   config: Config = CONFIG,
-): WholeState => countedOn(was, stepOf(before, was, inputs, config))
+): WholeState =>
+  countedOn(was, stepOf(worldOf(before, was), was, inputs, config))

@@ -14,6 +14,7 @@ import type { LootId } from "@/src/outside/town/sim/place"
 import { mapOf } from "@/src/outside/town/sim/theMap"
 import { placeNameOf } from "@/src/outside/town/ui/townHud"
 import { numberOf } from "@/src/ui/hud/places"
+import { worldOf } from "@/src/sim/wings"
 import type { World } from "@/src/sim/world"
 
 /* What is to be shown over the inn of what the day brought, worked out from the state. */
@@ -145,13 +146,14 @@ const filterIn = (state: WholeState): EventsHud["filter"] => {
 }
 
 export const eventsHudOf = (
-  world: World,
+  inn: World,
   state: WholeState,
   id: string,
 ): EventsHud | null => {
   const { town, players } = state
   const own = players.find((each) => each.id === id)
   if (!town?.events || !own || isOut(state, id)) return null
+  const world = worldOf(inn, state)
   const { talks, note, noMask } = town.events
   const talk = talks?.[id]
   const act = actOf(world, state, own, TOWN_CONFIG)

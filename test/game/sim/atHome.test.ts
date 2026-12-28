@@ -177,7 +177,7 @@ describe("the baker at home", () => {
     expect(lineOfAnn(after(besideThem(thanked, "baker"), 1, press))).toBe(
       "bakerTells",
     )
-    expect(heardOut(thanked, "baker").town!.heard).toContain("villa")
+    expect(heardOut(thanked, "baker").town!.heard).toContain("sally")
   })
 
   it("says that there is nothing to bake in, as long as there isn't", () => {
@@ -186,7 +186,7 @@ describe("the baker at home", () => {
     const seat = lobbySeats(innWorld).at(-1)!
     const baker = { seat: seat.id, place: seat.beside, thanked: ["ann"] }
     const inLobby = (state: WholeState) =>
-      withTown(livingHere(state, { baker }), { heard: ["villa"] })
+      withTown(livingHere(state, { baker }), { heard: ["sally"] })
     expect(said(inLobby(begun(["ann"], 5, false)))).toBe("bakerHasNoOven")
     expect(said(inLobby(first))).toBe("bakerRests")
   })
@@ -220,7 +220,7 @@ describe("the baker at home", () => {
       residents: {
         baker: { ...wanted.town!.residents.baker!, thanked: ["ann"] },
       },
-      heard: ["villa"],
+      heard: ["sally"],
     })
     const has = after(withAt(thanked, bakesAt(innWorld, CONFIG)!), 1, press)
     expect(has.town!.carries).toEqual(["ann"])
