@@ -12,8 +12,9 @@ import { innWorld as world } from "@/src/sim/rooms"
 import { wagesOf } from "@/src/sim/money"
 import { seatWith } from "@/src/sim/seats"
 import { waresFor } from "@/src/sim/shop"
-import type { GameState } from "@/src/sim/state"
+import type { GameState, Maid } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
+import { GRUMBLES, grumble } from "@/src/sim/grumbling"
 import { grow, worldOf } from "@/src/sim/wings"
 import { middleOf, isInStreet, roomAt, suiteOf } from "@/src/sim/world"
 import { isFullyClean } from "@/src/sim/faults"
@@ -113,6 +114,19 @@ describe("Sally, who lives in", () => {
     expect(isFullyClean(world, last, "room-2")).toBe(true)
     const there = all.findLast(({ maid }) => maid.here)!
     expect(isInStreet(world, there.maid.here!.place)).toBe(false)
+  })
+
+  it("doesn't speak of going home while she still finishes something after her time", () => {
+    const late = at(inn, day * DAY + 20 * HOUR)
+    const here = { place: beside, since: late.step }
+    const maid = { ...late.maid, here, shift: { from: 0, until: 0 } }
+    const said = (config: Config) =>
+      Array.from({ length: 12 }, (_, i) =>
+        grumble({ ...late, maid, step: late.step + i }, maid as Maid, config),
+      ).map(({ here }) => here!.says!.line)
+    const leaves: readonly string[] = GRUMBLES.leaving
+    expect(said(CONFIG).some((line) => leaves.includes(line))).toBe(true)
+    expect(said(config).some((line) => leaves.includes(line))).toBe(false)
   })
 
   it("stands still for as long as somebody talks to her", () => {

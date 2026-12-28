@@ -4,6 +4,8 @@ import type { LineId } from "./dialogue"
 import { hasExtraOn, holdsOn } from "./extras"
 import { daysOfTell, isJustLetGo, type TellId } from "./hiring"
 import { isTruckToCome } from "./garbage"
+import { SALLY } from "./housework"
+import { isLivingIn } from "./livingIn"
 import { isAtCoffee } from "./pot"
 import type { GameState, Maid, Player } from "./state"
 import { roomAt, type Rect, type World } from "./world"
@@ -137,7 +139,8 @@ const grumblesNow = (
   if (isTruckToCome(state, config) && says?.line !== GRUMBLES.garbageDay[0])
     return GRUMBLES.garbageDay
   const isLate = shift !== undefined && timeOf(state, config) >= shift.until
-  return isLate && room === undefined ? GRUMBLES.leaving : GRUMBLES.working
+  const isGoingHome = isLate && !isLivingIn(config, SALLY)
+  return isGoingHome && room === undefined ? GRUMBLES.leaving : GRUMBLES.working
 }
 
 /**

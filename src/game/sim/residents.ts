@@ -290,6 +290,8 @@ const isAtWork = (
   const { place } = state.town!.residents[who]!
   const { worksAt, hereIn } = RESIDENTS[who]
   if (hereIn) return hereIn(state) !== undefined
+  // After their hours they are only near it.
+  if (worksUntil(state, who, config) === null) return false
   const work = worksAt?.(world, config, roomOf(state, who)!, state) ?? null
   return (
     work !== null && findRoom(world, place) === findRoom(world, work.beside)

@@ -1,3 +1,4 @@
+import { lineFor } from "@/src/game/sim/acts"
 import { describe, expect, it } from "vitest"
 import { doBreakfast, HELP_THEMSELVES } from "@/src/game/sim/breakfast"
 import { SETS_OUT } from "@/src/game/sim/chefsBreakfast"
@@ -192,6 +193,22 @@ describe("Sally", () => {
   })
 })
 
+describe("who tells of another", () => {
+  const seat = lobbySeats(innWorld)[0].beside
+  it("doesn't once that one is home already", () => {
+    const thanked = ["ann"]
+    const alone = livingHere(begun(), { baker: { thanked, place: seat } })
+    const both = livingHere(begun(), {
+      ...{ baker: { thanked, place: seat }, sally: { thanked } },
+    })
+    const [tells, no] = [alone, both].map((state) =>
+      lineFor(innWorld, state, "baker", "ann", CONFIG)!,
+    )
+    expect(tells.line).toBe("bakerTells")
+    expect(no.line).not.toBe("bakerTells")
+  })
+})
+
 describe("Lyle", () => {
   it("sweeps cobwebs, and sits down with none to sweep and no board to mend", () => {
     const start = day("lyle", beginsAt("lyle") + 10)
@@ -334,6 +351,15 @@ describe("Auguste", () => {
     const stock = { ...start.town!.stock, water: 0 }
     const lacking = withTown(start, { residents, stock })
     expect(setOf(after(lacking, 600))).toBeUndefined()
+  })
+
+  it("rests in the afternoon, whatever is left on the table, and says so", () => {
+    const later = after(day("auguste", 13 * 60), 600)
+    const dirty = withTown(later, {
+      breakfast: { ...served.town!.breakfast!, isOver: true },
+      dishes: true,
+    })
+    expect(asTheyDo(innWorld, dirty, "auguste", CONFIG)).toBe("augusteRests")
   })
 
   it("does nothing without a kitchen, and says what he misses", () => {
