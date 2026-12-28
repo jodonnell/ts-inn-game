@@ -21,6 +21,7 @@ import {
 import type { Locale } from "@/src/shared/ui/locale"
 import { hummingIn } from "./humming"
 import { createPlaceAudio } from "./placeAudio"
+import type { Call } from "./townHud"
 import { createTownAudio, type TownAudio } from "./townAudio"
 import { createYardAudio } from "@/src/outside/combat/ui/yard/yardAudio"
 
@@ -44,6 +45,8 @@ type YardOptions = Readonly<{
    * there: see `setShown`. Without it there is a fight already.
    */
   forStreet?: readonly string[]
+  /** What is to be seen to at the inn meanwhile. */
+  calledFor?: () => Call | null
 }>
 
 /** On the whole page, for the cross that the mouse is. */
@@ -62,6 +65,7 @@ export const showYard = ({
   locale,
   minuteOf,
   forStreet,
+  calledFor,
 }: YardOptions) => {
   const pictures = createPictures<StreetPicture>()
   const begun = game.getFrame().current
@@ -145,7 +149,7 @@ export const showYard = ({
   return {
     /** Whether somebody is out there now. */
     setShown,
-    playing: { playerId, pictures, controls, pocket: fight.pocket },
+    playing: { playerId, pictures, controls, pocket: fight.pocket, calledFor },
     setQuiet: audio.setQuiet,
     /** Has what was brought home heard as it is counted up. */
     onCount: townAudio?.count,

@@ -17,6 +17,7 @@ import type { Locale } from "@/src/shared/ui/locale"
 import type { Pocket } from "@/src/outside/town/session/pocket"
 import { SearchWindow } from "@/src/outside/town/ui/SearchWindow"
 import { RARITY_COLORS } from "@/src/outside/town/ui/rarity"
+import { clockText } from "@/src/outside/town/ui/townHud"
 import { homeHudOf, newsOf, type HomeHud } from "./homeHud"
 import { townWordsOf, type TownWords } from "@/src/outside/town/ui/townWords"
 import "@/src/outside/town/ui/town.css"
@@ -257,6 +258,13 @@ export const TownHud = ({
         </p>
       )}
       {says && <p className="town-door">{says}</p>}
+      {hud.friend && (
+        <p className={hud.friend.isDown ? "town-friend down" : "town-friend"}>
+          {hud.friend.isDown
+            ? text.friendDown
+            : text.friendOut(clockText(hud.friend.seconds))}
+        </p>
+      )}
       {hud.chest && pocket && (
         <SearchWindow {...{ open: hud.chest, text, pocket }} />
       )}

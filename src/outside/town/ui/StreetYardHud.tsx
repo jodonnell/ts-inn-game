@@ -13,7 +13,11 @@ import {
   siphonedShare,
   StreetHud,
 } from "./StreetHud"
-import { streetHudOf, type StreetHud as StreetHudState } from "./townHud"
+import {
+  streetHudOf,
+  type Call,
+  type StreetHud as StreetHudState,
+} from "./townHud"
 import { TOWN_WORDS } from "./townWords"
 
 /** The street, or any other fight, as one player sees it. */
@@ -22,12 +26,22 @@ export type StreetPlaying = Omit<YardPlaying, "pictures"> &
     pictures: PicturesSeen<StreetPicture>
     /** What one does with what one finds, in the street: see pocket.ts. */
     pocket?: Pocket
+    /** What is to be seen to at the inn meanwhile, if there is anything. */
+    calledFor?: () => Call | null
   }>
 
-type Shown = Readonly<{ hud: StreetHudState; minute: number }>
+type Shown = Readonly<{
+  hud: StreetHudState
+  minute: number
+  call: Call | null
+}>
 
 /** What is shown, which stays the same thing for as long as nothing of it changes. */
-const createShown = (pictures: PicturesSeen<StreetPicture>, id: string) => {
+const createShown = (
+  pictures: PicturesSeen<StreetPicture>,
+  id: string,
+  calledFor: StreetPlaying["calledFor"],
+) => {
   let last: Shown | null = null
   let text = ""
   return () => {
@@ -39,6 +53,7 @@ const createShown = (pictures: PicturesSeen<StreetPicture>, id: string) => {
     const next = {
       hud: streetHudOf(mapOf(yard.map), yard, town, { step, minute }, id),
       minute,
+      call: calledFor?.() ?? null,
     }
     const nextText = JSON.stringify(next)
     if (nextText === text) return last
@@ -74,11 +89,11 @@ export const StreetYardHud = ({
   ...more
 }: Omit<ComponentProps<typeof YardHud>, "playing" | "street" | "carried"> &
   Readonly<{ playing: StreetPlaying }>) => {
-  const { pictures, playerId, pocket } = playing
+  const { pictures, playerId, pocket, calledFor } = playing
   const { locale } = more
   const getShown = useMemo(
-    () => createShown(pictures, playerId),
-    [pictures, playerId],
+    () => createShown(pictures, playerId, calledFor),
+    [pictures, playerId, calledFor],
   )
   const pumped = useMemo(() => pumpedShare(playerId), [playerId])
   const siphoned = useMemo(() => siphonedShare(playerId), [playerId])
@@ -86,7 +101,18 @@ export const StreetYardHud = ({
   return (
     <YardHud
       {...{ playing, ...more }}
-      carried={shown && <Carried {...{ locale, ...shown }} />}
+      carried={
+        shown && (
+          <>
+            <Carried {...{ locale, ...shown }} />
+            {shown.call && (
+              <p className="town-calls framed-sign" role="status">
+                {TOWN_WORDS[locale].calls[shown.call]}
+              </p>
+            )}
+          </>
+        )
+      }
       street={
         shown &&
         (() => (

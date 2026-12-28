@@ -199,6 +199,7 @@
 }
 
 .town-prompt,
+.town-friend,
 .town-door {
   position: absolute;
   bottom: 5.2rem;
@@ -221,6 +222,18 @@
 }
 .town-door {
   bottom: 8rem;
+}
+/* What goes on where one isn't: at the edge, and small. */
+.town-friend {
+  top: 0.9rem;
+  bottom: auto;
+}
+.town-friend.down {
+  color: #ffc07a;
+}
+.town-calls {
+  margin: 0;
+  font-size: 0.9em;
 }
 /* What there is to know at first, one above the other however many lines it takes, and above
    what one has to fight with. */

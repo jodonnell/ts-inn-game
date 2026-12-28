@@ -87,6 +87,10 @@ export type Clock = Readonly<{
   state: "runs" | "still" | "short"
 }>
 
+/** Seconds as they are written on a clock. */
+export const clockText = (seconds: number) =>
+  `${Math.floor(seconds / 60)}:${`${seconds % 60}`.padStart(2, "0")}`
+
 const clockIn = (
   map: TownMap,
   yard: Yard,
@@ -102,6 +106,9 @@ const clockIn = (
     state: !runs && left > 0 ? "still" : isShort ? "short" : "runs",
   }
 }
+
+/** What is to be seen to at the inn while one is out. */
+export type Call = "rings" | "power" | "waits"
 
 export type Hint = "fuel" | "shoot" | "roll" | "home" | "down"
 

@@ -81,6 +81,9 @@ usual game has nothing of it.
   is `step`. No hours go by at once, in a night or as one rests, while anybody is out.
 - Each window shows, plays and asks for only the place where its own player is (`src/game/session/apart.ts`), and foresees only that.
   The town is built bit by bit while one is still at the inn, also while a friend is out in it.
+- Who is out sees at the edge, under their hearts, one thing that is to be seen to at the inn while a friend minds it: the phone rings, or
+  else the power is out, or else somebody waits at the desk (`calledFor` in `src/game/ui/fromInn.ts`). Who is in sees that the friend
+  is out, what is left of their minute, and whether they are down.
 - At 3:50 it dawns, and all are brought in. From 2:55 one is told.
 - The door leads each home who was away from it and stands in it. It takes longer if that leaves somebody behind whom nobody
   else is with: a friend who is down, or the baker. Whoever leaves the game for good is brought in with what they have.

@@ -60,6 +60,7 @@ import { createGameAudio } from "./ui/gameAudio"
 import { createPictures } from "./ui/pictures"
 import { createWords } from "./ui/words"
 import { localeOf } from "@/src/shared/ui/locale"
+import { calledFor } from "./game/ui/fromInn"
 import { showYard } from "@/src/outside/town/ui/showYard"
 
 declare global {
@@ -399,6 +400,7 @@ const showTown = (
       ...{ game: placed(streetOf(playerId)), playerId, controls, fight },
       container: streetStage,
       ...{ locale: localeNow(), minuteOf },
+      calledFor: () => calledFor(game.getFrame().current, playerId),
       forStreet: game.getFrame().current.players.map(({ id }) => id),
     })
   /**

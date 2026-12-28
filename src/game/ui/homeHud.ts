@@ -4,6 +4,8 @@ import { actOf, type Act } from "@/src/game/sim/acts"
 import { isArm } from "@/src/outside/town/sim/arming"
 import { TOWN_CONFIG } from "@/src/game/sim/config"
 import { FOUND, LOOT } from "@/src/outside/town/sim/gives"
+import { STEPS_PER_SECOND } from "@/src/shared/sim/pace"
+import { outdoorsLeft } from "@/src/outside/town/sim/clock"
 import { DAY } from "@/src/outside/town/sim/hours"
 import { lineOf, type HeardId, type LineId } from "@/src/outside/town/sim/lines"
 import type { MapId } from "@/src/outside/combat/sim/yard/arena"
@@ -54,6 +56,8 @@ export type HomeHud = Readonly<{
   wants: readonly string[]
   /** Who in the lobby has just seen what stands on the desk. */
   remarks: string | null
+  /** The friend, if they are out: how much of their time is left, and whether they are down. */
+  friend: Readonly<{ seconds: number; isDown: boolean }> | null
   news: NightNews | null
   /** The town that all of it is about, if it isn't the usual one. */
   map?: MapId
@@ -94,6 +98,21 @@ const remarksIn = (world: World, state: WholeState): string | null => {
   return here.length > 0 ? here[turn % here.length].id : null
 }
 
+const friendIn = (
+  { yard, town }: WholeState,
+  id: string,
+): HomeHud["friend"] => {
+  const night = town?.night
+  const [friend] = Object.entries(yard?.fighters ?? {}).filter(
+    ([each]) => each !== id,
+  )
+  if (!night || !friend) return null
+  return {
+    seconds: Math.ceil(outdoorsLeft(night, friend[0]) / STEPS_PER_SECOND),
+    isDown: friend[1].down !== undefined,
+  }
+}
+
 export const homeHudOf = (
   world: World,
   state: WholeState,
@@ -132,6 +151,7 @@ export const homeHudOf = (
     hasBread: town.carries.includes(id),
     wants: wantsIn(world, state, town, own.place),
     remarks: remarksIn(world, state),
+    friend: friendIn(state, id),
     news: town.news?.[id] ?? null,
   }
 }

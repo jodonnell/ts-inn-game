@@ -1,0 +1,88 @@
+import { describe, expect, it } from "vitest"
+import { goOut } from "@/src/game/sim/leaving"
+import type { WholeState } from "@/src/game/sim/state"
+import { calledFor } from "@/src/game/ui/fromInn"
+import { homeHudOf } from "@/src/game/ui/homeHud"
+import { innOf } from "@/src/game/session/apart"
+import { outdoorsLeft } from "@/src/outside/town/sim/clock"
+import { cutPower } from "@/src/sim/power"
+import { innWorld } from "@/src/sim/rooms"
+import { isAtFrontDesk } from "@/src/sim/standing"
+import type { Guest } from "@/src/sim/state"
+import { after, atTime, begun, withTown } from "../sim/days"
+
+/* What each is told of the other place, while one is out and the other minds the inn. */
+
+const NOON = (24 + 12) * 60
+const noon = atTime(begun(["ann", "bob"]), NOON)
+/** With nothing at the inn that anybody has to see to. */
+const calm = (state: WholeState): WholeState => {
+  const { rings: _, ...phone } = state.phone
+  void _
+  return {
+    ...{ ...state, phone, power: null },
+    guests: state.guests.filter((guest) => !isAtFrontDesk(guest)),
+  }
+}
+const lodger = noon.guests.find(({ room }) => room !== null)!
+const stranger: Guest = { ...lodger, id: "stranger", room: null, plan: "wait" }
+const ringing = (state: WholeState): WholeState => ({
+  ...state,
+  phone: { ...state.phone, rings: { by: lodger.id, since: state.step } },
+})
+const waiting = (state: WholeState): WholeState => ({
+  ...state,
+  guests: [...state.guests, stranger],
+})
+
+describe.each([
+  ["ann", "bob"],
+  ["bob", "ann"],
+])("with %s out and %s at the inn", (out, home) => {
+  const state = calm(goOut(noon, noon.town!, false, [out]))
+
+  it("tells who is out what goes on at the inn, one thing at a time", () => {
+    expect(calledFor(state, out)).toBeNull()
+    expect(calledFor(waiting(state), out)).toBe("waits")
+    expect(calledFor(cutPower(waiting(state)), out)).toBe("power")
+    // What is over the soonest comes first.
+    expect(calledFor(ringing(cutPower(waiting(state))), out)).toBe("rings")
+  })
+
+  it("tells nobody of it who is at the inn", () => {
+    expect(calledFor(ringing(state), home)).toBeNull()
+  })
+
+  /** As the inn is seen in the window of who is there. */
+  const seen = (now: WholeState) => homeHudOf(innWorld, innOf(home)(now), home)!
+
+  it("tells who is in that the other is out, and how much of their minute is left", () => {
+    expect(seen(noon).friend).toBeNull()
+    const { night } = state.town!
+    const seconds = Math.ceil(outdoorsLeft(night!, out) / 20)
+    expect(seen(state).friend).toEqual({ seconds, isDown: false })
+    const spent = { [out]: 200 }
+    const later = withTown(state, { night: { ...night!, spent } })
+    expect(seen(later).friend!.seconds).toBe(seconds - 10)
+  })
+
+  it("tells them that the other is down", () => {
+    const { fighters } = state.yard!
+    const down = { since: state.step, helped: 0 }
+    const fallen: WholeState = {
+      ...state,
+      yard: {
+        ...state.yard!,
+        fighters: { [out]: { ...fighters[out], hearts: 0, down } },
+      },
+    }
+    expect(seen(fallen).friend!.isDown).toBe(true)
+    expect(seen(after(noon, 1)).friend).toBeNull()
+  })
+})
+
+it("tells nothing to who plays alone, as ever", () => {
+  const alone = atTime(begun(["ann"]), NOON)
+  const out = goOut(alone, alone.town!)
+  expect(calledFor(ringing(out), "ann")).toBeNull()
+})
