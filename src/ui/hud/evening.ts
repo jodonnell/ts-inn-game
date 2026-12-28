@@ -1,19 +1,11 @@
 import { priceOfNight } from "@/src/sim/betterBeds"
 import { ceremonyAt, ceremonyOf, type Revealed } from "@/src/sim/ceremony"
-import { letterOn, type LetterId } from "@/src/sim/letters"
-import {
-  eveningBill,
-  moneyOf,
-  mortgageOf,
-  mortgageOn,
-  wagesOf,
-} from "@/src/sim/money"
+import { moneyOf, wagesOf } from "@/src/sim/money"
 import {
   buyableFor,
   isWorthALook,
   leavesFor,
   missingFor,
-  saleForBill,
   type Missing,
   type ShelfId,
   type Ware,
@@ -33,8 +25,7 @@ import {
   cleanerPayOn,
   cleanersIn,
   hirePayOn,
-  type Hand,
-  type LYLE,
+  LYLE,
 } from "@/src/sim/hiring"
 import { isCellarOpen } from "@/src/sim/cellar"
 import { isAnyLeft, stockOf, type Stock } from "@/src/sim/junk"
@@ -42,7 +33,7 @@ import type { Config } from "@/src/sim/config"
 import type { GameState, Player } from "@/src/sim/state"
 import { forecastFor, type Forecast } from "@/src/sim/weather"
 import type { World } from "@/src/sim/world"
-import type { CheckedOut, Leaving, RoomName, Undone } from "../words"
+import type { CheckedOut, Leaving, RoomName, StaffId, Undone } from "../words"
 import { nameOf, numberOf } from "./places"
 
 /** What is left undone and who leaves next, with each room by what it is called. */
@@ -68,6 +59,35 @@ const namedIn = (
   })),
 })
 
+/** What the staff is owed on an evening. What is nothing isn't told. */
+type StaffHud = Readonly<{
+  /** Each of them, with what they are paid for that day, */
+  paid: readonly Readonly<{ id: StaffId; pay: number }>[]
+  /** what is left from the days before, */
+  before: number
+  /** and what there isn't enough money for now. */
+  left: number
+}>
+
+const staffFor = (state: GameState, day: number, config: Config): StaffHud => {
+  const { today, before, left } = wagesOf(state, day, config)
+  const hired = [
+    { id: LYLE, pay: hirePayOn(state, day, config) },
+    ...cleanersIn(config).map((id) => ({
+      ...{ id, pay: cleanerPayOn(state, id, day, config) },
+    })),
+    { id: CHEF, pay: chefPayOn(state, day, config) },
+  ]
+  const theirs = hired.reduce((sum, { pay }) => sum + pay, 0)
+  return {
+    paid: [
+      { id: "sally" as const, pay: Math.max(0, today - theirs) },
+      ...hired,
+    ].filter(({ pay }) => pay > 0),
+    ...{ before, left },
+  }
+}
+
 /** The report on the day, with each room by what it is called. */
 export type ReportHud = Pick<DayReport, "taken"> &
   Readonly<{
@@ -81,6 +101,9 @@ export type ReportHud = Pick<DayReport, "taken"> &
     truckAt?: Pick<Clock, "hour" | "minute">
     /** What was paid for something else. It is missing if nothing was. */
     tips?: number
+    staff: StaffHud
+    /** What the weather will be tomorrow, if there is anything to say of it. */
+    forecast: Forecast | null
     /** What of it is revealed so far. */
     revealed: Revealed
   }>
@@ -103,70 +126,12 @@ export const reportFor = (
       truckAt: clockAt(stepsIn(truckAt - config.startMinute, config), config),
     }),
     ...(tips > 0 && { tips }),
+    staff: staffFor(state, inBed, config),
+    forecast: forecastFor(inBed + 1, config),
     revealed: ceremonyAt(report.checkedOut, reads, config),
     checkedOut: report.checkedOut.map((each) => ({
       ...{ ...each, room: numberOf(world, each.room) },
     })),
-  }
-}
-
-/** What the inn costs on an evening, and what there is to pay it with. */
-export type MortgageHud = Readonly<{
-  /** For that day, for the inn and for Sally, and what is left from those before it. */
-  mortgage: number
-  wages: number
-  /** And for the handyman, if he was hired for it. */
-  lyle: number
-  /** And for each who cleans a wing, and the chef, of those who were. */
-  hands: readonly Readonly<{ id: Exclude<Hand, typeof LYLE>; pay: number }>[]
-  before: number
-  /** All of that, how much of it is paid now, and what is left then. */
-  due: number
-  pays: number
-  left: number
-  money: number
-  /** What wood and metal can be sold for towards it, or null. */
-  sells: number | null
-  /** What the mortgage alone will be for the next day. */
-  tomorrow: number
-  /** What the weather will be then, if there is anything to say of it. */
-  forecast: Forecast | null
-  /** What the bank writes, if it does. */
-  letter: LetterId | null
-  canClose: boolean
-}>
-
-export const mortgageFor = (
-  world: World,
-  state: GameState,
-  player: Player,
-  config: Config,
-): MortgageHud | null => {
-  if (pageOf(player) !== "mortgage") return null
-  const day = player.inBed ?? 0
-  const { before, due, pays, left } = eveningBill(state, day, config)
-  const staff = wagesOf(state, day, config).today
-  const lyle = Math.min(staff, hirePayOn(state, day, config))
-  const hands = [
-    ...cleanersIn(config).map((id) => ({
-      ...{ id, pay: cleanerPayOn(state, id, day, config) },
-    })),
-    { id: CHEF, pay: chefPayOn(state, day, config) },
-  ].filter(({ pay }) => pay > 0)
-  const theirs = hands.reduce((sum, { pay }) => sum + pay, 0)
-  const { today } = mortgageOf(state, day, config)
-  return {
-    mortgage: today,
-    ...{ wages: Math.max(0, staff - lyle - theirs), lyle, hands },
-    ...{ before, due, pays, left },
-    ...{
-      money: moneyOf(state),
-      tomorrow: mortgageOn(day + 1, config),
-    },
-    sells: saleForBill(world, state, day, config)?.pays ?? null,
-    forecast: forecastFor(day + 1, config),
-    letter: letterOn(state, day, config),
-    canClose: player.reads === 0,
   }
 }
 
@@ -188,7 +153,7 @@ export type ItemHud = Shown<Ware> &
 
 export type ShopHud = Readonly<{
   money: number
-  /** What is still owed after the bill of that evening. */
+  /** What the staff is still owed after that evening. */
   owes: number
   /** What there is of wood and metal, while the cellar is open and not all used up. */
   stock: Stock | null
@@ -244,7 +209,7 @@ export const shopFor = (
   })
   return {
     ...{ money, shelves, canClose },
-    owes: eveningBill(state, player.inBed ?? 0, config).due,
+    owes: wagesOf(state, player.inBed ?? 0, config).due,
     stock:
       isCellarOpen(state, config) && isAnyLeft(world, state, config)
         ? stockOf(world, state, config)

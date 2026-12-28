@@ -386,10 +386,10 @@ describe("stateOf", () => {
     expect(read(copy(closed))).toEqual(closed)
   })
 
-  it("takes somebody in bed with the mortgage open, while they can close it soon", () => {
+  it("takes somebody in bed in the shop, while they can close it soon", () => {
     const open = (change: object) => ({
       ...game,
-      players: [{ ...ann, inBed: 0, page: "mortgage", ...change }, bob],
+      players: [{ ...ann, inBed: 0, page: "shop", ...change }, bob],
     })
     const { closeSteps } = CONFIG
     expect(read(copy(open({ reads: closeSteps })))).not.toBeNull()
@@ -400,21 +400,14 @@ describe("stateOf", () => {
 
   it("takes no game in which more was spent than guests have paid", () => {
     const { amount } = payment
-    const spending = (mortgage: number, wages = 0) =>
-      read({ ...state, spent: { mortgage, shop: 0, wages } })
+    const spending = (shop: number, wages = 0) =>
+      read({ ...state, spent: { shop, wages } })
     expect(spending(amount)).not.toBeNull()
     expect(spending(amount + 1)).toBeNull()
     expect(spending(-1)).toBeNull()
     expect(spending(amount - 1, 1)).not.toBeNull()
     expect(spending(amount, 1)).toBeNull()
     expect(spending(amount, -1)).toBeNull()
-  })
-
-  it("takes no day still to come for the last on which the bank was paid", () => {
-    const today = todayOf(game, CONFIG)
-    const paidUp = (day: unknown) => read({ ...game, paidUp: day })
-    for (const day of [-1, today]) expect(paidUp(day)).not.toBeNull()
-    for (const day of [-2, today + 1, null, 0.5]) expect(paidUp(day)).toBeNull()
   })
 
   describe("with closed rooms", () => {

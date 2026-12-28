@@ -76,7 +76,6 @@ const morningOf = (
       ),
     ),
     fire: { ...game.fire, fed: now },
-    paidUp: day - 1,
   }
 }
 

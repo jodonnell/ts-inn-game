@@ -11,9 +11,9 @@ import { stockOf, type Stock } from "@/src/sim/junk"
 import { litterIn } from "@/src/sim/litter"
 import { isToMakeUp } from "@/src/sim/makingUp"
 import { MENU } from "@/src/sim/menu"
-import { eveningBill, moneyOf } from "@/src/sim/money"
+import { moneyOf } from "@/src/sim/money"
 import { roomsToGiveIn } from "@/src/sim/openRooms"
-import { nextRepair, saleOf } from "@/src/sim/repairs"
+import { nextRepair } from "@/src/sim/repairs"
 import { askedOf, isPageChoice } from "@/src/sim/report"
 import { innWorld as world } from "@/src/sim/rooms"
 import { innItemsIn, itemsIn } from "@/src/sim/shop"
@@ -177,19 +177,16 @@ describe("the repair of a room in the shop", () => {
     }
   })
 
-  it("changes nothing for who has another page open, or none", () => {
+  it("changes nothing for who has the report open", () => {
     const start = shopping(cheap, ["ann", "bob"])
     const [ann, bob] = start.players
-    for (const page of ["mortgage", undefined] as const) {
-      const { page: _, ...onReport } = bob
-      void _
-      const reader: Player = page ? { ...onReport, page } : onReport
-      const { players } = step(
-        { ...start, players: [ann, reader] },
-        { ann: repair(first) },
-      )
-      expect(players[1]).toEqual(reader)
-    }
+    const { page: _, ...reader } = bob
+    void _
+    const { players } = step(
+      { ...start, players: [ann, reader] },
+      { ann: repair(first) },
+    )
+    expect(players[1]).toEqual(reader)
   })
 
   it("doesn't take the shoes from who buys those in the same step", () => {
@@ -353,68 +350,6 @@ describe("selling what the cellar gave", () => {
     expect(worth(all)).toBeLessThan(
       Math.min(...Object.values(CONFIG.roomPrices)),
     )
-  })
-})
-
-describe("selling it for a bill that can't be paid", () => {
-  const { due } = eveningBill(shopping(0), DAY_CLOSED, CONFIG)
-  const PAY = "payMortgage"
-  /** The same evening with the bill open. */
-  const billed = (money: number, ids: readonly string[] = ["ann"]) => {
-    const evening = shopping(money, ids)
-    const players = evening.players.map((each) => ({
-      ...{ ...each, page: "mortgage" as const },
-    }))
-    return { ...evening, players }
-  }
-  const worth = saleOf(world, billed(0), CONFIG).pays
-  const owes = (state: GameState) => eveningBill(state, DAY_CLOSED, CONFIG).due
-
-  it("is on offer on the page of the bill, unless there is enough or nothing to sell", () => {
-    expect(worth).toBeGreaterThan(0)
-    expect(choicesOf(billed(due - 1))).toEqual([PAY, SELL])
-    expect(choicesOf(billed(due))).toEqual([PAY])
-    expect(choicesOf({ ...billed(0), junk: {} })).toEqual([PAY])
-  })
-
-  it("makes the bill less by all that it brings, whatever money there is", () => {
-    for (const money of [0, CONFIG.mortgage.leaves, due - worth - 1]) {
-      const sold = step(billed(money), { ann: SELL })
-      expect(owes(sold)).toBe(due - worth)
-      expect(moneyOf(sold)).toBe(money)
-      expect(sold.players[0].page).toBe("mortgage")
-      expect(choicesOf(rested(sold))).toEqual([PAY])
-      const paid = step(rested(sold), { ann: PAY })
-      // After Sally
-      const rest = Math.max(0, money - CONFIG.maid.wage)
-      expect(moneyOf(paid)).toBe(Math.min(rest, CONFIG.mortgage.leaves))
-    }
-  })
-
-  it("pays all of it if that is enough, and leaves what is over", () => {
-    const sold = step(billed(due - 1), { ann: SELL })
-    const paid = step(rested(sold), { ann: PAY })
-    expect(owes(paid)).toBe(0)
-    expect(paid.paidUp).toBe(DAY_CLOSED)
-    expect(moneyOf(paid)).toBe(worth - 1)
-  })
-
-  it("is done once by two, and the other sees it at once, but can't press by mistake", () => {
-    const open = billed(0, ["ann", "bob"])
-    const both = step(open, { ann: SELL, bob: SELL })
-    const one = step(open, { ann: SELL })
-    for (const sold of [both, one]) {
-      expect(owes(sold)).toBe(due - worth)
-      for (const id of ["ann", "bob"]) expect(choicesOf(sold, id)).toEqual([])
-    }
-  })
-
-  it("helps also once the other has paid what there was", () => {
-    const open = billed(CONFIG.mortgage.leaves, ["ann", "bob"])
-    const paid = step(open, { ann: PAY })
-    const sold = step(paid, { bob: SELL })
-    expect(owes(sold)).toBe(owes(paid) - worth)
-    expect(moneyOf(sold)).toBe(moneyOf(paid))
   })
 })
 

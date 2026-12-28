@@ -92,7 +92,7 @@ export const playerIn = (world: World, config: Config): Is<Player> => {
     reads: maybe(
       whole(0, longestCeremony(config) + config.bedtime.falls.liesSteps),
     ),
-    page: maybe(keyOf<NonNullable<Player["page"]>>({ mortgage: 0, shop: 0 })),
+    page: maybe(keyOf<NonNullable<Player["page"]>>({ shop: 0 })),
     owns: maybe(where(setOf(keyOf(config.shop)), (items) => items.length > 0)),
     inBed: maybe(isDay),
     away: maybe(isTrue),

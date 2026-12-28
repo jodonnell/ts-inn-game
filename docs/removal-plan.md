@@ -44,7 +44,7 @@ What hangs on something else goes before it. Events and stories use pieces of th
       inn to begin from: empty, all rooms ready, at 6 AM on Friday. `laterDay.ts` and the town's `begin.ts` start from it too,
       with guests who sleep there from the start (`sleepers.ts`). See "An inn to begin from" in `open-questions.md`.
       What is left of the storm of that day is weather, as Rooms 4 and 5 close by it until step 5.
-- [ ] 4 **The mortgage:** the bill, its page, the bank's letters, `paidUp`. The report leads straight to the shop until
+- [x] 4 **The mortgage:** the bill, its page, the bank's letters, `paidUp`. The report leads straight to the shop until
       the shop is open by day.
 - [ ] 5 **The junk cellar:** its room, stairs, door, junk, and selling it. Rooms 4 and 5 are boarded up from the start, not by a
       storm on Saturday. Until wood and metal from outside pay for them (step 8), they cost money alone.

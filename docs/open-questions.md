@@ -436,6 +436,17 @@ an empty inn with all its rooms ready, at 6 AM on Friday, with the players up. A
 - There is music on it as on every day. Default: so.
 - Who sleeps in the inn as a game is tried out, or as one with a town begins, says no more of the storm than others do. Default: so.
 
+## Without the mortgage
+
+Since 2026-12-27 there is nothing to pay for the inn itself (`docs/removal-plan.md`, step 4). All of this is a default.
+
+- Closing the report pays Sally and whoever else is hired, and opens the shop. Default: so, for the shop to know what is left.
+- What each of them costs is on the report, under what the guests paid, and so is word of tomorrow's weather. Default: so.
+- What can't be paid is added to the next day's, without end and with nothing that comes of it: they keep coming to work. The shop
+  says "You owe" and sells all the same. Default: so, until they are found outside (step 12).
+- With nothing else to pay, money is only short in the first days. Prices are as they were. Default: so, until gas, food and water run
+  out (step 10).
+
 ## Guests who leave
 
 - New guests shout at each other all at once from when two are in the inn, until all but one have been promised a room, have a
@@ -1119,7 +1130,7 @@ later days is planned (3.6): only the mouse is left. The commits 3c336ac1 and 92
 
 - It is one of the events of later days, never on one with planned rain or thunder, and brings its own storm, from about
   7 AM to between 6 and 7:30 PM. A mouse doesn't come on that day. Default: so.
-- The bill of the evening before says nothing of it, as that only knows the planned weather. Should it? Default: later.
+- The report of the evening before says nothing of it, as that only knows the planned weather. Should it? Default: later.
 - The inn has five guests at most, for six seats. So five or six people from the street come in for shelter between 8:30 AM
   and noon. They have no room, pay nothing and aren't in the report. Should they tip for a coffee, or ask for a free
   room? Default: neither.
@@ -1141,17 +1152,6 @@ The plan is `docs/outer-loop-plan.md`.
 - (1.1) Guests pay by their stars from the first day on, so what Friday brings in can differ from before. Default: so.
 - (1.1) The report tells what each guest paid more or less, with no sum for the day. Default: so.
 - (1.1) SAVE_VERSION 77, no upgrade. Default: so.
-- (1.2) The bill says what tomorrow's mortgage will be, without Sally's wage, which is the same each day from Saturday on.
-  So Friday's doesn't warn of her first. Default: so.
-- (1.2) It says so on every evening, also on Friday, when tomorrow's is still the same. Default: so.
-- (1.3) An evening on which nobody closes the bill counts as one on which the bank wasn't paid, also if there was enough
-  money. So the next letter can be the second without a first. Default: so.
-- (1.3) The letter goes by the mortgage alone: Sally is paid first, and the bank doesn't care why the rest is missing.
-  Default: so.
-- (1.3) From the third evening on the letter is the same each time. More of them? Default: not yet.
-- (1.3) In Spanish the bank says "usted" in the first two letters, and "tú" in the third. Default: so.
-- (1.3) The letter is a paper of its own, beside the bill or under it in a tall window. Default: so.
-- (1.3) SAVE_VERSION 78, no upgrade. Default: so.
 - (2.1) The key of a closed room hangs on its hook and can't be taken. Who has it in hand can still hang it up. Default: so.
 - (2.1) What is in a closed room as it closes stays as it is behind the boards. What is of other rooms
   doesn't: see 2.2. Default: so.
@@ -1216,8 +1216,6 @@ The plan is `docs/outer-loop-plan.md`.
   drawn at 6 AM, when all pages are closed. Default: so.
 - (3.2) What she has to say of a change she says as she comes into the lobby with a player in it, or to the first who
   speaks to her. If nobody does that day, she keeps it for a later one. Default: so.
-- (3.2) The bill still doesn't say what she costs tomorrow, only the mortgage. Should it, now that it can change? Default:
-  no, as the shop comes after it.
 - (3.2) Measured, in an inn with five rooms to make up that nobody else cleans: one room on a short day, and two or three
   on a full one. Worth 50 a day? Default: as asked, to be seen in play.
 - (3.2) SAVE_VERSION 84, no upgrade. Default: so.
@@ -1329,7 +1327,7 @@ The plan is `docs/outer-loop-plan.md`.
 - (3.6) Measured in five games with a room for whoever asks, patches of mud a day without and with the doormat: Sunday 9 and 4
   with three rooms, 11 and 6 with five; Tuesday 8 and 4, and 12 and 6. On Friday it is 11.
   Worth 40 for the doormat? Default: as asked, to be seen in play.
-- (3.6) The bill says "Rain tomorrow." or "A thunderstorm tomorrow.", not that the power may go out. Default: so.
+- (3.6) The report says "Rain tomorrow." or "A thunderstorm tomorrow.", not that the power may go out. Default: so.
 - (3.6) New guests said "The road's under water! I'm soaked to my underwear." on every later day, also dry ones. Who comes in
   dry now asks "Hi there! Do you have a room for tonight?" Default: so.
 - (3.6) The music of later days is hushed for the moment in which all is black, and then goes on. Default: so.
@@ -1464,11 +1462,6 @@ the Mac.
 - (Upgrades) Rubber gloves aren't built either: all there is to a blocked toilet is how long it takes, which is what the
   plunger of 3.5 changes. Default: so.
 - (Upgrades) They are on the shelves of the shop since that merge, each with a picture of its own. Default: so.
-- (4.1) The mortgage starts at 90 and climbs by 30, not 100 and 25, so that three rooms are enough until Wednesday and not
-  after it. Default: so.
-- (4.1) It climbs without end, so in the second week everybody owes more each day, whatever they do: some 450 to 700 by the second
-  Sunday even with good service. Should it stop at some point, once the game goes on for longer? That needs a new rule.
-  Default: no, as the days until Wednesday are what is to be tried now.
 - (4.1) A night in Rooms 4 and 5 costs 80, not 50, so that growing pays. The master bedroom stays the dearest, with 90. That is
   also so on Friday, before the storm shuts them, and leaves some 50 to 70 more on Saturday evening. Default: so.
 - (4.1) The repairs cost 60 and 100, not 150 and 250. The first is less than one night there, but as service gets worse in all rooms,
@@ -2048,14 +2041,7 @@ What a playtest by hand asked for: a check-out each Sunday, a way out of debt, a
   stay is another than drawn. It fails only if nobody has moved in on the day before. Default: every day, not Sundays alone.
 - An event that has guests stay longer, such as two singers or things to give away, can still take the only check-out of a day with
   it. Default: so, as stories come first.
-- The bank leaves $70 to who can't pay all of the bill, enough for either repair of a room that the storm has closed, and no list
-  of what may be bought with it. So who is a dollar short keeps $70, and who can just pay keeps nothing. Should who pays keep
-  something as well? Default: no, as paying ends the letters, and what is owed grows each day.
-- The $70 is after what Sally and the others are paid, so it can be less. Default: so.
-- It counts from the first evening on, although the first day was to stay as it is, as another rule for one evening would be hard to
-  understand. Default: so.
-- Boarded-up rooms of a wing cost $100, which who is in debt never has. Default: so, as a wing is for who does well.
-- Wood and metal sold on the page of the bill go to the bank in full, and those sold in the shop are money to spend. Default: so.
+- Boarded-up rooms of a wing cost $100. Default: so, as a wing is for who does well.
 - One player alone gets seven to nine calls a day, and two get four more, as long as both are there. Default: so.
 - A call or a new guest waits while two new things came within half a real minute, and the next one comes after a real minute
   without any. Guests who freeze or envy somebody, who booked, and who want their luggage down don't wait. Default: so.

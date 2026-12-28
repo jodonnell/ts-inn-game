@@ -71,8 +71,6 @@ export const BOOKINGS = {
   bookings: {
     /** How likely it is on a day that somebody does, in percent, */
     percent: 60,
-    /** and if the bank wasn't paid all that it was owed on the evening before. */
-    percentOwing: 90,
     /** Between which times they phone, in minutes after midnight, */
     // After nearly all who come in that day, so that a room still free tends to stay so
     calls: { from: 17 * 60, to: 19 * 60 } satisfies TimeRange,

@@ -14,7 +14,8 @@ const SAMPLE: ReportHud = {
     },
   ],
   undone: [{ room: "2", isMaster: false, price: 50, lacks: ["bed"] }],
-  ...{ binsLeft: [], leaving: [] },
+  staff: { paid: [{ id: "sally", pay: 60 }], before: 60, left: 60 },
+  ...{ binsLeft: [], leaving: [], forecast: "rain" },
   revealed: { stars: [1], taken: 50, isAllShown: true, canClose: true },
 }
 

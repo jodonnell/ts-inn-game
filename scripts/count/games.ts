@@ -2,14 +2,7 @@ import { PLAYERS as SEATS } from "@/src/shared/session/together"
 import { minutesIntoDay, timeOf, todayOf } from "@/src/sim/clock"
 import { CONFIG, type Config, type ItemId } from "@/src/sim/config"
 import { NO_INPUT } from "@/src/shared/sim/input"
-import {
-  amountFor,
-  eveningBill,
-  mortgageOn,
-  moneyOf,
-  sumOf,
-  wagesOf,
-} from "@/src/sim/money"
+import { amountFor, moneyOf, sumOf, wagesOf } from "@/src/sim/money"
 import { isTaken } from "@/src/sim/freeRooms"
 import { isRunning, type Machine } from "@/src/sim/laundry"
 import { strippedIn } from "@/src/sim/linen"
@@ -233,8 +226,7 @@ export const playDay = (
   while (isNight() || !state.players.every(isInShop)) {
     const isToWait = (player: Player) => isInShop(player) && !isNight()
     const isPaid = state.players.some(isInShop)
-    if (!isPaid && state.players.some((each) => pageOf(each) === "mortgage"))
-      before = state
+    if (!isPaid) before = state
     const inputs = inputsOf(state, bots, () => null, isToWait)
     const next = tick(innWorld, state, inputs, config)
     const inn = worldOf(innWorld, next)
@@ -346,10 +338,10 @@ const eveningOf = (
         ),
       ),
     ),
-    bill: eveningBill(before, day, config).due,
+    bill: wagesOf(before, day, config).due,
     newBill: 0,
     wages: wagesOf(before, day, config).today,
-    owed: eveningBill(kept, day, config).due,
+    owed: wagesOf(kept, day, config).due,
     ...{ after: moneyOf(state), kept: moneyOf(kept), bought },
     stays: paid.map(({ stars, reasons }) => ({ stars, reasons })),
     rooms: roomsToGiveIn(inn, state, config).length,
@@ -360,38 +352,6 @@ const eveningOf = (
   }
 }
 
-/**
- * What the bank wants otherwise than by the rules of the game, which has none of this: never
- * more than so much a day, and so much more a day for each wing and the kitchen, in place of
- * what those cost at once, or for each room that can be let.
- */
-export type Bank = Readonly<{
-  /** Of what the mortgage of each day is, so much in percent. */
-  share?: number
-  cap?: number
-  credit?: number
-  perRoom?: number
-}>
-
-/** How much less of the mortgage of a day that is, or more if it is below 0. */
-const letOffOn = (
-  state: GameState,
-  day: number,
-  { share = 100, cap = Infinity, credit = 0, perRoom = 0 }: Bank,
-  config: Config,
-) => {
-  const wings = Object.values(state.wings ?? {}).map(({ opensOn }) => opensOn)
-  const steps = [...wings, ...(state.kitchen ? [state.kitchen.opensOn] : [])]
-  const open = steps.filter((opensOn) => opensOn <= day)
-  const rooms = roomsToGiveIn(worldOf(innWorld, state), state, config).length
-  const asked = mortgageOn(day, config)
-  const wanted =
-    Math.min(Math.round((asked * share) / 100), cap) +
-    credit * open.length +
-    perRoom * rooms
-  return asked - wanted
-}
-
 /** From the shop on the first evening to that of the last day, by a plan of what to buy. */
 export const playOn = (
   begun: Day,
@@ -400,8 +360,7 @@ export const playOn = (
     plan,
     seed,
     lastDay,
-    bank = {},
-  }: Readonly<{ plan: Plan; seed: number; lastDay: number; bank?: Bank }>,
+  }: Readonly<{ plan: Plan; seed: number; lastDay: number }>,
   config: Config = CONFIG,
   watch: Watch = () => {},
 ): readonly Evening[] => {
@@ -413,8 +372,8 @@ export const playOn = (
     const buys: Buys = (state, choices, player) => {
       // It takes nothing that they could still need.
       if (choices.includes(SELL_JUNK) && crew.habits.digs) return SELL_JUNK
-      // Whatever the bank has left them goes into a room first.
-      const isInDebt = eveningBill(state, day, config).due > 0
+      // In debt, whatever there is goes into a room first.
+      const isInDebt = wagesOf(state, day, config).due > 0
       const isRepair = (want: string) => want === "repair"
       const wants = [...left.entries()].toSorted(
         ([, one], [, other]) =>
@@ -446,16 +405,10 @@ export const playOn = (
     }
     const state = shutShop(today, buys, config)
     const evening = eveningOf(day, today, { kept: state, bought }, config)
-    // By what was left, as that holds for a capped mortgage as well.
     const newBill = evening.bill - (evenings.at(-1)?.owed ?? 0)
     evenings.push({ ...evening, newBill })
     for (const { failed } of today.bots) watch(failed)
     if (day === lastDay) return evenings
-    const letOff = letOffOn(state, day + 1, bank, config)
-    const morning = {
-      ...{ ...state, takenBefore: state.takenBefore + letOff },
-      spent: { ...state.spent, mortgage: state.spent.mortgage + letOff },
-    }
-    today = playNext(morning, crew, seed, day + 1, config)
+    today = playNext(state, crew, seed, day + 1, config)
   }
 }

@@ -6,13 +6,12 @@ import {
   useFocusBack,
   useScreenFocus,
 } from "@/src/shared/ui/menuKeys"
-import { Mortgage } from "./Mortgage"
 import { Report } from "./Report"
 import { Shop } from "./Shop"
 import type { Words } from "./words"
 
 type EveningProps = Readonly<{
-  hud: Pick<Hud, "report" | "mortgage" | "shop" | "others">
+  hud: Pick<Hud, "report" | "shop" | "others">
   words: Words
   controls: Controls
   /** The other player's name, or nothing. */
@@ -24,18 +23,17 @@ type EveningProps = Readonly<{
  * goes from each to the next, and back to what had it before them in the end.
  */
 export const Evening = ({
-  hud: { report, mortgage, shop, others },
+  hud: { report, shop, others },
   words,
   controls,
   friend,
 }: EveningProps) => {
   const screen = useRef<HTMLDivElement>(null)
   useFocusBack()
-  useScreenFocus(screen, report ? "report" : mortgage ? "mortgage" : "shop")
+  useScreenFocus(screen, report ? "report" : "shop")
   return (
     <div ref={screen} className="report" {...ONE_PRESS}>
       {report && <Report {...{ report, words, controls }} />}
-      {mortgage && <Mortgage {...{ mortgage, words, controls }} />}
       {shop && <Shop {...{ shop, words, controls }} />}
       {others && (
         <p className="other" role="status" data-is={others}>

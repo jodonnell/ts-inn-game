@@ -41,7 +41,6 @@ import {
 } from "./hud/news"
 import {
   reportFor,
-  mortgageFor,
   shopFor,
   inBedFor,
   othersFor,
@@ -49,7 +48,6 @@ import {
   isLastCallNow,
   isLateNow,
   type ReportHud,
-  type MortgageHud,
   type ShopHud,
   type InBedHud,
 } from "./hud/evening"
@@ -105,8 +103,6 @@ export type Hud = Readonly<{
   isFireFed: boolean
   /** The report on the day, for who has gone to bed, until they close it. */
   report: ReportHud | null
-  /** What the day cost, which comes after it. */
-  mortgage: MortgageHud | null
   /** The shop, which comes after that. */
   shop: ShopHud | null
   /** What a tap and a hold would do, for the hint. Null while they work. */
@@ -221,7 +217,6 @@ export const hudOf = (
     isCellarNew: isCellarNew(world, current, config),
     isFireFed: isFireFedFor(current, config),
     report: reportFor(world, current, player, config),
-    mortgage: mortgageFor(world, current, player, config),
     shop: shopFor(world, current, player, config),
     tap: tap && !isWorking ? hintFor(world, current, player, tap) : null,
     hold: hold && !isWorking ? hold.type : null,

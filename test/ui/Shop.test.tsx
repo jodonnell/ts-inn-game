@@ -4,7 +4,7 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { createControls, type Controls } from "@/src/session/controls"
 import type { Action } from "@/src/shared/session/devices"
 import { CONFIG, type InnItemId, type ItemId } from "@/src/sim/config"
-import { payEvening } from "@/src/sim/money"
+import { payWages } from "@/src/sim/money"
 import { extrasIn, NO_EXTRAS } from "@/src/sim/extras"
 import { askedOf } from "@/src/sim/report"
 import { stockOf, type Stock } from "@/src/sim/junk"
@@ -40,9 +40,8 @@ beforeEach(() => {
   ])
 })
 
-const { perDay, leaves } = CONFIG.mortgage
-/** Ann is in the shop, with so much money, and all still to pay. */
-const unpaid = (money: number, change: Partial<Player> = {}): GameState => ({
+/** Ann is in the shop, with so much money. */
+const game = (money: number, change: Partial<Player> = {}): GameState => ({
   ...gameWith({
     ann: { place: IN_HALLWAY, inBed: 0, page: "shop", reads: 0, ...change },
   }),
@@ -53,12 +52,6 @@ const unpaid = (money: number, change: Partial<Player> = {}): GameState => ({
       ...{ reasons: [], paidAt: 0 },
     },
   ],
-})
-/** Ann is in the shop, with so much money, and has paid the bill of that evening. */
-const game = (money: number, change: Partial<Player> = {}): GameState => ({
-  ...unpaid(money, change),
-  takenBefore: perDay,
-  spent: { mortgage: perDay, shop: 0, wages: 0 },
 })
 
 const mount = async (state: GameState, locale: Locale = "en") => {
@@ -106,16 +99,22 @@ const goUpTo = async (button: HTMLElement, show: () => Promise<unknown>) => {
 const key = (name: string) => () => fireEvent.keyDown(window, { key: name })
 
 describe("the shop in debt", () => {
-  const inDebt = payEvening(unpaid(leaves + 5), 0, CONFIG)
+  const { wage, firstDay } = CONFIG.maid
+  const [cheapest] = CONFIG.repair.prices
+  /** On the first evening on which Sally is paid, with so much less than her wage. */
+  const short = (by: number) =>
+    payWages(game(wage - by, { inBed: firstDay }), firstDay, CONFIG)
+  /** The same with money that came in after that. */
+  const inDebt = { ...short(5), takenBefore: cheapest }
 
   it.each([
-    ["en" as const, `You owe $${perDay - 5}. Yours to spend`],
-    ["es" as const, `Debes $${perDay - 5}. Puedes gastar`],
+    ["en" as const, `You owe $5. Yours to spend`],
+    ["es" as const, `Debes $5. Puedes gastar`],
   ])("says so, and that the money can be spent: %s", async (locale, says) => {
     const { show } = await mount(inDebt, locale)
     expect(dialog().textContent).toContain(says)
-    expect(dialog().textContent).toContain(`$${leaves}`)
-    await show(payEvening(unpaid(perDay + 20), 0, CONFIG))
+    expect(dialog().textContent).toContain(`$${cheapest}`)
+    await show(short(-20))
     expect(dialog().textContent).not.toContain(says.split(".")[1])
   })
 
@@ -183,7 +182,7 @@ describe("the shop over the game", () => {
     const owns = ["runningShoes"] as const
     await show({
       ...game(2 * price, { owns }),
-      spent: { mortgage: perDay, shop: price, wages: 0 },
+      spent: { shop: price, wages: 0 },
     })
     expect(shoes().textContent).toBe("Yours")
     expect(shoes().getAttribute("aria-disabled")).toBe("true")
@@ -702,7 +701,7 @@ describe("the shop over the game", () => {
       ...{ ...game(money, change), closedRooms: [first, second], reopensOn },
       junk: DUG,
       spent: {
-        ...{ mortgage: perDay, wages: 0 },
+        wages: 0,
         shop: Object.hasOwn(reopensOn, first) ? cheap : 0,
       },
     })

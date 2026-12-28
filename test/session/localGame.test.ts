@@ -176,8 +176,9 @@ describe("a game on this computer", () => {
     const asked = { line: "report", choices: ["goOn"] }
     expect(ana.takeInput).toHaveBeenLastCalledWith(asked)
     frame(STEP_MS)
-    const next = { line: "mortgage", choices: [] }
-    expect(ana.takeInput).toHaveBeenLastCalledWith(next)
+    expect(ana.takeInput).toHaveBeenLastCalledWith(
+      expect.objectContaining({ line: "shop", choices: [] }),
+    )
   })
 
   it("looks at the controls in every frame, so no quick press is missed", () => {

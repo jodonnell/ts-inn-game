@@ -5,7 +5,6 @@ import { eventsIn } from "./check/events"
 import { guestIn, isReason } from "./check/guests"
 import {
   type Is,
-  MOST_DAYS,
   MOST_MONEY,
   recordOf,
   areOf,
@@ -108,7 +107,6 @@ const stateIn = (world: World, config: Config): Is<GameState> => {
       listOf(recordOf<Tip>({ amount: whole(0, MOST_MONEY), paidAt: isStep })),
     ),
     spent: recordOf<GameState["spent"]>({
-      mortgage: whole(0, MOST_MONEY),
       shop: whole(0, MOST_MONEY),
       wages: whole(0, MOST_MONEY),
       stolen: maybe(whole(1, MOST_MONEY)),
@@ -123,7 +121,6 @@ const stateIn = (world: World, config: Config): Is<GameState> => {
         ({ inAll, onDay }) => onDay <= inAll,
       ),
     ),
-    paidUp: whole(-1, MOST_DAYS),
     wings: maybe(
       areOf(
         new Set(Object.keys(world.wings ?? {})),

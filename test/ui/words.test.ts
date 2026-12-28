@@ -16,7 +16,6 @@ import {
   CODE_PROBLEM_IDS,
   createWords,
   FRIEND_IDS,
-  LONGEST_LETTER,
   LONGEST_SENTENCE,
   MENU_IDS,
   PROBLEM_IDS,
@@ -67,19 +66,6 @@ describe.each(LOCALES)("the words in %s", (locale) => {
     expect(new Set(all).size).toBe(lineIds.length + choiceIds.length)
     // A missing one would show its key.
     for (const text of all) expect(text).toMatch(/^\S.+[.?!♪…—]$/)
-  })
-
-  it("have letters from the bank, of up to three sentences each, all of which fit", () => {
-    const letters = ([1, 2, 3] as const).map((id) => words.letter(id))
-    expect(new Set(letters.map(({ text }) => text)).size).toBe(letters.length)
-    for (const { text, signed } of letters) {
-      expect(text.match(/(?<!\bMr)[.?!](?=\s|$)/g)!.length).toBeLessThanOrEqual(
-        3,
-      )
-      expect(text.length).toBeLessThanOrEqual(LONGEST_LETTER)
-      const by = { en: /the bank$/, es: /el banco$/ }[locale]
-      expect(signed).toMatch(by)
-    }
   })
 
   it("have a player say they'll be right with a guest, in a sentence that fits over a head", () => {

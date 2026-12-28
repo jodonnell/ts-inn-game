@@ -387,7 +387,7 @@ describe("what comes at the end of the day, with a friend", () => {
     const goOn = { ...NO_INPUT, choice: "goOn" } as const
     state = tick(inn, state, { ann: goOn })
     const [ann, bob] = state.players
-    expect([ann.page, bob.page]).toEqual(["mortgage", undefined])
+    expect([ann.page, bob.page]).toEqual(["shop", undefined])
     expect(bob.reads).toBe(0)
   })
 })

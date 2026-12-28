@@ -471,7 +471,6 @@ export const es: Language = {
     noRoomTomorrow: "Lo siento, mañana estamos completos.",
     rightWithYou: "Enseguida estoy con usted.",
     goOn: "Continuar",
-    payMortgage: "Pagar {{amount}}",
     goodNight: "Buenas noches",
     goodBroom: "Una buena escoba",
     betterMop: "Una fregona mejor",
@@ -534,41 +533,19 @@ export const es: Language = {
     checkedOut: "Cuentas pagadas",
     nobody: "Hoy, nadie.",
   },
-  mortgage: {
-    title: "Gastos",
-    due: "A pagar",
-    have: "Tienes",
-    today: "Hipoteca",
-    wages: "Personal: Sally",
+  staff: {
+    sally: "Personal: Sally",
     lyle: "Personal: Lyle",
     ramona: "Personal: Ramona",
     mortimer: "Personal: Mortimer",
     auguste: "Personal: Auguste",
     before: "De los días anteriores",
-    paid: "Está todo pagado.",
   },
-  mortgageLeft: "Los otros {{amount}} se sumarán a lo de mañana.",
-  bankLeaves: "El banco te deja {{amount}} para llevar la posada.",
+  wagesLeft: "Los otros {{amount}} se sumarán a lo de mañana.",
   inDebt: "Debes {{amount}}. Puedes gastar",
-  mortgageTomorrow: "Hipoteca de mañana: {{amount}}",
   forecast: {
     rain: "Mañana lloverá.",
     thunderstorm: "Mañana habrá tormenta.",
-  },
-  bankWrites: "Una carta del banco",
-  bankLetters: {
-    1: {
-      text: "Nos dicen que esta noche no puede pagarlo todo. Le pasa a la mejor de las posadas. Tenga la bondad de enviar el resto mañana.",
-      signed: "Un cordial saludo, el banco",
-    },
-    2: {
-      text: "Otra vez falta dinero. Lo de ayer nos pareció un despiste, y ahora sospechamos que es una costumbre. Haga el favor de encontrarlo.",
-      signed: "Saludos, el banco",
-    },
-    3: {
-      text: "Hemos financiado gallineros mejor llevados y con sábanas más limpias. Tu posada es una pocilga, y tus cuentas también. Paga ya.",
-      signed: "Sin saludos, el banco",
-    },
   },
   shop: {
     ...{ title: "La tienda", have: "Tienes", yours: "Ya es tuyo" },

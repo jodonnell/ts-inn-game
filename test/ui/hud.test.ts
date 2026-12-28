@@ -1250,7 +1250,7 @@ it("has the money that guests have paid on all days", () => {
 it("has only the money that is left once some has been spent", () => {
   const paid = { guest: "pat", room: "room-1", stars: 4, reasons: [] }
   const payments = [{ ...paid, amount: 180, fullPrice: 180, paidAt: 7 }]
-  const spent = { mortgage: 60, shop: 30, wages: 10 }
+  const spent = { shop: 90, wages: 10 }
   const state = gameWith({ ann: { place: BY_DOOR } }, { payments, spent })
   expect(hudFor(state)?.money).toBe(80)
 })

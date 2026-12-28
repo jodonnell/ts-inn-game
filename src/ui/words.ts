@@ -1,5 +1,4 @@
 import i18next from "i18next"
-import type { LetterId } from "@/src/sim/letters"
 import type { Seat } from "@/src/shared/session/claimSeat"
 import type { DoorCards } from "@/src/render/innScene"
 import type { Clock } from "@/src/sim/clock"
@@ -36,11 +35,11 @@ import {
   type Undone,
   type Leaving,
   type ReportId,
-  type MortgageId,
   type HandId,
   type LyleId,
   type LyleNews,
   type ShopId,
+  type StaffId,
   type MenuId,
   type FriendId,
   type Sentences,
@@ -53,7 +52,6 @@ export {
   SAVE_PROBLEM_IDS,
   CODE_PROBLEM_IDS,
   FRIEND_IDS,
-  LONGEST_LETTER,
   LONGEST_SENTENCE,
 } from "./words/language"
 export type {
@@ -65,6 +63,7 @@ export type {
   RoomName,
   Undone,
   Leaving,
+  StaffId,
   MenuId,
 } from "./words/language"
 
@@ -124,27 +123,18 @@ export const createWords = (locale: Locale) => {
     choice: (id: SaidId, other: OtherRoom | null) =>
       i18n.t(`choice.${id}`, { ...other }),
     report: (id: ReportId) => i18n.t(`report.${id}`),
-    mortgage: (id: MortgageId) => i18n.t(`mortgage.${id}`),
+    staff: (id: StaffId | "before") => i18n.t(`staff.${id}`),
     /** Money that is to be had. */
     gain: (amount: number) => `+${money(amount)}`,
     /** Money that is to be spent. */
     cost: (amount: number) => (amount > 0 ? `-${money(amount)}` : money(0)),
     /** What is left of it once as much as can be has been paid of it. */
-    mortgageLeft: (amount: number) =>
-      i18n.t("mortgageLeft", { amount: money(amount) }),
-    /** What the inn has then, although it owes the bank more. */
-    bankLeaves: (amount: number) =>
-      i18n.t("bankLeaves", { amount: money(amount) }),
+    wagesLeft: (amount: number) =>
+      i18n.t("wagesLeft", { amount: money(amount) }),
     /** The same in the shop, over the money. */
     inDebt: (amount: number) => i18n.t("inDebt", { amount: money(amount) }),
-    /** What it will be for the next day, which isn't due yet. */
-    mortgageTomorrow: (amount: number) =>
-      i18n.t("mortgageTomorrow", { amount: money(amount) }),
     /** What the weather of the next day will be. */
     forecast: (id: Forecast) => i18n.t(`forecast.${id}`),
-    bankWrites: () => i18n.t("bankWrites"),
-    /** What the bank writes, and how it signs that. */
-    letter: (id: LetterId) => LANGUAGES[locale].bankLetters[id],
     shop: (id: ShopId) => i18n.t(`shop.${id}`),
     shelf: (id: ShelfId) => i18n.t(`shelf.${id}`),
     shelfPage: (id: ShelfId, at: Readonly<{ page: number; pages: number }>) =>
@@ -222,8 +212,6 @@ export const createWords = (locale: Locale) => {
           ...stockIn(stock),
         ]),
       }),
-    payMortgage: (amount: number) =>
-      i18n.t("choice.payMortgage", { amount: money(amount) }),
     reason: (reason: Reason) => i18n.t(`reason.${reason}`),
     stars: (stars: number) => i18n.t("stars", { stars }),
     checkingOut: (room: string) => i18n.t("checkingOut", { room }),

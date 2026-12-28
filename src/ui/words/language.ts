@@ -1,4 +1,3 @@
-import type { LetterId } from "@/src/sim/letters"
 import type { DoorCards } from "@/src/render/innScene"
 import type { Season, Weekday } from "@/src/sim/clock"
 import type { ExtraId, InnItemId, ItemId } from "@/src/sim/config"
@@ -172,17 +171,8 @@ export type ReportId =
   | "tomorrow"
   | "nobodyLeaves"
 
-/** What is said of what a day costs besides numbers. */
-export type MortgageId =
-  | "title"
-  | "due"
-  | "have"
-  | "today"
-  | "wages"
-  | "lyle"
-  | HandId
-  | "before"
-  | "paid"
+/** Who is paid in the evening. */
+export type StaffId = "sally" | Hand
 
 /** Who is hired by the day, but for Lyle, who has more to be said of him. */
 export type HandId = Exclude<Hand, typeof LYLE>
@@ -347,12 +337,6 @@ export const LONGEST_SENTENCE = 45
 export type Sentences = readonly string[]
 type Said<Id extends string> = Readonly<Record<Id, Sentences>>
 
-/** The most letters in what the bank writes, for it to fit beside or under the bill. */
-export const LONGEST_LETTER = 150
-
-/** What the bank writes, above all to who can't pay all of the mortgage, and how it signs that. */
-type Letter = Readonly<{ text: string; signed: string }>
-
 /** Every word in one language. Leaving any of it out is a type error. */
 export type Language = Readonly<{
   /** What a guest asks for is the last sentence, to be seen when they stop. */
@@ -361,15 +345,11 @@ export type Language = Readonly<{
   complaint: Said<Wrong>
   choice: Texts<Exclude<SaidId, EndId | HireId | MenuWareId>>
   report: Texts<ReportId>
-  mortgage: Texts<MortgageId>
-  mortgageLeft: string
-  bankLeaves: string
+  /** What each of the staff costs, and what they are owed from before. */
+  staff: Texts<StaffId | "before">
+  wagesLeft: string
   inDebt: string
-  mortgageTomorrow: string
   forecast: Texts<Forecast>
-  bankWrites: string
-  /** On the first evening in a row, the second, and all after that. */
-  bankLetters: Readonly<Record<LetterId, Letter>>
   shop: Texts<ShopId>
   /** What each of its shelves is for, and how one is called with something new to pay for. */
   shelf: Texts<ShelfId>

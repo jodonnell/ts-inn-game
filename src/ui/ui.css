@@ -1245,64 +1245,15 @@
   text-align: center;
 }
 
-/* Not due yet, so quieter than what is */
-.paper .tomorrow,
+/* Quieter than what is due */
 .paper .forecast {
   color: #6b4836;
   text-align: center;
 }
 
 /*
- * From the bank: on a paper of its own where there is room for it, with letters that
- * don't shrink with the sign.
- */
-.brass-sign:has(.bank-letter) {
-  --below: 10rem;
-}
-
-.bank-letter {
-  position: absolute;
-  top: calc(100% + 0.5rem);
-  left: 0;
-  display: grid;
-  width: 100%;
-  padding: 0.8em 1em;
-  border: 1px solid #b3a88f;
-  background: #fbfaf5;
-  box-shadow: 0 0.4rem 1rem rgb(0 0 0 / 50%);
-  box-sizing: border-box;
-  font-size: clamp(0.85rem, 2.4vw, 1.15rem);
-  line-height: 1.25;
-  white-space: normal;
-  gap: 0.5em;
-}
-
-.bank-letter > dt {
-  color: #7d2430;
-}
-
-.bank-letter > .signed {
-  text-align: right;
-}
-
-@media (orientation: landscape) {
-  .brass-sign:has(.bank-letter) {
-    --beside: clamp(9.5rem, 24vw, 19rem);
-    --below: 0rem;
-  }
-
-  .bank-letter {
-    top: 50%;
-    left: calc(100% + 0.5rem);
-    width: calc(var(--beside) - 0.5rem);
-    font-size: clamp(0.75rem, 1.3vw, 1.15rem);
-    translate: 0 -50%;
-  }
-}
-
-/*
- * The shelves of the shop: over the sign in a tall window, and else on its left. Like the
- * letter they don't shrink with it.
+ * The shelves of the shop: over the sign in a tall window, and else on its left. They
+ * don't shrink with it.
  */
 .brass-sign:has(.shelves) {
   --below: 5.25rem;
@@ -1531,21 +1482,6 @@
 .item button:focus-visible {
   outline: max(2px, var(--u) * 8) solid #85262c;
   outline-offset: calc(var(--u) * 4);
-}
-
-/* On the bill, as one of its lines */
-.paper .sale {
-  color: #2f5a3c;
-  grid-template-columns: 1fr auto;
-}
-
-.paper .sale dt {
-  grid-column: 1;
-}
-
-.paper .sale button {
-  margin-right: calc(var(--u) * 14);
-  padding-block: 0;
 }
 
 /* What the kitchen can make: see MenuTree.tsx */

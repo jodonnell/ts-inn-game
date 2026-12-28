@@ -89,7 +89,6 @@ const areEventsInTime: Rule = (_, state, config) => {
     state.troubles.day <= today + 1 &&
     (state.handyman?.day ?? 0) <= today &&
     (state.rewards ?? []).every(({ paidAt }) => paidAt <= step) &&
-    state.paidUp <= today &&
     (state.earned?.day ?? 0) <= today &&
     (state.parrot?.says?.since ?? 0) <= step &&
     state.guests.every(({ snack }) => (snack?.day ?? 0) <= today) &&

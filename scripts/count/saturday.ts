@@ -3,7 +3,7 @@ import { readSaveCode, writeSaveCode } from "@/src/save/code"
 import { clockAt, todayOf, weekdayOf } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { isBinLeftIn, lacksLeftIn } from "@/src/sim/faults"
-import { eveningBill, moneyOf } from "@/src/sim/money"
+import { moneyOf, wagesOf } from "@/src/sim/money"
 import { innWorld as inn } from "@/src/sim/rooms"
 import type { GameState } from "@/src/sim/state"
 import { beginGame, CAREFUL, morningAfter, playNext, type Crew } from "./games"
@@ -24,7 +24,7 @@ const momentOf = (when: Pick<GameState, "step">) => {
 /** What the player finds as they get up. */
 const describe = (state: GameState): string[] => {
   const today = todayOf(state, CONFIG)
-  const owed = eveningBill(state, today - 1, CONFIG).due
+  const owed = wagesOf(state, today - 1, CONFIG).due
   const rooms = Object.keys(inn.guestRooms).map((room) => {
     const guest = state.guests.find((each) => each.room === room)
     const key = state.keys[room]

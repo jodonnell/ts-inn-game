@@ -77,7 +77,7 @@ export type Player = Readonly<{
    * for how long they can't close that. It is missing while they read the report, and
    * once all is closed.
    */
-  page?: "mortgage" | "shop"
+  page?: "shop"
   /** What they have bought, in that order: see shop.ts. It is missing until they have. */
   owns?: readonly ItemId[]
   /**
@@ -977,12 +977,9 @@ export type GameState = Readonly<{
   junkSpent?: Readonly<{ wood: number; metal: number; paid: number }>
   /** What of all all money has been spent since the game began, and on what: see money.ts. */
   spent: Readonly<{
-    mortgage: number
     shop: number
     wages: number
     /** To buy anew what a thief has left with. It is missing until one has. */
     stolen?: number
   }>
-  /** The last day on whose evening the bank was paid all that it was owed, or -1. */
-  paidUp: number
 }>

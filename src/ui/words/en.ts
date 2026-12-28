@@ -467,7 +467,6 @@ export const en: Language = {
     noRoomTomorrow: "I'm sorry, we're full tomorrow.",
     rightWithYou: "I'll be right with you.",
     goOn: "Continue",
-    payMortgage: "Pay {{amount}}",
     goodNight: "Goodnight",
     goodBroom: "Good broom",
     betterMop: "Better mop",
@@ -530,41 +529,19 @@ export const en: Language = {
     checkedOut: "Checked out",
     nobody: "Nobody today.",
   },
-  mortgage: {
-    title: "Expenses",
-    due: "To pay",
-    have: "You have",
-    today: "Mortgage",
-    wages: "Staff: Sally",
+  staff: {
+    sally: "Staff: Sally",
     lyle: "Staff: Lyle",
     ramona: "Staff: Ramona",
     mortimer: "Staff: Mortimer",
     auguste: "Staff: Auguste",
     before: "From the days before",
-    paid: "It's all paid.",
   },
-  mortgageLeft: "The other {{amount}} will be added to tomorrow's.",
-  bankLeaves: "The bank leaves you {{amount}} to run the inn.",
+  wagesLeft: "The other {{amount}} will be added to tomorrow's.",
   inDebt: "You owe {{amount}}. Yours to spend",
-  mortgageTomorrow: "Tomorrow's mortgage: {{amount}}",
   forecast: {
     rain: "Rain tomorrow.",
     thunderstorm: "A thunderstorm tomorrow.",
-  },
-  bankWrites: "A letter from the bank",
-  bankLetters: {
-    1: {
-      text: "We hear that you can't pay us all of it tonight. It happens to the best of inns. Kindly send the rest tomorrow.",
-      signed: "Warm regards, the bank",
-    },
-    2: {
-      text: "Short again. We took yesterday for a slip, and now suspect that it was a habit. Do find our money.",
-      signed: "Regards, the bank",
-    },
-    3: {
-      text: "We have financed chicken coops with better managers and cleaner sheets. Your inn is a dump, and so is your bookkeeping. Pay up.",
-      signed: "No regards, the bank",
-    },
   },
   shop: {
     ...{ title: "The shop", have: "You have", yours: "Yours" },

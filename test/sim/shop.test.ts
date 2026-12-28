@@ -67,14 +67,15 @@ const ALL_OF_INN = innItemsIn(CONFIG)
 const ownedIn = ({ players }: GameState) => players.map(({ owns }) => owns)
 
 describe("the shop", () => {
-  it("comes after the mortgage, and holds the night up until they leave", () => {
+  it("comes after the report, and holds the night up until they leave", () => {
     const start = shopping(1000)
-    const players = start.players.map((each): Player => ({
-      ...{ ...each, page: "mortgage" },
-    }))
+    const players = start.players.map(({ page: _, ...each }): Player => {
+      void _
+      return each
+    })
     const came = step(
       { ...start, players },
-      { ann: { ...NO_INPUT, choice: "payMortgage" } },
+      { ann: { ...NO_INPUT, choice: "goOn" } },
     )
     expect(askedIn(came)).toMatchObject({ line: "shop", choices: [] })
     expect(isNight(came)).toBe(false)

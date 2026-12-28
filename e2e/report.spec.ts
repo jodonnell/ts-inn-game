@@ -4,7 +4,6 @@ import { CONFIG } from "@/src/sim/config"
 import { junkOf } from "@/src/sim/junk"
 import { amountFor } from "@/src/sim/money"
 import { type GameState } from "@/src/sim/state"
-import { createWords } from "@/src/ui/words"
 import { expect, type Page } from "@playwright/test"
 import { test } from "./helpers/fastGame"
 import { stepAt } from "./helpers/innView"
@@ -76,46 +75,22 @@ test("comes back after a reload until it is closed", async ({ page }) => {
   await expect(report(page)).toBeVisible()
   await canClose(page)
   await report(page).getByRole("button", { name: "Continue" }).click()
-  await expect(report(page)).toContainText("Mortgage")
-  await canClose(page)
-  const pay = `Pay $${CONFIG.mortgage.perDay}`
-  await report(page).getByRole("button", { name: pay }).click()
   await expect(report(page)).toContainText("The shop")
   await canClose(page)
   await report(page).getByRole("button", { name: "Goodnight" }).click()
   await expect(report(page)).toBeHidden()
 })
 
-/** The last evening on which the bill tells of the weather to come. */
+/** The last evening on which the report tells of the weather to come. */
 const STORM_NEXT =
   Math.max(...CONFIG.weather.map(({ from }) => Math.floor(from / (24 * 60)))) -
   1
-/** What the bank writes in Spanish on each evening in a row, and on which it is longest. */
-const LETTERS = ([1, 2, 3] as const).map(
-  (id) => createWords("es").letter(id).text,
-)
-const lengths = LETTERS.map(({ length }) => length)
-const LONGEST = lengths.indexOf(Math.max(...lengths))
-/**
- * The bill with all that it can have on it, tomorrow's weather too, too little money to pay
- * it, and the longest letter from the bank.
- */
-const LARGEST_BILL: GameState = {
+/** The report with all that the staff can cost, too little money for it, and tomorrow's weather. */
+const LARGEST_REPORT: GameState = {
   ...SAVED,
-  paidUp: STORM_NEXT - (LONGEST + 1),
   step: stepAt(STORM_NEXT * 24 + 22),
-  players: SAVED.players.map((each) => ({
-    ...{ ...each, page: "mortgage", inBed: STORM_NEXT },
-  })),
+  players: SAVED.players.map((each) => ({ ...each, inBed: STORM_NEXT })),
   handyman: { hired: [STORM_NEXT], random: 1, day: STORM_NEXT - 1 },
-}
-
-/** The same with something to sell for it. */
-const BILL_WITH_SALE: GameState = {
-  ...LARGEST_BILL,
-  junk: Object.fromEntries(
-    [...junkOf(innWorld).keys()].map((id) => [id, "gone"]),
-  ),
 }
 
 /** The shop with all that it can have, and no money, which is too little for all but Sally. */
@@ -127,7 +102,7 @@ const FULLEST_SHOP: GameState = {
     closedRooms: ["room-4", "room-5"],
     stormHit: { "room-4": 0, "room-5": 0 },
   },
-  spent: { ...SAVED.spent, mortgage: TAKEN },
+  spent: { ...SAVED.spent, shop: TAKEN },
 }
 
 /** The same with a kitchen, for which there are the menu, the chef and the bar to buy besides. */
@@ -161,27 +136,6 @@ const expectToFit = async (page: Page, width: number, height: number) => {
     .locator(".paper")
     .evaluate((it) => it.scrollHeight - it.clientHeight)
   expect(hidden).toBe(0)
-}
-
-/** The bank's letter is in the window, off the sign, and large enough to read. */
-const expectLetterToFit = async (page: Page, width: number, height: number) => {
-  const letter = report(page).locator(".bank-letter")
-  await expect(letter).toContainText(LETTERS[LONGEST])
-  const sign = (await report(page).boundingBox())!
-  const box = (await letter.boundingBox())!
-  expect(box.x).toBeGreaterThanOrEqual(8)
-  expect(box.y).toBeGreaterThanOrEqual(8)
-  expect(box.x + box.width).toBeLessThanOrEqual(width - 8)
-  expect(box.y + box.height).toBeLessThanOrEqual(height - 8)
-  const isBeside = box.x >= sign.x + sign.width
-  const isUnder = box.y >= sign.y + sign.height
-  expect(isBeside || isUnder).toBe(true)
-  const { hidden, size } = await letter.evaluate((it) => ({
-    hidden: it.scrollWidth - it.clientWidth,
-    size: parseFloat(getComputedStyle(it).fontSize),
-  }))
-  expect(hidden).toBe(0)
-  expect(size).toBeGreaterThanOrEqual(12)
 }
 
 /** Calls back with each page of the shop's shelves open, and tells what all of them say. */
@@ -258,23 +212,17 @@ for (const [width, height] of [
     )
   })
 
-  test(`the largest bill fits in a window of ${width} by ${height}`, async ({
+  test(`the report with all of the staff's costs fits in a window of ${width} by ${height}`, async ({
     page,
   }) => {
     await page.emulateMedia({ reducedMotion: "reduce" })
     await page.setViewportSize({ width, height })
-    await openSaved(page, "&locale=es", LARGEST_BILL)
+    await openSaved(page, "&locale=es", LARGEST_REPORT)
     await expect(report(page)).toContainText("Personal: Lyle")
     await expect(report(page)).toContainText("De los días anteriores")
-    await expect(report(page)).toContainText("El banco te deja")
-    await expect(report(page)).toContainText("Hipoteca de mañana")
+    await expect(report(page)).toContainText("se sumarán a lo de mañana")
     await expect(report(page)).toContainText("Mañana habrá tormenta.")
     await expectToFit(page, width, height)
-    await expectLetterToFit(page, width, height)
-    await openSaved(page, "&locale=es", BILL_WITH_SALE)
-    await expect(report(page)).toContainText("Vender madera y metal")
-    await expectToFit(page, width, height)
-    await expectLetterToFit(page, width, height)
   })
 
   test(`the fullest shop fits in a window of ${width} by ${height}`, async ({

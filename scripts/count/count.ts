@@ -10,7 +10,6 @@ import {
   playOn,
   PLAYERS,
   type Crew,
-  type Bank,
   type Evening,
   type Meals,
   type Plan,
@@ -47,11 +46,6 @@ import { printSaturday } from "./saturday"
  *   --digs=last         they dig in the cellar: last of all, first of what can wait, or only
  *   --tends-bar          they tend the bar in the evening, once they have one
  *   --set=a.b=1         another number in CONFIG, such as innShop.doormat.price=20
- *   --share=67          the mortgage of each day is only so much of it, in percent
- *   --cap=180           the mortgage of a day never gets higher than this
- *   --credit=40         and is so much higher for each wing and for the kitchen
- *   --per-room=10       and for each room that can be let. There are no such rules: the count
- *                       puts it right each morning, see Bank in games.ts
  *   --wings=2           with so many wings open, of 5 rooms each: for `chef` and `kitchen`
  *   --json=file         all that was counted, besides
  *   --at-once=4         so many games side by side, each in a process of its own: only on a
@@ -190,8 +184,6 @@ export type Spec = Readonly<{
   tendsBar?: true
   /** Other numbers in CONFIG, by their paths. */
   sets: Readonly<Record<string, number>>
-  /** The most that the mortgage of a day comes to. */
-  bank?: Bank
   /** All that is paid once is to be had for nothing. */
   isFree?: true
 }>
@@ -201,18 +193,8 @@ let first: Readonly<{ key: string; day: ReturnType<typeof beginGame> }> | null =
   null
 
 export const playGame = (spec: Spec): Game => {
-  const {
-    player,
-    players,
-    plan,
-    seed,
-    lastDay,
-    digs,
-    tendsBar,
-    sets,
-    isFree,
-    bank,
-  } = spec
+  const { player, players, plan, seed, lastDay, digs, tendsBar, sets, isFree } =
+    spec
   const all = {
     ...(isFree && Object.fromEntries(pricesInAll().map((path) => [path, 0]))),
     ...sets,
@@ -233,7 +215,7 @@ export const playGame = (spec: Spec): Game => {
   if (first?.key !== key) first = { key, day: beginGame(seed, crew) }
   const evenings = playOn(
     ...([first.day, crew] as const),
-    { plan: planOf(plan), seed, lastDay, bank },
+    { plan: planOf(plan), seed, lastDay },
     ...([
       CONFIG,
       (of: Readonly<Record<string, number>>) => {
@@ -474,16 +456,6 @@ export const count = async (args: readonly string[], playAll: PlayAll) => {
   const [until = "5"] = flag("until")
   const lastDay = Number(until)
   const [digs] = flag("digs") as Digs[]
-  const numberOf = (name: string) =>
-    flag(name).length > 0 ? Number(flag(name)[0]) : undefined
-  const bank: Bank = {
-    ...{
-      share: numberOf("share"),
-      cap: numberOf("cap"),
-      credit: numberOf("credit"),
-    },
-    perRoom: numberOf("per-room"),
-  }
   const specsFor = (player: PlayerKind, plan: string, isFree = false) =>
     all.map((seed): Spec => ({
       ...{ player, plan, seed, lastDay },
@@ -491,7 +463,6 @@ export const count = async (args: readonly string[], playAll: PlayAll) => {
       ...(digs && { digs }),
       ...(flags.includes("--tends-bar") && { tendsBar: true as const }),
       ...(isFree && { isFree }),
-      bank,
       sets: Object.fromEntries(
         flag("set").map((each) => {
           const [path, value] = each.split("=")

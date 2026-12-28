@@ -9,7 +9,7 @@ import { rainIn, type Spell } from "./storm"
 
 /*
  * What the weather of later days does to the inn, besides the mud: see mud.ts. A
- * thunderstorm can put the power out, once. The bill of the evening before tells of it.
+ * thunderstorm can put the power out, once. The report of the evening before tells of it.
  * How strong it is and when it strikes is in storm.ts, and what the storm of the
  * first day does in stormDamage.ts.
  */

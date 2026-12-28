@@ -23,7 +23,7 @@ import {
 } from "./hiring"
 import { hasOnMenu, MENU } from "./menu"
 import { spend, stockOf, type Stock } from "./junk"
-import { eveningBill, moneyOf, mortgageOf } from "./money"
+import { moneyOf } from "./money"
 import {
   nextRepair,
   saleOf,
@@ -38,7 +38,7 @@ import type { World } from "./world"
  * The shop, which players can buy from before they go to sleep, all with the money of the
  * inn. Some of it is for whoever buys it, once and for good. The rest is for the inn, and
  * is bought once for all players: things that it has for good, repairs, and wings. What Sally
- * is paid more for costs nothing there, but goes on each evening's bill from the next one
+ * is paid more for costs nothing there, but is paid each evening from the next one
  * on, until it is taken back in the same place: see extras.ts. So it is with the handyman,
  * who is hired and let go there: see hiring.ts. The shop also buys what the junk in the
  * cellar gave, but for what repairs still need.
@@ -148,9 +148,6 @@ type Shop = Pick<
   | "junk"
   | "junkSpent"
 >
-
-/** What the bill of an evening goes by, and what there is to sell for it. */
-type Bills = Parameters<typeof eveningBill>[0] & Parameters<typeof saleOf>[1]
 
 /** What there is on its shelves goes by this. */
 type Sold = Pick<
@@ -343,7 +340,7 @@ export const leavesFor = (
 }
 
 /**
- * What it costs as it is picked. What the staff is paid is only on the evening's bill, and
+ * What it costs as it is picked. What the staff is paid is only due each evening, and
  * what is sold costs nothing.
  */
 const priceOf = (ware: Ware): number => ("price" in ware ? ware.price : 0)
@@ -402,16 +399,14 @@ export const buyableFor = (
 
 /**
  * The players once something is bought. What another in the shop is about to press may be
- * gone, something else, or too dear by now, so nobody there can press for a moment. So it is
- * with the bill once something is sold for it.
+ * gone, something else, or too dear by now, so nobody there can press for a moment.
  */
 const heldBack = (
   players: readonly Player[],
   { closeSteps }: Config,
-  page: Player["page"] = "shop",
 ): readonly Player[] =>
   players.map((each) =>
-    each.page === page ? { ...each, reads: closeSteps } : each,
+    each.page === "shop" ? { ...each, reads: closeSteps } : each,
   )
 
 /** The laundry once there are more spare sheets and towels, which come to their shelves. */
@@ -535,44 +530,6 @@ export const buy = <T extends Shop>(
   return {
     ...withWare(state, playerId, ware, day, config),
     spent: { ...spent, shop: spent.shop + priceOf(ware) },
-  }
-}
-
-/**
- * What wood and metal can be sold for on the page of the bill, if there isn't enough money
- * for all of it, or null.
- */
-export const saleForBill = (
-  world: World,
-  state: Bills,
-  day: number,
-  config: Config,
-): Sale | null => {
-  const sale = saleOf(world, state, config)
-  const isShort = eveningBill(state, day, config).left > 0
-  return isShort && sale.pays > 0 ? sale : null
-}
-
-/**
- * The same once that is sold, unless another has just done so. It goes to the bank at once,
- * so that the bill is that much less, whatever the bank would leave the inn. Only what is
- * over then is money.
- */
-export const sellForBill = <T extends Shop & Bills>(
-  world: World,
-  state: T,
-  day: number,
-  config: Config,
-): T => {
-  const sale = saleForBill(world, state, day, config)
-  if (!sale) return state
-  const { spent } = state
-  const { due } = mortgageOf(state, day, config)
-  const mortgage = spent.mortgage + Math.min(sale.pays, due)
-  return {
-    ...{ ...state, ...spend(state, sale.sells, sale.pays) },
-    spent: { ...spent, mortgage },
-    players: heldBack(state.players, config, "mortgage"),
   }
 }
 

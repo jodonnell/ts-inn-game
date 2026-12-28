@@ -224,17 +224,15 @@ const createEarsIn = ({
 
   /**
    * As the report on their day is revealed to them, each payment is rung up, and the
-   * bell of the desk rings once they can close it. What they spend after it is rung
-   * up too.
+   * bell of the desk rings once they can close it. What the staff is paid as
+   * it closes, and what they spend after it, is rung up too.
    */
   const revealed = (last: GameState, state: GameState): Sound | null => {
     const [before, after] = [last, state].map(({ players }) =>
       players.find(({ id }) => id === playerId),
     )
-    if (before?.page) {
+    if (before?.page || after?.page)
       return moneyOf(state) < moneyOf(last) ? "register" : null
-    }
-    if (after?.page) return null
     const [then, now] = [before?.reads, after?.reads]
     if (then === undefined || now === undefined || now >= then) return null
     if (now === 0) return "bell"
