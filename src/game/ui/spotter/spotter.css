@@ -1,0 +1,83 @@
+/* The desk of who watches, and what little who walks is told. */
+
+.spotter-left {
+  position: fixed;
+  top: 1rem;
+  left: 50%;
+  transform: translateX(-50%);
+  color: #f0e2cc;
+  text-shadow: 0 1px 3px #000;
+}
+/* It is hurry enough to be hunted. */
+.spotter .town-clock {
+  display: none;
+}
+.spotter-desk .lines {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(rgb(0 0 0 / 0.22) 0 1px, transparent 1px 3px),
+    radial-gradient(transparent 55%, rgb(0 0 0 / 0.6));
+  backdrop-filter: grayscale(0.75) contrast(1.15) brightness(1.25);
+  animation: spotter-cut 0.35s;
+}
+@keyframes spotter-cut {
+  from {
+    background-color: #b8c8c0;
+  }
+}
+.spotter-desk h1 {
+  position: fixed;
+  top: 1rem;
+  left: 1rem;
+  font: 1.3rem monospace;
+  color: #e8f0ea;
+}
+.spotter-desk h1 b {
+  color: #e2483a;
+}
+.spotter-desk nav {
+  position: fixed;
+  bottom: 1rem;
+  left: 1rem;
+  right: 1rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.spotter-desk button,
+.spotter-end button,
+.spotter-start a {
+  padding: 0.5em 0.8em;
+  border: 1px solid #7d9088;
+  background: #10181a;
+  color: #e8f0ea;
+  font: 0.95rem monospace;
+  cursor: pointer;
+}
+.spotter-desk button[aria-pressed="true"] {
+  background: #e8f0ea;
+  color: #10181a;
+}
+.spotter-desk .ring {
+  position: fixed;
+  bottom: 5.5rem;
+  left: 1rem;
+  border-color: #e2a03a;
+}
+.spotter-desk .ring:disabled {
+  opacity: 0.5;
+}
+.spotter-end,
+.spotter-start {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 1rem;
+  background: rgb(6 9 12 / 0.86);
+  color: #f0e2cc;
+  text-align: center;
+}

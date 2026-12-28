@@ -26,6 +26,7 @@ import {
 } from "@/src/outside/town/session/streetControls"
 import { createZoom } from "./session/zoom"
 import { startRefuge } from "./refugeGame"
+import { startSpotter } from "./spotterGame"
 import { showPoses } from "./showPoses"
 import { isBellRung } from "./sim/bell"
 import { firstBarNight } from "./sim/barTryOut"
@@ -282,6 +283,7 @@ const stroll = () => {
  * `?event=town-bad-air` begins shortly before the air at the inn gets bad, and `town-no-air`
  * before there is none left. `town-surge` begins shortly before a surge is told of: see airTryOut.ts.
  * `town-fever-late` begins some hours before it is too late for a guest who is ill.
+ * `?event=spotter` is one for two, in which one walks and the other watches: see spotterGame.ts.
  * `?event=diner` is no game of the inn at all, but one of its own: see refugeGame.ts.
  * With `&hour=10` a night and a stroll begin at that hour of the day, to see what it looks like then.
  * With `&weather=rain`, `storm` or `dry` the town, a night, a first trip and a stroll have that
@@ -705,6 +707,8 @@ export const startGame = (reload = () => window.location.reload()) => {
   if (poses !== null) return showPoses(Number(poses) || 1)
   if (searchParams().get("event") === "diner")
     return startRefuge(reload, isBrowserTest())
+  if (searchParams().get("event") === "spotter")
+    return startSpotter(reload, isBrowserTest())
   const controls = createControls([
     createKeyboard(),
     createMouse(),
