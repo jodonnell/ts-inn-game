@@ -43,7 +43,7 @@ const isSmall = (what: LootId): what is SmallThing =>
   Object.hasOwn(FAVORS.pays, what)
 
 /** Nobody leaves before this on their last morning, in minutes after midnight. */
-const LEAVES = 8 * 60
+export const LEAVES = 8 * 60
 
 export type Favor = Readonly<{
   guest: string
@@ -55,6 +55,17 @@ export type Favor = Readonly<{
   /** and since which step they have said something about that. */
   said?: number
 }>
+
+/** Until when there is time for it: a day, or until they may leave if that is sooner. */
+export const timeFor = (
+  { since }: Favor,
+  { checksOut }: Guest,
+  config: Config,
+): number =>
+  Math.min(
+    timeOf({ step: since }, config) + FAVORS.lasts,
+    checksOut * MINUTES_PER_DAY + LEAVES,
+  )
 
 const isNear = (
   world: World,

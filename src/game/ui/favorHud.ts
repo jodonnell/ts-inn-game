@@ -1,7 +1,7 @@
-import { dayOf, minutesIntoDay, stepsIn, timeOf } from "@/src/sim/clock"
+import { dayOf, minutesIntoDay, timeOf } from "@/src/sim/clock"
 import type { Config } from "@/src/sim/config"
 import { findRoom, type World } from "@/src/sim/world"
-import { FAVORS, type SmallThing } from "@/src/game/sim/favors"
+import { timeFor, type SmallThing } from "@/src/game/sim/favors"
 import type { WholeState } from "@/src/game/sim/state"
 import { innHas, packAtHome } from "@/src/game/sim/storeroom"
 
@@ -41,10 +41,7 @@ export const favorHudOf = (
   const own = state.players.find((each) => each.id === id)
   if (!favor || !guest || guest.room === null || !own) return NOTHING
   const { what, since, over, said } = favor
-  const ends = timeOf(
-    { step: since + Math.round(stepsIn(FAVORS.lasts, config)) },
-    config,
-  )
+  const ends = timeFor(favor, guest, config)
   const isHere = findRoom(world, own.place) === findRoom(world, guest.place)
   const isSaying = state.step - (over ? (said ?? -SAYS) : since) < SAYS
   const how = over ?? (isSaying ? "asks" : "waits")

@@ -205,7 +205,7 @@ describe("a tip", () => {
     expect(after(took, 1).town!.tips).toBeUndefined()
   })
 
-  it("is about a place that one gets to, and not the same twice", () => {
+  it("is about a place that there is, and not the same twice", () => {
     const { map, owns } = state.town!
     const spots = mapOf(map).spots.map(({ id }) => id)
     const all = Array.from({ length: 5 }, () => 0).reduce<Town>(

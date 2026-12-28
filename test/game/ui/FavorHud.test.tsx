@@ -3,9 +3,12 @@ import { act, cleanup, render, screen } from "@testing-library/react"
 import { afterEach, describe, expect, it } from "vitest"
 import type { Picture } from "@/src/render/gameView"
 import { packOf } from "@/src/outside/town/sim/packing"
-import type { Favor } from "@/src/game/sim/favors"
+import { TOWN_CONFIG as CONFIG } from "@/src/game/sim/config"
+import { LEAVES, type Favor } from "@/src/game/sim/favors"
 import type { Town, WholeState } from "@/src/game/sim/state"
 import { TownHud } from "@/src/game/ui/TownHud"
+import { favorHudOf } from "@/src/game/ui/favorHud"
+import { dayOf, minutesIntoDay, timeOf } from "@/src/sim/clock"
 import { HOME_WORDS } from "@/src/game/ui/homeWords"
 import { innWorld } from "@/src/sim/rooms"
 import { createPictures } from "@/src/ui/pictures"
@@ -51,6 +54,22 @@ const mount = (state: WholeState) => {
 const saidBy = () => document.querySelector(".town-wants")?.textContent
 
 describe("what a guest asks for on the screen", () => {
+  it("says until when there is time: a day, or until they leave if that is sooner", () => {
+    const today = dayOf(timeOf(at, CONFIG), CONFIG)
+    const untilFor = (days: number) => {
+      const state = asks()
+      const guests = state.guests.map((each) =>
+        each.id === guest.id ? { ...each, checksOut: today + days } : each,
+      )
+      return favorHudOf(innWorld, { ...state, guests }, "ann", CONFIG).open!
+        .until
+    }
+    const hour = Math.floor(minutesIntoDay(timeOf(at, CONFIG), CONFIG) / 60)
+    expect(untilFor(3)).toEqual({ hour, isTomorrow: true })
+    expect(untilFor(1)).toEqual({ hour: LEAVES / 60, isTomorrow: true })
+    expect(LEAVES / 60).toBeLessThan(hour)
+  })
+
   it("is said by them, and is on the slip with their room", () => {
     mount(asks())
     expect(text.asks.comb).toContain(saidBy())

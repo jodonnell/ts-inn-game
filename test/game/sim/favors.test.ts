@@ -102,7 +102,7 @@ describe("asking", () => {
     expect(asked({ events: { wentOut } }).town!.favor).toBeUndefined()
   })
 
-  it("is only for something that one can get to by now", () => {
+  it("is for one of several things", () => {
     const whats = new Set(
       Array.from({ length: 30 }, (_, seed) => favorOf(asked({ seed })).what),
     )
