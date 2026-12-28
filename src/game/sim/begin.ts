@@ -1,7 +1,10 @@
+import { CALLER } from "@/src/sim/booked"
+import { withoutCall } from "@/src/sim/bookings"
 import { minutesIntoDay, stepsIn, timeOf } from "@/src/sim/clock"
 import { MINUTES_PER_DAY } from "@/src/shared/sim/pace"
 import type { Config } from "@/src/sim/config"
 import { gameFrom, type LaterDayOptions } from "@/src/sim/laterDay"
+import { soberedUp } from "@/src/sim/hangovers"
 import { withKitchen } from "@/src/sim/tryingOut"
 import { menuWith } from "@/src/sim/menu"
 import type { Guest } from "@/src/sim/state"
@@ -118,12 +121,12 @@ export const afternoonInTown = (
     ...(awake && { teller: awake.id }),
     ...{ residents: {}, carries: [], talks: {}, rests: [] },
   }
-  const { rings: _, ...phone } = state.phone
-  void _
+  const { rings, ...phone } = state.phone
   return {
     ...{ ...state, town },
     // It may go on at a later hour, by which nobody of the house has rung.
     phone: { ...phone, calls: phone.calls.filter(({ by }) => !by) },
+    ...(rings?.by === CALLER && { bookings: withoutCall(state.bookings) }),
     guests: state.guests.map((guest) => {
       if (guest === reads) return inTheirRoom(world, atRest(guest), now)
       return guest === awake ? seated(atRest(guest), seat, now) : guest
@@ -145,7 +148,13 @@ const eveningInTown = (
   const at = isDawning ? TOWN_CONFIG.newDay : asked
   const wait = (at - now + MINUTES_PER_DAY) % MINUTES_PER_DAY
   const left = Math.round(stepsIn(wait, TOWN_CONFIG))
-  return { ...afternoon, step: afternoon.step + left }
+  const step = afternoon.step + left
+  const later = timeOf({ ...afternoon, step }, TOWN_CONFIG)
+  // Nothing of the hours in between is played, so what has passed by then is said here.
+  const guests = afternoon.guests.map((each) =>
+    soberedUp(each, later, TOWN_CONFIG),
+  )
+  return { ...afternoon, step, guests }
 }
 
 /**

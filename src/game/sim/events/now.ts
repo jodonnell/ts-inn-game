@@ -55,22 +55,34 @@ export const walked = <T extends Walker>(
   return { who: next, doors, isThere: isAt(place, goal) && !through }
 }
 
-/** What a guest was about, which can't go on while they do as an event has them do. */
+/** What a guest was about, which can't go on while they do as the town has them do. */
 const LEFT_BEHIND: ReadonlySet<string> = new Set<keyof Guest>([
   ...(["doing", "abed", "seat", "says", "busyUntil"] as const),
   ...(["hungover", "shift", "cup", "noCoffee", "ill"] as const),
-  ...(["outing", "leavesMess"] as const),
+  ...(["outing", "leavesMess", "passed"] as const),
 ])
+/** What only who stays on waits for, or who is at the desk, or has them work here. */
+const OF_THEIR_STAY: ReadonlySet<string> = new Set<keyof Guest>([
+  ...(["wants", "breakfast", "doorLeft", "tipsy"] as const),
+  ...(["awaitsLuggage", "asksDown", "luggageDown"] as const),
+  ...(["answer", "kept", "promisedKey", "works"] as const),
+])
+
+const without = (guest: Guest, gone: ReadonlySet<string>) =>
+  Object.fromEntries(
+    Object.entries(guest).filter(([each]) => !gone.has(each)),
+  ) as Guest
 
 /** Somebody on their feet who has nothing else to do. */
 export const upAndAbout = (guest: Guest): Guest => {
-  const rest = Object.fromEntries(
-    Object.entries(guest).filter(([each]) => !LEFT_BEHIND.has(each)),
-  ) as Guest
   // Nobody rests on their feet.
   const tired = { ...guest.tired, isFalling: false }
-  return { ...rest, plan: "stay", tired }
+  return { ...without(guest, LEFT_BEHIND), plan: "stay", tired }
 }
+
+/** Somebody on their feet who goes for good, with nothing more to wait for here. */
+export const doneHere = (guest: Guest): Guest =>
+  without(upAndAbout(guest), OF_THEIR_STAY)
 
 /** The state with a guest who is so now. */
 export const withGuest = (state: WholeState, guest: Guest): WholeState => ({

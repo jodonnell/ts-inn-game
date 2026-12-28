@@ -20,6 +20,7 @@ import {
 import { stepBreakfast } from "./breakfastTime"
 import { TOWN_CONFIG } from "./config"
 import {
+  hungUp,
   released,
   stepBread,
   stepLeaver,
@@ -243,7 +244,7 @@ const stepInside = (
     ...([config, many] as const),
   )
   const breathed = stepNoAir(world, better, config)
-  const eventful = stepEvents(world, was, breathed, config)
+  const eventful = hungUp(stepEvents(world, was, breathed, config))
   const moved = stepResidents(world, eventful, wasNight, config)
   const cooks = isAtIt(moved, "auguste", config)
   const about = stepChefsBreakfast(world, moved, cooks, config)
