@@ -7,15 +7,25 @@ import type { EventsNow } from "./state"
 export const walkersOf = ({
   noMask,
   twoGroups,
+  visit,
 }: EventsNow = {}): readonly Guest[] =>
-  [noMask, ...(twoGroups?.ones ?? [])].flatMap((who) => {
-    if (!who) return []
-    const { id, look, place, through } = who
-    return [
-      {
-        ...{ ...AS_GUEST, id, look, place, room: null, plan: "leave" as const },
-        tired: { ...AS_GUEST.tired, isFalling: false },
-        ...(through && { through }),
-      },
-    ]
-  })
+  [noMask, ...(twoGroups?.ones ?? []), ...(visit?.ones ?? [])].flatMap(
+    (who) => {
+      if (!who) return []
+      const { id, look, place, through } = who
+      return [
+        {
+          ...{
+            ...AS_GUEST,
+            id,
+            look,
+            place,
+            room: null,
+            plan: "leave" as const,
+          },
+          tired: { ...AS_GUEST.tired, isFalling: false },
+          ...(through && { through }),
+        },
+      ]
+    },
+  )

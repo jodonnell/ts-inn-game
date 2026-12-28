@@ -2,6 +2,7 @@ import { farBetween } from "@/src/outside/combat/sim/yard/geometry"
 import type { Config } from "@/src/sim/config"
 import type { Player } from "@/src/sim/state"
 import { findRoom, type World } from "@/src/sim/world"
+import { isOut } from "../people"
 import type { WholeState } from "../state"
 import { canClean } from "./filter"
 import { eventLineOf, type EventLineId } from "./lines"
@@ -138,12 +139,16 @@ export const eventTalksOn = (
     )
   }
   const over = all.filter((each) => !isOn(each))
-  return over.reduce(
-    (now, [id, talk]) =>
-      NEW_EVENTS.reduce(
-        (each, { walkedOff }) => walkedOff?.(world, each, talk, config) ?? each,
-        withTalk(now, id, null),
-      ),
-    state,
-  )
+  // Whoever has lost the link has given no answer.
+  const isLost = (id: string) =>
+    !isOut(state, id) &&
+    state.players.some((each) => each.id === id && each.away)
+  return over.reduce((now, [id, talk]) => {
+    const left = withTalk(now, id, null)
+    if (isLost(id)) return left
+    return NEW_EVENTS.reduce(
+      (each, { walkedOff }) => walkedOff?.(world, each, talk, config) ?? each,
+      left,
+    )
+  }, state)
 }

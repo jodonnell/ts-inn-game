@@ -740,6 +740,7 @@ export const es: Language = {
     sawMouse: "Vio un ratón suelto por la posada.",
     heardDog: "Un perro no paraba de ladrar, y nadie hizo nada.",
     dogWalked: "Alguien sacó a pasear a su perro.",
+    unsettled: "Aquí pasó algo que preferiría olvidar.",
     favor: "Le consiguieron lo que había pedido.",
     takenIll: "Tuvo fiebre, y vinieron a llevarle.",
     nursed: "Tuvo fiebre, y le cuidaron hasta que se le pasó.",

@@ -4,7 +4,7 @@ export const EVENTS = {
   /** Something comes on so many days of a hundred, but never on the first of a game, */
   ...{ some: 50, fromDay: 1 },
   /** and none of those that were the last so many. */
-  apart: 5,
+  apart: 12,
 } as const
 
 /** What is told to everybody stays for so many steps. */
@@ -119,13 +119,119 @@ export const FEVER = {
   drives: 80,
 } as const
 
+/** A friend whom nobody sees: see halloway.ts. Times are in minutes after midnight. */
+export const HALLOWAY = {
+  comes: { from: 13 * 60, to: 15 * 60 },
+  /** It is asked for so many minutes, */
+  waits: 3 * 60,
+  /** and he leaves then, if he may stay, */
+  leaves: 20 * 60 + 30,
+  /** by a door that stands open for so many steps. */
+  // 3 seconds
+  door: 60,
+  /** What lies on his seat then. */
+  pays: 30,
+} as const
+
+/** Who comes in to ask for a room stands so far from the bell, from any door, and from another, in tiles. */
+export const STANDS = { fromDesk: 2.6, fromDoor: 2.5, apart: 3 } as const
+
 /** Two who both want a room: see twoGroups.ts. Times are in minutes after midnight. */
 export const TWO_GROUPS = {
   comes: { from: 15 * 60 + 30, to: 18 * 60 },
   offers: ["fuel", "food", "medicine", "metal"],
   /** They wait for so many minutes. */
   waits: 4 * 60,
-  /** They stand so far from the bell, from any door, and from each other, in tiles. */
-  ...{ fromDesk: 2.6, fromDoor: 2.5, apart: 3 },
   looks: 8,
+} as const
+
+/** Who comes in to ask for something looks like one of so many: see visit.ts. */
+export const VISIT = { looks: 8 } as const
+
+/** Who can't stand others: see onlyOne.ts. Times are in minutes after midnight. */
+export const ONLY_ONE = {
+  comes: { from: 11 * 60, to: 12 * 60 + 30 },
+  /** They wait for so many minutes, */
+  waits: 3 * 60,
+  /** and pay so much once it is late, */
+  pays: 160,
+  /** if nobody else has got a room until then. */
+  until: 22 * 60,
+} as const
+
+/** Who wants their money back: see receipt.ts. Times are in minutes after midnight. */
+export const RECEIPT = {
+  comes: { from: 15 * 60, to: 16 * 60 + 30 },
+  /** They stand there for so many minutes, */
+  waits: 4 * 60,
+  /** and tell another guest of it every so many. */
+  // 24 seconds
+  tells: 40,
+  wants: 45,
+} as const
+
+/** Who take the inn for a diner: see noDiner.ts. Times are in minutes after midnight. */
+export const NO_DINER = {
+  comes: { from: 6 * 60 + 40, to: 7 * 60 + 30 },
+  /** So many of them, who eat a portion each, */
+  many: 3,
+  /** and have waited for long enough by then: guests help themselves a little later. */
+  gone: 9 * 60 + 10,
+  /** They stand so far from the middle of the table at least, in tiles. */
+  fromTable: 1.6,
+  /** To a breakfast that stood there before them they sit down after so many minutes. */
+  // 19 seconds
+  patience: 30,
+} as const
+
+/** A guest's machine for air of their own: see ownAir.ts. Times are in minutes after midnight. */
+export const OWN_AIR = {
+  comes: { from: 10 * 60 + 30, to: 13 * 60 },
+  /** The generator burns so many times as much while it runs, */
+  burns: 3,
+  /** which it does until then. */
+  until: 20 * 60,
+  pays: 70,
+  /** It stands so far from where one comes in, and from its guest, in tiles. */
+  clear: 0.8,
+} as const
+
+/** The guests want somebody to stay in: see vote.ts. Times are in minutes after midnight. */
+export const VOTE = {
+  comes: { from: 9 * 60 + 30, to: 11 * 60 },
+  /** Somebody is to be in until then. */
+  until: 17 * 60,
+  /** What each of them pays for that, by then. */
+  pays: 20,
+  /** Whoever has lost the link while all others are out has so many steps to come back. */
+  // A minute, for as long as their place is kept
+  bears: 1200,
+} as const
+
+/** Who is to be walked to the pumps: see walkAlong.ts. Times are in minutes after midnight. */
+export const WALK_ALONG = {
+  comes: { from: 10 * 60 + 30, to: 12 * 60 + 30 },
+  /** Where they are to be collected, by the names of the parts of either map. */
+  to: ["pumps", "petrol"] as readonly string[],
+  /** They go alone if nobody has set out with them by then, */
+  until: 17 * 60,
+  /** and are back at the inn then. */
+  back: 19 * 60,
+  /** What they give for the company, and so many portions of water they drink without it. */
+  ...{ pays: 60, drinks: 2 },
+} as const
+
+/** Who counts the others by night: see oneTooMany.ts. Times are in minutes after midnight. */
+export const ONE_TOO_MANY = {
+  comes: { from: 22 * 60 + 30, to: 23 * 60 + 15 },
+  /** They knock at a door for so many steps, */
+  // 5 seconds
+  knocks: 100,
+  /** or listen at it for so many if one counts along, and half as many if two do, */
+  // 12 seconds
+  quiet: 240,
+  /** as near to them as this, in tiles. */
+  near: 4,
+  /** What they give for it. */
+  pays: 40,
 } as const

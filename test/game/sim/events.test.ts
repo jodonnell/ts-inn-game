@@ -51,14 +51,21 @@ describe("what goes wrong on the days of a game with a town", () => {
     }
   })
 
-  it("is never the same twice within six, and all of it comes", () => {
+  it("is something new for the first weeks, as often as later", () => {
+    const some = SEEDS.map((seed) => daysOf(seed, 24).flat().length / 24)
+    const share = some.reduce((sum, each) => sum + each, 0) / some.length
+    expect(share).toBeGreaterThan(0.4)
+  })
+
+  it("is never the same again before most others have been, and all of it comes", () => {
     for (const seed of SEEDS) {
       const ids = daysOf(seed)
         .flat()
         .map(({ id }) => id)
       ids.forEach((_, i) => {
-        const six = ids.slice(i, i + 6)
-        expect(new Set(six).size).toBe(six.length)
+        // One, and more than half of the others
+        const most = ids.slice(i, i + 1 + Math.ceil(TOWN_EVENTS.length / 2))
+        expect(new Set(most).size).toBe(most.length)
       })
       expect(new Set(ids).size).toBe(TOWN_EVENTS.length)
     }

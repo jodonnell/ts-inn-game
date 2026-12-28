@@ -1,4 +1,3 @@
-import { chance } from "@/src/outside/combat/sim/yard/chance"
 import { farBetween } from "@/src/outside/combat/sim/yard/geometry"
 import { isNight } from "@/src/sim/bedtime"
 import { dayOf, minutesIntoDay, timeOf, todayOf } from "@/src/sim/clock"
@@ -10,7 +9,8 @@ import { burnsInADay, TANK } from "../generator"
 import { sparedIn } from "../held"
 import { besideGenerator } from "../places"
 import type { WholeState } from "../state"
-import { told, upAndAbout, walked, withEvents, withGuest } from "./now"
+import { calledUp, freeGuests, oneOf } from "./guests"
+import { told, walked, withEvents, withGuest } from "./now"
 import { HOSE } from "./numbers"
 import type { Hose } from "./state"
 import type { TownEvent } from "./townEvent"
@@ -29,24 +29,16 @@ const isWorthIt = (state: WholeState) =>
   (state.town?.tank ?? 0) > 2 * mostOf(state)
 
 const start: TownEvent["start"] = (world, state, config) => {
-  const town = state.town!
-  const spared = sparedIn(town)
-  const all = state.guests.filter(
-    ({ id, room, plan }) =>
-      room !== null && plan === "stay" && !spared.includes(id),
-  )
-  if (all.length === 0 || !isWorthIt(state) || !besideGenerator(world, config))
+  const spared = sparedIn(state.town!)
+  const able = freeGuests(state).filter(({ id }) => !spared.includes(id))
+  const guest = oneOf(state, "hose", able)
+  if (!guest || !isWorthIt(state) || !besideGenerator(world, config))
     return state
-  const guest = all[chance(town.seed, "hose", state.step, all.length)]
-  // Out of bed, if they were in it.
-  const place = guest.abed
-    ? world.guestRooms[guest.room!].guestDestination
-    : guest.place
   const who: Hose = {
     ...{ who: guest.id, does: "goes", since: state.step },
     ...{ took: 0, most: mostOf(state), drops: [] },
   }
-  return withEvents(withGuest(state, { ...upAndAbout(guest), place }), {
+  return withEvents(withGuest(state, calledUp(world, guest)), {
     hose: who,
   })
 }

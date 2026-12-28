@@ -255,8 +255,8 @@ _Play: is one afraid for the inn while out? Does one leave something behind on p
 
 Chosen from the user's notes on 2026-12-28, to be built while they sleep. They can overturn any of it.
 
-- [ ] 6.1 **Eight more events,** made for this world as those of 3.12 are, each to upset a plan rather than to add a chore. The notes call events what
-      keeps the days fresh. Which ones is chosen by what upsets each part of a day: the desk, breakfast, the generator, a trip, the night.
+- [x] 6.1 **Eight more events,** made for this world as those of 3.12 are, each to upset a plan rather than to add a chore: Mr Halloway, the only one, the receipt, not a diner, air of their own, the vote,
+      collected at the pumps, and one too many. They are in `town-plan.md`. None comes again before twelve others have.
 - [x] 6.2 **Rounds and better guns from scrap.** Ambrose has a panel with all that he makes: rounds for metal, three steps for each gun and one for the knife. What each step
       does for a trip is in `raid.md`.
 - [x] 6.3 **More rooms, cheaply.** The east wing is won back by hand: the way in, the light in its hallway, then each of its five rooms, for wood and metal. Whoever lives at the inn takes one as it was found, and puts it

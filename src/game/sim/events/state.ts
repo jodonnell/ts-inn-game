@@ -101,6 +101,79 @@ export type TwoGroups = Readonly<{
   since: number
 }>
 
+/** The events in which somebody comes in who isn't a guest, and asks for something. */
+export const ASKING = ["onlyOne", "receipt", "noDiner"] as const
+export type Asking = (typeof ASKING)[number]
+
+/** Some who come in together, and what they are about: see visit.ts. The first of them speaks. */
+export type Visit = Readonly<{
+  of: Asking
+  ones: readonly (Walker & Readonly<{ id: string; look: number }>)[]
+  does: "comes" | "asks" | "goes"
+  since: number
+}>
+
+/** Nobody else is to get a room, for a guest who has paid for that: see onlyOne.ts. */
+export type OnlyOne = Readonly<{
+  guest: string
+  since: number
+  /** Who had a room before. */
+  others: readonly string[]
+}>
+
+/** A guest's machine for air of their own: see ownAir.ts. */
+export type OwnAir = Readonly<{
+  who: string
+  /** Where it stands in their room. */
+  at: Place
+  since: number
+  /** They have paid for what it burns. */
+  isPaid?: true
+}>
+
+/** The guests want somebody to stay in: see vote.ts. */
+export type Vote = Readonly<{
+  /** Who says so for all of them. */
+  who: string
+  /** They come down, stand near the door, or have been promised it. */
+  does: "comes" | "asks" | "trusts"
+  since: number
+  /** Who pays for that, once it has been kept. */
+  voters?: readonly string[]
+  /** Since when nobody has been in, while whoever has lost the link may still come back. */
+  aloneSince?: number
+}>
+
+/** A guest who is to be walked somewhere out there: see walkAlong.ts. */
+export type WalkAlong = Readonly<{
+  who: string
+  /**
+   * They come down, ask, wait for somebody to go out, are out there with them, have got there, or
+   * were left behind. Or they go alone.
+   */
+  does: "comes" | "asks" | "ready" | "walks" | "there" | "lost" | "alone"
+  since: number
+  /** Where they want to go. */
+  to: Point
+}>
+
+/** A guest who counts all others by night: see oneTooMany.ts. */
+export type Count = Readonly<{
+  who: string
+  /** The rooms that they haven't been at yet, in turn, and at how many they have. */
+  left: readonly string[]
+  did: number
+  /** They are on their way to the next door, or at it. */
+  does: "goes" | "knocks"
+  since: number
+  /** How far they are with that one, in steps of one who counts. */
+  work: number
+  /** Somebody counts along. */
+  isHelped?: true
+  /** They have been at one of the doors with nobody beside them. */
+  hasKnocked?: true
+}>
+
 /** The filter of the scrubber is full: see filter.ts. */
 export type Filter = Readonly<{
   since: number
@@ -133,6 +206,16 @@ export type Fever = Readonly<{
   goneAt?: number
 }>
 
+/** Somebody whom only a guest can see: see halloway.ts. */
+export type Halloway = Readonly<{
+  /** Whose friend he is, and which seat he has. */
+  friend: string
+  seat: string
+  /** The friend comes down, asks for something for him, he sits there, or he leaves. */
+  does: "comes" | "asks" | "sits" | "goes"
+  since: number
+}>
+
 export type EventsNow = Readonly<{
   talks?: Readonly<Record<string, EventTalk>>
   /** What was told last, to everybody. */
@@ -144,6 +227,15 @@ export type EventsNow = Readonly<{
   twoGroups?: TwoGroups
   filter?: Filter
   fever?: Fever
+  /** Guests on their way back to their rooms, once all is said: see guests.ts. */
+  homeward?: readonly string[]
+  halloway?: Halloway
+  visit?: Visit
+  onlyOne?: OnlyOne
+  ownAir?: OwnAir
+  vote?: Vote
+  walkAlong?: WalkAlong
+  count?: Count
 }>
 
 /** The guests who only do what an event has them do. */
@@ -151,8 +243,22 @@ export const heldByEvents = ({
   hose,
   wentOut,
   fever,
+  homeward = [],
+  halloway,
+  ownAir,
+  vote,
+  walkAlong,
+  count,
 }: EventsNow = {}): readonly string[] => [
   ...(hose && hose.does !== "hides" ? [hose.who] : []),
   ...(wentOut && wentOut.does !== "thanks" ? [wentOut.who] : []),
   ...(fever && fever.does !== "leaves" ? [fever.who] : []),
+  ...homeward,
+  ...(halloway?.does === "comes" || halloway?.does === "asks"
+    ? [halloway.friend]
+    : []),
+  ...(ownAir && !ownAir.isPaid ? [ownAir.who] : []),
+  ...(vote && vote.does !== "trusts" ? [vote.who] : []),
+  ...(walkAlong ? [walkAlong.who] : []),
+  ...(count ? [count.who] : []),
 ]

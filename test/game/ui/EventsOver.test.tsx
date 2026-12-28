@@ -245,3 +245,61 @@ describe("a guest with a fever", () => {
     }
   })
 })
+
+it("has on the slip what a guest was promised for the day, for as long as it holds", () => {
+  const { id: guest } = knocks.guests.find(({ room }) => room !== null)!
+  const promised = withTown(knocks, {
+    events: { onlyOne: { guest, since: knocks.step, others: [] } },
+  })
+  const show = mount(promised)
+  const slip = () => screen.queryByText(/pays to be the last/)
+  expect(slip()).not.toBeNull()
+  show(withTown(knocks, { events: {} }))
+  expect(slip()).toBeNull()
+})
+
+it("has on the slip that some wait for breakfast, until they go", () => {
+  const { place } = knocks.guests[0]
+  const waiting = (does: "asks" | "goes") =>
+    withTown(knocks, {
+      events: {
+        visit: {
+          ...{ of: "noDiner", does, since: knocks.step },
+          ones: [{ id: "visitor-1", look: 1, place }],
+        },
+      },
+    })
+  const show = mount(waiting("asks"))
+  const slip = () => screen.queryByText(/are waiting to be served/)
+  expect(slip()).not.toBeNull()
+  show(waiting("goes"))
+  expect(slip()).toBeNull()
+})
+
+it("has on the slip that somebody is to stay in, once that is promised", () => {
+  const { id: who } = knocks.guests[0]
+  const asked = { who, does: "asks", since: knocks.step } as const
+  const show = mount(withTown(knocks, { events: { vote: asked } }))
+  const slip = () => screen.queryByText(/has to stay in until/)
+  expect(slip()).toBeNull()
+  const vote = { ...asked, does: "trusts", voters: [who] } as const
+  show(withTown(knocks, { events: { vote } }))
+  expect(slip()).not.toBeNull()
+})
+
+it("has on the slip who comes along with whoever goes out next, until they have", () => {
+  const { id: who } = knocks.guests.find(({ room }) => room !== null)!
+  const walk = (does: "asks" | "ready" | "walks") =>
+    withTown(knocks, {
+      events: {
+        walkAlong: { who, does, since: knocks.step, to: { x: 0, y: 0 } },
+      },
+    })
+  const show = mount(walk("asks"))
+  const slip = () => screen.queryByText(/is coming along to the pumps/)
+  expect(slip()).toBeNull()
+  show(walk("ready"))
+  expect(slip()).not.toBeNull()
+  show(walk("walks"))
+  expect(slip()).toBeNull()
+})

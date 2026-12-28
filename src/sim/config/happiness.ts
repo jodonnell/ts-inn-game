@@ -68,6 +68,8 @@ export const HAPPINESS = {
     /** A dog barked for long near them, and theirs was taken for a walk. Once each. */
     heardDog: -1,
     dogWalked: 1,
+    /** Something went on at the inn that they didn't care for. It counts once. */
+    unsettled: -1,
     /** They were given a small thing that they had asked for. It counts once. */
     favor: 1,
     /** They fell ill, and had to be taken away, or were nursed until they were well. */

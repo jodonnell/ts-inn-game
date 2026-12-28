@@ -46,6 +46,7 @@ import { stepEvents } from "./events/draw"
 import { stepCleaning } from "./events/filter"
 import { neededOutside } from "./events/fever"
 import { withSought } from "./events/seeking"
+import { withWalked } from "./events/walkAlong"
 import { stepGenerator } from "./generator"
 import { building } from "./projects"
 import type { Town } from "./state"
@@ -177,7 +178,7 @@ const stepInn = (
   if (Object.keys(known).length === 0) return inn(before, inputs, config)
   const next: WholeState & Hints = inn({ ...before, ...known }, inputs, config)
   const { keptSeats: _, isUpElsewhere: __, badAir: ___, ...others } = next
-  const { atInn: ____, hearing: _____, ...rest } = others
+  const { hearing: ____, atInn: _____, ...rest } = others
   void [_, __, ___, ____, _____]
   return rest
 }
@@ -366,7 +367,7 @@ const stepOutside = (
   return goingOut({
     state: comingIn(
       world,
-      withStoriesOut(withSought(next), config),
+      withStoriesOut(withWalked(world, withSought(next)), config),
       goIn,
       inputs,
       config,

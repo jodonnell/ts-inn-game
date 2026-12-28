@@ -191,7 +191,12 @@ export type StreetHud = Readonly<{
     line: number
   }> | null
   /** The same of a guest of the inn who sat out there. */
-  stray: Readonly<{ does: Freed["does"]; line: number }> | null
+  stray: Readonly<{
+    does: Freed["does"]
+    line: number
+    /** They are on their way to where they are walked, or there. */
+    walked?: "along" | "there"
+  }> | null
 }>
 
 export const worthOf = (all: readonly LootId[]) =>
@@ -294,6 +299,14 @@ const TOLD = 160
 const carried = (what: LootId | undefined): CarriedThing | null =>
   CARRIED.find((each) => each === what) ?? null
 
+/** Whether whoever comes along is walked somewhere, and nothing has come between. */
+const walkedIn = ({
+  stray,
+}: Night): Pick<NonNullable<StreetHud["stray"]>, "walked"> =>
+  stray?.to && stray.does === "follows"
+    ? { walked: stray.isThere ? "there" : "along" }
+    : {}
+
 /** More lines than there are for anything: whoever shows it goes round by how many there are. */
 const MANY = 12
 /** For so long keys are told of, in steps. */
@@ -315,6 +328,7 @@ export const streetHudOf = (
   const left = night.errands?.find(
     ({ leftAt }) => leftAt !== undefined && step - leftAt < TOLD,
   )
+  const straySays = saysOf(night, "stray", step, MANY)
   const isInDoor = own && !own.down && isIn(own, map.home.door)
   return {
     clock: clockIn(map, yard, night, id),
@@ -338,6 +352,6 @@ export const streetHudOf = (
           : "in",
     isNew: !night.first && town.nights <= 1 && step - night.began < NEW,
     captive: captiveSays && { who: night.captive!.who, ...captiveSays },
-    stray: saysOf(night, "stray", step, MANY),
+    stray: straySays && { ...straySays, ...walkedIn(night) },
   }
 }

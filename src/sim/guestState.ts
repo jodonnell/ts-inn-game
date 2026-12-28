@@ -496,6 +496,8 @@ export type Memories = Readonly<{
   heardDog?: true
   /** A player has taken their dog for a walk. It is missing until then, and stays. */
   dogWalked?: true
+  /** Something went on at the inn that they didn't care for: see events/ in src/game/sim. */
+  unsettled?: true
   /** They were given a small thing that they had asked for. */
   favor?: true
   /**

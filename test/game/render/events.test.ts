@@ -4,9 +4,9 @@ import { Box3, Vector3 } from "three"
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
 import { createEventsView } from "@/src/game/render/events"
 import { createFeverView } from "@/src/game/render/fever"
-import { besideGenerator, pieceIn } from "@/src/game/sim/places"
+import { besideGenerator, lobbySeats, pieceIn } from "@/src/game/sim/places"
 import { eventInTown } from "@/src/game/sim/events/tryOut"
-import type { Fever, Hose, Pantry } from "@/src/game/sim/events/state"
+import type { Fever, Halloway, Hose, Pantry } from "@/src/game/sim/events/state"
 import { FILTER } from "@/src/game/sim/events/numbers"
 import type { WholeState } from "@/src/game/sim/state"
 import { createInnScene, type InnScene } from "@/src/render/innScene"
@@ -108,6 +108,46 @@ it("has more and more of what comes out of the filter before the scrubber", () =
   expect(all.max.y).toBeLessThan(0.3)
   expect(all.max.z).toBeGreaterThan(front)
   expect(seen(withAt(begun(), beside("scrubber")), "out of")).toEqual([])
+})
+
+it("has a hat on the seat of who isn't there, and a glass of water once he has one", () => {
+  const chair = lobbySeats(innWorld).find(({ kind }) => kind === "armchair")!
+  const friend = begun().guests[0].id
+  const withHim = (does: Halloway["does"]) =>
+    withAt(
+      withTown(begun(), {
+        events: { halloway: { friend, seat: chair.id, does, since: 1 } },
+      }),
+      lobby,
+    )
+  const [hat] = seen(withHim("asks"), "hat of nobody")
+  const middle = hat.getCenter(new Vector3())
+  const { x, z } = toSpace(chair.down, 0, CONFIG)
+  expect(Math.hypot(middle.x - x, middle.z - z)).toBeLessThan(0.4)
+  // On the cushion, and not in it
+  expect(hat.min.y).toBeGreaterThan(0.3)
+  expect(seen(withHim("asks"), "glass of nobody")).toEqual([])
+  const [glass] = seen(withHim("sits"), "glass of nobody")
+  expect(glass.intersectsBox(hat)).toBe(false)
+  for (const does of ["comes", "goes"] as const)
+    expect(seen(withHim(does), "hat of nobody")).toEqual([])
+})
+
+it("has a guest's machine on the floor of their room, for as long as it runs", () => {
+  const { id: who, room } = begun().guests.find((each) => each.room !== null)!
+  const at = innWorld.guestRooms[room!].interiorEntrance
+  const runs = withAt(
+    withTown(begun(), { events: { ownAir: { who, at, since: 1 } } }),
+    at,
+  )
+  const [machine, ...others] = seen(runs, "air of their own")
+  expect(others).toEqual([])
+  expect(Math.abs(machine.min.y)).toBeLessThan(0.02)
+  const middle = machine.getCenter(new Vector3())
+  const { x, z } = toSpace(at, 0, CONFIG)
+  expect(Math.hypot(middle.x - x, middle.z - z)).toBeLessThan(0.3)
+  expect(seen(withAt(begun(), at), "air of their own")).toEqual([])
+  expect(seen(withAt(runs, lobby), "air of their own")).toEqual([])
 })
 
 describe("who is ill", () => {

@@ -15,6 +15,7 @@ import { mapOf } from "@/src/outside/town/sim/theMap"
 import { placeNameOf } from "@/src/outside/town/ui/townHud"
 import { numberOf } from "@/src/ui/hud/places"
 import { worldOf } from "@/src/sim/wings"
+import type { ReminderId } from "./eventWords"
 import type { World } from "@/src/sim/world"
 
 /* What is to be shown over the inn of what the day brought, worked out from the state. */
@@ -44,6 +45,8 @@ export type EventsHud = Readonly<{
   filter: Readonly<{ is: "coughs" | "stands"; clean: number }> | null
   /** Who isn't back from a walk, once it is told: the number of their room, and about where. */
   missing: Readonly<{ room: string; place: string | null }> | null
+  /** What is to be kept in mind for as long as it holds, and the number of the room that it is of. */
+  reminders: readonly Readonly<{ id: ReminderId; room: string | null }>[]
   /** Who is ill, for as long as they wait for medicine. */
   fever: Readonly<{
     room: string
@@ -112,6 +115,28 @@ const missingIn = (
   return { room: numberOf(world, room), place }
 }
 
+const remindersIn = (
+  world: World,
+  { town, guests }: WholeState,
+): EventsHud["reminders"] => {
+  const { onlyOne, visit, ownAir, vote, walkAlong } = town?.events ?? {}
+  const roomOf = (who: string | undefined) =>
+    guests.find(({ id }) => id === who)?.room
+  const room = roomOf(onlyOne?.guest)
+  const walks = walkAlong?.does === "ready" && roomOf(walkAlong.who)
+  return [
+    ...(room ? [{ id: "onlyOne" as const, room: numberOf(world, room) }] : []),
+    ...(visit?.of === "noDiner" && visit.does === "asks"
+      ? [{ id: "noDiner" as const, room: null }]
+      : []),
+    ...(ownAir ? [{ id: "ownAir" as const, room: null }] : []),
+    ...(vote?.voters ? [{ id: "vote" as const, room: null }] : []),
+    ...(walks
+      ? [{ id: "walkAlong" as const, room: numberOf(world, walks) }]
+      : []),
+  ]
+}
+
 const feverIn = (
   world: World,
   state: WholeState,
@@ -154,7 +179,7 @@ export const eventsHudOf = (
   const own = players.find((each) => each.id === id)
   if (!town?.events || !own || isOut(state, id)) return null
   const world = worldOf(inn, state)
-  const { talks, note, noMask } = town.events
+  const { talks, note, noMask, count } = town.events
   const talk = talks?.[id]
   const act = actOf(world, state, own, TOWN_CONFIG)
   return {
@@ -165,6 +190,14 @@ export const eventsHudOf = (
     sayings: [
       ...(noMask ? saidBy(world, state, noMask) : []),
       ...sentAwayIn(town.events),
+      ...(count?.does === "knocks"
+        ? [
+            {
+              ...{ who: count.who, number: count.did + 1 },
+              says: "counts" as const,
+            },
+          ]
+        : []),
     ],
     note: note
       ? {
@@ -174,6 +207,7 @@ export const eventsHudOf = (
       : null,
     missing: missingIn(world, state),
     filter: filterIn(state),
+    reminders: remindersIn(world, state),
     fever: feverIn(world, state, id),
   }
 }

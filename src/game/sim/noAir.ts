@@ -13,6 +13,7 @@ import { DAY } from "@/src/outside/town/sim/hours"
 import type { LootId } from "@/src/outside/town/sim/place"
 import { AIR, airIs, withAir } from "./air"
 import { doneHere, withEvents } from "./events/now"
+import { seenOff } from "./events/visit"
 import { inBed, lettingGo } from "./leaving"
 import { beforeOf } from "./meanwhile"
 import { isOut } from "./people"
@@ -101,18 +102,37 @@ const leaving = (guest: Guest): Guest => ({
   plan: "leave",
 })
 
+/**
+ * What goes on no more once these have gone. Who is out for a walk comes back from it as ever, and
+ * the door shuts behind who is leaving already.
+ */
+const endingWith = (
+  { town }: WholeState,
+  isGone: (id: string) => boolean,
+): Parameters<typeof withEvents>[1] => {
+  const { wentOut, walkAlong, halloway, homeward } = town!.events ?? {}
+  const left = homeward?.filter((id) => !isGone(id)) ?? []
+  return {
+    ...{ hose: undefined, noMask: undefined, twoGroups: undefined },
+    ...{ onlyOne: undefined, ownAir: undefined, vote: undefined },
+    ...{ count: undefined, homeward: left.length > 0 ? left : undefined },
+    ...(halloway?.does !== "goes" && { halloway: undefined }),
+    ...(wentOut && isGone(wentOut.who) && { wentOut: undefined }),
+    ...(walkAlong && isGone(walkAlong.who) && { walkAlong: undefined }),
+  }
+}
+
 /** The inn with all of those on their way out, and their keys on the hooks. */
 const deserted = (world: World, state: WholeState): WholeState => {
   const goers = state.guests.filter((guest) => goesNow(state, guest))
   const rooms = goers.flatMap(({ room }) => (room === null ? [] : [room]))
   const { teller, ...town } = state.town!
   const isGone = (id: string) => goers.some((guest) => guest.id === id)
-  const wentOut = town.events?.wentOut
   const left = rooms.reduce(
     (now, room) => withLinenUsed(world, now, room),
     state,
   )
-  return withEvents(
+  const next = withEvents(
     {
       ...left,
       guests: state.guests.map((guest) =>
@@ -129,12 +149,9 @@ const deserted = (world: World, state: WholeState): WholeState => {
         ...(teller !== undefined && !isGone(teller) && { teller }),
       },
     },
-    {
-      ...{ hose: undefined, noMask: undefined, twoGroups: undefined },
-      // Who is on a walk already comes back from it as ever.
-      ...(wentOut && isGone(wentOut.who) && { wentOut: undefined }),
-    },
+    endingWith(state, isGone),
   )
+  return town.events?.visit ? seenOff(next) : next
 }
 
 /** What was before whoever is out left, with what has gone missing since. */

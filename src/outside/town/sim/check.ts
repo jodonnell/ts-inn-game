@@ -132,6 +132,7 @@ const isAnyNight = recordOf<Night>({
     recordOf<Stray>({
       ...{ ...FREED, id: isId, look: whole(1, 100) },
       sits: recordOf<Stray["sits"]>(PLACE),
+      ...{ to: maybe(recordOf<Stray["sits"]>(PLACE)), isThere: maybe(isTrue) },
     }),
   ),
   errands: maybe(

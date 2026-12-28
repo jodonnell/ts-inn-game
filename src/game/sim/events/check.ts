@@ -21,17 +21,34 @@ import type { WholeState } from "../state"
 import { TANK } from "../generator"
 import { EVENT_LINES, NOTES } from "./lines"
 import { NEW_EVENTS } from "./list"
-import { FILTER, HOSE, NO_MASK, PANTRY, TWO_GROUPS } from "./numbers"
+import {
+  FILTER,
+  HOSE,
+  NO_MASK,
+  ONE_TOO_MANY,
+  PANTRY,
+  TWO_GROUPS,
+  VISIT,
+} from "./numbers"
+import { ASKING } from "./state"
 import type {
+  Asking,
+  Count,
   EventsNow,
   EventTalk,
   Fever,
   Filter,
+  Halloway,
   Hose,
   NoMask,
   Group,
+  OnlyOne,
+  OwnAir,
   Pantry,
   TwoGroups,
+  Visit,
+  Vote,
+  WalkAlong,
   WentOut,
 } from "./state"
 
@@ -68,6 +85,7 @@ export const withInnsOwn = <T extends object>(data: T, config: Config): T => {
 /** Whether what goes on of them is right in this inn. */
 export const areEventsIn = (world: World): Is<EventsNow> => {
   const { isPlace, isThrough } = placesIn(world)
+  const isSeat = keyOf(Object.fromEntries(world.seats.map(({ id }) => [id, 0])))
   const walker = { place: isPlace, through: maybe(isThrough) }
   return recordOf<EventsNow>({
     talks: maybe(
@@ -122,6 +140,63 @@ export const areEventsIn = (world: World): Is<EventsNow> => {
         ...{ isTold: maybe(isTrue), water: maybe(isTrue) },
         ...{ given: maybe(isWhole), isUp: maybe(isTrue) },
         goneAt: maybe(isStep),
+      }),
+    ),
+    homeward: maybe(listOf(isId)),
+    halloway: maybe(
+      recordOf<Halloway>({
+        ...{ friend: isId, seat: isSeat, since: isStep },
+        does: keyOf({ comes: 0, asks: 0, sits: 0, goes: 0 }),
+      }),
+    ),
+    visit: maybe(
+      recordOf<Visit>({
+        ones: where(
+          listOf(
+            recordOf<Visit["ones"][number]>({
+              ...{ ...walker, id: isId, look: whole(1, VISIT.looks) },
+            }),
+          ),
+          ({ length }) => length > 0 && length <= VISIT.looks,
+        ),
+        ...{
+          of: (id): id is Asking => ASKING.includes(id as Asking),
+          since: isStep,
+        },
+        does: keyOf({ comes: 0, asks: 0, goes: 0 }),
+      }),
+    ),
+    onlyOne: maybe(
+      recordOf<OnlyOne>({ guest: isId, since: isStep, others: listOf(isId) }),
+    ),
+    ownAir: maybe(
+      recordOf<OwnAir>({
+        ...{ who: isId, at: isPlace, since: isStep, isPaid: maybe(isTrue) },
+      }),
+    ),
+    vote: maybe(
+      recordOf<Vote>({
+        ...{ who: isId, since: isStep, voters: maybe(listOf(isId)) },
+        aloneSince: maybe(isStep),
+        does: keyOf({ comes: 0, asks: 0, trusts: 0 }),
+      }),
+    ),
+    walkAlong: maybe(
+      recordOf<WalkAlong>({
+        ...{ who: isId, since: isStep },
+        does: keyOf({
+          ...{ comes: 0, asks: 0, ready: 0, walks: 0 },
+          ...{ there: 0, lost: 0, alone: 0 },
+        }),
+        to: recordOf<WalkAlong["to"]>({ x: isWhole, y: isWhole }),
+      }),
+    ),
+    count: maybe(
+      recordOf<Count>({
+        ...{ who: isId, left: listOf(keyOf(world.guestRooms)) },
+        ...{ did: whole(0, 100), does: keyOf({ goes: 0, knocks: 0 }) },
+        ...{ since: isStep, work: whole(0, ONE_TOO_MANY.quiet) },
+        ...{ isHelped: maybe(isTrue), hasKnocked: maybe(isTrue) },
       }),
     ),
     twoGroups: maybe(
