@@ -8,6 +8,8 @@ import { namedBy } from "@/src/game/sim/events/noMask"
 import type { EventsNow, EventTalk, NoMask } from "@/src/game/sim/events/state"
 import { isOut } from "@/src/game/sim/people"
 import type { WholeState } from "@/src/game/sim/state"
+import { hasAtHand } from "@/src/game/sim/storeroom"
+import { dayOf, minutesIntoDay, timeOf } from "@/src/sim/clock"
 import type { LootId } from "@/src/outside/town/sim/place"
 import { mapOf } from "@/src/outside/town/sim/theMap"
 import { placeNameOf } from "@/src/outside/town/ui/townHud"
@@ -41,6 +43,18 @@ export type EventsHud = Readonly<{
   filter: Readonly<{ is: "coughs" | "stands"; clean: number }> | null
   /** Who isn't back from a walk, once it is told: the number of their room, and about where. */
   missing: Readonly<{ room: string; place: string | null }> | null
+  /** Who is ill, for as long as they wait for medicine. */
+  fever: Readonly<{
+    room: string
+    /** They have said what they need, */
+    isTold: boolean
+    /** there is some at the inn or in the player's backpack, */
+    isHere: boolean
+    /** and else about where, */
+    place: string | null
+    /** and at which full hour it is too late. */
+    until: Readonly<{ hour: number; isTomorrow: boolean }>
+  }> | null
 }>
 
 /** A number for each step so long, in steps, and of so many how long it is heard. */
@@ -97,6 +111,30 @@ const missingIn = (
   return { room: numberOf(world, room), place }
 }
 
+const feverIn = (
+  world: World,
+  state: WholeState,
+  id: string,
+): EventsHud["fever"] => {
+  const { town, guests } = state
+  const fever = town?.events?.fever
+  const room = guests.find((each) => each.id === fever?.who)?.room
+  if (!town || !room || fever?.does !== "lies") return null
+  if (fever.given !== undefined) return null
+  const map = mapOf(town.map)
+  const spot = map.spots.find(({ whenNeeded }) => whenNeeded === "medicine")
+  const [ends, now] = [fever.until, timeOf(state, TOWN_CONFIG)]
+  return {
+    ...{ room: numberOf(world, room), isTold: fever.isTold === true },
+    isHere: hasAtHand(town, id, "medicine"),
+    place: spot ? placeNameOf(map, spot) : null,
+    until: {
+      hour: Math.floor(minutesIntoDay(ends, TOWN_CONFIG) / 60),
+      isTomorrow: dayOf(ends, TOWN_CONFIG) > dayOf(now, TOWN_CONFIG),
+    },
+  }
+}
+
 const filterIn = (state: WholeState): EventsHud["filter"] => {
   const filter = state.town?.events?.filter
   if (!filter || filter.doneAt !== undefined) return null
@@ -134,5 +172,6 @@ export const eventsHudOf = (
       : null,
     missing: missingIn(world, state),
     filter: filterIn(state),
+    fever: feverIn(world, state, id),
   }
 }

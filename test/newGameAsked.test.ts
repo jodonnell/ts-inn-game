@@ -239,6 +239,12 @@ describe("startGame", () => {
     expect(stateNow()!.town!.air).toBeDefined()
   })
 
+  it("begins some hours before it is too late for who is ill, if asked to", async () => {
+    window.history.replaceState(null, "", "/?new&e2e=1&event=town-fever-late")
+    await start()
+    expect(stateNow()!.town!.events?.fever?.does).toBe("lies")
+  })
+
   it("does so in what is built for players too", async () => {
     vi.stubEnv("MODE", "production")
     window.history.replaceState(null, "", "/?new&event=town-cold")

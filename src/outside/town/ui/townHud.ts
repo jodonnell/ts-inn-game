@@ -118,7 +118,9 @@ const clockIn = (
 }
 
 /** What one is told while one is out: of a surge that comes or is there, or of the inn. */
-export type Call = "turns" | "surges" | "rings" | "air" | "power" | "waits"
+export type Call =
+  | ("turns" | "surges" | "rings" | "air" | "power" | "waits")
+  | ("ill" | "fetched")
 
 export type Hint = "fuel" | "shoot" | "roll" | "home" | "down"
 

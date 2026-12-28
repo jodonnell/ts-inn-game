@@ -5,14 +5,17 @@ import type { Picture } from "@/src/render/gameView"
 import { innWorld } from "@/src/sim/rooms"
 import { insideFrontDoor } from "@/src/sim/ways"
 import { EVENT_LINES, NOTES } from "@/src/game/sim/events/lines"
-import { FILTER, NOTE_LASTS } from "@/src/game/sim/events/numbers"
+import { FEVER, FILTER, NOTE_LASTS } from "@/src/game/sim/events/numbers"
 import { eventInTown } from "@/src/game/sim/events/tryOut"
-import type { NoMask } from "@/src/game/sim/events/state"
+import type { Fever, NoMask } from "@/src/game/sim/events/state"
 import { withHousemates } from "@/src/game/sim/home"
 import type { WholeState } from "@/src/game/sim/state"
 import { TownHud } from "@/src/game/ui/TownHud"
 import { eventsHudOf } from "@/src/game/ui/eventsHud"
-import { EVENT_WORDS } from "@/src/game/ui/eventWords"
+import { EVENT_WORDS, eventWordsOf } from "@/src/game/ui/eventWords"
+import { MINUTES_PER_DAY } from "@/src/shared/sim/pace"
+import { packOf } from "@/src/outside/town/sim/packing"
+import { townWordsOf } from "@/src/outside/town/ui/townWords"
 import { createPictures } from "@/src/ui/pictures"
 import { after, beside, pressing, until, withAt, withTown } from "../sim/days"
 
@@ -176,4 +179,66 @@ it("says of a full filter that the scrubber coughs, stands still, and how far on
   expect(screen.getByText(text.does.clean(50))).toBeDefined()
   show(withWork(FILTER.takes, at.step))
   expect(screen.queryByText(text.filter.stands)).toBeNull()
+})
+
+describe("a guest with a fever", () => {
+  const lies = until(
+    eventInTown(innWorld, { seed: 5, players: ["ann"], event: "fever" }),
+    ({ town }) => town?.events?.fever?.does === "lies",
+  )
+  const { fever } = lies.town!.events!
+  const room = lies.guests.find(({ id }) => id === fever!.who)!.room!
+  const number = innWorld.guestRooms[room].keySlot.label
+  const withFever = (more: Partial<Fever>) =>
+    withTown(lies, { events: { fever: { ...fever!, ...more } } })
+  const hudOf = (state: WholeState) =>
+    eventsHudOf(innWorld, state, "ann")!.fever
+
+  it("is only heard to cough at first, and then it is on the slip what they need", () => {
+    const show = mount(lies)
+    expect(screen.getByText(text.fever.coughs(number))).toBeDefined()
+    show(withFever({ isTold: true }))
+    expect(screen.queryByText(text.fever.coughs(number))).toBeNull()
+    const hour = FEVER.until / 60
+    const { places } = townWordsOf("en")
+    const needs = text.fever.needs(number, places.ambulance)
+    expect(screen.getByText(needs, { exact: false })).toBeDefined()
+    const when = text.fever.until({ hour, isTomorrow: true })
+    expect(screen.getByText(when, { exact: false })).toBeDefined()
+  })
+
+  it("has until some hours later once they had water, and until today the day after", () => {
+    const day = MINUTES_PER_DAY
+    const later = withFever({ isTold: true, until: fever!.until + FEVER.water })
+    const hour = (FEVER.until + FEVER.water) / 60
+    expect(hudOf(later)!.until).toEqual({ hour, isTomorrow: true })
+    const next = withFever({ isTold: true, until: fever!.until - day })
+    expect(hudOf(next)!.until.isTomorrow).toBe(false)
+  })
+
+  it("is on it that there is medicine at hand, and nothing once they have it or go", () => {
+    const has = withTown(withFever({ isTold: true }), {
+      packs: { ann: packOf(["medicine"]) },
+    })
+    expect(hudOf(has)!.isHere).toBe(true)
+    expect(hudOf(withFever({ isTold: true }))!.isHere).toBe(false)
+    expect(hudOf(withFever({ given: 2 }))).toBeNull()
+    expect(hudOf(withFever({ does: "leaves" }))).toBeNull()
+    expect(hudOf(withFever({ does: "goes" }))).toBeNull()
+  })
+
+  it("speaks of no ambulance in the old town, where there is none", () => {
+    for (const locale of ["en", "es"] as const) {
+      const said = (map?: "old") => {
+        const { feverAsks, feverWaits } = eventWordsOf(locale, map).lines
+        return [...feverAsks, ...feverWaits].join(" ")
+      }
+      expect(said()).toMatch(/ambulanc/)
+      expect(said("old")).not.toMatch(/ambulanc|diner|cafeter/)
+      for (const line of ["feverAsks", "feverWaits"] as const)
+        expect(eventWordsOf(locale, "old").lines[line]).toHaveLength(
+          EVENT_LINES[line].pages,
+        )
+    }
+  })
 })

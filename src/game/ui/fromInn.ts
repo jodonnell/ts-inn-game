@@ -22,6 +22,10 @@ export const calledFor = (state: WholeState, id: string): Call | null => {
     (each) => !each.away && !isOut(state, each.id),
   )
   if (!isMinded) return null
+  // It is told only for some seconds.
+  const { note } = state.town?.events ?? {}
+  if (note?.id === "feverComes") return "ill"
+  if (note?.id === "feverTaken") return "fetched"
   if (state.phone.rings) return "rings"
   // It is bad only if the power has been out for long.
   if (airIs(state) !== "good") return "air"

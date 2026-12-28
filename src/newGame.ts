@@ -45,6 +45,7 @@ import {
   nightInTown,
 } from "@/src/game/sim/begin"
 import { AIR_TRIALS, airInTown } from "@/src/game/sim/airTryOut"
+import { FEVER_LATE, lateFever } from "@/src/game/sim/feverTryOut"
 import { eventInTown, TOWN_TRIALS } from "@/src/game/sim/events/tryOut"
 import { storeOf } from "@/src/game/sim/storeroom"
 import { innOf, streetOf } from "@/src/game/session/apart"
@@ -135,12 +136,15 @@ const isAirTrial = (event: string) => AIR_TRIALS.find((each) => each === event)
 /** And in what is built for players, for them to say how it is. */
 const FOR_PLAYERS = [
   ...["yard", "town", "night", "stroll", "first-trip", "opening"],
-  ...[...Object.keys(TOWN_TRIALS), ...AIR_TRIALS],
+  ...[...Object.keys(TOWN_TRIALS), ...AIR_TRIALS, FEVER_LATE],
 ]
 
 /** And those that go by weather of their own. */
 const WITH_WEATHER = FOR_PLAYERS.filter(
-  (event) => event !== "yard" && !(event in TOWN_TRIALS) && !isAirTrial(event),
+  (event) =>
+    !["yard", FEVER_LATE].includes(event) &&
+    !(event in TOWN_TRIALS) &&
+    !isAirTrial(event),
 )
 
 /** The game there was before the town, which begins without anything of its own. */
@@ -215,6 +219,7 @@ const stroll = () => {
  * each event there an address of its own: see list.ts in src/game/sim/events. All is built in it.
  * `?event=town-bad-air` begins shortly before the air at the inn gets bad, and `town-no-air`
  * before there is none left. `town-surge` begins shortly before a surge is told of: see airTryOut.ts.
+ * `town-fever-late` begins some hours before it is too late for a guest who is ill.
  * With `&hour=10` a night and a stroll begin at that hour of the day, to see what it looks like then.
  * With `&weather=rain`, `storm` or `dry` the town, a night, a first trip and a stroll have that
  * from the start, and for good. Without it a game in the town has its own, and a stroll has rain on
@@ -229,6 +234,7 @@ const beginLater = () => {
   const names = [
     ...[...LATER_EVENTS.map(({ id }) => id), ...MENU_TRIALS],
     ...[...SET_UP, ...Object.keys(TOWN_TRIALS), ...AIR_TRIALS],
+    FEVER_LATE,
   ]
   if (!names.includes(event)) {
     console.warn(
@@ -258,6 +264,8 @@ const beginLater = () => {
     if (event === "stroll")
       return strollInTown(innWorld, { ...game, ...stroll() })
     const airTrial = isAirTrial(event)
+    if (event === FEVER_LATE)
+      return lateFever(innWorld, { ...game, ...askedMap() })
     if (event === "town" || airTrial || Object.hasOwn(TOWN_TRIALS, event)) {
       const options = { ...game, ...askedMap() }
       const afternoon = airTrial

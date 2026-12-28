@@ -4,6 +4,7 @@ import { TOWN_CONFIG as CONFIG } from "@/src/game/sim/config"
 import { drawnFor } from "@/src/game/sim/events/draw"
 import { FEVER } from "@/src/game/sim/events/numbers"
 import { eventInTown } from "@/src/game/sim/events/tryOut"
+import { lateFever } from "@/src/game/sim/feverTryOut"
 import { heldIn } from "@/src/game/sim/held"
 import { goOut } from "@/src/game/sim/leaving"
 import { mapOf } from "@/src/outside/town/sim/theMap"
@@ -326,6 +327,30 @@ describe.each([undefined, "old"] as const)(
       expect(manyIn(out)).toBe(0)
       const fell = until(out, (state) => feverOf(state) !== undefined)
       expect(manyIn(fell)).toBe(1)
+    })
+  },
+)
+
+describe.each([[["ann"]], [["ann", "ben"]]])(
+  "tried out late, by %j",
+  (players) => {
+    const late = lateFever(innWorld, { seed: 5, players })
+
+    it("begins some hours before the car comes, and as they have said what they need", () => {
+      expect(stateOf(late, innWorld)).not.toBeNull()
+      const { until: ends, does, isTold } = feverOf(late)!
+      expect({ does, isTold }).toEqual({ does: "lies", isTold: true })
+      const left = ends - timeOf(late, CONFIG)
+      expect(left).toBeGreaterThan(2 * 60)
+      expect(left).toBeLessThan(6 * 60)
+    })
+
+    it("has it end the same evening", () => {
+      const { who, until: ends } = feverOf(late)!
+      const gone = until(late, (state) => feverOf(state)?.does !== "lies")
+      expect(timeOf(gone, CONFIG)).toBeGreaterThanOrEqual(ends)
+      expect(todayOf(gone, CONFIG)).toBe(todayOf(late, CONFIG))
+      expect(illIn(gone, who).takenIll).toBe(true)
     })
   },
 )

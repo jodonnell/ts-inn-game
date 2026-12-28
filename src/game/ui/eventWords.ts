@@ -1,4 +1,5 @@
 import type { EventLineId, NoteId } from "@/src/game/sim/events/lines"
+import type { MapId } from "@/src/outside/combat/sim/yard/arena"
 import type { Locale } from "@/src/shared/ui/locale"
 
 /*
@@ -23,6 +24,15 @@ export type EventWords = Readonly<{
   missing: (room: string, place: string | null) => string
   /** On the slip, for as long as the filter is full: the scrubber coughs, or stands still. */
   filter: Readonly<Record<"coughs" | "stands", string>>
+  /** On the slip, of who is ill: what is heard, what they need and where that is, */
+  fever: Readonly<{
+    coughs: (room: string) => string
+    needs: (room: string, place: string | null) => string
+    /** that there is some here, */
+    isHere: (room: string) => string
+    /** and by when. */
+    until: (when: Readonly<{ hour: number; isTomorrow: boolean }>) => string
+  }>
   does: Readonly<
     Record<"pickUp" | "talk" | "goOn" | "end", string> & {
       clean: (percent: number) => string
@@ -187,6 +197,16 @@ export const EVENT_WORDS: Readonly<Record<Locale, EventWords>> = {
       coughs: "The scrubber is coughing. Its filter has to be cleaned by hand.",
       stands: "The scrubber stands still until somebody cleans its filter.",
     },
+    fever: {
+      coughs: (room) =>
+        `Room ${room} stays in bed, and coughs. Somebody should look in.`,
+      needs: (room, place) =>
+        `Room ${room} is in bed with a fever, and needs medicine.${place ? ` There is some ${place}.` : ""}`,
+      isHere: (room) =>
+        `Room ${room} is in bed with a fever. There is medicine here: bring it to them.`,
+      until: ({ hour, isTomorrow }) =>
+        `There is time until ${isTomorrow ? "tomorrow" : "this"} evening, ${hour}:00.`,
+    },
     does: {
       ...{ pickUp: "Pick it up", talk: "Talk", goOn: "Go on", end: "Right" },
       clean: (percent) =>
@@ -335,6 +355,16 @@ export const EVENT_WORDS: Readonly<Record<Locale, EventWords>> = {
       coughs: "El depurador tose. Hay que limpiarle el filtro a mano.",
       stands: "El depurador sigue parado hasta que alguien limpie el filtro.",
     },
+    fever: {
+      coughs: (room) =>
+        `En la habitación ${room} alguien no se levanta, y tose. Habría que ir a ver.`,
+      needs: (room, place) =>
+        `En la habitación ${room} alguien guarda cama con fiebre y necesita medicina.${place ? ` Hay ${place}.` : ""}`,
+      isHere: (room) =>
+        `En la habitación ${room} alguien guarda cama con fiebre. Aquí hay medicina: hay que llevársela.`,
+      until: ({ hour, isTomorrow }) =>
+        `Hay tiempo hasta las ${hour}:00 de ${isTomorrow ? "mañana" : "hoy"}.`,
+    },
     does: {
       ...{ pickUp: "Cogerlo", talk: "Hablar", goOn: "Seguir", end: "Bien" },
       clean: (percent) =>
@@ -351,4 +381,32 @@ export const EVENT_WORDS: Readonly<Record<Locale, EventWords>> = {
     ],
     isNamed: ["Eso no se lo he dicho a nadie.", "¿Nos conocemos?"],
   },
+}
+
+/** What they say in the old town, where there is no ambulance, but a chemist. */
+const IN_OLD_TOWN: Readonly<
+  Record<Locale, Partial<Record<EventLineId, readonly string[]>>>
+> = {
+  en: {
+    feverAsks: [
+      ...EVENT_WORDS.en.lines.feverAsks.slice(0, 2),
+      "The chemist down the street has it on a shelf at the back. Nobody serves there any more. If you happen to be out there.",
+    ],
+    feverWaits: [
+      "The chemist's, on a shelf at the back. I'd go myself, but look at me.",
+    ],
+  },
+  es: {
+    feverAsks: [
+      ...EVENT_WORDS.es.lines.feverAsks.slice(0, 2),
+      "La farmacia de esta calle la tiene en un estante, al fondo. Allí ya no atiende nadie. Por si acaso pasa por ahí.",
+    ],
+    feverWaits: ["La farmacia, en un estante del fondo. Iría yo, pero míreme."],
+  },
+}
+
+export const eventWordsOf = (locale: Locale, map?: MapId): EventWords => {
+  const words = EVENT_WORDS[locale]
+  if (map !== "old") return words
+  return { ...words, lines: { ...words.lines, ...IN_OLD_TOWN[locale] } }
 }
