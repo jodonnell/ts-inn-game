@@ -15,14 +15,19 @@ import { unhunted } from "../../outside/town/sim/field"
 
 const afternoons = new Map<string, WholeState>()
 
-/** The first afternoon. All of the day before it is played for that, so once in each file. */
+/**
+ * The first afternoon, in an inn that has its kitchen already, unless it is to be built yet. All
+ * of the day before it is played for that, so once in each file.
+ */
 export const begun = (
   players: readonly string[] = ["ann"],
   seed = 5,
+  hasKitchen = true,
 ): WholeState => {
-  const key = JSON.stringify([players, seed])
+  const key = JSON.stringify([players, seed, hasKitchen])
   const first =
-    afternoons.get(key) ?? afternoonInTown(innWorld, { seed, players })
+    afternoons.get(key) ??
+    afternoonInTown(innWorld, { seed, players, hasKitchen })
   afternoons.set(key, first)
   return first
 }

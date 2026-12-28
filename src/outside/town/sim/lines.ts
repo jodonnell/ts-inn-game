@@ -28,6 +28,8 @@ export const LINES = {
   bakerBakes: { pages: 1 },
   bakerHasNoFlour: { pages: 1 },
   bakerRests: { pages: 1 },
+  /** and while the inn has no kitchen */
+  bakerHasNoOven: { pages: 1 },
 } as const satisfies Readonly<Record<string, Line>>
 export type LineId = keyof typeof LINES
 

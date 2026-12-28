@@ -162,6 +162,17 @@ describe("the baker at home", () => {
     expect(heardOut(thanked, BAKER).town!.heard).toContain("villa")
   })
 
+  it("says that there is nothing to bake in, as long as there isn't", () => {
+    const thanked = { thanked: ["ann"], heard: ["villa"] as const }
+    const said = (state: WholeState) =>
+      lineOfAnn(after(besideThem(withTown(state, thanked), BAKER), 1, press))
+    const seat = lobbySeats(innWorld).at(-1)!
+    const baker = { since: 0, seat: seat.id, place: seat.beside }
+    const inLobby = (state: WholeState) => withTown(state, { baker })
+    expect(said(inLobby(begun(["ann"], 5, false)))).toBe("bakerHasNoOven")
+    expect(said(inLobby(first))).toBe("bakerRests")
+  })
+
   it("has a day of their own: at work, and in a seat of the lobby", () => {
     const works = bakesAt(innWorld, CONFIG)!
     let now = withBaker

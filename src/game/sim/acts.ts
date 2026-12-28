@@ -2,6 +2,7 @@ import { timeOf, minutesIntoDay } from "@/src/sim/clock"
 import type { Config } from "@/src/sim/config"
 import { trayOf } from "@/src/sim/cooking"
 import { interactionsOf } from "@/src/sim/interaction"
+import { isKitchenOpen } from "@/src/sim/kitchen"
 import { moneyOf, withCost, withEarned } from "@/src/sim/money"
 import { dayOf } from "@/src/sim/clock"
 import type { Player } from "@/src/sim/state"
@@ -77,6 +78,8 @@ export const lineFor = (
   who: string,
   playerId: string,
   config: Config,
+  /** Whether there is a kitchen for the baker to work in. */
+  hasKitchen = true,
 ): Readonly<{ line: LineId; isNews: boolean }> | null => {
   const news = (line: LineId) => ({ line, isNews: true })
   const old = (line: LineId) => ({ line, isNews: false })
@@ -96,7 +99,7 @@ export const lineFor = (
   if (!heard.includes("villa")) return news("bakerTells")
   const works = findRoom(world, baker.place) === world.kitchen
   void config
-  if (!works) return old("bakerRests")
+  if (!works) return old(hasKitchen ? "bakerRests" : "bakerHasNoOven")
   const hasBread = (town.bread?.loaves ?? 0) > 0 || innHas(town, "flour") > 0
   return old(hasBread ? "bakerBakes" : "bakerHasNoFlour")
 }
@@ -172,7 +175,8 @@ export const actOf = (
     .map((who) => ({ who, at: placeOfTalker(state, who) }))
     .filter(({ at }) => at && isBeside(world, at, place, TALKS, config))
     .flatMap(({ who }) => {
-      const said = lineFor(world, town, who, id, config)
+      const hasKitchen = isKitchenOpen(state, config)
+      const said = lineFor(world, town, who, id, config, hasKitchen)
       return said ? [{ who, ...said }] : []
     })
   const news = near.find(({ isNews }) => isNews)

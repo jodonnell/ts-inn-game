@@ -17,12 +17,13 @@ import { tankAtFirst } from "./generator"
 import { seated, withoutTheirCalls } from "./home"
 import { goOut } from "./leaving"
 import { lobbySeats } from "./places"
+import { withWorkToDo } from "./projects"
 import { weatherFrom } from "./weather"
 import type { Town } from "./state"
 
 /*
  * A game to try out the town in: see laterDay.ts for others of that kind. It begins on an
- * afternoon in an inn with a kitchen and a few guests, one of whom is hurt, and another has
+ * afternoon in an inn with a few guests, and with a kitchen if that is asked for, one of whom is hurt, and another has
  * heard somebody knock. None of it is ever saved.
  */
 
@@ -57,6 +58,8 @@ type Begins = Pick<LaterDayOptions, "seed" | "players"> &
   Readonly<{
     /** Which map one goes out into, if it isn't the usual one. */
     map?: MapId
+    /** The inn has its kitchen already, which is to be built otherwise. */
+    hasKitchen?: boolean
   }>
 
 export const afternoonInTown = (
@@ -64,11 +67,15 @@ export const afternoonInTown = (
   options: Begins,
   config: Config = TOWN_CONFIG,
 ): WholeState => {
-  const prepare = (morning: WholeState): WholeState => ({
-    ...withKitchen(world, morning),
-    kitchen: { opensOn: 1, menu: menuWith(["soup", "pancakes"], 1) },
-    weather: weatherFrom(options.seed),
-  })
+  const { hasKitchen = false } = options
+  const prepare = (morning: WholeState): WholeState => {
+    const all: WholeState = {
+      ...withKitchen(world, morning),
+      kitchen: { opensOn: 1, menu: menuWith(config.builtKitchenCooks, 1) },
+      weather: weatherFrom(options.seed),
+    }
+    return withWorkToDo(world, all, hasKitchen)
+  }
   const begins = FIRST_DAY * MINUTES_PER_DAY + BEGINS
   const state = gameFrom(world, options, begins, prepare, config)
   const now = timeOf(state, config)
@@ -91,7 +98,14 @@ export const afternoonInTown = (
     },
     ...{ chest: [], packs: {} },
     tank: tankAtFirst(state),
-    ...{ had: [], bags: [], kept: {}, heard: [], owns: [], meals: {} },
+    ...{
+      had: hasKitchen ? ["burner"] : [],
+      bags: [],
+      kept: {},
+      heard: [],
+      owns: [],
+      meals: {},
+    },
     ...{ patient: { id: hurt.id }, teller: awake.id },
     ...{ thanked: [], carries: [], talks: {}, rests: [] },
   }

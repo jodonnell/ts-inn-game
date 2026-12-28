@@ -22,6 +22,8 @@ export type TownWords = Readonly<{
   loot: Readonly<Record<LootId, string>>
   /** What each is good for. */
   uses: Readonly<Record<LootId, string>>
+  /** Where one would look for what the inn needs for something, if it says so. */
+  lookFor: Readonly<Partial<Record<LootId, string>>>
   /** Of what draws those who hunt. Nobody knows why it does. */
   draws: string
   heard: string
@@ -169,7 +171,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       bakerThanks: [
         "So it was you. I had made my peace with the rye, you know.",
         "Nine nights in a cold room. One learns a lot about oneself. Mostly that one is out of butter.",
-        "I don't do speeches. I do bread. Go and look in the kitchen.",
+        "I don't do speeches. I do bread, wherever there is a kitchen.",
       ],
       bakerTells: [
         "One more thing, since you will go out there anyway.",
@@ -181,6 +183,9 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
         "No flour. I can bake you a very small amount of nothing.",
       ],
       bakerRests: ["I have been up since four. This is my evening."],
+      bakerHasNoOven: [
+        "Up at four, dressed at five, and nowhere to bake. Find this house a stove, and I'll do the rest.",
+      ],
     },
     baker: {
       waits: [
@@ -253,6 +258,10 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       shotgun: "one of these is enough. All of the street hears it.",
       nails: "for the nail gun",
       shells: "for the shotgun",
+    },
+    lookFor: {
+      burner: "A van with one on board got as far as the gas station.",
+      pots: "Somebody must have cooked at the diner.",
     },
     draws: "They find you sooner with it.",
     heard: "What I've heard",
@@ -468,7 +477,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       bakerThanks: [
         "Así que fue usted. Yo ya había hecho las paces con el centeno.",
         "Nueve noches en una cámara fría. Una persona aprende mucho de sí misma. Sobre todo que no queda mantequilla.",
-        "No se me dan los discursos. Se me da el pan. Vaya a mirar en la cocina.",
+        "No se me dan los discursos. Se me da el pan, donde haya cocina.",
       ],
       bakerTells: [
         "Otra cosa, ya que va a salir de todos modos.",
@@ -480,6 +489,9 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
         "No hay harina. Puedo hornearle una cantidad muy pequeña de nada.",
       ],
       bakerRests: ["Llevo en pie desde las cuatro. Esto es mi noche."],
+      bakerHasNoOven: [
+        "En pie a las cuatro, con ropa de faena a las cinco, y ni un horno. Consiga una cocina, y yo hago el resto.",
+      ],
     },
     baker: {
       waits: [
@@ -552,6 +564,10 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       shotgun: "con uno basta. La oye toda la calle.",
       nails: "para la clavadora",
       shells: "para la escopeta",
+    },
+    lookFor: {
+      burner: "Una furgoneta que traía uno llegó hasta la gasolinera.",
+      pots: "En la cafetería alguien tuvo que guisar.",
     },
     draws: "Con esto te encuentran antes.",
     heard: "Lo que he oído",
@@ -754,6 +770,7 @@ const OF_OLD: Readonly<
     Readonly<{
       lines: Partial<TownWords["lines"]>
       tasks: TownWords["tasks"]
+      lookFor: TownWords["lookFor"]
     }>
   >
 > = {
@@ -789,6 +806,10 @@ const OF_OLD: Readonly<
       villa:
         "Good things in the Grand Hotel, across the avenue. And somebody in it.",
     },
+    lookFor: {
+      burner: "The hardware shop had one in the window for years.",
+      pots: "They must have cooked at the Grand Hotel.",
+    },
   },
   es: {
     lines: {
@@ -820,13 +841,17 @@ const OF_OLD: Readonly<
       villa:
         "Cosas buenas en el Gran Hotel, al otro lado de la avenida. Y alguien dentro.",
     },
+    lookFor: {
+      burner: "La ferretería tuvo uno años en el escaparate.",
+      pots: "En el Gran Hotel tuvieron que guisar.",
+    },
   },
 }
 
 const wordsOfOld = (locale: Locale): TownWords => {
   const words = TOWN_WORDS[locale]
-  const { lines, tasks } = OF_OLD[locale]
-  return { ...words, tasks, lines: { ...words.lines, ...lines } }
+  const { lines, tasks, lookFor } = OF_OLD[locale]
+  return { ...words, tasks, lookFor, lines: { ...words.lines, ...lines } }
 }
 const OLD_WORDS = { en: wordsOfOld("en"), es: wordsOfOld("es") }
 

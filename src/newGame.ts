@@ -118,6 +118,7 @@ const WITH_WEATHER = FOR_PLAYERS.filter((event) => event !== "yard")
 /** What of the town was asked for besides. */
 const askedMap = () =>
   searchParams().get("map") === "old" ? { map: "old" as const } : {}
+const askedKitchen = () => ({ hasKitchen: searchParams().has("kitchen") })
 /** From 0 to just before 24, also between two whole ones. */
 const askedHour = () => {
   const asked = searchParams().get("hour")
@@ -167,6 +168,7 @@ const stroll = () => {
  * With `&weather=rain`, `storm` or `dry` the town, a night, a first trip and a stroll have that
  * from the start, and for good. Without it a game in the town has its own, and a stroll has rain on
  * its nights 2, 5 and 7.
+ * With `&kitchen` the town and a night have an inn whose kitchen is built already.
  * With `&map=old` these three are in the town that there was before.
  * `?event=menu` has a kitchen that makes everything: see tryMenu.ts.
  */
@@ -204,12 +206,16 @@ const beginLater = () => {
     if (event === "stroll")
       return strollInTown(innWorld, { ...game, ...stroll() })
     if (event === "town") {
-      const afternoon = afternoonInTown(innWorld, { ...game, ...askedMap() })
+      const afternoon = afternoonInTown(innWorld, {
+        ...{ ...game, ...askedMap(), ...askedKitchen() },
+      })
       const change = isBrowserTest() ? window.__newGameTestTown : undefined
       return change?.(afternoon) ?? afternoon
     }
     if (event === "night")
-      return nightInTown(innWorld, { ...game, ...askedMap(), ...askedHour() })
+      return nightInTown(innWorld, {
+        ...{ ...game, ...askedMap(), ...askedHour(), ...askedKitchen() },
+      })
     if (event === "first-trip") return firstTripInTown(innWorld, game)
     if (event === "bar") return firstBarNight(innWorld, { ...game, from })
     return laterDay(innWorld, { ...game, event, day: from })

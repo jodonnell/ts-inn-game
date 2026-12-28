@@ -24,6 +24,7 @@ import { comeHome, goOut } from "./leaving"
 import { stepLeaving } from "@/src/outside/town/sim/leaving"
 import { NIGHT } from "@/src/outside/town/sim/numbers"
 import { stepGenerator } from "./generator"
+import { building } from "./projects"
 import type { Town } from "./state"
 import { stepChest } from "./storeroom"
 import { stepSupplies } from "./supplies"
@@ -158,7 +159,7 @@ const stepInside = (
   const wasNight = isNight(before)
   const town = before.town!
   const stepped = withoutTheirCalls(
-    stepInn(inn, before, acted.inputs, config),
+    stepInn(building(inn), before, acted.inputs, config),
     town,
   )
   const now = timeOf(stepped, config)
@@ -182,7 +183,7 @@ const stepInside = (
       ? stepped.players
       : players,
   }
-  const patient = stepPatient(world, kept, town, config)
+  const patient = stepPatient(world, kept, kept.town!, config)
   const better = stepGenerator(
     stepSupplies(patient, config),
     config,
