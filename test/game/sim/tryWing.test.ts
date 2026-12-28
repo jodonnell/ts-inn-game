@@ -52,7 +52,7 @@ describe.each([[["ann"]], [["ann", "bob"]]])("for %j", (players) => {
             ...{ since: 0, thanked: players },
             ...state.town!.residents.armorer,
             place: middleOf(door),
-            through: { from, to: door.to.room },
+            through: { from, to: door.to.room, shut: false },
           },
         },
       },
