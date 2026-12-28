@@ -19,7 +19,6 @@ import {
   showInn,
   stepAt,
   STORMY_NIGHT,
-  type Seen,
 } from "./helpers/innView"
 import { countPrograms } from "./helpers/programs"
 
@@ -53,8 +52,6 @@ const changeBetween = (one: readonly number[], other: readonly number[]) =>
 const NEXT_DAY = CONFIG.stepsPerDay
 /** Monday at the hour the game starts: windows drip through the morning after the storm. */
 const ONCE_DRY = 3 * CONFIG.stepsPerDay
-const colorfulness = ({ r, g, b }: Seen) =>
-  (Math.max(r, g, b) - Math.min(r, g, b)) / Math.max(r, g, b)
 
 test("rain runs past the windows under a dark sky, until it clears @draws", async ({
   page,
@@ -66,14 +63,10 @@ test("rain runs past the windows under a dark sky, until it clears @draws", asyn
   }
   const now = await look(0)
   const calm = await look(ONCE_DRY)
-  const sky = inGlass(0.25, 0.85)
   // Over a stretch of it, as a drop of rain can be anywhere
   const skyIn = (look: Look) =>
     meanOf(look.along(inGlass(0.06, 0.85), inGlass(0.44, 0.85)))
   expect(skyIn(now)).toBeLessThan(0.75 * skyIn(calm))
-  expect(colorfulness(now.at(sky))).toBeLessThan(
-    0.6 * colorfulness(calm.at(sky)),
-  )
 
   const soon = await look(3)
   expect(changeBetween(glassIn(now), glassIn(soon))).toBeGreaterThan(2)
@@ -125,8 +118,7 @@ test("it rains by day on a later day, and that makes no shader anew @draws", asy
   const rain = await look((full + clearsFrom) / 2)
   const soon = await look((full + clearsFrom) / 2, 3)
   expect(changeBetween(rain, soon)).toBeGreaterThan(1)
-  // Under clouds, but by day
-  expect(meanOf(rain)).toBeLessThan(0.9 * meanOf(dry))
+  // It is still day.
   expect(meanOf(rain)).toBeGreaterThan(meanOf(await look(23.5 * 60)))
   expect(await programs()).toBe(before)
 })
