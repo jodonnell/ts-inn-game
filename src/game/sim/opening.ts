@@ -9,6 +9,7 @@ import { isInStreet, middleOf, roomAt, type World } from "@/src/sim/world"
 import { DAY } from "@/src/outside/town/sim/hours"
 import { OPENING, TOWN_CONFIG } from "./config"
 import { FIRST_DAY, firstMorning } from "./firstMorning"
+import { refuel } from "./generator"
 import { goOut } from "./leaving"
 import { nearestOf, openingActOf, THINGS } from "./openingActs"
 import { isInOpening, nightMinute } from "./stepTown"
@@ -101,11 +102,18 @@ const over = (world: World, state: WholeState, town: Town): WholeState => {
   return { ...morning, ahead: momentOf(state) + 1 - morning.step }
 }
 
-/** Who has asked to skip it by now. */
-const skipping = ({ skips }: Opening, inputs: Inputs): Opening["skips"] => {
-  const asks = Object.keys(inputs).filter(
-    (id) => inputOf(inputs, id).choice === SKIP_OPENING && !skips.includes(id),
-  )
+/** Who has asked to skip it by now. Of the title any press does. */
+const skipping = (
+  { at, since, skips }: Opening,
+  inputs: Inputs,
+  now: number,
+): Opening["skips"] => {
+  const isTitle = at === "title" && now - since > OPENING.title.holds
+  const asks = Object.keys(inputs).filter((id) => {
+    const { choice, interactPressed } = inputOf(inputs, id)
+    const isAsking = choice === SKIP_OPENING || (isTitle && interactPressed)
+    return isAsking && !skips.includes(id)
+  })
   return asks.length > 0 ? [...skips, ...asks] : skips
 }
 
@@ -122,22 +130,76 @@ const goesOn = (opening: Opening, now: number): Opening =>
     ? { ...opening, at: "seeks", since: now }
     : opening
 
-/** What is picked up once each who presses E has done so. */
-const taking = (
+/** What comes of what each does who presses E: things are taken, fuel poured in, the sign lit. */
+const acting = (
   world: World,
-  { players, town }: WholeState,
+  was: WholeState,
   opening: Opening,
   inputs: Inputs,
-): Opening["took"] => {
-  let { took } = opening
-  for (const player of players) {
+): WholeState => {
+  const now = momentOf(was) + 1
+  let state = was
+  const goOn = (more: Partial<Opening>) => {
+    const { opening: before, ...town } = state.town!
+    state = { ...state, town: { ...town, opening: { ...before!, ...more } } }
+  }
+  goOn(opening)
+  for (const player of was.players) {
     const { interactPressed, away } = inputOf(inputs, player.id)
     if (!interactPressed || away) continue
-    const now = { town: { ...town!, opening: { ...opening, took } } }
-    const act = openingActOf(world, now, player)
-    if (act) took = [...took, act.what]
+    const act = openingActOf(world, state, player)
+    if (act?.kind === "take")
+      goOn({ took: [...state.town!.opening!.took, act.what] })
+    if (act?.kind === "pour") {
+      state = refuel(state, TOWN_CONFIG)
+      goOn({ at: "lights", since: now, lit: {} })
+    }
+    if (act?.kind === "sign") {
+      const { noVacancy: _, ...lit } = state
+      void _
+      state = lit
+      goOn({ at: "title", since: now })
+    }
   }
-  return took
+  return state
+}
+
+/** The rooms with light, once they have come into any others. */
+const litBy = (
+  world: World,
+  { players }: WholeState,
+  { at, lit = {} }: Opening,
+  now: number,
+): Opening["lit"] => {
+  if (at !== "lights" && at !== "title") return undefined
+  const rooms = players.map(({ place }) => roomAt(world, place))
+  const isNew = rooms.some((room) => !Object.hasOwn(lit, room))
+  if (!isNew) return lit
+  return { ...Object.fromEntries(rooms.map((room) => [room, now])), ...lit }
+}
+
+/** It drops once as it comes on, in steps. */
+const DROPS = { from: 3, until: 6 }
+
+/**
+ * Whether the lights of a room are off, though there is power. Once the sign is on, those come
+ * on that nobody has been in, the nearest to it first.
+ */
+export const isDarkIn = (
+  world: World,
+  { town, players, ...state }: WholeState,
+  room: string,
+  isCalm: boolean,
+): boolean => {
+  const { at, lit, since } = town?.opening ?? {}
+  if (!lit || since === undefined) return false
+  const now = momentOf(state)
+  const spreads = () =>
+    (doorsTo(world, roomAt(world, players[0].place), room)?.length ?? 0) *
+    OPENING.spreads
+  const from = lit[room] ?? (at === "title" ? since + spreads() : Infinity)
+  const gone = now - from
+  return gone < 0 || (!isCalm && gone >= DROPS.from && gone < DROPS.until)
 }
 
 /** What players do of all that they could, given where they are in it: they walk, and open doors. */
@@ -158,7 +220,7 @@ const inputsIn = (
         ...{ ...input, choice: null, interactHeld: false },
         interactPressed: interactPressed && isAtDoor(),
       }
-      const does = at === "wakes" ? NO_INPUT : walks
+      const does = at === "wakes" || at === "title" ? NO_INPUT : walks
       return [id, { ...does, ...(away && { away }) }]
     }),
   )
@@ -204,26 +266,35 @@ export const stepOpening = (
   /** A step by the usual rules, in which the inn stands still while all are out. */
   usual: (state: WholeState, inputs: Inputs) => WholeState,
 ): WholeState => {
-  const skips = skipping(opening, inputs)
+  const skips = skipping(opening, inputs, momentOf(was))
   const there = was.players.filter(({ id }) => !inputOf(inputs, id).away)
-  if (there.length > 0 && there.every(({ id }) => skips.includes(id)))
-    return over(world, was, town)
+  const isSkipped =
+    there.length > 0 && there.every(({ id }) => skips.includes(id))
+  const isSeen =
+    opening.at === "title" &&
+    momentOf(was) + 1 - opening.since >= OPENING.title.lasts
+  if (isSkipped || isSeen) return over(world, was, town)
   if (was.yard) return stepTrip(usual(was, inputs), { ...opening, skips })
-  const took = taking(world, was, opening, inputs)
-  const next = inTheDark(was, usual(was, inputsIn(world, was, opening, inputs)))
+  const acted = acting(world, was, { ...opening, skips }, inputs)
+  const next = inTheDark(
+    acted,
+    usual(was, inputsIn(world, was, opening, inputs)),
+  )
   const now = momentOf(next)
   const {
     nearest: _,
     waits: __,
+    lit: ___,
     ...then
-  } = goesOn({ ...opening, skips, took }, now)
-  void [_, __]
+  } = goesOn(acted.town!.opening!, now)
+  void [_, __, ___]
   const nearest = nearestOf(world, next, opening, then, now)
+  const lit = litBy(world, next, acted.town!.opening!, now)
   const { goes, waits } = stepDoor(world, next, opening, inputs, now)
   const about = {
-    ...town,
+    ...next.town!,
     opening: {
-      ...{ ...then, ...(nearest && { nearest }) },
+      ...{ ...then, ...(nearest && { nearest }), ...(lit && { lit }) },
       ...(waits !== undefined && { waits }),
     },
   }

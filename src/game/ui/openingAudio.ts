@@ -1,6 +1,8 @@
 import { Howl } from "howler"
 import coughs from "@/assets/sfx/generator-coughs.wav"
+import clunk from "@/assets/sfx/clunk.wav"
 import latch from "@/assets/sfx/latch.wav"
+import neon from "@/assets/sfx/neon.wav"
 import powerOut from "@/assets/sfx/power-out.wav"
 import rustle from "@/assets/sfx/rustle.wav"
 import { heardInOpening, type OpeningNoise } from "../session/openingEars"
@@ -16,6 +18,8 @@ const NOISES: Readonly<Record<OpeningNoise, Noise>> = {
   takes: { src: rustle, volume: 0.7 },
   // Made by scripts/make-generator.mjs
   coughs: { src: coughs, volume: 0.75 },
+  lights: { src: clunk, volume: 0.5 },
+  sign: { src: neon, volume: 0.8 },
 }
 
 export const createOpeningAudio = (world: World, playerId: string) => {

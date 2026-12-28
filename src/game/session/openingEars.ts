@@ -1,12 +1,14 @@
 import { generatorIn } from "@/src/sim/power"
 import { roomAt, type World } from "@/src/sim/world"
 import { momentOf } from "@/src/shared/sim/state"
+import { OPENING } from "../sim/config"
 import type { WholeState } from "../sim/state"
 import { doorsTo } from "../sim/theWay"
 
 /* What is heard of the opening besides the inn's own sounds: see opening.ts in sim. */
 
-export type OpeningNoise = "powerOut" | "lantern" | "takes" | "coughs"
+export type OpeningNoise =
+  "powerOut" | "lantern" | "takes" | "coughs" | "lights" | "sign"
 
 /** The generator tries to go on so often, in steps. */
 // 2.6 seconds
@@ -44,7 +46,15 @@ export const heardInOpening = (
     Math.floor((momentOf(each) - opening.since) / COUGHS.every),
   )
   const isCoughing =
-    was.at === opening.at && opening.at === "seeks" && turns[1] > turns[0]
+    was.at === opening.at &&
+    (opening.at === "seeks" || opening.at === "pours") &&
+    turns[1] > turns[0]
+  const litIn = ({ lit = {} }: typeof opening) => Object.keys(lit).length
+  const { lights } = OPENING.title
+  const isSignOn =
+    was.at === "title" &&
+    momentOf(before) - opening.since < lights &&
+    moment - opening.since >= lights
   return [
     ...(was.at === "wakes" && opening.at === "seeks"
       ? [{ name: "lantern" as const, loudness: 1 }]
@@ -52,6 +62,10 @@ export const heardInOpening = (
     ...(opening.took.length > was.took.length
       ? [{ name: "takes" as const, loudness: 1 }]
       : []),
+    ...(litIn(opening) > litIn(was)
+      ? [{ name: "lights" as const, loudness: 1 }]
+      : []),
+    ...(isSignOn ? [{ name: "sign" as const, loudness: 1 }] : []),
     ...(isCoughing
       ? [{ name: "coughs" as const, loudness: loudnessFor(world, now, id) }]
       : []),

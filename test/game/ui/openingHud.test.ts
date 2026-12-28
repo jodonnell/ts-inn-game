@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+import { OPENING } from "@/src/game/sim/config"
 import { openingInTown } from "@/src/game/sim/opening"
 import type { Opening } from "@/src/game/sim/state"
 import { openingHudOf } from "@/src/game/ui/openingHud"
@@ -38,4 +39,47 @@ it("has their eyes open only until they are awake", () => {
   )
   const awake = begun(["ann"], { at: "seeks" })
   expect(openingHudOf(innWorld, awake, "ann")!.areEyesOpening).toBe(false)
+})
+
+describe("the title", () => {
+  const title = (more: Partial<Opening> = {}) =>
+    openingHudOf(
+      innWorld,
+      begun(["ann", "bob"], { at: "title", ...more }),
+      "ann",
+    )!
+
+  it("comes once the picture is at the sign, and then goes black", () => {
+    const { named, fades } = OPENING.title
+    const at = (steps: number) => {
+      const state = begun(["ann"], { at: "title", since: 0 })
+      return openingHudOf(innWorld, { ...state, ahead: steps }, "ann")!.title
+    }
+    expect([0, named - 1].map(at)).toEqual(["comes", "comes"])
+    expect([named, fades - 1].map(at)).toEqual(["named", "named"])
+    expect(at(fades)).toBe("fades")
+    const before = begun(["ann"], { at: "lights" })
+    expect(openingHudOf(innWorld, before, "ann")!.title).toBeNull()
+  })
+
+  it("has nothing about skipping over it, unless one of two has asked", () => {
+    expect(title().skip).toBeNull()
+    expect(title({ skips: ["ann"] }).skip).toBe("waits")
+    expect(title({ skips: ["bob"] }).skip).toBe("friendAsks")
+  })
+})
+
+it("says where to go to who is astray with fuel, or with light", () => {
+  const astray = (at: Opening["at"]) =>
+    openingHudOf(
+      innWorld,
+      {
+        ...begun(["ann"], { at, nearest: { doors: 3, since: 0 } }),
+        ahead: OPENING.astray,
+      },
+      "ann",
+    )!.astray
+  expect(astray("pours")).toBe("generator")
+  expect(astray("lights")).toBe("sign")
+  expect(astray("title")).toBeNull()
 })

@@ -1,8 +1,10 @@
 import { useMemo, useSyncExternalStore, type CSSProperties } from "react"
 import { OPENING, TOWN_CONFIG } from "@/src/game/sim/config"
+import type { OpeningAct } from "@/src/game/sim/openingActs"
+import { GAME_NAME } from "@/src/ui/gameName"
 import type { Locale } from "@/src/shared/ui/locale"
 import type { OpeningHud } from "./openingHud"
-import { OPENING_WORDS } from "./openingWords"
+import { OPENING_WORDS, type OpeningWords } from "./openingWords"
 import "./opening.css"
 
 /** What the opening tells of itself, at the inn as out in the street. */
@@ -39,7 +41,7 @@ const Skip = ({
   shown,
   locale,
 }: Readonly<{
-  skip: OpeningHud["skip"]
+  skip: NonNullable<OpeningHud["skip"]>
   shown: OpeningShown
   locale: Locale
 }>) => {
@@ -73,6 +75,17 @@ const Eyes = () => (
   </div>
 )
 
+/** The name of the game over the sign, and the black after it. */
+const Title = ({ title }: Readonly<{ title: OpeningHud["title"] }>) => (
+  <div className="opening-title">
+    {(title === "named" || title === "fades") && <h1>{GAME_NAME}</h1>}
+    {title === "fades" && <i aria-hidden />}
+  </div>
+)
+
+const promptOf = (words: OpeningWords, act: OpeningAct) =>
+  act.kind === "take" ? words.take[act.what] : words[act.kind]
+
 export const OpeningOver = ({
   hud,
   shown,
@@ -82,7 +95,7 @@ export const OpeningOver = ({
     {hud.areEyesOpening && <Eyes />}
     {hud.prompt ? (
       <p className="opening-prompt" aria-live="polite">
-        <kbd>E</kbd> {OPENING_WORDS[locale].take[hud.prompt.what]}
+        <kbd>E</kbd> {promptOf(OPENING_WORDS[locale], hud.prompt)}
       </p>
     ) : (
       hud.astray && (
@@ -91,6 +104,7 @@ export const OpeningOver = ({
         </p>
       )
     )}
-    <Skip {...{ skip: hud.skip, shown, locale }} />
+    <Title title={hud.title} />
+    {hud.skip && <Skip {...{ skip: hud.skip, shown, locale }} />}
   </div>
 )

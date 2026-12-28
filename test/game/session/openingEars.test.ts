@@ -56,6 +56,33 @@ describe("what is heard of the opening", () => {
     expect(new Set(all).size).toBe(all.length)
   })
 
+  it("is that until there is fuel in it", () => {
+    const pours = withOpening({ at: "pours", since: 0 })
+    const later = { ...pours, ahead: (pours.ahead ?? 0) + COUGHS.every }
+    expect(names(pours, later)).toContain("coughs")
+    const lights = withOpening({ at: "lights", lit: {} }, later)
+    expect(names(lights, after(lights, COUGHS.every))).not.toContain("coughs")
+  })
+
+  it("is the lights of each room as they come on", () => {
+    const one = withOpening({ at: "lights", lit: { lobby: 1 } })
+    const two = withOpening({ at: "lights", lit: { lobby: 1, hallway: 9 } })
+    expect(names(one, two)).toEqual(["lights"])
+    expect(names(two, two)).toEqual([])
+  })
+
+  it("is the sign, once the picture is there", () => {
+    const { lights, lasts } = OPENING.title
+    const title = withOpening({ at: "title", since: opens.ahead ?? 0 })
+    const heardAt = Array.from({ length: lasts - 2 }, (_, i) => i).filter((i) =>
+      names(
+        { ...title, ahead: (title.ahead ?? 0) + i },
+        { ...title, ahead: (title.ahead ?? 0) + i + 1 },
+      ).includes("sign"),
+    )
+    expect(heardAt).toEqual([lights - 1])
+  })
+
   it("is nothing in any other game", () => {
     const { opening: _, ...town } = opens.town!
     void _

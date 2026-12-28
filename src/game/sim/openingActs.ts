@@ -1,7 +1,9 @@
 import { farBetween } from "@/src/outside/combat/sim/yard/geometry"
 import { generatorIn } from "@/src/sim/power"
-import { roomAt, type Place, type World } from "@/src/sim/world"
+import { flipSignTapOf } from "@/src/sim/vacancy"
+import { middleOf, roomAt, type Place, type World } from "@/src/sim/world"
 import { OPENING, TOWN_CONFIG } from "./config"
+import { isAtGenerator } from "./generator"
 import { doorsTo } from "./theWay"
 import type { Opening, OpeningThing, WholeState } from "./state"
 
@@ -42,41 +44,69 @@ export const thingsIn = (
 }
 
 /** What E does in the opening, but for opening doors. */
-export type OpeningAct = Readonly<{ kind: "take"; what: OpeningThing }>
+export type OpeningAct =
+  | Readonly<{ kind: "take"; what: OpeningThing }>
+  | Readonly<{ kind: "pour" }>
+  | Readonly<{ kind: "sign" }>
+
+const thingAt = (
+  world: World,
+  state: Pick<WholeState, "town">,
+  place: Place,
+): OpeningThing | undefined => {
+  const room = roomAt(world, place)
+  const farTo = (thing: Lying) => farBetween(thing.place, place)
+  return thingsIn(world, state)
+    .filter(
+      (each) =>
+        farTo(each) <= OPENING.reach * TOWN_CONFIG.unitsPerTile &&
+        roomAt(world, each.place) === room,
+    )
+    .toSorted((one, other) => farTo(one) - farTo(other))[0]?.what
+}
 
 export const openingActOf = (
   world: World,
-  state: Pick<WholeState, "town">,
+  state: Pick<WholeState, "town" | "noVacancy">,
   { place }: Readonly<{ place: Place }>,
 ): OpeningAct | null => {
-  if (state.town?.opening?.at !== "seeks") return null
-  const room = roomAt(world, place)
-  const [nearest] = thingsIn(world, state)
-    .filter(
-      (each) =>
-        farBetween(each.place, place) <=
-          OPENING.reach * TOWN_CONFIG.unitsPerTile &&
-        roomAt(world, each.place) === room,
-    )
-    .toSorted(
-      (one, other) =>
-        farBetween(one.place, place) - farBetween(other.place, place),
-    )
-  return nearest ? { kind: "take", what: nearest.what } : null
+  switch (state.town?.opening?.at) {
+    case "seeks": {
+      const what = thingAt(world, state, place)
+      return what ? { kind: "take", what } : null
+    }
+    case "pours":
+      return isAtGenerator(world, place, TOWN_CONFIG) ? { kind: "pour" } : null
+    case "lights":
+      return flipSignTapOf(world, state, place, TOWN_CONFIG)?.lights
+        ? { kind: "sign" }
+        : null
+    default:
+      return null
+  }
 }
 
-/** What they are to find now, and the room it is in, or null if there is nothing. */
+/** The room with the switch of the sign. */
+const roomOfSwitch = (world: World): string | null =>
+  world.vacancy ? roomAt(world, middleOf(world.vacancy.switch)) : null
+
+/** What they are to get to now, and the room it is in, or null if there is nothing. */
 export const aimOf = (
   world: World,
   { at, took }: Opening,
-): Readonly<{ is: "things" | "street"; room: string }> | null => {
-  if (at !== "seeks") return null
-  const generator = generatorIn(world)
-  if (generator && took.length < THINGS.length)
-    return { is: "things", room: generator.room }
-  return world.wayOut
-    ? { is: "street", room: roomAt(world, world.wayOut) }
-    : null
+): Readonly<{
+  is: "things" | "street" | "generator" | "sign"
+  room: string
+}> | null => {
+  const generator = generatorIn(world)?.room
+  const street = world.wayOut && roomAt(world, world.wayOut)
+  if (at === "seeks" && took.length < THINGS.length)
+    return generator ? { is: "things", room: generator } : null
+  if (at === "seeks") return street ? { is: "street", room: street } : null
+  if (at === "pours")
+    return generator ? { is: "generator", room: generator } : null
+  const button = at === "lights" ? roomOfSwitch(world) : null
+  return button ? { is: "sign", room: button } : null
 }
 
 /**

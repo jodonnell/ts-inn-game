@@ -49,17 +49,23 @@ export type Talk = Readonly<{
 export type Look = Readonly<{ since: number; stands?: true }>
 
 /** Where the players are in what the game opens with: see opening.ts. */
+/**
+ * They wake up in the dark, look for what they need and go out with it, pour in the fuel that
+ * they bring, walk through the rooms as the lights come on, and see the sign with the name.
+ */
+export type OpeningPart = "wakes" | "seeks" | "pours" | "lights" | "title"
 export type OpeningThing = "siphon" | "pistol" | "can"
 
 export type Opening = Readonly<{
-  /** They wake up in the dark, and then look for what there is to be done about it. */
-  at: "wakes" | "seeks" | "pours"
+  at: OpeningPart
   /** Since which moment: see `momentOf`. */
   since: number
   /** What they have picked up by now, for all of them. */
   took: readonly OpeningThing[]
   /** How many doors there were between them and where they are to go, at best, and since when. */
   nearest?: Readonly<{ doors: number; since: number }>
+  /** The rooms whose lights are on, and since when, once there is power. */
+  lit?: Readonly<Record<string, number>>
   /** Since when somebody waits in the street for the other to come along. */
   waits?: number
   /** Who wants to skip it. */
