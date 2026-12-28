@@ -79,15 +79,11 @@ const flame = (at: Spot, up: number) =>
 const inPot = (up: number, color: number) =>
   ball(POT_AT, up + 0.24, 0.27, color, 0.08)
 
-const [CHINA, ROAST, BONE, CRUST] = [0xf1ece0, 0xa8561f, 0xf7efdc, 0xc98a45]
-/** Where the roast of a feast lies, and the bread beside it. */
+const [CHINA, ROAST, BONE] = [0xf1ece0, 0xa8561f, 0xf7efdc]
+/** Where the roast of a feast lies. */
 const ROAST_AT = { x: -0.42, z: 0.06 }
-const LOAVES = [
-  { x: 0.02, z: -0.33 },
-  { x: -0.36, z: -0.34 },
-] as const
 
-/** What there is at a feast besides: a bird on a dish with all that goes with it, and bread. */
+/** What there is at a feast besides: a bird on a dish with all that goes with it. */
 const feastOn = (up: number) => {
   const { x, z } = ROAST_AT
   const at = (east: number, south: number) => ({ x: x + east, z: z + south })
@@ -130,11 +126,6 @@ const feastOn = (up: number) => {
       ball(at(east, 0.19), up + 0.05, 0.04, i % 2 ? 0x5f8f35 : 0xf0a63a),
       ball(at(east, -0.19), up + 0.05, 0.04, i % 2 ? 0xf0a63a : 0x5f8f35),
     ]),
-    ...LOAVES.map((loaf) =>
-      ball({ x: 0, z: 0 }, 0, 0.09, CRUST, 0.85)
-        .scale(1.9, 1, 1)
-        .translate(loaf.x, up + 0.045, loaf.z),
-    ),
   ])
 }
 
