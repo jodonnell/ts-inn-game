@@ -28,6 +28,7 @@ export const hasToUnpack = (town: Town, id: string): boolean =>
 /** The chest, and all backpacks. */
 export const storeOf = (town: Town, players: readonly string[]): Store => ({
   ...{ chest: town.chest, stock: town.stock, places: placesIn(town.owns) },
+  ...(town.shelves && { shelves: town.shelves }),
   packs: Object.fromEntries(players.map((id) => [id, packAtHome(town, id)])),
 })
 

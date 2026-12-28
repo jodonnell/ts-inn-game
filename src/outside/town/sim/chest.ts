@@ -1,6 +1,6 @@
 import { isArm } from "./arming"
 import { byWorth, isPaidFor, LOOT, OWN_PLACES } from "./gives"
-import { CHEST } from "./numbers"
+import { CHEST, SHELVES } from "./numbers"
 import {
   fitsAt,
   gapFor,
@@ -12,6 +12,7 @@ import {
   whatIn,
   type Pack,
   type Packed,
+  type Room,
   type Way,
 } from "./packing"
 import type { LootId } from "./place"
@@ -20,27 +21,41 @@ import type { LootId } from "./place"
  * A chest at the inn for what was found outside. It is one for all, and things are packed into
  * it by the rules of a backpack. What lies in it goes by its cell, and not by its place in a
  * list: so who reaches for something that somebody else has just taken gets nothing, rather
- * than what is next to it.
+ * than what is next to it. Shelves that were built for it are more rows of it, below the others,
+ * so that nothing in it is anywhere else for them.
  */
+
+/** What lies in the chest, and how many shelves were built for it, if any. */
+export type Chest = Readonly<{ chest: Pack; shelves?: number }>
+
+/** The cells of the chest, with so many shelves. */
+export const roomOfChest = (shelves = 0) => ({
+  columns: CHEST.columns,
+  rows: CHEST.rows + shelves * SHELVES.rows,
+})
 
 /**
  * The chest, how many there are of what has a place of its own, and what each has in their
  * backpack, which has so many places.
  */
-export type Store = Readonly<{
-  chest: Pack
-  stock: Readonly<Record<LootId, number>>
-  packs: Readonly<Record<string, Pack>>
-  places: number
-}>
+export type Store = Chest &
+  Readonly<{
+    stock: Readonly<Record<LootId, number>>
+    packs: Readonly<Record<string, Pack>>
+    places: number
+  }>
 
 const cellOf = ({ x, y }: Readonly<{ x: number; y: number }>) =>
   y * CHEST.columns + x
 
 /** What begins at each of its cells, row by row. */
-export const inCells = (chest: Pack): readonly (LootId | null)[] => {
+export const inCells = ({
+  chest,
+  shelves,
+}: Chest): readonly (LootId | null)[] => {
+  const { columns, rows } = roomOfChest(shelves)
   const cells: (LootId | null)[] = Array.from(
-    { length: CHEST.columns * CHEST.rows },
+    { length: columns * rows },
     () => null,
   )
   for (const each of chest) cells[cellOf(each)] = each.what
@@ -105,7 +120,7 @@ const toOf = (x: string, y: string, isTurned: string | undefined): To => ({
 
 /** With what is allowed of a backpack in the chest, as far as there is room. The rest lies as it did. */
 export const putAway = (
-  chest: Pack,
+  { chest, shelves }: Chest,
   pack: Pack,
   isAllowed: (what: LootId) => boolean,
 ): Readonly<{ chest: Pack; pack: Pack }> => {
@@ -114,7 +129,7 @@ export const putAway = (
     .toSorted((one, other) => byWorth(one.what, other.what))
   const { pack: next, put } = putAll(
     chest,
-    CHEST,
+    roomOfChest(shelves),
     going.map(({ what }) => what),
   )
   if (put.length === 0) return { chest, pack }
@@ -144,7 +159,7 @@ const taking = (store: Store, id: string, cell: number, to?: To): Store => {
 }
 
 const dropping = (store: Store, id: string, i: number, to?: To): Store => {
-  const { chest, packs } = store
+  const { chest, shelves, packs } = store
   const own = packs[id]?.[i]
   if (!own) return store
   const { what } = own
@@ -153,8 +168,9 @@ const dropping = (store: Store, id: string, i: number, to?: To): Store => {
       ...{ ...store, stock: placed(store.stock, what) },
       packs: { ...packs, [id]: packs[id].toSpliced(i, 1) },
     }
-  const put = to ? { what, ...to } : gapFor(chest, CHEST, what)
-  if (!put || !fitsAt(chest, CHEST, put)) return store
+  const room = roomOfChest(shelves)
+  const put = to ? { what, ...to } : gapFor(chest, room, what)
+  if (!put || !fitsAt(chest, room, put)) return store
   return {
     ...store,
     chest: [...chest, put],
@@ -168,11 +184,11 @@ const sorted = (
   id: string,
   at: number,
   isThere: boolean,
-  how: (pack: Pack, room: number | typeof CHEST, i: number) => Pack,
+  how: (pack: Pack, room: Room, i: number) => Pack,
 ): Store => {
-  const { chest, packs, places } = store
+  const { chest, shelves, packs, places } = store
   if (isThere) {
-    const next = how(chest, CHEST, atCell(chest, at))
+    const next = how(chest, roomOfChest(shelves), atCell(chest, at))
     return next === chest ? store : { ...store, chest: next }
   }
   const pack = packs[id] ?? []
@@ -206,11 +222,11 @@ export const partedWith = (
 
 /** With all but the weapons of somebody where it goes: in the chest only as far as there is room. */
 export const allPutAway = (store: Store, id: string): Store => {
-  const { chest: before, packs } = store
+  const { packs } = store
   const all = packs[id] ?? []
   const has = ({ what }: Packed) => OWN_PLACES.includes(what)
   const { chest, pack } = putAway(
-    before,
+    store,
     all.filter((each) => !has(each)),
     (what) => !isArm(what),
   )

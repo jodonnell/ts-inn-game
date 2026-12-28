@@ -11,7 +11,8 @@ import { DAY } from "@/src/outside/town/sim/hours"
 import { RESIDENT_TRIALS } from "@/src/game/sim/tryResidents"
 import { goOut } from "@/src/game/sim/leaving"
 import { chestIn } from "@/src/game/sim/storeroom"
-import { CHEST, NIGHT } from "@/src/outside/town/sim/numbers"
+import { roomOfChest } from "@/src/outside/town/sim/chest"
+import { CHEST, NIGHT, SHELVES } from "@/src/outside/town/sim/numbers"
 import { TILE } from "@/src/outside/town/sim/place"
 import { TOWN } from "@/src/outside/town/sim/theMap"
 import { unhunted } from "../../test/outside/town/sim/field"
@@ -158,6 +159,47 @@ test("the chest stays as high as it is, however much is said of a thing", async 
   await open(page, { ...state, town: { ...state.town!, ...lies } })
   await page.keyboard.press("e")
   expect((await heightsOf(page, "Chest")).size).toBe(1)
+})
+
+/** Screens that somebody may well have it on, the last of them a small one. */
+const SCREENS = [
+  { width: 1920, height: 1080 },
+  { width: 1280, height: 720 },
+  { width: 1024, height: 600 },
+]
+
+test("the chest with all of its shelves fits on a small screen, and takes what is dragged to the last cell", async ({
+  page,
+}) => {
+  const state = byChest()
+  const shelves = SHELVES.most
+  const town = { ...state.town!, packs: { p1: packOf(["wine"]) }, shelves }
+  await open(page, { ...state, town })
+  await page.keyboard.press("e")
+  const chest = page.getByRole("dialog", { name: "Chest" })
+  const { columns, rows } = roomOfChest(shelves)
+  for (const screen of SCREENS) {
+    await page.setViewportSize(screen)
+    const all = [chest, chest.locator(".town-how"), chest.locator("h3").first()]
+    for (const each of all) {
+      const box = (await each.boundingBox())!
+      expect(box.x).toBeGreaterThanOrEqual(0)
+      expect(box.y).toBeGreaterThanOrEqual(0)
+      expect(box.x + box.width).toBeLessThanOrEqual(screen.width)
+      expect(box.y + box.height).toBeLessThanOrEqual(screen.height)
+    }
+  }
+  const cells = (await chest.locator('[data-side="there"]').boundingBox())!
+  const size = cells.width / columns
+  await chest.getByRole("button", { name: /wine/ }).hover()
+  await page.mouse.down()
+  const [x, y] = [cells.x + cells.width, cells.y + cells.height]
+  await page.mouse.move(x - size / 2, y - size / 2, { steps: 4 })
+  await page.mouse.up()
+  const last = { what: "wine", x: columns - 1, y: rows - 1 }
+  await expect
+    .poll(async () => (await stateOf(page)).town!.chest)
+    .toContainEqual(last)
 })
 
 test("so does the backpack alone", async ({ page }) => {

@@ -1,5 +1,4 @@
-import { putAway } from "@/src/outside/town/sim/chest"
-import { CHEST } from "@/src/outside/town/sim/numbers"
+import { putAway, roomOfChest } from "@/src/outside/town/sim/chest"
 import { gapFor, packOf, whatIn } from "@/src/outside/town/sim/packing"
 import { placesIn } from "@/src/outside/town/sim/gives"
 import type { LootId } from "@/src/outside/town/sim/place"
@@ -84,7 +83,7 @@ const inChest = (
   { step, does, since }: Telling,
   what: LootId,
 ): Town => {
-  const { chest, pack } = putAway(town.chest, packOf([what]), () => true)
+  const { chest, pack } = putAway(town, packOf([what]), () => true)
   const keeps = pack.length > 0 && ({ keeps: true } as const)
   return { ...withTelling(town, id, { step, does, since, ...keeps }), chest }
 }
@@ -129,7 +128,8 @@ const goingOn = (
       ...{ step, does: "late", since: day },
     })
   if (is.does !== "carry" || does !== "waits") return town
-  if (telling.keeps && !gapFor(town.chest, CHEST, what)) return town
+  if (telling.keeps && !gapFor(town.chest, roomOfChest(town.shelves), what))
+    return town
   const isLost = ago > 0 && !isAround(town, what)
   return telling.keeps || isLost ? inChest(town, id, telling, what) : town
 }

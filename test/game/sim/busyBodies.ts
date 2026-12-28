@@ -149,15 +149,15 @@ export const busyBodies = (
     return where.length > 0 ? cellBy(pick(where)) : upTo(FLOOR.cells.length)
   }
 
-  const atCells = () => `${upTo(8)} ${upTo(6)}${isIn(2) ? " turned" : ""}`
+  const atCells = () => `${upTo(8)} ${upTo(10)}${isIn(2) ? " turned" : ""}`
   /** Something done with a backpack or the chest, which may well not go. */
   const choiceAt = (state: WholeState, id: string): string => {
-    const { chest, packs } = state.town!
+    const { packs } = state.town!
     const pack = state.yard?.fighters[id]
       ? (state.town!.night?.packs[id] ?? [])
       : (packs[id] ?? [])
     const there = isIn(2) ? " there" : ""
-    const cells = inCells(chest)
+    const cells = inCells(state.town!)
     const full = cells.flatMap((what, i) => (what ? [i] : []))
     const own = whatIn(pack)
     const from = there ? (full.length ? pick(full) : 0) : upTo(6)

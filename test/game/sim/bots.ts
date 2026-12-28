@@ -12,8 +12,7 @@ import type { Town, WholeState } from "@/src/game/sim/state"
 import { isBuyer } from "@/src/game/sim/selling"
 import { chestIn, hasAtHand } from "@/src/game/sim/storeroom"
 import { isArm } from "@/src/outside/town/sim/arming"
-import { inCells, partingOf } from "@/src/outside/town/sim/chest"
-import { CHEST } from "@/src/outside/town/sim/numbers"
+import { inCells, partingOf, roomOfChest } from "@/src/outside/town/sim/chest"
 import { tick } from "@/src/game/sim/tick"
 import { actOf, placeOfTalker, type Act } from "@/src/game/sim/acts"
 import {
@@ -399,11 +398,12 @@ const lobby = findRoom(innWorld, innWorld.desk)
 const chest = chestIn(innWorld)!
 
 /** The first of these in their backpack or the chest, by the choice that sells it. */
-const saleIn = ({ chest, packs }: Town, id: string): string | null => {
+const saleIn = (town: Town, id: string): string | null => {
+  const { packs } = town
   const sells = (what: LootId) => TO_SELL.includes(what)
   const own = (packs[id] ?? []).findIndex(({ what }) => sells(what))
   if (own >= 0) return partingOf("sell", packs[id][own].what, own, false)
-  const cells = inCells(chest)
+  const cells = inCells(town)
   const at = cells.findIndex((what) => what !== null && sells(what))
   return at < 0 ? null : partingOf("sell", cells[at]!, at, true)
 }
@@ -433,7 +433,7 @@ const seesToThings = (state: WholeState, id: string): FightingInput | null => {
       // Something else may have to be said or given first.
       pressesFor(state, id, () => true) ?? goesTo(state, id, buyer.place)
     )
-  return brings && gapFor(town.chest, CHEST, "comb")
+  return brings && gapFor(town.chest, roomOfChest(town.shelves), "comb")
     ? (pressesFor(state, id, ({ kind }) => kind === "openChest") ??
         goesTo(state, id, {
           x: chest.x + chest.width / 2,

@@ -36,7 +36,7 @@ const town: Partial<Town> = {
 const there = withTown(withAt(begun(both), before), town)
 const open = after(there, 1, { ann: pressing, bob: pressing })
 const cellOf = (state: WholeState, what: LootId) =>
-  inCells(state.town!.chest).indexOf(what)
+  inCells(state.town!).indexOf(what)
 const isOpen = ({ town }: WholeState, id = "ann") =>
   town!.looks?.[id] !== undefined
 const allOf = ({ town }: WholeState) =>

@@ -38,7 +38,8 @@ import {
   WARES,
 } from "@/src/outside/town/sim/gives"
 import { LINES } from "@/src/outside/town/sim/lines"
-import { CHEST } from "@/src/outside/town/sim/numbers"
+import { roomOfChest } from "@/src/outside/town/sim/chest"
+import { SHELVES } from "@/src/outside/town/sim/numbers"
 import { hasSuch, isWellPacked } from "@/src/outside/town/sim/packing"
 import type { LootId } from "@/src/outside/town/sim/place"
 import { worldOf } from "@/src/sim/wings"
@@ -130,7 +131,11 @@ const townIn = (world: World): Is<Town> => {
       ) as Readonly<Record<LootId, Is<number>>>,
     ),
     // In the largest one here, and by what they own below
-    ...{ chest: isPackIn(CHEST), packs: listed(isPackIn(MOST_PLACES)) },
+    ...{
+      chest: isPackIn(roomOfChest(SHELVES.most)),
+      packs: listed(isPackIn(MOST_PLACES)),
+    },
+    shelves: maybe(whole(1, SHELVES.most)),
     ...{ luxuries: maybe(isTrue), fevered: maybe(isDay) },
     asked: maybe(setOf(isId)),
     tips: maybe(listOf(recordOf<Tip>({ spot: isId, what: isLoot }))),
@@ -283,6 +288,7 @@ const isTownRight = ({ yard, town, players }: WholeState) => {
 }
 
 const isStoreRight = ({ yard, town, players }: WholeState) =>
+  (!town || isWellPacked(town.chest, roomOfChest(town.shelves))) &&
   Object.values(town?.packs ?? {}).every(
     (pack) =>
       isWellPacked(pack, placesOfPack(town!.owns)) &&

@@ -10,9 +10,9 @@ import {
   type Side,
 } from "@/src/outside/town/session/places"
 import type { Pocket } from "@/src/outside/town/session/pocket"
-import { atCell, partingOf } from "@/src/outside/town/sim/chest"
+import { atCell, partingOf, roomOfChest } from "@/src/outside/town/sim/chest"
 import { FOUND, isPaidFor, LOOT, takenUp } from "@/src/outside/town/sim/gives"
-import { CHEST } from "@/src/outside/town/sim/numbers"
+import { CHEST, SHELVES } from "@/src/outside/town/sim/numbers"
 import {
   cellsIn,
   placeOf,
@@ -121,11 +121,14 @@ const Cells = ({
   side,
   columns,
   rows,
+  shelves = 0,
   children,
 }: Readonly<{
   side: Side
   columns: number
   rows: number
+  /** So many of its last rows are on shelves, of which each shows its board. */
+  shelves?: number
   children: ReactNode
 }>) => (
   <div
@@ -138,6 +141,13 @@ const Cells = ({
       } as CSSProperties
     }
   >
+    {Array.from({ length: shelves }, (_, i) => (
+      <i
+        key={i}
+        className="town-board"
+        style={{ gridRow: CHEST.rows + 1 + i * SHELVES.rows }}
+      />
+    ))}
     {children}
   </div>
 )
@@ -197,7 +207,7 @@ const About = ({
 
 /** What lies in a cupboard, beside what is in the backpack, each as large as its place. */
 export const SearchWindow = ({
-  open: { there, pack, share, used, most, loud, isOwn, chest, sells },
+  open: { there, pack, share, used, most, loud, isOwn, chest, shelves, sells },
   text,
   pocket,
 }: Readonly<{ open: Open; text: TownWords; pocket: Pocket }>) => {
@@ -206,7 +216,7 @@ export const SearchWindow = ({
   const gone = useSyncExternalStore(pocket.watch, pocket.throwing)
   const ref = useRef<HTMLDivElement>(null)
   const { dragged, handlesOf } = useDragging(ref, pocket, {
-    ...{ pack, most, chest, sells },
+    ...{ pack, most, chest, shelves, sells },
   })
   const next = there.findIndex((each) => "isCovered" in each)
   // The chest shows by itself that nothing is in it.
@@ -219,7 +229,7 @@ export const SearchWindow = ({
   const marked = mark && whatAt(mark)
   const { columns, rows } = cellsIn(most)
   const lowest = Math.max(
-    chest ? CHEST.rows : rows,
+    chest ? roomOfChest(shelves).rows : rows,
     ...(places?.there ?? []).map(({ y, height }) => y + height),
   )
   const thing = (side: Side, i: number, what: LootId, fits?: boolean) => {
@@ -266,6 +276,7 @@ export const SearchWindow = ({
     <div
       ref={ref}
       className="town-search"
+      style={{ "--rows": lowest } as CSSProperties}
       role="dialog"
       aria-label={
         sells
@@ -281,13 +292,14 @@ export const SearchWindow = ({
         <div className="town-side">
           <h3 className="framed-plate">
             {chest
-              ? `${text.chest} ${takenUp(whatIn(chest))} / ${CHEST.columns * CHEST.rows}`
+              ? `${text.chest} ${takenUp(whatIn(chest))} / ${there.length}`
               : text.found}
           </h3>
           <Cells
             side="there"
             columns={chest ? CHEST.columns : COLUMNS}
             rows={lowest}
+            shelves={shelves}
           >
             {isEmpty && <p>{text.empty}</p>}
             {there.map((each, i) => {

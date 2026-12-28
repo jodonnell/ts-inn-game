@@ -6,13 +6,15 @@ import { waresAt } from "@/src/game/sim/acts"
 import { bakesAt } from "@/src/game/sim/places"
 import { goOut } from "@/src/game/sim/leaving"
 import type { Town, WholeState } from "@/src/game/sim/state"
+import { gained } from "@/src/game/sim/events/now"
 import { innHas, takenOut } from "@/src/game/sim/storeroom"
 import { hasNoFood, isDry } from "@/src/game/sim/supplies"
 import { homeHudOf } from "@/src/game/ui/homeHud"
 import { roundsOf } from "@/src/outside/combat/sim/raid/kit"
 import { BREAD, FOUND, WARES } from "@/src/outside/town/sim/gives"
 import { DAY } from "@/src/outside/town/sim/hours"
-import { CHEST } from "@/src/outside/town/sim/numbers"
+import { roomOfChest } from "@/src/outside/town/sim/chest"
+import { CHEST, SHELVES } from "@/src/outside/town/sim/numbers"
 import { packOf, whatIn, type Pack } from "@/src/outside/town/sim/packing"
 import type { LootId } from "@/src/outside/town/sim/place"
 import { TOWN } from "@/src/outside/town/sim/theMap"
@@ -237,6 +239,37 @@ describe("what is made for a trip", () => {
     const town = makes(rich(place, { stock, chest: chestOf(["metal"]) }))
     expect(town.owns).toEqual([ware])
     expect(innHas(town, "metal")).toBe(0)
+  })
+})
+
+describe("shelves over the chest", () => {
+  const SOAPS = CHEST.columns * CHEST.rows
+  const full = chestOf(Array.from({ length: SOAPS }, () => "soap" as const))
+
+  it("have what comes when the chest is full, and are the inn's too", () => {
+    const at = (shelves?: number) =>
+      begun().town && {
+        ...begun().town!,
+        chest: full,
+        ...(shelves && { shelves }),
+      }
+    expect(whatIn(gained(at()!, "comb").chest)).not.toContain("comb")
+    const put = gained(at(1)!, "comb")
+    expect(whatIn(put.chest)).toContain("comb")
+    expect(innHas(put, "comb")).toBe(1)
+    const state = begun()
+    expect(isLetIn(withTown(state, put))).toBe(true)
+  })
+
+  it("aren't taken from a friend's window if there are too few or many", () => {
+    const state = begun()
+    const last = { what: "soap", x: 0, y: roomOfChest(1).rows - 1 } as const
+    const isRight = (more: object) =>
+      isLetIn(withTown(state, more as Partial<Town>))
+    expect(isRight({ chest: [last] })).toBe(false)
+    expect(isRight({ chest: [last], shelves: 1 })).toBe(true)
+    for (const shelves of [0, -1, 0.5, SHELVES.most + 1, "1"])
+      expect(isRight({ shelves })).toBe(false)
   })
 })
 

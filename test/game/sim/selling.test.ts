@@ -49,7 +49,7 @@ const opened = after(there, 1, { ann: pressing, bob: pressing })
 /** Once they have seen what it is. */
 const open = after(opened, NIGHT.settles + 1)
 const cellOf = ({ town }: WholeState, what: LootId) =>
-  inCells(town!.chest).indexOf(what)
+  inCells(town!).indexOf(what)
 const paid = (state: WholeState) => moneyOf(state) - moneyOf(open)
 const isOpen = ({ town }: WholeState, id = "ann") =>
   town!.looks?.[id] !== undefined

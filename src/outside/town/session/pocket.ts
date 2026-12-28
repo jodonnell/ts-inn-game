@@ -133,7 +133,7 @@ const besideOf = (looks: Looks): Beside | null => {
       at: makes.map(({ x, y }) => ({ x, y, width: 1, height: 1 })),
     }
   if (chest) {
-    const there = inCells(chest.chest)
+    const there = inCells(chest)
     const at = there.map((_, cell): Place => {
       const lies = chest.chest[atCell(chest.chest, cell)]
       if (lies) return placeOf(lies)

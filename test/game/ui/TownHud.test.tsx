@@ -10,7 +10,8 @@ import { placeOfTalker, waresAt } from "@/src/game/sim/acts"
 import { CONFIG } from "@/src/sim/config"
 import type { Pocket } from "@/src/outside/town/session/pocket"
 import type { LootId } from "@/src/outside/town/sim/place"
-import { CHEST } from "@/src/outside/town/sim/numbers"
+import { roomOfChest } from "@/src/outside/town/sim/chest"
+import { CHEST, SHELVES } from "@/src/outside/town/sim/numbers"
 import { packOf } from "@/src/outside/town/sim/packing"
 import { FOUND, WARES } from "@/src/outside/town/sim/gives"
 import { HEARTS } from "@/src/game/sim/people"
@@ -235,6 +236,24 @@ describe("the chest", () => {
     expect(pocket.choose).toHaveBeenLastCalledWith("drop 0")
   })
 
+  it("has the cells of its shelves too, each beginning on a board", () => {
+    const boards = () => document.querySelectorAll(".town-board").length
+    mount(at, pocket)
+    expect(boards()).toBe(0)
+    cleanup()
+    for (let shelves = 1; shelves <= SHELVES.most; shelves += 1) {
+      const { columns, rows } = roomOfChest(shelves)
+      const last = { what: "comb", x: columns - 1, y: rows - 1 } as const
+      mount(withTown(at, { shelves, chest: [last] }), pocket)
+      expect(
+        screen.getByText(new RegExp(` / ${columns * rows}$`)),
+      ).toBeDefined()
+      expect(thing("comb").style.gridRow).toBe(`${rows} / span 1`)
+      expect(boards()).toBe(shelves)
+      cleanup()
+    }
+  })
+
   it("is shown to nobody who hasn't opened it", () => {
     mount(withTown(at, { looks: { bob: { since: 0 } } }), pocket)
     expect(screen.queryByRole("dialog")).toBeNull()
@@ -293,11 +312,12 @@ describe("the chest", () => {
   it("has things dragged to a cell of either side", () => {
     const CELL = 50
     const LEFT = { there: 0, pack: 500 }
+    let high = CHEST.rows
     vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(
       function (this: Element) {
         const side = this.getAttribute("data-side") as keyof typeof LEFT | null
         if (!side) return new DOMRect()
-        const [columns, rows] = side === "pack" ? [4, 2] : [8, 5]
+        const [columns, rows] = side === "pack" ? [4, 2] : [8, high]
         return new DOMRect(LEFT[side], 0, columns * CELL, rows * CELL)
       },
     )
@@ -343,6 +363,13 @@ describe("the chest", () => {
     drag("soap", cell("there", 2, 3), cell("pack", 3, 0))
     drag("wine", cell("pack", 0, 0), cell("pack", 2, 1))
     expect(choose.mock.calls.flat()).toEqual(["move 0 2 1"])
+    cleanup()
+    choose.mockClear()
+    // A shelf is over it, on whose last row there is room as well.
+    high = roomOfChest(1).rows
+    mount(withTown(at, { shelves: 1 }), pocket)
+    drag("wine", cell("pack", 0, 0), cell("there", 5, high - 1))
+    expect(choose.mock.calls.flat()).toEqual([`drop 0 5 ${high - 1}`])
     vi.restoreAllMocks()
   })
 })

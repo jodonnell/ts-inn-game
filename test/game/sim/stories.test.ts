@@ -348,6 +348,7 @@ describe("what is to be taken somewhere", () => {
     // Nor is it lost on the days after that.
     const later = step(daysOn(state, 1))
     expect(isThere(later)).toBe(false)
+    expect(isThere(step(withTown(later, { shelves: 1 })))).toBe(true)
     const has = step(withTown(later, { chest: [] }))
     expect(whatIn(has.town!.chest)).toEqual([what])
     expect(has.town!.stock[what]).toBe(0)
