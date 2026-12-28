@@ -59,6 +59,7 @@ import { mountUi } from "@/src/game/ui"
 import { createOpeningAudio } from "@/src/game/ui/openingAudio"
 import { openingHudOf, stepsSince } from "@/src/game/ui/openingHud"
 import type { Notice } from "@/src/game/ui/App"
+import { hasOwnWindow } from "@/src/ui/ownWindow"
 import type { GameMenuOptions } from "@/src/shared/ui/GameMenu"
 import { createGameAudio } from "./ui/gameAudio"
 import { createPictures } from "./ui/pictures"
@@ -527,6 +528,7 @@ export const startGame = (reload = () => window.location.reload()) => {
   const stage = document.createElement("div")
   const root = document.createElement("div")
   document.body.append(stage, root)
+  const onQuit = hasOwnWindow() ? () => window.close() : null
   const locale = localeNow()
   const words = createWords(locale)
   const doorCards = words.doorCards()
@@ -609,7 +611,7 @@ export const startGame = (reload = () => window.location.reload()) => {
       }
       shown?.end()
       shown = null
-      const start = { view, menu, controls, builtAt: timeOfBuild() }
+      const start = { view, menu, controls, builtAt: timeOfBuild(), onQuit }
       ui.update({ locale, playing: null, yard: null, notice: null, start })
     },
   })

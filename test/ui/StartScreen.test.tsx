@@ -48,10 +48,11 @@ const show = (
   view: MenuView,
   locale: "en" | "es" = "en",
   builtAt: Date | null = null,
+  onQuit: (() => void) | null = null,
 ) => {
   const app = (view: MenuView) => {
     if (view.kind === "playing") throw new Error("That is no menu")
-    const start = { view, menu, controls, builtAt }
+    const start = { view, menu, controls, builtAt, onQuit }
     return <StartScreen words={WORDS[locale]} start={start} />
   }
   const { rerender, ...rest } = render(app(view))
@@ -63,6 +64,20 @@ const field = (name: string) =>
 const pause = () => act(() => new Promise((resolve) => setTimeout(resolve, 50)))
 
 describe("the menu", () => {
+  it.each([
+    ["en", "Quit"],
+    ["es", "Salir del juego"],
+  ] as const)(
+    "closes the game where it has a window of its own: %s",
+    (locale, quit) => {
+      const onQuit = vi.fn()
+      show({ kind: "main" }, locale, null, onQuit)
+      expect(onQuit).not.toHaveBeenCalled()
+      fireEvent.click(button(quit))
+      expect(onQuit).toHaveBeenCalledOnce()
+    },
+  )
+
   it.each([
     ["en", "Play alone", "Play with a friend", "How to play"],
     ["es", "Jugar a solas", "Jugar con alguien", "Cómo se juega"],

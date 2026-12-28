@@ -275,6 +275,7 @@ export const MENU_IDS = [
   "endsForBoth",
   "stopsForBoth",
   "endGame",
+  "quit",
   "you",
   "someone",
   "yourFriend",
