@@ -64,6 +64,8 @@ export type Town = Readonly<{
     food?: true
     water?: true
   }>
+  /** Guests phone for coffee, towels and the like again: see luxuries.ts. */
+  luxuries?: true
   /** The chest in the supply closet, for all that has no place of its own: see storeroom.ts. */
   chest: Pack
   /** What each player has in their backpack by day, and takes along. */

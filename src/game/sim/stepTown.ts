@@ -21,6 +21,7 @@ import {
 } from "./home"
 import { DAY } from "@/src/outside/town/sim/hours"
 import { comeHome, goOut } from "./leaving"
+import { withoutLuxuries } from "./luxuries"
 import { stepLeaving } from "@/src/outside/town/sim/leaving"
 import { NIGHT } from "@/src/outside/town/sim/numbers"
 import { stepGenerator } from "./generator"
@@ -157,8 +158,8 @@ const stepInside = (
   const before = acted.state
   const wasNight = isNight(before)
   const town = before.town!
-  const stepped = withoutTheirCalls(
-    stepInn(inn, before, acted.inputs, config),
+  const stepped = withoutLuxuries(
+    withoutTheirCalls(stepInn(inn, before, acted.inputs, config), town),
     town,
   )
   const now = timeOf(stepped, config)

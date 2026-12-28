@@ -79,6 +79,7 @@ const townIn = (world: World): Is<Town> => {
     ),
     // In the largest one here, and by what they own below
     ...{ chest: isPackIn(CHEST), packs: listed(isPackIn(MOST_PLACES)) },
+    luxuries: maybe(isTrue),
     looks: maybe(
       listed(recordOf<Look>({ since: isStep, stands: maybe(isTrue) })),
     ),

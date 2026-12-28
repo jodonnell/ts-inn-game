@@ -29,6 +29,9 @@ export const TOWN_CONFIG: Config = {
   },
   troubles: { ...CONFIG.troubles, fromDay: NEVER },
   phone: { ...CONFIG.phone, callsPerDay: { from: 1, to: 3 } },
+  // Nobody orders food to their room.
+  breakfast: { ...CONFIG.breakfast, ordersFrom: NEVER },
+  supper: { ...CONFIG.supper, orders: { from: NEVER, to: NEVER + 1 } },
   arrivals: {
     ...CONFIG.arrivals,
     extra: { from: 0, to: 1 },
