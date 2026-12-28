@@ -117,10 +117,15 @@ describe("the neon sign", () => {
 describe("the same sign for who shows it from elsewhere", () => {
   it("stands on the ground, as wide as here, with its tubes before its board", () => {
     const { board, no, vacancy } = signOutFront(world)
-    const [all, off, on] = [board, no, vacancy].map((shape) => {
+    const [all, off, ...letters] = [board, no, ...vacancy].map((shape) => {
       shape.computeBoundingBox()
       return shape.boundingBox!
     })
+    // To be lit one after the other, as they are read
+    expect(letters).toHaveLength("VACANCY".length)
+    const from = letters.map(({ min }) => min.x)
+    expect(from).toEqual(from.toSorted((one, other) => one - other))
+    const on = letters.reduce((sum, each) => sum.union(each), new Box3())
     expect(all.min.y).toBeCloseTo(0)
     expect(all.max.x - all.min.x).toBeCloseTo(sign.width / CONFIG.unitsPerTile)
     expect((all.max.x + all.min.x) / 2).toBeCloseTo(0)

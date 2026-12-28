@@ -592,6 +592,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
     goHome: "What you have counts once you are through the inn's door",
     hints: {
       fuel: { does: "One of the cars still has some fuel in it." },
+      stay: { does: "No further in the dark. The fuel is here, by the door." },
       shoot: { keys: "Left button", pad: "RT", does: "Aim at it, and shoot" },
       roll: { keys: "Space", pad: "B", does: "Roll out of its way" },
       home: { does: "That will do. Back inside with it." },
@@ -1047,6 +1048,9 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
     goHome: "Lo que llevas cuenta al pasar por la puerta del hotel",
     hints: {
       fuel: { does: "Uno de los coches aún tiene gasóleo." },
+      stay: {
+        does: "Más lejos no, a oscuras. El gasóleo está aquí, junto a la puerta.",
+      },
       shoot: { keys: "Botón izquierdo", pad: "RT", does: "Apunta y dispara" },
       roll: { keys: "Espacio", pad: "B", does: "Rueda y apártate" },
       home: { does: "Con esto basta. Adentro con ello." },

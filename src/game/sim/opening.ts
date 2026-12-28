@@ -4,6 +4,7 @@ import type { GameOptions } from "@/src/sim/createGame"
 import { isBedOfPlayers } from "@/src/sim/onTheFloor"
 import { interactionsOf } from "@/src/sim/interaction"
 import { generatorIn, runDry } from "@/src/sim/power"
+import { frontDoorOf } from "@/src/sim/ways"
 import { isInStreet, middleOf, roomAt, type World } from "@/src/sim/world"
 import { DAY } from "@/src/outside/town/sim/hours"
 import { OPENING, TOWN_CONFIG } from "./config"
@@ -11,6 +12,7 @@ import { OPENS_ON, firstMorning } from "./firstMorning"
 import { refuel } from "./generator"
 import { putDown } from "./storeroom"
 import { goOut, telling } from "./leaving"
+import { doorstepOf } from "./places"
 import { nearestOf, openingActOf, THINGS } from "./openingActs"
 import { isInOpening, nightMinute } from "./stepTown"
 import { doorsTo } from "./theWay"
@@ -18,7 +20,7 @@ import type { Opening, Town, WholeState } from "./state"
 
 /*
  * What a new game with a town opens with, in the night before the first morning: the
- * generator has run dry. Nothing that comes of it lasts. Once it is over, or as soon as
+ * generator runs dry while they sleep. Nothing that comes of it lasts. Once it is over, or as soon as
  * all want to skip it, the first morning begins, always the same: see firstMorning.ts. So
  * the rules of the inn go on in it only as far as somebody walks through a dark house, and
  * all other rules needn't know of it.
@@ -100,49 +102,31 @@ const inTheirBeds = ({ rooms }: World, { players }: WholeState) => {
   )
 }
 
-/** The sign drops out again as it lights up, in steps since then: twice within a second. */
-const FLICKERS = [
-  { from: 3, until: 6 },
-  { from: 10, until: 14 },
-] as const
-
-/** What is drawn for the title: open doors all the way out, and the sign that lights up there. */
-const forTitle = (
-  { rooms, desk }: World,
-  { doors }: WholeState,
-  steps: number,
-  isCalm: boolean,
-): Partial<WholeState> => {
-  const on = steps - OPENING.title.lights
-  const isOut = FLICKERS.some(({ from, until }) => on >= from && on < until)
-  const all = rooms[roomAt({ rooms }, desk)].doors
-  return {
-    doors: { ...doors, ...Object.fromEntries(all.map(({ id }) => [id, true])) },
-    ...((on < 0 || (isOut && !isCalm)) && { noVacancy: true }),
-  }
-}
-
 /**
  * The same as it is to be drawn: in the night, though the clock hasn't begun to go, and in
- * bed until they get up.
+ * bed until the power goes out.
  */
-export const atNight = (
-  world: World,
-  state: WholeState,
-  isCalm = false,
-): WholeState => {
+export const atNight = (world: World, state: WholeState): WholeState => {
   const opening = state.town?.opening
   if (!opening) return state
   const { at, since } = opening
   const now = state.step
   const step = EVENING + (now % NIGHT)
-  const isLying = at === "wakes" && now - since < OPENING.lies
+  /** Since when they sleep, or nothing once they are up. */
+  const slept = at === "wakes" ? now - since : null
+  const isLying = slept !== null && slept < OPENING.black
   return {
-    ...{ ...state, step },
+    ...{ ...state, step, doors: withDoorOpen(world, state) },
     // It is still the same moment of it.
     town: { ...state.town!, opening: shifted(opening, step - now) },
     ...(isLying && { players: inTheirBeds(world, state) }),
-    ...(at === "title" && forTitle(world, state, now - since, isCalm)),
+    // Until then only a night light was on, so no lamps go out: it is just black.
+    ...(slept !== null &&
+      slept >= OPENING.black && {
+        power: { ...state.power!, out: step - slept + OPENING.fails },
+      }),
+    // Its light would come in by the window.
+    ...(at === "title" && { noVacancy: true }),
   }
 }
 
@@ -167,12 +151,38 @@ const skipping = (
   return asks.length > 0 ? [...skips, ...asks] : skips
 }
 
+/** Nobody gets further out by the front door than onto the step before it. */
+const onDoorstep = (world: World, was: WholeState, { players }: WholeState) => {
+  const step = doorstepOf(world)
+  if (!step) return players
+  const half = TOWN_CONFIG.playerHalfSize
+  return players.map((player, i) => {
+    const { place } = player
+    if (!isInStreet(world, place)) return player
+    const from = was.players[i]?.place.y ?? place.y
+    const y = Math.max(place.y, Math.min(from, step.y + half))
+    return y === place.y ? player : { ...player, place: { ...place, y } }
+  })
+}
+
 /** What goes on in the inn: people walk, and doors open. Nobody comes, calls or wakes up. */
-const inTheDark = (was: WholeState, next: WholeState): WholeState => ({
+const inTheDark = (
+  world: World,
+  was: WholeState,
+  next: WholeState,
+): WholeState => ({
   ...was,
-  ...{ players: next.players, doors: next.doors },
+  ...{ players: onDoorstep(world, was, next), doors: next.doors },
   step: was.step + 1,
 })
+
+/** Who stands out there is seen by the open door, as there is nothing else of the outside. */
+const withDoorOpen = (world: World, { players, doors }: WholeState) => {
+  const door = frontDoorOf(world)
+  return door && players.some(({ place }) => isInStreet(world, place))
+    ? { ...doors, [door.id]: true }
+    : doors
+}
 
 /** Where they are in it a step later. */
 const goesOn = (opening: Opening, now: number): Opening =>
@@ -344,6 +354,7 @@ export const stepOpening = (
   if (was.yard) return stepTrip(usual.out(was, inputs), { ...opening, skips })
   const acted = acting(world, was, { ...opening, skips }, inputs)
   const next = inTheDark(
+    world,
     acted,
     usual.home(atRest(was), inputsIn(world, was, opening, inputs)),
   )

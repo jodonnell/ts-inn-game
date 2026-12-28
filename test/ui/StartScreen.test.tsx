@@ -92,7 +92,7 @@ describe("the menu", () => {
     (locale, alone, friend, howTo) => {
       show({ kind: "main" }, locale)
       expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
-        "Innsane",
+        "Vacancy",
       )
       expect(screen.getAllByRole("button")).toHaveLength(3)
       // Enter and Space press what has focus.
@@ -470,12 +470,12 @@ describe("the code of a saved game", () => {
 
   it.each([
     [
-      ...["en", "Download as a file", "Innsane, Friday, Spring 13.txt"],
+      ...["en", "Download as a file", "Vacancy, Friday, Spring 13.txt"],
       /^Look for the file in your downloads/,
     ],
     [
       ...["es", "Descargar como archivo"],
-      ...["Innsane, Viernes, 13 de primavera.txt"],
+      ...["Vacancy, Viernes, 13 de primavera.txt"],
       /^Busca el archivo en tus descargas/,
     ],
   ] as const)(
@@ -491,7 +491,7 @@ describe("the code of a saved game", () => {
     const { stepsPerDay } = CONFIG
     show({ kind: "code", code, at: { step: stepsPerDay } })
     const [{ name }] = await downloads("Download as a file")
-    expect(name).toBe("Innsane, Saturday, Spring 14.txt")
+    expect(name).toBe("Vacancy, Saturday, Spring 14.txt")
   })
 
   /** Many a chat app takes no more than this in a message. */

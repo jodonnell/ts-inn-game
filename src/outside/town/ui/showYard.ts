@@ -3,6 +3,7 @@ import {
   createYardView,
   type MinuteOf,
   type NowOf,
+  type Postcard,
   type StrikesOf,
   type StreetPicture,
   type YardScreen,
@@ -43,6 +44,7 @@ type YardOptions = Readonly<{
   minuteOf?: MinuteOf
   nowOf?: NowOf
   strikesOf?: StrikesOf
+  postcardOf?: (state: StreetState, alpha: number) => Postcard | null
   playerId: string
   /** What the player does in a fight, and their controls for all else. */
   fight: StreetControls
@@ -78,6 +80,7 @@ export const showYard = ({
   minuteOf,
   nowOf,
   strikesOf,
+  postcardOf,
   forStreet,
   calledFor,
   musicSetting = "on",
@@ -98,7 +101,7 @@ export const showYard = ({
     ...{ looks, home },
     ...{ playerId, container, locale, getFrame: game.getFrame },
     ...{
-      ...{ minuteOf, nowOf, strikesOf },
+      ...{ minuteOf, nowOf, strikesOf, postcardOf },
       live: fight.live,
       aimsBy: fight.aimsBy,
       stillHere: game.stillHere,

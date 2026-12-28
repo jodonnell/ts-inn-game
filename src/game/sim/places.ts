@@ -2,7 +2,8 @@ import type { Config } from "@/src/sim/config"
 import { generatorIn } from "@/src/sim/power"
 import type { Seat } from "@/src/sim/seats"
 import { isStuck } from "@/src/sim/walking"
-import { insideFrontDoor } from "@/src/sim/ways"
+import { frontDoorOf, insideFrontDoor } from "@/src/sim/ways"
+import { TOWN_CONFIG } from "./config"
 import {
   findRoom,
   placeOf,
@@ -102,6 +103,18 @@ export const insideDoor = (world: World, config: Config): readonly Place[] => {
   return [0, -1, 1]
     .map((dx) => ({ ...inside, x: inside.x + dx * unitsPerTile }))
     .filter((each) => isFree(world, roomAt(world, inside), each, config))
+}
+
+/** How far the step before the front door goes out from the wall, in tiles. */
+const STEP = 0.35
+
+/** The step before the front door with the doorway, which is all there is of the outside in there. */
+export const doorstepOf = (world: World): Rect | null => {
+  const door = frontDoorOf(world)
+  if (!door?.doorway) return null
+  const { x, y, width, height } = door.doorway
+  const out = Math.round(STEP * TOWN_CONFIG.unitsPerTile)
+  return { x, y: y - out, width, height: height + out }
 }
 
 /** Inside, on both sides of the front door, and a step further in: what hangs there is for who goes out. */

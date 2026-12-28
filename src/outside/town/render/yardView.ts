@@ -13,7 +13,7 @@ import type { FightingInput } from "@/src/outside/combat/sim/yard/input"
 import { RAID_YARD } from "@/src/outside/combat/sim/raid/step"
 import type { Point } from "@/src/shared/sim/places"
 import { playedTownOf } from "@/src/outside/town/sim/theMap"
-import { FIRST_YARD } from "@/src/outside/town/sim/firstTrip"
+import { FIRST_YARD, firstArea } from "@/src/outside/town/sim/firstTrip"
 import { mapOf } from "@/src/outside/town/sim/theMap"
 import { townOn } from "@/src/outside/town/sim/map/town"
 import type { StreetState } from "@/src/outside/town/sim/state"
@@ -115,6 +115,19 @@ export type NowOf = (state: StreetState, ahead: number) => number
 /** The lightning there is about now, in steps as in weather.ts, if it isn't only the storm's. */
 export type StrikesOf = (state: StreetState) => readonly Strike[]
 
+/** The inn's sign as it is lit letter by letter: how bright each is, and the light around it. */
+export type SpelledSign = Readonly<{
+  letters: readonly number[]
+  glow: number
+}>
+
+/** A place that is looked at, in tiles, while nobody is out there, and how much larger than usual. */
+export type Postcard = Readonly<{
+  middle: Readonly<{ x: number; z: number }>
+  zoom: number
+  sign?: SpelledSign
+}>
+
 type Options = Readonly<{
   looks: Looks
   /** What there is of the inn in the town. Without it, its sign is missing. */
@@ -129,6 +142,8 @@ type Options = Readonly<{
   minuteOf?: MinuteOf
   nowOf?: NowOf
   strikesOf?: StrikesOf
+  /** What is to be seen all of, in place of what this player sees, if anything. */
+  postcardOf?: (state: StreetState, alpha: number) => Postcard | null
   /** What this player does right now, between two steps. */
   live: () => FightingInput
   aimsBy: () => "mouse" | "stick"
@@ -185,6 +200,7 @@ export const createYardView = ({
   minuteOf = () => 0,
   nowOf = () => 0,
   strikesOf,
+  postcardOf,
   live,
   aimsBy,
   container,
@@ -483,6 +499,13 @@ export const createYardView = ({
           light.intensity - (MUZZLE.bright * seconds) / MUZZLE.fades,
         )
     }
+    const postcard = postcardOf?.(current, alpha)
+    if (postcard) {
+      const { width, height } = size
+      const pixelsPerTile = (Math.sqrt(width * height) / TILES) * postcard.zoom
+      view = { width, height, pixelsPerTile, middle: postcard.middle }
+      own = middle = null
+    }
     if (viewer) raid?.look(viewer, now, seconds)
     raid?.keep({ ...yard.foes, captive: true, stray: true })
     const drawnFoes = new Map<string, Point>()
@@ -574,15 +597,26 @@ export const createYardView = ({
         }),
       })
       renderer.toneMappingExposure = EXPOSURE * exposure
-      raid?.lighten(day)
+      const isFirst = night?.first !== undefined
+      raid?.keepWithin(isFirst ? firstArea(mapOf(first.map)) : null)
+      if (postcard) raid?.showAll()
+      else raid?.lighten(day)
       const { uFlick, uLit } = town.uniforms
+      const spelled = postcard?.sign
+      // The light of neon on all around it
+      if (spelled) uFlick.value.x = spelled.glow
+      town.hideNeon(spelled?.glow === 0)
       sign?.show(
         home!.isFull(current),
         uFlick.value.x * uLit.value.y,
         town.isDark(),
       )
       town.fetch(home?.fetches(current, alpha) ?? null)
-      if (doorAt) curtain?.showHome(yardToScreen(view, doorAt), size)
+      // On the first trip it is only a dark board, which says what it says at the end of the opening.
+      if (spelled || isFirst) sign?.spell(spelled?.letters ?? [])
+      // Nobody has to find home on a postcard.
+      const glowsAt = postcard ? { ...postcard.middle, y: 0 } : doorAt
+      if (glowsAt) curtain?.showHome(yardToScreen(view, glowsAt), size)
     }
     // Both go across the screen, so that it shakes the same each way.
     aimYardCamera(camera, {
@@ -691,7 +725,8 @@ export const createYardView = ({
     nextFrame = requestAnimationFrame(onFrame)
     const isOut = getFrame().current.yard !== undefined
     // Not in the middle of the hosting, as it takes long: once they are out there.
-    if (!isReady && isOut) curtain?.drop()
+    const { current, alpha } = getFrame()
+    if (!isReady && isOut && !postcardOf?.(current, alpha)) curtain?.drop()
     if (!isOut) {
       isNew = false
       // All that goes on without them is no news, and nobody walks there from where they were.

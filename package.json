@@ -71,7 +71,7 @@
   },
   "build": {
     "appId": "com.inngame.desktop",
-    "productName": "Innsane",
+    "productName": "Vacancy",
     "files": ["assets/**/*", "dist/**/*", "electron/**/*", "package.json"],
     "extraMetadata": {
       "main": "electron/main.js"

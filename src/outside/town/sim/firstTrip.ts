@@ -8,11 +8,11 @@ import type { Numbers } from "@/src/outside/combat/sim/yard/numbers"
 import { isClear } from "@/src/outside/combat/sim/yard/paths"
 import type { Fighter, Yard } from "@/src/outside/combat/sim/yard/state"
 import { gotUp } from "@/src/outside/combat/sim/yard/waves"
-import type { Point } from "@/src/shared/sim/places"
+import type { Point, Rect } from "@/src/shared/sim/places"
 import { arenasOf } from "./arenas"
 import { hunterOf } from "./hunters"
 import { NIGHT } from "./numbers"
-import type { LootId, TownMap } from "./place"
+import { TILE, type LootId, type TownMap } from "./place"
 import { reachableIn } from "./reachable"
 import type { Night } from "./state"
 import type { Street } from "./stepStreet"
@@ -21,7 +21,7 @@ import type { Street } from "./stepStreet"
  * The first trip of all, on which one learns how it goes out there by having to: one car close
  * to the door has fuel, and one enemy comes while it runs out of it. They give a long sign
  * before they lunge. Nobody else is about, there is no hurry, and whoever falls gets up again
- * right there. It is over once somebody comes in with the fuel.
+ * right there. It is all in one small place: before the door and round the car. It is over once somebody comes in with the fuel.
  */
 
 const { first: FEEL } = NIGHT
@@ -44,6 +44,57 @@ export const firstCar = ({ cars = [], home }: TownMap): Night["cars"] => {
     (one, other) => farBetween(one.cap, door) - farBetween(other.cap, door),
   )
   return nearest ? { [nearest.id]: 0 } : {}
+}
+
+const areas = new WeakMap<TownMap, Rect>()
+/** Where one can go on it: right before the door and round the car, and no further. */
+export const firstArea = (map: TownMap): Rect => {
+  const before = areas.get(map)
+  if (before) return before
+  const near = Object.keys(firstCar(map) ?? {})
+  const all: readonly Rect[] = [
+    ...map.home.starts.map((at) => ({ ...at, width: 0, height: 0 })),
+    ...(map.cars ?? []).filter(({ id }) => near.includes(id)),
+  ]
+  const x = Math.min(...all.map((each) => each.x)) - FEEL.around
+  const y = Math.min(...all.map((each) => each.y)) - FEEL.around
+  const right = Math.max(...all.map((each) => each.x + each.width))
+  const bottom = Math.max(...all.map((each) => each.y + each.height))
+  const area = {
+    ...{ x, y, width: right + FEEL.around - x },
+    height: bottom + FEEL.around - y,
+  }
+  areas.set(map, area)
+  return area
+}
+
+const nearestIn = ({ x, y, width, height }: Rect, at: Point): Point => ({
+  x: Math.max(x, Math.min(x + width, at.x)),
+  y: Math.max(y, Math.min(y + height, at.y)),
+})
+
+/** With nobody any further off than they may be. */
+export const keptNear = (map: TownMap, yard: Yard): Yard => {
+  const area = firstArea(map)
+  const kept = Object.entries(yard.fighters).flatMap(([id, fighter]) => {
+    const { x, y } = nearestIn(area, fighter)
+    return x === fighter.x && y === fighter.y
+      ? []
+      : [[id, { ...fighter, x, y }] as const]
+  })
+  return kept.length === 0
+    ? yard
+    : {
+        ...yard,
+        fighters: { ...yard.fighters, ...Object.fromEntries(kept) },
+      }
+}
+
+/** Whether somebody stands at the edge of that, and would go on. */
+export const isAtEdge = (map: TownMap, at: Point): boolean => {
+  const { x, y, width, height } = firstArea(map)
+  const left = Math.min(at.x - x, x + width - at.x, at.y - y, y + height - at.y)
+  return left < TILE / 4
 }
 
 const FUEL: readonly LootId[] = ["fuel", "littleFuel"]

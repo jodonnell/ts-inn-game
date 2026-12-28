@@ -1,8 +1,13 @@
 import { describe, expect, it } from "vitest"
-import { OPENING } from "@/src/game/sim/config"
+import { OPENING, TOWN_CONFIG } from "@/src/game/sim/config"
 import { openingInTown } from "@/src/game/sim/opening"
 import type { Opening, WholeState } from "@/src/game/sim/state"
-import { COUGHS, heardInOpening } from "@/src/game/session/openingEars"
+import {
+  COUGHS,
+  heardInOpening,
+  type OpeningNoise,
+} from "@/src/game/session/openingEars"
+import { GAME_NAME } from "@/src/ui/gameName"
 import { innWorld } from "@/src/sim/rooms"
 import { placeOf } from "@/src/sim/world"
 import { after, withAt, withTown } from "../sim/days"
@@ -18,10 +23,19 @@ const names = (...of: Parameters<typeof heard>) =>
   heard(...of).map(({ name }) => name)
 
 describe("what is heard of the opening", () => {
-  it("is the power going out, once, as it begins", () => {
-    expect(names(undefined, opens)).toContain("powerOut")
-    expect(names(opens, after(opens, 1))).not.toContain("powerOut")
-    const later = after(opens, OPENING.wakes + 20)
+  it("is the power going out, once, after they have been seen asleep", () => {
+    const all = Array.from({ length: OPENING.wakes + 20 }, (_, i) =>
+      after(opens, i),
+    )
+    const heardAt = all.flatMap((state, i) =>
+      names(all[i - 1], state).includes("powerOut") ? [i] : [],
+    )
+    expect(heardAt).toEqual([OPENING.fails])
+    expect(OPENING.fails).toBeGreaterThan(2 * TOWN_CONFIG.stepsPerSecond)
+  })
+
+  it("isn't the power for who joins later", () => {
+    const later = after(opens, OPENING.fails + 5)
     expect(names(undefined, later)).not.toContain("powerOut")
   })
 
@@ -71,16 +85,20 @@ describe("what is heard of the opening", () => {
     expect(names(two, two)).toEqual([])
   })
 
-  it("is the sign, once the picture is there", () => {
-    const { lights, lasts } = OPENING.title
+  it("is each letter of the sign, and then all of it", () => {
+    const { lights, letters, blazes, lasts } = OPENING.title
     const title = withOpening({ at: "title", since: opens.step })
-    const heardAt = Array.from({ length: lasts - 2 }, (_, i) => i).filter((i) =>
-      names(
-        { ...title, step: title.step + i },
-        { ...title, step: title.step + i + 1 },
-      ).includes("sign"),
+    const heardAt = (noise: OpeningNoise) =>
+      Array.from({ length: lasts - 2 }, (_, i) => i + 1).filter((i) =>
+        names(
+          { ...title, step: title.step + i - 1 },
+          { ...title, step: title.step + i },
+        ).includes(noise),
+      )
+    expect(heardAt("letter")).toEqual(
+      [...GAME_NAME].map((_, i) => lights + i * letters),
     )
-    expect(heardAt).toEqual([lights - 1])
+    expect(heardAt("sign")).toEqual([blazes])
   })
 
   it("is nothing in any other game", () => {

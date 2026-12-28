@@ -34,7 +34,7 @@ test("the opening begins by its address, and is skipped by a held key", async ({
   page,
 }) => {
   await open(page)
-  await expect(page.locator(".opening-eyes")).toBeAttached()
+  await expect(page.locator(".opening-over")).toBeAttached()
   await expect(page.locator(".opening-skip")).toContainText("skip")
   await page.keyboard.down("x")
   await expect.poll(() => openingIn(page)).toBeNull()
@@ -72,9 +72,17 @@ test("the title has the name of the game, and then it is morning", async ({
   )
   void _
   await open(page, title)
+  // The inn makes way for the outside, and is back in the morning.
+  const [inside, outside] = [0, 1].map((i) =>
+    page.locator("div:has(> canvas)").nth(i),
+  )
+  await expect(outside).not.toHaveAttribute("hidden")
+  await expect(inside).toHaveAttribute("hidden")
   await expect(page.locator(".opening-title h1")).toHaveText(GAME_NAME)
   await expect.poll(() => openingIn(page)).toBeNull()
   await expect(page.locator(".opening-title")).toHaveCount(0)
+  await expect(inside).not.toHaveAttribute("hidden")
+  await expect(outside).toHaveAttribute("hidden")
   await expect(page.locator(".clock")).toBeVisible()
 })
 
