@@ -7,6 +7,7 @@
  *   npm run in-turn -- node scripts/count/run.mjs events mouse,dog 1-4 --players=2
  *   npm run in-turn -- node scripts/count/run.mjs kitchen none,juice 1-3 --rooms=5
  *   npm run in-turn -- node scripts/count/run.mjs chef 2-6 1-4 --wings=1
+ *   npm run in-turn -- node scripts/count/run.mjs first 4 1-4 --at-once=2
  *   npm run in-turn -- node scripts/count/run.mjs saturday 3
  *
  * A day takes some 4 seconds, so ask for 200 at most in one go, not to hold up others. On a

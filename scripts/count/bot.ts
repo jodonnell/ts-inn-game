@@ -133,6 +133,8 @@ export type Does =
   | ("coffee" | "freeRoom" | "madeUp" | "laundry" | "mud" | "tidy" | "doors")
   | ("web" | "board" | "fire" | "trouble" | "bags")
   | ("luggage" | "wish" | "breakfast" | "event" | "bar")
+  /** What only an inn with a town has. */
+  | ("builds" | "stores" | "sells" | "leaves")
 
 export type Target = Readonly<{
   does: Does
@@ -162,6 +164,10 @@ export type More = Readonly<{
   targets: (state: GameState, id: string) => readonly Target[]
   /** Whether E does something of that there, and so nothing of the inn. */
   takesE: (state: GameState, id: string, place: Place) => boolean
+  /** What there is to do besides, once rooms are ready for who comes. */
+  later?: (state: GameState, id: string) => readonly Target[]
+  /** Whom they would rather give a room, of those who wait for one: the most first. */
+  prefers?: (state: GameState, guest: Guest) => number
 }>
 
 /** What the bot knows where to bring. What else is loose came with an event: see helps.ts. */
@@ -424,6 +430,13 @@ export class Bot {
       ...{ can: this.can(state), stuck: this.stuck, way: this.way.length },
       ...{ minute: timeOf(state, this.config), failed: this.failed },
     })
+  }
+
+  /** They were somewhere else, and look round for what is to do now. */
+  comesBack() {
+    this.drop()
+    this.team.tell(this.id, null)
+    ;[this.tries, this.strays, this.stuck] = [0, 0, 0]
   }
 
   private drop() {
@@ -816,8 +829,11 @@ export class Bot {
                 spots: [hook(room)],
                 can: ({ tap }) => tap?.kind === "takeKey" && tap.room === room,
               }
+    const worth = (guest: Guest) =>
+      guest.plan === "wait" ? (this.more.prefers?.(state, guest) ?? 0) : 0
     for (const guest of guests.toSorted(
-      (one, other) => other.unanswered - one.unanswered,
+      (one, other) =>
+        worth(other) - worth(one) || other.unanswered - one.unanswered,
     )) {
       if (!isAtFrontDesk(guest)) continue
       const { id, plan, answer } = guest
@@ -1002,6 +1018,7 @@ export class Bot {
     const me = this.me(state)
     const minute = minutesIntoDay(timeOf(state, config), config)
     yield* this.urgentWishes(state)
+    const { id } = this
     const own = suiteOf(inn, roomAt(inn, me.place))
     if (own === undefined) yield* this.doorsToShut(state, true)
     if (hasCart(state, me.id)) {
@@ -1064,7 +1081,7 @@ export class Bot {
           state.maid.here?.room !== room &&
           this.isOpenTo(state, room),
       )
-      const { team, id } = this
+      const { team } = this
       const isTheirs = (room: string) => team.isTaken(id, `room ${room}`)
       const isLived = (room: string) => isTaken(state.guests, room)
       const isMissed = (room: string) => this.isComplainedOf(state, room)
@@ -1088,6 +1105,12 @@ export class Bot {
       }
       if (!habits.makesUp) yield* this.luggage(state)
     }
+    if (held.length === 0 && key === undefined)
+      for (const target of this.more.later?.(state, id) ?? []) {
+        if (target.of !== undefined && this.team.isTaken(id, target.of))
+          continue
+        yield target
+      }
     const mud = this.jobs(
       state,
       Object.keys(inn.rooms).filter((room) => this.isOpenTo(state, room)),

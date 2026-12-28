@@ -20,6 +20,8 @@ import { playEvent, printEvents, type EventSpec } from "./events"
 import { menuOf, playKitchen, type KitchenDay } from "./kitchen"
 import { printSaturday } from "./saturday"
 import { playTown, printTown } from "./townDays"
+import { KINDS, playFourDays, type KindId } from "./fourDays"
+import { printFourDays } from "./printFourDays"
 
 /*
  * What can be asked of the count, with the seeds of the games as "1-8":
@@ -35,6 +37,9 @@ import { playTown, printTown } from "./townDays"
  *   chef [orders] [seeds]      what the chef brings in on a day, by how many breakfasts are
  *                              ordered, as "2-6", with --menu=juice+trays: see chef.ts
  *   town [days] [seeds]        how much of a day at the inn is left over in a game with a town
+ *   first [days] [seeds]       the first days of a game with a town, from the opening on, by
+ *                              bots that do all of it, --player=careful or clumsy,
+ *                              --players=1 or 2, and all of those without
  *   saturday [seed]            a save code from Saturday morning, for the menu: see saturday.ts
  *
  * Plans are divided by commas: one of PLANS below, or things by their ids, joined by "+"
@@ -379,6 +384,7 @@ const perDay = ({ evenings }: Game, thing: string) => {
 /** All that can be played in a process of its own. */
 export const PLAYS = {
   ...{ game: playGame, event: playEvent, town: playTown },
+  first: playFourDays,
 } as const
 type Plays = typeof PLAYS
 
@@ -433,6 +439,22 @@ export const count = async (args: readonly string[], playAll: PlayAll) => {
             of(({ idle }) => idle, 0),
         )
       }
+    return
+  }
+  if (what === "first") {
+    const [only] = flag("player")
+    for (const kind of Object.keys(KINDS) as KindId[]) {
+      if (only !== undefined && only !== kind) continue
+      for (const players of [1, 2] as const) {
+        if (flag("players").length > 0 && flag("players")[0] !== `${players}`)
+          continue
+        const specs = all.map((seed) => ({
+          ...({ kind, players, seed, days: Number(which ?? 4) } as const),
+        }))
+        console.log(`\n${kind}, ${players} playing, ${all.length} games`)
+        printFourDays(await playAll("first", specs))
+      }
+    }
     return
   }
   const kinds = (Object.keys(PLAYERS) as PlayerKind[]).filter(
