@@ -276,7 +276,7 @@ const searching = (night: Night, id: string): FightingInput => {
     : { ...NO_INPUT, choice: "leave" }
 }
 
-const outThere = (
+export const outThere = (
   state: WholeState,
   /** What they see of the others, as it was a moment before. */
   before: WholeState,

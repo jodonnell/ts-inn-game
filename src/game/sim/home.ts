@@ -3,7 +3,9 @@ import { isAsleep } from "@/src/sim/beds"
 import { dayOf, minutesIntoDay, timeOf } from "@/src/sim/clock"
 import type { Config } from "@/src/sim/config"
 import type { Seat } from "@/src/sim/seats"
-import type { Guest } from "@/src/sim/state"
+import { canBeOnPhone, isOnPhone } from "@/src/sim/phone"
+import type { Guest, Player } from "@/src/sim/state"
+import { withoutTalk } from "@/src/sim/talking"
 import type { WholeState } from "./state"
 import { findRoom, type World } from "@/src/sim/world"
 import { chance } from "@/src/outside/combat/sim/yard/chance"
@@ -101,21 +103,23 @@ export const seated = (guest: Guest, seat: Seat, now: number): Guest => ({
 })
 
 /**
- * Somebody as they were, but for a hot dinner that they have forgotten by now, and what the
- * air does to them, or has them say.
+ * Somebody as they were, but for a hot dinner that they have forgotten by now, their door once
+ * it isn't left open any more, and what the air does to them, or has them say.
  */
 const asTheyAre = (was: Guest, now: Guest): Guest => {
   const isFed = was.dined === undefined || now.dined !== undefined
+  const isLeft = was.doorLeft === undefined || now.doorLeft !== undefined
   const isSaid = isOfAir(was) || isOfAir(now)
   const isSame = was.dizzy === now.dizzy && was.badAir === now.badAir
-  if (isFed && isSame && !isSaid) return was
-  const { dined, dizzy: _, badAir: __, says: before, ...rest } = was
+  if (isFed && isLeft && isSame && !isSaid) return was
+  const { dined, doorLeft, dizzy: _, badAir: __, says: before, ...rest } = was
   void [_, __]
   const says = isSaid ? now.says : before
   return {
     ...rest,
     ...(says && { says }),
     ...(isFed && dined !== undefined && { dined }),
+    ...(isLeft && doorLeft !== undefined && { doorLeft }),
     ...(now.dizzy && { dizzy: true }),
     ...(now.badAir && { badAir: true }),
   }
@@ -160,6 +164,22 @@ export const withoutTheirCalls = (
       ...{ ...phone, calls: kept },
       ...(rings && !isTheirs && { rings }),
     },
+  }
+}
+
+/** The state with the phone hung up for whoever the town has just had do something else. */
+export const hungUp = (state: WholeState): WholeState => {
+  const { phone, players, guests } = state
+  const { rings, ...quiet } = phone
+  const isCutOff = (id: string) =>
+    guests.some((guest) => guest.id === id && !canBeOnPhone(guest))
+  const isLeft = ({ talk }: Player) =>
+    talk !== undefined && isOnPhone({ talk }) && isCutOff(talk.guest)
+  const isRinging = rings !== undefined && isCutOff(rings.by)
+  if (!isRinging && !players.some(isLeft)) return state
+  return {
+    ...{ ...state, phone: isRinging ? quiet : phone },
+    players: players.map((each) => (isLeft(each) ? withoutTalk(each) : each)),
   }
 }
 
