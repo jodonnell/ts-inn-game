@@ -157,11 +157,18 @@ export const Carried = ({
   )
 }
 
-/** What to do now, and with what: keys, or a gamepad if one has that in hand. */
+/** With what something is done: keys, or a gamepad if one has that in hand. */
+const Keys = ({ keys, pad }: Readonly<{ keys?: string; pad?: string }>) => (
+  <>
+    {keys && <kbd className="by-keys">{keys}</kbd>}
+    {pad && <kbd className="by-pad">{pad}</kbd>}
+  </>
+)
+
+/** What to do now, and with what. */
 const HintLine = ({ keys, pad, does }: TownWords["hints"][Hint]) => (
   <p className="town-hint">
-    {keys && <kbd className="by-keys">{keys}</kbd>}
-    {pad && <kbd className="by-pad">{pad}</kbd>} {does}
+    <Keys {...{ keys, pad }} /> {does}
   </p>
 )
 
@@ -219,7 +226,8 @@ export const StreetHud = ({
       </div>
       {hud.prompt && (
         <p className="town-prompt framed-sign" aria-live="polite">
-          {!NO_KEY.includes(hud.prompt) && <kbd>E</kbd>} {text.does[hud.prompt]}
+          {!NO_KEY.includes(hud.prompt) && <Keys keys="E" pad="A" />}{" "}
+          {text.does[hud.prompt]}
         </p>
       )}
       {hud.open && pocket && (
