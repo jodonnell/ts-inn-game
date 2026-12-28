@@ -2,7 +2,7 @@ import { Howl } from "howler"
 import bark from "@/assets/sfx/bark.wav"
 import jukebox from "@/assets/sfx/jukebox.wav"
 import neon from "@/assets/sfx/neon.wav"
-import patter from "@/assets/sfx/patter.wav"
+import rainfall from "@/assets/sfx/rain.wav"
 import pump from "@/assets/sfx/pump.wav"
 import ring from "@/assets/sfx/ring.wav"
 import slam from "@/assets/sfx/slam.wav"
@@ -78,7 +78,7 @@ export const createPlaceAudio = () => {
     ) {
       const { rain } = airAt(weather, now, true)
       if (rain > 0 && !falls) {
-        const howl = new Howl({ src: [patter], volume: 0, loop: true })
+        const howl = new Howl({ src: [rainfall], volume: 0, loop: true })
         falls = { howl, id: howl.play() }
       }
       if (rain > 0) falls!.howl.volume(RAIN * rain, falls!.id)

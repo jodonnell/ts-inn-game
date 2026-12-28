@@ -33,8 +33,8 @@ describe("the weather", () => {
     const audio = createPlaceAudio()
     const loudIn = (what: "dry" | "rain" | "thunderstorm") => {
       audio.follow(asked(5, what, 0), 700)
-      return Howl.of("patter")?.playing()
-        ? Howl.played.find(({ name }) => name === "patter")!.volume
+      return Howl.of("rain")?.playing()
+        ? Howl.played.find(({ name }) => name === "rain")!.volume
         : undefined
     }
     expect(loudIn("dry")).toBeUndefined()
@@ -42,7 +42,7 @@ describe("the weather", () => {
     expect(rain).toBeGreaterThan(0)
     expect(loudIn("thunderstorm")).toBeGreaterThan(rain)
     // It goes on, and doesn't start anew.
-    expect(Howl.started).toEqual(["patter"])
+    expect(Howl.started).toEqual(["rain"])
     expect(loudIn("dry")).toBeUndefined()
   })
 
