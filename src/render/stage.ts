@@ -66,6 +66,8 @@ export type MoreView = Readonly<{
     shown: readonly string[],
     isCalm: boolean,
   ) => readonly string[]
+  /** Which of the rooms in view aren't drawn themselves, but only who and what else is there. */
+  unseen?: (state: GameState, shown: readonly string[]) => readonly string[]
   /**
    * Where this player is to go, in place of where what they have in hand goes. It is
    * undefined if this has no say in it.

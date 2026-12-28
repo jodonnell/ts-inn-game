@@ -282,13 +282,19 @@ export const createInnScene = (
       const map = viewer && roomAt(stage.world, from ?? viewer.place)
       const shown =
         map === undefined ? [] : roomsInView(stage.world, current.doors, map)
+      const unseen = others.flatMap(
+        (each) => each.unseen?.(current, shown) ?? [],
+      )
+      const drawn = shown.filter((name) => !unseen.includes(name))
       // Only when they change, as that takes a while
-      const lit = shown.join()
-      if (map !== undefined && lit !== litRooms) {
+      const lit = drawn.join()
+      if (drawn.length > 0 && lit !== litRooms) {
         litRooms = lit
-        lights.moveTo(shown.map((name) => roomOf(name).room))
-        surroundings.moveTo(shown.map((name) => roomOf(name).room))
-        units.forEach(({ room }, name) => castShadows(room.group, name === map))
+        lights.moveTo(drawn.map((name) => roomOf(name).room))
+        surroundings.moveTo(drawn.map((name) => roomOf(name).room))
+        units.forEach(({ room }, name) =>
+          castShadows(room.group, name === drawn[0]),
+        )
       }
       // Before the lights, which are off there
       const dark = others.flatMap(
@@ -300,7 +306,7 @@ export const createInnScene = (
       inn.visible = viewer !== undefined
       if (!viewer || map === undefined) return undefined
       units.forEach(({ room }, name) => {
-        room.group.visible = shown.includes(name)
+        room.group.visible = drawn.includes(name)
       })
       const ownDoors = stage.world.rooms[map].doors.map(({ id }) => id)
       const seconds = secondsOf(frame, config)

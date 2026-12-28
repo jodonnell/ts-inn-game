@@ -63,6 +63,7 @@ import { createEventAudio } from "@/src/game/ui/eventAudio"
 import { createGeneratorView } from "@/src/game/render/generator"
 import { createBreakfastView, withBurdens } from "@/src/game/render/breakfast"
 import { createLanternView } from "@/src/game/render/lantern"
+import { createDoorstep } from "@/src/game/render/doorstep"
 import { createNightLight } from "@/src/game/render/nightLight"
 import { createLarderView } from "@/src/game/render/larder"
 import { createOpeningGuide } from "@/src/game/render/openingGuide"
@@ -434,7 +435,7 @@ const showGame = ({
     more: [
       ...[createTrophyView, createLarderView, createGeneratorView],
       ...[createLanternView, createOpeningThings, createOpeningLights],
-      ...[createNightLight, createOpeningGuide],
+      ...[createNightLight, createOpeningGuide, createDoorstep],
       ...[createBreakfastView, createEventsView, createScrubberView],
     ],
     onDraw: pictures.show,
