@@ -97,7 +97,8 @@ export const withHeld = (
   town: Town,
 ): WholeState["guests"] => {
   const held = heldIn(town)
-  const pinned = before.filter(({ id }) => held.includes(id))
+  // Who makes up rooms does nothing else meanwhile: see barter.ts.
+  const pinned = before.filter(({ id, works }) => works || held.includes(id))
   const isSame = pinned.every((each) => guests.includes(each))
   if (isSame) return guests
   const missing = pinned.filter(

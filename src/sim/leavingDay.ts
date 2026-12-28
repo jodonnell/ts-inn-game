@@ -1,6 +1,7 @@
 import { weekdayOf } from "./clock"
 import type { Config } from "./config"
 import type { Guest } from "./state"
+import { paysInKind } from "./offers"
 import { isStayingOn } from "./stays"
 
 /*
@@ -12,7 +13,7 @@ import { isStayingOn } from "./stays"
 
 /** Whether somebody stays for as long as they said, or as something that happens needs. */
 const isBound = (guest: Guest): boolean =>
-  guest.wasHere || guest.booked !== undefined
+  guest.wasHere || guest.booked !== undefined || paysInKind(guest)
 
 const isSunday = (day: number) => weekdayOf(day) === "sunday"
 

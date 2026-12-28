@@ -1,23 +1,21 @@
+import {
+  isAt,
+  isDoneIn,
+  puttingDown,
+  walkOn,
+  workOn,
+  type Hand,
+} from "./atWork"
 import { dayOf, MINUTES_PER_DAY, timeOf } from "./clock"
 import type { CleanerId, Config } from "./config"
 import type { LineId } from "./dialogue"
 import { holdsOn } from "./extras"
 import { isFullyClean } from "./faults"
 import { cleanersIn, wingOf } from "./hiring"
-import {
-  canGoOnIn,
-  isAtTask,
-  isGuestIn,
-  nextRoom,
-  spotFor,
-  taskOf,
-  type Task,
-  type Worker,
-} from "./housework"
-import { allCarriedBy, carriedBy, putDownTapOf, tapLitter } from "./litter"
+import { nextRoom, taskOf, type Worker } from "./housework"
+import { carriedBy } from "./litter"
 import type { Cleaner, GameState } from "./state"
-import { walkToGoal } from "./strolling"
-import { middleOf, type Place, type Wing, type World } from "./world"
+import { middleOf, type Wing, type World } from "./world"
 
 /*
  * Whoever cleans a wing: hired by the day in the shop, see hiring.ts, once that wing is
@@ -73,48 +71,14 @@ const withHer = (
   return { ...state, cleaners: { ...state.cleaners, [id]: now } }
 }
 
+const handOf = (world: World, id: CleanerId, config: Config): Hand<Here> => ({
+  who: workerOf(world, id, config),
+  speed: config.cleaners[id].speed,
+  put: (state, here) => withHer(state, id, here),
+})
+
 const saying = (here: Here, line: LineId, { step }: GameState): Here =>
   here.says?.line === line ? here : { ...here, says: { line, since: step } }
-
-const isAt = (one: Place, other: Place) =>
-  one.x === other.x && one.y === other.y
-
-/** The state after a step of the way to a place, through any doors, or there. */
-const walk = (
-  world: World,
-  state: GameState,
-  id: CleanerId,
-  here: Here,
-  goal: Place,
-  config: Config,
-): GameState => {
-  const pace = { ...config, guestSpeed: config.cleaners[id].speed }
-  const { place, through, doors } = walkToGoal(world, state, here, goal, pace)
-  const { through: _, busy: __, ...rest } = here
-  void [_, __]
-  const walked = { ...rest, place, ...(through && { through }) }
-  return { ...withHer(state, id, walked), doors }
-}
-
-/** The state after a step of a task, or of the way to it. */
-const work = (
-  world: World,
-  state: GameState,
-  id: CleanerId,
-  before: Here,
-  task: Task,
-  config: Config,
-): GameState => {
-  const { busy, ...here } = before
-  if (here.through || !isAtTask(world, here.place, task, config)) {
-    const spot = spotFor(world, task, config)
-    return walk(world, state, id, here, spot, config)
-  }
-  const steps = (busy?.id === task.id ? busy.steps : 0) + 1
-  return steps < task.steps
-    ? withHer(state, id, { ...here, busy: { id: task.id, steps } })
-    : withHer(task.done(state, here.place), id, here)
-}
 
 /** The same with the room behind her that she is done with, or that its guest is back in. */
 const outOfRoom = (
@@ -126,11 +90,7 @@ const outOfRoom = (
 ): Here => {
   const { room, ...here } = before
   if (room === undefined) return before
-  const isOver =
-    carriedBy(state, who.id) === undefined
-      ? !canGoOnIn(world, state, room, who, config)
-      : isGuestIn(world, state, room)
-  if (!isOver) return before
+  if (!isDoneIn(world, state, room, who, config)) return before
   if (!isFullyClean(world, state, room)) return here
   const { done } = CLEANER_LINES[who.id as CleanerId]
   return saying(here, done[state.step % done.length], state)
@@ -146,7 +106,8 @@ const stepHere = (
   { isDue, mayBegin }: Readonly<Record<"isDue" | "mayBegin", boolean>>,
   config: Config,
 ): GameState => {
-  const who = workerOf(world, id, config)
+  const hand = handOf(world, id, config)
+  const { who } = hand
   const here = outOfRoom(world, state, before, who, config)
   const hasNothing = carriedBy(state, id) === undefined
   const own =
@@ -157,26 +118,20 @@ const stepHere = (
     const wayOut = world.wayOut!
     return !here.through && isAt(here.place, wayOut)
       ? withHer(state, id, undefined)
-      : walk(
-          ...([world, state, id] as const),
+      : walkOn(
+          ...([world, state, hand] as const),
           ...([saying(here, lines.leaves, state), wayOut, config] as const),
         )
   }
   const task = taskOf(world, state, own, who, config)
   const begun = own === undefined ? here : { ...here, room: own }
-  if (task) return work(world, state, id, begun, task, config)
+  if (task) return workOn(world, state, hand, begun, task, config)
   const waits = middleOf(world.rooms[wing.hallway].floors[0])
   if (hasNothing || here.through) {
     const idle = hasNothing ? saying(here, lines.idle, state) : here
-    return walk(world, state, id, idle, waits, config)
+    return walkOn(world, state, hand, idle, waits, config)
   }
-  // There is no place for what she has.
-  const tap = putDownTapOf(world, state, allCarriedBy(state, id))
-  const { place } = here
-  return {
-    ...withHer(state, id, here),
-    ...tapLitter(world, state, tap, { id, place }, config),
-  }
+  return puttingDown(world, state, hand, here, config)
 }
 
 const stepCleaner = (

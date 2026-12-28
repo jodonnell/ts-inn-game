@@ -172,22 +172,22 @@ _Play: does one know what to do without being told? How long is it until the tit
 
 - [x] 3.1 **Guests eat.** A box of food is a day for everybody, as water is. Without any they mind by noon. The pot no longer
       fills itself.
-- [ ] 3.2 **One breakfast for all,** in the lobby: fetch it, set it out once, and clear it away. Nobody carries a ration to
+- [x] 3.2 **One breakfast for all,** in the lobby: fetch it, set it out once, and clear it away. Nobody carries a ration to
       each door. Until there is a kitchen it is cold. One chooses thin or proper: thin makes a box last for two days, and moods sink.
-- [ ] 3.3 **Work at the inn that fits.** Beds, laundry, cleaning and the desk stay. Gone at first are calls for coffee, towels
+- [x] 3.3 **Work at the inn that fits.** Beds, laundry, cleaning and the desk stay. Gone at first are calls for coffee, towels
       and the like: they come back with 3.8, once the inn can afford to be asked.
 - [x] 3.4 **The storeroom.** A chest of 40 cells in the supply closet, packed by the rules of the backpack (`packing.ts`), for all that
       has no place of its own. More shelves are a later project.
 - [x] 3.5 **Small things to find:** a comb, soap, a book, a blanket, wine. Each lies mostly where one would look for it, for
       players to learn the places.
-- [ ] 3.6 **Guests ask for them.** One at a time, with a day to do it in. Who gets it is happier and pays more, and who doesn't gets
+- [x] 3.6 **Guests ask for them.** One at a time, with a day to do it in. Who gets it is happier and pays more, and who doesn't gets
       over it. If it is in the storeroom already, all the better.
 - [x] 3.7 **The kitchen is built, not bought.** Three stages: a worktop (wood), the stove (metal and a part that lies in one
       place), pots (found). One brings it there and holds E, some 20 seconds for each stage in all. It can be left and
       gone on with, and one sees how far it is. It leaves the shop. The junk in the cellar worked like that, but is cut.
-- [ ] 3.8 (Built. Left: the small luxuries that are asked for again.) **The first hot dinner.** With a kitchen, food becomes a meal that all come down for. Moods rise, and small luxuries are asked
+- [x] 3.8 **The first hot dinner.** With a kitchen, food becomes a meal that all come down for. Moods rise, and small luxuries are asked
       for again: "This coffee is cold."
-- [ ] 3.9 **Barter at the desk.** Who asks for a room offers one of these: money, water or food, a day's work (they make up rooms), or
+- [x] 3.9 **Barter at the desk.** Who asks for a room offers one of these: money, water or food, a day's work (they make up rooms), or
       a tip about a place. One says yes or no. There are more who ask than rooms.
 - [ ] 3.10 **The fever.** The hurt guest of today, as an incident: it begins on day 3, one has until the next evening, and the
       medicine lies a little further than is comfortable. Too late, and they are taken away. Nobody dies at the inn for now.

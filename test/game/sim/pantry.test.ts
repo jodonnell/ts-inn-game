@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 import { stateOf } from "@/src/game/sim/check"
 import { TOWN_CONFIG as CONFIG } from "@/src/game/sim/config"
 import { pantry } from "@/src/game/sim/events/pantry"
+import { portionsOf, PORTIONS } from "@/src/game/sim/portions"
 import { eventInTown } from "@/src/game/sim/events/tryOut"
 import type { WholeState } from "@/src/game/sim/state"
 import { innHas } from "@/src/game/sim/storeroom"
@@ -89,6 +90,21 @@ describe("something in the pantry", () => {
     )
     expect(pantryOf(morning)!.does).toBe("hides")
     expect(stateOf(morning, innWorld)).not.toBeNull()
+  })
+
+  it("eats of an open box first, as breakfast does, and as much as is in one", () => {
+    const { stock } = came.town!
+    const nightWith = (food: number) =>
+      until(
+        atTime(
+          withTown(came, { stock: { ...stock, food }, opened: PORTIONS.thin }),
+          27 * 60 - 1,
+        ),
+        (state) => pantryOf(state)?.hasEaten === true,
+      ).town!
+    const whole = PORTIONS.box
+    expect(portionsOf(nightWith(2))).toBe(2 * whole + PORTIONS.thin - whole)
+    expect(portionsOf(nightWith(0))).toBe(0)
   })
 
   it("is gone once there is nothing left for it", () => {

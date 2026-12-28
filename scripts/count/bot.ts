@@ -134,7 +134,7 @@ export type Does =
   | ("web" | "board" | "fire" | "trouble" | "bags")
   | ("luggage" | "wish" | "breakfast" | "event" | "bar")
 
-type Target = Readonly<{
+export type Target = Readonly<{
   does: Does
   spots: readonly Spot[]
   /** What it is for, which nobody else sees to meanwhile: a guest, for instance. */
@@ -148,12 +148,20 @@ type Target = Readonly<{
   /** For everybody at once, as beds are. */
   isShared?: true
   /** Whether this is what E would do. */
-  can: (does: Interactions, place: Place) => boolean
+  can: (does: Interactions, place: Place, state: GameState) => boolean
   holds?: true
   /** They only go there, and press nothing. */
   waits?: true
   /** It can't wait: anything else is dropped for it. */
   isUrgent?: true
+}>
+
+/** What the inn knows nothing of. */
+export type More = Readonly<{
+  /** What there is to do. It can't wait. */
+  targets: (state: GameState, id: string) => readonly Target[]
+  /** Whether E does something of that there, and so nothing of the inn. */
+  takesE: (state: GameState, id: string, place: Place) => boolean
 }>
 
 /** What the bot knows where to bring. What else is loose came with an event: see helps.ts. */
@@ -257,6 +265,8 @@ export class Bot {
   private lastPlace = ""
   private lastWork = ""
   private isHolding = false
+  /** Whether they look round only as there is nothing to do. */
+  private isIdle = false
   private readonly seen = new Map<string, number>()
   /** Where nothing went right last, and for how many steps they still walk about for that. */
   private lost?: Player["place"]
@@ -280,6 +290,7 @@ export class Bot {
     private readonly config: Config,
     readonly id = "p1",
     private readonly team = new Team(),
+    private readonly more: More = { targets: () => [], takesE: () => false },
   ) {
     this.random = seed * 7919 + 13
   }
@@ -359,7 +370,7 @@ export class Bot {
     }
     if (this.waits > 0) {
       this.waits -= 1
-      count(this.target?.does ?? "thinks")
+      count(this.target?.does ?? (this.isIdle ? "idle" : "thinks"))
       return NO_INPUT
     }
     if (this.strays > 0) {
@@ -381,6 +392,7 @@ export class Bot {
       else if (!this.isHolding && !this.aim(state, { ...target, spots }))
         this.drop()
     }
+    this.isIdle = false
     if (!this.target) {
       this.tries = 0
       this.team.tell(this.id, null)
@@ -391,6 +403,7 @@ export class Bot {
       if (!this.target) {
         // As if they looked round for something to do
         this.waits = 5
+        this.isIdle = true
         count("idle")
         return NO_INPUT
       }
@@ -424,7 +437,9 @@ export class Bot {
     return `${does} ${spot?.room} ${spot?.at.x} ${spot?.at.y}`
   }
 
-  private can(state: GameState, place = this.me(state).place) {
+  private can(state: GameState, place = this.me(state).place): Interactions {
+    if (this.more.takesE(state, this.id, place))
+      return { tap: null, hold: null }
     const me = { ...this.me(state), place }
     return interactionsOf(inn, state, me, this.config)
   }
@@ -451,7 +466,7 @@ export class Bot {
       .slice(0, 80)
       .find(({ cell }) => {
         const place = ways.placeOfCell(cell)
-        return target.can(this.can(state, place), place)
+        return target.can(this.can(state, place), place, state)
       })
     const last = best
       ? undefined
@@ -461,7 +476,7 @@ export class Bot {
           )
           .filter(({ cell }) => far[cell] < NOWHERE)
           .slice(0, 120)
-          .find(({ place }) => target.can(this.can(state, place), place))
+          .find(({ place }) => target.can(this.can(state, place), place, state))
     const end = best ?? last
     if (end === undefined) {
       this.given.set(this.keyOf(target), state.step + 100)
@@ -501,7 +516,7 @@ export class Bot {
       isToLook || state.step % 6 === 0
         ? this.can(state)
         : { tap: null, hold: null }
-    const isThere = isBeside && target.can(can, me.place)
+    const isThere = isBeside && target.can(can, me.place, state)
     if (this.isHolding) {
       const { id, work } = can.hold ?? {}
       const now = `${id} ${work}`
@@ -829,6 +844,11 @@ export class Bot {
       }
     }
     yield* this.breakfastNow(state)
+    for (const target of this.more.targets(state, this.id)) {
+      const { does, of } = target
+      if (of !== undefined && this.team.isTaken(this.id, of)) continue
+      if (this.hasNoticed(state, `${does} ${of}`)) yield target
+    }
     if (this.habits.helps) yield* this.helps(state, true)
   }
 
