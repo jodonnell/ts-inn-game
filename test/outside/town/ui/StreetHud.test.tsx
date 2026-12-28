@@ -54,7 +54,7 @@ const out = (
   owns: StreetFrom["owns"] = [],
 ): StreetState => {
   const { yard, night } = beginStreet(TOWN, {
-    ...{ seed: 5, step: 0, places: 8, isBakerHome: false, owns },
+    ...{ seed: 5, step: 0, places: 8, captive: "baker", owns },
     players: [{ id: "ann", meals: [] }],
   })
   return {

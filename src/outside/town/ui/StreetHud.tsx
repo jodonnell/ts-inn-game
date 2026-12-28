@@ -266,10 +266,10 @@ export const siphonedShare =
 
 /** For how far somebody is out of what they are shut into, or on their feet, from 0 to 1. */
 export const freedShare =
-  (who: "baker" | "stray") =>
+  (who: "captive" | "stray") =>
   ({ town }: StreetPicture): number | null => {
     const each = town?.night?.[who]
     return each?.does === "waits" && each.helped > 0
-      ? each.helped / NIGHT.baker.helped
+      ? each.helped / NIGHT.freed.helped
       : null
   }

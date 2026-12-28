@@ -32,7 +32,7 @@ export const OLD_TOWN: Plan = {
     // The hardware shop
     "shelf 41.6 50.4": "burner",
   },
-  baker: { x: 59, y: 56 },
+  people: { baker: { x: 59, y: 56 } },
   lakeside: LAKESIDE.lakeside,
   solids: LAKESIDE.solids,
   water: LAKESIDE.water,

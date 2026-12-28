@@ -15,7 +15,7 @@ import { canHelp } from "@/src/outside/combat/sim/yard/waves"
 import { arenasOf } from "./arenas"
 import { armed, isArm, withoutUsed } from "./arming"
 import { bagBeside, foesAbout, laidOut, takingUp } from "./bags"
-import { canFree, stepBaker } from "./baker"
+import { canFree, stepFreed } from "./freeing"
 import { carriedBy } from "./carrying"
 import { drawLies } from "./drawn"
 import { takingDrops, withFallen } from "./drops"
@@ -23,13 +23,13 @@ import { FIRST_YARD, firstCar, stepFirst } from "./firstTrip"
 import { gearFor, outdoorsFor, type MealId, type WareId } from "./gives"
 import { firstHunters, stepHunters } from "./hunters"
 import type { Point } from "@/src/shared/sim/places"
-import type { LootId, TownMap } from "./place"
+import type { LootId, RescuedId, TownMap } from "./place"
 import { pumpBeside, pumpNoise, stepPump } from "./pumping"
 import { carBeside, fueledCars, siphonNoise, stepSiphon } from "./siphoning"
 import { isAtRest, stepLooking, stepSearching } from "./searching"
 import { stepClock } from "./clock"
 import type { Bag, Kept, Night } from "./state"
-import { bakerAtFirst, foundAgain, type Left } from "./trips"
+import { captiveAtFirst, foundAgain, type Left } from "./trips"
 
 /* A night in the street: a fight in which one sees only what is before one, see raid/, and all that one is out there for. */
 
@@ -58,7 +58,8 @@ type Going = Readonly<{
 type Begins = Going &
   Readonly<{
     seed: number
-    isBakerHome: boolean
+    /** Who is shut in out there, if anybody is left who can be brought home. */
+    captive?: RescuedId
     /** What of what is always there somebody has brought home before. */
     had?: readonly LootId[]
     /** It is the first trip of all: see firstTrip.ts. */
@@ -161,7 +162,7 @@ export const withoutThem = (
 /** The street as they come out of the inn. */
 export const beginStreet = (
   map: TownMap,
-  { seed, isBakerHome, had, bags = [], left, isFirst, ...going }: Begins,
+  { seed, captive, had, bags = [], left, isFirst, ...going }: Begins,
 ): Street => {
   const { step, places } = going
   const lie = laidOut(map, bags)
@@ -186,7 +187,8 @@ export const beginStreet = (
         cars: isFirst ? firstCar(map) : (left?.cars ?? fueledCars(map, seed)),
       }),
       ...(isFirst && { first: {} }),
-      ...(!isBakerHome && !isFirst && { baker: bakerAtFirst(map, left, step) }),
+      ...(captive &&
+        !isFirst && { captive: captiveAtFirst(captive, map, left, step) }),
     },
   }
   const { yard, night } = withMore(map, street, going)
@@ -218,7 +220,7 @@ export const stepStreet = (
     (id) =>
       isHolding(yard.fighters, id) &&
       !canHelp(yard, id, YARD) &&
-      !canFree(night.baker, yard.fighters[id]),
+      !canFree(night.captive, yard.fighters[id]),
   )
   const fought = stepRaid(
     ways,
@@ -237,17 +239,20 @@ export const stepStreet = (
   const holds = all.filter(
     (id) => !helps.includes(id) && isHolding(fought.fighters, id),
   )
-  const frees = holds.filter((id) => canFree(night.baker, fought.fighters[id]))
-  const baker =
-    night.baker &&
-    stepBaker(
-      ...([night.baker, map.people.baker, ways, fought] as const),
+  const frees = holds.filter((id) =>
+    canFree(night.captive, fought.fighters[id]),
+  )
+  const captive =
+    night.captive &&
+    stepFreed(
+      night.captive,
+      ...([map.people[night.captive.who], ways, fought] as const),
       ...([frees, now, YARD] as const),
     )
   const isBusy = (id: string) =>
-    helps.includes(id) || canFree(night.baker, fought.fighters[id])
+    helps.includes(id) || canFree(night.captive, fought.fighters[id])
   const packs = withoutUsed(night.packs, yard.fighters, fought.fighters)
-  let lies: Night = { ...night, packs, ...(baker && { baker }) }
+  let lies: Night = { ...night, packs, ...(captive && { captive }) }
   const fetches: Record<string, Rounds> = {}
   for (const id of all) {
     if (!given[id].interactPressed || isBusy(id)) continue

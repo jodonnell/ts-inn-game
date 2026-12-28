@@ -110,7 +110,7 @@ export const playedOn = (
     parts: places.map(({ id, area, danger }) => ({
       ...{ id, area: rectOf(area), danger: dangerOf(danger) },
     })),
-    people: { baker: pointOf(plan.baker) },
+    people: { baker: pointOf(plan.people.baker) },
     home: { door: rectOf(plan.door), starts: town.arena.starts },
     lamps: town.things
       .filter(({ kind }) => kind === "lamp" || kind === "lotLamp")

@@ -10,14 +10,14 @@ import type { TownMap } from "./place"
 
 /* Through the inn's door out of the street. What comes of it is not known here. */
 
-/** Whether the baker, or who else goes with one, is so near that they come in too. */
-export const comesIn = (
+/** Whether somebody who goes with one is so near that they come in too. */
+export const comesIn = <T extends Freed>(
   { home }: TownMap,
-  baker: Freed | undefined,
-): baker is Freed =>
-  baker !== undefined &&
-  (baker.does === "follows" || baker.does === "ducks") &&
-  farBetween(baker, home.starts[0]) <= NIGHT.baker.home
+  freed: T | undefined,
+): freed is T =>
+  freed !== undefined &&
+  (freed.does === "follows" || freed.does === "ducks") &&
+  farBetween(freed, home.starts[0]) <= NIGHT.freed.home
 
 export const isInDoor = (
   { door }: TownMap["home"],

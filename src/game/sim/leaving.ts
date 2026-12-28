@@ -94,7 +94,8 @@ const streetFor = (
   return beginStreet(map, {
     ...{ ...going, isFirst, ...(left && { left }) },
     seed: chance(town.seed, which, nights, 2 ** 32),
-    ...{ isBakerHome: town.baker !== undefined, bags: town.bags },
+    ...(!town.baker && { captive: "baker" as const }),
+    bags: town.bags,
     // What the inn uses up is there each night, and so is medicine until it is given. What was
     // lost before it was built in is there again.
     had: town.had.filter(
@@ -309,7 +310,7 @@ export const comeIn = (
   )
   const town = withStored(supplied, packs, isIn)
   const map = mapOf(rest.map)
-  const isBakerNew = ids.some(isIn) && comesIn(map, street.night.baker)
+  const isBakerNew = ids.some(isIn) && comesIn(map, street.night.captive)
   const players = [...paid.players]
   players.forEach((each, i) => {
     if (!comes(each.id)) return
@@ -336,7 +337,7 @@ export const comeIn = (
   const isFetched = ids.some(isIn) && comesIn(map, street.night.stray)
   const { yard, night } = withoutThem(street, ids)
   const isOver = Object.keys(yard.fighters).length === 0
-  const { baker, stray, ...nightOn } = night
+  const { captive, stray, ...nightOn } = night
   const next: WholeState = {
     ...{ ...paid, spent, players, ...(!isOver && { yard }) },
     town: {
@@ -352,7 +353,7 @@ export const comeIn = (
         : {
             night: {
               ...nightOn,
-              ...(!isBakerNew && baker && { baker }),
+              ...(!isBakerNew && captive && { captive }),
               ...(!isFetched && stray && { stray }),
             },
           }),

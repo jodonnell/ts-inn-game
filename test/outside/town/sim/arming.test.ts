@@ -103,7 +103,7 @@ describe("the pistol's rounds", () => {
     owns: readonly WareId[] = [],
   ): Street =>
     beginStreet(FIELD, {
-      ...{ seed: 1, step: 0, owns, places: 8, isBakerHome: true },
+      ...{ seed: 1, step: 0, owns, places: 8 },
       players: [
         {
           ...{ id: "ann", meals: [] },
@@ -146,7 +146,7 @@ it("leaves out a weapon that there is no more, with who had one", () => {
   const arms = ["mop", "shotgun"] as unknown as Kept["arms"]
   const rounds = { shells: 3, nails: 0 } as Rounds
   const begun = beginStreet(FIELD, {
-    ...{ seed: 1, step: 0, owns: [], places: 8, isBakerHome: true },
+    ...{ seed: 1, step: 0, owns: [], places: 8 },
     players: [
       // Nor were there any of the pistol's rounds.
       { id: "ann", meals: [], kept: { arms, rounds } },

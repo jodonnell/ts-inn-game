@@ -23,7 +23,7 @@ import { played, withFighter, withNight } from "./field"
 const map: TownMap = TOWN
 const first = (players: readonly string[] = ["ann"], seed = 5): Street =>
   beginStreet(map, {
-    ...{ seed, step: 0, places: 8, isBakerHome: false, owns: [] },
+    ...{ seed, step: 0, places: 8, captive: "baker", owns: [] },
     players: players.map((id) => ({ id, meals: [] })),
     isFirst: true,
   })
@@ -71,7 +71,7 @@ describe("the first trip, as it begins", () => {
       Math.min(...map.cars!.map((each) => farTo(each.cap))),
     )
     expect(foesOf(begun)).toEqual([])
-    expect(begun.night.baker).toBeUndefined()
+    expect(begun.night.captive).toBeUndefined()
     const later = run(begun, 400)
     expect(foesOf(later)).toEqual([])
     expect(later.yard.phase.kind).toBe("fight")

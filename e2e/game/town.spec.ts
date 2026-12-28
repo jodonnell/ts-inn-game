@@ -137,10 +137,10 @@ test("one comes home with the baker, and sees what was brought", async ({
   const [start] = TOWN.home.starts
   // They have been away from the door before.
   const state = outAt(start, { leaves: { p1: 0 } })
-  const baker = { ...state.town!.night!.baker!, ...start, does: "follows" }
+  const captive = { ...state.town!.night!.captive!, ...start, does: "follows" }
   const night = {
     ...state.town!.night!,
-    baker,
+    captive,
     packs: { p1: packOf(["silver"]) },
   }
   await open(page, {

@@ -3,6 +3,7 @@ import { FOREST, forestWith } from "./forest"
 import { STATION_PART } from "./gasStation"
 import type { Piece } from "./kinds"
 import { partAt, type Part } from "./part"
+import type { Plan } from "./plan"
 
 /*
  * What there is north of the highway: a forest, and in it, each by itself in its clearing, the
@@ -38,5 +39,8 @@ export const NORTH_OF_HIGHWAY = {
     ),
   ),
   vaults: parts.flatMap(({ vaults = [] }) => vaults),
-  baker: parts.flatMap(({ baker }) => baker ?? [])[0],
+  people: Object.assign(
+    {},
+    ...parts.map(({ people }) => people),
+  ) as Plan["people"],
 }

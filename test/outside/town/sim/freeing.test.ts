@@ -17,13 +17,13 @@ import {
 const holding = { ann: doing({}, { interactHeld: true }) }
 const { x, y } = FIELD.people.baker
 const beside = withFighter(street(), { x: x - TILE, y })
-const does = ({ night }: Street) => night.baker?.does
-const following = played(beside, NIGHT.baker.helped, holding).at(-1)!
+const does = ({ night }: Street) => night.captive?.does
+const following = played(beside, NIGHT.freed.helped, holding).at(-1)!
 
-describe("the baker", () => {
+describe("somebody shut in out there", () => {
   it("waits until somebody has held E beside them for a while", () => {
     expect(does(played(beside, 100).at(-1)!)).toBe("waits")
-    expect(does(played(beside, NIGHT.baker.helped - 2, holding).at(-1)!)).toBe(
+    expect(does(played(beside, NIGHT.freed.helped - 2, holding).at(-1)!)).toBe(
       "waits",
     )
     expect(does(following)).toBe("follows")
@@ -32,8 +32,8 @@ describe("the baker", () => {
   it("then goes where they go", () => {
     const walked = played(following, 160, { ann: doing({}, { moveX: -1 }) })
     const { yard, night } = walked.at(-1)!
-    expect(farBetween(yard.fighters.ann, night.baker!)).toBeLessThan(4 * TILE)
-    expect(night.baker!.x).toBeLessThan(x - 8 * TILE)
+    expect(farBetween(yard.fighters.ann, night.captive!)).toBeLessThan(4 * TILE)
+    expect(night.captive!.x).toBeLessThan(x - 8 * TILE)
   })
 
   it("ducks as long as somebody dangerous is near", () => {
@@ -54,15 +54,15 @@ describe("the baker", () => {
 
   it("has a scare first, and then runs back to where they were", () => {
     const from = withNight(following, {
-      baker: { ...following.night.baker!, ...at(20, 20) },
+      captive: { ...following.night.captive!, ...at(20, 20) },
     })
     const placed = withFighter(from, { ...at(20, 23), hearts: 6 })
     const hit = withFoe(placed, at(20, 20), { does: "runs", way: 0 })
     const [scared] = played(hit, 1)
-    expect(scared.night.baker!.hurt).toBeDefined()
+    expect(scared.night.captive!.hurt).toBeDefined()
     expect(does(scared)).not.toBe("flees")
-    const first = NIGHT.baker.spared + 5
-    const again = withFoe(scared, scared.night.baker!, {
+    const first = NIGHT.freed.spared + 5
+    const again = withFoe(scared, scared.night.captive!, {
       ...{ does: "runs", way: 0, since: first },
     })
     const [fled] = played(again, 1, {}, { first })
@@ -73,7 +73,9 @@ describe("the baker", () => {
     }
     const last = played(quiet, 200, holding, { first: first + 1 }).at(-1)!
     expect(does(last)).toBe("hides")
-    expect(farBetween(last.night.baker!, FIELD.people.baker)).toBeLessThan(TILE)
+    expect(farBetween(last.night.captive!, FIELD.people.baker)).toBeLessThan(
+      TILE,
+    )
     // Nobody gets them out again that night.
     const back = withFighter(last, { x: x - TILE, y })
     expect(
@@ -85,12 +87,12 @@ describe("the baker", () => {
     ).toBe("hides")
   })
 
-  it("isn't there once they live in the inn", () => {
-    expect(street().night.baker).toBeDefined()
+  it("isn't there once all of them live in the inn", () => {
+    expect(street().night.captive).toBeDefined()
     const { night } = withNight(street(), {})
-    const { baker: _, ...rest } = night
+    const { captive: _, ...rest } = night
     void _
     const without = { ...street(), night: rest }
-    expect(played(without, 3).at(-1)!.night.baker).toBeUndefined()
+    expect(played(without, 3).at(-1)!.night.captive).toBeUndefined()
   })
 })

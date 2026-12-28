@@ -43,7 +43,7 @@ export const street = (
   owns: readonly WareId[] = [],
 ): Street =>
   beginStreet(map, {
-    ...{ seed, step: 0, places: 8, isBakerHome: false },
+    ...{ seed, step: 0, places: 8, captive: "baker" },
     players: players.map((id) => ({ id, meals: [] })),
     owns,
   })

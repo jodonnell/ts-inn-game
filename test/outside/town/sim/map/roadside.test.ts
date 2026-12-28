@@ -264,7 +264,7 @@ describe("the roadside town", () => {
 
   it("keeps the baker, flour and the most food in the diner, at the back", () => {
     const diner = houseOf("diner")
-    const { baker } = ROADSIDE
+    const { baker } = ROADSIDE.people
     expect(isInPiece(diner, baker)).toBe(true)
     const inDiner = (what: string) =>
       TOWN.spots.filter(

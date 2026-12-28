@@ -138,7 +138,7 @@ const News = ({
           {meanwhileText(news.meanwhile, world, text)}
         </p>
       )}
-      {hasBaker && <p className="baker">{text.news.baker}</p>}
+      {hasBaker && <p className="baker">{text.people.baker.came}</p>}
       {many === 0 && left.length === 0 && <p>{text.news.nothing}</p>}
       <ul>
         {pieces.slice(0, shown).map(({ what, worth, rarity }, i) => (
@@ -257,7 +257,7 @@ export const TownHud = ({
       {talk && overTalker && (
         <Floating pictures={pictures} by={overTalker} clearOfClock>
           <div className="town-talk note" aria-live="polite">
-            {talk.who === "baker" && <b>{text.bakerName}</b>}
+            {talk.who === "baker" && <b>{text.people.baker.name}</b>}
             <p>{text.lines[talk.line][talk.page]}</p>
             <small>
               <kbd>E</kbd> {talk.isLast ? text.does.end : text.does.goOn}

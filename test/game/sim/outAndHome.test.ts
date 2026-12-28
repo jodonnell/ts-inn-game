@@ -245,7 +245,7 @@ describe("coming home", () => {
       withTown(loaded, {
         night: {
           ...night,
-          baker: { ...night.baker!, ...place, does: "follows" },
+          captive: { ...night.captive!, ...place, does: "follows" },
         },
       })
     expect(home.town!.baker).toBeUndefined()

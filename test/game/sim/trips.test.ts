@@ -188,10 +188,10 @@ describe("what was done out there", () => {
   })
 
   it("has the baker, once scared off, hide until the next day", () => {
-    const { baker } = night!
+    const { captive } = night!
     const hides = (does: "flees" | "hides" | "follows") =>
-      home(withNight(out, { baker: { ...baker!, does } }))
-    const doesThen = (state: WholeState) => outAgain(state).town!.night!.baker
+      home(withNight(out, { captive: { ...captive!, does } }))
+    const doesThen = (state: WholeState) => outAgain(state).town!.night!.captive
     expect(doesThen(hides("hides"))).toMatchObject({ does: "hides" })
     expect(doesThen(hides("flees"))).toMatchObject({
       ...{ ...TOWN.people.baker, does: "hides" },

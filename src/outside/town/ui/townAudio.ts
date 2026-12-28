@@ -74,7 +74,7 @@ const heardIn = (
       heard.push(FOUND[what].rarity)
   }
   const isFetched = now.bags.length < before.bags.length
-  const isFree = (["baker", "stray"] as const).some(
+  const isFree = (["captive", "stray"] as const).some(
     (who) => before[who]?.does === "waits" && now[who]?.does === "follows",
   )
   // What goes into one's pockets isn't seen in a backpack.

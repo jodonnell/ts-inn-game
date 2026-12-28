@@ -216,7 +216,7 @@ const walking = (own: Fighter, to: Point, more: Partial<FightInput> = {}) => {
 
 /** What they look into on this trip: what is on the way, and for the baker's sake not too much. */
 const plannedIn = (night: Night, style: Style): readonly Spot[] => {
-  const isBakerHome = night.baker === undefined
+  const isBakerHome = night.captive === undefined
   const far = isBakerHome
     ? 60 * TILE
     : farBetween(DOOR, TOWN.people.baker) + 6 * TILE
@@ -278,7 +278,7 @@ const outThere = (
   const foes = seenBy(yard, own)
   const nears = foes.filter((foe) => farBetween(foe, own) < 7.5 * TILE)
   const minute = nightMinute(state, TOWN_CONFIG)
-  const { baker } = night
+  const { captive: baker } = night
   const isTime = minute >= DAY.warns - 30
   const isHurt = own.hearts <= style.careful
   const follows = baker?.does === "follows" || baker?.does === "ducks"
@@ -532,7 +532,7 @@ export const playTown = (
         const [was, now] = [state, next].map(({ yard }) => yard!.fighters[id])
         if (was && now) hurt += Math.max(0, was.hearts - now.hearts)
       }
-      freed ||= next.town!.night!.baker?.does === "follows"
+      freed ||= next.town!.night!.captive?.does === "follows"
     }
     // Whoever came home in this step
     const back = ids.filter(

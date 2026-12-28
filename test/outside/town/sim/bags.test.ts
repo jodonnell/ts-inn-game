@@ -19,7 +19,7 @@ const bag = (more: Partial<Bag> = {}): Bag => ({
 })
 const withBags = (bags: readonly Bag[], players = ["ann"]): Street =>
   beginStreet(FIELD, {
-    ...{ seed: 1, step: 0, places: 8, isBakerHome: true, owns: [], bags },
+    ...{ seed: 1, step: 0, places: 8, owns: [], bags },
     players: players.map((id) => ({ id, meals: [] })),
   })
 const beside = at(30.5, 15.5)
@@ -114,7 +114,7 @@ describe("a bag in the street", () => {
       bag({ ...place, foes: ["clay", "clay", "glazed"] }),
     )
     const { yard, night } = beginStreet(TOWN, {
-      ...{ seed: 1, step: 0, places: 8, isBakerHome: true, owns: [], bags },
+      ...{ seed: 1, step: 0, places: 8, owns: [], bags },
       players: ["ann", "bob"].map((id) => ({ id, meals: [] })),
     })
     expect(Object.keys(yard.foes).length).toBeLessThanOrEqual(10)

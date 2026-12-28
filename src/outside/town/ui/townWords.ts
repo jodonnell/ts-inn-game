@@ -1,5 +1,5 @@
 import type { MapId } from "@/src/outside/combat/sim/yard/arena"
-import type { LootId } from "@/src/outside/town/sim/place"
+import type { LootId, RescuedId } from "@/src/outside/town/sim/place"
 import type { MealId, WareId } from "@/src/outside/town/sim/gives"
 import type { HeardId, LineId } from "@/src/outside/town/sim/lines"
 import type { Freed } from "@/src/outside/town/sim/state"
@@ -16,11 +16,20 @@ type Doing = Freed["does"]
 export type TownWords = Readonly<{
   /** Each line in its parts: see lines.ts in sim/town. */
   lines: Readonly<Record<LineId, readonly string[]>>
-  /** What the baker says out there, by what they are doing. */
-  baker: Readonly<Record<Doing, readonly string[]>>
+  /** Whom one can bring home: their name, and what they say out there, by what they are doing. */
+  people: Readonly<
+    Record<
+      RescuedId,
+      Readonly<{
+        name: string
+        says: Readonly<Record<Doing, readonly string[]>>
+        /** On the note of who came home with them */
+        came: string
+      }>
+    >
+  >
   /** The same of a guest of the inn who sat down out there. */
   stray: Readonly<Record<Doing, readonly string[]>>
-  bakerName: string
   loot: Readonly<Record<LootId, string>>
   /** What each is good for. */
   uses: Readonly<Record<LootId, string>>
@@ -133,7 +142,6 @@ export type TownWords = Readonly<{
     dawn: string
     down: string
     nothing: string
-    baker: string
     left: (place: string) => string
     total: (dollars: number) => string
   }>
@@ -203,25 +211,31 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
         "Up at four, dressed at five, and nowhere to bake. Find this house a stove, and I'll do the rest.",
       ],
     },
-    baker: {
-      waits: [
-        "Three knocks. That's me. The rest is them.",
-        "We're closed!",
-        "Is there anybody out there who chews with their mouth shut?",
-      ],
-      follows: [
-        "After you.",
-        "I've left the oven on. In March.",
-        "Is it far? It never used to be far.",
-        "Walk like a customer.",
-      ],
-      ducks: [
-        "I'm a sack of flour. I'm a sack of flour.",
-        "Not the hands! I need the hands!",
-        "Tell me when it's over.",
-      ],
-      flees: ["No. No, thank you!", "I'm better off with the rye!"],
-      hides: ["Tomorrow. Come back tomorrow.", "I'm not here."],
+    people: {
+      baker: {
+        name: "Basil",
+        came: "Basil came home with you.",
+        says: {
+          waits: [
+            "Three knocks. That's me. The rest is them.",
+            "We're closed!",
+            "Is there anybody out there who chews with their mouth shut?",
+          ],
+          follows: [
+            "After you.",
+            "I've left the oven on. In March.",
+            "Is it far? It never used to be far.",
+            "Walk like a customer.",
+          ],
+          ducks: [
+            "I'm a sack of flour. I'm a sack of flour.",
+            "Not the hands! I need the hands!",
+            "Tell me when it's over.",
+          ],
+          flees: ["No. No, thank you!", "I'm better off with the rye!"],
+          hides: ["Tomorrow. Come back tomorrow.", "I'm not here."],
+        },
+      },
     },
     stray: {
       waits: [
@@ -238,7 +252,6 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       flees: ["I'd rather sit!", "No, I had a place!"],
       hides: ["I'm staying here. It's nice here."],
     },
-    bakerName: "Basil",
     loot: {
       medicine: "Medicine",
       flour: "Sack of flour",
@@ -470,7 +483,6 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       dawn: "It got light",
       down: "You wake up in your own bed. Nobody says how.",
       nothing: "Empty hands. All of them your own, though.",
-      baker: "Basil came home with you.",
       left: (place) =>
         `Your suitcase lies ${place}, with all in it. You have one chance to get it back: the next time out.`,
       total: (dollars) => `Worth $${dollars} in all`,
@@ -539,25 +551,31 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
         "En pie a las cuatro, con ropa de faena a las cinco, y ni un horno. Consiga una cocina, y yo hago el resto.",
       ],
     },
-    baker: {
-      waits: [
-        "Tres golpes. Ese ruido es mío. El resto es de ellos.",
-        "¡Está cerrado!",
-        "¿Hay alguien ahí fuera que mastique con la boca cerrada?",
-      ],
-      follows: [
-        "Usted primero.",
-        "Me dejé el horno encendido. En marzo.",
-        "¿Está lejos? Antes no estaba lejos.",
-        "Ande como si fuera a comprar.",
-      ],
-      ducks: [
-        "Soy un saco de harina. Soy un saco de harina.",
-        "¡Las manos no! ¡Necesito las manos!",
-        "Avíseme cuando acabe.",
-      ],
-      flees: ["No. ¡No, gracias!", "¡Estaba mejor con el centeno!"],
-      hides: ["Mañana. Vuelva mañana.", "No hay nadie."],
+    people: {
+      baker: {
+        name: "Basilio",
+        came: "Basilio ha venido contigo.",
+        says: {
+          waits: [
+            "Tres golpes. Ese ruido es mío. El resto es de ellos.",
+            "¡Está cerrado!",
+            "¿Hay alguien ahí fuera que mastique con la boca cerrada?",
+          ],
+          follows: [
+            "Usted primero.",
+            "Me dejé el horno encendido. En marzo.",
+            "¿Está lejos? Antes no estaba lejos.",
+            "Ande como si fuera a comprar.",
+          ],
+          ducks: [
+            "Soy un saco de harina. Soy un saco de harina.",
+            "¡Las manos no! ¡Necesito las manos!",
+            "Avíseme cuando acabe.",
+          ],
+          flees: ["No. ¡No, gracias!", "¡Estaba mejor con el centeno!"],
+          hides: ["Mañana. Vuelva mañana.", "No hay nadie."],
+        },
+      },
     },
     stray: {
       waits: [
@@ -574,7 +592,6 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       flees: ["¡Prefiero sentarme!", "¡No, yo tenía un sitio!"],
       hides: ["Me quedo aquí. Se está bien aquí."],
     },
-    bakerName: "Basilio",
     loot: {
       medicine: "Medicina",
       flour: "Saco de harina",
@@ -807,7 +824,6 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       dawn: "Amaneció",
       down: "Despiertas en tu cama. Nadie dice cómo.",
       nothing: "Las manos vacías. Pero las dos son tuyas.",
-      baker: "Basilio ha venido contigo.",
       left: (place) =>
         `Tu maleta está ${place}, con todo dentro. Hay una sola ocasión de recuperarla: la próxima vez que salgas.`,
       total: (dollars) => `Todo junto vale $${dollars}`,
