@@ -12,6 +12,7 @@ import { goOut } from "@/src/game/sim/leaving"
 import { tick } from "@/src/game/sim/tick"
 import { minutesIntoDay, timeOf, todayOf } from "@/src/sim/clock"
 import { isPowerOut } from "@/src/sim/power"
+import { DAY } from "@/src/outside/town/sim/hours"
 import { innWorld } from "@/src/sim/rooms"
 import { downAt, isAtIt, lackOf } from "@/src/game/sim/residents"
 import { RESCUED } from "@/src/outside/town/sim/place"
@@ -192,6 +193,48 @@ describe("no air for two", () => {
     expect(meanwhile!.left.length).toBeGreaterThan(0)
     expect(lost).toEqual(now.town!.news!.ann.lost)
     expect(stateOf(now, innWorld)).not.toBeNull()
+  })
+
+  /** With ben out there, and staff who are to be paid. */
+  const caught = (hour: number) => {
+    const inn = nearly(TWO, HAS, hour)
+    const day = todayOf(inn, CONFIG)
+    const handyman = { hired: [day], random: 1, day }
+    const state = { ...inn, takenBefore: 1000, handyman }
+    return hidden(goOut(state, state.town!, false, ["ben"]))
+  }
+  const minutes = (state: WholeState) => timeOf(state, CONFIG)
+
+  it.each([
+    ["by day", 12],
+    ["in the evening", 22],
+  ])("lets who is at the inn sleep for some hours only, %s", (_, hour) => {
+    const out = caught(hour)
+    const had = out.town!.stock.water
+    const down = after(out, 4)
+    expect(down.players[0].inBed).toBeDefined()
+    const up = until(down, isUp("ann"))
+    expect(minutes(up) - minutes(down)).toBeCloseTo(DAY.sleeps, -1)
+    expect(todayOf(up, CONFIG)).toBe(todayOf(out, CONFIG))
+    expect(isOut(up, "ben")).toBe(true)
+    expect(airOf(up)).toBeGreaterThan(AIR.holds - CONFIG.stepsPerDay / 24)
+    expect(up.town!.news!.ann).toMatchObject({ kind: "noAir" })
+    expect(up.town!.news!.ann.lost).toContain("water")
+    expect(up.town!.stock.water).toBeLessThan(had)
+    expect(stateOf(down, innWorld)).not.toBeNull()
+    // The day isn't over, so nobody is paid for it yet.
+    expect(up.spent).toEqual(out.spent)
+  })
+
+  it("lets them sleep until the morning if it is late, and that day is paid", () => {
+    const out = caught(24.5)
+    const down = after(out, 4)
+    expect(down.spent).not.toEqual(out.spent)
+    const up = until(down, isUp("ann"), {}, 6000)
+    expect(minutesIntoDay(timeOf(up, CONFIG), CONFIG)).toBeCloseTo(
+      CONFIG.bedtime.wakeAt,
+      -1,
+    )
   })
 
   it("happens with both out as well, and neither falls", () => {
