@@ -3,7 +3,7 @@ import type { LootId } from "@/src/outside/town/sim/place"
 import type { MealId, WareId } from "@/src/outside/town/sim/gives"
 import type { HeardId, LineId } from "@/src/outside/town/sim/lines"
 import type { Freed } from "@/src/outside/town/sim/state"
-import type { Hint } from "./townHud"
+import type { Call, Hint } from "./townHud"
 import type { Locale } from "@/src/shared/ui/locale"
 
 /*
@@ -80,9 +80,6 @@ export type TownWords = Readonly<{
   hasNoFood: string
   opensAt: string
   isOpen: string
-  waitsForFriend: (seconds: number) => string
-  friendWaits: (seconds: number) => string
-  friendSleeps: string
   resting: string
   carriesBread: string
   /** What they say to themselves on the first morning. */
@@ -113,6 +110,14 @@ export type TownWords = Readonly<{
   /** The clock at the top: how long one can still be outdoors. */
   outdoors: string
   outOfTime: string
+  /** In the opening, on whose trip both go together */
+  waitsForFriend: (seconds: number) => string
+  friendWaits: (seconds: number) => string
+  /** What is to be seen to at the inn, for who is out while a friend minds it. */
+  calls: Readonly<Record<Call, string>>
+  /** The friend who is out, for who minds the inn: with what is left of their time, or down. */
+  friendOut: (left: string) => string
+  friendDown: string
   leaving: string
   leavingSomebody: string
   goHome: string
@@ -397,11 +402,6 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
     hasNoFood: "There is no food. By noon the guests will mind.",
     opensAt: "Out by the front door from 6:00",
     isOpen: "Out by the front door, whenever you like.",
-    waitsForFriend: (seconds) =>
-      `Waiting for the other. Out in ${seconds} s all the same.`,
-    friendWaits: (seconds) =>
-      `The other is at the front door. You both go in ${seconds} s.`,
-    friendSleeps: "The other is still in bed. You go together, or not at all.",
     resting: "Resting. Any step gets you up.",
     carriesBread: "A loaf in hand, for whoever asks for it",
     looksForFood: "I should see what is left in the supply closet.",
@@ -431,6 +431,17 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
     dawn: "It gets light soon. Whoever isn't home by then leaves everything out here.",
     outdoors: "Time left outdoors",
     outOfTime: "Out of time. Nobody can help you up now.",
+    waitsForFriend: (seconds) =>
+      `Waiting for the other. Out in ${seconds} s all the same.`,
+    friendWaits: (seconds) =>
+      `The other is at the front door. You both go in ${seconds} s.`,
+    calls: {
+      rings: "The phone rings at the inn",
+      power: "The lights are out at the inn",
+      waits: "Somebody waits at the desk",
+    },
+    friendOut: (left) => `Your friend is out: ${left} left`,
+    friendDown: "Your friend is down out there",
     leaving: "In you go",
     leavingSomebody: "Stay in the door to leave without them",
     goHome: "What you have counts once you are through the inn's door",
@@ -728,11 +739,6 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
     hasNoFood: "No hay comida. A mediodía los huéspedes se quejarán.",
     opensAt: "Desde las 6:00 se sale por la puerta principal",
     isOpen: "Sal por la puerta principal cuando quieras.",
-    waitsForFriend: (seconds) =>
-      `Esperando a tu pareja. En ${seconds} s salís igualmente.`,
-    friendWaits: (seconds) =>
-      `Tu pareja está en la puerta. En ${seconds} s salís los dos.`,
-    friendSleeps: "Tu pareja sigue en la cama. O salís los dos, o ninguno.",
     resting: "Descansando. Un paso y te levantas.",
     carriesBread: "Un pan en la mano, para quien lo pida",
     looksForFood: "Debería mirar qué queda en el cuarto de suministros.",
@@ -762,6 +768,17 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
     dawn: "Pronto amanece. Quien no esté en casa lo deja todo aquí.",
     outdoors: "Tiempo que te queda fuera",
     outOfTime: "Se acabó el tiempo. Ya nadie puede levantarte.",
+    waitsForFriend: (seconds) =>
+      `Esperando a tu pareja. En ${seconds} s salís igualmente.`,
+    friendWaits: (seconds) =>
+      `Tu pareja está en la puerta. En ${seconds} s salís los dos.`,
+    calls: {
+      rings: "Suena el teléfono del hotel",
+      power: "El hotel está sin luz",
+      waits: "Alguien espera en recepción",
+    },
+    friendOut: (left) => `Tu amigo está fuera: le quedan ${left}`,
+    friendDown: "Tu amigo ha caído ahí fuera",
     leaving: "Adentro",
     leavingSomebody: "Quédate en la puerta para entrar sin quien falta",
     goHome: "Lo que llevas cuenta al pasar por la puerta del hotel",

@@ -41,7 +41,7 @@ describe("what is heard of the opening", () => {
     const seeks = withOpening({ at: "seeks", since: 0 })
     const loudness = (room: string, marker: string) => {
       const at = withAt(seeks, placeOf(innWorld.rooms, { room, marker }))
-      const all = heard(at, { ...at, ahead: (at.ahead ?? 0) + COUGHS.every })
+      const all = heard(at, { ...at, step: at.step + COUGHS.every })
       return all.find(({ name }) => name === "coughs")!.loudness
     }
     const all = [
@@ -58,7 +58,7 @@ describe("what is heard of the opening", () => {
 
   it("is that until there is fuel in it", () => {
     const pours = withOpening({ at: "pours", since: 0 })
-    const later = { ...pours, ahead: (pours.ahead ?? 0) + COUGHS.every }
+    const later = { ...pours, step: pours.step + COUGHS.every }
     expect(names(pours, later)).toContain("coughs")
     const lights = withOpening({ at: "lights", lit: {} }, later)
     expect(names(lights, after(lights, COUGHS.every))).not.toContain("coughs")
@@ -73,11 +73,11 @@ describe("what is heard of the opening", () => {
 
   it("is the sign, once the picture is there", () => {
     const { lights, lasts } = OPENING.title
-    const title = withOpening({ at: "title", since: opens.ahead ?? 0 })
+    const title = withOpening({ at: "title", since: opens.step })
     const heardAt = Array.from({ length: lasts - 2 }, (_, i) => i).filter((i) =>
       names(
-        { ...title, ahead: (title.ahead ?? 0) + i },
-        { ...title, ahead: (title.ahead ?? 0) + i + 1 },
+        { ...title, step: title.step + i },
+        { ...title, step: title.step + i + 1 },
       ).includes("sign"),
     )
     expect(heardAt).toEqual([lights - 1])

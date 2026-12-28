@@ -4,7 +4,7 @@ import { BARTER, tipIn } from "@/src/game/sim/barter"
 import { wentOut } from "@/src/game/sim/events/wentOut"
 import { stateOf } from "@/src/game/sim/check"
 import { TOWN_CONFIG as CONFIG } from "@/src/game/sim/config"
-import { comeHome, goOut } from "@/src/game/sim/leaving"
+import { comeIn, goOut } from "@/src/game/sim/leaving"
 import type { Town, WholeState } from "@/src/game/sim/state"
 import { allCarriedBy } from "@/src/sim/litter"
 import { newcomer, newGuestId } from "@/src/sim/arrivals"
@@ -181,16 +181,7 @@ describe("a tip", () => {
     const next = goOut(later, later.town!)
     expect(there(next)).toContain(what)
 
-    const home = comeHome(
-      ...([
-        innWorld,
-        out,
-        out.town!,
-        out.town!.night!,
-        "home",
-        CONFIG,
-      ] as const),
-    )
+    const home = comeIn(innWorld, out, ["ann"], "home", CONFIG)
     expect(after(home, 1).town!.tips).toEqual([tip])
     const gone = {
       ...out.town!.night!,
@@ -199,8 +190,12 @@ describe("a tip", () => {
         [spot]: there(out).map((each) => (each === what ? null : each)),
       },
     }
-    const took = comeHome(
-      ...([innWorld, out, out.town!, gone, "home", CONFIG] as const),
+    const took = comeIn(
+      innWorld,
+      withTown(out, { night: gone }),
+      ["ann"],
+      "home",
+      CONFIG,
     )
     expect(after(took, 1).town!.tips).toBeUndefined()
   })

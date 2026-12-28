@@ -2,15 +2,18 @@ import { isNight, isSleepingOff, onlyAway } from "@/src/sim/bedtime"
 import { minutesIntoDay, timeOf } from "@/src/sim/clock"
 import type { Config } from "@/src/sim/config"
 import { inputOf, NO_INPUT, type Inputs } from "@/src/shared/sim/input"
-import { momentOf } from "@/src/shared/sim/state"
 import type { StreetState } from "@/src/outside/town/sim/state"
 import { heldOf } from "@/src/sim/loose"
 import type { WholeState } from "./state"
 import { isInStreet, type World } from "@/src/sim/world"
 import { actOf, doAct, talksOn } from "./acts"
+<<<<<<< HEAD
 import { stepBarter } from "./barter"
 import { stepBreakfast } from "./breakfastTime"
 import { INN_ALONE, TOWN_CONFIG } from "./config"
+=======
+import { TOWN_CONFIG } from "./config"
+>>>>>>> x
 import {
   keptSeatsOf,
   released,
@@ -25,12 +28,17 @@ import {
 import { stepDinners, withDinnerBrought } from "./dinner"
 import { withoutReports } from "./shopByDay"
 import { DAY } from "@/src/outside/town/sim/hours"
+<<<<<<< HEAD
 import { comeHome, goOut } from "./leaving"
 import { withoutLuxuries } from "./luxuries"
 import { stepFavors } from "./favors"
+=======
+import { comeIn, goOut } from "./leaving"
+>>>>>>> x
 import { stepLeaving } from "@/src/outside/town/sim/leaving"
 import { NIGHT } from "@/src/outside/town/sim/numbers"
 import { stepEvents } from "./events/draw"
+import { withSought } from "./events/seeking"
 import { stepGenerator } from "./generator"
 import { building } from "./projects"
 import type { Town } from "./state"
@@ -39,6 +47,7 @@ import { stepSupplies } from "./supplies"
 import { withStray } from "@/src/outside/town/sim/stray"
 import { stepStreet } from "@/src/outside/town/sim/stepStreet"
 import { watched, withMeanwhile } from "./meanwhile"
+import { asInStreet, elsewhereOf, isOut } from "./people"
 import { mapOf } from "@/src/outside/town/sim/theMap"
 
 /*
@@ -62,7 +71,7 @@ export const nightMinute = (
   config: Config,
 ): number => {
   const { night } = town ?? {}
-  const step = night?.first && !isInOpening(town) ? night.began : state.step
+  const step = night?.first ? night.began : state.step
   return minutesIntoDay(timeOf({ ...state, step }, config), config)
 }
 
@@ -110,46 +119,52 @@ const errandsOf = (
       : [],
   )
 
-/** Whether all go out now, and since when somebody waits for that. */
-const stepDoor = (
+/** Who goes out now: whoever is at the front door and up. Nobody waits there for anybody. */
+const goersOf = (
   world: World,
   state: WholeState,
-  { waits, errands = [] }: Town,
+  { errands = [] }: Town,
   config: Config,
-): Readonly<{ waits?: number; goes: boolean }> => {
+): readonly string[] => {
   const minute = nightMinute(state, config)
-  if (minute < DAY.opens || minute >= DAY.closes) return { goes: false }
-  // Nobody leaves without the other, nor takes them out of bed after a fall.
-  if (state.players.some(isSleepingOff)) return { goes: false }
-  const there = state.players.filter(({ away }) => !away)
-  const ready = there.filter(
-    ({ id, place, inBed }) =>
-      inBed === undefined && isInStreet(world, place) && !errands.includes(id),
-  )
-  if (ready.length === 0) return { goes: false }
-  const since = waits ?? state.step
-  const goes = ready.length === there.length || state.step - since >= DAY.waits
-  return { waits: since, goes }
+  if (minute < DAY.opens || minute >= DAY.closes) return []
+  return state.players
+    .filter(
+      ({ id, place, inBed, away }) =>
+        !away &&
+        !isOut(state, id) &&
+        inBed === undefined &&
+        isInStreet(world, place) &&
+        !errands.includes(id),
+    )
+    .map(({ id }) => id)
 }
 
-/** The inn a step on, in which nobody takes the seat of the baker, or of who is held. */
+/**
+ * The inn a step on, in which nobody takes the seat of the baker, or of who is held, and no hours
+ * go by at once while somebody is out.
+ */
 const stepInn = (
   inn: Inn,
   before: WholeState,
   inputs: Inputs,
   config: Config,
 ): WholeState => {
-  const kept = keptSeatsOf(before.town, before.guests)
-  if (!kept.keptSeats) return inn(before, inputs, config)
-  const next: WholeState & typeof kept = inn(
-    { ...before, ...kept },
-    inputs,
-    config,
-  )
-  const { keptSeats: _, ...rest } = next
-  void _
+  const known: Hints = {
+    ...keptSeatsOf(before.town, before.guests),
+    ...elsewhereOf(before),
+  }
+  if (Object.keys(known).length === 0) return inn(before, inputs, config)
+  const next: WholeState & Hints = inn({ ...before, ...known }, inputs, config)
+  const { keptSeats: _, isUpElsewhere: __, ...rest } = next
+  void [_, __]
   return rest
 }
+/** What the inn is told for a step, and never keeps. */
+type Hints = ReturnType<typeof keptSeatsOf> & ReturnType<typeof elsewhereOf>
+
+/** A step of the inn, and who goes out of it now. */
+type Inside = Readonly<{ state: WholeState; goers: readonly string[] }>
 
 const stepInside = (
   world: World,
@@ -157,11 +172,11 @@ const stepInside = (
   inputs: Inputs,
   inn: Inn,
   config: Config,
-): WholeState => {
+): Inside => {
   const at = stepChest(world, was, inputs, config)
   const acted = stepActs(world, at.state, at.inputs, config)
   const before = acted.state
-  const wasNight = isNight(before)
+  const wasNight = isNight({ ...before, ...elsewhereOf(before) })
   const town = before.town!
   const stepped = withoutLuxuries(
     withoutTheirCalls(
@@ -201,13 +216,18 @@ const stepInside = (
   const about = stepBakersDay(
     ...([world, eventful, eventful.town!, wasNight, config] as const),
   )
+<<<<<<< HEAD
   const baked = stepBread(about, stepFavors(world, about, config), config)
   const { waits: _, errands: __, ...rest } = baked
   void [_, __]
+=======
+  const baked = stepBread(about, about.town!, config)
+  const { errands: _, ...rest } = baked
+  void _
+>>>>>>> x
   const told = stepLook(world, about, stepLeaver(before, about, rest))
   const errands = errandsOf(world, about, baked)
-  const door = { ...baked, errands }
-  const { waits, goes } = stepDoor(world, about, door, config)
+  const goers = goersOf(world, about, { ...baked, errands }, config)
   const talks = talksOn(world, about, told.talks, config, inputs)
   const rests = restingStill(about, baked, inputs)
   const next: Town = {
@@ -215,73 +235,143 @@ const stepInside = (
     talks,
     rests: rests.length === baked.rests.length ? baked.rests : rests,
     ...(errands.length > 0 && { errands }),
-    ...(waits !== undefined && { waits }),
   }
-  return goes ? goOut(about, next) : watched({ ...about, town: next })
+  return { state: watched({ ...about, town: next }), goers }
 }
 
-/** All of them as away, for the inn to go on without anybody. */
-const nobody = ({ players }: WholeState, inputs: Inputs): Inputs =>
-  Object.fromEntries(
-    players.map(({ id }) => {
-      const { away = "briefly" as const } = inputOf(inputs, id)
-      return [id, { ...NO_INPUT, away }]
-    }),
-  )
+const goingOut = ({ state, goers }: Inside): WholeState =>
+  goers.length > 0 ? goOut(state, state.town!, false, goers) : state
 
-/** The inn after a step out there, in which it does as many of its own as it is fast. */
-const stepAlone = (
+/**
+ * Those who are out as away, for the inn to go on without them. If somebody else minds it, what
+ * they had in hand is put down for them.
+ */
+const withoutThoseOut = (state: WholeState, inputs: Inputs): Inputs => {
+  const isMinded = state.players.some(
+    ({ id }) => !isOut(state, id) && inputOf(inputs, id).away !== "forGood",
+  )
+  const how = isMinded ? "forGood" : "briefly"
+  const out = state.players.flatMap(({ id }) => {
+    const { away = how } = inputOf(inputs, id)
+    return isOut(state, id) ? [[id, { ...NO_INPUT, away }] as const] : []
+  })
+  return { ...inputs, ...Object.fromEntries(out) }
+}
+
+/** The inn after a step while somebody is out, with those who are at it. */
+const stepMeanwhile = (
   world: World,
-  state: WholeState,
+  { yard: _, town, ...rest }: WholeState,
   inputs: Inputs,
   inn: Inn,
   config: Config,
-  percent: number,
-): WholeState => {
-  const { yard, town, ahead: _, ...rest } = state
+): Inside => {
   void _
-  const { night, ...home } = town!
-  const moment = momentOf(state)
-  const stepsBy = (many: number) => Math.floor((many * percent) / 100)
-  const went = moment - night!.began
-  const steps = stepsBy(went + 1) - stepsBy(went)
-  const given = nobody(state, inputs)
-  let now: WholeState = { ...rest, town: home }
-  for (let i = 0; i < steps; i += 1)
-    now = stepInside(world, now, given, inn, config)
-  const ahead = moment + 1 - now.step
-  return {
-    ...{ ...now, yard, town: { ...now.town!, night } },
-    ...(ahead !== 0 && { ahead }),
-  }
+  const { night: __, ...home } = town!
+  void __
+  const state: WholeState = { ...rest, town: home }
+  return stepInside(world, state, withoutThoseOut(state, inputs), inn, config)
 }
 
-/** A step out there, and one of the inn, which nobody minds meanwhile. */
+/**
+ * The state on the first trip, as somebody comes home from it: the inn has stood still, so it is
+ * just after they left there. Only `step` has gone on, for who fights and for the link.
+ */
+const asTheyLeft = (state: WholeState): WholeState => {
+  const { night } = state.town!
+  return night?.first ? { ...state, step: night.began + 1 } : state
+}
+
+/** A step out there, and one of the inn by its rules, or by none. On the first trip it has none. */
 const stepOutside = (
   world: World,
   state: WholeState,
   inputs: Inputs,
-  inn: Inn,
+  inn: Inn | null,
   config: Config,
-  percent: number,
 ): WholeState => {
   const was = { yard: state.yard!, night: state.town!.night! }
   const map = mapOf(state.town!.map)
-  const step = momentOf(state)
-  const street = stepStreet(map, was, step, inputs)
-  const out = withStray(map, street, inputs, step + 1)
-  const alone = stepAlone(world, state, inputs, inn, config, percent)
-  const town = alone.town!
-  const next = { ...alone, yard: out.yard }
-  const { phase } = out.yard
-  const home = (how: "home" | "dawn" | "down") =>
-    comeHome(world, next, town, out.night, how, config)
-  if (phase.kind === "lost" && momentOf(next) - phase.since >= NIGHT.lost)
-    return home("down")
-  if (nightMinute(next, config) >= DAY.dawn) return home("dawn")
-  const { night, goesIn } = stepLeaving(map, out)
-  if (goesIn) return home("home")
-  return { ...next, town: { ...town, night: { ...out.night, ...night } } }
+  const street = stepStreet(map, was, state.step, inputs)
+  const out = withStray(map, street, inputs, state.step + 1)
+  const { state: inside, goers }: Inside =
+    inn && !was.night.first
+      ? stepMeanwhile(world, state, inputs, inn, config)
+      : { state: { ...state, step: state.step + 1 }, goers: [] }
+  const { night, goIn } = stepLeaving(map, out)
+  const people = asInStreet(inside.town!.people, out)
+  const next: WholeState = {
+    ...{ ...inside, yard: out.yard },
+    town: { ...inside.town!, people, night: { ...out.night, ...night } },
+  }
+  return goingOut({
+    state: comingIn(world, withSought(next), goIn, inputs, config),
+    goers,
+  })
+}
+
+/** The state once whoever comes home now has. */
+const comingIn = (
+  world: World,
+  state: WholeState,
+  goIn: readonly string[],
+  inputs: Inputs,
+  config: Config,
+): WholeState => {
+  const { fighters, phase } = state.yard!
+  const all = Object.keys(fighters)
+  // The street stands still once it is lost, but whose window is back can still help.
+  const isBack = (id: string) =>
+    !fighters[id].down && inputOf(inputs, id).away === undefined
+  if (phase.kind === "lost" && all.some(isBack)) {
+    const fight = { kind: "fight", since: state.step } as const
+    const yard = { ...state.yard!, phase: fight }
+    return comingIn(world, { ...state, yard }, goIn, inputs, config)
+  }
+  const home = (
+    now: WholeState,
+    ids: readonly string[],
+    how: "home" | "dawn" | "down",
+  ) => (ids.length > 0 ? comeIn(world, asTheyLeft(now), ids, how, config) : now)
+  // Whoever is only away for a moment, and on their feet, stays out there.
+  const lie = all.filter((id) => fighters[id].down)
+  const isOver = phase.kind === "lost" && state.step - phase.since >= NIGHT.lost
+  if (isOver && lie.length > 0) return home(state, lie, "down")
+  if (nightMinute(state, config) >= DAY.dawn) return home(state, all, "dawn")
+  // Who won't be back is brought in, for nothing to wait for them. On the first trip all are.
+  const isGone = (id: string) =>
+    !state.town!.night!.first &&
+    !goIn.includes(id) &&
+    inputOf(inputs, id).away === "forGood"
+  const gone = all.filter(isGone)
+  const fell = gone.filter((id) => fighters[id].down)
+  const walk = [...goIn, ...gone.filter((id) => !fell.includes(id))]
+  return home(home(state, fell, "down"), walk, "home")
+}
+
+/** The state once only the street has gone a step on, for who sees nothing of the inn. */
+export const stepStreetAlone = (
+  world: World,
+  state: WholeState,
+  inputs: Inputs,
+): WholeState => stepOutside(world, state, inputs, null, TOWN_CONFIG)
+
+/** The state once only the inn has gone a step on, for who sees nothing of the street. */
+export const stepInnAlone = (
+  world: World,
+  state: WholeState,
+  inputs: Inputs,
+  inn: Inn,
+): WholeState => {
+  const { yard } = state
+  const { night } = state.town!
+  const { state: next, goers } = stepMeanwhile(
+    ...([world, state, inputs, inn, TOWN_CONFIG] as const),
+  )
+  return goingOut({
+    state: { ...next, yard, town: { ...next.town!, night } },
+    goers,
+  })
 }
 
 /** Whether all who are there rest, and it isn't evening yet. */
@@ -306,17 +396,17 @@ const stepsOf = (
   town: Town,
   inputs: Inputs,
   inn: Inn,
-  /** How fast the inn goes on while all are out, in percent. */
-  percent = INN_ALONE,
 ): WholeState => {
   const config = TOWN_CONFIG
   if (town.night && state.yard)
-    return stepOutside(world, state, inputs, inn, config, percent)
-  let now = stepInside(world, state, inputs, inn, config)
+    return stepOutside(world, state, inputs, inn, config)
+  const step = (now: WholeState, given: Inputs) =>
+    goingOut(stepInside(world, now, given, inn, config))
+  let now = step(state, inputs)
   if (!areAllResting(state, config)) return now
   const still = onlyAway(inputs)
   for (let i = 1; i < DAY.restSteps && areAllResting(now, config); i += 1)
-    now = stepInside(world, now, still, inn, config)
+    now = step(now, still)
   if (areAllResting(now, config)) return now
   return { ...now, town: { ...now.town!, rests: [] } }
 }

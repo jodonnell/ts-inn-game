@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { stateOf } from "@/src/game/sim/check"
 import { TOWN_CONFIG as config } from "@/src/game/sim/config"
-import { comeHome, goOut } from "@/src/game/sim/leaving"
+import { comeIn, goOut } from "@/src/game/sim/leaving"
 import { behindDesk, withShopOpen } from "@/src/game/sim/shopByDay"
 import type { WholeState } from "@/src/game/sim/state"
 import { homeHudOf } from "@/src/game/ui/homeHud"
@@ -148,8 +148,7 @@ it("has them paid as well as all come home only at night, or fall", () => {
   const wagesAt = (minute: number, how: "home" | "down") => {
     const at = atTime({ ...start, handyman }, minute)
     const out = goOut(at, at.town!)
-    const { night } = out.town!
-    const home = comeHome(world, out, out.town!, night!, how, config)
+    const home = comeIn(world, out, ["ann"], how, config)
     return home.spent.wages - start.spent.wages
   }
   expect(wagesAt(24 * 60 + 60, "home")).toBe(config.handyman.perDay)

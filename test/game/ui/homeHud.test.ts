@@ -1,3 +1,4 @@
+import { atInn } from "@/src/game/sim/people"
 import { describe, expect, it } from "vitest"
 import { innWorld } from "@/src/sim/rooms"
 import type { WholeState } from "@/src/game/sim/state"
@@ -63,14 +64,10 @@ describe("what is over the inn", () => {
     expect(bags).toEqual([{ isOwn: true, place: placeNameOf(TOWN, bag) }])
     expect(seen).toEqual([["flour", 2]])
     // One's own weapon is there too, but not that of somebody else.
-    const rounds = { cartridges: 0, shells: 0, nails: 0 }
     const armed = home(
       withTown(begun(["ann", "bob"]), {
         stock: { ...stock, flour: 0 },
-        kept: {
-          ann: { arms: ["shotgun"], rounds },
-          bob: { arms: ["nailer"], rounds },
-        },
+        people: { ann: atInn(["shotgun"]), bob: atInn(["nailer"]) },
       }),
     )
     expect(armed.stock).toEqual([["shotgun", 1]])
@@ -110,13 +107,10 @@ describe("what is over the inn", () => {
     expect(findRoom(innWorld, place)).toBe(roomAt(innWorld, innWorld.desk))
   })
 
-  it("says when one can go out, and for how long the other is waited for", () => {
+  it("says when one can go out", () => {
     expect(home(begun()).door).toBe("open")
     expect(home(atTime(begun(), DAY.opens - 1)).door).toBe("closed")
     expect(home(atTime(begun(), DAY.evening)).door).toBe("open")
-    const state = atTime(begun(["ann", "ben"]), DAY.evening)
-    const waited = withTown(state, { waits: state.step - 100 })
-    expect(home(waited).waits).toBe((DAY.waits - 100) / 20)
   })
 })
 

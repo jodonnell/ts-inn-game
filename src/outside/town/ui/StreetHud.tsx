@@ -12,6 +12,7 @@ import { atEdge, type Box } from "./edge"
 import { Loud } from "./Loud"
 import { SearchWindow } from "./SearchWindow"
 import {
+  clockText,
   NO_KEY,
   type Clock,
   type Hint,
@@ -127,7 +128,7 @@ const OutdoorClock = ({
     aria-label={label}
     data-state={state}
   >
-    {Math.floor(seconds / 60)}:{`${seconds % 60}`.padStart(2, "0")}
+    {clockText(seconds)}
   </div>
 )
 

@@ -8,6 +8,7 @@ import type { World } from "@/src/sim/world"
 import { LOOT } from "@/src/outside/town/sim/gives"
 import { TOWN_CONFIG } from "./config"
 import { TANK } from "./generator"
+import { allAtInn } from "./people"
 import { withWorkToDo } from "./projects"
 import type { Town, WholeState } from "./state"
 
@@ -59,6 +60,7 @@ export const firstMorning = (
   )
   const town: Town = {
     ...{ seed: options.seed >>> 0, nights: 0 },
+    people: allAtInn(options.players),
     stock: {
       ...(Object.fromEntries(LOOT.map((each) => [each, 0])) as Town["stock"]),
       ...{ food: LASTS, water: LASTS },
@@ -66,7 +68,7 @@ export const firstMorning = (
     // Those of that day are out of their boxes already.
     supplied: { day: OPENS_ON, food: true, water: true },
     tank: TANK.small,
-    ...{ chest: [], packs: {}, kept: {}, owns: [], meals: {} },
+    ...{ chest: [], packs: {}, owns: [], meals: {} },
     ...{ had: [], bags: [], heard: [] },
     ...{ thanked: [], carries: [], talks: {}, rests: [] },
     unseen: true,

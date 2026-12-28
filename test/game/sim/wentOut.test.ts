@@ -3,6 +3,9 @@ import { stateOf } from "@/src/game/sim/check"
 import { WENT_OUT } from "@/src/game/sim/events/numbers"
 import { eventInTown } from "@/src/game/sim/events/tryOut"
 import { goOut } from "@/src/game/sim/leaving"
+import { isOut as isGone } from "@/src/game/sim/people"
+import { eventsHudOf } from "@/src/game/ui/eventsHud"
+import type { Night } from "@/src/outside/town/sim/state"
 import type { WholeState } from "@/src/game/sim/state"
 import { farBetween } from "@/src/outside/combat/sim/yard/geometry"
 import { TILE } from "@/src/outside/town/sim/place"
@@ -41,14 +44,17 @@ const outside = (state: WholeState, at?: { x: number; y: number }) => {
     yard: { ...out.yard!, foes: {}, fighters: { ann: { ...ann, ...at } } },
   }
 }
-const beside = (state: WholeState) => {
-  const { x, y } = wentOutOf(state)!.at
-  return outside(state, { x: x + TILE / 2, y })
+/** Beside them, once they sit there. */
+const beside = (state: WholeState): WholeState => {
+  const out = after(outside(state), 1)
+  const { x, y } = strayOf(out)!
+  const ann = { ...out.yard!.fighters.ann, x: x + TILE / 2, y }
+  return { ...out, yard: { ...out.yard!, fighters: { ann } } }
 }
 const holding = { ann: { ...NO_INPUT, interactHeld: true } }
 const found = until(
   beside(told),
-  (state) => strayOf(state)!.does === "follows",
+  (state) => strayOf(state)?.does === "follows",
   holding,
   200,
 )
@@ -59,7 +65,7 @@ const home = until(
       night: {
         ...found.town!.night!,
         ...{
-          isAway: true,
+          leaves: { ann: 0 },
           stray: { ...strayOf(found)!, ...TOWN.home.starts[0] },
         },
       },
@@ -91,29 +97,24 @@ describe("a guest who went out", () => {
     expect(far).toBeGreaterThan(5)
     expect(far).toBeLessThan(30)
     expect(reachableIn(TOWN)).toContainEqual(at)
-    const out = outside(told)
+    const out = after(outside(told), 1)
     expect(strayOf(out)).toMatchObject({ ...at, does: "waits" })
     expect(stateOf(out, innWorld)).not.toBeNull()
   })
 
-  it("sits there even if one goes out right after them", () => {
+  it("sits there soon if one goes out right after them", () => {
     expect(wentOutOf(goes)!.does).toBe("goes")
     const out = outside(goes, middleOf(TOWN.home.door))
-    expect(strayOf(out)).toMatchObject(wentOutOf(goes)!.at)
-    expect(stateOf(out, innWorld)).not.toBeNull()
-    const night = { ...out.town!.night!, isAway: true as const }
-    const back = until(
-      withTown(out, { night }),
-      (state) => state.town!.night === undefined,
-    )
-    expect(stateOf(back, innWorld)).not.toBeNull()
-    until(back, (state) => wentOutOf(state)!.does === "isOut")
+    expect(strayOf(out)).toBeUndefined()
+    const there = until(out, (state) => strayOf(state) !== undefined)
+    expect(strayOf(there)).toMatchObject(wentOutOf(goes)!.at)
+    expect(stateOf(there, innWorld)).not.toBeNull()
   })
 
   it("isn't out there on any other day", () => {
     const { events: _, ...town } = told.town!
     void _
-    expect(strayOf(outside({ ...told, town }))).toBeUndefined()
+    expect(strayOf(after(outside({ ...told, town }), 1))).toBeUndefined()
   })
 
   it("is helped up by who holds E for a moment, and follows", () => {
@@ -142,15 +143,14 @@ describe("a guest who went out", () => {
 
   it("is still out there on the next trip if one comes home without them", () => {
     const out = outside(told, middleOf(TOWN.home.door))
-    expect(wentOutOf(out)!.does).toBe("sought")
-    const night = { ...out.town!.night!, isAway: true as const }
+    const night = { ...out.town!.night!, leaves: { ann: 0 } }
     const back = until(
       withTown(out, { night }),
       (state) => state.town!.night === undefined,
     )
     expect(wentOutOf(back)!.does).toBe("isOut")
     expect(guestOf(back, who)!.plan).toBe("out")
-    expect(strayOf(outside(back))).toMatchObject(wentOutOf(back)!.at)
+    expect(strayOf(after(outside(back), 1))).toMatchObject(wentOutOf(back)!.at)
   })
 
   it("steps back now and then, and up to the wall again, with their face to it", () => {
@@ -195,5 +195,106 @@ describe("a guest who went out", () => {
     expect(gone.payments.length).toBe(paid + 1)
     expect(gone.keys[guest.room!]).toBe("rack")
     expect(wentOutOf(gone)).toBeUndefined()
+  })
+})
+
+describe.each([
+  ["ann", "bob"],
+  ["bob", "ann"],
+])("a guest who went out while %s is out and %s at the inn", (out, inside) => {
+  const begins = eventInTown(innWorld, {
+    ...{ seed: 5, players: ["ann", "bob"], event: "went-out" },
+  })
+  /** One of them out where nobody hunts, and here. */
+  const goesOut = (state: WholeState, at: { x: number; y: number }) => {
+    const there = goOut(state, state.town!, false, [out])
+    return moved(
+      withTown(there, { night: unhunted(there.town!.night!) }),
+      ...([at, {}] as const),
+    )
+  }
+  const moved = (
+    state: WholeState,
+    { x, y }: { x: number; y: number },
+    night: Partial<Night>,
+  ): WholeState => {
+    const { [out]: own, ...others } = state.yard!.fighters
+    const fighters = { ...others, [out]: { ...own, x, y } }
+    return {
+      ...withTown(state, { night: { ...state.town!.night!, ...night } }),
+      yard: { ...state.yard!, foes: {}, fighters },
+    }
+  }
+  const [door, start] = [middleOf(TOWN.home.door), TOWN.home.starts[0]]
+  const helps = { [out]: { ...NO_INPUT, interactHeld: true } }
+  const sits = until(
+    goesOut(begins, door),
+    (state) => strayOf(state) !== undefined,
+  )
+  const { at } = wentOutOf(sits)!
+  const near = { x: at.x + TILE / 2, y: at.y }
+  const follows = until(
+    moved(sits, near, {}),
+    (state) => strayOf(state)?.does === "follows",
+    helps,
+    STRAY.helped + 5,
+  )
+
+  it("goes there as one watches the inn, and is told of", () => {
+    expect(strayOf(sits)).toMatchObject({ ...at, does: "waits" })
+    expect(stateOf(sits, innWorld)).not.toBeNull()
+    const late = after(atTime(sits, WENT_OUT.missed), 2)
+    expect(strayOf(late)).toBeDefined()
+    const hud = eventsHudOf(innWorld, late, inside)!
+    expect(hud.note!.id).toBe("wentOutMissing")
+    expect(hud.missing).not.toBeNull()
+    expect(eventsHudOf(innWorld, late, out)).toBeNull()
+  })
+
+  it("is never suddenly there beside who is out", () => {
+    const beside = until(
+      goesOut(begins, near),
+      (state) => wentOutOf(state)?.does === "isOut",
+    )
+    const still = after(beside, 5)
+    expect(strayOf(still)).toBeUndefined()
+    expect(strayOf(after(moved(still, door, {}), 1))).toBeDefined()
+  })
+
+  it.each([false, true])(
+    "comes home with who found them, also if the other is out by then: %s",
+    (isOtherOut) => {
+      const together = isOtherOut
+        ? goOut(follows, follows.town!, false, [inside])
+        : follows
+      const stray = { ...strayOf(together)!, ...start }
+      const leaves = { [out]: 0 }
+      const home = until(
+        moved(together, door, { stray, leaves }),
+        (state) => !isGone(state, out),
+      )
+      expect(wentOutOf(home)!.does).toBe("thanks")
+      expect(isGone(home, inside)).toBe(isOtherOut)
+      expect(strayOf(home)).toBeUndefined()
+      const guest = guestOf(home, wentOutOf(home)!.who)!
+      expect(findRoom(innWorld, guest.place)).toBe(
+        roomAt(innWorld, innWorld.desk),
+      )
+      expect(stateOf(home, innWorld)).not.toBeNull()
+      expect(strayOf(after(home, 20))).toBeUndefined()
+    },
+  )
+
+  it("comes back by themselves at night, but not from beside somebody", () => {
+    const lateFrom = (state: WholeState) =>
+      after(atTime(state, WENT_OUT.back), 2)
+    const back = lateFrom(sits)
+    expect(isGone(back, out)).toBe(true)
+    expect(wentOutOf(back)!.does).toBe("stands")
+    expect(strayOf(back)).toBeUndefined()
+    const still = lateFrom(follows)
+    expect(wentOutOf(still)!.does).not.toBe("stands")
+    expect(strayOf(still)!.does).not.toBe("waits")
+    expect(stateOf(still, innWorld)).not.toBeNull()
   })
 })

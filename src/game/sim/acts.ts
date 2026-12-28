@@ -1,5 +1,6 @@
 import { inputOf, type Inputs } from "@/src/shared/sim/input"
 import { timeOf, minutesIntoDay } from "@/src/sim/clock"
+import { isOut } from "./people"
 import type { Config } from "@/src/sim/config"
 import { trayOf } from "@/src/sim/cooking"
 import { interactionsOf } from "@/src/sim/interaction"
@@ -180,7 +181,7 @@ export const actOf = (
   const { town } = state
   if (
     !town ||
-    town.night ||
+    isOut(state, player.id) ||
     player.inBed !== undefined ||
     player.talk ||
     player.page
@@ -404,7 +405,9 @@ export const doAct = (
     case "openShop":
       return withShopOpen(state, playerId, config)
     case "rest":
-      return { ...state, town: { ...town, rests: [...town.rests, playerId] } }
+      return town.rests.includes(playerId)
+        ? state
+        : { ...state, town: { ...town, rests: [...town.rests, playerId] } }
   }
 }
 

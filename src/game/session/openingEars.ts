@@ -1,6 +1,5 @@
 import { generatorIn } from "@/src/sim/power"
 import { roomAt, type World } from "@/src/sim/world"
-import { momentOf } from "@/src/shared/sim/state"
 import { OPENING } from "../sim/config"
 import type { WholeState } from "../sim/state"
 import { doorsTo } from "../sim/theWay"
@@ -33,7 +32,7 @@ export const heardInOpening = (
 ): readonly Readonly<{ name: OpeningNoise; loudness: number }>[] => {
   const opening = now.town?.opening
   if (!opening || now.town?.night) return []
-  const moment = momentOf(now)
+  const moment = now.step
   if (!before)
     // Not for who comes into it later
     return opening.at === "wakes" && moment - opening.since < 20
@@ -43,7 +42,7 @@ export const heardInOpening = (
   if (!was) return []
   // Not each step is seen, if a window is slow.
   const turns = [before, now].map((each) =>
-    Math.floor((momentOf(each) - opening.since) / COUGHS.every),
+    Math.floor((each.step - opening.since) / COUGHS.every),
   )
   const isCoughing =
     was.at === opening.at &&
@@ -53,7 +52,7 @@ export const heardInOpening = (
   const { lights } = OPENING.title
   const isSignOn =
     was.at === "title" &&
-    momentOf(before) - opening.since < lights &&
+    before.step - opening.since < lights &&
     moment - opening.since >= lights
   return [
     ...(was.at === "wakes" && opening.at === "seeks"

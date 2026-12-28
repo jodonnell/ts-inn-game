@@ -549,15 +549,15 @@ describe("each link", () => {
     expect(sent).toHaveLength(3)
   })
 
-  it("passes on no state that is old or comes again", async () => {
+  it("passes on no state that comes again, but one from before, where the game goes on from", async () => {
     const { each, connect } = await withLinks(2)
     const { receive } = connect()
     receive({ kind: "state", state: { ...first, step: 3 }, used })
     const seen: number[] = []
     each.game().watch(({ step }) => seen.push(step))
-    for (const step of [5, 4, 5, 6])
+    for (const step of [5, 5, 4, 5, 6])
       receive({ kind: "state", state: { ...first, step }, used })
-    expect(seen).toEqual([3, 5, 6])
+    expect(seen).toEqual([3, 5, 4, 5, 6])
   })
 
   it("is sent no more states while many still wait, and then the last", async () => {

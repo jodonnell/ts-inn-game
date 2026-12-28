@@ -3,7 +3,8 @@ import type { Inputs } from "@/src/shared/sim/input"
 import { tick as tickInn } from "@/src/sim/tick"
 import { TOWN_CONFIG } from "./config"
 import { stepOpening } from "./opening"
-import { stepTown } from "./stepTown"
+import { isOut } from "./people"
+import { stepInnAlone, stepStreetAlone, stepTown } from "./stepTown"
 import { stepYard } from "@/src/outside/town/sim/stepYard"
 import type { World } from "@/src/sim/world"
 import type { WholeState } from "./state"
@@ -24,17 +25,24 @@ const stepInside = (
 }
 
 /**
- * The same as somebody's own window foresees it: out in the town only the fight goes on, as
- * nothing of the inn is seen there.
+ * The same as somebody's own window foresees it, while anybody is out: only the place that they
+ * are in goes on, as nothing of the other is seen there.
  */
 export const foresee = (
   before: World,
   was: WholeState,
   inputs: Inputs,
-): WholeState =>
-  was.town?.night
-    ? stepTown(before, was, was.town, inputs, (state) => state, 0)
-    : tick(before, was, inputs)
+  id: string,
+): WholeState => {
+  const { night, opening } = was.town ?? {}
+  // In the opening all are always in the same place.
+  if (!night || opening) return tick(before, was, inputs)
+  return isOut(was, id)
+    ? stepStreetAlone(before, was, inputs)
+    : stepInnAlone(before, was, inputs, (state, given, config) =>
+        stepInside(before, state, given, config),
+      )
+}
 
 /** One step of the whole game: see `tick` of the inn, which keeps what it doesn't know of. */
 export const tick = (
@@ -45,17 +53,14 @@ export const tick = (
 ): WholeState => {
   const { town } = was
   if (!town) return stepInside(before, was, inputs, config)
-  const inTown = (state: WholeState, given: Inputs, percent?: number) =>
-    stepTown(
-      ...([before, state, state.town!, given] as const),
-      (now, each, own) => stepInside(before, now, each, own),
-      percent,
+  const inTown = (state: WholeState, given: Inputs) =>
+    stepTown(before, state, state.town!, given, (now, each, own) =>
+      stepInside(before, now, each, own),
     )
   const { opening } = town
   if (!opening) return inTown(was, inputs)
   return stepOpening(before, was, town, opening, inputs, {
-    // The inn stands still while all are out.
-    out: (state, given) => inTown(state, given, 0),
+    out: inTown,
     // Nothing of the town is to be bought or done there yet.
     home: (state, given) => stepInside(before, state, given, TOWN_CONFIG),
   })

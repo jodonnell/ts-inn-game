@@ -4,12 +4,13 @@ import type { MealId, WareId } from "@/src/outside/town/sim/gives"
 import type { HeardId, LineId } from "@/src/outside/town/sim/lines"
 import type { Pack } from "@/src/outside/town/sim/packing"
 import type { LootId } from "@/src/outside/town/sim/place"
-import type { Bag, Kept, Night } from "@/src/outside/town/sim/state"
+import type { Bag, Night } from "@/src/outside/town/sim/state"
 import type { Left } from "@/src/outside/town/sim/trips"
 import type { Breakfast } from "./breakfast"
 import type { Favor } from "./favors"
 import type { EventsNow } from "./events/state"
-import type { Meanwhile } from "./meanwhile"
+import type { Before, Meanwhile } from "./meanwhile"
+import type { People } from "./people"
 import type { Place } from "@/src/sim/world"
 import type { MapId } from "@/src/outside/combat/sim/yard/arena"
 import type { Yard } from "@/src/outside/combat/sim/yard/state"
@@ -30,7 +31,7 @@ export type Housemate = Readonly<{
   seat?: string
 }>
 
-/** What became of a night, for who wakes up after it. */
+/** What became of a trip, for who came home from it. */
 export type NightNews = Readonly<{
   kind: "home" | "dawn" | "down"
   at: number
@@ -62,7 +63,7 @@ export type OpeningThing = "siphon" | "pistol" | "can"
 
 export type Opening = Readonly<{
   at: OpeningPart
-  /** Since which moment: see `momentOf`. */
+  /** Since which step. */
   since: number
   /** What they have picked up by now, for all of them. */
   took: readonly OpeningThing[]
@@ -115,8 +116,8 @@ export type Town = Readonly<{
   looks?: Readonly<Record<string, Look>>
   /** What is left in the generator: see generator.ts. */
   tank: number
-  /** What each player has at home to fight with, and takes along. */
-  kept: Readonly<Record<string, Kept>>
+  /** What is true of each player, wherever they are: see people.ts. */
+  people: People
   /** What of all that has ever been brought. */
   had: readonly LootId[]
   /** What lies out there on the next night that anybody goes out, and only on that. */
@@ -158,27 +159,20 @@ export type Town = Readonly<{
   /** The players with a loaf in hand. */
   carries: readonly string[]
   talks: Readonly<Record<string, Talk>>
-  /**
-   * How the inn was as they went out: who had a room, or waited for one, with whoever has come
-   * since, and what was out already. It is missing once that is told: see meanwhile.ts.
-   */
-  before?: Readonly<{
-    guests: Readonly<Record<string, string | null>>
-    isDark?: true
-    isFireLow?: true
-  }>
+  /** How the inn was as each went out who hasn't been told yet what went on since. */
+  before?: Readonly<Record<string, Before>>
   /** Who is out with a bag for the big bin, or was, and hasn't come in again. */
   errands?: readonly string[]
-  /** Since when somebody is at the front door to go out. */
-  waits?: number
   /** Who has lain down by day, for the time to go by. */
   rests: readonly string[]
+  /** The trip that somebody is out on. All who are out are on the same one. */
   night?: Night
   /** What goes on of what a day brings here: see events/. It is missing while nothing does. */
   events?: EventsNow
   /** It is missing once that is over, and in all games that begin without it. */
   opening?: Opening
-  news?: NightNews
+  /** What each was told as they last came home. */
+  news?: Readonly<Record<string, NightNews>>
 }>
 
 export type WholeState = GameState &
@@ -187,9 +181,4 @@ export type WholeState = GameState &
     yard?: Yard
     /** The town around the inn, where that is tried out. It is never saved either. */
     town?: Town
-    /**
-     * By how many steps the town is ahead of the inn, which goes on slower while all are out:
-     * see `momentOf`. Below zero it is behind it.
-     */
-    ahead?: number
   }>

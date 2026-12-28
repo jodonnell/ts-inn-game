@@ -6,7 +6,6 @@ import { openingInTown } from "@/src/game/sim/opening"
 import type { OpeningPart } from "@/src/game/sim/state"
 import { tick } from "@/src/game/sim/tick"
 import type { Inputs } from "@/src/shared/sim/input"
-import { momentOf } from "@/src/shared/sim/state"
 import { innWorld } from "@/src/sim/rooms"
 import { inputFor } from "./openingPlayer"
 
@@ -14,12 +13,11 @@ import { inputFor } from "./openingPlayer"
 
 const played = (players: readonly string[], seed: number) => {
   let state = openingInTown(innWorld, { seed, players })
-  const from = momentOf(state)
   const began: Partial<Record<OpeningPart | "out", number>> = {}
   for (let i = 0; i < 20 * 400; i += 1) {
     const { opening } = state.town!
-    if (!opening) return { state, began, steps: momentOf(state) - from }
-    began[state.yard ? "out" : opening.at] ??= momentOf(state) - from
+    if (!opening) return { state, began }
+    began[state.yard ? "out" : opening.at] ??= i
     if (i % 200 === 0) expect(stateOf(state, innWorld)).not.toBeNull()
     const inputs: Inputs = Object.fromEntries(
       players.map((id, each) => [id, inputFor(state, id, each === 0)]),
@@ -45,6 +43,6 @@ describe.each([[["ann"]], [["ann", "bob"]]])("the opening for %j", (all) => {
 
   it("ends in the first morning, as for who has skipped it", () => {
     const morning = firstMorning(innWorld, { seed: 5, players: all })
-    expect({ ...state, ahead: undefined }).toEqual(morning)
+    expect(state).toEqual(morning)
   })
 })

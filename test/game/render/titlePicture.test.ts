@@ -34,13 +34,13 @@ const opened = (more: Partial<Opening>): WholeState => {
   void [_, __]
   const { opening } = state.town!
   return withTown(
-    { ...state, power: null, ahead: 0 },
+    { ...state, power: null, step: 0 },
     { opening: { ...opening!, since: 0, lit: { [own]: 0 }, ...more } },
   )
 }
 const title = (steps: number): WholeState => ({
   ...opened({ at: "title" }),
-  ahead: steps,
+  step: steps,
 })
 const drawn = (state: WholeState, isCalm = false) =>
   atNight(innWorld, state, isCalm)

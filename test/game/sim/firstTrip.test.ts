@@ -9,7 +9,7 @@ import { TOWN } from "@/src/outside/town/sim/theMap"
 import { middleOf } from "@/src/shared/sim/places"
 import { TOWN_CONFIG } from "@/src/game/sim/config"
 import { nightMinute } from "@/src/game/sim/stepTown"
-import { stepsIn, timeOf } from "@/src/sim/clock"
+import { stepsIn } from "@/src/sim/clock"
 import { innWorld } from "@/src/sim/rooms"
 import { after, atTime, until, withTown } from "./days"
 
@@ -43,7 +43,7 @@ describe.each([[["ann"]], [["ann", "bob"]]])("the first trip of %j", (all) => {
 
   it("ends at home, with the fuel", () => {
     const home = until(inDoor(begun, last), isHome, {}, 40)
-    expect(home.town!.news).toMatchObject({
+    expect(home.town!.news![last]).toMatchObject({
       ...{ kind: "home", brought: ["littleFuel"] },
     })
     expect(home.town!.stock.littleFuel).toBe(1)
@@ -63,13 +63,31 @@ describe.each([[["ann"]], [["ann", "bob"]]])("the first trip of %j", (all) => {
     expect(isHome(until(inDoor(later, last), isHome, {}, 40))).toBe(true)
   })
 
-  it("goes on by itself while the inn has a day of its own", () => {
+  /** What there is of the inn alone. */
+  const innOf = ({ step: _, yard: __, town, ...inn }: WholeState) => {
+    void [_, __]
+    return { inn, stock: town!.stock, tank: town!.tank }
+  }
+
+  it("has the inn stand still", () => {
     const later = after(begun, 200)
-    expect(timeOf(later, TOWN_CONFIG)).toBeGreaterThan(
-      timeOf(begun, TOWN_CONFIG),
-    )
+    expect(innOf(later)).toEqual(innOf(begun))
     expect(nightMinute(later, TOWN_CONFIG)).toBe(DAY.evening)
     expect(later.town!.night!.spent).toEqual({})
+  })
+
+  it("comes home a moment after it began, however long it took, and all goes on from there", () => {
+    const back = until(inDoor(after(begun, 900), last), isHome, {}, 40)
+    expect(back.step).toBe(begun.step + 1)
+    expect(back.guests).toEqual(begun.guests)
+    expect(back.players.map(({ inBed }) => inBed)).toEqual(
+      all.map(() => undefined),
+    )
+    expect(back.town!.news![last].at).toBe(back.step)
+    expect(stateOf(back, innWorld)).not.toBeNull()
+    const later = after(back, 50)
+    expect(later.step).toBe(back.step + 50)
+    expect(stateOf(later, innWorld)).not.toBeNull()
   })
 
   it("leaves other cars with fuel for the next trip of that day, but not its own", () => {

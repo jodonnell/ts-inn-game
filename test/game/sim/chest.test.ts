@@ -1,3 +1,4 @@
+import { atInn } from "@/src/game/sim/people"
 import { describe, expect, it } from "vitest"
 import { gameRules } from "@/src/game/session/rules"
 import { stateOf } from "@/src/game/sim/check"
@@ -117,14 +118,14 @@ describe("the chest", () => {
 
   it("takes in a weapon, which is its owner's no more, and gives it to a friend", () => {
     const rounds = { ...NO_ROUNDS, shells: 2 }
-    const kept = { ann: { arms: ["shotgun"] as const, rounds } }
-    const armed = withTown(open, { chest: [], packs: {}, kept })
+    const people = { ann: atInn(["shotgun"], rounds), bob: atInn() }
+    const armed = withTown(open, { chest: [], packs: {}, people })
     const put = after(armed, 1, { ann: says("drop 0") })
     expect(whatIn(put.town!.chest)).toEqual(["shotgun"])
-    expect(put.town!.kept.ann).toEqual({ arms: [], rounds })
+    expect(put.town!.people.ann).toEqual(atInn([], rounds))
     const cell = cellOf(put, "shotgun")
     const given = after(put, 1, { bob: says(`take ${cell}`) })
-    expect(given.town!.kept.bob.arms).toEqual(["shotgun"])
+    expect(given.town!.people.bob.arms).toEqual(["shotgun"])
     const { packs } = goOut(given, given.town!).town!.night!
     expect(packs.ann).toEqual([])
     expect(whatIn(packs.bob)).toEqual(["shotgun"])

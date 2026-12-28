@@ -2,9 +2,12 @@ import { expect, it } from "vitest"
 import { stateOf } from "@/src/game/sim/check"
 import { NEW_EVENTS } from "@/src/game/sim/events/list"
 import { eventInTown } from "@/src/game/sim/events/tryOut"
+import { goOut } from "@/src/game/sim/leaving"
+import { isOut } from "@/src/game/sim/people"
 import type { WholeState } from "@/src/game/sim/state"
 import { innWorld } from "@/src/sim/rooms"
-import { after, pressing, until, withAt } from "./days"
+import { unhunted } from "../../outside/town/sim/field"
+import { after, pressing, until, withAt, withTown } from "./days"
 
 /* What a day may bring with two at the inn, whoever is a guest there, for as long as it goes on. */
 
@@ -28,6 +31,25 @@ it.each(NEW_EVENTS.map(({ id }) => id))(
       }
       expect([seed, hasBegun]).toEqual([seed, true])
     }
+  },
+)
+
+it.each(NEW_EVENTS.map(({ id }) => id))(
+  "goes on with %s at the inn while one is out",
+  (id) => {
+    const before = begins(id)
+    const out = goOut(before, before.town!, false, ["ann"])
+    let state: WholeState = {
+      ...withTown(out, { night: unhunted(out.town!.night!) }),
+      yard: { ...out.yard!, foes: {} },
+    }
+    let hasBegun = false
+    for (let i = 0; i < 30; i += 1) {
+      state = after(state, 60)
+      hasBegun ||= isOut(state, "ann") && eventsOf(state) !== undefined
+      expect([i, stateOf(state, innWorld) !== null]).toEqual([i, true])
+    }
+    expect(hasBegun).toBe(true)
   },
 )
 

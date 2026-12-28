@@ -13,7 +13,6 @@ import { whatIn } from "@/src/outside/town/sim/packing"
 import { TOWN } from "@/src/outside/town/sim/theMap"
 import { NO_INPUT } from "@/src/shared/sim/input"
 import { middleOf } from "@/src/shared/sim/places"
-import { momentOf } from "@/src/shared/sim/state"
 import { generatorIn } from "@/src/sim/power"
 import { innWorld } from "@/src/sim/rooms"
 import { sharp } from "../../outside/town/sim/raidBots"
@@ -53,14 +52,14 @@ const outside = (state: WholeState, id: string): FightingInput => {
     return { ...NO_INPUT, interactHeld: true }
   const input = sharp({
     ...{ arena: arenaOf("street", 0), yard: yard!, own, id, goal },
-    ...{ step: momentOf(state), seen, heard: [] },
+    ...{ step: state.step, seen, heard: [] },
   })
   // Caught at a corner of something, it goes to the side of that.
   const { fight } = input
   const isStuck =
     fight?.way !== undefined &&
     own.stands !== undefined &&
-    momentOf(state) - own.stands > 4
+    state.step - own.stands > 4
   return isStuck
     ? { ...input, fight: { ...fight, way: wayOf(fight.way! + TURN / 4) } }
     : input

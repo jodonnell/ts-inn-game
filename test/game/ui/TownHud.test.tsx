@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import type { Picture } from "@/src/render/gameView"
 import { innWorld } from "@/src/sim/rooms"
+import { goOut } from "@/src/game/sim/leaving"
 import { middleOf } from "@/src/sim/world"
 import type { WholeState } from "@/src/game/sim/state"
 import { placeOfTalker, waresAt } from "@/src/game/sim/acts"
@@ -16,7 +17,7 @@ import { numberOf } from "@/src/ui/hud/places"
 import { TownHud } from "@/src/game/ui/TownHud"
 import { placeNameOf } from "@/src/outside/town/ui/townHud"
 import { TOWN_WORDS } from "@/src/outside/town/ui/townWords"
-import { after, begun, pressing, withAt, withTown } from "../sim/days"
+import { after, atTime, begun, pressing, withAt, withTown } from "../sim/days"
 
 const text = TOWN_WORDS.en
 beforeEach(() => void vi.useFakeTimers())
@@ -66,7 +67,7 @@ it("shows a talk part by part, and keeps what was heard", () => {
 
 it("counts up what was brought home piece by piece, and is gone after a while", () => {
   const news = { kind: "home", at: 1, brought: ["silver", "tins"] } as const
-  mount(withTown(begun(), { news }))
+  mount(withTown(begun(), { news: { ann: news } }))
   const pass = (ms: number) => act(() => vi.advanceTimersByTime(ms))
   expect(screen.queryByText(text.loot.tins)).toBeNull()
   pass(450)
@@ -85,7 +86,7 @@ it("says in the morning what lies out there, and that there is one chance", () =
   const place = text.places[placeNameOf(TOWN, at)!]
   const bag = { ...at, owner: "ann", what: ["wood"], foes: [] } as const
   const news = { kind: "down", at: 1, brought: [] } as const
-  mount(withTown(begun(), { bags: [{ ...bag }], news }))
+  mount(withTown(begun(), { bags: [{ ...bag }], news: { ann: news } }))
   expect(screen.getByText(text.news.left(place))).toBeDefined()
   expect(screen.getByText(new RegExp(text.oneChance))).toBeDefined()
 })
@@ -95,7 +96,7 @@ it("says in one line at the door what went on meanwhile", () => {
     const [quiet, at] = [{ waits: 0, left: [], gaveUp: 0, out: [] }, 1]
     const meanwhile = { ...quiet, ...more }
     const news = { kind: "home", brought: [], at, meanwhile } as const
-    mount(withTown(begun(), { news }))
+    mount(withTown(begun(), { news: { ann: news } }))
     const line = document.querySelector(".town-news .meanwhile")!.textContent
     cleanup()
     return line
@@ -115,7 +116,7 @@ it("says in one line at the door what went on meanwhile", () => {
 
 it("says nothing of it before anybody is up", () => {
   const news = { kind: "down", brought: [], at: 1 } as const
-  mount(withTown(begun(), { news }))
+  mount(withTown(begun(), { news: { ann: news } }))
   expect(document.querySelector(".town-news")).not.toBeNull()
   expect(document.querySelector(".town-news .meanwhile")).toBeNull()
 })
@@ -233,6 +234,23 @@ it("asks for scrap metal alone for the filter, and says how much of it", () => {
   show(withMetal(metal))
   expect(prompt()).not.toContain(text.does.cannotBuy)
   expect(prompt()).toContain(text.does.make(""))
+})
+
+it("says that the friend is out, for how long still, and that they are down", () => {
+  const noon = atTime(begun(["ann", "bob"]), (24 + 12) * 60)
+  const show = mount(noon)
+  const says = () => screen.queryByText(/^Your friend is/)?.textContent
+  expect(says()).toBeUndefined()
+  const state = goOut(noon, noon.town!, false, ["bob"])
+  const night = state.town!.night!
+  const outdoors = { bob: 65 * CONFIG.stepsPerSecond }
+  show(withTown(state, { night: { ...night, outdoors } }))
+  expect(says()).toBe(text.friendOut("1:05"))
+  const { bob } = state.yard!.fighters
+  const down = { since: state.step, helped: 0 }
+  const fighters = { bob: { ...bob, hearts: 0, down } }
+  show({ ...state, yard: { ...state.yard!, fighters } })
+  expect(says()).toBe(text.friendDown)
 })
 
 it("shows at the thing itself what is missing to build it, by its picture and how many", () => {

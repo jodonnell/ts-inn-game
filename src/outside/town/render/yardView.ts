@@ -9,7 +9,6 @@ import {
   WebGLRenderTarget,
 } from "three"
 import { STEPS_PER_SECOND } from "@/src/shared/sim/pace"
-import { momentOf } from "@/src/shared/sim/state"
 import type { FightingInput } from "@/src/outside/combat/sim/yard/input"
 import { RAID_YARD } from "@/src/outside/combat/sim/raid/step"
 import type { Point } from "@/src/shared/sim/places"
@@ -331,7 +330,7 @@ export const createYardView = ({
 
   const time = createDrawnTime()
   let places = createPlaces()
-  const watch = createYardWatch()
+  let watch = createYardWatch()
   const shown = new Map<string, SpacePoint>()
   /** Everything stands still until then. */
   let heldUntil = 0
@@ -432,7 +431,7 @@ export const createYardView = ({
     const { previous, current, alpha } = getFrame()
     const { yard } = current
     if (!yard) return
-    const last = momentOf(current)
+    const last = current.step
     const was = previous.yard ?? yard
     const seconds = Math.min(0.1, Math.max(0, at - before) / 1000)
     before = at
@@ -454,6 +453,7 @@ export const createYardView = ({
     const moment = [last, ahead, passed] as const
     shown.clear()
     cast.begin(yard.foes)
+    marks.begin()
     const inTiles = ({ x, y }: Point): SpacePoint => ({
       ...{ x: x / UNITS, y: 0, z: y / UNITS },
     })
@@ -691,7 +691,14 @@ export const createYardView = ({
     const isOut = getFrame().current.yard !== undefined
     // Not in the middle of the hosting, as it takes long: once they are out there.
     if (!isReady && isOut) curtain?.drop()
-    if (!isOut) isNew = false
+    if (!isOut) {
+      isNew = false
+      // All that goes on without them is no news, and nobody walks there from where they were.
+      if (seed !== undefined) {
+        seed = undefined
+        watch = createYardWatch()
+      }
+    }
     if (!building) {
       building = standAsNow(isOut)?.() ?? null
       isNew = building !== null && isOut && isReady

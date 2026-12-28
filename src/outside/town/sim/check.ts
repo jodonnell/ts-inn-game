@@ -127,8 +127,7 @@ const isAnyNight = recordOf<Night>({
     }),
   ),
   ...{ outdoors: listed(whole(1, 100_000)), spent: listed(whole(0, 100_000)) },
-  isAway: maybe(isTrue),
-  leaves: whole(0, NIGHT.leaves),
+  leaves: listed(whole(0, NIGHT.leaves)),
 })
 
 /** Nothing in a backpack lies over anything else, and nobody has been out for too long. */

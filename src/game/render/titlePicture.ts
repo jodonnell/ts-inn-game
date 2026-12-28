@@ -3,7 +3,6 @@ import { flatten, type View } from "@/src/shared/render/camera"
 import { lerp, smooth } from "@/src/shared/render/easing"
 import { toSpace } from "@/src/shared/render/space"
 import { middleOf } from "@/src/shared/sim/places"
-import { momentOf } from "@/src/shared/sim/state"
 import type { LookAway } from "@/src/render/gameView"
 import type { MoreView, Stage } from "@/src/render/stage"
 import { roomsInView } from "@/src/sim/doors"
@@ -37,7 +36,7 @@ export const lookAtSign = (
   const shown = roomsInView(world, state.doors, roomAt(world, from))
   // It doesn't fly through rooms that aren't there to be seen.
   const isCut = isCalm || !own || !shown.includes(roomAt(world, own.place))
-  const gone = momentOf(state) + alpha - opening.since
+  const gone = state.step + alpha - opening.since
   const share = isCut
     ? 1
     : smooth(Math.min(1, Math.max(0, gone / OPENING.title.arrives)))

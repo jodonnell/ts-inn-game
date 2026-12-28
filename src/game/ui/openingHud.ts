@@ -5,7 +5,6 @@ import {
   type OpeningAct,
 } from "@/src/game/sim/openingActs"
 import type { WholeState } from "@/src/game/sim/state"
-import { momentOf } from "@/src/shared/sim/state"
 import { DAY } from "@/src/outside/town/sim/hours"
 import { isInStreet, type World } from "@/src/sim/world"
 
@@ -28,7 +27,7 @@ export type OpeningHud = Readonly<{
 
 /** For how many steps they have been at the part of the opening where they are. */
 export const stepsSince = (state: WholeState): number =>
-  momentOf(state) - (state.town?.opening?.since ?? momentOf(state))
+  state.step - (state.town?.opening?.since ?? state.step)
 
 /** Who of the two waits for the other, if either does. */
 const waitsIn = (
@@ -40,7 +39,7 @@ const waitsIn = (
   const since = opening!.waits
   if (since === undefined || night || !own || state.players.length < 2)
     return null
-  const left = Math.max(0, DAY.waits - (momentOf(state) - since))
+  const left = Math.max(0, DAY.waits - (state.step - since))
   const seconds = Math.ceil(left / TOWN_CONFIG.stepsPerSecond)
   return { isOwn: isInStreet(world, own.place), seconds }
 }
@@ -61,10 +60,7 @@ export const openingHudOf = (
   const own = state.players.find(({ id }) => id === playerId)
   const waits = waitsIn(world, state, own)
   const isAstray =
-    nearest &&
-    !night &&
-    !waits &&
-    momentOf(state) - nearest.since >= OPENING.astray
+    nearest && !night && !waits && state.step - nearest.since >= OPENING.astray
   const aim = aimOf(world, opening)?.is
   const isThere = aim === "things" && nearest?.doors === 0
   const isAsked = skips.includes(playerId)
@@ -78,7 +74,7 @@ export const openingHudOf = (
         : at === "title"
           ? null
           : "how",
-    title: at === "title" ? titleAt(momentOf(state) - since) : null,
+    title: at === "title" ? titleAt(state.step - since) : null,
     waits,
     prompt: own && !night ? openingActOf(world, state, own) : null,
     astray: !isAstray ? null : isThere ? "here" : (aim ?? null),

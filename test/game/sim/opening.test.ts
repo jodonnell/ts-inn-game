@@ -3,11 +3,15 @@ import { afternoonInTown, nightInTown } from "@/src/game/sim/begin"
 import { stateOf } from "@/src/game/sim/check"
 import { OPENING, TOWN_CONFIG } from "@/src/game/sim/config"
 import { firstMorning } from "@/src/game/sim/firstMorning"
-import { atNight, openingInTown, SKIP_OPENING } from "@/src/game/sim/opening"
+import {
+  asOfMorning,
+  atNight,
+  openingInTown,
+  SKIP_OPENING,
+} from "@/src/game/sim/opening"
 import type { WholeState } from "@/src/game/sim/state"
 import { tick } from "@/src/game/sim/tick"
 import { NO_INPUT, type Inputs } from "@/src/shared/sim/input"
-import { momentOf } from "@/src/shared/sim/state"
 import { blackoutOf } from "@/src/sim/blackout"
 import { clockAt } from "@/src/sim/clock"
 import { doorOf, shutDoorsBetween } from "@/src/sim/doors"
@@ -40,16 +44,18 @@ describe.each([
     expect(stateOf(after(begun, 200), innWorld)).not.toBeNull()
   })
 
-  it("doesn't start the clock, which only the first morning does", () => {
-    const later = after(begun, 300)
-    expect(later.step).toBe(0)
-    expect(momentOf(later)).toBe(momentOf(begun) + 300)
+  it("has no time go by at the inn, however long it takes", () => {
+    const late = { ...begun, step: 1_000_000 }
+    const [one, other] = [begun, late].map((state) => after(state, 40))
+    expect(other).toMatchObject({ guests: one.guests, players: one.players })
+    expect(other.step).toBe(late.step + 40)
+    expect(asOfMorning(other).step).toBe(0)
     const players = begun.players.map(({ id }) => id)
     expect(firstMorning(innWorld, { seed: SEED, players }).step).toBe(0)
   })
 
   it("is drawn in the night, with the power out for long", () => {
-    const muchLater = { ...begun, ahead: 1_000_000 }
+    const muchLater = { ...begun, step: 1_000_000 }
     for (const each of [begun, after(begun, 300), muchLater]) {
       const drawn = atNight(innWorld, each)
       expect(clockAt(drawn.step, TOWN_CONFIG).night).toBe(1)
@@ -73,7 +79,7 @@ describe.each([
 describe("skipping the opening", () => {
   it("leads to the first morning at once, for who plays alone", () => {
     const morning = step(after(alone, 30), { ann: asking })
-    expect({ ...morning, ahead: undefined }).toEqual(
+    expect(morning).toEqual(
       firstMorning(innWorld, { seed: SEED, players: ["ann"] }),
     )
     expect(morning.town).not.toHaveProperty("opening")
@@ -86,7 +92,7 @@ describe("skipping the opening", () => {
     const still = step(after(one, 40), { ann: asking })
     expect(still.town!.opening!.skips).toEqual(["ann"])
     const both = step(still, { bob: asking })
-    expect({ ...both, ahead: undefined }).toEqual(
+    expect(both).toEqual(
       firstMorning(innWorld, { seed: SEED, players: ["ann", "bob"] }),
     )
   })
@@ -103,11 +109,11 @@ describe("skipping the opening", () => {
     expect(one.town!.opening!.skips).toEqual(["ann"])
   })
 
-  it("never has the moment go back, however late it is", () => {
-    const late = { ...alone, ahead: 1_000_000 }
-    const morning = step(late, { ann: asking })
-    expect(momentOf(morning)).toBeGreaterThan(momentOf(late))
-    expect(stateOf(morning, innWorld)).not.toBeNull()
+  it("leads to the same morning, however late it is", () => {
+    const late = { ...alone, step: 1_000_000 }
+    expect(step(late, { ann: asking })).toEqual(
+      firstMorning(innWorld, { seed: SEED, players: ["ann"] }),
+    )
   })
 })
 
@@ -134,7 +140,7 @@ describe("waking up in the dark", () => {
       now = step(now, { ann: walking, bob: walking })
     }
     expect(isSeeking(now)).toBe(true)
-    expect((momentOf(now) - momentOf(together)) / 20).toBeLessThan(10)
+    expect((now.step - together.step) / 20).toBeLessThan(10)
     const later = after(now, 20, { ann: walking })
     expect(later.players[0].place).not.toEqual(together.players[0].place)
   })

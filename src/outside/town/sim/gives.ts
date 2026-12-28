@@ -278,7 +278,7 @@ export const placesIn = (owns: readonly WareId[]) =>
   PLACES + (owns.includes("backpack") ? WARES.backpack.places : 0)
 
 /** How many hits one takes out there. Nothing gives more yet. */
-const HITS = 1
+export const HITS = 1
 
 /** What somebody goes out with, and how many rounds their pistol holds, who has eaten that, in an inn that has bought these. */
 export const gearFor = (
