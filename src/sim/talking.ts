@@ -313,6 +313,12 @@ export const startTalk = <
 const hasSomethingToSay = (guest: Guest) =>
   isAtFrontDesk(guest) && guest.answer !== "given" && guest.answer !== "told"
 
+/**
+ * Who hears somebody out of whom the rules here know nothing. It is given for a step, and never
+ * kept.
+ */
+export type Hearing = Readonly<{ hearing?: readonly string[] }>
+
 /** Whether a player could be talked to now: they aren't busy otherwise. */
 const isFree = ({ talk, reads, away, inBed }: Player) =>
   !talk && reads === undefined && inBed === undefined && !away
@@ -334,6 +340,7 @@ export const speakUp = <
   since: number,
   config: Config,
   kept: readonly string[] = [],
+  hearing: readonly string[] = [],
 ): T =>
   state.guests.reduce((current, guest) => {
     if (!hasSomethingToSay(guest) || isTalkedTo(current.players, guest.id)) {
@@ -343,6 +350,7 @@ export const speakUp = <
       .filter(
         (player) =>
           isFree(player) &&
+          !hearing.includes(player.id) &&
           !hasKeyFor(current, player.id, guest.id, kept) &&
           isWithinTiles(
             world,
