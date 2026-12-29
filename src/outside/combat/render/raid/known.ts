@@ -12,9 +12,9 @@ const EVERY = 0.08
 const TAKES = 0.5
 
 /** Which places have been seen by now, as a picture of the map with a dot for each tile. */
-export const createKnown = (ground: Ground) => {
-  const width = Math.ceil(ground.size.width / UNITS)
-  const depth = Math.ceil(ground.size.height / UNITS)
+export const createKnown = ({ size }: Pick<Ground, "size">) => {
+  const width = Math.ceil(size.width / UNITS)
+  const depth = Math.ceil(size.height / UNITS)
   const all = new Uint8Array(width * depth)
   const texture = new DataTexture(
     ...([all, width, depth, RedFormat, UnsignedByteType] as const),
@@ -27,7 +27,11 @@ export const createKnown = (ground: Ground) => {
 
   return {
     texture,
-    look(eyes: Eyes & Readonly<{ look: Look }>, passed: number) {
+    look(
+      ground: Ground,
+      eyes: Eyes & Readonly<{ look: Look }>,
+      passed: number,
+    ) {
       waited += passed
       if (waited < EVERY) return
       const more = Math.ceil(Math.min(1, waited / TAKES) * 255)

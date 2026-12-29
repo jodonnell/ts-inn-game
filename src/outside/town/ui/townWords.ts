@@ -1349,4 +1349,6 @@ const WORDS_OF: Readonly<Partial<Record<MapId, typeof REFUGE_WORDS>>> = {
 
 /** All that is said and written about the town that is played, or about the one asked for. */
 export const townWordsOf = (locale: Locale, map?: MapId): TownWords =>
-  ((map && WORDS_OF[map]) ?? TOWN_WORDS)[locale]
+  (map?.startsWith("twisted ")
+    ? REFUGE_WORDS
+    : ((map && WORDS_OF[map]) ?? TOWN_WORDS))[locale]

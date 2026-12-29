@@ -15,6 +15,8 @@ export const createRaidView = (arena: Arena) => {
   let passed = 0
 
   return {
+    /** All that is asked about what stands in the way goes by this from now on. */
+    goOnIn: fog.goOnIn,
     cover: (scene: Object3D) => fog.cover(scene),
     /** From where the player sees, as they are drawn, so many seconds after the last picture. */
     look(viewer: Viewer, now: number, seconds: number) {

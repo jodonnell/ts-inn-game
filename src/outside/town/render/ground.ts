@@ -6,6 +6,7 @@ import {
   RedFormat,
   UnsignedByteType,
 } from "three"
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js"
 import type { GroundKind, Piece } from "@/src/outside/town/sim/map/kinds"
 import type { Plan } from "@/src/outside/town/sim/map/plan"
 import { LAYERS, type Layer, type Mason } from "./mason"
@@ -62,9 +63,37 @@ const areasOf = ({ size, ground, houses }: Plan) => {
 }
 
 const BEYOND = 40
+const HAIR = 0.02
+
+const flat = ({ x, y, width, depth }: Piece, up = 0) =>
+  new PlaneGeometry(width, depth)
+    .rotateX(-Math.PI / 2)
+    .translate(x + width / 2, up, y + depth / 2)
+
+/** Its edges go on, for no picture to show the end of the world. */
+const wholeOf = ({ width, depth }: Plan["size"]) =>
+  flat({
+    ...{ x: -BEYOND / 2, y: -BEYOND / 2 },
+    ...{ width: width + BEYOND, depth: depth + BEYOND },
+  })
+/** Of a town whose places change theirs: one piece for each, and the forest a bit below them. */
+const piecesOf = (
+  { width, depth }: Plan["size"],
+  { blocks, from }: NonNullable<Plan["twists"]>,
+) =>
+  mergeGeometries([
+    // A hair smaller, for no corner to be right on the edge and go with the place next to it
+    ...blocks.map(({ x, y, width, depth }) =>
+      flat({
+        ...{ x: x + HAIR, y: y + HAIR },
+        ...{ width: width - 2 * HAIR, depth: depth - 2 * HAIR },
+      }),
+    ),
+    flat({ x: from, y: 0, width: width - from, depth }, -0.01),
+  ])
 
 export const createGround = (uniforms: TownUniforms, plan: Plan) => {
-  const { size } = plan
+  const { size, twists } = plan
   const areas = areasOf(plan)
   const material = createGroundMaterial(
     uniforms,
@@ -74,15 +103,13 @@ export const createGround = (uniforms: TownUniforms, plan: Plan) => {
       color: LOOKS[kind].color,
     })),
   )
-  // Its edges go on, for no picture to show the end of the world.
-  const shape = new PlaneGeometry(size.width + BEYOND, size.depth + BEYOND)
-    .rotateX(-Math.PI / 2)
-    .translate(size.width / 2, 0, size.depth / 2)
+  const shape = twists ? piecesOf(size, twists) : wholeOf(size)
   const mesh = new Mesh(shape, material)
   mesh.name = "ground"
   mesh.receiveShadow = true
+  mesh.frustumCulled = !twists
   return {
-    mesh,
+    ...{ mesh, material },
     dispose() {
       for (const each of [areas, material, shape]) each.dispose()
     },

@@ -6,6 +6,7 @@ import {
   Mesh,
   Vector3,
   type BufferGeometry,
+  type Material,
 } from "three"
 import type {
   Piece,
@@ -14,6 +15,7 @@ import type {
   TownThing,
 } from "@/src/outside/town/sim/map/kinds"
 import { wallsOf, type Town } from "@/src/outside/town/sim/map/town"
+import type { MapId } from "@/src/outside/combat/sim/yard/arena"
 import { STAYS_LIT } from "@/src/outside/combat/render/raid/fog"
 import type { Air } from "./air"
 import { createShine, mess, type Tools } from "./building"
@@ -33,7 +35,7 @@ import { createSmoke } from "./homeSmoke"
 import type { Heard, Life } from "./life"
 import { HOUSE_LOOKS } from "./looks"
 import { createMason, MOON, type Look, type Mason } from "./mason"
-import { createTownMaterial, createTownUniforms } from "./material"
+import { createTownMaterial, createTownUniforms, lightInTown } from "./material"
 import { bendTubes } from "./neonTubes"
 import { createTownPatterns } from "./patterns"
 import { createRain, type Roof } from "./rain"
@@ -42,6 +44,7 @@ import { sceneryOf, type Scenery } from "./scenery"
 import { createSigns } from "./signs"
 import { skyAt, type Sky } from "./sky"
 import { growWood, MOONLIT } from "./trees"
+import { createTwist } from "./twist"
 
 /*
  * The whole town as it is drawn. It is built bit by bit, for the page to go on meanwhile:
@@ -53,6 +56,8 @@ const CHUNK = 16
 /** So many tiles about the middle of the picture the moon makes shadows, */
 const SHADOWS = 15
 const MAP = 2048
+/** Far from all there is */
+const NOBODY = new Vector3(-99, 0, -99)
 /** Light is kept by these. */
 const OPAQUE: ReadonlySet<ThingKind> = new Set<ThingKind>([
   "shed",
@@ -81,8 +86,12 @@ export type TownMoment = Air &
     passed: number
     /** What time it is, in minutes after midnight: see sky.ts. */
     minute: number
+    /** Which map it is now, if its places change theirs. */
+    map?: MapId
     middle: Readonly<{ x: number; z: number }>
     own: Readonly<{ x: number; z: number }> | null
+    /** Nobody is there: it is what is under a camera. */
+    isCamera?: boolean
     /** The house that one is in, where no rain falls. It may be missing. */
     roof?: Roof | null
     players: readonly Readonly<{ x: number; z: number }>[]
@@ -108,6 +117,8 @@ export const createTownScene = (
   ])
   const uniforms = createTownUniforms(map, patterns.texture)
   uniforms.uCalm.value = scenery.isWoodland ? 1 : 0
+  const { twists } = town.plan
+  const twist = twists && createTwist(twists)
   const material = createTownMaterial(uniforms)
   /** Home is to be seen from wherever one looks: see fog.ts. */
   const homeMaterial = createTownMaterial(uniforms)
@@ -134,6 +145,10 @@ export const createTownScene = (
   const signMaterial = createTownMaterial(uniforms, signs.texture)
   if (scenery.staysLit) signMaterial.userData = { ...STAYS_LIT }
   const ground = createGround(uniforms, town.plan)
+  if (twist) {
+    for (const each of [material, homeMaterial, signMaterial]) twist.move(each)
+    twist.move(ground.material, false)
+  }
   const rain = createRain(uniforms)
   const shapes: BufferGeometry[] = []
   const lamps: Lamp[] = []
@@ -143,8 +158,9 @@ export const createTownScene = (
   const smoke = createSmoke(town.plan.lakeside)
   const mist = createMist(town.plan.lakeside, scenery.mistyWoods ?? [])
   const glow = scenery.createGlow?.()
-  group.add(ground.mesh, rain.mesh, pools.mesh, smoke.mesh, mist.mesh)
-  group.add(parts.group)
+  group.add(ground.mesh, rain.mesh)
+  // Without an inn there is nothing of it either.
+  if (!twists) group.add(pools.mesh, smoke.mesh, mist.mesh, parts.group)
   if (glow) group.add(glow.mesh)
 
   const toolsOf = (m: Mason, to = lamps): Tools => ({
@@ -195,6 +211,14 @@ export const createTownScene = (
     const mesh = new Mesh(shape, own)
     mesh.name = name
     mesh.castShadow = mesh.receiveShadow = true
+    if (twist) {
+      mesh.customDepthMaterial = twist.depth
+      // The forest is only moved once, but nobody knows where the rest is.
+      shape.computeBoundingSphere()
+      const { center, radius } = shape.boundingSphere!
+      mesh.frustumCulled = center.x - radius > twists!.from - 2
+      center.x -= twists!.from
+    }
     group.add(mesh)
   }
   const isLit = (what: ThingKind | HouseId) => !!scenery.staysLit?.has(what)
@@ -272,18 +296,21 @@ export const createTownScene = (
     yield
     scenery.dressHouses(toolsOf(scenery.staysLit ? lit : m))
     take(lit, "what stays lit", homeMaterial)
-    const { x, y: z } = town.plan.lakeside
-    m.at({ x, z }, () => dressLakeside(toolsOf(m)))
-    powered.at({ x, z }, () => lightJetty(toolsOf(powered, innLamps)))
-    take(powered, "lamps of the inn", innLampMaterial)
-    take(m, "streets")
-    yield
-    const inn = createMason()
-    inn.at({ x, z }, () => buildInn(toolsOf(inn, innLamps)))
-    take(inn, "inn", innMaterial)
-    yield
-    yield* parts.build()
-    group.add(fetching.make(), ...barrel.make())
+    if (twists) take(m, "streets")
+    else {
+      const { x, y: z } = town.plan.lakeside
+      m.at({ x, z }, () => dressLakeside(toolsOf(m)))
+      powered.at({ x, z }, () => lightJetty(toolsOf(powered, innLamps)))
+      take(powered, "lamps of the inn", innLampMaterial)
+      take(m, "streets")
+      yield
+      const inn = createMason()
+      inn.at({ x, z }, () => buildInn(toolsOf(inn, innLamps)))
+      take(inn, "inn", innMaterial)
+      yield
+      yield* parts.build()
+      group.add(fetching.make(), ...barrel.make())
+    }
     yield
     life = scenery.createLife(material, toolsOf, hears, homeMaterial)
     group.add(life.group)
@@ -339,7 +366,13 @@ export const createTownScene = (
     const gone = uniforms.uGone.value
     houses.forEach((house, number) => {
       const { near, far } = partsOf(number)
-      const covers = coversOf(house, heights[number], moment)
+      const by = twist?.moveOf(house.x, house.y)
+      const onPlan = (at: Readonly<{ x: number; z: number }>) =>
+        by ? { x: at.x - by.x, z: at.z - by.z } : at
+      const covers = coversOf(house, heights[number], {
+        own: moment.own && onPlan(moment.own),
+        foes: by ? moment.foes.map(onPlan) : moment.foes,
+      })
       const share = Math.min(1, passed * 7)
       gone[near] += ((covers.near ? 1.01 : 0) - gone[near]) * share
       gone[far] += ((covers.far ? 1.01 : 0) - gone[far]) * share
@@ -353,6 +386,11 @@ export const createTownScene = (
     uniforms,
     background,
     build,
+    /** Has something that isn't of the town, such as who walks there, be in its light. */
+    light: <Any extends Material>(own: Any): Any => {
+      const lit = lightInTown(own, uniforms)
+      return twist ? twist.walkIn(lit) : lit
+    },
     /**
      * Has the inn stand there with the parts that it has by now, and light in some. If those are others than
      * before, the light of its lamps is to be worked out again, once all is built.
@@ -381,6 +419,7 @@ export const createTownScene = (
     show(moment: TownMoment): Pick<Sky, "exposure" | "day"> {
       const { time, passed, middle, own, players } = moment
       const now = skyAt(moment.minute, moment)
+      twist?.show(moment.map, passed)
       const wind = 0.75 + 0.45 * Math.sin(time * 0.23) + 0.45 * now.rain
       const flick = uniforms.uFlick.value
       // Neon buzzes, and drops out now and then. What dies is mostly there, and then isn't.
@@ -416,9 +455,11 @@ export const createTownScene = (
       moon.color.copy(now.moon)
       moon.intensity = now.moonlight
       moon.shadow.intensity = now.shadows
-      if (own) uniforms.uHero.value.set(own.x, 0.8, own.z)
+      // Firs open before who walks there, and not under a camera.
+      if (moment.isCamera) uniforms.uHero.value.copy(NOBODY)
+      else if (own) uniforms.uHero.value.set(own.x, 0.8, own.z)
       showHouses(moment)
-      showing.show(moment)
+      if (!twist) showing.show(moment)
       moveMoon(middle)
       rain.show(middle, now.rain, moment.roof)
       smoke.show(time, wind, parts.isBuilt)
@@ -457,6 +498,7 @@ export const createTownScene = (
         rain,
         pools,
         ...(glow ? [glow] : []),
+        ...(twist ? [twist] : []),
         smoke,
         mist,
         moon,

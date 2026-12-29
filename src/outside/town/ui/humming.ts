@@ -1,4 +1,6 @@
-import type { MapId } from "@/src/outside/combat/sim/yard/arena"
+import type { MapId, TwistedId } from "@/src/outside/combat/sim/yard/arena"
+import { isInPiece } from "@/src/outside/town/sim/map/places"
+import { movesIn } from "@/src/outside/town/sim/map/twisted"
 import { planOf } from "@/src/outside/town/sim/map/plans"
 import type { HouseId, Piece } from "@/src/outside/town/sim/map/kinds"
 import { TILE } from "@/src/outside/town/sim/place"
@@ -21,7 +23,17 @@ const middle = ({ x, y, width, depth }: Piece) => ({
 })
 
 const lastingIn = (map: MapId | undefined): readonly Hum[] => {
-  const { houses, things } = planOf(map)
+  const plan = planOf(map)
+  const { houses, things } = plan
+  /** Where it is by now, if the places of the town change theirs. */
+  const placed = (hum: Hum): Hum => {
+    const at = plan.twists?.blocks.findIndex((block) =>
+      isInPiece(block, { x: hum.x, y: hum.z }),
+    )
+    if (at === undefined || at < 0) return hum
+    const { x, y } = movesIn(map as TwistedId)[at]
+    return { ...hum, x: hum.x + x, z: hum.z + y }
+  }
   const house = (id: HouseId) => houses.filter((each) => each.id === id)
   return [
     ...house("diner").map((each) => ({
@@ -35,7 +47,7 @@ const lastingIn = (map: MapId | undefined): readonly Hum[] => {
     ...things
       .filter(({ kind }) => kind === "jukebox")
       .map((each) => ({ what: "jukebox" as const, ...middle(each) })),
-  ]
+  ].map(placed)
 }
 const lasting = new Map<MapId | undefined, readonly Hum[]>()
 

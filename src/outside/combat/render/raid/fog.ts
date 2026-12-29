@@ -152,7 +152,8 @@ export type Viewer = Point &
     stands: number | null
   }>
 
-export const createFog = (ground: Ground) => {
+export const createFog = (first: Ground) => {
+  let ground = first
   const lines = createRays()
   const far = new Float32Array(RAYS)
   const texture = new DataTexture(far, RAYS, 1, RedFormat, FloatType)
@@ -200,6 +201,8 @@ export const createFog = (ground: Ground) => {
   }
 
   return {
+    /** The same place, but other things stand there. */
+    goOnIn: (next: Ground) => void (ground = next),
     coverMaterial,
     /** All that is solid in a scene. What shines by itself does so in the dark too. */
     cover(scene: Object3D) {
@@ -235,7 +238,7 @@ export const createFog = (ground: Ground) => {
       // A house from nowhere to nowhere
       else uniforms.uHouse.value.set(1, 1, 0, 0)
       texture.needsUpdate = true
-      known.look(eyes, passed)
+      known.look(ground, eyes, passed)
     },
     /** From 0 at night to 1 by day. How far one sees is the same. */
     lighten(day: number) {

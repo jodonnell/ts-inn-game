@@ -11,6 +11,7 @@ import { paintStreets } from "./ground"
 import { createLife, type Heard, type Life } from "./life"
 import type { Mason } from "./mason"
 import { REFUGE_SCENERY, ROADSIDE_SCENERY } from "./roadsideScenery"
+import { twistedScenery } from "./twistedScenery"
 
 /** What a town looks like besides its houses and what stands there. */
 export type Scenery = Readonly<{
@@ -51,9 +52,11 @@ const OLD_SCENERY: Scenery = {
   paint: paintStreets,
 }
 
-export const sceneryOf = ({ id }: Plan): Scenery =>
-  id === "old"
-    ? OLD_SCENERY
-    : id === "refuge"
-      ? REFUGE_SCENERY
-      : ROADSIDE_SCENERY
+export const sceneryOf = ({ id, twists }: Plan): Scenery =>
+  twists
+    ? twistedScenery()
+    : id === "old"
+      ? OLD_SCENERY
+      : id === "refuge"
+        ? REFUGE_SCENERY
+        : ROADSIDE_SCENERY

@@ -14,11 +14,11 @@ import { STEPS_PER_SECOND } from "@/src/shared/sim/pace"
 import type { FightingInput } from "@/src/outside/combat/sim/yard/input"
 import { houseAt } from "@/src/outside/combat/sim/raid/ground"
 import { RAID_YARD } from "@/src/outside/combat/sim/raid/step"
-import type { Point } from "@/src/shared/sim/places"
+import { middleOf, type Point } from "@/src/shared/sim/places"
 import { playedTownOf } from "@/src/outside/town/sim/theMap"
 import { FIRST_YARD, firstArea } from "@/src/outside/town/sim/firstTrip"
 import { mapOf } from "@/src/outside/town/sim/theMap"
-import { townOn } from "@/src/outside/town/sim/map/town"
+import { rectOf, townOn } from "@/src/outside/town/sim/map/town"
 import type { StreetState } from "@/src/outside/town/sim/state"
 import { arenaIn } from "@/src/outside/town/sim/arenaOf"
 import { ARENAS } from "@/src/outside/combat/sim/yard/arena"
@@ -51,7 +51,6 @@ import type { Strike } from "@/src/shared/sim/lightning"
 import { airAt } from "./air"
 import { createCurtain } from "./curtain"
 import type { Heard } from "./life"
-import { lightInTown } from "./material"
 import { minuteAfter } from "./sky"
 import { createTownScene, type TownScene } from "./townScene"
 import { createArenaScene } from "@/src/outside/combat/render/yard/arenaScene"
@@ -273,7 +272,13 @@ export const createYardView = ({
   renderer.toneMapping = NeutralToneMapping
   renderer.toneMappingExposure = EXPOSURE
 
-  const arena = arenaIn(first)
+  /** Where all of it goes on: another one after each change of a town that changes. */
+  const arenaNow = () => arenaIn(getFrame().current.yard ?? first)
+  const begins = arenaIn(first)
+  const across = {
+    width: begins.size.width / UNITS,
+    depth: begins.size.height / UNITS,
+  }
   const { players } = first
   const isStreet = first.arena === "street"
   const numbers = isStreet ? RAID_YARD : YARD
@@ -286,13 +291,21 @@ export const createYardView = ({
       ? playedTownOf(first.map)
       : null
   const town = around && createTownScene(around, locale, onHeard)
-  const door = around?.plan.door
-  const doorAt = door && {
-    ...{ x: door.x + door.width / 2, y: 1, z: door.y + door.depth / 2 },
+  const doorOf = ({ stroll, map }: Yard): SpacePoint => {
+    const { x, y } = middleOf(
+      stroll
+        ? rectOf(townOn(stroll.night, map).plan.door)
+        : mapOf(map).home.door,
+    )
+    return { x: x / UNITS, y: 1, z: y / UNITS }
   }
   const curtain =
     town &&
-    createCurtain(container, locale, first.map === "refuge" ? "diner" : "inn")
+    createCurtain(
+      container,
+      locale,
+      first.map && first.map !== "old" ? "diner" : "inn",
+    )
   /**
    * Has the inn out there be as large and as lit as it is by now. What was bought opens in a
    * morning, long before anybody goes out, but its power can go at any time.
@@ -315,16 +328,15 @@ export const createYardView = ({
   const surfaces = town
     ? {
         ...plainSurfaces,
-        material: lightInTown(plainSurfaces.material, town.uniforms),
-        makeMaterial: () =>
-          lightInTown(plainSurfaces.makeMaterial(), town.uniforms),
+        material: town.light(plainSurfaces.material),
+        makeMaterial: () => town.light(plainSurfaces.makeMaterial()),
       }
     : plainSurfaces
   const scene = new Scene()
   scene.background = town?.background ?? new Color(NIGHT)
   const ground = town ?? createArenaScene(ARENAS.front, surfaces.material)
   /** Where one goes out and sees only what is before one. */
-  const raid = isStreet ? createRaidView(arena) : null
+  const raid = isStreet ? createRaidView(begins) : null
   stillHere()
   const cast = createCast(surfaces, looks, players, isStreet)
   const left = isStreet ? createLeftThings(surfaces.material, looks) : null
@@ -334,7 +346,7 @@ export const createYardView = ({
     : null
   stillHere()
   const effects = createEffects(surfaces.material, playerId)
-  const flying = createFlying(arena, effects.drip)
+  const flying = createFlying(arenaNow, effects.drip)
   const marks = createMarks(players, playerId)
   const muzzles = new Map(
     players.map((id) => [id, new PointLight(0xffb766, 0, 7, 1.7)]),
@@ -351,8 +363,7 @@ export const createYardView = ({
     ...(fillers ? [fillers.group] : []),
   )
   /** Of the inn's own things out there: see fog.ts. */
-  const homeMaterial =
-    town && lightInTown(plainSurfaces.roomMaterial(), town.uniforms)
+  const homeMaterial = town && town.light(plainSurfaces.roomMaterial())
   if (homeMaterial) homeMaterial.userData = { ...STAYS_LIT }
   const sign =
     home &&
@@ -459,7 +470,7 @@ export const createYardView = ({
     if (ahead < 0) return places(id, old, fighter, ahead, passed)
     const { fighter: next } = stepFighter(
       ...([
-        arena,
+        arenaNow(),
         current.seed,
         id,
         fighter,
@@ -475,7 +486,7 @@ export const createYardView = ({
 
   /** The house that somebody is in, in tiles. */
   const roofOver = (at: Point | null) => {
-    const house = at && houseAt(arena, at)
+    const house = at && houseAt(arenaNow(), at)
     if (!house) return null
     const { x, y, width, height } = house
     return {
@@ -498,7 +509,7 @@ export const createYardView = ({
       const to = spotIn(still, mouse)
       ahead = { x: to.x * toMouse, z: to.z * toMouse }
     }
-    const { width: wide, depth: deep } = ground.size
+    const { width: wide, depth: deep } = across
     const within = (value: number, most: number) =>
       Math.max(3, Math.min(most - 3, value))
     const to = {
@@ -591,6 +602,7 @@ export const createYardView = ({
       view = { width, height, pixelsPerTile, middle: postcard.middle }
       own = middle = null
     }
+    raid?.goOnIn(arenaNow())
     if (viewer) raid?.look(viewer, now, seconds)
     raid?.keep({ ...yard.foes, captive: true, stray: true })
     const drawnFoes = new Map<string, Point>()
@@ -610,8 +622,8 @@ export const createYardView = ({
         spot,
         now,
         moving,
-        ground.size.width,
-        ground.size.depth,
+        across.width,
+        across.depth,
         share,
         current.town?.night?.first && FIRST_YARD.foes.clay,
       )
@@ -689,6 +701,7 @@ export const createYardView = ({
       const seen = (id: string) => shown.get(id) ?? []
       const { exposure, day } = town.show({
         ...{ time: now / STEPS, passed: seconds, middle: view.middle },
+        map: yard.map,
         minute: skyTimeOf(
           ...([current, yard, (now - yard.phase.since) / STEPS] as const),
           minuteOf,
@@ -698,6 +711,7 @@ export const createYardView = ({
           ...([motion.matches, strikesOf?.(current)] as const),
         ),
         own: inside && inTiles(inside),
+        isCamera: postcard?.isCamera,
         roof: roofOver(inside),
         players: Object.keys(yard.fighters).flatMap(seen),
         // Who only stands somewhere isn't given away by a roof that opens.
@@ -728,8 +742,8 @@ export const createYardView = ({
       // On the first trip it is only a dark board, which says what it says at the end of the opening.
       if (spelled || isFirst) sign?.spell(spelled?.letters ?? [])
       // Nobody has to find home on a postcard.
-      const glowsAt = postcard ? { ...postcard.middle, y: 0 } : doorAt
-      if (glowsAt) curtain?.showHome(yardToScreen(view, glowsAt), size)
+      const glowsAt = postcard ? { ...postcard.middle, y: 0 } : doorOf(yard)
+      curtain?.showHome(yardToScreen(view, glowsAt), size)
     }
     // Both go across the screen, so that it shakes the same each way.
     aimYardCamera(camera, {
@@ -744,7 +758,7 @@ export const createYardView = ({
       minute: minuteOf(current),
       weatherTime: nowOf(current, alpha),
       ...{
-        arena,
+        arena: arenaNow(),
         yard,
         town: current.town,
         now,

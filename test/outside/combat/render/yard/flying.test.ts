@@ -12,7 +12,10 @@ import { EMPTY, quietYard, runner, TILE } from "../../sim/yard/play"
 
 /** Where all of each kind is that flies or lies there, by its name, in tiles. */
 const shown = (yard: Yard, now: number, ground = EMPTY) => {
-  const flying = createFlying(ground, () => {})
+  const flying = createFlying(
+    () => ground,
+    () => {},
+  )
   flying.showSpits(yard, now, 0.05, (_, foe) => foe)
   flying.showLanes(yard, now, (_, foe) => foe)
   const all: Record<string, Box3> = {}
@@ -70,7 +73,10 @@ describe("the sign that somebody is about to", () => {
     const slow = { ...clay, warns: 3 * clay.warns } as unknown as typeof clay
     const slowly = { ...RAID_YARD, foes: { ...RAID_YARD.foes, clay: slow } }
     const bright = (now: number, numbers?: typeof slowly) => {
-      const flying = createFlying(EMPTY, () => {})
+      const flying = createFlying(
+        () => EMPTY,
+        () => {},
+      )
       flying.showLanes(warning("clay"), now, (_, foe) => foe, numbers)
       const color = new Color()
       flying.group.traverse((mesh) => {

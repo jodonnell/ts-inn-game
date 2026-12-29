@@ -103,7 +103,8 @@ const instanced = (
 }
 
 export const createFlying = (
-  arena: Arena,
+  /** What stands about now. */
+  arenaNow: () => Arena,
   /** What drips off acid in the air. */
   drip: (x: number, y: number, z: number) => void,
 ) => {
@@ -195,7 +196,7 @@ export const createFlying = (
     for (const id in yard.shots) {
       if (i >= MOST.shots) break
       const shot = yard.shots[id]
-      const far = shotFar(arena, shot, foes, step, now)
+      const far = shotFar(arenaNow(), shot, foes, step, now)
       if (far === null) continue
       const head = far / UNITS
       const long = Math.max(0.28, Math.min(TRAIL, head))
@@ -327,6 +328,7 @@ export const createFlying = (
           y: y + Math.sin(angle) * muzzle,
         }
         const to = flownTo({ ...from, way: foe.way, since: foe.since }, range)
+        const arena = arenaNow()
         const far = meets(from, to, arena.stops ?? arena.things) ?? 1
         // It jumps up once they don't move the gun any more: out of the way now.
         const isSoon = share > 1 - fixed / warns
