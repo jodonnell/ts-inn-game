@@ -1,10 +1,14 @@
-import { useMemo, useRef, useSyncExternalStore } from "react"
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react"
 import { Over } from "@/src/outside/combat/ui/yard/Over"
 import type { StreetPicture } from "@/src/outside/town/render/yardView"
-import type { LootId } from "@/src/outside/town/sim/place"
 import { mapOf } from "@/src/outside/town/sim/theMap"
 import type { Box } from "@/src/outside/town/ui/edge"
-import { LOOT_PICTURES } from "@/src/outside/town/ui/lootPictures"
 import { EdgeMark } from "@/src/outside/town/ui/StreetHud"
 import type { StreetPlaying } from "@/src/outside/town/ui/StreetYardHud"
 import type { PicturesSeen } from "@/src/shared/ui/pictures"
@@ -15,20 +19,11 @@ import {
   THINGS,
   type Refuge,
   type RefugeState,
-  type Thing,
   type With,
 } from "@/src/game/sim/refuge/state"
-import { nearOf, talkOf, type Said } from "@/src/game/sim/refuge/talk"
-import {
-  answerOf,
-  BARKS,
-  endOf,
-  lineOf,
-  NAMES,
-  reportOf,
-  TEXT,
-  thingOf,
-} from "./words"
+import { isGiving, nearOf, talkOf, type Said } from "@/src/game/sim/refuge/talk"
+import { Belongings, Exchange } from "./Exchange"
+import { answerOf, BARKS, endOf, lineOf, NAMES, reportOf, TEXT } from "./words"
 import "./refuge.css"
 
 /* All that is written over the diner: what is said and needed in there, and what became of the night. */
@@ -46,11 +41,6 @@ export type RefugeShown = Readonly<{
   again: () => void
 }>
 
-const PICTURE_OF: Readonly<Record<Thing, LootId>> = {
-  ...{ food: "tins", bowl: "pots", medicine: "medicine", battery: "battery" },
-  ...{ metal: "metal", fuel: "littleFuel", wood: "wood", treat: "book" },
-}
-
 const Answers = ({
   said: { with: who, choices },
   controls,
@@ -58,28 +48,31 @@ const Answers = ({
   const cursor = useSyncExternalStore(controls.watchCursor, controls.cursor)
   return (
     <ol>
-      {choices.map((choice, i) => (
-        <li key={choice}>
-          <button
-            type="button"
-            data-is-marked={choice === cursor}
-            onMouseDown={(event) => event.preventDefault()}
-            onMouseEnter={() => controls.pointAt(choice)}
-            onClick={() => controls.choose(choice)}
-          >
-            <kbd>{i < 4 ? i + 1 : "·"}</kbd> {answerOf(who, choice)}
-          </button>
-        </li>
-      ))}
+      {choices
+        .filter((each) => !isGiving(each))
+        .map((choice, i) => (
+          <li key={choice}>
+            <button
+              type="button"
+              data-is-marked={choice === cursor}
+              onMouseDown={(event) => event.preventDefault()}
+              onMouseEnter={() => controls.pointAt(choice)}
+              onClick={() => controls.choose(choice)}
+            >
+              <kbd>{i < 4 ? i + 1 : "·"}</kbd> {answerOf(who, choice)}
+            </button>
+          </li>
+        ))}
     </ol>
   )
 }
 
 /** What is said, and all that can be answered. */
 const TalkWindow = ({
+  refuge,
   said,
   controls,
-}: Readonly<{ said: Said; controls: RefugeControls }>) => {
+}: Readonly<{ refuge: Refuge; said: Said; controls: RefugeControls }>) => {
   const { with: who, line } = said
   const name = who in NAMES ? NAMES[who as keyof typeof NAMES] : null
   return (
@@ -88,27 +81,11 @@ const TalkWindow = ({
       <p key={line} className="says" aria-live="polite">
         {lineOf(line)}
       </p>
+      {name && refuge.phase === "evening" && (
+        <Exchange key={who} {...{ refuge, said, controls }} />
+      )}
       <Answers {...{ said, controls }} />
     </section>
-  )
-}
-
-/** What there is to give, in one's hands. */
-const InHand = ({ bag }: Pick<Refuge, "bag">) => {
-  const all = THINGS.filter((each) => bag[each] > 0)
-  return (
-    <ul className="refuge-bag" aria-label="What you have">
-      {all.length === 0 && <li className="none">{TEXT.nothing}</li>}
-      {all.map((each) => (
-        <li key={each}>
-          <img src={LOOT_PICTURES[PICTURE_OF[each]]} alt="" />
-          <span>
-            {thingOf(each)}
-            {bag[each] > 1 && <b> ×{bag[each]}</b>}
-          </span>
-        </li>
-      ))}
-    </ul>
   )
 }
 
@@ -291,6 +268,24 @@ export const WayThere = ({
   )
 }
 
+const OPENS: readonly string[] = ["Tab", "KeyB"]
+/** Whether one looks at what one has, which the keys of the backpack open and close. */
+const useOpened = (isFree: boolean) => {
+  const [isOpen, setOpen] = useState(false)
+  if (isOpen && !isFree) setOpen(false)
+  useEffect(() => {
+    if (!isFree) return
+    const onKey = (event: KeyboardEvent) => {
+      if (!OPENS.includes(event.code)) return
+      event.preventDefault()
+      if (!event.repeat) setOpen((was) => !was)
+    }
+    window.addEventListener("keydown", onKey)
+    return () => window.removeEventListener("keydown", onKey)
+  }, [isFree])
+  return [isOpen, () => setOpen(true)] as const
+}
+
 export const RefugeOver = ({
   pictures,
   controls,
@@ -305,10 +300,21 @@ export const RefugeOver = ({
   const { phase, shot, day } = refuge
   const isHome = phase === "leaving" || phase === "evening"
   const isFree = isHome && !said && !shot
+  const [isOpen, open] = useOpened(isFree)
   return (
     <>
       {isHome && <Needs {...{ refuge, friendAte }} />}
-      {phase === "evening" && <InHand bag={refuge.bag} />}
+      {isFree && isOpen && <Belongings refuge={refuge} />}
+      {isFree && !isOpen && (
+        <button
+          type="button"
+          className="refuge-open"
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={open}
+        >
+          <kbd>Tab</kbd> {TEXT.belongings}
+        </button>
+      )}
       {isMet && isFree && <Barks {...{ pictures, refuge }} />}
       {isFree && near && (
         <p className="town-prompt framed-sign" aria-live="polite">
@@ -318,7 +324,7 @@ export const RefugeOver = ({
       {isFree && !near && phase === "leaving" && day === 1 && (
         <p className="refuge-begins">{begins}</p>
       )}
-      {said && <TalkWindow {...{ said, controls }} />}
+      {said && <TalkWindow {...{ refuge, said, controls }} />}
       {shot && <Needle {...shot} />}
       {phase === "morning" && (
         <Morning refuge={refuge} onWake={() => controls.choose("wake")} />

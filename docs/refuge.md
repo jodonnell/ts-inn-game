@@ -14,7 +14,8 @@ Two days. Each has a trip into the town and an evening in the diner. Four people
 | Lorne | A battery, fuel or two scrap, for the air      | Has a bad hand, and would have the medicine for it         |
 | Opal  | Food, and wood to cook it with                 | Says that she has eaten when she hasn't                    |
 
-- One can't carry or find enough for all, and gives it out by hand. Nobody is told what is right.
+- One can't carry or find enough for all, and gives it out by hand: what one has is beside what they have been given, and is
+  dragged over to them. Tab shows what one has at any time in there. Nobody is told what is right.
 - Whoever goes to bed without having eaten has a heart less on the next trip.
 - With the air machine dead one has a minute outdoors, and with it on a minute and a half.
 - The medicine is always in the ambulance in the woods. Nora says so if asked, and then an arrow leads there. A bot that hurries has it

@@ -128,24 +128,22 @@ const answers = (refuge: Refuge, talk: Talk): readonly string[] => {
       : (["bowl", "food"] as const).flatMap((each) =>
           bag[each] > 0 ? [`eat:${each}`] : [],
         )
-  const given = isBack ? takes(refuge, who) : []
   const isPot =
     who === "cook" && isBack && bag.food >= POT.least && bag.wood > 0
   const isAsked =
-    who === "mother" && people.son.alive && given.includes("medicine") && !lied
+    isBack &&
+    who === "mother" &&
+    people.son.alive &&
+    !lied &&
+    takes(refuge, who).includes("medicine")
   const isPromise = who === "mother" && people.son.alive && !isBack && !promised
-  const [first, ...others] = given.map((each) => `give:${each}`)
-  const acts = [
-    ...(first ? [first] : []),
-    ...(isAsked ? ["lie"] : []),
-    ...others,
-    ...(isPot ? ["pot"] : []),
-    ...(isPromise ? ["promise"] : []),
-  ]
+  const acts = [...(isPot ? ["pot"] : []), ...(isPromise ? ["promise"] : [])]
+  const last = isAsked ? ["lie"] : []
   const topics = (who === "mother" && !people.son.alive ? [] : TOPICS[who])
     .filter((topic) => !people[who].asked.includes(topic))
     .map((topic) => `ask:${topic}`)
-  return [...acts, ...topics.slice(0, Math.max(0, FEW - acts.length))]
+  const free = Math.max(0, FEW - acts.length - last.length)
+  return [...acts, ...topics.slice(0, free), ...last]
 }
 
 const WORDS: readonly string[] = ["go", "fly", "sleep", "wake", "bye"]
@@ -163,11 +161,38 @@ export const isAnswer = (choice: string): boolean => {
   return does === "ask" && isIn(TOPICS.mother, what)
 }
 
-/** What is said now, and all that can be answered, or null while nobody talks. */
+/** What can be given to who one talks to. */
+const gives = ({ phase, ...refuge }: Refuge, { with: who }: Talk) =>
+  isPerson(who) && phase === "evening"
+    ? takes({ ...refuge, phase }, who).map((each) => `give:${each}`)
+    : []
+
+/** Whether an answer is something given, and not said. */
+export const isGiving = (choice: string) => choice.startsWith("give:")
+
+/** Why somebody wouldn't take this of one, or null if they would. */
+export const whyNot = (
+  refuge: Refuge,
+  who: PersonId,
+  what: Thing,
+): "few" | "fed" | "useless" | null => {
+  if (takes(refuge, who).includes(what)) return null
+  if (what === "food" || what === "bowl") return "fed"
+  const some = { ...refuge, bag: { ...refuge.bag, [what]: 9 } }
+  return takes(some, who).includes(what) ? "few" : "useless"
+}
+
+/**
+ * What is said now, and all that can be answered, or null while nobody talks. What can be given
+ * comes last, for nobody to give anything by mistake.
+ */
 export const talkOf = (refuge: Refuge): Said | null => {
   const { talk, shot } = refuge
   if (!talk || shot) return null
-  return { ...talk, choices: [...answers(refuge, talk), "bye"] }
+  return {
+    ...talk,
+    choices: [...answers(refuge, talk), "bye", ...gives(refuge, talk)],
+  }
 }
 
 /** Whom or what one is near enough to. */
@@ -231,6 +256,13 @@ const says = (refuge: Refuge, line: string): Refuge => ({
   talk: { ...refuge.talk!, line },
 })
 
+/** It is theirs now, as many as they took. */
+const withGot = (refuge: Refuge, who: PersonId, what: Thing): Refuge => {
+  const many = what === "metal" ? SCRAP : 1
+  const got = [...refuge.people[who].got, ...Array<Thing>(many).fill(what)]
+  return withPerson(refuge, who, { got })
+}
+
 const giving = (refuge: Refuge, who: PersonId, what: Thing): Refuge => {
   if (what === "food" || what === "bowl") {
     const fed = withPerson(without(refuge, what), who, { fed: true })
@@ -283,7 +315,11 @@ export const answered = (refuge: Refuge, choice: string): Refuge => {
     void __
     return { ...rest, people: { ...refuge.people, [who]: person } }
   }
-  if (does === "give") return giving(refuge, who, what as Thing)
+  if (does === "give") {
+    const given = giving(refuge, who, what as Thing)
+    // The medicine is only his once it is in him.
+    return given.shot ? given : withGot(given, who, what as Thing)
+  }
   if (does === "ask") {
     const asked = [...refuge.people[who].asked, what as Topic]
     const next = withPerson(refuge, who, { asked })
@@ -328,7 +364,8 @@ export const stepShot = (
     )
   const { shot: _, lied: __, ...rest } = refuge
   void [_, __]
-  const dosed: Refuge = { ...without(rest, "medicine"), dosed: true }
+  const used = withGot(without(rest, "medicine"), "son", "medicine")
+  const dosed: Refuge = { ...used, dosed: true }
   const seen = refuge.hand === "bad" ? liked(dosed, "mechanic", -1) : dosed
   return says(liked(seen, "mother", 3), `${refuge.talk!.with}.dosed`)
 }

@@ -38,7 +38,10 @@ export const atHome = <Map extends MapId | undefined>(
 const PEOPLE_AT_FIRST = Object.fromEntries(
   PEOPLE.map((who) => {
     const { at, faces } = POSTS[who]
-    return [who, { ...at, faces, alive: true, trust: 0, hungry: 0, asked: [] }]
+    return [
+      who,
+      { ...at, faces, alive: true, trust: 0, hungry: 0, asked: [], got: [] },
+    ]
   }),
 ) as unknown as Refuge["people"]
 

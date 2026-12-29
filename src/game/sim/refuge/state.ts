@@ -35,6 +35,8 @@ export type Person = Point &
     hungry: number
     /** What one has asked them today. */
     asked: readonly Topic[]
+    /** What they have been given today. */
+    got: readonly Thing[]
     /** They have come to the door, and since when they are away from what they are at. */
     met?: number
   }>

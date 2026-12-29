@@ -124,6 +124,17 @@ const THING_NAMES: Readonly<Record<Thing, string>> = {
 }
 export const thingOf = (thing: Thing): string => THING_NAMES[thing]
 
+/** Why they won't have it. */
+export const refusalOf = (
+  who: PersonId,
+  why: "few" | "fed" | "useless",
+): string => {
+  const name = NAMES[who]
+  if (why === "few") return `${name} needs more than one of those.`
+  if (why === "fed") return `${name} has eaten.`
+  return `${name} has no use for that now.`
+}
+
 const GIVES: Readonly<Record<Thing, string>> = {
   ...{ food: "Give some food", bowl: "Give a hot bowl" },
   ...{ medicine: "Give the medicine", battery: "Give the battery" },
@@ -232,6 +243,9 @@ export const TEXT = {
   again: "Again, from the start",
   ambulance: "Ambulance",
   nothing: "Nothing",
+  belongings: "What you have",
+  dragHere: "Drag something here",
+  close: "close",
 } as const
 
 /** What is said of each at the very end. */

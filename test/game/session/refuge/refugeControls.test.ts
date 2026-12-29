@@ -98,4 +98,14 @@ describe("the controls in the diner", () => {
     look()
     expect(take("interact").choice).toBe("wake")
   })
+
+  it("mark what there is to give too, but no number gives it", () => {
+    const { ask, take, look, controls } = setUp()
+    ask({ ...TALK, choices: ["ask:way", "bye", "give:food"] })
+    look()
+    expect(take("pick3").choice).toBeNull()
+    take("up")
+    expect(controls.cursor()).toBe("give:food")
+    expect(take("interact").choice).toBe("give:food")
+  })
 })

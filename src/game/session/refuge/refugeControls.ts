@@ -1,6 +1,6 @@
 import type { StreetControls } from "@/src/outside/town/session/streetControls"
 import type { Action, Presses } from "@/src/shared/session/devices"
-import type { Said } from "@/src/game/sim/refuge/talk"
+import { isGiving, type Said } from "@/src/game/sim/refuge/talk"
 
 /* What a player does in the diner: they walk about, and stand still to answer who talks to them. */
 
@@ -45,7 +45,8 @@ export const createRefugeControls = ({
     if (!said) return
     const { choices } = said
     const picked = choices[PICKS.indexOf(action)]
-    if (picked) chosen = picked
+    // What is given has no number: it is marked, or dragged.
+    if (picked && !isGiving(picked)) chosen = picked
     if (action === "interact" && age >= READS) chosen = choices[cursor]
     const by =
       Number(action === "down" || action === "answerDown") -

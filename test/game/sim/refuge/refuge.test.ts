@@ -5,8 +5,12 @@ import { TILE } from "@/src/outside/town/sim/place"
 import { mapOf } from "@/src/outside/town/sim/theMap"
 import { whatIn } from "@/src/outside/town/sim/packing"
 import { SHOT } from "@/src/game/sim/refuge/numbers"
-import { PEOPLE, type RefugeState } from "@/src/game/sim/refuge/state"
-import { nearOf, talkOf } from "@/src/game/sim/refuge/talk"
+import {
+  PEOPLE,
+  type RefugeState,
+  type Thing,
+} from "@/src/game/sim/refuge/state"
+import { nearOf, talkOf, whyNot } from "@/src/game/sim/refuge/talk"
 import {
   at,
   begin,
@@ -346,14 +350,48 @@ it("says who is near enough to be talked to, but nobody who is dead", () => {
   expect(nearSon(dead)).not.toBe("son")
 })
 
+describe("what somebody has been given", () => {
+  const gotOf = ({ refuge }: RefugeState, who: "mother" | "mechanic" | "son") =>
+    refuge.people[who].got
+
+  it("is theirs until they have slept", () => {
+    const home = homeWith(begin(), ["metal", "metal", "tins"])
+    expect(gotOf(home, "mechanic")).toEqual([])
+    const given = tell(home, "mechanic", "give:metal", "give:food")
+    expect(gotOf(given, "mechanic")).toEqual(["metal", "metal", "food"])
+    expect(gotOf(sleep(given), "mechanic")).toEqual([])
+  })
+
+  it("is the boy's once it is in him, whoever took the medicine", () => {
+    const talks = talkTo(homeWith(begin(), ["medicine"]), "mother")
+    const starts = choose(talks, "give:medicine")
+    expect(gotOf(starts, "mother")).toEqual([])
+    const done = inject(starts)
+    expect(gotOf(done, "son")).toEqual(["medicine"])
+    expect(gotOf(done, "mother")).toEqual([])
+  })
+
+  it("is only what is of use to them", () => {
+    const home = homeWith(begin(), ["metal", "tins", "tins", "wood"])
+    const why = (who: "mechanic" | "mother", what: Thing, state = home) =>
+      whyNot(state.refuge, who, what)
+    expect(why("mechanic", "food")).toBeNull()
+    expect(why("mechanic", "metal")).toBe("few")
+    expect(why("mother", "wood")).toBe("useless")
+    const fed = tell(home, "mother", "give:food")
+    expect(why("mother", "food", fed)).toBe("fed")
+  })
+})
+
 describe("what one can answer", () => {
   const all = (state: RefugeState, who: "mother" | "mechanic") =>
     talkOf(talkTo(state, who).refuge)!.choices
 
-  it("is little: nobody chats with who has much to give", () => {
+  it("begins with what is said, so that nothing is given by mistake", () => {
     const loaded = homeWith(begin(), ["medicine", "battery", "food"])
     expect(all(loaded, "mother")).toEqual([
-      ...["give:medicine", "lie", "give:battery", "give:food", "bye"],
+      ...["ask:way", "ask:self", "ask:others", "lie", "bye"],
+      ...["give:medicine", "give:battery", "give:food"],
     ])
     for (const who of ["mother", "mechanic"] as const) {
       const empty = all(homeWith(begin(), []), who)

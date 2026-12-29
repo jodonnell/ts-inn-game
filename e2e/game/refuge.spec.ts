@@ -79,7 +79,9 @@ test("the medicine goes into him by hand", async ({ page }) => {
   }
   await open(page, beside(first, people.son))
   await page.keyboard.press("e")
-  await page.getByRole("button", { name: /Hold out your arm/ }).click()
+  await page
+    .getByRole("button", { name: "Medicine" })
+    .dragTo(page.getByRole("list", { name: "Toby" }))
   await expect(page.getByText(/Let go in the light part/)).toBeVisible()
   // It is held only once E has been seen to be up.
   await page.waitForFunction(() => {
@@ -107,6 +109,28 @@ test("the medicine goes into him by hand", async ({ page }) => {
   )
   await expect(page.getByText(/That was nothing/)).toBeVisible()
   await expect(page.getByText("Toby: he's had his medicine")).toBeVisible()
+})
+
+test("one looks at what one has, and gives of it by hand", async ({ page }) => {
+  const home = homeFrom(goOutside(begin()), "home")
+  const { bag, people } = home.refuge
+  const refuge = { ...home.refuge, bag: { ...bag, food: 2, wood: 1 } }
+  const evening = { ...home, refuge }
+  await open(page, beside(evening, people.cook))
+  await page.keyboard.press("Tab")
+  const own = page.getByRole("dialog", { name: "What you have" })
+  await expect(own).toContainText("Food×2")
+  await page.keyboard.press("Tab")
+  await expect(own).toBeHidden()
+  await page.keyboard.press("e")
+  const theirs = page.getByRole("list", { name: "Opal" })
+  await page.getByRole("button", { name: "Wood", exact: true }).dragTo(theirs)
+  await expect(page.getByText(/no use for that/)).toBeVisible()
+  await page.getByRole("button", { name: /^Food/ }).dragTo(theirs)
+  await expect(theirs).toContainText("Food")
+  const left = () =>
+    page.evaluate(() => window.__refugeTestApi!.getState().refuge.bag)
+  expect(await left()).toMatchObject({ food: 1, wood: 1 })
 })
 
 test("one lies down, and hears in the morning who didn't live", async ({

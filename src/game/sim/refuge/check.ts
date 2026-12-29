@@ -15,16 +15,21 @@ import {
   type Is,
 } from "@/src/shared/sim/is"
 import { DAYS, SHOT } from "./numbers"
-import type { Bag, Person, Refuge, Talk, Topic } from "./state"
+import type { Bag, Person, Refuge, Talk, Thing, Topic } from "./state"
 
 /* Whether data from another window is how it stands in the diner. */
 
 const isMany = whole(0, 1000)
 const isTopic = keyOf<Topic>({ way: 0, self: 0, others: 0 })
+const isThing = keyOf<Thing>({
+  ...{ food: 0, bowl: 0, medicine: 0, battery: 0 },
+  ...{ metal: 0, fuel: 0, wood: 0, treat: 0 },
+})
 const isPerson = recordOf<Person>({
   ...{ x: whole(0, 1e7), y: whole(0, 1e7), faces: whole(0, TURN - 1) },
   ...{ alive: isBoolean, trust: whole(-1000, 1000), fed: maybe(isTrue) },
   ...{ hungry: whole(0, DAYS), asked: listOf(isTopic), met: maybe(isStep) },
+  got: listOf(isThing),
 })
 
 export const isTalk = recordOf<Talk>({

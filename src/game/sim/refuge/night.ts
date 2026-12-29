@@ -16,7 +16,7 @@ import {
 const slept = (person: Person): Person => {
   const { fed, met: _, ...rest } = person
   void _
-  return { ...rest, asked: [], hungry: fed ? 0 : person.hungry + 1 }
+  return { ...rest, asked: [], got: [], hungry: fed ? 0 : person.hungry + 1 }
 }
 
 /** The boy without anything against it: he is dead by the morning. */
