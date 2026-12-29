@@ -27,6 +27,8 @@ export type Mind = Point &
     hunts?: true
     /** They have only that. It is missing for who sees and hears, as most do. */
     senses?: Sense
+    /** They are after something that they have noticed, and hurry there. */
+    keen?: true
     /**
      * They sit there, or stand there with something to do, until something gets them away
      * from it. Who is asleep sees nobody, and the others don't look up much.

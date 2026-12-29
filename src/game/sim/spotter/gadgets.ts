@@ -1,3 +1,6 @@
+import type { Sense } from "@/src/outside/combat/sim/raid/state"
+import { farBetween } from "@/src/outside/combat/sim/yard/geometry"
+import type { Foe } from "@/src/outside/combat/sim/yard/state"
 import { drawnTo } from "./hunters"
 import { HUNT } from "./numbers"
 import { GADGETS, gadgetAt, KINDS } from "./places"
@@ -20,6 +23,18 @@ export const soundsIn = ({
   GADGETS.flatMap(({ id, kind }, i) =>
     rang[id] !== undefined && step < rang[id] + KINDS[kind].lasts ? [i] : [],
   )
+
+/** Whether something goes on that this one has the sense for: it comes before all but the walker. */
+export const isLured = (state: SpotterState, foe: Foe) =>
+  soundsIn(state).some((i) => {
+    const { for: all, heard } = KINDS[GADGETS[i].kind]
+    const senses: readonly Sense[] = all
+    return (
+      foe.mind?.senses !== undefined &&
+      senses.includes(foe.mind.senses) &&
+      farBetween(foe, gadgetAt(state.yard.map, i)) <= heard
+    )
+  })
 
 /** What was set off when, with what the pilot asks for in this step, if anything. */
 export const rangWith = (

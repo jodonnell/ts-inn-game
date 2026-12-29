@@ -77,7 +77,7 @@ export const isMind: Is<Mind> = recordOf<Mind>({
     ...{ dozes: 0, wanders: 0, listens: 0, looks: 0, seeks: 0, chases: 0 },
     hunts: 0,
   }),
-  hunts: maybe(isTrue),
+  ...{ hunts: maybe(isTrue), keen: maybe(isTrue) },
   senses: maybe(keyOf<Sense>({ sees: 0, hears: 0, smells: 0 })),
   sits: maybe(keyOf({ awake: 0, asleep: 0, busy: 0 })),
   sure: maybe(whole(0, 100)),

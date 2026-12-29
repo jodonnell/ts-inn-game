@@ -88,7 +88,13 @@ export const Desk = ({
       put(sign, toScreen({ ...place, y: 2.6 }))
       const isAfter = foe.mind?.mood === "chases" || foe.mind?.mood === "seeks"
       const isOnTrail = id === "nose" && goes.trails !== null
-      sign.dataset.after = isAfter ? "yes" : isOnTrail ? "trail" : "no"
+      sign.dataset.after = isAfter
+        ? "yes"
+        : foe.mind?.keen
+          ? "drone"
+          : isOnTrail
+            ? "trail"
+            : "no"
     }
     const at = placeOf(WALKER)
     if (!at) return

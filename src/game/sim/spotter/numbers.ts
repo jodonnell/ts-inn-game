@@ -34,6 +34,8 @@ export const HUNT = {
     /** They leave the woods for what is so near, and no older than this. */
     ...{ bursts: 7 * TILE, fresh: 40 },
   },
+  /** The drone draws who hears or sees it: from so near and so low, and again once it has moved so far. */
+  bait: { heard: 12 * TILE, upTo: 400, moves: TILE / 2 },
   /** Who hunts is called again and again by what goes on sounding. */
   calls: 30,
 } as const

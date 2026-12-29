@@ -97,7 +97,12 @@ export const roaming = (yard: TwistedYard, now: number): TwistedYard => {
   return { ...yard, foes }
 }
 
-const hunterAt = (id: HunterId, at: Point, way: number, now: number): Foe => {
+export const hunterAt = (
+  id: HunterId,
+  at: Point,
+  way: number,
+  now: number,
+): Foe => {
   const { kind, senses } = HUNTERS[id]
   return {
     ...{ x: at.x, y: at.y, kind, way, does: "walks", since: now, ready: now },

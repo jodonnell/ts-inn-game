@@ -4,6 +4,7 @@ import { blockAt } from "@/src/outside/town/sim/map/twisted"
 import { stepStreet } from "@/src/outside/town/sim/stepStreet"
 import { mapOf } from "@/src/outside/town/sim/theMap"
 import type { Inputs } from "@/src/shared/sim/input"
+import { baited } from "./baiting"
 import { stepDrone } from "./drone"
 import { lured, rangWith } from "./gadgets"
 import { roaming, withHunters } from "./hunters"
@@ -63,7 +64,10 @@ export const tickSpotter = (
   const { yard: led, trails } = following(state)
   const stepped = stepStreet(
     map,
-    { yard: roaming(led, state.step), night: state.town!.night! },
+    {
+      yard: roaming(baited(state, led), state.step),
+      night: state.town!.night!,
+    },
     ...([state.step, inputs, hunt.loot.length <= HUNT.edgy] as const),
   )
   const asked = isAsking(state, inputs) ? inReach(state) : undefined

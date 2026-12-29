@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { beginSpotter } from "@/src/game/sim/spotter/begin"
 import { soundsIn } from "@/src/game/sim/spotter/gadgets"
+import { HUNT } from "@/src/game/sim/spotter/numbers"
 import {
   GADGETS,
   gadgetAt,
@@ -20,6 +21,8 @@ import { NO_INPUT } from "@/src/shared/sim/input"
 import type { Point } from "@/src/shared/sim/places"
 
 const TILE = 3200
+/** Too far off for the drone itself to be noticed */
+const BESIDE = HUNT.bait.heard + TILE
 const begun = beginSpotter({ seed: 5, players: ["p1", "p2"] })
 const { map } = begun.yard
 const pressed = { ...NO_INPUT, interactPressed: true }
@@ -64,7 +67,7 @@ describe("what makes a noise from afar", () => {
 
   it("draws who hunts there, if the pilot sets it off and not the walker", () => {
     for (const [gadget] of GADGETS.entries()) {
-      const state = over(gadget, 8 * TILE)
+      const state = over(gadget, BESIDE)
       const at = gadgetAt(map, gadget)
       expect(near(tickSpotter(state, { p2: pressed }), at)).toBe(true)
       expect(near(tickSpotter(state, { p1: pressed }), at)).toBe(false)
@@ -76,7 +79,7 @@ describe("what makes a noise from afar", () => {
     const drawn = new Set<Sense>()
     for (const [gadget, { kind }] of GADGETS.entries())
       for (const sense of senses) {
-        const state = over(gadget, 8 * TILE)
+        const state = over(gadget, BESIDE)
         const it = who(sense, state.yard.foes.it)
         const yard = { ...state.yard, foes: { it } }
         const next = tickSpotter({ ...state, yard }, { p2: pressed })

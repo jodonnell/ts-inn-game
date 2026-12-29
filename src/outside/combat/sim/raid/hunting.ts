@@ -81,10 +81,7 @@ export const hunting = (
   const most = mind.senses ? FEEL.roams : FEEL.most
   if (farBetween(foe, mind.at) < THERE || now - mind.since > most)
     return { ...foe, mind: { ...mind, there: now } }
-  return walksRound(
-    foe,
-    mind.at,
-    FEEL.hunts[isHunter(foe.kind) ? foe.kind : "others"],
-    around,
-  )
+  const speeds = mind.keen ? FEEL.chases : FEEL.hunts
+  const speed = speeds[isHunter(foe.kind) ? foe.kind : "others"]
+  return walksRound(foe, mind.at, speed, around)
 }

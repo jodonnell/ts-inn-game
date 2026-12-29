@@ -193,7 +193,7 @@ export const RAID = {
     leads: 50,
     /** How fast they are after whom they see. Who runs goes 828 in a step. */
     // 6.3 tiles a second, and 3.5
-    chases: { clay: 1000, glazed: 560 },
+    chases: { clay: 1000, glazed: 560, others: 640 },
     /** The same as they look for somebody. */
     hunts: { clay: 520, glazed: 400, others: 400 },
     /**

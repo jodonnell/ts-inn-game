@@ -12,8 +12,10 @@ guiding a friend through a twisted world is fun. It has nothing of the inn, is i
   and the radio are for ears, the car alarm and the siren flash too, for eyes, and stew or glue on a fire is for the nose.
   Whoever has the sense for it goes there, and stays about while it goes on. What is stronger has to rest for longer.
 - **The drone can search things** (◇) from low over them, also with E: crates, cars, cupboards. What is in there stays written
-  on it for who watches, who can't take it. Who walks isn't told by the game, and has to search it as ever. In there are
-  rounds, bandages and now and then a gun: the walker has two hearts, so that a bandage is of use.
+  on it for who watches, who can't take it. Who walks isn't told by the game, and has to search it as ever. In there is
+  all that lies about in the town of the inn. The walker has two hearts, so that a bandage is of use.
+- **The drone is bait:** low down, who hears follows it when it is near, and who sees does when it is before them. They can do
+  nothing to it, and let it be as soon as they notice the walker, or for something that it has set off.
 - **Three hunt the walker,** each by one sense, which the pilot sees written over them. None has any idea of where the walker is
   until it notices them, and whoever is right beside one is noticed by any. Shot ones come back from far away.
   - _The nose_ is there from 20 seconds on. It goes to and fro in the woods until it gets a whiff of where the walker went
