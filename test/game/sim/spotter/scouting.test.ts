@@ -1,9 +1,15 @@
 import { describe, expect, it } from "vitest"
 import { DRONE } from "@/src/game/sim/spotter/drone"
 import { GADGETS, gadgetAt } from "@/src/game/sim/spotter/places"
-import { inReach, seenIn } from "@/src/game/sim/spotter/scouting"
+import {
+  inReach,
+  isVital,
+  neededIn,
+  seenIn,
+} from "@/src/game/sim/spotter/scouting"
 import type { SpotterState } from "@/src/game/sim/spotter/state"
 import { tickSpotter } from "@/src/game/sim/spotter/tick"
+import type { LootId } from "@/src/outside/town/sim/place"
 import { mapOf } from "@/src/outside/town/sim/theMap"
 import { NO_INPUT } from "@/src/shared/sim/input"
 import { middleOf, type Point } from "@/src/shared/sim/places"
@@ -82,5 +88,34 @@ describe("searching from the drone", () => {
     const done = played(tickSpotter(start, pressed), LONG)
     expect(inReach(done)?.spot).not.toBe(spot.id)
     expect(done.hunt.rang).toEqual({})
+  })
+})
+
+describe("what somebody in the diner needs", () => {
+  const found = (state: SpotterState, lies: readonly LootId[]) => {
+    const known = { [spot.id]: { shown: lies.length, took: 0 } }
+    const town = {
+      ...state.town!,
+      night: { ...night, lies: { [spot.id]: lies } },
+    }
+    return neededIn({ ...state, town, hunt: { ...state.hunt, known } }, spot.id)
+  }
+  const all = ["cartridges", "medicine", "battery", "tins", "wood"] as const
+
+  it("is told from all else that was found", () => {
+    expect(found(begun, all)).toEqual(["medicine", "battery", "tins", "wood"])
+    expect(neededIn(begun, spot.id)).toEqual([])
+  })
+
+  it("is vital if one of it is enough, and it is rare", () => {
+    expect(found(begun, all).filter(isVital)).toEqual(["medicine", "battery"])
+  })
+
+  it("is only what still helps", () => {
+    const { refuge } = begun
+    const helped = { ...refuge, dosed: true, machine: "tonight" } as const
+    expect(found({ ...begun, refuge: { ...refuge, ...helped } }, all)).toEqual([
+      ...["tins", "wood"],
+    ])
   })
 })

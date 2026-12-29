@@ -1,3 +1,5 @@
+import { GOOD_FOR } from "@/src/game/sim/refuge/numbers"
+import type { Thing } from "@/src/game/sim/refuge/state"
 import { farBetween } from "@/src/outside/combat/sim/yard/geometry"
 import { FOUND } from "@/src/outside/town/sim/gives"
 import { NIGHT } from "@/src/outside/town/sim/numbers"
@@ -26,6 +28,28 @@ export const seenIn = (
     isDone: known.shown >= all.length,
   }
 }
+
+/** What of that somebody in the diner needs now, as the list of the pilot says. */
+export const neededIn = (
+  state: SpotterState,
+  id: string,
+): readonly LootId[] => {
+  const { people, dosed, warm, machine } = state.refuge
+  const needs: readonly Thing[] = [
+    ...(["food", "wood"] as const),
+    ...(people.son.alive && !dosed && !warm ? (["medicine"] as const) : []),
+    ...(machine === "dead" ? (["battery", "fuel", "metal"] as const) : []),
+  ]
+  return (seenIn(state, id)?.what ?? []).filter((each) => {
+    const [what] = GOOD_FOR[each] ?? []
+    return what !== undefined && needs.includes(what)
+  })
+}
+
+const VITAL: readonly Thing[] = ["medicine", "battery", "fuel"]
+/** Whether one of it is all that somebody needs, and there is little of it: so one looks out for that. */
+export const isVital = (each: LootId): boolean =>
+  VITAL.some((what) => GOOD_FOR[each]?.[0] === what)
 
 type InReach = Readonly<
   { spot: string; gadget?: undefined } | { gadget: string; spot?: undefined }

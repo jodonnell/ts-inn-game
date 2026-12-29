@@ -1,10 +1,11 @@
 import { useRef, useState } from "react"
 import { DRONE, type Drone } from "@/src/game/sim/spotter/drone"
 import { GADGETS, gadgetAt, NAMES } from "@/src/game/sim/spotter/places"
-import { seenIn } from "@/src/game/sim/spotter/scouting"
+import { isVital, neededIn, seenIn } from "@/src/game/sim/spotter/scouting"
 import { HUNTER_IDS, HUNTERS } from "@/src/game/sim/spotter/hunters"
 import { walkerOf } from "@/src/game/sim/spotter/seats"
 import type { SpotterState } from "@/src/game/sim/spotter/state"
+import { farBetween } from "@/src/outside/combat/sim/yard/geometry"
 import { BLOCKS, toWorld } from "@/src/outside/town/sim/map/twisted"
 import { mapOf } from "@/src/outside/town/sim/theMap"
 import type { StreetPlaying } from "@/src/outside/town/ui/StreetYardHud"
@@ -83,8 +84,15 @@ export const Desk = ({
     GADGETS.forEach(({ id }, i) =>
       put(spots.current.get(id), toScreen(onGround(gadgetAt(map, i)))),
     )
-    for (const each of mapOf(map).spots)
-      put(things.current.get(each.id), toScreen(onGround(middleOf(each))))
+    for (const each of mapOf(map).spots) {
+      const sign = things.current.get(each.id)
+      if (!sign) continue
+      const at = middleOf(each)
+      put(sign, toScreen(onGround(at)))
+      // All that is in there is only read from right over it.
+      sign.dataset.under =
+        farBetween(at, goes.drone) < DRONE.searches ? "yes" : "no"
+    }
     for (const id of HUNTER_IDS) {
       const sign = hunters.current.get(id)
       if (!sign) continue
@@ -116,14 +124,38 @@ export const Desk = ({
   const { yard, hunt } = state
   /** Up high there would only be too many of them. */
   const isLow = hunt.drone.up <= DRONE.reachesFrom
-  /** What is in there, as far as they know. */
+  const vitalIn = (id: string) => neededIn(state, id).filter(isVital)
+  /** What is in there, as far as they know: first what somebody needs. */
   const foundIn = (id: string) => {
     const seen = seenIn(state, id)
     if (!seen) return "◇"
-    const what = seen.what.map((each) => LOOT_WORDS[each])
-    if (hunt.scouts === id && !seen.isDone) what.push("searching…")
-    else if (!seen.isDone) what.push("?")
-    return what.length > 0 ? what.join(", ") : "empty"
+    const vital = vitalIn(id)
+    const needed = neededIn(state, id).filter((each) => !vital.includes(each))
+    const others = seen.what.filter(
+      (each) => !vital.includes(each) && !needed.includes(each),
+    )
+    const goesOn = seen.isDone ? "" : hunt.scouts === id ? "searching…" : "?"
+    return (
+      <>
+        {vital.length > 0 && (
+          <strong>{vital.map((each) => LOOT_WORDS[each]).join(", ")}</strong>
+        )}
+        {needed.length > 0 && (
+          <span className="needed">
+            {needed.map((each) => LOOT_WORDS[each]).join(", ")}
+          </span>
+        )}
+        {others.length > 0 && (
+          <>
+            <span className="others">
+              {others.map((each) => LOOT_WORDS[each]).join(", ")}
+            </span>
+            <span className="more">+{others.length}</span>
+          </>
+        )}
+        {goesOn || (seen.what.length === 0 && "empty")}
+      </>
+    )
   }
   const [first] = useState(yard.map)
   const does = GADGETS.find(({ id }) => id === gadget)?.does
@@ -149,11 +181,14 @@ export const Desk = ({
           ◉
         </b>
       ))}
-      {isLow &&
-        mapOf(yard.map).spots.map(({ id }) => (
+      {mapOf(yard.map)
+        // From up high only what is vital
+        .spots.filter(({ id }) => isLow || vitalIn(id).length > 0)
+        .map(({ id }) => (
           <b
             className={id === spot ? "thing near" : "thing"}
             data-known={hunt.known[id] ? true : undefined}
+            data-is-high={!isLow}
             key={id}
             ref={(element) => void things.current.set(id, element)}
           >

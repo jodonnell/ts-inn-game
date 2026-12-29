@@ -74,6 +74,28 @@
   font-size: 0.85rem;
   background: rgb(0 0 0 / 0.65);
 }
+.spotter-desk .thing strong {
+  color: #ffd45e;
+}
+.spotter-desk .thing .needed {
+  color: #e8f0ea;
+}
+.spotter-desk .thing > * + * {
+  margin-left: 0.6em;
+}
+/* All of it only from right over it, or nobody could read any. */
+.spotter-desk .thing[data-under="yes"] .more,
+.spotter-desk .thing:not([data-under="yes"]) .others,
+.spotter-desk .thing[data-is-high="true"] :is(.more, .others, .needed) {
+  display: none;
+}
+.spotter-desk .thing[data-under="yes"] {
+  z-index: 1;
+}
+.spotter-desk .thing[data-is-high="true"] {
+  z-index: 1;
+  font-size: 0.8rem;
+}
 .spotter-desk .hunter {
   color: #e2483a;
 }
