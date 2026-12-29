@@ -1,0 +1,136 @@
+import { describe, expect, it } from "vitest"
+import { beginSpotter } from "@/src/game/sim/spotter/begin"
+import { createHelper, withHelper } from "@/src/game/sim/spotter/helper/helper"
+import type { SpotterState } from "@/src/game/sim/spotter/state"
+import { tickSpotter } from "@/src/game/sim/spotter/tick"
+import { farBetween } from "@/src/outside/combat/sim/yard/geometry"
+import { CROSSINGS, STATION, blockAt } from "@/src/outside/town/sim/map/twisted"
+import { mapOf } from "@/src/outside/town/sim/theMap"
+import { NO_INPUT } from "@/src/shared/sim/input"
+import { middleOf } from "@/src/shared/sim/places"
+import { beginOut } from "../out"
+
+const TILE = 3200
+const LONG = 20 * 700
+
+/** Both jobs done by helpers, or one of them by nobody, until it is over or as is asked. */
+const played = (
+  start: SpotterState,
+  helpers: readonly ReturnType<typeof createHelper>[],
+  isOver: (state: SpotterState) => boolean,
+  most = LONG,
+): SpotterState => {
+  let state = start
+  for (let i = 0; i < most && !isOver(state); i += 1)
+    state = tickSpotter(
+      state,
+      Object.fromEntries(helpers.map((each) => [each.id, each.input(state)])),
+    )
+  return state
+}
+const isIn = ({ refuge }: SpotterState) => refuge.phase !== "out"
+const alone = (state: SpotterState): SpotterState => ({
+  ...state,
+  // Nobody hunts for a long while
+  refuge: { ...state.refuge, since: state.step + 1e6 },
+  hunt: { ...state.hunt, shiftsFrom: 1e6 },
+})
+
+describe("a helper who walks", () => {
+  it("fetches what the pilot has found, and brings it home", () => {
+    const helper = createHelper("p1")
+    const over = played(alone(beginOut(2)), [helper, createHelper("p2")], isIn)
+    expect(over.refuge.phase).toBe("evening")
+    expect(over.refuge.fell).toBeUndefined()
+    const { bag } = over.refuge
+    expect(Object.values(bag).some((many) => many > 0)).toBe(true)
+  })
+
+  it("goes where they are sent", () => {
+    const helper = createHelper("p1")
+    const start = alone(beginOut())
+    const { p1 } = start.yard.fighters
+    const to = CROSSINGS.toSorted(
+      (one, other) => farBetween(p1, one) - farBetween(p1, other),
+    )[2]
+    helper.send(to, start)
+    const isThere = ({ yard }: SpotterState) =>
+      yard.fighters.p1 && farBetween(yard.fighters.p1, to) < 2 * TILE
+    expect(isThere(played(start, [helper], isThere, 1200))).toBe(true)
+  })
+
+  it("waits to be told where to go, as they know of nothing", () => {
+    const helper = createHelper("p1")
+    const start = alone(beginOut())
+    const later = played(start, [helper], () => false, 200)
+    const { p1 } = later.yard.fighters
+    expect(farBetween(p1, start.yard.fighters.p1)).toBeLessThan(TILE)
+    expect(helper.says(later)).toEqual({ line: "waits" })
+  })
+
+  it("comes home once they are called", () => {
+    const helper = createHelper("p1")
+    const start = alone(beginOut())
+    helper.send(CROSSINGS[0], start)
+    const away = played(
+      start,
+      [helper],
+      ({ yard }) =>
+        farBetween(yard.fighters.p1, start.yard.fighters.p1) > 20 * TILE,
+      1200,
+    )
+    expect(away.refuge.phase).toBe("out")
+    helper.send("home", away)
+    expect(helper.says(away)?.line).toBe("comesHome")
+    expect(played(away, [helper], isIn, 1500).refuge.phase).toBe("evening")
+  })
+})
+
+describe("a helper who flies", () => {
+  it("looks into things, and says where there is what is needed", () => {
+    const helper = createHelper("p2")
+    const start = alone(beginOut(2))
+    const found = played(
+      start,
+      [helper],
+      (state) => helper.says(state)?.line === "found",
+      4000,
+    )
+    expect(Object.keys(found.hunt.known).length).toBeGreaterThan(0)
+    const said = helper.says(found)!
+    const { map } = found.yard
+    const spot = mapOf(map).spots.find(
+      (each) => farBetween(middleOf(each), said.at!) < 1,
+    )!
+    expect(found.town!.night!.lies[spot.id]).toContain(said.what)
+    expect(said.block).toBe(blockAt(map, said.at!))
+  })
+
+  it("warns of who is near before all else", () => {
+    const helper = createHelper("p2")
+    const state = tickSpotter({ ...beginOut(), step: 3000 }, {})
+    const { p1 } = state.yard.fighters
+    const { ears } = state.yard.foes
+    const foes = { ears: { ...ears, x: p1.x + 8 * TILE, y: p1.y } }
+    const near = { ...state, yard: { ...state.yard, foes } }
+    expect(helper.says(near)).toEqual({
+      ...{ line: "hears", at: { x: foes.ears.x, y: foes.ears.y } },
+    })
+  })
+})
+
+describe("in the diner", () => {
+  it("a helper has always eaten, and takes none of what there is", () => {
+    const { own, ...state } = beginSpotter({ seed: 5, players: ["p1", "p2"] })
+    const hungry = { ...state, own: { ...own, p2: { ate: false } } }
+    expect(withHelper(hungry, "p2").own.p2.ate).toBe(true)
+    expect(withHelper(hungry, "p2").refuge).toEqual(state.refuge)
+  })
+
+  it("a helper stays where they are, and says nothing", () => {
+    const helper = createHelper("p2")
+    const state = beginSpotter({ seed: 5, players: ["p1", "p2"] })
+    expect(helper.input(state)).toEqual(NO_INPUT)
+    expect(helper.says(state)).toBeNull()
+  })
+})

@@ -1,0 +1,170 @@
+import type { PilotInput } from "@/src/game/sim/spotter/input"
+import { restsFor } from "@/src/game/sim/spotter/gadgets"
+import { HUNT } from "@/src/game/sim/spotter/numbers"
+import { GADGETS, gadgetAt, KINDS } from "@/src/game/sim/spotter/places"
+import {
+  inReach,
+  isVital,
+  neededIn,
+  seenIn,
+} from "@/src/game/sim/spotter/scouting"
+import { walkerOf } from "@/src/game/sim/spotter/seats"
+import type { SpotterState } from "@/src/game/sim/spotter/state"
+import type { Sense } from "@/src/outside/combat/sim/raid/state"
+import { farBetween } from "@/src/outside/combat/sim/yard/geometry"
+import type { Foe } from "@/src/outside/combat/sim/yard/state"
+import { blockAt } from "@/src/outside/town/sim/map/twisted"
+import type { Spot } from "@/src/outside/town/sim/place"
+import { mapOf } from "@/src/outside/town/sim/theMap"
+import { NO_INPUT, type Direction } from "@/src/shared/sim/input"
+import { middleOf, type Point } from "@/src/shared/sim/places"
+import type { Says } from "./state"
+
+/*
+ * A helper who flies the drone while the player walks. They look into what is near the walker,
+ * draw away who gets close, and say what a friend would. They know what any pilot sees, and
+ * everything of it is worked out anew from that in each step.
+ */
+
+const TILE = 3200
+/** Somebody that near is drawn away, and that near the walker is told. */
+const [MINDS, WARNS] = [22 * TILE, 14 * TILE]
+/** What is set off so near to the walker would draw them there. */
+const TOO_NEAR = 10 * TILE
+/** How high it flies: where it isn't noticed, or right where it is. */
+const [HIGH, LOW] = [430, 380]
+/** So near is as good as there, along each axis. */
+const THERE = 1.2 * TILE
+/** It asks for something every so many steps. */
+const ASKS = 4
+
+const walkerIn = (state: SpotterState) => state.yard.fighters[walkerOf(state)]
+/** Who hunts, from the nearest to the walker on, no further than that. */
+const near = (state: SpotterState, most: number): readonly Foe[] => {
+  const walker = walkerIn(state)
+  return Object.values(state.yard.foes)
+    .filter((foe) => farBetween(foe, walker) < most)
+    .toSorted(
+      (one, other) => farBetween(one, walker) - farBetween(other, walker),
+    )
+}
+const isAfter = ({ mind }: Foe) => mind?.mood === "chases"
+/** Whether this one is on the way to the walker. */
+const isOn = (state: SpotterState, foe: Foe) =>
+  isAfter(foe) || (foe.mind?.senses === "smells" && state.hunt.trails !== null)
+
+/** What would draw this one away from the walker, the nearest to the drone. */
+const lureFor = (state: SpotterState, foe: Foe): Point | undefined => {
+  const { hunt, yard } = state
+  const walker = walkerIn(state)
+  return GADGETS.map((gadget, i) => ({ gadget, at: gadgetAt(yard.map, i) }))
+    .filter(({ gadget, at }) => {
+      const kind = KINDS[gadget.kind]
+      const senses: readonly Sense[] = kind.for
+      return (
+        restsFor(state, gadget) === 0 &&
+        foe.mind?.senses !== undefined &&
+        senses.includes(foe.mind.senses) &&
+        farBetween(at, walker) > TOO_NEAR &&
+        farBetween(at, foe) < kind.heard
+      )
+    })
+    .toSorted(
+      (one, other) =>
+        farBetween(one.at, hunt.drone) - farBetween(other.at, hunt.drone),
+    )[0]?.at
+}
+
+/** Beside who follows the drone, on the side away from the walker. */
+const baitFor = (state: SpotterState, foe: Foe): Point => {
+  const walker = walkerIn(state)
+  const far = farBetween(foe, walker) || 1
+  const isNoticed = farBetween(foe, state.hunt.drone) < HUNT.bait.heard / 2
+  const by = (isNoticed ? 9 : 3) * TILE
+  return {
+    x: foe.x + ((foe.x - walker.x) / far) * by,
+    y: foe.y + ((foe.y - walker.y) / far) * by,
+  }
+}
+
+/** What to look into next: near the drone and near the walker. */
+const nextSpot = (state: SpotterState): Spot | undefined => {
+  const { yard, hunt } = state
+  const { spots } = mapOf(yard.map)
+  const looksInto = spots.find(({ id }) => id === hunt.scouts)
+  if (looksInto) return looksInto
+  const walker = walkerIn(state)
+  const far = (spot: Spot) =>
+    farBetween(middleOf(spot), hunt.drone) +
+    0.7 * farBetween(middleOf(spot), walker)
+  return spots
+    .filter(
+      (spot) =>
+        !seenIn(state, spot.id)?.isDone &&
+        blockAt(yard.map, middleOf(spot)) > 0,
+    )
+    .toSorted((one, other) => far(one) - far(other))[0]
+}
+
+const flownTo = (
+  { hunt: { drone }, step }: SpotterState,
+  to: Point,
+  high: number,
+  isAsking: boolean,
+): PilotInput => {
+  const towards = (by: number): Direction =>
+    Math.abs(by) <= THERE ? 0 : by > 0 ? 1 : -1
+  const up = high - drone.up
+  return {
+    ...NO_INPUT,
+    ...{ moveX: towards(to.x - drone.x), moveY: towards(to.y - drone.y) },
+    interactPressed: isAsking && step % ASKS === 0,
+    ...(Math.abs(up) > 20 && { climbs: up > 0 ? (1 as const) : (-1 as const) }),
+  }
+}
+
+export const flies = (state: SpotterState): PilotInput => {
+  const reached = inReach(state)
+  const [first] = near(state, MINDS)
+  const danger = near(state, MINDS).find((foe) => isOn(state, foe))
+  const lure = danger && lureFor(state, danger)
+  if (lure) return flownTo(state, lure, HIGH, reached?.gadget !== undefined)
+  const baited = first && !isOn(state, first) && first.mind?.senses !== "smells"
+  if (baited) return flownTo(state, baitFor(state, first), LOW, false)
+  const spot = nextSpot(state)
+  if (spot)
+    return flownTo(
+      ...([state, middleOf(spot), HIGH] as const),
+      // Whatever is nearest there is as good.
+      state.hunt.scouts === null && reached?.spot !== undefined,
+    )
+  return flownTo(state, walkerIn(state), HIGH, false)
+}
+
+/** What the walker is told now: first who is near, then where there is what somebody needs. */
+export const saysOfFlight = (state: SpotterState): Says => {
+  const [first] = near(state, WARNS)
+  if (first) {
+    const line = isAfter(first) ? "after" : (first.mind?.senses ?? "after")
+    const isLost = line === "smells" && state.hunt.trails === null
+    if (!isLost) return { line, at: { x: first.x, y: first.y } }
+  }
+  const walker = walkerIn(state)
+  const [found] = mapOf(state.yard.map)
+    .spots.flatMap((spot) => {
+      const needed = neededIn(state, spot.id)
+      const what = needed.find(isVital) ?? needed[0]
+      const at = middleOf(spot)
+      return what === undefined
+        ? []
+        : [{ what, at, far: farBetween(at, walker) }]
+    })
+    .toSorted(
+      (one, other) =>
+        Number(isVital(other.what)) - Number(isVital(one.what)) ||
+        one.far - other.far,
+    )
+  if (!found) return { line: "looks" }
+  const { what, at } = found
+  return { line: "found", what, at, block: blockAt(state.yard.map, at) }
+}
