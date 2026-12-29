@@ -26,6 +26,30 @@
     repeating-linear-gradient(rgb(0 0 0 / 0.22) 0 1px, transparent 1px 3px),
     radial-gradient(transparent 55%, rgb(0 0 0 / 0.6));
 }
+/* Hardly anything is seen while it lies there. */
+.spotter-desk .down {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  margin: 0;
+  background:
+    repeating-linear-gradient(
+      rgb(255 255 255 / 0.05) 0 2px,
+      transparent 2px 5px
+    ),
+    rgb(4 7 8 / 0.8);
+  color: #e2483a;
+  font: 2.2rem monospace;
+  letter-spacing: 0.2em;
+  text-align: center;
+  pointer-events: none;
+}
+.spotter-desk .down small {
+  color: #b8c8c0;
+  font-size: 1rem;
+  letter-spacing: 0.08em;
+}
 /* Right under the drone */
 .spotter-desk .cross {
   position: fixed;

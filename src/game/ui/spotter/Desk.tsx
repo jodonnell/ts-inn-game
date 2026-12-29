@@ -52,6 +52,8 @@ export type DeskProps = Readonly<{
   /** What can be set off from here, if anything, and for how many seconds it still rests. */
   gadget?: string
   wait: number
+  /** For how many seconds the drone lies there yet, or zero. */
+  lies: number
   /** What could be searched from here. */
   spot?: string
   setOff: () => void
@@ -66,6 +68,7 @@ export const Desk = ({
   air,
   gadget,
   wait,
+  lies,
   spot,
   setOff,
   send,
@@ -204,6 +207,12 @@ export const Desk = ({
       <h1>
         <b>● REC</b> DRONE {high} m
       </h1>
+      {lies > 0 && (
+        <p className="down" role="status">
+          DRONE DOWN
+          <small>back up in {lies} s</small>
+        </p>
+      )}
       {air !== null && (
         <p className="air" data-is-short={air <= SHORT}>
           THEIR AIR {clockText(air)}

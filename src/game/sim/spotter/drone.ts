@@ -18,6 +18,8 @@ export type Drone = Point &
     up: number
     /** How far it goes in each step. */
     goes: Point & Readonly<{ up: number }>
+    /** It was knocked down: for so many steps it lies there, and then can't be hit yet. */
+    down?: number
   }>
 
 export const DRONE = {
@@ -35,6 +37,11 @@ export const DRONE = {
   reachesFrom: 650,
   /** and so near to look into something. */
   searches: 4 * TILE,
+  /** It lies there for so long once it was hit, and nobody hits it again for a while after that. */
+  // 15 seconds, and 3
+  ...{ lies: 300, spared: 60 },
+  /** and falls so far in each step. */
+  falls: 80,
   /** How large all looks from the ground and from the top: 1 is what the walker sees. */
   zoom: { low: 1.05, high: 0.095 },
 } as const
@@ -42,6 +49,11 @@ export const DRONE = {
 export const beginDrone = ({ x, y }: Point): Drone => ({
   ...{ x, y, up: DRONE.starts, goes: { x: 0, y: 0, up: 0 } },
 })
+
+export const isDown = ({ down = 0 }: Drone): boolean => down > DRONE.spared
+/** For how many steps it lies there yet. */
+export const liesFor = ({ down = 0 }: Drone): number =>
+  Math.max(0, down - DRONE.spared)
 
 /** Each bit further up makes all smaller by the same share. */
 export const zoomAt = (up: number) =>
@@ -55,7 +67,15 @@ const nearer = (from: number, to: number) => {
 const within = (value: number, most: number) =>
   Math.max(0, Math.min(most, value))
 
-export const stepDrone = (
+export const stepDrone = (before: Drone, input: PilotInput): Drone => {
+  const { down = 0, ...drone } = before
+  const left = down > 1 && { down: down - 1 }
+  if (!isDown(before)) return { ...flown(drone, input), ...left }
+  const up = Math.max(0, drone.up - DRONE.falls)
+  return { ...drone, up, goes: { x: 0, y: 0, up: 0 }, ...left }
+}
+
+const flown = (
   { x, y, up, goes }: Drone,
   { moveX, moveY, climbs }: PilotInput,
 ): Drone => {

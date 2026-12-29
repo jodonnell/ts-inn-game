@@ -6,6 +6,7 @@ import {
   KINDS,
   type GadgetKind,
 } from "@/src/game/sim/spotter/places"
+import { isDown } from "@/src/game/sim/spotter/drone"
 import type { SpotterState } from "@/src/game/sim/spotter/state"
 import { STEPS_PER_SECOND } from "@/src/shared/sim/pace"
 import type { Point } from "@/src/shared/sim/places"
@@ -151,7 +152,28 @@ const rumble = (context: AudioContext, to: AudioNode) => {
   own.stop(now + 2.9)
 }
 
+/** The drone, as it is hit and falls */
+const crash = (context: AudioContext, to: AudioNode, loud: number) => {
+  const now = context.currentTime
+  for (const [wave, from, until, by] of [
+    ["sawtooth", 900, 70, 0.5],
+    ["square", 140, 40, 0.18],
+  ] as const) {
+    const own = context.createOscillator()
+    const gain = context.createGain()
+    own.type = wave
+    own.frequency.setValueAtTime(from, now)
+    own.frequency.exponentialRampToValueAtTime(until, now + by)
+    gain.gain.setValueAtTime(0.25 * loud, now)
+    gain.gain.linearRampToValueAtTime(0, now + by)
+    own.connect(gain).connect(to)
+    own.start()
+    own.stop(now + by)
+  }
+}
+
 export const createSounds = () => {
+  let wasDown = false
   const playing = new Map<string, Playing>()
   let map: string | null = null
   return {
@@ -162,6 +184,10 @@ export const createSounds = () => {
       const to = Howler.masterGain
       if (map !== null && map !== state.yard.map) rumble(context, to)
       ;({ map } = state.yard)
+      const { drone } = state.hunt
+      if (isDown(drone) && !wasDown)
+        crash(context, to, heardAt(ear, drone).loud)
+      wasDown = isDown(drone)
       const now = new Set<string>()
       for (const i of soundsIn(state)) {
         const { id, kind } = GADGETS[i]

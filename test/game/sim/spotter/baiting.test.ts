@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest"
-import { DRONE } from "@/src/game/sim/spotter/drone"
+import { DRONE, isDown } from "@/src/game/sim/spotter/drone"
+import { stateOf } from "@/src/game/sim/spotter/check"
+import { HUNT } from "@/src/game/sim/spotter/numbers"
+import { inReach } from "@/src/game/sim/spotter/scouting"
 import { hunterAt, type HunterId } from "@/src/game/sim/spotter/hunters"
 import { GADGETS, gadgetAt } from "@/src/game/sim/spotter/places"
 import type { SpotterState } from "@/src/game/sim/spotter/state"
@@ -92,5 +95,70 @@ describe("the drone as bait", () => {
         GADGETS.findIndex(({ id }) => id === "station"),
       ),
     )
+  })
+})
+
+describe("a drone that is hit", () => {
+  const flies = { ...NO_INPUT, moveX: 1 as const, climbs: 1 as const }
+  const after = (state: SpotterState, steps: number, input = NO_INPUT) => {
+    let next = state
+    for (let i = 0; i < steps; i += 1) next = tickSpotter(next, { p2: input })
+    return next
+  }
+  /** They are after the walker already. */
+  const chasing = (state: SpotterState): SpotterState => {
+    const { eyes } = state.yard.foes
+    const mind = { ...eyes.mind!, mood: "chases" as const }
+    const foes = { eyes: { ...eyes, mind } }
+    return { ...state, yard: { ...state.yard, foes } }
+  }
+  const hit = () => after(near("ears", 1), 3)
+
+  it("is knocked down by who follows it, once they are at it", () => {
+    expect(isDown(near("ears", 1).hunt.drone)).toBe(false)
+    expect(isDown(hit().hunt.drone)).toBe(true)
+    expect(isDown(after(near("eyes", 1), 3).hunt.drone)).toBe(true)
+  })
+
+  it("is left alone from high up, by the nose, and for the walker", () => {
+    for (const state of [
+      near("ears", 1, { up: HUNT.bait.upTo + 100 }),
+      near("nose", 1),
+      chasing(near("eyes", 1, { walker: 3 })),
+    ])
+      expect(isDown(after(state, 3).hunt.drone)).toBe(false)
+  })
+
+  it("lies there for a while whatever the pilot does, and flies again", () => {
+    const down = hit()
+    const lies = after(down, DRONE.lies - 10, flies)
+    expect(isDown(lies.hunt.drone)).toBe(true)
+    expect(lies.hunt.drone).toMatchObject({ up: 0 })
+    expect(inReach(lies)).toBeUndefined()
+    const { x, y } = lies.hunt.drone
+    const flown = after(lies, 40, flies).hunt.drone
+    expect(isDown(flown)).toBe(false)
+    expect(flown.up).toBeGreaterThan(0)
+    expect([flown.x, flown.y]).not.toEqual([x, y])
+  })
+
+  it("draws nobody while it lies there, and isn't hit as it gets up", () => {
+    const down = hit()
+    const { ears } = near("ears", 1).yard.foes
+    const fresh = { ...down, yard: { ...down.yard, foes: { ears } } }
+    expect(after(fresh, 5).yard.foes.ears.mind?.keen).toBeUndefined()
+    let state = after(down, DRONE.lies - 5, flies)
+    for (let i = 0; i < 25; i += 1) {
+      const { x, y } = state.hunt.drone
+      const foes = { ears: { ...ears, x, y } }
+      state = after({ ...state, yard: { ...state.yard, foes } }, 1, flies)
+    }
+    expect(isDown(state.hunt.drone)).toBe(false)
+    expect(state.hunt.drone.up).toBeGreaterThan(HUNT.bait.upTo / 2)
+  })
+
+  it("comes over the network as it lies there", () => {
+    const down = hit()
+    expect(stateOf(JSON.parse(JSON.stringify(down)))).toEqual(down)
   })
 })

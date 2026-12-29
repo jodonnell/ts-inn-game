@@ -8,7 +8,7 @@ import {
   SphereGeometry,
   type Material,
 } from "three"
-import { DRONE } from "@/src/game/sim/spotter/drone"
+import { DRONE, isDown } from "@/src/game/sim/spotter/drone"
 import { soundsIn } from "@/src/game/sim/spotter/gadgets"
 import { GADGETS, gadgetAt, KINDS } from "@/src/game/sim/spotter/places"
 import { walkerOf } from "@/src/game/sim/spotter/seats"
@@ -63,10 +63,12 @@ const createDrone = (material: Material) => {
     group,
     /** `isShown` says whether it is over who looks, and not flown by them. */
     show(
-      { x, y, up }: SpotterState["hunt"]["drone"],
+      drone: SpotterState["hunt"]["drone"],
       seconds: number,
       isShown: boolean,
     ) {
+      const { x, y, up } = drone
+      const isLying = isDown(drone)
       body.visible = isShown
       const share = at && isShown ? 1 - Math.exp(-9 * seconds) : 1
       const from = at ?? { x, y, up }
@@ -77,12 +79,12 @@ const createDrone = (material: Material) => {
       }
       const high = at.up / DRONE.top
       const now = performance.now() / 1000
-      body.position.set(at.x / TILE, 3 + high * 30, at.y / TILE)
-      body.rotation.y = now * 0.4
-      lamp.visible = now % 1 < 0.5
+      body.position.set(at.x / TILE, isLying ? 0.1 : 3 + high * 30, at.y / TILE)
+      body.rotation.set(0, isLying ? 0.7 : now * 0.4, isLying ? 0.5 : 0)
+      lamp.visible = now % (isLying ? 0.25 : 1) < (isLying ? 0.12 : 0.5)
       beam.position.set(at.x / TILE, 0.06, at.y / TILE)
       beam.scale.setScalar(1.5 + high * 9)
-      beamLook.opacity = 0.34 * (1 - high) ** 2
+      beamLook.opacity = isLying ? 0 : 0.34 * (1 - high) ** 2
       group.updateMatrixWorld(true)
     },
     dispose() {

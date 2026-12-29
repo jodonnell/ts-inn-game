@@ -1,5 +1,6 @@
 import { useMemo, useSyncExternalStore } from "react"
 import type { RefugeControls } from "@/src/game/session/refuge/refugeControls"
+import { liesFor } from "@/src/game/sim/spotter/drone"
 import { restsFor } from "@/src/game/sim/spotter/gadgets"
 import { GADGETS } from "@/src/game/sim/spotter/places"
 import { inReach } from "@/src/game/sim/spotter/scouting"
@@ -64,6 +65,8 @@ type Shown = Readonly<{
   /** In seconds */
   wait: number
   air: number | null
+  /** For how many seconds the drone lies there yet: zero while it flies. */
+  lies: number
 }>
 const airOf = (state: SpotterState): number | null => {
   const { yard, town } = state
@@ -98,6 +101,7 @@ const createShown = (
       ...{ isOut: refuge.phase === "out", map: yard.map, air: airOf(state) },
       ...{ high: heightOf(hunt.drone), gadget: gadget?.id },
       ...{ spot: near?.spot, known: `${hunt.scouts} ${known}` },
+      lies: Math.ceil(liesFor(hunt.drone) / STEPS_PER_SECOND),
       wait: gadget ? Math.ceil(restsFor(state, gadget) / STEPS_PER_SECOND) : 0,
     }
     const before = last
@@ -123,12 +127,12 @@ export const SpotterApp = ({
   const own = useMemo(() => () => asOne(now(), playerId), [now, playerId])
   const { isOut, flies, said, tells, told, friendAte, ...desk } =
     useSyncExternalStore(watch, getShown)
-  const { wait, high, gadget, spot, air } = desk
+  const { wait, high, gadget, spot, air, lies } = desk
   return (
     <div className={`ui spotter refuge ${isOut ? "" : "at-home"}`} lang="en">
       {flies ? (
         <Desk
-          {...{ pictures, now, high, air, gadget, spot, wait, setOff }}
+          {...{ pictures, now, high, air, gadget, spot, wait, lies, setOff }}
           send={helper?.send}
         />
       ) : (

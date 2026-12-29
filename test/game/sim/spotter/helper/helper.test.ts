@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { beginSpotter } from "@/src/game/sim/spotter/begin"
+import { isDown } from "@/src/game/sim/spotter/drone"
 import { createHelper, withHelper } from "@/src/game/sim/spotter/helper/helper"
 import type { SpotterState } from "@/src/game/sim/spotter/state"
 import { tickSpotter } from "@/src/game/sim/spotter/tick"
@@ -104,6 +105,19 @@ describe("a helper who flies", () => {
     )!
     expect(found.town!.night!.lies[spot.id]).toContain(said.what)
     expect(said.block).toBe(blockAt(map, said.at!))
+  })
+
+  it("draws them away without being hit all the time", () => {
+    const helper = createHelper("p2")
+    const start = { ...beginOut(), step: 3000 }
+    let [state, hits] = [start, 0]
+    for (let i = 0; i < 2400 && !isIn(state); i += 1) {
+      const next = tickSpotter(state, { p2: helper.input(state) })
+      const wasDown = isDown(state.hunt.drone)
+      if (!wasDown && isDown(next.hunt.drone)) hits += 1
+      state = next
+    }
+    expect(hits).toBeLessThanOrEqual(1)
   })
 
   it("warns of who is near before all else", () => {

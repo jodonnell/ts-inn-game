@@ -5,7 +5,7 @@ import { NIGHT } from "@/src/outside/town/sim/numbers"
 import { stepStreet } from "@/src/outside/town/sim/stepStreet"
 import { mapOf } from "@/src/outside/town/sim/theMap"
 import type { Inputs } from "@/src/shared/sim/input"
-import { baited } from "./baiting"
+import { baited, knocked } from "./baiting"
 import { stepDrone } from "./drone"
 import { lured, rangWith } from "./gadgets"
 import { isDue, roaming, withHunters } from "./hunters"
@@ -86,6 +86,7 @@ export const tickSpotter = (
     town: { ...state.town!, night },
     hunt: {
       ...{ ...hunt, ...scouted(state, asked?.spot), rang, trails },
+      drone: knocked(state, yard),
       scent: withScent(hunt.scent, walker, now),
     },
   }

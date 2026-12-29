@@ -39,6 +39,8 @@ export const HUNT = {
   },
   /** The drone draws who hears or sees it: from so near and so low, and again once it has moved so far. */
   bait: { heard: 12 * TILE, upTo: 400, moves: TILE / 2 },
+  /** Whoever follows it knocks it down from so near. */
+  hits: 1.6 * TILE,
   /** Who hunts is called again and again by what goes on sounding. */
   calls: 30,
 } as const

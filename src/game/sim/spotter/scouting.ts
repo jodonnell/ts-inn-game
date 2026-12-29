@@ -6,7 +6,7 @@ import { NIGHT } from "@/src/outside/town/sim/numbers"
 import type { LootId } from "@/src/outside/town/sim/place"
 import { mapOf } from "@/src/outside/town/sim/theMap"
 import { middleOf } from "@/src/shared/sim/places"
-import { DRONE, gadgetBy } from "./drone"
+import { DRONE, gadgetBy, isDown } from "./drone"
 import { GADGETS, gadgetAt } from "./places"
 import type { Hunt, SpotterState } from "./state"
 
@@ -60,7 +60,7 @@ export const inReach = (state: SpotterState): InReach | undefined => {
   // All of it is asleep while nobody is out there.
   if (refuge.phase !== "out") return undefined
   const { drone } = hunt
-  if (drone.up > DRONE.reachesFrom) return undefined
+  if (drone.up > DRONE.reachesFrom || isDown(drone)) return undefined
   const gadget = gadgetBy(yard.map, drone)
   let least: number = DRONE.searches
   let best: InReach | undefined
@@ -83,6 +83,7 @@ const isOver = ({ yard, hunt: { drone } }: SpotterState, id: string) => {
   return (
     spot !== undefined &&
     drone.up <= DRONE.reachesFrom &&
+    !isDown(drone) &&
     farBetween(middleOf(spot), drone) < DRONE.searches
   )
 }

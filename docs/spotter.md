@@ -22,8 +22,8 @@ guiding a friend through a twisted world is fun. It has nothing of the inn, is i
 - **The drone can search things** (◇) from low over them, also with E: crates, cars, cupboards. What is in there stays written
   on it for who watches, who can't take it: medicine, batteries and petrol in yellow and from any height while they are needed, and all else only low down. Who walks isn't told by the game, and has to search it as ever. In there is
   all that lies about in the town of the inn. The walker has two hearts, so that a bandage is of use.
-- **The drone is bait:** low down, who hears follows it when it is near, and who sees does when it is before them. They can do
-  nothing to it, and let it be as soon as they notice the walker, or for something that it has set off.
+- **The drone is bait:** low down, who hears follows it when it is near, and who sees does when it is before them. Whoever gets
+  right under it while it is that low knocks it down: it lies there for 15 seconds, and is spared for three more to get up. They let it be as soon as they notice the walker, or for something that it has set off.
 - **Three hunt the walker,** each by one sense. The pilot sees a mark over them, but the game never says what each one hunts by: that is for the two to find out. They prowl about the part of the town that the walker is in, but have no better idea of where that is
   until they notice them, and whoever is right beside one is noticed by any. Shot ones come back from far away. On the second day the last two come sooner.
   - _The nose_ is there from 20 seconds on. It goes to and fro in the woods until it gets a whiff of where the walker went
