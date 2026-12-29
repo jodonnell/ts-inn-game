@@ -58,12 +58,15 @@ export const stepIndoors = (
   }
   for (const { id } of players) {
     let isAsleep = false
-    let isGone = false
+    /** Who goes out now, if anybody. */
+    let gone: string | undefined
+    const friend = players.find((each) => each.id !== id)?.id
     const one = stepOwn(asOne(state, id), inputs, {
-      goOut: (each) => ((isGone = true), each),
+      goOut: (each) => ((gone = id), each),
+      fly: (each) => ((gone = friend), each),
       sleep: (each) => ((isAsleep = true), each),
     })
-    if (isGone) return goOutThere(state, id)
+    if (gone !== undefined) return goOutThere(state, gone)
     if (isAsleep) return sleeps(state, id)
     state = ofBoth(one, state)
   }

@@ -90,14 +90,19 @@ const walked = (
   return { ...yard, fighters: { ...yard.fighters, [id]: fighter } }
 }
 
-/** What becomes of those two answers, which are the end of it in there for a while. */
-type Leaves<S> = Readonly<{ goOut: (state: S) => S; sleep: (state: S) => S }>
+/** What becomes of these answers, which are the end of it in there for a while. */
+type Leaves<S> = Readonly<{
+  goOut: (state: S) => S
+  /** The friend goes out, and they fly. */
+  fly?: (state: S) => S
+  sleep: (state: S) => S
+}>
 
 /** What the player does in the diner, in a step that has come already. */
 export const stepOwn = <S extends RefugeState>(
   state: S,
   inputs: Inputs,
-  { goOut, sleep }: Leaves<S>,
+  { goOut, fly, sleep }: Leaves<S>,
 ): S => {
   const [{ id }] = state.players
   const input = inputOf(inputs, id)
@@ -108,6 +113,8 @@ export const stepOwn = <S extends RefugeState>(
     if (input.choice === null) return state
     if (refuge.talk.with === "door" && input.choice === "go")
       return refuge.phase === "leaving" ? goOut(state) : state
+    if (refuge.talk.with === "station" && input.choice === "fly")
+      return refuge.phase === "leaving" && fly ? fly(state) : state
     if (refuge.talk.with === "bed" && input.choice === "sleep")
       return refuge.phase === "evening" ? sleep(state) : state
     return { ...state, refuge: answered(refuge, input.choice) }

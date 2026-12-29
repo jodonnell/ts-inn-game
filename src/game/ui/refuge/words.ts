@@ -153,6 +153,7 @@ const OTHERS: Readonly<Record<string, string>> = {
   "eat:bowl": "Eat a hot bowl",
   sleep: "Lie down. Let the night come",
   go: "Go out",
+  fly: "Fly the drone. The other one goes out",
 }
 export const answerOf = (who: With, choice: string): string => {
   if (choice === "bye")

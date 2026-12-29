@@ -121,7 +121,7 @@ const answers = (refuge: Refuge, talk: Talk): readonly string[] => {
   const isBack = phase === "evening"
   if (who === "door") return isBack ? [] : ["go"]
   if (who === "bed") return isBack ? ["sleep"] : []
-  if (who === "station") return []
+  if (who === "station") return isBack ? [] : ["fly"]
   if (who === "fire")
     return ate
       ? []
@@ -148,7 +148,7 @@ const answers = (refuge: Refuge, talk: Talk): readonly string[] => {
   return [...acts, ...topics.slice(0, Math.max(0, FEW - acts.length))]
 }
 
-const WORDS: readonly string[] = ["go", "sleep", "wake", "bye"]
+const WORDS: readonly string[] = ["go", "fly", "sleep", "wake", "bye"]
 const DEEDS: readonly string[] = ["lie", "pot", "promise"]
 const EATEN: readonly string[] = ["food", "bowl"]
 const isIn = (all: readonly string[], what: string | undefined) =>
