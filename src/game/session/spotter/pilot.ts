@@ -41,11 +41,14 @@ export const createPilot = (
     const next = wheeled + (event as WheelEvent).deltaY * WHEEL.by
     wheeled = Math.max(-WHEEL.most, Math.min(WHEEL.most, next))
   }
+  // It hides which keys are let go while it is open, and the drone would fly on.
+  const onMenu = (event: Event) => event.preventDefault()
   const all = [
     ["keydown", onDown],
     ["keyup", onUp],
     ["wheel", onWheel],
     ["blur", release],
+    ["contextmenu", onMenu],
   ] as const
   for (const [type, listener] of all) page.addEventListener(type, listener)
 

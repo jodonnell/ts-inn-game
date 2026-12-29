@@ -55,3 +55,17 @@ it("forgets what was held once the window is left", () => {
   page.dispatchEvent(new Event("blur"))
   expect(takeInput(null)).not.toHaveProperty("climbs")
 })
+
+it("has no menu open by the mouse, as that hides which keys are let go", () => {
+  const page = new EventTarget()
+  const base = { update() {}, takeInput: () => NO_INPUT, release() {} }
+  const pilot = createPilot(base, { held: () => new Set() }, page)
+  const click = () => {
+    const event = new Event("contextmenu", { cancelable: true })
+    page.dispatchEvent(event)
+    return event.defaultPrevented
+  }
+  expect(click()).toBe(true)
+  pilot.dispose()
+  expect(click()).toBe(false)
+})
