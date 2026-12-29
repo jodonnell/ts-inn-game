@@ -18,8 +18,8 @@ import { HUNT } from "./numbers"
 import type { TwistedYard } from "./state"
 
 /*
- * Who hunts the walker. Each has but one sense and a part of the world of its own, where it goes
- * about without any idea of where anybody is:
+ * Who hunts the walker. Each has but one sense and a part of the world of its own, where it prowls
+ * about the part of the town that the walker is in, without any better idea of where that is:
  * - the nose, in the woods: see scent.ts
  * - the ears, from one place of the town to another
  * - the eyes, along the lanes
@@ -48,6 +48,7 @@ const woodsBy = (
   from: Point,
   what: string,
   now: number,
+  isFine: (at: Point) => boolean,
 ): Point | undefined => {
   for (let i = 0; i < TRIES; i += 1) {
     const by = (each: string, most: number) =>
@@ -56,7 +57,7 @@ const woodsBy = (
     const at = inSlotBy(from, by("way", 2) === 0 ? [side, 0] : [0, side], {
       ...{ x: by("x", FINE) / FINE, y: by("y", FINE) / FINE },
     })
-    if (isWoods(map, at)) return at
+    if (isWoods(map, at) && isFine(at)) return at
   }
 }
 
@@ -67,21 +68,19 @@ const goalOf = (
   from: Point,
   now: number,
 ): Point => {
-  const one = (all: readonly Point[]) =>
-    all[chance(yard.seed, `${id} goes`, now, all.length)] ?? from
-  if (id === "nose") return woodsBy(yard, from, id, now) ?? from
-  if (id === "eyes")
-    return one(
-      CROSSINGS.filter((each) => {
-        const far = farBetween(each, from)
-        return far > NEXT / 4 && far < NEXT
-      }),
-    )
-  return one(
-    BLOCKS.map(({ enter }, i) => toWorld(yard.map, i, enter)).filter(
-      (each) => farBetween(each, from) > NEXT / 4,
-    ),
+  const [walker] = Object.values(yard.fighters)
+  const far = farBetween(from, walker)
+  const isAbout = (at: Point) =>
+    farBetween(at, walker) < Math.max(HUNT.about, far)
+  if (id === "nose") return woodsBy(yard, from, id, now, isAbout) ?? from
+  const all =
+    id === "eyes"
+      ? CROSSINGS.filter((each) => farBetween(each, from) < NEXT)
+      : BLOCKS.map(({ enter }, i) => toWorld(yard.map, i, enter))
+  const others = all.filter(
+    (each) => farBetween(each, from) > NEXT / 4 && isAbout(each),
   )
+  return others[chance(yard.seed, `${id} goes`, now, others.length)] ?? from
 }
 
 /** Those who know of nobody have somewhere to go. */

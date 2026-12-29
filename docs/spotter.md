@@ -24,14 +24,14 @@ guiding a friend through a twisted world is fun. It has nothing of the inn, is i
   all that lies about in the town of the inn. The walker has two hearts, so that a bandage is of use.
 - **The drone is bait:** low down, who hears follows it when it is near, and who sees does when it is before them. They can do
   nothing to it, and let it be as soon as they notice the walker, or for something that it has set off.
-- **Three hunt the walker,** each by one sense, which the pilot sees written over them. None has any idea of where the walker is
-  until it notices them, and whoever is right beside one is noticed by any. Shot ones come back from far away. On the second day the last two come sooner.
+- **Three hunt the walker,** each by one sense, which the pilot sees written over them. They prowl about the part of the town that the walker is in, but have no better idea of where that is
+  until they notice them, and whoever is right beside one is noticed by any. Shot ones come back from far away. On the second day the last two come sooner.
   - _The nose_ is there from 20 seconds on. It goes to and fro in the woods until it gets a whiff of where the walker went
     in the last 45 seconds. Then it follows, beside the lanes rather than on them, and comes out for who is near. Running gets one away
     from it.
-  - _The ears_ come after 75 seconds. They go from place to place, blind. They hear who runs or shoots, and hardly who
+  - _The ears_ come after 45 seconds. They go from place to place, blind. They hear who runs or shoots, and hardly who
     walks.
-  - _The eyes_ come after two and a half minutes. They go along the lanes, look ahead, and shoot. They are deaf.
+  - _The eyes_ come after a minute and a half. They go along the lanes, look ahead, and shoot. They are deaf.
 - **The town rearranges itself.** Its eight places (the diner, the gas station, the loggers' cabin and so on) stand in nine
   squares of a forest that is alike everywhere, with lanes between them and a crossing at each corner. While the walker is on
   the lanes, places go to other squares: not before 12 seconds, then some 21 seconds apart, and at once after something was taken. What

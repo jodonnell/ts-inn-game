@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+import { HUNTER_IDS, hunterAt, roaming } from "@/src/game/sim/spotter/hunters"
 import { HUNT } from "@/src/game/sim/spotter/numbers"
 import type { SpotterState } from "@/src/game/sim/spotter/state"
 import { tickSpotter } from "@/src/game/sim/spotter/tick"
@@ -27,6 +28,12 @@ const after = (steps: number, day = 1): SpotterState => ({
 const { comes } = HUNT
 const late = after(comes.nose + 1)
 const latest = after(comes.eyes + 1)
+/** The walker is out of the way of all, at the edge of the forest, and doesn't fall. */
+const aside = (state: SpotterState): SpotterState => {
+  const { yard } = state
+  const p1 = { ...yard.fighters.p1, x: TILE, y: TILE, hearts: 1000 }
+  return { ...state, yard: { ...yard, fighters: { p1 } } }
+}
 /** What is true of it in each step, as nobody moves whom it could find. */
 const watched = <T>(
   start: SpotterState,
@@ -156,7 +163,7 @@ describe("a trail", () => {
 
 describe("the others", () => {
   it("get to the next crossing before they think of another", () => {
-    const eyes = watched(latest, 600, ({ yard }) => yard.foes.eyes)
+    const eyes = watched(aside(latest), 600, ({ yard }) => yard.foes.eyes)
     const been = CROSSINGS.filter((each) =>
       eyes.some((at) => farBetween(at, each) < 2 * TILE),
     )
@@ -164,7 +171,7 @@ describe("the others", () => {
   })
 
   it("keep to where they are at home: the ears to places, the eyes to lanes", () => {
-    const steps = watched(latest, 600, ({ yard }) => yard)
+    const steps = watched(aside(latest), 600, ({ yard }) => yard)
     const eyes = steps.map(({ foes }) => isOnLane(foes.eyes))
     expect(share(eyes)).toBeGreaterThan(0.8)
     const been = new Set(
@@ -179,5 +186,32 @@ describe("the others", () => {
       expect(isOnLane(each)).toBe(true)
       expect(isWoods(begun.yard.map, each)).toBe(false)
     }
+  })
+})
+
+describe("all of them", () => {
+  /** Where each goes next from there, thought of at many times. */
+  const goals = (id: (typeof HUNTER_IDS)[number], from: Point, to: Point) =>
+    Array.from({ length: 40 }, (_, now) => {
+      const { yard } = begun
+      const p1 = { ...yard.fighters.p1, ...to }
+      const foes = { [id]: hunterAt(id, from, 0, now) }
+      const next = roaming({ ...yard, foes, fighters: { p1 } }, now)
+      return next.foes[id].mind!.at!
+    })
+  const [corner, opposite] = [CROSSINGS[0], CROSSINGS[CROSSINGS.length - 1]]
+
+  it.each(HUNTER_IDS)("prowl about where the walker is: the %s", (id) => {
+    for (const goal of goals(id, opposite, corner))
+      expect(farBetween(goal, corner)).toBeLessThan(
+        farBetween(opposite, corner),
+      )
+    for (const goal of goals(id, CROSSINGS[1], corner))
+      expect(farBetween(goal, corner)).toBeLessThan(HUNT.about)
+  })
+
+  it.each(HUNTER_IDS)("have no idea where exactly that is: the %s", (id) => {
+    const all = goals(id, CROSSINGS[5], CROSSINGS[6])
+    expect(new Set(all.map(({ x, y }) => `${x} ${y}`)).size).toBeGreaterThan(1)
   })
 })

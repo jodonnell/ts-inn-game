@@ -9,9 +9,12 @@ export const HUNT = {
   // Four minutes, and six
   outdoors: { bad: 4800, clean: 7200 },
   /** When each of those who hunt comes, after the walker has gone out. With the last, all are on edge. */
-  comes: { nose: 400, ears: 1500, eyes: 3000 },
+  comes: { nose: 400, ears: 900, eyes: 1800 },
   /** On each later day all but the first come after so much of that. */
   sooner: 0.6,
+  /** They prowl no further than this from the walker, or get closer: they have no better idea of it. */
+  // Always more than one crossing
+  about: 64 * TILE,
   /** So far from the walker they come, at least. */
   far: 22 * TILE,
   /** The walker may see so far: nothing nearer changes. */
