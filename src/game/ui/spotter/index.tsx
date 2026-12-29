@@ -2,10 +2,15 @@ import { createRoot } from "react-dom/client"
 import { SpotterApp, type SpotterPlaying } from "./SpotterApp"
 import "./spotter.css"
 
-type Links = Readonly<{ here: string; walk: string; watch: string }>
+type Links = Readonly<{
+  alone: string
+  here: string
+  walk: string
+  watch: string
+}>
 export type SpotterScreen =
   | Readonly<{ kind: "start"; links: Links }>
-  | Readonly<{ kind: "note"; text: string; link?: string }>
+  | Readonly<{ kind: "note"; text: string; link?: string; alone?: string }>
   | Readonly<{ kind: "playing"; playing: SpotterPlaying }>
 
 const Start = ({ links }: Readonly<{ links: Links }>) => (
@@ -16,7 +21,8 @@ const Start = ({ links }: Readonly<{ links: Links }>) => (
       out for it, and the other flies ahead.
     </p>
     <a href={links.walk}>Play with a friend elsewhere</a>
-    <a href={links.here}>Try it alone, in two windows</a>
+    <a href={links.alone}>Play alone, with a helper</a>
+    <a href={links.here}>Play both, in two windows</a>
   </main>
 )
 
@@ -34,6 +40,9 @@ export const mountSpotter = (container: HTMLElement) => {
               <a href={screen.link} target="_blank" rel="noreferrer">
                 {screen.link}
               </a>
+            )}
+            {screen.alone && (
+              <a href={screen.alone}>Play with a helper instead</a>
             )}
           </main>
         ) : (

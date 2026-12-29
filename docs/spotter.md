@@ -7,7 +7,7 @@ guiding a friend through a twisted world is fun. It has nothing of the inn, is i
   goes on as in [the refuge](refuge.md), with the same rules, talk and two days. Both walk about in there and talk, also at the
   same time, and see over people's heads what they say to the other. Each eats for themselves.
 - **Whoever goes out by the door walks,** and the other one is at the desk with the old screens, by the west wall, and
-  flies the drone. That can be the other way round on the next day. There is one backpack, which goes with whoever goes. The walker comes back in whenever they like, with whatever they
+  flies the drone. It is the same if one says at the desk that they fly: then the other goes out. That can be the other way round on the next day. There is one backpack, which goes with whoever goes. The walker comes back in whenever they like, with whatever they
   have, and then both give it out by hand. Whoever falls out there is carried home without any of it. If one of them lies down, the night
   comes for both.
 - **Who walks** has the town at night: the cone of vision, a flashlight, a pistol. They have four minutes outdoors,
@@ -36,6 +36,12 @@ guiding a friend through a twisted world is fun. It has nothing of the inn, is i
   squares of a forest that is alike everywhere, with lanes between them and a crossing at each corner. While the walker is on
   the lanes, places go to other squares: not before 12 seconds, then some 21 seconds apart, and at once after something was taken. What
   the walker could see stays, and so does all while they are in one of the places. What lies in them goes along, and so does who hunts. The diner is no different: home may be elsewhere.
+
+**Alone** (`&helper=1`) a helper does whichever job the player leaves: they are the second player of the same rules, and all
+they do is an input (`helper/` in the rules). What a friend would say on the phone is written on the screen. One who flies
+searches, draws away who hunts, and says what is where and who is near. One who walks waits to be told: they go for what the
+pilot has found that is needed, or where they are sent (Q, to where the drone is, or H, home), and come home when their air
+runs low. They could find it all by themselves, and mustn't, or whoever flies would have nothing to do. They need no food.
 
 Seat 1 only runs the rules: who walks is the first of the `players` in the state (`seats.ts`). Rules are in `src/game/sim/spotter/`, those of the diner in `src/game/sim/refuge/`, with all numbers in `numbers.ts` and what each place has in `places.ts`. Which place is where is the id of the map itself, such as
 `twisted 48031625`: see `src/outside/town/sim/map/twisted.ts`, and `src/outside/town/render/twist.ts` for how it is drawn. The page is

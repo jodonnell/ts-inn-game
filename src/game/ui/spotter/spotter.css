@@ -188,3 +188,27 @@
   color: #f0e2cc;
   text-align: center;
 }
+/* What a helper says, for who plays alone */
+.spotter .helper-says {
+  position: fixed;
+  top: 5.4rem;
+  left: 50%;
+  max-width: 34rem;
+  margin: 0;
+  padding: 0.35em 0.9em;
+  transform: translateX(-50%);
+  border-radius: 0.4em;
+  background: rgb(6 9 12 / 0.78);
+  color: #ffe9b0;
+  font-size: 1.1rem;
+  text-align: center;
+  pointer-events: none;
+}
+.spotter-desk .orders {
+  position: fixed;
+  bottom: 1rem;
+  left: 50%;
+  display: flex;
+  gap: 0.6rem;
+  transform: translateX(-50%);
+}

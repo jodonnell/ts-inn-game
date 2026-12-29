@@ -1,0 +1,21 @@
+import { expect, it } from "vitest"
+import { arrowTo, saidText } from "@/src/game/ui/spotter/words"
+
+const here = { x: 100_000, y: 100_000 }
+const by = (x: number, y: number) => ({ x: here.x + x, y: here.y + y })
+
+it("points to where it is on the screen, which is turned by an eighth", () => {
+  expect(arrowTo(here, by(9000, -9000))).toBe("→")
+  expect(arrowTo(here, by(9000, 9000))).toBe("↓")
+  expect(arrowTo(here, by(-9000, 9000))).toBe("←")
+  expect(arrowTo(here, by(-9000, -9000))).toBe("↑")
+  expect(arrowTo(here, by(9000, 0))).toBe("↘")
+})
+
+it("says what there is, and where", () => {
+  const says = { line: "found", what: "medicine", block: 1 } as const
+  const text = saidText({ ...says, at: by(9000, -9000) }, here)
+  expect(text).toContain("Medicine")
+  expect(text).toContain("gas station")
+  expect(text).toContain("→")
+})

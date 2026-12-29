@@ -10,10 +10,10 @@ import { BLOCKS, toWorld } from "@/src/outside/town/sim/map/twisted"
 import { mapOf } from "@/src/outside/town/sim/theMap"
 import type { StreetPlaying } from "@/src/outside/town/ui/StreetYardHud"
 import { clockText } from "@/src/outside/town/ui/townHud"
-import { townWordsOf } from "@/src/outside/town/ui/townWords"
 import type { ScreenPoint } from "@/src/shared/render/camera"
 import { middleOf, type Point } from "@/src/shared/sim/places"
 import { useEachPicture } from "@/src/shared/ui/pictures"
+import { LOOT_WORDS } from "./words"
 
 /* What who flies the drone has over its picture: names of places, their friend, and how high it is. */
 
@@ -24,7 +24,6 @@ const PLACES = BLOCKS.map(({ id, area }) => ({
 }))
 /** What each of those who hunt goes by, for the pilot to say what helps. */
 const SENSES = { smells: "SMELLS", hears: "HEARS", sees: "SEES" } as const
-const LOOT_WORDS = townWordsOf("en").loot
 /** So near to the edge of the window the friend is shown who is beyond it, in pixels. */
 const EDGE = 34
 
@@ -58,6 +57,8 @@ export type DeskProps = Readonly<{
   /** What could be searched from here. */
   spot?: string
   setOff: () => void
+  /** Sends a helper to where the drone is, or home. It is missing with a friend, who is told. */
+  send?: (to: "here" | "home") => void
 }>
 
 export const Desk = ({
@@ -69,6 +70,7 @@ export const Desk = ({
   wait,
   spot,
   setOff,
+  send,
 }: DeskProps) => {
   const names = useRef(new Map<string, HTMLElement | null>())
   const spots = useRef(new Map<string, HTMLElement | null>())
@@ -226,6 +228,20 @@ export const Desk = ({
         <kbd>WASD</kbd> fly <kbd>Space</kbd> up <kbd>Shift</kbd> down{" "}
         <kbd>E</kbd> search or set off what is near
       </p>
+      {send && (
+        <div className="orders">
+          {(["here", "home"] as const).map((to) => (
+            <button
+              type="button"
+              key={to}
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => send(to)}
+            >
+              {to === "here" ? "Go where I am (Q)" : "Come home (H)"}
+            </button>
+          ))}
+        </div>
+      )}
       {spot && hunt.scouts !== spot && (
         <button
           type="button"

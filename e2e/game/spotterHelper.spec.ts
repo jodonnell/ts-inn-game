@@ -1,0 +1,72 @@
+import { expect, type Page } from "@playwright/test"
+import { inTown } from "@/src/game/sim/refuge/places"
+import { beginSpotter } from "@/src/game/sim/spotter/begin"
+import { REFUGE } from "@/src/outside/town/sim/map/refuge"
+import { STATION } from "@/src/outside/town/sim/map/twisted"
+import type { Point } from "@/src/shared/sim/places"
+import { test } from "../helpers/drawing"
+
+/* The game in which one walks and the other watches, for one alone: a helper does the other job. */
+
+/** The player right there in the diner, of which this is in tiles of the plan. */
+const openAt = async (page: Page, spot: Point) => {
+  const begun = beginSpotter({ seed: 7, players: ["p1", "p2"] })
+  const { yard } = begun
+  const p1 = { ...yard.fighters.p1, ...inTown(yard.map, spot) }
+  const fighters = { ...yard.fighters, p1 }
+  await page.addInitScript(
+    (state) => {
+      window.__spotterTestBegin = () => state
+    },
+    { ...begun, yard: { ...yard, fighters } },
+  )
+  await page.goto("/?event=spotter&e2e=1&helper=1")
+  await page.waitForFunction(() => window.__spotterTestApi)
+}
+const walker = (page: Page) =>
+  page.evaluate(() => window.__spotterTestApi!.getState().yard.fighters.p2)
+
+test("whoever sits down at the desk flies, and sends the helper about", async ({
+  page,
+}) => {
+  await openAt(page, STATION)
+  await page.keyboard.press("e")
+  await page.getByRole("button", { name: /Fly the drone/ }).click()
+  await expect(page.getByRole("heading", { name: "DRONE" })).toBeVisible()
+  const says = page.getByRole("status", { name: "Your helper" })
+  await expect(says).toHaveText(/Where to/)
+  const before = await walker(page)
+  await page.keyboard.down("a")
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          window.__spotterTestApi!.getState().yard.fighters.p2.x -
+          window.__spotterTestApi!.getState().hunt.drone.x,
+      ),
+    )
+    .toBeGreaterThan(15 * 3200)
+  await page.keyboard.up("a")
+  await page.keyboard.press("q")
+  await expect.poll(async () => (await walker(page)).x).toBeLessThan(before.x)
+  await page.getByRole("button", { name: "Come home" }).click()
+  await expect(says).toHaveText(/coming home/)
+})
+
+test("whoever goes out by the door has the helper fly, and is told things", async ({
+  page,
+}) => {
+  await openAt(page, REFUGE.door)
+  await page.keyboard.press("e")
+  await page.getByRole("button", { name: "Go out" }).click()
+  await expect(page.getByRole("status", { name: "Your helper" })).toBeVisible()
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          Object.keys(window.__spotterTestApi!.getState().hunt.known).length,
+      ),
+    )
+    .toBeGreaterThan(0)
+  await expect(page.getByRole("heading", { name: "DRONE" })).toHaveCount(0)
+})

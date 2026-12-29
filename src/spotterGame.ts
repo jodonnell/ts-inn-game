@@ -4,12 +4,13 @@ import { createWindowTransport } from "@/src/shared/net/windows"
 import { createGamepad } from "@/src/shared/session/gamepad"
 import { createGate } from "@/src/shared/session/gate"
 import { createKeyboard } from "@/src/shared/session/keyboard"
-import type { Game } from "@/src/shared/session/localGame"
+import { createLocalGame, type Game } from "@/src/shared/session/localGame"
 import { createMouse } from "@/src/shared/session/mouse"
 import { PLAYERS, startSeat, type Seat } from "@/src/shared/session/seat"
 import { createStreetControls } from "@/src/outside/town/session/streetControls"
 import type { StreetState } from "@/src/outside/town/sim/state"
 import { TILE } from "@/src/outside/town/sim/place"
+import { NO_INPUT } from "@/src/shared/sim/input"
 import { showYard } from "@/src/outside/town/ui/showYard"
 import { LOOKS } from "./game/render/looks"
 import { hasTorch, hearthsAt } from "./game/render/refuge/folk"
@@ -19,6 +20,7 @@ import { createRefugeControls } from "./game/session/refuge/refugeControls"
 import { createRoles } from "./game/session/spotter/roles"
 import { createPilot } from "./game/session/spotter/pilot"
 import { spotterRules } from "./game/session/spotter/rules"
+import { createHelper, withHelper } from "./game/sim/spotter/helper/helper"
 import { BEGINS } from "./game/sim/refuge/numbers"
 import { talkOf } from "./game/sim/refuge/talk"
 import { zoomAt } from "./game/sim/spotter/drone"
@@ -59,7 +61,8 @@ const linkWith = (changes: Readonly<Record<string, string>>) => {
 /**
  * `?event=spotter`: two live in the diner. One of them goes out and is hunted, and the other sees
  * it from a drone that they fly from a desk in there. Seat 1 runs the rules, and seat 2 is another window or another
- * computer. With `&room=` they find each other over the network. Returns what ends it.
+ * computer. With `&room=` they find each other over the network. With `&helper=1` one plays alone, and a helper does
+ * the other job. Returns what ends it.
  */
 export const startSpotter = (reload: () => void, isTest: boolean) => {
   const stage = document.createElement("div")
@@ -67,8 +70,14 @@ export const startSpotter = (reload: () => void, isTest: boolean) => {
   document.body.append(stage, root)
   const screen = mountSpotter(root)
   const asked = new URLSearchParams(window.location.search)
-  const seat: Seat | null =
-    asked.get("seat") === "1" ? 1 : asked.get("seat") === "2" ? 2 : null
+  const isAlone = asked.has("helper")
+  const seat: Seat | null = isAlone
+    ? 1
+    : asked.get("seat") === "1"
+      ? 1
+      : asked.get("seat") === "2"
+        ? 2
+        : null
   const end = () => {
     screen.unmount()
     root.remove()
@@ -79,6 +88,7 @@ export const startSpotter = (reload: () => void, isTest: boolean) => {
     screen.show({
       kind: "start",
       links: {
+        alone: linkWith({ helper: "1" }),
         here: linkWith({ seat: "1" }),
         walk: linkWith({ seat: "1", room }),
         watch: linkWith({ seat: "2", room }),
@@ -94,6 +104,7 @@ export const startSpotter = (reload: () => void, isTest: boolean) => {
   const isHost = seat === 1
   const me = PLAYERS[seat]
   const pilot = createPilot(base, gamepad)
+  const helper = isAlone ? createHelper(PLAYERS[2]) : null
   /** The game as it is now, once there is one. */
   let round: SpotterState | null = null
   const answers = createRefugeControls({
@@ -104,6 +115,19 @@ export const startSpotter = (reload: () => void, isTest: boolean) => {
   const walks = { ...fight, takeInput: answers.takeInput, live: answers.live }
   const flies = () => round !== null && isFlying(round, me)
   const gate = createGate(createRoles(walks, pilot, flies))
+
+  /** Has a helper who walks go to where the drone is, or home. */
+  const send = (to: "here" | "home") => {
+    if (!helper || !round || !flies()) return
+    const { x, y } = round.hunt.drone
+    helper.send(to === "home" ? to : { x, y }, round)
+  }
+  const onKey = ({ code, repeat }: KeyboardEvent) => {
+    if (repeat) return
+    if (code === "KeyQ") send("here")
+    if (code === "KeyH") send("home")
+  }
+  if (helper) window.addEventListener("keydown", onKey)
 
   let ends: (() => void) | null = null
   let shownGame: Game<SpotterState> | null = null
@@ -160,6 +184,7 @@ export const startSpotter = (reload: () => void, isTest: boolean) => {
         },
         ...{ now: () => current, watch: game.watch, again: reload },
         ...{ setOff: pilot.ring, controls: answers },
+        ...(helper && { helper: { says: helper.says, send } }),
       },
     })
     game.start()
@@ -180,30 +205,57 @@ export const startSpotter = (reload: () => void, isTest: boolean) => {
       return (isTest && window.__spotterTestBegin?.(first)) || first
     },
   }
-  const leave = startSeat({
-    ...{ rules, seat, controls: gate.game },
-    seed: () => Math.floor(Math.random() * 2 ** 32),
-    openTransport: () =>
-      code ? createPeerTransport({ code }) : createWindowTransport(),
-    onChange({ status, game }) {
-      if (game && status === "playing") return play(game)
-      stop()
-      const texts = {
-        ...{ playing: "", lost: "The line is dead." },
-        taken: "Somebody sits here already, in another window.",
-        otherVersion: "The other one has another version. Reload both.",
-        waiting: isHost
-          ? "Your friend isn't here yet. Send them this:"
-          : "Nobody is in the diner yet.",
-      }
-      screen.show({
-        ...{ kind: "note", text: texts[status] },
-        ...(isHost &&
-          status === "waiting" && { link: linkWith({ seat: "2" }) }),
-      })
-    },
-  })
+  const seed = () => Math.floor(Math.random() * 2 ** 32)
+  /** Alone it is all in this window, and the helper is a player like any other. */
+  const playAlone = (other: NonNullable<typeof helper>) => {
+    const game = createLocalGame<SpotterState>({
+      rules: {
+        ...rules,
+        tick: (state, inputs) =>
+          withHelper(rules.tick(state, inputs), other.id),
+      },
+      seed: seed(),
+      players: {
+        [me]: gate.game,
+        [other.id]: {
+          ...{ update() {}, release() {} },
+          takeInput: () => (round ? other.input(round) : NO_INPUT),
+        },
+      },
+    })
+    play(game)
+    return () => {}
+  }
+  const joinSeat = () =>
+    startSeat({
+      ...{ rules, seat, controls: gate.game },
+      seed,
+      openTransport: () =>
+        code ? createPeerTransport({ code }) : createWindowTransport(),
+      onChange({ status, game }) {
+        if (game && status === "playing") return play(game)
+        stop()
+        const texts = {
+          ...{ playing: "", lost: "The line is dead." },
+          taken: "Somebody sits here already, in another window.",
+          otherVersion: "The other one has another version. Reload both.",
+          waiting: isHost
+            ? "Your friend isn't here yet. Send them this:"
+            : "Nobody is in the diner yet.",
+        }
+        screen.show({
+          ...{ kind: "note", text: texts[status] },
+          ...(isHost &&
+            status === "waiting" && {
+              link: linkWith({ seat: "2" }),
+              alone: linkWith({ helper: "1" }),
+            }),
+        })
+      },
+    })
+  const leave = helper ? playAlone(helper) : joinSeat()
   return () => {
+    window.removeEventListener("keydown", onKey)
     leave()
     stop()
     pilot.dispose()

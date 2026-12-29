@@ -18,6 +18,8 @@ import {
 import { STEPS_PER_SECOND } from "@/src/shared/sim/pace"
 import { createWords } from "@/src/ui/words"
 import { Desk, heightOf } from "./Desk"
+import type { Says } from "@/src/game/sim/spotter/helper/state"
+import { saidText } from "./words"
 import "@/src/ui/ui.css"
 import "./spotter.css"
 
@@ -30,12 +32,22 @@ export type SpotterPlaying = Readonly<{
   /** Sets off what is by the drone. */
   setOff: () => void
   again: () => void
+  /** Who does the other job, for who plays alone. */
+  helper?: Readonly<{
+    says: (state: SpotterState) => Says | null
+    send: (to: "here" | "home") => void
+  }>
 }>
 
 const BEGINS =
   "They need more than one can carry. Talk to them. Whoever goes out by the door walks, and the other flies the drone from the desk."
 
+const BEGINS_ALONE =
+  "They need more than one can carry. Talk to them. Go out by the door, or fly the drone from the desk. A helper does the other job."
+
 type Shown = Readonly<{
+  /** What the helper says now. */
+  said: string | null
   isOut: boolean
   flies: boolean
   friendAte?: boolean
@@ -60,7 +72,11 @@ const airOf = (state: SpotterState): number | null => {
   const clock = clockOf(mapOf(yard.map), { yard, night }, walkerOf(state))
   return clock && Math.ceil(clock.left / STEPS_PER_SECOND)
 }
-const createShown = (now: () => SpotterState, id: string) => {
+const createShown = (
+  now: () => SpotterState,
+  id: string,
+  helper: SpotterPlaying["helper"],
+) => {
   let last: Shown | null = null
   return (): Shown => {
     const state = now()
@@ -74,7 +90,9 @@ const createShown = (now: () => SpotterState, id: string) => {
     const [friend] = state.players.filter((each) => each.id !== id)
     const its = friend && state.own[friend.id]
     const who = PEOPLE.find((each) => each === its?.talk?.with)
+    const says = helper?.says(state)
     const next: Shown = {
+      said: says ? saidText(says, yard.fighters[walkerOf(state)]) : null,
       ...{ flies: isFlying(state, id), friendAte: its?.ate },
       ...{ tells: who, told: who && its?.talk?.line },
       ...{ isOut: refuge.phase === "out", map: yard.map, air: airOf(state) },
@@ -93,24 +111,35 @@ const createShown = (now: () => SpotterState, id: string) => {
 }
 
 export const SpotterApp = ({
-  playing: { yard, now, watch, controls, setOff, again },
+  playing: { yard, now, watch, controls, setOff, again, helper },
 }: Readonly<{ playing: SpotterPlaying }>) => {
   const words = useMemo(() => createWords("en"), [])
   const { pictures, playerId } = yard
-  const getShown = useMemo(() => createShown(now, playerId), [now, playerId])
+  const getShown = useMemo(
+    () => createShown(now, playerId, helper),
+    [now, playerId, helper],
+  )
   /** The diner as this player has it. */
   const own = useMemo(() => () => asOne(now(), playerId), [now, playerId])
-  const { isOut, flies, tells, told, friendAte, ...desk } =
+  const { isOut, flies, said, tells, told, friendAte, ...desk } =
     useSyncExternalStore(watch, getShown)
   const { wait, high, gadget, spot, air } = desk
   return (
     <div className={`ui spotter refuge ${isOut ? "" : "at-home"}`} lang="en">
       {flies ? (
-        <Desk {...{ pictures, now, high, air, gadget, spot, wait, setOff }} />
+        <Desk
+          {...{ pictures, now, high, air, gadget, spot, wait, setOff }}
+          send={helper?.send}
+        />
       ) : (
         <StreetYardHud locale="en" words={words} playing={yard} />
       )}
       <div className={`yard-hud refuge-over ${flies ? "looks-on" : ""}`}>
+        {said !== null && (
+          <p className="helper-says" role="status" aria-label="Your helper">
+            {said}
+          </p>
+        )}
         {/* Out there only the pilot has the list with them. */}
         {flies && <Needs refuge={own().refuge} />}
         {tells && told && (
@@ -119,8 +148,10 @@ export const SpotterApp = ({
           </Over>
         )}
         <RefugeOver
-          {...{ pictures, controls, now: own, watch, again, friendAte }}
-          begins={BEGINS}
+          {...{ pictures, controls, now: own, watch, again }}
+          // A helper needs nothing.
+          friendAte={helper ? undefined : friendAte}
+          begins={helper ? BEGINS_ALONE : BEGINS}
         />
       </div>
     </div>
