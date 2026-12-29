@@ -41,6 +41,21 @@ export const HUNT = {
   bait: { heard: 12 * TILE, upTo: 400, moves: TILE / 2 },
   /** Whoever follows it knocks it down from so near. */
   hits: 1.6 * TILE,
+  traps: {
+    many: 40,
+    /** They lie no further than this from the middle of a lane, and from where one comes out. */
+    ...{ aside: 3 * TILE, clear: 9 * TILE },
+    /** They shut on who is so near, hold them for so long, and are heard from so far. */
+    // Two and a half seconds
+    ...{ near: 0.9 * TILE, holds: 50, heard: 20 * TILE },
+  },
+  slow: {
+    /** So long after the walker has gone out it comes, and so long after it got to them. */
+    ...{ comes: 700, rests: 500 },
+    /** How far it goes in a step, and from how near it hurts. */
+    // Some one and a half tiles in a second
+    ...{ speed: 230, near: 0.9 * TILE },
+  },
   /** Who hunts is called again and again by what goes on sounding. */
   calls: 30,
 } as const

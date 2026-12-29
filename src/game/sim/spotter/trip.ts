@@ -7,6 +7,7 @@ import { beginDrone } from "./drone"
 import { HUNT } from "./numbers"
 import { asOne, silent, walkerOf, withWalker } from "./seats"
 import type { Hunt, SpotterState } from "./state"
+import { laidTraps } from "./unseen"
 
 /* The walker's way out of the diner and back: as in the refuge, but into a town that changes. */
 
@@ -14,6 +15,7 @@ import type { Hunt, SpotterState } from "./state"
 export const freshHunt = (now: number): Omit<Hunt, "drone"> => ({
   ...{ rang: {}, known: {}, scouts: null, scent: [], trails: null },
   ...{ between: 0, shiftsFrom: now + HUNT.shifts.first },
+  ...{ traps: [], slow: null, slowFrom: now + HUNT.slow.comes },
 })
 
 /** These are at the desk that the drone is flown from, in the diner. */
@@ -48,6 +50,7 @@ export const goOutThere = (before: SpotterState, id: string): SpotterState => {
     town: { ...town!, night: { ...night, outdoors: { [id]: long } } },
     hunt: {
       ...freshHunt(step),
+      traps: laidTraps(yard.seed, step, walker),
       drone: beginDrone(mapOf(yard.map).home.starts[0]),
     },
   }

@@ -78,6 +78,8 @@ export const Desk = ({
   const things = useRef(new Map<string, HTMLElement | null>())
   const hunters = useRef(new Map<string, HTMLElement | null>())
   const friend = useRef<HTMLElement>(null)
+  const traps = useRef<(HTMLElement | null)[]>([])
+  const slow = useRef<HTMLElement>(null)
   useEachPicture(pictures, ({ toScreen, placeOf, size }) => {
     const { yard: shown, hunt: goes } = now()
     const { map } = shown
@@ -106,6 +108,14 @@ export const Desk = ({
       put(sign, toScreen({ ...place, y: 2.6 }))
       const isAfter = foe.mind?.mood === "chases" || foe.mind?.mood === "seeks"
       sign.dataset.after = isAfter ? "yes" : "no"
+    }
+    goes.traps.forEach((trap, i) =>
+      put(traps.current[i], toScreen(onGround(trap))),
+    )
+    if (slow.current) {
+      slow.current.hidden = !goes.slow
+      if (goes.slow)
+        put(slow.current, toScreen({ ...onGround(goes.slow), y: 3.2 }))
     }
     const at = placeOf(walkerOf(now()))
     if (!at) return
@@ -201,6 +211,20 @@ export const Desk = ({
           {/* What it hunts by is for the pilot to find out. */}◆
         </b>
       ))}
+      {/* The walker sees neither of these. */}
+      {isLow &&
+        hunt.traps.map((_, i) => (
+          <b
+            className="trap"
+            key={i}
+            ref={(element) => void (traps.current[i] = element)}
+          >
+            ✕
+          </b>
+        ))}
+      <b className="slow" hidden ref={slow}>
+        ◆
+      </b>
       <b className="friend" ref={friend}>
         ▼
       </b>

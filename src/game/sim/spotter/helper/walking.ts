@@ -1,6 +1,7 @@
 import { GOOD_FOR } from "@/src/game/sim/refuge/numbers"
 import type { Thing } from "@/src/game/sim/refuge/state"
 import { isVital, neededIn, seenIn } from "@/src/game/sim/spotter/scouting"
+import { DRONE, isDown } from "@/src/game/sim/spotter/drone"
 import type { SpotterState } from "@/src/game/sim/spotter/state"
 import { isUnaware } from "@/src/outside/combat/sim/raid/moods"
 import { isSeen, lookOf } from "@/src/outside/combat/sim/raid/sight"
@@ -53,6 +54,11 @@ const TRIES = 260
 const [STUCK, ASIDE] = [30, 25]
 /** How many steps a tile takes them, with all that is in the way, and what they keep over. */
 const [EACH_TILE, SPARE] = [7.5, 500]
+/**
+ * What only the drone sees they go round, if it is so near to it and low, as if they were told: so
+ * far from a trap, and from the slow one.
+ */
+const [SHOWS, ROUND, FLEES] = [12 * TILE, 3 * TILE, 6 * TILE]
 /** They aim no better than this. */
 const OFF = 60
 
@@ -97,6 +103,33 @@ const wantedOf = (
     const isPower = what === "battery" || what === "fuel" || what === "metal"
     return !isPower || (refuge.machine === "dead" && !hasPower)
   })
+}
+
+/** What the drone shows them of what they can't see, and how far they keep from it. */
+const shownBy = ({ hunt }: SpotterState) => {
+  const { drone, traps, slow } = hunt
+  if (drone.up > DRONE.reachesFrom || isDown(drone)) return []
+  const all = [
+    ...traps
+      .filter(({ shut }) => shut === undefined)
+      .map((at) => ({ at, by: ROUND })),
+    ...(slow ? [{ at: slow, by: FLEES }] : []),
+  ]
+  return all.filter(({ at }) => farBetween(at, drone) < SHOWS)
+}
+
+/** That way, or past what is in it. */
+const pastThose = (own: Point, way: number, state: SpotterState): number => {
+  const [first] = shownBy(state)
+    .filter(({ at, by }) => farBetween(own, at) < by)
+    .toSorted(
+      (one, other) => farBetween(own, one.at) - farBetween(own, other.at),
+    )
+  if (!first) return way
+  // From -half a turn to half a turn
+  const off = wayOf(way - wayTo(own, first.at) + TURN / 2) - TURN / 2
+  if (Math.abs(off) > TURN / 4) return way
+  return wayOf(way - off + ((off < 0 ? -1 : 1) * TURN) / 4)
 }
 
 /** Where they were sent, as part of its place: that may be elsewhere later. */
@@ -261,6 +294,14 @@ export const createWalker = (id: string) => {
       return { ...NO_INPUT, interactPressed: step % 2 === 0 }
     // Whoever waits only runs from who is after them, and that is home.
     const isWaiting = goal.says.line === "waits"
+    const { slow } = state.hunt
+    const isComing = shownBy(state).some(
+      ({ at, by }) => at === slow && farBetween(own, at) < by,
+    )
+    if (isWaiting && isComing && slow) {
+      const way = wayTo(slow, own)
+      return { ...NO_INPUT, fight: { aim: way, way } }
+    }
     if (isWaiting && !isChased) {
       const looks = wayOf(own.aim + TURN / 160)
       return { ...NO_INPUT, fight: { aim: looks } }
@@ -280,7 +321,7 @@ export const createWalker = (id: string) => {
     }
     if (spot && tried > TRIES) done.add(spot.id)
     const straight = isAtIt ? wayTo(own, at) : wayRound(arena, own, at, radius)
-    const way = straight ?? wayTo(own, at)
+    const way = pastThose(own, straight ?? wayTo(own, at), state)
     const turned = aside > 0 ? wayOf(way + TURN / 4) : way
     aside = Math.max(0, aside - 1)
     const isHush = Object.values(yard.foes).some(

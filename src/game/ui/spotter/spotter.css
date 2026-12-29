@@ -66,6 +66,8 @@
 .spotter-desk .gadget,
 .spotter-desk .hunter,
 .spotter-desk .thing,
+.spotter-desk .trap,
+.spotter-desk .slow,
 .spotter-desk .friend {
   position: fixed;
   top: 0;
@@ -118,6 +120,16 @@
 .spotter-desk .thing[data-is-high="true"] {
   z-index: 1;
   font-size: 0.8rem;
+}
+.spotter-desk .trap {
+  color: #ff8a5c;
+}
+.spotter-desk .slow {
+  font-size: 1.1rem;
+  color: #d9b8ff;
+}
+.spotter-desk .slow[hidden] {
+  display: none;
 }
 .spotter-desk .hunter {
   color: #e2483a;

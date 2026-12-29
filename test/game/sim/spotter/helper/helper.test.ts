@@ -34,7 +34,7 @@ const alone = (state: SpotterState): SpotterState => ({
   ...state,
   // Nobody hunts for a long while
   refuge: { ...state.refuge, since: state.step + 1e6 },
-  hunt: { ...state.hunt, shiftsFrom: 1e6 },
+  hunt: { ...state.hunt, shiftsFrom: 1e6, traps: [], slowFrom: 1e6 },
 })
 
 describe("a helper who walks", () => {
@@ -67,6 +67,33 @@ describe("a helper who walks", () => {
     const { p1 } = later.yard.fighters
     expect(farBetween(p1, start.yard.fighters.p1)).toBeLessThan(TILE)
     expect(helper.says(later)).toEqual({ line: "waits" })
+  })
+
+  it("goes round a trap that the drone is over, as they know of no other", () => {
+    const start = alone(beginOut())
+    const [from, to] = [CROSSINGS[4], CROSSINGS[5]]
+    const { p1 } = start.yard.fighters
+    const trap = { x: from.x + 8 * TILE, y: from.y }
+    const { drone } = start.hunt
+    const state = {
+      ...start,
+      yard: { ...start.yard, fighters: { p1: { ...p1, ...from } } },
+      hunt: { ...start.hunt, traps: [trap], drone: { ...drone, ...trap } },
+    }
+    const isCaught = ({ hunt }: SpotterState) =>
+      hunt.traps[0].shut !== undefined
+    const goes = (first: SpotterState) => {
+      const helper = createHelper("p1")
+      helper.send(to, first)
+      return played(first, [helper], isCaught, 150)
+    }
+    const shown = goes(state)
+    expect(isCaught(shown)).toBe(false)
+    expect(shown.yard.fighters.p1.x).toBeGreaterThan(trap.x)
+    const far = { ...drone, ...CROSSINGS[15] }
+    expect(
+      isCaught(goes({ ...state, hunt: { ...state.hunt, drone: far } })),
+    ).toBe(true)
   })
 
   it("comes home once they are called", () => {
@@ -130,6 +157,24 @@ describe("a helper who flies", () => {
     expect(helper.says(near)).toEqual({
       ...{ line: "near", at: { x: foes.ears.x, y: foes.ears.y } },
     })
+  })
+})
+
+describe("what only the drone sees", () => {
+  const helper = createHelper("p2")
+  const start = alone(beginOut())
+  const { p1 } = start.yard.fighters
+  const at = (tiles: number) => ({ x: p1.x + tiles * TILE, y: p1.y })
+  const says = (hunt: Partial<SpotterState["hunt"]>) =>
+    helper.says({ ...start, hunt: { ...start.hunt, ...hunt } })
+
+  it("is told to who walks, and a trap before their feet first", () => {
+    expect(says({ slow: at(8) })).toEqual({ line: "slow", at: at(8) })
+    expect(says({ slow: at(8), traps: [at(3)] })).toEqual({
+      ...{ line: "trap", at: at(3) },
+    })
+    expect(says({ traps: [{ ...at(3), shut: 1 }] })?.line).toBe("looks")
+    expect(says({ slow: at(60), traps: [at(20)] })?.line).toBe("looks")
   })
 })
 

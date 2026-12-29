@@ -32,6 +32,10 @@ guiding a friend through a twisted world is fun. It has nothing of the inn, is i
   - _The ears_ come after 45 seconds. They go from place to place, blind. They hear who runs or shoots, and hardly who
     walks.
   - _The eyes_ come after a minute and a half. They go along the lanes, look ahead, and shoot. They are deaf.
+- **Two things only the drone sees,** so that the pilot has to say so. _Traps_ (✕, from low down) lie on the lanes, elsewhere on
+  each trip. They hold whoever walks into one for two and a half seconds, and who hears comes to look. _The slow one_ comes after 35 seconds, always
+  knows where the walker is, and goes there at a quarter of their pace through anything in its way. Nothing stops it. It takes a heart, and is
+  back some time later. The walker sees a trap once it is shut, and the slow one never.
 - **The town rearranges itself.** Its eight places (the diner, the gas station, the loggers' cabin and so on) stand in nine
   squares of a forest that is alike everywhere, with lanes between them and a crossing at each corner. While the walker is on
   the lanes, places go to other squares: not before 24 seconds, and then some 42 seconds apart. What

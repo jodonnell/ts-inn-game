@@ -12,6 +12,9 @@ import type { Drone } from "./drone"
 
 export type Trace = Point & Readonly<{ at: number }>
 
+/** On a lane, and since when it is shut, if it is. */
+export type Trap = Point & Readonly<{ shut?: number }>
+
 export type Hunt = Readonly<{
   /** When each gadget was last set off, by its id. */
   rang: Readonly<Record<string, number>>
@@ -28,6 +31,12 @@ export type Hunt = Readonly<{
   /** When what the nose follows was left, if it is on the trail. */
   trails: number | null
   drone: Drone
+  /** What only the pilot sees: see unseen.ts. */
+  traps: readonly Trap[]
+  /** Where the slow one is, if it is there, */
+  slow: Point | null
+  /** and from when on it comes, if it isn't. */
+  slowFrom: number
 }>
 
 /** What is each one's own in the diner, where both may talk to somebody at once. */

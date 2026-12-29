@@ -20,7 +20,7 @@ export const laidLow = (fighter: Fighter, now: number): Fighter => {
 }
 
 /** Somebody who is hurt now. */
-const hurtNow = (fighter: Fighter, now: number): Fighter => {
+export const hurtNow = (fighter: Fighter, now: number): Fighter => {
   const { blue } = fighter
   if (blue && blue.left > 0)
     return { ...fighter, blue: { ...blue, left: blue.left - 1 }, hurt: now }

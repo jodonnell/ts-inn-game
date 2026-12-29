@@ -172,7 +172,28 @@ const crash = (context: AudioContext, to: AudioNode, loud: number) => {
   }
 }
 
+/** The iron of a trap */
+const snap = (context: AudioContext, to: AudioNode, loud: number) => {
+  const now = context.currentTime
+  for (const [tone, by] of [
+    [1870, 0.5],
+    [2630, 0.35],
+    [310, 0.12],
+  ]) {
+    const own = context.createOscillator()
+    const gain = context.createGain()
+    own.type = "triangle"
+    own.frequency.value = tone
+    gain.gain.setValueAtTime(0.22 * loud, now)
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + by)
+    own.connect(gain).connect(to)
+    own.start()
+    own.stop(now + by)
+  }
+}
+
 export const createSounds = () => {
+  let shut = 0
   let wasDown = false
   const playing = new Map<string, Playing>()
   let map: string | null = null
@@ -188,6 +209,11 @@ export const createSounds = () => {
       if (isDown(drone) && !wasDown)
         crash(context, to, heardAt(ear, drone).loud)
       wasDown = isDown(drone)
+      const caught = state.hunt.traps.filter((each) => each.shut !== undefined)
+      const last = caught.toSorted((one, other) => other.shut! - one.shut!)[0]
+      if (last && caught.length > shut)
+        snap(context, to, heardAt(ear, last).loud)
+      shut = caught.length
       const now = new Set<string>()
       for (const i of soundsIn(state)) {
         const { id, kind } = GADGETS[i]

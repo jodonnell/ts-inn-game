@@ -6,6 +6,9 @@ export type Says = Readonly<{
   line:
     | "after"
     | "near"
+    | "trap"
+    | "slow"
+    | "home"
     | "found"
     | "looks"
     | "goes"

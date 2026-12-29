@@ -38,6 +38,12 @@ export const saidText = (
     // Not what it hunts by, as that is for them to find out.
     case "near":
       return `One of them is close. It's${way}`
+    case "trap":
+      return `Watch your feet! Trap${way}`
+    case "slow":
+      return `There's something slow coming for you${way} You won't see it.`
+    case "home":
+      return `Home is${way}`
     case "found":
       return `${thing}${place ? `, at ${place}` : ""}${way}`
     case "looks":

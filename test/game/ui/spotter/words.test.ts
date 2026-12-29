@@ -20,6 +20,11 @@ it("says what there is, and where", () => {
   expect(text).toContain("→")
 })
 
+it("warns of what only the drone sees", () => {
+  for (const line of ["trap", "slow"] as const)
+    expect(saidText({ line, at: by(9000, -9000) }, here)).toContain("→")
+})
+
 it("says that one is near, but not what they hunt by", () => {
   const text = saidText({ line: "near", at: by(9000, -9000) }, here)
   expect(text).toContain("close")

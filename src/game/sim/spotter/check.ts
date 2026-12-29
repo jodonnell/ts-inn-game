@@ -10,10 +10,11 @@ import {
   whole,
 } from "@/src/shared/sim/is"
 import { isWeather } from "@/src/shared/sim/weather"
+import type { Point } from "@/src/shared/sim/places"
 import { isRefuge, isShot, isTalk } from "@/src/game/sim/refuge/check"
 import { DRONE, type Drone } from "./drone"
 import { GADGETS } from "./places"
-import type { Hunt, Own, SpotterState, Trace } from "./state"
+import type { Hunt, Own, SpotterState, Trace, Trap } from "./state"
 
 /* Whether data from the other window is a round. */
 
@@ -25,6 +26,8 @@ const isDrone = recordOf<Drone>({
   goes: recordOf<Drone["goes"]>({ x: isFast, y: isFast, up: isFast }),
   down: maybe(whole(0, DRONE.lies + DRONE.spared)),
 })
+const IS_POINT = { x: whole(0, 1e7), y: whole(0, 1e7) }
+const isPoint = recordOf<Point>(IS_POINT)
 const isLookedInto = recordOf<Hunt["known"][string]>({
   ...{ shown: whole(0, 100), took: whole(0, 1000) },
 })
@@ -44,6 +47,9 @@ const isHunt = recordOf<Hunt>({
   ),
   trails: (data): data is Hunt["trails"] => data === null || isStep(data),
   drone: isDrone,
+  traps: listOf(recordOf<Trap>({ ...IS_POINT, shut: maybe(isStep) })),
+  slow: (data): data is Hunt["slow"] => data === null || isPoint(data),
+  slowFrom: isStep,
 })
 const isOwn = recordOf<Own>({
   ...{ ate: isBoolean, talk: maybe(isTalk), shot: maybe(isShot) },

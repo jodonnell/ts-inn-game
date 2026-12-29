@@ -10,11 +10,13 @@ import {
 } from "three"
 import { DRONE, isDown } from "@/src/game/sim/spotter/drone"
 import { soundsIn } from "@/src/game/sim/spotter/gadgets"
+import { HUNT } from "@/src/game/sim/spotter/numbers"
 import { GADGETS, gadgetAt, KINDS } from "@/src/game/sim/spotter/places"
-import { walkerOf } from "@/src/game/sim/spotter/seats"
+import { pilotIn, walkerOf } from "@/src/game/sim/spotter/seats"
 import type { SpotterState } from "@/src/game/sim/spotter/state"
 import type { Extra } from "@/src/outside/town/render/yardView"
 import { TILE } from "@/src/outside/town/sim/place"
+import type { Point } from "@/src/shared/sim/places"
 import { readyMesh } from "@/src/shared/render/readyMesh"
 import { block, join, post } from "@/src/shared/render/shapes"
 
@@ -94,13 +96,111 @@ const createDrone = (material: Material) => {
   }
 }
 
+/** So long a trap takes to shut, in steps. */
+const SHUTS = 3
+/** Two jaws that lie open, and stand up once they are shut. */
+const createTraps = (material: Material) => {
+  const group = new Group()
+  const teeth = [-0.42, -0.21, 0, 0.21, 0.42]
+  const jaw = join([
+    block({ x: -0.55, z: 0.42, width: 1.1, depth: 0.1 }, 0, 0.08, 0xa9927a, 0),
+    block({ x: -0.55, z: 0, width: 0.1, depth: 0.5 }, 0, 0.08, 0x8a6a50, 0),
+    block({ x: 0.45, z: 0, width: 0.1, depth: 0.5 }, 0, 0.08, 0x8a6a50, 0),
+    ...teeth.map((x) => post({ x, z: 0.44 }, 0.05, 0.05, 0.2, 0.08, 0xd8cdb8)),
+  ])
+  const all = Array.from({ length: HUNT.traps.many }, () => {
+    const one = new Group()
+    const jaws = [0, Math.PI].map((turn) => {
+      const side = new Group()
+      const mesh = readyMesh(jaw, material, "trap", { casts: false })
+      side.rotation.y = turn
+      side.add(mesh)
+      one.add(side)
+      return mesh
+    })
+    group.add(one)
+    return { one, jaws }
+  })
+  return {
+    group,
+    /** Who walks sees only those that are shut. */
+    show(
+      { traps, drone }: SpotterState["hunt"],
+      step: number,
+      isPilot: boolean,
+    ) {
+      const isLow = drone.up <= DRONE.reachesFrom
+      all.forEach(({ one, jaws }, i) => {
+        const trap = traps[i]
+        one.visible =
+          trap !== undefined && (trap.shut !== undefined || (isPilot && isLow))
+        if (!one.visible) return
+        const { x, y, shut } = trap
+        const share =
+          shut === undefined ? 0 : Math.min(1, (step - shut) / SHUTS)
+        one.position.set(x / TILE, 0.05, y / TILE)
+        for (const each of jaws) each.rotation.x = -share * 1.25
+        one.updateMatrixWorld(true)
+      })
+    },
+    dispose: () => jaw.dispose(),
+  }
+}
+
+/** The slow one: hardly a shape, darker than the night, and it never stands quite still. */
+const createSlow = () => {
+  const group = new Group()
+  const shape = new SphereGeometry(1, 14, 10)
+  const look = new MeshBasicMaterial({
+    ...{ color: 0x050308, transparent: true, opacity: 0.6, depthWrite: false },
+  })
+  const lumps = [
+    [0, 0.5, 0, 1.15],
+    [0.35, 1.2, 0.15, 0.85],
+    [-0.3, 1.7, -0.1, 0.7],
+    [0.1, 2.3, 0.05, 0.5],
+  ].map(([x, y, z, size], i) => {
+    const mesh = new Mesh(shape, look)
+    group.add(mesh)
+    return { mesh, x, y, z, size, i }
+  })
+  let at: Point | null = null
+  return {
+    group,
+    show(slow: Point | null, seconds: number, isPilot: boolean) {
+      group.visible = isPilot && slow !== null
+      if (!slow) return void (at = null)
+      const share = at ? 1 - Math.exp(-9 * seconds) : 1
+      const from = at ?? slow
+      at = {
+        x: from.x + (slow.x - from.x) * share,
+        y: from.y + (slow.y - from.y) * share,
+      }
+      const now = performance.now() / 1000
+      group.position.set(at.x / TILE, 0, at.y / TILE)
+      for (const { mesh, x, y, z, size, i } of lumps) {
+        const sways = Math.sin(now * (1.3 + i * 0.4) + i * 2)
+        mesh.position.set(x + sways * 0.18, y, z + sways * 0.1)
+        mesh.scale.setScalar(size * (1 + 0.08 * Math.sin(now * 2.1 + i)))
+      }
+      group.updateMatrixWorld(true)
+    },
+    dispose() {
+      shape.dispose()
+      look.dispose()
+    },
+  }
+}
+
 /** Of who looks this is the id: whoever flies the drone never sees it. */
 export const createSpotterExtra =
   (id: string) =>
   (material: Material): Extra => {
     const group = new Group()
     const drone = createDrone(material)
-    group.add(drone.group)
+    const traps = createTraps(material)
+    const slow = createSlow()
+    group.add(drone.group, traps.group, slow.group)
     const ring = new RingGeometry(0.62, 0.74, 28).rotateX(-Math.PI / 2)
     const glow = new MeshBasicMaterial({
       ...{ transparent: true, depthWrite: false, blending: AdditiveBlending },
@@ -119,7 +219,11 @@ export const createSpotterExtra =
         const spotted = state as SpotterState
         const { hunt, yard, refuge } = spotted
         drone.show(hunt.drone, seconds, walkerOf(spotted) === id)
-        drone.group.visible = refuge.phase === "out"
+        const isOut = refuge.phase === "out"
+        const isPilot = pilotIn(spotted) === id
+        drone.group.visible = traps.group.visible = isOut
+        traps.show(hunt, spotted.step, isPilot)
+        slow.show(isOut ? hunt.slow : null, seconds, isPilot)
         // What sounds has rings go out from it over the ground.
         const sounding = soundsIn(spotted)
         waves.forEach(({ one, look }, i) => {
@@ -135,7 +239,7 @@ export const createSpotterExtra =
         })
       },
       dispose() {
-        drone.dispose()
+        for (const each of [drone, traps, slow]) each.dispose()
         for (const { look } of waves) look.dispose()
         for (const each of [ring, glow]) each.dispose()
       },
