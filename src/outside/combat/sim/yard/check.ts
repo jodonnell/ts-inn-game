@@ -15,7 +15,7 @@ import { GUN_STEPS, KNIFE_STEPS } from "../raid/betters"
 import { isGear, isMind } from "../raid/check"
 import { MINUTES_PER_DAY } from "@/src/shared/sim/pace"
 import type { Point } from "@/src/shared/sim/places"
-import { ARENA_IDS, MAP_IDS, wavesIn } from "./arena"
+import { ARENA_IDS, isMapId, wavesIn } from "./arena"
 import { TURN } from "./geometry"
 import { YARD } from "./numbers"
 import type {
@@ -150,7 +150,7 @@ const listed =
 
 export const isYard: Is<Yard> = where(
   recordOf<Yard>({
-    ...{ arena: keyOf(ARENA_IDS), map: maybe(keyOf(MAP_IDS)) },
+    ...{ arena: keyOf(ARENA_IDS), map: maybe(isMapId) },
     stroll: maybe(
       recordOf<NonNullable<Yard["stroll"]>>({
         night: whole(0, 1000),

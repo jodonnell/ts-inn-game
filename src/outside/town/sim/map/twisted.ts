@@ -1,0 +1,233 @@
+import type { TwistedId } from "@/src/outside/combat/sim/yard/arena"
+import type { Point, Rect } from "@/src/shared/sim/places"
+import type { Ground } from "./ground"
+import type { Piece, TownThing } from "./kinds"
+import type { Plan } from "./plan"
+import { REFUGE_TOWN } from "./refuge"
+import { standing, type Row } from "./things"
+
+/*
+ * A town that never stays as it is. It is cut out of that of the refuge in blocks, one for each
+ * place, and between them there is only forest with long ways through it, which all look the same:
+ * so while somebody is on one of them, all that they don't see can be elsewhere the next time.
+ *
+ * The forest has slots, three each way, with a way around each and four ways into it. A block can
+ * lie in any slot, and one slot is empty. Which is where is said by the id of the map alone.
+ *
+ * On the plan the blocks are where they always were, and the forest is east of them. So all is
+ * built and lit but once, and only then moved: `placed.ts` does it for the rules, and
+ * `render/twist.ts` in the picture.
+ */
+
+const TILE = 3200
+type Spot = Readonly<{ x: number; y: number }>
+
+export type Block = Readonly<{
+  id:
+    | "diner"
+    | "station"
+    | "loggers"
+    | "ambulance"
+    | "workshop"
+    | "camp"
+    | "bus"
+    | "truck"
+  /** On the plan, in tiles. */
+  area: Piece
+  /** Where one stands to be there, outdoors. */
+  enter: Spot
+}>
+
+const block = (
+  id: Block["id"],
+  [x, y, width, depth]: readonly [number, number, number, number],
+  [atX, atY]: readonly [number, number],
+): Block => ({ id, area: { x, y, width, depth }, enter: { x: atX, y: atY } })
+
+export const BLOCKS: readonly Block[] = [
+  block("diner", [30.5, 8.6, 27, 29], [43, 30.2]),
+  block("station", [97, 20.6, 25, 31], [109.5, 38]),
+  block("loggers", [3, 26, 20, 20], [8.6, 35]),
+  block("ambulance", [8, 9, 15, 12], [18.2, 15.8]),
+  block("workshop", [67, 42, 8.4, 9.4], [71.5, 50.4]),
+  block("camp", [65.4, 24.2, 9, 6.8], [71.6, 28.6]),
+  block("bus", [76, 27.4, 8.4, 18.6], [82.6, 33]),
+  block("truck", [73.4, 6.4, 11.4, 6.6], [75.6, 11]),
+]
+
+/** So many slots there are, three each way. */
+export const SLOTS = 9
+const ACROSS = 3
+/** How large a slot is, how wide the forest between two, and how thick it is where it ends. */
+const [SLOT, LANE, EDGE] = [31, 12, 5]
+const PITCH = SLOT + LANE
+export const WORLD = 2 * EDGE + ACROSS * PITCH + LANE
+/** On the plan it begins so far in the east. */
+const FROM = 134
+/** The middles of the ways, in tiles of the world, along both axes. */
+const LANES = Array.from(
+  { length: ACROSS + 1 },
+  (_, i) => EDGE + LANE / 2 + i * PITCH,
+)
+const middleOfSlot = (slot: number): Spot => ({
+  x: LANES[slot % ACROSS] + PITCH / 2,
+  y: LANES[Math.floor(slot / ACROSS)] + PITCH / 2,
+})
+/** Where two ways cross, in units of the world. */
+export const CROSSINGS: readonly Point[] = LANES.flatMap((y) =>
+  LANES.map((x) => ({ x: x * TILE, y: y * TILE })),
+)
+
+export const twistedId = (slots: readonly number[]): TwistedId =>
+  `twisted ${slots.join("")}`
+export const slotsIn = (id: TwistedId): readonly number[] =>
+  [...id.slice("twisted ".length)].map(Number)
+/** Home is in the middle at first. */
+export const FIRST_SLOTS: readonly number[] = [4, 8, 0, 3, 1, 6, 2, 5]
+
+/** How far each block is moved from where it is on the plan, in whole tiles. */
+export const movesIn = (id: TwistedId): readonly Spot[] =>
+  slotsIn(id).map((slot, i) => {
+    const { x, y, width, depth } = BLOCKS[i].area
+    const to = middleOfSlot(slot)
+    return {
+      x: Math.round(to.x - x - width / 2),
+      y: Math.round(to.y - y - depth / 2),
+    }
+  })
+/** The same of the forest. */
+export const FOREST_MOVES: Spot = { x: -FROM, y: 0 }
+
+/** Where the blocks are, in units of the world. */
+export const worldAreas = (id: TwistedId): readonly Rect[] =>
+  movesIn(id).map((by, i) => {
+    const { x, y, width, depth } = BLOCKS[i].area
+    return {
+      ...{ x: Math.round((x + by.x) * TILE), y: Math.round((y + by.y) * TILE) },
+      ...{ width: Math.round(width * TILE), height: Math.round(depth * TILE) },
+    }
+  })
+const isWithin = (
+  { x, y, width, height }: Rect,
+  at: Point,
+  /** So far around it, too. */
+  about: number,
+) =>
+  at.x > x - about &&
+  at.y > y - about &&
+  at.x < x + width + about &&
+  at.y < y + height + about
+
+/** The number of the block that a place of the world is in, or -1 between them. */
+export const blockAt = (id: TwistedId, at: Point, about = 0): number =>
+  worldAreas(id).findIndex((area) => isWithin(area, at, about))
+
+/** Where in the world a spot of a block is that is given in tiles of the plan. */
+export const toWorld = (id: TwistedId, block: number, spot: Spot): Point => {
+  const by = movesIn(id)[block]
+  return {
+    ...{ x: Math.round((spot.x + by.x) * TILE) },
+    ...{ y: Math.round((spot.y + by.y) * TILE) },
+  }
+}
+
+/**
+ * No fir of the forest stands so near to a block, in tiles: it is gone while that is there. All stand
+ * on twentieths of a tile, so that none is right on that line.
+ */
+export const MAKES_ROOM = 1.02
+
+/** How wide the ways are, those around the slots and those into them, and no fir is on them. */
+const [WIDE, NARROW] = [3.6, 2.2]
+const BESIDE = 0.8
+/** So far apart firs stand. */
+const APART = 3.3
+/** The same mess every time, from 0 to 1. */
+const mess = (seed: number) => {
+  const x = Math.sin(seed * 91.7 + 47.3) * 24634.6345
+  return x - Math.floor(x)
+}
+const tenth = (tiles: number) => Math.round(tiles * 10) / 10
+
+const INTO = Array.from({ length: ACROSS }, (_, i) => LANES[i] + PITCH / 2)
+const isOnWay = ({ x, y }: Spot) => {
+  const isNear = (all: readonly number[], at: number, wide: number) =>
+    all.some((each) => Math.abs(at - each) < wide / 2 + BESIDE)
+  return [x, y].some(
+    (at) => isNear(LANES, at, WIDE) || isNear(INTO, at, NARROW),
+  )
+}
+const firs = (): readonly Row[] => {
+  const many = Math.floor((WORLD - 2 * EDGE) / APART)
+  return Array.from({ length: many * many }, (_, i): readonly Row[] => {
+    const [column, line] = [i % many, Math.floor(i / many)]
+    const seed = column * 31 + line * 7.3
+    // Every other row stands in the gaps of that before it.
+    const x = EDGE + (column + (line % 2) * 0.45 + mess(seed) * 0.5) * APART
+    const y = EDGE + (line + mess(seed + 5) * 0.55) * APART
+    if (isOnWay({ x: x + 0.35, y: y + 0.35 })) return []
+    return [["pine", tenth(FROM + x), tenth(y), 0.7, 0.7]]
+  }).flat()
+}
+/** Where nobody gets: piece by piece, for only those in the picture to be drawn. */
+const ends = (): readonly Row[] => {
+  const many = 10
+  const long = WORLD / many
+  return Array.from({ length: many }, (_, i): readonly Row[] => [
+    ["woods", tenth(FROM + i * long), 0, long, EDGE],
+    ["woods", tenth(FROM + i * long), WORLD - EDGE, long, EDGE],
+    ["woods", FROM, tenth(i * long), EDGE, long],
+    ["woods", FROM + WORLD - EDGE, tenth(i * long), EDGE, long],
+  ]).flat()
+}
+const LIGHTS: readonly Row[] = LANES.flatMap((y) =>
+  LANES.map((x): Row => [
+    "streetlight",
+    FROM + x + 2.3,
+    tenth(y - 2.7),
+    0.4,
+    0.4,
+  ]),
+)
+
+const way = (is: Ground["is"], area: Piece): Ground => ({ is, ...area })
+const long = WORLD - 2 * EDGE
+const FLOOR: readonly Ground[] = [
+  way("moss", { x: FROM, y: 0, width: WORLD, depth: WORLD }),
+  ...[
+    ...INTO.map((at) => ({ at, wide: NARROW, is: "earth" as const })),
+    ...LANES.map((at) => ({ at, wide: WIDE, is: "gravel" as const })),
+  ].flatMap(({ at, wide, is }) => [
+    way(is, { x: FROM + at - wide / 2, y: EDGE, width: wide, depth: long }),
+    way(is, { x: FROM + EDGE, y: at - wide / 2, width: long, depth: wide }),
+  ]),
+]
+
+const TREES: ReadonlySet<string> = new Set(["pine", "woods"])
+/** Whether all of it is in one of the blocks, with the boughs of a tree. */
+const isInBlock = (what: Piece & Partial<Pick<TownThing, "kind">>) => {
+  const about = TREES.has(what.kind ?? "") ? 0.8 : 0
+  return BLOCKS.some(
+    ({ area: { x, y, width, depth } }) =>
+      what.x - about >= x &&
+      what.y - about >= y &&
+      what.x + what.width + about <= x + width &&
+      what.y + what.depth + about <= y + depth,
+  )
+}
+
+export const TWISTED_TOWN: Plan = {
+  ...REFUGE_TOWN,
+  id: twistedId(FIRST_SLOTS),
+  size: { width: FROM + WORLD, depth: WORLD },
+  twists: { blocks: BLOCKS.map(({ area }) => area), from: FROM },
+  ground: [...REFUGE_TOWN.ground, ...FLOOR],
+  houses: REFUGE_TOWN.houses.filter(isInBlock),
+  ...{ solids: [], water: [], posts: [], bars: [] },
+  things: [
+    ...REFUGE_TOWN.things.filter(isInBlock),
+    ...standing([...firs(), ...ends(), ...LIGHTS]),
+  ],
+  // There is no inn: it would be far outside.
+  lakeside: { x: 0, y: 1000 },
+}

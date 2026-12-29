@@ -44,7 +44,7 @@ import { hasSuch, isWellPacked } from "@/src/outside/town/sim/packing"
 import type { LootId } from "@/src/outside/town/sim/place"
 import { worldOf } from "@/src/sim/wings"
 import type { World } from "@/src/sim/world"
-import { MAP_IDS } from "@/src/outside/combat/sim/yard/arena"
+import { isMapId } from "@/src/outside/combat/sim/yard/arena"
 import { isFoughtBy } from "@/src/outside/combat/sim/yard/check"
 import { AIR, airHeld } from "./air"
 import { BATTERY, hasStep } from "./scrubber"
@@ -114,7 +114,7 @@ const townIn = (world: World): Is<Town> => {
     fridge: 0,
   })
   return recordOf<Town>({
-    ...{ seed: isRandom, nights: isDay, map: maybe(keyOf(MAP_IDS)) },
+    ...{ seed: isRandom, nights: isDay, map: maybe(isMapId) },
     today: maybe(
       recordOf<NonNullable<Town["today"]>>({
         ...{ day: isDay, trips: whole(1, 100_000), left: maybe(isLeft) },

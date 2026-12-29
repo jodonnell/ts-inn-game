@@ -90,8 +90,15 @@ export const ARENA_IDS: Readonly<Record<ArenaId, 0>> = {
 }
 
 /** A map of the town other than the one that is played: see town/sim/theMap.ts. */
-export type MapId = "old" | "refuge"
-export const MAP_IDS: Readonly<Record<MapId, 0>> = { old: 0, refuge: 0 }
+export type MapId = "old" | "refuge" | TwistedId
+/** One whose places change theirs. It says for each of them in which slot it is: see town/sim/map/twisted.ts. */
+export type TwistedId = `twisted ${string}`
+/** Eight places in nine slots, and never two in the same */
+const TWISTED = /^twisted (?!.*(\d).*\1)[0-8]{8}$/
+export const isMapId = (data: unknown): data is MapId =>
+  data === "old" ||
+  data === "refuge" ||
+  (typeof data === "string" && TWISTED.test(data))
 
 /** How many waves come in one. Where nobody comes in waves, it is always the first. */
 export const wavesIn = (id: ArenaId): number =>
