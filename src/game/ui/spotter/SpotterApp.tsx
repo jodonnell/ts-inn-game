@@ -1,6 +1,5 @@
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react"
-import { CAMERAS, type Camera } from "@/src/game/sim/spotter/cameras"
-import { PHONES } from "@/src/game/sim/spotter/layouts"
+import { useMemo, useSyncExternalStore } from "react"
+import { phoneBy } from "@/src/game/sim/spotter/drone"
 import { HUNT } from "@/src/game/sim/spotter/numbers"
 import type { SpotterState } from "@/src/game/sim/spotter/state"
 import {
@@ -9,6 +8,7 @@ import {
 } from "@/src/outside/town/ui/StreetYardHud"
 import { STEPS_PER_SECOND } from "@/src/shared/sim/pace"
 import { createWords } from "@/src/ui/words"
+import { Desk, heightOf } from "./Desk"
 import "@/src/ui/ui.css"
 import "./spotter.css"
 
@@ -16,98 +16,50 @@ export type SpotterPlaying = Readonly<{
   yard: StreetPlaying
   now: () => SpotterState
   watch: (listener: (state: SpotterState) => void) => () => void
-  /** What who watches does. It is missing for who walks. */
-  desk?: Readonly<{
-    look: (camera: Camera) => void
-    ring: (id: string) => void
-  }>
+  /** Has something ring by the drone. It is missing for who walks. */
+  ring?: () => void
   again: () => void
 }>
 
-const Desk = ({
-  desk,
-  wait,
-}: Readonly<{ desk: NonNullable<SpotterPlaying["desk"]>; wait: number }>) => {
-  const [camera, setCamera] = useState(CAMERAS[0])
-  const look = (next: Camera | undefined) => {
-    if (!next) return
-    setCamera(next)
-    desk.look(next)
-  }
-  const hasPhone = PHONES.some((id) => id === camera.id)
-  const ring = () => hasPhone && wait === 0 && desk.ring(camera.id)
-  useEffect(() => {
-    const onKey = ({ key, repeat }: KeyboardEvent) => {
-      if (repeat) return
-      if (key === " ") ring()
-      else look(CAMERAS[Number(key) - 1])
-    }
-    window.addEventListener("keydown", onKey)
-    return () => window.removeEventListener("keydown", onKey)
-  })
-  return (
-    <div className="spotter-desk">
-      <i className="lines" key={camera.id} />
-      <h1>
-        <b>● REC</b> {camera.name}
-      </h1>
-      <nav aria-label="Cameras">
-        {CAMERAS.map((each, i) => (
-          <button
-            type="button"
-            key={each.id}
-            aria-pressed={each === camera}
-            onClick={() => look(each)}
-          >
-            <kbd>{i + 1}</kbd> {each.name}
-          </button>
-        ))}
-      </nav>
-      {hasPhone && (
-        <button
-          type="button"
-          className="ring"
-          disabled={wait > 0}
-          onClick={ring}
-        >
-          {wait > 0 ? `Line dead for ${wait} s` : "Ring the phone here (Space)"}
-        </button>
-      )}
-    </div>
-  )
-}
-
-type Shown = Readonly<{ phase: string; left: number; wait: number }>
+type Shown = Readonly<{ phase: string; left: number; wait: number }> &
+  Readonly<{ high: number; phone?: string }>
 const createShown = (now: () => SpotterState) => {
   let last: Shown | null = null
   return (): Shown => {
     const { hunt, step } = now()
-    const { phase, loot, quietUntil } = hunt
+    const { phase, loot, quietUntil, drone } = hunt
     const wait = Math.ceil(Math.max(0, quietUntil - step) / STEPS_PER_SECOND)
-    const next = { phase, left: loot.length, wait }
+    const next: Shown = {
+      ...{ phase, left: loot.length, wait },
+      ...{ high: heightOf(drone), phone: phoneBy(drone)?.id },
+    }
+    const before = last
     const isSame =
-      last?.phase === phase && last.left === next.left && last.wait === wait
-    return (last = isSame && last ? last : next)
+      before !== null &&
+      (Object.keys(next) as (keyof Shown)[]).every(
+        (key) => before[key] === next[key],
+      )
+    return (last = isSame ? before : next)
   }
 }
 
 export const SpotterApp = ({
-  playing: { yard, now, watch, desk, again },
+  playing: { yard, now, watch, ring, again },
 }: Readonly<{ playing: SpotterPlaying }>) => {
   const words = useMemo(() => createWords("en"), [])
   const getShown = useMemo(() => createShown(now), [now])
-  const { phase, left, wait } = useSyncExternalStore(watch, getShown)
+  const { phase, left, wait, high } = useSyncExternalStore(watch, getShown)
   return (
     <div className="ui spotter" lang="en">
-      {desk ? (
-        <Desk {...{ desk, wait }} />
+      {ring ? (
+        <Desk {...{ pictures: yard.pictures, now, high, wait, ring }} />
       ) : (
         <StreetYardHud locale="en" words={words} playing={yard} />
       )}
       <p className="spotter-left" role="status">
         {left > 0
           ? `Suitcases: ${HUNT.loot - left} of ${HUNT.loot}`
-          : desk
+          : ring
             ? "Get them home"
             : "Get home"}
       </p>

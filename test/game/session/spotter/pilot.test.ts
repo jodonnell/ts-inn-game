@@ -1,0 +1,57 @@
+import { expect, it } from "vitest"
+import { createPilot } from "@/src/game/session/spotter/pilot"
+import type { Action, InputSource } from "@/src/shared/session/devices"
+import { NO_INPUT } from "@/src/shared/sim/input"
+
+const base: InputSource = {
+  ...{ update() {}, release() {} },
+  takeInput: () => ({ ...NO_INPUT, moveX: 1, runs: true }),
+}
+const pilot = () => {
+  const held = new Set<Action>()
+  const page = new EventTarget()
+  const made = createPilot(base, { held: () => held }, page)
+  const press = (type: string, code: string) =>
+    page.dispatchEvent(Object.assign(new Event(type), { code }))
+  return { ...made, held, press, page }
+}
+
+it("flies by the keys that one walks with, and runs nowhere", () => {
+  expect(pilot().takeInput(null)).toEqual({ ...NO_INPUT, moveX: 1 })
+})
+
+it("goes up and down for as long as a key or a bumper is held", () => {
+  const { press, takeInput, held } = pilot()
+  press("keydown", "Space")
+  expect(takeInput(null)).toMatchObject({ climbs: 1 })
+  expect(takeInput(null)).toMatchObject({ climbs: 1 })
+  press("keyup", "Space")
+  expect(takeInput(null)).not.toHaveProperty("climbs")
+  press("keydown", "ShiftLeft")
+  expect(takeInput(null)).toMatchObject({ climbs: -1 })
+  press("keyup", "ShiftLeft")
+  held.add("zoomOut")
+  expect(takeInput(null)).toMatchObject({ climbs: 1 })
+})
+
+it("goes up a while for a turn of the wheel, and then stops", () => {
+  const { page, takeInput } = pilot()
+  page.dispatchEvent(Object.assign(new Event("wheel"), { deltaY: 100 }))
+  expect(takeInput(null)).toMatchObject({ climbs: 1 })
+  for (let i = 0; i < 60; i += 1) takeInput(null)
+  expect(takeInput(null)).not.toHaveProperty("climbs")
+})
+
+it("rings once for a click", () => {
+  const { ring, takeInput } = pilot()
+  ring()
+  expect(takeInput(null).interactPressed).toBe(true)
+  expect(takeInput(null).interactPressed).toBe(false)
+})
+
+it("forgets what was held once the window is left", () => {
+  const { press, takeInput, page } = pilot()
+  press("keydown", "Space")
+  page.dispatchEvent(new Event("blur"))
+  expect(takeInput(null)).not.toHaveProperty("climbs")
+})

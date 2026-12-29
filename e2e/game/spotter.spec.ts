@@ -18,19 +18,23 @@ const openBoth = async (page: Page) => {
   return watcher
 }
 
-test("one watches through cameras, and rings a phone in the other's game", async ({
+test("one flies a drone up and about, also in the other's game", async ({
   page,
 }) => {
   const watcher = await openBoth(page)
-  await expect(watcher.getByRole("heading")).toContainText("MOUNTAIN")
+  await watcher.bringToFront()
+  await expect(watcher.getByRole("heading")).toContainText("DRONE")
   await expect(watcher.getByRole("button", { name: /Ring/ })).toHaveCount(0)
-  await watcher.getByRole("button", { name: "PUMPS" }).click()
-  await expect(watcher.getByRole("heading")).toContainText("PUMPS")
-  await watcher.getByRole("button", { name: /Ring the phone/ }).click()
-  await expect(watcher.getByText(/Line dead/)).toBeVisible()
+  const droneIn = async (each: Page) => (await state(each)).hunt.drone
+  const before = await droneIn(page)
+  await watcher.keyboard.down("Space")
   await expect
-    .poll(async () => (await state(page)).hunt.quietUntil)
-    .toBeGreaterThan(0)
+    .poll(async () => (await droneIn(page)).up)
+    .toBeGreaterThan(before.up)
+  await watcher.keyboard.up("Space")
+  await watcher.keyboard.down("a")
+  await expect.poll(async () => (await droneIn(page)).x).toBeLessThan(before.x)
+  await watcher.keyboard.up("a")
 })
 
 test("who watches sees the walker go", async ({ page }) => {

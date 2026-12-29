@@ -1,0 +1,87 @@
+import type { PilotInput } from "@/src/game/sim/spotter/input"
+import type { InputDevice, InputSource } from "@/src/shared/session/devices"
+
+const KEYS: Readonly<Record<string, 1 | -1>> = {
+  ...{ Space: 1, KeyR: 1 },
+  ...{ ShiftLeft: -1, ShiftRight: -1, KeyF: -1 },
+}
+/** For how many steps it climbs for so far on the wheel, and for how many at most. */
+const WHEEL = { by: 0.05, most: 12 }
+
+export type Pilot = InputSource &
+  Readonly<{ ring: () => void; dispose: () => void }>
+
+/**
+ * How the drone is flown: over the ground by what one walks with, up with Space and down with
+ * Shift, or by the wheel, or by the bumpers of a gamepad.
+ */
+export const createPilot = (
+  base: InputSource,
+  gamepad: Pick<InputDevice, "held">,
+  page: EventTarget = window,
+): Pilot => {
+  const held = new Set<string>()
+  let rings = false
+  /** What is left of a turn of the wheel, in steps: below zero for down. */
+  let wheeled = 0
+  const release = () => {
+    held.clear()
+    wheeled = 0
+    rings = false
+  }
+  const onDown = (event: Event) => {
+    const { code } = event as KeyboardEvent
+    if (!KEYS[code]) return
+    // Space would press a button that was clicked before.
+    event.preventDefault()
+    held.add(code)
+  }
+  const onUp = (event: Event) => void held.delete((event as KeyboardEvent).code)
+  const onWheel = (event: Event) => {
+    const next = wheeled + (event as WheelEvent).deltaY * WHEEL.by
+    wheeled = Math.max(-WHEEL.most, Math.min(WHEEL.most, next))
+  }
+  const all = [
+    ["keydown", onDown],
+    ["keyup", onUp],
+    ["wheel", onWheel],
+    ["blur", release],
+  ] as const
+  for (const [type, listener] of all) page.addEventListener(type, listener)
+
+  const climbing = () => {
+    const pad = gamepad.held()
+    const by =
+      [...held].reduce((sum, code) => sum + KEYS[code], 0) +
+      Number(pad.has("zoomOut")) -
+      Number(pad.has("zoomIn"))
+    if (by !== 0) return Math.sign(by)
+    if (Math.abs(wheeled) < 1) return (wheeled = 0)
+    const way = Math.sign(wheeled)
+    wheeled -= way
+    return way
+  }
+  return {
+    update: base.update,
+    takeInput(told): PilotInput {
+      const { runs: _, interactPressed, ...input } = base.takeInput(told)
+      void _
+      const by = climbing()
+      const isRinging = rings || interactPressed
+      rings = false
+      return {
+        ...{ ...input, interactPressed: isRinging },
+        ...(by !== 0 && { climbs: by > 0 ? 1 : -1 }),
+      }
+    },
+    release() {
+      release()
+      base.release()
+    },
+    ring: () => void (rings = true),
+    dispose() {
+      for (const [type, listener] of all)
+        page.removeEventListener(type, listener)
+    },
+  }
+}

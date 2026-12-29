@@ -1,9 +1,11 @@
 import { farBetween } from "@/src/outside/combat/sim/yard/geometry"
 import { isInDoor } from "@/src/outside/town/sim/leaving"
 import { stepStreet } from "@/src/outside/town/sim/stepStreet"
-import { inputOf, type Inputs } from "@/src/shared/sim/input"
+import type { Inputs } from "@/src/shared/sim/input"
 import type { Point } from "@/src/shared/sim/places"
+import { phoneBy, stepDrone } from "./drone"
 import { drawnTo, withHunter } from "./hunter"
+import { pilotOf } from "./input"
 import { LAYOUTS, layoutOf, rectsIn } from "./layouts"
 import { HUNT } from "./numbers"
 import type { SpotterState } from "./state"
@@ -25,14 +27,23 @@ const shifted = (layout: number, { x, y }: Point): number => {
 /** What the spotter has ring, if it is quiet by now. */
 const ringing = ({ players, step, hunt }: SpotterState, inputs: Inputs) => {
   if (players.length < 2 || step < hunt.quietUntil) return undefined
-  const { choice } = inputOf(inputs, players[1].id)
-  return layoutOf(hunt.layout).phones.find(({ id }) => choice === `ring:${id}`)
+  const { interactPressed } = pilotOf(inputs, players[1].id)
+  return interactPressed ? phoneBy(hunt.drone) : undefined
+}
+
+/** It flies also once all is over, as whoever flies it is shown it at once: see droneForesight.ts. */
+const withDrone = (state: SpotterState, inputs: Inputs): SpotterState => {
+  const { players, hunt } = state
+  if (players.length < 2) return state
+  const drone = stepDrone(hunt.drone, pilotOf(inputs, players[1].id))
+  return { ...state, hunt: { ...hunt, drone } }
 }
 
 export const tickSpotter = (
-  state: SpotterState,
+  before: SpotterState,
   inputs: Inputs,
 ): SpotterState => {
+  const state = withDrone(before, inputs)
   const now = state.step + 1
   const { hunt } = state
   if (hunt.phase !== "out") return { ...state, step: now }
@@ -55,6 +66,7 @@ export const tickSpotter = (
     ...{ ...state, step: now, yard },
     town: { ...state.town!, night: stepped.night },
     hunt: {
+      ...hunt,
       phase: isHome ? "home" : "out",
       loot: isTaken ? loot : hunt.loot,
       layout: isTaken ? shifted(hunt.layout, walker) : hunt.layout,

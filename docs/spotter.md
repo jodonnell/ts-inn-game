@@ -5,8 +5,10 @@ guiding a friend through a twisted world is fun. It has nothing of the inn, is i
 
 - **Who walks** (seat 1) has the town at night: the cone of vision, a flashlight, a pistol. They have to fetch three
   suitcases, and don't know where they are. Then they have to get home, to the diner.
-- **Who watches** (seat 2) has nine cameras, one at a time. They see the suitcases and who hunts the walker, but only where they
-  look. MOUNTAIN shows the whole map, but no small things clearly. At three places they can ring a phone, which draws off who hunts.
+- **Who watches** (seat 2) flies a drone: over the ground with WASD, up with Space and down with Shift, or by the wheel. Low down
+  they see as near as the walker does, and at the top the whole map, but no small things clearly. They see the suitcases and who
+  hunts, with nothing hidden. At three places they can ring a phone from low down, which draws off who hunts. The walker sees the
+  drone, and the light that it throws on the ground, and can follow that.
 - **One hunts** the walker from 20 seconds on. Whoever shoots them has them come back from far away. With one suitcase
   left they notice sooner.
 - **The world rearranges itself** with each suitcase: two rows of firs stand across the forest, and other gaps in them are open.

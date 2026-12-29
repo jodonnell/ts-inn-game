@@ -108,11 +108,15 @@ describe("a round for one who walks and one who watches", () => {
   it("lets only the spotter ring a phone, which draws who hunts there", () => {
     const state = hunted()
     const [phone] = layoutOf(state.hunt.layout).phones
-    const input = { choice: `ring:${phone.id}` }
+    const { hunt } = state
+    const drone = { ...hunt.drone, ...phone.at, up: 0 }
+    const over = { ...state, hunt: { ...hunt, drone } }
+    const input = { interactPressed: true }
     const goesTo = ({ yard }: SpotterState) =>
       Object.values(yard.foes)[0].mind?.at
-    expect(goesTo(step(state, { [WALKER]: input }))).not.toEqual(phone.at)
-    expect(goesTo(step(state, { [SPOTTER]: input }))).toEqual(phone.at)
+    expect(goesTo(step(over, { [WALKER]: input }))).not.toEqual(phone.at)
+    expect(goesTo(step(state, { [SPOTTER]: input }))).not.toEqual(phone.at)
+    expect(goesTo(step(over, { [SPOTTER]: input }))).toEqual(phone.at)
   })
 })
 

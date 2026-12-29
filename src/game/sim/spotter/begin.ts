@@ -3,6 +3,7 @@ import { placesIn } from "@/src/outside/town/sim/gives"
 import { beginStreet } from "@/src/outside/town/sim/stepStreet"
 import { asked } from "@/src/shared/sim/weather"
 import type { Point } from "@/src/shared/sim/places"
+import { beginDrone } from "./drone"
 import { LAYOUTS, layoutOf } from "./layouts"
 import { HUNT } from "./numbers"
 import type { SpotterState } from "./state"
@@ -41,6 +42,7 @@ export const beginSpotter = ({
     },
     hunt: {
       ...{ phase: "out", layout, quietUntil: 0 },
+      drone: beginDrone(map.home.starts[0]),
       loot: drawn(seed, map.hides, HUNT.loot),
     },
   }

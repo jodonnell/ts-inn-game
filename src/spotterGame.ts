@@ -7,14 +7,14 @@ import { createKeyboard } from "@/src/shared/session/keyboard"
 import type { Game } from "@/src/shared/session/localGame"
 import { createMouse } from "@/src/shared/session/mouse"
 import { PLAYERS, startSeat, type Seat } from "@/src/shared/session/seat"
-import { NO_INPUT } from "@/src/shared/sim/input"
 import { createStreetControls } from "@/src/outside/town/session/streetControls"
 import { TILE } from "@/src/outside/town/sim/place"
 import { showYard } from "@/src/outside/town/ui/showYard"
 import { LOOKS } from "./game/render/looks"
 import { createSpotterExtra } from "./game/render/spotter/extra"
+import { createPilot } from "./game/session/spotter/pilot"
 import { spotterRules } from "./game/session/spotter/rules"
-import { CAMERAS } from "./game/sim/spotter/cameras"
+import { zoomAt } from "./game/sim/spotter/drone"
 import type { SpotterState } from "./game/sim/spotter/state"
 import { nowOf } from "./game/sim/weather"
 import { mountSpotter } from "./game/ui/spotter"
@@ -41,7 +41,7 @@ const linkWith = (changes: Readonly<Record<string, string>>) => {
 
 /**
  * `?event=spotter`: one walks through the town and is hunted, and the other one, in another
- * window or at another computer, sees it through cameras. Seat 1 walks and runs the rules, and
+ * window or at another computer, sees it from a drone that they fly. Seat 1 walks and runs the rules, and
  * seat 2 watches. With `&room=` they find each other over the network. Returns what ends it.
  */
 export const startSpotter = (reload: () => void, isTest: boolean) => {
@@ -71,24 +71,12 @@ export const startSpotter = (reload: () => void, isTest: boolean) => {
   }
 
   const code = readCode(asked.get("room") ?? "")
-  const base = createControls([
-    createKeyboard(),
-    createMouse(),
-    createGamepad(),
-  ])
+  const gamepad = createGamepad()
+  const base = createControls([createKeyboard(), createMouse(), gamepad])
   const fight = createStreetControls(base)
   const isWalker = seat === 1
-  let camera = CAMERAS[0]
-  let choice: string | null = null
-  const watching = {
-    ...{ update() {}, release() {} },
-    takeInput() {
-      const input = { ...NO_INPUT, choice }
-      choice = null
-      return input
-    },
-  }
-  const gate = createGate(isWalker ? fight : watching)
+  const pilot = isWalker ? null : createPilot(base, gamepad)
+  const gate = createGate(pilot ?? fight)
 
   let ends: (() => void) | null = null
   let shownGame: Game<SpotterState> | null = null
@@ -106,12 +94,15 @@ export const startSpotter = (reload: () => void, isTest: boolean) => {
       ...{ looks: LOOKS, game, playerId: PLAYERS[seat] },
       ...{ fight, controls: base, container: stage, locale: "en" },
       ...{ minuteOf: () => LATE, nowOf, forStreet: [WALKER] },
-      ...{ extra: createSpotterExtra, hasTorch: () => isWalker },
+      ...{ extra: createSpotterExtra(isWalker), hasTorch: () => isWalker },
       ...(!isWalker && {
-        postcardOf: () => ({
-          middle: { x: camera.at.x / TILE, z: camera.at.y / TILE },
-          ...{ zoom: camera.zoom, isCamera: true as const },
-        }),
+        postcardOf: (state) => {
+          const { x, y, up } = (state as SpotterState).hunt.drone
+          return {
+            middle: { x: x / TILE, z: y / TILE },
+            ...{ zoom: zoomAt(up), isCamera: true as const },
+          }
+        },
       }),
     })
     if (isTest) window.__spotterTestApi = { getState: () => current }
@@ -128,12 +119,7 @@ export const startSpotter = (reload: () => void, isTest: boolean) => {
           },
         },
         ...{ now: () => current, watch: game.watch, again: reload },
-        ...(!isWalker && {
-          desk: {
-            look: (next) => void (camera = next),
-            ring: (id) => void (choice = `ring:${id}`),
-          },
-        }),
+        ...(pilot && { ring: pilot.ring }),
       },
     })
     game.start()
@@ -171,6 +157,7 @@ export const startSpotter = (reload: () => void, isTest: boolean) => {
   return () => {
     leave()
     stop()
+    pilot?.dispose()
     fight.dispose()
     base.dispose()
     end()

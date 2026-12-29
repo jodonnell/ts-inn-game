@@ -1,12 +1,15 @@
 import {
   AdditiveBlending,
+  CircleGeometry,
   Group,
   Mesh,
   MeshBasicMaterial,
   RingGeometry,
+  SphereGeometry,
   type BufferGeometry,
   type Material,
 } from "three"
+import { DRONE } from "@/src/game/sim/spotter/drone"
 import { LAYOUTS, wallsIn } from "@/src/game/sim/spotter/layouts"
 import { HUNT } from "@/src/game/sim/spotter/numbers"
 import type { SpotterState } from "@/src/game/sim/spotter/state"
@@ -70,50 +73,124 @@ const DEEP = -9
 /** So quickly they come and go. */
 const GROWS = 1.6
 
-export const createSpotterExtra = (material: Material): Extra => {
+/**
+ * The drone as who walks sees it: over them it is out of their picture, but the light that it
+ * throws on the ground is there for them to go after, the wider and weaker the higher it is.
+ */
+const createDrone = (material: Material, isShown: boolean) => {
   const group = new Group()
-  const rows = LAYOUTS.map((_, layout) => {
-    const mesh = readyMesh(rowOf(layout), material, `firs ${layout}`, SHADED)
-    group.add(mesh)
-    return mesh
-  })
-  const shape = caseOf()
-  const ring = new RingGeometry(0.62, 0.74, 28).rotateX(-Math.PI / 2)
-  const glow = new MeshBasicMaterial({
+  const arms = [
+    [-0.3, -0.3],
+    [0.3, -0.3],
+    [-0.3, 0.3],
+    [0.3, 0.3],
+  ] as const
+  const shape = join([
+    block({ x: -0.2, z: -0.16, width: 0.4, depth: 0.32 }, 0, 0.16, 0x2a2e36),
+    ...arms.flatMap(([x, z]) => [
+      block(
+        { x: x - 0.05, z: z - 0.05, width: 0.1, depth: 0.1 },
+        0.06,
+        0.1,
+        0x4a4f5a,
+        0,
+      ),
+      post({ x, z }, 0.2, 0.2, 0.17, 0.02, 0x8a909c),
+    ]),
+  ])
+  const body = readyMesh(shape, material, "drone", { casts: true })
+  body.visible = isShown
+  const lampShape = new SphereGeometry(0.07, 8, 6)
+  const lampLook = new MeshBasicMaterial({ color: 0xff3020 })
+  const lamp = new Mesh(lampShape, lampLook)
+  body.add(lamp)
+  const disc = new CircleGeometry(1, 40).rotateX(-Math.PI / 2)
+  const beamLook = new MeshBasicMaterial({
     ...{ transparent: true, depthWrite: false, blending: AdditiveBlending },
-    color: 0x8a5a18,
+    color: 0x7fb8d8,
   })
-  const things = Array.from({ length: HUNT.loot }, () => {
-    const one = new Group()
-    const light = new Mesh(ring, glow)
-    light.position.y = 0.05
-    one.add(readyMesh(shape, material, "case", SHADED), light)
-    group.add(one)
-    return one
-  })
-  let isFirst = true
+  const beam = new Mesh(disc, beamLook)
+  beam.frustumCulled = false
+  group.add(body, beam)
+  let at: Readonly<{ x: number; y: number; up: number }> | null = null
   return {
     group,
-    show(state, seconds, isSeen) {
-      const { hunt } = state as SpotterState
-      rows.forEach((row, layout) => {
-        const to = layout === hunt.layout ? 0 : DEEP
-        const share = isFirst ? 1 : 1 - Math.exp(-GROWS * seconds)
-        row.position.y += (to - row.position.y) * share
-        row.updateMatrixWorld()
-        row.visible = row.position.y > DEEP + 0.2
-      })
-      isFirst = false
-      things.forEach((thing, i) => {
-        const at = hunt.loot[i]
-        thing.visible = at !== undefined && isSeen(at)
-        if (at) thing.position.set(at.x / TILE, 0, at.y / TILE)
-        thing.updateMatrixWorld(true)
-      })
+    show({ x, y, up }: SpotterState["hunt"]["drone"], seconds: number) {
+      const share = at && isShown ? 1 - Math.exp(-9 * seconds) : 1
+      const from = at ?? { x, y, up }
+      at = {
+        x: from.x + (x - from.x) * share,
+        y: from.y + (y - from.y) * share,
+        up: from.up + (up - from.up) * share,
+      }
+      const high = at.up / DRONE.top
+      const now = performance.now() / 1000
+      body.position.set(at.x / TILE, 3 + high * 30, at.y / TILE)
+      body.rotation.y = now * 0.4
+      lamp.visible = now % 1 < 0.5
+      beam.position.set(at.x / TILE, 0.06, at.y / TILE)
+      beam.scale.setScalar(1.5 + high * 9)
+      beamLook.opacity = 0.34 * (1 - high) ** 2
+      group.updateMatrixWorld(true)
     },
     dispose() {
-      for (const row of rows) row.geometry.dispose()
-      for (const each of [shape, ring, glow]) each.dispose()
+      for (const each of [shape, lampShape, lampLook, disc, beamLook])
+        each.dispose()
     },
   }
 }
+
+/** `isWalker` says who looks: whoever flies the drone never sees it. */
+export const createSpotterExtra =
+  (isWalker: boolean) =>
+  (material: Material): Extra => {
+    const group = new Group()
+    const rows = LAYOUTS.map((_, layout) => {
+      const mesh = readyMesh(rowOf(layout), material, `firs ${layout}`, SHADED)
+      group.add(mesh)
+      return mesh
+    })
+    const drone = createDrone(material, isWalker)
+    group.add(drone.group)
+    const shape = caseOf()
+    const ring = new RingGeometry(0.62, 0.74, 28).rotateX(-Math.PI / 2)
+    const glow = new MeshBasicMaterial({
+      ...{ transparent: true, depthWrite: false, blending: AdditiveBlending },
+      color: 0x8a5a18,
+    })
+    const things = Array.from({ length: HUNT.loot }, () => {
+      const one = new Group()
+      const light = new Mesh(ring, glow)
+      light.position.y = 0.05
+      one.add(readyMesh(shape, material, "case", SHADED), light)
+      group.add(one)
+      return one
+    })
+    let isFirst = true
+    return {
+      group,
+      show(state, seconds, isSeen) {
+        const { hunt } = state as SpotterState
+        rows.forEach((row, layout) => {
+          const to = layout === hunt.layout ? 0 : DEEP
+          const share = isFirst ? 1 : 1 - Math.exp(-GROWS * seconds)
+          row.position.y += (to - row.position.y) * share
+          row.updateMatrixWorld()
+          row.visible = row.position.y > DEEP + 0.2
+        })
+        isFirst = false
+        drone.show(hunt.drone, seconds)
+        things.forEach((thing, i) => {
+          const at = hunt.loot[i]
+          thing.visible = at !== undefined && isSeen(at)
+          if (at) thing.position.set(at.x / TILE, 0, at.y / TILE)
+          thing.updateMatrixWorld(true)
+        })
+      },
+      dispose() {
+        drone.dispose()
+        for (const row of rows) row.geometry.dispose()
+        for (const each of [shape, ring, glow]) each.dispose()
+      },
+    }
+  }

@@ -20,12 +20,40 @@
     repeating-linear-gradient(rgb(0 0 0 / 0.22) 0 1px, transparent 1px 3px),
     radial-gradient(transparent 55%, rgb(0 0 0 / 0.6));
   backdrop-filter: grayscale(0.75) contrast(1.15) brightness(1.25);
-  animation: spotter-cut 0.35s;
 }
-@keyframes spotter-cut {
-  from {
-    background-color: #b8c8c0;
-  }
+/* Right under the drone */
+.spotter-desk .cross {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  width: 2.2rem;
+  height: 2.2rem;
+  margin: -1.1rem;
+  border: 1px solid rgb(232 240 234 / 0.35);
+  border-radius: 50%;
+  pointer-events: none;
+}
+.spotter-desk .place,
+.spotter-desk .friend {
+  position: fixed;
+  top: 0;
+  left: 0;
+  font: 0.8rem monospace;
+  letter-spacing: 0.08em;
+  color: #e8f0ea;
+  text-shadow: 0 0 4px #000;
+  pointer-events: none;
+}
+.spotter-desk .friend {
+  font-size: 1.2rem;
+  color: #6fe0a0;
+}
+.spotter-desk .keys {
+  position: fixed;
+  bottom: 1rem;
+  left: 1rem;
+  font: 0.85rem monospace;
+  color: #b8c8c0;
 }
 .spotter-desk h1 {
   position: fixed;
@@ -37,15 +65,6 @@
 .spotter-desk h1 b {
   color: #e2483a;
 }
-.spotter-desk nav {
-  position: fixed;
-  bottom: 1rem;
-  left: 1rem;
-  right: 1rem;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-}
 .spotter-desk button,
 .spotter-end button,
 .spotter-start a {
@@ -56,14 +75,11 @@
   font: 0.95rem monospace;
   cursor: pointer;
 }
-.spotter-desk button[aria-pressed="true"] {
-  background: #e8f0ea;
-  color: #10181a;
-}
 .spotter-desk .ring {
   position: fixed;
-  bottom: 5.5rem;
-  left: 1rem;
+  bottom: 30%;
+  left: 50%;
+  transform: translateX(-50%);
   border-color: #e2a03a;
 }
 .spotter-desk .ring:disabled {

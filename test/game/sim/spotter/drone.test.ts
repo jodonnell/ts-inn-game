@@ -1,0 +1,123 @@
+import { describe, expect, it } from "vitest"
+import { beginSpotter } from "@/src/game/sim/spotter/begin"
+import { stateOf } from "@/src/game/sim/spotter/check"
+import {
+  beginDrone,
+  DRONE,
+  phoneBy,
+  stepDrone,
+  zoomAt,
+  type Drone,
+} from "@/src/game/sim/spotter/drone"
+import { FLYING, type PilotInput } from "@/src/game/sim/spotter/input"
+import { layoutOf } from "@/src/game/sim/spotter/layouts"
+import { tickSpotter } from "@/src/game/sim/spotter/tick"
+import { NO_INPUT } from "@/src/shared/sim/input"
+
+const { size, home, phones } = layoutOf(0)
+const start = beginDrone(home.starts[0])
+const flown = (
+  drone: Drone,
+  input: Partial<PilotInput>,
+  steps: number,
+): Drone =>
+  steps === 0
+    ? drone
+    : flown(stepDrone(drone, { ...NO_INPUT, ...input }), input, steps - 1)
+const far = (one: Drone, other: Drone) =>
+  Math.hypot(one.x - other.x, one.y - other.y)
+/** Longer than it takes over the whole map, or all the way up. */
+const LONG = 600
+
+describe("the drone", () => {
+  it("hovers where it is until it is flown", () => {
+    expect(flown(start, {}, 20)).toEqual(start)
+  })
+
+  it("flies as fast every way, and floats on a little when let go", () => {
+    const straight = flown(start, { moveX: 1 }, 20)
+    const aslant = flown(start, { moveX: 1, moveY: -1 }, 20)
+    expect(straight.x).toBeGreaterThan(start.x)
+    expect(far(aslant, start) / far(straight, start)).toBeCloseTo(1, 1)
+    const after = flown(straight, {}, 40)
+    expect(after.x).toBeGreaterThan(straight.x)
+    expect(flown(after, {}, 1)).toEqual(after)
+  })
+
+  it("goes up and down, and neither into the ground nor out of sight", () => {
+    const top = flown(start, { climbs: 1 }, LONG)
+    const low = flown(start, { climbs: -1 }, LONG)
+    expect([low.up, top.up]).toEqual([0, DRONE.top])
+    expect(zoomAt(low.up)).toBeGreaterThan(zoomAt(start.up))
+    expect(zoomAt(start.up)).toBeGreaterThan(zoomAt(top.up))
+    // It turns round at once there, and has nothing to brake.
+    expect(stepDrone(top, { ...NO_INPUT, climbs: -1 }).up).toBeLessThan(top.up)
+  })
+
+  it("covers more ground from high up", () => {
+    const top = flown(start, { climbs: 1 }, LONG)
+    const low = flown(start, { climbs: -1 }, LONG)
+    expect(far(flown(top, { moveX: 1 }, 20), top)).toBeGreaterThan(
+      far(flown(low, { moveX: 1 }, 20), low),
+    )
+  })
+
+  it("never leaves the map", () => {
+    const ends = ([1, -1] as const).map((way) =>
+      flown(start, { moveX: way, moveY: way }, LONG),
+    )
+    for (const { x, y } of ends) {
+      expect(x).toBeGreaterThanOrEqual(0)
+      expect(y).toBeGreaterThanOrEqual(0)
+      expect(x).toBeLessThanOrEqual(size.width)
+      expect(y).toBeLessThanOrEqual(size.height)
+    }
+  })
+
+  it("has a phone within reach only right over it, and not from high up", () => {
+    const [phone] = phones
+    const over = { ...start, ...phone.at, up: 0 }
+    expect(phoneBy(over)?.id).toBe(phone.id)
+    expect(phoneBy({ ...over, up: DRONE.top })).toBeUndefined()
+    expect(phoneBy({ ...over, x: over.x + 2 * DRONE.rings })).toBeUndefined()
+  })
+})
+
+describe("the drone in a round", () => {
+  const begun = beginSpotter({ seed: 5, players: ["p1", "p2"] })
+  const climbing: PilotInput = { ...NO_INPUT, moveX: 1, climbs: 1 }
+
+  it("goes by who watches, and not by who walks", () => {
+    const { drone } = begun.hunt
+    expect(tickSpotter(begun, { p1: climbing }).hunt.drone).toEqual(drone)
+    expect(tickSpotter(begun, { p2: climbing }).hunt.drone).toEqual(
+      stepDrone(drone, climbing),
+    )
+  })
+
+  it("comes over the network as it is, also on its way back", () => {
+    let state = begun
+    for (let i = 0; i < 9; i += 1)
+      state = tickSpotter(state, {
+        p2: { ...climbing, moveX: -1, climbs: -1 } as PilotInput,
+      })
+    const sent: unknown = JSON.parse(JSON.stringify(state))
+    expect(stateOf(sent)).toEqual(state)
+    const { hunt } = begun
+    const broken = { ...hunt, drone: { ...hunt.drone, up: DRONE.top + 1 } }
+    expect(stateOf({ ...begun, hunt: broken })).toBeNull()
+  })
+
+  it("is told apart in what is sent whether one climbs", () => {
+    expect(FLYING.read(climbing)).toEqual(climbing)
+    expect(FLYING.read({ ...climbing, climbs: 7 })).toEqual({
+      ...NO_INPUT,
+      moveX: 1,
+    })
+    expect(FLYING.goesOn(climbing, climbing)).toBe(true)
+    expect(FLYING.goesOn(climbing, { ...NO_INPUT, moveX: 1 })).toBe(false)
+    const up: PilotInput = { ...NO_INPUT, climbs: 1 }
+    expect(FLYING.isWalking(up)).toBe(true)
+    expect(FLYING.heldOn(up)).toEqual(up)
+  })
+})
