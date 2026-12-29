@@ -8,13 +8,14 @@ export const createRoles = (
   pilot: Pilot,
   isFlying: () => boolean,
 ): InputSource => {
-  let flew = false
+  /** Null until they have done anything. */
+  let flew: boolean | null = null
   return {
     update: walks.update,
     takeInput(told) {
       const flies = isFlying()
       // What was held for the one has nothing to do with the other.
-      if (flies !== flew) pilot.release()
+      if (flew !== null && flies !== flew) pilot.release()
       flew = flies
       return flies ? pilot.takeInput(told) : walks.takeInput(told)
     },

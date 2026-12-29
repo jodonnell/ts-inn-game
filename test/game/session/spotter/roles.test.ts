@@ -21,3 +21,10 @@ it("goes by who one is now, and forgets what was held as that changes", () => {
   roles.takeInput(null)
   expect(flies.release).toHaveBeenCalledTimes(1)
 })
+
+it("keeps what is held already as somebody begins as the pilot", () => {
+  const [walks, flies] = [source(1), source(-1)]
+  const pilot: Pilot = { ...flies, ring: () => {}, dispose: () => {} }
+  createRoles(walks, pilot, () => true).takeInput(null)
+  expect(flies.release).not.toHaveBeenCalled()
+})
