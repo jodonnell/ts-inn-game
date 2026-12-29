@@ -14,7 +14,7 @@ export type Look = Readonly<{
 /** Somebody who is only there, and has no part in a fight. */
 export type Folk = Readonly<{
   id: string
-  look: Look
+  look: Look | BufferGeometry
   /** Which way they look: see geometry.ts. */
   way: number
   does: "stands" | "lies" | "works" | "sits"

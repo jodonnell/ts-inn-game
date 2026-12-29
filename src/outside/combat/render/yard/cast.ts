@@ -6,7 +6,7 @@ import {
   Vector3,
   InstancedMesh,
   DynamicDrawUsage,
-  type BufferGeometry,
+  BufferGeometry,
   type Mesh,
   type Material,
 } from "three"
@@ -651,7 +651,9 @@ export const createCast = (
   ) => {
     for (const { tumble } of folks.values()) tumble.visible = false
     all.forEach(({ id, look, way, does, size = 1, mood = 0.5, at }, i) => {
-      const actor = folks.get(id) ?? makeActor(freedShape(look))
+      const actor =
+        folks.get(id) ??
+        makeActor(look instanceof BufferGeometry ? look : freedShape(look))
       folks.set(id, actor)
       const { figure, tumble } = actor
       tumble.visible = true
