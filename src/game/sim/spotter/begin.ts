@@ -71,7 +71,7 @@ export const beginSpotter = ({
     },
     hunt: {
       ...{ phase: "out", rang: {}, between: 0 },
-      ...{ known: {}, scouts: null },
+      ...{ known: {}, scouts: null, scent: [], trails: null },
       shiftsFrom: HUNT.shifts.first,
       drone: beginDrone(map.home.starts[0]),
       loot: drawn(seed, "lies", [...HIDES.keys()], HUNT.loot),

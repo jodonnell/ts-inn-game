@@ -1,3 +1,4 @@
+import type { Sense } from "@/src/outside/combat/sim/raid/state"
 import type { TwistedId } from "@/src/outside/combat/sim/yard/arena"
 import { BLOCKS, toWorld, type Block } from "@/src/outside/town/sim/map/twisted"
 import type { Point } from "@/src/shared/sim/places"
@@ -36,17 +37,28 @@ export const HIDES: readonly In[] = [
 export const lootAt = (map: TwistedId, hide: number): Point =>
   toWorld(map, HIDES[hide].block, HIDES[hide])
 
+type Kind = Readonly<{
+  for: readonly Sense[]
+  lasts: number
+  rests: number
+  heard: number
+}>
+const HEARD = { for: ["hears"] } as const
+const FLASHES = { for: ["hears", "sees"] } as const
+const SMELT = { for: ["smells"] } as const
 /**
- * How long each sounds, when it can be set off again after that began, and how far it is
- * heard. What is louder rests for longer.
+ * How long each goes on, when it can be set off again after that began, how far it is noticed,
+ * and by whom: some of it flashes too, and some only smells. What is louder rests for longer.
  */
 export const KINDS = {
-  phone: { lasts: 110, rests: 400, heard: 45 * TILE },
-  alarm: { lasts: 240, rests: 1000, heard: 200 * TILE },
-  siren: { lasts: 160, rests: 700, heard: 90 * TILE },
-  horn: { lasts: 30, rests: 240, heard: 60 * TILE },
-  radio: { lasts: 360, rests: 500, heard: 24 * TILE },
-} as const
+  phone: { ...HEARD, lasts: 110, rests: 400, heard: 45 * TILE },
+  alarm: { ...FLASHES, lasts: 240, rests: 1000, heard: 200 * TILE },
+  siren: { ...FLASHES, lasts: 160, rests: 700, heard: 90 * TILE },
+  horn: { ...HEARD, lasts: 30, rests: 240, heard: 60 * TILE },
+  radio: { ...HEARD, lasts: 360, rests: 500, heard: 24 * TILE },
+  /** Something on a fire */
+  stew: { ...SMELT, lasts: 300, rests: 700, heard: 70 * TILE },
+} as const satisfies Record<string, Kind>
 export type GadgetKind = keyof typeof KINDS
 
 /** What it is, what the pilot does with it, and where who hunts goes to for it */
@@ -63,8 +75,8 @@ export const GADGETS: readonly Gadget[] = [
   gadget("station", "alarm", "Set off the car alarm", 114.2, 47.9),
   gadget("loggers", "radio", "Turn on the radio", 14.4, 39.2),
   gadget("ambulance", "siren", "Start the siren", 17.8, 14.8),
-  gadget("workshop", "phone", "Ring the phone", 69.9, 50.2),
-  gadget("camp", "radio", "Turn on the radio", 71.8, 27.6),
+  gadget("workshop", "stew", "Boil the glue over", 69.9, 50.2),
+  gadget("camp", "stew", "Tip the stew into the fire", 71.8, 27.6),
   gadget("bus", "horn", "Honk the horn", 81.7, 29.4),
   gadget("truck", "horn", "Blow the air horn", 75.6, 10.6),
 ]

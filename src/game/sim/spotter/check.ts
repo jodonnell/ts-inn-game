@@ -12,7 +12,7 @@ import { isWeather } from "@/src/shared/sim/weather"
 import { DRONE, type Drone } from "./drone"
 import { HUNT } from "./numbers"
 import { GADGETS, HIDES } from "./places"
-import type { Hunt, SpotterState } from "./state"
+import type { Hunt, SpotterState, Trace } from "./state"
 
 /* Whether data from the other window is a round. */
 
@@ -40,6 +40,10 @@ const isHunt = recordOf<Hunt>({
   scouts: (data): data is Hunt["scouts"] =>
     data === null || typeof data === "string",
   ...{ shiftsFrom: isStep, between: isStep },
+  scent: listOf(
+    recordOf<Trace>({ x: whole(0, 1e7), y: whole(0, 1e7), at: isStep }),
+  ),
+  trails: (data): data is Hunt["trails"] => data === null || isStep(data),
   drone: isDrone,
 })
 const arePlayers = listOf(recordOf<{ id: string }>({ id: isId }))

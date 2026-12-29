@@ -157,6 +157,47 @@ const isOnWay = ({ x, y }: Spot) => {
     (at) => isNear(LANES, at, WIDE) || isNear(INTO, at, NARROW),
   )
 }
+/** So near to the middle of a way around a slot one is on it, and so far from it well in the woods. */
+const [ON, OFF] = [3, 4.5]
+const inTiles = ({ x, y }: Point) => [x / TILE, y / TILE] as const
+const laneBy = (at: number, about: number) =>
+  LANES.find((each) => Math.abs(at - each) < about)
+/** Whether it is on one of the ways around the slots, where there is light. */
+export const isOnLane = (at: Point) =>
+  inTiles(at).some((each) => laneBy(each, ON) !== undefined)
+/** Whether it is among the firs: on no way, and in no block. */
+export const isWoods = (id: TwistedId, at: Point) => {
+  const [x, y] = inTiles(at)
+  return (
+    !isOnWay({ x, y }) &&
+    laneBy(x, OFF) === undefined &&
+    laneBy(y, OFF) === undefined &&
+    blockAt(id, at, TILE) < 0
+  )
+}
+/** The place itself, or if it is on a lane, that beside it in the woods, on the side of who comes from there. */
+export const besideLanes = (at: Point, from: Point): Point => {
+  const aside = (to: number, side: number) => {
+    const lane = laneBy(to / TILE, OFF)
+    if (lane === undefined) return to
+    return Math.round((lane + (side / TILE < lane ? -OFF : OFF)) * TILE)
+  }
+  return { x: aside(at.x, from.x), y: aside(at.y, from.y) }
+}
+/** Somewhere in the slot of that place, or of one that many to its side: both shares are from 0 to 1. */
+export const inSlotBy = (
+  at: Point,
+  [column, line]: readonly [number, number],
+  shares: Spot,
+): Point => {
+  const along = (value: number, by: number, share: number) => {
+    const own = Math.floor((value / TILE - LANES[0]) / PITCH) + by
+    const slot = Math.max(0, Math.min(ACROSS - 1, own))
+    return Math.round((LANES[slot] + OFF + share * (PITCH - 2 * OFF)) * TILE)
+  }
+  return { x: along(at.x, column, shares.x), y: along(at.y, line, shares.y) }
+}
+
 const firs = (): readonly Row[] => {
   const many = Math.floor((WORLD - 2 * EDGE) / APART)
   return Array.from({ length: many * many }, (_, i): readonly Row[] => {

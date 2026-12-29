@@ -1,0 +1,166 @@
+import { describe, expect, it } from "vitest"
+import { beginSpotter } from "@/src/game/sim/spotter/begin"
+import { HUNT } from "@/src/game/sim/spotter/numbers"
+import type { SpotterState } from "@/src/game/sim/spotter/state"
+import { tickSpotter } from "@/src/game/sim/spotter/tick"
+import { farBetween } from "@/src/outside/combat/sim/yard/geometry"
+import {
+  blockAt,
+  CROSSINGS,
+  isOnLane,
+  isWoods,
+} from "@/src/outside/town/sim/map/twisted"
+import type { Point } from "@/src/shared/sim/places"
+
+const TILE = 3200
+const begun = beginSpotter({ seed: 5, players: ["p1", "p2"] })
+const late: SpotterState = { ...begun, step: HUNT.starts + 1000 }
+const left = (many: number, state = late): SpotterState => ({
+  ...state,
+  hunt: { ...state.hunt, loot: state.hunt.loot.slice(0, many) },
+})
+/** What is true of it in each step, as nobody moves whom it could find. */
+const watched = <T>(
+  start: SpotterState,
+  steps: number,
+  of: (state: SpotterState) => T,
+): readonly T[] => {
+  let state = start
+  return Array.from({ length: steps }, () => {
+    state = tickSpotter(state, {})
+    return of(state)
+  })
+}
+const share = (all: readonly boolean[]) =>
+  all.filter(Boolean).length / all.length
+/** The nose there, and somebody who came by here, from first to last. */
+const withTrail = (nose: Point, trail: readonly Point[]): SpotterState => {
+  const state = tickSpotter(late, {})
+  const { yard, step } = state
+  const foe = { ...yard.foes.nose, ...nose }
+  const last = trail.at(-1)!
+  const p1 = { ...yard.fighters.p1, x: last.x, y: last.y }
+  return {
+    ...state,
+    yard: { ...yard, foes: { nose: foe }, fighters: { p1 } },
+    hunt: {
+      ...state.hunt,
+      shiftsFrom: 1e6,
+      scent: trail.map(({ x, y }, i) => ({
+        ...{ x, y, at: step - (trail.length - 1 - i) * HUNT.scent.every },
+      })),
+    },
+  }
+}
+
+describe("who hunts", () => {
+  it("is the nose at first, and one more for each thing that is taken", () => {
+    const who = (state: SpotterState) =>
+      Object.values(watched(state, 2, ({ yard }) => yard.foes)[1])
+        .map(({ mind }) => mind?.senses)
+        .toSorted()
+    expect(who(left(3))).toEqual(["smells"])
+    expect(who(left(2))).toEqual(["hears", "smells"])
+    expect(who(left(1))).toEqual(["hears", "sees", "smells"])
+  })
+
+  it("comes far from the walker", () => {
+    const { yard } = tickSpotter(left(1), {})
+    for (const foe of Object.values(yard.foes))
+      expect(farBetween(foe, yard.fighters.p1)).toBeGreaterThan(HUNT.comes)
+  })
+})
+
+describe("the nose", () => {
+  it("roams through the woods, and hardly ever is on a lane", () => {
+    const places = watched(late, 900, ({ yard }) => yard.foes.nose)
+    expect(share(places.map(isOnLane))).toBeLessThan(0.2)
+    const far = Math.max(...places.map((each) => farBetween(each, places[0])))
+    expect(far).toBeGreaterThan(15 * TILE)
+  })
+
+  it("doesn't know where anybody is without a trail", () => {
+    const states = watched(late, 300, ({ hunt }) => hunt.trails)
+    expect(new Set(states)).toEqual(new Set([null]))
+  })
+
+  it("follows where the walker went, from beside the lane", () => {
+    // Along a lane, from one crossing to the next
+    const [from, to] = [CROSSINGS[4], CROSSINGS[5]]
+    const trail = Array.from({ length: 60 }, (_, i) => ({
+      x: Math.round(from.x + ((to.x - from.x) * i) / 59),
+      y: from.y,
+    }))
+    const start = { x: from.x + 6 * TILE, y: from.y + 5 * TILE }
+    const state = withTrail(start, trail)
+    const steps = watched(state, 160, ({ yard, hunt }) => ({
+      ...{ nose: yard.foes.nose, trails: hunt.trails },
+    }))
+    expect(steps[5].trails).not.toBeNull()
+    expect(share(steps.map(({ nose }) => isOnLane(nose)))).toBeLessThan(0.2)
+    const goal = trail.at(-1)!
+    expect(farBetween(steps.at(-1)!.nose, goal)).toBeLessThan(
+      farBetween(start, goal) / 2,
+    )
+  })
+
+  it("comes out of the woods for who is near", () => {
+    const { x, y } = CROSSINGS[5]
+    const trail = [0, 1, 2].map((i) => ({ x: x + (15 + i) * TILE, y }))
+    const nose = { x: x + 16 * TILE, y: y + 6 * TILE }
+    const moods = watched(
+      withTrail(nose, trail),
+      60,
+      ({ yard }) => yard.foes.nose?.mind?.mood,
+    )
+    expect(moods).toContain("chases")
+  })
+})
+
+describe("a trail", () => {
+  it("is left by who walks, and is gone after a while", () => {
+    const { p1 } = late.yard.fighters
+    const moved = (state: SpotterState, by: number): SpotterState => ({
+      ...state,
+      yard: {
+        ...state.yard,
+        fighters: { p1: { ...p1, x: p1.x + by * TILE } },
+      },
+    })
+    let state: SpotterState = { ...begun, step: 0 }
+    for (let i = 0; i < 40; i += 1) state = tickSpotter(moved(state, i / 5), {})
+    const { scent } = state.hunt
+    expect(scent.length).toBeGreaterThan(2)
+    const { lasts } = HUNT.scent
+    const later = tickSpotter({ ...state, step: state.step + lasts + 9 }, {})
+    for (const old of scent) expect(later.hunt.scent).not.toContainEqual(old)
+  })
+})
+
+describe("the others", () => {
+  it("get to the next crossing before they think of another", () => {
+    const eyes = watched(left(1), 600, ({ yard }) => yard.foes.eyes)
+    const been = CROSSINGS.filter((each) =>
+      eyes.some((at) => farBetween(at, each) < 2 * TILE),
+    )
+    expect(been.length).toBeGreaterThan(1)
+  })
+
+  it("keep to where they are at home: the ears to places, the eyes to lanes", () => {
+    const steps = watched(left(1), 1200, ({ yard }) => yard)
+    const eyes = steps.map(({ foes }) => isOnLane(foes.eyes))
+    expect(share(eyes)).toBeGreaterThan(0.8)
+    const been = new Set(
+      steps.map(({ map, foes }) => blockAt(map, foes.ears, 2)),
+    )
+    been.delete(-1)
+    expect(been.size).toBeGreaterThan(0)
+  })
+
+  it("have woods that are neither lanes nor places", () => {
+    for (const each of CROSSINGS) {
+      expect(isOnLane(each)).toBe(true)
+      expect(isWoods(begun.yard.map, each)).toBe(false)
+    }
+  })
+})

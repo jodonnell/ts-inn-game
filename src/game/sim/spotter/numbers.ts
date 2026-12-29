@@ -24,6 +24,16 @@ export const HUNT = {
     /** and so long after the last time. */
     every: 420,
   },
+  /** What the walker leaves behind for who smells: every so many steps, and for so long. */
+  scent: {
+    ...{ every: 10, lasts: 900 },
+    /** So near to it who smells gets a whiff of it, */
+    whiff: 6 * TILE,
+    /** and once on the trail they find what goes on from it from so far. */
+    follows: 15 * TILE,
+    /** They leave the woods for what is so near, and no older than this. */
+    ...{ bursts: 7 * TILE, fresh: 40 },
+  },
   /** Who hunts is called again and again by what goes on sounding. */
   calls: 30,
 } as const

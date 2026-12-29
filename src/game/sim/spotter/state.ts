@@ -1,12 +1,15 @@
 import type { TwistedId } from "@/src/outside/combat/sim/yard/arena"
 import type { Yard } from "@/src/outside/combat/sim/yard/state"
 import type { StreetState } from "@/src/outside/town/sim/state"
+import type { Point } from "@/src/shared/sim/places"
 import type { Drone } from "./drone"
 
 /*
  * A game of its own, to try out: one walks through the town and is hunted, and the other sees
  * it from a drone and tells them where to go. It is never saved.
  */
+
+export type Trace = Point & Readonly<{ at: number }>
 
 export type Hunt = Readonly<{
   /** Home, or lost: then it is over. */
@@ -23,6 +26,10 @@ export type Hunt = Readonly<{
   shiftsFrom: number
   /** For how many steps the walker has been between its places. */
   between: number
+  /** Where the walker was, and when, from the oldest on: see scent.ts. */
+  scent: readonly Trace[]
+  /** When what the nose follows was left, if it is on the trail. */
+  trails: number | null
   drone: Drone
 }>
 

@@ -10,7 +10,7 @@ import {
 } from "@/src/outside/town/sim/map/twisted"
 import type { Point, Rect } from "@/src/shared/sim/places"
 import { HUNT } from "./numbers"
-import type { TwistedYard } from "./state"
+import type { Trace, TwistedYard } from "./state"
 
 /* How the town changes: the walker never sees it happen, but the pilot does. */
 
@@ -59,16 +59,27 @@ export const shifted = (
   return best
 }
 
-/** The same yard in the town as it is now, with who is in a place that has moved. */
-export const goneAlong = (yard: TwistedYard, map: TwistedId): TwistedYard => {
-  const [was, is] = [movesIn(yard.map), movesIn(map)]
-  const along = <T extends Point>(who: T): T => {
-    const block = blockAt(yard.map, who)
+/** What was in a block goes with it. */
+const alongIn = (was: TwistedId, is: TwistedId) => {
+  const [from, to] = [movesIn(was), movesIn(is)]
+  return <T extends Point>(who: T): T => {
+    const block = blockAt(was, who)
     if (block < 0) return who
-    const x = who.x + (is[block].x - was[block].x) * TILE
-    const y = who.y + (is[block].y - was[block].y) * TILE
+    const x = who.x + (to[block].x - from[block].x) * TILE
+    const y = who.y + (to[block].y - from[block].y) * TILE
     return { ...who, x, y }
   }
+}
+/** The trail in the town as it is now. */
+export const trailAlong = (
+  scent: readonly Trace[],
+  was: TwistedId,
+  is: TwistedId,
+) => scent.map(alongIn(was, is))
+
+/** The same yard in the town as it is now, with who is in a place that has moved. */
+export const goneAlong = (yard: TwistedYard, map: TwistedId): TwistedYard => {
+  const along = alongIn(yard.map, map)
   const foes = Object.entries(yard.foes).map(([id, foe]) => [id, along(foe)])
   return { ...yard, map, foes: Object.fromEntries(foes) as TwistedYard["foes"] }
 }

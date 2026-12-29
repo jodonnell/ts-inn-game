@@ -2,6 +2,7 @@ import { useRef, useState } from "react"
 import { DRONE, type Drone } from "@/src/game/sim/spotter/drone"
 import { GADGETS, gadgetAt, NAMES } from "@/src/game/sim/spotter/places"
 import { seenIn } from "@/src/game/sim/spotter/scouting"
+import { HUNTER_IDS, HUNTERS } from "@/src/game/sim/spotter/hunters"
 import type { SpotterState } from "@/src/game/sim/spotter/state"
 import { BLOCKS, toWorld } from "@/src/outside/town/sim/map/twisted"
 import { mapOf } from "@/src/outside/town/sim/theMap"
@@ -19,6 +20,8 @@ const PLACES = BLOCKS.map(({ id, area }) => ({
   middle: { x: area.x + area.width / 2, y: area.y + area.depth / 2 },
 }))
 const WALKER = "p1"
+/** What each of those who hunt goes by, for the pilot to say what helps. */
+const SENSES = { smells: "SMELLS", hears: "HEARS", sees: "SEES" } as const
 const LOOT_WORDS = townWordsOf("en").loot
 /** So near to the edge of the window the friend is shown who is beyond it, in pixels. */
 const EDGE = 34
@@ -62,9 +65,11 @@ export const Desk = ({
   const names = useRef(new Map<string, HTMLElement | null>())
   const spots = useRef(new Map<string, HTMLElement | null>())
   const things = useRef(new Map<string, HTMLElement | null>())
+  const hunters = useRef(new Map<string, HTMLElement | null>())
   const friend = useRef<HTMLElement>(null)
   useEachPicture(pictures, ({ toScreen, placeOf, size }) => {
-    const { map } = now().yard
+    const { yard: shown, hunt: goes } = now()
+    const { map } = shown
     PLACES.forEach(({ id, middle }, i) =>
       put(names.current.get(id), toScreen(onGround(toWorld(map, i, middle)))),
     )
@@ -73,6 +78,18 @@ export const Desk = ({
     )
     for (const each of mapOf(map).spots)
       put(things.current.get(each.id), toScreen(onGround(middleOf(each))))
+    for (const id of HUNTER_IDS) {
+      const sign = hunters.current.get(id)
+      if (!sign) continue
+      const foe = shown.foes[id]
+      const place = foe && (placeOf(id) ?? onGround(foe))
+      sign.hidden = !place
+      if (!place) continue
+      put(sign, toScreen({ ...place, y: 2.6 }))
+      const isAfter = foe.mind?.mood === "chases" || foe.mind?.mood === "seeks"
+      const isOnTrail = id === "nose" && goes.trails !== null
+      sign.dataset.after = isAfter ? "yes" : isOnTrail ? "trail" : "no"
+    }
     const at = placeOf(WALKER)
     if (!at) return
     const { x, y } = toScreen({ ...at, y: 2.4 })
@@ -130,6 +147,16 @@ export const Desk = ({
             {foundIn(id)}
           </b>
         ))}
+      {HUNTER_IDS.map((id) => (
+        <b
+          className="hunter"
+          key={id}
+          hidden
+          ref={(element) => void hunters.current.set(id, element)}
+        >
+          {SENSES[HUNTERS[id].senses]}
+        </b>
+      ))}
       <b className="friend" ref={friend}>
         ▼
       </b>

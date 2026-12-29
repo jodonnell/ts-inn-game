@@ -8,14 +8,20 @@ guiding a friend through a twisted world is fun. It has nothing of the inn, is i
 - **Who watches** (seat 2) flies a drone: over the ground with WASD, up with Space and down with Shift, or by the wheel. Low down
   they see as near as the walker does, and at the top the whole map, but no small things clearly. They see the suitcases and who
   hunts, with nothing hidden. The walker sees the drone, and the light that it throws on the ground, and can follow that.
-- **Each place has something that makes a noise** (◉), which the drone sets off from low over it, with E: a phone, a car alarm,
-  a siren, a horn or a radio. Who hunts goes there if they hear it, and stays about while it sounds. What is louder has to
-  rest for longer.
+- **Each place has something that draws who hunts** (◉), which the drone sets off from low over it, with E. Phones, horns
+  and the radio are for ears, the car alarm and the siren flash too, for eyes, and stew or glue on a fire is for the nose.
+  Whoever has the sense for it goes there, and stays about while it goes on. What is stronger has to rest for longer.
 - **The drone can search things** (◇) from low over them, also with E: crates, cars, cupboards. What is in there stays written
   on it for who watches, who can't take it. Who walks isn't told by the game, and has to search it as ever. In there are
   rounds, bandages and now and then a gun: the walker has two hearts, so that a bandage is of use.
-- **One hunts** the walker from 20 seconds on. Whoever shoots them has them come back from far away. With one suitcase
-  left they notice sooner.
+- **Three hunt the walker,** each by one sense, which the pilot sees written over them. None has any idea of where the walker is
+  until it notices them, and whoever is right beside one is noticed by any. Shot ones come back from far away.
+  - _The nose_ is there from 20 seconds on. It goes to and fro in the woods until it gets a whiff of where the walker went
+    in the last 45 seconds. Then it follows, beside the lanes rather than on them, and comes out for who is near. Running gets one away
+    from it.
+  - _The ears_ come with the first suitcase. They go from place to place, blind. They hear who runs or shoots, and hardly who
+    walks.
+  - _The eyes_ come with the second. They go along the lanes, look ahead, and shoot. They are deaf.
 - **The town rearranges itself.** Its eight places (the diner, the gas station, the loggers' cabin and so on) stand in nine
   squares of a forest that is alike everywhere, with lanes between them and a crossing at each corner. While the walker is on
   the lanes, places go to other squares: not before 12 seconds, then some 21 seconds apart, and at once after a suitcase was taken. What

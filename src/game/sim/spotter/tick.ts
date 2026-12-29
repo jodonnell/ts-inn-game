@@ -6,12 +6,13 @@ import { mapOf } from "@/src/outside/town/sim/theMap"
 import type { Inputs } from "@/src/shared/sim/input"
 import { stepDrone } from "./drone"
 import { lured, rangWith } from "./gadgets"
-import { withHunter } from "./hunter"
+import { roaming, withHunters } from "./hunters"
 import { pilotOf } from "./input"
 import { HUNT } from "./numbers"
 import { lootAt } from "./places"
 import { inReach, scouted } from "./scouting"
-import { goneAlong, shifted } from "./shift"
+import { following, withScent } from "./scent"
+import { goneAlong, shifted, trailAlong } from "./shift"
 import type { SpotterState, TwistedYard } from "./state"
 
 /** It flies also once all is over, as whoever flies it is shown it at once: see droneForesight.ts. */
@@ -41,7 +42,10 @@ const withShift = (
   if (map === yard.map) return { ...state, yard, hunt: { ...hunt, between: 0 } }
   return {
     ...{ ...state, yard: goneAlong(yard, map) },
-    hunt: { ...hunt, between: 0, shiftsFrom: now + every },
+    hunt: {
+      ...{ ...hunt, between: 0, shiftsFrom: now + every },
+      scent: trailAlong(hunt.scent, yard.map, map),
+    },
   }
 }
 
@@ -56,14 +60,19 @@ export const tickSpotter = (
   if (state.yard.phase.kind === "lost")
     return { ...state, step: now, hunt: { ...hunt, phase: "lost" } }
   const map = mapOf(state.yard.map)
+  const { yard: led, trails } = following(state)
   const stepped = stepStreet(
     map,
-    { yard: state.yard, night: state.town!.night! },
+    { yard: roaming(led, state.step), night: state.town!.night! },
     ...([state.step, inputs, hunt.loot.length <= HUNT.edgy] as const),
   )
   const asked = isAsking(state, inputs) ? inReach(state) : undefined
   const rang = rangWith(state, asked?.gadget)
-  const yard = lured(withHunter(stepped.yard as TwistedYard, now), rang, now)
+  const yard = lured(
+    withHunters(stepped.yard as TwistedYard, hunt.loot.length, now),
+    rang,
+    now,
+  )
   const [walker] = Object.values(yard.fighters)
   const loot = hunt.loot.filter(
     (each) => farBetween(lootAt(yard.map, each), walker) > HUNT.takes,
@@ -74,9 +83,10 @@ export const tickSpotter = (
     ...{ ...state, step: now, yard },
     town: { ...state.town!, night: stepped.night },
     hunt: {
-      ...{ ...hunt, ...scouted(state, asked?.spot), rang },
+      ...{ ...hunt, ...scouted(state, asked?.spot), rang, trails },
       ...{ phase: isHome ? "home" : "out" },
       loot: isTaken ? loot : hunt.loot,
+      scent: withScent(hunt.scent, walker, now),
       // It changes as soon as they are on their way again.
       shiftsFrom: isTaken ? Math.min(hunt.shiftsFrom, now) : hunt.shiftsFrom,
     },

@@ -1,0 +1,153 @@
+import { huntingAt } from "@/src/outside/combat/sim/raid/hunting"
+import { into } from "@/src/outside/combat/sim/raid/noticing"
+import type { Sense } from "@/src/outside/combat/sim/raid/state"
+import { chance } from "@/src/outside/combat/sim/yard/chance"
+import { farBetween, wayTo } from "@/src/outside/combat/sim/yard/geometry"
+import { YARD } from "@/src/outside/combat/sim/yard/numbers"
+import type { Foe, FoeKind } from "@/src/outside/combat/sim/yard/state"
+import {
+  BLOCKS,
+  CROSSINGS,
+  inSlotBy,
+  isWoods,
+  toWorld,
+} from "@/src/outside/town/sim/map/twisted"
+import type { Point } from "@/src/shared/sim/places"
+import { HUNT } from "./numbers"
+import type { TwistedYard } from "./state"
+
+/*
+ * Who hunts the walker. Each has but one sense and a part of the world of its own, where it goes
+ * about without any idea of where anybody is:
+ * - the nose, in the woods: see scent.ts
+ * - the ears, from one place of the town to another
+ * - the eyes, along the lanes
+ */
+
+type Hunter = Readonly<{
+  kind: FoeKind
+  senses: Sense
+  /** It is there once no more things than this are left to be fetched. */
+  left: number
+}>
+export const HUNTERS = {
+  nose: { kind: "clay", senses: "smells", left: 3 },
+  ears: { kind: "runner", senses: "hears", left: 2 },
+  eyes: { kind: "glazed", senses: "sees", left: 1 },
+} as const satisfies Record<string, Hunter>
+export type HunterId = keyof typeof HUNTERS
+export const HUNTER_IDS = Object.keys(HUNTERS) as readonly HunterId[]
+
+/** From one crossing to the next, and a bit more */
+const NEXT = 45 * 3200
+const TRIES = 16
+const FINE = 1000
+
+/** Somewhere among the firs, no further than one slot from there. */
+const woodsBy = (
+  { map, seed }: TwistedYard,
+  from: Point,
+  what: string,
+  now: number,
+): Point | undefined => {
+  for (let i = 0; i < TRIES; i += 1) {
+    const by = (each: string, most: number) =>
+      chance(seed, `${what} ${each} ${i}`, now, most)
+    const side = by("side", 3) - 1
+    const at = inSlotBy(from, by("way", 2) === 0 ? [side, 0] : [0, side], {
+      ...{ x: by("x", FINE) / FINE, y: by("y", FINE) / FINE },
+    })
+    if (isWoods(map, at)) return at
+  }
+}
+
+/** Where such a one goes to next from there. */
+const goalOf = (
+  yard: TwistedYard,
+  id: HunterId,
+  from: Point,
+  now: number,
+): Point => {
+  const one = (all: readonly Point[]) =>
+    all[chance(yard.seed, `${id} goes`, now, all.length)] ?? from
+  if (id === "nose") return woodsBy(yard, from, id, now) ?? from
+  if (id === "eyes")
+    return one(
+      CROSSINGS.filter((each) => {
+        const far = farBetween(each, from)
+        return far > NEXT / 4 && far < NEXT
+      }),
+    )
+  return one(
+    BLOCKS.map(({ enter }, i) => toWorld(yard.map, i, enter)).filter(
+      (each) => farBetween(each, from) > NEXT / 4,
+    ),
+  )
+}
+
+/** Those who know of nobody have somewhere to go. */
+export const roaming = (yard: TwistedYard, now: number): TwistedYard => {
+  const foes = { ...yard.foes }
+  for (const id of HUNTER_IDS) {
+    const foe = foes[id]
+    if (foe?.mind?.mood !== "hunts" || foe.mind.at) continue
+    const goal = goalOf(yard, id, foe, now)
+    foes[id] = { ...foe, mind: into(foe.mind, "hunts", now, goal) }
+  }
+  return { ...yard, foes }
+}
+
+const hunterAt = (id: HunterId, at: Point, way: number, now: number): Foe => {
+  const { kind, senses } = HUNTERS[id]
+  return {
+    ...{ x: at.x, y: at.y, kind, way, does: "walks", since: now, ready: now },
+    ...{ left: YARD.foes[kind].left, mind: { ...huntingAt(at, now), senses } },
+  }
+}
+
+/** All who hunt by now, again if somebody got rid of them: each comes far from the walker. */
+export const withHunters = (
+  yard: TwistedYard,
+  left: number,
+  now: number,
+): TwistedYard => {
+  const missing = HUNTER_IDS.filter(
+    (id) => !yard.foes[id] && left <= HUNTERS[id].left,
+  )
+  if (missing.length === 0 || now <= HUNT.starts) return yard
+  const [walker] = Object.values(yard.fighters)
+  const isFar = (at: Point) => farBetween(at, walker) > HUNT.comes
+  const crossings = CROSSINGS.filter(isFar)
+  const foes = { ...yard.foes }
+  for (const id of missing) {
+    const by =
+      crossings[chance(yard.seed, `${id} comes`, now, crossings.length)]
+    const goal = id === "eyes" ? by : goalOf(yard, id, by, now)
+    const at = isFar(goal) ? goal : by
+    foes[id] = hunterAt(id, at, wayTo(at, walker), now)
+  }
+  return { ...yard, foes }
+}
+
+/** Has them go and see what is there, if they notice it by a sense that they have. */
+export const drawnTo = (
+  yard: TwistedYard,
+  at: Point,
+  now: number,
+  {
+    heard,
+    isFirst,
+    senses,
+  }: Readonly<{ heard: number; isFirst: boolean; senses: readonly Sense[] }>,
+): TwistedYard => {
+  const drawn = Object.entries(yard.foes).flatMap(([id, foe]) => {
+    const { mind } = foe
+    if (!mind?.senses || !senses.includes(mind.senses)) return []
+    if (farBetween(foe, at) > heard) return []
+    if (!isFirst && mind.mood !== "hunts") return []
+    return [[id, { ...foe, mind: into(mind, "hunts", now, at) }] as const]
+  })
+  return drawn.length === 0
+    ? yard
+    : { ...yard, foes: { ...yard.foes, ...Object.fromEntries(drawn) } }
+}

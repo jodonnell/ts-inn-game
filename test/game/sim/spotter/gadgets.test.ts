@@ -10,8 +10,10 @@ import {
 } from "@/src/game/sim/spotter/places"
 import type { SpotterState } from "@/src/game/sim/spotter/state"
 import { tickSpotter } from "@/src/game/sim/spotter/tick"
+import type { Sense } from "@/src/outside/combat/sim/raid/state"
+import type { Foe } from "@/src/outside/combat/sim/yard/state"
 import { hunterOf } from "@/src/outside/town/sim/hunters"
-import { blockAt, CROSSINGS } from "@/src/outside/town/sim/map/twisted"
+import { blockAt } from "@/src/outside/town/sim/map/twisted"
 import { reachableIn, SQUARE } from "@/src/outside/town/sim/reachable"
 import { mapOf } from "@/src/outside/town/sim/theMap"
 import { NO_INPUT } from "@/src/shared/sim/input"
@@ -23,12 +25,16 @@ const { map } = begun.yard
 const pressed = { ...NO_INPUT, interactPressed: true }
 const indexOf = (kind: string) =>
   GADGETS.findIndex((gadget) => gadget.kind === kind)
+const who = (senses: Sense, at: Point): Foe => {
+  const foe = hunterOf("clay", at, 0, 0)
+  return { ...foe, mind: { ...foe.mind!, senses } }
+}
 /** The drone right over a gadget, and who hunts so far beside that. */
 const over = (gadget: number, far: number): SpotterState => {
   const at = gadgetAt(map, gadget)
   // To the side where there is more room
   const x = at.x > mapOf(map).size.width / 2 ? at.x - far : at.x + far
-  const it = hunterOf("clay", { x, y: at.y }, 0, 0)
+  const it = who(KINDS[GADGETS[gadget].kind].for[0], { x, y: at.y })
   const drone = { ...begun.hunt.drone, ...at, up: 0 }
   return {
     ...begun,
@@ -63,6 +69,23 @@ describe("what makes a noise from afar", () => {
       expect(near(tickSpotter(state, { p2: pressed }), at)).toBe(true)
       expect(near(tickSpotter(state, { p1: pressed }), at)).toBe(false)
     }
+  })
+
+  it("draws only who has the sense for it, and there is something for each", () => {
+    const senses = ["sees", "hears", "smells"] as const
+    const drawn = new Set<Sense>()
+    for (const [gadget, { kind }] of GADGETS.entries())
+      for (const sense of senses) {
+        const state = over(gadget, 8 * TILE)
+        const it = who(sense, state.yard.foes.it)
+        const yard = { ...state.yard, foes: { it } }
+        const next = tickSpotter({ ...state, yard }, { p2: pressed })
+        const isDrawn = near(next, gadgetAt(map, gadget))
+        const own: readonly Sense[] = KINDS[kind].for
+        expect(isDrawn).toBe(own.includes(sense))
+        if (isDrawn) drawn.add(sense)
+      }
+    expect(drawn.size).toBe(senses.length)
   })
 
   it("is heard only so far", () => {
@@ -101,12 +124,4 @@ describe("what makes a noise from afar", () => {
     const { it } = state.yard.foes
     expect(Math.hypot(it.x - at.x, it.y - at.y)).toBeLessThan(5 * TILE)
   })
-})
-
-it("has who hunts come from a crossing", () => {
-  const late = tickSpotter({ ...begun, step: 5000 }, {})
-  const [foe] = Object.values(late.yard.foes)
-  expect(
-    CROSSINGS.some((each) => Math.hypot(each.x - foe.x, each.y - foe.y) < TILE),
-  ).toBe(true)
 })

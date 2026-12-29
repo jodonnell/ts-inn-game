@@ -23,6 +23,7 @@ it("takes nothing that no round could be", () => {
   ).toBeNull()
   expect(stateOf({ ...begun, yard: { ...begun.yard, foes: 3 } })).toBeNull()
   expect(stateOf({ ...begun, hunt: { ...hunt, known: { a: 3 } } })).toBeNull()
+  expect(stateOf({ ...begun, hunt: { ...hunt, scent: [3] } })).toBeNull()
   // It has to be a town that changes.
   expect(stateOf({ ...begun, yard: { ...begun.yard, map: "old" } })).toBeNull()
 })

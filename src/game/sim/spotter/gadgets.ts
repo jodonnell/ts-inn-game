@@ -1,4 +1,4 @@
-import { drawnTo } from "./hunter"
+import { drawnTo } from "./hunters"
 import { HUNT } from "./numbers"
 import { GADGETS, gadgetAt, KINDS } from "./places"
 import type { SpotterState, TwistedYard } from "./state"
@@ -33,7 +33,7 @@ export const rangWith = (
     : hunt.rang
 }
 
-/** Has who hunts go to what sounds: at once as it begins, and then if they have nobody to go after. */
+/** Has those who hunt go to what sounds, if they have the sense for it: at once as it begins, and then if they have nobody to go after. */
 export const lured = (
   yard: TwistedYard,
   rang: SpotterState["hunt"]["rang"],
@@ -44,6 +44,6 @@ export const lured = (
     const { lasts, heard } = KINDS[kind]
     if (since >= lasts || since % HUNT.calls !== 0) return before
     return drawnTo(before, gadgetAt(yard.map, i), now, {
-      ...{ heard, isFirst: since === 0 },
+      ...{ heard, isFirst: since === 0, senses: KINDS[kind].for },
     })
   }, yard)
