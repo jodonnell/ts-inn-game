@@ -28,7 +28,7 @@ const show = (state: RefugeState) => {
   const { refuge } = state
   const controls = {
     ...{ choose, pointAt: vi.fn(), cursor: () => null },
-    watchCursor: () => () => {},
+    watchCursor: () => () => undefined,
   }
   render(<Exchange {...{ refuge, controls, said: talkOf(refuge)! }} />)
   return choose
