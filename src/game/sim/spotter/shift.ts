@@ -1,0 +1,74 @@
+import type { TwistedId } from "@/src/outside/combat/sim/yard/arena"
+import { chance } from "@/src/outside/combat/sim/yard/chance"
+import {
+  blockAt,
+  movesIn,
+  SLOTS,
+  slotsIn,
+  twistedId,
+  worldAreas,
+} from "@/src/outside/town/sim/map/twisted"
+import type { Point, Rect } from "@/src/shared/sim/places"
+import { HUNT } from "./numbers"
+import type { TwistedYard } from "./state"
+
+/* How the town changes: the walker never sees it happen, but the pilot does. */
+
+const TILE = 3200
+/** So many ways are thought of, and the one in which most is elsewhere is taken. */
+const TRIES = 40
+
+const isUnseen = ({ x, y, width, height }: Rect, from: Point) =>
+  Math.hypot(
+    Math.max(x - from.x, 0, from.x - x - width),
+    Math.max(y - from.y, 0, from.y - y - height),
+  ) > HUNT.sight
+
+/** The town with its places elsewhere, but for those that the walker may see from there. */
+export const shifted = (
+  map: TwistedId,
+  walker: Point,
+  seed: number,
+  now: number,
+): TwistedId => {
+  const slots = slotsIn(map)
+  const canGo = worldAreas(map).map((area) => isUnseen(area, walker))
+  const free = Array.from({ length: SLOTS }, (_, slot) => slot).filter(
+    (slot) => !slots.includes(slot) || canGo[slots.indexOf(slot)],
+  )
+  let best = map
+  let most = 0
+  for (let i = 0; i < TRIES; i += 1) {
+    const left = [...free]
+    const next = twistedId(
+      slots.map((slot, block) =>
+        canGo[block]
+          ? left.splice(
+              chance(seed, `shift ${i} ${block}`, now, left.length),
+              1,
+            )[0]
+          : slot,
+      ),
+    )
+    const isFine = worldAreas(next).every(
+      (area, block) => !canGo[block] || isUnseen(area, walker),
+    )
+    const many = slotsIn(next).filter((slot, at) => slot !== slots[at]).length
+    if (isFine && many > most) [best, most] = [next, many]
+  }
+  return best
+}
+
+/** The same yard in the town as it is now, with who is in a place that has moved. */
+export const goneAlong = (yard: TwistedYard, map: TwistedId): TwistedYard => {
+  const [was, is] = [movesIn(yard.map), movesIn(map)]
+  const along = <T extends Point>(who: T): T => {
+    const block = blockAt(yard.map, who)
+    if (block < 0) return who
+    const x = who.x + (is[block].x - was[block].x) * TILE
+    const y = who.y + (is[block].y - was[block].y) * TILE
+    return { ...who, x, y }
+  }
+  const foes = Object.entries(yard.foes).map(([id, foe]) => [id, along(foe)])
+  return { ...yard, map, foes: Object.fromEntries(foes) as TwistedYard["foes"] }
+}

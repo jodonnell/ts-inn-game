@@ -1,0 +1,99 @@
+import { describe, expect, it } from "vitest"
+import { beginSpotter } from "@/src/game/sim/spotter/begin"
+import { HUNT } from "@/src/game/sim/spotter/numbers"
+import { lootAt } from "@/src/game/sim/spotter/places"
+import { shifted } from "@/src/game/sim/spotter/shift"
+import type { SpotterState } from "@/src/game/sim/spotter/state"
+import { tickSpotter } from "@/src/game/sim/spotter/tick"
+import {
+  BLOCKS,
+  blockAt,
+  CROSSINGS,
+  slotsIn,
+  toWorld,
+  worldAreas,
+} from "@/src/outside/town/sim/map/twisted"
+import { hunterOf } from "@/src/outside/town/sim/hunters"
+import type { Point, Rect } from "@/src/shared/sim/places"
+
+const begun = beginSpotter({ seed: 5, players: ["p1", "p2"] })
+const middle = CROSSINGS[5]
+const at = (state: SpotterState, { x, y }: Point): SpotterState => {
+  const { yard } = state
+  const p1 = { ...yard.fighters.p1, x: Math.round(x), y: Math.round(y) }
+  return { ...state, yard: { ...yard, foes: {}, fighters: { p1 } } }
+}
+const played = (state: SpotterState, steps: number): SpotterState =>
+  steps === 0 ? state : played(tickSpotter(state, {}), steps - 1)
+const farFrom = ({ x, y, width, height }: Rect, to: Point) =>
+  Math.hypot(
+    Math.max(x - to.x, 0, to.x - x - width),
+    Math.max(y - to.y, 0, to.y - y - height),
+  )
+const { first, between } = HUNT.shifts
+
+describe("a town that changes", () => {
+  it("moves most of its places while the walker is on the ways between them", () => {
+    const state = at({ ...begun, step: first }, middle)
+    const before = slotsIn(state.yard.map)
+    const after = slotsIn(played(state, between + 2).yard.map)
+    const moved = after.filter((slot, i) => slot !== before[i])
+    expect(moved.length).toBeGreaterThanOrEqual(3)
+    expect(new Set(after).size).toBe(BLOCKS.length)
+  })
+
+  it("stays as it is around who is in one of its places, and at first", () => {
+    const inside = toWorld(begun.yard.map, 1, BLOCKS[1].enter)
+    const there = at({ ...begun, step: first }, inside)
+    expect(played(there, between + 2).yard.map).toBe(begun.yard.map)
+    const early = played(at(begun, middle), between + 2)
+    expect(early.yard.map).toBe(begun.yard.map)
+  })
+
+  it("never moves what the walker could see, there or where it goes", () => {
+    for (const from of CROSSINGS)
+      for (let now = 0; now < 5; now += 1) {
+        const { map } = begun.yard
+        const next = shifted(map, from, 7, now)
+        const [was, is] = [worldAreas(map), worldAreas(next)]
+        const old = slotsIn(map)
+        slotsIn(next).forEach((slot, i) => {
+          if (slot === old[i]) return
+          for (const area of [was[i], is[i]])
+            expect(farFrom(area, from)).toBeGreaterThan(HUNT.sight)
+        })
+      }
+  })
+
+  it("changes again and again, and sooner once something was taken", () => {
+    const state = at({ ...begun, step: first }, middle)
+    const once = played(state, between + 2)
+    const { shiftsFrom } = once.hunt
+    expect(shiftsFrom).toBeGreaterThan(once.step + 100)
+    const taking = at(once, lootAt(once.yard.map, once.hunt.loot[0]))
+    expect(tickSpotter(taking, {}).hunt.shiftsFrom).toBeLessThanOrEqual(
+      once.step + 1,
+    )
+  })
+
+  it("takes along who hunts, if they are in what moves", () => {
+    const state = at({ ...begun, step: first + between }, middle)
+    const map = shifted(state.yard.map, middle, state.yard.seed, 0)
+    const moved = slotsIn(map).findIndex(
+      (slot, i) => slot !== slotsIn(state.yard.map)[i],
+    )
+    const it = toWorld(state.yard.map, moved, BLOCKS[moved].enter)
+    const hunted: SpotterState = {
+      ...state,
+      yard: {
+        ...state.yard,
+        foes: { it: hunterOf("clay", it, 0, state.step) },
+      },
+      hunt: { ...state.hunt, between: between - 1 },
+    }
+    const next = tickSpotter(hunted, {})
+    expect(next.yard.map).not.toBe(state.yard.map)
+    const was = blockAt(state.yard.map, it)
+    expect(blockAt(next.yard.map, next.yard.foes.it)).toBe(was)
+  })
+})

@@ -34,6 +34,8 @@
   pointer-events: none;
 }
 .spotter-desk .place,
+.spotter-desk .gadget,
+.spotter-desk .thing,
 .spotter-desk .friend {
   position: fixed;
   top: 0;
@@ -47,6 +49,49 @@
 .spotter-desk .friend {
   font-size: 1.2rem;
   color: #6fe0a0;
+}
+.spotter-desk .gadget {
+  color: #e2a03a;
+}
+.spotter-desk .gadget.near {
+  font-size: 1.4rem;
+}
+.spotter-desk .thing {
+  color: #9fc4d8;
+}
+.spotter-desk .thing.near {
+  font-size: 1.3rem;
+}
+.spotter-desk .thing[data-known] {
+  padding: 0 0.3em;
+  font-size: 0.85rem;
+  background: rgb(0 0 0 / 0.65);
+}
+.spotter-desk .shifts {
+  position: fixed;
+  top: 22%;
+  left: 50%;
+  transform: translateX(-50%);
+  font: 1.6rem monospace;
+  letter-spacing: 0.2em;
+  color: #e2483a;
+  text-shadow: 0 0 8px #000;
+  opacity: 0;
+  pointer-events: none;
+  animation: spotter-shifts 3.2s steps(8);
+}
+@keyframes spotter-shifts {
+  0%,
+  20%,
+  40%,
+  70% {
+    opacity: 1;
+  }
+  10%,
+  30%,
+  100% {
+    opacity: 0;
+  }
 }
 .spotter-desk .keys {
   position: fixed;

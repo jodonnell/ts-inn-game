@@ -1,0 +1,181 @@
+import { Howler } from "howler"
+import { soundsIn } from "@/src/game/sim/spotter/gadgets"
+import {
+  GADGETS,
+  gadgetAt,
+  KINDS,
+  type GadgetKind,
+} from "@/src/game/sim/spotter/places"
+import type { SpotterState } from "@/src/game/sim/spotter/state"
+import { STEPS_PER_SECOND } from "@/src/shared/sim/pace"
+import type { Point } from "@/src/shared/sim/places"
+
+/* What the gadgets sound like, and the ground as the town changes. All of it is made here, of plain waves. */
+
+const TILE = 3200
+/** At so many tiles it is half as loud, */
+const HALF = 14
+/** and from so many tiles to the side on it comes from that side alone. */
+const ASIDE = 16
+
+/** How loud it is there, and from which side of the picture, from -1 to 1. */
+export const heardAt = (ear: Point, at: Point) => {
+  const [dx, dy] = [(at.x - ear.x) / TILE, (at.y - ear.y) / TILE]
+  const side = ((dx - dy) * Math.SQRT1_2) / ASIDE
+  return {
+    loud: 1 / (1 + (Math.hypot(dx, dy) / HALF) ** 2),
+    side: Math.max(-1, Math.min(1, side)),
+  }
+}
+
+type Tone = Readonly<{
+  wave: OscillatorType
+  loud: number
+  /** Each for so long, in seconds: no tone at all is a rest. They go on from the first again. */
+  notes: readonly (readonly [seconds: number, ...tones: number[]])[]
+}>
+const TONES: Readonly<Record<GadgetKind, Tone>> = {
+  phone: {
+    ...{ wave: "sine", loud: 0.3 },
+    notes: [[0.4, 440, 480], [0.2], [0.4, 440, 480], [1.4]],
+  },
+  alarm: {
+    wave: "square",
+    loud: 0.12,
+    notes: [
+      [0.32, 880],
+      [0.32, 640],
+    ],
+  },
+  siren: {
+    ...{ wave: "sawtooth", loud: 0.12 },
+    notes: [620, 760, 920, 1080, 920, 760].map((tone) => [0.17, tone] as const),
+  },
+  horn: { wave: "sawtooth", loud: 0.26, notes: [[4, 233, 294, 349]] },
+  // An old waltz, as thin as from a tin
+  radio: {
+    ...{ wave: "triangle", loud: 0.2 },
+    notes: [
+      ...([
+        [0.3, 523],
+        [0.3, 659, 784],
+        [0.3, 659, 784],
+      ] as const),
+      ...([
+        [0.3, 494],
+        [0.3, 698, 784],
+        [0.3, 698, 784],
+      ] as const),
+      ...([
+        [0.3, 440],
+        [0.3, 523, 659],
+        [0.3, 523, 659],
+      ] as const),
+      ...([[0.3, 392], [0.3, 587, 698], [0.3], [0.6]] as const),
+    ],
+  },
+}
+
+type Playing = Readonly<{
+  heard: (loud: number, side: number) => void
+  stop: () => void
+}>
+
+const play = (
+  context: AudioContext,
+  to: AudioNode,
+  kind: GadgetKind,
+): Playing => {
+  const { wave, loud, notes } = TONES[kind]
+  const volume = context.createGain()
+  const pan = context.createStereoPanner()
+  volume.gain.value = 0
+  volume.connect(pan).connect(to)
+  const end = context.currentTime + KINDS[kind].lasts / STEPS_PER_SECOND
+  const all: OscillatorNode[] = []
+  let at = context.currentTime
+  for (let i = 0; at < end; i += 1) {
+    const [seconds, ...tones] = notes[i % notes.length]
+    const until = Math.min(end, at + seconds)
+    for (const tone of tones) {
+      const own = context.createOscillator()
+      const gain = context.createGain()
+      own.type = wave
+      own.frequency.value = tone
+      // Without a click at either end
+      gain.gain.setValueAtTime(0, at)
+      gain.gain.linearRampToValueAtTime(loud / tones.length, at + 0.015)
+      gain.gain.setValueAtTime(
+        loud / tones.length,
+        Math.max(at + 0.015, until - 0.03),
+      )
+      gain.gain.linearRampToValueAtTime(0, until)
+      own.connect(gain).connect(volume)
+      own.start(at)
+      own.stop(until)
+      all.push(own)
+    }
+    at = until
+  }
+  return {
+    heard(share, side) {
+      volume.gain.setTargetAtTime(share, context.currentTime, 0.08)
+      pan.pan.setTargetAtTime(side, context.currentTime, 0.08)
+    },
+    stop() {
+      for (const own of all) own.disconnect()
+      volume.disconnect()
+      pan.disconnect()
+    },
+  }
+}
+
+/** The ground, as places sink into it and come up. */
+const rumble = (context: AudioContext, to: AudioNode) => {
+  const own = context.createOscillator()
+  const gain = context.createGain()
+  const now = context.currentTime
+  own.type = "triangle"
+  own.frequency.setValueAtTime(46, now)
+  own.frequency.linearRampToValueAtTime(31, now + 2.6)
+  gain.gain.setValueAtTime(0, now)
+  gain.gain.linearRampToValueAtTime(0.5, now + 0.5)
+  gain.gain.linearRampToValueAtTime(0, now + 2.8)
+  own.connect(gain).connect(to)
+  own.start()
+  own.stop(now + 2.9)
+}
+
+export const createSounds = () => {
+  const playing = new Map<string, Playing>()
+  let map: string | null = null
+  return {
+    /** Has all be heard that sounds in this state, from where somebody is. */
+    follow(state: SpotterState, ear: Point) {
+      const context = Howler.ctx as AudioContext | null
+      if (!context || context.state !== "running") return
+      const to = Howler.masterGain
+      if (map !== null && map !== state.yard.map) rumble(context, to)
+      ;({ map } = state.yard)
+      const now = new Set<string>()
+      for (const i of soundsIn(state)) {
+        const { id, kind } = GADGETS[i]
+        const key = `${id} ${state.hunt.rang[id]}`
+        now.add(key)
+        const own = playing.get(key) ?? play(context, to, kind)
+        playing.set(key, own)
+        const { loud, side } = heardAt(ear, gadgetAt(state.yard.map, i))
+        own.heard(loud, side)
+      }
+      for (const [key, own] of playing)
+        if (!now.has(key)) {
+          own.stop()
+          playing.delete(key)
+        }
+    },
+    dispose() {
+      for (const own of playing.values()) own.stop()
+      playing.clear()
+    },
+  }
+}

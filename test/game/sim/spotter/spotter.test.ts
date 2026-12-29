@@ -1,16 +1,11 @@
 import { describe, expect, it } from "vitest"
 import { beginSpotter } from "@/src/game/sim/spotter/begin"
-import {
-  HIDES,
-  LAYOUTS,
-  layoutOf,
-  PHONES,
-} from "@/src/game/sim/spotter/layouts"
+import { HIDES, lootAt } from "@/src/game/sim/spotter/places"
 import { HUNT } from "@/src/game/sim/spotter/numbers"
 import type { SpotterState } from "@/src/game/sim/spotter/state"
 import { tickSpotter } from "@/src/game/sim/spotter/tick"
 import { farBetween } from "@/src/outside/combat/sim/yard/geometry"
-import { reachableIn, SQUARE } from "@/src/outside/town/sim/reachable"
+import { mapOf } from "@/src/outside/town/sim/theMap"
 import { NO_INPUT, type PlayerInput } from "@/src/shared/sim/input"
 import { middleOf, type Point } from "@/src/shared/sim/places"
 
@@ -34,11 +29,12 @@ const at = (state: SpotterState, { x, y }: Point): SpotterState => {
   const own = { ...yard.fighters[WALKER], x: Math.round(x), y: Math.round(y) }
   return { ...state, yard: { ...yard, foes: {}, fighters: { [WALKER]: own } } }
 }
-const takeOne = (state: SpotterState) => step(at(state, state.hunt.loot[0]))
+const takeOne = (state: SpotterState) =>
+  step(at(state, lootAt(state.yard.map, state.hunt.loot[0])))
 const takeAll = (state: SpotterState): SpotterState =>
   state.hunt.loot.length === 0 ? state : takeAll(takeOne(state))
 const doorOf = (state: SpotterState) =>
-  middleOf(layoutOf(state.hunt.layout).home.door)
+  middleOf(mapOf(state.yard.map).home.door)
 
 describe("a round for one who walks and one who watches", () => {
   it("gives the walker a while before one comes who hunts them", () => {
@@ -52,14 +48,17 @@ describe("a round for one who walks and one who watches", () => {
     const { yard, hunt } = begin()
     expect(Object.keys(yard.fighters)).toEqual([WALKER])
     expect(yard.foes).toEqual({})
-    expect(hunt.loot).toHaveLength(3)
+    expect(new Set(hunt.loot).size).toBe(3)
+    for (const each of hunt.loot) expect(HIDES[each]).toBeDefined()
     expect(hunt.phase).toBe("out")
   })
 
-  it("has nothing else out there that looks worth fetching", () => {
+  it("has nothing out there that is of use only at the inn", () => {
     const { cars, lies } = begin().town!.night!
     expect(cars).toBeUndefined()
-    expect(lies).toEqual({})
+    const all = new Set(Object.values(lies).flat())
+    for (const what of ["food", "wood", "metal", "money"] as const)
+      expect(all).not.toContain(what)
   })
 
   it("has things lie elsewhere in another round", () => {
@@ -69,14 +68,9 @@ describe("a round for one who walks and one who watches", () => {
   it("lets the walker take what they stand at", () => {
     const state = begin()
     const [first, ...others] = state.hunt.loot
-    expect(step(at(state, first)).hunt.loot).toEqual(others)
-  })
-
-  it("rearranges the world each time that something is taken", () => {
-    const state = begin()
-    const taken = takeOne(state)
-    expect(taken.hunt.layout).not.toBe(state.hunt.layout)
-    expect(step(taken).hunt.layout).toBe(taken.hunt.layout)
+    expect(step(at(state, lootAt(state.yard.map, first))).hunt.loot).toEqual(
+      others,
+    )
   })
 
   it("ends at home, but only with all three", () => {
@@ -105,45 +99,10 @@ describe("a round for one who walks and one who watches", () => {
     expect(farBetween(foe, yard.fighters[WALKER])).toBeGreaterThan(10 * 3200)
   })
 
-  it("lets only the spotter ring a phone, which draws who hunts there", () => {
-    const state = hunted()
-    const [phone] = layoutOf(state.hunt.layout).phones
-    const { hunt } = state
-    const drone = { ...hunt.drone, ...phone.at, up: 0 }
-    const over = { ...state, hunt: { ...hunt, drone } }
-    const input = { interactPressed: true }
-    const goesTo = ({ yard }: SpotterState) =>
-      Object.values(yard.foes)[0].mind?.at
-    expect(goesTo(step(over, { [WALKER]: input }))).not.toEqual(phone.at)
-    expect(goesTo(step(state, { [SPOTTER]: input }))).not.toEqual(phone.at)
-    expect(goesTo(step(over, { [SPOTTER]: input }))).toEqual(phone.at)
-  })
-})
-
-describe("the ways the world can be", () => {
-  it("have things lie at every place that is named, on both sides of the forest", () => {
-    const { hides, phones, home } = layoutOf(0)
-    expect(hides).toHaveLength(HIDES.length)
-    expect(phones).toHaveLength(PHONES.length)
-    const [start] = home.starts
-    expect(hides.some(({ x }) => x < start.x)).toBe(true)
-    expect(hides.some(({ x }) => x > start.x + 50 * 3200)).toBe(true)
-  })
-
-  it("never shuts anybody off from home or from what can lie there", () => {
-    LAYOUTS.forEach((_, layout) => {
-      const map = layoutOf(layout)
-      const all = reachableIn(map)
-      for (const place of map.hides)
-        expect(all.some((each) => farBetween(each, place) < SQUARE)).toBe(true)
-    })
-  })
-
-  it("has another way open in each", () => {
-    const [one, other] = [layoutOf(0), layoutOf(1)].map(
-      (map) => new Set(reachableIn(map).map(({ x, y }) => `${x} ${y}`)),
-    )
-    expect([...one].some((each) => !other.has(each))).toBe(true)
-    expect([...other].some((each) => !one.has(each))).toBe(true)
+  it("forgives one hit, for a bandage to be of use", () => {
+    const { hearts, gear } = beginSpotter({ seed: 5, players: ["p1"] }).yard
+      .fighters.p1
+    expect(hearts).toBeGreaterThan(1)
+    expect(gear?.hearts).toBe(hearts)
   })
 })

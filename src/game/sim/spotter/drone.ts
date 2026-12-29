@@ -1,7 +1,9 @@
 import { farBetween } from "@/src/outside/combat/sim/yard/geometry"
+import type { TwistedId } from "@/src/outside/combat/sim/yard/arena"
+import { WORLD } from "@/src/outside/town/sim/map/twisted"
 import type { Point } from "@/src/shared/sim/places"
 import type { PilotInput } from "./input"
-import { layoutOf } from "./layouts"
+import { GADGETS, gadgetAt, type Gadget } from "./places"
 
 /*
  * What who watches flies. It goes by its own state and their input alone, so that their window
@@ -28,11 +30,13 @@ export const DRONE = {
   climbs: 18,
   /** It gets so much nearer to the speed that it is to have in each step. */
   gives: 0.25,
-  /** So near and so low it has to be to make something ring. */
-  rings: 6 * TILE,
-  ringsUpTo: 650,
+  /** So near and so low it has to be to set something off. */
+  reaches: 7 * TILE,
+  reachesFrom: 650,
+  /** and so near to look into something. */
+  searches: 4 * TILE,
   /** How large all looks from the ground and from the top: 1 is what the walker sees. */
-  zoom: { low: 1.05, high: 0.105 },
+  zoom: { low: 1.05, high: 0.095 },
 } as const
 
 export const beginDrone = ({ x, y }: Point): Drone => ({
@@ -62,10 +66,9 @@ export const stepDrone = (
     y: nearer(goes.y, moveY * across),
     up: nearer(goes.up, (climbs ?? 0) * DRONE.climbs),
   }
-  const { size } = layoutOf(0)
   const at = {
-    x: within(x + by.x, size.width),
-    y: within(y + by.y, size.height),
+    x: within(x + by.x, WORLD * TILE),
+    y: within(y + by.y, WORLD * TILE),
     up: within(up + by.up, DRONE.top),
   }
   // What it runs into stops it.
@@ -77,7 +80,12 @@ export const stepDrone = (
   }
 }
 
-export const phoneBy = (drone: Drone) =>
-  drone.up > DRONE.ringsUpTo
+/** What can be set off from there: the nearest of what is in reach. */
+export const gadgetBy = (map: TwistedId, drone: Drone): Gadget | undefined =>
+  drone.up > DRONE.reachesFrom
     ? undefined
-    : layoutOf(0).phones.find(({ at }) => farBetween(at, drone) < DRONE.rings)
+    : GADGETS.map((gadget, i) => ({
+        ...{ gadget, far: farBetween(gadgetAt(map, i), drone) },
+      }))
+        .filter(({ far }) => far < DRONE.reaches)
+        .toSorted((one, other) => one.far - other.far)[0]?.gadget

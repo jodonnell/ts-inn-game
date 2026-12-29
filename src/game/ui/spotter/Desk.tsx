@@ -1,29 +1,25 @@
-import { useRef } from "react"
-import { DRONE, phoneBy, type Drone } from "@/src/game/sim/spotter/drone"
-import { layoutOf } from "@/src/game/sim/spotter/layouts"
+import { useRef, useState } from "react"
+import { DRONE, type Drone } from "@/src/game/sim/spotter/drone"
+import { GADGETS, gadgetAt, NAMES } from "@/src/game/sim/spotter/places"
+import { seenIn } from "@/src/game/sim/spotter/scouting"
 import type { SpotterState } from "@/src/game/sim/spotter/state"
-import { REFUGE_TOWN } from "@/src/outside/town/sim/map/refuge"
-import type { PlaceId } from "@/src/outside/town/sim/map/kinds"
+import { BLOCKS, toWorld } from "@/src/outside/town/sim/map/twisted"
+import { mapOf } from "@/src/outside/town/sim/theMap"
 import type { StreetPlaying } from "@/src/outside/town/ui/StreetYardHud"
+import { townWordsOf } from "@/src/outside/town/ui/townWords"
 import type { ScreenPoint } from "@/src/shared/render/camera"
+import { middleOf, type Point } from "@/src/shared/sim/places"
 import { useEachPicture } from "@/src/shared/ui/pictures"
 
 /* What who flies the drone has over its picture: names of places, their friend, and how high it is. */
 
-const NAMES = {
-  ...{ dinerLot: "HOME", ambulance: "CLEARING", loggers: "BUNKS" },
-  ...{ workshop: "SHED", camp: "TENT", pumps: "PUMPS" },
-  ...{ gasStation: "SHOP", scrapyard: "SCRAP" },
-} satisfies Partial<Record<PlaceId, string>>
-const PLACES = REFUGE_TOWN.places.flatMap(({ id, at }) =>
-  id in NAMES
-    ? [{ id, name: NAMES[id as keyof typeof NAMES], x: at.x, z: at.y }]
-    : [],
-)
-const RINGING: ReadonlySet<string> = new Set(
-  layoutOf(0).phones.map(({ id }) => id),
-)
+const TILE = 3200
+const PLACES = BLOCKS.map(({ id, area }) => ({
+  ...{ id, name: NAMES[id] },
+  middle: { x: area.x + area.width / 2, y: area.y + area.depth / 2 },
+}))
 const WALKER = "p1"
+const LOOT_WORDS = townWordsOf("en").loot
 /** So near to the edge of the window the friend is shown who is beyond it, in pixels. */
 const EDGE = 34
 
@@ -32,27 +28,51 @@ const METERS = 120
 export const heightOf = ({ up }: Drone) =>
   Math.round((3 + (up / DRONE.top) * (METERS - 3)) / 3) * 3
 
-const put = (element: HTMLElement | null, { x, y }: ScreenPoint) => {
+const put = (
+  element: HTMLElement | null | undefined,
+  { x, y }: ScreenPoint,
+) => {
   if (element)
     element.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -50%)`
 }
+const onGround = ({ x, y }: Point) => ({ x: x / TILE, y: 0, z: y / TILE })
 
 export type DeskProps = Readonly<{
   pictures: StreetPlaying["pictures"]
   now: () => SpotterState
   /** How high it is, in meters. */
   high: number
-  /** For how many seconds no phone rings. */
+  /** What can be set off from here, if anything, and for how many seconds it still rests. */
+  gadget?: string
   wait: number
-  ring: () => void
+  /** What could be searched from here. */
+  spot?: string
+  setOff: () => void
 }>
 
-export const Desk = ({ pictures, now, high, wait, ring }: DeskProps) => {
+export const Desk = ({
+  pictures,
+  now,
+  high,
+  gadget,
+  wait,
+  spot,
+  setOff,
+}: DeskProps) => {
   const names = useRef(new Map<string, HTMLElement | null>())
+  const spots = useRef(new Map<string, HTMLElement | null>())
+  const things = useRef(new Map<string, HTMLElement | null>())
   const friend = useRef<HTMLElement>(null)
   useEachPicture(pictures, ({ toScreen, placeOf, size }) => {
-    for (const { id, x, z } of PLACES)
-      put(names.current.get(id) ?? null, toScreen({ x, y: 0, z }))
+    const { map } = now().yard
+    PLACES.forEach(({ id, middle }, i) =>
+      put(names.current.get(id), toScreen(onGround(toWorld(map, i, middle)))),
+    )
+    GADGETS.forEach(({ id }, i) =>
+      put(spots.current.get(id), toScreen(onGround(gadgetAt(map, i)))),
+    )
+    for (const each of mapOf(map).spots)
+      put(things.current.get(each.id), toScreen(onGround(middleOf(each))))
     const at = placeOf(WALKER)
     if (!at) return
     const { x, y } = toScreen({ ...at, y: 2.4 })
@@ -62,7 +82,21 @@ export const Desk = ({ pictures, now, high, wait, ring }: DeskProps) => {
       ...{ x: within(x, size.width), y: within(y, size.height) },
     })
   })
-  const phone = phoneBy(now().hunt.drone)
+  const state = now()
+  const { yard, hunt } = state
+  /** Up high there would only be too many of them. */
+  const isLow = hunt.drone.up <= DRONE.reachesFrom
+  /** What is in there, as far as they know. */
+  const foundIn = (id: string) => {
+    const seen = seenIn(state, id)
+    if (!seen) return "◇"
+    const what = seen.what.map((each) => LOOT_WORDS[each])
+    if (hunt.scouts === id && !seen.isDone) what.push("searching…")
+    else if (!seen.isDone) what.push("?")
+    return what.length > 0 ? what.join(", ") : "empty"
+  }
+  const [first] = useState(yard.map)
+  const does = GADGETS.find(({ id }) => id === gadget)?.does
   return (
     <div className="spotter-desk">
       <i className="lines" />
@@ -74,28 +108,64 @@ export const Desk = ({ pictures, now, high, wait, ring }: DeskProps) => {
           ref={(element) => void names.current.set(id, element)}
         >
           {name}
-          {RINGING.has(id) && " ☎"}
         </b>
       ))}
+      {GADGETS.map(({ id }) => (
+        <b
+          className={id === gadget ? "gadget near" : "gadget"}
+          key={id}
+          ref={(element) => void spots.current.set(id, element)}
+        >
+          ◉
+        </b>
+      ))}
+      {isLow &&
+        mapOf(yard.map).spots.map(({ id }) => (
+          <b
+            className={id === spot ? "thing near" : "thing"}
+            data-known={hunt.known[id] ? true : undefined}
+            key={id}
+            ref={(element) => void things.current.set(id, element)}
+          >
+            {foundIn(id)}
+          </b>
+        ))}
       <b className="friend" ref={friend}>
         ▼
       </b>
       <h1>
         <b>● REC</b> DRONE {high} m
       </h1>
+      {yard.map !== first && (
+        // Anew for each map, for it to come and go
+        <p className="shifts" key={yard.map}>
+          THE TOWN IS MOVING
+        </p>
+      )}
       <p className="keys">
-        <kbd>WASD</kbd> fly <kbd>Space</kbd> up <kbd>Shift</kbd> down
+        <kbd>WASD</kbd> fly <kbd>Space</kbd> up <kbd>Shift</kbd> down{" "}
+        <kbd>E</kbd> search or set off what is near
       </p>
-      {phone && (
+      {spot && hunt.scouts !== spot && (
+        <button
+          type="button"
+          className="ring"
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={setOff}
+        >
+          Search it (E)
+        </button>
+      )}
+      {does && (
         <button
           type="button"
           className="ring"
           disabled={wait > 0}
           // It mustn't keep the focus, or the keys that fly would press it.
           onMouseDown={(event) => event.preventDefault()}
-          onClick={ring}
+          onClick={setOff}
         >
-          {wait > 0 ? `Line dead for ${wait} s` : "Ring the phone here (E)"}
+          {wait > 0 ? `Again in ${wait} s` : `${does} (E)`}
         </button>
       )}
     </div>

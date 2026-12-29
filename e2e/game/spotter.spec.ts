@@ -1,8 +1,12 @@
 import { expect, type Page } from "@playwright/test"
+import { GADGETS, gadgetAt } from "@/src/game/sim/spotter/places"
+import { mapOf } from "@/src/outside/town/sim/theMap"
+import { middleOf } from "@/src/shared/sim/places"
 import { test } from "../helpers/drawing"
 
 /* The game in which one walks and the other watches, in two windows. */
 
+const HOME = GADGETS.findIndex(({ id }) => id === "diner")
 const open = async (page: Page, seat: 1 | 2) =>
   page.goto(`/?event=spotter&e2e=1&seat=${seat}`)
 const state = (page: Page) =>
@@ -18,13 +22,41 @@ const openBoth = async (page: Page) => {
   return watcher
 }
 
+/** Flies the drone to there, by its keys, in each picture: the game runs too fast to do it from outside. */
+const flyTo = (page: Page, to: Readonly<{ x: number; y: number }>) =>
+  page.evaluate(
+    ({ x, y }) =>
+      new Promise<void>((resolve) => {
+        const NEAR = 3200
+        const hold = (code: string, isHeld: boolean) =>
+          window.dispatchEvent(
+            new KeyboardEvent(isHeld ? "keydown" : "keyup", { code }),
+          )
+        const step = () => {
+          const { drone } = window.__spotterTestApi!.getState().hunt
+          const [dx, dy] = [x - drone.x, y - drone.y]
+          const isThere = Math.hypot(dx, dy) < 2 * NEAR
+          // The picture is turned by an eighth: to its right is east and north.
+          const [right, down] = isThere ? [0, 0] : [dx - dy, dx + dy]
+          hold("KeyD", right > NEAR)
+          hold("KeyA", right < -NEAR)
+          hold("KeyS", down > NEAR)
+          hold("KeyW", down < -NEAR)
+          const isStill = drone.goes.x === 0 && drone.goes.y === 0
+          if (isThere && isStill) resolve()
+          else requestAnimationFrame(step)
+        }
+        step()
+      }),
+    to,
+  )
+
 test("one flies a drone up and about, also in the other's game", async ({
   page,
 }) => {
   const watcher = await openBoth(page)
   await watcher.bringToFront()
   await expect(watcher.getByRole("heading")).toContainText("DRONE")
-  await expect(watcher.getByRole("button", { name: /Ring/ })).toHaveCount(0)
   const droneIn = async (each: Page) => (await state(each)).hunt.drone
   const before = await droneIn(page)
   await watcher.keyboard.down("Space")
@@ -46,4 +78,30 @@ test("who watches sees the walker go", async ({ page }) => {
     .poll(async () => (await state(watcher)).yard.fighters.p1.y)
     .toBeGreaterThan(before.y)
   await page.keyboard.up("s")
+})
+
+test("who watches rings the phone at home from over it", async ({ page }) => {
+  const watcher = await openBoth(page)
+  await watcher.bringToFront()
+  await flyTo(watcher, gadgetAt((await state(page)).yard.map, HOME))
+  await watcher.getByRole("button", { name: "Ring the phone booth" }).click()
+  await expect
+    .poll(async () => (await state(page)).hunt.rang)
+    .toHaveProperty("diner")
+  await expect(watcher.getByRole("button", { name: /Again in/ })).toBeDisabled()
+})
+
+test("who watches searches something, and only they are told", async ({
+  page,
+}) => {
+  const watcher = await openBoth(page)
+  await watcher.bringToFront()
+  const { spots } = mapOf((await state(page)).yard.map)
+  const van = spots.find(({ id }) => id.startsWith("van"))!
+  await flyTo(watcher, middleOf(van))
+  await expect(watcher.getByRole("button", { name: "Search it" })).toBeVisible()
+  await watcher.keyboard.press("e")
+  await expect(watcher.locator(".thing[data-known]")).toHaveCount(1)
+  expect((await state(page)).town!.night!.uncovered).toEqual({})
+  await expect(page.locator(".thing")).toHaveCount(0)
 })

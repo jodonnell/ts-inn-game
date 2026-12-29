@@ -18,6 +18,7 @@ import { zoomAt } from "./game/sim/spotter/drone"
 import type { SpotterState } from "./game/sim/spotter/state"
 import { nowOf } from "./game/sim/weather"
 import { mountSpotter } from "./game/ui/spotter"
+import { createSounds } from "./game/ui/spotter/sounds"
 import { createControls } from "./session/controls"
 
 declare global {
@@ -89,7 +90,14 @@ export const startSpotter = (reload: () => void, isTest: boolean) => {
     stop()
     shownGame = game
     let current = game.getFrame().current
-    const unwatch = game.watch((next) => void (current = next))
+    const sounds = createSounds()
+    const unwatch = game.watch((next) => {
+      current = next
+      sounds.follow(
+        next,
+        isWalker ? next.yard.fighters[WALKER] : next.hunt.drone,
+      )
+    })
     const shown = showYard({
       ...{ looks: LOOKS, game, playerId: PLAYERS[seat] },
       ...{ fight, controls: base, container: stage, locale: "en" },
@@ -119,12 +127,13 @@ export const startSpotter = (reload: () => void, isTest: boolean) => {
           },
         },
         ...{ now: () => current, watch: game.watch, again: reload },
-        ...(pilot && { ring: pilot.ring }),
+        ...(pilot && { setOff: pilot.ring }),
       },
     })
     game.start()
     ends = () => {
       unwatch()
+      sounds.dispose()
       game.stop()
       shown.dispose()
       delete window.__spotterTestApi

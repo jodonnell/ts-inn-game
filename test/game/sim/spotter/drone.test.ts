@@ -4,17 +4,20 @@ import { stateOf } from "@/src/game/sim/spotter/check"
 import {
   beginDrone,
   DRONE,
-  phoneBy,
+  gadgetBy,
   stepDrone,
   zoomAt,
   type Drone,
 } from "@/src/game/sim/spotter/drone"
 import { FLYING, type PilotInput } from "@/src/game/sim/spotter/input"
-import { layoutOf } from "@/src/game/sim/spotter/layouts"
+import { GADGETS, gadgetAt } from "@/src/game/sim/spotter/places"
+import { mapOf } from "@/src/outside/town/sim/theMap"
 import { tickSpotter } from "@/src/game/sim/spotter/tick"
 import { NO_INPUT } from "@/src/shared/sim/input"
 
-const { size, home, phones } = layoutOf(0)
+const begun = beginSpotter({ seed: 5, players: ["p1", "p2"] })
+const { map } = begun.yard
+const { size, home } = mapOf(map)
 const start = beginDrone(home.starts[0])
 const flown = (
   drone: Drone,
@@ -74,17 +77,18 @@ describe("the drone", () => {
     }
   })
 
-  it("has a phone within reach only right over it, and not from high up", () => {
-    const [phone] = phones
-    const over = { ...start, ...phone.at, up: 0 }
-    expect(phoneBy(over)?.id).toBe(phone.id)
-    expect(phoneBy({ ...over, up: DRONE.top })).toBeUndefined()
-    expect(phoneBy({ ...over, x: over.x + 2 * DRONE.rings })).toBeUndefined()
+  it("has a gadget within reach only right over it, and not from high up", () => {
+    GADGETS.forEach(({ id }, i) => {
+      const over = { ...start, ...gadgetAt(map, i), up: 0 }
+      expect(gadgetBy(map, over)?.id).toBe(id)
+      expect(gadgetBy(map, { ...over, up: DRONE.top })).toBeUndefined()
+      const beside = { ...over, x: over.x + 2 * DRONE.reaches }
+      expect(gadgetBy(map, beside)?.id).not.toBe(id)
+    })
   })
 })
 
 describe("the drone in a round", () => {
-  const begun = beginSpotter({ seed: 5, players: ["p1", "p2"] })
   const climbing: PilotInput = { ...NO_INPUT, moveX: 1, climbs: 1 }
 
   it("goes by who watches, and not by who walks", () => {

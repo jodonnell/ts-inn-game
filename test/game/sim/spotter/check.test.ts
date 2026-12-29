@@ -17,6 +17,12 @@ it("takes nothing that no round could be", () => {
   const { hunt } = begun
   expect(stateOf(null)).toBeNull()
   expect(stateOf({ ...begun, hunt: undefined })).toBeNull()
-  expect(stateOf({ ...begun, hunt: { ...hunt, layout: 99 } })).toBeNull()
+  expect(stateOf({ ...begun, hunt: { ...hunt, loot: [99] } })).toBeNull()
+  expect(
+    stateOf({ ...begun, hunt: { ...hunt, rang: { fridge: 3 } } }),
+  ).toBeNull()
   expect(stateOf({ ...begun, yard: { ...begun.yard, foes: 3 } })).toBeNull()
+  expect(stateOf({ ...begun, hunt: { ...hunt, known: { a: 3 } } })).toBeNull()
+  // It has to be a town that changes.
+  expect(stateOf({ ...begun, yard: { ...begun.yard, map: "old" } })).toBeNull()
 })

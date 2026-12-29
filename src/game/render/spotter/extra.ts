@@ -6,59 +6,19 @@ import {
   MeshBasicMaterial,
   RingGeometry,
   SphereGeometry,
-  type BufferGeometry,
   type Material,
 } from "three"
 import { DRONE } from "@/src/game/sim/spotter/drone"
-import { LAYOUTS, wallsIn } from "@/src/game/sim/spotter/layouts"
+import { soundsIn } from "@/src/game/sim/spotter/gadgets"
+import { GADGETS, gadgetAt, KINDS, lootAt } from "@/src/game/sim/spotter/places"
 import { HUNT } from "@/src/game/sim/spotter/numbers"
 import type { SpotterState } from "@/src/game/sim/spotter/state"
 import type { Extra } from "@/src/outside/town/render/yardView"
 import { TILE } from "@/src/outside/town/sim/place"
 import { readyMesh, SHADED } from "@/src/shared/render/readyMesh"
-import { block, join, post, spindle } from "@/src/shared/render/shapes"
+import { block, join, post } from "@/src/shared/render/shapes"
 
-/* What the town has besides in this game: firs that come and go, and what is to be fetched. */
-
-/** The same mess every time, from 0 to 1. */
-const mess = (seed: number) => {
-  const x = Math.sin(seed * 91.7 + 47.3) * 24634.6345
-  return x - Math.floor(x)
-}
-
-const fir = (x: number, z: number, seed: number): BufferGeometry[] => {
-  const tall = 5 + mess(seed) * 2.6
-  const wide = 1 + mess(seed + 1) * 0.35
-  const color = mess(seed + 2) > 0.5 ? 0x24463a : 0x2c5238
-  return [
-    post({ x, z }, 0.17, 0.12, 0, 1.4, 0x4a3a30),
-    ...[0, 1, 2].map((i) =>
-      spindle(
-        { x, z },
-        [
-          [wide * (1 - i * 0.26), 0.9 + (i * tall) / 4.4],
-          [0, 0.9 + (i * tall) / 4.4 + tall * 0.42],
-        ],
-        ...([color, 7] as const),
-      ),
-    ),
-  ]
-}
-
-const rowOf = (layout: number) =>
-  join(
-    wallsIn(layout).flatMap(({ x, y, width, depth }) =>
-      Array.from({ length: Math.ceil(depth / 0.95) }, (_, i) => {
-        const seed = x * 7 + y * 3 + i
-        const side = i % 2 === 0 ? 0.28 : 0.72
-        return fir(
-          x + width * side + (mess(seed) - 0.5) * 0.4,
-          Math.min(y + depth - 0.3, y + 0.4 + i * 0.95),
-          seed,
-        )
-      }).flat(),
-    ),
-  )
+/* What the town has besides in this game: the drone, what is to be fetched, and what makes a noise. */
 
 /** An old suitcase, large enough to be told from what else lies about. */
 const caseOf = () =>
@@ -67,11 +27,6 @@ const caseOf = () =>
     block({ x: -0.3, z: -0.21, width: 0.1, depth: 0.42 }, 0, 0.56, 0xf0d9a0, 0),
     block({ x: 0.2, z: -0.21, width: 0.1, depth: 0.42 }, 0, 0.56, 0xf0d9a0, 0),
   ])
-
-/** Under the ground, where nobody sees them */
-const DEEP = -9
-/** So quickly they come and go. */
-const GROWS = 1.6
 
 /**
  * The drone as who walks sees it: over them it is out of their picture, but the light that it
@@ -145,11 +100,6 @@ export const createSpotterExtra =
   (isWalker: boolean) =>
   (material: Material): Extra => {
     const group = new Group()
-    const rows = LAYOUTS.map((_, layout) => {
-      const mesh = readyMesh(rowOf(layout), material, `firs ${layout}`, SHADED)
-      group.add(mesh)
-      return mesh
-    })
     const drone = createDrone(material, isWalker)
     group.add(drone.group)
     const shape = caseOf()
@@ -166,30 +116,43 @@ export const createSpotterExtra =
       group.add(one)
       return one
     })
-    let isFirst = true
+    const waves = GADGETS.map(() => {
+      const look = glow.clone()
+      const one = new Mesh(ring, look)
+      one.frustumCulled = false
+      group.add(one)
+      return { one, look }
+    })
     return {
       group,
       show(state, seconds, isSeen) {
-        const { hunt } = state as SpotterState
-        rows.forEach((row, layout) => {
-          const to = layout === hunt.layout ? 0 : DEEP
-          const share = isFirst ? 1 : 1 - Math.exp(-GROWS * seconds)
-          row.position.y += (to - row.position.y) * share
-          row.updateMatrixWorld()
-          row.visible = row.position.y > DEEP + 0.2
-        })
-        isFirst = false
+        const spotted = state as SpotterState
+        const { hunt, yard } = spotted
         drone.show(hunt.drone, seconds)
         things.forEach((thing, i) => {
-          const at = hunt.loot[i]
+          const at =
+            i < hunt.loot.length ? lootAt(yard.map, hunt.loot[i]) : undefined
           thing.visible = at !== undefined && isSeen(at)
           if (at) thing.position.set(at.x / TILE, 0, at.y / TILE)
           thing.updateMatrixWorld(true)
         })
+        // What sounds has rings go out from it over the ground.
+        const sounding = soundsIn(spotted)
+        waves.forEach(({ one, look }, i) => {
+          one.visible = sounding.includes(i)
+          if (!one.visible) return
+          const { x, y } = gadgetAt(yard.map, i)
+          const age = (performance.now() / 900) % 1
+          const wide = Math.min(7, KINDS[GADGETS[i].kind].heard / TILE / 6)
+          one.position.set(x / TILE, 0.07, y / TILE)
+          one.scale.setScalar(0.4 + age * wide)
+          look.color.setHex(0xc04a20).multiplyScalar(1.6 * (1 - age))
+          one.updateMatrixWorld(true)
+        })
       },
       dispose() {
         drone.dispose()
-        for (const row of rows) row.geometry.dispose()
+        for (const { look } of waves) look.dispose()
         for (const each of [shape, ring, glow]) each.dispose()
       },
     }
