@@ -7,6 +7,7 @@ import { moved } from "./part"
 import { DINER_AT } from "./roadsideTown"
 import { REFUGE_TOWN } from "./refuge"
 import { standing, type Row } from "./things"
+import { waysides } from "./wayside"
 import { WILD_AREAS, WILDS } from "./wilds"
 
 /*
@@ -234,6 +235,8 @@ const isOnWay = ({ x, y }: Spot) => {
 }
 /** So near to the middle of a way around a slot one is on it, and so far from it well in the woods. */
 const [ON, OFF] = [3, 4.5]
+/** Whoever goes along a lane in the woods is so far from it: behind what stands beside it. */
+const BEHIND = 6.2
 const inTiles = ({ x, y }: Point) => [x / TILE, y / TILE] as const
 const laneBy = (at: number, about: number) =>
   LANES.find((each) => Math.abs(at - each) < about)
@@ -253,9 +256,9 @@ export const isWoods = (id: TwistedId, at: Point) => {
 /** The place itself, or if it is on a lane, that beside it in the woods, on the side of who comes from there. */
 export const besideLanes = (at: Point, from: Point): Point => {
   const aside = (to: number, side: number) => {
-    const lane = laneBy(to / TILE, OFF)
+    const lane = laneBy(to / TILE, BEHIND)
     if (lane === undefined) return to
-    return Math.round((lane + (side / TILE < lane ? -OFF : OFF)) * TILE)
+    return Math.round((lane + (side / TILE < lane ? -BEHIND : BEHIND)) * TILE)
   }
   return { x: aside(at.x, from.x), y: aside(at.y, from.y) }
 }
@@ -273,6 +276,18 @@ export const inSlotBy = (
   return { x: along(at.x, column, shares.x), y: along(at.y, line, shares.y) }
 }
 
+const WAYSIDE = waysides(LANES, PITCH)
+/** So much room there is around what stands beside the ways, before it more than behind it. */
+const ROOM = 1
+const isBesideWay = ({ x, y }: Spot) =>
+  WAYSIDE.areas.some(
+    (area) =>
+      x > area.x - ROOM &&
+      y > area.y - ROOM &&
+      x < area.x + area.width + ROOM &&
+      y < area.y + area.depth + ROOM,
+  )
+
 const firs = (): readonly Row[] => {
   const many = Math.floor((WORLD - 2 * EDGE) / APART)
   return Array.from({ length: many * many }, (_, i): readonly Row[] => {
@@ -282,7 +297,7 @@ const firs = (): readonly Row[] => {
     const x = EDGE + (column + (line % 2) * 0.45 + mess(seed) * 0.5) * APART
     const y = EDGE + (line + mess(seed + 5) * 0.55) * APART
     const middle = { x: x + 0.35, y: y + 0.35 }
-    if (isOnWay(middle)) return []
+    if (isOnWay(middle) || isBesideWay(middle)) return []
     return [["pine", tenth(FROM + x), tenth(y), 0.7, 0.7]]
   }).flat()
 }
@@ -354,6 +369,11 @@ export const TWISTED_TOWN: Plan = {
     ...standing([DESK]).map((each) => moved(each, DINER_AT)),
     ...WILDS.things,
     ...standing([...firs(), ...ends(), ...LIGHTS]),
+    ...standing(
+      WAYSIDE.rows.map(([kind, x, y, ...rest]) => [
+        ...([kind, tenth(FROM + x), tenth(y), ...rest] as const),
+      ]),
+    ),
   ],
   // There is no inn: it would be far outside.
   lakeside: { x: 0, y: 1000 },

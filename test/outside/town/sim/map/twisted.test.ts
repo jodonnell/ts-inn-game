@@ -54,6 +54,21 @@ describe("the town whose places change theirs", () => {
     }
   })
 
+  it("has something to come by beside the ways, also to search", () => {
+    const { spots, things } = mapOf(first)
+    const between = things.filter(
+      (each) =>
+        !["pine", "woods", "streetlight", "wall"].includes(each.kind) &&
+        blockAt(first, middleOf(each)) < 0,
+    )
+    expect(new Set(between.map(({ kind }) => kind)).size).toBeGreaterThan(10)
+    const found = spots.filter((spot) => blockAt(first, middleOf(spot)) < 0)
+    expect(found.length).toBeGreaterThan(8)
+    // It is there wherever the places are.
+    const is = new Set(mapOf(other).spots.map(({ id }) => id))
+    for (const { id } of found) expect(is.has(id)).toBe(true)
+  })
+
   it("has none of them over another, in any slot", () => {
     for (const id of [first, other]) {
       const areas = worldAreas(id)

@@ -43,7 +43,8 @@ guiding a friend through a twisted world is fun. It has nothing of the inn, is i
   A helper who walks reads the boards on the way home, and what they read is then on the keypad. One who flies gives the code once both have been read.
 - **The town rearranges itself.** Its twelve places stand in nine squares of a forest, with lanes between them and a crossing at each corner. The
   large ones (the diner, the gas station, the loggers' cabin, the fair, the graveyard) have a square for themselves, and of the small ones, such as the
-  camp, the playground and the roadblock, two may share one. While the walker is on
+  camp, the playground and the roadblock, two may share one. Beside the lanes stands what somebody left there: a car, a piano, a phone booth, graves, a caravan (`wayside.ts`).
+  That never moves, so that the two can go by it, and some of it can be searched. While the walker is on
   the lanes, places go to other squares: not before 24 seconds, and then some 42 seconds apart. What
   the walker could see stays, and so does all while they are in one of the places. What lies in them goes along, and so does who hunts. The diner is no different: home may be elsewhere.
 
