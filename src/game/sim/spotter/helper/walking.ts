@@ -4,6 +4,7 @@ import { isVital, neededIn, seenIn } from "@/src/game/sim/spotter/scouting"
 import { DRONE, isDown } from "@/src/game/sim/spotter/drone"
 import { boardAt, isLocked } from "@/src/game/sim/spotter/lock"
 import type { SpotterState } from "@/src/game/sim/spotter/state"
+import { carIn, isInItsWay } from "@/src/game/sim/spotter/ways"
 import { isUnaware } from "@/src/outside/combat/sim/raid/moods"
 import { isSeen, lookOf } from "@/src/outside/combat/sim/raid/sight"
 import { RAID_YARD } from "@/src/outside/combat/sim/raid/step"
@@ -62,6 +63,8 @@ const [EACH_TILE, SPARE] = [7.5, 500]
  * far from a trap, and from the slow one.
  */
 const [SHOWS, ROUND, FLEES] = [12 * TILE, 3 * TILE, 6 * TILE]
+/** They get out of the way of the car while it is no further than this. */
+const SEES = 14 * TILE
 /** They aim no better than this. */
 const OFF = 60
 
@@ -279,6 +282,16 @@ export const createWalker = (id: string) => {
     const { yard, step } = state
     const night = state.town!.night!
     const own = yard.fighters[id]
+    const car = carIn(state)
+    if (car && isInItsWay(state, own, SEES)) {
+      // To the side of the lane that they are on already
+      const { isUpright } = state.hunt.car!
+      const to = isUpright
+        ? { x: own.x + (own.x < car.x ? -TILE : TILE), y: own.y }
+        : { x: own.x, y: own.y + (own.y < car.y ? -TILE : TILE) }
+      const way = wayTo(own, to)
+      return { ...NO_INPUT, runs: true, fight: { aim: way, way } }
+    }
     const map = mapOf(yard.map)
     const arena = arenaOf("street", 0, yard.map)
     const look = lookOf(own.stands ?? null, step)

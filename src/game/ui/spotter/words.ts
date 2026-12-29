@@ -44,6 +44,8 @@ export const saidText = (
       return `Watch your feet! Trap${way}`
     case "slow":
       return `There's something slow coming for you${way} You won't see it.`
+    case "car":
+      return `Get off the road! There's a car coming${way}`
     case "home":
       return `Home is${way}`
     case "painted":

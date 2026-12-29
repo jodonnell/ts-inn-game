@@ -16,6 +16,17 @@ export type Trace = Point & Readonly<{ at: number }>
 /** On a lane, and since when it is shut, if it is. */
 export type Trap = Point & Readonly<{ shut?: number }>
 
+/** Which lane it comes down, from its end or its beginning, and since when: see ways.ts. */
+export type Car = Readonly<{
+  lane: number
+  isUpright: boolean
+  isBack: boolean
+  since: number
+}>
+
+/** Beside a lane, or since when it runs which way */
+export type Animal = Point & Readonly<{ since?: number; way?: number }>
+
 export type Hunt = Readonly<{
   /** When each gadget was last set off, by its id. */
   rang: Readonly<Record<string, number>>
@@ -38,6 +49,10 @@ export type Hunt = Readonly<{
   slow: Point | null
   /** and from when on it comes, if it isn't. */
   slowFrom: number
+  car: Car | null
+  /** From when on one comes, if there is none. */
+  carFrom: number
+  animals: readonly Animal[]
   /** Of the diner's door, behind who has gone out for a pilot. */
   lock: Lock | null
 }>

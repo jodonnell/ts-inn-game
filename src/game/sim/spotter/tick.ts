@@ -20,6 +20,7 @@ import { goneAlong, shifted, trailAlong } from "./shift"
 import type { SpotterState, TwistedYard } from "./state"
 import { comeHome } from "./trip"
 import { heldInput, isHeld, withUnseen } from "./unseen"
+import { withWays } from "./ways"
 
 const withDrone = (state: SpotterState, inputs: Inputs): SpotterState => {
   const { hunt } = state
@@ -93,7 +94,7 @@ export const tickSpotter = (
   )
   const asked = isAsking(state, inputs) ? inReach(state) : undefined
   const rang = rangWith(state, asked?.gadget)
-  const { yard: about, hunt: unseen } = withUnseen(
+  const { yard: haunted, hunt: unseen } = withUnseen(
     state,
     lured(
       withHunters(keptOut(state, stepped.yard as TwistedYard), refuge, now),
@@ -102,6 +103,7 @@ export const tickSpotter = (
     ),
     now,
   )
+  const { yard: about, hunt: ways } = withWays(state, haunted, now)
   const typed = pilotOf(inputs, pilotIn(state) ?? "").choice
   const { yard, lock } = stepLock({ yard: about, hunt }, typed, now)
   const [walker] = Object.values(yard.fighters)
@@ -122,6 +124,7 @@ export const tickSpotter = (
         rang,
         trails,
         ...unseen,
+        ...ways,
         lock,
       },
       drone: knocked(state, yard),

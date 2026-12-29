@@ -27,6 +27,7 @@ import type { Spot } from "@/src/outside/town/sim/place"
 import { mapOf } from "@/src/outside/town/sim/theMap"
 import { NO_INPUT, type Direction } from "@/src/shared/sim/input"
 import { middleOf, type Point } from "@/src/shared/sim/places"
+import { carIn, isInItsWay } from "@/src/game/sim/spotter/ways"
 import type { Says } from "./state"
 
 /*
@@ -42,6 +43,8 @@ const [MINDS, WARNS] = [22 * TILE, 14 * TILE]
 const TOO_NEAR = 10 * TILE
 /** So near to the walker they are told of a trap, and of the slow one. */
 const [AT_FEET, COMES] = [5 * TILE, 14 * TILE]
+/** They are told of the car while it is no further than this. */
+const DRIVES = 40 * TILE
 /** How many steps a tile takes on the way home, and what they keep over. */
 const [EACH_TILE, SPARE] = [7.5, 600]
 /** How high it flies: where it isn't noticed, or right where it is. */
@@ -202,6 +205,9 @@ const codeNow = ({ hunt: { lock }, step }: SpotterState): string | null =>
 
 /** What the walker is told now: first who is near, then where there is what somebody needs. */
 export const saysOfFlight = (state: SpotterState): Says => {
+  const car = carIn(state)
+  if (car && isInItsWay(state, walkerIn(state), DRIVES))
+    return { line: "car", at: pointOf(car) }
   const [first] = near(state, WARNS)
   const unseen = unseenBy(state)
   if (unseen && !(first && isAfter(first))) return unseen

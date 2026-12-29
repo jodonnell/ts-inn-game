@@ -63,6 +63,25 @@ export const HUNT = {
     // Some one and a half tiles in a second
     ...{ speed: 230, near: 0.9 * TILE },
   },
+  /** It comes down the lane that the walker is on or near. */
+  car: {
+    /** So long after the walker has gone out it comes, and so long after it was gone: at least, and more by chance. */
+    // After half a minute, and then every half a minute to a minute
+    ...{ comes: 600, rests: { least: 600, more: 600 } },
+    /** How far it goes in a step, from how near it hits, and from how far it is heard. */
+    // Eight tiles in a second
+    ...{ speed: 0.4 * TILE, near: 1.3 * TILE, heard: 20 * TILE },
+  },
+  animals: {
+    /** They stand no further than this from the middle of a lane. */
+    ...{ many: 14, aside: 2.6 * TILE },
+    /** They run for so many steps, so far in each, and then are elsewhere. */
+    ...{ bolts: 70, speed: 0.35 * TILE },
+    /** From how near they bolt */
+    shy: { walker: 5 * TILE, hunter: 7 * TILE, car: 9 * TILE },
+  },
+  /** Something small that lies on the lanes. */
+  parcels: { many: 12, aside: 2.4 * TILE, clear: 9 * TILE },
   /** Who hunts is called again and again by what goes on sounding. */
   calls: 30,
 } as const

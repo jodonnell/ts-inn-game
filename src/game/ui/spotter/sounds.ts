@@ -8,6 +8,7 @@ import {
 } from "@/src/game/sim/spotter/places"
 import { isDown } from "@/src/game/sim/spotter/drone"
 import type { SpotterState } from "@/src/game/sim/spotter/state"
+import { carIn } from "@/src/game/sim/spotter/ways"
 import { STEPS_PER_SECOND } from "@/src/shared/sim/pace"
 import type { Point } from "@/src/shared/sim/places"
 
@@ -193,7 +194,36 @@ const snap = (context: AudioContext, to: AudioNode, loud: number) => {
   }
 }
 
+/** The car's engine, for as long as it is about */
+const engine = (context: AudioContext, to: AudioNode): Playing => {
+  const volume = context.createGain()
+  const pan = context.createStereoPanner()
+  const dull = context.createBiquadFilter()
+  volume.gain.value = 0
+  dull.frequency.value = 420
+  dull.connect(volume).connect(pan).connect(to)
+  const all = [41, 62.5, 83].map((tone) => {
+    const own = context.createOscillator()
+    own.type = "sawtooth"
+    own.frequency.value = tone
+    own.connect(dull)
+    own.start()
+    return own
+  })
+  return {
+    heard(loud, side) {
+      volume.gain.setTargetAtTime(loud * 0.3, context.currentTime, 0.08)
+      pan.pan.setTargetAtTime(side, context.currentTime, 0.08)
+    },
+    stop() {
+      for (const own of all) own.stop()
+      for (const each of [dull, volume, pan]) each.disconnect()
+    },
+  }
+}
+
 export const createSounds = () => {
+  let driving: Playing | null = null
   let shut = 0
   let wasDown = false
   const playing = new Map<string, Playing>()
@@ -215,6 +245,15 @@ export const createSounds = () => {
       if (last && caught.length > shut)
         snap(context, to, heardAt(ear, last).loud)
       shut = caught.length
+      const car = carIn(state)
+      if (car) {
+        driving ??= engine(context, to)
+        const { loud, side } = heardAt(ear, car)
+        driving.heard(loud, side)
+      } else {
+        driving?.stop()
+        driving = null
+      }
       const now = new Set<string>()
       for (const i of soundsIn(state)) {
         const { id, kind } = GADGETS[i]
@@ -234,6 +273,8 @@ export const createSounds = () => {
     dispose() {
       for (const own of playing.values()) own.stop()
       playing.clear()
+      driving?.stop()
+      driving = null
     },
   }
 }

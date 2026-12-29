@@ -36,6 +36,10 @@ guiding a friend through a twisted world is fun. It has nothing of the inn, is i
   each trip. They hold whoever walks into one for two and a half seconds, and who hears comes to look. _The slow one_ comes after 35 seconds, always
   knows where the walker is, and goes there at a quarter of their pace through anything in its way. Nothing stops it. It takes a heart, and is
   back some time later. The walker sees a trap once it is shut, and the slow one never.
+- **Things go on along the lanes** (`ways.ts`). _A car_ comes down the lane that the walker is on or near, after half a minute and then every
+  half a minute to a minute, from one end of the town to the other. Its driver isn't seen. It takes a heart from who doesn't get out of its way, and runs over who hunts as well, who then
+  has to come back from far away. Who hears goes to look what that was. _Animals_ like deer stand about, and bolt from whoever comes near: also from who hunts, before the walker can see that
+  one. _Parcels_ lie on the lanes, elsewhere on each trip: rounds, a bandage, a little food or wood, never medicine or power.
 - **The diner locks behind who goes out,** so that nobody just grabs something and is home. The code has four digits, and is in three
   parts (`lock.ts`). Four signs are painted at one place of the town and four colours at another, on boards that only the walker sees and
   reads by walking up to them. The pilot knows which two places, and has a table with a digit for each sign in each colour, and a keypad. So the walker has to be led

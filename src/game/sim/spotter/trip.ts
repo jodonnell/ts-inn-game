@@ -9,6 +9,7 @@ import { HUNT } from "./numbers"
 import { asOne, silent, walkerOf, withWalker } from "./seats"
 import type { Hunt, SpotterState } from "./state"
 import { laidTraps } from "./unseen"
+import { laidAnimals, laidParcels } from "./ways"
 
 /* The walker's way out of the diner and back: as in the refuge, but into a town that changes. */
 
@@ -17,6 +18,7 @@ export const freshHunt = (now: number): Omit<Hunt, "drone"> => ({
   ...{ rang: {}, known: {}, scouts: null, scent: [], trails: null },
   ...{ between: 0, shiftsFrom: now + HUNT.shifts.first },
   ...{ traps: [], slow: null, slowFrom: now + HUNT.slow.comes },
+  ...{ car: null, carFrom: now + HUNT.car.comes, animals: [] },
   lock: null,
 })
 
@@ -49,10 +51,17 @@ export const goOutThere = (before: SpotterState, id: string): SpotterState => {
         [id]: { ...walker, hearts, gear: { ...walker.gear!, hearts } },
       },
     },
-    town: { ...town!, night: { ...night, outdoors: { [id]: long } } },
+    town: {
+      ...town!,
+      night: {
+        ...{ ...night, outdoors: { [id]: long } },
+        drops: laidParcels(yard.seed, step, walker),
+      },
+    },
     hunt: {
       ...freshHunt(step),
       traps: laidTraps(yard.seed, step, walker),
+      animals: laidAnimals(yard.seed, step, walker),
       // Whoever has no pilot would never get in again.
       lock: state.players.length > 1 ? freshLock(yard.seed, step) : null,
       drone: beginDrone(mapOf(yard.map).home.starts[0]),

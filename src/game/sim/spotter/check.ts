@@ -16,7 +16,8 @@ import { DRONE, type Drone } from "./drone"
 import { BLOCKS } from "@/src/outside/town/sim/map/twisted"
 import { COLOURS, SIGNS, type Lock } from "./lock"
 import { GADGETS } from "./places"
-import type { Hunt, Own, SpotterState, Trace, Trap } from "./state"
+import { TURN } from "@/src/outside/combat/sim/yard/geometry"
+import type { Animal, Car, Hunt, Own, SpotterState, Trace, Trap } from "./state"
 
 /* Whether data from the other window is a round. */
 
@@ -43,6 +44,10 @@ const isLock = recordOf<Lock>({
   colours: listOf(whole(0, COLOURS.length - 1)),
   ...{ table: listOf(whole(1, 9)), isOpen: isBoolean, wrong: maybe(isStep) },
 })
+const isCar = recordOf<Car>({
+  ...{ lane: whole(0, 3), isUpright: isBoolean, isBack: isBoolean },
+  since: isStep,
+})
 const isHunt = recordOf<Hunt>({
   rang: (data): data is Hunt["rang"] =>
     isRecord(data) &&
@@ -62,6 +67,13 @@ const isHunt = recordOf<Hunt>({
   traps: listOf(recordOf<Trap>({ ...IS_POINT, shut: maybe(isStep) })),
   slow: (data): data is Hunt["slow"] => data === null || isPoint(data),
   slowFrom: isStep,
+  car: (data): data is Hunt["car"] => data === null || isCar(data),
+  carFrom: isStep,
+  animals: listOf(
+    recordOf<Animal>({
+      ...{ ...IS_POINT, since: maybe(isStep), way: maybe(whole(0, TURN)) },
+    }),
+  ),
   lock: (data): data is Hunt["lock"] => data === null || isLock(data),
 })
 const isOwn = recordOf<Own>({
