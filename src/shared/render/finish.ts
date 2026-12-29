@@ -326,6 +326,7 @@ const createGrade = () =>
       tGlow: { value: null as Texture | null },
       uShade: { value: 1 },
       uGlow: { value: 1 },
+      uCamera: { value: 0 },
       uShadeSize: { value: new Vector2(1, 1) },
       uPixel: { value: new Vector2(1, 1) },
       // Depth is from 0 to 1 over the camera's whole range: this makes it tiles.
@@ -356,6 +357,7 @@ const createGrade = () =>
       uniform sampler2D tGlow;
       uniform float uShade;
       uniform float uGlow;
+      uniform float uCamera;
       uniform vec2 uShadeSize;
       uniform float uRange;
       out vec4 result;
@@ -398,6 +400,10 @@ const createGrade = () =>
         color += mix(vec3(0.004, 0.004, 0.010), vec3(0.016, 0.005, -0.014), smoothstep(0.08, 0.75, bright));
         color = mix(color, color * color * (3.0 - 2.0 * color), 0.2);
         color = mix(vec3(dot(color, vec3(0.2126, 0.7152, 0.0722))), color, 0.96);
+        // A cheap camera: hardly any colour, and harsh.
+        vec3 taken = mix(color, vec3(dot(color, vec3(0.2126, 0.7152, 0.0722))), 0.75);
+        taken = clamp((taken - 0.5) * 1.15 + 0.5, 0.0, 1.0) * 1.25;
+        color = mix(color, taken, uCamera);
         vec2 off = vUv - 0.5;
         color *= 1.0 - 0.4 * smoothstep(0.2, 0.62, dot(off, off));
         float grain = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);
@@ -410,6 +416,8 @@ export type Finish = Readonly<{
   /** The size of the picture, in the pixels it is drawn with. */
   setSize: (width: number, height: number) => void
   setQuality: (quality: Quality) => void
+  /** Whether it is the picture of a cheap camera. */
+  setCamera: (isCamera: boolean) => void
   /** Draws the scene to the canvas, finished: with a new glow, or the last one. */
   render: (newGlow: boolean) => void
   dispose: () => void
@@ -450,6 +458,9 @@ export const createFinish = (
     setQuality(quality) {
       withShade = quality.shade
       withGlow = quality.glow
+    },
+    setCamera(isCamera) {
+      uniforms.uCamera.value = isCamera ? 1 : 0
     },
     render(newGlow) {
       renderer.setRenderTarget(drawn)

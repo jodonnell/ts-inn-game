@@ -25,7 +25,6 @@
   background:
     repeating-linear-gradient(rgb(0 0 0 / 0.22) 0 1px, transparent 1px 3px),
     radial-gradient(transparent 55%, rgb(0 0 0 / 0.6));
-  backdrop-filter: grayscale(0.75) contrast(1.15) brightness(1.25);
 }
 /* Right under the drone */
 .spotter-desk .cross {

@@ -52,6 +52,7 @@ import { airAt } from "./air"
 import { createCurtain } from "./curtain"
 import type { Heard } from "./life"
 import { minuteAfter } from "./sky"
+import { isShadowless, shadowsAt, sharpnessFor } from "./throughCamera"
 import { createTownScene, type TownScene } from "./townScene"
 import { createArenaScene } from "@/src/outside/combat/render/yard/arenaScene"
 import type { HomeLook } from "./homeLook"
@@ -396,12 +397,12 @@ export const createYardView = ({
     renderer.setSize(width, height, false)
     finish?.setSize(Math.floor(width * ratio), Math.floor(height * ratio))
   }
-  const fitWindow = () => {
+  const fitWindow = (isCamera: boolean) => {
     const width = Math.max(1, window.innerWidth)
     const height = Math.max(1, window.innerHeight)
     const ratio = pixelRatioFor(
       ...([{ width, height }, window.devicePixelRatio] as const),
-      QUALITY_STEPS[step].ratio,
+      sharpnessFor(QUALITY_STEPS[step].ratio, isCamera),
     )
     if (width !== size.width || height !== size.height || ratio !== size.ratio)
       resize({ width, height, ratio })
@@ -526,10 +527,14 @@ export const createYardView = ({
   }
 
   const drawNow = (at: number) => {
-    fitWindow()
     const { previous, current, alpha } = getFrame()
     const { yard } = current
     if (!yard) return
+    const postcard = postcardOf?.(current, alpha)
+    const lens = postcard?.isCamera ? postcard : null
+    fitWindow(lens !== null)
+    finish?.setCamera(lens !== null)
+    renderer.shadowMap.autoUpdate = !lens || !isShadowless(lens.zoom)
     const last = current.step
     const was = previous.yard ?? yard
     const seconds = Math.min(0.1, Math.max(0, at - before) / 1000)
@@ -595,7 +600,6 @@ export const createYardView = ({
           light.intensity - (MUZZLE.bright * seconds) / MUZZLE.fades,
         )
     }
-    const postcard = postcardOf?.(current, alpha)
     if (postcard) {
       const { width, height } = size
       const pixelsPerTile = (Math.sqrt(width * height) / TILES) * postcard.zoom
@@ -712,6 +716,7 @@ export const createYardView = ({
         ),
         own: inside && inTiles(inside),
         isCamera: postcard?.isCamera,
+        ...(lens && { shadows: shadowsAt(lens.zoom) }),
         roof: roofOver(inside),
         players: Object.keys(yard.fighters).flatMap(seen),
         // Who only stands somewhere isn't given away by a roof that opens.

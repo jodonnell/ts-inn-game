@@ -92,6 +92,8 @@ export type TownMoment = Air &
     own: Readonly<{ x: number; z: number }> | null
     /** Nobody is there: it is what is under a camera. */
     isCamera?: boolean
+    /** How much of its shadows it has, from 0 to 1. All, if it is missing. */
+    shadows?: number
     /** The house that one is in, where no rain falls. It may be missing. */
     roof?: Roof | null
     players: readonly Readonly<{ x: number; z: number }>[]
@@ -454,7 +456,7 @@ export const createTownScene = (
       sky.intensity = now.light
       moon.color.copy(now.moon)
       moon.intensity = now.moonlight
-      moon.shadow.intensity = now.shadows
+      moon.shadow.intensity = now.shadows * (moment.shadows ?? 1)
       // Firs open before who walks there, and not under a camera.
       if (moment.isCamera) uniforms.uHero.value.copy(NOBODY)
       else if (own) uniforms.uHero.value.set(own.x, 0.8, own.z)
