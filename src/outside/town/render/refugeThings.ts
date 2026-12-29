@@ -186,8 +186,75 @@ const airMachine: Make = (tools, w, d) => {
   shine([-w * 0.14, 1, d / 2 + 0.5], LANTERN, 0.7, 2.8, { channel: "dying" })
 }
 
+/** A door on two crates, with old screens on it, and all that one flies a drone with. */
+const droneDesk: Make = ({ m, shine }, w, d) => {
+  const [CASE, SCREEN, DARK] = [0xb8ac92, 0x8fe8c8, 0x23262a]
+  const [back, top] = [-d / 2, 0.72]
+  m.with({ layer: "planks" }, () => {
+    for (const x of [-w * 0.36, w * 0.36])
+      m.box([x, 0, -0.04], [0.42, 0.66, d * 0.7], 0x6e4c34, { soft: 0.02 })
+    m.box([0, 0.66, 0], [w, 0.06, d], 0x7e5a3e, { soft: 0.01 })
+  })
+  // The large one shows what the drone sees, and the small one how it is.
+  const screen = (x: number, wide: number, high: number, turn: number) =>
+    m.at({ x, z: back + 0.3, turn }, () => {
+      m.box([0, top, -0.06], [wide, high, 0.4], CASE, { soft: 0.04 })
+      m.box([0, top + 0.05, 0.15], [wide * 0.88, high * 0.84, 0.03], DARK, {
+        soft: 0.02,
+      })
+      m.with({ glow: 1.7 }, () =>
+        m.box(
+          [0, top + 0.09, 0.165],
+          ...([
+            [wide * 0.76, high * 0.7, 0.02],
+            SCREEN,
+            { soft: 0.02 },
+          ] as const),
+        ),
+      )
+    })
+  screen(-w * 0.14, 0.78, 0.64, 0.06)
+  screen(w * 0.32, 0.46, 0.4, -0.25)
+  // Keys, the stick, and something to drink
+  m.box([-w * 0.16, top, d * 0.26], [0.62, 0.05, 0.22], 0xcfc4a8, {
+    soft: 0.015,
+  })
+  m.box([w * 0.2, top, d * 0.26], [0.22, 0.07, 0.22], DARK, { soft: 0.02 })
+  m.rod(
+    [
+      [w * 0.2, top + 0.06, d * 0.26],
+      [w * 0.22, top + 0.25, d * 0.23],
+    ],
+    ...([0.022, DARK, 5] as const),
+  )
+  m.ball([w * 0.22, top + 0.27, d * 0.23], [0.05, 0.05, 0.05], 0xc8402e, 7, 5)
+  m.post([w * 0.4, top, d * 0.3], 0.055, 0.1, P.cream)
+  // What it talks to the drone with, up the wall
+  m.rod(
+    [
+      [-w * 0.44, top, back + 0.08],
+      [-w * 0.44, 2.05, back + 0.08],
+    ],
+    ...([0.02, 0x9a968e, 5] as const),
+  )
+  for (const [y, long] of [
+    [1.7, 0.34],
+    [1.84, 0.26],
+    [1.98, 0.18],
+  ])
+    m.rod(
+      [
+        [-w * 0.44 - long / 2, y, back + 0.08],
+        [-w * 0.44 + long / 2, y, back + 0.08],
+      ],
+      ...([0.013, 0x9a968e, 4] as const),
+    )
+  shine([-w * 0.1, 1.15, d / 2 + 0.2], SCREEN, 1.1, 3.2)
+}
+
 export const REFUGE_THINGS: Partial<Record<ThingKind, Make>> = {
   ...{ fireBarrel, crateSeat, bedroll, airMachine },
+  ...{ droneDesk },
 }
 
 /** A window with boards nailed over it any way, and what light gets in between them. */

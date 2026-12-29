@@ -53,8 +53,6 @@ export const REFUGE = {
   sickbed: here({ x: 24.1, y: 24.7 }),
   fire: here({ x: 15.95, y: 23.45 }),
   machine: here({ x: 23.8, y: 20.1 }),
-  /** The middle of the room. */
-  middle: here({ x: 19, y: 23.5 }),
   /** Just inside, for who comes home, */
   inside: here({ x: 16, y: 25.5 }),
   door: here({ x: 16, y: 26.5 }),

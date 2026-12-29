@@ -1,8 +1,10 @@
 import { REFUGE } from "@/src/outside/town/sim/map/refuge"
+import { STATION } from "@/src/outside/town/sim/map/twisted"
 import { POT, REACH, SCRAP } from "./numbers"
 import { fromPlan, inTown } from "./places"
 import {
   PEOPLE,
+  THINGS,
   type Person,
   type PersonId,
   type Refuge,
@@ -108,6 +110,7 @@ const openingOf = (refuge: Refuge, who: With): string => {
     return refuge.phase === "evening" ? "bed.lies" : "bed.early"
   if (who === "door")
     return refuge.phase === "evening" ? "door.late" : "door.out"
+  if (who === "station") return "station.waits"
   if (refuge.ate) return "fire.warm"
   return refuge.bag.food + refuge.bag.bowl > 0 ? "fire.eats" : "fire.empty"
 }
@@ -118,6 +121,7 @@ const answers = (refuge: Refuge, talk: Talk): readonly string[] => {
   const isBack = phase === "evening"
   if (who === "door") return isBack ? [] : ["go"]
   if (who === "bed") return isBack ? ["sleep"] : []
+  if (who === "station") return []
   if (who === "fire")
     return ate
       ? []
@@ -144,6 +148,21 @@ const answers = (refuge: Refuge, talk: Talk): readonly string[] => {
   return [...acts, ...topics.slice(0, Math.max(0, FEW - acts.length))]
 }
 
+const WORDS: readonly string[] = ["go", "sleep", "wake", "bye"]
+const DEEDS: readonly string[] = ["lie", "pot", "promise"]
+const EATEN: readonly string[] = ["food", "bowl"]
+const isIn = (all: readonly string[], what: string | undefined) =>
+  what !== undefined && all.includes(what)
+/** Whether it is something that can ever be answered in here, wherever it comes from. */
+export const isAnswer = (choice: string): boolean => {
+  const [does, what, ...more] = choice.split(":")
+  if (more.length > 0) return false
+  if (what === undefined) return isIn([...WORDS, ...DEEDS], does)
+  if (does === "give") return isIn(THINGS, what)
+  if (does === "eat") return isIn(EATEN, what)
+  return does === "ask" && isIn(TOPICS.mother, what)
+}
+
 /** What is said now, and all that can be answered, or null while nobody talks. */
 export const talkOf = (refuge: Refuge): Said | null => {
   const { talk, shot } = refuge
@@ -167,6 +186,8 @@ export const nearOf = ({ yard, refuge, players }: RefugeState): With | null => {
         ["bed", REFUGE.bed],
         ["fire", REFUGE.fire],
         ["door", REFUGE.door],
+        // Only where there is a drone
+        ...(yard.map === "refuge" ? [] : [["station", STATION] as const]),
       ] as const
     ).map(([what, at]) => [what, inTown(yard.map, at)] as const),
   ]

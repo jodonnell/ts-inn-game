@@ -3,6 +3,8 @@ import type { Point, Rect } from "@/src/shared/sim/places"
 import type { Ground } from "./ground"
 import type { Piece, TownThing } from "./kinds"
 import type { Plan } from "./plan"
+import { moved } from "./part"
+import { DINER_AT } from "./roadsideTown"
 import { REFUGE_TOWN } from "./refuge"
 import { standing, type Row } from "./things"
 
@@ -257,6 +259,11 @@ const isInBlock = (what: Piece & Partial<Pick<TownThing, "kind">>) => {
   )
 }
 
+/** Where the jukebox was somebody has set up what a drone is flown from. */
+const DESK: Row = ["droneDesk", 7.25, 22.6, 0.85, 1.9, "e"]
+/** Who flies it stands there, in tiles of the plan. */
+export const STATION = moved({ x: 8.7, y: 23.55 }, DINER_AT)
+
 export const TWISTED_TOWN: Plan = {
   ...REFUGE_TOWN,
   id: twistedId(FIRST_SLOTS),
@@ -266,7 +273,10 @@ export const TWISTED_TOWN: Plan = {
   houses: REFUGE_TOWN.houses.filter(isInBlock),
   ...{ solids: [], water: [], posts: [], bars: [] },
   things: [
-    ...REFUGE_TOWN.things.filter(isInBlock),
+    ...REFUGE_TOWN.things.filter(
+      (each) => isInBlock(each) && each.kind !== "jukebox",
+    ),
+    ...standing([DESK]).map((each) => moved(each, DINER_AT)),
     ...standing([...firs(), ...ends(), ...LIGHTS]),
   ],
   // There is no inn: it would be far outside.

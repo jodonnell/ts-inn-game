@@ -27,6 +27,17 @@ const isPerson = recordOf<Person>({
   ...{ hungry: whole(0, DAYS), asked: listOf(isTopic), met: maybe(isStep) },
 })
 
+export const isTalk = recordOf<Talk>({
+  with: keyOf<Talk["with"]>({
+    ...{ mother: 0, son: 0, mechanic: 0, cook: 0, bed: 0, fire: 0 },
+    ...{ door: 0, station: 0 },
+  }),
+  line: isId,
+})
+export const isShot = recordOf<NonNullable<Refuge["shot"]>>({
+  ...{ held: whole(0, SHOT.lasts + 1), misses: isStep, waits: maybe(isTrue) },
+})
+
 export const isRefuge: Is<Refuge> = recordOf<Refuge>({
   ...{ day: whole(1, DAYS), since: isStep },
   phase: keyOf<Refuge["phase"]>({
@@ -45,21 +56,7 @@ export const isRefuge: Is<Refuge> = recordOf<Refuge>({
   machine: keyOf<Refuge["machine"]>({ dead: 0, tonight: 0, mended: 0 }),
   ...{ knowsWay: maybe(isTrue), promised: maybe(isTrue) },
   ...{ lied: maybe(isTrue), fell: maybe(isTrue) },
-  talk: maybe(
-    recordOf<Talk>({
-      with: keyOf<Talk["with"]>({
-        ...{ mother: 0, son: 0, mechanic: 0, cook: 0, bed: 0, fire: 0 },
-        door: 0,
-      }),
-      line: isId,
-    }),
-  ),
-  shot: maybe(
-    recordOf<NonNullable<Refuge["shot"]>>({
-      ...{ held: whole(0, SHOT.lasts + 1), misses: isStep },
-      waits: maybe(isTrue),
-    }),
-  ),
+  ...{ talk: maybe(isTalk), shot: maybe(isShot) },
   report: listOf(isId),
   pack: isPackIn(placesIn([])),
   rounds: maybe(isRounds),
