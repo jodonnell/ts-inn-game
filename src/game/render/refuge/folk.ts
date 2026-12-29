@@ -1,5 +1,11 @@
 import type { Folk, Look } from "@/src/outside/combat/render/yard/looks"
-import { PEOPLE, type PersonId, type Refuge } from "@/src/game/sim/refuge/state"
+import { fromPlan } from "@/src/game/sim/refuge/places"
+import {
+  PEOPLE,
+  type PersonId,
+  type Refuge,
+  type RefugeState,
+} from "@/src/game/sim/refuge/state"
 import type { Hearth } from "@/src/outside/town/render/yardView"
 import { REFUGE } from "@/src/outside/town/sim/map/refuge"
 import { TILE } from "@/src/outside/town/sim/place"
@@ -17,7 +23,7 @@ const DOES: Readonly<Record<PersonId, Folk["does"]>> = {
 }
 const inUnits = ({ x, y }: Point): Point => ({ x: x * TILE, y: y * TILE })
 /** The fire, and the lamp of the machine, which is dark for as long as that stands still. */
-export const hearthsIn = ({ machine }: Refuge): readonly Hearth[] => [
+const hearthsIn = ({ machine }: Refuge): readonly Hearth[] => [
   {
     ...{ ...inUnits(REFUGE.fire), up: 1.5, color: 0xff8a3c, bright: 24 },
     flickers: true,
@@ -47,7 +53,7 @@ const moodOf = (
         : 0
     : Math.min(1, Math.max(0, 0.35 + 0.15 * trust))
 
-export const folkIn = (refuge: Refuge): readonly (Folk & Point)[] =>
+const folkIn = (refuge: Refuge): readonly (Folk & Point)[] =>
   PEOPLE.filter((who) => refuge.people[who].alive).map((who) => {
     const person = refuge.people[who]
     const { x, y, faces } = person
@@ -59,3 +65,11 @@ export const folkIn = (refuge: Refuge): readonly (Folk & Point)[] =>
       ...(who === "son" && { size: BOY }),
     }
   })
+
+/** The same where the diner is in this town. Nobody sees them from out there. */
+export const folkAt = ({ refuge, yard }: RefugeState) =>
+  refuge.phase === "out"
+    ? []
+    : folkIn(refuge).map((each) => fromPlan(yard.map, each))
+export const hearthsAt = ({ refuge, yard }: RefugeState) =>
+  hearthsIn(refuge).map((each) => fromPlan(yard.map, each))

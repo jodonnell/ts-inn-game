@@ -1,6 +1,6 @@
 import { REFUGE } from "@/src/outside/town/sim/map/refuge"
-import { TILE } from "@/src/outside/town/sim/place"
 import { POT, REACH, SCRAP } from "./numbers"
+import { fromPlan, inTown } from "./places"
 import {
   PEOPLE,
   type Person,
@@ -160,7 +160,7 @@ export const nearOf = ({ yard, refuge, players }: RefugeState): With | null => {
     Readonly<{ x: number; y: number }>,
   ])[] = [
     ...PEOPLE.filter((who) => refuge.people[who].alive).map(
-      (who) => [who, refuge.people[who]] as const,
+      (who) => [who, fromPlan(yard.map, refuge.people[who])] as const,
     ),
     ...(
       [
@@ -168,7 +168,7 @@ export const nearOf = ({ yard, refuge, players }: RefugeState): With | null => {
         ["fire", REFUGE.fire],
         ["door", REFUGE.door],
       ] as const
-    ).map(([what, { x, y }]) => [what, { x: x * TILE, y: y * TILE }] as const),
+    ).map(([what, at]) => [what, inTown(yard.map, at)] as const),
   ]
   const [near] = places
     .map(([what, at]) => ({

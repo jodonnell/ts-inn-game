@@ -5,7 +5,7 @@ import type { Point } from "@/src/shared/sim/places"
 import { MEETING, REACH } from "./numbers"
 import type { Person, PersonId, Refuge } from "./state"
 
-/* Where they are in the diner, and how they come to the door and go back. */
+/* Where they are in the diner, on the plan of its town, and how they come to the door and go back. */
 
 /** From the corner of the diner's part on, in tiles. */
 const here = (x: number, y: number): Point => ({
@@ -68,6 +68,7 @@ const nextOn = (way: readonly Point[], person: Point): Point | null => {
 /** All of them a step on. Whoever is talked to, or waits at the door, looks at the player. */
 export const stepPeople = (
   { people, talk }: Refuge,
+  /** Where the player is, on the plan too. */
   player: Point,
   now: number,
 ): Refuge["people"] => {

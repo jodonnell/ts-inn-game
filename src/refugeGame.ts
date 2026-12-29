@@ -8,7 +8,7 @@ import { createStreetControls } from "@/src/outside/town/session/streetControls"
 import type { StreetState } from "@/src/outside/town/sim/state"
 import { showYard } from "@/src/outside/town/ui/showYard"
 import { STEPS_PER_SECOND } from "@/src/shared/sim/pace"
-import { folkIn, hasTorch, hearthsIn } from "./game/render/refuge/folk"
+import { folkAt, hasTorch, hearthsAt } from "./game/render/refuge/folk"
 import { LOOKS } from "./game/render/looks"
 import { createRefugeControls } from "./game/session/refuge/refugeControls"
 import { beginRefuge } from "./game/sim/refuge/begin"
@@ -84,12 +84,9 @@ export const startRefuge = (reload: () => void, isTest: boolean) => {
     ...{ looks: LOOKS, game, playerId: ID },
     ...{ fight: controls, controls: base, container: stage, locale: "en" },
     ...{ minuteOf, nowOf, forStreet: [ID] },
-    folkOf: (now) => {
-      const { refuge } = asRefuge(now)
-      return refuge.phase === "out" ? [] : folkIn(refuge)
-    },
+    folkOf: (now) => folkAt(asRefuge(now)),
     hasTorch: (now) => hasTorch(asRefuge(now).refuge),
-    hearths: (now) => hearthsIn(asRefuge(now).refuge),
+    hearths: (now) => hearthsAt(asRefuge(now)),
     isCalm: (now) => asRefuge(now).refuge.phase !== "out",
   })
   if (isTest) window.__refugeTestApi = { getState: state }

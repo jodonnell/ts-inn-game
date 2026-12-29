@@ -23,7 +23,7 @@ const slept = (person: Person): Person => {
 const isSpared = ({ dosed, warm, wasWarm }: Refuge) =>
   Boolean(dosed || (warm && !wasWarm))
 
-export const sleepOver = (state: RefugeState): RefugeState => {
+export const sleepOver = <S extends RefugeState>(state: S): S => {
   const { refuge, step, yard, players } = state
   const { talk: _, dosed, warm, lied, promised, ...rest } = refuge
   void _
@@ -68,7 +68,7 @@ export const sleepOver = (state: RefugeState): RefugeState => {
   return {
     ...state,
     yard: atHome(
-      ...([yard.seed, players.map(({ id }) => id), step] as const),
+      ...([yard.map, yard.seed, players.map(({ id }) => id), step] as const),
       REFUGE.beside,
     ),
     refuge: {
@@ -86,7 +86,7 @@ export const sleepOver = (state: RefugeState): RefugeState => {
 }
 
 /** Up again, on the next day, or at the end of it all. */
-export const wakeUp = (state: RefugeState): RefugeState => {
+export const wakeUp = <S extends RefugeState>(state: S): S => {
   const { refuge, step } = state
   if (refuge.day >= DAYS)
     return { ...state, refuge: { ...refuge, phase: "over", since: step } }
