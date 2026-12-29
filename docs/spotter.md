@@ -24,7 +24,7 @@ guiding a friend through a twisted world is fun. It has nothing of the inn, is i
   all that lies about in the town of the inn. The walker has two hearts, so that a bandage is of use.
 - **The drone is bait:** low down, who hears follows it when it is near, and who sees does when it is before them. They can do
   nothing to it, and let it be as soon as they notice the walker, or for something that it has set off.
-- **Three hunt the walker,** each by one sense, which the pilot sees written over them. They prowl about the part of the town that the walker is in, but have no better idea of where that is
+- **Three hunt the walker,** each by one sense. The pilot sees a mark over them, but the game never says what each one hunts by: that is for the two to find out. They prowl about the part of the town that the walker is in, but have no better idea of where that is
   until they notice them, and whoever is right beside one is noticed by any. Shot ones come back from far away. On the second day the last two come sooner.
   - _The nose_ is there from 20 seconds on. It goes to and fro in the woods until it gets a whiff of where the walker went
     in the last 45 seconds. Then it follows, beside the lanes rather than on them, and comes out for who is near. Running gets one away

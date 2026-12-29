@@ -19,3 +19,10 @@ it("says what there is, and where", () => {
   expect(text).toContain("gas station")
   expect(text).toContain("→")
 })
+
+it("says that one is near, but not what they hunt by", () => {
+  const text = saidText({ line: "near", at: by(9000, -9000) }, here)
+  expect(text).toContain("close")
+  expect(text).toContain("→")
+  expect(text).not.toMatch(/see|hear|smell|scent|walk|run/i)
+})

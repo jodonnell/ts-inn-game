@@ -5,9 +5,7 @@ import type { Point } from "@/src/shared/sim/places"
 export type Says = Readonly<{
   line:
     | "after"
-    | "smells"
-    | "hears"
-    | "sees"
+    | "near"
     | "found"
     | "looks"
     | "goes"

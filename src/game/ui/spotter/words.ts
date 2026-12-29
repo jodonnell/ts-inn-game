@@ -35,12 +35,9 @@ export const saidText = (
   switch (line) {
     case "after":
       return `It's after you! It's${way}`
-    case "smells":
-      return `One of them has your scent. Keep moving. It's${way}`
-    case "hears":
-      return `One that hears is close. Walk, don't run. It's${way}`
-    case "sees":
-      return `One that sees is close. Get out of its way. It's${way}`
+    // Not what it hunts by, as that is for them to find out.
+    case "near":
+      return `One of them is close. It's${way}`
     case "found":
       return `${thing}${place ? `, at ${place}` : ""}${way}`
     case "looks":

@@ -145,8 +145,11 @@ export const flies = (state: SpotterState): PilotInput => {
 export const saysOfFlight = (state: SpotterState): Says => {
   const [first] = near(state, WARNS)
   if (first) {
-    const line = isAfter(first) ? "after" : (first.mind?.senses ?? "after")
-    const isLost = line === "smells" && state.hunt.trails === null
+    const line = isAfter(first) ? "after" : "near"
+    const isLost =
+      line === "near" &&
+      first.mind?.senses === "smells" &&
+      state.hunt.trails === null
     if (!isLost) return { line, at: { x: first.x, y: first.y } }
   }
   const walker = walkerIn(state)

@@ -2,7 +2,7 @@ import { useRef, useState } from "react"
 import { DRONE, type Drone } from "@/src/game/sim/spotter/drone"
 import { GADGETS, gadgetAt, NAMES } from "@/src/game/sim/spotter/places"
 import { isVital, neededIn, seenIn } from "@/src/game/sim/spotter/scouting"
-import { HUNTER_IDS, HUNTERS } from "@/src/game/sim/spotter/hunters"
+import { HUNTER_IDS } from "@/src/game/sim/spotter/hunters"
 import { walkerOf } from "@/src/game/sim/spotter/seats"
 import type { SpotterState } from "@/src/game/sim/spotter/state"
 import { farBetween } from "@/src/outside/combat/sim/yard/geometry"
@@ -22,8 +22,6 @@ const PLACES = BLOCKS.map(({ id, area }) => ({
   ...{ id, name: NAMES[id] },
   middle: { x: area.x + area.width / 2, y: area.y + area.depth / 2 },
 }))
-/** What each of those who hunt goes by, for the pilot to say what helps. */
-const SENSES = { smells: "SMELLS", hears: "HEARS", sees: "SEES" } as const
 /** So near to the edge of the window the friend is shown who is beyond it, in pixels. */
 const EDGE = 34
 
@@ -104,14 +102,7 @@ export const Desk = ({
       if (!place) continue
       put(sign, toScreen({ ...place, y: 2.6 }))
       const isAfter = foe.mind?.mood === "chases" || foe.mind?.mood === "seeks"
-      const isOnTrail = id === "nose" && goes.trails !== null
-      sign.dataset.after = isAfter
-        ? "yes"
-        : foe.mind?.keen
-          ? "drone"
-          : isOnTrail
-            ? "trail"
-            : "no"
+      sign.dataset.after = isAfter ? "yes" : "no"
     }
     const at = placeOf(walkerOf(now()))
     if (!at) return
@@ -204,7 +195,7 @@ export const Desk = ({
           hidden
           ref={(element) => void hunters.current.set(id, element)}
         >
-          {SENSES[HUNTERS[id].senses]}
+          {/* What it hunts by is for the pilot to find out. */}◆
         </b>
       ))}
       <b className="friend" ref={friend}>

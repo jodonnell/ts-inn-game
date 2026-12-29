@@ -114,7 +114,7 @@ describe("a helper who flies", () => {
     const foes = { ears: { ...ears, x: p1.x + 8 * TILE, y: p1.y } }
     const near = { ...state, yard: { ...state.yard, foes } }
     expect(helper.says(near)).toEqual({
-      ...{ line: "hears", at: { x: foes.ears.x, y: foes.ears.y } },
+      ...{ line: "near", at: { x: foes.ears.x, y: foes.ears.y } },
     })
   })
 })
