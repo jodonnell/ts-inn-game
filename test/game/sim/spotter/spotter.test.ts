@@ -53,12 +53,13 @@ describe("a round for one who walks and one who watches", () => {
     expect(hunt.phase).toBe("out")
   })
 
-  it("has nothing out there that is of use only at the inn", () => {
-    const { cars, lies } = begin().town!.night!
-    expect(cars).toBeUndefined()
-    const all = new Set(Object.values(lies).flat())
-    for (const what of ["food", "wood", "metal", "money"] as const)
-      expect(all).not.toContain(what)
+  it("has all kinds of things lie about, as in the town of the inn", () => {
+    const rounds = [1, 2, 3, 4, 5, 6].map(begin)
+    const all = new Set(
+      rounds.flatMap(({ town }) => Object.values(town!.night!.lies).flat()),
+    )
+    for (const what of ["bandage", "cartridges", "wood", "money", "tins"])
+      expect([...all]).toContain(what)
   })
 
   it("has things lie elsewhere in another round", () => {

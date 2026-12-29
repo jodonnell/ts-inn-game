@@ -28,16 +28,6 @@ const played = (state: SpotterState, steps: number): SpotterState =>
 const start = over(middleOf(spot))
 const LONG = 200
 
-describe("what lies about", () => {
-  it("is something of use, in some of the things and not in all", () => {
-    const all = Object.values(night.lies)
-    expect(all.length).toBeGreaterThan(10)
-    expect(all.length).toBeLessThan(spots.length)
-    for (const id of Object.keys(night.lies))
-      expect(spots.some((each) => each.id === id)).toBe(true)
-  })
-})
-
 describe("searching from the drone", () => {
   it("finds one thing after another, once it is asked to", () => {
     expect(seenIn(played(start, LONG), spot.id)).toBeNull()

@@ -11,7 +11,6 @@ import { asked } from "@/src/shared/sim/weather"
 import { beginDrone } from "./drone"
 import { HUNT } from "./numbers"
 import { HIDES } from "./places"
-import { lyingIn } from "./scouting"
 import type { SpotterState } from "./state"
 
 /** So many of these, by chance. */
@@ -65,7 +64,6 @@ export const beginSpotter = ({
       // It is hurry enough to be hunted: this is more than an hour.
       night: {
         ...rest,
-        lies: lyingIn(map, seed),
         outdoors: { [players[0]]: 100_000 },
       },
     },

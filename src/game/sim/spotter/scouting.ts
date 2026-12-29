@@ -1,9 +1,7 @@
 import { farBetween } from "@/src/outside/combat/sim/yard/geometry"
-import { chance } from "@/src/outside/combat/sim/yard/chance"
-import { FOUND, GOES_WITH } from "@/src/outside/town/sim/gives"
+import { FOUND } from "@/src/outside/town/sim/gives"
 import { NIGHT } from "@/src/outside/town/sim/numbers"
-import type { LootId, TownMap } from "@/src/outside/town/sim/place"
-import type { Night } from "@/src/outside/town/sim/state"
+import type { LootId } from "@/src/outside/town/sim/place"
 import { mapOf } from "@/src/outside/town/sim/theMap"
 import { middleOf } from "@/src/shared/sim/places"
 import { DRONE, gadgetBy } from "./drone"
@@ -14,33 +12,6 @@ import type { Hunt, SpotterState } from "./state"
  * What lies in cupboards and cars, and how the pilot finds out from the drone. They take nothing,
  * and who walks isn't told: for them all is as unsearched as before, unless their friend says it.
  */
-
-/** Only what is of use here, and how often it is that */
-const OF_USE = {
-  ...{ cartridges: 5, bandage: 4, shells: 2, nails: 2 },
-  ...{ shotgun: 1, nailer: 1 },
-} as const satisfies Partial<Record<LootId, number>>
-const DRAWN = Object.entries(OF_USE).flatMap(([what, often]) =>
-  Array.from({ length: often }, () => what as LootId),
-)
-/** Of a hundred things so many have something in them, and of those so many a second one. */
-const [HAS, MORE] = [60, 40]
-
-export const lyingIn = ({ spots }: TownMap, seed: number): Night["lies"] =>
-  Object.fromEntries(
-    spots.flatMap(({ id }) => {
-      if (chance(seed, `has ${id}`, 0, 100) >= HAS) return []
-      const many = chance(seed, `more ${id}`, 0, 100) < MORE ? 2 : 1
-      const all = Array.from(
-        { length: many },
-        (_, i) => DRAWN[chance(seed, `what ${id}`, i, DRAWN.length)],
-      ).flatMap((what): LootId[] => {
-        const more = GOES_WITH[what]
-        return more ? [what, more] : [what]
-      })
-      return [[id, [...new Set(all)]]]
-    }),
-  )
 
 /** What the pilot knows to be in there now, or null if they haven't looked. */
 export const seenIn = (
