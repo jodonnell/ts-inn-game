@@ -23,7 +23,7 @@ import {
   type Kit,
 } from "./kit"
 import type { Point } from "@/src/shared/sim/places"
-import type { Mind } from "./state"
+import type { Mind, Sense } from "./state"
 
 /* Whether data from outside is something of a raid. */
 
@@ -78,6 +78,7 @@ export const isMind: Is<Mind> = recordOf<Mind>({
     hunts: 0,
   }),
   hunts: maybe(isTrue),
+  senses: maybe(keyOf<Sense>({ sees: 0, hears: 0, smells: 0 })),
   sits: maybe(keyOf({ awake: 0, asleep: 0, busy: 0 })),
   sure: maybe(whole(0, 100)),
   at: maybe(recordOf<Point>({ x: isFar, y: isFar })),

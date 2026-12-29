@@ -15,6 +15,9 @@ export type Mood =
   /** They go to where they think that somebody is, and look about there. */
   | "hunts"
 
+/** What somebody notices others by who has but one sense. */
+export type Sense = "sees" | "hears" | "smells"
+
 /** Where somebody is at home, and what they know of anybody. */
 export type Mind = Point &
   Readonly<{
@@ -22,6 +25,8 @@ export type Mind = Point &
     wanders: number
     /** They are here to find somebody: they hunt whenever others would doze or go home. */
     hunts?: true
+    /** They have only that. It is missing for who sees and hears, as most do. */
+    senses?: Sense
     /**
      * They sit there, or stand there with something to do, until something gets them away
      * from it. Who is asleep sees nobody, and the others don't look up much.

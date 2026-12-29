@@ -113,6 +113,10 @@ export const RAID = {
     ...{ dozing: 55, looking: 170 },
     /** and who sits somewhere or is busy far more slowly. */
     sitting: 22,
+    /** Who only smells knows of whoever is so near, and twice as far once they are after them, */
+    smells: 3.5 * TILE,
+    /** and who only hears where somebody is whom they hear from so near. */
+    hears: 10 * TILE,
     /** What is left of a noise behind a wall, in percent. */
     muffled: 65,
     /** What is left of a noise for who is fast asleep, in percent. */
@@ -191,7 +195,7 @@ export const RAID = {
     // 6.3 tiles a second, and 3.5
     chases: { clay: 1000, glazed: 560 },
     /** The same as they look for somebody. */
-    hunts: { clay: 520, glazed: 400 },
+    hunts: { clay: 520, glazed: 400, others: 400 },
     /**
      * How far from somebody their idea of where that is can be: such a share of how far away
      * they are, in percent, but no less than this and no more.
@@ -202,6 +206,8 @@ export const RAID = {
     /** They never go by one idea for longer than this. */
     // 8 seconds
     most: 160,
+    /** Who has but one sense has no idea at all, and goes much further before the next. */
+    roams: 600,
   },
 } as const
 export type RaidNumbers = typeof RAID

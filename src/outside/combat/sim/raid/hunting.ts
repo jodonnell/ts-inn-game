@@ -2,7 +2,8 @@ import type { Point } from "@/src/shared/sim/places"
 import { chance } from "../yard/chance"
 import { isUp } from "../yard/fighters"
 import { along, farBetween, TURN } from "../yard/geometry"
-import type { HunterKind, Yard } from "../yard/state"
+import type { Yard } from "../yard/state"
+import { isHunter } from "./moods"
 import { into, type Around, type Known } from "./noticing"
 import { RAID } from "./numbers"
 import type { Mind } from "./state"
@@ -77,7 +78,13 @@ export const hunting = (
       ? lookingAbout(foe, id, around)
       : { ...foe, mind: into(mind, "hunts", now) }
   }
-  if (farBetween(foe, mind.at) < THERE || now - mind.since > FEEL.most)
+  const most = mind.senses ? FEEL.roams : FEEL.most
+  if (farBetween(foe, mind.at) < THERE || now - mind.since > most)
     return { ...foe, mind: { ...mind, there: now } }
-  return walksRound(foe, mind.at, FEEL.hunts[foe.kind as HunterKind], around)
+  return walksRound(
+    foe,
+    mind.at,
+    FEEL.hunts[isHunter(foe.kind) ? foe.kind : "others"],
+    around,
+  )
 }

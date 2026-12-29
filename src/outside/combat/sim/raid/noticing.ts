@@ -21,12 +21,13 @@ export type Around = Surroundings &
   Readonly<{ noises: readonly Noise[]; carried: Carried }>
 
 export const into = (mind: Mind, mood: Mood, now: number, at?: Point): Mind => {
-  const { x, y, hunts, sits, sure, saw } = mind
+  const { x, y, hunts, senses, sits, sure, saw } = mind
   // Who hunts keeps nothing any more once they have noticed somebody.
   const isOff = hunts && mood !== "hunts" && mood !== "listens"
   return {
     ...{ x, y, wanders: isOff ? 0 : mind.wanders, mood, since: now },
     ...(hunts && { hunts }),
+    ...(senses && { senses }),
     // They get up as soon as they do more than listen.
     ...(sits && mood === "listens" && { sits }),
     ...(sure !== undefined && { sure }),
@@ -59,6 +60,33 @@ const seenBy = (
     if (far >= least || far > FEEL.loses) continue
     if (!isChasing && !isBefore(eyes, sight, fighter)) continue
     if (isOpen(arena, foe, fighter)) [best, least] = [fighter, far]
+  }
+  return best
+}
+
+/** Whom they notice who only hear or smell: they know at once where that is. */
+const feltBy = (
+  foe: Known,
+  fighters: Yard["fighters"],
+  { arena, noises }: Around,
+): Fighter | null => {
+  const { senses, mood } = foe.mind
+  let best: Fighter | null = null
+  let least = Infinity
+  for (const id in fighters) {
+    const fighter = fighters[id]
+    if (!isUp(fighter)) continue
+    const far = farBetween(foe, fighter)
+    if (far >= least) continue
+    const isMade = ({ x, y, far: loud }: Noise) =>
+      x === fighter.x && y === fighter.y && far < loud
+    const isNoticed =
+      // Whoever is right beside them they run into.
+      far <= FEEL.sight.near ||
+      (senses === "smells"
+        ? far <= FEEL.smells * (mood === "chases" ? 2 : 1)
+        : far <= FEEL.hears && noises.some(isMade))
+    if (isNoticed && isOpen(arena, foe, fighter)) [best, least] = [fighter, far]
   }
   return best
 }
@@ -127,8 +155,11 @@ export const minding = (
   around: Around,
 ): Mind => {
   const { now } = around
-  const seen = seenBy(foe, fighters, around)
-  const mind = withSure(foe.mind, sureOf(foe, seen, around))
+  const { senses } = foe.mind
+  const isBlind = senses === "hears" || senses === "smells"
+  const seen = (isBlind ? feltBy : seenBy)(foe, fighters, around)
+  const sure = isBlind && seen ? 100 : sureOf(foe, seen, around)
+  const mind = withSure(foe.mind, sure)
   const { mood } = mind
   if (seen && (mood === "chases" || mind.sure === 100)) {
     const { x, y } = seen
@@ -143,7 +174,8 @@ export const minding = (
     const by = nearest(fighters, foe)
     if (by) return into(mind, "seeks", now, by)
   }
-  const heard = heardBy(foe, around)
+  const isDeaf = senses === "sees" || senses === "smells"
+  const heard = isDeaf ? null : heardBy(foe, around)
   if (heard) {
     if (heard.calls) return into(mind, "seeks", now, heard.calls)
     if (isIdle(mind)) return into(mind, "listens", now, heard)
