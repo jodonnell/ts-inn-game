@@ -28,6 +28,8 @@ export type StreetPlaying = Omit<YardPlaying, "pictures"> &
     pocket?: Pocket
     /** What is to be seen to at the inn meanwhile, if there is anything. */
     calledFor?: () => Call | null
+    /** Nothing points home: one has to find it, or be told. */
+    isHomeUnmarked?: true
   }>
 
 type Shown = Readonly<{
@@ -101,7 +103,7 @@ export const StreetYardHud = ({
   ...more
 }: Omit<ComponentProps<typeof YardHud>, "playing" | "street" | "carried"> &
   Readonly<{ playing: StreetPlaying }>) => {
-  const { pictures, playerId, pocket, calledFor } = playing
+  const { pictures, playerId, pocket, calledFor, isHomeUnmarked } = playing
   const { locale } = more
   const getShown = useMemo(
     () => createShown(pictures, playerId, calledFor),
@@ -131,6 +133,7 @@ export const StreetYardHud = ({
           <>
             <StreetHud
               {...{ locale, pictures, playerId, pocket, hud: shown.hud }}
+              isHomeUnmarked={isHomeUnmarked}
             />
             <Over {...{ pictures, id: playerId }} up={2}>
               <Bar {...{ pictures, kind: "helps", share: pumped }} />

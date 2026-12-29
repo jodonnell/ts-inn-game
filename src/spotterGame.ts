@@ -177,6 +177,7 @@ export const startSpotter = (reload: () => void, isTest: boolean) => {
       playing: {
         yard: {
           ...shown.playing,
+          isHomeUnmarked: true,
           menu: {
             ...{ role: isHost ? "host" : "guest", onLeave: reload },
             onOpen: gate.shut,

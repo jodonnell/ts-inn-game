@@ -300,6 +300,19 @@ it("points to a bag that is out of the window", () => {
   expect(edge()!.hidden).toBe(true)
 })
 
+it("has no mark for home where one has to find it", () => {
+  const pictures = createPictures<StreetPicture>()
+  pictures.show(pictureOf(out()))
+  const playing = { playerId: "ann", pictures, controls: createToyControls() }
+  render(
+    <StreetYardHud
+      {...{ locale: "en", words: TOY_WORDS }}
+      playing={{ ...playing, pocket, isHomeUnmarked: true }}
+    />,
+  )
+  expect(document.querySelector(".town-edge.home")).toBeNull()
+})
+
 it("keeps the mark for home clear of what is written, wherever that is", () => {
   const written = { left: 0, top: 0, right: 300, bottom: 200 }
   const measured = vi

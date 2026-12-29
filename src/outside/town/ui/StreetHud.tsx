@@ -184,12 +184,14 @@ export const StreetHud = ({
   pictures,
   playerId,
   pocket,
+  isHomeUnmarked,
 }: Readonly<{
   locale: Locale
   hud: StreetHudState
   pictures: Shown
   playerId: string
   pocket: Pocket | undefined
+  isHomeUnmarked?: boolean
 }>) => {
   const text = townWordsOf(locale, pictures.latest()?.town?.map)
   const writtenRef = useRef<readonly Box[]>([])
@@ -198,10 +200,12 @@ export const StreetHud = ({
     <>
       <Measure {...{ pictures, writtenRef }} />
       {hud.clock && <OutdoorClock clock={hud.clock} label={text.outdoors} />}
-      <EdgeMark
-        {...{ pictures, writtenRef, kind: "home", at: homeAt }}
-        label={text.home}
-      />
+      {!isHomeUnmarked && (
+        <EdgeMark
+          {...{ pictures, writtenRef, kind: "home", at: homeAt }}
+          label={text.home}
+        />
+      )}
       {hud.hint === "fuel" && (
         <EdgeMark
           {...{ pictures, writtenRef, kind: "fuel", at: carAt }}
