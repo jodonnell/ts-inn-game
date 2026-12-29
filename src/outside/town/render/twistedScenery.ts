@@ -1,6 +1,7 @@
 import { Group } from "three"
 import { BLOCKS, TWISTED_TOWN } from "@/src/outside/town/sim/map/twisted"
 import { isInPiece } from "@/src/outside/town/sim/map/places"
+import { carouselOf } from "./bigThings"
 import { REFUGE_SCENERY } from "./roadsideScenery"
 import type { Scenery } from "./scenery"
 import { fern, fernsIn } from "./undergrowth"
@@ -9,6 +10,13 @@ import { fern, fernsIn } from "./undergrowth"
 const FEW = 3
 const tenth = (tiles: number) => Math.round(tiles * 10) / 10
 const { from } = TWISTED_TOWN.twists!
+/** It stands still, with its horses. */
+const CAROUSEL = (() => {
+  const { x, y, width, depth } = TWISTED_TOWN.things.find(
+    ({ kind }) => kind === "carousel",
+  )!
+  return { x: x + width / 2, z: y + depth / 2, wide: width }
+})()
 
 /** What the town of the refuge looks like, but only of its blocks, and a forest between them. */
 const make = (): Scenery => ({
@@ -16,6 +24,11 @@ const make = (): Scenery => ({
   mistyWoods: [],
   createGlow: undefined,
   dressing: [
+    {
+      ...CAROUSEL,
+      make: (tools) =>
+        tools.m.at(CAROUSEL, () => carouselOf(tools, CAROUSEL.wide / 2 - 0.3)),
+    },
     ...REFUGE_SCENERY.dressing.filter(({ x, z }) =>
       BLOCKS.some(({ area }) => isInPiece(area, { x, y: z })),
     ),

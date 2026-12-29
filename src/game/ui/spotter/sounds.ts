@@ -53,6 +53,7 @@ const TONES: Readonly<Record<GadgetKind, Tone>> = {
     notes: [620, 760, 920, 1080, 920, 760].map((tone) => [0.17, tone] as const),
   },
   horn: { wave: "sawtooth", loud: 0.26, notes: [[4, 233, 294, 349]] },
+  bell: { wave: "sine", loud: 0.3, notes: [[1.1, 196, 392, 523], [0.9]] },
   // It hisses on the fire, and bubbles.
   stew: {
     ...{ wave: "triangle", loud: 0.14 },

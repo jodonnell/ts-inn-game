@@ -1,6 +1,7 @@
 import type { Sense } from "@/src/outside/combat/sim/raid/state"
 import type { TwistedId } from "@/src/outside/combat/sim/yard/arena"
 import { BLOCKS, toWorld, type Block } from "@/src/outside/town/sim/map/twisted"
+import { WILD_AREAS } from "@/src/outside/town/sim/map/wilds"
 import type { Point } from "@/src/shared/sim/places"
 
 /*
@@ -19,6 +20,8 @@ const spot = (id: Id, x: number, y: number): In => ({
 export const NAMES: Readonly<Record<Id, string>> = {
   ...{ diner: "HOME", station: "GAS", loggers: "BUNKS", ambulance: "MEDIC" },
   ...{ workshop: "SHED", camp: "TENT", bus: "BUS", truck: "TRUCK" },
+  ...{ fair: "FAIR", cemetery: "GRAVES", playground: "PLAY" },
+  roadblock: "POLICE",
 }
 
 type Kind = Readonly<{
@@ -40,6 +43,7 @@ export const KINDS = {
   siren: { ...FLASHES, lasts: 160, rests: 700, heard: 90 * TILE },
   horn: { ...HEARD, lasts: 30, rests: 240, heard: 60 * TILE },
   radio: { ...HEARD, lasts: 360, rests: 500, heard: 24 * TILE },
+  bell: { ...HEARD, lasts: 160, rests: 600, heard: 80 * TILE },
   /** Something on a fire */
   stew: { ...SMELT, lasts: 300, rests: 700, heard: 70 * TILE },
 } as const satisfies Record<string, Kind>
@@ -54,6 +58,14 @@ const gadget = (
   x: number,
   y: number,
 ): Gadget => ({ ...spot(id, x, y), id, kind, does })
+/** The same from the corner of its own block. */
+const wild = (
+  id: keyof typeof WILD_AREAS,
+  kind: GadgetKind,
+  does: string,
+  x: number,
+  y: number,
+) => gadget(id, kind, does, WILD_AREAS[id].x + x, WILD_AREAS[id].y + y)
 export const GADGETS: readonly Gadget[] = [
   gadget("diner", "phone", "Ring the phone booth", 53.2, 29),
   gadget("station", "alarm", "Set off the car alarm", 114.2, 47.9),
@@ -63,6 +75,12 @@ export const GADGETS: readonly Gadget[] = [
   gadget("camp", "stew", "Tip the stew into the fire", 71.8, 27.6),
   gadget("bus", "horn", "Honk the horn", 81.7, 29.4),
   gadget("truck", "horn", "Blow the air horn", 75.6, 10.6),
+  ...[
+    wild("fair", "radio", "Start the barrel organ", 12, 9.6),
+    wild("cemetery", "bell", "Toll the bell", 17, 6.4),
+    wild("playground", "stew", "Set the bin on fire", 5, 12.8),
+    wild("roadblock", "siren", "Start the patrol car's siren", 6.2, 5),
+  ],
 ]
 export const gadgetAt = (map: TwistedId, gadget: number): Point =>
   toWorld(map, GADGETS[gadget].block, GADGETS[gadget])

@@ -3,7 +3,8 @@ import { REFUGE } from "@/src/outside/town/sim/map/refuge"
 import { chance } from "@/src/outside/combat/sim/yard/chance"
 import {
   FIRST_SLOTS,
-  SLOTS,
+  laidOut,
+  slotOf,
   twistedId,
 } from "@/src/outside/town/sim/map/twisted"
 import { mapOf } from "@/src/outside/town/sim/theMap"
@@ -13,27 +14,14 @@ import type { SpotterState } from "./state"
 import { FED } from "./seats"
 import { atDesk, freshHunt } from "./trip"
 
-/** So many of these, by chance. */
-const drawn = (
-  seed: number,
-  what: string,
-  all: readonly number[],
-  many: number,
-) => {
-  const left = [...all]
-  return Array.from({ length: many }, (_, i) => {
-    const [one] = left.splice(chance(seed, what, i, left.length), 1)
-    return one
-  })
-}
-
 /** Home is in the middle at first, and all else anywhere. */
 const slotsFor = (seed: number) => {
   const [home, ...others] = FIRST_SLOTS
-  const rest = Array.from({ length: SLOTS }, (_, i) => i).filter(
-    (slot) => slot !== home,
-  )
-  return [home, ...drawn(seed, "slots", rest, others.length)]
+  const stays = [home, ...others.map(() => null)]
+  const drawn = (most: number, block: number) =>
+    chance(seed, "slots", block, most)
+  // With all but home free they always fit.
+  return laidOut(stays, (slot) => slot !== slotOf(home), drawn)!
 }
 
 /** Both begin in the diner, one of them at the desk. */

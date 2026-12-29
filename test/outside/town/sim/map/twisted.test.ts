@@ -6,6 +6,8 @@ import {
   blockAt,
   CROSSINGS,
   FIRST_SLOTS,
+  partOf,
+  slotOf,
   slotsIn,
   SLOTS,
   toWorld,
@@ -17,18 +19,39 @@ import { mapOf, playedTownOf } from "@/src/outside/town/sim/theMap"
 import { middleOf } from "@/src/shared/sim/places"
 
 const first = twistedId(FIRST_SLOTS)
-const other = twistedId(FIRST_SLOTS.map((slot) => (slot + 4) % SLOTS))
+/** Each in the same half of another slot, if it has only half of one. */
+const other = twistedId(
+  FIRST_SLOTS.map((part) => partOf((slotOf(part) + 4) % SLOTS, part % 3)),
+)
 const diner = BLOCKS.findIndex(({ id }) => id === "diner")
 
 describe("the town whose places change theirs", () => {
   it("says by its id where each of them is", () => {
-    expect(slotsIn(other)).toEqual(FIRST_SLOTS.map((slot) => (slot + 4) % 9))
+    expect(slotsIn(other)).toHaveLength(BLOCKS.length)
+    expect(slotsIn(other)).not.toEqual(FIRST_SLOTS)
     expect(isMapId(other)).toBe(true)
+    const digits = other.slice("twisted ".length)
     // Two in one place, one too few, and a place that there isn't
-    for (const wrong of ["00123456", "0123456", "01234569"])
+    for (const wrong of [
+      digits[1] + digits.slice(1),
+      digits.slice(1),
+      `z${digits.slice(1)}`,
+    ])
       expect(isMapId(`twisted ${wrong}`)).toBe(false)
     expect(isMapId("twisted")).toBe(false)
     expect(isMapId("refuge")).toBe(true)
+  })
+
+  it("has many of them, of which the small ones share a slot", () => {
+    expect(BLOCKS.length).toBeGreaterThanOrEqual(12)
+    expect(BLOCKS.length).toBeGreaterThan(SLOTS)
+    for (const id of [first, other]) {
+      const parts = slotsIn(id)
+      const whole = parts.filter((part) => part % 3 === 0).map(slotOf)
+      const halves = parts.filter((part) => part % 3 !== 0).map(slotOf)
+      expect(new Set(parts).size).toBe(BLOCKS.length)
+      expect(halves.filter((slot) => whole.includes(slot))).toEqual([])
+    }
   })
 
   it("has none of them over another, in any slot", () => {

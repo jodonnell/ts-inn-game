@@ -7,14 +7,16 @@ import { moved } from "./part"
 import { DINER_AT } from "./roadsideTown"
 import { REFUGE_TOWN } from "./refuge"
 import { standing, type Row } from "./things"
+import { WILD_AREAS, WILDS } from "./wilds"
 
 /*
  * A town that never stays as it is. It is cut out of that of the refuge in blocks, one for each
  * place, and between them there is only forest with long ways through it, which all look the same:
  * so while somebody is on one of them, all that they don't see can be elsewhere the next time.
  *
- * The forest has slots, three each way, with a way around each and four ways into it. A block can
- * lie in any slot, and one slot is empty. Which is where is said by the id of the map alone.
+ * The forest has slots, three each way, with a way around each and four ways into it. A large block has a slot
+ * for itself, and a small one the west or the east half of one, with the way into it between them. Which
+ * is where is said by the id of the map alone.
  *
  * On the plan the blocks are where they always were, and the forest is east of them. So all is
  * built and lit but once, and only then moved: `placed.ts` does it for the rules, and
@@ -34,6 +36,7 @@ export type Block = Readonly<{
     | "camp"
     | "bus"
     | "truck"
+    | keyof typeof WILD_AREAS
   /** On the plan, in tiles. */
   area: Piece
   /** Where one stands to be there, outdoors. */
@@ -46,6 +49,15 @@ const block = (
   [atX, atY]: readonly [number, number],
 ): Block => ({ id, area: { x, y, width, depth }, enter: { x: atX, y: atY } })
 
+/** One that is only there in this town. */
+const wild = (
+  id: keyof typeof WILD_AREAS,
+  [x, y]: readonly [number, number],
+): Block => {
+  const area = WILD_AREAS[id]
+  return { id, area, enter: { x: area.x + x, y: area.y + y } }
+}
+
 export const BLOCKS: readonly Block[] = [
   block("diner", [30.5, 8.6, 27, 29], [43, 30.2]),
   block("station", [97, 20.6, 25, 31], [109.5, 38]),
@@ -55,6 +67,10 @@ export const BLOCKS: readonly Block[] = [
   block("camp", [65.4, 24.2, 9, 6.8], [71.6, 28.6]),
   block("bus", [76, 27.4, 8.4, 18.6], [82.6, 33]),
   block("truck", [73.4, 6.4, 11.4, 6.6], [75.6, 11]),
+  wild("fair", [12, 15]),
+  wild("cemetery", [11, 12]),
+  wild("playground", [7, 11]),
+  wild("roadblock", [6.4, 7]),
 ]
 
 /** So many slots there are, three each way. */
@@ -71,27 +87,84 @@ const LANES = Array.from(
   { length: ACROSS + 1 },
   (_, i) => EDGE + LANE / 2 + i * PITCH,
 )
-const middleOfSlot = (slot: number): Spot => ({
-  x: LANES[slot % ACROSS] + PITCH / 2,
-  y: LANES[Math.floor(slot / ACROSS)] + PITCH / 2,
-})
+/** What a block can lie in: all of a slot, or its west or its east half. */
+const PARTS = 3
+export const partOf = (slot: number, half: number) => slot * PARTS + half
+export const slotOf = (part: number) => Math.floor(part / PARTS)
+/** What is no wider than this has room beside another one. */
+const HALF = SLOT / 2
+const isSmall = ({ area }: Block) => area.width < HALF
+const ASIDE = [0, -SLOT / 4, SLOT / 4] as const
+const middleOfPart = (part: number): Spot => {
+  const slot = slotOf(part)
+  return {
+    x: LANES[slot % ACROSS] + PITCH / 2 + ASIDE[part % PARTS],
+    y: LANES[Math.floor(slot / ACROSS)] + PITCH / 2,
+  }
+}
 /** Where two ways cross, in units of the world. */
 export const CROSSINGS: readonly Point[] = LANES.flatMap((y) =>
   LANES.map((x) => ({ x: x * TILE, y: y * TILE })),
 )
 
 export const twistedId = (slots: readonly number[]): TwistedId =>
-  `twisted ${slots.join("")}`
+  `twisted ${slots.map((each) => each.toString(36)).join("")}`
+/** The part that each block lies in. */
 export const slotsIn = (id: TwistedId): readonly number[] =>
-  [...id.slice("twisted ".length)].map(Number)
+  [...id.slice("twisted ".length)].map((each) => parseInt(each, 36))
+
+/**
+ * Each block somewhere, or null if they don't fit in that way. Those that stay where they are
+ * have their part already, and `drawn` says which of so many is next.
+ */
+export const laidOut = (
+  stays: readonly (number | null)[],
+  isFree: (slot: number) => boolean,
+  drawn: (most: number, block: number) => number,
+): readonly number[] | null => {
+  const taken = new Set(stays.filter((part) => part !== null))
+  const has = (slot: number, halves: readonly number[]) =>
+    halves.some((half) => taken.has(partOf(slot, half)))
+  const parts = [...stays]
+  const free = Array.from({ length: SLOTS }, (_, slot) => slot).filter(isFree)
+  const put = (block: number, all: readonly number[]) => {
+    if (all.length === 0) return false
+    const part = all[drawn(all.length, block)]
+    parts[block] = part
+    taken.add(part)
+    return true
+  }
+  // The large ones first, as the small ones go anywhere.
+  for (const small of [false, true])
+    for (const [i, block] of BLOCKS.entries()) {
+      if (parts[i] !== null || isSmall(block) !== small) continue
+      const all = small
+        ? free
+            .filter((slot) => !has(slot, [0]))
+            .flatMap((slot) => [partOf(slot, 1), partOf(slot, 2)])
+            .filter((part) => !taken.has(part))
+        : free
+            .filter((slot) => !has(slot, [0, 1, 2]))
+            .map((slot) => partOf(slot, 0))
+      if (!put(i, all)) return null
+    }
+  return parts as readonly number[]
+}
 /** Home is in the middle at first. */
-export const FIRST_SLOTS: readonly number[] = [4, 8, 0, 3, 1, 6, 2, 5]
+export const FIRST_SLOTS: readonly number[] = [
+  // The diner, the station, the loggers, the ambulance and the workshop
+  ...[partOf(4, 0), partOf(8, 0), partOf(0, 0), partOf(3, 1), partOf(1, 1)],
+  // The camp, the bus and the truck
+  ...[partOf(6, 1), partOf(3, 2), partOf(5, 2)],
+  // The fair, the graveyard, the playground and the roadblock
+  ...[partOf(2, 0), partOf(7, 0), partOf(1, 2), partOf(6, 2)],
+]
 
 /** How far each block is moved from where it is on the plan, in whole tiles. */
 export const movesIn = (id: TwistedId): readonly Spot[] =>
-  slotsIn(id).map((slot, i) => {
+  slotsIn(id).map((part, i) => {
     const { x, y, width, depth } = BLOCKS[i].area
-    const to = middleOfSlot(slot)
+    const to = middleOfPart(part)
     return {
       x: Math.round(to.x - x - width / 2),
       y: Math.round(to.y - y - depth / 2),
@@ -208,7 +281,8 @@ const firs = (): readonly Row[] => {
     // Every other row stands in the gaps of that before it.
     const x = EDGE + (column + (line % 2) * 0.45 + mess(seed) * 0.5) * APART
     const y = EDGE + (line + mess(seed + 5) * 0.55) * APART
-    if (isOnWay({ x: x + 0.35, y: y + 0.35 })) return []
+    const middle = { x: x + 0.35, y: y + 0.35 }
+    if (isOnWay(middle)) return []
     return [["pine", tenth(FROM + x), tenth(y), 0.7, 0.7]]
   }).flat()
 }
@@ -269,7 +343,8 @@ export const TWISTED_TOWN: Plan = {
   id: twistedId(FIRST_SLOTS),
   size: { width: FROM + WORLD, depth: WORLD },
   twists: { blocks: BLOCKS.map(({ area }) => area), from: FROM },
-  ground: [...REFUGE_TOWN.ground, ...FLOOR],
+  ground: [...REFUGE_TOWN.ground, ...WILDS.ground, ...FLOOR],
+  places: [...REFUGE_TOWN.places, ...WILDS.places],
   houses: REFUGE_TOWN.houses.filter(isInBlock),
   ...{ solids: [], water: [], posts: [], bars: [] },
   things: [
@@ -277,6 +352,7 @@ export const TWISTED_TOWN: Plan = {
       (each) => isInBlock(each) && each.kind !== "jukebox",
     ),
     ...standing([DESK]).map((each) => moved(each, DINER_AT)),
+    ...WILDS.things,
     ...standing([...firs(), ...ends(), ...LIGHTS]),
   ],
   // There is no inn: it would be far outside.

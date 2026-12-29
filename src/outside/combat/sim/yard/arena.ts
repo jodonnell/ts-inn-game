@@ -93,8 +93,8 @@ export const ARENA_IDS: Readonly<Record<ArenaId, 0>> = {
 export type MapId = "old" | "refuge" | TwistedId
 /** One whose places change theirs. It says for each of them in which slot it is: see town/sim/map/twisted.ts. */
 export type TwistedId = `twisted ${string}`
-/** Eight places in nine slots, and never two in the same */
-const TWISTED = /^twisted (?!.*(\d).*\1)[0-8]{8}$/
+/** Twelve places in as many of the parts of nine slots, and never two in the same */
+const TWISTED = /^twisted (?!.*(.).*\1)[0-9a-q]{12}$/
 export const isMapId = (data: unknown): data is MapId =>
   data === "old" ||
   data === "refuge" ||

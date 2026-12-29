@@ -41,8 +41,9 @@ guiding a friend through a twisted world is fun. It has nothing of the inn, is i
   reads by walking up to them. The pilot knows which two places, and has a table with a digit for each sign in each colour, and a keypad. So the walker has to be led
   there, say what they see, and be told that it is open. A wrong code is heard by who hears, and none is taken for five seconds after it. All of it is another on each trip.
   A helper who walks reads the boards on the way home, and what they read is then on the keypad. One who flies gives the code once both have been read.
-- **The town rearranges itself.** Its eight places (the diner, the gas station, the loggers' cabin and so on) stand in nine
-  squares of a forest that is alike everywhere, with lanes between them and a crossing at each corner. While the walker is on
+- **The town rearranges itself.** Its twelve places stand in nine squares of a forest, with lanes between them and a crossing at each corner. The
+  large ones (the diner, the gas station, the loggers' cabin, the fair, the graveyard) have a square for themselves, and of the small ones, such as the
+  camp, the playground and the roadblock, two may share one. While the walker is on
   the lanes, places go to other squares: not before 24 seconds, and then some 42 seconds apart. What
   the walker could see stays, and so does all while they are in one of the places. What lies in them goes along, and so does who hunts. The diner is no different: home may be elsewhere.
 
@@ -53,6 +54,6 @@ pilot has found that is needed, or where they are sent (Q, to where the drone is
 runs low. They could find it all by themselves, and mustn't, or whoever flies would have nothing to do. They need no food.
 
 Seat 1 only runs the rules: who walks is the first of the `players` in the state (`seats.ts`). Rules are in `src/game/sim/spotter/`, those of the diner in `src/game/sim/refuge/`, with all numbers in `numbers.ts` and what each place has in `places.ts`. Which place is where is the id of the map itself, such as
-`twisted 48031625`: see `src/outside/town/sim/map/twisted.ts`, and `src/outside/town/render/twist.ts` for how it is drawn. The page is
+`twisted co0a4…`, with a letter or digit for each (three to a square: all of it, or its west or east half): see `src/outside/town/sim/map/twisted.ts`, and `src/outside/town/render/twist.ts` for how it is drawn. The page is
 `src/spotterGame.ts`. To try it alone: `?event=spotter&seat=1` in one window and `&seat=2` in another, side by side, as a hidden
 window is slowed down by the browser.

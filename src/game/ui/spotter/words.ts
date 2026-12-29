@@ -11,7 +11,9 @@ const PLACES: Readonly<Record<Block["id"], string>> = {
   ...{ diner: "the diner", station: "the gas station" },
   ...{ loggers: "the bunkhouse", ambulance: "the ambulance" },
   ...{ workshop: "the shed", camp: "the tent" },
-  ...{ bus: "the bus", truck: "the truck" },
+  ...{ bus: "the bus", truck: "the truck", fair: "the fair" },
+  ...{ cemetery: "the graveyard", playground: "the playground" },
+  roadblock: "the roadblock",
 }
 
 /** From the right on, as the clock goes. */

@@ -3,7 +3,7 @@ import { chance } from "@/src/outside/combat/sim/yard/chance"
 import {
   blockAt,
   movesIn,
-  SLOTS,
+  laidOut,
   slotsIn,
   twistedId,
   worldAreas,
@@ -33,23 +33,17 @@ export const shifted = (
 ): TwistedId => {
   const slots = slotsIn(map)
   const canGo = worldAreas(map).map((area) => isUnseen(area, walker))
-  const free = Array.from({ length: SLOTS }, (_, slot) => slot).filter(
-    (slot) => !slots.includes(slot) || canGo[slots.indexOf(slot)],
-  )
+  const stays = slots.map((part, block) => (canGo[block] ? null : part))
   let best = map
   let most = 0
   for (let i = 0; i < TRIES; i += 1) {
-    const left = [...free]
-    const next = twistedId(
-      slots.map((slot, block) =>
-        canGo[block]
-          ? left.splice(
-              chance(seed, `shift ${i} ${block}`, now, left.length),
-              1,
-            )[0]
-          : slot,
-      ),
+    const parts = laidOut(
+      stays,
+      () => true,
+      (most, block) => chance(seed, `shift ${i} ${block}`, now, most),
     )
+    if (!parts) continue
+    const next = twistedId(parts)
     const isFine = worldAreas(next).every(
       (area, block) => !canGo[block] || isUnseen(area, walker),
     )
