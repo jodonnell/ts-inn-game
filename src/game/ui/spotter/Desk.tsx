@@ -3,6 +3,7 @@ import { DRONE, type Drone } from "@/src/game/sim/spotter/drone"
 import { GADGETS, gadgetAt, NAMES } from "@/src/game/sim/spotter/places"
 import { seenIn } from "@/src/game/sim/spotter/scouting"
 import { HUNTER_IDS, HUNTERS } from "@/src/game/sim/spotter/hunters"
+import { walkerOf } from "@/src/game/sim/spotter/seats"
 import type { SpotterState } from "@/src/game/sim/spotter/state"
 import { BLOCKS, toWorld } from "@/src/outside/town/sim/map/twisted"
 import { mapOf } from "@/src/outside/town/sim/theMap"
@@ -20,7 +21,6 @@ const PLACES = BLOCKS.map(({ id, area }) => ({
   ...{ id, name: NAMES[id] },
   middle: { x: area.x + area.width / 2, y: area.y + area.depth / 2 },
 }))
-const WALKER = "p1"
 /** What each of those who hunt goes by, for the pilot to say what helps. */
 const SENSES = { smells: "SMELLS", hears: "HEARS", sees: "SEES" } as const
 const LOOT_WORDS = townWordsOf("en").loot
@@ -103,7 +103,7 @@ export const Desk = ({
             ? "trail"
             : "no"
     }
-    const at = placeOf(WALKER)
+    const at = placeOf(walkerOf(now()))
     if (!at) return
     const { x, y } = toScreen({ ...at, y: 2.4 })
     const within = (value: number, most: number) =>

@@ -5,12 +5,12 @@ import { stateOf } from "@/src/game/sim/spotter/check"
 import { FLYING } from "@/src/game/sim/spotter/input"
 import type { SpotterState } from "@/src/game/sim/spotter/state"
 import { tickSpotter } from "@/src/game/sim/spotter/tick"
-import { foreseeDrone } from "./droneForesight"
+import { isAnswer } from "@/src/game/sim/refuge/talk"
+import { foreseeRound } from "./walkForesight"
 
 export const spotterRules: Rules<SpotterState> = {
   ...{ begin: beginSpotter, tick: tickSpotter, stateOf, input: FLYING },
   askedOf: () => null,
-  isChoice: isSearchChoice,
-  // The other window is always that of who flies.
-  foresee: foreseeDrone,
+  isChoice: (choice) => isSearchChoice(choice) || isAnswer(choice),
+  foresee: foreseeRound,
 }

@@ -12,11 +12,16 @@ import { test } from "../helpers/drawing"
 /* The game in which one walks and the other watches, in two windows. */
 
 const begin = () => beginSpotter({ seed: 7, players: ["p1", "p2"] })
-/** The walker right there in the diner, of which this is in tiles of the plan. */
-const beside = (state: SpotterState, spot: Point): SpotterState => {
+/** One of them right there in the diner, of which this is in tiles of the plan. */
+const beside = (
+  state: SpotterState,
+  spot: Point,
+  who: "p1" | "p2" = "p1",
+): SpotterState => {
   const { yard } = state
-  const p1 = { ...yard.fighters.p1, ...inTown(yard.map, spot) }
-  return { ...state, yard: { ...yard, fighters: { p1 } } }
+  const own = { ...yard.fighters[who], ...inTown(yard.map, spot) }
+  const fighters = { ...yard.fighters, [who]: own }
+  return { ...state, yard: { ...yard, fighters } }
 }
 const HOME = GADGETS.findIndex(({ id }) => id === "diner")
 const open = async (page: Page, seat: 1 | 2) =>
@@ -24,13 +29,13 @@ const open = async (page: Page, seat: 1 | 2) =>
 const state = (page: Page) =>
   page.evaluate(() => window.__spotterTestApi!.getState())
 
-const openBoth = async (page: Page, first = goOutThere(begin())) => {
+const openBoth = async (page: Page, first = goOutThere(begin(), "p1")) => {
   await page.addInitScript((state) => {
     window.__spotterTestBegin = () => state
   }, first)
   const watcher = await page.context().newPage()
   await open(page, 1)
-  await expect(page.getByText("Nobody is watching yet")).toBeVisible()
+  await expect(page.getByText("Your friend isn't here yet")).toBeVisible()
   await open(watcher, 2)
   for (const each of [page, watcher])
     await each.waitForFunction(() => window.__spotterTestApi)
@@ -84,7 +89,7 @@ test("one flies a drone up and about, also in the other's game", async ({
   await watcher.keyboard.up("a")
 })
 
-test("both hear what somebody needs, and only the walker answers", async ({
+test("both hear what somebody says, and only who talks to them answers", async ({
   page,
 }) => {
   const watcher = await openBoth(page, beside(begin(), REFUGE.sickbed))
@@ -95,17 +100,35 @@ test("both hear what somebody needs, and only the walker answers", async ({
   await expect(watcher.getByRole("button", { name: "Later" })).toHaveCount(0)
 })
 
-test("the walker goes out by the door, and who watches has the list", async ({
-  page,
-}) => {
-  const watcher = await openBoth(page, beside(begin(), REFUGE.door))
-  await page.bringToFront()
-  await page.keyboard.press("e")
-  await page.getByRole("button", { name: "Go out" }).click()
-  await expect.poll(async () => (await state(watcher)).refuge.phase).toBe("out")
-  await expect(watcher.getByText("Toby: medicine")).toBeVisible()
-  await expect(watcher.getByText("THEIR AIR")).toBeVisible()
-  await expect(page.getByText("Toby: medicine")).toHaveCount(0)
+for (const who of ["p1", "p2"] as const)
+  test(`${who} goes out by the door, and the other one flies`, async ({
+    page,
+  }) => {
+    const guest = await openBoth(page, beside(begin(), REFUGE.door, who))
+    const [goes, stays] = who === "p1" ? [page, guest] : [guest, page]
+    await goes.bringToFront()
+    await goes.keyboard.press("e")
+    await goes.getByRole("button", { name: "Go out" }).click()
+    await expect(stays.getByText("Toby: medicine")).toBeVisible()
+    await expect(stays.getByText("THEIR AIR")).toBeVisible()
+    await expect(goes.getByText("Toby: medicine")).toHaveCount(0)
+    const before = (await state(stays)).yard.fighters[who]
+    await goes.keyboard.down("s")
+    await expect
+      .poll(async () => (await state(stays)).yard.fighters[who].y)
+      .toBeGreaterThan(before.y)
+    await goes.keyboard.up("s")
+  })
+
+test("both walk about in the diner", async ({ page }) => {
+  const guest = await openBoth(page, begin())
+  await guest.bringToFront()
+  const before = (await state(page)).yard.fighters.p2
+  await guest.keyboard.down("d")
+  await expect
+    .poll(async () => (await state(page)).yard.fighters.p2.x)
+    .toBeGreaterThan(before.x)
+  await guest.keyboard.up("d")
 })
 
 test("who watches sees the walker go", async ({ page }) => {

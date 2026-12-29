@@ -12,14 +12,17 @@ import type { StreetState } from "@/src/outside/town/sim/state"
 import { TILE } from "@/src/outside/town/sim/place"
 import { showYard } from "@/src/outside/town/ui/showYard"
 import { LOOKS } from "./game/render/looks"
-import { folkAt, hasTorch, hearthsAt } from "./game/render/refuge/folk"
+import { hasTorch, hearthsAt } from "./game/render/refuge/folk"
+import { folkFor } from "./game/render/spotter/folk"
 import { createSpotterExtra } from "./game/render/spotter/extra"
 import { createRefugeControls } from "./game/session/refuge/refugeControls"
+import { createRoles } from "./game/session/spotter/roles"
 import { createPilot } from "./game/session/spotter/pilot"
 import { spotterRules } from "./game/session/spotter/rules"
 import { BEGINS } from "./game/sim/refuge/numbers"
 import { talkOf } from "./game/sim/refuge/talk"
 import { zoomAt } from "./game/sim/spotter/drone"
+import { asOne, isFlying } from "./game/sim/spotter/seats"
 import type { SpotterState } from "./game/sim/spotter/state"
 import { nowOf } from "./game/sim/weather"
 import { mountSpotter } from "./game/ui/spotter"
@@ -39,7 +42,6 @@ declare global {
 const LATE = 23 * 60
 /** The game that is drawn is always this one. */
 const asRound = (state: StreetState) => state as SpotterState
-const WALKER = PLAYERS[1]
 
 const minuteOf = (state: StreetState) => {
   const { phase } = asRound(state).refuge
@@ -55,9 +57,9 @@ const linkWith = (changes: Readonly<Record<string, string>>) => {
 }
 
 /**
- * `?event=spotter`: one walks through the town and is hunted, and the other one, in another
- * window or at another computer, sees it from a drone that they fly. Seat 1 walks and runs the rules, and
- * seat 2 watches. With `&room=` they find each other over the network. Returns what ends it.
+ * `?event=spotter`: two live in the diner. One of them goes out and is hunted, and the other sees
+ * it from a drone that they fly from a desk in there. Seat 1 runs the rules, and seat 2 is another window or another
+ * computer. With `&room=` they find each other over the network. Returns what ends it.
  */
 export const startSpotter = (reload: () => void, isTest: boolean) => {
   const stage = document.createElement("div")
@@ -89,21 +91,19 @@ export const startSpotter = (reload: () => void, isTest: boolean) => {
   const gamepad = createGamepad()
   const base = createControls([createKeyboard(), createMouse(), gamepad])
   const fight = createStreetControls(base)
-  const isWalker = seat === 1
-  const pilot = isWalker ? null : createPilot(base, gamepad)
-  /** The walker's game as it is now, once there is one. */
+  const isHost = seat === 1
+  const me = PLAYERS[seat]
+  const pilot = createPilot(base, gamepad)
+  /** The game as it is now, once there is one. */
   let round: SpotterState | null = null
-  const answers = isWalker
-    ? createRefugeControls({
-        ...{ fight, presses: base },
-        talk: () => round && talkOf(round.refuge),
-        isTold: () => round?.refuge.phase === "morning",
-      })
-    : null
-  const walks = answers
-    ? { ...fight, takeInput: answers.takeInput, live: answers.live }
-    : fight
-  const gate = createGate(pilot ?? walks)
+  const answers = createRefugeControls({
+    ...{ fight, presses: base },
+    talk: () => round && talkOf(asOne(round, me).refuge),
+    isTold: () => round?.refuge.phase === "morning",
+  })
+  const walks = { ...fight, takeInput: answers.takeInput, live: answers.live }
+  const flies = () => round !== null && isFlying(round, me)
+  const gate = createGate(createRoles(walks, pilot, flies))
 
   let ends: (() => void) | null = null
   let shownGame: Game<SpotterState> | null = null
@@ -118,48 +118,48 @@ export const startSpotter = (reload: () => void, isTest: boolean) => {
     let current = game.getFrame().current
     round = current
     const sounds = createSounds()
+    let shown: ReturnType<typeof showYard> = null
+    const look = LOOKS.managers()[seat - 1]
     const unwatch = game.watch((next) => {
       current = round = next
-      sounds.follow(
-        next,
-        isWalker ? next.yard.fighters[WALKER] : next.hunt.drone,
-      )
+      // Whoever flies has no cross to aim with.
+      shown?.setShown(!flies())
+      sounds.follow(next, next.yard.fighters[me] ?? next.hunt.drone)
     })
-    const shown = showYard({
-      ...{ looks: LOOKS, game, playerId: PLAYERS[seat] },
+    shown = showYard({
+      ...{ looks: LOOKS, game, playerId: me },
       ...{ fight: walks, controls: base, container: stage, locale: "en" },
-      ...{ minuteOf, nowOf, forStreet: [WALKER] },
-      ...{ extra: createSpotterExtra(isWalker) },
-      hasTorch: (state) => isWalker && hasTorch(asRound(state).refuge),
-      folkOf: (state) => folkAt(asRound(state)),
+      ...{ minuteOf, nowOf, forStreet: Object.values(PLAYERS) },
+      ...{ extra: createSpotterExtra(me) },
+      hasTorch: (state) =>
+        hasTorch(asRound(state).refuge) && !isFlying(asRound(state), me),
+      folkOf: (state) => folkFor(asRound(state), me, look),
       hearths: (state) => hearthsAt(asRound(state)),
-      isCalm: (state) => isWalker && asRound(state).refuge.phase !== "out",
-      ...(!isWalker && {
-        postcardOf: (state) => {
-          const { x, y, up } = asRound(state).hunt.drone
-          return {
-            middle: { x: x / TILE, z: y / TILE },
-            ...{ zoom: zoomAt(up), isCamera: true as const },
-          }
-        },
-      }),
+      isCalm: (state) => asRound(state).refuge.phase !== "out",
+      postcardOf: (state) => {
+        if (!isFlying(asRound(state), me)) return null
+        const { x, y, up } = asRound(state).hunt.drone
+        return {
+          middle: { x: x / TILE, z: y / TILE },
+          ...{ zoom: zoomAt(up), isCamera: true as const },
+        }
+      },
     })
     if (isTest) window.__spotterTestApi = { getState: () => current }
     if (!shown) return screen.show({ kind: "note", text: "This needs WebGL." })
-    if (isWalker) shown.setShown(true)
+    shown.setShown(!flies())
     screen.show({
       kind: "playing",
       playing: {
         yard: {
           ...shown.playing,
           menu: {
-            ...{ role: isWalker ? "host" : "guest", onLeave: reload },
+            ...{ role: isHost ? "host" : "guest", onLeave: reload },
             onOpen: gate.shut,
           },
         },
         ...{ now: () => current, watch: game.watch, again: reload },
-        ...(pilot && { setOff: pilot.ring }),
-        ...(answers && { controls: answers }),
+        ...{ setOff: pilot.ring, controls: answers },
       },
     })
     game.start()
@@ -192,13 +192,13 @@ export const startSpotter = (reload: () => void, isTest: boolean) => {
         ...{ playing: "", lost: "The line is dead." },
         taken: "Somebody sits here already, in another window.",
         otherVersion: "The other one has another version. Reload both.",
-        waiting: isWalker
-          ? "Nobody is watching yet. Send them this:"
-          : "Nobody is out there yet.",
+        waiting: isHost
+          ? "Your friend isn't here yet. Send them this:"
+          : "Nobody is in the diner yet.",
       }
       screen.show({
         ...{ kind: "note", text: texts[status] },
-        ...(isWalker &&
+        ...(isHost &&
           status === "waiting" && { link: linkWith({ seat: "2" }) }),
       })
     },
@@ -206,8 +206,8 @@ export const startSpotter = (reload: () => void, isTest: boolean) => {
   return () => {
     leave()
     stop()
-    pilot?.dispose()
-    answers?.dispose()
+    pilot.dispose()
+    answers.dispose()
     fight.dispose()
     base.dispose()
     end()

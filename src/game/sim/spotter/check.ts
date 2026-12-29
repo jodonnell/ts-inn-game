@@ -1,6 +1,8 @@
 import { isNight, isYardOfTown } from "@/src/outside/town/sim/check"
 import {
+  isBoolean,
   isId,
+  maybe,
   isRecord,
   isStep,
   listOf,
@@ -8,10 +10,10 @@ import {
   whole,
 } from "@/src/shared/sim/is"
 import { isWeather } from "@/src/shared/sim/weather"
-import { isRefuge } from "@/src/game/sim/refuge/check"
+import { isRefuge, isShot, isTalk } from "@/src/game/sim/refuge/check"
 import { DRONE, type Drone } from "./drone"
 import { GADGETS } from "./places"
-import type { Hunt, SpotterState, Trace } from "./state"
+import type { Hunt, Own, SpotterState, Trace } from "./state"
 
 /* Whether data from the other window is a round. */
 
@@ -42,6 +44,11 @@ const isHunt = recordOf<Hunt>({
   trails: (data): data is Hunt["trails"] => data === null || isStep(data),
   drone: isDrone,
 })
+const isOwn = recordOf<Own>({
+  ...{ ate: isBoolean, talk: maybe(isTalk), shot: maybe(isShot) },
+})
+const areOwn = (data: unknown) =>
+  isRecord(data) && Object.values(data).every(isOwn)
 const arePlayers = listOf(recordOf<{ id: string }>({ id: isId }))
 
 export const stateOf = (data: unknown): SpotterState | null => {
@@ -57,6 +64,7 @@ export const stateOf = (data: unknown): SpotterState | null => {
       ? isNight(data.town.night)
       : data.town.night === undefined) &&
     isWeather(data.weather) &&
-    isHunt(data.hunt)
+    isHunt(data.hunt) &&
+    areOwn(data.own)
   return isRound ? (data as unknown as SpotterState) : null
 }

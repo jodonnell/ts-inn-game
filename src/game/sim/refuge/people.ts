@@ -3,7 +3,7 @@ import { DINER_AT } from "@/src/outside/town/sim/map/roadsideTown"
 import { TILE } from "@/src/outside/town/sim/place"
 import type { Point } from "@/src/shared/sim/places"
 import { MEETING, REACH } from "./numbers"
-import type { Person, PersonId, Refuge } from "./state"
+import type { Person, PersonId, Refuge, With } from "./state"
 
 /* Where they are in the diner, on the plan of its town, and how they come to the door and go back. */
 
@@ -65,26 +65,31 @@ const nextOn = (way: readonly Point[], person: Point): Point | null => {
   return leg < 0 ? way[0] : way[leg]
 }
 
-/** All of them a step on. Whoever is talked to, or waits at the door, looks at the player. */
+/** Who is in there with them, on the plan too, and whom or what they stand at to talk. */
+export type Visitor = Readonly<{ at: Point; with?: With }>
+
+/** All of them a step on. Whoever is talked to, or waits at the door, looks at who is there. */
 export const stepPeople = (
-  { people, talk }: Refuge,
-  /** Where the player is, on the plan too. */
-  player: Point,
+  people: Refuge["people"],
+  visitors: readonly Visitor[],
   now: number,
 ): Refuge["people"] => {
   const next = Object.entries(people).map(([id, person]) => {
     const { at, faces, meets } = POSTS[id as PersonId]
     if (!meets || !person.alive) return [id, person]
-    if (talk?.with === id)
-      return [id, { ...person, faces: wayTo(person, player) }]
+    const talks = visitors.find((each) => each.with === id)
+    if (talks) return [id, { ...person, faces: wayTo(person, talks.at) }]
     const { met, ...rest } = person
     const stays = met !== undefined && now - met < MEETING.stays
     const way = [at, ...meets]
     const to = nextOn(stays ? way : way.toReversed(), person)
     if (to) return [id, towards(person, to)]
-    if (stays) return [id, { ...person, faces: wayTo(person, player) }]
-    const isNear = farOf(person, player) < REACH
-    return [id, { ...rest, faces: isNear ? wayTo(person, player) : faces }]
+    const [near] = visitors
+      .map((each) => each.at)
+      .toSorted((one, other) => farOf(person, one) - farOf(person, other))
+    if (stays) return [id, { ...person, faces: wayTo(person, near) }]
+    const isNear = farOf(person, near) < REACH
+    return [id, { ...rest, faces: isNear ? wayTo(person, near) : faces }]
   })
   return Object.fromEntries(next) as Refuge["people"]
 }

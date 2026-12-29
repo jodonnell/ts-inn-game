@@ -2,9 +2,13 @@ import { expect, it } from "vitest"
 import { spotterRules } from "@/src/game/session/spotter/rules"
 import type { PilotInput } from "@/src/game/sim/spotter/input"
 import type { SpotterState } from "@/src/game/sim/spotter/state"
+import { goOutThere } from "@/src/game/sim/spotter/trip"
 import { NO_INPUT } from "@/src/shared/sim/input"
 
-const begun = spotterRules.begin({ seed: 5, players: ["p1", "p2"] })
+const begun = goOutThere(
+  spotterRules.begin({ seed: 5, players: ["p1", "p2"] }),
+  "p1",
+)
 const flies: PilotInput = { ...NO_INPUT, moveX: 1, climbs: 1 }
 const ticked = (state: SpotterState, input: PilotInput) =>
   spotterRules.tick(state, { p2: input })

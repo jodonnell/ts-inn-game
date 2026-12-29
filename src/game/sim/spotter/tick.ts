@@ -1,4 +1,4 @@
-import { isBack, tickIndoors } from "@/src/game/sim/refuge/tick"
+import { isBack } from "@/src/game/sim/refuge/tick"
 import { stepLeaving } from "@/src/outside/town/sim/leaving"
 import { blockAt } from "@/src/outside/town/sim/map/twisted"
 import { NIGHT } from "@/src/outside/town/sim/numbers"
@@ -14,21 +14,23 @@ import { pilotOf } from "./input"
 import { HUNT } from "./numbers"
 import { inReach, scouted } from "./scouting"
 import { following, withScent } from "./scent"
+import { pilotIn, walkerOf } from "./seats"
+import { stepIndoors } from "./indoors"
 import { goneAlong, shifted, trailAlong } from "./shift"
 import type { SpotterState, TwistedYard } from "./state"
-import { comeHome, goOutThere } from "./trip"
+import { comeHome } from "./trip"
 
-/** It flies also once all is over, as whoever flies it is shown it at once: see droneForesight.ts. */
 const withDrone = (state: SpotterState, inputs: Inputs): SpotterState => {
-  const { players, hunt } = state
-  if (players.length < 2) return state
-  const drone = stepDrone(hunt.drone, pilotOf(inputs, players[1].id))
+  const { hunt } = state
+  const pilot = pilotIn(state)
+  if (pilot === undefined) return state
+  const drone = stepDrone(hunt.drone, pilotOf(inputs, pilot))
   return { ...state, hunt: { ...hunt, drone } }
 }
 
 /** Whether the pilot wants something of what is under the drone. */
-const isAsking = ({ players }: SpotterState, inputs: Inputs) =>
-  players.length > 1 && pilotOf(inputs, players[1].id).interactPressed
+const isAsking = (state: SpotterState, inputs: Inputs) =>
+  pilotOf(inputs, pilotIn(state) ?? "").interactPressed
 
 /** The town elsewhere, once the walker has been between its places for long enough. */
 const withShift = (
@@ -54,16 +56,16 @@ const withShift = (
 
 /** How much the walker has in the backpack. */
 const carried = (state: SpotterState, night = state.town!.night!) =>
-  whatIn(night.packs[state.players[0].id] ?? []).length
+  whatIn(night.packs[walkerOf(state)] ?? []).length
 
 export const tickSpotter = (
   before: SpotterState,
   inputs: Inputs,
 ): SpotterState => {
   const now = before.step + 1
+  if (before.refuge.phase !== "out") return stepIndoors(before, inputs)
   const state = withDrone(before, inputs)
   const { hunt, refuge } = state
-  if (refuge.phase !== "out") return tickIndoors(state, inputs, goOutThere)
   const map = mapOf(state.yard.map)
   const { yard: led, trails } = following(state)
   const stepped = stepStreet(

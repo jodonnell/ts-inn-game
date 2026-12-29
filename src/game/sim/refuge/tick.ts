@@ -1,4 +1,4 @@
-import { inputOf, type Inputs, type PlayerInput } from "@/src/shared/sim/input"
+import { inputOf, type Inputs } from "@/src/shared/sim/input"
 import type { Arena, MapId } from "@/src/outside/combat/sim/yard/arena"
 import { stepFighter } from "@/src/outside/combat/sim/yard/fighters"
 import { fightingOf } from "@/src/outside/combat/sim/yard/input"
@@ -90,56 +90,51 @@ const walked = (
   return { ...yard, fighters: { ...yard.fighters, [id]: fighter } }
 }
 
-const stepHome = <S extends RefugeState>(
-  state: S,
-  id: string,
-  input: PlayerInput,
-  inputs: Inputs,
-  goOut: (state: S) => S,
-): S => {
-  const now = state.step + 1
-  const { refuge } = state
-  if (refuge.shot)
-    return {
-      ...{ ...state, step: now },
-      refuge: stepShot(refuge, input.interactHeld, SHOT),
-    }
-  const people = stepPeople(
-    refuge,
-    onPlan(state.yard.map, state.yard.fighters[id]),
-    now,
-  )
-  if (refuge.talk) {
-    const next = { ...state, step: now, refuge: { ...refuge, people } }
-    if (input.choice === null) return next
-    if (refuge.talk.with === "door" && input.choice === "go")
-      return refuge.phase === "leaving" ? goOut(next) : next
-    if (refuge.talk.with === "bed" && input.choice === "sleep")
-      return refuge.phase === "evening" ? sleepOver(next) : next
-    return { ...next, refuge: answered(next.refuge, input.choice) }
-  }
-  const yard = walked(state, id, inputs, now)
-  const next = { ...state, step: now, yard, refuge: { ...refuge, people } }
-  const near = input.interactPressed ? nearOf(next) : null
-  return near ? { ...next, refuge: startTalk(next.refuge, near) } : next
-}
+/** What becomes of those two answers, which are the end of it in there for a while. */
+type Leaves<S> = Readonly<{ goOut: (state: S) => S; sleep: (state: S) => S }>
 
-/** A step of any part of a day but that out there. `goOut` is what comes of going out. */
-export const tickIndoors = <S extends RefugeState>(
+/** What the player does in the diner, in a step that has come already. */
+export const stepOwn = <S extends RefugeState>(
   state: S,
   inputs: Inputs,
-  goOut: (state: S) => S,
+  { goOut, sleep }: Leaves<S>,
 ): S => {
   const [{ id }] = state.players
   const input = inputOf(inputs, id)
-  const { phase } = state.refuge
-  if (phase === "leaving" || phase === "evening")
-    return stepHome(state, id, input, inputs, goOut)
-  const next = { ...state, step: state.step + 1 }
-  return phase === "morning" && input.choice === "wake" ? wakeUp(next) : next
+  const { refuge, step: now } = state
+  if (refuge.shot)
+    return { ...state, refuge: stepShot(refuge, input.interactHeld, SHOT) }
+  if (refuge.talk) {
+    if (input.choice === null) return state
+    if (refuge.talk.with === "door" && input.choice === "go")
+      return refuge.phase === "leaving" ? goOut(state) : state
+    if (refuge.talk.with === "bed" && input.choice === "sleep")
+      return refuge.phase === "evening" ? sleep(state) : state
+    return { ...state, refuge: answered(refuge, input.choice) }
+  }
+  const next = { ...state, yard: walked(state, id, inputs, now) }
+  const near = input.interactPressed ? nearOf(next) : null
+  return near ? { ...next, refuge: startTalk(refuge, near) } : next
 }
 
-export const tickRefuge = (state: RefugeState, inputs: Inputs): RefugeState =>
-  state.refuge.phase === "out"
-    ? stepOut(state, inputs)
-    : tickIndoors(state, inputs, goOutside)
+const stepHome = (state: RefugeState, inputs: Inputs): RefugeState => {
+  const now = state.step + 1
+  const { refuge, yard, players } = state
+  const at = onPlan(yard.map, yard.fighters[players[0].id])
+  const people = refuge.shot
+    ? refuge.people
+    : stepPeople(refuge.people, [{ at, with: refuge.talk?.with }], now)
+  return stepOwn(
+    { ...state, step: now, refuge: { ...refuge, people } },
+    ...([inputs, { goOut: goOutside, sleep: sleepOver }] as const),
+  )
+}
+
+export const tickRefuge = (state: RefugeState, inputs: Inputs): RefugeState => {
+  const { phase } = state.refuge
+  if (phase === "out") return stepOut(state, inputs)
+  if (phase === "leaving" || phase === "evening") return stepHome(state, inputs)
+  const next = { ...state, step: state.step + 1 }
+  const { choice } = inputOf(inputs, state.players[0].id)
+  return phase === "morning" && choice === "wake" ? wakeUp(next) : next
+}

@@ -35,10 +35,13 @@ import "./refuge.css"
 
 export type RefugeShown = Readonly<{
   pictures: StreetPlaying["pictures"]
-  /** What one answers with. It is missing for who only looks on. */
-  controls?: RefugeControls
+  controls: RefugeControls
   now: () => RefugeState
   watch: (listener: (state: RefugeState) => void) => () => void
+  /** What it says as it begins. */
+  begins?: string
+  /** Whether a friend who lives there too has eaten. It is missing for who is alone. */
+  friendAte?: boolean
   /** Begins the whole thing again. */
   again: () => void
 }>
@@ -76,7 +79,7 @@ const Answers = ({
 const TalkWindow = ({
   said,
   controls,
-}: Readonly<{ said: Said; controls?: RefugeControls }>) => {
+}: Readonly<{ said: Said; controls: RefugeControls }>) => {
   const { with: who, line } = said
   const name = who in NAMES ? NAMES[who as keyof typeof NAMES] : null
   return (
@@ -85,7 +88,7 @@ const TalkWindow = ({
       <p key={line} className="says" aria-live="polite">
         {lineOf(line)}
       </p>
-      {controls && <Answers {...{ said, controls }} />}
+      <Answers {...{ said, controls }} />
     </section>
   )
 }
@@ -110,7 +113,10 @@ const InHand = ({ bag }: Pick<Refuge, "bag">) => {
 }
 
 /** What everybody needs, on a page torn from the diner's pad. */
-export const Needs = ({ refuge }: Readonly<{ refuge: Refuge }>) => {
+export const Needs = ({
+  refuge,
+  friendAte,
+}: Readonly<{ refuge: Refuge; friendAte?: boolean }>) => {
   const { people, dosed, warm, machine, day, phase, ate } = refuge
   const { needs } = TEXT
   const rows: readonly (readonly [text: string, isMet: boolean])[] = [
@@ -145,6 +151,9 @@ export const Needs = ({ refuge }: Readonly<{ refuge: Refuge }>) => {
               </span>
             ))}
             <span data-is-met={ate}>{TEXT.you}</span>
+            {friendAte !== undefined && (
+              <span data-is-met={friendAte}>{TEXT.friend}</span>
+            )}
           </p>
         </>
       )}
@@ -175,7 +184,7 @@ const Needle = ({ held, misses }: NonNullable<Refuge["shot"]>) => {
 const Morning = ({
   refuge,
   onWake,
-}: Readonly<{ refuge: Refuge; onWake?: () => void }>) => (
+}: Readonly<{ refuge: Refuge; onWake: () => void }>) => (
   <section className="refuge-black" role="dialog" aria-label={TEXT.morning}>
     <h1>{TEXT.morning}</h1>
     {refuge.report.map((each, i) => (
@@ -183,11 +192,9 @@ const Morning = ({
         {reportOf(each)}
       </p>
     ))}
-    {onWake && (
-      <button type="button" onClick={onWake}>
-        <kbd>E</kbd> {TEXT.wake}
-      </button>
-    )}
+    <button type="button" onClick={onWake}>
+      <kbd>E</kbd> {TEXT.wake}
+    </button>
   </section>
 )
 
@@ -290,6 +297,8 @@ export const RefugeOver = ({
   now,
   watch,
   again,
+  begins = TEXT.begins,
+  friendAte,
 }: RefugeShown) => {
   const getShown = useMemo(() => createShown(now), [now])
   const { refuge, said, near, isMet } = useSyncExternalStore(watch, getShown)
@@ -298,24 +307,21 @@ export const RefugeOver = ({
   const isFree = isHome && !said && !shot
   return (
     <>
-      {isHome && <Needs refuge={refuge} />}
+      {isHome && <Needs {...{ refuge, friendAte }} />}
       {phase === "evening" && <InHand bag={refuge.bag} />}
       {isMet && isFree && <Barks {...{ pictures, refuge }} />}
-      {isFree && near && controls && (
+      {isFree && near && (
         <p className="town-prompt framed-sign" aria-live="polite">
           <kbd>E</kbd> {TEXT.prompt[near]}
         </p>
       )}
-      {isFree && !(near && controls) && phase === "leaving" && day === 1 && (
-        <p className="refuge-begins">{TEXT.begins}</p>
+      {isFree && !near && phase === "leaving" && day === 1 && (
+        <p className="refuge-begins">{begins}</p>
       )}
       {said && <TalkWindow {...{ said, controls }} />}
       {shot && <Needle {...shot} />}
       {phase === "morning" && (
-        <Morning
-          refuge={refuge}
-          onWake={controls && (() => controls.choose("wake"))}
-        />
+        <Morning refuge={refuge} onWake={() => controls.choose("wake")} />
       )}
       {phase === "over" && <End {...{ refuge, again }} />}
     </>

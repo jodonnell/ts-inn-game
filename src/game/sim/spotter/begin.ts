@@ -6,11 +6,12 @@ import {
   SLOTS,
   twistedId,
 } from "@/src/outside/town/sim/map/twisted"
-import { inTown } from "@/src/game/sim/refuge/places"
+import { mapOf } from "@/src/outside/town/sim/theMap"
 import { asked } from "@/src/shared/sim/weather"
 import { beginDrone } from "./drone"
 import type { SpotterState } from "./state"
-import { freshHunt } from "./trip"
+import { FED } from "./seats"
+import { atDesk, freshHunt } from "./trip"
 
 /** So many of these, by chance. */
 const drawn = (
@@ -35,19 +36,21 @@ const slotsFor = (seed: number) => {
   return [home, ...drawn(seed, "slots", rest, others.length)]
 }
 
-/** The first of the players walks, and the other one watches. Both begin at the diner. */
+/** Both begin in the diner, one of them at the desk. */
 export const beginSpotter = ({
   seed,
   players,
 }: Readonly<{ seed: number; players: readonly string[] }>): SpotterState => {
   const map = twistedId(slotsFor(seed))
-  return {
+  const begun: SpotterState = {
     step: 0,
     players: players.map((each) => ({ id: each })),
     weather: asked(seed, "dry", 0),
     yard: atHome(map, seed, players.slice(0, 1), 0, REFUGE.beside),
     town: { nights: 0, map },
     refuge: FIRST_DAY,
-    hunt: { ...freshHunt(0), drone: beginDrone(inTown(map, REFUGE.middle)) },
+    hunt: { ...freshHunt(0), drone: beginDrone(mapOf(map).home.starts[0]) },
+    own: Object.fromEntries(players.map((id) => [id, FED])),
   }
+  return atDesk(begun, ...players.slice(1))
 }

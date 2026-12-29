@@ -9,7 +9,7 @@ const sent = (data: unknown): unknown => JSON.parse(JSON.stringify(data))
 
 it("takes a round from another window as it is, from its start and later on", () => {
   expect(stateOf(sent(begun))).toEqual(sent(begun))
-  let state = goOutThere(begun)
+  let state = goOutThere(begun, "p1")
   expect(stateOf(sent(state))).toEqual(sent(state))
   for (let i = 0; i < 60; i += 1) state = tickSpotter(state, {})
   expect(stateOf(sent(state))).toEqual(sent(state))
@@ -28,6 +28,8 @@ it("takes nothing that no round could be", () => {
     { people: {} },
   ])
     expect(stateOf({ ...begun, refuge: { ...refuge, ...wrong } })).toBeNull()
+  for (const own of [undefined, { p1: {} }, { p1: { ate: true, talk: 3 } }])
+    expect(stateOf({ ...begun, own })).toBeNull()
   // Out there it is a night.
   const isOut = { ...refuge, phase: "out" }
   expect(stateOf({ ...begun, refuge: isOut })).toBeNull()

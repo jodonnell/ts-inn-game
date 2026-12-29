@@ -10,12 +10,12 @@ export type SpotterScreen =
 
 const Start = ({ links }: Readonly<{ links: Links }>) => (
   <main className="spotter-start">
-    <h1>One walks. One watches.</h1>
+    <h1>One walks. One flies.</h1>
     <p>
-      Four people in a diner need medicine, food and a battery. One goes out for
-      it, and the other flies ahead.
+      Four people in a diner need medicine, food and a battery. One of you goes
+      out for it, and the other flies ahead.
     </p>
-    <a href={links.walk}>I walk, and a friend elsewhere watches</a>
+    <a href={links.walk}>Play with a friend elsewhere</a>
     <a href={links.here}>Try it alone, in two windows</a>
   </main>
 )

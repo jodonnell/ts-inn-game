@@ -67,9 +67,10 @@ const folkIn = (refuge: Refuge): readonly (Folk & Point)[] =>
   })
 
 /** The same where the diner is in this town. Nobody sees them from out there. */
-export const folkAt = ({ refuge, yard }: RefugeState) =>
-  refuge.phase === "out"
-    ? []
-    : folkIn(refuge).map((each) => fromPlan(yard.map, each))
+export const folkAt = (state: RefugeState) =>
+  state.refuge.phase === "out" ? [] : folkInside(state)
+/** Who is in there, also while somebody is out. */
+export const folkInside = ({ refuge, yard }: RefugeState) =>
+  folkIn(refuge).map((each) => fromPlan(yard.map, each))
 export const hearthsAt = ({ refuge, yard }: RefugeState) =>
   hearthsIn(refuge).map((each) => fromPlan(yard.map, each))

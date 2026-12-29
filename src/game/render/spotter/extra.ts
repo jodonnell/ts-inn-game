@@ -11,6 +11,7 @@ import {
 import { DRONE } from "@/src/game/sim/spotter/drone"
 import { soundsIn } from "@/src/game/sim/spotter/gadgets"
 import { GADGETS, gadgetAt, KINDS } from "@/src/game/sim/spotter/places"
+import { walkerOf } from "@/src/game/sim/spotter/seats"
 import type { SpotterState } from "@/src/game/sim/spotter/state"
 import type { Extra } from "@/src/outside/town/render/yardView"
 import { TILE } from "@/src/outside/town/sim/place"
@@ -23,7 +24,7 @@ import { block, join, post } from "@/src/shared/render/shapes"
  * The drone as who walks sees it: over them it is out of their picture, but the light that it
  * throws on the ground is there for them to go after, the wider and weaker the higher it is.
  */
-const createDrone = (material: Material, isShown: boolean) => {
+const createDrone = (material: Material) => {
   const group = new Group()
   const arms = [
     [-0.3, -0.3],
@@ -45,7 +46,6 @@ const createDrone = (material: Material, isShown: boolean) => {
     ]),
   ])
   const body = readyMesh(shape, material, "drone", { casts: true })
-  body.visible = isShown
   const lampShape = new SphereGeometry(0.07, 8, 6)
   const lampLook = new MeshBasicMaterial({ color: 0xff3020 })
   const lamp = new Mesh(lampShape, lampLook)
@@ -61,7 +61,13 @@ const createDrone = (material: Material, isShown: boolean) => {
   let at: Readonly<{ x: number; y: number; up: number }> | null = null
   return {
     group,
-    show({ x, y, up }: SpotterState["hunt"]["drone"], seconds: number) {
+    /** `isShown` says whether it is over who looks, and not flown by them. */
+    show(
+      { x, y, up }: SpotterState["hunt"]["drone"],
+      seconds: number,
+      isShown: boolean,
+    ) {
+      body.visible = isShown
       const share = at && isShown ? 1 - Math.exp(-9 * seconds) : 1
       const from = at ?? { x, y, up }
       at = {
@@ -86,12 +92,12 @@ const createDrone = (material: Material, isShown: boolean) => {
   }
 }
 
-/** `isWalker` says who looks: whoever flies the drone never sees it. */
+/** Of who looks this is the id: whoever flies the drone never sees it. */
 export const createSpotterExtra =
-  (isWalker: boolean) =>
+  (id: string) =>
   (material: Material): Extra => {
     const group = new Group()
-    const drone = createDrone(material, isWalker)
+    const drone = createDrone(material)
     group.add(drone.group)
     const ring = new RingGeometry(0.62, 0.74, 28).rotateX(-Math.PI / 2)
     const glow = new MeshBasicMaterial({
@@ -110,8 +116,7 @@ export const createSpotterExtra =
       show(state, seconds) {
         const spotted = state as SpotterState
         const { hunt, yard, refuge } = spotted
-        drone.show(hunt.drone, seconds)
-        // It waits over the roof of the diner.
+        drone.show(hunt.drone, seconds, walkerOf(spotted) === id)
         drone.group.visible = refuge.phase === "out"
         // What sounds has rings go out from it over the ground.
         const sounding = soundsIn(spotted)

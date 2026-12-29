@@ -1,13 +1,13 @@
 import type { TwistedId } from "@/src/outside/combat/sim/yard/arena"
 import type { Yard } from "@/src/outside/combat/sim/yard/state"
 import type { Point } from "@/src/shared/sim/places"
-import type { RefugeState } from "@/src/game/sim/refuge/state"
+import type { Refuge, RefugeState } from "@/src/game/sim/refuge/state"
 import type { Drone } from "./drone"
 
 /*
  * A game of its own, to try out: the few who hold out in the diner need things, as in the
- * refuge. One goes out for them, through a town that changes, and is hunted. The other sees it
- * from a drone and tells them where to go. It is never saved.
+ * refuge. Whoever says so at the door goes out for them, through a town that changes, and is hunted. The other sees it
+ * from a drone, which they fly from a desk in there, and tells them where to go. It is never saved.
  */
 
 export type Trace = Point & Readonly<{ at: number }>
@@ -30,7 +30,15 @@ export type Hunt = Readonly<{
   drone: Drone
 }>
 
+/** What is each one's own in the diner, where both may talk to somebody at once. */
+export type Own = Pick<Refuge, "ate" | "talk" | "shot">
+
 /** The map says where each of its places is now. */
 export type TwistedYard = Yard & Readonly<{ map: TwistedId }>
 export type SpotterState = RefugeState &
-  Readonly<{ yard: TwistedYard; hunt: Hunt }>
+  Readonly<{
+    yard: TwistedYard
+    hunt: Hunt
+    /** By player id. What of it is in `refuge` too isn't used there: see seats.ts. */
+    own: Readonly<Record<string, Own>>
+  }>

@@ -1,8 +1,11 @@
-import { goOutside, homeFrom } from "@/src/game/sim/refuge/trip"
 import { inTown } from "@/src/game/sim/refuge/places"
-import { REFUGE } from "@/src/outside/town/sim/map/refuge"
+import { goOutside, homeFrom } from "@/src/game/sim/refuge/trip"
+import { freshFighter } from "@/src/outside/combat/sim/yard/create"
+import { STATION } from "@/src/outside/town/sim/map/twisted"
+import { mapOf } from "@/src/outside/town/sim/theMap"
 import { beginDrone } from "./drone"
 import { HUNT } from "./numbers"
+import { asOne, silent, walkerOf, withWalker } from "./seats"
 import type { Hunt, SpotterState } from "./state"
 
 /* The walker's way out of the diner and back: as in the refuge, but into a town that changes. */
@@ -13,17 +16,29 @@ export const freshHunt = (now: number): Omit<Hunt, "drone"> => ({
   ...{ between: 0, shiftsFrom: now + HUNT.shifts.first },
 })
 
-export const goOutThere = (state: SpotterState): SpotterState => {
-  const out = goOutside(state)
-  const [{ id }] = state.players
-  const { yard, town, refuge, hunt, step } = out
+/** These are at the desk that the drone is flown from, in the diner. */
+export const atDesk = (
+  state: SpotterState,
+  ...ids: readonly string[]
+): SpotterState => {
+  const { yard } = state
+  const fighters = { ...yard.fighters }
+  for (const id of ids) fighters[id] = freshFighter(inTown(yard.map, STATION))
+  return { ...state, yard: { ...yard, fighters } }
+}
+
+/** This one goes out, and the other one flies. */
+export const goOutThere = (before: SpotterState, id: string): SpotterState => {
+  const state = withWalker(before, id)
+  const out = goOutside(asOne(state, id))
+  const { yard, town, refuge, step } = out
   const { hunters: _, cars: __, ...night } = town!.night!
   void [_, __]
   const walker = yard.fighters[id]
   const { hearts, outdoors } = HUNT
   const long = refuge.machine === "dead" ? outdoors.bad : outdoors.clean
   return {
-    ...out,
+    ...{ ...out, players: state.players, own: silent(state.own) },
     yard: {
       ...{ ...yard, foes: {} },
       fighters: {
@@ -31,16 +46,25 @@ export const goOutThere = (state: SpotterState): SpotterState => {
       },
     },
     town: { ...town!, night: { ...night, outdoors: { [id]: long } } },
-    hunt: { ...hunt, ...freshHunt(step) },
+    hunt: {
+      ...freshHunt(step),
+      drone: beginDrone(mapOf(yard.map).home.starts[0]),
+    },
   }
 }
 
-/** The drone comes home with them, for the pilot to see what becomes of it all. */
 export const comeHome = (
   state: SpotterState,
   how: "home" | "fell",
 ): SpotterState => {
-  const home = homeFrom(state, how)
-  const drone = beginDrone(inTown(state.yard.map, REFUGE.middle))
-  return { ...home, hunt: { ...freshHunt(home.step), drone } }
+  const { players, hunt } = state
+  const home = homeFrom(asOne(state, walkerOf(state)), how)
+  const { drone } = hunt
+  return atDesk(
+    {
+      ...{ ...home, players, hunt: { ...freshHunt(home.step), drone } },
+      own: Object.fromEntries(players.map(({ id }) => [id, { ate: false }])),
+    },
+    ...players.slice(1).map(({ id }) => id),
+  )
 }
