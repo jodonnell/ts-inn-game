@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest"
-import { beginSpotter } from "@/src/game/sim/spotter/begin"
 import { DRONE } from "@/src/game/sim/spotter/drone"
 import { hunterAt, type HunterId } from "@/src/game/sim/spotter/hunters"
 import { GADGETS, gadgetAt } from "@/src/game/sim/spotter/places"
@@ -8,9 +7,10 @@ import { tickSpotter } from "@/src/game/sim/spotter/tick"
 import { farBetween } from "@/src/outside/combat/sim/yard/geometry"
 import { CROSSINGS } from "@/src/outside/town/sim/map/twisted"
 import { NO_INPUT } from "@/src/shared/sim/input"
+import { beginOut } from "./out"
 
 const TILE = 3200
-const begun = beginSpotter({ seed: 5, players: ["p1", "p2"] })
+const begun = beginOut()
 const from = CROSSINGS[4]
 const EAST = 0
 /** One who hunts on a lane and looks along it, the drone so far that way, and the walker too, if they are there. */

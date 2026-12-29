@@ -32,7 +32,9 @@ type InReach = Readonly<
 >
 /** What the pilot would search or set off from there: whatever is nearest. */
 export const inReach = (state: SpotterState): InReach | undefined => {
-  const { hunt, yard } = state
+  const { hunt, yard, refuge } = state
+  // All of it is asleep while nobody is out there.
+  if (refuge.phase !== "out") return undefined
   const { drone } = hunt
   if (drone.up > DRONE.reachesFrom) return undefined
   const gadget = gadgetBy(yard.map, drone)

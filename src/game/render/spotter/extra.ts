@@ -10,23 +10,14 @@ import {
 } from "three"
 import { DRONE } from "@/src/game/sim/spotter/drone"
 import { soundsIn } from "@/src/game/sim/spotter/gadgets"
-import { GADGETS, gadgetAt, KINDS, lootAt } from "@/src/game/sim/spotter/places"
-import { HUNT } from "@/src/game/sim/spotter/numbers"
+import { GADGETS, gadgetAt, KINDS } from "@/src/game/sim/spotter/places"
 import type { SpotterState } from "@/src/game/sim/spotter/state"
 import type { Extra } from "@/src/outside/town/render/yardView"
 import { TILE } from "@/src/outside/town/sim/place"
-import { readyMesh, SHADED } from "@/src/shared/render/readyMesh"
+import { readyMesh } from "@/src/shared/render/readyMesh"
 import { block, join, post } from "@/src/shared/render/shapes"
 
-/* What the town has besides in this game: the drone, what is to be fetched, and what makes a noise. */
-
-/** An old suitcase, large enough to be told from what else lies about. */
-const caseOf = () =>
-  join([
-    block({ x: -0.42, z: -0.2, width: 0.84, depth: 0.4 }, 0, 0.55, 0xc8452e),
-    block({ x: -0.3, z: -0.21, width: 0.1, depth: 0.42 }, 0, 0.56, 0xf0d9a0, 0),
-    block({ x: 0.2, z: -0.21, width: 0.1, depth: 0.42 }, 0, 0.56, 0xf0d9a0, 0),
-  ])
+/* What the town has besides in this game: the drone, and what makes a noise. */
 
 /**
  * The drone as who walks sees it: over them it is out of their picture, but the light that it
@@ -102,19 +93,10 @@ export const createSpotterExtra =
     const group = new Group()
     const drone = createDrone(material, isWalker)
     group.add(drone.group)
-    const shape = caseOf()
     const ring = new RingGeometry(0.62, 0.74, 28).rotateX(-Math.PI / 2)
     const glow = new MeshBasicMaterial({
       ...{ transparent: true, depthWrite: false, blending: AdditiveBlending },
       color: 0x8a5a18,
-    })
-    const things = Array.from({ length: HUNT.loot }, () => {
-      const one = new Group()
-      const light = new Mesh(ring, glow)
-      light.position.y = 0.05
-      one.add(readyMesh(shape, material, "case", SHADED), light)
-      group.add(one)
-      return one
     })
     const waves = GADGETS.map(() => {
       const look = glow.clone()
@@ -125,17 +107,12 @@ export const createSpotterExtra =
     })
     return {
       group,
-      show(state, seconds, isSeen) {
+      show(state, seconds) {
         const spotted = state as SpotterState
-        const { hunt, yard } = spotted
+        const { hunt, yard, refuge } = spotted
         drone.show(hunt.drone, seconds)
-        things.forEach((thing, i) => {
-          const at =
-            i < hunt.loot.length ? lootAt(yard.map, hunt.loot[i]) : undefined
-          thing.visible = at !== undefined && isSeen(at)
-          if (at) thing.position.set(at.x / TILE, 0, at.y / TILE)
-          thing.updateMatrixWorld(true)
-        })
+        // It waits over the roof of the diner.
+        drone.group.visible = refuge.phase === "out"
         // What sounds has rings go out from it over the ground.
         const sounding = soundsIn(spotted)
         waves.forEach(({ one, look }, i) => {
@@ -153,7 +130,7 @@ export const createSpotterExtra =
       dispose() {
         drone.dispose()
         for (const { look } of waves) look.dispose()
-        for (const each of [shape, ring, glow]) each.dispose()
+        for (const each of [ring, glow]) each.dispose()
       },
     }
   }

@@ -3,15 +3,14 @@ import {
   isId,
   isRecord,
   isStep,
-  keyOf,
   listOf,
   recordOf,
   whole,
 } from "@/src/shared/sim/is"
 import { isWeather } from "@/src/shared/sim/weather"
+import { isRefuge } from "@/src/game/sim/refuge/check"
 import { DRONE, type Drone } from "./drone"
-import { HUNT } from "./numbers"
-import { GADGETS, HIDES } from "./places"
+import { GADGETS } from "./places"
 import type { Hunt, SpotterState, Trace } from "./state"
 
 /* Whether data from the other window is a round. */
@@ -27,9 +26,6 @@ const isLookedInto = recordOf<Hunt["known"][string]>({
   ...{ shown: whole(0, 100), took: whole(0, 1000) },
 })
 const isHunt = recordOf<Hunt>({
-  phase: keyOf<Hunt["phase"]>({ out: 0, home: 0, lost: 0 }),
-  loot: (data): data is Hunt["loot"] =>
-    listOf(whole(0, HIDES.length - 1))(data) && data.length <= HUNT.loot,
   rang: (data): data is Hunt["rang"] =>
     isRecord(data) &&
     Object.entries(data).every(
@@ -55,7 +51,11 @@ export const stateOf = (data: unknown): SpotterState | null => {
     arePlayers(data.players) &&
     isYardOfTown(data.yard) &&
     data.yard.map?.startsWith("twisted ") &&
-    isNight(data.town.night) &&
+    isRefuge(data.refuge) &&
+    // It is only a night while one is out there.
+    (data.refuge.phase === "out"
+      ? isNight(data.town.night)
+      : data.town.night === undefined) &&
     isWeather(data.weather) &&
     isHunt(data.hunt)
   return isRound ? (data as unknown as SpotterState) : null

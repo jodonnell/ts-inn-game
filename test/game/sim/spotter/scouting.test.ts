@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest"
-import { beginSpotter } from "@/src/game/sim/spotter/begin"
 import { DRONE } from "@/src/game/sim/spotter/drone"
 import { GADGETS, gadgetAt } from "@/src/game/sim/spotter/places"
 import { inReach, seenIn } from "@/src/game/sim/spotter/scouting"
@@ -8,8 +7,9 @@ import { tickSpotter } from "@/src/game/sim/spotter/tick"
 import { mapOf } from "@/src/outside/town/sim/theMap"
 import { NO_INPUT } from "@/src/shared/sim/input"
 import { middleOf, type Point } from "@/src/shared/sim/places"
+import { beginOut } from "./out"
 
-const begun = beginSpotter({ seed: 5, players: ["p1", "p2"] })
+const begun = beginOut()
 const night = begun.town!.night!
 const { spots } = mapOf(begun.yard.map)
 const spot = spots.find(({ kind }) => kind === "suitcases")!

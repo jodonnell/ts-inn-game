@@ -13,6 +13,7 @@ import {
   toWorld,
 } from "@/src/outside/town/sim/map/twisted"
 import type { Point } from "@/src/shared/sim/places"
+import type { Refuge } from "@/src/game/sim/refuge/state"
 import { HUNT } from "./numbers"
 import type { TwistedYard } from "./state"
 
@@ -27,13 +28,11 @@ import type { TwistedYard } from "./state"
 type Hunter = Readonly<{
   kind: FoeKind
   senses: Sense
-  /** It is there once no more things than this are left to be fetched. */
-  left: number
 }>
 export const HUNTERS = {
-  nose: { kind: "clay", senses: "smells", left: 3 },
-  ears: { kind: "runner", senses: "hears", left: 2 },
-  eyes: { kind: "glazed", senses: "sees", left: 1 },
+  nose: { kind: "clay", senses: "smells" },
+  ears: { kind: "runner", senses: "hears" },
+  eyes: { kind: "glazed", senses: "sees" },
 } as const satisfies Record<string, Hunter>
 export type HunterId = keyof typeof HUNTERS
 export const HUNTER_IDS = Object.keys(HUNTERS) as readonly HunterId[]
@@ -110,18 +109,29 @@ export const hunterAt = (
   }
 }
 
+/** Whether this one is about by now. The later the day, the sooner it comes. */
+export const isDue = (
+  { day, since }: Pick<Refuge, "day" | "since">,
+  id: HunterId,
+  now: number,
+): boolean => {
+  const { comes, sooner } = HUNT
+  const by = Math.max(comes.nose, comes[id] * sooner ** (day - 1))
+  return now - since > by
+}
+
 /** All who hunt by now, again if somebody got rid of them: each comes far from the walker. */
 export const withHunters = (
   yard: TwistedYard,
-  left: number,
+  refuge: Pick<Refuge, "day" | "since">,
   now: number,
 ): TwistedYard => {
   const missing = HUNTER_IDS.filter(
-    (id) => !yard.foes[id] && left <= HUNTERS[id].left,
+    (id) => !yard.foes[id] && isDue(refuge, id, now),
   )
-  if (missing.length === 0 || now <= HUNT.starts) return yard
+  if (missing.length === 0) return yard
   const [walker] = Object.values(yard.fighters)
-  const isFar = (at: Point) => farBetween(at, walker) > HUNT.comes
+  const isFar = (at: Point) => farBetween(at, walker) > HUNT.far
   const crossings = CROSSINGS.filter(isFar)
   const foes = { ...yard.foes }
   for (const id of missing) {

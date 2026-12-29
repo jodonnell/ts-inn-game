@@ -1,16 +1,26 @@
 /* The desk of who watches, and what little who walks is told. */
 
-.spotter-left {
-  position: fixed;
-  top: 1rem;
-  left: 50%;
-  transform: translateX(-50%);
-  color: #f0e2cc;
-  text-shadow: 0 1px 3px #000;
+/* Beside what the drone's own picture says, and in its way */
+.looks-on {
+  pointer-events: none;
 }
-/* It is hurry enough to be hunted. */
-.spotter .town-clock {
-  display: none;
+.looks-on .refuge-needs {
+  right: 0.8rem;
+  left: auto;
+}
+/* Over what the keys do */
+.looks-on .refuge-bag {
+  bottom: 4rem;
+}
+.spotter-desk .air {
+  position: fixed;
+  top: 3.4rem;
+  left: 1rem;
+  font: 1.1rem monospace;
+  color: #b8c8c0;
+}
+.spotter-desk .air[data-is-short="true"] {
+  color: #e2483a;
 }
 .spotter-desk .lines {
   position: fixed;
@@ -113,6 +123,7 @@
   }
 }
 .spotter-desk .keys {
+  max-width: 17rem;
   position: fixed;
   bottom: 1rem;
   left: 1rem;
@@ -130,7 +141,6 @@
   color: #e2483a;
 }
 .spotter-desk button,
-.spotter-end button,
 .spotter-start a {
   padding: 0.5em 0.8em;
   border: 1px solid #7d9088;
@@ -149,7 +159,6 @@
 .spotter-desk .ring:disabled {
   opacity: 0.5;
 }
-.spotter-end,
 .spotter-start {
   position: fixed;
   inset: 0;

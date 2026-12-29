@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest"
-import { beginSpotter } from "@/src/game/sim/spotter/begin"
 import { HUNT } from "@/src/game/sim/spotter/numbers"
-import { lootAt } from "@/src/game/sim/spotter/places"
+import { reachableIn } from "@/src/outside/town/sim/reachable"
+import { spotBeside } from "@/src/outside/town/sim/searching"
+import { mapOf } from "@/src/outside/town/sim/theMap"
 import { shifted } from "@/src/game/sim/spotter/shift"
 import type { SpotterState } from "@/src/game/sim/spotter/state"
 import { tickSpotter } from "@/src/game/sim/spotter/tick"
@@ -14,15 +15,19 @@ import {
   worldAreas,
 } from "@/src/outside/town/sim/map/twisted"
 import { hunterOf } from "@/src/outside/town/sim/hunters"
+import { NO_INPUT } from "@/src/shared/sim/input"
 import type { Point, Rect } from "@/src/shared/sim/places"
+import { beginOut } from "./out"
 
-const begun = beginSpotter({ seed: 5, players: ["p1", "p2"] })
+const begun = beginOut()
 const middle = CROSSINGS[5]
 const at = (state: SpotterState, { x, y }: Point): SpotterState => {
   const { yard } = state
   const p1 = { ...yard.fighters.p1, x: Math.round(x), y: Math.round(y) }
   return { ...state, yard: { ...yard, foes: {}, fighters: { p1 } } }
 }
+const fighterAt = (state: SpotterState, to: Point) =>
+  at(state, to).yard.fighters.p1
 const played = (state: SpotterState, steps: number): SpotterState =>
   steps === 0 ? state : played(tickSpotter(state, {}), steps - 1)
 const farFrom = ({ x, y, width, height }: Rect, to: Point) =>
@@ -31,6 +36,26 @@ const farFrom = ({ x, y, width, height }: Rect, to: Point) =>
     Math.max(y - to.y, 0, to.y - y - height),
   )
 const { first, between } = HUNT.shifts
+
+/** The walker beside something that they have opened, with this in it. */
+const beside = (state: SpotterState): SpotterState => {
+  const map = mapOf(state.yard.map)
+  const spot = map.spots.find(({ id }) => id.startsWith("ambulance"))!
+  const { night } = state.town!
+  const near = reachableIn(map).find(
+    (each) => spotBeside(map, night!, fighterAt(state, each))?.id === spot.id,
+  )!
+  const there = at(state, near)
+  const opened = {
+    ...night!,
+    lies: { ...night!.lies, [spot.id]: ["tins" as const] },
+    uncovered: { [spot.id]: { shown: 1, took: 0 } },
+    searches: {
+      p1: { spot: spot.id, since: state.step, stands: true as const },
+    },
+  }
+  return { ...there, town: { ...there.town!, night: opened } }
+}
 
 describe("a town that changes", () => {
   it("moves most of its places while the walker is on the ways between them", () => {
@@ -70,10 +95,11 @@ describe("a town that changes", () => {
     const once = played(state, between + 2)
     const { shiftsFrom } = once.hunt
     expect(shiftsFrom).toBeGreaterThan(once.step + 100)
-    const taking = at(once, lootAt(once.yard.map, once.hunt.loot[0]))
-    expect(tickSpotter(taking, {}).hunt.shiftsFrom).toBeLessThanOrEqual(
-      once.step + 1,
-    )
+    const taking = beside(once)
+    expect(
+      tickSpotter(taking, { p1: { ...NO_INPUT, choice: "take 0" } }).hunt
+        .shiftsFrom,
+    ).toBeLessThanOrEqual(once.step + 1)
   })
 
   it("takes along who hunts, if they are in what moves", () => {

@@ -1,20 +1,22 @@
-import { farBetween } from "@/src/outside/combat/sim/yard/geometry"
-import { isInDoor } from "@/src/outside/town/sim/leaving"
+import { isBack, tickIndoors } from "@/src/game/sim/refuge/tick"
+import { stepLeaving } from "@/src/outside/town/sim/leaving"
 import { blockAt } from "@/src/outside/town/sim/map/twisted"
+import { NIGHT } from "@/src/outside/town/sim/numbers"
+import { whatIn } from "@/src/outside/town/sim/packing"
 import { stepStreet } from "@/src/outside/town/sim/stepStreet"
 import { mapOf } from "@/src/outside/town/sim/theMap"
 import type { Inputs } from "@/src/shared/sim/input"
 import { baited } from "./baiting"
 import { stepDrone } from "./drone"
 import { lured, rangWith } from "./gadgets"
-import { roaming, withHunters } from "./hunters"
+import { isDue, roaming, withHunters } from "./hunters"
 import { pilotOf } from "./input"
 import { HUNT } from "./numbers"
-import { lootAt } from "./places"
 import { inReach, scouted } from "./scouting"
 import { following, withScent } from "./scent"
 import { goneAlong, shifted, trailAlong } from "./shift"
 import type { SpotterState, TwistedYard } from "./state"
+import { comeHome, goOutThere } from "./trip"
 
 /** It flies also once all is over, as whoever flies it is shown it at once: see droneForesight.ts. */
 const withDrone = (state: SpotterState, inputs: Inputs): SpotterState => {
@@ -50,16 +52,18 @@ const withShift = (
   }
 }
 
+/** How much the walker has in the backpack. */
+const carried = (state: SpotterState, night = state.town!.night!) =>
+  whatIn(night.packs[state.players[0].id] ?? []).length
+
 export const tickSpotter = (
   before: SpotterState,
   inputs: Inputs,
 ): SpotterState => {
   const now = before.step + 1
   const state = withDrone(before, inputs)
-  const { hunt } = state
-  if (hunt.phase !== "out") return { ...state, step: now }
-  if (state.yard.phase.kind === "lost")
-    return { ...state, step: now, hunt: { ...hunt, phase: "lost" } }
+  const { hunt, refuge } = state
+  if (refuge.phase !== "out") return tickIndoors(state, inputs, goOutThere)
   const map = mapOf(state.yard.map)
   const { yard: led, trails } = following(state)
   const stepped = stepStreet(
@@ -68,32 +72,32 @@ export const tickSpotter = (
       yard: roaming(baited(state, led), state.step),
       night: state.town!.night!,
     },
-    ...([state.step, inputs, hunt.loot.length <= HUNT.edgy] as const),
+    ...([state.step, inputs, isDue(refuge, "eyes", now)] as const),
   )
   const asked = isAsking(state, inputs) ? inReach(state) : undefined
   const rang = rangWith(state, asked?.gadget)
   const yard = lured(
-    withHunters(stepped.yard as TwistedYard, hunt.loot.length, now),
+    withHunters(stepped.yard as TwistedYard, refuge, now),
     rang,
     now,
   )
   const [walker] = Object.values(yard.fighters)
-  const loot = hunt.loot.filter(
-    (each) => farBetween(lootAt(yard.map, each), walker) > HUNT.takes,
-  )
-  const isTaken = loot.length < hunt.loot.length
-  const isHome = loot.length === 0 && isInDoor(map.home, walker)
+  const leaving = stepLeaving(map, { yard, night: stepped.night })
+  const night = { ...stepped.night, ...leaving.night }
+  const isTaken = carried(state, night) > carried(state)
   const next: SpotterState = {
     ...{ ...state, step: now, yard },
-    town: { ...state.town!, night: stepped.night },
+    town: { ...state.town!, night },
     hunt: {
       ...{ ...hunt, ...scouted(state, asked?.spot), rang, trails },
-      ...{ phase: isHome ? "home" : "out" },
-      loot: isTaken ? loot : hunt.loot,
       scent: withScent(hunt.scent, walker, now),
       // It changes as soon as they are on their way again.
       shiftsFrom: isTaken ? Math.min(hunt.shiftsFrom, now) : hunt.shiftsFrom,
     },
   }
-  return isHome ? next : withShift(next, now)
+  if (yard.phase.kind === "lost")
+    return now - yard.phase.since >= NIGHT.lost ? comeHome(next, "fell") : next
+  return isBack(map, walker, leaving.goIn)
+    ? comeHome(next, "home")
+    : withShift(next, now)
 }

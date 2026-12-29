@@ -1,18 +1,33 @@
 import { expect, type Page } from "@playwright/test"
+import { inTown } from "@/src/game/sim/refuge/places"
+import { beginSpotter } from "@/src/game/sim/spotter/begin"
 import { GADGETS, gadgetAt } from "@/src/game/sim/spotter/places"
+import type { SpotterState } from "@/src/game/sim/spotter/state"
+import { goOutThere } from "@/src/game/sim/spotter/trip"
+import { REFUGE } from "@/src/outside/town/sim/map/refuge"
 import { mapOf } from "@/src/outside/town/sim/theMap"
-import { middleOf } from "@/src/shared/sim/places"
+import { middleOf, type Point } from "@/src/shared/sim/places"
 import { test } from "../helpers/drawing"
 
 /* The game in which one walks and the other watches, in two windows. */
 
+const begin = () => beginSpotter({ seed: 7, players: ["p1", "p2"] })
+/** The walker right there in the diner, of which this is in tiles of the plan. */
+const beside = (state: SpotterState, spot: Point): SpotterState => {
+  const { yard } = state
+  const p1 = { ...yard.fighters.p1, ...inTown(yard.map, spot) }
+  return { ...state, yard: { ...yard, fighters: { p1 } } }
+}
 const HOME = GADGETS.findIndex(({ id }) => id === "diner")
 const open = async (page: Page, seat: 1 | 2) =>
   page.goto(`/?event=spotter&e2e=1&seat=${seat}`)
 const state = (page: Page) =>
   page.evaluate(() => window.__spotterTestApi!.getState())
 
-const openBoth = async (page: Page) => {
+const openBoth = async (page: Page, first = goOutThere(begin())) => {
+  await page.addInitScript((state) => {
+    window.__spotterTestBegin = () => state
+  }, first)
   const watcher = await page.context().newPage()
   await open(page, 1)
   await expect(page.getByText("Nobody is watching yet")).toBeVisible()
@@ -56,7 +71,7 @@ test("one flies a drone up and about, also in the other's game", async ({
 }) => {
   const watcher = await openBoth(page)
   await watcher.bringToFront()
-  await expect(watcher.getByRole("heading")).toContainText("DRONE")
+  await expect(watcher.getByRole("heading", { name: "DRONE" })).toBeVisible()
   const droneIn = async (each: Page) => (await state(each)).hunt.drone
   const before = await droneIn(page)
   await watcher.keyboard.down("Space")
@@ -67,6 +82,30 @@ test("one flies a drone up and about, also in the other's game", async ({
   await watcher.keyboard.down("a")
   await expect.poll(async () => (await droneIn(page)).x).toBeLessThan(before.x)
   await watcher.keyboard.up("a")
+})
+
+test("both hear what somebody needs, and only the walker answers", async ({
+  page,
+}) => {
+  const watcher = await openBoth(page, beside(begin(), REFUGE.sickbed))
+  await page.bringToFront()
+  await page.keyboard.press("e")
+  await expect(page.getByRole("button", { name: "Later" })).toBeVisible()
+  await expect(watcher.getByText(/Everybody whispers/)).toBeVisible()
+  await expect(watcher.getByRole("button", { name: "Later" })).toHaveCount(0)
+})
+
+test("the walker goes out by the door, and who watches has the list", async ({
+  page,
+}) => {
+  const watcher = await openBoth(page, beside(begin(), REFUGE.door))
+  await page.bringToFront()
+  await page.keyboard.press("e")
+  await page.getByRole("button", { name: "Go out" }).click()
+  await expect.poll(async () => (await state(watcher)).refuge.phase).toBe("out")
+  await expect(watcher.getByText("Toby: medicine")).toBeVisible()
+  await expect(watcher.getByText("THEIR AIR")).toBeVisible()
+  await expect(page.getByText("Toby: medicine")).toHaveCount(0)
 })
 
 test("who watches sees the walker go", async ({ page }) => {

@@ -1,14 +1,7 @@
 import { describe, expect, it } from "vitest"
-import { beginSpotter } from "@/src/game/sim/spotter/begin"
 import { soundsIn } from "@/src/game/sim/spotter/gadgets"
 import { HUNT } from "@/src/game/sim/spotter/numbers"
-import {
-  GADGETS,
-  gadgetAt,
-  HIDES,
-  KINDS,
-  lootAt,
-} from "@/src/game/sim/spotter/places"
+import { GADGETS, gadgetAt, KINDS } from "@/src/game/sim/spotter/places"
 import type { SpotterState } from "@/src/game/sim/spotter/state"
 import { tickSpotter } from "@/src/game/sim/spotter/tick"
 import type { Sense } from "@/src/outside/combat/sim/raid/state"
@@ -19,11 +12,12 @@ import { reachableIn, SQUARE } from "@/src/outside/town/sim/reachable"
 import { mapOf } from "@/src/outside/town/sim/theMap"
 import { NO_INPUT } from "@/src/shared/sim/input"
 import type { Point } from "@/src/shared/sim/places"
+import { beginOut } from "./out"
 
 const TILE = 3200
 /** Too far off for the drone itself to be noticed */
 const BESIDE = HUNT.bait.heard + TILE
-const begun = beginSpotter({ seed: 5, players: ["p1", "p2"] })
+const begun = beginOut()
 const { map } = begun.yard
 const pressed = { ...NO_INPUT, interactPressed: true }
 const indexOf = (kind: string) =>
@@ -50,13 +44,10 @@ const near = (state: SpotterState, at: Point) =>
   Math.hypot(goesTo(state)!.x - at.x, goesTo(state)!.y - at.y) < 1
 
 describe("what makes a noise from afar", () => {
-  it("is of several kinds, each to be got to, as is all that can lie about", () => {
+  it("is of several kinds, each to be got to", () => {
     expect(new Set(GADGETS.map(({ kind }) => kind)).size).toBeGreaterThan(3)
     const all = reachableIn(mapOf(map))
-    const spots = [
-      ...GADGETS.map((_, i) => gadgetAt(map, i)),
-      ...HIDES.map((_, i) => lootAt(map, i)),
-    ]
+    const spots = GADGETS.map((_, i) => gadgetAt(map, i))
     spots.forEach((spot, i) => {
       const isReached = all.some(
         (each) => Math.hypot(each.x - spot.x, each.y - spot.y) < SQUARE,

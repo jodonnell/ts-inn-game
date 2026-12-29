@@ -1,9 +1,12 @@
 import { useMemo, useSyncExternalStore } from "react"
+import type { RefugeControls } from "@/src/game/session/refuge/refugeControls"
 import { restsFor } from "@/src/game/sim/spotter/gadgets"
-import { HUNT } from "@/src/game/sim/spotter/numbers"
 import { GADGETS } from "@/src/game/sim/spotter/places"
 import { inReach } from "@/src/game/sim/spotter/scouting"
 import type { SpotterState } from "@/src/game/sim/spotter/state"
+import { Needs, RefugeOver } from "@/src/game/ui/refuge/RefugeOver"
+import { clockOf } from "@/src/outside/town/sim/clock"
+import { mapOf } from "@/src/outside/town/sim/theMap"
 import {
   StreetYardHud,
   type StreetPlaying,
@@ -18,14 +21,15 @@ export type SpotterPlaying = Readonly<{
   yard: StreetPlaying
   now: () => SpotterState
   watch: (listener: (state: SpotterState) => void) => () => void
+  /** What the walker answers with in the diner. It is missing for who flies. */
+  controls?: RefugeControls
   /** Sets off what is by the drone. It is missing for who walks. */
   setOff?: () => void
   again: () => void
 }>
 
 type Shown = Readonly<{
-  phase: string
-  left: number
+  isOut: boolean
   high: number
   map: string
   gadget?: string
@@ -35,20 +39,27 @@ type Shown = Readonly<{
   known: string
   /** In seconds */
   wait: number
+  air: number | null
 }>
+const airOf = ({ yard, town, players }: SpotterState): number | null => {
+  const night = town?.night
+  if (!night) return null
+  const clock = clockOf(mapOf(yard.map), { yard, night }, players[0].id)
+  return clock && Math.ceil(clock.left / STEPS_PER_SECOND)
+}
 const createShown = (now: () => SpotterState) => {
   let last: Shown | null = null
   return (): Shown => {
     const state = now()
-    const { hunt, yard } = state
+    const { hunt, yard, refuge } = state
     const near = inReach(state)
     const gadget = GADGETS.find(({ id }) => id === near?.gadget)
-    const { lies } = state.town!.night!
+    const lies = state.town?.night?.lies ?? {}
     const known = Object.entries(hunt.known).map(
       ([id, { shown }]) => `${id} ${shown} ${lies[id]}`,
     )
     const next: Shown = {
-      ...{ phase: hunt.phase, left: hunt.loot.length, map: yard.map },
+      ...{ isOut: refuge.phase === "out", map: yard.map, air: airOf(state) },
       ...{ high: heightOf(hunt.drone), gadget: gadget?.id },
       ...{ spot: near?.spot, known: `${hunt.scouts} ${known}` },
       wait: gadget ? Math.ceil(restsFor(state, gadget) / STEPS_PER_SECOND) : 0,
@@ -64,46 +75,27 @@ const createShown = (now: () => SpotterState) => {
 }
 
 export const SpotterApp = ({
-  playing: { yard, now, watch, setOff, again },
+  playing: { yard, now, watch, controls, setOff, again },
 }: Readonly<{ playing: SpotterPlaying }>) => {
   const words = useMemo(() => createWords("en"), [])
   const getShown = useMemo(() => createShown(now), [now])
-  const { phase, left, wait, high, gadget, spot } = useSyncExternalStore(
+  const { isOut, wait, high, gadget, spot, air } = useSyncExternalStore(
     watch,
     getShown,
   )
+  const { pictures } = yard
   return (
-    <div className="ui spotter" lang="en">
+    <div className={`ui spotter refuge ${isOut ? "" : "at-home"}`} lang="en">
       {setOff ? (
-        <Desk
-          {...{
-            pictures: yard.pictures,
-            now,
-            high,
-            gadget,
-            spot,
-            wait,
-            setOff,
-          }}
-        />
+        <Desk {...{ pictures, now, high, air, gadget, spot, wait, setOff }} />
       ) : (
         <StreetYardHud locale="en" words={words} playing={yard} />
       )}
-      <p className="spotter-left" role="status">
-        {left > 0
-          ? `Suitcases: ${HUNT.loot - left} of ${HUNT.loot}`
-          : setOff
-            ? "Get them home"
-            : "Get home"}
-      </p>
-      {phase !== "out" && (
-        <section className="spotter-end" role="dialog" aria-label="The end">
-          <h1>{phase === "home" ? "Home." : "It got you."}</h1>
-          <button type="button" onClick={again}>
-            Again
-          </button>
-        </section>
-      )}
+      <div className={`yard-hud refuge-over ${setOff ? "looks-on" : ""}`}>
+        {/* Out there only the pilot has the list with them. */}
+        {isOut && setOff && <Needs refuge={now().refuge} />}
+        <RefugeOver {...{ pictures, controls, now, watch, again }} />
+      </div>
     </div>
   )
 }

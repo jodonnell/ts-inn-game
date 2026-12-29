@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest"
-import { beginSpotter } from "@/src/game/sim/spotter/begin"
 import { HUNT } from "@/src/game/sim/spotter/numbers"
 import type { SpotterState } from "@/src/game/sim/spotter/state"
 import { tickSpotter } from "@/src/game/sim/spotter/tick"
@@ -11,14 +10,23 @@ import {
   isWoods,
 } from "@/src/outside/town/sim/map/twisted"
 import type { Point } from "@/src/shared/sim/places"
+import { beginOut } from "./out"
 
 const TILE = 3200
-const begun = beginSpotter({ seed: 5, players: ["p1", "p2"] })
-const late: SpotterState = { ...begun, step: HUNT.starts + 1000 }
-const left = (many: number, state = late): SpotterState => ({
-  ...state,
-  hunt: { ...state.hunt, loot: state.hunt.loot.slice(0, many) },
+const out = beginOut()
+/** They went out some time ago, for a trail to be older than that. */
+const begun: SpotterState = {
+  ...{ ...out, step: 1000, refuge: { ...out.refuge, since: 1000 } },
+}
+/** So long after the walker went out, on that day. */
+const after = (steps: number, day = 1): SpotterState => ({
+  ...begun,
+  step: begun.step + steps,
+  refuge: { ...begun.refuge, day },
 })
+const { comes } = HUNT
+const late = after(comes.nose + 1)
+const latest = after(comes.eyes + 1)
 /** What is true of it in each step, as nobody moves whom it could find. */
 const watched = <T>(
   start: SpotterState,
@@ -54,20 +62,29 @@ const withTrail = (nose: Point, trail: readonly Point[]): SpotterState => {
 }
 
 describe("who hunts", () => {
-  it("is the nose at first, and one more for each thing that is taken", () => {
+  it("is nobody at first, then the nose, and later the ears and the eyes", () => {
     const who = (state: SpotterState) =>
-      Object.values(watched(state, 2, ({ yard }) => yard.foes)[1])
+      Object.values(tickSpotter(state, {}).yard.foes)
         .map(({ mind }) => mind?.senses)
         .toSorted()
-    expect(who(left(3))).toEqual(["smells"])
-    expect(who(left(2))).toEqual(["hears", "smells"])
-    expect(who(left(1))).toEqual(["hears", "sees", "smells"])
+    expect(who(after(comes.nose - 2))).toEqual([])
+    expect(who(late)).toEqual(["smells"])
+    expect(who(after(comes.ears + 1))).toEqual(["hears", "smells"])
+    expect(who(latest)).toEqual(["hears", "sees", "smells"])
+  })
+
+  it("is there sooner on the second day, but never at once", () => {
+    const many = (state: SpotterState) =>
+      Object.keys(tickSpotter(state, {}).yard.foes).length
+    const middle = comes.ears - 100
+    expect(many(after(middle, 2))).toBeGreaterThan(many(after(middle, 1)))
+    expect(many(after(comes.nose - 2, 2))).toBe(0)
   })
 
   it("comes far from the walker", () => {
-    const { yard } = tickSpotter(left(1), {})
+    const { yard } = tickSpotter(latest, {})
     for (const foe of Object.values(yard.foes))
-      expect(farBetween(foe, yard.fighters.p1)).toBeGreaterThan(HUNT.comes)
+      expect(farBetween(foe, yard.fighters.p1)).toBeGreaterThan(HUNT.far)
   })
 })
 
@@ -127,7 +144,7 @@ describe("a trail", () => {
         fighters: { p1: { ...p1, x: p1.x + by * TILE } },
       },
     })
-    let state: SpotterState = { ...begun, step: 0 }
+    let state: SpotterState = begun
     for (let i = 0; i < 40; i += 1) state = tickSpotter(moved(state, i / 5), {})
     const { scent } = state.hunt
     expect(scent.length).toBeGreaterThan(2)
@@ -139,7 +156,7 @@ describe("a trail", () => {
 
 describe("the others", () => {
   it("get to the next crossing before they think of another", () => {
-    const eyes = watched(left(1), 600, ({ yard }) => yard.foes.eyes)
+    const eyes = watched(latest, 600, ({ yard }) => yard.foes.eyes)
     const been = CROSSINGS.filter((each) =>
       eyes.some((at) => farBetween(at, each) < 2 * TILE),
     )
@@ -147,7 +164,7 @@ describe("the others", () => {
   })
 
   it("keep to where they are at home: the ears to places, the eyes to lanes", () => {
-    const steps = watched(left(1), 1200, ({ yard }) => yard)
+    const steps = watched(latest, 600, ({ yard }) => yard)
     const eyes = steps.map(({ foes }) => isOnLane(foes.eyes))
     expect(share(eyes)).toBeGreaterThan(0.8)
     const been = new Set(

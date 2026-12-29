@@ -7,6 +7,7 @@ import type { SpotterState } from "@/src/game/sim/spotter/state"
 import { BLOCKS, toWorld } from "@/src/outside/town/sim/map/twisted"
 import { mapOf } from "@/src/outside/town/sim/theMap"
 import type { StreetPlaying } from "@/src/outside/town/ui/StreetYardHud"
+import { clockText } from "@/src/outside/town/ui/townHud"
 import { townWordsOf } from "@/src/outside/town/ui/townWords"
 import type { ScreenPoint } from "@/src/shared/render/camera"
 import { middleOf, type Point } from "@/src/shared/sim/places"
@@ -25,6 +26,9 @@ const SENSES = { smells: "SMELLS", hears: "HEARS", sees: "SEES" } as const
 const LOOT_WORDS = townWordsOf("en").loot
 /** So near to the edge of the window the friend is shown who is beyond it, in pixels. */
 const EDGE = 34
+
+/** With so few seconds of air left it is time to be home. */
+const SHORT = 45
 
 /** At the top it is so many meters up. */
 const METERS = 120
@@ -45,6 +49,8 @@ export type DeskProps = Readonly<{
   now: () => SpotterState
   /** How high it is, in meters. */
   high: number
+  /** How long the walker can still be outdoors, in seconds, while they are out. */
+  air: number | null
   /** What can be set off from here, if anything, and for how many seconds it still rests. */
   gadget?: string
   wait: number
@@ -57,6 +63,7 @@ export const Desk = ({
   pictures,
   now,
   high,
+  air,
   gadget,
   wait,
   spot,
@@ -169,6 +176,11 @@ export const Desk = ({
       <h1>
         <b>● REC</b> DRONE {high} m
       </h1>
+      {air !== null && (
+        <p className="air" data-is-short={air <= SHORT}>
+          THEIR AIR {clockText(air)}
+        </p>
+      )}
       {yard.map !== first && (
         // Anew for each map, for it to come and go
         <p className="shifts" key={yard.map}>

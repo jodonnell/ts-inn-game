@@ -4,8 +4,8 @@ import { BLOCKS, toWorld, type Block } from "@/src/outside/town/sim/map/twisted"
 import type { Point } from "@/src/shared/sim/places"
 
 /*
- * What there is in each place of the town that matters here: its name for the pilot, where a
- * suitcase can lie, and what can be set off from the drone. Spots are in tiles of the town's
+ * What there is in each place of the town that matters here: its name for the pilot, and what
+ * can be set off from the drone. Spots are in tiles of the town's
  * plan, as the places change theirs: see twisted.ts.
  */
 
@@ -20,22 +20,6 @@ export const NAMES: Readonly<Record<Id, string>> = {
   ...{ diner: "HOME", station: "GAS", loggers: "BUNKS", ambulance: "MEDIC" },
   ...{ workshop: "SHED", camp: "TENT", bus: "BUS", truck: "TRUCK" },
 }
-
-/** Where a suitcase can lie: anywhere but at home. */
-export const HIDES: readonly In[] = [
-  spot("station", 109.5, 38),
-  spot("station", 105.5, 32.4),
-  spot("station", 107.5, 26.5),
-  spot("loggers", 8.6, 35),
-  spot("loggers", 15, 32.4),
-  spot("ambulance", 17.2, 14.9),
-  spot("workshop", 71.5, 50),
-  spot("camp", 71.6, 28.6),
-  spot("bus", 82.4, 36),
-  spot("truck", 76, 10.8),
-]
-export const lootAt = (map: TwistedId, hide: number): Point =>
-  toWorld(map, HIDES[hide].block, HIDES[hide])
 
 type Kind = Readonly<{
   for: readonly Sense[]

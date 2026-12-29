@@ -1,0 +1,66 @@
+import { isRounds } from "@/src/outside/combat/sim/raid/check"
+import { TURN } from "@/src/outside/combat/sim/yard/geometry"
+import { isPackIn } from "@/src/outside/town/sim/check"
+import { placesIn } from "@/src/outside/town/sim/gives"
+import {
+  isBoolean,
+  isId,
+  isStep,
+  isTrue,
+  keyOf,
+  listOf,
+  maybe,
+  recordOf,
+  whole,
+  type Is,
+} from "@/src/shared/sim/is"
+import { DAYS, SHOT } from "./numbers"
+import type { Bag, Person, Refuge, Talk, Topic } from "./state"
+
+/* Whether data from another window is how it stands in the diner. */
+
+const isMany = whole(0, 1000)
+const isTopic = keyOf<Topic>({ way: 0, self: 0, others: 0 })
+const isPerson = recordOf<Person>({
+  ...{ x: whole(0, 1e7), y: whole(0, 1e7), faces: whole(0, TURN - 1) },
+  ...{ alive: isBoolean, trust: whole(-1000, 1000), fed: maybe(isTrue) },
+  ...{ hungry: whole(0, DAYS), asked: listOf(isTopic), met: maybe(isStep) },
+})
+
+export const isRefuge: Is<Refuge> = recordOf<Refuge>({
+  ...{ day: whole(1, DAYS), since: isStep },
+  phase: keyOf<Refuge["phase"]>({
+    ...{ leaving: 0, out: 0, evening: 0, morning: 0, over: 0 },
+  }),
+  bag: recordOf<Bag>({
+    ...{ food: isMany, bowl: isMany, medicine: isMany, battery: isMany },
+    ...{ metal: isMany, fuel: isMany, wood: isMany, treat: isMany },
+  }),
+  people: recordOf<Refuge["people"]>({
+    ...{ mother: isPerson, son: isPerson, mechanic: isPerson, cook: isPerson },
+  }),
+  ...{ ate: isBoolean, dosed: maybe(isTrue), warm: maybe(isTrue) },
+  wasWarm: maybe(isTrue),
+  hand: keyOf<Refuge["hand"]>({ bad: 0, well: 0 }),
+  machine: keyOf<Refuge["machine"]>({ dead: 0, tonight: 0, mended: 0 }),
+  ...{ knowsWay: maybe(isTrue), promised: maybe(isTrue) },
+  ...{ lied: maybe(isTrue), fell: maybe(isTrue) },
+  talk: maybe(
+    recordOf<Talk>({
+      with: keyOf<Talk["with"]>({
+        ...{ mother: 0, son: 0, mechanic: 0, cook: 0, bed: 0, fire: 0 },
+        door: 0,
+      }),
+      line: isId,
+    }),
+  ),
+  shot: maybe(
+    recordOf<NonNullable<Refuge["shot"]>>({
+      ...{ held: whole(0, SHOT.lasts + 1), misses: isStep },
+      waits: maybe(isTrue),
+    }),
+  ),
+  report: listOf(isId),
+  pack: isPackIn(placesIn([])),
+  rounds: maybe(isRounds),
+})
