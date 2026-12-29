@@ -2,7 +2,6 @@ import { isBack } from "@/src/game/sim/refuge/tick"
 import { stepLeaving } from "@/src/outside/town/sim/leaving"
 import { blockAt } from "@/src/outside/town/sim/map/twisted"
 import { NIGHT } from "@/src/outside/town/sim/numbers"
-import { whatIn } from "@/src/outside/town/sim/packing"
 import { stepStreet } from "@/src/outside/town/sim/stepStreet"
 import { mapOf } from "@/src/outside/town/sim/theMap"
 import type { Inputs } from "@/src/shared/sim/input"
@@ -14,7 +13,7 @@ import { pilotOf } from "./input"
 import { HUNT } from "./numbers"
 import { inReach, scouted } from "./scouting"
 import { following, withScent } from "./scent"
-import { pilotIn, walkerOf } from "./seats"
+import { pilotIn } from "./seats"
 import { stepIndoors } from "./indoors"
 import { goneAlong, shifted, trailAlong } from "./shift"
 import type { SpotterState, TwistedYard } from "./state"
@@ -54,10 +53,6 @@ const withShift = (
   }
 }
 
-/** How much the walker has in the backpack. */
-const carried = (state: SpotterState, night = state.town!.night!) =>
-  whatIn(night.packs[walkerOf(state)] ?? []).length
-
 export const tickSpotter = (
   before: SpotterState,
   inputs: Inputs,
@@ -86,15 +81,12 @@ export const tickSpotter = (
   const [walker] = Object.values(yard.fighters)
   const leaving = stepLeaving(map, { yard, night: stepped.night })
   const night = { ...stepped.night, ...leaving.night }
-  const isTaken = carried(state, night) > carried(state)
   const next: SpotterState = {
     ...{ ...state, step: now, yard },
     town: { ...state.town!, night },
     hunt: {
       ...{ ...hunt, ...scouted(state, asked?.spot), rang, trails },
       scent: withScent(hunt.scent, walker, now),
-      // It changes as soon as they are on their way again.
-      shiftsFrom: isTaken ? Math.min(hunt.shiftsFrom, now) : hunt.shiftsFrom,
     },
   }
   if (yard.phase.kind === "lost")

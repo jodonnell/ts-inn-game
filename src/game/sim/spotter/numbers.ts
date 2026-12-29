@@ -21,11 +21,11 @@ export const HUNT = {
   sight: 16 * TILE,
   shifts: {
     /** Not before that, */
-    first: 240,
+    first: 480,
     /** only once the walker has been between the places for so long, */
     between: 24,
     /** and so long after the last time. */
-    every: 420,
+    every: 840,
   },
   /** What the walker leaves behind for who smells: every so many steps, and for so long. */
   scent: {

@@ -90,7 +90,7 @@ describe("a town that changes", () => {
       }
   })
 
-  it("changes again and again, and sooner once something was taken", () => {
+  it("changes again and again, but no sooner for what is taken", () => {
     const state = at({ ...begun, step: first }, middle)
     const once = played(state, between + 2)
     const { shiftsFrom } = once.hunt
@@ -99,7 +99,7 @@ describe("a town that changes", () => {
     expect(
       tickSpotter(taking, { p1: { ...NO_INPUT, choice: "take 0" } }).hunt
         .shiftsFrom,
-    ).toBeLessThanOrEqual(once.step + 1)
+    ).toBe(shiftsFrom)
   })
 
   it("takes along who hunts, if they are in what moves", () => {

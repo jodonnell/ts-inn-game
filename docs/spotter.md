@@ -34,7 +34,7 @@ guiding a friend through a twisted world is fun. It has nothing of the inn, is i
   - _The eyes_ come after a minute and a half. They go along the lanes, look ahead, and shoot. They are deaf.
 - **The town rearranges itself.** Its eight places (the diner, the gas station, the loggers' cabin and so on) stand in nine
   squares of a forest that is alike everywhere, with lanes between them and a crossing at each corner. While the walker is on
-  the lanes, places go to other squares: not before 12 seconds, then some 21 seconds apart, and at once after something was taken. What
+  the lanes, places go to other squares: not before 24 seconds, and then some 42 seconds apart. What
   the walker could see stays, and so does all while they are in one of the places. What lies in them goes along, and so does who hunts. The diner is no different: home may be elsewhere.
 
 **Alone** (`&helper=1`) a helper does whichever job the player leaves: they are the second player of the same rules, and all
