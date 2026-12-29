@@ -13,6 +13,8 @@ import { isWeather } from "@/src/shared/sim/weather"
 import type { Point } from "@/src/shared/sim/places"
 import { isRefuge, isShot, isTalk } from "@/src/game/sim/refuge/check"
 import { DRONE, type Drone } from "./drone"
+import { BLOCKS } from "@/src/outside/town/sim/map/twisted"
+import { COLOURS, SIGNS, type Lock } from "./lock"
 import { GADGETS } from "./places"
 import type { Hunt, Own, SpotterState, Trace, Trap } from "./state"
 
@@ -30,6 +32,16 @@ const IS_POINT = { x: whole(0, 1e7), y: whole(0, 1e7) }
 const isPoint = recordOf<Point>(IS_POINT)
 const isLookedInto = recordOf<Hunt["known"][string]>({
   ...{ shown: whole(0, 100), took: whole(0, 1000) },
+})
+const isLock = recordOf<Lock>({
+  boards: listOf(
+    recordOf<Lock["boards"][number]>({
+      ...{ block: whole(1, BLOCKS.length - 1), isRead: isBoolean },
+    }),
+  ),
+  signs: listOf(whole(0, SIGNS.length - 1)),
+  colours: listOf(whole(0, COLOURS.length - 1)),
+  ...{ table: listOf(whole(1, 9)), isOpen: isBoolean, wrong: maybe(isStep) },
 })
 const isHunt = recordOf<Hunt>({
   rang: (data): data is Hunt["rang"] =>
@@ -50,6 +62,7 @@ const isHunt = recordOf<Hunt>({
   traps: listOf(recordOf<Trap>({ ...IS_POINT, shut: maybe(isStep) })),
   slow: (data): data is Hunt["slow"] => data === null || isPoint(data),
   slowFrom: isStep,
+  lock: (data): data is Hunt["lock"] => data === null || isLock(data),
 })
 const isOwn = recordOf<Own>({
   ...{ ate: isBoolean, talk: maybe(isTalk), shot: maybe(isShot) },

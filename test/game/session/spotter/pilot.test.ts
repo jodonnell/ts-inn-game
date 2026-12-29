@@ -49,6 +49,13 @@ it("rings once for a click", () => {
   expect(takeInput(null).interactPressed).toBe(false)
 })
 
+it("gives a code once", () => {
+  const { say, takeInput } = pilot()
+  say("code:1234")
+  expect(takeInput(null).choice).toBe("code:1234")
+  expect(takeInput(null).choice).toBeNull()
+})
+
 it("forgets what was held once the window is left", () => {
   const { press, takeInput, page } = pilot()
   press("keydown", "Space")

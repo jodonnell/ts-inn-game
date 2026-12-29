@@ -7,8 +7,8 @@ guiding a friend through a twisted world is fun. It has nothing of the inn, is i
   goes on as in [the refuge](refuge.md), with the same rules, talk and two days. Both walk about in there and talk, also at the
   same time, and see over people's heads what they say to the other. Each eats for themselves.
 - **Whoever goes out by the door walks,** and the other one is at the desk with the old screens, by the west wall, and
-  flies the drone. It is the same if one says at the desk that they fly: then the other goes out. That can be the other way round on the next day. There is one backpack, which goes with whoever goes. The walker comes back in whenever they like, with whatever they
-  have, and then both give it out by hand. Whoever falls out there is carried home without any of it. If one of them lies down, the night
+  flies the drone. It is the same if one says at the desk that they fly: then the other goes out. That can be the other way round on the next day. There is one backpack, which goes with whoever goes. The walker comes back in with whatever they
+  have, once the door is open, and then both give it out by hand. Whoever falls out there is carried home without any of it. If one of them lies down, the night
   comes for both.
 - **Who walks** has the town at night: the cone of vision, a flashlight, a pistol. They have four minutes outdoors,
   or six once Lorne's machine runs, and that stands still in any house. They have to remember what was asked for.
@@ -36,6 +36,11 @@ guiding a friend through a twisted world is fun. It has nothing of the inn, is i
   each trip. They hold whoever walks into one for two and a half seconds, and who hears comes to look. _The slow one_ comes after 35 seconds, always
   knows where the walker is, and goes there at a quarter of their pace through anything in its way. Nothing stops it. It takes a heart, and is
   back some time later. The walker sees a trap once it is shut, and the slow one never.
+- **The diner locks behind who goes out,** so that nobody just grabs something and is home. The code has four digits, and is in three
+  parts (`lock.ts`). Four signs are painted at one place of the town and four colours at another, on boards that only the walker sees and
+  reads by walking up to them. The pilot knows which two places, and has a table with a digit for each sign in each colour, and a keypad. So the walker has to be led
+  there, say what they see, and be told that it is open. A wrong code is heard by who hears, and none is taken for five seconds after it. All of it is another on each trip.
+  A helper who walks reads the boards on the way home, and what they read is then on the keypad. One who flies gives the code once both have been read.
 - **The town rearranges itself.** Its eight places (the diner, the gas station, the loggers' cabin and so on) stand in nine
   squares of a forest that is alike everywhere, with lanes between them and a crossing at each corner. While the walker is on
   the lanes, places go to other squares: not before 24 seconds, and then some 42 seconds apart. What

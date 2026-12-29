@@ -3,6 +3,7 @@ import type { Yard } from "@/src/outside/combat/sim/yard/state"
 import type { Point } from "@/src/shared/sim/places"
 import type { Refuge, RefugeState } from "@/src/game/sim/refuge/state"
 import type { Drone } from "./drone"
+import type { Lock } from "./lock"
 
 /*
  * A game of its own, to try out: the few who hold out in the diner need things, as in the
@@ -37,6 +38,8 @@ export type Hunt = Readonly<{
   slow: Point | null
   /** and from when on it comes, if it isn't. */
   slowFrom: number
+  /** Of the diner's door, behind who has gone out for a pilot. */
+  lock: Lock | null
 }>
 
 /** What is each one's own in the diner, where both may talk to somebody at once. */

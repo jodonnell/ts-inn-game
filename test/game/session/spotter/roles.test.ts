@@ -11,7 +11,12 @@ const source = (moveX: 1 | -1) => ({
 
 it("goes by who one is now, and forgets what was held as that changes", () => {
   const [walks, flies] = [source(1), source(-1)]
-  const pilot: Pilot = { ...flies, ring: () => {}, dispose: () => {} }
+  const pilot: Pilot = {
+    ...flies,
+    ring: () => {},
+    say: () => {},
+    dispose: () => {},
+  }
   let isFlying = false
   const roles = createRoles(walks, pilot, () => isFlying)
   expect(roles.takeInput(null).moveX).toBe(1)
@@ -24,7 +29,12 @@ it("goes by who one is now, and forgets what was held as that changes", () => {
 
 it("keeps what is held already as somebody begins as the pilot", () => {
   const [walks, flies] = [source(1), source(-1)]
-  const pilot: Pilot = { ...flies, ring: () => {}, dispose: () => {} }
+  const pilot: Pilot = {
+    ...flies,
+    ring: () => {},
+    say: () => {},
+    dispose: () => {},
+  }
   createRoles(walks, pilot, () => true).takeInput(null)
   expect(flies.release).not.toHaveBeenCalled()
 })

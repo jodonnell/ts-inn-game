@@ -184,7 +184,7 @@ export const startSpotter = (reload: () => void, isTest: boolean) => {
           },
         },
         ...{ now: () => current, watch: game.watch, again: reload },
-        ...{ setOff: pilot.ring, controls: answers },
+        ...{ setOff: pilot.ring, say: pilot.say, controls: answers },
         ...(helper && { helper: { says: helper.says, send } }),
       },
     })

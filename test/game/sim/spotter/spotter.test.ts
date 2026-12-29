@@ -17,7 +17,7 @@ import { mapOf } from "@/src/outside/town/sim/theMap"
 import type { LootId } from "@/src/outside/town/sim/place"
 import { NO_INPUT, type PlayerInput } from "@/src/shared/sim/input"
 import { middleOf, type Point } from "@/src/shared/sim/places"
-import { beginOut } from "./out"
+import { beginOut, opened } from "./out"
 
 const [WALKER, PILOT] = ["p1", "p2"]
 const begin = (seed = 3) => beginSpotter({ seed, players: [WALKER, PILOT] })
@@ -66,7 +66,7 @@ const homeWith = (state: SpotterState, what: readonly LootId[]) => {
   const { night } = state.town!
   const packs = { [WALKER]: packOf(what, 24) }
   const has = {
-    ...state,
+    ...opened(state),
     town: { ...state.town!, night: { ...night!, packs } },
   }
   const away = step(at(has, CROSSINGS[0]))

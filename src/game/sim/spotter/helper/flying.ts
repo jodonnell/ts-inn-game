@@ -1,6 +1,12 @@
 import type { PilotInput } from "@/src/game/sim/spotter/input"
 import { GOOD_FOR } from "@/src/game/sim/refuge/numbers"
 import { restsFor } from "@/src/game/sim/spotter/gadgets"
+import {
+  boardAt,
+  codeChoice,
+  codeOf,
+  isLocked,
+} from "@/src/game/sim/spotter/lock"
 import { HUNT } from "@/src/game/sim/spotter/numbers"
 import { GADGETS, gadgetAt, KINDS } from "@/src/game/sim/spotter/places"
 import {
@@ -42,6 +48,8 @@ const [EACH_TILE, SPARE] = [7.5, 600]
 const [HIGH, LOW] = [430, 380]
 /** So near is as good as there, along each axis. */
 const THERE = 1.2 * TILE
+/** They give the code at one of every so many steps. */
+const THINKS = 160
 /** It asks for something every so many steps. */
 const ASKS = 4
 
@@ -131,6 +139,11 @@ const flownTo = (
 }
 
 export const flies = (state: SpotterState): PilotInput => {
+  const choice = codeNow(state)
+  return choice === null ? flight(state) : { ...flight(state), choice }
+}
+
+const flight = (state: SpotterState): PilotInput => {
   const reached = inReach(state)
   const [first] = near(state, MINDS)
   const danger = near(state, MINDS).find((foe) => isOn(state, foe))
@@ -178,6 +191,15 @@ const hasFound = (state: SpotterState) =>
     (each) => GOOD_FOR[each] !== undefined,
   )
 
+/** They make the code of what was read to them, which takes them a while. */
+const codeNow = ({ hunt: { lock }, step }: SpotterState): string | null =>
+  lock &&
+  !lock.isOpen &&
+  step % THINKS === 0 &&
+  lock.boards.every(({ isRead }) => isRead)
+    ? codeChoice(codeOf(lock))
+    : null
+
 /** What the walker is told now: first who is near, then where there is what somebody needs. */
 export const saysOfFlight = (state: SpotterState): Says => {
   const [first] = near(state, WARNS)
@@ -193,7 +215,14 @@ export const saysOfFlight = (state: SpotterState): Says => {
   }
   const walker = walkerIn(state)
   const home = middleOf(mapOf(state.yard.map).home.door)
-  const goHome: Says = { line: "home", at: home }
+  const board = state.hunt.lock?.boards.findIndex(({ isRead }) => !isRead)
+  const goHome: Says =
+    board === undefined || board < 0 || !isLocked(state)
+      ? { line: "home", at: home }
+      : {
+          ...{ line: "painted", at: boardAt(state, board) },
+          block: state.hunt.lock!.boards[board].block,
+        }
   if (isTimeForHome(state, home)) return goHome
   const [found] = mapOf(state.yard.map)
     .spots.flatMap((spot) => {

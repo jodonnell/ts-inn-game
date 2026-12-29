@@ -10,6 +10,7 @@ import { stepDrone } from "./drone"
 import { lured, rangWith } from "./gadgets"
 import { isDue, roaming, withHunters } from "./hunters"
 import { pilotOf } from "./input"
+import { isLocked, stepLock } from "./lock"
 import { HUNT } from "./numbers"
 import { inReach, scouted } from "./scouting"
 import { following, withScent } from "./scent"
@@ -54,6 +55,20 @@ const withShift = (
   }
 }
 
+const unmoved = (leaves: Readonly<Record<string, number>>) =>
+  Object.fromEntries(Object.keys(leaves).map((id) => [id, 0]))
+
+/** Whoever runs into the door while it is locked stays before it. */
+const keptOut = (state: SpotterState, yard: TwistedYard): TwistedYard => {
+  if (!isLocked(state)) return yard
+  const id = walkerOf(state)
+  const map = mapOf(yard.map)
+  const [was, is] = [state.yard.fighters[id], yard.fighters[id]]
+  if (isBack(map, was, []) || !isBack(map, is, [])) return yard
+  const fighters = { ...yard.fighters, [id]: { ...is, x: was.x, y: was.y } }
+  return { ...yard, fighters }
+}
+
 export const tickSpotter = (
   before: SpotterState,
   inputs: Inputs,
@@ -78,26 +93,44 @@ export const tickSpotter = (
   )
   const asked = isAsking(state, inputs) ? inReach(state) : undefined
   const rang = rangWith(state, asked?.gadget)
-  const { yard, hunt: unseen } = withUnseen(
+  const { yard: about, hunt: unseen } = withUnseen(
     state,
-    lured(withHunters(stepped.yard as TwistedYard, refuge, now), rang, now),
+    lured(
+      withHunters(keptOut(state, stepped.yard as TwistedYard), refuge, now),
+      rang,
+      now,
+    ),
     now,
   )
+  const typed = pilotOf(inputs, pilotIn(state) ?? "").choice
+  const { yard, lock } = stepLock({ yard: about, hunt }, typed, now)
   const [walker] = Object.values(yard.fighters)
   const leaving = stepLeaving(map, { yard, night: stepped.night })
-  const night = { ...stepped.night, ...leaving.night }
+  const isShut = lock !== null && !lock.isOpen
+  const night = {
+    ...stepped.night,
+    // Nobody is on their way in while it is locked.
+    leaves: isShut ? unmoved(leaving.night.leaves) : leaving.night.leaves,
+  }
   const next: SpotterState = {
     ...{ ...state, step: now, yard },
     town: { ...state.town!, night },
     hunt: {
-      ...{ ...hunt, ...scouted(state, asked?.spot), rang, trails, ...unseen },
+      ...{
+        ...hunt,
+        ...scouted(state, asked?.spot),
+        rang,
+        trails,
+        ...unseen,
+        lock,
+      },
       drone: knocked(state, yard),
       scent: withScent(hunt.scent, walker, now),
     },
   }
   if (yard.phase.kind === "lost")
     return now - yard.phase.since >= NIGHT.lost ? comeHome(next, "fell") : next
-  return isBack(map, walker, leaving.goIn)
+  return !isShut && isBack(map, walker, leaving.goIn)
     ? comeHome(next, "home")
     : withShift(next, now)
 }

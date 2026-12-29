@@ -4,6 +4,7 @@ import { freshFighter } from "@/src/outside/combat/sim/yard/create"
 import { STATION } from "@/src/outside/town/sim/map/twisted"
 import { mapOf } from "@/src/outside/town/sim/theMap"
 import { beginDrone } from "./drone"
+import { freshLock } from "./lock"
 import { HUNT } from "./numbers"
 import { asOne, silent, walkerOf, withWalker } from "./seats"
 import type { Hunt, SpotterState } from "./state"
@@ -16,6 +17,7 @@ export const freshHunt = (now: number): Omit<Hunt, "drone"> => ({
   ...{ rang: {}, known: {}, scouts: null, scent: [], trails: null },
   ...{ between: 0, shiftsFrom: now + HUNT.shifts.first },
   ...{ traps: [], slow: null, slowFrom: now + HUNT.slow.comes },
+  lock: null,
 })
 
 /** These are at the desk that the drone is flown from, in the diner. */
@@ -51,6 +53,8 @@ export const goOutThere = (before: SpotterState, id: string): SpotterState => {
     hunt: {
       ...freshHunt(step),
       traps: laidTraps(yard.seed, step, walker),
+      // Whoever has no pilot would never get in again.
+      lock: state.players.length > 1 ? freshLock(yard.seed, step) : null,
       drone: beginDrone(mapOf(yard.map).home.starts[0]),
     },
   }

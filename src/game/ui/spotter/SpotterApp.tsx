@@ -4,6 +4,7 @@ import { liesFor } from "@/src/game/sim/spotter/drone"
 import { restsFor } from "@/src/game/sim/spotter/gadgets"
 import { GADGETS } from "@/src/game/sim/spotter/places"
 import { inReach } from "@/src/game/sim/spotter/scouting"
+import { isResting, type Lock } from "@/src/game/sim/spotter/lock"
 import type { SpotterState } from "@/src/game/sim/spotter/state"
 import { PEOPLE, type PersonId } from "@/src/game/sim/refuge/state"
 import { asOne, isFlying, walkerOf } from "@/src/game/sim/spotter/seats"
@@ -18,6 +19,7 @@ import {
 } from "@/src/outside/town/ui/StreetYardHud"
 import { STEPS_PER_SECOND } from "@/src/shared/sim/pace"
 import { createWords } from "@/src/ui/words"
+import { Lockpad, Painted } from "./Lockpad"
 import { Desk, heightOf } from "./Desk"
 import type { Says } from "@/src/game/sim/spotter/helper/state"
 import { saidText } from "./words"
@@ -32,6 +34,8 @@ export type SpotterPlaying = Readonly<{
   controls: RefugeControls
   /** Sets off what is by the drone. */
   setOff: () => void
+  /** Gives the code of the door. */
+  say: (choice: string) => void
   again: () => void
   /** Who does the other job, for who plays alone. */
   helper?: Readonly<{
@@ -67,6 +71,9 @@ type Shown = Readonly<{
   air: number | null
   /** For how many seconds the drone lies there yet: zero while it flies. */
   lies: number
+  /** It is another one whenever something about it changes. */
+  lock: Lock | null
+  isResting: boolean
 }>
 const airOf = (state: SpotterState): number | null => {
   const { yard, town } = state
@@ -75,6 +82,10 @@ const airOf = (state: SpotterState): number | null => {
   const clock = clockOf(mapOf(yard.map), { yard, night }, walkerOf(state))
   return clock && Math.ceil(clock.left / STEPS_PER_SECOND)
 }
+/** Over the network it is another one in each answer, also if nothing of it is. */
+const isLike = (one: Lock | null | undefined, other: Lock | null) =>
+  one !== undefined && JSON.stringify(one) === JSON.stringify(other)
+
 const createShown = (
   now: () => SpotterState,
   id: string,
@@ -101,6 +112,8 @@ const createShown = (
       ...{ isOut: refuge.phase === "out", map: yard.map, air: airOf(state) },
       ...{ high: heightOf(hunt.drone), gadget: gadget?.id },
       ...{ spot: near?.spot, known: `${hunt.scouts} ${known}` },
+      lock: isLike(last?.lock, hunt.lock) ? last!.lock : hunt.lock,
+      isResting: hunt.lock !== null && isResting(hunt.lock, state.step),
       lies: Math.ceil(liesFor(hunt.drone) / STEPS_PER_SECOND),
       wait: gadget ? Math.ceil(restsFor(state, gadget) / STEPS_PER_SECOND) : 0,
     }
@@ -115,7 +128,7 @@ const createShown = (
 }
 
 export const SpotterApp = ({
-  playing: { yard, now, watch, controls, setOff, again, helper },
+  playing: { yard, now, watch, controls, setOff, say, again, helper },
 }: Readonly<{ playing: SpotterPlaying }>) => {
   const words = useMemo(() => createWords("en"), [])
   const { pictures, playerId } = yard
@@ -127,16 +140,27 @@ export const SpotterApp = ({
   const own = useMemo(() => () => asOne(now(), playerId), [now, playerId])
   const { isOut, flies, said, tells, told, friendAte, ...desk } =
     useSyncExternalStore(watch, getShown)
-  const { wait, high, gadget, spot, air, lies } = desk
+  const { wait, high, gadget, spot, air, lies, lock } = desk
   return (
     <div className={`ui spotter refuge ${isOut ? "" : "at-home"}`} lang="en">
       {flies ? (
-        <Desk
-          {...{ pictures, now, high, air, gadget, spot, wait, lies, setOff }}
-          send={helper?.send}
-        />
+        <>
+          <Desk
+            {...{ pictures, now, high, air, gadget, spot, wait, lies, setOff }}
+            send={helper?.send}
+          />
+          {lock && (
+            <Lockpad
+              {...{ lock, say, isResting: desk.isResting }}
+              isTold={helper !== undefined}
+            />
+          )}
+        </>
       ) : (
-        <StreetYardHud locale="en" words={words} playing={yard} />
+        <>
+          <StreetYardHud locale="en" words={words} playing={yard} />
+          {isOut && lock && <Painted lock={lock} />}
+        </>
       )}
       <div className={`yard-hud refuge-over ${flies ? "looks-on" : ""}`}>
         {said !== null && (

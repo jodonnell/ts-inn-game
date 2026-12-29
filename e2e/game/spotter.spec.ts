@@ -1,6 +1,7 @@
 import { expect, type Page } from "@playwright/test"
 import { inTown } from "@/src/game/sim/refuge/places"
 import { beginSpotter } from "@/src/game/sim/spotter/begin"
+import { boardAt, codeOf } from "@/src/game/sim/spotter/lock"
 import { GADGETS, gadgetAt } from "@/src/game/sim/spotter/places"
 import type { SpotterState } from "@/src/game/sim/spotter/state"
 import { goOutThere } from "@/src/game/sim/spotter/trip"
@@ -166,4 +167,26 @@ test("who watches searches something, and only they are told", async ({
   await expect(watcher.locator(".thing[data-known]")).toHaveCount(1)
   expect((await state(page)).town!.night!.uncovered).toEqual({})
   await expect(page.locator(".thing")).toHaveCount(0)
+})
+
+test("who walks reads what is painted, and who watches opens the door", async ({
+  page,
+}) => {
+  const first = goOutThere(begin(), "p1")
+  const { p1 } = first.yard.fighters
+  const lock = first.hunt.lock!
+  const fighters = { p1: { ...p1, ...boardAt(first, 0) } }
+  const watcher = await openBoth(page, {
+    ...first,
+    yard: { ...first.yard, fighters },
+  })
+  const signs = page.getByRole("list", { name: "The painted signs" })
+  await expect(signs.getByRole("img")).toHaveCount(4)
+  await expect(page.getByRole("region", { name: /lock/ })).toHaveCount(0)
+  await expect(
+    watcher.getByRole("list", { name: "The painted signs" }),
+  ).toHaveCount(0)
+  await watcher.keyboard.type(codeOf(lock))
+  await expect(watcher.getByText("THE DOOR IS OPEN")).toBeVisible()
+  await expect(page.getByText("The diner is open.")).toBeVisible()
 })

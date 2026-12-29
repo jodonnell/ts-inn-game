@@ -2,6 +2,7 @@ import { GOOD_FOR } from "@/src/game/sim/refuge/numbers"
 import type { Thing } from "@/src/game/sim/refuge/state"
 import { isVital, neededIn, seenIn } from "@/src/game/sim/spotter/scouting"
 import { DRONE, isDown } from "@/src/game/sim/spotter/drone"
+import { boardAt, isLocked } from "@/src/game/sim/spotter/lock"
 import type { SpotterState } from "@/src/game/sim/spotter/state"
 import { isUnaware } from "@/src/outside/combat/sim/raid/moods"
 import { isSeen, lookOf } from "@/src/outside/combat/sim/raid/sight"
@@ -42,6 +43,8 @@ const TILE = 3200
 const { radius } = RAID_YARD.fighter
 /** So near is there: somewhere, and at something to search. */
 const [THERE, BESIDE] = [1.5 * TILE, 0.8 * TILE]
+/** So near to the door they stand before it. */
+const AT_DOOR = 5 * TILE
 /** Where they were sent they search what is no further than this from it. */
 const AROUND = 9 * TILE
 /** They shoot at who is so near, and back away from who is nearer. */
@@ -196,9 +199,26 @@ export const createWalker = (id: string) => {
   /** They have all that they came for. */
   const isLaden = (state: SpotterState) =>
     wantedOf(state, id, ["medicine", "battery", "tins", "wood"]).length === 0
-  const mustGo = (state: SpotterState, own: Fighter, home: Point) =>
-    outdoorsLeft(state.town!.night!, id) <
-    (farBetween(own, home) / TILE) * EACH_TILE + SPARE
+  /** What of that is painted they still have to read, the nearest first. */
+  const unread = (state: SpotterState, own: Fighter) =>
+    isLocked(state)
+      ? state.hunt
+          .lock!.boards.flatMap(({ block, isRead }, i) =>
+            isRead ? [] : [{ block, at: boardAt(state, i) }],
+          )
+          .toSorted(
+            (one, other) => farBetween(own, one.at) - farBetween(own, other.at),
+          )
+      : []
+  const mustGo = (state: SpotterState, own: Fighter, home: Point) => {
+    const stops = [own, ...unread(state, own).map(({ at }) => at), home]
+    const far = stops
+      .slice(1)
+      .reduce((sum, at, i) => sum + farBetween(stops[i], at), 0)
+    return (
+      outdoorsLeft(state.town!.night!, id) < (far / TILE) * EACH_TILE + SPARE
+    )
+  }
 
   /** Where to now, and what for. */
   const goalOf = (
@@ -208,7 +228,11 @@ export const createWalker = (id: string) => {
     const { map } = state.yard
     const town = mapOf(map)
     const home = middleOf(town.home.door)
-    const goesHome = { at: home, says: { line: "comesHome" } as const }
+    const [board] = unread(state, own)
+    const isWaiting = isLocked(state) && farBetween(own, home) < AT_DOOR
+    const goesHome: Readonly<{ at: Point; says: Says }> = board
+      ? { at: board.at, says: { line: "painted", block: board.block } }
+      : { at: home, says: { line: isWaiting ? "locked" : "comesHome" } }
     if (sent === "home" || mustGo(state, own, home)) return goesHome
     if (sent && !sent.isThere) {
       const at = sentTo(state, sent)
@@ -339,11 +363,14 @@ export const createWalker = (id: string) => {
 
   return {
     input,
-    says: (): Says => (sent === "home" ? { line: "comesHome" } : says),
+    says: (): Says => says,
     send(order: Order, state: SpotterState) {
       goesFor = null
       tried = 0
-      if (order === "home") return void (sent = "home")
+      if (order === "home") {
+        says = { line: "comesHome" }
+        return void (sent = "home")
+      }
       const block = blockAt(state.yard.map, order)
       const corner = cornerOf(state, block)
       const by = { x: order.x - corner.x, y: order.y - corner.y }

@@ -49,6 +49,13 @@ export const HUNT = {
     // Two and a half seconds
     ...{ near: 0.9 * TILE, holds: 50, heard: 20 * TILE },
   },
+  lock: {
+    /** What is painted is read from so near. */
+    reads: 2.5 * TILE,
+    /** A wrong code is heard from so far, and none is taken for so long after it. */
+    // Five seconds
+    ...{ heard: 30 * TILE, rests: 100 },
+  },
   slow: {
     /** So long after the walker has gone out it comes, and so long after it got to them. */
     ...{ comes: 700, rests: 500 },

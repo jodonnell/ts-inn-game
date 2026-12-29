@@ -9,6 +9,8 @@ export type Says = Readonly<{
     | "trap"
     | "slow"
     | "home"
+    | "painted"
+    | "locked"
     | "found"
     | "looks"
     | "goes"

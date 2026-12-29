@@ -9,7 +9,12 @@ const KEYS: Readonly<Record<string, 1 | -1>> = {
 const WHEEL = { by: 0.05, most: 12 }
 
 export type Pilot = InputSource &
-  Readonly<{ ring: () => void; dispose: () => void }>
+  Readonly<{
+    ring: () => void
+    /** Has this be said with the next input. */
+    say: (choice: string) => void
+    dispose: () => void
+  }>
 
 /**
  * How the drone is flown: over the ground by what one walks with, up with Space and down with
@@ -22,6 +27,7 @@ export const createPilot = (
 ): Pilot => {
   const held = new Set<string>()
   let rings = false
+  let says: string | null = null
   /** What is left of a turn of the wheel, in steps: below zero for down. */
   let wheeled = 0
   const release = () => {
@@ -71,9 +77,11 @@ export const createPilot = (
       void _
       const by = climbing()
       const isRinging = rings || interactPressed
+      const choice = says ?? input.choice
       rings = false
+      says = null
       return {
-        ...{ ...input, interactPressed: isRinging },
+        ...{ ...input, interactPressed: isRinging, choice },
         ...(by !== 0 && { climbs: by > 0 ? 1 : -1 }),
       }
     },
@@ -82,6 +90,7 @@ export const createPilot = (
       base.release()
     },
     ring: () => void (rings = true),
+    say: (choice) => void (says = choice),
     dispose() {
       for (const [type, listener] of all)
         page.removeEventListener(type, listener)

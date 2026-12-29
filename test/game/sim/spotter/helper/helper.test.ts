@@ -6,10 +6,11 @@ import type { SpotterState } from "@/src/game/sim/spotter/state"
 import { tickSpotter } from "@/src/game/sim/spotter/tick"
 import { farBetween } from "@/src/outside/combat/sim/yard/geometry"
 import { CROSSINGS, blockAt } from "@/src/outside/town/sim/map/twisted"
+import { packOf } from "@/src/outside/town/sim/packing"
 import { mapOf } from "@/src/outside/town/sim/theMap"
 import { NO_INPUT } from "@/src/shared/sim/input"
 import { middleOf } from "@/src/shared/sim/places"
-import { beginOut } from "../out"
+import { beginOut, opened } from "../out"
 
 const TILE = 3200
 const LONG = 20 * 700
@@ -96,9 +97,28 @@ describe("a helper who walks", () => {
     ).toBe(true)
   })
 
-  it("comes home once they are called", () => {
+  it("reads what is painted on the way home, and waits before the door", () => {
     const helper = createHelper("p1")
     const start = alone(beginOut())
+    helper.send("home", start)
+    const isRead = ({ hunt }: SpotterState) =>
+      hunt.lock!.boards.every((each) => each.isRead)
+    expect(helper.says(tickSpotter(start, {}))?.line).toBe("comesHome")
+    const read = played(start, [helper], isRead, 4000)
+    expect(isRead(read)).toBe(true)
+    const waits = played(
+      read,
+      [helper],
+      () => helper.says(read)?.line === "locked",
+      2500,
+    )
+    expect(waits.refuge.phase).toBe("out")
+    expect(helper.says(waits)?.line).toBe("locked")
+  })
+
+  it("comes home once they are called", () => {
+    const helper = createHelper("p1")
+    const start = opened(alone(beginOut()))
     helper.send(CROSSINGS[0], start)
     const away = played(
       start,
@@ -157,6 +177,35 @@ describe("a helper who flies", () => {
     expect(helper.says(near)).toEqual({
       ...{ line: "near", at: { x: foes.ears.x, y: foes.ears.y } },
     })
+  })
+})
+
+describe("a helper who flies, and the door", () => {
+  const boardsOf = (state: SpotterState, isRead: boolean): SpotterState => {
+    const lock = state.hunt.lock!
+    const boards = lock.boards.map((each) => ({ ...each, isRead }))
+    return { ...state, hunt: { ...state.hunt, lock: { ...lock, boards } } }
+  }
+  const isOpen = ({ hunt }: SpotterState) => hunt.lock!.isOpen
+  const start = alone(beginOut())
+
+  it("gives the code once both have been read to them, and not before", () => {
+    const helper = createHelper("p2")
+    expect(isOpen(played(start, [helper], isOpen, 400))).toBe(false)
+    const read = boardsOf(start, true)
+    expect(isOpen(played(read, [helper], isOpen, 400))).toBe(true)
+  })
+
+  it("says where something is painted to who has what they came for", () => {
+    const helper = createHelper("p2")
+    const night = start.town!.night!
+    const packs = { p1: packOf(["wood"], 24) }
+    const has = {
+      ...start,
+      town: { ...start.town!, night: { ...night, packs } },
+    }
+    expect(helper.says(has)).toMatchObject({ line: "painted" })
+    expect(helper.says(boardsOf(has, true))?.line).toBe("home")
   })
 })
 

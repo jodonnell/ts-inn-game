@@ -240,3 +240,129 @@
   gap: 0.6rem;
   transform: translateX(-50%);
 }
+
+/* The lock: what the pilot has, and what the walker has read */
+.lock-pad {
+  position: fixed;
+  top: 50%;
+  left: 1rem;
+  z-index: 2;
+  box-sizing: border-box;
+  width: 13.5rem;
+  padding: 0.6rem 0.8rem;
+  transform: translateY(-50%);
+  border: 1px solid #5d7068;
+  background: rgb(6 12 12 / 0.85);
+  color: #b8c8c0;
+  font: 0.8rem monospace;
+}
+.lock-pad.is-open {
+  width: auto;
+  margin: 0;
+  color: #6fe0a0;
+  letter-spacing: 0.1em;
+}
+.lock-pad h2 {
+  margin: 0;
+  color: #e2a03a;
+  font: 1rem monospace;
+  letter-spacing: 0.1em;
+}
+.lock-pad p {
+  margin: 0.3rem 0;
+}
+.lock-pad table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: center;
+  font-size: 1rem;
+}
+.lock-pad :is(td, th) {
+  padding: 0.1rem;
+  border-bottom: 1px solid rgb(184 200 192 / 0.15);
+}
+.lock-pad output {
+  display: block;
+  margin: 0.4rem 0;
+  color: #ffd45e;
+  font-size: 1.5rem;
+  letter-spacing: 0.4em;
+  text-align: center;
+}
+.lock-keys {
+  display: grid;
+  grid-template-columns: repeat(9, 1fr);
+  gap: 2px;
+}
+.lock-keys button {
+  padding: 0.25rem 0;
+  border: 1px solid #5d7068;
+  background: #101a1a;
+  color: #e8f0ea;
+  font: inherit;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.lock-keys button:disabled {
+  opacity: 0.4;
+}
+.lock-sign {
+  width: 1.5rem;
+  height: 1.5rem;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vertical-align: middle;
+}
+.lock-colour {
+  display: inline-block;
+  width: 1.2rem;
+  height: 1.2rem;
+  border-radius: 45% 55% 50% 40%;
+  vertical-align: middle;
+}
+.lock-colour.red {
+  background: #d8372c;
+}
+.lock-colour.yellow {
+  background: #f0c93a;
+}
+.lock-colour.green {
+  background: #3fae5a;
+}
+.lock-colour.blue {
+  background: #3b78e0;
+}
+.lock-row {
+  display: flex;
+  gap: 0.6rem;
+  justify-content: center;
+  margin: 0.3rem 0;
+  padding: 0;
+  list-style: none;
+}
+.lock-painted {
+  position: fixed;
+  top: 50%;
+  right: 1rem;
+  box-sizing: border-box;
+  width: 13rem;
+  padding: 0.6rem 0.8rem;
+  transform: translateY(-50%) rotate(0.8deg);
+  background: #ead9ac;
+  color: #3a2a1c;
+  pointer-events: none;
+}
+.lock-painted p {
+  margin: 0;
+}
+.lock-painted .lock-sign {
+  width: 2rem;
+  height: 2rem;
+}
+.lock-painted .lock-colour {
+  width: 1.8rem;
+  height: 1.8rem;
+}
