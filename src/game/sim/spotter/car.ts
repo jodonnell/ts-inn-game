@@ -15,6 +15,7 @@ import { hurtNow } from "@/src/outside/combat/sim/yard/hurting"
 import { RAID_YARD } from "@/src/outside/combat/sim/raid/step"
 import { CROSSINGS, WORLD } from "@/src/outside/town/sim/map/twisted"
 import type { Point } from "@/src/shared/sim/places"
+import { crewIn, gotIn, gotOut, isCrew, isOut } from "./crew"
 import { drawnTo } from "./hunters"
 import { HUNT } from "./numbers"
 import { walkerOf } from "./seats"
@@ -24,7 +25,8 @@ import type { Car, Hunt, SpotterState, TwistedYard } from "./state"
 /*
  * A car that comes now and then, and goes slowly from crossing to crossing as if it looked for somebody. It
  * is about the part of the town that the walker is in, but has no better idea of where that is: it sees by
- * its headlights, and stops for whoever is in them. After a while it goes out of the town again.
+ * its headlights, and stops for whoever is in them. Then two get out: see crew.ts. After a while, or once they
+ * are back, it goes out of the town again.
  */
 
 const { car: DRIVE } = HUNT
@@ -156,20 +158,12 @@ const looking = (state: SpotterState, car: Car, now: number): Car => {
   return { ...rest, stops: { since: now, at, aim: car.way } }
 }
 
-/** It stands there, or is about to, and its lights go after whom it has seen. */
+/** It brakes and stands, and its lights go after whom it has seen. */
 const standing = (state: SpotterState, car: Car, now: number): Car => {
   const stops = car.stops!
-  const { brakes, beat, lights } = DRIVE.stops
-  const took = now - stops.since
-  if (took > beat) {
-    const { stops: _, ...rest } = car
-    void _
-    return { ...rest, leaves: now }
-  }
-  const goes = along(
-    car.way,
-    Math.round(DRIVE.speed * Math.max(0, 1 - took / brakes)),
-  )
+  const { brakes, lights } = DRIVE.stops
+  const share = Math.max(0, 1 - (now - stops.since) / brakes)
+  const goes = along(car.way, Math.round(DRIVE.speed * share))
   const walker = state.yard.fighters[walkerOf(state)]
   const next = { ...car, x: car.x + goes.x, y: car.y + goes.y }
   const hunt = { ...state.hunt, car: next }
@@ -198,7 +192,10 @@ const passing = (
       ...{ heard, isFirst: false, senses: ["hears"] },
     })
   const all = Object.entries(yard.foes)
-  const left = all.filter(([, foe]) => farBetween(foe, car) >= near)
+  // Its own have only just got out, or in.
+  const left = all.filter(
+    ([each, foe]) => isCrew(each) || farBetween(foe, car) >= near,
+  )
   if (left.length < all.length)
     yard = { ...yard, foes: Object.fromEntries(left) }
   const walker = yard.fighters[id]
@@ -206,6 +203,34 @@ const passing = (
   if (!isHit || isSafe(walker, now, RAID_YARD)) return yard
   const fighters = { ...yard.fighters, [id]: hurtNow(walker, now) }
   return { ...yard, fighters }
+}
+
+/** Those in it get out after a beat, and it drives on once nobody of them is out there any more. */
+const waiting = (
+  state: SpotterState,
+  before: Car,
+  now: number,
+): Readonly<{ yard: TwistedYard; car: Car }> => {
+  const id = walkerOf(state)
+  const stood = standing(state, before, now)
+  const took = now - stood.stops!.since
+  const { brakes, beat } = DRIVE.stops
+  if (took < beat)
+    return {
+      yard: took < brakes ? passing(state.yard, stood, id, now) : state.yard,
+      car: stood,
+    }
+  const walker = state.yard.fighters[id]
+  if (!isOut(stood.stops) && isUp(walker))
+    return {
+      yard: gotOut(state.yard, stood, walker, now),
+      car: { ...stood, stops: { ...stood.stops!, out: now, saw: now } },
+    }
+  const { yard, stops } = gotIn(state.yard, stood, now)
+  if (crewIn(yard).length > 0) return { yard, car: { ...stood, stops } }
+  const { stops: _, ...car } = stood
+  void _
+  return { yard, car: { ...car, leaves: now } }
 }
 
 /** One more step of it, if there is one, or it comes now. */
@@ -223,8 +248,7 @@ export const stepCar = (
     return { yard, carFrom, car: isDue ? comes(yard.seed, walker, now) : null }
   }
   if (hunt.car.stops) {
-    const car = standing({ ...state, yard }, hunt.car, now)
-    return { yard, car, carFrom }
+    return { ...waiting({ ...state, yard }, hunt.car, now), carFrom }
   }
   const gone = driven(hunt.car, yard.seed, walker, now)
   const car = gone && looking({ ...state, yard }, gone, now)

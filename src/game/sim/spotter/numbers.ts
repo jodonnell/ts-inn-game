@@ -102,6 +102,19 @@ export const HUNT = {
     /** Then it brakes for so many steps, and its lights turn after them by so much at most. */
     // After a second in all somebody gets out.
     stops: { brakes: 14, beat: 20, lights: degrees(40) },
+    /** Those who get out: on both sides, or so far further back with the walker nearer than `clear`. */
+    crew: {
+      ...{ side: 1.7 * TILE, clear: 3.5 * TILE },
+      back: [0, 1.2, 2.4, 3.6, 4.8, 6].map((tiles) => tiles * TILE),
+      /** They look about for so long after they saw the walker last, each no further from there at once, */
+      // Twelve seconds
+      ...{ looks: 240, about: 6 * TILE },
+      /** and then go back and get in from so near. */
+      gets: 2.4 * TILE,
+      /** After so long they go back whomever they see, and after so much more they are gone. */
+      // A minute, and twenty seconds
+      ...{ most: 1200, last: 400 },
+    },
     /** The walker hears it from so far, and sees its light through the trees. */
     // Eight seconds before they are in its light
     tells: 44 * TILE,

@@ -28,7 +28,14 @@ export type Car = Point &
     /** How sure it is that the walker is in its light, up to a hundred */
     sure?: number
     /** It has seen them, and stands there since then, with its lights that way. */
-    stops?: Readonly<{ since: number; at: Point; aim: number }>
+    stops?: Readonly<{
+      since: number
+      at: Point
+      aim: number
+      /** Since when those who were in it are out, and when one of them saw the walker last: see crew.ts. */
+      out?: number
+      saw?: number
+    }>
     /** It is on its way out of the town after that, and stops for nobody any more. */
     leaves?: number
   }>

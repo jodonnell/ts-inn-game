@@ -6,6 +6,7 @@ import { stepStreet } from "@/src/outside/town/sim/stepStreet"
 import { mapOf } from "@/src/outside/town/sim/theMap"
 import type { Inputs } from "@/src/shared/sim/input"
 import { baited, knocked } from "./baiting"
+import { crewLed, withoutLoot } from "./crew"
 import { stepDrone } from "./drone"
 import { lured, rangWith } from "./gadgets"
 import { isDue, roaming, withHunters } from "./hunters"
@@ -94,7 +95,10 @@ export const tickSpotter = (
   const stepped = stepStreet(
     map,
     {
-      yard: hiding(roaming(baited(state, led), state.step), isCovered),
+      yard: hiding(
+        crewLed(state, roaming(baited(state, led), state.step)),
+        isCovered,
+      ),
       night: state.town!.night!,
     },
     ...([state.step, does, isDue(refuge, "eyes", now)] as const),
@@ -122,7 +126,7 @@ export const tickSpotter = (
   }
   const next: SpotterState = {
     ...{ ...state, step: now, yard },
-    town: { ...state.town!, night },
+    town: { ...state.town!, night: withoutLoot(night) },
     hunt: {
       ...{
         ...hunt,

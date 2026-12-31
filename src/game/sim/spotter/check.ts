@@ -66,6 +66,7 @@ const isCar = recordOf<Car>({
   stops: maybe(
     recordOf<NonNullable<Car["stops"]>>({
       ...{ since: isStep, at: isPoint, aim: whole(0, TURN) },
+      ...{ out: maybe(isStep), saw: maybe(isStep) },
     }),
   ),
   leaves: maybe(isStep),
