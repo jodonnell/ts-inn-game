@@ -2,7 +2,6 @@ import { roundsOf } from "@/src/outside/combat/sim/raid/kit"
 import { chance } from "@/src/outside/combat/sim/yard/chance"
 import { isArm } from "@/src/outside/town/sim/arming"
 import { REFUGE } from "@/src/outside/town/sim/map/refuge"
-import { armsIn } from "../people"
 import { whatIn } from "@/src/outside/town/sim/packing"
 import { beginStreet } from "@/src/outside/town/sim/stepStreet"
 import { mapOf } from "@/src/outside/town/sim/theMap"
@@ -26,7 +25,10 @@ export const goOutside = <S extends RefugeState>(state: S): S => {
       ...{ id, meals: [], pack: refuge.pack },
       ...(refuge.ate && { blue: { left: 1, most: 1 } }),
       ...(refuge.rounds && {
-        kept: { arms: armsIn(refuge.pack), rounds: refuge.rounds },
+        kept: {
+          arms: whatIn(refuge.pack).filter(isArm),
+          rounds: refuge.rounds,
+        },
       }),
     })),
   })

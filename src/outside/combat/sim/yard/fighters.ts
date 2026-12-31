@@ -39,11 +39,7 @@ export const isSafe = (
 export const isUp = ({ down, away }: Fighter) => !down && !away
 
 /** Where a pistol's shot leaves it. */
-const muzzleOf = (
-  { x, y }: Point,
-  way: number,
-  { pistol }: Numbers,
-): Point => {
+const muzzleOf = ({ x, y }: Point, way: number, { pistol }: Numbers): Point => {
   const by = along(way, pistol.muzzle)
   return { x: x + by.x, y: y + by.y }
 }

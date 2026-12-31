@@ -20,7 +20,7 @@ import {
   type StreetPlaying,
 } from "@/src/outside/town/ui/StreetYardHud"
 import { STEPS_PER_SECOND } from "@/src/shared/sim/pace"
-import { createWords } from "@/src/ui/words"
+import { MENU_WORDS } from "./menuWords"
 import { Bandages, bandagesOf } from "./Bandages"
 import { Lockpad, newsOf } from "./Lockpad"
 import { Desk, heightOf } from "./Desk"
@@ -164,7 +164,6 @@ const createShown = (
 export const SpotterApp = ({
   playing: { yard, now, watch, controls, setOff, isHeld, say, again, helper },
 }: Readonly<{ playing: SpotterPlaying }>) => {
-  const words = useMemo(() => createWords("en"), [])
   const { pictures, playerId } = yard
   const getShown = useMemo(
     () => createShown({ now, helper, isHeld }, playerId),
@@ -194,7 +193,7 @@ export const SpotterApp = ({
         </>
       ) : (
         <>
-          <StreetYardHud locale="en" words={words} playing={yard} />
+          <StreetYardHud locale="en" words={MENU_WORDS} playing={yard} />
           {isOut && desk.smokes > 0 && (
             <p className="smokes">
               <kbd>G</kbd> Smoke ×{desk.smokes}

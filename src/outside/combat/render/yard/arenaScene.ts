@@ -123,9 +123,7 @@ const wheel = (x: number, z: number, radius: number) => {
   return [rod(round, 0.05, 0x4a3220, 24), ...spokes]
 }
 
-const MAKERS: Readonly<
-  Record<ThingKind, (area: Area) => BufferGeometry[]>
-> = {
+const MAKERS: Readonly<Record<ThingKind, (area: Area) => BufferGeometry[]>> = {
   crate: (area) => crateAt(area, 0, 0.85),
   crates: (area) => {
     const { x, z, width, depth } = area
@@ -575,8 +573,7 @@ const bushes = (width: number, depth: number) =>
 /** How bright a light is in the lamp's own colour, for it to glow. */
 const LIT_WINDOW = [2.6, 1.55, 0.6] as const
 
-const isKnown = (kind: string): kind is ThingKind =>
-  Object.hasOwn(MAKERS, kind)
+const isKnown = (kind: string): kind is ThingKind => Object.hasOwn(MAKERS, kind)
 
 export const createArenaScene = (arena: DrawnArena, material: Material) => {
   const width = arena.size.width / UNITS
