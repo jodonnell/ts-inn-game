@@ -358,18 +358,6 @@ it("closes with the search", () => {
   expect(screen.queryByRole("dialog")).toBeNull()
 })
 
-it("points to a bag that is out of the window", () => {
-  const bag = { x: 3200 * 40, y: 3200 * 12, owner: "ann" }
-  const show = mount(out({ bags: [{ ...bag, what: ["wood"], foes: [] }] }))
-  const edge = () => document.querySelector<HTMLElement>(".town-edge.bag")
-  expect(edge()!.hidden).toBe(false)
-  expect(edge()!.textContent).toBe(text.yourSuitcase)
-  show(
-    out({ bags: [{ ...bag, x: 3200 * 6, y: 3200 * 5, what: [], foes: [] }] }),
-  )
-  expect(edge()!.hidden).toBe(true)
-})
-
 it("has no mark for home where one has to find it", () => {
   const pictures = createPictures<StreetPicture>()
   pictures.show(pictureOf(out()))
@@ -453,7 +441,6 @@ it("tells which keys take what in hand, and what opens the backpack", () => {
     expect(named).toContain("Tab")
     // Those that do nothing any more
     for (const key of ["B", "X"]) expect(named).not.toContain(key)
-    expect(does.bagIsFull).toContain("Tab")
     expect(does.canIsTooBig).toContain("Tab")
   }
 })

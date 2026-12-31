@@ -66,7 +66,7 @@ export const EdgeMark = ({
 }: Readonly<{
   pictures: Shown
   writtenRef: RefObject<readonly Box[]>
-  kind: "home" | "bag"
+  kind: "home"
   label: string
   at: (picture: StreetPicture) => Readonly<{ x: number; y: number }> | null
 }>) => {
@@ -176,7 +176,6 @@ export const StreetHud = ({
   locale,
   hud,
   pictures,
-  playerId,
   pocket,
   isHomeUnmarked,
   trip,
@@ -185,7 +184,6 @@ export const StreetHud = ({
   locale: Locale
   hud: StreetHudState
   pictures: Shown
-  playerId: string
   pocket: Pocket | undefined
   isHomeUnmarked?: boolean
   trip?: TripWords
@@ -193,7 +191,6 @@ export const StreetHud = ({
 }>) => {
   const text = townWordsOf(locale, pictures.latest()?.town?.map)
   const writtenRef = useRef<readonly Box[]>([])
-  const bags = pictures.latest()?.town?.night?.bags ?? []
   return (
     <>
       <Measure {...{ pictures, writtenRef }} />
@@ -204,14 +201,6 @@ export const StreetHud = ({
           label={text.home}
         />
       )}
-      {bags.map(({ owner }, i) => (
-        <EdgeMark
-          key={owner}
-          {...{ pictures, writtenRef, kind: "bag" }}
-          label={owner === playerId ? text.yourSuitcase : text.friendsSuitcase}
-          at={({ town }) => town?.night?.bags[i] ?? null}
-        />
-      ))}
       <div className="town-says" aria-live="polite">
         {hud.clock?.seconds === 0 && <p className="warns">{text.outOfTime}</p>}
         {hud.isDawnNear && <p className="warns">{text.dawn}</p>}

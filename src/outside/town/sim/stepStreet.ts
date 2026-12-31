@@ -3,7 +3,6 @@ import {
   fightingOf,
   type FightingInputs,
 } from "@/src/outside/combat/sim/yard/input"
-import { foundAgain, type Left } from "./trips"
 import { NO_ROUNDS, type Rounds } from "@/src/outside/combat/sim/raid/kit"
 import { RAID } from "@/src/outside/combat/sim/raid/numbers"
 import {
@@ -19,19 +18,18 @@ import type { Blue, Yard } from "@/src/outside/combat/sim/yard/state"
 import { canHelp } from "@/src/outside/combat/sim/yard/waves"
 import { arenasOf } from "./arenas"
 import { armed, isArm, withoutUsed } from "./arming"
-import { bagBeside, foesAbout, laidOut, takingUp } from "./bags"
 import { carriedBy } from "./carrying"
 import { drawLies } from "./drawn"
 import { takingDrops, withFallen } from "./drops"
 import { gearFor, outdoorsFor, type MealId, type WareId } from "./gives"
 import { firstHunters, stepHunters } from "./hunters"
 import type { Point } from "@/src/shared/sim/places"
-import type { LootId, TownMap } from "./place"
+import type { TownMap } from "./place"
 import { pumpBeside, pumpNoise, stepPump } from "./pumping"
 import { carBeside, fueledCars, siphonNoise, stepSiphon } from "./siphoning"
 import { isAtRest, stepLooking, stepSearching } from "./searching"
 import { stepClock } from "./clock"
-import type { Bag, Kept, Night } from "./state"
+import type { Kept, Night } from "./state"
 
 /* A night in the street: a fight in which one sees only what is before one, see raid/, and all that one is out there for. */
 
@@ -59,16 +57,7 @@ type Going = Readonly<{
   places: number
 }>
 
-type Begins = Going &
-  Readonly<{
-    seed: number
-    /** What of what is always there somebody has brought home before. */
-    had?: readonly LootId[]
-    /** What was left out there the last time. */
-    bags?: readonly Bag[]
-    /** What the trips before of that day have left as it was. */
-    left?: Left
-  }>
+type Begins = Going & Readonly<{ seed: number }>
 
 /** How many rounds for the pistol somebody goes out with: what they have kept, and never too few. */
 const cartridgesOf = (kept?: Kept): number =>
@@ -144,30 +133,23 @@ type Packs = Night["packs"]
 /** The street as they come out of the inn. */
 export const beginStreet = (
   map: TownMap,
-  { seed, had, bags = [], left, ...going }: Begins,
+  { seed, ...going }: Begins,
 ): Street => {
   const { step, places } = going
-  const lie = laidOut(map, bags)
-  const about = foesAbout(map, lie, seed, step)
   const street: Street = {
     yard: {
       ...{ arena: "street", seed: seed >>> 0 },
       ...(map.id && { map: map.id }),
       phase: { kind: "fight", since: step },
       ...{ wave: 0, come: 0, many: 1, burst: 0 },
-      ...{ fighters: {}, foes: about.foes },
+      ...{ fighters: {}, foes: {} },
       ...{ shots: {}, spits: {}, puddles: {} },
     },
     night: {
-      ...{ seed: seed >>> 0, began: step, hats: about.hats, places },
-      ...(left
-        ? foundAgain(left, had)
-        : { lies: drawLies(map, seed, had), uncovered: {} }),
-      ...{ bags: lie, leaves: {}, packs: {}, outdoors: {} },
-      ...{ searches: {}, spent: {} },
-      ...(map.cars && {
-        cars: left?.cars ?? fueledCars(map, seed),
-      }),
+      ...{ seed: seed >>> 0, began: step, places },
+      ...{ lies: drawLies(map, seed), uncovered: {} },
+      ...{ leaves: {}, packs: {}, outdoors: {}, searches: {}, spent: {} },
+      ...(map.cars && { cars: fueledCars(map, seed) }),
     },
   }
   const { yard, night } = withMore(map, street, going)
@@ -218,17 +200,7 @@ export const stepStreet = (
     (id) => !helps.includes(id) && isHolding(fought.fighters, id),
   )
   const packs = withoutUsed(night.packs, yard.fighters, fought.fighters)
-  let lies: Night = { ...night, packs }
-  const fetches: Record<string, Rounds> = {}
-  for (const id of all) {
-    if (!given[id].interactPressed || helps.includes(id)) continue
-    const bag = bagBeside(lies, fought.fighters[id])
-    if (bag === null) continue
-    const { night: next, rounds } = takingUp(lies, id, bag)
-    lies = next
-    fetches[id] = rounds
-  }
-  const dropped = withFallen(lies, yard, fought)
+  const dropped = withFallen({ ...night, packs }, yard, fought)
   const picked = takingDrops(
     dropped,
     fought.fighters,
@@ -236,14 +208,11 @@ export const stepStreet = (
       (id) =>
         given[id].interactPressed &&
         !helps.includes(id) &&
-        !fetches[id] &&
         !dropped.searches[id],
     ),
   )
   const isElsewhere = (id: string) =>
-    helps.includes(id) ||
-    fetches[id] !== undefined ||
-    picked.packs[id] !== dropped.packs[id]
+    helps.includes(id) || picked.packs[id] !== dropped.packs[id]
   const pumped = stepPump(map, picked, fought.fighters, {
     presses: all.filter((id) => given[id].interactPressed && !isElsewhere(id)),
     holds,
@@ -268,5 +237,5 @@ export const stepStreet = (
   const { yard: after, hunters } = stepHunters(map, fought, searched, now)
   const hunted = { ...searched, ...(hunters && { hunters }) }
   const next = { yard: after, night: hunted }
-  return armed(stepClock(map, next, now), fetches)
+  return armed(stepClock(map, next, now))
 }

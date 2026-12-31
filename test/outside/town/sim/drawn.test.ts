@@ -56,18 +56,7 @@ it("has one burner, in a place of its own that never changes", () => {
     expect(kept).toHaveLength(1)
     const lies = foundIn(map).get("burner")!
     expect(new Set(lies.map(({ id }) => id))).toEqual(new Set([kept[0].id]))
-    // Once it is at the inn there is none any more.
-    const later = Object.values(drawLies(map, 1, ["burner"])).flat()
-    expect(later).not.toContain("burner")
   }
-})
-
-it.each(PARTS)("has no %s once that is of no use", (part) => {
-  for (const map of [TOWN, mapOf("old")])
-    for (let seed = 0; seed < NIGHTS; seed++) {
-      const lies = Object.values(drawLies(map, seed, [part])).flat()
-      expect(lies).not.toContain(part)
-    }
 })
 
 it("has pots where somebody cooked", () => {

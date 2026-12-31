@@ -1,5 +1,4 @@
 import { whatIn, type Pack } from "@/src/outside/town/sim/packing"
-import { bagBeside, takingUp } from "@/src/outside/town/sim/bags"
 import { loudnessOf, type Loudness } from "@/src/outside/town/sim/carrying"
 import { clockOf } from "@/src/outside/town/sim/clock"
 import { dropBeside } from "@/src/outside/town/sim/drops"
@@ -46,13 +45,11 @@ export type Open = Readonly<{
 }>
 
 export type StreetPrompt =
-  | ("search" | "fetchBag" | "bagIsFull" | "pickUp" | "dropIsTooBig")
-  | PumpDoes
-  | SiphonDoes
+  ("search" | "pickUp" | "dropIsTooBig") | PumpDoes | SiphonDoes
 
 /** Those that only say how it is: E does nothing there. */
 export const NO_KEY: readonly StreetPrompt[] = [
-  ...(["bagIsFull", "dropIsTooBig", "canIsTooBig", "pumpIsDry"] as const),
+  ...(["dropIsTooBig", "canIsTooBig", "pumpIsDry"] as const),
   "smallCanIsTooBig",
 ]
 
@@ -170,9 +167,6 @@ const promptOf = (
   const own = yard.fighters[id]
   if (!own || own.down || night.searches[id] || canHelp(yard, id, YARD))
     return null
-  const bag = bagBeside(night, own)
-  if (bag !== null)
-    return takingUp(night, id, bag).night === night ? "bagIsFull" : "fetchBag"
   const drop = dropBeside(night, own)
   const isTaken =
     drop !== null && hasRoomFor(night, id, night.drops![drop].what)

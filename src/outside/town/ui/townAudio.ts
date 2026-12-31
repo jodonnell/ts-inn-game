@@ -6,7 +6,6 @@ import latch from "@/assets/sfx/latch.wav"
 import register from "@/assets/sfx/register.wav"
 import rustle from "@/assets/sfx/rustle.wav"
 import siphon from "@/assets/sfx/siphon.wav"
-import up from "@/assets/sfx/yard-up.wav"
 import { FOUND, type Rarity } from "@/src/outside/town/sim/gives"
 import { outdoorsLeft } from "@/src/outside/town/sim/clock"
 import { NIGHT } from "@/src/outside/town/sim/numbers"
@@ -27,8 +26,6 @@ const NOISES = {
   takes: { src: rustle, volume: 0.5 },
   /** Another stroke of the pump that gets fuel out of a car. */
   siphons: { src: siphon, volume: 0.7 },
-  /** Somebody or something is with one again. */
-  joins: { src: up, volume: 0.6 },
   /** A second less of the little time that one has left outdoors. */
   ticks: { src: clunk, volume: 0.5, rate: 2.2 },
   counts: { src: clink, volume: 0.4 },
@@ -73,13 +70,11 @@ const heardIn = (
     if ((now.uncovered[spot]?.shown ?? 0) > was && what)
       heard.push(FOUND[what].rarity)
   }
-  const isFetched = now.bags.length < before.bags.length
   // What goes into one's pockets isn't seen in a backpack.
   const isPicked = Object.keys(before.drops ?? {}).some(
     (each) => !now.drops?.[each],
   )
-  if (isFetched) heard.push("joins")
-  else if (isPicked || now.packs[id]?.length !== before.packs[id]?.length)
+  if (isPicked || now.packs[id]?.length !== before.packs[id]?.length)
     heard.push("takes")
   return heard
 }

@@ -43,7 +43,7 @@ describe("somebody who comes out later", () => {
     expect(both.yard.fighters.ann).toBe(alone.yard.fighters.ann)
     for (const each of ["seed", "foes", "shots"] as const)
       expect(both.yard[each]).toBe(alone.yard[each])
-    for (const each of ["seed", "began", "lies", "uncovered", "bags"] as const)
+    for (const each of ["seed", "began", "lies", "uncovered"] as const)
       expect(both.night[each]).toBe(alone.night[each])
   })
 

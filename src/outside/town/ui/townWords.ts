@@ -17,7 +17,6 @@ export type TownWords = Readonly<{
   /** What E does. */
   does: Readonly<{
     search: string
-    fetchBag: string
     pump: string
     pumping: string
     takeCan: string
@@ -25,7 +24,6 @@ export type TownWords = Readonly<{
     pumpIsDry: string
     siphon: string
     smallCanIsTooBig: string
-    bagIsFull: string
     pickUp: string
     dropIsTooBig: string
   }>
@@ -45,8 +43,6 @@ export type TownWords = Readonly<{
   /** How far one's steps are heard with what one carries, from an empty backpack to a full one. */
   loud: Readonly<{ name: string; levels: readonly string[] }>
   home: string
-  yourSuitcase: string
-  friendsSuitcase: string
   dawn: string
   /** The clock at the top: how long one can still be outdoors. */
   outdoors: string
@@ -148,7 +144,6 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
     draws: "They find you sooner with it.",
     does: {
       search: "Search",
-      fetchBag: "Take it all back",
       pump: "Start the pump. It is loud",
       pumping: "Hold to fill it faster",
       takeCan: "Take the can of fuel",
@@ -158,7 +153,6 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       siphon: "Hold to get the fuel out of it",
       smallCanIsTooBig:
         "It has fuel, but a small can needs two places. Tab opens your backpack",
-      bagIsFull: "Nothing in there fits into your backpack. Tab opens it",
       pickUp: "Pick it up",
       dropIsTooBig: "It doesn't fit into your backpack. Tab opens it",
     },
@@ -180,8 +174,6 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       levels: ["quiet", "a little loud", "loud", "very loud"],
     },
     home: "Home",
-    yourSuitcase: "Your suitcase",
-    friendsSuitcase: "Your friend's",
     dawn: "It gets light soon. Whoever isn't home by then leaves everything out here.",
     outdoors: "Time left outdoors",
     outOfTime: "Out of time. Nobody can help you up now.",
@@ -281,7 +273,6 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
     draws: "Con esto te encuentran antes.",
     does: {
       search: "Registrar",
-      fetchBag: "Recuperarlo todo",
       pump: "Encender el surtidor. Hace ruido",
       pumping: "Mantener para llenarlo antes",
       takeCan: "Coger el bidón",
@@ -291,7 +282,6 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       siphon: "Mantener para sacarle el gasóleo",
       smallCanIsTooBig:
         "Tiene gasóleo, pero un bidón pequeño pide dos sitios. Tab abre tu mochila",
-      bagIsFull: "Nada de ahí cabe en tu mochila. Tab la abre",
       pickUp: "Recogerlo",
       dropIsTooBig: "No cabe en tu mochila. Tab la abre",
     },
@@ -313,8 +303,6 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       levels: [...["silenciosos", "algo ruidosos", "ruidosos", "muy ruidosos"]],
     },
     home: "Casa",
-    yourSuitcase: "Tu maleta",
-    friendsSuitcase: "La de tu amigo",
     dawn: "Pronto amanece. Quien no esté en casa lo deja todo aquí.",
     outdoors: "Tiempo que te queda fuera",
     outOfTime: "Se acabó el tiempo. Ya nadie puede levantarte.",

@@ -1,4 +1,3 @@
-import { farBetween } from "@/src/outside/combat/sim/yard/geometry"
 import { nearby } from "@/src/outside/combat/sim/yard/nearby"
 import { YARD } from "@/src/outside/combat/sim/yard/numbers"
 import type { Point } from "@/src/shared/sim/places"
@@ -55,21 +54,4 @@ export const reachableIn = (map: TownMap): readonly Point[] => {
   const all = [...been].map(middle)
   known.set(map, all)
   return all
-}
-
-/** The nearest place to this one that somebody can get to. */
-export const nearestTo = (
-  map: TownMap,
-  { x, y }: Point,
-  /** Which places will do. */
-  isFine: (at: Point) => boolean = () => true,
-): Point => {
-  let best = map.home.starts[0]
-  let least = Infinity
-  for (const each of reachableIn(map)) {
-    const far = farBetween(each, { x, y })
-    if (far < least && isFine(each)) [best, least] = [each, far]
-  }
-  const isThere = least < SQUARE && isFine({ x, y }) && isFreeAt(map, { x, y })
-  return isThere ? { x, y } : best
 }

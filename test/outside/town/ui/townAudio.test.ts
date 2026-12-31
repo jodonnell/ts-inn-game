@@ -47,14 +47,12 @@ it("has something opened, and each thing uncovered, heard, the better the finer"
   expect(rare).not.toEqual(common)
 })
 
-it("has what is taken and a bag that is fetched heard", () => {
+it("has what is taken heard", () => {
   const took: Night = {
     ...open,
     packs: { ...open.packs, ann: packOf(["tins"]) },
   }
   expect(heard(open, took)).toHaveLength(1)
-  const bag = { x: 0, y: 0, owner: "ann", what: ["tins"] as const, foes: [] }
-  expect(heard({ ...quiet, bags: [bag] }, quiet)).toHaveLength(1)
   const drops = { one: { x: 0, y: 0, what: "cartridges" as const } }
   expect(heard({ ...quiet, drops }, quiet)).toHaveLength(1)
   expect(heard(quiet, { ...quiet, drops })).toEqual([])

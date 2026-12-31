@@ -103,7 +103,7 @@ export const StreetYardHud = ({
         (() => (
           <>
             <StreetHud
-              {...{ locale, pictures, playerId, pocket, hud: shown.hud }}
+              {...{ locale, pictures, pocket, hud: shown.hud }}
               {...{ isHomeUnmarked, trip, tip: shown.tip }}
             />
             <Over {...{ pictures, id: playerId }} up={2}>

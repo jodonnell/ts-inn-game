@@ -1,4 +1,3 @@
-import { isRounds } from "@/src/outside/combat/sim/raid/check"
 import {
   isId,
   isRandom,
@@ -17,7 +16,7 @@ import type { Drop } from "./drops"
 import { FOUND } from "./gives"
 import { isWellPacked, type Pack, type Packed, type Room } from "./packing"
 import type { LootId } from "./place"
-import type { Bag, Night } from "./state"
+import type { Night } from "./state"
 import { NIGHT } from "./numbers"
 import { isYard } from "@/src/outside/combat/sim/yard/check"
 import type { Yard } from "@/src/outside/combat/sim/yard/state"
@@ -51,24 +50,6 @@ const isPack: Is<Pack> = listOf(
 export const isPackIn = (room: Room): Is<Pack> =>
   where(isPack, (pack) => isWellPacked(pack, room))
 
-export const isBags = listOf(
-  recordOf<Bag>({
-    ...{ ...PLACE, owner: isId, what: isLootList },
-    rounds: maybe(isRounds),
-    foes: listOf(
-      keyOf({
-        runner: 0,
-        spitter: 0,
-        last: 0,
-        hider: 0,
-        caller: 0,
-        clay: 0,
-        glazed: 0,
-      }),
-    ),
-  }),
-)
-
 /** What stays as it is until the next morning. */
 const LEFT = {
   lies: listed(
@@ -89,8 +70,7 @@ const LEFT = {
 }
 const isAnyNight = recordOf<Night>({
   ...{ ...LEFT, seed: isRandom, began: isStep },
-  hats: listed(isId),
-  ...{ packs: listed(isPack), bags: isBags },
+  ...{ packs: listed(isPack) },
   places: whole(1, 100),
   searches: listed(
     recordOf<Night["searches"][string]>({

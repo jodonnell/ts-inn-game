@@ -16,15 +16,6 @@ export const NIGHT = {
   /** Who still walks as they open something stands still at the latest after so long. */
   settles: 8,
 
-  /** What somebody has left out there the last time: see bags.ts. */
-  bag: {
-    reach: 1.5 * TILE,
-    /** So near to who fell stood those who got them, */
-    got: 7 * TILE,
-    /** and so near to the bag they are about. */
-    about: 2.25 * TILE,
-  },
-
   /** Those who hunt through the town: see hunters.ts. */
   hunters: {
     /** Never fewer than this are about, */

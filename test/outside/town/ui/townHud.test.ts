@@ -6,7 +6,6 @@ import { NIGHT } from "@/src/outside/town/sim/numbers"
 import { TILE, type LootId } from "@/src/outside/town/sim/place"
 import { hunterOf } from "@/src/outside/town/sim/hunters"
 import type { Foe } from "@/src/outside/combat/sim/yard/state"
-import type { Bag } from "@/src/outside/town/sim/state"
 import { beginStreet, type Street } from "@/src/outside/town/sim/stepStreet"
 import { TOWN } from "@/src/outside/town/sim/theMap"
 import { streetHudOf, tipOf } from "@/src/outside/town/ui/townHud"
@@ -23,11 +22,6 @@ const standingAt = (street: Street, x: number, y: number) =>
   withFighter(street, { x, y })
 const seen = ({ yard, night }: Street, minute = DAY.evening) =>
   streetHudOf(TOWN, yard, { nights: 0, night }, { step: 0, minute }, "ann")
-const bag: Bag = {
-  ...{ x: 40 * TILE, y: 12 * TILE, owner: "ann" },
-  ...{ what: ["wood"], foes: [] },
-}
-
 describe("what one is told of the keys when it is of use", () => {
   const ann = out().yard.fighters.ann
   /** Somebody right beside them who is at that. */
@@ -76,15 +70,6 @@ describe("what is over the street", () => {
   it("says what E does here: nothing, or search", () => {
     expect(seen(out()).prompt).toBeNull()
     expect(seen(beside(out())).prompt).toBe("search")
-  })
-
-  it("tells of a bag beside one, and of a backpack that nothing fits into", () => {
-    const state = withNight(standingAt(out(), bag.x, bag.y), { bags: [bag] })
-    expect(seen(state).prompt).toBe("fetchBag")
-    const tins = Array.from({ length: 8 }, () => "tins" as const)
-    expect(
-      seen(withNight(state, { packs: { ann: packOf(tins) } })).prompt,
-    ).toBe("bagIsFull")
   })
 
   it("tells of what somebody dropped, and if it doesn't fit", () => {

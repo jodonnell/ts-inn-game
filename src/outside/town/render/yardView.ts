@@ -59,7 +59,6 @@ import { createHomeSign } from "./homeSign"
 import { STAYS_LIT } from "@/src/outside/combat/render/raid/fog"
 import { createDrops } from "./drops"
 import { createFillers } from "./fillers"
-import { createLeftThings, hatOn } from "./leftThings"
 import {
   aimYardCamera,
   createYardCamera,
@@ -338,7 +337,6 @@ export const createYardView = ({
   const raid = isStreet ? createRaidView(begins) : null
   stillHere()
   const cast = createCast(surfaces, looks, players, isStreet)
-  const left = isStreet ? createLeftThings(surfaces.material, looks) : null
   const drops = isStreet ? createDrops(surfaces.material) : null
   const fillers = isStreet
     ? createFillers(surfaces.material, mapOf(first.map).cars)
@@ -357,7 +355,6 @@ export const createYardView = ({
     ...hearthLights,
     ...[ground.group, cast.group, effects.group, flying.group, marks.group],
     ...muzzles.values(),
-    ...(left ? [left.group] : []),
     ...(drops ? [drops.group] : []),
     ...(fillers ? [fillers.group] : []),
   )
@@ -652,11 +649,6 @@ export const createYardView = ({
       }),
       ...([now, moving] as const),
     )
-    const hatAt = (id: string) => {
-      const [foe, spot] = [yard.foes[id], shown.get(id)]
-      return foe && spot && hatOn(foe, spot)
-    }
-    left?.show(night, hatAt, now)
     drops?.show(night?.drops, view.middle, now)
     fillers?.show(night?.cars, now)
     cast.end()
@@ -760,7 +752,6 @@ export const createYardView = ({
       cast.showEverything()
       flying.showEverything()
       effects.showEverything()
-      left?.showEverything()
       drops?.showEverything()
       fillers?.showEverything()
       aimYardCamera(camera, {
@@ -781,7 +772,6 @@ export const createYardView = ({
     cast.showEverything()
     flying.showEverything()
     effects.showEverything()
-    left?.showEverything()
     drops?.showEverything()
     fillers?.showEverything()
     // As it is drawn before the finish: onto a picture, whose shaders are others.
@@ -872,7 +862,6 @@ export const createYardView = ({
       curtain?.dispose()
       for (const each of [ground, cast, effects, flying, marks, surfaces])
         each.dispose()
-      left?.dispose()
       drops?.dispose()
       fillers?.dispose()
       sign?.dispose()

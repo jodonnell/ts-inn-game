@@ -1,8 +1,7 @@
 import type { GunId, Rounds } from "@/src/outside/combat/sim/raid/kit"
 import type { MapId } from "@/src/outside/combat/sim/yard/arena"
 import type { AnyState } from "@/src/shared/sim/state"
-import type { Point } from "@/src/shared/sim/places"
-import type { FoeKind, Yard } from "@/src/outside/combat/sim/yard/state"
+import type { Yard } from "@/src/outside/combat/sim/yard/state"
 import type { Drop } from "./drops"
 import type { Pack } from "./packing"
 import type { LootId } from "./place"
@@ -12,17 +11,6 @@ import type { LootId } from "./place"
  * as in the yard, see yard/state.ts. Plain data, as all of the game's state. Places in the street are in units of the town's map.
  */
 
-/** What somebody had with them who didn't come home by themselves: see bags.ts. */
-export type Bag = Point &
-  Readonly<{
-    owner: string
-    what: readonly LootId[]
-    /** What was in their pockets, and in their weapons. */
-    rounds?: Rounds
-    /** Who stood around them. */
-    foes: readonly FoeKind[]
-  }>
-
 /** What somebody has to fight with from night to night, for as long as they come home. */
 export type Kept = Readonly<{ arms: readonly GunId[]; rounds: Rounds }>
 
@@ -30,8 +18,6 @@ export type Night = Readonly<{
   /** What lies where goes by it, and who is about. */
   seed: number
   began: number
-  /** Who of those about has a player's hat on, whom they got the night before. */
-  hats: Readonly<Record<string, string>>
   /**
    * What lies in the places of each spot that has anything in it. Those that somebody has
    * emptied are null, so that all else stays where one saw it.
@@ -49,8 +35,6 @@ export type Night = Readonly<{
   searches: Readonly<
     Record<string, Readonly<{ spot: string; since: number; stands?: true }>>
   >
-  /** What was left out there the last time, and nobody has fetched yet. */
-  bags: readonly Bag[]
   /** What lies where somebody fell, by who that was. It is missing if nothing does. */
   drops?: Readonly<Record<string, Drop>>
   /** The one pump that was started: for how long it has run, and whether its can is gone. */
