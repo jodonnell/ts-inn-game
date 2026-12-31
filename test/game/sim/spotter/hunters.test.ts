@@ -155,6 +155,24 @@ describe("the nose", () => {
     )
   })
 
+  it("goes on through the woods once a trail leads no further, or only out of its reach", () => {
+    const { x, y } = CROSSINGS[5]
+    const nose = { x: x + 12 * TILE, y: y + 5 * TILE }
+    const end = [0, 1, 2].map((i) => ({ x: x + (12 + i) * TILE, y }))
+    const beyond = { x: x + 12 * TILE, y: y - 9 * TILE }
+    for (const trail of [end, [...end, beyond]]) {
+      const places = watched(
+        aside(withTrail(nose, trail)),
+        500,
+        ({ yard }) => yard.foes.nose,
+      )
+      // It has long been at the end by then, and all of the trail can still be smelled.
+      const after = places.slice(200)
+      const far = Math.max(...after.map((at) => farBetween(at, after[0])))
+      expect(far).toBeGreaterThan(5 * TILE)
+    }
+  })
+
   it("comes out of the woods for who is near", () => {
     const { x, y } = CROSSINGS[5]
     const trail = [0, 1, 2].map((i) => ({ x: x + (15 + i) * TILE, y }))

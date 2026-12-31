@@ -139,6 +139,44 @@ test("both walk about in the diner", async ({ page }) => {
   await guest.keyboard.up("d")
 })
 
+test("a line that is dead for a moment takes nothing from the screen", async ({
+  page,
+}) => {
+  await page.context().addInitScript(() => {
+    // What comes from the other window waits for as long as the line is dead.
+    const { set } = Object.getOwnPropertyDescriptor(
+      BroadcastChannel.prototype,
+      "onmessage",
+    )!
+    let isDead = false
+    const late: (() => void)[] = []
+    Object.defineProperty(BroadcastChannel.prototype, "onmessage", {
+      set(this: BroadcastChannel, take: (event: MessageEvent) => void) {
+        set!.call(this, (event: MessageEvent) => {
+          if (isDead) late.push(() => take(event))
+          else take(event)
+        })
+      },
+    })
+    window.addEventListener("line", () => {
+      isDead = !isDead
+      if (!isDead) late.splice(0).forEach((each) => each())
+    })
+  })
+  const watcher = await openBoth(page)
+  const turnLine = () =>
+    watcher.evaluate(() => window.dispatchEvent(new Event("line")))
+  const before = await watcher.locator("canvas").first().elementHandle()
+  await turnLine()
+  const { step } = await state(watcher)
+  await watcher.waitForTimeout(2000)
+  await turnLine()
+  await expect
+    .poll(async () => (await state(watcher)).step)
+    .toBeGreaterThan(step)
+  expect(await before!.evaluate((canvas) => canvas.isConnected)).toBe(true)
+})
+
 test("who watches sees the walker go", async ({ page }) => {
   const watcher = await openBoth(page)
   const before = (await state(watcher)).yard.fighters.p1

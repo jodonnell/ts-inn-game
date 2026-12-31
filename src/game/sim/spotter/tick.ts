@@ -87,7 +87,7 @@ export const tickSpotter = (
   const isCovered = isHidden(state)
   const { hunt, refuge } = state
   const map = mapOf(state.yard.map)
-  const { yard: led, trails } = following(state)
+  const { yard: led, trails, scent } = following(state)
   const id = walkerOf(state)
   const does = isHeld(state)
     ? { ...inputs, [id]: heldInput(pilotOf(inputs, id)) }
@@ -138,7 +138,7 @@ export const tickSpotter = (
         lock,
       },
       drone: knocked(state, yard),
-      scent: isCovered ? hunt.scent : withScent(hunt.scent, walker, now),
+      scent: isCovered ? scent : withScent(scent, walker, now),
     },
   }
   if (yard.phase.kind === "lost")

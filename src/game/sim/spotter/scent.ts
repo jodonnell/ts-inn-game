@@ -31,38 +31,49 @@ export const withScent = (
   return [...left.slice(0, before), { x, y, at: now }]
 }
 
-/** The nose with where it goes by the trail, and when that was left, or null if it is on none. */
-export const following = (
-  state: SpotterState,
-): Readonly<{ yard: TwistedYard; trails: number | null }> => {
+type Follows = Readonly<{
+  yard: TwistedYard
+  /** When that was left which it goes by, or null if it is on no trail. */
+  trails: number | null
+  scent: readonly Trace[]
+}>
+
+/** The nose with where it goes by the trail. Where that ends for it, what it went by has no more scent. */
+export const following = (state: SpotterState): Follows => {
   const { yard, hunt, step } = state
+  const { scent } = hunt
   const { nose } = yard.foes
-  if (!nose?.mind) return { yard, trails: null }
+  const none = { yard, trails: null, scent }
+  if (!nose?.mind) return none
   const { mind } = nose
   const isAfter =
     mind.mood === "chases" ||
     (mind.mood === "seeks" && mind.there === undefined)
-  if (isAfter) return { yard, trails: hunt.trails }
-  if (isLured(state, nose)) return { yard, trails: null }
+  if (isAfter) return { yard, trails: hunt.trails, scent }
+  if (isLured(state, nose)) return none
   const reach = hunt.trails === null ? FEEL.whiff : FEEL.follows
-  const newest = hunt.scent.findLast(
+  const newest = scent.findLast(
     (each) =>
       each.at >= (hunt.trails ?? 0) &&
       step - each.at <= FEEL.lasts &&
       farBetween(nose, each) <= reach,
   )
-  if (!newest) return { yard, trails: null }
+  const { at: before } = mind
+  const { trails } = hunt
+  // Nothing goes on from there, once it has been there and looked about.
+  if (trails !== null && !before && (!newest || newest.at === trails))
+    return { ...none, scent: scent.filter(({ at }) => at > trails) }
+  if (!newest) return { yard, trails, scent }
   const isNear =
     farBetween(nose, newest) <= FEEL.bursts && step - newest.at <= FEEL.fresh
   const goal = isNear ? newest : besideLanes(newest, nose)
-  const { at: before } = mind
   const isSame = before !== undefined && farBetween(before, goal) < TILE / 2
   // Once it is there it sniffs about.
   if (isSame || farBetween(nose, goal) < THERE)
-    return { yard, trails: newest.at }
+    return { yard, trails: newest.at, scent }
   const led = { ...nose, mind: into(mind, "hunts", step, goal) }
   return {
     ...{ yard: { ...yard, foes: { ...yard.foes, nose: led } } },
-    trails: newest.at,
+    ...{ trails: newest.at, scent },
   }
 }

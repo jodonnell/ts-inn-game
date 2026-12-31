@@ -61,3 +61,22 @@ it("lets over the network what one can answer in the diner, and nothing else", (
   for (const choice of ["", "win", "give:", "give:car", "eat:medicine"])
     expect(spotterRules.isChoice(choice)).toBe(false)
 })
+
+it("shows the drone where it starts from on a later trip, not on the way there", () => {
+  const flies = goOutThere(atHome, "p1")
+  const { drone } = flies.hunt
+  const far = { ...drone, x: drone.x + 100_000, up: 600 }
+  const before = { ...flies, hunt: { ...flies.hunt, drone: far } }
+  const foresight = spotterRules.foresee(answer(before, 0), ME)
+  // Then they are at home for a while, and walk there.
+  foresight.receive(answer(atHome, 0))
+  for (const number of [1, 2, 3]) foresight.step({ input: walks, number })
+  const next = { ...flies, refuge: { ...flies.refuge, since: 9000 } }
+  foresight.receive(answer(next, 3))
+  expect(foresight.seen(next).hunt.drone).toEqual(drone)
+  const { current } = foresight.frame(
+    { previous: next, current: next, alpha: 0 },
+    0,
+  )
+  expect(current.hunt.drone).toEqual(drone)
+})
