@@ -365,13 +365,13 @@
 /* The lock: what the pilot has, and what the walker has read */
 .lock-pad {
   position: fixed;
-  top: 50%;
+  /* Below what the drone tells, and above the keys, also in a window 720 high */
+  top: 7.7rem;
   left: 1rem;
   z-index: 2;
   box-sizing: border-box;
-  width: 13.5rem;
-  padding: 0.6rem 0.8rem;
-  transform: translateY(-50%);
+  width: 16.5rem;
+  padding: 0.5rem 0.8rem;
   border: 1px solid #5d7068;
   background: rgb(6 12 12 / 0.85);
   color: #b8c8c0;
@@ -389,8 +389,23 @@
   font: 1rem monospace;
   letter-spacing: 0.1em;
 }
+.lock-pad h2 small {
+  font-size: 0.8rem;
+  letter-spacing: 0;
+}
 .lock-pad p {
   margin: 0.3rem 0;
+}
+.lock-pad[data-is-wrong="true"] {
+  border-color: #ff6a5c;
+  background: rgb(58 10 8 / 0.92);
+}
+.lock-pad[data-is-wrong="true"] h2 {
+  color: #ff9a8e;
+}
+.lock-pad[data-is-wrong="true"] output {
+  color: #ff9a8e;
+  text-decoration: line-through;
 }
 .lock-pad table {
   width: 100%;
@@ -404,32 +419,42 @@
 }
 .lock-pad output {
   display: block;
-  margin: 0.4rem 0;
+  margin: 0.2rem 0 0.4rem;
   color: #ffd45e;
-  font-size: 1.5rem;
+  font-size: 1.6rem;
+  line-height: 1.2;
   letter-spacing: 0.4em;
+  /* As much before the first as after the last */
+  text-indent: 0.4em;
   text-align: center;
 }
 .lock-keys {
   display: grid;
-  grid-template-columns: repeat(9, 1fr);
-  gap: 2px;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 4px;
 }
 .lock-keys button {
-  padding: 0.25rem 0;
+  padding: 0.35rem 0;
   border: 1px solid #5d7068;
   background: #101a1a;
   color: #e8f0ea;
-  font: inherit;
+  font: 1rem monospace;
   cursor: pointer;
   pointer-events: auto;
+}
+.lock-keys button[aria-label] {
+  font-size: 1.3rem;
+  line-height: 1;
+}
+.lock-keys button:hover:enabled {
+  background: #24403a;
 }
 .lock-keys button:disabled {
   opacity: 0.4;
 }
 .lock-sign {
-  width: 1.5rem;
-  height: 1.5rem;
+  width: 1.35rem;
+  height: 1.35rem;
   fill: none;
   stroke: currentcolor;
   stroke-width: 2.4;
@@ -439,13 +464,16 @@
 }
 .lock-colour {
   display: inline-block;
-  width: 1.2rem;
-  height: 1.2rem;
+  width: 1.35rem;
+  height: 1.35rem;
+  color: #0b0d0c;
+  font: bold 0.95rem/1.35rem monospace;
+  text-align: center;
   border-radius: 45% 55% 50% 40%;
   vertical-align: middle;
 }
 .lock-colour.red {
-  background: #d8372c;
+  background: #ee5a4c;
 }
 .lock-colour.yellow {
   background: #f0c93a;
@@ -454,14 +482,16 @@
   background: #3fae5a;
 }
 .lock-colour.blue {
-  background: #3b78e0;
+  background: #5a94f5;
 }
 .lock-row {
-  display: flex;
-  gap: 0.6rem;
-  justify-content: center;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
   margin: 0.3rem 0;
   padding: 0;
+  color: #e8f0ea;
+  font-size: 1.1rem;
+  text-align: center;
   list-style: none;
 }
 .lock-pad .lock-how {
@@ -470,7 +500,7 @@
 .lock-board td {
   position: relative;
   width: 20%;
-  height: 2.1rem;
+  height: 1.85rem;
 }
 .lock-board :is(.lock-sign, .lock-start) {
   position: absolute;
@@ -516,10 +546,10 @@
 .lock-dials > div > * {
   position: absolute;
   inset: 0;
-  width: 1.2rem;
-  height: 1.2rem;
+  width: 1.35rem;
+  height: 1.35rem;
   margin: auto;
-  line-height: 1.2rem;
+  line-height: 1.35rem;
   text-align: center;
 }
 .lock-dials [data-side="up"] {
