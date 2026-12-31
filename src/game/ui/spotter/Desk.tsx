@@ -7,6 +7,7 @@ import { walkerOf } from "@/src/game/sim/spotter/seats"
 import type { ShiftLight } from "@/src/game/sim/spotter/shift"
 import type { SpotterState } from "@/src/game/sim/spotter/state"
 import { farBetween } from "@/src/outside/combat/sim/yard/geometry"
+import type { Fighter } from "@/src/outside/combat/sim/yard/state"
 import { BLOCKS, toWorld } from "@/src/outside/town/sim/map/twisted"
 import { mapOf } from "@/src/outside/town/sim/theMap"
 import type { StreetPlaying } from "@/src/outside/town/ui/StreetYardHud"
@@ -15,6 +16,7 @@ import type { ScreenPoint } from "@/src/shared/render/camera"
 import { middleOf, type Point, type Rect } from "@/src/shared/sim/places"
 import { useEachPicture } from "@/src/shared/ui/pictures"
 import { laidOut, shownAt, type Label } from "./placing"
+import { WalkerHearts } from "./WalkerHearts"
 import { lootText, SHIFT_WORDS } from "./words"
 
 /* What who flies the drone has over its picture: names of places, their friend, and how high it is. */
@@ -130,20 +132,25 @@ export const Desk = ({
   useEachPicture(pictures, ({ toScreen, placeOf, size }) => {
     const { yard: shown, hunt: goes } = now()
     const { map } = shown
-    /** What none of the words may cover. */
-    const marks: Rect[] = []
+    /** What none of the words may cover, or be behind. */
+    const marks: Rect[] = [...covers.current]
     /** The words, with how much each matters: the least first. */
     const words: (Label &
       Readonly<{ sign: HTMLElement; rank: number; isKept?: boolean }>)[] = []
     PLACES.forEach(({ id, middle }, i) => {
       const sign = names.current.get(id)
       const at = toScreen(onGround(toWorld(map, i, middle)))
-      if (sign) words.push({ ...{ id, sign, rank: 1 }, ...at, ...sizeOf(sign) })
+      if (sign)
+        words.push({
+          ...{ id, sign, rank: 1, isKept: true },
+          ...at,
+          ...sizeOf(sign),
+        })
     })
     GADGETS.forEach(({ id }, i) => {
       const at = toScreen(onGround(gadgetAt(map, i)))
       put(spots.current.get(id), at)
-      marks.push(roomAt(at))
+      marks.push({ x: at.x - 8, y: at.y - 8, width: 16, height: 16 })
     })
     for (const each of mapOf(map).spots) {
       const sign = things.current.get(each.id)
@@ -212,6 +219,7 @@ export const Desk = ({
   })
   const state = now()
   const { yard, hunt } = state
+  const walker: Fighter | undefined = yard.fighters[walkerOf(state)]
   /** Up high there would only be too many of them. */
   const isLow = hunt.drone.up <= DRONE.reachesFrom
   const vitalIn = (id: string) => neededIn(state, id).filter(isVital)
@@ -241,28 +249,19 @@ export const Desk = ({
       </>
     )
   }
-  /** Whether the walker still has to look at something there. A friend says when they have. */
-  const hasClue = (block: number) =>
-    hunt.lock !== null &&
-    !hunt.lock.isOpen &&
-    hunt.lock.boards.some(
-      (each) => each.block === block && !(send && each.isRead),
-    )
   const [first] = useState(yard.map)
   const does = GADGETS.find(({ id }) => id === gadget)?.does
   return (
     <div className="spotter-desk">
       <i className="lines" />
       <i className="cross" />
-      {PLACES.map(({ id, name }, i) => (
+      {PLACES.map(({ id, name }) => (
         <b
           className="place"
           key={id}
-          data-clue={hasClue(i) ? true : undefined}
           ref={(element) => void names.current.set(id, element)}
         >
           {name}
-          {hasClue(i) && <small>CLUE</small>}
         </b>
       ))}
       {GADGETS.map(({ id }) => (
@@ -321,11 +320,14 @@ export const Desk = ({
         <h1>
           <b>● REC</b> DRONE {high} m
         </h1>
-        {air !== null && (
-          <p className="air" data-is-short={air <= SHORT}>
-            THEIR AIR <strong>{clockText(air)}</strong>
-          </p>
-        )}
+        <div className="walker">
+          {air !== null && (
+            <p className="air" data-is-short={air <= SHORT}>
+              THEIR AIR <strong>{clockText(air)}</strong>
+            </p>
+          )}
+          {walker && <WalkerHearts walker={walker} />}
+        </div>
         <p className="shift-light" data-light={light} role="status">
           <i /> {SHIFT_WORDS[light]}
         </p>

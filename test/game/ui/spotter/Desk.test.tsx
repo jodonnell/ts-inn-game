@@ -2,8 +2,7 @@
 import { cleanup, render } from "@testing-library/react"
 import { DRONE } from "@/src/game/sim/spotter/drone"
 import { GADGETS, NAMES } from "@/src/game/sim/spotter/places"
-import { BLOCKS } from "@/src/outside/town/sim/map/twisted"
-import { afterEach, expect, it } from "vitest"
+import { afterEach, expect, it, vi } from "vitest"
 import type { SpotterState } from "@/src/game/sim/spotter/state"
 import { walkerOf } from "@/src/game/sim/spotter/seats"
 import { Desk, type DeskProps } from "@/src/game/ui/spotter/Desk"
@@ -95,22 +94,42 @@ it("tells setting something off from a search, and can't be pressed while that i
   expect(button({ spot, isHeld: true }).disabled).toBe(false)
 })
 
-it("marks the places with a clue on the map, for as long as the door is locked", () => {
-  const lock = state.hunt.lock!
-  const marked = (now: SpotterState, more: Partial<DeskProps> = {}) =>
-    [...show(now, walker, more).querySelectorAll(".place[data-clue]")].map(
-      (each) => each.firstChild!.textContent,
+it("doesn't mark the places with a clue: the lock names them", () => {
+  const names = [...show(state).querySelectorAll(".place")].map(
+    (each) => each.textContent,
+  )
+  expect(names.toSorted()).toEqual(Object.values(NAMES).toSorted())
+})
+
+it("keeps the name of each place, and out from behind the panels where it can", () => {
+  const [width, height] = [60, 16]
+  const { prototype } = HTMLElement
+  vi.spyOn(prototype, "offsetWidth", "get").mockReturnValue(width)
+  vi.spyOn(prototype, "offsetHeight", "get").mockReturnValue(height)
+  const home = mapOf(state.yard.map).home.starts[0]
+  const nameAt = () => {
+    const sign = [
+      ...show(state, home).querySelectorAll<HTMLElement>(".place"),
+    ].find((each) => each.textContent === NAMES.diner)!
+    const [x, y] = [...sign.style.transform.matchAll(/(-?[\d.]+)px/g)].map(
+      ([, by]) => Number(by),
     )
-  const names = lock.boards.map(({ block }) => NAMES[BLOCKS[block].id])
-  expect(marked(state).toSorted()).toEqual(names.toSorted())
+    return { x, y, isFolded: sign.dataset.isFolded }
+  }
+  const free = nameAt()
   cleanup()
-  const open = { ...lock, isOpen: true }
-  expect(marked({ ...state, hunt: { ...state.hunt, lock: open } })).toEqual([])
+  // The keys lie over the lower half of it.
+  const panel = (by: Readonly<{ y: number; height: number }>) =>
+    vi
+      .spyOn(Element.prototype, "getBoundingClientRect")
+      .mockReturnValue({ x: free.x - 50, width: 100, ...by } as DOMRect)
+  panel({ y: free.y, height: 30 })
+  const moved = nameAt()
+  expect(moved.y + height / 2).toBeLessThanOrEqual(free.y)
+  expect(moved.isFolded).toBe("no")
   cleanup()
-  // A friend has to say that they have read one, but a helper can't.
-  const boards = lock.boards.map((each, i) => ({ ...each, isRead: i === 0 }))
-  const read = { ...state, hunt: { ...state.hunt, lock: { ...lock, boards } } }
-  expect(marked(read)).toHaveLength(2)
-  cleanup()
-  expect(marked(read, { send() {} })).toEqual([names[1]])
+  // and here over all about it.
+  panel({ y: free.y - 200, height: 400 })
+  expect(nameAt()).toEqual({ ...free, isFolded: "no" })
+  vi.restoreAllMocks()
 })
