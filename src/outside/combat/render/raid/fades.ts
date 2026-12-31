@@ -18,4 +18,3 @@ export const createFades = () => {
     },
   }
 }
-export type Fades = ReturnType<typeof createFades>

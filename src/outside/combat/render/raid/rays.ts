@@ -88,4 +88,3 @@ export const createRays = () => {
     },
   }
 }
-export type Rays = ReturnType<typeof createRays>

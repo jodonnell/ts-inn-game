@@ -52,4 +52,3 @@ export const createPlaces = () => {
     return { x: drawn.x, y: drawn.y }
   }
 }
-export type Places = ReturnType<typeof createPlaces>

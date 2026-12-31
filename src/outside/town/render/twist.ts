@@ -191,4 +191,3 @@ export const createTwist = ({ blocks, from }: Twists) => {
     dispose: () => depth.dispose(),
   }
 }
-export type Twist = ReturnType<typeof createTwist>

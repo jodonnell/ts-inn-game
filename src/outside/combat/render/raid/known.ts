@@ -59,4 +59,3 @@ export const createKnown = ({ size }: Pick<Ground, "size">) => {
     },
   }
 }
-export type Known = ReturnType<typeof createKnown>

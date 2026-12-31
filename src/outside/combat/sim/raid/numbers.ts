@@ -210,4 +210,3 @@ export const RAID = {
     roams: 600,
   },
 } as const
-export type RaidNumbers = typeof RAID

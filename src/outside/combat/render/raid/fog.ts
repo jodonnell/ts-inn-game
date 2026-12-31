@@ -272,4 +272,3 @@ export const createFog = (first: Ground) => {
     },
   }
 }
-export type Fog = ReturnType<typeof createFog>

@@ -178,4 +178,3 @@ export const createSigns = (locale: "en" | "es") => {
     },
   }
 }
-export type Signs = ReturnType<typeof createSigns>

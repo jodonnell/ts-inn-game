@@ -107,4 +107,3 @@ export const createYardAudio = ({
     },
   }
 }
-export type YardAudio = ReturnType<typeof createYardAudio>

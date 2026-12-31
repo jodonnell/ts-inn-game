@@ -687,4 +687,3 @@ export const createArenaScene = (arena: DrawnArena, material: Material) => {
     },
   }
 }
-export type ArenaScene = ReturnType<typeof createArenaScene>

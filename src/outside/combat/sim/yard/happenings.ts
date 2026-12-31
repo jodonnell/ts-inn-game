@@ -212,4 +212,3 @@ export const createYardWatch = () => {
     return told
   }
 }
-export type YardWatch = ReturnType<typeof createYardWatch>
