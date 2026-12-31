@@ -9,12 +9,15 @@ import { beginOut } from "../../sim/spotter/out"
 
 afterEach(cleanup)
 const lock = beginOut().hunt.lock!
-const press = (key: string) => fireEvent.keyDown(window, { key })
+const press = (key: string) =>
+  fireEvent.keyDown(window, {
+    ...{ key, code: /\d/.test(key) ? `Digit${key}` : key },
+  })
 
 describe("the pilot's", () => {
   const show = (more = {}) => {
     const say = vi.fn()
-    render(<Lockpad {...{ lock, say, isResting: false, ...more }} />)
+    render(<Lockpad {...{ lock, say, rests: 0, ...more }} />)
     return say
   }
 
@@ -45,8 +48,57 @@ describe("the pilot's", () => {
     expect(say).toHaveBeenCalledOnce()
   })
 
+  it("takes digits while one flies down with Shift, and from the number pad", () => {
+    const say = show()
+    fireEvent.keyDown(window, { key: "!", code: "Digit1", shiftKey: true })
+    fireEvent.keyDown(window, { key: "End", code: "Numpad1" })
+    fireEvent.keyDown(window, { key: "é", code: "Digit2" })
+    press("3")
+    expect(say).toHaveBeenCalledExactlyOnceWith("code:1123")
+  })
+
+  it("leaves shortcuts to the browser", () => {
+    const say = show()
+    for (const key of ["1", "2", "3", "4"])
+      fireEvent.keyDown(window, { key, code: `Digit${key}`, ctrlKey: true })
+    expect(say).not.toHaveBeenCalled()
+  })
+
+  it("takes the last digit back by a click too", () => {
+    const say = show()
+    for (const key of ["1", "2"]) press(key)
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }))
+    for (const key of ["3", "4", "5"]) press(key)
+    expect(say).toHaveBeenCalledExactlyOnceWith("code:1345")
+  })
+
+  it("shows the code that was given until it is answered, and that it was wrong", () => {
+    const all = { lock, say: vi.fn() }
+    const { rerender } = render(<Lockpad {...all} rests={0} />)
+    for (const key of ["1", "2", "3", "4"]) press(key)
+    expect(screen.getByRole("status").textContent).toBe("1234")
+    rerender(<Lockpad {...all} rests={5} />)
+    expect(screen.getByRole("status").textContent).toBe("1234")
+    expect(screen.getByRole("alert").textContent).toMatch(/wrong.*5 s/i)
+    rerender(<Lockpad {...all} rests={0} />)
+    expect(screen.getByRole("status").textContent).not.toMatch(/\d/)
+    expect(screen.queryByRole("alert")).toBeNull()
+  })
+
+  it("says each colour in a letter too, for who can't tell them apart", () => {
+    const puzzle = { ...lock.puzzle, kinds: ["signs", "colours"] as const }
+    show({ lock: { ...lock, puzzle: { ...puzzle, table: Array(24).fill(1) } } })
+    for (const [name, letter] of [
+      ["red", "R"],
+      ["yellow", "Y"],
+      ["green", "G"],
+      ["blue", "B"],
+    ])
+      expect(screen.getByRole("img", { name }).textContent).toBe(letter)
+  })
+
   it("takes nothing right after a wrong one", () => {
-    const say = show({ isResting: true })
+    const say = show({ rests: 5 })
     for (const key of ["1", "2", "3", "4"]) press(key)
     expect(say).not.toHaveBeenCalled()
   })

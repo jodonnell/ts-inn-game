@@ -4,7 +4,8 @@ import { liesFor } from "@/src/game/sim/spotter/drone"
 import { restsFor } from "@/src/game/sim/spotter/gadgets"
 import { GADGETS } from "@/src/game/sim/spotter/places"
 import { inReach } from "@/src/game/sim/spotter/scouting"
-import { isResting, type Lock } from "@/src/game/sim/spotter/lock"
+import type { Lock } from "@/src/game/sim/spotter/lock"
+import { HUNT } from "@/src/game/sim/spotter/numbers"
 import { shiftLight, type ShiftLight } from "@/src/game/sim/spotter/shift"
 import type { SpotterState } from "@/src/game/sim/spotter/state"
 import { PEOPLE, type PersonId } from "@/src/game/sim/refuge/state"
@@ -77,7 +78,8 @@ type Shown = Readonly<{
   lies: number
   /** It is another one whenever something about it changes. */
   lock: Lock | null
-  isResting: boolean
+  /** For how many seconds it takes no code yet, after a wrong one. */
+  rests: number
   /** What the walker is told of it. */
   news: string | null
 }>
@@ -91,6 +93,14 @@ const airOf = (state: SpotterState): number | null => {
 /** Over the network it is another one in each answer, also if nothing of it is. */
 const isLike = (one: Lock | null | undefined, other: Lock | null) =>
   one !== undefined && JSON.stringify(one) === JSON.stringify(other)
+
+const restsOf = (lock: Lock | null, now: number) =>
+  lock?.wrong === undefined
+    ? 0
+    : Math.max(
+        0,
+        Math.ceil((lock.wrong + HUNT.lock.rests - now) / STEPS_PER_SECOND),
+      )
 
 const createShown = (
   now: () => SpotterState,
@@ -125,7 +135,7 @@ const createShown = (
         refuge.phase === "out"
           ? newsOf(hunt.lock, state.step - refuge.since)
           : null,
-      isResting: hunt.lock !== null && isResting(hunt.lock, state.step),
+      rests: restsOf(hunt.lock, state.step),
       lies: Math.ceil(liesFor(hunt.drone) / STEPS_PER_SECOND),
       wait: gadget ? Math.ceil(restsFor(state, gadget) / STEPS_PER_SECOND) : 0,
     }
@@ -164,7 +174,7 @@ export const SpotterApp = ({
           />
           {lock && (
             <Lockpad
-              {...{ lock, say, isResting: desk.isResting }}
+              {...{ lock, say, rests: desk.rests }}
               isTold={helper !== undefined}
             />
           )}

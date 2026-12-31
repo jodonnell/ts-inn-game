@@ -1,5 +1,5 @@
 import { expect, it } from "vitest"
-import { createPilot } from "@/src/game/session/spotter/pilot"
+import { createPilot, droneBetween } from "@/src/game/session/spotter/pilot"
 import type { Action, InputSource } from "@/src/shared/session/devices"
 import { NO_INPUT } from "@/src/shared/sim/input"
 
@@ -75,4 +75,13 @@ it("has no menu open by the mouse, as that hides which keys are let go", () => {
   expect(click()).toBe(true)
   pilot.dispose()
   expect(click()).toBe(false)
+})
+
+it("is seen between two steps, as the camera would jerk along with it otherwise", () => {
+  const goes = { x: 0, y: 0, up: 0 }
+  const was = { x: 1000, y: 2000, up: 100, goes }
+  const is = { x: 2000, y: 1000, up: 200, goes }
+  expect(droneBetween(was, is, 0)).toEqual({ x: 1000, y: 2000, up: 100 })
+  expect(droneBetween(was, is, 0.5)).toEqual({ x: 1500, y: 1500, up: 150 })
+  expect(droneBetween(was, is, 1)).toEqual({ x: 2000, y: 1000, up: 200 })
 })
