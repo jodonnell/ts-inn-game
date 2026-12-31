@@ -1,4 +1,5 @@
 import type { Says } from "@/src/game/sim/spotter/helper/state"
+import { NAMES, SIGNED } from "@/src/game/sim/spotter/places"
 import type { ShiftLight } from "@/src/game/sim/spotter/shift"
 import { BLOCKS, type Block } from "@/src/outside/town/sim/map/twisted"
 import type { LootId } from "@/src/outside/town/sim/place"
@@ -25,14 +26,8 @@ export const SHIFT_WORDS: Readonly<Record<ShiftLight, string>> = {
   red: "TOWN CAN MOVE NOW",
 }
 
-const PLACES: Readonly<Record<Block["id"], string>> = {
-  ...{ diner: "the diner", station: "the gas station" },
-  ...{ loggers: "the bunkhouse", ambulance: "the ambulance" },
-  ...{ workshop: "the shed", camp: "the tent" },
-  ...{ bus: "the bus", truck: "the truck", fair: "the fair" },
-  ...{ cemetery: "the graveyard", playground: "the playground" },
-  roadblock: "the roadblock",
-}
+const placeText = (id: Block["id"]): string =>
+  id in SIGNED ? NAMES[id] : `the ${NAMES[id].toLowerCase()}`
 
 /** From the right on, as the clock goes. */
 const ARROWS = ["→", "↘", "↓", "↙", "←", "↖", "↑", "↗"] as const
@@ -51,7 +46,7 @@ export const saidText = (
   const way = at && walker ? ` ${arrowTo(walker, at)}` : ""
   const thing = what ? LOOT_WORDS[what] : "Something"
   const place =
-    block === undefined || block < 0 ? null : PLACES[BLOCKS[block].id]
+    block === undefined || block < 0 ? null : placeText(BLOCKS[block].id)
   switch (line) {
     case "after":
       return `It's after you! It's${way}`

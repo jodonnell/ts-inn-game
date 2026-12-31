@@ -277,7 +277,7 @@ export const Lockpad = ({
           WRONG CODE <small>again in {rests} s</small>
         </h2>
       ) : (
-        <h2>HOME IS LOCKED</h2>
+        <h2>THE DINER IS LOCKED</h2>
       )}
       {puzzle.kinds.map((kind, i) => (
         <p key={kind}>

@@ -1,6 +1,8 @@
 import { expect, it } from "vitest"
 import { GOOD_FOR } from "@/src/game/sim/refuge/numbers"
+import { NAMES } from "@/src/game/sim/spotter/places"
 import { thingOf } from "@/src/game/ui/refuge/words"
+import { BLOCKS } from "@/src/outside/town/sim/map/twisted"
 import { FOUND } from "@/src/outside/town/sim/gives"
 import type { LootId } from "@/src/outside/town/sim/place"
 import { TRIP } from "@/src/game/ui/spotter/trip"
@@ -21,8 +23,15 @@ it("says what there is, and where", () => {
   const says = { line: "found", what: "medicine", block: 1 } as const
   const text = saidText({ ...says, at: by(9000, -9000) }, here)
   expect(text).toContain("Medicine")
-  expect(text).toContain("gas station")
+  expect(text).toContain(NAMES.station)
   expect(text).toContain("→")
+})
+
+it("calls each place what the pilot's map calls it", () => {
+  for (const [block, { id }] of BLOCKS.entries()) {
+    const text = saidText({ line: "goes", block }, here)
+    expect(text.toUpperCase()).toContain(NAMES[id])
+  }
 })
 
 it("warns of what only the drone sees", () => {
