@@ -319,6 +319,14 @@ const GLAD: Readonly<Record<PersonId, string>> = {
 /** What is told of who got what they asked for. */
 export const gladOf = (who: PersonId): string => GLAD[who]
 
+/** At the cot, of who could still be given something. */
+export const stillText = (who: readonly PersonId[]): string => {
+  const names = who.map((each) => NAMES[each])
+  const last = names.pop()
+  const all = names.length > 0 ? `${names.join(", ")} and ${last}` : last
+  return `You still have what ${all} asked for.`
+}
+
 /** Over their heads as one comes in: with something, with nothing, or carried. */
 export const BARKS: Readonly<
   Record<"something" | "nothing" | "fell", Readonly<Record<PersonId, string>>>
@@ -379,6 +387,7 @@ export const TEXT = {
   again: "Play again",
   friendAgain: "Your friend can start another game.",
   lastHeart: "One heart left. Without it, they go.",
+  forBoth: "The night comes for you both.",
   ambulance: "Ambulance",
   nothing: "Nothing",
   belongings: "What you have",

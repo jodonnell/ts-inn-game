@@ -27,7 +27,7 @@ import {
 import { isGiving, nearOf, talkOf, type Said } from "@/src/game/sim/refuge/talk"
 import type { Wishes } from "@/src/game/sim/refuge/wishes"
 import { Belongings, Exchange, Ready } from "./Exchange"
-import { nextOf, signsOf } from "./guide"
+import { nextOf, signsOf, stillFor } from "./guide"
 import { Hearts } from "./Hearts"
 import { Guide, Signs } from "./Signs"
 import { End, Morning } from "./Told"
@@ -39,6 +39,7 @@ import {
   NAMES,
   recipeOf,
   SIGNS,
+  stillText,
   TEXT,
   wishOf,
 } from "./words"
@@ -115,6 +116,20 @@ const Answers = ({
 
 type NeedsProps = Readonly<{ refuge: Refuge; friendAte?: boolean }>
 
+/** What can't be done any more once one lies down, for both of them. */
+const Undone = ({ refuge, friendAte }: NeedsProps) => {
+  const still = stillFor(refuge)
+  return (
+    <ul className="refuge-undone">
+      {friendAte !== undefined && <li>{TEXT.forBoth}</li>}
+      {still.length > 0 && <li className="warns">{stillText(still)}</li>}
+      {friendAte === false && (
+        <li className="warns">{TEXT.ate(false, false)}.</li>
+      )}
+    </ul>
+  )
+}
+
 /** What is said, and all that can be answered. */
 const TalkWindow = ({
   refuge,
@@ -144,6 +159,9 @@ const TalkWindow = ({
         <p className="refuge-has">
           {TEXT.has} {countedOf(refuge.bag) || TEXT.nothing}
         </p>
+      )}
+      {refuge.wishes && said.choices.includes("sleep") && (
+        <Undone {...{ refuge, friendAte }} />
       )}
       {(who === "door" || who === "station") && <Ready made={refuge.made} />}
       <Answers {...{ refuge, said, controls }} />

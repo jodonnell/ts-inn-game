@@ -4,6 +4,7 @@ import { STATION } from "@/src/outside/town/sim/map/twisted"
 import { inTown } from "@/src/game/sim/refuge/places"
 import {
   PEOPLE,
+  type PersonId,
   type Refuge,
   type RefugeState,
   type With,
@@ -13,6 +14,18 @@ import { manyOf } from "@/src/game/sim/refuge/wishes"
 /* What there is to do next, for who has never played: only on the first day, and only for two. */
 
 export type Next = "leave" | "give" | "eat" | "sleep"
+
+/** Who hasn't got what they asked for, though it is there. */
+export const stillFor = ({
+  wishes,
+  people,
+  bag,
+}: Pick<Refuge, "wishes" | "people" | "bag">): readonly PersonId[] =>
+  PEOPLE.filter((who) => {
+    if (!wishes || !people[who].alive) return false
+    const { met, wants } = wishes[who]
+    return !met && bag[wants] >= manyOf(wants)
+  })
 
 export const nextOf = ({
   day,
@@ -25,11 +38,7 @@ export const nextOf = ({
   if (!wishes || day > 1) return null
   if (phase === "leaving") return "leave"
   if (phase !== "evening") return null
-  const canGive = PEOPLE.some((who) => {
-    const { met, wants } = wishes[who]
-    return people[who].alive && !met && bag[wants] >= manyOf(wants)
-  })
-  if (canGive) return "give"
+  if (stillFor({ wishes, people, bag }).length > 0) return "give"
   return !ate && bag.food + bag.bowl > 0 ? "eat" : "sleep"
 }
 

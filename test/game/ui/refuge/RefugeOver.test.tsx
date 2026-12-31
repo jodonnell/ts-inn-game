@@ -82,3 +82,27 @@ it("says plainly who has eaten, and who hasn't", () => {
   expect(text()).toContain("You've eaten")
   expect(text()).toContain("Your friend hasn't eaten")
 })
+
+describe("the cot", () => {
+  const lying = (change: Partial<Refuge>) =>
+    withRefuge(home, {
+      ate: true,
+      talk: { with: "bed", line: "bed.lies" },
+      ...change,
+    })
+  const window = () => document.querySelector(".refuge-talk")!.textContent
+
+  it("says that the night comes for both, and what is still undone", () => {
+    const { wishes, bag } = home.refuge
+    const { wants } = wishes!.mechanic
+    show(lying({ bag: { ...bag, [wants]: 9 } }), { friendAte: false })
+    expect(window()).toContain("both")
+    expect(window()).toMatch(/Lorne.*asked for/)
+    expect(window()).toContain("Your friend hasn't eaten")
+  })
+
+  it("says nothing of a friend to who is alone, nor of what is done", () => {
+    show(lying({ bag: begun.refuge.bag }))
+    expect(window()).not.toMatch(/both|friend|asked for/)
+  })
+})
