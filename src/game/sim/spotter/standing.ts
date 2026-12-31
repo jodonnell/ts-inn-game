@@ -51,6 +51,8 @@ export const isAsNear = (
   const within = thingsBy(map, at, WIDE)
   if (within.length === 0) return false
   if (farBetween(own, at) < near) return true
+  // What is only close by the thing, rather than in it, can be on its other side.
+  if (thingsBy(map, at, 0).length === 0) return false
   const beside = thingsBy(map, own, 2 * WIDE)
   return within.some((thing) => beside.includes(thing))
 }
