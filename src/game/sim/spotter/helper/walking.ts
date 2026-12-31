@@ -314,7 +314,8 @@ export const createWalker = (id: string) => {
       const way = wayRound(arenaOf("street", 0, yard.map), own, to, radius)
       return { ...NO_INPUT, runs: true, fight: { aim: way, way } }
     }
-    if (car && isInItsWay(car, own, SEES)) {
+    // Once somebody is out it stands, and there is worse to run from.
+    if (car && car.stops?.out === undefined && isInItsWay(car, own, SEES)) {
       // To the side of the lane that they are on already
       const to =
         car.from.x === car.to.x
