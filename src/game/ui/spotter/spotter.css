@@ -130,15 +130,6 @@
   stroke-linejoin: round;
   paint-order: stroke;
 }
-.spotter-desk .place small {
-  margin-left: 0.5em;
-  padding: 0 0.35em;
-  background: #ffe9b0;
-  color: #14100a;
-  font-size: 0.7rem;
-  font-weight: bold;
-  text-shadow: none;
-}
 .spotter-desk .friend {
   z-index: 1;
   color: #6fe0a0;

@@ -238,28 +238,19 @@ export const Desk = ({
       </>
     )
   }
-  /** Whether the walker still has to look at something there. A friend says when they have. */
-  const hasClue = (block: number) =>
-    hunt.lock !== null &&
-    !hunt.lock.isOpen &&
-    hunt.lock.boards.some(
-      (each) => each.block === block && !(send && each.isRead),
-    )
   const [first] = useState(yard.map)
   const does = GADGETS.find(({ id }) => id === gadget)?.does
   return (
     <div className="spotter-desk">
       <i className="lines" />
       <i className="cross" />
-      {PLACES.map(({ id, name }, i) => (
+      {PLACES.map(({ id, name }) => (
         <b
           className="place"
           key={id}
-          data-clue={hasClue(i) ? true : undefined}
           ref={(element) => void names.current.set(id, element)}
         >
           {name}
-          {hasClue(i) && <small>CLUE</small>}
         </b>
       ))}
       {GADGETS.map(({ id }) => (
