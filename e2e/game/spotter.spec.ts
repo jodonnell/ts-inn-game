@@ -130,6 +130,7 @@ for (const who of ["p1", "p2"] as const)
 test("both walk about in the diner", async ({ page }) => {
   const guest = await openBoth(page, begin())
   await guest.bringToFront()
+  await expect(guest.getByText("Your friend", { exact: true })).toBeVisible()
   const before = (await state(page)).yard.fighters.p2
   await guest.keyboard.down("d")
   await expect

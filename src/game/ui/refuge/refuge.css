@@ -7,6 +7,8 @@
   font-size: 1em;
 }
 .refuge-needs {
+  /* Before what is said over their heads */
+  z-index: 1;
   position: absolute;
   top: 0.8rem;
   left: 0.8rem;
@@ -55,6 +57,14 @@
 .refuge-needs .asks {
   display: flex;
   gap: 0.6em;
+}
+.refuge-needs .eaten-too {
+  margin-top: 0.4em;
+  padding-top: 0.25em;
+  border-top: 1px dashed #7a5a4780;
+}
+.refuge-needs .eaten-too [data-is-met="true"] {
+  text-decoration: none;
 }
 .refuge-needs .eaten {
   display: flex;
@@ -206,6 +216,7 @@
 }
 
 .refuge-talk {
+  z-index: 2;
   position: absolute;
   bottom: 1.4rem;
   left: 50%;
@@ -283,6 +294,56 @@
   text-align: center;
 }
 
+/* What to do next: at the bottom, under what one can do right there */
+.refuge-guide {
+  position: absolute;
+  bottom: 1rem;
+  left: 50%;
+  width: max-content;
+  max-width: calc(100vw - 26rem);
+  padding: 0.35em 1em 0.45em;
+  transform: translateX(-50%);
+  border-radius: 0.4em;
+  background: #140d0bd9;
+  text-align: center;
+  text-wrap: balance;
+}
+.refuge-guide p + p {
+  margin-top: 0.15em;
+}
+.refuge-guide kbd:not(:first-child) {
+  margin-left: 0.8em;
+}
+.refuge-sign {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  justify-items: center;
+  gap: 0.15em;
+  will-change: transform;
+}
+.refuge-sign span,
+.refuge-name {
+  padding: 0.05em 0.6em;
+  border-radius: 0.3em;
+  background: #140d0bd9;
+  color: #ffcf7a;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.refuge-name {
+  color: #fdf3df;
+  font-weight: 400;
+}
+.refuge-sign i {
+  width: 1.1rem;
+  height: 1.1rem;
+  background: #ffcf7a;
+  clip-path: polygon(100% 50%, 20% 12%, 38% 50%, 20% 88%);
+  filter: drop-shadow(0 0 3px #000);
+}
+
 .refuge-needle {
   position: absolute;
   bottom: 18%;
@@ -313,6 +374,7 @@
 }
 
 .refuge-black {
+  z-index: 3;
   position: absolute;
   inset: 0;
   display: grid;

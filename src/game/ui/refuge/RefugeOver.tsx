@@ -27,6 +27,8 @@ import {
 import { isGiving, nearOf, talkOf, type Said } from "@/src/game/sim/refuge/talk"
 import { HEARTS, type Wishes } from "@/src/game/sim/refuge/wishes"
 import { Belongings, Exchange } from "./Exchange"
+import { nextOf, signsOf } from "./guide"
+import { Guide, Signs } from "./Signs"
 import {
   answerOf,
   BARKS,
@@ -36,6 +38,7 @@ import {
   NAMES,
   recipeOf,
   reportOf,
+  SIGNS,
   TEXT,
   wishOf,
 } from "./words"
@@ -43,13 +46,16 @@ import "./refuge.css"
 
 /* All that is written over the diner: what is said and needed in there, and what became of the night. */
 
+type Answering = Pick<
+  RefugeControls,
+  "choose" | "cursor" | "watchCursor" | "pointAt"
+>
+
 export type RefugeShown = Readonly<{
   pictures: StreetPlaying["pictures"]
-  controls: RefugeControls
+  controls: Answering
   now: () => RefugeState
   watch: (listener: (state: RefugeState) => void) => () => void
-  /** What it says as it begins. */
-  begins?: string
   /** Whether a friend who lives there too has eaten. It is missing for who is alone. */
   friendAte?: boolean
   /** Begins the whole thing again. */
@@ -74,7 +80,7 @@ const Answers = ({
   refuge,
   said: { with: who, choices },
   controls,
-}: Readonly<{ refuge: Refuge; said: Said; controls: RefugeControls }>) => {
+}: Readonly<{ refuge: Refuge; said: Said; controls: Answering }>) => {
   const cursor = useSyncExternalStore(controls.watchCursor, controls.cursor)
   return (
     <ol>
@@ -114,7 +120,7 @@ const TalkWindow = ({
   refuge,
   said,
   controls,
-}: Readonly<{ refuge: Refuge; said: Said; controls: RefugeControls }>) => {
+}: Readonly<{ refuge: Refuge; said: Said; controls: Answering }>) => {
   const { with: who, line } = said
   const name = who in NAMES ? NAMES[who as keyof typeof NAMES] : null
   return (
@@ -181,7 +187,14 @@ const Asked = ({
         </li>
       ))}
     </ul>
-    <Eaten {...{ refuge, friendAte }} />
+    {refuge.phase === "evening" && (
+      <ul className="eaten-too">
+        <li data-is-met={refuge.ate}>{TEXT.ate(true, refuge.ate)}</li>
+        {friendAte !== undefined && (
+          <li data-is-met={friendAte}>{TEXT.ate(false, friendAte)}</li>
+        )}
+      </ul>
+    )}
   </aside>
 )
 
@@ -388,7 +401,6 @@ export const RefugeOver = ({
   now,
   watch,
   again,
-  begins = TEXT.begins,
   friendAte,
 }: RefugeShown) => {
   const getShown = useMemo(() => createShown(now), [now])
@@ -397,6 +409,9 @@ export const RefugeOver = ({
   const isHome = phase === "leaving" || phase === "evening"
   const isFree = isHome && !said && !shot
   const [isOpen, open] = useOpened(isFree)
+  const next = isFree ? nextOf(refuge) : null
+  const signs = next ? signsOf(now()) : []
+  const isAt = signs.find(({ id }) => id === near)
   return (
     <>
       {isHome && <Needs {...{ refuge, friendAte }} />}
@@ -414,11 +429,19 @@ export const RefugeOver = ({
       {isMet && isFree && <Barks {...{ pictures, refuge }} />}
       {isFree && near && (
         <p className="town-prompt framed-sign" aria-live="polite">
-          <kbd>E</kbd> {TEXT.prompt[near]}
+          <kbd>E</kbd> {isAt ? SIGNS[isAt.id] : TEXT.prompt[near]}
         </p>
       )}
-      {isFree && !near && phase === "leaving" && day === 1 && (
-        <p className="refuge-begins">{begins}</p>
+      {!refuge.wishes &&
+        isFree &&
+        !near &&
+        phase === "leaving" &&
+        day === 1 && <p className="refuge-begins">{TEXT.begins}</p>}
+      {next && !isOpen && (
+        <>
+          <Signs {...{ pictures, near }} signs={signs} />
+          <Guide next={next} isHelped={friendAte === undefined} />
+        </>
       )}
       {said && <TalkWindow {...{ refuge, said, controls }} />}
       {shot && <Needle {...shot} />}

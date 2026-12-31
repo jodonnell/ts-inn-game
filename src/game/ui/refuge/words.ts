@@ -2,6 +2,7 @@ import { HEARTS, type Wishes } from "@/src/game/sim/refuge/wishes"
 import { MAKES, type MakeId } from "@/src/game/sim/refuge/making"
 import type { Bag, PersonId, Thing, With } from "@/src/game/sim/refuge/state"
 import { MADE_ROUNDS } from "@/src/outside/town/sim/gives"
+import type { Next, SignId } from "./guide"
 
 /*
  * All that is said in the diner. Lines go by the names that talk.ts in sim/refuge gives them. Only in
@@ -309,6 +310,14 @@ export const TEXT = {
   eaten: "Who has eaten",
   you: "You",
   friend: "Your friend",
+  ate: (isYou: boolean, has: boolean) =>
+    isYou
+      ? has
+        ? "You've eaten"
+        : "You haven't eaten"
+      : has
+        ? "Your friend has eaten"
+        : "Your friend hasn't eaten",
   needs: {
     medicine: "Toby: medicine, or he dies tonight",
     medicineKept: "Toby: he's had his medicine",
@@ -339,6 +348,29 @@ export const TEXT = {
   dragHere: "Drag something here",
   close: "close",
 } as const
+
+/** What there is to do next, on the first day of two, or of one with a helper. */
+export const nextText = (next: Next, isHelped: boolean): string => {
+  switch (next) {
+    case "leave":
+      return isHelped
+        ? "Go out by the door, or fly the drone from the desk. Your helper does the other."
+        : "One of you goes out by the door. The other flies the drone from the desk."
+    case "give":
+      return "Take them what they asked for."
+    case "eat":
+      return "You haven't eaten. The fire's warm."
+    case "sleep":
+      return isHelped
+        ? "Lie down on your cot, and let the night come."
+        : "Lie down on your cot. The night comes for you both."
+  }
+}
+/** Over where that is done. */
+export const SIGNS: Readonly<Record<SignId, string>> = {
+  ...{ door: "The door: walk", station: "The desk: fly" },
+  ...{ fire: "The fire: eat", bed: "Your cot: sleep" },
+}
 
 const LOVED: Readonly<Record<PersonId, string>> = {
   mother: "Nora sleeps for the first time in days.",
