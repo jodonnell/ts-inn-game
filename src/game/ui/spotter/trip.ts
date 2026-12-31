@@ -27,4 +27,5 @@ export const TRIP: TripWords = {
       useOf(what),
     ]),
   ) as TripWords["uses"],
+  toCome: (many) => `Still looking: ${many} more to come`,
 }

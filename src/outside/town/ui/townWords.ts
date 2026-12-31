@@ -207,6 +207,8 @@ export type TownWords = Readonly<{
 export type TripWords = Readonly<{
   /** What each thing is good for there. */
   uses: Readonly<Record<LootId, string>>
+  /** So many things in there are still to be uncovered, which "take all" leaves. */
+  toCome: (many: number) => string
 }>
 
 const listOf = (locale: Locale, all: readonly string[]) =>

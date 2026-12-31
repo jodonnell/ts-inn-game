@@ -230,6 +230,7 @@ export const SearchWindow = ({
     ...{ pack, most, chest, shelves, sells },
   })
   const next = there.findIndex((each) => "isCovered" in each)
+  const toCome = there.filter((each) => "isCovered" in each).length
   // The chest shows by itself that nothing is in it.
   const isEmpty = !chest && there.every((each) => "what" in each && !each.what)
   const whatAt = ({ side, i }: Mark): LootId | null | undefined => {
@@ -337,6 +338,9 @@ export const SearchWindow = ({
             })}
             {target("there")}
           </Cells>
+          {trip && toCome > 0 && (
+            <p className="town-to-come">{trip.toCome(toCome)}</p>
+          )}
         </div>
       )}
       <div className="town-side">

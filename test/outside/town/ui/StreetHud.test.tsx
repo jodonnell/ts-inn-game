@@ -141,6 +141,7 @@ it("shows each as large as the places it takes, in the cells where it lies", () 
 describe("on a trip that isn't for the inn", () => {
   const trip: NonNullable<StreetPlaying["trip"]> = {
     uses: { ...text.uses, silver: "shiny, and that is all" },
+    toCome: (many) => `${many} to come`,
   }
   const outOn = (state: StreetState) => mount(state, undefined, undefined, trip)
 
@@ -151,6 +152,23 @@ describe("on a trip that isn't for the inn", () => {
     outOn(out(searching))
     expect(thing(text.loot.silver)).not.toBeNull()
     expect(document.body.innerHTML).not.toContain("$")
+  })
+
+  it("says how many are still to come, for as long as there are any", () => {
+    const [first] = searching.lies![spot]
+    const shows = (shown: number) =>
+      out({ ...searching, uncovered: { [spot]: { shown, took: 0 } } })
+    const told = () => screen.queryByText(/to come/)?.textContent
+    const show = outOn(shows(1))
+    expect(told()).toBe("2 to come")
+    show(shows(2))
+    expect(told()).toBe("1 to come")
+    show(shows(3))
+    expect(told()).toBeUndefined()
+    cleanup()
+    mount(shows(1))
+    expect(thing(text.loot[first!])).not.toBeNull()
+    expect(told()).toBeUndefined()
   })
 
   it("has one clock, and not the time of day as well", () => {

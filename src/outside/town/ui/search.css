@@ -234,6 +234,13 @@
   transform-origin: left;
 }
 
+/* It is still going on, and whoever closes the window now leaves that. */
+.town-to-come {
+  margin: 0;
+  color: #ffd98a;
+  font-weight: 700;
+}
+
 /* What is under the mark. All that could be said there lies unseen in the same place, so
    that the longest of it decides how high that is, and nothing moves. */
 .town-about {
