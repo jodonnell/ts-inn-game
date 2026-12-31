@@ -18,7 +18,8 @@ import type { StreetState } from "@/src/outside/town/sim/state"
 import { TILE } from "@/src/outside/town/sim/place"
 import { NO_INPUT } from "@/src/shared/sim/input"
 import { showYard } from "@/src/outside/town/ui/showYard"
-import { LOOKS } from "./game/render/looks"
+import { LOOKS as OLD } from "./game/render/looks"
+import { makeWalker } from "./game/render/refuge/sculpted"
 import { hasTorch, hearthsAt } from "./game/render/refuge/folk"
 import { folkFor } from "./game/render/spotter/folk"
 import { createSpotterExtra } from "./game/render/spotter/extra"
@@ -80,6 +81,10 @@ const firstPage = () => {
  * computer. With `&room=` they find each other over the network. With `&helper=1` one plays alone, and a helper does
  * the other job. Returns what ends it.
  */
+const LOOKS = {
+  ...OLD,
+  managers: () => [makeWalker(), ...OLD.managers().slice(1)],
+}
 export const startSpotter = (reload: () => void, isTest: boolean) => {
   const stage = document.createElement("div")
   const root = document.createElement("div")
