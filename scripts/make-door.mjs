@@ -1,12 +1,11 @@
 /*
- * Makes the sounds of a heavy old wooden door. As it opens, its handle turns, the
- * latch lets go with a clack, and it swings almost silently. As it shuts, it swings
- * and then meets its frame, lower and heavier, and the latch falls in.
+ * Makes the sound of a heavy old wooden door as it shuts: it swings and then meets its
+ * frame, and the latch falls in.
  *
  *   node scripts/make-door.mjs
  *
- * It writes assets/sfx/unlatch.wav, latch.wav and slam.wav, the same every time. Change
- * the numbers here, run it again, and test/ui/door.test.ts and mouse.test.ts check them.
+ * It writes assets/sfx/latch.wav, the same every time. Change the numbers here and run it
+ * again.
  */
 import { loudest } from "./things.mjs"
 import {
@@ -24,8 +23,6 @@ const PEAK = 0.7
 /** As long as the door takes to swing, in seconds, as in src/render. */
 const SWING = 0.5
 
-/** How loud the hinge creaks as the door opens, next to the latch: 0 is not at all. */
-const CREAK = 0.08
 /** How loud the air is that the door moves. */
 const AIR = 0.05
 
@@ -108,20 +105,8 @@ const airOf = (seconds, seed) => {
   })
 }
 
-/** A few ticks of a hinge that sticks and slips, never evenly. */
-const creaks = (seconds) => {
-  const noise = createNoise(11)
-  const ticks = []
-  for (let at = 0.17; at < 0.4; at += 0.021 + 0.011 * noise()) {
-    const loud =
-      Math.sin((Math.PI * (at - 0.15)) / 0.27) * (0.7 + 0.3 * noise())
-    ticks.push({ at, long: 0.001, hertz: 1500, loud })
-  }
-  return ringing(WOOD.slice(2), knocks(seconds, 12, ticks))
-}
-
 /** As loud as its loudest, in a room, and silent at its end. */
-const finished = (samples, peak = PEAK) => {
+const finished = (samples) => {
   const dull = WALLS.map(createLowPass)
   const inRoom = samples.map((each, i) =>
     WALLS.reduce((sum, [late, loud], wall) => {
@@ -132,34 +117,11 @@ const finished = (samples, peak = PEAK) => {
   const seconds = samples.length / RATE
   return loudest(
     inRoom.map((each, i) => each * smooth((seconds - 0.012 - i / RATE) / 0.12)),
-    peak,
+    PEAK,
   )
 }
 
 const scaled = (samples, by) => samples.map((each) => by * each)
-
-const unlatch = () => {
-  const SECONDS = 0.6
-  const wood = knocks(SECONDS, 3, [
-    // The handle turns, the latch lets go, and springs back.
-    { at: 0.001, long: 0.002, hertz: 700, loud: 0.3 },
-    { at: 0.026, long: 0.003, hertz: 2000, loud: 1 },
-    { at: 0.058, long: 0.002, hertz: 900, loud: 0.4 },
-  ])
-  const metal = knocks(SECONDS, 4, [
-    { at: 0.001, long: 0.002, hertz: 1500, loud: 0.25 },
-    { at: 0.026, long: 0.002, hertz: 4000, loud: 0.8 },
-    { at: 0.058, long: 0.002, hertz: 3000, loud: 0.4 },
-  ])
-  const clack = loudest(mix(ringing(WOOD, wood), ringing(METAL, metal)), 1)
-  return finished(
-    mix(
-      clack,
-      scaled(loudest(airOf(SECONDS, 5), 1), AIR),
-      scaled(loudest(creaks(SECONDS), 1), CREAK),
-    ),
-  )
-}
 
 const latch = () => {
   const SECONDS = 0.75
@@ -176,27 +138,4 @@ const latch = () => {
   const thud = loudest(mix(ringing(WOOD, wood), ringing(METAL, metal)), 1)
   return finished(mix(thud, scaled(loudest(airOf(SECONDS, 23), 1), AIR)))
 }
-
-/** Thrown shut by somebody who runs for their life. */
-const slam = () => {
-  const SECONDS = 0.95
-  const SHUT = SWING - 0.09
-  const wood = knocks(SECONDS, 31, [
-    { at: SHUT, long: 0.011, hertz: 420, loud: 1 },
-    { at: SHUT + 0.016, long: 0.008, hertz: 420, loud: 0.7 },
-    // It rattles in its frame.
-    { at: SHUT + 0.055, long: 0.005, hertz: 600, loud: 0.35 },
-    { at: SHUT + 0.1, long: 0.004, hertz: 600, loud: 0.18 },
-  ])
-  const metal = knocks(SECONDS, 32, [
-    { at: SHUT + 0.01, long: 0.003, hertz: 3500, loud: 0.5 },
-    { at: SHUT + 0.06, long: 0.002, hertz: 3000, loud: 0.3 },
-  ])
-  const heavy = WOOD.map((part) => ({ ...part, dies: 2.2 * part.dies }))
-  const thud = loudest(mix(ringing(heavy, wood), ringing(METAL, metal)), 1)
-  return finished(mix(thud, scaled(loudest(airOf(SECONDS, 33), 1), AIR)), 0.95)
-}
-
-write("unlatch", unlatch())
 write("latch", latch())
-write("slam", slam())

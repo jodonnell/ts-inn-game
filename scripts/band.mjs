@@ -2,7 +2,6 @@
  * A small band for the scripts that make music: instruments that play into a loop,
  * the same every time. A step is a sixteenth note, and a pitch is a MIDI number.
  */
-import { writeWav } from "./wav.mjs"
 
 /** Samples a second: more than the game's sounds have, for the cymbals. */
 export const SR = 44100
@@ -31,9 +30,6 @@ export const saw = (p) => {
 }
 export const gate = (t, len, rel = 0.04) =>
   t < len ? Math.min(1, t / 0.002) : Math.exp(-(t - len) / rel)
-
-/** The chord at a step, of a list of [step, notes, bass note]. */
-export const chordAt = (ch, s) => ch.filter((c) => c[0] <= s).at(-1)
 
 /**
  * `swing` is how late every second step is, as a share of a step, and `sway` how
@@ -295,14 +291,3 @@ export function createBand({
     stem,
   }
 }
-
-/** Writes samples from -1 to 1 to a file with one channel, a little softer. */
-export const writeMono = (file, x, rate) => writeWav(file, [x], rate, 32000)
-
-/** Writes left and right to a file, `gain` times as loud. */
-export const writeStereo = (file, x, gain) =>
-  writeWav(
-    file,
-    x.map((channel) => channel.map((v) => v * gain)),
-    SR,
-  )
