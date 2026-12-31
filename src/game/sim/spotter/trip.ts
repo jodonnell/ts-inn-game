@@ -1,8 +1,12 @@
+import { hasMade } from "@/src/game/sim/refuge/making"
 import { inTown } from "@/src/game/sim/refuge/places"
 import { goOutside, homeFrom } from "@/src/game/sim/refuge/trip"
+import { kitOf } from "@/src/outside/combat/sim/raid/kit"
 import { freshFighter } from "@/src/outside/combat/sim/yard/create"
+import type { Fighter } from "@/src/outside/combat/sim/yard/state"
 import { STATION } from "@/src/outside/town/sim/map/twisted"
 import { mapOf } from "@/src/outside/town/sim/theMap"
+import type { Refuge } from "@/src/game/sim/refuge/state"
 import { beginDrone } from "./drone"
 import { freshLock } from "./lock"
 import { HUNT } from "./numbers"
@@ -33,6 +37,19 @@ export const atDesk = (
   return { ...state, yard: { ...yard, fighters } }
 }
 
+/** The walker with what was made for them. */
+const outfittedBy = (walker: Fighter, refuge: Refuge): Fighter => {
+  const hearts = HUNT.hearts + Number(hasMade(refuge, "vest"))
+  const gear = { ...walker.gear!, hearts }
+  const more = refuge.made?.rounds ?? 0
+  if (more === 0) return { ...walker, hearts, gear }
+  // On top of those that nobody goes out without
+  const kit = kitOf(walker)
+  const cartridges = kit.cartridges + more
+  const found = { ...walker.found, kit: { ...kit, cartridges } }
+  return { ...walker, hearts, gear, found }
+}
+
 /** This one goes out, and the other one flies. */
 export const goOutThere = (before: SpotterState, id: string): SpotterState => {
   const state = withWalker(before, id)
@@ -41,15 +58,18 @@ export const goOutThere = (before: SpotterState, id: string): SpotterState => {
   const { hunters: _, cars: __, ...night } = town!.night!
   void [_, __]
   const walker = yard.fighters[id]
-  const { hearts, outdoors } = HUNT
+  const { outdoors } = HUNT
   const long = refuge.machine === "dead" ? outdoors.bad : outdoors.clean
   return {
     ...{ ...out, players: state.players, own: silent(state.own) },
     yard: {
       ...{ ...yard, foes: {} },
-      fighters: {
-        [id]: { ...walker, hearts, gear: { ...walker.gear!, hearts } },
-      },
+      fighters: { [id]: outfittedBy(walker, refuge) },
+    },
+    // They have them in their pockets now.
+    refuge: {
+      ...refuge,
+      ...(refuge.made && { made: { ...refuge.made, rounds: 0 } }),
     },
     town: {
       ...town!,
@@ -64,7 +84,10 @@ export const goOutThere = (before: SpotterState, id: string): SpotterState => {
       animals: laidAnimals(yard.seed, step, walker),
       // Whoever has no pilot would never get in again.
       lock: state.players.length > 1 ? freshLock(yard.seed, step) : null,
-      drone: beginDrone(mapOf(yard.map).home.starts[0]),
+      drone: beginDrone(
+        mapOf(yard.map).home.starts[0],
+        hasMade(refuge, "aerial"),
+      ),
     },
   }
 }

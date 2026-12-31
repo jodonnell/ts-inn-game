@@ -1,13 +1,13 @@
 import { roundsOf } from "@/src/outside/combat/sim/raid/kit"
 import { chance } from "@/src/outside/combat/sim/yard/chance"
 import { isArm } from "@/src/outside/town/sim/arming"
-import { placesIn } from "@/src/outside/town/sim/gives"
 import { REFUGE } from "@/src/outside/town/sim/map/refuge"
 import { armsIn } from "../people"
 import { whatIn } from "@/src/outside/town/sim/packing"
 import { beginStreet } from "@/src/outside/town/sim/stepStreet"
 import { mapOf } from "@/src/outside/town/sim/theMap"
 import { atHome } from "./begin"
+import { placesWith } from "./making"
 import { GOOD_FOR, OUTDOORS } from "./numbers"
 import { POSTS } from "./people"
 import type { Bag, Person, PersonId, Refuge, RefugeState } from "./state"
@@ -20,7 +20,7 @@ export const goOutside = <S extends RefugeState>(state: S): S => {
   void [_, __]
   const { map, seed } = state.yard
   const { yard, night } = beginStreet(mapOf(map), {
-    ...{ step, owns: [], places: placesIn([]) },
+    ...{ step, owns: [], places: placesWith(refuge) },
     seed: chance(seed, "trip", refuge.day, 2 ** 32),
     players: players.map(({ id }) => ({
       ...{ id, meals: [], pack: refuge.pack },

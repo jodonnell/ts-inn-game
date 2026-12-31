@@ -1,7 +1,7 @@
 import { isRounds } from "@/src/outside/combat/sim/raid/check"
 import { TURN } from "@/src/outside/combat/sim/yard/geometry"
 import { isPackIn } from "@/src/outside/town/sim/check"
-import { placesIn } from "@/src/outside/town/sim/gives"
+import { MADE_ROUNDS, placesIn } from "@/src/outside/town/sim/gives"
 import {
   isBoolean,
   isId,
@@ -14,6 +14,7 @@ import {
   whole,
   type Is,
 } from "@/src/shared/sim/is"
+import type { LastingId, Made } from "./making"
 import { DAYS, SHOT } from "./numbers"
 import type { Bag, Person, Refuge, Talk, Thing, Topic } from "./state"
 
@@ -43,6 +44,11 @@ export const isShot = recordOf<NonNullable<Refuge["shot"]>>({
   ...{ held: whole(0, SHOT.lasts + 1), misses: isStep, waits: maybe(isTrue) },
 })
 
+const isMade = recordOf<Made>({
+  owns: listOf(keyOf<LastingId>({ aerial: 0, frame: 0, vest: 0 })),
+  rounds: whole(0, MADE_ROUNDS.cartridges.most),
+})
+
 export const isRefuge: Is<Refuge> = recordOf<Refuge>({
   ...{ day: whole(1, DAYS), since: isStep },
   phase: keyOf<Refuge["phase"]>({
@@ -63,6 +69,7 @@ export const isRefuge: Is<Refuge> = recordOf<Refuge>({
   ...{ lied: maybe(isTrue), fell: maybe(isTrue) },
   ...{ talk: maybe(isTalk), shot: maybe(isShot) },
   report: listOf(isId),
-  pack: isPackIn(placesIn([])),
-  rounds: maybe(isRounds),
+  // As much as it can ever hold
+  pack: isPackIn(placesIn(["backpack"])),
+  ...{ rounds: maybe(isRounds), made: maybe(isMade) },
 })

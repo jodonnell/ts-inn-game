@@ -1,4 +1,6 @@
-import type { PersonId, Thing, With } from "@/src/game/sim/refuge/state"
+import { MAKES, type MakeId } from "@/src/game/sim/refuge/making"
+import type { Bag, PersonId, Thing, With } from "@/src/game/sim/refuge/state"
+import { MADE_ROUNDS } from "@/src/outside/town/sim/gives"
 
 /*
  * All that is said in the diner. Lines go by the names that talk.ts in sim/refuge gives them. Only in
@@ -166,12 +168,28 @@ const OTHERS: Readonly<Record<string, string>> = {
   go: "Go out",
   fly: "Fly the drone. The other one goes out",
 }
+const MADE: Readonly<Record<MakeId, string>> = {
+  aerial: "A longer pole for the aerial. The drone goes higher",
+  frame: "A frame for the backpack. It holds more",
+  vest: "Sew plates into a vest. It takes a hit",
+  rounds: `Make ${MADE_ROUNDS.cartridges.gives} rounds for the pistol`,
+}
+/** So many of each, as what one has is called too. */
+export const countedOf = (bag: Partial<Bag>): string =>
+  Object.entries(bag)
+    .filter(([, many]) => many > 0)
+    .map(([what, many]) => `${many}× ${thingOf(what as Thing).toLowerCase()}`)
+    .join(", ")
+/** What it takes to make it. */
+export const recipeOf = (id: MakeId): string => countedOf(MAKES[id].of)
+
 export const answerOf = (who: With, choice: string): string => {
   if (choice === "bye")
     return who === "door" || who === "bed" ? "Not yet" : "Later"
   const known = GIVES_TO[`${who} ${choice}`] ?? ASKS[`${who} ${choice}`]
   if (known) return known
   const [does, what] = choice.split(":")
+  if (does === "make") return MADE[what as MakeId]
   return does === "give" ? GIVES[what as Thing] : (OTHERS[choice] ?? "")
 }
 
@@ -228,6 +246,7 @@ export const TEXT = {
     airKept: "Lorne: the air is on",
     food: "Opal: food, and wood to cook it",
   },
+  has: "You have:",
   prompt: {
     ...{ mother: "Talk to Nora", son: "Talk to Toby" },
     ...{ mechanic: "Talk to Lorne", cook: "Talk to Opal" },

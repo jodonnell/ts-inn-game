@@ -3,6 +3,7 @@ import type { Rounds } from "@/src/outside/combat/sim/raid/kit"
 import type { Pack } from "@/src/outside/town/sim/packing"
 import type { StreetState } from "@/src/outside/town/sim/state"
 import type { Point } from "@/src/shared/sim/places"
+import type { Made } from "./making"
 
 /*
  * A game of its own, to try out what home could be: one room of the diner in which a few people
@@ -93,6 +94,8 @@ export type Refuge = Readonly<{
   /** What stays with the player from trip to trip. */
   pack: Pack
   rounds?: Rounds
+  /** What was made for out there. It is missing where nothing can be. */
+  made?: Made
 }>
 
 export type RefugeState = StreetState &

@@ -14,16 +14,19 @@ const TILE = 3200
 
 export type Drone = Point &
   Readonly<{
-    /** How high it is, from 0 to `DRONE.top`. */
+    /** How high it is, from 0 to `topOf` it. */
     up: number
     /** How far it goes in each step. */
     goes: Point & Readonly<{ up: number }>
     /** It was knocked down: for so many steps it lies there, and then can't be hit yet. */
     down?: number
+    /** It has the longer aerial, and goes all the way up. */
+    high?: true
   }>
 
 export const DRONE = {
-  top: 1000,
+  /** So high it goes at most, and only so high without the longer aerial. */
+  ...{ top: 1000, usual: 700 },
   starts: 240,
   /** Low down it is quicker than anybody runs, and at the top so many times as quick. */
   speed: 1500,
@@ -46,9 +49,13 @@ export const DRONE = {
   zoom: { low: 1.05, high: 0.095 },
 } as const
 
-export const beginDrone = ({ x, y }: Point): Drone => ({
+export const beginDrone = ({ x, y }: Point, isHigh = false): Drone => ({
   ...{ x, y, up: DRONE.starts, goes: { x: 0, y: 0, up: 0 } },
+  ...(isHigh && { high: true }),
 })
+
+export const topOf = ({ high }: Pick<Drone, "high">): number =>
+  high ? DRONE.top : DRONE.usual
 
 export const isDown = ({ down = 0 }: Drone): boolean => down > DRONE.spared
 /** For how many steps it lies there yet. */
@@ -76,7 +83,7 @@ export const stepDrone = (before: Drone, input: PilotInput): Drone => {
 }
 
 const flown = (
-  { x, y, up, goes }: Drone,
+  { x, y, up, goes, high }: Drone,
   { moveX, moveY, climbs }: PilotInput,
 ): Drone => {
   const speed = DRONE.speed * (1 + ((DRONE.topSpeed - 1) * up) / DRONE.top)
@@ -89,13 +96,13 @@ const flown = (
   const at = {
     x: within(x + by.x, WORLD * TILE),
     y: within(y + by.y, WORLD * TILE),
-    up: within(up + by.up, DRONE.top),
+    up: within(up + by.up, topOf({ high })),
   }
   // What it runs into stops it.
   const stopped = (key: "x" | "y" | "up", from: number) =>
     at[key] === from + by[key] ? by[key] : 0
   return {
-    ...at,
+    ...{ ...at, ...(high && { high }) },
     goes: { x: stopped("x", x), y: stopped("y", y), up: stopped("up", up) },
   }
 }

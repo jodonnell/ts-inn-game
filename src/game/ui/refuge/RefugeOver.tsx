@@ -13,6 +13,7 @@ import { EdgeMark } from "@/src/outside/town/ui/StreetHud"
 import type { StreetPlaying } from "@/src/outside/town/ui/StreetYardHud"
 import type { PicturesSeen } from "@/src/shared/ui/pictures"
 import type { RefugeControls } from "@/src/game/session/refuge/refugeControls"
+import { canMake, isMakeId } from "@/src/game/sim/refuge/making"
 import { MEETING, SHOT } from "@/src/game/sim/refuge/numbers"
 import {
   PEOPLE,
@@ -23,7 +24,17 @@ import {
 } from "@/src/game/sim/refuge/state"
 import { isGiving, nearOf, talkOf, type Said } from "@/src/game/sim/refuge/talk"
 import { Belongings, Exchange } from "./Exchange"
-import { answerOf, BARKS, endOf, lineOf, NAMES, reportOf, TEXT } from "./words"
+import {
+  answerOf,
+  BARKS,
+  countedOf,
+  endOf,
+  lineOf,
+  NAMES,
+  recipeOf,
+  reportOf,
+  TEXT,
+} from "./words"
 import "./refuge.css"
 
 /* All that is written over the diner: what is said and needed in there, and what became of the night. */
@@ -41,10 +52,25 @@ export type RefugeShown = Readonly<{
   again: () => void
 }>
 
+/** What it takes, beside what one would make. */
+const Recipe = ({
+  refuge,
+  choice,
+}: Readonly<{ refuge: Refuge; choice: string }>) => {
+  const [does, what] = choice.split(":")
+  if (does !== "make" || !isMakeId(what)) return null
+  return (
+    <small className="recipe" data-is-short={!canMake(refuge, what)}>
+      {recipeOf(what)}
+    </small>
+  )
+}
+
 const Answers = ({
+  refuge,
   said: { with: who, choices },
   controls,
-}: Readonly<{ said: Said; controls: RefugeControls }>) => {
+}: Readonly<{ refuge: Refuge; said: Said; controls: RefugeControls }>) => {
   const cursor = useSyncExternalStore(controls.watchCursor, controls.cursor)
   return (
     <ol>
@@ -60,6 +86,7 @@ const Answers = ({
               onClick={() => controls.choose(choice)}
             >
               <kbd>{i < 4 ? i + 1 : "·"}</kbd> {answerOf(who, choice)}
+              <Recipe {...{ refuge, choice }} />
             </button>
           </li>
         ))}
@@ -84,7 +111,12 @@ const TalkWindow = ({
       {name && refuge.phase === "evening" && (
         <Exchange key={who} {...{ refuge, said, controls }} />
       )}
-      <Answers {...{ said, controls }} />
+      {said.choices.some((each) => each.startsWith("make:")) && (
+        <p className="refuge-has">
+          {TEXT.has} {countedOf(refuge.bag) || TEXT.nothing}
+        </p>
+      )}
+      <Answers {...{ refuge, said, controls }} />
     </section>
   )
 }

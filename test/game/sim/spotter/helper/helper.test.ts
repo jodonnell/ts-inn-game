@@ -41,11 +41,14 @@ const alone = (state: SpotterState): SpotterState => ({
 describe("a helper who walks", () => {
   it("fetches what the pilot has found, and brings it home", () => {
     const helper = createHelper("p1")
-    const over = played(alone(beginOut(2)), [helper, createHelper("p2")], isIn)
+    const start = alone(beginOut(2))
+    const over = played(start, [helper, createHelper("p2")], isIn)
     expect(over.refuge.phase).toBe("evening")
     expect(over.refuge.fell).toBeUndefined()
-    const { bag } = over.refuge
-    expect(Object.values(bag).some((many) => many > 0)).toBe(true)
+    // More than what lay about at home already
+    const many = ({ refuge }: SpotterState) =>
+      Object.values(refuge.bag).reduce((sum, each) => sum + each, 0)
+    expect(many(over)).toBeGreaterThan(many(start))
   })
 
   it("goes where they are sent", () => {

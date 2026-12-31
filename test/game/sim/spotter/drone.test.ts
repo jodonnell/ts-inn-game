@@ -18,7 +18,7 @@ import { beginOut } from "./out"
 const begun = beginOut()
 const { map } = begun.yard
 const { size, home } = mapOf(map)
-const start = beginDrone(home.starts[0])
+const start = beginDrone(home.starts[0], true)
 const flown = (
   drone: Drone,
   input: Partial<PilotInput>,
@@ -55,6 +55,14 @@ describe("the drone", () => {
     expect(zoomAt(start.up)).toBeGreaterThan(zoomAt(top.up))
     // It turns round at once there, and has nothing to brake.
     expect(stepDrone(top, { ...NO_INPUT, climbs: -1 }).up).toBeLessThan(top.up)
+  })
+
+  it("goes only so high without the longer aerial, and still sees more than from low down", () => {
+    const usual = flown(beginDrone(home.starts[0]), { climbs: 1 }, LONG)
+    expect(usual.up).toBe(DRONE.usual)
+    expect(DRONE.usual).toBeLessThan(DRONE.top)
+    // High enough to be out of reach of all that it does low down
+    expect(DRONE.usual).toBeGreaterThan(DRONE.reachesFrom)
   })
 
   it("covers more ground from high up", () => {

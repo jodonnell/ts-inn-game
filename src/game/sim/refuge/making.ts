@@ -1,0 +1,92 @@
+import { MADE_ROUNDS, placesIn } from "@/src/outside/town/sim/gives"
+import type { Bag, Refuge, Thing } from "./state"
+
+/*
+ * What can be made in the diner before one goes out, of what lies about there and what was
+ * brought home. Each takes another mix of things. None takes what keeps somebody alive:
+ * medicine, food, and what the machine runs on are for those who live there. Scrap is still
+ * wanted by the mechanic and wood by the cook, so one has to choose.
+ */
+
+/** What is made once and stays, */
+export const LASTING = ["aerial", "frame", "vest"] as const
+export type LastingId = (typeof LASTING)[number]
+/** and what is used up. */
+export type MakeId = LastingId | "rounds"
+
+export type Made = Readonly<{
+  owns: readonly LastingId[]
+  /** Rounds for the pistol, until somebody takes them along. */
+  rounds: number
+}>
+export const NONE_MADE: Made = { owns: [], rounds: 0 }
+
+type Recipe = Readonly<{
+  of: Partial<Bag>
+  /** Where it is made: by who goes out, or where the drone is flown from. */
+  at: "door" | "station"
+}>
+export const MAKES: Readonly<Record<MakeId, Recipe>> = {
+  /** A longer pole for it: the drone goes higher. */
+  aerial: { of: { wood: 1 }, at: "station" },
+  /** For the backpack, which holds more on it. */
+  frame: { of: { wood: 2 }, at: "door" },
+  /** Plates, sewn into something soft: one takes a hit more. */
+  vest: { of: { metal: 1, treat: 1 }, at: "door" },
+  /** As many of one piece of scrap as anywhere else */
+  rounds: { of: { metal: 1 }, at: "door" },
+}
+const MAKE_IDS = Object.keys(MAKES) as readonly MakeId[]
+export const isMakeId = (what: string): what is MakeId =>
+  Object.hasOwn(MAKES, what)
+const isLasting = (id: MakeId): id is LastingId =>
+  LASTING.some((each) => each === id)
+
+/** What there is of it on the first day: enough for some two or three of them, and for nobody's needs. */
+export const LIES_ABOUT = { metal: 1, wood: 2, treat: 1 } as const
+
+/** What can still be made there, also with too little for it. */
+export const makesAt = (
+  { made, phase }: Pick<Refuge, "made" | "phase">,
+  at: string,
+): readonly MakeId[] =>
+  made && phase === "leaving"
+    ? MAKE_IDS.filter(
+        (id) =>
+          MAKES[id].at === at && !(isLasting(id) && made.owns.includes(id)),
+      )
+    : []
+
+const costsOf = (id: MakeId) =>
+  Object.entries(MAKES[id].of) as readonly (readonly [Thing, number])[]
+
+/** Whether there is all that it takes, and room for it. */
+export const canMake = (
+  { bag, made }: Pick<Refuge, "bag" | "made">,
+  id: MakeId,
+): boolean => {
+  const { gives, most } = MADE_ROUNDS.cartridges
+  if (!made || (id === "rounds" && made.rounds + gives > most)) return false
+  return costsOf(id).every(([what, many]) => bag[what] >= many)
+}
+
+/** With that made, or the very same if it can't be. */
+export const withMade = (refuge: Refuge, id: MakeId): Refuge => {
+  const { bag, made } = refuge
+  if (!made || !canMake(refuge, id)) return refuge
+  const left = { ...bag }
+  for (const [what, many] of costsOf(id)) left[what] -= many
+  return {
+    ...{ ...refuge, bag: left },
+    made: isLasting(id)
+      ? { ...made, owns: [...made.owns, id] }
+      : { ...made, rounds: made.rounds + MADE_ROUNDS.cartridges.gives },
+  }
+}
+
+export const hasMade = ({ made }: Pick<Refuge, "made">, id: LastingId) =>
+  made?.owns.includes(id) ?? false
+
+/** How much the backpack holds. */
+export const placesWith = (refuge: Pick<Refuge, "made">): number =>
+  placesIn(hasMade(refuge, "frame") ? ["backpack"] : [])

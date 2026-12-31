@@ -46,10 +46,10 @@ export type SpotterPlaying = Readonly<{
 }>
 
 const BEGINS =
-  "They need more than one can carry. Talk to them. Whoever goes out by the door walks, and the other flies the drone from the desk."
+  "They need more than one can carry. Talk to them. Whoever goes out by the door walks, and the other flies the drone from the desk. At both one can make something of what lies about."
 
 const BEGINS_ALONE =
-  "They need more than one can carry. Talk to them. Go out by the door, or fly the drone from the desk. A helper does the other job."
+  "They need more than one can carry. Talk to them. Go out by the door, or fly the drone from the desk. A helper does the other job. At both you can make something of what lies about."
 
 type Shown = Readonly<{
   /** What the helper says now. */

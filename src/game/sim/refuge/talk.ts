@@ -1,5 +1,6 @@
 import { REFUGE } from "@/src/outside/town/sim/map/refuge"
 import { STATION } from "@/src/outside/town/sim/map/twisted"
+import { isMakeId, makesAt, withMade } from "./making"
 import { POT, REACH, SCRAP } from "./numbers"
 import { fromPlan, inTown } from "./places"
 import {
@@ -119,9 +120,10 @@ const answers = (refuge: Refuge, talk: Talk): readonly string[] => {
   const { phase, bag, ate, promised, lied, people } = refuge
   const who = talk.with
   const isBack = phase === "evening"
-  if (who === "door") return isBack ? [] : ["go"]
+  const makes = makesAt(refuge, who).map((each) => `make:${each}`)
+  if (who === "door") return isBack ? [] : ["go", ...makes]
   if (who === "bed") return isBack ? ["sleep"] : []
-  if (who === "station") return isBack ? [] : ["fly"]
+  if (who === "station") return isBack ? [] : ["fly", ...makes]
   if (who === "fire")
     return ate
       ? []
@@ -158,6 +160,7 @@ export const isAnswer = (choice: string): boolean => {
   if (what === undefined) return isIn([...WORDS, ...DEEDS], does)
   if (does === "give") return isIn(THINGS, what)
   if (does === "eat") return isIn(EATEN, what)
+  if (does === "make") return isMakeId(what)
   return does === "ask" && isIn(TOPICS.mother, what)
 }
 
@@ -306,6 +309,8 @@ export const answered = (refuge: Refuge, choice: string): Refuge => {
   const [does, what] = choice.split(":")
   if (does === "eat")
     return says({ ...without(refuge, what as Thing), ate: true }, "fire.ate")
+  // They stay there, for more of it.
+  if (does === "make" && isMakeId(what)) return withMade(refuge, what)
   if (!isPerson(who) || does === "bye") {
     const { talk: _, ...rest } = refuge
     void _

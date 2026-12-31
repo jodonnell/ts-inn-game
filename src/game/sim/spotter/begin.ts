@@ -1,4 +1,5 @@
-import { atHome, FIRST_DAY } from "@/src/game/sim/refuge/begin"
+import { atHome, FIRST_DAY, NOTHING } from "@/src/game/sim/refuge/begin"
+import { LIES_ABOUT, NONE_MADE } from "@/src/game/sim/refuge/making"
 import { REFUGE } from "@/src/outside/town/sim/map/refuge"
 import { chance } from "@/src/outside/combat/sim/yard/chance"
 import {
@@ -36,7 +37,11 @@ export const beginSpotter = ({
     weather: asked(seed, "dry", 0),
     yard: atHome(map, seed, players.slice(0, 1), 0, REFUGE.beside),
     town: { nights: 0, map },
-    refuge: FIRST_DAY,
+    refuge: {
+      ...FIRST_DAY,
+      bag: { ...NOTHING, ...LIES_ABOUT },
+      made: NONE_MADE,
+    },
     hunt: { ...freshHunt(0), drone: beginDrone(mapOf(map).home.starts[0]) },
     own: Object.fromEntries(players.map((id) => [id, FED])),
   }

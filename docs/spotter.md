@@ -10,6 +10,11 @@ guiding a friend through a twisted world is fun. It has nothing of the inn, is i
   flies the drone. It is the same if one says at the desk that they fly: then the other goes out. That can be the other way round on the next day. There is one backpack, which goes with whoever goes. The walker comes back in with whatever they
   have, once the door is open, and then both give it out by hand. Whoever falls out there is carried home without any of it. If one of them lies down, the night
   comes for both.
+- **Before one goes out** the two can make things (`refuge/making.ts`), each of another mix of what lies about at first or was
+  brought home. At the desk: a longer pole for the aerial (1 wood), without which the drone goes only some two thirds as high. At the door: a frame
+  for the backpack (2 wood, 12 places rather than 8), a vest (1 scrap and something nice, one heart more) and five rounds (1 scrap, as at
+  the inn). All but the rounds stay for the second day. None takes medicine, food, petrol or a battery, and what lies about at first
+  meets nobody's needs, but scrap and wood are wanted by Lorne and Opal too.
 - **Who walks** has the town at night: the cone of vision, a flashlight, a pistol. They have four minutes outdoors,
   or six once Lorne's machine runs, and that stands still in any house. They have to remember what was asked for.
 - **Who flies** goes over the ground with WASD, up with Space and down with Shift, or by the wheel. Low down
