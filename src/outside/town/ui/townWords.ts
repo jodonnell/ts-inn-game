@@ -1,6 +1,5 @@
-import type { MapId } from "@/src/outside/combat/sim/yard/arena"
 import type { LootId } from "@/src/outside/town/sim/place"
-import type { Call, Tip } from "./townHud"
+import type { Tip } from "./townHud"
 import type { Locale } from "@/src/shared/ui/locale"
 import { STORY_WORDS } from "./storyWords"
 
@@ -39,26 +38,16 @@ export type TownWords = Readonly<{
   takeAll: string
   leave: string
   places_: (used: number, most: number) => string
-  worth: (dollars: number) => string
   /** How far one's steps are heard with what one carries, from an empty backpack to a full one. */
   loud: Readonly<{ name: string; levels: readonly string[] }>
-  home: string
-  dawn: string
   /** The clock at the top: how long one can still be outdoors. */
   outdoors: string
   outOfTime: string
-  /** What is to be seen to at the inn, for who is out while a friend minds it. */
-  calls: Readonly<Record<Call, string>>
   leaving: string
   leavingSomebody: string
-  goHome: string
-  keys: readonly (readonly [string, string])[]
 }>
 
-/**
- * What is said otherwise on trips that aren't for the inn. Nobody pays for anything there, so nothing has a price,
- * and the time of day isn't told.
- */
+/** What is said of a trip by the game that it is in. */
 export type TripWords = Readonly<{
   /** What each thing is good for there. */
   uses: Readonly<Record<LootId, string>>
@@ -168,40 +157,14 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
     takeAll: "take all",
     leave: "leave",
     places_: (used, most) => `${used} of ${most} places`,
-    worth: (dollars) => `$${dollars}`,
     loud: {
       name: "Your steps",
       levels: ["quiet", "a little loud", "loud", "very loud"],
     },
-    home: "Home",
-    dawn: "It gets light soon. Whoever isn't home by then leaves everything out here.",
     outdoors: "Time left outdoors",
     outOfTime: "Out of time. Nobody can help you up now.",
-    calls: {
-      rings: "The phone rings at the inn",
-      power: "The lights are out at the inn",
-      waits: "Somebody waits at the desk",
-      ill: "Somebody has fallen ill at the inn",
-      fetched: "A car takes your ill guest away",
-      air: "The air is bad at the inn",
-      turns: "The air is turning. Get off the street",
-      surges: "Bad air. They notice you from far off now",
-    },
     leaving: "In you go",
     leavingSomebody: "Stay in the door to leave without them",
-    goHome: "What you have counts once you are through the inn's door",
-    keys: [
-      ["WASD", "walk, which hardly anybody hears"],
-      ["Shift", "run"],
-      ["Mouse", "look, aim and shoot"],
-      ["Space / right button", "roll"],
-      ["R", "reload"],
-      ["E", "search, help, free"],
-      ["1 2 3", "take a weapon in hand"],
-      ["Wheel", "next weapon"],
-      ["Q", "last weapon"],
-      ["Tab", "backpack"],
-    ],
   },
   es: {
     loot: {
@@ -297,60 +260,13 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
     takeAll: "coger todo",
     leave: "dejarlo",
     places_: (used, most) => `${used} de ${most} sitios`,
-    worth: (dollars) => `$${dollars}`,
     loud: {
       name: "Tus pasos",
       levels: [...["silenciosos", "algo ruidosos", "ruidosos", "muy ruidosos"]],
     },
-    home: "Casa",
-    dawn: "Pronto amanece. Quien no esté en casa lo deja todo aquí.",
     outdoors: "Tiempo que te queda fuera",
     outOfTime: "Se acabó el tiempo. Ya nadie puede levantarte.",
-    calls: {
-      rings: "Suena el teléfono del hotel",
-      power: "El hotel está sin luz",
-      waits: "Alguien espera en recepción",
-      ill: "Alguien ha enfermado en el hotel",
-      fetched: "Un coche se lleva a quien estaba en cama",
-      air: "En el hotel hay mal aire",
-      turns: "El aire está cambiando. Sal de la calle",
-      surges: "Mal aire. Ahora te notan desde lejos",
-    },
     leaving: "Adentro",
     leavingSomebody: "Quédate en la puerta para entrar sin quien falta",
-    goHome: "Lo que llevas cuenta al pasar por la puerta del hotel",
-    keys: [
-      ["WASD", "andar, que casi nadie lo oye"],
-      ["Mayús", "correr"],
-      ["Ratón", "mirar, apuntar y disparar"],
-      ["Espacio / botón derecho", "rodar"],
-      ["R", "recargar"],
-      ["E", "registrar, ayudar, liberar"],
-      ["1 2 3", "empuñar un arma"],
-      ["Rueda", "la siguiente"],
-      ["Q", "el arma de antes"],
-      ["Tab", "mochila"],
-    ],
   },
 }
-
-/** Where one lives in the diner itself. */
-const REFUGE_WORDS: Readonly<Record<Locale, TownWords>> = {
-  en: {
-    ...TOWN_WORDS.en,
-    goHome: "What you have counts once you are back in the diner",
-  },
-  es: {
-    ...TOWN_WORDS.es,
-    goHome: "Lo que llevas cuenta al volver a entrar en el restaurante",
-  },
-}
-const WORDS_OF: Readonly<Partial<Record<MapId, typeof REFUGE_WORDS>>> = {
-  refuge: REFUGE_WORDS,
-}
-
-/** All that is said and written about the town that is played, or about the one asked for. */
-export const townWordsOf = (locale: Locale, map?: MapId): TownWords =>
-  (map?.startsWith("twisted ")
-    ? REFUGE_WORDS
-    : ((map && WORDS_OF[map]) ?? TOWN_WORDS))[locale]

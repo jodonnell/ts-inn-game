@@ -10,7 +10,7 @@ import {
   type Side,
 } from "@/src/outside/town/session/places"
 import type { Pocket } from "@/src/outside/town/session/pocket"
-import { FOUND, isPaidFor, LOOT } from "@/src/outside/town/sim/gives"
+import { FOUND, LOOT } from "@/src/outside/town/sim/gives"
 import {
   cellsIn,
   placeOf,
@@ -39,7 +39,6 @@ const Thing = ({
   place,
   text,
   isTurned,
-  isPriced,
   isMarked,
   isHeld,
   fits = true,
@@ -50,8 +49,6 @@ const Thing = ({
   place: Place
   text: TownWords
   isTurned: boolean
-  /** Whether it has a price here. */
-  isPriced: boolean
   isMarked: boolean
   /** The mouse has it, and only its place is still there. */
   isHeld: boolean
@@ -59,14 +56,12 @@ const Thing = ({
   onPoint: () => void
 }> &
   ReturnType<ReturnType<typeof useDragging>["handlesOf"]>) => {
-  const price =
-    isPriced && isPaidFor(what) ? text.worth(FOUND[what].worth) : null
   return (
     <button
       type="button"
       className="town-thing"
       style={{ ...rarityOf(what), ...cellsOf(place) }}
-      aria-label={[text.loot[what], price].filter(Boolean).join(", ")}
+      aria-label={text.loot[what]}
       data-is-marked={isMarked}
       data-is-turned={isTurned}
       data-is-held={isHeld}
@@ -77,7 +72,6 @@ const Thing = ({
       {...handles}
     >
       <img src={LOOT_PICTURES[what]} alt="" draggable={false} />
-      {price && <small>{price}</small>}
     </button>
   )
 }
@@ -163,7 +157,7 @@ const About = ({
 }: Readonly<{
   marked: LootId | null | undefined
   text: TownWords
-  uses: TownWords["uses"]
+  uses: TripWords["uses"]
 }>) => (
   <div className="town-about">
     <div>
@@ -199,7 +193,7 @@ export const SearchWindow = ({
   open: Open
   text: TownWords
   pocket: Pocket
-  trip?: TripWords
+  trip: TripWords
 }>) => {
   const mark = useSyncExternalStore(pocket.watch, pocket.mark)
   const places = useSyncExternalStore(pocket.watch, pocket.places)
@@ -229,7 +223,6 @@ export const SearchWindow = ({
         <Thing
           key={`${i} ${what}`}
           {...{ what, place, text, fits, isTurned }}
-          isPriced={!trip}
           isMarked={mark?.side === side && mark.i === i}
           isHeld={dragged?.side === side && dragged.i === i}
           onPoint={() => {
@@ -288,9 +281,7 @@ export const SearchWindow = ({
               )
             })}
           </Cells>
-          {trip && toCome > 0 && (
-            <p className="town-to-come">{trip.toCome(toCome)}</p>
-          )}
+          {toCome > 0 && <p className="town-to-come">{trip.toCome(toCome)}</p>}
         </div>
       )}
       <div className="town-side">
@@ -303,7 +294,7 @@ export const SearchWindow = ({
         </Cells>
         <Loud {...{ loud, text }} isSaid />
       </div>
-      <About {...{ marked, text }} uses={(trip ?? text).uses} />
+      <About {...{ marked, text }} uses={trip.uses} />
       <p className="town-how">
         <span>
           <Mouse /> {text.drag}

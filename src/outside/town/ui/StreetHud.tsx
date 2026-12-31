@@ -1,14 +1,10 @@
-import { useLayoutEffect, useRef, type RefObject } from "react"
 import type { StreetPicture } from "@/src/outside/town/render/yardView"
 import type { Pocket } from "@/src/outside/town/session/pocket"
 import { NIGHT } from "@/src/outside/town/sim/numbers"
 import { doesAtPump } from "@/src/outside/town/sim/pumping"
 import { carBeside } from "@/src/outside/town/sim/siphoning"
 import { mapOf } from "@/src/outside/town/sim/theMap"
-import type { PicturesSeen } from "@/src/shared/ui/pictures"
-import { useEachPicture } from "@/src/shared/ui/pictures"
 import type { Locale } from "@/src/shared/ui/locale"
-import { atEdge, type Box } from "./edge"
 import { Loud } from "./Loud"
 import { SearchWindow } from "./SearchWindow"
 import {
@@ -18,83 +14,8 @@ import {
   type StreetHud as StreetHudState,
   type Tip,
 } from "./townHud"
-import { TOWN_WORDS, townWordsOf, type TripWords } from "./townWords"
+import { TOWN_WORDS, type TripWords } from "./townWords"
 import "./town.css"
-
-type Shown = PicturesSeen<StreetPicture>
-
-const UNITS = 3200
-/** All that is written over the street and stays where it is: marks keep clear of it. */
-const WRITTEN = [
-  ...[".yard-own", ".open-menu", ".yard-last", ".yard-says > *"],
-  ...[".town-says > *", ".town-prompt", ".town-search"],
-  ...[".town-new > *", ".town-tip", ".raid-hotbar", ".town-clock"],
-].join()
-
-/**
- * Measures where all that is, whenever any of it may have changed. It stands before the marks,
- * so that it does so first.
- */
-const Measure = ({
-  pictures,
-  writtenRef,
-}: Readonly<{ pictures: Shown; writtenRef: RefObject<readonly Box[]> }>) => {
-  const ref = useRef<HTMLDivElement>(null)
-  const size = pictures.latest()?.size
-  const measure = () => {
-    const all = ref.current?.parentElement?.querySelectorAll(WRITTEN) ?? []
-    writtenRef.current = [...all].map((each) => each.getBoundingClientRect())
-  }
-  useLayoutEffect(measure)
-  const lastRef = useRef(size)
-  useEachPicture(pictures, ({ size: now }) => {
-    const was = lastRef.current
-    if (was?.width === now.width && was.height === now.height) return
-    lastRef.current = now
-    measure()
-  })
-  return <div ref={ref} hidden />
-}
-
-/** Something to go to: over it if it is seen, or else at the edge of the window on that side. */
-export const EdgeMark = ({
-  pictures,
-  kind,
-  label,
-  at,
-  writtenRef,
-}: Readonly<{
-  pictures: Shown
-  writtenRef: RefObject<readonly Box[]>
-  kind: "home"
-  label: string
-  at: (picture: StreetPicture) => Readonly<{ x: number; y: number }> | null
-}>) => {
-  const ref = useRef<HTMLDivElement>(null)
-  const arrow = useRef<HTMLElement>(null)
-  useEachPicture(pictures, (picture) => {
-    const element = ref.current
-    if (!element) return
-    const place = at(picture)
-    const { width, height } = picture.size
-    const spot =
-      place &&
-      picture.toScreen({ x: place.x / UNITS, y: 0.6, z: place.y / UNITS })
-    const edge = spot && atEdge(spot, picture.size, writtenRef.current)
-    element.hidden = !edge
-    if (!edge) return
-    const [dx, dy] = [spot.x - width / 2, spot.y - height / 2]
-    element.style.transform = `translate(${edge.x}px, ${edge.y}px) translate(-50%, -50%)`
-    if (arrow.current)
-      arrow.current.style.transform = `rotate(${Math.atan2(dy, dx)}rad)`
-  })
-  return (
-    <div ref={ref} className={`town-edge ${kind}`} hidden>
-      <i ref={arrow} />
-      <span className="paper-tag">{label}</span>
-    </div>
-  )
-}
 
 /** How full the backpack is, by its places. */
 const Places = ({
@@ -108,14 +29,6 @@ const Places = ({
     ))}
   </span>
 )
-
-/** As the clock of the inn has it, but only every five minutes. */
-const timeOf = (minute: number) => {
-  const now = (Math.floor(minute / 5) * 5) % (24 * 60)
-  return [Math.floor(now / 60), now % 60]
-    .map((each) => `${each}`.padStart(2, "0"))
-    .join(":")
-}
 
 /** How long one can still be outdoors. */
 const OutdoorClock = ({
@@ -132,33 +45,22 @@ const OutdoorClock = ({
   </div>
 )
 
-const homeAt = ({ yard }: StreetPicture) => {
-  const { x, y, width, height } = mapOf(yard.map).home.door
-  return { x: x + width / 2, y: y + height / 2 }
-}
-
-/** What time it is, how full the backpack is and what that is worth, under the hearts. */
+/** How full the backpack is, and how loud one is with that, under the hearts. */
 export const Carried = ({
   locale,
-  hud: { used, most, worth, loud },
-  minute,
-  trip,
+  hud: { used, most, loud },
 }: Readonly<{
   locale: Locale
   hud: StreetHudState
-  minute: number
-  trip?: TripWords
 }>) => {
   const text = TOWN_WORDS[locale]
   return (
     <div className="town-carried framed-sign">
-      {!trip && <time>{timeOf(minute)}</time>}
       <Places
         {...{ used, most }}
         label={`${text.pack} ${text.places_(used, most)}`}
       />
       <Loud {...{ loud, text }} />
-      {!trip && worth > 0 && <b>{text.worth(worth)}</b>}
     </div>
   )
 }
@@ -175,35 +77,22 @@ const Keys = ({ keys, pad }: Readonly<{ keys?: string; pad?: string }>) => (
 export const StreetHud = ({
   locale,
   hud,
-  pictures,
   pocket,
-  isHomeUnmarked,
   trip,
   tip = null,
 }: Readonly<{
   locale: Locale
   hud: StreetHudState
-  pictures: Shown
   pocket: Pocket | undefined
-  isHomeUnmarked?: boolean
-  trip?: TripWords
+  trip: TripWords
   tip?: Tip | null
 }>) => {
-  const text = townWordsOf(locale, pictures.latest()?.town?.map)
-  const writtenRef = useRef<readonly Box[]>([])
+  const text = TOWN_WORDS[locale]
   return (
     <>
-      <Measure {...{ pictures, writtenRef }} />
       {hud.clock && <OutdoorClock clock={hud.clock} label={text.outdoors} />}
-      {!isHomeUnmarked && (
-        <EdgeMark
-          {...{ pictures, writtenRef, kind: "home", at: homeAt }}
-          label={text.home}
-        />
-      )}
       <div className="town-says" aria-live="polite">
         {hud.clock?.seconds === 0 && <p className="warns">{text.outOfTime}</p>}
-        {hud.isDawnNear && <p className="warns">{text.dawn}</p>}
         {hud.leaves && (
           <p>{hud.leaves === "in" ? text.leaving : text.leavingSomebody}</p>
         )}
@@ -217,7 +106,7 @@ export const StreetHud = ({
       {hud.open && pocket && (
         <SearchWindow {...{ open: hud.open, text, pocket, trip }} />
       )}
-      {trip && tip && !hud.open && !hud.prompt && (
+      {tip && !hud.open && !hud.prompt && (
         <p className="town-tip" aria-live="polite">
           {trip.tips[tip].map(({ does, ...keys }) => (
             <span key={does}>
@@ -225,19 +114,6 @@ export const StreetHud = ({
             </span>
           ))}
         </p>
-      )}
-      {!trip && hud.isNew && !hud.open && !hud.prompt && (
-        <div className="town-new">
-          <p>{text.goHome}</p>
-          <dl className="yard-keys">
-            {text.keys.map(([key, does]) => (
-              <div key={key}>
-                <dt>{key}</dt>
-                <dd>{does}</dd>
-              </div>
-            ))}
-          </dl>
-        </div>
       )}
     </>
   )

@@ -81,14 +81,6 @@ it("lets what the other one looks into be", () => {
   expect(heard(quiet, theirs)).toEqual([])
 })
 
-it("counts what was brought home", () => {
-  const audio = createTownAudio("ann")
-  audio.count("piece")
-  audio.count("all")
-  const names = Howl.played.map(({ name }) => name)
-  expect(new Set(names).size).toBe(2)
-})
-
 it("is gone once it is over", () => {
   createTownAudio("ann").dispose()
   expect(Howl.all.length).toBeGreaterThan(0)

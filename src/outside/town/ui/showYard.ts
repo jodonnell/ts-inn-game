@@ -6,7 +6,6 @@ import {
   type MinuteOf,
   type NowOf,
   type Postcard,
-  type StrikesOf,
   type StreetPicture,
   type YardScreen,
 } from "@/src/outside/town/render/yardView"
@@ -25,7 +24,6 @@ import {
   type RaidAudio,
 } from "@/src/outside/combat/ui/raid/raidAudio"
 import type { Locale } from "@/src/shared/ui/locale"
-import { MUSIC_VOLUMES, type MusicSetting } from "@/src/shared/session/memory"
 import { hummingIn } from "./humming"
 import { createPlaceAudio } from "./placeAudio"
 import { createLiveKey } from "./liveKey"
@@ -33,7 +31,6 @@ import { momentOf } from "./stakes"
 import { TURNS } from "./musicians"
 import { createStreetMusic, type StreetMusic } from "./streetMusic"
 import { inTurns, together } from "./turns"
-import type { Call } from "./townHud"
 import { createTownAudio, type TownAudio } from "./townAudio"
 import { createYardAudio } from "@/src/outside/combat/ui/yard/yardAudio"
 
@@ -46,7 +43,6 @@ type YardOptions = Readonly<{
   /** What time it is in the town: see yardView.ts. */
   minuteOf?: MinuteOf
   nowOf?: NowOf
-  strikesOf?: StrikesOf
   postcardOf?: (state: StreetState, alpha: number) => Postcard | null
   /** Who else is there, and whether one is at home with them: see yardView.ts. */
   folkOf?: (state: StreetState) => readonly (Folk & Point)[]
@@ -66,10 +62,6 @@ type YardOptions = Readonly<{
    * there: see `setShown`. Without it there is a fight already.
    */
   forStreet?: readonly string[]
-  /** What is to be seen to at the inn meanwhile. */
-  calledFor?: () => Call | null
-  /** How loud the music out there is at first. */
-  musicSetting?: MusicSetting
 }>
 
 /** On the whole page, for the cross that the mouse is. */
@@ -88,7 +80,6 @@ export const showYard = ({
   locale,
   minuteOf,
   nowOf,
-  strikesOf,
   postcardOf,
   folkOf,
   isCalm,
@@ -96,8 +87,6 @@ export const showYard = ({
   hasTorch,
   extra,
   forStreet,
-  calledFor,
-  musicSetting = "on",
 }: YardOptions) => {
   const pictures = createPictures<StreetPicture>()
   const begun = game.getFrame().current
@@ -118,7 +107,6 @@ export const showYard = ({
       ...{
         minuteOf,
         nowOf,
-        strikesOf,
         postcardOf,
         folkOf,
         isCalm,
@@ -153,10 +141,7 @@ export const showYard = ({
         )
       if (!night) music?.follow(null)
       const { current } = game.getFrame()
-      placeAudio?.follow(
-        ...([current.weather, picture.weatherTime] as const),
-        strikesOf?.(current),
-      )
+      placeAudio?.follow(...([current.weather, picture.weatherTime] as const))
       if (ear && placeAudio)
         placeAudio.stay(hummingIn(picture.yard.map, picture.town?.night), ear)
     },
@@ -188,9 +173,6 @@ export const showYard = ({
           : key
       }),
     )
-  const setMusic = (setting: MusicSetting) =>
-    music?.setVolume(MUSIC_VOLUMES[setting])
-  setMusic(musicSetting)
   const setQuiet = (isNow: boolean) => {
     isQuiet = isNow
     audio?.setQuiet(isNow)
@@ -227,11 +209,8 @@ export const showYard = ({
   return {
     /** Whether somebody is out there now. */
     setShown,
-    playing: { playerId, pictures, controls, pocket: fight.pocket, calledFor },
+    playing: { playerId, pictures, controls, pocket: fight.pocket },
     setQuiet,
-    setMusic,
-    /** Has what was brought home heard as it is counted up. */
-    onCount: townAudio?.count,
     dispose() {
       stop?.()
       audio?.dispose()

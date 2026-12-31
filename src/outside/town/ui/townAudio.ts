@@ -3,7 +3,6 @@ import bell from "@/assets/sfx/bell.mp3"
 import clink from "@/assets/sfx/clink.wav"
 import clunk from "@/assets/sfx/clunk.wav"
 import latch from "@/assets/sfx/latch.wav"
-import register from "@/assets/sfx/register.wav"
 import rustle from "@/assets/sfx/rustle.wav"
 import siphon from "@/assets/sfx/siphon.wav"
 import { FOUND, type Rarity } from "@/src/outside/town/sim/gives"
@@ -28,8 +27,6 @@ const NOISES = {
   siphons: { src: siphon, volume: 0.7 },
   /** A second less of the little time that one has left outdoors. */
   ticks: { src: clunk, volume: 0.5, rate: 2.2 },
-  counts: { src: clink, volume: 0.4 },
-  total: { src: register, volume: 0.5 },
 } as const satisfies Readonly<Record<Rarity | string, Noise>>
 type NoiseName = keyof typeof NOISES
 
@@ -101,9 +98,6 @@ export const createTownAudio = (playerId: string) => {
       if (night && last) heardIn(last, night, playerId, ear).forEach(play)
       last = night
     },
-    /** What was brought home is counted up. */
-    count: (piece: "piece" | "all") =>
-      play(piece === "piece" ? "counts" : "total"),
     dispose: () => Object.values(howls).forEach((howl) => howl.unload()),
   }
 }

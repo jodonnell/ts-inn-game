@@ -46,7 +46,6 @@ import {
 import type { SpacePoint } from "@/src/shared/render/space"
 import { createSurfaces } from "@/src/shared/render/surfaces"
 import { buildTime } from "./buildTime"
-import type { Strike } from "@/src/shared/sim/lightning"
 import { airAt } from "./air"
 import { createCurtain } from "./curtain"
 import type { Heard } from "./life"
@@ -118,9 +117,6 @@ export type MinuteOf = (state: StreetState) => number
 /** What time it is by the clock that the weather goes by, a part of a step later. */
 export type NowOf = (state: StreetState, ahead: number) => number
 
-/** The lightning there is about now, in steps as in weather.ts, if it isn't only the storm's. */
-export type StrikesOf = (state: StreetState) => readonly Strike[]
-
 /** The inn's sign as it is lit letter by letter: how bright each is, and the light around it. */
 export type SpelledSign = Readonly<{
   letters: readonly number[]
@@ -168,7 +164,6 @@ type Options = Readonly<{
   /** What time it is, in minutes after midnight, or on past that until the morning. */
   minuteOf?: MinuteOf
   nowOf?: NowOf
-  strikesOf?: StrikesOf
   /** What is to be seen all of, in place of what this player sees, if anything. */
   postcardOf?: (state: StreetState, alpha: number) => Postcard | null
   /** Who else is there and has no part in a fight, by where they are. */
@@ -236,7 +231,6 @@ export const createYardView = ({
   getFrame,
   minuteOf = () => 0,
   nowOf = () => 0,
-  strikesOf,
   postcardOf,
   folkOf,
   isCalm = () => false,
@@ -682,7 +676,7 @@ export const createYardView = ({
         ),
         ...airAt(
           ...([current.weather, nowOf(current, alpha)] as const),
-          ...([motion.matches, strikesOf?.(current)] as const),
+          ...([motion.matches] as const),
         ),
         own: inside && inTiles(inside),
         isCamera: postcard?.isCamera,

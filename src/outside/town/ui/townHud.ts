@@ -3,7 +3,6 @@ import { loudnessOf, type Loudness } from "@/src/outside/town/sim/carrying"
 import { clockOf } from "@/src/outside/town/sim/clock"
 import { dropBeside } from "@/src/outside/town/sim/drops"
 import { FOUND, takenUp } from "@/src/outside/town/sim/gives"
-import { DAY } from "@/src/outside/town/sim/hours"
 import { NIGHT } from "@/src/outside/town/sim/numbers"
 import { doesAtPump, type PumpDoes } from "@/src/outside/town/sim/pumping"
 import { doesAtCar, type SiphonDoes } from "@/src/outside/town/sim/siphoning"
@@ -80,11 +79,6 @@ const clockIn = (
   }
 }
 
-/** What one is told while one is out: of a surge that comes or is there, or of the inn. */
-export type Call =
-  | ("turns" | "surges" | "rings" | "air" | "power" | "waits")
-  | ("ill" | "fetched")
-
 /** From how near somebody is told how to shoot. */
 const TELLS = { shoot: 11 * TILE }
 
@@ -122,14 +116,10 @@ export type StreetHud = Readonly<{
   pack: Pack
   used: number
   most: number
-  worth: number
   /** How loud all of that makes them. */
   loud: Loudness
-  isDawnNear: boolean
   /** They stand in the door. Or somebody is left out there if they go in. */
   leaves: "in" | "without" | null
-  /** What keys do is of use in the first moments of the first night. */
-  isNew: boolean
 }>
 
 export const worthOf = (all: readonly LootId[]) =>
@@ -179,15 +169,10 @@ const promptOf = (
   return drop === null ? null : "dropIsTooBig"
 }
 
-/** For so long keys are told of, in steps. */
-const NEW = 400
-
 export const streetHudOf = (
   map: TownMap,
   yard: Yard,
   town: NonNullable<StreetState["town"]>,
-  /** The step, and what time it is then: see `minuteOf` in yardView.ts. */
-  { step, minute }: Readonly<{ step: number; minute: number }>,
   id: string,
 ): StreetHud => {
   const night = town.night!
@@ -202,15 +187,12 @@ export const streetHudOf = (
       pack,
       used: takenUp(whatIn(pack)),
       most: night.places,
-      worth: worthOf(whatIn(pack)),
       loud: loudnessOf(pack, night.places),
     },
-    isDawnNear: minute >= DAY.warns,
     leaves: !isInDoor
       ? null
       : (night.leaves[id] ?? 0) > NIGHT.goesIn
         ? "without"
         : "in",
-    isNew: town.nights <= 1 && step - night.began < NEW,
   }
 }

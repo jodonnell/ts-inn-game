@@ -17,7 +17,7 @@ import {
 import { isGiving, whyNot, type Said } from "@/src/game/sim/refuge/talk"
 import type { LootId } from "@/src/outside/town/sim/place"
 import { LOOT_PICTURES } from "@/src/outside/town/ui/lootPictures"
-import { townWordsOf } from "@/src/outside/town/ui/townWords"
+import { TOWN_WORDS } from "@/src/outside/town/ui/townWords"
 import {
   answerOf,
   askedText,
@@ -30,7 +30,7 @@ import {
 
 /* What one has at home, and what one gives of it: dragged over to whoever one talks to. */
 
-const LOOT_WORDS = townWordsOf("en").loot
+const LOOT_WORDS = TOWN_WORDS.en.loot
 const PICTURE_OF: Readonly<Record<Thing, LootId>> = {
   ...{ food: "tins", medicine: "medicine", battery: "battery" },
   ...{ metal: "metal", fuel: "littleFuel", wood: "wood", treat: "book" },

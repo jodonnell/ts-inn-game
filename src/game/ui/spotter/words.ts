@@ -3,12 +3,12 @@ import { NAMES, SIGNED } from "@/src/game/sim/spotter/places"
 import type { ShiftLight } from "@/src/game/sim/spotter/shift"
 import { BLOCKS, type Block } from "@/src/outside/town/sim/map/twisted"
 import type { LootId } from "@/src/outside/town/sim/place"
-import { townWordsOf } from "@/src/outside/town/ui/townWords"
+import { TOWN_WORDS } from "@/src/outside/town/ui/townWords"
 import type { Point } from "@/src/shared/sim/places"
 
 /* What a helper says, who stands for a friend one would talk to. */
 
-const LOOT_WORDS = townWordsOf("en").loot
+const LOOT_WORDS = TOWN_WORDS.en.loot
 
 /** All of these, each once with how many there are of it. */
 export const lootText = (all: readonly LootId[]): string =>

@@ -3,11 +3,11 @@ import { countedOf } from "@/src/game/ui/refuge/words"
 import { isArm } from "@/src/outside/town/sim/arming"
 import { FOUND, ROUNDS } from "@/src/outside/town/sim/gives"
 import type { LootId } from "@/src/outside/town/sim/place"
-import { townWordsOf, type TripWords } from "@/src/outside/town/ui/townWords"
+import { TOWN_WORDS, type TripWords } from "@/src/outside/town/ui/townWords"
 
 /* What who walks reads out there, where nobody has any use for money. */
 
-const { uses } = townWordsOf("en")
+const { uses } = TOWN_WORDS.en
 
 const useOf = (what: LootId): string => {
   if (what === "bandage")

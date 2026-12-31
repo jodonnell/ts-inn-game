@@ -1,7 +1,6 @@
 import { packOf } from "@/src/outside/town/sim/packing"
 import { describe, expect, it } from "vitest"
 import { FOUND } from "@/src/outside/town/sim/gives"
-import { DAY } from "@/src/outside/town/sim/hours"
 import { NIGHT } from "@/src/outside/town/sim/numbers"
 import { TILE, type LootId } from "@/src/outside/town/sim/place"
 import { hunterOf } from "@/src/outside/town/sim/hunters"
@@ -20,8 +19,8 @@ const out = () =>
   })
 const standingAt = (street: Street, x: number, y: number) =>
   withFighter(street, { x, y })
-const seen = ({ yard, night }: Street, minute = DAY.evening) =>
-  streetHudOf(TOWN, yard, { nights: 0, night }, { step: 0, minute }, "ann")
+const seen = ({ yard, night }: Street) =>
+  streetHudOf(TOWN, yard, { nights: 0, night }, "ann")
 describe("what one is told of the keys when it is of use", () => {
   const ann = out().yard.fighters.ann
   /** Somebody right beside them who is at that. */
@@ -156,10 +155,5 @@ describe("what is over the street", () => {
       searches: { ann: { spot: spot.id, since: 0 } },
     })
     expect(seen(looking).open!.loud).toEqual(full.loud)
-  })
-
-  it("warns before it gets light", () => {
-    expect(seen(out(), DAY.evening).isDawnNear).toBe(false)
-    expect(seen(out(), DAY.warns + 1).isDawnNear).toBe(true)
   })
 })

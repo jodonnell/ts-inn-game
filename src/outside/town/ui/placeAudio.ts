@@ -13,7 +13,6 @@ import { airAt, thunderBetween } from "@/src/outside/town/render/air"
 import type { Heard } from "@/src/outside/town/render/life"
 import type { Hum } from "./humming"
 import type { Point } from "@/src/shared/sim/places"
-import type { Strike } from "@/src/shared/sim/lightning"
 import type { Weather } from "@/src/shared/sim/weather"
 
 /* What the town itself is heard by, besides a fight and what players do in it: see yardAudio.ts and townAudio.ts. */
@@ -71,11 +70,7 @@ export const createPlaceAudio = () => {
   const hums = new Map<Hum["what"], Readonly<{ howl: Howl; id: number }>>()
   return {
     /** To be told in every picture what weather it is, and at what time: see air.ts. */
-    follow(
-      weather: Weather | undefined,
-      now: number,
-      strikes?: readonly Strike[],
-    ) {
+    follow(weather: Weather | undefined, now: number) {
       const { rain } = airAt(weather, now, true)
       if (rain > 0 && !falls) {
         const howl = new Howl({ src: [rainfall], volume: 0, loop: true })
@@ -87,7 +82,7 @@ export const createPlaceAudio = () => {
         falls = null
       }
       for (const near of thunderBetween(
-        ...([weather, heardBy ?? now, now, strikes] as const),
+        ...([weather, heardBy ?? now, now] as const),
       ))
         thunder[near >= CRACKS ? "near" : "far"].play()
       heardBy = now
