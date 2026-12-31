@@ -80,13 +80,10 @@ export const ARENAS = {
     ],
   },
 } as const satisfies Readonly<Record<string, DrawnArena>>
-/**
- * `stroll` is a walk through the town, and `street` is where one goes out into it and sees
- * only what is before one: see raid/.
- */
-export type ArenaId = keyof typeof ARENAS | "street" | "stroll"
+/** `street` is where one goes out into the town and sees only what is before one: see raid/. */
+export type ArenaId = keyof typeof ARENAS | "street"
 export const ARENA_IDS: Readonly<Record<ArenaId, 0>> = {
-  ...{ front: 0, street: 0, stroll: 0 },
+  ...{ front: 0, street: 0 },
 }
 
 /** A map of the town other than the one that is played: see town/sim/theMap.ts. */

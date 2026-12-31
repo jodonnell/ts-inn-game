@@ -92,7 +92,7 @@ export type Car = Rect &
     cap: Point
   }>
 
-/** Where somebody stands on a stroll, see stroll.ts. In a town without any, nobody hunts either. */
+/** Where somebody stands about. */
 export type Den = Point &
   Readonly<{
     danger: Danger

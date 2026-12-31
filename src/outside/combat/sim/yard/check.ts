@@ -12,7 +12,6 @@ import {
   type Is,
 } from "@/src/shared/sim/is"
 import { isGear, isMind } from "../raid/check"
-import { MINUTES_PER_DAY } from "@/src/shared/sim/pace"
 import type { Point } from "@/src/shared/sim/places"
 import { ARENA_IDS, isMapId, wavesIn } from "./arena"
 import { TURN } from "./geometry"
@@ -150,13 +149,6 @@ const listed =
 export const isYard: Is<Yard> = where(
   recordOf<Yard>({
     ...{ arena: keyOf(ARENA_IDS), map: maybe(isMapId) },
-    stroll: maybe(
-      recordOf<NonNullable<Yard["stroll"]>>({
-        night: whole(0, 1000),
-        quiet: maybe(isTrue),
-        minute: maybe(whole(0, MINUTES_PER_DAY - 1)),
-      }),
-    ),
     seed: isRandom,
     phase: recordOf<Phase>({
       kind: keyOf({ breath: 0, fight: 0, lost: 0, won: 0 }),
@@ -174,6 +166,5 @@ export const isYard: Is<Yard> = where(
     ),
     puddles: listed(recordOf<Puddle>({ ...PLACE, since: isStep })),
   }),
-  ({ arena, stroll, wave }) =>
-    wave < wavesIn(arena) && (arena === "stroll") === (stroll !== undefined),
+  ({ arena, wave }) => wave < wavesIn(arena),
 )

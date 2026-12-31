@@ -48,7 +48,7 @@ describe("what is shown over a fight", () => {
       const big = runner(own.x + tiles * 3200, own.y, { kind: "last" })
       const yard: Yard = {
         ...quietYard(),
-        ...{ arena: "stroll", stroll: { night: 0 }, foes: { big } },
+        ...{ arena: "street", foes: { big } },
       }
       return yardHudOf(yard, 1, "ann")?.last
     }

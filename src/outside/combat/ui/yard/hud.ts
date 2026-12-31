@@ -93,11 +93,7 @@ export const yardHudOf = (
     canHelp: canHelp(yard, id, YARD),
     last: last ? last.left / most : null,
     // The street tells of its own keys.
-    isNew:
-      wave === 0 &&
-      !isOver &&
-      yard.arena !== "street" &&
-      (!yard.stroll || now - phase.since < 300),
+    isNew: wave === 0 && !isOver && yard.arena !== "street",
   }
 }
 
