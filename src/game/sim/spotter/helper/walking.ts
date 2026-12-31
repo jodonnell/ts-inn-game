@@ -97,7 +97,15 @@ const besideOf = (map: TownMap, { x, y, width, height }: Spot): Point => {
   ]
   const isFree = (at: Point) =>
     meets(at, { ...at, x: at.x + 1 }, things, radius) === null
-  return all.find(isFree) ?? all[0]
+  // Not in between it and another thing, where they would only just fit in
+  const isWide = (at: Point) => {
+    const out = along(wayTo({ x: midX, y: midY }, at), TILE)
+    const from = { x: at.x + out.x, y: at.y + out.y }
+    return meets(from, at, things, radius) === null
+  }
+  return (
+    all.find((at) => isFree(at) && isWide(at)) ?? all.find(isFree) ?? all[0]
+  )
 }
 
 /** What this one would still take along of that: as much as the others asked for. */

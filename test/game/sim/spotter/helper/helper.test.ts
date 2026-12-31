@@ -14,6 +14,7 @@ import {
 } from "@/src/outside/combat/sim/yard/geometry"
 import { CROSSINGS, blockAt } from "@/src/outside/town/sim/map/twisted"
 import { packOf } from "@/src/outside/town/sim/packing"
+import type { LootId } from "@/src/outside/town/sim/place"
 import { mapOf } from "@/src/outside/town/sim/theMap"
 import { NO_INPUT } from "@/src/shared/sim/input"
 import { middleOf } from "@/src/shared/sim/places"
@@ -21,6 +22,11 @@ import { beginOut, opened } from "../out"
 
 const TILE = 3200
 const LONG = 20 * 700
+/** One of each that somebody could ask for */
+const ANY_WANTED: readonly LootId[] = [
+  ...(["medicine", "battery", "tins", "wood"] as const),
+  ...(["metal", "littleFuel", "coffee"] as const),
+]
 
 /** Both jobs done by helpers, or one of them by nobody, until it is over or as is asked. */
 const played = (
@@ -196,6 +202,39 @@ describe("a helper who walks", () => {
     expect(helper.says(from(60))?.line).toBe("comesHome")
     helper.input(from(10))
     expect(helper.says(from(10))?.line).toBe("comesHome")
+  })
+
+  it("gets at a thing that has another close before it", () => {
+    const start = alone(beginOut())
+    const { map } = start.yard
+    const { spots } = mapOf(map)
+    const night = start.town!.night!
+    const { p1 } = start.yard.fighters
+    // All that lies about on the streets, each from the crossing next to it
+    const cars = spots.filter(
+      (spot) =>
+        spot.id.startsWith("car ") && blockAt(map, middleOf(spot)) === -1,
+    )
+    expect(cars.length).toBeGreaterThan(0)
+    const missed = cars.filter(({ id, ...spot }) => {
+      const at = middleOf(spot)
+      const [from] = CROSSINGS.toSorted(
+        (one, other) => farBetween(at, one) - farBetween(at, other),
+      )
+      const state: SpotterState = {
+        ...start,
+        yard: { ...start.yard, fighters: { p1: { ...p1, ...from } } },
+        town: {
+          ...start.town!,
+          night: { ...night, lies: { ...night.lies, [id]: ANY_WANTED } },
+        },
+        hunt: { ...start.hunt, known: { [id]: { shown: 99, took: 0 } } },
+      }
+      const isAt = ({ town }: SpotterState) =>
+        town!.night!.searches.p1?.spot === id
+      return !isAt(played(state, [createHelper("p1")], isAt, 500))
+    })
+    expect(missed.map(({ id }) => id)).toEqual([])
   })
 
   it("comes home once they are called", () => {
