@@ -1,6 +1,7 @@
 import { kitOf } from "@/src/outside/combat/sim/raid/kit"
 import { YARD } from "@/src/outside/combat/sim/yard/numbers"
 import type { Fighter } from "@/src/outside/combat/sim/yard/state"
+import "./bandages.css"
 
 type BandagesProps = Readonly<{
   bandages: number
