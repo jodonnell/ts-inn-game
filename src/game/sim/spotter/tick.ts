@@ -16,7 +16,7 @@ import { inReach, scouted } from "./scouting"
 import { following, withScent } from "./scent"
 import { pilotIn, walkerOf } from "./seats"
 import { stepIndoors } from "./indoors"
-import { goneAlong, shifted, trailAlong } from "./shift"
+import { dropsAlong, goneAlong, shifted, trailAlong } from "./shift"
 import { hiding, isHidden, unhidden, withSmoke } from "./smoke"
 import type { SpotterState, TwistedYard } from "./state"
 import { comeHome } from "./trip"
@@ -40,6 +40,7 @@ const withShift = (
   { yard, hunt, ...state }: SpotterState,
   now: number,
 ): SpotterState => {
+  const { town } = state
   const [walker] = Object.values(yard.fighters)
   const between = blockAt(yard.map, walker) < 0 ? hunt.between + 1 : 0
   const { every, between: most } = HUNT.shifts
@@ -50,6 +51,10 @@ const withShift = (
   if (map === yard.map) return { ...state, yard, hunt: { ...hunt, between: 0 } }
   return {
     ...{ ...state, yard: goneAlong(yard, map) },
+    town: town && {
+      ...town,
+      night: town.night && dropsAlong(town.night, yard.map, map),
+    },
     hunt: {
       ...{ ...hunt, between: 0, shiftsFrom: now + every },
       scent: trailAlong(hunt.scent, yard.map, map),

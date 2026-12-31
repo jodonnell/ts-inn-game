@@ -8,6 +8,7 @@ import {
   twistedId,
   worldAreas,
 } from "@/src/outside/town/sim/map/twisted"
+import type { Night } from "@/src/outside/town/sim/state"
 import type { Point, Rect } from "@/src/shared/sim/places"
 import { HUNT } from "./numbers"
 import { standBy } from "./standing"
@@ -71,6 +72,21 @@ export const trailAlong = (
   was: TwistedId,
   is: TwistedId,
 ) => scent.map(alongIn(was, is))
+
+/** What somebody dropped, in the town as it is now. */
+export const dropsAlong = (
+  night: Night,
+  was: TwistedId,
+  is: TwistedId,
+): Night => {
+  if (!night.drops) return night
+  const along = alongIn(was, is)
+  const drops = Object.entries(night.drops).map(([id, drop]) => [
+    id,
+    along(drop),
+  ])
+  return { ...night, drops: Object.fromEntries(drops) as Night["drops"] }
+}
 
 /** The same yard in the town as it is now, with who is in a place that has moved. */
 export const goneAlong = (yard: TwistedYard, map: TwistedId): TwistedYard => {

@@ -152,6 +152,22 @@ describe("who and what is about as the town changes", () => {
     expect(farFrom(fir, it)).toBeGreaterThan(0)
     expect(farBetween(it, middleOf(fir))).toBeLessThan(3 * TILE)
   })
+
+  it("has what somebody dropped in a place go along with it", () => {
+    const moved = slotsIn(next).findIndex((slot, i) => slot !== slotsIn(map)[i])
+    const lies = toWorld(map, moved, BLOCKS[moved].enter)
+    const night = {
+      ...state.town!.night!,
+      drops: { eyes: { ...lies, what: "tins" as const } },
+    }
+    const dropped = {
+      ...{ ...state, town: { ...state.town!, night } },
+      hunt: { ...state.hunt, between: between - 1 },
+    }
+    const after = tickSpotter(dropped, {})
+    expect(after.yard.map).not.toBe(map)
+    expect(blockAt(after.yard.map, after.town!.night!.drops!.eyes)).toBe(moved)
+  })
 })
 
 describe("the light that tells the pilot of it", () => {
