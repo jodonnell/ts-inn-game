@@ -1,21 +1,10 @@
 /* What is over the picture: a dark sheet until the town is built, and a glow that leads home. */
 
-const WORDS = {
-  inn: {
-    en: "The door of the inn shuts behind you.",
-    es: "La puerta de la posada se cierra detrás de ti.",
-  },
-  diner: { en: "It's still raining.", es: "Sigue lloviendo." },
-}
+const WORDS = { en: "It's still raining.", es: "Sigue lloviendo." }
 
-export const createCurtain = (
-  container: HTMLElement,
-  locale: "en" | "es",
-  /** Where one lives. */
-  home: keyof typeof WORDS = "inn",
-) => {
+export const createCurtain = (container: HTMLElement, locale: "en" | "es") => {
   const sheet = document.createElement("div")
-  sheet.textContent = WORDS[home][locale]
+  sheet.textContent = WORDS[locale]
   Object.assign(sheet.style, {
     ...{ position: "fixed", inset: "0", display: "grid", placeItems: "center" },
     ...{ background: "#0b0f20", color: "#e9c98f", transition: "opacity 0.9s" },
