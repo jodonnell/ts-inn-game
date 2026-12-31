@@ -8,7 +8,6 @@ import { beginOut } from "../../sim/spotter/out"
 
 /* What of the sounds comes out of the speakers: all that is started, with a context that only takes notes. */
 
-const TILE = 3200
 type Param = { value: number }
 type Node = {
   kind: string

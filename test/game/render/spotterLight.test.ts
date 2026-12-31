@@ -2,6 +2,7 @@ import { Mesh, MeshBasicMaterial, MeshLambertMaterial } from "three"
 import { afterAll, expect, it } from "vitest"
 import { createSpotterExtra } from "@/src/game/render/spotter/extra"
 import { DRONE } from "@/src/game/sim/spotter/drone"
+import type { SpotterState } from "@/src/game/sim/spotter/state"
 import { beginOut } from "../sim/spotter/out"
 
 /* The light that the drone throws on the ground, which is all that the walker has to follow it by. */
@@ -19,7 +20,8 @@ const out = { ...begun, hunt: { ...begun.hunt, lock: null } }
 const lightAt = (up: number, down?: number) => {
   const drone = { ...out.hunt.drone, up, ...(down && { down }) }
   // Long enough for it to have got there
-  extra.show({ ...out, hunt: { ...out.hunt, drone } }, 10, () => true)
+  const state: SpotterState = { ...out, hunt: { ...out.hunt, drone } }
+  extra.show(state, 10, () => true)
   const light = extra.group.getObjectByName("drone light") as Mesh
   const { opacity } = light.material as MeshBasicMaterial
   return { wide: light.scale.x, bright: opacity }

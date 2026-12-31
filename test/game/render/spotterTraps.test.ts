@@ -3,6 +3,7 @@ import { afterAll, expect, it } from "vitest"
 import { createSpotterExtra } from "@/src/game/render/spotter/extra"
 import { HUNT } from "@/src/game/sim/spotter/numbers"
 import { STEPS_PER_SECOND } from "@/src/shared/sim/pace"
+import type { SpotterState } from "@/src/game/sim/spotter/state"
 import { beginOut } from "../sim/spotter/out"
 
 /* Who walks into a trap has to see at once that it was that. */
@@ -22,7 +23,8 @@ const flashes = (seconds: number | null) => {
   const shut = seconds === null ? {} : { shut: out.step }
   const step = out.step + (seconds ?? 0) * STEPS_PER_SECOND
   const hunt = { ...out.hunt, traps: [{ x, y, ...shut }] }
-  extra.show({ ...out, step, hunt }, 0.02, () => true)
+  const state: SpotterState = { ...out, step, hunt }
+  extra.show(state, 0.02, () => true)
   return extra.group.getObjectByName("trap flash")!.visible
 }
 
