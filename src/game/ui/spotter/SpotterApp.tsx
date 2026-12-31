@@ -133,7 +133,7 @@ const createShown = (
       ...{ spot: near?.spot, known: `${hunt.scouts} ${known}` },
       lock: isLike(last?.lock, hunt.lock) ? last!.lock : hunt.lock,
       news:
-        refuge.phase === "out"
+        refuge.phase === "out" && yard.phase.kind !== "lost"
           ? newsOf(hunt.lock, state.step - refuge.since)
           : null,
       rests: restsOf(hunt.lock, state.step),
