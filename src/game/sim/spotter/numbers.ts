@@ -84,9 +84,13 @@ export const HUNT = {
     },
     /** It comes out of the trees at one of so many places, those that are nearest to the walker, */
     ends: 6,
+    /** goes by crossings that are no further from them than this, if it can, */
+    about: 36 * TILE,
+    /** but at so many of a hundred it goes any way, as it has no better idea of where they are, */
+    strays: 40,
     /** and goes about for so long before it goes out of the town. */
-    // Half a minute, and then it has to get there
-    looks: 600,
+    // Fifty seconds, and then it has to get there
+    looks: 1000,
     /** How far it goes in a step, from how near it hits, and from how far who hunts hears it. */
     // Four tiles in a second: a little more than one walks
     ...{ speed: 0.2 * TILE, near: 1.3 * TILE, heard: 20 * TILE },
@@ -95,7 +99,7 @@ export const HUNT = {
       ...{ from: 2.4 * TILE, most: 70, slow: 0.11 * TILE, ahead: 4 * TILE },
     },
     /** By its headlights it sees so far to each side of its way, and so far ahead. */
-    sees: { near: 0, half: degrees(18), far: 12 * TILE },
+    sees: { near: 0, half: degrees(18), far: 16 * TILE },
     /** It gets so much surer in a step that somebody is there, right before it and as far off as it sees, and forgets so much in one without them. At a hundred it is. */
     // Between half a second and a little more than one
     sure: { near: 10, far: 4, forgets: 3 },
@@ -116,7 +120,7 @@ export const HUNT = {
       ...{ most: 1200, last: 400 },
     },
     /** The walker hears it from so far, and sees its light through the trees. */
-    // Eight seconds before they are in its light
+    // Seven seconds before they can be in its light
     tells: 44 * TILE,
   },
   animals: {

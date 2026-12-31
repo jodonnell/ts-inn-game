@@ -101,15 +101,18 @@ describe("where it goes", () => {
     for (const { all } of ways)
       expect(
         Math.min(...all.map((car) => farBetween(car, WOODS))),
-      ).toBeLessThan(HUNT.about)
+      ).toBeLessThan(HUNT.car.about)
   })
 
   it("doesn't know which lane the walker is on", () => {
-    const passes = ways.map(({ all }) =>
-      all.some((car) => farBetween(car, WOODS) < 14 * TILE),
+    // Now it comes by at once, and now after it has been elsewhere.
+    const passes = ways.map(({ all }) => {
+      const at = all.findIndex((car) => farBetween(car, WOODS) < 14 * TILE)
+      return at < 0 ? all.length : at
+    })
+    expect(Math.max(...passes) - Math.min(...passes)).toBeGreaterThan(
+      15 * STEPS_PER_SECOND,
     )
-    expect(passes).toContain(true)
-    expect(passes).toContain(false)
   })
 })
 

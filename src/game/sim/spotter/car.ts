@@ -83,8 +83,10 @@ const goesOn = (
     return draws(all.filter((each) => nextTo(each).some(isEnd)))
   }
   const crossings = all.filter((each) => !isEnd(each))
+  if (chance(seed, "car strays", now, 100) < DRIVE.strays)
+    return draws(crossings)
   const far = (at: Point) => farBetween(at, walker)
-  const about = crossings.filter((each) => far(each) < HUNT.about)
+  const about = crossings.filter((each) => far(each) < DRIVE.about)
   if (about.length > 0) return draws(about)
   return crossings.toSorted((one, other) => far(one) - far(other))[0]
 }
