@@ -385,6 +385,11 @@
   background: #b8453088;
 }
 
+/* Until the first picture nothing has its place yet, and all would hang in the corner. */
+.refuge-over .yard-over:not([style*="transform"]),
+.refuge-sign:not([style*="transform"]) {
+  visibility: hidden;
+}
 .refuge-black {
   z-index: 3;
   position: absolute;
