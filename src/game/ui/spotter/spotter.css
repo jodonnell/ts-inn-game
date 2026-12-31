@@ -103,17 +103,29 @@
   text-shadow: 0 0 4px #000;
   pointer-events: none;
 }
+.spotter-desk svg {
+  display: block;
+  width: 1.4rem;
+  height: 1.4rem;
+  fill: currentcolor;
+  stroke: #000;
+  stroke-width: 2;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
 .spotter-desk .friend {
-  font-size: 1.2rem;
+  z-index: 1;
   color: #6fe0a0;
 }
 .spotter-desk .gadget {
+  font-size: 1.1rem;
   color: #e2a03a;
 }
 .spotter-desk .gadget.near {
-  font-size: 1.4rem;
+  font-size: 1.7rem;
 }
 .spotter-desk .thing {
+  font-size: 1rem;
   color: #9fc4d8;
 }
 .spotter-desk .thing.near {
@@ -147,25 +159,30 @@
   font-size: 0.8rem;
 }
 .spotter-desk .trap {
-  color: #ff8a5c;
+  font-size: 1.1rem;
+  font-weight: bold;
+  color: #ffb08c;
 }
 .spotter-desk .slow {
-  font-size: 1.1rem;
+  z-index: 1;
   color: #d9b8ff;
 }
 .spotter-desk .slow[hidden] {
   display: none;
 }
 .spotter-desk .hunter {
-  color: #e2483a;
+  z-index: 1;
+  color: #ff4a3a;
 }
 .spotter-desk .hunter[hidden] {
   display: none;
 }
+/* Whoever is after the walker has a ring about them as well. */
 .spotter-desk .hunter[data-after="yes"] {
-  padding: 0 0.3em;
-  color: #fff;
-  background: #c02a1c;
+  padding: 0.35rem;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: rgb(192 42 28 / 0.55);
 }
 .spotter-desk .shifts {
   position: fixed;

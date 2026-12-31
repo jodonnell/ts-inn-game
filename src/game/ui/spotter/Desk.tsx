@@ -41,6 +41,17 @@ const put = (
   if (element)
     element.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -50%)`
 }
+/** Who is there, each in a shape of their own, for who can't go by the colours. */
+const SHAPES = {
+  friend: "M2 4 H22 L12 21Z",
+  hunter: "M12 1 L23 12 L12 23 L1 12Z",
+  slow: "M3 22 V11 A9 9 0 0 1 21 11 V22 L16.5 18 L12 22 L7.5 18Z",
+}
+const Shape = ({ of }: Readonly<{ of: keyof typeof SHAPES }>) => (
+  <svg viewBox="-1 -1 26 26" aria-hidden="true">
+    <path d={SHAPES[of]} />
+  </svg>
+)
 const onGround = ({ x, y }: Point) => ({ x: x / TILE, y: 0, z: y / TILE })
 
 export type DeskProps = Readonly<{
@@ -212,7 +223,8 @@ export const Desk = ({
           hidden
           ref={(element) => void hunters.current.set(id, element)}
         >
-          {/* What it hunts by is for the pilot to find out. */}◆
+          {/* What it hunts by is for the pilot to find out. */}
+          <Shape of="hunter" />
         </b>
       ))}
       {/* The walker sees neither of these. */}
@@ -227,10 +239,10 @@ export const Desk = ({
           </b>
         ))}
       <b className="slow" hidden ref={slow}>
-        ◆
+        <Shape of="slow" />
       </b>
       <b className="friend" ref={friend}>
-        ▼
+        <Shape of="friend" />
       </b>
       <h1>
         <b>● REC</b> DRONE {high} m
