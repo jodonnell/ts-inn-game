@@ -48,7 +48,7 @@ describe("the signs in the room", () => {
     signsOf({ ...begun, refuge } as RefugeState).map(({ id }) => id)
 
   it("are at the door and the desk before one goes out", () => {
-    expect(ids(before)).toEqual(["door", "station"])
+    expect(ids(before)).toEqual(["door", "station", "bench"])
   })
 
   it("are where the next thing is to be done in the evening", () => {

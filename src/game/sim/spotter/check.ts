@@ -32,6 +32,7 @@ const isDrone = recordOf<Drone>({
   ...{ x: whole(0, 1e7), y: whole(0, 1e7), up: whole(0, DRONE.top) },
   goes: recordOf<Drone["goes"]>({ x: isFast, y: isFast, up: isFast }),
   ...{ down: maybe(whole(0, DRONE.lies + DRONE.spared)), high: maybe(isTrue) },
+  caged: maybe(isTrue),
 })
 const IS_POINT = { x: whole(0, 1e7), y: whole(0, 1e7) }
 const isPoint = recordOf<Point>(IS_POINT)

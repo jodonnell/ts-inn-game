@@ -5,7 +5,7 @@ import { isBefore } from "@/src/outside/combat/sim/raid/sight"
 import { farBetween } from "@/src/outside/combat/sim/yard/geometry"
 import { arenasOf } from "@/src/outside/town/sim/arenas"
 import { mapOf } from "@/src/outside/town/sim/theMap"
-import { DRONE, isDown, type Drone } from "./drone"
+import { isDown, knockedDown, type Drone } from "./drone"
 import { isLured } from "./gadgets"
 import { HUNT } from "./numbers"
 import type { SpotterState, TwistedYard } from "./state"
@@ -66,5 +66,5 @@ export const knocked = (state: SpotterState, yard: TwistedYard): Drone => {
       !isLured(state, foe) &&
       farBetween(foe, drone) <= HUNT.hits,
   )
-  return isHit ? { ...drone, down: DRONE.lies + DRONE.spared } : drone
+  return isHit ? knockedDown(drone) : drone
 }

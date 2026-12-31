@@ -4,7 +4,6 @@ import type { StreetPicture } from "@/src/outside/town/render/yardView"
 import type { StreetPlaying } from "@/src/outside/town/ui/StreetYardHud"
 import type { PicturesSeen } from "@/src/shared/ui/pictures"
 import type { RefugeControls } from "@/src/game/session/refuge/refugeControls"
-import { canMake, isMakeId } from "@/src/game/sim/refuge/making"
 import { MEETING, SHOT } from "@/src/game/sim/refuge/numbers"
 import {
   PEOPLE,
@@ -15,6 +14,7 @@ import {
   type With,
 } from "@/src/game/sim/refuge/state"
 import { isGiving, nearOf, talkOf, type Said } from "@/src/game/sim/refuge/talk"
+import { Bench } from "./Bench"
 import { Belongings, Exchange, OnShelf, Ready } from "./Exchange"
 import { nextOf, signsOf, stillFor } from "./guide"
 import { Hearts } from "./Hearts"
@@ -23,10 +23,8 @@ import { End, Morning } from "./Told"
 import {
   answerOf,
   BARKS,
-  countedOf,
   lineOf,
   NAMES,
-  recipeOf,
   SIGNS,
   stillText,
   TEXT,
@@ -54,31 +52,10 @@ export type RefugeShown = Readonly<{
   isGuest?: boolean
 }>
 
-/** What it takes, beside what one would make. */
-const Recipe = ({
-  refuge,
-  choice,
-}: Readonly<{ refuge: Refuge; choice: string }>) => {
-  const [does, what] = choice.split(":")
-  if (does !== "make" || !isMakeId(what)) return null
-  return (
-    <small className="recipe" data-is-short={!canMake(refuge, what)}>
-      {recipeOf(what)}
-    </small>
-  )
-}
-
-/** Whether there is too little to make it, or too much of it already. */
-const isShort = (refuge: Refuge, choice: string) => {
-  const [does, what] = choice.split(":")
-  return does === "make" && isMakeId(what) && !canMake(refuge, what)
-}
-
 const Answers = ({
-  refuge,
   said: { with: who, choices },
   controls,
-}: Readonly<{ refuge: Refuge; said: Said; controls: Answering }>) => {
+}: Readonly<{ said: Said; controls: Answering }>) => {
   const cursor = useSyncExternalStore(controls.watchCursor, controls.cursor)
   return (
     <ol>
@@ -89,13 +66,11 @@ const Answers = ({
             <button
               type="button"
               data-is-marked={choice === cursor}
-              data-is-short={isShort(refuge, choice)}
               onMouseDown={(event) => event.preventDefault()}
               onMouseEnter={() => controls.pointAt(choice)}
               onClick={() => controls.choose(choice)}
             >
               <kbd>{i < 4 ? i + 1 : "·"}</kbd> {answerOf(who, choice)}
-              <Recipe {...{ refuge, choice }} />
             </button>
           </li>
         ))}
@@ -146,6 +121,7 @@ const TalkWindow = ({
 }: NeedsProps & Readonly<{ said: Said; controls: Answering }>) => {
   const { with: who, line } = said
   useWayOut(said, controls.choose)
+  if (who === "bench") return <Bench {...{ refuge, said, controls }} />
   const name = who in NAMES ? NAMES[who as keyof typeof NAMES] : null
   return (
     <section className="refuge-talk" aria-label={name ?? TEXT.prompt[who]}>
@@ -162,14 +138,9 @@ const TalkWindow = ({
         <Exchange key={who} {...{ refuge, said, controls }} />
       )}
       {line === "shelf.has" && <OnShelf bag={refuge.bag} />}
-      {said.choices.some((each) => each.startsWith("make:")) && (
-        <p className="refuge-has">
-          {TEXT.has} {countedOf(refuge.bag) || TEXT.nothing}
-        </p>
-      )}
       {said.choices.includes("sleep") && <Undone {...{ refuge, friendAte }} />}
       {(who === "door" || who === "station") && <Ready made={refuge.made} />}
-      <Answers {...{ refuge, said, controls }} />
+      <Answers {...{ said, controls }} />
     </section>
   )
 }

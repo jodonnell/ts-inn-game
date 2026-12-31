@@ -1,18 +1,28 @@
 import { describe, expect, it } from "vitest"
-import { MAKES, type MakeId } from "@/src/game/sim/refuge/making"
+import {
+  LASTING,
+  levelOf,
+  MAKES,
+  type MakeId,
+} from "@/src/game/sim/refuge/making"
 import { SCRAP } from "@/src/game/sim/refuge/numbers"
 import { inTown } from "@/src/game/sim/refuge/places"
 import type { Refuge, Thing } from "@/src/game/sim/refuge/state"
 import { isAnswer, talkOf, whyNot } from "@/src/game/sim/refuge/talk"
 import { beginSpotter } from "@/src/game/sim/spotter/begin"
 import { stateOf } from "@/src/game/sim/spotter/check"
-import { topOf } from "@/src/game/sim/spotter/drone"
+import {
+  knockedDown,
+  liesFor,
+  topOf,
+  type Drone,
+} from "@/src/game/sim/spotter/drone"
 import { HUNT } from "@/src/game/sim/spotter/numbers"
 import { asOne } from "@/src/game/sim/spotter/seats"
 import type { SpotterState } from "@/src/game/sim/spotter/state"
 import { tickSpotter } from "@/src/game/sim/spotter/tick"
 import { comeHome, goOutThere } from "@/src/game/sim/spotter/trip"
-import { answerOf, recipeOf } from "@/src/game/ui/refuge/words"
+import { doesText, MADE_NAMES } from "@/src/game/ui/refuge/words"
 import { RAID } from "@/src/outside/combat/sim/raid/numbers"
 import { roundsOf } from "@/src/outside/combat/sim/raid/kit"
 import { MADE_ROUNDS } from "@/src/outside/town/sim/gives"
@@ -21,6 +31,8 @@ import { STATION } from "@/src/outside/town/sim/map/twisted"
 import { packOf } from "@/src/outside/town/sim/packing"
 import { NO_INPUT, type PlayerInput } from "@/src/shared/sim/input"
 import type { Point } from "@/src/shared/sim/places"
+
+const RECIPES = Object.values(MAKES).flatMap(({ of }) => of)
 
 /* What the two make of what there is, before one of them goes out. */
 
@@ -45,7 +57,7 @@ const withBag = (state: SpotterState, bag: Partial<Refuge["bag"]>) => ({
 })
 const RICH = { metal: 9, wood: 9, treat: 9 }
 const rich = withBag(begun, RICH)
-const atDoor = (state: SpotterState) => asksAt(state, REFUGE.door)
+const atBench = (state: SpotterState) => asksAt(state, REFUGE.bench)
 const choicesOf = (state: SpotterState) =>
   talkOf(asOne(state, "p1").refuge)?.choices ?? []
 const cartridgesIn = ({ yard }: SpotterState) =>
@@ -56,12 +68,12 @@ describe("what things are made of", () => {
     const vital: readonly Thing[] = [
       ...(["medicine", "battery", "fuel", "food"] as const),
     ]
-    for (const { of } of Object.values(MAKES))
+    for (const of of RECIPES)
       for (const each of vital) expect(of).not.toHaveProperty(each)
   })
 
   it("is another mix for each", () => {
-    const all = Object.values(MAKES).map(({ of }) => JSON.stringify(of))
+    const all = RECIPES.map((of) => JSON.stringify(of))
     expect(new Set(all).size).toBe(all.length)
   })
 
@@ -69,10 +81,10 @@ describe("what things are made of", () => {
     const { bag } = begun.refuge
     const canMake = (of: Partial<Refuge["bag"]>) =>
       Object.entries(of).every(([what, many]) => bag[what as Thing] >= many)
-    for (const { of } of Object.values(MAKES)) expect(canMake(of)).toBe(true)
+    for (const { of } of Object.values(MAKES)) expect(canMake(of[0])).toBe(true)
     const sumOf = (all: readonly number[]) =>
       all.reduce((sum, each) => sum + each, 0)
-    const asked = Object.values(MAKES).flatMap(({ of }) => Object.values(of))
+    const asked = Object.values(MAKES).flatMap(({ of }) => Object.values(of[0]))
     expect(sumOf(asked)).toBeGreaterThan(sumOf(Object.values(bag)))
   })
 
@@ -86,35 +98,52 @@ describe("what things are made of", () => {
   })
 })
 
-describe("making things at the door", () => {
-  it("takes what they are made of, and is done once", () => {
-    const made = makes(atDoor(rich), "vest")
-    expect(made.refuge.made?.owns).toEqual(["vest"])
-    for (const [what, many] of Object.entries(MAKES.vest.of))
+describe("making things at the workbench", () => {
+  it("takes what they are made of, and more for the next level", () => {
+    const made = makes(atBench(rich), "vest")
+    expect(levelOf(made.refuge, "vest")).toBe(1)
+    for (const [what, many] of Object.entries(MAKES.vest.of[0]))
       expect(made.refuge.bag[what as Thing]).toBe(9 - many)
-    expect(choicesOf(made)).not.toContain("make:vest")
-    expect(makes(made, "vest").refuge).toEqual(made.refuge)
+    const sum = (id: MakeId, level: number) =>
+      Object.values(MAKES[id].of[level]).reduce((all, each) => all + each, 0)
+    for (const id of LASTING) expect(sum(id, 1)).toBeGreaterThan(sum(id, 0))
+  })
+
+  it("is done once there is no higher level", () => {
+    for (const id of LASTING) {
+      const all = MAKES[id].of.map(() => id)
+      const made = makes(atBench(rich), ...all)
+      expect(levelOf(made.refuge, id)).toBe(all.length)
+      expect(choicesOf(made)).not.toContain(`make:${id}`)
+      expect(makes(made, id).refuge).toEqual(made.refuge)
+    }
   })
 
   it("does nothing with too little for it", () => {
-    const poor = atDoor(withBag(begun, { metal: 0, wood: 0, treat: 0 }))
+    const poor = atBench(withBag(begun, { metal: 0, wood: 0, treat: 0 }))
     expect(choicesOf(poor)).toContain("make:vest")
     expect(makes(poor, "vest", "frame", "rounds").refuge).toEqual(poor.refuge)
   })
 
-  it("isn't for the evening", () => {
+  it("goes on in the evening too, with what was brought home", () => {
     const home = comeHome(goOutThere(rich, "p1"), "home")
-    expect(choicesOf(atDoor(home))).toEqual(["bye"])
+    const made = makes(atBench(home), "vest")
+    expect(levelOf(made.refuge, "vest")).toBe(1)
+  })
+
+  it("is done nowhere else", () => {
+    for (const spot of [REFUGE.door, STATION])
+      expect(choicesOf(asksAt(rich, spot)).join()).not.toContain("make")
   })
 
   it("is there again on the next day", () => {
-    const made = makes(atDoor(rich), "vest", "frame")
+    const made = makes(atBench(rich), "vest", "frame")
     const { made: later } = comeHome(goOutThere(made, "p1"), "fell").refuge
     expect(later?.owns).toEqual(["vest", "frame"])
   })
 
   it("comes over the network", () => {
-    const made = makes(atDoor(rich), "vest", "rounds")
+    const made = makes(atBench(rich), "vest", "rounds")
     expect(stateOf(JSON.parse(JSON.stringify(made)))).toEqual(made)
   })
 })
@@ -124,15 +153,27 @@ describe("out there", () => {
 
   it("one takes a hit more with the vest", () => {
     expect(plain.yard.fighters.p1.hearts).toBe(HUNT.hearts)
-    const { hearts, gear } = goOutThere(makes(atDoor(rich), "vest"), "p1").yard
+    const { hearts, gear } = goOutThere(makes(atBench(rich), "vest"), "p1").yard
       .fighters.p1
     expect([hearts, gear?.hearts]).toEqual([HUNT.hearts + 1, HUNT.hearts + 1])
   })
 
+  it("one takes another with the second plate, and goes faster in better boots", () => {
+    const walker = (...all: readonly MakeId[]) =>
+      goOutThere(makes(atBench(rich), ...all), "p1").yard.fighters.p1
+    expect(walker("vest", "vest").hearts).toBe(HUNT.hearts + 2)
+    const speeds = [walker(), walker("boots"), walker("boots", "boots")].map(
+      ({ gear }) => gear!.speed,
+    )
+    expect(speeds).toEqual([...new Set(speeds)].sort((a, b) => a - b))
+  })
+
   it("the backpack holds more with the frame, also on its way over the network", () => {
-    const out = goOutThere(makes(atDoor(rich), "frame"), "p1")
+    const once = goOutThere(makes(atBench(rich), "frame"), "p1")
+    const out = goOutThere(makes(atBench(rich), "frame", "frame"), "p1")
     const { places } = out.town!.night!
-    expect(places).toBeGreaterThan(plain.town!.night!.places)
+    expect(once.town!.night!.places).toBeGreaterThan(plain.town!.night!.places)
+    expect(places).toBeGreaterThan(once.town!.night!.places)
     const pack = packOf(Array(places).fill("bandage"), places)
     const night = { ...out.town!.night!, packs: { p1: pack } }
     const home = comeHome({ ...out, town: { ...out.town!, night } }, "home")
@@ -142,7 +183,7 @@ describe("out there", () => {
 
   it("rounds that were made come on top of those one always has", () => {
     expect(cartridgesIn(plain)).toBe(RAID.pistol.starts)
-    const out = goOutThere(makes(atDoor(rich), "rounds", "rounds"), "p1")
+    const out = goOutThere(makes(atBench(rich), "rounds", "rounds"), "p1")
     const { gives } = MADE_ROUNDS.cartridges
     expect(cartridgesIn(out)).toBe(RAID.pistol.starts + 2 * gives)
     // They are in the pockets now, and not made again for the next trip.
@@ -150,29 +191,34 @@ describe("out there", () => {
   })
 
   it("smoke is made one by one, and stays until it is used", () => {
-    const made = makes(atDoor(rich), "smoke", "smoke")
+    const made = makes(atBench(rich), "smoke", "smoke")
     expect(goOutThere(made, "p1").refuge.made?.smokes).toBe(2)
   })
 
   it("no more rounds are made than one can carry", () => {
     const many = Array<MakeId>(9).fill("rounds")
-    const { made } = makes(atDoor(rich), ...many).refuge
+    const { made } = makes(atBench(rich), ...many).refuge
     expect(made!.rounds).toBeLessThanOrEqual(MADE_ROUNDS.cartridges.most)
   })
 
-  it("the drone goes higher with the longer aerial, which is made at its desk", () => {
-    const atDesk = asksAt(rich, STATION)
-    const { drone } = goOutThere(makes(atDesk, "aerial"), "p1").hunt
-    expect(topOf(drone)).toBeGreaterThan(topOf(plain.hunt.drone))
-    expect(choicesOf(atDoor(rich))).not.toContain("make:aerial")
+  it("the drone goes higher, and then is sooner back up", () => {
+    const flies = (...all: readonly MakeId[]) =>
+      goOutThere(makes(atBench(rich), ...all), "p1").hunt.drone
+    expect(topOf(flies("aerial"))).toBeGreaterThan(topOf(flies()))
+    const lies = (drone: Drone) => liesFor(knockedDown(drone))
+    expect(lies(flies("aerial"))).toBe(lies(flies()))
+    expect(lies(flies("aerial", "aerial"))).toBeLessThan(lies(flies()))
   })
 })
 
-it("has words for each, and for what it takes", () => {
+it("has words for each level, and for what it takes", () => {
+  const seen = new Set<string>()
   for (const id of Object.keys(MAKES) as MakeId[]) {
-    expect(answerOf("door", `make:${id}`)).not.toBe("")
-    expect(recipeOf(id)).toMatch(/^\d× /)
+    MAKES[id].of.forEach((_, level) => seen.add(doesText(id, level)))
+    expect(MADE_NAMES[id]).not.toBe("")
     expect(isAnswer(`make:${id}`)).toBe(true)
   }
+  expect(seen.size).toBe(RECIPES.length)
+  expect([...seen].join()).not.toContain("undefined")
   expect(isAnswer("make:money")).toBe(false)
 })

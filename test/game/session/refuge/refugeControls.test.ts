@@ -143,4 +143,19 @@ describe("the controls in the diner", () => {
     ask({ ...door, choices: ["go", "make:vest", "bye"] })
     expect(take("interact").choice).toBe("bye")
   })
+
+  it("also mark to the left and right at the workbench, where all lies side by side", () => {
+    const { ask, look, take, controls } = setUp()
+    const bench = { with: "bench", line: "bench.waits" } as const
+    ask({ ...bench, choices: ["make:frame", "make:vest", "bye"] })
+    look()
+    take("right")
+    expect(controls.cursor()).toBe("make:vest")
+    take("left")
+    expect(controls.cursor()).toBe("make:frame")
+    ask(TALK)
+    look()
+    take("right")
+    expect(controls.cursor()).toBe("ask:way")
+  })
 })

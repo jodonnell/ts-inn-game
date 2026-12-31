@@ -24,9 +24,10 @@ guiding a friend through a twisted world is fun. It is in English, and isn't sav
   with how many hearts. Only whoever runs the game can begin another, and the friend comes along (`ui/refuge/Told.tsx`).
 - **Smoke** (G, `smoke.ts`): all who hunt lose the walker at once, with the trail behind them, and nobody notices them for eight
   seconds while they stay in it, however they run. Shots are still heard, and the slow one comes on, but the walker sees that one for 30 seconds, with smoke on it. What is left is there for the next trip, unless they fell.
-- **Before one goes out** the two can make things (`refuge/making.ts`), each of another mix of what lies about at first or was
-  brought home. At the desk: a longer pole for the aerial (1 wood), without which the drone goes only some two thirds as high. At the door: a frame
-  for the backpack (2 wood, 12 places rather than 8), a vest (1 scrap and something nice, one heart more) five rounds (1 scrap), and smoke (1 wood and something nice). All but the last two stay for all later days. None takes medicine, food, petrol or a battery, and what lies about at first
+- **At the workbench,** behind the counter's west end, the two make things (`refuge/making.ts`) before a trip and in the evening, in a window
+  of its own (`ui/refuge/Bench.tsx`), each of another mix of what lies about at first or was brought home. Four stay, and have two levels, of which the second takes more: the backpack
+  (12 places rather than 8, then 16), the vest (one heart more with each), the boots (faster with each), and the drone (an aerial, without which it goes only some two thirds as high, and then a cage, with which it is back up twice as fast).
+  Two are used up: five rounds, and smoke. None takes medicine, food, petrol or a battery, and what lies about at first
   meets nobody's needs, but scrap and wood are wanted by Lorne and Opal too.
 - **Who walks** has the town at night: the cone of vision, a flashlight, a pistol. They have four minutes outdoors,
   or six once Lorne's machine runs, and that stands still in any house. They have to remember what was asked for.

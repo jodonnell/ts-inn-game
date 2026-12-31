@@ -31,7 +31,7 @@ import {
 /* What one has at home, and what one gives of it: dragged over to whoever one talks to. */
 
 const LOOT_WORDS = TOWN_WORDS.loot
-const PICTURE_OF: Readonly<Record<Thing, LootId>> = {
+export const PICTURE_OF: Readonly<Record<Thing, LootId>> = {
   ...{ food: "tins", medicine: "medicine", battery: "battery" },
   ...{ metal: "metal", fuel: "littleFuel", wood: "wood", treat: "book" },
 }

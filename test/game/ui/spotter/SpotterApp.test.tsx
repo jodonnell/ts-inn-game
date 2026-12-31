@@ -72,3 +72,12 @@ it("has it noticed at once when one is lost, red or blue, but not when one is ba
   goOn(withWalker({ blue: { left: 0, most: 1 } }))
   expect(alerts()[0]).toBe(second)
 })
+
+it("has a page for notes for as long as the door is locked", () => {
+  const goOn = fly(begun)
+  const notes = () => screen.queryByRole("region", { name: "Your notes" })
+  expect(notes()).toBeTruthy()
+  const { hunt } = begun
+  goOn({ ...begun, hunt: { ...hunt, lock: { ...hunt.lock!, isOpen: true } } })
+  expect(notes()).toBeNull()
+})

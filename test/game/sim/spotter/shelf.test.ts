@@ -63,6 +63,6 @@ it("can be walked up to from the cots and from the door", () => {
     inTown(map, REFUGE.beside),
     YARD.fighter.radius,
   )
-  for (const each of [REFUGE.inside, REFUGE.shelf])
+  for (const each of [REFUGE.inside, REFUGE.shelf, REFUGE.bench])
     expect(isReached(inTown(map, each))).toBe(true)
 })
