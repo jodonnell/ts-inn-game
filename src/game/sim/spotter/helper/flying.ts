@@ -28,7 +28,7 @@ import { mapOf } from "@/src/outside/town/sim/theMap"
 import { NO_INPUT, type Direction } from "@/src/shared/sim/input"
 import { middleOf, type Point } from "@/src/shared/sim/places"
 import { farHome, unread } from "./homeward"
-import { saysOfCar } from "./patrol"
+import { isJustOut, saysOfCar } from "./patrol"
 import type { Says } from "./state"
 import { stillWanted } from "./wanted"
 
@@ -221,7 +221,8 @@ export const saysOfFlight = (state: SpotterState): Says => {
   const ofCar = saysOfCar(state, walkerIn(state))
   const [first] = near(state, WARNS)
   // Whoever has got out and is after them already is said to be, like all others.
-  const isKnown = ofCar?.line === "out" && first && isAfter(first)
+  const isKnown =
+    ofCar?.line === "out" && first && isAfter(first) && !isJustOut(state)
   if (ofCar && !isKnown) return ofCar
   const unseen = unseenBy(state)
   if (unseen && !(first && isAfter(first))) return unseen

@@ -87,6 +87,21 @@ describe("one who flies", () => {
     const later = played(last, 8 * STEPS_PER_SECOND)
     expect(lineOf(later)).not.toBe("gone")
   })
+
+  it("says first that they are out, also if they come straight for the walker", () => {
+    const stops = { since: step, at: by(HERE, 16), aim: 0 }
+    const first = at(by(HERE, 16), { car: carAt(8, { stops }) })
+    const lines: string[] = []
+    let told = 0
+    played(first, 8 * STEPS_PER_SECOND, undefined, (state) => {
+      const { line } = saysOfFlight(state)
+      if (line === "out") told += 1
+      if (lines.at(-1) !== line) lines.push(line)
+    })
+    expect(lines.slice(0, 3)).toEqual(["spots", "out", "after"])
+    // For long enough to be read
+    expect(told).toBeGreaterThan(2 * STEPS_PER_SECOND)
+  })
 })
 
 describe("one who walks", () => {
@@ -157,6 +172,10 @@ describe("one who walks", () => {
     const first = at(by(HERE, 16), { car: carAt(8, { stops }) })
     helper.input(first)
     expect(helper.says(first)?.line).toBe("hides")
+    // Out of its way, and still seen
+    const beside = at(by(HERE, 16, 3), { car: carAt(8, { stops }) })
+    helper.input(beside)
+    expect(helper.says(beside)?.line).toBe("runs")
     // Right beside them, so that they shoot
     const state = out(0)
     const foes = Object.fromEntries(

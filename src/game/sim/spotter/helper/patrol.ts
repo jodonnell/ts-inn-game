@@ -27,8 +27,8 @@ const LIT =
 const BESIDE = LIT + 2 * TILE
 /** They look for a place to hide in so many directions, no further than that. */
 const [WAYS, MOST] = [16, 14]
-/** They say for so long that it has gone. */
-const GONE = 6 * STEPS_PER_SECOND
+/** They say for so long that somebody got out, whatever those do, and that they have gone. */
+const [OUT, GONE] = [3 * STEPS_PER_SECOND, 6 * STEPS_PER_SECOND]
 
 const [UPRIGHT, LEVEL] = [
   [...new Set(CROSSINGS.map(({ x }) => x))],
@@ -68,6 +68,10 @@ export const hidingFrom = (map: TownMap["id"], own: Point): Point | null => {
     }
   return null
 }
+
+/** Whether they have got out just now. */
+export const isJustOut = ({ hunt: { car }, step }: SpotterState): boolean =>
+  car?.stops?.out !== undefined && step - car.stops.out < OUT
 
 /** What the walker is told of it, before anything else, or null. */
 export const saysOfCar = (state: SpotterState, walker: Point): Says | null => {

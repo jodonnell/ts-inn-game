@@ -296,8 +296,11 @@ export const createWalker = (id: string) => {
     return "leave"
   }
 
-  /** Whether somebody who got out of the car is about. */
-  const isHunted = ({ yard }: SpotterState, own: Fighter) =>
+  /** Whether the car has seen them, or somebody who got out of it is about. */
+  const isHunted = ({ yard, hunt: { car } }: SpotterState, own: Fighter) =>
+    (car?.stops !== undefined &&
+      car.stops.out === undefined &&
+      farBetween(car, own) < RUNS) ||
     crewIn(yard).some(([, foe]) => farBetween(foe, own) < RUNS)
 
   const input = (state: SpotterState): FightingInput => {

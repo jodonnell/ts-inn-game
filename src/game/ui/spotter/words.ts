@@ -70,13 +70,13 @@ export const saidText = (
     case "spots":
       return `It's seen you! It's stopping${way}`
     case "out":
-      return `They're out, looking for you${way} Don't let them see you.`
+      return `They got out!${way} Stay out of their sight.`
     case "gone":
       return "They're gone. It's driving off."
     case "hides":
       return "There's a car. I'm staying out of the light."
     case "runs":
-      return "They got out! I'm running for home."
+      return "They've seen me! I'm running for home."
     case "home":
       return `Home is${way}`
     case "painted":
