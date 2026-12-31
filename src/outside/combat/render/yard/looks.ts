@@ -17,7 +17,8 @@ export type Folk = Readonly<{
   look: Look | BufferGeometry
   /** Which way they look: see geometry.ts. */
   way: number
-  does: "stands" | "lies" | "works" | "sits"
+  /** Who frets stands with their hands held tight. */
+  does: "stands" | "frets" | "lies" | "works" | "sits"
   /** How tall they are. It is missing for who is grown up. */
   size?: number
   /** How well they are: 0 and below is badly. It is missing for who is as ever. */

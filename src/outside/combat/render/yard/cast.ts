@@ -694,6 +694,7 @@ export const createCast = (
       const isSitting = isStill && does === "sits"
       // Both hands round something warm
       const cup: Arm = { forward: 0.95, out: -0.25, reach: 0.6, elbow: 0.8 }
+      const tight: Arm = { forward: 0.95, out: -0.42, reach: 0.66, elbow: 1.1 }
       const foot = { ahead: 0.34, up: 0, toes: 0 }
       const stirs = Math.sin(now * 0.35 + i)
       const arms =
@@ -704,7 +705,9 @@ export const createCast = (
             }
           : isSitting
             ? { left: cup, right: cup }
-            : base.arms
+            : isStill && does === "frets"
+              ? { left: tight, right: tight }
+              : base.arms
       figure.hold({
         ...{ ...base, arms, face },
         ...(isSitting && { legs: { left: foot, right: foot } }),
