@@ -92,7 +92,6 @@ export const createTownScene = (town: Town) => {
     ...town.things.filter(({ kind }) => OPAQUE.has(kind)),
   ])
   const uniforms = createTownUniforms(map, patterns.texture)
-  uniforms.uCalm.value = 1
   const twist = createTwist(twists)
   const material = createTownMaterial(uniforms)
   /** Home is to be seen from wherever one looks: see fog.ts. */
