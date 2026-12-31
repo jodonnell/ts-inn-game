@@ -64,9 +64,6 @@ export type Fighter = Point &
       hearts: number
       speed: number
       rounds: number
-      /** How many steps their pistol and their knife were bettered by: see raid/betters.ts. */
-      pistol?: number
-      knife?: number
     }>
     /** Nobody plays them now. They are left alone, and nobody waits for them. */
     away?: true
@@ -89,10 +86,6 @@ export type Shot = Point &
     way: number
     /** What it came out of, if that wasn't the pistol. */
     arm?: FoundId
-    /** How many steps that was bettered by. */
-    steps?: number
-    /** Whom it has gone through on its way. */
-    through?: string
     /** When it was there. */
     since: number
     /** It has met something, or come to its end: then, and so far from there. */

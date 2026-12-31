@@ -421,9 +421,6 @@ it("is told of once for each shot, swing and bandage, however many fly", () => {
   const [shot, ...others] = kindsIn(WITH.shotgun, shooting)
   expect(shot).toMatchObject({ kind: "shot", arm: "shotgun" })
   expect(others.filter(({ kind }) => kind === "shot")).toEqual([])
-  const { arms } = WITH.shotgun
-  const better = { ...WITH.shotgun, arms: [{ ...arms[0], steps: 2 }] }
-  expect(kindsIn(better, shooting)[0]).toMatchObject({ steps: 2 })
   const stab = kindsIn(NO_KIT, doing({ aim: 0, fires: true, draws: 2 }))
   expect(stab).toMatchObject([{ kind: "swing" }])
   const bandages = { ...NO_KIT, bandages: 1 }

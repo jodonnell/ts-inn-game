@@ -1,6 +1,6 @@
 import type { FightingInput } from "./input"
 import { stepHands } from "../raid/arms"
-import { kitOf, stepsOf, weaponOf } from "../raid/kit"
+import { kitOf, weaponOf } from "../raid/kit"
 import type { Point } from "@/src/shared/sim/places"
 import type { Arena } from "./arena"
 import { chance } from "./chance"
@@ -172,7 +172,6 @@ export const stepFighter = (
   const off = chance(seed, id, loaded.fired, 2 * spread + 1) - spread
   const way = wayOf(aim + off)
   const rounds = loaded.rounds - 1
-  const steps = stepsOf(loaded)
   const isMore = !numbers.outside || kitOf(loaded).cartridges > 0
   return {
     fighter: {
@@ -182,7 +181,6 @@ export const stepFighter = (
     },
     shot: {
       ...{ by: id, way, since: now, ...muzzleOf(loaded, way, numbers) },
-      ...(steps > 0 && { steps }),
     },
   }
 }

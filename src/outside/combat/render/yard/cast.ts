@@ -10,12 +10,7 @@ import {
   type Mesh,
   type Material,
 } from "three"
-import {
-  inHand,
-  stepsOf,
-  weaponOf,
-  type Held,
-} from "@/src/outside/combat/sim/raid/kit"
+import { inHand, weaponOf, type Held } from "@/src/outside/combat/sim/raid/kit"
 import type { Mind } from "@/src/outside/combat/sim/raid/state"
 import type {
   Fighter,
@@ -320,12 +315,11 @@ export const createCast = (
       ? GOWNS.caller.map((_, i) => guestShape(looks.guests, "caller", i))
       : [],
   }
-  /** Each weapon as it is after so many steps, made once somebody has it in hand. */
-  const arms = new Map<string, BufferGeometry>()
-  const armOf = (kind: Held, steps = 0) => {
-    const name = `${kind}${steps}`
-    const shape = arms.get(name) ?? armShape(kind, steps)
-    arms.set(name, shape)
+  /** Each weapon, made once somebody has it in hand. */
+  const arms = new Map<Held, BufferGeometry>()
+  const armOf = (kind: Held) => {
+    const shape = arms.get(kind) ?? armShape(kind)
+    arms.set(kind, shape)
     return shape
   }
   const held: readonly Held[] = isOut
@@ -428,7 +422,7 @@ export const createCast = (
     const arm = inHand(fighter)
     for (const [kind, gun] of one.guns) {
       gun.visible = kind === arm && !isCalm
-      if (gun.visible) gun.geometry = armOf(arm, stepsOf(fighter))
+      if (gun.visible) gun.geometry = armOf(arm)
     }
     const facing = turnOf(aim)
     const walks = turnOf(fighter.way)

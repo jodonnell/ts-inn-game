@@ -9,7 +9,6 @@ import {
   whole,
   type Is,
 } from "@/src/shared/sim/is"
-import { GUN_STEPS } from "./betters"
 import {
   isFoundId,
   MOST_ROUNDS,
@@ -36,7 +35,6 @@ const isKit: Is<Kit> = recordOf<Kit>({
     listOf(
       recordOf<Arm>({
         ...{ kind: isFound, loaded: isMany },
-        steps: maybe(whole(1, GUN_STEPS)),
       }),
     ),
     (arms) => new Set(arms.map(({ kind }) => kind)).size === arms.length,

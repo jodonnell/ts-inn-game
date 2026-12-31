@@ -1,5 +1,4 @@
 import { CARRIED, FETCHED } from "@/src/outside/town/sim/storyThings"
-import { gunOf } from "@/src/outside/combat/sim/raid/kit"
 import { describe, expect, it } from "vitest"
 import { NO_INPUT, type Inputs } from "@/src/shared/sim/input"
 import { FOUND, LOOT, takenUp } from "@/src/outside/town/sim/gives"
@@ -216,10 +215,7 @@ describe("what lies in the street", () => {
     )
     expect(new Set(all)).toEqual(
       new Set(
-        others.filter(
-          (each) =>
-            each !== "fuel" && each !== "littleFuel" && !gunOf(each)?.steps,
-        ),
+        others.filter((each) => each !== "fuel" && each !== "littleFuel"),
       ),
     )
   })

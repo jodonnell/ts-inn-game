@@ -1,6 +1,6 @@
 import type { Locale } from "@/src/shared/ui/locale"
 import { YARD_WORDS } from "../yard/yardWords"
-import { armPicture } from "./armPictures"
+import { ARM_PICTURES } from "./armPictures"
 import type { Slot } from "./hands"
 import { RAID_WORDS } from "./raidWords"
 import "./raid.css"
@@ -48,11 +48,11 @@ export const Hotbar = ({ locale, hands, isLoading = false }: HotbarProps) => {
           <li key={i} aria-current={slot.isHeld ? "true" : undefined}>
             <kbd className="by-keys">{i + 1}</kbd>
             <kbd className="by-pad">{WAYS[i]}</kbd>
-            <img src={armPicture(slot.arm, slot.steps)} alt={arms[slot.arm]} />
+            <img src={ARM_PICTURES[slot.arm]} alt={arms[slot.arm]} />
             {slot.other && (
               <img
                 className="raid-other"
-                src={armPicture(slot.other, slot.otherSteps)}
+                src={ARM_PICTURES[slot.other]}
                 alt={arms[slot.other]}
               />
             )}

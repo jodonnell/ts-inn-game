@@ -1,4 +1,4 @@
-import type { GunId, Rounds } from "@/src/outside/combat/sim/raid/kit"
+import type { FoundId, Rounds } from "@/src/outside/combat/sim/raid/kit"
 import type { MapId } from "@/src/outside/combat/sim/yard/arena"
 import type { AnyState } from "@/src/shared/sim/state"
 import type { Yard } from "@/src/outside/combat/sim/yard/state"
@@ -12,7 +12,7 @@ import type { LootId } from "./place"
  */
 
 /** What somebody has to fight with from night to night, for as long as they come home. */
-export type Kept = Readonly<{ arms: readonly GunId[]; rounds: Rounds }>
+export type Kept = Readonly<{ arms: readonly FoundId[]; rounds: Rounds }>
 
 export type Night = Readonly<{
   /** What lies where goes by it, and who is about. */

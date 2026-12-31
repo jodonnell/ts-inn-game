@@ -127,88 +127,9 @@ const knife = () => [
   ),
 ]
 
-const RED = 0xc2412d
-const DARK = 0x2c2c31
-
-/** A part of a weapon that is as wide to its left as to its right. */
-const part = (
-  { z, depth, wide }: Readonly<{ z: number; depth: number; wide: number }>,
-  bottom: number,
-  height: number,
-  color: number,
-) =>
-  block(
-    { x: -wide / 2, z, width: wide, depth },
-    ...([bottom, height, color, 0.012] as const),
-  )
-
-/** What each step adds to each, larger than it would be, as it is seen from far above. */
-const ADDS: Readonly<
-  Record<Held, readonly (() => readonly BufferGeometry[])[]>
-> = {
-  pistol: [
-    // A longer magazine
-    () => [
-      polished(
-        part({ z: -0.045, depth: 0.09, wide: 0.07 }, -0.23, 0.11, BRASS),
-      ),
-    ],
-    // A lever on top
-    () => [part({ z: 0.02, depth: 0.12, wide: 0.085 }, 0.05, 0.06, RED)],
-    // A silencer
-    () => [
-      part({ z: 0.31, depth: 0.26, wide: 0.1 }, -0.005, 0.1, DARK),
-      polished(
-        part({ z: 0.35, depth: 0.035, wide: 0.112 }, -0.011, 0.112, BRASS),
-      ),
-    ],
-  ],
-  shotgun: [
-    // Shells along its side
-    () =>
-      [-0.24, -0.17, -0.1, -0.03].map((z) =>
-        block(
-          { x: 0.045, z, width: 0.06, depth: 0.045 },
-          ...([-0.03, 0.12, RED, 0.012] as const),
-        ),
-      ),
-    // A lever below
-    () => [
-      polished(part({ z: -0.06, depth: 0.2, wide: 0.05 }, -0.14, 0.05, BRASS)),
-    ],
-    // A wide mouth
-    () => [
-      polished(part({ z: 0.6, depth: 0.06, wide: 0.17 }, 0, 0.11, BRASS)),
-      polished(part({ z: 0.65, depth: 0.1, wide: 0.22 }, -0.015, 0.14, BRASS)),
-    ],
-  ],
-  nailer: [
-    // A longer row of nails
-    () => [part({ z: 0.1, depth: 0.15, wide: 0.075 }, -0.3, 0.3, STEEL)],
-    // A bottle of air
-    () => [part({ z: -0.24, depth: 0.18, wide: 0.13 }, 0, 0.13, RED)],
-    // A long tip of brass
-    () => [
-      polished(part({ z: 0.24, depth: 0.06, wide: 0.12 }, 0, 0.12, BRASS)),
-      polished(part({ z: 0.3, depth: 0.2, wide: 0.07 }, 0.025, 0.07, BRASS)),
-    ],
-  ],
-  knife: [
-    // Its grip is wound with red.
-    () =>
-      [-0.11, -0.05, 0.01].map((z) =>
-        part({ z, depth: 0.03, wide: 0.075 }, -0.045, 0.095, RED),
-      ),
-  ],
-}
-
 const PLAIN = { pistol, shotgun, nailer, knife } satisfies Readonly<
   Record<Held, () => BufferGeometry[]>
 >
 
-/** A weapon as it is after so many steps, with what each of them has added. */
-export const armShape = (kind: Held, steps = 0): BufferGeometry =>
-  join([
-    ...PLAIN[kind](),
-    ...ADDS[kind].slice(0, steps).flatMap((each) => each()),
-  ])
+/** A weapon as it is in somebody's hands. */
+export const armShape = (kind: Held): BufferGeometry => join(PLAIN[kind]())

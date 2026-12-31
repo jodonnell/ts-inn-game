@@ -216,23 +216,6 @@ night, for two to hear the same. Each is in five stems that go round together, a
   lies there, as they have ten again the next time. Whoever fetches it has them back. Being helped up
   costs nothing. The pistol and the knife are no part of any of this, so nobody is ever stuck.
 
-## Better guns
-
-Ambrose betters each weapon at the inn, one step after another (`betters` in `RAID`, `src/outside/combat/sim/raid/betters.ts`).
-Each step keeps what those before it brought, and is seen on the gun, in its picture, and heard:
-
-| Weapon   | First         | Second        | Third                                               |
-| -------- | ------------- | ------------- | --------------------------------------------------- |
-| Pistol   | Nine in it    | Loaded sooner | A silencer: heard for 7 tiles, not 12               |
-| Shotgun  | Four in it    | Loaded sooner | Nine pellets that fly further and push harder       |
-| Nail gun | Seven in it   | Loaded sooner | A nail goes through whom it meets first, and pushes |
-| Knife    | Stabs quicker |               |                                                     |
-
-- What a found gun was bettered by is part of the thing itself: `nailer2` is a nail gun after two steps (`GunId` in `kit.ts`). So it
-  goes with it through every backpack, chest and bag, whoever carries it. The pistol and the knife are the inn's, and as good for
-  both players.
-- How he makes them, and rounds, is in `docs/town-plan.md`.
-
 ## How hard it is
 
 By bots that fetch one thing and look into three cupboards on the way (`test/outside/town/sim/raidBots.ts`), twenty trips each, alone.

@@ -1,4 +1,4 @@
-import type { GunId } from "@/src/outside/combat/sim/raid/kit"
+import type { FoundId } from "@/src/outside/combat/sim/raid/kit"
 import type { Mind } from "@/src/outside/combat/sim/raid/state"
 import type { MapId } from "@/src/outside/combat/sim/yard/arena"
 import type { Point, Rect } from "@/src/shared/sim/places"
@@ -36,7 +36,7 @@ export type LootId =
   /** What is got out of a car: a third of a can from the pump. */
   | "littleFuel"
   /** To fight with out there, also bettered ones: see raid/kit.ts. */
-  | (GunId | "nails" | "shells")
+  | (FoundId | "nails" | "shells")
   /** What those want who live at the inn, one after another: see stories/ in src/game/sim. */
   | ("panSign" | "kettle" | "jamPan" | "starter" | "butter" | "breadTin")
   /** The odd one, of which there is only one. */

@@ -153,42 +153,6 @@ it("shows only the players who are in the fight, with their rings, and them agai
   expect(shown(players)).toEqual(both)
 })
 
-it("shows a gun as it was bettered, and as it was again once another is in hand", () => {
-  const makeMaterial = () => new MeshLambertMaterial({ vertexColors: true })
-  const cast = createCast(
-    { makeMaterial, material: makeMaterial() },
-    ...([TOY_LOOKS, ["ann"], true] as const),
-  )
-  const { ann } = quietYard().fighters
-  /** The shape of what is in her hands. */
-  const shapeOf = (hand: "pistol" | "knife" | "shotgun", steps: number) => {
-    const shotgun = { kind: "shotgun", loaded: 1, steps } as const
-    const kit = { ...NO_KIT, arms: [shotgun] }
-    const fighter = {
-      ...ann,
-      gear: { ...ann.gear, pistol: steps, knife: steps },
-      found: { kit, ...(hand !== "pistol" && { hand }) },
-    }
-    cast.showFighter("ann", fighter, { x: 0, y: 0, z: 0 }, 0, 10, 0.05)
-    const all: string[] = []
-    cast.group.traverse((each) => {
-      if (each instanceof Mesh && each.name === hand && isDrawn(each))
-        all.push(each.geometry.uuid)
-    })
-    expect(all).toHaveLength(1)
-    return all[0]
-  }
-  for (const [hand, most] of [
-    ["pistol", 3],
-    ["shotgun", 3],
-    ["knife", 1],
-  ] as const) {
-    const all = Array.from({ length: most + 1 }, (_, i) => shapeOf(hand, i))
-    expect(new Set(all).size).toBe(most + 1)
-    expect(shapeOf(hand, 0)).toBe(all[0])
-  }
-})
-
 describe("people who are only there", () => {
   const makeMaterial = () => new MeshLambertMaterial({ vertexColors: true })
   const castOf = () =>

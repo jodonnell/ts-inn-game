@@ -5,10 +5,7 @@ import { cleanup, render, screen, within } from "@testing-library/react"
 import type { Held, Kit } from "@/src/outside/combat/sim/raid/kit"
 import { RAID } from "@/src/outside/combat/sim/raid/numbers"
 import type { Fighter } from "@/src/outside/combat/sim/yard/state"
-import {
-  ARM_PICTURES,
-  armPicture,
-} from "@/src/outside/combat/ui/raid/armPictures"
+import { ARM_PICTURES } from "@/src/outside/combat/ui/raid/armPictures"
 import { handsOf } from "@/src/outside/combat/ui/raid/hands"
 import { Hotbar } from "@/src/outside/combat/ui/raid/Hotbar"
 import { RAID_WORDS } from "@/src/outside/combat/ui/raid/raidWords"
@@ -102,31 +99,4 @@ it("has a picture of each", () => {
     const file = `src/outside/combat/ui/raid/arms/${what}.svg`
     expect(readFileSync(file, "utf8")).toContain('viewBox="0 0 128 64"')
   }
-})
-
-it("has a picture of each as it was bettered", () => {
-  const [, knife, , ...none] = handsOf(holding("shotgun"))
-  expect([knife.steps, none]).toEqual([0, []])
-  const better: Fighter = {
-    ...holding("nailer", {
-      ...KIT,
-      arms: [
-        { kind: "shotgun", loaded: 1, steps: 3 },
-        { kind: "nailer", loaded: 0, steps: 2 },
-      ],
-    }),
-    gear: { ...ann.gear!, pistol: 1, knife: 1 },
-  }
-  show(better)
-  const pictures = slots().flatMap((slot) =>
-    [...slot.querySelectorAll("img")].map((each) => each.getAttribute("src")),
-  )
-  expect(pictures).toEqual([
-    ...[armPicture("pistol", 1), armPicture("knife", 1)],
-    ...[armPicture("nailer", 2), armPicture("shotgun", 3)],
-  ])
-  const all = (["pistol", "shotgun", "nailer"] as const).flatMap((held) =>
-    [0, 1, 2, 3].map((steps) => armPicture(held, steps)),
-  )
-  expect(new Set(all).size).toBe(all.length)
 })

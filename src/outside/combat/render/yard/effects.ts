@@ -1,5 +1,4 @@
 import { Group, MeshBasicMaterial, type Material } from "three"
-import { GUN_STEPS } from "@/src/outside/combat/sim/raid/betters"
 import type { Happening } from "@/src/outside/combat/sim/yard/happenings"
 import type { FoeKind } from "@/src/outside/combat/sim/yard/state"
 import { TURN } from "@/src/outside/combat/sim/yard/geometry"
@@ -202,11 +201,6 @@ const SLIPPERS = [0xd97b93, 0x7fa8c9, 0xe0b04e, 0x9ac27c]
 /** How much each of them shakes the picture, from 0 to 1. */
 const SHAKES = { shot: 0.07, burst: 0.3, hurt: 0.6, last: 1 }
 
-/** How large the flash of a pistol with a silencer is, next to that of another. */
-const SILENCED = 0.4
-const isSilenced = ({ arm, steps }: Extract<Happening, { kind: "shot" }>) =>
-  arm === undefined && steps === GUN_STEPS
-
 export const createEffects = (material: Material, ownId: string) => {
   const group = new Group()
   const hot = new MeshBasicMaterial()
@@ -294,7 +288,7 @@ export const createEffects = (material: Material, ownId: string) => {
             vx: 0,
             vy: 0,
             vz: 0,
-            size: any(0.85, 1.25) * (isSilenced(what) ? SILENCED : 1),
+            size: any(0.85, 1.25),
           })
           spray(
             "spark",
