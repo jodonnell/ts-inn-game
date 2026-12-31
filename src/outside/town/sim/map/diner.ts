@@ -162,5 +162,4 @@ export const DINER_PART: Part = {
       door: { x: 10.9, y: 16, width: 0.2, depth: 2 },
     },
   ],
-  people: { baker: { x: 8.5, y: 16.5 } },
 }

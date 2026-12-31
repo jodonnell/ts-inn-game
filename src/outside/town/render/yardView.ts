@@ -80,7 +80,6 @@ import type { YardPicture } from "@/src/outside/combat/render/yard/picture"
 import { createPlaces } from "@/src/outside/combat/render/yard/places"
 
 const UNITS = 3200
-const NOWHERE = { x: 0, y: 0, z: 0 }
 const NIGHT = 0x141a2e
 /** So many tiles across a window that is as high as it is wide. */
 const TILES = 15
@@ -607,7 +606,7 @@ export const createYardView = ({
     }
     raid?.goOnIn(arenaNow())
     if (viewer) raid?.look(viewer, now, seconds)
-    raid?.keep({ ...yard.foes, captive: true, stray: true })
+    raid?.keep(yard.foes)
     const drawnFoes = new Map<string, Point>()
     for (const [id, foe] of Object.entries(yard.foes)) {
       const place = places(id, was.foes[id] ?? foe, foe, ahead, passed)
@@ -641,25 +640,6 @@ export const createYardView = ({
         raid.isInSight(at),
     )
     const night = current.town?.night
-    const nightBefore = previous.town?.night
-    /** Who goes with one, once one has got them out, and whether they are seen. */
-    const placed = (id: "captive" | "stray") => {
-      const each = night?.[id]
-      if (!each) return
-      const old = nightBefore?.[id] ?? each
-      const place = places(id, old, each, ahead, passed)
-      if (raid?.shown(id, place) !== 0) shown.set(id, inTiles(place))
-    }
-    placed("captive")
-    placed("stray")
-    cast.showFreed(
-      shown.has("captive") ? night?.captive : undefined,
-      ...([shown.get("captive") ?? NOWHERE, now, moving] as const),
-    )
-    cast.showStray(
-      shown.has("stray") ? night?.stray : undefined,
-      ...([shown.get("stray") ?? NOWHERE, now, moving] as const),
-    )
     const folkBefore = new Map(
       folkOf?.(previous).map((each) => [each.id, each]),
     )

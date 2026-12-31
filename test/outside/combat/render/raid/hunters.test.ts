@@ -41,7 +41,6 @@ const hunter = (kind: HunterKind, more: Partial<Foe> = {}): Foe => ({
 /** Has one come there from so many tiles a second away, and says what of them is drawn. */
 const shown = (foe: Foe, now: number, pace = 0): readonly Mesh[] => {
   cast.begin({})
-  cast.showFreed(undefined, { x: 0, y: 0, z: 0 }, 0, 0)
   cast.end()
   for (let i = 10; i >= 0; i -= 1) {
     cast.begin({ foe })

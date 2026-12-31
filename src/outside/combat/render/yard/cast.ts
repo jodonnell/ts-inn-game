@@ -91,7 +91,7 @@ const guestShape = (guests: Looks["guests"], kind: GuestKind, i: number) => {
   ])
 }
 
-const freedShape = ({ head: look, top, day }: Look) => {
+const dressedShape = ({ head: look, top, day }: Look) => {
   const head = makeHead(look)
   return join([...day(look.skin), ...withHead([...head.shapes, ...top(head)])])
 }
@@ -140,17 +140,6 @@ type Actor = {
   fade?: (shown: number) => void
 }
 
-/** A guest of the inn out there, and which look they have. */
-/** Who of those whom one can free. */
-type Captive = Freed & Readonly<{ who: string }>
-type Stray = Freed & Readonly<{ look: number }>
-
-/** Somebody whom one can free: they wait, follow, or make themselves small. */
-type Freed = Readonly<{
-  way: number
-  does: "waits" | "follows" | "ducks" | "flees" | "hides"
-}>
-
 export type Seen = Readonly<{ x: number; y: number; z: number }>
 
 const NONE = new Matrix4().makeScale(0, 0, 0)
@@ -192,15 +181,6 @@ const seated = (
           face: { ...face, eyes: 0.7, worry: 0, open: 0.05, smile: 0.35 },
         }),
   }
-}
-
-/** On the ground, with their legs before them. */
-const ON_GROUND = {
-  legs: {
-    left: { ahead: 0.34, up: 0, toes: 0.5 },
-    right: { ahead: 0.28, up: 0, toes: 0.4 },
-  },
-  body: { lean: 0.12, twist: 0, roll: 0.05, rise: -0.24 },
 }
 
 /** On their feet, with their hands at something before them that has long been done. */
@@ -402,16 +382,6 @@ export const createCast = (
       return [id, { actor, kick: 0, guns }]
     }),
   )
-  const freed = new Map(
-    isOut
-      ? Object.entries(looks.freed).map(([who, look]) => [
-          who,
-          makeActor(freedShape(look)),
-        ])
-      : [],
-  )
-  /** Built once one of them is out there, as they may be anybody. */
-  const strays = new Map<number, Actor>()
   const foes = Array.from({ length: MOST_FOES }, () =>
     makeActor(shapes.runner[0], isOut),
   )
@@ -599,49 +569,6 @@ export const createCast = (
     })
   }
 
-  /** Somebody who goes with one, as they wait, walk, or make themselves small. */
-  const holdFreed = (
-    actor: Actor,
-    freed: Freed,
-    at: Seen,
-    now: number,
-    passed: number,
-    /** They sit on the ground as they wait. */
-    sits = false,
-  ) => {
-    const { figure, tumble } = actor
-    tumble.visible = true
-    const pace = goTo(actor, at, passed)
-    actor.turned +=
-      nearTurn(actor.turned, turnOf(freed.way)) * (1 - Math.exp(-9 * passed))
-    const base =
-      pace > 0.15 ? walkAt(actor.strides, Math.min(pace, 5)) : standing()
-    const shakes = Math.sin(now * 1.7) * 0.03
-    const isSmall = freed.does === "ducks" || freed.does === "hides"
-    const isAfraid = isSmall || freed.does === "flees"
-    const over: Arm = { forward: 2.5, out: -0.1, reach: 0.7, elbow: 0.7 }
-    const hug: Arm = { forward: 0.9, out: -0.3, reach: 0.65, elbow: 0.7 }
-    const waits = freed.does === "waits"
-    figure.hold({
-      ...base,
-      ...(isSmall && { arms: { left: over, right: over } }),
-      ...(waits && { arms: { left: hug, right: hug } }),
-      ...(waits && sits && ON_GROUND),
-      body: isSmall
-        ? { lean: 0.95, twist: 0, roll: shakes, rise: -0.16 }
-        : waits && sits
-          ? ON_GROUND.body
-          : base.body,
-      face: {
-        ...base.face,
-        ...{ worry: isAfraid || waits ? 1 : 0.1, eyes: isAfraid ? 1.3 : 1 },
-        open: isAfraid ? 0.7 : 0.05,
-      },
-    })
-    tumble.position.set(at.x, at.y, at.z)
-    tumble.rotation.set(0, actor.turned, 0)
-  }
-
   /** Each is built as they are first told of. */
   const folks = new Map<string, Actor>()
   const showFolk = (
@@ -653,7 +580,7 @@ export const createCast = (
     all.forEach(({ id, look, way, does, size = 1, mood = 0.5, at }, i) => {
       const actor =
         folks.get(id) ??
-        makeActor(look instanceof BufferGeometry ? look : freedShape(look))
+        makeActor(look instanceof BufferGeometry ? look : dressedShape(look))
       folks.set(id, actor)
       const { figure, tumble } = actor
       tumble.visible = true
@@ -718,28 +645,6 @@ export const createCast = (
         },
       })
     })
-  }
-
-  const showFreed = (
-    captive: Captive | undefined,
-    ...how: [at: Seen, now: number, passed: number]
-  ) => {
-    for (const { tumble } of freed.values()) tumble.visible = false
-    const actor = captive && freed.get(captive.who)
-    if (actor) holdFreed(actor, captive, ...how)
-  }
-
-  const showStray = (
-    stray: Stray | undefined,
-    ...how: [at: Seen, now: number, passed: number]
-  ) => {
-    for (const { tumble } of strays.values()) tumble.visible = false
-    if (!stray || looks.strays.length === 0) return
-    const which = (stray.look - 1) % looks.strays.length
-    const actor =
-      strays.get(which) ?? makeActor(freedShape(looks.strays[which]))
-    strays.set(which, actor)
-    holdFreed(actor, stray, ...how, true)
   }
 
   const place = new Vector3()
@@ -1014,8 +919,6 @@ export const createCast = (
       const actor = lent.get(id)
       if (actor) giveBack(id, actor)
     },
-    showFreed,
-    showStray,
     showFolk,
     /** Call it before all of them are shown, and `end` after that. */
     begin(ids: Readonly<Record<string, unknown>>) {
@@ -1051,7 +954,6 @@ export const createCast = (
       for (const { tumble } of [
         ...foes,
         ...[...own.values()].map((each) => each.actor),
-        ...freed.values(),
       ])
         tumble.visible = true
       for (const { guns } of own.values())
@@ -1066,11 +968,9 @@ export const createCast = (
       for (const { figure } of [
         ...foes,
         ...[...own.values()].map((each) => each.actor),
-        ...freed.values(),
       ])
         figure.dispose()
-      for (const { figure } of freed.values()) figure.mesh.geometry.dispose()
-      for (const { figure } of [...strays.values(), ...folks.values()]) {
+      for (const { figure } of folks.values()) {
         figure.dispose()
         figure.mesh.geometry.dispose()
       }

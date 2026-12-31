@@ -214,7 +214,6 @@ export const StreetHud = ({
       ))}
       <div className="town-says" aria-live="polite">
         {hud.clock?.seconds === 0 && <p className="warns">{text.outOfTime}</p>}
-        {hud.left && <p>{text.errands[hud.left].after}</p>}
         {hud.isDawnNear && <p className="warns">{text.dawn}</p>}
         {hud.leaves && (
           <p>{hud.leaves === "in" ? text.leaving : text.leavingSomebody}</p>
@@ -223,9 +222,7 @@ export const StreetHud = ({
       {hud.prompt && (
         <p className="town-prompt framed-sign" aria-live="polite">
           {!NO_KEY.includes(hud.prompt) && <Keys keys="E" pad="A" />}{" "}
-          {hud.prompt !== "leave"
-            ? text.does[hud.prompt]
-            : hud.errand && text.errands[hud.errand].leave}
+          {text.does[hud.prompt]}
         </p>
       )}
       {hud.open && pocket && (
@@ -277,14 +274,4 @@ export const siphonedShare =
     const car = night && carBeside(mapOf(yard.map), night, own)
     const ran = (car && night.cars?.[car.id]) || 0
     return ran > 0 ? ran / NIGHT.siphon.takes : null
-  }
-
-/** For how far somebody is out of what they are shut into, or on their feet, from 0 to 1. */
-export const freedShare =
-  (who: "captive" | "stray") =>
-  ({ town }: StreetPicture): number | null => {
-    const each = town?.night?.[who]
-    return each?.does === "waits" && each.helped > 0
-      ? each.helped / NIGHT.freed.helped
-      : null
   }

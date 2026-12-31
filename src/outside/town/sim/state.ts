@@ -5,7 +5,7 @@ import type { Point } from "@/src/shared/sim/places"
 import type { FoeKind, Yard } from "@/src/outside/combat/sim/yard/state"
 import type { Drop } from "./drops"
 import type { Pack } from "./packing"
-import type { LootId, RescuedId } from "./place"
+import type { LootId } from "./place"
 
 /*
  * What there is of the town: what goes on in the street at night besides the fight, which is
@@ -25,51 +25,6 @@ export type Bag = Point &
 
 /** What somebody has to fight with from night to night, for as long as they come home. */
 export type Kept = Readonly<{ arms: readonly GunId[]; rounds: Rounds }>
-
-/** A guest of the inn who sits out there: see stray.ts. */
-export type Stray = Freed &
-  Readonly<{
-    /** Which guest, and what they look like. */
-    id: string
-    look: number
-    /** Where they sat down, or set out from. */
-    sits: Point
-    /** Where they are walked to. It is missing for who goes home. */
-    to?: Point
-    /** They have got there, and stay. */
-    isThere?: true
-  }>
-
-/** Whoever is shut in out there, or has been let out and is brought home. */
-export type Captive = Freed & Readonly<{ who: RescuedId }>
-
-export type Freed = Point &
-  Readonly<{
-    way: number
-    goes?: true
-    /**
-     * - waits: until somebody frees them, who has held E for so long
-     * - follows: whoever is nearest
-     * - ducks: as it is dangerous here
-     * - flees: back to where they were, as they were hurt
-     * - hides: there, for the rest of the night
-     */
-    does: "waits" | "follows" | "ducks" | "flees" | "hides"
-    since: number
-    /** For how many steps somebody has held E beside them. */
-    helped: number
-    /** They have had one scare, then. The next has them flee. */
-    hurt?: number
-  }>
-
-/** Something that somebody of the inn would like to have taken to a place out there: see errands.ts. */
-export type Errand = Readonly<{
-  what: LootId
-  /** Where it is to be left, by the id of the spot. */
-  spot: string
-  /** Since which step it stands there. It is missing until then. */
-  leftAt?: number
-}>
 
 export type Night = Readonly<{
   /** What lies where goes by it, and who is about. */
@@ -110,12 +65,6 @@ export type Night = Readonly<{
    * missing where nobody hunts: on a night of before there were any, and in an empty town.
    */
   hunters?: Readonly<{ came: number; since?: number }>
-  /** It is missing once all of them live in the inn. */
-  captive?: Captive
-  /** It is missing unless somebody of the inn hasn't come back to it. */
-  stray?: Stray
-  /** It is missing unless something is to be left somewhere. */
-  errands?: readonly Errand[]
   /** For how many steps each can be outdoors on this trip, which goes by what they have, */
   outdoors: Readonly<Record<string, number>>
   /** and for how many they have been: see clock.ts. */

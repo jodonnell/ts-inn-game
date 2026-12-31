@@ -1,7 +1,4 @@
-import type {
-  CarriedThing,
-  StoryThing,
-} from "@/src/outside/town/sim/storyThings"
+import type { StoryThing } from "@/src/outside/town/sim/storyThings"
 import type { Locale } from "@/src/shared/ui/locale"
 
 /*
@@ -12,10 +9,6 @@ import type { Locale } from "@/src/shared/ui/locale"
 export type StoryWords = Readonly<{
   loot: Readonly<Record<StoryThing, string>>
   uses: Readonly<Record<StoryThing, string>>
-  /** Out there where it is to be left, and what one notices afterwards. */
-  errands: Readonly<
-    Record<CarriedThing, Readonly<{ leave: string; after: string }>>
-  >
 }>
 
 export const STORY_WORDS: Readonly<Record<Locale, StoryWords>> = {
@@ -33,18 +26,6 @@ export const STORY_WORDS: Readonly<Record<Locale, StoryWords>> = {
       butter: "real butter. It says so twice",
       breadTin: "a plaited loaf, for Olive. Still warm",
     },
-    errands: {
-      jamPan: {
-        leave: "Stand the pan on the counter, handle to the right",
-        after:
-          "There's a stool pulled up to it, and a cold cup with lipstick on it.",
-      },
-      breadTin: {
-        leave:
-          "Put the tin down. Knock three times, wait, and three times again",
-        after: "Nobody opens. But somebody in there turns a radio down.",
-      },
-    },
   },
   es: {
     loot: {
@@ -59,16 +40,6 @@ export const STORY_WORDS: Readonly<Record<Locale, StoryWords>> = {
       starter: "se mueve un poco. Se llama Gerardo",
       butter: "de verdad. Lo pone dos veces",
       breadTin: "una trenza para Oliva. Aún tibia",
-    },
-    errands: {
-      jamPan: {
-        leave: "Poner la olla en la barra, con el asa a la derecha",
-        after: "Hay un taburete arrimado, y una taza fría con carmín.",
-      },
-      breadTin: {
-        leave: "Dejar la lata. Tres golpes, esperar, y otros tres",
-        after: "Nadie abre. Pero alguien ahí dentro baja la radio.",
-      },
     },
   },
 }

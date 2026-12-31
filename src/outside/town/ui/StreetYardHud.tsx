@@ -1,23 +1,16 @@
 import { useMemo, useSyncExternalStore, type ComponentProps } from "react"
 import type { StreetPicture } from "@/src/outside/town/render/yardView"
 import type { Pocket } from "@/src/outside/town/session/pocket"
-import type { Locale } from "@/src/shared/ui/locale"
 import type { PicturesSeen } from "@/src/shared/ui/pictures"
 import { mapOf } from "@/src/outside/town/sim/theMap"
 import { Bar, Over } from "@/src/outside/combat/ui/yard/Over"
 import { YardHud, type YardPlaying } from "@/src/outside/combat/ui/yard/YardHud"
-import {
-  Carried,
-  freedShare,
-  pumpedShare,
-  siphonedShare,
-  StreetHud,
-} from "./StreetHud"
+import { Carried, pumpedShare, siphonedShare, StreetHud } from "./StreetHud"
 import {
   streetHudOf,
+  type StreetHud as StreetHudState,
   tipOf,
   type Call,
-  type StreetHud as StreetHudState,
   type Tip,
 } from "./townHud"
 import { TOWN_WORDS, type TripWords } from "./townWords"
@@ -74,39 +67,6 @@ const createShown = (
   }
 }
 
-const SHARES = {
-  captive: freedShare("captive"),
-  stray: freedShare("stray"),
-}
-
-/** Over the head of who goes with one: what they say, and how far they are freed. */
-const FreedSays = ({
-  who,
-  locale,
-  pictures,
-  says,
-}: Readonly<{
-  who: keyof typeof SHARES
-  locale: Locale
-  pictures: PicturesSeen<StreetPicture>
-  says: StreetHudState["captive"] | StreetHudState["stray"]
-}>) => {
-  const { stray, walked, people } = TOWN_WORDS[locale]
-  const linesOf = (said: NonNullable<typeof says>) => {
-    if ("who" in said) return people[said.who].says[said.does]
-    return said.walked ? walked[said.walked] : stray[said.does]
-  }
-  const lines = says && linesOf(says)
-  return (
-    <Over {...{ pictures, id: who }} up={1.85}>
-      {says && lines && (
-        <p className="yard-line">{lines[says.line % lines.length]}</p>
-      )}
-      <Bar {...{ pictures, kind: "helps", share: SHARES[who] }} />
-    </Over>
-  )
-}
-
 /** Everything over a fight, and over the street in which it is, if it is out there. */
 export const StreetYardHud = ({
   playing,
@@ -150,13 +110,6 @@ export const StreetYardHud = ({
               <Bar {...{ pictures, kind: "helps", share: pumped }} />
               <Bar {...{ pictures, kind: "helps", share: siphoned }} />
             </Over>
-            {(["captive", "stray"] as const).map((who) => (
-              <FreedSays
-                key={who}
-                {...{ who, locale, pictures }}
-                says={shown.hud[who]}
-              />
-            ))}
           </>
         ))
       }

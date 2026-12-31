@@ -102,26 +102,6 @@ export const NIGHT = {
     noise: 5 * TILE,
   },
 
-  /** Whoever is brought home: see freeing.ts. */
-  freed: {
-    /** How long it takes to free them. */
-    helped: 40,
-    reach: 1.5 * TILE,
-    speed: 690,
-    flees: 900,
-    radius: 900,
-    /** They stay so near to who they follow, */
-    near: 1.7 * TILE,
-    /** duck when somebody who is after anybody is so near, */
-    ducks: 5 * TILE,
-    /** but get up again if they would be left so far behind. */
-    left: 6.5 * TILE,
-    /** After a scare nothing hurts them for so long. */
-    spared: 50,
-    /** So near to the door they come in too. */
-    home: 7 * TILE,
-  },
-
   /**
    * So far from the door somebody has to have been before it leads home: who comes out often
    * still holds the key that leads back in.

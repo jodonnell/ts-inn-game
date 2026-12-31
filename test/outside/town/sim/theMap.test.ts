@@ -8,7 +8,7 @@ import { YARD } from "@/src/outside/combat/sim/yard/numbers"
 /* What has to be so of whichever map of the town is used: see docs/town-plan.md. */
 
 describe.each([undefined, "old", "refuge"] as const)("the map (%s)", (map) => {
-  const { size, things, spots, dens, people, home, cars } = mapOf(map)
+  const { size, things, spots, dens, home, cars } = mapOf(map)
   const [wide, deep] = [size.width / TILE, size.height / TILE]
 
   const isIn = ({ x, y }: Point, area: Rect, around = 0) =>
@@ -73,8 +73,8 @@ describe.each([undefined, "old", "refuge"] as const)("the map (%s)", (map) => {
       ).toBe(true)
   })
 
-  it("has a way to all who wait, and from every den", () => {
-    for (const at of [...Object.values(people), ...dens])
+  it("has a way from every den", () => {
+    for (const at of dens)
       expect(
         walked.some((to) => Math.hypot(to.x - at.x, to.y - at.y) < TILE),
         JSON.stringify(at),

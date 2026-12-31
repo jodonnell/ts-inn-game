@@ -1,5 +1,4 @@
 import { isRounds } from "@/src/outside/combat/sim/raid/check"
-import { TURN } from "@/src/outside/combat/sim/yard/geometry"
 import {
   isId,
   isRandom,
@@ -17,8 +16,8 @@ import {
 import type { Drop } from "./drops"
 import { FOUND } from "./gives"
 import { isWellPacked, type Pack, type Packed, type Room } from "./packing"
-import type { LootId, RescuedId } from "./place"
-import type { Bag, Captive, Errand, Freed, Stray, Night } from "./state"
+import type { LootId } from "./place"
+import type { Bag, Night } from "./state"
 import { NIGHT } from "./numbers"
 import { isYard } from "@/src/outside/combat/sim/yard/check"
 import type { Yard } from "@/src/outside/combat/sim/yard/state"
@@ -28,7 +27,6 @@ import { NIGHTS } from "./map/town"
 
 const isFar = whole(0, 10_000_000)
 const PLACE = { x: isFar, y: isFar }
-const isWay = whole(0, TURN - 1)
 /** More of a kind would only be there to hold a window up. */
 const MOST = 500
 
@@ -89,24 +87,6 @@ const LEFT = {
   ),
   cars: maybe(listed(whole(0, NIGHT.siphon.takes))),
 }
-export const isRescued = keyOf<RescuedId>({
-  armorer: 0,
-  baker: 0,
-  sally: 0,
-  lyle: 0,
-  auguste: 0,
-  ramona: 0,
-})
-
-const FREED = {
-  ...{ ...PLACE, way: isWay, goes: maybe(isTrue) },
-  does: keyOf<Freed["does"]>({
-    ...{ waits: 0, follows: 0, ducks: 0, flees: 0, hides: 0 },
-  }),
-  ...{ since: isStep, helped: whole(0, NIGHT.freed.helped) },
-  hurt: maybe(isStep),
-}
-
 const isAnyNight = recordOf<Night>({
   ...{ ...LEFT, seed: isRandom, began: isStep },
   hats: listed(isId),
@@ -121,21 +101,6 @@ const isAnyNight = recordOf<Night>({
     recordOf<NonNullable<Night["hunters"]>>({
       ...{ came: whole(0, 1_000_000), since: maybe(isStep) },
     }),
-  ),
-  captive: maybe(recordOf<Captive>({ ...FREED, who: isRescued })),
-  stray: maybe(
-    recordOf<Stray>({
-      ...{ ...FREED, id: isId, look: whole(1, 100) },
-      sits: recordOf<Stray["sits"]>(PLACE),
-      ...{ to: maybe(recordOf<Stray["sits"]>(PLACE)), isThere: maybe(isTrue) },
-    }),
-  ),
-  errands: maybe(
-    listOf(
-      recordOf<Errand>({
-        ...{ what: isLoot, spot: isId, leftAt: maybe(isStep) },
-      }),
-    ),
   ),
   ...{ outdoors: listed(whole(1, 100_000)), spent: listed(whole(0, 100_000)) },
   leaves: listed(whole(0, NIGHT.leaves)),

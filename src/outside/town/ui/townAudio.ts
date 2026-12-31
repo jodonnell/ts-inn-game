@@ -74,14 +74,11 @@ const heardIn = (
       heard.push(FOUND[what].rarity)
   }
   const isFetched = now.bags.length < before.bags.length
-  const isFree = (["captive", "stray"] as const).some(
-    (who) => before[who]?.does === "waits" && now[who]?.does === "follows",
-  )
   // What goes into one's pockets isn't seen in a backpack.
   const isPicked = Object.keys(before.drops ?? {}).some(
     (each) => !now.drops?.[each],
   )
-  if (isFetched || isFree) heard.push("joins")
+  if (isFetched) heard.push("joins")
   else if (isPicked || now.packs[id]?.length !== before.packs[id]?.length)
     heard.push("takes")
   return heard

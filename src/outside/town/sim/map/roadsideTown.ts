@@ -6,7 +6,6 @@ import type { Piece } from "./kinds"
 import { LOGGERS_PART } from "./loggers"
 import { WORKSHOP_PART } from "./workshop"
 import { partAt, type Part } from "./part"
-import type { Plan } from "./plan"
 
 /*
  * What there is north of the highway: a forest, and in it, each by itself in its clearing, the
@@ -61,8 +60,4 @@ export const NORTH_OF_HIGHWAY = {
   always: lying(({ always }) => always),
   whenNeeded: lying(({ whenNeeded }) => whenNeeded),
   vaults: parts.flatMap(({ vaults = [] }) => vaults),
-  people: Object.assign(
-    {},
-    ...parts.map(({ people }) => people),
-  ) as Plan["people"],
 }

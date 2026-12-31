@@ -109,8 +109,8 @@ describe("a bag in the street", () => {
   })
 
   it("leaves no more than ten of them about in the town", () => {
-    const { baker, home } = { ...TOWN.people, home: TOWN.home.starts[0] }
-    const bags = [baker, home].map((place) =>
+    const [{ x, y }] = TOWN.spots.filter(({ worth }) => worth === 3)
+    const bags = [{ x, y }, TOWN.home.starts[0]].map((place) =>
       bag({ ...place, foes: ["clay", "clay", "glazed"] }),
     )
     const { yard, night } = beginStreet(TOWN, {

@@ -1,6 +1,6 @@
-import type { Captive, Night } from "./state"
+import type { Night } from "./state"
 import { PARTS } from "./gives"
-import type { LootId, RescuedId, TownMap } from "./place"
+import type { LootId } from "./place"
 
 /*
  * One can go out more than once a day. What somebody has done out there stays so until the next
@@ -8,14 +8,7 @@ import type { LootId, RescuedId, TownMap } from "./place"
  */
 
 /** What a trip leaves for the next one of that day. */
-export type Left = Pick<
-  Night,
-  "lies" | "uncovered" | "drops" | "pump" | "cars"
-> &
-  Readonly<{
-    /** Who has been scared off, and doesn't come out before the next day. */
-    hides?: RescuedId
-  }>
+export type Left = Pick<Night, "lies" | "uncovered" | "drops" | "pump" | "cars">
 
 /**
  * What lies there without the parts that the inn has by now. Where somebody has seen one it stays,
@@ -56,14 +49,3 @@ export const foundAgain = (
     ...(pump && { pump }),
   }
 }
-
-/** Somebody at the start of a trip, who waits to be freed, or hides. */
-export const captiveAtFirst = (
-  who: RescuedId,
-  { people }: TownMap,
-  left: Left | undefined,
-  step: number,
-): Captive => ({
-  ...{ ...people[who], who, way: 0, since: step, helped: 0 },
-  does: left?.hides === who ? "hides" : "waits",
-})

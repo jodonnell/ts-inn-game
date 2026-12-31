@@ -1,34 +1,14 @@
 import type { MapId } from "@/src/outside/combat/sim/yard/arena"
-import type { LootId, RescuedId } from "@/src/outside/town/sim/place"
-import type { Freed } from "@/src/outside/town/sim/state"
+import type { LootId } from "@/src/outside/town/sim/place"
 import type { Call, Tip } from "./townHud"
 import type { Locale } from "@/src/shared/ui/locale"
-import { STORY_WORDS, type StoryWords } from "./storyWords"
-import { STAFF_WORDS } from "./staffWords"
+import { STORY_WORDS } from "./storyWords"
 
 /*
  * All that is said and written over the street of the town.
  */
 
-type Doing = Freed["does"]
-
 export type TownWords = Readonly<{
-  /** Whom one can bring home: their name, and what they say out there, by what they are doing. */
-  people: Readonly<
-    Record<
-      RescuedId,
-      Readonly<{
-        name: string
-        says: Readonly<Record<Doing, readonly string[]>>
-        /** On the note of who came home with them */
-        came: string
-      }>
-    >
-  >
-  /** The same of a guest of the inn who sat down out there. */
-  stray: Readonly<Record<Doing, readonly string[]>>
-  /** The same of one who is walked somewhere, on the way and once they are there. */
-  walked: Readonly<Record<"along" | "there", readonly string[]>>
   loot: Readonly<Record<LootId, string>>
   /** What each is good for. */
   uses: Readonly<Record<LootId, string>>
@@ -38,8 +18,6 @@ export type TownWords = Readonly<{
   does: Readonly<{
     search: string
     fetchBag: string
-    free: string
-    helpUp: string
     pump: string
     pumping: string
     takeCan: string
@@ -79,8 +57,7 @@ export type TownWords = Readonly<{
   leavingSomebody: string
   goHome: string
   keys: readonly (readonly [string, string])[]
-}> &
-  Pick<StoryWords, "errands">
+}>
 
 /**
  * What is said otherwise on trips that aren't for the inn. Nobody pays for anything there, so nothing has a price,
@@ -102,89 +79,6 @@ export type TripWords = Readonly<{
 
 export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
   en: {
-    ...{ errands: STORY_WORDS.en.errands },
-    people: {
-      ...STAFF_WORDS.en.people,
-      armorer: {
-        name: "Ambrose",
-        came: "Ambrose came home with you.",
-        says: {
-          waits: [
-            "We're closed! Your pan is ready on Tuesday!",
-            "That's copper. Don't lick the copper!",
-            "One at a time, please. And wipe your feet.",
-          ],
-          follows: [
-            "Mind the pot. It's my best one.",
-            "If I clank, say so.",
-            "Eighty-one steps. I counted them, once.",
-            "Who left that road out in the rain?",
-          ],
-          ducks: [
-            "I'm a lid. I'm only a lid.",
-            "Not the pot!",
-            "That will leave a mark.",
-          ],
-          flees: [
-            "I've left something on the stove!",
-            "Tuesday! I said Tuesday!",
-          ],
-          hides: ["There's nobody here but pans.", "Come back tomorrow."],
-        },
-      },
-      baker: {
-        name: "Basil",
-        came: "Basil came home with you.",
-        says: {
-          waits: [
-            "Three knocks. That's me. The rest is them.",
-            "We're closed!",
-            "Is there anybody out there who chews with their mouth shut?",
-          ],
-          follows: [
-            "After you.",
-            "I've left the oven on. In March.",
-            "Is it far? It never used to be far.",
-            "Walk like a customer.",
-          ],
-          ducks: [
-            "I'm a sack of flour. I'm a sack of flour.",
-            "Not the hands! I need the hands!",
-            "Tell me when it's over.",
-          ],
-          flees: ["No. No, thank you!", "I'm better off with the rye!"],
-          hides: ["Tomorrow. Come back tomorrow.", "I'm not here."],
-        },
-      },
-    },
-    stray: {
-      waits: [
-        "It's a lovely evening. Is it evening?",
-        "I'm nearly rested.",
-        "I had a room number. It was a good one.",
-      ],
-      follows: [
-        "Oh, it's you. From the desk.",
-        "Is there still breakfast?",
-        "Left foot. And then the other one.",
-      ],
-      ducks: ["I'll sit this one out.", "Is that a guest of yours?"],
-      flees: ["I'd rather sit!", "No, I had a place!"],
-      hides: ["I'm staying here. It's nice here."],
-    },
-    walked: {
-      along: [
-        "To the pumps, please. As we said.",
-        "Ten past two. They were very clear about that.",
-        "Not so fast. People will think that I'm keen.",
-        "Do nod to them. It costs nothing.",
-      ],
-      there: [
-        "This is it. You needn't wait.",
-        "They'll be here any minute now. It was arranged.",
-        "Do I look like somebody who is collected?",
-      ],
-    },
     loot: {
       medicine: "Medicine",
       flour: "Sack of flour",
@@ -255,8 +149,6 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
     does: {
       search: "Search",
       fetchBag: "Take it all back",
-      free: "Hold to get them out",
-      helpUp: "Hold to help them up",
       pump: "Start the pump. It is loud",
       pumping: "Hold to fill it faster",
       takeCan: "Take the can of fuel",
@@ -320,89 +212,6 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
     ],
   },
   es: {
-    ...{ errands: STORY_WORDS.es.errands },
-    people: {
-      ...STAFF_WORDS.es.people,
-      armorer: {
-        name: "Ambrosio",
-        came: "Ambrosio ha venido contigo.",
-        says: {
-          waits: [
-            "¡Está cerrado! ¡Su sartén estará el martes!",
-            "Eso es cobre. ¡El cobre no se lame!",
-            "De uno en uno, por favor. Y límpiense los pies.",
-          ],
-          follows: [
-            "Cuidado con la olla. Es la mejor que tengo.",
-            "Si hago ruido de lata, dígamelo.",
-            "Ochenta y un pasos. Los conté una vez.",
-            "¿Quién dejó esta carretera bajo la lluvia?",
-          ],
-          ducks: [
-            "Soy una tapa. Solo soy una tapa.",
-            "¡La olla no!",
-            "Eso va a dejar marca.",
-          ],
-          flees: [
-            "¡Me he dejado algo al fuego!",
-            "¡El martes! ¡Dije el martes!",
-          ],
-          hides: ["Aquí solo hay sartenes.", "Vuelva mañana."],
-        },
-      },
-      baker: {
-        name: "Basilio",
-        came: "Basilio ha venido contigo.",
-        says: {
-          waits: [
-            "Tres golpes. Ese ruido es mío. El resto es de ellos.",
-            "¡Está cerrado!",
-            "¿Hay alguien ahí fuera que mastique con la boca cerrada?",
-          ],
-          follows: [
-            "Usted primero.",
-            "Me dejé el horno encendido. En marzo.",
-            "¿Está lejos? Antes no estaba lejos.",
-            "Ande como si fuera a comprar.",
-          ],
-          ducks: [
-            "Soy un saco de harina. Soy un saco de harina.",
-            "¡Las manos no! ¡Necesito las manos!",
-            "Avíseme cuando acabe.",
-          ],
-          flees: ["No. ¡No, gracias!", "¡Estaba mejor con el centeno!"],
-          hides: ["Mañana. Vuelva mañana.", "No hay nadie."],
-        },
-      },
-    },
-    stray: {
-      waits: [
-        "Qué tarde más bonita. ¿Es por la tarde?",
-        "Ya casi he descansado.",
-        "Yo tenía un número de habitación. Era de los buenos.",
-      ],
-      follows: [
-        "Ah, es usted. De la recepción.",
-        "¿Todavía hay desayuno?",
-        "El pie izquierdo. Y luego el otro.",
-      ],
-      ducks: ["Yo esta me la salto.", "¿Es cliente suyo?"],
-      flees: ["¡Prefiero sentarme!", "¡No, yo tenía un sitio!"],
-      hides: ["Me quedo aquí. Se está bien aquí."],
-    },
-    walked: {
-      along: [
-        "A los surtidores, por favor. Como quedamos.",
-        "A las dos y diez. Lo dejaron muy claro.",
-        "No tan deprisa. Van a pensar que tengo ganas.",
-        "Salúdelos con la cabeza. No cuesta nada.",
-      ],
-      there: [
-        "Es aquí. No hace falta que espere.",
-        "Llegarán en cualquier momento. Está acordado.",
-        "¿Tengo cara de que vengan a recogerme?",
-      ],
-    },
     loot: {
       medicine: "Medicina",
       flour: "Saco de harina",
@@ -473,8 +282,6 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
     does: {
       search: "Registrar",
       fetchBag: "Recuperarlo todo",
-      free: "Mantener para sacar a quien está dentro",
-      helpUp: "Mantener para ayudar a levantarse",
       pump: "Encender el surtidor. Hace ruido",
       pumping: "Mantener para llenarlo antes",
       takeCan: "Coger el bidón",

@@ -72,12 +72,6 @@ const posts: readonly Post[] = [
 export const LOGGERS_PART: Part = {
   ...{ houses, ground, posts },
   things: standing(ROWS),
-  // By his van, at the table, and by the bunks
-  people: {
-    lyle: { x: 4.6, y: 9 },
-    auguste: { x: 12.2, y: 5.8 },
-    ramona: { x: 17.6, y: 5 },
-  },
   places: [
     {
       ...{ id: "bunkhouse", danger: 3, at: { x: 12, y: 6.4 } },

@@ -42,20 +42,6 @@ export type LootId =
   /** The odd one, of which there is only one. */
   | "trophy"
 
-/**
- * Whom one can bring home, in this order: whoever is the first of them who isn't there yet is
- * the only one who waits out there.
- */
-export const RESCUED = [
-  "armorer",
-  "baker",
-  "sally",
-  "lyle",
-  "auguste",
-  "ramona",
-] as const
-export type RescuedId = (typeof RESCUED)[number]
-
 /** How dangerous it is, from what is next to the inn to what is furthest from it. */
 export type Danger = 1 | 2 | 3 | 4
 
@@ -141,8 +127,6 @@ export type TownMap = Readonly<{
   cars?: readonly Car[]
   dens: readonly Den[]
   parts: readonly TownPart[]
-  /** Where each waits to be freed. */
-  people: Readonly<Record<RescuedId, Point>>
   home: Readonly<{
     /** Whoever is in here is through the inn's door. */
     door: Rect

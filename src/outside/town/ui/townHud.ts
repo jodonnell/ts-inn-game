@@ -1,34 +1,25 @@
 import { whatIn, type Pack } from "@/src/outside/town/sim/packing"
-import { errandBeside } from "@/src/outside/town/sim/errands"
-import { CARRIED, type CarriedThing } from "@/src/outside/town/sim/storyThings"
 import { bagBeside, takingUp } from "@/src/outside/town/sim/bags"
 import { loudnessOf, type Loudness } from "@/src/outside/town/sim/carrying"
 import { clockOf } from "@/src/outside/town/sim/clock"
-import { canFree } from "@/src/outside/town/sim/freeing"
 import { dropBeside } from "@/src/outside/town/sim/drops"
 import { FOUND, takenUp } from "@/src/outside/town/sim/gives"
 import { DAY } from "@/src/outside/town/sim/hours"
 import { NIGHT } from "@/src/outside/town/sim/numbers"
 import { doesAtPump, type PumpDoes } from "@/src/outside/town/sim/pumping"
 import { doesAtCar, type SiphonDoes } from "@/src/outside/town/sim/siphoning"
-import {
-  TILE,
-  type LootId,
-  type RescuedId,
-  type TownMap,
-} from "@/src/outside/town/sim/place"
+import { TILE, type LootId, type TownMap } from "@/src/outside/town/sim/place"
 import { farBetween } from "@/src/outside/combat/sim/yard/geometry"
 import {
   hasRoomFor,
   OWN_PACK,
   spotBeside,
 } from "@/src/outside/town/sim/searching"
-import type { Freed, Night, StreetState } from "@/src/outside/town/sim/state"
+import type { Night, StreetState } from "@/src/outside/town/sim/state"
 import type { Point, Rect } from "@/src/shared/sim/places"
 import type { Yard } from "@/src/outside/combat/sim/yard/state"
 import { canHelp } from "@/src/outside/combat/sim/yard/waves"
 import { YARD } from "@/src/outside/combat/sim/yard/numbers"
-import { chance } from "@/src/outside/combat/sim/yard/chance"
 
 /* What is to be shown over the street, worked out from the state. */
 
@@ -55,16 +46,7 @@ export type Open = Readonly<{
 }>
 
 export type StreetPrompt =
-  | (
-      | "search"
-      | "fetchBag"
-      | "bagIsFull"
-      | "pickUp"
-      | "dropIsTooBig"
-      | "free"
-      | "helpUp"
-      | "leave"
-    )
+  | ("search" | "fetchBag" | "bagIsFull" | "pickUp" | "dropIsTooBig")
   | PumpDoes
   | SiphonDoes
 
@@ -139,10 +121,6 @@ export type StreetHud = Readonly<{
   clock: Clock | null
   open: Open | null
   prompt: StreetPrompt | null
-  /** What E leaves there, if it does that, */
-  errand: CarriedThing | null
-  /** and what somebody has just left somewhere. */
-  left: CarriedThing | null
   /** What the player carries, while no window shows it. */
   pack: Pack
   used: number
@@ -155,19 +133,6 @@ export type StreetHud = Readonly<{
   leaves: "in" | "without" | null
   /** What keys do is of use in the first moments of the first night. */
   isNew: boolean
-  /** What whoever is shut in out there says, or goes with one, by what they are doing. */
-  captive: Readonly<{
-    who: RescuedId
-    does: Freed["does"]
-    line: number
-  }> | null
-  /** The same of a guest of the inn who sat out there. */
-  stray: Readonly<{
-    does: Freed["does"]
-    line: number
-    /** They are on their way to where they are walked, or there. */
-    walked?: "along" | "there"
-  }> | null
 }>
 
 export const worthOf = (all: readonly LootId[]) =>
@@ -205,9 +170,6 @@ const promptOf = (
   const own = yard.fighters[id]
   if (!own || own.down || night.searches[id] || canHelp(yard, id, YARD))
     return null
-  if (errandBeside(map, { yard, night }, id)) return "leave"
-  if (canFree(night.captive, own)) return "free"
-  if (canFree(night.stray, own)) return "helpUp"
   const bag = bagBeside(night, own)
   if (bag !== null)
     return takingUp(night, id, bag).night === night ? "bagIsFull" : "fetchBag"
@@ -223,41 +185,6 @@ const promptOf = (
   return drop === null ? null : "dropIsTooBig"
 }
 
-/** For how long somebody says a thing, in steps, and how many of a hundred times they do. */
-const SAYS = { steps: 70, share: 55 }
-
-const saysOf = (
-  { seed, ...night }: Night,
-  who: "captive" | "stray",
-  step: number,
-  lines: number,
-) => {
-  const each = night[who]
-  if (!each) return null
-  const slot = Math.floor(step / SAYS.steps)
-  if (chance(seed, `${who} says`, slot, 100) >= SAYS.share) return null
-  return {
-    does: each.does,
-    line: chance(seed, `${who} line`, slot, lines),
-  }
-}
-
-/** For so long it is told what came of something left somewhere, in steps. */
-const TOLD = 160
-
-const carried = (what: LootId | undefined): CarriedThing | null =>
-  CARRIED.find((each) => each === what) ?? null
-
-/** Whether whoever comes along is walked somewhere, and nothing has come between. */
-const walkedIn = ({
-  stray,
-}: Night): Pick<NonNullable<StreetHud["stray"]>, "walked"> =>
-  stray?.to && stray.does === "follows"
-    ? { walked: stray.isThere ? "there" : "along" }
-    : {}
-
-/** More lines than there are for anything: whoever shows it goes round by how many there are. */
-const MANY = 12
 /** For so long keys are told of, in steps. */
 const NEW = 400
 
@@ -272,18 +199,11 @@ export const streetHudOf = (
   const night = town.night!
   const pack = night.packs[id] ?? []
   const own = yard.fighters[id]
-  const captiveSays = saysOf(night, "captive", step, MANY)
-  const errand = errandBeside(map, { yard, night }, id)
-  const left = night.errands?.find(
-    ({ leftAt }) => leftAt !== undefined && step - leftAt < TOLD,
-  )
-  const straySays = saysOf(night, "stray", step, MANY)
   const isInDoor = own && !own.down && isIn(own, map.home.door)
   return {
     clock: clockIn(map, yard, night, id),
     open: openOf(night, id),
     prompt: promptOf(map, yard, night, id),
-    ...{ errand: carried(errand?.what), left: carried(left?.what) },
     ...{
       pack,
       used: takenUp(whatIn(pack)),
@@ -298,7 +218,5 @@ export const streetHudOf = (
         ? "without"
         : "in",
     isNew: town.nights <= 1 && step - night.began < NEW,
-    captive: captiveSays && { who: night.captive!.who, ...captiveSays },
-    stray: straySays && { ...straySays, ...walkedIn(night) },
   }
 }

@@ -86,12 +86,6 @@ export const placedOn = (plan: TownMap, id: TwistedId): TownMap => {
       const move = moveOf(part.area)
       return move ? [{ ...part, area: by(part.area, move) }] : []
     }),
-    people: Object.fromEntries(
-      Object.entries(plan.people).map(([who, at]) => {
-        const move = moveOf(at)
-        return [who, move ? by(at, move) : at]
-      }),
-    ) as TownMap["people"],
     home: {
       door: by(plan.home.door, home),
       starts: plan.home.starts.map((each) => by(each, home)),

@@ -6,7 +6,7 @@ import { withHead } from "@/src/shared/render/bodies"
 import { join } from "@/src/shared/render/shapes"
 
 /** Somebody who looks like nobody else, and stands for all there are. */
-const SOMEBODY: Look = {
+export const SOMEBODY: Look = {
   head: {
     ...{ skin: 0xeab391, size: [0.37, 0.32, 0.34], pear: 0.1, lumps: [] },
     ...{ eye: 0.15, pupil: 0.2, teeth: [] },
@@ -21,7 +21,6 @@ const dressed = () =>
 
 export const TOY_LOOKS: Looks = {
   managers: () => [dressed(), dressed()],
-  ...{ guests: [SOMEBODY], freed: { baker: SOMEBODY } },
-  strays: [SOMEBODY, SOMEBODY],
+  guests: [SOMEBODY],
   luggage: (_, { width, depth }) => new BoxGeometry(width, 0.5, depth),
 }

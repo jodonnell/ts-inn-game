@@ -74,9 +74,6 @@ describe("the town as one goes out into it at night", () => {
     expect(isIn("chemist", "medicine")).toBe(true)
     expect(isIn("bakery", "flour")).toBe(true)
     expect(isIn("hotel", "painting")).toBe(true)
-    const { x, y } = TOWN.people.baker
-    const bakery = HOUSES.find(({ id }) => id === "bakery")!
-    expect(isInPiece(bakery, { x: x / TILE, y: y / TILE })).toBe(true)
   })
 
   it("keeps the odd one where there is only one way in", () => {

@@ -2,21 +2,11 @@ import { isUp } from "@/src/outside/combat/sim/yard/fighters"
 import { farBetween } from "@/src/outside/combat/sim/yard/geometry"
 import { middleOf } from "@/src/shared/sim/places"
 import { NIGHT } from "./numbers"
-import type { Freed, Night } from "./state"
+import type { Night } from "./state"
 import type { Street } from "./stepStreet"
-import { followersIn } from "./stray"
 import type { TownMap } from "./place"
 
 /* Through the inn's door out of the street. What comes of it is not known here. */
-
-/** Whether somebody who goes with one is so near that they come in too. */
-export const comesIn = <T extends Freed>(
-  { home }: TownMap,
-  freed: T | undefined,
-): freed is T =>
-  freed !== undefined &&
-  (freed.does === "follows" || freed.does === "ducks") &&
-  farBetween(freed, home.starts[0]) <= NIGHT.freed.home
 
 export const isInDoor = (
   { door }: TownMap["home"],
@@ -47,9 +37,7 @@ type Leaving = Readonly<{
  */
 export const stepLeaving = (map: TownMap, { yard, night }: Street): Leaving => {
   const { fighters } = yard
-  const isLeft =
-    Object.values(fighters).some(({ away, down }) => !away && down) ||
-    followersIn(night).some((each) => !comesIn(map, each))
+  const isLeft = Object.values(fighters).some(({ away, down }) => !away && down)
   const goIn: string[] = []
   const leaves: Record<string, number> = {}
   for (const [id, fighter] of Object.entries(fighters)) {

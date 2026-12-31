@@ -16,7 +16,7 @@ import { withFighter, withNight } from "../sim/field"
 /** Out in the street, on the first night. */
 const out = () =>
   beginStreet(TOWN, {
-    ...{ seed: 5, step: 0, places: 8, captive: "baker", owns: [] },
+    ...{ seed: 5, step: 0, places: 8, owns: [] },
     players: [{ id: "ann", meals: [] }],
   })
 const standingAt = (street: Street, x: number, y: number) =>
@@ -73,11 +73,9 @@ describe("what is over the street", () => {
   const beside = (street: Street) =>
     standingAt(street, spot.x + spot.width / 2, spot.y + spot.height + TILE / 2)
 
-  it("says what E does here: nothing, or search, or free somebody", () => {
+  it("says what E does here: nothing, or search", () => {
     expect(seen(out()).prompt).toBeNull()
     expect(seen(beside(out())).prompt).toBe("search")
-    const { baker } = TOWN.people
-    expect(seen(standingAt(out(), baker.x, baker.y + TILE)).prompt).toBe("free")
   })
 
   it("tells of a bag beside one, and of a backpack that nothing fits into", () => {

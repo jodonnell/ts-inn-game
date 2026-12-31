@@ -4,7 +4,7 @@ import { createCast } from "@/src/outside/combat/render/yard/cast"
 import { createMarks } from "@/src/outside/combat/render/yard/flying"
 import { NO_KIT } from "../../sim/raid/having"
 import { quietYard, runner } from "../../sim/yard/play"
-import { TOY_LOOKS } from "../yard/toyLooks"
+import { SOMEBODY, TOY_LOOKS } from "../yard/toyLooks"
 import { shadersOf } from "../../../../shared/render/shadersOf"
 
 const isDrawn = (each: Object3D | null): boolean =>
@@ -115,7 +115,6 @@ it("draws nobody who isn't there, once all has been shown to the graphics card",
   cast.begin({})
   const { ann } = quietYard().fighters
   cast.showFighter("ann", ann, { x: 0, y: 0, z: 0 }, 0, 0, 0)
-  cast.showFreed(undefined, { x: 0, y: 0, z: 0 }, 0, 0)
   cast.end()
   // Only the player
   expect(bodies()).toBe(1)
@@ -152,39 +151,6 @@ it("shows only the players who are in the fight, with their rings, and them agai
   expect(one.bodies).toBeLessThan(both.bodies)
   expect(one.rings).toBe(1)
   expect(shown(players)).toEqual(both)
-})
-
-it("draws whoever of the inn sits out there as they look at the inn", () => {
-  const makeMaterial = () => new MeshLambertMaterial({ vertexColors: true })
-  const cast = createCast(
-    { makeMaterial, material: makeMaterial() },
-    ...([TOY_LOOKS, ["ann"], true] as const),
-  )
-  const stray = {
-    ...{ id: "guest-1", x: 3200, y: 3200, sits: { x: 3200, y: 3200 } },
-    ...{ way: 0, does: "waits", since: 0, helped: 0 },
-  } as const
-  const shapeOf = (look: number) => {
-    cast.showStray({ ...stray, look }, { x: 1, y: 0, z: 1 }, 1, 0.016)
-    let shape: unknown = null
-    cast.group.traverse((each) => {
-      if (each instanceof Mesh && each.name === "somebody" && isDrawn(each))
-        shape = each.geometry
-    })
-    return shape
-  }
-  const one = shapeOf(1)
-  expect(one).not.toBeNull()
-  expect(shapeOf(1)).toBe(one)
-  expect(shapeOf(2)).not.toBe(one)
-  cast.showStray(undefined, { x: 1, y: 0, z: 1 }, 1, 0.016)
-  let many = 0
-  cast.group.traverse((each) => {
-    if (each instanceof Mesh && each.name === "somebody" && isDrawn(each))
-      many += 1
-  })
-  expect(many).toBe(0)
-  cast.dispose()
 })
 
 it("shows a gun as it was bettered, and as it was again once another is in hand", () => {
@@ -230,7 +196,6 @@ describe("people who are only there", () => {
       { makeMaterial, material: makeMaterial() },
       ...([TOY_LOOKS, ["ann"], true] as const),
     )
-  const [look] = TOY_LOOKS.strays
   const at = { x: 3, y: 0, z: 4 }
   const drawn = (cast: ReturnType<typeof castOf>) => {
     cast.group.updateMatrixWorld(true)
@@ -244,7 +209,11 @@ describe("people who are only there", () => {
   it("are drawn where they are, and gone once they aren't told of", () => {
     const cast = castOf()
     const own = drawn(cast).length
-    cast.showFolk([{ id: "one", look, way: 0, does: "stands", at }], 0, 0.05)
+    cast.showFolk(
+      [{ id: "one", look: SOMEBODY, way: 0, does: "stands", at }],
+      0,
+      0.05,
+    )
     const [one] = drawn(cast).slice(own)
     expect(one.getWorldPosition(new Vector3())).toMatchObject({ x: 3, z: 4 })
     cast.showFolk([], 1, 0.05)
@@ -254,7 +223,14 @@ describe("people who are only there", () => {
   it("lie on their backs if they do, and children are smaller", () => {
     const cast = castOf()
     const upOf = (does: "stands" | "lies", size?: number) => {
-      const one = { id: "one", look, way: 0, does, at, ...(size && { size }) }
+      const one = {
+        id: "one",
+        look: SOMEBODY,
+        way: 0,
+        does,
+        at,
+        ...(size && { size }),
+      }
       cast.showFolk([one], 0, 1)
       const [body] = drawn(cast)
       return new Vector3(0, 1, 0).transformDirection(body.matrixWorld).y
