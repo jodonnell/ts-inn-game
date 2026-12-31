@@ -1,33 +1,13 @@
 import { MeshBasicMaterial, type Object3D } from "three"
 import { afterAll, describe, expect, it } from "vitest"
 import { createLeftThings } from "@/src/outside/town/render/leftThings"
-import { createStreetScene } from "@/src/outside/town/render/streetScene"
 import { TILE } from "@/src/outside/town/sim/place"
-import { mapOf } from "@/src/outside/town/sim/theMap"
 import { TOY_LOOKS } from "../../combat/render/yard/toyLooks"
 import type { Bag, Night } from "@/src/outside/town/sim/state"
 
-const TOWN = mapOf("old")
 const material = new MeshBasicMaterial()
-const scene = createStreetScene(TOWN, material)
 const left = createLeftThings(material, TOY_LOOKS)
-afterAll(() => {
-  scene.dispose()
-  left.dispose()
-})
-
-it("is as large as its map, whatever kinds of things stand there", () => {
-  expect(scene.size.width * TILE).toBe(TOWN.size.width)
-  const strange = createStreetScene(
-    {
-      ...TOWN,
-      things: [{ kind: "nobody knows", x: 0, y: 0, width: TILE, height: TILE }],
-    },
-    material,
-  )
-  expect(strange.group.children.length).toBe(scene.group.children.length)
-  strange.dispose()
-})
+afterAll(left.dispose)
 
 describe("what was left out there", () => {
   const bag: Bag = {

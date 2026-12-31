@@ -135,7 +135,6 @@ nothing. Its key board has more keys than it has rooms.
 - Around the square, the chemist's and the bakery stand six more posts than there were at first, for the
   way to the baker not to be a walk in the park. How hard that is was measured with the bots of `test/game/sim/bots.ts`.
 - One can't search through a wall any more. Walls here are a fifth of a tile thick, and shelves were in reach from outside.
-- The first street (`street.ts`, `streetScene.ts`) is still there, and is no longer played.
 
 **Looks**
 
