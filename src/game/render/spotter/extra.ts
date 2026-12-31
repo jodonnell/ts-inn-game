@@ -120,8 +120,8 @@ const createDrone = (material: Material) => {
   }
 }
 
-/** So long a trap takes to shut, in steps. */
-const SHUTS = 3
+/** So long a trap takes to shut, in steps, and so long the flash of that is there. */
+const [SHUTS, FLASHES] = [3, 11]
 /** Two jaws that lie open, and stand up once they are shut. */
 const createTraps = (material: Material) => {
   const group = new Group()
@@ -145,6 +145,26 @@ const createTraps = (material: Material) => {
     group.add(one)
     return { one, jaws }
   })
+  // Whoever is in it can't go on, and has to see why.
+  const ring = new RingGeometry(0.8, 1, 36).rotateX(-Math.PI / 2)
+  const hot = new MeshBasicMaterial({
+    ...{ transparent: true, depthWrite: false, blending: AdditiveBlending },
+    color: 0xff7a3c,
+  })
+  const flash = readyMesh(ring, hot, "trap flash")
+  group.add(flash)
+  const flashFor = (traps: SpotterState["hunt"]["traps"], step: number) => {
+    const last = traps.find(
+      ({ shut }) => shut !== undefined && step - shut < FLASHES,
+    )
+    flash.visible = last !== undefined
+    if (!last) return
+    const share = Math.max(0, step - last.shut!) / FLASHES
+    flash.position.set(last.x / TILE, 0.08, last.y / TILE)
+    flash.scale.setScalar(0.7 + 1.5 * Math.sqrt(share))
+    hot.opacity = 1 - share
+    flash.updateMatrixWorld(true)
+  }
   return {
     group,
     /** Who walks sees only those that are shut. */
@@ -153,6 +173,7 @@ const createTraps = (material: Material) => {
       step: number,
       isPilot: boolean,
     ) {
+      flashFor(traps, step)
       const isLow = drone.up <= DRONE.reachesFrom
       all.forEach(({ one, jaws }, i) => {
         const trap = traps[i]
@@ -163,11 +184,16 @@ const createTraps = (material: Material) => {
         const share =
           shut === undefined ? 0 : Math.min(1, (step - shut) / SHUTS)
         one.position.set(x / TILE, 0.05, y / TILE)
-        for (const each of jaws) each.rotation.x = -share * 1.25
+        // It gives a little, for as long as somebody pulls at it.
+        const isPulled = shut !== undefined && step - shut < HUNT.traps.holds
+        const gives = isPulled ? 0.07 * Math.sin(performance.now() / 22) : 0
+        for (const each of jaws) each.rotation.x = -share * (1.25 + gives)
         one.updateMatrixWorld(true)
       })
     },
-    dispose: () => jaw.dispose(),
+    dispose() {
+      for (const each of [jaw, ring, hot]) each.dispose()
+    },
   }
 }
 
