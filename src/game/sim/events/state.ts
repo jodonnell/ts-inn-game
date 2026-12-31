@@ -237,28 +237,3 @@ export type EventsNow = Readonly<{
   walkAlong?: WalkAlong
   count?: Count
 }>
-
-/** The guests who only do what an event has them do. */
-export const heldByEvents = ({
-  hose,
-  wentOut,
-  fever,
-  homeward = [],
-  halloway,
-  ownAir,
-  vote,
-  walkAlong,
-  count,
-}: EventsNow = {}): readonly string[] => [
-  ...(hose && hose.does !== "hides" ? [hose.who] : []),
-  ...(wentOut && wentOut.does !== "thanks" ? [wentOut.who] : []),
-  ...(fever && fever.does !== "leaves" ? [fever.who] : []),
-  ...homeward,
-  ...(halloway?.does === "comes" || halloway?.does === "asks"
-    ? [halloway.friend]
-    : []),
-  ...(ownAir && !ownAir.isPaid ? [ownAir.who] : []),
-  ...(vote && vote.does !== "trusts" ? [vote.who] : []),
-  ...(walkAlong ? [walkAlong.who] : []),
-  ...(count ? [count.who] : []),
-]

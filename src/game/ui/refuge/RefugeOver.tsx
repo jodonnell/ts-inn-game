@@ -1,16 +1,12 @@
 import {
   useEffect,
   useMemo,
-  useRef,
   useState,
   useSyncExternalStore,
   type ReactNode,
 } from "react"
 import { Over } from "@/src/outside/combat/ui/yard/Over"
 import type { StreetPicture } from "@/src/outside/town/render/yardView"
-import { mapOf } from "@/src/outside/town/sim/theMap"
-import type { Box } from "@/src/outside/town/ui/edge"
-import { EdgeMark } from "@/src/outside/town/ui/StreetHud"
 import type { StreetPlaying } from "@/src/outside/town/ui/StreetYardHud"
 import type { PicturesSeen } from "@/src/shared/ui/pictures"
 import type { RefugeControls } from "@/src/game/session/refuge/refugeControls"
@@ -332,13 +328,6 @@ const createShown = (now: () => RefugeState) => {
   }
 }
 
-const ambulanceAt = ({ yard }: StreetPicture) => {
-  const spot = mapOf(yard.map).spots.find(({ kind }) => kind === "ambulance")
-  return spot
-    ? { x: spot.x + spot.width / 2, y: spot.y + spot.height / 2 }
-    : null
-}
-
 const Barks = ({
   pictures,
   refuge,
@@ -354,25 +343,6 @@ const Barks = ({
       <p className="yard-line">{barks[who]}</p>
     </Over>
   ))
-}
-
-/** Where the ambulance is, for who was told to look for it. */
-export const WayThere = ({
-  pictures,
-  now,
-  watch,
-}: Pick<RefugeShown, "pictures" | "now" | "watch">) => {
-  const writtenRef = useRef<readonly Box[]>([])
-  const getShown = useMemo(() => createShown(now), [now])
-  const { refuge } = useSyncExternalStore(watch, getShown)
-  if (refuge.phase !== "out" || !refuge.knowsWay || !refuge.people.son.alive)
-    return null
-  return (
-    <EdgeMark
-      {...{ pictures, writtenRef, kind: "bag", at: ambulanceAt }}
-      label={TEXT.ambulance}
-    />
-  )
 }
 
 const OPENS: readonly string[] = ["Tab", "KeyB"]

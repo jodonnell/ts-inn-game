@@ -61,8 +61,6 @@ export const EVENT_LINES = {
 } as const satisfies Readonly<Record<string, Line>>
 export type EventLineId = keyof typeof EVENT_LINES
 
-export const eventLineOf = (id: EventLineId): Line => EVENT_LINES[id]
-
 /** What is told to everybody for a moment. */
 export const NOTES = {
   noMaskKnocks: 0,

@@ -1,7 +1,4 @@
 import { DAY } from "@/src/outside/town/sim/hours"
-import { MINUTES_PER_DAY } from "@/src/shared/sim/pace"
-import type { Spell } from "@/src/shared/sim/weather"
-import { BLACKOUT } from "@/src/sim/blackout"
 import { CONFIG, type Config } from "@/src/sim/config"
 
 /** A day so far off that nobody gets to it. */
@@ -60,72 +57,3 @@ export const TOWN_CONFIG: Config = {
     leaving: { ...CONFIG.arrivals.leaving, atLeast: 0 },
   },
 }
-
-/** By which of them a game goes: one without a town is the inn as it is by itself. */
-export const configOf = (state: object): Config =>
-  "town" in state && state.town ? TOWN_CONFIG : CONFIG
-
-const stepsOf = (seconds: number) =>
-  Math.round(seconds * TOWN_CONFIG.stepsPerSecond)
-const ASLEEP = stepsOf(3.5)
-
-/** What a game may open with, before the first morning: see opening.ts. */
-export const OPENING = {
-  /** What time it looks like, in minutes after midnight, and for how long that goes on. */
-  ...{ evening: 22 * 60, goesOn: 5 * 60 },
-  /** After so many steps in which they are seen asleep the power fails. */
-  // 3.5 seconds
-  fails: ASLEEP,
-  /** From then on it is black, and they get up while nobody sees it. */
-  black: ASLEEP + stepsOf(BLACKOUT.clunks.at(-1)!),
-  /** After so many all is seen again as far as it can be, and they are awake. */
-  wakes: ASLEEP + stepsOf(BLACKOUT.over + 1.1),
-  /** How near one has to be to what lies in the lean-to, in tiles. */
-  reach: 1.2,
-  /** Who comes no nearer to where they are to go for so many steps is told where that is. */
-  // 15 seconds
-  astray: 300,
-  /** The light of the next room comes on so long after that of the one before, for who sees it from afar. */
-  spreads: 8,
-  /**
-   * What is seen once the sign is switched on, in steps from then: the picture goes black from
-   * `leaves` on, and is outside from `cuts` on. It is on its way to the sign until `arrives`. That
-   * says the name of the game: from `lights` on it lights up letter by letter, each `letters` after
-   * the one before, goes out at `drops` and is all back at `blazes`. All is black from `fades` on.
-   */
-  title: {
-    ...{ leaves: 20, cuts: 32, arrives: 104 },
-    /** What the sign says, and so the name of the game: see gameName.ts. */
-    spells: "VACANCY",
-    ...{ lights: 122, letters: 6, drops: 168, blazes: 180 },
-    ...{ fades: 276, lasts: 298 },
-    /** A press before that is still the one at the switch. */
-    holds: 12,
-  },
-} as const
-
-const HOUR = 60
-/** The day that a game in the town begins on. */
-export const FIRST_DAY = 2
-const NOON = FIRST_DAY * MINUTES_PER_DAY + 12 * HOUR
-
-/**
- * The weather up to and with the first day, for everybody to learn the same: rain from noon on,
- * and a dry evening to go out in.
- */
-export const FIRST_WEATHER: Readonly<{
-  day: number
-  spells: readonly Spell[]
-}> = {
-  day: FIRST_DAY,
-  spells: [
-    {
-      ...{ is: "rain", from: NOON, full: NOON + HOUR },
-      ...{ clearsFrom: NOON + 6 * HOUR, over: NOON + 7.5 * HOUR },
-      ...{ strength: 0.85, seed: 1 },
-    },
-  ],
-}
-
-/** On these nights of a stroll it rains, all night long. */
-export const WET_STROLLS: ReadonlySet<number> = new Set([2, 5, 7])

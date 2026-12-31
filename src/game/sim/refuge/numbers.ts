@@ -48,5 +48,3 @@ export const BEGINS = {
   ...{ leaving: 19 * 60, out: 19 * 60 + 15, evening: 23 * 60 + 30 },
   ...{ morning: 7 * 60, over: 7 * 60 },
 } as const
-/** And no trip gets later than this. */
-export const LATEST = 26 * 60
