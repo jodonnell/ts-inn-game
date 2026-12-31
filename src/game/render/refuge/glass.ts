@@ -1,4 +1,4 @@
-import { BufferAttribute, Color, type BufferGeometry } from "three"
+import { Color, type BufferGeometry } from "three"
 import { ARM, HAND, limbs, LEG, withBody } from "@/src/shared/render/bodies"
 import { moveWith, type Joint } from "@/src/shared/render/figures"
 import {
