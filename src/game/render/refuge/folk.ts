@@ -1,4 +1,4 @@
-import type { Folk, Look } from "@/src/outside/combat/render/yard/looks"
+import type { Folk } from "@/src/outside/combat/render/yard/looks"
 import { fromPlan } from "@/src/game/sim/refuge/places"
 import {
   PEOPLE,
@@ -11,22 +11,18 @@ import type { Hearth } from "@/src/outside/town/render/yardView"
 import { REFUGE } from "@/src/outside/town/sim/map/refuge"
 import { TILE } from "@/src/outside/town/sim/place"
 import type { Point } from "@/src/shared/sim/places"
-import { LODGERS } from "@/src/render/lodgers"
-import { LYLE } from "@/src/render/staff"
+import { sculptOf } from "./people"
 
 /* What those in the diner look like, and how they are. */
 
-const LOOKS: Readonly<Record<PersonId, Look>> = {
-  ...{ mother: LODGERS[5], son: LODGERS[3], mechanic: LYLE, cook: LODGERS[2] },
-}
 const DOES: Readonly<Record<PersonId, Folk["does"]>> = {
-  ...{ mother: "stands", son: "lies", mechanic: "works", cook: "sits" },
+  ...{ mother: "frets", son: "lies", mechanic: "works", cook: "sits" },
 }
 const inUnits = ({ x, y }: Point): Point => ({ x: x * TILE, y: y * TILE })
 /** The fire, and the lamp of the machine, which is dark for as long as that stands still. */
 const hearthsIn = ({ machine }: Refuge): readonly Hearth[] => [
   {
-    ...{ ...inUnits(REFUGE.fire), up: 1.5, color: 0xff8a3c, bright: 24 },
+    ...{ ...inUnits(REFUGE.fire), up: 2.3, color: 0xff8a3c, bright: 24 },
     flickers: true,
   },
   {
@@ -47,7 +43,7 @@ const folkIn = (refuge: Refuge): readonly (Folk & Point)[] =>
     const { x, y, faces } = person
     const isTalking = refuge.talk?.with === who
     return {
-      ...{ id: who, x, y, way: faces, look: LOOKS[who] },
+      ...{ id: who, x, y, way: faces, look: sculptOf(who) },
       does: isTalking && who !== "son" ? "stands" : DOES[who],
       mood: refuge.wishes[who].hearts / HEARTS.most,
       ...(who === "son" && { size: BOY }),

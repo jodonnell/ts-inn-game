@@ -101,3 +101,13 @@ Seat 1 only runs the rules: who walks is the first of the `players` in the state
 `twisted co0a4…`, with a letter or digit for each (three to a square: all of it, or its west or east half): see `src/outside/town/sim/map/twisted.ts`, and `src/outside/town/render/twist.ts` for how it is drawn. The page is
 `src/spotterGame.ts`. To try it alone: `?seat=1` in one window and `&seat=2` in another, side by side, as a hidden
 window is slowed down by the browser.
+
+## The people
+
+Those who play and those they live with were sculpted in Blender, by a script: `scripts/people/who.py` says what each has
+and in which colours, and `person.py` makes them. After a change there, for each who changed:
+
+    /Applications/Blender.app/Contents/MacOS/Blender -b --python scripts/people/person.py -- mother --write --shots <folder>
+
+`--write` puts them into `src/game/render/refuge/people/`, from where `people.ts` loads all of them before the page begins, and `--shots` takes
+pictures. It takes some 20 seconds each. `sculpted.ts` hangs them on the joints that everybody has, and gives them lids.

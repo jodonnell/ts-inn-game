@@ -67,8 +67,24 @@ export const moveWith = (
     .setAttribute("skinWeight", new BufferAttribute(weights, 4))
 }
 
+/** Where the eyes and brows of somebody are who has another face than most: see FACE. */
+export type FaceAt = Readonly<{
+  eye: Readonly<Record<keyof typeof FACE.eye, number>>
+  /** The middle of their left brow. */
+  brow: readonly [x: number, y: number, z: number]
+}>
+/** Has whoever gets this shape move that face. */
+export const withFace = (shape: BufferGeometry, face: FaceAt) => {
+  shape.userData.face = face
+  return shape
+}
+const faceOf = (shape: BufferGeometry): FaceAt =>
+  (shape.userData.face as FaceAt | undefined) ?? {
+    ...{ eye: FACE.eye, brow: onFace(FACE.brow.turn, FACE.brow.up) },
+  }
+
 /** How they stand while nothing is moved: upright, with arms straight down. */
-const makeJoints = () => {
+const makeJoints = ({ eye, brow }: FaceAt) => {
   const at = (x: number, y: number, parent?: Bone) => {
     const bone = new Bone()
     bone.position.set(x, y, 0)
@@ -97,14 +113,14 @@ const makeJoints = () => {
       ]
     }),
   ) as Record<Side, { upper: Bone; lower: Bone; foot: Bone }>
-  const inFace = (turn: number, up: number) => {
+  const inFace = ([x, y, z]: readonly [number, number, number]) => {
     const bone = new Bone()
-    const [x, y, z] = onFace(turn, up)
     bone.position.set(x, y - neck, z)
     head.add(bone)
     return bone
   }
-  const { eye, brow, mouth } = FACE
+  const { mouth } = FACE
+  const [browX, ...browUp] = brow
   /** An eye, as flat as it is, and what its lid turns on. */
   const eyeOf = (side: Side) => {
     const socket = new Bone()
@@ -119,11 +135,11 @@ const makeJoints = () => {
   const face = {
     eyes: { left: eyeOf("left"), right: eyeOf("right") },
     brows: {
-      left: inFace(brow.turn, brow.up),
-      right: inFace(-brow.turn, brow.up),
+      left: inFace([browX, ...browUp]),
+      right: inFace([-browX, ...browUp]),
     },
-    corners: inFace(0, mouth.up),
-    gape: inFace(0, mouth.up),
+    corners: inFace(onFace(0, mouth.up)),
+    gape: inFace(onFace(0, mouth.up)),
   }
   const list: Record<Joint, Bone> = {
     ...{ body, head },
@@ -193,7 +209,8 @@ export const createFigure = (
   /** How big their head is, as a share of its usual size. */
   headSize = 1,
 ): Figure => {
-  const { body, head, arms, legs, face, all, roots } = makeJoints()
+  const faceAt = faceOf(shape)
+  const { body, head, arms, legs, face, all, roots } = makeJoints(faceAt)
   // Wherever their hands may reach.
   const reach = new Sphere(new Vector3(0, 0.8, 0), 1.3)
   const { mesh, dispose } = bendable(shape, material, { all, roots }, reach)
@@ -251,7 +268,7 @@ export const createFigure = (
       lid.rotation.x = -LID.shut - (LID.open - LID.shut) * Math.min(1, eyes)
       // In a fright they swell.
       const wide = 1 + 0.6 * Math.max(0, eyes - 1)
-      socket.scale.set(wide, wide, wide * FACE.eye.flat)
+      socket.scale.set(wide, wide, wide * faceAt.eye.flat)
       const { position, rotation } = face.brows[side]
       position.y = at.brow + 0.025 * brows
       rotation.z = -signOf(side) * 0.5 * worry

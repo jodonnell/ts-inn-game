@@ -5,7 +5,7 @@ import { COMING_BACK } from "@/src/render/comingBack"
 import { SALLY, LYLE, AUGUSTE, RAMONA } from "@/src/render/staff"
 import { LODGERS } from "@/src/render/lodgers"
 import { luggageShape } from "@/src/render/luggage"
-import { makeManagers } from "@/src/render/people"
+import { sculptOf } from "./refuge/people"
 
 const KNOWN = [
   ...[BAKER, ARMORER, SALLY, LYLE, AUGUSTE, RAMONA],
@@ -14,7 +14,7 @@ const KNOWN = [
 
 /** What everybody looks like out there. */
 export const LOOKS: Looks = {
-  managers: makeManagers,
+  managers: () => [sculptOf("walker"), sculptOf("friend")],
   // Whoever is known by name is none of those who are out there.
   guests: LODGERS.filter((each) => !KNOWN.includes(each)),
   luggage: luggageShape,

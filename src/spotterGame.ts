@@ -18,8 +18,8 @@ import type { StreetState } from "@/src/outside/town/sim/state"
 import { TILE } from "@/src/outside/town/sim/place"
 import { NO_INPUT } from "@/src/shared/sim/input"
 import { showYard } from "@/src/outside/town/ui/showYard"
-import { LOOKS as OLD } from "./game/render/looks"
-import { makeWalker } from "./game/render/refuge/sculpted"
+import { LOOKS } from "./game/render/looks"
+import { loadPeople } from "./game/render/refuge/people"
 import { hasTorch, hearthsAt } from "./game/render/refuge/folk"
 import { folkFor } from "./game/render/spotter/folk"
 import { createSpotterExtra } from "./game/render/spotter/extra"
@@ -75,16 +75,15 @@ const firstPage = () => {
   return link.href
 }
 
+// Nobody can be shown before.
+await loadPeople()
+
 /**
  * What the page opens: two live in the diner. One of them goes out and is hunted, and the other sees
  * it from a drone that they fly from a desk in there. Seat 1 runs the rules, and seat 2 is another window or another
  * computer. With `&room=` they find each other over the network. With `&helper=1` one plays alone, and a helper does
  * the other job. Returns what ends it.
  */
-const LOOKS = {
-  ...OLD,
-  managers: () => [makeWalker(), ...OLD.managers().slice(1)],
-}
 export const startSpotter = (reload: () => void, isTest: boolean) => {
   const stage = document.createElement("div")
   const root = document.createElement("div")

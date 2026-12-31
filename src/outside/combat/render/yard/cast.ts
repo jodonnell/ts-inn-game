@@ -548,7 +548,9 @@ export const createCast = (
       head: { turn: 0, nod: isLoading ? 0.35 : 0, tilt: 0 },
       face: {
         ...stance.face,
-        ...{ worry: isLoading ? 0.6 : -0.7, eyes: isLoading ? 0.8 : 0.9 },
+        // Grim out there, and only tired where nobody is to be fought
+        worry: isLoading ? 0.6 : isCalm ? 0.2 : -0.7,
+        eyes: isLoading ? 0.8 : isCalm ? 1 : 0.9,
         open: Math.max(kick, stab) * 0.4,
       },
     })
@@ -606,6 +608,7 @@ export const createCast = (
       const isSitting = isStill && does === "sits"
       // Both hands round something warm
       const cup: Arm = { forward: 0.95, out: -0.25, reach: 0.6, elbow: 0.8 }
+      const tight: Arm = { forward: 0.95, out: -0.42, reach: 0.66, elbow: 1.1 }
       const foot = { ahead: 0.34, up: 0, toes: 0 }
       const stirs = Math.sin(now * 0.35 + i)
       const arms =
@@ -616,7 +619,9 @@ export const createCast = (
             }
           : isSitting
             ? { left: cup, right: cup }
-            : base.arms
+            : isStill && does === "frets"
+              ? { left: tight, right: tight }
+              : base.arms
       figure.hold({
         ...{ ...base, arms, face },
         ...(isSitting && { legs: { left: foot, right: foot } }),

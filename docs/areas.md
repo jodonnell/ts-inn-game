@@ -40,7 +40,7 @@ There was a fifth area once, the inn, which the game was about before. It is gon
 - **The time of day** is told to the town by the game on top (`minuteOf` in `src/spotterGame.ts`).
 - **A surge** makes who hunts notice sooner. The combat only gets other numbers for a step (`withSurge`), and the town is told
   that there is one.
-- **What people look like** (`src/render/lodgers.ts`, `people.ts`) is the game's on top, which hands it over: see `Looks`.
+- **What people look like** (`src/render/lodgers.ts`, `src/game/render/refuge/people.ts`) is the game's on top, which hands it over: see `Looks`.
 - **What is found, and what it is called** are the town's. What a thing is good for in the diner is the game's on top (`GOOD_FOR`).
 - **The map that is played** is made of the places of an older one, `roadside.ts`, which nobody walks through as it is any more:
   see `docs/roadside-map.md`.

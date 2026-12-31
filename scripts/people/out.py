@@ -19,8 +19,8 @@ def write(name):
     P,N,C2,I=np.vstack(P),np.vstack(N),np.vstack(C_),np.concatenate(I)
     N=N/np.maximum(np.linalg.norm(N,axis=1,keepdims=True),1e-9); N[~np.isfinite(N).all(1)]=[0,1,0]
     q=np.clip(np.round((P+[.5,.05,.5])*40000),0,65535).astype('<u2'); nn=np.round(N*127).astype('i1'); cc=np.round(np.clip(C2,0,1)**.5*255).astype('u1')
-    head=json.dumps(dict(parts=parts,corners=len(P),index=len(I)),separators=(',',':')).encode(); head+=b' '*((-len(head)-4)%4)
+    head=json.dumps(dict(parts=parts,face=FACE,corners=len(P),index=len(I)),separators=(',',':')).encode(); head+=b' '*((-len(head)-4)%4)
     pad=lambda b:b+b'\0'*(-len(b)%4)
-    open('/private/tmp/claude-501/s/093607817109/scratchpad/sculpt/'+name+'.bin','wb').write(struct.pack('<I',len(head))+head+pad(q.tobytes())+pad(nn.tobytes())+pad(cc.tobytes())+I.astype('<u2').tobytes())
+    open(HERE+'/../../src/game/render/refuge/people/'+name+'.bin','wb').write(struct.pack('<I',len(head))+head+pad(q.tobytes())+pad(nn.tobytes())+pad(cc.tobytes())+I.astype('<u2').tobytes())
     print('WROTE',len(P),'corners',len(I)//3,'triangles')
-write('walker')
+os.makedirs(HERE+'/../../src/game/render/refuge/people',exist_ok=True); write(NAME)

@@ -13,7 +13,7 @@ try:
     pr=bpy.context.preferences.addons['cycles'].preferences; pr.compute_device_type='METAL'; pr.get_devices(); [setattr(d,'use',True) for d in pr.devices]; sc.cycles.device='GPU'
 except Exception as x: print(x)
 sc.render.film_transparent=False
-def shot(name,yaw,pitch,scale=1.62,mid=.70,w=620,hh=820):
-    y,p=math.radians(yaw),math.radians(pitch); d=Vector((math.sin(y)*math.cos(p),-math.cos(y)*math.cos(p),math.sin(p))); co.location=Vector((0,0,mid))+d*5; co.rotation_euler=(math.pi/2-p,0,y); cam.ortho_scale=scale; sc.render.resolution_x,sc.render.resolution_y=w,hh; sc.render.filepath='/private/tmp/claude-501/s/093607817109/scratchpad/sculpt/'+name+'.png'; bpy.ops.render.render(write_still=True)
-tag='low' if LOW else 'hi'
+def shot(name,yaw,pitch,scale=1.62,mid=.70,w=465,hh=615):
+    y,p=math.radians(yaw),math.radians(pitch); d=Vector((math.sin(y)*math.cos(p),-math.cos(y)*math.cos(p),math.sin(p))); co.location=Vector((0,0,mid))+d*5; co.rotation_euler=(math.pi/2-p,0,y); cam.ortho_scale=scale; sc.render.resolution_x,sc.render.resolution_y=w,hh; sc.render.filepath=ARGS[ARGS.index('--shots')+1]+'/'+name+'.png'; bpy.ops.render.render(write_still=True)
+tag=NAME
 for n,yaw,p in (('a',8,18),('b',45,30),('c',200,25)): shot(tag+'-'+n,yaw,p)
