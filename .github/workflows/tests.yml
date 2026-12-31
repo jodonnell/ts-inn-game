@@ -26,7 +26,7 @@ jobs:
       # For the reports of earlier runs
       actions: read
     outputs:
-      # none, inn, outside or all: see scripts/github/parts.ts. None too if all of this commit
+      # none, outside or all: see scripts/github/parts.ts. None too if all of this commit
       # passed before.
       part: ${{ steps.earlier.outputs.url && 'none' || steps.look.outputs.part }}
       # The link of the run in which it did
@@ -146,8 +146,8 @@ jobs:
           key: playwright-shell-${{ runner.os }}-${{ steps.playwright.outputs.version }}
       - run: npx playwright install --only-shell chromium
         if: steps.browser.outputs.cache-hit != 'true'
-      # With more at once, building the inn holds two linked windows up for too long.
-      - run: npm run ${{ needs.changes.outputs.part == 'all' && 'test:e2e' || format('test:e2e:{0}', needs.changes.outputs.part) }} -- --grep-invert @draws --shard=${{ matrix.shard }} --workers=2 --reporter=list,json
+      # With more at once, building the town holds two linked windows up for too long.
+      - run: npm run test:e2e -- --grep-invert @draws --shard=${{ matrix.shard }} --workers=2 --reporter=list,json
         env:
           PLAYWRIGHT_JSON_OUTPUT_FILE: reports/browser.json
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
