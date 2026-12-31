@@ -4,9 +4,9 @@ import { createMason } from "@/src/outside/town/render/mason"
 import { putThing } from "@/src/outside/town/render/putThing"
 import type { Sign } from "@/src/outside/town/render/signs"
 import type { ThingKind } from "@/src/outside/town/sim/map/kinds"
-import { townOn } from "@/src/outside/town/sim/map/town"
+import { playedTownOf } from "@/src/outside/town/sim/theMap"
 
-const { things } = townOn(0)
+const { things } = playedTownOf()
 const built = (kind: ThingKind) => {
   const thing = things.find((each) => each.kind === kind)!
   const m = createMason()

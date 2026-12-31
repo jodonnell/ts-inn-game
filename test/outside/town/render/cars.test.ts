@@ -4,9 +4,9 @@ import { car, paintOf, van } from "@/src/outside/town/render/cars"
 import { createMason } from "@/src/outside/town/render/mason"
 import { putThing } from "@/src/outside/town/render/putThing"
 import { seedOf } from "@/src/outside/town/render/trees"
-import { townOn } from "@/src/outside/town/sim/map/town"
+import { playedTownOf } from "@/src/outside/town/sim/theMap"
 
-const { plan, things } = townOn(0)
+const { plan, things } = playedTownOf()
 const diner = plan.houses.find(({ id }) => id === "diner")!
 /** Those that stand in the diner's lot */
 const parked = things.filter(

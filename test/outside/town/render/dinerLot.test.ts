@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 import { layOnLot, WHEELS } from "@/src/outside/town/render/dinerLot"
 import { createMason } from "@/src/outside/town/render/mason"
 import { planOf } from "@/src/outside/town/sim/map/plans"
-import { townOn } from "@/src/outside/town/sim/map/town"
+import { playedTownOf } from "@/src/outside/town/sim/theMap"
 
 const { houses, ground } = planOf()
 const diner = houses.find(({ id }) => id === "diner")!
@@ -52,7 +52,7 @@ describe("the lot before the diner", () => {
   })
 
   it("has the wheels of every car there at the end of its tracks", () => {
-    const cars = townOn(0).things.filter(
+    const cars = playedTownOf().things.filter(
       ({ kind, x, y }) =>
         (kind === "car" || kind === "van") &&
         x > lot.x &&

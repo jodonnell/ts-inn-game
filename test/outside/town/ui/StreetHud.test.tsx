@@ -61,7 +61,7 @@ const out = (more: Partial<Night> = {}): StreetState => {
   }
 }
 const pictureOf = (state: StreetState, minute = 1300): StreetPicture => ({
-  arena: arenaOf("street"),
+  arena: arenaOf(),
   ...{ yard: state.yard!, town: state.town, minute, now: state.step + 500 },
   ...{ pixelsPerTile: 50, size: { width: 800, height: 600 } },
   toScreen: ({ x, z }) => ({ x: x * 50, y: z * 50 }),

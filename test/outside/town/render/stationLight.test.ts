@@ -4,13 +4,14 @@ import { buildHouse } from "@/src/outside/town/render/houses"
 import { createLampMap, type Lamp } from "@/src/outside/town/render/lampMap"
 import { CHANNELS, createMason } from "@/src/outside/town/render/mason"
 import { putThing } from "@/src/outside/town/render/putThing"
-import { sceneryOf } from "@/src/outside/town/render/scenery"
+import { ROADSIDE_SCENERY } from "@/src/outside/town/render/roadsideScenery"
 import type { Piece } from "@/src/outside/town/sim/map/kinds"
-import { townOn, wallsOf } from "@/src/outside/town/sim/map/town"
+import { wallsOf } from "@/src/outside/town/sim/map/town"
+import { playedTownOf } from "@/src/outside/town/sim/theMap"
 
 /* What burns in the station all the time, without the lamp that is about to die */
 
-const { plan, things } = townOn(0)
+const { plan, things } = playedTownOf()
 const station = plan.houses.find(({ id }) => id === "gasStation")!
 const [right, front] = [station.x + station.width, station.y + station.depth]
 const lamps: Lamp[] = []
@@ -21,7 +22,7 @@ const within = things.filter(
   ({ x, y }) => x > station.x && x < right && y > station.y && y < front,
 )
 for (const thing of within) putThing(tools, thing, plan.houses)
-const { dressing, dressHouses } = sceneryOf(plan)
+const { dressing, dressHouses } = ROADSIDE_SCENERY
 for (const { make } of dressing) make(tools)
 dressHouses(tools)
 const map = createLampMap(

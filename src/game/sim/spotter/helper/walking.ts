@@ -92,7 +92,7 @@ const ANY: readonly LootId[] = [
 
 /** Where one can stand to search something. */
 const besideOf = (map: TownMap, { x, y, width, height }: Spot): Point => {
-  const { things } = arenaOf("street", 0, map.id)
+  const { things } = arenaOf(map.id)
   const by = radius + 100
   const [midX, midY] = [Math.round(x + width / 2), Math.round(y + height / 2)]
   const all = [
@@ -149,7 +149,7 @@ const pastThose = (
       return each.far > each.by && beside >= each.by
     })
   if (isPast(way)) return { way, side }
-  const { things } = arenaOf("street", 0, state.yard.map)
+  const { things } = arenaOf(state.yard.map)
   const isOpen = (to: number) => {
     const by = along(to, TILE)
     const next = { x: own.x + by.x, y: own.y + by.y }
@@ -316,7 +316,7 @@ export const createWalker = (id: string) => {
       says = { line: "hides" }
       const to = hidingFrom(yard.map, own)
       if (!to) return { ...NO_INPUT, fight: { aim: wayTo(own, car) } }
-      const way = wayRound(arenaOf("street", 0, yard.map), own, to, radius)
+      const way = wayRound(arenaOf(yard.map), own, to, radius)
       return { ...NO_INPUT, runs: true, fight: { aim: way, way } }
     }
     // Once somebody is out it stands, and there is worse to run from.
@@ -339,7 +339,7 @@ export const createWalker = (id: string) => {
     if (isCaught && !state.hunt.smoke && state.refuge.made.smokes)
       return { ...NO_INPUT, choice: THROWS }
     const map = mapOf(yard.map)
-    const arena = arenaOf("street", 0, yard.map)
+    const arena = arenaOf(yard.map)
     const look = lookOf(own.stands ?? null, step)
     const [threat] = Object.values(yard.foes)
       .filter((foe) => !isUnaware(foe) && isSeen(arena, own, look, foe))

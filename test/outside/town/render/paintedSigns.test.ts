@@ -5,10 +5,11 @@ import { createLampMap, type Lamp } from "@/src/outside/town/render/lampMap"
 import { createMason, MOON, type Vec } from "@/src/outside/town/render/mason"
 import { buildHouse } from "@/src/outside/town/render/houses"
 import { putThing } from "@/src/outside/town/render/putThing"
-import { sceneryOf } from "@/src/outside/town/render/scenery"
+import { ROADSIDE_SCENERY } from "@/src/outside/town/render/roadsideScenery"
 import type { Sign } from "@/src/outside/town/render/signs"
 import { skyAt } from "@/src/outside/town/render/sky"
-import { townOn, wallsOf } from "@/src/outside/town/sim/map/town"
+import { wallsOf } from "@/src/outside/town/sim/map/town"
+import { playedTownOf } from "@/src/outside/town/sim/theMap"
 import { GLOWS_FROM } from "@/src/shared/render/finish"
 
 /*
@@ -17,7 +18,7 @@ import { GLOWS_FROM } from "@/src/shared/render/finish"
  * same sum as in material.ts.
  */
 
-const { plan, things } = townOn(0)
+const { plan, things } = playedTownOf()
 const lamps: Lamp[] = []
 const signs: Readonly<{ sign: Sign; at: Vec; way: Vec }>[] = []
 const m = createMason()
@@ -29,7 +30,7 @@ const tools: Tools = {
       way: m.wayOf(faces === "up" ? [0, 1, 0] : [0, 0, 1]),
     }),
 }
-const { dressing, dressHouses } = sceneryOf(plan)
+const { dressing, dressHouses } = ROADSIDE_SCENERY
 plan.houses.forEach((house, i) => buildHouse(tools, house, i))
 for (const thing of things) putThing(tools, thing, plan.houses)
 for (const { make } of dressing) make(tools)

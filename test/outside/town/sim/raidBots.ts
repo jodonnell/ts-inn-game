@@ -422,7 +422,7 @@ export const goOut = (
 ): Outcome => {
   const id = "bot"
   const town = mapOf(map)
-  const arena = arenaOf("street", 0, map)
+  const arena = arenaOf(map)
   let street = beginStreet(town, {
     ...{ seed, step: 0, places: 12 },
     players: [{ id, pack: packOf(brings), kept: { arms: [], rounds } }],

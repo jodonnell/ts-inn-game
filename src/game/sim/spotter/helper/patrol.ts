@@ -58,7 +58,7 @@ export const isComing = (car: Car, at: Point, within: number): boolean => {
 /** Where to get out of its light, or null for who would do well to stay. */
 export const hidingFrom = (map: TownMap["id"], own: Point): Point | null => {
   if (fromLanes(own) > LIT) return null
-  const { things } = arenaOf("street", 0, map)
+  const { things } = arenaOf(map)
   for (let far = 1; far <= MOST; far += 1)
     for (let i = 0; i < WAYS; i += 1) {
       const by = along((i * TURN) / WAYS, far * TILE)

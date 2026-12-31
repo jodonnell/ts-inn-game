@@ -39,7 +39,6 @@ export const listed =
   }
 
 export const isLoot: Is<LootId> = keyOf(FOUND)
-export const isLootList = listOf(isLoot)
 const isPack: Is<Pack> = listOf(
   recordOf<Packed>({
     ...{ what: isLoot, x: whole(0, MOST), y: whole(0, MOST) },

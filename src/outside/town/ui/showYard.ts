@@ -9,7 +9,6 @@ import {
   type StreetPicture,
   type YardScreen,
 } from "@/src/outside/town/render/yardView"
-import type { HomeLook } from "@/src/outside/town/render/homeLook"
 import type { Folk, Looks } from "@/src/outside/combat/render/yard/looks"
 import type { Point } from "@/src/shared/sim/places"
 import type { MenuControls } from "@/src/shared/session/devices"
@@ -18,7 +17,7 @@ import type { StreetState } from "@/src/outside/town/sim/state"
 import { mapOf } from "@/src/outside/town/sim/theMap"
 import type { StreetControls } from "@/src/outside/town/session/streetControls"
 import { createPictures } from "@/src/shared/ui/pictures"
-import { arenaIn, arenaOf } from "@/src/outside/town/sim/arenaOf"
+import { arenaOf } from "@/src/outside/town/sim/arenaOf"
 import {
   createRaidAudio,
   type RaidAudio,
@@ -37,8 +36,6 @@ import { createYardAudio } from "@/src/outside/combat/ui/yard/yardAudio"
 type YardOptions = Readonly<{
   /** What all who are out there look like. */
   looks: Looks
-  /** What the inn looks like from outside. */
-  home?: HomeLook
   game: Game<StreetState>
   /** What time it is in the town: see yardView.ts. */
   minuteOf?: MinuteOf
@@ -59,9 +56,9 @@ type YardOptions = Readonly<{
   locale: Locale
   /**
    * It is got ready for these players in the street, and shown only once they are out
-   * there: see `setShown`. Without it there is a fight already.
+   * there: see `setShown`.
    */
-  forStreet?: readonly string[]
+  forStreet: readonly string[]
 }>
 
 /** On the whole page, for the cross that the mouse is. */
@@ -71,7 +68,6 @@ const BY_STICK = "by-stick"
 /** Draws a fight, or is null where the browser can't. */
 export const showYard = ({
   looks,
-  home,
   game,
   playerId,
   fight,
@@ -101,8 +97,7 @@ export const showYard = ({
   /** Nobody is out there, or the game stands still, which is still drawn then. */
   let isQuiet = true
   const view: YardScreen | null = createYardView({
-    ...{ looks, home },
-    ...{ playerId, container, locale, getFrame: game.getFrame },
+    ...{ looks, playerId, container, locale, getFrame: game.getFrame },
     ...{
       ...{
         minuteOf,
@@ -118,7 +113,7 @@ export const showYard = ({
       aimsBy: fight.aimsBy,
       stillHere: game.stillHere,
     },
-    ...(forStreet && { first: { arena: "street", players: forStreet, map } }),
+    first: { players: forStreet, map },
     onDraw(picture) {
       const next = fight.aimsBy() === "stick"
       if (next !== isByStick) classList.toggle(BY_STICK, (isByStick = next))
@@ -133,7 +128,7 @@ export const showYard = ({
       if (!isQuiet && ear && night)
         music?.follow(
           momentOf(
-            arenaOf("street", 0, picture.yard.map),
+            arenaOf(picture.yard.map),
             { yard: picture.yard, night },
             Math.floor(picture.now),
             playerId,
@@ -149,22 +144,15 @@ export const showYard = ({
       const own = game.getFrame().current.yard?.fighters[playerId]
       if (own) audio?.hear(what, own)
     },
-    onHeard(what) {
-      const own = game.getFrame().current.yard?.fighters[playerId]
-      if (own) placeAudio?.hear(what, own)
-    },
   })
   // A fight that can't be drawn isn't heard either.
   if (!view) return null
-  // Only out in the street things are heard from their side.
-  const hasSides =
-    Boolean(forStreet) || game.getFrame().current.yard?.arena === "street"
-  audio = createYardAudio({ playerId, hasSides })
-  if (hasSides) raidAudio = createRaidAudio(arenaOf("street", 0, map))
-  if (forStreet) townAudio = createTownAudio(playerId)
+  audio = createYardAudio({ playerId, hasSides: true })
+  raidAudio = createRaidAudio(arenaOf(map))
+  townAudio = createTownAudio(playerId)
   // After the sounds, as Howler only then has the context that it stays with.
   const context = Howler.ctx as AudioContext | null
-  if (forStreet && context)
+  if (context)
     music = inTurns(
       TURNS.map(({ piece, by }) => {
         const key = createLiveKey({ context, piece, musician: by })
@@ -189,23 +177,21 @@ export const showYard = ({
     isByStick = false
     stop?.()
     placeAudio?.dispose()
-    const { yard, town } = game.getFrame().current
-    const night = yard?.stroll?.night ?? town?.nights
-    placeAudio = isShown && night !== undefined ? createPlaceAudio() : null
+    const isThere = game.getFrame().current.town !== undefined
+    placeAudio = isShown && isThere ? createPlaceAudio() : null
     stop = isShown
       ? fight.begin({
           aimAt: view.aimAt,
           look() {
             const { yard, town } = game.getFrame().current
             if (!yard) return null
-            const arena = arenaIn(yard)
+            const arena = arenaOf(yard.map)
             return { arena, yard, id: playerId, night: town?.night }
           },
         })
       : null
   }
-  if (forStreet) setQuiet(true)
-  else setShown(true)
+  setQuiet(true)
   return {
     /** Whether somebody is out there now. */
     setShown,

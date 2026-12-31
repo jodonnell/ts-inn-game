@@ -1,7 +1,6 @@
 import { Color } from "three"
 import { MINUTES_PER_DAY } from "@/src/shared/sim/pace"
 import { HOURS } from "@/src/shared/sim/hours"
-import { DAY, MINUTES_PER_SECOND } from "@/src/outside/town/sim/hours"
 import { cloudsIn } from "@/src/shared/render/clouds"
 import type { Air } from "./air"
 
@@ -10,9 +9,6 @@ import type { Air } from "./air"
  * and in rain it is hazy, with light from all over and hardly a shadow. How hard it rains, and
  * lightning, are up to the weather: see air.ts.
  */
-
-/** On a stroll without any hour it dawns from then on, and is as good as day then, in seconds. */
-const STROLL = { from: 9 * 60, to: 14 * 60 }
 
 /** Rain as hard as this takes as much of the light as is said below. */
 const HARD = 0.85
@@ -162,17 +158,6 @@ const mixed = (one: Hour, other: Hour, share: number): Hour => {
 const shareOf = (now: number, from: number, to: number) => {
   const share = Math.min(1, Math.max(0, (now - from) / (to - from)))
   return share * share * (3 - 2 * share)
-}
-
-/** What time it is, in minutes after midnight, on a stroll that has gone on for so many seconds. */
-export const minuteAfter = (
-  { minute }: Readonly<{ minute?: number }>,
-  since: number,
-): number => {
-  if (minute !== undefined) return minute + since * MINUTES_PER_SECOND
-  const { from, to } = STROLL
-  const share = Math.min(1, Math.max(0, (since - from) / (to - from)))
-  return DAY.closes + share * (DAY.dawn - DAY.closes)
 }
 
 /** One of the two days, at a time that is counted from its first. */

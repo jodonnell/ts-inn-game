@@ -160,9 +160,8 @@ describe("a fir", () => {
 
 describe("a wood", () => {
   it("faces the way it is grown", () => {
-    for (const map of ["old", undefined] as const)
-      for (const { kind, faces } of planOf(map).things)
-        if (kind === "woods") expect(faces).toBe("south")
+    for (const { kind, faces } of plan.things)
+      if (kind === "woods") expect(faces).toBe("south")
   })
 
   it("is grown bit by bit, for nothing to stand still meanwhile, and is the same wood", () => {

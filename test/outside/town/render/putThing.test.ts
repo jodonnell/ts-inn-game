@@ -1,15 +1,13 @@
 import { describe, expect, it } from "vitest"
 import type { Tools } from "@/src/outside/town/render/building"
-import { sceneryOf } from "@/src/outside/town/render/scenery"
+import { REFUGE_SCENERY } from "@/src/outside/town/render/roadsideScenery"
 import { buildHouse } from "@/src/outside/town/render/houses"
 import type { Lamp } from "@/src/outside/town/render/lampMap"
-import { buildInn } from "@/src/outside/town/render/home"
-import { dressLakeside } from "@/src/outside/town/render/lakeside"
 import { createMason } from "@/src/outside/town/render/mason"
 import { makerOf, putThing } from "@/src/outside/town/render/putThing"
 import type { Sign } from "@/src/outside/town/render/signs"
 import { LOW, TALL } from "@/src/outside/town/sim/map/kinds"
-import { townOn } from "@/src/outside/town/sim/map/town"
+import { playedTownOf } from "@/src/outside/town/sim/theMap"
 
 /** What builds, and keeps what it was told to write and to light. */
 const workshop = () => {
@@ -32,8 +30,8 @@ it("has a look for every kind of thing there is", () => {
     expect(makerOf(kind, false), kind).toBeDefined()
 })
 
-describe.each([undefined, "old", "refuge"] as const)("the town (%s)", (map) => {
-  const { plan, things: all } = townOn(0, map)
+describe.each([undefined, "refuge"] as const)("the town (%s)", (map) => {
+  const { plan, things: all } = playedTownOf(map)
 
   it("is drawn about where the rules have it", () => {
     const things = [...all, ...plan.bars.map(({ thing }) => thing)]
@@ -61,17 +59,11 @@ describe.each([undefined, "old", "refuge"] as const)("the town (%s)", (map) => {
 
   const { tools, lamps, signs } = workshop()
   plan.houses.forEach((house, i) => buildHouse(tools, house, i))
-  const { dressing, dressHouses } = sceneryOf(plan)
+  const { dressing, dressHouses } = REFUGE_SCENERY
   for (const { make } of dressing) make(tools)
   dressHouses(tools)
-  const { x, y: z } = townOn(0).plan.lakeside
-  tools.m.at({ x, z }, () => {
-    dressLakeside(tools)
-    buildInn(tools)
-  })
-
   it("has all that is written in both languages, in as many lines", () => {
-    expect(signs.length).toBeGreaterThan(map === "old" ? 20 : 4)
+    expect(signs.length).toBeGreaterThan(4)
     for (const { text } of signs) {
       expect(text.en && text.es).toBeTruthy()
       expect(text.es.split("|").length, text.en).toBe(text.en.split("|").length)

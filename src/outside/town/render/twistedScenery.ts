@@ -1,4 +1,3 @@
-import { Group } from "three"
 import { BLOCKS, TWISTED_TOWN } from "@/src/outside/town/sim/map/twisted"
 import { isInPiece } from "@/src/outside/town/sim/map/places"
 import { carouselOf } from "./bigThings"
@@ -21,8 +20,6 @@ const CAROUSEL = (() => {
 /** What the town of the refuge looks like, but only of its blocks, and a forest between them. */
 const make = (): Scenery => ({
   ...REFUGE_SCENERY,
-  mistyWoods: [],
-  createGlow: undefined,
   dressing: [
     {
       ...CAROUSEL,
@@ -44,7 +41,6 @@ const make = (): Scenery => ({
           ),
       })),
   ],
-  createLife: () => ({ group: new Group(), show() {}, dispose() {} }),
 })
 let made: Scenery | null = null
 /** It is made once, when it is first asked for, as it takes a moment. */

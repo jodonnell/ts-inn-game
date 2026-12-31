@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 import { createMason } from "@/src/outside/town/render/mason"
 import { layOnStationLot, STOOD } from "@/src/outside/town/render/stationLot"
 import { planOf } from "@/src/outside/town/sim/map/plans"
-import { townOn } from "@/src/outside/town/sim/map/town"
+import { playedTownOf } from "@/src/outside/town/sim/theMap"
 
 const { houses, ground } = planOf()
 const station = houses.find(({ id }) => id === "gasStation")!
@@ -51,7 +51,7 @@ describe("the ground about the pumps", () => {
   })
 
   it("has oil where cars stand, and where they stood at the pumps", () => {
-    const { things } = townOn(0)
+    const { things } = playedTownOf()
     const isOn = ({ x, y }: { x: number; y: number }) =>
       x > lot.x && x < lot.x + lot.width && y > front && y < lot.y + lot.depth
     const cars = things.filter((each) => each.kind === "car" && isOn(each))

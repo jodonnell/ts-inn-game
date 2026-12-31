@@ -2,11 +2,11 @@ import { describe, expect, it } from "vitest"
 import type { Tools } from "@/src/outside/town/render/building"
 import { createMason, MOST_GLOW } from "@/src/outside/town/render/mason"
 import { putThing } from "@/src/outside/town/render/putThing"
-import { townOn } from "@/src/outside/town/sim/map/town"
+import { playedTownOf } from "@/src/outside/town/sim/theMap"
 
 /* The pumps and the posts between them, which one sees from all of the forecourt. */
 
-const { things } = townOn(0)
+const { things } = playedTownOf()
 const all = (is: "fuelPump" | "canopyPost") =>
   things
     .filter(({ kind }) => kind === is)

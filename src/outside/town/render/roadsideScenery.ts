@@ -13,11 +13,9 @@ import { lightDiner } from "./dinerNeon"
 import { layOnDiner } from "./dinerRoof"
 import { dressDiner } from "./dinerWalls"
 import { partsOf } from "./houses"
-import { createRoadsideLife, CROSSING, HANGS } from "./roadsideLife"
 import { dressBunkhouse } from "./loggers"
 import type { Layer, Mason } from "./mason"
 import { dressWorkshop } from "./pans"
-import { createRoadsideGlow } from "./roadsideLight"
 import { FROST, SICKLY } from "./roadsideThings"
 import { dressGarage } from "./stationGarage"
 import { layOnStationLot, STATION_LOT_AT } from "./stationLot"
@@ -27,6 +25,14 @@ import { dressStation } from "./stationWalls"
 import type { Scenery } from "./scenery"
 import type { Sign } from "./signs"
 import { fern, fernsIn, layOnRoad, leftOnRoad, skidMarks } from "./undergrowth"
+
+/** The empty crossing, where the logging road comes down to the highway. */
+const CROSSING = {
+  x: MILL_ROAD.x + MILL_ROAD.width / 2,
+  z: ROADSIDE.lakeside.y + HIGHWAY.y + HIGHWAY.depth / 2,
+}
+/** So high the wire hangs in its middle. */
+const HANGS = 4.9
 
 /*
  * What the town along the highway looks like besides its houses and what stands there: the
@@ -209,23 +215,8 @@ const dressing: Scenery["dressing"] = [
   })),
 ]
 
-/** Between the trunks at the sides of the logging road, and behind the diner */
-const MISTY = [
-  { x: 57, y: 8, width: 19, depth: 40 },
-  { x: 86, y: 6, width: 32, depth: 24 },
-  { x: 8, y: 8, width: 17, depth: 40 },
-]
-
 export const ROADSIDE_SCENERY: Scenery = {
-  ...{
-    dressing,
-    paint,
-    dressHouses,
-    createLife: (...[material, toolsOf, , lit]) =>
-      createRoadsideLife(material, toolsOf, lit),
-  },
-  mistyWoods: MISTY,
-  isWoodland: true,
+  ...{ dressing, paint, dressHouses },
   staysLit: new Set([
     "fuelPump",
     "canopyPost",
@@ -236,7 +227,6 @@ export const ROADSIDE_SCENERY: Scenery = {
     "carvedSign",
     "arrowSign",
   ] as const),
-  createGlow: createRoadsideGlow,
 }
 
 /** The same, with what those who hold out in the diner have made of it. */
