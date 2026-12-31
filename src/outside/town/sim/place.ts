@@ -35,10 +35,8 @@ export type LootId =
   | ("comb" | "soap" | "book" | "blanket")
   /** What is got out of a car: a third of a can from the pump. */
   | "littleFuel"
-  /** To fight with out there, also bettered ones: see raid/kit.ts. */
+  /** To fight with out there: see raid/kit.ts. */
   | (FoundId | "nails" | "shells")
-  /** What those want who live at the inn, one after another: see stories/ in src/game/sim. */
-  | ("panSign" | "kettle" | "jamPan" | "starter" | "butter" | "breadTin")
   /** The odd one, of which there is only one. */
   | "trophy"
 

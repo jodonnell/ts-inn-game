@@ -1,7 +1,6 @@
 import type { LootId } from "@/src/outside/town/sim/place"
 import type { Tip } from "./townHud"
 import type { Locale } from "@/src/shared/ui/locale"
-import { STORY_WORDS } from "./storyWords"
 
 /*
  * All that is said and written over the street of the town.
@@ -76,7 +75,6 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       ...{ comb: "Comb", soap: "Soap", book: "Book" },
       ...{ blanket: "Blanket", wine: "Bottle of wine" },
       tins: "Tinned peaches",
-      ...STORY_WORDS.en.loot,
       ...{ burner: "Burner for a stove", pots: "Pots and pans" },
       ...{ battery: "Car battery", seal: "Rubber seal" },
       bandage: "Bandage",
@@ -104,7 +102,6 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       blanket: "warm, and hardly smells of dog",
       wine: "a good year. Nobody remembers which",
       tins: "guests buy them, syrup and all",
-      ...STORY_WORDS.en.uses,
       burner: "for the stove of the kitchen",
       pots: "for the kitchen. Nobody cooks in their hands",
       battery: "for the scrubber. It has outlived its car",
@@ -169,7 +166,6 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       ...{ comb: "Peine", soap: "Jabón", book: "Libro" },
       ...{ blanket: "Manta", wine: "Botella de vino" },
       tins: "Melocotón en lata",
-      ...STORY_WORDS.es.loot,
       ...{ burner: "Quemador de cocina", pots: "Ollas y sartenes" },
       ...{ battery: "Batería de coche", seal: "Junta de goma" },
       bandage: "Venda",
@@ -197,7 +193,6 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       blanket: "abriga, y apenas huele a perro",
       wine: "de un buen año. Nadie recuerda cuál",
       tins: "los huéspedes lo compran, con almíbar y todo",
-      ...STORY_WORDS.es.uses,
       burner: "para el fogón de la cocina",
       pots: "para la cocina. Nadie guisa en las manos",
       battery: "para el depurador. Ha durado más que su coche",

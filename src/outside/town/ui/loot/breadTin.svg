@@ -1,9 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 64">
-<defs><linearGradient id="tin" x2="0" y2="1"><stop offset="0" stop-color="#7fb0a6"/><stop offset="1" stop-color="#346058"/></linearGradient><linearGradient id="crust" x2="0" y2="1"><stop offset="0" stop-color="#f3bd6c"/><stop offset="1" stop-color="#a65f22"/></linearGradient></defs>
-<g stroke="#1c120c" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
-<path d="M12 30Q14 12 32 16Q40 6 54 13Q66 5 78 13Q92 7 100 17Q114 14 116 30Z" fill="url(#crust)"/>
-<path d="M32 16Q34 26 46 29M54 13Q56 24 68 28M78 13Q80 24 92 28M46 11Q38 18 30 29M68 9Q60 18 53 29M90 10Q82 18 76 29" fill="none" stroke="#7a4216" stroke-width="1.800"/>
-<path d="M8 30H120L116 58H12Z" fill="url(#tin)"/><path d="M6 30H122" fill="none" stroke-width="5"/><path d="M8 29.500H120" fill="none" stroke="#a9cfc6" stroke-width="2"/>
-<path d="M44 37H84V52H44Z" fill="#f4e6c0"/><path d="M51 44.500H77" fill="none" stroke="#35505c" stroke-width="3"/>
-</g>
-</svg>
