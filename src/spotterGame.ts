@@ -1,6 +1,7 @@
 import { createPeerTransport } from "@/src/shared/net/peers"
 import { createCode, readCode } from "@/src/shared/net/rooms"
 import { createWindowTransport } from "@/src/shared/net/windows"
+import { createControls } from "@/src/shared/session/controls"
 import { createGamepad } from "@/src/shared/session/gamepad"
 import { createGate } from "@/src/shared/session/gate"
 import { createKeyboard } from "@/src/shared/session/keyboard"
@@ -37,7 +38,6 @@ import { nowOf } from "./game/sim/weather"
 import { mountSpotter } from "./game/ui/spotter"
 import { createSounds } from "./game/ui/spotter/sounds"
 import { TRIP } from "./game/ui/spotter/trip"
-import { createControls } from "./session/controls"
 
 declare global {
   interface Window {
