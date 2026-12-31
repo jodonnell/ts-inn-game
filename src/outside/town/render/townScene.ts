@@ -52,7 +52,6 @@ const MAP = 2048
 const NOBODY = new Vector3(-99, 0, -99)
 /** Light is kept by these. */
 const OPAQUE: ReadonlySet<ThingKind> = new Set<ThingKind>([
-  "shed",
   "van",
   "crates",
   "caravan",
@@ -93,7 +92,7 @@ export const createTownScene = (town: Town, locale: "en" | "es") => {
   const patterns = createTownPatterns()
   const map = createLampMap(size, [
     ...houses.flatMap((house): readonly Piece[] =>
-      house.isShut ? [house] : wallsOf(house).filter(({ glass }) => !glass),
+      wallsOf(house).filter(({ glass }) => !glass),
     ),
     ...town.plan.solids,
     ...town.things.filter(({ kind }) => OPAQUE.has(kind)),

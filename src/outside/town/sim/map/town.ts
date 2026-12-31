@@ -128,20 +128,16 @@ export const pointOf = ({ x, y }: Point): Point => ({
 /** The town of a plan, with every door open. */
 export const openTown = (plan: Plan): Town => {
   const { size, houses, things, posts, starts, livedIn } = plan
-  const walls = houses.flatMap((house) =>
-    house.isShut ? [rectOf(house)] : wallsOf(house).map(rectOf),
-  )
+  const walls = houses.flatMap((house) => wallsOf(house).map(rectOf))
   const stops = [
     ...walls,
     ...plan.solids.map(rectOf),
     ...things.filter((thing) => !isLow(thing)).map(rectOf),
   ]
   const glass = houses.flatMap((house) =>
-    house.isShut
-      ? []
-      : wallsOf(house)
-          .filter((wall) => wall.glass)
-          .map(rectOf),
+    wallsOf(house)
+      .filter((wall) => wall.glass)
+      .map(rectOf),
   )
   const isGlass = (one: Rect) =>
     glass.some(

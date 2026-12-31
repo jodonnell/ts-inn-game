@@ -170,44 +170,44 @@ type LookedFor = Readonly<{
   at?: readonly string[]
   often: number
 }>
-const SHOPS = ["gasStation", "chemist", "petrol", "wash", "hotel"]
+const SHOPS = ["gasStation"]
 export const LOOKED_FOR: Partial<Record<LootId, LookedFor>> = {
   soap: {
-    in: ["shelf", "shopCounter", "cupboard", "washer", "trolley"],
+    in: ["shelf", "shopCounter", "cupboard", "trolley"],
     ...{ at: SHOPS, often: 20 },
   },
   comb: {
-    in: ["shelf", "shopCounter", "till", "counter", "reception", "wardrobe"],
+    in: ["shelf", "shopCounter", "till", "wardrobe"],
     ...{ at: SHOPS, often: 16 },
   },
   book: {
-    in: ["suitcases", "bookcase", "desk", "bus", "truckCab", "caravan"],
+    in: ["suitcases", "bus", "truckCab", "caravan"],
     often: 20,
   },
-  blanket: { in: ["car", "van", "truckCab", "caravan", "bed"], often: 6 },
+  blanket: { in: ["car", "van", "truckCab", "caravan"], often: 6 },
   wine: {
     in: [
-      ...["lunchCounter", "counter", "table", "altar"],
+      ...["lunchCounter", "table"],
       ...["shelf", "cupboard", "fridge", "crates"],
     ],
-    ...{ at: ["diner", "dinerKitchen", "hotel", "church"], often: 16 },
+    ...{ at: ["diner", "dinerKitchen"], often: 16 },
   },
   pots: {
     in: [
       ...["oven", "fridge", "crates", "cupboard", "shelf"],
-      ...["lunchCounter", "counter", "table"],
+      ...["lunchCounter", "table"],
     ],
-    ...{ at: ["diner", "dinerKitchen", "hotel", "bakery"], often: 25 },
+    ...{ at: ["diner", "dinerKitchen"], often: 25 },
   },
   // In what was left at the gas station for good, or on the bench beside it
   battery: {
     in: ["car", "van", "workbench"],
-    ...{ at: ["gasStation", "pumps", "scrapyard", "petrol", "row"], often: 12 },
+    ...{ at: ["gasStation", "pumps", "scrapyard"], often: 12 },
   },
   // Among spares for machines
   seal: {
-    in: ["van", "barrels", "crates", "shelf", "washer", "generator"],
-    ...{ at: ["loggers", "bunkhouse", "wash", "fair"], often: 20 },
+    in: ["van", "barrels", "crates", "shelf", "generator"],
+    ...{ at: ["loggers", "bunkhouse", "fair"], often: 20 },
   },
 }
 /** Which of these lie out there only for as long as they are of use at the inn. */

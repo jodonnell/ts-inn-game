@@ -26,17 +26,16 @@ type FindIn =
   | "pram"
 
 const HOLDS: Readonly<Partial<Record<ThingKind, FindIn>>> = {
-  ...{ shelf: "shelf", bookcase: "shelf", counter: "counter" },
-  ...{ reception: "counter", desk: "counter", altar: "counter" },
-  ...{ suitcases: "luggage", trolley: "luggage", basket: "luggage" },
+  ...{ shelf: "shelf" },
+  ...{ suitcases: "luggage", trolley: "luggage" },
   ...{ crates: "crate", barrels: "crate", sack: "crate", barrow: "crate" },
-  ...{ bin: "rubbish", machine: "machine", oven: "machine", washer: "machine" },
-  ...{ popcorn: "machine", generator: "machine", car: "car", van: "car" },
+  ...{ bin: "rubbish", machine: "machine", oven: "machine" },
+  ...{ generator: "machine", car: "car", van: "car" },
   ...{ bus: "car", caravan: "car", table: "table", picnic: "table" },
   ...{ longTable: "table", stall: "counter", kiosk: "counter" },
-  ...{ wardrobe: "wardrobe", bed: "wardrobe", deckchairHouse: "wardrobe" },
+  ...{ wardrobe: "wardrobe" },
   ...{ cupboard: "wardrobe", fridge: "shelf", till: "till" },
-  ...{ coffin: "coffin", pram: "pram" },
+  ...{ pram: "pram" },
   ...{ lunchCounter: "counter", pies: "shelf", shopCounter: "counter" },
   ...{ workbench: "counter", dumpster: "rubbish", jukebox: "machine" },
   ...{ iceBox: "machine", truckCab: "car", ambulance: "car" },

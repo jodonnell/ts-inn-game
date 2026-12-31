@@ -1,9 +1,9 @@
 import type { ThingKind } from "@/src/outside/town/sim/map/kinds"
 import { COLORFUL, PAINT, pick, WARM, type Tools } from "./building"
 import type { Vec } from "./mason"
-import { suitcase, wheelAt, type Make } from "./streetThings"
+import { wheelAt, type Make } from "./streetThings"
 
-/* What there is one of, or few: of the fair, the station, the playground and the petrol station. */
+/* What there is one of, or few: of the fair, the playground and the roads. */
 
 const P = PAINT
 
@@ -100,108 +100,6 @@ export const carouselOf = (tools: Tools, r: number) => {
 }
 
 export const BIG_THINGS: Readonly<Partial<Record<ThingKind, Make>>> = {
-  train(tools, w, d) {
-    const { m, shine, sign } = tools
-    const many = 3
-    const long = w / many
-    for (let i = 0; i < many; i += 1)
-      m.at({ x: (i - 1) * long }, () => {
-        const color = 0x3f7466
-        m.with({ gloss: 0.7 }, () => {
-          m.box([0, 0.3, 0], [long - 0.35, 0.95, d - 0.3], color, {
-            soft: 0.06,
-          })
-          m.box([0, 1.25, 0], [long - 0.35, 0.95, d - 0.3], P.cream, {
-            soft: 0.06,
-          })
-          m.box([0, 2.2, 0], [long - 0.2, 0.28, d - 0.1], 0x55606c, {
-            soft: 0.13,
-          })
-        })
-        m.box([0, 0.06, 0], [long, 0.2, d - 0.8], P.iron)
-        const isLit = i !== 1
-        for (let by = 0; by < 7; by += 1) {
-          const x = (by - 3) * 1.36
-          if (by === 3) {
-            m.with({ glow: isLit ? 0.8 : 0 }, () =>
-              m.box(
-                [x, 0.36, d / 2 - 0.14],
-                [0.9, 1.7, 0.04],
-                isLit ? 0xf0b060 : 0x20222e,
-                { soft: 0 },
-              ),
-            )
-            continue
-          }
-          m.with({ glow: isLit ? 1 : 0, gloss: 0.8 }, () =>
-            m.box(
-              [x, 1.36, d / 2 - 0.14],
-              [0.96, 0.62, 0.04],
-              isLit ? 0xffcf88 : 0x2c3654,
-              { soft: 0 },
-            ),
-          )
-        }
-        if (isLit) shine([0, 1.4, d / 2 + 0.7], WARM, 1.2, 5)
-        if (i === 0) suitcase(tools, [0, 0.4, d / 2], P.red, { turn: 0.2 })
-      })
-    sign(
-      {
-        text: {
-          en: "ALL STATIONS TO ELSEWHERE",
-          es: "TODAS LAS PARADAS HASTA OTRA PARTE",
-        },
-        ink: "#f4e6c0",
-        font: "plain",
-      },
-      ...([
-        [-long, 0.78, d / 2 - 0.13],
-        [5.4, 0.26],
-      ] as const),
-    )
-  },
-  wheel(tools, w, d) {
-    // Its stand: the wheel turns on its own, see scene.ts.
-    const { m, shine } = tools
-    for (const z of [-d / 2 + 0.2, d / 2 - 0.2]) {
-      m.rod(
-        [
-          [-2.6, 0, z],
-          [0, 6.4, z * 0.7],
-          [2.6, 0, z],
-        ],
-        0.16,
-        0xf0e2c4,
-        7,
-      )
-      m.rod(
-        [
-          [-1.4, 3, z * 0.85],
-          [1.4, 3, z * 0.85],
-        ],
-        0.08,
-        0xf0e2c4,
-        5,
-      )
-    }
-    m.rod(
-      [
-        [0, 6.4, -d / 2],
-        [0, 6.4, d / 2],
-      ],
-      0.2,
-      P.brass,
-      9,
-    )
-    m.with({ layer: "planks" }, () =>
-      m.box([0, 0, d / 2 - 0.4], [4.4, 0.24, 0.8], 0xa87a48),
-    )
-    m.box([-3.6, 0, 0.3], [1.1, 1.5, 1], 0xd8584a, { soft: 0.05 })
-    m.box([-3.6, 1.5, 0.3], [1.3, 0.14, 1.2], P.cream, { soft: 0.04 })
-    shine([0, 2.4, d / 2 + 0.6], 0xffc070, 1.7, 8, { isUnseen: true })
-    shine([-w * 0.35, 2.4, d / 2 + 0.6], 0xff8a6a, 1, 6, { isUnseen: true })
-    shine([w * 0.35, 2.4, d / 2 + 0.6], 0x8ad0ff, 1, 6, { isUnseen: true })
-  },
   carousel({ m, shine }, w) {
     m.with({ layer: "slabs" }, () =>
       m.lathe(
@@ -382,31 +280,6 @@ export const BIG_THINGS: Readonly<Partial<Record<ThingKind, Make>>> = {
     )
     shine([w * 0.3, 0.9, d / 2 + 0.2], 0x6aff8a, 0.5, 2, { channel: "dying" })
   },
-  pump(tools, w, d) {
-    const { m, shine } = tools
-    m.with({ layer: "slabs" }, () =>
-      m.box([0, 0, 0], [w + 0.3, 0.14, d + 0.5], 0xb5aeb4),
-    )
-    m.with({ gloss: 0.8 }, () => {
-      m.box([0, 0.14, 0], [w * 0.82, 1.1, d * 0.6], P.red, { soft: 0.1 })
-      m.box([0, 0.72, d * 0.3], [w * 0.6, 0.34, 0.04], P.cream, { soft: 0.02 })
-    })
-    m.with({ glow: 1.7 }, () =>
-      m.ball([0, 1.46, 0], [0.24, 0.24, 0.14], 0xfff2cc, 12, 7),
-    )
-    m.rod(
-      [
-        [w * 0.4, 0.95, 0.1],
-        [w * 0.62, 0.4, 0.2],
-        [w * 0.5, 0.2, 0.3],
-        [w * 0.44, 0.7, 0.24],
-      ],
-      0.035,
-      P.rubber,
-      5,
-    )
-    shine([0, 1.5, 0.3], 0xfff0c4, 0.8, 4)
-  },
   slide({ m }, w, d) {
     m.with({ gloss: 1 }, () =>
       m.patch(
@@ -569,117 +442,5 @@ export const BIG_THINGS: Readonly<Partial<Record<ThingKind, Make>>> = {
       P.blue,
       9,
     )
-  },
-  board({ m }, w, d) {
-    // The diving board, over nothing
-    const [long, turn] = w > d ? [w, 0] : [d, 1]
-    m.at({ turn }, () => {
-      m.rod(
-        [
-          [-0.4, 0, -0.3],
-          [-0.2, 1.4, -0.3],
-        ],
-        0.05,
-        P.steel,
-      )
-      m.rod(
-        [
-          [-0.4, 0, 0.3],
-          [-0.2, 1.4, 0.3],
-        ],
-        0.05,
-        P.steel,
-      )
-      for (let i = 1; i < 6; i += 1)
-        m.rod(
-          [
-            [-0.4 + i * 0.03, i * 0.24, -0.3],
-            [-0.4 + i * 0.03, i * 0.24, 0.3],
-          ],
-          0.025,
-          P.steel,
-          4,
-        )
-      m.box([-long * 0.6, 1.4, 0], [2.4, 0.08, 0.5], 0x5aa6b4, { soft: 0.02 })
-    })
-  },
-  deckchairHouse({ m, shine, sign }, w, d, seed) {
-    // The one who stayed: a house of deckchairs, with a garden, a flag and rules.
-    for (let i = 0; i < 6; i += 1) {
-      const x = -w / 2 + 0.25 + i * ((w - 0.5) / 5)
-      const [one, two] = pick(
-        [
-          [P.red, P.cream],
-          [P.blue, P.cream],
-          [P.yellow, P.green],
-          [P.teal, P.cream],
-        ],
-        seed + i,
-      )
-      for (let by = 0; by < 5; by += 1) {
-        const [s, t] = [by / 5, (by + 1) / 5]
-        const on = (share: number, side: number): Vec => [
-          x + side * 0.26,
-          0.05 + share * 1.75,
-          d / 2 - 0.3 - share * 0.3,
-        ]
-        m.patch([on(s, -1), on(s, 1), on(t, 1), on(t, -1)], by % 2 ? one : two)
-      }
-      m.rod(
-        [
-          [x - 0.27, 0, d / 2 - 0.28],
-          [x - 0.27, 1.86, d / 2 - 0.62],
-        ],
-        0.03,
-        P.pale,
-        4,
-      )
-    }
-    for (let i = 0; i < 4; i += 1) {
-      const own = pick([P.red, P.teal, P.yellow, P.blue], seed + i)
-      m.box(
-        [w / 2 - 0.1, 0.05, -d / 2 + 0.35 + i * 0.6],
-        [0.08, 1.6, 0.56],
-        own,
-        { soft: 0.02 },
-      )
-      m.box(
-        [0, 1.72 + i * 0.03, -d / 2 + 0.35 + i * 0.52],
-        [w, 0.05, 0.56],
-        i % 2 ? P.cream : own,
-        { soft: 0.02 },
-      )
-    }
-    m.with({ glow: 1.1 }, () =>
-      m.box([0.5, 0.1, d / 2 - 0.26], [0.6, 1.25, 0.03], 0xffb860, { soft: 0 }),
-    )
-    m.rod(
-      [
-        [-w / 2, 0, -d / 2],
-        [-w / 2, 3.2, -d / 2],
-      ],
-      0.04,
-      P.pale,
-    )
-    m.cloth(
-      [-w / 2 + 0.04, 3.1, -d / 2],
-      [-w / 2 + 1.1, 3.05, -d / 2],
-      0.6,
-      P.teal,
-      P.cream,
-    )
-    sign(
-      {
-        text: { en: "NO VACANCIES", es: "COMPLETO" },
-        ink: "#7a2a24",
-        board: "#f4e6c4",
-        font: "hand",
-      },
-      ...([
-        [-0.6, 0.95, d / 2 - 0.2],
-        [1.1, 0.34],
-      ] as const),
-    )
-    shine([0.5, 1, d / 2 + 0.4], 0xffb050, 1.4, 5)
   },
 }

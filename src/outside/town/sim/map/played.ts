@@ -19,17 +19,15 @@ const dangerOf = (danger: number) => Math.min(4, Math.max(1, danger)) as Danger
 
 const wallsIn = ({ houses }: Plan): readonly TownThing[] =>
   houses.flatMap((house) =>
-    (house.isShut ? [house] : wallsOf(house)).map(
-      (piece: Piece & Readonly<{ glass?: true }>) => ({
-        ...{ ...rectOf(piece), kind: "wall" },
-        ...(piece.glass && { glass: true as const }),
-      }),
-    ),
+    wallsOf(house).map((piece: Piece & Readonly<{ glass?: true }>) => ({
+      ...{ ...rectOf(piece), kind: "wall" },
+      ...(piece.glass && { glass: true as const }),
+    })),
   )
 
 const buildingsIn = ({ houses }: Plan): TownMap["buildings"] =>
   houses
-    .filter(({ isShut, isRoof }) => !isShut && !isRoof)
+    .filter(({ isRoof }) => !isRoof)
     .map((house) => ({
       ...{ id: house.id, area: rectOf(house) },
       doorways: house.openings

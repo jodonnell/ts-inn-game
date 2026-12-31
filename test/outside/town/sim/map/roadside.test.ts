@@ -182,12 +182,7 @@ describe("the roadside town", () => {
     const all = [
       ...town.things,
       ...ROADSIDE.houses.flatMap((house) =>
-        house.isShut
-          ? [{ ...house, kind: house.id }]
-          : wallsOf(house).map((wall) => ({
-              ...wall,
-              kind: `${house.id} wall`,
-            })),
+        wallsOf(house).map((wall) => ({ ...wall, kind: `${house.id} wall` })),
       ),
     ]
     all.forEach((one, i) => {
