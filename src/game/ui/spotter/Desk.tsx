@@ -1,4 +1,4 @@
-import { useRef, useState } from "react"
+import { useLayoutEffect, useRef, useState } from "react"
 import { DRONE, type Drone } from "@/src/game/sim/spotter/drone"
 import { GADGETS, gadgetAt, NAMES } from "@/src/game/sim/spotter/places"
 import { isVital, neededIn, seenIn } from "@/src/game/sim/spotter/scouting"
@@ -12,9 +12,10 @@ import { mapOf } from "@/src/outside/town/sim/theMap"
 import type { StreetPlaying } from "@/src/outside/town/ui/StreetYardHud"
 import { clockText } from "@/src/outside/town/ui/townHud"
 import type { ScreenPoint } from "@/src/shared/render/camera"
-import { middleOf, type Point } from "@/src/shared/sim/places"
+import { middleOf, type Point, type Rect } from "@/src/shared/sim/places"
 import { useEachPicture } from "@/src/shared/ui/pictures"
-import { LOOT_WORDS, SHIFT_WORDS } from "./words"
+import { laidOut, shownAt, type Label } from "./placing"
+import { lootText, SHIFT_WORDS } from "./words"
 
 /* What who flies the drone has over its picture: names of places, their friend, and how high it is. */
 
@@ -25,6 +26,16 @@ const PLACES = BLOCKS.map(({ id, area }) => ({
 }))
 /** So near to the edge of the window the friend is shown who is beyond it, in pixels. */
 const EDGE = 34
+
+/** What lies over the picture, and would hide the walker. */
+const COVERS =
+  ".lock-pad, .refuge-needs, .helper-says, .spotter-desk :is(.tells, .keys, .orders, .ring)"
+/** So much room each mark has to itself, in pixels. */
+const ROOM = 26
+const roomAt = ({ x, y }: ScreenPoint, height = ROOM): Rect => ({
+  ...{ x: x - ROOM / 2, y: y - ROOM / 2 },
+  ...{ width: ROOM, height },
+})
 
 /** With so few seconds of air left it is time to be home. */
 const SHORT = 45
@@ -95,23 +106,59 @@ export const Desk = ({
   const friend = useRef<HTMLElement>(null)
   const traps = useRef<(HTMLElement | null)[]>([])
   const slow = useRef<HTMLElement>(null)
+  const covers = useRef<readonly Rect[]>([])
+  /** How large each text is, by the element that has it. */
+  const sizes = useRef(new Map<HTMLElement, Omit<Label, "id" | "x" | "y">>())
+  const sizeOf = (element: HTMLElement) => {
+    const known = sizes.current.get(element)
+    if (known) return known
+    const { offsetWidth: width, offsetHeight: height } = element
+    sizes.current.set(element, { width, height })
+    return { width, height }
+  }
+  // Only when something of it is another: asking for it in each picture would be slow.
+  useLayoutEffect(() => {
+    sizes.current.clear()
+    covers.current = [...document.querySelectorAll(COVERS)].map((each) => {
+      const { x, y, width, height } = each.getBoundingClientRect()
+      return { x, y, width, height }
+    })
+  })
   useEachPicture(pictures, ({ toScreen, placeOf, size }) => {
     const { yard: shown, hunt: goes } = now()
     const { map } = shown
-    PLACES.forEach(({ id, middle }, i) =>
-      put(names.current.get(id), toScreen(onGround(toWorld(map, i, middle)))),
-    )
+    /** What none of the words may cover. */
+    const marks: Rect[] = []
+    /** The words, with how much each matters: the least first. */
+    const words: (Label &
+      Readonly<{ sign: HTMLElement; rank: number; isKept?: boolean }>)[] = []
+    PLACES.forEach(({ id, middle }, i) => {
+      const sign = names.current.get(id)
+      const at = toScreen(onGround(toWorld(map, i, middle)))
+      if (sign) words.push({ ...{ id, sign, rank: 1 }, ...at, ...sizeOf(sign) })
+    })
     GADGETS.forEach(({ id }, i) =>
       put(spots.current.get(id), toScreen(onGround(gadgetAt(map, i)))),
     )
     for (const each of mapOf(map).spots) {
       const sign = things.current.get(each.id)
       if (!sign) continue
-      const at = middleOf(each)
-      put(sign, toScreen(onGround(at)))
+      const place = middleOf(each)
+      const at = toScreen(onGround(place))
+      const far = farBetween(place, goes.drone)
       // All that is in there is only read from right over it.
-      sign.dataset.under =
-        farBetween(at, goes.drone) < DRONE.searches ? "yes" : "no"
+      const under = far < DRONE.searches ? "yes" : "no"
+      if (sign.dataset.under !== under) sizes.current.delete(sign)
+      sign.dataset.under = under
+      if (!sign.dataset.known) {
+        put(sign, at)
+        continue
+      }
+      const isKept = sign.dataset.vital !== undefined
+      words.push({
+        ...{ id: each.id, sign, isKept, ...at, ...sizeOf(sign) },
+        rank: isKept ? 0 : 2 + far,
+      })
     }
     for (const id of HUNTER_IDS) {
       const sign = hunters.current.get(id)
@@ -120,7 +167,9 @@ export const Desk = ({
       const place = foe && (placeOf(id) ?? onGround(foe))
       sign.hidden = !place
       if (!place) continue
-      put(sign, toScreen({ ...place, y: 2.6 }))
+      const at = toScreen({ ...place, y: 2.6 })
+      put(sign, at)
+      marks.push(roomAt(at))
       const isAfter = foe.mind?.mood === "chases" || foe.mind?.mood === "seeks"
       sign.dataset.after = isAfter ? "yes" : "no"
     }
@@ -129,17 +178,32 @@ export const Desk = ({
     )
     if (slow.current) {
       slow.current.hidden = !goes.slow
-      if (goes.slow)
-        put(slow.current, toScreen({ ...onGround(goes.slow), y: 3.2 }))
+      if (goes.slow) {
+        const at = toScreen({ ...onGround(goes.slow), y: 3.2 })
+        put(slow.current, at)
+        marks.push(roomAt(at))
+      }
     }
-    const at = placeOf(walkerOf(now()))
-    if (!at) return
-    const { x, y } = toScreen({ ...at, y: 2.4 })
-    const within = (value: number, most: number) =>
-      Math.max(EDGE, Math.min(most - EDGE, value))
-    put(friend.current, {
-      ...{ x: within(x, size.width), y: within(y, size.height) },
-    })
+    const walker = placeOf(walkerOf(now()))
+    if (walker && friend.current) {
+      const at = toScreen({ ...walker, y: 2.4 })
+      const { turn, ...seen } = shownAt(at, size, covers.current, EDGE)
+      put(friend.current, seen)
+      friend.current.dataset.isAway = turn === null ? "no" : "yes"
+      // It points down by itself.
+      const by = turn === null ? 0 : turn - Math.PI / 2
+      friend.current.style.setProperty("--turn", `${by.toFixed(2)}rad`)
+      // Down to their feet
+      const feet = toScreen({ ...walker, y: 0 })
+      marks.push(roomAt(seen, turn === null ? ROOM + feet.y - at.y : ROOM))
+    }
+    const all = words.toSorted((one, other) => one.rank - other.rank)
+    const moves = laidOut(all, marks)
+    for (const { id, sign, x, y, isKept } of all) {
+      const by = moves.get(id) ?? null
+      put(sign, { x, y: y + (by ?? 0) })
+      sign.dataset.isFolded = by === null && !isKept ? "yes" : "no"
+    }
   })
   const state = now()
   const { yard, hunt } = state
@@ -158,19 +222,13 @@ export const Desk = ({
     const goesOn = seen.isDone ? "" : hunt.scouts === id ? "searching…" : "?"
     return (
       <>
-        {vital.length > 0 && (
-          <strong>{vital.map((each) => LOOT_WORDS[each]).join(", ")}</strong>
-        )}
+        {vital.length > 0 && <strong>{lootText(vital)}</strong>}
         {needed.length > 0 && (
-          <span className="needed">
-            {needed.map((each) => LOOT_WORDS[each]).join(", ")}
-          </span>
+          <span className="needed">{lootText(needed)}</span>
         )}
         {others.length > 0 && (
           <>
-            <span className="others">
-              {others.map((each) => LOOT_WORDS[each]).join(", ")}
-            </span>
+            <span className="others">{lootText(others)}</span>
             <span className="more">+{others.length}</span>
           </>
         )}
@@ -209,6 +267,7 @@ export const Desk = ({
           <b
             className={id === spot ? "thing near" : "thing"}
             data-known={hunt.known[id] ? true : undefined}
+            data-vital={vitalIn(id).length > 0 ? true : undefined}
             data-is-high={!isLow}
             key={id}
             ref={(element) => void things.current.set(id, element)}
