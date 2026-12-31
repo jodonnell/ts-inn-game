@@ -23,7 +23,7 @@ import { createWords } from "@/src/ui/words"
 import { Lockpad, newsOf } from "./Lockpad"
 import { Desk, heightOf } from "./Desk"
 import type { Says } from "@/src/game/sim/spotter/helper/state"
-import { saidText } from "./words"
+import { createSaying } from "./words"
 import "@/src/ui/ui.css"
 import "./spotter.css"
 
@@ -98,6 +98,7 @@ const createShown = (
   helper: SpotterPlaying["helper"],
 ) => {
   let last: Shown | null = null
+  const saying = createSaying()
   return (): Shown => {
     const state = now()
     const { hunt, yard, refuge } = state
@@ -112,7 +113,9 @@ const createShown = (
     const who = PEOPLE.find((each) => each === its?.talk?.with)
     const says = helper?.says(state)
     const next: Shown = {
-      said: says ? saidText(says, yard.fighters[walkerOf(state)]) : null,
+      said: says
+        ? saying(says, yard.fighters[walkerOf(state)], state.step)
+        : null,
       ...{ flies: isFlying(state, id), friendAte: its?.ate },
       ...{ tells: who, told: who && its?.talk?.line },
       ...{ isOut: refuge.phase === "out", map: yard.map, air: airOf(state) },
