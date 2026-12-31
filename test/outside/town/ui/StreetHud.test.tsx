@@ -16,7 +16,10 @@ import { TOWN } from "@/src/outside/town/sim/theMap"
 import type { Night, StreetState } from "@/src/outside/town/sim/state"
 import { beginStreet } from "@/src/outside/town/sim/stepStreet"
 import { createPictures } from "@/src/shared/ui/pictures"
-import { StreetYardHud } from "@/src/outside/town/ui/StreetYardHud"
+import {
+  StreetYardHud,
+  type StreetPlaying,
+} from "@/src/outside/town/ui/StreetYardHud"
 import { YARD_WORDS } from "@/src/outside/combat/ui/yard/yardWords"
 import type { Call } from "@/src/outside/town/ui/townHud"
 import { TOWN_WORDS, townWordsOf } from "@/src/outside/town/ui/townWords"
@@ -75,6 +78,7 @@ const mount = (
   state: StreetState,
   pictures = createPictures<StreetPicture>(),
   calledFor?: () => Call | null,
+  trip?: StreetPlaying["trip"],
 ) => {
   if (!pictures.latest()) pictures.show(pictureOf(state))
   render(
@@ -82,7 +86,7 @@ const mount = (
       {...{ locale: "en", words: TOY_WORDS }}
       playing={{
         ...{ playerId: "ann", pictures, controls: createToyControls(), pocket },
-        calledFor,
+        ...{ calledFor, trip },
       }}
     />,
   )
@@ -132,6 +136,29 @@ it("shows each as large as the places it takes, in the cells where it lies", () 
     "1 / span 2",
     "3 / span 1",
   ])
+})
+
+describe("on a trip that isn't for the inn", () => {
+  const trip: NonNullable<StreetPlaying["trip"]> = {
+    uses: { ...text.uses, silver: "shiny, and that is all" },
+  }
+  const outOn = (state: StreetState) => mount(state, undefined, undefined, trip)
+
+  it("has no price on anything, nor on all that one carries", () => {
+    mount(out(searching))
+    expect(document.body.textContent).toContain("$")
+    cleanup()
+    outOn(out(searching))
+    expect(thing(text.loot.silver)).not.toBeNull()
+    expect(document.body.innerHTML).not.toContain("$")
+  })
+
+  it("says what a thing is good for there", () => {
+    mark = { side: "there", i: 0 }
+    outOn(out(searching))
+    expect(screen.getByText(trip.uses.silver)).toBeDefined()
+    expect(screen.queryByText(text.uses.silver)).toBeNull()
+  })
 })
 
 describe("dragging", () => {

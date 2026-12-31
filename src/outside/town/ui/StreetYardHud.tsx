@@ -18,7 +18,7 @@ import {
   type Call,
   type StreetHud as StreetHudState,
 } from "./townHud"
-import { TOWN_WORDS } from "./townWords"
+import { TOWN_WORDS, type TripWords } from "./townWords"
 
 /** The street, or any other fight, as one player sees it. */
 export type StreetPlaying = Omit<YardPlaying, "pictures"> &
@@ -30,6 +30,8 @@ export type StreetPlaying = Omit<YardPlaying, "pictures"> &
     calledFor?: () => Call | null
     /** Nothing points home: one has to find it, or be told. */
     isHomeUnmarked?: true
+    /** One isn't out there for the inn. */
+    trip?: TripWords
   }>
 
 type Shown = Readonly<{
@@ -103,7 +105,8 @@ export const StreetYardHud = ({
   ...more
 }: Omit<ComponentProps<typeof YardHud>, "playing" | "street" | "carried"> &
   Readonly<{ playing: StreetPlaying }>) => {
-  const { pictures, playerId, pocket, calledFor, isHomeUnmarked } = playing
+  const { pictures, playerId, pocket, calledFor, isHomeUnmarked, trip } =
+    playing
   const { locale } = more
   const getShown = useMemo(
     () => createShown(pictures, playerId, calledFor),
@@ -118,7 +121,7 @@ export const StreetYardHud = ({
       carried={
         shown && (
           <>
-            <Carried {...{ locale, ...shown }} />
+            <Carried {...{ locale, trip, ...shown }} />
             {shown.call && (
               <p className="town-calls framed-sign" role="status">
                 {TOWN_WORDS[locale].calls[shown.call]}
@@ -133,7 +136,7 @@ export const StreetYardHud = ({
           <>
             <StreetHud
               {...{ locale, pictures, playerId, pocket, hud: shown.hud }}
-              isHomeUnmarked={isHomeUnmarked}
+              {...{ isHomeUnmarked, trip }}
             />
             <Over {...{ pictures, id: playerId }} up={2}>
               <Bar {...{ pictures, kind: "helps", share: pumped }} />

@@ -200,6 +200,12 @@ export type TownWords = Readonly<{
 }> &
   Pick<StoryWords, "wishes" | "isHere" | "isKept" | "gives" | "errands">
 
+/** What is said otherwise on trips that aren't for the inn. Nobody pays for anything there, so nothing has a price. */
+export type TripWords = Readonly<{
+  /** What each thing is good for there. */
+  uses: Readonly<Record<LootId, string>>
+}>
+
 const listOf = (locale: Locale, all: readonly string[]) =>
   new Intl.ListFormat(locale).format(all)
 

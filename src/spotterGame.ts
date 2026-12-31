@@ -30,6 +30,7 @@ import type { SpotterState } from "./game/sim/spotter/state"
 import { nowOf } from "./game/sim/weather"
 import { mountSpotter } from "./game/ui/spotter"
 import { createSounds } from "./game/ui/spotter/sounds"
+import { TRIP } from "./game/ui/spotter/trip"
 import { createControls } from "./session/controls"
 
 declare global {
@@ -195,7 +196,7 @@ export const startSpotter = (reload: () => void, isTest: boolean) => {
       playing: {
         yard: {
           ...shown.playing,
-          isHomeUnmarked: true,
+          ...{ isHomeUnmarked: true, trip: TRIP },
           menu: {
             ...{ role: isHost ? "host" : "guest", onLeave: reload },
             onOpen: gate.shut,
