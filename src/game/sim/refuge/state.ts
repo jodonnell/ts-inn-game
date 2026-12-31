@@ -7,8 +7,8 @@ import type { Made } from "./making"
 import type { Wishes } from "./wishes"
 
 /*
- * A game of its own, to try out what home could be: one room of the diner in which a few people
- * hold out, and need more than one brings them. It knows nothing of the inn, and is never saved.
+ * What home is: one room of the diner in which a few people
+ * hold out, and need more than one brings them. It is never saved.
  */
 
 export const PEOPLE = ["mother", "son", "mechanic", "cook"] as const

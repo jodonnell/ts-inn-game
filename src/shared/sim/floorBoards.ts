@@ -2,7 +2,7 @@ import { randomFrom } from "./random"
 
 /*
  * Where each board goes of a wooden floor. Only numbers, all in tiles, and the same every
- * time. The floors are drawn with them, and some of them are broken: see disrepair.ts.
+ * time. The floors are drawn with them.
  */
 
 /** `look` is from 0 to 1, for its colour and grain. */

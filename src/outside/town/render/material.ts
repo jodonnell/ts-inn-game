@@ -27,7 +27,7 @@ export const CUT = 0.95
 export const INDOORS = 64
 /** So many parts of houses can go away on their own: two for each. */
 const MOST_PARTS = 48
-/** So many can be shown behind the inn and its firs at once. */
+/** So many can be shown behind firs at once. */
 export const MOST_SHOWN = 6
 
 export const createTownUniforms = (
@@ -54,7 +54,7 @@ export const createTownUniforms = (
   uGone: { value: new Float32Array(MOST_PARTS) },
   /** Where this player is: what is between them and the camera gets thin. */
   uHero: { value: new Vector3(-99, 0, -99) },
-  /** Who is behind the inn or a fir, and how far it is thin there: see homeShowing.ts. */
+  /** Who is behind a fir, and how far it is thin there: see showing.ts. */
   uShown: {
     value: Array.from({ length: MOST_SHOWN }, () => new Vector4()),
   },
@@ -114,7 +114,7 @@ const give = (
   uniforms: Partial<TownUniforms>,
 ) => Object.assign(shader.uniforms, uniforms)
 
-/** Has something from the inn, such as who walks there, be in the light of the town. */
+/** Has something else, such as who walks there, be in the light of the town. */
 export const lightInTown = <Any extends Material>(
   material: Any,
   uniforms: TownUniforms,

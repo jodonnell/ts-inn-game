@@ -24,7 +24,7 @@ const isFreeAt = ({ things }: TownMap, { x, y }: Point): boolean =>
 
 const known = new WeakMap<TownMap, readonly Point[]>()
 
-/** The middles of all squares that one can walk to from the inn, worked out once for a map. */
+/** The middles of all squares that one can walk to from home, worked out once for a map. */
 export const reachableIn = (map: TownMap): readonly Point[] => {
   const before = known.get(map)
   if (before) return before

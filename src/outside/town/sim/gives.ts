@@ -4,8 +4,7 @@ import type { Fighter } from "@/src/outside/combat/sim/yard/state"
 import type { Danger, LootId, Spot, TownMap } from "./place"
 
 /*
- * What the street and the inn give each other, all in one place: what is found outside, and
- * what it is good for at home, and what the inn gives for the night.
+ * What is found outside, all in one place, and where it lies.
  */
 
 /** How rare something is: it has a colour by that, and takes the longer to be uncovered. */
@@ -30,17 +29,17 @@ export const FOUND: Readonly<Record<LootId, Found>> = {
     ...{ rarity: "odd", size: 4, worth: 200 },
     lies: { 1: 0, 2: 0, 3: 0, 4: 0 },
   },
-  /** A box of it is a day for everybody: see portions.ts in src/game/sim. */
+  /** A box of it is a day for everybody. */
   food: {
     ...{ rarity: "uncommon", size: 2, worth: 45 },
     lies: { 1: 0, 2: 0, 3: 0, 4: 0 },
   },
-  /** Bottles of it, which the guests drink in a day. */
+  /** Bottles of it, for a day */
   water: {
     ...{ rarity: "uncommon", size: 2, worth: 40 },
     lies: { 1: 0, 2: 0, 3: 0, 4: 0 },
   },
-  /** The generator of the inn burns it. It comes out of a pump. */
+  /** A generator burns it. It comes out of a pump. */
   fuel: {
     ...{ rarity: "rare", size: 4, worth: 80 },
     lies: { 1: 0, 2: 0, 3: 0, 4: 0 },
@@ -50,7 +49,7 @@ export const FOUND: Readonly<Record<LootId, Found>> = {
     ...{ rarity: "uncommon", size: 2, worth: 30 },
     lies: { 1: 0, 2: 0, 3: 0, 4: 0 },
   },
-  /** Gets a guest well who is ill, and who pays for it. */
+  /** Gets somebody well who is ill. */
   medicine: {
     ...{ rarity: "rare", size: 1, worth: 90 },
     lies: { 1: 1, 2: 1, 3: 2, 4: 3 },
@@ -60,7 +59,7 @@ export const FOUND: Readonly<Record<LootId, Found>> = {
     ...{ rarity: "uncommon", size: 2, worth: 70 },
     lies: { 1: 2, 2: 4, 3: 4, 4: 2 },
   },
-  /** and coffee with it, for which guests pay more. */
+  /** and coffee with it. */
   coffee: {
     ...{ rarity: "rare", size: 1, worth: 50 },
     lies: { 1: 1, 2: 2, 3: 3, 4: 3 },
@@ -84,7 +83,6 @@ export const FOUND: Readonly<Record<LootId, Found>> = {
     ...{ rarity: "common", size: 2, worth: 20 },
     lies: { 1: 9, 2: 9, 3: 5, 4: 2 },
   },
-  /** It is the inn's as soon as one is home. Guests buy all else: see selling.ts in src/game/sim. */
   money: {
     ...{ rarity: "common", size: 1, worth: 25 },
     lies: { 1: 4, 2: 4, 3: 4, 4: 4 },
@@ -101,7 +99,7 @@ export const FOUND: Readonly<Record<LootId, Found>> = {
     ...{ rarity: "odd", size: 4, worth: 280 },
     lies: { 1: 0, 2: 0, 3: 1, 4: 4 },
   },
-  /** What makes an inn a nice one. Each has places of its own to lie in: see LOOKED_FOR. */
+  /** What makes a home a nice one. Each has places of its own to lie in: see LOOKED_FOR. */
   comb: {
     ...{ rarity: "common", size: 1, worth: 8 },
     lies: { 1: 0, 2: 0, 3: 0, 4: 0 },
@@ -132,7 +130,7 @@ export const FOUND: Readonly<Record<LootId, Found>> = {
     ...{ rarity: "uncommon", size: 2, worth: 25 },
     lies: { 1: 0, 2: 0, 3: 0, 4: 0 },
   },
-  /** For the scrubber, in this order. They lie out there only while it lacks them: see PARTS. */
+  /** For machines. They lie out there only while they are lacked: see PARTS. */
   battery: {
     ...{ rarity: "rare", size: 2, worth: 45 },
     lies: { 1: 0, 2: 0, 3: 0, 4: 0 },
@@ -210,7 +208,7 @@ export const LOOKED_FOR: Partial<Record<LootId, LookedFor>> = {
     ...{ at: ["loggers", "bunkhouse", "fair"], often: 20 },
   },
 }
-/** Which of these lie out there only for as long as they are of use at the inn. */
+/** Which of these lie out there only for as long as they are of use at home. */
 export const PARTS = ["battery", "seal"] as const satisfies readonly LootId[]
 /** Of a hundred things where nobody would look for them, so many are one of these all the same. */
 export const LIES_ANYWHERE = 3

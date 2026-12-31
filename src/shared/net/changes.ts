@@ -1,5 +1,5 @@
 /*
- * What differs between two pieces of plain data, as JSON has them. Little of the inn
+ * What differs between two pieces of plain data, as JSON has them. Little of a game
  * changes from one step to the next, so this is far shorter than all of it.
  */
 

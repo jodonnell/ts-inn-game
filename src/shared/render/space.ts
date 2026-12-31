@@ -1,5 +1,5 @@
 /*
- * The inn in 3D, as three.js has it. One tile is one unit: x is the map's x
+ * The game in 3D, as three.js has it. One tile is one unit: x is the map's x
  * (east), z is its y (south), and y is the height above the floor.
  */
 

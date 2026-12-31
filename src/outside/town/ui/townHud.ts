@@ -82,7 +82,7 @@ const clockIn = (
 /** From how near somebody is told how to shoot. */
 const TELLS = { shoot: 11 * TILE }
 
-/** The keys that are of use now, on a trip that isn't for the inn: see `TripWords`. */
+/** The keys that are of use now: see `TripWords`. */
 export type Tip = "walk" | "shoot"
 /** For so long one is told how to walk, in steps. */
 // Ten seconds, of which the picture is dark for two

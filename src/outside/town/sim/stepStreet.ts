@@ -61,7 +61,7 @@ const cartridgesOf = (kept?: Kept): number =>
   // Rounds that were kept once may know of none for the pistol.
   Math.max(RAID.pistol.starts, kept?.rounds.cartridges ?? 0)
 
-/** A place before the inn's door where nobody stands, if there is one. */
+/** A place before the door of home where nobody stands, if there is one. */
 const startFor = (
   { home: { starts } }: TownMap,
   fighters: Yard["fighters"],
@@ -86,7 +86,7 @@ const startWith = (map: TownMap, players: readonly Goes[]) => {
   return fighters
 }
 
-/** The street as they come out of the inn. */
+/** The street as they come out of it. */
 export const beginStreet = (
   map: TownMap,
   { seed, step, players, places }: Begins,

@@ -22,7 +22,7 @@ type Noise = Readonly<{
   part?: readonly [number, number]
 }>
 
-/** What they are heard by, each by a sound that the inn has. */
+/** What they are heard by. */
 const NOISES: Readonly<Record<Sound | "notices", Noise>> = {
   wheels: { src: rumble, volume: 0.55, rate: 1.7, part: [900, 1250] },
   shuffles: { src: patter, volume: 0.6, rate: 0.62 },

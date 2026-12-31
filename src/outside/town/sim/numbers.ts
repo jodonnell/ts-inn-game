@@ -32,7 +32,7 @@ export const NIGHT = {
     ...{ near: 20 * TILE, far: 34 * TILE },
     /** The same as a night begins, */
     begins: { near: 22 * TILE, far: 34 * TILE },
-    /** and how near to the inn's door they never come. */
+    /** and how near to the door of home they never come. */
     door: 14 * TILE,
     /** Whoever is further from everybody than this makes room for another one. */
     left: 37 * TILE,

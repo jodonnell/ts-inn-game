@@ -188,7 +188,7 @@ export const createPocket = (
       return
     }
     event.preventDefault()
-    // Neither for the fight nor for the inn.
+    // Not for the fight.
     event.stopImmediatePropagation()
     if (!event.repeat) begin(deed, event.shiftKey)
   }

@@ -8,7 +8,7 @@ import {
 } from "@/src/shared/sim/input"
 import { TURN } from "./geometry"
 
-/** What a player does in a step of a fight, besides walking and holding E as in the inn. */
+/** What a player does in a step of a fight, besides walking and holding E. */
 export type FightInput = Readonly<{
   /** Where they aim: see geometry.ts. */
   aim: number

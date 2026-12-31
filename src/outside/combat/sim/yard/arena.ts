@@ -53,7 +53,7 @@ const thing = (
 })
 
 export const ARENAS = {
-  /** The yard before the inn, whose front is along its north side. */
+  /** A yard before a house, whose front is along its north side. */
   front: {
     size: { width: 24 * TILE, height: 24 * TILE },
     things: [

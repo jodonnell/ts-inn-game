@@ -18,7 +18,7 @@ export type Game<State = AnyState> = Readonly<{
   start: () => void
   stop: () => void
   /**
-   * Whoever holds this window up for long, as building the inn does, calls it now and
+   * Whoever holds this window up for long, as building the town does, calls it now and
    * then meanwhile. Else a friend's window takes this one for gone.
    */
   stillHere?: () => void

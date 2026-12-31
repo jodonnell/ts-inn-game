@@ -183,7 +183,7 @@ export type FightPad = FightDevice &
     /** The ways that the left and the right stick point now. */
     walks: () => number | null
     aims: () => number | null
-    /** Whether the cross is held, which walks at the inn and not here. */
+    /** Whether the cross is held, which walks in a menu and not here. */
     isOnCross: () => boolean
   }>
 

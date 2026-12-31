@@ -6,7 +6,7 @@ import type { Night } from "./state"
 import type { Street } from "./stepStreet"
 import type { TownMap } from "./place"
 
-/* Through the inn's door out of the street. What comes of it is not known here. */
+/* Through the door of home out of the street. What comes of it is not known here. */
 
 export const isInDoor = (
   { door }: TownMap["home"],

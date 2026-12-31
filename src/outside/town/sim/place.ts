@@ -25,7 +25,7 @@ export type LootId =
   | "coffee"
   | "silver"
   | "painting"
-  /** For the inn's kitchen, for its guests to drink, and for its stove. */
+  /** For the kitchen, to drink, and for the stove. */
   | ("food" | "water" | "fuel")
   /** What a kitchen is built with, besides wood and metal */
   | ("burner" | "pots")
@@ -40,7 +40,7 @@ export type LootId =
   /** The odd one, of which there is only one. */
   | "trophy"
 
-/** How dangerous it is, from what is next to the inn to what is furthest from it. */
+/** How dangerous it is, from what is next to home to what is furthest from it. */
 export type Danger = 1 | 2 | 3 | 4
 
 /**
@@ -124,7 +124,7 @@ export type TownMap = Readonly<{
   dens: readonly Den[]
   parts: readonly TownPart[]
   home: Readonly<{
-    /** Whoever is in here is through the inn's door. */
+    /** Whoever is in here is through the door of home. */
     door: Rect
     /** Where players begin, one after another. */
     starts: readonly Point[]

@@ -27,7 +27,7 @@ export const createCurtain = (container: HTMLElement) => {
       sheet.style.opacity = "0"
       setTimeout(() => sheet.remove(), 1000)
     },
-    /** The inn is there in the window, or beyond its edge, where it glows a little. */
+    /** Home is there in the window, or beyond its edge, where it glows a little. */
     showHome(
       { x, y }: Readonly<{ x: number; y: number }>,
       { width, height }: Readonly<{ width: number; height: number }>,

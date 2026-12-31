@@ -5,7 +5,7 @@ import type { ArenaId, MapId } from "./arena"
 
 /*
  * What is going on in the yard, as plain data: whole numbers and no more, as all of the
- * game's state. Places are in the units of the inn's maps, from the yard's north-west corner,
+ * game's state. Places are in the units of all maps, from the yard's north-west corner,
  * ways are as geometry.ts has them, and moments are steps of the game.
  */
 

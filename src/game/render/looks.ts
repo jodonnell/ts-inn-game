@@ -12,7 +12,7 @@ const KNOWN = [
   ...Object.values(COMING_BACK),
 ]
 
-/** Out there everybody looks as they do at the inn. */
+/** What everybody looks like out there. */
 export const LOOKS: Looks = {
   managers: makeManagers,
   // Whoever is known by name is none of those who are out there.

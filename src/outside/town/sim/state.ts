@@ -54,7 +54,7 @@ export type Night = Readonly<{
   /** and for how many they have been: see clock.ts. */
   spent: Readonly<Record<string, number>>
   /**
-   * For how many steps now each has stood in the inn's door. It is missing for who hasn't been
+   * For how many steps now each has stood in the door of home. It is missing for who hasn't been
    * away from it, as it leads home only then.
    */
   leaves: Readonly<Record<string, number>>

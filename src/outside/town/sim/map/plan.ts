@@ -33,7 +33,7 @@ export type Plan = Readonly<{
   twists?: Readonly<{ blocks: readonly Piece[]; from: number }>
   /** People live there, and have long gone through all that is in it. */
   livedIn?: Piece
-  /** Whoever is in here is through the inn's door, */
+  /** Whoever is in here is through the door of home, */
   door: Piece
   /** and here they begin. */
   starts: readonly Readonly<{ x: number; y: number }>[]

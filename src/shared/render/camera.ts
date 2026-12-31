@@ -1,5 +1,5 @@
 /*
- * The camera looks at the inn from the south-east, down at 30 degrees, with no
+ * A camera looks at all from the south-east, down at 30 degrees, with no
  * perspective: things are the same size near and far. So up the screen is
  * north-west on the map, and a square tile looks twice as wide as it is tall.
  */

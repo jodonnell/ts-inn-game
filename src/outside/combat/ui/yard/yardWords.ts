@@ -1,6 +1,6 @@
 import type { Blue } from "@/src/outside/combat/sim/yard/state"
 
-/* All that is said and written in the yard. It is kept apart from the words of the inn. */
+/* All that is said and written in the yard. */
 
 export type LineKind =
   | ("runner" | "spitter" | "last" | "shout")

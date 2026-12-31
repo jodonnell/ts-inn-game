@@ -10,8 +10,8 @@ import type { Night } from "./state"
 import type { Street } from "./stepStreet"
 
 /*
- * The time that each has outdoors on a trip. It stands still in any house and in the inn's
- * door, and never comes back. Whoever has none left is down, and nobody gets them up again.
+ * The time that each has outdoors on a trip. It stands still in any house and in the
+ * door of home, and never comes back. Whoever has none left is down, and nobody gets them up again.
  */
 
 const isIndoors = (map: TownMap, at: Point) =>

@@ -172,7 +172,7 @@ export const createFightControls = (
           pressed.delete(each)
         if (taken.choice === "leave") pressed.delete("roll")
       }
-      // What runs in the inn may shoot here.
+      // What runs elsewhere may shoot here.
       const { runs: _, ...others } = input
       void _
       const runs = runsByPad || keys.held().has("run")

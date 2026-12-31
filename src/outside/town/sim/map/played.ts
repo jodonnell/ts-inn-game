@@ -7,7 +7,7 @@ import { isLow, openTown, pointOf, rectOf, wallsOf, type Town } from "./town"
 
 /*
  * A town as the loop of the nights wants it: see place.ts. Every door is open, as what
- * people at the inn speak of has to be found on any night.
+ * people at home speak of has to be found on any night.
  */
 
 const TILE = 3200
