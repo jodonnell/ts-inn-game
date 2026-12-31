@@ -12,6 +12,7 @@ import { isSeen, lookOf } from "@/src/outside/combat/sim/raid/sight"
 import { RAID_YARD } from "@/src/outside/combat/sim/raid/step"
 import { chance } from "@/src/outside/combat/sim/yard/chance"
 import {
+  along,
   farBetween,
   meets,
   TURN,
@@ -62,9 +63,14 @@ const [STUCK, ASIDE] = [30, 25]
 const [EACH_TILE, SPARE] = [7.5, 500]
 /**
  * What only the drone sees they go round, if it is so near to it and low, as if they were told: so
- * far from a trap, and from the slow one.
+ * far from a trap, and from the slow one. They mind a trap from a bit further.
  */
-const [SHOWS, ROUND, FLEES] = [12 * TILE, 3 * TILE, 6 * TILE]
+const [SHOWS, ROUND, FLEES] = [12 * TILE, 1.2 * TILE, 6 * TILE]
+const MINDS = 4 * TILE
+/** They look for a way past in turns of this, up to half a turn. */
+const [BIT, BITS] = [TURN / 64, 32]
+/** With no way past for so many steps they dare to go right through for so many. */
+const [LINGERS, DARES] = [100, 60]
 /** They get out of the way of the car while it is no further than this. */
 const SEES = 14 * TILE
 /** With somebody after them who is so near they throw smoke, and stay in it while anybody is about. */
@@ -126,18 +132,44 @@ const shownBy = ({ hunt }: SpotterState) => {
   return all.filter(({ at }) => farBetween(at, drone) < SHOWS)
 }
 
-/** That way, or past what is in it. */
-const pastThose = (own: Point, way: number, state: SpotterState): number => {
-  const [first] = shownBy(state)
-    .filter(({ at, by }) => farBetween(own, at) < by)
-    .toSorted(
-      (one, other) => farBetween(own, one.at) - farBetween(own, other.at),
-    )
-  if (!first) return way
-  // From -half a turn to half a turn
-  const off = wayOf(way - wayTo(own, first.at) + TURN / 2) - TURN / 2
-  if (Math.abs(off) > TURN / 4) return way
-  return wayOf(way - off + ((off < 0 ? -1 : 1) * TURN) / 4)
+/** Which way they go round something. */
+type Side = 1 | -1
+/** That way, or past what is in it: on the side given, if there is a way on that. */
+const pastThose = (
+  own: Point,
+  way: number,
+  state: SpotterState,
+  side: Side | null,
+): Readonly<{ way: number; side: Side | null }> => {
+  const those = shownBy(state)
+    .map(({ at, by }) => ({ by, far: farBetween(own, at), to: wayTo(own, at) }))
+    .filter(({ by, far }) => far < Math.max(by, MINDS))
+  if (those.length === 0) return { way, side: null }
+  const isPast = (to: number) =>
+    those.every((each) => {
+      // From -half a turn to half a turn
+      const off = Math.abs(wayOf(to - each.to + TURN / 2) - TURN / 2)
+      if (off >= TURN / 4) return true
+      const beside = each.far * Math.sin((off / TURN) * 2 * Math.PI)
+      return each.far > each.by && beside >= each.by
+    })
+  if (isPast(way)) return { way, side }
+  const { things } = arenaOf("street", 0, state.yard.map)
+  const isOpen = (to: number) => {
+    const by = along(to, TILE)
+    const next = { x: own.x + by.x, y: own.y + by.y }
+    return isPast(to) && meets(own, next, things, radius) === null
+  }
+  const sides: readonly Side[] = side === -1 ? [-1, 1] : [1, -1]
+  const found = sides.flatMap((each) => {
+    const bits = Array.from({ length: BITS }, (_, i) => i + 1)
+    const bit = bits.find((many) => isOpen(wayOf(way + each * many * BIT)))
+    return bit ? [{ bit, side: each, way: wayOf(way + each * bit * BIT) }] : []
+  })
+  const [first] = side
+    ? found
+    : found.toSorted((one, other) => one.bit - other.bit)
+  return first ?? { way, side }
 }
 
 /** Where they were sent, as part of its place: that may be elsewhere later. */
@@ -153,6 +185,8 @@ export const createWalker = (id: string) => {
     ...{ at: { x: 0, y: 0 }, steps: 0 },
   }
   let aside = 0
+  let side: Side | null = null
+  let lingers = { x: 0, y: 0, steps: 0 }
   let says: Says = { line: "waits" }
 
   const cornerOf = (state: SpotterState, block: number): Point =>
@@ -363,11 +397,19 @@ export const createWalker = (id: string) => {
     if (stood.steps > STUCK) {
       stood = { ...stood, steps: 0 }
       aside = ASIDE
+      side = side === null ? null : side === 1 ? -1 : 1
       tried += 2 * STUCK
     }
     if (spot && tried > TRIES) done.add(spot.id)
     const straight = isAtIt ? wayTo(own, at) : wayRound(arena, own, at, radius)
-    const way = pastThose(own, straight ?? wayTo(own, at), state)
+    const isHere = side !== null && farBetween(own, lingers) < THERE
+    lingers = isHere
+      ? { ...lingers, steps: lingers.steps + 1 }
+      : { x: own.x, y: own.y, steps: 0 }
+    const isDaring = lingers.steps % (LINGERS + DARES) >= LINGERS
+    const past = pastThose(own, straight, state, side)
+    const way = isDaring ? straight : past.way
+    side = past.side
     const turned = aside > 0 ? wayOf(way + TURN / 4) : way
     aside = Math.max(0, aside - 1)
     const isHush = Object.values(yard.foes).some(
@@ -403,6 +445,7 @@ export const createWalker = (id: string) => {
       done = new Set()
       sent = goesFor = null
       tried = aside = 0
+      side = null
       says = { line: "waits" }
     },
   }

@@ -4,9 +4,14 @@ import { isDown } from "@/src/game/sim/spotter/drone"
 import { createHelper, withHelper } from "@/src/game/sim/spotter/helper/helper"
 import { hunterAt } from "@/src/game/sim/spotter/hunters"
 import { isHidden } from "@/src/game/sim/spotter/smoke"
+import { boardAt } from "@/src/game/sim/spotter/lock"
 import type { SpotterState } from "@/src/game/sim/spotter/state"
 import { tickSpotter } from "@/src/game/sim/spotter/tick"
-import { farBetween } from "@/src/outside/combat/sim/yard/geometry"
+import {
+  along,
+  farBetween,
+  wayTo,
+} from "@/src/outside/combat/sim/yard/geometry"
 import { CROSSINGS, blockAt } from "@/src/outside/town/sim/map/twisted"
 import { packOf } from "@/src/outside/town/sim/packing"
 import { mapOf } from "@/src/outside/town/sim/theMap"
@@ -118,6 +123,37 @@ describe("a helper who walks", () => {
     expect(
       isCaught(goes({ ...state, hunt: { ...state.hunt, drone: far } })),
     ).toBe(true)
+  })
+
+  it("gets to where a trap that they are told of lies right before it", () => {
+    const start = alone(beginOut())
+    const { p1 } = start.yard.fighters
+    const lock = start.hunt.lock!
+    // Each place of the town, and a trap on the way to where one comes in there
+    const stuck = [1, 2, 3, 4, 5, 6, 7, 8].filter((block) => {
+      const boards = [{ block, isRead: false }]
+      const hunt = { ...start.hunt, lock: { ...lock, boards } }
+      const to = boardAt({ yard: start.yard, hunt }, 0)
+      const [from] = CROSSINGS.toSorted(
+        (one, other) => farBetween(to, one) - farBetween(to, other),
+      )
+      const by = along(wayTo(to, from), 3 * TILE)
+      const trap = { x: to.x + by.x, y: to.y + by.y }
+      const helper = createHelper("p1")
+      const state = {
+        ...start,
+        yard: { ...start.yard, fighters: { p1: { ...p1, ...from } } },
+        hunt: {
+          ...start.hunt,
+          ...{ traps: [trap], drone: { ...start.hunt.drone, ...trap } },
+        },
+      }
+      helper.send(to, state)
+      const isThere = ({ yard }: SpotterState) =>
+        farBetween(yard.fighters.p1, to) < 2 * TILE
+      return !isThere(played(state, [helper], isThere, 500))
+    })
+    expect(stuck).toEqual([])
   })
 
   it("reads what is painted on the way home, and waits before the door", () => {
