@@ -21,18 +21,9 @@ const MENU: Readonly<Record<MenuWordId, string>> = {
   leaveGame: "Leave the game",
   menu: "Menu",
   move: "Walk",
-  musicOff: "Music: off",
-  musicOn: "Music: on",
-  musicQuiet: "Music: quiet",
   openMenu: "Open the menu",
   or: "or",
-  paused:
-    "The game is paused. It's saved, so you can leave and go on another time.",
-  pausedUnsaved:
-    "The game is paused. It can't be saved in this browser, so leaving ends it.",
   run: "Run",
-  stopsForBoth:
-    "Your friend can't play on without you. It's saved, so you can host it again another time.",
   work: "Clean and fix",
   zoom: "Zoom (or mouse wheel)",
 }
@@ -40,7 +31,5 @@ const MENU: Readonly<Record<MenuWordId, string>> = {
 /** What the menu over the game says. */
 export const MENU_WORDS: MenuWords = {
   menu: (id) => MENU[id],
-  lost: () =>
-    "The other player has gone quiet, so the game has stopped. It goes on by itself once they are back.",
   hold: () => "Hold",
 }

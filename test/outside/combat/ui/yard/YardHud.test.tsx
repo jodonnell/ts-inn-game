@@ -29,7 +29,7 @@ const mount = (yard: Yard, { now = 1 } = {}) => {
       words={TOY_WORDS}
       playing={{
         ...{ playerId: "ann", pictures, controls: createToyControls() },
-        menu: { role: "alone", onLeave: null, onOpen },
+        menu: { role: "host", onLeave() {}, onOpen },
       }}
     />,
   )

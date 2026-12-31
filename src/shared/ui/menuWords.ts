@@ -17,23 +17,15 @@ export type MenuWordId =
   | "leaveGame"
   | "menu"
   | "move"
-  | "musicOff"
-  | "musicOn"
-  | "musicQuiet"
   | "openMenu"
   | "or"
-  | "paused"
-  | "pausedUnsaved"
   | "run"
-  | "stopsForBoth"
   | "work"
   | "zoom"
 
 /** The words for the menu over a game: whoever shows it has them. */
 export type MenuWords = Readonly<{
   menu: (id: MenuWordId) => string
-  /** The other player is gone. */
-  lost: () => string
   /** Hold a key down. */
   hold: () => string
 }>

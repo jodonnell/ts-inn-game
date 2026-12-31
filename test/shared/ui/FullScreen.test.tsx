@@ -93,7 +93,6 @@ describe("the button for the full screen", () => {
       <GameMenu
         {...{ words, controls }}
         menu={{ role: "host", onLeave() {}, onOpen() {} }}
-        isLost={false}
         onClose={() => {}}
       />,
     )

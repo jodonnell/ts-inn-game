@@ -41,13 +41,7 @@ const Game = ({ menu, controls, canOpen }: Shown) => {
       >
         menu
       </button>
-      {isOpen && (
-        <GameMenu
-          {...{ words, controls, menu }}
-          isLost={false}
-          onClose={close}
-        />
-      )}
+      {isOpen && <GameMenu {...{ words, controls, menu }} onClose={close} />}
     </>
   )
 }

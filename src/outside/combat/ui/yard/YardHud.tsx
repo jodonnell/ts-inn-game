@@ -9,7 +9,6 @@ import {
 } from "react"
 import type { YardPicture } from "@/src/outside/combat/render/yard/picture"
 import type { MenuControls } from "@/src/shared/session/devices"
-import type { FriendNews } from "@/src/shared/session/room"
 import type { Yard } from "@/src/outside/combat/sim/yard/state"
 import { YARD } from "@/src/outside/combat/sim/yard/numbers"
 import {
@@ -35,8 +34,6 @@ export type YardPlaying = Readonly<{
   playerId: string
   pictures: YardPictures
   controls: MenuControls
-  friend?: string | null
-  news?: FriendNews | null
   menu?: GameMenuOptions
 }>
 
@@ -86,17 +83,15 @@ type YardHudProps = Readonly<{
   street?: (() => ReactNode) | null
   /** What is under the hearts, for one who carries something */
   carried?: ReactNode
-  isLost?: boolean
   onMenu?: (isOpen: boolean) => void
 }>
 
 /** Everything over a fight: hearts, rounds, what the guests mumble, and what to do. */
 export const YardHud = ({
   words,
-  playing: { playerId, pictures, controls, friend, menu },
+  playing: { playerId, pictures, controls, menu },
   street = null,
   carried,
-  isLost = false,
   onMenu,
 }: YardHudProps) => {
   const text = YARD_WORDS
@@ -159,7 +154,7 @@ export const YardHud = ({
           {carried}
           {hud.friend && (
             <span className="yard-friend framed-sign">
-              {friend || text.friend}{" "}
+              {text.friend}{" "}
               <Hearts
                 {...{ left: hud.friend.hearts, most: hud.friend.most }}
                 blue={hud.friend.blue}
@@ -265,7 +260,7 @@ export const YardHud = ({
         )}
       </div>
       {menu && isOpen && (
-        <GameMenu {...{ words, controls, menu, isLost }} onClose={close} />
+        <GameMenu {...{ words, controls, menu }} onClose={close} />
       )}
     </>
   )
