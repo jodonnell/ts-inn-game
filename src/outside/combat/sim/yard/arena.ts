@@ -9,7 +9,7 @@ import type { FoeKind } from "./state"
 
 const TILE = 3200
 
-export type ThingKind = "well" | "crate" | "crates" | "cart" | "tree" | "trunk"
+type ThingKind = "well" | "crate" | "crates" | "cart" | "tree" | "trunk"
 
 /** Something to take cover behind. Nobody and nothing gets through it. */
 export type Thing = Rect & Readonly<{ kind: ThingKind }>

@@ -26,7 +26,7 @@ export const CUT = 0.95
 /** What the ground is in houses has so much more: see ground.ts. */
 export const INDOORS = 64
 /** So many parts of houses can go away on their own: two for each. */
-export const MOST_PARTS = 48
+const MOST_PARTS = 48
 /** So many can be shown behind the inn and its firs at once. */
 export const MOST_SHOWN = 6
 

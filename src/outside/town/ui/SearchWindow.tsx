@@ -140,10 +140,7 @@ const Mouse = () => (
   </svg>
 )
 
-export const Key = ({
-  name,
-  does,
-}: Readonly<{ name: string; does: string }>) => (
+const Key = ({ name, does }: Readonly<{ name: string; does: string }>) => (
   <span>
     <kbd>{name}</kbd> {does}
   </span>

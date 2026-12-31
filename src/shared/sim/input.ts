@@ -5,7 +5,7 @@ export type Direction = -1 | 0 | 1
  * How a player is away whose window is gone: they may come back any moment, or
  * they have left or been waited for long enough. See away.ts.
  */
-export type Away = "briefly" | "forGood"
+type Away = "briefly" | "forGood"
 
 /** What one player does in one step. */
 export type PlayerInput = Readonly<{

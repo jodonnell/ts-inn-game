@@ -375,7 +375,7 @@ const placesFor = (
  * The street with all in it having the hearts and the pistol of the yard, rounds without end
  * and all the time in the world: for what takes longer to find out than a player lives.
  */
-export const spared = ({ yard, night }: Street): Street => {
+const spared = ({ yard, night }: Street): Street => {
   const { hearts } = YARD.fighter
   const { rounds } = YARD.pistol
   const each = Object.entries(yard.fighters).map(([id, own]) => {

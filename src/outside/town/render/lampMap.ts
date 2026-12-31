@@ -33,7 +33,7 @@ export type Lamp = Readonly<{
 }>
 
 /** So many spots a tile has each way. */
-export const FINE = 4
+const FINE = 4
 export const MAPS = 3
 /** Up to so high a lamp can be told apart in a puddle. */
 export const HIGHEST = 8

@@ -22,7 +22,7 @@ export type Rounds = Readonly<{
   nails: number
 }>
 export const NO_ROUNDS: Rounds = { cartridges: 0, shells: 0, nails: 0 }
-export const hasRounds = ({ cartridges, shells, nails }: Rounds) =>
+const hasRounds = ({ cartridges, shells, nails }: Rounds) =>
   cartridges + shells + nails > 0
 
 /** With the rounds that are in no weapon. */

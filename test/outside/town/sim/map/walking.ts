@@ -54,16 +54,6 @@ export const walkedFrom = (arena: Arena, from: Point, radius: number) => {
   }
 }
 
-/** Whether somebody this big can stand there. */
-export const isFree = (arena: Arena, at: Point, radius: number) =>
-  arena.things.every(
-    ({ x, y, width, height }) =>
-      at.x <= x - radius ||
-      at.y <= y - radius ||
-      at.x >= x + width + radius ||
-      at.y >= y + height + radius,
-  )
-
 /** Walks by `wayOf` until they are near a place. How many steps it took, or null. */
 export const walks = (
   arena: Arena,

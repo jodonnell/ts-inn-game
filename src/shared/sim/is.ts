@@ -8,9 +8,9 @@ export type Is<T> = (data: unknown) => data is T
 export type Fields<T> = { readonly [K in keyof T]-?: Is<T[K]> }
 
 /** More players, guests, mud or payments than any game gets to. */
-export const MOST_IN_LIST = 5000
+const MOST_IN_LIST = 5000
 /** Years of play */
-export const MOST_STEPS = 2 ** 40
+const MOST_STEPS = 2 ** 40
 const LONGEST_ID = 64
 
 export const isRecord = (data: unknown): data is Record<string, unknown> =>
@@ -40,8 +40,7 @@ export const maybe =
   (data): data is T | undefined =>
     data === undefined || is(data)
 
-export const isWhole: Is<number> = (data): data is number =>
-  Number.isInteger(data)
+const isWhole: Is<number> = (data): data is number => Number.isInteger(data)
 
 /** One of which something more is so. */
 export const where =

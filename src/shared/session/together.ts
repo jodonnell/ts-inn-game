@@ -36,7 +36,7 @@ const MOST_WAITING_BYTES = 2048
  * How long a player whose link was lost has their place, and the key they carry,
  * for them alone. It takes them a moment to reload the page and press Join.
  */
-export const KEPT_MS = 60_000
+const KEPT_MS = 60_000
 
 /** Warns once. Else a mistake in the checks would leave no trace. */
 const createRefusal = () => {

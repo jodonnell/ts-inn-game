@@ -27,7 +27,7 @@ const PLACE = { x: isFar, y: isFar }
 const MOST = 500
 
 /** Each by an id, whatever that is. */
-export const listed =
+const listed =
   <T>(is: Is<T>): Is<Readonly<Record<string, T>>> =>
   (data): data is Readonly<Record<string, T>> => {
     if (!isRecord(data)) return false
@@ -35,7 +35,7 @@ export const listed =
     return all.length <= MOST && all.every(([id, each]) => isId(id) && is(each))
   }
 
-export const isLoot: Is<LootId> = keyOf(FOUND)
+const isLoot: Is<LootId> = keyOf(FOUND)
 const isPack: Is<Pack> = listOf(
   recordOf<Packed>({
     ...{ what: isLoot, x: whole(0, MOST), y: whole(0, MOST) },

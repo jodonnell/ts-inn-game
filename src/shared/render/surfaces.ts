@@ -140,8 +140,7 @@ ${READ}
   return material
 }
 
-export const createMask = (): Material =>
-  new MeshBasicMaterial({ colorWrite: false })
+const createMask = (): Material => new MeshBasicMaterial({ colorWrite: false })
 
 /** `stillHere` is called over and over while its patterns are painted: see `createGameView`. */
 export const createSurfaces = (stillHere?: () => void): Surfaces => {

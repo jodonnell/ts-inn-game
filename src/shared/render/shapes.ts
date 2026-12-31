@@ -68,7 +68,7 @@ export const mixed = (color: number, other: number, share: number) =>
   new Color(color).lerp(new Color(other), share).getHex()
 
 /** How much polished brass shines. */
-export const POLISHED = 4
+const POLISHED = 4
 
 /**
  * Covers the shape, where it stands, with a pattern at its true size. `gloss`
