@@ -201,7 +201,11 @@ const passing = (
   if (left.length < all.length)
     yard = { ...yard, foes: Object.fromEntries(left) }
   const walker = yard.fighters[id]
-  const isHit = isUp(walker) && farBetween(walker, car) < near
+  // One can run into the back of it, as slow as it is.
+  const isHit =
+    isUp(walker) &&
+    farBetween(walker, car) < near &&
+    seenFrom(car, walker).ahead >= 0
   if (!isHit || isSafe(walker, now, RAID_YARD)) return yard
   const fighters = { ...yard.fighters, [id]: hurtNow(walker, now) }
   return { ...yard, fighters }

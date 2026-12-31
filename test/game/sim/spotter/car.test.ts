@@ -153,6 +153,16 @@ describe("in its way", () => {
     expect(heartsOf(comes(by(hit, 0, 3)))).toBe(heartsOf(at(hit)))
   })
 
+  it("nobody is hurt who runs into the back of it", () => {
+    const car = onLane(by(HERE, 10))
+    const behind = by(car, -HUNT.car.near / TILE / 2)
+    const after = driven(at(behind, { car }), 1)
+    expect(farBetween(after.yard.fighters.p1, after.hunt.car!)).toBeLessThan(
+      HUNT.car.near,
+    )
+    expect(heartsOf(after)).toBe(heartsOf(at(behind)))
+  })
+
   it("whoever hunts is run over, and who hears comes to look", () => {
     const hears = (where: Point) => {
       const state = at(WOODS, { car: onLane(by(HERE, 10)) })
