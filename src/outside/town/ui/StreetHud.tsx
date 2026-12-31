@@ -157,7 +157,7 @@ export const Carried = ({
   const text = TOWN_WORDS[locale]
   return (
     <div className="town-carried framed-sign">
-      <time>{timeOf(minute)}</time>
+      {!trip && <time>{timeOf(minute)}</time>}
       <Places
         {...{ used, most }}
         label={`${text.pack} ${text.places_(used, most)}`}

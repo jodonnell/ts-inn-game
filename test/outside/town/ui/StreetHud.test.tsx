@@ -153,6 +153,16 @@ describe("on a trip that isn't for the inn", () => {
     expect(document.body.innerHTML).not.toContain("$")
   })
 
+  it("has one clock, and not the time of day as well", () => {
+    const times = () => [...document.querySelectorAll("time")]
+    mount(out())
+    expect(times()).toHaveLength(1)
+    cleanup()
+    outOn(out())
+    expect(times()).toEqual([])
+    expect(screen.getByRole("timer")).toBeDefined()
+  })
+
   it("says what a thing is good for there", () => {
     mark = { side: "there", i: 0 }
     outOn(out(searching))
