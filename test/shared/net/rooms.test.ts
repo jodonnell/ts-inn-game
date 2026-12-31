@@ -1,13 +1,5 @@
 import { describe, expect, it } from "vitest"
-import {
-  codeInLink,
-  createCode,
-  createToken,
-  isToken,
-  inviteLink,
-  peerIdOf,
-  readCode,
-} from "@/src/shared/net/rooms"
+import { createCode, peerIdOf, readCode } from "@/src/shared/net/rooms"
 
 describe("a room code", () => {
   it("is six characters, none of which look alike", () => {
@@ -44,43 +36,4 @@ describe("a room code", () => {
   it("gives the id that the host is found under", () => {
     expect(peerIdOf("ABC234")).toBe("inn-game-ABC234")
   })
-})
-
-describe("an invite link", () => {
-  it("holds the code where no web server sees it, and nothing else of this page", () => {
-    expect(inviteLink("https://a.example/inn/?seat=1&e2e#x", "ABC234")).toBe(
-      "https://a.example/inn/?new#room=ABC234",
-    )
-  })
-
-  it("leaves out the ?new of older links", () => {
-    const link = inviteLink("https://a.example/?new&locale=es", "ABC234")
-    expect(link).toBe("https://a.example/?new#room=ABC234")
-    expect(codeInLink(link)).toBe("ABC234")
-  })
-
-  it.each([
-    ["https://a.example/#room=abc234", "ABC234"],
-    ["https://a.example/#room=nope", null],
-    ["https://a.example/", null],
-    ["not a link", null],
-  ])("is read: %s", (link, code) => {
-    expect(codeInLink(link)).toBe(code)
-  })
-})
-
-describe("a token", () => {
-  it("is long, and another one each time", () => {
-    const tokens = Array.from({ length: 50 }, () => createToken())
-    expect(new Set(tokens).size).toBe(50)
-    for (const token of tokens) {
-      expect(token).toMatch(/^[A-Z2-9]{24}$/)
-      expect(isToken(token)).toBe(true)
-    }
-  })
-
-  it.each([null, 5, "", "ABC234", "a".repeat(24), "A".repeat(25)])(
-    "is not %j",
-    (other) => expect(isToken(other)).toBe(false),
-  )
 })

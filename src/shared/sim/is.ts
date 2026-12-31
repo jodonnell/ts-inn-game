@@ -1,12 +1,10 @@
-import { MINUTES_PER_DAY, type TimeRange } from "./pace"
+import { MINUTES_PER_DAY } from "./pace"
 
 /*
  * What data from outside is checked with: each says whether something is of a type.
  */
 
 export type Is<T> = (data: unknown) => data is T
-
-export type Size = Readonly<{ width: number; height: number }>
 
 /** Every field of a type, also those that can be missing. */
 export type Fields<T> = { readonly [K in keyof T]-?: Is<T[K]> }
@@ -17,8 +15,6 @@ export const MOST_IN_LIST = 5000
 export const MOST_STEPS = 2 ** 40
 /** More days than any game gets to */
 export const MOST_DAYS = 1_000_000
-/** Far more than anybody cheats: a press gives $1000, and saves with more than this are refused. */
-export const MOST_MONEY = 1_000_000_000
 const LONGEST_ID = 64
 
 export const isRecord = (data: unknown): data is Record<string, unknown> =>
@@ -37,37 +33,16 @@ export const recordOf = <T>(fields: Fields<T>): Is<T> => {
   }
 }
 
-/** Some of these ids, each with one of what it says. */
-export const areOf =
-  <T>(ids: ReadonlySet<string>, is: Is<T>): Is<Readonly<Record<string, T>>> =>
-  (data): data is Readonly<Record<string, T>> =>
-    isRecord(data) &&
-    Object.entries(data).every(([id, each]) => ids.has(id) && is(each))
-
-/** One for each of these ids and no others, each with what is right for it. */
-export const perId = <T>(
-  each: readonly (readonly [id: string, is: Is<T>])[],
-): Is<Readonly<Record<string, T>>> => recordOf(Object.fromEntries(each))
-
 export const listOf =
   <T>(is: Is<T>): Is<readonly T[]> =>
   (data): data is readonly T[] =>
     // Spread, as `every` passes over gaps in a list.
     Array.isArray(data) && data.length <= MOST_IN_LIST && [...data].every(is)
 
-/** A list in which nothing comes twice. */
-export const setOf = <T extends string>(is: Is<T>): Is<readonly T[]> =>
-  where(listOf(is), (list) => new Set(list).size === list.length)
-
 export const maybe =
   <T>(is: Is<T>): Is<T | undefined> =>
   (data): data is T | undefined =>
     data === undefined || is(data)
-
-export const orNull =
-  <T>(is: Is<T>): Is<T | null> =>
-  (data): data is T | null =>
-    data === null || is(data)
 
 export const isWhole: Is<number> = (data): data is number =>
   Number.isInteger(data)
@@ -102,9 +77,3 @@ export const isMinute = whole(0, MOST_DAYS * MINUTES_PER_DAY)
 export const isDay = whole(0, MOST_DAYS)
 /** What random numbers are drawn from: see random.ts. */
 export const isRandom = whole(0, 2 ** 32 - 1)
-
-export const isIn = ({ from, to }: TimeRange, number: number) =>
-  number >= from && number < to
-
-export const idsOf = (list: readonly Readonly<{ id: string }>[]) =>
-  new Set(list.map(({ id }) => id))

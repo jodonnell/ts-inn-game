@@ -620,14 +620,3 @@ export const paintSome = () => {
   goOn(ROWS_AT_ONCE)
   return painted !== undefined
 }
-
-/**
- * Paints them bit by bit from now on, while the page goes on as ever. All of it takes
- * most of a second, for which the game would else stand still as it starts.
- */
-export const paintAhead = () => {
-  setTimeout(() => {
-    goOn(ROWS_AT_ONCE)
-    if (!painted) paintAhead()
-  })
-}

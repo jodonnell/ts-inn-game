@@ -70,6 +70,3 @@ export const laidBoards = () =>
     ...{ rows: LAID_AGAIN / 2 / BOARD, length: LAID_AGAIN },
     ...{ shortest: 1, longest: 2.7 },
   })
-
-/** The remainder, above zero for numbers below it too. */
-export const wrap = (value: number, by: number) => ((value % by) + by) % by

@@ -1,17 +1,14 @@
 import { describe, expect, it, vi } from "vitest"
 import { Box3, Vector3, type BufferGeometry } from "three"
-import { createCamera } from "@/src/shared/render/camera"
 import { ACROSS, PATTERNS } from "@/src/shared/render/patterns"
 import {
   ball,
   block,
   bothSides,
   cover,
-  cutout,
   flat,
   join,
   post,
-  raised,
   rod,
   spindle,
   surface,
@@ -120,16 +117,12 @@ describe("shapes", () => {
     expect(ways.filter((z) => z === -1)).toHaveLength(6)
   })
 
-  it("cuts outlines out of boards that face south, and flat ones", () => {
+  it("cuts outlines out of flat boards", () => {
     const outline = [
       [0, 0],
       [2, 0],
       [1, 1],
     ] as const
-    expect(boundsOf(cutout(outline, 3, 0.5, 0))).toEqual([
-      [0, 0, 3],
-      [2, 1, 3.5],
-    ])
     const lying = flat(outline, 0.25, 0)
     expect(boundsOf(lying)).toEqual([
       [0, 0.25, 0],
@@ -175,53 +168,6 @@ describe("shapes", () => {
     expect(colorsAt((y) => y > 5)).toEqual(["0,0,1"])
     for (const spy of freed) expect(spy).toHaveBeenCalledOnce()
   })
-
-  it.each(["south", "east"] as const)(
-    "has panels that slope up from their edge, facing %s",
-    (facing) => {
-      const size =
-        facing === "south" ? { width: 2, depth: 0.5 } : { width: 0.5, depth: 2 }
-      const shape = raised({ ...spot, ...size }, 1, 1, 0xffffff, facing, 0.25)
-      expect(boundsOf(shape)).toEqual([
-        [2, 1, 3],
-        [2 + size.width, 2, 3 + size.depth],
-      ])
-      const places = shape.getAttribute("position")
-      const normals = shape.getAttribute("normal")
-      const front = { along: new Set<number>(), up: new Set<number>() }
-      for (let i = 0; i < places.count; i += 1) {
-        const isFront =
-          facing === "south" ? normals.getZ(i) > 0.99 : normals.getX(i) > 0.99
-        if (!isFront) continue
-        const along =
-          facing === "south" ? places.getX(i) - 2 : places.getZ(i) - 3
-        front.along.add(along)
-        front.up.add(places.getY(i))
-      }
-      expect([...front.along].sort()).toEqual([0.25, 1.75])
-      expect([...front.up].sort()).toEqual([1.25, 1.75])
-    },
-  )
-
-  it.each(["south", "east"] as const)(
-    "has no lower slope in sight on panels, facing %s",
-    (facing) => {
-      // It would be a line too thin to draw whole.
-      const size =
-        facing === "south" ? { width: 2, depth: 0.1 } : { width: 0.1, depth: 2 }
-      const shape = raised({ ...spot, ...size }, 1, 1, 0, facing, 0.1)
-      const normals = shape.getAttribute("normal")
-      const towards = createCamera().position.normalize()
-      let below = 0
-      for (let i = 0; i < normals.count; i += 1) {
-        const normal = new Vector3().fromBufferAttribute(normals as never, i)
-        if (normal.y > -0.01) continue
-        below += 1
-        expect(normal.dot(towards)).toBeLessThan(0)
-      }
-      expect(below).toBeGreaterThan(0)
-    },
-  )
 
   describe("covered with a pattern", () => {
     /** Where each corner of the shape is on the pattern, in tiles. */

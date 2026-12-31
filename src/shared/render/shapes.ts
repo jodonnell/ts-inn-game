@@ -5,7 +5,6 @@ import {
   CatmullRomCurve3,
   Color,
   CylinderGeometry,
-  ExtrudeGeometry,
   LatheGeometry,
   Shape,
   ShapeGeometry,
@@ -15,7 +14,6 @@ import {
   Vector3,
 } from "three"
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js"
-import { createCamera } from "./camera"
 import { ACROSS, PATTERNS, type Pattern } from "./patterns"
 
 /*
@@ -37,7 +35,6 @@ const EDGE = 0.04
  * round than a pixel none. All these triangles are drawn again for shadows.
  */
 const BENDS = { two: 0.06, none: 0.012 }
-const TO_CAMERA = createCamera().position.normalize()
 /** Round things no wider than this look round with fewer sides. */
 const SMALL = 0.07
 
@@ -149,10 +146,6 @@ const roundedBox = (
 
 /** The colour of brass on furniture. Give it a shine with `polished`. */
 export const BRASS = 0xeab94e
-/** The colours of the walnut that most of the furniture is made of. */
-export const WALNUT = { body: 0x6b3627, front: 0x8f4d35, dark: 0x45221a }
-/** The same of the mahogany in the guest rooms. */
-export const MAHOGANY = { body: 0x642b20, front: 0x8b3e2c, dark: 0x401a13 }
 
 /** Of iron that is nearly black. */
 export const IRON = 0x2b2f35
@@ -178,36 +171,6 @@ export const block = (
     round >= BENDS.none
       ? roundedBox(width, height, depth, round)
       : new BoxGeometry(width, height, depth)
-  return paint(
-    geometry.translate(x + width / 2, bottom + height / 2, z + depth / 2),
-    color,
-  )
-}
-
-/**
- * A panel on a wall that faces this way: its edges slope up to its front, which
- * is so much smaller on every side. The lower one is steeper if need be, to stay
- * out of sight: from above it is too thin to be drawn as more than dots.
- */
-export const raised = (
-  { x, z, width, depth }: Area,
-  bottom: number,
-  height: number,
-  color: number,
-  facing: "south" | "east",
-  slope: number,
-) => {
-  const geometry = new BoxGeometry(width, height, depth).toNonIndexed()
-  const places = geometry.getAttribute("position")
-  const lower = Math.min(slope, 0.6 * (facing === "south" ? depth : width))
-  for (let i = 0; i < places.count; i += 1) {
-    const [right, up, out] = [places.getX(i), places.getY(i), places.getZ(i)]
-    if ((facing === "south" ? out : right) < 0) continue
-    places.setY(i, up > 0 ? up - slope : up + lower)
-    if (facing === "south") places.setX(i, right - Math.sign(right) * slope)
-    else places.setZ(i, out - Math.sign(out) * slope)
-  }
-  geometry.computeVertexNormals()
   return paint(
     geometry.translate(x + width / 2, bottom + height / 2, z + depth / 2),
     color,
@@ -268,17 +231,6 @@ export const spindle = (
     color,
   )
 
-/** The same on its side: its foot is at this spot, and it sticks out to the south. */
-export const turnedSouth = (
-  at: Corner3,
-  profile: readonly Corner[],
-  color: number,
-  sides?: number,
-) =>
-  spindle({ x: 0, z: 0 }, profile, color, sides)
-    .rotateX(Math.PI / 2)
-    .translate(...at)
-
 /**
  * Cloth, leaves and anything else soft: a sheet through the points that `at`
  * gives for `u` and `v` from 0 to 1. Only the side is drawn from which u goes
@@ -324,17 +276,6 @@ export const surface = (
   return shape
 }
 
-/**
- * How far padding swells, from 0 to 1. Its folds are where the two differ by a whole
- * number or add up to one, and its buttons where those cross.
- */
-export const puffAt = (across: number, up: number) =>
-  Math.sqrt(
-    Math.abs(
-      Math.sin(Math.PI * (across + up)) * Math.sin(Math.PI * (across - up)),
-    ),
-  )
-
 /** The shape with its other side too. Uses it up. */
 export const bothSides = (shape: BufferGeometry) => {
   const back = shape.clone()
@@ -354,20 +295,6 @@ export const bothSides = (shape: BufferGeometry) => {
 
 const outlineOf = (corners: readonly Corner[]) =>
   new Shape(corners.map(([x, y]) => new Vector2(x, y)))
-
-/** A board with this outline that faces south, with its back at this z. */
-export const cutout = (
-  corners: readonly Corner[],
-  z: number,
-  depth: number,
-  color: number,
-) =>
-  paint(
-    new ExtrudeGeometry(outlineOf(corners), {
-      ...{ depth, bevelEnabled: false },
-    }).translate(0, 0, z),
-    color,
-  )
 
 /** Something with this outline that lies at this height, as thin as paper. */
 export const flat = (
@@ -398,37 +325,6 @@ export const rod = (
     ),
     color,
   )
-
-/**
- * Only what the camera sees the front of: it never turns, so the rest would be
- * worked out for nothing. Not for what casts a shadow, which is drawn from the
- * back. Uses the shape up.
- */
-export const facingCamera = (from: BufferGeometry) => {
-  const shape = from.index ? from.toNonIndexed() : from
-  if (shape !== from) from.dispose()
-  const places = shape.getAttribute("position")
-  const [a, b, c] = [new Vector3(), new Vector3(), new Vector3()]
-  const kept: number[] = []
-  for (let i = 0; i < places.count; i += 3) {
-    a.fromBufferAttribute(places, i)
-    b.fromBufferAttribute(places, i + 1).sub(a)
-    c.fromBufferAttribute(places, i + 2).sub(a)
-    if (b.cross(c).dot(TO_CAMERA) > 0) kept.push(i, i + 1, i + 2)
-  }
-  const seen = new BufferGeometry()
-  for (const [name, { array, itemSize }] of Object.entries(shape.attributes)) {
-    const values = new Float32Array(kept.length * itemSize)
-    kept.forEach((corner, i) => {
-      for (let by = 0; by < itemSize; by += 1) {
-        values[i * itemSize + by] = array[corner * itemSize + by]
-      }
-    })
-    seen.setAttribute(name, new BufferAttribute(values, itemSize))
-  }
-  shape.dispose()
-  return seen
-}
 
 /** One shape with all of these in it. Uses them up. */
 export const join = (shapes: readonly BufferGeometry[]): BufferGeometry => {

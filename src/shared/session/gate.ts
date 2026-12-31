@@ -28,4 +28,3 @@ export const createGate = (source: InputSource) => {
     },
   }
 }
-export type Gate = ReturnType<typeof createGate>

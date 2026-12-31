@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { describe, expect, it, vi } from "vitest"
 import {
   paintPatterns,
   PATTERNS,
@@ -79,22 +79,16 @@ it("has white floor tiles with small olive ones, and none of blue", () => {
 })
 
 describe("painting them ahead", () => {
-  afterEach(() => {
-    vi.useRealTimers()
-    vi.resetModules()
-  })
   /** As a page has them that has just been opened. */
   const unpainted = () => {
     vi.resetModules()
-    vi.useFakeTimers()
     return import("@/src/shared/render/patterns")
   }
 
   it("goes in short pieces, and gives the same pictures", async () => {
     const fresh = await unpainted()
-    fresh.paintAhead()
     let pieces = 0
-    for (; vi.getTimerCount() > 0; pieces += 1) vi.runOnlyPendingTimers()
+    while (!fresh.paintSome()) pieces += 1
     expect(pieces).toBeGreaterThan(5)
     expect(Buffer.compare(fresh.paintPatterns(), pixels)).toBe(0)
   })
@@ -111,11 +105,9 @@ describe("painting them ahead", () => {
 
   it("leaves the rest to whoever needs them sooner", async () => {
     const fresh = await unpainted()
-    fresh.paintAhead()
-    vi.runOnlyPendingTimers()
-    vi.runOnlyPendingTimers()
+    expect(fresh.paintSome()).toBe(false)
+    expect(fresh.paintSome()).toBe(false)
     expect(Buffer.compare(fresh.paintPatterns(), pixels)).toBe(0)
-    vi.runOnlyPendingTimers()
-    expect(vi.getTimerCount()).toBe(0)
+    expect(fresh.paintSome()).toBe(true)
   })
 })

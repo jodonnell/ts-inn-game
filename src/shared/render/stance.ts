@@ -11,9 +11,6 @@ export type Side = (typeof SIDES)[number]
 /** Which way along x a side is. */
 export const signOf = (side: Side) => (side === "left" ? 1 : -1)
 
-/** A place in someone's own space. */
-export type OwnSpot = Readonly<{ x: number; y: number; z: number }>
-
 /**
  * The joints, for someone who stands upright. People are half head, on a thin
  * little body: the camera is far away, and heads and hands tell what they are up
