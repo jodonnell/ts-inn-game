@@ -1,6 +1,6 @@
 # The old town: its map
 
-What is played now is the smaller town in the woods: see [roadside-map.md](roadside-map.md). This one is there with `&map=old`.
+What is played now is the smaller town in the woods: see [roadside-map.md](../roadside-map.md). This one is there with `&map=old`.
 Both have the inn by the lake, which is told of here.
 
 The town by the inn, by night. The inn itself stands south of it, by a lake. It is the same town every night, so that one gets

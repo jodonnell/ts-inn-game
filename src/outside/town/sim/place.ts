@@ -5,7 +5,7 @@ import type { Point, Rect } from "@/src/shared/sim/places"
 
 /*
  * What a map of the town is: plain data, and nothing that runs. Whoever makes another one
- * needs only this file, and docs/town-plan.md says what has to be so of it. All places are in
+ * needs only this file, and docs/done/town-plan.md says what has to be so of it. All places are in
  * units, 3200 a tile, from its north-west corner.
  */
 

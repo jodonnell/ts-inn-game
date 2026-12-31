@@ -5,7 +5,7 @@ import { TILE } from "@/src/outside/town/sim/place"
 import { mapOf, TOWN } from "@/src/outside/town/sim/theMap"
 import { YARD } from "@/src/outside/combat/sim/yard/numbers"
 
-/* What has to be so of whichever map of the town is used: see docs/town-plan.md. */
+/* What has to be so of whichever map of the town is used: see docs/done/town-plan.md. */
 
 describe.each([undefined, "refuge"] as const)("the map (%s)", (map) => {
   const { size, things, spots, dens, home, cars } = mapOf(map)

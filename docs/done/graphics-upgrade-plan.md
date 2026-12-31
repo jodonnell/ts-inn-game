@@ -1,7 +1,7 @@
 # Graphics upgrade plan: from PixiJS to three.js
 
 Draw the inn as a solid, lit 3D place instead of flat tiles, then improve it in rounds. This follows
-what we did in Hue And Me (`../hue-and-me/main/docs/graphics-upgrade-plan.md` and `characters-plan.md`),
+what we did in Hue And Me (`../hue-and-me/main/docs/done/graphics-upgrade-plan.md` and `characters-plan.md`),
 using its working code where it fits and skipping what it tried and dropped.
 
 > **Under way,** after stage 2 of `multiplayer-core-plan.md` and before its stage 3: the user played the new

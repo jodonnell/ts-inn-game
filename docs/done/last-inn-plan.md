@@ -17,7 +17,7 @@ now and then an **incident** that comes before both (a fever).
 
 ## Rules
 
-- **The story is in [story.md](story.md), and is not on this list.** Whoever builds an item that adds a place, a thing, a
+- **The story is in [story.md](../story.md), and is not on this list.** Whoever builds an item that adds a place, a thing, a
   sound or words reads it first, leaves one clue at most, and writes that into its table. Nothing is built for its sake.
 - **It is built on what is left.** Most of the old inn is being cut on the branch `combat-remove`: see `removal-plan.md`. What is on
   its list isn't used, mended or brought back. Merge that branch in often, then run `npm ci` and `npm run typecheck`.

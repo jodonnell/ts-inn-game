@@ -2,7 +2,7 @@
 
 The inn by its lake, a workshop, a diner and a gas station along a highway, in a timber country of dark firs, by night. It is played instead of the older,
 larger town, which is still there with `&map=old` on `?event=night`, `?event=town` and `?event=stroll` (see
-[town-map.md](town-map.md)). Small and good comes first: another place is added only once these are good to play in.
+[town-map.md](done/town-map.md)). Small and good comes first: another place is added only once these are good to play in.
 
 > rustic, remote, pacific northwest. spaced environments, not on top of each other. buildings with space between them.
 > roads, trees.
@@ -52,7 +52,7 @@ All is data, in `src/outside/town/sim/map/`:
 | `part.ts`                                                                | What such a part is, and `partAt(corner, part)`, which puts it into a map              |
 | `forest.ts`                                                              | Firs, paths, the logging road and what closes it. Trees leave out clearings and ways   |
 | `roadsideTown.ts`                                                        | Where each part is, north of the highway                                               |
-| `lakeside.ts`                                                            | The highway, the inn and the lake: see [town-map.md](town-map.md)                      |
+| `lakeside.ts`                                                            | The highway, the inn and the lake: see [town-map.md](done/town-map.md)                      |
 | `roadside.ts`                                                            | The whole plan: the lakeside right where the forest ends                               |
 
 **To add a place:** write its part, give it a corner and a clearing in `roadsideTown.ts`, and, if it needs one, a way through the

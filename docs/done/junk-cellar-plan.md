@@ -142,7 +142,7 @@ Each room belongs to an owner before the last, leads to the next, and becomes so
 | 4. Something bricked up | Not known                       | Not known       | Not known                                            |
 
 - **The speakeasy is no longer the only bar:** there is one upstairs now, off the passage in front of the lobby, with a counter,
-  three drinks and guests who get drunk (`docs/bar-plan.md`). So what is behind the cellar's other door should be something else:
+  three drinks and guests who get drunk (`docs/done/bar-plan.md`). So what is behind the cellar's other door should be something else:
   a card table in the back room, where guests play for money and one of them cheats; the still, for bottles of the inn's own that
   earn more at the bar upstairs; or the ruined piano, mended with wood from the cellar and carried up for the evenings there.
   The second goes best with both: digging then feeds the bar.

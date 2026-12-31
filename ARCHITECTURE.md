@@ -1,7 +1,7 @@
 # Architecture
 
-The game as it is now. How it came to be is in `docs/multiplayer-core-plan.md` and
-`docs/graphics-upgrade-plan.md`, and what is still to be decided in `docs/open-questions.md`.
+The game as it is now. How it came to be is in `docs/done/multiplayer-core-plan.md` and
+`docs/done/graphics-upgrade-plan.md`, and what is still to be decided in `docs/open-questions.md`.
 
 An inn for one player, or two online. It is TypeScript, built by Vite, for the browser and for the desktop
 (Electron). three.js draws the inn, React everything over it, Howler plays the sounds, PeerJS links two
@@ -43,7 +43,7 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
 - **The street** is the one room outside. The front door opens onto it from the lobby. New guests walk in
   from its end. One who checks out, is turned away, gives up on a room or goes out for a while walks off along it.
 - **New guests** come in from the street during play (`arrivals.ts`), one or so on each day for each
-  room that is free by its evening, spread over the day (`CONFIG.arrivals`). The classic game (`?event=classic`), which most tests begin with, begins with nobody in the inn, and the usual one with its opening: see `docs/town-plan.md`. The state's
+  room that is free by its evening, spread over the day (`CONFIG.arrivals`). The classic game (`?event=classic`), which most tests begin with, begins with nobody in the inn, and the usual one with its opening: see `docs/done/town-plan.md`. The state's
   `arrivals` has when each of those still to come does, drawn as each day begins, and how many have. What they are like is
   drawn as they come, each unlike other new ones who are there: they are guests like all others from then on. They ring the bell, and a note tells who can't see them. While two or more
   of them are in the inn with no room promised, they turn on each other and all shout at once (`quarrel.ts`), over whoever of
@@ -705,7 +705,7 @@ guests find them is worked out from the step in which it happens, and kept with 
 - With `?e2e`, a development build lets browser tests read the state. `?poses` shows everybody in every pose.
 - `scripts/count/run.mjs` has a bot play whole games by the rules and prints the money of each evening, to balance the
   numbers in `CONFIG`. How to ask it is in `scripts/count/count.ts`. Asked for `first`, it plays the first
-  days of a game with a town, for `docs/last-inn-numbers.md`. Asked for `saturday`, it prints a save code from the
+  days of a game with a town, for `docs/done/last-inn-numbers.md`. Asked for `saturday`, it prints a save code from the
   second morning, to try the days after the first.
 - `scripts/perf-inn.mjs` measures how long frames take.
 - `electron/main.js` opens the game in a desktop window, and `npm run build:electron` packages it.

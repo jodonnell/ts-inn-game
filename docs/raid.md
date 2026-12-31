@@ -3,7 +3,7 @@
 > I wonder if it should be a bit more of an extraction shooter like Duckov. Maybe the cone of vision, fog of war.
 
 One sees what is in front of one, hears the rest, and goes home with a full backpack and a beating heart. This is what one
-sees, hears and fights with. The loop is in [town-plan.md](town-plan.md), and the place in [town-map.md](town-map.md).
+sees, hears and fights with. The loop is in [town-plan.md](done/town-plan.md), and the place in [town-map.md](done/town-map.md).
 
 **To try it:** `?event=town`. Go out by the front door from 6:00 on. There is no `?event=raid` any more: the town has all
 of it. `?event=yard` and `?event=stroll` have none of it, and there one sees everything, as before.
@@ -75,7 +75,7 @@ Three to five who hunt, or up to seven for two, at every moment of a night, and 
 - They see by a cone too, 55 degrees to each side and 9 tiles far. They aren't sure at once: right before them it takes a
   quarter of a second, and at the end of their sight a second and a half.
 - **In a surge** they are sure more than twice as fast, and see and hear half as far again (`RAID.surge`), for 40 seconds. The game on top
-  says when there is one: see `docs/town-plan.md`.
+  says when there is one: see `docs/done/town-plan.md`.
 - They hear by distance, and through a wall two thirds as far:
 
 | Noise             | Heard for |
@@ -112,7 +112,7 @@ Three to five who hunt, or up to seven for two, at every moment of a night, and 
   Soup and bandages give nothing for now.
 - **A blue heart** is worn over that one, and a hit takes it first (`Fighter.blue`, how many are whole and how many there are). It
   spares one for a moment, as any hit does. Neither a partner, a bandage nor the way home mends it, only the armorer at the inn: see
-  `docs/town-plan.md`.
+  `docs/done/town-plan.md`.
 - **A minute outdoors for each trip**, for each player (`src/outside/town/sim/clock.ts`). It is full again the next time. How long it
   is can go by what one has (`outdoorsFor` in `gives.ts`). It stands still in any house, in the inn's
   door and while one is down, and doesn't come back. A roof without walls, as over the pumps, is no house.

@@ -1,10 +1,10 @@
 # The money, counted
 
-Item 4.1 of `docs/outer-loop-plan.md`: does money really run short from Saturday to Wednesday, and is what is
+Item 4.1 of `docs/done/outer-loop-plan.md`: does money really run short from Saturday to Wednesday, and is what is
 bought worth its price? A scripted player played the rules of 021e8939, through the same inputs as a person.
 
 This is one count of two, and only its report is kept. The rules and prices were those before the basket, the shelves,
-the weather and the new prices of 4.1. `scripts/count/run.mjs` counts now: see `docs/outer-loop-plan.md`. What is
+the weather and the new prices of 4.1. `scripts/count/run.mjs` counts now: see `docs/done/outer-loop-plan.md`. What is
 said of `CONFIG` and of scripts below goes for the branch `claude/night-money-counter`.
 
 ## What was found

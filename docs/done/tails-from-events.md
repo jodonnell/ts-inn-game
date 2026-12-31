@@ -8,7 +8,7 @@ They come from 775 posts of its top lists, of all time and of the year, as of 20
 about 65 posts read, some only in part. What the events in `src/sim/laterEvents.ts` cover already was left out.
 
 These happened to real people. Only the situation is borrowed: the words and names in the game are to be our own, as
-those below are. For the voice see [the writers' room](writers-room.md#the-voice). No line is over 45 characters.
+those below are. For the voice see [the writers' room](../writers-room.md#the-voice). No line is over 45 characters.
 
 "Size" is a guess at the work, as it is there: small is a number or a condition, middle a new rule beside the old ones,
 and large needs new things to be drawn or a guest to do something quite new. What to start with has a ★.

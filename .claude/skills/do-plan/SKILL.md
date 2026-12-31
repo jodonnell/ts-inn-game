@@ -1,6 +1,6 @@
 ---
 name: do-plan
-description: Work through the unchecked items of a plan in docs/ (such as docs/graphics-upgrade-plan.md) one at a time. Each item is built test first by an implementer subagent, checked by a separate reviewer subagent, fixed, verified and committed before moving on. Use when the user asks to continue, run or finish the plan.
+description: Work through the unchecked items of a plan in docs/ (such as docs/done/graphics-upgrade-plan.md) one at a time. Each item is built test first by an implementer subagent, checked by a separate reviewer subagent, fixed, verified and committed before moving on. Use when the user asks to continue, run or finish the plan.
 ---
 
 # do-plan
@@ -82,7 +82,7 @@ You're implementing item {N} of {plan path}, for an inn management game for one 
 (TypeScript + Vite, three.js, React). Repo: {repo path}. Work only there.
 
 Read first: AGENTS.md, ARCHITECTURE.md and the whole plan. For drawing, also read "Rules for every item" and
-"For later rounds, from the light" in docs/graphics-upgrade-plan.md. For anything that players see, read or hear, also read
+"For later rounds, from the light" in docs/done/graphics-upgrade-plan.md. For anything that players see, read or hear, also read
 docs/story.md, and do as "Leaving a clue" there says. Then read the existing code you'll build
 on before changing anything.
 
@@ -140,7 +140,7 @@ Check, in order of importance:
    where it matters. A test passes for the right reason, at the game's real speed. Tests that pin exact
    places or times a new floor plan would break. No test, lint rule or type check weakened.
 5. Folder rules: imports or logic in the wrong layer (always MUST-FIX).
-6. For drawing: the causes of hitches listed in docs/graphics-upgrade-plan.md.
+6. For drawing: the causes of hitches listed in docs/done/graphics-upgrade-plan.md.
 7. Against docs/story.md: words that never appear in the game, a clue that is too loud or there already, or one that
    isn't in its table.
 8. Only then: clarity and simplicity problems worth fixing now.

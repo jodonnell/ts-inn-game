@@ -53,7 +53,7 @@ everything given to them for nothing and no mortgage. Chance alone makes $15 to 
 - **Better beds bring nothing,** as guests then expect more. 97 of 100 said so, and that costs as much as the beds earn.
 - **The floor above, Mortimer and Lyle** weren't counted each by itself. The floor above is in the four weeks below.
 
-**Meals.** These are from the count made with the menu (docs/money-count.md): one quick player alone, five rooms, three days
+**Meals.** These are from the count made with the menu (docs/done/money-count.md): one quick player alone, five rooms, three days
 of a few games. All that the inn takes in a day:
 
 | On the menu                        | Costs | Taken in a day | Against toast and eggs |

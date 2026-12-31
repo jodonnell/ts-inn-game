@@ -131,7 +131,7 @@ comes home with whoever found them, also if the other stays out. They don't come
   `src/game/sim/barrel.ts`). E takes all whole ones, which go to the water of the inn. What is in it is worked out from the weather since
   it was last emptied (`Town.barrel`), so nothing is stepped. One sees it in a tube of glass at the tap and in the barrel out there, and hears it drip
   in at the tap and through one door. Over a week it gives some 29% of what four people drink, if it is emptied each day, and it varies a lot: see
-  `docs/last-inn-numbers.md`. To try it: `?event=town-barrel` has all that it takes, `?event=town-barrel-full` has it built, full, in the rain.
+  `docs/done/last-inn-numbers.md`. To try it: `?event=town-barrel` has all that it takes, `?event=town-barrel-full` has it built, full, in the rain.
 
 ### Dinner
 
@@ -494,7 +494,7 @@ came of it, and what each number of these days does, is in [last-inn-numbers.md]
 
 ## Seeing, hearing and weapons
 
-What one sees, who sees and hears one, and what one fights with is in [raid.md](raid.md), with weapons as things in the
+What one sees, who sees and hears one, and what one fights with is in [raid.md](../raid.md), with weapons as things in the
 backpack and the suitcase.
 
 ## What comes next

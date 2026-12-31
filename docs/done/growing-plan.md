@@ -3,11 +3,11 @@
 The user's wish: "the inn can keep expanding. You can do renovations, add a new wing, add floors. It just keeps getting
 bigger until there are 1000 rooms." Money may go on getting tighter each day, as there is always more to build.
 
-What runs short is not rooms but the hands of the players: see `docs/money-count.md`. So each step that adds rooms also
+What runs short is not rooms but the hands of the players: see `docs/done/money-count.md`. So each step that adds rooms also
 adds somebody to look after them, and what players do changes as the inn grows.
 
 In a game with a town nothing of this is bought. The wing is built by hand there, and the floors are left out for now: see "What is built
-by hand" in `docs/town-plan.md`. All below is the classic game.
+by hand" in `docs/done/town-plan.md`. All below is the classic game.
 
 ## Step 1: the east wing
 
