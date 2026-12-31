@@ -3,15 +3,12 @@ import { GUN_STEPS, KNIFE_STEPS } from "@/src/outside/combat/sim/raid/betters"
 import { gunWith, kitOf, NO_ROUNDS } from "@/src/outside/combat/sim/raid/kit"
 import { NO_INPUT, type Inputs } from "@/src/shared/sim/input"
 import { isLoot } from "@/src/outside/town/sim/check"
-import { chestDoes, inCells, type Store } from "@/src/outside/town/sim/chest"
 import {
   FOUND,
   gearFor,
   KNIFE_WARES,
-  LOOT,
   PISTOL_STEPS,
 } from "@/src/outside/town/sim/gives"
-import { CHEST } from "@/src/outside/town/sim/numbers"
 import { gapFor, packOf, whatIn } from "@/src/outside/town/sim/packing"
 import { beginStreet } from "@/src/outside/town/sim/stepStreet"
 import { at, FIELD, played, street, withFighter, withNight } from "./field"
@@ -58,18 +55,6 @@ describe("a bettered weapon", () => {
     expect(gapFor(packOf(["shotgun"]), 8, BEST)).toBeNull()
     expect(gapFor(packOf([BEST]), 8, "shotgun")).toBeNull()
     expect(gapFor(packOf(["shotgun"]), 8, gunWith("nailer", 1))).not.toBeNull()
-  })
-
-  it("can be put away like any other", () => {
-    const stock = Object.fromEntries(LOOT.map((each) => [each, 0]))
-    const store: Store = {
-      ...{ chest: [], places: 8, packs: { ann: packOf([BEST]) } },
-      stock: stock as Store["stock"],
-    }
-    const put = chestDoes(store, "ann", "drop 0")
-    expect(whatIn(put.chest)).toEqual([BEST])
-    const cell = inCells(put).indexOf(BEST)
-    expect(cell).toBeLessThan(CHEST.columns * CHEST.rows)
   })
 })
 

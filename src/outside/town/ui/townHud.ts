@@ -50,12 +50,6 @@ export type Open = Readonly<{
   spot: string
   /** Only their own backpack is open, and nothing besides. */
   isOwn: boolean
-  /** It is the chest at the inn, and how all of that lies. */
-  chest?: Pack
-  /** How many shelves were built for that, if any. */
-  shelves?: number
-  /** Somebody beside them buys any of it. */
-  sells?: boolean
   there: readonly There[]
   /** How far the next is uncovered, from 0 to 1. */
   share: number

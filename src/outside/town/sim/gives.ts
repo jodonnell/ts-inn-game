@@ -285,12 +285,6 @@ export const isLookedForIn = (
   )
 }
 
-/** What has a place of its own at the inn. All else goes into the chest: see chest.ts. */
-export const OWN_PLACES: readonly LootId[] = [
-  ...(["food", "water", "fuel", "littleFuel"] as const),
-  ...(["medicine", "trophy"] as const),
-]
-
 /** How many rounds lie there in one. They are meant to be scarce: see raidBots.test.ts. */
 export const ROUNDS = { cartridges: 2, shells: 2, nails: 2 } as const
 /** What lies there with a weapon, so that nobody finds one that is of no use. */

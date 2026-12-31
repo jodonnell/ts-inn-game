@@ -110,17 +110,6 @@
   opacity: 0.8;
 }
 
-/* The board that a shelf of the chest begins on */
-.town-board {
-  grid-column: 1 / -1;
-  align-self: start;
-  height: 7px;
-  margin: -4px -1px 0;
-  border-radius: 2px;
-  background: linear-gradient(#b98246, #6b4322);
-  box-shadow: 0 2px 3px #0009;
-}
-
 .town-thing {
   position: relative;
   box-sizing: border-box;
@@ -179,17 +168,6 @@
   width: calc(var(--cell) * 1.8);
   height: calc(var(--cell) * 0.86);
   transform: translate(-50%, -50%) rotate(-90deg);
-}
-/* It is thrown away as the key is held: red comes up from below. */
-.town-thing::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: #e0483ca0;
-  transform: scaleY(var(--gone, 0));
-  transform-origin: bottom;
-  pointer-events: none;
 }
 .town-thing[data-is-held="true"] {
   opacity: 0.3;

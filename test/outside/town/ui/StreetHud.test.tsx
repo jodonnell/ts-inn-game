@@ -42,7 +42,6 @@ const pocket = {
   ...{ mark: () => mark, watch: () => () => {}, choose },
   pointAt: () => {},
   places: () => places,
-  throwing: () => 0,
   hold(onTurn: () => void) {
     turn = onTurn
     return () => void (turn = null)
