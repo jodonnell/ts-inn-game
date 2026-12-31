@@ -38,8 +38,7 @@ type Trip = { stems: Stems | null }
 /** In seconds: an MP3 may begin a little late, so a round begins and ends so far into it. */
 const INTO = 0.1
 const LEAD = 0.05
-/** How fast the volume changes, how fast a stem comes in or goes, and all of it as one goes out and home. */
-const EASE = 0.06
+/** How fast a stem comes in or goes, and all of it as one goes out and home. */
 const SWELLS = 4
 const COMES_IN = 2
 /** How loud it still is while it is hushed, and how fast it sinks and comes back. */
@@ -55,8 +54,6 @@ export type StreetMusic = Readonly<{
   follow: (moment: Moment | null, isHushed?: boolean) => void
   /** Silences it until it is told of again, and then goes on: for a game that stands still. */
   pause: () => void
-  /** As a share of its usual loudness. */
-  setVolume: (share: number) => void
   dispose: () => void
 }>
 
@@ -71,10 +68,9 @@ export const createStreetMusic = ({
   piece,
   load = loadStems,
 }: StreetMusicOptions): StreetMusic => {
-  const out = context.createGain()
   const breath = context.createGain()
   breath.gain.setValueAtTime(1, 0)
-  breath.connect(out).connect(context.destination)
+  breath.connect(context.destination)
   let isLow = false
   /** The stems of this trip, once they have loaded. */
   let trip: Trip | null = null
@@ -173,15 +169,11 @@ export const createStreetMusic = ({
       told = mix
     },
     pause,
-    setVolume(share) {
-      out.gain.cancelScheduledValues(context.currentTime)
-      out.gain.setTargetAtTime(share, context.currentTime, EASE)
-    },
     dispose() {
       document.removeEventListener("visibilitychange", onHide)
       pause()
       trip = null
-      setTimeout(() => out.disconnect(), 1000 * GONE)
+      setTimeout(() => breath.disconnect(), 1000 * GONE)
     },
   }
 }

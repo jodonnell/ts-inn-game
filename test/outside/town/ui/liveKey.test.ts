@@ -10,7 +10,7 @@ import {
 } from "@/src/outside/town/ui/musicians"
 import type { Moment } from "@/src/outside/town/ui/stakes"
 import { PIECES, type Piece } from "@/src/outside/town/ui/streetMusic"
-import { FakeAudio, loudnessAt } from "../../../shared/ui/fakeAudio"
+import { FakeAudio } from "../../../shared/ui/fakeAudio"
 
 const POOR: Moment = {
   ...{ much: 0, isDear: false, isHunted: false, search: null, seed: 1 },
@@ -135,12 +135,9 @@ it("stops while the game stands still, and waits as long as before after it", as
   expect(heardIn(3, POOR)).toEqual([])
 })
 
-it("goes by how loud the player wants music, and is silent in a hidden window", async () => {
-  key.setVolume(0)
+it("is silent in a hidden window", async () => {
   await begin(POOR)
   heardIn(5, POOR)
-  const [first] = audio.started
-  expect(loudnessAt(first, audio.destination)).toBe(0)
   isHidden = true
   expect(heardIn(60, POOR)).toEqual([])
 })

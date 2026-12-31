@@ -44,7 +44,6 @@ const MOVED: Readonly<Record<Piece, number>> = {
 /** So many times as long are its silences over a piece. */
 const RESTS = 2.5
 const LEAD = 0.05
-const EASE = 0.06
 const GONE = 0.8
 
 /** In seconds, each from so long to so much longer */
@@ -100,10 +99,9 @@ export const createLiveKey = ({
   const rests = temper.rests * (piece ? RESTS : 1)
   const rate = piece ? 2 ** (MOVED[piece] / 12) : 1
   const out = context.createGain()
-  const volume = context.createGain()
   out.gain.value = loudness
   out.gain.setValueAtTime(loudness, 0)
-  out.connect(volume).connect(context.destination)
+  out.connect(context.destination)
   let trip: Trip | null = null
   const ringing = new Set<{ source: AudioBufferSourceNode; own: GainNode }>()
 
@@ -261,15 +259,11 @@ export const createLiveKey = ({
         ? sticks === null
         : trip.search !== null || context.currentTime < trip.calm),
     pause,
-    setVolume(share) {
-      volume.gain.cancelScheduledValues(context.currentTime)
-      volume.gain.setTargetAtTime(share, context.currentTime, EASE)
-    },
     dispose() {
       document.removeEventListener("visibilitychange", onHide)
       hush()
       trip = null
-      setTimeout(() => volume.disconnect(), 1000 * GONE)
+      setTimeout(() => out.disconnect(), 1000 * GONE)
     },
   }
 }
