@@ -8,7 +8,6 @@ export type StartLinks = Readonly<{
   alone: string
   here: string
   walk: string
-  inn: string
 }>
 
 /** Over the diner at night, with one of them before it in the light of the drone. */
@@ -93,9 +92,6 @@ export const Start = ({ links }: Readonly<{ links: StartLinks }>) => (
       <a href={links.alone}>Play alone, with a helper</a>
       <a className="other" href={links.here}>
         Two windows, one computer
-      </a>
-      <a className="other" href={links.inn}>
-        The inn
       </a>
     </nav>
   </Page>

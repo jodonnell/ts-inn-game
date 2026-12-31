@@ -1,27 +1,27 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 
-const loadMain = async (search: string, startGame: () => unknown) => {
+const loadMain = async (search: string, startSpotter: () => unknown) => {
   vi.resetModules()
-  vi.doMock("@/src/newGame", () => ({ startGame }))
+  vi.doMock("@/src/spotterGame", () => ({ startSpotter }))
   vi.stubGlobal("window", { location: { search } })
   await import("@/main")
 }
 
 describe("main", () => {
   afterEach(() => {
-    vi.doUnmock("@/src/newGame")
+    vi.doUnmock("@/src/spotterGame")
     vi.unstubAllGlobals()
     vi.restoreAllMocks()
   })
 
-  // Older links had ?new for this game, and ?old for one that is gone.
-  it.each(["", "?new", "?old", "?old&e2e=1"])(
+  // Older links had ?new for the inn and ?event for others, which are gone.
+  it.each(["", "?new", "?event=diner", "?event=spotter&e2e=1"])(
     "starts the game with %j",
     async (search) => {
       const consoleError = vi.spyOn(console, "error").mockReturnValue()
-      const startGame = vi.fn()
-      await loadMain(search, startGame)
-      await vi.waitFor(() => expect(startGame).toHaveBeenCalledOnce())
+      const startSpotter = vi.fn()
+      await loadMain(search, startSpotter)
+      await vi.waitFor(() => expect(startSpotter).toHaveBeenCalledOnce())
       expect(consoleError).not.toHaveBeenCalled()
     },
   )

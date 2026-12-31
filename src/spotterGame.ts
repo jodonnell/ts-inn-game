@@ -68,15 +68,15 @@ const linkWith = (changes: Readonly<Record<string, string>>) => {
   return link.href
 }
 
-/** Another page than this one, such as the inn. Without anything asked for it is the first one. */
-const linkTo = (search: string) => {
+/** The first page, for which nothing is asked for. */
+const firstPage = () => {
   const link = new URL(window.location.href)
-  link.search = search
+  link.search = ""
   return link.href
 }
 
 /**
- * What the page opens by itself, or with `?event=spotter`: two live in the diner. One of them goes out and is hunted, and the other sees
+ * What the page opens: two live in the diner. One of them goes out and is hunted, and the other sees
  * it from a drone that they fly from a desk in there. Seat 1 runs the rules, and seat 2 is another window or another
  * computer. With `&room=` they find each other over the network. With `&helper=1` one plays alone, and a helper does
  * the other job. Returns what ends it.
@@ -108,7 +108,6 @@ export const startSpotter = (reload: () => void, isTest: boolean) => {
         alone: linkWith({ helper: "1" }),
         here: linkWith({ seat: "1" }),
         walk: linkWith({ seat: "1", room }),
-        inn: linkTo("?new"),
       },
     })
     return end
@@ -200,7 +199,7 @@ export const startSpotter = (reload: () => void, isTest: boolean) => {
     })
     if (isTest) window.__spotterTestApi = { getState: () => current }
     if (!shown)
-      return screen.show({ kind: "note", note: "undrawn", first: linkTo("") })
+      return screen.show({ kind: "note", note: "undrawn", first: firstPage() })
     shown.setShown(!flies())
     screen.show({
       kind: "playing",
@@ -266,7 +265,7 @@ export const startSpotter = (reload: () => void, isTest: boolean) => {
   const tell = (status: SeatView["status"]) => {
     stop()
     screen.show({
-      ...{ kind: "note", first: linkTo("") },
+      ...{ kind: "note", first: firstPage() },
       note:
         status === "playing" || (status === "waiting" && !isHost)
           ? "knocking"
