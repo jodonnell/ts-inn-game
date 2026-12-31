@@ -18,7 +18,7 @@ const MAX_WORKERS =
 
 /**
  * Which tests share a copy of the game, and which get their own: see sharedTests.ts. By their
- * names, as an `exclude` here would undo those of `npm run test:inn` and the like.
+ * names, as an `exclude` here would undo those of `npm run test:outside` and the like.
  */
 const testProjects = () => [
   {

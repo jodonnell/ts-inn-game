@@ -1,9 +1,9 @@
 import { globSync, readFileSync } from "node:fs"
 
-/** Folders with tests of rules and of drawing, which need no page and no save. */
+/** Folders with tests of rules and of drawing, which need no page. */
 const FOLDERS = "test/{render,outside,shared}/**/*.test.ts"
 /** Tests of the screen, of links and of sessions change too much around them. */
-const NOT_IN = /\/(ui|session|net|save)\//
+const NOT_IN = /\/(ui|session|net)\//
 
 /** What changes something for all files that come after it. */
 const CHANGES = /\bvi\.|\bglobalThis\b|\bprocess\.env\b|@vitest-environment/

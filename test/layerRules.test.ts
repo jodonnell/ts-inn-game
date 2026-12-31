@@ -11,10 +11,9 @@ import { ESLint } from "eslint"
 const MAY_IMPORT = {
   sim: [],
   net: ["sim"],
-  save: ["sim"],
-  session: ["sim", "net", "save"],
+  session: ["sim", "net"],
   render: ["sim"],
-  ui: ["sim", "net", "save", "session", "render"],
+  ui: ["sim", "net", "session", "render"],
 } as const
 type Layer = keyof typeof MAY_IMPORT
 const LAYERS = Object.keys(MAY_IMPORT) as Layer[]
@@ -26,7 +25,6 @@ const PACKAGES: { owner: Layer; specifiers: string[] }[] = [
     specifiers: ["react", "react/jsx-runtime", "react-dom", "react-dom/client"],
   },
   { owner: "ui", specifiers: ["howler"] },
-  { owner: "ui", specifiers: ["i18next"] },
   { owner: "render", specifiers: ["three", "three/addons/a/B.js"] },
   { owner: "net", specifiers: ["peerjs"] },
 ]
@@ -82,7 +80,7 @@ const reportedImports = async (
   const source = specifiers.map(write).join("\n") + "\n"
   const lines = new Set(
     (await lint(filePath, source))
-      .filter((message) => message.ruleId === "inn/folder-imports")
+      .filter((message) => message.ruleId === "game/folder-imports")
       .map((message) => message.line),
   )
   return specifiers.filter((_, index) => lines.has(index + 1))

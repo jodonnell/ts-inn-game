@@ -1,7 +1,7 @@
 {
   "name": "noname",
   "version": "0.0.1",
-  "description": "Cozy inn management game packaged for desktop via Electron.",
+  "description": "A game for two, a walker and a drone pilot, packaged for desktop via Electron.",
   "main": "electron/main.js",
   "scripts": {
     "test": "scripts/in-turn.sh vitest run",
@@ -33,7 +33,6 @@
   "license": "ISC",
   "dependencies": {
     "howler": "^2.2.4",
-    "i18next": "^27.2.15",
     "peerjs": "^1.5.5",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
