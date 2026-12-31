@@ -212,12 +212,19 @@ export const YardHud = ({
         ))}
         <Over {...{ pictures, id: playerId }} up={1.6}>
           <Bar
+            {...{ pictures, kind: "loads binds" }}
+            share={({ yard, now }) => {
+              const binds = yard.fighters[playerId]?.binds
+              if (binds === undefined) return null
+              return Math.min(1, (now - binds) / RAID.bandage.takes)
+            }}
+          />
+          <Bar
             {...{ pictures, kind: "loads" }}
             share={({ yard, now }) => {
               const own = yard.fighters[playerId]
-              if (own?.binds !== undefined)
-                return Math.min(1, (now - own.binds) / RAID.bandage.takes)
-              if (own?.loads === undefined) return null
+              if (own?.loads === undefined || own.binds !== undefined)
+                return null
               return Math.min(1, (now - own.loads) / weaponOf(own).reload)
             }}
           />

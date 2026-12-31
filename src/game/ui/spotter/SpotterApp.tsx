@@ -21,6 +21,7 @@ import {
 } from "@/src/outside/town/ui/StreetYardHud"
 import { STEPS_PER_SECOND } from "@/src/shared/sim/pace"
 import { createWords } from "@/src/ui/words"
+import { Bandages, bandagesOf } from "./Bandages"
 import { Lockpad, newsOf } from "./Lockpad"
 import { Desk, heightOf } from "./Desk"
 import type { Says } from "@/src/game/sim/spotter/helper/state"
@@ -74,6 +75,8 @@ type Shown = Readonly<{
   light: ShiftLight
   /** What the walker has left to throw. */
   smokes: number
+  bandages: number
+  bandageUse: ReturnType<typeof bandagesOf>["bandageUse"]
   /** For how many seconds the drone lies there yet: zero while it flies. */
   lies: number
   /** It is another one whenever something about it changes. */
@@ -128,6 +131,7 @@ const createShown = (
       ...{ isOut: refuge.phase === "out", map: yard.map, air: airOf(state) },
       light: shiftLight(state),
       smokes: refuge.made?.smokes ?? 0,
+      ...bandagesOf(yard.fighters[id]),
       ...{ high: heightOf(hunt.drone), gadget: gadget?.id },
       ...{ spot: near?.spot, known: `${hunt.scouts} ${known}` },
       lock: isLike(last?.lock, hunt.lock) ? last!.lock : hunt.lock,
@@ -187,6 +191,7 @@ export const SpotterApp = ({
               <kbd>G</kbd> Smoke ×{desk.smokes}
             </p>
           )}
+          {isOut && <Bandages {...desk} />}
           {news !== null && (
             <p className="lock-news" role="status">
               {news}

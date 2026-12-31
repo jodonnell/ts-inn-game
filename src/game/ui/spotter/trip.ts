@@ -11,7 +11,7 @@ const { uses } = townWordsOf("en")
 
 const useOf = (what: LootId): string => {
   if (what === "bandage")
-    return "gives you your hearts back. Out of this window, press F, and neither run nor shoot for three seconds"
+    return "gives your hearts back: close this, press F, and don't run or shoot for three seconds"
   if (isArm(what) || Object.hasOwn(ROUNDS, what)) return uses[what]
   const good = GOOD_FOR[what]
   // As it is called in there

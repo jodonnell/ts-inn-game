@@ -138,6 +138,27 @@ it("shows each as large as the places it takes, in the cells where it lies", () 
   ])
 })
 
+it("tells the bar of a bandage from that of loading", () => {
+  const state = out()
+  const doing = (more: object) => ({
+    ...state,
+    yard: {
+      ...state.yard!,
+      fighters: { ann: { ...state.yard!.fighters.ann, ...more } },
+    },
+  })
+  const bars = () =>
+    [...document.querySelectorAll<HTMLElement>(".yard-bar.loads")]
+      .filter(({ hidden }) => !hidden)
+      .map(({ classList }) => classList.contains("binds"))
+  const show = mount(doing({ binds: 490 }))
+  expect(bars()).toEqual([true])
+  show(doing({ loads: 490 }))
+  expect(bars()).toEqual([false])
+  show(state)
+  expect(bars()).toEqual([])
+})
+
 describe("on a trip that isn't for the inn", () => {
   const trip: NonNullable<StreetPlaying["trip"]> = {
     uses: { ...text.uses, silver: "shiny, and that is all" },
