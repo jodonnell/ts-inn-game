@@ -140,6 +140,7 @@ export const createTownScene = (
     uniforms.uShown.value,
     town.things,
     parts.isBuilt,
+    twist !== undefined,
   )
   for (const each of [homeMaterial, innMaterial, darkMaterial])
     each.userData = { ...STAYS_LIT }
@@ -461,7 +462,13 @@ export const createTownScene = (
       if (moment.isCamera) uniforms.uHero.value.copy(NOBODY)
       else if (own) uniforms.uHero.value.set(own.x, 0.8, own.z)
       showHouses(moment)
+      // In a town that moves the firs open before who is dangerous too, but not under a camera.
       if (!twist) showing.show(moment)
+      else
+        showing.show({
+          ...{ own: null, players: [], passed },
+          foes: moment.isCamera ? [] : moment.foes,
+        })
       moveMoon(middle)
       rain.show(middle, now.rain, moment.roof)
       smoke.show(time, wind, parts.isBuilt)

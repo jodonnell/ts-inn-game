@@ -28,6 +28,8 @@ export const createShowing = (
   /** Firs hide who is behind them too: other things are never so tall. */
   things: readonly TownThing[] = [],
   isBuilt: (part: PartId) => boolean = () => true,
+  /** Whether what hides somebody moves about, so that it can't be known who is behind it. */
+  isAnywhere = false,
 ) => {
   const firs = things.filter(({ kind }) => kind === "pine")
   const blocks = [
@@ -70,7 +72,10 @@ export const createShowing = (
         ...players.filter((each) => !isOwn(each)),
         ...foes,
       ]
-      const covered = all.filter(isCovered).slice(0, MOST_SHOWN)
+      const covered = (isAnywhere ? all : all.filter(isCovered)).slice(
+        0,
+        MOST_SHOWN,
+      )
       const share = Math.min(1, passed * QUICK)
       const free = new Set(spots)
       const fresh = covered.filter((at) => {
