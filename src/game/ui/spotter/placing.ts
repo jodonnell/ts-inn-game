@@ -8,6 +8,11 @@ type Size = Readonly<{ width: number; height: number }>
 const isIn = ({ x, y }: ScreenPoint, { x: left, y: top, ...size }: Rect) =>
   x > left && x < left + size.width && y > top && y < top + size.height
 
+const widened = ({ x, y, width, height }: Rect, by: number): Rect => ({
+  ...{ x: x - by, y: y - by },
+  ...{ width: width + 2 * by, height: height + 2 * by },
+})
+
 /** So far from what covers them the mark is still over them, in pixels. */
 const BESIDE = 12
 
@@ -21,16 +26,14 @@ export const shownAt = (
   covers: readonly Rect[],
   edge: number,
 ): ScreenPoint & Readonly<{ turn: number | null }> => {
-  const wide = covers.map((each) => ({
-    ...{ x: each.x - BESIDE, y: each.y - BESIDE },
-    ...{ width: each.width + 2 * BESIDE, height: each.height + 2 * BESIDE },
-  }))
-  const isFree = (at: ScreenPoint) =>
+  const isSeen = (at: ScreenPoint, by: number) =>
     at.x >= edge &&
     at.x <= width - edge &&
     at.y >= edge &&
     at.y <= height - edge &&
-    !wide.some((each) => isIn(at, each))
+    !covers.some((each) => isIn(at, widened(each, by)))
+  if (isSeen({ x, y }, BESIDE)) return { x, y, turn: null }
+  const wide = covers.map((each) => widened(each, edge))
   const within = (value: number, most: number) =>
     Math.max(edge, Math.min(most - edge, value))
   const inside = { x: within(x, width), y: within(y, height) }
@@ -46,10 +49,9 @@ export const shownAt = (
   const far = (at: ScreenPoint) => Math.hypot(at.x - x, at.y - y)
   const [best = inside] = xs
     .flatMap((x) => ys.map((y) => ({ x, y })))
-    .filter(isFree)
+    .filter((at) => isSeen(at, edge))
     .toSorted((one, other) => far(one) - far(other))
-  const isThere = best.x === x && best.y === y
-  return { ...best, turn: isThere ? null : Math.atan2(y - best.y, x - best.x) }
+  return { ...best, turn: Math.atan2(y - best.y, x - best.x) }
 }
 
 /** Something written on the picture, by its middle. */

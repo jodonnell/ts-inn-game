@@ -22,7 +22,8 @@ describe("the mark of the walker", () => {
 
   it("comes out from behind what covers them, and points back there", () => {
     const { x, y, turn } = at(150, 350)
-    expect(x).toBeGreaterThan(pad.width)
+    // With room for all of it
+    expect(x).toBeGreaterThanOrEqual(pad.width + EDGE)
     expect(y).toBe(350)
     expect(Math.abs(turn!)).toBeCloseTo(Math.PI)
   })

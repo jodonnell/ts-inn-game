@@ -2,6 +2,7 @@
 
 /* Beside what the drone's own picture says, and in its way */
 .looks-on {
+  z-index: 2;
   pointer-events: none;
 }
 .looks-on .refuge-needs {
@@ -66,9 +67,10 @@
     repeating-linear-gradient(rgb(0 0 0 / 0.22) 0 1px, transparent 1px 3px),
     radial-gradient(transparent 55%, rgb(0 0 0 / 0.6));
 }
-/* Hardly anything is seen while it lies there. */
+/* Hardly anything is seen while it lies there, nor the marks. */
 .spotter-desk .down {
   position: fixed;
+  z-index: 1;
   inset: 0;
   display: grid;
   place-content: center;
@@ -146,7 +148,6 @@
   transform: rotate(var(--turn));
 }
 .spotter-desk .friend[data-is-away="yes"] {
-  z-index: 3;
   padding: 0.45rem;
   border: 2px solid currentcolor;
   border-radius: 50%;
