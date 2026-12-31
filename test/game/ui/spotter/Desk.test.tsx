@@ -1,12 +1,14 @@
 // @vitest-environment jsdom
 import { cleanup, render } from "@testing-library/react"
 import { DRONE } from "@/src/game/sim/spotter/drone"
+import { CREW_IDS, gotOut } from "@/src/game/sim/spotter/crew"
 import { NAMES } from "@/src/game/sim/spotter/places"
 import { afterEach, expect, it } from "vitest"
-import type { SpotterState } from "@/src/game/sim/spotter/state"
+import type { Car, SpotterState } from "@/src/game/sim/spotter/state"
 import { walkerOf } from "@/src/game/sim/spotter/seats"
 import { Desk, type DeskProps } from "@/src/game/ui/spotter/Desk"
 import type { StreetPicture } from "@/src/outside/town/render/yardView"
+import { TURN } from "@/src/outside/combat/sim/yard/geometry"
 import { mapOf } from "@/src/outside/town/sim/theMap"
 import type { Point } from "@/src/shared/sim/places"
 import { beginOut } from "../../sim/spotter/out"
@@ -85,4 +87,54 @@ it("doesn't mark the places with a clue: the lock names them", () => {
     (each) => each.textContent,
   )
   expect(names.toSorted()).toEqual(Object.values(NAMES).toSorted())
+})
+
+const carAt = (x: number, more: Partial<Car> = {}): Car => {
+  const at = { x: walker.x + x * TILE, y: walker.y }
+  return { ...at, way: 0, from: at, to: at, came: 1, ...more }
+}
+const withCar = (car: Car | null, up = state.hunt.drone.up): SpotterState => ({
+  ...state,
+  hunt: { ...state.hunt, car, drone: { ...state.hunt.drone, up } },
+})
+const carIn = (all: Element) => all.querySelector<HTMLElement>(".car")!
+
+it("marks the car from any height, and which way it drives", () => {
+  expect(carIn(show(withCar(null))).hidden).toBe(true)
+  cleanup()
+  for (const up of [0, DRONE.top]) {
+    const ways = [0, TURN / 4].map((way) => {
+      const sign = carIn(show(withCar(carAt(8, { way }), up)))
+      expect(sign.hidden).toBe(false)
+      expect(sign.dataset.isAway).toBe("no")
+      cleanup()
+      return parseFloat(sign.style.getPropertyValue("--drives"))
+    })
+    // On the picture here x goes to the right and y goes down.
+    expect(ways[0]).toBeCloseTo(0)
+    expect(ways[1]).toBeCloseTo(Math.PI / 2, 1)
+  }
+})
+
+it("points to the car from the edge while it is out of the picture", () => {
+  const sign = carIn(show(withCar(carAt(-120))))
+  expect(sign.dataset.isAway).toBe("yes")
+  const turn = parseFloat(sign.style.getPropertyValue("--to"))
+  expect(Math.abs(turn)).toBeCloseTo(Math.PI, 1)
+})
+
+it("shows that the car has seen the walker, and who gets out of it", () => {
+  expect(carIn(show(withCar(carAt(8)))).dataset.sees).toBe("no")
+  cleanup()
+  const now = state.step
+  const at = { x: walker.x, y: walker.y }
+  const stops = { since: now, at, aim: 0, out: now, saw: now }
+  const car = carAt(8, { stops })
+  const yard = gotOut(state.yard, car, walker, now)
+  const all = show({ ...withCar(car), yard })
+  expect(carIn(all).dataset.sees).toBe("yes")
+  const marked = [
+    ...all.querySelectorAll<HTMLElement>(".hunter:not([hidden])"),
+  ].filter((each) => each.dataset.after === "yes")
+  expect(marked).toHaveLength(CREW_IDS.length)
 })
