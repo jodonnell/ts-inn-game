@@ -2,11 +2,12 @@ import { useLayoutEffect, useRef, useState } from "react"
 import { DRONE, type Drone } from "@/src/game/sim/spotter/drone"
 import { GADGETS, gadgetAt, NAMES } from "@/src/game/sim/spotter/places"
 import { isVital, neededIn, seenIn } from "@/src/game/sim/spotter/scouting"
+import { CREW_IDS } from "@/src/game/sim/spotter/crew"
 import { HUNTER_IDS } from "@/src/game/sim/spotter/hunters"
 import { walkerOf } from "@/src/game/sim/spotter/seats"
 import type { ShiftLight } from "@/src/game/sim/spotter/shift"
 import type { SpotterState } from "@/src/game/sim/spotter/state"
-import { farBetween } from "@/src/outside/combat/sim/yard/geometry"
+import { along, farBetween } from "@/src/outside/combat/sim/yard/geometry"
 import type { Fighter } from "@/src/outside/combat/sim/yard/state"
 import { BLOCKS, toWorld } from "@/src/outside/town/sim/map/twisted"
 import { mapOf } from "@/src/outside/town/sim/theMap"
@@ -58,6 +59,8 @@ const put = (
 const SHAPES = {
   friend: "M2 4 H22 L12 21Z",
   hunter: "M12 1 L23 12 L12 23 L1 12Z",
+  // From above, with its nose to the right
+  car: "M1 6 H15 L23 12 L15 18 H1Z",
   slow: "M3 22 V11 A9 9 0 0 1 21 11 V22 L16.5 18 L12 22 L7.5 18Z",
 }
 const Shape = ({ of }: Readonly<{ of: keyof typeof SHAPES }>) => (
@@ -65,6 +68,8 @@ const Shape = ({ of }: Readonly<{ of: keyof typeof SHAPES }>) => (
     <path d={SHAPES[of]} />
   </svg>
 )
+/** All that hunt who are marked, wherever they come from. */
+const MARKED: readonly string[] = [...HUNTER_IDS, ...CREW_IDS]
 const onGround = ({ x, y }: Point) => ({ x: x / TILE, y: 0, z: y / TILE })
 
 export type DeskProps = Readonly<{
@@ -108,6 +113,7 @@ export const Desk = ({
   const friend = useRef<HTMLElement>(null)
   const traps = useRef<(HTMLElement | null)[]>([])
   const slow = useRef<HTMLElement>(null)
+  const car = useRef<HTMLElement>(null)
   const covers = useRef<readonly Rect[]>([])
   /** How large each text is, by the element that has it. */
   const sizes = useRef(new Map<HTMLElement, Omit<Label, "id" | "x" | "y">>())
@@ -169,7 +175,7 @@ export const Desk = ({
         rank: isKept ? 0 : 2 + far,
       })
     }
-    for (const id of HUNTER_IDS) {
+    for (const id of MARKED) {
       const sign = hunters.current.get(id)
       if (!sign) continue
       const foe = shown.foes[id]
@@ -191,6 +197,25 @@ export const Desk = ({
         const at = toScreen({ ...onGround(goes.slow), y: 3.2 })
         put(slow.current, at)
         marks.push(roomAt(at))
+      }
+    }
+    if (car.current) {
+      car.current.hidden = !goes.car
+      if (goes.car) {
+        const { way, stops } = goes.car
+        const by = along(way, 2 * TILE)
+        const nose = { x: goes.car.x + by.x, y: goes.car.y + by.y }
+        const at = toScreen(onGround(goes.car))
+        const to = toScreen(onGround(nose))
+        const { turn, ...seen } = shownAt(at, size, covers.current, EDGE)
+        const { style, dataset } = car.current
+        put(car.current, seen)
+        dataset.isAway = turn === null ? "no" : "yes"
+        dataset.sees = stops ? "yes" : "no"
+        const drives = Math.atan2(to.y - at.y, to.x - at.x)
+        style.setProperty("--drives", `${drives.toFixed(2)}rad`)
+        style.setProperty("--to", `${(turn ?? 0).toFixed(2)}rad`)
+        marks.push(roomAt(seen))
       }
     }
     const walker = placeOf(walkerOf(now()))
@@ -285,7 +310,7 @@ export const Desk = ({
             {foundIn(id)}
           </b>
         ))}
-      {HUNTER_IDS.map((id) => (
+      {MARKED.map((id) => (
         <b
           className="hunter"
           key={id}
@@ -309,6 +334,10 @@ export const Desk = ({
         ))}
       <b className="slow" hidden ref={slow}>
         <Shape of="slow" />
+      </b>
+      <b className="car" hidden ref={car}>
+        <Shape of="car" />
+        <i />
       </b>
       <b className="friend" ref={friend}>
         <Shape of="friend" />

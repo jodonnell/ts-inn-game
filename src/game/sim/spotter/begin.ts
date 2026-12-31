@@ -44,7 +44,10 @@ export const beginSpotter = ({
       ...{ bag, made: NONE_MADE },
       wishes: wishesFor({ ...FIRST_DAY, bag }, seed, 1),
     },
-    hunt: { ...freshHunt(0), drone: beginDrone(mapOf(map).home.starts[0]) },
+    hunt: {
+      ...freshHunt(seed, 0),
+      drone: beginDrone(mapOf(map).home.starts[0]),
+    },
     own: Object.fromEntries(players.map((id) => [id, FED])),
   }
   return atDesk(begun, ...players.slice(1))

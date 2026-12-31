@@ -14,6 +14,7 @@ import { isArm } from "@/src/outside/town/sim/arming"
 import type { LootId } from "@/src/outside/town/sim/place"
 import type { Night } from "@/src/outside/town/sim/state"
 import { middleOf } from "@/src/shared/sim/places"
+import { firstCar } from "./car"
 import { beginDrone } from "./drone"
 import { freshLock } from "./lock"
 import { HUNT } from "./numbers"
@@ -25,11 +26,11 @@ import { laidAnimals, laidParcels } from "./ways"
 /* The walker's way out of the diner and back: as in the refuge, but into a town that changes. */
 
 /** What there is of a trip before anything has happened on it. */
-export const freshHunt = (now: number): Omit<Hunt, "drone"> => ({
+export const freshHunt = (seed: number, now: number): Omit<Hunt, "drone"> => ({
   ...{ rang: {}, known: {}, scouts: null, scent: [], trails: null },
   ...{ between: 0, shiftsFrom: now + HUNT.shifts.first },
   ...{ traps: [], slow: null, slowFrom: now + HUNT.slow.comes },
-  ...{ car: null, carFrom: now + HUNT.car.comes, animals: [] },
+  ...{ car: null, carFrom: firstCar(seed, now), animals: [] },
   ...{ lock: null, smoke: null, slowShownTo: 0 },
 })
 
@@ -125,7 +126,7 @@ export const goOutThere = (before: SpotterState, id: string): SpotterState => {
       },
     },
     hunt: {
-      ...freshHunt(step),
+      ...freshHunt(yard.seed, step),
       traps: laidTraps(yard.seed, step, walker),
       animals: laidAnimals(yard.seed, step, walker),
       // Whoever has no pilot would never get in again.
@@ -156,7 +157,12 @@ export const comeHome = (
       : home.refuge
   return atDesk(
     {
-      ...{ ...home, refuge, players, hunt: { ...freshHunt(home.step), drone } },
+      ...{
+        ...home,
+        refuge,
+        players,
+        hunt: { ...freshHunt(home.yard.seed, home.step), drone },
+      },
       own: Object.fromEntries(players.map(({ id }) => [id, { ate: false }])),
     },
     ...players.slice(1).map(({ id }) => id),

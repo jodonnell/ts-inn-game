@@ -155,6 +155,7 @@
 .spotter-desk .thing,
 .spotter-desk .trap,
 .spotter-desk .slow,
+.spotter-desk .car,
 .spotter-desk .friend {
   position: fixed;
   top: 0;
@@ -252,6 +253,65 @@
 }
 .spotter-desk .slow[hidden] {
   display: none;
+}
+.spotter-desk .car {
+  z-index: 1;
+  padding: 0.3rem;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  color: #ffe9a0;
+}
+.spotter-desk .car[hidden] {
+  display: none;
+}
+/* Its nose is where it drives to. */
+.spotter-desk .car svg {
+  width: 1.7rem;
+  height: 1.7rem;
+  transform: rotate(var(--drives));
+}
+.spotter-desk .car[data-is-away="yes"] {
+  border-color: currentcolor;
+  background: rgb(6 12 12 / 0.85);
+}
+/* Out of the picture: where it is, on the ring about it */
+.spotter-desk .car i {
+  display: none;
+  position: absolute;
+  inset: -2px;
+  transform: rotate(var(--to));
+}
+.spotter-desk .car[data-is-away="yes"] i {
+  display: block;
+}
+.spotter-desk .car i::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 100%;
+  border: 0.45rem solid transparent;
+  border-left: 0.7rem solid currentcolor;
+  transform: translateY(-50%);
+}
+/* It has seen the walker: it glares, and has a mark of its own for who can't go by the colour. */
+.spotter-desk .car[data-sees="yes"] {
+  border: 3px double #fff;
+  color: #ffd45e;
+  background: rgb(192 42 28 / 0.75);
+}
+.spotter-desk .car[data-sees="yes"]::after {
+  content: "!";
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  padding: 0 0.35em;
+  font-size: 1.1rem;
+  font-weight: bold;
+  line-height: 1.2;
+  letter-spacing: 0;
+  color: #fff;
+  background: rgb(192 42 28 / 0.95);
+  transform: translateX(-50%);
 }
 .spotter-desk .hunter {
   z-index: 1;

@@ -1,6 +1,9 @@
+import { TURN } from "@/src/outside/combat/sim/yard/geometry"
+
 /* How a round of it feels, in numbers. Times are in steps, of which a second has 20. */
 
 const TILE = 3200
+const degrees = (many: number) => Math.round((many / 360) * TURN)
 
 export const HUNT = {
   /** Whoever walks can be hit so often, less one, and still go on. */
@@ -72,14 +75,53 @@ export const HUNT = {
   /** What the walker can throw down: it hides who is no further than this from it, for so long. */
   // Eight seconds. What the walker never sees otherwise shows for thirty, as it clings to that.
   smoke: { wide: 4.5 * TILE, lasts: 160, shows: 600 },
-  /** It comes down the lane that the walker is on or near. */
   car: {
     /** So long after the walker has gone out it comes, and so long after it was gone: at least, and more by chance. */
-    // After half a minute, and then every half a minute to a minute
-    ...{ comes: 600, rests: { least: 600, more: 600 } },
-    /** How far it goes in a step, from how near it hits, and from how far it is heard. */
-    // Eight tiles in a second
-    ...{ speed: 0.4 * TILE, near: 1.3 * TILE, heard: 20 * TILE },
+    // After one to two minutes, and then after another one to two
+    ...{
+      comes: { least: 1300, more: 1000 },
+      rests: { least: 1200, more: 1000 },
+    },
+    /** It comes out of the trees at one of so many places, those that are nearest to the walker, */
+    ends: 6,
+    /** goes by crossings that are no further from them than this, if it can, */
+    about: 36 * TILE,
+    /** but at so many of a hundred it goes any way, as it has no better idea of where they are, */
+    strays: 40,
+    /** and goes about for so long before it goes out of the town. */
+    // Fifty seconds, and then it has to get there
+    looks: 1000,
+    /** How far it goes in a step, from how near it hits, and from how far who hunts hears it. */
+    // Four tiles in a second: a little more than one walks
+    ...{ speed: 0.2 * TILE, near: 1.3 * TILE, heard: 20 * TILE },
+    /** So far before a crossing it turns, by so much in a step at most, and so slowly. It keeps to the lane by where that is so far ahead. */
+    turns: {
+      ...{ from: 2.4 * TILE, most: 70, slow: 0.11 * TILE, ahead: 4 * TILE },
+    },
+    /** By its headlights it sees so far to each side of its way, and so far ahead. */
+    sees: { near: 0, half: degrees(18), far: 16 * TILE },
+    /** It gets so much surer in a step that somebody is there, right before it and as far off as it sees, and forgets so much in one without them. At a hundred it is. */
+    // Between half a second and a little more than one
+    sure: { near: 10, far: 4, forgets: 3 },
+    /** Then it brakes for so many steps, and its lights turn after them by so much at most. */
+    // After a second in all somebody gets out.
+    stops: { brakes: 14, beat: 20, lights: degrees(40) },
+    /** Those who get out: on both sides, or so far further back with the walker nearer than `clear`. */
+    crew: {
+      ...{ side: 1.7 * TILE, clear: 3.5 * TILE },
+      back: [0, 1.2, 2.4, 3.6, 4.8, 6].map((tiles) => tiles * TILE),
+      /** They look about for so long after they saw the walker last, each no further from there at once, */
+      // Twelve seconds
+      ...{ looks: 240, about: 6 * TILE },
+      /** and then go back and get in from so near. */
+      gets: 2.4 * TILE,
+      /** After so long they go back whomever they see, and after so much more they are gone. */
+      // A minute, and twenty seconds
+      ...{ most: 1200, last: 400 },
+    },
+    /** The walker hears it from so far, and sees its light through the trees. */
+    // Seven seconds before they can be in its light
+    tells: 44 * TILE,
   },
   animals: {
     /** They stand no further than this from the middle of a lane. */

@@ -66,7 +66,17 @@ export const saidText = (
     case "slow":
       return `There's something slow coming for you${way} You won't see it.`
     case "car":
-      return `Get off the road! There's a car coming${way}`
+      return `Lights,${way || " there."} Get off the road and stay out of them.`
+    case "spots":
+      return `It's seen you! It's stopping${way}`
+    case "out":
+      return `They got out!${way} Stay out of their sight.`
+    case "gone":
+      return "They're gone. It's driving off."
+    case "hides":
+      return "There's a car. I'm staying out of the light."
+    case "runs":
+      return "They've seen me! I'm running for home."
     case "home":
       return `Home is${way}`
     case "painted":

@@ -60,8 +60,16 @@ const isLock = recordOf<Lock>({
   ...{ puzzle: isPuzzle, isOpen: isBoolean, wrong: maybe(isStep) },
 })
 const isCar = recordOf<Car>({
-  ...{ lane: whole(0, 3), isUpright: isBoolean, isBack: isBoolean },
-  since: isStep,
+  ...{ ...IS_POINT, way: whole(0, TURN) },
+  ...{ from: isPoint, to: isPoint, came: isStep },
+  sure: maybe(whole(0, 100)),
+  stops: maybe(
+    recordOf<NonNullable<Car["stops"]>>({
+      ...{ since: isStep, at: isPoint, aim: whole(0, TURN) },
+      ...{ out: maybe(isStep), saw: maybe(isStep) },
+    }),
+  ),
+  leaves: maybe(isStep),
 })
 const isSmoke = recordOf<NonNullable<Hunt["smoke"]>>({
   ...{ ...IS_POINT, since: isStep },

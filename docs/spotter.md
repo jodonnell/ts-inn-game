@@ -55,9 +55,19 @@ guiding a friend through a twisted world is fun. It has nothing of the inn, is i
   knows where the walker is, and goes there at a quarter of their pace through anything in its way. Nothing stops it. It takes a heart, and is
   back some time later. The walker sees a trap once it is shut, and the slow one only after throwing smoke. With it
   very close they hear their own heart, faster and louder the closer it is, but nothing of where it is: that is still for the pilot to say.
-- **Things go on along the lanes** (`ways.ts`). _A car_ comes down the lane that the walker is on or near, after half a minute and then every
-  half a minute to a minute, from one end of the town to the other. Its driver isn't seen. It takes a heart from who doesn't get out of its way, and runs over who hunts as well, who then
-  has to come back from far away. Who hears goes to look what that was. _Animals_ like deer stand about, and bolt from whoever comes near: also from who hunts, before the walker can see that
+- **A car looks for the walker** (`car.ts`, `crew.ts`), once or twice in a trip of four minutes, and not in the first minute of it. It goes
+  slowly from crossing to crossing, may turn at each, and is about the part of the town that the walker is in, but has no better idea of where that is. It sees by its
+  headlights: 16 tiles far, and nobody who is beside the light, behind something or in smoke. On the ground it is light right where it sees. From far
+  before that one hears it and sees a glow through the trees: for at least six seconds, enough to walk off the lane.
+  - Whoever is in the light is noticed within a second or so, the sooner the nearer. One who runs aside at once mostly gets away. Then it brakes,
+    its lights stay on them, and a second later two get out. They hunt by sight like _the eyes_ do, and can be drawn away, shot or run from.
+  - Twelve seconds after they have last seen the walker they go back, get in, and it drives out of the town. It waits for none for longer than some 80 seconds. Who was shot
+    is gone, and with both gone it drives off by itself. Nobody is ever seen at the wheel, and nothing says who they are. Nothing is to be had from them.
+  - In its way one loses a heart, and who hunts is run over and has to come back from far away: only its own two aren't. Who hears goes to look, so it
+    can be led to others, and others to it.
+  - The pilot sees a mark that points where it drives, from any height, and at the edge while it is out of the picture. It turns red with a "!" once it has
+    seen the walker. A helper who flies says all of this in time, and one who walks gets out of the light, and throws smoke or runs home once somebody is out.
+- **More goes on along the lanes** (`ways.ts`). _Animals_ like deer stand about, and bolt from whoever comes near: also from who hunts, before the walker can see that
   one. _Parcels_ lie on the lanes, elsewhere on each trip: rounds, a bandage, a little food or wood, never medicine or power.
 - **The diner locks behind who goes out,** so that nobody just grabs something and is home. The code has four digits, and is in three
   parts (`lock.ts`, `clues.ts`). Two clues stand at two places of the town, each of four things in a row that only the walker sees: signs or arrows painted on planks, coloured boxes, or piles of crates. Nothing of them is written on the walker's screen.

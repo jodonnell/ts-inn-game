@@ -3,7 +3,8 @@ import { DRONE, isDown } from "@/src/game/sim/spotter/drone"
 import { isLocked } from "@/src/game/sim/spotter/lock"
 import { isHidden, THROWS } from "@/src/game/sim/spotter/smoke"
 import type { SpotterState } from "@/src/game/sim/spotter/state"
-import { carIn, isInItsWay } from "@/src/game/sim/spotter/ways"
+import { isInItsWay } from "@/src/game/sim/spotter/car"
+import { crewIn } from "@/src/game/sim/spotter/crew"
 import { isUnaware } from "@/src/outside/combat/sim/raid/moods"
 import { isSeen, lookOf } from "@/src/outside/combat/sim/raid/sight"
 import { RAID_YARD } from "@/src/outside/combat/sim/raid/step"
@@ -33,6 +34,7 @@ import { mapOf } from "@/src/outside/town/sim/theMap"
 import { NO_INPUT } from "@/src/shared/sim/input"
 import { middleOf, type Point } from "@/src/shared/sim/places"
 import { farHome, unread } from "./homeward"
+import { hidingFrom, isComing } from "./patrol"
 import type { Order, Says } from "./state"
 import { stillWanted } from "./wanted"
 
@@ -70,8 +72,13 @@ const MINDS = 4 * TILE
 const [BIT, BITS] = [TURN / 64, 32]
 /** With no way past for so many steps they dare to go right through for so many. */
 const [LINGERS, DARES] = [100, 60]
-/** They get out of the way of the car while it is no further than this. */
-const SEES = 14 * TILE
+/**
+ * They get out of the light of the car once it has no further to go than this, and right out of its way if it
+ * is so near.
+ */
+const [HIDES, SEES] = [28 * TILE, 14 * TILE]
+/** With somebody out of it who is so near they go home, whatever they were at. */
+const RUNS = 30 * TILE
 /** With somebody after them who is so near they throw smoke, and stay in it while anybody is about. */
 const [CLOSE, ABOUT] = [6 * TILE, 9 * TILE]
 /** They aim no better than this. */
@@ -245,6 +252,7 @@ export const createWalker = (id: string) => {
     const goesHome: Readonly<{ at: Point; says: Says }> = board
       ? { at: board.at, says: { line: "painted", block: board.block } }
       : { at: home, says: { line: isWaiting ? "locked" : "comesHome" } }
+    if (isHunted(state, own)) return { at: home, says: { line: "runs" } }
     isLate ||= mustGo(state, own, home)
     if (sent === "home" || isLate) return goesHome
     if (sent && !sent.isThere) {
@@ -288,26 +296,46 @@ export const createWalker = (id: string) => {
     return "leave"
   }
 
+  /** Whether the car has seen them, or somebody who got out of it is about. */
+  const isHunted = ({ yard, hunt: { car } }: SpotterState, own: Fighter) =>
+    (car?.stops !== undefined &&
+      car.stops.out === undefined &&
+      farBetween(car, own) < RUNS) ||
+    crewIn(yard).some(([, foe]) => farBetween(foe, own) < RUNS)
+
   const input = (state: SpotterState): FightingInput => {
     const { yard, step } = state
     const night = state.town!.night!
     const own = yard.fighters[id]
-    const car = carIn(state)
-    if (car && isInItsWay(state, own, SEES)) {
+    const { car } = state.hunt
+    const isAfter = Object.values(yard.foes).some(
+      ({ mind }) => mind?.mood === "chases",
+    )
+    if (isHunted(state, own)) says = { line: "runs" }
+    if (car && !isAfter && isComing(car, own, HIDES)) {
+      says = { line: "hides" }
+      const to = hidingFrom(yard.map, own)
+      if (!to) return { ...NO_INPUT, fight: { aim: wayTo(own, car) } }
+      const way = wayRound(arenaOf("street", 0, yard.map), own, to, radius)
+      return { ...NO_INPUT, runs: true, fight: { aim: way, way } }
+    }
+    // Once somebody is out it stands, and there is worse to run from.
+    if (car && car.stops?.out === undefined && isInItsWay(car, own, SEES)) {
+      says = { line: "hides" }
       // To the side of the lane that they are on already
-      const { isUpright } = state.hunt.car!
-      const to = isUpright
-        ? { x: own.x + (own.x < car.x ? -TILE : TILE), y: own.y }
-        : { x: own.x, y: own.y + (own.y < car.y ? -TILE : TILE) }
+      const to =
+        car.from.x === car.to.x
+          ? { x: own.x + (own.x < car.x ? -TILE : TILE), y: own.y }
+          : { x: own.x, y: own.y + (own.y < car.y ? -TILE : TILE) }
       const way = wayTo(own, to)
       return { ...NO_INPUT, runs: true, fight: { aim: way, way } }
     }
     const foes = Object.values(yard.foes)
     const isIn = (most: number) => (foe: Foe) => farBetween(own, foe) < most
     if (isHidden(state) && foes.some(isIn(ABOUT))) return NO_INPUT
-    const isCaught = foes.some(
-      (foe) => foe.mind?.mood === "chases" && isIn(CLOSE)(foe),
-    )
+    const isCaught =
+      crewIn(yard).some(([, foe]) => isIn(RUNS / 2)(foe)) ||
+      foes.some((foe) => foe.mind?.mood === "chases" && isIn(CLOSE)(foe))
     if (isCaught && !state.hunt.smoke && state.refuge.made?.smokes)
       return { ...NO_INPUT, choice: THROWS }
     const map = mapOf(yard.map)
@@ -320,7 +348,7 @@ export const createWalker = (id: string) => {
       threat && meets(own, threat, arena.stops ?? arena.things) === null
     if (isOpenTo && own.rounds > 0 && farBetween(own, threat) < SHOOTS) {
       const isNear = farBetween(own, threat) < BACKS
-      const isComing = threat.does === "runs" || threat.does === "warns"
+      const isRushing = threat.does === "runs" || threat.does === "warns"
       const off = chance(yard.seed, `${id} off`, step >> 2, 2 * OFF + 1) - OFF
       return {
         ...NO_INPUT,
@@ -329,13 +357,11 @@ export const createWalker = (id: string) => {
           ...(step + 1 >= own.ready &&
             own.pulls === undefined && { fires: true as const }),
           ...(isNear && { way: wayTo(threat, own) }),
-          ...(isNear && isComing && { rolls: true as const }),
+          ...(isNear && isRushing && { rolls: true as const }),
         },
       }
     }
-    const isChased = Object.values(yard.foes).some(
-      ({ mind }) => mind?.mood === "chases",
-    )
+    const isChased = isAfter || says.line === "runs"
     const goal = goalOf(state, own)
     says = goal.says
     const { spot } = goal
@@ -350,10 +376,10 @@ export const createWalker = (id: string) => {
     // Whoever waits only runs from who is after them, and that is home.
     const isWaiting = goal.says.line === "waits"
     const { slow } = state.hunt
-    const isComing = shownBy(state).some(
+    const isAtFeet = shownBy(state).some(
       ({ at, by }) => at === slow && farBetween(own, at) < by,
     )
-    if (isWaiting && isComing && slow) {
+    if (isWaiting && isAtFeet && slow) {
       const way = wayTo(slow, own)
       return { ...NO_INPUT, fight: { aim: way, way } }
     }

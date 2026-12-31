@@ -8,8 +8,7 @@ import {
 } from "@/src/game/sim/spotter/places"
 import { isDown } from "@/src/game/sim/spotter/drone"
 import { HUNT } from "@/src/game/sim/spotter/numbers"
-import type { SpotterState } from "@/src/game/sim/spotter/state"
-import { carIn } from "@/src/game/sim/spotter/ways"
+import type { Car, SpotterState } from "@/src/game/sim/spotter/state"
 import { farBetween } from "@/src/outside/combat/sim/yard/geometry"
 import { STEPS_PER_SECOND } from "@/src/shared/sim/pace"
 import type { Point } from "@/src/shared/sim/places"
@@ -30,6 +29,23 @@ export const heardAt = (ear: Point, at: Point) => {
     loud: 1 / (1 + (Math.hypot(dx, dy) / HALF) ** 2),
     side: Math.max(-1, Math.min(1, side)),
   }
+}
+
+/** How loud the car is to somebody, who hears it from well before it could see them. */
+export const engineAt = (ear: Point, car: Point) => {
+  const { tells } = HUNT.car
+  const share = Math.max(0, 1 - farBetween(ear, car) / (1.5 * tells))
+  return { loud: share ** 1.5, side: heardAt(ear, car).side }
+}
+/** What else is heard of it, as it goes from one state to the next. */
+export const carHeard = (
+  before: Car | null,
+  now: Car | null,
+): "brakes" | "doors" | null => {
+  if (!before || !now) return null
+  if (now.stops && !before.stops) return "brakes"
+  const isOut = (car: Car) => car.stops?.out !== undefined
+  return isOut(before) !== isOut(now) ? "doors" : null
 }
 
 /** Between two beats of the heart, in seconds: with the slow one just near enough, and right there. */
@@ -293,6 +309,66 @@ const beat = (context: AudioContext, to: AudioNode, loud: number) => {
   }
 }
 
+/** Old brakes, and stones under the wheels */
+const brakes = (context: AudioContext, to: AudioNode, loud: number) => {
+  const now = context.currentTime
+  for (const [tone, share] of [
+    [1240, 0.1],
+    [1890, 0.05],
+  ]) {
+    const own = context.createOscillator()
+    const gain = context.createGain()
+    own.type = "sawtooth"
+    own.frequency.setValueAtTime(tone, now)
+    own.frequency.linearRampToValueAtTime(tone * 0.86, now + 0.7)
+    gain.gain.setValueAtTime(0, now)
+    gain.gain.linearRampToValueAtTime(share * loud, now + 0.08)
+    gain.gain.linearRampToValueAtTime(0, now + 0.72)
+    own.connect(gain).connect(to)
+    own.start()
+    own.stop(now + 0.75)
+  }
+  const stones = noiseIn(context)
+  const cut = context.createBiquadFilter()
+  const gain = context.createGain()
+  cut.type = "bandpass"
+  cut.frequency.value = 700
+  gain.gain.setValueAtTime(0.5 * loud, now)
+  gain.gain.linearRampToValueAtTime(0, now + 0.8)
+  stones.connect(cut).connect(gain).connect(to)
+  stones.start()
+  stones.stop(now + 0.85)
+}
+
+/** Two doors, one just after the other */
+const doors = (context: AudioContext, to: AudioNode, loud: number) => {
+  for (const after of [0, 0.21]) {
+    const at = context.currentTime + after
+    const thud = context.createOscillator()
+    const gain = context.createGain()
+    thud.type = "triangle"
+    thud.frequency.setValueAtTime(190, at)
+    thud.frequency.exponentialRampToValueAtTime(62, at + 0.1)
+    gain.gain.setValueAtTime(0, at)
+    gain.gain.linearRampToValueAtTime(0.6 * loud, at + 0.006)
+    gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.16)
+    thud.connect(gain).connect(to)
+    thud.start(at)
+    thud.stop(at + 0.18)
+    const rattle = noiseIn(context)
+    const cut = context.createBiquadFilter()
+    const less = context.createGain()
+    cut.type = "lowpass"
+    cut.frequency.value = 1500
+    less.gain.setValueAtTime(0, at)
+    less.gain.linearRampToValueAtTime(0.4 * loud, at + 0.004)
+    less.gain.exponentialRampToValueAtTime(0.0001, at + 0.07)
+    rattle.connect(cut).connect(less).connect(to)
+    rattle.start(at)
+    rattle.stop(at + 0.09)
+  }
+}
+
 /** The car's engine, for as long as it is about */
 const engine = (context: AudioContext, to: AudioNode): Playing => {
   const volume = context.createGain()
@@ -329,6 +405,7 @@ export const createSounds = () => {
   let others: GainNode | null = null
   let driving: Playing | null = null
   let shut = 0
+  let carBefore: Car | null = null
   let wasDown = false
   /** When the smoke was thrown that is there. */
   let thrown: number | null = null
@@ -370,15 +447,20 @@ export const createSounds = () => {
       if (last && caught.length > shut)
         snap(context, to, heardAt(ear, last).loud)
       shut = caught.length
-      const car = carIn(state)
+      const { car } = state.hunt
       if (car) {
         driving ??= engine(context, others)
-        const { loud, side } = heardAt(ear, car)
-        driving.heard(loud, side)
+        const { loud, side } = engineAt(ear, car)
+        // It idles while it stands.
+        driving.heard(car.stops ? loud * 0.6 : loud, side)
+        const heard = carHeard(carBefore, car)
+        const make = heard === "brakes" ? brakes : doors
+        if (heard) make(context, others, heardAt(ear, car).loud)
       } else {
         driving?.stop()
         driving = null
       }
+      carBefore = car
       const now = new Set<string>()
       for (const i of soundsIn(state)) {
         const { id, kind } = GADGETS[i]
