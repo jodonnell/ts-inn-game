@@ -28,7 +28,7 @@ import type { KeepsakeId, Stories, StoryId, Telling } from "./state"
  * the day of a fever. Whoever has waited longest is next: nothing is drawn.
  */
 
-export const NO_STORIES: Stories = { residents: {}, made: [] }
+const NO_STORIES: Stories = { residents: {}, made: [] }
 
 const withStories = (town: Town, more: Partial<Stories>): Town => ({
   ...town,

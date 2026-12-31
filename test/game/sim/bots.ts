@@ -540,7 +540,7 @@ const withPlenty = (state: WholeState, isQuiet?: true): WholeState => {
   }
 }
 
-export type NightLog = Readonly<{
+type NightLog = Readonly<{
   kind: string
   seconds: number
   brought: number

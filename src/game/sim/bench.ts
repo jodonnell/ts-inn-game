@@ -212,7 +212,7 @@ export const offersOf = (
 }
 
 /** The town with one more thing that all have of. Another blue heart comes whole for who is in. */
-export const withWare = (town: Town, ware: WareId): Town => {
+const withWare = (town: Town, ware: WareId): Town => {
   const owns = [...town.owns, ware]
   // Who is out gets theirs as they come home: see leaving.ts.
   const more = blueWith(owns) - blueWith(town.owns)

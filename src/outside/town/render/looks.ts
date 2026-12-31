@@ -4,7 +4,7 @@ import { COLD, PAINT, WARM } from "./building"
 
 /* What each house looks like. Each has a colour, a roof and a shape of its own, to be told by. */
 
-export type RoofKind =
+type RoofKind =
   /** Ridges that go east, or south */
   "east" | "south" | "hip" | "flat" | "mansard"
 

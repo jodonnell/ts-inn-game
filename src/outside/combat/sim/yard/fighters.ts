@@ -16,7 +16,7 @@ import { without } from "./without"
  */
 
 /** Which way somebody wants to walk, or null if they stand. */
-export const wayIn = ({
+const wayIn = ({
   moveX,
   moveY,
   fight,
@@ -39,7 +39,7 @@ export const isSafe = (
 export const isUp = ({ down, away }: Fighter) => !down && !away
 
 /** Where a pistol's shot leaves it. */
-export const muzzleOf = (
+const muzzleOf = (
   { x, y }: Point,
   way: number,
   { pistol }: Numbers,

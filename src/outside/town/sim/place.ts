@@ -72,7 +72,7 @@ export type TownThing = Rect &
     glass?: true
   }>
 
-export type Building = Readonly<{
+type Building = Readonly<{
   id: string
   /** All of it, with its walls. */
   area: Rect
@@ -124,7 +124,7 @@ export type Den = Point &
     }>
   }>
 
-export type TownPart = Readonly<{ id: string; area: Rect; danger: Danger }>
+type TownPart = Readonly<{ id: string; area: Rect; danger: Danger }>
 
 export type TownMap = Readonly<{
   /** It is missing for the one that is played: see theMap.ts. */

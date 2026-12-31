@@ -27,7 +27,7 @@ const comersOf = (
   })
 
 /** How many come in a wave in all. */
-export const comeIn = (wave: Wave, many: number, numbers: Numbers) =>
+const comeIn = (wave: Wave, many: number, numbers: Numbers) =>
   comersOf(wave, many, numbers).reduce((sum, { many }) => sum + many, 0)
 
 /** Of which kind the next one is: all kinds are spread over the whole wave. */

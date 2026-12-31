@@ -11,7 +11,7 @@ import { isInPiece, placeAt } from "./places"
 const TILE = 3200
 
 /** Of which sort a hiding place is, for what may be in it. */
-export type FindIn =
+type FindIn =
   | "shelf"
   | "counter"
   | "luggage"

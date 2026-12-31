@@ -92,7 +92,7 @@ const ware = (m: Mason, at: Vec, own: number, kind: number) => {
 }
 
 /** Two doors of glass with light behind, where the cold drinks were */
-export const coldCase: Make = ({ m, shine }: Tools, w, d, seed) => {
+const coldCase: Make = ({ m, shine }: Tools, w, d, seed) => {
   const [high, front] = [1.72, d / 2]
   const SHELL = 0xbcc6c8
   m.with({ gloss: 0.6 }, () => {
@@ -213,7 +213,7 @@ export const coldCase: Make = ({ m, shine }: Tools, w, d, seed) => {
 }
 
 /** Boards on both sides of a wall with holes, for one to see over it, and more gaps than goods */
-export const gondola: Make = ({ m }: Tools, w, d, seed) => {
+const gondola: Make = ({ m }: Tools, w, d, seed) => {
   const high = 1.36
   m.with({ gloss: 0.3 }, () => {
     m.box([0, 0, 0], [w, 0.14, d], 0x59626c, { soft: 0.015 })
@@ -267,7 +267,7 @@ export const gondola: Make = ({ m }: Tools, w, d, seed) => {
 }
 
 /** What one pays at, with all that is meant to be taken along at the last moment */
-export const shopDesk: Make = ({ m }: Tools, w, d, seed) => {
+const shopDesk: Make = ({ m }: Tools, w, d, seed) => {
   const [high, wide] = [0.92, d - 0.1]
   m.with({ layer: "planks" }, () => {
     m.box([0, 0.08, 0], [w - 0.04, high - 0.14, wide], 0x84604a, { soft: 0.01 })
@@ -414,7 +414,7 @@ export const shopDesk: Make = ({ m }: Tools, w, d, seed) => {
 }
 
 /** Heavy and of brass still, but with a drawer that somebody has forced */
-export const register: Make = ({ m }: Tools, w, d, seed) => {
+const register: Make = ({ m }: Tools, w, d, seed) => {
   m.with({ layer: "planks" }, () => {
     m.box([0, 0, 0], [w * 0.94, 0.8, d * 0.94], 0x84604a, { soft: 0.02 })
     for (const side of [-1, 1])
@@ -503,7 +503,7 @@ export const register: Make = ({ m }: Tools, w, d, seed) => {
 }
 
 /** Coffee for whoever drives on through the night: a machine on a cupboard, and what goes in it */
-export const coffeeCorner: Make = ({ m }: Tools, w, d, seed) => {
+const coffeeCorner: Make = ({ m }: Tools, w, d, seed) => {
   const front = d / 2
   m.with({ layer: "planks" }, () => {
     m.box([0, 0, 0], [w, 0.84, d], 0x6e4c38, { soft: 0.02 })

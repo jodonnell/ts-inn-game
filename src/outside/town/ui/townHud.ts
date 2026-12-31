@@ -60,7 +60,7 @@ export const placeNameOf = (
     .at(0)?.id ?? null
 
 /** What there is in one of the places of a cupboard, as far as it is known. */
-export type There =
+type There =
   | Readonly<{ what: LootId; fits: boolean; isTurned?: true }>
   | Readonly<{ what: null }>
   | Readonly<{ isCovered: true }>

@@ -8,7 +8,7 @@ import { standing, type Row } from "./things"
  * corner of its own on. It is the first place that one comes to from the inn.
  */
 
-export const WORKSHOP = { x: 1, y: 2, width: 7, depth: 5 }
+const WORKSHOP = { x: 1, y: 2, width: 7, depth: 5 }
 
 const houses: readonly House[] = [
   {

@@ -1253,4 +1253,4 @@ export const STREET: Readonly<Partial<Record<ThingKind, Make>>> = {
       )
   },
 }
-export { table, bottle, wheelAt, suitcase, car as carShape }
+export { table, bottle, wheelAt, suitcase,  }

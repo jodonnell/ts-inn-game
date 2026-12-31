@@ -80,7 +80,7 @@ const crosses = (
 }
 
 /** All that one can't see through or over. */
-export const blindsIn = ({ things, sight }: Ground) => sight ?? things
+const blindsIn = ({ things, sight }: Ground) => sight ?? things
 
 /** Whether one could see from one place to another. */
 export const isOpen = (ground: Ground, from: Point, to: Point): boolean => {

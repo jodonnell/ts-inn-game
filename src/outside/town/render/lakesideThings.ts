@@ -9,7 +9,7 @@ import type { Make } from "./streetThings"
 /* What stands about the inn by the lake, and only there. */
 
 const P = PAINT
-export const MOSS = 0x5c7a3c
+const MOSS = 0x5c7a3c
 /** How high up the wires go from pole to pole, and how far apart they hang. */
 export const WIRES = { high: 5.5, apart: [-0.75, 0, 0.75] } as const
 /** The light of the inn's neon sign. */

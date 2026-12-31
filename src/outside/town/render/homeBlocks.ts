@@ -21,7 +21,7 @@ const PANEL = 0.86
 /** How far a roof goes over its walls. */
 const OVER = 0.3
 /** Its roofs are lit by the moon only: see `isRoof` in material.ts. No house has this part. */
-export const ROOF = MOST_PARTS - 1
+const ROOF = MOST_PARTS - 1
 /** A little light of their own keeps the shingles brown under a blue moon. */
 const WARMTH = 0.2
 /** Dark cedar, each roof a little other than the next */
@@ -186,7 +186,7 @@ const PLACED: readonly Block[] = [
 ]
 
 /** The part of the inn that something at this place is of, if that has to be bought. */
-export const partAt = (at: Readonly<{ x: number; y: number }>) =>
+const partAt = (at: Readonly<{ x: number; y: number }>) =>
   WINGS.find((wing) => !wing.isUpstairs && isInPiece(wing, at))?.part
 export const BLOCKS: readonly Block[] = [
   ...PLACED.map((block) => {

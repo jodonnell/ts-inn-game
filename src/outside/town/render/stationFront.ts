@@ -266,7 +266,7 @@ export const logPile: Make = (tools, w, d, seed) =>
     : tools.m.at({ turn: 1 }, () => woodAlong(tools, d, w, seed))
 
 /** A drum that oil came in, with more in it than it holds */
-export const drumBin: Make = ({ m }: Tools, w, _d, seed) => {
+const drumBin: Make = ({ m }: Tools, w, _d, seed) => {
   const r = w * 0.44
   m.with({ gloss: 0.4 }, () =>
     m.lathe(

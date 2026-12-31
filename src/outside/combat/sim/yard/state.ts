@@ -109,7 +109,7 @@ export type GuestKind =
 export type FoeKind = GuestKind | HunterKind
 
 /** What a guest who never checked out is up to. */
-export type Doing =
+type Doing =
   /** They climb in over the fence. */
   | "comes"
   | "walks"

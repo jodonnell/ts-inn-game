@@ -9,7 +9,7 @@ import type { Bag, Refuge, Thing } from "./state"
  */
 
 /** What is made once and stays, */
-export const LASTING = ["aerial", "frame", "vest"] as const
+const LASTING = ["aerial", "frame", "vest"] as const
 export type LastingId = (typeof LASTING)[number]
 /** and what is used up. */
 export type MakeId = LastingId | "rounds" | "smoke"

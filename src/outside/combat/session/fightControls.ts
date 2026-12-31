@@ -55,7 +55,7 @@ const drawnBy = (
  * Something that takes the keys and the buttons for itself while it is open, such as a
  * cupboard that one goes through. It hears of them before the fight does.
  */
-export type Window = Readonly<{
+type Window = Readonly<{
   /** Looks at the gamepads again. */
   update: () => void
   /**

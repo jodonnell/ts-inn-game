@@ -30,7 +30,7 @@ type Hunter = Readonly<{
   kind: FoeKind
   senses: Sense
 }>
-export const HUNTERS = {
+const HUNTERS = {
   nose: { kind: "clay", senses: "smells" },
   ears: { kind: "runner", senses: "hears" },
   eyes: { kind: "glazed", senses: "sees" },

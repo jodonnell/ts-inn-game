@@ -235,17 +235,6 @@ export const careful: Bot = (known) => {
   return doing({ aim: wayOf(way + looks), ...(on !== null && { way }) })
 }
 
-/** Walks past whoever hasn't noticed it, and fights only who has. */
-export const quiet: Bot = (known) => {
-  const { own, seen, step } = known
-  if (seen.some((foe) => !isUnaware(foe) && isClear(known, foe)))
-    return careful(known)
-  const on = wayOn(known)
-  const way = on ?? own.aim
-  const looks = Math.round(Math.sin(step / 9) * (TURN / 11))
-  return doing({ aim: wayOf(way + looks), ...(on !== null && { way }) })
-}
-
 /** Runs through, and shoots at everything that it sees. */
 export const hasty: Bot = (known) => {
   const { own, seen } = known

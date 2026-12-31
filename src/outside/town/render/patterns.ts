@@ -13,7 +13,7 @@ import { LAYERS, type Layer } from "./mason"
  * gloss.
  */
 
-export const SIZE = 256
+const SIZE = 256
 /** How many tiles each covers, both ways. */
 export const COVERS = 4
 

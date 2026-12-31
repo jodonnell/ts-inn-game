@@ -28,14 +28,14 @@ import type { Mind, Sense } from "./state"
 /* Whether data from outside is something of a raid. */
 
 const isMany = whole(0, MOST_ROUNDS)
-export const isFound: Is<FoundId> = keyOf(TAKES)
+const isFound: Is<FoundId> = keyOf(TAKES)
 export const isGunId: Is<GunId> = (data): data is GunId =>
   typeof data === "string" && isGun(data)
 export const isRounds: Is<Rounds> = recordOf<Rounds>({
   ...{ cartridges: isMany, shells: isMany, nails: isMany },
 })
 
-export const isKit: Is<Kit> = recordOf<Kit>({
+const isKit: Is<Kit> = recordOf<Kit>({
   arms: where(
     listOf(
       recordOf<Arm>({

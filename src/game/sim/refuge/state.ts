@@ -48,7 +48,7 @@ export type Person = Point &
 export type With = PersonId | "bed" | "fire" | "door" | "station"
 export type Talk = Readonly<{ with: With; line: string }>
 
-export type Phase =
+type Phase =
   /** At home, before one goes out, */
   | "leaving"
   | "out"

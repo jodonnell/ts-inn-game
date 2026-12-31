@@ -46,7 +46,7 @@ const angleOf = (way: number) => (way / TURN) * 2 * Math.PI
 const UP = new Vector3(0, 1, 0)
 
 /** How far a shot has flown at a moment, or null once there is nothing to be seen of it. */
-export const shotFar = (
+const shotFar = (
   arena: Arena,
   shot: Shot,
   foes: readonly Foe[],

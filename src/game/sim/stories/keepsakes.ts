@@ -4,7 +4,7 @@ import type { KeepsakeId } from "./state"
 
 /* What stays at the inn of the stories, and what it is good for. */
 
-export const hasKeepsake = (
+const hasKeepsake = (
   { stories }: Pick<Town, "stories">,
   id: KeepsakeId,
 ): boolean => stories?.made.includes(id) ?? false

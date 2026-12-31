@@ -9,7 +9,7 @@ import {
 import { createPocket, type Looks, type Pocket } from "./pocket"
 
 /** What the controls have to know of the street on the screen. */
-export type StreetEyes = Pick<FightEyes, "aimAt"> &
+type StreetEyes = Pick<FightEyes, "aimAt"> &
   Readonly<{
     look: () =>
       | (NonNullable<ReturnType<FightEyes["look"]>> &

@@ -289,7 +289,7 @@ const withPerson = (
   },
 })
 /** Somebody thinks more of one, or less. */
-export const liked = (refuge: Refuge, who: PersonId, by: number): Refuge =>
+const liked = (refuge: Refuge, who: PersonId, by: number): Refuge =>
   withPerson(refuge, who, { trust: refuge.people[who].trust + by })
 
 const without = (refuge: Refuge, what: Thing, many = 1): Refuge => ({

@@ -342,7 +342,7 @@ const still = (): Hold => ({
 })
 
 /** How far it comes in one stride, at so many tiles a second. */
-export const strideOfClay = (pace: number) => 0.55 + 0.19 * pace
+const strideOfClay = (pace: number) => 0.55 + 0.19 * pace
 
 const DOWN = 0.56
 /** On its way: creeping, or at a gallop, by how many strides it has come. */

@@ -193,7 +193,7 @@ const WATER: readonly Piece[] = Array.from(
   ]
 })
 
-export type LakesideGround = Piece & Readonly<{ is: GroundKind }>
+type LakesideGround = Piece & Readonly<{ is: GroundKind }>
 const on = (
   is: GroundKind,
   ...[x, y, width, depth]: readonly [number, number, number, number]

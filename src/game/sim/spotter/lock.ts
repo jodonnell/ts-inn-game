@@ -60,7 +60,7 @@ export const codeChoice = (code: string): string => `code:${code}`
 /** Whether nobody gets in now. */
 export const isLocked = ({ hunt }: Pick<SpotterState, "hunt">): boolean =>
   hunt.lock !== null && !hunt.lock.isOpen
-export const isResting = ({ wrong }: Lock, now: number): boolean =>
+const isResting = ({ wrong }: Lock, now: number): boolean =>
   wrong !== undefined && now - wrong < HUNT.lock.rests
 
 /** One more step of it, with what the pilot types, if anything. */

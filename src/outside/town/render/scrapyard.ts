@@ -180,7 +180,7 @@ const lengthwise =
     )
 
 /** A low long one like those at the pumps, once: its hood is off, and its doors don't match. */
-export const wreckedCar: Make = lengthwise(({ m }, wide, long, seed) => {
+const wreckedCar: Make = lengthwise(({ m }, wide, long, seed) => {
   const [half, end] = [wide / 2, long / 2]
   const [paint, other] = [0x7e6a50, 0x59654e]
   const skin = (at: number) =>
@@ -366,7 +366,7 @@ export const wreckedCar: Make = lengthwise(({ m }, wide, long, seed) => {
 })
 
 /** Somebody's house on wheels, without the wheels. It has burnt at its front. */
-export const wreckedVan: Make = lengthwise(({ m }, wide, long, seed) => {
+const wreckedVan: Make = lengthwise(({ m }, wide, long, seed) => {
   const [half, end] = [wide / 2, long / 2]
   const [paint, pale] = [0x6c5238, 0x968874]
   const [waist, roof] = [0.88, 1.66]
@@ -518,7 +518,7 @@ export const wreckedVan: Make = lengthwise(({ m }, wide, long, seed) => {
 })
 
 /** Five on each other, one that leans on them, and rain in the uppermost */
-export const scrapTyres: Make = ({ m }, w, _d, seed) => {
+const scrapTyres: Make = ({ m }, w, _d, seed) => {
   const r = w * 0.36
   for (let i = 0; i < 4; i += 1)
     tyre(
@@ -537,7 +537,7 @@ export const scrapTyres: Make = ({ m }, w, _d, seed) => {
 }
 
 /** With what is still in them: bottles that go back, and parts that fit nothing */
-export const scrapCrates: Make = ({ m }, w, d, seed) => {
+const scrapCrates: Make = ({ m }, w, d, seed) => {
   const slatted = (
     [x, y, z]: Vec,
     [wide, high, deep]: Vec,

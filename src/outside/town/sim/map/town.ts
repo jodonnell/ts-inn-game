@@ -31,7 +31,7 @@ export const NIGHTS = 8
  * How thick walls are, in tiles: thin enough for a body to stand in the middle of the tile
  * beside one. Outer ones stand inside of a house's edge, and inner ones on their line.
  */
-export const WALL = { outer: 0.16, inner: 0.2 }
+const WALL = { outer: 0.16, inner: 0.2 }
 
 export type WallPiece = Piece &
   Readonly<{

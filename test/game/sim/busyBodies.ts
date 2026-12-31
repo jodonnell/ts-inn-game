@@ -30,7 +30,7 @@ import { FLOOR, OPEN, stepTo, waysFrom } from "../../sim/bots"
  */
 
 /** From 0 to just below 1, the same each time for a seed. */
-export const chances = (seed: number) => {
+const chances = (seed: number) => {
   let at = seed >>> 0
   return () => {
     at = (at + 0x6d2b79f5) >>> 0

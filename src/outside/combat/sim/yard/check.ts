@@ -48,7 +48,7 @@ const PLACE = { x: isFar, y: isFar }
 const isPair = recordOf<Blue>({
   ...{ left: whole(0, MOST_HEARTS), most: whole(1, MOST_HEARTS) },
 })
-export const isBlue = (data: unknown): data is Blue =>
+const isBlue = (data: unknown): data is Blue =>
   isPair(data) && data.left <= data.most
 
 const isFighter = recordOf<Fighter>({
