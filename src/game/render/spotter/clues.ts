@@ -36,10 +36,14 @@ const [WOOD, POST] = [0xcfb78a, 0x5a4030]
 const CRATES = [0xc99a62, 0x8f6238] as const
 /** How far apart they stand, in tiles. */
 const APART = 0.8
+/** How high a plank and what is painted on it are: higher than wide, as one looks down on them. */
+const [PLANK, PAINT] = [0.98, 0.9]
+/** and where their middle is. */
+const PLANK_AT = 1.12
 /** How bright each side of a box is: to the east and west, above, below, and to the front and back. */
 const SIDES = [0.5, 0.5, 1, 0.3, 0.74, 0.4] as const
 /** The size of the picture that a mark is painted on. */
-const PIXELS = 96
+const PIXELS = 128
 
 type Box = Readonly<{
   at: readonly [x: number, y: number, z: number]
@@ -67,11 +71,11 @@ const painted = (mark: string) => {
   if (context && typeof Path2D !== "undefined") {
     context.scale(PIXELS / 24, PIXELS / 24)
     Object.assign(context, {
-      ...{ lineWidth: 3, lineCap: "round", lineJoin: "round" },
+      ...{ lineWidth: 3.8, lineCap: "round", lineJoin: "round" },
       strokeStyle: "#2a1512",
     })
-    context.translate(2.4, 2.4)
-    context.scale(0.8, 0.8)
+    context.translate(2, 2)
+    context.scale(20 / 24, 20 / 24)
     context.stroke(new Path2D(mark))
   }
   const texture = new CanvasTexture(canvas)
@@ -93,7 +97,7 @@ const boxesOf = (kind: ClueKind, value: number, x: number): readonly Box[] => {
     }))
   return [
     { at: [x, 0.35, -0.05], size: [0.1, 0.7, 0.08], color: POST },
-    { at: [x, 0.98, 0], size: [0.7, 0.7, 0.08], color: WOOD },
+    { at: [x, PLANK_AT, 0], size: [0.72, PLANK, 0.08], color: WOOD },
   ]
 }
 const markOf = (kind: ClueKind, value: number): string | null =>
@@ -106,7 +110,7 @@ const markOf = (kind: ClueKind, value: number): string | null =>
 export const createClues = () => {
   const group = new Group()
   const look = new MeshBasicMaterial({ vertexColors: true })
-  const plane = new PlaneGeometry(0.64, 0.64)
+  const plane = new PlaneGeometry(0.68, PAINT)
   const rows = [0, 1].map(() => {
     const row = new Group()
     // Towards who looks
@@ -141,7 +145,7 @@ export const createClues = () => {
           () => paint.dispose(),
         )
         const face = new Mesh(plane, paint)
-        face.position.set(x, 0.98, 0.05)
+        face.position.set(x, PLANK_AT, 0.05)
         row.add(face)
       }),
     )
