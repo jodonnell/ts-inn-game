@@ -25,17 +25,21 @@ import {
   type With,
 } from "@/src/game/sim/refuge/state"
 import { isGiving, nearOf, talkOf, type Said } from "@/src/game/sim/refuge/talk"
-import { HEARTS, type Wishes } from "@/src/game/sim/refuge/wishes"
-import { Belongings, Exchange } from "./Exchange"
+import type { Wishes } from "@/src/game/sim/refuge/wishes"
+import { Belongings, Exchange, Ready } from "./Exchange"
+import { nextOf, signsOf, stillFor } from "./guide"
+import { Hearts } from "./Hearts"
+import { Guide, Signs } from "./Signs"
+import { End, Morning } from "./Told"
 import {
   answerOf,
   BARKS,
   countedOf,
-  endOf,
   lineOf,
   NAMES,
   recipeOf,
-  reportOf,
+  SIGNS,
+  stillText,
   TEXT,
   wishOf,
 } from "./words"
@@ -43,17 +47,22 @@ import "./refuge.css"
 
 /* All that is written over the diner: what is said and needed in there, and what became of the night. */
 
+type Answering = Pick<
+  RefugeControls,
+  "choose" | "cursor" | "watchCursor" | "pointAt"
+>
+
 export type RefugeShown = Readonly<{
   pictures: StreetPlaying["pictures"]
-  controls: RefugeControls
+  controls: Answering
   now: () => RefugeState
   watch: (listener: (state: RefugeState) => void) => () => void
-  /** What it says as it begins. */
-  begins?: string
   /** Whether a friend who lives there too has eaten. It is missing for who is alone. */
   friendAte?: boolean
   /** Begins the whole thing again. */
   again: () => void
+  /** Only the friend can do that. */
+  isGuest?: boolean
 }>
 
 /** What it takes, beside what one would make. */
@@ -70,11 +79,17 @@ const Recipe = ({
   )
 }
 
+/** Whether there is too little to make it, or too much of it already. */
+const isShort = (refuge: Refuge, choice: string) => {
+  const [does, what] = choice.split(":")
+  return does === "make" && isMakeId(what) && !canMake(refuge, what)
+}
+
 const Answers = ({
   refuge,
   said: { with: who, choices },
   controls,
-}: Readonly<{ refuge: Refuge; said: Said; controls: RefugeControls }>) => {
+}: Readonly<{ refuge: Refuge; said: Said; controls: Answering }>) => {
   const cursor = useSyncExternalStore(controls.watchCursor, controls.cursor)
   return (
     <ol>
@@ -85,6 +100,7 @@ const Answers = ({
             <button
               type="button"
               data-is-marked={choice === cursor}
+              data-is-short={isShort(refuge, choice)}
               onMouseDown={(event) => event.preventDefault()}
               onMouseEnter={() => controls.pointAt(choice)}
               onClick={() => controls.choose(choice)}
@@ -98,24 +114,49 @@ const Answers = ({
   )
 }
 
-/** How much somebody likes the two. */
-const Hearts = ({ many }: Readonly<{ many: number }>) => (
-  <span className="refuge-hearts" role="img" aria-label={TEXT.hearts(many)}>
-    {Array.from({ length: HEARTS.most }, (_, i) => (
-      <i key={i} data-is-full={i < many}>
-        ♥
-      </i>
-    ))}
-  </span>
-)
+/** Escape goes the way out of a talk, and no menu hears of that press. One that is open already has it first. */
+const useWayOut = ({ choices }: Said, choose: Answering["choose"]) => {
+  const canLeave = choices.includes("bye")
+  useEffect(() => {
+    if (!canLeave) return
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || event.isComposing) return
+      if (document.querySelector('[aria-modal="true"]')) return
+      event.preventDefault()
+      event.stopImmediatePropagation()
+      if (!event.repeat) choose("bye")
+    }
+    // Before the menu, which listens there too
+    window.addEventListener("keydown", onKey, true)
+    return () => window.removeEventListener("keydown", onKey, true)
+  }, [canLeave, choose])
+}
+
+type NeedsProps = Readonly<{ refuge: Refuge; friendAte?: boolean }>
+
+/** What can't be done any more once one lies down, for both of them. */
+const Undone = ({ refuge, friendAte }: NeedsProps) => {
+  const still = stillFor(refuge)
+  return (
+    <ul className="refuge-undone">
+      {friendAte !== undefined && <li>{TEXT.forBoth}</li>}
+      {still.length > 0 && <li className="warns">{stillText(still)}</li>}
+      {friendAte === false && (
+        <li className="warns">{TEXT.ate(false, false)}.</li>
+      )}
+    </ul>
+  )
+}
 
 /** What is said, and all that can be answered. */
 const TalkWindow = ({
   refuge,
   said,
   controls,
-}: Readonly<{ refuge: Refuge; said: Said; controls: RefugeControls }>) => {
+  friendAte,
+}: NeedsProps & Readonly<{ said: Said; controls: Answering }>) => {
   const { with: who, line } = said
+  useWayOut(said, controls.choose)
   const name = who in NAMES ? NAMES[who as keyof typeof NAMES] : null
   return (
     <section className="refuge-talk" aria-label={name ?? TEXT.prompt[who]}>
@@ -138,12 +179,14 @@ const TalkWindow = ({
           {TEXT.has} {countedOf(refuge.bag) || TEXT.nothing}
         </p>
       )}
+      {refuge.wishes && said.choices.includes("sleep") && (
+        <Undone {...{ refuge, friendAte }} />
+      )}
+      {(who === "door" || who === "station") && <Ready made={refuge.made} />}
       <Answers {...{ refuge, said, controls }} />
     </section>
   )
 }
-
-type NeedsProps = Readonly<{ refuge: Refuge; friendAte?: boolean }>
 
 const Eaten = ({
   refuge: { ate, phase },
@@ -181,7 +224,14 @@ const Asked = ({
         </li>
       ))}
     </ul>
-    <Eaten {...{ refuge, friendAte }} />
+    {refuge.phase === "evening" && (
+      <ul className="eaten-too">
+        <li data-is-met={refuge.ate}>{TEXT.ate(true, refuge.ate)}</li>
+        {friendAte !== undefined && (
+          <li data-is-met={friendAte}>{TEXT.ate(false, friendAte)}</li>
+        )}
+      </ul>
+    )}
   </aside>
 )
 
@@ -248,45 +298,6 @@ const Needle = ({ held, misses }: NonNullable<Refuge["shot"]>) => {
     </section>
   )
 }
-
-const Morning = ({
-  refuge,
-  onWake,
-}: Readonly<{ refuge: Refuge; onWake: () => void }>) => (
-  <section className="refuge-black" role="dialog" aria-label={TEXT.morning}>
-    <h1>{TEXT.morning}</h1>
-    {refuge.report.map((each, i) => (
-      <p key={each} style={{ animationDelay: `${0.6 + i * 0.9}s` }}>
-        {reportOf(each)}
-      </p>
-    ))}
-    <button type="button" onClick={onWake}>
-      <kbd>E</kbd> {TEXT.wake}
-    </button>
-  </section>
-)
-
-const titleOf = ({ wishes, people }: Refuge) => {
-  if (!wishes) return TEXT.end
-  const isAlone = PEOPLE.every((who) => !people[who].alive)
-  return isAlone ? TEXT.endAlone : TEXT.endOfTrips
-}
-const End = ({
-  refuge,
-  again,
-}: Readonly<{ refuge: Refuge; again: () => void }>) => (
-  <section className="refuge-black" role="dialog" aria-label={titleOf(refuge)}>
-    <h1>{titleOf(refuge)}</h1>
-    {PEOPLE.map((who, i) => (
-      <p key={who} style={{ animationDelay: `${0.6 + i * 1.1}s` }}>
-        {endOf(who, refuge.people[who], refuge)}
-      </p>
-    ))}
-    <button type="button" onClick={again}>
-      {TEXT.again}
-    </button>
-  </section>
-)
 
 type Shown = Readonly<{
   refuge: Refuge
@@ -388,8 +399,8 @@ export const RefugeOver = ({
   now,
   watch,
   again,
-  begins = TEXT.begins,
   friendAte,
+  isGuest,
 }: RefugeShown) => {
   const getShown = useMemo(() => createShown(now), [now])
   const { refuge, said, near, isMet } = useSyncExternalStore(watch, getShown)
@@ -397,6 +408,9 @@ export const RefugeOver = ({
   const isHome = phase === "leaving" || phase === "evening"
   const isFree = isHome && !said && !shot
   const [isOpen, open] = useOpened(isFree)
+  const next = isFree ? nextOf(refuge) : null
+  const signs = next ? signsOf(now()) : []
+  const isAt = signs.find(({ id }) => id === near)
   return (
     <>
       {isHome && <Needs {...{ refuge, friendAte }} />}
@@ -414,18 +428,26 @@ export const RefugeOver = ({
       {isMet && isFree && <Barks {...{ pictures, refuge }} />}
       {isFree && near && (
         <p className="town-prompt framed-sign" aria-live="polite">
-          <kbd>E</kbd> {TEXT.prompt[near]}
+          <kbd>E</kbd> {isAt ? SIGNS[isAt.id] : TEXT.prompt[near]}
         </p>
       )}
-      {isFree && !near && phase === "leaving" && day === 1 && (
-        <p className="refuge-begins">{begins}</p>
+      {!refuge.wishes &&
+        isFree &&
+        !near &&
+        phase === "leaving" &&
+        day === 1 && <p className="refuge-begins">{TEXT.begins}</p>}
+      {next && !isOpen && (
+        <>
+          <Signs {...{ pictures, near }} signs={signs} />
+          <Guide next={next} isHelped={friendAte === undefined} />
+        </>
       )}
-      {said && <TalkWindow {...{ refuge, said, controls }} />}
+      {said && <TalkWindow {...{ refuge, said, controls, friendAte }} />}
       {shot && <Needle {...shot} />}
       {phase === "morning" && (
         <Morning refuge={refuge} onWake={() => controls.choose("wake")} />
       )}
-      {phase === "over" && <End {...{ refuge, again }} />}
+      {phase === "over" && <End {...{ refuge, again, isGuest }} />}
     </>
   )
 }

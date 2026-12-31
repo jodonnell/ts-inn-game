@@ -130,6 +130,7 @@ for (const who of ["p1", "p2"] as const)
 test("both walk about in the diner", async ({ page }) => {
   const guest = await openBoth(page, begin())
   await guest.bringToFront()
+  await expect(guest.getByText("Your friend", { exact: true })).toBeVisible()
   const before = (await state(page)).yard.fighters.p2
   await guest.keyboard.down("d")
   await expect
@@ -252,4 +253,52 @@ test("one makes a tin of smoke at the door, and throws it out there", async ({
   await expect
     .poll(async () => (await state(watcher)).refuge.made?.smokes)
     .toBe(0)
+})
+
+test("both are told how it went, and begin again together", async ({
+  page,
+}) => {
+  const first = begin()
+  const over = { ...first, refuge: { ...first.refuge, phase: "over" as const } }
+  const context = page.context()
+  await context.addInitScript((state) => {
+    if (sessionStorage.getItem("was over")) return
+    sessionStorage.setItem("was over", "yes")
+    window.__spotterTestBegin = () => state
+  }, over)
+  const guest = await context.newPage()
+  await open(page, 1)
+  await open(guest, 2)
+  for (const each of [page, guest])
+    await expect(each.getByText("All four stayed")).toBeVisible()
+  await expect(guest.getByText("Your friend can start another")).toBeVisible()
+  await expect(guest.getByRole("button", { name: "Play again" })).toBeHidden()
+  await page.getByRole("button", { name: "Play again" }).click()
+  for (const each of [page, guest])
+    await expect(each.getByText("The first night")).toBeVisible()
+})
+
+test("one leaves a talk with Escape, and a menu over it answers nothing", async ({
+  page,
+}) => {
+  await openBoth(page, beside(begin(), REFUGE.sickbed))
+  await page.bringToFront()
+  const line = () => page.locator(".refuge-talk .says")
+  await page.keyboard.press("e")
+  await expect(line()).toBeVisible()
+  const said = await line().textContent()
+  await page.getByRole("button", { name: "Menu" }).click()
+  await page.keyboard.press("e")
+  await expect(page.getByRole("dialog")).toBeHidden()
+  // Time enough for an answer to come
+  const { step } = await state(page)
+  await page.waitForFunction(
+    (then) => window.__spotterTestApi!.getState().step > then + 10,
+    step,
+  )
+  expect(await line().textContent()).toBe(said)
+  await page.keyboard.press("Escape")
+  await expect(line()).toBeHidden()
+  await expect(page.getByRole("dialog")).toBeHidden()
+  await expect(page.getByText("Talk to Toby")).toBeVisible()
 })

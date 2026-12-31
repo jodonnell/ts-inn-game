@@ -10,7 +10,7 @@ const PICKS: readonly Action[] = ["pick1", "pick2", "pick3", "pick4"]
 const READS = 5
 
 type Options = Readonly<{
-  fight: Pick<StreetControls, "takeInput" | "live">
+  fight: Pick<StreetControls, "takeInput" | "live" | "release">
   presses: Presses
   /** What is said now, and all that can be answered. */
   talk: () => Said | null
@@ -24,15 +24,16 @@ export const createRefugeControls = ({
   talk,
   isTold,
 }: Options) => {
-  let cursor = 0
+  /** The answer that is marked, by its name: which others there are changes with what a friend does. */
+  let marked: string | null = null
   let line = ""
   let age = 0
   let chosen: string | null = null
   const watchers = new Set<() => void>()
   const changed = () => watchers.forEach((watcher) => watcher())
-  const moveTo = (next: number) => {
-    if (next === cursor) return
-    cursor = next
+  const mark = (next: string | null) => {
+    if (next === marked) return
+    marked = next
     changed()
   }
 
@@ -47,27 +48,31 @@ export const createRefugeControls = ({
     const picked = choices[PICKS.indexOf(action)]
     // What is given has no number: it is marked, or dragged.
     if (picked && !isGiving(picked)) chosen = picked
-    if (action === "interact" && age >= READS) chosen = choices[cursor]
+    if (action === "interact" && age >= READS) chosen = marked
     const by =
       Number(action === "down" || action === "answerDown") -
       Number(action === "up" || action === "answerUp")
-    if (by !== 0) moveTo((cursor + by + choices.length) % choices.length)
+    if (by === 0) return
+    const next = choices.indexOf(marked ?? "") + by
+    mark(choices[(next + choices.length) % choices.length])
   })
 
   /** Begins anew with each thing that is said. */
   const look = () => {
     const said = talk()
     const now = isTold() ? "told" : said ? `${said.with} ${said.line}` : ""
-    const many = said?.choices.length ?? 0
+    const choices = said?.choices ?? []
     if (now === line) {
       age += 1
-      if (cursor >= many) moveTo(0)
+      // Not another in its place, or E pressed twice would do that too.
+      if (marked !== null && !choices.includes(marked))
+        mark(choices.includes("bye") ? "bye" : (choices[0] ?? null))
       return
     }
     line = now
     age = 0
     chosen = null
-    moveTo(0)
+    mark(choices[0] ?? null)
   }
   const isAnswering = () => talk() !== null || isTold()
 
@@ -89,15 +94,19 @@ export const createRefugeControls = ({
         ? { ...input, moveX: 0 as const, moveY: 0 as const }
         : input
     },
+    /** Also what was picked: a menu over it is worked with the same keys. */
+    release() {
+      chosen = null
+      fight.release()
+    },
     /** What E would pick, or null while there is nothing to answer. */
-    cursor: () => talk()?.choices[cursor] ?? null,
+    cursor: () => marked,
     watchCursor(listener: () => void) {
       watchers.add(listener)
       return () => void watchers.delete(listener)
     },
     pointAt(choice: string) {
-      const at = talk()?.choices.indexOf(choice) ?? -1
-      if (at >= 0) moveTo(at)
+      if (talk()?.choices.includes(choice)) mark(choice)
     },
     choose(choice: string) {
       chosen = choice

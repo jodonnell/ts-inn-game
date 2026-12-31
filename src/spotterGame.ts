@@ -66,10 +66,10 @@ const linkWith = (changes: Readonly<Record<string, string>>) => {
   return link.href
 }
 
-/** The page with the inn in it. */
-const innLink = () => {
+/** Another page than this one, such as the inn. Without anything asked for it is the first one. */
+const linkTo = (search: string) => {
   const link = new URL(window.location.href)
-  link.search = "?new"
+  link.search = search
   return link.href
 }
 
@@ -106,8 +106,7 @@ export const startSpotter = (reload: () => void, isTest: boolean) => {
         alone: linkWith({ helper: "1" }),
         here: linkWith({ seat: "1" }),
         walk: linkWith({ seat: "1", room }),
-        watch: linkWith({ seat: "2", room }),
-        inn: innLink(),
+        inn: linkTo("?new"),
       },
     })
     return end
@@ -128,7 +127,8 @@ export const startSpotter = (reload: () => void, isTest: boolean) => {
     talk: () => round && talkOf(asOne(round, me).refuge),
     isTold: () => round?.refuge.phase === "morning",
   })
-  const walks = { ...fight, takeInput: answers.takeInput, live: answers.live }
+  const { takeInput, live, release } = answers
+  const walks = { ...fight, takeInput, live, release }
   const flies = () => round !== null && isFlying(round, me)
   const throwing = createThrowing(walks)
   const gate = createGate(createRoles(throwing, pilot, flies))
@@ -195,7 +195,8 @@ export const startSpotter = (reload: () => void, isTest: boolean) => {
       },
     })
     if (isTest) window.__spotterTestApi = { getState: () => current }
-    if (!shown) return screen.show({ kind: "note", text: "This needs WebGL." })
+    if (!shown)
+      return screen.show({ kind: "note", note: "undrawn", first: linkTo("") })
     shown.setShown(!flies())
     screen.show({
       kind: "playing",
@@ -255,16 +256,12 @@ export const startSpotter = (reload: () => void, isTest: boolean) => {
   /** Says why there is no game, in place of it. */
   const tell = (status: SeatView["status"]) => {
     stop()
-    const texts = {
-      ...{ playing: "", lost: "The line is dead." },
-      taken: "Somebody sits here already, in another window.",
-      otherVersion: "The other one has another version. Reload both.",
-      waiting: isHost
-        ? "Your friend isn't here yet. Send them this:"
-        : "Nobody is in the diner yet.",
-    }
     screen.show({
-      ...{ kind: "note", text: texts[status] },
+      ...{ kind: "note", first: linkTo("") },
+      note:
+        status === "playing" || (status === "waiting" && !isHost)
+          ? "knocking"
+          : status,
       ...(isHost &&
         status === "waiting" && {
           link: linkWith({ seat: "2" }),

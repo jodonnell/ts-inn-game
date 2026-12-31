@@ -317,8 +317,7 @@
 .spotter-desk h1 b {
   color: #e2483a;
 }
-.spotter-desk button,
-.spotter-start a {
+.spotter-desk button {
   padding: 0.5em 0.8em;
   border: 1px solid #7d9088;
   background: #10181a;
@@ -338,24 +337,6 @@
   border-color: #7d9088;
   color: #b8c8c0;
   cursor: default;
-}
-.spotter-start {
-  position: fixed;
-  inset: 0;
-  display: grid;
-  place-content: center;
-  justify-items: center;
-  gap: 1rem;
-  background: rgb(6 9 12 / 0.86);
-  color: #f0e2cc;
-  text-align: center;
-}
-/* The other game */
-.spotter-start .other {
-  margin-top: 1.5rem;
-  border-color: transparent;
-  background: none;
-  color: #b8c8c0;
 }
 .spotter .smokes {
   position: fixed;
