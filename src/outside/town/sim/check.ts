@@ -122,7 +122,6 @@ const isAnyNight = recordOf<Night>({
       ...{ came: whole(0, 1_000_000), since: maybe(isStep) },
     }),
   ),
-  first: maybe(recordOf<NonNullable<Night["first"]>>({ came: maybe(isStep) })),
   captive: maybe(recordOf<Captive>({ ...FREED, who: isRescued })),
   stray: maybe(
     recordOf<Stray>({

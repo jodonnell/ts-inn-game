@@ -563,13 +563,6 @@ type Own = ReturnType<typeof createOne> & {
 /** More than are ever about at once: see NIGHT.hunters of the town. */
 const MOST = 12
 
-/** How long they gather themselves, run and lie there, in steps. */
-export type ClayPace = Readonly<{
-  warns: number
-  run: Readonly<{ steps: number }>
-  rests: number
-}>
-
 /** All of clay, who are there from the start and lent to whoever comes into sight. */
 export const createClay = (makeMaterial: () => Material) => {
   const group = new Group()
@@ -605,7 +598,6 @@ export const createClay = (makeMaterial: () => Material) => {
       now: number,
       passed: number,
       shown: number,
-      { warns, run, rests }: ClayPace = RAID.hunters.clay,
     ) {
       let one = of(id)
       if (!one) {
@@ -628,6 +620,7 @@ export const createClay = (makeMaterial: () => Material) => {
       )
       one.turned += off * (1 - Math.exp(-16 * passed))
       const took = now - since
+      const { warns, run, rests } = RAID.hunters.clay
       const who = id.length + (id.codePointAt(id.length - 1) ?? 0)
       one.hold(
         does === "warns"

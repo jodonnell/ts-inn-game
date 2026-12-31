@@ -4,7 +4,6 @@ import {
   MeshBasicMaterial,
   MeshLambertMaterial,
   ShaderLib,
-  type Vector4,
   type DataArrayTexture,
   type Material,
   type WebGLProgramParametersWithUniforms,
@@ -100,27 +99,6 @@ describe("what isn't in sight", () => {
     fog.look({ ...ann, aim: 2048 }, 0, 0.016)
     expect(fog.isInSight(at(25))).toBe(false)
     expect(fog.isInSight(at(12))).toBe(true)
-  })
-
-  it("is next to nothing beyond where one can go, if there is such an edge", () => {
-    const fog = createFog(GROUND)
-    const solid = new MeshLambertMaterial()
-    fog.coverMaterial(solid)
-    const { uniforms, fragmentShader } = compiled(solid, "lambert")
-    expect(fragmentShader).toContain("uWithin")
-    const edges = () => {
-      const { x, y, z, w } = (uniforms.uWithin as { value: Vector4 }).value
-      return [x, y, z, w]
-    }
-    const everywhere = edges()
-    expect(everywhere[0]).toBeLessThan(0)
-    expect(everywhere[2]).toBeGreaterThan(GROUND.size.width / TILE)
-    fog.keepWithin({
-      ...{ x: 5 * TILE, y: 6 * TILE, width: 8 * TILE, height: 4 * TILE },
-    })
-    expect(edges()).toEqual([5, 6, 13, 10])
-    fog.keepWithin(null)
-    expect(edges()).toEqual(everywhere)
   })
 
   describe("by day", () => {

@@ -4,7 +4,6 @@ import { FOUND } from "@/src/outside/town/sim/gives"
 import { OWN_PACK } from "@/src/outside/town/sim/searching"
 import type { Street } from "@/src/outside/town/sim/stepStreet"
 import { isArm } from "@/src/outside/town/sim/arming"
-import { hasFuel } from "@/src/outside/town/sim/firstTrip"
 import { whatIn } from "@/src/outside/town/sim/packing"
 import type { LootId } from "@/src/outside/town/sim/place"
 import type { Freed, Night } from "@/src/outside/town/sim/state"
@@ -39,7 +38,6 @@ export const stakesOf = (night: Night, id: string): Stakes => {
   )
   const isDear =
     found.some((each) => DEAR.includes(each)) ||
-    (night.first !== undefined && hasFuel(night, id)) ||
     isBrought(night.captive) ||
     isBrought(night.stray)
   const worth = Math.min(1, worthOf(found) / MOST)

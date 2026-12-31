@@ -110,8 +110,6 @@ export type Night = Readonly<{
    * missing where nobody hunts: on a night of before there were any, and in an empty town.
    */
   hunters?: Readonly<{ came: number; since?: number }>
-  /** It is the first trip of all, and since when its one enemy is there: see firstTrip.ts. */
-  first?: Readonly<{ came?: number }>
   /** It is missing once all of them live in the inn. */
   captive?: Captive
   /** It is missing unless somebody of the inn hasn't come back to it. */

@@ -15,16 +15,10 @@ import {
   clockText,
   NO_KEY,
   type Clock,
-  type Hint,
   type StreetHud as StreetHudState,
   type Tip,
 } from "./townHud"
-import {
-  TOWN_WORDS,
-  townWordsOf,
-  type TownWords,
-  type TripWords,
-} from "./townWords"
+import { TOWN_WORDS, townWordsOf, type TripWords } from "./townWords"
 import "./town.css"
 
 type Shown = PicturesSeen<StreetPicture>
@@ -72,7 +66,7 @@ export const EdgeMark = ({
 }: Readonly<{
   pictures: Shown
   writtenRef: RefObject<readonly Box[]>
-  kind: "home" | "bag" | "fuel"
+  kind: "home" | "bag"
   label: string
   at: (picture: StreetPicture) => Readonly<{ x: number; y: number }> | null
 }>) => {
@@ -177,18 +171,6 @@ const Keys = ({ keys, pad }: Readonly<{ keys?: string; pad?: string }>) => (
   </>
 )
 
-/** What to do now, and with what. */
-const HintLine = ({ keys, pad, does }: TownWords["hints"][Hint]) => (
-  <p className="town-hint">
-    <Keys {...{ keys, pad }} /> {does}
-  </p>
-)
-
-const carAt = ({ yard, town }: StreetPicture) => {
-  const { cars = {} } = town?.night ?? {}
-  return mapOf(yard.map).cars?.find(({ id }) => id in cars)?.cap ?? null
-}
-
 /** What there is over the street besides the fight. */
 export const StreetHud = ({
   locale,
@@ -222,12 +204,6 @@ export const StreetHud = ({
           label={text.home}
         />
       )}
-      {hud.hint === "fuel" && (
-        <EdgeMark
-          {...{ pictures, writtenRef, kind: "fuel", at: carAt }}
-          label={text.fuel}
-        />
-      )}
       {bags.map(({ owner }, i) => (
         <EdgeMark
           key={owner}
@@ -238,7 +214,6 @@ export const StreetHud = ({
       ))}
       <div className="town-says" aria-live="polite">
         {hud.clock?.seconds === 0 && <p className="warns">{text.outOfTime}</p>}
-        {hud.hint && <HintLine {...text.hints[hud.hint]} />}
         {hud.left && <p>{text.errands[hud.left].after}</p>}
         {hud.isDawnNear && <p className="warns">{text.dawn}</p>}
         {hud.leaves && (

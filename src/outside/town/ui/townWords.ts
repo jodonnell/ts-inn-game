@@ -3,7 +3,7 @@ import type { LootId, RescuedId } from "@/src/outside/town/sim/place"
 import type { MealId, WareId } from "@/src/outside/town/sim/gives"
 import type { HeardId, LineId } from "@/src/outside/town/sim/lines"
 import type { Freed } from "@/src/outside/town/sim/state"
-import type { Call, Hint, Tip } from "./townHud"
+import type { Call, Tip } from "./townHud"
 import type { Locale } from "@/src/shared/ui/locale"
 import { REGULAR_WORDS, type RegularWords } from "./regularWords"
 import { STORIES_OF_OLD, STORY_WORDS, type StoryWords } from "./storyWords"
@@ -160,12 +160,6 @@ export type TownWords = Readonly<{
   leaving: string
   leavingSomebody: string
   goHome: string
-  /** What to do now on the first trip, and with which key or button, if it needs saying. */
-  hints: Readonly<
-    Record<Hint, Readonly<{ keys?: string; pad?: string; does: string }>>
-  >
-  /** Where that is, on its mark. */
-  fuel: string
   keys: readonly (readonly [string, string])[]
   news: Readonly<{
     home: string
@@ -672,15 +666,6 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
     leaving: "In you go",
     leavingSomebody: "Stay in the door to leave without them",
     goHome: "What you have counts once you are through the inn's door",
-    hints: {
-      fuel: { does: "One of the cars still has some fuel in it." },
-      stay: { does: "No further in the dark. The fuel is here, by the door." },
-      shoot: { keys: "Left button", pad: "RT", does: "Aim at it, and shoot" },
-      roll: { keys: "Space", pad: "B", does: "Roll out of its way" },
-      home: { does: "That will do. Back inside with it." },
-      down: { does: "Only a scratch. Up again in a moment." },
-    },
-    fuel: "Fuel",
     keys: [
       ["WASD", "walk, which hardly anybody hears"],
       ["Shift", "run"],
@@ -1181,17 +1166,6 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
     leaving: "Adentro",
     leavingSomebody: "Quédate en la puerta para entrar sin quien falta",
     goHome: "Lo que llevas cuenta al pasar por la puerta del hotel",
-    hints: {
-      fuel: { does: "Uno de los coches aún tiene gasóleo." },
-      stay: {
-        does: "Más lejos no, a oscuras. El gasóleo está aquí, junto a la puerta.",
-      },
-      shoot: { keys: "Botón izquierdo", pad: "RT", does: "Apunta y dispara" },
-      roll: { keys: "Espacio", pad: "B", does: "Rueda y apártate" },
-      home: { does: "Con esto basta. Adentro con ello." },
-      down: { does: "Solo un rasguño. Arriba en un momento." },
-    },
-    fuel: "Gasóleo",
     keys: [
       ["WASD", "andar, que casi nadie lo oye"],
       ["Mayús", "correr"],

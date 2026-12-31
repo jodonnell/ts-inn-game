@@ -90,12 +90,6 @@ it("has the lure heard with what there is only one of, and all of it more intens
   expect(heardIn(carrying("silver"))).not.toContain("lure")
 })
 
-it("has it heard with the fuel of the first trip, and with none after that", () => {
-  const fuel = carrying("littleFuel")
-  expect(heardIn({ ...fuel, first: {} })).toContain("lure")
-  expect(heardIn(fuel)).not.toContain("lure")
-})
-
 it("has it heard while somebody is brought home", () => {
   const captive = (does: Freed["does"]): Night => ({
     ...carrying(),

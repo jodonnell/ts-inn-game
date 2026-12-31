@@ -17,11 +17,6 @@ import {
   type RescuedId,
   type TownMap,
 } from "@/src/outside/town/sim/place"
-import {
-  hasFuel,
-  isAtEdge,
-  isFuelThere,
-} from "@/src/outside/town/sim/firstTrip"
 import { farBetween } from "@/src/outside/combat/sim/yard/geometry"
 import {
   hasRoomFor,
@@ -111,33 +106,8 @@ export type Call =
   | ("turns" | "surges" | "rings" | "air" | "power" | "waits")
   | ("ill" | "fetched")
 
-export type Hint = "fuel" | "stay" | "shoot" | "roll" | "home" | "down"
-
-/** From how near somebody is told how to roll, and to shoot. */
-const TELLS = { roll: 6 * TILE, shoot: 11 * TILE }
-
-const hintOf = (
-  map: TownMap,
-  yard: Yard,
-  night: Night,
-  id: string,
-): Hint | null => {
-  const own = yard.fighters[id]
-  if (!night.first || !own) return null
-  if (own.down) return "down"
-  const near = Object.values(yard.foes).filter(
-    (foe) => farBetween(foe, own) < TELLS.shoot,
-  )
-  const isLunging = near.some(
-    (foe) =>
-      (foe.does === "warns" || foe.does === "runs") &&
-      farBetween(foe, own) < TELLS.roll,
-  )
-  if (isLunging) return "roll"
-  if (near.length > 0) return "shoot"
-  if (isFuelThere(yard, night)) return "home"
-  return isAtEdge(map, own) ? "stay" : "fuel"
-}
+/** From how near somebody is told how to shoot. */
+const TELLS = { shoot: 11 * TILE }
 
 /** The keys that are of use now, on a trip that isn't for the inn: see `TripWords`. */
 export type Tip = "walk" | "shoot"
@@ -183,8 +153,6 @@ export type StreetHud = Readonly<{
   isDawnNear: boolean
   /** They stand in the door. Or somebody is left out there if they go in. */
   leaves: "in" | "without" | null
-  /** What to do now on the first trip, which one learns by it. */
-  hint: Hint | null
   /** What keys do is of use in the first moments of the first night. */
   isNew: boolean
   /** What whoever is shut in out there says, or goes with one, by what they are doing. */
@@ -323,15 +291,13 @@ export const streetHudOf = (
       worth: worthOf(whatIn(pack)),
       loud: loudnessOf(pack, night.places),
     },
-    isDawnNear: minute >= DAY.warns && !night.first,
-    hint: hintOf(map, yard, night, id),
-    leaves:
-      !isInDoor || (night.first && !hasFuel(night, id))
-        ? null
-        : (night.leaves[id] ?? 0) > NIGHT.goesIn
-          ? "without"
-          : "in",
-    isNew: !night.first && town.nights <= 1 && step - night.began < NEW,
+    isDawnNear: minute >= DAY.warns,
+    leaves: !isInDoor
+      ? null
+      : (night.leaves[id] ?? 0) > NIGHT.goesIn
+        ? "without"
+        : "in",
+    isNew: town.nights <= 1 && step - night.began < NEW,
     captive: captiveSays && { who: night.captive!.who, ...captiveSays },
     stray: straySays && { ...straySays, ...walkedIn(night) },
   }
