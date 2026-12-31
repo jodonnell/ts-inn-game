@@ -16,7 +16,7 @@ guiding a friend through a twisted world is fun. It has nothing of the inn, is i
   Nora and Toby go together, as he can't walk. It goes on for five days, or until nobody is left. Nobody asks for the same twice in a row, or for what lies
   there already, and what they ask for is always somewhere in the town (`withWanted` in `spotter/trip.ts`). Only power given to Lorne makes for longer trips: for one day, or for good with scrap.
 - **Smoke** (G, `smoke.ts`): all who hunt lose the walker at once, with the trail behind them, and nobody notices them for eight
-  seconds while they stay in it, however they run. Shots are still heard, and the slow one comes on. What is left is there for the next trip, unless they fell.
+  seconds while they stay in it, however they run. Shots are still heard, and the slow one comes on, but the walker sees that one for 30 seconds, with smoke on it. What is left is there for the next trip, unless they fell.
 - **Before one goes out** the two can make things (`refuge/making.ts`), each of another mix of what lies about at first or was
   brought home. At the desk: a longer pole for the aerial (1 wood), without which the drone goes only some two thirds as high. At the door: a frame
   for the backpack (2 wood, 12 places rather than 8), a vest (1 scrap and something nice, one heart more) five rounds (1 scrap, as at
@@ -47,7 +47,7 @@ guiding a friend through a twisted world is fun. It has nothing of the inn, is i
 - **Two things only the drone sees,** so that the pilot has to say so. _Traps_ (✕, from low down) lie on the lanes, elsewhere on
   each trip. They hold whoever walks into one for two and a half seconds, and who hears comes to look. _The slow one_ comes after 35 seconds, always
   knows where the walker is, and goes there at a quarter of their pace through anything in its way. Nothing stops it. It takes a heart, and is
-  back some time later. The walker sees a trap once it is shut, and the slow one never. With it
+  back some time later. The walker sees a trap once it is shut, and the slow one only after throwing smoke. With it
   very close they hear their own heart, faster and louder the closer it is, but nothing of where it is: that is still for the pilot to say.
 - **Things go on along the lanes** (`ways.ts`). _A car_ comes down the lane that the walker is on or near, after half a minute and then every
   half a minute to a minute, from one end of the town to the other. Its driver isn't seen. It takes a heart from who doesn't get out of its way, and runs over who hunts as well, who then

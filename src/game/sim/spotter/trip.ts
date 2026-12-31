@@ -30,7 +30,7 @@ export const freshHunt = (now: number): Omit<Hunt, "drone"> => ({
   ...{ between: 0, shiftsFrom: now + HUNT.shifts.first },
   ...{ traps: [], slow: null, slowFrom: now + HUNT.slow.comes },
   ...{ car: null, carFrom: now + HUNT.car.comes, animals: [] },
-  ...{ lock: null, smoke: null },
+  ...{ lock: null, smoke: null, slowShownTo: 0 },
 })
 
 /** These are at the desk that the drone is flown from, in the diner. */

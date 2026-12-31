@@ -10,7 +10,8 @@ import type { SpotterState, TwistedYard } from "./state"
 
 /*
  * Smoke that the walker throws down at their feet. All who are after them lose them at once, and
- * nobody notices them for as long as they stay in it. The slow one doesn't care, as for all else.
+ * nobody notices them for as long as they stay in it. The slow one comes on as ever, but the smoke clings to
+ * it, wherever it is: so for a good while the walker sees it too.
  */
 
 /** What the walker says to throw one. */
@@ -57,9 +58,16 @@ export const withSmoke = (
     refuge: { ...refuge, made: { ...made, smokes: made.smokes - 1 } },
     yard: lost(yard, now),
     // Nor is there anything left to follow.
-    hunt: { ...hunt, smoke: { x, y, since: now }, scent: [], trails: null },
+    hunt: {
+      ...{ ...hunt, smoke: { x, y, since: now }, scent: [], trails: null },
+      slowShownTo: now + HUNT.smoke.shows,
+    },
   }
 }
+
+/** Whether the walker sees the slow one now, which only the pilot does otherwise. */
+export const isSlowShown = ({ hunt, step }: SpotterState): boolean =>
+  step < hunt.slowShownTo
 
 /** Whether nobody can notice the walker now. */
 export const isHidden = (state: SpotterState): boolean =>

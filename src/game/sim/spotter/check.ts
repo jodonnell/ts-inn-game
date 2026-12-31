@@ -84,7 +84,7 @@ const isHunt = recordOf<Hunt>({
   drone: isDrone,
   traps: listOf(recordOf<Trap>({ ...IS_POINT, shut: maybe(isStep) })),
   slow: (data): data is Hunt["slow"] => data === null || isPoint(data),
-  slowFrom: isStep,
+  ...{ slowFrom: isStep, slowShownTo: isStep },
   car: (data): data is Hunt["car"] => data === null || isCar(data),
   carFrom: isStep,
   smoke: (data): data is Hunt["smoke"] => data === null || isSmoke(data),

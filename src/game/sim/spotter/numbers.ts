@@ -70,8 +70,8 @@ export const HUNT = {
     felt: 9 * TILE,
   },
   /** What the walker can throw down: it hides who is no further than this from it, for so long. */
-  // Eight seconds
-  smoke: { wide: 4.5 * TILE, lasts: 160 },
+  // Eight seconds. What the walker never sees otherwise shows for thirty, as it clings to that.
+  smoke: { wide: 4.5 * TILE, lasts: 160, shows: 600 },
   /** It comes down the lane that the walker is on or near. */
   car: {
     /** So long after the walker has gone out it comes, and so long after it was gone: at least, and more by chance. */

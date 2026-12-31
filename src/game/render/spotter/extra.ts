@@ -13,6 +13,7 @@ import { soundsIn } from "@/src/game/sim/spotter/gadgets"
 import { HUNT } from "@/src/game/sim/spotter/numbers"
 import { GADGETS, gadgetAt, KINDS } from "@/src/game/sim/spotter/places"
 import { pilotIn, walkerOf } from "@/src/game/sim/spotter/seats"
+import { isSlowShown } from "@/src/game/sim/spotter/smoke"
 import type { SpotterState } from "@/src/game/sim/spotter/state"
 import type { Extra } from "@/src/outside/town/render/yardView"
 import { TILE } from "@/src/outside/town/sim/place"
@@ -150,12 +151,17 @@ const createTraps = (material: Material) => {
   }
 }
 
+/** The slow one as the pilot has it, and as the walker does with smoke on it */
+const [DARK, SMOKED] = [
+  { color: 0x050308, opacity: 0.6 },
+  { color: 0x7fc85a, opacity: 0.72 },
+]
 /** The slow one: hardly a shape, darker than the night, and it never stands quite still. */
 const createSlow = () => {
   const group = new Group()
   const shape = new SphereGeometry(1, 14, 10)
   const look = new MeshBasicMaterial({
-    ...{ color: 0x050308, transparent: true, opacity: 0.6, depthWrite: false },
+    ...{ ...DARK, transparent: true, depthWrite: false },
   })
   const lumps = [
     [0, 0.5, 0, 1.15],
@@ -170,8 +176,16 @@ const createSlow = () => {
   let at: Point | null = null
   return {
     group,
-    show(slow: Point | null, seconds: number, isPilot: boolean) {
-      group.visible = isPilot && slow !== null
+    /** Who walks sees it only with smoke on it, and paler: green, to be told from the smoke. */
+    show(
+      slow: Point | null,
+      seconds: number,
+      { isPilot, isShown }: Readonly<{ isPilot: boolean; isShown: boolean }>,
+    ) {
+      group.visible = (isPilot || isShown) && slow !== null
+      const { color, opacity } = isPilot ? DARK : SMOKED
+      look.color.setHex(color)
+      look.opacity = opacity
       if (!slow) return void (at = null)
       const share = at ? 1 - Math.exp(-9 * seconds) : 1
       const from = at ?? slow
@@ -235,7 +249,9 @@ export const createSpotterExtra =
         smoke.show(spotted)
         clues.show(spotted, isPilot)
         traps.show(hunt, spotted.step, isPilot)
-        slow.show(isOut ? hunt.slow : null, seconds, isPilot)
+        slow.show(isOut ? hunt.slow : null, seconds, {
+          ...{ isPilot, isShown: isSlowShown(spotted) },
+        })
         // What sounds has rings go out from it over the ground.
         const sounding = soundsIn(spotted)
         waves.forEach(({ one, look }, i) => {

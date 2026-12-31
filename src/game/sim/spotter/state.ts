@@ -52,6 +52,8 @@ export type Hunt = Readonly<{
   car: Car | null
   /** What the walker has thrown down, and when: see smoke.ts. */
   smoke: (Point & Readonly<{ since: number }>) | null
+  /** Until this step the walker sees the slow one too, by what they have thrown. */
+  slowShownTo: number
   /** From when on one comes, if there is none. */
   carFrom: number
   animals: readonly Animal[]

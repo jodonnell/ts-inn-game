@@ -3,6 +3,7 @@ import type { Made } from "@/src/game/sim/refuge/making"
 import { stateOf } from "@/src/game/sim/spotter/check"
 import { hunterAt, type HunterId } from "@/src/game/sim/spotter/hunters"
 import { HUNT } from "@/src/game/sim/spotter/numbers"
+import { isSlowShown } from "@/src/game/sim/spotter/smoke"
 import type { SpotterState } from "@/src/game/sim/spotter/state"
 import { tickSpotter } from "@/src/game/sim/spotter/tick"
 import { comeHome } from "@/src/game/sim/spotter/trip"
@@ -94,6 +95,20 @@ describe("the smoke", () => {
     }
     expect(isSeen(0)).toBe(false)
     expect(isSeen(2 * HUNT.smoke.wide)).toBe(true)
+  })
+
+  it("shows the walker the slow one for half a minute, long after it is gone", () => {
+    const before = hunted("eyes", 2)
+    expect(isSlowShown(before)).toBe(false)
+    const thrown = tickSpotter(before, { p1: THROWS })
+    expect(isSlowShown(thrown)).toBe(true)
+    const { step } = thrown
+    expect(isSlowShown({ ...thrown, step: step + 599 })).toBe(true)
+    expect(isSlowShown({ ...thrown, step: step + 600 })).toBe(false)
+    expect(played(thrown, HUNT.smoke.lasts).hunt.smoke).toBeNull()
+    expect(isSlowShown(played(thrown, HUNT.smoke.lasts))).toBe(true)
+    // Not on the next trip
+    expect(isSlowShown(comeHome(thrown, "home"))).toBe(false)
   })
 
   it("is used up, and nothing happens without any", () => {
