@@ -175,7 +175,7 @@ test("who watches searches something, and only they are told", async ({
   await expect(page.locator(".thing")).toHaveCount(0)
 })
 
-test("who walks reads what is painted, and who watches opens the door", async ({
+test("who walks finds the clues, and who watches opens the door", async ({
   page,
 }) => {
   const first = goOutThere(begin(), "p1")
@@ -186,12 +186,11 @@ test("who walks reads what is painted, and who watches opens the door", async ({
     ...first,
     yard: { ...first.yard, fighters },
   })
-  const signs = page.getByRole("list", { name: "The painted signs" })
-  await expect(signs.getByRole("img")).toHaveCount(4)
+  await expect
+    .poll(async () => (await state(watcher)).hunt.lock!.boards[0].isRead)
+    .toBe(true)
   await expect(page.getByRole("region", { name: /lock/ })).toHaveCount(0)
-  await expect(
-    watcher.getByRole("list", { name: "The painted signs" }),
-  ).toHaveCount(0)
+  await expect(watcher.getByRole("list", { name: /read/ })).toHaveCount(0)
   await watcher.keyboard.type(codeOf(lock))
   await expect(watcher.getByText("THE DOOR IS OPEN")).toBeVisible()
   await expect(page.getByText("The diner is open.")).toBeVisible()

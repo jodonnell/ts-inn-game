@@ -10,7 +10,6 @@ import {
 } from "three"
 import { DRONE, isDown } from "@/src/game/sim/spotter/drone"
 import { soundsIn } from "@/src/game/sim/spotter/gadgets"
-import { boardAt } from "@/src/game/sim/spotter/lock"
 import { HUNT } from "@/src/game/sim/spotter/numbers"
 import { GADGETS, gadgetAt, KINDS } from "@/src/game/sim/spotter/places"
 import { pilotIn, walkerOf } from "@/src/game/sim/spotter/seats"
@@ -20,6 +19,7 @@ import { TILE } from "@/src/outside/town/sim/place"
 import type { Point } from "@/src/shared/sim/places"
 import { readyMesh } from "@/src/shared/render/readyMesh"
 import { block, join, post } from "@/src/shared/render/shapes"
+import { createClues } from "./clues"
 import { createSmoke } from "./smoke"
 import { createAnimals, createCar } from "./ways"
 
@@ -150,51 +150,6 @@ const createTraps = (material: Material) => {
   }
 }
 
-/** What the code is painted on, which glows a little: it can be read only from right before it. */
-const createBoards = (material: Material) => {
-  const group = new Group()
-  const shape = join([
-    post({ x: -0.5, z: 0 }, 0.05, 0.05, 1.3, 0, 0x5a4030),
-    post({ x: 0.5, z: 0 }, 0.05, 0.05, 1.3, 0, 0x5a4030),
-    block({ x: -0.75, z: -0.05, width: 1.5, depth: 0.1 }, 0.55, 0.85, 0xcfc3a4),
-  ])
-  const paint = new CircleGeometry(0.09, 10)
-  const all = [0, 1].map(() => {
-    const one = new Group()
-    // Towards who looks
-    one.rotation.y = Math.PI / 4
-    one.add(readyMesh(shape, material, "board", { casts: false }))
-    const looks = Array.from({ length: 4 }, (_, i) => {
-      const look = new MeshBasicMaterial({ color: 0x9fe8d0 })
-      const dab = new Mesh(paint, look)
-      dab.position.set(-0.51 + i * 0.34, 0.98, 0.07)
-      one.add(dab)
-      return look
-    })
-    group.add(one)
-    return { one, looks }
-  })
-  return {
-    group,
-    /** Who flies never sees any of it. */
-    show(state: SpotterState, isPilot: boolean) {
-      const { lock } = state.hunt
-      all.forEach(({ one }, i) => {
-        one.visible = lock !== null && !isPilot
-        if (!lock || isPilot) return
-        const { x, y } = boardAt(state, i)
-        one.position.set(x / TILE, 0, y / TILE)
-        one.updateMatrixWorld(true)
-      })
-    },
-    dispose() {
-      shape.dispose()
-      paint.dispose()
-      for (const { looks } of all) for (const each of looks) each.dispose()
-    },
-  }
-}
-
 /** The slow one: hardly a shape, darker than the night, and it never stands quite still. */
 const createSlow = () => {
   const group = new Group()
@@ -248,12 +203,12 @@ export const createSpotterExtra =
     const drone = createDrone(material)
     const traps = createTraps(material)
     const slow = createSlow()
-    const boards = createBoards(material)
+    const clues = createClues()
     const car = createCar(material)
     const animals = createAnimals(material)
     const smoke = createSmoke()
     group.add(car.group, animals.group, smoke.group)
-    group.add(boards.group, drone.group, traps.group, slow.group)
+    group.add(clues.group, drone.group, traps.group, slow.group)
     const ring = new RingGeometry(0.62, 0.74, 28).rotateX(-Math.PI / 2)
     const glow = new MeshBasicMaterial({
       ...{ transparent: true, depthWrite: false, blending: AdditiveBlending },
@@ -278,7 +233,7 @@ export const createSpotterExtra =
         car.show(spotted, seconds)
         animals.show(spotted, seconds)
         smoke.show(spotted)
-        boards.show(spotted, isPilot)
+        clues.show(spotted, isPilot)
         traps.show(hunt, spotted.step, isPilot)
         slow.show(isOut ? hunt.slow : null, seconds, isPilot)
         // What sounds has rings go out from it over the ground.
@@ -296,7 +251,7 @@ export const createSpotterExtra =
         })
       },
       dispose() {
-        for (const each of [drone, traps, slow, boards, car, animals, smoke])
+        for (const each of [drone, traps, slow, clues, car, animals, smoke])
           each.dispose()
         for (const { look } of waves) look.dispose()
         for (const each of [ring, glow]) each.dispose()

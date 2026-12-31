@@ -392,26 +392,85 @@
   padding: 0;
   list-style: none;
 }
-.lock-painted {
+.lock-pad .lock-how {
+  color: #ffe9b0;
+}
+.lock-board td {
+  position: relative;
+  width: 20%;
+  height: 2.1rem;
+}
+.lock-board :is(.lock-sign, .lock-start) {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  opacity: 0.55;
+}
+.lock-board .lock-sign {
+  inset: 0 auto auto 0;
+  width: 1.15rem;
+  height: 1.15rem;
+  color: #6fe0a0;
+  opacity: 1;
+}
+.lock-board .lock-sign + span {
+  top: 0.45rem;
+  left: 0.55rem;
+}
+.lock-board .lock-start {
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 2px solid #ffd45e;
+  border-radius: 50%;
+}
+.lock-board span {
+  position: relative;
+  font-weight: bold;
+}
+.lock-dials {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+  justify-items: center;
+}
+.lock-dials > div {
+  position: relative;
+  width: 4.6rem;
+  height: 4.6rem;
+  border: 1px solid #5d7068;
+  border-radius: 50%;
+  font-size: 1rem;
+}
+.lock-dials > div > * {
+  position: absolute;
+  inset: 0;
+  width: 1.2rem;
+  height: 1.2rem;
+  margin: auto;
+  line-height: 1.2rem;
+  text-align: center;
+}
+.lock-dials [data-side="up"] {
+  bottom: auto;
+}
+.lock-dials [data-side="down"] {
+  top: auto;
+}
+.lock-dials [data-side="left"] {
+  right: auto;
+}
+.lock-dials [data-side="right"] {
+  left: auto;
+}
+.lock-news {
   position: fixed;
-  top: 50%;
-  right: 1rem;
-  box-sizing: border-box;
-  width: 13rem;
-  padding: 0.6rem 0.8rem;
-  transform: translateY(-50%) rotate(0.8deg);
-  background: #ead9ac;
-  color: #3a2a1c;
-  pointer-events: none;
-}
-.lock-painted p {
+  top: 5.4rem;
+  left: 50%;
   margin: 0;
-}
-.lock-painted .lock-sign {
-  width: 2rem;
-  height: 2rem;
-}
-.lock-painted .lock-colour {
-  width: 1.8rem;
-  height: 1.8rem;
+  padding: 0.35em 0.9em;
+  transform: translateX(-50%);
+  border-radius: 0.4em;
+  background: rgb(6 9 12 / 0.78);
+  color: #ffe9b0;
+  pointer-events: none;
 }

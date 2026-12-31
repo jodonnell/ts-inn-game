@@ -1,46 +1,35 @@
 import { useEffect, useRef, useState, type ReactNode } from "react"
+import { ARROW_MARKS, SIGN_MARKS } from "@/src/game/render/spotter/marks"
 import {
-  codeChoice,
+  ARROWS,
+  BOARD,
   COLOURS,
-  digitOf,
+  LONG,
+  MOST_IN_PILE,
+  pairOf,
+  placeOfSign,
   SIGNS,
-  type Lock,
-} from "@/src/game/sim/spotter/lock"
+  WALK,
+  type ClueKind,
+  type PairId,
+  type Puzzle,
+} from "@/src/game/sim/spotter/clues"
+import { codeChoice, type Lock } from "@/src/game/sim/spotter/lock"
 import { NAMES } from "@/src/game/sim/spotter/places"
 import { BLOCKS } from "@/src/outside/town/sim/map/twisted"
 
 /*
- * The lock of the diner's door: the pilot has a table and a keypad, and who walks has what they have
- * read out there. Neither is shown what the other has.
+ * The lock of the diner's door, at the pilot's desk: a keypad, and what makes a code of the two clues that
+ * the walker sees out there. That is something else for each two kinds of them: see clues.ts.
  */
 
-const LONG = 4
-
-/** Painted in a hurry, each in a box of 24 by 24. */
-const SHAPES: Readonly<Record<(typeof SIGNS)[number], ReactNode>> = {
-  eye: (
-    <>
-      <path d="M2 12 Q12 2 22 12 Q12 22 2 12Z" />
-      <circle cx="12" cy="12" r="2.5" />
-    </>
-  ),
-  moon: <path d="M16 3 A10 10 0 1 0 20 18 A9 9 0 0 1 16 3Z" />,
-  hook: <path d="M14 2 V14 A5 5 0 1 1 4 14 L7 11" />,
-  waves: (
-    <path d="M3 6 Q8 0 12 6 T21 6 M3 12 Q8 6 12 12 T21 12 M3 18 Q8 12 12 18 T21 18" />
-  ),
-  fork: <path d="M12 22 V11 M5 3 V8 Q5 12 12 12 Q19 12 19 8 V3 M12 3 V12" />,
-  star: <path d="M12 2 V22 M3 7 L21 17 M21 7 L3 17" />,
-}
-const Sign = ({ sign }: Readonly<{ sign: number }>) => (
-  <svg
-    className="lock-sign"
-    viewBox="0 0 24 24"
-    role="img"
-    aria-label={SIGNS[sign]}
-  >
-    {SHAPES[SIGNS[sign]]}
+const Mark = ({ name, mark }: Readonly<{ name: string; mark: string }>) => (
+  <svg className="lock-sign" viewBox="0 0 24 24" role="img" aria-label={name}>
+    <path d={mark} />
   </svg>
+)
+const Sign = ({ sign }: Readonly<{ sign: number }>) => (
+  <Mark name={SIGNS[sign]} mark={SIGN_MARKS[SIGNS[sign]]} />
 )
 const Colour = ({ colour }: Readonly<{ colour: number }>) => (
   <i
@@ -49,48 +38,173 @@ const Colour = ({ colour }: Readonly<{ colour: number }>) => (
     aria-label={COLOURS[colour]}
   />
 )
+const Clue = ({ kind, value }: Readonly<{ kind: ClueKind; value: number }>) => {
+  if (kind === "signs") return <Sign sign={value} />
+  if (kind === "colours") return <Colour colour={value} />
+  if (kind === "piles") return <b>{value}</b>
+  return <Mark name={ARROWS[value]} mark={ARROW_MARKS[ARROWS[value]]} />
+}
 
-/** What of that has been read. */
-const Read = ({ lock }: Readonly<{ lock: Lock }>) => (
-  <>
-    {lock.boards[0].isRead && (
-      <ul className="lock-row" aria-label="The painted signs">
-        {lock.signs.map((sign) => (
-          <li key={sign}>
-            <Sign sign={sign} />
-          </li>
-        ))}
-      </ul>
-    )}
-    {lock.boards[1].isRead && (
-      <ul className="lock-row" aria-label="The painted colours">
-        {lock.colours.map((colour, i) => (
-          <li key={i}>
-            <Colour colour={colour} />
-          </li>
-        ))}
-      </ul>
-    )}
-  </>
-)
+const CLUE_NAMES: Readonly<Record<ClueKind, string>> = {
+  ...{ signs: "Signs", colours: "Coloured boxes" },
+  ...{ piles: "Piles of crates", arrows: "Arrows" },
+}
 
-/** What the walker has found out, to be told to the pilot. */
-export const Painted = ({ lock }: Readonly<{ lock: Lock }>) => {
-  const left = lock.boards.filter(({ isRead }) => !isRead).length
-  return (
-    <div className="lock-painted" role="status">
-      <p>
-        {lock.isOpen
-          ? "The diner is open."
-          : left === 2
-            ? "The diner has locked behind you. The code is painted in two places."
-            : left === 1
-              ? "Tell your friend. There is another one."
-              : "Tell your friend, for the code."}
-      </p>
-      {!lock.isOpen && <Read lock={lock} />}
-    </div>
+/** What a helper has read out there, as they can't say it. */
+const Read = ({ lock: { boards, puzzle } }: Readonly<{ lock: Lock }>) =>
+  puzzle.kinds.map(
+    (kind, i) =>
+      boards[i].isRead && (
+        <ul
+          key={kind}
+          className="lock-row"
+          aria-label={`${CLUE_NAMES[kind]} that were read`}
+        >
+          {puzzle.shows[i].map((value, n) => (
+            <li key={n}>
+              <Clue {...{ kind, value }} />
+            </li>
+          ))}
+        </ul>
+      ),
   )
+
+type Table = Readonly<{ table: Puzzle["table"] }>
+/** A row for each of these, with as many digits as there are heads. */
+const Rows = ({
+  table,
+  rows,
+  heads,
+}: Table &
+  Readonly<{ rows: readonly ReactNode[]; heads: readonly ReactNode[] }>) => (
+  <table>
+    {heads.length > 1 && (
+      <thead>
+        <tr>
+          <th aria-hidden="true" />
+          {heads.map((each, i) => (
+            <th key={i} scope="col">
+              {each}
+            </th>
+          ))}
+        </tr>
+      </thead>
+    )}
+    <tbody>
+      {rows.map((each, row) => (
+        <tr key={row}>
+          <th scope="row">{each}</th>
+          {heads.map((_, i) => (
+            <td key={i}>{table[row * heads.length + i]}</td>
+          ))}
+        </tr>
+      ))}
+    </tbody>
+  </table>
+)
+/** A board of digits, with something under some of them. */
+const Board = ({
+  table,
+  width,
+  under,
+}: Table &
+  Readonly<{ width: number; under: (x: number, y: number) => ReactNode }>) => (
+  <table className="lock-board">
+    <tbody>
+      {Array.from({ length: table.length / width }, (_, y) => (
+        <tr key={y}>
+          {Array.from({ length: width }, (__, x) => (
+            <td key={x}>
+              {under(x, y)}
+              <span>{table[y * width + x]}</span>
+            </td>
+          ))}
+        </tr>
+      ))}
+    </tbody>
+  </table>
+)
+const SIGN_ROWS = SIGNS.map((each, i) => <Sign key={each} sign={i} />)
+const COLOUR_ROWS = COLOURS.map((each, i) => <Colour key={each} colour={i} />)
+
+/** What the pilot makes a digit with, for each pair of clues, and how. */
+const AIDS: Readonly<
+  Record<PairId, Readonly<{ how: string; Aid: (props: Table) => ReactNode }>>
+> = {
+  "signs colours": {
+    how: "Each sign, in its colour.",
+    Aid: ({ table }) => (
+      <Rows {...{ table, rows: SIGN_ROWS, heads: COLOUR_ROWS }} />
+    ),
+  },
+  "signs piles": {
+    how: "What each sign is worth, plus its pile.",
+    Aid: ({ table }) => <Rows {...{ table, rows: SIGN_ROWS, heads: [null] }} />,
+  },
+  "signs arrows": {
+    how: "From each sign, one step along its arrow.",
+    Aid: ({ table }) => (
+      <Board
+        {...{ table, width: BOARD.width }}
+        under={(x, y) => {
+          const sign = SIGNS.findIndex((_, i) => {
+            const at = placeOfSign(i)
+            return at.x === x && at.y === y
+          })
+          return sign >= 0 && <Sign sign={sign} />
+        }}
+      />
+    ),
+  },
+  "colours piles": {
+    how: "Each colour, as far along as its pile is high.",
+    Aid: ({ table }) => (
+      <Rows
+        {...{ table, rows: COLOUR_ROWS }}
+        heads={Array.from({ length: MOST_IN_PILE }, (_, i) => `×${i + 1}`)}
+      />
+    ),
+  },
+  "colours arrows": {
+    how: "Each colour's dial, where its arrow points.",
+    Aid: ({ table }) => (
+      <div className="lock-dials">
+        {COLOURS.map((each, i) => (
+          <div key={each} role="group" aria-label={`The ${each} dial`}>
+            <Colour colour={i} />
+            {ARROWS.map((arrow, side) => (
+              <span key={arrow} data-side={arrow}>
+                {table[i * ARROWS.length + side]}
+              </span>
+            ))}
+          </div>
+        ))}
+      </div>
+    ),
+  },
+  "piles arrows": {
+    how: "Start at the ring. Each pile says how far, and its arrow which way. Go on from where you stop.",
+    Aid: ({ table }) => (
+      <Board
+        {...{ table, width: WALK }}
+        under={(x, y) =>
+          x === (WALK - 1) / 2 &&
+          y === (WALK - 1) / 2 && <i className="lock-start" />
+        }
+      />
+    ),
+  },
+}
+
+/** For so many steps the walker is told that the door has locked. */
+const NEWS = 160
+/** Which of it there is to tell now, if anything. */
+export const newsOf = (lock: Lock | null, out: number): string | null => {
+  if (!lock) return null
+  if (lock.isOpen) return "The diner is open."
+  return out < NEWS
+    ? "The diner has locked behind you. Look for what your friend asks for."
+    : null
 }
 
 export const Lockpad = ({
@@ -128,38 +242,19 @@ export const Lockpad = ({
     return () => window.removeEventListener("keydown", onKey)
   }, [])
   if (lock.isOpen) return <p className="lock-pad is-open">THE DOOR IS OPEN</p>
-  const [one, other] = lock.boards.map(({ block }) => NAMES[BLOCKS[block].id])
+  const { puzzle, boards } = lock
+  const { how, Aid } = AIDS[pairOf(puzzle)]
   return (
     <section className="lock-pad" aria-label="The lock of the door">
       <h2>{isResting ? "WRONG CODE" : "HOME IS LOCKED"}</h2>
-      <p>
-        Signs painted at {one}, colours at {other}
-      </p>
+      {puzzle.kinds.map((kind, i) => (
+        <p key={kind}>
+          {CLUE_NAMES[kind]} at {NAMES[BLOCKS[boards[i].block].id]}
+        </p>
+      ))}
       {isTold && <Read lock={lock} />}
-      <table>
-        <thead>
-          <tr>
-            <th aria-hidden="true" />
-            {COLOURS.map((each, i) => (
-              <th key={each} scope="col">
-                <Colour colour={i} />
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {SIGNS.map((each, sign) => (
-            <tr key={each}>
-              <th scope="row">
-                <Sign sign={sign} />
-              </th>
-              {COLOURS.map((colour, i) => (
-                <td key={colour}>{digitOf(lock, sign, i)}</td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <p className="lock-how">{how}</p>
+      <Aid table={puzzle.table} />
       <output>{typed.padEnd(LONG, "_")}</output>
       <div className="lock-keys">
         {Array.from({ length: 9 }, (_, i) => `${i + 1}`).map((key) => (

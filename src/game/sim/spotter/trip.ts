@@ -129,7 +129,10 @@ export const goOutThere = (before: SpotterState, id: string): SpotterState => {
       traps: laidTraps(yard.seed, step, walker),
       animals: laidAnimals(yard.seed, step, walker),
       // Whoever has no pilot would never get in again.
-      lock: state.players.length > 1 ? freshLock(yard.seed, step) : null,
+      lock:
+        state.players.length > 1
+          ? freshLock(yard.seed, step, refuge.day)
+          : null,
       drone: beginDrone(
         mapOf(yard.map).home.starts[0],
         hasMade(refuge, "aerial"),

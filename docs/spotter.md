@@ -54,10 +54,11 @@ guiding a friend through a twisted world is fun. It has nothing of the inn, is i
   has to come back from far away. Who hears goes to look what that was. _Animals_ like deer stand about, and bolt from whoever comes near: also from who hunts, before the walker can see that
   one. _Parcels_ lie on the lanes, elsewhere on each trip: rounds, a bandage, a little food or wood, never medicine or power.
 - **The diner locks behind who goes out,** so that nobody just grabs something and is home. The code has four digits, and is in three
-  parts (`lock.ts`). Four signs are painted at one place of the town and four colours at another, on boards that only the walker sees and
-  reads by walking up to them. The pilot knows which two places, and has a table with a digit for each sign in each colour, and a keypad. So the walker has to be led
-  there, say what they see, and be told that it is open. A wrong code is heard by who hears, and none is taken for five seconds after it. All of it is another on each trip.
-  A helper who walks reads the boards on the way home, and what they read is then on the keypad. One who flies gives the code once both have been read.
+  parts (`lock.ts`, `clues.ts`). Two clues stand at two places of the town, each of four things in a row that only the walker sees: signs or arrows painted on planks, coloured boxes, or piles of crates. Nothing of them is written on the walker's screen.
+  The pilot knows which two places, and has a keypad and what makes a digit of each two. That is another way of solving it for each of the six pairs of kinds: a table for
+  signs and colours, a sum for signs and piles, a board to step on for signs and arrows, strips for colours and piles, dials for colours and arrows, and a walk over digits for piles and arrows. No
+  pair comes twice in a game. So the walker has to be led there, say what they see, and be told that it is open. A wrong code is heard by who hears, and none is taken for five seconds after it.
+  A helper who walks looks at the clues on the way home, and what they saw is then on the keypad. One who flies gives the code once both have been read.
 - **The town rearranges itself.** Its twelve places stand in nine squares of a forest, with lanes between them and a crossing at each corner. The
   large ones (the diner, the gas station, the loggers' cabin, the fair, the graveyard) have a square for themselves, and of the small ones, such as the
   camp, the playground and the roadblock, two may share one. Beside the lanes stands what somebody left there: a car, a piano, a phone booth, graves, a caravan (`wayside.ts`).

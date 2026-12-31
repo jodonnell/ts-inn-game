@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { COLOURS, SIGNS } from "@/src/game/sim/spotter/lock"
-import { Lockpad, Painted } from "@/src/game/ui/spotter/Lockpad"
+import { freshPuzzle, PUZZLES, pairOf } from "@/src/game/sim/spotter/clues"
+import { Lockpad, newsOf } from "@/src/game/ui/spotter/Lockpad"
 import { beginOut } from "../../sim/spotter/out"
 
 /* The two halves of the lock: what the pilot has at the desk, and what the walker has read. */
@@ -18,11 +18,21 @@ describe("the pilot's", () => {
     return say
   }
 
-  it("has a digit for each sign in each colour, but not what is painted", () => {
-    show()
-    const cells = screen.getAllByRole("cell").map((each) => each.textContent)
-    expect(cells).toEqual(lock.table.map(String))
-    expect(screen.queryByRole("list", { name: /painted/i })).toBeNull()
+  it("has all digits that any two clues need, but not what the clues are", () => {
+    const seen = new Set<string>()
+    for (let day = 1; day <= 6; day += 1) {
+      const puzzle = freshPuzzle(5, 0, day)
+      seen.add(pairOf(puzzle))
+      show({ lock: { ...lock, puzzle } })
+      const pad = screen.getByRole("region", { name: /lock/ })
+      const digits = [...pad.querySelectorAll("td, [data-side]")].map(
+        (each) => each.textContent,
+      )
+      expect(digits).toEqual(puzzle.table.map(String))
+      expect(screen.queryByRole("list", { name: /read/ })).toBeNull()
+      cleanup()
+    }
+    expect(seen.size).toBe(Object.keys(PUZZLES).length)
   })
 
   it("gives the code with its last digit, typed or clicked", () => {
@@ -44,26 +54,13 @@ describe("the pilot's", () => {
   it("shows what a helper has read to them, once they have", () => {
     const boards = lock.boards.map((each) => ({ ...each, isRead: true }))
     show({ lock: { ...lock, boards }, isTold: true })
-    expect(screen.getAllByRole("list", { name: /painted/i })).toHaveLength(2)
+    expect(screen.getAllByRole("list", { name: /read/ })).toHaveLength(2)
   })
 })
 
-describe("the walker's", () => {
-  const show = (...read: readonly boolean[]) => {
-    const boards = lock.boards.map((each, i) => ({ ...each, isRead: read[i] }))
-    render(<Painted lock={{ ...lock, boards }} />)
-    return screen
-      .queryAllByRole("img")
-      .map((each) => each.getAttribute("aria-label"))
-  }
-
-  it("has nothing until they have been there", () => {
-    expect(show(false, false)).toEqual([])
-  })
-
-  it("has the signs of one place, and the colours of the other", () => {
-    expect(show(true, false)).toEqual(lock.signs.map((each) => SIGNS[each]))
-    cleanup()
-    expect(show(false, true)).toEqual(lock.colours.map((each) => COLOURS[each]))
-  })
+it("tells the walker that the door is locked only at first, and that it is open", () => {
+  expect(newsOf(lock, 0)).toMatch(/locked/)
+  expect(newsOf(lock, 400)).toBeNull()
+  expect(newsOf({ ...lock, isOpen: true }, 400)).toMatch(/open/)
+  expect(newsOf(null, 0)).toBeNull()
 })

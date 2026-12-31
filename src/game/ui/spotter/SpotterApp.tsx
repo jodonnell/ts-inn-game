@@ -20,7 +20,7 @@ import {
 } from "@/src/outside/town/ui/StreetYardHud"
 import { STEPS_PER_SECOND } from "@/src/shared/sim/pace"
 import { createWords } from "@/src/ui/words"
-import { Lockpad, Painted } from "./Lockpad"
+import { Lockpad, newsOf } from "./Lockpad"
 import { Desk, heightOf } from "./Desk"
 import type { Says } from "@/src/game/sim/spotter/helper/state"
 import { saidText } from "./words"
@@ -78,6 +78,8 @@ type Shown = Readonly<{
   /** It is another one whenever something about it changes. */
   lock: Lock | null
   isResting: boolean
+  /** What the walker is told of it. */
+  news: string | null
 }>
 const airOf = (state: SpotterState): number | null => {
   const { yard, town } = state
@@ -119,6 +121,10 @@ const createShown = (
       ...{ high: heightOf(hunt.drone), gadget: gadget?.id },
       ...{ spot: near?.spot, known: `${hunt.scouts} ${known}` },
       lock: isLike(last?.lock, hunt.lock) ? last!.lock : hunt.lock,
+      news:
+        refuge.phase === "out"
+          ? newsOf(hunt.lock, state.step - refuge.since)
+          : null,
       isResting: hunt.lock !== null && isResting(hunt.lock, state.step),
       lies: Math.ceil(liesFor(hunt.drone) / STEPS_PER_SECOND),
       wait: gadget ? Math.ceil(restsFor(state, gadget) / STEPS_PER_SECOND) : 0,
@@ -146,7 +152,7 @@ export const SpotterApp = ({
   const own = useMemo(() => () => asOne(now(), playerId), [now, playerId])
   const { isOut, flies, said, tells, told, friendAte, ...desk } =
     useSyncExternalStore(watch, getShown)
-  const { wait, high, gadget, spot, air, light, lies, lock } = desk
+  const { news, wait, high, gadget, spot, air, light, lies, lock } = desk
   return (
     <div className={`ui spotter refuge ${isOut ? "" : "at-home"}`} lang="en">
       {flies ? (
@@ -171,7 +177,11 @@ export const SpotterApp = ({
               <kbd>G</kbd> Smoke ×{desk.smokes}
             </p>
           )}
-          {isOut && lock && <Painted lock={lock} />}
+          {news !== null && (
+            <p className="lock-news" role="status">
+              {news}
+            </p>
+          )}
         </>
       )}
       <div className={`yard-hud refuge-over ${flies ? "looks-on" : ""}`}>

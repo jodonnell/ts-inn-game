@@ -1,83 +1,55 @@
-import { chance } from "@/src/outside/combat/sim/yard/chance"
 import { isUp } from "@/src/outside/combat/sim/yard/fighters"
 import { farBetween } from "@/src/outside/combat/sim/yard/geometry"
-import { BLOCKS, toWorld } from "@/src/outside/town/sim/map/twisted"
+import { BLOCKS, toWorld, type Block } from "@/src/outside/town/sim/map/twisted"
 import { mapOf } from "@/src/outside/town/sim/theMap"
 import { middleOf, type Point } from "@/src/shared/sim/places"
+import { digitsOf, drawn, freshPuzzle, type Puzzle } from "./clues"
 import { drawnTo } from "./hunters"
 import { HUNT } from "./numbers"
 import type { SpotterState, TwistedYard } from "./state"
 
 /*
- * The door of the diner locks behind who goes out. The code is in three parts: four signs are
- * painted in one place of the town and four colours in another, which only who walks can see. The pilot
- * has a table that says which digit each sign is in each colour. So neither knows it alone.
+ * The door of the diner locks behind who goes out. What its code is made of stands in two places
+ * of the town, where only who walks can see it, and what makes a code of that is at the pilot's desk: see
+ * clues.ts. So neither knows it alone.
  */
 
-export const SIGNS = ["eye", "moon", "hook", "waves", "fork", "star"] as const
-export const COLOURS = ["red", "yellow", "green", "blue"] as const
-const DIGITS = 9
-const LONG = 4
-
 export type Lock = Readonly<{
-  /** Where the signs are painted, and where the colours: each in this block. */
+  /** Where the two clues of the puzzle are: each in this block. */
   boards: readonly Readonly<{ block: number; isRead: boolean }>[]
-  /** By their numbers, in the order of the code. */
-  signs: readonly number[]
-  colours: readonly number[]
-  /** A digit for each colour of each sign, sign by sign. */
-  table: readonly number[]
+  puzzle: Puzzle
   isOpen: boolean
   /** When a wrong code was given last. */
   wrong?: number
 }>
 
-/** So many of the numbers below that, by chance, each no more than once. */
-const drawn = (seed: number, what: string, now: number, most: number) => {
-  const left = Array.from({ length: most }, (_, i) => i)
-  return (many: number) =>
-    Array.from(
-      { length: many },
-      (_, i) =>
-        left.splice(chance(seed, `${what} ${i}`, now, left.length), 1)[0],
-    )
-}
+export const freshLock = (seed: number, now: number, day: number): Lock => ({
+  // The first block is home.
+  boards: drawn(
+    seed,
+    "board",
+    now,
+    BLOCKS.length - 1,
+  )(2).map((each) => ({ block: each + 1, isRead: false })),
+  puzzle: freshPuzzle(seed, now, day),
+  isOpen: false,
+})
 
-export const freshLock = (seed: number, now: number): Lock => {
-  const blocks = drawn(seed, "board", now, BLOCKS.length - 1)(2)
-  return {
-    // The first is home.
-    boards: blocks.map((each) => ({ block: each + 1, isRead: false })),
-    signs: drawn(seed, "sign", now, SIGNS.length)(LONG),
-    colours: Array.from({ length: LONG }, (_, i) =>
-      chance(seed, `colour ${i}`, now, COLOURS.length),
-    ),
-    table: SIGNS.flatMap((sign) =>
-      drawn(
-        seed,
-        `digit ${sign}`,
-        now,
-        DIGITS,
-      )(COLOURS.length).map((each) => each + 1),
-    ),
-    isOpen: false,
+export const codeOf = ({ puzzle }: Lock): string => digitsOf(puzzle).join("")
+
+/** Where a clue stands if something would hide it where one comes in, in tiles of the plan. */
+const ASIDE: Partial<Record<Block["id"], Readonly<{ x: number; y: number }>>> =
+  {
+    ambulance: { x: 19.4, y: 14.8 },
+    truck: { x: 77.8, y: 12.1 },
   }
-}
-
-export const digitOf = (
-  { table }: Pick<Lock, "table">,
-  sign: number,
-  colour: number,
-): number => table[sign * COLOURS.length + colour]
-export const codeOf = (lock: Lock): string =>
-  lock.signs.map((sign, i) => digitOf(lock, sign, lock.colours[i])).join("")
-
 export const boardAt = (
   { yard, hunt }: Pick<SpotterState, "yard" | "hunt">,
   i: number,
 ): Point => {
   const { block } = hunt.lock!.boards[i]
-  return toWorld(yard.map, block, BLOCKS[block].enter)
+  const { id, enter } = BLOCKS[block]
+  return toWorld(yard.map, block, ASIDE[id] ?? enter)
 }
 
 const CODE = /^code:([1-9]{4})$/

@@ -9,13 +9,16 @@ import {
   listOf,
   recordOf,
   whole,
+  keyOf,
+  type Is,
 } from "@/src/shared/sim/is"
 import { isWeather } from "@/src/shared/sim/weather"
 import type { Point } from "@/src/shared/sim/places"
 import { isRefuge, isShot, isTalk } from "@/src/game/sim/refuge/check"
 import { DRONE, type Drone } from "./drone"
 import { BLOCKS } from "@/src/outside/town/sim/map/twisted"
-import { COLOURS, SIGNS, type Lock } from "./lock"
+import { digitsOf, isPair, LONG, type ClueKind, type Puzzle } from "./clues"
+import type { Lock } from "./lock"
 import { GADGETS } from "./places"
 import { TURN } from "@/src/outside/combat/sim/yard/geometry"
 import type { Animal, Car, Hunt, Own, SpotterState, Trace, Trap } from "./state"
@@ -35,15 +38,26 @@ const isPoint = recordOf<Point>(IS_POINT)
 const isLookedInto = recordOf<Hunt["known"][string]>({
   ...{ shown: whole(0, 100), took: whole(0, 1000) },
 })
+const isKind = keyOf<ClueKind>({ signs: 0, colours: 0, piles: 0, arrows: 0 })
+const isPuzzleLike = recordOf<Puzzle>({
+  kinds: (data): data is Puzzle["kinds"] =>
+    listOf(isKind)(data) && data.length === 2 && isPair(data),
+  shows: (data): data is Puzzle["shows"] =>
+    listOf(listOf(whole(0, 5)))(data) &&
+    data.length === 2 &&
+    data.every((row) => row.length === LONG),
+  table: listOf(whole(1, 9)),
+})
+/** One that has a code, and so nothing in it that there isn't. */
+const isPuzzle: Is<Puzzle> = (data): data is Puzzle =>
+  isPuzzleLike(data) && digitsOf(data).every((digit) => whole(1, 9)(digit))
 const isLock = recordOf<Lock>({
   boards: listOf(
     recordOf<Lock["boards"][number]>({
       ...{ block: whole(1, BLOCKS.length - 1), isRead: isBoolean },
     }),
   ),
-  signs: listOf(whole(0, SIGNS.length - 1)),
-  colours: listOf(whole(0, COLOURS.length - 1)),
-  ...{ table: listOf(whole(1, 9)), isOpen: isBoolean, wrong: maybe(isStep) },
+  ...{ puzzle: isPuzzle, isOpen: isBoolean, wrong: maybe(isStep) },
 })
 const isCar = recordOf<Car>({
   ...{ lane: whole(0, 3), isUpright: isBoolean, isBack: isBoolean },

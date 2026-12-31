@@ -58,8 +58,8 @@ export const saidText = (
       return `Home is${way}`
     case "painted":
       return at
-        ? `Something's painted${place ? ` at ${place}` : ""}${way} Go and look.`
-        : `First I'll read what's painted${place ? ` at ${place}` : ""}.`
+        ? `There's a clue${place ? ` at ${place}` : ""}${way} Go and look.`
+        : `First I'll look at the clue${place ? ` at ${place}` : ""}.`
     case "locked":
       return "I'm at the door, and it's locked. What's the code?"
     case "found":

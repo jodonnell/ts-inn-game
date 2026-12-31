@@ -50,7 +50,7 @@ test("whoever sits down at the desk flies, and sends the helper about", async ({
   await page.keyboard.press("q")
   await expect.poll(async () => (await walker(page)).x).toBeLessThan(before.x)
   await page.getByRole("button", { name: "Come home" }).click()
-  await expect(says).toHaveText(/what's painted/)
+  await expect(says).toHaveText(/the clue/)
 })
 
 test("whoever goes out by the door has the helper fly, and is told things", async ({

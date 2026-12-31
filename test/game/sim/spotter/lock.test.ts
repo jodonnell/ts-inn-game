@@ -1,12 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { stateOf } from "@/src/game/sim/spotter/check"
-import {
-  boardAt,
-  codeOf,
-  COLOURS,
-  digitOf,
-  SIGNS,
-} from "@/src/game/sim/spotter/lock"
+import { boardAt, codeOf } from "@/src/game/sim/spotter/lock"
 import { HUNT } from "@/src/game/sim/spotter/numbers"
 import { hunterAt } from "@/src/game/sim/spotter/hunters"
 import type { SpotterState } from "@/src/game/sim/spotter/state"
@@ -57,20 +51,9 @@ describe("what is painted", () => {
     expect(one).not.toBe(other)
   })
 
-  it("makes a code only together with the table, which is another on each trip", () => {
-    const lock = begun.hunt.lock!
-    const { signs, colours, table } = lock
+  it("makes a code, and is something else on each trip", () => {
     expect(code).toMatch(/^[1-9]{4}$/)
-    expect(
-      signs.map((sign, i) => digitOf(lock, sign, colours[i])).join(""),
-    ).toBe(code)
-    expect(table).toHaveLength(SIGNS.length * COLOURS.length)
-    expect(beginOut(6).hunt.lock!.table).not.toEqual(table)
-    // Neither all signs nor the table give it away by themselves.
-    for (const sign of SIGNS.keys())
-      expect(new Set(COLOURS.map((_, i) => digitOf(lock, sign, i))).size).toBe(
-        COLOURS.length,
-      )
+    expect(beginOut(6).hunt.lock!.puzzle).not.toEqual(begun.hunt.lock!.puzzle)
   })
 
   it("is read by who walks up to it, for good", () => {
