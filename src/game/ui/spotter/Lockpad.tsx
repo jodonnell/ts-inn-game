@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState, type ReactNode } from "react"
-import { ARROW_MARKS, SIGN_MARKS } from "@/src/game/render/spotter/marks"
 import {
   ARROWS,
   BOARD,
@@ -10,48 +9,18 @@ import {
   placeOfSign,
   SIGNS,
   WALK,
-  type ClueKind,
   type PairId,
   type Puzzle,
 } from "@/src/game/sim/spotter/clues"
 import { codeChoice, type Lock } from "@/src/game/sim/spotter/lock"
 import { NAMES } from "@/src/game/sim/spotter/places"
 import { BLOCKS } from "@/src/outside/town/sim/map/twisted"
+import { Clue, CLUE_NAMES, Colour, Sign } from "./Clue"
 
 /*
  * The lock of the diner's door, at the pilot's desk: a keypad, and what makes a code of the two clues that
  * the walker sees out there. That is something else for each two kinds of them: see clues.ts.
  */
-
-const Mark = ({ name, mark }: Readonly<{ name: string; mark: string }>) => (
-  <svg className="lock-sign" viewBox="0 0 24 24" role="img" aria-label={name}>
-    <path d={mark} />
-  </svg>
-)
-const Sign = ({ sign }: Readonly<{ sign: number }>) => (
-  <Mark name={SIGNS[sign]} mark={SIGN_MARKS[SIGNS[sign]]} />
-)
-const Colour = ({ colour }: Readonly<{ colour: number }>) => (
-  <i
-    className={`lock-colour ${COLOURS[colour]}`}
-    role="img"
-    aria-label={COLOURS[colour]}
-  >
-    {/* For who can't tell them apart */}
-    {COLOURS[colour][0].toUpperCase()}
-  </i>
-)
-const Clue = ({ kind, value }: Readonly<{ kind: ClueKind; value: number }>) => {
-  if (kind === "signs") return <Sign sign={value} />
-  if (kind === "colours") return <Colour colour={value} />
-  if (kind === "piles") return <b>×{value}</b>
-  return <Mark name={ARROWS[value]} mark={ARROW_MARKS[ARROWS[value]]} />
-}
-
-const CLUE_NAMES: Readonly<Record<ClueKind, string>> = {
-  ...{ signs: "Signs", colours: "Coloured boxes" },
-  ...{ piles: "Piles of crates", arrows: "Arrows" },
-}
 
 /** What a helper has read out there, as they can't say it. */
 const Read = ({ lock: { boards, puzzle } }: Readonly<{ lock: Lock }>) =>

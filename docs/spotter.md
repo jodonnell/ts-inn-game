@@ -78,6 +78,7 @@ guiding a friend through a twisted world is fun. It is in English, and isn't sav
   The pilot knows which two places, and has a keypad and what makes a digit of each two. That is another way of solving it for each of the six pairs of kinds: a table for
   signs and colours, a sum for signs and piles, a board to step on for signs and arrows, strips for colours and piles, dials for colours and arrows, and a walk over digits for piles and arrows. No
   pair comes twice in a game. So the walker has to be led there, say what they see, and be told that it is open. A wrong code is heard by who hears, and none is taken for five seconds after it.
+  Beside the keypad the pilot has a page for notes (`ui/spotter/Notes.tsx`): a click on a sign, a colour, a pile or an arrow puts it in the next of four places, as the keys are for flying. Nothing gets there by itself.
   A helper who walks looks at the clues on the way home, and what they saw is then on the keypad. One who flies gives the code once both have been read.
 - **The town rearranges itself.** Its twelve places stand in nine squares of a forest, with lanes between them and a crossing at each corner. The
   large ones (the diner, the gas station, the loggers' cabin, the fair, the graveyard) have a square for themselves, and of the small ones, such as the
