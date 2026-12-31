@@ -129,20 +129,25 @@ export const Desk = ({
   useEachPicture(pictures, ({ toScreen, placeOf, size }) => {
     const { yard: shown, hunt: goes } = now()
     const { map } = shown
-    /** What none of the words may cover. */
-    const marks: Rect[] = []
+    /** What none of the words may cover, or be behind. */
+    const marks: Rect[] = [...covers.current]
     /** The words, with how much each matters: the least first. */
     const words: (Label &
       Readonly<{ sign: HTMLElement; rank: number; isKept?: boolean }>)[] = []
     PLACES.forEach(({ id, middle }, i) => {
       const sign = names.current.get(id)
       const at = toScreen(onGround(toWorld(map, i, middle)))
-      if (sign) words.push({ ...{ id, sign, rank: 1 }, ...at, ...sizeOf(sign) })
+      if (sign)
+        words.push({
+          ...{ id, sign, rank: 1, isKept: true },
+          ...at,
+          ...sizeOf(sign),
+        })
     })
     GADGETS.forEach(({ id }, i) => {
       const at = toScreen(onGround(gadgetAt(map, i)))
       put(spots.current.get(id), at)
-      marks.push(roomAt(at))
+      marks.push({ x: at.x - 8, y: at.y - 8, width: 16, height: 16 })
     })
     for (const each of mapOf(map).spots) {
       const sign = things.current.get(each.id)
