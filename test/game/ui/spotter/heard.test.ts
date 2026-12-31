@@ -149,3 +149,20 @@ describe("smoke", () => {
     expect(started("noise")).toHaveLength(1)
   })
 })
+
+describe("what boils over", () => {
+  it("bubbles without a beat, as a rattle that repeats is a nuisance", () => {
+    createSounds().follow(having(rings("stew")), ear, true)
+    const starts = started("tone").map(({ startedAt }) => startedAt!)
+    expect(starts.length).toBeGreaterThan(5)
+    const gaps = starts.slice(1).map((at, i) => at - starts[i])
+    // No four in a row come again.
+    const rows = gaps.slice(3).map((_, i) =>
+      gaps
+        .slice(i, i + 4)
+        .map((gap) => gap.toFixed(2))
+        .join(" "),
+    )
+    expect(new Set(rows).size).toBe(rows.length)
+  })
+})

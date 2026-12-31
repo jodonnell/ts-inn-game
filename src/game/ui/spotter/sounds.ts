@@ -58,6 +58,19 @@ type Tone = Readonly<{
   /** Each for so long, in seconds: no tone at all is a rest. They go on from the first again. */
   notes: readonly (readonly [seconds: number, ...tones: number[]])[]
 }>
+/** Some of them higher and some lower, each after a while of its own, for as long as it goes on. */
+function bubbles(): Tone["notes"] {
+  const share = (i: number, by: number) => (Math.sin(i * by) * 43758.5) % 1
+  const all: [number, ...number[]][] = []
+  const lasts = KINDS.stew.lasts / STEPS_PER_SECOND
+  for (let i = 1, at = 0; at < lasts; i += 1) {
+    const [rest, tone] = [12.9898, 78.233].map((by) => Math.abs(share(i, by)))
+    const bubble = 0.05 + 0.04 * tone
+    all.push([0.12 + 0.75 * rest], [bubble, Math.round(150 + 130 * tone)])
+    at += 0.12 + 0.75 * rest + bubble
+  }
+  return all
+}
 const TONES: Readonly<Record<GadgetKind, Tone>> = {
   phone: {
     ...{ wave: "sine", loud: 0.3 },
@@ -77,11 +90,8 @@ const TONES: Readonly<Record<GadgetKind, Tone>> = {
   },
   horn: { wave: "sawtooth", loud: 0.26, notes: [[4, 233, 294, 349]] },
   bell: { wave: "sine", loud: 0.3, notes: [[1.1, 196, 392, 523], [0.9]] },
-  // It hisses on the fire, and bubbles.
-  stew: {
-    ...{ wave: "triangle", loud: 0.14 },
-    notes: [[0.06, 210], [0.13], [0.05, 260], [0.09], [0.07, 180], [0.21]],
-  },
+  // It bubbles on the fire, never twice the same: what goes on like that in a beat is a rattle.
+  stew: { ...{ wave: "sine", loud: 0.13 }, notes: bubbles() },
   // An old waltz, as thin as from a tin
   radio: {
     ...{ wave: "triangle", loud: 0.2 },
