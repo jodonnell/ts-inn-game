@@ -165,3 +165,18 @@ describe("what boils over", () => {
     expect(new Set(rows).size).toBe(rows.length)
   })
 })
+
+describe("the ground, as the town moves", () => {
+  const moved = (state: SpotterState): SpotterState => ({
+    ...state,
+    yard: { ...state.yard, map: "twisted elsewhere" as typeof out.yard.map },
+  })
+
+  it("is heard from small speakers too", () => {
+    const sounds = createSounds()
+    sounds.follow(having({}), ear, true)
+    expect(started("noise")).toHaveLength(0)
+    sounds.follow(moved(having({})), ear, true)
+    expect(started("noise")).toHaveLength(1)
+  })
+})

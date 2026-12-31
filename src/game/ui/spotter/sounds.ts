@@ -170,22 +170,6 @@ const play = (
   }
 }
 
-/** The ground, as places sink into it and come up. */
-const rumble = (context: AudioContext, to: AudioNode) => {
-  const own = context.createOscillator()
-  const gain = context.createGain()
-  const now = context.currentTime
-  own.type = "triangle"
-  own.frequency.setValueAtTime(46, now)
-  own.frequency.linearRampToValueAtTime(31, now + 2.6)
-  gain.gain.setValueAtTime(0, now)
-  gain.gain.linearRampToValueAtTime(0.5, now + 0.5)
-  gain.gain.linearRampToValueAtTime(0, now + 2.8)
-  own.connect(gain).connect(to)
-  own.start()
-  own.stop(now + 2.9)
-}
-
 /** The drone, as it is hit and falls */
 const crash = (context: AudioContext, to: AudioNode, loud: number) => {
   const now = context.currentTime
@@ -216,6 +200,33 @@ const noiseIn = (context: AudioContext) => {
   own.buffer = buffer
   own.loop = true
   return own
+}
+
+/** The ground, as places sink into it and come up. */
+const rumble = (context: AudioContext, to: AudioNode) => {
+  const own = context.createOscillator()
+  const gain = context.createGain()
+  const now = context.currentTime
+  own.type = "triangle"
+  own.frequency.setValueAtTime(46, now)
+  own.frequency.linearRampToValueAtTime(31, now + 2.6)
+  gain.gain.setValueAtTime(0, now)
+  gain.gain.linearRampToValueAtTime(0.5, now + 0.5)
+  gain.gain.linearRampToValueAtTime(0, now + 2.8)
+  own.connect(gain).connect(to)
+  // Earth that slides, as small speakers play nothing of the rest
+  const slides = noiseIn(context)
+  const dull = context.createBiquadFilter()
+  const less = context.createGain()
+  dull.type = "lowpass"
+  dull.frequency.setValueAtTime(420, now)
+  dull.frequency.linearRampToValueAtTime(180, now + 2.6)
+  less.gain.value = 0.55
+  slides.connect(dull).connect(less).connect(gain)
+  slides.start()
+  slides.stop(now + 2.9)
+  own.start()
+  own.stop(now + 2.9)
 }
 
 /** A tin that pops open, and what comes out of it */
