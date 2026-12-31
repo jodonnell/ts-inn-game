@@ -7,12 +7,12 @@ import {
   LAKESIDE_THINGS,
 } from "@/src/outside/town/sim/map/lakeside"
 import { isInPiece } from "@/src/outside/town/sim/map/places"
-import { townOn } from "@/src/outside/town/sim/map/town"
+import { playedTownOf } from "@/src/outside/town/sim/theMap"
 import { YARD } from "@/src/outside/combat/sim/yard/numbers"
 import { TILE, walkedFrom } from "./walking"
 
-describe.each([undefined, "old"] as const)("with the map %s", (map) => {
-  const { arena, plan } = townOn(0, map)
+describe("the lakeside", () => {
+  const { arena, plan } = playedTownOf()
   const { solids: WINGS, water: WATER, lakeside } = plan
   const put = (piece: Piece): Piece => ({
     ...piece,

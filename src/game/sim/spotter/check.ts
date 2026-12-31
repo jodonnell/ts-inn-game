@@ -1,4 +1,5 @@
-import { isNight, isYardOfTown } from "@/src/outside/town/sim/check"
+import { isYard } from "@/src/outside/combat/sim/yard/check"
+import { isNight } from "@/src/outside/town/sim/check"
 import {
   isBoolean,
   isId,
@@ -115,7 +116,7 @@ export const stateOf = (data: unknown): SpotterState | null => {
   const isRound =
     isStep(data.step) &&
     arePlayers(data.players) &&
-    isYardOfTown(data.yard) &&
+    isYard(data.yard) &&
     data.yard.map?.startsWith("twisted ") &&
     isRefuge(data.refuge) &&
     // It is only a night while one is out there.

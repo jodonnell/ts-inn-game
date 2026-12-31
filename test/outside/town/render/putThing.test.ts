@@ -31,10 +31,9 @@ it("has a look for every kind of thing there is", () => {
 })
 
 describe.each([undefined, "refuge"] as const)("the town (%s)", (map) => {
-  const { plan, things: all } = playedTownOf(map)
+  const { plan, things } = playedTownOf(map)
 
   it("is drawn about where the rules have it", () => {
-    const things = [...all, ...plan.bars.map(({ thing }) => thing)]
     // The cable of the generator goes far.
     for (const thing of things.filter(({ kind }) => kind !== "generator")) {
       const { m, tools } = workshop()

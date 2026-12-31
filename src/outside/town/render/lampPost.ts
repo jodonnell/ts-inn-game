@@ -1,21 +1,19 @@
-import { placeAt, PLACES } from "@/src/outside/town/sim/map/places"
 import { AMBER, COLD, mess, PAINT, type Tools } from "./building"
 
-/* What is written on houses, hangs over streets and lies about: the town's jokes and stories. */
+/* The old lamps that stand by themselves. */
 
 const P = PAINT
 
-/** By lamps one finds home: those near the inn are amber, and burn. */
-export const lampPost = (tools: Tools, x: number, z: number, seed: number) => {
+/** From here on, in tiles from the west, they are amber and burn. Those before are cold, or out. */
+const WARM_FROM = 26
+
+export const lampPost = (tools: Tools, x: number, seed: number) => {
   const { m, shine } = tools
-  const danger = placeAt(PLACES, { x, y: z })?.danger ?? 2
-  const isHome = danger <= 1
+  const isWarm = x >= WARM_FROM
   const own = mess(seed)
-  const color = isHome ? AMBER : COLD
-  const channel =
-    !isHome && own > (danger >= 3 ? 0.5 : 0.7) ? "dying" : "steady"
-  // Some are out for good, further out.
-  const isOut = danger >= 2 && own < 0.12
+  const color = isWarm ? AMBER : COLD
+  const channel = !isWarm && own > 0.7 ? "dying" : "steady"
+  const isOut = !isWarm && own < 0.12
   m.with({ gloss: 0.6 }, () => {
     m.lathe(
       [0, 0, 0],
@@ -52,11 +50,11 @@ export const lampPost = (tools: Tools, x: number, z: number, seed: number) => {
       4,
     )
   })
-  m.with({ glow: isOut ? 0 : isHome ? 3.4 : 2.6, channel }, () =>
+  m.with({ glow: isOut ? 0 : isWarm ? 3.4 : 2.6, channel }, () =>
     m.ball([0, 2.8, 0], [0.16, 0.18, 0.16], color, 8, 6),
   )
   if (!isOut)
-    shine([0, 2.8, 0], color, isHome ? 2.1 : 1.45, isHome ? 8.5 : 7, {
+    shine([0, 2.8, 0], color, isWarm ? 2.1 : 1.45, isWarm ? 8.5 : 7, {
       channel,
     })
 }

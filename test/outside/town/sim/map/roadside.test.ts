@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { NIGHTS, townOn, wallsOf } from "@/src/outside/town/sim/map/town"
+import { wallsOf } from "@/src/outside/town/sim/map/town"
 import type { Opening, Piece } from "@/src/outside/town/sim/map/kinds"
 import {
   DRIVE,
@@ -9,9 +9,8 @@ import {
 } from "@/src/outside/town/sim/map/forest"
 import { EXTENT, HIGHWAY } from "@/src/outside/town/sim/map/lakeside"
 import { ROADSIDE } from "@/src/outside/town/sim/map/roadside"
-import { OLD_TOWN } from "@/src/outside/town/sim/map/oldTown"
 import { isInPiece, placeAt } from "@/src/outside/town/sim/map/places"
-import { mapOf, playedTownOf, TOWN } from "@/src/outside/town/sim/theMap"
+import { playedTownOf, TOWN } from "@/src/outside/town/sim/theMap"
 import { hummingIn } from "@/src/outside/town/ui/humming"
 import { NIGHT } from "@/src/outside/town/sim/numbers"
 import { arenasOf } from "@/src/outside/town/sim/arenas"
@@ -60,22 +59,6 @@ describe("the roadside town", () => {
     const { pumps = [] } = TOWN
     expect(pumps.length).toBeGreaterThan(1)
     for (const { noise } of pumps) expect(reach.isReached(noise)).toBe(true)
-    expect(mapOf("old").pumps).toBeUndefined()
-  })
-
-  it("is the one that is played, unless the old one is asked for", () => {
-    expect(TOWN).toBe(mapOf())
-    expect(TOWN.size.width).toBe(ROADSIDE.size.width * TILE)
-    expect(mapOf("old").size.width).toBe(OLD_TOWN.size.width * TILE)
-    for (const [map, plan] of [
-      [undefined, ROADSIDE],
-      ["old", OLD_TOWN],
-    ] as const)
-      expect(townOn(NIGHTS + 1, map).plan).toBe(plan)
-  })
-
-  it("is much smaller than the old one", () => {
-    expect(ROADSIDE.houses.length).toBeLessThan(OLD_TOWN.houses.length / 3)
   })
 
   const middleOf = ({ x, y, width, depth }: Piece) => ({
@@ -383,7 +366,6 @@ describe("what is heard of the places", () => {
     expect(whats(hummingIn(undefined, { ...night, pump: full }))).toEqual(
       whats(still),
     )
-    expect(hummingIn("old", night)).toEqual([])
   })
 })
 

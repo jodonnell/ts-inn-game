@@ -195,11 +195,3 @@ export type ThingKind = (typeof LOW)[number] | (typeof TALL)[number]
 
 /** Something that stands there, and which way its front looks. */
 export type TownThing = Piece & Readonly<{ kind: ThingKind; faces: Side }>
-
-/** A door or a way that is shut on some nights only. */
-export type Bar = Readonly<{
-  id: string
-  thing: TownThing
-  /** Of those with the same, at most one is shut in a night. */
-  either: string
-}>

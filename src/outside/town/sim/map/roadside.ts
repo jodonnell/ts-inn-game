@@ -24,5 +24,4 @@ export const ROADSIDE: Plan = {
   // What is north of the highway counts first.
   places: [...town.places, ...places],
   posts: [...town.posts, ...posts],
-  bars: [],
 }

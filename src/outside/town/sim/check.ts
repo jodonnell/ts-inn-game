@@ -18,9 +18,6 @@ import { isWellPacked, type Pack, type Packed, type Room } from "./packing"
 import type { LootId } from "./place"
 import type { Night } from "./state"
 import { NIGHT } from "./numbers"
-import { isYard } from "@/src/outside/combat/sim/yard/check"
-import type { Yard } from "@/src/outside/combat/sim/yard/state"
-import { NIGHTS } from "./map/town"
 
 /* Whether data from a friend's window is a town with a night in it. */
 
@@ -91,10 +88,4 @@ export const isNight: Is<Night> = where(
   ({ packs, places, outdoors, spent }) =>
     Object.values(packs).every((pack) => isWellPacked(pack, places)) &&
     Object.entries(spent).every(([id, steps]) => steps <= (outdoors[id] ?? 0)),
-)
-
-/** A fight as well, as it can be a stroll on a night that the map has. */
-export const isYardOfTown: Is<Yard> = where(
-  isYard,
-  ({ stroll }) => stroll === undefined || stroll.night < NIGHTS,
 )

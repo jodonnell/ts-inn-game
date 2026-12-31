@@ -1,6 +1,6 @@
 import type { Point } from "@/src/shared/sim/places"
 import type { Plan } from "./plan"
-import type { Piece, PlaceId, Side, ThingKind, TownThing } from "./kinds"
+import type { PlaceId, Side, ThingKind, TownThing } from "./kinds"
 import { isInPiece, placeAt } from "./places"
 
 /*
@@ -42,28 +42,6 @@ const HOLDS: Readonly<Partial<Record<ThingKind, FindIn>>> = {
   ...{ iceBox: "machine", truckCab: "car", ambulance: "car" },
   ...{ tomb: "coffin", hole: "crate", mausoleum: "wardrobe" },
 }
-
-/**
- * Rooms with something really good in them, and one way in only, which is as well the one
- * way out.
- */
-export const VAULTS: readonly Readonly<{ room: Piece; door: Piece }>[] = [
-  // Under the bells
-  {
-    room: { x: 33, y: 64, width: 5, depth: 4 },
-    door: { x: 34, y: 67.9, width: 2, depth: 0.2 },
-  },
-  // Where the film is shown from
-  {
-    room: { x: 73, y: 40, width: 5, depth: 5 },
-    door: { x: 72.9, y: 42, width: 0.2, depth: 2 },
-  },
-  // The Grand Hotel's larder
-  {
-    room: { x: 14, y: 5, width: 8, depth: 5 },
-    door: { x: 17, y: 9.9, width: 2, depth: 0.2 },
-  },
-]
 
 export type Find = Readonly<{
   /** The same every night. */

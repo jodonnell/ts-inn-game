@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest"
 import { RAID } from "@/src/outside/combat/sim/raid/numbers"
-import type { MapId } from "@/src/outside/combat/sim/yard/arena"
 import {
   careful,
   goOut,
@@ -26,11 +25,11 @@ const sum = (
   games: readonly Outcome[],
   of: (game: Outcome) => number | boolean,
 ) => games.reduce((all, game) => all + Number(of(game)), 0)
-const all = (bot: Bot, map?: MapId) =>
-  SEEDS.map((seed) => goOut(bot, seed, { what: "medicine", searches: 1, map }))
+const all = (bot: Bot) =>
+  SEEDS.map((seed) => goOut(bot, seed, { what: "medicine", searches: 1 }))
 
-describe.each([undefined, "old"] as const)("going out (%s)", (map) => {
-  const [slow, quick] = [careful, hasty].map((bot) => all(bot, map))
+describe("going out", () => {
+  const [slow, quick] = [careful, hasty].map((bot) => all(bot))
   const both = [...slow, ...quick]
 
   it("can be lived through, by who takes care and by who hurries", () => {
@@ -58,7 +57,7 @@ describe.each([undefined, "old"] as const)("going out (%s)", (map) => {
 
 it("is fought with the knife by who has no rounds left", () => {
   const all = SEEDS.map((seed) =>
-    goOut(hasty, seed, { what: "painting", map: "old", isSpared: false }),
+    goOut(hasty, seed, { what: "fuel", isSpared: false }),
   )
   // Each goes out with a few, and what more they did was with the knife.
   const { starts } = RAID.pistol
