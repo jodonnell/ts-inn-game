@@ -37,7 +37,7 @@ const isPerson = recordOf<Person>({
 export const isTalk = recordOf<Talk>({
   with: keyOf<Talk["with"]>({
     ...{ mother: 0, son: 0, mechanic: 0, cook: 0, bed: 0, fire: 0 },
-    ...{ door: 0, station: 0 },
+    ...{ door: 0, shelf: 0, station: 0 },
   }),
   line: isId,
 })

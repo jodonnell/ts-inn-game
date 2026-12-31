@@ -17,6 +17,8 @@ guiding a friend through a twisted world is fun. It has nothing of the inn, is i
   there already, as long as anything else is of use to them, and what they ask for is always somewhere in the town (`withWanted` in `spotter/trip.ts`). Only power given to Lorne makes for longer trips: for one day, or for good with scrap.
 - **The first page** (`ui/spotter/Start.tsx`) says what it is, and has the link to send. All pages before the game have a way on. Its picture is one
   of the game itself, so take another when the diner's looks change.
+- **All that they have is on the shelf** behind the counter (`src/game/render/refuge/stores.ts`): as much of each as there is, until its
+  place there is full. It stays from day to day, whatever becomes of who goes out. E at it tells how much there is. What is for out there stays in the backpack and isn't on it.
 - **On the first day** a line and signs say what is next (`ui/refuge/guide.ts`): who walks and who flies, giving, eating and the cot. Later nothing does.
 - **Each morning** tells of everybody, with their hearts, and warns of who has only one left. **The end** says how many stayed, and
   with how many hearts. Only whoever runs the game can begin another, and the friend comes along (`ui/refuge/Told.tsx`).

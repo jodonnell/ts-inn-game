@@ -26,7 +26,7 @@ const talksOf = (state: RefugeState, which: number, told: Set<string>) => {
   let now = state
   const ways = [
     ...PEOPLE.map((who) => (from: RefugeState) => talkTo(from, who)),
-    ...[REFUGE.bed, REFUGE.fire, REFUGE.door].map(
+    ...[REFUGE.bed, REFUGE.fire, REFUGE.door, REFUGE.shelf].map(
       (place) => (from: RefugeState) => at(from, place),
     ),
   ]

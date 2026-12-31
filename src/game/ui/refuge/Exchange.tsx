@@ -101,6 +101,24 @@ export const Ready = ({ made }: Pick<Refuge, "made">) => {
   )
 }
 
+const Stored = ({ bag }: Pick<Refuge, "bag">) =>
+  THINGS.filter((each) => bag[each] > 0).map((each) => (
+    <li key={each}>
+      <Inside
+        picture={PICTURE_OF[each]}
+        name={thingOf(each)}
+        many={bag[each]}
+      />
+    </li>
+  ))
+
+/** What lies on the shelf. */
+export const OnShelf = ({ bag }: Pick<Refuge, "bag">) => (
+  <Side name={TEXT.belongings} side="own">
+    <Stored bag={bag} />
+  </Side>
+)
+
 /** All that one has at home. */
 export const Belongings = ({ refuge }: Readonly<{ refuge: Refuge }>) => {
   const own = ownOf(refuge)
@@ -114,15 +132,7 @@ export const Belongings = ({ refuge }: Readonly<{ refuge: Refuge }>) => {
         {own.length + refuge.pack.length === 0 && (
           <li className="none">{TEXT.nothing}</li>
         )}
-        {own.map((each) => (
-          <li key={each}>
-            <Inside
-              picture={PICTURE_OF[each]}
-              name={thingOf(each)}
-              many={refuge.bag[each]}
-            />
-          </li>
-        ))}
+        <Stored bag={refuge.bag} />
         <Kept pack={refuge.pack} />
       </Side>
       <Ready made={refuge.made} />

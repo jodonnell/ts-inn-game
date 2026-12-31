@@ -13,7 +13,6 @@ import type { Make } from "./streetThings"
 const [FLAME, EMBER, LANTERN] = [0xffa01e, 0xff5a14, 0xffa648]
 const [BOARD, GRIMY, CONCRETE] = [0x5a4030, 0x3a3432, 0x87827e]
 const BLANKETS = [0x8d8a8c, 0x9a8676, 0x76808e, 0x8a7672]
-const TINS = [0xa8483a, 0x8a8478, 0xb08a4a, 0x5f6f62, 0x96705a]
 
 const lantern = ({ m, shine }: Tools, [x, y, z]: Vec, power = 1.7) => {
   m.with({ gloss: 0.6 }, () => {
@@ -34,20 +33,6 @@ const lantern = ({ m, shine }: Tools, [x, y, z]: Vec, power = 1.7) => {
 
 const mug = ({ m }: Tools, [x, y, z]: Vec) =>
   m.post([x, y, z], 0.055, 0.1, P.cream)
-
-/** Tins, stacked as somebody counts them every day. */
-const tins = ({ m }: Tools, [x, y, z]: Vec, many: number, seed: number) => {
-  const wide = Math.ceil(many / 2)
-  for (let i = 0; i < many; i += 1) {
-    const isUp = i >= wide
-    const at = x + (isUp ? i - wide + 0.5 : i) * 0.2
-    m.with({ gloss: 0.5 }, () => {
-      const by = isUp ? 0.21 : 0
-      m.post([at, y + by, z], 0.09, 0.2, 0x9a968e)
-      m.post([at, y + by + 0.04, z], 0.093, 0.12, pick(TINS, seed + i))
-    })
-  }
-}
 
 const fireBarrel: Make = ({ m, shine }, w) => {
   m.with({ layer: "worn", gloss: 0 }, () => {
@@ -252,9 +237,28 @@ const droneDesk: Make = ({ m, shine }, w, d) => {
   shine([-w * 0.1, 1.15, d / 2 + 0.2], SCREEN, 1.1, 3.2)
 }
 
+/** How high its boards are, for what lies on them. */
+export const BOARDS = [0.18, 0.78, 1.36] as const
+const THICK = 0.06
+
+/** Where all that they have is kept: what lies on it is drawn by who knows how much there is. */
+const storeShelf: Make = (tools, w, d) => {
+  const { m } = tools
+  m.with({ layer: "planks" }, () => {
+    for (const x of [-w / 2 + 0.04, w / 2 - 0.04])
+      m.box([x, 0, 0], [0.08, BOARDS[2], d], 0x5e4230, { soft: 0.01 })
+    m.box([0, 0, -d / 2 + 0.02], [w - 0.1, BOARDS[2], 0.03], 0x3c2a20, {
+      soft: 0,
+    })
+    for (const top of BOARDS)
+      m.box([0, top - THICK, 0], [w, THICK, d], 0x7e5a3e, { soft: 0.01 })
+  })
+  lantern(tools, [0, BOARDS[2], 0], 1.9)
+}
+
 export const REFUGE_THINGS: Partial<Record<ThingKind, Make>> = {
   ...{ fireBarrel, crateSeat, bedroll, airMachine },
-  ...{ droneDesk },
+  ...{ droneDesk, storeShelf },
 }
 
 /** A window with boards nailed over it any way, and what light gets in between them. */
@@ -344,37 +348,15 @@ export const dressRefuge = (
         ),
       )
       shine([9, 1.6, 0.9], 0xff4a3c, 0.95, 4)
-      // Pans over where she cooks, and a shelf
-      m.box([13, 1.5, 0.2], [3, 0.06, 0.34], BOARD, { soft: 0.01 })
-      tins(tools, [12.7, 1.56, 0.2], 7, 4)
-      for (const at of [11.7, 12.1, 12.5]) {
-        m.rod(
-          [
-            [at, 1.44, 0.16],
-            [at, 1.16, 0.16],
-          ],
-          ...([0.02, GRIMY, 4] as const),
-        )
-        m.ball([at, 1.06, 0.16], [0.13, 0.14, 0.04], 0x3a3a40, 9, 5)
-      }
-      lantern(tools, [14.2, 1.56, 0.22], 1.4)
     })
   })
-  // On the counter: all there is, as if it were more
+  // On the counter: nothing that they could use, as all of that is on the shelf
   m.at({ x: x + 3, z: y + 7.45 }, () => {
     lantern(tools, [0.7, 1.02, 0])
     lantern(tools, [6.1, 1.02, 0.1])
     lantern(tools, [9.4, 1.02, -0.1], 1.5)
-    tins(tools, [4.6, 1.02, -0.1], 5, 1)
-    tins(tools, [7.4, 1.02, 0], 7, 9)
-    tins(tools, [8.5, 1.02, 0.15], 3, 14)
     m.box([1.7, 1.02, 0], [0.7, 0.09, 0.5], 0x8a7660, { soft: 0.03 })
     m.box([5.4, 1.02, 0], [0.36, 0.3, 0.26], 0x7a6248, { soft: 0.07 })
-    m.with({ gloss: 0.3 }, () => {
-      m.box([3.4, 1.02, 0], [0.46, 0.3, 0.26], 0x3f6a4a, { soft: 0.04 })
-      m.box([3.4, 1.13, 0.13], [0.18, 0.05, 0.02], P.white, { soft: 0 })
-      m.box([3.4, 1.065, 0.13], [0.05, 0.18, 0.02], P.white, { soft: 0 })
-    })
   })
   // By the door, between the beds, and what lies about them
   lantern(tools, [x + 10.6, 0, y + 12.4], 1.6)

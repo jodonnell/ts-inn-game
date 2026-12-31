@@ -45,7 +45,7 @@ export type Person = Point &
   }>
 
 /** Whom, or what, one stands at. */
-export type With = PersonId | "bed" | "fire" | "door" | "station"
+export type With = PersonId | "bed" | "fire" | "door" | "shelf" | "station"
 export type Talk = Readonly<{ with: With; line: string }>
 
 export type Phase =

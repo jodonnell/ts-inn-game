@@ -152,6 +152,8 @@ const PLACES = {
   "bed.early": "Your cot. It isn't night yet, and they need things.",
   "door.late": "Something is walking about in the lot. Not again tonight.",
   "door.out": "The lot. Then the trees. The mask is on its hook.",
+  "shelf.has": "All there is. It stays here, whatever happens out there.",
+  "shelf.empty": "Bare boards. What you bring home goes here.",
   "station.waits":
     "Two screens and a stick. It wants somebody out there to follow.",
   "fire.warm": "You've eaten. The fire's warm. Opal hums something.",
@@ -374,7 +376,7 @@ export const TEXT = {
     ...{ mother: "Talk to Nora", son: "Talk to Toby" },
     ...{ mechanic: "Talk to Lorne", cook: "Talk to Opal" },
     ...{ bed: "Your cot", fire: "The fire", door: "The door" },
-    station: "The desk",
+    ...{ shelf: "The shelf", station: "The desk" },
   } satisfies Record<With, string>,
   shot: "Hold E. Let go in the light part.",
   shotMissed: "He flinched. Again. Gently.",

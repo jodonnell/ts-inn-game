@@ -26,7 +26,7 @@ import {
 } from "@/src/game/sim/refuge/state"
 import { isGiving, nearOf, talkOf, type Said } from "@/src/game/sim/refuge/talk"
 import type { Wishes } from "@/src/game/sim/refuge/wishes"
-import { Belongings, Exchange, Ready } from "./Exchange"
+import { Belongings, Exchange, OnShelf, Ready } from "./Exchange"
 import { nextOf, signsOf, stillFor } from "./guide"
 import { Hearts } from "./Hearts"
 import { Guide, Signs } from "./Signs"
@@ -174,6 +174,7 @@ const TalkWindow = ({
       {name && refuge.phase === "evening" && (
         <Exchange key={who} {...{ refuge, said, controls }} />
       )}
+      {line === "shelf.has" && <OnShelf bag={refuge.bag} />}
       {said.choices.some((each) => each.startsWith("make:")) && (
         <p className="refuge-has">
           {TEXT.has} {countedOf(refuge.bag) || TEXT.nothing}

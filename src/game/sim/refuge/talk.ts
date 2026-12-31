@@ -141,6 +141,10 @@ const openingOf = (refuge: Refuge, who: With): string => {
   if (who === "door")
     return refuge.phase === "evening" ? "door.late" : "door.out"
   if (who === "station") return "station.waits"
+  if (who === "shelf")
+    return THINGS.some((each) => refuge.bag[each] > 0)
+      ? "shelf.has"
+      : "shelf.empty"
   if (refuge.ate) return "fire.warm"
   return refuge.bag.food + refuge.bag.bowl > 0 ? "fire.eats" : "fire.empty"
 }
@@ -153,6 +157,7 @@ const answers = (refuge: Refuge, talk: Talk): readonly string[] => {
   if (who === "door") return isBack ? [] : ["go", ...makes]
   if (who === "bed") return isBack ? ["sleep"] : []
   if (who === "station") return isBack ? [] : ["fly", ...makes]
+  if (who === "shelf") return []
   if (who === "fire")
     return ate
       ? []
@@ -256,6 +261,7 @@ export const nearOf = ({ yard, refuge, players }: RefugeState): With | null => {
         ["bed", REFUGE.bed],
         ["fire", REFUGE.fire],
         ["door", REFUGE.door],
+        ["shelf", REFUGE.shelf],
         // Only where there is a drone
         ...(yard.map === "refuge" ? [] : [["station", STATION] as const]),
       ] as const

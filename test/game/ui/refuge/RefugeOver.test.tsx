@@ -77,6 +77,15 @@ describe("the first day", () => {
   })
 })
 
+it("shows at the shelf all that there is, and how much of it", () => {
+  const bag = { ...home.refuge.bag, food: 3, medicine: 1 }
+  const talk = { with: "shelf", line: "shelf.has" } as const
+  show(withRefuge(home, { bag, talk }))
+  const shelf = screen.getByRole("region", { name: /shelf/i })
+  expect(shelf.textContent).toMatch(/Food×3/)
+  expect(shelf.textContent).toContain("Medicine")
+})
+
 it("says plainly who has eaten, and who hasn't", () => {
   show(withRefuge(home, { ate: true }), { friendAte: false })
   expect(text()).toContain("You've eaten")
