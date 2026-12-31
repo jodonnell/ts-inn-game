@@ -12,14 +12,12 @@ import {
 import { GUN_STEPS } from "./betters"
 import {
   isFoundId,
-  isGun,
   MOST_ROUNDS,
   TAKES,
   type Rounds,
   type Arm,
   type FoundId,
   type Gear,
-  type GunId,
   type Kit,
 } from "./kit"
 import type { Point } from "@/src/shared/sim/places"
@@ -29,8 +27,6 @@ import type { Mind, Sense } from "./state"
 
 const isMany = whole(0, MOST_ROUNDS)
 const isFound: Is<FoundId> = keyOf(TAKES)
-export const isGunId: Is<GunId> = (data): data is GunId =>
-  typeof data === "string" && isGun(data)
 export const isRounds: Is<Rounds> = recordOf<Rounds>({
   ...{ cartridges: isMany, shells: isMany, nails: isMany },
 })

@@ -1,9 +1,3 @@
-import {
-  atCell,
-  fitsInto,
-  inCells,
-  type Store,
-} from "@/src/outside/town/sim/chest"
 import { whatIn, type Pack } from "@/src/outside/town/sim/packing"
 import { errandBeside } from "@/src/outside/town/sim/errands"
 import { CARRIED, type CarriedThing } from "@/src/outside/town/sim/storyThings"
@@ -12,7 +6,7 @@ import { loudnessOf, type Loudness } from "@/src/outside/town/sim/carrying"
 import { clockOf } from "@/src/outside/town/sim/clock"
 import { canFree } from "@/src/outside/town/sim/freeing"
 import { dropBeside } from "@/src/outside/town/sim/drops"
-import { FOUND, isPaidFor, takenUp } from "@/src/outside/town/sim/gives"
+import { FOUND, takenUp } from "@/src/outside/town/sim/gives"
 import { DAY } from "@/src/outside/town/sim/hours"
 import { NIGHT } from "@/src/outside/town/sim/numbers"
 import { doesAtPump, type PumpDoes } from "@/src/outside/town/sim/pumping"
@@ -45,19 +39,6 @@ import { chance } from "@/src/outside/combat/sim/yard/chance"
 
 const isIn = ({ x, y }: Point, { width, height, ...from }: Rect) =>
   x >= from.x && x <= from.x + width && y >= from.y && y <= from.y + height
-
-const sizeOf = ({ area: { width, height } }: Readonly<{ area: Rect }>) =>
-  width * height
-
-/** The building or the part of the town that something is in, by its id: the smallest of them. */
-export const placeNameOf = (
-  { buildings, parts }: TownMap,
-  at: Point,
-): string | null =>
-  [...buildings, ...parts]
-    .filter(({ area }) => isIn(at, area))
-    .toSorted((one, other) => sizeOf(one) - sizeOf(other))
-    .at(0)?.id ?? null
 
 /** What there is in one of the places of a cupboard, as far as it is known. */
 type There =
@@ -229,29 +210,6 @@ export type StreetHud = Readonly<{
 
 export const worthOf = (all: readonly LootId[]) =>
   all.reduce((sum, each) => sum + FOUND[each].worth, 0)
-
-/** The chest at the inn, as somebody who has it open sees it. */
-export const openChestOf = (store: Store, id: string, sells = false): Open => {
-  const { chest, shelves, packs, places } = store
-  const pack = packs[id] ?? []
-  return {
-    ...{ spot: "chest", isOwn: false, chest, share: 0, sells },
-    ...(shelves && { shelves }),
-    there: inCells(store).map((what, cell) =>
-      what === null
-        ? { what }
-        : {
-            ...{
-              what,
-              fits: sells ? isPaidFor(what) : fitsInto(store, id, what),
-            },
-            ...(chest[atCell(chest, cell)].isTurned && { isTurned: true }),
-          },
-    ),
-    ...{ pack, used: takenUp(whatIn(pack)), most: places },
-    loud: loudnessOf(pack, places),
-  }
-}
 
 const openOf = (night: Night, id: string): Open | null => {
   const search = night.searches[id]

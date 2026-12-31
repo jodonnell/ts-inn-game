@@ -1,5 +1,5 @@
 import { isArm } from "./arming"
-import { byWorth, isPaidFor, LOOT, OWN_PLACES } from "./gives"
+import { byWorth, OWN_PLACES } from "./gives"
 import { CHEST, SHELVES } from "./numbers"
 import {
   fitsAt,
@@ -66,13 +66,6 @@ export const inCells = ({
 export const atCell = (chest: Pack, cell: number): number =>
   chest.findIndex((each) => cellOf(each) === cell)
 
-/** Whether there is room for something, wherever that is. */
-export const fitsInto = (
-  { packs, places }: Store,
-  id: string,
-  what: LootId,
-): boolean => gapFor(packs[id] ?? [], places, what) !== null
-
 /** "take 13" from that cell, or "drop 0" from the backpack: to where it fits, or to this cell. */
 const PUT = /^(take|drop) (\d{1,2})(?: (\d{1,2}) (\d{1,2})( turned)?)?$/
 /** "move 0 2 1 turned", "turn 0" and "shove 0 left" in the backpack, or in the chest. */
@@ -80,11 +73,6 @@ const MOVE = /^move (\d{1,2}) (\d{1,2}) (\d{1,2})( turned)?( there)?$/
 const TURN = /^turn (\d{1,2})( there)?$/
 const SHOVE = /^shove (\d{1,2}) (up|down|left|right)( there)?$/
 
-/**
- * "sell 3 comb" and "trash 3 comb" out of the backpack, or "sell 13 comb there" from that cell of
- * the chest. It says what, as something else may lie there by then, and it can't be had back.
- */
-const PART = /^(sell|trash) (\d{1,2}) ([a-zA-Z]+\d?)( there)?$/
 type Parting = "sell" | "trash"
 
 /** The choice that sells what lies there, or throws it away. */
@@ -94,23 +82,6 @@ export const partingOf = (
   at: number,
   isThere: boolean,
 ): string => `${how} ${at} ${what}${isThere ? " there" : ""}`
-
-const partOf = (choice: string) => {
-  const [, how, at, name, there] = PART.exec(choice) ?? []
-  const what = LOOT.find((each) => each === name)
-  if (!what) return undefined
-  return { how: how as Parting, at: Number(at), what, isThere: Boolean(there) }
-}
-
-/** Whether a choice is one that is made at the chest. "all" puts all away. */
-export const isChestChoice = (choice: string): boolean =>
-  ["all", "leave"].includes(choice) ||
-  partOf(choice) !== undefined ||
-  [PUT, MOVE, TURN, SHOVE].some((each) => each.test(choice))
-
-/** What has to be next to the chest: things go from one side to the other. */
-export const isPutting = (choice: string): boolean =>
-  choice === "all" || PUT.test(choice)
 
 type To = Omit<Packed, "what">
 const toOf = (x: string, y: string, isTurned: string | undefined): To => ({
@@ -194,30 +165,6 @@ const sorted = (
   const pack = packs[id] ?? []
   const next = how(pack, places, at)
   return next === pack ? store : { ...store, packs: { ...packs, [id]: next } }
-}
-
-/**
- * What somebody parts with by this choice, and all that is left, or null if it isn't there, or
- * nobody pays for it.
- */
-export const partedWith = (
-  store: Store,
-  id: string,
-  choice: string,
-): Readonly<{ how: Parting; what: LootId; left: Store }> | null => {
-  const parts = partOf(choice)
-  if (!parts) return null
-  const { how, at, what, isThere } = parts
-  if (how === "sell" && !isPaidFor(what)) return null
-  const { chest, packs } = store
-  const pack = isThere ? chest : (packs[id] ?? [])
-  const i = isThere ? atCell(chest, at) : at
-  if (pack[i]?.what !== what) return null
-  const rest = pack.toSpliced(i, 1)
-  const left = isThere
-    ? { ...store, chest: rest }
-    : { ...store, packs: { ...packs, [id]: rest } }
-  return { how, what, left }
 }
 
 /** With all but the weapons of somebody where it goes: in the chest only as far as there is room. */

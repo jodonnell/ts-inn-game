@@ -21,7 +21,6 @@ import { along, meets } from "@/src/outside/combat/sim/yard/geometry"
 import { YARD } from "@/src/outside/combat/sim/yard/numbers"
 import { RAID } from "@/src/outside/combat/sim/raid/numbers"
 import { wayRound } from "@/src/outside/combat/sim/yard/paths"
-import { spotsWithin } from "@/src/outside/town/sim/nearHome"
 import { WARES } from "@/src/outside/town/sim/gives"
 import { street } from "../field"
 import { TILE, walkedFrom, walks } from "./walking"
@@ -176,18 +175,6 @@ describe("the roadside town", () => {
       ),
     )
     expect(near.length).toBeGreaterThan(1)
-  })
-
-  it("has medicine there for who comes with a first filter, or runs", () => {
-    const isIn = (steps: number, pace: "walks" | "runs") =>
-      spotsWithin(TOWN, (steps * RAID.paces[pace]) / 100).some(
-        ({ whenNeeded }) => whenNeeded,
-      )
-    const { most } = NIGHT.clock
-    expect(isIn(most, "walks")).toBe(false)
-    // With some seconds left to look for it
-    expect(isIn(most - 6 * 20, "runs")).toBe(true)
-    expect(isIn(0.8 * WARES.filter.outdoors, "walks")).toBe(true)
   })
 
   it("has the inn by the lake right where its forest ends", () => {

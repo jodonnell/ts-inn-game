@@ -3,10 +3,8 @@ import {
   gunOf,
   hasRounds,
   NO_ROUNDS,
-  roundsOf,
   type Rounds,
 } from "@/src/outside/combat/sim/raid/kit"
-import { RAID } from "@/src/outside/combat/sim/raid/numbers"
 import { chance } from "@/src/outside/combat/sim/yard/chance"
 import { isUp } from "@/src/outside/combat/sim/yard/fighters"
 import { along, farBetween, TURN } from "@/src/outside/combat/sim/yard/geometry"
@@ -15,12 +13,11 @@ import type {
   Foe,
   FoeKind,
   HunterKind,
-  Yard,
 } from "@/src/outside/combat/sim/yard/state"
 import { byWorth } from "./gives"
 import { hunterOf } from "./hunters"
 import { NIGHT } from "./numbers"
-import { putAll, whatIn, type Pack } from "./packing"
+import { putAll, type Pack } from "./packing"
 import { nearestTo } from "./reachable"
 import type { LootId, TownMap } from "./place"
 import type { Bag, Night } from "./state"
@@ -83,36 +80,6 @@ export const foesAbout = (
   })
   return { foes, hats }
 }
-
-/** What stays out there of a night, with who stood around it. */
-export const leftBehind = (
-  { fighters, foes }: Pick<Yard, "fighters" | "foes">,
-  packs: Night["packs"],
-  isIn: (id: string) => boolean,
-): readonly Bag[] =>
-  Object.entries(packs).flatMap(([owner, pack]) => {
-    const what = whatIn(pack)
-    const fighter = fighters[owner]
-    if (!fighter || isIn(owner)) return []
-    const { cartridges, ...others } = roundsOf(fighter)
-    // They go out with some again, which can't lie there too.
-    const more = Math.max(0, cartridges - RAID.pistol.starts)
-    const rounds = { ...others, cartridges: more }
-    if (what.length === 0 && !hasRounds(rounds)) return []
-    const { x, y } = fighter
-    const about = Object.values(foes)
-      .filter(({ kind }) => kind !== "last")
-      .map(({ kind, ...foe }) => ({ kind, far: farBetween(foe, fighter) }))
-      .filter(({ far }) => far < NIGHT.bag.got)
-      .toSorted((one, other) => one.far - other.far)
-      .map(({ kind }) => kind)
-    return [
-      {
-        ...{ x, y, owner, what, foes: about.slice(0, MOST_FOES) },
-        ...(hasRounds(rounds) && { rounds }),
-      },
-    ]
-  })
 
 /** The bag that somebody can take up from where they are, by its number, or null. */
 export const bagBeside = (

@@ -182,11 +182,3 @@ export const isYard: Is<Yard> = where(
   ({ arena, stroll, wave }) =>
     wave < wavesIn(arena) && (arena === "stroll") === (stroll !== undefined),
 )
-
-/** Whether there is a fighter for each of these players, and no other. */
-export const isFoughtBy = (
-  { fighters }: Yard,
-  players: readonly Readonly<{ id: string }>[],
-) =>
-  Object.keys(fighters).length === players.length &&
-  players.every(({ id }) => Object.hasOwn(fighters, id))

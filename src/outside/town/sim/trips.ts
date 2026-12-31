@@ -1,5 +1,3 @@
-import { firstCar } from "./firstTrip"
-import { fueledCars } from "./siphoning"
 import type { Captive, Night } from "./state"
 import { PARTS } from "./gives"
 import type { LootId, RescuedId, TownMap } from "./place"
@@ -18,34 +16,6 @@ export type Left = Pick<
     /** Who has been scared off, and doesn't come out before the next day. */
     hides?: RescuedId
   }>
-
-/**
- * The cars that still have fuel after a trip. On the first of all only one car had any, which
- * stays as it is, and all others are as on any day.
- */
-const carsLeft = (map: TownMap, night: Night): Night["cars"] => {
-  if (!night.first || !night.cars) return night.cars
-  const own = firstCar(map) ?? {}
-  const others = Object.entries(fueledCars(map, night.seed)).filter(
-    ([id]) => !Object.hasOwn(own, id),
-  )
-  return { ...Object.fromEntries(others), ...night.cars }
-}
-
-/** That of a trip that is over. */
-export const leftOf = (map: TownMap, night: Night): Left => {
-  const { lies, uncovered, drops, pump, captive } = night
-  const cars = carsLeft(map, night)
-  return {
-    ...{ lies, uncovered },
-    ...(cars && { cars }),
-    ...(drops && { drops }),
-    ...(pump && { pump }),
-    ...((captive?.does === "hides" || captive?.does === "flees") && {
-      hides: captive.who,
-    }),
-  }
-}
 
 /**
  * What lies there without the parts that the inn has by now. Where somebody has seen one it stays,

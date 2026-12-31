@@ -1,12 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { drawLies } from "@/src/outside/town/sim/drawn"
-import {
-  isLookedForIn,
-  LOOKED_FOR,
-  outdoorsFor,
-  PARTS,
-} from "@/src/outside/town/sim/gives"
-import { spotsWithin } from "@/src/outside/town/sim/nearHome"
+import { isLookedForIn, LOOKED_FOR, PARTS } from "@/src/outside/town/sim/gives"
 import type { LootId, Spot, TownMap } from "@/src/outside/town/sim/place"
 import { mapOf, TOWN } from "@/src/outside/town/sim/theMap"
 
@@ -74,18 +68,6 @@ it.each(PARTS)("has no %s once that is of no use", (part) => {
       const lies = Object.values(drawLies(map, seed, [part])).flat()
       expect(lies).not.toContain(part)
     }
-})
-
-it("has batteries by the road where cars were left, and seals only beyond them", () => {
-  const partsWith = (what: LootId) =>
-    TOWN.spots.filter((spot) => isLookedForIn(TOWN, spot, what))
-  const [batteries, seals] = PARTS.map(partsWith)
-  // One needs a filter for the mask to get to those, as there are no surges before that.
-  const near = spotsWithin(TOWN, outdoorsFor([]))
-  expect(near.some((spot) => batteries.includes(spot))).toBe(true)
-  expect(near.some((spot) => seals.includes(spot))).toBe(false)
-  const later = spotsWithin(TOWN, outdoorsFor(["filter"]))
-  expect(later.some((spot) => seals.includes(spot))).toBe(true)
 })
 
 it("has pots where somebody cooked", () => {

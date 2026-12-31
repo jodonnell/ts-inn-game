@@ -291,9 +291,6 @@ export const OWN_PLACES: readonly LootId[] = [
   ...(["medicine", "trophy"] as const),
 ]
 
-/** What the inn uses up, day by day. So it lies out there again each night. */
-export const USED_UP: readonly LootId[] = ["food", "water", "flour"]
-
 /** How many rounds lie there in one. They are meant to be scarce: see raidBots.test.ts. */
 export const ROUNDS = { cartridges: 2, shells: 2, nails: 2 } as const
 /** What lies there with a weapon, so that nobody finds one that is of no use. */
@@ -374,13 +371,6 @@ export const stepsBy = (
   return first < 0 ? steps.length : first
 }
 
-/** What hangs beside the front door: of each row the first that the inn hasn't got yet. */
-export const WARE_ROWS: readonly (readonly WareId[])[] = [
-  ["magazine"],
-  ["backpack"],
-  FILTERS,
-]
-
 /** How much a backpack holds without any of that. */
 const PLACES = 8
 
@@ -416,9 +406,6 @@ export const outdoorsFor = (owns: readonly WareId[]): number => {
   return filter ? WARES[filter].outdoors : NIGHT.clock.most
 }
 
-/** What the armorer makes, one after the other. More can be added to it. */
-export const MADE_BY_ARMORER = ["plate"] as const satisfies readonly WareId[]
-
 /**
  * How many rounds he makes of one piece of scrap metal, and how many one has at most by that:
  * few enough to count them.
@@ -428,18 +415,3 @@ export const MADE_ROUNDS = {
   shells: { gives: 4, most: 12 },
   nails: { gives: 6, most: 18 },
 } as const satisfies Readonly<Record<keyof typeof ROUNDS, object>>
-
-/** What a blue heart costs that is broken, to have it mended. */
-export const MENDS = 10
-
-/** Which wares give everybody one more. */
-const MORE_BLUE: Readonly<Partial<Record<WareId, number>>> = {
-  plate: WARES.plate.blue,
-}
-
-/** How many blue hearts somebody has who has any, in an inn that owns these. The first is a gift. */
-export const blueWith = (owns: readonly WareId[]): number =>
-  owns.reduce((sum, each) => sum + (MORE_BLUE[each] ?? 0), 1)
-
-/** What the baker makes of one sack of flour, and what a guest pays for a loaf, and with coffee. */
-export const BREAD = { loaves: 4, price: 18, withCoffee: 32 } as const

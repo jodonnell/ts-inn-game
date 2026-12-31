@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest"
-import { NIGHT } from "@/src/outside/town/sim/numbers"
 import { YARD } from "@/src/outside/combat/sim/yard/numbers"
 import { farBetween } from "@/src/outside/combat/sim/yard/geometry"
 import { outdoorsLeft } from "@/src/outside/town/sim/clock"
@@ -7,12 +6,11 @@ import { packOf } from "@/src/outside/town/sim/packing"
 import {
   stepStreet,
   withMore,
-  withoutThem,
   type Street,
 } from "@/src/outside/town/sim/stepStreet"
-import { at, FIELD, street, withFighter, withNight } from "./field"
+import { at, FIELD, street, withFighter } from "./field"
 
-/* Who comes out into a street that somebody is in already, and who goes in before the others. */
+/* Who comes out into a street that somebody is in already. */
 
 const OUT_FOR = 30
 const run = (from: Street, steps: number, step = 0): Street => {
@@ -66,26 +64,5 @@ describe("somebody who comes out later", () => {
     expect(lost.yard.phase.kind).toBe("lost")
     const joined = withMore(FIELD, lost, { ...going, players: [bob] })
     expect(run(joined, 5, OUT_FOR + 2).yard.phase.kind).toBe("fight")
-  })
-})
-
-describe("somebody who goes in before the other", () => {
-  const searches = {
-    ann: { spot: "first", since: OUT_FOR },
-    bob: { spot: "second", since: OUT_FOR },
-  }
-  const left = withoutThem(withNight(both, { searches }), ["bob"])
-
-  it("leaves nothing of theirs there", () => {
-    expect(JSON.stringify(left)).not.toContain("bob")
-  })
-
-  it("changes nothing for who stays", () => {
-    expect(left.yard.fighters.ann).toBe(both.yard.fighters.ann)
-    expect(left.night.packs.ann).toBe(both.night.packs.ann)
-    expect(left.night.searches).toEqual({ ann: searches.ann })
-    expect(left.yard.many).toBe(1)
-    const later = run(left, NIGHT.goesIn, OUT_FOR)
-    expect(later.yard.phase.kind).toBe("fight")
   })
 })

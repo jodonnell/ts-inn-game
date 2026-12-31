@@ -66,8 +66,3 @@ export const REGULAR_LINES = {
   stanleyByeBadly: { pages: 2 },
 } as const satisfies Readonly<Record<string, Line>>
 export type RegularLineId = keyof typeof REGULAR_LINES
-
-/** All but what they tell in the evening, or say of what they have just been given. */
-export const TOLD_AT_DESK_BY_REGULARS = (
-  Object.keys(REGULAR_LINES) as RegularLineId[]
-).filter((id) => !id.endsWith("Chat") && id !== "judithGets")

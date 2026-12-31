@@ -147,27 +147,6 @@ export const withMore = (
 }
 type Packs = Night["packs"]
 
-/** The street without these, who are at the inn again. */
-export const withoutThem = (
-  { yard, night }: Street,
-  ids: readonly string[],
-): Street => {
-  const left = <T>(all: Readonly<Record<string, T>>) =>
-    Object.fromEntries(Object.entries(all).filter(([id]) => !ids.includes(id)))
-  const fighters = left(yard.fighters)
-  return {
-    yard: {
-      ...{ ...yard, fighters },
-      many: Math.max(1, Object.keys(fighters).length),
-    },
-    night: {
-      ...{ ...night, packs: left(night.packs), leaves: left(night.leaves) },
-      ...{ outdoors: left(night.outdoors), spent: left(night.spent) },
-      searches: left(night.searches),
-    },
-  }
-}
-
 /** The street as they come out of the inn. */
 export const beginStreet = (
   map: TownMap,

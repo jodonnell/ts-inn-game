@@ -1,4 +1,3 @@
-import { ledTo, strayAt } from "@/src/outside/town/sim/stray"
 import { packOf } from "@/src/outside/town/sim/packing"
 import { describe, expect, it } from "vitest"
 import { FOUND } from "@/src/outside/town/sim/gives"
@@ -12,7 +11,7 @@ import type { Foe } from "@/src/outside/combat/sim/yard/state"
 import type { Bag } from "@/src/outside/town/sim/state"
 import { beginStreet, type Street } from "@/src/outside/town/sim/stepStreet"
 import { mapOf, TOWN } from "@/src/outside/town/sim/theMap"
-import { placeNameOf, streetHudOf, tipOf } from "@/src/outside/town/ui/townHud"
+import { streetHudOf, tipOf } from "@/src/outside/town/ui/townHud"
 import { siphonedShare } from "@/src/outside/town/ui/StreetHud"
 import { TOWN_WORDS, townWordsOf } from "@/src/outside/town/ui/townWords"
 import {
@@ -146,55 +145,6 @@ describe("what is over the street", () => {
     expect(seen(standingAt(out(), baker.x, baker.y + TILE)).prompt).toBe("free")
   })
 
-  it("says that E leaves what is to be left there, and for a while what came of it", () => {
-    const there = beside(out())
-    const errand = { what: "jamPan", spot: spot.id } as const
-    const packs = { ann: packOf(["jamPan"]) }
-    const hud = seen(withNight(there, { errands: [errand], packs }))
-    expect(hud).toMatchObject({ prompt: "leave", errand: "jamPan" })
-    expect(seen(withNight(there, { errands: [errand] })).prompt).toBe("search")
-    const left = (leftAt: number, step: number) => {
-      const { yard, night } = withNight(there, {
-        errands: [{ ...errand, leftAt }],
-      })
-      const at = { step, minute: DAY.evening }
-      return streetHudOf(TOWN, yard, { nights: 0, night }, at, "ann")
-    }
-    expect(left(1, 1)).toMatchObject({ prompt: "search", left: "jamPan" })
-    expect(left(1, 10_000).left).toBeNull()
-  })
-
-  it("says what E does beside a guest of the inn who sits there, and what they say", () => {
-    const at = { x: TOWN.home.starts[0].x + 4 * TILE, y: TOWN.home.starts[0].y }
-    const stray = strayAt(at, { id: "guest-1", look: 1 }, 0)
-    const state = withNight(standingAt(out(), at.x, at.y + TILE), { stray })
-    expect(seen(state).prompt).toBe("helpUp")
-    expect(seen(standingAt(state, at.x, at.y + 9 * TILE)).prompt).not.toBe(
-      "helpUp",
-    )
-    const said = Array.from(
-      { length: 40 },
-      (_, i) => seen(withNight(state, { seed: i })).stray,
-    )
-    expect(said.some((each) => each?.does === "waits")).toBe(true)
-    expect(seen(out()).stray).toBeNull()
-  })
-
-  it("has who is walked somewhere say where to, and something else once they are there", () => {
-    const [at] = TOWN.home.starts
-    const led = ledTo(at, { id: "guest-1", look: 1 }, 0, { x: at.x, y: 0 })
-    const said = (isThere?: true) => {
-      const stray = { ...led, ...(isThere && { isThere }) }
-      const all = Array.from({ length: 40 }, (_, i) => {
-        const now = withNight(standingAt(out(), at.x, at.y), { stray, seed: i })
-        return seen(now).stray?.walked
-      })
-      return new Set(all.filter((each) => each !== undefined))
-    }
-    expect([...said()]).toEqual(["along"])
-    expect([...said(true)]).toEqual(["there"])
-  })
-
   it("tells of a bag beside one, and of a backpack that nothing fits into", () => {
     const state = withNight(standingAt(out(), bag.x, bag.y), { bags: [bag] })
     expect(seen(state).prompt).toBe("fetchBag")
@@ -294,15 +244,6 @@ describe("what is over the street", () => {
     expect(seen(out(), DAY.evening).isDawnNear).toBe(false)
     expect(seen(out(), DAY.warns + 1).isDawnNear).toBe(true)
   })
-})
-
-it("knows where in the town something is", () => {
-  const { baker } = TOWN.people
-  expect(placeNameOf(TOWN, baker)).toMatch(/^diner/)
-  const [part] = TOWN.parts
-  const { x, y, height } = part.area
-  expect(placeNameOf(TOWN, { x: x + TILE, y: y + height / 2 })).toBe(part.id)
-  expect(placeNameOf(TOWN, { x: -TILE, y: 0 })).toBeNull()
 })
 
 it("says from when on one can go out", () => {

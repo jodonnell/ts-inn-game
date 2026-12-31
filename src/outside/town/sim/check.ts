@@ -19,7 +19,6 @@ import { FOUND } from "./gives"
 import { isWellPacked, type Pack, type Packed, type Room } from "./packing"
 import type { LootId, RescuedId } from "./place"
 import type { Bag, Captive, Errand, Freed, Stray, Night } from "./state"
-import type { Left } from "./trips"
 import { NIGHT } from "./numbers"
 import { isYard } from "@/src/outside/combat/sim/yard/check"
 import type { Yard } from "@/src/outside/combat/sim/yard/state"
@@ -97,9 +96,6 @@ export const isRescued = keyOf<RescuedId>({
   lyle: 0,
   auguste: 0,
   ramona: 0,
-})
-export const isLeft = recordOf<Left>({
-  ...{ ...LEFT, hides: maybe(isRescued) },
 })
 
 const FREED = {

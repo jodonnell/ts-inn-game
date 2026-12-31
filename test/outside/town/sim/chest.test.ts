@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest"
 import {
   chestDoes,
   inCells,
-  isChestChoice,
   putAway,
   roomOfChest,
   type Store,
@@ -105,7 +104,6 @@ describe("shelves over it", () => {
     )
     const cell = columns * rows - 1
     expect(cellOf(moved, "comb")).toBe(cell)
-    expect(isChestChoice(`take ${cell}`)).toBe(true)
     const taken = chestDoes(moved, "ann", `take ${cell}`)
     expect(whatIn(taken.packs.ann)).toEqual(["comb"])
     const below = chestDoes(moved, "ann", `shove ${cell} down there`)
@@ -239,11 +237,4 @@ it("takes in all that has room, and leaves the rest in the backpack where it lay
   expect(putAway({ chest: [] }, pack, (what) => what === "comb").pack).toEqual(
     next.pack,
   )
-})
-
-it("knows what can be done there from anything else", () => {
-  for (const choice of ["take 39", "drop 1 7 4 turned", "move 3 1 2 there"])
-    expect(isChestChoice(choice)).toBe(true)
-  for (const choice of ["take", "drop -1", "move 1 2", "sell 3", "take 123"])
-    expect(isChestChoice(choice)).toBe(false)
 })
