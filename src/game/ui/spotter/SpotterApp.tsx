@@ -24,6 +24,7 @@ import { MENU_WORDS } from "./menuWords"
 import { Bandages, bandagesOf } from "./Bandages"
 import { Lockpad, newsOf } from "./Lockpad"
 import { Desk, heightOf } from "./Desk"
+import { Notes } from "./Notes"
 import type { Says } from "@/src/game/sim/spotter/helper/state"
 import { createSaying } from "./words"
 import "@/src/shared/ui/ui.css"
@@ -189,6 +190,10 @@ export const SpotterApp = ({
               {...{ lock, say, rests: desk.rests }}
               isTold={helper !== undefined}
             />
+          )}
+          {/* A helper's clues are on the keypad once they were read. */}
+          {lock && !lock.isOpen && !helper && (
+            <Notes kinds={lock.puzzle.kinds} />
           )}
         </>
       ) : (

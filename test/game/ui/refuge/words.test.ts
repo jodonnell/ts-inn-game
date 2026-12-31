@@ -31,9 +31,14 @@ const talksOf = (state: SpotterState, which: number, told: Set<string>) => {
   let now = state
   const ways = [
     ...PEOPLE.map((who) => (from: SpotterState) => talkTo(from, who)),
-    ...[REFUGE.bed, REFUGE.fire, REFUGE.door, REFUGE.shelf, STATION].map(
-      (place) => (from: SpotterState) => at(from, place),
-    ),
+    ...[
+      REFUGE.bed,
+      REFUGE.fire,
+      REFUGE.door,
+      REFUGE.shelf,
+      REFUGE.bench,
+      STATION,
+    ].map((place) => (from: SpotterState) => at(from, place)),
   ]
   for (const way of ways) {
     now = way(now)

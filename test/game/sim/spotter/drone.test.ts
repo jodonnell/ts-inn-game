@@ -18,7 +18,7 @@ import { beginOut } from "./out"
 const begun = beginOut()
 const { map } = begun.yard
 const { size, home } = mapOf(map)
-const start = beginDrone(home.starts[0], true)
+const start = beginDrone(home.starts[0], 1)
 const flown = (
   drone: Drone,
   input: Partial<PilotInput>,

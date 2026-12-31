@@ -235,24 +235,54 @@ test("who walks finds the clues, and who watches opens the door", async ({
   await expect(page.getByText("The diner is open.")).toBeVisible()
 })
 
-test("one makes a tin of smoke at the door, and throws it out there", async ({
-  page,
-}) => {
-  const watcher = await openBoth(page, beside(begin(), REFUGE.door))
+test("one makes a tin of smoke at the workbench", async ({ page }) => {
+  const watcher = await openBoth(page, beside(begin(), REFUGE.bench))
   await page.bringToFront()
   await page.keyboard.press("e")
-  await expect(page.getByText(/You have: 1× scrap/)).toBeVisible()
-  await page.getByRole("button", { name: "Fill a tin that smokes" }).click()
-  await expect(page.getByText("You have: 1× scrap, 1× wood")).toBeVisible()
-  await page.getByRole("button", { name: "Go out" }).click()
+  const smoke = page.getByRole("listitem", { name: "Smoke tin" })
+  await smoke.getByRole("button", { name: "Make it" }).click()
+  await expect(smoke).toContainText("You have: 1")
+  await expect
+    .poll(async () => (await state(watcher)).refuge.made.smokes)
+    .toBe(1)
+  await page.keyboard.press("Escape")
+  await expect(smoke).toHaveCount(0)
+})
+
+test("one throws a tin of smoke out there", async ({ page }) => {
+  const first = begin()
+  const { refuge } = first
+  const made = { ...refuge.made, smokes: 1 }
+  const out = goOutThere({ ...first, refuge: { ...refuge, made } }, "p1")
+  const watcher = await openBoth(page, out)
+  await page.bringToFront()
   await expect(page.getByText("Smoke ×1")).toBeVisible()
   await expect(watcher.getByText("TOWN HOLDS STILL")).toBeVisible()
   await expect(page.getByText("TOWN HOLDS STILL")).toHaveCount(0)
   await page.keyboard.press("g")
   await expect(page.getByText("Smoke ×1")).toHaveCount(0)
   await expect
-    .poll(async () => (await state(watcher)).refuge.made?.smokes)
+    .poll(async () => (await state(watcher)).refuge.made.smokes)
     .toBe(0)
+})
+
+test("a click on the notes leaves the keys to the drone", async ({ page }) => {
+  const watcher = await openBoth(page)
+  await watcher.bringToFront()
+  const notes = watcher.getByRole("region", { name: "Your notes" })
+  await notes
+    .getByRole("button", { name: /^Note / })
+    .first()
+    .click()
+  const noted = notes.getByRole("button", { name: /^Clear / })
+  await expect(noted).toHaveCount(1)
+  const before = (await state(watcher)).hunt.drone.up
+  await watcher.keyboard.down("Space")
+  await expect
+    .poll(async () => (await state(watcher)).hunt.drone.up)
+    .toBeGreaterThan(before)
+  await watcher.keyboard.up("Space")
+  await expect(noted).toHaveCount(1)
 })
 
 test("both are told how it went, and begin again together", async ({

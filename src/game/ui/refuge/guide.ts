@@ -43,12 +43,17 @@ export const nextOf = ({
 }
 
 const PLACES = {
-  ...{ door: REFUGE.door, station: STATION },
+  ...{ door: REFUGE.door, station: STATION, bench: REFUGE.bench },
   ...{ fire: REFUGE.fire, bed: REFUGE.bed },
 } as const satisfies Partial<Record<With, Point>>
 export type SignId = keyof typeof PLACES
 const SIGNS: Readonly<Record<Next, readonly SignId[]>> = {
-  ...{ leave: ["door", "station"], give: [], eat: ["fire"], sleep: ["bed"] },
+  ...{
+    leave: ["door", "station", "bench"],
+    give: [],
+    eat: ["fire"],
+    sleep: ["bed"],
+  },
 }
 
 /** Where that is done, for a sign over it. */

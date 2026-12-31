@@ -49,9 +49,15 @@ export const createRefugeControls = ({
     // What is given has no number: it is marked, or dragged.
     if (picked && !isGiving(picked)) chosen = picked
     if (action === "interact" && age >= READS) chosen = marked
-    const by =
-      Number(action === "down" || action === "answerDown") -
-      Number(action === "up" || action === "answerUp")
+    // The cards of the workbench lie side by side.
+    const isWide = said.with === "bench"
+    const isNext =
+      action === "down" ||
+      action === "answerDown" ||
+      (isWide && action === "right")
+    const isLast =
+      action === "up" || action === "answerUp" || (isWide && action === "left")
+    const by = Number(isNext) - Number(isLast)
     if (by === 0) return
     const next = choices.indexOf(marked ?? "") + by
     mark(choices[(next + choices.length) % choices.length])

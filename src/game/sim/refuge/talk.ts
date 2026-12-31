@@ -1,7 +1,7 @@
 import { along, farBetween } from "@/src/outside/combat/sim/yard/geometry"
 import { REFUGE } from "@/src/outside/town/sim/map/refuge"
 import { STATION } from "@/src/outside/town/sim/map/twisted"
-import { isMakeId, makesAt, withMade } from "./making"
+import { isMakeId, makesLeft, withMade } from "./making"
 import { manyOf, withGiven } from "./wishes"
 import { REACH, SCRAP } from "./numbers"
 import { fromPlan, inTown } from "./places"
@@ -72,6 +72,7 @@ const openingOf = (refuge: Refuge, who: With): string => {
   if (who === "door")
     return refuge.phase === "evening" ? "door.late" : "door.out"
   if (who === "station") return "station.waits"
+  if (who === "bench") return "bench.waits"
   if (who === "shelf")
     return THINGS.some((each) => refuge.bag[each] > 0)
       ? "shelf.has"
@@ -84,11 +85,11 @@ const answers = (refuge: Refuge, talk: Talk): readonly string[] => {
   const { phase, bag, ate, people } = refuge
   const who = talk.with
   const isBack = phase === "evening"
-  const makes = makesAt(refuge, who).map((each) => `make:${each}`)
-  if (who === "door") return isBack ? [] : ["go", ...makes]
+  if (who === "door") return isBack ? [] : ["go"]
   if (who === "bed") return isBack ? ["sleep"] : []
-  if (who === "station") return isBack ? [] : ["fly", ...makes]
+  if (who === "station") return isBack ? [] : ["fly"]
   if (who === "shelf") return []
+  if (who === "bench") return makesLeft(refuge).map((each) => `make:${each}`)
   if (who === "fire") return !ate && bag.food > 0 ? ["eat:food"] : []
   const wish = refuge.wishes[who]
   return TOPICS[who]
@@ -168,6 +169,7 @@ export const nearOf = ({ yard, refuge, players }: RefugeState): With | null => {
         ["fire", REFUGE.fire],
         ["door", REFUGE.door],
         ["shelf", REFUGE.shelf],
+        ["bench", REFUGE.bench],
         ["station", STATION],
       ] as const
     ).map(([what, at]) => [what, inTown(yard.map, at)] as const),

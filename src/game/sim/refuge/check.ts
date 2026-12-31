@@ -37,7 +37,7 @@ const isPerson = recordOf<Person>({
 export const isTalk = recordOf<Talk>({
   with: keyOf<Talk["with"]>({
     ...{ mother: 0, son: 0, mechanic: 0, cook: 0, bed: 0, fire: 0 },
-    ...{ door: 0, shelf: 0, station: 0 },
+    ...{ door: 0, shelf: 0, bench: 0, station: 0 },
   }),
   line: isId,
 })
@@ -46,7 +46,7 @@ export const isShot = recordOf<NonNullable<Refuge["shot"]>>({
 })
 
 const isMade = recordOf<Made>({
-  owns: listOf(keyOf<LastingId>({ aerial: 0, frame: 0, vest: 0 })),
+  owns: listOf(keyOf<LastingId>({ aerial: 0, boots: 0, frame: 0, vest: 0 })),
   rounds: whole(0, MADE_ROUNDS.cartridges.most),
   smokes: whole(0, MOST_SMOKES),
 })
@@ -77,7 +77,7 @@ export const isRefuge: Is<Refuge> = recordOf<Refuge>({
   ...{ talk: maybe(isTalk), shot: maybe(isShot) },
   report: listOf(isId),
   // As much as it can ever hold
-  pack: isPackIn(PLACES.more),
+  pack: isPackIn(PLACES.most),
   ...{ rounds: maybe(isRounds), made: isMade },
   wishes: isWishes,
 })

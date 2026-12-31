@@ -98,6 +98,7 @@ export const LOW = [
   ...(["campfire", "stretcher", "rainBarrel"] as const),
   // Of those who hold out in the diner
   ...(["fireBarrel", "bedroll", "crateSeat", "droneDesk"] as const),
+  ...(["toolBench"] as const),
 ] as const
 export const TALL = [
   ...(["lamp", "tree", "postbox", "booth", "kiosk", "car", "van"] as const),

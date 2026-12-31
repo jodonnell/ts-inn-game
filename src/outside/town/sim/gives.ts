@@ -254,8 +254,8 @@ const worthByPlace = (each: LootId) =>
   // What takes up no place comes first.
   FOUND[each].size === 0 ? 1000 : FOUND[each].worth / FOUND[each].size
 
-/** How much a backpack holds, and one with a frame. */
-export const PLACES = { usual: 8, more: 12 } as const
+/** How much a backpack holds, one with a frame, and one with a better frame. */
+export const PLACES = { usual: 8, more: 12, most: 16 } as const
 
 /** How many hits one takes out there. Nothing gives more yet. */
 const HITS = 1

@@ -32,7 +32,7 @@ const EDGE = 34
 
 /** What lies over the picture, and would hide the walker. */
 const COVERS =
-  ".lock-pad, .refuge-needs, .helper-says, .spotter-desk :is(.tells, .keys, .orders, .ring)"
+  ".lock-pad, .pilot-notes, .refuge-needs, .helper-says, .spotter-desk :is(.tells, .keys, .orders, .ring)"
 /** So much room each mark has to itself, in pixels. */
 const ROOM = 26
 const roomAt = ({ x, y }: ScreenPoint, height = ROOM): Rect => ({

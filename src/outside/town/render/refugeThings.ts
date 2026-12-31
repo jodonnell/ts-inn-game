@@ -256,9 +256,60 @@ const storeShelf: Make = (tools, w, d) => {
   lantern(tools, [0, BOARDS[2], 0], 1.9)
 }
 
+/** With all on it that somebody mends things with. */
+const toolBench: Make = (tools, w, d) => {
+  const { m } = tools
+  const top = 0.86
+  m.with({ layer: "planks" }, () => {
+    for (const x of [-w * 0.44, w * 0.44])
+      for (const z of [-d * 0.36, d * 0.36])
+        m.box([x, 0, z], [0.13, top - 0.1, 0.13], 0x5e4230, { soft: 0.01 })
+    m.box([0, 0.2, 0], [w * 0.9, 0.05, d * 0.8], 0x5e4230, { soft: 0.01 })
+    m.box([0, top - 0.1, 0], [w, 0.1, d], 0x93704c, { soft: 0.02 })
+    // What the tools hang on
+    m.box([0, top, -d / 2 + 0.03], [w, 0.62, 0.05], 0x6e4c34, { soft: 0.01 })
+  })
+  m.with({ gloss: 0.5 }, () => {
+    // Saw, spanners and a hammer
+    m.box([-0.8, top + 0.28, -d / 2 + 0.08], [0.46, 0.15, 0.02], 0xb4b9bc)
+    m.box([-1.02, top + 0.24, -d / 2 + 0.09], [0.12, 0.22, 0.04], 0xb23a2c)
+    for (const [i, long] of [0.4, 0.34, 0.28].entries())
+      m.box(
+        [-0.35 + i * 0.13, top + 0.52 - long, -d / 2 + 0.08],
+        ...([[0.045, long, 0.02], 0xa8adb0] as const),
+      )
+    m.box([0.22, top + 0.12, -d / 2 + 0.08], [0.05, 0.4, 0.04], 0xb98a4a)
+    m.box([0.22, top + 0.46, -d / 2 + 0.09], [0.22, 0.1, 0.07], 0x50565a)
+    // A vice, and the box they are kept in
+    m.box([-0.86, top, 0.2], [0.24, 0.1, 0.24], 0x3f6a78, { soft: 0.02 })
+    m.box([-0.86, top + 0.1, 0.12], [0.26, 0.13, 0.07], 0x3f6a78)
+    m.box([-0.86, top + 0.1, 0.27], [0.26, 0.13, 0.07], 0x3f6a78)
+    m.rod(
+      [
+        [-0.86, top + 0.15, 0.3],
+        [-0.86, top + 0.15, 0.46],
+      ],
+      ...([0.02, 0xb4b9bc, 6] as const),
+    )
+    m.box([0.62, 0.25, 0.02], [0.66, 0.3, 0.36], 0xb23a2c, { soft: 0.03 })
+    m.box([0.62, 0.57, 0.02], [0.3, 0.05, 0.05], 0x33363a, { soft: 0.02 })
+    // Half a drone
+    m.box([0.1, top + 0.04, 0.08], [0.24, 0.1, 0.2], 0x2f343c, { soft: 0.03 })
+    for (const [x, z] of [
+      [-0.12, -0.06],
+      [0.32, -0.06],
+      [0.32, 0.24],
+    ]) {
+      m.box([x, top + 0.07, z], [0.05, 0.05, 0.05], 0x4a4f5a)
+      m.post([x, top + 0.13, z], 0.12, 0.012, 0x9aa2ae)
+    }
+  })
+  lantern(tools, [0.95, top, 0.02], 2.1)
+}
+
 export const REFUGE_THINGS: Partial<Record<ThingKind, Make>> = {
   ...{ fireBarrel, crateSeat, bedroll, airMachine },
-  ...{ droneDesk, storeShelf },
+  ...{ droneDesk, storeShelf, toolBench },
 }
 
 /** A window with boards nailed over it any way, and what light gets in between them. */

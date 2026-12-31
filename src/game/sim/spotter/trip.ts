@@ -1,4 +1,4 @@
-import { hasMade } from "@/src/game/sim/refuge/making"
+import { levelOf, speedWith } from "@/src/game/sim/refuge/making"
 import { inTown } from "@/src/game/sim/refuge/places"
 import { goOutside, homeFrom } from "@/src/game/sim/refuge/trip"
 import { kitOf } from "@/src/outside/combat/sim/raid/kit"
@@ -47,8 +47,9 @@ export const atDesk = (
 
 /** The walker with what was made for them. */
 const outfittedBy = (walker: Fighter, refuge: Refuge): Fighter => {
-  const hearts = HUNT.hearts + Number(hasMade(refuge, "vest"))
-  const gear = { ...walker.gear!, hearts }
+  const hearts = HUNT.hearts + levelOf(refuge, "vest")
+  const { speed } = walker.gear!
+  const gear = { ...walker.gear!, hearts, speed: speedWith(refuge, speed) }
   const more = refuge.made.rounds
   if (more === 0) return { ...walker, hearts, gear }
   // On top of those that nobody goes out without
@@ -136,7 +137,7 @@ export const goOutThere = (before: SpotterState, id: string): SpotterState => {
           : null,
       drone: beginDrone(
         mapOf(yard.map).home.starts[0],
-        hasMade(refuge, "aerial"),
+        levelOf(refuge, "aerial"),
       ),
     },
   }

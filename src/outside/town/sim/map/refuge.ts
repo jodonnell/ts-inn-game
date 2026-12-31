@@ -46,6 +46,7 @@ const ROWS: readonly Row[] = [
   ["airMachine", 22.9, 19.4, 1.8, 1.4],
   // What they have, behind the counter
   ["storeShelf", 17.6, 19.22, 3, 0.5],
+  ["toolBench", 7.9, 19.22, 2.4, 0.75],
 ]
 
 /** Where everything is that somebody does something at, in tiles. */
@@ -57,6 +58,8 @@ export const REFUGE = {
   machine: here({ x: 23.8, y: 20.1 }),
   /** Before the shelf with all that there is. */
   shelf: here({ x: 19.1, y: 20.3 }),
+  /** Before the bench at which things are made. */
+  bench: here({ x: 9.1, y: 20.45 }),
   /** Just inside, for who comes home, */
   inside: here({ x: 16, y: 25.5 }),
   door: here({ x: 16, y: 26.5 }),

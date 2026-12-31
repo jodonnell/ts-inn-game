@@ -24,9 +24,10 @@ guiding a friend through a twisted world is fun. It is in English, and isn't sav
   with how many hearts. Only whoever runs the game can begin another, and the friend comes along (`ui/refuge/Told.tsx`).
 - **Smoke** (G, `smoke.ts`): all who hunt lose the walker at once, with the trail behind them, and nobody notices them for eight
   seconds while they stay in it, however they run. Shots are still heard, and the slow one comes on, but the walker sees that one for 30 seconds, with smoke on it. What is left is there for the next trip, unless they fell.
-- **Before one goes out** the two can make things (`refuge/making.ts`), each of another mix of what lies about at first or was
-  brought home. At the desk: a longer pole for the aerial (1 wood), without which the drone goes only some two thirds as high. At the door: a frame
-  for the backpack (2 wood, 12 places rather than 8), a vest (1 scrap and something nice, one heart more) five rounds (1 scrap), and smoke (1 wood and something nice). All but the last two stay for all later days. None takes medicine, food, petrol or a battery, and what lies about at first
+- **At the workbench,** behind the counter's west end, the two make things (`refuge/making.ts`) before a trip and in the evening, in a window
+  of its own (`ui/refuge/Bench.tsx`), each of another mix of what lies about at first or was brought home. Four stay, and have two levels, of which the second takes more: the backpack
+  (12 places rather than 8, then 16), the vest (one heart more with each), the boots (faster with each), and the drone (an aerial, without which it goes only some two thirds as high, and then a cage, with which it is back up twice as fast).
+  Two are used up: five rounds, and smoke. None takes medicine, food, petrol or a battery, and what lies about at first
   meets nobody's needs, but scrap and wood are wanted by Lorne and Opal too.
 - **Who walks** has the town at night: the cone of vision, a flashlight, a pistol. They have four minutes outdoors,
   or six once Lorne's machine runs, and that stands still in any house. They have to remember what was asked for.
@@ -78,6 +79,7 @@ guiding a friend through a twisted world is fun. It is in English, and isn't sav
   The pilot knows which two places, and has a keypad and what makes a digit of each two. That is another way of solving it for each of the six pairs of kinds: a table for
   signs and colours, a sum for signs and piles, a board to step on for signs and arrows, strips for colours and piles, dials for colours and arrows, and a walk over digits for piles and arrows. No
   pair comes twice in a game. So the walker has to be led there, say what they see, and be told that it is open. A wrong code is heard by who hears, and none is taken for five seconds after it.
+  Beside the keypad the pilot has a page for notes (`ui/spotter/Notes.tsx`): a click on a sign, a colour, a pile or an arrow puts it in the next of four places, as the keys are for flying. Nothing gets there by itself.
   A helper who walks looks at the clues on the way home, and what they saw is then on the keypad. One who flies gives the code once both have been read.
 - **The town rearranges itself.** Its twelve places stand in nine squares of a forest, with lanes between them and a crossing at each corner. The
   large ones (the diner, the gas station, the loggers' cabin, the fair, the graveyard) have a square for themselves, and of the small ones, such as the

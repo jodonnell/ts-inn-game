@@ -1,6 +1,5 @@
 import { HEARTS } from "@/src/game/sim/refuge/wishes"
 import {
-  MAKES,
   type LastingId,
   type Made,
   type MakeId,
@@ -13,7 +12,7 @@ import {
   type Thing,
   type With,
 } from "@/src/game/sim/refuge/state"
-import { MADE_ROUNDS } from "@/src/outside/town/sim/gives"
+import { MADE_ROUNDS, PLACES as ROOM } from "@/src/outside/town/sim/gives"
 import type { Next, SignId } from "./guide"
 
 /*
@@ -119,6 +118,7 @@ const PLACES = {
   "door.out": "The lot. Then the trees. The mask is on its hook.",
   "shelf.has": "All there is. It stays here, whatever happens out there.",
   "shelf.empty": "Bare boards. What you bring home goes here.",
+  "bench.waits": "Lorne's tools. He counts them every night.",
   "station.waits":
     "Two screens and a stick. It wants somebody out there to follow.",
   "fire.warm": "You've eaten. The fire's warm. Opal hums something.",
@@ -199,13 +199,27 @@ const OTHERS: Readonly<Record<string, string>> = {
   go: "Go out",
   fly: "Fly the drone. The other one goes out",
 }
-const MADE: Readonly<Record<MakeId, string>> = {
-  aerial: "A longer pole for the aerial. The drone goes higher",
-  frame: "A frame for the backpack. It holds more",
-  vest: "Sew plates into a vest. It takes a hit",
-  smoke: "Fill a tin that smokes. They lose you in it",
-  rounds: `Make ${MADE_ROUNDS.cartridges.gives} rounds for the pistol`,
+/** What can be made at the workbench, */
+export const MADE_NAMES: Readonly<Record<MakeId, string>> = {
+  ...{ frame: "Backpack", vest: "Vest", boots: "Boots", aerial: "Drone" },
+  ...{ rounds: "Pistol rounds", smoke: "Smoke tin" },
 }
+/** and what each level of it does. */
+const DOES: Readonly<Record<MakeId, readonly string[]>> = {
+  frame: [
+    `Holds ${ROOM.more} things, not ${ROOM.usual}`,
+    `Holds ${ROOM.most} things`,
+  ],
+  vest: ["Takes one more hit", "Takes two more hits"],
+  boots: ["You walk and run faster", "Faster still"],
+  aerial: ["Flies higher", "Back in the air twice as fast after a fall"],
+  rounds: [`${MADE_ROUNDS.cartridges.gives} more for the next trip`],
+  smoke: ["They lose you in it"],
+}
+export const doesText = (id: MakeId, level: number): string => DOES[id][level]
+export const HELPS = {
+  ...{ walker: "Who walks", drone: "The drone", trip: "To use up" },
+} as const
 /** So many of each, as what one has is called too. */
 export const countedOf = (bag: Partial<Bag>): string =>
   Object.entries(bag)
@@ -213,19 +227,18 @@ export const countedOf = (bag: Partial<Bag>): string =>
     .map(([what, many]) => `${many}× ${thingOf(what as Thing).toLowerCase()}`)
     .join(", ")
 const LASTS: Readonly<Record<LastingId, string>> = {
-  aerial: "the longer aerial",
-  frame: "the frame",
-  vest: "the vest",
+  ...{ frame: "backpack", vest: "vest", boots: "boots", aerial: "drone" },
 }
 /** What was made and is there. */
 export const madeText = ({ owns, rounds, smokes }: Made): string =>
   [
-    ...owns.map((each) => LASTS[each]),
+    ...[...new Set(owns)].map(
+      (each) =>
+        `${LASTS[each]} ${owns.filter((other) => other === each).length}`,
+    ),
     ...(rounds > 0 ? [`${rounds} rounds`] : []),
     ...(smokes > 0 ? [`smoke ×${smokes}`] : []),
   ].join(", ")
-/** What it takes to make it. */
-export const recipeOf = (id: MakeId): string => countedOf(MAKES[id].of)
 
 export const answerOf = (who: With, choice: string): string => {
   if (choice === "bye")
@@ -233,7 +246,7 @@ export const answerOf = (who: With, choice: string): string => {
   const known = GIVES_TO[`${who} ${choice}`] ?? ASKS[`${who} ${choice}`]
   if (known) return known
   const [does, what] = choice.split(":")
-  if (does === "make") return MADE[what as MakeId]
+  if (does === "make") return MADE_NAMES[what as MakeId]
   return does === "give" ? GIVES[what as Thing] : (OTHERS[choice] ?? "")
 }
 
@@ -306,6 +319,7 @@ export const TEXT = {
     ...{ mechanic: "Talk to Lorne", cook: "Talk to Opal" },
     ...{ bed: "Your cot", fire: "The fire", door: "The door" },
     ...{ shelf: "The shelf", station: "The desk" },
+    bench: "The workbench: upgrades",
   } satisfies Record<With, string>,
   shot: "Hold E. Let go in the light part.",
   shotMissed: "He flinched. Again. Gently.",
@@ -327,6 +341,12 @@ export const TEXT = {
   giveBy: "Drag it over, or press W and then E.",
   ready: "Made for out there:",
   close: "close",
+  bench: "The workbench",
+  build: "Make it",
+  short: "Not enough",
+  full: "You can't carry more",
+  best: "As good as it gets",
+  level: (now: number, most: number) => `Level ${now} of ${most}`,
 } as const
 
 /** What there is to do next, on the first day of two, or of one with a helper. */
@@ -349,6 +369,7 @@ export const nextText = (next: Next, isHelped: boolean): string => {
 /** Over where that is done. */
 export const SIGNS: Readonly<Record<SignId, string>> = {
   ...{ door: "The door: walk", station: "The desk: fly" },
+  bench: "The workbench: upgrades",
   ...{ fire: "The fire: eat", bed: "Your cot: sleep" },
 }
 

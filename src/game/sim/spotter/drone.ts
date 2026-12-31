@@ -22,6 +22,8 @@ export type Drone = Point &
     down?: number
     /** It has the longer aerial, and goes all the way up. */
     high?: true
+    /** It has a cage about it, and is sooner back up. */
+    caged?: true
   }>
 
 export const DRONE = {
@@ -42,21 +44,28 @@ export const DRONE = {
   searches: 4 * TILE,
   /** It lies there for so long once it was hit, and nobody hits it again for a while after that. */
   // 15 seconds, and 3
-  ...{ lies: 300, spared: 60 },
+  ...{ lies: 300, liesCaged: 140, spared: 60 },
   /** and falls so far in each step. */
   falls: 80,
   /** How large all looks from the ground and from the top: 1 is what the walker sees. */
   zoom: { low: 1.05, high: 0.095 },
 } as const
 
-export const beginDrone = ({ x, y }: Point, isHigh = false): Drone => ({
+/** `level` is that of what was made for it. */
+export const beginDrone = ({ x, y }: Point, level = 0): Drone => ({
   ...{ x, y, up: DRONE.starts, goes: { x: 0, y: 0, up: 0 } },
-  ...(isHigh && { high: true }),
+  ...(level > 0 && { high: true }),
+  ...(level > 1 && { caged: true }),
 })
 
 export const topOf = ({ high }: Pick<Drone, "high">): number =>
   high ? DRONE.top : DRONE.usual
 
+/** The same, knocked out of the air. */
+export const knockedDown = (drone: Drone): Drone => ({
+  ...drone,
+  down: (drone.caged ? DRONE.liesCaged : DRONE.lies) + DRONE.spared,
+})
 export const isDown = ({ down = 0 }: Drone): boolean => down > DRONE.spared
 /** For how many steps it lies there yet. */
 export const liesFor = ({ down = 0 }: Drone): number =>
@@ -83,7 +92,7 @@ export const stepDrone = (before: Drone, input: PilotInput): Drone => {
 }
 
 const flown = (
-  { x, y, up, goes, high }: Drone,
+  { x, y, up, goes, high, caged }: Drone,
   { moveX, moveY, climbs }: PilotInput,
 ): Drone => {
   const speed = DRONE.speed * (1 + ((DRONE.topSpeed - 1) * up) / DRONE.top)
@@ -102,7 +111,7 @@ const flown = (
   const stopped = (key: "x" | "y" | "up", from: number) =>
     at[key] === from + by[key] ? by[key] : 0
   return {
-    ...{ ...at, ...(high && { high }) },
+    ...{ ...at, ...(high && { high }), ...(caged && { caged }) },
     goes: { x: stopped("x", x), y: stopped("y", y), up: stopped("up", up) },
   }
 }
