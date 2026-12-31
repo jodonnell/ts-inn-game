@@ -3,26 +3,36 @@ import {
   MeshLambertMaterial,
   ShaderLib,
   Vector3,
+  type BufferGeometry,
   type Material,
   type SkinnedMesh,
 } from "three"
-import { armTowards } from "@/src/render/limbs"
-import { POSE_NAMES, poseAt } from "@/src/render/poses"
 import { createFigure, JOINTS } from "@/src/shared/render/figures"
-import { makePeopleShapes } from "@/src/render/people"
+import { makeManagers } from "@/src/render/people"
+import { withHead } from "@/src/shared/render/bodies"
+import { makeHead } from "@/src/shared/render/heads"
+import { join } from "@/src/shared/render/shapes"
 import {
   BODY,
   FACE,
   HEAD,
   SIDES,
+  signOf,
   standing,
+  type Side,
   type Stance,
 } from "@/src/shared/render/stance"
-import { LODGERS } from "@/src/render/lodgers"
-import { AUGUSTE, RAMONA } from "@/src/render/staff"
+import { LODGERS, type Lodger } from "@/src/render/lodgers"
+import { AUGUSTE, LYLE, RAMONA, SALLY } from "@/src/render/staff"
 import { walkAt } from "@/src/shared/render/stride"
 
-const shapes = makePeopleShapes()
+/** Somebody as they are by day. */
+const dressedIn = ({ day, head: look, top }: Lodger) => {
+  const head = makeHead(look)
+  return join([...day(look.skin), ...withHead([...head.shapes, ...top(head)])])
+}
+const managers = makeManagers()
+const dressed = LODGERS.map(dressedIn)
 /**
  * Who only ever is there once, and looks as they always have at work: with a hat or a scarf that is
  * higher than what anybody wears in a crowd.
@@ -30,27 +40,34 @@ const shapes = makePeopleShapes()
 const ONLY_ONCE = [AUGUSTE, RAMONA].map((each) => LODGERS.indexOf(each))
 const inCrowd = <T>(_: T, i: number) => !ONLY_ONCE.includes(i)
 const people = {
-  "the first manager": shapes.managers[0],
-  "the second manager": shapes.managers[1],
-  Sally: shapes.maid,
-  Lyle: shapes.handyman,
+  "the first manager": managers[0],
+  "the second manager": managers[1],
+  Sally: dressedIn(SALLY),
+  Lyle: dressedIn(LYLE),
   ...Object.fromEntries(
-    shapes.sleepers
-      .map((shape, i) => [`sleeper ${i + 1}`, shape] as const)
-      .filter(inCrowd),
-  ),
-  ...Object.fromEntries(
-    shapes.dressed
-      .map((shape, i) => [`sleeper ${i + 1}, dressed`, shape] as const)
+    dressed
+      .map((shape, i) => [`somebody ${i + 1}`, shape] as const)
       .filter(inCrowd),
   ),
 }
 
-/** The corners of a shape that go along with one of these joints. */
-const going = (
-  shape: typeof shapes.maid,
-  ...joints: (typeof JOINTS)[number][]
+/** The arm whose hand is at a spot beside the body. */
+const armTowards = (
+  side: Side,
+  { x, y, z }: Readonly<Record<"x" | "y" | "z", number>>,
 ) => {
+  const { shoulder, arm } = BODY
+  const out = signOf(side) * x - shoulder.x
+  const up = y - shoulder.y
+  const far = Math.hypot(out, up, z)
+  return {
+    ...{ forward: Math.atan2(z, -up), out: Math.asin(out / far) },
+    ...{ reach: Math.min(1, far / (arm.upper + arm.lower)), elbow: 0.4 },
+  }
+}
+
+/** The corners of a shape that go along with one of these joints. */
+const going = (shape: BufferGeometry, ...joints: (typeof JOINTS)[number][]) => {
   const index = shape.getAttribute("skinIndex")
   const weight = shape.getAttribute("skinWeight")
   const wanted = joints.map((joint) => JOINTS.indexOf(joint))
@@ -62,11 +79,11 @@ const going = (
     ),
   )
 }
-const figureOf = (shape = shapes.managers[0]) =>
+const figureOf = (shape = managers[0]) =>
   createFigure(shape, new MeshLambertMaterial())
 
 /** Where every corner of someone is who holds themselves like this. */
-const cornersOf = (shape: typeof shapes.maid, stance: Stance) => {
+const cornersOf = (shape: BufferGeometry, stance: Stance) => {
   const { mesh, hold } = figureOf(shape)
   hold(stance)
   mesh.updateMatrixWorld(true)
@@ -76,7 +93,7 @@ const cornersOf = (shape: typeof shapes.maid, stance: Stance) => {
 }
 
 /** What colour each corner of a shape has. */
-const colorsOf = (shape: typeof shapes.maid) => {
+const colorsOf = (shape: BufferGeometry) => {
   const colors = shape.getAttribute("color")
   return (i: number) => [colors.getX(i), colors.getY(i), colors.getZ(i)].join()
 }
@@ -123,8 +140,8 @@ describe("someone's joints", () => {
   it("put each foot where the stride has it", () => {
     for (const strides of [0.1, 0.4, 0.7, 0.9]) {
       const stance = walkAt(strides, 3.75)
-      const corners = cornersOf(shapes.managers[0], stance)
-      const rest = cornersOf(shapes.managers[0], standing())
+      const corners = cornersOf(managers[0], stance)
+      const rest = cornersOf(managers[0], standing())
       SIDES.forEach((side) => {
         const sign = side === "left" ? 1 : -1
         // The soles
@@ -165,8 +182,6 @@ it("has trousers reach the shoes, however long the stride", () => {
 })
 
 describe.each(Object.entries(people))("%s", (_, shape) => {
-  const calm = { seconds: 1, isCalm: true }
-
   it("is one shape of few enough triangles for a crowd", () => {
     expect(shape.getAttribute("position").count / 3).toBeLessThanOrEqual(6000)
   })
@@ -219,7 +234,6 @@ describe.each(Object.entries(people))("%s", (_, shape) => {
       Math.min(...cornersOf(shape, stance).map(({ y }) => y))
     expect(lowest(standing())).toBeCloseTo(0, 2)
     const stances = [
-      ...POSE_NAMES.map((pose) => poseAt(pose, calm)),
       ...Array.from({ length: 12 }, (_, i) => walkAt(i / 12, 3.75)),
     ]
     for (const stance of stances) {
@@ -337,12 +351,10 @@ describe.each(Object.entries(people))("the face of %s", (_, shape) => {
 })
 
 it("tells everyone from everyone else by the colour of their skin", () => {
-  const skinOf = (shape: typeof shapes.maid) =>
+  const skinOf = (shape: BufferGeometry) =>
     colorsOf(shape)(going(shape, "head")[0])
-  const { managers, sleepers, dressed } = shapes
-  const all = [...managers, ...sleepers.filter(inCrowd)].map(skinOf)
+  const all = [...managers, ...dressed.filter(inCrowd)].map(skinOf)
   expect(new Set(all).size).toBe(all.length)
-  expect(dressed.map(skinOf)).toEqual(sleepers.map(skinOf))
 })
 
 describe("the shaders that bend someone", () => {
@@ -375,11 +387,11 @@ describe("the shaders that bend someone", () => {
   })
 
   it("are the same for everyone, so none are made for who comes later", () => {
-    const keysOf = (shape: typeof shapes.maid) =>
+    const keysOf = (shape: BufferGeometry) =>
       materialsOf(figureOf(shape).mesh).map(([material]) =>
         material.customProgramCacheKey(),
       )
-    expect(keysOf(shapes.dressed[0])).toEqual(keysOf(shapes.managers[0]))
+    expect(keysOf(dressed[0])).toEqual(keysOf(managers[0]))
   })
 
   it("keep what else was done to the material", () => {
@@ -387,7 +399,7 @@ describe("the shaders that bend someone", () => {
     const done = vi.fn()
     material.onBeforeCompile = done
     const plain = materialsOf(figureOf().mesh)[0][0].customProgramCacheKey()
-    const { mesh } = createFigure(shapes.managers[0], material)
+    const { mesh } = createFigure(managers[0], material)
     const [[own, { vertexShader }]] = materialsOf(mesh)
     own.onBeforeCompile({ vertexShader, uniforms: {} } as never, {} as never)
     expect(done).toHaveBeenCalledOnce()
@@ -396,7 +408,7 @@ describe("the shaders that bend someone", () => {
 })
 
 describe("somebody who breathes in deep", () => {
-  const figure = createFigure(shapes.dressed[0], new MeshLambertMaterial())
+  const figure = createFigure(dressed[0], new MeshLambertMaterial())
   const { skeleton } = figure.mesh
   const sizeOf = (joint: (typeof JOINTS)[number]) => {
     figure.mesh.updateMatrixWorld(true)
