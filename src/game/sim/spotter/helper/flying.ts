@@ -13,7 +13,12 @@ import {
 import { walkerOf } from "@/src/game/sim/spotter/seats"
 import type { SpotterState } from "@/src/game/sim/spotter/state"
 import type { Sense } from "@/src/outside/combat/sim/raid/state"
-import { farBetween } from "@/src/outside/combat/sim/yard/geometry"
+import {
+  along,
+  farBetween,
+  wayTo,
+} from "@/src/outside/combat/sim/yard/geometry"
+import { gadgetBy } from "@/src/game/sim/spotter/drone"
 import type { Foe } from "@/src/outside/combat/sim/yard/state"
 import { outdoorsLeft } from "@/src/outside/town/sim/clock"
 import { whatIn } from "@/src/outside/town/sim/packing"
@@ -120,6 +125,17 @@ const nextSpot = (state: SpotterState): Spot | undefined => {
     .toSorted((one, other) => far(one) - far(other))[0]
 }
 
+/** Over that, or a bit past it with something to set off that is nearer to the drone. */
+const overOf = (state: SpotterState, at: Point): Point => {
+  const { drone } = state.hunt
+  const gadget = gadgetBy(state.yard.map, drone)
+  if (!gadget) return at
+  const beside = gadgetAt(state.yard.map, GADGETS.indexOf(gadget))
+  if (farBetween(beside, drone) > farBetween(at, drone)) return at
+  const by = along(wayTo(beside, at), 2 * TILE)
+  return { x: at.x + by.x, y: at.y + by.y }
+}
+
 const flownTo = (
   { hunt: { drone }, step }: SpotterState,
   to: Point,
@@ -153,7 +169,7 @@ const flight = (state: SpotterState): PilotInput => {
   const spot = nextSpot(state)
   if (spot)
     return flownTo(
-      ...([state, middleOf(spot), HIGH] as const),
+      ...([state, overOf(state, middleOf(spot)), HIGH] as const),
       // Whatever is nearest there is as good.
       state.hunt.scouts === null && reached?.spot !== undefined,
     )

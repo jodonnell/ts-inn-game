@@ -5,6 +5,7 @@ import { createHelper, withHelper } from "@/src/game/sim/spotter/helper/helper"
 import { hunterAt } from "@/src/game/sim/spotter/hunters"
 import { isHidden } from "@/src/game/sim/spotter/smoke"
 import { boardAt } from "@/src/game/sim/spotter/lock"
+import { GADGETS, gadgetAt } from "@/src/game/sim/spotter/places"
 import type { SpotterState } from "@/src/game/sim/spotter/state"
 import { tickSpotter } from "@/src/game/sim/spotter/tick"
 import {
@@ -17,7 +18,7 @@ import { packOf } from "@/src/outside/town/sim/packing"
 import type { LootId } from "@/src/outside/town/sim/place"
 import { mapOf } from "@/src/outside/town/sim/theMap"
 import { NO_INPUT } from "@/src/shared/sim/input"
-import { middleOf } from "@/src/shared/sim/places"
+import { middleOf, type Point } from "@/src/shared/sim/places"
 import { beginOut, opened } from "../out"
 
 const TILE = 3200
@@ -273,6 +274,41 @@ describe("a helper who flies", () => {
     )!
     expect(found.town!.night!.lies[spot.id]).toContain(said.what)
     expect(said.block).toBe(blockAt(map, said.at!))
+  })
+
+  it("gets to look into what has something to set off beside it", () => {
+    const start = alone(beginOut())
+    const { map } = start.yard
+    const isByGadget = (at: Point) =>
+      GADGETS.some((_, i) => farBetween(gadgetAt(map, i), at) < 5 * TILE)
+    const { spots } = mapOf(map)
+    const all = spots
+      .filter((spot) => blockAt(map, middleOf(spot)) > 0)
+      .filter((spot) => isByGadget(middleOf(spot)))
+    const sides = [-1, 1].flatMap((x) => [-1, 1].map((y) => ({ x, y })))
+    const missed = all.flatMap(({ id, ...spot }) =>
+      sides.filter((side) => {
+        // It is all that is left to look into.
+        const known = Object.fromEntries(
+          spots
+            .filter((each) => each.id !== id)
+            .map((each) => [each.id, { shown: 99, took: 0 }]),
+        )
+        const at = middleOf(spot)
+        // Almost over it already
+        const from = {
+          x: at.x + 1.1 * side.x * TILE,
+          y: at.y + 1.1 * side.y * TILE,
+        }
+        const drone = { ...start.hunt.drone, ...from }
+        const state = { ...start, hunt: { ...start.hunt, known, drone } }
+        const isLooking = ({ hunt }: SpotterState) => hunt.scouts === id
+        const helper = createHelper("p2")
+        return !isLooking(played(state, [helper], isLooking, 100))
+      }),
+    )
+    expect(all.length).toBeGreaterThan(0)
+    expect(missed).toEqual([])
   })
 
   it("draws them away without being hit all the time", () => {
