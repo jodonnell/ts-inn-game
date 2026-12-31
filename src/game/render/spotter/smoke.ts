@@ -1,29 +1,31 @@
-import { Group, Mesh, MeshBasicMaterial, SphereGeometry } from "three"
+import { Group } from "three"
 import { HUNT } from "@/src/game/sim/spotter/numbers"
 import type { SpotterState } from "@/src/game/sim/spotter/state"
 import { STEPS_PER_SECOND } from "@/src/shared/sim/pace"
 import { TILE } from "@/src/outside/town/sim/place"
+import { createPuffs } from "./puffs"
 
 /** So many puffs of it, each going round a little */
-const PUFFS = 26
+const PUFFS = 46
 /** So far apart they lie evenly over a disc. */
 const GOLDEN = Math.PI * (3 - Math.sqrt(5))
 /** In seconds: how long it takes to come, and to go. */
 const [COMES, GOES] = [0.5, 1.6]
+/** How large a puff is at most, in tiles, and how thick. */
+const [LARGE, THICK] = [1.9, 0.14]
 
 /** What the walker throws down: a low, grey cloud that one can still see somebody through. */
 export const createSmoke = () => {
   const group = new Group()
-  const shape = new SphereGeometry(1, 12, 9)
-  const look = new MeshBasicMaterial({
-    ...{ color: 0x8f959c, transparent: true, depthWrite: false },
-  })
   const wide = HUNT.smoke.wide / TILE
-  const puffs = Array.from({ length: PUFFS }, (_, i) => {
-    const mesh = new Mesh(shape, look)
-    group.add(mesh)
-    const far = Math.sqrt((i + 0.5) / PUFFS) * (wide - 0.8)
-    return { mesh, far, turn: i * GOLDEN, size: 0.85 + ((i * 7) % 5) * 0.14 }
+  const puffs = createPuffs(PUFFS, 0xa4abb4)
+  group.add(puffs.mesh)
+  const all = Array.from({ length: PUFFS }, (_, i) => {
+    const size = LARGE * (0.7 + ((i * 7) % 5) * 0.075)
+    return {
+      ...{ size, turn: i * GOLDEN, bright: 0.72 + ((i * 3) % 7) * 0.045 },
+      far: Math.sqrt((i + 0.5) / PUFFS) * (wide - size * 0.5),
+    }
   })
   return {
     group,
@@ -32,27 +34,19 @@ export const createSmoke = () => {
       if (!smoke) return
       const age = (step - smoke.since) / STEPS_PER_SECOND
       const left = HUNT.smoke.lasts / STEPS_PER_SECOND - age
-      const out = Math.min(1, 0.2 + age / COMES)
-      look.opacity = 0.2 * Math.max(0, Math.min(1, left / GOES))
+      // Out with a burst, and then ever slower
+      const out = 1 - 0.8 * (1 - Math.min(1, age / COMES)) ** 2
+      puffs.thicken(THICK * Math.max(0, Math.min(1, left / GOES)))
       const now = performance.now() / 1000
       group.position.set(smoke.x / TILE, 0, smoke.y / TILE)
-      puffs.forEach(({ mesh, far, turn, size }, i) => {
+      all.forEach(({ far, turn, size, bright }, i) => {
         const at = turn + now * 0.12
-        const up = 0.55 + 0.25 * Math.sin(now * 0.9 + i)
-        mesh.position.set(
-          ...([
-            Math.cos(at) * far * out,
-            up,
-            Math.sin(at) * far * out,
-          ] as const),
-        )
-        mesh.scale.setScalar(size * out)
+        const up = 0.9 + 0.25 * Math.sin(now * 0.9 + i)
+        const [x, z] = [Math.cos(at) * far * out, Math.sin(at) * far * out]
+        puffs.put(i, { x, y: up, z }, size * (0.4 + 0.6 * out), bright)
       })
       group.updateMatrixWorld(true)
     },
-    dispose() {
-      shape.dispose()
-      look.dispose()
-    },
+    dispose: puffs.dispose,
   }
 }
