@@ -1,5 +1,10 @@
 import { HEARTS, type Wishes } from "@/src/game/sim/refuge/wishes"
-import { MAKES, type MakeId } from "@/src/game/sim/refuge/making"
+import {
+  MAKES,
+  type LastingId,
+  type Made,
+  type MakeId,
+} from "@/src/game/sim/refuge/making"
 import type { Bag, PersonId, Thing, With } from "@/src/game/sim/refuge/state"
 import { MADE_ROUNDS } from "@/src/outside/town/sim/gives"
 import type { Next, SignId } from "./guide"
@@ -182,6 +187,10 @@ export const wishOf = (who: PersonId, what: Thing): string => {
   }[what]
 }
 
+/** On their side of what is given, before they have anything. */
+export const askedText = (who: PersonId, what: Thing, has: boolean): string =>
+  `Asked for ${wishOf(who, what)}. ${has ? TEXT.dragIt : TEXT.none}`
+
 /** Why they won't have it. */
 export const refusalOf = (
   who: PersonId,
@@ -237,6 +246,18 @@ export const countedOf = (bag: Partial<Bag>): string =>
     .filter(([, many]) => many > 0)
     .map(([what, many]) => `${many}× ${thingOf(what as Thing).toLowerCase()}`)
     .join(", ")
+const LASTS: Readonly<Record<LastingId, string>> = {
+  aerial: "the longer aerial",
+  frame: "the frame",
+  vest: "the vest",
+}
+/** What was made and is there. */
+export const madeText = ({ owns, rounds, smokes }: Made): string =>
+  [
+    ...owns.map((each) => LASTS[each]),
+    ...(rounds > 0 ? [`${rounds} rounds`] : []),
+    ...(smokes > 0 ? [`smoke ×${smokes}`] : []),
+  ].join(", ")
 /** What it takes to make it. */
 export const recipeOf = (id: MakeId): string => countedOf(MAKES[id].of)
 
@@ -346,6 +367,11 @@ export const TEXT = {
   nothing: "Nothing",
   belongings: "What you have",
   dragHere: "Drag something here",
+  dragIt: "Drag it here.",
+  none: "You have none.",
+  dragTo: (name: string) => `Drag it over to ${name}.`,
+  giveBy: "Drag it over, or press W and then E.",
+  ready: "Made for out there:",
   close: "close",
 } as const
 

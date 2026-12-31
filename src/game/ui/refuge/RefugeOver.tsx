@@ -26,7 +26,7 @@ import {
 } from "@/src/game/sim/refuge/state"
 import { isGiving, nearOf, talkOf, type Said } from "@/src/game/sim/refuge/talk"
 import { HEARTS, type Wishes } from "@/src/game/sim/refuge/wishes"
-import { Belongings, Exchange } from "./Exchange"
+import { Belongings, Exchange, Ready } from "./Exchange"
 import { nextOf, signsOf } from "./guide"
 import { Guide, Signs } from "./Signs"
 import {
@@ -76,6 +76,12 @@ const Recipe = ({
   )
 }
 
+/** Whether there is too little to make it, or too much of it already. */
+const isShort = (refuge: Refuge, choice: string) => {
+  const [does, what] = choice.split(":")
+  return does === "make" && isMakeId(what) && !canMake(refuge, what)
+}
+
 const Answers = ({
   refuge,
   said: { with: who, choices },
@@ -91,6 +97,7 @@ const Answers = ({
             <button
               type="button"
               data-is-marked={choice === cursor}
+              data-is-short={isShort(refuge, choice)}
               onMouseDown={(event) => event.preventDefault()}
               onMouseEnter={() => controls.pointAt(choice)}
               onClick={() => controls.choose(choice)}
@@ -144,6 +151,7 @@ const TalkWindow = ({
           {TEXT.has} {countedOf(refuge.bag) || TEXT.nothing}
         </p>
       )}
+      {(who === "door" || who === "station") && <Ready made={refuge.made} />}
       <Answers {...{ refuge, said, controls }} />
     </section>
   )

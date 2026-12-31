@@ -166,6 +166,11 @@
   opacity: 0.6;
   font-style: italic;
 }
+.refuge-talk .refuge-side button[data-is-wanted="true"] {
+  box-shadow:
+    inset 0 0 0 2px #ffcf7a,
+    0 0 0.7em #ffcf7a80;
+}
 .refuge-side li img {
   display: block;
   width: 2.9em;
@@ -221,7 +226,7 @@
   bottom: 1.4rem;
   left: 50%;
   box-sizing: border-box;
-  width: min(44rem, 94vw);
+  width: min(41em, 94vw);
   padding: 1em 1.3em 0.9em;
   transform: translateX(-50%);
   border: 1px solid #6d4a33;
@@ -265,6 +270,13 @@
 .refuge-talk .refuge-has {
   margin: 0.3em 0 0;
   color: #e6a35c;
+  font-size: 0.95em;
+}
+.refuge-talk button[data-is-short="true"] {
+  opacity: 0.55;
+}
+.refuge-ready {
+  color: #9fd08a;
   font-size: 0.95em;
 }
 .refuge-talk .recipe {
