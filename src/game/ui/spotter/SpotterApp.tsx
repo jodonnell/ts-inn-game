@@ -71,6 +71,8 @@ type Shown = Readonly<{
   /** In seconds */
   wait: number
   air: number | null
+  /** It is another one whenever the walker loses a heart, or gets one. */
+  hearts: string
   light: ShiftLight
   /** What the walker has left to throw. */
   smokes: number
@@ -119,6 +121,7 @@ const createShown = (
     )
     const [friend] = state.players.filter((each) => each.id !== id)
     const its = friend && state.own[friend.id]
+    const walker = yard.fighters[walkerOf(state)]
     const who = PEOPLE.find((each) => each === its?.talk?.with)
     const says = helper?.says(state)
     const next: Shown = {
@@ -126,6 +129,7 @@ const createShown = (
       ...{ flies: isFlying(state, id), friendAte: its?.ate },
       ...{ tells: who, told: who && its?.talk?.line },
       ...{ isOut: refuge.phase === "out", map: yard.map, air: airOf(state) },
+      hearts: `${walker?.hearts} ${walker?.blue?.left}`,
       light: shiftLight(state),
       smokes: refuge.made?.smokes ?? 0,
       ...{ high: heightOf(hunt.drone), gadget: gadget?.id },

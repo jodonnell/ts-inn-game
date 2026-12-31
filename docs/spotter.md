@@ -26,7 +26,7 @@ guiding a friend through a twisted world is fun. It has nothing of the inn, is i
   or six once Lorne's machine runs, and that stands still in any house. They have to remember what was asked for.
 - **Who flies** goes over the ground with WASD, up with Space and down with Shift, or by the wheel. Low down
   they see as near as the walker does, and at the top the whole map, but no small things clearly. They see who
-  hunts, with nothing hidden, what everybody in the diner needs, and how much time the walker has. Whoever is after the walker has a ring about their mark, and an arrow
+  hunts, with nothing hidden, what everybody in the diner needs, how much time the walker has, and the walker's hearts. The edges of the picture flash red when they lose one. Whoever is after the walker has a ring about their mark, and an arrow
   points to the walker while they are out of the picture or behind a panel. Over the diner they see
   themselves at the desk. The walker sees the drone, and the light that it throws on the ground, and can follow that.
 - **Each place has something that draws who hunts** (◉), which the drone sets off from low over it, with E. Phones, horns

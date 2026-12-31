@@ -7,6 +7,7 @@ import { walkerOf } from "@/src/game/sim/spotter/seats"
 import type { ShiftLight } from "@/src/game/sim/spotter/shift"
 import type { SpotterState } from "@/src/game/sim/spotter/state"
 import { farBetween } from "@/src/outside/combat/sim/yard/geometry"
+import type { Fighter } from "@/src/outside/combat/sim/yard/state"
 import { BLOCKS, toWorld } from "@/src/outside/town/sim/map/twisted"
 import { mapOf } from "@/src/outside/town/sim/theMap"
 import type { StreetPlaying } from "@/src/outside/town/ui/StreetYardHud"
@@ -15,6 +16,7 @@ import type { ScreenPoint } from "@/src/shared/render/camera"
 import { middleOf, type Point, type Rect } from "@/src/shared/sim/places"
 import { useEachPicture } from "@/src/shared/ui/pictures"
 import { laidOut, shownAt, type Label } from "./placing"
+import { WalkerHearts } from "./WalkerHearts"
 import { lootText, SHIFT_WORDS } from "./words"
 
 /* What who flies the drone has over its picture: names of places, their friend, and how high it is. */
@@ -209,6 +211,7 @@ export const Desk = ({
   })
   const state = now()
   const { yard, hunt } = state
+  const walker: Fighter | undefined = yard.fighters[walkerOf(state)]
   /** Up high there would only be too many of them. */
   const isLow = hunt.drone.up <= DRONE.reachesFrom
   const vitalIn = (id: string) => neededIn(state, id).filter(isVital)
@@ -309,11 +312,14 @@ export const Desk = ({
         <h1>
           <b>● REC</b> DRONE {high} m
         </h1>
-        {air !== null && (
-          <p className="air" data-is-short={air <= SHORT}>
-            THEIR AIR <strong>{clockText(air)}</strong>
-          </p>
-        )}
+        <div className="walker">
+          {air !== null && (
+            <p className="air" data-is-short={air <= SHORT}>
+              THEIR AIR <strong>{clockText(air)}</strong>
+            </p>
+          )}
+          {walker && <WalkerHearts walker={walker} />}
+        </div>
         <p className="shift-light" data-light={light} role="status">
           <i /> {SHIFT_WORDS[light]}
         </p>
