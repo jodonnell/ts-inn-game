@@ -3,7 +3,7 @@ import { HUNT } from "@/src/game/sim/spotter/numbers"
 import { reachableIn } from "@/src/outside/town/sim/reachable"
 import { spotBeside } from "@/src/outside/town/sim/searching"
 import { mapOf } from "@/src/outside/town/sim/theMap"
-import { shifted, shiftLight } from "@/src/game/sim/spotter/shift"
+import { goneAlong, shifted, shiftLight } from "@/src/game/sim/spotter/shift"
 import type { SpotterState } from "@/src/game/sim/spotter/state"
 import { tickSpotter } from "@/src/game/sim/spotter/tick"
 import {
@@ -14,11 +14,14 @@ import {
   toWorld,
   worldAreas,
 } from "@/src/outside/town/sim/map/twisted"
+import { arenasOf } from "@/src/outside/town/sim/arenas"
+import { farBetween } from "@/src/outside/combat/sim/yard/geometry"
 import { hunterOf } from "@/src/outside/town/sim/hunters"
 import { NO_INPUT } from "@/src/shared/sim/input"
-import type { Point, Rect } from "@/src/shared/sim/places"
+import { middleOf, type Point, type Rect } from "@/src/shared/sim/places"
 import { beginOut } from "./out"
 
+const TILE = 3200
 const begun = beginOut()
 const middle = CROSSINGS[5]
 const at = (state: SpotterState, { x, y }: Point): SpotterState => {
@@ -121,6 +124,33 @@ describe("a town that changes", () => {
     expect(next.yard.map).not.toBe(state.yard.map)
     const was = blockAt(state.yard.map, it)
     expect(blockAt(next.yard.map, next.yard.foes.it)).toBe(was)
+  })
+})
+
+describe("who and what is about as the town changes", () => {
+  const state = at({ ...begun, step: first + between }, middle)
+  const { map } = state.yard
+  const next = shifted(map, middle, state.yard.seed, 0)
+
+  it("never ends up in the middle of a thing", () => {
+    const firs = arenasOf(mapOf(next)).ways.things.filter(
+      ({ kind }) => kind === "pine",
+    )
+    // Where a fir stands from now on, and nothing did before, nor any place
+    const { things } = arenasOf(mapOf(map)).ways
+    const fir = firs.find((each) => {
+      const by = middleOf(each)
+      return (
+        blockAt(map, by) < 0 &&
+        !things.some((thing) => farFrom(thing, by) < TILE)
+      )
+    })!
+    const foes = {
+      it: hunterOf("clay", middleOf(fir), 0, state.step),
+    }
+    const { it } = goneAlong({ ...state.yard, foes }, next).foes
+    expect(farFrom(fir, it)).toBeGreaterThan(0)
+    expect(farBetween(it, middleOf(fir))).toBeLessThan(3 * TILE)
   })
 })
 

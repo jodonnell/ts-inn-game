@@ -10,6 +10,7 @@ import {
 } from "@/src/outside/town/sim/map/twisted"
 import type { Point, Rect } from "@/src/shared/sim/places"
 import { HUNT } from "./numbers"
+import { standBy } from "./standing"
 import type { SpotterState, Trace, TwistedYard } from "./state"
 
 /* How the town changes: the walker never sees it happen, but the pilot does. */
@@ -74,7 +75,11 @@ export const trailAlong = (
 /** The same yard in the town as it is now, with who is in a place that has moved. */
 export const goneAlong = (yard: TwistedYard, map: TwistedId): TwistedYard => {
   const along = alongIn(yard.map, map)
-  const foes = Object.entries(yard.foes).map(([id, foe]) => [id, along(foe)])
+  // Something may stand from now on where they are.
+  const foes = Object.entries(yard.foes).map(([id, foe]) => {
+    const gone = along(foe)
+    return [id, { ...gone, ...standBy(map, { x: gone.x, y: gone.y }) }]
+  })
   return { ...yard, map, foes: Object.fromEntries(foes) as TwistedYard["foes"] }
 }
 
