@@ -6,7 +6,12 @@ import { createGate } from "@/src/shared/session/gate"
 import { createKeyboard } from "@/src/shared/session/keyboard"
 import { createLocalGame, type Game } from "@/src/shared/session/localGame"
 import { createMouse } from "@/src/shared/session/mouse"
-import { PLAYERS, startSeat, type Seat } from "@/src/shared/session/seat"
+import {
+  PLAYERS,
+  startSeat,
+  type Seat,
+  type SeatView,
+} from "@/src/shared/session/seat"
 import { createStreetControls } from "@/src/outside/town/session/streetControls"
 import type { StreetState } from "@/src/outside/town/sim/state"
 import { TILE } from "@/src/outside/town/sim/place"
@@ -43,6 +48,8 @@ declare global {
 
 /** An hour before midnight, all the time */
 const LATE = 23 * 60
+/** With a dead line the picture stands still for so long, in milliseconds, before the page says so. */
+const PATIENCE = 5000
 /** The game that is drawn is always this one. */
 const asRound = (state: StreetState) => state as SpotterState
 
@@ -238,33 +245,48 @@ export const startSpotter = (reload: () => void, isTest: boolean) => {
     play(game)
     return () => {}
   }
-  const joinSeat = () =>
-    startSeat({
+  /** Says why there is no game, in place of it. */
+  const tell = (status: SeatView["status"]) => {
+    stop()
+    const texts = {
+      ...{ playing: "", lost: "The line is dead." },
+      taken: "Somebody sits here already, in another window.",
+      otherVersion: "The other one has another version. Reload both.",
+      waiting: isHost
+        ? "Your friend isn't here yet. Send them this:"
+        : "Nobody is in the diner yet.",
+    }
+    screen.show({
+      ...{ kind: "note", text: texts[status] },
+      ...(isHost &&
+        status === "waiting" && {
+          link: linkWith({ seat: "2" }),
+          alone: linkWith({ helper: "1" }),
+        }),
+    })
+  }
+  /** Runs out if the line stays dead. */
+  let patience: ReturnType<typeof setTimeout> | undefined
+  const joinSeat = () => {
+    const leaveSeat = startSeat({
       ...{ rules, seat, controls: gate.game },
       seed,
       openTransport: () =>
         code ? createPeerTransport({ code }) : createWindowTransport(),
       onChange({ status, game }) {
+        clearTimeout(patience)
         if (game && status === "playing") return play(game)
-        stop()
-        const texts = {
-          ...{ playing: "", lost: "The line is dead." },
-          taken: "Somebody sits here already, in another window.",
-          otherVersion: "The other one has another version. Reload both.",
-          waiting: isHost
-            ? "Your friend isn't here yet. Send them this:"
-            : "Nobody is in the diner yet.",
-        }
-        screen.show({
-          ...{ kind: "note", text: texts[status] },
-          ...(isHost &&
-            status === "waiting" && {
-              link: linkWith({ seat: "2" }),
-              alone: linkWith({ helper: "1" }),
-            }),
-        })
+        // It mostly comes back in a moment, and to build all of it anew takes longer.
+        if (status === "lost" && shownGame)
+          patience = setTimeout(() => tell(status), PATIENCE)
+        else tell(status)
       },
     })
+    return () => {
+      clearTimeout(patience)
+      leaveSeat()
+    }
+  }
   const leave = helper ? playAlone(helper) : joinSeat()
   return () => {
     window.removeEventListener("keydown", onKey)
