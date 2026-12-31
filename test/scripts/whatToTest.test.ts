@@ -15,7 +15,7 @@ describe("which tests changed files need", () => {
 
   it("is the outside's for the town and the fight, whatever docs come with it", () => {
     for (const file of [
-      "src/outside/town/sim/bags.ts",
+      "src/outside/town/sim/numbers.ts",
       "src/outside/combat/ui/yard/yard.css",
       "test/outside/town/sim/field.ts",
     ])
@@ -24,7 +24,7 @@ describe("which tests changed files need", () => {
 
   it("is all for the game on top, for what all share, and in any doubt", () => {
     for (const file of [
-      "src/shared/sim/random.ts",
+      "src/shared/sim/input.ts",
       "src/game/sim/tick.ts",
       "src/spotterGame.ts",
       "src/render/lodgers.ts",

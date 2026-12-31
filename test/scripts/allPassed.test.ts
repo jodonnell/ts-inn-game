@@ -71,7 +71,7 @@ const didPass = (env: Record<string, string>) => {
 }
 const GAME = "test/game/sim/bag.test.ts"
 const OUTSIDE = "test/outside/town/sim/bags.test.ts"
-const SHARED = "test/shared/sim/random.test.ts"
+const SHARED = "test/shared/sim/input.test.ts"
 
 describe("whether all passed", () => {
   it("is so if all that was chosen ran and passed", () => {

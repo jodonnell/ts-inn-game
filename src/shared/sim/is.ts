@@ -1,5 +1,3 @@
-import { MINUTES_PER_DAY } from "./pace"
-
 /*
  * What data from outside is checked with: each says whether something is of a type.
  */
@@ -13,8 +11,6 @@ export type Fields<T> = { readonly [K in keyof T]-?: Is<T[K]> }
 export const MOST_IN_LIST = 5000
 /** Years of play */
 export const MOST_STEPS = 2 ** 40
-/** More days than any game gets to */
-export const MOST_DAYS = 1_000_000
 const LONGEST_ID = 64
 
 export const isRecord = (data: unknown): data is Record<string, unknown> =>
@@ -71,9 +67,5 @@ export const isId: Is<string> = (data): data is string =>
 
 /** A step of the game, */
 export const isStep = whole(0, MOST_STEPS)
-/** a minute of the inn's clock, counted from the first midnight, */
-export const isMinute = whole(0, MOST_DAYS * MINUTES_PER_DAY)
-/** and a day of it, counted from the first. */
-export const isDay = whole(0, MOST_DAYS)
 /** What random numbers are drawn from: see random.ts. */
 export const isRandom = whole(0, 2 ** 32 - 1)

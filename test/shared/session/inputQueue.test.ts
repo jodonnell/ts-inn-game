@@ -1,3 +1,4 @@
+import { randomFrom } from "@/src/shared/sim/random"
 import { beforeEach, describe, expect, it } from "vitest"
 import {
   createInputQueue,
@@ -5,7 +6,6 @@ import {
 } from "@/src/shared/session/inputQueue"
 import { TAP_STEPS } from "@/src/shared/sim/input"
 import { NO_INPUT, type PlayerInput } from "@/src/shared/sim/input"
-import { randomBelow, seedRandom } from "@/src/shared/sim/random"
 
 const input = (change: Partial<PlayerInput>): PlayerInput => ({
   ...NO_INPUT,
@@ -254,12 +254,8 @@ it("keeps only the last ten seconds of someone who sends far too many", () => {
 })
 
 it("gives each press and choice once, whatever the timing", () => {
-  let random = seedRandom(3)
-  const below = (limit: number) => {
-    const next = randomBelow(random, limit)
-    random = next.random
-    return next.value
-  }
+  const random = randomFrom(3)
+  const below = (limit: number) => Math.floor(random() * limit)
   for (let game = 0; game < 50; game += 1) {
     queue = createInputQueue()
     const sent: PlayerInput[] = []
