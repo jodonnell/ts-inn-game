@@ -257,11 +257,15 @@
 .spotter-desk .car[data-sees="yes"]::after {
   content: "!";
   position: absolute;
-  bottom: 85%;
+  bottom: 100%;
   left: 50%;
-  font-size: 1.5rem;
+  padding: 0 0.35em;
+  font-size: 1.1rem;
   font-weight: bold;
+  line-height: 1.2;
+  letter-spacing: 0;
   color: #fff;
+  background: rgb(192 42 28 / 0.95);
   transform: translateX(-50%);
 }
 .spotter-desk .hunter {

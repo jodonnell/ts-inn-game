@@ -1,6 +1,4 @@
 import {
-  AdditiveBlending,
-  BufferAttribute,
   CircleGeometry,
   Group,
   Mesh,
@@ -9,11 +7,12 @@ import {
 } from "three"
 import { HUNT } from "@/src/game/sim/spotter/numbers"
 import type { SpotterState } from "@/src/game/sim/spotter/state"
-import { TURN } from "@/src/outside/combat/sim/yard/geometry"
+import { TURN, turned } from "@/src/outside/combat/sim/yard/geometry"
 import { TILE } from "@/src/outside/town/sim/place"
 import { lump } from "@/src/shared/render/bodies"
 import { readyMesh } from "@/src/shared/render/readyMesh"
 import { block, join, post } from "@/src/shared/render/shapes"
+import { createHeadlights } from "./headlights"
 
 /* What goes on along the ways: the car, and the animals. Both face along x as they are made. */
 
@@ -21,10 +20,16 @@ import { block, join, post } from "@/src/shared/render/shapes"
 const turnOf = (way: number) => (-way / TURN) * 2 * Math.PI
 /** How much of the way to where it is now something is drawn on, after so long. */
 const shareIn = (seconds: number) => 1 - Math.exp(-22 * seconds)
+/** The same for which way something is turned. */
+const turnedTo = (from: number, to: number, share: number) =>
+  from + turned(from, to) * share
 
 /** Old, brown with rust, and dark inside. */
 export const createCar = (material: Material) => {
   const group = new Group()
+  const body = new Group()
+  const lights = createHeadlights()
+  group.add(body, lights.group)
   const [rust, dark, glass] = [0x6e4632, 0x1c1a1e, 0x0b0d12]
   const wheels = [-1.25, 1.2].flatMap((x) =>
     [-0.86, 0.7].map((z) =>
@@ -47,63 +52,48 @@ export const createCar = (material: Material) => {
       ...([0.32, 0.16, 0x8a8078, 0.03] as const),
     ),
   ])
-  group.add(readyMesh(shape, material, "car", { casts: true }))
-  // Light in the middle, and none at the edge
-  const disc = new CircleGeometry(1, 28).rotateX(-Math.PI / 2)
-  const light = new Float32Array(disc.attributes.position.count * 3)
-  light.fill(1, 0, 3)
-  disc.setAttribute("color", new BufferAttribute(light, 3))
+  body.add(readyMesh(shape, material, "car", { casts: true }))
   const lampShape = new CircleGeometry(0.15, 12).rotateY(Math.PI / 2)
   const lampLook = new MeshBasicMaterial({ color: 0xfff2c8 })
   const backLook = new MeshBasicMaterial({ color: 0xff2a18 })
-  const beamLook = new MeshBasicMaterial({
-    ...{ transparent: true, depthWrite: false, blending: AdditiveBlending },
-    ...{ color: 0xe0b870, opacity: 0.42, vertexColors: true },
-  })
   for (const z of [-0.58, 0.58]) {
     const lamp = new Mesh(lampShape, lampLook)
     lamp.position.set(2.14, 0.62, z)
     const back = new Mesh(lampShape, backLook)
     back.position.set(-2.07, 0.62, z)
     back.rotation.y = Math.PI
-    // What each throws on the ground, brightest where both meet
-    for (const [far, long, wide] of [
-      [5, 3.4, 1.7],
-      [7.4, 6, 3],
-    ]) {
-      const beam = new Mesh(disc, beamLook)
-      beam.position.set(far, 0.06 + far / 1000, z * 1.4)
-      beam.scale.set(long, 1, wide)
-      beam.frustumCulled = false
-      group.add(beam)
-    }
-    group.add(lamp, back)
+    body.add(lamp, back)
   }
-  let at: Readonly<{ x: number; y: number }> | null = null
+  type Seen = Readonly<{ x: number; y: number; way: number; aim: number }>
+  let at: Seen | null = null
   return {
     group,
     show(state: SpotterState, seconds: number) {
       const { car } = state.hunt
       group.visible = car !== null
       if (!car) return void (at = null)
-      const from = at ?? car
+      const aims = car.stops?.aim ?? car.way
+      const from = at ?? { ...car, aim: aims }
       const share = shareIn(seconds)
       at = {
         x: from.x + (car.x - from.x) * share,
         y: from.y + (car.y - from.y) * share,
+        way: turnedTo(from.way, car.way, share),
+        aim: turnedTo(from.aim, aims, share),
       }
       const now = performance.now() / 1000
-      group.position.set(
+      body.position.set(
         at.x / TILE,
         0.02 + 0.02 * Math.sin(now * 23),
         at.y / TILE,
       )
-      group.rotation.y = turnOf(car.way) + 0.012 * Math.sin(now * 3)
-      group.updateMatrixWorld(true)
+      body.rotation.y = turnOf(at.way) + 0.012 * Math.sin(now * 3)
+      body.updateMatrixWorld(true)
+      lights.show(at, at.aim, state.yard.map)
     },
     dispose() {
-      for (const each of [shape, disc, lampShape, lampLook, backLook, beamLook])
-        each.dispose()
+      lights.dispose()
+      for (const each of [shape, lampShape, lampLook, backLook]) each.dispose()
     },
   }
 }
