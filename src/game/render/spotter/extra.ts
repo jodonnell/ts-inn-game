@@ -204,7 +204,7 @@ const createSlow = () => {
   const group = new Group()
   const shape = new SphereGeometry(1, 24, 16)
   const look = new MeshBasicMaterial({
-    ...{ color: 0x050308, transparent: true, depthWrite: false },
+    ...{ color: 0x050308, opacity: 0.6, transparent: true, depthWrite: false },
   })
   const lumps = [
     [0, 0.5, 0, 1.15],
@@ -213,16 +213,19 @@ const createSlow = () => {
     [0.1, 2.3, 0.05, 0.5],
   ].map(([x, y, z, size], i) => {
     const mesh = new Mesh(shape, look)
-    mesh.renderOrder = 2
     group.add(mesh)
     return { mesh, x, y, z, size, i }
   })
   // Paler than the night, and green, to be told from the smoke that lies there
   const clings = createPuffs(lumps.length * WISPS, 0x86c46a)
   clings.thicken(0.55)
-  // Over the smoke, and the lumps over that, which stay dark in the middle of it
+  // Over the smoke, and its body over that, which stays dark in the middle of it
   clings.mesh.renderOrder = 1
-  group.add(clings.mesh)
+  // Its body has no edges either, which only shows from as near as the walker is.
+  const body = createPuffs(lumps.length, 0x050308)
+  body.thicken(0.96)
+  body.mesh.renderOrder = 2
+  group.add(clings.mesh, body.mesh)
   let at: Point | null = null
   return {
     group,
@@ -233,8 +236,7 @@ const createSlow = () => {
       { isPilot, isShown }: Readonly<{ isPilot: boolean; isShown: boolean }>,
     ) {
       group.visible = (isPilot || isShown) && slow !== null
-      clings.mesh.visible = !isPilot
-      look.opacity = isPilot ? 0.6 : 0.78
+      clings.mesh.visible = body.mesh.visible = !isPilot
       if (!slow) return void (at = null)
       const share = at ? 1 - Math.exp(-9 * seconds) : 1
       const from = at ?? slow
@@ -248,6 +250,8 @@ const createSlow = () => {
         const sways = Math.sin(now * (1.3 + i * 0.4) + i * 2)
         mesh.position.set(x + sways * 0.18, y, z + sways * 0.1)
         mesh.scale.setScalar(size * (1 + 0.08 * Math.sin(now * 2.1 + i)))
+        mesh.visible = isPilot
+        body.put(i, mesh.position, size * 1.3)
         for (let n = 0; n < WISPS; n += 1) {
           const turn = (n / WISPS) * 2 * Math.PI + now * (0.5 + i * 0.13) + i
           const out = size * 0.62
@@ -263,6 +267,7 @@ const createSlow = () => {
     },
     dispose() {
       clings.dispose()
+      body.dispose()
       shape.dispose()
       look.dispose()
     },
