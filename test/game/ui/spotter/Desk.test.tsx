@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render } from "@testing-library/react"
 import { DRONE } from "@/src/game/sim/spotter/drone"
-import { NAMES } from "@/src/game/sim/spotter/places"
+import { GADGETS, NAMES } from "@/src/game/sim/spotter/places"
 import { BLOCKS } from "@/src/outside/town/sim/map/twisted"
 import { afterEach, expect, it } from "vitest"
 import type { SpotterState } from "@/src/game/sim/spotter/state"
@@ -79,6 +79,20 @@ it("says that one has to fly lower, where nothing can be searched or set off", (
   }
   expect(at(DRONE.reachesFrom)).not.toMatch(/lower/)
   expect(at(DRONE.reachesFrom + 1)).toMatch(/lower/)
+})
+
+it("tells setting something off from a search, and can't be pressed while that is on hold", () => {
+  const button = (more: Partial<DeskProps>) => {
+    cleanup()
+    return show(state, walker, more).querySelector<HTMLButtonElement>(".ring")!
+  }
+  const { id: gadget } = GADGETS[0]
+  const [{ id: spot }] = mapOf(state.yard.map).spots
+  expect(button({ spot }).matches(".sets-off")).toBe(false)
+  expect(button({ gadget }).matches(".sets-off")).toBe(true)
+  expect(button({ gadget }).disabled).toBe(false)
+  expect(button({ gadget, isHeld: true }).disabled).toBe(true)
+  expect(button({ spot, isHeld: true }).disabled).toBe(false)
 })
 
 it("marks the places with a clue on the map, for as long as the door is locked", () => {

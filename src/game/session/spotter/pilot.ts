@@ -25,6 +25,8 @@ export const createPilot = (
   base: InputSource,
   gamepad: Pick<InputDevice, "held">,
   page: EventTarget = window,
+  /** Whether nothing can be set off or searched just now: see pause.ts. */
+  isHeld: () => boolean = () => false,
 ): Pilot => {
   const held = new Set<string>()
   let rings = false
@@ -77,7 +79,7 @@ export const createPilot = (
       const { runs: _, interactPressed, ...input } = base.takeInput(told)
       void _
       const by = climbing()
-      const isRinging = rings || interactPressed
+      const isRinging = (rings || interactPressed) && !isHeld()
       const choice = says ?? input.choice
       rings = false
       says = null

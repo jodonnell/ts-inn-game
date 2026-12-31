@@ -47,7 +47,7 @@ const VITAL: readonly Thing[] = ["medicine", "battery", "fuel"]
 export const isVital = (each: LootId): boolean =>
   VITAL.some((what) => GOOD_FOR[each]?.[0] === what)
 
-type InReach = Readonly<
+export type InReach = Readonly<
   { spot: string; gadget?: undefined } | { gadget: string; spot?: undefined }
 >
 /** What the pilot would search or set off from there: whatever is nearest. */

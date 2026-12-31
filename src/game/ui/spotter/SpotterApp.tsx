@@ -37,6 +37,8 @@ export type SpotterPlaying = Readonly<{
   controls: RefugeControls
   /** Sets off what is by the drone. */
   setOff: () => void
+  /** Whether that waits for a moment, as one has just searched. */
+  isHeld: () => boolean
   /** Gives the code of the door. */
   say: (choice: string) => void
   again: () => void
@@ -71,6 +73,7 @@ type Shown = Readonly<{
   known: string
   /** In seconds */
   wait: number
+  isHeld: boolean
   air: number | null
   light: ShiftLight
   /** What the walker has left to throw. */
@@ -106,9 +109,8 @@ const restsOf = (lock: Lock | null, now: number) =>
       )
 
 const createShown = (
-  now: () => SpotterState,
+  { now, helper, isHeld }: Pick<SpotterPlaying, "now" | "helper" | "isHeld">,
   id: string,
-  helper: SpotterPlaying["helper"],
 ) => {
   let last: Shown | null = null
   return (): Shown => {
@@ -140,6 +142,7 @@ const createShown = (
           ? newsOf(hunt.lock, state.step - refuge.since)
           : null,
       rests: restsOf(hunt.lock, state.step),
+      isHeld: isHeld(),
       lies: Math.ceil(liesFor(hunt.drone) / STEPS_PER_SECOND),
       wait: gadget ? Math.ceil(restsFor(state, gadget) / STEPS_PER_SECOND) : 0,
     }
@@ -154,13 +157,13 @@ const createShown = (
 }
 
 export const SpotterApp = ({
-  playing: { yard, now, watch, controls, setOff, say, again, helper },
+  playing: { yard, now, watch, controls, setOff, isHeld, say, again, helper },
 }: Readonly<{ playing: SpotterPlaying }>) => {
   const words = useMemo(() => createWords("en"), [])
   const { pictures, playerId } = yard
   const getShown = useMemo(
-    () => createShown(now, playerId, helper),
-    [now, playerId, helper],
+    () => createShown({ now, helper, isHeld }, playerId),
+    [now, playerId, helper, isHeld],
   )
   /** The diner as this player has it. */
   const own = useMemo(() => () => asOne(now(), playerId), [now, playerId])
@@ -173,6 +176,7 @@ export const SpotterApp = ({
         <>
           <Desk
             {...{ pictures, now, high, air, light, gadget, spot, wait, lies }}
+            isHeld={desk.isHeld}
             setOff={setOff}
             send={helper?.send}
           />
