@@ -146,6 +146,9 @@ const Key = ({ name, does }: Readonly<{ name: string; does: string }>) => (
   </span>
 )
 
+/** The longest name that the window has room for. In a narrow one that takes two lines. */
+const LONGEST = "Ambrose's best nail gun"
+
 /** What is under the mark, with room for whatever is said of any thing, so that nothing moves. */
 const About = ({
   marked,
@@ -162,6 +165,7 @@ const About = ({
       {LOOT.map((what) => (
         <i key={what} aria-hidden="true" data-name={text.loot[what]} />
       ))}
+      <i aria-hidden="true" data-name={LONGEST} />
     </div>
     <div>
       <p>
