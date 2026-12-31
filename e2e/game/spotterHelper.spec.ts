@@ -1,6 +1,8 @@
 import { expect, type Locator, type Page } from "@playwright/test"
 import { inTown } from "@/src/game/sim/refuge/places"
 import { beginSpotter } from "@/src/game/sim/spotter/begin"
+import type { SpotterState } from "@/src/game/sim/spotter/state"
+import { goOutThere } from "@/src/game/sim/spotter/trip"
 import { REFUGE } from "@/src/outside/town/sim/map/refuge"
 import { STATION } from "@/src/outside/town/sim/map/twisted"
 import type { Point } from "@/src/shared/sim/places"
@@ -8,20 +10,22 @@ import { test } from "../helpers/drawing"
 
 /* The game in which one walks and the other watches, for one alone: a helper does the other job. */
 
+/** The game for one, going on from there. */
+const openFrom = async (page: Page, from: SpotterState) => {
+  await page.addInitScript((state) => {
+    window.__spotterTestBegin = () => state
+  }, from)
+  await page.goto("/?event=spotter&e2e=1&helper=1")
+  await page.waitForFunction(() => window.__spotterTestApi)
+}
+
 /** The player right there in the diner, of which this is in tiles of the plan. */
 const openAt = async (page: Page, spot: Point) => {
   const begun = beginSpotter({ seed: 7, players: ["p1", "p2"] })
   const { yard } = begun
   const p1 = { ...yard.fighters.p1, ...inTown(yard.map, spot) }
   const fighters = { ...yard.fighters, p1 }
-  await page.addInitScript(
-    (state) => {
-      window.__spotterTestBegin = () => state
-    },
-    { ...begun, yard: { ...yard, fighters } },
-  )
-  await page.goto("/?event=spotter&e2e=1&helper=1")
-  await page.waitForFunction(() => window.__spotterTestApi)
+  await openFrom(page, { ...begun, yard: { ...yard, fighters } })
 }
 const walker = (page: Page) =>
   page.evaluate(() => window.__spotterTestApi!.getState().yard.fighters.p2)
@@ -87,6 +91,20 @@ for (const size of [
     const says = await boxOf(page.getByRole("status", { name: "Your helper" }))
     expect(news.y).toBeGreaterThanOrEqual(says.y + says.height)
   })
+
+test("nothing is written over it that one has fallen", async ({ page }) => {
+  const begun = beginSpotter({ seed: 7, players: ["p1", "p2"] })
+  const { yard, hunt, ...out } = goOutThere(begun, "p1")
+  // What is said of an open door stays.
+  const lock = { ...hunt.lock!, isOpen: true }
+  const phase = { kind: "lost", since: Number.MAX_SAFE_INTEGER } as const
+  await openFrom(page, {
+    ...{ ...out, hunt: { ...hunt, lock } },
+    yard: { ...yard, phase },
+  })
+  await expect(page.getByText("You have been checked out")).toBeVisible()
+  await expect(page.getByText("The diner is open.")).toHaveCount(0)
+})
 
 test("it is what the plain address opens, with a way to the inn", async ({
   page,
