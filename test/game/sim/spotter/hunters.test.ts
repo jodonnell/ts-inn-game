@@ -181,6 +181,18 @@ describe("the others", () => {
     expect(been.size).toBeGreaterThan(0)
   })
 
+  it("always have another crossing to go to, wherever the walker is", () => {
+    const { yard } = begun
+    // Between two crossings, as after the drone, and the walker far off at the side
+    for (const { x, y } of CROSSINGS.filter((each) => each.y > 100 * TILE)) {
+      const at = { x: x + (x < 70 * TILE ? 21 : -21) * TILE, y }
+      const p1 = { ...yard.fighters.p1, x: at.x, y: 11 * TILE }
+      const foes = { eyes: hunterAt("eyes", at, 0, 0) }
+      const next = roaming({ ...yard, foes, fighters: { p1 } }, 0)
+      expect(farBetween(next.foes.eyes.mind!.at!, at)).toBeGreaterThan(TILE)
+    }
+  })
+
   it("have woods that are neither lanes nor places", () => {
     for (const each of CROSSINGS) {
       expect(isOnLane(each)).toBe(true)

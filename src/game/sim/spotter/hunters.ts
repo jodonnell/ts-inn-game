@@ -80,7 +80,15 @@ const goalOf = (
   const others = all.filter(
     (each) => farBetween(each, from) > NEXT / 4 && isAbout(each),
   )
-  return others[chance(yard.seed, `${id} goes`, now, others.length)] ?? from
+  if (others.length > 0)
+    return others[chance(yard.seed, `${id} goes`, now, others.length)]
+  // None is near enough to the walker: whichever is the nearest.
+  const [next] = all
+    .filter((each) => farBetween(each, from) > NEXT / 4)
+    .toSorted(
+      (one, other) => farBetween(one, walker) - farBetween(other, walker),
+    )
+  return next ?? from
 }
 
 /** Those who know of nobody have somewhere to go. */
