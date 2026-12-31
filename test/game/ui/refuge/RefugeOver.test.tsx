@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react"
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { cleanup, fireEvent, render, screen } from "@testing-library/react"
+import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest"
 import { inTown } from "@/src/game/sim/refuge/places"
 import { STATION } from "@/src/outside/town/sim/map/twisted"
 import { talkOf } from "@/src/game/sim/refuge/talk"
@@ -104,5 +104,55 @@ describe("the cot", () => {
   it("says nothing of a friend to who is alone, nor of what is done", () => {
     show(lying({ bag: begun.refuge.bag }))
     expect(window()).not.toMatch(/both|friend|asked for/)
+  })
+})
+
+describe("Escape in a talk", () => {
+  const warm = withRefuge(home, {
+    ate: true,
+    talk: { with: "fire", line: "fire.warm" },
+  })
+  const press = (init: KeyboardEventInit = {}) =>
+    fireEvent.keyDown(document.body, { key: "Escape", ...init })
+  /** What else would hear of it, such as the menu. */
+  const listen = () => {
+    const heard = vi.fn()
+    window.addEventListener("keydown", heard)
+    onTestFinished(() => window.removeEventListener("keydown", heard))
+    return heard
+  }
+
+  it("goes the way out that is there, and opens nothing else", () => {
+    const { choose } = show(warm)
+    const heard = listen()
+    press()
+    expect(choose).toHaveBeenCalledExactlyOnceWith("bye")
+    expect(heard).not.toHaveBeenCalled()
+  })
+
+  it("does nothing more while it is held down", () => {
+    const { choose } = show(warm)
+    press({ repeat: true })
+    expect(choose).not.toHaveBeenCalled()
+  })
+
+  it("is left to a menu that is open over it", () => {
+    const { choose } = show(warm)
+    const menu = document.createElement("div")
+    menu.setAttribute("aria-modal", "true")
+    document.body.append(menu)
+    onTestFinished(() => menu.remove())
+    const heard = listen()
+    press()
+    expect(choose).not.toHaveBeenCalled()
+    expect(heard).toHaveBeenCalled()
+  })
+
+  it("is left to others while nobody talks", () => {
+    const { choose } = show(home)
+    const heard = listen()
+    press()
+    expect(choose).not.toHaveBeenCalled()
+    expect(heard).toHaveBeenCalled()
   })
 })

@@ -114,6 +114,24 @@ const Answers = ({
   )
 }
 
+/** Escape goes the way out of a talk, and no menu hears of that press. One that is open already has it first. */
+const useWayOut = ({ choices }: Said, choose: Answering["choose"]) => {
+  const canLeave = choices.includes("bye")
+  useEffect(() => {
+    if (!canLeave) return
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || event.isComposing) return
+      if (document.querySelector('[aria-modal="true"]')) return
+      event.preventDefault()
+      event.stopImmediatePropagation()
+      if (!event.repeat) choose("bye")
+    }
+    // Before the menu, which listens there too
+    window.addEventListener("keydown", onKey, true)
+    return () => window.removeEventListener("keydown", onKey, true)
+  }, [canLeave, choose])
+}
+
 type NeedsProps = Readonly<{ refuge: Refuge; friendAte?: boolean }>
 
 /** What can't be done any more once one lies down, for both of them. */
@@ -138,6 +156,7 @@ const TalkWindow = ({
   friendAte,
 }: NeedsProps & Readonly<{ said: Said; controls: Answering }>) => {
   const { with: who, line } = said
+  useWayOut(said, controls.choose)
   const name = who in NAMES ? NAMES[who as keyof typeof NAMES] : null
   return (
     <section className="refuge-talk" aria-label={name ?? TEXT.prompt[who]}>
