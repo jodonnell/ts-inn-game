@@ -337,6 +337,58 @@ describe("a helper who flies", () => {
   })
 })
 
+describe("what a helper who flies has found", () => {
+  const helper = createHelper("p2")
+  const start = alone(beginOut())
+  const night = start.town!.night!
+  const wishes = { ...start.refuge.wishes }
+  wishes.son = { ...wishes.son, wants: "medicine", met: false }
+  wishes.cook = { ...wishes.cook, wants: "food", met: false }
+  wishes.mother = { ...wishes.mother, met: true }
+  wishes.mechanic = { ...wishes.mechanic, met: true }
+  const p1 = { ...start.yard.fighters.p1, ...CROSSINGS[0] }
+  const spots = mapOf(start.yard.map)
+    .spots.filter((spot) => blockAt(start.yard.map, middleOf(spot)) > 0)
+    .toSorted(
+      (one, other) =>
+        farBetween(p1, middleOf(one)) - farBetween(p1, middleOf(other)),
+    )
+  const [near, far] = [spots[0], spots.at(-1)!]
+  /** That is known to lie near and far, with this in the pack. */
+  const says = (first: LootId, last: LootId, pack: readonly LootId[] = []) =>
+    helper.says({
+      ...start,
+      yard: { ...start.yard, fighters: { p1 } },
+      refuge: { ...start.refuge, wishes },
+      town: {
+        ...start.town!,
+        night: {
+          ...night,
+          lies: { ...night.lies, [near.id]: [first], [far.id]: [last] },
+          packs: { p1: packOf(pack, 24) },
+        },
+      },
+      hunt: {
+        ...start.hunt,
+        known: {
+          [near.id]: { shown: 1, took: 0 },
+          [far.id]: { shown: 1, took: 0 },
+        },
+      },
+    })
+
+  it("is told with the medicine first, unless all else is much nearer", () => {
+    expect(says("medicine", "tins")).toMatchObject({ what: "medicine" })
+    expect(says("tins", "medicine")).toMatchObject({ what: "tins" })
+  })
+
+  it("is no more of what the walker has enough of already", () => {
+    const next = says("medicine", "tins", ["medicine"])
+    expect(next).toMatchObject({ line: "found", what: "tins" })
+    expect(says("medicine", "medicine", ["medicine"])?.line).not.toBe("found")
+  })
+})
+
 describe("a helper who flies, and the door", () => {
   const boardsOf = (state: SpotterState, isRead: boolean): SpotterState => {
     const lock = state.hunt.lock!

@@ -30,6 +30,7 @@ import { middleOf, type Point } from "@/src/shared/sim/places"
 import { carIn, isInItsWay } from "@/src/game/sim/spotter/ways"
 import { farHome, unread } from "./homeward"
 import type { Says } from "./state"
+import { stillWanted } from "./wanted"
 
 /*
  * A helper who flies the drone while the player walks. They look into what is near the walker,
@@ -52,6 +53,8 @@ const [EACH_TILE, SPARE] = [7.5, 600]
 const [HIGH, LOW] = [430, 380]
 /** So near is as good as there, along each axis. */
 const THERE = 1.2 * TILE
+/** Of two things they name that which is nearer, but all that isn't vital as if it were so many times as far. */
+const PASSES = 2.5
 /** They give the code at one of every so many steps. */
 const THINKS = 160
 /** It asks for something every so many steps. */
@@ -240,20 +243,23 @@ export const saysOfFlight = (state: SpotterState): Says => {
   if (isTimeForHome(state, home)) return goHome
   const [found] = mapOf(state.yard.map)
     .spots.flatMap((spot) => {
-      const needed = neededIn(state, spot.id)
+      const needed = stillWanted(
+        ...([state, walkerOf(state), neededIn(state, spot.id)] as const),
+      )
       const what = needed.find(isVital) ?? needed[0]
       const at = middleOf(spot)
       return what === undefined
         ? []
-        : [{ what, at, far: farBetween(at, walker) }]
+        : [
+            {
+              what,
+              at,
+              far: farBetween(at, walker) * (isVital(what) ? 1 : PASSES),
+            },
+          ]
     })
-    .toSorted(
-      (one, other) =>
-        Number(isVital(other.what)) - Number(isVital(one.what)) ||
-        one.far - other.far,
-    )
-  if (hasFound(state) && !(found && isVital(found.what))) return goHome
-  if (!found) return { line: "looks" }
+    .toSorted((one, other) => one.far - other.far)
+  if (!found) return hasFound(state) ? goHome : { line: "looks" }
   const { what, at } = found
   return { line: "found", what, at, block: blockAt(state.yard.map, at) }
 }

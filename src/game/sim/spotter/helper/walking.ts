@@ -1,6 +1,3 @@
-import { GOOD_FOR } from "@/src/game/sim/refuge/numbers"
-import type { Thing } from "@/src/game/sim/refuge/state"
-import { wantedOf as askedOf } from "@/src/game/sim/refuge/wishes"
 import { isVital, neededIn, seenIn } from "@/src/game/sim/spotter/scouting"
 import { DRONE, isDown } from "@/src/game/sim/spotter/drone"
 import { isLocked } from "@/src/game/sim/spotter/lock"
@@ -37,6 +34,7 @@ import { NO_INPUT } from "@/src/shared/sim/input"
 import { middleOf, type Point } from "@/src/shared/sim/places"
 import { farHome, unread } from "./homeward"
 import type { Order, Says } from "./state"
+import { stillWanted } from "./wanted"
 
 /*
  * A helper who walks while the player flies. They go where they are sent, and else for what the
@@ -107,25 +105,6 @@ const besideOf = (map: TownMap, { x, y, width, height }: Spot): Point => {
   return (
     all.find((at) => isFree(at) && isWide(at)) ?? all.find(isFree) ?? all[0]
   )
-}
-
-/** What this one would still take along of that: as much as the others asked for. */
-const wantedOf = (
-  { refuge, town }: SpotterState,
-  id: string,
-  all: readonly LootId[],
-): readonly LootId[] => {
-  const carried = whatIn(town!.night!.packs[id] ?? [])
-  const has = (thing: Thing) =>
-    carried.reduce((sum, each) => {
-      const [what, many] = GOOD_FOR[each] ?? []
-      return what === thing ? sum + many! : sum
-    }, 0)
-  const asked = askedOf(refuge)
-  return all.filter((each) => {
-    const [what] = GOOD_FOR[each] ?? []
-    return what !== undefined && has(what) < (asked[what] ?? 0)
-  })
 }
 
 /** What the drone shows them of what they can't see, and how far they keep from it. */
@@ -227,7 +206,7 @@ export const createWalker = (id: string) => {
     // They leave what they know to have nothing for them.
     const isWorth = (spot: Spot) => {
       const seen = seenIn(state, spot.id)
-      return !seen?.isDone || wantedOf(state, id, seen.what).length > 0
+      return !seen?.isDone || stillWanted(state, id, seen.what).length > 0
     }
     if (sent && sent !== "home") {
       const to = sentTo(state, sent)
@@ -238,16 +217,17 @@ export const createWalker = (id: string) => {
       )
     }
     const told = left.filter(
-      (spot) => wantedOf(state, id, neededIn(state, spot.id)).length > 0,
+      (spot) => stillWanted(state, id, neededIn(state, spot.id)).length > 0,
     )
     const vital = told.filter((spot) =>
-      wantedOf(state, id, neededIn(state, spot.id)).some(isVital),
+      stillWanted(state, id, neededIn(state, spot.id)).some(isVital),
     )
     return nearest(vital) ?? nearest(told)
   }
 
   /** They have all that they came for. */
-  const isLaden = (state: SpotterState) => wantedOf(state, id, ANY).length === 0
+  const isLaden = (state: SpotterState) =>
+    stillWanted(state, id, ANY).length === 0
   const mustGo = (state: SpotterState, own: Fighter, home: Point) =>
     outdoorsLeft(state.town!.night!, id) <
     (farHome(state, own, home) / TILE) * EACH_TILE + SPARE
@@ -280,7 +260,7 @@ export const createWalker = (id: string) => {
     goesFor = spot?.id ?? null
     if (spot) {
       const block = blockAt(map, middleOf(spot))
-      const [what] = wantedOf(state, id, neededIn(state, spot.id))
+      const [what] = stillWanted(state, id, neededIn(state, spot.id))
       const line = what ? "fetches" : "searches"
       const says = { line, block, ...(what && { what }) } as const
       return { at: besideOf(town, spot), spot, says }
@@ -296,7 +276,7 @@ export const createWalker = (id: string) => {
     const all = night.lies[open] ?? []
     const shown = night.uncovered[open]?.shown ?? 0
     const seen = all.slice(0, shown).filter((each) => each !== null)
-    const wanted = wantedOf(state, id, seen)
+    const wanted = stillWanted(state, id, seen)
     const what = wanted.find(isVital) ?? wanted[0]
     if (what !== undefined) {
       if (hasRoomFor(night, id, what)) return `take ${all.indexOf(what)}`
