@@ -12,7 +12,7 @@ import type { Foe } from "@/src/outside/combat/sim/yard/state"
 import type { Bag } from "@/src/outside/town/sim/state"
 import { beginStreet, type Street } from "@/src/outside/town/sim/stepStreet"
 import { mapOf, TOWN } from "@/src/outside/town/sim/theMap"
-import { placeNameOf, streetHudOf } from "@/src/outside/town/ui/townHud"
+import { placeNameOf, streetHudOf, tipOf } from "@/src/outside/town/ui/townHud"
 import { siphonedShare } from "@/src/outside/town/ui/StreetHud"
 import { TOWN_WORDS, townWordsOf } from "@/src/outside/town/ui/townWords"
 import {
@@ -93,6 +93,45 @@ const bag: Bag = {
   ...{ x: 40 * TILE, y: 12 * TILE, owner: "ann" },
   ...{ what: ["wood"], foes: [] },
 }
+
+describe("what one is told of the keys when it is of use", () => {
+  const ann = out().yard.fighters.ann
+  /** Somebody right beside them who is at that. */
+  const beside = (mood: "hunts" | "chases", street = out()): Street => {
+    const at = { x: ann.x + 3 * TILE, y: ann.y }
+    const foe = hunterOf("clay", at, 0, 0)
+    const mind = { ...foe.mind!, mood, saw: 0 } as const
+    const foes = { one: { ...foe, mind } as Foe }
+    return { ...street, yard: { ...street.yard, foes } }
+  }
+  const tip = (street: Street, step = 0, nights = 1, isSeen = true) =>
+    tipOf(
+      street.yard,
+      { nights, night: street.night },
+      step,
+      "ann",
+      () => isSeen,
+    )
+  const LATER = 60 * 20
+
+  it("is how to walk as one comes out for the first time, and not for long", () => {
+    expect(tip(out())).toBe("walk")
+    expect(tip(out(), LATER)).toBeNull()
+    expect(tip(out(), 0, 2)).toBeNull()
+  })
+
+  it("is how to shoot once somebody comes for them, until they have", () => {
+    expect(tip(beside("chases"), LATER)).toBe("shoot")
+    expect(tip(beside("chases"))).toBe("shoot")
+    expect(tip(beside("hunts"), LATER)).toBeNull()
+    const knows = withFighter(beside("chases"), { fired: 1 })
+    expect(tip(knows, LATER)).toBeNull()
+  })
+
+  it("doesn't give away who isn't seen", () => {
+    expect(tip(beside("chases"), LATER, 1, false)).toBeNull()
+  })
+})
 
 describe("what is over the street", () => {
   // One that somebody can stand before, to the south of it

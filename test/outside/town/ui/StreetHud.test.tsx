@@ -142,6 +142,10 @@ describe("on a trip that isn't for the inn", () => {
   const trip: NonNullable<StreetPlaying["trip"]> = {
     uses: { ...text.uses, silver: "shiny, and that is all" },
     toCome: (many) => `${many} to come`,
+    tips: {
+      walk: [{ keys: "WASD", does: "to walk" }],
+      shoot: [{ keys: "Left button", does: "to shoot" }],
+    },
   }
   const outOn = (state: StreetState) => mount(state, undefined, undefined, trip)
 
@@ -169,6 +173,24 @@ describe("on a trip that isn't for the inn", () => {
     mount(shows(1))
     expect(thing(text.loot[first!])).not.toBeNull()
     expect(told()).toBeUndefined()
+  })
+
+  it("tells only of the keys that are of use now, and not of all", () => {
+    const keys = () => document.querySelector(".yard-keys")
+    const begun = () => {
+      const pictures = createPictures<StreetPicture>()
+      pictures.show({ ...pictureOf(out()), now: 0 })
+      return pictures
+    }
+    mount(out(), begun())
+    expect(keys()).not.toBeNull()
+    expect(screen.queryByText(text.goHome)).not.toBeNull()
+    cleanup()
+    mount(out(), begun(), undefined, trip)
+    expect(keys()).toBeNull()
+    expect(screen.queryByText(text.goHome)).toBeNull()
+    expect(screen.getByText(/to walk/)).toBeDefined()
+    expect(screen.queryByText(/to shoot/)).toBeNull()
   })
 
   it("has one clock, and not the time of day as well", () => {

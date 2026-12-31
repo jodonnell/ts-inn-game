@@ -17,6 +17,7 @@ import {
   type Clock,
   type Hint,
   type StreetHud as StreetHudState,
+  type Tip,
 } from "./townHud"
 import {
   TOWN_WORDS,
@@ -33,7 +34,7 @@ const UNITS = 3200
 const WRITTEN = [
   ...[".yard-own", ".open-menu", ".yard-last", ".yard-says > *"],
   ...[".town-says > *", ".town-prompt", ".town-search"],
-  ...[".town-new > *", ".raid-hotbar", ".town-clock"],
+  ...[".town-new > *", ".town-tip", ".raid-hotbar", ".town-clock"],
 ].join()
 
 /**
@@ -197,6 +198,7 @@ export const StreetHud = ({
   pocket,
   isHomeUnmarked,
   trip,
+  tip = null,
 }: Readonly<{
   locale: Locale
   hud: StreetHudState
@@ -205,6 +207,7 @@ export const StreetHud = ({
   pocket: Pocket | undefined
   isHomeUnmarked?: boolean
   trip?: TripWords
+  tip?: Tip | null
 }>) => {
   const text = townWordsOf(locale, pictures.latest()?.town?.map)
   const writtenRef = useRef<readonly Box[]>([])
@@ -253,7 +256,16 @@ export const StreetHud = ({
       {hud.open && pocket && (
         <SearchWindow {...{ open: hud.open, text, pocket, trip }} />
       )}
-      {hud.isNew && !hud.open && !hud.prompt && (
+      {trip && tip && !hud.open && !hud.prompt && (
+        <p className="town-tip" aria-live="polite">
+          {trip.tips[tip].map(({ does, ...keys }) => (
+            <span key={does}>
+              <Keys {...keys} /> {does}
+            </span>
+          ))}
+        </p>
+      )}
+      {!trip && hud.isNew && !hud.open && !hud.prompt && (
         <div className="town-new">
           <p>{text.goHome}</p>
           <dl className="yard-keys">

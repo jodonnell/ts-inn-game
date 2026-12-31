@@ -28,4 +28,15 @@ export const TRIP: TripWords = {
     ]),
   ) as TripWords["uses"],
   toCome: (many) => `Still looking: ${many} more to come`,
+  tips: {
+    walk: [
+      { keys: "WASD", pad: "L", does: "walk" },
+      { keys: "Shift", pad: "LS", does: "run" },
+      { keys: "Mouse", pad: "R", does: "look" },
+    ],
+    shoot: [
+      { keys: "Left button", pad: "RT", does: "shoot" },
+      { keys: "Space", pad: "B", does: "roll" },
+    ],
+  },
 }
