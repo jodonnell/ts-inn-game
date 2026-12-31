@@ -1,3 +1,4 @@
+import "./sheets"
 import type { ComponentProps } from "react"
 import { createRoot } from "react-dom/client"
 import { SpotterApp, type SpotterPlaying } from "./SpotterApp"
