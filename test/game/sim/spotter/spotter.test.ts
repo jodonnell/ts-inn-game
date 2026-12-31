@@ -99,6 +99,20 @@ describe("a round for one who walks and one who watches", () => {
     }
   })
 
+  it("has whom one looks at answer, where two are as near", () => {
+    const state = begin()
+    /** They go up to the boy's bed from beside his mother, and look that way. */
+    const withTurnTo = (moveX: 1 | -1) => {
+      let next = at(state, personAt(state, "mother"))
+      for (let i = 0; i < 30; i += 1)
+        next = step(next, { [WALKER]: { moveX: 1 } })
+      next = step(next, { [WALKER]: { moveX } })
+      return step(next, { [WALKER]: { interactPressed: true } })
+    }
+    expect(heardBy(withTurnTo(1), WALKER)?.with).toBe("son")
+    expect(heardBy(withTurnTo(-1), WALKER)?.with).toBe("mother")
+  })
+
   it("lets each talk to somebody, and answer for themselves alone", () => {
     const one = asks(begin(), personAt(begin(), "mother"))
     const both = asks(one, personAt(one, "cook"), PILOT)

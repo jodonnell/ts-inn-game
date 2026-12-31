@@ -1,3 +1,4 @@
+import { along, farBetween } from "@/src/outside/combat/sim/yard/geometry"
 import { REFUGE } from "@/src/outside/town/sim/map/refuge"
 import { STATION } from "@/src/outside/town/sim/map/twisted"
 import { isMakeId, makesAt, withMade } from "./making"
@@ -236,7 +237,10 @@ export const talkOf = (refuge: Refuge): Said | null => {
   }
 }
 
-/** Whom or what one is near enough to. */
+/** So far before them somebody looks for whom they mean. */
+const AHEAD = 0.6 * 3200
+
+/** Whom or what one is near enough to, and of two rather whom one looks at. */
 export const nearOf = ({ yard, refuge, players }: RefugeState): With | null => {
   if (refuge.phase !== "leaving" && refuge.phase !== "evening") return null
   const own = yard.fighters[players[0].id]
@@ -257,13 +261,14 @@ export const nearOf = ({ yard, refuge, players }: RefugeState): With | null => {
       ] as const
     ).map(([what, at]) => [what, inTown(yard.map, at)] as const),
   ]
+  const by = along(own.way, AHEAD)
+  const before = { x: own.x + by.x, y: own.y + by.y }
   const [near] = places
     .map(([what, at]) => ({
-      what,
-      far: Math.hypot(own.x - at.x, own.y - at.y),
+      ...{ what, far: farBetween(own, at), off: farBetween(before, at) },
     }))
     .filter(({ far }) => far <= REACH)
-    .toSorted((one, other) => one.far - other.far)
+    .toSorted((one, other) => one.off - other.off)
   return near?.what ?? null
 }
 
