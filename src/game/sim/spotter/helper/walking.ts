@@ -1,5 +1,6 @@
 import { GOOD_FOR } from "@/src/game/sim/refuge/numbers"
 import type { Thing } from "@/src/game/sim/refuge/state"
+import { wantedOf as askedOf } from "@/src/game/sim/refuge/wishes"
 import { isVital, neededIn, seenIn } from "@/src/game/sim/spotter/scouting"
 import { DRONE, isDown } from "@/src/game/sim/spotter/drone"
 import { boardAt, isLocked } from "@/src/game/sim/spotter/lock"
@@ -71,10 +72,11 @@ const [CLOSE, ABOUT] = [6 * TILE, 9 * TILE]
 /** They aim no better than this. */
 const OFF = 60
 
-/** So much of each is enough for one trip. */
-const ENOUGH: Partial<Record<Thing, number>> = {
-  ...{ medicine: 1, food: 2, wood: 1, metal: 2, battery: 1, fuel: 1 },
-}
+/** One of each that somebody could ask for */
+const ANY: readonly LootId[] = [
+  ...(["medicine", "battery", "tins", "wood"] as const),
+  ...(["metal", "littleFuel", "coffee"] as const),
+]
 
 /** Where one can stand to search something. */
 const besideOf = (map: TownMap, { x, y, width, height }: Spot): Point => {
@@ -92,7 +94,7 @@ const besideOf = (map: TownMap, { x, y, width, height }: Spot): Point => {
   return all.find(isFree) ?? all[0]
 }
 
-/** What this one would still take along of that. */
+/** What this one would still take along of that: as much as the others asked for. */
 const wantedOf = (
   { refuge, town }: SpotterState,
   id: string,
@@ -104,13 +106,10 @@ const wantedOf = (
       const [what, many] = GOOD_FOR[each] ?? []
       return what === thing ? sum + many! : sum
     }, 0)
-  const hasPower = has("battery") + has("fuel") > 0 || has("metal") >= 2
+  const asked = askedOf(refuge)
   return all.filter((each) => {
     const [what] = GOOD_FOR[each] ?? []
-    if (!what || has(what) >= (ENOUGH[what] ?? 0)) return false
-    if (what === "medicine") return refuge.people.son.alive
-    const isPower = what === "battery" || what === "fuel" || what === "metal"
-    return !isPower || (refuge.machine === "dead" && !hasPower)
+    return what !== undefined && has(what) < (asked[what] ?? 0)
   })
 }
 
@@ -203,8 +202,7 @@ export const createWalker = (id: string) => {
   }
 
   /** They have all that they came for. */
-  const isLaden = (state: SpotterState) =>
-    wantedOf(state, id, ["medicine", "battery", "tins", "wood"]).length === 0
+  const isLaden = (state: SpotterState) => wantedOf(state, id, ANY).length === 0
   /** What of that is painted they still have to read, the nearest first. */
   const unread = (state: SpotterState, own: Fighter) =>
     isLocked(state)

@@ -1,5 +1,6 @@
 import { GOOD_FOR } from "@/src/game/sim/refuge/numbers"
 import type { Thing } from "@/src/game/sim/refuge/state"
+import { wantedOf } from "@/src/game/sim/refuge/wishes"
 import { farBetween } from "@/src/outside/combat/sim/yard/geometry"
 import { FOUND } from "@/src/outside/town/sim/gives"
 import { NIGHT } from "@/src/outside/town/sim/numbers"
@@ -34,15 +35,10 @@ export const neededIn = (
   state: SpotterState,
   id: string,
 ): readonly LootId[] => {
-  const { people, dosed, warm, machine } = state.refuge
-  const needs: readonly Thing[] = [
-    ...(["food", "wood"] as const),
-    ...(people.son.alive && !dosed && !warm ? (["medicine"] as const) : []),
-    ...(machine === "dead" ? (["battery", "fuel", "metal"] as const) : []),
-  ]
+  const wanted = wantedOf(state.refuge)
   return (seenIn(state, id)?.what ?? []).filter((each) => {
     const [what] = GOOD_FOR[each] ?? []
-    return what !== undefined && needs.includes(what)
+    return what !== undefined && wanted[what] !== undefined
   })
 }
 

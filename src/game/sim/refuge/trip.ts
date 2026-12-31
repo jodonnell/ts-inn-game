@@ -69,6 +69,8 @@ export const homeFrom = <S extends RefugeState>(
   ) as Refuge["people"]
   const { rounds: _, ...others } = refuge
   void _
+  // Where one goes out for longer, what it ran on is used up by now.
+  const isStill = refuge.wishes !== undefined && refuge.machine === "tonight"
   return {
     ...state,
     yard: atHome(
@@ -78,6 +80,7 @@ export const homeFrom = <S extends RefugeState>(
     town: rest,
     refuge: {
       ...{ ...others, phase: "evening", since: step, bag, people, ate: false },
+      ...(isStill && { machine: "dead" as const }),
       pack: pack.filter(({ what }) => isKept(what)),
       ...(isUp ? { rounds: roundsOf(yard.fighters[id]) } : { fell: true }),
     },

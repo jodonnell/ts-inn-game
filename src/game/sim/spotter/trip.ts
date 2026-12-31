@@ -4,9 +4,16 @@ import { goOutside, homeFrom } from "@/src/game/sim/refuge/trip"
 import { kitOf } from "@/src/outside/combat/sim/raid/kit"
 import { freshFighter } from "@/src/outside/combat/sim/yard/create"
 import type { Fighter } from "@/src/outside/combat/sim/yard/state"
-import { STATION } from "@/src/outside/town/sim/map/twisted"
+import { blockAt, STATION } from "@/src/outside/town/sim/map/twisted"
 import { mapOf } from "@/src/outside/town/sim/theMap"
-import type { Refuge } from "@/src/game/sim/refuge/state"
+import type { Refuge, Thing } from "@/src/game/sim/refuge/state"
+import { GOOD_FOR } from "@/src/game/sim/refuge/numbers"
+import { wantedOf } from "@/src/game/sim/refuge/wishes"
+import { chance } from "@/src/outside/combat/sim/yard/chance"
+import { isArm } from "@/src/outside/town/sim/arming"
+import type { LootId } from "@/src/outside/town/sim/place"
+import type { Night } from "@/src/outside/town/sim/state"
+import { middleOf } from "@/src/shared/sim/places"
 import { beginDrone } from "./drone"
 import { freshLock } from "./lock"
 import { HUNT } from "./numbers"
@@ -50,6 +57,44 @@ const outfittedBy = (walker: Fighter, refuge: Refuge): Fighter => {
   return { ...walker, hearts, gear, found }
 }
 
+/** Where to look for each, if nothing else in the town is of that. */
+const PUTS: Readonly<Partial<Record<Thing, LootId>>> = {
+  ...{ food: "tins", medicine: "medicine", battery: "battery" },
+  ...{ metal: "metal", fuel: "littleFuel", wood: "wood", treat: "book" },
+}
+
+/** With all in it that somebody asked for: in place of what is of no use to anybody. */
+const withWanted = (
+  lies: Night["lies"],
+  { yard, refuge }: Pick<SpotterState, "yard" | "refuge">,
+): Night["lies"] => {
+  const all: Record<string, readonly (LootId | null)[]> = { ...lies }
+  const away = mapOf(yard.map).spots.filter(
+    (spot) => all[spot.id] && blockAt(yard.map, middleOf(spot)) !== 0,
+  )
+  for (const [thing, many] of Object.entries(wantedOf(refuge))) {
+    const what = PUTS[thing as Thing]!
+    const has = Object.values(all)
+      .flat()
+      .reduce((sum, each) => {
+        const [is, gives] = (each && GOOD_FOR[each]) || []
+        return is === thing ? sum + gives! : sum
+      }, 0)
+    for (let i = has; i < many; i += 1) {
+      const junk = away.flatMap(({ id }) =>
+        all[id].flatMap((each, at) =>
+          each && !GOOD_FOR[each] && !isArm(each) ? [{ id, at }] : [],
+        ),
+      )
+      if (junk.length === 0) break
+      const { id, at } =
+        junk[chance(yard.seed, `put ${thing} ${i}`, refuge.day, junk.length)]
+      all[id] = all[id].with(at, what)
+    }
+  }
+  return all
+}
+
 /** This one goes out, and the other one flies. */
 export const goOutThere = (before: SpotterState, id: string): SpotterState => {
   const state = withWalker(before, id)
@@ -75,6 +120,7 @@ export const goOutThere = (before: SpotterState, id: string): SpotterState => {
       ...town!,
       night: {
         ...{ ...night, outdoors: { [id]: long } },
+        lies: withWanted(night.lies, { yard, refuge }),
         drops: laidParcels(yard.seed, step, walker),
       },
     },

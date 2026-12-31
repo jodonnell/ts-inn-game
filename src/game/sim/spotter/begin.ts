@@ -1,5 +1,6 @@
 import { atHome, FIRST_DAY, NOTHING } from "@/src/game/sim/refuge/begin"
 import { LIES_ABOUT, NONE_MADE } from "@/src/game/sim/refuge/making"
+import { wishesFor } from "@/src/game/sim/refuge/wishes"
 import { REFUGE } from "@/src/outside/town/sim/map/refuge"
 import { chance } from "@/src/outside/combat/sim/yard/chance"
 import {
@@ -31,6 +32,7 @@ export const beginSpotter = ({
   players,
 }: Readonly<{ seed: number; players: readonly string[] }>): SpotterState => {
   const map = twistedId(slotsFor(seed))
+  const bag = { ...NOTHING, ...LIES_ABOUT }
   const begun: SpotterState = {
     step: 0,
     players: players.map((each) => ({ id: each })),
@@ -39,8 +41,8 @@ export const beginSpotter = ({
     town: { nights: 0, map },
     refuge: {
       ...FIRST_DAY,
-      bag: { ...NOTHING, ...LIES_ABOUT },
-      made: NONE_MADE,
+      ...{ bag, made: NONE_MADE },
+      wishes: wishesFor({ ...FIRST_DAY, bag }, seed, 1),
     },
     hunt: { ...freshHunt(0), drone: beginDrone(mapOf(map).home.starts[0]) },
     own: Object.fromEntries(players.map((id) => [id, FED])),

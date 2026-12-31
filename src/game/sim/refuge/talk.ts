@@ -1,6 +1,7 @@
 import { REFUGE } from "@/src/outside/town/sim/map/refuge"
 import { STATION } from "@/src/outside/town/sim/map/twisted"
 import { isMakeId, makesAt, withMade } from "./making"
+import { manyOf, withGiven, type Wish } from "./wishes"
 import { POT, REACH, SCRAP } from "./numbers"
 import { fromPlan, inTown } from "./places"
 import {
@@ -42,6 +43,11 @@ const FEW = 4
 
 /** What of one's things somebody would take now. */
 const takes = (refuge: Refuge, who: PersonId): readonly Thing[] => {
+  const wish = refuge.wishes?.[who]
+  if (wish) {
+    const { wants, met } = wish
+    return !met && refuge.bag[wants] >= manyOf(wants) ? [wants] : []
+  }
   const { bag, people, dosed, warm, hand, machine } = refuge
   const has = (what: Thing, many = 1) => bag[what] >= many
   const eats =
@@ -68,9 +74,31 @@ const takes = (refuge: Refuge, who: PersonId): readonly Thing[] => {
   ]
 }
 
+/** What they would say where that could be found, if that is what they ask for. */
+const WAYS: Readonly<Record<PersonId, readonly Thing[]>> = {
+  ...{ mother: ["medicine"], son: [], mechanic: ["battery", "fuel"] },
+  cook: ["food"],
+}
+/** They have something to say of themselves for so many days. */
+const CHATS = 2
+
+/** How somebody begins who asks for one thing. */
+const wishing = (
+  { phase, bag, fell }: Refuge,
+  who: PersonId,
+  { wants, met }: Wish,
+): string => {
+  if (phase !== "evening") return `${who}.wants.${wants}`
+  if (met) return `${who}.glad`
+  if (bag[wants] >= manyOf(wants)) return `${who}.hopes`
+  return fell && who === "cook" ? "cook.fell" : `${who}.without`
+}
+
 /** How somebody begins, by all that has happened. */
 const opening = (refuge: Refuge, who: PersonId): string => {
   const { day, phase, people, bag, dosed, warm, fell, machine, hand } = refuge
+  const wish = refuge.wishes?.[who]
+  if (wish) return wishing(refuge, who, wish)
   const isBack = phase === "evening"
   const { trust } = people[who]
   switch (who) {
@@ -130,6 +158,16 @@ const answers = (refuge: Refuge, talk: Talk): readonly string[] => {
       : (["bowl", "food"] as const).flatMap((each) =>
           bag[each] > 0 ? [`eat:${each}`] : [],
         )
+  const wish = refuge.wishes?.[who]
+  if (wish)
+    return TOPICS[who]
+      .filter((topic) => !people[who].asked.includes(topic))
+      .filter((topic) =>
+        topic === "way"
+          ? !wish.met && WAYS[who].includes(wish.wants)
+          : refuge.day <= CHATS,
+      )
+      .map((topic) => `ask:${topic}`)
   const isPot =
     who === "cook" && isBack && bag.food >= POT.least && bag.wood > 0
   const isAsked =
@@ -180,7 +218,7 @@ export const whyNot = (
   what: Thing,
 ): "few" | "fed" | "useless" | null => {
   if (takes(refuge, who).includes(what)) return null
-  if (what === "food" || what === "bowl") return "fed"
+  if (!refuge.wishes && (what === "food" || what === "bowl")) return "fed"
   const some = { ...refuge, bag: { ...refuge.bag, [what]: 9 } }
   return takes(some, who).includes(what) ? "few" : "useless"
 }
@@ -271,6 +309,8 @@ const giving = (refuge: Refuge, who: PersonId, what: Thing): Refuge => {
     const fed = withPerson(without(refuge, what), who, { fed: true })
     return says(liked(fed, who, 1), `${who}.eats`)
   }
+  if (what === "wood")
+    return says(liked(without(refuge, what), who, 1), `${who}.stove`)
   if (what === "treat")
     return says(liked(without(refuge, what), who, 1), `${who}.treat`)
   if (what === "medicine" && who === "mechanic") {
@@ -323,14 +363,17 @@ export const answered = (refuge: Refuge, choice: string): Refuge => {
   if (does === "give") {
     const given = giving(refuge, who, what as Thing)
     // The medicine is only his once it is in him.
-    return given.shot ? given : withGot(given, who, what as Thing)
+    if (given.shot) return given
+    return withGiven(withGot(given, who, what as Thing), who, what as Thing)
   }
   if (does === "ask") {
     const asked = [...refuge.people[who].asked, what as Topic]
     const next = withPerson(refuge, who, { asked })
     // Without the boy they speak of other things.
     const isAfter = what === "others" && !refuge.people.son.alive
-    const line = `${who}.${what}${isAfter ? "After" : refuge.day}`
+    // Where to look is the same on each day, if somebody asks for one thing.
+    const told = refuge.wishes && what === "way" ? 1 : refuge.day
+    const line = `${who}.${what}${isAfter ? "After" : told}`
     const isWay = who === "mother" && what === "way"
     return says(isWay ? { ...next, knowsWay: true } : next, line)
   }
@@ -369,7 +412,8 @@ export const stepShot = (
     )
   const { shot: _, lied: __, ...rest } = refuge
   void [_, __]
-  const used = withGot(without(rest, "medicine"), "son", "medicine")
+  const given = withGot(without(rest, "medicine"), "son", "medicine")
+  const used = withGiven(given, "mother", "medicine")
   const dosed: Refuge = { ...used, dosed: true }
   const seen = refuge.hand === "bad" ? liked(dosed, "mechanic", -1) : dosed
   return says(liked(seen, "mother", 3), `${refuge.talk!.with}.dosed`)

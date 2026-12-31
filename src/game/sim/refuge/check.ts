@@ -15,7 +15,8 @@ import {
   type Is,
 } from "@/src/shared/sim/is"
 import { MOST_SMOKES, type LastingId, type Made } from "./making"
-import { DAYS, SHOT } from "./numbers"
+import { SHOT } from "./numbers"
+import { HEARTS, TRIPS, type Wish, type Wishes } from "./wishes"
 import type { Bag, Person, Refuge, Talk, Thing, Topic } from "./state"
 
 /* Whether data from another window is how it stands in the diner. */
@@ -29,7 +30,7 @@ const isThing = keyOf<Thing>({
 const isPerson = recordOf<Person>({
   ...{ x: whole(0, 1e7), y: whole(0, 1e7), faces: whole(0, TURN - 1) },
   ...{ alive: isBoolean, trust: whole(-1000, 1000), fed: maybe(isTrue) },
-  ...{ hungry: whole(0, DAYS), asked: listOf(isTopic), met: maybe(isStep) },
+  ...{ hungry: whole(0, TRIPS), asked: listOf(isTopic), met: maybe(isStep) },
   got: listOf(isThing),
 })
 
@@ -50,8 +51,15 @@ const isMade = recordOf<Made>({
   smokes: whole(0, MOST_SMOKES),
 })
 
+const isWish = recordOf<Wish>({
+  ...{ hearts: whole(0, HEARTS.most), wants: isThing, met: maybe(isTrue) },
+})
+const isWishes = recordOf<Wishes>({
+  ...{ mother: isWish, son: isWish, mechanic: isWish, cook: isWish },
+})
+
 export const isRefuge: Is<Refuge> = recordOf<Refuge>({
-  ...{ day: whole(1, DAYS), since: isStep },
+  ...{ day: whole(1, TRIPS), since: isStep },
   phase: keyOf<Refuge["phase"]>({
     ...{ leaving: 0, out: 0, evening: 0, morning: 0, over: 0 },
   }),
@@ -73,4 +81,5 @@ export const isRefuge: Is<Refuge> = recordOf<Refuge>({
   // As much as it can ever hold
   pack: isPackIn(placesIn(["backpack"])),
   ...{ rounds: maybe(isRounds), made: maybe(isMade) },
+  wishes: maybe(isWishes),
 })

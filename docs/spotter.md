@@ -3,19 +3,24 @@
 The page opens this by itself, or with `?event=spotter`: a small game of its own for two, who talk over a call of their own. It is there to find out whether
 guiding a friend through a twisted world is fun. It has nothing of the inn, is in English, and isn't saved.
 
-- **Both live in the diner,** with Nora, Toby, Lorne and Opal, who each need something: medicine, a battery, food, wood. It
-  goes on as in [the refuge](refuge.md), with the same rules, talk and two days. Both walk about in there and talk, also at the
+- **Both live in the diner,** with Nora, Toby, Lorne and Opal. It
+  goes on as in [the refuge](refuge.md), with the same room and talk, but with other needs. Both walk about in there and talk, also at the
   same time, and see over people's heads what they say to the other. Each eats for themselves.
 - **Whoever goes out by the door walks,** and the other one is at the desk with the old screens, by the west wall, and
   flies the drone. It is the same if one says at the desk that they fly: then the other goes out. That can be the other way round on the next day. There is one backpack, which goes with whoever goes. The walker comes back in with whatever they
   have, once the door is open, and then both give it out by hand. Whoever falls out there is carried home without any of it. If one of them lies down, the night
   comes for both.
+- **Each of the four asks for one thing before each trip** (`refuge/wishes.ts`), and has one to five hearts for the two, three at first. Whoever
+  gets what they asked for has a heart more at once, and whoever hasn't got it by the night has one less. Nobody dies here, and they take nothing else, so all other things are
+  for the two themselves. With five hearts they give something each morning: Nora smoke, Toby scrap and wood, Lorne rounds, Opal food. With none they are gone, and
+  Nora and Toby go together, as he can't walk. It goes on for five days, or until nobody is left. Nobody asks for the same twice in a row, or for what lies
+  there already, and what they ask for is always somewhere in the town (`withWanted` in `spotter/trip.ts`). Only power given to Lorne makes for longer trips: for one day, or for good with scrap.
 - **Smoke** (G, `smoke.ts`): all who hunt lose the walker at once, with the trail behind them, and nobody notices them for eight
   seconds while they stay in it, however they run. Shots are still heard, and the slow one comes on. What is left is there for the next trip, unless they fell.
 - **Before one goes out** the two can make things (`refuge/making.ts`), each of another mix of what lies about at first or was
   brought home. At the desk: a longer pole for the aerial (1 wood), without which the drone goes only some two thirds as high. At the door: a frame
   for the backpack (2 wood, 12 places rather than 8), a vest (1 scrap and something nice, one heart more) five rounds (1 scrap, as at
-  the inn), and smoke (1 wood and something nice). All but the last two stay for the second day. None takes medicine, food, petrol or a battery, and what lies about at first
+  the inn), and smoke (1 wood and something nice). All but the last two stay for all later days. None takes medicine, food, petrol or a battery, and what lies about at first
   meets nobody's needs, but scrap and wood are wanted by Lorne and Opal too.
 - **Who walks** has the town at night: the cone of vision, a flashlight, a pistol. They have four minutes outdoors,
   or six once Lorne's machine runs, and that stands still in any house. They have to remember what was asked for.
@@ -32,7 +37,7 @@ guiding a friend through a twisted world is fun. It has nothing of the inn, is i
 - **The drone is bait:** low down, who hears follows it when it is near, and who sees does when it is before them. Whoever gets
   right under it while it is that low knocks it down: it lies there for 15 seconds, and is spared for three more to get up. They let it be as soon as they notice the walker, or for something that it has set off.
 - **Three hunt the walker,** each by one sense. The pilot sees a mark over them, but the game never says what each one hunts by: that is for the two to find out. They prowl about the part of the town that the walker is in, but have no better idea of where that is
-  until they notice them, and whoever is right beside one is noticed by any. Shot ones come back from far away. On the second day the last two come sooner.
+  until they notice them, and whoever is right beside one is noticed by any. Shot ones come back from far away. On each later day the last two come sooner.
   - _The nose_ is there from 20 seconds on. It goes to and fro in the woods until it gets a whiff of where the walker went
     in the last 45 seconds. Then it follows, beside the lanes rather than on them, and comes out for who is near. Running gets one away
     from it.

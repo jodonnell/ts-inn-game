@@ -1,3 +1,4 @@
+import { HEARTS, type Wishes } from "@/src/game/sim/refuge/wishes"
 import { MAKES, type MakeId } from "@/src/game/sim/refuge/making"
 import type { Bag, PersonId, Thing, With } from "@/src/game/sim/refuge/state"
 import { MADE_ROUNDS } from "@/src/outside/town/sim/gives"
@@ -96,6 +97,43 @@ const COOK = {
   cooks: "Stand back, all of you! This is what this place is FOR.",
 }
 
+/** What each says who asks for one thing before a trip, and how they are about it later. */
+const WISHES: Readonly<Record<PersonId, Readonly<Record<string, string>>>> = {
+  mother: {
+    "wants.medicine": "He's burning up. Medicine. That's all I ask. Please.",
+    "wants.battery": "His heater's dead. One battery, and he'd stop shaking.",
+    "wants.food": "Something to eat. For him. All right. For me.",
+    glad: "You asked what I needed, and then you went and got it.",
+    hopes: "Is that it? Is that what I think it is?",
+    without: "No? No. That's all right. You went. You did go.",
+  },
+  son: {
+    "wants.treat": "Could you find something nice? It can be anything.",
+    "wants.food": "I'm not hungry. If there was peaches, though.",
+    glad: "You remembered! I told them that you would.",
+    hopes: "What's in the bag? Is it for me? Is it?",
+    without: "It's okay. I didn't really want it.",
+  },
+  mechanic: {
+    "wants.battery": "Machine's dead. A battery'll get us through the night.",
+    "wants.fuel": "She'll run on petrol. Get me petrol. Cars have it.",
+    "wants.metal": "Two bits of scrap and I'll mend her for good.",
+    "wants.medicine": "My hand's gone green. I'm asking. I don't like asking.",
+    "wants.food": "I fix things better with something in me. Food. Anything.",
+    glad: "You're all right. Don't tell anybody that I said so.",
+    hopes: "What've you got there? Give it here, then.",
+    without: "So you forgot. Fine. I'll write it on your hand next time.",
+  },
+  cook: {
+    "wants.food": "Cupboard's bare, hon. One tin, and I make it stretch.",
+    "wants.wood": "The stove's cold. Bring me wood, hon, and it's a kitchen.",
+    glad: "Look at this place. It nearly smells like a diner.",
+    hopes: "Is that for my kitchen? Oh, hand it over, hon.",
+    without: "Well. You came back. I'd rather have you than a ham.",
+    stove: "There she goes. Come here. Warm your hands, hon.",
+  },
+}
+
 const PLACES = {
   "bed.lies": "Your cot. Whatever they have now is what they have tonight.",
   "bed.early": "Your cot. It isn't night yet, and they need things.",
@@ -116,6 +154,11 @@ const named = (who: string, all: Readonly<Record<string, string>>) =>
 const LINES: Readonly<Record<string, string>> = {
   ...{ ...named("mother", MOTHER), ...named("son", SON), ...PLACES },
   ...{ ...named("mechanic", MECHANIC), ...named("cook", COOK) },
+  ...Object.fromEntries(
+    Object.entries(WISHES).flatMap(([who, all]) =>
+      Object.entries(named(who, all)),
+    ),
+  ),
 }
 export const lineOf = (line: string): string => LINES[line] ?? ""
 
@@ -125,6 +168,18 @@ const THING_NAMES: Readonly<Record<Thing, string>> = {
   ...{ wood: "Wood", treat: "Something nice" },
 }
 export const thingOf = (thing: Thing): string => THING_NAMES[thing]
+
+/** What somebody asks for, on the page of what is needed. */
+export const wishOf = (who: PersonId, what: Thing): string => {
+  if (what === "medicine")
+    return who === "mother" ? "medicine for Toby" : "medicine for his hand"
+  if (what === "battery" && who === "mother") return "a battery for the heater"
+  return {
+    ...{ food: "food", bowl: "a hot bowl", battery: "a battery" },
+    ...{ metal: "two pieces of scrap", fuel: "petrol", wood: "wood" },
+    treat: "something nice",
+  }[what]
+}
 
 /** Why they won't have it. */
 export const refusalOf = (
@@ -207,6 +262,19 @@ const REPORT: Readonly<Record<string, string>> = {
   "air.mended": "The machine hummed all night.",
   "hand.1": "Lorne kept his hand under the blanket.",
   "hand.2": "Lorne can't close his hand any more.",
+  "mother.sad":
+    "Nora got nothing that she asked for. She lost a heart for you.",
+  "son.sad": "Toby said that it didn't matter. He lost a heart for you.",
+  "mechanic.sad": "Lorne says he knew it. He lost a heart for you.",
+  "cook.sad":
+    "Opal cooked nothing, and hummed nothing. She lost a heart for you.",
+  "mother.left": "Nora carried Toby out before it got light. They're gone.",
+  "mechanic.left": "Lorne's tools are gone, and so is Lorne.",
+  "cook.left": "Opal's apron is on its hook. Opal isn't here.",
+  "mother.gives": "Nora has filled a tin for you. It smokes.",
+  "son.gives": "Toby found you some scrap and wood, under the booths.",
+  "mechanic.gives": "Lorne left five rounds in your boot.",
+  "cook.gives": "Opal has put by two tins for you.",
   "cook.skipped": "Opal said she had eaten. She hadn't.",
   "mechanic.hungry": "Lorne went to bed hungry, and said so.",
   "you.hungry": "You dreamt of eating. You'll feel that outside.",
@@ -234,7 +302,9 @@ export const BARKS: Readonly<
 }
 
 export const TEXT = {
-  day: (day: number) => (day === 1 ? "The first night" : "The second night"),
+  day: (day: number) =>
+    `The ${["first", "second", "third", "fourth", "last"][day - 1]} night`,
+  hearts: (many: number) => `${many} of ${HEARTS.most} hearts`,
   isAsked: "What they need tonight",
   eaten: "Who has eaten",
   you: "You",
@@ -260,6 +330,8 @@ export const TEXT = {
   morning: "Morning",
   wake: "Get up",
   end: "Two nights",
+  endOfTrips: "Five nights",
+  endAlone: "Nobody is left",
   again: "Again, from the start",
   ambulance: "Ambulance",
   nothing: "Nothing",
@@ -268,12 +340,30 @@ export const TEXT = {
   close: "close",
 } as const
 
+const LOVED: Readonly<Record<PersonId, string>> = {
+  mother: "Nora sleeps for the first time in days.",
+  son: "Toby has drawn you. You're the tall one now.",
+  mechanic: "Lorne calls you by your name.",
+  cook: "Opal has put out a bowl with your name on it.",
+}
+
 /** What is said of each at the very end. */
 export const endOf = (
   who: PersonId,
   { alive, trust }: Readonly<{ alive: boolean; trust: number }>,
-  { hand, machine }: Readonly<{ hand: string; machine: string }>,
+  {
+    hand,
+    machine,
+    wishes,
+  }: Readonly<{ hand: string; machine: string; wishes?: Wishes }>,
 ): string => {
+  if (wishes) {
+    const { hearts } = wishes[who]
+    if (!alive) return `${NAMES[who]} is gone.`
+    if (hearts >= HEARTS.most) return LOVED[who]
+    if (hearts >= HEARTS.starts) return `${NAMES[who]} is glad that you stayed.`
+    return `${NAMES[who]} is still here. Just.`
+  }
   switch (who) {
     case "son":
       return alive ? "Toby is alive. He's asking for soup." : "Toby is dead."

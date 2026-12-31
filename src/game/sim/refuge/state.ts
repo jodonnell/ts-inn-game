@@ -4,6 +4,7 @@ import type { Pack } from "@/src/outside/town/sim/packing"
 import type { StreetState } from "@/src/outside/town/sim/state"
 import type { Point } from "@/src/shared/sim/places"
 import type { Made } from "./making"
+import type { Wishes } from "./wishes"
 
 /*
  * A game of its own, to try out what home could be: one room of the diner in which a few people
@@ -27,6 +28,7 @@ export type Person = Point &
   Readonly<{
     /** Which way they look. */
     faces: number
+    /** They are there: neither dead nor gone. */
     alive: boolean
     /** What they think of the player: 0 at first. */
     trust: number
@@ -96,6 +98,11 @@ export type Refuge = Readonly<{
   rounds?: Rounds
   /** What was made for out there. It is missing where nothing can be. */
   made?: Made
+  /**
+   * What each asks for, and how much they like the two. With it nobody dies, and all of them need
+   * only that one thing.
+   */
+  wishes?: Wishes
 }>
 
 export type RefugeState = StreetState &

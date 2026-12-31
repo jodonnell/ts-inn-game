@@ -1,5 +1,6 @@
 import { REFUGE } from "@/src/outside/town/sim/map/refuge"
 import { atHome } from "./begin"
+import { overnight, TRIPS, wishesFor } from "./wishes"
 import { DAYS, SPARE_ROUNDS, TRUSTS } from "./numbers"
 import { NO_ROUNDS } from "@/src/outside/combat/sim/raid/kit"
 import {
@@ -23,10 +24,11 @@ const slept = (person: Person): Person => {
 const isSpared = ({ dosed, warm, wasWarm }: Refuge) =>
   Boolean(dosed || (warm && !wasWarm))
 
-export const sleepOver = <S extends RefugeState>(state: S): S => {
-  const { refuge, step, yard, players } = state
-  const { talk: _, dosed, warm, lied, promised, ...rest } = refuge
-  void _
+/** What becomes of all that they need. */
+const overNeeds = (
+  refuge: Refuge,
+): Pick<Refuge, "people" | "bag" | "report" | "rounds"> => {
+  const { dosed, lied, promised } = refuge
   const { people, machine } = refuge
   const { son, mother } = people
   const report: string[] = []
@@ -65,6 +67,17 @@ export const sleepOver = <S extends RefugeState>(state: S): S => {
     rounds = { ...NO_ROUNDS, ...rounds, cartridges: more }
     report.push("mechanic.spares")
   }
+  return { people: all, bag, report, ...(rounds && { rounds }) }
+}
+
+export const sleepOver = <S extends RefugeState>(state: S): S => {
+  const { refuge, step, yard, players } = state
+  const { talk: _, dosed: __, warm, lied, promised, ...rest } = refuge
+  void [_, __]
+  const { people, ...night } = refuge.wishes
+    ? overnight(refuge, refuge.wishes)
+    : overNeeds(refuge)
+  const isAlone = !people.son.alive
   return {
     ...state,
     yard: atHome(
@@ -72,29 +85,35 @@ export const sleepOver = <S extends RefugeState>(state: S): S => {
       REFUGE.beside,
     ),
     refuge: {
-      ...{ ...rest, bag, phase: "morning", since: step, report },
+      ...{ ...rest, ...night, phase: "morning", since: step },
       people: Object.fromEntries(
-        PEOPLE.map((who) => [who, slept(all[who])]),
+        PEOPLE.map((who) => [who, slept(people[who])]),
       ) as Refuge["people"],
       ...((warm || refuge.wasWarm) && { wasWarm: true as const }),
-      ...(rounds && { rounds }),
       // For who asks about it in the morning
-      ...(lied && !all.son.alive && { lied }),
-      ...(promised && !all.son.alive && { promised }),
+      ...(lied && isAlone && { lied }),
+      ...(promised && isAlone && { promised }),
     },
   }
 }
 
 /** Up again, on the next day, or at the end of it all. */
 export const wakeUp = <S extends RefugeState>(state: S): S => {
-  const { refuge, step } = state
-  if (refuge.day >= DAYS)
+  const { refuge, step, yard } = state
+  const { wishes, people } = refuge
+  const isOver = wishes
+    ? refuge.day >= TRIPS || PEOPLE.every((who) => !people[who].alive)
+    : refuge.day >= DAYS
+  if (isOver)
     return { ...state, refuge: { ...refuge, phase: "over", since: step } }
   return {
     ...state,
     refuge: {
       ...refuge,
       ...{ day: refuge.day + 1, phase: "leaving", since: step },
+      ...(wishes && {
+        wishes: wishesFor(refuge, yard.seed, refuge.day + 1, wishes),
+      }),
     },
   }
 }

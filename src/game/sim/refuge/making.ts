@@ -4,8 +4,8 @@ import type { Bag, Refuge, Thing } from "./state"
 /*
  * What can be made in the diner before one goes out, of what lies about there and what was
  * brought home. Each takes another mix of things. None takes what keeps somebody alive:
- * medicine, food, and what the machine runs on are for those who live there. Scrap is still
- * wanted by the mechanic and wood by the cook, so one has to choose.
+ * medicine, food, and what the machine runs on are for those who live there. Scrap may still be
+ * asked for by the mechanic and wood by the cook, so one has to choose.
  */
 
 /** What is made once and stays, */

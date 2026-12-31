@@ -6,6 +6,7 @@ import {
   type Refuge,
   type RefugeState,
 } from "@/src/game/sim/refuge/state"
+import { HEARTS } from "@/src/game/sim/refuge/wishes"
 import type { Hearth } from "@/src/outside/town/render/yardView"
 import { REFUGE } from "@/src/outside/town/sim/map/refuge"
 import { TILE } from "@/src/outside/town/sim/place"
@@ -41,17 +42,19 @@ export const hasTorch = ({ phase }: Refuge): boolean => phase === "out"
 const BOY = 0.68
 
 const moodOf = (
-  { dosed, warm }: Refuge,
+  { dosed, warm, wishes }: Refuge,
   who: PersonId,
   { trust }: Refuge["people"][PersonId],
 ): number =>
-  who === "son"
-    ? dosed
-      ? 0.9
-      : warm
-        ? 0.5
-        : 0
-    : Math.min(1, Math.max(0, 0.35 + 0.15 * trust))
+  wishes
+    ? wishes[who].hearts / HEARTS.most
+    : who === "son"
+      ? dosed
+        ? 0.9
+        : warm
+          ? 0.5
+          : 0
+      : Math.min(1, Math.max(0, 0.35 + 0.15 * trust))
 
 const folkIn = (refuge: Refuge): readonly (Folk & Point)[] =>
   PEOPLE.filter((who) => refuge.people[who].alive).map((who) => {

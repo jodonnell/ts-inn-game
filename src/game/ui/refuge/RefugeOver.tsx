@@ -4,6 +4,7 @@ import {
   useRef,
   useState,
   useSyncExternalStore,
+  type ReactNode,
 } from "react"
 import { Over } from "@/src/outside/combat/ui/yard/Over"
 import type { StreetPicture } from "@/src/outside/town/render/yardView"
@@ -18,11 +19,13 @@ import { MEETING, SHOT } from "@/src/game/sim/refuge/numbers"
 import {
   PEOPLE,
   THINGS,
+  type PersonId,
   type Refuge,
   type RefugeState,
   type With,
 } from "@/src/game/sim/refuge/state"
 import { isGiving, nearOf, talkOf, type Said } from "@/src/game/sim/refuge/talk"
+import { HEARTS, type Wishes } from "@/src/game/sim/refuge/wishes"
 import { Belongings, Exchange } from "./Exchange"
 import {
   answerOf,
@@ -34,6 +37,7 @@ import {
   recipeOf,
   reportOf,
   TEXT,
+  wishOf,
 } from "./words"
 import "./refuge.css"
 
@@ -94,6 +98,17 @@ const Answers = ({
   )
 }
 
+/** How much somebody likes the two. */
+const Hearts = ({ many }: Readonly<{ many: number }>) => (
+  <span className="refuge-hearts" role="img" aria-label={TEXT.hearts(many)}>
+    {Array.from({ length: HEARTS.most }, (_, i) => (
+      <i key={i} data-is-full={i < many}>
+        ♥
+      </i>
+    ))}
+  </span>
+)
+
 /** What is said, and all that can be answered. */
 const TalkWindow = ({
   refuge,
@@ -104,7 +119,14 @@ const TalkWindow = ({
   const name = who in NAMES ? NAMES[who as keyof typeof NAMES] : null
   return (
     <section className="refuge-talk" aria-label={name ?? TEXT.prompt[who]}>
-      {name && <h2>{name}</h2>}
+      {name && (
+        <h2>
+          {name}
+          {refuge.wishes && (
+            <Hearts many={refuge.wishes[who as PersonId].hearts} />
+          )}
+        </h2>
+      )}
       <p key={line} className="says" aria-live="polite">
         {lineOf(line)}
       </p>
@@ -121,12 +143,58 @@ const TalkWindow = ({
   )
 }
 
-/** What everybody needs, on a page torn from the diner's pad. */
-export const Needs = ({
+type NeedsProps = Readonly<{ refuge: Refuge; friendAte?: boolean }>
+
+const Eaten = ({
+  refuge: { ate, phase },
+  friendAte,
+  children,
+}: NeedsProps & Readonly<{ children?: ReactNode }>) =>
+  phase === "evening" && (
+    <>
+      <h3>{TEXT.eaten}</h3>
+      <p className="eaten">
+        {children}
+        <span data-is-met={ate}>{TEXT.you}</span>
+        {friendAte !== undefined && (
+          <span data-is-met={friendAte}>{TEXT.friend}</span>
+        )}
+      </p>
+    </>
+  )
+
+/** The one thing that each asks for, and how much they like the two. */
+const Asked = ({
   refuge,
   friendAte,
-}: Readonly<{ refuge: Refuge; friendAte?: boolean }>) => {
-  const { people, dosed, warm, machine, day, phase, ate } = refuge
+  wishes,
+}: NeedsProps & Readonly<{ wishes: Wishes }>) => (
+  <aside className="refuge-needs paper-tag">
+    <h2>{TEXT.day(refuge.day)}</h2>
+    <ul>
+      {PEOPLE.filter((who) => refuge.people[who].alive).map((who) => (
+        <li key={who} className="asks">
+          <Hearts many={wishes[who].hearts} />
+          <span data-is-met={wishes[who].met === true}>
+            {NAMES[who]}: {wishOf(who, wishes[who].wants)}
+          </span>
+        </li>
+      ))}
+    </ul>
+    <Eaten {...{ refuge, friendAte }} />
+  </aside>
+)
+
+/** What everybody needs, on a page torn from the diner's pad. */
+export const Needs = ({ refuge, friendAte }: NeedsProps) =>
+  refuge.wishes ? (
+    <Asked {...{ refuge, friendAte, wishes: refuge.wishes }} />
+  ) : (
+    <AllNeeds {...{ refuge, friendAte }} />
+  )
+
+const AllNeeds = ({ refuge, friendAte }: NeedsProps) => {
+  const { people, dosed, warm, machine, day } = refuge
   const { needs } = TEXT
   const rows: readonly (readonly [text: string, isMet: boolean])[] = [
     ...(people.son.alive
@@ -150,22 +218,13 @@ export const Needs = ({
           </li>
         ))}
       </ul>
-      {phase === "evening" && (
-        <>
-          <h3>{TEXT.eaten}</h3>
-          <p className="eaten">
-            {PEOPLE.filter((who) => people[who].alive).map((who) => (
-              <span key={who} data-is-met={people[who].fed === true}>
-                {NAMES[who]}
-              </span>
-            ))}
-            <span data-is-met={ate}>{TEXT.you}</span>
-            {friendAte !== undefined && (
-              <span data-is-met={friendAte}>{TEXT.friend}</span>
-            )}
-          </p>
-        </>
-      )}
+      <Eaten {...{ refuge, friendAte }}>
+        {PEOPLE.filter((who) => people[who].alive).map((who) => (
+          <span key={who} data-is-met={people[who].fed === true}>
+            {NAMES[who]}
+          </span>
+        ))}
+      </Eaten>
     </aside>
   )
 }
@@ -207,12 +266,17 @@ const Morning = ({
   </section>
 )
 
+const titleOf = ({ wishes, people }: Refuge) => {
+  if (!wishes) return TEXT.end
+  const isAlone = PEOPLE.every((who) => !people[who].alive)
+  return isAlone ? TEXT.endAlone : TEXT.endOfTrips
+}
 const End = ({
   refuge,
   again,
 }: Readonly<{ refuge: Refuge; again: () => void }>) => (
-  <section className="refuge-black" role="dialog" aria-label={TEXT.end}>
-    <h1>{TEXT.end}</h1>
+  <section className="refuge-black" role="dialog" aria-label={titleOf(refuge)}>
+    <h1>{titleOf(refuge)}</h1>
     {PEOPLE.map((who, i) => (
       <p key={who} style={{ animationDelay: `${0.6 + i * 1.1}s` }}>
         {endOf(who, refuge.people[who], refuge)}

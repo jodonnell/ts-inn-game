@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest"
+import { PEOPLE, type PersonId } from "@/src/game/sim/refuge/state"
+import type { Wishes } from "@/src/game/sim/refuge/wishes"
 import { DRONE } from "@/src/game/sim/spotter/drone"
 import { GADGETS, gadgetAt } from "@/src/game/sim/spotter/places"
 import {
@@ -101,20 +103,40 @@ describe("what somebody in the diner needs", () => {
     return neededIn({ ...state, town, hunt: { ...state.hunt, known } }, spot.id)
   }
   const all = ["cartridges", "medicine", "battery", "tins", "wood"] as const
+  /** The four ask for these, in the order of the wishes. */
+  const asking = (met: readonly PersonId[] = []): SpotterState => {
+    const wants = {
+      ...{ mother: "medicine", son: "food" },
+      ...{ mechanic: "battery", cook: "wood" },
+    } as const
+    const wishes = Object.fromEntries(
+      PEOPLE.map((who) => [
+        who,
+        {
+          ...{ hearts: 3, wants: wants[who] },
+          ...(met.includes(who) && { met: true }),
+        },
+      ]),
+    ) as Wishes
+    return { ...begun, refuge: { ...begun.refuge, wishes } }
+  }
 
   it("is told from all else that was found", () => {
-    expect(found(begun, all)).toEqual(["medicine", "battery", "tins", "wood"])
+    expect(found(asking(), all)).toEqual([
+      ...["medicine", "battery", "tins", "wood"],
+    ])
     expect(neededIn(begun, spot.id)).toEqual([])
   })
 
   it("is vital if one of it is enough, and it is rare", () => {
-    expect(found(begun, all).filter(isVital)).toEqual(["medicine", "battery"])
+    expect(found(asking(), all).filter(isVital)).toEqual([
+      "medicine",
+      "battery",
+    ])
   })
 
-  it("is only what still helps", () => {
-    const { refuge } = begun
-    const helped = { ...refuge, dosed: true, machine: "tonight" } as const
-    expect(found({ ...begun, refuge: { ...refuge, ...helped } }, all)).toEqual([
+  it("is only what somebody still waits for", () => {
+    expect(found(asking(["mother", "mechanic"]), all)).toEqual([
       ...["tins", "wood"],
     ])
   })

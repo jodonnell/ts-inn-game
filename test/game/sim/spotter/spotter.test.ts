@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest"
 import { MEETING } from "@/src/game/sim/refuge/numbers"
 import { farBetween } from "@/src/outside/combat/sim/yard/geometry"
-import { PEOPLE } from "@/src/game/sim/refuge/state"
+import { PEOPLE, type Thing } from "@/src/game/sim/refuge/state"
+import type { Wishes } from "@/src/game/sim/refuge/wishes"
 import { talkOf } from "@/src/game/sim/refuge/talk"
 import { beginSpotter } from "@/src/game/sim/spotter/begin"
 import { HUNT } from "@/src/game/sim/spotter/numbers"
@@ -51,6 +52,13 @@ const says = (
   choice: string,
   who = WALKER,
 ) => step(asks(state, there, who), { [who]: { choice } })
+/** All four want this now. */
+const asking = (state: SpotterState, wants: Thing): SpotterState => {
+  const wishes = Object.fromEntries(
+    PEOPLE.map((who) => [who, { hearts: 3, wants }]),
+  ) as unknown as Wishes
+  return { ...state, refuge: { ...state.refuge, wishes } }
+}
 const heardBy = (state: SpotterState, who: string) =>
   talkOf(asOne(state, who).refuge)
 const inDiner = (
@@ -116,7 +124,7 @@ describe("a round for one who walks and one who watches", () => {
   })
 
   it("gives nobody the same medicine twice", () => {
-    const home = homeWith(beginOut(), ["medicine"])
+    const home = asking(homeWith(beginOut(), ["medicine"]), "medicine")
     const starts = says(home, personAt(home, "mother"), "give:medicine")
     const gone = says(
       ...([starts, personAt(starts, "mechanic"), "give:medicine"] as const),
@@ -185,7 +193,10 @@ describe("a round for one who walks and one who watches", () => {
   })
 
   it("brings home what was found, for those in there", () => {
-    const home = homeWith(beginOut(), ["medicine", "battery", "tins"])
+    const home = asking(
+      homeWith(beginOut(), ["medicine", "battery", "tins"]),
+      "battery",
+    )
     expect(home.refuge.phase).toBe("evening")
     expect(home.refuge.bag).toMatchObject({ medicine: 1, battery: 1, food: 1 })
     expect(blockAt(home.yard.map, home.yard.fighters[WALKER])).toBe(0)

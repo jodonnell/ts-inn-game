@@ -1,3 +1,4 @@
+import { lineOf } from "@/src/game/ui/refuge/words"
 import { expect, type Page } from "@playwright/test"
 import { inTown } from "@/src/game/sim/refuge/places"
 import { beginSpotter } from "@/src/game/sim/spotter/begin"
@@ -97,7 +98,9 @@ test("both hear what somebody says, and only who talks to them answers", async (
   await page.bringToFront()
   await page.keyboard.press("e")
   await expect(page.getByRole("button", { name: "Later" })).toBeVisible()
-  await expect(watcher.getByText(/Everybody whispers/)).toBeVisible()
+  const { wants } = begin().refuge.wishes!.son
+  const said = lineOf(`son.wants.${wants}`)
+  await expect(watcher.getByText(said)).toBeVisible()
   await expect(watcher.getByRole("button", { name: "Later" })).toHaveCount(0)
 })
 
@@ -110,9 +113,12 @@ for (const who of ["p1", "p2"] as const)
     await goes.bringToFront()
     await goes.keyboard.press("e")
     await goes.getByRole("button", { name: "Go out" }).click()
-    await expect(stays.getByText("Toby: medicine")).toBeVisible()
+    await expect(stays.getByText("Nora: medicine for Toby")).toBeVisible()
+    await expect(stays.getByRole("img", { name: "3 of 5 hearts" })).toHaveCount(
+      4,
+    )
     await expect(stays.getByText("THEIR AIR")).toBeVisible()
-    await expect(goes.getByText("Toby: medicine")).toHaveCount(0)
+    await expect(goes.getByText("Nora: medicine for Toby")).toHaveCount(0)
     const before = (await state(stays)).yard.fighters[who]
     await goes.keyboard.down("s")
     await expect
