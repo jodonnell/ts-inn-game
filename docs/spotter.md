@@ -26,7 +26,8 @@ guiding a friend through a twisted world is fun. It has nothing of the inn, is i
   or six once Lorne's machine runs, and that stands still in any house. They have to remember what was asked for.
 - **Who flies** goes over the ground with WASD, up with Space and down with Shift, or by the wheel. Low down
   they see as near as the walker does, and at the top the whole map, but no small things clearly. They see who
-  hunts, with nothing hidden, what everybody in the diner needs, and how much time the walker has. Over the diner they see
+  hunts, with nothing hidden, what everybody in the diner needs, and how much time the walker has. Whoever is after the walker has a ring about their mark, and an arrow
+  points to the walker while they are out of the picture or behind a panel. Over the diner they see
   themselves at the desk. The walker sees the drone, and the light that it throws on the ground, and can follow that.
 - **Each place has something that draws who hunts** (◉), which the drone sets off from low over it, with E. Phones, horns
   and the radio are for ears, the car alarm and the siren flash too, for eyes, and stew or glue on a fire is for the nose.
@@ -57,7 +58,7 @@ guiding a friend through a twisted world is fun. It has nothing of the inn, is i
   parts (`lock.ts`, `clues.ts`). Two clues stand at two places of the town, each of four things in a row that only the walker sees: signs or arrows painted on planks, coloured boxes, or piles of crates. Nothing of them is written on the walker's screen.
   The pilot knows which two places, and has a keypad and what makes a digit of each two. That is another way of solving it for each of the six pairs of kinds: a table for
   signs and colours, a sum for signs and piles, a board to step on for signs and arrows, strips for colours and piles, dials for colours and arrows, and a walk over digits for piles and arrows. No
-  pair comes twice in a game. So the walker has to be led there, say what they see, and be told that it is open. A wrong code is heard by who hears, and none is taken for five seconds after it.
+  pair comes twice in a game. The two places are marked on the map (CLUE) until the door is open. So the walker has to be led there, say what they see, and be told that it is open. A wrong code is heard by who hears, and none is taken for five seconds after it.
   A helper who walks looks at the clues on the way home, and what they saw is then on the keypad. One who flies gives the code once both have been read.
 - **The town rearranges itself.** Its twelve places stand in nine squares of a forest, with lanes between them and a crossing at each corner. The
   large ones (the diner, the gas station, the loggers' cabin, the fair, the graveyard) have a square for themselves, and of the small ones, such as the

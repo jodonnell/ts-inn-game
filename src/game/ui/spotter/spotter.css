@@ -299,7 +299,9 @@
   border-color: #e2a03a;
 }
 .spotter-desk .ring:disabled {
-  opacity: 0.5;
+  border-color: #7d9088;
+  color: #b8c8c0;
+  cursor: default;
 }
 .spotter-start {
   position: fixed;
