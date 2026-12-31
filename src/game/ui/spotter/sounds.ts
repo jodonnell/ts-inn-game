@@ -9,7 +9,6 @@ import {
 import { isDown } from "@/src/game/sim/spotter/drone"
 import { HUNT } from "@/src/game/sim/spotter/numbers"
 import type { SpotterState } from "@/src/game/sim/spotter/state"
-import { carIn } from "@/src/game/sim/spotter/ways"
 import { farBetween } from "@/src/outside/combat/sim/yard/geometry"
 import { STEPS_PER_SECOND } from "@/src/shared/sim/pace"
 import type { Point } from "@/src/shared/sim/places"
@@ -370,7 +369,7 @@ export const createSounds = () => {
       if (last && caught.length > shut)
         snap(context, to, heardAt(ear, last).loud)
       shut = caught.length
-      const car = carIn(state)
+      const { car } = state.hunt
       if (car) {
         driving ??= engine(context, others)
         const { loud, side } = heardAt(ear, car)

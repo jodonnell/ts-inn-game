@@ -9,7 +9,6 @@ import {
 } from "three"
 import { HUNT } from "@/src/game/sim/spotter/numbers"
 import type { SpotterState } from "@/src/game/sim/spotter/state"
-import { carIn } from "@/src/game/sim/spotter/ways"
 import { TURN } from "@/src/outside/combat/sim/yard/geometry"
 import { TILE } from "@/src/outside/town/sim/place"
 import { lump } from "@/src/shared/render/bodies"
@@ -84,7 +83,7 @@ export const createCar = (material: Material) => {
   return {
     group,
     show(state: SpotterState, seconds: number) {
-      const car = carIn(state)
+      const { car } = state.hunt
       group.visible = car !== null
       if (!car) return void (at = null)
       const from = at ?? car

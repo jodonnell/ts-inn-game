@@ -27,7 +27,7 @@ import type { Spot } from "@/src/outside/town/sim/place"
 import { mapOf } from "@/src/outside/town/sim/theMap"
 import { NO_INPUT, type Direction } from "@/src/shared/sim/input"
 import { middleOf, type Point } from "@/src/shared/sim/places"
-import { carIn, isInItsWay } from "@/src/game/sim/spotter/ways"
+import { isInItsWay } from "@/src/game/sim/spotter/car"
 import { farHome, unread } from "./homeward"
 import type { Says } from "./state"
 import { stillWanted } from "./wanted"
@@ -220,8 +220,8 @@ const codeNow = ({ hunt: { lock }, step }: SpotterState): string | null =>
 
 /** What the walker is told now: first who is near, then where there is what somebody needs. */
 export const saysOfFlight = (state: SpotterState): Says => {
-  const car = carIn(state)
-  if (car && isInItsWay(state, walkerIn(state), DRIVES))
+  const { car } = state.hunt
+  if (car && isInItsWay(car, walkerIn(state), DRIVES))
     return { line: "car", at: pointOf(car) }
   const [first] = near(state, WARNS)
   const unseen = unseenBy(state)
