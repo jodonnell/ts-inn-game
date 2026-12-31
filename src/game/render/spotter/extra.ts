@@ -1,6 +1,6 @@
 import {
   AdditiveBlending,
-  CircleGeometry,
+  BufferAttribute,
   Group,
   Mesh,
   MeshBasicMaterial,
@@ -26,6 +26,22 @@ import { createSmoke } from "./smoke"
 import { createAnimals, createCar } from "./ways"
 
 /* What the town has besides in this game: the drone, and what makes a noise. */
+
+/** Brightest in its middle and with a rim, for one to see where it is over a lit ground as well. */
+const spotOfLight = () => {
+  const shape = new RingGeometry(0, 1, 48, 16).rotateX(-Math.PI / 2)
+  const place = shape.getAttribute("position")
+  const light = new Float32Array(place.count * 3)
+  for (let i = 0; i < place.count; i += 1) {
+    const far = Math.hypot(place.getX(i), place.getZ(i))
+    const rim = Math.max(0, 1 - Math.abs(far - 0.9) / 0.09)
+    const middle = Math.max(0, 1 - far / 0.95) ** 1.5
+    light.fill(Math.min(1, middle + 0.12 + 0.55 * rim), i * 3, i * 3 + 3)
+  }
+  return shape.setAttribute("color", new BufferAttribute(light, 3))
+}
+/** How wide the light is, in tiles, and how bright, with the drone on the ground and at the top. */
+const LIGHT = { wide: [1.4, 4.4], bright: [0.62, 0.26] } as const
 
 /**
  * The drone as who walks sees it: over them it is out of their picture, but the light that it
@@ -57,13 +73,12 @@ const createDrone = (material: Material) => {
   const lampLook = new MeshBasicMaterial({ color: 0xff3020 })
   const lamp = new Mesh(lampShape, lampLook)
   body.add(lamp)
-  const disc = new CircleGeometry(1, 40).rotateX(-Math.PI / 2)
+  const disc = spotOfLight()
   const beamLook = new MeshBasicMaterial({
     ...{ transparent: true, depthWrite: false, blending: AdditiveBlending },
-    color: 0x7fb8d8,
+    ...{ color: 0x7fb8d8, vertexColors: true },
   })
-  const beam = new Mesh(disc, beamLook)
-  beam.frustumCulled = false
+  const beam = readyMesh(disc, beamLook, "drone light")
   group.add(body, beam)
   let at: Readonly<{ x: number; y: number; up: number }> | null = null
   return {
@@ -90,8 +105,12 @@ const createDrone = (material: Material) => {
       body.rotation.set(0, isLying ? 0.7 : now * 0.4, isLying ? 0.5 : 0)
       lamp.visible = now % (isLying ? 0.25 : 1) < (isLying ? 0.12 : 0.5)
       beam.position.set(at.x / TILE, 0.06, at.y / TILE)
-      beam.scale.setScalar(1.5 + high * 9)
-      beamLook.opacity = isLying ? 0 : 0.34 * (1 - high) ** 2
+      const between = ([low, top]: readonly [number, number]) =>
+        low + (top - low) * high
+      beam.scale.setScalar(between(LIGHT.wide))
+      // Who flies it needs none from high up, where it would hide what is there.
+      const weak = isShown ? 1 : (1 - high) ** 2
+      beamLook.opacity = isLying ? 0 : between(LIGHT.bright) * weak
       group.updateMatrixWorld(true)
     },
     dispose() {
