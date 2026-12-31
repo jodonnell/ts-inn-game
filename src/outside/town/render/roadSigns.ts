@@ -3,13 +3,6 @@ import { mess, PAINT, type Tools } from "./building"
 import type { Mason, Vec } from "./mason"
 import { weeds } from "./scrapyard"
 import type { Make } from "./streetThings"
-
-/*
- * The two big signs of the station, that have stood in the rain for thirty years: what gas costs,
- * at the road, and what somebody should have stopped for, on planks behind.
- */
-
-const both = (en: string, es: string) => ({ en, es })
 const [RUST, SOOT, PAPER] = [0x7a4022, 0x17171c, 0xb8ac90]
 const FROST = 0xbfe4ff
 
@@ -75,7 +68,7 @@ export const priceSign: Make = ({ m, sign, shine }: Tools, w, _d, seed) => {
   })
   sign(
     {
-      ...{ text: both("LAST GAS", "ÚLTIMA GASOLINA"), ink: "#ffffff" },
+      ...{ text: "LAST GAS", ink: "#ffffff" },
       ...{ board: "#c43a34", font: "wide", glow: 0.3 },
     },
     ...([
@@ -85,10 +78,7 @@ export const priceSign: Make = ({ m, sign, shine }: Tools, w, _d, seed) => {
   )
   sign(
     {
-      text: both(
-        "REGULAR  1.09|DIESEL  .97|ICE  FREE",
-        "NORMAL  1.09|GASÓLEO  .97|HIELO  GRATIS",
-      ),
+      text: "REGULAR  1.09|DIESEL  .97|ICE  FREE",
       ...{ ink: "#23262e", board: "#eef2f4", font: "plain", glow: 0.2 },
     },
     ...([
@@ -140,11 +130,11 @@ export const priceSign: Make = ({ m, sign, shine }: Tools, w, _d, seed) => {
 /** What was once worth stopping for, and has hung there in the sun since. */
 const BOARDS = [
   {
-    text: both("REAL PIE|2 MILES BACK", "PASTEL DE VERDAD|HACE 3 KM"),
+    text: "REAL PIE|2 MILES BACK",
     ...{ ink: "#8a5a4a", board: "#cfc2a4" },
   },
   {
-    text: both("SMILE!|YOU'RE ALMOST THERE", "¡SONRÍA!|YA CASI HA LLEGADO"),
+    text: "SMILE!|YOU'RE ALMOST THERE",
     ...{ ink: "#5a6f80", board: "#c2c4b4" },
   },
 ] as const

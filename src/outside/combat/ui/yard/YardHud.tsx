@@ -24,7 +24,6 @@ import { Hotbar } from "../raid/Hotbar"
 import { RaidSigns } from "../raid/RaidSigns"
 import { raidSayingIn } from "../raid/saying"
 import type { MenuWords } from "@/src/shared/ui/menuWords"
-import type { Locale } from "@/src/shared/ui/locale"
 import { Bar, Over, type YardPictures } from "./Over"
 import { sayingIn, yardHudOf, type Saying, type YardHudState } from "./hud"
 import { LINES, YARD_WORDS, type LineKind } from "./yardWords"
@@ -81,7 +80,6 @@ const SHOUTED: Partial<Record<LineKind, string>> = {
 }
 
 type YardHudProps = Readonly<{
-  locale: Locale
   words: MenuWords
   playing: YardPlaying
   /** Shows what there is besides the fight, in the street. */
@@ -94,7 +92,6 @@ type YardHudProps = Readonly<{
 
 /** Everything over a fight: hearts, rounds, what the guests mumble, and what to do. */
 export const YardHud = ({
-  locale,
   words,
   playing: { playerId, pictures, controls, friend, menu },
   street = null,
@@ -102,7 +99,7 @@ export const YardHud = ({
   isLost = false,
   onMenu,
 }: YardHudProps) => {
-  const text = YARD_WORDS[locale]
+  const text = YARD_WORDS
   const getShown = useMemo(
     () => createShown(pictures, playerId),
     [pictures, playerId],
@@ -177,7 +174,7 @@ export const YardHud = ({
             </span>
           )}
         </div>
-        {hands && <Hotbar {...{ locale, hands }} isLoading={hud.isLoading} />}
+        {hands && <Hotbar hands={hands} isLoading={hud.isLoading} />}
         {menu && (
           <button
             type="button"
@@ -197,7 +194,7 @@ export const YardHud = ({
             </div>
           </div>
         )}
-        {hands && <RaidSigns {...{ pictures, playerId, locale }} />}
+        {hands && <RaidSigns {...{ pictures, playerId }} />}
         {shown.saying.map(({ id, kind, line }) => (
           <Over
             key={`${id} ${kind} ${line}`}
@@ -205,9 +202,7 @@ export const YardHud = ({
             // Out there the sign of what they are at is right over them.
             up={kind === "last" ? 3 : hands ? 2.6 : 1.75}
           >
-            <p className={SHOUTED[kind] ?? "yard-line"}>
-              {LINES[locale][kind][line]}
-            </p>
+            <p className={SHOUTED[kind] ?? "yard-line"}>{LINES[kind][line]}</p>
           </Over>
         ))}
         <Over {...{ pictures, id: playerId }} up={1.6}>

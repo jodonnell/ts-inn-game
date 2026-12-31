@@ -22,7 +22,6 @@ import {
   createRaidAudio,
   type RaidAudio,
 } from "@/src/outside/combat/ui/raid/raidAudio"
-import type { Locale } from "@/src/shared/ui/locale"
 import { hummingIn } from "./humming"
 import { createPlaceAudio } from "./placeAudio"
 import { createLiveKey } from "./liveKey"
@@ -53,7 +52,6 @@ type YardOptions = Readonly<{
   controls: MenuControls
   container: HTMLElement
   /** In which language what is written in a town is. */
-  locale: Locale
   /**
    * It is got ready for these players in the street, and shown only once they are out
    * there: see `setShown`.
@@ -73,7 +71,6 @@ export const showYard = ({
   fight,
   controls,
   container,
-  locale,
   minuteOf,
   nowOf,
   postcardOf,
@@ -97,7 +94,7 @@ export const showYard = ({
   /** Nobody is out there, or the game stands still, which is still drawn then. */
   let isQuiet = true
   const view: YardScreen | null = createYardView({
-    ...{ looks, playerId, container, locale, getFrame: game.getFrame },
+    ...{ looks, playerId, container, getFrame: game.getFrame },
     ...{
       ...{
         minuteOf,

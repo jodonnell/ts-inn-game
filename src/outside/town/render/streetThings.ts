@@ -707,7 +707,7 @@ export const STREET: Readonly<Partial<Record<ThingKind, Make>>> = {
     })
     sign(
       {
-        text: { en: "13  OUT OF HERE", es: "13  FUERA DE AQUÍ" },
+        text: "13  OUT OF HERE",
         ink: "#ffd35c",
         board: "#20222e",
         font: "plain",
@@ -780,7 +780,7 @@ export const STREET: Readonly<Partial<Record<ThingKind, Make>>> = {
       ),
     )
     tools.sign(
-      { text: { en: "HOME", es: "HOGAR" }, ink: "#3a2414", font: "hand" },
+      { text: "HOME", ink: "#3a2414", font: "hand" },
       ...([[0, 0.05, d / 2 + 0.3], [0.7, 0.3], { faces: "up" }] as const),
     )
     shine([0, 0.3, -0.1], 0xffb050, 1.3, 4.5)
@@ -825,7 +825,7 @@ export const STREET: Readonly<Partial<Record<ThingKind, Make>>> = {
       m.box([x, 0.24, d / 2 - 0.56], [0.04, 1.5, 0.04], P.iron, { soft: 0 })
     tools.sign(
       {
-        text: { en: "FAMILY SUITE", es: "SUITE FAMILIAR" },
+        text: "FAMILY SUITE",
         ink: "#4a4458",
         font: "grand",
       },

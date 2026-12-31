@@ -25,7 +25,7 @@ import { TOWN_WORDS } from "@/src/outside/town/ui/townWords"
 import { createToyControls } from "../../combat/session/toyControls"
 import { TOY_WORDS } from "../../../shared/ui/toyWords"
 
-const text = TOWN_WORDS.en
+const text = TOWN_WORDS
 const spot = TOWN.spots[0].id
 const choose = vi.fn()
 let mark: Mark | null = null
@@ -82,7 +82,7 @@ const mount = (
   if (!pictures.latest()) pictures.show(pictureOf(state))
   render(
     <StreetYardHud
-      {...{ locale: "en", words: TOY_WORDS }}
+      words={TOY_WORDS}
       playing={{
         ...{ playerId: "ann", pictures, controls: createToyControls(), pocket },
         trip,
@@ -348,7 +348,7 @@ describe("the minute outdoors", () => {
     const fighters = { ann: { ...ann, hearts: 0, down }, bob: ann }
     mount({ ...state, yard: { ...state.yard!, fighters } })
     expect(screen.getByText(text.outOfTime)).toBeDefined()
-    expect(screen.queryByText(YARD_WORDS.en.wait)).toBeNull()
+    expect(screen.queryByText(YARD_WORDS.wait)).toBeNull()
   })
 })
 

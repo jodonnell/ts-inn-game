@@ -1,10 +1,10 @@
 /* What is over the picture: a dark sheet until the town is built, and a glow that leads home. */
 
-const WORDS = { en: "It's still raining.", es: "Sigue lloviendo." }
+const WORDS = "It's still raining."
 
-export const createCurtain = (container: HTMLElement, locale: "en" | "es") => {
+export const createCurtain = (container: HTMLElement) => {
   const sheet = document.createElement("div")
-  sheet.textContent = WORDS[locale]
+  sheet.textContent = WORDS
   Object.assign(sheet.style, {
     ...{ position: "fixed", inset: "0", display: "grid", placeItems: "center" },
     ...{ background: "#0b0f20", color: "#e9c98f", transition: "opacity 0.9s" },

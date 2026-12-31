@@ -8,7 +8,7 @@ import type { Point } from "@/src/shared/sim/places"
 
 /* What a helper says, who stands for a friend one would talk to. */
 
-const LOOT_WORDS = TOWN_WORDS.en.loot
+const LOOT_WORDS = TOWN_WORDS.loot
 
 /** All of these, each once with how many there are of it. */
 export const lootText = (all: readonly LootId[]): string =>

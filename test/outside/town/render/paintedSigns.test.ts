@@ -90,21 +90,21 @@ it("lets no painted letter glow", () => {
       ),
     )
     // With room to spare, for mist, and for a lamp beside it that isn't of the town
-    return most > 0.9 * GLOWS_FROM ? [`${text.en}: ${most.toFixed(2)}`] : []
+    return most > 0.9 * GLOWS_FROM ? [`${text}: ${most.toFixed(2)}`] : []
   })
   expect(glowing).toEqual([])
 })
 
 it("still has the letters of the wooden signs lighter than all about them", () => {
   const wooden = signs.filter(({ sign }) =>
-    /PIE$|GAS$|SLEEP|HOLLOW|TOWNSPEOPLE/.test(sign.text.en),
+    /PIE$|GAS$|SLEEP|HOLLOW|TOWNSPEOPLE/.test(sign.text),
   )
   expect(wooden.length).toBeGreaterThan(1)
   for (const each of wooden) {
     const [ink, board] = [each.sign.ink, each.sign.board!].map((color) =>
       brightOf(seenOf(color, each)),
     )
-    expect(ink, each.sign.text.en).toBeGreaterThan(0.35)
-    expect(ink, each.sign.text.en).toBeGreaterThan(5 * board)
+    expect(ink, each.sign.text).toBeGreaterThan(0.35)
+    expect(ink, each.sign.text).toBeGreaterThan(5 * board)
   }
 })

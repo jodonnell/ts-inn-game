@@ -176,7 +176,7 @@ export const startSpotter = (reload: () => void, isTest: boolean) => {
     })
     shown = showYard({
       ...{ looks: LOOKS, game, playerId: me },
-      ...{ fight: walks, controls: base, container: stage, locale: "en" },
+      ...{ fight: walks, controls: base, container: stage },
       ...{ minuteOf, nowOf, forStreet: Object.values(PLAYERS) },
       ...{ extra: createSpotterExtra(me) },
       hasTorch: (state) =>

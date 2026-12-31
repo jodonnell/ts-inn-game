@@ -40,7 +40,6 @@ const HANGS = 4.9
  */
 
 const P = PAINT
-const both = (en: string, es: string) => ({ en, es })
 const houseOf = (id: HouseId) => ROADSIDE.houses.find((each) => each.id === id)!
 const partOf = (id: HouseId) =>
   partsOf(ROADSIDE.houses.indexOf(houseOf(id))).near
@@ -119,15 +118,15 @@ const dressHouses = (tools: Tools) => {
   edgeCanopy(tools, CANOPY, partOf("canopy"))
   layOnCanopy(tools, CANOPY, partOf("canopy"))
   on("canopy", "south", [7.5, 3.86], [5.6, 0.6], {
-    ...{ text: both("LAST GAS", "ÚLTIMA GASOLINA"), ink: "#ffffff" },
+    ...{ text: "LAST GAS", ink: "#ffffff" },
     ...{ board: "#c43a34", font: "wide", glow: 0.3 },
   })
   on("gasStation", "south", [4.8, 2.5], [4.4, 0.46], {
-    ...{ text: both("SNACKS · MAPS · BAIT", "COMIDA · MAPAS · CEBO") },
+    ...{ text: "SNACKS · MAPS · BAIT" },
     ...{ ink: "#ffffff", board: "#2f6fae", font: "plain", glow: 0.35 },
   })
   on("gasStation", "south", [13, 2.5], [3.6, 0.46], {
-    ...{ text: both("GARAGE", "TALLER"), ink: "#23262e" },
+    ...{ text: "GARAGE", ink: "#23262e" },
     ...{ board: "#e0b43c", font: "wide", glow: 0.5 },
   })
   // Lamps under the canopy, cold and too bright, and gone where its roof ends. One is about to go.

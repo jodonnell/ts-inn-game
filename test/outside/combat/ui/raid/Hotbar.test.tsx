@@ -27,8 +27,7 @@ const holding = (hand: Held, kit = KIT): Fighter => {
   const found = { ...fighter.found!, ...(hand !== "pistol" && { hand }) }
   return { ...fighter, found }
 }
-const show = (fighter: Fighter, locale: "en" | "es" = "en") =>
-  render(<Hotbar {...{ locale, hands: handsOf(fighter) }} />)
+const show = (fighter: Fighter) => render(<Hotbar hands={handsOf(fighter)} />)
 const slots = () => screen.getAllByRole("listitem")
 const current = () =>
   slots().filter((slot) => slot.getAttribute("aria-current") === "true")
@@ -54,20 +53,17 @@ it("knows what is in each of them, and what is left for it", () => {
   })
 })
 
-it("shows a key, a picture and the rounds of each, in the player's language", () => {
-  for (const locale of ["en", "es"] as const) {
-    const { arms } = RAID_WORDS[locale]
-    show(holding("pistol"), locale)
-    for (const [i, what] of (["pistol", "knife", "shotgun"] as const).entries())
-      within(slots()[i]).getByRole("img", { name: arms[what] })
-    expect(
-      slots().map((slot) => slot.querySelector("kbd")!.textContent),
-    ).toEqual(["1", "2", "3"])
-    const pips = slots()[0].querySelectorAll(".yard-rounds i")
-    expect(pips).toHaveLength(RAID.pistol.holds)
-    expect(within(slots()[0]).getByText("6")).toBeDefined()
-    cleanup()
-  }
+it("shows a key, a picture and the rounds of each", () => {
+  const { arms } = RAID_WORDS
+  show(holding("pistol"))
+  for (const [i, what] of (["pistol", "knife", "shotgun"] as const).entries())
+    within(slots()[i]).getByRole("img", { name: arms[what] })
+  expect(slots().map((slot) => slot.querySelector("kbd")!.textContent)).toEqual(
+    ["1", "2", "3"],
+  )
+  const pips = slots()[0].querySelectorAll(".yard-rounds i")
+  expect(pips).toHaveLength(RAID.pistol.holds)
+  expect(within(slots()[0]).getByText("6")).toBeDefined()
 })
 
 it("marks what is in hand, also when that is empty", () => {

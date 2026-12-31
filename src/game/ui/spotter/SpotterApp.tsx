@@ -193,7 +193,7 @@ export const SpotterApp = ({
         </>
       ) : (
         <>
-          <StreetYardHud locale="en" words={MENU_WORDS} playing={yard} />
+          <StreetYardHud words={MENU_WORDS} playing={yard} />
           {isOut && desk.smokes > 0 && (
             <p className="smokes">
               <kbd>G</kbd> Smoke ×{desk.smokes}

@@ -117,7 +117,7 @@ export const sayingIn = (
   const shouting: Saying[] = []
   const pick = (id: string, kind: LineKind, when: number): Saying => ({
     ...{ id, kind },
-    line: chance(yard.seed, `${id} line`, when, LINES.en[kind].length),
+    line: chance(yard.seed, `${id} line`, when, LINES[kind].length),
   })
   for (const id in yard.foes) {
     const { kind, does, since } = yard.foes[id]

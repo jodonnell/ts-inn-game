@@ -21,7 +21,7 @@ export const WalkerHearts = ({
     <div className="hearts">
       <Hearts
         {...{ left: hearts, most, blue }}
-        label={YARD_WORDS.en.hearts(hearts, most, blue)}
+        label={YARD_WORDS.hearts(hearts, most, blue)}
       />
       {hits > 0 && (
         // Anew each time, for it to flash again

@@ -2,7 +2,6 @@ import { useRef } from "react"
 import { useEachPicture } from "@/src/shared/ui/pictures"
 import { heardFrom } from "@/src/outside/combat/sim/raid/hearing"
 import type { YardPictures } from "../yard/Over"
-import type { Locale } from "@/src/shared/ui/locale"
 import { LINES } from "../yard/yardWords"
 import { sayingOf } from "./saying"
 import { marksIn, MOST_MARKS, placeOfMark, signOf } from "./signs"
@@ -15,7 +14,6 @@ const SIGNS = { dozes: "z z", wonders: "?", seeks: "?!", sees: "!" }
 type SignsProps = Readonly<{
   pictures: YardPictures
   playerId: string
-  locale: Locale
 }>
 
 /**
@@ -23,7 +21,7 @@ type SignsProps = Readonly<{
  * player, softly, where somebody is to be heard whom they don't see. All of it moves with
  * each picture, so React only makes the elements.
  */
-export const RaidSigns = ({ pictures, playerId, locale }: SignsProps) => {
+export const RaidSigns = ({ pictures, playerId }: SignsProps) => {
   const ref = useRef<HTMLDivElement>(null)
   /** Whose mark each is, so that it doesn't jump from one to the other. */
   const owners = useRef<(string | null)[]>(Array(MOST_MARKS).fill(null))
@@ -75,7 +73,7 @@ export const RaidSigns = ({ pictures, playerId, locale }: SignsProps) => {
       element.style.setProperty("--turn", `${turn}rad`)
       put(element, spot)
       const says = sayingOf(yard, mark)
-      const text = says ? LINES[locale][says.kind][says.line] : ""
+      const text = says ? LINES[says.kind][says.line] : ""
       const line = element.lastElementChild!
       if (line.textContent !== text) line.textContent = text
     }

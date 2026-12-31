@@ -3,10 +3,6 @@ import { mess, PAINT, pick, type Tools } from "./building"
 import type { Mason, Vec } from "./mason"
 import { weeds } from "./scrapyard"
 import type { Make } from "./streetThings"
-
-/* What stands before the walls of the station: ice in bags, wood by the bundle, and a bin. */
-
-const both = (en: string, es: string) => ({ en, es })
 const [RUST, SOOT, SEAL] = [0x7a4022, 0x17171c, 0x59626c]
 const FROST = 0xbfe4ff
 
@@ -85,7 +81,7 @@ export const iceBox: Make = ({ m, sign, shine }: Tools, w, d, seed) => {
   }
   sign(
     {
-      ...{ text: both("ICE", "HIELO"), ink: "#e8f6ff", board: "#2f6fae" },
+      ...{ text: "ICE", ink: "#e8f6ff", board: "#2f6fae" },
       ...{ font: "wide", glow: 0.35, channel: "dying" },
     },
     ...([

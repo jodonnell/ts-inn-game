@@ -59,7 +59,6 @@ export const StreetYardHud = ({
 }: Omit<ComponentProps<typeof YardHud>, "playing" | "street" | "carried"> &
   Readonly<{ playing: StreetPlaying }>) => {
   const { pictures, playerId, pocket, trip } = playing
-  const { locale } = more
   const getShown = useMemo(
     () => createShown(pictures, playerId),
     [pictures, playerId],
@@ -70,13 +69,13 @@ export const StreetYardHud = ({
   return (
     <YardHud
       {...{ playing, ...more }}
-      carried={shown && <Carried {...{ locale, hud: shown.hud }} />}
+      carried={shown && <Carried hud={shown.hud} />}
       street={
         shown &&
         (() => (
           <>
             <StreetHud
-              {...{ locale, pocket, hud: shown.hud }}
+              {...{ pocket, hud: shown.hud }}
               {...{ trip, tip: shown.tip }}
             />
             <Over {...{ pictures, id: playerId }} up={2}>

@@ -7,7 +7,7 @@ import { TOWN_WORDS, type TripWords } from "@/src/outside/town/ui/townWords"
 
 /* What who walks reads out there, where nobody has any use for money. */
 
-const { uses } = TOWN_WORDS.en
+const { uses } = TOWN_WORDS
 
 const useOf = (what: LootId): string => {
   if (what === "bandage")

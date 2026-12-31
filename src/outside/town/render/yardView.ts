@@ -161,8 +161,6 @@ type Options = Readonly<{
   container: HTMLElement
   onDraw?: (picture: StreetPicture) => void
   onHappening?: (what: Happening) => void
-  /** In which language what is written in a town is. */
-  locale?: "en" | "es"
   stillHere?: () => void
   /** What to get ready for before anybody is out there. */
   first: Readonly<{ players: readonly string[]; map?: MapId }>
@@ -203,7 +201,6 @@ export const createYardView = ({
   container,
   onDraw,
   onHappening,
-  locale = "en",
   stillHere = () => {},
   first,
 }: Options) => {
@@ -228,12 +225,12 @@ export const createYardView = ({
     depth: begins.size.height / UNITS,
   }
   const { players } = first
-  const town = createTownScene(playedTownOf(first.map), locale)
+  const town = createTownScene(playedTownOf(first.map))
   const doorOf = ({ map }: Yard): SpacePoint => {
     const { x, y } = middleOf(mapOf(map).home.door)
     return { x: x / UNITS, y: 1, z: y / UNITS }
   }
-  const curtain = createCurtain(container, locale)
+  const curtain = createCurtain(container)
   /** All that is made for the town before it is seen, bit by bit. */
   const buildTown = function* () {
     yield* town.build()

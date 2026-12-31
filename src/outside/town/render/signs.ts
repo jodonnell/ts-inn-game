@@ -10,10 +10,9 @@ import { CHANNELS, LAYERS, MOST_GLOW, type Channel, type Vec } from "./mason"
 
 /* All that is written in the town, on one picture, and drawn at once. */
 
-export type Written = Readonly<{ en: string; es: string }>
 export type Sign = Readonly<{
   /** Lines are parted by |. */
-  text: Written
+  text: string
   /** Of the letters, and of the board, unless there is none, as with neon. */
   ink: string
   board?: string
@@ -44,7 +43,6 @@ const SHARP = 96
 const drawSign = (
   c: CanvasRenderingContext2D,
   { text, ink, board, rim, font = "shop", glow = 0, round = 0.12 }: Sign,
-  locale: "en" | "es",
   [x, y, width, height]: readonly [number, number, number, number],
 ) => {
   c.save()
@@ -64,7 +62,7 @@ const drawSign = (
     c.roundRect(e, e, width - 2 * e, height - 2 * e, corner)
     c.stroke()
   }
-  const lines = text[locale].split("|")
+  const lines = text.split("|")
   let size = (height * (board || rim ? 0.74 : 0.92)) / lines.length
   const inFont = () => (c.font = FONTS[font].replace("{}", size.toFixed(1)))
   inFont()
@@ -97,7 +95,7 @@ type Placed = Readonly<{
   part: number
 }>
 
-export const createSigns = (locale: "en" | "es") => {
+export const createSigns = () => {
   const all: Placed[] = []
   const canvas = document.createElement("canvas")
   canvas.width = canvas.height = SIZE
@@ -134,7 +132,7 @@ export const createSigns = (locale: "en" | "es") => {
           if (x + width + 2 > SIZE) [x, y, tall] = [2, y + tall + 3, 0]
           area = [x, y, width, height]
           known.set(key, area)
-          if (c) drawSign(c, sign, locale, area)
+          if (c) drawSign(c, sign, area)
           x += width + 3
           tall = Math.max(tall, height)
           yield

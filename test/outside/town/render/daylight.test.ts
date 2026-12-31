@@ -7,7 +7,7 @@ import { playedTownOf } from "@/src/outside/town/sim/theMap"
 
 /* What changes in the picture of the town with the time of day, and what mustn't. */
 
-const town = createTownScene(playedTownOf(twistedId(FIRST_SLOTS)), "en")
+const town = createTownScene(playedTownOf(twistedId(FIRST_SLOTS)))
 const showAt = (hour: number, air = { rain: 0, flash: 0 }) =>
   town.show({
     ...{ time: 1, passed: 0.05, minute: hour * 60, ...air },

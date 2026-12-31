@@ -22,7 +22,7 @@ const CHROME = 0xc4ccd8
 const VINYL = 0xb23a4c
 /** On its roof and on its sign at the road */
 export const DINER_NAME: Sign = {
-  text: { en: "Dot's Diner", es: "Diner Dot" },
+  text: "Dot's Diner",
   ...{ ink: "#ff6fa8", glow: 2.1, channel: "neon", isBent: true },
 }
 export const NEON = { pink: 0xff6fa8, blue: 0x6fc8ff } as const
@@ -30,8 +30,6 @@ export const NEON = { pink: 0xff6fa8, blue: 0x6fc8ff } as const
 export const FROST = 0xe0f0ff
 /** The light of the shop, which is good for nobody's looks */
 export const SICKLY = 0xd6f0b0
-
-const both = (en: string, es: string) => ({ en, es })
 
 /** Made for something as wide as it is long, whichever way it lies. */
 const along =
@@ -293,7 +291,7 @@ const dinerSign: Make = (tools) => {
   )
   sign(
     {
-      ...{ text: both("OPEN ALL NIGHT", "ABIERTO DE NOCHE"), ink: "#a4e0ff" },
+      ...{ text: "OPEN ALL NIGHT", ink: "#a4e0ff" },
       ...{ font: "plain", glow: 1, channel: "dying" },
     },
     ...([

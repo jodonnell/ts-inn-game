@@ -4,7 +4,6 @@ import { NIGHT } from "@/src/outside/town/sim/numbers"
 import { doesAtPump } from "@/src/outside/town/sim/pumping"
 import { carBeside } from "@/src/outside/town/sim/siphoning"
 import { mapOf } from "@/src/outside/town/sim/theMap"
-import type { Locale } from "@/src/shared/ui/locale"
 import { Loud } from "./Loud"
 import { SearchWindow } from "./SearchWindow"
 import {
@@ -47,13 +46,11 @@ const OutdoorClock = ({
 
 /** How full the backpack is, and how loud one is with that, under the hearts. */
 export const Carried = ({
-  locale,
   hud: { used, most, loud },
 }: Readonly<{
-  locale: Locale
   hud: StreetHudState
 }>) => {
-  const text = TOWN_WORDS[locale]
+  const text = TOWN_WORDS
   return (
     <div className="town-carried framed-sign">
       <Places
@@ -75,19 +72,17 @@ const Keys = ({ keys, pad }: Readonly<{ keys?: string; pad?: string }>) => (
 
 /** What there is over the street besides the fight. */
 export const StreetHud = ({
-  locale,
   hud,
   pocket,
   trip,
   tip = null,
 }: Readonly<{
-  locale: Locale
   hud: StreetHudState
   pocket: Pocket | undefined
   trip: TripWords
   tip?: Tip | null
 }>) => {
-  const text = TOWN_WORDS[locale]
+  const text = TOWN_WORDS
   return (
     <>
       {hud.clock && <OutdoorClock clock={hud.clock} label={text.outdoors} />}

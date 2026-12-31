@@ -16,7 +16,7 @@ export const sayingOf = (
   const kind = foe.mind?.mood === "listens" ? "wonders" : foe.kind
   return {
     ...{ id, kind },
-    line: chance(seed, `${id} line`, says, LINES.en[kind].length),
+    line: chance(seed, `${id} line`, says, LINES[kind].length),
   }
 }
 

@@ -4,13 +4,6 @@ import { mess, PAINT, pick, type Tools } from "./building"
 import { upright } from "./dinerWalls"
 import type { Mason, Vec } from "./mason"
 import type { Make } from "./streetThings"
-
-/*
- * The shop of the station, as it was left in the middle of a night shift: what it sells, in tins
- * and bottles and bags, half of it gone, and the light of the fridges over the floor.
- */
-
-const both = (en: string, es: string) => ({ en, es })
 const [SOOT, STEEL, CARD] = [0x1b1c22, 0x8d95a5, 0xa58458]
 const COOL = 0xc4ecee
 /** Printed long ago, and not bright any more */
@@ -712,7 +705,7 @@ const behindCounter = ({ tools: { m, sign }, far }: Hung) => {
   })
   sign(
     {
-      ...{ text: both("NO CREDIT|DON'T ASK", "NO SE FÍA|NI PREGUNTE") },
+      ...{ text: "NO CREDIT|DON'T ASK" },
       ...{ ink: "#3a2c28", board: "#cfc6a6", font: "plain", glow: 0.12 },
     },
     ...([[1.4, 2.05, 0.03], [0.72, 0.34], { house: far }] as const),
@@ -723,7 +716,7 @@ const behindCounter = ({ tools: { m, sign }, far }: Hung) => {
 const overFridges = ({ tools: { m, sign }, far }: Hung) => {
   sign(
     {
-      ...{ text: both("COLD DRINKS", "BEBIDAS FRÍAS"), ink: "#e8f0ee" },
+      ...{ text: "COLD DRINKS", ink: "#e8f0ee" },
       ...{ board: "#2f5f84", font: "wide", glow: 0.25 },
     },
     ...([[2.6, 2.2, 0.03], [1.9, 0.34], { house: far }] as const),

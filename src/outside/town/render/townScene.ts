@@ -83,7 +83,7 @@ export type TownMoment = Air &
     foes: readonly Readonly<{ x: number; z: number }>[]
   }>
 
-export const createTownScene = (town: Town, locale: "en" | "es") => {
+export const createTownScene = (town: Town) => {
   const { size, houses } = town.plan
   const twists = town.plan.twists!
   const scenery = twistedScenery()
@@ -104,7 +104,7 @@ export const createTownScene = (town: Town, locale: "en" | "es") => {
   const homeMaterial = createTownMaterial(uniforms)
   const showing = createShowing(uniforms.uShown.value)
   homeMaterial.userData = { ...STAYS_LIT }
-  const signs = createSigns(locale)
+  const signs = createSigns()
   const signMaterial = createTownMaterial(uniforms, signs.texture)
   signMaterial.userData = { ...STAYS_LIT }
   const ground = createGround(uniforms, town.plan)
@@ -126,7 +126,7 @@ export const createTownScene = (town: Town, locale: "en" | "es") => {
       if (sign.isBent)
         return bendTubes(
           { m },
-          ...([sign.text[locale], [x, y, z], [width, height]] as const),
+          ...([sign.text, [x, y, z], [width, height]] as const),
           new Color(sign.ink).getHex(),
           { glow: sign.glow, channel: sign.channel, house },
         )

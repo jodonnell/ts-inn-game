@@ -5,13 +5,6 @@ import { car } from "./cars"
 import type { Mason, Vec } from "./mason"
 import { tyre } from "./tyre"
 import type { Make } from "./streetThings"
-
-/*
- * The garage of the station: a car that was never let down again, and round it all that one
- * needs for one, each thing where he who worked here would find it in the dark.
- */
-
-const both = (en: string, es: string) => ({ en, es })
 const [IRON, STEEL, SOOT, OIL] = [0x4a4e58, 0x8d95a5, 0x17171c, 0x14131a]
 const [YELLOW, RED, RUST] = [0xc8952c, 0xa83830, 0x7a4022]
 
@@ -641,7 +634,7 @@ const garageWall = (tools: Tools, far: number) => {
   })
   sign(
     {
-      ...{ text: both("9 DAYS WITHOUT|AN ACCIDENT", "9 DÍAS SIN|ACCIDENTES") },
+      ...{ text: "9 DAYS WITHOUT|AN ACCIDENT" },
       ...{ ink: "#2c2a28", board: "#c8b070", font: "plain", glow: 0.12 },
     },
     ...([[10.15, 2.42, 0.03], [1.1, 0.34], { house: far }] as const),
