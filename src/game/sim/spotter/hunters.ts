@@ -15,7 +15,7 @@ import {
 import type { Point } from "@/src/shared/sim/places"
 import type { Refuge } from "@/src/game/sim/refuge/state"
 import { HUNT } from "./numbers"
-import { isUpAgainst, standBy } from "./standing"
+import { isAsNear, standBy } from "./standing"
 import type { TwistedYard } from "./state"
 
 /*
@@ -40,6 +40,8 @@ export const HUNTER_IDS = Object.keys(HUNTERS) as readonly HunterId[]
 
 /** From one crossing to the next, and a bit more */
 const NEXT = 45 * 3200
+/** So near is there. */
+const THERE = 2 * 3200
 const TRIES = 16
 const FINE = 1000
 
@@ -83,12 +85,10 @@ const goalOf = (
   )
   if (others.length > 0)
     return others[chance(yard.seed, `${id} goes`, now, others.length)]
-  // None is near enough to the walker: whichever is the nearest.
-  const [next] = all
-    .filter((each) => farBetween(each, from) > NEXT / 4)
-    .toSorted(
-      (one, other) => farBetween(one, walker) - farBetween(other, walker),
-    )
+  // None is near enough to the walker, or to them: whichever they get to first.
+  const [next] = (id === "eyes" ? CROSSINGS : all)
+    .filter((each) => farBetween(each, from) > THERE)
+    .toSorted((one, other) => farBetween(one, from) - farBetween(other, from))
   return next ?? from
 }
 
@@ -98,9 +98,11 @@ export const roaming = (yard: TwistedYard, now: number): TwistedYard => {
   for (const id of HUNTER_IDS) {
     const foe = foes[id]
     if (foe?.mind?.mood !== "hunts") continue
-    const { at, there } = foe.mind
+    const { at, there, keen } = foe.mind
     if (at) {
-      if (there === undefined && isUpAgainst(yard.map, foe, at))
+      // Whoever goes for the drone has it in reach by then.
+      const near = keen ? HUNT.hits : THERE
+      if (there === undefined && isAsNear(yard.map, foe, at, near))
         foes[id] = { ...foe, mind: { ...foe.mind, there: now } }
       continue
     }

@@ -6,6 +6,7 @@ import {
   withHunters,
 } from "@/src/game/sim/spotter/hunters"
 import { HUNT } from "@/src/game/sim/spotter/numbers"
+import { standBy } from "@/src/game/sim/spotter/standing"
 import type { SpotterState } from "@/src/game/sim/spotter/state"
 import { tickSpotter } from "@/src/game/sim/spotter/tick"
 import { farBetween } from "@/src/outside/combat/sim/yard/geometry"
@@ -210,10 +211,11 @@ describe("the others", () => {
   it("look about once they are at a thing, though they get no nearer", () => {
     const { map } = begun.yard
     const { things } = arenasOf(mapOf(map)).ways
-    for (const kind of ["car", "pine"]) {
-      const thing = things.find((each) => each.kind === kind)!
-      const at = middleOf(thing)
-      const foe = hunterAt("ears", { x: at.x, y: at.y + 6 * TILE }, 0, 1000)
+    const car = things.find(({ kind }) => kind === "car")!
+    const firs = things.filter(({ kind }) => kind === "pine").slice(0, 30)
+    for (const at of [car, ...firs].map(middleOf)) {
+      const by = standBy(map, { x: at.x, y: at.y + 6 * TILE })
+      const foe = hunterAt("ears", by, 0, 1000)
       const ears = { ...foe, mind: { ...foe.mind!, at } }
       const { yard } = aside({ ...begun, step: 1000 })
       const drone = { ...begun.hunt.drone, x: 0, y: 0 }
@@ -230,8 +232,13 @@ describe("the others", () => {
   it("always have another crossing to go to, wherever the walker is", () => {
     const { yard } = begun
     // Between two crossings, as after the drone, and the walker far off at the side
-    for (const { x, y } of CROSSINGS.filter((each) => each.y > 100 * TILE)) {
-      const at = { x: x + (x < 70 * TILE ? 21 : -21) * TILE, y }
+    const betweens = CROSSINGS.filter((each) => each.y > 100 * TILE).map(
+      ({ x, y }) => ({ x: x + (x < 70 * TILE ? 21 : -21) * TILE, y }),
+    )
+    const last = CROSSINGS.at(-1)!
+    // Or past the last of them, in the corner of the town
+    const corner = { x: last.x + 5 * TILE, y: last.y + 4 * TILE }
+    for (const at of [...betweens, corner]) {
       const p1 = { ...yard.fighters.p1, x: at.x, y: 11 * TILE }
       const foes = { eyes: hunterAt("eyes", at, 0, 0) }
       const next = roaming({ ...yard, foes, fighters: { p1 } }, 0)
