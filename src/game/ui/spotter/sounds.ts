@@ -221,6 +221,9 @@ const beat = (context: AudioContext, to: AudioNode, loud: number) => {
   for (const [after, tone, share] of [
     [0, 62, 1],
     [0.15, 50, 0.7],
+    // The same higher up, as small speakers play nothing of those
+    [0, 132, 0.42],
+    [0.15, 108, 0.3],
   ]) {
     const at = context.currentTime + after
     const own = context.createOscillator()
@@ -265,7 +268,12 @@ const engine = (context: AudioContext, to: AudioNode): Playing => {
   }
 }
 
+/** What is left of all else at least, while the heart beats as loud as it can. */
+const UNDER = 0.35
+
 export const createSounds = () => {
+  /** What all goes through that mustn't drown the heart. */
+  let others: GainNode | null = null
   let driving: Playing | null = null
   let shut = 0
   let wasDown = false
@@ -279,6 +287,10 @@ export const createSounds = () => {
       const context = Howler.ctx as AudioContext | null
       if (!context || context.state !== "running") return
       const to = Howler.masterGain
+      if (!others) {
+        others = context.createGain()
+        others.connect(to)
+      }
       if (map !== null && map !== state.yard.map) rumble(context, to)
       ;({ map } = state.yard)
       const { drone } = state.hunt
@@ -286,6 +298,10 @@ export const createSounds = () => {
         crash(context, to, heardAt(ear, drone).loud)
       wasDown = isDown(drone)
       const heart = isWalking ? beatOf(ear, state.hunt.slow) : null
+      others.gain.setTargetAtTime(
+        heart ? 1 - (1 - UNDER) * heart.loud : 1,
+        ...([context.currentTime, 0.3] as const),
+      )
       if (heart && context.currentTime - beaten >= heart.every) {
         beaten = context.currentTime
         beat(context, to, heart.loud)
@@ -297,7 +313,7 @@ export const createSounds = () => {
       shut = caught.length
       const car = carIn(state)
       if (car) {
-        driving ??= engine(context, to)
+        driving ??= engine(context, others)
         const { loud, side } = heardAt(ear, car)
         driving.heard(loud, side)
       } else {
@@ -309,7 +325,7 @@ export const createSounds = () => {
         const { id, kind } = GADGETS[i]
         const key = `${id} ${state.hunt.rang[id]}`
         now.add(key)
-        const own = playing.get(key) ?? play(context, to, kind)
+        const own = playing.get(key) ?? play(context, others, kind)
         playing.set(key, own)
         const { loud, side } = heardAt(ear, gadgetAt(state.yard.map, i))
         own.heard(loud, side)
@@ -325,6 +341,8 @@ export const createSounds = () => {
       playing.clear()
       driving?.stop()
       driving = null
+      others?.disconnect()
+      others = null
     },
   }
 }
