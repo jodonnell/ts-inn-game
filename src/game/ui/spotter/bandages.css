@@ -1,0 +1,30 @@
+.spotter .bandages {
+  position: fixed;
+  bottom: 1rem;
+  left: 1rem;
+  margin: 0;
+  padding: 0.35em 0.8em;
+  border: 2px solid transparent;
+  border-radius: 0.4em;
+  background: rgb(6 9 12 / 0.78);
+  color: #ffe9b0;
+  font-size: 1.1rem;
+  pointer-events: none;
+}
+.spotter .smokes + .bandages {
+  bottom: 3.8rem;
+}
+.spotter .bandages:not([data-use="later"]) {
+  border-color: #ff6a55;
+  background: rgb(60 12 10 / 0.88);
+  color: #fff;
+}
+/* One has to stand by that for three seconds, and see how long it still is. */
+.spotter .yard-bar.binds {
+  width: 8rem;
+  height: 0.85rem;
+  border: 2px solid #fff;
+}
+.spotter .yard-bar.binds::before {
+  background: #ff6a55;
+}

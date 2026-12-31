@@ -26,7 +26,7 @@ import { Loud } from "./Loud"
 import { LOOT_PICTURES } from "./lootPictures"
 import { RARITY_COLORS } from "./rarity"
 import type { Open } from "./townHud"
-import type { TownWords } from "./townWords"
+import type { TownWords, TripWords } from "./townWords"
 import "./search.css"
 
 const cellsOf = ({ x, y, width, height }: Place): CSSProperties => ({
@@ -180,7 +180,12 @@ export const Key = ({
 const About = ({
   marked,
   text,
-}: Readonly<{ marked: LootId | null | undefined; text: TownWords }>) => (
+  uses,
+}: Readonly<{
+  marked: LootId | null | undefined
+  text: TownWords
+  uses: TownWords["uses"]
+}>) => (
   <div className="town-about">
     <div>
       <h4>{marked && text.loot[marked]}</h4>
@@ -190,14 +195,14 @@ const About = ({
     </div>
     <div>
       <p>
-        {marked && text.uses[marked]}
+        {marked && uses[marked]}
         {marked && FOUND[marked].draws && <b>{text.draws}</b>}
       </p>
       {LOOT.map((what) => (
         <i
           key={what}
           aria-hidden="true"
-          data-uses={text.uses[what]}
+          data-uses={uses[what]}
           data-draws={FOUND[what].draws && text.draws}
         />
       ))}
@@ -210,7 +215,13 @@ export const SearchWindow = ({
   open: { there, pack, share, used, most, loud, isOwn, chest, shelves, sells },
   text,
   pocket,
-}: Readonly<{ open: Open; text: TownWords; pocket: Pocket }>) => {
+  trip,
+}: Readonly<{
+  open: Open
+  text: TownWords
+  pocket: Pocket
+  trip?: TripWords
+}>) => {
   const mark = useSyncExternalStore(pocket.watch, pocket.mark)
   const places = useSyncExternalStore(pocket.watch, pocket.places)
   const gone = useSyncExternalStore(pocket.watch, pocket.throwing)
@@ -219,6 +230,7 @@ export const SearchWindow = ({
     ...{ pack, most, chest, shelves, sells },
   })
   const next = there.findIndex((each) => "isCovered" in each)
+  const toCome = there.filter((each) => "isCovered" in each).length
   // The chest shows by itself that nothing is in it.
   const isEmpty = !chest && there.every((each) => "what" in each && !each.what)
   const whatAt = ({ side, i }: Mark): LootId | null | undefined => {
@@ -242,7 +254,7 @@ export const SearchWindow = ({
         <Thing
           key={`${i} ${what}`}
           {...{ what, place, text, fits, isTurned }}
-          isPriced={!chest || sells === true}
+          isPriced={!trip && (!chest || sells === true)}
           isMarked={mark?.side === side && mark.i === i}
           gone={mark?.side === side && mark.i === i ? gone : 0}
           isHeld={dragged?.side === side && dragged.i === i}
@@ -326,6 +338,9 @@ export const SearchWindow = ({
             })}
             {target("there")}
           </Cells>
+          {trip && toCome > 0 && (
+            <p className="town-to-come">{trip.toCome(toCome)}</p>
+          )}
         </div>
       )}
       <div className="town-side">
@@ -340,7 +355,7 @@ export const SearchWindow = ({
         </Cells>
         <Loud {...{ loud, text }} isSaid />
       </div>
-      <About {...{ marked, text }} />
+      <About {...{ marked, text }} uses={(trip ?? text).uses} />
       <p className="town-how">
         <span>
           <Mouse /> {text.drag}

@@ -92,4 +92,14 @@ describe("who is behind the inn's eaves", () => {
     expect(shown({ x: fir.x - 1.2, z: fir.y - 1.2 })).toBe(true)
     expect(shown({ x: fir.x + 2.4, z: fir.y + 2.4 })).toBe(false)
   })
+
+  it("is shown wherever they are, where the firs aren't where they were planted", () => {
+    const spots = Array.from({ length: MOST_SHOWN }, () => new Vector4())
+    const showing = createShowing(corner, spots, [], undefined, true)
+    const at = before(5)
+    for (let i = 0; i < 90; i += 1)
+      showing.show({ own: null, players: [], foes: [at], passed: 1 / 60 })
+    const shown = spots.filter(({ w }) => w > 0.5)
+    expect(shown.map(({ x, z }) => ({ x, z }))).toEqual([at])
+  })
 })

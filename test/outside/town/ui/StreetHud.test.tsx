@@ -16,7 +16,10 @@ import { TOWN } from "@/src/outside/town/sim/theMap"
 import type { Night, StreetState } from "@/src/outside/town/sim/state"
 import { beginStreet } from "@/src/outside/town/sim/stepStreet"
 import { createPictures } from "@/src/shared/ui/pictures"
-import { StreetYardHud } from "@/src/outside/town/ui/StreetYardHud"
+import {
+  StreetYardHud,
+  type StreetPlaying,
+} from "@/src/outside/town/ui/StreetYardHud"
 import { YARD_WORDS } from "@/src/outside/combat/ui/yard/yardWords"
 import type { Call } from "@/src/outside/town/ui/townHud"
 import { TOWN_WORDS, townWordsOf } from "@/src/outside/town/ui/townWords"
@@ -75,6 +78,7 @@ const mount = (
   state: StreetState,
   pictures = createPictures<StreetPicture>(),
   calledFor?: () => Call | null,
+  trip?: StreetPlaying["trip"],
 ) => {
   if (!pictures.latest()) pictures.show(pictureOf(state))
   render(
@@ -82,7 +86,7 @@ const mount = (
       {...{ locale: "en", words: TOY_WORDS }}
       playing={{
         ...{ playerId: "ann", pictures, controls: createToyControls(), pocket },
-        calledFor,
+        ...{ calledFor, trip },
       }}
     />,
   )
@@ -132,6 +136,100 @@ it("shows each as large as the places it takes, in the cells where it lies", () 
     "1 / span 2",
     "3 / span 1",
   ])
+})
+
+it("tells the bar of a bandage from that of loading", () => {
+  const state = out()
+  const doing = (more: object) => ({
+    ...state,
+    yard: {
+      ...state.yard!,
+      fighters: { ann: { ...state.yard!.fighters.ann, ...more } },
+    },
+  })
+  const bars = () =>
+    [...document.querySelectorAll<HTMLElement>(".yard-bar.loads")]
+      .filter(({ hidden }) => !hidden)
+      .map(({ classList }) => classList.contains("binds"))
+  const show = mount(doing({ binds: 490 }))
+  expect(bars()).toEqual([true])
+  show(doing({ loads: 490 }))
+  expect(bars()).toEqual([false])
+  show(state)
+  expect(bars()).toEqual([])
+})
+
+describe("on a trip that isn't for the inn", () => {
+  const trip: NonNullable<StreetPlaying["trip"]> = {
+    uses: { ...text.uses, silver: "shiny, and that is all" },
+    toCome: (many) => `${many} to come`,
+    tips: {
+      walk: [{ keys: "WASD", does: "to walk" }],
+      shoot: [{ keys: "Left button", does: "to shoot" }],
+    },
+  }
+  const outOn = (state: StreetState) => mount(state, undefined, undefined, trip)
+
+  it("has no price on anything, nor on all that one carries", () => {
+    mount(out(searching))
+    expect(document.body.textContent).toContain("$")
+    cleanup()
+    outOn(out(searching))
+    expect(thing(text.loot.silver)).not.toBeNull()
+    expect(document.body.innerHTML).not.toContain("$")
+  })
+
+  it("says how many are still to come, for as long as there are any", () => {
+    const [first] = searching.lies![spot]
+    const shows = (shown: number) =>
+      out({ ...searching, uncovered: { [spot]: { shown, took: 0 } } })
+    const told = () => screen.queryByText(/to come/)?.textContent
+    const show = outOn(shows(1))
+    expect(told()).toBe("2 to come")
+    show(shows(2))
+    expect(told()).toBe("1 to come")
+    show(shows(3))
+    expect(told()).toBeUndefined()
+    cleanup()
+    mount(shows(1))
+    expect(thing(text.loot[first!])).not.toBeNull()
+    expect(told()).toBeUndefined()
+  })
+
+  it("tells only of the keys that are of use now, and not of all", () => {
+    const keys = () => document.querySelector(".yard-keys")
+    const begun = () => {
+      const pictures = createPictures<StreetPicture>()
+      pictures.show({ ...pictureOf(out()), now: 0 })
+      return pictures
+    }
+    mount(out(), begun())
+    expect(keys()).not.toBeNull()
+    expect(screen.queryByText(text.goHome)).not.toBeNull()
+    cleanup()
+    mount(out(), begun(), undefined, trip)
+    expect(keys()).toBeNull()
+    expect(screen.queryByText(text.goHome)).toBeNull()
+    expect(screen.getByText(/to walk/)).toBeDefined()
+    expect(screen.queryByText(/to shoot/)).toBeNull()
+  })
+
+  it("has one clock, and not the time of day as well", () => {
+    const times = () => [...document.querySelectorAll("time")]
+    mount(out())
+    expect(times()).toHaveLength(1)
+    cleanup()
+    outOn(out())
+    expect(times()).toEqual([])
+    expect(screen.getByRole("timer")).toBeDefined()
+  })
+
+  it("says what a thing is good for there", () => {
+    mark = { side: "there", i: 0 }
+    outOn(out(searching))
+    expect(screen.getByText(trip.uses.silver)).toBeDefined()
+    expect(screen.queryByText(text.uses.silver)).toBeNull()
+  })
 })
 
 describe("dragging", () => {

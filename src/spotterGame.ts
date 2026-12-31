@@ -24,6 +24,7 @@ import { createSpotterExtra } from "./game/render/spotter/extra"
 import { createRefugeControls } from "./game/session/refuge/refugeControls"
 import { createRoles } from "./game/session/spotter/roles"
 import { createThrowing } from "./game/session/spotter/throwing"
+import { createPause } from "./game/session/spotter/pause"
 import { createPilot, droneBetween } from "./game/session/spotter/pilot"
 import { spotterRules } from "./game/session/spotter/rules"
 import { createHelper, withHelper } from "./game/sim/spotter/helper/helper"
@@ -35,6 +36,7 @@ import type { SpotterState } from "./game/sim/spotter/state"
 import { nowOf } from "./game/sim/weather"
 import { mountSpotter } from "./game/ui/spotter"
 import { createSounds } from "./game/ui/spotter/sounds"
+import { TRIP } from "./game/ui/spotter/trip"
 import { createControls } from "./session/controls"
 
 declare global {
@@ -118,7 +120,8 @@ export const startSpotter = (reload: () => void, isTest: boolean) => {
   const fight = createStreetControls(base)
   const isHost = seat === 1
   const me = PLAYERS[seat]
-  const pilot = createPilot(base, gamepad)
+  const pause = createPause()
+  const pilot = createPilot(base, gamepad, window, pause.isOn)
   const helper = isAlone ? createHelper(PLAYERS[2]) : null
   /** The game as it is now, once there is one. */
   let round: SpotterState | null = null
@@ -166,6 +169,7 @@ export const startSpotter = (reload: () => void, isTest: boolean) => {
     const unwatch = game.watch((next) => {
       before = current
       current = round = next
+      pause.follow(next)
       // Whoever flies has no cross to aim with.
       shown?.setShown(!flies())
       const ear = next.yard.fighters[me] ?? next.hunt.drone
@@ -203,14 +207,19 @@ export const startSpotter = (reload: () => void, isTest: boolean) => {
       playing: {
         yard: {
           ...shown.playing,
-          isHomeUnmarked: true,
+          ...{ isHomeUnmarked: true, trip: TRIP },
           menu: {
             ...{ role: isHost ? "host" : "guest", onLeave: reload },
             onOpen: gate.shut,
           },
         },
         ...{ now: () => current, watch: game.watch, again: reload },
-        ...{ setOff: pilot.ring, say: pilot.say, controls: answers },
+        ...{
+          setOff: pilot.ring,
+          isHeld: pause.isOn,
+          say: pilot.say,
+          controls: answers,
+        },
         ...(helper && { helper: { says: helper.says, send } }),
       },
     })

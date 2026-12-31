@@ -36,7 +36,7 @@ const fly = (first: SpotterState) => {
       listeners.add(listener)
       return () => listeners.delete(listener)
     },
-    ...{ controls: {}, setOff() {}, say() {}, again() {} },
+    ...{ controls: {}, setOff() {}, isHeld: () => false, say() {}, again() {} },
   } as unknown as SpotterPlaying
   render(<SpotterApp playing={playing} />)
   return (next: SpotterState) =>

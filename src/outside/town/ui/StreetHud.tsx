@@ -17,8 +17,14 @@ import {
   type Clock,
   type Hint,
   type StreetHud as StreetHudState,
+  type Tip,
 } from "./townHud"
-import { TOWN_WORDS, townWordsOf, type TownWords } from "./townWords"
+import {
+  TOWN_WORDS,
+  townWordsOf,
+  type TownWords,
+  type TripWords,
+} from "./townWords"
 import "./town.css"
 
 type Shown = PicturesSeen<StreetPicture>
@@ -28,7 +34,7 @@ const UNITS = 3200
 const WRITTEN = [
   ...[".yard-own", ".open-menu", ".yard-last", ".yard-says > *"],
   ...[".town-says > *", ".town-prompt", ".town-search"],
-  ...[".town-new > *", ".raid-hotbar", ".town-clock"],
+  ...[".town-new > *", ".town-tip", ".raid-hotbar", ".town-clock"],
 ].join()
 
 /**
@@ -142,17 +148,23 @@ export const Carried = ({
   locale,
   hud: { used, most, worth, loud },
   minute,
-}: Readonly<{ locale: Locale; hud: StreetHudState; minute: number }>) => {
+  trip,
+}: Readonly<{
+  locale: Locale
+  hud: StreetHudState
+  minute: number
+  trip?: TripWords
+}>) => {
   const text = TOWN_WORDS[locale]
   return (
     <div className="town-carried framed-sign">
-      <time>{timeOf(minute)}</time>
+      {!trip && <time>{timeOf(minute)}</time>}
       <Places
         {...{ used, most }}
         label={`${text.pack} ${text.places_(used, most)}`}
       />
       <Loud {...{ loud, text }} />
-      {worth > 0 && <b>{text.worth(worth)}</b>}
+      {!trip && worth > 0 && <b>{text.worth(worth)}</b>}
     </div>
   )
 }
@@ -185,6 +197,8 @@ export const StreetHud = ({
   playerId,
   pocket,
   isHomeUnmarked,
+  trip,
+  tip = null,
 }: Readonly<{
   locale: Locale
   hud: StreetHudState
@@ -192,6 +206,8 @@ export const StreetHud = ({
   playerId: string
   pocket: Pocket | undefined
   isHomeUnmarked?: boolean
+  trip?: TripWords
+  tip?: Tip | null
 }>) => {
   const text = townWordsOf(locale, pictures.latest()?.town?.map)
   const writtenRef = useRef<readonly Box[]>([])
@@ -238,9 +254,18 @@ export const StreetHud = ({
         </p>
       )}
       {hud.open && pocket && (
-        <SearchWindow {...{ open: hud.open, text, pocket }} />
+        <SearchWindow {...{ open: hud.open, text, pocket, trip }} />
       )}
-      {hud.isNew && !hud.open && !hud.prompt && (
+      {trip && tip && !hud.open && !hud.prompt && (
+        <p className="town-tip" aria-live="polite">
+          {trip.tips[tip].map(({ does, ...keys }) => (
+            <span key={does}>
+              <Keys {...keys} /> {does}
+            </span>
+          ))}
+        </p>
+      )}
+      {!trip && hud.isNew && !hud.open && !hud.prompt && (
         <div className="town-new">
           <p>{text.goHome}</p>
           <dl className="yard-keys">

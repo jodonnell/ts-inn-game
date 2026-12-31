@@ -140,10 +140,10 @@ export const createTwist = ({ blocks, from }: Twists) => {
           )
           // Who is before or behind something goes by where they are in the world.
           shader.fragmentShader = isMasons
-            ? replaceIn(
+            ? ["uHero", "uShown[ i ]"].reduce(
+                (code, who) =>
+                  replaceIn(code, `vTown - ${who}`, `vTown + vMoved - ${who}`),
                 `varying vec3 vMoved;\n${shader.fragmentShader}`,
-                "vTown - uHero",
-                "vTown + vMoved - uHero",
               )
             : shader.fragmentShader
         },

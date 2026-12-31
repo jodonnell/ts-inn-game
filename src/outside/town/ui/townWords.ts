@@ -3,7 +3,7 @@ import type { LootId, RescuedId } from "@/src/outside/town/sim/place"
 import type { MealId, WareId } from "@/src/outside/town/sim/gives"
 import type { HeardId, LineId } from "@/src/outside/town/sim/lines"
 import type { Freed } from "@/src/outside/town/sim/state"
-import type { Call, Hint } from "./townHud"
+import type { Call, Hint, Tip } from "./townHud"
 import type { Locale } from "@/src/shared/ui/locale"
 import { REGULAR_WORDS, type RegularWords } from "./regularWords"
 import { STORIES_OF_OLD, STORY_WORDS, type StoryWords } from "./storyWords"
@@ -199,6 +199,24 @@ export type TownWords = Readonly<{
   regulars: Omit<RegularWords, "lines">
 }> &
   Pick<StoryWords, "wishes" | "isHere" | "isKept" | "gives" | "errands">
+
+/**
+ * What is said otherwise on trips that aren't for the inn. Nobody pays for anything there, so nothing has a price,
+ * and the time of day isn't told.
+ */
+export type TripWords = Readonly<{
+  /** What each thing is good for there. */
+  uses: Readonly<Record<LootId, string>>
+  /** So many things in there are still to be uncovered, which "take all" leaves. */
+  toCome: (many: number) => string
+  /** Few keys at a time, in place of all of them at once. */
+  tips: Readonly<
+    Record<
+      Tip,
+      readonly Readonly<{ keys: string; pad?: string; does: string }>[]
+    >
+  >
+}>
 
 const listOf = (locale: Locale, all: readonly string[]) =>
   new Intl.ListFormat(locale).format(all)

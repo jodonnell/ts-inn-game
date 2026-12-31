@@ -84,6 +84,8 @@ export type DeskProps = Readonly<{
   /** What can be set off from here, if anything, and for how many seconds it still rests. */
   gadget?: string
   wait: number
+  /** Whether it can't be set off for a moment, as one has just searched here. */
+  isHeld?: boolean
   /** For how many seconds the drone lies there yet, or zero. */
   lies: number
   /** What could be searched from here. */
@@ -101,6 +103,7 @@ export const Desk = ({
   light,
   gadget,
   wait,
+  isHeld = false,
   lies,
   spot,
   setOff,
@@ -406,19 +409,19 @@ export const Desk = ({
           onMouseDown={(event) => event.preventDefault()}
           onClick={setOff}
         >
-          Search it (E)
+          ◇ Search it (E)
         </button>
       )}
       {does && (
         <button
           type="button"
-          className="ring"
-          disabled={wait > 0}
+          className="ring sets-off"
+          disabled={wait > 0 || isHeld}
           // It mustn't keep the focus, or the keys that fly would press it.
           onMouseDown={(event) => event.preventDefault()}
           onClick={setOff}
         >
-          {wait > 0 ? `Again in ${wait} s` : `${does} (E)`}
+          {wait > 0 ? `Again in ${wait} s` : `◉ ${does} (E)`}
         </button>
       )}
     </div>

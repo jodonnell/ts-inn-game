@@ -49,6 +49,26 @@ it("rings once for a click", () => {
   expect(takeInput(null).interactPressed).toBe(false)
 })
 
+it("rings neither for a key nor for a click while that is on hold, also not later", () => {
+  let isHeld = true
+  const presses = {
+    ...base,
+    takeInput: () => ({ ...NO_INPUT, interactPressed: isHeld }),
+  }
+  const { ring, takeInput } = createPilot(
+    presses,
+    { held: () => new Set() },
+    new EventTarget(),
+    () => isHeld,
+  )
+  ring()
+  expect(takeInput(null).interactPressed).toBe(false)
+  isHeld = false
+  expect(takeInput(null).interactPressed).toBe(false)
+  ring()
+  expect(takeInput(null).interactPressed).toBe(true)
+})
+
 it("gives a code once", () => {
   const { say, takeInput } = pilot()
   say("code:1234")

@@ -164,6 +164,32 @@ const hintOf = (
   return isAtEdge(map, own) ? "stay" : "fuel"
 }
 
+/** The keys that are of use now, on a trip that isn't for the inn: see `TripWords`. */
+export type Tip = "walk" | "shoot"
+/** For so long one is told how to walk, in steps. */
+// Ten seconds, of which the picture is dark for two
+const WALKS = 200
+
+/** On the first day only. Who comes for them is told of only once they see that one. */
+export const tipOf = (
+  yard: Yard,
+  { nights, night }: Readonly<{ nights: number; night: Night }>,
+  step: number,
+  id: string,
+  isSeen: (foe: string) => boolean,
+): Tip | null => {
+  const own = yard.fighters[id]
+  if (nights > 1 || !own || own.down) return null
+  const comes = Object.entries(yard.foes).some(
+    ([foe, each]) =>
+      each.mind?.mood === "chases" &&
+      farBetween(each, own) < TELLS.shoot &&
+      isSeen(foe),
+  )
+  if (comes && own.fired === 0) return "shoot"
+  return step - night.began < WALKS ? "walk" : null
+}
+
 export type StreetHud = Readonly<{
   clock: Clock | null
   open: Open | null

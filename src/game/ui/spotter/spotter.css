@@ -393,7 +393,16 @@
   transform: translateX(-50%);
   border-color: #e2a03a;
 }
+.spotter-desk .sets-off {
+  padding: 0.7em 1.1em;
+  border: 2px solid #ffd45e;
+  border-radius: 2em;
+  background: #e2a03a;
+  color: #10181a;
+  font-weight: bold;
+}
 .spotter-desk .ring:disabled {
+  background: #10181a;
   border-color: #7d9088;
   color: #b8c8c0;
   cursor: default;

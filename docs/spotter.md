@@ -29,6 +29,9 @@ guiding a friend through a twisted world is fun. It has nothing of the inn, is i
   meets nobody's needs, but scrap and wood are wanted by Lorne and Opal too.
 - **Who walks** has the town at night: the cone of vision, a flashlight, a pistol. They have four minutes outdoors,
   or six once Lorne's machine runs, and that stands still in any house. They have to remember what was asked for.
+  Their screen is that of the inn's trips, with `trip` (`src/game/ui/spotter/trip.ts`) for what is different here: there is no money and no time of
+  day, the search window says what a thing counts as in the diner and how many are still to come, and keys are told a few at a time, when they are of use. Beside
+  smoke it says how many bandages they have, and with what one puts them on (F).
 - **Who flies** goes over the ground with WASD, up with Space and down with Shift, or by the wheel. Low down
   they see as near as the walker does, and at the top the whole map, but no small things clearly. They see who
   hunts, with nothing hidden, what everybody in the diner needs, how much time the walker has, and the walker's hearts. The edges of the picture flash red when they lose one. Whoever is after the walker has a ring about their mark, and an arrow
@@ -36,6 +39,7 @@ guiding a friend through a twisted world is fun. It has nothing of the inn, is i
   themselves at the desk. The walker sees the drone, and the light that it throws on the ground, and can follow that.
 - **Each place has something that draws who hunts** (◉), which the drone sets off from low over it, with E. Phones, horns
   and the radio are for ears, the car alarm and the siren flash too, for eyes, and stew or glue on a fire is for the nose.
+  As E also searches, it sets nothing off for a second and a half after a search there has ended (`session/spotter/pause.ts`).
   Whoever has the sense for it goes there, and stays about while it goes on. What is stronger has to rest for longer.
 - **The drone can search things** (◇) from low over them, also with E: crates, cars, cupboards. What is in there stays written
   on it for who watches, who can't take it: medicine, batteries and petrol in yellow and from any height while they are needed, and all else only low down. Who walks isn't told by the game, and has to search it as ever. In there is
@@ -82,6 +86,8 @@ guiding a friend through a twisted world is fun. It has nothing of the inn, is i
   the lanes, places go to other squares: not before 24 seconds, and then some 42 seconds apart. What
   the walker could see stays, and so does all while they are in one of the places. The pilot has a light for it: green while
   the town stays, yellow ten seconds before it can move, and red once it does as soon as the walker is on the lanes. What lies in them goes along, and so does who hunts. The diner is no different: home may be elsewhere.
+- **Each place has one name** (`NAMES` in `places.ts`), on the pilot's map and in what a helper says: what a sign there says, if there is one, and else what anybody
+  who stands there would call it.
 
 **Alone** (`&helper=1`) a helper does whichever job the player leaves: they are the second player of the same rules, and all
 they do is an input (`helper/` in the rules). What a friend would say on the phone is written on the screen. One who flies

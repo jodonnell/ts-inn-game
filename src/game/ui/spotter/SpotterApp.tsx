@@ -21,6 +21,7 @@ import {
 } from "@/src/outside/town/ui/StreetYardHud"
 import { STEPS_PER_SECOND } from "@/src/shared/sim/pace"
 import { createWords } from "@/src/ui/words"
+import { Bandages, bandagesOf } from "./Bandages"
 import { Lockpad, newsOf } from "./Lockpad"
 import { Desk, heightOf } from "./Desk"
 import type { Says } from "@/src/game/sim/spotter/helper/state"
@@ -36,6 +37,8 @@ export type SpotterPlaying = Readonly<{
   controls: RefugeControls
   /** Sets off what is by the drone. */
   setOff: () => void
+  /** Whether that waits for a moment, as one has just searched. */
+  isHeld: () => boolean
   /** Gives the code of the door. */
   say: (choice: string) => void
   again: () => void
@@ -66,12 +69,15 @@ type Shown = Readonly<{
   known: string
   /** In seconds */
   wait: number
+  isHeld: boolean
   air: number | null
   /** It is another one whenever the walker loses a heart, or gets one. */
   hearts: string
   light: ShiftLight
   /** What the walker has left to throw. */
   smokes: number
+  bandages: number
+  bandageUse: ReturnType<typeof bandagesOf>["bandageUse"]
   /** For how many seconds the drone lies there yet: zero while it flies. */
   lies: number
   /** It is another one whenever something about it changes. */
@@ -101,9 +107,8 @@ const restsOf = (lock: Lock | null, now: number) =>
       )
 
 const createShown = (
-  now: () => SpotterState,
+  { now, helper, isHeld }: Pick<SpotterPlaying, "now" | "helper" | "isHeld">,
   id: string,
-  helper: SpotterPlaying["helper"],
 ) => {
   let last: Shown | null = null
   const saying = createSaying()
@@ -133,6 +138,7 @@ const createShown = (
       hearts: `${walker?.hearts} ${walker?.blue?.left}`,
       light: shiftLight(state),
       smokes: refuge.made?.smokes ?? 0,
+      ...bandagesOf(yard.fighters[id]),
       ...{ high: heightOf(hunt.drone), gadget: gadget?.id },
       ...{ spot: near?.spot, known: `${hunt.scouts} ${known}` },
       lock: isLike(last?.lock, hunt.lock) ? last!.lock : hunt.lock,
@@ -141,6 +147,7 @@ const createShown = (
           ? newsOf(hunt.lock, state.step - refuge.since)
           : null,
       rests: restsOf(hunt.lock, state.step),
+      isHeld: isHeld(),
       lies: Math.ceil(liesFor(hunt.drone) / STEPS_PER_SECOND),
       wait: gadget ? Math.ceil(restsFor(state, gadget) / STEPS_PER_SECOND) : 0,
     }
@@ -155,13 +162,13 @@ const createShown = (
 }
 
 export const SpotterApp = ({
-  playing: { yard, now, watch, controls, setOff, say, again, helper },
+  playing: { yard, now, watch, controls, setOff, isHeld, say, again, helper },
 }: Readonly<{ playing: SpotterPlaying }>) => {
   const words = useMemo(() => createWords("en"), [])
   const { pictures, playerId } = yard
   const getShown = useMemo(
-    () => createShown(now, playerId, helper),
-    [now, playerId, helper],
+    () => createShown({ now, helper, isHeld }, playerId),
+    [now, playerId, helper, isHeld],
   )
   /** The diner as this player has it. */
   const own = useMemo(() => () => asOne(now(), playerId), [now, playerId])
@@ -174,6 +181,7 @@ export const SpotterApp = ({
         <>
           <Desk
             {...{ pictures, now, high, air, light, gadget, spot, wait, lies }}
+            isHeld={desk.isHeld}
             setOff={setOff}
             send={helper?.send}
           />
@@ -192,6 +200,7 @@ export const SpotterApp = ({
               <kbd>G</kbd> Smoke ×{desk.smokes}
             </p>
           )}
+          {isOut && <Bandages {...desk} />}
           {news !== null && (
             <p className="lock-news" role="status">
               {news}

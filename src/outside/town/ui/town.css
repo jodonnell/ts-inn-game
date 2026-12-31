@@ -258,6 +258,21 @@
   transform: none;
 }
 
+/* The few keys that are of use now: where E is told of too, and as small. */
+.town-tip {
+  position: absolute;
+  bottom: 7.4rem;
+  left: 50%;
+  display: flex;
+  gap: 1.4rem;
+  margin: 0;
+  padding: 0.25em 0.9em;
+  border-radius: 0.6em;
+  transform: translateX(-50%);
+  background: #0b0f1a99;
+  white-space: nowrap;
+}
+
 /* At the inn */
 .town-slip {
   position: absolute;

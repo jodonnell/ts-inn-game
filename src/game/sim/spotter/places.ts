@@ -5,7 +5,7 @@ import { WILD_AREAS } from "@/src/outside/town/sim/map/wilds"
 import type { Point } from "@/src/shared/sim/places"
 
 /*
- * What there is in each place of the town that matters here: its name for the pilot, and what
+ * What there is in each place of the town that matters here: its name, and what
  * can be set off from the drone. Spots are in tiles of the town's
  * plan, as the places change theirs: see twisted.ts.
  */
@@ -17,11 +17,18 @@ const spot = (id: Id, x: number, y: number): In => ({
   ...{ block: BLOCKS.findIndex((block) => block.id === id), x, y },
 })
 
+/** What a sign there says, for all to read */
+export const SIGNED = {
+  station: "LAST GAS",
+  loggers: "BOOTS OFF",
+  workshop: "PANS MENDED",
+} as const satisfies Partial<Record<Id, string>>
+/** The pilot and the walker talk about these, so each has one name, that who stands there would give it. */
 export const NAMES: Readonly<Record<Id, string>> = {
-  ...{ diner: "HOME", station: "GAS", loggers: "BUNKS", ambulance: "MEDIC" },
-  ...{ workshop: "SHED", camp: "TENT", bus: "BUS", truck: "TRUCK" },
-  ...{ fair: "FAIR", cemetery: "GRAVES", playground: "PLAY" },
-  roadblock: "POLICE",
+  ...SIGNED,
+  ...{ diner: "DINER", ambulance: "AMBULANCE", camp: "TENT", bus: "BUS" },
+  ...{ truck: "TRUCK", fair: "FAIR", cemetery: "GRAVEYARD" },
+  ...{ playground: "PLAYGROUND", roadblock: "ROADBLOCK" },
 }
 
 type Kind = Readonly<{

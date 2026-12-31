@@ -15,10 +15,12 @@ import {
 } from "./StreetHud"
 import {
   streetHudOf,
+  tipOf,
   type Call,
   type StreetHud as StreetHudState,
+  type Tip,
 } from "./townHud"
-import { TOWN_WORDS } from "./townWords"
+import { TOWN_WORDS, type TripWords } from "./townWords"
 
 /** The street, or any other fight, as one player sees it. */
 export type StreetPlaying = Omit<YardPlaying, "pictures"> &
@@ -30,10 +32,13 @@ export type StreetPlaying = Omit<YardPlaying, "pictures"> &
     calledFor?: () => Call | null
     /** Nothing points home: one has to find it, or be told. */
     isHomeUnmarked?: true
+    /** One isn't out there for the inn. */
+    trip?: TripWords
   }>
 
 type Shown = Readonly<{
   hud: StreetHudState
+  tip: Tip | null
   minute: number
   call: Call | null
 }>
@@ -43,17 +48,22 @@ const createShown = (
   pictures: PicturesSeen<StreetPicture>,
   id: string,
   calledFor: StreetPlaying["calledFor"],
+  hasTips: boolean,
 ) => {
   let last: Shown | null = null
   let text = ""
   return () => {
     const picture = pictures.latest()
-    if (!picture?.town?.night) return null
-    const { yard, town } = picture
+    const night = picture?.town?.night
+    if (!picture || !night) return null
+    const { yard, placeOf } = picture
+    const town = { ...picture.town!, night }
+    const isSeen = (foe: string) => placeOf(foe) !== undefined
     const step = Math.floor(picture.now)
     const minute = Math.floor(picture.minute / 5) * 5
     const next = {
       hud: streetHudOf(mapOf(yard.map), yard, town, { step, minute }, id),
+      tip: hasTips ? tipOf(yard, town, step, id, isSeen) : null,
       minute,
       call: calledFor?.() ?? null,
     }
@@ -103,11 +113,12 @@ export const StreetYardHud = ({
   ...more
 }: Omit<ComponentProps<typeof YardHud>, "playing" | "street" | "carried"> &
   Readonly<{ playing: StreetPlaying }>) => {
-  const { pictures, playerId, pocket, calledFor, isHomeUnmarked } = playing
+  const { pictures, playerId, pocket, calledFor, isHomeUnmarked, trip } =
+    playing
   const { locale } = more
   const getShown = useMemo(
-    () => createShown(pictures, playerId, calledFor),
-    [pictures, playerId, calledFor],
+    () => createShown(pictures, playerId, calledFor, trip !== undefined),
+    [pictures, playerId, calledFor, trip],
   )
   const pumped = useMemo(() => pumpedShare(playerId), [playerId])
   const siphoned = useMemo(() => siphonedShare(playerId), [playerId])
@@ -118,7 +129,7 @@ export const StreetYardHud = ({
       carried={
         shown && (
           <>
-            <Carried {...{ locale, ...shown }} />
+            <Carried {...{ locale, trip, ...shown }} />
             {shown.call && (
               <p className="town-calls framed-sign" role="status">
                 {TOWN_WORDS[locale].calls[shown.call]}
@@ -133,7 +144,7 @@ export const StreetYardHud = ({
           <>
             <StreetHud
               {...{ locale, pictures, playerId, pocket, hud: shown.hud }}
-              isHomeUnmarked={isHomeUnmarked}
+              {...{ isHomeUnmarked, trip, tip: shown.tip }}
             />
             <Over {...{ pictures, id: playerId }} up={2}>
               <Bar {...{ pictures, kind: "helps", share: pumped }} />
