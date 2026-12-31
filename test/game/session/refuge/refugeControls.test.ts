@@ -108,4 +108,25 @@ describe("the controls in the diner", () => {
     expect(controls.cursor()).toBe("give:food")
     expect(take("interact").choice).toBe("give:food")
   })
+
+  it("keep the mark on the same answer when a friend has another go", () => {
+    const { ask, look, take, controls } = setUp()
+    ask(TALK)
+    look()
+    take("down")
+    ask({ ...TALK, choices: ["ask:self", "bye"] })
+    take()
+    expect(controls.cursor()).toBe("ask:self")
+  })
+
+  it("mark the way out once what was marked is gone, for nobody to do more than they meant", () => {
+    const { ask, look, take, controls } = setUp()
+    const door = { with: "door", line: "door.out" } as const
+    ask({ ...door, choices: ["go", "make:frame", "make:vest", "bye"] })
+    look()
+    take("down")
+    expect(controls.cursor()).toBe("make:frame")
+    ask({ ...door, choices: ["go", "make:vest", "bye"] })
+    expect(take("interact").choice).toBe("bye")
+  })
 })
