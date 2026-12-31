@@ -96,6 +96,12 @@ export const HUNT = {
     },
     /** By its headlights it sees so far to each side of its way, and so far ahead. */
     sees: { near: 0, half: degrees(18), far: 12 * TILE },
+    /** It gets so much surer in a step that somebody is there, right before it and as far off as it sees, and forgets so much in one without them. At a hundred it is. */
+    // Between half a second and a little more than one
+    sure: { near: 10, far: 4, forgets: 3 },
+    /** Then it brakes for so many steps, and its lights turn after them by so much at most. */
+    // After a second in all somebody gets out.
+    stops: { brakes: 14, beat: 20, lights: degrees(40) },
     /** The walker hears it from so far, and sees its light through the trees. */
     // Eight seconds before they are in its light
     tells: 44 * TILE,

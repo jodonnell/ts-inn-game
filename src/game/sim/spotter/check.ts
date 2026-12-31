@@ -62,6 +62,13 @@ const isLock = recordOf<Lock>({
 const isCar = recordOf<Car>({
   ...{ ...IS_POINT, way: whole(0, TURN) },
   ...{ from: isPoint, to: isPoint, came: isStep },
+  sure: maybe(whole(0, 100)),
+  stops: maybe(
+    recordOf<NonNullable<Car["stops"]>>({
+      ...{ since: isStep, at: isPoint, aim: whole(0, TURN) },
+    }),
+  ),
+  leaves: maybe(isStep),
 })
 const isSmoke = recordOf<NonNullable<Hunt["smoke"]>>({
   ...{ ...IS_POINT, since: isStep },

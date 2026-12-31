@@ -16,9 +16,22 @@ export type Trace = Point & Readonly<{ at: number }>
 /** On a lane, and since when it is shut, if it is. */
 export type Trap = Point & Readonly<{ shut?: number }>
 
-/** Where it is, which way it goes, from where to where along a lane, and since when it is about: see car.ts. */
+/** On its way along a lane: see car.ts. */
 export type Car = Point &
-  Readonly<{ way: number; from: Point; to: Point; came: number }>
+  Readonly<{
+    way: number
+    /** Both ends of the stretch of the lane that it is on */
+    from: Point
+    to: Point
+    /** Since when it is about */
+    came: number
+    /** How sure it is that the walker is in its light, up to a hundred */
+    sure?: number
+    /** It has seen them, and stands there since then, with its lights that way. */
+    stops?: Readonly<{ since: number; at: Point; aim: number }>
+    /** It is on its way out of the town after that, and stops for nobody any more. */
+    leaves?: number
+  }>
 
 /** Beside a lane, or since when it runs which way */
 export type Animal = Point & Readonly<{ since?: number; way?: number }>

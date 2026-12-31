@@ -1,4 +1,8 @@
 import { chance } from "@/src/outside/combat/sim/yard/chance"
+import { isOpen } from "@/src/outside/combat/sim/raid/ground"
+import { isBefore } from "@/src/outside/combat/sim/raid/sight"
+import { arenasOf } from "@/src/outside/town/sim/arenas"
+import { mapOf } from "@/src/outside/town/sim/theMap"
 import { isSafe, isUp } from "@/src/outside/combat/sim/yard/fighters"
 import {
   along,
@@ -14,12 +18,13 @@ import type { Point } from "@/src/shared/sim/places"
 import { drawnTo } from "./hunters"
 import { HUNT } from "./numbers"
 import { walkerOf } from "./seats"
+import { isHidden } from "./smoke"
 import type { Car, Hunt, SpotterState, TwistedYard } from "./state"
 
 /*
  * A car that comes now and then, and goes slowly from crossing to crossing as if it looked for somebody. It
- * is about the part of the town that the walker is in, but has no better idea of where that is. After a
- * while it goes out of the town again.
+ * is about the part of the town that the walker is in, but has no better idea of where that is: it sees by
+ * its headlights, and stops for whoever is in them. After a while it goes out of the town again.
  */
 
 const { car: DRIVE } = HUNT
@@ -61,7 +66,7 @@ const comes = (seed: number, walker: Point, now: number): Car => {
 
 /** Where it goes once it is at the crossing that it goes to. It never turns round. */
 const goesOn = (
-  { from, to, came }: Car,
+  { from, to, came, leaves }: Car,
   seed: number,
   walker: Point,
   now: number,
@@ -69,7 +74,7 @@ const goesOn = (
   const all = nextTo(to).filter((each) => !isSame(each, from))
   const draws = (some: readonly Point[]) =>
     some[chance(seed, "car turns", now, some.length)]
-  if (now - came > DRIVE.looks) {
+  if (leaves !== undefined || now - came > DRIVE.looks) {
     const out = all.filter(isEnd)
     if (out.length > 0) return draws(out)
     // Those at the edge of the town have a way out.
@@ -123,6 +128,58 @@ export const isInItsWay = (car: Car, at: Point, within: number): boolean => {
   return ahead > 0 && ahead < within && Math.abs(aside) < DRIVE.near * 1.5
 }
 
+/** Whether its light is on that place, with nothing in between. */
+export const isLit = (
+  { hunt: { car }, yard }: Pick<SpotterState, "hunt" | "yard">,
+  at: Point,
+): boolean =>
+  car !== null &&
+  isBefore({ ...car, aim: car.stops?.aim ?? car.way }, DRIVE.sees, at) &&
+  isOpen(arenasOf(mapOf(yard.map)).ways, car, at)
+
+/** The same car, with what it makes of who is in its light now. */
+const looking = (state: SpotterState, car: Car, now: number): Car => {
+  if (car.leaves !== undefined) return car
+  const walker = state.yard.fighters[walkerOf(state)]
+  const isSeen =
+    isUp(walker) &&
+    !isHidden(state) &&
+    isLit({ yard: state.yard, hunt: { ...state.hunt, car } }, walker)
+  const { near, far, forgets } = DRIVE.sure
+  const { sure = 0, ...rest } = car
+  const share = farBetween(car, walker) / DRIVE.sees.far
+  const is = isSeen
+    ? Math.round(sure + near + (far - near) * share)
+    : Math.max(0, sure - forgets)
+  if (is < 100) return is > 0 ? { ...rest, sure: is } : rest
+  const at = { x: walker.x, y: walker.y }
+  return { ...rest, stops: { since: now, at, aim: car.way } }
+}
+
+/** It stands there, or is about to, and its lights go after whom it has seen. */
+const standing = (state: SpotterState, car: Car, now: number): Car => {
+  const stops = car.stops!
+  const { brakes, beat, lights } = DRIVE.stops
+  const took = now - stops.since
+  if (took > beat) {
+    const { stops: _, ...rest } = car
+    void _
+    return { ...rest, leaves: now }
+  }
+  const goes = along(
+    car.way,
+    Math.round(DRIVE.speed * Math.max(0, 1 - took / brakes)),
+  )
+  const walker = state.yard.fighters[walkerOf(state)]
+  const next = { ...car, x: car.x + goes.x, y: car.y + goes.y }
+  const hunt = { ...state.hunt, car: next }
+  const isSeen = !isHidden(state) && isLit({ ...state, hunt }, walker)
+  const at = isSeen ? { x: walker.x, y: walker.y } : stops.at
+  const off = turned(car.way, wayTo(next, at))
+  const aim = wayOf(car.way + Math.max(-lights, Math.min(lights, off)))
+  return { ...next, stops: { ...stops, at, aim } }
+}
+
 /** When the first one comes on a trip that begins now. */
 export const firstCar = (seed: number, now: number): number =>
   now + DRIVE.comes.least + chance(seed, "first car", now, DRIVE.comes.more)
@@ -165,7 +222,12 @@ export const stepCar = (
     const isDue = now >= carFrom && isUp(walker)
     return { yard, carFrom, car: isDue ? comes(yard.seed, walker, now) : null }
   }
-  const car = driven(hunt.car, yard.seed, walker, now)
+  if (hunt.car.stops) {
+    const car = standing({ ...state, yard }, hunt.car, now)
+    return { yard, car, carFrom }
+  }
+  const gone = driven(hunt.car, yard.seed, walker, now)
+  const car = gone && looking({ ...state, yard }, gone, now)
   if (!car) {
     const { least, more } = DRIVE.rests
     const from = now + least + chance(yard.seed, "car", now, more)
