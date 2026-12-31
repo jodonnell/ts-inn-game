@@ -1,4 +1,4 @@
-import { expect, type Page } from "@playwright/test"
+import { expect, type Locator, type Page } from "@playwright/test"
 import { inTown } from "@/src/game/sim/refuge/places"
 import { beginSpotter } from "@/src/game/sim/spotter/begin"
 import { REFUGE } from "@/src/outside/town/sim/map/refuge"
@@ -70,6 +70,23 @@ test("whoever goes out by the door has the helper fly, and is told things", asyn
     .toBeGreaterThan(0)
   await expect(page.getByRole("heading", { name: "DRONE" })).toHaveCount(0)
 })
+
+for (const size of [
+  { width: 1280, height: 720 },
+  { width: 1920, height: 1080 },
+])
+  test(`what one is told out there isn't written over what the helper says, at ${size.width} wide`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(size)
+    await openAt(page, REFUGE.door)
+    await page.keyboard.press("e")
+    await page.getByRole("button", { name: "Go out" }).click()
+    const boxOf = async (each: Locator) => (await each.boundingBox())!
+    const news = await boxOf(page.getByText(/has locked behind you/))
+    const says = await boxOf(page.getByRole("status", { name: "Your helper" }))
+    expect(news.y).toBeGreaterThanOrEqual(says.y + says.height)
+  })
 
 test("it is what the plain address opens, with a way to the inn", async ({
   page,

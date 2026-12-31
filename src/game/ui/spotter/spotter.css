@@ -474,3 +474,7 @@
   color: #ffe9b0;
   pointer-events: none;
 }
+/* Below what a helper says, for who plays alone */
+.spotter:has(.helper-says) .lock-news {
+  top: 8.1rem;
+}
