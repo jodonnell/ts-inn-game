@@ -27,8 +27,9 @@ import { ARROW_MARKS, SIGN_MARKS } from "./marks"
  * from left to right for who looks. They are as bright in the dark, or nobody could tell the colours.
  */
 
-const HUES: Readonly<Record<(typeof COLOURS)[number], number>> = {
-  ...{ red: 0xd8372c, yellow: 0xf0c93a, green: 0x3fae5a, blue: 0x3b78e0 },
+/** Of these none is as bright as another that weak colour vision takes for it. */
+export const HUES: Readonly<Record<(typeof COLOURS)[number], number>> = {
+  ...{ red: 0xb8241e, yellow: 0xffdc48, green: 0x2cb88c, blue: 0x3b78e0 },
 }
 const [WOOD, POST] = [0xcfb78a, 0x5a4030]
 /** One lighter and one darker, by turns, for them to be counted. */
