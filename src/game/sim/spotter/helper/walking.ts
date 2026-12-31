@@ -252,10 +252,7 @@ export const createWalker = (id: string) => {
     const goesHome: Readonly<{ at: Point; says: Says }> = board
       ? { at: board.at, says: { line: "painted", block: board.block } }
       : { at: home, says: { line: isWaiting ? "locked" : "comesHome" } }
-    const isHunted = crewIn(state.yard).some(
-      ([, foe]) => farBetween(foe, own) < RUNS,
-    )
-    if (isHunted) return { at: home, says: { line: "runs" } }
+    if (isHunted(state, own)) return { at: home, says: { line: "runs" } }
     isLate ||= mustGo(state, own, home)
     if (sent === "home" || isLate) return goesHome
     if (sent && !sent.isThere) {
@@ -299,6 +296,10 @@ export const createWalker = (id: string) => {
     return "leave"
   }
 
+  /** Whether somebody who got out of the car is about. */
+  const isHunted = ({ yard }: SpotterState, own: Fighter) =>
+    crewIn(yard).some(([, foe]) => farBetween(foe, own) < RUNS)
+
   const input = (state: SpotterState): FightingInput => {
     const { yard, step } = state
     const night = state.town!.night!
@@ -307,6 +308,7 @@ export const createWalker = (id: string) => {
     const isAfter = Object.values(yard.foes).some(
       ({ mind }) => mind?.mood === "chases",
     )
+    if (isHunted(state, own)) says = { line: "runs" }
     if (car && !isAfter && isComing(car, own, HIDES)) {
       says = { line: "hides" }
       const to = hidingFrom(yard.map, own)
@@ -316,6 +318,7 @@ export const createWalker = (id: string) => {
     }
     // Once somebody is out it stands, and there is worse to run from.
     if (car && car.stops?.out === undefined && isInItsWay(car, own, SEES)) {
+      says = { line: "hides" }
       // To the side of the lane that they are on already
       const to =
         car.from.x === car.to.x

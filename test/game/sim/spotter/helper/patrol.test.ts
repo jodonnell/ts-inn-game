@@ -151,6 +151,21 @@ describe("one who walks", () => {
     expect(after.refuge.made!.smokes).toBe(0)
   })
 
+  it("says so from when it has seen them on, whatever they do about it", () => {
+    const helper = createHelper("p1")
+    const stops = { since: step, at: by(HERE, 16), aim: 0 }
+    const first = at(by(HERE, 16), { car: carAt(8, { stops }) })
+    helper.input(first)
+    expect(helper.says(first)?.line).toBe("hides")
+    // Right beside them, so that they shoot
+    const state = out(0)
+    const foes = Object.fromEntries(
+      crewIn(state.yard).map(([id, foe]) => [id, { ...foe, ...by(HERE, 10) }]),
+    )
+    helper.input({ ...state, yard: { ...state.yard, foes } })
+    expect(helper.says(state)?.line).toBe("runs")
+  })
+
   it("goes home otherwise, for as long as they are out", () => {
     const helper = createHelper("p1")
     const state = out(0)
