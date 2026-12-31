@@ -19,10 +19,10 @@ export const goOutside = <S extends RefugeState>(state: S): S => {
   void [_, __]
   const { map, seed } = state.yard
   const { yard, night } = beginStreet(mapOf(map), {
-    ...{ step, owns: [], places: placesWith(refuge) },
+    ...{ step, places: placesWith(refuge) },
     seed: chance(seed, "trip", refuge.day, 2 ** 32),
     players: players.map(({ id }) => ({
-      ...{ id, meals: [], pack: refuge.pack },
+      ...{ id, pack: refuge.pack },
       ...(refuge.ate && { blue: { left: 1, most: 1 } }),
       ...(refuge.rounds && {
         kept: {

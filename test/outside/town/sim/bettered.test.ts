@@ -1,14 +1,9 @@
 import { describe, expect, it } from "vitest"
-import { GUN_STEPS, KNIFE_STEPS } from "@/src/outside/combat/sim/raid/betters"
+import { GUN_STEPS } from "@/src/outside/combat/sim/raid/betters"
 import { gunWith, kitOf, NO_ROUNDS } from "@/src/outside/combat/sim/raid/kit"
 import { NO_INPUT, type Inputs } from "@/src/shared/sim/input"
 import { isLoot } from "@/src/outside/town/sim/check"
-import {
-  FOUND,
-  gearFor,
-  KNIFE_WARES,
-  PISTOL_STEPS,
-} from "@/src/outside/town/sim/gives"
+import { FOUND } from "@/src/outside/town/sim/gives"
 import { gapFor, packOf, whatIn } from "@/src/outside/town/sim/packing"
 import { beginStreet } from "@/src/outside/town/sim/stepStreet"
 import { at, FIELD, played, street, withFighter, withNight } from "./field"
@@ -22,10 +17,10 @@ const armsOf = ({ yard }: ReturnType<typeof street>) =>
 
 const out = () =>
   beginStreet(FIELD, {
-    ...{ seed: 1, step: 0, owns: [], places: 8 },
+    ...{ seed: 1, step: 0, places: 8 },
     players: [
       {
-        ...{ id: "ann", meals: [] },
+        id: "ann",
         kept: { arms: [BEST], rounds: { ...NO_ROUNDS, shells: 9 } },
       },
     ],
@@ -67,27 +62,4 @@ it("is worth more than one that nobody has worked on, and never just lies there"
       expect(Object.values(lies)).toEqual([0, 0, 0, 0])
     }
   expect(isLoot(`shotgun${GUN_STEPS + 1}`)).toBe(false)
-})
-
-describe("the pistol and the knife", () => {
-  it("are as good for all who go out as the inn has had them made", () => {
-    for (const many of PISTOL_STEPS.keys()) {
-      const gear = gearFor([], PISTOL_STEPS.slice(0, many + 1))
-      expect(gear.pistol).toBe(many + 1)
-    }
-    expect(gearFor([], PISTOL_STEPS.slice(0, 1)).rounds).toBeGreaterThan(
-      gearFor([], []).rounds,
-    )
-    expect(gearFor([], KNIFE_WARES).knife).toBe(KNIFE_STEPS)
-    expect(gearFor([], [])).not.toHaveProperty("pistol")
-    expect(gearFor([], [])).not.toHaveProperty("knife")
-    const { yard } = street(["ann", "bob"], FIELD, 1, [
-      ...PISTOL_STEPS,
-      ...KNIFE_WARES,
-    ])
-    for (const id of ["ann", "bob"])
-      expect(yard.fighters[id].gear).toMatchObject({
-        ...{ pistol: GUN_STEPS, knife: KNIFE_STEPS },
-      })
-  })
 })

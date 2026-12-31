@@ -14,8 +14,8 @@ import { withFighter, withNight } from "../sim/field"
 /** Out in the street, on the first night. */
 const out = () =>
   beginStreet(TOWN, {
-    ...{ seed: 5, step: 0, places: 8, owns: [] },
-    players: [{ id: "ann", meals: [] }],
+    ...{ seed: 5, step: 0, places: 8 },
+    players: [{ id: "ann" }],
   })
 const standingAt = (street: Street, x: number, y: number) =>
   withFighter(street, { x, y })

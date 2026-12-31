@@ -1,7 +1,7 @@
 import { isRounds } from "@/src/outside/combat/sim/raid/check"
 import { TURN } from "@/src/outside/combat/sim/yard/geometry"
 import { isPackIn } from "@/src/outside/town/sim/check"
-import { MADE_ROUNDS, placesIn } from "@/src/outside/town/sim/gives"
+import { MADE_ROUNDS, PLACES } from "@/src/outside/town/sim/gives"
 import {
   isBoolean,
   isId,
@@ -77,7 +77,7 @@ export const isRefuge: Is<Refuge> = recordOf<Refuge>({
   ...{ talk: maybe(isTalk), shot: maybe(isShot) },
   report: listOf(isId),
   // As much as it can ever hold
-  pack: isPackIn(placesIn(["backpack"])),
+  pack: isPackIn(PLACES.more),
   ...{ rounds: maybe(isRounds), made: isMade },
   wishes: isWishes,
 })

@@ -1,5 +1,5 @@
 import { gunOf } from "@/src/outside/combat/sim/raid/kit"
-import { FOUND, placesIn } from "./gives"
+import { FOUND, PLACES } from "./gives"
 import type { LootId } from "./place"
 
 /*
@@ -147,7 +147,7 @@ export const putAll = (
 /** A backpack with just these in it, well packed. */
 export const packOf = (
   all: readonly LootId[],
-  places: Room = placesIn([]),
+  places: Room = PLACES.usual,
 ): Pack => putAll([], places, all).pack
 
 /** With one of them lying there instead, if it can. Else it is the very same as before. */

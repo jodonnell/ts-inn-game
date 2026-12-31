@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { LOOT, placesIn, takenUp } from "@/src/outside/town/sim/gives"
+import { LOOT, PLACES as HOLDS, takenUp } from "@/src/outside/town/sim/gives"
 import {
   cellsIn,
   fitsAt,
@@ -15,7 +15,7 @@ import {
 } from "@/src/outside/town/sim/packing"
 import type { LootId } from "@/src/outside/town/sim/place"
 
-const PLACES = placesIn([])
+const PLACES = HOLDS.usual
 const at = (what: LootId, x: number, y: number, isTurned?: true): Packed => ({
   ...{ what, x, y },
   ...(isTurned && { isTurned }),
@@ -23,7 +23,7 @@ const at = (what: LootId, x: number, y: number, isTurned?: true): Packed => ({
 
 describe("a backpack", () => {
   it("has as many cells as places, and a thing takes as many as it needs", () => {
-    for (const most of [PLACES, placesIn(["backpack"])]) {
+    for (const most of [PLACES, HOLDS.more]) {
       const { columns, rows } = cellsIn(most)
       expect(columns * rows).toBe(most)
     }

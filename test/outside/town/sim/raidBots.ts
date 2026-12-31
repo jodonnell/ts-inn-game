@@ -17,7 +17,6 @@ import { RAID_YARD } from "@/src/outside/combat/sim/raid/step"
 import type { Point } from "@/src/shared/sim/places"
 import { clockOf } from "@/src/outside/town/sim/clock"
 import { NIGHT } from "@/src/outside/town/sim/numbers"
-import type { WareId } from "@/src/outside/town/sim/gives"
 import { packOf } from "@/src/outside/town/sim/packing"
 import type { LootId, Spot, TownMap } from "@/src/outside/town/sim/place"
 import { isEmptied, spotBeside } from "@/src/outside/town/sim/searching"
@@ -417,8 +416,6 @@ export const goOut = (
      * there is the same with any of it.
      */
     load = undefined as readonly LootId[] | undefined,
-    /** What the inn has had made, and what the bot has from the start: a gun, and rounds for it. */
-    owns = [] as readonly WareId[],
     brings = [] as readonly LootId[],
     rounds = NO_ROUNDS as Rounds,
   } = {},
@@ -428,10 +425,7 @@ export const goOut = (
   const arena = arenaOf("street", 0, map)
   let street = beginStreet(town, {
     ...{ seed, step: 0, places: 12 },
-    owns,
-    players: [
-      { id, meals: [], pack: packOf(brings), kept: { arms: [], rounds } },
-    ],
+    players: [{ id, pack: packOf(brings), kept: { arms: [], rounds } }],
   })
   if (isSpared) street = spared(street)
   const past: Yard[] = []

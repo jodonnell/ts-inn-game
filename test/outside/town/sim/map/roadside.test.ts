@@ -20,7 +20,6 @@ import { along, meets } from "@/src/outside/combat/sim/yard/geometry"
 import { YARD } from "@/src/outside/combat/sim/yard/numbers"
 import { RAID } from "@/src/outside/combat/sim/raid/numbers"
 import { wayRound } from "@/src/outside/combat/sim/yard/paths"
-import { WARES } from "@/src/outside/town/sim/gives"
 import { street } from "../field"
 import { TILE, walkedFrom, walks } from "./walking"
 
@@ -152,7 +151,7 @@ describe("the roadside town", () => {
     ).toBeGreaterThan(0)
   })
 
-  it("has loggers' houses further on, for who has a filter, and nobody else", () => {
+  it("has loggers' houses further on than anybody gets to and back in a minute", () => {
     const [ambulance, yard] = (["ambulance", "loggers"] as const).map((id) => {
       const { at } = ROADSIDE.places.find((place) => place.id === id)!
       return reach.farTo(units(at))
@@ -164,7 +163,6 @@ describe("the roadside town", () => {
     // To and fro, by who takes care not to be heard
     const takes = ((2 * inside) / tilesPerSecond) * 20
     expect(takes).toBeGreaterThan(NIGHT.clock.most)
-    expect(takes).toBeLessThan(0.9 * WARES.filter.outdoors)
     // Some of them are still about.
     const { x, y, width, depth } = houseOf("bunkhouse")
     const near = TOWN.dens.filter((den) =>

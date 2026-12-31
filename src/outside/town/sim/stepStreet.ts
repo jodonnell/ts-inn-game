@@ -3,7 +3,7 @@ import {
   fightingOf,
   type FightingInputs,
 } from "@/src/outside/combat/sim/yard/input"
-import { NO_ROUNDS, type Rounds } from "@/src/outside/combat/sim/raid/kit"
+import { NO_ROUNDS } from "@/src/outside/combat/sim/raid/kit"
 import { RAID } from "@/src/outside/combat/sim/raid/numbers"
 import {
   RAID_YARD,
@@ -14,14 +14,15 @@ import { freshFighter } from "@/src/outside/combat/sim/yard/create"
 import { isUp } from "@/src/outside/combat/sim/yard/fighters"
 import { farBetween } from "@/src/outside/combat/sim/yard/geometry"
 import { YARD } from "@/src/outside/combat/sim/yard/numbers"
-import type { Blue, Yard } from "@/src/outside/combat/sim/yard/state"
+import type { Blue, Fighter, Yard } from "@/src/outside/combat/sim/yard/state"
 import { canHelp } from "@/src/outside/combat/sim/yard/waves"
 import { arenasOf } from "./arenas"
 import { armed, isArm, withoutUsed } from "./arming"
 import { carriedBy } from "./carrying"
 import { drawLies } from "./drawn"
 import { takingDrops, withFallen } from "./drops"
-import { gearFor, outdoorsFor, type MealId, type WareId } from "./gives"
+import { GEAR } from "./gives"
+import { NIGHT } from "./numbers"
 import { firstHunters, stepHunters } from "./hunters"
 import type { Point } from "@/src/shared/sim/places"
 import type { TownMap } from "./place"
@@ -35,12 +36,9 @@ import type { Kept, Night } from "./state"
 
 export type Street = Readonly<{ yard: Yard; night: Night }>
 
-/** Somebody who goes out, and what they have eaten. */
+/** Somebody who goes out. */
 type Goes = Readonly<{
   id: string
-  meals: readonly MealId[]
-  /** Their hearts, if they haven't as many as anybody. */
-  hearts?: number
   /** Their blue hearts, if they have any. */
   blue?: Blue
   /** What they have to fight with. */
@@ -49,11 +47,10 @@ type Goes = Readonly<{
   pack?: Pack
 }>
 
-/** Who goes out now, and what for all of them the inn has bought. */
+/** Who goes out now. */
 type Going = Readonly<{
   step: number
   players: readonly Goes[]
-  owns: readonly WareId[]
   places: number
 }>
 
@@ -76,83 +73,56 @@ const startFor = (
   return starts.find(isFree) ?? starts[0]
 }
 
-/**
- * The street with these in it too, before the inn's door: each has time outdoors of their own,
- * and all else is one for everybody who is there.
- */
-export const withMore = (
-  map: TownMap,
-  { yard, night }: Street,
-  { step, players, owns, places }: Going,
-): Street => {
-  const fighters = { ...yard.fighters }
-  for (const { id, meals, kept, ...is } of players) {
-    const gear = gearFor(meals, owns)
-    const { hearts = gear.hearts, blue } = is
-    const rounds = Math.min(gear.rounds, cartridgesOf(kept))
-    const fresh = freshFighter(startFor(map, fighters))
+/** Who goes out, each before the door and with a place of their own there. */
+const startWith = (map: TownMap, players: readonly Goes[]) => {
+  const fighters: Record<string, Fighter> = {}
+  for (const { id, kept, blue } of players)
     fighters[id] = {
-      ...{ ...fresh, hearts, rounds, gear },
+      ...freshFighter(startFor(map, fighters)),
+      ...{ hearts: GEAR.hearts, gear: GEAR },
+      rounds: Math.min(GEAR.rounds, cartridgesOf(kept)),
       ...(blue && { blue }),
     }
-  }
-  // One that was a weapon once may be none any more.
-  const packs = players.map(({ id, kept, pack }) => [
-    id,
-    pack ?? packOf((kept?.arms ?? []).filter(isArm), places),
-  ])
-  const outdoors = players.map(({ id }) => [id, outdoorsFor(owns)])
-  /** All rounds that aren't in the pistol already. */
-  const pockets = players.map(({ id, kept }) => {
-    const cartridges = cartridgesOf(kept) - fighters[id].rounds
-    return [id, { ...NO_ROUNDS, ...kept?.rounds, cartridges }]
-  })
-  return armed(
-    {
-      yard: {
-        ...{ ...yard, fighters, many: Object.keys(fighters).length },
-        // They come just in time for who lies there.
-        ...(yard.phase.kind === "lost" && {
-          phase: { kind: "fight", since: step },
-        }),
-      },
-      night: {
-        ...{ ...night, places: Math.max(night.places, places) },
-        packs: { ...night.packs, ...(Object.fromEntries(packs) as Packs) },
-        outdoors: {
-          ...night.outdoors,
-          ...(Object.fromEntries(outdoors) as Night["outdoors"]),
-        },
-      },
-    },
-    Object.fromEntries(pockets) as Record<string, Rounds>,
-  )
+  return fighters
 }
-type Packs = Night["packs"]
 
 /** The street as they come out of the inn. */
 export const beginStreet = (
   map: TownMap,
-  { seed, ...going }: Begins,
+  { seed, step, players, places }: Begins,
 ): Street => {
-  const { step, places } = going
-  const street: Street = {
-    yard: {
-      ...{ arena: "street", seed: seed >>> 0 },
-      ...(map.id && { map: map.id }),
-      phase: { kind: "fight", since: step },
-      ...{ wave: 0, come: 0, many: 1, burst: 0 },
-      ...{ fighters: {}, foes: {} },
-      ...{ shots: {}, spits: {}, puddles: {} },
+  const fighters = startWith(map, players)
+  const each = <T>(of: (player: Goes) => T): Readonly<Record<string, T>> =>
+    Object.fromEntries(players.map((player) => [player.id, of(player)]))
+  /** All rounds that aren't in the pistol already. */
+  const pockets = each(({ id, kept }) => {
+    const cartridges = cartridgesOf(kept) - fighters[id].rounds
+    return { ...NO_ROUNDS, ...kept?.rounds, cartridges }
+  })
+  const { yard, night } = armed(
+    {
+      yard: {
+        ...{ arena: "street", seed: seed >>> 0 },
+        ...(map.id && { map: map.id }),
+        phase: { kind: "fight", since: step },
+        ...{ wave: 0, come: 0, many: players.length, burst: 0 },
+        ...{ fighters, foes: {}, shots: {}, spits: {}, puddles: {} },
+      },
+      night: {
+        ...{ seed: seed >>> 0, began: step, places },
+        ...{ lies: drawLies(map, seed), uncovered: {}, leaves: {} },
+        // One that was a weapon once may be none any more.
+        packs: each(
+          ({ kept, pack }) =>
+            pack ?? packOf((kept?.arms ?? []).filter(isArm), places),
+        ),
+        outdoors: each(() => NIGHT.clock.most),
+        ...{ searches: {}, spent: {} },
+        ...(map.cars && { cars: fueledCars(map, seed) }),
+      },
     },
-    night: {
-      ...{ seed: seed >>> 0, began: step, places },
-      ...{ lies: drawLies(map, seed), uncovered: {} },
-      ...{ leaves: {}, packs: {}, outdoors: {}, searches: {}, spent: {} },
-      ...(map.cars && { cars: fueledCars(map, seed) }),
-    },
-  }
-  const { yard, night } = withMore(map, street, going)
+    pockets,
+  )
   // In a town with no dens nobody is about at all.
   if (map.dens.length === 0) return { yard, night }
   const { foes, hunters } = firstHunters(map, yard, step)

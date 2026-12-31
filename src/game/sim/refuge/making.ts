@@ -1,4 +1,4 @@
-import { MADE_ROUNDS, placesIn } from "@/src/outside/town/sim/gives"
+import { MADE_ROUNDS, PLACES } from "@/src/outside/town/sim/gives"
 import type { Bag, Refuge, Thing } from "./state"
 
 /*
@@ -98,4 +98,4 @@ export const hasMade = ({ made }: Pick<Refuge, "made">, id: LastingId) =>
 
 /** How much the backpack holds. */
 export const placesWith = (refuge: Pick<Refuge, "made">): number =>
-  placesIn(hasMade(refuge, "frame") ? ["backpack"] : [])
+  PLACES[hasMade(refuge, "frame") ? "more" : "usual"]

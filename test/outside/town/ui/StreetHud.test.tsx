@@ -25,8 +25,6 @@ import { TOWN_WORDS } from "@/src/outside/town/ui/townWords"
 import { createToyControls } from "../../combat/session/toyControls"
 import { TOY_WORDS } from "../../../shared/ui/toyWords"
 
-type StreetFrom = Parameters<typeof beginStreet>[1]
-
 const text = TOWN_WORDS.en
 const spot = TOWN.spots[0].id
 const choose = vi.fn()
@@ -51,14 +49,11 @@ beforeEach(() => {
   mark = null
 })
 
-/** Out in the street of the town, with this of what the inn may have. */
-const out = (
-  more: Partial<Night> = {},
-  owns: StreetFrom["owns"] = [],
-): StreetState => {
+/** Out in the street of the town. */
+const out = (more: Partial<Night> = {}): StreetState => {
   const { yard, night } = beginStreet(TOWN, {
-    ...{ seed: 5, step: 0, places: 8, owns },
-    players: [{ id: "ann", meals: [] }],
+    ...{ seed: 5, step: 0, places: 8 },
+    players: [{ id: "ann" }],
   })
   return {
     ...{ step: 0, players: [{ id: "ann" }], yard },
@@ -319,13 +314,6 @@ it("closes with the search", () => {
   const show = mount(out(searching))
   show(out({ ...searching, searches: {} }))
   expect(screen.queryByRole("dialog")).toBeNull()
-})
-
-it("shows as many rounds as fit into the pistol of who has a larger magazine", () => {
-  const state = out({}, ["magazine"])
-  mount(state)
-  const rounds = document.querySelectorAll(".yard-rounds i").length
-  expect(rounds).toBe(state.yard!.fighters.ann.gear!.rounds)
 })
 
 describe("the minute outdoors", () => {

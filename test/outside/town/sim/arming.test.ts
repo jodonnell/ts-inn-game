@@ -7,14 +7,7 @@ import {
   type Rounds,
 } from "@/src/outside/combat/sim/raid/kit"
 import { RAID } from "@/src/outside/combat/sim/raid/numbers"
-import {
-  FOUND,
-  LOOT,
-  ROUNDS,
-  takenUp,
-  WARES,
-  type WareId,
-} from "@/src/outside/town/sim/gives"
+import { FOUND, LOOT, ROUNDS, takenUp } from "@/src/outside/town/sim/gives"
 import { packOf, whatIn } from "@/src/outside/town/sim/packing"
 import type { LootId } from "@/src/outside/town/sim/place"
 import { TOWN } from "@/src/outside/town/sim/theMap"
@@ -98,15 +91,12 @@ describe("something to fight with", () => {
 describe("the pistol's rounds", () => {
   const { starts, holds } = RAID.pistol
   /** Ann as she goes out, with so many kept from the night before. */
-  const goesOut = (
-    cartridges: number | null,
-    owns: readonly WareId[] = [],
-  ): Street =>
+  const goesOut = (cartridges: number | null): Street =>
     beginStreet(FIELD, {
-      ...{ seed: 1, step: 0, owns, places: 8 },
+      ...{ seed: 1, step: 0, places: 8 },
       players: [
         {
-          ...{ id: "ann", meals: [] },
+          id: "ann",
           ...(cartridges !== null && {
             kept: { arms: [], rounds: { ...NO_ROUNDS, cartridges } },
           }),
@@ -124,13 +114,6 @@ describe("the pistol's rounds", () => {
     expect(has(goesOut(starts + 7))).toEqual([holds, starts + 7 - holds])
   })
 
-  it("aren't more for who has a larger magazine, but more of them are in it", () => {
-    const larger = holds + WARES.magazine.rounds
-    const [inIt, spare] = has(goesOut(null, ["magazine"]))
-    expect([inIt, spare]).toEqual([larger, starts - larger])
-    expect(has(goesOut(larger + 2, ["magazine"]))).toEqual([larger, 2])
-  })
-
   it("are found a few at a time, and are in one's pockets at once", () => {
     const from = before(["cartridges", "cartridges"])
     const found = step(from, saying("all"))
@@ -146,10 +129,10 @@ it("leaves out a weapon that there is no more, with who had one", () => {
   const arms = ["mop", "shotgun"] as unknown as Kept["arms"]
   const rounds = { shells: 3, nails: 0 } as Rounds
   const begun = beginStreet(FIELD, {
-    ...{ seed: 1, step: 0, owns: [], places: 8 },
+    ...{ seed: 1, step: 0, places: 8 },
     players: [
       // Nor were there any of the pistol's rounds.
-      { id: "ann", meals: [], kept: { arms, rounds } },
+      { id: "ann", kept: { arms, rounds } },
     ],
   })
   expect(whatIn(begun.night.packs.ann)).toEqual(["shotgun"])
