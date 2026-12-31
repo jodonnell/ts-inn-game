@@ -181,6 +181,8 @@ export const createWalker = (id: string) => {
   let sent: Sent | "home" | null = null
   let goesFor: string | null = null
   let tried = 0
+  /** It was time to go home, and stays so however near to it they get. */
+  let isLate = false
   let stood: Readonly<{ at: Point; steps: number }> = {
     ...{ at: { x: 0, y: 0 }, steps: 0 },
   }
@@ -271,7 +273,8 @@ export const createWalker = (id: string) => {
     const goesHome: Readonly<{ at: Point; says: Says }> = board
       ? { at: board.at, says: { line: "painted", block: board.block } }
       : { at: home, says: { line: isWaiting ? "locked" : "comesHome" } }
-    if (sent === "home" || mustGo(state, own, home)) return goesHome
+    isLate ||= mustGo(state, own, home)
+    if (sent === "home" || isLate) return goesHome
     if (sent && !sent.isThere) {
       const at = sentTo(state, sent)
       if (farBetween(own, at) >= THERE && tried < TRIES)
@@ -431,6 +434,7 @@ export const createWalker = (id: string) => {
     send(order: Order, state: SpotterState) {
       goesFor = null
       tried = 0
+      isLate = false
       if (order === "home") {
         says = { line: "comesHome" }
         return void (sent = "home")
@@ -445,6 +449,7 @@ export const createWalker = (id: string) => {
       done = new Set()
       sent = goesFor = null
       tried = aside = 0
+      isLate = false
       side = null
       says = { line: "waits" }
     },

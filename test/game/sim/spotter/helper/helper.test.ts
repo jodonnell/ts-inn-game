@@ -175,6 +175,29 @@ describe("a helper who walks", () => {
     expect(helper.says(waits)?.line).toBe("locked")
   })
 
+  it("stays on the way home once it is time to, also with home nearer", () => {
+    const helper = createHelper("p1")
+    const start = opened(alone(beginOut()))
+    const { p1 } = start.yard.fighters
+    const night = start.town!.night!
+    const spent = { ...night.spent, p1: night.outdoors.p1 - 800 }
+    /** So far from home, with little air left */
+    const from = (tiles: number): SpotterState => ({
+      ...start,
+      yard: {
+        ...start.yard,
+        fighters: { p1: { ...p1, x: p1.x + tiles * TILE } },
+      },
+      town: { ...start.town!, night: { ...night, spent } },
+    })
+    helper.input(from(10))
+    expect(helper.says(from(10))?.line).toBe("waits")
+    helper.input(from(60))
+    expect(helper.says(from(60))?.line).toBe("comesHome")
+    helper.input(from(10))
+    expect(helper.says(from(10))?.line).toBe("comesHome")
+  })
+
   it("comes home once they are called", () => {
     const helper = createHelper("p1")
     const start = opened(alone(beginOut()))
