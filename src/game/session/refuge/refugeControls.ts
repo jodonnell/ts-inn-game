@@ -10,7 +10,7 @@ const PICKS: readonly Action[] = ["pick1", "pick2", "pick3", "pick4"]
 const READS = 5
 
 type Options = Readonly<{
-  fight: Pick<StreetControls, "takeInput" | "live">
+  fight: Pick<StreetControls, "takeInput" | "live" | "release">
   presses: Presses
   /** What is said now, and all that can be answered. */
   talk: () => Said | null
@@ -93,6 +93,11 @@ export const createRefugeControls = ({
       return isAnswering()
         ? { ...input, moveX: 0 as const, moveY: 0 as const }
         : input
+    },
+    /** Also what was picked: a menu over it is worked with the same keys. */
+    release() {
+      chosen = null
+      fight.release()
     },
     /** What E would pick, or null while there is nothing to answer. */
     cursor: () => marked,

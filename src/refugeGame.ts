@@ -69,6 +69,7 @@ export const startRefuge = (reload: () => void, isTest: boolean) => {
   })
   const controls = {
     ...{ ...fight, takeInput: refuge.takeInput, live: refuge.live },
+    release: refuge.release,
   }
   const gate = createGate(controls)
   const game = createLocalGame<RefugeState>({

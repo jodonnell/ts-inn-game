@@ -15,6 +15,7 @@ const setUp = () => {
   const listeners = new Set<(action: Action) => void>()
   let next: readonly Action[] = []
   const walks = { ...NO_INPUT, moveX: 1 as const, interactPressed: true }
+  const release = vi.fn()
   const controls = createRefugeControls({
     fight: {
       takeInput() {
@@ -23,6 +24,7 @@ const setUp = () => {
         return walks
       },
       live: () => walks,
+      release,
     },
     presses: {
       watchPresses(listener) {
@@ -38,7 +40,9 @@ const setUp = () => {
     return controls.takeInput(null)
   }
   return {
-    ...{ controls, take },
+    ...{ controls, take, release },
+    /** Presses while the game doesn't ask, as under a menu. */
+    pressUnasked: (action: Action) => listeners.forEach((hear) => hear(action)),
     ask: (to: Said | null) => (said = to),
     tell: () => (isNight = true),
     /** Long enough for a line to have been seen. */
@@ -90,6 +94,16 @@ describe("the controls in the diner", () => {
     take()
     controls.choose("bye")
     expect(take().choice).toBe("bye")
+  })
+
+  it("forget what was pressed in a menu over the talk", () => {
+    const { ask, look, take, pressUnasked, controls, release } = setUp()
+    ask(TALK)
+    look()
+    pressUnasked("interact")
+    controls.release()
+    expect(release).toHaveBeenCalled()
+    expect(take().choice).toBeNull()
   })
 
   it("get up in the morning", () => {

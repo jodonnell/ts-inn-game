@@ -239,3 +239,32 @@ test("both are told how it went, and begin again together", async ({
   for (const each of [page, guest])
     await expect(each.getByText("The first night")).toBeVisible()
 })
+
+test("one leaves a talk with Escape, and a menu over it answers nothing", async ({
+  page,
+}) => {
+  const first = begin()
+  const { x, y } = first.refuge.people.mother
+  const own = { ...first.yard.fighters.p1, x, y }
+  const fighters = { ...first.yard.fighters, p1: own }
+  await openBoth(page, { ...first, yard: { ...first.yard, fighters } })
+  await page.bringToFront()
+  const line = () => page.locator(".refuge-talk .says")
+  await page.keyboard.press("e")
+  await expect(line()).toBeVisible()
+  const said = await line().textContent()
+  await page.getByRole("button", { name: "Menu" }).click()
+  await page.keyboard.press("e")
+  await expect(page.getByRole("dialog")).toBeHidden()
+  // Time enough for an answer to come
+  const { step } = await state(page)
+  await page.waitForFunction(
+    (then) => window.__spotterTestApi!.getState().step > then + 10,
+    step,
+  )
+  expect(await line().textContent()).toBe(said)
+  await page.keyboard.press("Escape")
+  await expect(line()).toBeHidden()
+  await expect(page.getByRole("dialog")).toBeHidden()
+  await expect(page.getByText("Talk to Nora")).toBeVisible()
+})

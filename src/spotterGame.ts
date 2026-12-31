@@ -120,7 +120,8 @@ export const startSpotter = (reload: () => void, isTest: boolean) => {
     talk: () => round && talkOf(asOne(round, me).refuge),
     isTold: () => round?.refuge.phase === "morning",
   })
-  const walks = { ...fight, takeInput: answers.takeInput, live: answers.live }
+  const { takeInput, live, release } = answers
+  const walks = { ...fight, takeInput, live, release }
   const flies = () => round !== null && isFlying(round, me)
   const throwing = createThrowing(walks)
   const gate = createGate(createRoles(throwing, pilot, flies))
