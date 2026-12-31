@@ -134,3 +134,18 @@ describe("the heart", () => {
     expect(under).toBeLessThan(alone * 0.6)
   })
 })
+
+describe("smoke", () => {
+  const thrown = { smoke: { x: ear.x, y: ear.y, since: out.step } }
+
+  it("hisses as it is thrown, and once", () => {
+    const sounds = createSounds()
+    sounds.follow(having({}), ear, true)
+    expect(started("noise")).toHaveLength(0)
+    sounds.follow(having(thrown), ear, true)
+    expect(started("noise")).toHaveLength(1)
+    expect(loudOf(started("noise")[0])).toBeGreaterThan(0.05)
+    sounds.follow(having(thrown, out.step + 1), ear, true)
+    expect(started("noise")).toHaveLength(1)
+  })
+})

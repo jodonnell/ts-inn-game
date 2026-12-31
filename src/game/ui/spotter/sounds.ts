@@ -196,6 +196,38 @@ const crash = (context: AudioContext, to: AudioNode, loud: number) => {
   }
 }
 
+/** A second of what sounds like nothing in particular, to cut other sounds out of. */
+const noiseIn = (context: AudioContext) => {
+  const many = context.sampleRate
+  const buffer = context.createBuffer(1, many, many)
+  const all = buffer.getChannelData(0)
+  for (let i = 0; i < many; i += 1) all[i] = Math.random() * 2 - 1
+  const own = context.createBufferSource()
+  own.buffer = buffer
+  own.loop = true
+  return own
+}
+
+/** A tin that pops open, and what comes out of it */
+const hiss = (context: AudioContext, to: AudioNode, loud: number) => {
+  const now = context.currentTime
+  const own = noiseIn(context)
+  const cut = context.createBiquadFilter()
+  const gain = context.createGain()
+  cut.type = "bandpass"
+  cut.Q.value = 0.6
+  cut.frequency.setValueAtTime(900, now)
+  cut.frequency.linearRampToValueAtTime(3400, now + 0.12)
+  cut.frequency.linearRampToValueAtTime(1500, now + 1.7)
+  gain.gain.setValueAtTime(0, now)
+  gain.gain.linearRampToValueAtTime(0.5 * loud, now + 0.015)
+  gain.gain.linearRampToValueAtTime(0.2 * loud, now + 0.25)
+  gain.gain.linearRampToValueAtTime(0, now + 1.8)
+  own.connect(cut).connect(gain).connect(to)
+  own.start()
+  own.stop(now + 1.85)
+}
+
 /** The iron of a trap */
 const snap = (context: AudioContext, to: AudioNode, loud: number) => {
   const now = context.currentTime
@@ -277,6 +309,8 @@ export const createSounds = () => {
   let driving: Playing | null = null
   let shut = 0
   let wasDown = false
+  /** When the smoke was thrown that is there. */
+  let thrown: number | null = null
   /** When the heart beat last. */
   let beaten = 0
   const playing = new Map<string, Playing>()
@@ -297,6 +331,10 @@ export const createSounds = () => {
       if (isDown(drone) && !wasDown)
         crash(context, to, heardAt(ear, drone).loud)
       wasDown = isDown(drone)
+      const { smoke } = state.hunt
+      if (smoke && smoke.since !== thrown)
+        hiss(context, to, heardAt(ear, smoke).loud)
+      thrown = smoke?.since ?? null
       const heart = isWalking ? beatOf(ear, state.hunt.slow) : null
       others.gain.setTargetAtTime(
         heart ? 1 - (1 - UNDER) * heart.loud : 1,
