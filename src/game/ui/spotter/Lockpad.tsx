@@ -36,12 +36,15 @@ const Colour = ({ colour }: Readonly<{ colour: number }>) => (
     className={`lock-colour ${COLOURS[colour]}`}
     role="img"
     aria-label={COLOURS[colour]}
-  />
+  >
+    {/* For who can't tell them apart */}
+    {COLOURS[colour][0].toUpperCase()}
+  </i>
 )
 const Clue = ({ kind, value }: Readonly<{ kind: ClueKind; value: number }>) => {
   if (kind === "signs") return <Sign sign={value} />
   if (kind === "colours") return <Colour colour={value} />
-  if (kind === "piles") return <b>{value}</b>
+  if (kind === "piles") return <b>×{value}</b>
   return <Mark name={ARROWS[value]} mark={ARROW_MARKS[ARROWS[value]]} />
 }
 
@@ -132,17 +135,17 @@ const AIDS: Readonly<
   Record<PairId, Readonly<{ how: string; Aid: (props: Table) => ReactNode }>>
 > = {
   "signs colours": {
-    how: "Each sign, in its colour.",
+    how: "Go to the row of the sign and the column of its colour.",
     Aid: ({ table }) => (
       <Rows {...{ table, rows: SIGN_ROWS, heads: COLOUR_ROWS }} />
     ),
   },
   "signs piles": {
-    how: "What each sign is worth, plus its pile.",
+    how: "Add the crates in the pile to the number of its sign.",
     Aid: ({ table }) => <Rows {...{ table, rows: SIGN_ROWS, heads: [null] }} />,
   },
   "signs arrows": {
-    how: "From each sign, one step along its arrow.",
+    how: "Find the sign, and go one step along its arrow.",
     Aid: ({ table }) => (
       <Board
         {...{ table, width: BOARD.width }}
@@ -157,7 +160,7 @@ const AIDS: Readonly<
     ),
   },
   "colours piles": {
-    how: "Each colour, as far along as its pile is high.",
+    how: "Go to the row of the colour and the column of its pile.",
     Aid: ({ table }) => (
       <Rows
         {...{ table, rows: COLOUR_ROWS }}
@@ -166,7 +169,7 @@ const AIDS: Readonly<
     ),
   },
   "colours arrows": {
-    how: "Each colour's dial, where its arrow points.",
+    how: "Find the dial of the colour, and look where its arrow points.",
     Aid: ({ table }) => (
       <div className="lock-dials">
         {COLOURS.map((each, i) => (
@@ -183,7 +186,7 @@ const AIDS: Readonly<
     ),
   },
   "piles arrows": {
-    how: "Start at the ring. Each pile says how far, and its arrow which way. Go on from where you stop.",
+    how: "Start at the ring. The arrow says which way, its pile how far. Go on from there.",
     Aid: ({ table }) => (
       <Board
         {...{ table, width: WALK }}
@@ -195,6 +198,10 @@ const AIDS: Readonly<
     ),
   },
 }
+
+/** For all of them */
+const EACH =
+  "Four each, from left to right. The first of both make the first digit."
 
 /** For so many steps the walker is told that the door has locked. */
 const NEWS = 160
@@ -209,34 +216,49 @@ export const newsOf = (lock: Lock | null, out: number): string | null => {
 
 export const Lockpad = ({
   lock,
-  isResting,
+  rests,
   isTold = false,
   say,
 }: Readonly<{
   lock: Lock
-  /** It takes nothing right after a wrong code. */
-  isResting: boolean
+  /** For how many seconds it takes nothing yet, after a wrong code. */
+  rests: number
   /** Who walks is a helper, and can't say it. */
   isTold?: boolean
   say: (choice: string) => void
 }>) => {
+  /** A whole code stays until it is answered. */
   const [typed, setTyped] = useState("")
-  const isShut = isResting || lock.isOpen
-  const type = (key: string) => {
-    if (isShut) return
-    if (key === "Backspace") return setTyped((was) => was.slice(0, -1))
-    if (!/^[1-9]$/.test(key)) return
-    const next = typed + key
-    if (next.length === LONG) say(codeChoice(next))
-    setTyped(next.length === LONG ? "" : next)
+  const isResting = rests > 0
+  const [wasResting, setWasResting] = useState(isResting)
+  if (isResting !== wasResting) {
+    setWasResting(isResting)
+    if (!isResting) setTyped("")
   }
-  const latest = useRef(type)
+  const isShut = isResting || lock.isOpen
+  const type = (digit: string) => {
+    if (isShut) return
+    const next = typed.length === LONG ? digit : typed + digit
+    if (next.length === LONG) say(codeChoice(next))
+    setTyped(next)
+  }
+  const takeBack = () => {
+    if (!isShut) setTyped(typed.slice(0, -1))
+  }
+  const press = (code: string) => {
+    if (code === "Backspace") return takeBack()
+    // With Shift, by which one flies down, a digit's key types something else.
+    const [, digit] = /^(?:Digit|Numpad)([1-9])$/.exec(code) ?? []
+    if (digit) type(digit)
+  }
+  const latest = useRef(press)
   useEffect(() => {
-    latest.current = type
+    latest.current = press
   })
   useEffect(() => {
-    const onKey = ({ key, repeat }: KeyboardEvent) => {
-      if (!repeat) latest.current(key)
+    const onKey = (event: KeyboardEvent) => {
+      const { code, repeat, ctrlKey, metaKey, altKey } = event
+      if (!repeat && !ctrlKey && !metaKey && !altKey) latest.current(code)
     }
     window.addEventListener("keydown", onKey)
     return () => window.removeEventListener("keydown", onKey)
@@ -245,14 +267,25 @@ export const Lockpad = ({
   const { puzzle, boards } = lock
   const { how, Aid } = AIDS[pairOf(puzzle)]
   return (
-    <section className="lock-pad" aria-label="The lock of the door">
-      <h2>{isResting ? "WRONG CODE" : "HOME IS LOCKED"}</h2>
+    <section
+      className="lock-pad"
+      aria-label="The lock of the door"
+      data-is-wrong={isResting}
+    >
+      {isResting ? (
+        <h2 role="alert">
+          WRONG CODE <small>again in {rests} s</small>
+        </h2>
+      ) : (
+        <h2>HOME IS LOCKED</h2>
+      )}
       {puzzle.kinds.map((kind, i) => (
         <p key={kind}>
           {CLUE_NAMES[kind]} at {NAMES[BLOCKS[boards[i].block].id]}
         </p>
       ))}
       {isTold && <Read lock={lock} />}
+      <p>{EACH}</p>
       <p className="lock-how">{how}</p>
       <Aid table={puzzle.table} />
       <output>{typed.padEnd(LONG, "_")}</output>
@@ -268,6 +301,15 @@ export const Lockpad = ({
             {key}
           </button>
         ))}
+        <button
+          type="button"
+          aria-label="Delete"
+          disabled={isResting}
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={takeBack}
+        >
+          ⌫
+        </button>
       </div>
     </section>
   )

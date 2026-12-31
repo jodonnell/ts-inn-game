@@ -1,3 +1,4 @@
+import type { Drone } from "@/src/game/sim/spotter/drone"
 import type { PilotInput } from "@/src/game/sim/spotter/input"
 import type { InputDevice, InputSource } from "@/src/shared/session/devices"
 
@@ -96,4 +97,11 @@ export const createPilot = (
         page.removeEventListener(type, listener)
     },
   }
+}
+
+type Place = Pick<Drone, "x" | "y" | "up">
+/** Where the camera is, so far from one step to the next. */
+export const droneBetween = (was: Place, is: Place, alpha: number): Place => {
+  const at = (key: keyof Place) => was[key] + (is[key] - was[key]) * alpha
+  return { x: at("x"), y: at("y"), up: at("up") }
 }

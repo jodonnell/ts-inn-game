@@ -4,7 +4,8 @@ import { liesFor } from "@/src/game/sim/spotter/drone"
 import { restsFor } from "@/src/game/sim/spotter/gadgets"
 import { GADGETS } from "@/src/game/sim/spotter/places"
 import { inReach } from "@/src/game/sim/spotter/scouting"
-import { isResting, type Lock } from "@/src/game/sim/spotter/lock"
+import type { Lock } from "@/src/game/sim/spotter/lock"
+import { HUNT } from "@/src/game/sim/spotter/numbers"
 import { shiftLight, type ShiftLight } from "@/src/game/sim/spotter/shift"
 import type { SpotterState } from "@/src/game/sim/spotter/state"
 import { PEOPLE, type PersonId } from "@/src/game/sim/refuge/state"
@@ -70,6 +71,8 @@ type Shown = Readonly<{
   /** In seconds */
   wait: number
   air: number | null
+  /** It is another one whenever the walker loses a heart, or gets one. */
+  hearts: string
   light: ShiftLight
   /** What the walker has left to throw. */
   smokes: number
@@ -77,7 +80,8 @@ type Shown = Readonly<{
   lies: number
   /** It is another one whenever something about it changes. */
   lock: Lock | null
-  isResting: boolean
+  /** For how many seconds it takes no code yet, after a wrong one. */
+  rests: number
   /** What the walker is told of it. */
   news: string | null
 }>
@@ -91,6 +95,14 @@ const airOf = (state: SpotterState): number | null => {
 /** Over the network it is another one in each answer, also if nothing of it is. */
 const isLike = (one: Lock | null | undefined, other: Lock | null) =>
   one !== undefined && JSON.stringify(one) === JSON.stringify(other)
+
+const restsOf = (lock: Lock | null, now: number) =>
+  lock?.wrong === undefined
+    ? 0
+    : Math.max(
+        0,
+        Math.ceil((lock.wrong + HUNT.lock.rests - now) / STEPS_PER_SECOND),
+      )
 
 const createShown = (
   now: () => SpotterState,
@@ -110,6 +122,7 @@ const createShown = (
     )
     const [friend] = state.players.filter((each) => each.id !== id)
     const its = friend && state.own[friend.id]
+    const walker = yard.fighters[walkerOf(state)]
     const who = PEOPLE.find((each) => each === its?.talk?.with)
     const says = helper?.says(state)
     const next: Shown = {
@@ -119,6 +132,7 @@ const createShown = (
       ...{ flies: isFlying(state, id), friendAte: its?.ate },
       ...{ tells: who, told: who && its?.talk?.line },
       ...{ isOut: refuge.phase === "out", map: yard.map, air: airOf(state) },
+      hearts: `${walker?.hearts} ${walker?.blue?.left}`,
       light: shiftLight(state),
       smokes: refuge.made?.smokes ?? 0,
       ...{ high: heightOf(hunt.drone), gadget: gadget?.id },
@@ -128,7 +142,7 @@ const createShown = (
         refuge.phase === "out" && yard.phase.kind !== "lost"
           ? newsOf(hunt.lock, state.step - refuge.since)
           : null,
-      isResting: hunt.lock !== null && isResting(hunt.lock, state.step),
+      rests: restsOf(hunt.lock, state.step),
       lies: Math.ceil(liesFor(hunt.drone) / STEPS_PER_SECOND),
       wait: gadget ? Math.ceil(restsFor(state, gadget) / STEPS_PER_SECOND) : 0,
     }
@@ -167,7 +181,7 @@ export const SpotterApp = ({
           />
           {lock && (
             <Lockpad
-              {...{ lock, say, isResting: desk.isResting }}
+              {...{ lock, say, rests: desk.rests }}
               isTold={helper !== undefined}
             />
           )}

@@ -1,12 +1,22 @@
 import type { Says } from "@/src/game/sim/spotter/helper/state"
 import type { ShiftLight } from "@/src/game/sim/spotter/shift"
 import { BLOCKS, type Block } from "@/src/outside/town/sim/map/twisted"
+import type { LootId } from "@/src/outside/town/sim/place"
 import { townWordsOf } from "@/src/outside/town/ui/townWords"
 import type { Point } from "@/src/shared/sim/places"
 
 /* What a helper says, who stands for a friend one would talk to. */
 
 export const LOOT_WORDS = townWordsOf("en").loot
+
+/** All of these, each once with how many there are of it. */
+export const lootText = (all: readonly LootId[]): string =>
+  [...new Set(all)]
+    .map((each) => {
+      const many = all.filter((other) => other === each).length
+      return many > 1 ? `${LOOT_WORDS[each]} ×${many}` : LOOT_WORDS[each]
+    })
+    .join(", ")
 
 /** Beside the light, for who can't tell its colours apart. */
 export const SHIFT_WORDS: Readonly<Record<ShiftLight, string>> = {
