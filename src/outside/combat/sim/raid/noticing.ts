@@ -55,7 +55,7 @@ const seenBy = (
   const eyes = { x: foe.x, y: foe.y, aim: foe.way }
   for (const id in fighters) {
     const fighter = fighters[id]
-    if (!isUp(fighter)) continue
+    if (!isUp(fighter) || fighter.hidden) continue
     const far = farBetween(foe, fighter)
     if (far >= least || far > FEEL.loses) continue
     if (!isChasing && !isBefore(eyes, sight, fighter)) continue
@@ -75,7 +75,7 @@ const feltBy = (
   let least = Infinity
   for (const id in fighters) {
     const fighter = fighters[id]
-    if (!isUp(fighter)) continue
+    if (!isUp(fighter) || fighter.hidden) continue
     const far = farBetween(foe, fighter)
     if (far >= least) continue
     const isMade = ({ x, y, far: loud }: Noise) =>

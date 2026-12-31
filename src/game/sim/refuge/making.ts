@@ -12,14 +12,18 @@ import type { Bag, Refuge, Thing } from "./state"
 export const LASTING = ["aerial", "frame", "vest"] as const
 export type LastingId = (typeof LASTING)[number]
 /** and what is used up. */
-export type MakeId = LastingId | "rounds"
+export type MakeId = LastingId | "rounds" | "smoke"
 
 export type Made = Readonly<{
   owns: readonly LastingId[]
   /** Rounds for the pistol, until somebody takes them along. */
   rounds: number
+  /** What can be thrown down out there, to get away in: see spotter/smoke.ts. */
+  smokes: number
 }>
-export const NONE_MADE: Made = { owns: [], rounds: 0 }
+export const NONE_MADE: Made = { owns: [], rounds: 0, smokes: 0 }
+/** Nobody carries more of them. */
+export const MOST_SMOKES = 3
 
 type Recipe = Readonly<{
   of: Partial<Bag>
@@ -35,6 +39,8 @@ export const MAKES: Readonly<Record<MakeId, Recipe>> = {
   vest: { of: { metal: 1, treat: 1 }, at: "door" },
   /** As many of one piece of scrap as anywhere else */
   rounds: { of: { metal: 1 }, at: "door" },
+  /** Damp shavings in a tin, with something that burns badly */
+  smoke: { of: { wood: 1, treat: 1 }, at: "door" },
 }
 const MAKE_IDS = Object.keys(MAKES) as readonly MakeId[]
 export const isMakeId = (what: string): what is MakeId =>
@@ -67,6 +73,7 @@ export const canMake = (
 ): boolean => {
   const { gives, most } = MADE_ROUNDS.cartridges
   if (!made || (id === "rounds" && made.rounds + gives > most)) return false
+  if (id === "smoke" && made.smokes >= MOST_SMOKES) return false
   return costsOf(id).every(([what, many]) => bag[what] >= many)
 }
 
@@ -80,7 +87,9 @@ export const withMade = (refuge: Refuge, id: MakeId): Refuge => {
     ...{ ...refuge, bag: left },
     made: isLasting(id)
       ? { ...made, owns: [...made.owns, id] }
-      : { ...made, rounds: made.rounds + MADE_ROUNDS.cartridges.gives },
+      : id === "smoke"
+        ? { ...made, smokes: made.smokes + 1 }
+        : { ...made, rounds: made.rounds + MADE_ROUNDS.cartridges.gives },
   }
 }
 

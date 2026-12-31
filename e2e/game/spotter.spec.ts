@@ -190,3 +190,23 @@ test("who walks reads what is painted, and who watches opens the door", async ({
   await expect(watcher.getByText("THE DOOR IS OPEN")).toBeVisible()
   await expect(page.getByText("The diner is open.")).toBeVisible()
 })
+
+test("one makes a tin of smoke at the door, and throws it out there", async ({
+  page,
+}) => {
+  const watcher = await openBoth(page, beside(begin(), REFUGE.door))
+  await page.bringToFront()
+  await page.keyboard.press("e")
+  await expect(page.getByText(/You have: 1× scrap/)).toBeVisible()
+  await page.getByRole("button", { name: "Fill a tin that smokes" }).click()
+  await expect(page.getByText("You have: 1× scrap, 1× wood")).toBeVisible()
+  await page.getByRole("button", { name: "Go out" }).click()
+  await expect(page.getByText("Smoke ×1")).toBeVisible()
+  await expect(watcher.getByText("TOWN HOLDS STILL")).toBeVisible()
+  await expect(page.getByText("TOWN HOLDS STILL")).toHaveCount(0)
+  await page.keyboard.press("g")
+  await expect(page.getByText("Smoke ×1")).toHaveCount(0)
+  await expect
+    .poll(async () => (await state(watcher)).refuge.made?.smokes)
+    .toBe(0)
+})

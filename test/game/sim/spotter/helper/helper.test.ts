@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest"
 import { beginSpotter } from "@/src/game/sim/spotter/begin"
 import { isDown } from "@/src/game/sim/spotter/drone"
 import { createHelper, withHelper } from "@/src/game/sim/spotter/helper/helper"
+import { hunterAt } from "@/src/game/sim/spotter/hunters"
+import { isHidden } from "@/src/game/sim/spotter/smoke"
 import type { SpotterState } from "@/src/game/sim/spotter/state"
 import { tickSpotter } from "@/src/game/sim/spotter/tick"
 import { farBetween } from "@/src/outside/combat/sim/yard/geometry"
@@ -49,6 +51,24 @@ describe("a helper who walks", () => {
     const many = ({ refuge }: SpotterState) =>
       Object.values(refuge.bag).reduce((sum, each) => sum + each, 0)
     expect(many(over)).toBeGreaterThan(many(start))
+  })
+
+  it("throws smoke with somebody right behind them, and stays in it", () => {
+    const helper = createHelper("p1")
+    const start = alone(beginOut())
+    const { p1 } = start.yard.fighters
+    const at = { x: p1.x + 4 * TILE, y: p1.y }
+    const ears = hunterAt("ears", at, 0, start.step)
+    const mind = { ...ears.mind!, mood: "chases" as const, saw: start.step, at }
+    const chased: SpotterState = {
+      ...start,
+      yard: { ...start.yard, foes: { ears: { ...ears, mind } } },
+      refuge: { ...start.refuge, made: { owns: [], rounds: 0, smokes: 1 } },
+    }
+    const thrown = tickSpotter(chased, { p1: helper.input(chased) })
+    expect(thrown.hunt.smoke).not.toBeNull()
+    const later = played(thrown, [helper], () => false, 20)
+    expect(isHidden(later)).toBe(true)
   })
 
   it("goes where they are sent", () => {

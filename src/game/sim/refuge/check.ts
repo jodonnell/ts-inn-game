@@ -14,7 +14,7 @@ import {
   whole,
   type Is,
 } from "@/src/shared/sim/is"
-import type { LastingId, Made } from "./making"
+import { MOST_SMOKES, type LastingId, type Made } from "./making"
 import { DAYS, SHOT } from "./numbers"
 import type { Bag, Person, Refuge, Talk, Thing, Topic } from "./state"
 
@@ -47,6 +47,7 @@ export const isShot = recordOf<NonNullable<Refuge["shot"]>>({
 const isMade = recordOf<Made>({
   owns: listOf(keyOf<LastingId>({ aerial: 0, frame: 0, vest: 0 })),
   rounds: whole(0, MADE_ROUNDS.cartridges.most),
+  smokes: whole(0, MOST_SMOKES),
 })
 
 export const isRefuge: Is<Refuge> = recordOf<Refuge>({

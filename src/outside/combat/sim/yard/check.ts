@@ -89,7 +89,11 @@ const isFighter = recordOf<Fighter>({
   away: maybe(isTrue),
   found: maybe(isGear),
   stands: maybe(isStep),
-  ...{ swings: maybe(isStep), binds: maybe(isStep) },
+  ...{
+    swings: maybe(isStep),
+    hidden: (data): data is undefined => data === undefined,
+    binds: maybe(isStep),
+  },
 })
 
 /** What pushes somebody most does so three times as much as a pistol. */

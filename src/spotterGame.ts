@@ -18,6 +18,7 @@ import { folkFor } from "./game/render/spotter/folk"
 import { createSpotterExtra } from "./game/render/spotter/extra"
 import { createRefugeControls } from "./game/session/refuge/refugeControls"
 import { createRoles } from "./game/session/spotter/roles"
+import { createThrowing } from "./game/session/spotter/throwing"
 import { createPilot } from "./game/session/spotter/pilot"
 import { spotterRules } from "./game/session/spotter/rules"
 import { createHelper, withHelper } from "./game/sim/spotter/helper/helper"
@@ -114,7 +115,8 @@ export const startSpotter = (reload: () => void, isTest: boolean) => {
   })
   const walks = { ...fight, takeInput: answers.takeInput, live: answers.live }
   const flies = () => round !== null && isFlying(round, me)
-  const gate = createGate(createRoles(walks, pilot, flies))
+  const throwing = createThrowing(walks)
+  const gate = createGate(createRoles(throwing, pilot, flies))
 
   /** Has a helper who walks go to where the drone is, or home. */
   const send = (to: "here" | "home") => {
@@ -261,6 +263,7 @@ export const startSpotter = (reload: () => void, isTest: boolean) => {
     leave()
     stop()
     pilot.dispose()
+    throwing.dispose()
     answers.dispose()
     fight.dispose()
     base.dispose()

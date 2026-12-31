@@ -3,6 +3,7 @@ import type { Thing } from "@/src/game/sim/refuge/state"
 import { isVital, neededIn, seenIn } from "@/src/game/sim/spotter/scouting"
 import { DRONE, isDown } from "@/src/game/sim/spotter/drone"
 import { boardAt, isLocked } from "@/src/game/sim/spotter/lock"
+import { isHidden, THROWS } from "@/src/game/sim/spotter/smoke"
 import type { SpotterState } from "@/src/game/sim/spotter/state"
 import { carIn, isInItsWay } from "@/src/game/sim/spotter/ways"
 import { isUnaware } from "@/src/outside/combat/sim/raid/moods"
@@ -18,7 +19,7 @@ import {
 } from "@/src/outside/combat/sim/yard/geometry"
 import type { FightingInput } from "@/src/outside/combat/sim/yard/input"
 import { wayRound } from "@/src/outside/combat/sim/yard/paths"
-import type { Fighter } from "@/src/outside/combat/sim/yard/state"
+import type { Fighter, Foe } from "@/src/outside/combat/sim/yard/state"
 import { arenaOf } from "@/src/outside/town/sim/arenaOf"
 import { outdoorsLeft } from "@/src/outside/town/sim/clock"
 import { blockAt, worldAreas } from "@/src/outside/town/sim/map/twisted"
@@ -65,6 +66,8 @@ const [EACH_TILE, SPARE] = [7.5, 500]
 const [SHOWS, ROUND, FLEES] = [12 * TILE, 3 * TILE, 6 * TILE]
 /** They get out of the way of the car while it is no further than this. */
 const SEES = 14 * TILE
+/** With somebody after them who is so near they throw smoke, and stay in it while anybody is about. */
+const [CLOSE, ABOUT] = [6 * TILE, 9 * TILE]
 /** They aim no better than this. */
 const OFF = 60
 
@@ -292,6 +295,14 @@ export const createWalker = (id: string) => {
       const way = wayTo(own, to)
       return { ...NO_INPUT, runs: true, fight: { aim: way, way } }
     }
+    const foes = Object.values(yard.foes)
+    const isIn = (most: number) => (foe: Foe) => farBetween(own, foe) < most
+    if (isHidden(state) && foes.some(isIn(ABOUT))) return NO_INPUT
+    const isCaught = foes.some(
+      (foe) => foe.mind?.mood === "chases" && isIn(CLOSE)(foe),
+    )
+    if (isCaught && !state.hunt.smoke && state.refuge.made?.smokes)
+      return { ...NO_INPUT, choice: THROWS }
     const map = mapOf(yard.map)
     const arena = arenaOf("street", 0, yard.map)
     const look = lookOf(own.stands ?? null, step)

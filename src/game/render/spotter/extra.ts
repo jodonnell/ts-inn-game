@@ -20,6 +20,7 @@ import { TILE } from "@/src/outside/town/sim/place"
 import type { Point } from "@/src/shared/sim/places"
 import { readyMesh } from "@/src/shared/render/readyMesh"
 import { block, join, post } from "@/src/shared/render/shapes"
+import { createSmoke } from "./smoke"
 import { createAnimals, createCar } from "./ways"
 
 /* What the town has besides in this game: the drone, and what makes a noise. */
@@ -250,7 +251,8 @@ export const createSpotterExtra =
     const boards = createBoards(material)
     const car = createCar(material)
     const animals = createAnimals(material)
-    group.add(car.group, animals.group)
+    const smoke = createSmoke()
+    group.add(car.group, animals.group, smoke.group)
     group.add(boards.group, drone.group, traps.group, slow.group)
     const ring = new RingGeometry(0.62, 0.74, 28).rotateX(-Math.PI / 2)
     const glow = new MeshBasicMaterial({
@@ -275,6 +277,7 @@ export const createSpotterExtra =
         drone.group.visible = traps.group.visible = isOut
         car.show(spotted, seconds)
         animals.show(spotted, seconds)
+        smoke.show(spotted)
         boards.show(spotted, isPilot)
         traps.show(hunt, spotted.step, isPilot)
         slow.show(isOut ? hunt.slow : null, seconds, isPilot)
@@ -293,7 +296,7 @@ export const createSpotterExtra =
         })
       },
       dispose() {
-        for (const each of [drone, traps, slow, boards, car, animals])
+        for (const each of [drone, traps, slow, boards, car, animals, smoke])
           each.dispose()
         for (const { look } of waves) look.dispose()
         for (const each of [ring, glow]) each.dispose()

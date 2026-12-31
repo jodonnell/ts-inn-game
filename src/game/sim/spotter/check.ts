@@ -49,6 +49,9 @@ const isCar = recordOf<Car>({
   ...{ lane: whole(0, 3), isUpright: isBoolean, isBack: isBoolean },
   since: isStep,
 })
+const isSmoke = recordOf<NonNullable<Hunt["smoke"]>>({
+  ...{ ...IS_POINT, since: isStep },
+})
 const isHunt = recordOf<Hunt>({
   rang: (data): data is Hunt["rang"] =>
     isRecord(data) &&
@@ -70,6 +73,7 @@ const isHunt = recordOf<Hunt>({
   slowFrom: isStep,
   car: (data): data is Hunt["car"] => data === null || isCar(data),
   carFrom: isStep,
+  smoke: (data): data is Hunt["smoke"] => data === null || isSmoke(data),
   animals: listOf(
     recordOf<Animal>({
       ...{ ...IS_POINT, since: maybe(isStep), way: maybe(whole(0, TURN)) },

@@ -70,6 +70,8 @@ export type Fighter = Point &
     }>
     /** Nobody plays them now. They are left alone, and nobody waits for them. */
     away?: true
+    /** Nobody notices them in this step. It is never in the state between two steps. */
+    hidden?: true
     /** What they have found to fight with, if anything: see raid/kit.ts. */
     found?: Gear
     /** When they stabbed with their knife last, */

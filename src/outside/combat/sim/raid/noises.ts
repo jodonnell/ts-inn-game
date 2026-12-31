@@ -36,12 +36,15 @@ export const noisesOf = (
   for (const id in after) {
     const fighter = after[id]
     if (!isUp(fighter)) continue
-    const { x, y, fired, rolls, goes, runs } = fighter
+    const { x, y, fired, rolls, goes, runs, hidden } = fighter
     const steps = runs ? noises.run : noises.walk
     const far = Math.max(
       fired > before[id].fired ? weaponOf(fighter).noise : 0,
-      rolls !== undefined ? noises.roll : 0,
-      goes ? Math.round((steps * (carried[id]?.loud ?? 100)) / 100) : 0,
+      // Of who is hidden only shots are heard.
+      rolls !== undefined && !hidden ? noises.roll : 0,
+      goes && !hidden
+        ? Math.round((steps * (carried[id]?.loud ?? 100)) / 100)
+        : 0,
     )
     if (far > 0) all.push({ x, y, far })
   }

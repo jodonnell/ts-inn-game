@@ -71,6 +71,8 @@ type Shown = Readonly<{
   wait: number
   air: number | null
   light: ShiftLight
+  /** What the walker has left to throw. */
+  smokes: number
   /** For how many seconds the drone lies there yet: zero while it flies. */
   lies: number
   /** It is another one whenever something about it changes. */
@@ -113,6 +115,7 @@ const createShown = (
       ...{ tells: who, told: who && its?.talk?.line },
       ...{ isOut: refuge.phase === "out", map: yard.map, air: airOf(state) },
       light: shiftLight(state),
+      smokes: refuge.made?.smokes ?? 0,
       ...{ high: heightOf(hunt.drone), gadget: gadget?.id },
       ...{ spot: near?.spot, known: `${hunt.scouts} ${known}` },
       lock: isLike(last?.lock, hunt.lock) ? last!.lock : hunt.lock,
@@ -163,6 +166,11 @@ export const SpotterApp = ({
       ) : (
         <>
           <StreetYardHud locale="en" words={words} playing={yard} />
+          {isOut && desk.smokes > 0 && (
+            <p className="smokes framed-sign">
+              <kbd>G</kbd> Smoke ×{desk.smokes}
+            </p>
+          )}
           {isOut && lock && <Painted lock={lock} />}
         </>
       )}

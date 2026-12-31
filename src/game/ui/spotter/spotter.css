@@ -241,6 +241,13 @@
   color: #f0e2cc;
   text-align: center;
 }
+.spotter .smokes {
+  position: fixed;
+  bottom: 1rem;
+  left: 1rem;
+  margin: 0;
+  pointer-events: none;
+}
 /* What a helper says, for who plays alone */
 .spotter .helper-says {
   position: fixed;

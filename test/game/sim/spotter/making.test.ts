@@ -149,6 +149,11 @@ describe("out there", () => {
     expect(out.refuge.made?.rounds).toBe(0)
   })
 
+  it("smoke is made one by one, and stays until it is used", () => {
+    const made = makes(atDoor(rich), "smoke", "smoke")
+    expect(goOutThere(made, "p1").refuge.made?.smokes).toBe(2)
+  })
+
   it("no more rounds are made than one can carry", () => {
     const many = Array<MakeId>(9).fill("rounds")
     const { made } = makes(atDoor(rich), ...many).refuge

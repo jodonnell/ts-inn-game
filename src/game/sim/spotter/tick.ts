@@ -17,6 +17,7 @@ import { following, withScent } from "./scent"
 import { pilotIn, walkerOf } from "./seats"
 import { stepIndoors } from "./indoors"
 import { goneAlong, shifted, trailAlong } from "./shift"
+import { hiding, isHidden, unhidden, withSmoke } from "./smoke"
 import type { SpotterState, TwistedYard } from "./state"
 import { comeHome } from "./trip"
 import { heldInput, isHeld, withUnseen } from "./unseen"
@@ -76,7 +77,8 @@ export const tickSpotter = (
 ): SpotterState => {
   const now = before.step + 1
   if (before.refuge.phase !== "out") return stepIndoors(before, inputs)
-  const state = withDrone(before, inputs)
+  const state = withSmoke(withDrone(before, inputs), inputs)
+  const isCovered = isHidden(state)
   const { hunt, refuge } = state
   const map = mapOf(state.yard.map)
   const { yard: led, trails } = following(state)
@@ -87,20 +89,19 @@ export const tickSpotter = (
   const stepped = stepStreet(
     map,
     {
-      yard: roaming(baited(state, led), state.step),
+      yard: hiding(roaming(baited(state, led), state.step), isCovered),
       night: state.town!.night!,
     },
     ...([state.step, does, isDue(refuge, "eyes", now)] as const),
   )
+  const street = isCovered
+    ? unhidden(stepped.yard as TwistedYard)
+    : (stepped.yard as TwistedYard)
   const asked = isAsking(state, inputs) ? inReach(state) : undefined
   const rang = rangWith(state, asked?.gadget)
   const { yard: haunted, hunt: unseen } = withUnseen(
     state,
-    lured(
-      withHunters(keptOut(state, stepped.yard as TwistedYard), refuge, now),
-      rang,
-      now,
-    ),
+    lured(withHunters(keptOut(state, street), refuge, now), rang, now),
     now,
   )
   const { yard: about, hunt: ways } = withWays(state, haunted, now)
@@ -128,7 +129,7 @@ export const tickSpotter = (
         lock,
       },
       drone: knocked(state, yard),
-      scent: withScent(hunt.scent, walker, now),
+      scent: isCovered ? hunt.scent : withScent(hunt.scent, walker, now),
     },
   }
   if (yard.phase.kind === "lost")

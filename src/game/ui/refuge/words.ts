@@ -172,6 +172,7 @@ const MADE: Readonly<Record<MakeId, string>> = {
   aerial: "A longer pole for the aerial. The drone goes higher",
   frame: "A frame for the backpack. It holds more",
   vest: "Sew plates into a vest. It takes a hit",
+  smoke: "Fill a tin that smokes. They lose you in it",
   rounds: `Make ${MADE_ROUNDS.cartridges.gives} rounds for the pistol`,
 }
 /** So many of each, as what one has is called too. */

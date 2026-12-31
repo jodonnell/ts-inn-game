@@ -23,7 +23,7 @@ export const freshHunt = (now: number): Omit<Hunt, "drone"> => ({
   ...{ between: 0, shiftsFrom: now + HUNT.shifts.first },
   ...{ traps: [], slow: null, slowFrom: now + HUNT.slow.comes },
   ...{ car: null, carFrom: now + HUNT.car.comes, animals: [] },
-  lock: null,
+  ...{ lock: null, smoke: null },
 })
 
 /** These are at the desk that the drone is flown from, in the diner. */
@@ -99,9 +99,15 @@ export const comeHome = (
   const { players, hunt } = state
   const home = homeFrom(asOne(state, walkerOf(state)), how)
   const { drone } = hunt
+  const { made } = home.refuge
+  // Whoever falls has nothing left of what they had with them.
+  const refuge =
+    made && how === "fell"
+      ? { ...home.refuge, made: { ...made, smokes: 0 } }
+      : home.refuge
   return atDesk(
     {
-      ...{ ...home, players, hunt: { ...freshHunt(home.step), drone } },
+      ...{ ...home, refuge, players, hunt: { ...freshHunt(home.step), drone } },
       own: Object.fromEntries(players.map(({ id }) => [id, { ate: false }])),
     },
     ...players.slice(1).map(({ id }) => id),
