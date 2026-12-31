@@ -216,3 +216,26 @@ test("one makes a tin of smoke at the door, and throws it out there", async ({
     .poll(async () => (await state(watcher)).refuge.made?.smokes)
     .toBe(0)
 })
+
+test("both are told how it went, and begin again together", async ({
+  page,
+}) => {
+  const first = begin()
+  const over = { ...first, refuge: { ...first.refuge, phase: "over" as const } }
+  const context = page.context()
+  await context.addInitScript((state) => {
+    if (sessionStorage.getItem("was over")) return
+    sessionStorage.setItem("was over", "yes")
+    window.__spotterTestBegin = () => state
+  }, over)
+  const guest = await context.newPage()
+  await open(page, 1)
+  await open(guest, 2)
+  for (const each of [page, guest])
+    await expect(each.getByText("All four stayed")).toBeVisible()
+  await expect(guest.getByText("Your friend can start another")).toBeVisible()
+  await expect(guest.getByRole("button", { name: "Play again" })).toBeHidden()
+  await page.getByRole("button", { name: "Play again" }).click()
+  for (const each of [page, guest])
+    await expect(each.getByText("The first night")).toBeVisible()
+})
