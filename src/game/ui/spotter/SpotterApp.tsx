@@ -206,6 +206,7 @@ export const SpotterApp = ({
           {...{ pictures, controls, now: own, watch, again }}
           // A helper needs nothing.
           friendAte={helper ? undefined : friendAte}
+          isGuest={yard.menu?.role === "guest"}
         />
       </div>
     </div>

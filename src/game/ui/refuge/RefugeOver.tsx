@@ -25,19 +25,19 @@ import {
   type With,
 } from "@/src/game/sim/refuge/state"
 import { isGiving, nearOf, talkOf, type Said } from "@/src/game/sim/refuge/talk"
-import { HEARTS, type Wishes } from "@/src/game/sim/refuge/wishes"
+import type { Wishes } from "@/src/game/sim/refuge/wishes"
 import { Belongings, Exchange, Ready } from "./Exchange"
 import { nextOf, signsOf } from "./guide"
+import { Hearts } from "./Hearts"
 import { Guide, Signs } from "./Signs"
+import { End, Morning } from "./Told"
 import {
   answerOf,
   BARKS,
   countedOf,
-  endOf,
   lineOf,
   NAMES,
   recipeOf,
-  reportOf,
   SIGNS,
   TEXT,
   wishOf,
@@ -60,6 +60,8 @@ export type RefugeShown = Readonly<{
   friendAte?: boolean
   /** Begins the whole thing again. */
   again: () => void
+  /** Only the friend can do that. */
+  isGuest?: boolean
 }>
 
 /** What it takes, beside what one would make. */
@@ -111,23 +113,15 @@ const Answers = ({
   )
 }
 
-/** How much somebody likes the two. */
-const Hearts = ({ many }: Readonly<{ many: number }>) => (
-  <span className="refuge-hearts" role="img" aria-label={TEXT.hearts(many)}>
-    {Array.from({ length: HEARTS.most }, (_, i) => (
-      <i key={i} data-is-full={i < many}>
-        ♥
-      </i>
-    ))}
-  </span>
-)
+type NeedsProps = Readonly<{ refuge: Refuge; friendAte?: boolean }>
 
 /** What is said, and all that can be answered. */
 const TalkWindow = ({
   refuge,
   said,
   controls,
-}: Readonly<{ refuge: Refuge; said: Said; controls: Answering }>) => {
+  friendAte,
+}: NeedsProps & Readonly<{ said: Said; controls: Answering }>) => {
   const { with: who, line } = said
   const name = who in NAMES ? NAMES[who as keyof typeof NAMES] : null
   return (
@@ -156,8 +150,6 @@ const TalkWindow = ({
     </section>
   )
 }
-
-type NeedsProps = Readonly<{ refuge: Refuge; friendAte?: boolean }>
 
 const Eaten = ({
   refuge: { ate, phase },
@@ -270,45 +262,6 @@ const Needle = ({ held, misses }: NonNullable<Refuge["shot"]>) => {
   )
 }
 
-const Morning = ({
-  refuge,
-  onWake,
-}: Readonly<{ refuge: Refuge; onWake: () => void }>) => (
-  <section className="refuge-black" role="dialog" aria-label={TEXT.morning}>
-    <h1>{TEXT.morning}</h1>
-    {refuge.report.map((each, i) => (
-      <p key={each} style={{ animationDelay: `${0.6 + i * 0.9}s` }}>
-        {reportOf(each)}
-      </p>
-    ))}
-    <button type="button" onClick={onWake}>
-      <kbd>E</kbd> {TEXT.wake}
-    </button>
-  </section>
-)
-
-const titleOf = ({ wishes, people }: Refuge) => {
-  if (!wishes) return TEXT.end
-  const isAlone = PEOPLE.every((who) => !people[who].alive)
-  return isAlone ? TEXT.endAlone : TEXT.endOfTrips
-}
-const End = ({
-  refuge,
-  again,
-}: Readonly<{ refuge: Refuge; again: () => void }>) => (
-  <section className="refuge-black" role="dialog" aria-label={titleOf(refuge)}>
-    <h1>{titleOf(refuge)}</h1>
-    {PEOPLE.map((who, i) => (
-      <p key={who} style={{ animationDelay: `${0.6 + i * 1.1}s` }}>
-        {endOf(who, refuge.people[who], refuge)}
-      </p>
-    ))}
-    <button type="button" onClick={again}>
-      {TEXT.again}
-    </button>
-  </section>
-)
-
 type Shown = Readonly<{
   refuge: Refuge
   said: Said | null
@@ -410,6 +363,7 @@ export const RefugeOver = ({
   watch,
   again,
   friendAte,
+  isGuest,
 }: RefugeShown) => {
   const getShown = useMemo(() => createShown(now), [now])
   const { refuge, said, near, isMet } = useSyncExternalStore(watch, getShown)
@@ -451,12 +405,12 @@ export const RefugeOver = ({
           <Guide next={next} isHelped={friendAte === undefined} />
         </>
       )}
-      {said && <TalkWindow {...{ refuge, said, controls }} />}
+      {said && <TalkWindow {...{ refuge, said, controls, friendAte }} />}
       {shot && <Needle {...shot} />}
       {phase === "morning" && (
         <Morning refuge={refuge} onWake={() => controls.choose("wake")} />
       )}
-      {phase === "over" && <End {...{ refuge, again }} />}
+      {phase === "over" && <End {...{ refuge, again, isGuest }} />}
     </>
   )
 }

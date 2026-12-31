@@ -5,7 +5,14 @@ import {
   type Made,
   type MakeId,
 } from "@/src/game/sim/refuge/making"
-import type { Bag, PersonId, Thing, With } from "@/src/game/sim/refuge/state"
+import {
+  PEOPLE,
+  type Bag,
+  type PersonId,
+  type Refuge,
+  type Thing,
+  type With,
+} from "@/src/game/sim/refuge/state"
 import { MADE_ROUNDS } from "@/src/outside/town/sim/gives"
 import type { Next, SignId } from "./guide"
 
@@ -284,12 +291,10 @@ const REPORT: Readonly<Record<string, string>> = {
   "air.mended": "The machine hummed all night.",
   "hand.1": "Lorne kept his hand under the blanket.",
   "hand.2": "Lorne can't close his hand any more.",
-  "mother.sad":
-    "Nora got nothing that she asked for. She lost a heart for you.",
-  "son.sad": "Toby said that it didn't matter. He lost a heart for you.",
-  "mechanic.sad": "Lorne says he knew it. He lost a heart for you.",
-  "cook.sad":
-    "Opal cooked nothing, and hummed nothing. She lost a heart for you.",
+  "mother.sad": "Nora said it's fine. She said it twice.",
+  "son.sad": "Toby said that it didn't matter.",
+  "mechanic.sad": "Lorne says he knew it.",
+  "cook.sad": "Opal cooked nothing, and hummed nothing.",
   "mother.left": "Nora carried Toby out before it got light. They're gone.",
   "mechanic.left": "Lorne's tools are gone, and so is Lorne.",
   "cook.left": "Opal's apron is on its hook. Opal isn't here.",
@@ -304,6 +309,15 @@ const REPORT: Readonly<Record<string, string>> = {
     "Lorne left six rounds in your boot. He won't talk about it.",
 }
 export const reportOf = (line: string): string => REPORT[line] ?? ""
+
+const GLAD: Readonly<Record<PersonId, string>> = {
+  mother: "Nora slept until it got light.",
+  son: "Toby woke up first, and told everybody.",
+  mechanic: "Lorne whistled. Then he saw you, and stopped.",
+  cook: "Opal hummed over the pots.",
+}
+/** What is told of who got what they asked for. */
+export const gladOf = (who: PersonId): string => GLAD[who]
 
 /** Over their heads as one comes in: with something, with nothing, or carried. */
 export const BARKS: Readonly<
@@ -362,7 +376,9 @@ export const TEXT = {
   end: "Two nights",
   endOfTrips: "Five nights",
   endAlone: "Nobody is left",
-  again: "Again, from the start",
+  again: "Play again",
+  friendAgain: "Your friend can start another game.",
+  lastHeart: "One heart left. Without it, they go.",
   ambulance: "Ambulance",
   nothing: "Nothing",
   belongings: "What you have",
@@ -396,6 +412,25 @@ export const nextText = (next: Next, isHelped: boolean): string => {
 export const SIGNS: Readonly<Record<SignId, string>> = {
   ...{ door: "The door: walk", station: "The desk: fly" },
   ...{ fire: "The fire: eat", bed: "Your cot: sleep" },
+}
+
+const MANY = ["None", "One", "Two", "Three"] as const
+const NIGHTS = ["first", "second", "third", "fourth", "fifth"] as const
+/** How it went, in one line. */
+export const endText = (
+  { people, day }: Pick<Refuge, "people" | "day">,
+  wishes: Wishes,
+): string => {
+  const stay = PEOPLE.filter((who) => people[who].alive)
+  if (stay.length === 0)
+    return `The last of them left after the ${NIGHTS[day - 1]} night.`
+  const hearts = stay.reduce((sum, who) => sum + wishes[who].hearts, 0)
+  const all = PEOPLE.length * HEARTS.most
+  const who =
+    stay.length === PEOPLE.length
+      ? "All four"
+      : `${MANY[stay.length]} of the four`
+  return `${who} stayed. ${hearts} of ${all} hearts.`
 }
 
 const LOVED: Readonly<Record<PersonId, string>> = {

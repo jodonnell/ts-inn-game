@@ -418,6 +418,49 @@
   font: inherit;
   cursor: pointer;
 }
+.refuge-black .refuge-told {
+  display: grid;
+  gap: 0.8em;
+  margin: 0 0 0.6em;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+.refuge-told li {
+  display: grid;
+  grid-template-columns: 6em auto;
+  align-items: baseline;
+  font-size: 1.15em;
+  animation: refuge-comes 0.6s both;
+}
+.refuge-told .alone {
+  grid-column: 2;
+}
+.refuge-told .whole {
+  grid-column: 1 / -1;
+  text-align: center;
+}
+.refuge-told .refuge-hearts i {
+  color: #4a332a;
+}
+.refuge-told .refuge-hearts i[data-is-full="true"] {
+  color: #ff6a5c;
+}
+.refuge-told small {
+  margin-left: 0.4em;
+  color: #e6a35c;
+}
+.refuge-black .sums-up {
+  margin: -0.8em 0 0.8em;
+  color: #cdb79a;
+}
+.refuge-black .warns {
+  color: #e6a35c;
+}
+.refuge-black .waits {
+  margin-top: 1.6em;
+  color: #cdb79a;
+}
 @keyframes refuge-comes {
   from {
     opacity: 0;
@@ -426,6 +469,7 @@
 @media (prefers-reduced-motion: reduce) {
   .refuge-black,
   .refuge-black p,
+  .refuge-told li,
   .refuge-talk .says {
     animation: none;
   }
