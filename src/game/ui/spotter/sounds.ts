@@ -58,6 +58,19 @@ type Tone = Readonly<{
   /** Each for so long, in seconds: no tone at all is a rest. They go on from the first again. */
   notes: readonly (readonly [seconds: number, ...tones: number[]])[]
 }>
+/** Some of them higher and some lower, each after a while of its own, for as long as it goes on. */
+function bubbles(): Tone["notes"] {
+  const share = (i: number, by: number) => (Math.sin(i * by) * 43758.5) % 1
+  const all: [number, ...number[]][] = []
+  const lasts = KINDS.stew.lasts / STEPS_PER_SECOND
+  for (let i = 1, at = 0; at < lasts; i += 1) {
+    const [rest, tone] = [12.9898, 78.233].map((by) => Math.abs(share(i, by)))
+    const bubble = 0.05 + 0.04 * tone
+    all.push([0.12 + 0.75 * rest], [bubble, Math.round(150 + 130 * tone)])
+    at += 0.12 + 0.75 * rest + bubble
+  }
+  return all
+}
 const TONES: Readonly<Record<GadgetKind, Tone>> = {
   phone: {
     ...{ wave: "sine", loud: 0.3 },
@@ -77,11 +90,8 @@ const TONES: Readonly<Record<GadgetKind, Tone>> = {
   },
   horn: { wave: "sawtooth", loud: 0.26, notes: [[4, 233, 294, 349]] },
   bell: { wave: "sine", loud: 0.3, notes: [[1.1, 196, 392, 523], [0.9]] },
-  // It hisses on the fire, and bubbles.
-  stew: {
-    ...{ wave: "triangle", loud: 0.14 },
-    notes: [[0.06, 210], [0.13], [0.05, 260], [0.09], [0.07, 180], [0.21]],
-  },
+  // It bubbles on the fire, never twice the same: what goes on like that in a beat is a rattle.
+  stew: { ...{ wave: "sine", loud: 0.13 }, notes: bubbles() },
   // An old waltz, as thin as from a tin
   radio: {
     ...{ wave: "triangle", loud: 0.2 },
@@ -160,22 +170,6 @@ const play = (
   }
 }
 
-/** The ground, as places sink into it and come up. */
-const rumble = (context: AudioContext, to: AudioNode) => {
-  const own = context.createOscillator()
-  const gain = context.createGain()
-  const now = context.currentTime
-  own.type = "triangle"
-  own.frequency.setValueAtTime(46, now)
-  own.frequency.linearRampToValueAtTime(31, now + 2.6)
-  gain.gain.setValueAtTime(0, now)
-  gain.gain.linearRampToValueAtTime(0.5, now + 0.5)
-  gain.gain.linearRampToValueAtTime(0, now + 2.8)
-  own.connect(gain).connect(to)
-  own.start()
-  own.stop(now + 2.9)
-}
-
 /** The drone, as it is hit and falls */
 const crash = (context: AudioContext, to: AudioNode, loud: number) => {
   const now = context.currentTime
@@ -194,6 +188,65 @@ const crash = (context: AudioContext, to: AudioNode, loud: number) => {
     own.start()
     own.stop(now + by)
   }
+}
+
+/** A second of what sounds like nothing in particular, to cut other sounds out of. */
+const noiseIn = (context: AudioContext) => {
+  const many = context.sampleRate
+  const buffer = context.createBuffer(1, many, many)
+  const all = buffer.getChannelData(0)
+  for (let i = 0; i < many; i += 1) all[i] = Math.random() * 2 - 1
+  const own = context.createBufferSource()
+  own.buffer = buffer
+  own.loop = true
+  return own
+}
+
+/** The ground, as places sink into it and come up. */
+const rumble = (context: AudioContext, to: AudioNode) => {
+  const own = context.createOscillator()
+  const gain = context.createGain()
+  const now = context.currentTime
+  own.type = "triangle"
+  own.frequency.setValueAtTime(46, now)
+  own.frequency.linearRampToValueAtTime(31, now + 2.6)
+  gain.gain.setValueAtTime(0, now)
+  gain.gain.linearRampToValueAtTime(0.5, now + 0.5)
+  gain.gain.linearRampToValueAtTime(0, now + 2.8)
+  own.connect(gain).connect(to)
+  // Earth that slides, as small speakers play nothing of the rest
+  const slides = noiseIn(context)
+  const dull = context.createBiquadFilter()
+  const less = context.createGain()
+  dull.type = "lowpass"
+  dull.frequency.setValueAtTime(420, now)
+  dull.frequency.linearRampToValueAtTime(180, now + 2.6)
+  less.gain.value = 0.55
+  slides.connect(dull).connect(less).connect(gain)
+  slides.start()
+  slides.stop(now + 2.9)
+  own.start()
+  own.stop(now + 2.9)
+}
+
+/** A tin that pops open, and what comes out of it */
+const hiss = (context: AudioContext, to: AudioNode, loud: number) => {
+  const now = context.currentTime
+  const own = noiseIn(context)
+  const cut = context.createBiquadFilter()
+  const gain = context.createGain()
+  cut.type = "bandpass"
+  cut.Q.value = 0.6
+  cut.frequency.setValueAtTime(900, now)
+  cut.frequency.linearRampToValueAtTime(3400, now + 0.12)
+  cut.frequency.linearRampToValueAtTime(1500, now + 1.7)
+  gain.gain.setValueAtTime(0, now)
+  gain.gain.linearRampToValueAtTime(0.5 * loud, now + 0.015)
+  gain.gain.linearRampToValueAtTime(0.2 * loud, now + 0.25)
+  gain.gain.linearRampToValueAtTime(0, now + 1.8)
+  own.connect(cut).connect(gain).connect(to)
+  own.start()
+  own.stop(now + 1.85)
 }
 
 /** The iron of a trap */
@@ -221,6 +274,9 @@ const beat = (context: AudioContext, to: AudioNode, loud: number) => {
   for (const [after, tone, share] of [
     [0, 62, 1],
     [0.15, 50, 0.7],
+    // The same higher up, as small speakers play nothing of those
+    [0, 132, 0.42],
+    [0.15, 108, 0.3],
   ]) {
     const at = context.currentTime + after
     const own = context.createOscillator()
@@ -265,10 +321,17 @@ const engine = (context: AudioContext, to: AudioNode): Playing => {
   }
 }
 
+/** What is left of all else at least, while the heart beats as loud as it can. */
+const UNDER = 0.35
+
 export const createSounds = () => {
+  /** What all goes through that mustn't drown the heart. */
+  let others: GainNode | null = null
   let driving: Playing | null = null
   let shut = 0
   let wasDown = false
+  /** When the smoke was thrown that is there. */
+  let thrown: number | null = null
   /** When the heart beat last. */
   let beaten = 0
   const playing = new Map<string, Playing>()
@@ -279,13 +342,25 @@ export const createSounds = () => {
       const context = Howler.ctx as AudioContext | null
       if (!context || context.state !== "running") return
       const to = Howler.masterGain
+      if (!others) {
+        others = context.createGain()
+        others.connect(to)
+      }
       if (map !== null && map !== state.yard.map) rumble(context, to)
       ;({ map } = state.yard)
       const { drone } = state.hunt
       if (isDown(drone) && !wasDown)
         crash(context, to, heardAt(ear, drone).loud)
       wasDown = isDown(drone)
+      const { smoke } = state.hunt
+      if (smoke && smoke.since !== thrown)
+        hiss(context, to, heardAt(ear, smoke).loud)
+      thrown = smoke?.since ?? null
       const heart = isWalking ? beatOf(ear, state.hunt.slow) : null
+      others.gain.setTargetAtTime(
+        heart ? 1 - (1 - UNDER) * heart.loud : 1,
+        ...([context.currentTime, 0.3] as const),
+      )
       if (heart && context.currentTime - beaten >= heart.every) {
         beaten = context.currentTime
         beat(context, to, heart.loud)
@@ -297,7 +372,7 @@ export const createSounds = () => {
       shut = caught.length
       const car = carIn(state)
       if (car) {
-        driving ??= engine(context, to)
+        driving ??= engine(context, others)
         const { loud, side } = heardAt(ear, car)
         driving.heard(loud, side)
       } else {
@@ -309,7 +384,7 @@ export const createSounds = () => {
         const { id, kind } = GADGETS[i]
         const key = `${id} ${state.hunt.rang[id]}`
         now.add(key)
-        const own = playing.get(key) ?? play(context, to, kind)
+        const own = playing.get(key) ?? play(context, others, kind)
         playing.set(key, own)
         const { loud, side } = heardAt(ear, gadgetAt(state.yard.map, i))
         own.heard(loud, side)
@@ -325,6 +400,8 @@ export const createSounds = () => {
       playing.clear()
       driving?.stop()
       driving = null
+      others?.disconnect()
+      others = null
     },
   }
 }
