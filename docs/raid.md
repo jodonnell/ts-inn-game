@@ -3,10 +3,10 @@
 > I wonder if it should be a bit more of an extraction shooter like Duckov. Maybe the cone of vision, fog of war.
 
 One sees what is in front of one, hears the rest, and goes home with a full backpack and a beating heart. This is what one
-sees, hears and fights with. The loop is in [town-plan.md](done/town-plan.md), and the place in [town-map.md](done/town-map.md).
+sees, hears and fights with. What it is played in is [the game for two](spotter.md). It was made for the inn, a game that is gone, and what is measured
+here was measured in that one: its trips went out by the inn's front door, through [the town in the woods](roadside-map.md).
 
-**To try it:** `?event=town`. Go out by the front door from 6:00 on. There is no `?event=raid` any more: the town has all
-of it. `?event=yard` and `?event=stroll` have none of it, and there one sees everything, as before.
+**To try it:** open the page, and go out by the diner's door.
 
 | Keys                | Gamepad              | What it does                                                  |
 | ------------------- | -------------------- | ------------------------------------------------------------- |
@@ -38,12 +38,9 @@ All of it is in `src/outside/combat/sim/raid/`, drawn by `src/outside/combat/ren
 - What isn't in sight is darker and nearly grey, and a little lighter if one has been there. It shows the place, but nobody in
   it. Who leaves the cone fades in a quarter of a second.
 - **By day** that is so too. What isn't in sight has a little over half the light of what is, less grey and not as blue as at
-  night. How far one sees, and who notices whom, is the same at every hour. To try it: `?event=night&hour=10`,
-  and with `&weather=rain`, `storm` or `dry` in that weather.
-- **While the inn has no power** nothing of it shines out there: not its sign, its windows or the lamps of its lot. The lamps of
-  others burn on, and the word "Home" at the edge of the picture still leads back.
-- **Chosen:** puddles, the light over a bag, and spits and shots in the air stay visible out of sight, as being hurt by
-  something that wasn't drawn isn't fair. Who shot isn't. The baker and what they say are seen only in sight.
+  night. How far one sees, and who notices whom, is the same at every hour.
+- **Chosen:** puddles, and spits and shots in the air stay visible out of sight, as being hurt by
+  something that wasn't drawn isn't fair. Who shot isn't.
 - **Hidden by drawing only.** The session gives everything to everybody. Only the help that a stick gets with its aim goes by
   how far one can see, or it would point at who isn't seen.
 - **How:** each solid material asks for each dot of the picture whether it is seen: how far one sees in 2048 directions is
@@ -65,17 +62,16 @@ Three to five who hunt, or up to seven for two, at every moment of a night, and 
   place, 5 to 8.5 tiles away.
 - **They come and go** by `src/outside/town/sim/hunters.ts`, with its numbers in `NIGHT.hunters`. Alone it is 3 to begin with and
   one more every 80 seconds, up to 5, and for two 4, up to 7. Whoever is gone is replaced after 20 seconds, and at once if fewer than 2
-  are left. They come outdoors, 20 to 34 tiles away, where no player sees and none would who turned a little. Never within 14 tiles of the inn's door, and those who are
+  are left. They come outdoors, 20 to 34 tiles away, where no player sees and none would who turned a little. Never within 14 tiles of the door of home, and those who are
   there as the night begins are 22 away. 40 of 100 are of clay at first, and 55 later. Whoever is further than 37 tiles from
   everybody makes room for another one.
 - **They search** by a rough idea of where somebody is, which is off by up to two thirds of how far away they are, by 8 tiles at
   least and 20 at most. They go there, look about, and get another idea, so they come nearer in sweeps. They come into houses too. They
   never doze, and never give up.
-- **A bag of who fell** has one or two of them about it, who go no further away. One has the owner's hat on. They count among all these.
 - They see by a cone too, 55 degrees to each side and 9 tiles far. They aren't sure at once: right before them it takes a
   quarter of a second, and at the end of their sight a second and a half.
 - **In a surge** they are sure more than twice as fast, and see and hear half as far again (`RAID.surge`), for 40 seconds. The game on top
-  says when there is one: see `docs/done/town-plan.md`.
+  says when there is one.
 - They hear by distance, and through a wall two thirds as far:
 
 | Noise             | Heard for |
@@ -103,27 +99,20 @@ Three to five who hunt, or up to seven for two, at every moment of a night, and 
   (`NIGHT.drops`). A ring of light with a little of a beam shows it. E takes it up, and what is only rounds is taken by walking over
   it. Whoever is of clay drops nothing.
 - The guests of before, who stood, dozed and called for the manager, are only in the yard now. `minds.ts` still has their
-  moods, and the maps still have their `dens`, but nothing puts them into the town. A night that was saved before keeps those who were
-  in it, and nobody new comes.
+  moods, and the maps still have their `dens`, but nothing puts them into the town.
 
 ## One hit, and one minute
 
 - One hit and one is down. A partner gets one up by E, again for one hit. How many one takes is `gear.hearts`.
   Soup and bandages give nothing for now.
 - **A blue heart** is worn over that one, and a hit takes it first (`Fighter.blue`, how many are whole and how many there are). It
-  spares one for a moment, as any hit does. Neither a partner, a bandage nor the way home mends it, only the armorer at the inn: see
-  `docs/done/town-plan.md`.
-- **A minute outdoors for each trip**, for each player (`src/outside/town/sim/clock.ts`). It is full again the next time. How long it
-  is can go by what one has (`outdoorsFor` in `gives.ts`). It stands still in any house, in the inn's
-  door and while one is down, and doesn't come back. A roof without walls, as over the pumps, is no house.
+  spares one for a moment, as any hit does. Neither a partner, a bandage nor the way home mends it. In the game for two the vest is one.
+- **So many minutes outdoors for each trip**, for each player (`src/outside/town/sim/clock.ts`). It is full again the next time. How long it
+  is goes by the air in the diner (`outdoors` in `src/game/sim/spotter/numbers.ts`). It stands still in any house, in the
+  door of home and while one is down, and doesn't come back. A roof without walls, as over the pumps, is no house.
 - Whoever has none left is down for good, and nobody can help them.
-- **With a filter for the mask it is two minutes,** for both players (`FILTERS` in `gives.ts`). It is a row of steps, and each
-  is made on the way in from the inn's front door once the inn has the one before it. There is only the first yet. It is
-  kept, and counts for every trip from the next one on.
-- At a run the diner is 18 seconds from the inn, and the gas station 11.
-- The ambulance beyond the diner, where medicine is, takes 58 seconds there and back at a walk. With one heart, ten rounds and one
-  minute the sharp bot came home from there on 8 of 12 trips, mostly after 44 to 53 seconds outdoors. The careful one takes some 80,
-  which a filter allows.
+- From the inn the ambulance beyond the diner took 58 seconds there and back at a walk. With one heart, ten rounds and one
+  minute the sharp bot came home from there on 8 of 12 trips, mostly after 44 to 53 seconds outdoors. The careful one takes some 80.
 
 ## Hearing
 
@@ -178,7 +167,7 @@ night, for two to hear the same. Each is in five stems that go round together, a
   | mother  | Hums, with a harp and a choir     | Stops dead, and the piece sinks with it |
 
 - Their notes are made by `node scripts/make-riffs.mjs --notes`, from `scripts/musicians.mjs`.
-- It is softer than the inn's music, for steps to be heard over it. The menu's choice for music counts for both.
+- It is soft, for steps to be heard over it.
 - The rule is in `src/outside/town/ui/stakes.ts`, how loud each stem is in `streetMusic.ts` beside it, and the pieces
   in `scripts/riffs/`. `node scripts/make-riffs.mjs --street` makes the files.
 
@@ -186,7 +175,7 @@ night, for two to hear the same. Each is in five stems that go round together, a
 
 | What     | Holds   | How it is                                                                          |
 | -------- | ------- | ---------------------------------------------------------------------------------- |
-| Pistol   | 5       | Always there, and with nine in it once one has the larger magazine                 |
+| Pistol   | 5       | Always there                                                                       |
 | Shotgun  | 2       | Seven at once, 6.5 tiles far. Everybody hears it. Nearly two seconds to load       |
 | Nail gun | 4       | Quiet, exact and quick, and does little to who is awake                            |
 | Knife    |         | Always there. As far as an arm, and hurts as much as a bullet. No rounds, no noise |
@@ -201,20 +190,15 @@ night, for two to hear the same. Each is in five stems that go round together, a
   one stab to the next. Whoever comes into it in the first three steps is hit too, so one may stab a little early. It doesn't
   go through walls.
 - **There are only the rounds that one has.** Anybody goes out with ten for the pistol, five of them in it, and what more there is has to be
-  found, two at a time (`ROUNDS` in `gives.ts`). Loading takes them out of one's pockets. What is empty with nothing left
-  for it clicks, stays in hand, and nobody else hears that. The larger magazine holds more, but gives none.
+  found, two at a time (`ROUNDS`). Loading takes them out of one's pockets. What is empty with nothing left
+  for it clicks, stays in hand, and nobody else hears that.
 - **They are things as all others**, in `FOUND` in `src/outside/town/sim/gives.ts`. The shotgun and the nail gun take two places in the
   backpack. A weapon always has rounds lying beside it. A second one of the same kind doesn't fit.
 - **What is in the backpack is what one has at hand.** At the end of each step `armed` (`src/outside/town/sim/arming.ts`) gives everybody
   just the weapons and bandages in their backpack. Only rounds are kept with the player (`found.kit`), also without a weapon
   for them.
-- **Who comes home keeps weapons and rounds** (`town.people`), and has them in the backpack again on the next trip, where they
-  take their places. They are sold only by hand. One is given to a friend by way of the chest in the supply closet, and
-  F puts bandages in there too: whoever wants one along keeps it, or takes it out.
-- **Rounds for the pistol** are kept too, with those in it, and who has fewer than ten goes out with ten.
-- **Who goes down for good leaves all of it in their bag**, with the rounds. Of those for the pistol only what is beyond ten
-  lies there, as they have ten again the next time. Whoever fetches it has them back. Being helped up
-  costs nothing. The pistol and the knife are no part of any of this, so nobody is ever stuck.
+- **Who comes home keeps weapons and rounds,** and has them along on the next trip. Whoever falls loses all of it but the pistol and the knife, so
+  nobody is ever stuck.
 
 ## How hard it is
 
@@ -260,25 +244,8 @@ metal. What metal does by itself is seen in who stands still out there. On 60 ni
 If metal is to be feared more, `NIGHT.carrying.draws` alone won't do it, as they are there within ten seconds anyway. Then who
 carries it would have to be the one of two whom they look for, or more of them would have to come.
 
-**With better guns.** One heart, ten rounds and one minute, with 12 nails or 8 shells for the gun that it has besides, one thing to fetch and one
-cupboard more. In 100 trips so many end well, of 425 and 446 to the gas station, and 148 and 181 to the diner:
-
-| Trips of 100 that end well  | Sharp, fuel | Hasty, fuel | Sharp, food | Hasty, food |
-| --------------------------- | ----------- | ----------- | ----------- | ----------- |
-| Nothing bettered            | 67          | 60          | 70          | 62          |
-| Pistol and knife, all steps | 69          | 53          | 72          | 57          |
-| A nail gun as it is found   | 69          | 57          | 80          | 66          |
-| The nail gun, all steps     | 71          | 65          | 81          | 73          |
-| A shotgun as it is found    | 62          | 35          | 83          | 58          |
-| The shotgun, all steps      | 67          | 61          | 84          | 76          |
-
-Of a smaller number of trips (175, 196, 57 and 73), the first step alone gave 69, 54, 81 and 64 with the pistol, 71, 61, 77 and 67 with the
-nail gun, and 68, 51, 88 and 59 with the shotgun. Some 3 to 4 of 100 are chance for the many, and 6 for the few. So nobody is safe with
-all of it, and one heart still decides. The bots get nothing out of the pistol's steps: they are out of its ten rounds before a larger
-magazine helps, and don't creep about. Whether those are felt is for a player to say.
-
 ## What it costs
 
 On a computer without a graphics card, so only the shares say something: a step of the whole town with two players and ten who
 hunt takes 0.10 ms (0.8 for the slowest of a hundred, 5.5 at worst), and what the browser works out for a picture 3 ms at worst.
-Drawn by the processor, a picture takes no longer than one of `?event=stroll`, which has no cone.
+Drawn by the processor, a picture takes no longer than one without the cone.

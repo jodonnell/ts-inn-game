@@ -1,5 +1,7 @@
 # Open Questions
 
+All of these are about the inn, which is gone. They are kept for what was found out with them.
+
 ## Current Questions
 
 - How much manual leak response or room triage should the player do before it starts to feel like busywork? **Settled 2026-12-20: the leak is gone.**

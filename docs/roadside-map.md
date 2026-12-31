@@ -1,8 +1,8 @@
 # The town in the woods: its map
 
-The inn by its lake, a workshop, a diner and a gas station along a highway, in a timber country of dark firs, by night. It is played instead of the older,
-larger town, which is still there with `&map=old` on `?event=night`, `?event=town` and `?event=stroll` (see
-[town-map.md](done/town-map.md)). Small and good comes first: another place is added only once these are good to play in.
+The inn by its lake, a workshop, a diner and a gas station along a highway, in a timber country of dark firs, by night. Nobody walks through it
+as it is any more: [the game for two](spotter.md) takes its places, with more besides, and puts them elsewhere on each trip (`twisted.ts`). So a change of a place
+here is seen there, and tests go through this one as it stands. The inn itself is only a part of the map, and isn't drawn.
 
 > rustic, remote, pacific northwest. spaced environments, not on top of each other. buildings with space between them.
 > roads, trees.
@@ -58,15 +58,15 @@ All is data, in `src/outside/town/sim/map/`:
 **To add a place:** write its part, give it a corner and a clearing in `roadsideTown.ts`, and, if it needs one, a way through the
 trees in `forest.ts`. The tests in `test/outside/town/sim/map/roadside.test.ts` say what has to be true of it.
 
-It is drawn by `roadside*.ts` in `src/outside/town/render/`, and the lakeside by `lakeside*.ts` and `home*.ts`. All woods have the
-same firs (`trees.ts`), ferns (`undergrowth.ts`) and mist (`lakesideMist.ts`). What is before somebody is torn open there.
+It is drawn by `roadside*.ts` in `src/outside/town/render/`. All woods have the
+same firs (`trees.ts`) and ferns (`undergrowth.ts`). What is before somebody is torn open there.
 
 **How it should look:** the diner's lot is the bar for all other places. What it is made of can be used for them:
 
 - `stains.ts`: blots and trails with worn edges, for dirt, moss, tyre tracks and puddles. No large surface stays empty.
 - `neonTubes.ts`: letters of bent glass (`isBent` of a sign), rather than a glowing picture of them.
-- `dinerRoof.ts`, `dinerWalls.ts`, `dinerLot.ts`, `dinerNeon.ts`: the diner from outside. `carParts.ts`, `lotThings.ts` and
-  `woodenSigns.ts`: what stands about.
+- `dinerRoof.ts`, `dinerWalls.ts`, `dinerLot.ts`, `dinerNeon.ts`: the diner from outside. `carParts.ts` and `lotThings.ts`:
+  what stands about.
 - **Gloss** in a look (`gloss`) shows the lamps near it, and water on the ground (`worn` with a gloss above 0.9) mirrors them.
   These lamps are looked up in `material.ts` and are no real lights. One with a `reach` of 0 is only seen in what is glossy.
 - Light is in pools, with dark between. A lamp that reaches everywhere shows nothing.
@@ -102,18 +102,3 @@ The gas station is made the same way, in `src/outside/town/render/`:
   One gets in by the front door or the kitchen's, and the best is in the cold room at the very back, which has one way out.
 - **The pump** (`pumping.ts`) needs some sixteen seconds, half of it with E held, and is heard twenty tiles far. One can be
   had a night. So one clears the place first, or lets the pump run and waits among the trees, or has the other stand guard.
-
-## What it is good for at home
-
-What the inn lives on is in the supply closet, for all to see how long it lasts: crates of food and water on the larder, and
-cans of fuel beside the door to the lean-to.
-
-- **Food** and **water** (from the gas station): a box of either has four portions, and each guest and each of those who live there has
-  one of both a day. Whoever has a room and had none by noon minds it, which costs a star of their stay, once.
-- **Fuel** is for the generator in the lean-to (`src/game/sim/generator.ts`). One pours in a can by hand, and a tube at its front
-  shows how full it is. It burns by day, and faster the more guests there are: a can lasts three days with three guests, and
-  the tank holds two. Once it is dry the lights are out, the sign out front too, so that hardly anybody new comes, until
-  somebody pours in a can. The stove in the lobby is fed by hand, as ever.
-
-A new game begins with two boxes of both. Who had food and water on a day is in `Town.supplied`, and
-the rules for them in `src/game/sim/portions.ts` and `supplies.ts`.
