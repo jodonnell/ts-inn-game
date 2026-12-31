@@ -13,17 +13,16 @@ import { areaOf, type Part } from "./parts.ts"
  * If all of the commit passed in an earlier run, nothing is needed, and it links to that one.
  */
 
-type Whose = "inn" | "outside" | "game" | "shared"
+type Whose = "outside" | "game" | "shared"
 
 /** Whose tests have to be among those that ran, for each part. */
 const NEEDED = {
-  inn: ["inn", "game"],
   outside: ["outside", "game"],
-  all: ["inn", "outside", "game", "shared"],
+  all: ["outside", "game", "shared"],
 } as const satisfies Record<Exclude<Part, "none">, readonly Whose[]>
 
-/** All that both have in common has no browser tests of its own. */
-const WITH_BROWSER: readonly Whose[] = ["inn", "outside", "game"]
+/** All browser tests are of the game on top. */
+const WITH_BROWSER: readonly Whose[] = ["game"]
 
 type Suite = Readonly<{
   suites?: readonly Suite[]

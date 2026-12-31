@@ -1,6 +1,5 @@
 export type { Street } from "@/src/outside/town/sim/stepStreet"
 import type { Inputs } from "@/src/shared/sim/input"
-import type { WareId } from "@/src/outside/town/sim/gives"
 import { TILE, type Spot, type TownMap } from "@/src/outside/town/sim/place"
 import { mindAt } from "@/src/outside/combat/sim/raid/minds"
 import type { Night } from "@/src/outside/town/sim/state"
@@ -28,14 +27,6 @@ export const FIELD: TownMap = {
   spots: [crate("first", 20, "medicine"), crate("second", 24, "flour")],
   dens: [],
   parts: [],
-  people: {
-    armorer: at(10, 6),
-    baker: at(30, 20),
-    sally: at(40, 8),
-    lyle: at(40, 16),
-    auguste: at(40, 24),
-    ramona: at(30, 24),
-  },
   home: {
     door: { ...at(0, 14), width: 2 * TILE, height: 2 * TILE },
     starts: [at(4, 15), at(4, 17)],
@@ -47,12 +38,10 @@ export const street = (
   players: readonly string[] = ["ann"],
   map: TownMap = FIELD,
   seed = 1,
-  owns: readonly WareId[] = [],
 ): Street =>
   beginStreet(map, {
-    ...{ seed, step: 0, places: 8, captive: "baker" },
-    players: players.map((id) => ({ id, meals: [] })),
-    owns,
+    ...{ seed, step: 0, places: 8 },
+    players: players.map((id) => ({ id })),
   })
 
 export const withFighter = (

@@ -1,0 +1,258 @@
+/* The menu over a game, and what all that is written over one shares. */
+
+@font-face {
+  font-family: Alegreya;
+  src: url("./fonts/Alegreya-Bold.ttf") format("truetype");
+  font-weight: 700;
+}
+
+.ui {
+  --paper: #fdf3df;
+  --paper-deep: #f3dfbb;
+  --ink: #3a261d;
+  --edge: #8f5f40;
+
+  color: var(--ink);
+  font-family:
+    "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia,
+    serif;
+  font-size: clamp(15px, 0.55vw + 10px, 20px);
+  line-height: 1.35;
+}
+
+.ui :where(h2, p, ul) {
+  margin: 0;
+  padding: 0;
+}
+
+/* A lamp in the night, as the game starts in the dark */
+.start {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  gap: 2.2rem;
+  box-sizing: border-box;
+  padding: 1.25rem;
+  overflow-y: auto;
+  scrollbar-color: #b98a4a #0000;
+  scrollbar-width: thin;
+  background: radial-gradient(
+    ellipse 60% 55% at 50% 46%,
+    #4a3023,
+    #1d1a24 55%,
+    #0b0f1a
+  );
+  user-select: none;
+
+  /* In the middle, or from the top where it doesn't fit */
+  align-content: safe center;
+  justify-items: center;
+}
+
+/* Closer together on a phone, for the keys to fit in below */
+@media (max-aspect-ratio: 4/5) {
+  .start {
+    gap: 1.4rem;
+  }
+}
+
+/* So that the first screen still shows all of its rows in a common low window */
+@media (max-height: 760px) {
+  .start {
+    gap: 1.35rem;
+  }
+}
+
+/* The same over a game, which can still be seen behind it */
+.over-game {
+  gap: 1.4rem;
+  background: rgb(11 15 26 / 82%);
+  color: var(--paper);
+}
+
+.over-game h1 {
+  margin: 0;
+  font-size: 2.6em;
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+.over-game > :is(h1, p) {
+  text-align: center;
+  text-wrap: balance;
+}
+
+.over-game .ways {
+  margin-block: 0.4rem;
+  color: var(--ink);
+}
+
+.start button {
+  box-sizing: border-box;
+  padding: 0.45em 1.2em;
+  border: 2px solid var(--edge);
+  border-radius: 0.6em;
+  background: var(--paper);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.start button:hover:enabled {
+  background: var(--paper-deep);
+}
+
+.start button:focus-visible {
+  outline: 3px solid #f0b465;
+  outline-offset: 3px;
+}
+
+.start .ways {
+  display: grid;
+  gap: 0.9rem;
+  font-size: 1.35em;
+}
+
+.start .ways button {
+  box-shadow: 0 2px 8px rgb(30 18 12 / 35%);
+}
+
+.start .moves {
+  display: grid;
+  gap: 0.3em;
+  justify-items: center;
+}
+
+/* Where the browser has no full screen */
+.start .moves:empty {
+  display: none;
+}
+
+.start .moves button {
+  /* Enough for a finger */
+  min-height: 44px;
+  padding-block: 0.25em;
+  border-color: transparent;
+  background: none;
+  color: var(--paper);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.start .moves button:hover {
+  color: var(--ink);
+}
+
+.how-to {
+  color: rgb(253 243 223 / 78%);
+}
+
+.how-to h2 {
+  margin-bottom: 0.6em;
+  color: var(--paper);
+  font-size: 1.05em;
+  font-weight: 600;
+  text-align: center;
+}
+
+.how-to dl {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 0.55em 1.1em;
+  align-items: baseline;
+  margin: 0;
+}
+
+.how-to dt {
+  white-space: nowrap;
+  text-align: right;
+}
+
+.how-to dd {
+  margin: 0;
+}
+
+.how-to .gamepad {
+  max-width: 30em;
+  margin: 0.9em auto 0;
+  text-align: center;
+}
+
+.how-to details {
+  max-width: 26em;
+  margin: 0.9em auto 0;
+  text-align: center;
+}
+
+/* Closer together on a phone, for all of it to fit in */
+@media (max-aspect-ratio: 4/5) {
+  .how-to h2 {
+    margin-bottom: 0.4em;
+  }
+
+  .how-to dl {
+    row-gap: 0.2em;
+  }
+
+  .how-to details {
+    margin-top: 0.5em;
+  }
+}
+
+.how-to summary {
+  color: var(--paper);
+  cursor: pointer;
+}
+
+.how-to p {
+  margin: 0.5em 0 0;
+  text-wrap: pretty;
+}
+
+.how-to kbd {
+  display: inline-block;
+  box-sizing: border-box;
+  min-width: 1.75em;
+  margin-right: 0.15em;
+  padding: 0.12em 0.4em;
+  border: 1px solid rgb(253 243 223 / 45%);
+  border-bottom-width: 3px;
+  border-radius: 0.35em;
+  color: var(--paper);
+  font: inherit;
+  font-size: 0.9em;
+  text-align: center;
+}
+
+.invite {
+  display: grid;
+  gap: 0.6em;
+  text-wrap: balance;
+  text-align: center;
+}
+
+.open-menu {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+  padding: 0.25em 0.8em;
+  border: 1px solid rgb(253 243 223 / 40%);
+  border-radius: 0.6em;
+  background: rgb(11 15 26 / 45%);
+  color: rgb(253 243 223 / 75%);
+  font: inherit;
+  font-size: 0.9em;
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.open-menu:hover,
+.open-menu:focus-visible {
+  border-color: currentcolor;
+  color: var(--paper);
+}
+
+.open-menu:focus-visible {
+  outline: 2px solid var(--paper);
+  outline-offset: 2px;
+}

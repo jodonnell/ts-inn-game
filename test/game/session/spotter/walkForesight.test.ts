@@ -54,9 +54,9 @@ it("draws the friend as they came", () => {
 })
 
 it("lets over the network what one can answer in the diner, and nothing else", () => {
-  for (const choice of ["go", "sleep", "wake", "give:medicine", "eat:bowl"])
+  for (const choice of ["go", "sleep", "wake", "give:medicine", "eat:food"])
     expect(spotterRules.isChoice(choice)).toBe(true)
-  for (const choice of ["ask:others", "bye", "promise", "take 0"])
+  for (const choice of ["ask:others", "bye", "take 0"])
     expect(spotterRules.isChoice(choice)).toBe(true)
   for (const choice of ["", "win", "give:", "give:car", "eat:medicine"])
     expect(spotterRules.isChoice(choice)).toBe(false)

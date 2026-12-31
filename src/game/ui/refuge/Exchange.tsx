@@ -17,7 +17,7 @@ import {
 import { isGiving, whyNot, type Said } from "@/src/game/sim/refuge/talk"
 import type { LootId } from "@/src/outside/town/sim/place"
 import { LOOT_PICTURES } from "@/src/outside/town/ui/lootPictures"
-import { townWordsOf } from "@/src/outside/town/ui/townWords"
+import { TOWN_WORDS } from "@/src/outside/town/ui/townWords"
 import {
   answerOf,
   askedText,
@@ -30,9 +30,9 @@ import {
 
 /* What one has at home, and what one gives of it: dragged over to whoever one talks to. */
 
-const LOOT_WORDS = townWordsOf("en").loot
+const LOOT_WORDS = TOWN_WORDS.loot
 const PICTURE_OF: Readonly<Record<Thing, LootId>> = {
-  ...{ food: "tins", bowl: "pots", medicine: "medicine", battery: "battery" },
+  ...{ food: "tins", medicine: "medicine", battery: "battery" },
   ...{ metal: "metal", fuel: "littleFuel", wood: "wood", treat: "book" },
 }
 /** A press that moves less than this is a click, in pixels. */
@@ -91,7 +91,7 @@ const ownOf = ({ bag }: Refuge) => THINGS.filter((each) => bag[each] > 0)
 
 /** What was made for out there, and is still to be used. */
 export const Ready = ({ made }: Pick<Refuge, "made">) => {
-  const all = made ? madeText(made) : ""
+  const all = madeText(made)
   return (
     all !== "" && (
       <p className="refuge-ready">
@@ -236,8 +236,8 @@ export const Exchange = ({
       : whyNot(refuge, who, held.thing)
         ? "refuses"
         : "takes"
-  const wish = refuge.wishes?.[who]
-  const wants = wish && !wish.met ? wish.wants : null
+  const wish = refuge.wishes[who]
+  const wants = wish.met ? null : wish.wants
   const canGive = said.choices.some(isGiving)
   const isMarked = cursor !== null && isGiving(cursor)
   /** What one would say with it, why they won't have it, or how it is done. */

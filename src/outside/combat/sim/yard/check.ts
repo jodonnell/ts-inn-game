@@ -11,9 +11,7 @@ import {
   whole,
   type Is,
 } from "@/src/shared/sim/is"
-import { GUN_STEPS, KNIFE_STEPS } from "../raid/betters"
 import { isGear, isMind } from "../raid/check"
-import { MINUTES_PER_DAY } from "@/src/shared/sim/pace"
 import type { Point } from "@/src/shared/sim/places"
 import { ARENA_IDS, isMapId, wavesIn } from "./arena"
 import { TURN } from "./geometry"
@@ -48,7 +46,7 @@ const PLACE = { x: isFar, y: isFar }
 const isPair = recordOf<Blue>({
   ...{ left: whole(0, MOST_HEARTS), most: whole(1, MOST_HEARTS) },
 })
-export const isBlue = (data: unknown): data is Blue =>
+const isBlue = (data: unknown): data is Blue =>
   isPair(data) && data.left <= data.most
 
 const isFighter = recordOf<Fighter>({
@@ -82,8 +80,6 @@ const isFighter = recordOf<Fighter>({
       hearts: whole(1, MOST_HEARTS),
       speed: whole(1, 2 * YARD.fighter.speed),
       rounds: whole(1, MOST_ROUNDS),
-      pistol: maybe(whole(1, GUN_STEPS)),
-      knife: maybe(whole(1, KNIFE_STEPS)),
     }),
   ),
   away: maybe(isTrue),
@@ -131,8 +127,6 @@ const isShot = recordOf<Shot>({
   by: isId,
   way: isWay,
   arm: maybe(keyOf({ shotgun: 0, nailer: 0 })),
-  steps: maybe(whole(1, GUN_STEPS)),
-  through: maybe(isId),
   since: isStep,
   over: maybe(
     recordOf<NonNullable<Shot["over"]>>({
@@ -155,13 +149,6 @@ const listed =
 export const isYard: Is<Yard> = where(
   recordOf<Yard>({
     ...{ arena: keyOf(ARENA_IDS), map: maybe(isMapId) },
-    stroll: maybe(
-      recordOf<NonNullable<Yard["stroll"]>>({
-        night: whole(0, 1000),
-        quiet: maybe(isTrue),
-        minute: maybe(whole(0, MINUTES_PER_DAY - 1)),
-      }),
-    ),
     seed: isRandom,
     phase: recordOf<Phase>({
       kind: keyOf({ breath: 0, fight: 0, lost: 0, won: 0 }),
@@ -179,14 +166,5 @@ export const isYard: Is<Yard> = where(
     ),
     puddles: listed(recordOf<Puddle>({ ...PLACE, since: isStep })),
   }),
-  ({ arena, stroll, wave }) =>
-    wave < wavesIn(arena) && (arena === "stroll") === (stroll !== undefined),
+  ({ arena, wave }) => wave < wavesIn(arena),
 )
-
-/** Whether there is a fighter for each of these players, and no other. */
-export const isFoughtBy = (
-  { fighters }: Yard,
-  players: readonly Readonly<{ id: string }>[],
-) =>
-  Object.keys(fighters).length === players.length &&
-  players.every(({ id }) => Object.hasOwn(fighters, id))

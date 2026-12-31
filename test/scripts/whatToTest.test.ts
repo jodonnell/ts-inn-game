@@ -13,41 +13,28 @@ describe("which tests changed files need", () => {
     expect(partOf([])).toBe("none")
   })
 
-  it("is the inn's for what is the inn's alone, whatever docs come with it", () => {
+  it("is the outside's for the town and the fight, whatever docs come with it", () => {
     for (const file of [
-      "src/sim/jobs.ts",
-      "src/ui/ui.css",
-      "test/render/crowd.test.ts",
-      "test/quietInn.ts",
-      "e2e/lobby.spec.ts",
-    ])
-      expect(partOf(["README.md", file]), file).toBe("inn")
-  })
-
-  it("is the outside's for the town and the fight", () => {
-    for (const file of [
-      "src/outside/town/sim/bags.ts",
+      "src/outside/town/sim/numbers.ts",
       "src/outside/combat/ui/yard/yard.css",
       "test/outside/town/sim/field.ts",
-      "e2e/outside/yard.spec.ts",
     ])
-      expect(partOf([file]), file).toBe("outside")
+      expect(partOf(["README.md", file]), file).toBe("outside")
   })
 
-  it("is all for both at once, for what they share, and in any doubt", () => {
-    expect(partOf(["src/sim/jobs.ts", "src/outside/town/sim/bags.ts"])).toBe(
-      "all",
-    )
+  it("is all for the game on top, for what all share, and in any doubt", () => {
     for (const file of [
-      "src/shared/sim/random.ts",
+      "src/shared/sim/input.ts",
       "src/game/sim/tick.ts",
-      "src/newGame.ts",
+      "src/spotterGame.ts",
+      "src/render/lodgers.ts",
       "test/shared/ui/fakeHowler.ts",
       "test/game/sim/days.ts",
-      "test/newGame.test.ts",
+      "test/main.test.ts",
+      "test/render/figures.test.ts",
       "test/scripts/shards.test.ts",
-      "e2e/helpers/newGame.ts",
-      "e2e/game/town.spec.ts",
+      "e2e/helpers/drawing.ts",
+      "e2e/game/spotter.spec.ts",
       "src/somewhere/new.ts",
       "src/outside/somewhere.ts",
       "test/outside/somewhere.ts",
@@ -58,7 +45,7 @@ describe("which tests changed files need", () => {
       "assets/sfx/step.wav",
       "assets/notes.mdx",
     ])
-      expect(partOf(["src/sim/jobs.ts", file]), file).toBe("all")
+      expect(partOf(["src/outside/town/sim/bags.ts", file]), file).toBe("all")
   })
 })
 
@@ -106,16 +93,16 @@ describe("what a push is compared with", () => {
     git("init", "-q", "-b", "main")
     git("config", "user.email", "nobody@example.com")
     git("config", "user.name", "Nobody")
-    change("src/sim/first.ts")
+    change("src/outside/town/sim/first.ts")
     push("main")
   })
   afterEach(() => rmSync(folder, { recursive: true, force: true }))
 
   it("is main for a branch made from that, with all since then", () => {
     git("switch", "-qc", "claude/mice")
-    change("src/sim/mice.ts")
+    change("src/outside/town/sim/mice.ts")
     change("docs/mice.md")
-    expect(said("claude/mice")).toMatchObject({ part: "inn" })
+    expect(said("claude/mice")).toMatchObject({ part: "outside" })
     change("src/shared/net/link.ts")
     expect(said("claude/mice")).toMatchObject({ part: "all" })
   })
@@ -132,15 +119,15 @@ describe("what a push is compared with", () => {
 
   it("is main for a branch made from main, also once combat has it", () => {
     git("switch", "-qc", "claude/mice")
-    change("src/sim/mice.ts")
+    change("src/outside/town/sim/mice.ts")
     git("switch", "-qc", "combat")
     push("combat")
-    expect(said("claude/mice")).toMatchObject({ part: "inn" })
+    expect(said("claude/mice")).toMatchObject({ part: "outside" })
   })
 
   it("is nothing for combat and main themselves: they run all", () => {
     git("switch", "-qc", "combat")
-    change("src/sim/mice.ts")
+    change("src/outside/town/sim/mice.ts")
     push("combat")
     expect(said("combat")).toMatchObject({ part: "all" })
     const before = git("rev-parse", "HEAD^")
@@ -157,13 +144,13 @@ describe("what a push is compared with", () => {
 
   it("is nothing where somebody asks for a run: that has all", () => {
     git("switch", "-qc", "claude/mice")
-    change("src/sim/mice.ts")
+    change("src/outside/town/sim/mice.ts")
     expect(said("claude/mice", { EVENT: "workflow_dispatch" }).part).toBe("all")
   })
 
   it("leaves the browser tests to a run that somebody asks for", () => {
     git("switch", "-qc", "claude/mice")
-    change("src/sim/mice.ts")
+    change("src/outside/town/sim/mice.ts")
     for (const branch of ["claude/mice", "main", "combat"])
       expect(JSON.parse(said(branch).browsers), branch).toEqual([])
     const asked = said("claude/mice", { EVENT: "workflow_dispatch" })

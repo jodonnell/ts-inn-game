@@ -83,7 +83,7 @@ it("shoots and walks on when it is late, but pulls the trigger, rolls and reload
     starts: true,
   } as const
   queue.add(input({ fight: pressed }), 0)
-  queue.takeInput(null)
-  expect(queue.takeInput(null)).toStrictEqual(input({ fight, isLate: true }))
+  queue.takeInput()
+  expect(queue.takeInput()).toStrictEqual(input({ fight, isLate: true }))
   expect(queue.used()).toEqual({ input: 0, ahead: 1 })
 })

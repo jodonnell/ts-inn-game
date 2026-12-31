@@ -7,7 +7,7 @@ import { flownTo } from "./shots"
 import type { Puddle, Spit, Yard } from "./state"
 
 /** How something flies that is no shot of a player. */
-export const flightOf = ({ is }: Spit, { spit, bullet }: Numbers) =>
+const flightOf = ({ is }: Spit, { spit, bullet }: Numbers) =>
   is === "bullet" ? bullet : spit
 
 /** How far it has come by a moment. */

@@ -20,7 +20,7 @@ import {
 
 /* Those who hunt through the town: always some of them, and never where one looks. */
 
-const MAPS = [undefined, "old"] as const
+const MAPS = [undefined, "refuge"] as const
 const MINUTE = 20 * 60
 const { hunters: FEEL } = NIGHT
 const huntersIn = ({ yard }: Street) =>

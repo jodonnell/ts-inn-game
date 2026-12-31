@@ -12,7 +12,7 @@ import {
 const peakOf = (samples: ArrayLike<number>) =>
   Array.from(samples).reduce((most, each) => Math.max(most, Math.abs(each)), 0)
 
-describe.each(["neon", "tubes", "jukebox", "pump"])("the sound %s", (name) => {
+describe.each(["neon", "tubes", "pump"])("the sound %s", (name) => {
   const samples = listenTo(name)
 
   it("goes round without a click, and is never clipped", () => {

@@ -1,17 +1,14 @@
 /*
- * Makes music for the inn out of pieces that everybody knows, each with a dozen layers or
+ * Makes the music outside out of pieces that everybody knows, each with a dozen layers or
  * more: see scripts/riffs, where each has a file.
  *
- *   node scripts/make-riffs.mjs folder             all of them
- *   node scripts/make-riffs.mjs folder canon       only this one
- *   node scripts/make-riffs.mjs folder canon flute only this layer of it
- *   node scripts/make-riffs.mjs --game             those that the game plays
- *   node scripts/make-riffs.mjs --game cellar lake only these of them
- *   node scripts/make-riffs.mjs --street           what is heard outside
- *   node scripts/make-riffs.mjs --notes            the notes that the game plays there itself: see musicians.mjs
+ *   node scripts/make-riffs.mjs folder              all of them
+ *   node scripts/make-riffs.mjs folder maiden       only this one
+ *   node scripts/make-riffs.mjs folder maiden dread only this layer of it
+ *   node scripts/make-riffs.mjs --street            what is heard outside
+ *   node scripts/make-riffs.mjs --notes             the notes that the game plays there itself: see musicians.mjs
  *
- * The game's go to assets/music, and end instead of going round. How long they are, in
- * seconds, goes to records.json there. What is heard outside is in stems, a loop each,
+ * What is heard outside is in stems, a loop each,
  * which go to assets/music/street, with how long the loops of each piece are in stems.json. The others are written only where that is asked for. Each
  * is a loop, the same every time: an MP3, which goes on into its start again for a moment, and a JSON file that says which layers are heard
  * when. It needs ffmpeg with LAME: FFMPEG says where it is, if it isn't in the PATH.
@@ -31,22 +28,7 @@ if (!folder) {
   process.exit(1)
 }
 
-/** What the game plays, by src/session/records.ts, and how long each rings at its end */
-const RECORDS = [
-  ...["longwinter", "rainrecord", "cellar", "corridor"],
-  ...["nocturne", "funeral", "dustsheets", "lake", "remember", "caprice"],
-  ...["folly", "serenade", "stairs", "laundry", "everybody", "bucket"],
-  ...["latecheckout", "wayhome", "lullaby", "disturb"],
-]
-const RINGS = 4
 const MUSIC = new URL("../assets/music/", import.meta.url)
-/** Makes one of them, and says how long it is. */
-const makeRecord = async (name) => {
-  const { default: piece } = await import(`./riffs/${name}.mjs`)
-  const { mix, seconds } = perform(piece, undefined, RINGS)
-  write(fileURLToPath(new URL(`${name}.mp3`, MUSIC)), mix, 0)
-  console.log(seconds.toFixed(3))
-}
 /** So many are made at once, each by a program of its own. */
 const AT_ONCE = 3
 const makeAll = async (names, known, how, file) => {
@@ -91,15 +73,6 @@ const write = (path, stereo, again = AGAIN, size = EVEN) => {
   if (status !== 0) throw new Error(String(stderr))
 }
 
-if (folder === "--record") {
-  await makeRecord(wanted)
-  process.exit(0)
-}
-if (folder === "--game") {
-  const names = wanted ? [wanted, ...only] : RECORDS
-  await makeAll(names, RECORDS, "--record", new URL("records.json", MUSIC))
-  process.exit(0)
-}
 /** What is heard outside, in turns */
 const SPARSE = ["maiden", "catacombs", "midnight", "miserere", "nature"]
 const STREET = ["erlking", "lacrimosa", "doppelganger", ...SPARSE]

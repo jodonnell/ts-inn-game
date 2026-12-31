@@ -22,7 +22,6 @@ export const inTurns = (all: readonly StreetMusic[]): StreetMusic => {
     pause() {
       if (isOut) all[turn!].pause()
     },
-    setVolume: (share) => all.forEach((each) => each.setVolume(share)),
     dispose: () => all.forEach((each) => each.dispose()),
   }
 }
@@ -36,10 +35,6 @@ export const together = (piece: StreetMusic, key: LiveKey): StreetMusic => ({
   pause() {
     key.pause()
     piece.pause()
-  },
-  setVolume(share) {
-    key.setVolume(share)
-    piece.setVolume(share)
   },
   dispose() {
     key.dispose()

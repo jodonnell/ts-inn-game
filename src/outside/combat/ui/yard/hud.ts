@@ -93,11 +93,7 @@ export const yardHudOf = (
     canHelp: canHelp(yard, id, YARD),
     last: last ? last.left / most : null,
     // The street tells of its own keys.
-    isNew:
-      wave === 0 &&
-      !isOver &&
-      yard.arena !== "street" &&
-      (!yard.stroll || now - phase.since < 300),
+    isNew: wave === 0 && !isOver && yard.arena !== "street",
   }
 }
 
@@ -121,7 +117,7 @@ export const sayingIn = (
   const shouting: Saying[] = []
   const pick = (id: string, kind: LineKind, when: number): Saying => ({
     ...{ id, kind },
-    line: chance(yard.seed, `${id} line`, when, LINES.en[kind].length),
+    line: chance(yard.seed, `${id} line`, when, LINES[kind].length),
   })
   for (const id in yard.foes) {
     const { kind, does, since } = yard.foes[id]

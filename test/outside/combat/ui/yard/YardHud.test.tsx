@@ -6,9 +6,8 @@ import { ARENAS } from "@/src/outside/combat/sim/yard/arena"
 import { YARD } from "@/src/outside/combat/sim/yard/numbers"
 import type { Yard } from "@/src/outside/combat/sim/yard/state"
 import { createPictures } from "@/src/shared/ui/pictures"
-import type { Locale } from "@/src/shared/ui/locale"
 import { YardHud } from "@/src/outside/combat/ui/yard/YardHud"
-import { YARD_WORDS } from "@/src/outside/combat/ui/yard/yardWords"
+import { LINES, YARD_WORDS } from "@/src/outside/combat/ui/yard/yardWords"
 import { quietYard, runner, withFighter } from "../../sim/yard/play"
 import { createToyControls } from "../../session/toyControls"
 import { TOY_WORDS } from "../../../../shared/ui/toyWords"
@@ -22,15 +21,15 @@ const pictureOf = (yard: Yard, now = 1): YardPicture => ({
   toScreen: ({ x, z }) => ({ x: x * 50, y: z * 50 }),
   placeOf: () => ({ x: 1, y: 0, z: 1 }),
 })
-const mount = (yard: Yard, { now = 1, locale = "en" as Locale } = {}) => {
+const mount = (yard: Yard, { now = 1 } = {}) => {
   const pictures = createPictures<YardPicture>()
   pictures.show(pictureOf(yard, now))
   render(
     <YardHud
-      {...{ locale, words: TOY_WORDS }}
+      words={TOY_WORDS}
       playing={{
         ...{ playerId: "ann", pictures, controls: createToyControls() },
-        menu: { role: "alone", onLeave: null, onOpen },
+        menu: { role: "host", onLeave() {}, onOpen },
       }}
     />,
   )
@@ -44,7 +43,7 @@ const dialog = () => screen.queryByRole("dialog")
 describe("what is over a fight", () => {
   it("shows the hearts that are left", () => {
     const { show } = mount(quietYard())
-    const label = (left: number) => YARD_WORDS.en.hearts(left, hearts)
+    const label = (left: number) => YARD_WORDS.hearts(left, hearts)
     expect(screen.getByRole("img", { name: label(hearts) })).toBeDefined()
     show(withFighter(quietYard(), { hearts: 2 }))
     expect(screen.getByRole("img", { name: label(2) })).toBeDefined()
@@ -55,7 +54,7 @@ describe("what is over a fight", () => {
       withFighter(quietYard(), { blue: { left: 1, most: 1 } }),
     )
     const label = (blue: number) =>
-      YARD_WORDS.en.hearts(hearts, hearts, { left: blue, most: 1 })
+      YARD_WORDS.hearts(hearts, hearts, { left: blue, most: 1 })
     const all = () => screen.getByRole("img", { name: label(1) })
     expect(all().querySelectorAll(".blue.full")).toHaveLength(1)
     expect(all().querySelectorAll("svg")).toHaveLength(hearts + 1)
@@ -64,10 +63,10 @@ describe("what is over a fight", () => {
     expect(broken.querySelectorAll(".blue.gone")).toHaveLength(1)
   })
 
-  it("shows what a guest shouts, in the player's language", () => {
+  it("shows what a guest shouts", () => {
     const foes = { a: runner(1, 1, { does: "warns" }) }
-    mount({ ...quietYard(), foes }, { locale: "es" })
-    expect(screen.getByText(/^¡/)).toBeDefined()
+    mount({ ...quietYard(), foes })
+    expect(screen.getByText((said) => LINES.shout.includes(said))).toBeDefined()
   })
 
   it("names the key and the gamepad's button that help up who is down", () => {
@@ -75,7 +74,7 @@ describe("what is over a fight", () => {
     const { x, y } = both.fighters.ann
     const down = { x, y, hearts: 0, down: { since: 0, helped: 0 } }
     mount(withFighter(both, down, "ben"))
-    const { help } = YARD_WORDS.en
+    const { help } = YARD_WORDS
     expect(screen.getByText(help("E")).className).toBe("by-keys")
     expect(screen.getByText(help("A")).className).toBe("by-pad")
   })
@@ -83,7 +82,7 @@ describe("what is over a fight", () => {
   it("asks to start again once all is over", () => {
     const yard: Yard = { ...quietYard(), phase: { kind: "lost", since: 0 } }
     mount(yard, { now: YARD.startsAfter })
-    expect(screen.getByText(YARD_WORDS.en.again)).toBeDefined()
+    expect(screen.getByText(YARD_WORDS.again)).toBeDefined()
   })
 
   it("opens the menu by Escape for one who plays alone", () => {

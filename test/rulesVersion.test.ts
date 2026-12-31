@@ -41,6 +41,6 @@ it("goes by the rules, what is sent and what is made of it, in every area", () =
     for (const folder of ["ui", "render", "save"])
       expect(isOfRules(`src/${area}${folder}/sim/x.ts`)).toBe(false)
   }
-  expect(isOfRules("src/newGame.ts")).toBe(false)
+  expect(isOfRules("src/spotterGame.ts")).toBe(false)
   expect(isOfRules("src/sim/notes.md")).toBe(false)
 })

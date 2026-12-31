@@ -19,9 +19,6 @@ const KEYS: ReadonlyMap<string, Action> = new Map([
   // What Steam's desktop layout sends for a gamepad's A.
   ["Enter", "interact"],
   ["NumpadEnter", "interact"],
-  ["KeyQ", "rightWithYou"],
-  // The key that types U in Dvorak.
-  ["KeyF", "fastForward"],
   ["Digit1", "pick1"],
   ["Digit2", "pick2"],
   ["Digit3", "pick3"],
@@ -31,10 +28,6 @@ const KEYS: ReadonlyMap<string, Action> = new Map([
   ["Numpad3", "pick3"],
   ["Numpad4", "pick4"],
 ])
-
-/** Shift and M cheats: see `Action`. M alone is no key of the game. */
-const actionOf = ({ code, shiftKey }: KeyboardEvent): Action | undefined =>
-  code === "KeyM" && shiftKey ? "cheat" : KEYS.get(code)
 
 const isTyping = ({ target }: KeyboardEvent) =>
   target instanceof HTMLInputElement
@@ -58,7 +51,7 @@ export const createKeyboard = (): InputDevice => {
     pressed = []
   }
   const onKeyDown = (event: KeyboardEvent) => {
-    const action = actionOf(event)
+    const action = KEYS.get(event.code)
     // Shortcuts like Cmd+D are the browser's.
     if (!action || event.ctrlKey || event.metaKey || event.altKey) return
     if (isTyping(event) || isPressing(event)) return

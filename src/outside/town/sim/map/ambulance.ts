@@ -28,7 +28,4 @@ export const AMBULANCE_PART: Part = {
       area: { x: 0, y: 0, width: 15, depth: 12 },
     },
   ],
-  // She has done the floor in there, and airs the stretcher.
-  people: { sally: { x: 10.4, y: 6.9 } },
-  whenNeeded: [{ of: { kind: "ambulance", ...AT }, what: "medicine" }],
 }

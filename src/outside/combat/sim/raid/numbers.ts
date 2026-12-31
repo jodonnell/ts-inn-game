@@ -65,20 +65,6 @@ export const RAID = {
       lasts: 3,
     },
   },
-  /**
-   * What each step at the inn makes of them: more rounds in it, sooner loaded, and then less
-   * noise or more of a punch. How many the pistol holds is said in town/sim/gives.ts.
-   */
-  betters: {
-    pistol: [{}, { reload: 12 }, { noise: 7 * TILE }],
-    shotgun: [
-      { holds: 4 },
-      { reload: 24 },
-      { pellets: 9, range: 8.5 * TILE, pushes: 230 },
-    ],
-    nailer: [{ holds: 7 }, { reload: 17 }, { pushes: 100, pierces: true }],
-    knife: [{ every: 6 }],
-  },
   // Three seconds
   bandage: { takes: 60, hearts: 2 },
   /** What one hears of others: how far, and what is left of it behind a wall, in percent. */
@@ -210,4 +196,3 @@ export const RAID = {
     roams: 600,
   },
 } as const
-export type RaidNumbers = typeof RAID

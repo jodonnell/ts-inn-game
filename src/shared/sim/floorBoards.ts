@@ -2,7 +2,7 @@ import { randomFrom } from "./random"
 
 /*
  * Where each board goes of a wooden floor. Only numbers, all in tiles, and the same every
- * time. The floors are drawn with them, and some of them are broken: see disrepair.ts.
+ * time. The floors are drawn with them.
  */
 
 /** `look` is from 0 to 1, for its colour and grain. */
@@ -70,6 +70,3 @@ export const laidBoards = () =>
     ...{ rows: LAID_AGAIN / 2 / BOARD, length: LAID_AGAIN },
     ...{ shortest: 1, longest: 2.7 },
   })
-
-/** The remainder, above zero for numbers below it too. */
-export const wrap = (value: number, by: number) => ((value % by) + by) % by

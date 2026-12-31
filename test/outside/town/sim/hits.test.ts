@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+import { farBetween } from "@/src/outside/combat/sim/yard/geometry"
 import { YARD } from "@/src/outside/combat/sim/yard/numbers"
 import { TILE, type TownMap } from "@/src/outside/town/sim/place"
 import { NO_INPUT } from "@/src/shared/sim/input"
@@ -15,8 +16,13 @@ import {
 describe("who goes out", () => {
   const down = { hearts: 0, down: { since: 0, helped: 0 } }
 
-  it("can take one hit, whatever they have eaten and take along", () => {
+  it("can take one hit", () => {
     expect(street().yard.fighters.ann.hearts).toBe(1)
+  })
+
+  it("doesn't stand where the other one does", () => {
+    const { ann, bob } = street(["ann", "bob"]).yard.fighters
+    expect(farBetween(ann, bob)).toBeGreaterThanOrEqual(2 * YARD.fighter.radius)
   })
 
   it("has no more than that after somebody has helped them up", () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { NIGHTS, townOn, wallsOf } from "@/src/outside/town/sim/map/town"
+import { wallsOf } from "@/src/outside/town/sim/map/town"
 import type { Opening, Piece } from "@/src/outside/town/sim/map/kinds"
 import {
   DRIVE,
@@ -9,11 +9,9 @@ import {
 } from "@/src/outside/town/sim/map/forest"
 import { EXTENT, HIGHWAY } from "@/src/outside/town/sim/map/lakeside"
 import { ROADSIDE } from "@/src/outside/town/sim/map/roadside"
-import { OLD_TOWN } from "@/src/outside/town/sim/map/oldTown"
 import { isInPiece, placeAt } from "@/src/outside/town/sim/map/places"
-import { mapOf, playedTownOf, TOWN } from "@/src/outside/town/sim/theMap"
+import { playedTownOf, TOWN } from "@/src/outside/town/sim/theMap"
 import { hummingIn } from "@/src/outside/town/ui/humming"
-import { RESCUED } from "@/src/outside/town/sim/place"
 import { NIGHT } from "@/src/outside/town/sim/numbers"
 import { arenasOf } from "@/src/outside/town/sim/arenas"
 import { spotBeside } from "@/src/outside/town/sim/searching"
@@ -21,8 +19,6 @@ import { along, meets } from "@/src/outside/combat/sim/yard/geometry"
 import { YARD } from "@/src/outside/combat/sim/yard/numbers"
 import { RAID } from "@/src/outside/combat/sim/raid/numbers"
 import { wayRound } from "@/src/outside/combat/sim/yard/paths"
-import { spotsWithin } from "@/src/outside/town/sim/nearHome"
-import { WARES } from "@/src/outside/town/sim/gives"
 import { street } from "../field"
 import { TILE, walkedFrom, walks } from "./walking"
 
@@ -63,22 +59,6 @@ describe("the roadside town", () => {
     const { pumps = [] } = TOWN
     expect(pumps.length).toBeGreaterThan(1)
     for (const { noise } of pumps) expect(reach.isReached(noise)).toBe(true)
-    expect(mapOf("old").pumps).toBeUndefined()
-  })
-
-  it("is the one that is played, unless the old one is asked for", () => {
-    expect(TOWN).toBe(mapOf())
-    expect(TOWN.size.width).toBe(ROADSIDE.size.width * TILE)
-    expect(mapOf("old").size.width).toBe(OLD_TOWN.size.width * TILE)
-    for (const [map, plan] of [
-      [undefined, ROADSIDE],
-      ["old", OLD_TOWN],
-    ] as const)
-      expect(townOn(NIGHTS + 1, map).plan).toBe(plan)
-  })
-
-  it("is much smaller than the old one", () => {
-    expect(ROADSIDE.houses.length).toBeLessThan(OLD_TOWN.houses.length / 3)
   })
 
   const middleOf = ({ x, y, width, depth }: Piece) => ({
@@ -154,7 +134,7 @@ describe("the roadside town", () => {
     ).toBeGreaterThan(0)
   })
 
-  it("has loggers' houses further on, for who has a filter, and nobody else", () => {
+  it("has loggers' houses further on than anybody gets to and back in a minute", () => {
     const [ambulance, yard] = (["ambulance", "loggers"] as const).map((id) => {
       const { at } = ROADSIDE.places.find((place) => place.id === id)!
       return reach.farTo(units(at))
@@ -166,7 +146,6 @@ describe("the roadside town", () => {
     // To and fro, by who takes care not to be heard
     const takes = ((2 * inside) / tilesPerSecond) * 20
     expect(takes).toBeGreaterThan(NIGHT.clock.most)
-    expect(takes).toBeLessThan(0.9 * WARES.filter.outdoors)
     // Some of them are still about.
     const { x, y, width, depth } = houseOf("bunkhouse")
     const near = TOWN.dens.filter((den) =>
@@ -176,18 +155,6 @@ describe("the roadside town", () => {
       ),
     )
     expect(near.length).toBeGreaterThan(1)
-  })
-
-  it("has medicine there for who comes with a first filter, or runs", () => {
-    const isIn = (steps: number, pace: "walks" | "runs") =>
-      spotsWithin(TOWN, (steps * RAID.paces[pace]) / 100).some(
-        ({ whenNeeded }) => whenNeeded,
-      )
-    const { most } = NIGHT.clock
-    expect(isIn(most, "walks")).toBe(false)
-    // With some seconds left to look for it
-    expect(isIn(most - 6 * 20, "runs")).toBe(true)
-    expect(isIn(0.8 * WARES.filter.outdoors, "walks")).toBe(true)
   })
 
   it("has the inn by the lake right where its forest ends", () => {
@@ -215,12 +182,7 @@ describe("the roadside town", () => {
     const all = [
       ...town.things,
       ...ROADSIDE.houses.flatMap((house) =>
-        house.isShut
-          ? [{ ...house, kind: house.id }]
-          : wallsOf(house).map((wall) => ({
-              ...wall,
-              kind: `${house.id} wall`,
-            })),
+        wallsOf(house).map((wall) => ({ ...wall, kind: `${house.id} wall` })),
       ),
     ]
     all.forEach((one, i) => {
@@ -331,27 +293,8 @@ describe("the roadside town", () => {
     }
   })
 
-  it("has the armorer shut in the workshop", () => {
-    const { armorer } = ROADSIDE.people
-    expect(isInPiece(houseOf("workshop"), armorer)).toBe(true)
-  })
-
-  it("has whoever comes after the baker further from the inn, each more than the last", () => {
-    const [, ...others] = RESCUED
-    const far = others.map((who) => reach.farTo(units(ROADSIDE.people[who])))
-    expect(far).toEqual(far.toSorted((one, other) => one - other))
-    // To and fro, by who takes care not to be heard
-    const { outdoors } = WARES.filter
-    for (const [i, each] of far.entries())
-      expect(((2 * each) / tilesPerSecond) * 20, others[i]).toBeLessThan(
-        0.95 * outdoors,
-      )
-  })
-
-  it("keeps the baker, flour and the most food in the diner, at the back", () => {
+  it("keeps flour and the most food in the diner, at the back", () => {
     const diner = houseOf("diner")
-    const { baker } = ROADSIDE.people
-    expect(isInPiece(diner, baker)).toBe(true)
     const inDiner = (what: string) =>
       TOWN.spots.filter(
         (spot) =>
@@ -397,9 +340,7 @@ describe("what is heard of the places", () => {
     const whats = (all: ReturnType<typeof hummingIn>) =>
       all.map(({ what }) => what)
     const still = hummingIn(undefined, night)
-    expect(whats(still)).toEqual(
-      expect.arrayContaining(["neon", "jukebox", "tubes"]),
-    )
+    expect(whats(still)).toEqual(expect.arrayContaining(["neon", "tubes"]))
     for (const { x, z } of still) {
       const near = ["diner", "canopy"].map(houseOf).some((house) =>
         isInPiece(
@@ -418,7 +359,6 @@ describe("what is heard of the places", () => {
     expect(whats(hummingIn(undefined, { ...night, pump: full }))).toEqual(
       whats(still),
     )
-    expect(hummingIn("old", night)).toEqual([])
   })
 })
 

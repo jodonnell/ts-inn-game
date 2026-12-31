@@ -22,7 +22,7 @@ export const stillFor = ({
   bag,
 }: Pick<Refuge, "wishes" | "people" | "bag">): readonly PersonId[] =>
   PEOPLE.filter((who) => {
-    if (!wishes || !people[who].alive) return false
+    if (!people[who].alive) return false
     const { met, wants } = wishes[who]
     return !met && bag[wants] >= manyOf(wants)
   })
@@ -35,11 +35,11 @@ export const nextOf = ({
   bag,
   ate,
 }: Refuge): Next | null => {
-  if (!wishes || day > 1) return null
+  if (day > 1) return null
   if (phase === "leaving") return "leave"
   if (phase !== "evening") return null
   if (stillFor({ wishes, people, bag }).length > 0) return "give"
-  return !ate && bag.food + bag.bowl > 0 ? "eat" : "sleep"
+  return !ate && bag.food > 0 ? "eat" : "sleep"
 }
 
 const PLACES = {

@@ -12,13 +12,13 @@ import {
 } from "./state"
 
 /*
- * What the four ask for, where one goes out more often: each one thing before each trip. Whoever
+ * What the four ask for: each one thing before each trip. Whoever
  * gets it likes the two better, by a heart, and whoever doesn't likes them less. With all hearts
  * they give something each morning, and with none left they go.
  */
 
 export const HEARTS = { starts: 3, most: 5 } as const
-/** So many days it goes on then. */
+/** So many days it goes on. */
 export const TRIPS = 5
 
 export type Wish = Readonly<{
@@ -83,8 +83,8 @@ export const wantedOf = ({
 }: Pick<Refuge, "wishes" | "people">): Partial<Bag> => {
   const all: Partial<Record<Thing, number>> = {}
   for (const who of PEOPLE) {
-    const wish = wishes?.[who]
-    if (!wish || wish.met || !people[who].alive) continue
+    const wish = wishes[who]
+    if (wish.met || !people[who].alive) continue
     all[wish.wants] = (all[wish.wants] ?? 0) + manyOf(wish.wants)
   }
   return all
@@ -96,11 +96,11 @@ export const withGiven = (
   who: PersonId,
   what: Thing,
 ): Refuge => {
-  const wish = refuge.wishes?.[who]
-  if (!wish || wish.met || wish.wants !== what) return refuge
+  const wish = refuge.wishes[who]
+  if (wish.met || wish.wants !== what) return refuge
   const hearts = Math.min(HEARTS.most, wish.hearts + 1)
   const next: Wish = { ...wish, hearts, met: true }
-  return { ...refuge, wishes: { ...refuge.wishes!, [who]: next } }
+  return { ...refuge, wishes: { ...refuge.wishes, [who]: next } }
 }
 
 /** What each has to spare for who they like that much. */
@@ -122,16 +122,14 @@ const withGift = (
     more[what as Thing] += many
   return {
     bag: more,
-    ...(made && {
-      made: {
-        ...made,
-        rounds: Math.min(
-          MADE_ROUNDS.cartridges.most,
-          made.rounds + (gift.made?.rounds ?? 0),
-        ),
-        smokes: Math.min(MOST_SMOKES, made.smokes + (gift.made?.smokes ?? 0)),
-      },
-    }),
+    made: {
+      ...made,
+      rounds: Math.min(
+        MADE_ROUNDS.cartridges.most,
+        made.rounds + (gift.made?.rounds ?? 0),
+      ),
+      smokes: Math.min(MOST_SMOKES, made.smokes + (gift.made?.smokes ?? 0)),
+    },
   }
 }
 
@@ -141,8 +139,8 @@ const FAMILY: readonly PersonId[] = ["mother", "son"]
 /** What a night makes of it, and what there is to tell of that. */
 export const overnight = (
   refuge: Refuge,
-  wishes: Wishes,
 ): Pick<Refuge, "bag" | "made" | "people" | "wishes" | "report"> => {
+  const { wishes } = refuge
   const report: string[] = []
   const after: Record<PersonId, Wish> = { ...wishes }
   const people: Record<PersonId, Person> = { ...refuge.people }
@@ -167,7 +165,6 @@ export const overnight = (
     report.push(`${who}.gives`)
   }
   return {
-    ...{ bag: has.bag, people, wishes: after, report },
-    ...(has.made && { made: has.made }),
+    ...{ bag: has.bag, made: has.made, people, wishes: after, report },
   }
 }

@@ -7,14 +7,6 @@ import type { LootId } from "./place"
 
 const TILE = 3200
 
-/** The cells of the chest at the inn, as it is at first: see chest.ts. */
-export const CHEST = { columns: 8, rows: 5 } as const
-/** How many rows more each of the shelves for it has, and how many of them there can be. */
-export const SHELVES = { rows: 2, most: 2 } as const
-/** For so many steps the key is held that throws something away at home, for it not to be a slip. */
-// 0.6 seconds
-export const THROWS_AFTER = 12
-
 export const NIGHT = {
   /** How near something is to be searched, */
   reach: 0.95 * TILE,
@@ -23,15 +15,6 @@ export const NIGHT = {
   uncovers: { common: 14, uncommon: 22, rare: 34, odd: 52 },
   /** Who still walks as they open something stands still at the latest after so long. */
   settles: 8,
-
-  /** What somebody has left out there the last time: see bags.ts. */
-  bag: {
-    reach: 1.5 * TILE,
-    /** So near to who fell stood those who got them, */
-    got: 7 * TILE,
-    /** and so near to the bag they are about. */
-    about: 2.25 * TILE,
-  },
 
   /** Those who hunt through the town: see hunters.ts. */
   hunters: {
@@ -49,7 +32,7 @@ export const NIGHT = {
     ...{ near: 20 * TILE, far: 34 * TILE },
     /** The same as a night begins, */
     begins: { near: 22 * TILE, far: 34 * TILE },
-    /** and how near to the inn's door they never come. */
+    /** and how near to the door of home they never come. */
     door: 14 * TILE,
     /** Whoever is further from everybody than this makes room for another one. */
     left: 37 * TILE,
@@ -108,48 +91,6 @@ export const NIGHT = {
     stroke: 18,
     /** and from how far off it is heard. */
     noise: 5 * TILE,
-  },
-
-  /** The first trip of all: see firstTrip.ts. */
-  first: {
-    /** Nobody gets further than so far from the door and the car. */
-    around: 3 * TILE,
-    /** The enemy comes once so much has run out of the car, */
-    // 3 seconds
-    comesAfter: 60,
-    /** no nearer to anybody, and no further from one of them. */
-    ...{ near: 9 * TILE, far: 13 * TILE },
-    /** How they lunge: see `clay` in combat/sim/raid/numbers.ts. */
-    lunge: {
-      // A second and a half, and nearly 5 tiles
-      ...{ warns: 30, fixed: 8, rests: 50 },
-      stalks: { speed: 260, near: 1.6 * TILE },
-      run: { speed: 1000, steps: 15 },
-    },
-    /** Whoever falls lies there for so long, */
-    lies: 40,
-    /** and is let be for so long after that. */
-    lets: 70,
-  },
-
-  /** Whoever is brought home: see freeing.ts. */
-  freed: {
-    /** How long it takes to free them. */
-    helped: 40,
-    reach: 1.5 * TILE,
-    speed: 690,
-    flees: 900,
-    radius: 900,
-    /** They stay so near to who they follow, */
-    near: 1.7 * TILE,
-    /** duck when somebody who is after anybody is so near, */
-    ducks: 5 * TILE,
-    /** but get up again if they would be left so far behind. */
-    left: 6.5 * TILE,
-    /** After a scare nothing hurts them for so long. */
-    spared: 50,
-    /** So near to the door they come in too. */
-    home: 7 * TILE,
   },
 
   /**

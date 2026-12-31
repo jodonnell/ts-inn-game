@@ -3,7 +3,7 @@ import type { ScreenPoint, WindowSize } from "@/src/shared/render/camera"
 import type { SpacePoint } from "@/src/shared/render/space"
 
 /*
- * The camera of the yard. It looks from the south-east as that of the inn does, but down
+ * The camera of the yard. It looks from the south-east as that of src/shared/render/camera.ts does, but down
  * more steeply: so distances up and across the screen are nearly the same, for aiming.
  */
 

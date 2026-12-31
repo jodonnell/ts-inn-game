@@ -5,7 +5,7 @@ import type { House } from "@/src/outside/town/sim/map/kinds"
 /* Which walls and roofs are in the way of the camera, which looks from the south-east. */
 
 const house: House = {
-  ...{ x: 20, y: 20, width: 10, depth: 8, id: "inn", openings: [] },
+  ...{ x: 20, y: 20, width: 10, depth: 8, id: "diner", openings: [] },
 }
 const high = { ground: 2.6, top: 3 }
 const covers = (each: House, own: { x: number; z: number }) =>

@@ -24,8 +24,6 @@ type LoopOptions = LoopTime &
     /** Called in every frame or so, before the steps that are due. */
     onFrame: () => void
     step: () => void
-    /** How many times as fast as usual it goes now. If it is missing, once. */
-    speed?: () => number
   }>
 
 /** Runs the game's fixed steps: while the page is hidden, only if asked to. */
@@ -67,7 +65,6 @@ export const createLoop = ({
   onRun,
   onFrame,
   step,
-  speed,
   now: ownNow,
   scheduleFrame = nextAnimationFrame,
   scheduleTimer = inBackground,
@@ -84,7 +81,7 @@ export const createLoop = ({
     // A step may have stopped it while it was catching up.
     if (cancelNext) step()
   }
-  const clock = createFixedStepClock(STEP_MS, runStep, speed)
+  const clock = createFixedStepClock(STEP_MS, runStep)
 
   const scheduleNext = () => {
     if (!keepsGoing) return scheduleFrame(runFrame)

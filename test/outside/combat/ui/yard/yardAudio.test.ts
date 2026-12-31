@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { beforeEach, expect, it, vi } from "vitest"
 import type { Happening } from "@/src/outside/combat/sim/yard/happenings"
 import { createYardAudio } from "@/src/outside/combat/ui/yard/yardAudio"
 import { Howl, resetHowler } from "../../../../shared/ui/fakeHowler"
@@ -40,40 +40,4 @@ it("is quiet once it is over", () => {
   mount().dispose()
   expect(Howl.all.length).toBeGreaterThan(5)
   for (const { isUnloaded } of Howl.all) expect(isUnloaded).toBe(true)
-})
-
-describe("a gun that was bettered", () => {
-  // Each sound is a little higher or lower by chance, which could hide what is asked for here.
-  beforeEach(() => {
-    vi.spyOn(Math, "random").mockReturnValue(0.5)
-  })
-  afterEach(() => {
-    vi.restoreAllMocks()
-  })
-  const at = { ...HERE, by: "ann", way: 0 }
-  const heard = (what: Happening) => {
-    resetHowler()
-    const audio = createYardAudio({
-      ...{ playerId: "ann", hasSides: true, now: () => 0 },
-    })
-    audio.hear(what, HERE)
-    return played()[0]
-  }
-  const shot = (steps: number, arm?: "shotgun" | "nailer") =>
-    heard({ kind: "shot", ...at, steps, ...(arm && { arm }) })
-
-  it("is heard: a quiet pistol, and more of a punch of the others", () => {
-    expect(shot(3).volume).toBeLessThan(shot(2).volume / 2)
-    for (const arm of ["shotgun", "nailer"] as const) {
-      expect(shot(3, arm).volume).toBeGreaterThan(shot(2, arm).volume)
-      expect(shot(3, arm).rate).toBeLessThan(shot(2, arm).rate * 0.9)
-    }
-  })
-
-  it("clicks faster while it is loaded, and a lighter knife is higher", () => {
-    const of = (kind: "reload" | "swing", steps: number) =>
-      heard({ kind, id: "ann", ...HERE, steps }).rate
-    expect(of("reload", 2)).toBeGreaterThan(of("reload", 1) * 1.1)
-    expect(of("swing", 1)).toBeGreaterThan(of("swing", 0) * 1.1)
-  })
 })

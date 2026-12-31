@@ -1,7 +1,7 @@
 import type { HouseId, ThingKind } from "@/src/outside/town/sim/map/kinds"
 import { growTree, thicketOf } from "./trees"
 import { mixed } from "@/src/shared/render/shapes"
-import { COLORFUL, mess, PAINT, pick, WARM, type Tools } from "./building"
+import { COLORFUL, mess, PAINT, pick, type Tools } from "./building"
 import { car, van } from "./cars"
 import { phoneBooth } from "./lotThings"
 import { suitcase, wheelAt } from "./luggage"
@@ -147,24 +147,6 @@ const tree: Make = ({ m }, _w, _d, seed) => {
   }
 }
 
-/** Leaves in a box, cut straight, more or less. */
-const hedge: Make = ({ m }, w, d, seed) => {
-  m.with({ layer: "grass" }, () => {
-    m.box([0, 0, 0], [w, 0.72, d], P.bush, { soft: 0.18, top: 0x4b7c4a })
-    const many = Math.ceil((w + d) * 1.3)
-    for (let i = 0; i < many; i += 1)
-      m.ball(
-        [
-          (mess(seed + i) - 0.5) * (w - 0.3),
-          0.6,
-          (mess(seed + i + 70) - 0.5) * (d - 0.3),
-        ],
-        [0.28, 0.2, 0.28],
-        ...([mixed(0x4b7c4a, 0x2f5a3c, mess(seed + i + 5)), 6, 4] as const),
-      )
-  })
-}
-
 const pickets: Make = ({ m }, w, d, seed) => {
   const [long, turn] = w > d ? [w, 0] : [d, 1]
   m.at({ turn }, () => {
@@ -197,15 +179,6 @@ const lowWall: Make = ({ m }, w, d) =>
     m.box([0, 0, 0], [w, 0.62, d * 0.8], 0x9b93a0, { soft: 0.03 })
     m.box([0, 0.6, 0], [w, 0.12, d + 0.06], 0xb9b0b8, { soft: 0.05 })
   })
-const railing: Make = ({ m }, w, d) => {
-  const [long, turn] = w > d ? [w, 0] : [d, 1]
-  m.at({ turn }, () => {
-    for (const y of [0.15, 0.85])
-      m.box([0, y, 0], [long, 0.05, 0.05], P.iron, { soft: 0 })
-    for (let x = -long / 2; x <= long / 2; x += 0.3)
-      m.post([x, 0, 0], 0.022, 0.98, P.iron, { sides: 5 })
-  })
-}
 const bench: Make = ({ m }, w, d) => {
   const [long, deep, turn] = w >= d ? [w, d, 0] : [d, w, 1]
   m.at({ turn }, () => {
@@ -391,125 +364,57 @@ const longTable = (tools: Tools, long: number, wide: number, seed: number) => {
   }
 }
 
-const fountain: Make = (tools, w, _d, seed) => {
+const stall: Make = (tools, w, d, seed) => {
   const { m, shine } = tools
-  const r = w / 2
-  m.with({ layer: "slabs", gloss: 0.5 }, () => {
-    m.lathe(
-      [0, 0, 0],
+  const own = pick([P.red, P.teal, P.blue, P.green], seed)
+  m.with({ layer: "planks" }, () =>
+    m.box([0, 0, 0.1], [w, 0.8, d - 0.4], 0x9a6d40, { soft: 0.02 }),
+  )
+  for (const x of [-w / 2 + 0.08, w / 2 - 0.08])
+    for (const z of [-d / 2 + 0.1, d / 2 - 0.1])
+      m.post([x, 0, z], 0.045, z > 0 ? 1.95 : 2.3, 0xe8dcc0, { sides: 6 })
+  const many = Math.round(w / 0.36)
+  for (let i = 0; i < many; i += 1) {
+    const [a, b] = [i, i + 1].map((each) => (each / many - 0.5) * (w + 0.3))
+    const color = i % 2 ? 0xf6ecd4 : own
+    m.patch(
       [
-        [r, 0],
-        [r, 0.42],
-        [r + 0.06, 0.46],
-        [r + 0.04, 0.6],
-        [r - 0.3, 0.6],
-        [r - 0.34, 0.16],
-        [0, 0.16],
+        [a, 1.94, d / 2 + 0.2],
+        [b, 1.94, d / 2 + 0.2],
+        [b, 2.36, -d / 2 - 0.1],
+        [a, 2.36, -d / 2 - 0.1],
       ],
-      0xb0a9b4,
-      24,
+      color,
     )
-    m.lathe(
-      [0, 0.1, 0],
+    m.patch(
       [
-        [0.5, 0],
-        [0.34, 0.5],
-        [0.26, 1.3],
-        [0.9, 1.6],
-        [0.98, 1.72],
-        [0.86, 1.72],
-        [0.2, 1.56],
-        [0.16, 2.2],
-        [0.5, 2.36],
-        [0.54, 2.44],
-        [0.1, 2.42],
-        [0, 2.44],
+        [a, 1.74, d / 2 + 0.21],
+        [b, 1.74, d / 2 + 0.21],
+        [b, 1.95, d / 2 + 0.2],
+        [a, 1.95, d / 2 + 0.2],
       ],
-      0xbab3bc,
-      14,
+      color,
     )
-    // Its fish has nothing to spit.
-    m.ball([0, 2.86, 0], [0.18, 0.3, 0.3], 0x8fa8a4, 9, 7)
-    m.at({ y: 3.12, z: -0.1 }, () =>
-      m.flap([-0.28, 0.24, 0], [0, 0, 0.05], [0.28, 0.24, 0], 0x8fa8a4),
-    )
-  })
-  // Full of suitcases, neatly
-  for (let ring = 0; ring < 2; ring += 1) {
-    const many = ring === 0 ? 13 : 8
-    for (let i = 0; i < many; i += 1) {
-      const a = (i / many) * 2 * Math.PI + ring * 0.2
-      const far = ring === 0 ? r - 0.62 : r - 1.12
-      suitcase(
-        tools,
-        [Math.sin(a) * far, 0.16 + ring * 0.06, Math.cos(a) * far],
-        pick([...COLORFUL, 0x9a5a34], seed + i * 3 + ring * 40),
-        {
-          ...{ turn: (a * 2) / Math.PI, size: 0.95 },
-        },
-      )
-    }
   }
-  shine([0, 0.9, 1.4], WARM, 0.5, 4, { isUnseen: true })
+  for (let i = 0; i < Math.floor(w * 3); i += 1) {
+    const x = (mess(seed + i) - 0.5) * (w - 0.4)
+    const z = (mess(seed + i + 30) - 0.5) * (d - 0.8) + 0.1
+    if (i % 3 === 0)
+      bottle(tools, [x, 0.8, z], pick([0x4f7a48, 0x8a3a34, 0xd8b04a], seed + i))
+    else
+      m.ball(
+        [x, 0.87, z],
+        [0.1, 0.08, 0.1],
+        pick([0xd8763c, 0xc94a40, 0x8cab4e, 0xe6c05a], seed + i),
+        7,
+        5,
+      )
+  }
+  m.with({ glow: 2.4 }, () =>
+    m.ball([0, 1.84, 0.1], [0.08, 0.1, 0.08], 0xffc878, 7, 5),
+  )
+  shine([0, 1.8, 0.4], 0xffbf6c, 1, 4.5)
 }
-
-const stall =
-  (cloth?: number): Make =>
-  (tools, w, d, seed) => {
-    const { m, shine } = tools
-    const own = cloth ?? pick([P.red, P.teal, P.blue, P.green], seed)
-    m.with({ layer: "planks" }, () =>
-      m.box([0, 0, 0.1], [w, 0.8, d - 0.4], 0x9a6d40, { soft: 0.02 }),
-    )
-    for (const x of [-w / 2 + 0.08, w / 2 - 0.08])
-      for (const z of [-d / 2 + 0.1, d / 2 - 0.1])
-        m.post([x, 0, z], 0.045, z > 0 ? 1.95 : 2.3, 0xe8dcc0, { sides: 6 })
-    const many = Math.round(w / 0.36)
-    for (let i = 0; i < many; i += 1) {
-      const [a, b] = [i, i + 1].map((each) => (each / many - 0.5) * (w + 0.3))
-      const color = i % 2 ? 0xf6ecd4 : own
-      m.patch(
-        [
-          [a, 1.94, d / 2 + 0.2],
-          [b, 1.94, d / 2 + 0.2],
-          [b, 2.36, -d / 2 - 0.1],
-          [a, 2.36, -d / 2 - 0.1],
-        ],
-        color,
-      )
-      m.patch(
-        [
-          [a, 1.74, d / 2 + 0.21],
-          [b, 1.74, d / 2 + 0.21],
-          [b, 1.95, d / 2 + 0.2],
-          [a, 1.95, d / 2 + 0.2],
-        ],
-        color,
-      )
-    }
-    for (let i = 0; i < Math.floor(w * 3); i += 1) {
-      const x = (mess(seed + i) - 0.5) * (w - 0.4)
-      const z = (mess(seed + i + 30) - 0.5) * (d - 0.8) + 0.1
-      if (i % 3 === 0)
-        bottle(
-          tools,
-          [x, 0.8, z],
-          pick([0x4f7a48, 0x8a3a34, 0xd8b04a], seed + i),
-        )
-      else
-        m.ball(
-          [x, 0.87, z],
-          [0.1, 0.08, 0.1],
-          pick([0xd8763c, 0xc94a40, 0x8cab4e, 0xe6c05a], seed + i),
-          7,
-          5,
-        )
-    }
-    m.with({ glow: 2.4 }, () =>
-      m.ball([0, 1.84, 0.1], [0.08, 0.1, 0.08], 0xffc878, 7, 5),
-    )
-    shine([0, 1.8, 0.4], 0xffbf6c, 1, 4.5)
-  }
 const kiosk: Make = (tools, w, d, seed) => {
   const { m, shine } = tools
   const color = pick([P.teal, P.green, P.blue], seed)
@@ -565,119 +470,6 @@ const flowerbed: Make = ({ m }, w, d, seed) => {
         4,
       )
   }
-}
-
-const lounger: Make = ({ m }, w, d, seed) => {
-  const color = 0xf0eadc
-  for (const z of [-d * 0.3, d * 0.3])
-    m.box([0, 0, z], [w * 0.8, 0.28, 0.07], P.steel, { soft: 0 })
-  m.box([0, 0.27, d * 0.16], [w * 0.86, 0.06, d * 0.64], color, { soft: 0.02 })
-  const s = 0.5
-  m.patch(
-    [
-      [-w * 0.43, 0.3, -d * 0.16],
-      [w * 0.43, 0.3, -d * 0.16],
-      [w * 0.43, 0.3 + s, -d * 0.46],
-      [-w * 0.43, 0.3 + s, -d * 0.46],
-    ],
-    color,
-  )
-  // Taken, by a towel
-  const towel = pick([P.red, P.teal, P.yellow, P.blue, P.pink], seed)
-  for (let i = 0; i < 5; i += 1)
-    m.lying(
-      [0, 0.345, -d * 0.12 + (i + 0.5) * d * 0.11],
-      [w * 0.7, d * 0.11],
-      i % 2 ? P.white : towel,
-    )
-  m.cloth(
-    [-w * 0.35, 0.345, d * 0.43],
-    [w * 0.35, 0.345, d * 0.43],
-    0.22,
-    towel,
-  )
-}
-
-/** The basin of the lido, which has been dry for years. */
-const pool: Make = (tools, w, d, seed) => {
-  const { m } = tools
-  m.with({ layer: "slabs", gloss: 0.6 }, () => {
-    for (const [x, z, wide, deep] of [
-      ...[
-        [0, d / 2 - 0.2, w, 0.4],
-        [0, -d / 2 + 0.2, w, 0.4],
-      ],
-      ...[
-        [w / 2 - 0.2, 0, 0.4, d],
-        [-w / 2 + 0.2, 0, 0.4, d],
-      ],
-    ])
-      m.box([x, 0, z], [wide, 0.14, deep], 0xd8e4e4, { soft: 0.04 })
-  })
-  // It is drawn as if it went down: its bottom lies flat, and is darker by its near sides.
-  m.with({ layer: "tiles", gloss: 0.3 }, () => {
-    m.lying([0, 0.02, 0], [w - 0.7, d - 0.7], 0x5aa6b4)
-    m.lying([0, 0.024, -d / 2 + 0.8], [w - 0.7, 0.9], 0x3f7f94)
-    m.lying([-w / 2 + 0.8, 0.028, 0], [0.9, d - 0.7], 0x377388)
-  })
-  for (let i = 1; i < 4; i += 1)
-    m.lying([0, 0.032, -d / 2 + (i * d) / 4], [w - 2.4, 0.12], 0x2b5a7c)
-  // Somebody plays table tennis there, or did.
-  m.at({ x: w * 0.2, z: 0.4 }, () => {
-    m.box([0, 0.5, 0], [2.4, 0.06, 1.3], 0x3f7a58, { soft: 0.01 })
-    m.box([0, 0.56, 0], [0.03, 0.16, 1.4], P.white, { soft: 0 })
-    for (const x of [-0.9, 0.9])
-      m.box([x, 0, 0], [0.08, 0.5, 1], P.iron, { soft: 0 })
-    m.lathe(
-      [0.7, 0.57, 0.2],
-      [
-        [0.12, 0],
-        [0, 0.02],
-      ],
-      P.red,
-      9,
-    )
-    m.ball([-0.4, 0.6, -0.2], [0.035, 0.035, 0.035], P.white, 6, 4)
-  })
-  // Leaves, and a rubber duck that doesn't know yet
-  for (let i = 0; i < 40; i += 1)
-    m.lying(
-      [
-        (mess(seed + i) - 0.5) * (w - 1.2),
-        0.036,
-        (mess(seed + i + 80) - 0.5) * (d - 1.2),
-      ],
-      [0.16, 0.1],
-      pick([0xb07a34, 0x8a5a2c, 0x7a8f3e], i),
-      mess(i) * 4,
-    )
-  m.at({ x: -w * 0.28, z: d * 0.1, size: 1.6 }, () => {
-    m.ball([0, 0.14, 0], [0.2, 0.14, 0.15], P.yellow)
-    m.ball([0.12, 0.33, 0], [0.11, 0.11, 0.11], P.yellow)
-    m.ball([0.24, 0.31, 0], [0.06, 0.03, 0.05], 0xe0762c, 6, 4)
-  })
-  m.rod(
-    [
-      [w / 2 - 0.6, 0.1, -0.4],
-      [w / 2 - 0.6, 0.9, -0.4],
-      [w / 2 - 0.1, 0.9, -0.4],
-      [w / 2 - 0.1, 0.1, -0.4],
-    ],
-    0.035,
-    P.steel,
-    6,
-  )
-  m.rod(
-    [
-      [w / 2 - 0.6, 0.1, 0.2],
-      [w / 2 - 0.6, 0.9, 0.2],
-      [w / 2 - 0.1, 0.9, 0.2],
-      [w / 2 - 0.1, 0.1, 0.2],
-    ],
-    0.035,
-    P.steel,
-    6,
-  )
 }
 
 const graveOf: Make = ({ m }, w, d, seed) => {
@@ -781,26 +573,21 @@ export const STREET: Readonly<Partial<Record<ThingKind, Make>>> = {
   car: alongZ(car),
   van: alongZ(van),
   tree,
-  hedge,
   fence: pickets,
   lowWall,
-  railing,
   bench,
   bin,
   crates,
   barrels,
   booth: phoneBooth,
-  fountain,
   longTable: (tools, w, d, seed) =>
     w > d
       ? longTable(tools, w, d, seed)
       : tools.m.at({ turn: 1 }, () => longTable(tools, d, w, seed)),
   suitcases: (tools, w, d, seed) => luggage(tools, w, d, seed),
-  stall: stall(),
+  stall,
   kiosk,
   flowerbed,
-  lounger,
-  pool,
   gravestone: graveOf,
   barricade,
   pram: pramOf,
@@ -877,19 +664,6 @@ export const STREET: Readonly<Partial<Record<ThingKind, Make>>> = {
     // Only what can be seen of them: their first trees
     for (const tree of thicketOf(w, d, seed)) growTree(m, tree)
   },
-  rails({ m }, w) {
-    m.with({ layer: "gravel" }, () =>
-      m.box([0, 0, 0.2], [w, 0.1, 1.9], 0x7a6f68, { soft: 0.05 }),
-    )
-    for (let x = -w / 2; x < w / 2; x += 0.7)
-      m.with({ layer: "planks" }, () =>
-        m.box([x, 0.08, 0.2], [0.24, 0.06, 1.5], 0x5a4434, { soft: 0 }),
-      )
-    for (const z of [-0.3, 0.7])
-      m.with({ gloss: 1 }, () =>
-        m.box([0, 0.13, z], [w, 0.09, 0.07], 0x9aa2b4, { soft: 0 }),
-      )
-  },
   bus(tools, w, d) {
     const { m, shine, sign } = tools
     const body = 0xd8593c
@@ -933,7 +707,7 @@ export const STREET: Readonly<Partial<Record<ThingKind, Make>>> = {
     })
     sign(
       {
-        text: { en: "13  OUT OF HERE", es: "13  FUERA DE AQUÍ" },
+        text: "13  OUT OF HERE",
         ink: "#ffd35c",
         board: "#20222e",
         font: "plain",
@@ -946,84 +720,6 @@ export const STREET: Readonly<Partial<Record<ThingKind, Make>>> = {
     )
     shine([-w / 2 + 1.05, 1.5, d / 2 + 0.6], 0xffc878, 1.3, 4.5)
     shine([0.6, 1.5, d / 2 + 0.2], 0xffc878, 0.8, 4)
-  },
-  musicStands(tools, w, _d, seed) {
-    const { m, shine } = tools
-    for (let i = 0; i < 4; i += 1) {
-      const x = -w / 2 + 0.4 + i * ((w - 0.8) / 3)
-      m.post([x, 0, 0.2], 0.02, 0.8, P.iron, { sides: 5 })
-      m.patch(
-        [
-          [x - 0.2, 0.74, 0.3],
-          [x + 0.2, 0.74, 0.3],
-          [x + 0.2, 1, 0.14],
-          [x - 0.2, 1, 0.14],
-        ],
-        P.white,
-      )
-      chair(
-        tools,
-        [x + 0.1, 0, -0.3],
-        (mess(seed + i) - 0.5) * 0.5,
-        0x7c5236,
-        i === 2,
-      )
-    }
-    // A tuba, on a chair of its own
-    m.with({ gloss: 1 }, () => {
-      m.lathe(
-        [w / 2 - 0.3, 0.45, -0.3],
-        [
-          [0.1, 0],
-          [0.18, 0.25],
-          [0.12, 0.5],
-          [0.2, 0.66],
-          [0.36, 0.8],
-          [0.3, 0.78],
-        ],
-        P.brass,
-        12,
-      )
-    })
-    shine([0, 2.4, 0.4], 0xffc47c, 1.6, 6, { isUnseen: true })
-  },
-  bandstandPost({ m }) {
-    m.post([0, 0, 0], 0.07, 2.5, 0xf0e8d4)
-    m.box([0, 0, 0], [0.3, 0.4, 0.3], 0xb5aeb4)
-  },
-  picnic(tools, w, d) {
-    const { m } = tools
-    for (let i = 0; i < 6; i += 1)
-      for (let j = 0; j < 5; j += 1)
-        m.lying(
-          [-w / 2 + ((i + 0.5) * w) / 6, 0.02, -d / 2 + ((j + 0.5) * d) / 5],
-          [w / 6, d / 5],
-          (i + j) % 2 ? P.red : P.white,
-        )
-    m.with({ layer: "planks" }, () =>
-      m.box([-0.4, 0.02, -0.2], [0.55, 0.3, 0.4], P.pale, { soft: 0.06 }),
-    )
-    m.rod(
-      [
-        [-0.6, 0.3, -0.2],
-        [-0.4, 0.55, -0.2],
-        [-0.2, 0.3, -0.2],
-      ],
-      0.025,
-      P.oak,
-      5,
-    )
-    bottle(tools, [0.3, 0.02, 0.2], 0x4f7a48)
-    m.lathe(
-      [0.4, 0.03, -0.3],
-      [
-        [0.1, 0],
-        [0.16, 0.03],
-        [0, 0.04],
-      ],
-      P.white,
-      9,
-    )
   },
   tomb({ m, shine }, w, d) {
     m.with({ layer: "slabs" }, () => {
@@ -1084,7 +780,7 @@ export const STREET: Readonly<Partial<Record<ThingKind, Make>>> = {
       ),
     )
     tools.sign(
-      { text: { en: "HOME", es: "HOGAR" }, ink: "#3a2414", font: "hand" },
+      { text: "HOME", ink: "#3a2414", font: "hand" },
       ...([[0, 0.05, d / 2 + 0.3], [0.7, 0.3], { faces: "up" }] as const),
     )
     shine([0, 0.3, -0.1], 0xffb050, 1.3, 4.5)
@@ -1129,7 +825,7 @@ export const STREET: Readonly<Partial<Record<ThingKind, Make>>> = {
       m.box([x, 0.24, d / 2 - 0.56], [0.04, 1.5, 0.04], P.iron, { soft: 0 })
     tools.sign(
       {
-        text: { en: "FAMILY SUITE", es: "SUITE FAMILIAR" },
+        text: "FAMILY SUITE",
         ink: "#4a4458",
         font: "grand",
       },
@@ -1139,32 +835,6 @@ export const STREET: Readonly<Partial<Record<ThingKind, Make>>> = {
       ] as const),
     )
     shine([0, 1, d / 2], 0xff9c48, 0.9, 4)
-  },
-  shed({ m }, w, d) {
-    m.with({ layer: "planks" }, () =>
-      m.box([0, 0, 0], [w, 1.7, d], 0x7d9a8c, { soft: 0.03 }),
-    )
-    m.with({ layer: "roof", gloss: 0.7 }, () =>
-      m.patch(
-        [
-          [-w / 2 - 0.2, 1.65, d / 2 + 0.2],
-          [w / 2 + 0.2, 1.65, d / 2 + 0.2],
-          [w / 2 + 0.2, 2.3, -d / 2 - 0.1],
-          [-w / 2 - 0.2, 2.3, -d / 2 - 0.1],
-        ],
-        0x94705f,
-      ),
-    )
-    m.with({ layer: "planks" }, () => {
-      const many = Math.floor(w / 1.2)
-      for (let i = 0; i < many; i += 1)
-        m.box(
-          [((i + 0.5) / many - 0.5) * w, 0.05, d / 2],
-          [0.72, 1.45, 0.06],
-          i % 2 ? 0xe0d3b0 : 0xd88a5a,
-          { soft: 0.02 },
-        )
-    })
   },
   post({ m }, w) {
     if (w > 0.5) {
@@ -1211,31 +881,6 @@ export const STREET: Readonly<Partial<Record<ThingKind, Make>>> = {
         )
     })
   },
-  ladder({ m }, w, d) {
-    const [high, lean] = [3.6, 0.5]
-    m.at({ turn: d > w ? 1 : 0 }, () => {
-      for (const x of [-0.22, 0.22])
-        m.rod(
-          [
-            [x, 0, 0.1],
-            [x, high, -lean],
-          ],
-          0.035,
-          P.pale,
-          5,
-        )
-      for (let i = 1; i < 10; i += 1)
-        m.rod(
-          [
-            [-0.22, (i * high) / 10, 0.1 - (lean + 0.1) * (i / 10)],
-            [0.22, (i * high) / 10, 0.1 - (lean + 0.1) * (i / 10)],
-          ],
-          0.022,
-          P.pale,
-          4,
-        )
-    })
-  },
   tyres({ m }, w) {
     for (let i = 0; i < 3; i += 1)
       m.lathe(
@@ -1253,4 +898,4 @@ export const STREET: Readonly<Partial<Record<ThingKind, Make>>> = {
       )
   },
 }
-export { table, bottle, wheelAt, suitcase, car as carShape }
+export { table, wheelAt, suitcase }

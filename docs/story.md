@@ -39,7 +39,7 @@ So the thing that we call life-giving is the danger here, and the monsters who s
 | Are the ships still on their way?           | Never answer it. A clue may make one wonder                                           |
 | Can somebody who was out too long get well? | Nobody knows of any who did                                                           |
 | Do the people look different from now on?   | They stay as they are drawn. The blue ball with big eyes is an idea, not an order     |
-| What became of the old town                 | `town-map.md` has everybody checking out at once, politely. It isn't tied to this yet |
+| What became of the old town                 | `done/town-map.md` has everybody checking out at once, politely. It isn't tied to this yet |
 
 ## Proposed: what follows from it
 

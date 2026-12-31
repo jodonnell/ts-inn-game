@@ -1,17 +1,9 @@
 import { freshFighter } from "@/src/outside/combat/sim/yard/create"
 import type { MapId } from "@/src/outside/combat/sim/yard/arena"
 import type { Yard } from "@/src/outside/combat/sim/yard/state"
-import { REFUGE } from "@/src/outside/town/sim/map/refuge"
-import { asked } from "@/src/shared/sim/weather"
 import { POSTS } from "./people"
 import { inTown } from "./places"
-import {
-  PEOPLE,
-  THINGS,
-  type Bag,
-  type Refuge,
-  type RefugeState,
-} from "./state"
+import { PEOPLE, THINGS, type Bag, type Refuge } from "./state"
 
 export const NOTHING = Object.fromEntries(
   THINGS.map((each) => [each, 0]),
@@ -38,28 +30,13 @@ export const atHome = <Map extends MapId | undefined>(
 const PEOPLE_AT_FIRST = Object.fromEntries(
   PEOPLE.map((who) => {
     const { at, faces } = POSTS[who]
-    return [
-      who,
-      { ...at, faces, alive: true, trust: 0, hungry: 0, asked: [], got: [] },
-    ]
+    return [who, { ...at, faces, alive: true, asked: [], got: [] }]
   }),
 ) as unknown as Refuge["people"]
 
 /** The first afternoon, on which nobody has anything. */
-export const FIRST_DAY: Refuge = {
+export const FIRST_DAY: Omit<Refuge, "wishes" | "made"> = {
   ...{ day: 1, phase: "leaving", since: 0, bag: NOTHING },
   ...{ people: PEOPLE_AT_FIRST, ate: true, hand: "bad", machine: "dead" },
   ...{ report: [], pack: [] },
 }
-
-export const beginRefuge = ({
-  seed,
-  players,
-}: Readonly<{ seed: number; players: readonly string[] }>): RefugeState => ({
-  step: 0,
-  players: players.map((id) => ({ id })),
-  weather: asked(seed, "rain", 0),
-  yard: atHome("refuge", seed, players, 0, REFUGE.beside),
-  town: { nights: 0, map: "refuge" },
-  refuge: FIRST_DAY,
-})

@@ -4,13 +4,6 @@ import { mess, PAINT, pick, type Tools } from "./building"
 import { upright } from "./dinerWalls"
 import type { Mason, Vec } from "./mason"
 import type { Make } from "./streetThings"
-
-/*
- * The shop of the station, as it was left in the middle of a night shift: what it sells, in tins
- * and bottles and bags, half of it gone, and the light of the fridges over the floor.
- */
-
-const both = (en: string, es: string) => ({ en, es })
 const [SOOT, STEEL, CARD] = [0x1b1c22, 0x8d95a5, 0xa58458]
 const COOL = 0xc4ecee
 /** Printed long ago, and not bright any more */
@@ -92,7 +85,7 @@ const ware = (m: Mason, at: Vec, own: number, kind: number) => {
 }
 
 /** Two doors of glass with light behind, where the cold drinks were */
-export const coldCase: Make = ({ m, shine }: Tools, w, d, seed) => {
+const coldCase: Make = ({ m, shine }: Tools, w, d, seed) => {
   const [high, front] = [1.72, d / 2]
   const SHELL = 0xbcc6c8
   m.with({ gloss: 0.6 }, () => {
@@ -213,7 +206,7 @@ export const coldCase: Make = ({ m, shine }: Tools, w, d, seed) => {
 }
 
 /** Boards on both sides of a wall with holes, for one to see over it, and more gaps than goods */
-export const gondola: Make = ({ m }: Tools, w, d, seed) => {
+const gondola: Make = ({ m }: Tools, w, d, seed) => {
   const high = 1.36
   m.with({ gloss: 0.3 }, () => {
     m.box([0, 0, 0], [w, 0.14, d], 0x59626c, { soft: 0.015 })
@@ -267,7 +260,7 @@ export const gondola: Make = ({ m }: Tools, w, d, seed) => {
 }
 
 /** What one pays at, with all that is meant to be taken along at the last moment */
-export const shopDesk: Make = ({ m }: Tools, w, d, seed) => {
+const shopDesk: Make = ({ m }: Tools, w, d, seed) => {
   const [high, wide] = [0.92, d - 0.1]
   m.with({ layer: "planks" }, () => {
     m.box([0, 0.08, 0], [w - 0.04, high - 0.14, wide], 0x84604a, { soft: 0.01 })
@@ -414,7 +407,7 @@ export const shopDesk: Make = ({ m }: Tools, w, d, seed) => {
 }
 
 /** Heavy and of brass still, but with a drawer that somebody has forced */
-export const register: Make = ({ m }: Tools, w, d, seed) => {
+const register: Make = ({ m }: Tools, w, d, seed) => {
   m.with({ layer: "planks" }, () => {
     m.box([0, 0, 0], [w * 0.94, 0.8, d * 0.94], 0x84604a, { soft: 0.02 })
     for (const side of [-1, 1])
@@ -503,7 +496,7 @@ export const register: Make = ({ m }: Tools, w, d, seed) => {
 }
 
 /** Coffee for whoever drives on through the night: a machine on a cupboard, and what goes in it */
-export const coffeeCorner: Make = ({ m }: Tools, w, d, seed) => {
+const coffeeCorner: Make = ({ m }: Tools, w, d, seed) => {
   const front = d / 2
   m.with({ layer: "planks" }, () => {
     m.box([0, 0, 0], [w, 0.84, d], 0x6e4c38, { soft: 0.02 })
@@ -712,7 +705,7 @@ const behindCounter = ({ tools: { m, sign }, far }: Hung) => {
   })
   sign(
     {
-      ...{ text: both("NO CREDIT|DON'T ASK", "NO SE FÍA|NI PREGUNTE") },
+      ...{ text: "NO CREDIT|DON'T ASK" },
       ...{ ink: "#3a2c28", board: "#cfc6a6", font: "plain", glow: 0.12 },
     },
     ...([[1.4, 2.05, 0.03], [0.72, 0.34], { house: far }] as const),
@@ -723,7 +716,7 @@ const behindCounter = ({ tools: { m, sign }, far }: Hung) => {
 const overFridges = ({ tools: { m, sign }, far }: Hung) => {
   sign(
     {
-      ...{ text: both("COLD DRINKS", "BEBIDAS FRÍAS"), ink: "#e8f0ee" },
+      ...{ text: "COLD DRINKS", ink: "#e8f0ee" },
       ...{ board: "#2f5f84", font: "wide", glow: 0.25 },
     },
     ...([[2.6, 2.2, 0.03], [1.9, 0.34], { house: far }] as const),

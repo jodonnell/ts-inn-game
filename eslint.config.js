@@ -15,10 +15,9 @@ import { areaIn, areaOfTest, MAY_IMPORT as MAY_IMPORT_AREAS } from "./areas.ts"
 const MAY_IMPORT = {
   sim: [],
   net: ["sim", "assets"],
-  save: ["sim", "assets"],
-  session: ["sim", "net", "save", "assets"],
+  session: ["sim", "net", "assets"],
   render: ["sim", "assets"],
-  ui: ["sim", "net", "save", "session", "render", "assets"],
+  ui: ["sim", "net", "session", "render", "assets"],
 }
 
 /** Packages that only some folders may import. src/sim/ may import none. */
@@ -26,7 +25,6 @@ const PACKAGE_USERS = {
   react: ["ui"],
   "react-dom": ["ui"],
   howler: ["ui"],
-  i18next: ["ui"],
   three: ["render"],
   peerjs: ["net"],
 }
@@ -190,13 +188,13 @@ export default tseslint.config(
   },
   {
     files: ["src/**/*.{ts,tsx}"],
-    plugins: { inn: { rules: { "folder-imports": folderImports } } },
-    rules: { "inn/folder-imports": "error" },
+    plugins: { game: { rules: { "folder-imports": folderImports } } },
+    rules: { "game/folder-imports": "error" },
   },
   {
     files: ["test/**/*.{ts,tsx}"],
-    plugins: { inn: { rules: { "folder-imports": folderImports } } },
-    rules: { "inn/folder-imports": ["error", "tests"] },
+    plugins: { game: { rules: { "folder-imports": folderImports } } },
+    rules: { "game/folder-imports": ["error", "tests"] },
   },
   simPurityRules,
   {

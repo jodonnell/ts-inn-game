@@ -38,11 +38,8 @@ describe("what there is to do next", () => {
     expect(nextOf(withBag({}))).toBe("sleep")
   })
 
-  it("is nothing any more from the second day on, or where nobody asks for one thing", () => {
+  it("is nothing any more from the second day on", () => {
     expect(nextOf({ ...before, day: 2 })).toBeNull()
-    const { wishes: _, ...old } = before
-    void _
-    expect(nextOf(old)).toBeNull()
   })
 })
 

@@ -1,4 +1,3 @@
-import { farBetween } from "@/src/outside/combat/sim/yard/geometry"
 import { nearby } from "@/src/outside/combat/sim/yard/nearby"
 import { YARD } from "@/src/outside/combat/sim/yard/numbers"
 import type { Point } from "@/src/shared/sim/places"
@@ -25,7 +24,7 @@ const isFreeAt = ({ things }: TownMap, { x, y }: Point): boolean =>
 
 const known = new WeakMap<TownMap, readonly Point[]>()
 
-/** The middles of all squares that one can walk to from the inn, worked out once for a map. */
+/** The middles of all squares that one can walk to from home, worked out once for a map. */
 export const reachableIn = (map: TownMap): readonly Point[] => {
   const before = known.get(map)
   if (before) return before
@@ -55,21 +54,4 @@ export const reachableIn = (map: TownMap): readonly Point[] => {
   const all = [...been].map(middle)
   known.set(map, all)
   return all
-}
-
-/** The nearest place to this one that somebody can get to. */
-export const nearestTo = (
-  map: TownMap,
-  { x, y }: Point,
-  /** Which places will do. */
-  isFine: (at: Point) => boolean = () => true,
-): Point => {
-  let best = map.home.starts[0]
-  let least = Infinity
-  for (const each of reachableIn(map)) {
-    const far = farBetween(each, { x, y })
-    if (far < least && isFine(each)) [best, least] = [each, far]
-  }
-  const isThere = least < SQUARE && isFine({ x, y }) && isFreeAt(map, { x, y })
-  return isThere ? { x, y } : best
 }

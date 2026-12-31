@@ -70,33 +70,30 @@ const didPass = (env: Record<string, string>) => {
   }
 }
 const GAME = "test/game/sim/bag.test.ts"
-const INN = "test/sim/mice.test.ts"
 const OUTSIDE = "test/outside/town/sim/bags.test.ts"
-const SHARED = "test/shared/sim/random.test.ts"
+const SHARED = "test/shared/sim/input.test.ts"
 
 describe("whether all passed", () => {
   it("is so if all that was chosen ran and passed", () => {
-    report([INN, GAME], ["lobby.spec.ts", "game/town.spec.ts"])
-    expect(didPass({ ...FINE, PART: "inn" })).toBe(true)
+    report([OUTSIDE, GAME], ["game/spotter.spec.ts"])
+    expect(didPass({ ...FINE, PART: "outside" })).toBe(true)
     expect(didPass({ ...FINE, PART: "all" })).toBe(false)
-    expect(didPass({ ...FINE, PART: "outside" })).toBe(false)
-    report(
-      [INN, GAME, OUTSIDE, SHARED],
-      ["lobby.spec.ts", "game/town.spec.ts", "outside/yard.spec.ts"],
-    )
+    report([OUTSIDE, GAME, SHARED], ["game/spotter.spec.ts"])
     expect(didPass({ ...FINE, PART: "all" })).toBe(true)
   })
 
   it("isn't so if a job failed, was skipped or stopped, though it was needed", () => {
-    report([INN, GAME], ["lobby.spec.ts", "game/town.spec.ts"])
+    report([OUTSIDE, GAME], ["game/spotter.spec.ts"])
     for (const job of ["CHANGES", "LINT", "UNIT", "BROWSER"])
       for (const how of ["failure", "skipped", "cancelled", ""])
-        expect(didPass({ ...FINE, PART: "inn", [job]: how }), job).toBe(false)
+        expect(didPass({ ...FINE, PART: "outside", [job]: how }), job).toBe(
+          false,
+        )
   })
 
   it("is so without the browser tests only where none were chosen", () => {
-    report([INN, GAME], [])
-    const push = { ...FINE, PART: "inn", BROWSER: "skipped" }
+    report([OUTSIDE, GAME], [])
+    const push = { ...FINE, PART: "outside", BROWSER: "skipped" }
     expect(didPass({ ...push, BROWSERS: "[]" })).toBe(true)
     for (const BROWSERS of ['["1/1"]', ""])
       expect(didPass({ ...push, BROWSERS })).toBe(false)
@@ -121,21 +118,21 @@ describe("whether all passed", () => {
 
   it("isn't so by an earlier run if tests were chosen all the same", () => {
     const EARLIER = "https://github.com/runs/1"
-    for (const PART of ["all", "inn", ""])
+    for (const PART of ["all", "outside", ""])
       expect(didPass({ ...FINE, ...SKIPPED, PART, EARLIER })).toBe(false)
   })
 
   it("isn't so if nobody knows what was chosen", () => {
-    report([INN, GAME], ["lobby.spec.ts", "game/town.spec.ts"])
+    report([OUTSIDE, GAME], ["game/spotter.spec.ts"])
     for (const PART of ["", "some"])
       expect(didPass({ ...FINE, PART })).toBe(false)
   })
 
   it("isn't so without a report of what was chosen", () => {
-    report([GAME], ["lobby.spec.ts", "game/town.spec.ts"])
-    expect(didPass({ ...FINE, PART: "inn" })).toBe(false)
-    report([INN, GAME], [])
+    report([GAME], ["game/spotter.spec.ts"])
+    expect(didPass({ ...FINE, PART: "outside" })).toBe(false)
+    report([OUTSIDE, GAME], [])
     rmSync(join(folder, "report-browser-0"), { recursive: true })
-    expect(didPass({ ...FINE, PART: "inn" })).toBe(false)
+    expect(didPass({ ...FINE, PART: "outside" })).toBe(false)
   })
 })

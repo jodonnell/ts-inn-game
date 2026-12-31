@@ -1,10 +1,10 @@
 # One walks, one watches: a rough version to try out
 
-The page opens this by itself, or with `?event=spotter`: a small game of its own for two, who talk over a call of their own. It is there to find out whether
-guiding a friend through a twisted world is fun. It has nothing of the inn, is in English, and isn't saved.
+The page opens this by itself: a game for two, who talk over a call of their own. It is there to find out whether
+guiding a friend through a twisted world is fun. It is in English, and isn't saved.
 
 - **Both live in the diner,** with Nora, Toby, Lorne and Opal. It
-  goes on as in [the refuge](refuge.md), with the same room and talk, but with other needs. Both walk about in there and talk, also at the
+  goes on as in [the refuge](refuge.md), which has the room and the talk. Both walk about in there and talk, also at the
   same time, and see over people's heads what they say to the other. Each eats for themselves.
 - **Whoever goes out by the door walks,** and the other one is at the desk with the old screens, by the west wall, and
   flies the drone. It is the same if one says at the desk that they fly: then the other goes out. That can be the other way round on the next day. There is one backpack, which goes with whoever goes. The walker comes back in with whatever they
@@ -26,13 +26,11 @@ guiding a friend through a twisted world is fun. It has nothing of the inn, is i
   seconds while they stay in it, however they run. Shots are still heard, and the slow one comes on, but the walker sees that one for 30 seconds, with smoke on it. What is left is there for the next trip, unless they fell.
 - **Before one goes out** the two can make things (`refuge/making.ts`), each of another mix of what lies about at first or was
   brought home. At the desk: a longer pole for the aerial (1 wood), without which the drone goes only some two thirds as high. At the door: a frame
-  for the backpack (2 wood, 12 places rather than 8), a vest (1 scrap and something nice, one heart more) five rounds (1 scrap, as at
-  the inn), and smoke (1 wood and something nice). All but the last two stay for all later days. None takes medicine, food, petrol or a battery, and what lies about at first
+  for the backpack (2 wood, 12 places rather than 8), a vest (1 scrap and something nice, one heart more) five rounds (1 scrap), and smoke (1 wood and something nice). All but the last two stay for all later days. None takes medicine, food, petrol or a battery, and what lies about at first
   meets nobody's needs, but scrap and wood are wanted by Lorne and Opal too.
 - **Who walks** has the town at night: the cone of vision, a flashlight, a pistol. They have four minutes outdoors,
   or six once Lorne's machine runs, and that stands still in any house. They have to remember what was asked for.
-  Their screen is that of the inn's trips, with `trip` (`src/game/ui/spotter/trip.ts`) for what is different here: there is no money and no time of
-  day, the search window says what a thing counts as in the diner and how many are still to come, and keys are told a few at a time, when they are of use. Beside
+  Their screen is the town's, with `trip` (`src/game/ui/spotter/trip.ts`) for what is said there: the search window says what a thing counts as in the diner and how many are still to come, and keys are told a few at a time, when they are of use. Beside
   smoke it says how many bandages they have, and with what one puts them on (F).
 - **Who flies** goes over the ground with WASD, up with Space and down with Shift, or by the wheel. Low down
   they see as near as the walker does, and at the top the whole map, but no small things clearly. They see who
@@ -45,7 +43,7 @@ guiding a friend through a twisted world is fun. It has nothing of the inn, is i
   Whoever has the sense for it goes there, and stays about while it goes on. What is stronger has to rest for longer.
 - **The drone can search things** (◇) from low over them, also with E: crates, cars, cupboards. What is in there stays written
   on it for who watches, who can't take it: medicine, batteries and petrol in yellow and from any height while they are needed, and all else only low down. Who walks isn't told by the game, and has to search it as ever. In there is
-  all that lies about in the town of the inn. The walker has two hearts, so that a bandage is of use.
+  all that lies about in the town. The walker has two hearts, so that a bandage is of use.
 - **The drone is bait:** low down, who hears follows it when it is near, and who sees does when it is before them. Whoever gets
   right under it while it is that low knocks it down: it lies there for 15 seconds, and is spared for three more to get up. They let it be as soon as they notice the walker, or for something that it has set off.
 - **Three hunt the walker,** each by one sense. The pilot sees a mark over them, but the game never says what each one hunts by: that is for the two to find out. They prowl about the part of the town that the walker is in, but have no better idea of where that is

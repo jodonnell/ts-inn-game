@@ -5,18 +5,12 @@ import { fightingOf } from "@/src/outside/combat/sim/yard/input"
 import type { Fighter } from "@/src/outside/combat/sim/yard/state"
 import { RAID_YARD } from "@/src/outside/combat/sim/raid/step"
 import { arenasOf } from "@/src/outside/town/sim/arenas"
-import { isInDoor, stepLeaving } from "@/src/outside/town/sim/leaving"
-import { NIGHT } from "@/src/outside/town/sim/numbers"
-import { stepStreet } from "@/src/outside/town/sim/stepStreet"
+import { isInDoor } from "@/src/outside/town/sim/leaving"
 import type { TownMap } from "@/src/outside/town/sim/place"
 import { mapOf } from "@/src/outside/town/sim/theMap"
-import { sleepOver, wakeUp } from "./night"
 import { SHOT } from "./numbers"
-import { stepPeople } from "./people"
-import { onPlan } from "./places"
 import type { RefugeState } from "./state"
 import { answered, nearOf, startTalk, stepShot } from "./talk"
-import { goOutside, homeFrom } from "./trip"
 
 /* A step of the game in the diner. */
 
@@ -41,29 +35,6 @@ export const isBack = (
   // Whoever runs is through the door before they count as in it.
   const { area } = map.buildings.find((each) => each.id === "diner")!
   return goIn.length > 0 || isInDoor({ ...map.home, door: area }, fighter)
-}
-
-const stepOut = (state: RefugeState, inputs: Inputs): RefugeState => {
-  const { step, yard: before, town } = state
-  const map = mapOf("refuge")
-  const { yard, night } = stepStreet(
-    map,
-    { yard: before, night: town!.night! },
-    step,
-    inputs,
-  )
-  const now = step + 1
-  const leaving = stepLeaving(map, { yard, night })
-  const next: RefugeState = {
-    ...{ ...state, step: now, yard },
-    town: { ...town!, night: { ...night, ...leaving.night } },
-  }
-  if (yard.phase.kind === "lost")
-    return now - yard.phase.since >= NIGHT.lost ? homeFrom(next, "fell") : next
-  const [{ id }] = state.players
-  return isBack(map, yard.fighters[id], leaving.goIn)
-    ? homeFrom(next, "home")
-    : next
 }
 
 /** The player walks about in there, and looks where they go. */
@@ -122,26 +93,4 @@ export const stepOwn = <S extends RefugeState>(
   const next = { ...state, yard: walked(state, id, inputs, now) }
   const near = input.interactPressed ? nearOf(next) : null
   return near ? { ...next, refuge: startTalk(refuge, near) } : next
-}
-
-const stepHome = (state: RefugeState, inputs: Inputs): RefugeState => {
-  const now = state.step + 1
-  const { refuge, yard, players } = state
-  const at = onPlan(yard.map, yard.fighters[players[0].id])
-  const people = refuge.shot
-    ? refuge.people
-    : stepPeople(refuge.people, [{ at, with: refuge.talk?.with }], now)
-  return stepOwn(
-    { ...state, step: now, refuge: { ...refuge, people } },
-    ...([inputs, { goOut: goOutside, sleep: sleepOver }] as const),
-  )
-}
-
-export const tickRefuge = (state: RefugeState, inputs: Inputs): RefugeState => {
-  const { phase } = state.refuge
-  if (phase === "out") return stepOut(state, inputs)
-  if (phase === "leaving" || phase === "evening") return stepHome(state, inputs)
-  const next = { ...state, step: state.step + 1 }
-  const { choice } = inputOf(inputs, state.players[0].id)
-  return phase === "morning" && choice === "wake" ? wakeUp(next) : next
 }

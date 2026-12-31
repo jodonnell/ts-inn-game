@@ -9,7 +9,7 @@ import type { FoeKind } from "./state"
 
 const TILE = 3200
 
-export type ThingKind = "well" | "crate" | "crates" | "cart" | "tree" | "trunk"
+type ThingKind = "well" | "crate" | "crates" | "cart" | "tree" | "trunk"
 
 /** Something to take cover behind. Nobody and nothing gets through it. */
 export type Thing = Rect & Readonly<{ kind: ThingKind }>
@@ -53,7 +53,7 @@ const thing = (
 })
 
 export const ARENAS = {
-  /** The yard before the inn, whose front is along its north side. */
+  /** A yard before a house, whose front is along its north side. */
   front: {
     size: { width: 24 * TILE, height: 24 * TILE },
     things: [
@@ -80,25 +80,20 @@ export const ARENAS = {
     ],
   },
 } as const satisfies Readonly<Record<string, DrawnArena>>
-/**
- * `stroll` is a walk through the town, and `street` is where one goes out into it and sees
- * only what is before one: see raid/.
- */
-export type ArenaId = keyof typeof ARENAS | "street" | "stroll"
+/** `street` is where one goes out into the town and sees only what is before one: see raid/. */
+export type ArenaId = keyof typeof ARENAS | "street"
 export const ARENA_IDS: Readonly<Record<ArenaId, 0>> = {
-  ...{ front: 0, street: 0, stroll: 0 },
+  ...{ front: 0, street: 0 },
 }
 
 /** A map of the town other than the one that is played: see town/sim/theMap.ts. */
-export type MapId = "old" | "refuge" | TwistedId
+export type MapId = "refuge" | TwistedId
 /** One whose places change theirs. It says for each of them in which slot it is: see town/sim/map/twisted.ts. */
 export type TwistedId = `twisted ${string}`
 /** Twelve places in as many of the parts of nine slots, and never two in the same */
 const TWISTED = /^twisted (?!.*(.).*\1)[0-9a-q]{12}$/
 export const isMapId = (data: unknown): data is MapId =>
-  data === "old" ||
-  data === "refuge" ||
-  (typeof data === "string" && TWISTED.test(data))
+  data === "refuge" || (typeof data === "string" && TWISTED.test(data))
 
 /** How many waves come in one. Where nobody comes in waves, it is always the first. */
 export const wavesIn = (id: ArenaId): number =>

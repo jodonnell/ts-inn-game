@@ -5,18 +5,11 @@ import { car } from "./cars"
 import type { Mason, Vec } from "./mason"
 import { tyre } from "./tyre"
 import type { Make } from "./streetThings"
-
-/*
- * The garage of the station: a car that was never let down again, and round it all that one
- * needs for one, each thing where he who worked here would find it in the dark.
- */
-
-const both = (en: string, es: string) => ({ en, es })
 const [IRON, STEEL, SOOT, OIL] = [0x4a4e58, 0x8d95a5, 0x17171c, 0x14131a]
 const [YELLOW, RED, RUST] = [0xc8952c, 0xa83830, 0x7a4022]
 
 /** Two posts with arms, and what is under a car that is up there */
-export const carLift: Make = (tools, w, d, seed) => {
+const carLift: Make = (tools, w, d, seed) => {
   const { m } = tools
   for (const side of [-1, 1]) {
     const x = side * (w / 2 - 0.08)
@@ -108,7 +101,7 @@ const spanner = (
     }),
   )
 
-export const bench: Make = ({ m, shine }: Tools, w, d, seed) => {
+const bench: Make = ({ m, shine }: Tools, w, d, seed) => {
   const y = 0.86
   m.with({ layer: "planks" }, () => {
     for (let i = 0; i < 4; i += 1)
@@ -295,7 +288,7 @@ export const bench: Make = ({ m, shine }: Tools, w, d, seed) => {
 }
 
 /** Steel, for two men, of whom one has left his coat */
-export const locker: Make = ({ m }: Tools, w, d, seed) => {
+const locker: Make = ({ m }: Tools, w, d, seed) => {
   const high = 1.68
   const color = 0x4c6068
   m.with({ gloss: 0.4 }, () => {
@@ -368,7 +361,7 @@ export const locker: Make = ({ m }: Tools, w, d, seed) => {
 }
 
 /** New ones, still with paper on them, in a stack, and one that somebody has begun to mend */
-export const newTyres: Make = ({ m }: Tools, w, _d, seed) => {
+const newTyres: Make = ({ m }: Tools, w, _d, seed) => {
   const r = w * 0.36
   for (let i = 0; i < 4; i += 1) {
     const [x, z] = [
@@ -404,7 +397,7 @@ export const newTyres: Make = ({ m }: Tools, w, _d, seed) => {
 }
 
 /** Oil by the drum: one with a pump on it, one that leaks */
-export const oilDrums: Make = ({ m }: Tools, w, d, seed) => {
+const oilDrums: Make = ({ m }: Tools, w, d, seed) => {
   const r = Math.min(w, d) * 0.25
   const drum = (x: number, z: number, color: number, own: number) =>
     m.with({ gloss: 0.55 }, () => {
@@ -641,7 +634,7 @@ const garageWall = (tools: Tools, far: number) => {
   })
   sign(
     {
-      ...{ text: both("9 DAYS WITHOUT|AN ACCIDENT", "9 DÍAS SIN|ACCIDENTES") },
+      ...{ text: "9 DAYS WITHOUT|AN ACCIDENT" },
       ...{ ink: "#2c2a28", board: "#c8b070", font: "plain", glow: 0.12 },
     },
     ...([[10.15, 2.42, 0.03], [1.1, 0.34], { house: far }] as const),

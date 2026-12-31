@@ -3,7 +3,6 @@ import { mixed } from "@/src/shared/render/shapes"
 import { mess, PAINT, type Tools } from "./building"
 import type { Look, Mason, Vec } from "./mason"
 import { CUT } from "./material"
-import type { Written } from "./signs"
 
 /*
  * The two walls of the diner that are seen: enamel in panels with seams and rust, chrome in
@@ -13,7 +12,6 @@ import type { Written } from "./signs"
 
 const [CHROME, SEAM, RUST, DARK] = [0xc4ccd8, 0x4a4f62, 0x8a4a2c, 0x20202a]
 const [ROSE, BURGUNDY] = [0xc2566e, 0x6a2234]
-const both = (en: string, es: string) => ({ en, es })
 type Diner = Piece & Readonly<{ openings: readonly Opening[] }>
 export type Span = readonly [from: number, to: number]
 
@@ -401,7 +399,7 @@ const onFront = (wall: Wall) => {
   })
   sign(
     {
-      text: both("TODAY|PIE|PIE|NO SOUP", "HOY|TARTA|TARTA|SIN SOPA"),
+      text: "TODAY|PIE|PIE|NO SOUP",
       ...{ ink: "#e8e4d0", font: "hand", glow: 0.35 },
     },
     ...([[x, 1.36, 0.08], [0.33, 0.56], high] as const),
@@ -413,13 +411,13 @@ const cards = (
   { tools: { sign, m }, part, windows }: Wall,
   isFront: boolean,
 ) => {
-  const all: readonly (readonly [number, Written, string])[] = isFront
+  const all: readonly (readonly [number, string, string])[] = isFront
     ? [
-        [0, both("HELP WANTED|NIGHTS", "SE BUSCA|TURNO DE NOCHE"), "#8a2430"],
-        [2, both("PIE|75c", "TARTA|75c"), "#2c4a6a"],
-        [3, both("LOST|ONE CAT", "PERDIDO|UN GATO"), "#3a3430"],
+        [0, "HELP WANTED|NIGHTS", "#8a2430"],
+        [2, "PIE|75c", "#2c4a6a"],
+        [3, "LOST|ONE CAT", "#3a3430"],
       ]
-    : [[0, both("NO CREDIT|DON'T ASK", "NO SE FÍA|NI PREGUNTE"), "#8a2430"]]
+    : [[0, "NO CREDIT|DON'T ASK", "#8a2430"]]
   for (const [i, text, ink] of all) {
     const [from, to] = windows[i]
     const x = i % 2 ? to - 0.46 : from + 0.46
@@ -446,7 +444,7 @@ const onSide = ({ tools, part, long }: Wall) => {
   )
   sign(
     {
-      text: both("GOOD COFFEE|SINCE 1949", "BUEN CAFÉ|DESDE 1949"),
+      text: "GOOD COFFEE|SINCE 1949",
       ...{ ink: "#efe2c4", board: "#8a3a34", rim: "#d8c49a", font: "shop" },
     },
     ...([[board, 1.56, 0.062], [2.2, 0.98], high] as const),

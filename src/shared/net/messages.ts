@@ -1,7 +1,6 @@
 import type { InputKind, PlayerInput } from "@/src/shared/sim/input"
-import { momentOf, type AnyState, type Moment } from "@/src/shared/sim/state"
+import type { AnyState } from "@/src/shared/sim/state"
 import { changed, type Change } from "./changes"
-import { isToken } from "./rooms"
 
 /*
  * What players' windows send each other once they have said hello: see hello.ts.
@@ -45,31 +44,6 @@ export type InputMessage = Readonly<{
   number: number
   input: PlayerInput
 }>
-
-/** Asks for a place in a room, as the first thing after hello. */
-export type JoinMessage = Readonly<{
-  kind: "join"
-  /** Gets this window its place back. Nobody else knows it: see rooms.ts. */
-  token: string
-  name: string
-}>
-
-/** Whether whoever joined wants the game to start. */
-export type ReadyMessage = Readonly<{ kind: "ready"; isReady: boolean }>
-
-/** How it is in the room, for whoever joined, from its host. */
-export type Room = Readonly<{
-  /** The host's. Names are empty for those who gave none. */
-  name: string
-  isReady: boolean
-  areYouReady: boolean
-  /** An id of the game from its start, also where it is gone on with. */
-  game: string
-  at: Moment
-  /** It is only to try something out, and nobody saves it. */
-  isTrial?: true
-}>
-export type RoomMessage = Room & Readonly<{ kind: "room" }>
 
 const fieldsOf = (message: unknown, kind: string) => {
   const fields = (message ?? {}) as Readonly<Record<string, unknown>>
@@ -132,59 +106,4 @@ export const inputIn = (
   void [_, __]
   if (input.choice !== null && !isChoice(input.choice)) return null
   return { number: Number(number), input }
-}
-
-/** In characters. */
-export const LONGEST_NAME = 20
-
-/**
- * The name in what a player typed or sent, as one line of text that can be
- * shown, or nothing.
- */
-export const readName = (sent: unknown): string => {
-  if (typeof sent !== "string") return ""
-  const shown = sent
-    .slice(0, 10 * LONGEST_NAME)
-    .replace(/\s+/gu, " ")
-    // What can't be seen, or turns the text after it round
-    .replace(/[\p{C}\p{Default_Ignorable_Code_Point}\u2800]/gu, "")
-    // Accents piled up high
-    .replace(/(\p{M}{2})\p{M}+/gu, "$1")
-    .trim()
-  return [...shown].slice(0, LONGEST_NAME).join("").trim()
-}
-
-export const joinIn = (
-  message: unknown,
-): Pick<JoinMessage, "token" | "name"> | null => {
-  const { token, name } = fieldsOf(message, "join") ?? {}
-  return isToken(token) ? { token, name: readName(name) } : null
-}
-
-export const readyIn = (message: unknown): boolean | null => {
-  const { isReady } = fieldsOf(message, "ready") ?? {}
-  return typeof isReady === "boolean" ? isReady : null
-}
-
-const momentIn = (sent: unknown): Moment | null => {
-  const { step, begunAnew } = (sent ?? {}) as Partial<Moment>
-  const isFine =
-    isCount(step) && (begunAnew === undefined || isCount(begunAnew))
-  return isFine ? momentOf({ step, begunAnew }) : null
-}
-
-export const roomIn = (message: unknown): Room | null => {
-  const fields = fieldsOf(message, "room") ?? {}
-  const { name, isReady, areYouReady, game, isTrial } = fields
-  const at = momentIn(fields.at)
-  return typeof isReady === "boolean" &&
-    typeof areYouReady === "boolean" &&
-    isToken(game) &&
-    (isTrial === undefined || isTrial === true) &&
-    at
-    ? {
-        ...{ name: readName(name), isReady, areYouReady, game, at },
-        ...(isTrial && { isTrial }),
-      }
-    : null
 }

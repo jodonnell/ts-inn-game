@@ -22,7 +22,7 @@ export type Layer = (typeof LAYERS)[number]
 /** Brighter than this nothing glows. */
 export const MOST_GLOW = 8
 
-/** What flickers, and how: see light.ts. `cloth` sways, and hangs from its top. */
+/** What flickers, and how: see material.ts. `cloth` sways, and hangs from its top. */
 export const CHANNELS = { steady: 0, neon: 1, dying: 2, cloth: 9 } as const
 export type Channel = keyof typeof CHANNELS
 

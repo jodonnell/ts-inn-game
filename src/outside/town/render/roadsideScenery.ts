@@ -13,11 +13,9 @@ import { lightDiner } from "./dinerNeon"
 import { layOnDiner } from "./dinerRoof"
 import { dressDiner } from "./dinerWalls"
 import { partsOf } from "./houses"
-import { createRoadsideLife, CROSSING, HANGS } from "./roadsideLife"
 import { dressBunkhouse } from "./loggers"
 import type { Layer, Mason } from "./mason"
 import { dressWorkshop } from "./pans"
-import { createRoadsideGlow } from "./roadsideLight"
 import { FROST, SICKLY } from "./roadsideThings"
 import { dressGarage } from "./stationGarage"
 import { layOnStationLot, STATION_LOT_AT } from "./stationLot"
@@ -28,13 +26,20 @@ import type { Scenery } from "./scenery"
 import type { Sign } from "./signs"
 import { fern, fernsIn, layOnRoad, leftOnRoad, skidMarks } from "./undergrowth"
 
+/** The empty crossing, where the logging road comes down to the highway. */
+const CROSSING = {
+  x: MILL_ROAD.x + MILL_ROAD.width / 2,
+  z: ROADSIDE.lakeside.y + HIGHWAY.y + HIGHWAY.depth / 2,
+}
+/** So high the wire hangs in its middle. */
+const HANGS = 4.9
+
 /*
  * What the town along the highway looks like besides its houses and what stands there: the
  * paint on its roads, its neon, and what hangs over it.
  */
 
 const P = PAINT
-const both = (en: string, es: string) => ({ en, es })
 const houseOf = (id: HouseId) => ROADSIDE.houses.find((each) => each.id === id)!
 const partOf = (id: HouseId) =>
   partsOf(ROADSIDE.houses.indexOf(houseOf(id))).near
@@ -113,15 +118,15 @@ const dressHouses = (tools: Tools) => {
   edgeCanopy(tools, CANOPY, partOf("canopy"))
   layOnCanopy(tools, CANOPY, partOf("canopy"))
   on("canopy", "south", [7.5, 3.86], [5.6, 0.6], {
-    ...{ text: both("LAST GAS", "ÚLTIMA GASOLINA"), ink: "#ffffff" },
+    ...{ text: "LAST GAS", ink: "#ffffff" },
     ...{ board: "#c43a34", font: "wide", glow: 0.3 },
   })
   on("gasStation", "south", [4.8, 2.5], [4.4, 0.46], {
-    ...{ text: both("SNACKS · MAPS · BAIT", "COMIDA · MAPAS · CEBO") },
+    ...{ text: "SNACKS · MAPS · BAIT" },
     ...{ ink: "#ffffff", board: "#2f6fae", font: "plain", glow: 0.35 },
   })
   on("gasStation", "south", [13, 2.5], [3.6, 0.46], {
-    ...{ text: both("GARAGE", "TALLER"), ink: "#23262e" },
+    ...{ text: "GARAGE", ink: "#23262e" },
     ...{ board: "#e0b43c", font: "wide", glow: 0.5 },
   })
   // Lamps under the canopy, cold and too bright, and gone where its roof ends. One is about to go.
@@ -209,23 +214,8 @@ const dressing: Scenery["dressing"] = [
   })),
 ]
 
-/** Between the trunks at the sides of the logging road, and behind the diner */
-const MISTY = [
-  { x: 57, y: 8, width: 19, depth: 40 },
-  { x: 86, y: 6, width: 32, depth: 24 },
-  { x: 8, y: 8, width: 17, depth: 40 },
-]
-
 export const ROADSIDE_SCENERY: Scenery = {
-  ...{
-    dressing,
-    paint,
-    dressHouses,
-    createLife: (...[material, toolsOf, , lit]) =>
-      createRoadsideLife(material, toolsOf, lit),
-  },
-  mistyWoods: MISTY,
-  isWoodland: true,
+  ...{ dressing, paint, dressHouses },
   staysLit: new Set([
     "fuelPump",
     "canopyPost",
@@ -233,10 +223,7 @@ export const ROADSIDE_SCENERY: Scenery = {
     "canopy",
     "campTent",
     "campfire",
-    "carvedSign",
-    "arrowSign",
   ] as const),
-  createGlow: createRoadsideGlow,
 }
 
 /** The same, with what those who hold out in the diner have made of it. */

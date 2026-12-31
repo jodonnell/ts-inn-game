@@ -6,7 +6,6 @@ import {
   sayingIn,
   yardHudOf,
 } from "@/src/outside/combat/ui/yard/hud"
-import { LINES } from "@/src/outside/combat/ui/yard/yardWords"
 import { mindAt } from "@/src/outside/combat/sim/raid/minds"
 import { quietYard, runner, spitter, withFighter } from "../../sim/yard/play"
 
@@ -48,7 +47,7 @@ describe("what is shown over a fight", () => {
       const big = runner(own.x + tiles * 3200, own.y, { kind: "last" })
       const yard: Yard = {
         ...quietYard(),
-        ...{ arena: "stroll", stroll: { night: 0 }, foes: { big } },
+        ...{ arena: "street", foes: { big } },
       }
       return yardHudOf(yard, 1, "ann")?.last
     }
@@ -117,11 +116,6 @@ describe("what the guests mumble", () => {
   it("is a shout from who is about to run", () => {
     const warns = { ...yard, foes: { a: runner(1, 1, { does: "warns" }) } }
     expect(sayingIn(warns, 0)).toMatchObject([{ id: "a", kind: "shout" }])
-  })
-
-  it("has as many lines in each language", () => {
-    for (const kind of ["runner", "spitter", "last", "shout"] as const)
-      expect(LINES.en[kind]).toHaveLength(LINES.es[kind].length)
   })
 })
 

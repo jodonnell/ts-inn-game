@@ -1,11 +1,11 @@
-import type { GunId } from "@/src/outside/combat/sim/raid/kit"
+import type { FoundId } from "@/src/outside/combat/sim/raid/kit"
 import type { Mind } from "@/src/outside/combat/sim/raid/state"
 import type { MapId } from "@/src/outside/combat/sim/yard/arena"
 import type { Point, Rect } from "@/src/shared/sim/places"
 
 /*
  * What a map of the town is: plain data, and nothing that runs. Whoever makes another one
- * needs only this file, and docs/town-plan.md says what has to be so of it. All places are in
+ * needs only this file, and docs/done/town-plan.md says what has to be so of it. All places are in
  * units, 3200 a tile, from its north-west corner.
  */
 
@@ -25,7 +25,7 @@ export type LootId =
   | "coffee"
   | "silver"
   | "painting"
-  /** For the inn's kitchen, for its guests to drink, and for its stove. */
+  /** For the kitchen, to drink, and for the stove. */
   | ("food" | "water" | "fuel")
   /** What a kitchen is built with, besides wood and metal */
   | ("burner" | "pots")
@@ -35,28 +35,12 @@ export type LootId =
   | ("comb" | "soap" | "book" | "blanket")
   /** What is got out of a car: a third of a can from the pump. */
   | "littleFuel"
-  /** To fight with out there, also bettered ones: see raid/kit.ts. */
-  | (GunId | "nails" | "shells")
-  /** What those want who live at the inn, one after another: see stories/ in src/game/sim. */
-  | ("panSign" | "kettle" | "jamPan" | "starter" | "butter" | "breadTin")
+  /** To fight with out there: see raid/kit.ts. */
+  | (FoundId | "nails" | "shells")
   /** The odd one, of which there is only one. */
   | "trophy"
 
-/**
- * Whom one can bring home, in this order: whoever is the first of them who isn't there yet is
- * the only one who waits out there.
- */
-export const RESCUED = [
-  "armorer",
-  "baker",
-  "sally",
-  "lyle",
-  "auguste",
-  "ramona",
-] as const
-export type RescuedId = (typeof RESCUED)[number]
-
-/** How dangerous it is, from what is next to the inn to what is furthest from it. */
+/** How dangerous it is, from what is next to home to what is furthest from it. */
 export type Danger = 1 | 2 | 3 | 4
 
 /**
@@ -72,7 +56,7 @@ export type TownThing = Rect &
     glass?: true
   }>
 
-export type Building = Readonly<{
+type Building = Readonly<{
   id: string
   /** All of it, with its walls. */
   area: Rect
@@ -90,8 +74,6 @@ export type Spot = Rect &
     worth: Danger
     /** What is in there each night, until somebody has brought it home. */
     always?: LootId
-    /** What is put in there only once somebody at the inn needs it. */
-    whenNeeded?: LootId
   }>
 
 /** It gives a can of fuel, and is loud: see pumping.ts. */
@@ -110,7 +92,7 @@ export type Car = Rect &
     cap: Point
   }>
 
-/** Where somebody stands on a stroll, see stroll.ts. In a town without any, nobody hunts either. */
+/** Where somebody stands about. */
 export type Den = Point &
   Readonly<{
     danger: Danger
@@ -124,7 +106,7 @@ export type Den = Point &
     }>
   }>
 
-export type TownPart = Readonly<{ id: string; area: Rect; danger: Danger }>
+type TownPart = Readonly<{ id: string; area: Rect; danger: Danger }>
 
 export type TownMap = Readonly<{
   /** It is missing for the one that is played: see theMap.ts. */
@@ -141,10 +123,8 @@ export type TownMap = Readonly<{
   cars?: readonly Car[]
   dens: readonly Den[]
   parts: readonly TownPart[]
-  /** Where each waits to be freed. */
-  people: Readonly<Record<RescuedId, Point>>
   home: Readonly<{
-    /** Whoever is in here is through the inn's door. */
+    /** Whoever is in here is through the door of home. */
     door: Rect
     /** Where players begin, one after another. */
     starts: readonly Point[]

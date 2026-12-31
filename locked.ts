@@ -19,8 +19,8 @@ export const locked = <T>(thing: T): T => {
 const EXPORTED = /^export const (\w+) = /gm
 
 /**
- * Has tests fail that write to what the rules go by, such as the settings or the plan of the
- * inn. Many run one after another in the same copy of the game (see sharedTests.ts), and the
+ * Has tests fail that write to what the rules go by, such as the numbers or the map of the
+ * town. Many run one after another in the same copy of the game (see sharedTests.ts), and the
  * next would go by what the last one wrote. Not a setup file: then a change of any rule would
  * run all tests.
  */

@@ -37,7 +37,7 @@ const setUp = () => {
   })
   const take = (...presses: Action[]) => {
     next = presses
-    return controls.takeInput(null)
+    return controls.takeInput()
   }
   return {
     ...{ controls, take, release },

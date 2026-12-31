@@ -6,7 +6,6 @@ import {
   type Thing,
 } from "@/src/game/sim/refuge/state"
 import { BOARDS } from "@/src/outside/town/render/refugeThings"
-import type { Extra } from "@/src/outside/town/render/yardView"
 import { REFUGE_TOWN } from "@/src/outside/town/sim/map/refuge"
 import { TILE } from "@/src/outside/town/sim/place"
 import { readyMesh } from "@/src/shared/render/readyMesh"
@@ -19,7 +18,7 @@ import { ball, block, join, post } from "@/src/shared/render/shapes"
 
 /** So many of each there is room for. */
 export const MOST: Readonly<Record<Thing, number>> = {
-  ...{ food: 12, bowl: 4, medicine: 6, battery: 4 },
+  ...{ food: 24, medicine: 6, battery: 4 },
   ...{ metal: 6, fuel: 4, wood: 9, treat: 6 },
 }
 
@@ -37,19 +36,16 @@ const stacked = (i: number, across: number) => [
 ]
 
 const tin = (i: number) => {
-  const [at, up] = stacked(i, 6)
-  const spot = { x: 0.2 + at * 0.21, z: DEEP + (up ? 0.02 : 0) }
+  const [at, up] = stacked(i, 12)
+  // Between the two halves is the lantern.
+  const spot = {
+    x: 0.2 + at * 0.21 + (at < 6 ? 0 : 0.29),
+    z: DEEP + (up ? 0.02 : 0),
+  }
   const from = TOP + up * 0.21
   return [
     post(spot, 0.09, 0.09, from, 0.2, 0xb4b0a6),
     post(spot, 0.094, 0.094, from + 0.04, 0.12, of(LABELS, i * 3 + up)),
-  ]
-}
-const bowl = (i: number) => {
-  const spot = { x: 1.86 + i * 0.29, z: DEEP }
-  return [
-    post(spot, 0.07, 0.13, TOP, 0.12, 0xd8cdb4),
-    post(spot, 0.11, 0.11, TOP + 0.1, 0.03, 0x8a4a28),
   ]
 }
 const medicine = (i: number) => {
@@ -132,7 +128,7 @@ const can = (i: number) => {
 }
 const MAKES: Readonly<Record<Thing, (i: number) => readonly BufferGeometry[]>> =
   {
-    ...{ food: tin, bowl, medicine, battery, treat },
+    ...{ food: tin, medicine, battery, treat },
     ...{ metal: scrap, fuel: can, wood: log },
   }
 
@@ -173,14 +169,5 @@ export const createStores = (material: Material) => {
     dispose() {
       for (const { shape } of all) shape.dispose()
     },
-  }
-}
-
-/** The same for the diner in which one is alone, where nothing else is drawn besides. */
-export const createStoresExtra = (material: Material): Extra => {
-  const stores = createStores(material)
-  return {
-    ...{ group: stores.group, dispose: stores.dispose },
-    show: (state) => stores.show(state as RefugeState),
   }
 }

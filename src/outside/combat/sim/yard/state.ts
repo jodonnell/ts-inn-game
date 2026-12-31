@@ -5,7 +5,7 @@ import type { ArenaId, MapId } from "./arena"
 
 /*
  * What is going on in the yard, as plain data: whole numbers and no more, as all of the
- * game's state. Places are in the units of the inn's maps, from the yard's north-west corner,
+ * game's state. Places are in the units of all maps, from the yard's north-west corner,
  * ways are as geometry.ts has them, and moments are steps of the game.
  */
 
@@ -64,9 +64,6 @@ export type Fighter = Point &
       hearts: number
       speed: number
       rounds: number
-      /** How many steps their pistol and their knife were bettered by: see raid/betters.ts. */
-      pistol?: number
-      knife?: number
     }>
     /** Nobody plays them now. They are left alone, and nobody waits for them. */
     away?: true
@@ -89,10 +86,6 @@ export type Shot = Point &
     way: number
     /** What it came out of, if that wasn't the pistol. */
     arm?: FoundId
-    /** How many steps that was bettered by. */
-    steps?: number
-    /** Whom it has gone through on its way. */
-    through?: string
     /** When it was there. */
     since: number
     /** It has met something, or come to its end: then, and so far from there. */
@@ -109,7 +102,7 @@ export type GuestKind =
 export type FoeKind = GuestKind | HunterKind
 
 /** What a guest who never checked out is up to. */
-export type Doing =
+type Doing =
   /** They climb in over the fence. */
   | "comes"
   | "walks"
@@ -167,11 +160,6 @@ export type Yard = Readonly<{
   arena: ArenaId
   /** Of the town, if it isn't in the usual one. */
   map?: MapId
-  /**
-   * It is a walk through the town on this of its nights: see town/stroll.ts. It begins at
-   * this minute after midnight, or without one at night, for as long as one likes.
-   */
-  stroll?: Readonly<{ night: number; quiet?: true; minute?: number }>
   /** What all chance goes by: see chance.ts. */
   seed: number
   phase: Phase

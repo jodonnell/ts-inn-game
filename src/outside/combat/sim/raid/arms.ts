@@ -17,7 +17,7 @@ import {
   type Kit,
 } from "./kit"
 import { RAID } from "./numbers"
-import { numbersOf } from "./betters"
+import { numbersOf } from "./weapons"
 
 /*
  * What players do with what they have: they change what is in their hands, shoot and
@@ -139,10 +139,10 @@ const shotsOf = (
   seed: number,
   id: string,
   { x, y, aim, fired }: Fighter,
-  { kind, steps }: Arm,
+  { kind }: Arm,
   now: number,
 ): readonly Shot[] => {
-  const { pellets, spread } = numbersOf(kind, steps)
+  const { pellets, spread } = numbersOf(kind)
   const by = along(aim, YARD.pistol.muzzle)
   return Array.from({ length: pellets }, (_, i) => {
     // Each has a part of the width of its own, so that they never go all one way.
@@ -150,7 +150,6 @@ const shotsOf = (
     const off = -spread + width * i + chance(seed, `${id} ${i}`, fired, width)
     return {
       ...{ x: x + by.x, y: y + by.y, by: id, since: now, arm: kind },
-      ...(steps && { steps }),
       way: wayOf(Math.round(aim + off)),
     }
   })

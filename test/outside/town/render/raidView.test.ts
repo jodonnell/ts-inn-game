@@ -2,14 +2,14 @@ import { Group, Mesh, MeshLambertMaterial } from "three"
 import { expect, it } from "vitest"
 import { createRaidView } from "@/src/outside/combat/render/raid/raidView"
 import { arenaOf } from "@/src/outside/town/sim/arenaOf"
-import { PLACES } from "@/src/outside/town/sim/map/places"
+import { ROADSIDE } from "@/src/outside/town/sim/map/roadside"
 
 const TILE = 3200
 
 it("turns with who looks", () => {
-  const view = createRaidView(arenaOf("street"))
+  const view = createRaidView(arenaOf())
   // On the highway, where nothing is in the way to the west and the east
-  const { at } = PLACES.find(({ id }) => id === "highway")!
+  const { at } = ROADSIDE.places.find(({ id }) => id === "highway")!
   const ann = { x: at.x * TILE, y: at.y * TILE }
   const before = { x: ann.x + 5 * TILE, y: ann.y }
   const behind = { x: ann.x - 5 * TILE, y: ann.y }
@@ -22,7 +22,7 @@ it("turns with who looks", () => {
 })
 
 it("darkens what is solid, also what comes into the scene later", () => {
-  const view = createRaidView(arenaOf("street"))
+  const view = createRaidView(arenaOf())
   const scene = new Group()
   const material = new MeshLambertMaterial({ vertexColors: true })
   scene.add(new Mesh(undefined, material))

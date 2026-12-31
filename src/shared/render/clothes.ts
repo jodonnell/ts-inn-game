@@ -100,29 +100,6 @@ export const COAT: Cut = [
   [0.046, 0.8],
 ]
 
-/** Pyjamas and socks of one cloth, buttoned down the front. */
-export const pyjamas = (cloth: number, skin: number) => {
-  const trim = shade(cloth, 1.3)
-  return [
-    ...withBody([
-      bodice(SUIT, cloth),
-      neckline(SUIT, 0.64, 0.75, 0.5, 0.005, trim),
-      ...[0.59, 0.5, 0.41].map((y) =>
-        lump(onCut(SUIT, 0, y, 0.003), [0.014, 0.014, 0.01], trim, {
-          ...{ sides: 7, rings: 5 },
-        }),
-      ),
-    ]),
-    ...limbs(ARM, (x, sign) => [
-      sleeve(x, 0.042, cloth),
-      cuff(x, 0.045, trim),
-      ...hand(x, sign, skin),
-    ]),
-    ...trouserLegs(cloth, 0.043),
-    ...shoes(trim, 0, 0.92),
-  ]
-}
-
 /** A dressing gown to under the knees over pyjamas, done up like a uniform, and slippers. */
 export const dressingGown =
   (cloth: number, night: number) => (skin: number) => {

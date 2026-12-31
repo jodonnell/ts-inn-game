@@ -12,7 +12,6 @@ const three = () => {
   const player = (name: string): StreetMusic => ({
     follow: (now) => void told.push(`${name} ${now ? "plays" : "ends"}`),
     pause: () => void told.push(`${name} waits`),
-    setVolume: (share) => void told.push(`${name} at ${share}`),
     dispose: () => void told.push(`${name} goes`),
   })
   return { told, music: inTurns(["a", "b", "c"].map(player)) }
@@ -35,14 +34,10 @@ it("has another one play on each trip, from one that goes by the night", () => {
   )
 })
 
-it("has all as loud as the player says, and all gone at the end", () => {
+it("has all gone at the end", () => {
   const { told, music } = three()
-  music.setVolume(0.4)
   music.dispose()
-  expect(told).toEqual([
-    ...["a at 0.4", "b at 0.4", "c at 0.4"],
-    ...["a goes", "b goes", "c goes"],
-  ])
+  expect(told).toEqual([...["a goes", "b goes", "c goes"]])
 })
 
 it("has a piece and the live key go together, and the piece hushed when the key is", () => {
@@ -54,7 +49,6 @@ it("has a piece and the live key go together, and the piece hushed when the key 
         `${name} ${now ? "plays" : "ends"}${isHushed ? " low" : ""}`,
       ),
     pause: () => void told.push(`${name} waits`),
-    setVolume: (share: number) => void told.push(`${name} at ${share}`),
     dispose: () => void told.push(`${name} goes`),
   })
   const key = { ...player("key"), isHushed: () => isHushed }
@@ -63,12 +57,11 @@ it("has a piece and the live key go together, and the piece hushed when the key 
   isHushed = true
   both.follow(moment(1))
   both.pause()
-  both.setVolume(0.4)
   both.follow(null)
   both.dispose()
   expect(told).toEqual([
     ...["key plays", "piece plays", "key plays", "piece plays low"],
-    ...["key waits", "piece waits", "key at 0.4", "piece at 0.4"],
+    ...["key waits", "piece waits"],
     ...["key ends", "piece ends", "key goes", "piece goes"],
   ])
 })

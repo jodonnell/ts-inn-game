@@ -26,8 +26,8 @@ export const CUT = 0.95
 /** What the ground is in houses has so much more: see ground.ts. */
 export const INDOORS = 64
 /** So many parts of houses can go away on their own: two for each. */
-export const MOST_PARTS = 48
-/** So many can be shown behind the inn and its firs at once. */
+const MOST_PARTS = 48
+/** So many can be shown behind firs at once. */
 export const MOST_SHOWN = 6
 
 export const createTownUniforms = (
@@ -38,12 +38,10 @@ export const createTownUniforms = (
   uSeen: { value: map.seen },
   uTown: { value: new Vector2(map.size.width, map.size.depth) },
   uCovers: { value: patterns },
-  /** How bright neon and dying lamps are now, how strong the wind is, and how much it rains. */
-  uFlick: { value: new Vector4(1, 1, 1, 0) },
+  /** How bright neon and dying lamps are now, and how strong the wind is. */
+  uFlick: { value: new Vector3(1, 1, 1) },
   uTime: { value: 0 },
   uMist: { value: 1 },
-  /** From 0 to 1, whether water lies wide and still on the roads, or in puddles all over. */
-  uCalm: { value: 0 },
   /**
    * How bright the light of lamps is by day, all that shines itself, and the moon in chrome: 1
    * at night. What has no power has nothing that shines itself: see townScene.ts.
@@ -56,7 +54,7 @@ export const createTownUniforms = (
   uGone: { value: new Float32Array(MOST_PARTS) },
   /** Where this player is: what is between them and the camera gets thin. */
   uHero: { value: new Vector3(-99, 0, -99) },
-  /** Who is behind the inn or a fir, and how far it is thin there: see homeShowing.ts. */
+  /** Who is behind a fir, and how far it is thin there: see showing.ts. */
   uShown: {
     value: Array.from({ length: MOST_SHOWN }, () => new Vector4()),
   },
@@ -66,7 +64,7 @@ export type TownUniforms = ReturnType<typeof createTownUniforms>
 const LIGHT = /* glsl */ `
   uniform highp sampler2D uLamps;
   uniform vec2 uTown;
-  uniform vec4 uFlick;
+  uniform vec3 uFlick;
   uniform float uTime;
   uniform float uMist;
   uniform vec3 uLit;
@@ -116,7 +114,7 @@ const give = (
   uniforms: Partial<TownUniforms>,
 ) => Object.assign(shader.uniforms, uniforms)
 
-/** Has something from the inn, such as who walks there, be in the light of the town. */
+/** Has something else, such as who walks there, be in the light of the town. */
 export const lightInTown = <Any extends Material>(
   material: Any,
   uniforms: TownUniforms,
@@ -246,7 +244,7 @@ export const createTownMaterial = (uniforms: TownUniforms, sign?: Texture) => {
         varying vec3 vFacing;
         varying vec3 vTown;
         uniform float uTime;
-        uniform vec4 uFlick;
+        uniform vec3 uFlick;
         ${sign ? "attribute vec2 onSign; varying vec2 vSign;" : ""}
         ${shader.vertexShader}`,
         "#include <begin_vertex>",
@@ -456,7 +454,6 @@ export const createGroundMaterial = (
           /* glsl */ `
           ${LIGHT}
           ${COVERED}
-          uniform float uCalm;
           uniform sampler2D uAreas;
           uniform highp sampler2D uSeen;
           uniform vec4 uColors[ ${colors.length} ];
@@ -494,12 +491,9 @@ export const createGroundMaterial = (
           float wide = cloudAt( here * 0.35 + 3.0 ) * 0.6 + cloudAt( here * 0.9 ) * 0.4;
           diffuseColor.rgb = area.rgb * pattern.r * mix( vec3( 1.0 ), vec3( 1.08, 0.96, 0.8 ), pattern.g * 0.5 );
           diffuseColor.rgb *= 0.74 + 0.5 * wide;
-          float stands = cloudAt( here * 0.55 + 11.0 ) * 0.62 + cloudAt( here * 1.6 ) * 0.2 + pattern.b * 0.3;
           // On a road they are wide and shallow, with an edge that one hardly sees.
           float calm = cloudAt( here * vec2( 0.16, 0.42 ) + 11.0 ) * 0.7 + cloudAt( here * 0.62 + 4.0 ) * 0.3;
-          float water = isOut * ( isSoft ? 0.35 : 1.0 ) * mix(
-            smoothstep( 0.69, 0.75, stands + uFlick.w * 0.06 ),
-            0.85 * smoothstep( 0.5, 0.78, calm + uFlick.w * 0.05 ), uCalm );
+          float water = isOut * ( isSoft ? 0.35 : 1.0 ) * 0.85 * smoothstep( 0.5, 0.78, calm );
           // The lake is water all over.
           bool isDeep = area.a == ${LAYERS.indexOf("plain")}.0;
           if ( isDeep ) water = 1.0;
@@ -521,12 +515,12 @@ export const createGroundMaterial = (
         ripple += ( pattern.r - 0.9 ) * 0.5 * ( 1.0 - water );
         // In what is calm a light is drawn out towards who looks, and not torn apart.
         float along = ( ripple.x + ripple.y ) * 0.5;
-        ripple = mix( ripple, vec2( along ) * 0.8 + ripple * 0.12, uCalm );
+        ripple = vec2( along ) * 0.8 + ripple * 0.12;
         for ( int i = 0; i < 7; i ++ ) {
           float up = 0.35 + float( i ) * 0.62;
           mirrored += lampsOver( here - 0.593 * up + ripple * ( 0.1 + up * 0.09 ), up );
         }
-        mirrored = mix( mirrored, mirrored * 0.45 + lampsAt( here - 1.25 + ripple ) * 0.4, uCalm );
+        mirrored = mirrored * 0.45 + lampsAt( here - 1.25 + ripple ) * 0.4;
         outgoingLight += mirrored * wet * ( isDeep ? 1.1 : 0.5 );
         if ( isDeep ) {
           vec2 waves = here * vec2( 1.1, 3.4 ) + vec2( uTime * 0.25, - uTime * 0.12 );
@@ -534,11 +528,6 @@ export const createGroundMaterial = (
           outgoingLight += ( uSky * 1.5 + lamps * 0.25 ) * smoothstep( 0.58, 0.8, crest );
         }
         outgoingLight += uSky * ( water * 0.55 + damp * 0.22 ) * ( 0.75 + 0.6 * cloudAt( here * 0.8 + uTime * 0.05 ) );
-        // Drops make rings in it.
-        vec2 cell = floor( here * 3.0 );
-        float age = fract( uTime * 1.3 + hashOf( cell ) );
-        float ring = abs( length( fract( here * 3.0 ) - 0.5 ) - age * 0.45 );
-        outgoingLight += uFlick.w * water * ( uSky + lamps * 0.4 ) * 0.7 * ( 1.0 - age ) * smoothstep( 0.05, 0.0, ring );
       }
       outgoingLight = withMist( outgoingLight, lamps );
       $&`,

@@ -8,11 +8,11 @@ import {
   TWISTED_TOWN,
   twistedId,
 } from "@/src/outside/town/sim/map/twisted"
-import { townOn } from "@/src/outside/town/sim/map/town"
+import { playedTownOf } from "@/src/outside/town/sim/theMap"
 
 /* A town whose places change theirs, as it is drawn. */
 
-const town = createTownScene(townOn(0, twistedId(FIRST_SLOTS)), "en")
+const town = createTownScene(playedTownOf(twistedId(FIRST_SLOTS)))
 for (const each of town.build() ?? []) void each
 
 /** The corners of all triangles in there, on the plan */

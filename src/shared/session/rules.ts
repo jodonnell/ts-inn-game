@@ -2,7 +2,6 @@ import type { Answer, Reading } from "@/src/shared/net/messages"
 import type { InputKind, Inputs, PlayerInput } from "@/src/shared/sim/input"
 import type { Point } from "@/src/shared/sim/places"
 import type { AnyState } from "@/src/shared/sim/state"
-import type { Asked } from "./devices"
 
 /** What to draw now: some of the way from one state to the next. */
 export type GameFrame<State = AnyState> = Readonly<{
@@ -46,8 +45,6 @@ export type Rules<State = AnyState> = Reading<State> &
       }>,
     ) => State
     tick: (state: State, inputs: Inputs) => State
-    /** What a player is being told, or null if they are to answer nothing. */
-    askedOf: (state: State, playerId: string) => Asked | null
     input: InputKind
     foresee: (first: Answer<State>, playerId: string) => Foresight<State>
   }>

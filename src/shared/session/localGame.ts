@@ -1,7 +1,6 @@
 import type { InputSource } from "./devices"
 import type { GameFrame, Rules } from "./rules"
 import type { AnyState } from "@/src/shared/sim/state"
-import { NO_INPUT } from "@/src/shared/sim/input"
 import { createLoop, type LoopTime } from "./loop"
 import { createWatchers, type Watchers } from "./watchers"
 
@@ -19,21 +18,16 @@ export type Game<State = AnyState> = Readonly<{
   start: () => void
   stop: () => void
   /**
-   * Whoever holds this window up for long, as building the inn does, calls it now and
+   * Whoever holds this window up for long, as building the town does, calls it now and
    * then meanwhile. Else a friend's window takes this one for gone.
    */
   stillHere?: () => void
 }>
 
-/** How many times as fast the game goes by while its player fast-forwards. */
-const FAST_FORWARD = 60
-
 type LocalGameOptions<State> = LoopTime &
   Readonly<{
-    rules: Pick<Rules<State>, "begin" | "tick" | "askedOf">
+    rules: Pick<Rules<State>, "begin" | "tick">
     seed: number
-    /** A saved game to go on with, instead of a new one. */
-    from?: State
     /** It goes on while the page is hidden, as somebody else plays in it too. */
     keepsGoing?: boolean
     /** Where each player's input comes from, by player id. */
@@ -44,41 +38,28 @@ type LocalGameOptions<State> = LoopTime &
 export const createLocalGame = <State extends AnyState>({
   rules,
   seed,
-  from,
   players,
   ...time
 }: LocalGameOptions<State>): Game<State> => {
-  let current = from ?? rules.begin({ seed, players: Object.keys(players) })
-  /** Whoever was in a saved game and isn't in this one. Nobody can join it. */
-  const gone = Object.fromEntries(
-    current.players
-      .filter(({ id }) => !Object.hasOwn(players, id))
-      .map(({ id }) => [id, { ...NO_INPUT, away: "forGood" as const }]),
-  )
+  let current = rules.begin({ seed, players: Object.keys(players) })
   let previous = current
   const watchers = createWatchers(() => current)
   const sources = Object.values(players)
 
-  /** Only alone: a friend's window couldn't keep up with a faster game. */
-  const isFast = () => sources.length === 1 && sources[0].isFastForward?.()
   const letGo = () => sources.forEach((source) => source.release())
 
   const loop = createLoop({
     ...time,
-    speed: () => (isFast() ? FAST_FORWARD : 1),
     onRun: letGo,
     onFrame() {
       sources.forEach((source) => source.update())
     },
     step() {
       const taken = Object.fromEntries(
-        Object.entries(players).map(([id, source]) => [
-          id,
-          source.takeInput(rules.askedOf(current, id)),
-        ]),
+        Object.entries(players).map(([id, source]) => [id, source.takeInput()]),
       )
       previous = current
-      current = rules.tick(current, { ...gone, ...taken })
+      current = rules.tick(current, taken)
       watchers.tell(current)
     },
   })

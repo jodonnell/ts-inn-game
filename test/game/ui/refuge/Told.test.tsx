@@ -22,7 +22,7 @@ const likes = (
   hearts: Partial<Record<PersonId, number>>,
   met: readonly PersonId[] = [],
 ): Refuge => {
-  const wishes = { ...begun.wishes! }
+  const wishes = { ...begun.wishes }
   for (const who of PEOPLE)
     wishes[who] = {
       wants: wishes[who].wants,
@@ -34,7 +34,7 @@ const likes = (
 const morningOf = (refuge: Refuge): Refuge => ({
   ...refuge,
   phase: "morning",
-  ...overnight(refuge, refuge.wishes!),
+  ...overnight(refuge),
 })
 const rowOf = (who: PersonId) =>
   screen

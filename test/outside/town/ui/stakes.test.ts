@@ -1,7 +1,7 @@
 import { expect, it } from "vitest"
 import type { LootId } from "@/src/outside/town/sim/place"
 import { packOf } from "@/src/outside/town/sim/packing"
-import type { Freed, Night } from "@/src/outside/town/sim/state"
+import type { Night } from "@/src/outside/town/sim/state"
 import {
   loudnessFor,
   momentOf,
@@ -88,23 +88,6 @@ it("has the lure heard with what there is only one of, and all of it more intens
   }
   // It is worth less than this, which anybody can find.
   expect(heardIn(carrying("silver"))).not.toContain("lure")
-})
-
-it("has it heard with the fuel of the first trip, and with none after that", () => {
-  const fuel = carrying("littleFuel")
-  expect(heardIn({ ...fuel, first: {} })).toContain("lure")
-  expect(heardIn(fuel)).not.toContain("lure")
-})
-
-it("has it heard while somebody is brought home", () => {
-  const captive = (does: Freed["does"]): Night => ({
-    ...carrying(),
-    captive: { ...night.captive!, does },
-  })
-  expect(heardIn(captive("waits"))).not.toContain("lure")
-  expect(heardIn(captive("follows"))).toContain("lure")
-  expect(heardIn(captive("ducks"))).toContain("lure")
-  expect(heardIn(captive("hides"))).not.toContain("lure")
 })
 
 const { ways } = arenasOf(FIELD)

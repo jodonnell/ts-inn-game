@@ -1,5 +1,5 @@
 import type { Fighter } from "../yard/state"
-import { numbersOf, type Weapon } from "./betters"
+import { numbersOf, type Weapon } from "./weapons"
 
 /*
  * What somebody has to fight with besides the pistol and the knife, which are always there. Weapons and
@@ -12,14 +12,8 @@ export type FoundId = "shotgun" | "nailer"
 /** All that can be in somebody's hands. */
 export type Held = "pistol" | "knife" | FoundId
 
-/**
- * One of them as it lies in a backpack or a chest: "nailer", or "nailer2" once it was bettered
- * by two steps. So what was made of it goes wherever it goes.
- */
-export type GunId = FoundId | `${FoundId}${1 | 2 | 3}`
-
-/** A weapon, the rounds that are in it, and how many steps it was bettered by, if any. */
-export type Arm = Readonly<{ kind: FoundId; loaded: number; steps?: number }>
+/** A weapon and the rounds that are in it. */
+export type Arm = Readonly<{ kind: FoundId; loaded: number }>
 
 /** For the pistol, for the shotgun, and for the nail gun */
 export type Rounds = Readonly<{
@@ -28,7 +22,7 @@ export type Rounds = Readonly<{
   nails: number
 }>
 export const NO_ROUNDS: Rounds = { cartridges: 0, shells: 0, nails: 0 }
-export const hasRounds = ({ cartridges, shells, nails }: Rounds) =>
+const hasRounds = ({ cartridges, shells, nails }: Rounds) =>
   cartridges + shells + nails > 0
 
 /** With the rounds that are in no weapon. */
@@ -61,19 +55,6 @@ export const TAKES = {
 export const isFoundId = (what: string): what is FoundId =>
   Object.hasOwn(TAKES, what)
 
-const GUN = /^([a-z]+)([1-3])?$/
-/** What kind a weapon is, and how many steps it was bettered by, or null if it is none. */
-export const gunOf = (
-  what: string,
-): Readonly<{ kind: FoundId; steps: number }> | null => {
-  const [, kind, steps = 0] = GUN.exec(what) ?? []
-  return kind && isFoundId(kind) ? { kind, steps: Number(steps) } : null
-}
-export const isGun = (what: string): what is GunId => gunOf(what) !== null
-/** The same weapon, bettered by so many steps. */
-export const gunWith = (kind: FoundId, steps: number): GunId =>
-  steps > 0 ? (`${kind}${steps}` as GunId) : kind
-
 type Geared = Pick<Fighter, "found">
 
 /** What is in their hands. */
@@ -84,18 +65,8 @@ const NO_KIT: Kit = { arms: [], ...NO_ROUNDS, bandages: 0 }
 /** All that somebody has to fight with besides the pistol. */
 export const kitOf = ({ found }: Geared): Kit => found?.kit ?? NO_KIT
 
-/** How many steps what they have of this is better by. */
-export const stepsOf = (
-  fighter: Pick<Fighter, "found" | "gear">,
-  held: Held = inHand(fighter),
-): number =>
-  (isFoundId(held)
-    ? kitOf(fighter).arms.find(({ kind }) => kind === held)?.steps
-    : fighter.gear?.[held]) ?? 0
-
-/** The numbers of what is in their hands, as good as theirs is. */
-export const weaponOf = (fighter: Pick<Fighter, "found" | "gear">): Weapon =>
-  numbersOf(inHand(fighter), stepsOf(fighter))
+/** The numbers of what is in their hands. */
+export const weaponOf = (fighter: Geared): Weapon => numbersOf(inHand(fighter))
 
 /** All of their rounds as loose ones, with those that are in weapons. */
 export const roundsOf = (fighter: Geared & Pick<Fighter, "rounds">): Rounds => {
@@ -108,7 +79,7 @@ export const roundsOf = (fighter: Geared & Pick<Fighter, "rounds">): Rounds => {
 /** What of a backpack is to fight with. */
 type Packed = Readonly<{
   /** Each kind once at most. */
-  arms: readonly GunId[]
+  arms: readonly FoundId[]
   bandages: number
 }>
 
@@ -125,7 +96,7 @@ export const outfitted = (
   const isSame =
     kit.bandages === bandages &&
     kit.arms.length === arms.length &&
-    kit.arms.every(({ kind, steps = 0 }) => arms.includes(gunWith(kind, steps)))
+    kit.arms.every(({ kind }) => arms.includes(kind))
   if (isSame && !hasRounds(more)) return fighter
   const all = roundsOf(fighter)
   const loose = {
@@ -133,16 +104,13 @@ export const outfitted = (
     shells: Math.min(MOST_ROUNDS, all.shells + more.shells),
     nails: Math.min(MOST_ROUNDS, all.nails + more.nails),
   }
-  const armed = arms.map((gun): Arm => {
-    const { kind, steps } = gunOf(gun)!
+  const armed = arms.map((kind): Arm => {
     const takes = TAKES[kind]
-    const was = kit.arms.find(
-      (arm) => arm.kind === kind && (arm.steps ?? 0) === steps,
-    )
-    const { holds } = numbersOf(kind, steps)
+    const was = kit.arms.find((arm) => arm.kind === kind)
+    const { holds } = numbersOf(kind)
     const loaded = was ? was.loaded : Math.min(holds, loose[takes])
     loose[takes] -= loaded
-    return { kind, loaded, ...(steps > 0 && { steps }) }
+    return { kind, loaded }
   })
   const { found, loads, ...others } = fighter
   const isThere = (what?: Held) =>

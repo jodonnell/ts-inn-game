@@ -1,6 +1,6 @@
 import type { FightingInput } from "./input"
 import { stepHands } from "../raid/arms"
-import { kitOf, stepsOf, weaponOf } from "../raid/kit"
+import { kitOf, weaponOf } from "../raid/kit"
 import type { Point } from "@/src/shared/sim/places"
 import type { Arena } from "./arena"
 import { chance } from "./chance"
@@ -16,7 +16,7 @@ import { without } from "./without"
  */
 
 /** Which way somebody wants to walk, or null if they stand. */
-export const wayIn = ({
+const wayIn = ({
   moveX,
   moveY,
   fight,
@@ -39,11 +39,7 @@ export const isSafe = (
 export const isUp = ({ down, away }: Fighter) => !down && !away
 
 /** Where a pistol's shot leaves it. */
-export const muzzleOf = (
-  { x, y }: Point,
-  way: number,
-  { pistol }: Numbers,
-): Point => {
+const muzzleOf = ({ x, y }: Point, way: number, { pistol }: Numbers): Point => {
   const by = along(way, pistol.muzzle)
   return { x: x + by.x, y: y + by.y }
 }
@@ -176,7 +172,6 @@ export const stepFighter = (
   const off = chance(seed, id, loaded.fired, 2 * spread + 1) - spread
   const way = wayOf(aim + off)
   const rounds = loaded.rounds - 1
-  const steps = stepsOf(loaded)
   const isMore = !numbers.outside || kitOf(loaded).cartridges > 0
   return {
     fighter: {
@@ -186,7 +181,6 @@ export const stepFighter = (
     },
     shot: {
       ...{ by: id, way, since: now, ...muzzleOf(loaded, way, numbers) },
-      ...(steps > 0 && { steps }),
     },
   }
 }

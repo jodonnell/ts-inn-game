@@ -26,7 +26,7 @@ export type Look = Readonly<{
 export const NEVER_STILL = null
 
 /** How carefully somebody looks who has stood still since then, from 0 to 1. */
-export const careOf = (stands: number | null, now: number) => {
+const careOf = (stands: number | null, now: number) => {
   if (stands === null) return 0
   const { stillAfter, stillFor } = RAID.sight
   return Math.min(1, Math.max(0, (now - stands - stillAfter) / stillFor))

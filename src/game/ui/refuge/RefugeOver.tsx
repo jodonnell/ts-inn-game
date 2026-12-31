@@ -1,16 +1,6 @@
-import {
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  useSyncExternalStore,
-  type ReactNode,
-} from "react"
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react"
 import { Over } from "@/src/outside/combat/ui/yard/Over"
 import type { StreetPicture } from "@/src/outside/town/render/yardView"
-import { mapOf } from "@/src/outside/town/sim/theMap"
-import type { Box } from "@/src/outside/town/ui/edge"
-import { EdgeMark } from "@/src/outside/town/ui/StreetHud"
 import type { StreetPlaying } from "@/src/outside/town/ui/StreetYardHud"
 import type { PicturesSeen } from "@/src/shared/ui/pictures"
 import type { RefugeControls } from "@/src/game/session/refuge/refugeControls"
@@ -25,7 +15,6 @@ import {
   type With,
 } from "@/src/game/sim/refuge/state"
 import { isGiving, nearOf, talkOf, type Said } from "@/src/game/sim/refuge/talk"
-import type { Wishes } from "@/src/game/sim/refuge/wishes"
 import { Belongings, Exchange, OnShelf, Ready } from "./Exchange"
 import { nextOf, signsOf, stillFor } from "./guide"
 import { Hearts } from "./Hearts"
@@ -163,9 +152,7 @@ const TalkWindow = ({
       {name && (
         <h2>
           {name}
-          {refuge.wishes && (
-            <Hearts many={refuge.wishes[who as PersonId].hearts} />
-          )}
+          <Hearts many={refuge.wishes[who as PersonId].hearts} />
         </h2>
       )}
       <p key={line} className="says" aria-live="polite">
@@ -180,47 +167,23 @@ const TalkWindow = ({
           {TEXT.has} {countedOf(refuge.bag) || TEXT.nothing}
         </p>
       )}
-      {refuge.wishes && said.choices.includes("sleep") && (
-        <Undone {...{ refuge, friendAte }} />
-      )}
+      {said.choices.includes("sleep") && <Undone {...{ refuge, friendAte }} />}
       {(who === "door" || who === "station") && <Ready made={refuge.made} />}
       <Answers {...{ refuge, said, controls }} />
     </section>
   )
 }
 
-const Eaten = ({
-  refuge: { ate, phase },
-  friendAte,
-  children,
-}: NeedsProps & Readonly<{ children?: ReactNode }>) =>
-  phase === "evening" && (
-    <>
-      <h3>{TEXT.eaten}</h3>
-      <p className="eaten">
-        {children}
-        <span data-is-met={ate}>{TEXT.you}</span>
-        {friendAte !== undefined && (
-          <span data-is-met={friendAte}>{TEXT.friend}</span>
-        )}
-      </p>
-    </>
-  )
-
-/** The one thing that each asks for, and how much they like the two. */
-const Asked = ({
-  refuge,
-  friendAte,
-  wishes,
-}: NeedsProps & Readonly<{ wishes: Wishes }>) => (
+/** The one thing that each asks for, and how much they like the two, on a page torn from the diner's pad. */
+export const Needs = ({ refuge, friendAte }: NeedsProps) => (
   <aside className="refuge-needs paper-tag">
     <h2>{TEXT.day(refuge.day)}</h2>
     <ul>
       {PEOPLE.filter((who) => refuge.people[who].alive).map((who) => (
         <li key={who} className="asks">
-          <Hearts many={wishes[who].hearts} />
-          <span data-is-met={wishes[who].met === true}>
-            {NAMES[who]}: {wishOf(who, wishes[who].wants)}
+          <Hearts many={refuge.wishes[who].hearts} />
+          <span data-is-met={refuge.wishes[who].met === true}>
+            {NAMES[who]}: {wishOf(who, refuge.wishes[who].wants)}
           </span>
         </li>
       ))}
@@ -235,50 +198,6 @@ const Asked = ({
     )}
   </aside>
 )
-
-/** What everybody needs, on a page torn from the diner's pad. */
-export const Needs = ({ refuge, friendAte }: NeedsProps) =>
-  refuge.wishes ? (
-    <Asked {...{ refuge, friendAte, wishes: refuge.wishes }} />
-  ) : (
-    <AllNeeds {...{ refuge, friendAte }} />
-  )
-
-const AllNeeds = ({ refuge, friendAte }: NeedsProps) => {
-  const { people, dosed, warm, machine, day } = refuge
-  const { needs } = TEXT
-  const rows: readonly (readonly [text: string, isMet: boolean])[] = [
-    ...(people.son.alive
-      ? [
-          [
-            dosed ? needs.medicineKept : warm ? needs.warm : needs.medicine,
-            Boolean(dosed),
-          ] as const,
-        ]
-      : []),
-    [machine === "dead" ? needs.air : needs.airKept, machine !== "dead"],
-    [needs.food, false],
-  ]
-  return (
-    <aside className="refuge-needs paper-tag">
-      <h2>{TEXT.day(day)}</h2>
-      <ul>
-        {rows.map(([text, isMet]) => (
-          <li key={text} data-is-met={isMet}>
-            {text}
-          </li>
-        ))}
-      </ul>
-      <Eaten {...{ refuge, friendAte }}>
-        {PEOPLE.filter((who) => people[who].alive).map((who) => (
-          <span key={who} data-is-met={people[who].fed === true}>
-            {NAMES[who]}
-          </span>
-        ))}
-      </Eaten>
-    </aside>
-  )
-}
 
 /** The needle: how far in it is, and where it has to stop. */
 const Needle = ({ held, misses }: NonNullable<Refuge["shot"]>) => {
@@ -333,13 +252,6 @@ const createShown = (now: () => RefugeState) => {
   }
 }
 
-const ambulanceAt = ({ yard }: StreetPicture) => {
-  const spot = mapOf(yard.map).spots.find(({ kind }) => kind === "ambulance")
-  return spot
-    ? { x: spot.x + spot.width / 2, y: spot.y + spot.height / 2 }
-    : null
-}
-
 const Barks = ({
   pictures,
   refuge,
@@ -355,25 +267,6 @@ const Barks = ({
       <p className="yard-line">{barks[who]}</p>
     </Over>
   ))
-}
-
-/** Where the ambulance is, for who was told to look for it. */
-export const WayThere = ({
-  pictures,
-  now,
-  watch,
-}: Pick<RefugeShown, "pictures" | "now" | "watch">) => {
-  const writtenRef = useRef<readonly Box[]>([])
-  const getShown = useMemo(() => createShown(now), [now])
-  const { refuge } = useSyncExternalStore(watch, getShown)
-  if (refuge.phase !== "out" || !refuge.knowsWay || !refuge.people.son.alive)
-    return null
-  return (
-    <EdgeMark
-      {...{ pictures, writtenRef, kind: "bag", at: ambulanceAt }}
-      label={TEXT.ambulance}
-    />
-  )
 }
 
 const OPENS: readonly string[] = ["Tab", "KeyB"]
@@ -405,7 +298,7 @@ export const RefugeOver = ({
 }: RefugeShown) => {
   const getShown = useMemo(() => createShown(now), [now])
   const { refuge, said, near, isMet } = useSyncExternalStore(watch, getShown)
-  const { phase, shot, day } = refuge
+  const { phase, shot } = refuge
   const isHome = phase === "leaving" || phase === "evening"
   const isFree = isHome && !said && !shot
   const [isOpen, open] = useOpened(isFree)
@@ -432,11 +325,6 @@ export const RefugeOver = ({
           <kbd>E</kbd> {isAt ? SIGNS[isAt.id] : TEXT.prompt[near]}
         </p>
       )}
-      {!refuge.wishes &&
-        isFree &&
-        !near &&
-        phase === "leaving" &&
-        day === 1 && <p className="refuge-begins">{TEXT.begins}</p>}
       {next && !isOpen && (
         <>
           <Signs {...{ pictures, near }} signs={signs} />

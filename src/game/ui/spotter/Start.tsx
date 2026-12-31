@@ -1,5 +1,5 @@
 import { useRef, useState, type ReactNode } from "react"
-import "@/src/ui/ui.css"
+import "@/src/shared/ui/ui.css"
 import "./start.css"
 
 /* What there is before the game: the first page, and what is shown while the two aren't both there. */
@@ -8,7 +8,6 @@ export type StartLinks = Readonly<{
   alone: string
   here: string
   walk: string
-  inn: string
 }>
 
 /** Over the diner at night, with one of them before it in the light of the drone. */
@@ -93,9 +92,6 @@ export const Start = ({ links }: Readonly<{ links: StartLinks }>) => (
       <a href={links.alone}>Play alone, with a helper</a>
       <a className="other" href={links.here}>
         Two windows, one computer
-      </a>
-      <a className="other" href={links.inn}>
-        The inn
       </a>
     </nav>
   </Page>

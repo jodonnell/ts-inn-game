@@ -50,7 +50,7 @@ export const withSmoke = (
   const id = walkerOf(state)
   const walker = yard.fighters[id]
   const { made } = refuge
-  if (!made?.smokes || !isUp(walker)) return state
+  if (!made.smokes || !isUp(walker)) return state
   if (pilotOf(inputs, id).choice !== THROWS) return state
   const { x, y } = walker
   return {

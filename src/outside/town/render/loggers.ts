@@ -12,7 +12,7 @@ export const dressBunkhouse = (
   m.at({ x: x + 3.2, y: 2.12, z: z + depth }, () =>
     sign(
       {
-        text: { en: "BOOTS OFF", es: "SIN BOTAS" },
+        text: "BOOTS OFF",
         ...{ ink: "#f0dcae", board: "#5a3a28", rim: "#8a5a34", glow: 0.25 },
       },
       ...([[0, 0, 0.5], [2, 0.42], { house: part }] as const),

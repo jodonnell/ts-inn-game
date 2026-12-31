@@ -7,7 +7,7 @@ import type {
 import { isInPiece } from "@/src/outside/town/sim/map/places"
 import { BIG_THINGS } from "./bigThings"
 import { TURNS, type Tools } from "./building"
-import { lampPost } from "./dressing"
+import { lampPost } from "./lampPost"
 import { HOUSE_THINGS } from "./houseThings"
 import { REFUGE_THINGS } from "./refugeThings"
 import { ROADSIDE_THINGS } from "./roadsideThings"
@@ -62,7 +62,7 @@ export const putThing = (
   const [cx, cz] = [x + width / 2, y + depth / 2]
   const seed = seedOf(thing)
   if (kind === "lamp")
-    return tools.m.at({ x: cx, z: cz }, () => lampPost(tools, cx, cz, seed))
+    return tools.m.at({ x: cx, z: cz }, () => lampPost(tools, cx, seed))
   const house = houses.find(
     (each) => !each.isRoof && isInPiece(each, { x: cx, y: cz }),
   )?.id

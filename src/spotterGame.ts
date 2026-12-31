@@ -1,6 +1,7 @@
 import { createPeerTransport } from "@/src/shared/net/peers"
 import { createCode, readCode } from "@/src/shared/net/rooms"
 import { createWindowTransport } from "@/src/shared/net/windows"
+import { createControls } from "@/src/shared/session/controls"
 import { createGamepad } from "@/src/shared/session/gamepad"
 import { createGate } from "@/src/shared/session/gate"
 import { createKeyboard } from "@/src/shared/session/keyboard"
@@ -33,11 +34,9 @@ import { talkOf } from "./game/sim/refuge/talk"
 import { zoomAt } from "./game/sim/spotter/drone"
 import { asOne, isFlying } from "./game/sim/spotter/seats"
 import type { SpotterState } from "./game/sim/spotter/state"
-import { nowOf } from "./game/sim/weather"
 import { mountSpotter } from "./game/ui/spotter"
 import { createSounds } from "./game/ui/spotter/sounds"
 import { TRIP } from "./game/ui/spotter/trip"
-import { createControls } from "./session/controls"
 
 declare global {
   interface Window {
@@ -68,15 +67,15 @@ const linkWith = (changes: Readonly<Record<string, string>>) => {
   return link.href
 }
 
-/** Another page than this one, such as the inn. Without anything asked for it is the first one. */
-const linkTo = (search: string) => {
+/** The first page, for which nothing is asked for. */
+const firstPage = () => {
   const link = new URL(window.location.href)
-  link.search = search
+  link.search = ""
   return link.href
 }
 
 /**
- * What the page opens by itself, or with `?event=spotter`: two live in the diner. One of them goes out and is hunted, and the other sees
+ * What the page opens: two live in the diner. One of them goes out and is hunted, and the other sees
  * it from a drone that they fly from a desk in there. Seat 1 runs the rules, and seat 2 is another window or another
  * computer. With `&room=` they find each other over the network. With `&helper=1` one plays alone, and a helper does
  * the other job. Returns what ends it.
@@ -108,7 +107,6 @@ export const startSpotter = (reload: () => void, isTest: boolean) => {
         alone: linkWith({ helper: "1" }),
         here: linkWith({ seat: "1" }),
         walk: linkWith({ seat: "1", room }),
-        inn: linkTo("?new"),
       },
     })
     return end
@@ -177,8 +175,8 @@ export const startSpotter = (reload: () => void, isTest: boolean) => {
     })
     shown = showYard({
       ...{ looks: LOOKS, game, playerId: me },
-      ...{ fight: walks, controls: base, container: stage, locale: "en" },
-      ...{ minuteOf, nowOf, forStreet: Object.values(PLAYERS) },
+      ...{ fight: walks, controls: base, container: stage },
+      ...{ minuteOf, forStreet: Object.values(PLAYERS) },
       ...{ extra: createSpotterExtra(me) },
       hasTorch: (state) =>
         hasTorch(asRound(state).refuge) && !isFlying(asRound(state), me),
@@ -200,14 +198,14 @@ export const startSpotter = (reload: () => void, isTest: boolean) => {
     })
     if (isTest) window.__spotterTestApi = { getState: () => current }
     if (!shown)
-      return screen.show({ kind: "note", note: "undrawn", first: linkTo("") })
+      return screen.show({ kind: "note", note: "undrawn", first: firstPage() })
     shown.setShown(!flies())
     screen.show({
       kind: "playing",
       playing: {
         yard: {
           ...shown.playing,
-          ...{ isHomeUnmarked: true, trip: TRIP },
+          trip: TRIP,
           menu: {
             ...{ role: isHost ? "host" : "guest", onLeave: reload },
             onOpen: gate.shut,
@@ -266,7 +264,7 @@ export const startSpotter = (reload: () => void, isTest: boolean) => {
   const tell = (status: SeatView["status"]) => {
     stop()
     screen.show({
-      ...{ kind: "note", first: linkTo("") },
+      ...{ kind: "note", first: firstPage() },
       note:
         status === "playing" || (status === "waiting" && !isHost)
           ? "knocking"

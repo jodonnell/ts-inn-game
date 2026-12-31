@@ -11,10 +11,9 @@ import { ESLint } from "eslint"
 const MAY_IMPORT = {
   sim: [],
   net: ["sim"],
-  save: ["sim"],
-  session: ["sim", "net", "save"],
+  session: ["sim", "net"],
   render: ["sim"],
-  ui: ["sim", "net", "save", "session", "render"],
+  ui: ["sim", "net", "session", "render"],
 } as const
 type Layer = keyof typeof MAY_IMPORT
 const LAYERS = Object.keys(MAY_IMPORT) as Layer[]
@@ -26,7 +25,6 @@ const PACKAGES: { owner: Layer; specifiers: string[] }[] = [
     specifiers: ["react", "react/jsx-runtime", "react-dom", "react-dom/client"],
   },
   { owner: "ui", specifiers: ["howler"] },
-  { owner: "ui", specifiers: ["i18next"] },
   { owner: "render", specifiers: ["three", "three/addons/a/B.js"] },
   { owner: "net", specifiers: ["peerjs"] },
 ]
@@ -82,7 +80,7 @@ const reportedImports = async (
   const source = specifiers.map(write).join("\n") + "\n"
   const lines = new Set(
     (await lint(filePath, source))
-      .filter((message) => message.ruleId === "inn/folder-imports")
+      .filter((message) => message.ruleId === "game/folder-imports")
       .map((message) => message.line),
   )
   return specifiers.filter((_, index) => lines.has(index + 1))
@@ -109,7 +107,7 @@ describe("layer import rules", () => {
       "reports every forbidden $form import from $path",
       async ({ path, up, form }) => {
         const forbidden = [
-          ...[...forbiddenLayers, "newGame"].flatMap((target) =>
+          ...[...forbiddenLayers, "spotterGame"].flatMap((target) =>
             srcSpecifiers(target, up),
           ),
           "@/main",
@@ -222,7 +220,11 @@ describe("layer import rules", () => {
 
   it("leaves tests and the files above the folders free", async () => {
     const specifiers = ["@/src/ui/x", "@/src/sim/x", "three", "react"]
-    for (const path of ["test/probe.test.ts", "main.ts", "src/newGame.ts"]) {
+    for (const path of [
+      "test/probe.test.ts",
+      "main.ts",
+      "src/spotterGame.ts",
+    ]) {
       for (const form of FORMS) {
         expect(await reportedImports(path, specifiers, form)).toEqual([])
       }
@@ -233,12 +235,11 @@ describe("layer import rules", () => {
 /** Each area, whose folders lie in it, and whatever else it may import besides itself. */
 const AREAS = {
   shared: { folder: "src/shared/", mayImport: [] },
-  inn: { folder: "src/", mayImport: ["shared"] },
   combat: { folder: "src/outside/combat/", mayImport: ["shared"] },
   town: { folder: "src/outside/town/", mayImport: ["shared", "combat"] },
   game: {
     folder: "src/game/",
-    mayImport: ["shared", "inn", "combat", "town"],
+    mayImport: ["shared", "combat", "town"],
   },
 } as const
 type Area = keyof typeof AREAS
@@ -315,15 +316,10 @@ describe("borders between the tests of the areas", () => {
     }
   })
 
-  it("have what lies in test/ itself be the inn's, but for tests of the whole game", async () => {
+  it("have what lies in test/ itself be about the whole game", async () => {
     const over = ["./game/sim/x", "@/src/outside/town/sim/x"]
-    expect(await reportedImports("test/probe.ts", over, "static")).toEqual(over)
-    expect(await reportedImports("test/probe.test.ts", over, "static")).toEqual(
-      [],
-    )
-    expect(
-      await reportedImports("test/ui/probe.test.ts", ["../probe"], "static"),
-    ).toEqual([])
+    for (const path of ["test/probe.ts", "test/probe.test.ts"])
+      expect(await reportedImports(path, over, "static")).toEqual([])
   })
 
   it("leave the folders of an area and packages free", async () => {

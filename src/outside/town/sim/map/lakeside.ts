@@ -30,12 +30,12 @@ const WEST = 12
 export const HIGHWAY = piece(0, 1.4, EXTENT.width, 8)
 
 /** Where the corner is of the floor plan that the inn has in the game. */
-export const INN_AT: Spot = { x: 26, y: 11 }
+const INN_AT: Spot = { x: 26, y: 11 }
 const ofInn = (x: number, y: number, width: number, depth: number): Piece => ({
   ...{ x: INN_AT.x + x, y: INN_AT.y + y, width, depth },
 })
 
-export type WingId =
+type WingId =
   | "rooms"
   | "lobby"
   | "frontRooms"
@@ -58,8 +58,8 @@ export const PART_IDS = [
   ...(["passage", "kitchen", "bar"] as const),
   ...(["eastWing", "secondFloor"] as const),
 ] as const
-export type PartId = (typeof PART_IDS)[number]
-export type InnWing = Piece &
+type PartId = (typeof PART_IDS)[number]
+type InnWing = Piece &
   Readonly<{
     id: WingId
     /** It stands there from when on this has been bought, or from the first. */
@@ -83,7 +83,7 @@ const EAST_WING = {
  * yet, so that the map is always the same, and only what is drawn differs. The wing goes on
  * past the edge of the map in the east, where nobody gets either.
  */
-export const WINGS: readonly InnWing[] = [
+const WINGS: readonly InnWing[] = [
   // Rooms 5, 3 and 1 with the hallway, and the manager's room
   { ...ofInn(0.5, 6.5, 60, 14), id: "rooms" },
   { ...ofInn(51.5, 12.5, 15, 11), id: "lobby" },
@@ -123,7 +123,7 @@ const STARTS: readonly Spot[] = [
   { x: DOOR.x + 1.6, y: DOOR.y - 2.3 },
 ]
 /** The neon sign, at the road, where the way into the lot goes round it. */
-export const SIGN = piece(89.8, 11.7, 3.6, 0.8)
+const SIGN = piece(89.8, 11.7, 3.6, 0.8)
 
 /** How far south the land goes, from the west to the east. */
 const SHORE: readonly (readonly [x: number, y: number])[] = [
@@ -159,7 +159,7 @@ const SHORE: readonly (readonly [x: number, y: number])[] = [
     [128, 43],
   ] as const),
 ]
-export const shoreAt = (x: number) => {
+const shoreAt = (x: number) => {
   const to = Math.max(
     1,
     SHORE.findIndex(([at]) => at >= x),
@@ -193,7 +193,7 @@ const WATER: readonly Piece[] = Array.from(
   ]
 })
 
-export type LakesideGround = Piece & Readonly<{ is: GroundKind }>
+type LakesideGround = Piece & Readonly<{ is: GroundKind }>
 const on = (
   is: GroundKind,
   ...[x, y, width, depth]: readonly [number, number, number, number]
@@ -300,7 +300,7 @@ const pinesIn = (
 const lamp = (x: number, y: number): Row => ["lotLamp", x, y, 0.4, 0.4]
 const pole = (x: number): Row => ["pole", x, 9.9, 0.4, 0.4]
 /** Bays are so wide, from the west on. */
-export const BAYS = { x: 29, y: 11.6, width: 2.9, depth: 4.2, many: 19 }
+const BAYS = { x: 29, y: 11.6, width: 2.9, depth: 4.2, many: 19 }
 /** A car in one of them, a little askew. */
 const parked = (bay: number, faces: Side = "south"): Row => [
   ...(["car", BAYS.x + bay * BAYS.width + 0.5, BAYS.y + 0.2] as const),

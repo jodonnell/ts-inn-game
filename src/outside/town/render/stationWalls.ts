@@ -12,7 +12,6 @@ import {
 } from "./dinerWalls"
 import type { Mason, Vec } from "./mason"
 import { CUT } from "./material"
-import type { Written } from "./signs"
 
 /*
  * The two walls of the station that are seen: boards that were painted white once, what is for
@@ -21,7 +20,6 @@ import type { Written } from "./signs"
 
 const [BOARD, SEAM, RED, BLUE] = [0xd0d2ca, 0x6c747a, 0xa8322a, 0x2f5f94]
 const [RUST, SOOT, IRON] = [0x7c4426, 0x2a2a30, 0x4a4e58]
-const both = (en: string, es: string) => ({ en, es })
 
 /** Boards, one over the next, and where their paint has come off. */
 const boards = ({ tools: { m }, part, long, doors, windows }: Wall) => {
@@ -221,9 +219,9 @@ const goods = (
       )
   })
   // What is taped to the glass
-  const notes: readonly (readonly [Written, string, number])[] = [
-    [both("MISSING|SINCE MAY", "SE BUSCA|DESDE MAYO"), "#3a3430", 0.78],
-    [both("LIVE WORMS|50c", "LOMBRICES|50c"), "#7a2a24", 0.3],
+  const notes: readonly (readonly [string, string, number])[] = [
+    ["MISSING|SINCE MAY", "#3a3430", 0.78],
+    ["LIVE WORMS|50c", "#7a2a24", 0.3],
   ]
   const note = notes[number]
   if (!note) return
@@ -609,7 +607,7 @@ export const dressStation = (tools: Tools, station: Station, part: number) => {
     sign(
       {
         ...{
-          text: both("RING|FOR SERVICE", "TOQUE|EL TIMBRE"),
+          text: "RING|FOR SERVICE",
           ink: "#2a2a30",
         },
         ...{ board: "#d8c890", font: "plain", glow: 0.2, round: 0.02 },

@@ -1,7 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { NO_ROUNDS } from "@/src/outside/combat/sim/raid/kit"
 import { RAID } from "@/src/outside/combat/sim/raid/numbers"
-import type { MapId } from "@/src/outside/combat/sim/yard/arena"
 import {
   careful,
   goOut,
@@ -11,7 +9,6 @@ import {
   type Outcome,
 } from "./raidBots"
 import { ROADSIDE } from "@/src/outside/town/sim/map/roadside"
-import { KNIFE_WARES, PISTOL_STEPS } from "@/src/outside/town/sim/gives"
 import { packOf } from "@/src/outside/town/sim/packing"
 import type { LootId } from "@/src/outside/town/sim/place"
 import { TOWN } from "@/src/outside/town/sim/theMap"
@@ -28,11 +25,11 @@ const sum = (
   games: readonly Outcome[],
   of: (game: Outcome) => number | boolean,
 ) => games.reduce((all, game) => all + Number(of(game)), 0)
-const all = (bot: Bot, map?: MapId) =>
-  SEEDS.map((seed) => goOut(bot, seed, { what: "medicine", searches: 1, map }))
+const all = (bot: Bot) =>
+  SEEDS.map((seed) => goOut(bot, seed, { what: "medicine", searches: 1 }))
 
-describe.each([undefined, "old"] as const)("going out (%s)", (map) => {
-  const [slow, quick] = [careful, hasty].map((bot) => all(bot, map))
+describe("going out", () => {
+  const [slow, quick] = [careful, hasty].map((bot) => all(bot))
   const both = [...slow, ...quick]
 
   it("can be lived through, by who takes care and by who hurries", () => {
@@ -60,7 +57,7 @@ describe.each([undefined, "old"] as const)("going out (%s)", (map) => {
 
 it("is fought with the knife by who has no rounds left", () => {
   const all = SEEDS.map((seed) =>
-    goOut(hasty, seed, { what: "painting", map: "old", isSpared: false }),
+    goOut(hasty, seed, { what: "fuel", isSpared: false }),
   )
   // Each goes out with a few, and what more they did was with the knife.
   const { starts } = RAID.pistol
@@ -89,21 +86,6 @@ it("lets who is good at it come home with one heart, but not always", () => {
   const home = sum(all, ({ won }) => won)
   expect(home).toBeGreaterThanOrEqual(SEEDS.length / 4)
   expect(home).toBeLessThan(SEEDS.length)
-})
-
-it("makes nobody safe to have all that can be made of a gun", () => {
-  const owns = [...PISTOL_STEPS, ...KNIFE_WARES]
-  for (const gun of ["nailer3", "shotgun3"] as const) {
-    const all = SEEDS.map((seed) =>
-      goOut(sharp, seed, {
-        ...{ what: "fuel", isSpared: false, owns, brings: [gun] },
-        rounds: { ...NO_ROUNDS, shells: 8, nails: 12 },
-      }),
-    )
-    const home = sum(all, ({ won }) => won)
-    expect(home).toBeGreaterThanOrEqual(SEEDS.length / 4)
-    expect(home).toBeLessThan(SEEDS.length)
-  }
 })
 
 describe("what one carries", () => {

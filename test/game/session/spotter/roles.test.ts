@@ -19,11 +19,11 @@ it("goes by who one is now, and forgets what was held as that changes", () => {
   }
   let isFlying = false
   const roles = createRoles(walks, pilot, () => isFlying)
-  expect(roles.takeInput(null).moveX).toBe(1)
+  expect(roles.takeInput().moveX).toBe(1)
   expect(flies.release).not.toHaveBeenCalled()
   isFlying = true
-  expect(roles.takeInput(null).moveX).toBe(-1)
-  roles.takeInput(null)
+  expect(roles.takeInput().moveX).toBe(-1)
+  roles.takeInput()
   expect(flies.release).toHaveBeenCalledTimes(1)
 })
 
@@ -35,6 +35,6 @@ it("keeps what is held already as somebody begins as the pilot", () => {
     say: () => {},
     dispose: () => {},
   }
-  createRoles(walks, pilot, () => true).takeInput(null)
+  createRoles(walks, pilot, () => true).takeInput()
   expect(flies.release).not.toHaveBeenCalled()
 })

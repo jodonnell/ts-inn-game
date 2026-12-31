@@ -91,15 +91,7 @@ export const voicing = ({ tones }, low, count) => {
 }
 /** The bass note of a chord, from `low` up */
 export const bassOf = ({ bass }, low = 28) => low + ((bass - low + 120) % 12)
-
-/** The same tune elsewhere, or drawn out */
-export const moved = (notes, by) => notes.map(([s, m, l]) => [s, m + by, l])
-export const stretched = (notes, by) =>
-  notes.map(([s, m, l]) => [s * by, m, l * by])
 export const later = (notes, by) => notes.map(([s, m, l]) => [s + by, m, l])
-/** With other notes in place of some, such as F for F# to make it minor */
-export const altered = (notes, by) =>
-  notes.map(([s, m, l]) => [s, m + (by[m % 12] ?? 0), l])
 
 /* The instruments */
 

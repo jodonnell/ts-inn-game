@@ -93,7 +93,7 @@ export const dressWorkshop = (
   m.at({ x: x + 3.5, y: 2.12, z: z + depth }, () =>
     sign(
       {
-        text: { en: "PANS MENDED", es: "SE ARREGLAN SARTENES" },
+        text: "PANS MENDED",
         ...{ ink: "#f3dfb0", board: "#33545a", rim: "#b8683a", glow: 0.25 },
       },
       ...([[0, 0, 0.66], [2.3, 0.42], { house: part }] as const),

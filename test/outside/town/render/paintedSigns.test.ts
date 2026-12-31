@@ -5,10 +5,11 @@ import { createLampMap, type Lamp } from "@/src/outside/town/render/lampMap"
 import { createMason, MOON, type Vec } from "@/src/outside/town/render/mason"
 import { buildHouse } from "@/src/outside/town/render/houses"
 import { putThing } from "@/src/outside/town/render/putThing"
-import { sceneryOf } from "@/src/outside/town/render/scenery"
+import { ROADSIDE_SCENERY } from "@/src/outside/town/render/roadsideScenery"
 import type { Sign } from "@/src/outside/town/render/signs"
 import { skyAt } from "@/src/outside/town/render/sky"
-import { townOn, wallsOf } from "@/src/outside/town/sim/map/town"
+import { wallsOf } from "@/src/outside/town/sim/map/town"
+import { playedTownOf } from "@/src/outside/town/sim/theMap"
 import { GLOWS_FROM } from "@/src/shared/render/finish"
 
 /*
@@ -17,7 +18,7 @@ import { GLOWS_FROM } from "@/src/shared/render/finish"
  * same sum as in material.ts.
  */
 
-const { plan, things } = townOn(0)
+const { plan, things } = playedTownOf()
 const lamps: Lamp[] = []
 const signs: Readonly<{ sign: Sign; at: Vec; way: Vec }>[] = []
 const m = createMason()
@@ -29,7 +30,7 @@ const tools: Tools = {
       way: m.wayOf(faces === "up" ? [0, 1, 0] : [0, 0, 1]),
     }),
 }
-const { dressing, dressHouses } = sceneryOf(plan)
+const { dressing, dressHouses } = ROADSIDE_SCENERY
 plan.houses.forEach((house, i) => buildHouse(tools, house, i))
 for (const thing of things) putThing(tools, thing, plan.houses)
 for (const { make } of dressing) make(tools)
@@ -40,12 +41,8 @@ const map = createLampMap(
 )
 for (const step of map.light(lamps)) void step
 
-/** At night, and from when a day begins at each time that looks different, in the sun and under clouds */
-const SKIES = [0, 0.4].flatMap((rain) =>
-  [0, 6, 7, 8, 9, 12, 17.3, 18, 19].map((hour) =>
-    skyAt(hour * 60, { rain, flash: 0 }),
-  ),
-)
+/** At night, and from when a day begins at each time that looks different */
+const SKIES = [0, 6, 7, 8, 9, 12, 17.3, 18, 19].map((hour) => skyAt(hour * 60))
 const [BY_NIGHT] = SKIES
 /** Red, green and blue of what is painted there in this colour. */
 const seenOf = (
@@ -89,21 +86,21 @@ it("lets no painted letter glow", () => {
       ),
     )
     // With room to spare, for mist, and for a lamp beside it that isn't of the town
-    return most > 0.9 * GLOWS_FROM ? [`${text.en}: ${most.toFixed(2)}`] : []
+    return most > 0.9 * GLOWS_FROM ? [`${text}: ${most.toFixed(2)}`] : []
   })
   expect(glowing).toEqual([])
 })
 
 it("still has the letters of the wooden signs lighter than all about them", () => {
   const wooden = signs.filter(({ sign }) =>
-    /PIE$|GAS$|SLEEP|HOLLOW|TOWNSPEOPLE/.test(sign.text.en),
+    /PIE$|GAS$|SLEEP|HOLLOW|TOWNSPEOPLE/.test(sign.text),
   )
-  expect(wooden.length).toBeGreaterThan(4)
+  expect(wooden.length).toBeGreaterThan(1)
   for (const each of wooden) {
     const [ink, board] = [each.sign.ink, each.sign.board!].map((color) =>
       brightOf(seenOf(color, each)),
     )
-    expect(ink, each.sign.text.en).toBeGreaterThan(0.35)
-    expect(ink, each.sign.text.en).toBeGreaterThan(5 * board)
+    expect(ink, each.sign.text).toBeGreaterThan(0.35)
+    expect(ink, each.sign.text).toBeGreaterThan(5 * board)
   }
 })

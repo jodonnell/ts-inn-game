@@ -1,5 +1,7 @@
 # Open Questions
 
+All of these are about the inn, which is gone. They are kept for what was found out with them.
+
 ## Current Questions
 
 - How much manual leak response or room triage should the player do before it starts to feel like busywork? **Settled 2026-12-20: the leak is gone.**
@@ -423,7 +425,7 @@ The plan is `docs/done/more-rooms-plan.md`.
 
 ## An inn to begin from
 
-Since 2026-12-27 the old first day is gone (`docs/removal-plan.md`, step 3). Until 5.3 of `docs/last-inn-plan.md`, a new game begins in
+Since 2026-12-27 the old first day is gone (`docs/done/removal-plan.md`, step 3). Until 5.3 of `docs/done/last-inn-plan.md`, a new game begins in
 an empty inn with Rooms 1 to 3 ready and Rooms 4 and 5 boarded up, at 6 AM on Friday, with the players up. All of this is a default.
 
 The new beginning is there to be tried, also in what is built for players: `?event=opening` is a game with a town that opens in the
@@ -457,7 +459,7 @@ players both have to. No other way to begin has it. All of this is a default as 
 
 ## Without the mortgage
 
-Since 2026-12-27 there is nothing to pay for the inn itself (`docs/removal-plan.md`, step 4). All of this is a default.
+Since 2026-12-27 there is nothing to pay for the inn itself (`docs/done/removal-plan.md`, step 4). All of this is a default.
 
 - Closing the report pays Sally and whoever else is hired, and opens the shop. Default: so, for the shop to know what is left.
 - What each of them costs is on the report, under what the guests paid, and so is word of tomorrow's weather. Default: so.
@@ -468,7 +470,7 @@ Since 2026-12-27 there is nothing to pay for the inn itself (`docs/removal-plan.
 
 ## Without the junk cellar
 
-Since 2026-12-27 there is nothing under the inn (`docs/removal-plan.md`, step 5). All of this is a default.
+Since 2026-12-27 there is nothing under the inn (`docs/done/removal-plan.md`, step 5). All of this is a default.
 
 - The repair of a room costs $100, whichever it is, and nothing else. Before, Rooms 4 and 5 took $40 and $70, and wood
   and metal. Default: so, until wood and metal come from outside (step 8).
@@ -478,7 +480,7 @@ Since 2026-12-27 there is nothing under the inn (`docs/removal-plan.md`, step 5)
 ## Without the joke purchases
 
 Since 2026-12-27 the shop has no karaoke machine, parrot, portrait of the manager or vending machine any more
-(`docs/removal-plan.md`, step 6). All of this is a default.
+(`docs/done/removal-plan.md`, step 6). All of this is a default.
 
 - The portraits that hang in the inn from the start stay, as they are decoration and nobody buys them. Default: so.
 - Guests who come home drunk still sing, and the faster washer still wakes who sleeps near it. Default: so.
@@ -1183,7 +1185,7 @@ later days is planned (3.6): only the mouse is left. The commits 3c336ac1 and 92
 
 ## The game from day to day
 
-The plan is `docs/outer-loop-plan.md`.
+The plan is `docs/done/outer-loop-plan.md`.
 
 - (1.1) Guests pay by their stars from the first day on, so what Friday brings in can differ from before. Default: so.
 - (1.1) The report tells what each guest paid more or less, with no sum for the day. Default: so.
@@ -1510,7 +1512,7 @@ the Mac.
 
 ## Upgrades with a rule of their own
 
-Built overnight on 2026-12-25, on a branch of their own, as in 4.3 and 4.4 of `docs/outer-loop-plan.md`. All prices and
+Built overnight on 2026-12-25, on a branch of their own, as in 4.3 and 4.4 of `docs/done/outer-loop-plan.md`. All prices and
 numbers are first guesses in `CONFIG.innShop`, and none has been played.
 
 - (Door closers) An open door shuts itself 5 seconds after the last player has gone from it, on either side, and a guest
@@ -1649,7 +1651,7 @@ numbers are first guesses in `CONFIG.innShop`, and none has been played.
 
 ## The kitchen
 
-Items 6.1 to 6.5 of `docs/outer-loop-plan.md`, built as a prototype overnight on a branch of its own.
+Items 6.1 to 6.5 of `docs/done/outer-loop-plan.md`, built as a prototype overnight on a branch of its own.
 
 - (6.1) The kitchen is in front of the lobby, below it in the picture, and not behind it: that way no other room has to
   move. Its door is in the lobby's front wall, across from the front door. Default: so.
@@ -1731,7 +1733,7 @@ Items 6.1 to 6.5 of `docs/outer-loop-plan.md`, built as a prototype overnight on
 
 ## The menu
 
-What can be bought for the kitchen, by `docs/menu-plan.md`, built on a VM while nobody could be asked.
+What can be bought for the kitchen, by `docs/done/menu-plan.md`, built on a VM while nobody could be asked.
 
 - It is a page of its own in the shop, "The menu", beside "For you" and "For the inn", there from the evening on which the
   kitchen is bought. What is bought is made there the next day. Default: so.
@@ -1763,7 +1765,7 @@ What can be bought for the kitchen, by `docs/menu-plan.md`, built on a VM while 
 ## The chef
 
 - He is Auguste, proud and quick to take offence, for $40 a day whether anybody orders or not. By the count that is what he
-  brings in with four breakfasts ordered: see "The chef" in `docs/money-count.md`. Default: so.
+  brings in with four breakfasts ordered: see "The chef" in `docs/done/money-count.md`. Default: so.
 - He never leaves the kitchen but to come and go. Players carry breakfast up and bring used trays back to the sink. Default: so.
 - He stays while a tray is still out, at noon at the latest, and sits on his stool then. His coffee comes only once all orders
   are over. Default: so.
@@ -1785,7 +1787,7 @@ What can be bought for the kitchen, by `docs/menu-plan.md`, built on a VM while 
 
 ## The bar
 
-Built on a branch of its own by `docs/bar-plan.md`, which has the numbers.
+Built on a branch of its own by `docs/done/bar-plan.md`, which has the numbers.
 
 - It costs 480, and is the dearest thing in the shop. Default: so.
 - Who goes to the kitchen walks 6 tiles more each way. Default: so. Nearer, the rooms or their doors would hide each other.
@@ -1817,7 +1819,7 @@ Built on a branch of its own by `docs/bar-plan.md`, which has the numbers.
 ### People from the town
 
 They come in from the street for a drink and go home again (`townspeople.ts`). Their numbers are in `CONFIG.bar.town`, and what
-they bring is in `docs/bar-plan.md`.
+they bring is in `docs/done/bar-plan.md`.
 
 - With two decent players the bar brings some $90 an evening and has paid for itself after some 6. With two careful
   ones it is $50 and some 10, and with one alone $30 and some two weeks. Default: so. `come.byWord` moves all of it, and
@@ -1908,7 +1910,7 @@ Built on 2026-12-25 from draft 13 of the writers' room, which has it come once a
 - Guests put their luggage away one piece after another, but never while a player sees into the room, so nothing jumps
   before their eyes. It is shut again on their last day, or once they ask for it to be brought down. Default: so.
 
-## The first new wing (docs/growing-plan.md)
+## The first new wing (docs/done/growing-plan.md)
 
 - A wing costs $400, and opens on the third morning after it is bought. It is sold from Saturday evening on, not on Friday.
   Default: so.
@@ -1921,7 +1923,7 @@ Built on 2026-12-25 from draft 13 of the writers' room, which has it come once a
   quarrels, and says a line now and then. She can't be spoken to. Default: so.
 - Without Ramona, Sally does the rooms of the wing too, after all others. Default: so.
 
-## The first floor above (docs/growing-plan.md)
+## The first floor above (docs/done/growing-plan.md)
 
 - It costs $400 and is built in as many days as the wing. It is for sale once the wing is open. Default: so.
 - Rooms 201 to 203 cost $60 a night, and 204 and 205 $85, as in the wing. Default: so.

@@ -68,16 +68,14 @@ describe("the sign that somebody is about to", () => {
     expect(shown(warning("glazed"), warns).acid).toBeUndefined()
   })
 
-  it("jumps up only once they don't turn any more, by the numbers that they go by", () => {
+  it("jumps up only once they don't turn any more", () => {
     const { clay } = RAID_YARD.foes
-    const slow = { ...clay, warns: 3 * clay.warns } as unknown as typeof clay
-    const slowly = { ...RAID_YARD, foes: { ...RAID_YARD.foes, clay: slow } }
-    const bright = (now: number, numbers?: typeof slowly) => {
+    const bright = (now: number) => {
       const flying = createFlying(
         () => EMPTY,
         () => {},
       )
-      flying.showLanes(warning("clay"), now, (_, foe) => foe, numbers)
+      flying.showLanes(warning("clay"), now, (_, foe) => foe)
       const color = new Color()
       flying.group.traverse((mesh) => {
         if (mesh instanceof InstancedMesh && mesh.name === "lane")
@@ -86,8 +84,7 @@ describe("the sign that somebody is about to", () => {
       return color.r
     }
     const soon = bright(clay.warns)
-    expect(bright(clay.warns, slowly)).toBeLessThan(soon / 1.5)
-    expect(bright(slow.warns, slowly)).toBeCloseTo(soon)
+    expect(bright(clay.warns - 2 * clay.fixed)).toBeLessThan(soon / 1.5)
   })
 
   it("ends at a wall, as the bullet will", () => {

@@ -1,9 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 64">
-<defs><linearGradient id="copper"><stop offset="0" stop-color="#8a4218"/><stop offset="0.3" stop-color="#f3a76a"/><stop offset="0.6" stop-color="#c8703a"/><stop offset="1" stop-color="#6d3010"/></linearGradient></defs>
-<g stroke="#1c120c" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
-<path d="M82 24H114Q122 24 122 28.500Q122 33 114 33H82" fill="#3a2c24"/><circle cx="115" cy="28.500" r="1.800" fill="#f7e3b0" stroke-width="1"/>
-<path d="M10 20L20 52Q22 58 30 58H70Q78 58 80 52L90 20Z" fill="url(#copper)"/><ellipse cx="50" cy="20" rx="40" ry="10" fill="#8a4218"/><ellipse cx="50" cy="20" rx="34" ry="7" fill="#f6c08e" stroke-width="1.200"/>
-<path d="M30 21Q42 15 56 17" fill="none" stroke="#fff" stroke-opacity="0.7"/><path d="M24 36L29 51" fill="none" stroke="#fff" stroke-opacity="0.5"/>
-<path d="M64 38L68 46M58 42L60 48" fill="none" stroke="#6d3010" stroke-width="1.500"/>
-</g>
-</svg>

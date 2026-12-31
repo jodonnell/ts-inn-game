@@ -1,4 +1,4 @@
-import { RESCUED, type Danger, type TownMap, type TownThing } from "../place"
+import { type Danger, type TownMap, type TownThing } from "../place"
 import { middleOf } from "@/src/shared/sim/places"
 import type { Piece } from "./kinds"
 import { placeAt } from "./places"
@@ -7,7 +7,7 @@ import { isLow, openTown, pointOf, rectOf, wallsOf, type Town } from "./town"
 
 /*
  * A town as the loop of the nights wants it: see place.ts. Every door is open, as what
- * people at the inn speak of has to be found on any night.
+ * people at home speak of has to be found on any night.
  */
 
 const TILE = 3200
@@ -19,17 +19,15 @@ const dangerOf = (danger: number) => Math.min(4, Math.max(1, danger)) as Danger
 
 const wallsIn = ({ houses }: Plan): readonly TownThing[] =>
   houses.flatMap((house) =>
-    (house.isShut ? [house] : wallsOf(house)).map(
-      (piece: Piece & Readonly<{ glass?: true }>) => ({
-        ...{ ...rectOf(piece), kind: "wall" },
-        ...(piece.glass && { glass: true as const }),
-      }),
-    ),
+    wallsOf(house).map((piece: Piece & Readonly<{ glass?: true }>) => ({
+      ...{ ...rectOf(piece), kind: "wall" },
+      ...(piece.glass && { glass: true as const }),
+    })),
   )
 
 const buildingsIn = ({ houses }: Plan): TownMap["buildings"] =>
   houses
-    .filter(({ isShut, isRoof }) => !isShut && !isRoof)
+    .filter(({ isRoof }) => !isRoof)
     .map((house) => ({
       ...{ id: house.id, area: rectOf(house) },
       doorways: house.openings
@@ -55,7 +53,7 @@ export const playedOn = (
   plan: Plan,
 ): Readonly<{ map: TownMap; town: Town }> => {
   const town = openTown(plan)
-  const { id, places, always, whenNeeded } = plan
+  const { id, places, always } = plan
   const byId = new Map(
     town.things.map((thing) => [`${thing.kind} ${thing.x} ${thing.y}`, thing]),
   )
@@ -95,7 +93,6 @@ export const playedOn = (
         ...rectOf(thing),
         ...{ id, kind: thing.kind, worth: dangerOf(good) },
         ...(Object.hasOwn(always, id) && { always: always[id] }),
-        ...(Object.hasOwn(whenNeeded, id) && { whenNeeded: whenNeeded[id] }),
       }
     }),
     ...(pumps.length > 0 && { pumps }),
@@ -111,9 +108,6 @@ export const playedOn = (
     parts: places.map(({ id, area, danger }) => ({
       ...{ id, area: rectOf(area), danger: dangerOf(danger) },
     })),
-    people: Object.fromEntries(
-      RESCUED.map((who) => [who, pointOf(plan.people[who])]),
-    ) as TownMap["people"],
     home: { door: rectOf(plan.door), starts: town.arena.starts },
     lamps: town.things
       .filter(({ kind }) => kind === "lamp" || kind === "lotLamp")

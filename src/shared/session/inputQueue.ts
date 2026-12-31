@@ -17,7 +17,7 @@ const MOST_LATE_HOLD = STEPS_PER_SECOND
 const MOST_WAITING = 5
 const FEW_WAITING = 2
 /** No one who plays gets this far behind, so only the last of them are kept. */
-export const MOST_KEPT = 10 * STEPS_PER_SECOND
+const MOST_KEPT = 10 * STEPS_PER_SECOND
 /**
  * With some left over for so many steps in a row, one is skipped, unless they
  * walk: their own window would show them being put back for it.

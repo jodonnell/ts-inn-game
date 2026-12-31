@@ -1,6 +1,6 @@
 ---
 name: do-plan
-description: Work through the unchecked items of a plan in docs/ (such as docs/graphics-upgrade-plan.md) one at a time. Each item is built test first by an implementer subagent, checked by a separate reviewer subagent, fixed, verified and committed before moving on. Use when the user asks to continue, run or finish the plan.
+description: Work through the unchecked items of a plan in docs/ (such as docs/done/graphics-upgrade-plan.md) one at a time. Each item is built test first by an implementer subagent, checked by a separate reviewer subagent, fixed, verified and committed before moving on. Use when the user asks to continue, run or finish the plan.
 ---
 
 # do-plan
@@ -78,11 +78,11 @@ Questions for the user don't stop the run. Pick a sensible default, log the ques
 ## Implementer brief
 
 ```
-You're implementing item {N} of {plan path}, for an inn management game for one player or two online
+You're implementing item {N} of {plan path}, for a game for two online, a walker and a drone pilot
 (TypeScript + Vite, three.js, React). Repo: {repo path}. Work only there.
 
 Read first: AGENTS.md, ARCHITECTURE.md and the whole plan. For drawing, also read "Rules for every item" and
-"For later rounds, from the light" in docs/graphics-upgrade-plan.md. For anything that players see, read or hear, also read
+"For later rounds, from the light" in docs/done/graphics-upgrade-plan.md. For anything that players see, read or hear, also read
 docs/story.md, and do as "Leaving a clue" there says. Then read the existing code you'll build
 on before changing anything.
 
@@ -96,13 +96,13 @@ Rules:
   and say so instead of writing the code.
 - Do only this item. Don't start later items or rewrite working systems. Keep the change small enough
   to review as one atomic PR.
-- Keep the folder rules: src/sim is pure (no three.js, React, browser, network, Math.random or clock).
+- Keep the folder rules: the sim/ folders are pure (no three.js, React, browser, network, Math.random or clock).
   Never loosen the lint rules that enforce them.
 - No "the player" and no "active room" in the rules. Test every rule with two players in different
-  rooms, as well as one alone. The host checks every action; nothing may be doubled or lost.
+  places, as well as one with the helper. The host checks every action; nothing may be doubled or lost.
 - Speeds, reach and job times stay as they are unless the item says otherwise.
 - Write tests as "Writing tests" in AGENTS.md says: what happens, with places and times worked out from the
-  world or CONFIG, not written as numbers.
+  map or the numbers of the rules, not written as numbers.
 - Never use git stash (the stash is shared between worktrees).
 - Never weaken a test, lint rule or type check to make something pass.
 - Use npm. Before finishing, run `npm run prettier; npm run lint; npm run typecheck; npm run test:changed`,
@@ -123,8 +123,8 @@ check results.
 ## Reviewer brief
 
 ```
-You're reviewing uncommitted work for item {N} of {plan path}, for an inn management game for one player
-or two online (TypeScript + Vite). Repo: {repo path}.
+You're reviewing uncommitted work for item {N} of {plan path}, for a game for two online, a
+walker and a drone pilot (TypeScript + Vite). Repo: {repo path}.
 
 Read AGENTS.md, ARCHITECTURE.md and the plan, above all item {N}. Then review the change: `git status`, `git diff HEAD`,
 and read every new untracked file in full.
@@ -140,7 +140,7 @@ Check, in order of importance:
    where it matters. A test passes for the right reason, at the game's real speed. Tests that pin exact
    places or times a new floor plan would break. No test, lint rule or type check weakened.
 5. Folder rules: imports or logic in the wrong layer (always MUST-FIX).
-6. For drawing: the causes of hitches listed in docs/graphics-upgrade-plan.md.
+6. For drawing: the causes of hitches listed in docs/done/graphics-upgrade-plan.md.
 7. Against docs/story.md: words that never appear in the game, a clue that is too loud or there already, or one that
    isn't in its table.
 8. Only then: clarity and simplicity problems worth fixing now.

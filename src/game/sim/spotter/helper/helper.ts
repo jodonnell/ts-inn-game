@@ -41,7 +41,6 @@ export const createHelper = (id: string) => {
     },
   }
 }
-export type Helper = ReturnType<typeof createHelper>
 
 /** The helper has always eaten: what there is goes to those who live there. */
 export const withHelper = (state: SpotterState, id: string): SpotterState =>

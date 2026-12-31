@@ -2,7 +2,6 @@ import { roundsOf } from "@/src/outside/combat/sim/raid/kit"
 import { chance } from "@/src/outside/combat/sim/yard/chance"
 import { isArm } from "@/src/outside/town/sim/arming"
 import { REFUGE } from "@/src/outside/town/sim/map/refuge"
-import { armsIn } from "../people"
 import { whatIn } from "@/src/outside/town/sim/packing"
 import { beginStreet } from "@/src/outside/town/sim/stepStreet"
 import { mapOf } from "@/src/outside/town/sim/theMap"
@@ -20,13 +19,16 @@ export const goOutside = <S extends RefugeState>(state: S): S => {
   void [_, __]
   const { map, seed } = state.yard
   const { yard, night } = beginStreet(mapOf(map), {
-    ...{ step, owns: [], places: placesWith(refuge) },
+    ...{ step, places: placesWith(refuge) },
     seed: chance(seed, "trip", refuge.day, 2 ** 32),
     players: players.map(({ id }) => ({
-      ...{ id, meals: [], pack: refuge.pack },
+      ...{ id, pack: refuge.pack },
       ...(refuge.ate && { blue: { left: 1, most: 1 } }),
       ...(refuge.rounds && {
-        kept: { arms: armsIn(refuge.pack), rounds: refuge.rounds },
+        kept: {
+          arms: whatIn(refuge.pack).filter(isArm),
+          rounds: refuge.rounds,
+        },
       }),
     })),
   })
@@ -69,8 +71,8 @@ export const homeFrom = <S extends RefugeState>(
   ) as Refuge["people"]
   const { rounds: _, ...others } = refuge
   void _
-  // Where one goes out for longer, what it ran on is used up by now.
-  const isStill = refuge.wishes !== undefined && refuge.machine === "tonight"
+  // What it ran on is used up by now.
+  const isStill = refuge.machine === "tonight"
   return {
     ...state,
     yard: atHome(

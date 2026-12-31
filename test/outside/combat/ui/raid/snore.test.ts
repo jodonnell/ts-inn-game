@@ -29,5 +29,5 @@ it("goes in with a rattle, and out softer after a pause", () => {
 })
 
 it("is soft, with nothing sharp in it", () => {
-  expect(sharpnessOf(snore)).toBeLessThan(sharpnessOf(listenTo("squeak")))
+  expect(sharpnessOf(snore)).toBeLessThan(sharpnessOf(listenTo("clink")))
 })

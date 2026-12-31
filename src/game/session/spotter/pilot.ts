@@ -75,8 +75,8 @@ export const createPilot = (
   }
   return {
     update: base.update,
-    takeInput(told): PilotInput {
-      const { runs: _, interactPressed, ...input } = base.takeInput(told)
+    takeInput(): PilotInput {
+      const { runs: _, interactPressed, ...input } = base.takeInput()
       void _
       const by = climbing()
       const isRinging = (rings || interactPressed) && !isHeld()

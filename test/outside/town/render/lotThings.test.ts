@@ -4,9 +4,9 @@ import { createMason } from "@/src/outside/town/render/mason"
 import { putThing } from "@/src/outside/town/render/putThing"
 import type { Sign } from "@/src/outside/town/render/signs"
 import type { ThingKind } from "@/src/outside/town/sim/map/kinds"
-import { townOn } from "@/src/outside/town/sim/map/town"
+import { playedTownOf } from "@/src/outside/town/sim/theMap"
 
-const { things } = townOn(0)
+const { things } = playedTownOf()
 const built = (kind: ThingKind) => {
   const thing = things.find((each) => each.kind === kind)!
   const m = createMason()
@@ -33,24 +33,6 @@ describe.each(["booth", "stump", "dumpster"] as const)("the %s", (kind) => {
     expect(min.z).toBeGreaterThan(y - out)
     expect(max.z).toBeLessThan(y + depth + out)
     expect(shape.index!.count / 3).toBeGreaterThan(300)
-  })
-})
-
-describe.each(["arrowSign", "carvedSign"] as const)("the wooden %s", (kind) => {
-  it("can be read by night: large, light on dark, and with a lamp before it", () => {
-    const { written, lamps } = built(kind)
-    expect(lamps).toBeGreaterThan(0)
-    expect(written.length).toBeGreaterThan(1)
-    for (const { sign, high } of written) {
-      const lines = sign.text.en.split("|").length
-      expect(high / lines).toBeGreaterThan(0.28)
-      const light = (color: string) =>
-        [1, 3, 5].reduce(
-          (sum, at) => sum + parseInt(color.slice(at, at + 2), 16),
-          0,
-        )
-      expect(light(sign.ink)).toBeGreaterThan(2.5 * light(sign.board!))
-    }
   })
 })
 

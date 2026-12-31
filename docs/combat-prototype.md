@@ -5,11 +5,8 @@ managers have a pistol and a roll. It is there to find out whether that is fun, 
 
 ## How to try it
 
-- `npm run dev`, then open `/?event=yard`. "Play alone" begins the fight. For two on one computer, open
-  `/?event=yard&seat=1` and `/?event=yard&seat=2` in two windows.
-- For two on two computers, both open the address of the same dev server (`npm run dev -- --host`) with `?event=yard`,
-  one hosts, and the other joins with the code. In every build the address works, also in the one for players.
-- Nothing of it is ever saved. A saved game stays as it is, and isn't offered at that address, or Enter would lead there.
+The yard can't be opened any more. What it found out about a fight goes on in the street: see [raid.md](raid.md). Its rules and its
+numbers are still those that the street's are made of, so the tests of the combat still play it.
 
 |             | Keyboard and mouse  | Gamepad                                                   |
 | ----------- | ------------------- | --------------------------------------------------------- |
@@ -112,18 +109,13 @@ The names of these may differ between versions of Steam. Some players write that
 **Through Electron, added to Steam** as a game that isn't from Steam ("Add a Non-Steam Game"), it would have a layout of
 its own, apart from the desktop's, for as long as it runs. Valve writes that on Windows Steam's overlay shows games an Xbox
 controller. Electron reads gamepads as Chrome does, so it should see that one, but it has to be tried: the overlay and
-Electron don't always go together. `electron/main.js` would need the address with `?event=yard`, as it opens the plain one.
+Electron don't always go together.
 
 ## Where it is
 
 - `src/outside/combat/sim/yard/`: the rules. An arena is data: its size, what stands in it, where one begins, its waves.
 - `src/outside/combat/session/`: the controls, and what a guest foresees.
 - `src/outside/combat/render/yard/`: the picture. `src/outside/combat/ui/yard/`: hearts, words, sounds.
-- Hooks in what is shared: the first line of `tick`, `yard?` in the state and `fight?` in the input with their checks,
-  `prediction.ts` and `guestGame.ts` (foreseeing), `newGame.ts` and `App.tsx` (showing).
-
-To throw it away, delete the four folders, their tests, `scripts/make-yard.mjs`, `assets/sfx/yard-*` and `e2e/outside/yard.spec.ts`, and
-follow the type checker through the hooks.
 
 ## What isn't there
 

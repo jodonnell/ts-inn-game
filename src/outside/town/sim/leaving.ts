@@ -1,23 +1,12 @@
 import { isUp } from "@/src/outside/combat/sim/yard/fighters"
 import { farBetween } from "@/src/outside/combat/sim/yard/geometry"
 import { middleOf } from "@/src/shared/sim/places"
-import { hasFuel } from "./firstTrip"
 import { NIGHT } from "./numbers"
-import type { Freed, Night } from "./state"
+import type { Night } from "./state"
 import type { Street } from "./stepStreet"
-import { followersIn } from "./stray"
 import type { TownMap } from "./place"
 
-/* Through the inn's door out of the street. What comes of it is not known here. */
-
-/** Whether somebody who goes with one is so near that they come in too. */
-export const comesIn = <T extends Freed>(
-  { home }: TownMap,
-  freed: T | undefined,
-): freed is T =>
-  freed !== undefined &&
-  (freed.does === "follows" || freed.does === "ducks") &&
-  farBetween(freed, home.starts[0]) <= NIGHT.freed.home
+/* Through the door of home out of the street. What comes of it is not known here. */
 
 export const isInDoor = (
   { door }: TownMap["home"],
@@ -43,41 +32,12 @@ type Leaving = Readonly<{
 }>
 
 /**
- * The first trip is over for all as soon as somebody is in with the fuel, and never without it.
- * Who lies there is waited for, as they get up again by themselves, and would lose what they have.
- */
-const leavingFirst = (
-  { home }: TownMap,
-  { yard: { fighters }, night }: Street,
-): Leaving => {
-  const isLying = Object.values(fighters).some(
-    ({ away, down }) => !away && down,
-  )
-  const all = Object.keys(fighters)
-  const inDoor = all.filter(
-    (id) =>
-      !isLying &&
-      isUp(fighters[id]) &&
-      isInDoor(home, fighters[id]) &&
-      hasFuel(night, id),
-  )
-  const leaves = Object.fromEntries(
-    inDoor.map((id) => [id, (night.leaves[id] ?? 0) + 1]),
-  )
-  const goesIn = Object.values(leaves).some((each) => each >= NIGHT.goesIn)
-  return { night: { leaves }, goIn: goesIn ? all : [] }
-}
-
-/**
  * For how many steps now each has stood in the door, and who goes in: at once, and only after
  * a while if that leaves somebody behind whom nobody is with then.
  */
 export const stepLeaving = (map: TownMap, { yard, night }: Street): Leaving => {
-  if (night.first) return leavingFirst(map, { yard, night })
   const { fighters } = yard
-  const isLeft =
-    Object.values(fighters).some(({ away, down }) => !away && down) ||
-    followersIn(night).some((each) => !comesIn(map, each))
+  const isLeft = Object.values(fighters).some(({ away, down }) => !away && down)
   const goIn: string[] = []
   const leaves: Record<string, number> = {}
   for (const [id, fighter] of Object.entries(fighters)) {

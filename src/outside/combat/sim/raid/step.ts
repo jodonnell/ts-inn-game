@@ -19,7 +19,7 @@ export const RAID_YARD: Numbers = {
   },
 }
 
-/** The same numbers while there is a surge: see surge.ts in shared/sim. */
+/** The same numbers while there is a surge, in which all of them are on edge. */
 export const withSurge = (numbers: Numbers): Numbers => ({
   ...numbers,
   edge: RAID.surge,

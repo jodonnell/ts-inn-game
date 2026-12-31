@@ -29,7 +29,6 @@ export const createRaidView = (arena: Arena) => {
     shine: fog.shine,
     /** Until it is lightened again nothing is darker for not being seen. */
     showAll: fog.showAll,
-    keepWithin: fog.keepWithin,
     isInSight: fog.isInSight,
     /** How much is to be seen of somebody at this place, from 0 to 1. */
     shown: (id: string, place: Point) =>

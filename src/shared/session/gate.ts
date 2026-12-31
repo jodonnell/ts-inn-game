@@ -11,11 +11,10 @@ export const createGate = (source: InputSource) => {
     update() {
       if (!isShut) source.update()
     },
-    takeInput: (told) => (isShut ? NO_INPUT : source.takeInput(told)),
+    takeInput: () => (isShut ? NO_INPUT : source.takeInput()),
     release() {
       if (!isShut) source.release()
     },
-    isFastForward: () => !isShut && (source.isFastForward?.() ?? false),
   }
   return {
     /** What to give to the game. */
@@ -28,4 +27,3 @@ export const createGate = (source: InputSource) => {
     },
   }
 }
-export type Gate = ReturnType<typeof createGate>

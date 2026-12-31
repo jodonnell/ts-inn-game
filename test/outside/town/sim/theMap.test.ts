@@ -5,10 +5,10 @@ import { TILE } from "@/src/outside/town/sim/place"
 import { mapOf, TOWN } from "@/src/outside/town/sim/theMap"
 import { YARD } from "@/src/outside/combat/sim/yard/numbers"
 
-/* What has to be so of whichever map of the town is used: see docs/town-plan.md. */
+/* What has to be so of whichever map of the town is used: see docs/done/town-plan.md. */
 
-describe.each([undefined, "old", "refuge"] as const)("the map (%s)", (map) => {
-  const { size, things, spots, dens, people, home, cars } = mapOf(map)
+describe.each([undefined, "refuge"] as const)("the map (%s)", (map) => {
+  const { size, things, spots, dens, home, cars } = mapOf(map)
   const [wide, deep] = [size.width / TILE, size.height / TILE]
 
   const isIn = ({ x, y }: Point, area: Rect, around = 0) =>
@@ -73,8 +73,8 @@ describe.each([undefined, "old", "refuge"] as const)("the map (%s)", (map) => {
       ).toBe(true)
   })
 
-  it("has a way to all who wait, and from every den", () => {
-    for (const at of [...Object.values(people), ...dens])
+  it("has a way from every den", () => {
+    for (const at of dens)
       expect(
         walked.some((to) => Math.hypot(to.x - at.x, to.y - at.y) < TILE),
         JSON.stringify(at),
@@ -98,8 +98,6 @@ describe.each([undefined, "old", "refuge"] as const)("the map (%s)", (map) => {
   it.skipIf(map === "refuge")("has what somebody at the inn needs", () => {
     const always = spots.flatMap((spot) => spot.always ?? [])
     expect(always).toEqual(expect.arrayContaining(["flour", "trophy"]))
-    const needed = spots.flatMap((spot) => spot.whenNeeded ?? [])
-    expect(needed).toEqual(["medicine"])
   })
 
   it("begins before the inn's door, with nobody near", () => {

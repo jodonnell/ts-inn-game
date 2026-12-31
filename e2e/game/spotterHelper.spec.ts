@@ -106,13 +106,9 @@ test("nothing is written over it that one has fallen", async ({ page }) => {
   await expect(page.getByText("The diner is open.")).toHaveCount(0)
 })
 
-test("it is what the plain address opens, with a way to the inn", async ({
-  page,
-}) => {
+test("it is what the plain address opens", async ({ page }) => {
   await page.goto("/")
   await expect(
     page.getByRole("link", { name: "Play alone, with a helper" }),
   ).toBeVisible()
-  await page.getByRole("link", { name: "The inn" }).click()
-  await expect(page.getByRole("button", { name: "Play alone" })).toBeVisible()
 })

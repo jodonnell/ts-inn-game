@@ -1,7 +1,7 @@
 import { isRounds } from "@/src/outside/combat/sim/raid/check"
 import { TURN } from "@/src/outside/combat/sim/yard/geometry"
 import { isPackIn } from "@/src/outside/town/sim/check"
-import { MADE_ROUNDS, placesIn } from "@/src/outside/town/sim/gives"
+import { MADE_ROUNDS, PLACES } from "@/src/outside/town/sim/gives"
 import {
   isBoolean,
   isId,
@@ -24,13 +24,13 @@ import type { Bag, Person, Refuge, Talk, Thing, Topic } from "./state"
 const isMany = whole(0, 1000)
 const isTopic = keyOf<Topic>({ way: 0, self: 0, others: 0 })
 const isThing = keyOf<Thing>({
-  ...{ food: 0, bowl: 0, medicine: 0, battery: 0 },
+  ...{ food: 0, medicine: 0, battery: 0 },
   ...{ metal: 0, fuel: 0, wood: 0, treat: 0 },
 })
 const isPerson = recordOf<Person>({
   ...{ x: whole(0, 1e7), y: whole(0, 1e7), faces: whole(0, TURN - 1) },
-  ...{ alive: isBoolean, trust: whole(-1000, 1000), fed: maybe(isTrue) },
-  ...{ hungry: whole(0, TRIPS), asked: listOf(isTopic), met: maybe(isStep) },
+  ...{ alive: isBoolean },
+  ...{ asked: listOf(isTopic), met: maybe(isStep) },
   got: listOf(isThing),
 })
 
@@ -64,22 +64,20 @@ export const isRefuge: Is<Refuge> = recordOf<Refuge>({
     ...{ leaving: 0, out: 0, evening: 0, morning: 0, over: 0 },
   }),
   bag: recordOf<Bag>({
-    ...{ food: isMany, bowl: isMany, medicine: isMany, battery: isMany },
+    ...{ food: isMany, medicine: isMany, battery: isMany },
     ...{ metal: isMany, fuel: isMany, wood: isMany, treat: isMany },
   }),
   people: recordOf<Refuge["people"]>({
     ...{ mother: isPerson, son: isPerson, mechanic: isPerson, cook: isPerson },
   }),
-  ...{ ate: isBoolean, dosed: maybe(isTrue), warm: maybe(isTrue) },
-  wasWarm: maybe(isTrue),
+  ...{ ate: isBoolean, dosed: maybe(isTrue) },
   hand: keyOf<Refuge["hand"]>({ bad: 0, well: 0 }),
   machine: keyOf<Refuge["machine"]>({ dead: 0, tonight: 0, mended: 0 }),
-  ...{ knowsWay: maybe(isTrue), promised: maybe(isTrue) },
-  ...{ lied: maybe(isTrue), fell: maybe(isTrue) },
+  ...{ fell: maybe(isTrue) },
   ...{ talk: maybe(isTalk), shot: maybe(isShot) },
   report: listOf(isId),
   // As much as it can ever hold
-  pack: isPackIn(placesIn(["backpack"])),
-  ...{ rounds: maybe(isRounds), made: maybe(isMade) },
-  wishes: maybe(isWishes),
+  pack: isPackIn(PLACES.more),
+  ...{ rounds: maybe(isRounds), made: isMade },
+  wishes: isWishes,
 })

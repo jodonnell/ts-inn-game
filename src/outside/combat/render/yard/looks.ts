@@ -30,10 +30,6 @@ export type Looks = Readonly<{
   managers: () => BufferGeometry[]
   /** Those who are against them. They come in their dressing gowns. */
   guests: readonly Pick<Look, "head" | "top">[]
-  /** Whom one can free out there, by who they are. */
-  freed: Readonly<Record<string, Look>>
-  /** What each guest of the inn looks like who may sit out there, by their look from 1 on. */
-  strays: readonly Look[]
   /** A piece of luggage without a tag. */
   luggage: (kind: "suitcase" | "holdall", area: Area) => BufferGeometry
 }>

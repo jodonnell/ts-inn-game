@@ -29,38 +29,19 @@ export type GroundKind =
 
 export type PlaceId =
   | "inn"
-  | "innStreet"
   | "highway"
   | "westWoods"
   | "eastWoods"
-  | "square"
-  | "bakery"
-  | "chemist"
-  | "wash"
-  | "undertaker"
-  | "hardware"
-  | "church"
   | "cemetery"
   | "park"
-  | "lido"
-  | "petrol"
-  | "school"
-  | "cinema"
-  | "station"
   | "fair"
-  | "hotel"
-  | "longStreet"
-  | "row"
   | "lane"
-  | "fairLane"
-  | "churchLane"
-  | "avenue"
   /** Of the town in the woods */
   | ("ambulance" | "loggers" | "bunkhouse")
   | ("millRoad" | "pumps" | "scrapyard" | "forest" | "camp" | "gasStation")
   | ("diner" | "dinerKitchen" | "dinerAlley" | "dinerLot" | "workshop")
 
-/** From nothing to fear, at the inn's door, to the Grand Hotel. */
+/** From nothing to fear, at the inn's door, on. */
 export type Danger = 0 | 1 | 2 | 3 | 4
 
 export type Place = Readonly<{
@@ -90,32 +71,11 @@ export type InnerWall = Readonly<{
 }>
 
 export type HouseId =
-  | "boardingHouse"
-  | "bakery"
-  | "chemist"
-  | "wash"
-  | "hardware"
-  | "church"
-  | "school"
-  | "cinema"
-  | "petrol"
-  | "station"
-  | "hotel"
-  | "undertaker"
-  | "narrowHouse"
-  | "schoolHouse"
-  | "greenHouse"
-  | "pinkHouse"
-  | "northVilla"
-  | "southVilla"
-  /** Of the town along the highway */
-  | ("diner" | "gasStation" | "canopy" | "workshop" | "bunkhouse")
+  "diner" | "gasStation" | "canopy" | "workshop" | "bunkhouse"
 
 export type House = Piece &
   Readonly<{
     id: HouseId
-    /** Nobody gets in. */
-    isShut?: true
     /** It is only a roof on posts. */
     isRoof?: true
     openings: readonly Opening[]
@@ -126,20 +86,12 @@ export type House = Piece &
 /** What stands about. Those in `LOW` are shot over, and stop only who walks. */
 export const LOW = [
   ...(["stump", "log"] as const),
-  ...(["bench", "bin", "hedge", "fence", "railing", "lowWall"] as const),
-  ...(["fountain", "longTable", "suitcases", "gravestone", "tomb"] as const),
-  ...(["lounger", "pool", "neonSign", "flowerbed", "pew", "seats"] as const),
-  ...(["table", "bed", "sofa", "sack", "barrow", "hole", "rails"] as const),
+  ...(["bench", "bin", "fence", "lowWall"] as const),
+  ...(["longTable", "suitcases", "gravestone", "tomb"] as const),
+  ...(["neonSign", "flowerbed"] as const),
+  ...(["table", "sofa", "sack", "barrow", "hole"] as const),
   ...(["seesaw", "sandpit", "roundabout", "tyres", "cot"] as const),
-  ...([
-    "basket",
-    "trolley",
-    "pram",
-    "coffin",
-    "pump",
-    "musicStands",
-    "picnic",
-  ] as const),
+  ...(["trolley", "pram", "picnic"] as const),
   // Of the town along the highway
   ...(["lunchCounter", "pies", "hatch", "prep", "boothTable"] as const),
   ...(["shopCounter", "lift", "iceBox", "barrier"] as const),
@@ -149,39 +101,22 @@ export const LOW = [
 ] as const
 export const TALL = [
   ...(["lamp", "tree", "postbox", "booth", "kiosk", "car", "van"] as const),
-  ...(["bus", "train", "crates", "barrels", "stall", "statue"] as const),
+  ...(["bus", "crates", "barrels", "stall", "statue"] as const),
   ...([
     "woods",
     "pine",
     "pole",
     "lotLamp",
-    "shed",
     "mausoleum",
     "post",
-    "pillar",
     "slide",
   ] as const),
-  ...([
-    "wheel",
-    "carousel",
-    "tent",
-    "campTent",
-    "caravan",
-    "swingboat",
-  ] as const),
-  ...(["counter", "shelf", "oven", "washer", "dryer", "desk"] as const),
-  ...(["altar", "organ", "font", "bookcase", "piano", "wardrobe"] as const),
-  ...(["reception", "stairs", "machine", "popcorn", "screen"] as const),
-  ...(["ladder", "boards", "barricade", "ticketGate", "board"] as const),
-  ...([
-    "cupboard",
-    "fridge",
-    "till",
-    "generator",
-    "deckchairHouse",
-    "bandstandPost",
-    "cage",
-  ] as const),
+  ...(["carousel", "tent", "campTent", "caravan", "swingboat"] as const),
+  ...(["shelf", "oven"] as const),
+  ...(["piano", "wardrobe"] as const),
+  ...(["machine"] as const),
+  ...(["barricade"] as const),
+  ...(["cupboard", "fridge", "till", "generator"] as const),
   // Of the town along the highway
   ...(["boothBack", "jukebox", "grill", "workbench", "dumpster"] as const),
   ...(["fuelPump", "canopyPost", "dinerSign", "priceSign"] as const),
@@ -195,11 +130,3 @@ export type ThingKind = (typeof LOW)[number] | (typeof TALL)[number]
 
 /** Something that stands there, and which way its front looks. */
 export type TownThing = Piece & Readonly<{ kind: ThingKind; faces: Side }>
-
-/** A door or a way that is shut on some nights only. */
-export type Bar = Readonly<{
-  id: string
-  thing: TownThing
-  /** Of those with the same, at most one is shut in a night. */
-  either: string
-}>

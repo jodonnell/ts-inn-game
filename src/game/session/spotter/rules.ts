@@ -12,7 +12,6 @@ import { foreseeRound } from "./walkForesight"
 
 export const spotterRules: Rules<SpotterState> = {
   ...{ begin: beginSpotter, tick: tickSpotter, stateOf, input: FLYING },
-  askedOf: () => null,
   isChoice: (choice) =>
     isSearchChoice(choice) ||
     isAnswer(choice) ||

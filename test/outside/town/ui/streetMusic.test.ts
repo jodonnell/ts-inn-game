@@ -128,19 +128,6 @@ it("sinks while it is hushed, but not away, and comes back", async () => {
   expect(loudOf("break")).toBeCloseTo(usual)
 })
 
-it("goes by how loud the player wants music, also before it plays", async () => {
-  await follow(NOTHING)
-  const usual = loudOf("dread")
-  music.setVolume(0.5)
-  expect(loudOf("dread")).toBeCloseTo(usual / 2)
-  music.dispose()
-  audio = new FakeAudio()
-  music = open()
-  music.setVolume(0)
-  await follow(NOTHING)
-  expect(loudOf("dread")).toBe(0)
-})
-
 it("stops while the game stands still, and goes on from there", async () => {
   await follow(NOTHING)
   const [{ offset }] = going()

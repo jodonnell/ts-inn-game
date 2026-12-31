@@ -31,7 +31,7 @@ const passed = ({ conclusion }: Readonly<{ conclusion: string | null }>) =>
   conclusion === "success"
 
 /**
- * By what ran, as that step says. The names of the jobs are the same for the inn's tests alone,
+ * By what ran, as that step says. The names of the jobs are the same for the outside's tests alone,
  * and a run that was itself skipped passes too.
  */
 const ranAll = (jobs: readonly Job[]) =>

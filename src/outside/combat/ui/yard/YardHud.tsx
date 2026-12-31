@@ -9,7 +9,6 @@ import {
 } from "react"
 import type { YardPicture } from "@/src/outside/combat/render/yard/picture"
 import type { MenuControls } from "@/src/shared/session/devices"
-import type { FriendNews } from "@/src/shared/session/room"
 import type { Yard } from "@/src/outside/combat/sim/yard/state"
 import { YARD } from "@/src/outside/combat/sim/yard/numbers"
 import {
@@ -24,7 +23,6 @@ import { Hotbar } from "../raid/Hotbar"
 import { RaidSigns } from "../raid/RaidSigns"
 import { raidSayingIn } from "../raid/saying"
 import type { MenuWords } from "@/src/shared/ui/menuWords"
-import type { Locale } from "@/src/shared/ui/locale"
 import { Bar, Over, type YardPictures } from "./Over"
 import { sayingIn, yardHudOf, type Saying, type YardHudState } from "./hud"
 import { LINES, YARD_WORDS, type LineKind } from "./yardWords"
@@ -36,8 +34,6 @@ export type YardPlaying = Readonly<{
   playerId: string
   pictures: YardPictures
   controls: MenuControls
-  friend?: string | null
-  news?: FriendNews | null
   menu?: GameMenuOptions
 }>
 
@@ -81,28 +77,24 @@ const SHOUTED: Partial<Record<LineKind, string>> = {
 }
 
 type YardHudProps = Readonly<{
-  locale: Locale
   words: MenuWords
   playing: YardPlaying
   /** Shows what there is besides the fight, in the street. */
   street?: (() => ReactNode) | null
   /** What is under the hearts, for one who carries something */
   carried?: ReactNode
-  isLost?: boolean
   onMenu?: (isOpen: boolean) => void
 }>
 
 /** Everything over a fight: hearts, rounds, what the guests mumble, and what to do. */
 export const YardHud = ({
-  locale,
   words,
-  playing: { playerId, pictures, controls, friend, menu },
+  playing: { playerId, pictures, controls, menu },
   street = null,
   carried,
-  isLost = false,
   onMenu,
 }: YardHudProps) => {
-  const text = YARD_WORDS[locale]
+  const text = YARD_WORDS
   const getShown = useMemo(
     () => createShown(pictures, playerId),
     [pictures, playerId],
@@ -162,7 +154,7 @@ export const YardHud = ({
           {carried}
           {hud.friend && (
             <span className="yard-friend framed-sign">
-              {friend || text.friend}{" "}
+              {text.friend}{" "}
               <Hearts
                 {...{ left: hud.friend.hearts, most: hud.friend.most }}
                 blue={hud.friend.blue}
@@ -177,7 +169,7 @@ export const YardHud = ({
             </span>
           )}
         </div>
-        {hands && <Hotbar {...{ locale, hands }} isLoading={hud.isLoading} />}
+        {hands && <Hotbar hands={hands} isLoading={hud.isLoading} />}
         {menu && (
           <button
             type="button"
@@ -197,7 +189,7 @@ export const YardHud = ({
             </div>
           </div>
         )}
-        {hands && <RaidSigns {...{ pictures, playerId, locale }} />}
+        {hands && <RaidSigns {...{ pictures, playerId }} />}
         {shown.saying.map(({ id, kind, line }) => (
           <Over
             key={`${id} ${kind} ${line}`}
@@ -205,9 +197,7 @@ export const YardHud = ({
             // Out there the sign of what they are at is right over them.
             up={kind === "last" ? 3 : hands ? 2.6 : 1.75}
           >
-            <p className={SHOUTED[kind] ?? "yard-line"}>
-              {LINES[locale][kind][line]}
-            </p>
+            <p className={SHOUTED[kind] ?? "yard-line"}>{LINES[kind][line]}</p>
           </Over>
         ))}
         <Over {...{ pictures, id: playerId }} up={1.6}>
@@ -270,7 +260,7 @@ export const YardHud = ({
         )}
       </div>
       {menu && isOpen && (
-        <GameMenu {...{ words, controls, menu, isLost }} onClose={close} />
+        <GameMenu {...{ words, controls, menu }} onClose={close} />
       )}
     </>
   )

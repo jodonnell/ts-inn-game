@@ -5,5 +5,5 @@
     "lib": ["ESNext"],
     "types": []
   },
-  "include": ["src/sim", "src/shared/sim", "src/outside/*/sim", "src/game/sim"]
+  "include": ["src/shared/sim", "src/outside/*/sim", "src/game/sim"]
 }

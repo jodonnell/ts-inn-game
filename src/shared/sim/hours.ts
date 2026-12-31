@@ -1,6 +1,6 @@
 /*
  * What time of the day it is when, in minutes after midnight, for all: for the light of the sky
- * outside, for what is seen of it through the windows of the inn, and for the rules. In between it goes
+ * outside, and for the rules. In between it goes
  * over from one to the next. What each looks like is up to who draws it.
  */
 

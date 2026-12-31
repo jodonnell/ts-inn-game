@@ -1,18 +1,11 @@
 import { describe, expect, it } from "vitest"
 import { locked } from "@/locked"
 import { TOWN } from "@/src/outside/town/sim/theMap"
-import { CONFIG } from "@/src/sim/config"
-import { innWorld } from "@/src/sim/rooms"
+import { HUNT } from "@/src/game/sim/spotter/numbers"
 
 describe("what the rules go by, in tests", () => {
   it("can't be changed by one test for the next", () => {
-    for (const shared of [
-      CONFIG,
-      CONFIG.bedtime,
-      innWorld,
-      innWorld.rooms,
-      TOWN,
-    ])
+    for (const shared of [HUNT, TOWN, TOWN.things])
       expect(() => Object.assign(shared, { changed: true })).toThrow(TypeError)
   })
 })

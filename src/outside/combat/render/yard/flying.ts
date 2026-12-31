@@ -15,7 +15,7 @@ import {
   type BufferGeometry,
   type Material,
 } from "three"
-import { cameOutOf } from "@/src/outside/combat/sim/raid/betters"
+import { numbersOf } from "@/src/outside/combat/sim/raid/weapons"
 import { isSpitting } from "@/src/outside/combat/sim/yard/foes"
 import type { Arena } from "@/src/outside/combat/sim/yard/arena"
 import {
@@ -23,7 +23,7 @@ import {
   meetsCircle,
   TURN,
 } from "@/src/outside/combat/sim/yard/geometry"
-import { YARD, type Numbers } from "@/src/outside/combat/sim/yard/numbers"
+import { YARD } from "@/src/outside/combat/sim/yard/numbers"
 import { flownTo } from "@/src/outside/combat/sim/yard/shots"
 import { spitAt } from "@/src/outside/combat/sim/yard/spits"
 import type { Foe, Shot, Yard } from "@/src/outside/combat/sim/yard/state"
@@ -46,7 +46,7 @@ const angleOf = (way: number) => (way / TURN) * 2 * Math.PI
 const UP = new Vector3(0, 1, 0)
 
 /** How far a shot has flown at a moment, or null once there is nothing to be seen of it. */
-export const shotFar = (
+const shotFar = (
   arena: Arena,
   shot: Shot,
   foes: readonly Foe[],
@@ -55,7 +55,7 @@ export const shotFar = (
   now: number,
 ): number | null => {
   const { speed } = YARD.pistol
-  const { range } = cameOutOf(shot)
+  const { range } = numbersOf(shot.arm ?? "pistol")
   const flown = Math.max(0, now - shot.since) * speed
   if (shot.over) return flown < shot.over.far ? flown : null
   const known = Math.max(0, step - shot.since) * speed
@@ -310,13 +310,11 @@ export const createFlying = (
     yard: Yard,
     now: number,
     at: (id: string, foe: Foe) => Spot,
-    /** Those that the rules go by there. */
-    { foes }: Pick<Numbers, "foes"> = YARD,
   ) => {
     let i = 0
     for (const id in yard.foes) {
       const foe = yard.foes[id]
-      const kind = foes[foe.kind]
+      const kind = YARD.foes[foe.kind]
       if (foe.does === "warns" && foe.kind === "glazed" && i < MOST.lanes) {
         const { x, y } = at(id, foe)
         const { warns, fixed } = kind

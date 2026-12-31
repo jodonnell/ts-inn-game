@@ -1,4 +1,4 @@
-import { MADE_ROUNDS, placesIn } from "@/src/outside/town/sim/gives"
+import { MADE_ROUNDS, PLACES } from "@/src/outside/town/sim/gives"
 import type { Bag, Refuge, Thing } from "./state"
 
 /*
@@ -9,7 +9,7 @@ import type { Bag, Refuge, Thing } from "./state"
  */
 
 /** What is made once and stays, */
-export const LASTING = ["aerial", "frame", "vest"] as const
+const LASTING = ["aerial", "frame", "vest"] as const
 export type LastingId = (typeof LASTING)[number]
 /** and what is used up. */
 export type MakeId = LastingId | "rounds" | "smoke"
@@ -56,7 +56,7 @@ export const makesAt = (
   { made, phase }: Pick<Refuge, "made" | "phase">,
   at: string,
 ): readonly MakeId[] =>
-  made && phase === "leaving"
+  phase === "leaving"
     ? MAKE_IDS.filter(
         (id) =>
           MAKES[id].at === at && !(isLasting(id) && made.owns.includes(id)),
@@ -72,7 +72,7 @@ export const canMake = (
   id: MakeId,
 ): boolean => {
   const { gives, most } = MADE_ROUNDS.cartridges
-  if (!made || (id === "rounds" && made.rounds + gives > most)) return false
+  if (id === "rounds" && made.rounds + gives > most) return false
   if (id === "smoke" && made.smokes >= MOST_SMOKES) return false
   return costsOf(id).every(([what, many]) => bag[what] >= many)
 }
@@ -80,7 +80,7 @@ export const canMake = (
 /** With that made, or the very same if it can't be. */
 export const withMade = (refuge: Refuge, id: MakeId): Refuge => {
   const { bag, made } = refuge
-  if (!made || !canMake(refuge, id)) return refuge
+  if (!canMake(refuge, id)) return refuge
   const left = { ...bag }
   for (const [what, many] of costsOf(id)) left[what] -= many
   return {
@@ -94,8 +94,8 @@ export const withMade = (refuge: Refuge, id: MakeId): Refuge => {
 }
 
 export const hasMade = ({ made }: Pick<Refuge, "made">, id: LastingId) =>
-  made?.owns.includes(id) ?? false
+  made.owns.includes(id)
 
 /** How much the backpack holds. */
 export const placesWith = (refuge: Pick<Refuge, "made">): number =>
-  placesIn(hasMade(refuge, "frame") ? ["backpack"] : [])
+  PLACES[hasMade(refuge, "frame") ? "more" : "usual"]

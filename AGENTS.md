@@ -3,17 +3,14 @@
 ## Repository expectations
 
 - While working, run only the tests a change affects: `npm run test:changed` (those that import what is
-  changed and not yet committed) or `npm run test:related -- src/sim/jobs.ts` (those that import these
-  files). For browser tests, run only the specs that cover what changed: `npm run test:e2e:only -- e2e/lobby.spec.ts`.
-- The code is in areas, and lint refuses an import over a border: the inn (`src/sim`, `src/ui` and so on), what is outside
-  (`src/outside/combat` and `src/outside/town`), what they share (`src/shared`), and the game on top (`src/game`,
-  `src/newGame.ts`), which alone knows both. See `docs/areas.md`. A change of the inn runs no test of the outside with
-  the commands above, nor the other way round. If it does, an import is wrong. Tests are in the same areas:
-  `test/outside/`, `test/shared/`, `test/game/`, and else the inn's.
-- To run all of one side, with the tests of the game on top: `npm run test:inn` or `npm run test:outside`, and in the
-  browser `npm run test:e2e:inn` or `npm run test:e2e:outside`.
-  Of these only the ones that draw: `npm run test:e2e:inn:draws` or `npm run test:e2e:outside:draws`. `npm run test:e2e:draws`
-  runs all that draw, and is part of a deploy.
+  changed and not yet committed) or `npm run test:related -- src/game/sim/refuge/wishes.ts` (those that import these
+  files). For browser tests, run only the specs that cover what changed: `npm run test:e2e:only -- e2e/game/spotter.spec.ts`.
+- The code is in areas, and lint refuses an import over a border: what is outside (`src/outside/combat` and
+  `src/outside/town`), what all share (`src/shared`), and the game on top (`src/game`, `src/render`, `src/spotterGame.ts`), which
+  alone knows all of it. See `docs/areas.md`. Tests are in the same areas: `test/outside/`, `test/shared/`, `test/game/` and
+  `test/render/`.
+- To run all tests of the outside, with those of the game on top: `npm run test:outside`. In the browser
+  `npm run test:e2e:draws` runs only those that draw, and is part of a deploy.
 - GitHub does the checking in place of this computer, wherever it can. Here run only the tests that you need while you
   write, and those that draw, which GitHub can't. Leave lint, type checks and unit tests to it: run
   `npm run prettier`, commit, push the branch, and have `scripts/github/wait.sh` wait for it in the background while you
@@ -26,7 +23,7 @@
   runs only if you run it: before a merge into `main`, run the specs that cover what changed, also those that draw. A spec
   that fails now and then has a race in it to be fixed: don't just rerun it.
 - Tests, lint and type checks wait for their turn over all worktrees, in two lines: one for whole suites
-  (`npm run test`, `npm run test:e2e`, and the parts of them such as `test:inn`, `test:e2e:draws` and `:undrawn`), one for the smaller runs, lint and type
+  (`npm run test`, `npm run test:e2e`, and the parts of them such as `test:outside`, `test:e2e:draws` and `:undrawn`), one for the smaller runs, lint and type
   checks. Give them all a timeout of 10 minutes or run them in the background, and don't stop one that says it is waiting.
 - Always run them with these npm scripts. Don't call `vitest`, `playwright`, `eslint` or `tsc` directly, split a suite
   into parts that run side by side, or raise the number of workers: that goes around the lines, overloads the
@@ -76,8 +73,8 @@ better than a forced one, and nothing is built just for the story.
 GitHub runs lint, type checks and the unit tests for each push to any branch but `deploy` (`.github/workflows/tests.yml`).
 The browser tests run there only when asked for, and those that draw only here, as its machines have no graphics card.
 
-It runs only the inn's tests if a branch changes only the inn, and only the outside's if it changes only that, both with
-those of the game on top. For all else, and in any doubt, it runs all unit tests (`scripts/github/parts.ts`). A branch is
+It leaves the tests of what all share alone if a branch changes only the outside, and runs those of the outside with those of
+the game on top. For all else, and in any doubt, it runs all unit tests (`scripts/github/parts.ts`). A branch is
 compared with `main`, or with `combat` if it was made from that. `main` and `combat` themselves always run all of those.
 "All passed" fails unless all that was chosen ran.
 
@@ -143,26 +140,19 @@ user plays, new ones go to the cloud. This was tried on 2026-12-25 with Claude C
 
 ## Writing tests
 
-The inn keeps growing, so tests should keep passing when rooms move or are added, and fail only when a rule breaks.
+The town and the diner keep changing, so tests should keep passing when things move or are added, and fail only when a rule breaks.
 
-- Test what happens, not the numbers it happens at. "The guest reaches room 2 and stays" survives a new floor
-  plan; "the guest is at (12800, 41600) at step 412" does not.
-- When a test needs a place or a time, work it out from the world or `CONFIG` (a room's marker, a door, a job's
-  length), never as a number written in the test.
-- Building the inn in 3D is slow. Build it once per file and share it between the tests that only look, rather
-  than calling `createInnScene` in each test.
-- A test that shows many pictures in a row looks only for what it asks about in each, with `finderIn` and `boxAround`
-  (`test/render/finding.ts`), and doesn't place or go through the whole inn.
+- Test what happens, not the numbers it happens at. "Who smells follows the walker's trail" survives a new map;
+  "they are at (12800, 41600) at step 412" does not.
+- When a test needs a place or a time, work it out from the map or the numbers of the rules (a spot, a door, how long
+  something takes), never as a number written in the test.
+- Building a place in 3D is slow. Build it once per file and share it between the tests that only look.
 - Most tests of rules and drawing run one after another in the same copy of the game (`sharedTests.ts`), so they leave it as
   they found it. What `sim/` exports can't be written to in tests (`locked.ts`): copy it with your changes. One that uses `vi.`, `globalThis` or `process.env` itself gets its own copy, which is slower: only where needed.
 - Tests that need the same long stretch of play share it, played once per file, and only read it.
 - Most of the time of the tests is steps of the game. A new rule first asks whether anything of it is going on, and only
-  then copies the state or goes through rooms, guests or things.
-- A browser test checks only what needs a browser: drawing, input, sound, saving and real links. Rules are tested
-  in `test/sim/`.
-- A browser test of the outside is in `e2e/outside/`, one of going out and coming home in `e2e/game/`, and all others are
-  the inn's.
-- A browser test starts next to what it is about, with `startAt`, rather than walking there. Its game runs fast,
-  by the frames it draws (`e2e/helpers/fastGame.ts`): only tests of sound, pace or still pictures go in real time.
+  then copies the state or goes through people or things.
+- A browser test checks only what needs a browser: drawing, input, sound and real links. Rules are tested
+  in the `sim/` folders of `test/`. Browser tests are in `e2e/game/`.
 - A browser test that looks at the picture (pixels, light, shaders, what is drawn) has `@draws` at the end of its
   title. In all others nothing is drawn in 3D, and looking fails. Leave it out where the test can fail without it.

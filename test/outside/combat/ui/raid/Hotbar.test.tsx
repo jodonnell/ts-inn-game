@@ -5,10 +5,7 @@ import { cleanup, render, screen, within } from "@testing-library/react"
 import type { Held, Kit } from "@/src/outside/combat/sim/raid/kit"
 import { RAID } from "@/src/outside/combat/sim/raid/numbers"
 import type { Fighter } from "@/src/outside/combat/sim/yard/state"
-import {
-  ARM_PICTURES,
-  armPicture,
-} from "@/src/outside/combat/ui/raid/armPictures"
+import { ARM_PICTURES } from "@/src/outside/combat/ui/raid/armPictures"
 import { handsOf } from "@/src/outside/combat/ui/raid/hands"
 import { Hotbar } from "@/src/outside/combat/ui/raid/Hotbar"
 import { RAID_WORDS } from "@/src/outside/combat/ui/raid/raidWords"
@@ -30,8 +27,7 @@ const holding = (hand: Held, kit = KIT): Fighter => {
   const found = { ...fighter.found!, ...(hand !== "pistol" && { hand }) }
   return { ...fighter, found }
 }
-const show = (fighter: Fighter, locale: "en" | "es" = "en") =>
-  render(<Hotbar {...{ locale, hands: handsOf(fighter) }} />)
+const show = (fighter: Fighter) => render(<Hotbar hands={handsOf(fighter)} />)
 const slots = () => screen.getAllByRole("listitem")
 const current = () =>
   slots().filter((slot) => slot.getAttribute("aria-current") === "true")
@@ -57,20 +53,17 @@ it("knows what is in each of them, and what is left for it", () => {
   })
 })
 
-it("shows a key, a picture and the rounds of each, in the player's language", () => {
-  for (const locale of ["en", "es"] as const) {
-    const { arms } = RAID_WORDS[locale]
-    show(holding("pistol"), locale)
-    for (const [i, what] of (["pistol", "knife", "shotgun"] as const).entries())
-      within(slots()[i]).getByRole("img", { name: arms[what] })
-    expect(
-      slots().map((slot) => slot.querySelector("kbd")!.textContent),
-    ).toEqual(["1", "2", "3"])
-    const pips = slots()[0].querySelectorAll(".yard-rounds i")
-    expect(pips).toHaveLength(RAID.pistol.holds)
-    expect(within(slots()[0]).getByText("6")).toBeDefined()
-    cleanup()
-  }
+it("shows a key, a picture and the rounds of each", () => {
+  const { arms } = RAID_WORDS
+  show(holding("pistol"))
+  for (const [i, what] of (["pistol", "knife", "shotgun"] as const).entries())
+    within(slots()[i]).getByRole("img", { name: arms[what] })
+  expect(slots().map((slot) => slot.querySelector("kbd")!.textContent)).toEqual(
+    ["1", "2", "3"],
+  )
+  const pips = slots()[0].querySelectorAll(".yard-rounds i")
+  expect(pips).toHaveLength(RAID.pistol.holds)
+  expect(within(slots()[0]).getByText("6")).toBeDefined()
 })
 
 it("marks what is in hand, also when that is empty", () => {
@@ -102,31 +95,4 @@ it("has a picture of each", () => {
     const file = `src/outside/combat/ui/raid/arms/${what}.svg`
     expect(readFileSync(file, "utf8")).toContain('viewBox="0 0 128 64"')
   }
-})
-
-it("has a picture of each as it was bettered", () => {
-  const [, knife, , ...none] = handsOf(holding("shotgun"))
-  expect([knife.steps, none]).toEqual([0, []])
-  const better: Fighter = {
-    ...holding("nailer", {
-      ...KIT,
-      arms: [
-        { kind: "shotgun", loaded: 1, steps: 3 },
-        { kind: "nailer", loaded: 0, steps: 2 },
-      ],
-    }),
-    gear: { ...ann.gear!, pistol: 1, knife: 1 },
-  }
-  show(better)
-  const pictures = slots().flatMap((slot) =>
-    [...slot.querySelectorAll("img")].map((each) => each.getAttribute("src")),
-  )
-  expect(pictures).toEqual([
-    ...[armPicture("pistol", 1), armPicture("knife", 1)],
-    ...[armPicture("nailer", 2), armPicture("shotgun", 3)],
-  ])
-  const all = (["pistol", "shotgun", "nailer"] as const).flatMap((held) =>
-    [0, 1, 2, 3].map((steps) => armPicture(held, steps)),
-  )
-  expect(new Set(all).size).toBe(all.length)
 })

@@ -1,18 +1,18 @@
 import { GOOD_FOR } from "@/src/game/sim/refuge/numbers"
 import { countedOf } from "@/src/game/ui/refuge/words"
-import { isArm } from "@/src/outside/town/sim/arming"
-import { FOUND, ROUNDS } from "@/src/outside/town/sim/gives"
+import { isArm, isRounds } from "@/src/outside/town/sim/arming"
+import { FOUND } from "@/src/outside/town/sim/gives"
 import type { LootId } from "@/src/outside/town/sim/place"
-import { townWordsOf, type TripWords } from "@/src/outside/town/ui/townWords"
+import { TOWN_WORDS, type TripWords } from "@/src/outside/town/ui/townWords"
 
 /* What who walks reads out there, where nobody has any use for money. */
 
-const { uses } = townWordsOf("en")
+const { uses } = TOWN_WORDS
 
 const useOf = (what: LootId): string => {
   if (what === "bandage")
     return "gives your hearts back: close this, press F, and don't run or shoot for three seconds"
-  if (isArm(what) || Object.hasOwn(ROUNDS, what)) return uses[what]
+  if (isArm(what) || isRounds(what)) return uses[what]
   const good = GOOD_FOR[what]
   // As it is called in there
   return good

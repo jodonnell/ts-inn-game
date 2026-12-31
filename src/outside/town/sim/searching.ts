@@ -87,12 +87,6 @@ export const spotBeside = (
   return best
 }
 
-/** Whether somebody could reach what is in this one from where they are. */
-export const isAtSpot = (map: TownMap, fighter: Fighter, spot: Spot): boolean =>
-  isUp(fighter) &&
-  farTo(fighter, spot) < NIGHT.reach &&
-  isOpenTo(map, fighter, spot)
-
 const isWalking = ({ moveX, moveY, fight }: FightingInput) =>
   moveX !== 0 || moveY !== 0 || fight?.way !== undefined
 

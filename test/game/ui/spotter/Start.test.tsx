@@ -12,7 +12,7 @@ afterEach(() => {
 
 const LINK = "https://example.com/?seat=2&room=ABC234"
 const links = {
-  ...{ alone: "/?helper=1", here: "/?seat=1", inn: "/?new" },
+  ...{ alone: "/?helper=1", here: "/?seat=1" },
   walk: "/?seat=1&room=ABC234",
 }
 

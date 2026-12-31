@@ -16,8 +16,6 @@ import {
   type Packed,
   type Room,
 } from "@/src/outside/town/sim/packing"
-import { atCell, roomOfChest } from "@/src/outside/town/sim/chest"
-import { OWN_PLACES } from "@/src/outside/town/sim/gives"
 import type { LootId } from "@/src/outside/town/sim/place"
 
 /* Has the mouse carry something from cell to cell, and R turn it on the way. */
@@ -36,10 +34,10 @@ export type Dragged = Mark &
     /** How large a cell is, in pixels. */
     cell: number
     /**
-     * What it is over: the cells that it would take of the backpack or the chest, or the other
-     * side, where no cell is any different: what lies there has no order, or this goes elsewhere.
+     * What it is over: the cells that it would take of the backpack, or the other side, where
+     * no cell is any different: what lies there has no order.
      */
-    over: (Packed & Readonly<{ fits: boolean; side: Side }>) | "there" | null
+    over: (Packed & Readonly<{ fits: boolean }>) | "there" | null
   }>
 
 /** A press that moves less than this is a click, in pixels. */
@@ -51,17 +49,16 @@ const isIn = ({ x, y }: Spot, { left, right, top, bottom }: DOMRect) =>
 const clamped = (at: number, most: number) =>
   Math.max(0, Math.min(Math.round(at), most))
 
-/** What a thing would take of a side as it is held now, or null if it isn't over that. */
+/** What a thing would take of the backpack as it is held now, or null if it isn't over that. */
 const targetOf = (
   {
-    side: from,
+    side,
     i,
     what,
     isTurned,
     mouse,
     grip,
   }: Omit<Dragged, "over" | "cell" | "corner">,
-  side: Side,
   box: DOMRect | undefined,
   lies: Pack,
   room: Room,
@@ -76,21 +73,14 @@ const targetOf = (
     y: clamped((mouse.y - box.top) / cell - grip.y, rows - height),
     ...(isTurned && { isTurned }),
   }
-  const at = side === "pack" ? i : atCell(lies, i)
-  const others = side === from ? lies.toSpliced(at, 1) : lies
-  const isOne = side === "there" || !hasSuch(others, what)
-  return { ...one, side, fits: fitsAt(others, room, one) && isOne }
+  const others = side === "pack" ? lies.toSpliced(i, 1) : lies
+  const fits = fitsAt(others, room, one) && !hasSuch(others, what)
+  return { ...one, fits }
 }
 
 type Seen = Readonly<{
   pack: Pack
   most: number
-  /** What is on the other side has places of its own there. */
-  chest?: Pack
-  /** How many shelves were built for that. */
-  shelves?: number
-  /** Nothing goes from one side to the other. */
-  sells?: boolean
 }>
 
 export const useDragging = (
@@ -146,13 +136,9 @@ export const useDragging = (
       const show = (next: Partial<Dragged>) => {
         const held = { ...now, ...next }
         const [pack, there] = [boxOf("pack"), boxOf("there")]
-        const { pack: lies, most, chest, shelves, sells } = seenRef.current
+        const { pack: lies, most } = seenRef.current
         const isOther =
-          (!chest || OWN_PLACES.includes(what)) &&
-          side === "pack" &&
-          there !== undefined &&
-          isIn(held.mouse, there)
-        const isTo = (other: Side) => !sells || other === side
+          side === "pack" && there !== undefined && isIn(held.mouse, there)
         const own = windowRef.current
         const box = own?.getBoundingClientRect()
         now = {
@@ -169,13 +155,7 @@ export const useDragging = (
               (box?.top ?? 0) -
               (own?.clientTop ?? 0),
           },
-          over:
-            isOther && !sells
-              ? "there"
-              : (isTo("pack") && targetOf(held, "pack", pack, lies, most)) ||
-                (chest && isTo("there")
-                  ? targetOf(held, "there", there, chest, roomOfChest(shelves))
-                  : null),
+          over: isOther ? "there" : targetOf(held, pack, lies, most),
         }
         setDragged(now)
       }
@@ -208,11 +188,9 @@ export const useDragging = (
         const { over } = now
         if (over === "there") pocket.choose(`drop ${i}`)
         else if (over?.fits) {
-          const does =
-            over.side === side ? "move" : side === "there" ? "take" : "drop"
-          const isThere = does === "move" && side === "there"
+          const does = side === "pack" ? "move" : "take"
           pocket.choose(
-            `${does} ${i} ${over.x} ${over.y}${over.isTurned ? " turned" : ""}${isThere ? " there" : ""}`,
+            `${does} ${i} ${over.x} ${over.y}${over.isTurned ? " turned" : ""}`,
           )
         }
       }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { RAID } from "@/src/outside/combat/sim/raid/numbers"
 import { carriedBy, loudnessOf } from "@/src/outside/town/sim/carrying"
-import { FOUND, placesIn } from "@/src/outside/town/sim/gives"
+import { FOUND, PLACES } from "@/src/outside/town/sim/gives"
 import { packOf } from "@/src/outside/town/sim/packing"
 import { TILE, type LootId } from "@/src/outside/town/sim/place"
 import { huntingAt } from "@/src/outside/combat/sim/raid/hunting"
@@ -19,8 +19,7 @@ import {
 
 /* What it does to somebody out there what they have in their backpack. */
 
-const SMALL = placesIn([])
-const LARGE = placesIn(["backpack"])
+const { usual: SMALL, more: LARGE } = PLACES
 /** So many places of a backpack taken up. */
 const taking = (many: number, places = SMALL) =>
   packOf(

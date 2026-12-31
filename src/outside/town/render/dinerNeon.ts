@@ -11,7 +11,7 @@ import { DINER_NAME, NEON } from "./roadsideThings"
 
 const CHROME = 0xc4ccd8
 const EAT: Sign = {
-  text: { en: "Eat", es: "Comer" },
+  text: "Eat",
   ...{ ink: "#6fc8ff", glow: 2.1, channel: "dying", isBent: true },
 }
 /** How far out from the wall the tubes are, and how high. */

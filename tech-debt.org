@@ -15,7 +15,7 @@ Backlog of structural debt. Nothing is open at the moment.
 
 * Closed
 All of these were about the old 2D game, reviewed on 2026-09-08. It was removed with item 5.1 of
-[[file:docs/multiplayer-core-plan.md][multiplayer-core-plan.md]]. Where the rebuilt game deals with each:
+[[file:docs/done/multiplayer-core-plan.md][multiplayer-core-plan.md]]. Where the rebuilt game, the inn, dealt with each. That is gone too, so these files are only in git:
 
 ** DONE [#A] Give the NPC population a single owner
 All guests are in one list in the state, each with an id, a room and a plan: [[file:src/sim/guests.ts][guests.ts]]. Any number can be at the inn.

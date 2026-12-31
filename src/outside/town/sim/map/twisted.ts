@@ -361,7 +361,7 @@ export const TWISTED_TOWN: Plan = {
   ground: [...REFUGE_TOWN.ground, ...WILDS.ground, ...FLOOR],
   places: [...REFUGE_TOWN.places, ...WILDS.places],
   houses: REFUGE_TOWN.houses.filter(isInBlock),
-  ...{ solids: [], water: [], posts: [], bars: [] },
+  ...{ solids: [], water: [], posts: [] },
   things: [
     ...REFUGE_TOWN.things.filter(
       (each) => isInBlock(each) && each.kind !== "jukebox",
