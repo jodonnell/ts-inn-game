@@ -69,16 +69,20 @@ export const foreseeRound = (
   first: Answer<SpotterState>,
   id: string,
 ): Foresight<SpotterState> => {
-  const drone = foreseeDrone(first)
+  let drone = foreseeDrone(first)
+  let flies = isFlying(first.state, id)
   const walk = foreseeWalk(first, id)
   const by = (state: SpotterState) => (isFlying(state, id) ? drone : walk)
   return {
     step(sent) {
-      drone.step(sent)
+      if (flies) drone.step(sent)
       walk.step(sent)
     },
     receive(answer) {
-      drone.receive(answer)
+      // For each trip it starts anew: it isn't where it was on the last one.
+      if (flies) drone.receive(answer)
+      else drone = foreseeDrone(answer)
+      flies = isFlying(answer.state, id)
       walk.receive(answer)
     },
     seen: (latest) => by(latest).seen(latest),
