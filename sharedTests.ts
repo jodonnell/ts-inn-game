@@ -1,7 +1,7 @@
 import { globSync, readFileSync } from "node:fs"
 
 /** Folders with tests of rules and of drawing, which need no page and no save. */
-const FOLDERS = "test/{sim,render,outside,shared}/**/*.test.ts"
+const FOLDERS = "test/{render,outside,shared}/**/*.test.ts"
 /** Tests of the screen, of links and of sessions change too much around them. */
 const NOT_IN = /\/(ui|session|net|save)\//
 

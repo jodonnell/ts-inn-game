@@ -1,5 +1,3 @@
-import type { CleanerId } from "@/src/sim/config"
-import type { BufferGeometry } from "three"
 import {
   ARM,
   badge,
@@ -26,15 +24,12 @@ import {
   GOLD,
   LEGS,
   MANAGER_SUIT,
-  pyjamas,
   scratchyBrow,
   SHOE,
   softBrow,
 } from "@/src/shared/render/clothes"
 import { lerp } from "@/src/shared/render/easing"
 import { brows, makeHead, wisps, type Head } from "@/src/shared/render/heads"
-import { LODGERS, type Lodger } from "./lodgers"
-import { AUGUSTE, LYLE, MORTIMER, RAMONA, SALLY } from "./staff"
 import { ball, join, polished, spindle } from "@/src/shared/render/shapes"
 import { SIDES, signOf } from "@/src/shared/render/stance"
 
@@ -238,43 +233,5 @@ const secondManager = () => {
   ])
 }
 
-const headOf = ({ head: look, top }: Pick<Lodger, "head" | "top">) => {
-  const head = makeHead(look)
-  return withHead([...head.shapes, ...top(head)])
-}
-
-/** Somebody as they are by day. */
-const dressedIn = (each: Lodger) =>
-  join([...each.day(each.head.skin), ...headOf(each)])
-
-export type PeopleShapes = Readonly<{
-  /** One for each player in turn. With more players, they start again. */
-  managers: readonly BufferGeometry[]
-  /** Guests in their pyjamas, each unlike the next. */
-  sleepers: readonly BufferGeometry[]
-  /** The same, dressed. */
-  dressed: readonly BufferGeometry[]
-  /** Sally, who cleans. */
-  maid: BufferGeometry
-  /** Lyle, who sweeps cobwebs and repairs floorboards. */
-  handyman: BufferGeometry
-  /** Each who cleans a wing. */
-  cleaners: Readonly<Record<CleanerId, BufferGeometry>>
-  /** Auguste, who cooks. */
-  chef: BufferGeometry
-}>
-
 /** Of the players alone. */
 export const makeManagers = () => [firstManager(), secondManager()]
-
-export const makePeopleShapes = (): PeopleShapes => ({
-  managers: makeManagers(),
-  maid: dressedIn(SALLY),
-  handyman: dressedIn(LYLE),
-  cleaners: { ramona: dressedIn(RAMONA), mortimer: dressedIn(MORTIMER) },
-  chef: dressedIn(AUGUSTE),
-  sleepers: LODGERS.map((each) =>
-    join([...pyjamas(each.night, each.head.skin), ...headOf(each)]),
-  ),
-  dressed: LODGERS.map(dressedIn),
-})

@@ -26,7 +26,7 @@ import { Lockpad, newsOf } from "./Lockpad"
 import { Desk, heightOf } from "./Desk"
 import type { Says } from "@/src/game/sim/spotter/helper/state"
 import { createSaying } from "./words"
-import "@/src/ui/ui.css"
+import "@/src/shared/ui/ui.css"
 import "./spotter.css"
 
 export type SpotterPlaying = Readonly<{

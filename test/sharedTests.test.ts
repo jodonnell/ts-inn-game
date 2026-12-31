@@ -18,7 +18,7 @@ describe("test files that share one copy of the game", () => {
     const found = sharedTests()
     expect(found.length).toBeGreaterThan(0)
     expect(found.every((file) => file.endsWith(".test.ts"))).toBe(true)
-    expect(found.some((file) => file.startsWith("test/sim/"))).toBe(true)
+    expect(found.some((file) => file.startsWith("test/outside/"))).toBe(true)
     expect(found.some((file) => /\/(ui|session|save)\//.test(file))).toBe(false)
   })
   it("leave all others to run in a copy of their own", () => {

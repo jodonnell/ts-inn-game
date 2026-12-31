@@ -24,5 +24,5 @@ export const LOOKS: Looks = {
   guests: LODGERS.filter((each) => !KNOWN.includes(each)),
   freed: FREED,
   strays: LODGERS,
-  luggage: (kind, area) => luggageShape(kind, area, null),
+  luggage: luggageShape,
 }

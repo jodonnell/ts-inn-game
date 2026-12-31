@@ -1,5 +1,5 @@
 import { useRef, useState, type ReactNode } from "react"
-import "@/src/ui/ui.css"
+import "@/src/shared/ui/ui.css"
 import "./start.css"
 
 /* What there is before the game: the first page, and what is shown while the two aren't both there. */
