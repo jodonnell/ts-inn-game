@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { stateOf } from "@/src/game/sim/spotter/check"
-import { boardAt, codeOf } from "@/src/game/sim/spotter/lock"
+import { boardAt, codeOf, isAtLocked } from "@/src/game/sim/spotter/lock"
 import { HUNT } from "@/src/game/sim/spotter/numbers"
 import { hunterAt } from "@/src/game/sim/spotter/hunters"
 import type { SpotterState } from "@/src/game/sim/spotter/state"
@@ -125,4 +125,12 @@ it("comes over the network, with what is typed", () => {
   expect(spotterRules.isChoice("code:1234")).toBe(true)
   for (const choice of ["code:123", "code:12345", "code:0x12", "code:"])
     expect(spotterRules.isChoice(choice)).toBe(false)
+})
+
+it("knows who stands before the locked door, and nobody once it is open", () => {
+  const before = at(start, mapOf(start.yard.map).home.starts[0])
+  const lock = { ...start.hunt.lock!, isOpen: true }
+  expect(isAtLocked(before)).toBe(true)
+  expect(isAtLocked(at(start, boardAt(start, 0)))).toBe(false)
+  expect(isAtLocked({ ...before, hunt: { ...before.hunt, lock } })).toBe(false)
 })

@@ -22,6 +22,7 @@ import { readyMesh } from "@/src/shared/render/readyMesh"
 import { block, join, post } from "@/src/shared/render/shapes"
 import { createStores } from "@/src/game/render/refuge/stores"
 import { createClues } from "./clues"
+import { createLockedDoor } from "./lockedDoor"
 import { createPuffs } from "./puffs"
 import { createSmoke } from "./smoke"
 import { createAnimals, createCar } from "./ways"
@@ -288,7 +289,8 @@ export const createSpotterExtra =
     const animals = createAnimals(material)
     const smoke = createSmoke()
     const stores = createStores(material)
-    group.add(car.group, animals.group, smoke.group, stores.group)
+    const door = createLockedDoor(material)
+    group.add(car.group, animals.group, smoke.group, stores.group, door.group)
     group.add(clues.group, drone.group, traps.group, slow.group)
     const ring = new RingGeometry(0.62, 0.74, 28).rotateX(-Math.PI / 2)
     const glow = new MeshBasicMaterial({
@@ -315,6 +317,7 @@ export const createSpotterExtra =
         animals.show(spotted, seconds)
         smoke.show(spotted)
         stores.show(spotted)
+        door.show(spotted)
         clues.show(spotted, isPilot)
         traps.show(hunt, spotted.step, isPilot)
         slow.show(isOut ? hunt.slow : null, seconds, {
@@ -338,6 +341,7 @@ export const createSpotterExtra =
         for (const each of [drone, traps, slow, clues, car, animals, smoke])
           each.dispose()
         stores.dispose()
+        door.dispose()
         for (const { look } of waves) look.dispose()
         for (const each of [ring, glow]) each.dispose()
       },

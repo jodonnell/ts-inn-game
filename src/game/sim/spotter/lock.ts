@@ -1,11 +1,13 @@
 import { isUp } from "@/src/outside/combat/sim/yard/fighters"
 import { farBetween } from "@/src/outside/combat/sim/yard/geometry"
 import { BLOCKS, toWorld, type Block } from "@/src/outside/town/sim/map/twisted"
+import { TILE } from "@/src/outside/town/sim/place"
 import { mapOf } from "@/src/outside/town/sim/theMap"
 import { middleOf, type Point } from "@/src/shared/sim/places"
 import { digitsOf, drawn, freshPuzzle, type Puzzle } from "./clues"
 import { drawnTo } from "./hunters"
 import { HUNT } from "./numbers"
+import { walkerOf } from "./seats"
 import type { SpotterState, TwistedYard } from "./state"
 
 /*
@@ -60,6 +62,14 @@ export const codeChoice = (code: string): string => `code:${code}`
 /** Whether nobody gets in now. */
 export const isLocked = ({ hunt }: Pick<SpotterState, "hunt">): boolean =>
   hunt.lock !== null && !hunt.lock.isOpen
+/** So near to the locked door one has come to it, in the units of the map. */
+const NEAR = 3 * TILE
+/** Whether who walks stands before the door, and doesn't get in. */
+export const isAtLocked = (state: SpotterState): boolean => {
+  const walker = state.yard.fighters[walkerOf(state)]
+  const door = middleOf(mapOf(state.yard.map).home.door)
+  return isLocked(state) && farBetween(walker, door) < NEAR
+}
 const isResting = ({ wrong }: Lock, now: number): boolean =>
   wrong !== undefined && now - wrong < HUNT.lock.rests
 

@@ -22,6 +22,7 @@ import {
 import { STEPS_PER_SECOND } from "@/src/shared/sim/pace"
 import { MENU_WORDS } from "./menuWords"
 import { Bandages, bandagesOf } from "./Bandages"
+import { isAtLocked } from "@/src/game/sim/spotter/lock"
 import { Lockpad, newsOf } from "./Lockpad"
 import { Desk, heightOf } from "./Desk"
 import { Notes } from "./Notes"
@@ -150,6 +151,7 @@ const createShown = (
               hunt.lock,
               state.step - refuge.since,
               helper ? "your helper" : otherName(id),
+              isAtLocked(state),
             )
           : null,
       rests: restsOf(hunt.lock, state.step),

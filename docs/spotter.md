@@ -75,7 +75,7 @@ guiding a friend through a twisted world is fun. It is in English, and isn't sav
     seen the walker. A helper who flies says all of this in time, and one who walks gets out of the light, and throws smoke or runs home once somebody is out.
 - **More goes on along the lanes** (`ways.ts`). _Animals_ like deer stand about, and bolt from whoever comes near: also from who hunts, before the walker can see that
   one. _Parcels_ lie on the lanes, elsewhere on each trip: rounds, a bandage, a little food or wood, never medicine or power.
-- **The diner locks behind who goes out,** so that nobody just grabs something and is home. The code has four digits, and is in three
+- **The diner locks behind who goes out,** so that nobody just grabs something and is home. Its door is seen shut, with a red lamp, until the code is right. The code has four digits, and is in three
   parts (`lock.ts`, `clues.ts`). Two clues stand at two places of the town, each of four things in a row that only the walker sees: signs or arrows painted on planks, coloured boxes, or piles of crates. Nothing of them is written on the walker's screen.
   The pilot knows which two places, and has a keypad and what makes a digit of each two. That is another way of solving it for each of the six pairs of kinds: a table for
   signs and colours, a sum for signs and piles, a board to step on for signs and arrows, strips for colours and piles, dials for colours and arrows, and a walk over digits for piles and arrows. No

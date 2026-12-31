@@ -12,6 +12,7 @@ import type { Fighter } from "@/src/outside/combat/sim/yard/state"
 import { BLOCKS, toWorld } from "@/src/outside/town/sim/map/twisted"
 import { mapOf } from "@/src/outside/town/sim/theMap"
 import type { StreetPlaying } from "@/src/outside/town/ui/StreetYardHud"
+import { isLocked } from "@/src/game/sim/spotter/lock"
 import { clockText } from "@/src/outside/town/ui/townHud"
 import type { ScreenPoint } from "@/src/shared/render/camera"
 import { middleOf, type Point, type Rect } from "@/src/shared/sim/places"
@@ -27,6 +28,8 @@ const PLACES = BLOCKS.map(({ id, area }) => ({
   ...{ id, name: NAMES[id] },
   middle: { x: area.x + area.width / 2, y: area.y + area.depth / 2 },
 }))
+/** The first block is home. */
+const HOME = PLACES[0].id
 /** So near to the edge of the window the friend is shown who is beyond it, in pixels. */
 const EDGE = 34
 
@@ -290,6 +293,7 @@ export const Desk = ({
           ref={(element) => void names.current.set(id, element)}
         >
           {name}
+          {id === HOME && isLocked(state) && <i className="locked">LOCKED</i>}
         </b>
       ))}
       {GADGETS.map(({ id }) => (

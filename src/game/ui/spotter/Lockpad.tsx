@@ -179,11 +179,14 @@ export const newsOf = (
   lock: Lock | null,
   out: number,
   friend: string,
+  isAtDoor = false,
 ): string | null => {
   if (!lock) return null
   if (lock.isOpen) return "The diner is open."
-  return out < NEWS
-    ? `The diner has locked behind you. Find the clues that ${friend} asks for.`
+  if (out < NEWS)
+    return `The diner has locked behind you. Find the clues that ${friend} asks for.`
+  return isAtDoor
+    ? `The door is locked until ${friend} has the code from both clues.`
     : null
 }
 

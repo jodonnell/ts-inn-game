@@ -99,7 +99,7 @@ it("tells setting something off from a search, and can't be pressed while that i
 
 it("doesn't mark the places with a clue: the lock names them", () => {
   const names = [...show(state).querySelectorAll(".place")].map(
-    (each) => each.textContent,
+    (each) => each.firstChild!.textContent,
   )
   expect(names.toSorted()).toEqual(Object.values(NAMES).toSorted())
 })
@@ -163,7 +163,7 @@ it("keeps the name of each place, and out from behind the panels where it can", 
   const nameAt = () => {
     const sign = [
       ...show(state, home).querySelectorAll<HTMLElement>(".place"),
-    ].find((each) => each.textContent === NAMES.diner)!
+    ].find((each) => each.firstChild!.textContent === NAMES.diner)!
     const [x, y] = [...sign.style.transform.matchAll(/(-?[\d.]+)px/g)].map(
       ([, by]) => Number(by),
     )
@@ -185,4 +185,17 @@ it("keeps the name of each place, and out from behind the panels where it can", 
   panel({ y: free.y - 200, height: 400 })
   expect(nameAt()).toEqual({ ...free, isFolded: "no" })
   vi.restoreAllMocks()
+})
+
+it("says at the diner that it is locked, until it isn't", () => {
+  const { hunt } = state
+  const nameIn = (lock: typeof hunt.lock) => {
+    cleanup()
+    const all = show({ ...state, hunt: { ...hunt, lock } })
+    return [...all.querySelectorAll(".place")].find((each) =>
+      each.textContent!.toLowerCase().includes("diner"),
+    )!.textContent
+  }
+  expect(nameIn({ ...hunt.lock!, isOpen: false })).toMatch(/locked/i)
+  expect(nameIn({ ...hunt.lock!, isOpen: true })).not.toMatch(/locked/i)
 })

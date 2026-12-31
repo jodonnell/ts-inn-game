@@ -219,6 +219,11 @@
   margin-left: 0.6em;
 }
 /* No room for it here: only a dot, until one is nearer. */
+.spotter-desk .place .locked {
+  display: block;
+  color: #ff6a58;
+  font-style: normal;
+}
 .spotter-desk :is(.thing, .place)[data-is-folded="yes"] {
   visibility: hidden;
 }
