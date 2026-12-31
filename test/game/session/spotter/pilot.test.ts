@@ -17,36 +17,36 @@ const pilot = () => {
 }
 
 it("flies by the keys that one walks with, and runs nowhere", () => {
-  expect(pilot().takeInput(null)).toEqual({ ...NO_INPUT, moveX: 1 })
+  expect(pilot().takeInput()).toEqual({ ...NO_INPUT, moveX: 1 })
 })
 
 it("goes up and down for as long as a key or a bumper is held", () => {
   const { press, takeInput, held } = pilot()
   press("keydown", "Space")
-  expect(takeInput(null)).toMatchObject({ climbs: 1 })
-  expect(takeInput(null)).toMatchObject({ climbs: 1 })
+  expect(takeInput()).toMatchObject({ climbs: 1 })
+  expect(takeInput()).toMatchObject({ climbs: 1 })
   press("keyup", "Space")
-  expect(takeInput(null)).not.toHaveProperty("climbs")
+  expect(takeInput()).not.toHaveProperty("climbs")
   press("keydown", "ShiftLeft")
-  expect(takeInput(null)).toMatchObject({ climbs: -1 })
+  expect(takeInput()).toMatchObject({ climbs: -1 })
   press("keyup", "ShiftLeft")
   held.add("zoomOut")
-  expect(takeInput(null)).toMatchObject({ climbs: 1 })
+  expect(takeInput()).toMatchObject({ climbs: 1 })
 })
 
 it("goes up a while for a turn of the wheel, and then stops", () => {
   const { page, takeInput } = pilot()
   page.dispatchEvent(Object.assign(new Event("wheel"), { deltaY: 100 }))
-  expect(takeInput(null)).toMatchObject({ climbs: 1 })
-  for (let i = 0; i < 60; i += 1) takeInput(null)
-  expect(takeInput(null)).not.toHaveProperty("climbs")
+  expect(takeInput()).toMatchObject({ climbs: 1 })
+  for (let i = 0; i < 60; i += 1) takeInput()
+  expect(takeInput()).not.toHaveProperty("climbs")
 })
 
 it("rings once for a click", () => {
   const { ring, takeInput } = pilot()
   ring()
-  expect(takeInput(null).interactPressed).toBe(true)
-  expect(takeInput(null).interactPressed).toBe(false)
+  expect(takeInput().interactPressed).toBe(true)
+  expect(takeInput().interactPressed).toBe(false)
 })
 
 it("rings neither for a key nor for a click while that is on hold, also not later", () => {
@@ -62,25 +62,25 @@ it("rings neither for a key nor for a click while that is on hold, also not late
     () => isHeld,
   )
   ring()
-  expect(takeInput(null).interactPressed).toBe(false)
+  expect(takeInput().interactPressed).toBe(false)
   isHeld = false
-  expect(takeInput(null).interactPressed).toBe(false)
+  expect(takeInput().interactPressed).toBe(false)
   ring()
-  expect(takeInput(null).interactPressed).toBe(true)
+  expect(takeInput().interactPressed).toBe(true)
 })
 
 it("gives a code once", () => {
   const { say, takeInput } = pilot()
   say("code:1234")
-  expect(takeInput(null).choice).toBe("code:1234")
-  expect(takeInput(null).choice).toBeNull()
+  expect(takeInput().choice).toBe("code:1234")
+  expect(takeInput().choice).toBeNull()
 })
 
 it("forgets what was held once the window is left", () => {
   const { press, takeInput, page } = pilot()
   press("keydown", "Space")
   page.dispatchEvent(new Event("blur"))
-  expect(takeInput(null)).not.toHaveProperty("climbs")
+  expect(takeInput()).not.toHaveProperty("climbs")
 })
 
 it("has no menu open by the mouse, as that hides which keys are let go", () => {

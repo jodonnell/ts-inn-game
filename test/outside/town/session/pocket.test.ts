@@ -50,7 +50,7 @@ const key = (code: string, repeat = false, shiftKey = false) => {
 }
 const take = () => {
   fight.update()
-  return fight.takeInput(null)
+  return fight.takeInput()
 }
 const press = (button: number) => {
   pads = [padWith([button])]

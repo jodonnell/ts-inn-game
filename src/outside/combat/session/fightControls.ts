@@ -70,7 +70,7 @@ export type FightOptions = PadOptions &
 
 export type FightControls = Omit<InputSource, "takeInput"> &
   Readonly<{
-    takeInput: (...told: Parameters<InputSource["takeInput"]>) => FightingInput
+    takeInput: () => FightingInput
     /** From now on there is a fight on the screen. Returns what ends that. */
     begin: (eyes: FightEyes) => () => void
     /** What the player does right now, between two steps, without any press. */
@@ -154,8 +154,8 @@ export const createFightControls = (
       if (pad.held().has("run")) runsByPad = true
       if (pad.walks() === null) runsByPad = false
     },
-    takeInput(told) {
-      const input = base.takeInput(told)
+    takeInput() {
+      const input = base.takeInput()
       if (!eyes) return input
       const pressed = new Set<FightAction>([
         ...keys.takePressed(),
@@ -206,7 +206,6 @@ export const createFightControls = (
       last = NO_INPUT
     },
     // Everybody would run about like mad.
-    isFastForward: () => !eyes && (base.isFastForward?.() ?? false),
     begin(next) {
       eyes = next
       keys.release()

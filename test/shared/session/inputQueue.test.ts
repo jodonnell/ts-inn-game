@@ -24,7 +24,7 @@ beforeEach(() => {
 
 const add = (...inputs: PlayerInput[]) => inputs.forEach(queue.add)
 const take = (steps: number) =>
-  Array.from({ length: steps }, () => queue.takeInput(null))
+  Array.from({ length: steps }, () => queue.takeInput())
 
 it("gives one input for each step, in order", () => {
   expect(take(1)).toEqual([NO_INPUT])
@@ -289,13 +289,4 @@ it("gives each press and choice once, whatever the timing", () => {
       }
     })
   }
-})
-
-it("gives each cheat once, however late it is and however many wait", () => {
-  const cheat = input({ moveX: 1, cheats: true })
-  add(cheat)
-  expect(take(3).filter(({ cheats }) => cheats)).toHaveLength(1)
-  queue = createInputQueue()
-  add(right, ...Array<PlayerInput>(20).fill(cheat), right)
-  expect(take(30).filter(({ cheats }) => cheats)).toHaveLength(20)
 })

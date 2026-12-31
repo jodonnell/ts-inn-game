@@ -43,7 +43,7 @@ const mouse = (type: string, more: MouseEventInit = {}) => {
 }
 const take = () => {
   fight.update()
-  return fight.takeInput(null)
+  return fight.takeInput()
 }
 const took = () => take().fight!
 
@@ -307,13 +307,6 @@ describe("in a fight", () => {
     pads = [padWith([A])]
     fight.release()
     expect(took()).toEqual({ aim: expect.any(Number) })
-  })
-
-  it("never goes faster", () => {
-    key("keydown", "KeyF")
-    fight.update()
-    expect(controls.isFastForward!()).toBe(true)
-    expect(fight.isFastForward!()).toBe(false)
   })
 })
 

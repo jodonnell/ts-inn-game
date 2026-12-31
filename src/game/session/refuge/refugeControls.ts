@@ -77,9 +77,9 @@ export const createRefugeControls = ({
   const isAnswering = () => talk() !== null || isTold()
 
   return {
-    takeInput(...told: Parameters<StreetControls["takeInput"]>) {
+    takeInput() {
       look()
-      const input = fight.takeInput(...told)
+      const input = fight.takeInput()
       if (!isAnswering()) return input
       const choice = chosen
       chosen = null

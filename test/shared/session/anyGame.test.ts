@@ -9,7 +9,7 @@ import { STEPS_PER_SECOND } from "@/src/shared/sim/pace"
 import { NO_INPUT, type PlayerInput } from "@/src/shared/sim/input"
 import { fakeFrames } from "./fakeFrames"
 import { fakeLink } from "./fakeLink"
-import { ASKED, toyRules, type ToyState } from "./toyGame"
+import { toyRules, type ToyState } from "./toyGame"
 
 const STEP_MS = 1000 / STEPS_PER_SECOND
 const rules = toyRules
@@ -28,9 +28,8 @@ const doing = (input: Partial<PlayerInput>) => {
 const goingRight = () => doing({ moveX: 1 })
 const countsIn = ({ players }: ToyState) => players.map(({ count }) => count)
 
-it("runs any game alone by its rules, and tells the player what it asks", () => {
-  const controls = goingRight()
-  const players = { ann: controls }
+it("runs any game alone by its rules", () => {
+  const players = { ann: goingRight() }
   const game = createLocalGame({
     ...{ rules, seed: 4, players },
     ...frames.options,
@@ -40,9 +39,6 @@ it("runs any game alone by its rules, and tells the player what it asks", () => 
   for (let step = 0; step < 4; step += 1) frames.pass(STEP_MS)
   game.stop()
   expect(countsIn(game.getFrame().current)).toEqual([4])
-  expect(controls.takeInput.mock.calls.map(([told]) => told)).toEqual([
-    ...[null, null, null, ASKED],
-  ])
 })
 
 it("plays any game in two windows, with what its rules foresee in the second", () => {
@@ -85,5 +81,5 @@ it("takes from the other window only what the rules could have", () => {
     ...{ kind: "input", number: 1, input: { ...NO_INPUT, choice } },
   })
   expect(inputIn(answers("yes"), rules)?.input.choice).toBe("yes")
-  expect(inputIn(answers("rightWithYou"), rules)).toBeNull()
+  expect(inputIn(answers("no"), rules)).toBeNull()
 })

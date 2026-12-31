@@ -5,7 +5,7 @@ import { inputOf, PLAIN_INPUT } from "@/src/shared/sim/input"
 /*
  * The smallest game there can be, for tests of what runs and sends a game and knows none:
  * each player counts up by going right, and it is counted how often they press interact and for
- * how many steps on end they hold it. Who has counted to three is asked something.
+ * how many steps on end they hold it.
  */
 
 type Player = Readonly<{
@@ -21,8 +21,6 @@ export type ToyState = Omit<AnyState, "players"> &
     seed: number
     players: readonly Player[]
   }>
-
-export const ASKED = { line: "enough?", choices: ["yes"] }
 
 const isToy = (data: unknown): data is ToyState => {
   const { step, seed, players } = (data ?? {}) as Partial<ToyState>
@@ -55,10 +53,6 @@ export const toyRules: Rules<ToyState> = {
       }
     }),
   }),
-  askedOf: ({ players }, playerId) =>
-    players.some(({ id, count }) => id === playerId && count >= 3)
-      ? ASKED
-      : null,
   stateOf: (data) => (isToy(data) ? data : null),
   input: PLAIN_INPUT,
   isChoice: (choice) => choice === "yes",

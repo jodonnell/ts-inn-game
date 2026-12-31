@@ -1,7 +1,6 @@
 import { expect, it, vi } from "vitest"
 import { createGate } from "@/src/shared/session/gate"
 import { NO_INPUT } from "@/src/shared/sim/input"
-import { ASKED } from "./toyGame"
 
 const walk = { ...NO_INPUT, moveX: 1 } as const
 
@@ -11,15 +10,14 @@ it("lets nothing of the player into the game while it is shut", () => {
   }
   const gate = createGate(source)
   gate.game.update()
-  expect(gate.game.takeInput(ASKED)).toBe(walk)
-  expect(source.takeInput).toHaveBeenLastCalledWith(ASKED)
+  expect(gate.game.takeInput()).toBe(walk)
 
   gate.shut(true)
   // What was down then counts for neither side.
   expect(source.release).toHaveBeenCalledTimes(1)
   gate.game.update()
   gate.game.release()
-  expect(gate.game.takeInput(ASKED)).toEqual(NO_INPUT)
+  expect(gate.game.takeInput()).toEqual(NO_INPUT)
   // The menu reads the same keys, and none of them is taken from it.
   expect(source.update).toHaveBeenCalledOnce()
   expect(source.takeInput).toHaveBeenCalledOnce()
@@ -28,7 +26,7 @@ it("lets nothing of the player into the game while it is shut", () => {
   gate.shut(false)
   gate.shut(false)
   expect(source.release).toHaveBeenCalledTimes(2)
-  expect(gate.game.takeInput(null)).toBe(walk)
+  expect(gate.game.takeInput()).toBe(walk)
   gate.game.release()
   expect(source.release).toHaveBeenCalledTimes(3)
 })

@@ -13,7 +13,7 @@ const LOST_STEPS = STEPS_PER_SECOND
 
 type GuestGameOptions<State> = LoopTime &
   Readonly<{
-    rules: Pick<Rules<State>, "askedOf" | "foresee">
+    rules: Pick<Rules<State>, "foresee">
     /** The first state that came. */
     first: Answer<State>
     playerId: string
@@ -69,9 +69,7 @@ export const createGuestGame = <State extends AnyState>({
         onLost(true)
       }
       if (isLost) return foresight.step(null)
-      const input = controls.takeInput(
-        rules.askedOf(timeline.latest(), playerId),
-      )
+      const input = controls.takeInput()
       const sent = { input, number: (lastNumber += 1) }
       send(sent)
       foresight.step(sent)

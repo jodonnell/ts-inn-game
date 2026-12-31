@@ -35,7 +35,6 @@ export const createToyControls = (
       }
     },
     release: () => devices.forEach((device) => device.release()),
-    isFastForward: () => heldNow().includes("fastForward"),
     watchPresses: () => () => {},
     dispose: () => devices.forEach((device) => device.dispose()),
   }

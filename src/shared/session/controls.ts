@@ -12,14 +12,11 @@ const directionOf = (value: number) => Math.sign(value) as Direction
 
 /** One player's controls, from every device they can use. */
 export const createControls = (devices: readonly InputDevice[]): Controls => {
-  /** How many presses of it have yet to go into a step, which each has one of. */
-  let cheats = 0
   const pressWatchers = new Set<(action: Action) => void>()
 
   const takePresses = () => {
     const presses = devices.flatMap((device) => device.takePressed())
     for (const action of presses) {
-      if (action === "cheat") cheats += 1
       pressWatchers.forEach((watcher) => watcher(action))
     }
     return presses
@@ -42,25 +39,17 @@ export const createControls = (devices: readonly InputDevice[]): Controls => {
       )
       const [moveX, moveY] = [right + below, below - right].map(directionOf)
       const runs = held.has("run") && (moveX !== 0 || moveY !== 0)
-      const cheatsNow = cheats > 0
-      if (cheatsNow) cheats -= 1
       return {
         // The camera looks from the south-east: up the screen is north-west on
         // the map, and right is north-east.
         ...{ moveX, moveY },
         ...(runs && { runs: true }),
-        ...(cheatsNow && { cheats: true }),
         interactPressed: pressed.has("interact"),
         interactHeld: held.has("interact"),
         choice: null,
       }
     },
-    release() {
-      devices.forEach((device) => device.release())
-      cheats = 0
-    },
-    isFastForward: () =>
-      devices.some((device) => device.held().has("fastForward")),
+    release: () => devices.forEach((device) => device.release()),
     watchPresses(listener) {
       pressWatchers.add(listener)
       return () => pressWatchers.delete(listener)

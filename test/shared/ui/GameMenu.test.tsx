@@ -58,7 +58,7 @@ const mount = ({ canOpen = true, role = "host" as "host" | "guest" } = {}) => {
   const show = (canOpen: boolean) => <Game {...{ menu, controls, canOpen }} />
   const view = render(show(canOpen))
   /** The game's next step, which takes what went down. */
-  const step = () => act(async () => void controls.takeInput(null))
+  const step = () => act(async () => void controls.takeInput())
   return { ...view, step }
 }
 const button = (name: string | RegExp) => screen.getByRole("button", { name })

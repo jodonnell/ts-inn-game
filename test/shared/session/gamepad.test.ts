@@ -38,11 +38,9 @@ describe("the gamepad", () => {
 
   it.each([
     ["the A button", padWith([A]), ["interact"]],
-    ["the B button", padWith([1]), ["back", "rightWithYou"]],
-    ["the Y button", padWith([3]), ["fastForward"]],
+    ["the B button", padWith([1]), ["back"]],
     ["the left bumper", padWith([4]), ["zoomOut"]],
     ["the right bumper", padWith([5]), ["zoomIn"]],
-    ["the right stick pressed", padWith([11]), ["zoomUsual"]],
     ["the right trigger", padWith([7]), ["run"]],
     ["the Start button", padWith([9]), ["menu"]],
     ["up on the pad", padWith([12]), ["answerUp"]],
@@ -55,7 +53,7 @@ describe("the gamepad", () => {
     ["the stick right", padWith([], [0.5, 0]), ["right"]],
     ["the stick between two ways", padWith([], [0.7, -0.7]), ["up", "right"]],
     ["the stick at rest", padWith([], [0.2, -0.49]), []],
-    ["other buttons", padWith([2, 8]), []],
+    ["other buttons", padWith([2, 3, 8, 11]), []],
   ])("reads %s", (_, pad, actions) => {
     see(null, pad)
     expect(held().toSorted()).toEqual(actions.toSorted())

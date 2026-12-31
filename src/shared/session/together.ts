@@ -19,7 +19,7 @@ import type { LoopTime } from "./loop"
 /*
  * One game in two windows. The first runs the rules for both, and the second
  * sends its player's input and shows the states it gets. How the two meet is up
- * to seat.ts, in one browser, and room.ts, on two computers.
+ * to seat.ts.
  */
 
 /** The id of the player in each window. */
@@ -51,11 +51,6 @@ type HostGameOptions<State> = LoopTime &
   Readonly<{
     rules: Rules<State>
     seed: number
-    /**
-     * A saved game to go on with, instead of a new one. Until somebody is let in,
-     * player 2 is as one whose link was lost.
-     */
-    from?: State
     controls: InputSource
   }>
 
@@ -63,23 +58,22 @@ type HostGameOptions<State> = LoopTime &
 export const createHostGame = <State extends AnyState>({
   rules,
   seed,
-  from,
   controls,
   ...time
 }: HostGameOptions<State>) => {
   const { now = () => performance.now() } = time
   const inputs = createInputQueue(rules.input)
-  /** When they are away for good, if nobody comes for player 2 until then. */
-  let keptUntil: number | null = from ? now() + KEPT_MS : null
-  const takeInput: InputSource["takeInput"] = (told) => {
-    if (keptUntil === null) return inputs.takeInput(told)
+  /** When they are away for good, if nobody comes back as player 2 until then. */
+  let keptUntil: number | null = null
+  const takeInput: InputSource["takeInput"] = () => {
+    if (keptUntil === null) return inputs.takeInput()
     return { ...NO_INPUT, away: now() < keptUntil ? "briefly" : "forGood" }
   }
   /** The link to whoever plays as player 2. */
   let friend: Connection | null = null
   const game: Game<State> = {
     ...createLocalGame({
-      ...{ rules, seed, from, keepsGoing: true },
+      ...{ rules, seed, keepsGoing: true },
       players: {
         [PLAYERS[1]]: controls,
         [PLAYERS[2]]: { ...inputs, takeInput },

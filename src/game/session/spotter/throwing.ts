@@ -16,8 +16,8 @@ export const createThrowing = (
   page.addEventListener("keydown", onKey)
   return {
     update: walks.update,
-    takeInput(told) {
-      const input = walks.takeInput(told)
+    takeInput() {
+      const input = walks.takeInput()
       const throws = isThrowing && input.choice === null
       isThrowing = false
       return throws ? { ...input, choice: THROWS } : input

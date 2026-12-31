@@ -29,7 +29,7 @@ export const useMenuKeys = (
     let before = 0
     const look = () => {
       controls.update()
-      const { moveX, moveY, interactPressed } = controls.takeInput(null)
+      const { moveX, moveY, interactPressed } = controls.takeInput()
       // On the map, down the screen is along both.
       const way = Math.sign(moveX + moveY)
       const all = [
