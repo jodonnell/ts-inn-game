@@ -10,7 +10,7 @@ import type { MenuControls } from "@/src/shared/session/devices"
 
 type Screen = RefObject<HTMLElement | null>
 
-const FIELDS = "button:not(:disabled), input:not([hidden])"
+const FIELDS = "button:not(:disabled)"
 
 /**
  * Has the game's own controls work a screen of buttons, so that a gamepad does
@@ -78,17 +78,14 @@ const ignore = (event: SyntheticEvent) => {
  */
 export const ONE_PRESS = {
   onClickCapture(event: Click) {
-    const target = event.target as Element
-    if (event.detail > 1 && !target.closest("[data-many-presses]"))
-      ignore(event)
+    if (event.detail > 1) ignore(event)
   },
   onKeyDownCapture(event: KeyPress) {
     if (event.key === "Enter" && event.repeat) ignore(event)
   },
   // So that a click beside a button doesn't take the focus from it.
   onMouseDown(event: Click) {
-    const isText = (event.target as Element).closest("input, label, .code")
-    if (!isText) event.preventDefault()
+    event.preventDefault()
   },
 }
 
