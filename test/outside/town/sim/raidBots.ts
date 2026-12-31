@@ -355,14 +355,15 @@ const beside = ({ things }: Arena, { x, y, width, height }: Spot): Point => {
   )
 }
 
-/** Something that lies in the same place always, or once it is needed, and so many other places near to it. */
+/** Something that lies in the same place always, or the ambulance for medicine, and so many other places near to it. */
 const placesFor = (
   { spots }: TownMap,
   what: LootId,
   many: number,
 ): readonly Spot[] => {
   const first = spots.find(
-    ({ always, whenNeeded }) => always === what || whenNeeded === what,
+    ({ always, kind }) =>
+      always === what || (what === "medicine" && kind === "ambulance"),
   )!
   const others = spots
     .filter((spot) => spot !== first)

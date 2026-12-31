@@ -28,5 +28,4 @@ export const AMBULANCE_PART: Part = {
       area: { x: 0, y: 0, width: 15, depth: 12 },
     },
   ],
-  whenNeeded: [{ of: { kind: "ambulance", ...AT }, what: "medicine" }],
 }

@@ -58,6 +58,5 @@ export const NORTH_OF_HIGHWAY = {
   // The clearings lie over the forest's floor.
   ground: parts.toReversed().flatMap(({ ground }) => ground),
   always: lying(({ always }) => always),
-  whenNeeded: lying(({ whenNeeded }) => whenNeeded),
   vaults: parts.flatMap(({ vaults = [] }) => vaults),
 }

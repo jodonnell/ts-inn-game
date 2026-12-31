@@ -55,7 +55,7 @@ export const playedOn = (
   plan: Plan,
 ): Readonly<{ map: TownMap; town: Town }> => {
   const town = openTown(plan)
-  const { id, places, always, whenNeeded } = plan
+  const { id, places, always } = plan
   const byId = new Map(
     town.things.map((thing) => [`${thing.kind} ${thing.x} ${thing.y}`, thing]),
   )
@@ -95,7 +95,6 @@ export const playedOn = (
         ...rectOf(thing),
         ...{ id, kind: thing.kind, worth: dangerOf(good) },
         ...(Object.hasOwn(always, id) && { always: always[id] }),
-        ...(Object.hasOwn(whenNeeded, id) && { whenNeeded: whenNeeded[id] }),
       }
     }),
     ...(pumps.length > 0 && { pumps }),

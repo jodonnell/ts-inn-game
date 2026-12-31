@@ -18,10 +18,8 @@ export type Part = Readonly<{
   things: readonly TownThing[]
   places: readonly Place[]
   posts: readonly Post[]
-  /** What always lies in something of it, by the kind and the place of that, */
+  /** What always lies in something of it, by the kind and the place of that. */
   always?: readonly Lying[]
-  /** and what does once it is needed at the inn. */
-  whenNeeded?: readonly Lying[]
   vaults?: readonly Readonly<{ room: Piece; door: Piece }>[]
 }>
 
@@ -58,7 +56,6 @@ export const partAt = (corner: Spot, part: Part): Part => {
     })),
     posts: part.posts.map(put),
     always: part.always?.map(({ of, what }) => ({ of: put(of), what })),
-    whenNeeded: part.whenNeeded?.map(({ of, what }) => ({ of: put(of), what })),
     vaults: part.vaults?.map(({ room, door }) => ({
       ...{ room: put(room), door: put(door) },
     })),

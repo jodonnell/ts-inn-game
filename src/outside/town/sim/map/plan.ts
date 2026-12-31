@@ -24,8 +24,6 @@ export type Plan = Readonly<{
   vaults: readonly Readonly<{ room: Piece; door: Piece }>[]
   /** What is there until somebody has brought it home, by the id of what it is in. */
   always: Readonly<Record<string, LootId>>
-  /** The same of what is there only once somebody at the inn needs it. */
-  whenNeeded: Readonly<Record<string, LootId>>
   /** Where the inn by the lake has its north-west corner: see lakeside.ts. */
   lakeside: Readonly<{ x: number; y: number }>
   /**
