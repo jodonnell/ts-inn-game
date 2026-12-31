@@ -11,7 +11,6 @@ import {
 } from "three"
 import { STEPS_PER_SECOND } from "@/src/shared/sim/pace"
 import type { FightingInput } from "@/src/outside/combat/sim/yard/input"
-import { houseAt } from "@/src/outside/combat/sim/raid/ground"
 import { RAID_YARD } from "@/src/outside/combat/sim/raid/step"
 import { middleOf, type Point } from "@/src/shared/sim/places"
 import { playedTownOf } from "@/src/outside/town/sim/theMap"
@@ -43,7 +42,6 @@ import {
 import type { SpacePoint } from "@/src/shared/render/space"
 import { createSurfaces } from "@/src/shared/render/surfaces"
 import { buildTime } from "./buildTime"
-import { airAt } from "./air"
 import { createCurtain } from "./curtain"
 import { isShadowless, shadowsAt, sharpnessFor } from "./throughCamera"
 import { createTownScene } from "./townScene"
@@ -97,13 +95,9 @@ export type StreetPicture = YardPicture &
     /** What else there is of a night in the town, and how late it is: see `minuteOf`. */
     town?: StreetState["town"]
     minute: number
-    /** The same by the clock that the weather goes by: see `NowOf`. */
-    weatherTime: number
   }>
 
 export type MinuteOf = (state: StreetState) => number
-/** What time it is by the clock that the weather goes by, a part of a step later. */
-export type NowOf = (state: StreetState, ahead: number) => number
 
 /** A place that is looked at, in tiles, while nobody is out there, and how much larger than usual. */
 export type Postcard = Readonly<{
@@ -142,7 +136,6 @@ type Options = Readonly<{
   }>
   /** What time it is, in minutes after midnight, or on past that until the morning. */
   minuteOf?: MinuteOf
-  nowOf?: NowOf
   /** What is to be seen all of, in place of what this player sees, if anything. */
   postcardOf?: (state: StreetState, alpha: number) => Postcard | null
   /** Who else is there and has no part in a fight, by where they are. */
@@ -189,7 +182,6 @@ export const createYardView = ({
   playerId,
   getFrame,
   minuteOf = () => 0,
-  nowOf = () => 0,
   postcardOf,
   folkOf,
   isCalm = () => false,
@@ -382,17 +374,6 @@ export const createYardView = ({
     return places(id, from, fighter, Math.min(1, ahead), passed)
   }
 
-  /** The house that somebody is in, in tiles. */
-  const roofOver = (at: Point | null) => {
-    const house = at && houseAt(arenaNow(), at)
-    if (!house) return null
-    const { x, y, width, height } = house
-    return {
-      ...{ x: x / UNITS, z: y / UNITS },
-      ...{ width: width / UNITS, depth: height / UNITS },
-    }
-  }
-
   const follow = ({ x, y }: Point, aim: number, passed: number) => {
     const { width, height } = size
     const pixelsPerTile = (Math.sqrt(width * height) / TILES) * nearer
@@ -574,14 +555,9 @@ export const createYardView = ({
       ...{ time: now / STEPS, passed: seconds, middle: view.middle },
       map: yard.map,
       minute: minuteOf(current),
-      ...airAt(
-        ...([current.weather, nowOf(current, alpha)] as const),
-        ...([motion.matches] as const),
-      ),
       own: inside && inTiles(inside),
       isCamera: postcard?.isCamera,
       ...(lens && { shadows: shadowsAt(lens.zoom) }),
-      roof: roofOver(inside),
       // Who only stands somewhere isn't given away by a roof that opens.
       foes: Object.entries(yard.foes).flatMap(([id, { does, x, y }]) => {
         const last = was.foes[id]
@@ -607,7 +583,6 @@ export const createYardView = ({
     drawScene()
     onDraw?.({
       minute: minuteOf(current),
-      weatherTime: nowOf(current, alpha),
       ...{
         arena: arenaNow(),
         yard,

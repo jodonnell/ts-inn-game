@@ -34,7 +34,6 @@ import { talkOf } from "./game/sim/refuge/talk"
 import { zoomAt } from "./game/sim/spotter/drone"
 import { asOne, isFlying } from "./game/sim/spotter/seats"
 import type { SpotterState } from "./game/sim/spotter/state"
-import { nowOf } from "./game/sim/weather"
 import { mountSpotter } from "./game/ui/spotter"
 import { createSounds } from "./game/ui/spotter/sounds"
 import { TRIP } from "./game/ui/spotter/trip"
@@ -177,7 +176,7 @@ export const startSpotter = (reload: () => void, isTest: boolean) => {
     shown = showYard({
       ...{ looks: LOOKS, game, playerId: me },
       ...{ fight: walks, controls: base, container: stage },
-      ...{ minuteOf, nowOf, forStreet: Object.values(PLAYERS) },
+      ...{ minuteOf, forStreet: Object.values(PLAYERS) },
       ...{ extra: createSpotterExtra(me) },
       hasTorch: (state) =>
         hasTorch(asRound(state).refuge) && !isFlying(asRound(state), me),

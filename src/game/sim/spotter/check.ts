@@ -13,7 +13,6 @@ import {
   keyOf,
   type Is,
 } from "@/src/shared/sim/is"
-import { isWeather } from "@/src/shared/sim/weather"
 import type { Point } from "@/src/shared/sim/places"
 import { isRefuge, isShot, isTalk } from "@/src/game/sim/refuge/check"
 import { DRONE, type Drone } from "./drone"
@@ -123,7 +122,6 @@ export const stateOf = (data: unknown): SpotterState | null => {
     (data.refuge.phase === "out"
       ? isNight(data.town.night)
       : data.town.night === undefined) &&
-    isWeather(data.weather) &&
     isHunt(data.hunt) &&
     areOwn(data.own)
   return isRound ? (data as unknown as SpotterState) : null

@@ -10,7 +10,6 @@ import {
   twistedId,
 } from "@/src/outside/town/sim/map/twisted"
 import { mapOf } from "@/src/outside/town/sim/theMap"
-import { asked } from "@/src/shared/sim/weather"
 import { beginDrone } from "./drone"
 import type { SpotterState } from "./state"
 import { FED } from "./seats"
@@ -36,7 +35,6 @@ export const beginSpotter = ({
   const begun: SpotterState = {
     step: 0,
     players: players.map((each) => ({ id: each })),
-    weather: asked(seed, "dry", 0),
     yard: atHome(map, seed, players.slice(0, 1), 0, REFUGE.beside),
     town: { nights: 0, map },
     refuge: {

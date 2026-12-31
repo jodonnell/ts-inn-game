@@ -4,7 +4,6 @@ import {
   type Hearth,
   type MakeExtra,
   type MinuteOf,
-  type NowOf,
   type Postcard,
   type StreetPicture,
   type YardScreen,
@@ -38,7 +37,6 @@ type YardOptions = Readonly<{
   game: Game<StreetState>
   /** What time it is in the town: see yardView.ts. */
   minuteOf?: MinuteOf
-  nowOf?: NowOf
   postcardOf?: (state: StreetState, alpha: number) => Postcard | null
   /** Who else is there, and whether one is at home with them: see yardView.ts. */
   folkOf?: (state: StreetState) => readonly (Folk & Point)[]
@@ -72,7 +70,6 @@ export const showYard = ({
   controls,
   container,
   minuteOf,
-  nowOf,
   postcardOf,
   folkOf,
   isCalm,
@@ -98,7 +95,6 @@ export const showYard = ({
     ...{
       ...{
         minuteOf,
-        nowOf,
         postcardOf,
         folkOf,
         isCalm,
@@ -132,8 +128,6 @@ export const showYard = ({
           ),
         )
       if (!night) music?.follow(null)
-      const { current } = game.getFrame()
-      placeAudio?.follow(...([current.weather, picture.weatherTime] as const))
       if (ear && placeAudio)
         placeAudio.stay(hummingIn(picture.yard.map, picture.town?.night), ear)
     },

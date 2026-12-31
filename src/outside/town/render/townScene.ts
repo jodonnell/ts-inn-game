@@ -17,7 +17,6 @@ import type {
 import { wallsOf, type Town } from "@/src/outside/town/sim/map/town"
 import type { MapId } from "@/src/outside/combat/sim/yard/arena"
 import { STAYS_LIT } from "@/src/outside/combat/render/raid/fog"
-import type { Air } from "./air"
 import { createShine, mess, type Tools } from "./building"
 import { coversOf } from "./covering"
 import { createGround } from "./ground"
@@ -28,7 +27,6 @@ import { createMason, MOON, type Look, type Mason } from "./mason"
 import { createTownMaterial, createTownUniforms, lightInTown } from "./material"
 import { bendTubes } from "./neonTubes"
 import { createTownPatterns } from "./patterns"
-import { createRain, type Roof } from "./rain"
 import { putThing } from "./putThing"
 import type { Scenery } from "./scenery"
 import { createShowing } from "./showing"
@@ -62,26 +60,23 @@ const OPAQUE: ReadonlySet<ThingKind> = new Set<ThingKind>([
   "logTrailer",
 ])
 
-export type TownMoment = Air &
-  Readonly<{
-    /** In seconds: for all that sways and flickers. */
-    time: number
-    passed: number
-    /** What time it is, in minutes after midnight: see sky.ts. */
-    minute: number
-    /** Which map it is now, if its places change theirs. */
-    map?: MapId
-    middle: Readonly<{ x: number; z: number }>
-    own: Readonly<{ x: number; z: number }> | null
-    /** Nobody is there: it is what is under a camera. */
-    isCamera?: boolean
-    /** How much of its shadows it has, from 0 to 1. All, if it is missing. */
-    shadows?: number
-    /** The house that one is in, where no rain falls. It may be missing. */
-    roof?: Roof | null
-    /** Who is to be seen, whatever stands before them. */
-    foes: readonly Readonly<{ x: number; z: number }>[]
-  }>
+export type TownMoment = Readonly<{
+  /** In seconds: for all that sways and flickers. */
+  time: number
+  passed: number
+  /** What time it is, in minutes after midnight: see sky.ts. */
+  minute: number
+  /** Which map it is now, if its places change theirs. */
+  map?: MapId
+  middle: Readonly<{ x: number; z: number }>
+  own: Readonly<{ x: number; z: number }> | null
+  /** Nobody is there: it is what is under a camera. */
+  isCamera?: boolean
+  /** How much of its shadows it has, from 0 to 1. All, if it is missing. */
+  shadows?: number
+  /** Who is to be seen, whatever stands before them. */
+  foes: readonly Readonly<{ x: number; z: number }>[]
+}>
 
 export const createTownScene = (town: Town) => {
   const { size, houses } = town.plan
@@ -110,10 +105,9 @@ export const createTownScene = (town: Town) => {
   const ground = createGround(uniforms, town.plan)
   for (const each of [material, homeMaterial, signMaterial]) twist.move(each)
   twist.move(ground.material, false)
-  const rain = createRain(uniforms)
   const shapes: BufferGeometry[] = []
   const lamps: Lamp[] = []
-  group.add(ground.mesh, rain.mesh)
+  group.add(ground.mesh)
   const toolsOf = (m: Mason): Tools => ({
     m,
     shine: createShine(lamps, m.placeOf),
@@ -304,9 +298,9 @@ export const createTownScene = (town: Town) => {
     /** Says how long to expose the picture, and how light it is where nobody looks: see sky.ts. */
     show(moment: TownMoment): Pick<Sky, "exposure" | "day"> {
       const { time, passed, middle, own } = moment
-      const now = skyAt(moment.minute, moment)
+      const now = skyAt(moment.minute)
       twist.show(moment.map, passed)
-      const wind = 0.75 + 0.45 * Math.sin(time * 0.23) + 0.45 * now.rain
+      const wind = 0.75 + 0.45 * Math.sin(time * 0.23)
       const flick = uniforms.uFlick.value
       // Neon buzzes, and drops out now and then. What dies is mostly there, and then isn't.
       const beat = Math.floor(time * 14)
@@ -321,7 +315,6 @@ export const createTownScene = (town: Town) => {
             ? 0.75
             : 0.08
       flick.z = wind
-      flick.w = now.rain
       uniforms.uTime.value = time
       uniforms.uMist.value = now.mist
       // By day no moon or sun is there to gleam in chrome.
@@ -343,7 +336,6 @@ export const createTownScene = (town: Town) => {
       // The firs open before who is dangerous too, but not under a camera.
       showing.show({ passed, foes: moment.isCamera ? [] : moment.foes })
       moveMoon(middle)
-      rain.show(middle, now.rain, moment.roof)
       return now
     },
     /** Without a graphics card there are no shadows. */
@@ -360,7 +352,6 @@ export const createTownScene = (town: Town) => {
         signMaterial,
         signs,
         ground,
-        rain,
         twist,
         moon,
       ])

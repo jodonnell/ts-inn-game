@@ -1,53 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { createPlaceAudio } from "@/src/outside/town/ui/placeAudio"
-import { asked, STEPS_PER_MINUTE, strikesAbout } from "@/src/shared/sim/weather"
 import { Howl, resetHowler } from "../../../shared/ui/fakeHowler"
 
 vi.mock("howler", () => import("../../../shared/ui/fakeHowler"))
 beforeEach(() => resetHowler())
-
-describe("the weather", () => {
-  const storm = asked(5, "thunderstorm", 600)
-  const [strike] = strikesAbout(storm, 600)
-  const minuteOf = (step: number) => step / STEPS_PER_MINUTE
-
-  it("is heard only while it rains, and as loud as it rains hard", () => {
-    const audio = createPlaceAudio()
-    const loudIn = (what: "dry" | "rain" | "thunderstorm") => {
-      audio.follow(asked(5, what, 0), 700)
-      return Howl.of("rain")?.playing()
-        ? Howl.played.find(({ name }) => name === "rain")!.volume
-        : undefined
-    }
-    expect(loudIn("dry")).toBeUndefined()
-    const rain = loudIn("rain")!
-    expect(rain).toBeGreaterThan(0)
-    expect(loudIn("thunderstorm")).toBeGreaterThan(rain)
-    // It goes on, and doesn't start anew.
-    expect(Howl.started).toEqual(["rain"])
-    expect(loudIn("dry")).toBeUndefined()
-  })
-
-  it("has thunder, once for each strike", () => {
-    const audio = createPlaceAudio()
-    const heard = () =>
-      Howl.started.filter((name) => /rumble|thunderclap/.test(name))
-    const at = strike.step + strike.thunderAfter
-    audio.follow(storm, minuteOf(at - 2))
-    expect(heard()).toEqual([])
-    audio.follow(storm, minuteOf(at + 1))
-    audio.follow(storm, minuteOf(at + 2))
-    expect(heard()).toHaveLength(1)
-  })
-
-  it("is quiet once nobody is out there any more", () => {
-    const audio = createPlaceAudio()
-    audio.follow(storm, 700)
-    audio.dispose()
-    expect(Howl.all.length).toBeGreaterThan(2)
-    for (const { isUnloaded } of Howl.all) expect(isUnloaded).toBe(true)
-  })
-})
 
 describe("what stays where it is and is heard all the time", () => {
   const humAt = (what: "neon" | "pump", x: number) => ({ what, x, z: 0 })

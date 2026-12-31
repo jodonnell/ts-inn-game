@@ -38,8 +38,8 @@ export const createTownUniforms = (
   uSeen: { value: map.seen },
   uTown: { value: new Vector2(map.size.width, map.size.depth) },
   uCovers: { value: patterns },
-  /** How bright neon and dying lamps are now, how strong the wind is, and how much it rains. */
-  uFlick: { value: new Vector4(1, 1, 1, 0) },
+  /** How bright neon and dying lamps are now, and how strong the wind is. */
+  uFlick: { value: new Vector3(1, 1, 1) },
   uTime: { value: 0 },
   uMist: { value: 1 },
   /** From 0 to 1, whether water lies wide and still on the roads, or in puddles all over. */
@@ -66,7 +66,7 @@ export type TownUniforms = ReturnType<typeof createTownUniforms>
 const LIGHT = /* glsl */ `
   uniform highp sampler2D uLamps;
   uniform vec2 uTown;
-  uniform vec4 uFlick;
+  uniform vec3 uFlick;
   uniform float uTime;
   uniform float uMist;
   uniform vec3 uLit;
@@ -246,7 +246,7 @@ export const createTownMaterial = (uniforms: TownUniforms, sign?: Texture) => {
         varying vec3 vFacing;
         varying vec3 vTown;
         uniform float uTime;
-        uniform vec4 uFlick;
+        uniform vec3 uFlick;
         ${sign ? "attribute vec2 onSign; varying vec2 vSign;" : ""}
         ${shader.vertexShader}`,
         "#include <begin_vertex>",
@@ -498,8 +498,8 @@ export const createGroundMaterial = (
           // On a road they are wide and shallow, with an edge that one hardly sees.
           float calm = cloudAt( here * vec2( 0.16, 0.42 ) + 11.0 ) * 0.7 + cloudAt( here * 0.62 + 4.0 ) * 0.3;
           float water = isOut * ( isSoft ? 0.35 : 1.0 ) * mix(
-            smoothstep( 0.69, 0.75, stands + uFlick.w * 0.06 ),
-            0.85 * smoothstep( 0.5, 0.78, calm + uFlick.w * 0.05 ), uCalm );
+            smoothstep( 0.69, 0.75, stands ),
+            0.85 * smoothstep( 0.5, 0.78, calm ), uCalm );
           // The lake is water all over.
           bool isDeep = area.a == ${LAYERS.indexOf("plain")}.0;
           if ( isDeep ) water = 1.0;
@@ -534,11 +534,6 @@ export const createGroundMaterial = (
           outgoingLight += ( uSky * 1.5 + lamps * 0.25 ) * smoothstep( 0.58, 0.8, crest );
         }
         outgoingLight += uSky * ( water * 0.55 + damp * 0.22 ) * ( 0.75 + 0.6 * cloudAt( here * 0.8 + uTime * 0.05 ) );
-        // Drops make rings in it.
-        vec2 cell = floor( here * 3.0 );
-        float age = fract( uTime * 1.3 + hashOf( cell ) );
-        float ring = abs( length( fract( here * 3.0 ) - 0.5 ) - age * 0.45 );
-        outgoingLight += uFlick.w * water * ( uSky + lamps * 0.4 ) * 0.7 * ( 1.0 - age ) * smoothstep( 0.05, 0.0, ring );
       }
       outgoingLight = withMist( outgoingLight, lamps );
       $&`,

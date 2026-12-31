@@ -8,9 +8,9 @@ import { playedTownOf } from "@/src/outside/town/sim/theMap"
 /* What changes in the picture of the town with the time of day, and what mustn't. */
 
 const town = createTownScene(playedTownOf(twistedId(FIRST_SLOTS)))
-const showAt = (hour: number, air = { rain: 0, flash: 0 }) =>
+const showAt = (hour: number) =>
   town.show({
-    ...{ time: 1, passed: 0.05, minute: hour * 60, ...air },
+    ...{ time: 1, passed: 0.05, minute: hour * 60 },
     ...{ middle: { x: 20, z: 60 }, own: null, foes: [] },
   })
 const lights = () => {
@@ -21,7 +21,7 @@ const lights = () => {
   return all
 }
 const moon = lights().find((each) => each instanceof DirectionalLight)!
-it("has lamps and neon pale by day, and shadows get faint in rain", () => {
+it("has lamps and neon pale by day", () => {
   showAt(22)
   expect(town.uniforms.uLit.value.toArray()).toEqual([1, 1, 1])
   expect(moon.shadow.intensity).toBe(1)
@@ -29,8 +29,6 @@ it("has lamps and neon pale by day, and shadows get faint in rain", () => {
   const [lamps, glow] = town.uniforms.uLit.value.toArray()
   expect(lamps).toBeLessThan(glow)
   expect(glow).toBeLessThan(1)
-  showAt(12, { rain: 0.5, flash: 0 })
-  expect(moon.shadow.intensity).toBeLessThan(0.5)
 })
 
 it("has no sun gleam in chrome, though the moon does, and what dawns as well", () => {
@@ -47,16 +45,6 @@ it("says how long to expose the picture, and how light it is where nobody looks"
   const { exposure, day } = showAt(12)
   expect(exposure).toBeGreaterThan(1)
   expect(day).toBe(1)
-})
-
-it("rains as hard as it is told, and stops as it is told", () => {
-  const rainOf = (rain: number) => {
-    showAt(22, { rain, flash: 0 })
-    const { visible } = town.group.getObjectByName("rain")!
-    return { visible, puddles: town.uniforms.uFlick.value.w }
-  }
-  expect(rainOf(0.4)).toEqual({ visible: true, puddles: 0.4 })
-  expect(rainOf(0)).toEqual({ visible: false, puddles: 0 })
 })
 
 it("needs the same shaders all day long: by them lights are counted, and who makes shadows", () => {
