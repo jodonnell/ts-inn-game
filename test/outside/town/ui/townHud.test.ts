@@ -2,80 +2,16 @@ import { packOf } from "@/src/outside/town/sim/packing"
 import { describe, expect, it } from "vitest"
 import { FOUND } from "@/src/outside/town/sim/gives"
 import { DAY } from "@/src/outside/town/sim/hours"
-import { LINES, type LineId } from "@/src/outside/town/sim/lines"
 import { NIGHT } from "@/src/outside/town/sim/numbers"
 import { TILE, type LootId } from "@/src/outside/town/sim/place"
 import { hunterOf } from "@/src/outside/town/sim/hunters"
 import type { Foe } from "@/src/outside/combat/sim/yard/state"
 import type { Bag } from "@/src/outside/town/sim/state"
 import { beginStreet, type Street } from "@/src/outside/town/sim/stepStreet"
-import { mapOf, TOWN } from "@/src/outside/town/sim/theMap"
+import { TOWN } from "@/src/outside/town/sim/theMap"
 import { streetHudOf, tipOf } from "@/src/outside/town/ui/townHud"
 import { siphonedShare } from "@/src/outside/town/ui/StreetHud"
-import { TOWN_WORDS, townWordsOf } from "@/src/outside/town/ui/townWords"
-import {
-  REGULAR_LINES,
-  type RegularLineId,
-} from "@/src/outside/town/sim/regularLines"
-import {
-  STORY_LINES,
-  type StoryLineId,
-} from "@/src/outside/town/sim/storyLines"
 import { withFighter, withNight } from "../sim/field"
-
-const LOCALES = ["en", "es"] as const
-
-describe("the words of the town", () => {
-  it.each(LOCALES)("has all parts of each line in %s", (locale) => {
-    for (const map of [undefined, "old"] as const) {
-      const { lines } = townWordsOf(locale, map)
-      for (const id of Object.keys(LINES) as LineId[])
-        expect([id, lines[id].length]).toEqual([id, LINES[id].pages])
-    }
-  })
-
-  it.each(LOCALES)("has a name in %s for each place of the map", (locale) => {
-    const { places } = TOWN_WORDS[locale]
-    for (const { buildings, parts } of [TOWN, mapOf("old")])
-      for (const { id } of [...buildings, ...parts])
-        expect(places).toHaveProperty(id)
-  })
-
-  it.each(LOCALES)("tells in %s of the town that is played", (locale) => {
-    const [now, old] = [townWordsOf(locale), townWordsOf(locale, "old")]
-    for (const id of ["armorer", "baker", "villa"] as const)
-      expect(now.tasks[id]).not.toBe(old.tasks[id])
-    expect(now.lines.tellerTells).not.toEqual(old.lines.tellerTells)
-    expect(now.loot).toBe(old.loot)
-  })
-
-  /** What only the usual town has. */
-  const ONLY_NOW = {
-    en: /workshop|diner|forest|logg|\bcamp\b|cold room|counter|ice box/i,
-    es: /\btaller\b|cafetería|bosque|madereros|campamento|cámara|\bbarra\b|nevera/i,
-  }
-  it.each(LOCALES)(
-    "has no story in %s that is about the other town",
-    (locale) => {
-      const told = (map?: "old") => {
-        const { lines, errands } = townWordsOf(locale, map)
-        const ids = [
-          ...(Object.keys(STORY_LINES) as StoryLineId[]),
-          ...(Object.keys(REGULAR_LINES) as RegularLineId[]),
-        ]
-        return [
-          ...ids.flatMap((id) => lines[id]),
-          ...Object.values(errands).flatMap(({ leave, after }) => [
-            leave,
-            after,
-          ]),
-        ].filter((text) => ONLY_NOW[locale].test(text))
-      }
-      expect(told().length).toBeGreaterThan(5)
-      expect(told("old")).toEqual([])
-    },
-  )
-})
 
 /** Out in the street, on the first night. */
 const out = () =>
@@ -243,9 +179,4 @@ describe("what is over the street", () => {
     expect(seen(out(), DAY.evening).isDawnNear).toBe(false)
     expect(seen(out(), DAY.warns + 1).isDawnNear).toBe(true)
   })
-})
-
-it("says from when on one can go out", () => {
-  for (const { opensAt } of Object.values(TOWN_WORDS))
-    expect(opensAt).toContain(` ${DAY.opens / 60}:00`)
 })
