@@ -18,6 +18,7 @@ import { TILE } from "@/src/outside/town/sim/place"
 import { NO_INPUT } from "@/src/shared/sim/input"
 import { showYard } from "@/src/outside/town/ui/showYard"
 import { LOOKS } from "./game/render/looks"
+import { makeGlassPlayers } from "./game/render/refuge/glass"
 import { hasTorch, hearthsAt } from "./game/render/refuge/folk"
 import { folkFor } from "./game/render/spotter/folk"
 import { createSpotterExtra } from "./game/render/spotter/extra"
@@ -74,6 +75,9 @@ const linkTo = (search: string) => {
   link.search = search
   return link.href
 }
+
+/** Here everybody is of glass, unlike at the inn. */
+const GLASS_LOOKS = { ...LOOKS, managers: makeGlassPlayers }
 
 /**
  * What the page opens by itself, or with `?event=spotter`: two live in the diner. One of them goes out and is hunted, and the other sees
@@ -165,7 +169,7 @@ export const startSpotter = (reload: () => void, isTest: boolean) => {
     round = current
     const sounds = createSounds()
     let shown: ReturnType<typeof showYard> = null
-    const look = LOOKS.managers()[seat - 1]
+    const look = GLASS_LOOKS.managers()[seat - 1]
     const unwatch = game.watch((next) => {
       before = current
       current = round = next
@@ -176,7 +180,7 @@ export const startSpotter = (reload: () => void, isTest: boolean) => {
       sounds.follow(next, ear, next.refuge.phase === "out" && !flies())
     })
     shown = showYard({
-      ...{ looks: LOOKS, game, playerId: me },
+      ...{ looks: GLASS_LOOKS, game, playerId: me },
       ...{ fight: walks, controls: base, container: stage, locale: "en" },
       ...{ minuteOf, nowOf, forStreet: Object.values(PLAYERS) },
       ...{ extra: createSpotterExtra(me) },

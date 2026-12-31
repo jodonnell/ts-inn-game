@@ -1,4 +1,4 @@
-import type { Folk, Look } from "@/src/outside/combat/render/yard/looks"
+import type { Folk } from "@/src/outside/combat/render/yard/looks"
 import { fromPlan } from "@/src/game/sim/refuge/places"
 import {
   PEOPLE,
@@ -11,14 +11,10 @@ import type { Hearth } from "@/src/outside/town/render/yardView"
 import { REFUGE } from "@/src/outside/town/sim/map/refuge"
 import { TILE } from "@/src/outside/town/sim/place"
 import type { Point } from "@/src/shared/sim/places"
-import { LODGERS } from "@/src/render/lodgers"
-import { LYLE } from "@/src/render/staff"
+import { glassFolk } from "./glass"
 
 /* What those in the diner look like, and how they are. */
 
-const LOOKS: Readonly<Record<PersonId, Look>> = {
-  ...{ mother: LODGERS[5], son: LODGERS[3], mechanic: LYLE, cook: LODGERS[2] },
-}
 const DOES: Readonly<Record<PersonId, Folk["does"]>> = {
   ...{ mother: "stands", son: "lies", mechanic: "works", cook: "sits" },
 }
@@ -62,7 +58,7 @@ const folkIn = (refuge: Refuge): readonly (Folk & Point)[] =>
     const { x, y, faces } = person
     const isTalking = refuge.talk?.with === who
     return {
-      ...{ id: who, x, y, way: faces, look: LOOKS[who] },
+      ...{ id: who, x, y, way: faces, look: glassFolk(who) },
       does: isTalking && who !== "son" ? "stands" : DOES[who],
       mood: moodOf(refuge, who, person),
       ...(who === "son" && { size: BOY }),
