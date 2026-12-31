@@ -7,8 +7,10 @@ import {
   type GadgetKind,
 } from "@/src/game/sim/spotter/places"
 import { isDown } from "@/src/game/sim/spotter/drone"
+import { HUNT } from "@/src/game/sim/spotter/numbers"
 import type { SpotterState } from "@/src/game/sim/spotter/state"
 import { carIn } from "@/src/game/sim/spotter/ways"
+import { farBetween } from "@/src/outside/combat/sim/yard/geometry"
 import { STEPS_PER_SECOND } from "@/src/shared/sim/pace"
 import type { Point } from "@/src/shared/sim/places"
 
@@ -27,6 +29,26 @@ export const heardAt = (ear: Point, at: Point) => {
   return {
     loud: 1 / (1 + (Math.hypot(dx, dy) / HALF) ** 2),
     side: Math.max(-1, Math.min(1, side)),
+  }
+}
+
+/** Between two beats of the heart, in seconds: with the slow one just near enough, and right there. */
+const BEATS = { far: 1.05, close: 0.34 }
+/**
+ * How the walker's heart beats for the slow one, which they never see: louder and faster the
+ * closer it is, or null if it isn't close.
+ */
+export const beatOf = (
+  ear: Point,
+  slow: Point | null,
+): Readonly<{ loud: number; every: number }> | null => {
+  const { felt } = HUNT.slow
+  const far = slow ? farBetween(ear, slow) : Infinity
+  if (far > felt) return null
+  const share = 1 - far / felt
+  return {
+    loud: 0.25 + 0.75 * share,
+    every: BEATS.far + (BEATS.close - BEATS.far) * share,
   }
 }
 
@@ -194,6 +216,27 @@ const snap = (context: AudioContext, to: AudioNode, loud: number) => {
   }
 }
 
+/** One beat of a heart, which is two thumps */
+const beat = (context: AudioContext, to: AudioNode, loud: number) => {
+  for (const [after, tone, share] of [
+    [0, 62, 1],
+    [0.15, 50, 0.7],
+  ]) {
+    const at = context.currentTime + after
+    const own = context.createOscillator()
+    const gain = context.createGain()
+    own.type = "triangle"
+    own.frequency.setValueAtTime(tone * 1.7, at)
+    own.frequency.exponentialRampToValueAtTime(tone, at + 0.06)
+    gain.gain.setValueAtTime(0, at)
+    gain.gain.linearRampToValueAtTime(0.75 * loud * share, at + 0.012)
+    gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.17)
+    own.connect(gain).connect(to)
+    own.start(at)
+    own.stop(at + 0.18)
+  }
+}
+
 /** The car's engine, for as long as it is about */
 const engine = (context: AudioContext, to: AudioNode): Playing => {
   const volume = context.createGain()
@@ -226,11 +269,13 @@ export const createSounds = () => {
   let driving: Playing | null = null
   let shut = 0
   let wasDown = false
+  /** When the heart beat last. */
+  let beaten = 0
   const playing = new Map<string, Playing>()
   let map: string | null = null
   return {
-    /** Has all be heard that sounds in this state, from where somebody is. */
-    follow(state: SpotterState, ear: Point) {
+    /** Has all be heard that sounds in this state, from where somebody is, who walks out there or flies. */
+    follow(state: SpotterState, ear: Point, isWalking: boolean) {
       const context = Howler.ctx as AudioContext | null
       if (!context || context.state !== "running") return
       const to = Howler.masterGain
@@ -240,6 +285,11 @@ export const createSounds = () => {
       if (isDown(drone) && !wasDown)
         crash(context, to, heardAt(ear, drone).loud)
       wasDown = isDown(drone)
+      const heart = isWalking ? beatOf(ear, state.hunt.slow) : null
+      if (heart && context.currentTime - beaten >= heart.every) {
+        beaten = context.currentTime
+        beat(context, to, heart.loud)
+      }
       const caught = state.hunt.traps.filter((each) => each.shut !== undefined)
       const last = caught.toSorted((one, other) => other.shut! - one.shut!)[0]
       if (last && caught.length > shut)

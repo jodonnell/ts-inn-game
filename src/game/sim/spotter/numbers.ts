@@ -65,6 +65,9 @@ export const HUNT = {
     /** How far it goes in a step, and from how near it hurts. */
     // Some one and a half tiles in a second
     ...{ speed: 230, near: 0.9 * TILE },
+    /** The walker's own heart tells them that it is no further than this, but not where. */
+    // Some five seconds, for who stands still
+    felt: 9 * TILE,
   },
   /** It comes down the lane that the walker is on or near. */
   car: {

@@ -35,7 +35,8 @@ guiding a friend through a twisted world is fun. It has nothing of the inn, is i
 - **Two things only the drone sees,** so that the pilot has to say so. _Traps_ (✕, from low down) lie on the lanes, elsewhere on
   each trip. They hold whoever walks into one for two and a half seconds, and who hears comes to look. _The slow one_ comes after 35 seconds, always
   knows where the walker is, and goes there at a quarter of their pace through anything in its way. Nothing stops it. It takes a heart, and is
-  back some time later. The walker sees a trap once it is shut, and the slow one never.
+  back some time later. The walker sees a trap once it is shut, and the slow one never. With it
+  very close they hear their own heart, faster and louder the closer it is, but nothing of where it is: that is still for the pilot to say.
 - **Things go on along the lanes** (`ways.ts`). _A car_ comes down the lane that the walker is on or near, after half a minute and then every
   half a minute to a minute, from one end of the town to the other. Its driver isn't seen. It takes a heart from who doesn't get out of its way, and runs over who hunts as well, who then
   has to come back from far away. Who hears goes to look what that was. _Animals_ like deer stand about, and bolt from whoever comes near: also from who hunts, before the walker can see that

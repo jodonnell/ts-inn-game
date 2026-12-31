@@ -148,7 +148,8 @@ export const startSpotter = (reload: () => void, isTest: boolean) => {
       current = round = next
       // Whoever flies has no cross to aim with.
       shown?.setShown(!flies())
-      sounds.follow(next, next.yard.fighters[me] ?? next.hunt.drone)
+      const ear = next.yard.fighters[me] ?? next.hunt.drone
+      sounds.follow(next, ear, next.refuge.phase === "out" && !flies())
     })
     shown = showYard({
       ...{ looks: LOOKS, game, playerId: me },
