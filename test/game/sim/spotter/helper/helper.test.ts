@@ -330,6 +330,27 @@ describe("a helper who flies, and the door", () => {
   })
 })
 
+describe("a helper who flies, and the air of who walks", () => {
+  it("calls them home in time to read what is painted on the way", () => {
+    const helper = createHelper("p2")
+    const start = alone(beginOut())
+    const night = start.town!.night!
+    const { p1 } = start.yard.fighters
+    // Before the door, where the way home takes nothing, but the clues are far off
+    const boards = [0, 1].map((i) => boardAt(start, i))
+    const far = Math.min(...boards.map((at) => farBetween(p1, at)))
+    const left = Math.round((far / TILE) * 10) + 600
+    const spent = { ...night.spent, p1: night.outdoors.p1 - left }
+    const late = {
+      ...start,
+      town: { ...start.town!, night: { ...night, spent } },
+    }
+    expect(helper.says(start)?.line).toBe("looks")
+    expect(helper.says(late)?.line).toBe("painted")
+    expect(helper.says(opened(late))?.line).toBe("looks")
+  })
+})
+
 describe("what only the drone sees", () => {
   const helper = createHelper("p2")
   const start = alone(beginOut())

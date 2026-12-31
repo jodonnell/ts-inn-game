@@ -1,12 +1,7 @@
 import type { PilotInput } from "@/src/game/sim/spotter/input"
 import { GOOD_FOR } from "@/src/game/sim/refuge/numbers"
 import { restsFor } from "@/src/game/sim/spotter/gadgets"
-import {
-  boardAt,
-  codeChoice,
-  codeOf,
-  isLocked,
-} from "@/src/game/sim/spotter/lock"
+import { codeChoice, codeOf } from "@/src/game/sim/spotter/lock"
 import { HUNT } from "@/src/game/sim/spotter/numbers"
 import { GADGETS, gadgetAt, KINDS } from "@/src/game/sim/spotter/places"
 import {
@@ -28,6 +23,7 @@ import { mapOf } from "@/src/outside/town/sim/theMap"
 import { NO_INPUT, type Direction } from "@/src/shared/sim/input"
 import { middleOf, type Point } from "@/src/shared/sim/places"
 import { carIn, isInItsWay } from "@/src/game/sim/spotter/ways"
+import { farHome, unread } from "./homeward"
 import type { Says } from "./state"
 
 /*
@@ -182,11 +178,11 @@ const unseenBy = ({ hunt, yard, players }: SpotterState): Says | null => {
     : null
 }
 
-/** Whether they have something to bring home, or no more air than that takes. */
+/** Whether they have something to bring home, or no more air than that takes, by all that has to be read yet. */
 const isTimeForHome = (state: SpotterState, home: Point) => {
   const { night } = state.town!
   const id = walkerOf(state)
-  const way = (farBetween(walkerIn(state), home) / TILE) * EACH_TILE
+  const way = (farHome(state, walkerIn(state), home) / TILE) * EACH_TILE
   return outdoorsLeft(night!, id) < way + SPARE
 }
 const hasFound = (state: SpotterState) =>
@@ -221,14 +217,10 @@ export const saysOfFlight = (state: SpotterState): Says => {
   }
   const walker = walkerIn(state)
   const home = middleOf(mapOf(state.yard.map).home.door)
-  const board = state.hunt.lock?.boards.findIndex(({ isRead }) => !isRead)
-  const goHome: Says =
-    board === undefined || board < 0 || !isLocked(state)
-      ? { line: "home", at: home }
-      : {
-          ...{ line: "painted", at: boardAt(state, board) },
-          block: state.hunt.lock!.boards[board].block,
-        }
+  const [board] = unread(state, walker)
+  const goHome: Says = board
+    ? { line: "painted", ...board }
+    : { line: "home", at: home }
   if (isTimeForHome(state, home)) return goHome
   const [found] = mapOf(state.yard.map)
     .spots.flatMap((spot) => {

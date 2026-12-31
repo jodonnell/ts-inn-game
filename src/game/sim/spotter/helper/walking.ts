@@ -3,7 +3,7 @@ import type { Thing } from "@/src/game/sim/refuge/state"
 import { wantedOf as askedOf } from "@/src/game/sim/refuge/wishes"
 import { isVital, neededIn, seenIn } from "@/src/game/sim/spotter/scouting"
 import { DRONE, isDown } from "@/src/game/sim/spotter/drone"
-import { boardAt, isLocked } from "@/src/game/sim/spotter/lock"
+import { isLocked } from "@/src/game/sim/spotter/lock"
 import { isHidden, THROWS } from "@/src/game/sim/spotter/smoke"
 import type { SpotterState } from "@/src/game/sim/spotter/state"
 import { carIn, isInItsWay } from "@/src/game/sim/spotter/ways"
@@ -35,6 +35,7 @@ import {
 import { mapOf } from "@/src/outside/town/sim/theMap"
 import { NO_INPUT } from "@/src/shared/sim/input"
 import { middleOf, type Point } from "@/src/shared/sim/places"
+import { farHome, unread } from "./homeward"
 import type { Order, Says } from "./state"
 
 /*
@@ -247,26 +248,9 @@ export const createWalker = (id: string) => {
 
   /** They have all that they came for. */
   const isLaden = (state: SpotterState) => wantedOf(state, id, ANY).length === 0
-  /** What of that is painted they still have to read, the nearest first. */
-  const unread = (state: SpotterState, own: Fighter) =>
-    isLocked(state)
-      ? state.hunt
-          .lock!.boards.flatMap(({ block, isRead }, i) =>
-            isRead ? [] : [{ block, at: boardAt(state, i) }],
-          )
-          .toSorted(
-            (one, other) => farBetween(own, one.at) - farBetween(own, other.at),
-          )
-      : []
-  const mustGo = (state: SpotterState, own: Fighter, home: Point) => {
-    const stops = [own, ...unread(state, own).map(({ at }) => at), home]
-    const far = stops
-      .slice(1)
-      .reduce((sum, at, i) => sum + farBetween(stops[i], at), 0)
-    return (
-      outdoorsLeft(state.town!.night!, id) < (far / TILE) * EACH_TILE + SPARE
-    )
-  }
+  const mustGo = (state: SpotterState, own: Fighter, home: Point) =>
+    outdoorsLeft(state.town!.night!, id) <
+    (farHome(state, own, home) / TILE) * EACH_TILE + SPARE
 
   /** Where to now, and what for. */
   const goalOf = (
