@@ -21,6 +21,7 @@ import type { Point } from "@/src/shared/sim/places"
 import { readyMesh } from "@/src/shared/render/readyMesh"
 import { block, join, post } from "@/src/shared/render/shapes"
 import { createClues } from "./clues"
+import { createPuffs } from "./puffs"
 import { createSmoke } from "./smoke"
 import { createAnimals, createCar } from "./ways"
 
@@ -151,17 +152,14 @@ const createTraps = (material: Material) => {
   }
 }
 
-/** The slow one as the pilot has it, and as the walker does with smoke on it */
-const [DARK, SMOKED] = [
-  { color: 0x050308, opacity: 0.6 },
-  { color: 0x7fc85a, opacity: 0.72 },
-]
+/** So much smoke clings to each lump of the slow one, and so far out. */
+const WISPS = 5
 /** The slow one: hardly a shape, darker than the night, and it never stands quite still. */
 const createSlow = () => {
   const group = new Group()
-  const shape = new SphereGeometry(1, 14, 10)
+  const shape = new SphereGeometry(1, 24, 16)
   const look = new MeshBasicMaterial({
-    ...{ ...DARK, transparent: true, depthWrite: false },
+    ...{ color: 0x050308, transparent: true, depthWrite: false },
   })
   const lumps = [
     [0, 0.5, 0, 1.15],
@@ -170,22 +168,28 @@ const createSlow = () => {
     [0.1, 2.3, 0.05, 0.5],
   ].map(([x, y, z, size], i) => {
     const mesh = new Mesh(shape, look)
+    mesh.renderOrder = 2
     group.add(mesh)
     return { mesh, x, y, z, size, i }
   })
+  // Paler than the night, and green, to be told from the smoke that lies there
+  const clings = createPuffs(lumps.length * WISPS, 0x86c46a)
+  clings.thicken(0.55)
+  // Over the smoke, and the lumps over that, which stay dark in the middle of it
+  clings.mesh.renderOrder = 1
+  group.add(clings.mesh)
   let at: Point | null = null
   return {
     group,
-    /** Who walks sees it only with smoke on it, and paler: green, to be told from the smoke. */
+    /** Who walks sees it only with smoke on it. */
     show(
       slow: Point | null,
       seconds: number,
       { isPilot, isShown }: Readonly<{ isPilot: boolean; isShown: boolean }>,
     ) {
       group.visible = (isPilot || isShown) && slow !== null
-      const { color, opacity } = isPilot ? DARK : SMOKED
-      look.color.setHex(color)
-      look.opacity = opacity
+      clings.mesh.visible = !isPilot
+      look.opacity = isPilot ? 0.6 : 0.78
       if (!slow) return void (at = null)
       const share = at ? 1 - Math.exp(-9 * seconds) : 1
       const from = at ?? slow
@@ -199,10 +203,21 @@ const createSlow = () => {
         const sways = Math.sin(now * (1.3 + i * 0.4) + i * 2)
         mesh.position.set(x + sways * 0.18, y, z + sways * 0.1)
         mesh.scale.setScalar(size * (1 + 0.08 * Math.sin(now * 2.1 + i)))
+        for (let n = 0; n < WISPS; n += 1) {
+          const turn = (n / WISPS) * 2 * Math.PI + now * (0.5 + i * 0.13) + i
+          const out = size * 0.62
+          const spot = {
+            x: mesh.position.x + Math.cos(turn) * out,
+            y: y + 0.2 * Math.sin(now * 1.7 + n * 2),
+            z: mesh.position.z + Math.sin(turn) * out,
+          }
+          clings.put(i * WISPS + n, spot, size * 0.95, 0.75 + 0.05 * n)
+        }
       }
       group.updateMatrixWorld(true)
     },
     dispose() {
+      clings.dispose()
       shape.dispose()
       look.dispose()
     },
