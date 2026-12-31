@@ -1,5 +1,4 @@
 import { Howl } from "howler"
-import jukebox from "@/assets/sfx/jukebox.wav"
 import neon from "@/assets/sfx/neon.wav"
 import rainfall from "@/assets/sfx/rain.wav"
 import pump from "@/assets/sfx/pump.wav"
@@ -23,7 +22,6 @@ const HUMS: Readonly<
 > = {
   neon: { src: neon, volume: 0.22, half: 3, far: 16 },
   tubes: { src: tubes, volume: 0.24, half: 5, far: 20 },
-  jukebox: { src: jukebox, volume: 0.3, half: 6, far: 30 },
   pump: { src: pump, volume: 0.55, half: 9, far: 45 },
 }
 const loudAt = (what: Hum["what"], far: number) => {

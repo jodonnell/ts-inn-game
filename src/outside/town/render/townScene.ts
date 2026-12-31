@@ -57,7 +57,6 @@ const OPAQUE: ReadonlySet<ThingKind> = new Set<ThingKind>([
   "caravan",
   "mausoleum",
   "statue",
-  "trailer",
   "boothBack",
   "logPile",
   "logTrailer",

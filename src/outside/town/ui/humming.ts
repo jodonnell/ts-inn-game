@@ -12,7 +12,7 @@ import { mapOf } from "@/src/outside/town/sim/theMap"
 
 /** Something that is heard all the time, and where it is in tiles. */
 export type Hum = Readonly<{
-  what: "neon" | "jukebox" | "tubes" | "pump"
+  what: "neon" | "tubes" | "pump"
   x: number
   z: number
 }>
@@ -24,7 +24,7 @@ const middle = ({ x, y, width, depth }: Piece) => ({
 
 const lastingIn = (map: MapId | undefined): readonly Hum[] => {
   const plan = planOf(map)
-  const { houses, things } = plan
+  const { houses } = plan
   /** Where it is by now, if the places of the town change theirs. */
   const placed = (hum: Hum): Hum => {
     const at = plan.twists?.blocks.findIndex((block) =>
@@ -44,9 +44,6 @@ const lastingIn = (map: MapId | undefined): readonly Hum[] => {
     ...house("canopy").map((each) => ({
       ...{ what: "tubes" as const, ...middle(each) },
     })),
-    ...things
-      .filter(({ kind }) => kind === "jukebox")
-      .map((each) => ({ what: "jukebox" as const, ...middle(each) })),
   ].map(placed)
 }
 const lasting = new Map<MapId | undefined, readonly Hum[]>()

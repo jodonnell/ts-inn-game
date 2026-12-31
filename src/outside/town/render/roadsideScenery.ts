@@ -224,8 +224,6 @@ export const ROADSIDE_SCENERY: Scenery = {
     "canopy",
     "campTent",
     "campfire",
-    "carvedSign",
-    "arrowSign",
   ] as const),
 }
 

@@ -11,7 +11,6 @@ import { wheelAt } from "./luggage"
 import { canopyPost, fuelPump } from "./pumps"
 import type { Sign } from "./signs"
 import type { Make } from "./streetThings"
-import { arrowSign, carvedSign } from "./woodenSigns"
 
 /*
  * What stands in the town along the highway, as in streetThings.ts: each round the middle of
@@ -194,34 +193,6 @@ const boothBack: Make = ({ m }, w, d) => {
   )
 }
 
-/** It still has its lights on, and one coin's worth of a song in it. */
-const jukebox: Make = (tools, w, d) => {
-  const { m, shine } = tools
-  m.with({ layer: "planks", gloss: 0.6 }, () =>
-    m.box([0, 0, 0], [w * 0.9, 1.05, d * 0.7], 0x7a3c2a, { soft: 0.06 }),
-  )
-  m.with({ glow: 1.9, channel: "neon" }, () => {
-    for (const [r, color] of [
-      [0.5, 0xff9a3c],
-      [0.4, NEON.pink],
-    ] as const)
-      m.rod(
-        [-1, -0.7, -0.35, 0, 0.35, 0.7, 1].map((by): Vec => {
-          const angle = (by * Math.PI) / 2
-          return [Math.sin(angle) * r, 0.98 + Math.cos(angle) * r, d * 0.36]
-        }),
-        0.035,
-        color,
-        5,
-      )
-    m.box([0, 0.3, d * 0.36], [w * 0.5, 0.34, 0.03], 0xffc46a, { soft: 0.01 })
-  })
-  m.with({ gloss: 1 }, () =>
-    m.box([0, 0.78, d * 0.36], [w * 0.7, 0.12, 0.05], CHROME, { soft: 0.02 }),
-  )
-  shine([0, 1.1, d * 0.6], 0xff8a6a, 1.1, 3.6, { channel: "neon" })
-}
-
 const grill: Make = (tools, w, d, seed) => {
   const { m, shine } = tools
   m.with({ gloss: 1 }, () => {
@@ -296,25 +267,6 @@ const shopCounter: Make = (tools, w, d, seed) => {
       ] as const),
     )
 }
-
-const barrier: Make = along((tools, w, d) => {
-  const { m, shine } = tools
-  const many = Math.max(3, Math.round(w / 0.45))
-  m.with({ layer: "slabs" }, () => {
-    m.box([0, 0, 0], [w, 0.26, d], 0xa8a4a6, { soft: 0.05 })
-    m.box([0, 0.26, 0], [w, 0.56, d * 0.5], 0xb8b4b4, { soft: 0.06 })
-  })
-  for (let i = 0; i < many; i += 1)
-    m.box(
-      [-w / 2 + ((i + 0.5) * w) / many, 0.42, 0],
-      [w / many - 0.02, 0.24, d * 0.5 + 0.03],
-      ...([i % 2 ? P.white : 0xd8622c, { soft: 0 }] as const),
-    )
-  m.with({ glow: 2.4, channel: "dying" }, () =>
-    m.ball([w * 0.4, 0.92, 0], [0.09, 0.11, 0.09], 0xffa030, 7, 5),
-  )
-  shine([w * 0.4, 1, 0.3], 0xff9a30, 0.9, 3.4, { channel: "dying" })
-})
 
 const dumpster = along(fullDumpster)
 
@@ -543,32 +495,6 @@ const workbench: Make = (tools, w, d, seed) => {
   shine([-w * 0.2, 1.4, 0.2], 0xffd8a0, 1, 3.6)
 }
 
-/** The back of a truck, along x, as long as a house */
-const trailer: Make = along((tools, w, d) => {
-  const { m, sign } = tools
-  m.with({ gloss: 0.6 }, () => {
-    m.box([0, 0.62, 0], [w, 2.1, d], 0xd9dde2, { soft: 0.05 })
-    m.box([0, 0.5, 0], [w, 0.14, d * 0.7], P.iron, { soft: 0 })
-    for (let x = -w / 2 + 0.4; x < w / 2; x += 0.6)
-      m.box([x, 0.7, 0], [0.04, 1.94, d + 0.03], 0xb4bac4, { soft: 0 })
-  })
-  sign(
-    {
-      text: both("FRESH|EVERY DAY", "FRESCO|CADA DÍA"),
-      ...{ ink: "#b5483c", board: "#e4e2da", font: "wide" },
-    },
-    ...([
-      [0, 1.75, d / 2 + 0.04],
-      [w * 0.6, 1.2],
-    ] as const),
-  )
-  for (const x of [-0.38, -0.24, 0.34])
-    for (const z of [-1, 1])
-      m.at({ x: x * w, z: z * (d / 2 - 0.12), turn: z > 0 ? 0 : 2 }, () =>
-        wheelAt(tools, [0, 0, 0], 0.4, 0.3),
-      )
-})
-
 const truckCab: Make = along((tools, w, d) =>
   tools.m.at({ turn: 1 }, () => truck(tools, d, w, 0)),
 )
@@ -604,11 +530,11 @@ const patrolCar: Make = along((tools, w, d) => {
 })
 
 export const ROADSIDE_THINGS: Readonly<Partial<Record<ThingKind, Make>>> = {
-  ...{ lunchCounter, pies, hatch, boothTable, boothBack, jukebox },
-  ...{ grill, prep, shopCounter, iceBox, barrier, dumpster },
+  ...{ lunchCounter, pies, hatch, boothTable, boothBack },
+  ...{ grill, prep, shopCounter, iceBox, dumpster },
   ...{ fuelPump, canopyPost, dinerSign, priceSign },
   ...{ billboard, streetlight, lift, workbench },
-  ...{ trailer, truckCab, patrolCar },
+  ...{ truckCab, patrolCar },
   ...{ ambulance, stretcher },
-  ...{ campfire, logPile, logTrailer, carvedSign, arrowSign },
+  ...{ campfire, logPile, logTrailer },
 }

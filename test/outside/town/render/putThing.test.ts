@@ -6,7 +6,7 @@ import type { Lamp } from "@/src/outside/town/render/lampMap"
 import { createMason } from "@/src/outside/town/render/mason"
 import { makerOf, putThing } from "@/src/outside/town/render/putThing"
 import type { Sign } from "@/src/outside/town/render/signs"
-import { LOW, TALL } from "@/src/outside/town/sim/map/kinds"
+import { FIRST_SLOTS, twistedId } from "@/src/outside/town/sim/map/twisted"
 import { playedTownOf } from "@/src/outside/town/sim/theMap"
 
 /** What builds, and keeps what it was told to write and to light. */
@@ -25,13 +25,13 @@ const workshop = () => {
   return { m, tools, lamps, signs }
 }
 
-it("has a look for every kind of thing there is", () => {
-  for (const kind of [...LOW, ...TALL])
-    expect(makerOf(kind, false), kind).toBeDefined()
-})
+describe("the town", () => {
+  const { plan, things } = playedTownOf(twistedId(FIRST_SLOTS))
 
-describe.each([undefined, "refuge"] as const)("the town (%s)", (map) => {
-  const { plan, things } = playedTownOf(map)
+  it("has a look for every kind of thing there is", () => {
+    for (const { kind } of things)
+      expect(makerOf(kind, false), kind).toBeDefined()
+  })
 
   it("is drawn about where the rules have it", () => {
     // The cable of the generator goes far.

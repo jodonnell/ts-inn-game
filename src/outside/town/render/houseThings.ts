@@ -227,31 +227,6 @@ const oven: Make = (tools, w, d) => {
   shine([0, 0.8, d / 2 + 0.4], 0xff7a2c, 1.2, 3.6)
 }
 
-const vending: Make = (tools, w, d, seed) => {
-  const { m, shine } = tools
-  const color = pick([0xc8433a, 0x3f7fb0], seed)
-  m.with({ gloss: 0.7 }, () =>
-    m.box([0, 0, 0], [w, 1.75, d], color, { soft: 0.07 }),
-  )
-  m.with({ glow: 1.7, channel: "neon" }, () =>
-    m.box([-w * 0.1, 0.62, d / 2], [w * 0.62, 0.92, 0.03], 0xd4f4ff, {
-      soft: 0,
-    }),
-  )
-  for (let row = 0; row < 3; row += 1)
-    for (let i = 0; i < 4; i += 1)
-      if (mess(seed + row * 4 + i) > 0.2)
-        m.box(
-          [-w * 0.32 + i * w * 0.15, 0.66 + row * 0.3, d / 2 + 0.02],
-          [0.09, 0.2, 0.05],
-          pick(COLORFUL, seed + row * 5 + i),
-          { soft: 0.02 },
-        )
-  m.box([w * 0.36, 0.9, d / 2 + 0.01], [0.12, 0.3, 0.04], P.dark)
-  m.box([-w * 0.1, 0.2, d / 2 + 0.01], [w * 0.6, 0.2, 0.04], P.dark)
-  shine([0, 1.1, d / 2 + 0.4], 0xbfeaff, 1.1, 3.8, { channel: "neon" })
-}
-
 export const HOUSE_THINGS: Readonly<Partial<Record<ThingKind, Make>>> = {
   shelf,
   table: laidTable,
@@ -260,7 +235,6 @@ export const HOUSE_THINGS: Readonly<Partial<Record<ThingKind, Make>>> = {
   wardrobe,
   cupboard: (tools, w, d, seed) => wardrobe(tools, w, d, seed),
   oven,
-  machine: vending,
   till({ m }, w, d) {
     m.with({ layer: "planks" }, () =>
       m.box([0, 0, 0], [w, 0.8, d], 0x8a5a38, { soft: 0.03 }),

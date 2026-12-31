@@ -340,9 +340,7 @@ describe("what is heard of the places", () => {
     const whats = (all: ReturnType<typeof hummingIn>) =>
       all.map(({ what }) => what)
     const still = hummingIn(undefined, night)
-    expect(whats(still)).toEqual(
-      expect.arrayContaining(["neon", "jukebox", "tubes"]),
-    )
+    expect(whats(still)).toEqual(expect.arrayContaining(["neon", "tubes"]))
     for (const { x, z } of still) {
       const near = ["diner", "canopy"].map(houseOf).some((house) =>
         isInPiece(

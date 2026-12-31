@@ -721,40 +721,6 @@ export const STREET: Readonly<Partial<Record<ThingKind, Make>>> = {
     shine([-w / 2 + 1.05, 1.5, d / 2 + 0.6], 0xffc878, 1.3, 4.5)
     shine([0.6, 1.5, d / 2 + 0.2], 0xffc878, 0.8, 4)
   },
-  picnic(tools, w, d) {
-    const { m } = tools
-    for (let i = 0; i < 6; i += 1)
-      for (let j = 0; j < 5; j += 1)
-        m.lying(
-          [-w / 2 + ((i + 0.5) * w) / 6, 0.02, -d / 2 + ((j + 0.5) * d) / 5],
-          [w / 6, d / 5],
-          (i + j) % 2 ? P.red : P.white,
-        )
-    m.with({ layer: "planks" }, () =>
-      m.box([-0.4, 0.02, -0.2], [0.55, 0.3, 0.4], P.pale, { soft: 0.06 }),
-    )
-    m.rod(
-      [
-        [-0.6, 0.3, -0.2],
-        [-0.4, 0.55, -0.2],
-        [-0.2, 0.3, -0.2],
-      ],
-      0.025,
-      P.oak,
-      5,
-    )
-    bottle(tools, [0.3, 0.02, 0.2], 0x4f7a48)
-    m.lathe(
-      [0.4, 0.03, -0.3],
-      [
-        [0.1, 0],
-        [0.16, 0.03],
-        [0, 0.04],
-      ],
-      P.white,
-      9,
-    )
-  },
   tomb({ m, shine }, w, d) {
     m.with({ layer: "slabs" }, () => {
       m.box([0, 0, 0], [w, 0.5, d], 0x8d8998, { soft: 0.04 })

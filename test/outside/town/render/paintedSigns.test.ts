@@ -99,7 +99,7 @@ it("still has the letters of the wooden signs lighter than all about them", () =
   const wooden = signs.filter(({ sign }) =>
     /PIE$|GAS$|SLEEP|HOLLOW|TOWNSPEOPLE/.test(sign.text.en),
   )
-  expect(wooden.length).toBeGreaterThan(4)
+  expect(wooden.length).toBeGreaterThan(1)
   for (const each of wooden) {
     const [ink, board] = [each.sign.ink, each.sign.board!].map((color) =>
       brightOf(seenOf(color, each)),

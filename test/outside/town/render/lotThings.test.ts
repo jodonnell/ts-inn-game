@@ -36,24 +36,6 @@ describe.each(["booth", "stump", "dumpster"] as const)("the %s", (kind) => {
   })
 })
 
-describe.each(["arrowSign", "carvedSign"] as const)("the wooden %s", (kind) => {
-  it("can be read by night: large, light on dark, and with a lamp before it", () => {
-    const { written, lamps } = built(kind)
-    expect(lamps).toBeGreaterThan(0)
-    expect(written.length).toBeGreaterThan(1)
-    for (const { sign, high } of written) {
-      const lines = sign.text.en.split("|").length
-      expect(high / lines).toBeGreaterThan(0.28)
-      const light = (color: string) =>
-        [1, 3, 5].reduce(
-          (sum, at) => sum + parseInt(color.slice(at, at + 2), 16),
-          0,
-        )
-      expect(light(sign.ink)).toBeGreaterThan(2.5 * light(sign.board!))
-    }
-  })
-})
-
 describe("the streetlight", () => {
   it("has a hood over what glows, so that no light goes up into the sky", () => {
     const { shape } = built("streetlight")
