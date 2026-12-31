@@ -56,3 +56,15 @@ it("marks the one that E would make", () => {
     cardOf("aerial").querySelector("button")!.getAttribute("data-is-marked"),
   ).toBe("true")
 })
+
+it("offers to repair a vest with a broken plate, for scrap", () => {
+  const { choose } = show({
+    bag: { ...NOTHING, metal: 1 },
+    made: { ...NONE_MADE, owns: ["vest", "vest"], torn: 1 },
+  })
+  const vest = cardOf("vest")
+  expect(vest.textContent).toContain("1 of 2 plates broken")
+  expect(vest.textContent).toMatch(/Scrap\s*1\/1/)
+  fireEvent.click(vest.querySelector("button")!)
+  expect(choose).toHaveBeenCalledExactlyOnceWith("make:vest")
+})

@@ -19,7 +19,7 @@ const links = {
 describe("the first page", () => {
   it("begins with a friend at once, by the keyboard too", () => {
     render(<Start links={links} />)
-    const first = screen.getByRole("link", { name: "Play with a friend" })
+    const first = screen.getByRole("link", { name: "Play together" })
     expect(first.getAttribute("href")).toBe(links.walk)
     expect(document.activeElement).toBe(first)
   })
@@ -37,7 +37,15 @@ describe("the first page", () => {
 
 describe("the page while a friend isn't there", () => {
   const show = () =>
-    render(<Note note="waiting" link={LINK} alone="/?helper=1" first="/" />)
+    render(
+      <Note
+        friend="Chief"
+        note="waiting"
+        link={LINK}
+        alone="/?helper=1"
+        first="/"
+      />,
+    )
   const copy = () =>
     fireEvent.click(screen.getByRole("button", { name: /Copy/ }))
 
@@ -62,8 +70,8 @@ describe("the page while a friend isn't there", () => {
 })
 
 it.each(NOTES)("leaves nobody stuck on the page for %s", (note) => {
-  render(<Note note={note} first="/" />)
+  render(<Note friend="Chief" note={note} first="/" />)
   expect(screen.getByRole("heading").textContent).not.toBe("")
-  const first = screen.getByRole("link", { name: "To the first page" })
+  const first = screen.getByRole("link", { name: "Back to the start" })
   expect(first.getAttribute("href")).toBe("/")
 })

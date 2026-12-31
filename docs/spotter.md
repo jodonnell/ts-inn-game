@@ -27,6 +27,7 @@ guiding a friend through a twisted world is fun. It is in English, and isn't sav
 - **At the workbench,** behind the counter's west end, the two make things (`refuge/making.ts`) before a trip and in the evening, in a window
   of its own (`ui/refuge/Bench.tsx`), each of another mix of what lies about at first or was brought home. Four stay, and have two levels, of which the second takes more: the backpack
   (12 places rather than 8, then 16), the vest (one heart more with each), the boots (faster with each), and the drone (an aerial, without which it goes only some two thirds as high, and then a cage, with which it is back up twice as fast).
+  They take only scrap and wood. Each hit out there breaks a plate of the vest, which a piece of scrap mends.
   Two are used up: five rounds, and smoke. None takes medicine, food, petrol or a battery, and what lies about at first
   meets nobody's needs, but scrap and wood are wanted by Lorne and Opal too.
 - **Who walks** has the town at night: the cone of vision, a flashlight, a pistol. They have four minutes outdoors,

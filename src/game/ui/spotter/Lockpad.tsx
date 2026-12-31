@@ -155,7 +155,7 @@ const AIDS: Readonly<
     ),
   },
   "piles arrows": {
-    how: "Start at the ring. The arrow says which way, its pile how far. Go on from there.",
+    how: "Start at the ring. Go the way the arrow points, as many steps as there are crates in its pile. Continue from there.",
     Aid: ({ table }) => (
       <Board
         {...{ table, width: WALK }}
@@ -170,16 +170,20 @@ const AIDS: Readonly<
 
 /** For all of them */
 const EACH =
-  "Four each, from left to right. The first of both make the first digit."
+  "Each clue has four parts, read from left to right. The first part of both gives you the first digit."
 
 /** For so many steps the walker is told that the door has locked. */
 const NEWS = 160
 /** Which of it there is to tell now, if anything. */
-export const newsOf = (lock: Lock | null, out: number): string | null => {
+export const newsOf = (
+  lock: Lock | null,
+  out: number,
+  friend: string,
+): string | null => {
   if (!lock) return null
   if (lock.isOpen) return "The diner is open."
   return out < NEWS
-    ? "The diner has locked behind you. Look for what your friend asks for."
+    ? `The diner has locked behind you. Find the clues that ${friend} asks for.`
     : null
 }
 

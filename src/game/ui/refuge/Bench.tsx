@@ -7,6 +7,7 @@ import {
   MAKE_IDS,
   MAKES,
   recipeFor,
+  tornOf,
   type LastingId,
   type MakeId,
 } from "@/src/game/sim/refuge/making"
@@ -81,6 +82,8 @@ const Card = ({ refuge, id, cursor, controls }: CardProps) => {
     (Object.entries(of) as [Thing, number][]).some(
       ([what, many]) => bag[what] < many,
     )
+  const torn = id === "vest" ? tornOf(refuge) : 0
+  const does = torn > 0 ? TEXT.mend : level > 0 ? TEXT.upgrade : TEXT.build
   const choice = `make:${id}`
   return (
     <li
@@ -96,7 +99,10 @@ const Card = ({ refuge, id, cursor, controls }: CardProps) => {
           {TEXT.has} {hasOf(made, id)}
         </p>
       )}
-      <p className="bench-does">{doesText(id, of ? level : level - 1)}</p>
+      {torn > 0 && <p className="bench-torn">{TEXT.torn(torn, level)}</p>}
+      <p className="bench-does">
+        {torn > 0 ? TEXT.mends : doesText(id, of ? level : level - 1)}
+      </p>
       {of ? (
         <>
           <Costs {...{ of, bag }} />
@@ -108,7 +114,7 @@ const Card = ({ refuge, id, cursor, controls }: CardProps) => {
             onMouseEnter={() => controls.pointAt(choice)}
             onClick={() => isAble && controls.choose(choice)}
           >
-            {isAble ? TEXT.build : isShort ? TEXT.short : TEXT.full}
+            {isAble ? does : isShort ? TEXT.short : TEXT.full}
           </button>
         </>
       ) : (

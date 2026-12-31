@@ -49,6 +49,7 @@ const isMade = recordOf<Made>({
   owns: listOf(keyOf<LastingId>({ aerial: 0, boots: 0, frame: 0, vest: 0 })),
   rounds: whole(0, MADE_ROUNDS.cartridges.most),
   smokes: whole(0, MOST_SMOKES),
+  torn: maybe(whole(1, 2)),
 })
 
 const isWish = recordOf<Wish>({

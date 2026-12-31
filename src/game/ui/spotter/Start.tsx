@@ -75,20 +75,20 @@ export const Start = ({ links }: Readonly<{ links: StartLinks }>) => (
       One flies.
     </h1>
     <p>
-      Four people live in a diner. Each night they ask you two for things that
-      are out there.
+      Four people live in a diner. Every evening they ask you two for things
+      from outside.
     </p>
     <div className="roles">
       <Role name="One walks" keys={WALKS}>
-        Goes out in the dark and brings it home.
+        Goes outside in the dark and brings back what they need.
       </Role>
       <Role name="One flies" keys={FLIES}>
-        Has a drone, sees what is coming, and says so.
+        Flies a drone, spots danger and warns the other.
       </Role>
     </div>
-    <p className="call">Call each other first. You have to talk.</p>
+    <p className="call">Get on a call first. You have to talk to each other.</p>
     <nav>
-      <First href={links.walk}>Play with a friend</First>
+      <First href={links.walk}>Play together</First>
       <a href={links.alone}>Play alone, with a helper</a>
       <a className="other" href={links.here}>
         Two windows, one computer
@@ -103,33 +103,34 @@ export const NOTES = [
 ] as const
 export type NoteId = (typeof NOTES)[number]
 
-const TEXTS: Readonly<Record<NoteId, readonly [title: string, text: string]>> =
-  {
-    waiting: [
-      "Your friend isn't here yet",
-      "Send them this link, and leave this page open. It begins when they open it.",
-    ],
-    knocking: [
-      "Nobody is in the diner yet",
-      "Leave this page open. It begins when your friend has theirs open.",
-    ],
-    lost: [
-      "The line is dead",
-      "It goes on by itself if your friend comes back.",
-    ],
-    taken: [
-      "Somebody sits here already",
-      "This link is open in another window. Play there, or close it and try again.",
-    ],
-    otherVersion: [
-      "One of you has an old page",
-      "Reload it, both of you, and it begins.",
-    ],
-    undrawn: [
-      "This browser can't draw it",
-      "It needs WebGL. Another browser may have it.",
-    ],
-  }
+const textsOf = (
+  friend: string,
+): Readonly<Record<NoteId, readonly [title: string, text: string]>> => ({
+  waiting: [
+    `Waiting for ${friend}`,
+    "Send this link and leave this page open. The game starts as soon as it is opened.",
+  ],
+  knocking: [
+    `Waiting for ${friend}`,
+    `Leave this page open. The game starts when ${friend} opens it too.`,
+  ],
+  lost: [
+    "Connection lost",
+    `The game goes on by itself when ${friend} is back.`,
+  ],
+  taken: [
+    "This game is already open",
+    "You have it open in another window. Play there, or close it and try again.",
+  ],
+  otherVersion: [
+    "You have different versions",
+    "Both of you: reload the page, and the game starts.",
+  ],
+  undrawn: [
+    "This browser can't run the game",
+    "It needs WebGL. Try another browser.",
+  ],
+})
 /** Where the page anew may be of help. */
 const TRIES: readonly NoteId[] = [
   ...(["knocking", "lost", "taken", "otherVersion"] as const),
@@ -154,7 +155,7 @@ const Invite = ({ link }: Readonly<{ link: string }>) => {
       <div className="invite">
         <input
           {...{ ref: field, readOnly: true, value: link }}
-          aria-label="The link for your friend"
+          aria-label="The link for the other player"
           onFocus={({ target }) => target.select()}
         />
         <button
@@ -181,8 +182,11 @@ export const Note = ({
   link,
   alone,
   first,
+  friend,
 }: Readonly<{
   note: NoteId
+  /** What the other one is called. */
+  friend: string
   /** What the friend opens. */
   link?: string
   /** The same with a helper in their place. */
@@ -191,8 +195,8 @@ export const Note = ({
   first: string
 }>) => (
   <Page>
-    <h1 className="small">{TEXTS[note][0]}</h1>
-    <p>{TEXTS[note][1]}</p>
+    <h1 className="small">{textsOf(friend)[note][0]}</h1>
+    <p>{textsOf(friend)[note][1]}</p>
     {link && <Invite link={link} />}
     <nav>
       {TRIES.includes(note) && (
@@ -212,7 +216,7 @@ export const Note = ({
       )}
       {alone && <a href={alone}>Play with a helper instead</a>}
       <a className="other" href={first}>
-        To the first page
+        Back to the start
       </a>
     </nav>
   </Page>

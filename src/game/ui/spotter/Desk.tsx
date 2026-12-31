@@ -93,6 +93,8 @@ export type DeskProps = Readonly<{
   setOff: () => void
   /** Sends a helper to where the drone is, or home. It is missing with a friend, who is told. */
   send?: (to: "here" | "home") => void
+  /** What who walks is called. */
+  walks: string
 }>
 
 export const Desk = ({
@@ -108,6 +110,7 @@ export const Desk = ({
   spot,
   setOff,
   send,
+  walks,
 }: DeskProps) => {
   const names = useRef(new Map<string, HTMLElement | null>())
   const spots = useRef(new Map<string, HTMLElement | null>())
@@ -352,7 +355,7 @@ export const Desk = ({
         <div className="walker">
           {air !== null && (
             <p className="air" data-is-short={air <= SHORT}>
-              THEIR AIR <strong>{clockText(air)}</strong>
+              {walks.toUpperCase()}: AIR <strong>{clockText(air)}</strong>
             </p>
           )}
           {walker && <WalkerHearts walker={walker} />}
@@ -371,7 +374,7 @@ export const Desk = ({
       {yard.map !== first && (
         // Anew for each map, for it to come and go
         <p className="shifts" key={yard.map}>
-          THE TOWN IS MOVING
+          THE TOWN IS SHIFTING
         </p>
       )}
       <div className="keys">
@@ -381,10 +384,10 @@ export const Desk = ({
         <p>
           {isLow ? (
             <>
-              <kbd>E</kbd> search or set off what is near
+              <kbd>E</kbd> search, or make noise
             </>
           ) : (
-            "Fly lower to search or set something off"
+            "Fly lower to search or make noise"
           )}
         </p>
       </div>

@@ -92,7 +92,10 @@ const Noted = ({
   </ol>
 )
 
-export const Notes = ({ kinds }: Pick<Puzzle, "kinds">) => {
+export const Notes = ({
+  kinds,
+  friend,
+}: Pick<Puzzle, "kinds"> & Readonly<{ friend: string }>) => {
   const [rows, setRows] = useState<readonly [Row, Row]>([EMPTY, EMPTY])
   const put = (which: 0 | 1, at: number, value: number | null) => {
     const row = rows[which].with(at, value)
@@ -118,12 +121,12 @@ export const Notes = ({ kinds }: Pick<Puzzle, "kinds">) => {
   return (
     <section className="pilot-notes" aria-label="Your notes">
       <h2>NOTES</h2>
-      <p>Click what your friend sees, from left to right.</p>
+      <p>Click what {friend} sees, from left to right.</p>
       {choices(0)}
       {noted(0)}
       {noted(1)}
       {choices(1)}
-      <p>Click one that you noted to clear it.</p>
+      <p>Click a note to delete it.</p>
     </section>
   )
 }

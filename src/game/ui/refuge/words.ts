@@ -85,7 +85,7 @@ const WISHES: Readonly<Record<PersonId, Readonly<Record<string, string>>>> = {
     without: "No? No. That's all right. You went. You did go.",
   },
   son: {
-    "wants.treat": "Could you find something nice? It can be anything.",
+    "wants.treat": "Could you bring me a present? It can be anything.",
     "wants.food": "I'm not hungry. If there was peaches, though.",
     glad: "You remembered! I told them that you would.",
     hopes: "What's in the bag? Is it for me? Is it?",
@@ -112,18 +112,22 @@ const WISHES: Readonly<Record<PersonId, Readonly<Record<string, string>>>> = {
 }
 
 const PLACES = {
-  "bed.lies": "Your cot. Whatever they have now is what they have tonight.",
-  "bed.early": "Your cot. It isn't night yet, and they need things.",
-  "door.late": "Something is walking about in the lot. Not again tonight.",
-  "door.out": "The lot. Then the trees. The mask is on its hook.",
-  "shelf.has": "All there is. It stays here, whatever happens out there.",
-  "shelf.empty": "Bare boards. What you bring home goes here.",
+  "bed.lies":
+    "Sleep ends the day. Give everyone what you want to give them first.",
+  "bed.early":
+    "It's too early to sleep. Go outside first, and bring back what they need.",
+  "door.late":
+    "It's too dangerous to go out again tonight. Sleep, and go out tomorrow.",
+  "door.out": "Your mask is on its hook. Ready to go outside?",
+  "shelf.has":
+    "Everything you have. It stays safe here, even if you fall outside.",
+  "shelf.empty": "Empty. What you bring home goes here.",
   "bench.waits": "Lorne's tools. He counts them every night.",
   "station.waits":
-    "Two screens and a stick. It wants somebody out there to follow.",
+    "The controls of the drone. Whoever sits here flies, and the other goes outside.",
   "fire.warm": "You've eaten. The fire's warm. Opal hums something.",
   "fire.eats": "You haven't eaten. Nobody would say a word if you did.",
-  "fire.empty": "You haven't eaten. The fire's warm, at least.",
+  "fire.empty": "You haven't eaten, and there is no food left.",
   "fire.ate": "You eat it standing up, with your back to them.",
 }
 
@@ -145,7 +149,7 @@ export const lineOf = (line: string): string => LINES[line] ?? ""
 const THING_NAMES: Readonly<Record<Thing, string>> = {
   ...{ food: "Food", medicine: "Medicine" },
   ...{ battery: "Battery", metal: "Scrap", fuel: "Petrol" },
-  ...{ wood: "Wood", treat: "Something nice" },
+  ...{ wood: "Wood", treat: "Gift" },
 }
 export const thingOf = (thing: Thing): string => THING_NAMES[thing]
 
@@ -157,7 +161,7 @@ export const wishOf = (who: PersonId, what: Thing): string => {
   return {
     ...{ food: "food", battery: "a battery" },
     ...{ metal: "two pieces of scrap", fuel: "petrol", wood: "wood" },
-    treat: "something nice",
+    treat: "a gift",
   }[what]
 }
 
@@ -176,7 +180,7 @@ const GIVES: Readonly<Record<Thing, string>> = {
   ...{ food: "Give some food" },
   ...{ medicine: "Give the medicine", battery: "Give the battery" },
   ...{ metal: "Give two pieces of scrap", fuel: "Give the petrol" },
-  ...{ wood: "Give the wood", treat: "Give something nice" },
+  ...{ wood: "Give the wood", treat: "Give the gift" },
 }
 /** Where a thing goes, if that isn't to who is talked to for themselves. */
 const GIVES_TO: Readonly<Record<string, string>> = {
@@ -194,10 +198,10 @@ const ASKS: Readonly<Record<string, string>> = {
 const OTHERS: Readonly<Record<string, string>> = {
   "ask:self": "How are you holding up?",
   "ask:others": "And the others?",
-  "eat:food": "Eat some of the food",
-  sleep: "Lie down. Let the night come",
-  go: "Go out",
-  fly: "Fly the drone. The other one goes out",
+  "eat:food": "Eat something",
+  sleep: "Go to sleep",
+  go: "Go outside",
+  fly: "Fly the drone",
 }
 /** What can be made at the workbench, */
 export const MADE_NAMES: Readonly<Record<MakeId, string>> = {
@@ -207,18 +211,18 @@ export const MADE_NAMES: Readonly<Record<MakeId, string>> = {
 /** and what each level of it does. */
 const DOES: Readonly<Record<MakeId, readonly string[]>> = {
   frame: [
-    `Holds ${ROOM.more} things, not ${ROOM.usual}`,
-    `Holds ${ROOM.most} things`,
+    `${ROOM.more} slots instead of ${ROOM.usual}`,
+    `${ROOM.most} slots instead of ${ROOM.more}`,
   ],
-  vest: ["Takes one more hit", "Takes two more hits"],
-  boots: ["You walk and run faster", "Faster still"],
-  aerial: ["Flies higher", "Back in the air twice as fast after a fall"],
-  rounds: [`${MADE_ROUNDS.cartridges.gives} more for the next trip`],
-  smoke: ["They lose you in it"],
+  vest: ["Take 1 extra hit", "Take 2 extra hits"],
+  boots: ["Move 6% faster", "Move 12% faster"],
+  aerial: ["Flies higher", "Recovers twice as fast after a crash"],
+  rounds: [`${MADE_ROUNDS.cartridges.gives} extra rounds for your next trip`],
+  smoke: ["Throw it to escape whoever hunts you"],
 }
 export const doesText = (id: MakeId, level: number): string => DOES[id][level]
 export const HELPS = {
-  ...{ walker: "Who walks", drone: "The drone", trip: "To use up" },
+  ...{ walker: "Gear", drone: "Drone", trip: "Supplies for one trip" },
 } as const
 /** So many of each, as what one has is called too. */
 export const countedOf = (bag: Partial<Bag>): string =>
@@ -234,7 +238,7 @@ export const madeText = ({ owns, rounds, smokes }: Made): string =>
   [
     ...[...new Set(owns)].map(
       (each) =>
-        `${LASTS[each]} ${owns.filter((other) => other === each).length}`,
+        `${LASTS[each]} level ${owns.filter((other) => other === each).length}`,
     ),
     ...(rounds > 0 ? [`${rounds} rounds`] : []),
     ...(smokes > 0 ? [`smoke ×${smokes}`] : []),
@@ -305,47 +309,51 @@ export const TEXT = {
   day: (day: number) =>
     `The ${["first", "second", "third", "fourth", "last"][day - 1]} night`,
   hearts: (many: number) => `${many} of ${HEARTS.most} hearts`,
-  ate: (isYou: boolean, has: boolean) =>
-    isYou
-      ? has
-        ? "You've eaten"
-        : "You haven't eaten"
+  /** Of oneself, or of the other by their name. */
+  ate: (has: boolean, name?: string) =>
+    name
+      ? `${name} ${has ? "has eaten" : "hasn't eaten"}`
       : has
-        ? "Your friend has eaten"
-        : "Your friend hasn't eaten",
+        ? "You've eaten"
+        : "You haven't eaten",
   has: "You have:",
   prompt: {
     ...{ mother: "Talk to Nora", son: "Talk to Toby" },
     ...{ mechanic: "Talk to Lorne", cook: "Talk to Opal" },
-    ...{ bed: "Your cot", fire: "The fire", door: "The door" },
-    ...{ shelf: "The shelf", station: "The desk" },
-    bench: "The workbench: upgrades",
+    ...{ bed: "Sleep", fire: "Sit by the fire", door: "Go outside" },
+    ...{ shelf: "Storage shelf", station: "Fly the drone" },
+    bench: "Workbench",
   } satisfies Record<With, string>,
-  shot: "Hold E. Let go in the light part.",
+  shot: "Hold E, and let go in the bright part.",
   shotMissed: "He flinched. Again. Gently.",
   morning: "Morning",
   wake: "Get up",
   endOfTrips: "Five nights",
   endAlone: "Nobody is left",
   again: "Play again",
-  friendAgain: "Your friend can start another game.",
-  lastHeart: "One heart left. Without it, they go.",
-  forBoth: "The night comes for you both.",
+  againBy: (name: string) => `${name} can start another game.`,
+  lastHeart: "One of them has one heart left. If they lose it, they leave.",
+  forBoth: (name: string) => `When you sleep, ${name} sleeps too.`,
   ambulance: "Ambulance",
   nothing: "Nothing",
-  belongings: "What you have",
+  belongings: "Your things",
   dragHere: "Drag something here",
   dragIt: "Drag it here.",
   none: "You have none.",
   dragTo: (name: string) => `Drag it over to ${name}.`,
   giveBy: "Drag it over, or press W and then E.",
-  ready: "Made for out there:",
+  ready: "Ready for this trip:",
   close: "close",
-  bench: "The workbench",
-  build: "Make it",
-  short: "Not enough",
+  bench: "Workbench",
+  build: "Make",
+  upgrade: "Upgrade",
+  mend: "Repair",
+  mends: "Repair one broken plate",
+  torn: (many: number, of: number) =>
+    `${many} of ${of} ${of === 1 ? "plate" : "plates"} broken`,
+  short: "Not enough materials",
   full: "You can't carry more",
-  best: "As good as it gets",
+  best: "Fully upgraded",
   level: (now: number, most: number) => `Level ${now} of ${most}`,
 } as const
 
@@ -354,23 +362,22 @@ export const nextText = (next: Next, isHelped: boolean): string => {
   switch (next) {
     case "leave":
       return isHelped
-        ? "Go out by the door, or fly the drone from the desk. Your helper does the other."
-        : "One of you goes out by the door. The other flies the drone from the desk."
+        ? "Go outside through the door, or fly the drone from the desk. Your helper does the other job."
+        : "One of you goes outside through the door. The other flies the drone from the desk."
     case "give":
-      return "Take them what they asked for."
+      return "Give everyone what they asked for."
     case "eat":
-      return "You haven't eaten. The fire's warm."
+      return "You haven't eaten yet. Eat something at the fire."
     case "sleep":
       return isHelped
-        ? "Lie down on your cot, and let the night come."
-        : "Lie down on your cot. The night comes for you both."
+        ? "Go to sleep on your cot to end the day."
+        : "Go to sleep on your cot. That ends the day for both of you."
   }
 }
 /** Over where that is done. */
 export const SIGNS: Readonly<Record<SignId, string>> = {
-  ...{ door: "The door: walk", station: "The desk: fly" },
-  bench: "The workbench: upgrades",
-  ...{ fire: "The fire: eat", bed: "Your cot: sleep" },
+  ...{ door: "Go outside", station: "Fly the drone", bench: "Workbench" },
+  ...{ fire: "Eat", bed: "Sleep" },
 }
 
 const MANY = ["None", "One", "Two", "Three"] as const

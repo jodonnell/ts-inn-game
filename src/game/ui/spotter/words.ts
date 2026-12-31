@@ -21,9 +21,9 @@ export const lootText = (all: readonly LootId[]): string =>
 
 /** Beside the light, for who can't tell its colours apart. */
 export const SHIFT_WORDS: Readonly<Record<ShiftLight, string>> = {
-  green: "TOWN HOLDS STILL",
-  yellow: "TOWN MOVES SOON",
-  red: "TOWN CAN MOVE NOW",
+  green: "TOWN IS QUIET",
+  yellow: "TOWN SHIFTS SOON",
+  red: "TOWN MAY SHIFT NOW",
 }
 
 const placeText = (id: Block["id"]): string =>

@@ -46,6 +46,8 @@ export type RefugeShown = Readonly<{
   watch: (listener: (state: RefugeState) => void) => () => void
   /** Whether a friend who lives there too has eaten. It is missing for who is alone. */
   friendAte?: boolean
+  /** What they are called. */
+  friend?: string
   /** Begins the whole thing again. */
   again: () => void
   /** Only the friend can do that. */
@@ -96,17 +98,21 @@ const useWayOut = ({ choices }: Said, choose: Answering["choose"]) => {
   }, [canLeave, choose])
 }
 
-type NeedsProps = Readonly<{ refuge: Refuge; friendAte?: boolean }>
+type NeedsProps = Readonly<{
+  refuge: Refuge
+  friendAte?: boolean
+  friend?: string
+}>
 
 /** What can't be done any more once one lies down, for both of them. */
-const Undone = ({ refuge, friendAte }: NeedsProps) => {
+const Undone = ({ refuge, friendAte, friend = "" }: NeedsProps) => {
   const still = stillFor(refuge)
   return (
     <ul className="refuge-undone">
-      {friendAte !== undefined && <li>{TEXT.forBoth}</li>}
+      {friendAte !== undefined && <li>{TEXT.forBoth(friend)}</li>}
       {still.length > 0 && <li className="warns">{stillText(still)}</li>}
       {friendAte === false && (
-        <li className="warns">{TEXT.ate(false, false)}.</li>
+        <li className="warns">{TEXT.ate(false, friend)}.</li>
       )}
     </ul>
   )
@@ -118,6 +124,7 @@ const TalkWindow = ({
   said,
   controls,
   friendAte,
+  friend,
 }: NeedsProps & Readonly<{ said: Said; controls: Answering }>) => {
   const { with: who, line } = said
   useWayOut(said, controls.choose)
@@ -138,7 +145,9 @@ const TalkWindow = ({
         <Exchange key={who} {...{ refuge, said, controls }} />
       )}
       {line === "shelf.has" && <OnShelf bag={refuge.bag} />}
-      {said.choices.includes("sleep") && <Undone {...{ refuge, friendAte }} />}
+      {said.choices.includes("sleep") && (
+        <Undone {...{ refuge, friendAte, friend }} />
+      )}
       {(who === "door" || who === "station") && <Ready made={refuge.made} />}
       <Answers {...{ said, controls }} />
     </section>
@@ -146,7 +155,7 @@ const TalkWindow = ({
 }
 
 /** The one thing that each asks for, and how much they like the two, on a page torn from the diner's pad. */
-export const Needs = ({ refuge, friendAte }: NeedsProps) => (
+export const Needs = ({ refuge, friendAte, friend }: NeedsProps) => (
   <aside className="refuge-needs paper-tag">
     <h2>{TEXT.day(refuge.day)}</h2>
     <ul>
@@ -161,9 +170,9 @@ export const Needs = ({ refuge, friendAte }: NeedsProps) => (
     </ul>
     {refuge.phase === "evening" && (
       <ul className="eaten-too">
-        <li data-is-met={refuge.ate}>{TEXT.ate(true, refuge.ate)}</li>
+        <li data-is-met={refuge.ate}>{TEXT.ate(refuge.ate)}</li>
         {friendAte !== undefined && (
-          <li data-is-met={friendAte}>{TEXT.ate(false, friendAte)}</li>
+          <li data-is-met={friendAte}>{TEXT.ate(friendAte, friend)}</li>
         )}
       </ul>
     )}
@@ -265,6 +274,7 @@ export const RefugeOver = ({
   watch,
   again,
   friendAte,
+  friend,
   isGuest,
 }: RefugeShown) => {
   const getShown = useMemo(() => createShown(now), [now])
@@ -278,7 +288,7 @@ export const RefugeOver = ({
   const isAt = signs.find(({ id }) => id === near)
   return (
     <>
-      {isHome && <Needs {...{ refuge, friendAte }} />}
+      {isHome && <Needs {...{ refuge, friendAte, friend }} />}
       {isFree && isOpen && <Belongings refuge={refuge} />}
       {isFree && !isOpen && (
         <button
@@ -302,12 +312,14 @@ export const RefugeOver = ({
           <Guide next={next} isHelped={friendAte === undefined} />
         </>
       )}
-      {said && <TalkWindow {...{ refuge, said, controls, friendAte }} />}
+      {said && (
+        <TalkWindow {...{ refuge, said, controls, friendAte, friend }} />
+      )}
       {shot && <Needle {...shot} />}
       {phase === "morning" && (
         <Morning refuge={refuge} onWake={() => controls.choose("wake")} />
       )}
-      {phase === "over" && <End {...{ refuge, again, isGuest }} />}
+      {phase === "over" && <End {...{ refuge, again, isGuest, friend }} />}
     </>
   )
 }

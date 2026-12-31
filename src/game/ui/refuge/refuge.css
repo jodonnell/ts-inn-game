@@ -526,6 +526,9 @@
 .bench-level i[data-is-lit="true"] {
   background: #9fd08a;
 }
+.bench-torn {
+  color: #e88a72;
+}
 .bench-does {
   flex: 1;
 }

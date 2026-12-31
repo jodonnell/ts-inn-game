@@ -52,7 +52,7 @@ const text = () => document.body.textContent
 
 describe("the first day", () => {
   it("begins with the keys, and who does what where", () => {
-    show(begun, { friendAte: true })
+    show(begun, { friendAte: true, friend: "Chief" })
     const guide = screen.getByRole("note")
     expect(guide.textContent).toContain("WASD")
     expect(guide.textContent).toMatch(/door.*drone.*desk/)
@@ -63,7 +63,7 @@ describe("the first day", () => {
     const p1 = { ...yard.fighters.p1, ...inTown(yard.map, STATION) }
     show({ ...begun, yard: { ...yard, fighters: { p1 } } })
     const prompt = document.querySelector(".town-prompt")!
-    expect(prompt.textContent).toMatch(/desk.*fly/)
+    expect(prompt.textContent).toContain("Fly the drone")
   })
 
   it("speaks of the helper to who has no friend there", () => {
@@ -72,7 +72,7 @@ describe("the first day", () => {
   })
 
   it("says in the evening that the night comes for both", () => {
-    show(withRefuge(home, { ate: true }), { friendAte: false })
+    show(withRefuge(home, { ate: true }), { friendAte: false, friend: "Chief" })
     expect(screen.getByRole("note").textContent).toContain("both")
   })
 })
@@ -87,9 +87,9 @@ it("shows at the shelf all that there is, and how much of it", () => {
 })
 
 it("says plainly who has eaten, and who hasn't", () => {
-  show(withRefuge(home, { ate: true }), { friendAte: false })
+  show(withRefuge(home, { ate: true }), { friendAte: false, friend: "Chief" })
   expect(text()).toContain("You've eaten")
-  expect(text()).toContain("Your friend hasn't eaten")
+  expect(text()).toContain("Chief hasn't eaten")
 })
 
 describe("the cot", () => {
@@ -104,15 +104,18 @@ describe("the cot", () => {
   it("says that the night comes for both, and what is still undone", () => {
     const { wishes, bag } = home.refuge
     const { wants } = wishes!.mechanic
-    show(lying({ bag: { ...bag, [wants]: 9 } }), { friendAte: false })
-    expect(window()).toContain("both")
+    show(lying({ bag: { ...bag, [wants]: 9 } }), {
+      friendAte: false,
+      friend: "Chief",
+    })
+    expect(window()).toContain("Chief sleeps too")
     expect(window()).toMatch(/Lorne.*asked for/)
-    expect(window()).toContain("Your friend hasn't eaten")
+    expect(window()).toContain("Chief hasn't eaten")
   })
 
   it("says nothing of a friend to who is alone, nor of what is done", () => {
     show(lying({ bag: begun.refuge.bag }))
-    expect(window()).not.toMatch(/both|friend|asked for/)
+    expect(window()).not.toMatch(/sleeps too|friend|asked for/)
   })
 })
 

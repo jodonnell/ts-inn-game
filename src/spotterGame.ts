@@ -19,6 +19,7 @@ import { TILE } from "@/src/outside/town/sim/place"
 import { NO_INPUT } from "@/src/shared/sim/input"
 import { showYard } from "@/src/outside/town/ui/showYard"
 import { LOOKS } from "./game/render/looks"
+import { otherName } from "./game/ui/spotter/players"
 import { loadPeople } from "./game/render/refuge/people"
 import { hasTorch, hearthsAt } from "./game/render/refuge/folk"
 import { folkFor } from "./game/render/spotter/folk"
@@ -268,7 +269,7 @@ export const startSpotter = (reload: () => void, isTest: boolean) => {
   const tell = (status: SeatView["status"]) => {
     stop()
     screen.show({
-      ...{ kind: "note", first: firstPage() },
+      ...{ kind: "note", first: firstPage(), friend: otherName(me) },
       note:
         status === "playing" || (status === "waiting" && !isHost)
           ? "knocking"

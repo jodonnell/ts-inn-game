@@ -1,4 +1,9 @@
-import { levelOf, speedWith } from "@/src/game/sim/refuge/making"
+import {
+  levelOf,
+  speedWith,
+  tornBy,
+  tornOf,
+} from "@/src/game/sim/refuge/making"
 import { inTown } from "@/src/game/sim/refuge/places"
 import { goOutside, homeFrom } from "@/src/game/sim/refuge/trip"
 import { kitOf } from "@/src/outside/combat/sim/raid/kit"
@@ -47,7 +52,7 @@ export const atDesk = (
 
 /** The walker with what was made for them. */
 const outfittedBy = (walker: Fighter, refuge: Refuge): Fighter => {
-  const hearts = HUNT.hearts + levelOf(refuge, "vest")
+  const hearts = HUNT.hearts + levelOf(refuge, "vest") - tornOf(refuge)
   const { speed } = walker.gear!
   const gear = { ...walker.gear!, hearts, speed: speedWith(refuge, speed) }
   const more = refuge.made.rounds
@@ -150,12 +155,13 @@ export const comeHome = (
   const { players, hunt } = state
   const home = homeFrom(asOne(state, walkerOf(state)), how)
   const { drone } = hunt
-  const { made } = home.refuge
-  // Whoever falls has nothing left of what they had with them.
-  const refuge =
-    made && how === "fell"
-      ? { ...home.refuge, made: { ...made, smokes: 0 } }
-      : home.refuge
+  const { hearts, gear } = state.yard.fighters[walkerOf(state)]
+  const made = tornBy(home.refuge.made, Math.max(0, gear!.hearts - hearts))
+  const refuge = {
+    ...home.refuge,
+    // Whoever falls has nothing left of what they had with them.
+    made: how === "fell" ? { ...made, smokes: 0 } : made,
+  }
   return atDesk(
     {
       ...{

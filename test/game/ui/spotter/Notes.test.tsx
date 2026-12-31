@@ -18,7 +18,7 @@ const MANY = {
   ...{ signs: SIGNS.length, colours: COLOURS.length },
   ...{ piles: MOST_IN_PILE, arrows: ARROWS.length },
 } as const
-const show = () => render(<Notes kinds={["signs", "colours"]} />)
+const show = () => render(<Notes friend="Chief" kinds={["signs", "colours"]} />)
 const note = (name: string) =>
   fireEvent.click(screen.getByRole("button", { name: `Note ${name}` }))
 const rowOf = (name: RegExp) =>
@@ -37,7 +37,7 @@ describe("the notes", () => {
   it("have every one that a clue can be made of", () => {
     for (const kind of CLUES) {
       const other = CLUES.find((each) => each !== kind)!
-      render(<Notes kinds={[kind, other]} />)
+      render(<Notes friend="Chief" kinds={[kind, other]} />)
       expect(screen.getAllByRole("button", { name: /^Note / })).toHaveLength(
         MANY[kind] + MANY[other],
       )

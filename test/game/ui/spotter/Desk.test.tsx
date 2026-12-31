@@ -39,6 +39,7 @@ const show = (
     }),
   } as unknown as StreetPicture
   const props: DeskProps = {
+    walks: "Jacob",
     ...{ now: () => now, high: 30, air: 200, light: "green" },
     ...{ wait: 0, lies: 0, setOff() {} },
     pictures: { latest: () => picture, watch: () => () => {} },

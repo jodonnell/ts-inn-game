@@ -25,6 +25,7 @@ import { Bandages, bandagesOf } from "./Bandages"
 import { Lockpad, newsOf } from "./Lockpad"
 import { Desk, heightOf } from "./Desk"
 import { Notes } from "./Notes"
+import { nameOf, otherName } from "./players"
 import type { Says } from "@/src/game/sim/spotter/helper/state"
 import { createSaying } from "./words"
 import "@/src/shared/ui/ui.css"
@@ -145,7 +146,11 @@ const createShown = (
       lock: isLike(last?.lock, hunt.lock) ? last!.lock : hunt.lock,
       news:
         refuge.phase === "out" && yard.phase.kind !== "lost"
-          ? newsOf(hunt.lock, state.step - refuge.since)
+          ? newsOf(
+              hunt.lock,
+              state.step - refuge.since,
+              helper ? "your helper" : otherName(id),
+            )
           : null,
       rests: restsOf(hunt.lock, state.step),
       isHeld: isHeld(),
@@ -166,6 +171,7 @@ export const SpotterApp = ({
   playing: { yard, now, watch, controls, setOff, isHeld, say, again, helper },
 }: Readonly<{ playing: SpotterPlaying }>) => {
   const { pictures, playerId } = yard
+  const other = otherName(playerId)
   const getShown = useMemo(
     () => createShown({ now, helper, isHeld }, playerId),
     [now, playerId, helper, isHeld],
@@ -184,6 +190,7 @@ export const SpotterApp = ({
             isHeld={desk.isHeld}
             setOff={setOff}
             send={helper?.send}
+            walks={helper ? "Your helper" : other}
           />
           {lock && (
             <Lockpad
@@ -193,7 +200,7 @@ export const SpotterApp = ({
           )}
           {/* A helper's clues are on the keypad once they were read. */}
           {lock && !lock.isOpen && !helper && (
-            <Notes kinds={lock.puzzle.kinds} />
+            <Notes kinds={lock.puzzle.kinds} friend={other} />
           )}
         </>
       ) : (
@@ -223,7 +230,7 @@ export const SpotterApp = ({
         {friend && (
           <Over {...{ pictures, id: friend }} up={1.85}>
             <p className="refuge-name">
-              {helper ? "Your helper" : "Your friend"}
+              {helper ? "Your helper" : nameOf(friend)}
             </p>
           </Over>
         )}
@@ -236,6 +243,7 @@ export const SpotterApp = ({
           {...{ pictures, controls, now: own, watch, again }}
           // A helper needs nothing.
           friendAte={helper ? undefined : friendAte}
+          friend={other}
           isGuest={yard.menu?.role === "guest"}
         />
       </div>

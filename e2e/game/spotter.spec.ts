@@ -37,7 +37,7 @@ const openBoth = async (page: Page, first = goOutThere(begin(), "p1")) => {
   }, first)
   const watcher = await page.context().newPage()
   await open(page, 1)
-  await expect(page.getByText("Your friend isn't here yet")).toBeVisible()
+  await expect(page.getByText("Waiting for Chief")).toBeVisible()
   await open(watcher, 2)
   for (const each of [page, watcher])
     await each.waitForFunction(() => window.__spotterTestApi)
@@ -130,7 +130,7 @@ for (const who of ["p1", "p2"] as const)
 test("both walk about in the diner", async ({ page }) => {
   const guest = await openBoth(page, begin())
   await guest.bringToFront()
-  await expect(guest.getByText("Your friend", { exact: true })).toBeVisible()
+  await expect(guest.getByText("Jacob", { exact: true })).toBeVisible()
   const before = (await state(page)).yard.fighters.p2
   await guest.keyboard.down("d")
   await expect
@@ -257,8 +257,8 @@ test("one throws a tin of smoke out there", async ({ page }) => {
   const watcher = await openBoth(page, out)
   await page.bringToFront()
   await expect(page.getByText("Smoke ×1")).toBeVisible()
-  await expect(watcher.getByText("TOWN HOLDS STILL")).toBeVisible()
-  await expect(page.getByText("TOWN HOLDS STILL")).toHaveCount(0)
+  await expect(watcher.getByText("TOWN IS QUIET")).toBeVisible()
+  await expect(page.getByText("TOWN IS QUIET")).toHaveCount(0)
   await page.keyboard.press("g")
   await expect(page.getByText("Smoke ×1")).toHaveCount(0)
   await expect
@@ -301,7 +301,7 @@ test("both are told how it went, and begin again together", async ({
   await open(guest, 2)
   for (const each of [page, guest])
     await expect(each.getByText("All four stayed")).toBeVisible()
-  await expect(guest.getByText("Your friend can start another")).toBeVisible()
+  await expect(guest.getByText("Jacob can start another")).toBeVisible()
   await expect(guest.getByRole("button", { name: "Play again" })).toBeHidden()
   await page.getByRole("button", { name: "Play again" }).click()
   for (const each of [page, guest])

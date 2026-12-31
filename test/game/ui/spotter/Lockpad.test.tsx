@@ -111,8 +111,8 @@ describe("the pilot's", () => {
 })
 
 it("tells the walker that the door is locked only at first, and that it is open", () => {
-  expect(newsOf(lock, 0)).toMatch(/locked/)
-  expect(newsOf(lock, 400)).toBeNull()
-  expect(newsOf({ ...lock, isOpen: true }, 400)).toMatch(/open/)
-  expect(newsOf(null, 0)).toBeNull()
+  expect(newsOf(lock, 0, "Chief")).toMatch(/locked.*Chief/)
+  expect(newsOf(lock, 400, "Chief")).toBeNull()
+  expect(newsOf({ ...lock, isOpen: true }, 400, "Chief")).toMatch(/open/)
+  expect(newsOf(null, 0, "Chief")).toBeNull()
 })

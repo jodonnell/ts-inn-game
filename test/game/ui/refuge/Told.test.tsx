@@ -83,7 +83,7 @@ describe("the morning", () => {
 describe("the end", () => {
   const show = (refuge: Refuge, waits = false) => {
     const again = vi.fn()
-    render(<End refuge={refuge} again={again} isGuest={waits} />)
+    render(<End friend="Jacob" refuge={refuge} again={again} isGuest={waits} />)
     return again
   }
   const over = (refuge: Refuge, gone: readonly PersonId[]): Refuge => {
@@ -124,6 +124,6 @@ describe("the end", () => {
     fireEvent.keyDown(window, { code: "KeyE" })
     expect(again).not.toHaveBeenCalled()
     expect(screen.queryByRole("button")).toBeNull()
-    expect(text()).toContain(TEXT.friendAgain)
+    expect(text()).toContain(TEXT.againBy("Jacob"))
   })
 })

@@ -117,11 +117,13 @@ export const End = ({
   refuge,
   again,
   isGuest = false,
+  friend = "",
 }: Readonly<{
   refuge: Refuge
   again: () => void
   /** The game runs in the friend's window, so only they can begin another. */
   isGuest?: boolean
+  friend?: string
 }>) => {
   const { wishes, people } = refuge
   useAgain(isGuest ? null : again)
@@ -141,7 +143,7 @@ export const End = ({
         ))}
       </ul>
       {isGuest ? (
-        <p className="waits">{TEXT.friendAgain}</p>
+        <p className="waits">{TEXT.againBy(friend)}</p>
       ) : (
         <button type="button" onClick={again}>
           <kbd>E</kbd> {TEXT.again}

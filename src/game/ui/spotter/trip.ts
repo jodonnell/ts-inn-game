@@ -11,13 +11,13 @@ const { uses } = TOWN_WORDS
 
 const useOf = (what: LootId): string => {
   if (what === "bandage")
-    return "gives your hearts back: close this, press F, and don't run or shoot for three seconds"
+    return "heals you: close this and press F, then don't run or shoot for three seconds"
   if (isArm(what) || isRounds(what)) return uses[what]
   const good = GOOD_FOR[what]
   // As it is called in there
   return good
     ? `in the diner: ${countedOf({ [good[0]]: good[1] })}`
-    : "nobody in the diner has any use for it"
+    : "nobody in the diner needs this"
 }
 
 export const TRIP: TripWords = {

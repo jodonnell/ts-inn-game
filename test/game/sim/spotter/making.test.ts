@@ -81,7 +81,9 @@ describe("what things are made of", () => {
     const { bag } = begun.refuge
     const canMake = (of: Partial<Refuge["bag"]>) =>
       Object.entries(of).every(([what, many]) => bag[what as Thing] >= many)
-    for (const { of } of Object.values(MAKES)) expect(canMake(of[0])).toBe(true)
+    // Plates for a vest one has to find.
+    for (const [id, { of }] of Object.entries(MAKES))
+      expect(canMake(of[0])).toBe(id !== "vest")
     const sumOf = (all: readonly number[]) =>
       all.reduce((sum, each) => sum + each, 0)
     const asked = Object.values(MAKES).flatMap(({ of }) => Object.values(of[0]))
@@ -96,6 +98,10 @@ describe("what things are made of", () => {
     expect(refuge.bag.medicine + refuge.bag.food).toBe(0)
     expect(refuge.bag.metal).toBeLessThan(SCRAP)
   })
+})
+
+it("nothing is made of what somebody would be glad of as a gift", () => {
+  for (const of of RECIPES) expect(of).not.toHaveProperty("treat")
 })
 
 describe("making things at the workbench", () => {
@@ -166,6 +172,40 @@ describe("out there", () => {
       ({ gear }) => gear!.speed,
     )
     expect(speeds).toEqual([...new Set(speeds)].sort((a, b) => a - b))
+  })
+
+  /** Home again with so many hits taken, and at the workbench. */
+  const homeHit = (state: SpotterState, hits: number) => {
+    const { yard } = state
+    const { p1 } = yard.fighters
+    const fighters = {
+      ...yard.fighters,
+      p1: { ...p1, hearts: p1.hearts - hits },
+    }
+    return atBench(comeHome({ ...state, yard: { ...yard, fighters } }, "home"))
+  }
+  const heartsOf = ({ refuge, ...state }: SpotterState) =>
+    goOutThere({ ...state, refuge: { ...refuge, phase: "leaving" } }, "p1").yard
+      .fighters.p1.hearts
+
+  it("a hit tears the vest until it is mended with scrap", () => {
+    const out = goOutThere(makes(atBench(rich), "vest", "vest"), "p1")
+    const home = homeHit(out, 1)
+    expect(heartsOf(home)).toBe(HUNT.hearts + 1)
+    const mended = makes(home, "vest")
+    expect(mended.refuge.bag).toEqual({
+      ...home.refuge.bag,
+      metal: home.refuge.bag.metal - 1,
+    })
+    expect(heartsOf(mended)).toBe(HUNT.hearts + 2)
+    expect(choicesOf(mended)).not.toContain("make:vest")
+  })
+
+  it("no more is torn than there is of it, and none by a trip without a hit", () => {
+    const out = goOutThere(makes(atBench(rich), "vest"), "p1")
+    expect(heartsOf(homeHit(out, 0))).toBe(HUNT.hearts + 1)
+    expect(heartsOf(homeHit(out, 2))).toBe(HUNT.hearts)
+    expect(heartsOf(makes(homeHit(out, 2), "vest"))).toBe(HUNT.hearts + 1)
   })
 
   it("the backpack holds more with the frame, also on its way over the network", () => {

@@ -1,16 +1,16 @@
 import type { MenuWordId, MenuWords } from "@/src/shared/ui/menuWords"
 
 const MENU: Readonly<Record<MenuWordId, string>> = {
-  act: "Talk, take things, open doors",
+  act: "Talk, search, use things",
   arrows: "arrow keys",
   back: "Back",
-  cleanRoom: "Cleaning a room",
+  cleanRoom: "What to do",
   cleaning:
-    "Pick things up with E and carry them where they go: the pillow back on the bed, the towels on the rail in the bathroom, a lost shoe or sock in the wardrobe, a book or cards on the desk, rubbish in the room's bin. A room is only clean once its bin is empty too: its bag goes out of the front door, to the big bin on the street. The trash can in the supply closet holds 8 bags, and they come out of it as one big bag. When a guest has checked out, replace the sheets and the towels, which you can carry together: strip the bed, take the used towels off the rail in the bathroom, and put both in the washer in the supply closet, then in the dryer, then back on the shelves. Make the bed with clean sheets from there, and hang up clean towels. The place for what you have in your hands glows, or else the door towards it. Anything left on the floor where a guest sees it costs a star.",
+    "Each evening, everyone in the diner asks for one thing. One of you goes outside to find it, and the other flies the drone and says what is coming. The door locks behind whoever is outside: find both clues, read them out, and the pilot works out the code. Be back before the air runs out. Then give everyone what they asked for, eat something, upgrade your gear at the workbench, and sleep. Anyone who is let down too often leaves. You have five nights.",
   click: "click",
   endGame: "End the game",
   endsForBoth:
-    "Then the game stops for both of you. It can't be saved in this browser, so only your friend may have it saved.",
+    "Then the game stops for both of you. It can't be saved in this browser, so only the other player may have it saved.",
   fullScreen: "Full screen",
   gamepad:
     "Gamepad: walk with the left stick and run with RT, or by pressing that stick. A is for E, B goes back, LB and RB zoom, and Start opens the menu.",
@@ -24,7 +24,7 @@ const MENU: Readonly<Record<MenuWordId, string>> = {
   openMenu: "Open the menu",
   or: "or",
   run: "Run",
-  work: "Clean and fix",
+  work: "Reload",
   zoom: "Zoom (or mouse wheel)",
 }
 
