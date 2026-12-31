@@ -1,4 +1,5 @@
 import type { LootId } from "@/src/outside/town/sim/place"
+import type { FoundId, Rounds } from "@/src/outside/combat/sim/raid/kit"
 import type { Tip } from "./townHud"
 
 /*
@@ -7,8 +8,8 @@ import type { Tip } from "./townHud"
 
 export type TownWords = Readonly<{
   loot: Readonly<Record<LootId, string>>
-  /** What each is good for. */
-  uses: Readonly<Record<LootId, string>>
+  /** What weapons and their rounds are good for: of all else its trip tells, see `TripWords`. */
+  uses: Readonly<Record<FoundId | keyof Rounds, string>>
   /** Of what draws those who hunt. Nobody knows why it does. */
   draws: string
   /** What E does. */
@@ -85,31 +86,7 @@ export const TOWN_WORDS: TownWords = {
     ...{ nails: "Nails", shells: "Shells" },
   },
   uses: {
-    medicine: "for whoever is ill",
-    flour: "a day of bread",
-    food: "four portions, one a day for each",
-    water: "four portions, one a day for each",
-    fuel: "keeps the generator running for days, and the lights on",
-    littleFuel: "keeps the generator running for a day",
-    wood: "to build with, and for a larger backpack",
-    metal: "to build with, for a magazine or a mask filter",
-    money: "",
-    comb: "all its teeth. Guests like that in a comb",
-    soap: "still in its paper",
-    book: "somebody stopped at page 94",
-    blanket: "warm, and hardly smells of dog",
-    wine: "a good year. Nobody remembers which",
-    tins: "guests buy them, syrup and all",
-    burner: "for the stove of the kitchen",
-    pots: "for the kitchen. Nobody cooks in their hands",
-    battery: "for the scrubber. It has outlived its car",
-    seal: "for the scrubber. It fits nearly everything, but only nearly",
-    bandage: "good for a scratch. Nothing out here leaves one",
     cartridges: "for the pistol",
-    coffee: "guests pay more for bread with it",
-    silver: "sells well",
-    painting: "sells very well",
-    trophy: "for the lobby. It looks at you.",
     nailer: "quiet, and good at a distance",
     shotgun: "one of these is enough. All of the street hears it.",
     nails: "for the nail gun",

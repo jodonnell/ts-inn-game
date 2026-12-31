@@ -19,7 +19,7 @@ import type { Street } from "./stepStreet"
  */
 
 export const isArm = (what: LootId): what is FoundId => isFoundId(what)
-const isRounds = (what: LootId): what is keyof Rounds => what in ROUNDS
+export const isRounds = (what: LootId): what is keyof Rounds => what in ROUNDS
 
 /** The street with all having at hand what is in their backpacks by now. */
 export const armed = (

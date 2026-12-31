@@ -68,7 +68,7 @@ const pictureOf = (state: StreetState, minute = 1300): StreetPicture => ({
   placeOf: () => ({ x: 1, y: 0, z: 1 }),
 })
 const trip: StreetPlaying["trip"] = {
-  uses: { ...text.uses, silver: "shiny, and that is all" },
+  uses: { ...text.loot, silver: "shiny, and that is all" },
   toCome: (many) => `${many} to come`,
   tips: {
     walk: [{ keys: "WASD", does: "to walk" }],

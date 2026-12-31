@@ -65,19 +65,4 @@ export type StreetState = AnyState &
   Readonly<{
     yard?: Yard
     town?: Readonly<{ nights: number; map?: MapId; night?: Night }>
-    /** What the sign of the inn says, which is seen out there. */
-    noVacancy?: true
-    /** Its electricity: whether it is dark for that, the inn itself knows. */
-    power?:
-      | Readonly<{ out: number; work: number; noFuel?: true }>
-      | Readonly<{ back: number }>
-      | null
-    /** From which day on it has these: nobody out there sees them before. */
-    kitchen?: Readonly<{ opensOn: number }> | null
-    bar?: Readonly<{ opensOn: number }>
-    wings?: Readonly<Record<string, Readonly<{ isOpen?: true }>>>
-    /** What is built there by hand rather than bought, as far as it isn't done. */
-    projects?: Readonly<
-      Record<string, Readonly<{ stage: number; work: number }>>
-    >
   }>
