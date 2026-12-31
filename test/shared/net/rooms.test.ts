@@ -49,13 +49,13 @@ describe("a room code", () => {
 describe("an invite link", () => {
   it("holds the code where no web server sees it, and nothing else of this page", () => {
     expect(inviteLink("https://a.example/inn/?seat=1&e2e#x", "ABC234")).toBe(
-      "https://a.example/inn/#room=ABC234",
+      "https://a.example/inn/?new#room=ABC234",
     )
   })
 
   it("leaves out the ?new of older links", () => {
     const link = inviteLink("https://a.example/?new&locale=es", "ABC234")
-    expect(link).toBe("https://a.example/#room=ABC234")
+    expect(link).toBe("https://a.example/?new#room=ABC234")
     expect(codeInLink(link)).toBe("ABC234")
   })
 

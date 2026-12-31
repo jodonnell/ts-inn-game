@@ -3,7 +3,7 @@ How it is built: `ARCHITECTURE.md`. What is planned: `docs/`. What is still to b
 # Commands
 
 ```
-npm run dev        -> http://localhost:5173/
+npm run dev        -> http://localhost:5173/      the game for two, and the inn with ?new
 npm run test       unit tests
 npm run test:e2e   browser tests (headless)
 npm run lint

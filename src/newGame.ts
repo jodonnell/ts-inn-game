@@ -260,7 +260,7 @@ const stroll = () => {
  * `?event=first-trip` is the first time out there, on which one learns how it goes, for as
  * long as it takes to come in with some fuel.
  * `?event=opening` is a game with a town from its very start, which can be skipped: see
- * opening.ts in src/game/sim. Without any event a game begins so too, and is saved.
+ * opening.ts in src/game/sim. With `?new` alone a game begins so too, and is saved.
  * `?event=classic` is the game there was before, without a town, from its first morning. It is
  * saved in the place of the usual one.
  * `?event=stroll` is a walk through the town, in the same way. With `&quiet` nobody else is
@@ -283,7 +283,8 @@ const stroll = () => {
  * `?event=town-bad-air` begins shortly before the air at the inn gets bad, and `town-no-air`
  * before there is none left. `town-surge` begins shortly before a surge is told of: see airTryOut.ts.
  * `town-fever-late` begins some hours before it is too late for a guest who is ill.
- * `?event=spotter` is one for two, in which one walks and the other watches: see spotterGame.ts.
+ * Without anything in the address, or with `?event=spotter`, it is the game for two in which one walks and
+ * the other watches: see spotterGame.ts. `?new` is the inn, for all of what is said here.
  * `?event=diner` is no game of the inn at all, but one of its own: see refugeGame.ts.
  * With `&hour=10` a night and a stroll begin at that hour of the day, to see what it looks like then.
  * With `&weather=rain`, `storm` or `dry` the town, a night, a first trip and a stroll have that
@@ -701,13 +702,30 @@ const showTown = (
   }
 }
 
-/** Starts the game in this window. Returns a function that ends it. */
+/**
+ * Whether the inn is asked for: with `?new`, or `?old` as in older links, by anything of its own to
+ * try out, or by a friend's link to a room of theirs.
+ */
+const isInnAsked = () => {
+  const asked = searchParams()
+  const event = asked.get("event")
+  return (
+    ["new", "old"].some((each) => asked.has(each)) ||
+    (event !== null && event !== "spotter") ||
+    window.location.hash.startsWith("#room=")
+  )
+}
+
+/**
+ * Starts the game in this window: the one of spotterGame.ts, unless another is asked for.
+ * Returns a function that ends it.
+ */
 export const startGame = (reload = () => window.location.reload()) => {
   const poses = searchParams().get("poses")
   if (poses !== null) return showPoses(Number(poses) || 1)
   if (searchParams().get("event") === "diner")
     return startRefuge(reload, isBrowserTest())
-  if (searchParams().get("event") === "spotter")
+  if (!isInnAsked() || searchParams().get("event") === "spotter")
     return startSpotter(reload, isBrowserTest())
   const controls = createControls([
     createKeyboard(),

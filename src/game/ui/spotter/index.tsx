@@ -7,6 +7,7 @@ type Links = Readonly<{
   here: string
   walk: string
   watch: string
+  inn: string
 }>
 export type SpotterScreen =
   | Readonly<{ kind: "start"; links: Links }>
@@ -23,6 +24,9 @@ const Start = ({ links }: Readonly<{ links: Links }>) => (
     <a href={links.walk}>Play with a friend elsewhere</a>
     <a href={links.alone}>Play alone, with a helper</a>
     <a href={links.here}>Play both, in two windows</a>
+    <a className="other" href={links.inn}>
+      The inn
+    </a>
   </main>
 )
 

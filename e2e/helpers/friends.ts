@@ -94,7 +94,7 @@ export const host = async (page: Page, name = "Ana") => {
   await press(page, "Copy invite link")
   await expect(page.getByText(/^Copied/)).toBeVisible()
   const link = new URL(await page.title())
-  expect(link.search).toBe("")
+  expect(link.search).toBe("?new")
   link.searchParams.set("e2e", "1")
   return link.href
 }

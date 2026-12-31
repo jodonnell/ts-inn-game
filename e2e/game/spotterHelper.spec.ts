@@ -70,3 +70,14 @@ test("whoever goes out by the door has the helper fly, and is told things", asyn
     .toBeGreaterThan(0)
   await expect(page.getByRole("heading", { name: "DRONE" })).toHaveCount(0)
 })
+
+test("it is what the plain address opens, with a way to the inn", async ({
+  page,
+}) => {
+  await page.goto("/")
+  await expect(
+    page.getByRole("link", { name: "Play alone, with a helper" }),
+  ).toBeVisible()
+  await page.getByRole("link", { name: "The inn" }).click()
+  await expect(page.getByRole("button", { name: "Play alone" })).toBeVisible()
+})

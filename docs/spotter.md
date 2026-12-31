@@ -1,6 +1,6 @@
 # One walks, one watches: a rough version to try out
 
-`?event=spotter` starts a small game of its own for two, who talk over a call of their own. It is there to find out whether
+The page opens this by itself, or with `?event=spotter`: a small game of its own for two, who talk over a call of their own. It is there to find out whether
 guiding a friend through a twisted world is fun. It has nothing of the inn, is in English, and isn't saved.
 
 - **Both live in the diner,** with Nora, Toby, Lorne and Opal, who each need something: medicine, a battery, food, wood. It
@@ -69,5 +69,5 @@ runs low. They could find it all by themselves, and mustn't, or whoever flies wo
 
 Seat 1 only runs the rules: who walks is the first of the `players` in the state (`seats.ts`). Rules are in `src/game/sim/spotter/`, those of the diner in `src/game/sim/refuge/`, with all numbers in `numbers.ts` and what each place has in `places.ts`. Which place is where is the id of the map itself, such as
 `twisted co0a4…`, with a letter or digit for each (three to a square: all of it, or its west or east half): see `src/outside/town/sim/map/twisted.ts`, and `src/outside/town/render/twist.ts` for how it is drawn. The page is
-`src/spotterGame.ts`. To try it alone: `?event=spotter&seat=1` in one window and `&seat=2` in another, side by side, as a hidden
+`src/spotterGame.ts`. To try it alone: `?seat=1` in one window and `&seat=2` in another, side by side, as a hidden
 window is slowed down by the browser.

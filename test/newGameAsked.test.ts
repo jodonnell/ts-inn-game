@@ -1,6 +1,14 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from "vitest"
-import { expectMouseOn, soon, inCleanPage, start, stateNow } from "./game/page"
+import {
+  expectMouseOn,
+  inCleanPage,
+  open,
+  playButton,
+  soon,
+  start,
+  stateNow,
+} from "./game/page"
 import { fireEvent, screen } from "@testing-library/react"
 import { clockAt } from "@/src/sim/clock"
 import { TOWN_WORDS } from "@/src/outside/town/ui/townWords"
@@ -190,7 +198,7 @@ describe("startGame", () => {
     )
   })
 
-  it.each(["/", "/?new", "/?new&event=mouse"])(
+  it.each(["/?new", "/?new&event=mouse"])(
     "begins with the opening if nothing is asked for that players can have: %s",
     async (address) => {
       vi.stubEnv("MODE", "production")
@@ -203,7 +211,7 @@ describe("startGame", () => {
   )
 
   it.each([
-    ["/", true],
+    ["/?new", true],
     ["/?new&event=opening", false],
     ["/?new&event=town", false],
   ])(
@@ -220,10 +228,39 @@ describe("startGame", () => {
   )
 
   it("begins as for players in a browser test that asks for the town", async () => {
-    window.history.replaceState(null, "", "/?e2e=town")
+    window.history.replaceState(null, "", "/?new&e2e=town")
     await start()
     expect(stateNow()!.town!.opening).toBeDefined()
   })
+
+  it.each(["/", "/?seat=1", "/?event=spotter"])(
+    "is the one in which one walks and one flies with %s",
+    async (address) => {
+      window.history.replaceState(null, "", address)
+      // Which can't draw here, and says so
+      await open()
+      await soon(() =>
+        expect(document.querySelector(".spotter-start")).not.toBeNull(),
+      )
+      expect(playButton()).toBeNull()
+    },
+  )
+
+  it("goes on in that one with a helper, by a link of its own", async () => {
+    window.history.replaceState(null, "", "/?helper=1&e2e=1")
+    await open()
+    await soon(() => expect(window.__spotterTestApi).toBeDefined())
+    expect(playButton()).toBeNull()
+  })
+
+  it.each(["/?new", "/?old", "/?event=town", "/#room=ABC234"])(
+    "is the inn with %s",
+    async (address) => {
+      window.history.replaceState(null, "", address)
+      await open()
+      expect(document.querySelector(".spotter-start")).toBeNull()
+    },
+  )
 
   it("begins without a town if asked for the classic game", async () => {
     vi.stubEnv("MODE", "production")

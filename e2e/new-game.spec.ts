@@ -38,7 +38,7 @@ test("opens the game with nothing wrong", async ({ page }) => {
   page.on("console", (message) => {
     if (message.type() === "error") errors.push(message.text())
   })
-  await page.goto("/")
+  await page.goto("/?new")
   await page.getByRole("button", { name: "Play alone" }).click()
   // It begins with the opening, in the dark, until that is skipped.
   await expect(page.locator(".opening-skip")).toContainText("skip")
@@ -391,7 +391,7 @@ test("says so when the browser can't draw in 3D", async ({ page }) => {
   await page.addInitScript(() => {
     HTMLCanvasElement.prototype.getContext = () => null
   })
-  await page.goto("/")
+  await page.goto("/?new")
   await page.getByRole("button", { name: "Play alone" }).click()
   await expect(page.getByRole("alert")).toContainText("WebGL")
   await expect(page.locator("canvas")).toHaveCount(0)

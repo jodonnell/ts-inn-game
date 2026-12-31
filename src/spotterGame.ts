@@ -59,8 +59,15 @@ const linkWith = (changes: Readonly<Record<string, string>>) => {
   return link.href
 }
 
+/** The page with the inn in it. */
+const innLink = () => {
+  const link = new URL(window.location.href)
+  link.search = "?new"
+  return link.href
+}
+
 /**
- * `?event=spotter`: two live in the diner. One of them goes out and is hunted, and the other sees
+ * What the page opens by itself, or with `?event=spotter`: two live in the diner. One of them goes out and is hunted, and the other sees
  * it from a drone that they fly from a desk in there. Seat 1 runs the rules, and seat 2 is another window or another
  * computer. With `&room=` they find each other over the network. With `&helper=1` one plays alone, and a helper does
  * the other job. Returns what ends it.
@@ -93,6 +100,7 @@ export const startSpotter = (reload: () => void, isTest: boolean) => {
         here: linkWith({ seat: "1" }),
         walk: linkWith({ seat: "1", room }),
         watch: linkWith({ seat: "2", room }),
+        inn: innLink(),
       },
     })
     return end

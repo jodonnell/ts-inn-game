@@ -690,7 +690,7 @@ guests find them is worked out from the step in which it happens, and kept with 
 
 ## Running and testing
 
-    npm run dev          the game, at http://localhost:5173/
+    npm run dev          the game for two, at http://localhost:5173/, and the inn with ?new
     npm run test         unit tests (Vitest)
     npm run test:e2e     browser tests (Playwright, headless). Leave the computer alone meanwhile
                          :draws runs those that look at the picture alone, :undrawn the others

@@ -139,6 +139,8 @@ export const stop = () =>
 /** Has each test begin and end with a clean page. To be called once in a file. */
 export const inCleanPage = () => {
   beforeEach(() => {
+    // The inn, as the page alone is another game.
+    window.history.replaceState(null, "", "/?new")
     // jsdom counts a page as having focus only once something in it does.
     vi.spyOn(document, "hasFocus").mockReturnValue(true)
     // jsdom has no matchMedia.

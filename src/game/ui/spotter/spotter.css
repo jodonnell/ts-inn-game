@@ -241,6 +241,13 @@
   color: #f0e2cc;
   text-align: center;
 }
+/* The other game */
+.spotter-start .other {
+  margin-top: 1.5rem;
+  border-color: transparent;
+  background: none;
+  color: #b8c8c0;
+}
 .spotter .smokes {
   position: fixed;
   bottom: 1rem;

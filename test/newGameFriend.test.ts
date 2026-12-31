@@ -138,7 +138,7 @@ describe("startGame", () => {
     })
 
     it("begins with the opening for both, if nothing is asked for", async () => {
-      window.history.replaceState(null, "", "/")
+      window.history.replaceState(null, "", "/?new")
       await hostThem()
       await soon(() => expect(screen.getByText(/to skip/)).toBeDefined(), {
         timeout: 15_000,
