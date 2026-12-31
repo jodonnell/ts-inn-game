@@ -247,6 +247,20 @@ describe("the others", () => {
     }
   })
 
+  it("go round a thing to who stands close by it on the other side", () => {
+    const { yard } = begun
+    const { things } = arenasOf(mapOf(yard.map)).ways
+    const car = things.find(({ kind }) => kind === "car")!
+    const { x } = middleOf(car)
+    const close = TILE / 3
+    const foe = hunterAt("ears", { x, y: car.y - close }, 0, 1000)
+    const at = { x, y: car.y + car.height + close }
+    expect(farBetween(foe, at)).toBeGreaterThan(2 * TILE)
+    const ears = { ...foe, mind: { ...foe.mind!, at } }
+    const { foes } = roaming({ ...yard, foes: { ears } }, 1000)
+    expect(foes.ears.mind!.there).toBeUndefined()
+  })
+
   it("always have another crossing to go to, wherever the walker is", () => {
     const { yard } = begun
     // Between two crossings, as after the drone, and the walker far off at the side
