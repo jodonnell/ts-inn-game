@@ -1,4 +1,5 @@
 import type { Says } from "@/src/game/sim/spotter/helper/state"
+import type { ShiftLight } from "@/src/game/sim/spotter/shift"
 import { BLOCKS, type Block } from "@/src/outside/town/sim/map/twisted"
 import { townWordsOf } from "@/src/outside/town/ui/townWords"
 import type { Point } from "@/src/shared/sim/places"
@@ -6,6 +7,13 @@ import type { Point } from "@/src/shared/sim/places"
 /* What a helper says, who stands for a friend one would talk to. */
 
 export const LOOT_WORDS = townWordsOf("en").loot
+
+/** Beside the light, for who can't tell its colours apart. */
+export const SHIFT_WORDS: Readonly<Record<ShiftLight, string>> = {
+  green: "TOWN HOLDS STILL",
+  yellow: "TOWN MOVES SOON",
+  red: "TOWN CAN MOVE NOW",
+}
 
 const PLACES: Readonly<Record<Block["id"], string>> = {
   ...{ diner: "the diner", station: "the gas station" },

@@ -4,6 +4,7 @@ import { GADGETS, gadgetAt, NAMES } from "@/src/game/sim/spotter/places"
 import { isVital, neededIn, seenIn } from "@/src/game/sim/spotter/scouting"
 import { HUNTER_IDS } from "@/src/game/sim/spotter/hunters"
 import { walkerOf } from "@/src/game/sim/spotter/seats"
+import type { ShiftLight } from "@/src/game/sim/spotter/shift"
 import type { SpotterState } from "@/src/game/sim/spotter/state"
 import { farBetween } from "@/src/outside/combat/sim/yard/geometry"
 import { BLOCKS, toWorld } from "@/src/outside/town/sim/map/twisted"
@@ -13,7 +14,7 @@ import { clockText } from "@/src/outside/town/ui/townHud"
 import type { ScreenPoint } from "@/src/shared/render/camera"
 import { middleOf, type Point } from "@/src/shared/sim/places"
 import { useEachPicture } from "@/src/shared/ui/pictures"
-import { LOOT_WORDS } from "./words"
+import { LOOT_WORDS, SHIFT_WORDS } from "./words"
 
 /* What who flies the drone has over its picture: names of places, their friend, and how high it is. */
 
@@ -49,6 +50,8 @@ export type DeskProps = Readonly<{
   high: number
   /** How long the walker can still be outdoors, in seconds, while they are out. */
   air: number | null
+  /** How soon the town moves. */
+  light: ShiftLight
   /** What can be set off from here, if anything, and for how many seconds it still rests. */
   gadget?: string
   wait: number
@@ -66,6 +69,7 @@ export const Desk = ({
   now,
   high,
   air,
+  light,
   gadget,
   wait,
   lies,
@@ -242,6 +246,9 @@ export const Desk = ({
           THEIR AIR {clockText(air)}
         </p>
       )}
+      <p className="shift-light" data-light={light} role="status">
+        <i /> {SHIFT_WORDS[light]}
+      </p>
       {yard.map !== first && (
         // Anew for each map, for it to come and go
         <p className="shifts" key={yard.map}>

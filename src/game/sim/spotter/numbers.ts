@@ -26,6 +26,9 @@ export const HUNT = {
     between: 24,
     /** and so long after the last time. */
     every: 840,
+    /** The pilot is warned so long before it can move. */
+    // Ten seconds
+    warns: 200,
   },
   /** What the walker leaves behind for who smells: every so many steps, and for so long. */
   scent: {

@@ -18,6 +18,31 @@
 .spotter-desk .air[data-is-short="true"] {
   color: #e2483a;
 }
+/* How soon the town moves: the same light as at a crossing */
+.spotter-desk .shift-light {
+  position: fixed;
+  top: 5.2rem;
+  left: 1rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  margin: 0;
+  font: 1.1rem monospace;
+  color: #6fe0a0;
+}
+.spotter-desk .shift-light i {
+  width: 0.9em;
+  height: 0.9em;
+  border-radius: 50%;
+  background: currentcolor;
+  box-shadow: 0 0 0.6em currentcolor;
+}
+.spotter-desk .shift-light[data-light="yellow"] {
+  color: #ffd45e;
+}
+.spotter-desk .shift-light[data-light="red"] {
+  color: #e2483a;
+}
 .spotter-desk .lines {
   position: fixed;
   inset: 0;

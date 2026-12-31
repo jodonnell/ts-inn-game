@@ -3,7 +3,7 @@ import { HUNT } from "@/src/game/sim/spotter/numbers"
 import { reachableIn } from "@/src/outside/town/sim/reachable"
 import { spotBeside } from "@/src/outside/town/sim/searching"
 import { mapOf } from "@/src/outside/town/sim/theMap"
-import { shifted } from "@/src/game/sim/spotter/shift"
+import { shifted, shiftLight } from "@/src/game/sim/spotter/shift"
 import type { SpotterState } from "@/src/game/sim/spotter/state"
 import { tickSpotter } from "@/src/game/sim/spotter/tick"
 import {
@@ -121,5 +121,31 @@ describe("a town that changes", () => {
     expect(next.yard.map).not.toBe(state.yard.map)
     const was = blockAt(state.yard.map, it)
     expect(blockAt(next.yard.map, next.yard.foes.it)).toBe(was)
+  })
+})
+
+describe("the light that tells the pilot of it", () => {
+  const { shiftsFrom } = begun.hunt
+  const lightAt = (step: number) => shiftLight({ ...begun, step })
+
+  it("is green at first, yellow shortly before it can move, and red from then on", () => {
+    expect(lightAt(begun.step)).toBe("green")
+    expect(lightAt(shiftsFrom - HUNT.shifts.warns - 1)).toBe("green")
+    expect(lightAt(shiftsFrom - HUNT.shifts.warns)).toBe("yellow")
+    expect(lightAt(shiftsFrom - 1)).toBe("yellow")
+    expect(lightAt(shiftsFrom)).toBe("red")
+    expect(lightAt(shiftsFrom + 500)).toBe("red")
+  })
+
+  it("is red until the town has moved, and green again right after it", () => {
+    const state = at({ ...begun, step: first }, middle)
+    const { map } = state.yard
+    let next = state
+    for (let i = 0; next.yard.map === map && i < 200; i += 1) {
+      expect(shiftLight(next)).toBe("red")
+      next = tickSpotter(next, {})
+    }
+    expect(next.yard.map).not.toBe(map)
+    expect(shiftLight(next)).toBe("green")
   })
 })

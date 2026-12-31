@@ -50,7 +50,8 @@ guiding a friend through a twisted world is fun. It has nothing of the inn, is i
   camp, the playground and the roadblock, two may share one. Beside the lanes stands what somebody left there: a car, a piano, a phone booth, graves, a caravan (`wayside.ts`).
   That never moves, so that the two can go by it, and some of it can be searched. While the walker is on
   the lanes, places go to other squares: not before 24 seconds, and then some 42 seconds apart. What
-  the walker could see stays, and so does all while they are in one of the places. What lies in them goes along, and so does who hunts. The diner is no different: home may be elsewhere.
+  the walker could see stays, and so does all while they are in one of the places. The pilot has a light for it: green while
+  the town stays, yellow ten seconds before it can move, and red once it does as soon as the walker is on the lanes. What lies in them goes along, and so does who hunts. The diner is no different: home may be elsewhere.
 
 **Alone** (`&helper=1`) a helper does whichever job the player leaves: they are the second player of the same rules, and all
 they do is an input (`helper/` in the rules). What a friend would say on the phone is written on the screen. One who flies

@@ -5,6 +5,7 @@ import { restsFor } from "@/src/game/sim/spotter/gadgets"
 import { GADGETS } from "@/src/game/sim/spotter/places"
 import { inReach } from "@/src/game/sim/spotter/scouting"
 import { isResting, type Lock } from "@/src/game/sim/spotter/lock"
+import { shiftLight, type ShiftLight } from "@/src/game/sim/spotter/shift"
 import type { SpotterState } from "@/src/game/sim/spotter/state"
 import { PEOPLE, type PersonId } from "@/src/game/sim/refuge/state"
 import { asOne, isFlying, walkerOf } from "@/src/game/sim/spotter/seats"
@@ -69,6 +70,7 @@ type Shown = Readonly<{
   /** In seconds */
   wait: number
   air: number | null
+  light: ShiftLight
   /** For how many seconds the drone lies there yet: zero while it flies. */
   lies: number
   /** It is another one whenever something about it changes. */
@@ -110,6 +112,7 @@ const createShown = (
       ...{ flies: isFlying(state, id), friendAte: its?.ate },
       ...{ tells: who, told: who && its?.talk?.line },
       ...{ isOut: refuge.phase === "out", map: yard.map, air: airOf(state) },
+      light: shiftLight(state),
       ...{ high: heightOf(hunt.drone), gadget: gadget?.id },
       ...{ spot: near?.spot, known: `${hunt.scouts} ${known}` },
       lock: isLike(last?.lock, hunt.lock) ? last!.lock : hunt.lock,
@@ -140,13 +143,14 @@ export const SpotterApp = ({
   const own = useMemo(() => () => asOne(now(), playerId), [now, playerId])
   const { isOut, flies, said, tells, told, friendAte, ...desk } =
     useSyncExternalStore(watch, getShown)
-  const { wait, high, gadget, spot, air, lies, lock } = desk
+  const { wait, high, gadget, spot, air, light, lies, lock } = desk
   return (
     <div className={`ui spotter refuge ${isOut ? "" : "at-home"}`} lang="en">
       {flies ? (
         <>
           <Desk
-            {...{ pictures, now, high, air, gadget, spot, wait, lies, setOff }}
+            {...{ pictures, now, high, air, light, gadget, spot, wait, lies }}
+            setOff={setOff}
             send={helper?.send}
           />
           {lock && (

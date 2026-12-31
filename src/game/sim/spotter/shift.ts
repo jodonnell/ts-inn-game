@@ -10,7 +10,7 @@ import {
 } from "@/src/outside/town/sim/map/twisted"
 import type { Point, Rect } from "@/src/shared/sim/places"
 import { HUNT } from "./numbers"
-import type { Trace, TwistedYard } from "./state"
+import type { SpotterState, Trace, TwistedYard } from "./state"
 
 /* How the town changes: the walker never sees it happen, but the pilot does. */
 
@@ -76,4 +76,17 @@ export const goneAlong = (yard: TwistedYard, map: TwistedId): TwistedYard => {
   const along = alongIn(yard.map, map)
   const foes = Object.entries(yard.foes).map(([id, foe]) => [id, along(foe)])
   return { ...yard, map, foes: Object.fromEntries(foes) as TwistedYard["foes"] }
+}
+
+export type ShiftLight = "green" | "yellow" | "red"
+/**
+ * What the pilot is shown of when the town moves: green while it stays as it is, yellow shortly
+ * before it can move, and red from then on, when it does as soon as the walker is on the lanes.
+ */
+export const shiftLight = ({
+  hunt: { shiftsFrom },
+  step,
+}: Pick<SpotterState, "hunt" | "step">): ShiftLight => {
+  if (step >= shiftsFrom) return "red"
+  return shiftsFrom - step <= HUNT.shifts.warns ? "yellow" : "green"
 }
