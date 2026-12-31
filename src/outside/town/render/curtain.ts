@@ -1,6 +1,6 @@
 /* What is over the picture: a dark sheet until the town is built, and a glow that leads home. */
 
-const WORDS = "It's still raining."
+const WORDS = "Loading…"
 
 export const createCurtain = (container: HTMLElement) => {
   const sheet = document.createElement("div")

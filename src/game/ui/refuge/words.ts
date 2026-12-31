@@ -246,7 +246,11 @@ export const madeText = ({ owns, rounds, smokes }: Made): string =>
 
 export const answerOf = (who: With, choice: string): string => {
   if (choice === "bye")
-    return who === "door" || who === "bed" ? "Not yet" : "Later"
+    return who === "door" || who === "bed"
+      ? "Not yet"
+      : who === "bench" || who === "shelf"
+        ? "Close"
+        : "Later"
   const known = GIVES_TO[`${who} ${choice}`] ?? ASKS[`${who} ${choice}`]
   if (known) return known
   const [does, what] = choice.split(":")

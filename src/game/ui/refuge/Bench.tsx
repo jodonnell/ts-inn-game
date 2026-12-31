@@ -83,7 +83,9 @@ const Card = ({ refuge, id, cursor, controls }: CardProps) => {
       ([what, many]) => bag[what] < many,
     )
   const torn = id === "vest" ? tornOf(refuge) : 0
-  const does = torn > 0 ? TEXT.mend : level > 0 ? TEXT.upgrade : TEXT.build
+  // Everybody has a backpack and boots from the start, and the drone is there.
+  const isNew = !isLasting(id) || (id === "vest" && level === 0)
+  const does = torn > 0 ? TEXT.mend : isNew ? TEXT.build : TEXT.upgrade
   const choice = `make:${id}`
   return (
     <li

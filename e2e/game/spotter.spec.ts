@@ -117,7 +117,7 @@ for (const who of ["p1", "p2"] as const)
     await expect(stays.getByRole("img", { name: "3 of 5 hearts" })).toHaveCount(
       4,
     )
-    await expect(stays.getByText("THEIR AIR")).toBeVisible()
+    await expect(stays.getByText(/^(JACOB|CHIEF): AIR/)).toBeVisible()
     await expect(goes.getByText("Nora: medicine for Toby")).toHaveCount(0)
     const before = (await state(stays)).yard.fighters[who]
     await goes.keyboard.down("s")
@@ -240,7 +240,7 @@ test("one makes a tin of smoke at the workbench", async ({ page }) => {
   await page.bringToFront()
   await page.keyboard.press("e")
   const smoke = page.getByRole("listitem", { name: "Smoke tin" })
-  await smoke.getByRole("button", { name: "Make it" }).click()
+  await smoke.getByRole("button", { name: "Make" }).click()
   await expect(smoke).toContainText("You have: 1")
   await expect
     .poll(async () => (await state(watcher)).refuge.made.smokes)

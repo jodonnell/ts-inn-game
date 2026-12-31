@@ -203,7 +203,12 @@ export const startSpotter = (reload: () => void, isTest: boolean) => {
     })
     if (isTest) window.__spotterTestApi = { getState: () => current }
     if (!shown)
-      return screen.show({ kind: "note", note: "undrawn", first: firstPage() })
+      return screen.show({
+        kind: "note",
+        note: "undrawn",
+        first: firstPage(),
+        friend: otherName(me),
+      })
     shown.setShown(!flies())
     screen.show({
       kind: "playing",
