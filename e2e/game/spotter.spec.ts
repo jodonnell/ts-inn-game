@@ -243,11 +243,7 @@ test("both are told how it went, and begin again together", async ({
 test("one leaves a talk with Escape, and a menu over it answers nothing", async ({
   page,
 }) => {
-  const first = begin()
-  const { x, y } = first.refuge.people.mother
-  const own = { ...first.yard.fighters.p1, x, y }
-  const fighters = { ...first.yard.fighters, p1: own }
-  await openBoth(page, { ...first, yard: { ...first.yard, fighters } })
+  await openBoth(page, beside(begin(), REFUGE.sickbed))
   await page.bringToFront()
   const line = () => page.locator(".refuge-talk .says")
   await page.keyboard.press("e")
@@ -266,5 +262,5 @@ test("one leaves a talk with Escape, and a menu over it answers nothing", async 
   await page.keyboard.press("Escape")
   await expect(line()).toBeHidden()
   await expect(page.getByRole("dialog")).toBeHidden()
-  await expect(page.getByText("Talk to Nora")).toBeVisible()
+  await expect(page.getByText("Talk to Toby")).toBeVisible()
 })
