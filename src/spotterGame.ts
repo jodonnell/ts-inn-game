@@ -19,7 +19,7 @@ import { createSpotterExtra } from "./game/render/spotter/extra"
 import { createRefugeControls } from "./game/session/refuge/refugeControls"
 import { createRoles } from "./game/session/spotter/roles"
 import { createThrowing } from "./game/session/spotter/throwing"
-import { createPilot } from "./game/session/spotter/pilot"
+import { createPilot, droneBetween } from "./game/session/spotter/pilot"
 import { spotterRules } from "./game/session/spotter/rules"
 import { createHelper, withHelper } from "./game/sim/spotter/helper/helper"
 import { BEGINS } from "./game/sim/refuge/numbers"
@@ -150,11 +150,14 @@ export const startSpotter = (reload: () => void, isTest: boolean) => {
     stop()
     shownGame = game
     let current = game.getFrame().current
+    /** The step before that. */
+    let before = current
     round = current
     const sounds = createSounds()
     let shown: ReturnType<typeof showYard> = null
     const look = LOOKS.managers()[seat - 1]
     const unwatch = game.watch((next) => {
+      before = current
       current = round = next
       // Whoever flies has no cross to aim with.
       shown?.setShown(!flies())
@@ -171,9 +174,13 @@ export const startSpotter = (reload: () => void, isTest: boolean) => {
       folkOf: (state) => folkFor(asRound(state), me, look),
       hearths: (state) => hearthsAt(asRound(state)),
       isCalm: (state) => asRound(state).refuge.phase !== "out",
-      postcardOf: (state) => {
+      postcardOf: (state, alpha) => {
         if (!isFlying(asRound(state), me)) return null
-        const { x, y, up } = asRound(state).hunt.drone
+        const { drone } = asRound(state).hunt
+        // For a guest it is between two steps already: see droneForesight.ts.
+        const { x, y, up } = isHost
+          ? droneBetween(before.hunt.drone, drone, alpha)
+          : drone
         return {
           middle: { x: x / TILE, z: y / TILE },
           ...{ zoom: zoomAt(up), isCamera: true as const },
