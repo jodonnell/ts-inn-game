@@ -47,33 +47,33 @@ const isOfUse = ({ machine, hand }: Home, who: PersonId, what: Thing) =>
     ? hand === "bad"
     : what === "food" || machine !== "mended")
 
-/** What each asks for on this day: not what they asked for last, nor what lies there already. */
+/** What each asks for on this day: not what they asked for last, nor what lies there already, if there is anything else. */
 export const wishesFor = (
   home: Home,
   seed: number,
   day: number,
   before?: Wishes,
 ): Wishes => {
-  const all: Partial<Record<PersonId, Wish>> = {}
+  const wishes: Partial<Record<PersonId, Wish>> = {}
   const asked = new Set<Thing>()
   for (const who of PEOPLE) {
     const hearts = before?.[who].hearts ?? HEARTS.starts
-    const useful = CAN_WANT[who].filter(
-      (each) => isOfUse(home, who, each) && each !== before?.[who].wants,
-    )
+    const all = CAN_WANT[who].filter((each) => isOfUse(home, who, each))
+    const useful = all.filter((each) => each !== before?.[who].wants)
     const missing = useful.filter((each) => home.bag[each] < manyOf(each))
     // There is food enough for more than one of them out there, but not of all else.
     const own = missing.filter((each) => each === "food" || !asked.has(each))
-    const [from] = [own, missing, useful].filter((each) => each.length > 0)
+    // The mechanic only eats once the machine and the hand are well.
+    const [from] = [own, missing, useful, all].filter((each) => each.length > 0)
     // The boy is ill when it begins.
     const wants =
       who === "mother" && !before
         ? "medicine"
         : from[chance(seed, `wish ${who}`, day, from.length)]
     asked.add(wants)
-    all[who] = { hearts, wants }
+    wishes[who] = { hearts, wants }
   }
-  return all as Wishes
+  return wishes as Wishes
 }
 
 /** What is still asked for, and how much of it, by those who are there. */

@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest"
-import { HUNTER_IDS, hunterAt, roaming } from "@/src/game/sim/spotter/hunters"
+import {
+  HUNTER_IDS,
+  hunterAt,
+  roaming,
+  withHunters,
+} from "@/src/game/sim/spotter/hunters"
 import { HUNT } from "@/src/game/sim/spotter/numbers"
+import { standBy } from "@/src/game/sim/spotter/standing"
 import type { SpotterState } from "@/src/game/sim/spotter/state"
 import { tickSpotter } from "@/src/game/sim/spotter/tick"
 import { farBetween } from "@/src/outside/combat/sim/yard/geometry"
@@ -10,7 +16,9 @@ import {
   isOnLane,
   isWoods,
 } from "@/src/outside/town/sim/map/twisted"
-import type { Point } from "@/src/shared/sim/places"
+import { arenasOf } from "@/src/outside/town/sim/arenas"
+import { mapOf } from "@/src/outside/town/sim/theMap"
+import { middleOf, type Point } from "@/src/shared/sim/places"
 import { beginOut } from "./out"
 
 const TILE = 3200
@@ -86,6 +94,25 @@ describe("who hunts", () => {
     const middle = comes.ears - 100
     expect(many(after(middle, 2))).toBeGreaterThan(many(after(middle, 1)))
     expect(many(after(comes.nose - 2, 2))).toBe(0)
+  })
+
+  it("never comes in the middle of a thing", () => {
+    const { things } = arenasOf(mapOf(begun.yard.map)).ways
+    const isIn = ({ x, y }: Point) =>
+      things.some(
+        (each) =>
+          x > each.x &&
+          x < each.x + each.width &&
+          y > each.y &&
+          y < each.y + each.height,
+      )
+    const { yard } = begun
+    const all = Array.from({ length: 60 }, (_, i) =>
+      Object.values(
+        withHunters({ ...yard, foes: {} }, begun.refuge, latest.step + i).foes,
+      ),
+    ).flat()
+    expect(all.filter(isIn)).toEqual([])
   })
 
   it("comes far from the walker", () => {
@@ -179,6 +206,44 @@ describe("the others", () => {
     )
     been.delete(-1)
     expect(been.size).toBeGreaterThan(0)
+  })
+
+  it("look about once they are at a thing, though they get no nearer", () => {
+    const { map } = begun.yard
+    const { things } = arenasOf(mapOf(map)).ways
+    const car = things.find(({ kind }) => kind === "car")!
+    const firs = things.filter(({ kind }) => kind === "pine").slice(0, 30)
+    for (const at of [car, ...firs].map(middleOf)) {
+      const by = standBy(map, { x: at.x, y: at.y + 6 * TILE })
+      const foe = hunterAt("ears", by, 0, 1000)
+      const ears = { ...foe, mind: { ...foe.mind!, at } }
+      const { yard } = aside({ ...begun, step: 1000 })
+      const drone = { ...begun.hunt.drone, x: 0, y: 0 }
+      const state = {
+        ...{ ...begun, step: 1000, yard: { ...yard, foes: { ears } } },
+        // Nothing else draws them.
+        hunt: { ...begun.hunt, drone, shiftsFrom: 1e6 },
+      }
+      const is = watched(state, 200, ({ yard }) => yard.foes.ears.mind!)
+      expect(is.some(({ there }) => there !== undefined)).toBe(true)
+    }
+  })
+
+  it("always have another crossing to go to, wherever the walker is", () => {
+    const { yard } = begun
+    // Between two crossings, as after the drone, and the walker far off at the side
+    const betweens = CROSSINGS.filter((each) => each.y > 100 * TILE).map(
+      ({ x, y }) => ({ x: x + (x < 70 * TILE ? 21 : -21) * TILE, y }),
+    )
+    const last = CROSSINGS.at(-1)!
+    // Or past the last of them, in the corner of the town
+    const corner = { x: last.x + 5 * TILE, y: last.y + 4 * TILE }
+    for (const at of [...betweens, corner]) {
+      const p1 = { ...yard.fighters.p1, x: at.x, y: 11 * TILE }
+      const foes = { eyes: hunterAt("eyes", at, 0, 0) }
+      const next = roaming({ ...yard, foes, fighters: { p1 } }, 0)
+      expect(farBetween(next.foes.eyes.mind!.at!, at)).toBeGreaterThan(TILE)
+    }
   })
 
   it("have woods that are neither lanes nor places", () => {

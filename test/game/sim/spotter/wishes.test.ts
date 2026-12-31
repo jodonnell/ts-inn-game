@@ -97,6 +97,15 @@ describe("what they ask for", () => {
     expect(seen.size).toBeGreaterThan(7)
   })
 
+  it("is the same again if nothing else is of any use to them", () => {
+    const fed = wishing(begin(), { mechanic: { wants: "food" } })
+    const mended: SpotterState = {
+      ...fed,
+      refuge: { ...fed.refuge, machine: "mended", hand: "well" },
+    }
+    expect(wishesIn(nextDay(mended)).mechanic.wants).toBe("food")
+  })
+
   it("can be found out there on each trip", () => {
     for (let seed = 0; seed < 12; seed += 1) {
       let state = begin(seed)

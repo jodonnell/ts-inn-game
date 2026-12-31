@@ -1,12 +1,7 @@
 import type { PilotInput } from "@/src/game/sim/spotter/input"
 import { GOOD_FOR } from "@/src/game/sim/refuge/numbers"
 import { restsFor } from "@/src/game/sim/spotter/gadgets"
-import {
-  boardAt,
-  codeChoice,
-  codeOf,
-  isLocked,
-} from "@/src/game/sim/spotter/lock"
+import { codeChoice, codeOf } from "@/src/game/sim/spotter/lock"
 import { HUNT } from "@/src/game/sim/spotter/numbers"
 import { GADGETS, gadgetAt, KINDS } from "@/src/game/sim/spotter/places"
 import {
@@ -18,7 +13,12 @@ import {
 import { walkerOf } from "@/src/game/sim/spotter/seats"
 import type { SpotterState } from "@/src/game/sim/spotter/state"
 import type { Sense } from "@/src/outside/combat/sim/raid/state"
-import { farBetween } from "@/src/outside/combat/sim/yard/geometry"
+import {
+  along,
+  farBetween,
+  wayTo,
+} from "@/src/outside/combat/sim/yard/geometry"
+import { gadgetBy } from "@/src/game/sim/spotter/drone"
 import type { Foe } from "@/src/outside/combat/sim/yard/state"
 import { outdoorsLeft } from "@/src/outside/town/sim/clock"
 import { whatIn } from "@/src/outside/town/sim/packing"
@@ -28,7 +28,9 @@ import { mapOf } from "@/src/outside/town/sim/theMap"
 import { NO_INPUT, type Direction } from "@/src/shared/sim/input"
 import { middleOf, type Point } from "@/src/shared/sim/places"
 import { carIn, isInItsWay } from "@/src/game/sim/spotter/ways"
+import { farHome, unread } from "./homeward"
 import type { Says } from "./state"
+import { stillWanted } from "./wanted"
 
 /*
  * A helper who flies the drone while the player walks. They look into what is near the walker,
@@ -51,6 +53,8 @@ const [EACH_TILE, SPARE] = [7.5, 600]
 const [HIGH, LOW] = [430, 380]
 /** So near is as good as there, along each axis. */
 const THERE = 1.2 * TILE
+/** Of two things they name that which is nearer, but all that isn't vital as if it were so many times as far. */
+const PASSES = 2.5
 /** They give the code at one of every so many steps. */
 const THINKS = 160
 /** It asks for something every so many steps. */
@@ -124,6 +128,17 @@ const nextSpot = (state: SpotterState): Spot | undefined => {
     .toSorted((one, other) => far(one) - far(other))[0]
 }
 
+/** Over that, or a bit past it with something to set off that is nearer to the drone. */
+const overOf = (state: SpotterState, at: Point): Point => {
+  const { drone } = state.hunt
+  const gadget = gadgetBy(state.yard.map, drone)
+  if (!gadget) return at
+  const beside = gadgetAt(state.yard.map, GADGETS.indexOf(gadget))
+  if (farBetween(beside, drone) > farBetween(at, drone)) return at
+  const by = along(wayTo(beside, at), 2 * TILE)
+  return { x: at.x + by.x, y: at.y + by.y }
+}
+
 const flownTo = (
   { hunt: { drone }, step }: SpotterState,
   to: Point,
@@ -157,7 +172,7 @@ const flight = (state: SpotterState): PilotInput => {
   const spot = nextSpot(state)
   if (spot)
     return flownTo(
-      ...([state, middleOf(spot), HIGH] as const),
+      ...([state, overOf(state, middleOf(spot)), HIGH] as const),
       // Whatever is nearest there is as good.
       state.hunt.scouts === null && reached?.spot !== undefined,
     )
@@ -182,11 +197,11 @@ const unseenBy = ({ hunt, yard, players }: SpotterState): Says | null => {
     : null
 }
 
-/** Whether they have something to bring home, or no more air than that takes. */
+/** Whether they have something to bring home, or no more air than that takes, by all that has to be read yet. */
 const isTimeForHome = (state: SpotterState, home: Point) => {
   const { night } = state.town!
   const id = walkerOf(state)
-  const way = (farBetween(walkerIn(state), home) / TILE) * EACH_TILE
+  const way = (farHome(state, walkerIn(state), home) / TILE) * EACH_TILE
   return outdoorsLeft(night!, id) < way + SPARE
 }
 const hasFound = (state: SpotterState) =>
@@ -221,31 +236,30 @@ export const saysOfFlight = (state: SpotterState): Says => {
   }
   const walker = walkerIn(state)
   const home = middleOf(mapOf(state.yard.map).home.door)
-  const board = state.hunt.lock?.boards.findIndex(({ isRead }) => !isRead)
-  const goHome: Says =
-    board === undefined || board < 0 || !isLocked(state)
-      ? { line: "home", at: home }
-      : {
-          ...{ line: "painted", at: boardAt(state, board) },
-          block: state.hunt.lock!.boards[board].block,
-        }
+  const [board] = unread(state, walker)
+  const goHome: Says = board
+    ? { line: "painted", ...board }
+    : { line: "home", at: home }
   if (isTimeForHome(state, home)) return goHome
   const [found] = mapOf(state.yard.map)
     .spots.flatMap((spot) => {
-      const needed = neededIn(state, spot.id)
+      const needed = stillWanted(
+        ...([state, walkerOf(state), neededIn(state, spot.id)] as const),
+      )
       const what = needed.find(isVital) ?? needed[0]
       const at = middleOf(spot)
       return what === undefined
         ? []
-        : [{ what, at, far: farBetween(at, walker) }]
+        : [
+            {
+              what,
+              at,
+              far: farBetween(at, walker) * (isVital(what) ? 1 : PASSES),
+            },
+          ]
     })
-    .toSorted(
-      (one, other) =>
-        Number(isVital(other.what)) - Number(isVital(one.what)) ||
-        one.far - other.far,
-    )
-  if (hasFound(state) && !(found && isVital(found.what))) return goHome
-  if (!found) return { line: "looks" }
+    .toSorted((one, other) => one.far - other.far)
+  if (!found) return hasFound(state) ? goHome : { line: "looks" }
   const { what, at } = found
   return { line: "found", what, at, block: blockAt(state.yard.map, at) }
 }

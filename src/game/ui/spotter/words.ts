@@ -36,19 +36,22 @@ const PLACES: Readonly<Record<Block["id"], string>> = {
 
 /** From the right on, as the clock goes. */
 const ARROWS = ["→", "↘", "↓", "↙", "←", "↖", "↑", "↗"] as const
-/** Which way that is on the screen, where north is up to the right. */
-export const arrowTo = (from: Point, to: Point): string => {
+const eighthTo = (from: Point, to: Point): number => {
   const [x, y] = [to.x - from.x, to.y - from.y]
   const eighths = Math.round(Math.atan2(x + y, x - y) / (Math.PI / 4))
-  return ARROWS[(eighths + ARROWS.length) % ARROWS.length]
+  return (eighths + ARROWS.length) % ARROWS.length
 }
+/** Which way that is on the screen, where north is up to the right. */
+export const arrowTo = (from: Point, to: Point): string =>
+  ARROWS[eighthTo(from, to)]
 
 /** What they say, for a walker who is there. */
 export const saidText = (
   { line, what, at, block }: Says,
   walker: Point | undefined,
+  arrow = at && walker && arrowTo(walker, at),
 ): string => {
-  const way = at && walker ? ` ${arrowTo(walker, at)}` : ""
+  const way = arrow ? ` ${arrow}` : ""
   const thing = what ? LOOT_WORDS[what] : "Something"
   const place =
     block === undefined || block < 0 ? null : PLACES[BLOCKS[block].id]
@@ -86,5 +89,24 @@ export const saidText = (
       return `Having a look around${place ? ` at ${place}` : " here"}.`
     case "comesHome":
       return "I'm coming home."
+  }
+}
+
+/** An arrow is left as it is for so many steps, unless it is off by so many eighths of a turn. */
+const [HOLDS, OFF] = [20, 3]
+/** The same, with an arrow that can be read as one walks past what it points to. */
+export const createSaying = () => {
+  let held: Readonly<{ line: string; eighth: number; since: number }> | null =
+    null
+  return (says: Says, walker: Point | undefined, step: number): string => {
+    if (!says.at || !walker) return saidText(says, walker)
+    const eighth = eighthTo(walker, says.at)
+    const by = held ? Math.abs(eighth - held.eighth) : 0
+    const off = Math.min(by, ARROWS.length - by)
+    const isLeft =
+      held?.line === says.line && step - held.since < HOLDS && off < OFF
+    if (!isLeft && (off > 0 || held?.line !== says.line))
+      held = { line: says.line, eighth, since: step }
+    return saidText(says, walker, ARROWS[held!.eighth])
   }
 }

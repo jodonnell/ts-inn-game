@@ -4,18 +4,30 @@ import { isDown } from "@/src/game/sim/spotter/drone"
 import { createHelper, withHelper } from "@/src/game/sim/spotter/helper/helper"
 import { hunterAt } from "@/src/game/sim/spotter/hunters"
 import { isHidden } from "@/src/game/sim/spotter/smoke"
+import { boardAt } from "@/src/game/sim/spotter/lock"
+import { GADGETS, gadgetAt } from "@/src/game/sim/spotter/places"
 import type { SpotterState } from "@/src/game/sim/spotter/state"
 import { tickSpotter } from "@/src/game/sim/spotter/tick"
-import { farBetween } from "@/src/outside/combat/sim/yard/geometry"
+import {
+  along,
+  farBetween,
+  wayTo,
+} from "@/src/outside/combat/sim/yard/geometry"
 import { CROSSINGS, blockAt } from "@/src/outside/town/sim/map/twisted"
 import { packOf } from "@/src/outside/town/sim/packing"
+import type { LootId } from "@/src/outside/town/sim/place"
 import { mapOf } from "@/src/outside/town/sim/theMap"
 import { NO_INPUT } from "@/src/shared/sim/input"
-import { middleOf } from "@/src/shared/sim/places"
+import { middleOf, type Point } from "@/src/shared/sim/places"
 import { beginOut, opened } from "../out"
 
 const TILE = 3200
 const LONG = 20 * 700
+/** One of each that somebody could ask for */
+const ANY_WANTED: readonly LootId[] = [
+  ...(["medicine", "battery", "tins", "wood"] as const),
+  ...(["metal", "littleFuel", "coffee"] as const),
+]
 
 /** Both jobs done by helpers, or one of them by nobody, until it is over or as is asked. */
 const played = (
@@ -120,6 +132,37 @@ describe("a helper who walks", () => {
     ).toBe(true)
   })
 
+  it("gets to where a trap that they are told of lies right before it", () => {
+    const start = alone(beginOut())
+    const { p1 } = start.yard.fighters
+    const lock = start.hunt.lock!
+    // Each place of the town, and a trap on the way to where one comes in there
+    const stuck = [1, 2, 3, 4, 5, 6, 7, 8].filter((block) => {
+      const boards = [{ block, isRead: false }]
+      const hunt = { ...start.hunt, lock: { ...lock, boards } }
+      const to = boardAt({ yard: start.yard, hunt }, 0)
+      const [from] = CROSSINGS.toSorted(
+        (one, other) => farBetween(to, one) - farBetween(to, other),
+      )
+      const by = along(wayTo(to, from), 3 * TILE)
+      const trap = { x: to.x + by.x, y: to.y + by.y }
+      const helper = createHelper("p1")
+      const state = {
+        ...start,
+        yard: { ...start.yard, fighters: { p1: { ...p1, ...from } } },
+        hunt: {
+          ...start.hunt,
+          ...{ traps: [trap], drone: { ...start.hunt.drone, ...trap } },
+        },
+      }
+      helper.send(to, state)
+      const isThere = ({ yard }: SpotterState) =>
+        farBetween(yard.fighters.p1, to) < 2 * TILE
+      return !isThere(played(state, [helper], isThere, 500))
+    })
+    expect(stuck).toEqual([])
+  })
+
   it("reads what is painted on the way home, and waits before the door", () => {
     const helper = createHelper("p1")
     const start = alone(beginOut())
@@ -137,6 +180,62 @@ describe("a helper who walks", () => {
     )
     expect(waits.refuge.phase).toBe("out")
     expect(helper.says(waits)?.line).toBe("locked")
+  })
+
+  it("stays on the way home once it is time to, also with home nearer", () => {
+    const helper = createHelper("p1")
+    const start = opened(alone(beginOut()))
+    const { p1 } = start.yard.fighters
+    const night = start.town!.night!
+    const spent = { ...night.spent, p1: night.outdoors.p1 - 800 }
+    /** So far from home, with little air left */
+    const from = (tiles: number): SpotterState => ({
+      ...start,
+      yard: {
+        ...start.yard,
+        fighters: { p1: { ...p1, x: p1.x + tiles * TILE } },
+      },
+      town: { ...start.town!, night: { ...night, spent } },
+    })
+    helper.input(from(10))
+    expect(helper.says(from(10))?.line).toBe("waits")
+    helper.input(from(60))
+    expect(helper.says(from(60))?.line).toBe("comesHome")
+    helper.input(from(10))
+    expect(helper.says(from(10))?.line).toBe("comesHome")
+  })
+
+  it("gets at a thing that has another close before it", () => {
+    const start = alone(beginOut())
+    const { map } = start.yard
+    const { spots } = mapOf(map)
+    const night = start.town!.night!
+    const { p1 } = start.yard.fighters
+    // All that lies about on the streets, each from the crossing next to it
+    const cars = spots.filter(
+      (spot) =>
+        spot.id.startsWith("car ") && blockAt(map, middleOf(spot)) === -1,
+    )
+    expect(cars.length).toBeGreaterThan(0)
+    const missed = cars.filter(({ id, ...spot }) => {
+      const at = middleOf(spot)
+      const [from] = CROSSINGS.toSorted(
+        (one, other) => farBetween(at, one) - farBetween(at, other),
+      )
+      const state: SpotterState = {
+        ...start,
+        yard: { ...start.yard, fighters: { p1: { ...p1, ...from } } },
+        town: {
+          ...start.town!,
+          night: { ...night, lies: { ...night.lies, [id]: ANY_WANTED } },
+        },
+        hunt: { ...start.hunt, known: { [id]: { shown: 99, took: 0 } } },
+      }
+      const isAt = ({ town }: SpotterState) =>
+        town!.night!.searches.p1?.spot === id
+      return !isAt(played(state, [createHelper("p1")], isAt, 500))
+    })
+    expect(missed.map(({ id }) => id)).toEqual([])
   })
 
   it("comes home once they are called", () => {
@@ -177,6 +276,41 @@ describe("a helper who flies", () => {
     expect(said.block).toBe(blockAt(map, said.at!))
   })
 
+  it("gets to look into what has something to set off beside it", () => {
+    const start = alone(beginOut())
+    const { map } = start.yard
+    const isByGadget = (at: Point) =>
+      GADGETS.some((_, i) => farBetween(gadgetAt(map, i), at) < 5 * TILE)
+    const { spots } = mapOf(map)
+    const all = spots
+      .filter((spot) => blockAt(map, middleOf(spot)) > 0)
+      .filter((spot) => isByGadget(middleOf(spot)))
+    const sides = [-1, 1].flatMap((x) => [-1, 1].map((y) => ({ x, y })))
+    const missed = all.flatMap(({ id, ...spot }) =>
+      sides.filter((side) => {
+        // It is all that is left to look into.
+        const known = Object.fromEntries(
+          spots
+            .filter((each) => each.id !== id)
+            .map((each) => [each.id, { shown: 99, took: 0 }]),
+        )
+        const at = middleOf(spot)
+        // Almost over it already
+        const from = {
+          x: at.x + 1.1 * side.x * TILE,
+          y: at.y + 1.1 * side.y * TILE,
+        }
+        const drone = { ...start.hunt.drone, ...from }
+        const state = { ...start, hunt: { ...start.hunt, known, drone } }
+        const isLooking = ({ hunt }: SpotterState) => hunt.scouts === id
+        const helper = createHelper("p2")
+        return !isLooking(played(state, [helper], isLooking, 100))
+      }),
+    )
+    expect(all.length).toBeGreaterThan(0)
+    expect(missed).toEqual([])
+  })
+
   it("draws them away without being hit all the time", () => {
     const helper = createHelper("p2")
     const start = { ...beginOut(), step: 3000 }
@@ -200,6 +334,58 @@ describe("a helper who flies", () => {
     expect(helper.says(near)).toEqual({
       ...{ line: "near", at: { x: foes.ears.x, y: foes.ears.y } },
     })
+  })
+})
+
+describe("what a helper who flies has found", () => {
+  const helper = createHelper("p2")
+  const start = alone(beginOut())
+  const night = start.town!.night!
+  const wishes = { ...start.refuge.wishes }
+  wishes.son = { ...wishes.son, wants: "medicine", met: false }
+  wishes.cook = { ...wishes.cook, wants: "food", met: false }
+  wishes.mother = { ...wishes.mother, met: true }
+  wishes.mechanic = { ...wishes.mechanic, met: true }
+  const p1 = { ...start.yard.fighters.p1, ...CROSSINGS[0] }
+  const spots = mapOf(start.yard.map)
+    .spots.filter((spot) => blockAt(start.yard.map, middleOf(spot)) > 0)
+    .toSorted(
+      (one, other) =>
+        farBetween(p1, middleOf(one)) - farBetween(p1, middleOf(other)),
+    )
+  const [near, far] = [spots[0], spots.at(-1)!]
+  /** That is known to lie near and far, with this in the pack. */
+  const says = (first: LootId, last: LootId, pack: readonly LootId[] = []) =>
+    helper.says({
+      ...start,
+      yard: { ...start.yard, fighters: { p1 } },
+      refuge: { ...start.refuge, wishes },
+      town: {
+        ...start.town!,
+        night: {
+          ...night,
+          lies: { ...night.lies, [near.id]: [first], [far.id]: [last] },
+          packs: { p1: packOf(pack, 24) },
+        },
+      },
+      hunt: {
+        ...start.hunt,
+        known: {
+          [near.id]: { shown: 1, took: 0 },
+          [far.id]: { shown: 1, took: 0 },
+        },
+      },
+    })
+
+  it("is told with the medicine first, unless all else is much nearer", () => {
+    expect(says("medicine", "tins")).toMatchObject({ what: "medicine" })
+    expect(says("tins", "medicine")).toMatchObject({ what: "tins" })
+  })
+
+  it("is no more of what the walker has enough of already", () => {
+    const next = says("medicine", "tins", ["medicine"])
+    expect(next).toMatchObject({ line: "found", what: "tins" })
+    expect(says("medicine", "medicine", ["medicine"])?.line).not.toBe("found")
   })
 })
 
@@ -229,6 +415,27 @@ describe("a helper who flies, and the door", () => {
     }
     expect(helper.says(has)).toMatchObject({ line: "painted" })
     expect(helper.says(boardsOf(has, true))?.line).toBe("home")
+  })
+})
+
+describe("a helper who flies, and the air of who walks", () => {
+  it("calls them home in time to read what is painted on the way", () => {
+    const helper = createHelper("p2")
+    const start = alone(beginOut())
+    const night = start.town!.night!
+    const { p1 } = start.yard.fighters
+    // Before the door, where the way home takes nothing, but the clues are far off
+    const boards = [0, 1].map((i) => boardAt(start, i))
+    const far = Math.min(...boards.map((at) => farBetween(p1, at)))
+    const left = Math.round((far / TILE) * 10) + 600
+    const spent = { ...night.spent, p1: night.outdoors.p1 - left }
+    const late = {
+      ...start,
+      town: { ...start.town!, night: { ...night, spent } },
+    }
+    expect(helper.says(start)?.line).toBe("looks")
+    expect(helper.says(late)?.line).toBe("painted")
+    expect(helper.says(opened(late))?.line).toBe("looks")
   })
 })
 

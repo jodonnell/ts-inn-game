@@ -15,6 +15,7 @@ import {
 import type { Point } from "@/src/shared/sim/places"
 import type { Refuge } from "@/src/game/sim/refuge/state"
 import { HUNT } from "./numbers"
+import { isAsNear, standBy } from "./standing"
 import type { TwistedYard } from "./state"
 
 /*
@@ -39,6 +40,8 @@ export const HUNTER_IDS = Object.keys(HUNTERS) as readonly HunterId[]
 
 /** From one crossing to the next, and a bit more */
 const NEXT = 45 * 3200
+/** So near is there. */
+const THERE = 2 * 3200
 const TRIES = 16
 const FINE = 1000
 
@@ -80,15 +83,29 @@ const goalOf = (
   const others = all.filter(
     (each) => farBetween(each, from) > NEXT / 4 && isAbout(each),
   )
-  return others[chance(yard.seed, `${id} goes`, now, others.length)] ?? from
+  if (others.length > 0)
+    return others[chance(yard.seed, `${id} goes`, now, others.length)]
+  // None is near enough to the walker, or to them: whichever they get to first.
+  const [next] = (id === "eyes" ? CROSSINGS : all)
+    .filter((each) => farBetween(each, from) > THERE)
+    .toSorted((one, other) => farBetween(one, from) - farBetween(other, from))
+  return next ?? from
 }
 
-/** Those who know of nobody have somewhere to go. */
+/** Those who know of nobody have somewhere to go, and look about once they are as near to it as they get. */
 export const roaming = (yard: TwistedYard, now: number): TwistedYard => {
   const foes = { ...yard.foes }
   for (const id of HUNTER_IDS) {
     const foe = foes[id]
-    if (foe?.mind?.mood !== "hunts" || foe.mind.at) continue
+    if (foe?.mind?.mood !== "hunts") continue
+    const { at, there, keen } = foe.mind
+    if (at) {
+      // Whoever goes for the drone has it in reach by then.
+      const near = keen ? HUNT.hits : THERE
+      if (there === undefined && isAsNear(yard.map, foe, at, near))
+        foes[id] = { ...foe, mind: { ...foe.mind, there: now } }
+      continue
+    }
     const goal = goalOf(yard, id, foe, now)
     foes[id] = { ...foe, mind: into(foe.mind, "hunts", now, goal) }
   }
@@ -137,7 +154,7 @@ export const withHunters = (
     const by =
       crossings[chance(yard.seed, `${id} comes`, now, crossings.length)]
     const goal = id === "eyes" ? by : goalOf(yard, id, by, now)
-    const at = isFar(goal) ? goal : by
+    const at = standBy(yard.map, isFar(goal) ? goal : by)
     foes[id] = hunterAt(id, at, wayTo(at, walker), now)
   }
   return { ...yard, foes }
