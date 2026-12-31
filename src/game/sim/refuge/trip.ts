@@ -71,8 +71,8 @@ export const homeFrom = <S extends RefugeState>(
   ) as Refuge["people"]
   const { rounds: _, ...others } = refuge
   void _
-  // Where one goes out for longer, what it ran on is used up by now.
-  const isStill = refuge.wishes !== undefined && refuge.machine === "tonight"
+  // What it ran on is used up by now.
+  const isStill = refuge.machine === "tonight"
   return {
     ...state,
     yard: atHome(

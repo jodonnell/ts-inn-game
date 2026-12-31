@@ -137,7 +137,7 @@ const createShown = (
       ...{ isOut: refuge.phase === "out", map: yard.map, air: airOf(state) },
       hearts: `${walker?.hearts} ${walker?.blue?.left}`,
       light: shiftLight(state),
-      smokes: refuge.made?.smokes ?? 0,
+      smokes: refuge.made.smokes,
       ...bandagesOf(yard.fighters[id]),
       ...{ high: heightOf(hunt.drone), gadget: gadget?.id },
       ...{ spot: near?.spot, known: `${hunt.scouts} ${known}` },

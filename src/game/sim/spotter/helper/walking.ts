@@ -336,7 +336,7 @@ export const createWalker = (id: string) => {
     const isCaught =
       crewIn(yard).some(([, foe]) => isIn(RUNS / 2)(foe)) ||
       foes.some((foe) => foe.mind?.mood === "chases" && isIn(CLOSE)(foe))
-    if (isCaught && !state.hunt.smoke && state.refuge.made?.smokes)
+    if (isCaught && !state.hunt.smoke && state.refuge.made.smokes)
       return { ...NO_INPUT, choice: THROWS }
     const map = mapOf(yard.map)
     const arena = arenaOf("street", 0, yard.map)

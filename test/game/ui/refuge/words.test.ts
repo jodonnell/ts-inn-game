@@ -1,13 +1,18 @@
 import { expect, it } from "vitest"
 import { answerOf, lineOf, reportOf } from "@/src/game/ui/refuge/words"
 import type { LootId } from "@/src/outside/town/sim/place"
-import { PEOPLE, type RefugeState } from "@/src/game/sim/refuge/state"
+import { PEOPLE } from "@/src/game/sim/refuge/state"
+import { TRIPS } from "@/src/game/sim/refuge/wishes"
+import type { SpotterState } from "@/src/game/sim/spotter/state"
 import { talkOf } from "@/src/game/sim/refuge/talk"
 import { REFUGE } from "@/src/outside/town/sim/map/refuge"
+import { STATION } from "@/src/outside/town/sim/map/twisted"
 import {
   at,
   begin,
   homeWith,
+  ID,
+  refugeOf,
   sleep,
   step,
   talkTo,
@@ -22,34 +27,33 @@ const HAULS: readonly (readonly LootId[])[] = [
 ]
 
 /** Goes to everybody and says this one of all that can be said, over and over. */
-const talksOf = (state: RefugeState, which: number, told: Set<string>) => {
+const talksOf = (state: SpotterState, which: number, told: Set<string>) => {
   let now = state
   const ways = [
-    ...PEOPLE.map((who) => (from: RefugeState) => talkTo(from, who)),
-    ...[REFUGE.bed, REFUGE.fire, REFUGE.door].map(
-      (place) => (from: RefugeState) => at(from, place),
+    ...PEOPLE.map((who) => (from: SpotterState) => talkTo(from, who)),
+    ...[REFUGE.bed, REFUGE.fire, REFUGE.door, STATION].map(
+      (place) => (from: SpotterState) => at(from, place),
     ),
   ]
   for (const way of ways) {
     now = way(now)
     for (let i = 0; i < 12; i += 1) {
-      const talk = talkOf(now.refuge)
+      const talk = talkOf(refugeOf(now))
       if (!talk) break
       told.add(`line ${talk.line}`)
       for (const each of talk.choices) told.add(`answer ${talk.with} ${each}`)
       const free = talk.choices.filter(
-        (each) => each !== "sleep" && each !== "go",
+        (each) => !["sleep", "go", "fly"].includes(each),
       )
       now = step(now, { choice: free[(which + i) % free.length] })
-      if (now.refuge.shot) {
-        const { shot: _, ...refuge } = now.refuge
-        void _
-        now = { ...now, refuge: { ...refuge, dosed: true } }
-      }
+      if (refugeOf(now).shot)
+        now = {
+          ...now,
+          refuge: { ...now.refuge, dosed: true },
+          own: { ...now.own, [ID]: { ate: false } },
+        }
     }
-    const { talk: _, ...refuge } = now.refuge
-    void _
-    now = { ...now, refuge }
+    now = { ...now, own: { ...now.own, [ID]: { ate: refugeOf(now).ate } } }
   }
   return now
 }
@@ -58,13 +62,14 @@ it("has words for all that can be said, whatever one brings and answers", () => 
   const told = new Set<string>()
   for (let which = 0; which < 24; which += 1) {
     let now = talksOf(begin(which), which, told)
-    for (let day = 0; day < 2; day += 1) {
+    for (let day = 0; day < TRIPS; day += 1) {
       const haul = HAULS[(which + day) % HAULS.length]
       const how = which % 7 === 0 ? "fell" : "home"
       now = sleep(talksOf(homeWith(now, haul, how), which * 3 + day, told))
-      for (const each of now.refuge.report) told.add(`report ${each}`)
+      for (const each of refugeOf(now).report) told.add(`report ${each}`)
       now = wake(now)
-      if (now.refuge.phase === "leaving") now = talksOf(now, which, told)
+      if (now.refuge.phase === "over") break
+      now = talksOf(now, which, told)
     }
   }
   const wordless = [...told].filter((each) => {

@@ -1,6 +1,5 @@
 import { useEffect, useRef, type ReactNode } from "react"
 import { PEOPLE, type PersonId, type Refuge } from "@/src/game/sim/refuge/state"
-import type { Wishes } from "@/src/game/sim/refuge/wishes"
 import { Hearts } from "./Hearts"
 import { endOf, endText, gladOf, reportOf, TEXT } from "./words"
 
@@ -25,10 +24,8 @@ const Page = ({
 /** What the night did with who is still there, or has just left. */
 const NightOf = ({
   who,
-  refuge,
-  wishes,
-}: Readonly<{ who: PersonId; refuge: Refuge; wishes: Wishes }>) => {
-  const { report } = refuge
+  refuge: { report, wishes },
+}: Readonly<{ who: PersonId; refuge: Refuge }>) => {
   const { hearts } = wishes[who]
   const tells = (what: string) => report.includes(`${who}.${what}`)
   if (tells("left"))
@@ -50,11 +47,8 @@ const NightOf = ({
   )
 }
 
-const Night = ({
-  refuge,
-  wishes,
-}: Readonly<{ refuge: Refuge; wishes: Wishes }>) => {
-  const { people, report } = refuge
+const Night = ({ refuge }: Readonly<{ refuge: Refuge }>) => {
+  const { people, report, wishes } = refuge
   const stay = PEOPLE.filter((who) => people[who].alive)
   const told = PEOPLE.filter(
     (who) => people[who].alive || report.includes(`${who}.left`),
@@ -64,7 +58,7 @@ const Night = ({
       <ul className="refuge-told">
         {told.map((who, i) => (
           <li key={who} {...comes(i)}>
-            <NightOf {...{ who, refuge, wishes }} />
+            <NightOf {...{ who, refuge }} />
           </li>
         ))}
       </ul>
@@ -85,15 +79,7 @@ export const Morning = ({
   onWake,
 }: Readonly<{ refuge: Refuge; onWake: () => void }>) => (
   <Page title={TEXT.morning}>
-    {refuge.wishes ? (
-      <Night {...{ refuge, wishes: refuge.wishes }} />
-    ) : (
-      refuge.report.map((each, i) => (
-        <p key={each} style={{ animationDelay: `${0.6 + i * 0.9}s` }}>
-          {reportOf(each)}
-        </p>
-      ))
-    )}
+    <Night refuge={refuge} />
     <button type="button" onClick={onWake}>
       <kbd>E</kbd> {TEXT.wake}
     </button>
@@ -122,8 +108,7 @@ const useAgain = (again: (() => void) | null) => {
   }, [])
 }
 
-const titleOf = ({ wishes, people }: Refuge) => {
-  if (!wishes) return TEXT.end
+const titleOf = ({ people }: Refuge) => {
   const isAlone = PEOPLE.every((who) => !people[who].alive)
   return isAlone ? TEXT.endAlone : TEXT.endOfTrips
 }
@@ -142,18 +127,16 @@ export const End = ({
   useAgain(isGuest ? null : again)
   return (
     <Page title={titleOf(refuge)}>
-      {wishes && <p className="sums-up">{endText(refuge, wishes)}</p>}
+      <p className="sums-up">{endText(refuge)}</p>
       <ul className="refuge-told">
         {PEOPLE.map((who, i) => (
           <li key={who} {...comes(i + 1)}>
-            {wishes && people[who].alive && (
+            {people[who].alive && (
               <span className="likes">
                 <Hearts many={wishes[who].hearts} />
               </span>
             )}
-            <span className={wishes ? "alone" : "whole"}>
-              {endOf(who, people[who], refuge)}
-            </span>
+            <span className="alone">{endOf(who, refuge)}</span>
           </li>
         ))}
       </ul>

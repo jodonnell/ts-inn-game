@@ -49,7 +49,7 @@ export const atDesk = (
 const outfittedBy = (walker: Fighter, refuge: Refuge): Fighter => {
   const hearts = HUNT.hearts + Number(hasMade(refuge, "vest"))
   const gear = { ...walker.gear!, hearts }
-  const more = refuge.made?.rounds ?? 0
+  const more = refuge.made.rounds
   if (more === 0) return { ...walker, hearts, gear }
   // On top of those that nobody goes out without
   const kit = kitOf(walker)

@@ -2,9 +2,17 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { talkOf } from "@/src/game/sim/refuge/talk"
-import type { RefugeState, Thing } from "@/src/game/sim/refuge/state"
+import type { Thing } from "@/src/game/sim/refuge/state"
+import type { SpotterState } from "@/src/game/sim/spotter/state"
 import { Belongings, Exchange } from "@/src/game/ui/refuge/Exchange"
-import { begin, homeWith, talkTo, tell } from "../../sim/refuge/evening"
+import {
+  begin,
+  homeWith,
+  refugeOf,
+  talkTo,
+  tell,
+  wanting,
+} from "../../sim/refuge/evening"
 
 /* What one has beside what somebody has, to be dragged over to them. */
 
@@ -23,9 +31,9 @@ beforeEach(() => {
   )
 })
 
-const show = (state: RefugeState, marked: string | null = null) => {
+const show = (state: SpotterState, marked: string | null = null) => {
   const choose = vi.fn()
-  const { refuge } = state
+  const refuge = refugeOf(state)
   const controls = {
     ...{ choose, pointAt: vi.fn(), cursor: () => marked },
     watchCursor: () => () => undefined,
@@ -39,7 +47,9 @@ const drag = (name: RegExp, to: number) => {
   fireEvent.pointerMove(window, { clientX: to, clientY: 10 })
   fireEvent.pointerUp(window, { clientX: to, clientY: 10 })
 }
-const home = homeWith(begin(), ["tins", "wood", "shotgun"])
+const home = wanting(homeWith(begin(), ["tins", "wood", "shotgun"]), {
+  ...{ cook: "food", mechanic: "fuel" },
+})
 
 describe("giving", () => {
   it("is dragging something over to who is talked to", () => {
@@ -70,7 +80,7 @@ describe("giving", () => {
 })
 
 describe("giving to who asked for one thing", () => {
-  const asks = (wants: Thing): RefugeState => {
+  const asks = (wants: Thing): SpotterState => {
     const wish = { hearts: 3, wants } as const
     const wishes = { mother: wish, son: wish, mechanic: wish, cook: wish }
     return { ...home, refuge: { ...home.refuge, wishes } }

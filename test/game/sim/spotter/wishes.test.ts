@@ -323,8 +323,7 @@ it("has words for all of it", () => {
       state = wakeUp(night) as SpotterState
       if (state.refuge.phase === "over") break
     }
-    for (const who of PEOPLE)
-      expect(endOf(who, state.refuge.people[who], state.refuge)).not.toBe("")
+    for (const who of PEOPLE) expect(endOf(who, state.refuge)).not.toBe("")
   }
   expect(told.size).toBeGreaterThan(9)
 })

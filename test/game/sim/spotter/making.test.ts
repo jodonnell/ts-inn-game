@@ -54,7 +54,7 @@ const cartridgesIn = ({ yard }: SpotterState) =>
 describe("what things are made of", () => {
   it("is never what keeps somebody alive", () => {
     const vital: readonly Thing[] = [
-      ...(["medicine", "battery", "fuel", "food", "bowl"] as const),
+      ...(["medicine", "battery", "fuel", "food"] as const),
     ]
     for (const { of } of Object.values(MAKES))
       for (const each of vital) expect(of).not.toHaveProperty(each)

@@ -41,21 +41,6 @@ export const hasTorch = ({ phase }: Refuge): boolean => phase === "out"
 /** How tall a boy is. */
 const BOY = 0.68
 
-const moodOf = (
-  { dosed, warm, wishes }: Refuge,
-  who: PersonId,
-  { trust }: Refuge["people"][PersonId],
-): number =>
-  wishes
-    ? wishes[who].hearts / HEARTS.most
-    : who === "son"
-      ? dosed
-        ? 0.9
-        : warm
-          ? 0.5
-          : 0
-      : Math.min(1, Math.max(0, 0.35 + 0.15 * trust))
-
 const folkIn = (refuge: Refuge): readonly (Folk & Point)[] =>
   PEOPLE.filter((who) => refuge.people[who].alive).map((who) => {
     const person = refuge.people[who]
@@ -64,7 +49,7 @@ const folkIn = (refuge: Refuge): readonly (Folk & Point)[] =>
     return {
       ...{ id: who, x, y, way: faces, look: LOOKS[who] },
       does: isTalking && who !== "son" ? "stands" : DOES[who],
-      mood: moodOf(refuge, who, person),
+      mood: refuge.wishes[who].hearts / HEARTS.most,
       ...(who === "son" && { size: BOY }),
     }
   })
