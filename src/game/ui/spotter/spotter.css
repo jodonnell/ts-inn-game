@@ -246,7 +246,17 @@
   bottom: 1rem;
   left: 1rem;
   margin: 0;
+  padding: 0.35em 0.8em;
+  border-radius: 0.4em;
+  background: rgb(6 9 12 / 0.78);
+  color: #ffe9b0;
+  font-size: 1.1rem;
   pointer-events: none;
+}
+.spotter .smokes kbd {
+  color: #ffd45e;
+  font: inherit;
+  font-weight: bold;
 }
 /* What a helper says, for who plays alone */
 .spotter .helper-says {
