@@ -3,7 +3,7 @@ import { along, farBetween, TURN } from "@/src/outside/combat/sim/yard/geometry"
 import { nearby } from "@/src/outside/combat/sim/yard/nearby"
 import { arenasOf } from "@/src/outside/town/sim/arenas"
 import { mapOf } from "@/src/outside/town/sim/theMap"
-import type { Point } from "@/src/shared/sim/places"
+import type { Point, Rect } from "@/src/shared/sim/places"
 
 /* Where one who hunts can stand: not in a car, a fir or a wall. */
 
@@ -13,18 +13,19 @@ const WIDE = 0.35 * TILE
 /** They look so far for a place, in steps of this, and so many ways from there. */
 const [LOOKS, STEP, WAYS] = [8 * TILE, TILE / 2, 16]
 
+/** Whether it stands so near to there, or right there: its edge is part of it. */
+const isBy = (thing: Rect, { x, y }: Point, far: number) =>
+  x >= thing.x - far &&
+  x <= thing.x + thing.width + far &&
+  y >= thing.y - far &&
+  y <= thing.y + thing.height + far
+
 /** What stands so near to there, or right there. */
-const thingsBy = (map: TwistedId, { x, y }: Point, far: number) =>
+const thingsBy = (map: TwistedId, at: Point, far: number) =>
   nearby(
     arenasOf(mapOf(map)).ways.things,
-    ...([x - far, y - far, x + far, y + far] as const),
-  ).filter(
-    (thing) =>
-      x > thing.x - far &&
-      x < thing.x + thing.width + far &&
-      y > thing.y - far &&
-      y < thing.y + thing.height + far,
-  )
+    ...([at.x - far, at.y - far, at.x + far, at.y + far] as const),
+  ).filter((thing) => isBy(thing, at, far))
 
 const isFree = (map: TwistedId, at: Point) =>
   thingsBy(map, at, WIDE).length === 0
@@ -52,7 +53,7 @@ export const isAsNear = (
   if (within.length === 0) return false
   if (farBetween(own, at) < near) return true
   // What is only close by the thing, rather than in it, can be on its other side.
-  if (thingsBy(map, at, 0).length === 0) return false
+  if (!within.some((thing) => isBy(thing, at, 0))) return false
   const beside = thingsBy(map, own, 2 * WIDE)
   return within.some((thing) => beside.includes(thing))
 }
