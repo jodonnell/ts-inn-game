@@ -14,7 +14,7 @@ guiding a friend through a twisted world is fun. It has nothing of the inn, is i
   gets what they asked for has a heart more at once, and whoever hasn't got it by the night has one less. Nobody dies here, and they take nothing else, so all other things are
   for the two themselves. With five hearts they give something each morning: Nora smoke, Toby scrap and wood, Lorne rounds, Opal food. With none they are gone, and
   Nora and Toby go together, as he can't walk. It goes on for five days, or until nobody is left. Nobody asks for the same twice in a row, or for what lies
-  there already, and what they ask for is always somewhere in the town (`withWanted` in `spotter/trip.ts`). Only power given to Lorne makes for longer trips: for one day, or for good with scrap.
+  there already, as long as anything else is of use to them, and what they ask for is always somewhere in the town (`withWanted` in `spotter/trip.ts`). Only power given to Lorne makes for longer trips: for one day, or for good with scrap.
 - **Smoke** (G, `smoke.ts`): all who hunt lose the walker at once, with the trail behind them, and nobody notices them for eight
   seconds while they stay in it, however they run. Shots are still heard, and the slow one comes on, but the walker sees that one for 30 seconds, with smoke on it. What is left is there for the next trip, unless they fell.
 - **Before one goes out** the two can make things (`refuge/making.ts`), each of another mix of what lies about at first or was
