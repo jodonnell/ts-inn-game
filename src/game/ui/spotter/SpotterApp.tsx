@@ -46,18 +46,14 @@ export type SpotterPlaying = Readonly<{
   }>
 }>
 
-const BEGINS =
-  "Each of them asks for one thing. Bring it and they like you more, or don't and they may leave. Whoever goes out by the door walks, and the other flies the drone from the desk. At both one can make something of what lies about."
-
-const BEGINS_ALONE =
-  "Each of them asks for one thing. Bring it and they like you more, or don't and they may leave. Go out by the door, or fly the drone from the desk. A helper does the other job. At both you can make something of what lies about."
-
 type Shown = Readonly<{
   /** What the helper says now. */
   said: string | null
   isOut: boolean
   flies: boolean
   friendAte?: boolean
+  /** Who is somebody else, for as long as one has to learn who is who. */
+  friend?: string
   /** What the friend is being told in the diner, and by whom. */
   tells?: PersonId
   told?: string
@@ -124,6 +120,8 @@ const createShown = (
     const next: Shown = {
       said: says ? saidText(says, yard.fighters[walkerOf(state)]) : null,
       ...{ flies: isFlying(state, id), friendAte: its?.ate },
+      friend:
+        refuge.day === 1 && refuge.phase !== "out" ? friend?.id : undefined,
       ...{ tells: who, told: who && its?.talk?.line },
       ...{ isOut: refuge.phase === "out", map: yard.map, air: airOf(state) },
       light: shiftLight(state),
@@ -160,7 +158,7 @@ export const SpotterApp = ({
   )
   /** The diner as this player has it. */
   const own = useMemo(() => () => asOne(now(), playerId), [now, playerId])
-  const { isOut, flies, said, tells, told, friendAte, ...desk } =
+  const { isOut, flies, said, tells, told, friendAte, friend, ...desk } =
     useSyncExternalStore(watch, getShown)
   const { news, wait, high, gadget, spot, air, light, lies, lock } = desk
   return (
@@ -202,6 +200,13 @@ export const SpotterApp = ({
         )}
         {/* Out there only the pilot has the list with them. */}
         {flies && <Needs refuge={own().refuge} />}
+        {friend && (
+          <Over {...{ pictures, id: friend }} up={1.85}>
+            <p className="refuge-name">
+              {helper ? "Your helper" : "Your friend"}
+            </p>
+          </Over>
+        )}
         {tells && told && (
           <Over {...{ pictures, id: tells }} up={tells === "son" ? 1.2 : 1.85}>
             <p className="yard-line">{lineOf(told)}</p>
@@ -211,7 +216,7 @@ export const SpotterApp = ({
           {...{ pictures, controls, now: own, watch, again }}
           // A helper needs nothing.
           friendAte={helper ? undefined : friendAte}
-          begins={helper ? BEGINS_ALONE : BEGINS}
+          isGuest={yard.menu?.role === "guest"}
         />
       </div>
     </div>

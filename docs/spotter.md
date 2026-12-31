@@ -15,6 +15,11 @@ guiding a friend through a twisted world is fun. It has nothing of the inn, is i
   for the two themselves. With five hearts they give something each morning: Nora smoke, Toby scrap and wood, Lorne rounds, Opal food. With none they are gone, and
   Nora and Toby go together, as he can't walk. It goes on for five days, or until nobody is left. Nobody asks for the same twice in a row, or for what lies
   there already, and what they ask for is always somewhere in the town (`withWanted` in `spotter/trip.ts`). Only power given to Lorne makes for longer trips: for one day, or for good with scrap.
+- **The first page** (`ui/spotter/Start.tsx`) says what it is, and has the link to send. All pages before the game have a way on. Its picture is one
+  of the game itself, so take another when the diner's looks change.
+- **On the first day** a line and signs say what is next (`ui/refuge/guide.ts`): who walks and who flies, giving, eating and the cot. Later nothing does.
+- **Each morning** tells of everybody, with their hearts, and warns of who has only one left. **The end** says how many stayed, and
+  with how many hearts. Only whoever runs the game can begin another, and the friend comes along (`ui/refuge/Told.tsx`).
 - **Smoke** (G, `smoke.ts`): all who hunt lose the walker at once, with the trail behind them, and nobody notices them for eight
   seconds while they stay in it, however they run. Shots are still heard, and the slow one comes on, but the walker sees that one for 30 seconds, with smoke on it. What is left is there for the next trip, unless they fell.
 - **Before one goes out** the two can make things (`refuge/making.ts`), each of another mix of what lies about at first or was

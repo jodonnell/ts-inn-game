@@ -14,11 +14,19 @@ import {
   type Refuge,
   type Thing,
 } from "@/src/game/sim/refuge/state"
-import { whyNot, type Said } from "@/src/game/sim/refuge/talk"
+import { isGiving, whyNot, type Said } from "@/src/game/sim/refuge/talk"
 import type { LootId } from "@/src/outside/town/sim/place"
 import { LOOT_PICTURES } from "@/src/outside/town/ui/lootPictures"
 import { townWordsOf } from "@/src/outside/town/ui/townWords"
-import { answerOf, NAMES, refusalOf, TEXT, thingOf } from "./words"
+import {
+  answerOf,
+  askedText,
+  madeText,
+  NAMES,
+  refusalOf,
+  TEXT,
+  thingOf,
+} from "./words"
 
 /* What one has at home, and what one gives of it: dragged over to whoever one talks to. */
 
@@ -81,6 +89,18 @@ const Side = ({
 
 const ownOf = ({ bag }: Refuge) => THINGS.filter((each) => bag[each] > 0)
 
+/** What was made for out there, and is still to be used. */
+export const Ready = ({ made }: Pick<Refuge, "made">) => {
+  const all = made ? madeText(made) : ""
+  return (
+    all !== "" && (
+      <p className="refuge-ready">
+        {TEXT.ready} {all}
+      </p>
+    )
+  )
+}
+
 /** All that one has at home. */
 export const Belongings = ({ refuge }: Readonly<{ refuge: Refuge }>) => {
   const own = ownOf(refuge)
@@ -105,6 +125,7 @@ export const Belongings = ({ refuge }: Readonly<{ refuge: Refuge }>) => {
         ))}
         <Kept pack={refuge.pack} />
       </Side>
+      <Ready made={refuge.made} />
       <p>
         <kbd>Tab</kbd> {TEXT.close}
       </p>
@@ -142,11 +163,17 @@ export const Exchange = ({
 
   /** What there is to give may change on the way, as a friend gives of it too. */
   const give = useRef<(thing: Thing) => void>(() => {})
+  /** For who only clicks on it. */
+  const hint = useRef<(thing: Thing) => void>(() => {})
   useEffect(() => {
     give.current = (thing) => {
       const why = whyNot(refuge, who, thing)
       setRefusal(why && refusalOf(who, why))
       if (!why) controls.choose(`give:${thing}`)
+    }
+    hint.current = (thing) => {
+      const why = whyNot(refuge, who, thing)
+      setRefusal(why ? refusalOf(who, why) : TEXT.dragTo(NAMES[who]))
     }
   })
 
@@ -181,6 +208,7 @@ export const Exchange = ({
     const onUp = ({ clientX, clientY }: PointerEvent) => {
       end()
       if (isMoved && isTheirs(clientX, clientY)) give.current(thing)
+      if (!isMoved) hint.current(thing)
     }
     window.addEventListener("pointermove", onMove)
     window.addEventListener("pointerup", onUp)
@@ -198,9 +226,21 @@ export const Exchange = ({
       : whyNot(refuge, who, held.thing)
         ? "refuses"
         : "takes"
-  /** What one would say with it, or why they won't have it. */
+  const wish = refuge.wishes?.[who]
+  const wants = wish && !wish.met ? wish.wants : null
+  const canGive = said.choices.some(isGiving)
+  const isMarked = cursor !== null && isGiving(cursor)
+  /** What one would say with it, why they won't have it, or how it is done. */
   const note =
-    look === "takes" ? answerOf(said.with, `give:${held!.thing}`) : refusal
+    look === "takes" ? (
+      answerOf(said.with, `give:${held!.thing}`)
+    ) : isMarked ? (
+      <>
+        <kbd>E</kbd> {answerOf(said.with, cursor)}
+      </>
+    ) : (
+      (refusal ?? (wants && canGive && TEXT.giveBy))
+    )
   return (
     <div className="refuge-exchange" ref={ref}>
       <Side name={TEXT.belongings} side="own">
@@ -213,6 +253,7 @@ export const Exchange = ({
               type="button"
               data-is-marked={cursor === `give:${each}`}
               data-is-held={held?.thing === each}
+              data-is-wanted={each === wants && canGive}
               onMouseDown={(event) => event.preventDefault()}
               onPointerDown={onPress(each)}
             >
@@ -227,7 +268,11 @@ export const Exchange = ({
         <Kept pack={refuge.pack} />
       </Side>
       <Side name={NAMES[who]} side="theirs" look={look}>
-        {got.length === 0 && <li className="none">{TEXT.dragHere}</li>}
+        {got.length === 0 && (
+          <li className="none">
+            {wants ? askedText(who, wants, canGive) : TEXT.dragHere}
+          </li>
+        )}
         {Object.entries(countOf(got)).map(([what, many]) => (
           <li key={what}>
             <Inside

@@ -15,6 +15,7 @@ const setUp = () => {
   const listeners = new Set<(action: Action) => void>()
   let next: readonly Action[] = []
   const walks = { ...NO_INPUT, moveX: 1 as const, interactPressed: true }
+  const release = vi.fn()
   const controls = createRefugeControls({
     fight: {
       takeInput() {
@@ -23,6 +24,7 @@ const setUp = () => {
         return walks
       },
       live: () => walks,
+      release,
     },
     presses: {
       watchPresses(listener) {
@@ -38,7 +40,9 @@ const setUp = () => {
     return controls.takeInput(null)
   }
   return {
-    ...{ controls, take },
+    ...{ controls, take, release },
+    /** Presses while the game doesn't ask, as under a menu. */
+    pressUnasked: (action: Action) => listeners.forEach((hear) => hear(action)),
     ask: (to: Said | null) => (said = to),
     tell: () => (isNight = true),
     /** Long enough for a line to have been seen. */
@@ -92,6 +96,16 @@ describe("the controls in the diner", () => {
     expect(take().choice).toBe("bye")
   })
 
+  it("forget what was pressed in a menu over the talk", () => {
+    const { ask, look, take, pressUnasked, controls, release } = setUp()
+    ask(TALK)
+    look()
+    pressUnasked("interact")
+    controls.release()
+    expect(release).toHaveBeenCalled()
+    expect(take().choice).toBeNull()
+  })
+
   it("get up in the morning", () => {
     const { tell, take, look } = setUp()
     tell()
@@ -107,5 +121,26 @@ describe("the controls in the diner", () => {
     take("up")
     expect(controls.cursor()).toBe("give:food")
     expect(take("interact").choice).toBe("give:food")
+  })
+
+  it("keep the mark on the same answer when a friend has another go", () => {
+    const { ask, look, take, controls } = setUp()
+    ask(TALK)
+    look()
+    take("down")
+    ask({ ...TALK, choices: ["ask:self", "bye"] })
+    take()
+    expect(controls.cursor()).toBe("ask:self")
+  })
+
+  it("mark the way out once what was marked is gone, for nobody to do more than they meant", () => {
+    const { ask, look, take, controls } = setUp()
+    const door = { with: "door", line: "door.out" } as const
+    ask({ ...door, choices: ["go", "make:frame", "make:vest", "bye"] })
+    look()
+    take("down")
+    expect(controls.cursor()).toBe("make:frame")
+    ask({ ...door, choices: ["go", "make:vest", "bye"] })
+    expect(take("interact").choice).toBe("bye")
   })
 })

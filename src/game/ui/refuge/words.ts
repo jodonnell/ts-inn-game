@@ -1,7 +1,20 @@
 import { HEARTS, type Wishes } from "@/src/game/sim/refuge/wishes"
-import { MAKES, type MakeId } from "@/src/game/sim/refuge/making"
-import type { Bag, PersonId, Thing, With } from "@/src/game/sim/refuge/state"
+import {
+  MAKES,
+  type LastingId,
+  type Made,
+  type MakeId,
+} from "@/src/game/sim/refuge/making"
+import {
+  PEOPLE,
+  type Bag,
+  type PersonId,
+  type Refuge,
+  type Thing,
+  type With,
+} from "@/src/game/sim/refuge/state"
 import { MADE_ROUNDS } from "@/src/outside/town/sim/gives"
+import type { Next, SignId } from "./guide"
 
 /*
  * All that is said in the diner. Lines go by the names that talk.ts in sim/refuge gives them. Only in
@@ -181,6 +194,10 @@ export const wishOf = (who: PersonId, what: Thing): string => {
   }[what]
 }
 
+/** On their side of what is given, before they have anything. */
+export const askedText = (who: PersonId, what: Thing, has: boolean): string =>
+  `Asked for ${wishOf(who, what)}. ${has ? TEXT.dragIt : TEXT.none}`
+
 /** Why they won't have it. */
 export const refusalOf = (
   who: PersonId,
@@ -236,6 +253,18 @@ export const countedOf = (bag: Partial<Bag>): string =>
     .filter(([, many]) => many > 0)
     .map(([what, many]) => `${many}× ${thingOf(what as Thing).toLowerCase()}`)
     .join(", ")
+const LASTS: Readonly<Record<LastingId, string>> = {
+  aerial: "the longer aerial",
+  frame: "the frame",
+  vest: "the vest",
+}
+/** What was made and is there. */
+export const madeText = ({ owns, rounds, smokes }: Made): string =>
+  [
+    ...owns.map((each) => LASTS[each]),
+    ...(rounds > 0 ? [`${rounds} rounds`] : []),
+    ...(smokes > 0 ? [`smoke ×${smokes}`] : []),
+  ].join(", ")
 /** What it takes to make it. */
 export const recipeOf = (id: MakeId): string => countedOf(MAKES[id].of)
 
@@ -262,12 +291,10 @@ const REPORT: Readonly<Record<string, string>> = {
   "air.mended": "The machine hummed all night.",
   "hand.1": "Lorne kept his hand under the blanket.",
   "hand.2": "Lorne can't close his hand any more.",
-  "mother.sad":
-    "Nora got nothing that she asked for. She lost a heart for you.",
-  "son.sad": "Toby said that it didn't matter. He lost a heart for you.",
-  "mechanic.sad": "Lorne says he knew it. He lost a heart for you.",
-  "cook.sad":
-    "Opal cooked nothing, and hummed nothing. She lost a heart for you.",
+  "mother.sad": "Nora said it's fine. She said it twice.",
+  "son.sad": "Toby said that it didn't matter.",
+  "mechanic.sad": "Lorne says he knew it.",
+  "cook.sad": "Opal cooked nothing, and hummed nothing.",
   "mother.left": "Nora carried Toby out before it got light. They're gone.",
   "mechanic.left": "Lorne's tools are gone, and so is Lorne.",
   "cook.left": "Opal's apron is on its hook. Opal isn't here.",
@@ -282,6 +309,23 @@ const REPORT: Readonly<Record<string, string>> = {
     "Lorne left six rounds in your boot. He won't talk about it.",
 }
 export const reportOf = (line: string): string => REPORT[line] ?? ""
+
+const GLAD: Readonly<Record<PersonId, string>> = {
+  mother: "Nora slept until it got light.",
+  son: "Toby woke up first, and told everybody.",
+  mechanic: "Lorne whistled. Then he saw you, and stopped.",
+  cook: "Opal hummed over the pots.",
+}
+/** What is told of who got what they asked for. */
+export const gladOf = (who: PersonId): string => GLAD[who]
+
+/** At the cot, of who could still be given something. */
+export const stillText = (who: readonly PersonId[]): string => {
+  const names = who.map((each) => NAMES[each])
+  const last = names.pop()
+  const all = names.length > 0 ? `${names.join(", ")} and ${last}` : last
+  return `You still have what ${all} asked for.`
+}
 
 /** Over their heads as one comes in: with something, with nothing, or carried. */
 export const BARKS: Readonly<
@@ -309,6 +353,14 @@ export const TEXT = {
   eaten: "Who has eaten",
   you: "You",
   friend: "Your friend",
+  ate: (isYou: boolean, has: boolean) =>
+    isYou
+      ? has
+        ? "You've eaten"
+        : "You haven't eaten"
+      : has
+        ? "Your friend has eaten"
+        : "Your friend hasn't eaten",
   needs: {
     medicine: "Toby: medicine, or he dies tonight",
     medicineKept: "Toby: he's had his medicine",
@@ -332,13 +384,63 @@ export const TEXT = {
   end: "Two nights",
   endOfTrips: "Five nights",
   endAlone: "Nobody is left",
-  again: "Again, from the start",
+  again: "Play again",
+  friendAgain: "Your friend can start another game.",
+  lastHeart: "One heart left. Without it, they go.",
+  forBoth: "The night comes for you both.",
   ambulance: "Ambulance",
   nothing: "Nothing",
   belongings: "What you have",
   dragHere: "Drag something here",
+  dragIt: "Drag it here.",
+  none: "You have none.",
+  dragTo: (name: string) => `Drag it over to ${name}.`,
+  giveBy: "Drag it over, or press W and then E.",
+  ready: "Made for out there:",
   close: "close",
 } as const
+
+/** What there is to do next, on the first day of two, or of one with a helper. */
+export const nextText = (next: Next, isHelped: boolean): string => {
+  switch (next) {
+    case "leave":
+      return isHelped
+        ? "Go out by the door, or fly the drone from the desk. Your helper does the other."
+        : "One of you goes out by the door. The other flies the drone from the desk."
+    case "give":
+      return "Take them what they asked for."
+    case "eat":
+      return "You haven't eaten. The fire's warm."
+    case "sleep":
+      return isHelped
+        ? "Lie down on your cot, and let the night come."
+        : "Lie down on your cot. The night comes for you both."
+  }
+}
+/** Over where that is done. */
+export const SIGNS: Readonly<Record<SignId, string>> = {
+  ...{ door: "The door: walk", station: "The desk: fly" },
+  ...{ fire: "The fire: eat", bed: "Your cot: sleep" },
+}
+
+const MANY = ["None", "One", "Two", "Three"] as const
+const NIGHTS = ["first", "second", "third", "fourth", "fifth"] as const
+/** How it went, in one line. */
+export const endText = (
+  { people, day }: Pick<Refuge, "people" | "day">,
+  wishes: Wishes,
+): string => {
+  const stay = PEOPLE.filter((who) => people[who].alive)
+  if (stay.length === 0)
+    return `The last of them left after the ${NIGHTS[day - 1]} night.`
+  const hearts = stay.reduce((sum, who) => sum + wishes[who].hearts, 0)
+  const all = PEOPLE.length * HEARTS.most
+  const who =
+    stay.length === PEOPLE.length
+      ? "All four"
+      : `${MANY[stay.length]} of the four`
+  return `${who} stayed. ${hearts} of ${all} hearts.`
+}
 
 const LOVED: Readonly<Record<PersonId, string>> = {
   mother: "Nora sleeps for the first time in days.",

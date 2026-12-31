@@ -7,6 +7,8 @@
   font-size: 1em;
 }
 .refuge-needs {
+  /* Before what is said over their heads */
+  z-index: 1;
   position: absolute;
   top: 0.8rem;
   left: 0.8rem;
@@ -55,6 +57,14 @@
 .refuge-needs .asks {
   display: flex;
   gap: 0.6em;
+}
+.refuge-needs .eaten-too {
+  margin-top: 0.4em;
+  padding-top: 0.25em;
+  border-top: 1px dashed #7a5a4780;
+}
+.refuge-needs .eaten-too [data-is-met="true"] {
+  text-decoration: none;
 }
 .refuge-needs .eaten {
   display: flex;
@@ -156,6 +166,11 @@
   opacity: 0.6;
   font-style: italic;
 }
+.refuge-talk .refuge-side button[data-is-wanted="true"] {
+  box-shadow:
+    inset 0 0 0 2px #ffcf7a,
+    0 0 0.7em #ffcf7a80;
+}
 .refuge-side li img {
   display: block;
   width: 2.9em;
@@ -206,11 +221,12 @@
 }
 
 .refuge-talk {
+  z-index: 2;
   position: absolute;
   bottom: 1.4rem;
   left: 50%;
   box-sizing: border-box;
-  width: min(44rem, 94vw);
+  width: min(41em, 94vw);
   padding: 1em 1.3em 0.9em;
   transform: translateX(-50%);
   border: 1px solid #6d4a33;
@@ -256,6 +272,13 @@
   color: #e6a35c;
   font-size: 0.95em;
 }
+.refuge-talk button[data-is-short="true"] {
+  opacity: 0.55;
+}
+.refuge-ready {
+  color: #9fd08a;
+  font-size: 0.95em;
+}
 .refuge-talk .recipe {
   float: right;
   margin-left: 1em;
@@ -281,6 +304,56 @@
   width: min(30rem, 80vw);
   transform: translateX(-50%);
   text-align: center;
+}
+
+/* What to do next: at the bottom, under what one can do right there */
+.refuge-guide {
+  position: absolute;
+  bottom: 1rem;
+  left: 50%;
+  width: max-content;
+  max-width: calc(100vw - 26rem);
+  padding: 0.35em 1em 0.45em;
+  transform: translateX(-50%);
+  border-radius: 0.4em;
+  background: #140d0bd9;
+  text-align: center;
+  text-wrap: balance;
+}
+.refuge-guide p + p {
+  margin-top: 0.15em;
+}
+.refuge-guide kbd:not(:first-child) {
+  margin-left: 0.8em;
+}
+.refuge-sign {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  justify-items: center;
+  gap: 0.15em;
+  will-change: transform;
+}
+.refuge-sign span,
+.refuge-name {
+  padding: 0.05em 0.6em;
+  border-radius: 0.3em;
+  background: #140d0bd9;
+  color: #ffcf7a;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.refuge-name {
+  color: #fdf3df;
+  font-weight: 400;
+}
+.refuge-sign i {
+  width: 1.1rem;
+  height: 1.1rem;
+  background: #ffcf7a;
+  clip-path: polygon(100% 50%, 20% 12%, 38% 50%, 20% 88%);
+  filter: drop-shadow(0 0 3px #000);
 }
 
 .refuge-needle {
@@ -312,7 +385,13 @@
   background: #b8453088;
 }
 
+/* Until the first picture nothing has its place yet, and all would hang in the corner. */
+.refuge-over .yard-over:not([style*="transform"]),
+.refuge-sign:not([style*="transform"]) {
+  visibility: hidden;
+}
 .refuge-black {
+  z-index: 3;
   position: absolute;
   inset: 0;
   display: grid;
@@ -344,6 +423,55 @@
   font: inherit;
   cursor: pointer;
 }
+.refuge-black .refuge-told {
+  display: grid;
+  gap: 0.8em;
+  margin: 0 0 0.6em;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+.refuge-told li {
+  display: grid;
+  grid-template-columns: 6em auto;
+  align-items: baseline;
+  font-size: 1.15em;
+  animation: refuge-comes 0.6s both;
+}
+.refuge-told .alone {
+  grid-column: 2;
+}
+.refuge-told .whole {
+  grid-column: 1 / -1;
+  text-align: center;
+}
+.refuge-told .refuge-hearts i {
+  color: #4a332a;
+}
+.refuge-told .refuge-hearts i[data-is-full="true"] {
+  color: #ff6a5c;
+}
+.refuge-told small {
+  margin-left: 0.4em;
+  color: #e6a35c;
+}
+.refuge-black .sums-up {
+  margin: -0.8em 0 0.8em;
+  color: #cdb79a;
+}
+.refuge-black .warns,
+.refuge-undone .warns {
+  color: #e6a35c;
+}
+.refuge-black .waits {
+  margin-top: 1.6em;
+  color: #cdb79a;
+}
+.refuge-talk .refuge-undone {
+  margin: 0 0 0.6em;
+  padding: 0;
+  list-style: none;
+}
 @keyframes refuge-comes {
   from {
     opacity: 0;
@@ -352,6 +480,7 @@
 @media (prefers-reduced-motion: reduce) {
   .refuge-black,
   .refuge-black p,
+  .refuge-told li,
   .refuge-talk .says {
     animation: none;
   }
