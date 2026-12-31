@@ -293,27 +293,20 @@ export const createCast = (
   { makeMaterial, material }: Pick<Surfaces, "makeMaterial" | "material">,
   looks: Looks,
   players: readonly string[],
-  /** They go out: guests fade as they get out of sight, and players find weapons. */
-  isOut = false,
-  /** Somebody may be with them whom they have freed. */
 ) => {
   const group = new Group()
   const managers = looks.managers()
   const shapes: Readonly<
     Record<GuestKind | "glazed", readonly BufferGeometry[]>
   > = {
-    glazed: isOut ? [0, 1, 2].map(glazedShape) : [],
+    glazed: [0, 1, 2].map(glazedShape),
     runner: GOWNS.runner.map((_, i) => guestShape(looks.guests, "runner", i)),
     spitter: GOWNS.spitter.map((_, i) =>
       guestShape(looks.guests, "spitter", i),
     ),
     last: [guestShape(looks.guests, "last", 0)],
-    hider: isOut
-      ? GOWNS.hider.map((_, i) => guestShape(looks.guests, "hider", i))
-      : [],
-    caller: isOut
-      ? GOWNS.caller.map((_, i) => guestShape(looks.guests, "caller", i))
-      : [],
+    hider: GOWNS.hider.map((_, i) => guestShape(looks.guests, "hider", i)),
+    caller: GOWNS.caller.map((_, i) => guestShape(looks.guests, "caller", i)),
   }
   /** Each weapon, made once somebody has it in hand. */
   const arms = new Map<Held, BufferGeometry>()
@@ -322,9 +315,7 @@ export const createCast = (
     arms.set(kind, shape)
     return shape
   }
-  const held: readonly Held[] = isOut
-    ? ["pistol", "shotgun", "nailer", "knife"]
-    : ["pistol"]
+  const held: readonly Held[] = ["pistol", "shotgun", "nailer", "knife"]
   const suitcase = looks.luggage(
     ...(["suitcase", { x: 0, z: 0, width: 0.72, depth: 0.32 }] as const),
   )
@@ -342,7 +333,7 @@ export const createCast = (
     return mesh
   }
   const bags = {
-    suitcase: bagsOf(suitcase, material, (isOut ? 3 : 1) * MOST_FOES + 6),
+    suitcase: bagsOf(suitcase, material, 3 * MOST_FOES + 6),
     holdall: bagsOf(holdall, material, MOST_FOES),
   }
 
@@ -377,11 +368,11 @@ export const createCast = (
     }),
   )
   const foes = Array.from({ length: MOST_FOES }, () =>
-    makeActor(shapes.runner[0], isOut),
+    makeActor(shapes.runner[0], true),
   )
 
-  const clay = isOut ? createClay(makeMaterial) : null
-  if (clay) group.add(clay.group)
+  const clay = createClay(makeMaterial)
+  group.add(clay.group)
 
   const goTo = (actor: Actor, { x, z }: Seen, passed: number, back = false) => {
     const far = Math.hypot(x - actor.x, z - actor.z)
@@ -695,7 +686,7 @@ export const createCast = (
     free.figure.mesh.geometry = looks[lookOf(id, looks.length)]
     Object.assign(free, { x: at.x, z: at.z, strides: lookOf(id, 10) / 10 })
     // Who comes into sight looks where they look already.
-    Object.assign(free, { flash: 0, turned: isOut ? turnOf(way) : 0 })
+    Object.assign(free, { flash: 0, turned: turnOf(way) })
     lent.set(id, free)
     return free
   }
@@ -711,7 +702,7 @@ export const createCast = (
     /** How much of them is to be seen, from 0 to 1. */
     shown = 1,
   ) => {
-    if (foe.kind === "clay" && clay)
+    if (foe.kind === "clay")
       return clay.show(id, foe, at, turnOf(foe.way), now, passed, shown)
     const actor = actorOf(id, foe, at)
     if (!actor) return
@@ -909,7 +900,7 @@ export const createCast = (
     showFoe,
     /** They are there, but nobody sees them. */
     hide(id: string) {
-      clay?.hide(id)
+      clay.hide(id)
       const actor = lent.get(id)
       if (actor) giveBack(id, actor)
     },
@@ -919,7 +910,7 @@ export const createCast = (
       counts.suitcase = counts.holdall = 0
       // Whoever isn't in the fight now isn't shown after this.
       for (const { actor } of own.values()) actor.tumble.visible = false
-      clay?.keep(ids)
+      clay.keep(ids)
       for (const [id, actor] of lent) {
         if (!(id in ids)) giveBack(id, actor)
       }
@@ -944,7 +935,7 @@ export const createCast = (
     },
     /** For the graphics card to take in all of it before it is needed. */
     showEverything() {
-      clay?.showEverything()
+      clay.showEverything()
       for (const { tumble } of [
         ...foes,
         ...[...own.values()].map((each) => each.actor),
@@ -968,7 +959,7 @@ export const createCast = (
         figure.dispose()
         figure.mesh.geometry.dispose()
       }
-      clay?.dispose()
+      clay.dispose()
       for (const mesh of Object.values(bags)) mesh.dispose()
       const all = [managers, ...Object.values(shapes)]
       for (const shape of [...all.flat(), ...arms.values(), suitcase, holdall])

@@ -11,7 +11,7 @@ import { paintPatterns, PATTERNS, SIZE } from "./patterns"
 import { replaceIn } from "./shaders"
 
 /*
- * The material of everything solid in the inn. The colour is in the shape,
+ * The material of everything solid. The colour is in the shape,
  * and so is which pattern covers it: see `cover`.
  */
 
@@ -99,17 +99,12 @@ const softLight = (strength: number) => /* glsl */ `
 `
 
 export type Surfaces = Readonly<{
-  /** For the rooms and everything in them. */
+  /** For everything but people. */
   material: Material
   /** Can't be seen, but hides what is behind it. */
   mask: Material
   /** Makes one for a person, as each needs their own: see `bendable.ts`. */
   makeMaterial: () => Material
-  /**
-   * Makes another like `material`, for what is only in one room. It is freed by who asked
-   * for it, as that room may go before the inn does.
-   */
-  roomMaterial: () => Material
   dispose: () => void
 }>
 
@@ -150,7 +145,6 @@ export const createSurfaces = (stillHere?: () => void): Surfaces => {
   return {
     ...{ material, mask },
     makeMaterial: () => createMaterial(patterns, ON_PEOPLE),
-    roomMaterial: () => createMaterial(patterns),
     dispose() {
       material.dispose()
       mask.dispose()

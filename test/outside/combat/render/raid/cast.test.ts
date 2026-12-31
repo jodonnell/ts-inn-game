@@ -14,7 +14,7 @@ it("has a body for whoever comes into sight, however many there are in a town", 
   const makeMaterial = () => new MeshLambertMaterial({ vertexColors: true })
   const cast = createCast(
     { makeMaterial, material: makeMaterial() },
-    ...([TOY_LOOKS, ["ann"], true] as const),
+    ...([TOY_LOOKS, ["ann"]] as const),
   )
   const foe = runner(3200, 3200)
   const ids = Array.from({ length: 90 }, (_, i) => `foe-${i}`)
@@ -37,7 +37,7 @@ it("draws who fades out in part, with no other shader, and then not at all", () 
   const makeMaterial = () => new MeshLambertMaterial({ vertexColors: true })
   const cast = createCast(
     { makeMaterial, material: makeMaterial() },
-    ...([TOY_LOOKS, ["ann"], true] as const),
+    ...([TOY_LOOKS, ["ann"]] as const),
   )
   const foe = runner(3200, 3200)
   const at = { x: 1, y: 0, z: 1 }
@@ -70,7 +70,7 @@ it("shows just what is in somebody's hands, and a knife goes out as they stab", 
   const makeMaterial = () => new MeshLambertMaterial({ vertexColors: true })
   const cast = createCast(
     { makeMaterial, material: makeMaterial() },
-    ...([TOY_LOOKS, ["ann"], true] as const),
+    ...([TOY_LOOKS, ["ann"]] as const),
   )
   const { ann } = quietYard().fighters
   const HELD = ["pistol", "knife", "shotgun", "nailer"] as const
@@ -100,7 +100,7 @@ it("draws nobody who isn't there, once all has been shown to the graphics card",
   const makeMaterial = () => new MeshLambertMaterial({ vertexColors: true })
   const cast = createCast(
     { makeMaterial, material: makeMaterial() },
-    ...([TOY_LOOKS, ["ann"], true] as const),
+    ...([TOY_LOOKS, ["ann"]] as const),
   )
   const bodies = () => {
     let many = 0
@@ -125,7 +125,7 @@ it("shows only the players who are in the fight, with their rings, and them agai
   const players = ["ann", "bob"]
   const cast = createCast(
     { makeMaterial, material: makeMaterial() },
-    ...([TOY_LOOKS, players, true] as const),
+    ...([TOY_LOOKS, players] as const),
   )
   const marks = createMarks(players, "ann")
   const { ann } = quietYard().fighters
@@ -158,7 +158,7 @@ describe("people who are only there", () => {
   const castOf = () =>
     createCast(
       { makeMaterial, material: makeMaterial() },
-      ...([TOY_LOOKS, ["ann"], true] as const),
+      ...([TOY_LOOKS, ["ann"]] as const),
     )
   const at = { x: 3, y: 0, z: 4 }
   const drawn = (cast: ReturnType<typeof castOf>) => {

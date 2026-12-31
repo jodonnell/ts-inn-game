@@ -41,7 +41,6 @@ import {
 } from "@/src/outside/combat/render/raid/raidView"
 import type { SpacePoint } from "@/src/shared/render/space"
 import { createSurfaces } from "@/src/shared/render/surfaces"
-import { buildTime } from "./buildTime"
 import { createCurtain } from "./curtain"
 import { isShadowless, shadowsAt, sharpnessFor } from "./throughCamera"
 import { createTownScene } from "./townScene"
@@ -87,6 +86,9 @@ const STOPS = { burst: 45, last: 220, hurt: 70 }
 const APART = 170
 /** The muzzle's light, and how quickly it is gone, in seconds. */
 const MUZZLE = { bright: 15, fades: 0.06 }
+
+/** So long the town may be built in each picture, in ms, while a curtain hangs before it. */
+const BUILDS = 12
 
 const STEPS = STEPS_PER_SECOND
 /** A picture of the street, or of any other fight, that was drawn. */
@@ -241,7 +243,7 @@ export const createYardView = ({
   /** Where one goes out and sees only what is before one. */
   const raid = createRaidView(begins)
   stillHere()
-  const cast = createCast(surfaces, looks, players, true)
+  const cast = createCast(surfaces, looks, players)
   const drops = createDrops(surfaces.material)
   const fillers = createFillers(surfaces.material, mapOf(first.map).cars)
   stillHere()
@@ -303,7 +305,7 @@ export const createYardView = ({
 
   const time = createDrawnTime()
   let places = createPlaces()
-  let watch = createYardWatch()
+  const watch = createYardWatch()
   const shown = new Map<string, SpacePoint>()
   /** Everything stands still until then. */
   let heldUntil = 0
@@ -669,19 +671,9 @@ export const createYardView = ({
   let nextFrame = 0
   const onFrame = (at: number) => {
     nextFrame = requestAnimationFrame(onFrame)
-    const isOut = getFrame().current.yard !== undefined
-    // Not in the middle of the hosting, as it takes long: once they are out there.
     const { current, alpha } = getFrame()
-    if (!isReady && isOut && !postcardOf?.(current, alpha)) curtain.drop()
-    if (!isOut) {
-      // All that goes on without them is no news, and nobody walks there from where they were.
-      if (seed !== undefined) {
-        seed = undefined
-        watch = createYardWatch()
-      }
-    }
-    if (!goOn(buildTime(isOut))) return
-    if (!isOut) return
+    if (!isReady && !postcardOf?.(current, alpha)) curtain.drop()
+    if (!goOn(BUILDS)) return
     if (!isReady) return getReady()
     if (onlyStep === undefined)
       goTo(quality.frame(at, `${seed}`, window.devicePixelRatio))

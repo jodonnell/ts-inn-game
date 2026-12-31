@@ -20,7 +20,7 @@ import { shadersOf } from "../../../../shared/render/shadersOf"
 const makeMaterial = () => new MeshLambertMaterial({ vertexColors: true })
 const cast = createCast(
   { makeMaterial, material: makeMaterial() },
-  ...([TOY_LOOKS, ["ann"], true] as const),
+  ...([TOY_LOOKS, ["ann"]] as const),
 )
 const isDrawn = (each: Object3D | null): boolean =>
   !each || (each.visible && isDrawn(each.parent))
