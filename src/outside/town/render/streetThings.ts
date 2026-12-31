@@ -453,63 +453,57 @@ const fountain: Make = (tools, w, _d, seed) => {
   shine([0, 0.9, 1.4], WARM, 0.5, 4, { isUnseen: true })
 }
 
-const stall =
-  (cloth?: number): Make =>
-  (tools, w, d, seed) => {
-    const { m, shine } = tools
-    const own = cloth ?? pick([P.red, P.teal, P.blue, P.green], seed)
-    m.with({ layer: "planks" }, () =>
-      m.box([0, 0, 0.1], [w, 0.8, d - 0.4], 0x9a6d40, { soft: 0.02 }),
+const stall: Make = (tools, w, d, seed) => {
+  const { m, shine } = tools
+  const own = pick([P.red, P.teal, P.blue, P.green], seed)
+  m.with({ layer: "planks" }, () =>
+    m.box([0, 0, 0.1], [w, 0.8, d - 0.4], 0x9a6d40, { soft: 0.02 }),
+  )
+  for (const x of [-w / 2 + 0.08, w / 2 - 0.08])
+    for (const z of [-d / 2 + 0.1, d / 2 - 0.1])
+      m.post([x, 0, z], 0.045, z > 0 ? 1.95 : 2.3, 0xe8dcc0, { sides: 6 })
+  const many = Math.round(w / 0.36)
+  for (let i = 0; i < many; i += 1) {
+    const [a, b] = [i, i + 1].map((each) => (each / many - 0.5) * (w + 0.3))
+    const color = i % 2 ? 0xf6ecd4 : own
+    m.patch(
+      [
+        [a, 1.94, d / 2 + 0.2],
+        [b, 1.94, d / 2 + 0.2],
+        [b, 2.36, -d / 2 - 0.1],
+        [a, 2.36, -d / 2 - 0.1],
+      ],
+      color,
     )
-    for (const x of [-w / 2 + 0.08, w / 2 - 0.08])
-      for (const z of [-d / 2 + 0.1, d / 2 - 0.1])
-        m.post([x, 0, z], 0.045, z > 0 ? 1.95 : 2.3, 0xe8dcc0, { sides: 6 })
-    const many = Math.round(w / 0.36)
-    for (let i = 0; i < many; i += 1) {
-      const [a, b] = [i, i + 1].map((each) => (each / many - 0.5) * (w + 0.3))
-      const color = i % 2 ? 0xf6ecd4 : own
-      m.patch(
-        [
-          [a, 1.94, d / 2 + 0.2],
-          [b, 1.94, d / 2 + 0.2],
-          [b, 2.36, -d / 2 - 0.1],
-          [a, 2.36, -d / 2 - 0.1],
-        ],
-        color,
-      )
-      m.patch(
-        [
-          [a, 1.74, d / 2 + 0.21],
-          [b, 1.74, d / 2 + 0.21],
-          [b, 1.95, d / 2 + 0.2],
-          [a, 1.95, d / 2 + 0.2],
-        ],
-        color,
-      )
-    }
-    for (let i = 0; i < Math.floor(w * 3); i += 1) {
-      const x = (mess(seed + i) - 0.5) * (w - 0.4)
-      const z = (mess(seed + i + 30) - 0.5) * (d - 0.8) + 0.1
-      if (i % 3 === 0)
-        bottle(
-          tools,
-          [x, 0.8, z],
-          pick([0x4f7a48, 0x8a3a34, 0xd8b04a], seed + i),
-        )
-      else
-        m.ball(
-          [x, 0.87, z],
-          [0.1, 0.08, 0.1],
-          pick([0xd8763c, 0xc94a40, 0x8cab4e, 0xe6c05a], seed + i),
-          7,
-          5,
-        )
-    }
-    m.with({ glow: 2.4 }, () =>
-      m.ball([0, 1.84, 0.1], [0.08, 0.1, 0.08], 0xffc878, 7, 5),
+    m.patch(
+      [
+        [a, 1.74, d / 2 + 0.21],
+        [b, 1.74, d / 2 + 0.21],
+        [b, 1.95, d / 2 + 0.2],
+        [a, 1.95, d / 2 + 0.2],
+      ],
+      color,
     )
-    shine([0, 1.8, 0.4], 0xffbf6c, 1, 4.5)
   }
+  for (let i = 0; i < Math.floor(w * 3); i += 1) {
+    const x = (mess(seed + i) - 0.5) * (w - 0.4)
+    const z = (mess(seed + i + 30) - 0.5) * (d - 0.8) + 0.1
+    if (i % 3 === 0)
+      bottle(tools, [x, 0.8, z], pick([0x4f7a48, 0x8a3a34, 0xd8b04a], seed + i))
+    else
+      m.ball(
+        [x, 0.87, z],
+        [0.1, 0.08, 0.1],
+        pick([0xd8763c, 0xc94a40, 0x8cab4e, 0xe6c05a], seed + i),
+        7,
+        5,
+      )
+  }
+  m.with({ glow: 2.4 }, () =>
+    m.ball([0, 1.84, 0.1], [0.08, 0.1, 0.08], 0xffc878, 7, 5),
+  )
+  shine([0, 1.8, 0.4], 0xffbf6c, 1, 4.5)
+}
 const kiosk: Make = (tools, w, d, seed) => {
   const { m, shine } = tools
   const color = pick([P.teal, P.green, P.blue], seed)
@@ -796,7 +790,7 @@ export const STREET: Readonly<Partial<Record<ThingKind, Make>>> = {
       ? longTable(tools, w, d, seed)
       : tools.m.at({ turn: 1 }, () => longTable(tools, d, w, seed)),
   suitcases: (tools, w, d, seed) => luggage(tools, w, d, seed),
-  stall: stall(),
+  stall,
   kiosk,
   flowerbed,
   lounger,
@@ -1253,4 +1247,4 @@ export const STREET: Readonly<Partial<Record<ThingKind, Make>>> = {
       )
   },
 }
-export { table, bottle, wheelAt, suitcase,  }
+export { table, bottle, wheelAt, suitcase }

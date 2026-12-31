@@ -204,9 +204,9 @@ export const createLife = (
     shapes.push(shape)
     return shape
   }
-  const meshOf = (make: (tools: Tools) => void, casts = true) => {
+  const meshOf = (make: (tools: Tools) => void) => {
     const mesh = new Mesh(shapeOf(make), material)
-    mesh.castShadow = casts
+    mesh.castShadow = true
     group.add(mesh)
     return mesh
   }

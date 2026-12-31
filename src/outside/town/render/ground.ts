@@ -124,9 +124,8 @@ export const paintStreets = (m: Mason) => {
     width: number,
     depth: number,
     color: number,
-    layer: Layer = "asphalt",
   ) =>
-    m.with({ layer }, () =>
+    m.with({ layer: "asphalt" }, () =>
       m.lying([x + width / 2, 0.012, z + depth / 2], [width, depth], color),
     )
   const line = 0xb9b7a8

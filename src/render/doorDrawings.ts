@@ -111,8 +111,7 @@ export type Drawing = Readonly<{
 const fromHinge = (
   shapes: readonly BufferGeometry[],
   { x, z }: Leaf["hinge"],
-  turn = 0,
-) => shapes.map((shape) => shape.translate(-x, 0, -z).rotateY(turn))
+) => shapes.map((shape) => shape.translate(-x, 0, -z))
 
 export const drawDoor = (door: DoorPlace): Drawing => {
   const { facing, middle, wall, isFront } = door

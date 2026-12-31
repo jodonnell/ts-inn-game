@@ -125,13 +125,8 @@ export const dressHouses = (tools: Tools) => {
           channel: what.channel,
         })
     })
-  const neon = (
-    en: string,
-    es: string,
-    ink: string,
-    channel: "neon" | "steady" | "dying" = "neon",
-  ): Sign => ({
-    ...{ text: both(en, es), ink, channel },
+  const neon = (en: string, es: string, ink: string): Sign => ({
+    ...{ text: both(en, es), ink, channel: "neon" },
     ...{ font: "neon", glow: 3.2 },
   })
   const note = (en: string, es: string): Sign => ({
