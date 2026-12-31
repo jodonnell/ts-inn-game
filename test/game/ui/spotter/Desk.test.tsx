@@ -1,5 +1,8 @@
 // @vitest-environment jsdom
 import { cleanup, render } from "@testing-library/react"
+import { DRONE } from "@/src/game/sim/spotter/drone"
+import { NAMES } from "@/src/game/sim/spotter/places"
+import { BLOCKS } from "@/src/outside/town/sim/map/twisted"
 import { afterEach, expect, it } from "vitest"
 import type { SpotterState } from "@/src/game/sim/spotter/state"
 import { walkerOf } from "@/src/game/sim/spotter/seats"
@@ -22,7 +25,11 @@ const placeOf = (id: string) =>
     ? { x: walker.x / TILE, y: 0, z: walker.y / TILE }
     : undefined
 
-const show = (now: SpotterState, middle: Point = walker) => {
+const show = (
+  now: SpotterState,
+  middle: Point = walker,
+  more: Partial<DeskProps> = {},
+) => {
   const picture = {
     ...{ size, yard: now.yard, placeOf },
     toScreen: ({ x, z }: Readonly<{ x: number; z: number }>) => ({
@@ -34,6 +41,7 @@ const show = (now: SpotterState, middle: Point = walker) => {
     ...{ now: () => now, high: 30, air: 200, light: "green" },
     ...{ wait: 0, lies: 0, setOff() {} },
     pictures: { latest: () => picture, watch: () => () => {} },
+    ...more,
   }
   return render(<Desk {...props} />).container
 }
@@ -61,4 +69,34 @@ it("says once how many of a thing are in there", () => {
   const text = all.querySelector(".thing[data-known]")!.textContent
   expect(text).toContain("×2")
   expect(text.match(/peaches/gi)).toHaveLength(1)
+})
+
+it("says that one has to fly lower, where nothing can be searched or set off", () => {
+  const at = (up: number) => {
+    const drone = { ...state.hunt.drone, up }
+    const all = show({ ...state, hunt: { ...state.hunt, drone } })
+    return all.querySelector(".keys")!.textContent
+  }
+  expect(at(DRONE.reachesFrom)).not.toMatch(/lower/)
+  expect(at(DRONE.reachesFrom + 1)).toMatch(/lower/)
+})
+
+it("marks the places with a clue on the map, for as long as the door is locked", () => {
+  const lock = state.hunt.lock!
+  const marked = (now: SpotterState, more: Partial<DeskProps> = {}) =>
+    [...show(now, walker, more).querySelectorAll(".place[data-clue]")].map(
+      (each) => each.firstChild!.textContent,
+    )
+  const names = lock.boards.map(({ block }) => NAMES[BLOCKS[block].id])
+  expect(marked(state).toSorted()).toEqual(names.toSorted())
+  cleanup()
+  const open = { ...lock, isOpen: true }
+  expect(marked({ ...state, hunt: { ...state.hunt, lock: open } })).toEqual([])
+  cleanup()
+  // A friend has to say that they have read one, but a helper can't.
+  const boards = lock.boards.map((each, i) => ({ ...each, isRead: i === 0 }))
+  const read = { ...state, hunt: { ...state.hunt, lock: { ...lock, boards } } }
+  expect(marked(read)).toHaveLength(2)
+  cleanup()
+  expect(marked(read, { send() {} })).toEqual([names[1]])
 })

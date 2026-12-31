@@ -137,9 +137,11 @@ export const Desk = ({
       const at = toScreen(onGround(toWorld(map, i, middle)))
       if (sign) words.push({ ...{ id, sign, rank: 1 }, ...at, ...sizeOf(sign) })
     })
-    GADGETS.forEach(({ id }, i) =>
-      put(spots.current.get(id), toScreen(onGround(gadgetAt(map, i)))),
-    )
+    GADGETS.forEach(({ id }, i) => {
+      const at = toScreen(onGround(gadgetAt(map, i)))
+      put(spots.current.get(id), at)
+      marks.push(roomAt(at))
+    })
     for (const each of mapOf(map).spots) {
       const sign = things.current.get(each.id)
       if (!sign) continue
@@ -236,19 +238,28 @@ export const Desk = ({
       </>
     )
   }
+  /** Whether the walker still has to look at something there. A friend says when they have. */
+  const hasClue = (block: number) =>
+    hunt.lock !== null &&
+    !hunt.lock.isOpen &&
+    hunt.lock.boards.some(
+      (each) => each.block === block && !(send && each.isRead),
+    )
   const [first] = useState(yard.map)
   const does = GADGETS.find(({ id }) => id === gadget)?.does
   return (
     <div className="spotter-desk">
       <i className="lines" />
       <i className="cross" />
-      {PLACES.map(({ id, name }) => (
+      {PLACES.map(({ id, name }, i) => (
         <b
           className="place"
           key={id}
+          data-clue={hasClue(i) ? true : undefined}
           ref={(element) => void names.current.set(id, element)}
         >
           {name}
+          {hasClue(i) && <small>CLUE</small>}
         </b>
       ))}
       {GADGETS.map(({ id }) => (
@@ -303,33 +314,46 @@ export const Desk = ({
       <b className="friend" ref={friend}>
         <Shape of="friend" />
       </b>
-      <h1>
-        <b>● REC</b> DRONE {high} m
-      </h1>
+      <div className="tells">
+        <h1>
+          <b>● REC</b> DRONE {high} m
+        </h1>
+        {air !== null && (
+          <p className="air" data-is-short={air <= SHORT}>
+            THEIR AIR <strong>{clockText(air)}</strong>
+          </p>
+        )}
+        <p className="shift-light" data-light={light} role="status">
+          <i /> {SHIFT_WORDS[light]}
+        </p>
+      </div>
       {lies > 0 && (
         <p className="down" role="status">
           DRONE DOWN
+          <small>something knocked it out of the air</small>
           <small>back up in {lies} s</small>
         </p>
       )}
-      {air !== null && (
-        <p className="air" data-is-short={air <= SHORT}>
-          THEIR AIR {clockText(air)}
-        </p>
-      )}
-      <p className="shift-light" data-light={light} role="status">
-        <i /> {SHIFT_WORDS[light]}
-      </p>
       {yard.map !== first && (
         // Anew for each map, for it to come and go
         <p className="shifts" key={yard.map}>
           THE TOWN IS MOVING
         </p>
       )}
-      <p className="keys">
-        <kbd>WASD</kbd> fly <kbd>Space</kbd> up <kbd>Shift</kbd> down{" "}
-        <kbd>E</kbd> search or set off what is near
-      </p>
+      <div className="keys">
+        <p>
+          <kbd>WASD</kbd> fly <kbd>Space</kbd> up <kbd>Shift</kbd> down
+        </p>
+        <p>
+          {isLow ? (
+            <>
+              <kbd>E</kbd> search or set off what is near
+            </>
+          ) : (
+            "Fly lower to search or set something off"
+          )}
+        </p>
+      </div>
       {send && (
         <div className="orders">
           {(["here", "home"] as const).map((to) => (

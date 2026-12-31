@@ -8,26 +8,41 @@
   right: 0.8rem;
   left: auto;
 }
-.spotter-desk .air {
+/* What the drone tells, with the map behind it */
+.spotter-desk :is(.tells, .keys) {
   position: fixed;
-  top: 3.4rem;
   left: 1rem;
+  z-index: 2;
+  padding: 0.5rem 0.8rem;
+  background: rgb(6 12 12 / 0.85);
+  pointer-events: none;
+}
+.spotter-desk .tells {
+  top: 1rem;
+  display: grid;
+  gap: 0.35rem;
   font: 1.1rem monospace;
-  color: #b8c8c0;
+}
+.spotter-desk .tells > * {
+  margin: 0;
+}
+.spotter-desk .air {
+  color: #e8f0ea;
+}
+.spotter-desk .air strong {
+  font-size: 1.5rem;
 }
 .spotter-desk .air[data-is-short="true"] {
-  color: #e2483a;
+  margin: 0 -0.8rem;
+  padding: 0 0.8rem;
+  background: #b3261a;
+  color: #fff;
 }
 /* How soon the town moves: the same light as at a crossing */
 .spotter-desk .shift-light {
-  position: fixed;
-  top: 5.2rem;
-  left: 1rem;
   display: flex;
   align-items: center;
   gap: 0.5em;
-  margin: 0;
-  font: 1.1rem monospace;
   color: #6fe0a0;
 }
 .spotter-desk .shift-light i {
@@ -41,7 +56,7 @@
   color: #ffd45e;
 }
 .spotter-desk .shift-light[data-light="red"] {
-  color: #e2483a;
+  color: #ff6a5c;
 }
 .spotter-desk .lines {
   position: fixed;
@@ -112,6 +127,15 @@
   stroke-width: 2;
   stroke-linejoin: round;
   paint-order: stroke;
+}
+.spotter-desk .place small {
+  margin-left: 0.5em;
+  padding: 0 0.35em;
+  background: #ffe9b0;
+  color: #14100a;
+  font-size: 0.7rem;
+  font-weight: bold;
+  text-shadow: none;
 }
 .spotter-desk .friend {
   z-index: 1;
@@ -233,18 +257,24 @@
   }
 }
 .spotter-desk .keys {
-  max-width: 17rem;
-  position: fixed;
   bottom: 1rem;
-  left: 1rem;
   font: 0.85rem monospace;
-  color: #b8c8c0;
+  color: #d5e0da;
+}
+.spotter-desk .keys p {
+  max-width: 19rem;
+  margin: 0.15rem 0;
+}
+.spotter-desk .keys kbd {
+  color: #ffd45e;
+  font: inherit;
+  font-weight: bold;
+}
+.spotter-desk .keys kbd:not(:first-child) {
+  margin-left: 0.6em;
 }
 .spotter-desk h1 {
-  position: fixed;
-  top: 1rem;
-  left: 1rem;
-  font: 1.3rem monospace;
+  font: 1.2rem monospace;
   color: #e8f0ea;
 }
 .spotter-desk h1 b {
@@ -261,6 +291,7 @@
 }
 .spotter-desk .ring {
   position: fixed;
+  z-index: 2;
   bottom: 30%;
   left: 50%;
   transform: translateX(-50%);
@@ -322,6 +353,7 @@
 }
 .spotter-desk .orders {
   position: fixed;
+  z-index: 2;
   bottom: 1rem;
   left: 50%;
   display: flex;
