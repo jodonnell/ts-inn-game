@@ -1,8 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 64">
-<defs><linearGradient id="china"><stop offset="0" stop-color="#a89a80"/><stop offset="0.3" stop-color="#fffaf0"/><stop offset="0.6" stop-color="#e6dcc6"/><stop offset="1" stop-color="#8c7d63"/></linearGradient></defs>
-<g stroke="#1c120c" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
-<path d="M16 28Q18 54 48 54Q78 54 80 28Z" fill="url(#china)"/><ellipse cx="48" cy="28" rx="32" ry="10" fill="#f7f0e0"/><ellipse cx="48" cy="29" rx="26" ry="7" fill="#cfcf9e"/>
-<ellipse cx="38" cy="30" rx="3.500" ry="1.800" fill="#e07a2c" stroke-width="1.200"/><path d="M50 27q8-2 14 1" fill="none" stroke="#fff" stroke-opacity="0.7"/>
-<path d="M40 14q-4-4 0-8M54 14q-4-4 0-8" fill="none" stroke="#d8d2c0" stroke-opacity="0.7"/>
-</g>
-</svg>

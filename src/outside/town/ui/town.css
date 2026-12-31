@@ -1,7 +1,6 @@
-/* What is over the street at night, and over the inn, that has to do with the town. */
+/* What is over the street at night that has to do with the town. */
 
-.yard-hud kbd,
-.town-home kbd {
+.yard-hud kbd {
   display: inline-block;
   min-width: 1.35em;
   padding: 0 0.3em;
@@ -14,11 +13,6 @@
   font-weight: 700;
   text-align: center;
   text-shadow: none;
-}
-
-.town-home .note kbd {
-  background: #4a3426;
-  color: #fff6e2;
 }
 
 /* It comes out of the dark as one steps out of the door. */
@@ -43,16 +37,10 @@
   margin-top: -0.75rem;
   padding: 0.1rem 0.15rem;
 }
-.town-carried time,
 .town-carried .town-places {
   display: inline-flex;
   align-items: center;
 }
-.town-carried time {
-  padding-right: 0.6rem;
-  border-right: 1px solid #d9a54890;
-}
-.town-carried time::before,
 .town-carried .town-places::before {
   content: "";
   width: 1.5rem;
@@ -62,11 +50,6 @@
 }
 .town-carried .town-places::before {
   background-image: url("../../combat/ui/frames/backpack.svg");
-}
-.town-carried b {
-  padding-left: 0.6rem;
-  border-left: 1px solid #d9a54890;
-  font-weight: 500;
 }
 .town-places {
   display: inline-flex;
@@ -116,40 +99,6 @@
   background: linear-gradient(#ffb36b, #d0562c);
 }
 
-.town-edge {
-  position: absolute;
-  top: 0;
-  left: 0;
-  display: grid;
-  justify-items: center;
-  font-size: 0.85em;
-  will-change: transform;
-}
-.town-edge[hidden] {
-  display: none;
-}
-.town-edge i {
-  width: 1.5rem;
-  height: 1.5rem;
-  background: #ffcf7a;
-  clip-path: polygon(100% 50%, 20% 12%, 38% 50%, 20% 88%);
-}
-.town-edge span {
-  padding: 0 0.35rem;
-  line-height: 1.2;
-}
-.town-edge.bag i {
-  width: 2rem;
-  height: 2rem;
-  background: #ff9c3a;
-  animation: town-beats 1.1s ease-in-out infinite;
-}
-@keyframes town-beats {
-  50% {
-    opacity: 0.45;
-  }
-}
-
 /* It is what one looks at most out there, so it is large, and quiet only indoors. */
 .town-clock {
   position: absolute;
@@ -195,9 +144,7 @@
   color: #ffc07a;
 }
 
-.town-prompt,
-.town-friend,
-.town-door {
+.town-prompt {
   position: absolute;
   bottom: 5.2rem;
   left: 50%;
@@ -217,43 +164,6 @@
   border-radius: 0;
   background: none;
 }
-.town-door {
-  bottom: 8rem;
-}
-/* What goes on where one isn't: at the edge, and small. */
-.town-friend {
-  top: 0.9rem;
-  bottom: auto;
-}
-.town-friend.down {
-  color: #ffc07a;
-}
-.town-calls {
-  margin: 0;
-  font-size: 0.9em;
-}
-/* What there is to know at first, one above the other however many lines it takes, and above
-   what one has to fight with. */
-.town-new {
-  position: absolute;
-  bottom: 7.4rem;
-  left: 50%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.5rem;
-  width: max-content;
-  max-width: max(50vw, calc(100vw - 26rem));
-  transform: translateX(-50%);
-}
-.town-new > .yard-keys,
-.town-new > p {
-  position: static;
-  width: auto;
-  max-width: none;
-  margin: 0;
-  transform: none;
-}
 
 /* The few keys that are of use now: where E is told of too, and as small. */
 .town-tip {
@@ -268,145 +178,4 @@
   transform: translateX(-50%);
   background: #0b0f1a99;
   white-space: nowrap;
-}
-
-/* At the inn */
-.town-slip {
-  position: absolute;
-  right: 0.9rem;
-  bottom: 0.9rem;
-  box-sizing: border-box;
-  width: min(19rem, 38vw);
-  padding: 0.6rem 0.9rem 0.7rem;
-  transform: rotate(-0.6deg);
-  font-size: 0.86em;
-}
-.town-slip h3,
-.town-slip p,
-.town-slip ul {
-  margin: 0;
-}
-.town-slip h3 {
-  font-family: Alegreya, serif;
-  font-size: 1.15em;
-}
-.town-slip ul {
-  padding-left: 1.1em;
-}
-.town-slip .yard-hearts svg {
-  width: 1.3rem;
-}
-.town-slip [data-is-done="true"] {
-  opacity: 0.55;
-  text-decoration: line-through;
-}
-.town-slip .bag,
-.town-slip .lacks {
-  color: #a2401c;
-  font-weight: 700;
-}
-.town-slip p {
-  margin-top: 0.4em;
-}
-.town-slip .stock span {
-  display: inline-block;
-  margin: 0.1em 0.3em 0 0;
-  padding: 0 0.45em;
-  border-radius: 0.8em;
-  background: color-mix(in srgb, var(--rarity) 55%, #fff6e2);
-}
-
-.town-talk {
-  max-width: 21rem;
-  padding: 0.6em 0.95em;
-}
-.town-talk p {
-  margin: 0.1em 0 0.35em;
-}
-.town-wants {
-  margin: 0;
-  padding: 0.25em 0.7em;
-  font-size: 0.9em;
-}
-
-/* What the day has just brought */
-.event-note {
-  position: absolute;
-  top: 4.6rem;
-  left: 50%;
-  width: max-content;
-  max-width: min(30rem, 80vw);
-  margin: 0;
-  padding: 0.5em 1.1em;
-  transform: translateX(-50%);
-}
-
-.town-news {
-  position: absolute;
-  top: 4.2rem;
-  right: 0.9rem;
-  box-sizing: border-box;
-  width: min(25rem, 88vw);
-  padding: 0.9rem 1.3rem 1.1rem;
-}
-.town-news h2 {
-  margin: 0;
-  font-family: Alegreya, serif;
-}
-.town-news p {
-  margin: 0.3em 0 0;
-}
-.town-news ul {
-  margin: 0.4em 0 0;
-  padding: 0;
-  list-style: none;
-}
-.town-news li {
-  display: flex;
-  gap: 0.5em;
-  align-items: baseline;
-  margin-top: 0.2em;
-  padding: 0.15em 0.6em;
-  border-left: 0.4rem solid var(--rarity);
-  background: color-mix(in srgb, var(--rarity) 22%, #fff6e2);
-  animation: town-lands 0.25s ease-out;
-}
-.town-news li small {
-  flex: 1;
-  opacity: 0.8;
-}
-@keyframes town-lands {
-  from {
-    opacity: 0;
-    transform: translateY(-0.6em);
-  }
-}
-.town-news .total,
-.town-news .came,
-.town-news .left {
-  font-weight: 700;
-}
-.town-news .left {
-  color: #a2401c;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .town-edge.bag i,
-  .town-news li {
-    animation: none;
-  }
-}
-
-/* In bad air the picture is pale at its edges. It never moves. */
-.town-pale {
-  position: fixed;
-  z-index: -1;
-  inset: 0;
-  background: radial-gradient(
-    ellipse at center,
-    transparent 45%,
-    #dfe3cf66 78%,
-    #e9ead9b8 100%
-  );
-  pointer-events: none;
 }
